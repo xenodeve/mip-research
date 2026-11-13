@@ -73,6 +73,14 @@ class SurdTests(unittest.TestCase):
         self.assertIs(value_right(e, q, gold='10473105/19'), False)
         self.assertIs(value_right(e, q), False)   # no gold: only the verbatim check
 
+    def test_the_question_work(self):
+        # --question-work: every line of the working checked as a value of its own; one wrong line fails the working
+        lines = ['gcd(62838630, 114) = 6', '62838630/6 = 10473105', '114/6 = 19', '19*551216 + 1 = 10473105',
+                 '62838630/(-114) = -10473105/19']
+        self.assertIs(value_right(dict(what='question work', lines=lines), ''), True)
+        self.assertIs(value_right(dict(what='question work', lines=lines[:3] + ['19*551216 + 2 = 10473105']), ''), False)
+        self.assertIs(value_right(dict(what='question work', lines=['no equation']), ''), False)
+
     def test_a_wrong_surd(self):
         self.assertIs(value_right(inline('\\sqrt{1573}', '11\\sqrt{11}'), ''), False)
         self.assertIs(value_right(inline('-6(-2\\sqrt{204})', '-24\\sqrt{51}'), ''), False)

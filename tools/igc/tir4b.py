@@ -166,7 +166,8 @@ class Arm:
                  trust='cort', logit_value=0.0, suppress_recheck=0, mathbackend=False, candidate_close=False, inline_style='general',
                  no_digit_join=False, guard_progress=False, answer_close=False, loop_value=False, early_cycle=False, shape_cap=0, cover_cap=0,
                  exact_answer=False, approx_put=False, answer_rewind=0, letter_count=False, verify_gate=False, question_quote=False,
-                 channel=False, think_only=False, question_line=False, long_value=False):
+                 channel=False, think_only=False, question_line=False, long_value=False, question_work=False):
+        self.question_work = question_work   # --question-work: after the question line, its working, one true `a op b = c` per operation
         self.long_value = long_value   # --long-value: an exact value too long to be a step, put cut to 10 significant digits (P11)
         self.channel = channel   # --channel: values reach the model through the token channel (tools/igc/mip_channel.py), not as text
         self.question_line = question_line   # --question-line: the fixed-question line at the start of the thinking (put as text; steered under --channel)
@@ -965,6 +966,12 @@ class Rollout:
             if got is not None and isinstance(got[1], Fraction):
                 self.inject(f'{got[0]} = {spelled(got[1])}' + chr(10), 'question line')
                 self.events[-1].update(expr=got[0][:200], value=spelled(got[1]))
+                if arm.question_work:
+                    from tools.igc.question_work import work_lines
+                    work = work_lines(got[0], got[1])
+                    if work:
+                        self.inject(chr(10).join(work) + chr(10), 'question work')
+                        self.events[-1].update(lines=work)
         if arm.letter_count and row.get('question') and not arm.channel:   # under the channel the planner steers it (at_start)
             from tools.igc.letters import letter_case, letter_line
             got = letter_case(row['question'])
@@ -2249,7 +2256,9 @@ def run(args):
               exact_answer=args.exact_answer, approx_put=args.approx_put, answer_rewind=args.answer_rewind,
               letter_count=args.letter_count, verify_gate=args.verify_gate, question_quote=args.question_quote,
               channel=args.channel, think_only=args.think_only, question_line=args.question_line,
-              long_value=args.long_value)
+              long_value=args.long_value, question_work=args.question_work)
+    if args.question_work and (args.channel or not args.question_line):
+        raise SystemExit('--question-work follows the question line put as text: it needs --question-line and not --channel')
     if args.channel and not args.server:
         raise SystemExit('--channel needs --server: a llama-server built with the MIP channel (build-w4a8-mip), MIP_CHANNEL set to this run')
     if args.verify_gate and not args.execute:
@@ -2535,6 +2544,9 @@ def main(argv=None):
                    'significant digits with `...`, where it was refused at `=` (P11); off, the arm puts what round 9 put')
     r.add_argument('--question-line', action='store_true', help='a question that is one computation gets `expr = value` at the start '
                    'of the thinking: put as text, or steered through --channel (a fixed computation is computed by software, 2026-11-12)')
+    r.add_argument('--question-work', action='store_true', help='after the question line, its working: every operation of the '
+                   'expression in evaluation order as `a op b = c`, and an integer division\'s gcd, reduced terms and (for the whole '
+                   'expression) quotient with remainder; computed by software, equations only (tools/igc/question_work.py); text only')
     r.add_argument('--think-only', action='store_true',
                    help='values only in the thinking, none in the answer (the General Style from 2026-11-12)')
     r.add_argument('--no-digit-join', action='store_true',

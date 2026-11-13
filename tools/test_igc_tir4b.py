@@ -1717,6 +1717,16 @@ class ChannelSteersQuestionWords(unittest.TestCase):
         self.assertEqual(self.roll(q, question_line=True).out, [])                                       # channel: steered
         self.assertEqual(self.roll(q, channel=False).out, [])                                            # off: round 9's arm
 
+    def test_the_working_follows_the_question_line(self):
+        q = 'Calculate 62838630 divided by -114.'
+        r = self.roll(q, question_line=True, question_work=True, channel=False)
+        self.assertEqual(TOK.decode(r.out), '(62838630)/(-114) = -10473105/19\ngcd(62838630, 114) = 6\n62838630/6 = 10473105\n'
+                                            '114/6 = 19\n19*551216 + 1 = 10473105\n62838630/(-114) = -10473105/19\n')
+        self.assertEqual([e['kind'] for e in r.events], ['question line', 'question work'])
+        self.assertEqual(len(r.events[1]['lines']), 5)
+        # without the flag: the line alone, round 10's B
+        self.assertEqual(TOK.decode(self.roll(q, question_line=True, channel=False).out), '(62838630)/(-114) = -10473105/19\n')
+
     def test_a_long_value_is_marked_in_the_text_arm(self):
         r = self.roll('Compute it.', channel=False, long_value=True)
         r.take(TOK.encode('so $1.01^{30} ='))

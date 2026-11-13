@@ -1,0 +1,50 @@
+365 questions in the row files; one fixed computation with a working: 52
+
+== 1. the gate: every working line checked by gate 3 (distinct questions) ==
+  781 lines of 52 questions: {'right': 781}; lines per question: [2, 2, 3, 3, 3, 3, 3, 4, 4, 5, 7, 8, 11, 13, 13, 13, 14, 15, 15, 15, 15, 16, 16, 16, 17, 17, 17, 17, 17, 18, 18, 19, 19, 19, 19, 19, 19, 20, 20, 21, 21, 21, 21, 21, 21, 22, 22, 23, 23, 23, 24, 24]
+
+
+== 2, 3. the stored answers: the working's values the model wrote, and its slips on the working's own steps ==
+  30 questions, {'answers': 442, 'values': 5728, 'values the model wrote': 5268, 'model steps on a working step': 7705, 'slips': 41}
+  the model wrote 5268 of the working's 5728 values somewhere in its thinking (92 %)
+  channel-miss1/a dm_div_big-1395#0 (right): '-73388 / 36903 = -2', the working: -73388/36903
+  channel-miss1/a dm_div_big-1395#0 (right): '-73388 / 36903 = -2', the working: -73388/36903
+  channel-miss1/a dm_div_big-1395#1 (right): '-73388 / 36903 = -2', the working: -73388/36903
+  channel-miss1/b dm_div_big-4138#0 (wrong): '-139241497 / 13 = -10710884', the working: -139241497/13
+  flag-ram-prio-gpu1-ctrl dm_mul_div_longer-1036#0 (right): '234 / 21762 = 127 / 10881', the working: 1/93
+  np4-gpu1-ctrl dm_mul_div_longer-1036#0 (right): '1/3 / 1 / 6 = 1/18', the working: 2
+  np6-gpu0-ctrl dm_mul_div_longer-1036#0 (right): '234 / 21762 = 127 / 10881', the working: 1/93
+  pause-t1/cuda dm_mixed_longer-3480#0 (right): '360/7 - 3/7 = 1103/21', the working: 51
+  pause-t1/cuda dm_mul_div_longer-3491#0 (right): '36/18 = 9624', the working: 2
+  pause-t1/cuda dm_mul_div_longer-3491#0 (right): '15/9 = 3079/173', the working: 5/3
+  r10-q-4070/a dm_div_big-1395#0 (right): '-73388 / 36903 = -2', the working: -73388/36903
+  r10-q-4070/a dm_div_big-1395#0 (right): '-73388 / 36903 = -2', the working: -73388/36903
+  r10-q-4070/a dm_div_big-1395#1 (right): '-73388 / 36903 = -2', the working: -73388/36903
+  r10-q-4070/ch dm_div_big-1395#1 (right): '-73388 / 36903 = -2', the working: -73388/36903
+  r10-q-4070/ch dm_div_big-1395#1 (right): '-73388 / 36903 = -2', the working: -73388/36903
+  r10-q-4070/ch dm_div_big-1395#1 (right): '-73388 / 36903 = -2', the working: -73388/36903
+  r10-q-4070/ch dm_div_big-1395#1 (right): '-73388 / 36903 = -2', the working: -73388/36903
+  r10-q-5060/b dm_mixed_longer-926#0 (right): '(20/11) / (2/143) = 130 / 11', the working: 130
+  r9a-ctrl dm_mul_div_longer-9977#1 (right): '-338 / -117 = 2', the working: 26/9
+  r9a-ctrl dm_mul_div_longer-9977#1 (right): '-338 / -117 = 2', the working: 26/9
+  r9a-ctrl dm_div_big-5070#0 (wrong): '-11294 / -2475526 = 0', the working: 5647/1237763
+  r9a-ctrl dm_div_big-5070#0 (wrong): '-11294 / -2475526 = 0', the working: 5647/1237763
+  r9b-ctrl dm_div_big-4138#0 (wrong): '-139241497 / 13 = -10710884', the working: -139241497/13
+  r9b-ctrl dm_div_big-4138#0 (wrong): '-139241497 / 13 = -10710884', the working: -139241497/13
+  r9b-ctrl dm_div_big-4138#0 (wrong): '-139241497 / 13 = -10710884', the working: -139241497/13
+  r9b-ctrl dm_div_big-9991#1 (wrong): '62838630 / -114 = -551216', the working: -10473105/19
+  r9b-gen dm_mul_div_longer-9991#0 (right): '(2/3) / 2 / 51 = 1/153', the working: 17
+  r9b-gen dm_div_big-1395#0 (wrong): '-73388 / 36903 = -2', the working: -73388/36903
+  r9b-gen dm_div_big-1395#0 (wrong): '-73388 / 36903 = -1', the working: -73388/36903
+  r9b-gen dm_div_big-1395#1 (wrong): '-73388 / 36903 = -2', the working: -73388/36903
+  r9b-gen dm_div_big-1395#1 (wrong): '-73388 / 36903 = -2', the working: -73388/36903
+  r9b-gen dm_div_big-2783#1 (right): '-171 / 2221234 = 0', the working: -171/2221234
+  r9b-gen dm_div_big-2783#1 (right): '-171 / 2221234 = 0', the working: -171/2221234
+  r9b-gen dm_div_big-4138#0 (wrong): '-139241497 / 13 = -10710884', the working: -139241497/13
+  t10-exact dm_div_big-1395#0 (right): '-73388 / 36903 = -1', the working: -73388/36903
+  t10-exact dm_div_big-1395#0 (right): '-73388 / 36903 = -1', the working: -73388/36903
+  t10-exact dm_div_big-1395#0 (right): '-73388 / 36903 = -2', the working: -73388/36903
+  t10-exact dm_div_big-1395#0 (right): '-73388 / 36903 = -2', the working: -73388/36903
+  t10-exact dm_div_big-1395#1 (right): '-73388 / 36903 = -1', the working: -73388/36903
+  t10-exact dm_div_big-4138#1 (right): '-139241497 / 13 = -10710884', the working: -139241497/13
+  t10-exact dm_div_big-4138#1 (right): '-139241497 / 13 = -10710884', the working: -139241497/13

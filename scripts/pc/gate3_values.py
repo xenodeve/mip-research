@@ -110,6 +110,10 @@ def value_right(e, question, gold=None):
         parts = zip(kind.split(' + '), e['expr'].split(' | '), e['value'].split(' | '))
         got = [value_right(dict(what=k, expr=x, value=v), question, gold) for k, x, v in parts]
         return False if False in got else None if None in got else True
+    if kind == 'question work':   # --question-work: the working's lines, each `a op b = c` checked as a value (`lines`)
+        got = [value_right(dict(what='inline value', expr=ln.rsplit(' = ', 1)[0], value=ln.rsplit(' = ', 1)[1]), question)
+               for ln in e['lines'] if ' = ' in ln]
+        return False if False in got or len(got) < len(e['lines']) else None if None in got or not got else True
     if kind == 'letter count':
         return letters_right(e['expr'], e['value'], question)
     if kind == 'question quote':   # the question's own words: verbatim in the question, and the line is that text
