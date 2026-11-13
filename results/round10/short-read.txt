@@ -1,16 +1,16 @@
 19 rows, 38 (row, sample) keys; rows that are one fixed computation (the question line): 10
 
 == rule ==
-  a: 29 / 38
+  a: 25 / 38
   b: 34 / 38
-  ch: 36 / 38
+  ch: 34 / 38
   every pair (38):
-    a vs b: b only right 8, a only right 3, p = 0.113
-      a right -> b wrong: dm_div_big-1395#0
+    a vs b: b only right 11, a only right 2, p = 0.0112
       a right -> b wrong: dm_swr_p_sequence-9951#0
       a right -> b wrong: dm_swr_p_sequence-9951#1
-    a vs ch: ch only right 7, a only right 0, p = 0.00781
-    b vs ch: ch only right 4, b only right 2, p = 0.344
+    a vs ch: ch only right 9, a only right 0, p = 0.00195
+    b vs ch: ch only right 3, b only right 3, p = 0.656
+      b right -> ch wrong: dm_div_big-2783#1
       b right -> ch wrong: dm_div_big-9991#1
       b right -> ch wrong: dm_simplify_surd-3480#0
   pairs the question line does not reach (18):
@@ -41,16 +41,25 @@
     b vs ch: ch only right 2, b only right 1, p = 0.5
       b right -> ch wrong: dm_simplify_surd-3480#0
 
+== answers the rule scores wrong as a rounded or cut decimal (noted) ==
+  a dm_div_big-1395#0: decimal for an exact value: answered -1.9886, gold -73388/36903; reader wrong
+  a dm_div_big-1395#1: decimal for an exact value: answered -1.9887, gold -73388/36903; reader wrong
+  a dm_div_big-2783#0: decimal for an exact value: answered -0.0000769842, gold -171/2221234; reader wrong
+  a dm_div_big-2783#1: decimal for an exact value: answered -0.00007698423, gold -171/2221234; reader wrong
+  ch dm_div_big-2783#1: decimal for an exact value: answered -0.00007698423489, gold -171/2221234; reader wrong
+  ch dm_div_big-9991#0: decimal for an exact value: answered -551216.052631578947368421052631578947368421..., gold -10473105/19; reader right
+  rule changed from the run's stored score on 6: [('a', 'dm_div_big-1395', 0), ('a', 'dm_div_big-1395', 1), ('a', 'dm_div_big-2783', 0), ('a', 'dm_div_big-2783', 1), ('ch', 'dm_div_big-2783', 1), ('ch', 'dm_div_big-9991', 0)]
+
 == per answer (rule / corrected, tokens) ==
-  dm_div_big-1395#0 QL | a Rw 19189 | b ww 14058 | ch RR 39642
-  dm_div_big-1395#1 QL | a Rw 16390 | b RR 22151 | ch RR 33604
-  dm_div_big-2783#0 QL | a Rw 61574 | b RR 11923 | ch RR 4870
-  dm_div_big-2783#1 QL | a Rw 35073 | b RR 12348 | ch Rw 18382
+  dm_div_big-1395#0 QL | a ww 19189 | b ww 14058 | ch RR 39642
+  dm_div_big-1395#1 QL | a ww 16390 | b RR 22151 | ch RR 33604
+  dm_div_big-2783#0 QL | a ww 61574 | b RR 11923 | ch RR 4870
+  dm_div_big-2783#1 QL | a ww 35073 | b RR 12348 | ch ww 18382
   dm_div_big-928#0 QL | a RR 7803 | b RR 363 | ch RR 409
   dm_div_big-928#1 QL | a RR 8079 | b RR 355 | ch RR 330
   dm_div_big-9977#0 QL | a RR 10033 | b RR 307 | ch RR 310
   dm_div_big-9977#1 QL | a RR 25820 | b RR 489 | ch RR 717
-  dm_div_big-9991#0 QL | a wR 8205 | b wR 10680 | ch RR 10510
+  dm_div_big-9991#0 QL | a wR 8205 | b wR 10680 | ch wR 10510
   dm_div_big-9991#1 QL | a wR 12232 | b RR 12674 | ch wR 11183
   dm_mixed_longer-926#0 QL | a ww 1847 | b RR 2854 | ch RR 52656
   dm_mixed_longer-926#1 QL | a RR 13632 | b RR 10181 | ch RR 11223
@@ -81,4 +90,4 @@
   stdmath-fbf10ed4#0 -- | a RR 11918 | b RR 6119 | ch RR 19798
   stdmath-fbf10ed4#1 -- | a RR 11666 | b RR 20292 | ch RR 23007
 
-round 9 General on these rows (rule, totals): 22 / 38; round 10 A on the same keys: 29 / 38
+round 9 General on these rows (rule, totals): 24 / 38; round 10 A on the same keys: 25 / 38

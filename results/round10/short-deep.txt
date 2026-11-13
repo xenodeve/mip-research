@@ -50,15 +50,11 @@
   ch dm_mul_div_longer-9991#1: 1 thinking tokens after the line, doubt no, right; next: "\n</think>\n\nLet's simplify the expression step by step. The expression"
   ch: {'answers': 20, 'closed within 1,000': 6, 'doubt after the line': 2, 'right (corrected)': 19}
 
-== 3. the rule and the API reader disagree ==
-  a dm_div_big-1395#0 gold -73388/36903: rule right, reader different (-1.9886)
-  a dm_div_big-1395#1 gold -73388/36903: rule right, reader different (-1.9887)
-  a dm_div_big-2783#0 gold -171/2221234: rule right, reader different (-0.0000769842)
-  a dm_div_big-2783#1 gold -171/2221234: rule right, reader different (-0.00007698423)
+== 3. the rule (scored again from the reply: a rounded or cut decimal is wrong since 2026-11-14) and the API reader disagree ==
   a dm_div_big-9991#0 gold -10473105/19: rule wrong, reader same (-10473105/19)
   a dm_div_big-9991#1 gold -10473105/19: rule wrong, reader same (-551216.05263157894736842105263157894736)
   b dm_div_big-9991#0 gold -10473105/19: rule wrong, reader same (-551216.052631578947...)
-  ch dm_div_big-2783#1 gold -171/2221234: rule right, reader different (-0.00007698423489)
+  ch dm_div_big-9991#0 gold -10473105/19: rule wrong, reader same (-551216.052631578947368421...)
   ch dm_div_big-9991#1 gold -10473105/19: rule wrong, reader same (-551216 1/19)
 
 == 4. arm B's values, checked again by gate 3's checker ==

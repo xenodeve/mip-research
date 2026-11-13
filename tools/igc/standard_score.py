@@ -184,7 +184,8 @@ def _gold_decimal(gold):
 
 def _decimal_of(answer, gold):
     """True when `answer` is a decimal of gold's value rounded or cut at its own places, with at least 3 significant digits, and gold
-    has no finite decimal (the developer, 2026-11-11: right, with a note that the form is not gold's)."""
+    has no finite decimal. Not a right answer (the developer, 2026-11-14: a rounded answer scores wrong, with a note saying it was
+    rounded; the 2026-11-11 ruling that counted it right is withdrawn, ERRATA MR-39); form_note writes that note."""
     from decimal import ROUND_DOWN, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, localcontext
     m = _DECIMAL.fullmatch(answer.strip().strip('$').replace(',', '').replace(' ', ''))
     if not m or len((m.group(2) + m.group(3)).lstrip('0')) < 3:
@@ -200,8 +201,8 @@ def _decimal_of(answer, gold):
 
 
 def form_note(text, gold):
-    """`decimal for an exact value: answered <the model's box>, gold <gold>` when the answer is right only as a decimal of a gold with no
-    finite decimal, else None: the answer and the gold are kept so a reader sees what was written."""
+    """`decimal for an exact value: answered <the model's box>, gold <gold>` when the answer is a rounded or cut decimal of a gold with no
+    finite decimal (scored wrong), else None: the answer and the gold are kept so a reader sees what was written."""
     answer = math_answer(text)
     if answer is None or _math_right_exact(text, gold) or not _decimal_of(answer, gold):
         return None
@@ -209,11 +210,9 @@ def form_note(text, gold):
 
 
 def math_right(text, gold):
-    """Right by value: the exact rules below, or a correctly rounded or cut decimal of a gold with no finite decimal (form_note says so)."""
-    if _math_right_exact(text, gold):
-        return True
-    answer = math_answer(text)
-    return answer is not None and _decimal_of(answer, gold)
+    """Right by value, exactly: a rounded or cut decimal of a gold with no finite decimal is wrong, and form_note marks it (the
+    developer, 2026-11-14)."""
+    return _math_right_exact(text, gold)
 
 
 def _math_right_exact(text, gold):

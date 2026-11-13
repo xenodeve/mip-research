@@ -251,7 +251,7 @@ from its text, is true only in that unit); 34 sat in looping text the loop close
 **Round 10, short run** (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, both cards, 2026-11-13; 19 development rows picked for reach x 2 seeds;
 [round 10](plans/2026-11-13-round10.md#short-run-result-2026-11-13-4b-nvfp4-w4a8--llamacppmip--pc-layer-both-cards)): round 9's General
 (A) against the round 9 fixes put as text (B) and steered through the channel (CH), nothing inserted under the channel. API reader
-27 / 35 / 36 of 38; pairs A vs CH 9 / 0 (p = 0.002), A vs B 10 / 2 (p = 0.019); on the 18 pairs the question line does not reach, no
+27 / 35 / 36 of 38 (rule 25 / 34 / 34, MR-39); pairs A vs CH 9 / 0 (p = 0.002), A vs B 10 / 2 (p = 0.019); on the 18 pairs the question line does not reach, no
 difference beyond noise (A vs CH 2 / 0, A vs B 3 / 2). 5,789 values steered, none wrong (gate 3). An exact value too long to be a step
 (`1.01^{30} =`) is put cut to 10 significant digits with `...` under its own flag, `--long-value` (off in A, so A is round 9's General).
 

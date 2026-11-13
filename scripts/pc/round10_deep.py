@@ -103,13 +103,15 @@ def main():
                   f"{'right' if corrected else 'WRONG'}; next: {tok.decode(out[nl:nl + 14])!r}")
         print(f'  {arm}: {dict(c)}')
 
-    print('\n== 3. the rule and the API reader disagree ==')
+    print('\n== 3. the rule (scored again from the reply: a rounded or cut decimal is wrong since 2026-11-14) and the API reader disagree ==')
+    from tools.igc.select_rows import right
     for arm in ('a', 'b', 'ch'):
         recs, _, tri = arms[arm]
         for k, t in sorted(tri.items()):
-            if t.get('route') == 'disagree':
-                v = t['verdict'] or {}
-                print(f"  {arm} {k[0]}#{k[1]} gold {rows[k[0]]['answer']}: rule {'right' if t['rule'] else 'wrong'}, reader "
+            v = t['verdict'] or {}
+            rule = right(rows[k[0]], recs[k]['text'])
+            if v.get('verdict') not in ('same', 'different', 'hedged') or (v.get('verdict') == 'same') != rule:
+                print(f"  {arm} {k[0]}#{k[1]} gold {rows[k[0]]['answer']}: rule {'right' if rule else 'wrong'}, reader "
                       f"{v.get('verdict')} ({v.get('value')!s:.40})")
 
     print("\n== 4. arm B's values, checked again by gate 3's checker ==")
