@@ -10,6 +10,7 @@ import time
 import urllib.error
 import urllib.request
 from tools.igc.external_score import final_number
+from tools.igc.standard_score import form_note
 from tools.igc.select_rows import right
 
 RULES = """You compare a reply with the reference answer of a question. Do not solve the question.
@@ -49,7 +50,8 @@ def triage(records, verdicts):
             judge = verdict['verdict'] == 'same'
             route = 'disagree' if judge != rule else 'agreed-right' if rule else 'agreed-wrong'
         rows.append(dict(id=r['id'], sample=r.get('sample'), route=route, rule=rule, verdict=verdict, finish=r['finish'], tokens=r['tokens'],
-                         gold=r['answer'], rule_value=final_number(r['text'])))
+                         gold=r['answer'], rule_value=final_number(r['text']),
+                         note=form_note(r['text'], str(r['answer'])) if r.get('suite') in ('stdmath', 'arith') else None))
     return rows
 
 

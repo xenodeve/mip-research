@@ -266,6 +266,26 @@ difference beyond noise (A vs CH 2 / 0, A vs B 3 / 2). 5,789 values steered, non
     character 0 on answers that start with the fixed-question line, which the text arm does not have, so they do not separate the
     question line from the channel. Details: [design, Phase 1 results](plans/2026-11-12-mip-token-channel-design.md#phase-1-results-2026-11-12-4b-nvfp4-w4a8--llamacpp--rtx-5060-ti).
 
+## The working after the question line (`--question-work`)
+
+**Status: built, off in every arm; replay gate passed; the live test (B against B + `--question-work`) waits for approval**
+([round 10 plan](plans/2026-11-13-round10.md#the-working-after-the-question-line---question-work-2026-11-14-the-developer-send-the-model-the-detailed-working)).
+After the question line `expr = value`, software puts the working: every operation in evaluation order as `a op b = c`, and for an
+integer division whose value is a fraction `gcd(a, b) = g`, the reduced terms and, for the whole expression's division, the quotient
+with its remainder (`19*551216 + 1 = 10473105`). Equations only, put as text (`tools/igc/question_work.py`, Python reference; not
+under `--channel`). A single operation with nothing to reduce gets no working (it would be the line again).
+
+- **Gate 3** (sympy): 781 lines of 52 fixed-computation questions in the PC layer's row files, 781 right, 0 wrong.
+- **Replay** through tir4b's Rollout on round 10's 20 stored B answers of the rows the line reaches (the start put given, the model's
+  stored text after it): B and B + `--question-work` follow the same 156,854 of 165,893 tokens and stop at the same places; the only
+  extra event is the working itself (no loop, shape, echo or quote detector fires on its lines), `vllm_refused` 0
+  (`results/round10/question-work-replay.txt`).
+- **Agreement** on control answers only (the plain model, nothing put; 29 questions, 126 answers): the model writes 221 of the
+  working's 339 `a op b` steps as steps of its own; the ones it does not are mostly the reduction steps (`20 / 2`). Where it writes
+  the working's value, it spells it the working's way 2,282 times and another way 372 (a fraction for the working's terminating
+  decimal: `-1/8` for `-0.125` 79, `1/2` for `0.5` 49): MIP's General spelling (`spelled`) writes a terminating decimal
+  (`results/round10/question-work-sim.txt`).
+
 ## Re-check hold-down
 
 **What it does** (`--suppress-recheck 60`, tir4b line 162). For 60 steps after a value software gave, 45 token ids of the re-check words

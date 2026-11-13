@@ -5,7 +5,7 @@
 #   b  = round 10's B exactly (round 9's General + --think-only + the round 9 fixes + --question-line + --long-value)
 #   bw = b + --question-work: after the line `expr = value`, the working software computed, one `a op b = c` per operation
 # Every arm computes on the CUDAMathBackend (MIP_EXPR_DEVICE=cuda, resident on the 5060 Ti); the working's own lines are Python's Fraction
-# (the reference). Then gate 3 on bw's working and the API reader on both.
+# (the reference). Then the API reader on both, and scripts/pc/qwork_read.py: gate 3 on bw's working, the tokens after the start, pairs.
 #   sh scripts/pc/pc_qwork.sh ROWS TAG [live per arm, default 5] [extra tir4b args]
 ROWS=${1:?rows}; TAG=${2:?tag}; LIVE=${3:-5}; shift 3 2>/dev/null; MORE="$*"
 W=C:/Users/xenod/mip-work/a100
@@ -45,4 +45,5 @@ for arm in b bw; do
   python -m tools.igc.answer_check $OUT/$arm --rows $ROWS --env D:/Github/Strata/.worktrees/native-qwenputer-p0/.env > $OUT/reader-$arm.log 2>&1
 done
 for arm in b bw; do echo "$arm $(cat $OUT/$arm/report.json)"; tail -2 $OUT/reader-$arm.log; done
+python scripts/pc/qwork_read.py $OUT $ROWS > $OUT/read.txt 2>&1; tail -12 $OUT/read.txt
 echo QW PC DONE
