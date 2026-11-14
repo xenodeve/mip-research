@@ -268,7 +268,7 @@ difference beyond noise (A vs CH 2 / 0, A vs B 3 / 2). 5,789 values steered, non
 
 ## The working after the question line (`--question-work`)
 
-**Status: built, off in every arm; replay gate passed; the live test (B against B + `--question-work`) waits for approval**
+**Status: built, off in every arm; replay gate passed; live development run 2026-11-15: 0 right -> wrong, 2 wrong -> right (p 0.25, noise)**
 ([round 10 plan](plans/2026-11-13-round10.md#the-working-after-the-question-line---question-work-2026-11-14-the-developer-send-the-model-the-detailed-working)).
 After the question line `expr = value`, software puts the working: every operation in evaluation order as `a op b = c`, and for an
 integer division whose value is a fraction `gcd(a, b) = g`, the reduced terms and, for the whole expression's division, the quotient
@@ -285,6 +285,25 @@ under `--channel`). A single operation with nothing to reduce gets no working (i
   the working's value, it spells it the working's way 2,282 times and another way 372 (a fraction for the working's terminating
   decimal: `-1/8` for `-0.125` 79, `1/2` for `0.5` 49): MIP's General spelling (`spelled`) writes a terminating decimal
   (`results/round10/question-work-sim.txt`).
+- **Live development run** (2026-11-15, 4B NVFP4 W4A8 · llama.cpp · PC layer, the 10 round 10 rows the line reaches x 2 seeds, both
+  arms on one card; `results/round10/question-close-live-5060.txt`, `-4070.txt`): the working's 214 lines right, 0 wrong (gate 3).
+  B + working against B: 5060 Ti 9 against 7 right (2 only B + working, 0 only B), 125,953 tokens against 123,624; 4070 SUPER 10
+  and 10, 41,468 against 72,700. Rule score only: the API reader refused every call (HTTP 403, the provider's account). These rows
+  shaped the working's reduction lines, so it is not a measurement.
+
+## Closing the thinking after the question line (`--question-close`)
+
+**Status: off; failed its pass rule on 2026-11-15** (0 right -> wrong and fewer tokens in all, AGENTS.md). After the question line
+(and the working, under `--question-work`), `--question-close` puts `</think>` so the model writes its final answer at once
+(developer, 2026-11-15: the answer is already right, no need to think on). Only a question read as one fixed computation with no
+requested form. Replay gate: 20 of 20 closed at the start, 0 refused (`results/round10/question-close-replay.txt`).
+
+- **Live** (same run as above, B against B + close): 20 of 20 closed. 5060 Ti 7 and 7 right (`9991#1` only the close, `1395#0` only
+  B), 119,176 tokens against 123,624; 4070 SUPER 8 against 10 (`2783#0` and `#1` only B), 35,912 against 72,700. 3 right -> wrong.
+- **Why:** the work the thinking did moves into the final answer, where MIP does not steer. `1395#0` spent 38,080 tokens there on long
+  division, its quotient digits looping, and boxed `-1.98865` (rounded); `2783` divided by hand in both seeds and boxed a rounded
+  decimal; `mixed_longer-926#0` trial-divided 33869 for 35,847 tokens before boxing 120 (failures P17). The boxed value matched the
+  put value in 15 of 20; the other 5 boxed a decimal of the put fraction.
 
 ## Re-check hold-down
 

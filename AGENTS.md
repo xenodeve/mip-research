@@ -82,8 +82,8 @@ The developer, 2026-11-06 (#19): develop the General Style first, model profiles
   reason it out itself when software already can". A question that is one fixed computation in symbols (`2 x 240`) is computed by
   software and steered straight into the thinking (the model writes `2 x 240 = 480` under the channel); the model writes the final
   answer itself. Such answers are counted and reported apart from the rest. **The thinking may be closed right after the value**
-  (developer, 2026-11-15: "the answer is already right; there is no need to think on and spend compute"; `--question-close`, an arm
-  under test): an exception to the 2026-11-02 rule above and to the 2026-11-12 wording "the thinking is not closed for it". Only a
+  (developer, 2026-11-15: "the answer is already right; there is no need to think on and spend compute"; `--question-close`; measured
+  2026-11-15: 3 right -> wrong of 20 pairs, so off): an exception to the 2026-11-02 rule above and to the 2026-11-12 wording "the thinking is not closed for it". Only a
   question the reader reads as one fixed computation with no requested form (`Round to 2 decimal places`, `as a mixed number` read
   nothing); its answers are reported as computed by software, and it passes only with 0 right -> wrong (rule and reader) and fewer
   tokens in all, the final answer's included.
