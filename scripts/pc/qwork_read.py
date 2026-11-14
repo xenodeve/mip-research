@@ -3,7 +3,7 @@
 1. every working line BW put, checked again by gate 3's checker (sympy), split by answers that finished right and wrong;
 2. per answer of both arms: thinking tokens after what was put at the start (the line, and in BW its working), a close within 1,000
    tokens, a doubt word in the 40 tokens after it (put_reject.py's words), the result;
-3. pairs B vs BW by the rule and by the API reader's corrected verdict, on every pair and on the pairs whose row gets a working
+3. pairs B vs BW (and B vs BC, --question-close, when the run has it) by the rule and by the API reader's corrected verdict, on every pair and on the pairs whose row gets a working
    (`div_big-928` and `9977` are integer quotients: no working, the two arms are the same there), with the one-sided sign test.
   python scripts/pc/qwork_read.py C:/Users/xenod/mip-work/a100/pc/qw-TAG ROWS
 """
@@ -38,7 +38,8 @@ def main():
     close_id = tok.convert_tokens_to_ids('</think>')
     rows = {json.loads(x)['id']: json.loads(x) for x in rows_file.read_text(encoding='utf-8').splitlines() if x.strip()}
     got = {}
-    for arm in ('b', 'bw'):
+    arms = [a for a in ('b', 'bw', 'bc') if (out / a / 'records.json').exists()]
+    for arm in arms:
         recs = json.loads((out / arm / 'records.json').read_text(encoding='utf-8'))
         ids = {}
         for line in (out / arm / 'ids.jsonl').read_text(encoding='utf-8').splitlines():
@@ -76,7 +77,7 @@ def main():
     print(f'  {dict(c)}')
 
     print('\n== 2. after the start: thinking tokens, a close within 1,000, a doubt, the result ==')
-    for arm in ('b', 'bw'):
+    for arm in arms:
         s = Counter()
         for k, g in sorted(got.items()):
             if k[0] != arm:
@@ -92,19 +93,23 @@ def main():
                   f"{'right' if g['corrected'] else 'WRONG'}{'; ' + g['note'] if g['note'] else ''}; next: {g['next']!r}")
         print(f'  {arm}: {dict(s)}')
 
-    print('\n== 3. pairs, B vs BW ==')
     keys = sorted({k[1:] for k in got})
-    worked = {k for k in keys if got.get(('bw',) + k, {}).get('work')}
-    for score in ('rule', 'corrected'):
-        for name, sub in (('every pair', keys), ('pairs with a working', [k for k in keys if k in worked])):
-            w = [k for k in sub if ('b',) + k in got and ('bw',) + k in got]
-            win = [k for k in w if got[('bw',) + k][score] and not got[('b',) + k][score]]
-            lose = [k for k in w if got[('b',) + k][score] and not got[('bw',) + k][score]]
-            print(f'  {score}, {name} ({len(w)}): bw only right {len(win)}, b only right {len(lose)}, p = {sign_p(len(win), len(lose)):.3g}; '
-                  f'right -> wrong: {lose}')
+    worked = {k for k in keys if any(got.get((a,) + k, {}).get('work') for a in arms)}
+    for other in [a for a in arms if a != 'b']:
+        print(f'\n== 3. pairs, B vs {other.upper()} ==')
+        for score in ('rule', 'corrected'):
+            for name, sub in (('every pair', keys), ('pairs with a working', [k for k in keys if k in worked])):
+                w = [k for k in sub if ('b',) + k in got and (other,) + k in got]
+                win = [k for k in w if got[(other,) + k][score] and not got[('b',) + k][score]]
+                lose = [k for k in w if got[('b',) + k][score] and not got[(other,) + k][score]]
+                print(f'  {score}, {name} ({len(w)}): {other} only right {len(win)}, b only right {len(lose)}, '
+                      f'p = {sign_p(len(win), len(lose)):.3g}; right -> wrong: {lose}')
         sub = [k for k in keys if k in worked]
-    cl = {a: sum(got[(a,) + k]['after'] <= 1000 for k in sub) for a in ('b', 'bw')}
-    print(f'  closes within 1,000 tokens on the {len(sub)} answers with a working: b {cl["b"]}, bw {cl["bw"]}')
+        cl = {a: sum(got[(a,) + k]['after'] <= 1000 for k in sub if (a,) + k in got) for a in ('b', other)}
+        pair = [k for k in keys if ('b',) + k in got and (other,) + k in got]
+        tk = {a: sum(got[(a,) + k]['tokens'] for k in pair) for a in ('b', other)}
+        print(f'  closes within 1,000 tokens on the {len(sub)} answers with a working: b {cl["b"]}, {other} {cl[other]}; '
+              f'tokens on the {len(pair)} paired answers (with what MIP put): b {tk["b"]:,}, {other} {tk[other]:,}')
 
 
 if __name__ == '__main__':

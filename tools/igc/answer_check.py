@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import sys
 import time
@@ -58,7 +59,11 @@ def triage(records, verdicts):
 def load_env(path):
     rows = (line.split('=', 1) for line in path.read_text(encoding='utf-8').splitlines()
             if '=' in line and not line.lstrip().startswith('#'))
-    return {key.strip(): value.strip() for key, value in rows}
+    env = {key.strip(): value.strip() for key, value in rows}
+    # the reader's model may be named in the environment instead (2026-11-15: the provider withdrew the file's model)
+    if os.environ.get('ANSWER_CHECK_MODEL'):
+        env['ANSWER_CHECK_MODEL'] = os.environ['ANSWER_CHECK_MODEL']
+    return env
 
 
 def parse_verdict(text):

@@ -1,0 +1,41 @@
+bc  dm_div_big-9977#0: start ['question line', 'question close']; stop None at 216 of 216; past the start: none; refused 0
+bwc dm_div_big-9977#0: start ['question line', 'question close']; stop None at 216 of 216; past the start: none; refused 0
+bc  dm_div_big-9977#1: start ['question line', 'question close']; stop None at 487 of 487; past the start: none; refused 0
+bwc dm_div_big-9977#1: start ['question line', 'question close']; stop None at 487 of 487; past the start: none; refused 0
+bc  dm_div_big-2783#0: start ['question line', 'question close']; stop None at 1672 of 1672; past the start: none; refused 0
+bwc dm_div_big-2783#0: start ['question line', 'question work', 'question close']; stop None at 1672 of 1672; past the start: none; refused 0
+bc  dm_div_big-2783#1: start ['question line', 'question close']; stop None at 475 of 475; past the start: none; refused 0
+bwc dm_div_big-2783#1: start ['question line', 'question work', 'question close']; stop None at 475 of 475; past the start: none; refused 0
+bc  dm_mixed_longer-926#0: start ['question line', 'question close']; stop None at 714 of 714; past the start: none; refused 0
+bwc dm_mixed_longer-926#0: start ['question line', 'question work', 'question close']; stop None at 714 of 714; past the start: none; refused 0
+bc  dm_mixed_longer-926#1: start ['question line', 'question close']; stop None at 928 of 928; past the start: none; refused 0
+bwc dm_mixed_longer-926#1: start ['question line', 'question work', 'question close']; stop None at 928 of 928; past the start: none; refused 0
+bc  dm_mul_div_longer-928#0: start ['question line', 'question close']; stop None at 833 of 833; past the start: none; refused 0
+bwc dm_mul_div_longer-928#0: start ['question line', 'question work', 'question close']; stop None at 833 of 833; past the start: none; refused 0
+bc  dm_mul_div_longer-928#1: start ['question line', 'question close']; stop None at 928 of 928; past the start: none; refused 0
+bwc dm_mul_div_longer-928#1: start ['question line', 'question work', 'question close']; stop None at 928 of 928; past the start: none; refused 0
+bc  dm_div_big-928#0: start ['question line', 'question close']; stop None at 361 of 361; past the start: none; refused 0
+bwc dm_div_big-928#0: start ['question line', 'question close']; stop None at 361 of 361; past the start: none; refused 0
+bc  dm_div_big-928#1: start ['question line', 'question close']; stop None at 258 of 258; past the start: none; refused 0
+bwc dm_div_big-928#1: start ['question line', 'question close']; stop None at 258 of 258; past the start: none; refused 0
+bc  dm_mul_div_longer-1505#0: start ['question line', 'question close']; stop None at 714 of 714; past the start: none; refused 0
+bwc dm_mul_div_longer-1505#0: start ['question line', 'question work', 'question close']; stop None at 714 of 714; past the start: none; refused 0
+bc  dm_mul_div_longer-1505#1: start ['question line', 'question close']; stop None at 950 of 950; past the start: none; refused 0
+bwc dm_mul_div_longer-1505#1: start ['question line', 'question work', 'question close']; stop None at 950 of 950; past the start: none; refused 0
+bc  dm_mixed_longer-9951#0: start ['question line', 'question close']; stop None at 7886 of 7886; past the start: none; refused 0
+bwc dm_mixed_longer-9951#0: start ['question line', 'question work', 'question close']; stop None at 7886 of 7886; past the start: none; refused 0
+bc  dm_mixed_longer-9951#1: start ['question line', 'question close']; stop None at 1217 of 1217; past the start: none; refused 0
+bwc dm_mixed_longer-9951#1: start ['question line', 'question work', 'question close']; stop None at 1217 of 1217; past the start: none; refused 0
+bc  dm_mul_div_longer-9991#0: start ['question line', 'question close']; stop None at 4116 of 4116; past the start: none; refused 0
+bwc dm_mul_div_longer-9991#0: start ['question line', 'question work', 'question close']; stop None at 4116 of 4116; past the start: none; refused 0
+bc  dm_mul_div_longer-9991#1: start ['question line', 'question close']; stop None at 753 of 753; past the start: none; refused 0
+bwc dm_mul_div_longer-9991#1: start ['question line', 'question work', 'question close']; stop None at 753 of 753; past the start: none; refused 0
+bc  dm_div_big-1395#0: start ['question line', 'question close']; stop answer close at 2723 of 2723; past the start: [('answer close', 'None')]; refused 0
+bwc dm_div_big-1395#0: start ['question line', 'question work', 'question close']; stop answer close at 2723 of 2723; past the start: [('answer close', 'None')]; refused 0
+bc  dm_div_big-1395#1: start ['question line', 'question close']; stop None at 1303 of 1303; past the start: none; refused 0
+bwc dm_div_big-1395#1: start ['question line', 'question work', 'question close']; stop None at 1303 of 1303; past the start: none; refused 0
+bc  dm_div_big-9991#0: start ['question line', 'question close']; stop None at 5451 of 5451; past the start: none; refused 0
+bwc dm_div_big-9991#0: start ['question line', 'question work', 'question close']; stop None at 5451 of 5451; past the start: none; refused 0
+bc  dm_div_big-9991#1: start ['question line', 'question close']; stop None at 9413 of 9413; past the start: none; refused 0
+bwc dm_div_big-9991#1: start ['question line', 'question work', 'question close']; stop None at 9413 of 9413; past the start: none; refused 0
+{'bc answers': 20, 'bc closed at the start': 20, 'bc events past the start': 1, 'bc refused': 0, 'bc stopped early': 1, 'bc followed': 41398, 'bc tokens': 41398, 'bwc answers': 20, 'bwc closed at the start': 20, 'bwc events past the start': 1, 'bwc refused': 0, 'bwc stopped early': 1, 'bwc followed': 41398, 'bwc tokens': 41398}

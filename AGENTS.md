@@ -40,7 +40,8 @@ bare `#N` written before 2026-11-08 means Strata-xeno #N; read it through the ma
   covered, or software is extended until it can: decimals, pi, roots, mod residues, column digits, quotient and remainder. The
   model analyses the question and forms hypotheses.
 - **Never lower the model's ability; add to it** (2026-11-02). A change that loses right answers fails, whatever it saves. More
-  tokens are accepted where they buy right answers; a rule that saves tokens by cutting reasoning short is out.
+  tokens are accepted where they buy right answers; a rule that saves tokens by cutting reasoning short is out. One exception (developer,
+  2026-11-15): a fixed computation, below.
 - **Order of models** (2026-11-08): Qwen3.5-4B first, until the whole system is settled and no assumption changes, then other
   models. A small model has the most headroom, so it shows fastest whether the software works. On a large model expect tokens and
   time, not accuracy (2026-11-01).
@@ -79,8 +80,13 @@ The developer, 2026-11-06 (#19): develop the General Style first, model profiles
   every arm, the answers whose final value was put by software.
 - **A fixed computation is software's, not the model's to reason out** (developer, 2026-11-12): "there is no reason for the model to
   reason it out itself when software already can". A question that is one fixed computation in symbols (`2 x 240`) is computed by
-  software and steered straight into the thinking (the model writes `2 x 240 = 480` under the channel); the thinking is not closed
-  for it, and the model writes the final answer itself. Such answers are counted and reported apart from the rest.
+  software and steered straight into the thinking (the model writes `2 x 240 = 480` under the channel); the model writes the final
+  answer itself. Such answers are counted and reported apart from the rest. **The thinking may be closed right after the value**
+  (developer, 2026-11-15: "the answer is already right; there is no need to think on and spend compute"; `--question-close`, an arm
+  under test): an exception to the 2026-11-02 rule above and to the 2026-11-12 wording "the thinking is not closed for it". Only a
+  question the reader reads as one fixed computation with no requested form (`Round to 2 decimal places`, `as a mixed number` read
+  nothing); its answers are reported as computed by software, and it passes only with 0 right -> wrong (rule and reader) and fewer
+  tokens in all, the final answer's included.
 - **Fix the case the structure allows, never the test set** (developer, 2026-11-11). A test set is a magnifying glass that finds
   cases where the model can fail; the fix targets the case as it can arise from the structure of the task, the question or the
   model's output, wherever it occurs, in another set of the same kind or in real use. A fix that moves a set's score because it

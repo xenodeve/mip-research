@@ -1727,6 +1727,22 @@ class ChannelSteersQuestionWords(unittest.TestCase):
         # without the flag: the line alone, round 10's B
         self.assertEqual(TOK.decode(self.roll(q, question_line=True, channel=False).out), '(62838630)/(-114) = -10473105/19\n')
 
+    def test_the_thinking_closes_after_the_question_line(self):
+        q = 'Calculate 62838630 divided by -114.'
+        r = self.roll(q, question_line=True, question_close=True, channel=False)
+        self.assertEqual(TOK.decode(r.out), '(62838630)/(-114) = -10473105/19\n' + tir4b.LOOP_CLOSE)
+        self.assertEqual([e['kind'] for e in r.events], ['question line', 'question close'])
+        self.assertEqual(r.phase, 'answer')
+        # with the working: the close comes after it, the last start put
+        r = self.roll(q, question_line=True, question_work=True, question_close=True, channel=False)
+        self.assertEqual([e['kind'] for e in r.events], ['question line', 'question work', 'question close'])
+        self.assertTrue(TOK.decode(r.out).endswith('62838630/(-114) = -10473105/19\n' + tir4b.LOOP_CLOSE))
+        # no line, no close: a question that asks for a form, or is not one computation, is the model's to think through
+        for q in ('What is 62838630/(-114)? Round to 2 decimal places.', 'Two letters picked from vgcg. Give prob of sequence vv.'):
+            r = self.roll(q, question_line=True, question_close=True, channel=False)
+            self.assertEqual(r.phase, 'think')
+            self.assertNotIn('question close', [e['kind'] for e in r.events])
+
     def test_a_long_value_is_marked_in_the_text_arm(self):
         r = self.roll('Compute it.', channel=False, long_value=True)
         r.take(TOK.encode('so $1.01^{30} ='))
