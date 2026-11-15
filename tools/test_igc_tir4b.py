@@ -310,6 +310,28 @@ class InlineCalc(unittest.TestCase):
         for value in ('{-70468}$.', '{70468}$.', '{-\\frac{3}{4}}$', '{\\frac{3}{4}}$', '{(-1, 2)}$', '{x}$'):
             self.assertEqual(tok.encode(tir4b.ANSWER_CLOSE + value, add_special_tokens=False)[:len(cue)], cue, value)
 
+    def test_search_bound_states_the_result_then_closes_the_thinking(self):
+        """--search-bound (loop plan, 2026-11-15): a trial division of 2621 past its root (51) is over; the fact, then the loop close."""
+        r = rollout(loop_close=True, search_bound=True, guard_progress=True)
+        r.take(TOK.encode(''.join(f'Try {d}: 2621 / {d} = {2621 / d:.4f}...\n' for d in (23, 29, 31, 37, 41, 43, 47, 53, 59, 61))))
+        self.assertEqual(kinds(r), ['search result', 'loop close'])
+        self.assertEqual(r.phase, 'answer')
+        self.assertIn('2621 / 61 = 42.9672...\n$2621$ is prime.\n\n</think>', r.text())
+
+    def test_search_bound_in_the_answer_states_the_result_then_the_cue(self):
+        """A search past its root in the final answer (P17, `mixed_longer-926#0` CH: 35k tokens after `</think>`): the fact, then the
+        answer close, not a resample."""
+        r = rollout(loop_close=True, answer_close=True, answer_rewind=2, search_bound=True, guard_progress=True)
+        r.take(TOK.encode('x</think>'))
+        r.take(TOK.encode('\n\n' + ''.join(f'$3079 / {d} = {3079 / d:.4f}...$\n' for d in (37, 41, 43, 47, 53, 59, 61, 67))))
+        self.assertEqual(kinds(r), ['search result', 'answer close'])
+        self.assertTrue(r.text().endswith('$3079$ is prime.\n\n\nThe final answer is $\\boxed'))
+
+    def test_search_bound_leaves_a_search_below_the_root(self):
+        r = rollout(loop_close=True, search_bound=True, guard_progress=True)
+        r.take(TOK.encode(''.join(f'Try {d}: 2621 / {d} = {2621 / d:.4f}...\n' for d in (7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47))))
+        self.assertEqual(kinds(r), [])
+
     def test_answer_close_also_takes_a_loop_of_equations(self):
         """loop-lc surd-2201: `Let's check $19+1$. $19+1 = 20$.` looped in the answer; each request ended at `=`, so the loop was read on
         that path, which ended it `stuck` past the answer close."""

@@ -42,7 +42,10 @@ bare `#N` written before 2026-11-08 means Strata-xeno #N; read it through the ma
   has; (2) insert a token the model does not have as a candidate and force it. Every touch records which kind it was. Text MIP
   inserts (a put) never goes inside a box. MIP sees the whole token stream but steers only what its computers make (arithmetic, MathBackend ops, letter counts,
   the question's own words), never the model's reasoning (no pressure on re-check words or the choice of method). Steering makes the
-  tokens that can still spell the right value, in any tokenization, the most probable. No inserted notes or invitations. The anti-loop
+  tokens that can still spell the right value, in any tokenization, the most probable. No inserted notes or invitations, with one
+  exception: **a search past its mathematical end is closed with its result stated** (developer, 2026-11-15: "close it and tell the
+  model", so what the model attends to holds the fact): a trial division of N gone past sqrt(N) gets N's factorization, exact
+  (`$12301$ is prime.`), then the phase's close (`--search-bound`, measured first). The anti-loop
   may take the final answer out of the reasoning when it finds a loop with an answer written: the model's own value, right or wrong;
   a wrong value is fixed upstream or left wrong, never at extraction.
 - **The CUDAMathBackend is MIP's main computer, the Python MathBackend the reference and fallback, developed beside it** (the developer,
