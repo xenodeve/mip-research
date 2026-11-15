@@ -23,8 +23,11 @@ The rules agents miss most, all in full in `AGENTS.md`:
    is withdrawn (ERRATA MR-35 to MR-37).
    **A fixed computation is software's** (2026-11-12): a question that is one fixed computation in symbols is computed by software and
    steered into the thinking; the model still writes the final answer. Its thinking may be closed right after the value
-   (2026-11-15, `--question-close`; failed its pass rule the same day, 3 right -> wrong, off; an exception to "never cut reasoning short"), reported as software-computed. **Steer only in the thinking, never in the final answer, no
-   hints:** MIP steers the token probabilities of values it computes, never the reasoning (token channel design, 2026-11-12).
+   (2026-11-15, `--question-close`; failed its pass rule the same day, 3 right -> wrong, off; an exception to "never cut reasoning short"), reported as software-computed. **Steer software's values wherever the model decodes them, the
+   final answer included, no hints** (2026-11-15, widening the 2026-11-12 "thinking only"; measured first): MIP steers the token
+   probabilities of values it computes, never the reasoning, and never the value in `oxed{}`; an answer whose boxed value software
+   put in its final answer is counted apart. In a reasoning question the model uses software as a calculator anywhere; a question
+   written directly in symbols software may compute in its place (developer, 2026-11-15).
    **Fix the case the structure allows, never the test set** (2026-11-11): a test set is only a magnifying glass for cases that can
    occur; state the case without the set's wording, build the detector from that statement, test it on wordings and sets it was not
    written from, count distinct questions, and measure on rows it was not built from ([failures](docs/failures.md)).

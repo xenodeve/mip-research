@@ -305,6 +305,18 @@ requested form. Replay gate: 20 of 20 closed at the start, 0 refused (`results/r
   decimal; `mixed_longer-926#0` trial-divided 33869 for 35,847 tokens before boxing 120 (failures P17). The boxed value matched the
   put value in 15 of 20; the other 5 boxed a decimal of the put fraction.
 
+## Values in the final answer (without `--think-only`, 2026-11-15)
+
+**Status: replay only.** The developer, 2026-11-15: software's values wherever the model decodes, the final answer included (the
+box stays the model's). Replay of the 2026-11-15 live run's 60 stored answers (B, BW, BC; 4B NVFP4 W4A8 · llama.cpp · PC layer)
+with `--think-only` off (`scripts/pc/answer_values_replay.py`, `results/round10/answer-values-replay.txt`): 42 answers get a put
+after `</think>`, 240 values, all right by gate 3, none inside `oxed{}`; the model writes the same value at 198 of them. The
+replay stops at 40 (where the arm would act): 20 the model writes a step the value skips (`-348 \cdot rac{2}{3}` for `-232`), 11
+an approximate decimal put (`73388 \div 36903 = 1.988673008`), 9 another value. Of those 9, one is the model's slip (`70476` for
+`418157112 \div 5934 = 70468`); the rest are a fraction the model writes against software's decimal (`2/3 = 0.6666...`,
+`-171 \div 2221234 = -0.0000...` where the model wrote `-rac{171}{2221234}`): a decimal steered there can lead to a decimal box,
+which scores wrong for a gold with no finite decimal.
+
 ## Re-check hold-down
 
 **What it does** (`--suppress-recheck 60`, tir4b line 162). For 60 steps after a value software gave, 45 token ids of the re-check words

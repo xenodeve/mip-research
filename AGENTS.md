@@ -27,8 +27,14 @@ bare `#N` written before 2026-11-08 means Strata-xeno #N; read it through the ma
   decode gets fast enough for MIP to show (a few hundred tok/s per answer) or the pause itself costs a run's time. The token channel
   is not that step: it moves MIP's interventions to the token for what they can do (act mid-line, lower a wrong value's tokens, steer
   without inserting text); optimising MIP inside the engine for speed stays the next stage.
-- **Steer in the thinking, never in the final answer; no hints** (developer, 2026-11-12, the next step of the General Style, every arm
-  from now on). MIP sees the whole token stream but steers only what its computers make (arithmetic, MathBackend ops, letter counts,
+- **Steer the values software computes wherever the model decodes them, the final answer included; no hints** (developer, 2026-11-15:
+  "we do not want to let the model get a wrong value when software can compute it, anywhere in the decoding"; it widens the
+  2026-11-12 rule "steer in the thinking, never in the final answer", and `--think-only` is no longer every arm's, measured first,
+  below). Inside the final answer the box is still the model's: nothing writes or steers the value in `oxed{}` (the rule below,
+  2026-11-11), and an answer whose boxed value is one software put in its final answer is counted apart. The picture (developer,
+  2026-11-15): in a question that needs reasoning, the model is a person using a calculator, at any point of its decoding, since
+  nothing tells whether what it computes now is its final answer; a question written directly in mathematical symbols is a
+  calculator's own work, so software may compute it in the model's place (the question line). MIP sees the whole token stream but steers only what its computers make (arithmetic, MathBackend ops, letter counts,
   the question's own words), never the model's reasoning (no pressure on re-check words or the choice of method). Steering makes the
   tokens that can still spell the right value, in any tokenization, the most probable. No inserted notes or invitations. The anti-loop
   may take the final answer out of the reasoning when it finds a loop with an answer written: the model's own value, right or wrong;
