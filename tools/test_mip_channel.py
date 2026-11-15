@@ -85,6 +85,9 @@ class ChannelTests(unittest.TestCase):
         self.assertIsNone(p.on_trigger('(62838630)/(-114) = -10473105/19\nSo the', 'think'))   # not at a line end
         box = p.on_trigger('x\n</think>\n\nThe answer is $\\boxed{', 'answer')
         self.assertEqual((box.kind, box.mode), ('box value', 'raise'))
+        box = p.on_trigger('x\n</think>\n\nThe answer is $\\boxed', 'answer')   # `boxed` then `{-`: the brace is in the offer
+        self.assertEqual((box.kind, box.text), ('box value', '{-\\frac{10473105}{19}'))
+        self.assertIn(TOK.encode('{-')[0], box.dag.allowed(0))
         self.assertEqual(box_spellings(Fraction(-10473105, 19))[:3], ['-\\frac{10473105}{19}', '-\\dfrac{10473105}{19}', '-10473105/19'])
         self.assertEqual(box_spellings(Fraction(-1, 4))[-1], '-0.25')
         # inside a box, no put: an `=` there is the model's

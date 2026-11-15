@@ -59,6 +59,9 @@ class Planner:
         if phase == 'think' and '</think>' in text:
             return None
         from tools.igc.tir4b import _in_box
+        # `\boxed{` reaches the model as `boxed` then `{-` or `{\`: the offer starts at `boxed`, with the brace in its spellings
+        if phase == 'answer' and r.arm.steer_box and self.fixed is not None and text.endswith('\\boxed'):
+            return self._union(['{' + s for s in box_spellings(self.fixed[1])], 'box value', self.fixed)
         if _in_box(text):   # the box is the model's: only its own candidates, raised, under --steer-box
             if phase == 'answer' and r.arm.steer_box and self.fixed is not None and text.rstrip().endswith('\\boxed{'):
                 return self._union(box_spellings(self.fixed[1]), 'box value', self.fixed)

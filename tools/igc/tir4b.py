@@ -2407,8 +2407,8 @@ def run(args):
             triggers = set(ids.equals | ids.approx)
             if args.steer_close:   # every line end: the close is offered there
                 triggers |= {i for i, p in enumerate(pieces) if p.endswith('\n')}
-            if args.steer_box:     # `\boxed{` ends in a token that ends `{`
-                triggers |= {i for i, p in enumerate(pieces) if p.endswith('{')}
+            if args.steer_box:     # `\boxed{` is written `boxed` then a token that starts `{` (`{-`, `{\`), or ends in one that ends `{`
+                triggers |= {i for i, p in enumerate(pieces) if p.endswith('{') or p.endswith('boxed')}
             service = ChannelService(triggers, ids.think_close, pieces, tok, port=args.channel_port, answer=not args.think_only,
                                      cand=(SAMPLING['top_k'], SAMPLING['top_p']))
             service.start()
