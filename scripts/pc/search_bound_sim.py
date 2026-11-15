@@ -32,7 +32,10 @@ def main():
             d = Path(d)
             arm = json.loads((d / 'arm.json').read_text(encoding='utf-8'))
             rows = {}
-            for x in Path(arm['rows']).read_text(encoding='utf-8').splitlines():
+            rows_path = Path(arm['rows'])
+            if not rows_path.is_absolute():   # the A100 arms name their rows file relative to the round's folder (a100/)
+                rows_path = d.parent.parent / rows_path
+            for x in rows_path.read_text(encoding='utf-8').splitlines():
                 if x.strip():
                     x = json.loads(x)
                     rows[x['id']] = x

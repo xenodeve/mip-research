@@ -1,0 +1,214 @@
+
+## a100-fresh-ctrl: 240 answers, 209 right (rule)
+  think: fires 2 (answers that finished right 0, wrong 2); tokens the phase ran after the fire 9,895; the model had written the fact itself on 1
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    wrong dm_div_big-2208#0 think at 14,163 of 19,456 (ran 5,292 more): 10943 / 113; puts $10943 = 31 \times 353$.; own True; finish stuck
+        text: *   $10943 / 107 = 102.2$. | *   $10943 / 109 = 100.3$. | *   $10943 / 113 = 96.8$.
+    wrong dm_mul_div_longer-7765#0 think at 2,564 of 7,168 (ran 4,603 more): 7133 / 109; puts $7133 = 7 \times 1019$.; own False; finish stuck
+        text: Let's check divisibility of 7133 by 103. $7133 / 103 \approx 69$. $69 \times 103 = 7107$. $7133 - 7107 = 26$. No. | Let's check divisibility of 7133 by 107. $7133 / 107 \approx 66$. $66 \times 107 = 7062$. $7133 - 7062 =
+
+## a100-fresh-gen: 240 answers, 197 right (rule)
+  think: fires 3 (answers that finished right 1, wrong 2); tokens the phase ran after the fire 30,863; the model had written the fact itself on 1
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    RIGHT dm_mul_div_longer-4192#1 think at 1,969 of 16,578 (ran 13,904 more): 854 / 41; puts $854 = 2 \times 7 \times 61$.; own False; finish stop
+        text: $854 / 37$: $37 \times 20 = 740$, rem 114. $37 \times 3 = 111$. No. | Let's check 41. | $854 / 41$: $41 \times 20 = 820$, rem 34. No.
+    wrong dm_div_big-2208#0 think at 2,190 of 16,858 (ran 14,667 more): 6681 / 97; puts $6681 = 3 \times 17 \times 131$.; own False; finish stuck
+        text: *   $6681 / 89$: $89 \times 70 = 6230$. Rem $451$. $89 \times 5 = 445$. Rem $6$. No. | *   Let's check divisibility by 97. | *   $6681 / 97$: $97 \times 60 = 5820$. Rem $861$. $97 \times 8 = 776$. Rem $85$. No.
+    wrong dm_div_big-7765#1 think at 4,130 of 6,423 (ran 2,292 more): 18097 / 149; puts $18097$ is prime.; own True; finish stuck
+        text: *   $18097 / 137 = 132.0948...$ | *   $18097 / 139 = 130.1942...$ | *   $18097 / 149 = 121.4563...$
+
+## a100-fresh-qwen: 240 answers, 203 right (rule)
+  think: fires 3 (answers that finished right 1, wrong 2); tokens the phase ran after the fire 281,067; the model had written the fact itself on 1
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    RIGHT dm_div_big-7765#0 think at 14,168 of 19,217 (ran 4,162 more): 18097 / 149; puts $18097$ is prime.; own False; finish stop
+        text: $18097 / 137 = 132 \text{ rem } 13$. | $18097 / 139 = 130 \text{ rem } 27$. | $18097 / 149 = 121 \text{ rem } 68$.
+    wrong dm_div_big-2208#0 think at 2,190 of 262,048 (ran 259,857 more): 6681 / 97; puts $6681 = 3 \times 17 \times 131$.; own False; finish length
+        text: *   $6681 / 89$: $89 \times 70 = 6230$. Rem $451$. $89 \times 5 = 445$. Rem $6$. No. | *   Let's check divisibility by 97. | *   $6681 / 97$: $97 \times 60 = 5820$. Rem $861$. $97 \times 8 = 776$. Rem $85$. No.
+    wrong dm_div_remainder-2201#1 think at 6,843 of 23,892 (ran 17,048 more): 1361 / 43; puts $1361$ is prime.; own True; finish stuck
+        text: $1361 / 37 = 36.7$. | $1361 / 41 = 33.1$. | $1361 / 43 = 31.6$.
+
+## a100-loop-gen: 48 answers, 25 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## a100-loop-lc: 48 answers, 37 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## a100-loop-lcac: 48 answers, 37 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## a100-loop-lcacv7: 48 answers, 37 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## a100-loop-lcsup: 48 answers, 34 right (rule)
+  think: fires 1 (answers that finished right 0, wrong 1); tokens the phase ran after the fire 50,707; the model had written the fact itself on 1
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    wrong dm_div_big-2208#0 think at 4,354 of 94,604 (ran 50,707 more): 6681 / 97; puts $6681 = 3 \times 17 \times 131$.; own True; finish stuck
+        text: *   $6681 / 89 = 75.0674...$ | *   Let's try dividing by 97. | *   $6681 / 97 = 68.8762...$
+
+## a100-loop-sup: 48 answers, 20 right (rule)
+  think: fires 1 (answers that finished right 0, wrong 1); tokens the phase ran after the fire 29,018; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    wrong dm_div_big-2208#0 think at 2,298 of 31,317 (ran 29,018 more): 6681 / 97; puts $6681 = 3 \times 17 \times 131$.; own False; finish stuck
+        text: *   $6681 / 89$: $89 \times 70 = 6230$. Rem 451. $89 \times 5 = 445$. Rem 6. | *   Let's try 97. | *   $6681 / 97$: $97 \times 60 = 5820$. Rem 861. $97 \times 9 = 873$. Too high. $97 \times 8 = 776$. Rem 85.
+
+## a100-loop-shape: 12 answers, 8 right (rule)
+  think: fires 1 (answers that finished right 1, wrong 0); tokens the phase ran after the fire 51,469; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    RIGHT dm_div_big-2208#3 think at 1,779 of 57,833 (ran 51,469 more): 6681 / 97; puts $6681 = 3 \times 17 \times 131$.; own False; finish stop
+        text: *   $6681 / 89 \approx 75$. $89 \times 75 = 6675$. Remainder 6. No. | *   Let's check 97. | *   $6681 / 97 \approx 68$. $97 \times 68 = 6596$. Remainder 85. No.
+
+## a100-v2-ctrl: 104 answers, 71 right (rule)
+  think: fires 1 (answers that finished right 1, wrong 0); tokens the phase ran after the fire 9,664; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    RIGHT dm_mul_div_longer-7765#0 think at 1,580 of 12,163 (ran 9,664 more): 7133 / 101; puts $7133 = 7 \times 1019$.; own False; finish stop
+        text: Let's check divisibility by 89. $7133 / 89 = 80.1$. No. | Let's check divisibility by 97. $7133 / 97 = 73.5$. No. | Let's check divisibility by 101. $7133 / 101 = 70.6$. No.
+
+## a100-v2-gen: 104 answers, 73 right (rule)
+  think: fires 1 (answers that finished right 1, wrong 0); tokens the phase ran after the fire 8,468; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    RIGHT dm_mul_div_longer-7765#1 think at 1,358 of 10,796 (ran 8,468 more): 2038 / 59; puts $2038 = 2 \times 1019$.; own False; finish stop
+        text: $2038 / 53 = 38.4528...$ No. | Let's try 59. | $2038 / 59 = 34.5423...$ No.
+
+## a100-v2-qwen: 104 answers, 79 right (rule)
+  think: fires 2 (answers that finished right 1, wrong 1); tokens the phase ran after the fire 290,564; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    RIGHT dm_mul_div_longer-7765#0 think at 1,674 of 33,643 (ran 30,991 more): 4076 / 73; puts $4076 = 2^{2} \times 1019$.; own False; finish stop
+        text: *   $4076 / 71 = 57 \text{ rem } 29$. | *   Let's check divisibility by 73. | *   $4076 / 73 = 55 \text{ rem } 61$.
+    wrong dm_div_big-2208#0 think at 2,463 of 262,037 (ran 259,573 more): 6681 / 97; puts $6681 = 3 \times 17 \times 131$.; own False; finish length
+        text: *   $6681 / 89$: $89 \times 70 = 6230$. $6681 - 6230 = 451$. $89 \times 5 = 445$. No. | *   Let's check divisibility by 97. | *   $6681 / 97$: $97 \times 60 = 5820$. $6681 - 5820 = 861$. $97 \times 9 = 873$. No.
+
+## pc-flag-backend-sampling-gpu0-ctrl: 4 answers, 4 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-backend-sampling-gpu0-gen: 3 answers, 3 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-backend-sampling-gpu1-ctrl: 3 answers, 3 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-backend-sampling-gpu1-gen: 3 answers, 3 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-base-gpu0-ctrl: 3 answers, 3 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-base-gpu0-gen: 4 answers, 4 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-base-gpu1-ctrl: 5 answers, 5 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-base-gpu1-gen: 4 answers, 4 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-mtp-ngram-gpu0-ctrl: 5 answers, 3 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-mtp-ngram-gpu0-gen: 3 answers, 3 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-mtp-ngram-gpu1-ctrl: 4 answers, 4 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-mtp-ngram-gpu1-gen: 3 answers, 3 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-mtp2-gpu0-ctrl: 3 answers, 3 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-mtp2-gpu0-gen: 2 answers, 2 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-mtp2-gpu1-ctrl: 3 answers, 3 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-mtp2-gpu1-gen: 3 answers, 3 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-ram-prio-gpu0-ctrl: 3 answers, 3 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-ram-prio-gpu0-gen: 4 answers, 4 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-ram-prio-gpu1-ctrl: 5 answers, 5 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-flag-ram-prio-gpu1-gen: 3 answers, 3 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-np4-ctrl: 3 answers, 2 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-np4-gen: 3 answers, 3 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-np4-gpu0-ctrl: 5 answers, 5 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-np4-gpu0-gen: 6 answers, 6 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-np4-gpu1-ctrl: 5 answers, 5 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-np4-gpu1-gen: 6 answers, 6 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-np6-gpu0-ctrl: 6 answers, 6 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-np6-gpu0-gen: 6 answers, 6 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-np6-gpu1-ctrl: 5 answers, 5 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-np6-gpu1-gen: 5 answers, 5 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-np8-ctrl: 3 answers, 3 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-np8-gpu1-ctrl: 5 answers, 5 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## pc-np8-gpu1-gen: 2 answers, 2 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
