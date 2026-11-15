@@ -54,7 +54,8 @@ def main():
                      box=boxes[-1] if boxes else None, events=r['events'])
             if arm == 'cs':
                 line_end = next((e['at'] for e in r['events'] if e.get('what') and 'question line' in e['what']), None)
-                steered_close = [e for e in r['events'] if e['kind'] == 'steered close']
+                # taken by the model: the shim raised it (a close the driver put is no take)
+                steered_close = [e for e in r['events'] if e['kind'] == 'steered close' and 'raise' in (e.get('kinds') or [])]
                 g['closed_by'] = 'steered' if steered_close else 'model' if close < len(o) else 'none'
                 g['close_after_line'] = close - (line_end or 0)
                 box_vals = []

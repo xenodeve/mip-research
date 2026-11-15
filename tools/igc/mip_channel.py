@@ -143,7 +143,7 @@ class ChannelService:
             if rollout is None:
                 return None
             if seq == 0:
-                plan = self._resume(rollout, a)
+                plan = self._resume(rollout, a, s)
                 if plan is None and rollout.phase == 'think' and rollout.steer_queue:
                     plan = planner.pending()
                     if plan is not None:
@@ -196,9 +196,13 @@ class ChannelService:
         self.counts['close_offers'] += plan.kind == 'close offer'
         self.counts['box_offers'] += plan.kind == 'box value' 
 
-    def _resume(self, rollout, a):
-        """The rest of a plan a previous request of this answer ended inside, read against the answer's own text."""
+    def _resume(self, rollout, a, s=None):
+        """The rest of a plan a previous request of this answer ended inside, read against the answer's own text. A close offer is
+        never carried over: a `</think>` the driver put (a loop close) is not the model taking it, and the next line end offers again."""
         if a.plan is None:
+            return None
+        if a.plan.kind == 'close offer':
+            self._drop(a)
             return None
         if rollout.phase not in ('think', 'answer') or rollout.phase == 'answer' and not self.answer \
                 or len(rollout.out) < a.at or rollout.out[:a.at] != a.prefix:
@@ -218,8 +222,10 @@ class ChannelService:
             self._drop(a)
             return None
         a.node = 0
-        a.plan = Plan(rest, dag, a.plan.kind, a.plan.after_ban, a.plan.expr, a.plan.value)
+        a.plan = Plan(rest, dag, a.plan.kind, a.plan.after_ban, a.plan.expr, a.plan.value, a.plan.mode)
         a.at = len(rollout.out)
+        if s is not None and a.event is not None:   # the shim reports the rest's steps under this request's seq 0
+            self.by_seq[(s.get('slot'), 0)] = a.event
         return a.plan
 
     def _advance(self, s, token):

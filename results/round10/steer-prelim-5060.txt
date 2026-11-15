@@ -11,16 +11,16 @@
   b dm_mul_div_longer-1505#1: right; 1,010 tokens, 966 after </think>; box '-198'
   b: {'answers': 10, 'right': 7, 'tokens': 119290, 'after </think>': 22424}
   cs dm_div_big-1395#0: right; 44,015 tokens, 464 after </think>; box '-73388/36903', closed by model 43,550 tokens after the line start
-  cs dm_div_big-1395#1: WRONG; decimal for an exact value: answered -1.988673, gold -73388/36903; 54,519 tokens, 2,603 after </think>; box '-1.988673', closed by steered 51,915 tokens after the line start
+  cs dm_div_big-1395#1: WRONG; decimal for an exact value: answered -1.988673, gold -73388/36903; 54,519 tokens, 2,603 after </think>; box '-1.988673', closed by model 51,915 tokens after the line start
   cs dm_div_big-9977#0: right; 488 tokens, 459 after </think>; box '-70468', closed by model 28 tokens after the line start
   cs dm_div_big-9977#1: right; 549 tokens, 340 after </think>; box '-70468', closed by steered 208 tokens after the line start
   cs dm_div_big-9991#0: WRONG; decimal for an exact value: answered -551216.052631578947368421052631578947..., gold -10473105/19; 4,989 tokens, 2,531 after </think>; box '-551216.052631578947368421052631578947..', closed by model 2,457 tokens after the line start
-  cs dm_div_big-9991#1: WRONG; 12,663 tokens, 1,465 after </think>; box '-10473105/19', closed by steered 11,197 tokens after the line start
+  cs dm_div_big-9991#1: WRONG; 12,663 tokens, 1,465 after </think>; box '-10473105/19', closed by model 11,197 tokens after the line start
   cs dm_mixed_longer-926#0: right; 2,256 tokens, 440 after </think>; box '120', closed by model 1,815 tokens after the line start
   cs dm_mixed_longer-926#1: right; 2,112 tokens, 787 after </think>; box '120', closed by model 1,324 tokens after the line start
   cs dm_mul_div_longer-1505#0: right; 8,544 tokens, 8,498 after </think>; box '-198', closed by model 45 tokens after the line start
-  cs dm_mul_div_longer-1505#1: right; 10,926 tokens, 685 after </think>; box '-198', closed by steered 10,240 tokens after the line start
-  cs: {'answers': 10, 'right': 7, 'tokens': 141061, 'after </think>': 18272, 'closed by model': 6, 'box holds a value steered in its final answer': 3, 'closed by steered': 4}
+  cs dm_mul_div_longer-1505#1: right; 10,926 tokens, 685 after </think>; box '-198', closed by model 10,240 tokens after the line start
+  cs: {'answers': 10, 'right': 7, 'tokens': 141061, 'after </think>': 18272, 'closed by model': 9, 'box holds a value steered in its final answer': 3, 'closed by steered': 1}
 
 == 2. CS touches by place and kind ==
   box: done: 8

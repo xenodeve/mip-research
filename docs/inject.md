@@ -341,17 +341,25 @@ line, `</think>` raised at a line end when it is a candidate) and `--steer-box` 
   on one card per half; `results/round10/steer-prelim-5060.txt`, `-4070.txt`): B 16 / 20, CS 15 / 20; right -> wrong 2
   (`div_big-2783#1`, `9991#1`), wrong -> right 1 (`1395#0`); tokens 187,524 against 245,369. Rule score only (the API reader
   refused every call). Steered values: gate 3 every one right; 32,436 steps raised, 605 forced (1.8 %).
-- **The close:** offered at 7,841 line ends, taken at 7: `</think>` is rarely among the model's candidates, and when it was, it came
-  208 to 51,915 tokens after the line. **The box:** offered 135 times, taken 16; 119 declined, where the model's candidates spelled a
+- **The close:** offered at 7,841 line ends; the shim raised it at 4 (`9977#1` 208 tokens after the line, `mul_div_longer-928#0`
+  10,944, `#1` 7,925, `mixed_longer-9951#0` 12,681); 1 more (`1505#1`, at a request's end) went unrecorded, and 2 counted at first
+  were the driver's loop close (fixed: an offer is not carried across requests). `</think>` is rarely among the model's candidates.
+  **The box:** offered 135 times, taken 16; 119 declined, where the model's candidates spelled a
   decimal.
 - **Why the 5 wrong CS answers are wrong:** none from a value; all 5 box a decimal of the exact value, or both forms (`9991#1`:
-  `\boxed{-551216.0526...}` or `\boxed{-10473105/19}`, scored by the first). Read one by one: 3 loop on the form ("I'll provide the
+  `\boxed{-551216.0526...}` or `\boxed{-10473105/19}`: two values on the last box line are a hedge and score no answer, round 9's
+  rule). Read one by one: 3 loop on the form ("I'll provide the
   fraction. / Wait, I'll provide the decimal.", reading the question's own `Give the final answer as a single number` as asking for
   a decimal: `1395#1`, `2783#1`, `9991#1`); `2783#0` loops on a long division and `9991#0` on whether 62838630 divides by 114, and the
   answer close then gets a decimal. B's 4 wrong answers: 3 box a decimal, `9991#0` the same divisibility loop with a box left open.
   A raise does not reach a decided form: at the box the model's candidates were the decimal's (119 of 135 offers declined).
+- **Noise:** B against B of the earlier run (same rows, seeds and cards) parts on 3 pairs, 2 right -> wrong and 1 wrong -> right,
+  the same as CS against B and close to BC's 3 / 1. At 20 pairs "0 right -> wrong" does not tell an arm from noise.
+- **Gate 3's `TEXT DIFFERS`** (391 on the 4070, 4 on the 5060), read: 383 are values in text the answer close or rewind then cut
+  (their place is past the stored text), 10 the box offer checked without its brace, 2 the answer close's own text; none is a
+  steered value the model wrote otherwise.
 - **Found and fixed in it:** a cut decimal of a value under 0.001 showed no digit (`171/2221234 = 0.0000...`); it now shows 4
-  significant digits. The box offer missed a `\boxed` the answer close put; it now follows it.
+  significant digits (in every stored PC-layer run this changes one question's puts: `div_big-2783`, 448 puts in 8 runs). The box offer missed a `\boxed` the answer close put; it now follows it.
 
 ## Re-check hold-down
 
