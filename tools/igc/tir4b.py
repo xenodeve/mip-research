@@ -301,9 +301,15 @@ INLINE_STYLES = {
 
 
 def _cut4(v):
-    q = abs(v.numerator) * 10 ** 4 // v.denominator
-    w, f = divmod(q, 10 ** 4)
-    return f"{'-' if v < 0 else ''}{w}.{f:04d}..."
+    """The value cut, marked `...`: 4 places, or more under 0.001 so 4 significant digits show (`171/2221234 = 0.00007698...`, never
+    `0.0000...`, which is true and carries no digit of the value)."""
+    a = abs(v)
+    places = 4
+    if 0 < a < Fraction(1, 1000):
+        places = 3 + len(str(a.denominator // a.numerator))   # leading zeros after the point, then 4 digits
+    q = a.numerator * 10 ** places // a.denominator
+    w, f = divmod(q, 10 ** places)
+    return f"{'-' if v < 0 else ''}{w}.{f:0{places}d}..."
 
 
 def _frac(v, latex):
@@ -515,9 +521,7 @@ def _general_quotient(expr, value, before):
         return exact   # it reduces, or its signs do: the fraction is the computation
     if '/' not in exact:
         return exact
-    q = abs(value.numerator) * 10 ** 4 // value.denominator
-    whole, frac = divmod(q, 10 ** 4)
-    return f"{'-' if value < 0 else ''}{whole}.{frac:04d}..."
+    return _cut4(value)
 
 
 LONG_DIGITS = 10   # the precision of a value after `\approx` (P11, tools/igc/approx_put.py)
@@ -834,9 +838,7 @@ def _quotient_as_decimal(expr, value, before, how='cut'):
         whole, frac = divmod(abs(q), 10 ** 4)
         return f"{'-' if q < 0 else ''}{whole}.{frac:04d}".rstrip('0').rstrip('.')
     # the general style: cut, and marked as cut, so it is true as written: `1302 / 9 = 144.6666...`
-    q = value.numerator * 10 ** 4 // value.denominator
-    whole, frac = divmod(q, 10 ** 4)
-    return f'{whole}.{frac:04d}...'
+    return _cut4(value)
 
 
 def inline_value(before, whole=False, use_mathbackend=False):

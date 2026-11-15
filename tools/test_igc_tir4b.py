@@ -1743,6 +1743,12 @@ class ChannelSteersQuestionWords(unittest.TestCase):
             self.assertEqual(r.phase, 'think')
             self.assertNotIn('question close', [e['kind'] for e in r.events])
 
+    def test_a_cut_value_shows_four_significant_digits(self):
+        from fractions import Fraction as F
+        self.assertEqual(tir4b._cut4(F(-171, 2221234)), '-0.00007698...')   # never `-0.0000...`: true, and no digit of the value
+        self.assertEqual(tir4b._cut4(F(2, 3)), '0.6666...')
+        self.assertEqual(tir4b._cut4(F(1302, 9)), '144.6666...')
+
     def test_no_value_is_put_inside_a_box(self):
         def roll():
             return tir4b.Rollout(dict(id='x', suite='arith', answer='1'), 0, [1], tir4b.Arm(inline_calc=True, inline_plain=True,

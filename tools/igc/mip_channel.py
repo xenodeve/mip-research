@@ -153,6 +153,13 @@ class ChannelService:
                     plan = planner.at_start(rollout.row.get('question'))
                     if plan is not None:
                         self._begin(rollout, a, plan, [], s, 0)
+                if plan is None and rollout.phase == 'answer' and rollout.out:
+                    # text the driver put ends in a trigger the shim never saw as a token (the answer close's `\boxed`): read it here
+                    text = self.tok.decode(rollout.out)
+                    if text.endswith('\\boxed'):
+                        plan = planner.on_trigger(text, 'answer')
+                        if plan is not None:
+                            self._begin(rollout, a, plan, list(rollout.out), s, 0)
                 return plan
             new = s['new']
             phase = 'answer' if rollout.phase != 'think' or self.think_close in new else 'think'
