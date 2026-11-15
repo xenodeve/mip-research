@@ -48,3 +48,22 @@
    dm_div_big-9991#1: 957 of 12,663
    dm_mixed_longer-9951#1: 424 of 11,502
    dm_mixed_longer-9951#0: 369 of 13,471
+## qw-b: search-line tokens 37,385 of 196,324 (19.0 %), in 8 answers
+   dm_div_big-1395#0: 24,258 of 35,382
+   dm_div_big-2783#0: 3,820 of 19,137
+   dm_div_big-9991#1: 2,649 of 8,280
+   dm_div_big-9991#0: 2,452 of 11,152
+   dm_mixed_longer-926#0: 1,729 of 18,355
+   dm_div_big-1395#1: 1,351 of 13,923
+   dm_mixed_longer-9951#1: 667 of 13,396
+   dm_mixed_longer-9951#0: 459 of 8,216
+## qw-bw: search-line tokens 86,025 of 167,421 (51.4 %), in 4 answers
+   dm_div_big-1395#1: 64,521 of 73,419
+   dm_div_big-1395#0: 11,754 of 27,748
+   dm_div_big-2783#0: 5,037 of 16,014
+   dm_div_big-2783#1: 4,713 of 14,855
+## qw-bc: search-line tokens 38,894 of 155,088 (25.1 %), in 4 answers
+   dm_div_big-1395#0: 29,550 of 38,117
+   dm_div_big-1395#1: 7,541 of 14,467
+   dm_div_big-9991#1: 1,102 of 9,545
+   dm_div_big-9991#0: 701 of 9,635

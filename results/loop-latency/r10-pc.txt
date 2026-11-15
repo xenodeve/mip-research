@@ -2,12 +2,12 @@
 ######## r10q-a: 38 answers (C:/Users/xenod/mip-work/a100/pc/r10-q-5060/a,C:/Users/xenod/mip-work/a100/pc/r10-q-4070/a)
 
 == 1. latency, onset to loop point (out_ids tokens; General arms include put tokens) ==
-  loops 38; no line unit (no onset): {('answer close', False): 2, ('answer close', True): 2, ('loop close', False): 2}
+  loops 38; no line unit (no onset): {('answer close', False): 4, ('answer close', True): 4, ('loop close', False): 2}
   how | kind | finished | n | median P-O1 | median P-O2 | p90 P-O2 | median sights in run
-  answer close | A (cls) | wrong | 4 | 650 | 650 | 1,600 | 17
-  answer close | B (cls) | right | 3 | 4,614 | 2,889 | 2,993 | 27
+  answer close | A (cls) | wrong | 3 | 608 | 608 | 691 | 15
+  answer close | B (cls) | right | 1 | 4,614 | 2,889 | 2,889 | 50
   answer close | C (cls) | wrong | 2 | 3,412 | 578 | 731 | 8
-  answer close | F (cls) | wrong | 2 | 1,770 | 1,304 | 2,279 | 22
+  answer close | F (cls) | wrong | 1 | 328 | 328 | 328 | 4
   loop close | A (cls) | wrong | 4 | 1,484 | 1,204 | 1,778 | 25
   loop close | A (cls) | right | 3 | 1,290 | 1,290 | 2,570 | 42
   loop close | B (cls) | wrong | 2 | 2,834 | 838 | 957 | 18
@@ -16,19 +16,22 @@
   loop close | E (cls) | wrong | 1 | 4,279 | 2,015 | 2,015 | 50
   loop close | F (cls) | wrong | 2 | 2,774 | 1,162 | 1,413 | 30
   loop close | F (cls) | right | 1 | 1,412 | 1,412 | 1,412 | 16
-  all loops with an onset: 32, P-O2 total 43,471 tokens, median 1,301
+  all loops with an onset: 28, P-O2 total 35,197 tokens, median 1,040
 
 == 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
-  22 answers: before 315,221 | in runs 43,471 | after 35,497 | total 400,295
+  22 answers: before 315,221 | in runs 35,197 | after 39,396 | total 400,295
+    before, DeepMind right: 139,474 tokens, of which trial-division lines 0
+    before, DeepMind wrong: 144,088 tokens, of which trial-division lines 39,137
+    before, MATH right: 31,659 tokens, of which trial-division lines 0
     dm_div_big-2783#1: 47,578 = before 46,823 + runs 731 + after 24 (+ gaps); wrong
     stdmath-0b7036eb#1: 34,391 = before 31,659 + runs 1,412 + after 1,320 (+ gaps); right
-    dm_simplify_surd-926#1: 33,243 = before 30,227 + runs 4,349 + after 23 (+ gaps); right
+    dm_simplify_surd-926#1: 33,243 = before 30,227 + runs 1,356 + after 1,660 (+ gaps); right
     dm_div_big-9977#1: 28,952 = before 25,824 + runs 2,570 + after 558 (+ gaps); right
     dm_simplify_surd-9937#1: 26,589 = before 14,396 + runs 506 + after 11,687 (+ gaps); right
     dm_simplify_surd-926#0: 25,072 = before 22,458 + runs 1,695 + after 919 (+ gaps); right
     dm_div_big-1395#0: 21,769 = before 18,272 + runs 2,314 + after 17 (+ gaps); wrong
     dm_simplify_surd-3480#1: 21,634 = before 11,299 + runs 6,170 + after 29 (+ gaps); right
-    dm_simplify_surd-9937#0: 17,895 = before 16,455 + runs 1,912 + after 38 (+ gaps); right
+    dm_simplify_surd-9937#0: 17,895 = before 16,455 + runs 510 + after 930 (+ gaps); right
     dm_mixed_longer-926#1: 17,875 = before 669 + runs 1,290 + after 15,916 (+ gaps); right
     dm_div_big-1395#1: 17,447 = before 16,412 + runs 820 + after 215 (+ gaps); wrong
     dm_swr_p_sequence-9951#1: 15,203 = before 12,441 + runs 1,901 + after 861 (+ gaps); right
@@ -73,9 +76,9 @@
   how | kind | finished | n | median P-O1 | median P-O2 | p90 P-O2 | median sights in run
   answer close | B (cls) | wrong | 1 | 830 | 830 | 830 | 14
   answer close | B (cls) | right | 1 | 2,163 | 2,163 | 2,163 | 47
-  answer close | C (cls) | wrong | 1 | 5,242 | 1,158 | 1,158 | 26
-  answer close | C (cls) | right | 4 | 2,892 | 1,306 | 2,079 | 30
-  answer close | E (cls) | right | 1 | 5,051 | 374 | 374 | 7
+  answer close | C (cls) | wrong | 1 | 1,158 | 1,158 | 1,158 | 26
+  answer close | C (cls) | right | 4 | 1,569 | 1,306 | 2,079 | 30
+  answer close | E (cls) | right | 1 | 374 | 374 | 374 | 7
   answer close | F (cls) | wrong | 1 | 996 | 996 | 996 | 3
   loop close | A (cls) | wrong | 1 | 5,085 | 1,828 | 1,828 | 13
   loop close | A (cls) | right | 4 | 1,089 | 682 | 1,564 | 26
@@ -88,6 +91,9 @@
 
 == 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
   20 answers: before 197,046 | in runs 37,483 | after 10,412 | total 263,626
+    before, DeepMind right: 160,219 tokens, of which trial-division lines 5,176
+    before, DeepMind wrong: 31,978 tokens, of which trial-division lines 1,968
+    before, MATH right: 4,849 tokens, of which trial-division lines 0
     dm_simplify_surd-926#1: 30,554 = before 26,126 + runs 3,471 + after 957 (+ gaps); right
     dm_simplify_surd-3480#0: 27,217 = before 21,876 + runs 3,678 + after 29 (+ gaps); right
     dm_div_big-1395#1: 23,864 = before 21,978 + runs 954 + after 25 (+ gaps); right
@@ -143,7 +149,7 @@
   answer close | C (cls) | wrong | 4 | 2,514 | 452 | 1,166 | 6
   answer close | C (cls) | right | 2 | 3,648 | 3,384 | 6,699 | 28
   answer close | E (cls) | right | 1 | 4,523 | 1,038 | 1,038 | 13
-  answer close | F (cls) | right | 1 | 13,844 | 152 | 152 | 3
+  answer close | F (cls) | right | 1 | 152 | 152 | 152 | 3
   loop close | A (cls) | wrong | 3 | 889 | 889 | 1,664 | 12
   loop close | A (cls) | right | 3 | 1,113 | 1,113 | 1,153 | 14
   loop close | B (cls) | right | 6 | 7,606 | 1,190 | 3,554 | 18
@@ -154,6 +160,9 @@
 
 == 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
   20 answers: before 270,643 | in runs 36,372 | after 62,044 | total 411,214
+    before, DeepMind right: 209,868 tokens, of which trial-division lines 29,401
+    before, DeepMind wrong: 33,876 tokens, of which trial-division lines 8,776
+    before, MATH right: 26,899 tokens, of which trial-division lines 0
     dm_mixed_longer-926#0: 52,666 = before 296 + runs 1,153 + after 51,217 (+ gaps); right
     dm_div_big-1395#0: 39,653 = before 38,590 + runs 1,038 + after 25 (+ gaps); right
     dm_div_big-1395#1: 33,614 = before 23,251 + runs 8,249 + after 25 (+ gaps); right
@@ -207,7 +216,7 @@
   how | kind | finished | n | median P-O1 | median P-O2 | p90 P-O2 | median sights in run
   answer close | A (cls) | right | 1 | 1,249 | 1,249 | 1,249 | 7
   answer close | B (cls) | right | 1 | 521 | 521 | 521 | 5
-  answer close | C (cls) | wrong | 3 | 3,413 | 1,802 | 3,413 | 7
+  answer close | C (cls) | wrong | 3 | 1,802 | 1,802 | 3,413 | 7
   answer close | C (cls) | right | 1 | 1,727 | 1,727 | 1,727 | 16
   answer close | E (cls) | wrong | 1 | 225 | 225 | 225 | 11
   answer close | F (cls) | wrong | 2 | 919 | 919 | 1,044 | 12
@@ -222,6 +231,8 @@
 
 == 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
   13 answers: before 94,429 | in runs 35,076 | after 728 | total 170,016
+    before, DeepMind right: 45,434 tokens, of which trial-division lines 1,172
+    before, DeepMind wrong: 48,995 tokens, of which trial-division lines 11,653
     dm_div_big-1395#0: 35,382 = before 34,472 + runs 3,339 + after -4,338 (+ gaps); right
     dm_div_big-2783#0: 19,137 = before 2,761 + runs 2,440 + after 408 (+ gaps); right
     dm_div_big-9977#0: 15,319 = before 13,671 + runs 922 + after 726 (+ gaps); right
@@ -274,7 +285,7 @@
   loops 11; no line unit (no onset): {('loop close', True): 1, ('answer close', False): 1}
   how | kind | finished | n | median P-O1 | median P-O2 | p90 P-O2 | median sights in run
   answer close | C (cls) | right | 2 | 1,480 | 1,005 | 1,006 | 10
-  answer close | E (cls) | right | 1 | 4,403 | 737 | 737 | 10
+  answer close | E (cls) | right | 1 | 737 | 737 | 737 | 10
   loop close | A (cls) | wrong | 1 | 2,991 | 2,991 | 2,991 | 6
   loop close | A (cls) | right | 2 | 1,880 | 1,880 | 3,145 | 18
   loop close | C (cls) | right | 1 | 937 | 937 | 937 | 13
@@ -284,6 +295,8 @@
 
 == 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
   6 answers: before 50,312 | in runs 15,520 | after 5,731 | total 80,576
+    before, DeepMind right: 50,080 tokens, of which trial-division lines 19,634
+    before, DeepMind wrong: 232 tokens, of which trial-division lines 0
     dm_div_big-1395#0: 27,748 = before 20,276 + runs 5,348 + after 25 (+ gaps); right
     dm_div_big-2783#0: 16,014 = before 14,622 + runs 937 + after 455 (+ gaps); right
     dm_div_big-2783#1: 14,855 = before 12,832 + runs 1,477 + after 25 (+ gaps); right
@@ -320,29 +333,30 @@
 ######## st-cs: 20 answers (C:/Users/xenod/mip-work/a100/pc/st-full-5060/cs,C:/Users/xenod/mip-work/a100/pc/st-full-4070/cs)
 
 == 1. latency, onset to loop point (out_ids tokens; General arms include put tokens) ==
-  loops 18; no line unit (no onset): {('loop close', True): 1, ('loop close', False): 1, ('answer close', True): 1}
+  loops 18; no line unit (no onset): {('answer close', True): 2, ('loop close', True): 1, ('loop close', False): 1}
   how | kind | finished | n | median P-O1 | median P-O2 | p90 P-O2 | median sights in run
   answer close | A (cls) | wrong | 2 | 2,552 | 2,244 | 2,949 | 14
   answer close | A (cls) | right | 1 | 164 | 164 | 164 | 3
-  answer close | B (cls) | right | 1 | 1,540 | 1,540 | 1,540 | 15
   answer close | C (cls) | wrong | 3 | 1,260 | 867 | 1,260 | 17
-  answer close | F (cls) | right | 1 | 1,821 | 352 | 352 | 4
+  answer close | F (cls) | right | 1 | 352 | 352 | 352 | 4
   loop close | A (cls) | wrong | 2 | 2,964 | 2,310 | 4,067 | 17
   loop close | A (cls) | right | 2 | 884 | 884 | 1,112 | 23
   loop close | B (cls) | right | 1 | 1,157 | 1,157 | 1,157 | 16
   loop close | C (cls) | wrong | 1 | 629 | 629 | 629 | 13
   loop close | F (cls) | wrong | 1 | 3,378 | 448 | 448 | 9
-  all loops with an onset: 15, P-O2 total 17,776 tokens, median 867
+  all loops with an onset: 14, P-O2 total 16,236 tokens, median 762
 
 == 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
-  8 answers: before 109,092 | in runs 17,776 | after 215 | total 134,244
+  8 answers: before 109,092 | in runs 16,236 | after 643 | total 134,244
+    before, DeepMind right: 1,933 tokens, of which trial-division lines 0
+    before, DeepMind wrong: 107,159 tokens, of which trial-division lines 14,311
     dm_div_big-1395#1: 54,519 = before 47,847 + runs 5,327 + after 19 (+ gaps); wrong
     dm_div_big-2783#1: 44,058 = before 43,169 + runs 867 + after 22 (+ gaps); wrong
     dm_div_big-9991#1: 12,663 = before 10,567 + runs 1,112 + after 52 (+ gaps); wrong
     dm_div_big-2783#0: 8,921 = before 3,672 + runs 3,397 + after 32 (+ gaps); wrong
     dm_div_big-9991#0: 4,989 = before 1,904 + runs 2,092 + after 48 (+ gaps); wrong
     dm_mul_div_longer-9991#0: 4,726 = before 1,065 + runs 820 + after 14 (+ gaps); right
-    dm_mixed_longer-926#0: 2,256 = before 657 + runs 2,697 + after 14 (+ gaps); right
+    dm_mixed_longer-926#0: 2,256 = before 657 + runs 1,157 + after 442 (+ gaps); right
     dm_mixed_longer-926#1: 2,112 = before 211 + runs 1,464 + after 14 (+ gaps); right
 
 == 1c. share of tokens repeating an earlier 12-gram (digits masked): before the first onset vs loop-free right answers ==

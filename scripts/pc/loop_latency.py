@@ -54,8 +54,8 @@ def lines(out):
     return res
 
 
-def onset(ls, p):
-    before = [l for l in ls if l[1] <= p]
+def onset(ls, p, start=0):
+    before = [l for l in ls if start <= l[0] and l[1] <= p]   # the loop's own phase: a thinking loop never reads the answer, nor back
     tail = [l[2] for l in before[-60:] if len(l[2]) >= 3]
     if not tail:
         return None
@@ -69,6 +69,18 @@ def onset(ls, p):
     while j > 0 and occ[j] - occ[j - 1] <= lim:
         j -= 1
     return dict(unit=unit, o1=occ[0], o2=occ[j], sights=len(occ), run_sights=len(occ) - j)
+
+
+def search_set(tok, seg):
+    """The lines (token tuples) of a trial division: one dividend divided by 5+ different divisors in the segment."""
+    from scripts.pc.search_tokens import DIV
+    txt = [(tu, tok.decode(list(tu))) for _, _, tu in seg]
+    by = defaultdict(set)
+    for _, s in txt:
+        for a, b in DIV.findall(s):
+            by[a.lstrip('-')].add(b)
+    big = {a for a, ds in by.items() if len(ds) >= 5}
+    return {tu for tu, s in txt if any(a.lstrip('-') in big for a, _ in DIV.findall(s))}
 
 
 def load(dirs):
@@ -120,7 +132,8 @@ def main():
             if r['finish'] == 'stuck':
                 points.append((len(out), 'stuck'))
             for p, how in points:
-                o = onset(ls, p)
+                start = max((i + 1 for i, t in enumerate(out[:p]) if t == close_id), default=0)
+                o = onset(ls, p, start)
                 key = f"{r['id']}#{r.get('sample', 0)}"
                 kind = labels.get(key) if r['dir'].startswith('r9') and r['dir'].endswith('-gen') else None   # General's hand labels only
                 src = 'hand'
@@ -154,6 +167,8 @@ def main():
         for l in loops:
             per[l['key']].append(l)
         rows_b = []
+        idx_all = {f"{r['id']}#{r.get('sample', 0)}": r for r in recs}
+        buck = defaultdict(lambda: [0, 0])
         for k, v in per.items():
             v = [l for l in v if l['o']]
             if not v:
@@ -162,9 +177,19 @@ def main():
             inrun = sum(l['p'] - l['o']['o2'] for l in v)
             last = max(l['p'] for l in v)
             rows_b.append((v[0]['n'], k, first, inrun, v[0]['n'] - last, v[0]['ok']))
+            # the before region in buckets: trial-division lines, the rest; by set and by outcome
+            r0 = idx_all[k]
+            seg = [l for l in lines(r0['out']) if l[1] <= first]
+            srch = search_set(tok, seg)
+            stoks = sum(e - s for s, e, tu in seg if tu in srch)
+            b_k = ('MATH' if r0['id'].startswith('stdmath') else 'DeepMind', 'right' if r0['ok'] else 'wrong')
+            buck[b_k][0] += first
+            buck[b_k][1] += stoks
         if rows_b:
             print(f"  {len(rows_b)} answers: before {sum(r[2] for r in rows_b):,} | in runs {sum(r[3] for r in rows_b):,} | "
                   f"after {sum(r[4] for r in rows_b):,} | total {sum(r[0] for r in rows_b):,}")
+            for b_k in sorted(buck):
+                print(f'    before, {b_k[0]} {b_k[1]}: {buck[b_k][0]:,} tokens, of which trial-division lines {buck[b_k][1]:,}')
             for n, k, a, b, c, ok in sorted(rows_b, reverse=True)[:12]:
                 print(f"    {k}: {n:,} = before {a:,} + runs {b:,} + after {c:,} (+ gaps); {'right' if ok else 'wrong'}")
         # 1c. how repetitive the text before the onset is: the share of tokens whose 12-gram (digit tokens masked) was already written
