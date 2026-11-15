@@ -1,0 +1,102 @@
+
+## r9-gen: 240 answers, 215 right (rule)
+  think: fires 5 (answers that finished right 1, wrong 4); tokens the phase ran after the fire 115,461; the model had written the fact itself on 1
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    RIGHT dm_mul_div_longer-5942#0 think at 1,213 of 14,100 (ran 11,835 more): 881 / 41; puts $881$ is prime.; own False; finish stop
+        text: $881 / 31 = 28 \text{ rem } 13$. | $881 / 37 = 23 \text{ rem } 30$. | $881 / 41 = 21 \text{ rem } 20$.
+    wrong dm_div_big-5070#0 think at 3,547 of 60,321 (ran 52,291 more): 5647 / 89; puts $5647$ is prime.; own True; finish stop
+        text: *   $5647 / 79 = 71.4810...$ | *   $5647 / 83 = 68.0361...$ | *   $5647 / 89 = 63.4494...$
+    wrong dm_div_big-2783#0 think at 12,083 of 42,182 (ran 27,171 more): 1110617 / 1069; puts $1110617$ is prime.; own False; finish stop
+        text: *   $1110617 / 1061 = 1046.7643...$ No. | *   $1110617 / 1063 = 1044.7949...$ No. | *   $1110617 / 1069 = 1038.9307...$ No.
+    wrong dm_div_big-1395#1 think at 5,429 of 27,365 (ran 21,220 more): 2621 / 61; puts $2621$ is prime.; own False; finish stop
+        text: *   $2621 / 53 = 49.4528...$ | *   $2621 / 59 = 44.4237...$ | *   $2621 / 61 = 42.9672...$
+    wrong dm_mixed_longer-9951#0 think at 5,667 of 20,697 (ran 2,944 more): 4109 / 73; puts $4109 = 7 \times 587$.; own False; finish stop
+        text: $4109 / 67 = 61.3283...$ | $4109 / 71 = 57.8732...$ | $4109 / 73 = 56.2876...$
+
+## r9-ctrl: 240 answers, 161 right (rule)
+  think: fires 4 (answers that finished right 2, wrong 2); tokens the phase ran after the fire 28,633; the model had written the fact itself on 1
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    RIGHT dm_mixed_longer-926#1 think at 4,901 of 12,038 (ran 6,245 more): 3079 / 67; puts $3079$ is prime.; own False; finish stop
+        text: Try 59: $3079 / 59 \approx 52$. $59 \times 52 = 3068$. Remainder 11. No. | Try 61: $3079 / 61 \approx 50$. $61 \times 50 = 3050$. Remainder 29. No. | Try 67: $3079 / 67 \approx 46$. $67 \times 46 = 3082$. No.
+    RIGHT dm_div_remainder-5053#1 think at 2,625 of 4,336 (ran 1,378 more): 3923 / 73; puts $3923$ is prime.; own True; finish stop
+        text: $3923 / 67 = 58.5$ | $3923 / 71 = 55.2$ | $3923 / 73 = 53.7$
+    wrong dm_div_big-1395#1 think at 1,634 of 16,384 (ran 14,749 more): 36903 / 199; puts $36903 = 3 \times 12301$.; own False; finish stuck
+        text: 36903 / 193 = 191.2... | 36903 / 197 = 187.3... | 36903 / 199 = 185.4...
+    wrong dm_div_big-1395#0 think at 3,978 of 10,240 (ran 6,261 more): 2621 / 61; puts $2621$ is prime.; own False; finish stuck
+        text: *   $2621 / 53 = 49.4$. | *   $2621 / 59 = 44.4$. | *   $2621 / 61 = 42.9$.
+
+## r10q-a: 38 answers, 25 right (rule)
+  think: fires 3 (answers that finished right 0, wrong 3); tokens the phase ran after the fire 45,511; the model had written the fact itself on 0
+  answer: fires 1 (answers that finished right 1, wrong 0); tokens the phase ran after the fire 13,668; the model had written the fact itself on 1
+    RIGHT dm_mixed_longer-926#1 answer at 4,206 of 17,875 (ran 13,668 more): 3079 / 67; puts $3079$ is prime.; own True; finish stop
+        text: $3079 / 59 = 52.1864...$ | $3079 / 61 = 50.4754...$ | $3079 / 67 = 45.9552...$
+    wrong dm_div_big-2783#1 think at 13,243 of 47,578 (ran 25,625 more): 1110617 / 1069; puts $1110617$ is prime.; own False; finish stop
+        text: *   $1110617 / 1061 = 1046.7643...$ | *   $1110617 / 1063 = 1044.7949...$ | *   $1110617 / 1069 = 1038.9307...$
+    wrong dm_div_big-1395#0 think at 4,176 of 21,769 (ran 15,986 more): 12301 / 131; puts $12301$ is prime.; own False; finish stop
+        text: *   $12301 / 113 = 108.8584...$ | *   $12301 / 127 = 96.8582...$ | *   $12301 / 131 = 93.9007...$
+    wrong dm_div_big-1395#1 think at 13,332 of 17,447 (ran 3,900 more): 2621 / 61; puts $2621$ is prime.; own False; finish stop
+        text: $2621$ is divisible by 53? $2621 / 53 = 49 \text{ rem } 24$. | $2621$ is divisible by 59? $2621 / 59 = 44 \text{ rem } 25$. | $2621$ is divisible by 61? $2621 / 61 = 42 \text{ rem } 59$.
+
+## r10q-b: 38 answers, 34 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## r10q-ch: 38 answers, 34 right (rule)
+  think: fires 2 (answers that finished right 2, wrong 0); tokens the phase ran after the fire 45,783; the model had written the fact itself on 0
+  answer: fires 2 (answers that finished right 2, wrong 0); tokens the phase ran after the fire 57,817; the model had written the fact itself on 1
+    RIGHT dm_mixed_longer-926#0 answer at 4,804 of 52,666 (ran 47,861 more): 61580 / 263; puts $61580 = 2^{2} \times 5 \times 3079$.; own False; finish stop
+        text: $33869 / 257 = 131.7...$ | Let's check divisibility by 263: | $61580 / 263 = 234.1...$
+    RIGHT dm_div_big-1395#1 think at 532 of 33,614 (ran 24,269 more): 2621 / 61; puts $2621$ is prime.; own False; finish stop
+        text: Try 53: 2621 / 53 = 49.4528... | Try 59: 2621 / 59 = 44.4237... | Try 61: 2621 / 61 = 42.9672...
+    RIGHT dm_div_big-1395#0 think at 1,038 of 39,653 (ran 21,514 more): 12301 / 131; puts $12301$ is prime.; own False; finish stop
+        text: 12301 / 113 = 108.8584... | 12301 / 127 = 96.8582... | 12301 / 131 = 93.9007...
+    RIGHT dm_div_big-1395#0 answer at 29,696 of 39,653 (ran 9,956 more): 18347 / 149; puts $18347 = 7 \times 2621$.; own True; finish stop
+        text: So not divisible. | Let's check 149. | $18347 / 149 = 123.13$.
+
+## qw-b: 20 answers, 17 right (rule)
+  think: fires 3 (answers that finished right 2, wrong 1); tokens the phase ran after the fire 60,710; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    RIGHT dm_div_big-1395#0 think at 790 of 35,382 (ran 34,272 more): 12301 / 131; puts $12301$ is prime.; own False; finish stop
+        text: 12301 / 113 = 108.8584... | 12301 / 127 = 96.8582... | 12301 / 131 = 93.9007...
+    RIGHT dm_mixed_longer-926#0 think at 2,039 of 18,355 (ran 15,510 more): 3079 / 67; puts $3079$ is prime.; own False; finish stop
+        text: 3079 / 59 = 52.1864... | 3079 / 61 = 50.4754... | 3079 / 67 = 45.9552...
+    wrong dm_div_big-1395#1 think at 1,707 of 13,923 (ran 10,928 more): 2621 / 109; puts $2621$ is prime.; own False; finish stop
+        text: Wait, $18347 = 7 \times 2621$. | Let's check 2621 again. $\sqrt{2621} \approx 51.2$. | Primes: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47.
+
+## qw-bw: 20 answers, 19 right (rule)
+  think: fires 2 (answers that finished right 2, wrong 0); tokens the phase ran after the fire 94,494; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    RIGHT dm_div_big-1395#1 think at 1,451 of 73,419 (ran 71,533 more): 2621 / 61; puts $2621$ is prime.; own False; finish stop
+        text: 2621 / 53 = 49.4528... | 2621 / 59 = 44.4237... | 2621 / 61 = 42.9672...
+    RIGHT dm_div_big-1395#0 think at 1,659 of 27,748 (ran 22,961 more): 2621 / 109; puts $2621$ is prime.; own False; finish stop
+        text: Wait, 12301 / 7 = 1757.2857... | Wait, 12301 is 1 + 2 + 3 + 0 + 1 = 7. | 73388 is 7 + 3 + 3 + 8 + 8 = 29.
+
+## qw-bc: 20 answers, 15 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 2 (answers that finished right 0, wrong 2); tokens the phase ran after the fire 49,858; the model had written the fact itself on 0
+    wrong dm_div_big-1395#0 answer at 1,474 of 38,117 (ran 36,642 more): 2621 / 127; puts $2621$ is prime.; own False; finish stop
+        text: $2621 \div 109 = 24.0$. | $2621 \div 113 = 23.1$. | $2621 \div 127 = 20.6$.
+    wrong dm_div_big-1395#1 answer at 1,250 of 14,467 (ran 13,216 more): 12301 / 131; puts $12301$ is prime.; own False; finish stop
+        text: Try 113: $12301 / 113 = 108.85$. | Try 127: $12301 / 127 = 96.85$. | Try 131: $12301 / 131 = 93.9$.
+
+## st-b: 20 answers, 16 right (rule)
+  think: fires 3 (answers that finished right 1, wrong 2); tokens the phase ran after the fire 53,520; the model had written the fact itself on 0
+  answer: fires 1 (answers that finished right 1, wrong 0); tokens the phase ran after the fire 6,216; the model had written the fact itself on 0
+    RIGHT dm_mixed_longer-9951#1 answer at 4,269 of 10,486 (ran 6,216 more): 587 / 37; puts $587$ is prime.; own False; finish stop
+        text: $587 / 29 = 20.2$. | $587 / 31 = 18.9$. | $587 / 37 = 15.8$.
+    RIGHT dm_mixed_longer-926#0 think at 2,827 of 6,477 (ran 2,831 more): 3079 / 67; puts $3079$ is prime.; own False; finish stop
+        text: 3079 / 59 = 52.1864... | 3079 / 61 = 50.4754... | 3079 / 67 = 45.9552...
+    wrong dm_div_big-1395#0 think at 5,319 of 40,284 (ran 34,401 more): 2621 / 101; puts $2621$ is prime.; own False; finish stop
+        text: 2621 / 89 = 29.4494... | 2621 / 97 = 27.0206... | 2621 / 101 = 25.9504...
+    wrong dm_div_big-1395#1 think at 1,399 of 21,261 (ran 16,288 more): 2621 / 61; puts $2621$ is prime.; own False; finish stop
+        text: $2621 / 53 = 49 \text{ rem } 24$. | $2621 / 59 = 44 \text{ rem } 25$. | $2621 / 61 = 42 \text{ rem } 59$.
+
+## st-cs: 20 answers, 15 right (rule)
+  think: fires 3 (answers that finished right 2, wrong 1); tokens the phase ran after the fire 93,917; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    RIGHT dm_div_big-1395#0 think at 3,550 of 44,015 (ran 39,999 more): 12301 / 131; puts $12301$ is prime.; own False; finish stop
+        text: 12301 / 113 = 108.8584... | 12301 / 127 = 96.8582... | 12301 / 131 = 93.9007...
+    RIGHT dm_mixed_longer-9951#0 think at 10,102 of 13,471 (ran 2,578 more): 587 / 53; puts $587$ is prime.; own False; finish stop
+        text: 47 * 3 = 141. | So no. | Let's check 587 / 53.
+    wrong dm_div_big-1395#1 think at 574 of 54,519 (ran 51,340 more): 2621 / 61; puts $2621$ is prime.; own False; finish stop
+        text: 2621 / 53 = 49.4528... | 2621 / 59 = 44.4237... | 2621 / 61 = 42.9672...

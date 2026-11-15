@@ -167,7 +167,10 @@ class Arm:
                  no_digit_join=False, guard_progress=False, answer_close=False, loop_value=False, early_cycle=False, shape_cap=0, cover_cap=0,
                  exact_answer=False, approx_put=False, answer_rewind=0, letter_count=False, verify_gate=False, question_quote=False,
                  channel=False, think_only=False, question_line=False, long_value=False, question_work=False, question_close=False,
-                 steer_close=False, steer_box=False):
+                 steer_close=False, steer_box=False, search_bound=False):
+        # --search-bound (loop plan, 2026-11-15): a trial division gone past the dividend's square root is over by mathematics; software
+        # states the search's result exactly and the phase's close follows (tools/igc/search_bound.py)
+        self.search_bound = search_bound
         # --steer-close / --steer-box (the developer, 2026-11-15, under --channel): after a fixed computation's value, `</think>` at a line
         # end and the exact value in the box, each raised only when the model has it among its candidates
         self.steer_close, self.steer_box = steer_close, steer_box
@@ -1027,6 +1030,8 @@ class Rollout:
         self.loop_nudges = 0
         self.answer_closed_at = None   # --answer-close: where the model's value after the cue begins
         self.loop_valued = False   # --loop-value: put once per answer
+        self.search_hit = None   # --search-bound: (N, divisor, fact) of the search found past its root, waiting for the close
+        self.search_phases = set()   # the phases where it already acted (once in the thinking, once in the answer)
         self._question = ()   # question_read's (expression, value) of this row, read once; () = not read yet
         self._exact = ()      # --exact-answer's read_exact of this row, the same way
         self.echo_skips = 0   # values echoing() left to the model
@@ -1398,6 +1403,15 @@ class Rollout:
         In the answer, over the answer alone: an answer restates lines of its thinking, and read with them line_back could end a right
         answer `stuck` (#305)."""
         window = self.out[self.loop_floor:] if self.phase == 'think' else self.out[self.answer_start():] if self.phase == 'answer' else self.out
+        if self.arm.search_bound and self.phase in ('think', 'answer') and self.phase not in self.search_phases:
+            from tools.igc.search_bound import past_root_search, search_fact
+            got = past_root_search(self.tok.decode(window[-6144:]))
+            if got is not None:
+                fact = search_fact(got[0])
+                if fact is not None:
+                    self.search_hit = (got[0], got[1], fact)
+                    self.search_phases.add(self.phase)
+                    return True
         if looping(window, self.arm.guard_progress):
             return True
         if self.arm.shape_cap and self.phase in ('think', 'answer') and shape_rounds(window, self.ids.digits) >= self.arm.shape_cap:
@@ -1464,13 +1478,14 @@ class Rollout:
                     self.events[-1].update(cut_tokens=taken, nudge=self.loop_nudges)
                     self.loop_floor = len(self.out)
                     return
+            self.put_search_fact()
             self.put_loop_value()
             if self.quote_at_loop():
                 return   # --channel: the close comes after the steered quote's line (take)
             self.inject(LOOP_CLOSE, 'loop close')
             self.phase = 'answer'
         elif self.phase == 'answer' and self.arm.answer_close and self.answer_closed_at is None:
-            if self.rewind_answer():
+            if self.search_hit is None and self.rewind_answer():   # a search past its root is over: closed, not resampled
                 return
             self.close_answer()   # a loop of equations comes here from the `=` path, any other from the answer's own check
         else:
@@ -1489,6 +1504,16 @@ class Rollout:
             self.join_guard = 'approx'
             self.joins_held += 1
         self.events[-1].update(expr=expr[:200], value=value)
+
+    def put_search_fact(self):
+        """--search-bound: the search past its root is closed with its result, exact, on a line of its own (the developer, 2026-11-15: tell
+        the model, so what it attends to holds the fact), then the phase's close."""
+        if self.search_hit is None:
+            return
+        n, d, fact = self.search_hit
+        self.search_hit = None
+        self.inject(('' if not self.out or self.out[-1] in self.ids.lines else '\n') + fact + '\n', 'search result')
+        self.events[-1].update(n=n, divisor=d, value=fact)
 
     def put_loop_value(self):
         """--loop-value: a loop is being closed. When the question states a computation (tools.igc.question_read: gold on 160 of 160
@@ -1612,6 +1637,7 @@ class Rollout:
             taken = len(self.out) - (floor + start)
             del self.out[floor + start:]
         self.join_guard = False
+        self.put_search_fact()
         self.put_loop_value()
         exact = self.exact_value()
         self.inject(ANSWER_CLOSE, 'answer close')
@@ -2281,7 +2307,7 @@ def run(args):
               letter_count=args.letter_count, verify_gate=args.verify_gate, question_quote=args.question_quote,
               channel=args.channel, think_only=args.think_only, question_line=args.question_line,
               long_value=args.long_value, question_work=args.question_work, question_close=args.question_close,
-              steer_close=args.steer_close, steer_box=args.steer_box)
+              steer_close=args.steer_close, steer_box=args.steer_box, search_bound=args.search_bound)
     if (args.steer_close or args.steer_box) and not (args.channel and args.question_line):
         raise SystemExit('--steer-close and --steer-box raise candidates after the question line: they need --channel and --question-line')
     if args.steer_box and args.think_only:
@@ -2547,6 +2573,8 @@ def main(argv=None):
                    'close of the thinking opens a program that checks each candidate in the original equation (round 9 P8; needs --execute)')
     r.add_argument('--letter-count', action='store_true', help='when the question asks about the letters of a string it writes out, the '
                    'string\'s letter counts are put at the start (round 9 P7)')
+    r.add_argument('--search-bound', action='store_true', help='a trial division of N gone past sqrt(N) is over: its result is put, '
+                   'exact (`$12301$ is prime.`), then the phase closes (loop plan, 2026-11-15)')
     r.add_argument('--loop-value', action='store_true', help="before a loop is closed, put the question's own computation, exact")
     r.add_argument('--shape-cap', type=int, default=0, help='a cycle of this many rounds, every number read as one token, is a loop even '
                                                             'when each round is new (#307: 1024; right answers reached 805 at most)')
