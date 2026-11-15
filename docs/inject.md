@@ -344,10 +344,12 @@ line, `</think>` raised at a line end when it is a candidate) and `--steer-box` 
 - **The close:** offered at 7,841 line ends, taken at 7: `</think>` is rarely among the model's candidates, and when it was, it came
   208 to 51,915 tokens after the line. **The box:** offered 135 times, taken 16; 119 declined, where the model's candidates spelled a
   decimal.
-- **Why the 5 wrong CS answers are wrong:** none from a value. In all 5 the model loops on the form ("I'll provide the fraction.
-  / Wait, I'll provide the decimal.", reading the question's own `Give the final answer as a single number` as asking for a decimal)
-  and boxes a decimal, or both forms (`9991#1`: `\boxed{-551216.0526...}` or `\boxed{-10473105/19}`, scored by the first). B
-  loses the same way on 4 of its 4 wrong answers. A raise cannot reach it: at the box the model's candidates are already the decimal.
+- **Why the 5 wrong CS answers are wrong:** none from a value; all 5 box a decimal of the exact value, or both forms (`9991#1`:
+  `\boxed{-551216.0526...}` or `\boxed{-10473105/19}`, scored by the first). Read one by one: 3 loop on the form ("I'll provide the
+  fraction. / Wait, I'll provide the decimal.", reading the question's own `Give the final answer as a single number` as asking for
+  a decimal: `1395#1`, `2783#1`, `9991#1`); `2783#0` loops on a long division and `9991#0` on whether 62838630 divides by 114, and the
+  answer close then gets a decimal. B's 4 wrong answers: 3 box a decimal, `9991#0` the same divisibility loop with a box left open.
+  A raise does not reach a decided form: at the box the model's candidates were the decimal's (119 of 135 offers declined).
 - **Found and fixed in it:** a cut decimal of a value under 0.001 showed no digit (`171/2221234 = 0.0000...`); it now shows 4
   significant digits. The box offer missed a `\boxed` the answer close put; it now follows it.
 
