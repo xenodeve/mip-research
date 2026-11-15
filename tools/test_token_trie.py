@@ -15,6 +15,25 @@ class ValueDagTests(unittest.TestCase):
         self.assertEqual(sorted(d.allowed(d.step(0, 5))), [3])  # after ' 1' only '2'
         self.assertEqual(d.step(d.step(0, 1), 4), d.end)        # ' ' then '12'
 
+    def test_union_spells_each_text_and_shares_a_prefix(self):
+        pieces = ['', '-', '1', '/', '2', '\\frac', '{', '}', '0.5', '-0']
+        d = ValueDag.union(['-1/2', '-\\frac{1}{2}'], pieces)
+        self.assertEqual(sorted(d.allowed(0)), [1])          # '-' shared, one node after it
+        after = d.step(0, 1)
+        self.assertEqual(sorted(d.allowed(after)), [2, 5])   # then `1` (a/b) or `\frac`
+
+        def spells(text):
+            node, i = 0, 0
+            while node != d.end:
+                tok = next((t for t in d.allowed(node) if text.startswith(pieces[t], i) and pieces[t]), None)
+                if tok is None:
+                    return False
+                node, i = d.step(node, tok), i + len(pieces[tok])
+            return i == len(text)
+        self.assertTrue(spells('-1/2'))
+        self.assertTrue(spells('-\\frac{1}{2}'))
+        self.assertIsNone(ValueDag.union(['7'], pieces))
+
     def test_no_dag_when_no_token_can_start(self):
         self.assertIsNone(ValueDag.build(' 7', ['', '1', '2']))
 

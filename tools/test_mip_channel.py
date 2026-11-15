@@ -70,6 +70,47 @@ class ChannelTests(unittest.TestCase):
         self.assertEqual(set(self.hello['triggers']), set(IDS.equals))
         self.assertEqual(self.hello['think_close'], SPECIAL['</think>'])
 
+    def test_close_offer_and_box_value_are_raises(self):
+        from tools.igc.mip_planner import box_spellings
+        from fractions import Fraction
+        a = tir4b.Arm(inline_calc=True, inline_plain=True, mathbackend=True, question_line=True, channel=True, steer_close=True,
+                      steer_box=True)
+        r = tir4b.Rollout(dict(id='q', suite='arith', question='Calculate 62838630 divided by -114.', answer='1'), 0, PROMPT, a, IDS,
+                          TOK, seed=1)
+        p = Planner(r, PIECES, close_ids=dict(think_close=SPECIAL['</think>']))
+        start = p.at_start(r.row['question'])
+        self.assertEqual(start.text, '(62838630)/(-114) = -10473105/19\n')
+        close = p.on_trigger('(62838630)/(-114) = -10473105/19\n', 'think')
+        self.assertEqual((close.kind, close.mode, close.dag.allowed(0)), ('close offer', 'raise', [SPECIAL['</think>']]))
+        self.assertIsNone(p.on_trigger('(62838630)/(-114) = -10473105/19\nSo the', 'think'))   # not at a line end
+        box = p.on_trigger('x\n</think>\n\nThe answer is $\\boxed{', 'answer')
+        self.assertEqual((box.kind, box.mode), ('box value', 'raise'))
+        self.assertEqual(box_spellings(Fraction(-10473105, 19))[:3], ['-\\frac{10473105}{19}', '-\\dfrac{10473105}{19}', '-10473105/19'])
+        self.assertEqual(box_spellings(Fraction(-1, 4))[-1], '-0.25')
+        # inside a box, no put: an `=` there is the model's
+        self.assertIsNone(p.on_trigger('x\n</think>\n\n$\\boxed{2 + 3 =', 'answer'))
+        # under --think-only nothing in the final answer
+        r.arm.think_only = True
+        self.assertIsNone(p.on_trigger('x\n</think>\n\nso 2 + 3 =', 'answer'))
+        # no fixed computation: no offer
+        q = Planner(roll(), PIECES, close_ids=dict(think_close=SPECIAL['</think>']))
+        q.rollout.arm.steer_close = True
+        self.assertIsNone(q.on_trigger('Let me think.\n', 'think'))
+
+    def test_the_shim_steps_are_recorded(self):
+        r = roll()
+        self.svc.register('a#0#0', r, Planner(r, PIECES))
+        self.shim.open('a#0#0', 0, PROMPT)
+        self.shim.toks(0, 'so 18 + 3 =')
+        m = self.shim.ask(0, 1)
+        self.assertEqual((m['mode'], m['cand']), ('force', [20, 0.95]))
+        self.shim.send(t='did', slot=0, seq=1, node=0, kind='raise')
+        self.shim.send(t='did', slot=0, seq=1, node=1, kind='force')
+        self.shim.ask(0, 2)   # a round trip: the did lines were read before it
+        ev = [e for e in r.events if e['kind'] == 'steered value'][0]
+        self.assertEqual(ev['kinds'], ['raise', 'force'])
+        self.assertEqual((self.svc.stats()['raise_steps'], self.svc.stats()['force_steps']), (1, 1))
+
     def test_a_value_after_equals(self):
         r = roll()
         self.svc.register('a#0#0', r, Planner(r, PIECES))
@@ -182,12 +223,19 @@ class ChannelTests(unittest.TestCase):
         ev = [e for e in r.events if e['kind'] == 'steered value']
         self.assertEqual((ev[0]['what'], ev[0]['at']), ('question quote', len(r.out)))
 
-    def test_nothing_after_the_thinking_closed(self):
+    def test_nothing_after_the_thinking_closed_under_think_only(self):
         r = roll()
+        r.arm.think_only = True
         self.svc.register('a#0#0', r, Planner(r, PIECES))
         self.shim.open('a#0#0', 0, PROMPT)
         self.shim.toks(0, 'ok</think>$3 \\times 4 =')
         self.assertIsNone(self.shim.ask(0, 1)['dag'])
+        # without --think-only the final answer gets its value too (the developer, 2026-11-15)
+        r2 = roll()
+        self.svc.register('b#0#0', r2, Planner(r2, PIECES))
+        self.shim.open('b#0#0', 1, PROMPT)
+        self.shim.toks(1, 'ok</think>$3 \\times 4 =')
+        self.assertEqual(spell(self.shim.ask(1, 1)['dag']), ' 12')
 
     def test_an_unknown_slot_gets_no_plan(self):
         self.assertIsNone(self.shim.ask(7, 1)['dag'])

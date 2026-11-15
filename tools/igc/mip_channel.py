@@ -1,6 +1,9 @@
 """mip_channel.py: the MIP service the llama.cpp shim streams every token to (token channel design, 2026-11-12).
 
-One loopback socket per server; one JSON object a line. On connect the service sends `{"t":"hello","triggers":[ids],"think_close":id}`.
+One loopback socket per server; one JSON object a line. On connect the service sends `{"t":"hello","triggers":[ids],"think_close":id,
+"answer":bool}` (answer: the shim asks after `</think>` too, for an arm without --think-only). A plan carries its `mode` ("force" or
+"raise") and `cand` ([top_k, top_p], the request's sampler, so the shim finds the model's candidates); the shim reports each step it
+steered, `{"t":"did","slot","seq","node","kind"}` (raise, force, declined), recorded on the plan's event as `kinds`.
 The shim sends `open` (mip_id, slot, the request's prompt tokens), `tok` (each token accepted), and `ask` (slot, seq) after a trigger token
 (seq >= 1) and once at the first sample of a request (seq 0); the service answers each ask with `{"t":"plan","slot","seq","dag","after_ban"}`
 (`dag` null for nothing to steer). The driver registers each request's mip_id with its Rollout and Planner before posting it.
@@ -28,14 +31,17 @@ class _Answer:
 
 
 class ChannelService:
-    def __init__(self, triggers, think_close, pieces, tokenizer, host='127.0.0.1', port=0):
+    def __init__(self, triggers, think_close, pieces, tokenizer, host='127.0.0.1', port=0, answer=False, cand=(20, 0.95)):
         self.triggers, self.think_close = sorted(set(triggers)), think_close
+        self.answer, self.cand = answer, list(cand)
+        self.by_seq = {}    # (slot, seq) -> the plan's event, for the shim's `did` lines
         self.pieces, self.tok = pieces, tokenizer
         self.host, self.port = host, port
         self.lock = threading.Lock()
         self.ids = {}       # mip_id -> (rollout, planner)
         self.answers = {}   # id(rollout) -> _Answer
-        self.counts = dict(asks=0, plans=0, steered=0, dropped=0)
+        self.counts = dict(asks=0, plans=0, steered=0, dropped=0, raise_steps=0, force_steps=0, declined=0, close_offers=0,
+                           closes_taken=0, box_offers=0, box_taken=0)
         self.server = None
         self.conns = []     # live connections: stop() closes them, as a service that dies does
 
@@ -89,7 +95,7 @@ class ChannelService:
             with out_lock:
                 f.write(json.dumps(m, separators=(',', ':')) + '\n')
                 f.flush()
-        send(dict(t='hello', triggers=self.triggers, think_close=self.think_close))
+        send(dict(t='hello', triggers=self.triggers, think_close=self.think_close, answer=self.answer))
         slots = {}   # slot -> {'mip_id', 'new': [tokens]}
         try:
             for line in f:
@@ -105,7 +111,9 @@ class ChannelService:
                 elif t == 'ask':
                     plan = self._ask(slots.get(m['slot']), m['seq'])
                     send(dict(t='plan', slot=m['slot'], seq=m['seq'], dag=plan.dag.to_json() if plan else None,
-                              after_ban=plan.after_ban if plan else []))
+                              after_ban=plan.after_ban if plan else [], mode=plan.mode if plan else 'force', cand=self.cand))
+                elif t == 'did':
+                    self._did(m)
         except (OSError, ValueError):
             pass
         finally:
@@ -155,6 +163,14 @@ class ChannelService:
                 self._begin(rollout, a, plan, before + new, s, seq)
             return plan
 
+    def _did(self, m):
+        with self.lock:
+            ev = self.by_seq.get((m['slot'], m['seq']))
+            kind = m.get('kind')
+            self.counts[{'raise': 'raise_steps', 'force': 'force_steps', 'declined': 'declined'}.get(kind, 'declined')] += 1
+            if ev is not None:
+                ev.setdefault('kinds', []).append(kind)
+
     def _begin(self, rollout, a, plan, prefix, s, seq):
         """A plan starts after `prefix` (the answer's tokens up to the value); the event names the shim's slot and seq, so a plan
         the shim gave up waiting for (llama.log names it) is told from a value the model wrote itself."""
@@ -163,15 +179,22 @@ class ChannelService:
         at = len(prefix)
         a.plan, a.at, a.node, a.prefix = plan, at, 0, list(prefix)
         a.event = dict(kind='steered value', expr=plan.expr[:200], value=plan.value, what=plan.kind, at=at, done=False,
-                       slot=s.get('slot'), seq=seq)
-        rollout.events.append(a.event)
+                       slot=s.get('slot'), seq=seq, mode=plan.mode)
+        a.rollout = rollout
+        # a close offered at every line end and not taken is no touch: it is counted, and recorded only when taken (_finish)
+        if plan.kind != 'close offer':
+            rollout.events.append(a.event)
+        self.by_seq[(s.get('slot'), seq)] = a.event
         self.counts['plans'] += 1
+        self.counts['close_offers'] += plan.kind == 'close offer'
+        self.counts['box_offers'] += plan.kind == 'box value' 
 
     def _resume(self, rollout, a):
         """The rest of a plan a previous request of this answer ended inside, read against the answer's own text."""
         if a.plan is None:
             return None
-        if rollout.phase != 'think' or len(rollout.out) < a.at or rollout.out[:a.at] != a.prefix:
+        if rollout.phase not in ('think', 'answer') or rollout.phase == 'answer' and not self.answer \
+                or len(rollout.out) < a.at or rollout.out[:a.at] != a.prefix:
             self._drop(a)   # the driver cut or closed the text since: the value's place is gone, never steer it elsewhere
             return None
         written = self.tok.decode(rollout.out[a.at:])
@@ -208,6 +231,11 @@ class ChannelService:
     def _finish(self, a):
         if a.event is not None:
             a.event['done'] = True
+            if a.event.get('what') == 'close offer':
+                a.event['kind'] = 'steered close'
+                a.rollout.events.append(a.event)
+                self.counts['closes_taken'] += 1
+            self.counts['box_taken'] += a.event.get('what') == 'box value' 
         a.plan, a.event = None, None
         self.counts['steered'] += 1
 

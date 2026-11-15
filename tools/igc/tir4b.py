@@ -166,7 +166,11 @@ class Arm:
                  trust='cort', logit_value=0.0, suppress_recheck=0, mathbackend=False, candidate_close=False, inline_style='general',
                  no_digit_join=False, guard_progress=False, answer_close=False, loop_value=False, early_cycle=False, shape_cap=0, cover_cap=0,
                  exact_answer=False, approx_put=False, answer_rewind=0, letter_count=False, verify_gate=False, question_quote=False,
-                 channel=False, think_only=False, question_line=False, long_value=False, question_work=False, question_close=False):
+                 channel=False, think_only=False, question_line=False, long_value=False, question_work=False, question_close=False,
+                 steer_close=False, steer_box=False):
+        # --steer-close / --steer-box (the developer, 2026-11-15, under --channel): after a fixed computation's value, `</think>` at a line
+        # end and the exact value in the box, each raised only when the model has it among its candidates
+        self.steer_close, self.steer_box = steer_close, steer_box
         # --question-close: the thinking is closed right after the question line (and its working): the fixed computation is software's,
         # the model writes the final answer (the developer, 2026-11-15); such answers are counted apart
         self.question_close = question_close
@@ -2274,7 +2278,12 @@ def run(args):
               exact_answer=args.exact_answer, approx_put=args.approx_put, answer_rewind=args.answer_rewind,
               letter_count=args.letter_count, verify_gate=args.verify_gate, question_quote=args.question_quote,
               channel=args.channel, think_only=args.think_only, question_line=args.question_line,
-              long_value=args.long_value, question_work=args.question_work, question_close=args.question_close)
+              long_value=args.long_value, question_work=args.question_work, question_close=args.question_close,
+              steer_close=args.steer_close, steer_box=args.steer_box)
+    if (args.steer_close or args.steer_box) and not (args.channel and args.question_line):
+        raise SystemExit('--steer-close and --steer-box raise candidates after the question line: they need --channel and --question-line')
+    if args.steer_box and args.think_only:
+        raise SystemExit('--steer-box steers in the final answer: not with --think-only')
     if args.question_work and (args.channel or not args.question_line):
         raise SystemExit('--question-work follows the question line put as text: it needs --question-line and not --channel')
     if args.question_close and (args.channel or not args.question_line):
@@ -2395,7 +2404,13 @@ def run(args):
             from tools.igc.mip_planner import Planner
             from tools.igc.token_trie import vocab_pieces
             pieces = vocab_pieces(tok)
-            service = ChannelService(ids.equals | ids.approx, ids.think_close, pieces, tok, port=args.channel_port)
+            triggers = set(ids.equals | ids.approx)
+            if args.steer_close:   # every line end: the close is offered there
+                triggers |= {i for i, p in enumerate(pieces) if p.endswith('\n')}
+            if args.steer_box:     # `\boxed{` ends in a token that ends `{`
+                triggers |= {i for i, p in enumerate(pieces) if p.endswith('{')}
+            service = ChannelService(triggers, ids.think_close, pieces, tok, port=args.channel_port, answer=not args.think_only,
+                                     cand=(SAMPLING['top_k'], SAMPLING['top_p']))
             service.start()
             # warm what the first plan needs before the first request: the readers' imports and, with MIP_EXPR_DEVICE=cuda, the DLL's open
             # (the shim waits MIP_CHANNEL_MS for a plan; the cold first ask missed the fixed-question line in the smoke, 2026-11-12)
@@ -2409,7 +2424,7 @@ def run(args):
             def extra(r):
                 key = id(r)
                 if key not in planners:
-                    planners[key] = Planner(r, pieces)
+                    planners[key] = Planner(r, pieces, close_ids=dict(think_close=ids.think_close))
                 n = sent[key] = sent.get(key, -1) + 1
                 mip_id = f"{r.row['id']}#{r.sample}#{n}"
                 service.register(mip_id, r, planners[key])
@@ -2569,6 +2584,10 @@ def main(argv=None):
                    'expression) quotient with remainder; computed by software, equations only (tools/igc/question_work.py); text only')
     r.add_argument('--question-close', action='store_true', help='the thinking is closed right after the question line (and its '
                    'working): a fixed computation is software\'s, the model writes the final answer (2026-11-15); counted apart')
+    r.add_argument('--steer-close', action='store_true', help='under --channel, after the fixed-question line: `</think>` raised at a '
+                   'line end of the thinking when it is among the model\'s candidates (2026-11-15); never forced')
+    r.add_argument('--steer-box', action='store_true', help='under --channel, in the final answer of a fixed computation: the exact '
+                   'value\'s spellings raised after `\\boxed{` when among the model\'s candidates (2026-11-15); never forced')
     r.add_argument('--think-only', action='store_true',
                    help='values only in the thinking, none in the answer (the General Style from 2026-11-12)')
     r.add_argument('--no-digit-join', action='store_true',

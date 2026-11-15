@@ -36,21 +36,28 @@ index d8a16897b..ac7110389 100644
      int32_t n_prev             = 64;     // number of previous tokens to remember
 diff --git a/common/mip-channel.cpp b/common/mip-channel.cpp
 new file mode 100644
-index 000000000..ee1f4eca1
+index 000000000..64f0f8250
 --- /dev/null
 +++ b/common/mip-channel.cpp
-@@ -0,0 +1,461 @@
+@@ -0,0 +1,533 @@
 +// MIP token channel shim: see mip-channel.h. One loopback connection per server process, one JSON object a line.
-+//   service -> shim: {"t":"hello","triggers":[ids],"think_close":id}   {"t":"plan","slot":k,"seq":n,"dag":{"edges":[[[tok,node],..],..],"end":e}|null,"after_ban":[ids]}
++//   service -> shim: {"t":"hello","triggers":[ids],"think_close":id,"answer":bool}
++//                    {"t":"plan","slot":k,"seq":n,"dag":{"edges":[[[tok,node],..],..],"end":e}|null,"after_ban":[ids],"mode":"force"|"raise","cand":[top_k,top_p]}
 +//   shim -> service: {"t":"open","mip_id":s,"slot":k,"prompt":[ids]}   {"t":"tok","slot":k,"id":tok}   {"t":"ask","slot":k,"seq":n}
-+// A plan is applied by the shim alone: at each sample only the tokens on an edge out of the current node keep their logits (the rest are
-+// set to -inf), so the model chooses among the tokenizations of the value; at the end the after_ban ids are banned for one sample.
++//                    {"t":"did","slot":k,"seq":n,"node":i,"kind":"raise"|"force"|"declined"}
++// A plan is applied by the shim alone. At each sample the shim finds the model's candidates: the tokens the request's sampler could pick
++// (top-k by logit, then top-p on their softmax, as llama.cpp's chain does before the temperature). Two kinds of steering (the developer,
++// 2026-11-15): when a token on an edge out of the current node is a candidate, only those candidates keep their logits ("raise": the model
++// chooses among its own candidates that spell the value); when none is, a "force" plan keeps every edge token (inserted and forced) and a
++// "raise" plan is dropped (declined). Each step is reported. At the end the after_ban ids are banned for one sample. "answer": the plans go
++// on after `</think>` (values in the final answer too).
 +#include "mip-channel.h"
 +
 +#include "log.h"
 +
 +#include <nlohmann/json.hpp>
 +
++#include <algorithm>
 +#include <atomic>
 +#include <chrono>
 +#include <climits>
@@ -94,7 +101,48 @@ index 000000000..ee1f4eca1
 +    std::vector<std::unordered_map<llama_token, int>> edges;
 +    int end = 0;
 +    std::vector<llama_token> after_ban;
++    bool raise = false;   // "raise": steer only among the model's candidates, else drop the plan
++    int top_k = 20;
++    float top_p = 0.95f;
++    int seq = 0;
 +};
++
++// the tokens the request's sampler could pick here: top-k by logit, then top-p on the softmax of those (llama.cpp's chain: top_k then
++// top_p, temperature after both, so the temperature does not change the set); at least one
++std::unordered_set<llama_token> candidates(const llama_token_data_array * cur_p, int top_k, float top_p) {
++    const size_t n = cur_p->size;
++    const size_t k = top_k > 0 ? std::min<size_t>((size_t) top_k, n) : n;
++    std::vector<size_t> idx(n);
++    for (size_t i = 0; i < n; ++i) {
++        idx[i] = i;
++    }
++    std::partial_sort(idx.begin(), idx.begin() + k, idx.end(),
++                      [&](size_t a, size_t b) { return cur_p->data[a].logit > cur_p->data[b].logit; });
++    std::unordered_set<llama_token> out;
++    if (k == 0) {
++        return out;
++    }
++    const float top = cur_p->data[idx[0]].logit;
++    double sum = 0.0;
++    std::vector<double> e(k);
++    for (size_t i = 0; i < k; ++i) {
++        const float l = cur_p->data[idx[i]].logit;
++        e[i] = std::isinf(l) ? 0.0 : std::exp((double) (l - top));
++        sum += e[i];
++    }
++    double cum = 0.0;
++    for (size_t i = 0; i < k; ++i) {
++        if (e[i] <= 0.0) {
++            break;
++        }
++        out.insert(cur_p->data[idx[i]].id);
++        cum += e[i] / sum;
++        if (cum >= top_p) {
++            break;
++        }
++    }
++    return out;
++}
 +
 +// the one connection of this process
 +struct mip_conn {
@@ -105,6 +153,7 @@ index 000000000..ee1f4eca1
 +    bool hello = false;
 +    std::unordered_set<llama_token> triggers;
 +    llama_token think_close = LLAMA_TOKEN_NULL;
++    bool answer = false;                // the plans go on after `</think>`
 +    std::map<std::pair<int, int>, json> plans;   // (slot, seq) -> the plan message
 +    std::chrono::steady_clock::time_point last_try{};
 +    std::atomic<int> next_slot{0};
@@ -154,6 +203,7 @@ index 000000000..ee1f4eca1
 +                    c.triggers.insert(t.get<llama_token>());
 +                }
 +                c.think_close = m.value("think_close", LLAMA_TOKEN_NULL);
++                c.answer = m.value("answer", false);
 +                c.hello = true;
 +            } else if (m.value("t", "") == "plan") {
 +                // the key read first: the right side of `=` is sequenced before the left (C++17), and json's operator= takes its
@@ -344,6 +394,12 @@ index 000000000..ee1f4eca1
 +        sh.plan.edges.push_back(std::move(out));
 +    }
 +    sh.plan.end = m["dag"]["end"].get<int>();
++    sh.plan.raise = m.value("mode", "force") == "raise";
++    sh.plan.seq = sh.pending;
++    if (m.contains("cand") && m["cand"].is_array() && m["cand"].size() == 2) {
++        sh.plan.top_k = m["cand"][0].get<int>();
++        sh.plan.top_p = m["cand"][1].get<float>();
++    }
 +    for (const auto & t : m["after_ban"]) {
 +        sh.plan.after_ban.push_back(t.get<llama_token>());
 +    }
@@ -380,7 +436,9 @@ index 000000000..ee1f4eca1
 +    auto & c = conn();
 +    if (tok == c.think_close) {
 +        sh.think_closed = true;
-+        sh.active = false;
++        if (!c.answer) {
++            sh.active = false;
++        }
 +    }
 +    if (sh.active) {
 +        auto it = sh.plan.edges[sh.node].find(tok);
@@ -394,7 +452,7 @@ index 000000000..ee1f4eca1
 +        }
 +        return;
 +    }
-+    if (!sh.think_closed && c.triggers.count(tok)) {
++    if ((!sh.think_closed || c.answer) && c.triggers.count(tok)) {
 +        sh.pending = ++sh.seq;
 +        send_line({ { "t", "ask" }, { "slot", sh.slot }, { "seq", sh.pending } });
 +    }
@@ -427,8 +485,22 @@ index 000000000..ee1f4eca1
 +    }
 +    if (sh.active) {
 +        const auto & allowed = sh.plan.edges[sh.node];
++        const auto cand = candidates(cur_p, sh.plan.top_k, sh.plan.top_p);
++        std::unordered_set<llama_token> keep;
++        for (const auto & kv : allowed) {
++            if (cand.count(kv.first)) {
++                keep.insert(kv.first);
++            }
++        }
++        const char * kind = !keep.empty() ? "raise" : sh.plan.raise ? "declined" : "force";
++        send_line({ { "t", "did" }, { "slot", sh.slot }, { "seq", sh.plan.seq }, { "node", sh.node }, { "kind", kind } });
++        if (keep.empty() && sh.plan.raise) {
++            sh.active = false;   // none of the model's candidates spells it: a raise plan leaves the model alone
++            return;
++        }
 +        for (size_t i = 0; i < cur_p->size; ++i) {
-+            if (!allowed.count(cur_p->data[i].id)) {
++            const llama_token id = cur_p->data[i].id;
++            if (keep.empty() ? !allowed.count(id) : !keep.count(id)) {
 +                cur_p->data[i].logit = -INFINITY;
 +            }
 +        }

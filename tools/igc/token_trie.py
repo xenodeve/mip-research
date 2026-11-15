@@ -80,6 +80,43 @@ class ValueDag:
                 out[i] = {}
         return cls(out, n)
 
+    @classmethod
+    def union(cls, texts, pieces):
+        """One DAG for several texts (any spelling of one value): the subset construction over their DAGs, so a token shared by two
+        spellings leads to one node that goes on in both. None when no text has a tokenization."""
+        dags = [d for d in (cls.build(t, pieces) for t in texts) if d is not None]
+        if not dags:
+            return None
+        start = frozenset((i, 0) for i in range(len(dags)))
+        index, edges, todo = {start: 0}, [dict()], [start]
+        END = -1
+        ends = set()
+        while todo:
+            state = todo.pop()
+            here = index[state]
+            nxt = {}
+            for i, node in state:
+                for tok, j in dags[i].edges[node].items():
+                    nxt.setdefault(tok, set()).add((i, j))
+            for tok, targets in nxt.items():
+                done = [(i, j) for i, j in targets if j == dags[i].end]
+                rest = frozenset((i, j) for i, j in targets if j != dags[i].end)
+                if done and not rest:
+                    edges[here][tok] = END
+                    ends.add((here, tok))
+                    continue
+                if done:   # a spelling ends where another goes on (`1` and `1/2`): the longer is kept, the shorter is its prefix
+                    pass
+                if rest not in index:
+                    index[rest] = len(edges)
+                    edges.append(dict())
+                    todo.append(rest)
+                edges[here][tok] = index[rest]
+        end = len(edges)
+        for here, tok in ends:
+            edges[here][tok] = end
+        return cls(edges, end)
+
     def allowed(self, node):
         return list(self.edges[node]) if 0 <= node < len(self.edges) else []
 
