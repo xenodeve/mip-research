@@ -28,7 +28,8 @@ The rules agents miss most, all in full in `AGENTS.md`:
    probabilities of values it computes, never the reasoning, and never the value in `oxed{}`; an answer whose boxed value software
    put in its final answer is counted apart. In a reasoning question the model uses software as a calculator anywhere; a question
    written directly in symbols software may compute in its place (developer, 2026-11-15). Raising one of the tokens the sampler
-   could pick (its top-k / top-p) is the model's own stream, in the box too; inserted text never goes in a box.
+   could pick (its top-k / top-p) is the model's own stream, in the box too; inserted text never goes in a box. Two kinds of
+   steering: raise a candidate the model has, or insert one it lacks and force it; each touch records its kind.
    **Fix the case the structure allows, never the test set** (2026-11-11): a test set is only a magnifying glass for cases that can
    occur; state the case without the set's wording, build the detector from that statement, test it on wordings and sets it was not
    written from, count distinct questions, and measure on rows it was not built from ([failures](docs/failures.md)).

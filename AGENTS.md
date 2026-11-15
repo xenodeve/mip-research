@@ -38,7 +38,9 @@ bare `#N` written before 2026-11-08 means Strata-xeno #N; read it through the ma
   candidates is the model's stream** (developer, 2026-11-15: "it does not conflict, because it is a token stream the model really
   has"): raising one of the tokens the sampler could pick at that step (within its top-k and top-p) is not writing for the model,
   in the box too, so after a fixed computation's value the model may be steered to `</think>` and to the exact value's spelling when
-  those are among its candidates, and left alone when they are not. Text MIP inserts (a put) never goes inside a box. MIP sees the whole token stream but steers only what its computers make (arithmetic, MathBackend ops, letter counts,
+  those are among its candidates, and left alone when they are not. **Two kinds of steering** (developer, 2026-11-15): (1) raise a candidate the model
+  has; (2) insert a token the model does not have as a candidate and force it. Every touch records which kind it was. Text MIP
+  inserts (a put) never goes inside a box. MIP sees the whole token stream but steers only what its computers make (arithmetic, MathBackend ops, letter counts,
   the question's own words), never the model's reasoning (no pressure on re-check words or the choice of method). Steering makes the
   tokens that can still spell the right value, in any tokenization, the most probable. No inserted notes or invitations. The anti-loop
   may take the final answer out of the reasoning when it finds a loop with an answer written: the model's own value, right or wrong;
