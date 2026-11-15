@@ -327,7 +327,31 @@ model uses software as a calculator anywhere in its decoding, the final answer i
   stored text does not hold, so it followed 17,448 of 231,610 final-answer tokens and reached the end of 2 answers; it shows where
   BA would first act, not what the model would box after it.
 
-## Re-check hold-down## Re-check hold-down
+## Steering among the model's candidates (arm CS, 2026-11-15)
+
+**Status: built, off; one preliminary run, which fails the pass rule.** The developer, 2026-11-15: two kinds of steering, raising a
+candidate the model has, or inserting one it lacks and forcing it; choosing among the model's own candidates is the model's stream,
+in the box too. The shim (`third_party/llama.cpp/mip-channel.patch`) finds the candidates the request's sampler could pick (top-k 20,
+then top-p 0.95 on their softmax, as llama.cpp's chain does before the temperature). It keeps only those that spell the plan. A value
+plan with no such candidate inserts and forces it. A raise plan with none is dropped. Every step is reported. Arm CS is B without
+`--think-only`, through the channel (values in the thinking and the final answer), with `--steer-close` (after the fixed-question
+line, `</think>` raised at a line end when it is a candidate) and `--steer-box` (the exact value's spellings raised at `\boxed`).
+
+- **Preliminary run** (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, the 10 round 10 rows the question line reaches x 2 seeds, B and CS
+  on one card per half; `results/round10/steer-prelim-5060.txt`, `-4070.txt`): B 16 / 20, CS 15 / 20; right -> wrong 2
+  (`div_big-2783#1`, `9991#1`), wrong -> right 1 (`1395#0`); tokens 187,524 against 245,369. Rule score only (the API reader
+  refused every call). Steered values: gate 3 every one right; 32,436 steps raised, 605 forced (1.8 %).
+- **The close:** offered at 7,841 line ends, taken at 7: `</think>` is rarely among the model's candidates, and when it was, it came
+  208 to 51,915 tokens after the line. **The box:** offered 135 times, taken 16; 119 declined, where the model's candidates spelled a
+  decimal.
+- **Why the 5 wrong CS answers are wrong:** none from a value. In all 5 the model loops on the form ("I'll provide the fraction.
+  / Wait, I'll provide the decimal.", reading the question's own `Give the final answer as a single number` as asking for a decimal)
+  and boxes a decimal, or both forms (`9991#1`: `\boxed{-551216.0526...}` or `\boxed{-10473105/19}`, scored by the first). B
+  loses the same way on 4 of its 4 wrong answers. A raise cannot reach it: at the box the model's candidates are already the decimal.
+- **Found and fixed in it:** a cut decimal of a value under 0.001 showed no digit (`171/2221234 = 0.0000...`); it now shows 4
+  significant digits. The box offer missed a `\boxed` the answer close put; it now follows it.
+
+## Re-check hold-down
 
 **What it does** (`--suppress-recheck 60`, tir4b line 162). For 60 steps after a value software gave, 45 token ids of the re-check words
 (wait, hmm, verify, check, double, again...) get logit -30.
