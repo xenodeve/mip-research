@@ -34,7 +34,11 @@ bare `#N` written before 2026-11-08 means Strata-xeno #N; read it through the ma
   2026-11-11), and an answer whose boxed value is one software put in its final answer is counted apart. The picture (developer,
   2026-11-15): in a question that needs reasoning, the model is a person using a calculator, at any point of its decoding, since
   nothing tells whether what it computes now is its final answer; a question written directly in mathematical symbols is a
-  calculator's own work, so software may compute it in the model's place (the question line). MIP sees the whole token stream but steers only what its computers make (arithmetic, MathBackend ops, letter counts,
+  calculator's own work, so software may compute it in the model's place (the question line). **Choosing among the model's own
+  candidates is the model's stream** (developer, 2026-11-15: "it does not conflict, because it is a token stream the model really
+  has"): raising one of the tokens the sampler could pick at that step (within its top-k and top-p) is not writing for the model,
+  in the box too, so after a fixed computation's value the model may be steered to `</think>` and to the exact value's spelling when
+  those are among its candidates, and left alone when they are not. Text MIP inserts (a put) never goes inside a box. MIP sees the whole token stream but steers only what its computers make (arithmetic, MathBackend ops, letter counts,
   the question's own words), never the model's reasoning (no pressure on re-check words or the choice of method). Steering makes the
   tokens that can still spell the right value, in any tokenization, the most probable. No inserted notes or invitations. The anti-loop
   may take the final answer out of the reasoning when it finds a loop with an answer written: the model's own value, right or wrong;
