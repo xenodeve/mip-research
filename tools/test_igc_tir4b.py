@@ -1743,6 +1743,19 @@ class ChannelSteersQuestionWords(unittest.TestCase):
             self.assertEqual(r.phase, 'think')
             self.assertNotIn('question close', [e['kind'] for e in r.events])
 
+    def test_no_value_is_put_inside_a_box(self):
+        def roll():
+            return tir4b.Rollout(dict(id='x', suite='arith', answer='1'), 0, [1], tir4b.Arm(inline_calc=True, inline_plain=True,
+                                 mathbackend=True, approx_put=True), IDS, TOK, seed=1)
+        self.assertIsNone(roll().put_value('The final answer is $\\boxed{18 + 3 ='))
+        self.assertIsNone(roll().put_value('so $\\boxed{\\frac{1}{2} + \\frac{1}{3} ='))
+        self.assertIsNone(roll().approx_put_value('$\\boxed{73388/36903 \\approx'))
+        # a closed box before the `=` is no box: the step after it is the model's working, and gets its value
+        self.assertEqual(roll().put_value('so $\\boxed{5}$, and 18 + 3 =')[1], '21')
+        # the line right before a box: its value is put (whether the box then holds it is counted apart, AGENTS.md)
+        self.assertEqual(roll().put_value('18 + 3 =')[1], '21')
+        self.assertIsNotNone(roll().approx_put_value('$73388/36903 \\approx'))
+
     def test_a_long_value_is_marked_in_the_text_arm(self):
         r = self.roll('Compute it.', channel=False, long_value=True)
         r.take(TOK.encode('so $1.01^{30} ='))

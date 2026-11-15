@@ -852,6 +852,13 @@ def _box_inner(text, i):
     return None
 
 
+def _in_box(text):
+    """True when the text ends inside an open `\\boxed{`: the box is the model's (AGENTS.md, 2026-11-11 and 2026-11-15), so no value is
+    put or steered there, whatever the phase."""
+    at = text.rfind('\\boxed{')
+    return at >= 0 and _box_inner(text, at + len('\\boxed{')) is None
+
+
 def _shortening(written, exact):
     """True when `written` (a box's content) is a shortening of the non-integer Fraction `exact`, not the value itself: rounded or cut at
     the places it shows, its integer part, or (with 4 or more significant digits) its first 4 significant digits. A lost sign, another value, or the
@@ -1325,6 +1332,8 @@ class Rollout:
         """The inline value's rules for a text that ends at `=`: (expression, value, the text put, whole) or None. inline_found reads it, the
         echo guard may skip it, a whole value may be the question's; take() puts the text, the token channel (tools/igc/mip_planner.py) steers
         the model to write it."""
+        if _in_box(text):
+            return None
         whole = self.whole_pending
         before = text[:text.rstrip().rfind('=')]
         found = inline_found(before, whole=whole, use_mathbackend=self.arm.mathbackend,
@@ -1348,6 +1357,8 @@ class Rollout:
     def approx_put_value(self, text):
         """--approx-put's rules for a text that ends at `\\approx` or `≈`: (expression, value, the text put) or None."""
         bare = text.rstrip()
+        if _in_box(bare):
+            return None
         if bare.endswith('\\approx'):
             before = bare[:-len('\\approx')]
         elif bare.endswith('≈'):

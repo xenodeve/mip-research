@@ -82,7 +82,7 @@ PC layer**, General Style + closers), each read by hand (plan:
 | P14 | A put value read and not adopted: the model restarts the long division | A100 round 5 (`--loop-value`): 2 of 2 division rows | the box rule (`--exact-answer`) instead of a line before the close | P1 live run | replaced by P1's fix |
 | P15 | Patterns MIP caused itself (put forms that started loops) | see the section below | each fixed in the put | replay gates | fixed |
 | P16 | The rule scorer read a right answer as wrong (or a hedge as right) | round 9: 6 | the scorer rules | re-score of round 9 | fixed |
-| P17 | A search in the final answer, after `</think>`: each round tries a new number (trial division by every prime from 2417 to 6967), so nothing repeats and the answer rewind never sees a loop | round 10 short run: 1 (`mixed_longer-926#0` CH, 51,216 tokens after `</think>`, boxed right) | none yet: MIP acts only in the thinking (`--think-only`); a search kind for the answer belongs to the loop kinds (decide layer) | - | open |
+| P17 | A search in the final answer, after `</think>`: each round tries a new number (trial division by every prime from 2417 to 6967), so nothing repeats and the answer rewind never sees a loop | round 10 short run: 1 (`mixed_longer-926#0` CH, 51,216 tokens after `</think>`, boxed right) | none yet: every measured arm ran `--think-only`; arm BA (values in the final answer too, 2026-11-15) gives the search's quotients but does not end it; a search kind for the answer belongs to the loop kinds (decide layer) | - | open |
 | L1-L8 | Loops, by the shape the detectors see | A100 rounds, round 9 | [Anti-loop](antiloop.md) detectors + closes | see [Loops](#loops) | mostly in best config |
 | LA-LF | Loops, by what the model repeats (round 9's 69 closes) | round 9 | decide layer: one pairing per kind | simulation + settle probe | fix planned |
 | D1-D19 | Detection: a calculation missed, misread, or a false call | see [Detection](#detection) | | | mixed |
@@ -446,7 +446,7 @@ Errors in how a result was measured; each one changed a number that was quoted. 
 | P14 | โมเดลอ่านค่าที่ใส่ให้แต่ไม่ใช้ เริ่มหารยาวใหม่ | A100 รอบ 5 | ใช้กฎแก้กล่องแทน | ผลรันจริงของ P1 | ถูกแทนด้วย P1 |
 | P15 | รูปแบบที่ MIP ทำให้เกิดเอง | ดูตาราง | แก้ที่วิธีใส่ค่า | replay | แก้แล้ว |
 | P16 | ตัวตรวจคะแนนด้วยกฎตัดผิด | รอบ 9: 6 | แก้กฎ | ตรวจรอบ 9 ใหม่ | แก้แล้ว |
-| P17 | การค้นในคำตอบสุดท้ายหลัง `</think>` ลองเลขใหม่ทุกรอบ (หารด้วยจำนวนเฉพาะทีละตัวตั้งแต่ 2417 ถึง 6967) จึงไม่มีอะไรซ้ำ และ answer rewind มองไม่เห็นว่าเป็น loop | รอบ 10 ชุดสั้น: 1 (`mixed_longer-926#0` CH ยาว 51,216 token หลัง `</think>` ตอบถูก) | ยังไม่มี: MIP ทำงานเฉพาะในส่วนคิด (`--think-only`) ชนิดการค้นในคำตอบควรอยู่ในชนิดของ loop (decide layer) | - | เปิดอยู่ |
+| P17 | การค้นในคำตอบสุดท้ายหลัง `</think>` ลองเลขใหม่ทุกรอบ (หารด้วยจำนวนเฉพาะทีละตัวตั้งแต่ 2417 ถึง 6967) จึงไม่มีอะไรซ้ำ และ answer rewind มองไม่เห็นว่าเป็น loop | รอบ 10 ชุดสั้น: 1 (`mixed_longer-926#0` CH ยาว 51,216 token หลัง `</think>` ตอบถูก) | ยังไม่มี: ทุก arm ที่วัดแล้วใช้ `--think-only` arm BA (ใส่ค่าในคำตอบสุดท้ายด้วย 2026-11-15) ให้ผลหารของการค้นได้แต่ไม่ได้หยุดการค้น ชนิดการค้นในคำตอบควรอยู่ในชนิดของ loop (decide layer) | - | เปิดอยู่ |
 
 ### การวน (loop)
 

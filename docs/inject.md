@@ -305,19 +305,29 @@ requested form. Replay gate: 20 of 20 closed at the start, 0 refused (`results/r
   decimal; `mixed_longer-926#0` trial-divided 33869 for 35,847 tokens before boxing 120 (failures P17). The boxed value matched the
   put value in 15 of 20; the other 5 boxed a decimal of the put fraction.
 
-## Values in the final answer (without `--think-only`, 2026-11-15)
+## Values in the final answer (arm BA: B without `--think-only`, 2026-11-15)
 
-**Status: replay only.** The developer, 2026-11-15: software's values wherever the model decodes, the final answer included (the
-box stays the model's). Replay of the 2026-11-15 live run's 60 stored answers (B, BW, BC; 4B NVFP4 W4A8 · llama.cpp · PC layer)
-with `--think-only` off (`scripts/pc/answer_values_replay.py`, `results/round10/answer-values-replay.txt`): 42 answers get a put
-after `</think>`, 240 values, all right by gate 3, none inside `oxed{}`; the model writes the same value at 198 of them. The
-replay stops at 40 (where the arm would act): 20 the model writes a step the value skips (`-348 \cdot rac{2}{3}` for `-232`), 11
-an approximate decimal put (`73388 \div 36903 = 1.988673008`), 9 another value. Of those 9, one is the model's slip (`70476` for
-`418157112 \div 5934 = 70468`); the rest are a fraction the model writes against software's decimal (`2/3 = 0.6666...`,
-`-171 \div 2221234 = -0.0000...` where the model wrote `-rac{171}{2221234}`): a decimal steered there can lead to a decimal box,
-which scores wrong for a gold with no finite decimal.
+**Status: built (the box guard), off; read on stored text only.** The developer, 2026-11-15: in a question that needs reasoning the
+model uses software as a calculator anywhere in its decoding, the final answer included; the box stays the model's. The guard
+(`tir4b._in_box`): no inline or approximate value is put or steered inside an open `\boxed{`, in any phase (tests in
+`tools/test_igc_tir4b.py`).
 
-## Re-check hold-down
+- **Scan** (`scripts/pc/answer_values_scan.py`, `results/round10/answer-values-scan.txt`): every `=` and `\approx` of the final
+  answers of the 2026-11-15 live run's 60 stored answers (B, BW, BC; 4B NVFP4 W4A8 · llama.cpp · PC layer), each read on the
+  model's own text (what follows a put is not shown). 4,744 places would get a value, all right by gate 3; 0 inside a box, 0 on
+  the line before one. The model's next value: the same 2,056; its own shortening (cut or rounded at the places it writes,
+  `374.4` for 2621/7) 2,099; a step the value skips 245; unread 163; the same value in another spelling 5; another value 176 on 9
+  distinct questions. Read one by one, the 176 are slips software would fix (`73388/36903 = 1.9886517` for 1.98867301, 17 times
+  in `div_big-1395`; `1470 \times 411 = 604023`; `418157112 \div 5934 = 70476`; `209/19 = 10 rem 19`) and forms the model writes
+  for the same value (`551216 + 1/19`, `2 - 418/36903`, a step of a fraction). Most places (2,772) are on wrong answers, in long
+  hand divisions after `</think>`.
+- **A gap it shows:** a long value is put cut (`73388 / 36903 = 1.9886...`, `--long-value`): the model's wrong `1.9886517` agrees
+  with its 4 places, so the cut put cannot correct a slip past them.
+- **Replay** (`scripts/pc/answer_values_replay.py`, `results/round10/answer-values-replay.txt`): it stops at the first put the
+  stored text does not hold, so it followed 17,448 of 231,610 final-answer tokens and reached the end of 2 answers; it shows where
+  BA would first act, not what the model would box after it.
+
+## Re-check hold-down## Re-check hold-down
 
 **What it does** (`--suppress-recheck 60`, tir4b line 162). For 60 steps after a value software gave, 45 token ids of the re-check words
 (wait, hmm, verify, check, double, again...) get logit -30.
