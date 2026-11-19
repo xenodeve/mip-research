@@ -198,9 +198,9 @@ def pairs(all_rows, a, b):
 def main():
     args = sys.argv[1:]
     want = []
-    if '--pair' in args:
+    if '--pair' in args:   # --pair A:B [C:D ...], or --pair repeated
         i = args.index('--pair')
-        want, args = [p.split(':') for p in args[i + 1:]], args[:i]
+        want, args = [p.split(':') for p in args[i + 1:] if p != '--pair'], args[:i]
     all_rows = {}
     for spec in args:
         label, dirs = spec.split('=', 1)
