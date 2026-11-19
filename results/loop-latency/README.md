@@ -16,8 +16,11 @@ rows were picked for reach (development rows), so their numbers describe those r
 
 1. **A loop's repeating run is short.** From the run's start (O2) to the `stuck` stop, round 9 control (no closer, 72 loops): median
    1,720 tokens; the runs hold 150,855 of the 1,563,648 tokens of those answers (**9.6 %**). With closers (round 9 General, 81 loops):
-   median 973, 8.0 % (an answer close cuts the loop's rounds out of the record, so that number is a lower bound). The rest, 84-90 %, is
-   written before the first onset. A close at the onset itself would save at most that ~10 %.
+   median 973; 10.4 % once the text the answer close and rewind cut out is counted as run (140,558 of 1,353,973; 8.0 % in the stored
+   text alone). The rest, 84-90 %, is written before the first onset. A close at the onset itself would save at most that ~10 % in
+   round 9. **With round 10's B flags the runs are a third:** counting the cut text (2026-11-20, ERRATA MR-41's rule), B 27.3 % (round
+   10 short run) and 34.0 % (the question-work and steering runs' B), CH 18.7 %, BW 31.9 %, CS 34.5 %, against 9-21 % in the stored
+   text: most of it is the final answer's loops that `--answer-rewind` and `--answer-close` cut (`r10-pc.txt`).
 2. **What fills the tokens before the onset** (round 9): control's 1.41M split DeepMind wrong 709k, MATH wrong 704k; General's 1.11M
    DeepMind right 479k, DeepMind wrong 264k (106k of it trial division), MATH right 252k, MATH wrong 114k. The share of tokens repeating
    an earlier 12-gram (digits masked) is 0.35 median before the onset against 0.24 in right answers with no loop (weighted by tokens
@@ -50,7 +53,9 @@ rows were picked for reach (development rows), so their numbers describe those r
 อ่านจาก records ที่เก็บไว้ ไม่ได้รัน model
 
 1. **ช่วงที่วนซ้ำจริงสั้น** control รอบ 9 (ไม่มีตัวปิด 72 loop) ช่วงวนมี median 1,720 tokens รวมเป็น 9.6 % ของ token ในคำตอบที่มี
-   loop อีก 84-90 % อยู่ก่อนเริ่มวน ต่อให้ปิดได้ทันทีที่เริ่มวนก็ประหยัดได้ไม่เกินราว 10 %
+   loop อีก 84-90 % อยู่ก่อนเริ่มวน ต่อให้ปิดได้ทันทีที่เริ่มวนก็ประหยัดได้ไม่เกินราว 10 % ในรอบ 9 (General 10.4 % เมื่อนับข้อความที่
+   answer close กับ rewind ตัดออกด้วย) **แต่ใน arm ที่ใช้ flag ของ B รอบ 10 ช่วงวนเป็นราวหนึ่งในสาม** (B 27-34 %, CH 18.7 %, BW 31.9 %,
+   CS 34.5 % เมื่อนับข้อความที่ถูกตัด) ส่วนใหญ่เป็น loop ในคำตอบสุดท้ายที่ rewind กับ answer close ตัดออก
 2. **ก่อนเริ่มวน** control ใช้ไปกับ DeepMind ที่ผิด 709k และ MATH ที่ผิด 704k ส่วน General มีการหารหาตัวประกอบ 106k ใน DeepMind
    ที่ผิด ข้อความก่อนวนซ้ำกว่าคำตอบปกติเล็กน้อย อ่านเองไปแล้ว 2 คำตอบ ยังสรุปไม่ได้ว่าส่วนไหนเป็นการคิดจริง
 3. **หารเกินรากที่สอง** หาร N ด้วย d ที่เกิน √N หาตัวประกอบใหม่ไม่ได้แล้วทางคณิตศาสตร์ token ของการหารหาตัวประกอบ 61-83 %

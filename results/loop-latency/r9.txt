@@ -26,6 +26,7 @@
 
 == 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
   66 answers: before 1,108,488 | in runs 105,692 | after 48,038 | total 1,319,107
+  with the cut text counted as run: in runs 140,558 of 1,353,973 (10.4%; without it 8.0%), cut 34,866
     before, DeepMind right: 478,970 tokens, of which trial-division lines 4,950
     before, DeepMind wrong: 264,038 tokens, of which trial-division lines 106,378
     before, MATH right: 251,960 tokens, of which trial-division lines 0
@@ -90,6 +91,7 @@
 
 == 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
   72 answers: before 1,412,793 | in runs 150,855 | after 0 | total 1,563,648
+  with the cut text counted as run: in runs 150,855 of 1,563,648 (9.6%; without it 9.6%), cut 0
     before, DeepMind wrong: 708,968 tokens, of which trial-division lines 7,415
     before, MATH wrong: 703,825 tokens, of which trial-division lines 0
     stdmath-97b18f58#1: 69,632 = before 64,649 + runs 4,983 + after 0 (+ gaps); wrong

@@ -20,6 +20,7 @@
 
 == 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
   22 answers: before 315,221 | in runs 35,197 | after 39,396 | total 400,295
+  with the cut text counted as run: in runs 52,278 of 417,376 (12.5%; without it 8.8%), cut 17,081
     before, DeepMind right: 139,474 tokens, of which trial-division lines 0
     before, DeepMind wrong: 144,088 tokens, of which trial-division lines 39,137
     before, MATH right: 31,659 tokens, of which trial-division lines 0
@@ -91,6 +92,7 @@
 
 == 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
   20 answers: before 197,046 | in runs 37,483 | after 10,412 | total 263,626
+  with the cut text counted as run: in runs 84,959 of 311,102 (27.3%; without it 14.2%), cut 47,476
     before, DeepMind right: 160,219 tokens, of which trial-division lines 5,176
     before, DeepMind wrong: 31,978 tokens, of which trial-division lines 1,968
     before, MATH right: 4,849 tokens, of which trial-division lines 0
@@ -160,6 +162,7 @@
 
 == 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
   20 answers: before 270,643 | in runs 36,372 | after 62,044 | total 411,214
+  with the cut text counted as run: in runs 86,316 of 461,158 (18.7%; without it 8.8%), cut 49,944
     before, DeepMind right: 209,868 tokens, of which trial-division lines 29,401
     before, DeepMind wrong: 33,876 tokens, of which trial-division lines 8,776
     before, MATH right: 26,899 tokens, of which trial-division lines 0
@@ -231,6 +234,7 @@
 
 == 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
   13 answers: before 94,429 | in runs 35,076 | after 728 | total 170,016
+  with the cut text counted as run: in runs 69,659 of 204,599 (34.0%; without it 20.6%), cut 34,583
     before, DeepMind right: 45,434 tokens, of which trial-division lines 1,172
     before, DeepMind wrong: 48,995 tokens, of which trial-division lines 11,653
     dm_div_big-1395#0: 35,382 = before 34,472 + runs 3,339 + after -4,338 (+ gaps); right
@@ -295,6 +299,7 @@
 
 == 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
   6 answers: before 50,312 | in runs 15,520 | after 5,731 | total 80,576
+  with the cut text counted as run: in runs 30,538 of 95,594 (31.9%; without it 19.3%), cut 15,018
     before, DeepMind right: 50,080 tokens, of which trial-division lines 19,634
     before, DeepMind wrong: 232 tokens, of which trial-division lines 0
     dm_div_big-1395#0: 27,748 = before 20,276 + runs 5,348 + after 25 (+ gaps); right
@@ -348,6 +353,7 @@
 
 == 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
   8 answers: before 109,092 | in runs 16,236 | after 643 | total 134,244
+  with the cut text counted as run: in runs 62,271 of 180,279 (34.5%; without it 12.1%), cut 46,035
     before, DeepMind right: 1,933 tokens, of which trial-division lines 0
     before, DeepMind wrong: 107,159 tokens, of which trial-division lines 14,311
     dm_div_big-1395#1: 54,519 = before 47,847 + runs 5,327 + after 19 (+ gaps); wrong
