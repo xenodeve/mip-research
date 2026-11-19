@@ -210,8 +210,8 @@ quotient."* The line makes the model doubt the form, and part of the class-C loo
 - Changing the line to ask for an exact value is not done: it would steer the form toward gold's and move further from the dataset.
 - **Round 10 keeps the current line**, so it compares with round 9 directly.
 - **frozen10 onward: the DeepMind rows get the same neutral line as the MATH rows** (`Put the final answer in \boxed{} at the end.`):
-  no form asked, the model chooses, and the scorer's form rule (a correct decimal of a gold with no finite decimal is right, noted)
-  applies to every arm alike.
+  no form asked, the model chooses, and the scorer's form rule applies to every arm alike (since 2026-11-14 a rounded or cut decimal
+  of a gold with no finite decimal is wrong, with a note: P1, ERRATA MR-39).
 - **What may be claimed:** "DeepMind Mathematics questions with our answer-format line, scored by our rule and the API reader". Rounds
   1-9 used our own line; no DeepMind number here is a leaderboard number, and the DeepMind numbers before and after frozen10 are not
   compared directly.
@@ -495,5 +495,5 @@ settle probe: บรรทัด settle อย่างเดียวหยุ�
 ข้อ DeepMind ในรอบ 1-9 ลงท้ายด้วย `Give the final answer as a single number in \boxed{} at the end.` ซึ่งเป็นข้อความที่**เราเขียนเอง** ชุดข้อมูลจริงมีแค่โจทย์กับคำตอบเป๊ะ
 ในรอบ 9 มีคำตอบที่อ้างคำว่า "single number" ตอนเลือกรูปคำตอบ General 21 ข้อ (ผิด 7) control 23 ข้อ (ผิด 14) เกือบทั้งหมดเป็น `div_big`
 ผู้พัฒนาตัดสิน: ไม่เปลี่ยนเป็น "exact" เพราะจะชี้นำให้ตรงกับเฉลยและห่างจากชุดข้อมูลมากขึ้น รอบ 10 ใช้คำสั่งเดิมเพื่อเทียบกับรอบ 9 ได้ตรง
-ตั้งแต่ frozen10 ข้อ DeepMind ใช้คำสั่งกลางเดียวกับข้อ MATH (`Put the final answer in \boxed{} at the end.`) ไม่ระบุรูป ให้โมเดลเลือกเอง แล้วใช้กฎหมายเหตุของตัวตรวจกับทุกแขน
+ตั้งแต่ frozen10 ข้อ DeepMind ใช้คำสั่งกลางเดียวกับข้อ MATH (`Put the final answer in \boxed{} at the end.`) ไม่ระบุรูป ให้โมเดลเลือกเอง แล้วใช้กฎหมายเหตุของตัวตรวจกับทุกแขน (ตั้งแต่ 2026-11-14 ทศนิยมที่ปัดหรือตัดของคำตอบที่ไม่มีทศนิยมจบนับผิด พร้อมหมายเหตุ: P1, MR-39)
 สิ่งที่อ้างได้: "โจทย์จาก DeepMind Mathematics พร้อมคำสั่งรูปคำตอบของเรา ตรวจด้วยกฎของเราและ API" ไม่ใช่ตัวเลข leaderboard และห้ามเทียบตัวเลข DeepMind ก่อนและหลัง frozen10 ตรง ๆ
