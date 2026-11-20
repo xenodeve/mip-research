@@ -17,11 +17,12 @@ line reads the same value on all 13). `scripts/pc/pc_qline.sh`: a, a2 = b withou
   0 wrong**, checked again with sympy's `factorint`. Its 3 wrong answers
   carry no search-bound event: `div_big-9991#0` and `#1` (a cut decimal and a two-box hedge after a forced ending; b and b2 got
   the same pairs right) and `mul_div_longer-9991#0` (a slip in the model's own algebra, the question line its only touch). b
-  against b2 alone parts by one pair and b2 against sb by two, all untouched: the runs do not repeat by seed.
+  against b2 parts by one pair and b2 against sb by three (both halves), all untouched: the runs do not repeat by seed.
 - **The searches go past the root without the single-number line too:** `div_big-1395`, 6 of 6 b and b2 answers (the replay: 71k and
-  91k thinking tokens after the fire point); in sb, 769 thinking tokens ran after its fires. In all, sb's tokens sit inside the b
-  against b2 spread (b2 is 15 % above b on the 5060 Ti and 25 % below it on the 4070), so **no token gain is shown**, and no gain in
-  right answers was expected. Not adopted; it stays off.
+  91k thinking tokens after the fire point); in sb, 769 thinking tokens ran after its fires. In all, sb's gap to b is the size of
+  b2's gap to b (5060 Ti: sb 14 % below b, b2 15 % above it; 4070: sb 24 % below, b2 25 % below), and the final answers grew (answer
+  phase, 5060 Ti: b 44,925, b2 70,199, sb 129,593; 4070: 29,503, 29,022, 30,449), so **no token gain is shown**, and no gain in right
+  answers was expected. Not adopted; it stays off.
 - **The question line on rows B already gets right:** without it (a, a2) 18 / 18 twice, with it (b, b2) 18 / 18 twice; no question
   line event in a or a2. It gains and loses nothing in right answers on these rows (tokens: a 203k, a2 212k, two runs against two).
 - **The single-number line:** on the 5060 rows' three hard questions (`div_big-1395`, `-2783`, `-9991`) the stored arms with B's flags
