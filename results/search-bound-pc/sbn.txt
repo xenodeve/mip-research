@@ -1,0 +1,307 @@
+# 4B NVFP4 W4A8 · llama.cpp · PC layer, 2026-11-20. pc_search.sh on sbn-rows (neutral prompt line), 3 seeds; pc_qline.sh on the 4070 rows.
+
+######## sb-n5060: search_bound_sim.py
+
+## b: 21 answers, 20 right (rule)
+  think: fires 5 (answers that finished right 5, wrong 0); tokens the phase ran after the fire 105,892; the model had written the fact itself on 1
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    RIGHT dm_div_big-1395#1 think at 1,432 of 43,540 (ran 40,201 more): 2621 / 61; puts $2621$ is prime.; own False; finish stop
+        text: 2621 / 53 = 49.4528... | 2621 / 59 = 44.4237... | 2621 / 61 = 42.9672...
+    RIGHT dm_div_big-1395#0 think at 1,252 of 24,140 (ran 22,400 more): 2621 / 61; puts $2621$ is prime.; own False; finish stop
+        text: 2621 / 53 = 49 rem 24. | 2621 / 59 = 44 rem 25. | 2621 / 61 = 42 rem 59.
+    RIGHT dm_mixed_longer-926#0 think at 964 of 23,968 (ran 22,270 more): 3079 / 67; puts $3079$ is prime.; own False; finish stop
+        text: 3079/59 = 52.1864... | 3079/61 = 50.4754... | 3079/67 = 45.9552...
+    RIGHT dm_mixed_longer-926#1 think at 1,091 of 14,258 (ran 12,470 more): 3079 / 67; puts $3079$ is prime.; own False; finish stop
+        text: $3079 / 59 = 52.1864...$ | $3079 / 61 = 50.4754...$ | $3079 / 67 = 45.9552...$
+    RIGHT dm_div_big-1395#2 think at 3,156 of 12,518 (ran 8,551 more): 2621 / 83; puts $2621$ is prime.; own True; finish stop
+        text: 2621 / 73 = 35.9041... | 2621 / 79 = 33.1772... | 2621 / 83 = 31.5783...
+
+## b2: 21 answers, 21 right (rule)
+  think: fires 5 (answers that finished right 5, wrong 0); tokens the phase ran after the fire 130,655; the model had written the fact itself on 3
+  answer: fires 1 (answers that finished right 1, wrong 0); tokens the phase ran after the fire 4,808; the model had written the fact itself on 1
+    RIGHT dm_div_big-1395#2 think at 2,886 of 41,233 (ran 37,998 more): 2621 / 61; puts $2621$ is prime.; own False; finish stop
+        text: 2621 / 53 = 49.4528... | 2621 / 59 = 44.4237... | 2621 / 61 = 42.9672...
+    RIGHT dm_div_big-1395#0 think at 859 of 33,760 (ran 30,879 more): 12301 / 121; puts $12301$ is prime.; own True; finish stop
+        text: 12301 / 113 = 108.8584... | 12301 / 119 = 103.3697... | 12301 / 121 = 101.6611...
+    RIGHT dm_mixed_longer-926#2 think at 3,845 of 31,136 (ran 26,662 more): 33869 / 197; puts $33869 = 11 \times 3079$.; own True; finish stop
+        text: $33869 / 191 = 177.3246...$ | $33869 / 193 = 175.4870...$ | $33869 / 197 = 171.9238...$
+    RIGHT dm_div_big-1395#1 think at 2,414 of 42,024 (ran 22,473 more): 2621 / 113; puts $2621$ is prime.; own False; finish stop
+        text: 2621 / 107 = 24.4953... | 2621 / 109 = 24.0458... | 2621 / 113 = 23.1946...
+    RIGHT dm_div_big-5070#1 think at 1,350 of 15,093 (ran 12,643 more): 5647 / 89; puts $5647$ is prime.; own True; finish stop
+        text: Let's check 5647 / 79 = 71.4810... | Let's check 5647 / 83 = 68.0361... | Let's check 5647 / 89 = 63.4494...
+    RIGHT dm_div_big-1395#1 answer at 37,215 of 42,024 (ran 4,808 more): 2621 / 109; puts $2621$ is prime.; own True; finish stop
+        text: $2621 / 103 = 25.44...$ | $2621 / 107 = 24.49...$ | $2621 / 109 = 24.04...$
+
+## sb: 21 answers, 19 right (rule)
+  think: fires 4 (answers that finished right 4, wrong 0); tokens the phase ran after the fire 769; the model had written the fact itself on 1
+  answer: fires 1 (answers that finished right 1, wrong 0); tokens the phase ran after the fire 169; the model had written the fact itself on 1
+    RIGHT dm_div_big-1395#0 think at 2,078 of 2,921 (ran 410 more): 12301 / 131; puts $12301$ is prime.; own True; finish stop
+        text: 12301 / 113 = 108.8584... | 12301 / 127 = 96.8582... | 12301 / 131 = 93.9007...
+    RIGHT dm_div_big-1395#2 think at 4,048 of 30,928 (ran 202 more): 2621 / 83; puts $2621$ is prime.; own False; finish stop
+        text: $2621 / 73 = 35.9041...$ | $2621 / 79 = 33.1772...$ | $2621 / 83 = 31.5783...$
+    RIGHT dm_div_big-1395#2 answer at 30,758 of 30,928 (ran 169 more): 73388 / 281; puts $73388 = 2^{2} \times 7 \times 2621$.; own True; finish stop
+        text: Common factor $277$? $73388 / 277 = 264.9$. No. | $36903 / 277 = 133.2$. No. | Common factor $281$? $73388 / 281 = 261.1$. No.
+    RIGHT dm_mixed_longer-926#0 think at 1,383 of 2,155 (ran 93 more): 3079 / 67; puts $3079$ is prime.; own False; finish stop
+        text: 3079 / 59 = 52.1864... | 3079 / 61 = 50.4754... | 3079 / 67 = 45.9552...
+    RIGHT dm_div_big-5070#2 think at 10,386 of 11,073 (ran 64 more): 1237763 / 1129; puts $1237763$ is prime.; own False; finish stop
+        text: $1237763 / 1117 = 1108.1136...$ | $1237763 / 1123 = 1102.1932...$ | $1237763 / 1129 = 1096.3356...$
+
+######## sb-n5060: answer_phase.py
+
+## b: 21 answers on 7 questions, 20 right (rule)
+  closed by loop close: 15 answers (6 questions), right 14; answer tokens (model, cut included) sum 39,998 median 928 max 12,307, of them cut 17,976; put 36; ending own 12 rewound 0 forced 3
+      right 14 (6 questions): answer tokens median 918; own 12 rewound 0 forced 2
+      wrong 1 (1 questions): answer tokens median 12,307; own 0 rewound 0 forced 1
+  closed by model: 6 answers (3 questions), right 6; answer tokens (model, cut included) sum 4,927 median 645 max 1,405, of them cut 0; put 0; ending own 6 rewound 0 forced 0
+      right 6 (3 questions): answer tokens median 645; own 6 rewound 0 forced 0
+
+## b2: 21 answers on 7 questions, 21 right (rule)
+  closed by loop close: 14 answers (6 questions), right 14; answer tokens (model, cut included) sum 60,070 median 951 max 19,474, of them cut 22,571; put 42; ending own 10 rewound 0 forced 4
+      right 14 (6 questions): answer tokens median 951; own 10 rewound 0 forced 4
+  closed by model: 7 answers (3 questions), right 7; answer tokens (model, cut included) sum 10,129 median 786 max 4,158, of them cut 0; put 0; ending own 7 rewound 0 forced 0
+      right 7 (3 questions): answer tokens median 786; own 7 rewound 0 forced 0
+
+## sb: 21 answers on 7 questions, 19 right (rule)
+  closed by loop close: 15 answers (6 questions), right 13; answer tokens (model, cut included) sum 94,463 median 856 max 26,642, of them cut 24,536; put 69; ending own 11 rewound 0 forced 4
+      right 13 (6 questions): answer tokens median 676; own 11 rewound 0 forced 2
+      wrong 2 (1 questions): answer tokens median 9,268; own 0 rewound 0 forced 2
+  closed by model: 6 answers (3 questions), right 6; answer tokens (model, cut included) sum 35,130 median 1,583 max 28,339, of them cut 0; put 0; ending own 6 rewound 0 forced 0
+      right 6 (3 questions): answer tokens median 1,583; own 6 rewound 0 forced 0
+
+## Forced and wrong: 3 answers on 2 questions
+  wrong value: 1 answers on 1 questions; approx value put in the answer on 0
+      b         dm_div_big-2783#0                  closed by loop close      read '-0.0000769855'
+  cut decimal: 1 answers on 1 questions; approx value put in the answer on 0
+      sb        dm_div_big-9991#0                  closed by loop close      read '$\\boxed{-551216.052631578947368421052631'
+  no answer read: 1 answers on 1 questions; approx value put in the answer on 0
+      sb        dm_div_big-9991#1                  closed by loop close      read 'None'
+
+## Paired b -> sb: 21 (row, seed) pairs; right->right 18, right->wrong 2, wrong->right 1, wrong->wrong 0
+  generated tokens (model, cut included) 320,270 -> 275,502; answer phase 44,925 -> 129,593; forced endings 3 -> 4
+    dm_div_big-1395#0                  R->R generated  17,337 ->   2,264; answer    485 ->    430; loop close/own -> loop close/own
+    dm_div_big-1395#1                  R->R generated  33,187 ->  11,034; answer  1,904 ->    471; loop close/own -> loop close/own
+    dm_div_big-1395#2                  R->R generated  11,201 ->  29,929; answer    808 -> 26,642; loop close/own -> loop close/forced
+    dm_div_big-2783#0                  w->R generated  22,865 ->   3,632; answer 12,307 ->    512; loop close/forced -> loop close/own
+    dm_div_big-2783#1                  R->R generated  18,445 ->   8,749; answer    442 ->    498; loop close/own -> loop close/own
+    dm_div_big-2783#2                  R->R generated  13,358 ->  13,696; answer    507 ->    658; loop close/own -> loop close/own
+    dm_div_big-5070#0                  R->R generated   7,281 ->  28,340; answer    638 -> 28,339; loop close/own -> model/own
+    dm_div_big-5070#1                  R->R generated  62,218 ->  87,678; answer  1,042 -> 24,011; loop close/own -> loop close/own
+    dm_div_big-5070#2                  R->R generated  46,835 ->   8,607; answer    929 ->    620; loop close/own -> loop close/own
+    dm_div_big-9977#0                  R->R generated   9,058 ->   1,187; answer    490 ->    462; model/own -> model/own
+    dm_div_big-9977#1                  R->R generated     597 ->   1,871; answer    596 ->  1,870; model/own -> model/own
+    dm_div_big-9977#2                  R->R generated     596 ->     875; answer    595 ->    874; model/own -> model/own
+    dm_div_big-9991#0                  R->w generated  12,548 ->  17,892; answer  6,162 -> 11,328; loop close/forced -> loop close/forced
+    dm_div_big-9991#1                  R->w generated  12,921 ->  11,782; answer  8,210 ->  7,208; loop close/forced -> loop close/forced
+    dm_div_big-9991#2                  R->R generated   7,899 ->  23,039; answer    928 -> 18,450; loop close/own -> loop close/forced
+    dm_mixed_longer-926#0              R->R generated  22,337 ->   1,726; answer    731 ->    676; loop close/own -> loop close/own
+    dm_mixed_longer-926#1              R->R generated  11,384 ->   5,654; answer    695 ->  1,082; model/own -> loop close/own
+    dm_mixed_longer-926#2              R->R generated   4,508 ->   3,910; answer  3,996 ->  1,021; loop close/own -> loop close/own
+    dm_mul_div_longer-5942#0           R->R generated   1,406 ->   1,297; answer  1,405 ->  1,296; model/own -> model/own
+    dm_mul_div_longer-5942#1           R->R generated   3,142 ->  10,050; answer    909 ->    856; loop close/own -> loop close/own
+    dm_mul_div_longer-5942#2           R->R generated   1,147 ->   2,290; answer  1,146 ->  2,289; model/own -> model/own
+
+## Paired b -> b2: 21 (row, seed) pairs; right->right 20, right->wrong 0, wrong->right 1, wrong->wrong 0
+  generated tokens (model, cut included) 320,270 -> 368,778; answer phase 44,925 -> 70,199; forced endings 3 -> 4
+    dm_div_big-1395#0                  R->R generated  17,337 ->  39,022; answer    485 -> 13,330; loop close/own -> loop close/forced
+    dm_div_big-1395#1                  R->R generated  33,187 ->  35,118; answer  1,904 -> 19,474; loop close/own -> loop close/forced
+    dm_div_big-1395#2                  R->R generated  11,201 ->  38,028; answer    808 ->    346; loop close/own -> loop close/own
+    dm_div_big-2783#0                  w->R generated  22,865 ->  15,603; answer 12,307 ->  6,162; loop close/forced -> loop close/forced
+    dm_div_big-2783#1                  R->R generated  18,445 ->  10,400; answer    442 ->    577; loop close/own -> loop close/own
+    dm_div_big-2783#2                  R->R generated  13,358 ->  14,911; answer    507 ->    529; loop close/own -> loop close/own
+    dm_div_big-5070#0                  R->R generated   7,281 ->  26,612; answer    638 ->  1,337; loop close/own -> loop close/own
+    dm_div_big-5070#1                  R->R generated  62,218 ->  14,367; answer  1,042 ->  1,097; loop close/own -> loop close/own
+    dm_div_big-5070#2                  R->R generated  46,835 ->  61,280; answer    929 ->  1,075; loop close/own -> loop close/own
+    dm_div_big-9977#0                  R->R generated   9,058 ->  12,097; answer    490 ->    634; model/own -> loop close/own
+    dm_div_big-9977#1                  R->R generated     597 ->     474; answer    596 ->    473; model/own -> model/own
+    dm_div_big-9977#2                  R->R generated     596 ->     857; answer    595 ->    856; model/own -> model/own
+    dm_div_big-9991#0                  R->R generated  12,548 ->  10,495; answer  6,162 ->    554; loop close/forced -> loop close/own
+    dm_div_big-9991#1                  R->R generated  12,921 ->  15,147; answer  8,210 -> 13,330; loop close/forced -> loop close/forced
+    dm_div_big-9991#2                  R->R generated   7,899 ->  10,717; answer    928 ->    797; loop close/own -> loop close/own
+    dm_mixed_longer-926#0              R->R generated  22,337 ->   2,360; answer    731 ->    828; loop close/own -> loop close/own
+    dm_mixed_longer-926#1              R->R generated  11,384 ->  11,935; answer    695 ->    786; model/own -> model/own
+    dm_mixed_longer-926#2              R->R generated   4,508 ->  28,275; answer  3,996 ->    627; loop close/own -> model/own
+    dm_mul_div_longer-5942#0           R->R generated   1,406 ->   2,545; answer  1,405 ->  2,544; model/own -> model/own
+    dm_mul_div_longer-5942#1           R->R generated   3,142 ->  14,376; answer    909 ->    685; loop close/own -> model/own
+    dm_mul_div_longer-5942#2           R->R generated   1,147 ->   4,159; answer  1,146 ->  4,158; model/own -> model/own
+
+## Paired b2 -> sb: 21 (row, seed) pairs; right->right 19, right->wrong 2, wrong->right 0, wrong->wrong 0
+  generated tokens (model, cut included) 368,778 -> 275,502; answer phase 70,199 -> 129,593; forced endings 4 -> 4
+    dm_div_big-1395#0                  R->R generated  39,022 ->   2,264; answer 13,330 ->    430; loop close/forced -> loop close/own
+    dm_div_big-1395#1                  R->R generated  35,118 ->  11,034; answer 19,474 ->    471; loop close/forced -> loop close/own
+    dm_div_big-1395#2                  R->R generated  38,028 ->  29,929; answer    346 -> 26,642; loop close/own -> loop close/forced
+    dm_div_big-2783#0                  R->R generated  15,603 ->   3,632; answer  6,162 ->    512; loop close/forced -> loop close/own
+    dm_div_big-2783#1                  R->R generated  10,400 ->   8,749; answer    577 ->    498; loop close/own -> loop close/own
+    dm_div_big-2783#2                  R->R generated  14,911 ->  13,696; answer    529 ->    658; loop close/own -> loop close/own
+    dm_div_big-5070#0                  R->R generated  26,612 ->  28,340; answer  1,337 -> 28,339; loop close/own -> model/own
+    dm_div_big-5070#1                  R->R generated  14,367 ->  87,678; answer  1,097 -> 24,011; loop close/own -> loop close/own
+    dm_div_big-5070#2                  R->R generated  61,280 ->   8,607; answer  1,075 ->    620; loop close/own -> loop close/own
+    dm_div_big-9977#0                  R->R generated  12,097 ->   1,187; answer    634 ->    462; loop close/own -> model/own
+    dm_div_big-9977#1                  R->R generated     474 ->   1,871; answer    473 ->  1,870; model/own -> model/own
+    dm_div_big-9977#2                  R->R generated     857 ->     875; answer    856 ->    874; model/own -> model/own
+    dm_div_big-9991#0                  R->w generated  10,495 ->  17,892; answer    554 -> 11,328; loop close/own -> loop close/forced
+    dm_div_big-9991#1                  R->w generated  15,147 ->  11,782; answer 13,330 ->  7,208; loop close/forced -> loop close/forced
+    dm_div_big-9991#2                  R->R generated  10,717 ->  23,039; answer    797 -> 18,450; loop close/own -> loop close/forced
+    dm_mixed_longer-926#0              R->R generated   2,360 ->   1,726; answer    828 ->    676; loop close/own -> loop close/own
+    dm_mixed_longer-926#1              R->R generated  11,935 ->   5,654; answer    786 ->  1,082; model/own -> loop close/own
+    dm_mixed_longer-926#2              R->R generated  28,275 ->   3,910; answer    627 ->  1,021; model/own -> loop close/own
+    dm_mul_div_longer-5942#0           R->R generated   2,545 ->   1,297; answer  2,544 ->  1,296; model/own -> model/own
+    dm_mul_div_longer-5942#1           R->R generated  14,376 ->  10,050; answer    685 ->    856; model/own -> loop close/own
+    dm_mul_div_longer-5942#2           R->R generated   4,159 ->   2,290; answer  4,158 ->  2,289; model/own -> model/own
+
+######## sb-n4070: search_bound_sim.py
+
+## b: 18 answers, 18 right (rule)
+  think: fires 1 (answers that finished right 1, wrong 0); tokens the phase ran after the fire 9,934; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    RIGHT dm_div_remainder-5053#2 think at 5,639 of 16,048 (ran 9,934 more): 2633 / 61; puts $2633$ is prime.; own False; finish stop
+        text: *   $2633 / 53 = 49.6792...$ | *   $2633 / 59 = 44.6271...$ | *   $2633 / 61 = 43.1639...$
+
+## b2: 18 answers, 18 right (rule)
+  think: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+
+## sb: 18 answers, 17 right (rule)
+  think: fires 1 (answers that finished right 1, wrong 0); tokens the phase ran after the fire 20; the model had written the fact itself on 0
+  answer: fires 0 (answers that finished right 0, wrong 0); tokens the phase ran after the fire 0; the model had written the fact itself on 0
+    RIGHT dm_div_remainder-5053#0 think at 6,656 of 7,273 (ran 20 more): 28963 / 181; puts $28963 = 11 \times 2633$.; own False; finish stop
+        text: *   $28963 / 173 \approx 167.416185$. | *   $28963 / 179 \approx 161.8044693$. | *   $28963 / 181 \approx 160.0165746$.
+
+######## sb-n4070: answer_phase.py
+
+## b: 18 answers on 6 questions, 18 right (rule)
+  closed by model: 13 answers (6 questions), right 13; answer tokens (model, cut included) sum 25,420 median 816 max 8,857, of them cut 0; put 0; ending own 13 rewound 0 forced 0
+      right 13 (6 questions): answer tokens median 816; own 13 rewound 0 forced 0
+  closed by loop close: 5 answers (4 questions), right 5; answer tokens (model, cut included) sum 4,083 median 730 max 1,288, of them cut 0; put 5; ending own 5 rewound 0 forced 0
+      right 5 (4 questions): answer tokens median 730; own 5 rewound 0 forced 0
+
+## b2: 18 answers on 6 questions, 18 right (rule)
+  closed by model: 14 answers (6 questions), right 14; answer tokens (model, cut included) sum 25,182 median 732 max 9,915, of them cut 0; put 0; ending own 14 rewound 0 forced 0
+      right 14 (6 questions): answer tokens median 732; own 14 rewound 0 forced 0
+  closed by loop close: 4 answers (4 questions), right 4; answer tokens (model, cut included) sum 3,840 median 954 max 1,293, of them cut 0; put 4; ending own 4 rewound 0 forced 0
+      right 4 (4 questions): answer tokens median 954; own 4 rewound 0 forced 0
+
+## sb: 18 answers on 6 questions, 17 right (rule)
+  closed by model: 13 answers (6 questions), right 12; answer tokens (model, cut included) sum 26,536 median 749 max 17,059, of them cut 0; put 0; ending own 13 rewound 0 forced 0
+      right 12 (6 questions): answer tokens median 715; own 12 rewound 0 forced 0
+      wrong 1 (1 questions): answer tokens median 1,000; own 1 rewound 0 forced 0
+  closed by loop close: 5 answers (4 questions), right 5; answer tokens (model, cut included) sum 3,913 median 791 max 962, of them cut 0; put 5; ending own 5 rewound 0 forced 0
+      right 5 (4 questions): answer tokens median 791; own 5 rewound 0 forced 0
+
+## Forced and wrong: 0 answers on 0 questions
+
+## Paired b -> sb: 18 (row, seed) pairs; right->right 17, right->wrong 1, wrong->right 0, wrong->wrong 0
+  generated tokens (model, cut included) 150,001 -> 113,671; answer phase 29,503 -> 30,449; forced endings 0 -> 0
+    dm_div_big-928#0                   R->R generated     374 ->     371; answer    373 ->    370; model/own -> model/own
+    dm_div_big-928#1                   R->R generated     759 ->   3,595; answer    428 ->    438; model/own -> model/own
+    dm_div_big-928#2                   R->R generated     339 ->     401; answer    338 ->    400; model/own -> model/own
+    dm_div_remainder-5053#0            R->R generated   6,423 ->   6,288; answer    490 ->    594; model/own -> loop close/own
+    dm_div_remainder-5053#1            R->R generated   8,814 ->  15,248; answer    557 ->    579; model/own -> model/own
+    dm_div_remainder-5053#2            R->R generated  13,764 ->   4,297; answer    472 ->    605; loop close/own -> model/own
+    dm_mixed_longer-9951#0             R->R generated   9,979 ->  10,005; answer  1,288 ->    962; loop close/own -> loop close/own
+    dm_mixed_longer-9951#1             R->R generated   8,858 ->  17,060; answer  8,857 -> 17,059; model/own -> model/own
+    dm_mixed_longer-9951#2             R->R generated   5,551 ->   2,144; answer  5,550 ->  2,143; model/own -> model/own
+    dm_mul_div_longer-1505#0           R->R generated  14,330 ->  13,224; answer    745 ->    832; model/own -> model/own
+    dm_mul_div_longer-1505#1           R->R generated   1,136 ->     911; answer  1,135 ->    910; model/own -> model/own
+    dm_mul_div_longer-1505#2           R->R generated  15,396 ->  11,100; answer    883 ->    749; loop close/own -> model/own
+    dm_mul_div_longer-928#0            R->R generated   8,783 ->   2,085; answer    816 ->    769; model/own -> model/own
+    dm_mul_div_longer-928#1            R->R generated  11,198 ->  11,168; answer    852 ->    758; model/own -> loop close/own
+    dm_mul_div_longer-928#2            R->R generated  13,081 ->  11,478; answer    975 ->    791; model/own -> loop close/own
+    dm_mul_div_longer-9991#0           R->w generated   4,305 ->   1,001; answer  4,304 ->  1,000; model/own -> model/own
+    dm_mul_div_longer-9991#1           R->R generated  16,784 ->     695; answer    730 ->    682; loop close/own -> model/own
+    dm_mul_div_longer-9991#2           R->R generated  10,127 ->   2,600; answer    710 ->    808; loop close/own -> loop close/own
+
+## Paired b -> b2: 18 (row, seed) pairs; right->right 18, right->wrong 0, wrong->right 0, wrong->wrong 0
+  generated tokens (model, cut included) 150,001 -> 112,519; answer phase 29,503 -> 29,022; forced endings 0 -> 0
+    dm_div_big-928#0                   R->R generated     374 ->     338; answer    373 ->    337; model/own -> model/own
+    dm_div_big-928#1                   R->R generated     759 ->     757; answer    428 ->    453; model/own -> model/own
+    dm_div_big-928#2                   R->R generated     339 ->     409; answer    338 ->    408; model/own -> model/own
+    dm_div_remainder-5053#0            R->R generated   6,423 ->   2,771; answer    490 ->    496; model/own -> model/own
+    dm_div_remainder-5053#1            R->R generated   8,814 ->   3,492; answer    557 ->    512; model/own -> model/own
+    dm_div_remainder-5053#2            R->R generated  13,764 ->   3,379; answer    472 ->    470; loop close/own -> model/own
+    dm_mixed_longer-9951#0             R->R generated   9,979 ->   8,633; answer  1,288 ->  1,293; loop close/own -> loop close/own
+    dm_mixed_longer-9951#1             R->R generated   8,858 ->   7,750; answer  8,857 ->  7,749; model/own -> model/own
+    dm_mixed_longer-9951#2             R->R generated   5,551 ->   9,916; answer  5,550 ->  9,915; model/own -> model/own
+    dm_mul_div_longer-1505#0           R->R generated  14,330 ->  13,015; answer    745 ->    767; model/own -> model/own
+    dm_mul_div_longer-1505#1           R->R generated   1,136 ->     892; answer  1,135 ->    891; model/own -> model/own
+    dm_mul_div_longer-1505#2           R->R generated  15,396 ->  18,932; answer    883 ->  1,077; loop close/own -> loop close/own
+    dm_mul_div_longer-928#0            R->R generated   8,783 ->  13,260; answer    816 ->    874; model/own -> model/own
+    dm_mul_div_longer-928#1            R->R generated  11,198 ->  14,662; answer    852 ->    832; model/own -> loop close/own
+    dm_mul_div_longer-928#2            R->R generated  13,081 ->  10,745; answer    975 ->    697; model/own -> model/own
+    dm_mul_div_longer-9991#0           R->R generated   4,305 ->     811; answer  4,304 ->    810; model/own -> model/own
+    dm_mul_div_longer-9991#1           R->R generated  16,784 ->     816; answer    730 ->    803; loop close/own -> model/own
+    dm_mul_div_longer-9991#2           R->R generated  10,127 ->   1,941; answer    710 ->    638; loop close/own -> loop close/own
+
+## Paired b2 -> sb: 18 (row, seed) pairs; right->right 17, right->wrong 1, wrong->right 0, wrong->wrong 0
+  generated tokens (model, cut included) 112,519 -> 113,671; answer phase 29,022 -> 30,449; forced endings 0 -> 0
+    dm_div_big-928#0                   R->R generated     338 ->     371; answer    337 ->    370; model/own -> model/own
+    dm_div_big-928#1                   R->R generated     757 ->   3,595; answer    453 ->    438; model/own -> model/own
+    dm_div_big-928#2                   R->R generated     409 ->     401; answer    408 ->    400; model/own -> model/own
+    dm_div_remainder-5053#0            R->R generated   2,771 ->   6,288; answer    496 ->    594; model/own -> loop close/own
+    dm_div_remainder-5053#1            R->R generated   3,492 ->  15,248; answer    512 ->    579; model/own -> model/own
+    dm_div_remainder-5053#2            R->R generated   3,379 ->   4,297; answer    470 ->    605; model/own -> model/own
+    dm_mixed_longer-9951#0             R->R generated   8,633 ->  10,005; answer  1,293 ->    962; loop close/own -> loop close/own
+    dm_mixed_longer-9951#1             R->R generated   7,750 ->  17,060; answer  7,749 -> 17,059; model/own -> model/own
+    dm_mixed_longer-9951#2             R->R generated   9,916 ->   2,144; answer  9,915 ->  2,143; model/own -> model/own
+    dm_mul_div_longer-1505#0           R->R generated  13,015 ->  13,224; answer    767 ->    832; model/own -> model/own
+    dm_mul_div_longer-1505#1           R->R generated     892 ->     911; answer    891 ->    910; model/own -> model/own
+    dm_mul_div_longer-1505#2           R->R generated  18,932 ->  11,100; answer  1,077 ->    749; loop close/own -> model/own
+    dm_mul_div_longer-928#0            R->R generated  13,260 ->   2,085; answer    874 ->    769; model/own -> model/own
+    dm_mul_div_longer-928#1            R->R generated  14,662 ->  11,168; answer    832 ->    758; loop close/own -> loop close/own
+    dm_mul_div_longer-928#2            R->R generated  10,745 ->  11,478; answer    697 ->    791; model/own -> loop close/own
+    dm_mul_div_longer-9991#0           R->w generated     811 ->   1,001; answer    810 ->  1,000; model/own -> model/own
+    dm_mul_div_longer-9991#1           R->R generated     816 ->     695; answer    803 ->    682; model/own -> model/own
+    dm_mul_div_longer-9991#2           R->R generated   1,941 ->   2,600; answer    638 ->    808; loop close/own -> loop close/own
+
+######## ql-n4070 (a, a2 = B without --question-line): answer_phase.py
+
+## a: 18 answers on 6 questions, 18 right (rule)
+  closed by model: 9 answers (4 questions), right 9; answer tokens (model, cut included) sum 5,590 median 558 max 1,029, of them cut 0; put 0; ending own 9 rewound 0 forced 0
+      right 9 (4 questions): answer tokens median 558; own 9 rewound 0 forced 0
+  closed by loop close: 9 answers (4 questions), right 9; answer tokens (model, cut included) sum 21,907 median 961 max 14,168, of them cut 0; put 9; ending own 9 rewound 0 forced 0
+      right 9 (4 questions): answer tokens median 961; own 9 rewound 0 forced 0
+
+## a2: 18 answers on 6 questions, 18 right (rule)
+  closed by model: 11 answers (5 questions), right 11; answer tokens (model, cut included) sum 7,825 median 660 max 1,045, of them cut 0; put 0; ending own 11 rewound 0 forced 0
+      right 11 (5 questions): answer tokens median 660; own 11 rewound 0 forced 0
+  closed by loop close: 7 answers (4 questions), right 7; answer tokens (model, cut included) sum 46,108 median 5,127 max 18,070, of them cut 4,422; put 21; ending own 5 rewound 0 forced 2
+      right 7 (4 questions): answer tokens median 5,127; own 5 rewound 0 forced 2
+
+## b: 18 answers on 6 questions, 18 right (rule)
+  closed by model: 13 answers (6 questions), right 13; answer tokens (model, cut included) sum 25,420 median 816 max 8,857, of them cut 0; put 0; ending own 13 rewound 0 forced 0
+      right 13 (6 questions): answer tokens median 816; own 13 rewound 0 forced 0
+  closed by loop close: 5 answers (4 questions), right 5; answer tokens (model, cut included) sum 4,083 median 730 max 1,288, of them cut 0; put 5; ending own 5 rewound 0 forced 0
+      right 5 (4 questions): answer tokens median 730; own 5 rewound 0 forced 0
+
+## b2: 18 answers on 6 questions, 18 right (rule)
+  closed by model: 14 answers (6 questions), right 14; answer tokens (model, cut included) sum 25,182 median 732 max 9,915, of them cut 0; put 0; ending own 14 rewound 0 forced 0
+      right 14 (6 questions): answer tokens median 732; own 14 rewound 0 forced 0
+  closed by loop close: 4 answers (4 questions), right 4; answer tokens (model, cut included) sum 3,840 median 954 max 1,293, of them cut 0; put 4; ending own 4 rewound 0 forced 0
+      right 4 (4 questions): answer tokens median 954; own 4 rewound 0 forced 0
+
+## Forced and wrong: 0 answers on 0 questions
+
+######## stored answers on the same rows, today's scorer (the single-number line), per arm
+r9a-ctrl               11/14 forced 0  div_big-5070:ww div_big-928:RR div_big-9977:RR div_remainder-5053:wR mixed_longer-926:RR mul_div_longer-1505:RR mul_div_longer-928:RR
+r9a-gen                11/14 forced 5  div_big-5070:ww div_big-928:RR div_big-9977:RR div_remainder-5053:RR mixed_longer-926:RR mul_div_longer-1505:wR mul_div_longer-928:RR
+r9b-ctrl               3/12 forced 0  div_big-1395:ww div_big-2783:ww div_big-9991:ww mixed_longer-9951:Rw mul_div_longer-5942:ww mul_div_longer-9991:RR
+r9b-gen                4/12 forced 7  div_big-1395:ww div_big-2783:wR div_big-9991:ww mixed_longer-9951:wR mul_div_longer-5942:Rw mul_div_longer-9991:Rw
+r10-q-4070/a           3/10 forced 6  div_big-1395:ww div_big-9991:ww mixed_longer-9951:Rw mul_div_longer-1505:RR mul_div_longer-9991:ww
+r10-q-4070/b           8/10 forced 5  div_big-1395:wR div_big-9991:wR mixed_longer-9951:RR mul_div_longer-1505:RR mul_div_longer-9991:RR
+r10-q-4070/ch          8/10 forced 4  div_big-1395:RR div_big-9991:ww mixed_longer-9951:RR mul_div_longer-1505:RR mul_div_longer-9991:RR
+r10-q-5060/a           7/10 forced 4  div_big-2783:ww div_big-928:RR div_big-9977:RR mixed_longer-926:wR mul_div_longer-928:RR
+r10-q-5060/b           10/10 forced 1  div_big-2783:RR div_big-928:RR div_big-9977:RR mixed_longer-926:RR mul_div_longer-928:RR
+r10-q-5060/ch          9/10 forced 3  div_big-2783:Rw div_big-928:RR div_big-9977:RR mixed_longer-926:RR mul_div_longer-928:RR
+qw-full-4070/b         10/10 forced 0  div_big-2783:RR div_big-928:RR mixed_longer-9951:RR mul_div_longer-928:RR mul_div_longer-9991:RR
+qw-full-4070/bw        10/10 forced 1  div_big-2783:RR div_big-928:RR mixed_longer-9951:RR mul_div_longer-928:RR mul_div_longer-9991:RR
+qw-full-5060/b         7/10 forced 4  div_big-1395:Rw div_big-9977:RR div_big-9991:ww mixed_longer-926:RR mul_div_longer-1505:RR
+qw-full-5060/bw        9/10 forced 3  div_big-1395:RR div_big-9977:RR div_big-9991:wR mixed_longer-926:RR mul_div_longer-1505:RR
+st-full-4070/b         9/10 forced 2  div_big-2783:wR div_big-928:RR mixed_longer-9951:RR mul_div_longer-928:RR mul_div_longer-9991:RR
+st-full-5060/b         7/10 forced 3  div_big-1395:ww div_big-9977:RR div_big-9991:wR mixed_longer-926:RR mul_div_longer-1505:RR
+sb-n5060/b             20/21 forced 3  div_big-1395:RRR div_big-2783:wRR div_big-5070:RRR div_big-9977:RRR div_big-9991:RRR mixed_longer-926:RRR mul_div_longer-5942:RRR
+sb-n5060/b2            21/21 forced 4  div_big-1395:RRR div_big-2783:RRR div_big-5070:RRR div_big-9977:RRR div_big-9991:RRR mixed_longer-926:RRR mul_div_longer-5942:RRR
+sb-n5060/sb            19/21 forced 4  div_big-1395:RRR div_big-2783:RRR div_big-5070:RRR div_big-9977:RRR div_big-9991:wwR mixed_longer-926:RRR mul_div_longer-5942:RRR
+sb-n4070/b             18/18 forced 0  div_big-928:RRR div_remainder-5053:RRR mixed_longer-9951:RRR mul_div_longer-1505:RRR mul_div_longer-928:RRR mul_div_longer-9991:RRR
+sb-n4070/b2            18/18 forced 0  div_big-928:RRR div_remainder-5053:RRR mixed_longer-9951:RRR mul_div_longer-1505:RRR mul_div_longer-928:RRR mul_div_longer-9991:RRR
+sb-n4070/sb            17/18 forced 0  div_big-928:RRR div_remainder-5053:RRR mixed_longer-9951:RRR mul_div_longer-1505:RRR mul_div_longer-928:RRR mul_div_longer-9991:wRR
+ql-n4070/a             18/18 forced 0  div_big-928:RRR div_remainder-5053:RRR mixed_longer-9951:RRR mul_div_longer-1505:RRR mul_div_longer-928:RRR mul_div_longer-9991:RRR
+ql-n4070/a2            18/18 forced 2  div_big-928:RRR div_remainder-5053:RRR mixed_longer-9951:RRR mul_div_longer-1505:RRR mul_div_longer-928:RRR mul_div_longer-9991:RRR
