@@ -2166,9 +2166,12 @@ def stop_words(stops, ids, tok):
 def post_waiting(send, body, sleep=None, tries=120, wait=30):
     """send(body), sent again while llama-server answers 500 `Context size has been exceeded`: under -kvu every answer in flight shares
     one KV pool, and a full pool frees as other answers end (round 10's short run lost two arms' processes to it on the 4070 SUPER).
-    Any other error is raised at once; after `tries` waits (an hour at 30 s) the last one is."""
+    Any other error is raised at once; after `tries` waits (an hour at 30 s) the last one is.
+    A 500 `does not match the expected Content-only format` (llama-server's chat parser on a reply that ends inside a UTF-8 character,
+    2026-11-20) is sent again at once, up to 3 times: the server samples that request anew, as a resumed answer would."""
     import urllib.error
     sleep = sleep or time.sleep
+    refused = 0
     for i in range(tries):
         try:
             return send(body)
@@ -2179,6 +2182,10 @@ def post_waiting(send, body, sleep=None, tries=120, wait=30):
                 said = e.read().decode('utf-8', 'replace')
             except Exception:
                 said = ''
+            if 'expected Content-only format' in said and refused < 3:
+                refused += 1
+                print(f'the server refused the reply\'s format; the request is sent again ({refused})', flush=True)
+                continue
             if 'Context size has been exceeded' not in said:
                 raise
             print(f'the KV pool is full; the request waits {wait} s and is sent again ({i + 1})', flush=True)

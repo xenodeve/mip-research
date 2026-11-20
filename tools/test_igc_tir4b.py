@@ -779,6 +779,35 @@ class PoolFull(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError):
             tir4b.post_waiting(send, {}, sleep=lambda s: None)
 
+    def test_a_format_refusal_is_sent_again_at_once(self):
+        """llama-server's chat parser refused a reply that ended inside a UTF-8 character (500 `does not match the expected
+        Content-only format`, the 5060 Ti on 2026-11-20): the arm's process died 2 hours later, when pool.map reached that answer."""
+        import io
+        import urllib.error
+        calls, slept = [], []
+
+        def send(body):
+            calls.append(body)
+            if len(calls) < 2:
+                raise urllib.error.HTTPError('u', 500, 'x', {}, io.BytesIO(
+                    b'{"error":{"code":500,"message":"The model produced output that does not match the expected Content-only format"}}'))
+            return {'content': 'ok'}
+        self.assertEqual(tir4b.post_waiting(send, {}, sleep=slept.append), {'content': 'ok'})
+        self.assertEqual((len(calls), slept), (2, []))
+
+    def test_a_format_refusal_gives_up_after_three(self):
+        import io
+        import urllib.error
+        calls = []
+
+        def send(body):
+            calls.append(body)
+            raise urllib.error.HTTPError('u', 500, 'x', {}, io.BytesIO(
+                b'{"error":{"message":"The model produced output that does not match the expected Content-only format"}}'))
+        with self.assertRaises(urllib.error.HTTPError):
+            tir4b.post_waiting(send, {}, sleep=lambda s: None)
+        self.assertEqual(len(calls), 4)
+
     def test_it_gives_up_after_its_tries(self):
         def send(body):
             raise self.full()
