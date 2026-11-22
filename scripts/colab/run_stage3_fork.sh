@@ -20,6 +20,7 @@ cd "$REPO"
 export PYTHONPATH="$REPO"
 export PYTHONIOENCODING=utf-8
 export PYTHONUNBUFFERED=1
+export LD_LIBRARY_PATH="$WORK/bin:${LD_LIBRARY_PATH:-}"
 
 mkdir -p "$OUT"
 LLAMA_LOG="$OUT/llama-${MODE}.log"

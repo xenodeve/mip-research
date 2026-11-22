@@ -47,6 +47,7 @@ ensure_llama_repo() {
 if [ ! -x "$SRV" ]; then
   echo "=== Building llama.cpp ($LLAMA_REV, sm_89 W4A8) ==="
   ensure_llama_repo
+  rm -rf "$LLAMA_DIR/build-w4a8/tools/ui/dist"
   CMAKE_GEN=""
   if command -v ninja >/dev/null 2>&1; then
     CMAKE_GEN="-G Ninja"
@@ -57,13 +58,15 @@ if [ ! -x "$SRV" ]; then
     -DCMAKE_CUDA_ARCHITECTURES=89 \
     -DGGML_NATIVE=ON \
     -DLLAMA_BUILD_UI=OFF \
+    -DLLAMA_USE_PREBUILT_UI=OFF \
     -DGGML_CUDA_NCCL=OFF \
     -DLLAMA_CURL=OFF \
     -DLLAMA_BUILD_TESTS=OFF \
     -DLLAMA_BUILD_EXAMPLES=OFF
   cmake --build "$LLAMA_DIR/build-w4a8" --target llama-server -j "$(nproc)"
-  cp -f "$LLAMA_DIR/build-w4a8/bin/llama-server" "$SRV"
+  cp -af "$LLAMA_DIR/build-w4a8/bin/." "$BIN_DIR/"
   chmod +x "$SRV"
+  LD_LIBRARY_PATH="$BIN_DIR:${LD_LIBRARY_PATH:-}" "$SRV" --version
 fi
 
 if [ ! -f "$GGUF" ] || [ ! -f "$TOK_DIR/tokenizer.json" ]; then
