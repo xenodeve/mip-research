@@ -6,7 +6,7 @@ set -euo pipefail
 
 WORK="${WORK:-/content/mip-work}"
 LLAMA_DIR="${LLAMA_DIR:-/content/llama.cpp}"
-LLAMA_REV="${LLAMA_REV:-1deefcca3}"
+LLAMA_REV="${LLAMA_REV:-1deefcca395743049c3820ab8f9b15043f3e9446}"
 CACHE_DIR="${CACHE_DIR:-/content/drive/MyDrive/mip-cache}"
 MODEL_ID="${MODEL_ID:-AxionML/Qwen3.5-4B-NVFP4}"
 
@@ -37,9 +37,11 @@ fi
 
 ensure_llama_repo() {
   if [ ! -d "$LLAMA_DIR/.git" ]; then
-    git clone https://github.com/ggml-org/llama.cpp.git "$LLAMA_DIR"
+    git init -q "$LLAMA_DIR"
+    git -C "$LLAMA_DIR" remote add origin https://github.com/ggml-org/llama.cpp.git
   fi
-  git -C "$LLAMA_DIR" checkout "$LLAMA_REV"
+  git -C "$LLAMA_DIR" fetch --depth 1 origin "$LLAMA_REV"
+  git -C "$LLAMA_DIR" checkout -q FETCH_HEAD
 }
 
 if [ ! -x "$SRV" ]; then
@@ -67,9 +69,9 @@ fi
 if [ ! -f "$GGUF" ] || [ ! -f "$TOK_DIR/tokenizer.json" ]; then
   echo "=== Downloading $MODEL_ID and converting to GGUF ==="
   ensure_llama_repo
-  python3 -m pip install -q --upgrade huggingface_hub gguf sentencepiece sympy transformers
-  if [ -f "$LLAMA_DIR/requirements/requirements-convert_hf_to_gguf.txt" ]; then
-    python3 -m pip install -q -r "$LLAMA_DIR/requirements/requirements-convert_hf_to_gguf.txt"
+  MISSING_PKGS=$(python3 -c "import importlib.util; req={'huggingface_hub':'huggingface_hub','sentencepiece':'sentencepiece','sympy':'sympy','transformers':'transformers','safetensors':'safetensors','yaml':'pyyaml'}; print(' '.join(v for k,v in req.items() if importlib.util.find_spec(k) is None))")
+  if [ -n "$MISSING_PKGS" ]; then
+    python3 -m pip install -q $MISSING_PKGS
   fi
   MODEL_ID="$MODEL_ID" HF_DIR="$HF_DIR" TOK_DIR="$TOK_DIR" python3 - <<'PY'
 import os, shutil
