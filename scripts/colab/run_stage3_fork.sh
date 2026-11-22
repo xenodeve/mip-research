@@ -113,8 +113,30 @@ elif [ "$MODE" = "full" ]; then
   wait "$P1" "$P2"
   echo "fork3b_base:  $(cat "$OUT/fork3b_base/report.json")"
   echo "fork3b_treat: $(cat "$OUT/fork3b_treat/report.json")"
+elif [ "$MODE" = "fork3bc" ]; then
+  echo "=== FORK 3B: answer_rewind (8 rows x 2 seeds x 2 arms) ==="
+  python3 tools/igc/fork_probe.py --model "$TOK" --server "http://127.0.0.1:$PORT" --forks "$FORKS" \
+    --out "$OUT/fork3b_base" --arm base --kind answer_rewind --samples 2 --seed 1 --live 4 > "$OUT/fork3b_base.log" 2>&1 &
+  P1=$!
+  python3 tools/igc/fork_probe.py --model "$TOK" --server "http://127.0.0.1:$PORT" --forks "$FORKS" \
+    --out "$OUT/fork3b_treat" --arm treat --kind answer_rewind --samples 2 --seed 1 --live 4 > "$OUT/fork3b_treat.log" 2>&1 &
+  P2=$!
+  wait "$P1" "$P2"
+  echo "fork3b_base:  $(cat "$OUT/fork3b_base/report.json")"
+  echo "fork3b_treat: $(cat "$OUT/fork3b_treat/report.json")"
+
+  echo "=== FORK 3C: loop_trim (16 rows x 2 seeds x 2 arms) ==="
+  python3 tools/igc/fork_probe.py --model "$TOK" --server "http://127.0.0.1:$PORT" --forks "$FORKS" \
+    --out "$OUT/fork3c_base" --arm base --kind loop_trim --samples 2 --seed 1 --live 4 > "$OUT/fork3c_base.log" 2>&1 &
+  P1=$!
+  python3 tools/igc/fork_probe.py --model "$TOK" --server "http://127.0.0.1:$PORT" --forks "$FORKS" \
+    --out "$OUT/fork3c_treat" --arm treat --kind loop_trim --samples 2 --seed 1 --live 4 > "$OUT/fork3c_treat.log" 2>&1 &
+  P2=$!
+  wait "$P1" "$P2"
+  echo "fork3c_base:  $(cat "$OUT/fork3c_base/report.json")"
+  echo "fork3c_treat: $(cat "$OUT/fork3c_treat/report.json")"
 else
-  echo "Unknown MODE=$MODE (expected smoke or full)" >&2
+  echo "Unknown MODE=$MODE (expected smoke, full, or fork3bc)" >&2
   exit 1
 fi
 

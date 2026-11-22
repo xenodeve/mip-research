@@ -17,15 +17,22 @@ _ARM_PARAMS = frozenset(inspect.signature(tir4b.Arm.__init__).parameters) - {'se
 
 
 def build_arm(base_kw, kind, arm_name):
-    """Return a clean tir4b.Arm configured for base or treat of `kind` (`factor_fact` or `answer_rewind`)."""
+    """Return a clean tir4b.Arm configured for base or treat of `kind` (`factor_fact`, `answer_rewind`, or `loop_trim`)."""
     kw = {k: v for k, v in (base_kw or {}).items() if k in _ARM_PARAMS and v is not None}
     kw['channel'] = False
     if kind == 'factor_fact':
         kw['factor_fact'] = arm_name == 'treat'
         kw['answer_rewind'] = 0
+        kw['loop_trim'] = False
     elif kind == 'answer_rewind':
         kw['answer_close'] = True
         kw['answer_rewind'] = 2 if arm_name == 'treat' else 0
+        kw['loop_trim'] = False
+    elif kind == 'loop_trim':
+        kw['loop_close'] = True
+        kw['answer_close'] = True
+        kw['answer_rewind'] = 0
+        kw['loop_trim'] = arm_name == 'treat'
     else:
         raise ValueError(f'unknown fork kind: {kind}')
     return tir4b.Arm(**kw)
@@ -35,10 +42,15 @@ def build_rollout(row, sample, seed, arm_name, kind, ids, tok):
     """Construct a pre-seeded Rollout at the fork prefix for `arm_name` in {'base', 'treat'}."""
     arm = build_arm(row.get('arm_kw'), kind, arm_name)
     r = tir4b.Rollout(row, sample, list(row['prompt_ids']), arm, ids, tok, seed, thinking=True)
-    prefix_ids = list(row['prefix_ids'])
+    if kind == 'loop_trim' and arm_name == 'treat':
+        prefix_ids = list(row['treat_prefix_ids'])
+        raw_spans = row.get('treat_prefix_spans', [])
+    else:
+        prefix_ids = list(row['prefix_ids'])
+        raw_spans = row.get('prefix_spans', [])
     n_pre = len(prefix_ids)
     r.out = prefix_ids
-    r.spans = [list(sp) for sp in row.get('prefix_spans', []) if sp[0] < n_pre]
+    r.spans = [list(sp) for sp in raw_spans if sp[0] < n_pre]
     r.thought = n_pre
     r.quote_scan = n_pre
     r.checked = n_pre
@@ -50,7 +62,7 @@ def build_rollout(row, sample, seed, arm_name, kind, ids, tok):
             r.factor_scan = len(r.out)
             r.checked = len(r.out)
             r.quote_scan = len(r.out)
-    elif kind == 'answer_rewind':
+    elif kind in ('answer_rewind', 'loop_trim'):
         r.phase = 'answer'
         r.loop_floor = n_pre
     r._fork_prefix_len = n_pre
@@ -144,7 +156,7 @@ def main(argv=None):
     p.add_argument('--forks', required=True, help='path to fork_stage3.jsonl')
     p.add_argument('--out', required=True)
     p.add_argument('--arm', required=True, choices=('base', 'treat'))
-    p.add_argument('--kind', required=True, choices=('factor_fact', 'answer_rewind'))
+    p.add_argument('--kind', required=True, choices=('factor_fact', 'answer_rewind', 'loop_trim'))
     p.add_argument('--samples', type=int, default=2)
     p.add_argument('--seed', type=int, default=1)
     p.add_argument('--live', type=int, default=4)

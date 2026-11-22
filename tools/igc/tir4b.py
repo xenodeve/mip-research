@@ -166,9 +166,10 @@ class Arm:
                  trust='cort', logit_value=0.0, suppress_recheck=0, mathbackend=False, candidate_close=False, inline_style='general',
                  no_digit_join=False, guard_progress=False, answer_close=False, loop_value=False, early_cycle=False, shape_cap=0, cover_cap=0,
                  exact_answer=False, approx_put=False, answer_rewind=0, letter_count=False, verify_gate=False, question_quote=False,
-                 channel=False, think_only=False, question_line=False, long_value=False, factor_fact=False):
+                 channel=False, think_only=False, question_line=False, long_value=False, factor_fact=False, loop_trim=False):
         self.long_value = long_value   # --long-value: an exact value too long to be a step, put cut to 10 significant digits (P11)
         self.factor_fact = factor_fact   # --factor-fact: inject true primality / prime factorization (+ paired gcd) on Class D trial-division loops
+        self.loop_trim = loop_trim       # --loop-trim: cut duplicate repeating rounds before </think> at loop close to stop loop carryover into the answer
         self.channel = channel   # --channel: values reach the model through the token channel (tools/igc/mip_channel.py), not as text
         self.question_line = question_line   # --question-line: the fixed-question line at the start of the thinking (put as text; steered under --channel)
         self.think_only = think_only   # --think-only: values only in the thinking, none in the answer (the General Style, 2026-11-12)
@@ -1441,10 +1442,22 @@ class Rollout:
                     self.events[-1].update(cut_tokens=taken, nudge=self.loop_nudges)
                     self.loop_floor = len(self.out)
                     return
+            trim_cut = 0
+            if self.arm.loop_trim:
+                start = loop_start(self.out[self.loop_floor:])
+                if start is not None:
+                    cut_at = self.loop_floor + start
+                    trim_cut = len(self.out) - cut_at
+                    del self.out[cut_at:]
+                    self.spans = [[s, min(e, cut_at), k] for s, e, k in self.spans if s < cut_at]
+                    self.thought = max(0, self.thought - trim_cut)
+                    self.early_dropped += trim_cut
             self.put_loop_value()
             if self.quote_at_loop():
                 return   # --channel: the close comes after the steered quote's line (take)
             self.inject(LOOP_CLOSE, 'loop close')
+            if trim_cut:
+                self.events[-1].update(cut_tokens=trim_cut)
             self.phase = 'answer'
         elif self.phase == 'answer' and self.arm.answer_close and self.answer_closed_at is None:
             if self.rewind_answer():
@@ -2330,7 +2343,7 @@ def run(args):
               exact_answer=args.exact_answer, approx_put=args.approx_put, answer_rewind=args.answer_rewind,
               letter_count=args.letter_count, verify_gate=args.verify_gate, question_quote=args.question_quote,
               channel=args.channel, think_only=args.think_only, question_line=args.question_line,
-              long_value=args.long_value, factor_fact=args.factor_fact)
+              long_value=args.long_value, factor_fact=args.factor_fact, loop_trim=args.loop_trim)
     if args.channel and not args.server:
         raise SystemExit('--channel needs --server: a llama-server built with the MIP channel (build-w4a8-mip), MIP_CHANNEL set to this run')
     if args.verify_gate and not args.execute:
@@ -2616,6 +2629,8 @@ def main(argv=None):
                    'significant digits with `...`, where it was refused at `=` (P11); off, the arm puts what round 9 put')
     r.add_argument('--factor-fact', action='store_true', help='on a trial-division loop (>= 5 divisors, >= 4 primes, >= 3 non-divisors of N '
                    'in [100, 10**15]), state its true primality/factorization (and paired gcd if present) in the thinking')
+    r.add_argument('--loop-trim', action='store_true', help='before injecting </think> at a thinking loop close, trim duplicate repeating rounds '
+                   'past the first round (loop_start) so the loop does not spill into the final answer')
     r.add_argument('--question-line', action='store_true', help='a question that is one computation gets `expr = value` at the start '
                    'of the thinking: put as text, or steered through --channel (a fixed computation is computed by software, 2026-11-12)')
     r.add_argument('--think-only', action='store_true',
