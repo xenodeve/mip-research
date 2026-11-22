@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Stage 3 Colab L4 (sm_89) environment setup for 4B NVFP4 W4A8 · llama.cpp (locked commit 1deefcca3).
+# Builds sm_89-only llama-server (NVFP4 weights with q8_1 activations, matching scripts/pc/build-w4a8.cmd)
+# and converts AxionML/Qwen3.5-4B-NVFP4 to GGUF, with optional Google Drive caching.
+set -euo pipefail
+
+WORK="${WORK:-/content/mip-work}"
+LLAMA_DIR="${LLAMA_DIR:-/content/llama.cpp}"
+LLAMA_REV="${LLAMA_REV:-1deefcca3}"
+CACHE_DIR="${CACHE_DIR:-/content/drive/MyDrive/mip-cache}"
+MODEL_ID="${MODEL_ID:-AxionML/Qwen3.5-4B-NVFP4}"
+
+BIN_DIR="$WORK/bin"
+SRV="$BIN_DIR/llama-server"
+HF_DIR="$WORK/q4b-nvfp4-hf"
+TOK_DIR="$WORK/q4b-hf"
+GGUF="$WORK/qwen35-4b-nvfp4-axion.gguf"
+
+echo "=== GPU check ==="
+nvidia-smi --query-gpu=name,memory.total,compute_cap --format=csv,noheader
+
+mkdir -p "$WORK" "$BIN_DIR" "$TOK_DIR"
+
+if [ -d "$CACHE_DIR" ]; then
+  echo "=== Restoring cached artifacts from $CACHE_DIR ==="
+  if [ -x "$CACHE_DIR/llama-server" ] && [ "$(cat "$CACHE_DIR/llama-server.rev" 2>/dev/null || true)" = "$LLAMA_REV" ]; then
+    cp -f "$CACHE_DIR/llama-server" "$SRV"
+    chmod +x "$SRV"
+  fi
+  if [ -f "$CACHE_DIR/qwen35-4b-nvfp4-axion.gguf" ]; then
+    cp -f "$CACHE_DIR/qwen35-4b-nvfp4-axion.gguf" "$GGUF"
+  fi
+  if [ -f "$CACHE_DIR/q4b-hf/tokenizer.json" ]; then
+    cp -rf "$CACHE_DIR/q4b-hf/." "$TOK_DIR/"
+  fi
+fi
+
+ensure_llama_repo() {
+  if [ ! -d "$LLAMA_DIR/.git" ]; then
+    git clone https://github.com/ggml-org/llama.cpp.git "$LLAMA_DIR"
+  fi
+  git -C "$LLAMA_DIR" checkout "$LLAMA_REV"
+}
+
+if [ ! -x "$SRV" ]; then
+  echo "=== Building llama.cpp ($LLAMA_REV, sm_89 W4A8) ==="
+  ensure_llama_repo
+  CMAKE_GEN=""
+  if command -v ninja >/dev/null 2>&1; then
+    CMAKE_GEN="-G Ninja"
+  fi
+  cmake -S "$LLAMA_DIR" -B "$LLAMA_DIR/build-w4a8" $CMAKE_GEN \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DGGML_CUDA=ON \
+    -DCMAKE_CUDA_ARCHITECTURES=89 \
+    -DGGML_NATIVE=ON \
+    -DLLAMA_BUILD_UI=OFF \
+    -DGGML_CUDA_NCCL=OFF \
+    -DLLAMA_CURL=OFF \
+    -DLLAMA_BUILD_TESTS=OFF \
+    -DLLAMA_BUILD_EXAMPLES=OFF
+  cmake --build "$LLAMA_DIR/build-w4a8" --target llama-server -j "$(nproc)"
+  cp -f "$LLAMA_DIR/build-w4a8/bin/llama-server" "$SRV"
+  chmod +x "$SRV"
+fi
+
+if [ ! -f "$GGUF" ] || [ ! -f "$TOK_DIR/tokenizer.json" ]; then
+  echo "=== Downloading $MODEL_ID and converting to GGUF ==="
+  ensure_llama_repo
+  python3 -m pip install -q --upgrade huggingface_hub gguf sentencepiece sympy transformers
+  if [ -f "$LLAMA_DIR/requirements/requirements-convert_hf_to_gguf.txt" ]; then
+    python3 -m pip install -q -r "$LLAMA_DIR/requirements/requirements-convert_hf_to_gguf.txt"
+  fi
+  MODEL_ID="$MODEL_ID" HF_DIR="$HF_DIR" TOK_DIR="$TOK_DIR" python3 - <<'PY'
+import os, shutil
+from pathlib import Path
+from huggingface_hub import snapshot_download
+
+hf_dir = Path(os.environ['HF_DIR'])
+tok_dir = Path(os.environ['TOK_DIR'])
+snapshot_download(repo_id=os.environ['MODEL_ID'], local_dir=str(hf_dir))
+tok_dir.mkdir(parents=True, exist_ok=True)
+for name in ('config.json', 'generation_config.json', 'tokenizer.json', 'tokenizer_config.json',
+             'special_tokens_map.json', 'added_tokens.json', 'vocab.json', 'merges.txt', 'chat_template.jinja'):
+    src = hf_dir / name
+    if src.exists():
+        shutil.copy2(src, tok_dir / name)
+PY
+  if [ ! -f "$GGUF" ]; then
+    python3 "$LLAMA_DIR/convert_hf_to_gguf.py" "$HF_DIR" --outfile "$GGUF" --outtype bf16
+  fi
+fi
+
+if [ -d /content/drive/MyDrive ] || [ -d "$(dirname "$CACHE_DIR")" ]; then
+  echo "=== Caching artifacts to $CACHE_DIR ==="
+  mkdir -p "$CACHE_DIR/q4b-hf"
+  if [ ! -x "$CACHE_DIR/llama-server" ] || [ "$(cat "$CACHE_DIR/llama-server.rev" 2>/dev/null || true)" != "$LLAMA_REV" ]; then
+    cp -f "$SRV" "$CACHE_DIR/llama-server"
+    printf '%s\n' "$LLAMA_REV" > "$CACHE_DIR/llama-server.rev"
+  fi
+  if [ ! -f "$CACHE_DIR/qwen35-4b-nvfp4-axion.gguf" ]; then
+    cp -f "$GGUF" "$CACHE_DIR/qwen35-4b-nvfp4-axion.gguf"
+  fi
+  if [ ! -f "$CACHE_DIR/q4b-hf/tokenizer.json" ]; then
+    cp -rf "$TOK_DIR/." "$CACHE_DIR/q4b-hf/"
+  fi
+fi
+
+echo "=== Verification ==="
+sha256sum "$SRV"
+ls -lh "$GGUF"
+ls -la "$TOK_DIR"
+echo "SETUP_L4 OK"

@@ -166,8 +166,9 @@ class Arm:
                  trust='cort', logit_value=0.0, suppress_recheck=0, mathbackend=False, candidate_close=False, inline_style='general',
                  no_digit_join=False, guard_progress=False, answer_close=False, loop_value=False, early_cycle=False, shape_cap=0, cover_cap=0,
                  exact_answer=False, approx_put=False, answer_rewind=0, letter_count=False, verify_gate=False, question_quote=False,
-                 channel=False, think_only=False, question_line=False, long_value=False):
+                 channel=False, think_only=False, question_line=False, long_value=False, factor_fact=False):
         self.long_value = long_value   # --long-value: an exact value too long to be a step, put cut to 10 significant digits (P11)
+        self.factor_fact = factor_fact   # --factor-fact: inject true primality / prime factorization (+ paired gcd) on Class D trial-division loops
         self.channel = channel   # --channel: values reach the model through the token channel (tools/igc/mip_channel.py), not as text
         self.question_line = question_line   # --question-line: the fixed-question line at the start of the thinking (put as text; steered under --channel)
         self.think_only = think_only   # --think-only: values only in the thinking, none in the answer (the General Style, 2026-11-12)
@@ -955,6 +956,9 @@ class Rollout:
         self.gated = False   # --verify-gate: the check was opened (once per answer)
         self.quoted = False   # --question-quote: once per answer
         self.quote_scan = 0   # --question-quote: model text read for copies up to here
+        self.factored_nums = set()   # --factor-fact: integers already reported once per rollout
+        self.factor_scan = 0         # --factor-fact: token index scanned up to so far
+        self._factor_lines = []      # --factor-fact: recent (end_tok_idx, line) pairs
         self.rewinds = 0   # --answer-rewind: answer loops cut out and resampled so far
         self.reseed = 0    # added to the request seed after a rewind, so the resampled text is not the same draw again
         self.steer_queue = []   # --channel: plans the driver hands the channel, steered at the next request's first sample (take_pending)
@@ -1150,6 +1154,10 @@ class Rollout:
                 self.phase = 'answer'
                 return False
         if self.arm.question_quote and not self.quoted and self.phase in self.value_phases() and self.copy_cut():
+            if self.left() <= 0:
+                self.done('length')
+            return False
+        if self.arm.factor_fact and self.phase == 'think' and last != self.ids.think_close and last not in self.ids.ends and self.factor_check():
             if self.left() <= 0:
                 self.done('length')
             return False
@@ -1515,6 +1523,79 @@ class Rollout:
                 self.quote_scan = len(self.out)
                 return True
         self.quote_scan = line_at
+        return False
+
+    def factor_check(self):
+        """--factor-fact: when finished reasoning lines test at least five distinct divisors (>= 4 primes, >= 3 non-divisors)
+        of an integer in [100, 10**15], drop trailing tokens past that line and put its true primality/factorization in the thinking."""
+        from tools.igc.factor_fact import PAIR_WINDOW, detect
+        from tools.igc.mathbackend import _is_prime_small
+        n_out = len(self.out)
+        self._factor_lines = [(end, ln) for end, ln in self._factor_lines if end <= n_out]
+        if self.factor_scan > n_out:
+            self.factor_scan = self._factor_lines[-1][0] if self._factor_lines else 0
+        span_end = self.spans[-1][1] if self.spans else 0
+        start = max(self.factor_scan, span_end)
+        if start >= n_out:
+            return False
+        stop_at = n_out
+        for k in range(start, n_out):
+            if self.out[k] == self.ids.think_close or self.out[k] in self.ids.ends:
+                stop_at = k
+                break
+        if stop_at <= start or '\n' not in self.tok.decode(self.out[start:stop_at]):
+            self.factor_scan = stop_at
+            return False
+        for i in range(start, stop_at):
+            tok_id = self.out[i]
+            piece_i = '\n' if tok_id in self.ids.lines else self.tok.decode([tok_id])
+            if '\n' not in piece_i:
+                continue
+            prev_nl = -1
+            for k in range(i - 1, -1, -1):
+                tk = self.out[k]
+                if tk in self.ids.lines or '\n' in self.tok.decode([tk]):
+                    prev_nl = k
+                    break
+            if prev_nl >= 0:
+                pk = '\n' if self.out[prev_nl] in self.ids.lines else self.tok.decode([self.out[prev_nl]])
+                if pk.endswith('\n'):
+                    seg = self.tok.decode(self.out[prev_nl + 1:i + 1])
+                else:
+                    seg = self.tok.decode(self.out[prev_nl:i + 1]).split('\n', pk.count('\n'))[-1]
+            else:
+                seg = self.tok.decode(self.out[:i + 1])
+            for ln in seg.rsplit('\n', 1)[0].split('\n'):
+                if ln.strip():
+                    self._factor_lines.append((i + 1, ln))
+            if len(self._factor_lines) > PAIR_WINDOW:
+                self._factor_lines = self._factor_lines[-PAIR_WINDOW:]
+            self.factor_scan = i + 1
+            if not piece_i.endswith('\n'):
+                continue
+            got = detect([ln for _, ln in self._factor_lines], ignore=self.factored_nums)
+            if got is None:
+                continue
+            num, fact, divs, gcd_pair = got
+            taken = len(self.out) - (i + 1)
+            if taken:
+                del self.out[i + 1:]
+                self.thought = max(0, self.thought - taken)
+                self.early_dropped += taken
+            self.factored_nums.add(num)
+            n_primes = sum(1 for d in divs if _is_prime_small(d) is True)
+            info = dict(expr=str(num), value=fact, num=num, divisors=len(divs), primes=n_primes, fact=fact, cut_tokens=taken)
+            if gcd_pair is not None:
+                info['gcd_pair'] = list(gcd_pair)
+            if self.arm.channel:
+                self.steer_queue.append((f'{fact}\n', 'factor fact', str(num), fact))
+                self.events.append(dict(kind='factor cut', at=len(self.out), model_tokens=self.model_tokens(), **info))
+            else:
+                self.inject(f'{fact}\n', 'factor fact')
+                self.events[-1].update(info)
+            self.factor_scan = len(self.out)
+            return True
+        self.factor_scan = stop_at
         return False
 
     def quote_at_loop(self):
@@ -2249,7 +2330,7 @@ def run(args):
               exact_answer=args.exact_answer, approx_put=args.approx_put, answer_rewind=args.answer_rewind,
               letter_count=args.letter_count, verify_gate=args.verify_gate, question_quote=args.question_quote,
               channel=args.channel, think_only=args.think_only, question_line=args.question_line,
-              long_value=args.long_value)
+              long_value=args.long_value, factor_fact=args.factor_fact)
     if args.channel and not args.server:
         raise SystemExit('--channel needs --server: a llama-server built with the MIP channel (build-w4a8-mip), MIP_CHANNEL set to this run')
     if args.verify_gate and not args.execute:
@@ -2533,6 +2614,8 @@ def main(argv=None):
     r.add_argument('--channel-port', type=int, default=8095, help='the MIP service port the server reaches (its MIP_CHANNEL)')
     r.add_argument('--long-value', action='store_true', help='an exact value too long to be a step (a decimal to a power) is put cut to 10 '
                    'significant digits with `...`, where it was refused at `=` (P11); off, the arm puts what round 9 put')
+    r.add_argument('--factor-fact', action='store_true', help='on a trial-division loop (>= 5 divisors, >= 4 primes, >= 3 non-divisors of N '
+                   'in [100, 10**15]), state its true primality/factorization (and paired gcd if present) in the thinking')
     r.add_argument('--question-line', action='store_true', help='a question that is one computation gets `expr = value` at the start '
                    'of the thinking: put as text, or steered through --channel (a fixed computation is computed by software, 2026-11-12)')
     r.add_argument('--think-only', action='store_true',
