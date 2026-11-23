@@ -358,8 +358,15 @@ The developer left the frozen set's make-up to the simulation. Read first, befor
   - 1: the same value with other spacing (`10473105 / 19` against `10473105/19`). The replay's "another number" class counts it; this
     is a classification slip in the replay and does not change the text that matters.
   - 2: a reported belief (`Maybe I thought $2 \times 5 =` then `6`; `I must have thought $(-8)(-9) =` then `58`). The sentence states
-    what was believed, not an equality, so a value put there changes its meaning. This is a reading gap shared with the `=` reader. It
-    is open: refuse after a verb of belief or recall on the same clause.
+    what was believed, not an equality, so a value put there changes its meaning. This was a reading gap shared with the `=` reader.
+    **Fixed:** `_meant_otherwise` now refuses when a verb of belief or report governs the clause (`thought`, `assumed`,
+    `I wrote / calculated / had`, ...; `_REPORTED`, `tools/test_reported_clause.py`). In the stored records (token-channel and
+    arithmetic-mode) the `=` reader would have put a value at 160 such places:
+    - 155: the model wrote the same value next;
+    - 5: each was a recounted wrong belief, where a put would falsify the account.
+
+    No correction is lost. The soft-plan replay goes from 845 plans to 829, every value right; both belief points are gone and the other
+    differing points are unchanged.
   - 1: a real slip (`9664368 / 30870 =` then `313.09...` against 313.0667, on an answer that finished wrong).
   - 1: a cut decimal of the right value (`171.035` against 171.035018).
 
@@ -383,7 +390,10 @@ Thai:
 - **Soft plan:** จาก 144 คำตอบ มี 33 คำตอบที่ค่าของ plan ต่างจากสิ่งที่ model เขียนต่อ อ่านครบแล้ว:
   - 28 ครั้ง: model เขียนขั้นกลางไปสู่ค่าเดียวกัน
   - 1 ครั้ง: ค่าเดียวกันแต่เว้นวรรคต่างกัน
-  - 2 ครั้ง: ประโยคเล่าความเชื่อ ("Maybe I thought 2×5 = 6") ซึ่งการใส่ค่าจะเปลี่ยนความหมาย เป็นช่องโหว่ของการอ่านที่ยังเปิดอยู่
+  - 2 ครั้ง: ประโยคเล่าความเชื่อ ("Maybe I thought 2×5 = 6") ซึ่งการใส่ค่าจะเปลี่ยนความหมาย **แก้แล้ว:**
+    - ตัวอ่าน `=` ไม่ใส่ค่าเมื่ออนุประโยคมีกริยาบอกความเชื่อหรือการเล่า (`_REPORTED`)
+    - ใน records มี 160 จุดที่ rule นี้ทำงาน: 155 จุด model เขียนค่าเดียวกันต่ออยู่แล้ว อีก 5 จุดเป็นการเล่าความเชื่อที่ผิด ไม่เสียการแก้ค่าจริงเลย
+    - replay เหลือ soft plan 829 ครั้ง ค่าถูกทุกค่า
   - 1 ครั้ง: model คิดผิดจริง
   - 1 ครั้ง: ทศนิยมที่ตัดจากค่าที่ถูก
 

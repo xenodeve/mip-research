@@ -755,6 +755,11 @@ _COINS = re.compile(r'\b(?:coins?|notes?|bills?|stamps?|cents?)\b', re.I)
 _AS_COUNT = re.compile(r'\s*\d+\s*(?:\\times|\\cdot|\*|×)\s*\d+(?:\s*\+\s*\d+(?:\s*(?:\\times|\\cdot|\*|×)\s*\d+)?)*\s*')
 
 
+# a verb of belief or report governs the clause: what follows is what someone thought or wrote, true or not
+_REPORTED = re.compile(r'(?i)\b(?:thought|believed|assumed|guessed|supposed|misread|mistook|mistakenly|claimed'
+                       r'|(?:I|we|you)\s+(?:had\s+|have\s+)?(?:wrote|written|calculated|computed|said|got|had|found|interpreted|did))\b')
+
+
 def _meant_otherwise(expr, value, before, general=False):
     """The value is right for the text but not for what the model is doing there (#306, the inline audit over seven stored control arms):
     - a long division's step wants its digit: `1 \\div 2 = 0` (rem 1), `5 \\div 2 = 2` with a remainder of 1, not 0.5 or 2.5;
@@ -785,6 +790,9 @@ def _meant_otherwise(expr, value, before, general=False):
     # 1,152 (seven 4B arms); on the line itself `_mod_residue` gives the residue where the model's `=` means `≡`
     if _COINS.search(recent) and _AS_COUNT.fullmatch(expr.strip(' $')):
         return True   # `$f(25) = 2 \times 10 + 5 \times 1 = 7$` coins: a count, not the value 25
+    if _REPORTED.search(re.split(r'[.!?;](?=\s)', line)[-1]):
+        return True   # `Maybe I thought $2 \times 5 =` 6, `earlier I calculated $X =`: the clause reports what was believed or written,
+        # not an equality; a value put there changes the report (token channel, 2026-11-24)
     if re.fullmatch(r'[^()]*[+\-−][^()]*\s/\s*\d+\s*', expr):
         return True   # `400 - 1500 + 1080 / 27 = -120/27`: the numerators over 27, the brackets left out
     return _CUT_REPEATING.search(expr) is not None
