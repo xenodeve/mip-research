@@ -347,6 +347,54 @@ into text that `--loop-block`'s cut later removed, a gap in the checker (it know
     ก่อนที่กลไกจะทำงาน คู่ที่ต่างกันทุกคู่จึงเป็น path noise
   - ข้อสรุป: การเทียบแบบจับคู่บน llama.cpp ต้องให้ server ละหนึ่งคำตอบ หรือ fork ที่จุดที่กลไกทำงาน
 
+### Before a frozen run (2026-11-24): what the simulation says a frozen run of these flags can show
+
+The developer left the frozen set's make-up to the simulation. Read first, before any compute units:
+
+- **Soft plans (`--relation-put --suppress-wrong`):** across the 144 development answers, 33 answers have a first point where the
+  plan's value differs from what the model wrote next. Each was read:
+  - 28: the model writes its own intermediate step toward the same value (`168 / 60 =` then `84 / 30 = 2.8`; `26 \times 13 =` then
+    `2 \times 13 \times 13 = 338`). The plan skips the step and does not change the value.
+  - 1: the same value with other spacing (`10473105 / 19` against `10473105/19`). The replay's "another number" class counts it; this
+    is a classification slip in the replay and does not change the text that matters.
+  - 2: a reported belief (`Maybe I thought $2 \times 5 =` then `6`; `I must have thought $(-8)(-9) =` then `58`). The sentence states
+    what was believed, not an equality, so a value put there changes its meaning. This is a reading gap shared with the `=` reader. It
+    is open: refuse after a verb of belief or recall on the same clause.
+  - 1: a real slip (`9664368 / 30870 =` then `313.09...` against 313.0667, on an answer that finished wrong).
+  - 1: a cut decimal of the right value (`171.035` against 171.035018).
+
+  So at most 1 answer in 144 is one the plans can turn. A one-sided sign test needs at least 5 turned answers and none lost. A frozen run
+  of these flags cannot reach p < 0.05 at any size the compute units allow, so it is not run.
+- **What the forced answers are:** in the missed rows (`results/token-channel/miss1`), 13 of 32 answers in A finished wrong, and 10 of
+  them went through the loop close and then the answer close. In 10 of the 13 the right value is in the thinking. The deciding loop in
+  the largest family (`div_big`, a quotient with no integer value) is a **doubt about how the question reads**: "maybe the user meant a
+  number divisible by 13". The model has the exact fraction, then picks the integer part or a cut decimal in the final answer.
+  - No value put fixes this; it is reasoning, not computing.
+  - `--loop-block` acts on the thinking loop, and the Stage 3 forks place this loop in the final answer, where MIP does not steer.
+  - A mechanism for this kind is the open item. Its case, in the structure's words: the model has computed the question's own value
+    exactly and loops on whether the question meant another one. It is to be designed from that statement, simulated, and forked
+    before any frozen set is drawn for it.
+- **Scorer note:** some of these wrong answers box a long cut decimal of a gold that has no finite decimal (`-551216.0526315789…` for
+  `-10473105/19`). Round 9 counted such an answer right with a form note. The rule's score and the API reader's score must agree on this
+  before a frozen measurement.
+
+Thai:
+
+- **Soft plan:** จาก 144 คำตอบ มี 33 คำตอบที่ค่าของ plan ต่างจากสิ่งที่ model เขียนต่อ อ่านครบแล้ว:
+  - 28 ครั้ง: model เขียนขั้นกลางไปสู่ค่าเดียวกัน
+  - 1 ครั้ง: ค่าเดียวกันแต่เว้นวรรคต่างกัน
+  - 2 ครั้ง: ประโยคเล่าความเชื่อ ("Maybe I thought 2×5 = 6") ซึ่งการใส่ค่าจะเปลี่ยนความหมาย เป็นช่องโหว่ของการอ่านที่ยังเปิดอยู่
+  - 1 ครั้ง: model คิดผิดจริง
+  - 1 ครั้ง: ทศนิยมที่ตัดจากค่าที่ถูก
+
+  สรุปคือพลิกคำตอบได้อย่างมาก 1 ข้อใน 144 แต่ sign test ต้องพลิกได้อย่างน้อย 5 ข้อโดยไม่เสียข้อใด จึงไม่รันชุด frozen ให้ flag นี้
+- **คำตอบที่ถูกบังคับตอบ:**
+  - ใน miss1 arm A มี 13 จาก 32 คำตอบที่ผิด โดย 10 ข้อผ่าน loop close และ answer close
+  - 10 ใน 13 ข้อมีค่าที่ถูกอยู่ในส่วนคิดแล้ว
+  - loop ที่ตัดสินผลคือ **ความสงสัยว่าคำถามหมายถึงอะไร** (การหารไม่ลงตัว แล้ว model คิดว่าผู้ถามพิมพ์ผิด) ซึ่งเป็นการให้เหตุผล ไม่ใช่การคำนวณ
+  - กลไกสำหรับ loop ชนิดนี้คืองานที่ยังเปิดอยู่ ต้องออกแบบจากข้อความของกรณี ทำ simulation และ fork ก่อนสุ่มชุด frozen
+- **ตัวให้คะแนน:** คำตอบที่เป็นทศนิยมยาวของ gold ที่ไม่มีทศนิยมจบ รอบ 9 นับว่าถูกพร้อมหมายเหตุรูปแบบ ต้องให้กฎกับ API reader ตรงกันก่อนวัดบนชุด frozen
+
 ## Coverage of every open item
 
 | Item | Where it is taken | Note |
