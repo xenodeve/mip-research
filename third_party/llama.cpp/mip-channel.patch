@@ -39,7 +39,7 @@ new file mode 100644
 index 000000000..ee1f4eca1
 --- /dev/null
 +++ b/common/mip-channel.cpp
-@@ -0,0 +1,461 @@
+@@ -0,0 +1,485 @@
 +// MIP token channel shim: see mip-channel.h. One loopback connection per server process, one JSON object a line.
 +//   service -> shim: {"t":"hello","triggers":[ids],"think_close":id}   {"t":"plan","slot":k,"seq":n,"dag":{"edges":[[[tok,node],..],..],"end":e}|null,"after_ban":[ids]}
 +//   shim -> service: {"t":"open","mip_id":s,"slot":k,"prompt":[ids]}   {"t":"tok","slot":k,"id":tok}   {"t":"ask","slot":k,"seq":n}
@@ -94,6 +94,7 @@ index 000000000..ee1f4eca1
 +    std::vector<std::unordered_map<llama_token, int>> edges;
 +    int end = 0;
 +    std::vector<llama_token> after_ban;
++    std::unordered_set<int> soft;       // nodes before the value's first character: only other numbers' starts are banned there
 +};
 +
 +// the one connection of this process
@@ -104,6 +105,7 @@ index 000000000..ee1f4eca1
 +    bool ok = false;
 +    bool hello = false;
 +    std::unordered_set<llama_token> triggers;
++    std::unordered_set<llama_token> number_start;   // the tokens that start a number (soft plans)
 +    llama_token think_close = LLAMA_TOKEN_NULL;
 +    std::map<std::pair<int, int>, json> plans;   // (slot, seq) -> the plan message
 +    std::chrono::steady_clock::time_point last_try{};
@@ -154,6 +156,12 @@ index 000000000..ee1f4eca1
 +                    c.triggers.insert(t.get<llama_token>());
 +                }
 +                c.think_close = m.value("think_close", LLAMA_TOKEN_NULL);
++                c.number_start.clear();
++                if (m.contains("number_start")) {
++                    for (const auto & t : m["number_start"]) {
++                        c.number_start.insert(t.get<llama_token>());
++                    }
++                }
 +                c.hello = true;
 +            } else if (m.value("t", "") == "plan") {
 +                // the key read first: the right side of `=` is sequenced before the left (C++17), and json's operator= takes its
@@ -347,6 +355,11 @@ index 000000000..ee1f4eca1
 +    for (const auto & t : m["after_ban"]) {
 +        sh.plan.after_ban.push_back(t.get<llama_token>());
 +    }
++    if (m.contains("soft") && m["soft"].is_array()) {
++        for (const auto & n : m["soft"]) {
++            sh.plan.soft.insert(n.get<int>());
++        }
++    }
 +    // every node a step can reach must be a node of the plan, or the end: a bad index is no plan, never an out-of-range read
 +    const int n_nodes = (int) sh.plan.edges.size();
 +    bool sound = sh.plan.end >= 0 && sh.plan.end <= n_nodes;
@@ -427,9 +440,20 @@ index 000000000..ee1f4eca1
 +    }
 +    if (sh.active) {
 +        const auto & allowed = sh.plan.edges[sh.node];
-+        for (size_t i = 0; i < cur_p->size; ++i) {
-+            if (!allowed.count(cur_p->data[i].id)) {
-+                cur_p->data[i].logit = -INFINITY;
++        if (sh.plan.soft.count(sh.node)) {
++            // soft: the model may write a word here (`is incorrect`); a number it starts must be the value's own
++            const auto & starts = conn().number_start;
++            for (size_t i = 0; i < cur_p->size; ++i) {
++                const llama_token id = cur_p->data[i].id;
++                if (starts.count(id) && !allowed.count(id)) {
++                    cur_p->data[i].logit = -INFINITY;
++                }
++            }
++        } else {
++            for (size_t i = 0; i < cur_p->size; ++i) {
++                if (!allowed.count(cur_p->data[i].id)) {
++                    cur_p->data[i].logit = -INFINITY;
++                }
 +            }
 +        }
 +        cur_p->sorted = false;

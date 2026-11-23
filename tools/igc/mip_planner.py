@@ -9,21 +9,40 @@ text, so the model writes it in its own tokenization. `after_ban`: the token ids
 
 Planner(rollout, pieces).on_trigger(text, phase) -> Plan | None;  Planner.at_start(question) -> Plan | None
 """
+import re
 from collections import namedtuple
 from fractions import Fraction
 
 from tools.igc.token_trie import ValueDag
 
-Plan = namedtuple('Plan', 'text dag kind after_ban expr value')
+Plan = namedtuple('Plan', 'text dag kind after_ban expr value soft', defaults=((),))
+# soft: the DAG nodes (character offsets) still before the value's first non-space character. At those steps the sampler bans only
+# the tokens that start another number (the shim's number_start); any other token ends the plan unsteered (declined). Empty: hard. Used where a relation may be followed by a word (tools/igc/relation_put.py) and where the echo guard leaves an `=` to the
+# model (--suppress-wrong): a number written there is software's value, a word is the model's own.
+
 
 
 class Planner:
     def __init__(self, rollout, pieces):
         self.rollout, self.pieces = rollout, pieces
 
-    def _plan(self, text, kind, ban, expr, value):
+    def _plan(self, text, kind, ban, expr, value, soft=False):
         dag = ValueDag.build(text, self.pieces)
-        return Plan(text, dag, kind, sorted(ban), expr, value) if dag is not None else None
+        if dag is None:
+            return None
+        nodes = ()
+        if soft:   # the value's leading spaces: the model may still write a word there (` ` then `incorrect`), not yet the value
+            lead = len(text) - len(text.lstrip(' '))
+            nodes = tuple(i for i in range(lead + 1) if dag.edges[i])
+            if not nodes:
+                return None
+        return Plan(text, dag, kind, sorted(ban), expr, value, nodes)
+
+    def _join_ban(self, value):
+        r, ids = self.rollout, self.rollout.ids
+        if r.arm.no_digit_join and r.arm.inline_plain and value[-1:].isdigit():
+            return set(ids.digit_start) | set(ids.slash_start)
+        return set()
 
     def on_trigger(self, text, phase):
         if phase != 'think' or '</think>' in text:
@@ -31,8 +50,11 @@ class Planner:
         r, ids = self.rollout, self.rollout.ids
         bare = text.rstrip()
         if bare.endswith('=') and r.arm.inline_calc:
+            skips = r.echo_skips
             got = r.put_value(text)
             if got is None:
+                if r.arm.suppress_wrong and r.echo_skips > skips:
+                    return self._soft_echo(text)
                 return None
             expr, value, put, whole = got
             ban = set()
@@ -48,7 +70,40 @@ class Planner:
             if r.arm.no_digit_join and r.arm.inline_plain:
                 ban = set(ids.digit_start) | set(ids.slash_start) | set(ids.approx_hold)
             return self._plan(put, 'approx value', ban, expr, value)
+        if r.arm.relation_put:
+            from tools.igc.relation_put import equiv_value, word_before
+            got = equiv_value(text)
+            if got is not None:
+                expr, value = got
+                if r.echoing(re.sub(r'[\s()]', '', expr) + '~equiv'):
+                    return None
+                return self._plan(f' {value}', 'relation value (equiv)', self._join_ban(value), expr, value, soft=True)
+            before = word_before(text)
+            if before is not None:
+                # the word reads as `=`: the `=` reader's own value and refusals (a long division's `q rem r`, a column's borrow)
+                head = before.rstrip().rstrip('$').rstrip()
+                got = r.put_value(head + ' =')
+                if got is None:
+                    return None
+                expr, value = got[0], got[1]
+                from tools.igc.relation_put import subject_of_word
+                if not subject_of_word(head, expr):
+                    return None   # `the coefficient of $\sqrt{108}$ is`: the sentence is about something else, not this value
+                return self._plan(f' {value}', 'relation value (word)', self._join_ban(value), expr, value, soft=True)
         return None
+
+    def _soft_echo(self, text):
+        """--suppress-wrong: the echo guard left this `=` to the model; a number the model writes here must still be the value the `=`
+        reader gives (its General Style form and refusals), not another."""
+        from tools.igc.tir4b import inline_found
+        r = self.rollout
+        before = text[:text.rstrip().rfind('=')]
+        got = inline_found(before, whole=False, use_mathbackend=r.arm.mathbackend, custom_ops=r.custom_ops(text),
+                           style=r.arm.inline_style)
+        if got is None or got[1].endswith('...'):
+            return None   # a cut value (`7.0466...`) is the model's to continue; soft steering of its digits is the `=` put's work
+        expr, value = got
+        return self._plan(f' {value}', 'suppress wrong', self._join_ban(value), expr, value, soft=True)
 
     def at_start(self, question):
         """The lines steered at the start of the thinking: the fixed-question line (the question is one computation) and, with

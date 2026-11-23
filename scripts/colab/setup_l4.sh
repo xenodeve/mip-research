@@ -44,7 +44,7 @@ ensure_llama_repo() {
   git -C "$LLAMA_DIR" checkout -q FETCH_HEAD
 }
 
-if [ ! -x "$SRV" ]; then
+if [ ! -x "$SRV" ] && [ -z "${SKIP_STOCK:-}" ]; then   # SKIP_STOCK=1: only the MIP build below is needed
   echo "=== Building llama.cpp ($LLAMA_REV, sm_89 W4A8) ==="
   ensure_llama_repo
   rm -rf "$LLAMA_DIR/build-w4a8/tools/ui/dist"
@@ -67,6 +67,32 @@ if [ ! -x "$SRV" ]; then
   cp -af "$LLAMA_DIR/build-w4a8/bin/." "$BIN_DIR/"
   chmod +x "$SRV"
   LD_LIBRARY_PATH="$BIN_DIR:${LD_LIBRARY_PATH:-}" "$SRV" --version
+fi
+
+# MIP_PATCH=path/to/third_party/llama.cpp/mip-channel.patch: also build the token channel's server (build-w4a8-mip, label
+# 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4) from a clean copy of the same commit, into $WORK/bin-mip
+if [ -n "${MIP_PATCH:-}" ] && [ ! -x "$WORK/bin-mip/llama-server" ]; then
+  echo "=== Building llama.cpp+MIP ($LLAMA_REV + $(sha256sum "$MIP_PATCH" | cut -c1-16)) ==="
+  MIP_DIR="${LLAMA_DIR}-mip"
+  if [ ! -d "$MIP_DIR/.git" ]; then
+    git init -q "$MIP_DIR"
+    git -C "$MIP_DIR" remote add origin https://github.com/ggml-org/llama.cpp.git
+  fi
+  git -C "$MIP_DIR" fetch --depth 1 origin "$LLAMA_REV"
+  git -C "$MIP_DIR" checkout -q -f FETCH_HEAD
+  git -C "$MIP_DIR" apply "$MIP_PATCH"
+  CMAKE_GEN=""
+  if command -v ninja >/dev/null 2>&1; then
+    CMAKE_GEN="-G Ninja"
+  fi
+  cmake -S "$MIP_DIR" -B "$MIP_DIR/build-w4a8-mip" $CMAKE_GEN -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=89 \
+    -DGGML_NATIVE=ON -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DGGML_CUDA_NCCL=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF \
+    -DLLAMA_BUILD_EXAMPLES=OFF
+  cmake --build "$MIP_DIR/build-w4a8-mip" --target llama-server -j "$(nproc)"
+  mkdir -p "$WORK/bin-mip"
+  cp -af "$MIP_DIR/build-w4a8-mip/bin/." "$WORK/bin-mip/"
+  LD_LIBRARY_PATH="$WORK/bin-mip:${LD_LIBRARY_PATH:-}" "$WORK/bin-mip/llama-server" --version
+  sha256sum "$WORK/bin-mip/llama-server"
 fi
 
 if [ ! -f "$GGUF" ] || [ ! -f "$TOK_DIR/tokenizer.json" ]; then
@@ -99,7 +125,7 @@ fi
 if [ -d /content/drive/MyDrive ] || [ -d "$(dirname "$CACHE_DIR")" ]; then
   echo "=== Caching artifacts to $CACHE_DIR ==="
   mkdir -p "$CACHE_DIR/q4b-hf"
-  if [ ! -x "$CACHE_DIR/llama-server" ] || [ "$(cat "$CACHE_DIR/llama-server.rev" 2>/dev/null || true)" != "$LLAMA_REV" ]; then
+  if [ -x "$SRV" ] && { [ ! -x "$CACHE_DIR/llama-server" ] || [ "$(cat "$CACHE_DIR/llama-server.rev" 2>/dev/null || true)" != "$LLAMA_REV" ]; }; then
     cp -f "$SRV" "$CACHE_DIR/llama-server"
     printf '%s\n' "$LLAMA_REV" > "$CACHE_DIR/llama-server.rev"
   fi
@@ -112,7 +138,7 @@ if [ -d /content/drive/MyDrive ] || [ -d "$(dirname "$CACHE_DIR")" ]; then
 fi
 
 echo "=== Verification ==="
-sha256sum "$SRV"
+[ -x "$SRV" ] && sha256sum "$SRV"
 ls -lh "$GGUF"
 ls -la "$TOK_DIR"
 echo "SETUP_L4 OK"

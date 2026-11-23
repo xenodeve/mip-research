@@ -125,6 +125,16 @@ def value_right(e, question, gold=None):
             return bool(sympy.simplify(sympy.sympify(e['expr'].replace('^', '**')) - sympy.sympify(str(gold).replace('^', '**'))) == 0)
         except Exception:
             return None
+    if kind == 'fence open':   # --loop-block: no value, the fence of a block (the Sandbox's own output is checked by the kernel)
+        return e['value'] == '```python'
+    if kind == 'relation value (equiv)':   # the residue of the expression modulo the modulus it names
+        m = PMOD.match(e['expr'])
+        if not m:
+            return None
+        v = evaluate(m.group(1))
+        if v is None or v.denominator != 1:
+            return None
+        return e['value'].strip().isdigit() and int(e['value']) == v.numerator % int(m.group(2))
     if kind == 'approx value':
         from analyze import approx_value_right
         return approx_value_right(e)
@@ -164,6 +174,7 @@ def value_right(e, question, gold=None):
     return None if got is None else got == want
 
 
+PMOD = re.compile(r'^(.*) \\pmod\{(\d+)\}$')
 LETTERS = re.compile(r'^The string (\S+) has (\d+) letters: (.*)\.$')
 
 
@@ -182,7 +193,7 @@ def written_want(e):
     from tools.igc.question_quote import QUOTE
     out = []
     for k, x, v in zip(e['what'].split(' + '), e['expr'].split(' | '), e['value'].split(' | ')):
-        out.append(f'{x} = {v}\n' if k in ('question value', 'question line') else v + '\n' if k == 'letter count'
+        out.append(f'{x} = {v}\n' if k in ('question value', 'question line') else v + '\n' if k in ('letter count', 'fence open')
                    else QUOTE.format(expr=x) if k == 'question quote' else ' ' + v)
     return ''.join(out).rstrip('\n')
 
@@ -214,17 +225,18 @@ def steer_state(e, missed, closes):
         return 'missed'
     if any(e['at'] >= c for c in closes) and not (e.get('what') == 'question quote' and e['at'] in closes):
         return 'cut'
-    return 'done' if e.get('done') else 'dropped' if e.get('dropped') else 'open'
+    return 'done' if e.get('done') else 'declined' if e.get('declined') else 'dropped' if e.get('dropped') else 'open'
 
 
 def main():
     out = Path(sys.argv[1])
-    log = out.parent / 'llama.log'
+    import os
+    log = Path(os.environ['GATE3_LOG']) if os.environ.get('GATE3_LOG') else out.parent / 'llama.log'
     if not log.exists():
         log = out.parent / 'shim_misses.log'   # the copy in results/ keeps only the shim's miss lines
     missed = missed_asks(log.read_text(encoding='utf-8', errors='replace')) if log.exists() else set()
     from transformers import AutoTokenizer
-    tok = AutoTokenizer.from_pretrained('C:/Users/xenod/mip-work/q4b-hf')
+    tok = AutoTokenizer.from_pretrained(os.environ.get('GATE3_TOKENIZER', 'C:/Users/xenod/mip-work/q4b-hf'))
     rows = {}
     for line in Path(json.loads((out / 'arm.json').read_text(encoding='utf-8'))['rows']).read_text(encoding='utf-8').splitlines():
         if line.strip():
@@ -251,14 +263,14 @@ def main():
             written = tok.decode(out_ids[e['at']:e['at'] + 200]) if out_ids else ''
             want = written_want(e)
             wrote = written.startswith(want) or written.lstrip().startswith(want.lstrip())
-            if state != 'cut':   # past a close the text there is the close and the answer, not the looping text the value was in
+            if state not in ('cut', 'declined'):   # declined: a soft plan the model answered with a word; past a close the text there is the close and the answer, not the looping text the value was in
                 c[(final, 'written as steered' if wrote else 'TEXT DIFFERS')] += 1
             what = e.get('what') or '?'   # each mechanism apart (developer, 2026-11-13)
             per[(what, 'plans')] += 1
             per[(what, state)] += 1
             per[(what, 'value right' if ok else 'unchecked' if ok is None else 'VALUE WRONG')] += 1
             per[(what, f'on {final} answers')] += 1
-            if state != 'cut':
+            if state not in ('cut', 'declined'):
                 per[(what, 'written as steered' if wrote else 'TEXT DIFFERS')] += 1
             if ok is False or (state == 'done' and not wrote):
                 bad.append(f"{rec['id']}#{rec.get('sample', 0)} {final} {state} {e.get('what')}: {e['expr'][:60]!r} = {e['value']!r}; "

@@ -91,6 +91,7 @@ _EXPANSION = re.compile(r'-?\d*\.\d{30,}')
 # thinking is cut back to one round and a program opens to test the idea, LOOP_HINTS times; the next loop ends the answer as before.
 LOOP_HINT = 'I keep going around the same idea. Let me test it with python instead.\n```python\n'
 LOOP_HINTS = 3
+LOOP_FENCE = '```python\n'   # --loop-block: the fence steered at a loop, nothing else (token channel phase 4)
 # --candidate-close: a loop in the thinking with no final answer yet is cut back to one round and nudged, at most LOOP_NUDGES times (#304)
 LOOP_NUDGE = '\nWait, let me rethink this derivation carefully.\n'
 LOOP_NUDGES = 3
@@ -136,6 +137,10 @@ class Ids:
         self.equals = {i for i in range(len(tokenizer)) if tokenizer.decode([i]).strip() == '='}   # the tokens an inline value follows
         # --approx-put: `\approx` ends in the token `approx` (the 4B writes ` \` + `approx`), or `≈`; ` approx` (a word) is not one
         self.approx = {i for i in range(len(tokenizer)) if tokenizer.decode([i]) in ('approx', '≈', ' ≈')}
+        # --relation-put: the tokens a relation other than `=` ends in (`\equiv`, `≡`, the words `is`, `equals`, ...); arrows are no
+        # equality and are not read (tools/igc/relation_put.py)
+        self.relations = {i for i in range(len(tokenizer)) if tokenizer.decode([i]).strip() in
+                          ('equiv', '\\equiv', '≡', 'is', 'equals', 'gives', 'makes', 'yields', 'becomes')}
         # and after that put, one token may not carry the model's planned scale on: `\approx 4.2 \times 10^{6}` or `4.2 million` would read
         # `4228161 \times 10^{6}` (round 9: 74 scientific values, 1 scale word, after a readable `\approx`)
         self.approx_hold = {i for i in range(len(tokenizer)) if tokenizer.decode([i]).strip() in
@@ -166,7 +171,10 @@ class Arm:
                  trust='cort', logit_value=0.0, suppress_recheck=0, mathbackend=False, candidate_close=False, inline_style='general',
                  no_digit_join=False, guard_progress=False, answer_close=False, loop_value=False, early_cycle=False, shape_cap=0, cover_cap=0,
                  exact_answer=False, approx_put=False, answer_rewind=0, letter_count=False, verify_gate=False, question_quote=False,
-                 channel=False, think_only=False, question_line=False, long_value=False, factor_fact=False, loop_trim=False):
+                 channel=False, think_only=False, question_line=False, long_value=False, factor_fact=False, loop_trim=False, relation_put=False, suppress_wrong=False, loop_block=False):
+        self.loop_block = loop_block   # --loop-block: under --channel with --execute, a thinking loop gets a code block's fence steered (phase 4)
+        self.relation_put = relation_put   # --relation-put: under --channel, a value after `\equiv`, an arrow or `is`/`equals`/`gives` (soft; relation_put.py)
+        self.suppress_wrong = suppress_wrong   # --suppress-wrong: under --channel, an `=` the echo guard leaves to the model: a number there is the value (soft)
         self.long_value = long_value   # --long-value: an exact value too long to be a step, put cut to 10 significant digits (P11)
         self.factor_fact = factor_fact   # --factor-fact: inject true primality / prime factorization (+ paired gcd) on Class D trial-division loops
         self.loop_trim = loop_trim       # --loop-trim: cut duplicate repeating rounds before </think> at loop close to stop loop carryover into the answer
@@ -735,7 +743,10 @@ def _eq_means_congruence(text, m):
     return last == 'residue'
 
 
-_LONG_DIVISION = re.compile(r'\brem\b|remainder|bring(?:s|ing)? down|long division|\bquotient\b|\bcarry\b|\bborrow|\bdigit|\bcolumn', re.I)
+# the words of a long division, and its written layout `114)62838630` (divisor, bracket, dividend: the soft replay of 2026-11-23 met it
+# with `60 / 114 is 0`, the step's quotient digit)
+_LONG_DIVISION = re.compile(r'\brem\b|remainder|bring(?:s|ing)? down|long division|\bquotient\b|\bcarry\b|\bborrow|\bdigit|\bcolumn'
+                            r'|(?<![\w(])\d+\s?\)\s?\d{3,}', re.I)
 _MOD_WORK = re.compile(r'\\equiv|≡|\\pmod|\\bmod|\bmod(?:ulo)?\b', re.I)
 _CUT_REPEATING = re.compile(r'(?<![\d.])\d+\.\d*?(?:(\d)\1{2,}|33|66)(?!\d)')
 _COLUMN = re.compile(r'\d{3,}\s*[-+−]\s*\d{3,}\s*\$?\s*[:.]?\s*\n')   # a written sum or difference set out on a line of its own
@@ -1421,7 +1432,20 @@ class Rollout:
         With --candidate-close and no final answer yet, a loop with an exact cycle is cut back to one round and nudged (at most LOOP_NUDGES);
         any other loop, or one past the nudges, is closed so the model still answers: a nudge that cut 64 tokens of a line_back loop left the
         loop in place and ended the answer `stuck`, with no answer (#304)."""
-        if self.phase == 'think' and self.arm.loop_hint and self.loop_hints < LOOP_HINTS:
+        if self.phase == 'think' and self.arm.loop_block and self.arm.channel and self.loop_hints < LOOP_HINTS:
+            # --loop-block (token channel phase 4): a loop found is a signal software sees for certain; the block's fence is steered
+            # where the loop began, no words with it (no hint); the code, its hypothesis and the reading of its output stay the model's
+            floor = self.spans[-1][1] if self.spans else 0
+            cut = max(loop_start(self.out) or len(self.out), floor)
+            taken = len(self.out) - cut
+            del self.out[cut:]
+            self.spans = [[s, min(e, cut), k] for s, e, k in self.spans if s < cut]
+            self.loop_hints += 1
+            if self.out and self.out[-1] not in self.ids.lines:
+                self.inject('\n', 'line end')
+            self.steer_queue.append((LOOP_FENCE, 'fence open', 'loop', LOOP_FENCE.strip()))
+            self.events.append(dict(kind='loop block', at=len(self.out), cut_tokens=taken, model_tokens=self.model_tokens()))
+        elif self.phase == 'think' and self.arm.loop_hint and self.loop_hints < LOOP_HINTS:
             floor = self.spans[-1][1] if self.spans else 0
             cut = max(loop_start(self.out) or len(self.out), floor)
             taken = len(self.out) - cut
@@ -2343,7 +2367,12 @@ def run(args):
               exact_answer=args.exact_answer, approx_put=args.approx_put, answer_rewind=args.answer_rewind,
               letter_count=args.letter_count, verify_gate=args.verify_gate, question_quote=args.question_quote,
               channel=args.channel, think_only=args.think_only, question_line=args.question_line,
-              long_value=args.long_value, factor_fact=args.factor_fact, loop_trim=args.loop_trim)
+              long_value=args.long_value, factor_fact=args.factor_fact, loop_trim=args.loop_trim,
+              relation_put=args.relation_put, suppress_wrong=args.suppress_wrong, loop_block=args.loop_block)
+    if args.loop_block and not (args.channel and args.execute):
+        raise SystemExit('--loop-block steers the fence of a block through the token channel and runs it: it needs --channel and --execute')
+    if (args.relation_put or args.suppress_wrong) and not args.channel:
+        raise SystemExit('--relation-put and --suppress-wrong are soft plans of the token channel: they need --channel')
     if args.channel and not args.server:
         raise SystemExit('--channel needs --server: a llama-server built with the MIP channel (build-w4a8-mip), MIP_CHANNEL set to this run')
     if args.verify_gate and not args.execute:
@@ -2460,7 +2489,9 @@ def run(args):
             from tools.igc.mip_planner import Planner
             from tools.igc.token_trie import vocab_pieces
             pieces = vocab_pieces(tok)
-            service = ChannelService(ids.equals | ids.approx, ids.think_close, pieces, tok, port=args.channel_port)
+            from tools.igc.relation_put import number_start
+            triggers = ids.equals | ids.approx | (ids.relations if args.relation_put else set())
+            service = ChannelService(triggers, ids.think_close, pieces, tok, port=args.channel_port, number_start=number_start(pieces))
             service.start()
             # warm what the first plan needs before the first request: the readers' imports and, with MIP_EXPR_DEVICE=cuda, the DLL's open
             # (the shim waits MIP_CHANNEL_MS for a plan; the cold first ask missed the fixed-question line in the smoke, 2026-11-12)
@@ -2631,6 +2662,14 @@ def main(argv=None):
                    'in [100, 10**15]), state its true primality/factorization (and paired gcd if present) in the thinking')
     r.add_argument('--loop-trim', action='store_true', help='before injecting </think> at a thinking loop close, trim duplicate repeating rounds '
                    'past the first round (loop_start) so the loop does not spill into the final answer')
+    r.add_argument('--relation-put', action='store_true', help='under --channel: after `\\equiv` (the residue modulo the one modulus '
+                   'named nearby), an arrow, or `is`/`equals`/`gives`/`makes`/`yields`/`becomes` right after an exact expression, a number '
+                   'the model writes is software\'s value; a word is left free (soft plan, tools/igc/relation_put.py)')
+    r.add_argument('--loop-block', action='store_true', help='under --channel with --execute: at a thinking loop, the loop is cut and '
+                   'the fence of a python block is steered where it began; no words are put with it (the Sandbox, token channel phase 4; '
+                   'runs model code: the VM only, the developer decides on its use)')
+    r.add_argument('--suppress-wrong', action='store_true', help='under --channel: at an `=` the echo guard leaves to the model, a number '
+                   'the model writes must be the value (soft plan); nothing is forced')
     r.add_argument('--question-line', action='store_true', help='a question that is one computation gets `expr = value` at the start '
                    'of the thinking: put as text, or steered through --channel (a fixed computation is computed by software, 2026-11-12)')
     r.add_argument('--think-only', action='store_true',

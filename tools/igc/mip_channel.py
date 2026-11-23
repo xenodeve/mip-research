@@ -1,15 +1,18 @@
 """mip_channel.py: the MIP service the llama.cpp shim streams every token to (token channel design, 2026-11-12).
 
-One loopback socket per server; one JSON object a line. On connect the service sends `{"t":"hello","triggers":[ids],"think_close":id}`.
+One loopback socket per server; one JSON object a line. On connect the service sends
+`{"t":"hello","triggers":[ids],"think_close":id,"number_start":[ids]}` (number_start: the tokens that start a number, for soft plans).
 The shim sends `open` (mip_id, slot, the request's prompt tokens), `tok` (each token accepted), and `ask` (slot, seq) after a trigger token
-(seq >= 1) and once at the first sample of a request (seq 0); the service answers each ask with `{"t":"plan","slot","seq","dag","after_ban"}`
-(`dag` null for nothing to steer). The driver registers each request's mip_id with its Rollout and Planner before posting it.
+(seq >= 1) and once at the first sample of a request (seq 0); the service answers each ask with
+`{"t":"plan","slot","seq","dag","after_ban","soft"}` (`dag` null for nothing to steer; `soft` the DAG nodes still before the value's
+first character). At a soft node the shim bans only the number_start tokens the node does not allow; any other token ends the plan
+unsteered, counted `declined` (a word after `is`). The driver registers each request's mip_id with its Rollout and Planner before posting it.
 
 seq 0: the rest of a value a previous request of the same answer ended inside (read against the answer's text, not the shim's count), or
 the fixed-question line when the answer has no text yet, else nothing. seq >= 1: Planner.on_trigger on the answer's text so far, in the
 thinking only. Each plan is recorded on the Rollout as an event `steered value` (expr, value, at, done).
 
-ChannelService(triggers, think_close, pieces, tokenizer, host='127.0.0.1', port=0).start() -> port; register(mip_id, rollout, planner);
+ChannelService(triggers, think_close, pieces, tokenizer, host='127.0.0.1', port=0, number_start=()).start() -> port; register(mip_id, rollout, planner);
 stats() -> dict; stop()
 """
 import json
@@ -28,14 +31,15 @@ class _Answer:
 
 
 class ChannelService:
-    def __init__(self, triggers, think_close, pieces, tokenizer, host='127.0.0.1', port=0):
+    def __init__(self, triggers, think_close, pieces, tokenizer, host='127.0.0.1', port=0, number_start=()):
         self.triggers, self.think_close = sorted(set(triggers)), think_close
+        self.number_start = sorted(set(number_start))
         self.pieces, self.tok = pieces, tokenizer
         self.host, self.port = host, port
         self.lock = threading.Lock()
         self.ids = {}       # mip_id -> (rollout, planner)
         self.answers = {}   # id(rollout) -> _Answer
-        self.counts = dict(asks=0, plans=0, steered=0, dropped=0)
+        self.counts = dict(asks=0, plans=0, steered=0, dropped=0, declined=0)
         self.server = None
         self.conns = []     # live connections: stop() closes them, as a service that dies does
 
@@ -89,7 +93,7 @@ class ChannelService:
             with out_lock:
                 f.write(json.dumps(m, separators=(',', ':')) + '\n')
                 f.flush()
-        send(dict(t='hello', triggers=self.triggers, think_close=self.think_close))
+        send(dict(t='hello', triggers=self.triggers, think_close=self.think_close, number_start=self.number_start))
         slots = {}   # slot -> {'mip_id', 'new': [tokens]}
         try:
             for line in f:
@@ -105,7 +109,7 @@ class ChannelService:
                 elif t == 'ask':
                     plan = self._ask(slots.get(m['slot']), m['seq'])
                     send(dict(t='plan', slot=m['slot'], seq=m['seq'], dag=plan.dag.to_json() if plan else None,
-                              after_ban=plan.after_ban if plan else []))
+                              after_ban=plan.after_ban if plan else [], soft=list(plan.soft) if plan else []))
         except (OSError, ValueError):
             pass
         finally:
@@ -163,7 +167,7 @@ class ChannelService:
         at = len(prefix)
         a.plan, a.at, a.node, a.prefix = plan, at, 0, list(prefix)
         a.event = dict(kind='steered value', expr=plan.expr[:200], value=plan.value, what=plan.kind, at=at, done=False,
-                       slot=s.get('slot'), seq=seq)
+                       slot=s.get('slot'), seq=seq, soft=bool(plan.soft))
         rollout.events.append(a.event)
         self.counts['plans'] += 1
 
@@ -188,7 +192,7 @@ class ChannelService:
             self._drop(a)
             return None
         a.node = 0
-        a.plan = Plan(rest, dag, a.plan.kind, a.plan.after_ban, a.plan.expr, a.plan.value)
+        a.plan = Plan(rest, dag, a.plan.kind, a.plan.after_ban, a.plan.expr, a.plan.value)   # a value begun is no longer soft
         a.at = len(rollout.out)
         return a.plan
 
@@ -198,7 +202,9 @@ class ChannelService:
             if a is None or a.plan is None:
                 return
             nxt = a.plan.dag.step(a.node, token)
-            if nxt is None:
+            if nxt is None and a.node in a.plan.soft:
+                self._decline(a)   # a soft plan: the model wrote a word, not a number; nothing was steered
+            elif nxt is None:
                 self._drop(a)
             elif nxt == a.plan.dag.end:
                 self._finish(a)
@@ -210,6 +216,12 @@ class ChannelService:
             a.event['done'] = True
         a.plan, a.event = None, None
         self.counts['steered'] += 1
+
+    def _decline(self, a):
+        if a.event is not None:
+            a.event['declined'] = True
+        a.plan, a.event = None, None
+        self.counts['declined'] += 1
 
     def _drop(self, a):
         if a.event is not None:
