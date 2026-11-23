@@ -28,6 +28,9 @@ The rules agents miss most, all in full in `AGENTS.md`:
    occur; state the case without the set's wording, build the detector from that statement, test it on wordings and sets it was not
    written from, count distinct questions, and measure on rows it was not built from ([failures](docs/failures.md)).
 4. **Qwen3.5-4B first,** until the system is settled, then other models.
+4b. **Narrow coverage is still coverage** (2026-11-24): a mechanism that reaches one kind of case is still built, because the
+   case occurs in mathematics. Small reach is never the reason to drop it. Build it from the case's statement and report its
+   reach per family.
 5. **Full context, sampled.** Never `--max-tokens`; T 0.6 with two or more seeds; vLLM runs are not paired across runs (#21), and the engine's
    repeat (49/49) was measured greedy only.
 6. **Test with the smallest run that answers the question:** first pass, then only the misses the feature can reach, then the

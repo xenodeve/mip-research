@@ -56,6 +56,10 @@ bare `#N` written before 2026-11-08 means Strata-xeno #N; read it through the ma
   coming; the hidden-state probes see a calculation before its first token. Full effect needs them combined, not one picked as
   best. **Not yet used:** the reading of the drafter (MTP draft) as a signal (the engine only drops drafts after a put), and the
   MoE router live (offline only: 83 % at k = 2 on Qwen3.6); the router is the next step, with the move to Qwen3.6-35B-A3B.
+- **Narrow coverage is still coverage** (developer, 2026-11-24): mathematics has many branches and the aim is to cover as many as
+  possible. A mechanism that reaches only one kind of case (one family, a small denominator) is still built, because the case
+  can occur and it is mathematics. Small reach is never the reason to drop it. It is still built from the case's statement, not
+  from the set's rows, and its reach is reported per family.
 - **A detector is judged inside its own condition** (developer, 2026-11-10). Silence on a case that is not its condition is not a
   miss (the question reader is for questions that state a computation). Each detector reports coverage inside its condition,
   precision from a stratified read sample, and fires outside it (0 for a detector that puts text); the set is judged by the union.
