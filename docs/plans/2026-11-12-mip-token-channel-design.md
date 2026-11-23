@@ -308,6 +308,45 @@ the model's code once (`Fraction(-171, 2221234)`); the loop there was a choice o
 The smoke found one bug, fixed before the full run: the driver reads the steered backticks as a block opening (phase `peek`) and ends
 the request, and the plan's `python` was dropped (`ac55254`: the service resumes a fence plan in `peek`).
 
+**Live run** (the same three arms; 5 development rows (`div_big-2783`, `div_big-4138`, `mixed_longer-9937`, `mul_div_longer-9977`,
+`simplify_surd-9937`) x 2 seeds, 4 answers in flight per server, KV pool 131,072 (arm A's resumed at 393,216 after its four long answers
+filled it); 9.0 compute units). Gate 3: every steered value right in every arm (A 1,345, B 2,112, C 1,960 checked; 1-3 inline values per
+arm unread by the checker, as before). Per mechanism in B: `\equiv` 4 steered; value words 13, all declined (the model wrote a word);
+`--suppress-wrong` 106 (100 written as steered, 1 declined, 5 in text a loop close later cut). In C the fence was steered 17 times and the
+model ran 14 blocks. Right: A 8 / 10, B 9 / 10, C 7 / 10, **no result**: with 4 answers in flight the texts of a pair part within the first
+47-1,599 characters, before any act of the tested flag (B's first act at character 2,065 or later, C's at 1,123 or later), so all 3 B-A
+and the 1 C-A pairs where one arm alone is right are path noise. Seeded sampling repeats on llama.cpp only when a server decodes one
+answer at a time (the smoke: identical); a batch of several answers changes the numbers. **A paired test of a flag on llama.cpp
+therefore runs one answer per server**, or forks at the act. Gate 3 counts 4 of C's inline values as `TEXT DIFFERS`: values steered
+into text that `--loop-block`'s cut later removed, a gap in the checker (it knows a loop close's cut, not this one), not a wrong value.
+
+**สรุปภาษาไทย (Phase 2-4, 2026-11-23)**
+
+- **นับจาก records:** ใน 144 คำตอบ จุดคำนวณที่ software อ่านได้ 28,587 จุด อยู่หลัง `=` 93.6%, `\approx` 3.4%, คำบอกค่า 2.4%,
+  ลูกศร 0.4%, `\equiv` 0.1% ในจุดที่เป็นคำและลูกศร มีการบอกค่าจริงราวหนึ่งในสามและครึ่งหนึ่งตามลำดับ
+- **สิ่งที่สร้าง:**
+  - `--relation-put`: หลัง `\equiv` ใช้เศษ mod หลังคำบอกค่าใช้ค่าจากตัวอ่าน `=` พร้อมกฎปฏิเสธเดิมทุกข้อ
+  - `--suppress-wrong`: ที่ `=` ซึ่ง echo guard ปล่อยให้ model เขียนเอง
+  - ทั้งสองตัวเป็น soft plan คือ ถ้า model เขียนตัวเลขต้องเป็นค่าที่ถูก ถ้าเขียนคำก็เขียนได้อิสระ
+  - `--loop-block`: ตัด loop แล้ว steer เฉพาะ fence ของ code block ไม่มีคำแนะนำ รันโค้ดของ model จึงทดสอบบน VM เท่านั้น
+- **ไม่อ่านลูกศร:** ลูกศรไม่ได้หมายถึงเท่ากับ อาจเป็นหลักของผลหาร การยืม หรือผลที่ตามมา
+- **กรณีที่ "is" ไม่ได้หมายถึงค่าของนิพจน์:**
+  - นิพจน์ที่เป็นกรรมของบุพบท เช่น `the coefficient of √108 is`
+  - การหารที่ไม่ลงตัว เพราะอาจหมายถึงส่วนจำนวนเต็ม (`16/5 is 3`)
+- **Simulation:** soft plan 845 ครั้ง ค่าถูกทุกค่า อ่านทุกจุดที่จะเปลี่ยนข้อความของ model ครบ
+- **P13:** ในคำตอบยาว token ราว 70% อยู่หลังจุดที่บรรทัดหนึ่งถูกเขียนซ้ำเป็นครั้งที่ 3
+- **Smoke บน Colab L4:**
+  - ถูกทุก arm และค่าถูกทุกค่า
+  - A กับ B เขียน token เหมือนกันทุกตัว แสดงว่า llama.cpp ที่ใช้ seed เดียวกันให้ผลซ้ำได้ จับคู่เทียบได้ตรง ๆ
+  - พบ bug ของ fence ใน `--loop-block` และแก้แล้วก่อนรันเต็ม
+- **รันเต็ม** (5 แถว × 2 seed, server ละ 4 คำตอบพร้อมกัน, ใช้ 9.0 CU):
+  - ค่าที่ steer ถูกทุกค่าในทุก arm
+  - B: `\equiv` steer 4 ครั้ง; คำบอกค่า 13 ครั้ง model เขียนคำทุกครั้ง; `--suppress-wrong` 106 ครั้ง
+  - C: steer fence 17 ครั้ง model รันโค้ด 14 ครั้ง
+  - ตอบถูก A 8, B 9, C 7 จาก 10 **ยังสรุปไม่ได้**: เมื่อ server รันหลายคำตอบพร้อมกัน ข้อความของแต่ละคู่แยกกันตั้งแต่ไม่กี่ร้อยตัวอักษรแรก
+    ก่อนที่กลไกจะทำงาน คู่ที่ต่างกันทุกคู่จึงเป็น path noise
+  - ข้อสรุป: การเทียบแบบจับคู่บน llama.cpp ต้องให้ server ละหนึ่งคำตอบ หรือ fork ที่จุดที่กลไกทำงาน
+
 ## Coverage of every open item
 
 | Item | Where it is taken | Note |
