@@ -30,31 +30,36 @@ git rev-parse HEAD > "$OUT/commit" 2>/dev/null || cat BUNDLE_COMMIT > "$OUT/comm
 NP=$((LIVE + 1))
 F="--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close --answer-close --early-cycle --shape-cap 1024 --cover-cap 32768"
 FIX="--think-only --question-quote --approx-put --answer-rewind 2 --letter-count --question-line --long-value"
-declare -A EXTRA=([a]="" [b]="--relation-put --suppress-wrong" [c]="--execute --loop-block")
-declare -A PORT=([a]=8093 [b]=8193 [c]=8293)
+# ARMS: the arms to run, one patched server each (default a b c). An arm's flags beyond A: EXTRA_<arm> (a2 = A again: the A/A arm that
+# measures the noise floor; on llama.cpp seeded sampling repeats only at one answer per server, so a paired run sets LIVE=1)
+ARMS="${ARMS:-a b c}"
+declare -A EXTRA=([a]="" [a2]="" [b]="--relation-put --suppress-wrong" [c]="--execute --loop-block")
+for arm in $ARMS; do v="EXTRA_$arm"; [ -n "${!v:-}" ] && EXTRA[$arm]="${!v}"; done
+declare -A PORT=()
+i=0; for arm in $ARMS; do PORT[$arm]=$((8093 + 100 * i)); i=$((i + 1)); done
 {
   echo "label 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4"
   echo "server $SRV $(sha256sum "$SRV" | cut -c1-16) gguf $GGUF np $NP -c $CTX -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2"
   nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
   echo "mode $MODE rows $(wc -l < "$OUT/rows.jsonl") samples $SAMPLES live $LIVE"
-  for arm in a b c; do echo "arm $arm: $F $FIX --channel ${EXTRA[$arm]}"; done
+  for arm in $ARMS; do echo "arm $arm: $F $FIX --channel ${EXTRA[$arm]}"; done
 } > "$OUT/setup"
 cat "$OUT/setup"
 PIDS=()
-for arm in a b c; do
+for arm in $ARMS; do
   p=${PORT[$arm]}
   MIP_CHANNEL=127.0.0.1:$((p + 2)) "$SRV" -m "$GGUF" -ngl 999 -c "$CTX" -np "$NP" -kvu -fa on -ctk q8_0 -ctv q8_0 \
     --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port "$p" --no-webui > "$OUT/llama-$arm.log" 2>&1 &
   PIDS+=($!)
 done
-for arm in a b c; do
+for arm in $ARMS; do
   p=${PORT[$arm]}
   for i in $(seq 1 120); do curl -s -m 2 "http://127.0.0.1:$p/health" | grep -q ok && break; sleep 2; done
   curl -s -m 2 "http://127.0.0.1:$p/health" | grep -q ok || { echo "server $arm did not start"; tail -20 "$OUT/llama-$arm.log"; kill "${PIDS[@]}"; exit 2; }
 done
 echo "servers up"; nvidia-smi --query-gpu=memory.used --format=csv,noheader
 RUNS=()
-for arm in a b c; do
+for arm in $ARMS; do
   p=${PORT[$arm]}
   python3 tools/igc/tir4b.py run --model "$TOK" --server "http://127.0.0.1:$p" --rows "$OUT/rows.jsonl" --samples $SAMPLES --seed 1 --ids \
     --live "$LIVE" ${RESUME:+--resume} --out "$OUT/$arm" $F $FIX --channel --channel-port $((p + 2)) ${EXTRA[$arm]} > "$OUT/$arm.log" 2>&1 &
@@ -63,12 +68,12 @@ done
 wait "${RUNS[@]}"
 kill "${PIDS[@]}" 2>/dev/null
 wait 2>/dev/null
-for arm in a b c; do
+for arm in $ARMS; do
   echo "$arm $(cat "$OUT/$arm/report.json" 2>/dev/null)"
   echo "  no plan in time: $(grep -c 'mip-channel: no plan' "$OUT/llama-$arm.log")"
 done
-GATE3_TOKENIZER="$TOK" GATE3_LOG="$OUT/llama-a.log" python3 scripts/pc/gate3_values.py "$OUT/a" > "$OUT/gate3-a.log" 2>&1; tail -3 "$OUT/gate3-a.log"
-GATE3_TOKENIZER="$TOK" GATE3_LOG="$OUT/llama-b.log" python3 scripts/pc/gate3_values.py "$OUT/b" > "$OUT/gate3-b.log" 2>&1; tail -3 "$OUT/gate3-b.log"
-GATE3_TOKENIZER="$TOK" GATE3_LOG="$OUT/llama-c.log" python3 scripts/pc/gate3_values.py "$OUT/c" > "$OUT/gate3-c.log" 2>&1; tail -3 "$OUT/gate3-c.log"
+for arm in $ARMS; do
+  GATE3_TOKENIZER="$TOK" GATE3_LOG="$OUT/llama-$arm.log" python3 scripts/pc/gate3_values.py "$OUT/$arm" > "$OUT/gate3-$arm.log" 2>&1; tail -3 "$OUT/gate3-$arm.log"
+done
 tar czf "$OUT.tar.gz" -C "$(dirname "$OUT")" "$(basename "$OUT")"
 echo "CHANNEL_P24_DONE $OUT.tar.gz"
