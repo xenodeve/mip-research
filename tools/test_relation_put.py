@@ -46,7 +46,7 @@ class RelationValueTests(unittest.TestCase):
 
     def test_a_word_about_a_phrase_is_not_a_relation_of_a_value(self):
         for t in ('The answer is', 'So 12 apples is', 'this is', 'x + 1 is', 'So the coefficient of $\\sqrt{108}$ is',
-                  'So the digit at $10^{-5}$ is', 'the remainder of $17 \\div 5$ is'):
+                  'So the digit at $10^{-5}$ is', 'the remainder of $17 \\div 5$ is', 'So 16/5 is'):
             self.assertIsNone(plan(t), t)
         self.assertIsNone(word_before('The answer is'))
 

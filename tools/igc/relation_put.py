@@ -93,6 +93,16 @@ def subject_of_word(head, expr):
     return not _OBJECT_OF.search(lead)
 
 
+def uneven_quotient(expr):
+    """True for one integer divided by another that does not come out (`16/5`, `112 \\div 5934`): after a word its value has two
+    readings, the exact one and the whole part (`16/5 is 3`, round 9's survey `scripts/pc/no_equals_survey.py`)."""
+    from tools.igc.mathexpr import evaluate, simple_quotient
+    if not simple_quotient(expr):
+        return False
+    v = evaluate(expr)
+    return v is not None and v.denominator != 1
+
+
 def number_start(pieces):
     """Token ids whose text, after leading spaces, starts a number: a digit, or a minus sign alone or before a digit."""
     out = set()

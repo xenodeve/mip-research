@@ -86,9 +86,11 @@ class Planner:
                 if got is None:
                     return None
                 expr, value = got[0], got[1]
-                from tools.igc.relation_put import subject_of_word
+                from tools.igc.relation_put import subject_of_word, uneven_quotient
                 if not subject_of_word(head, expr):
                     return None   # `the coefficient of $\sqrt{108}$ is`: the sentence is about something else, not this value
+                if uneven_quotient(expr) and 'rem' not in value:
+                    return None   # `16/5 is 3`: in words an uneven quotient is read as its whole part too; only `q rem r` is true both ways
                 return self._plan(f' {value}', 'relation value (word)', self._join_ban(value), expr, value, soft=True)
         return None
 
