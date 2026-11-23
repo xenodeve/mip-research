@@ -255,23 +255,76 @@ in-process on the A100) and Strata-xeno through the same plan format.
   fixed-question line as text (to tell the question line from the channel), and a frozen set. The next channel arm turns on
   `--approx-put` and `--letter-count` as round 10's arm B planned, each counted apart.
 
+## Phases 2-4 (2026-11-23): built, replayed, smoke-tested
+
+The developer, 2026-11-23: build phases 2-4, then test; and, on the census below, "another model may write more of its values where `=`
+does not catch them; no overfitting to Qwen's habits". So every relation is read by what the relation means, not by how often this
+model writes it.
+
+**Census first** (`scripts/pc/stream_census.py` over the 144 answers of `results/token-channel` dev1, dev2, miss1, both arms; 4B NVFP4 W4A8 ·
+llama.cpp · PC layer; development rows). Of 28,587 places where the thinking writes a relation after an expression software reads,
+`=` is 93.6 %, `\approx` 3.4 % (taken by `--approx-put`), value words (`is`, `equals`, `gives`) 2.4 %, arrows 0.4 %, `\equiv` 0.1 %. Read
+by hand, about a third of the word places and half the arrow places state a value; the rest are prose (`is incorrect`). Numeric `=`
+places whose expression software cannot read: 590 of 13,084 (4.5 %), most of them refused rightly by the General Style (a sign after an
+operator, `\cot^{-1}` conventions, a lone surd). `=` places the echo guard leaves to the model: 277 of 14,725.
+
+**What was built** (commit `aff1ff7` and after; flags need `--channel`):
+
+| Flag | Where | What is steered | Kind |
+|---|---|---|---|
+| `--relation-put` | after `\equiv` / `≡` | the least non-negative residue of the expression, modulo the one modulus the last 6 lines name (`\pmod{m}`, `(mod m)`, `mod m`); none named, or two different, and nothing | soft |
+| `--relation-put` | after `is`, `equals`, `gives`, `makes`, `yields`, `becomes` right after an expression | the `=` reader's own value there (`Rollout.put_value`: the General Style form and every refusal); not when the expression is a preposition's object (`the coefficient of $\sqrt{108}$ is`), not an uneven quotient unless the form is `q rem r` (`16/5 is 3` is its whole part) | soft |
+| `--suppress-wrong` | an `=` the echo guard leaves to the model | the `=` reader's value (a cut value `...` excepted) | soft |
+| `--loop-block` (with `--execute`) | a thinking loop | the loop cut to one round, then only the fence `` ```python `` steered: no words (the old `--loop-hint` put a sentence); the code, its hypothesis and the reading of its output stay the model's | hard |
+
+**A soft plan** (the shim patch, the service, the planner): at the steps before the value's first character the sampler bans only the
+tokens that start another number (`number_start`, sent once in `hello`); a word or a symbol there ends the plan unsteered (`declined`),
+a number started there is software's value. This is the design's "a wrong value's tokens lowered as it is chosen" (phase 3), at places
+where a forced value would bind a word the model did not mean. Arrows are not read: they are no equality (`41815 / 5934 -> 7` a
+quotient digit, `2-8 \to 4` a borrow, `1% -> \$101` a consequence). The written long-division layout `114)62838630` joins
+`_LONG_DIVISION`, so the `=` reader gives `q rem r` inside it (`60 / 114 is 0` was the case).
+
+**Simulation gate** (`scripts/pc/soft_replay.py`: tir4b's Rollout and the planner driven token by token over the same 144 answers, as the
+shim would ask): 845 soft plans; every value checked again independently right (768 on answers that finished right, 77 on wrong; 0
+wrong, 0 unread); 0 requests refused. What the stored model wrote at each: a word (declined) 201, the same number 220, another number 33
+before any earlier difference in its answer. Each of the 33 read: the `=` echo places are the model's own rewrites of the same value
+(`84 / 30` for `168/60`), its cut decimals (`21.6666` for `65/3`, `0.666` for `2/3`) and twice a value in a sentence about its own past
+slip (`I must have thought $(-8)(-9) = 58$`): there the steered value is true but the sentence's meaning changes, which a hard `=` put
+already does today; the `\equiv` places are the model writing the next link of its chain (`\equiv 24 \times 10 + 1`), true either way;
+one word place (`112 \div 5934 is 0`) gets `0 rem 112`, true under the quotient reading. The readings that made this table (arrows, the
+preposition, the whole part, the long-division layout) came from reading the earlier replays' differences, before any live run.
+
+**P13 measured** (`scripts/pc/p13_tokens.py`; the same answers, those over 30,000 tokens: 21): a line written a third time appears after 10 % of an answer's text
+(weighted by tokens), 70 % of the tokens come after it in the thinking and 20 % in the answer. Room for an earlier loop signal; a line
+repeated three times is not always a loop (a re-check writes the same line), so this is a measurement, not a rule.
+
+**LD** (a factor search) needs nothing new: `--factor-fact` already steers its fact through the channel's queue.
+
+**Live smoke** (4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4, `scripts/colab/run_channel_p24.sh`; `div_big-2783`, 1 seed; three arms on
+three patched servers: A = round 10's CH, B = A + `--relation-put --suppress-wrong`, C = A + `--execute --loop-block`): all right; gate
+3 passes on every arm (359, 361, 360 values right); no ask missed its plan. B's two soft plans were both declined and B wrote **the same
+25,454 tokens as A**: seeded sampling on llama.cpp repeats across servers, so A and B pair token for token until a plan acts. C ran
+the model's code once (`Fraction(-171, 2221234)`); the loop there was a choice of form (fraction or decimal), which code cannot settle.
+The smoke found one bug, fixed before the full run: the driver reads the steered backticks as a block opening (phase `peek`) and ends
+the request, and the plan's `python` was dropped (`ac55254`: the service resumes a fence plan in `peek`).
+
 ## Coverage of every open item
 
 | Item | Where it is taken | Note |
 |---|---|---|
-| P13 long loops with the right closing value | phase 3 | measure first |
+| P13 long loops with the right closing value | phase 3 | measured 2026-11-23 (Phases 2-4 above): 70 % of a long answer's tokens come after a line's third writing; no rule yet |
 | L7 / P12 close too early | phase 3 | the extraction rule above: no correcting the extracted value |
 | LA confirm line | phase 3 | a line of text is a hint: out under "no hints"; the close stays |
-| LD factor search | phase 3 | the gcd only as a local fact at the model's own divisions |
+| LD factor search | phase 3 | the gcd only as a local fact at the model's own divisions; `--factor-fact` steers it through the channel's queue already |
 | D1 question reader off | phase 2 | the fixed-question exception |
-| D2, D3, D4, D14, D16 | phase 2 | |
-| I3 the model writes ` (exact)` after its own wrong value | phase 3 (wrong-value suppression) | |
+| D2, D3, D4, D14, D16 | phase 2 | 2026-11-23: D3 `\equiv` built (`--relation-put`); D2's echo places get a soft plan (`--suppress-wrong`); D4 measured 4.5 % of numeric `=`, mostly refused rightly; D14, D16 not reached by the channel (an operand name, a `--check-hand` rule) |
+| I3 the model writes ` (exact)` after its own wrong value | phase 3 (wrong-value suppression) | the soft plan bans another number's start where MIP knows the value (`--suppress-wrong`, `--relation-put`) |
 | I7, I8 engine closes | phase 3 | engine (Strata) items; on llama.cpp through the anti-loop |
 | I11, S12, I15 a value given and not used | phase 1 hypothesis | not promised: a forced value leaves the same context as a put |
 | I17 closers' early closes | phase 3 | |
 | C2 ops with no work budget | phase 2 | a step bound in Python first (open question 3 of the CUDAMathBackend design) |
 | C4 no value audit on the engine path | phase 1 gate 3 | every forced value audited |
-| S1, S2 the model rarely opens a block | phase 4 | |
+| S1, S2 the model rarely opens a block | phase 4 | `--loop-block` (2026-11-23): the fence steered at a loop found, no words; runs model code, test only (the developer decides) |
 | S4, S7, S8, S10 | phase 4 | reasoning-side; the channel does not reach them by itself |
 | S16 box isolation gaps | outside the channel | a Sandbox item, kept on its own track |
 | LF, T1-T9, D17 | not taken | the model's reasoning (LF); the latent path is paused (T, D17) |
@@ -293,7 +346,7 @@ steered, then the close) gives the same text as the text arm's on 41 of 41 of ro
 writes on the quote's line is its own (no second `</think>`).
 
 **Not limited to `=` (the developer, 2026-11-13: MIP reads the stream in real time, so values and other reasoning can be caught without
-`=`).** Open, not built. Found so far: (1) the shim takes a plan only for an ask it sent (a trigger token or a request's first sample;
+`=`).** Built 2026-11-23 for `\equiv` and the value words, as soft plans (Phases 2-4 above); arrows stay unread. Found before that: (1) the shim takes a plan only for an ask it sent (a trigger token or a request's first sample;
 triggers go out once per server in `hello`), so a plan at a place with no trigger needs more triggers (each ask decodes the answer under
 one lock) or a shim change (a plan the service pushes, taken at the next sample), which reopens gates 1 and 2; (2) a survey of round 9's
 `<expression> is / -> / \to / gives <number>` (`scripts/pc/no_equals_survey.py`) shows those words carry other meanings in the model's

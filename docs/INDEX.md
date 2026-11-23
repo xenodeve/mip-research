@@ -106,7 +106,9 @@ The mechanisms most worth carrying over, with what each needs. Every one has its
 | Forced block + close after a print | [sandbox](sandbox.md#forced-block--close-after-a-print) | 0.508x tokens on 49 questions | engine `--igc-sandbox --igc-sandbox-after 512 --igc-sandbox-close`; off for coding |
 | Tool route (`run_python`) | [sandbox](sandbox.md#tool-route-the-models-own-run_python) | 0.71-0.81x tokens at equal right answers | engine or `external_bench --tool-loop` |
 | Predictive probes and router | [detect](detect.md#predictive-probes-and-the-moe-router) | 83-89 % seen 2 tokens ahead | wire `UnifiedDetector` into a runner; signals may only arm, the exact parse acts |
-| Token channel (llama.cpp shim + MIP service) | [inject](inject.md#token-channel---channel) | gates 1-3 pass; development rows 19 / 20 through the channel against 20 / 20 text puts (rule and API reader; the one differing pair is path noise), 2,911 steered values all right; on 16 missed rows 5,699 steered values, none wrong, no gain beyond noise (footnote); round 10 short run: 5,789 steered values, none wrong ([round 10](plans/2026-11-13-round10.md))[^r10short] | the patched llama.cpp (`third_party/llama.cpp/mip-channel.patch`), `MIP_CHANNEL`, tir4b `--channel --think-only`; phase 2 coverage next |
+| Token channel (llama.cpp shim + MIP service) | [inject](inject.md#token-channel---channel) | gates 1-3 pass; development rows 19 / 20 through the channel against 20 / 20 text puts (rule and API reader; the one differing pair is path noise), 2,911 steered values all right; on 16 missed rows 5,699 steered values, none wrong, no gain beyond noise (footnote); round 10 short run: 5,789 steered values, none wrong ([round 10](plans/2026-11-13-round10.md))[^r10short] | the patched llama.cpp (`third_party/llama.cpp/mip-channel.patch`), `MIP_CHANNEL`, tir4b `--channel --think-only`; phases 2-4 built 2026-11-23 ([design](plans/2026-11-12-mip-token-channel-design.md#phases-2-4-2026-11-23-built-replayed-smoke-tested)) |
+| Soft plans beyond `=` (`--relation-put`, `--suppress-wrong`) | [inject](inject.md#token-channel---channel) | replay: 845 soft plans over 144 development answers, every value right; live smoke on Colab L4 right in every arm | `--channel`; a number written after `\equiv`, a value word or an echoed `=` is software's value, a word stays free |
+| `--loop-block` (the Sandbox on the channel) | [design](plans/2026-11-12-mip-token-channel-design.md#phases-2-4-2026-11-23-built-replayed-smoke-tested) | live smoke: the fence steered, the model's code ran once | `--channel --execute`; runs model code: the VM only, the developer decides its use |
 | Engine closes (`in_cycle` 4,096, third-repeat close, repeat note) | [anti-loop](antiloop.md) | threshold scans of 7,000-12,000 stored runs | part of the engine build; not timed with the best-config closers |
 
 
@@ -213,6 +215,12 @@ MIP รันอยู่สองที่ ใช้กฎชุดเดีย
   ผ่าน channel ได้ 19 / 20 ส่วน put ข้อความได้ 20 / 20 (ทั้งตามกฎและ API reader) คู่ที่ต่างกันคู่เดียวเป็น path noise และค่าที่บังคับลงไปถูกทั้ง 2,911 ค่า
   บน 16 ข้อที่โมเดลเคยพลาด บังคับไป 5,699 ค่า ไม่มีค่าไหนผิด ส่วนจำนวนข้อที่ตอบถูกยังไม่ต่างจาก put ข้อความเกินระดับ noise (อยู่ในหมายเหตุ)
   รอบ 10 ชุดสั้น: ค่าที่ steer 5,789 ค่าไม่มีค่าไหนผิด ([รอบ 10](plans/2026-11-13-round10.md)) คะแนนอยู่ในหมายเหตุ เพราะเป็นข้อที่คัดมาว่ากลไกเข้าถึงได้
+- **Soft plan นอก `=` (`--relation-put`, `--suppress-wrong`, 2026-11-23):** หลัง `\equiv` ใช้เศษ mod ของ modulus ที่ระบุไว้ใกล้ ๆ หลังคำบอกค่า
+  (`is`, `equals`, `gives`) ใช้ค่าจากตัวอ่าน `=` และใช้ค่าเดียวกันที่ `=` ซึ่ง echo guard ปล่อยให้ model เขียนเอง ถ้า model เขียนตัวเลขต้องเป็นค่าที่ถูก
+  ถ้าเขียนคำก็เขียนได้อิสระ ไม่อ่านลูกศรเพราะลูกศรไม่ได้หมายถึงเท่ากับ replay บน 144 คำตอบ: soft plan 845 ครั้ง ค่าถูกทุกค่า
+  ([design](plans/2026-11-12-mip-token-channel-design.md#phases-2-4-2026-11-23-built-replayed-smoke-tested))
+- **`--loop-block` (Sandbox ผ่าน channel):** เมื่อส่วนคิดติด loop ตัด loop แล้ว steer เฉพาะ fence ของ code block ไม่มีคำแนะนำ รันโค้ดของ model
+  จึงใช้ได้บน VM เท่านั้น และคุณเป็นผู้ตัดสินว่าจะนำไปใช้หรือไม่
 
 [^th-port]: หมายเหตุ: เกณฑ์ของตัวปิดตั้งจาก trace ของ Qwen3.5-4B บน vLLM ยังไม่เคยรันบน engine และ vLLM ไม่ให้ผลซ้ำแบบ token ต่อ token
     ข้ามรอบ (mip-research#21) ส่วน engine ของ Strata บน A100 ให้ผลซ้ำ 49/49 ตอนรันแบบ greedy (Strata-xeno#283) แต่ยังไม่ได้วัดว่ารันแบบ sampled

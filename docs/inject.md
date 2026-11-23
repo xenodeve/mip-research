@@ -255,6 +255,14 @@ from its text, is true only in that unit); 34 sat in looping text the loop close
 difference beyond noise (A vs CH 2 / 0, A vs B 3 / 2). 5,789 values steered, none wrong (gate 3). An exact value too long to be a step
 (`1.01^{30} =`) is put cut to 10 significant digits with `...` under its own flag, `--long-value` (off in A, so A is round 9's General).
 
+**Beyond `=`: soft plans** (2026-11-23; [design, Phases 2-4](plans/2026-11-12-mip-token-channel-design.md#phases-2-4-2026-11-23-built-replayed-smoke-tested)).
+`--relation-put` steers the residue after `\equiv` (modulo the one modulus named nearby) and the `=` reader's own value after a value
+word (`is`, `equals`, `gives`) that follows an expression; `--suppress-wrong` steers the value at an `=` the echo guard leaves to the
+model. All three are soft: before the value's first character only the tokens that start another number are banned, so the model may
+still write a word there (`is incorrect`), and a number it writes is software's value. Arrows are not read (no equality: a quotient
+digit, a borrow, a consequence). Replay over 144 development answers: 845 soft plans, every value right; what each would have changed
+was read. Live (Colab L4): see the design page.
+
 [^channel]: หมายเหตุ: 20 answers on development rows find bugs; they do not measure, and A was right on all 20, so a gain could not show.
     Tokens: 259,505 through the channel against 291,156; on the 12 answers with a fixed-question line 108,060 against 163,068 (median
     7,661 against 11,031, shorter on 8 of 12), on the other 8 151,445 against 128,088 (one 81,566-token answer; median 9,857 against

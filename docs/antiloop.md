@@ -130,6 +130,9 @@ Shape cap and cover cap are not in these 48: shape cap ran on 3 rows (round 8), 
   gold-negative values **41 -> 100 of 112**; right by the rule 59 -> 64 of 200 (15 new-only, 10 old-only, p = 0.21), by the API
   reader 84 -> 94 (21 vs 11, p = 0.055). The minus is the mechanism; the accuracy change is within one probe's noise, and the
   close still cannot finish unfinished work (`stdmath-fbf10ed4#1` boxed a cross-product step). [^cue]
+- **Where the forced answers come from** (2026-11-23, live fork test on 23 forks of round 9's General traces, 4B NVFP4 W4A8 ·
+  llama.cpp · Colab L4): 86 of 92 forked answers were cut by this close, in both arms of both forks: the loop that decides these answers
+  is in the final answer (a long division written out digit by digit), which nothing in the thinking reaches. [^stage3]
 
 ## V7: early cycle (`--early-cycle`)
 
@@ -278,6 +281,15 @@ Strata-xeno xeno/mip-sandbox: include/strata/core/igc_inline.hpp:107-195. Each p
   accuracy); stuck 0 against 2. **Status:** engine only, for math. [^sbclose]
 
 ## Notes
+
+[^stage3]: หมายเหตุ: no gain beyond noise, not a result. Forks from round 9's General traces at each mechanism's own point (base and
+    treat continue the same prefix, 2 seeds; development rows; 4B NVFP4 W4A8 · llama.cpp · Colab L4, rule score, not yet through the API
+    reader): `--answer-rewind 2` 16 answers, base 6 against treat 7, pairs 2 / 1, one-sided p = 0.5; `--loop-trim` (a thinking loop's
+    repeated rounds cut before the close, every cut verbatim repetition in the replay) 30 answers, 15 against 16, pairs 5 / 4, p = 0.5,
+    and 70 % more tokens after the fork. Every pair where one arm alone is right parts at the fork point. Right -> wrong, read: two are
+    a decimal cut, not rounded (`-10710884.384615384` for `-139241497/13`), one a 15-place decimal the rule refused against a 4-place one
+    it took (`div_big-1395`, the reader's call), one a wrong value (`0.004562374`), one the model's own expansion after 43k more tokens
+    (`2633616 - 103680\sqrt{3}`). Neither flag goes forward.
 
 [^pairing]: vLLM on the A100 does not repeat an answer across runs (mip-research#21), so arms are compared as totals, and 1-2 answers
     is within run-to-run variation. The plain model is another run (`fresh-ctrl`), not part of the loop round. `loop-lcacv7` vs
