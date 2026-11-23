@@ -175,7 +175,11 @@ class ChannelService:
         """The rest of a plan a previous request of this answer ended inside, read against the answer's own text."""
         if a.plan is None:
             return None
-        if rollout.phase != 'think' or len(rollout.out) < a.at or rollout.out[:a.at] != a.prefix:
+        # a fence's plan goes on past its own backticks: the driver reads `` ``` `` as a block opening (phase `peek`, waiting for the
+        # language) and ends the request there; the plan's `python\n` is that language (the smoke of 2026-11-23 lost it and the model
+        # wrote `</think>` instead)
+        fence = a.plan.kind == 'fence open' and rollout.phase == 'peek'
+        if (rollout.phase != 'think' and not fence) or len(rollout.out) < a.at or rollout.out[:a.at] != a.prefix:
             self._drop(a)   # the driver cut or closed the text since: the value's place is gone, never steer it elsewhere
             return None
         written = self.tok.decode(rollout.out[a.at:])
