@@ -171,7 +171,9 @@ class Arm:
                  trust='cort', logit_value=0.0, suppress_recheck=0, mathbackend=False, candidate_close=False, inline_style='general',
                  no_digit_join=False, guard_progress=False, answer_close=False, loop_value=False, early_cycle=False, shape_cap=0, cover_cap=0,
                  exact_answer=False, approx_put=False, answer_rewind=0, letter_count=False, verify_gate=False, question_quote=False,
-                 channel=False, think_only=False, question_line=False, long_value=False, factor_fact=False, loop_trim=False, relation_put=False, suppress_wrong=False, loop_block=False):
+                 channel=False, think_only=False, question_line=False, long_value=False, factor_fact=False, loop_trim=False, relation_put=False, suppress_wrong=False, loop_block=False,
+                 verified_close=False):
+        self.verified_close = verified_close   # --verified-close (test only): the answer close boxes the model's own value of a fixed-computation question
         self.loop_block = loop_block   # --loop-block: under --channel with --execute, a thinking loop gets a code block's fence steered (phase 4)
         self.relation_put = relation_put   # --relation-put: under --channel, a value after `\equiv`, an arrow or `is`/`equals`/`gives` (soft; relation_put.py)
         self.suppress_wrong = suppress_wrong   # --suppress-wrong: under --channel, an `=` the echo guard leaves to the model: a number there is the value (soft)
@@ -927,6 +929,33 @@ def _holds(written, exact):
     if isinstance(exact, Fraction) or isinstance(got, Fraction):
         return isinstance(exact, Fraction) and isinstance(got, Fraction) and got == exact
     return got == exact
+
+
+_OWN_VALUE = re.compile(r'(?<![\d.])[-−]?\s*(?:\\frac\{\d+\}\{\d+\}|\d+(?:\.\d+)?(?:\s*/\s*\d+)?)(?![\d.])')
+
+
+def model_spelling(text, value):
+    """The last place `text` writes a number equal to `value` exactly (an integer, a finite decimal, `a/b`, `\\frac{a}{b}`, signed),
+    returned as written with spaces dropped, or None. A cut decimal is not the value."""
+    found = None
+    for m in _OWN_VALUE.finditer(text):
+        s = m.group(0).replace(' ', '').replace('−', '-')
+        neg = s.startswith('-')
+        body = s.lstrip('-')
+        f = re.fullmatch(r'\\frac\{(\d+)\}\{(\d+)\}', body)
+        try:
+            if f:
+                v = Fraction(int(f.group(1)), int(f.group(2)))
+            elif '/' in body:
+                a, b = body.split('/')
+                v = Fraction(int(a), int(b))
+            else:
+                v = Fraction(body)
+        except (ValueError, ZeroDivisionError):
+            continue
+        if (-v if neg else v) == value:
+            found = s
+    return found
 
 
 def spelled(value):
@@ -1709,9 +1738,18 @@ class Rollout:
         self.join_guard = False
         self.put_loop_value()
         exact = self.exact_value()
+        own = self.own_exact() if exact is None else None
         self.inject(ANSWER_CLOSE, 'answer close')
         self.events[-1].update(cut_tokens=taken)
         self.answer_closed_at = len(self.out)
+        if own is not None:
+            # --verified-close: the model wrote the question's exact value itself, then looped on another reading; the box holds the
+            # model's own spelling of it, chosen by software (counted apart)
+            self.inject('{' + own[1] + '}$.', 'verified close')
+            self.events[-1].update(expr=own[0][:200], value=own[1])
+            self.out.append(self.tok.convert_tokens_to_ids('<|im_end|>'))
+            self.done('stop')
+            return
         if exact is not None:
             # --exact-answer: the question states one computation, so the value after the cue is software's (2783#0: the cue cut `Let's
             # provide the fraction` and the model wrote `{0}`). Spelled with `{` here; the cue itself still ends before it (0e14ca1)
@@ -1729,6 +1767,17 @@ class Rollout:
                 from tools.igc.question_read import read
                 self._question = read(self.row['question'])
         return self._question
+
+    def own_exact(self):
+        """--verified-close: (the question's computation, the model's last spelling of its exact value) when the question states one fixed
+        computation (question_read.read_exact, a rational value) and the model wrote that value itself, else None."""
+        if not self.arm.verified_close or not self.row.get('question'):
+            return None
+        from tools.igc.question_read import read_exact
+        got = read_exact(self.row['question'])
+        if got is None or not isinstance(got[1], Fraction):
+            return None
+        return model_spelling(self.text(), got[1]) and (got[0], model_spelling(self.text(), got[1]))
 
     def exact_value(self):
         """--exact-answer: the question's computation and its exact value when the question states one, else None."""
@@ -2376,7 +2425,8 @@ def run(args):
               letter_count=args.letter_count, verify_gate=args.verify_gate, question_quote=args.question_quote,
               channel=args.channel, think_only=args.think_only, question_line=args.question_line,
               long_value=args.long_value, factor_fact=args.factor_fact, loop_trim=args.loop_trim,
-              relation_put=args.relation_put, suppress_wrong=args.suppress_wrong, loop_block=args.loop_block)
+              relation_put=args.relation_put, suppress_wrong=args.suppress_wrong, loop_block=args.loop_block,
+              verified_close=args.verified_close)
     if args.loop_block and not (args.channel and args.execute):
         raise SystemExit('--loop-block steers the fence of a block through the token channel and runs it: it needs --channel and --execute')
     if (args.relation_put or args.suppress_wrong) and not args.channel:
@@ -2622,6 +2672,9 @@ def main(argv=None):
     r.add_argument('--execute', action='store_true')
     r.add_argument('--close-fit', action='store_true')
     r.add_argument('--loop-close', action='store_true')
+    r.add_argument('--verified-close', action='store_true', help='test only (developer, 2026-11-24): when the answer close cuts a loop '
+                   'and the question is one fixed computation, the box holds the value the model itself wrote that equals the '
+                   'computation, in its own spelling; counted apart as answers whose box software chose')
     r.add_argument('--exact-answer', action='store_true', help="when the question states one computation, the answer's box holds its exact "
                    'value: the answer-close cue ends with it, and a rounded, cut or integer-part box of it is rewritten')
     r.add_argument('--approx-put', action='store_true', help='after `X \\approx` (or `≈`) where X is arithmetic, put X to 10 significant '
