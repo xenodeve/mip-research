@@ -26,6 +26,8 @@ if [ "$MODE" = smoke ]; then
 else
   cp "$ROWS" "$OUT/rows.jsonl"; SAMPLES=2
 fi
+# SPLIT=1: the arms are one arm run in parts (the same flags), each server taking every Nth row, so one arm runs at the speed of N servers
+SPLIT="${SPLIT:-0}"
 git rev-parse HEAD > "$OUT/commit" 2>/dev/null || cat BUNDLE_COMMIT > "$OUT/commit" 2>/dev/null || true
 NP=$((LIVE + 1))
 F="--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close --answer-close --early-cycle --shape-cap 1024 --cover-cap 32768"
@@ -33,7 +35,7 @@ FIX="--think-only --question-quote --approx-put --answer-rewind 2 --letter-count
 # ARMS: the arms to run, one patched server each (default a b c). An arm's flags beyond A: EXTRA_<arm> (a2 = A again: the A/A arm that
 # measures the noise floor; on llama.cpp seeded sampling repeats only at one answer per server, so a paired run sets LIVE=1)
 ARMS="${ARMS:-a b c}"
-declare -A EXTRA=([a]="" [a2]="" [b]="--relation-put --suppress-wrong" [c]="--execute --loop-block")
+declare -A EXTRA=([a]="" [a2]="" [a3]="" [b]="--relation-put --suppress-wrong" [c]="--execute --loop-block")
 for arm in $ARMS; do v="EXTRA_$arm"; [ -n "${!v:-}" ] && EXTRA[$arm]="${!v}"; done
 declare -A PORT=()
 i=0; for arm in $ARMS; do PORT[$arm]=$((8093 + 100 * i)); i=$((i + 1)); done
@@ -59,9 +61,13 @@ for arm in $ARMS; do
 done
 echo "servers up"; nvidia-smi --query-gpu=memory.used --format=csv,noheader
 RUNS=()
+n=$(echo $ARMS | wc -w); k=0
 for arm in $ARMS; do
   p=${PORT[$arm]}
-  python3 tools/igc/tir4b.py run --model "$TOK" --server "http://127.0.0.1:$p" --rows "$OUT/rows.jsonl" --samples $SAMPLES --seed 1 --ids \
+  rows="$OUT/rows.jsonl"
+  if [ "$SPLIT" = 1 ]; then rows="$OUT/rows-$arm.jsonl"; awk -v n="$n" -v k="$k" '(NR - 1) % n == k' "$OUT/rows.jsonl" > "$rows"; fi
+  k=$((k + 1))
+  python3 tools/igc/tir4b.py run --model "$TOK" --server "http://127.0.0.1:$p" --rows "$rows" --samples $SAMPLES --seed 1 --ids \
     --live "$LIVE" ${RESUME:+--resume} --out "$OUT/$arm" $F $FIX --channel --channel-port $((p + 2)) ${EXTRA[$arm]} > "$OUT/$arm.log" 2>&1 &
   RUNS+=($!)
 done
