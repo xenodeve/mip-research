@@ -331,6 +331,10 @@ The docs in this repo are what agents and the project act on, so they are kept c
 - **The engine reimplements, this repo is the reference** (2026-11-08): rules, forms, refusals and thresholds live here as code,
   data and golden tests; Strata's C++ must pass the same tests.
 - **`AGENTS.md` and `CLAUDE.md` mirror each other:** a rule added to one goes into the other in the same commit.
+- **A Fable session spawns subagents as Opus or Sonnet only, never as Fable** (developer, 2026-11-25: "we do not need Fable for the
+  work"). When the main session runs on a Fable model, every subagent is started with an explicit `model: opus` or `model: sonnet`;
+  never left to inherit, and never a fork (a fork always runs on the parent's model). The main session keeps the merging, the review
+  of every diff and the decisions.
 
 ## Tests
 
