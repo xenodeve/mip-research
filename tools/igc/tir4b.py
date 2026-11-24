@@ -2141,15 +2141,20 @@ class Rollout:
             self.phase = 'think'
 
     def record(self, right):
+        from tools.igc.answer_class import classify_answer
         text = self.text()
         runs = [e for e in self.events if e['kind'] == 'output']
-        return dict(id=self.row['id'], suite=self.row['suite'], answer=self.row['answer'], sample=self.sample, seed=self.seed, text=text,
-                    right=right(self.row, text if self.thinking else CLOSE + text), finish=self.finish, tokens=self.model_tokens(), injected=len(self.out) - self.model_tokens(),
-                    prompt_tokens=len(self.prompt), thinking_tokens=self.thought, seconds=self.seconds, events=self.events,
-                    runs=len(runs), runs_by_model=sum(e['by'] == 'model' for e in runs), runs_forced=sum(e['by'] == 'forced' for e in runs),
-                    runs_by_tool=sum(e['by'] in ('tool', 'tool in thinking') for e in runs),
-                    inline_values=sum(e['kind'] == 'inline value' for e in self.events), loop_nudges=self.loop_nudges, echo_skips=self.echo_skips, joins_held=self.joins_held, early_cycles=self.early_cycles, shape_loops=self.shape_loops, cover_loops=self.cover_loops,
-                    detect=self.dcount, first_run_at=runs[0]['model_tokens'] if runs else None, tool_seconds=round(sum(e['seconds'] for e in runs), 3))
+        rec = dict(id=self.row['id'], suite=self.row['suite'], answer=self.row['answer'], sample=self.sample, seed=self.seed, text=text,
+                   right=right(self.row, text if self.thinking else CLOSE + text), finish=self.finish, tokens=self.model_tokens(),
+                   injected=len(self.out) - self.model_tokens(), prompt_tokens=len(self.prompt), thinking_tokens=self.thought,
+                   seconds=self.seconds, events=self.events,
+                   runs=len(runs), runs_by_model=sum(e['by'] == 'model' for e in runs), runs_forced=sum(e['by'] == 'forced' for e in runs),
+                   runs_by_tool=sum(e['by'] in ('tool', 'tool in thinking') for e in runs),
+                   inline_values=sum(e['kind'] == 'inline value' for e in self.events), loop_nudges=self.loop_nudges, echo_skips=self.echo_skips,
+                   joins_held=self.joins_held, early_cycles=self.early_cycles, shape_loops=self.shape_loops, cover_loops=self.cover_loops,
+                   detect=self.dcount, first_run_at=runs[0]['model_tokens'] if runs else None, tool_seconds=round(sum(e['seconds'] for e in runs), 3))
+        rec['answer_class'] = classify_answer(rec)
+        return rec
 
 
 def kv_tokens(llm):
@@ -2730,7 +2735,9 @@ def run(args):
     save(last=True)
     records = kept + [r.record(right) for r in rollouts]
     extra_report = dict(channel=channel_stats) if channel_stats else {}
+    from tools.igc.answer_class import summarize_classes   # I7: three classes of answer, never pooled
     from tools.igc.detect_report import run_report   # D5: every detector and put / steer mechanism of the arm, counted
+    extra_report['by_class'] = summarize_classes(records)
     extra_report['detectors'] = run_report(arm, records, channel_stats or None, stream_stats or None, flags=vars(args))
     (out / 'report.json').write_text(json.dumps(dict(rows=len(rows), samples=args.samples, answers=len(records), right=sum(r['right'] for r in records),
                                                       tokens=sum(r['tokens'] for r in records), seconds=round(time.monotonic() - began, 1),
