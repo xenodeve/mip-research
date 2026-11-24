@@ -76,7 +76,7 @@ _WORDS = {r'\times': MUL, r'\cdot': MUL, r'\ast': MUL, r'\div': DIV, r'\frac': '
           r'\%': '%', r'\lparen': '(', r'\rparen': ')',   # not `\{ \}`: a set (`\{2\} \times \{2\}` got 4 put in, #306)
           r'\bmod': 'mod', r'\mod': 'mod', r'\pmod': 'pmod', r'\lvert': 'abs', r'\rvert': 'abs', r'\vert': 'abs',
           r'\lfloor': 'lfloor', r'\rfloor': 'rfloor', r'\lceil': 'lceil', r'\rceil': 'rceil', r'\binom': 'binom', r'\dbinom': 'binom',
-          r'\tbinom': 'binom'}
+          r'\tbinom': 'binom', r'\choose': 'choose'}
 _SINGLE = {'*': MUL, '×': MUL, '·': MUL, '⋅': MUL, '∙': MUL, '/': DIV, '÷': DIV, '^': POW, '+': '+', '-': '-', '−': '-', '–': '-',
            '(': '(', ')': ')', '[': '(', ']': ')', '{': '{', '}': '}', '!': '!', '%': '%', '|': 'abs', '⌊': 'lfloor', '⌋': 'rfloor',
            '⌈': 'lceil', '⌉': 'rceil', ',': ','}
@@ -126,6 +126,8 @@ def _tokens(text):
                 raise _NotExact(word)   # \pi, \text, \cdots: not arithmetic
             out.append(('op', _WORDS[word]))
             i += len(word)
+            if _WORDS[word] == 'frac':
+                i = _braceless(s, i, out)
             continue
         if c in _SINGLE:
             out.append(('op', _SINGLE[c]))
@@ -133,6 +135,22 @@ def _tokens(text):
             continue
         raise _NotExact(c)   # a letter, a symbol, `$`, `=`
     return out, spaced
+
+
+def _braceless(s, i, out):
+    """`\\frac12`, `\\frac 1 2`, `\\frac1{12}`: LaTeX takes one token as an argument written without braces, and a digit is one token, so
+    `\\frac12` is 1/2 and `\\frac123` is (1/2)3 (refused: a number after a fraction with no sign). The digits right after `\\frac` are
+    split one by one, at most two (its two arguments); each is then read as a one-digit argument. Returns where reading goes on."""
+    for _ in range(2):
+        j = i
+        while j < len(s) and s[j] == ' ':
+            j += 1
+        if j < len(s) and s[j].isdigit():
+            out.append(('num', Fraction(int(s[j]))))
+            i = j + 1
+        else:
+            break
+    return i
 
 
 class _Parser:
@@ -316,6 +334,12 @@ class _Parser:
         if v in ('(', '{'):
             self.take()
             value = self.expr()
+            if v == '{' and self.peek()[1] == 'choose':
+                # `{n \choose k}`: TeX's infix binomial takes the whole brace group it stands in, n before it and k after
+                self.take()
+                k = self.expr()
+                self.take('}')
+                return self.binomial(value, [k])
             self.take(')' if v == '(' else '}')
             return value
         if v == 'frac':
@@ -343,17 +367,7 @@ class _Parser:
                 self.take()
                 ks.append(self.expr())
             self.take('}')
-            if any(x.denominator != 1 or x < 0 for x in [n] + ks) or n > 1000:
-                raise _NotExact('a binomial of a non-integer')
-            if len(ks) == 1:
-                k = int(ks[0])
-                return Fraction(factorial(int(n)) // (factorial(k) * factorial(int(n) - k)) if k <= n else 0)
-            if sum(ks) != n:
-                raise _NotExact('a multinomial whose parts do not add up')
-            out = factorial(int(n))
-            for k in ks:
-                out //= factorial(int(k))
-            return Fraction(out)
+            return self.binomial(n, ks)
         if v == 'sqrt':
             self.take()
             inside = self.argument()
@@ -364,6 +378,20 @@ class _Parser:
                 raise _NotExact('a root that is not exact')
             return Fraction(a, b)
         raise _NotExact('expected a number')
+
+    @staticmethod
+    def binomial(n, ks):
+        if any(x.denominator != 1 or x < 0 for x in [n] + ks) or n > 1000:
+            raise _NotExact('a binomial of a non-integer')
+        if len(ks) == 1:
+            k = int(ks[0])
+            return Fraction(factorial(int(n)) // (factorial(k) * factorial(int(n) - k)) if k <= n else 0)
+        if sum(ks) != n:
+            raise _NotExact('a multinomial whose parts do not add up')
+        out = factorial(int(n))
+        for k in ks:
+            out //= factorial(int(k))
+        return Fraction(out)
 
     def argument(self):
         """\\frac and \\sqrt take a {group} or one digit (\\frac12)."""
@@ -453,8 +481,15 @@ def _symbol_before(head):
 def expression_before(text):
     """(expression, value) for the longest exact arithmetic expression that ends `text` on its last line, or None. Each start is tried from
     the left: the first that reads whole and holds an operator wins, so `12,510,204 \\times 100` is not cut at a comma and `-(25 * 130)`
-    keeps its sign, while `x - 3 \\times 4` gives 3 x 4: the `-` after a symbol is not a sign."""
+    keeps its sign, while `x - 3 \\times 4` gives 3 x 4: the `-` after a symbol is not a sign. At the `=` of an aligned row (`&=` in
+    `align`), the expression is the previous row's right side, read whole (aligned_rhs)."""
     line = text.rsplit('\n', 1)[-1].rstrip()
+    if re.fullmatch(r'(?:.*\\\\)?\s*&\s*', line):   # the row holds only `&` so far: `... \\ &=`
+        rhs = aligned_rhs(text)
+        if rhs is None:
+            return None
+        got = expression_before(rhs)
+        return got if got is not None and got[0] == rhs else None
     for i in range(len(line)):
         if not _START.match(line[i]) or (i and line[i - 1] not in _BOUNDARY):
             continue
@@ -473,6 +508,50 @@ def expression_before(text):
         if value is not None:
             return expr, value
     return None
+
+
+_ENV = re.compile(r'\\(begin|end)\s*\{\s*([A-Za-z]+\*?)\s*\}')
+# environments whose rows are links of one chain: `a &= b \\ &= c` is a = b = c. Not `array` or a matrix (`&` separates cells), not
+# `cases` (each row is its own condition)
+_ALIGNED = {'align', 'align*', 'aligned', 'alignat', 'alignat*', 'split', 'eqnarray', 'eqnarray*', 'flalign', 'flalign*'}
+_WRAP = {'equation', 'equation*', 'displaymath', 'math'}   # may hold an aligned environment
+_ROW_END = re.compile(r'\\\\(?:\s*\[[^\]\n]*\])?')
+_ROW_TAGS = re.compile(r'\\(?:nonumber|notag)\b|\\label\s*\{[^{}]*\}')
+_ROW_NOTE = re.compile(r'\\(?:text|textrm|textbf|mbox|tag|quad|qquad|hspace|intertext|shortintertext)\b|%')
+
+
+def aligned_rhs(text):
+    """The left side of the `=` about to be written in an aligned chain, or None. The text ends in a row that holds only `&` (`\\\\
+    &=` as LaTeX writes the next link of `a &= b \\\\ &= c`); the row before it must be one link of the chain, `... &= rhs` with rhs free
+    of `&`, a relation, words or a tag; the chain must stand in an aligned environment (`align`, `aligned`, `split`, ...) still open, with
+    no `cases`, `array` or matrix open around it. That rhs is the previous row's right side, so it is the left side here."""
+    tail = text[-6000:]
+    open_envs = []
+    start = None
+    for m in _ENV.finditer(tail):
+        if m.group(1) == 'begin':
+            open_envs.append((m.group(2), m.end()))
+        elif open_envs and open_envs[-1][0] == m.group(2):
+            open_envs.pop()
+        else:
+            return None   # an `\end` that closes nothing open here: the text before is cut, the nesting cannot be read
+    if not open_envs or open_envs[-1][0] not in _ALIGNED or any(name not in _ALIGNED | _WRAP for name, _ in open_envs):
+        return None
+    name, start = open_envs[-1]
+    body = tail[start:]
+    if name.startswith('alignat'):
+        body = re.sub(r'^\s*\{\s*\d+\s*\}', '', body)
+    rows = _ROW_END.split(body)
+    if len(rows) < 2 or not re.fullmatch(r'\s*&\s*', rows[-1]):
+        return None
+    prev = _ROW_TAGS.sub(' ', rows[-2]).strip()
+    m = re.fullmatch(r'[^&]*&\s*=\s*&?([^&]*)', prev, re.S)
+    if m is None:
+        return None
+    rhs = m.group(1).strip().rstrip(',.;').strip()
+    if not rhs or '\n' in rhs or _ROW_NOTE.search(rhs) or re.search(r'=|\\approx|≈|\\[lg]eq?\b|\\neq?\b|[<>≤≥≠]|\\equiv|≡|\\(?:begin|end)\b', rhs):
+        return None
+    return rhs
 
 
 def spelled(value):
@@ -505,7 +584,10 @@ _SCIENTIFIC = re.compile(r'-?\d+(?:\.(\d+))?\s*(?:\\times|×|\*|\\cdot|x)\s*(?:1
 _ROUGH = re.compile(r'\s*(?:\.\.\.|\\dots|\\ldots|…)')
 _FUNCTIONS = r'log|ln|lg|sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|exp|det|max|min|gcd|lcm|deg|operatorname|pi|mathrm|vec|mathbf|bar|hat'
 _GOES_ON = re.compile(r'\s*(?:[+\-*/^(×÷·⋅−]|\\times|\\cdot|\\div|\\d?t?frac|\\sqrt|\\left|\\binom|\\(?:' + _FUNCTIONS + r')\b)')
-_FUNCTION_BEFORE = re.compile(r'\\(?:' + _FUNCTIONS + r')\b(?:_\{?\w+\}?|\^\{?\w+\}?)*\s*\(?\s*$')
+# a function's name written as text, `\text{lcm}`, `\mathrm{sin}`, `\operatorname{gcd}`: what follows is its argument, as after `\lcm`
+NAMED = r'log|ln|lg|sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|exp|det|max|min|gcd|lcm|deg'
+_NAMED_TEXT = r'\\(?:text|textrm|mathrm|rm|operatorname\*?)\s*\{\s*(?:' + NAMED + r')\s*\}'
+_FUNCTION_BEFORE = re.compile(r'(?:\\(?:' + _FUNCTIONS + r')\b|' + _NAMED_TEXT + r')(?:_\{?\w+\}?|\^\{?\w+\}?)*\s*\(?\s*$')
 
 
 def _value_after(segment):

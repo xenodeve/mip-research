@@ -1548,7 +1548,7 @@ class Round10Fixes(unittest.TestCase):
 
     def test_approx_put_leaves_a_symbol_alone(self):
         r = tir4b.Rollout(ROW, 0, [1, 2, 3], tir4b.Arm(inline_calc=True, inline_plain=True, approx_put=True), AIDS, ATOK, seed=1)
-        r.take(ATOK.encode('So $\\pi \\approx'))
+        r.take(ATOK.encode('So $\\pi r \\approx'))   # a free symbol (pi alone is a closed number now: plan M1)
         self.assertEqual([e for e in r.events if e['kind'] == 'approx value'], [])
         r.take(ATOK.encode('But the word approximately is no stop'))
         self.assertEqual([e for e in r.events if e['kind'] == 'approx value'], [])
