@@ -66,6 +66,14 @@ sign (`4(117)`), `\binom`, `!!`, base-b numerals, repeating decimals. A value is
 an angle, a root of a root, a cube root that does not come out, or a value past `mathexpr.LIMIT` is refused. A function the text defined
 (`f(2)` after `f(y) = ...`) is not read. [^fdef]
 
+**Two readings, one value or none.** Where standard notation reads a text two ways, both readers compute both and keep a value only
+where the two agree: `a \times 10^k` after `/` or `mod` (one scientific number, or left to right: `8/4 \times 10^2` is 1/50 or 200, so
+none; `0/4 \times 10^2` is 0 either way); a product with no sign straight after a divisor (`6/2(1+2)` is 1 or 9; `4!/3!1!` is 4 either
+way; exactexpr refuses all of these); a factorial after a power (`2^3!`: 2^(3!) or (2^3)!). Measured on every put recorded under
+`results/` (25,749 events in 8 `records.json`: 25,532 in the token-channel arms, **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, and 217
+in arithmetic-mode pc9, **4B bf16 GGUF · llama.cpp · 5060 Ti**; and 264 in `round10/replay_gate.txt`): 10 puts become refusals, all in
+the token-channel arms, none takes another value; by the text around them 6 of the 10 were the reading the model meant and 4 the other (`171/2.221234 * 10^-6` meant (171/2.221234) x 10^-6 and got 171/(2.221234 x 10^-6)). [^readings]
+
 **Measured** (mip-research#17, stored Qwen3.5-4B traces, all bf16 but pooled across two engines: **4B bf16 · vLLM · A100** arms and
 **4B bf16 GGUF · llama.cpp · 5060 Ti** arms (pc4, pc5); compared with what the model wrote next):
 
@@ -304,10 +312,17 @@ cannot call it.
     (`algebra.triangle_wave_intersections`, `geometry.polar_triangle_chain`), and the problem-named operations are out of the inline path.
     The defect of mip-research#14 (`P(2, 3) =` and `C(4, 6) =` put 0; a restatement of a dodecagon question put the gold 315) no longer
     reproduces: all three texts return no value on the current code (checked 2026-11-08).
-[^open-bounds]: Still open in mip-research#17: `canon('(x+y+z+w)^200')` takes 15-20 s before it refuses; `count_real_roots`,
-    `sturm_sequence` and `poly_gcd` have no work budget (dense degree 200 at 20 bits, about 3-5 s). Neither is reachable from the model's
-    text. Conventions a model may not share are documented, not changed: `stirling1` unsigned by default, `sigma(n, k)` takes n first,
-    `falling_factorial(5, 7) = 0`.
+[^open-bounds]: Work budgets counted in work, not wall time (mip-research#17, plan item C2): a symbolic operation may form 400,000
+    monomial products in all (`symbolic.MAX_PRODUCTS`), so `canon('(x+y+z+w)^200')` is refused at its square of 969 terms by 969 (0.2 s;
+    it formed 967,527 products in 9-20 s before) while `(x+y+z)^60` (284,337 products) is answered; `count_real_roots`, `sturm_sequence`,
+    `poly_gcd` and `poly_lcm` share `isolate_real_roots`'s budget of 3e12 units over their remainder sequences (`algebra._Work`), so dense
+    degree 200 at 20 bits is refused in about 1.2 s. Neither is reachable from the model's text. Conventions a model may not share are
+    documented, not changed: `stirling1` unsigned by default, `sigma(n, k)` takes n first, `falling_factorial(5, 7) = 0`.
+[^readings]: Plan item C6 (2026-11-25). The bridge table above was measured before this rule. Left as they are, each with two readings
+    the developer may want to decide: a percent after a divisor (`1/2%` is 1/(2%) = 50 here, (1/2)% = 1/200 by another reading); `mod`
+    at the precedence of `\times`, left to right (`7 \bmod 3 \times 2` = 2; 7 mod 6 = 1 by another); `-3^2` = -9 (the standard
+    reading); `2e-3` read as 0.002 (in a math text it can be 2e - 3); a comma between digit groups as a thousands separator (`1,234` =
+    1234; a decimal comma or a pair by other conventions); `3%^2` = (3%)^2.
 [^fdef]: Reading a function the text defined was built and then taken out: a model redefines `f` or defines it by pieces, and reading its
     latest `f(x) = ...` put a wrong value at 11 places of the stored control answers, with no rule that told them apart
     (`exactexpr.py` docstring, Strata-xeno#306 = mip-research#18). Also measured and not built: expanding a product of sums (the model wrote

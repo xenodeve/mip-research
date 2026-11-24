@@ -371,7 +371,7 @@ def poly_divmod(p, q):
 @op('algebra.poly_gcd', kind='polynomials over Q', bound='degree <= 2000')
 def poly_gcd(p, q):
     """Monic greatest common divisor (gcd of two zero polynomials is []). poly_gcd([1, 0, -1], [1, 3, 2]) -> [1, 1]"""
-    return _gcd(_poly(p), _poly(q))
+    return _gcd(_poly(p), _poly(q), _Work(what='poly_gcd'))
 
 
 @op('algebra.poly_lcm', kind='polynomials over Q', bound='degree <= 2000')
@@ -380,7 +380,7 @@ def poly_lcm(p, q):
     p, q = _poly(p), _poly(q)
     if not p or not q:
         return []
-    return _monic(_mul(_divmod(p, _gcd(p, q))[0], q))
+    return _monic(_mul(_divmod(p, _gcd(p, q, _Work(what='poly_lcm')))[0], q))
 
 
 @op('algebra.poly_gcdex', kind='polynomials over Q', bound='degree <= 2000')
@@ -1259,15 +1259,21 @@ class _Work:
     - Remainder sequences (square-free split, Sturm): each pseudo-division step over r numbers of S bits is charged PRS_WEIGHT * r * S^2
       (_prs_charge). Dense degree 200 at 20-bit coefficients needs ~5.5 s and is refused; degree 100 at 20 bits takes 0.4 s.
     Measured units/s, unbounded: Mignotte degree 20-200 1.8-3.0e12; dense random degree 40-200 0.4-0.6e12 before the weight of 4.
-    Past the budget the call is NotCovered rather than slow."""
-    __slots__ = ('left',)
+    Past the budget the call is NotCovered rather than slow.
+    Also the budget of poly_gcd, poly_lcm, sturm_sequence and count_real_roots (C2, mip-research#17), whose remainder sequences ran
+    unbounded: dense degree 200 at 20 bits took 3-5 s there."""
+    __slots__ = ('left', 'what')
 
-    def __init__(self, limit=None):
+    def __init__(self, limit=None, what=None):
         self.left = ISOLATE_WORK if limit is None else limit
+        self.what = what
 
     def charge(self, units):
         self.left -= units
         if self.left < 0:
+            if self.what:
+                raise NotCovered(f'{self.what} past its work budget ({ISOLATE_WORK:.0e} units: remainder-sequence steps weighted by '
+                                 'coefficient size)')
             raise NotCovered('real root isolation past its work budget (roots too close for the coefficient size)')
 
 
@@ -1336,8 +1342,9 @@ def sturm_sequence(p):
     _nonzero(p)
     if len(p) <= 1:
         return [p]
-    g = _divmod(p, _gcd(p, _deriv(p)))[0]
-    return _sturm(g)
+    work = _Work(what='sturm_sequence')
+    g = _divmod(p, _gcd(p, _deriv(p), work))[0]
+    return _sturm(g, work)
 
 
 @op('algebra.count_real_roots', kind='roots', bound='degree <= 2000; a, b rational or None (infinite)')
@@ -1358,10 +1365,11 @@ def count_real_roots(p, a=None, b=None, with_multiplicity=False):
         z += 1
     if z and (a is None or a < 0) and (b is None or b >= 0):
         total += z if with_multiplicity else 1
-    for g, mult in _sqf_decomp(q):
+    work = _Work(what='count_real_roots')
+    for g, mult in _sqf_decomp(q, work):
         if len(g) == 1:
             continue
-        c = _count(_sturm(g), a, b)
+        c = _count(_sturm(g, work), a, b, work)
         total += c * (mult if with_multiplicity else 1)
     return total
 
