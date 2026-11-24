@@ -36,21 +36,27 @@ index d8a16897b..ac7110389 100644
      int32_t n_prev             = 64;     // number of previous tokens to remember
 diff --git a/common/mip-channel.cpp b/common/mip-channel.cpp
 new file mode 100644
-index 000000000..ee1f4eca1
+index 000000000..e4db19fe5
 --- /dev/null
 +++ b/common/mip-channel.cpp
-@@ -0,0 +1,485 @@
+@@ -0,0 +1,602 @@
 +// MIP token channel shim: see mip-channel.h. One loopback connection per server process, one JSON object a line.
 +//   service -> shim: {"t":"hello","triggers":[ids],"think_close":id}   {"t":"plan","slot":k,"seq":n,"dag":{"edges":[[[tok,node],..],..],"end":e}|null,"after_ban":[ids]}
 +//   shim -> service: {"t":"open","mip_id":s,"slot":k,"prompt":[ids]}   {"t":"tok","slot":k,"id":tok}   {"t":"ask","slot":k,"seq":n}
 +// A plan is applied by the shim alone: at each sample only the tokens on an edge out of the current node keep their logits (the rest are
 +// set to -inf), so the model chooses among the tokenizations of the value; at the end the after_ban ids are banned for one sample.
++// Added 2026-11-25 (mip-research third_party/llama.cpp/README.md, "Protocol"):
++//   open carries "probs":k (MIP_CHANNEL_PROBS, default 8; 0 = off) and "caps":["bias","dag_bias"]. With k > 0, at the sample a plan is
++//   awaited for, the shim first sends {"t":"dist","slot":k,"seq":n,"top":[[id,p],..]} (softmax over the logits it sees, before any
++//   plan), then waits. A plan may carry "bias":[[[id,b],..] per step] (added to the logits from the plan's first sample on) and
++//   "dag_bias":b (> 0: the DAG's allowed tokens get +b and nothing is banned). "back" is not applied: a sampler cannot roll a slot back.
 +#include "mip-channel.h"
 +
 +#include "log.h"
 +
 +#include <nlohmann/json.hpp>
 +
++#include <algorithm>
 +#include <atomic>
 +#include <chrono>
 +#include <climits>
@@ -95,6 +101,7 @@ index 000000000..ee1f4eca1
 +    int end = 0;
 +    std::vector<llama_token> after_ban;
 +    std::unordered_set<int> soft;       // nodes before the value's first character: only other numbers' starts are banned there
++    float dag_bias = 0.0f;              // > 0: the allowed tokens get +dag_bias and nothing is banned (a boost, not a force)
 +};
 +
 +// the one connection of this process
@@ -116,13 +123,20 @@ index 000000000..ee1f4eca1
 +};
 +
 +mip_conn & conn() {
-+    static mip_conn c;
++    // never destroyed: a static mip_conn's destructor at exit would destroy a joinable reader thread, which calls std::terminate
++    static mip_conn & c = *new mip_conn;
 +    return c;
 +}
 +
 +int wait_ms() {
 +    const char * e = std::getenv("MIP_CHANNEL_MS");
 +    return e ? std::max(1, atoi(e)) : 50;
++}
++
++// how many of the most probable tokens go to the service with each ask (MIP_CHANNEL_PROBS, default 8; 0 = none)
++int probs_k() {
++    const char * e = std::getenv("MIP_CHANNEL_PROBS");
++    return e ? std::min(64, std::max(0, atoi(e))) : 8;
 +}
 +
 +std::string & last_line() {
@@ -325,7 +339,64 @@ index 000000000..ee1f4eca1
 +    mip_plan plan;
 +    int node = 0;
 +    bool ban_now = false;
++    int probs_k = 0;          // > 0: the step's top k go to the service before each plan is taken (dist)
++    std::vector<std::vector<std::pair<llama_token, float>>> bias;   // per step from the plan's first sample: token -> added logit
++    size_t bias_step = 0;
 +};
++
++// the entry of `id` in the candidates: at the head of the chain the array is the vocabulary in id order (common_sampler's set_logits),
++// so the index is tried first; otherwise a scan
++llama_token_data * find_tok(llama_token_data_array * cur_p, llama_token id) {
++    if (id >= 0 && (size_t) id < cur_p->size && cur_p->data[id].id == id) {
++        return &cur_p->data[id];
++    }
++    for (size_t i = 0; i < cur_p->size; ++i) {
++        if (cur_p->data[i].id == id) {
++            return &cur_p->data[i];
++        }
++    }
++    return nullptr;
++}
++
++// S1: the k most probable tokens of this step, softmax over the logits as the shim receives them (before any plan of the shim)
++void send_dist(const mip_shim & sh, const llama_token_data_array * cur_p) {
++    const size_t k = std::min((size_t) sh.probs_k, cur_p->size);
++    float mx = -INFINITY;
++    std::vector<size_t> idx;   // a heap of the k largest logits, the smallest on top
++    idx.reserve(k + 1);
++    auto larger = [cur_p](size_t a, size_t b) { return cur_p->data[a].logit > cur_p->data[b].logit; };
++    for (size_t i = 0; i < cur_p->size; ++i) {
++        const float l = cur_p->data[i].logit;
++        if (std::isnan(l)) {
++            continue;
++        }
++        mx = std::max(mx, l);
++        if (idx.size() < k) {
++            idx.push_back(i);
++            std::push_heap(idx.begin(), idx.end(), larger);
++        } else if (k > 0 && l > cur_p->data[idx.front()].logit) {
++            std::pop_heap(idx.begin(), idx.end(), larger);
++            idx.back() = i;
++            std::push_heap(idx.begin(), idx.end(), larger);
++        }
++    }
++    double sum = 0.0;
++    if (std::isfinite(mx)) {
++        for (size_t i = 0; i < cur_p->size; ++i) {
++            const float l = cur_p->data[i].logit;
++            if (!std::isnan(l)) {
++                sum += std::exp((double) l - (double) mx);   // exp(-inf) = 0: a banned token has no mass
++            }
++        }
++    }
++    std::sort(idx.begin(), idx.end(), larger);   // the most probable first
++    json top = json::array();
++    for (const size_t i : idx) {
++        const double p = sum > 0.0 ? std::exp((double) cur_p->data[i].logit - (double) mx) / sum : 0.0;
++        top.push_back(json::array({ cur_p->data[i].id, p }));
++    }
++    send_line({ { "t", "dist" }, { "slot", sh.slot }, { "seq", sh.pending }, { "top", top } });
++}
 +
 +bool take_plan(mip_shim & sh) {
 +    auto & c = conn();
@@ -340,10 +411,28 @@ index 000000000..ee1f4eca1
 +    json m = std::move(c.plans[key]);
 +    c.plans.erase(key);
 +    lk.unlock();
++    if (m.contains("bias") && m["bias"].is_array()) {   // a new bias replaces the one before; a plan without the key leaves it
++        sh.bias.clear();
++        sh.bias_step = 0;
++        for (const auto & step : m["bias"]) {
++            std::vector<std::pair<llama_token, float>> one;
++            for (const auto & tb : step) {
++                const float b = tb[1].get<float>();
++                if (std::isfinite(b)) {
++                    one.emplace_back(tb[0].get<llama_token>(), b);
++                }
++            }
++            sh.bias.push_back(std::move(one));
++        }
++    }
 +    if (m["dag"].is_null()) {
 +        return true;
 +    }
 +    sh.plan = mip_plan{};
++    if (m.contains("dag_bias") && m["dag_bias"].is_number()) {
++        const float b = m["dag_bias"].get<float>();
++        sh.plan.dag_bias = std::isfinite(b) && b > 0.0f ? b : 0.0f;
++    }
 +    for (const auto & e : m["dag"]["edges"]) {
 +        std::unordered_map<llama_token, int> out;
 +        for (const auto & tn : e) {
@@ -391,9 +480,15 @@ index 000000000..ee1f4eca1
 +    }
 +    send_line({ { "t", "tok" }, { "slot", sh.slot }, { "id", tok } });
 +    auto & c = conn();
++    if (sh.bias_step < sh.bias.size() && ++sh.bias_step >= sh.bias.size()) {   // the step the bias applied to is written
++        sh.bias.clear();
++        sh.bias_step = 0;
++    }
 +    if (tok == c.think_close) {
 +        sh.think_closed = true;
 +        sh.active = false;
++        sh.bias.clear();   // MIP steers only in the thinking
++        sh.bias_step = 0;
 +    }
 +    if (sh.active) {
 +        auto it = sh.plan.edges[sh.node].find(tok);
@@ -420,12 +515,16 @@ index 000000000..ee1f4eca1
 +    }
 +    if (!sh.opened) {
 +        sh.opened = true;
-+        send_line({ { "t", "open" }, { "mip_id", sh.mip_id }, { "slot", sh.slot }, { "prompt", sh.prompt } });
++        send_line({ { "t", "open" }, { "mip_id", sh.mip_id }, { "slot", sh.slot }, { "prompt", sh.prompt }, { "probs", sh.probs_k },
++                    { "caps", json::array({ "bias", "dag_bias" }) } });
 +        sh.prompt.clear();
 +        sh.pending = 0;
 +        send_line({ { "t", "ask" }, { "slot", sh.slot }, { "seq", 0 } });
 +    }
 +    if (sh.pending >= 0) {
++        if (sh.probs_k > 0) {
++            send_dist(sh, cur_p);   // the logits of the step the plan acts on, untouched yet; the service answers the ask after it
++        }
 +        take_plan(sh);
 +        sh.pending = -1;
 +    }
@@ -440,7 +539,14 @@ index 000000000..ee1f4eca1
 +    }
 +    if (sh.active) {
 +        const auto & allowed = sh.plan.edges[sh.node];
-+        if (sh.plan.soft.count(sh.node)) {
++        if (sh.plan.dag_bias > 0.0f) {
++            // a boost: the value's tokens are raised, nothing is banned; a token off the DAG ends the plan at accept
++            for (const auto & kv : allowed) {
++                if (llama_token_data * d = find_tok(cur_p, kv.first)) {
++                    d->logit += sh.plan.dag_bias;
++                }
++            }
++        } else if (sh.plan.soft.count(sh.node)) {
 +            // soft: the model may write a word here (`is incorrect`); a number it starts must be the value's own
 +            const auto & starts = conn().number_start;
 +            for (size_t i = 0; i < cur_p->size; ++i) {
@@ -454,6 +560,14 @@ index 000000000..ee1f4eca1
 +                if (!allowed.count(cur_p->data[i].id)) {
 +                    cur_p->data[i].logit = -INFINITY;
 +                }
++            }
++        }
++        cur_p->sorted = false;
++    }
++    if (sh.bias_step < sh.bias.size()) {
++        for (const auto & tb : sh.bias[sh.bias_step]) {
++            if (llama_token_data * d = find_tok(cur_p, tb.first)) {
++                d->logit += tb.second;   // -inf stays -inf: a token the plan banned is not brought back
 +            }
 +        }
 +        cur_p->sorted = false;
@@ -484,6 +598,8 @@ index 000000000..ee1f4eca1
 +    sh.active = false;
 +    sh.ban_now = false;
 +    sh.pending = -1;
++    sh.bias.clear();
++    sh.bias_step = 0;
 +}
 +
 +llama_sampler * shim_clone(const llama_sampler * smpl);
@@ -522,6 +638,7 @@ index 000000000..ee1f4eca1
 +    auto * sh = new mip_shim();
 +    sh->mip_id = mip_id;
 +    sh->live = ensure_connected();
++    sh->probs_k = probs_k();
 +    sh->slot = conn().next_slot++;
 +    return llama_sampler_init(&shim_iface, sh);
 +}
