@@ -46,17 +46,17 @@ Status words: **done**, **partly** (what is missing is named), **open** (not sta
 An agent with no other instruction takes the first item that is not blocked.
 
 1. **T1** finish and read frozen10 (`--verified-close`), report, docs and issue #25 in both languages.
-2. **D8** the closed equation with one number the arithmetic fixes (division algorithm, factor pair, factorization), then **D2** on it. D1's reading is done: a bare "false" is not enough to act on.
-   **C6** beside it: the evaluator's scientific-number misread, replayed before it is changed.
-3. **L5** the factor search: simulate the gcd fact and the algorithm tracker on the questions that search for a factor.
-4. **S2** move the checker into the channel service at the line-end trigger; **D2** step back and steer on it (simulation, then a
-   fork test at the act).
-5. **S1** probabilities with every ask (patch the shim), then **S3** steer only when needed.
-6. **I2** the repeating decimal; **I1** the class of equal forms and the form the question asks for.
-7. **L4** the doubt about how the question reads (statement, simulation, fork), before the next frozen set is drawn.
-8. **C1** measure the reach of the 369 operations no text reaches, on the wrong answers of MATH-500.
-9. **G1** the verifier MIP writes itself (roots put back, identity at random points, small cases).
-10. **T3** the next frozen set, once at least one of 4 to 7 passes its fork test.
+2. **In progress, another agent:** wire the readers (D8, S6/L5, I2) and the steer-only-when-needed policy (S3, D2). The readers are built and tested, not wired.
+3. **In progress, another agent:** the independent review and the gates on the merged tree (tests: 1,198 run, 1 failure and 12 errors from missing `safetensors` / `transformers` on this PC, 85 skipped).
+4. Build the patched llama-server (S1's `dist`, S4's bias) and pass gate 1 again (MIP off = stock); then the shim's behaviour on a live ask.
+5. A development run of the full system against round 10's arm CH (the readers, the stream detectors, the policy), with `report.json` `detectors` read (D5), `--stream-act` read before it is allowed to act (S2).
+6. **D2** step back and steer on a false line, only on the forms D8 defines (simulation, then a fork test at the act); **L5** the factor search (a fork test at the start of a trial-division run).
+7. **I1** the class of equal forms and the form the question asks for.
+8. **L4** the doubt about how the question reads (statement, simulation, fork), before the next frozen set is drawn.
+9. **C1** measure the reach of the 369 operations no text reaches, on the wrong answers of MATH-500.
+10. **G1** the verifier MIP writes itself (roots put back, identity at random points, small cases).
+11. **C7** the audit of put values with a second evaluator.
+12. **T3** the next frozen set, once at least one of 6 to 8 passes its fork test.
 
 ## S. The token stream (the channel)
 
@@ -71,17 +71,18 @@ detectors still read text by chunk in the driver; a cut ends the request (no rol
 | Id | Item | Status | Next action and gate |
 |---|---|---|---|
 | S0 | Phases 0-1: shim, link, service, driver, values through it | done | gates 1-3 passed (design, "Phase 1 results") |
-| S1 | Probabilities with every ask: the top tokens and their probabilities at the trigger | open (2026-11-25) | patch the shim (it holds `cur_p`); gate 1 again (MIP off = stock); record them on the event |
-| S2 | Detectors inside the service, per token or per line, not per chunk in the driver: the relation checker at a line end first, then the cycle detectors on token ids | open (2026-11-25) | replay parity with the driver's detectors on stored traces, 0 differences |
+| S1 | Probabilities with every ask: the top tokens and their probabilities at the trigger | partly: built and tested, not in a server (2026-11-25, `5733a49`) | The shim sends `dist` (softmax over the raw logits, the top k, default 8) before a plan it awaits; the service holds the plan to it (`Planner.on_dist` may keep, replace or withhold) and records `dist_rank`, `dist_p`, `dist_p_allowed`, `dist_top` on the event. Tested against a fake shim and a native harness of the shim's C++ (`third_party/llama.cpp/shim-harness.cpp`, `tools/test_mip_shim_harness.py`, 5 of 5); never built into llama-server. Next: build the patched server and pass gate 1 again (MIP off = stock) |
+| S2 | Detectors inside the service, per token or per line, not per chunk in the driver: the relation checker at a line end first, then the cycle detectors on token ids | partly: built, replayed, acting not run live (2026-11-25, `b19aca4`) | `tools/igc/stream_detect.py`: `EarlyCycle`, `RepeatCycle`, `LineBack`, read per token in the service (`--stream-detect` counts only; `--stream-act` makes the driver act). Replay parity on 144 stored answers (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer), `results/token-channel/stream-parity.txt`: 0 differences at 105,477 line ends and 267,495 repeat-check points. Not ported: the shape cap and the cover cap. `--stream-act` is tested with the fake shim only. Next: read whether the stream's earlier findings are the same loop (`miss1/a dm_div_big-5070#1`: the stream at token 15,041, the driver's close at 43,694), then the relation checker at the line-end call point (`LineReader`, with D8's reader) |
 | S3 | Steer only when needed: no plan where the right value's first token is already the model's first choice | open, needs S1 | rank probe gave 92.3 % of 300 puts at rank 1 (design, phase 0); count touches needed / not needed |
-| S4 | A soft bias beside force and ban; the plan's first experiment, force against `--logit-value` +8 at the same positions | open (design, "Not yet run") | one variable, the same rows and seeds |
-| S5 | A server hook to roll a slot back, so a step back needs no new request | open (design, "A cut cannot be done by a sampler") | measure the pause saved; today 218-277 ms a stop |
-| S6 | The algorithm tracker: a plan with state that holds the whole trace of a known algorithm (long division, Euclid, trial division) and steers its numbers | open (2026-11-25) | see L5; built from the algorithm's definition |
+| S4 | A soft bias beside force and ban; the plan's first experiment, force against `--logit-value` +8 at the same positions | partly: bias built and tested, not in a server (2026-11-25, `5733a49`); the experiment is not run | A plan may carry `bias` per step and `dag_bias` (a boost, no ban); the service refuses them to a shim whose `caps` do not name them. Next: after S1's server build, the experiment: one variable, the same rows and seeds |
+| S5 | A server hook to roll a slot back, so a step back needs no new request | blocked (2026-11-25, `5733a49`) | In the protocol and refused by the service: a sampler cannot reach the slot's tokens, and the 4B is a hybrid model whose state cannot have a suffix removed. The smallest server hook is described in `third_party/llama.cpp/README.md`. Until it exists a step back needs a new request (218-277 ms a stop) |
+| S6 | The algorithm tracker: a plan with state that holds the whole trace of a known algorithm (long division, Euclid, trial division) and steers its numbers | partly: tracker built, not wired (2026-11-25, `07bd1f9`, `c630abf`) | `tools/igc/algorithm_track.py` (Euclid, trial division, long division; tests in its own file, generated cases `tools/igc/reader_cases.py`). On the 144 stored answers (`scripts/reader_sim.py`, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer): 841 acts; on the 823 lines where D8's reader and the tracker both act they agree on the value. Development rows: used to find bugs, never to set a rule. No live result. See L5 |
 | S7 | Phase 2 left: D14 (a name as an operand), D16 (`--check-hand` false flags) | open | D16 is replaced by D1 below |
 | S8 | Phase 3 left: P13 has no rule, L7 / P12 (a close too early), I8, I17 | open | see L6, L7 |
-| S9 | Phase 4 left: the module interface for sub-models, the rule when two modules want the same step (a value being steered when the anti-loop closes) | open | the conflict rule first: it is needed by S2 |
+| S9 | Phase 4 left: the module interface for sub-models, the rule when two modules want the same step (a value being steered when the anti-loop closes) | partly: the conflict rule built (2026-11-25, `b19aca4`) | `stream_detect.Arbiter`: a read-only detector never acts; findings at one step make one action (by `ORDER`); a value being steered or a queued plan defers the action to the plan's end. Tests `tools/test_stream_detect.py`. The driver's own close still acts without it (1 case in the stored channel answers, harmless). Not built: the module interface for sub-models |
 | S10 | Ports: vLLM (a logits processor), Strata-xeno | deferred | after the methods stop changing (`AGENTS.md`, "The aim") |
-| S11 | The plan page's checkboxes and the design's header still say nothing is built | open | fix with the next docs commit |
+| S11 | The plan page's checkboxes and the design's header still said nothing is built | done (2026-11-25, `02ebb7b`) | the design's header and the plan's checkboxes were corrected from the code and the records |
+| S12 | The trigger gaps the channel audit found ([channel gap audit](2026-11-25-channel-gap-audit.md), section 3): (1) detection not on the stream, (2) no reader mid-line or at a line start (136,126 operator places, 105,477 line ends), (3) no softer plan kind and no "end the request", (4) `\equiv` and value words asked only under `--relation-put` (20,846 places), (5) no conflict rule, (6) no per-detector counts, (7) glued `=` tokens (527 places, 18 where a value is computed) | partly (2026-11-25) | (1) built, acting not run live (S2); (5) built (S9); (6) built (D5); (7) `--glued-equals`, a registration, off by default; (3) S1 and S4 built, no end-the-request plan; (2) needs the readers D8, S6, I2 wired at `LineReader` / `TokenReader`; (4) is decided by a run that can measure it (the simulation says p < 0.05 is out of reach on the rows available). Counts are from 144 stored answers, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer |
 
 ## D. Detection
 
@@ -93,10 +94,11 @@ Sub-plans: [detection coverage](2026-11-10-detection-coverage-plan.md), catalog 
 | D2 | Step back and steer on a false line (the developer, 2026-11-25) | open, needs D8 | only on the forms D8 defines; simulation: how many acts, any on a line the model only tried; then a fork test at the act |
 | D3 | The table of the model's own bindings (`x = 3`), used to check a later line, never to put a value | open | substitution to put was measured out of sample (207 differ) and is not built; the check must stay exact |
 | D4 | The coverage queue: the split of the 621 unput points, the union matrix, one detector per PC run (question reader first) | open (coverage plan, section 6) | CPU items first |
-| D5 | Every detector reports its counts inside its own condition in every run (the status table) | open (coverage plan, section 4) | a field in the run report |
-| D6 | `UnifiedDetector` wired into the runner | open | measured nowhere yet |
+| D5 | Every detector reports its counts inside its own condition in every run (the status table) | partly: built, no live run yet (2026-11-25, `b19aca4`) | `tools/igc/detect_report.py`: `report.json` gains `detectors`, every mechanism of the arm `on` or `off: <reason>` with read / held / acted / declined-by-reason. Next: read it on the first run of the full system (Next up, item 5) |
+| D6 | `UnifiedDetector` wired into the runner | partly: wired read-only (2026-11-25, `b19aca4`) | `--unified-detect` (`UnifiedWatch`), off by default, counts only; measured nowhere yet |
 | D7 | The drafter's draft, the MoE router, the hidden-state probes as signals | deferred | need an engine that exposes them; the router comes with Qwen3.6-35B-A3B |
 | D8 | A closed equation with one number the arithmetic fixes: the division algorithm (`N = d x q + r`, `0 <= r < d`), a factor pair, a full factorization. A false line of these forms has one right completion | partly: reader built (`tools/igc/closed_equation.py`, 2026-11-25), not wired | Generated cases (`tools/igc/reader_cases.py`): 0 failures in 3 seeds x 1,000 rounds. **Policy (the developer's go-ahead, 2026-11-25):** (1) a trial division is read as asserted when its word agrees with the remainder written (`No` beside a nonzero remainder, `Yes` beside zero; on 144 stored answers `No` followed a nonzero remainder 766 of 767 times, `Yes` a zero one 7 of 7, and after `No` the model never tried the same divisor again); (2) every false line is counted, and acted on only where the slip changes what follows (`changes_conclusion`): a remainder wrong across zero, a factor pair, a factorization. On the 144 answers (4B NVFP4 W4A8 · llama.cpp+MIP): 829 false lines, 827 counted only (division, the remainder nonzero both ways), **2 acts**, both values right (`2160 = 2^5 x 3^3 x 5` -> `2^4`; `230104 = 16 x 28763` -> `8`, on an answer that finished wrong). Next: wire at the line-end hook (S2), then D2 |
+| D9 | The text arm's `=` stop on a token that ends in `=` with more before it (`)=`, `}=`, `` `= ``, `|=`): the channel audit counts 161 such places in the text arms (366 in the channel arms), 527 in all, **18** where the `=` reader computes a value (`)=` 14, `|=` 4) | open (2026-11-25; channel gap audit, section 1) | Under the channel `--glued-equals` registers these tokens as triggers (off by default; a registration only). The text arm's stop on a glued `=` puts nothing at those places (reported 2026-11-25; the audit gives the counts, the stop itself is to be read in `tir4b` before a fix). Read the 18 values before a rule is written; a value that begins inside a token (`=-`, `=\`, `=(`) is read at 0 of 465 places on these answers and needs no rule. Counts: 144 stored answers, 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer |
 
 ## I. Putting and steering values
 
@@ -105,7 +107,7 @@ Catalog: [inject](../inject.md). Round 9's fixes: [round 9 fixes](2026-11-10-rou
 | Id | Item | Status | Next action and gate |
 |---|---|---|---|
 | I1 | The class of equal forms (fraction, mixed number, decimal, surd): steer the tokens that spell any true form; read the form the question asks for from the question | open (2026-11-25) | the loop kind "form choice" has no handling since `--exact-answer` was withdrawn |
-| I2 | The repeating decimal: the repetend and its period steered in the thinking (the developer, 2026-11-25) | open | the loop it answers is a long division written digit by digit in the final answer (86 of 92 forked answers cut there) |
+| I2 | The repeating decimal: the repetend and its period steered in the thinking (the developer, 2026-11-25) | partly: reader built, not wired (2026-11-25, `07bd1f9`) | `tools/igc/repeating_decimal.py`: pre-period, repetend and period exactly (checked against `numbers.repeating_decimal` for q < 300), four notations; nothing offered past a period of 60. On the 144 stored answers (`scripts/reader_sim.py`): 3 acts within the bound. The loop it answers is a long division written digit by digit in the final answer (86 of 92 forked answers cut there). Next: wire it at the line-end hook, then a fork test |
 | I3 | An approximation as an interval: every rounding inside it is true | open | extends `--approx-put` |
 | I4 | A live paired run of the answer-close cue (ends before `{`) | open ([missed work](2026-11-08-missed-work-plan.md), pick-up 3) | probe only so far: 41 -> 100 of 112 |
 | I5 | The inject page has no section for `--question-quote`, `--answer-rewind`, `--letter-count`, `--approx-put`, `--verified-close` | open | docs |
@@ -151,13 +153,13 @@ Sub-plans: [CUDA MathBackend](2026-11-11-cuda-mathbackend-design.md), catalog [c
 | Id | Item | Status | Next action and gate |
 |---|---|---|---|
 | C1 | Reach: 387 operations, 18 reachable from the model's text. Measure first what the other 369 could have computed in the wrong answers of MATH-500 | open (2026-11-25) | on MATH the left of `=` is 69.7 % symbolic or text, 10.0 % pure numbers (archive, sandbox effectiveness report) |
-| C2 | A work budget for `canon`, `count_real_roots`, `sturm_sequence`, `poly_gcd` | open (mip-research#17) | needed before a checker calls them on every line |
+| C2 | A work budget for `canon`, `count_real_roots`, `sturm_sequence`, `poly_gcd` | done (2026-11-25, `4123c65`, mip-research#17) | an operation may form 400,000 monomial products in all; `canon('(x+y+z+w)^200')` is refused in 0.2 s (it formed 967,527 products in 9-20 s before); the remainder sequences of the three algebra operations are charged to the work budget `isolate_real_roots` already had. The backend's 31,064 cases (`python -m tools.igc.mathbackend.sim`, seed 1, n 60) are unchanged: 0 disagree |
 | C3 | Text readers on the device (CUDA design, phase 3) before more operations | deferred | `run()` was reached once in 32 answers against `mathexpr.evaluate` 32,335 times |
 | C4 | The other 383 CUDA operations | deferred | CUDA arithmetic adds 0.3-0.5 ms a put and shortens nothing |
 | C5 | CUDA design, "Open, for the developer" 1-3; the check on the RTX 4070 SUPER | decide | |
-| C6 | **Bug:** `mathexpr` reads any number followed by `x 10^k` as one scientific number, also a whole number after a division: `8/4 * 10^2` gives 1/50 (left to right it is 200), `100000/12989 * 10^-5` gives 10000000000/12989 (`tools/igc/mathexpr.py`, `power()`, a rule written from one row) | open (found 2026-11-25) | the two readings differ only when the number is a divisor: refuse there (not exact under every reading), then replay every stored put for a changed value before it goes in; open an issue with the replay's count |
+| C6 | **Bug:** `mathexpr` read any number followed by `x 10^k` as one scientific number, also a whole number after a division: `8/4 * 10^2` gave 1/50 (left to right it is 200), `100000/12989 * 10^-5` gave 10000000000/12989; `exactexpr` had the opposite fault. Three more of the kind: a product with no sign after a divisor (`6/2(1+2)`), a factorial after a power (`2^2!`), a degree sign that swallowed the next space | fixed (2026-11-25, `6e78117`); the issue is a draft, not posted | Where `a x 10^k` is the right side of `/` or `mod`, both readers read it both ways and keep the value only where the two agree; the other three are refused or fixed the same way (`docs/compute.md`, "Two readings, one value or none"). Replay over every recorded put (25,749 events in 8 `records.json`, plus 264 in `round10/replay_gate.txt`): 10 change, all to refused, none to another value; by the text around them 6 were the reading the model meant, 4 the other (C7). Left for the developer: the debatable readings in the footnote of `docs/compute.md` (percent after a divisor, `mod` precedence, `2e-3`, a comma between digit groups) |
 
-| C7 | The audit of put values re-evaluated them with the evaluator that made them, so a reader's fault passed: 4 steered values were wrong (`171 / 2221234 x 10^6` steered as 171/2221234000000, twice; `... * 10^5`; `171/2.221234 * 10^-6`), all on answers that finished right (4B NVFP4 W4A8 · llama.cpp+MIP, dev1 and miss1 arm B; read 2026-11-25) | open | the audit uses a second evaluator and standard precedence; an errata row for "5,699 steered values, none wrong" (miss1) once C6 is merged |
+| C7 | The audit of put values re-evaluated them with the evaluator that made them, so a reader's fault passed: 4 steered values were wrong (`171 / 2221234 \times 10^6` steered as 171/2221234000000, twice; `171 / 2221234 * 10^5` as 171/222123400000; `171/2.221234 * 10^-6` as 85500000000000/1110617), all on answers that finished right (`dm_div_big-2783`; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, `dev1` arm B 2, `miss1` arm B 2; read 2026-11-25) | partly: the claims are corrected (ERRATA MR-39, MR-40); the audit is not yet redone | The audit uses a second evaluator and standard precedence (a reader written apart from `mathexpr`); until then "every steered value right" is read as "right by the evaluator that put it" |
 
 ## G. The Sandbox
 
@@ -183,14 +185,13 @@ test at the act, then a frozen set (`AGENTS.md`); the nine-item report before ev
 | T5 | Round 10's full run (73 rows x 2 seeds x 3 arms, 11-13 h) | decide | written for the developer's approval; no result |
 | T6 | Best config against plain on bf16 (120 fresh rows) | blocked | compute units; says whether the gain is more than a 4-bit model's |
 | T7 | `-cram 0 --prio 2`, an ABBA run | open | adoption is the developer's |
-| T8 | A generator of cases per object x operation x notation, the MathBackend as oracle | open (2026-11-25) | every new reader passes it before any set |
+| T8 | A generator of cases per object x operation x notation, the exact arithmetic as the oracle | partly (2026-11-25, `07bd1f9`) | `tools/igc/reader_cases.py`: cases with near misses that must stay unknown; D8's reader, the tracker and the repeating decimal each pass it in their own tests (3 seeds x 1,000 rounds: 0 failures). Every further reader passes it before any set |
 | T9 | Colab: a session ends about an hour after the last client exec, even mid-job | done | keep-alive outside the agent, partial records pulled every 30 minutes |
 
 ## Docs that are stale
 
 `README.md` (state of 2026-11-09, no token channel); `docs/INDEX.md` (control alone 7 in one place and 5 in another; the Thai row for
-Compute); `docs/ERRATA.md` (rows X276-19, -21, -22, -24 and MS-38 end mid-row); `docs/failures.md` and `docs/inject.md` still list
-`--exact-answer` as queued; S11 and I5 above; `scripts/a100/README.md` describes round 9 only.
+Compute); `docs/ERRATA.md` (rows X276-19, -21, -22, -24 and MS-38 end mid-row); S11 and I5 above (`docs/failures.md` and `docs/inject.md` no longer list `--exact-answer` as queued, 2026-11-25); `scripts/a100/README.md` describes round 9 only.
 
 ## Not now, with the reason
 
@@ -248,16 +249,17 @@ questions (C5); `-cram 0 --prio 2` (T7).
 Agent ที่ไม่มีคำสั่งอื่น ให้ทำรายการแรกที่ไม่ติด
 
 1. **T1** รอ frozen10 (`--verified-close`) จบ อ่านผล รายงาน แล้วอัปเดต docs กับ issue #25 สองภาษา
-2. **D8** สมการปิดที่เลขคณิตกำหนดตัวเลขหนึ่งตัว (ขั้นตอนวิธีการหาร คู่ตัวประกอบ การแยกตัวประกอบ) แล้ว **D2** บนรูปนั้น การอ่านของ D1 เสร็จแล้ว: คำตัดสิน "เท็จ" อย่างเดียวไม่พอให้แทรก
-   ทำ **C6** คู่กัน: ตัวคำนวณอ่านเลขวิทยาศาสตร์ผิด ต้อง replay ก่อนแก้
-3. **L5** การค้นหาตัวประกอบ: simulation ของค่า gcd และตัวตามอัลกอริทึม บนคำถามที่ค้นหาตัวประกอบ
-4. **S2** ย้ายตัวตรวจเข้าไปในบริการของ channel ที่ token จบบรรทัด และ **D2** ถอยแล้ว steer (simulation แล้ว fork test ที่จุดแทรก)
-5. **S1** ส่งความน่าจะเป็นมากับทุกคำถาม (แก้ patch ของ shim) แล้ว **S3** steer เฉพาะเมื่อจำเป็น
-6. **I2** ทศนิยมซ้ำ และ **I1** ชั้นของรูปที่เท่ากันกับรูปที่โจทย์ขอ
-7. **L4** ข้อสงสัยว่าโจทย์อ่านว่าอย่างไร (คำบรรยาย simulation fork) ก่อนจับชุด frozen ชุดถัดไป
-8. **C1** วัดการเอื้อมของ 369 operation ที่ข้อความยังเอื้อมไม่ถึง บนคำตอบที่ผิดของ MATH-500
-9. **G1** ตัวตรวจที่ MIP เขียนเอง (แทนรากกลับ ทดสอบเอกลักษณ์ด้วยค่าสุ่ม ไล่กรณีเล็ก)
-10. **T3** ชุด frozen ชุดถัดไป เมื่อข้อ 4 ถึง 7 อย่างน้อยหนึ่งข้อผ่าน fork test
+2. **กำลังทำอยู่ โดย agent อีกคน:** ต่อตัวอ่าน (D8, S6/L5, I2) และนโยบาย steer เฉพาะเมื่อจำเป็น (S3, D2) ตัวอ่านสร้างและทดสอบแล้ว ยังไม่ได้ต่อ
+3. **กำลังทำอยู่ โดย agent อีกคน:** รีวิวอิสระและ gate บน tree ที่รวมแล้ว (test: รัน 1,198 ผิด 1 error 12 จาก `safetensors` / `transformers` ที่ไม่มีบนเครื่องนี้ ข้าม 85)
+4. สร้าง llama-server ที่ patch แล้ว (`dist` ของ S1 และ bias ของ S4) และผ่าน gate 1 ใหม่ (ปิด MIP = ของเดิม) แล้วดูพฤติกรรมของ shim กับการถามจริง
+5. รันพัฒนาของระบบเต็มเทียบ arm CH ของรอบ 10 (ตัวอ่าน ตัวตรวจบน stream นโยบาย) อ่าน `detectors` ใน `report.json` (D5) และอ่าน `--stream-act` ก่อนอนุญาตให้ลงมือ (S2)
+6. **D2** ถอยแล้ว steer บนบรรทัดที่เท็จ เฉพาะรูปที่ D8 กำหนด (simulation แล้ว fork test ที่จุดแทรก); **L5** การค้นหาตัวประกอบ (fork test ที่จุดเริ่มของการลองหาร)
+7. **I1** ชั้นของรูปที่เท่ากันกับรูปที่โจทย์ขอ
+8. **L4** ข้อสงสัยว่าโจทย์อ่านว่าอย่างไร (คำบรรยาย simulation fork) ก่อนจับชุด frozen ชุดถัดไป
+9. **C1** วัดการเอื้อมของ 369 operation ที่ข้อความยังเอื้อมไม่ถึง บนคำตอบที่ผิดของ MATH-500
+10. **G1** ตัวตรวจที่ MIP เขียนเอง (แทนรากกลับ ทดสอบเอกลักษณ์ด้วยค่าสุ่ม ไล่กรณีเล็ก)
+11. **C7** ตรวจค่าที่ใส่ซ้ำด้วยตัวคำนวณตัวที่สอง
+12. **T3** ชุด frozen ชุดถัดไป เมื่อข้อ 6 ถึง 8 อย่างน้อยหนึ่งข้อผ่าน fork test
 
 ## S. token stream (channel)
 
@@ -271,17 +273,18 @@ request (ยังถอย slot ไม่ได้)
 | รหัส | รายการ | สถานะ | สิ่งที่ต้องทำต่อและเกณฑ์ |
 |---|---|---|---|
 | S0 | ระยะ 0-1: shim, link, service, driver, ค่าผ่าน channel | เสร็จ | ผ่าน gate 1-3 |
-| S1 | ส่งความน่าจะเป็นมากับทุกคำถาม: token อันดับต้นและความน่าจะเป็น ณ จุดกระตุ้น | เปิด (2026-11-25) | แก้ shim (มี `cur_p` อยู่แล้ว) ผ่าน gate 1 ใหม่ (ปิด MIP = ของเดิม) บันทึกลง event |
-| S2 | ย้ายตัวตรวจเข้า service ทำงานทีละ token หรือทีละบรรทัด: ตัวตรวจความสัมพันธ์ที่จบบรรทัดก่อน แล้วตัวตรวจ cycle บน token id | เปิด (2026-11-25) | replay ต้องตรงกับตัวตรวจในตัวขับบน trace ที่เก็บไว้ ต่าง 0 |
+| S1 | ส่งความน่าจะเป็นมากับทุกคำถาม: token อันดับต้นและความน่าจะเป็น ณ จุดกระตุ้น | บางส่วน: สร้างและทดสอบแล้ว ยังไม่อยู่ใน server (2026-11-25, `5733a49`) | shim ส่ง `dist` (softmax ของ logit ดิบ, k อันดับแรก ค่าเริ่มต้น 8) ก่อน plan ที่รออยู่ service ผูก plan กับ dist (`Planner.on_dist` เก็บ แทน หรือระงับได้) และบันทึก `dist_rank`, `dist_p`, `dist_p_allowed`, `dist_top` ลง event ทดสอบกับ shim ปลอมและ harness แบบ native ของ C++ ของ shim (`third_party/llama.cpp/shim-harness.cpp`, `tools/test_mip_shim_harness.py` ผ่าน 5 จาก 5) ยังไม่เคยสร้างลงใน llama-server ต่อไป: สร้าง server ที่ patch แล้วและผ่าน gate 1 ใหม่ (ปิด MIP = ของเดิม) |
+| S2 | ย้ายตัวตรวจเข้า service ทำงานทีละ token หรือทีละบรรทัด: ตัวตรวจความสัมพันธ์ที่จบบรรทัดก่อน แล้วตัวตรวจ cycle บน token id | บางส่วน: สร้างและ replay แล้ว ยังไม่เคยให้ลงมือจริง (2026-11-25, `b19aca4`) | `tools/igc/stream_detect.py`: `EarlyCycle`, `RepeatCycle`, `LineBack` อ่านทีละ token ใน service (`--stream-detect` นับอย่างเดียว; `--stream-act` ให้ตัวขับลงมือ) replay เทียบ 144 คำตอบที่เก็บไว้ (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer) `results/token-channel/stream-parity.txt`: ต่าง 0 ที่ท้ายบรรทัด 105,477 จุด และจุดตรวจการซ้ำ 267,495 จุด ยังไม่ได้ port: shape cap และ cover cap `--stream-act` ทดสอบกับ shim ปลอมเท่านั้น ต่อไป: อ่านว่าสิ่งที่ stream พบก่อนเป็น loop เดียวกับที่ตัวขับปิดหรือไม่ (`miss1/a dm_div_big-5070#1`: stream พบที่ token 15,041 ตัวขับปิดที่ 43,694) แล้วต่อตัวตรวจความสัมพันธ์ที่จุดจบบรรทัด (`LineReader` พร้อมตัวอ่านของ D8) |
 | S3 | steer เฉพาะเมื่อจำเป็น: ไม่ออก plan ถ้า token แรกของค่าที่ถูกเป็นตัวเลือกแรกของ model อยู่แล้ว | เปิด ต้องมี S1 | rank probe ได้ 92.3 % ของ 300 จุดเป็นอันดับ 1 นับการแตะที่จำเป็นและไม่จำเป็น |
-| S4 | bias แบบอ่อนเคียงกับบังคับและห้าม และการทดลองแรกของแผน: บังคับเทียบ `--logit-value` +8 ที่ตำแหน่งเดียวกัน | เปิด | ตัวแปรเดียว แถวและ seed เดิม |
-| S5 | hook ใน server ให้ถอย slot ได้ การถอยจะไม่ต้องเปิด request ใหม่ | เปิด | วัดเวลาหยุดที่ลดได้ ตอนนี้ 218-277 ms ต่อครั้ง |
-| S6 | ตัวตามอัลกอริทึม: plan แบบมีสถานะ เก็บสายค่าทั้งหมดของอัลกอริทึมที่รู้จัก (หารยาว, Euclid, ลองหาร) แล้ว steer ตัวเลขในสาย | เปิด (2026-11-25) | ดู L5 สร้างจากนิยามของอัลกอริทึม |
+| S4 | bias แบบอ่อนเคียงกับบังคับและห้าม และการทดลองแรกของแผน: บังคับเทียบ `--logit-value` +8 ที่ตำแหน่งเดียวกัน | บางส่วน: bias สร้างและทดสอบแล้ว ยังไม่อยู่ใน server (2026-11-25, `5733a49`) ยังไม่ได้รันการทดลอง | plan ใส่ `bias` ต่อขั้นและ `dag_bias` (ยก ไม่ห้าม) ได้ service ปฏิเสธถ้า `caps` ของ shim ไม่ระบุ ต่อไป: หลังสร้าง server ของ S1 ทำการทดลอง ตัวแปรเดียว แถวและ seed เดิม |
+| S5 | hook ใน server ให้ถอย slot ได้ การถอยจะไม่ต้องเปิด request ใหม่ | ติด (2026-11-25, `5733a49`) | อยู่ใน protocol แต่ service ปฏิเสธ: sampler เข้าถึง token ของ slot ไม่ได้ และ 4B เป็น model แบบ hybrid ที่ state ตัด suffix ออกไม่ได้ hook ที่เล็กที่สุดอธิบายใน `third_party/llama.cpp/README.md` จนกว่าจะมี การถอยต้องเปิด request ใหม่ (218-277 ms ต่อครั้ง) |
+| S6 | ตัวตามอัลกอริทึม: plan แบบมีสถานะ เก็บสายค่าทั้งหมดของอัลกอริทึมที่รู้จัก (หารยาว, Euclid, ลองหาร) แล้ว steer ตัวเลขในสาย | บางส่วน: สร้างตัวตามแล้ว ยังไม่ต่อเข้าตัวรัน (2026-11-25, `07bd1f9`, `c630abf`) | `tools/igc/algorithm_track.py` (Euclid, ลองหาร, หารยาว; test ในไฟล์ของมันเอง กรณีที่สร้างขึ้น `tools/igc/reader_cases.py`) บน 144 คำตอบที่เก็บไว้ (`scripts/reader_sim.py`, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer): ลงมือ 841 ครั้ง ใน 823 บรรทัดที่ตัวอ่านของ D8 กับตัวตามลงมือทั้งคู่ ค่าตรงกัน แถวพัฒนา: ใช้หาบั๊ก ไม่ใช้ตั้งกฎ ยังไม่มีผลรันจริง ดู L5 |
 | S7 | ที่เหลือของระยะ 2: D14 (ชื่อที่เป็นตัวถูกดำเนินการ), D16 (ธงผิดของ `--check-hand`) | เปิด | D16 ถูกแทนด้วย D1 ข้างล่าง |
 | S8 | ที่เหลือของระยะ 3: P13 ยังไม่มีกฎ, L7 / P12 (ปิดเร็วเกิน), I8, I17 | เปิด | ดู L6, L7 |
-| S9 | ที่เหลือของระยะ 4: ส่วนต่อประสาน module ย่อย และกฎเมื่อสอง module ต้องการขั้นเดียวกัน | เปิด | ทำกฎเมื่อขัดกันก่อน เพราะ S2 ต้องใช้ |
+| S9 | ที่เหลือของระยะ 4: ส่วนต่อประสาน module ย่อย และกฎเมื่อสอง module ต้องการขั้นเดียวกัน | บางส่วน: สร้างกฎเมื่อขัดกันแล้ว (2026-11-25, `b19aca4`) | `stream_detect.Arbiter`: ตัวตรวจที่อ่านอย่างเดียวไม่เคยลงมือ สิ่งที่พบในขั้นเดียวกันรวมเป็นการลงมือเดียว (ตาม `ORDER`) ค่าที่กำลัง steer หรือ plan ที่รอคิวเลื่อนการลงมือไปหลัง plan จบ test `tools/test_stream_detect.py` การปิดของตัวขับเองยังลงมือโดยไม่ผ่านกฎ (1 กรณีในคำตอบ channel ที่เก็บไว้ ไม่เป็นอันตราย) ยังไม่ได้สร้าง: ส่วนต่อประสาน module ย่อย |
 | S10 | port ไป vLLM และ Strata-xeno | พักไว้ | หลังวิธีการหยุดเปลี่ยน |
-| S11 | checkbox ของหน้าแผนและหัวเอกสาร design ยังเขียนว่ายังไม่ได้สร้าง | เปิด | แก้พร้อม commit เอกสารรอบถัดไป |
+| S11 | checkbox ของหน้าแผนและหัวเอกสาร design เคยเขียนว่ายังไม่ได้สร้าง | เสร็จ (2026-11-25, `02ebb7b`) | แก้หัวเอกสาร design และ checkbox ของหน้าแผนจากโค้ดและบันทึกแล้ว |
+| S12 | ช่องว่างของ trigger ที่การตรวจช่องว่างของ channel พบ ([channel gap audit](2026-11-25-channel-gap-audit.md) หัวข้อ 3): (1) การตรวจจับยังไม่อยู่บน stream (2) ไม่มีตัวอ่านกลางบรรทัดหรือต้นบรรทัด (ตัวดำเนินการ 136,126 จุด จบบรรทัด 105,477 จุด) (3) ไม่มี plan แบบอ่อนและไม่มี "จบ request" (4) `\equiv` และคำบอกค่าถามเฉพาะเมื่อมี `--relation-put` (20,846 จุด) (5) ไม่มีกฎเมื่อขัดกัน (6) ไม่มีจำนวนต่อตัวตรวจ (7) token `=` ที่ติดกับอักษรอื่น (527 จุด คำนวณค่าได้ 18 จุด) | บางส่วน (2026-11-25) | (1) สร้างแล้ว ยังไม่เคยลงมือจริง (S2); (5) สร้างแล้ว (S9); (6) สร้างแล้ว (D5); (7) `--glued-equals` เป็นแค่การลงทะเบียน ปิดไว้ตามค่าเริ่มต้น; (3) S1 และ S4 สร้างแล้ว ยังไม่มี plan จบ request; (2) ต้องต่อตัวอ่านของ D8, S6, I2 ที่ `LineReader` / `TokenReader`; (4) ตัดสินด้วยรอบที่วัดได้ (simulation บอกว่า p < 0.05 เกินกำลังของแถวที่มี) จำนวนมาจาก 144 คำตอบที่เก็บไว้ 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer |
 
 ## D. การตรวจจับ
 
@@ -293,17 +296,18 @@ request (ยังถอย slot ไม่ได้)
 | D2 | ถอยแล้ว steer บนบรรทัดที่เท็จ (ผู้พัฒนา 2026-11-25) | เปิด ต้องมี D8 | เฉพาะรูปที่ D8 นิยาม simulation: ถอยกี่ครั้ง มีครั้งไหนถอยบนบรรทัดที่ model แค่ลองดูหรือไม่ แล้ว fork test |
 | D3 | ตารางค่าที่ model กำหนดเอง (`x = 3`) ใช้ตรวจบรรทัดถัดไป ไม่ใช้ใส่ค่า | เปิด | การแทนค่าเพื่อใส่ค่าวัดนอกตัวอย่างแล้วต่าง 207 จุด จึงไม่สร้าง |
 | D4 | คิวของแผน coverage: แยกสาเหตุของ 621 จุดที่ไม่ได้ใส่ค่า ตาราง union และ PC run ทีละตัวตรวจ | เปิด | งาน CPU ก่อน |
-| D5 | ตัวตรวจทุกตัวรายงานจำนวนภายในเงื่อนไขของตัวเองในทุกรอบ | เปิด | เพิ่ม field ในรายงานของรอบ |
-| D6 | ต่อ `UnifiedDetector` เข้าตัวรัน | เปิด | ยังไม่เคยวัด |
+| D5 | ตัวตรวจทุกตัวรายงานจำนวนภายในเงื่อนไขของตัวเองในทุกรอบ | บางส่วน: สร้างแล้ว ยังไม่เคยรันจริง (2026-11-25, `b19aca4`) | `tools/igc/detect_report.py`: `report.json` มี `detectors` เพิ่ม ทุกกลไกของ arm เป็น `on` หรือ `off: <เหตุผล>` พร้อมจำนวน read / held / acted / declined แยกตามเหตุผล ต่อไป: อ่านจากรอบแรกของระบบเต็ม (งานถัดไป ข้อ 5) |
+| D6 | ต่อ `UnifiedDetector` เข้าตัวรัน | บางส่วน: ต่อแบบอ่านอย่างเดียวแล้ว (2026-11-25, `b19aca4`) | `--unified-detect` (`UnifiedWatch`) ปิดไว้ตามค่าเริ่มต้น นับอย่างเดียว ยังไม่เคยวัด |
 | D7 | สัญญาณจาก drafter, MoE router, probe | พักไว้ | ต้องใช้ engine ที่เปิดข้อมูลนี้ router มาพร้อม Qwen3.6-35B-A3B |
 | D8 | สมการปิดที่เลขคณิตกำหนดตัวเลขหนึ่งตัวไว้แน่นอน: ขั้นตอนวิธีการหาร (`N = d x q + r`, `0 <= r < d`), คู่ตัวประกอบ, การแยกตัวประกอบครบ บรรทัดที่เท็จในรูปเหล่านี้มีวิธีเติมที่ถูกแบบเดียว | บางส่วน: สร้างตัวอ่านแล้ว (`tools/igc/closed_equation.py`, 2026-11-25) ยังไม่ได้ต่อเข้าระบบ | กรณีที่สร้างขึ้น (`tools/igc/reader_cases.py`): ล้มเหลว 0 ใน 3 seed x 1,000 รอบ **นโยบาย (ผู้พัฒนาอนุมัติ 2026-11-25):** (1) บรรทัดลองหารถือว่าถูกยืนยันเมื่อคำสอดคล้องกับเศษที่เขียน (`No` คู่กับเศษไม่เป็นศูนย์, `Yes` คู่กับศูนย์; บน 144 คำตอบ `No` ตามหลังเศษไม่เป็นศูนย์ 766 จาก 767 ครั้ง `Yes` ตามหลังศูนย์ 7 จาก 7 และหลัง `No` model ไม่เคยลองตัวหารเดิมซ้ำ) (2) นับทุกบรรทัดที่เท็จ แต่แทรกเฉพาะเมื่อความผิดเปลี่ยนสิ่งที่ตามมา (`changes_conclusion`): เศษผิดข้ามศูนย์ คู่ตัวประกอบ การแยกตัวประกอบ บน 144 คำตอบ (4B NVFP4 W4A8 · llama.cpp+MIP): บรรทัดเท็จ 829 นับอย่างเดียว 827 (รูปหาร เศษไม่เป็นศูนย์ทั้งสองทาง) **แทรก 2 ครั้ง** ค่าถูกทั้งคู่ (`2160 = 2^5 x 3^3 x 5` -> `2^4`; `230104 = 16 x 28763` -> `8` ในคำตอบที่จบผิด) งานต่อ: ต่อที่ hook จบบรรทัด (S2) แล้ว D2 |
+| D9 | การหยุดที่ `=` ของ arm ข้อความ บน token ที่ลงท้ายด้วย `=` และมีอักษรนำหน้า (`)=`, `}=`, `` `= ``, `|=`): การตรวจช่องว่างของ channel นับได้ 161 จุดใน arm ข้อความ (366 ใน arm channel) รวม 527 จุด **18** จุดที่ตัวอ่าน `=` คำนวณค่าได้ (`)=` 14, `|=` 4) | เปิด (2026-11-25; channel gap audit หัวข้อ 1) | ใต้ channel `--glued-equals` ลงทะเบียน token เหล่านี้เป็น trigger (ปิดไว้ตามค่าเริ่มต้น เป็นแค่การลงทะเบียน) การหยุดที่ `=` ติดอักษรของ arm ข้อความไม่ใส่อะไรเลยที่จุดเหล่านั้น (รายงาน 2026-11-25; การตรวจช่องว่างให้จำนวน ตัวการหยุดเองต้องอ่านใน `tir4b` ก่อนแก้) ให้อ่านค่า 18 จุดก่อนเขียนกฎ ค่าที่เริ่มกลาง token (`=-`, `=\`, `=(`) อ่านได้ 0 จาก 465 จุดในคำตอบเหล่านี้ ไม่ต้องมีกฎ จำนวน: 144 คำตอบที่เก็บไว้ 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer |
 
 ## I. การใส่และ steer ค่า
 
 | รหัส | รายการ | สถานะ | สิ่งที่ต้องทำต่อและเกณฑ์ |
 |---|---|---|---|
 | I1 | ชั้นของรูปที่เท่ากัน (เศษส่วน จำนวนคละ ทศนิยม กรณฑ์): steer token ที่สะกดรูปใดก็ได้ที่จริง และอ่านรูปที่โจทย์ขอจากโจทย์ | เปิด (2026-11-25) | loop ชนิดเลือกรูปยังไม่มีกลไกตั้งแต่ถอน `--exact-answer` |
-| I2 | ทศนิยมซ้ำ: steer ส่วนซ้ำและคาบในช่วงคิด (ผู้พัฒนา 2026-11-25) | เปิด | ตอบ loop หารยาวทีละหลักในคำตอบสุดท้าย (86 จาก 92 คำตอบที่ fork ถูกตัดตรงนั้น) |
+| I2 | ทศนิยมซ้ำ: steer ส่วนซ้ำและคาบในช่วงคิด (ผู้พัฒนา 2026-11-25) | บางส่วน: สร้างตัวอ่านแล้ว ยังไม่ต่อเข้าตัวรัน (2026-11-25, `07bd1f9`) | `tools/igc/repeating_decimal.py`: ส่วนก่อนซ้ำ ส่วนซ้ำ และคาบแน่นอน (ตรวจเทียบ `numbers.repeating_decimal` สำหรับ q < 300) สี่สัญกรณ์ ไม่เสนออะไรเมื่อคาบเกิน 60 บน 144 คำตอบที่เก็บไว้ (`scripts/reader_sim.py`): ลงมือ 3 ครั้งภายในขอบเขต loop ที่มันตอบคือหารยาวทีละหลักในคำตอบสุดท้าย (86 จาก 92 คำตอบที่ fork ถูกตัดตรงนั้น) ต่อไป: ต่อที่ hook จบบรรทัด แล้ว fork test |
 | I3 | ค่าประมาณเป็นช่วง: ทุกการปัดในช่วงถือว่าจริง | เปิด | ต่อยอด `--approx-put` |
 | I4 | รันจริงแบบจับคู่ของ cue ปิดคำตอบ (จบก่อน `{`) | เปิด ([missed work](2026-11-08-missed-work-plan.md)) | มีแค่ probe: 41 -> 100 จาก 112 |
 | I5 | หน้า inject ไม่มีหัวข้อของ `--question-quote`, `--answer-rewind`, `--letter-count`, `--approx-put`, `--verified-close` | เปิด | เอกสาร |
@@ -344,13 +348,13 @@ request (ยังถอย slot ไม่ได้)
 | รหัส | รายการ | สถานะ | สิ่งที่ต้องทำต่อและเกณฑ์ |
 |---|---|---|---|
 | C1 | การเอื้อม: 387 operation เอื้อมจากข้อความได้ 18 วัดก่อนว่าอีก 369 ตัวคำนวณอะไรได้บ้างในคำตอบที่ผิดของ MATH-500 | เปิด (2026-11-25) | บน MATH ฝั่งซ้ายของ `=` เป็นสัญลักษณ์หรือข้อความ 69.7 % เลขล้วน 10.0 % |
-| C2 | งบการทำงานของ `canon`, `count_real_roots`, `sturm_sequence`, `poly_gcd` | เปิด (mip-research#17) | ต้องมีก่อนตัวตรวจเรียกใช้ทุกบรรทัด |
+| C2 | งบการทำงานของ `canon`, `count_real_roots`, `sturm_sequence`, `poly_gcd` | เสร็จ (2026-11-25, `4123c65`, mip-research#17) | หนึ่ง operation สร้างผลคูณ monomial ได้รวม 400,000 ครั้ง `canon('(x+y+z+w)^200')` ถูกปฏิเสธใน 0.2 วินาที (ก่อนหน้านี้สร้าง 967,527 ผลคูณใน 9-20 วินาที) ลำดับเศษของ operation พีชคณิตสามตัวคิดเข้างบที่ `isolate_real_roots` มีอยู่แล้ว กรณี 31,064 กรณีของ backend (`python -m tools.igc.mathbackend.sim`, seed 1, n 60) ไม่เปลี่ยน: ไม่ตรงกัน 0 |
 | C3 | ตัวอ่านข้อความบน device ก่อนเพิ่ม operation | พักไว้ | `run()` ถูกเรียกครั้งเดียวใน 32 คำตอบ เทียบ `mathexpr.evaluate` 32,335 ครั้ง |
 | C4 | CUDA อีก 383 operation | พักไว้ | เพิ่ม 0.3-0.5 ms ต่อ put และไม่ทำให้อะไรสั้นลง |
 | C5 | คำถามถึงผู้พัฒนาข้อ 1-3 ของ CUDA design และการตรวจบน RTX 4070 SUPER | รอตัดสิน | |
-| C6 | **bug:** `mathexpr` อ่านตัวเลขใดก็ตามที่ตามด้วย `x 10^k` เป็นเลขวิทยาศาสตร์หนึ่งตัว รวมถึงจำนวนเต็มหลังเครื่องหมายหาร: `8/4 * 10^2` ได้ 1/50 (อ่านซ้ายไปขวาได้ 200), `100000/12989 * 10^-5` ได้ 10000000000/12989 (`tools/igc/mathexpr.py`, `power()` กฎที่เขียนจากแถวเดียว) | เปิด (พบ 2026-11-25) | สองการอ่านต่างกันเฉพาะเมื่อตัวเลขเป็นตัวหาร ให้ปฏิเสธตรงนั้น (ไม่แน่นอนทุกการอ่าน) แล้ว replay ทุกค่าที่เคยใส่ว่ามีค่าเปลี่ยนหรือไม่ก่อนนำเข้า เปิด issue พร้อมจำนวนจาก replay |
+| C6 | **bug:** `mathexpr` เคยอ่านตัวเลขใดก็ตามที่ตามด้วย `x 10^k` เป็นเลขวิทยาศาสตร์หนึ่งตัว รวมถึงจำนวนเต็มหลังเครื่องหมายหาร: `8/4 * 10^2` ได้ 1/50 (ซ้ายไปขวาได้ 200), `100000/12989 * 10^-5` ได้ 10000000000/12989; `exactexpr` ผิดในทางตรงข้าม อีกสามกรณีแบบเดียวกัน: ผลคูณที่ไม่มีเครื่องหมายหลังตัวหาร (`6/2(1+2)`), แฟกทอเรียลหลังเลขชี้กำลัง (`2^2!`), เครื่องหมายองศาที่กินช่องว่างถัดไป | แก้แล้ว (2026-11-25, `6e78117`) issue ยังเป็นร่าง ยังไม่โพสต์ | เมื่อ `a x 10^k` อยู่ด้านขวาของ `/` หรือ `mod` ตัวอ่านทั้งสองอ่านทั้งสองแบบและเก็บค่าเฉพาะเมื่อตรงกัน อีกสามกรณีปฏิเสธหรือแก้แบบเดียวกัน (`docs/compute.md` "Two readings, one value or none") replay ทุกค่าที่เคยบันทึก (25,749 เหตุการณ์ใน `records.json` 8 ไฟล์ กับอีก 264 ใน `round10/replay_gate.txt`): เปลี่ยน 10 ทั้งหมดเป็นปฏิเสธ ไม่มีค่าที่เปลี่ยนเป็นค่าอื่น ตามข้อความรอบข้าง 6 ค่าคือการอ่านที่ model ตั้งใจ อีก 4 เป็นแบบอื่น (C7) ที่เหลือให้ผู้พัฒนาตัดสิน: การอ่านที่เถียงได้ในหมายเหตุของ `docs/compute.md` (เปอร์เซ็นต์หลังตัวหาร ลำดับของ `mod` `2e-3` เครื่องหมายจุลภาคระหว่างกลุ่มตัวเลข) |
 
-| C7 | การตรวจค่าที่ใส่ ใช้ตัวคำนวณตัวเดียวกับที่สร้างค่า ความผิดของตัวอ่านจึงผ่านไปได้: ค่าที่ steer ผิด 4 ค่า (`171 / 2221234 x 10^6` ถูก steer เป็น 171/2221234000000 สองครั้ง; `... * 10^5`; `171/2.221234 * 10^-6`) ทั้งหมดอยู่ในคำตอบที่จบถูก (4B NVFP4 W4A8 · llama.cpp+MIP, dev1 และ miss1 arm B; อ่าน 2026-11-25) | เปิด | การตรวจต้องใช้ตัวคำนวณตัวที่สองและลำดับการดำเนินการมาตรฐาน ลง errata ของ "steer 5,699 ค่า ไม่มีค่าผิด" (miss1) เมื่อรวม C6 แล้ว |
+| C7 | การตรวจค่าที่ใส่ ใช้ตัวคำนวณตัวเดียวกับที่สร้างค่า ความผิดของตัวอ่านจึงผ่านไปได้: ค่าที่ steer ผิด 4 ค่า (`171 / 2221234 \times 10^6` ถูก steer เป็น 171/2221234000000 สองครั้ง; `171 / 2221234 * 10^5` เป็น 171/222123400000; `171/2.221234 * 10^-6` เป็น 85500000000000/1110617) ทั้งหมดอยู่ในคำตอบที่จบถูก (`dm_div_big-2783`; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, `dev1` arm B 2 ค่า, `miss1` arm B 2 ค่า; อ่าน 2026-11-25) | บางส่วน: แก้ข้ออ้างแล้ว (ERRATA MR-39, MR-40) ยังไม่ได้ตรวจซ้ำ | การตรวจต้องใช้ตัวคำนวณตัวที่สองและลำดับการดำเนินการมาตรฐาน (ตัวอ่านที่เขียนแยกจาก `mathexpr`) จนกว่าจะทำ ให้อ่าน "ทุกค่าที่ steer ถูก" ว่า "ถูกตามตัวคำนวณที่ใส่ค่านั้น" |
 
 ## G. Sandbox
 
@@ -373,14 +377,13 @@ request (ยังถอย slot ไม่ได้)
 | T5 | รอบ 10 เต็ม (73 แถว x 2 seed x 3 arm, 11-13 ชั่วโมง) | รอตัดสิน | ยังไม่มีผล |
 | T6 | best config เทียบ plain บน bf16 (120 แถวใหม่) | ติด | compute unit ผลนี้บอกว่าได้มากกว่าการช่วย model 4-bit หรือไม่ |
 | T7 | `-cram 0 --prio 2` แบบ ABBA | เปิด | การนำไปใช้ผู้พัฒนาตัดสิน |
-| T8 | ตัวสร้างกรณีตาม วัตถุ x การดำเนินการ x สัญกรณ์ มี MathBackend เป็นตัวให้ค่าที่ถูก | เปิด (2026-11-25) | ตัวอ่านใหม่ทุกตัวต้องผ่านก่อนใช้กับชุดใด |
+| T8 | ตัวสร้างกรณีตาม วัตถุ x การดำเนินการ x สัญกรณ์ มีเลขคณิตแน่นอนเป็นตัวให้ค่าที่ถูก | บางส่วน (2026-11-25, `07bd1f9`) | `tools/igc/reader_cases.py`: กรณีพร้อมกรณีเกือบถูกที่ต้องยังเป็น "ไม่รู้" ตัวอ่านของ D8 ตัวตามอัลกอริทึม และทศนิยมซ้ำ ผ่านในการทดสอบของตัวเอง (3 seed x 1,000 รอบ: ผิด 0) ตัวอ่านต่อไปต้องผ่านก่อนใช้กับชุดใด |
 | T9 | Colab: session ถูกปิดราวหนึ่งชั่วโมงหลังคำสั่งสุดท้าย แม้งานยังรัน | เสร็จ | keep-alive นอก Agent และดึงผลบางส่วนทุก 30 นาที |
 
 ## เอกสารที่ล้าสมัย
 
 `README.md` (สถานะ 2026-11-09 ไม่มี token channel); `docs/INDEX.md` (control ถูกฝ่ายเดียวเป็น 7 ที่หนึ่งและ 5 อีกที่หนึ่ง แถว Compute
-ภาษาไทย); `docs/ERRATA.md` (แถว X276-19, -21, -22, -24 และ MS-38 ขาดกลางแถว); `docs/failures.md` กับ `docs/inject.md` ยังเขียนว่า
-`--exact-answer` รอคิว; S11 และ I5 ข้างบน; `scripts/a100/README.md` อธิบายแค่รอบ 9
+ภาษาไทย); `docs/ERRATA.md` (แถว X276-19, -21, -22, -24 และ MS-38 ขาดกลางแถว); S11 และ I5 ข้างบน (`docs/failures.md` กับ `docs/inject.md` เลิกเขียนว่า `--exact-answer` รอคิวแล้ว 2026-11-25); `scripts/a100/README.md` อธิบายแค่รอบ 9
 
 ## ยังไม่ทำตอนนี้ พร้อมเหตุผล
 

@@ -41,6 +41,8 @@ settle line followed by a wait for the loop to come back on 16 ([settle probes](
 | Engine repeat note (`--igc-repeat-note`) | 2nd sight of an expression gets ` (already confirmed, stop checking)` | Strata engine (xeno/mip-sandbox, not in main) | no | Wording variants built, not compared | engine only |
 | Engine repeated-program close | The same sandbox program N times closes the thinking | Strata engine (xeno/mip-sandbox, not in main) | no | none read | engine only |
 | Sandbox close after a print (`--igc-sandbox-close`) | Thinking closed once a program printed a result | Strata engine (xeno/mip-sandbox, not in main) | no | This PC, 49 math Qs: 0.508x tokens, 77 vs 73 of 98 right | engine only |
+| Stream cycle detectors (S2) | The early-cycle, repeat and line-back checks read every token inside the channel service instead of a chunk in the driver | channel service (`--stream-detect`, `--stream-act`) | no | replay parity on 144 stored answers (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer): 0 differences; all 64 `--early-cycle` closes found at the line end just before | built, replayed; acting tested with a fake shim only, no live result |
+| Conflict rule (S9) | One action when two detectors find a loop at one step; a close never lands inside a steered value | channel service (`stream_detect.Arbiter`) | no | unit tests | built, tested, not run live |
 
 The best config is `--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close
 --answer-close --early-cycle --shape-cap 1024 --cover-cap 32768` (README). The A100 loop rounds below are Qwen3.5-4B bf16 on vLLM 0.33,
@@ -279,6 +281,21 @@ Strata-xeno xeno/mip-sandbox: include/strata/core/igc_inline.hpp:107-195. Each p
   arm `--igc-sandbox --igc-sandbox-after 512 --igc-sandbox-close`; mip-research#3): tokens 125,608 against 247,162 plain (**0.508x**,
   lower on 41 questions, sign-flip p below 0.00001); right 77 against 73 of 98 (p 0.29, no measured gain: the close did not lower
   accuracy); stuck 0 against 2. **Status:** engine only, for math. [^sbclose]
+
+## Stream detectors and the conflict rule (built 2026-11-25)
+
+**Status: built, tested on generated cases and stored answers, not wired into a live arm; no live result.** `tools/igc/stream_detect.py`
+(commit `b19aca4`), the [channel gap audit](plans/2026-11-25-channel-gap-audit.md). Until this build the loop detectors read text by chunk
+in the driver, acted up to 1,024 tokens late, and under the channel the line-repeat check ran at a request's end. Now `EarlyCycle`,
+`RepeatCycle` and `LineBack` read every token (`--stream-detect` counts only; `--stream-act` applies a cut back to the finding and
+`on_loop`). Over the 144 stored answers (2,527,896 tokens; **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**): 0 differences from the driver's
+functions; all 64 closes made by `--early-cycle` are found at the line end just before the close; of the 18 thinking closes made by
+another check the stream finds 12 first (38,915 tokens sooner in all; the other 6 were `--shape-cap` / `--cover-cap`, not ported). To read
+before `--stream-act` runs live: the stream reads the repeat check at every line end and the check is not monotone (`miss1/a
+dm_div_big-5070#1`: the stream finds a repeat cycle at token 15,041, the driver closed at 43,694); whether such an earlier finding is the
+same loop or a short repeat the model left by itself is not read. **The conflict rule** (`Arbiter`): findings at one step make one action
+(by `ORDER`), a value being steered or a queued plan defers it to the plan's end. **The algorithm tracker** for the factor search is on
+the [detect page](detect.md#readers-built-2026-11-25-not-wired-closed-equation-algorithm-tracker-repeating-decimal) (master plan L5).
 
 ## Notes
 
