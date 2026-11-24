@@ -33,6 +33,12 @@ bare `#N` written before 2026-11-08 means Strata-xeno #N; read it through the ma
   tokens that can still spell the right value, in any tokenization, the most probable. No inserted notes or invitations. The anti-loop
   may take the final answer out of the reasoning when it finds a loop with an answer written: the model's own value, right or wrong;
   a wrong value is fixed upstream or left wrong, never at extraction.
+- **A false step in the thinking is stepped back and steered** (developer, 2026-11-25). When software can check a line the model
+  wrote in its thinking and the line is false, MIP may go back to before the wrong value and steer the right one: software can do
+  it and check it, and MIP is the guideline on the way to the answer. Only where the check is exact (true or false, never
+  "unknown"), only in the thinking, and every such act is counted and its value checked again independently.
+- **A repeating decimal's notation is a value software computes** (developer, 2026-11-25): the repetend and its period come from the
+  division itself, so the notation of a repeating decimal is steered like any other computed value; it is not a hint.
 - **The CUDAMathBackend is MIP's main computer, the Python MathBackend the reference and fallback, developed beside it** (the developer,
   2026-11-12: so MIP's work does not take the CPU the developer uses). Runs set `MIP_EXPR_DEVICE=cuda`; a new operation is built in
   Python first, as the reference the CUDA path must match byte for byte ([compute](docs/compute.md#cudamathbackend)).

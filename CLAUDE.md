@@ -24,6 +24,9 @@ The rules agents miss most, all in full in `AGENTS.md`:
    **A fixed computation is software's** (2026-11-12): a question that is one fixed computation in symbols is computed by software and
    steered into the thinking; the model still writes the final answer. **Steer only in the thinking, never in the final answer, no
    hints:** MIP steers the token probabilities of values it computes, never the reasoning (token channel design, 2026-11-12).
+   **A false step in the thinking is stepped back and steered** (2026-11-25): where software's check of a line is exact and the line
+   is false, MIP goes back to before the wrong value and steers the right one, in the thinking only, every act counted and checked
+   again. **A repeating decimal's notation is a value software computes** (2026-11-25), steered like any other, not a hint.
    **Fix the case the structure allows, never the test set** (2026-11-11): a test set is only a magnifying glass for cases that can
    occur; state the case without the set's wording, build the detector from that statement, test it on wordings and sets it was not
    written from, count distinct questions, and measure on rows it was not built from ([failures](docs/failures.md)).
