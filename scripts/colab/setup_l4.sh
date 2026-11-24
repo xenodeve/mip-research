@@ -80,7 +80,7 @@ if [ -n "${MIP_PATCH:-}" ] && [ ! -x "$WORK/bin-mip/llama-server" ]; then
   fi
   git -C "$MIP_DIR" fetch --depth 1 origin "$LLAMA_REV"
   git -C "$MIP_DIR" checkout -q -f FETCH_HEAD
-  git -C "$MIP_DIR" apply "$MIP_PATCH"
+  tr -d '\r' < "$MIP_PATCH" | git -C "$MIP_DIR" apply -
   CMAKE_GEN=""
   if command -v ninja >/dev/null 2>&1; then
     CMAKE_GEN="-G Ninja"
