@@ -63,7 +63,7 @@ from tools.igc import mathbackend
 # ----------------------------------------------------------------------------------------------------------------------------------
 
 _FUNC_CALL = re.compile(
-    r'(?:\\operatorname\{(?P<op>[A-Za-z_][A-Za-z0-9_]*)\}|\\(?P<tex>gcd|lcm|varphi|det)\b|(?P<plain>\b(?:gcd|lcm|totient|modinv|invmod|catalan|derangements|bell|partition|stirling1|stirling2|lucas|fibonacci|comb|perm)\b))\s*\(\s*(?P<args>[^()]+)\s*\)'
+    r'(?:\\(?:operatorname\*?|text|textrm|mathrm|rm)\s*\{\s*(?P<op>[A-Za-z_][A-Za-z0-9_]*)\s*\}|\\(?P<tex>gcd|lcm|varphi|det)\b|(?P<plain>\b(?:gcd|lcm|totient|modinv|invmod|catalan|derangements|bell|partition|stirling1|stirling2|lucas|fibonacci|comb|perm)\b))\s*\(\s*(?P<args>[^()]+)\s*\)'
 )
 # Greek letters name other things as often as number-theory functions: `\sigma(1)` of a permutation got sigma(1) = 1 put in, `\tau(2)` of a
 # step function 2, and `\mu`, `\phi` the same. Only `\varphi` and `totient` stay for Euler's function.
@@ -347,7 +347,7 @@ def evaluate_exact(text: str, context: str = ''):
             return val
     # `\tan(45) = 1`, `\cot 135`: a text that works in degrees writes some angles with no sign (livebench-c3cc0058, -41e8ed05)
     degrees = bool(_DEGREE_TEXT.search(context[-3000:]) or _DEGREE_TEXT.search(s))
-    v = exactexpr.evaluate(rewritten, degrees=degrees)
+    v = exactexpr.evaluate(rewritten, degrees=degrees, euler=exactexpr.euler_free(context + s))
     if v is None:
         return None
     q = v.rational()
@@ -365,7 +365,7 @@ _TAIL_OF_MORE_BEFORE = re.compile(r'(?:[+\-*/^×÷·⋅−±∓)\]}\d|]|\\times|
 _CONGRUENCE = re.compile(r'(?!)')   # matches nothing now: tir4b._mod_residue gives a mod line its residue (#306, held-out)
 # What exactexpr reads and mathexpr does not: a line with none of these is left to mathexpr alone, so most `=` cost nothing more
 # (`\sum_`, `\log_2`: `_` is a word character, so the command names end at a non-letter, not at \b)
-_EXACT_HINT = re.compile(r'\\sqrt|√|\bsqrt\b|\\(?:sin|cos|tan|cot|sec|csc|log|ln|sum|prod|binom|dbinom|tbinom|pi|bmod|pmod|mod|lfloor|lceil)(?![A-Za-z])'
+_EXACT_HINT = re.compile(r'\\sqrt|√|\bsqrt\b|\\(?:sin|cos|tan|cot|sec|csc|log|ln|sum|prod|binom|dbinom|tbinom|choose|exp|pi|bmod|pmod|mod|lfloor|lceil)(?![A-Za-z])'
                          r'|\b(?:sin|cos|tan|log|ln|mod)(?![A-Za-z])|[πθ°]|\\circ|\d\s*\(|\)\s*\(|[A-Za-z]\(|\b(?:gcd|lcm|comb|perm|totient)\b|\\gcd|\\lcm|\\varphi'
                          r'|\\det|\\begin\{|\^\s*\{\s*-1\s*\}|!!|\\overline|\d_\{?\d'
                          r'|\||\d\s*\[|\)\s*\[|\\lvert|\\vert|[½⅓⅔¼¾⅕⅛∛∜]'
@@ -447,9 +447,14 @@ def _lone_number(expr: str) -> bool:
 def expression_before_exact(text: str):
     """(expression, value) for the longest exact expression that ends `text` on its last line, read by `evaluate_exact`, or None.
     The value is a Fraction, or the spelling of a value with roots in it (`3\\sqrt{186}`, plain `3*sqrt(186)` in a line with no LaTeX).
-    None too when that value is already what the text wrote."""
-    got = mathexpr.expression_before(text)
+    None too when that value is already what the text wrote. At the `=` of an aligned row (`\\\\ &=`), the previous row's right side, read
+    whole (mathexpr.aligned_rhs)."""
     line = text.rsplit('\n', 1)[-1].rstrip()
+    if re.fullmatch(r'(?:.*\\\\)?\s*&\s*', line):
+        rhs = mathexpr.aligned_rhs(text)
+        got = expression_before_exact(rhs) if rhs is not None else None
+        return got if got is not None and got[0] == rhs else None
+    got = mathexpr.expression_before(text)
     if _CONGRUENCE.search(line):
         return None   # `The parity is $1 + 1 = 0$`: a line that works mod m wants the residue (contest-ab7dcc84, sim_replay)
     stop = len(line)

@@ -28,8 +28,10 @@ class ApproxPut(unittest.TestCase):
 
     def test_reads_nothing_that_is_not_arithmetic(self):
         from tools.igc.approx_put import approx_found
-        for before in ('So $\\pi ', 'x ', 'The answer ', '$\\sqrt{2} + y ', 'about 12 ', '$f(3) '):
+        for before in ('So $\\pi r ', 'x ', 'The answer ', '$\\sqrt{2} + y ', 'about 12 ', '$f(3) '):
             self.assertIsNone(approx_found(before), before)
+        # pi alone is a closed number (plan M1): its decimal, each digit proven
+        self.assertEqual(approx_found('So $\\pi '), ('\\pi', '3.141592654'))
 
 
 class LetterCount(unittest.TestCase):
