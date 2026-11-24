@@ -41,6 +41,36 @@ class Evaluate(unittest.TestCase):
         self.assertIsNone(evaluate('2 (2)'))   # a space before the bracket: `= 2 (2)` is a value and a note, not 2 x 2
         self.assertEqual(evaluate('(2)(3)(7)'), 42)
 
+    def test_two_readings_give_a_value_only_where_they_agree(self):
+        # C6: `a \times 10^k` after `/` or `mod` is one scientific number or a product read left to right
+        for text in ('8/4 * 10^2', '100000/12989 * 10^-5', '37 / 1.8329827 \\times 10^7', '8 \\div 4 \\times 10^2', '8 / -4 \\times 10^2',
+                     '5 / 2% \\times 10^2', '7 mod 3 \\times 10^2', '1 / 2 \\times 10^{3} + 1', '63.5 \\times 10^6 / 29 \\times 10^3',
+                     '171/2.221234 * 10^-6'):   # the model meant (171 / 2.221234) x 10^-6 there (token-channel miss1 b, dm div_big 2783)
+            self.assertIsNone(evaluate(text), text)
+        self.assertEqual(evaluate('8/(4) * 10^2'), 200)
+        self.assertEqual(evaluate('2 \\times 10^3 / 4'), 500)                    # first in its term: both readings give 500
+        self.assertEqual(evaluate('6 / 3 \\times 2 \\times 10^2'), 400)          # after a product: both give 400
+        self.assertEqual(evaluate('0 / 4 \\times 10^2'), 0)
+        self.assertEqual(evaluate('8 / 4 \\times 10^0'), 2)
+        self.assertEqual(evaluate('\\frac{63.5 \\times 10^6}{29 \\times 10^3}'), F(63500, 29))
+        self.assertEqual(evaluate('2 \\times 10^3 \\bmod 7'), 5)
+        # a product with no sign straight after a divisor: a/(bc) by one convention, (a/b)c by another
+        for text in ('6/2(1+2)', '1/2(3)', '6 \\div 2(3)', '(6)/(2)(3)', '6/(2)3', '1/2\\sqrt{4}', '2/3\\binom{4}{2}', '10!/5! 5!', '7 mod 3(2)'):
+            self.assertIsNone(evaluate(text), text)
+        self.assertEqual(evaluate('4!/3!1!'), 4)   # 4!/(3! 1!) and (4!/3!) 1! are both 4 (token-channel dev1 a, dm swr_p_sequence 9937)
+        self.assertEqual(evaluate('12/3 \\times 2(1)'), 8)
+        self.assertEqual(evaluate('2 \\times 3(4)'), 24)
+        # a factorial after a power: 2^(3!) by one convention, (2^3)! as typeset
+        for text in ('2^3!', '2^{3}!', '2^2!'):
+            self.assertIsNone(evaluate(text), text)
+        self.assertEqual(evaluate('2^{3!}'), 64)
+        self.assertEqual(evaluate('(2^3)!'), 40320)
+        # a degree sign takes no digits after it into the number: `2^\circ 3` read 23
+        self.assertIsNone(evaluate('2^\\circ 3'))
+        self.assertIsNone(evaluate('90°3'))
+        self.assertEqual(evaluate('90^{\\circ} + 3'), 93)
+        self.assertEqual(evaluate('180^\\circ-30^\\circ'), 150)
+
     def test_forms_found_in_the_traces(self):
         # tier 1 of the catalogue from 929 stored answers (probe/forms.py), each with the trace's own spelling
         self.assertEqual(evaluate('2016 \\bmod 1000'), 16)
@@ -186,9 +216,12 @@ class WrongRelations(unittest.TestCase):
         self.assertEqual(wrong_relations('$115/18 \\approx 6.83$'), [('115/18', '6.83', '6.39')])
         self.assertEqual(wrong_relations('$2016 \\equiv 18 \\pmod{1000}$'), [('2016', '18 \\pmod{1000}', '16 \\pmod{1000}')])
         self.assertEqual(wrong_relations('$8+4+3 \\to 16$'), [('8+4+3', '16', '15')])
-        # a value written in scientific form is answered in the same form: 37/18329827 is 20.18567... x 10^-7
-        self.assertEqual(wrong_relations('$37 / 1.8329827 \\times 10^7 = 20.1852 \\times 10^{-7}$'),
-                         [('37 / 1.8329827 \\times 10^7', '20.1852 \\times 10^{-7}', '20.1857 \\times 10^{-7}')])
+        # a value written in scientific form is answered in the same form
+        self.assertEqual(wrong_relations('$37 \\times 1.8329827 \\times 10^{-7} = 67.8251 \\times 10^{-7}$'),
+                         [('37 \\times 1.8329827 \\times 10^{-7}', '67.8251 \\times 10^{-7}', '67.8203599 \\times 10^{-7}')])
+        # C6: `37 / 1.8329827 \times 10^7` is 37 / (1.83 x 10^7) as one scientific number and (37 / 1.83) x 10^7 left to right: no value
+        # is true under both, so nothing is corrected (this test expected the scientific reading, from the one row it was written from)
+        self.assertEqual(wrong_relations('$37 / 1.8329827 \\times 10^7 = 20.1852 \\times 10^{-7}$'), [])
 
 
 class ReplayMisreads(unittest.TestCase):
