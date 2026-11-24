@@ -46,7 +46,8 @@ Status words: **done**, **partly** (what is missing is named), **open** (not sta
 An agent with no other instruction takes the first item that is not blocked.
 
 1. **T1** finish and read frozen10 (`--verified-close`), report, docs and issue #25 in both languages.
-2. **D1** the strict relation checker to zero misreads on the development records, every remaining "false" read.
+2. **D8** the closed equation with one number the arithmetic fixes (division algorithm, factor pair, factorization), then **D2** on it. D1's reading is done: a bare "false" is not enough to act on.
+   **C6** beside it: the evaluator's scientific-number misread, replayed before it is changed.
 3. **L5** the factor search: simulate the gcd fact and the algorithm tracker on the questions that search for a factor.
 4. **S2** move the checker into the channel service at the line-end trigger; **D2** step back and steer on it (simulation, then a
    fork test at the act).
@@ -88,13 +89,14 @@ Sub-plans: [detection coverage](2026-11-10-detection-coverage-plan.md), catalog 
 
 | Id | Item | Status | Next action and gate |
 |---|---|---|---|
-| D1 | The strict relation checker: every `A = B` the model writes, read only where the notation closes it, verdict true / false / unknown | partly (measured 2026-11-25) | On 144 development answers (4B NVFP4 W4A8 · llama.cpp+MIP): 16,336 of 42,867 lines with `=` read; 1,011 "false" after the cut-decimal and running-total readings (3,268 before); 870 are `N = p x q + r`, all with the true remainder nonzero and the model's nonzero (the conclusion stands); 141 others still mix real slips with misreads (lines working mod m, an integer quotient, a column sum). Gate: 0 misreads, every "false" read; then generated cases |
-| D2 | Step back and steer on a false line (the developer, 2026-11-25) | open, needs D1 | simulation: how many acts, any on a right line; then a fork test at the act |
+| D1 | The strict relation checker: every `A = B` the model writes, read only where the notation closes it, verdict true / false / unknown | partly (measured 2026-11-25) | On 144 development answers (4B NVFP4 W4A8 · llama.cpp+MIP): 16,311 of 42,867 lines with `=` read; "false" 3,268 at first, 939 after the readings a cut or rounded decimal, a running total, an integer quotient, a rounded operand, a line working mod m and a row of a column sum. Of the 939: 870 are `N = p x q + r` (all with the true remainder nonzero and the model's nonzero: the conclusion stands; 763 have the quotient right). The other 69 (52 distinct, each read in context): about 31 are asked or rejected by the model itself (`? No`, `Maybe`, `If it was`), 5 work mod m with the modulus named on another line, 7 are decimals trailing off with wrong digits, 1 is a digit sum written with `=`, 1 is the evaluator's own misread (C6), and the rest are slips stated as fact, 2 of them on an answer that finished wrong (`604023 = 21 x 86289`, `230104 = 16 x 28763`). What it shows: whether a line is asserted or only tried is the model's reasoning, not notation, so a bare "false" is not enough to act on. Next: the verdict needs "asserted" (no `?`, no hypothesis word on the line), and the act is limited to D8. The old `--check-hand` reader flagged 37 of these lines |
+| D2 | Step back and steer on a false line (the developer, 2026-11-25) | open, needs D8 | only on the forms D8 defines; simulation: how many acts, any on a line the model only tried; then a fork test at the act |
 | D3 | The table of the model's own bindings (`x = 3`), used to check a later line, never to put a value | open | substitution to put was measured out of sample (207 differ) and is not built; the check must stay exact |
 | D4 | The coverage queue: the split of the 621 unput points, the union matrix, one detector per PC run (question reader first) | open (coverage plan, section 6) | CPU items first |
 | D5 | Every detector reports its counts inside its own condition in every run (the status table) | open (coverage plan, section 4) | a field in the run report |
 | D6 | `UnifiedDetector` wired into the runner | open | measured nowhere yet |
 | D7 | The drafter's draft, the MoE router, the hidden-state probes as signals | deferred | need an engine that exposes them; the router comes with Qwen3.6-35B-A3B |
+| D8 | A closed equation with one number the arithmetic fixes: the division algorithm (`N = d x q + r`, `0 <= r < d`: the pair is unique), a factor pair (`N = a x b`: `b = N / a` when it is whole), a full factorization. A false line of these forms has one right completion; the step back goes to the number that is wrong and steers that one | open (2026-11-25) | built from the three statements; test on generated cases (T8); count acts on the development records (expect 870 + the factor pairs) and read each |
 
 ## I. Putting and steering values
 
@@ -137,6 +139,7 @@ Sub-plans: [CUDA MathBackend](2026-11-11-cuda-mathbackend-design.md), catalog [c
 | C3 | Text readers on the device (CUDA design, phase 3) before more operations | deferred | `run()` was reached once in 32 answers against `mathexpr.evaluate` 32,335 times |
 | C4 | The other 383 CUDA operations | deferred | CUDA arithmetic adds 0.3-0.5 ms a put and shortens nothing |
 | C5 | CUDA design, "Open, for the developer" 1-3; the check on the RTX 4070 SUPER | decide | |
+| C6 | **Bug:** `mathexpr` reads any number followed by `x 10^k` as one scientific number, also a whole number after a division: `8/4 * 10^2` gives 1/50 (left to right it is 200), `100000/12989 * 10^-5` gives 10000000000/12989 (`tools/igc/mathexpr.py`, `power()`, a rule written from one row) | open (found 2026-11-25) | the two readings differ only when the number is a divisor: refuse there (not exact under every reading), then replay every stored put for a changed value before it goes in; open an issue with the replay's count |
 
 ## G. The Sandbox
 
@@ -227,7 +230,8 @@ questions (C5); `-cram 0 --prio 2` (T7).
 Agent ที่ไม่มีคำสั่งอื่น ให้ทำรายการแรกที่ไม่ติด
 
 1. **T1** รอ frozen10 (`--verified-close`) จบ อ่านผล รายงาน แล้วอัปเดต docs กับ issue #25 สองภาษา
-2. **D1** ตัวตรวจความสัมพันธ์แบบเข้ม จนอ่านผิดเป็น 0 บน records ชุดพัฒนา และอ่านทุกจุดที่ยังตัดสินว่าเท็จ
+2. **D8** สมการปิดที่เลขคณิตกำหนดตัวเลขหนึ่งตัว (ขั้นตอนวิธีการหาร คู่ตัวประกอบ การแยกตัวประกอบ) แล้ว **D2** บนรูปนั้น การอ่านของ D1 เสร็จแล้ว: คำตัดสิน "เท็จ" อย่างเดียวไม่พอให้แทรก
+   ทำ **C6** คู่กัน: ตัวคำนวณอ่านเลขวิทยาศาสตร์ผิด ต้อง replay ก่อนแก้
 3. **L5** การค้นหาตัวประกอบ: simulation ของค่า gcd และตัวตามอัลกอริทึม บนคำถามที่ค้นหาตัวประกอบ
 4. **S2** ย้ายตัวตรวจเข้าไปในบริการของ channel ที่ token จบบรรทัด และ **D2** ถอยแล้ว steer (simulation แล้ว fork test ที่จุดแทรก)
 5. **S1** ส่งความน่าจะเป็นมากับทุกคำถาม (แก้ patch ของ shim) แล้ว **S3** steer เฉพาะเมื่อจำเป็น
@@ -267,13 +271,14 @@ request (ยังถอย slot ไม่ได้)
 
 | รหัส | รายการ | สถานะ | สิ่งที่ต้องทำต่อและเกณฑ์ |
 |---|---|---|---|
-| D1 | ตัวตรวจความสัมพันธ์แบบเข้ม: ทุก `A = B` ที่ model เขียน อ่านเฉพาะที่สัญกรณ์ปิดครบ ตัดสิน จริง / เท็จ / ไม่รู้ | บางส่วน (วัด 2026-11-25) | บน 144 คำตอบชุดพัฒนา: อ่านได้ 16,336 จาก 42,867 บรรทัดที่มี `=`; ตัดสินเท็จ 1,011 หลังเพิ่มการอ่านทศนิยมตัดและผลรวมสะสม (ก่อนหน้า 3,268); 870 เป็นรูป `N = p x q + r` ทุกจุดเศษจริงไม่เป็นศูนย์และ model ก็เขียนไม่เป็นศูนย์ (ข้อสรุปไม่เปลี่ยน); อีก 141 ยังปนความผิดจริงกับการอ่านผิด เกณฑ์: อ่านผิด 0 อ่านทุกจุดที่เท็จ แล้วทดสอบด้วยกรณีที่สร้างขึ้น |
-| D2 | ถอยแล้ว steer บนบรรทัดที่เท็จ (ผู้พัฒนา 2026-11-25) | เปิด ต้องมี D1 | simulation: ถอยกี่ครั้ง มีครั้งไหนถอยบนบรรทัดที่ถูกหรือไม่ แล้ว fork test |
+| D1 | ตัวตรวจความสัมพันธ์แบบเข้ม: ทุก `A = B` ที่ model เขียน อ่านเฉพาะที่สัญกรณ์ปิดครบ ตัดสิน จริง / เท็จ / ไม่รู้ | บางส่วน (วัด 2026-11-25) | บน 144 คำตอบชุดพัฒนา (4B NVFP4 W4A8 · llama.cpp+MIP): อ่านได้ 16,311 จาก 42,867 บรรทัดที่มี `=`; ตัดสินเท็จ 3,268 ในตอนแรก เหลือ 939 หลังเพิ่มการอ่าน ทศนิยมตัดหรือปัด ผลรวมสะสม ผลหารจำนวนเต็ม ตัวถูกดำเนินการที่ปัดมาแล้ว บรรทัดที่ทำงานใน mod m และแถวของการบวกแนวตั้ง ใน 939 จุด: 870 เป็นรูป `N = p x q + r` (ทุกจุดเศษจริงไม่เป็นศูนย์และ model ก็เขียนไม่เป็นศูนย์ ข้อสรุปไม่เปลี่ยน; 763 จุดผลหารถูก) อีก 69 จุด (52 แบบ อ่านบริบทครบทุกแบบ): ราว 31 แบบ model ถามหรือปฏิเสธเอง (`? No`, `Maybe`, `If it was`), 5 แบบทำงานใน mod m ที่ระบุไว้บรรทัดอื่น, 7 แบบเป็นทศนิยมที่ลงท้าย `...` และหลักผิด, 1 แบบเป็นผลบวกเลขโดดที่เขียนด้วย `=`, 1 แบบตัวคำนวณอ่านผิดเอง (C6) ที่เหลือเป็นความผิดที่เขียนเป็นข้อเท็จจริง โดย 2 แบบอยู่ในคำตอบที่จบผิด (`604023 = 21 x 86289`, `230104 = 16 x 28763`) สิ่งที่ได้: บรรทัดนั้นถูกยืนยันหรือแค่ลองดู เป็นการให้เหตุผลของ model ไม่ใช่สัญกรณ์ คำตัดสิน "เท็จ" อย่างเดียวจึงยังไม่พอให้แทรก งานต่อ: คำตัดสินต้องมีเงื่อนไข "ถูกยืนยัน" (ไม่มี `?` และไม่มีคำตั้งสมมติฐานในบรรทัด) และการแทรกจำกัดอยู่ที่ D8 ตัวอ่านเดิมของ `--check-hand` ติดธงบรรทัดกลุ่มนี้ 37 บรรทัด |
+| D2 | ถอยแล้ว steer บนบรรทัดที่เท็จ (ผู้พัฒนา 2026-11-25) | เปิด ต้องมี D8 | เฉพาะรูปที่ D8 นิยาม simulation: ถอยกี่ครั้ง มีครั้งไหนถอยบนบรรทัดที่ model แค่ลองดูหรือไม่ แล้ว fork test |
 | D3 | ตารางค่าที่ model กำหนดเอง (`x = 3`) ใช้ตรวจบรรทัดถัดไป ไม่ใช้ใส่ค่า | เปิด | การแทนค่าเพื่อใส่ค่าวัดนอกตัวอย่างแล้วต่าง 207 จุด จึงไม่สร้าง |
 | D4 | คิวของแผน coverage: แยกสาเหตุของ 621 จุดที่ไม่ได้ใส่ค่า ตาราง union และ PC run ทีละตัวตรวจ | เปิด | งาน CPU ก่อน |
 | D5 | ตัวตรวจทุกตัวรายงานจำนวนภายในเงื่อนไขของตัวเองในทุกรอบ | เปิด | เพิ่ม field ในรายงานของรอบ |
 | D6 | ต่อ `UnifiedDetector` เข้าตัวรัน | เปิด | ยังไม่เคยวัด |
 | D7 | สัญญาณจาก drafter, MoE router, probe | พักไว้ | ต้องใช้ engine ที่เปิดข้อมูลนี้ router มาพร้อม Qwen3.6-35B-A3B |
+| D8 | สมการปิดที่เลขคณิตกำหนดตัวเลขหนึ่งตัวไว้แน่นอน: ขั้นตอนวิธีการหาร (`N = d x q + r`, `0 <= r < d` คู่คำตอบมีชุดเดียว), คู่ตัวประกอบ (`N = a x b` โดย `b = N / a` เมื่อลงตัว), การแยกตัวประกอบครบ บรรทัดที่เท็จในรูปเหล่านี้มีวิธีเติมที่ถูกแบบเดียว การถอยจะไปที่ตัวเลขที่ผิดและ steer เฉพาะตัวนั้น | เปิด (2026-11-25) | สร้างจากนิยามสามข้อ ทดสอบด้วยกรณีที่สร้างขึ้น (T8) นับจำนวนครั้งบน records ชุดพัฒนา (คาด 870 กับคู่ตัวประกอบ) และอ่านทุกจุด |
 
 ## I. การใส่และ steer ค่า
 
@@ -311,6 +316,7 @@ request (ยังถอย slot ไม่ได้)
 | C3 | ตัวอ่านข้อความบน device ก่อนเพิ่ม operation | พักไว้ | `run()` ถูกเรียกครั้งเดียวใน 32 คำตอบ เทียบ `mathexpr.evaluate` 32,335 ครั้ง |
 | C4 | CUDA อีก 383 operation | พักไว้ | เพิ่ม 0.3-0.5 ms ต่อ put และไม่ทำให้อะไรสั้นลง |
 | C5 | คำถามถึงผู้พัฒนาข้อ 1-3 ของ CUDA design และการตรวจบน RTX 4070 SUPER | รอตัดสิน | |
+| C6 | **bug:** `mathexpr` อ่านตัวเลขใดก็ตามที่ตามด้วย `x 10^k` เป็นเลขวิทยาศาสตร์หนึ่งตัว รวมถึงจำนวนเต็มหลังเครื่องหมายหาร: `8/4 * 10^2` ได้ 1/50 (อ่านซ้ายไปขวาได้ 200), `100000/12989 * 10^-5` ได้ 10000000000/12989 (`tools/igc/mathexpr.py`, `power()` กฎที่เขียนจากแถวเดียว) | เปิด (พบ 2026-11-25) | สองการอ่านต่างกันเฉพาะเมื่อตัวเลขเป็นตัวหาร ให้ปฏิเสธตรงนั้น (ไม่แน่นอนทุกการอ่าน) แล้ว replay ทุกค่าที่เคยใส่ว่ามีค่าเปลี่ยนหรือไม่ก่อนนำเข้า เปิด issue พร้อมจำนวนจาก replay |
 
 ## G. Sandbox
 
