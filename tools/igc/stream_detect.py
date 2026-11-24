@@ -31,7 +31,8 @@ from tools.igc.external_score import counting
 
 Finding = namedtuple('Finding', 'detector at kind detail', defaults=(None,))
 # kind 'loop': the driver's on_loop at `at` (a loop close, an answer close, a rewind); 'step back': cut to `at` + 1 - back, steer
-Action = namedtuple('Action', 'kind at back steer by tail', defaults=(0, None, '', ()))
+Action = namedtuple('Action', 'kind at back steer by tail info', defaults=(0, None, '', (), None))
+# info: what the finding read (a step back's line, wrong number, right value, form, basis), copied onto the driver's event
 
 CHECK_EVERY = 16   # repeat_cycle: tokens between two checks inside a line (the engine checks every 16)
 WINDOW = 4096 * 8   # the most either test reads back: a period of 4,096 over 8 rounds (counting reads 128 x 64)
@@ -43,6 +44,7 @@ class Detector:
     context (a request's prompt: the text before, software's puts, a cut's remainder)."""
     name = ''
     acts = True             # False: its findings are counted, never handed to the arbiter
+    latch = True            # one finding per window (a loop goes on until something acts); False: a reader of lines, each its own
     phases = ('think', 'answer')
     condition = ''          # the case it is for, in words (a detector is judged inside its own condition)
 
@@ -269,7 +271,7 @@ class Stream:
             if f is None:
                 continue
             self.fires[d.name] += 1
-            if d.name in self.latched:
+            if d.latch and d.name in self.latched:
                 continue   # one finding per detector per window: a loop goes on until something acts
             self.latched.add(d.name)
             self.held[d.name] += 1
@@ -282,6 +284,8 @@ class Stream:
         for d in self.detectors:
             if isinstance(d, UnifiedWatch):
                 out['unified'] = dict(d.counts)
+            elif getattr(d, 'reader_counts', None) is not None:
+                out.setdefault('readers', {})[d.name] = dict(d.reader_counts)
         return out
 
 
@@ -323,6 +327,9 @@ class Arbiter:
     4. A hard plan (a value being steered, its first character written): the action is deferred to the plan's end; a close or a
        cut never lands inside a value. release() hands it on at the end, placed there.
     5. A queued plan (a quote, a fact, a fence waiting for the next request): deferred the same way, until it has been steered.
+    4b. A step back (a reader's cut to a position of its own, --closed-equation, --algorithm-track) with a hard or a queued plan:
+       declined, never deferred: moved to the plan's end its cut would land elsewhere, and its plan would be steered after the queued
+       one, at the wrong place.
     6. A soft plan not yet begun (nothing steered): the action goes on; the cut removes the plan's place and the service drops the
        plan at the next request (mip_channel._resume), counted dropped, as any value whose place a cut removed.
     7. No plan: the action goes on.
@@ -357,7 +364,12 @@ class Arbiter:
             verdicts.append(self._count(first.detector, 'declined', 'pending'))
             return verdicts
         detail = first.detail or {}
-        act = Action(first.kind, first.at, detail.get('back', 0), detail.get('steer'), first.detector, tuple(tail))
+        act = Action(first.kind, first.at, detail.get('back', 0), detail.get('steer'), first.detector, tuple(tail), detail.get('info'))
+        if first.kind == 'step back' and plan.kind in ('hard', 'queued'):
+            # a step back is placed by its own position: moved to a plan's end it would cut elsewhere, and its cut would remove the
+            # value being steered (or its queued plan would be steered after the queued one, at the wrong place): declined
+            verdicts.append(self._count(first.detector, 'declined', f'a step back across a {plan.kind} plan'))
+            return verdicts
         if plan.kind in ('hard', 'queued'):
             self.deferred = act
             verdicts.append(self._count(first.detector, 'deferred', f'a {plan.kind} plan'))

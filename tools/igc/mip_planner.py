@@ -7,6 +7,14 @@ software already can"); the thinking is not closed. A plan carries a ValueDag: t
 text, so the model writes it in its own tokenization. `after_ban`: the token ids banned for one step after the value (today's
 --no-digit-join: no digit or slash glued onto software's value; no scale word after an approximation).
 
+Added 2026-11-25, each behind its own flag (off: the planner's output is byte-identical to before):
+- --repetend (I2): where the `=` reader puts a cut decimal of `p/q` and the expansion's period is within repeating_decimal's bound, the
+  plan's DAG also spells the repeating notations (`0.1\\overline{6}`, `0.1(6)`, `0.1\\dot{6}`, `0.1666...`), all the same value;
+- --algorithm-track (S6, L5): at an operator inside a step of Euclid's algorithm or a long division the tracker recognised
+  (`N = d \\times`, `N = d \\times q +`, `N / d = q rem`), the next number of the step, as a soft plan (a number there is software's
+  value, a word is the model's own); the tracker is fed line by line in the service (stream_readers.TrackerReader);
+- --steer-needed (S1, S3): on_dist; see there.
+
 Planner(rollout, pieces).on_trigger(text, phase) -> Plan | None;  Planner.at_start(question) -> Plan | None
 """
 import re
@@ -15,7 +23,10 @@ from fractions import Fraction
 
 from tools.igc.token_trie import ValueDag
 
-Plan = namedtuple('Plan', 'text dag kind after_ban expr value soft bias dag_bias back', defaults=((), (), 0.0, 0))
+Plan = namedtuple('Plan', 'text dag kind after_ban expr value soft bias dag_bias back alts free',
+                  defaults=((), (), 0.0, 0, (), False))
+# alts: every spelling the DAG writes (build_many), `text` among them; empty: `text` alone. free: --steer-needed left the plan's first
+# step to the model (node 0 made soft): set by on_dist, read by the service to keep one event for the plan.
 # soft: the DAG nodes (character offsets) still before the value's first non-space character. At those steps the sampler bans only
 # the tokens that start another number (the shim's number_start); any other token ends the plan unsteered (declined). Empty: hard. Used where a relation may be followed by a word (tools/igc/relation_put.py) and where the echo guard leaves an `=` to the
 # model (--suppress-wrong): a number written there is software's value, a word is the model's own.
@@ -53,6 +64,10 @@ class Planner:
             return None
         r, ids = self.rollout, self.rollout.ids
         bare = text.rstrip()
+        if getattr(r.arm, 'algorithm_track', False):
+            plan = self._tracker_value(text)
+            if plan is not None:
+                return plan
         if bare.endswith('=') and r.arm.inline_calc:
             skips = r.echo_skips
             got = r.put_value(text)
@@ -64,7 +79,10 @@ class Planner:
             ban = set()
             if r.arm.no_digit_join and r.arm.inline_plain and not whole and value[-1:].isdigit():
                 ban = set(ids.digit_start) | set(ids.slash_start)
-            return self._plan(put, 'long value' if r.last_put_long else 'inline value', ban, expr, value)
+            plan = self._plan(put, 'long value' if r.last_put_long else 'inline value', ban, expr, value)
+            if plan is not None and getattr(r.arm, 'repetend', False):
+                return self._repetend(text, plan) or plan
+            return plan
         if (bare.endswith('\\approx') or bare.endswith('≈')) and r.arm.approx_put:
             got = r.approx_put_value(text)
             if got is None:
@@ -139,9 +157,29 @@ class Planner:
             return None
         return self._plan(''.join(lines), ' + '.join(kinds), set(), ' | '.join(exprs), ' | '.join(values))
 
+    @property
+    def steer_needed(self):
+        return bool(getattr(self.rollout.arm, 'steer_needed', False))
+
     def on_dist(self, plan, top):
         """S1: the plan for an ask, seen again with the model's top tokens at the step it acts on ([(id, p)], highest first, softmax
-        over the raw logits). Returns the plan to send, another plan, or None to steer nothing. Today: the plan unchanged (S3 decides)."""
+        over the raw logits). Returns the plan to send, another plan, or None to steer nothing. Without --steer-needed: the plan
+        unchanged.
+
+        --steer-needed (S3): when the model's most probable token is already one the value plan allows first, the model is writing the
+        right value itself, and that step is left to it: node 0 is made soft (no token of the value is forced; only a token that starts
+        another number is banned there, as at every soft plan), and the plan is marked `free`. Why not withhold the whole plan: the shim
+        gets a plan only in answer to an ask, and no ask comes after the value's first token, so a withheld plan would leave the rest of a
+        multi-token value unguarded (` 1` chosen by the model, then a wrong `3` where `2` is right). With node 0 soft, the model's own
+        first token moves the plan to node 1, from where the rest is held as before; a word instead of a number ends the plan
+        unsteered (declined). Only value plans: a line software writes (the question line, a quote, a fact) is no value the model was
+        about to write; a boost (dag_bias) never binds anyway."""
+        if not self.steer_needed or plan is None or plan.dag is None or not top or plan.dag_bias:
+            return plan
+        if not any(k in plan.kind for k in VALUE_KINDS):
+            return plan
+        if top[0][0] in plan.dag.allowed(0):
+            return plan._replace(soft=tuple(sorted(set(plan.soft) | {0})), free=True)
         return plan
 
     def pending(self):
@@ -150,4 +188,111 @@ class Planner:
         if got is None:
             return None
         text, kind, expr, value = got
-        return self._plan(text, kind, set(), expr, value)
+        # --closed-equation: a value steered where a wrong number was cut back is a value like any `=` put: no digit glued onto it
+        ban = self._join_ban(value) if kind == 'closed equation' else set()
+        return self._plan(text, kind, ban, expr, value)
+
+    # ---- --repetend (I2) -------------------------------------------------------------------------------------------------------------
+    def _repetend(self, text, plan):
+        """`p/q =` with the `=` reader's value a cut decimal of p/q (`0.1666...`): the plan also spells the repeating notations of
+        p/q (repeating_decimal.notations), when the period is within the reader's bound. Every spelling is the value p/q; the model's
+        own tokens choose which. None: not this case, past the bound, a terminating value, or no DAG for the spellings."""
+        from tools.igc import repeating_decimal as rd
+        m = _CUT.fullmatch(plan.value or '')
+        if not m:
+            return None
+        tail = text.rstrip()[-400:]
+        q_at = _PQ_EQ.search(tail)
+        if not q_at or not rd._BEFORE_OK.search(tail[:q_at.start()]):
+            return None
+        p, q = rd._pq(q_at)
+        if q == 0:
+            return None
+        try:
+            noted = rd.notations(p, q)
+            x = Fraction(p, q)
+            agree = rd.continuation(p, q, m.group(3)).agrees
+        except (ValueError, ZeroDivisionError):
+            return None
+        if not noted or 'overline' not in noted or not agree:
+            return None   # past the bound, terminating, or today's value is not a cut of this expansion (then nothing is added)
+        if bool(m.group(1)) != (x < 0) or int(m.group(2)) != abs(x.numerator) // x.denominator:
+            return None
+        lead = plan.text[:len(plan.text) - len(plan.text.lstrip(' '))]
+        alts = [plan.text] + [lead + noted[k] for k in ('overline', 'parens', 'dot', 'dots')]
+        dag, kept = ValueDag.build_many(alts, self.pieces)
+        if dag is None or plan.text not in kept or len(kept) < 2:
+            return None
+        return plan._replace(dag=dag, alts=kept, kind=plan.kind + ' (repetend)')
+
+    # ---- --algorithm-track (S6) ------------------------------------------------------------------------------------------------------
+    def _tracker_value(self, text):
+        """The next number of a step of Euclid's algorithm or a long division the tracker recognised, at an operator inside that step:
+        `N = d \\times` (the quotient; `N = q \\times`: the divisor), `N = d \\times q +` (the remainder), `N / d = q rem` (the
+        remainder). The step is the one the tracker expects next, with N and the numbers already written equal to its own; otherwise,
+        under a hypothesis word or a `?`, or when two expected steps disagree, None. A soft plan: a number written there is the
+        tracker's, a word is the model's own."""
+        tracker = getattr(self.rollout, 'tracker', None)
+        if tracker is None:
+            return None
+        line = text[text.rfind('\n') + 1:]
+        exp = [e for e in tracker.expect() if e.kind in ('euclid', 'long division')]
+        if not exp:
+            return None
+        got, how = None, ''
+        m = _PLUS_AT.search(line)
+        if m:
+            n, a, b = (int(x) for x in m.groups())
+            vals = {e.next['r'] for e in exp if e.next['N'] == n and sorted((a, b)) == sorted((e.next['d'], e.next['q']))}
+            got, how = vals, 'remainder'
+        else:
+            m = _TIMES_AT.search(line)
+            if m:
+                n, a = int(m.group(1)), int(m.group(2))
+                vals = set()
+                for e in exp:
+                    if e.next['N'] != n:
+                        continue
+                    if a == e.next['d']:
+                        vals.add(e.next['q'])
+                    elif a == e.next['q']:
+                        vals.add(e.next['d'])
+                got, how = vals, 'factor'
+            else:
+                m = _REM_AT.search(line)
+                if m:
+                    n, d, q = (int(x) for x in m.groups())
+                    got = {e.next['r'] for e in exp if (e.next['N'], e.next['d'], e.next['q']) == (n, d, q)}
+                    how = 'remainder'
+        if not got or len(got) != 1:
+            return None
+        from tools.igc.closed_equation import _HYPOTHESIS
+        if '?' in line or _HYPOTHESIS.search(line[:m.start(1)]):
+            return None
+        v = str(got.pop())
+        spellings = [v] if text[-1:].isspace() else [' ' + v, v]
+        dag, kept = ValueDag.build_many(spellings, self.pieces)
+        if dag is None:
+            return None
+        e = next(e for e in exp if e.next['N'] == int(m.group(1)))
+        return Plan(kept[0], dag, 'tracker value', sorted(self._join_ban(v)), f'{e.kind} {how}: {m.group(0).strip()}', v,
+                    tuple(sorted(dag.nodes_before(self.pieces))), alts=kept if len(kept) > 1 else ())
+
+
+VALUE_KINDS = ('inline value', 'long value', 'approx value', 'relation value', 'suppress wrong', 'closed equation', 'tracker value')
+_CUT = re.compile(r'(-)?(\d+)\.(\d+)\.\.\.')   # the `=` reader's cut decimal: `0.1666...`
+_PQ_EQ = re.compile(r'(?<![\d.^_])(?:(?P<s1>-|−)\s*)?(?:\\[dt]?frac\s*\{\s*(\d{1,3}(?:,\d{3})+(?!\d)|\d+)\s*\}\s*\{\s*'
+                    r'(\d{1,3}(?:,\d{3})+(?!\d)|\d+)\s*\}|(\d{1,3}(?:,\d{3})+(?!\d)|\d+)\s*(?:/|÷|\\div\b)\s*'
+                    r'(\d{1,3}(?:,\d{3})+(?!\d)|\d+))\s*=$')   # repeating_decimal's `p/q` (its _QUOT) as the whole text before `=`
+_MUL = r'(?:\\times|\\cdot|×|\*|·)'
+_AT = r'(?:^|(?<=[\s$:(\[]))'   # a step starts the line, or after a space, `$`, `:` or a bracket: not inside a longer expression
+_TIMES_AT = re.compile(_AT + r'(\d+)\s*=\s*(\d+)\s*' + _MUL + r'\s*$')
+_PLUS_AT = re.compile(_AT + r'(\d+)\s*=\s*(\d+)\s*' + _MUL + r'\s*(\d+)\s*\+\s*$')
+_REM_AT = re.compile(_AT + r'(\d+)\s*(?:\\div|÷|/)\s*(\d+)\s*=\s*(\d+)\s*(?:rem|remainder|R)\s*$')
+
+
+def tracker_triggers(pieces):
+    """--algorithm-track: the tokens after which the planner asks the tracker (an operator of a step, a remainder word): the 4B writes
+    `\\times` as ` \\` + `times`, `\\cdot` as ` \\` + `cdot`."""
+    return {t for t, p in enumerate(pieces) if p in ('times', 'cdot', '×', ' ×', '*', ' *', '+', ' +', ' rem', 'rem', ' remainder',
+                                                       'remainder', ' R')}

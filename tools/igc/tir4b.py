@@ -172,7 +172,11 @@ class Arm:
                  no_digit_join=False, guard_progress=False, answer_close=False, loop_value=False, early_cycle=False, shape_cap=0, cover_cap=0,
                  exact_answer=False, approx_put=False, answer_rewind=0, letter_count=False, verify_gate=False, question_quote=False,
                  channel=False, think_only=False, question_line=False, long_value=False, factor_fact=False, loop_trim=False, relation_put=False, suppress_wrong=False, loop_block=False,
-                 verified_close=False):
+                 verified_close=False, closed_equation=False, algorithm_track=False, repetend=False, steer_needed=False):
+        self.closed_equation = closed_equation   # --closed-equation: under --channel, a false closed equation stepped back and steered (D8 + D2)
+        self.algorithm_track = algorithm_track   # --algorithm-track: under --channel, the algorithm tracker's fact and step numbers (S6, L5)
+        self.repetend = repetend   # --repetend: under --channel, `p/q =` also allows the repeating notations of p/q (I2)
+        self.steer_needed = steer_needed   # --steer-needed: under --channel, a value's first step left to the model when it is its top token (S3)
         self.verified_close = verified_close   # --verified-close (test only): the answer close boxes the model's own value of a fixed-computation question
         self.loop_block = loop_block   # --loop-block: under --channel with --execute, a thinking loop gets a code block's fence steered (phase 4)
         self.relation_put = relation_put   # --relation-put: under --channel, a value after `\equiv`, an arrow or `is`/`equals`/`gives` (soft; relation_put.py)
@@ -1740,13 +1744,18 @@ class Rollout:
         if act is None:
             return False
         at, tail = act.at, list(act.tail)
+        info = dict(info=act.info) if getattr(act, 'info', None) else {}   # what a reader read (--closed-equation, --algorithm-track)
         if at is None or at >= len(self.out) or (tail and self.out[at + 1 - len(tail):at + 1] != tail):
-            self.events.append(dict(kind='stream action refused', by=act.by, at=at, why='the text moved'))
+            self.events.append(dict(kind='stream action refused', by=act.by, at=at, why='the text moved', **info))
+            if info:
+                self.count('stream ' + act.by, 'declined: the text moved')
             return False
         cut = at + 1 - act.back
         floor = self.spans[-1][1] if self.spans else 0
         if cut < floor:
-            self.events.append(dict(kind='stream action refused', by=act.by, at=at, why='the cut would cross software\'s text'))
+            self.events.append(dict(kind='stream action refused', by=act.by, at=at, why='the cut would cross software\'s text', **info))
+            if info:
+                self.count('stream ' + act.by, 'declined: the cut would cross software\'s text')
             return False
         dropped = len(self.out) - cut
         del self.out[cut:]
@@ -1759,8 +1768,10 @@ class Rollout:
         self.early_dropped += dropped
         self.join_guard = False
         self.events.append(dict(kind='stream action', by=act.by, action=act.kind, at=cut, cut_tokens=dropped,
-                                model_tokens=self.model_tokens()))
+                                model_tokens=self.model_tokens(), **info))
         self.count('stream ' + act.by, 'acted')
+        if info and isinstance(act.info.get('n'), int) and act.by == 'algorithm_track':
+            self.factored_nums.add(act.info['n'])   # the tracker's fact for N given: --factor-fact does not give it again
         if act.steer is not None:
             self.steer_queue.append(tuple(act.steer))
         if act.kind == 'loop':
@@ -2344,6 +2355,13 @@ def stream_flags(args):
         raise SystemExit('--unified-detect is a stream detector: it needs --stream-detect')
     if getattr(args, 'glued_equals', False) and not (args.channel and args.inline_calc):
         raise SystemExit('--glued-equals adds triggers of the token channel\'s `=` reader: it needs --channel and --inline-calc')
+    for flag in ('closed_equation', 'algorithm_track'):
+        if getattr(args, flag, False) and not getattr(args, 'stream_detect', False):
+            raise SystemExit(f'--{flag.replace("_", "-")} is a reader on the token stream: it needs --channel --stream-detect')
+    if getattr(args, 'repetend', False) and not (args.channel and args.inline_calc):
+        raise SystemExit('--repetend adds spellings to the `=` reader\'s channel plan: it needs --channel and --inline-calc')
+    if getattr(args, 'steer_needed', False) and not args.channel:
+        raise SystemExit('--steer-needed reads the distribution the shim sends with an ask: it needs --channel')
 
 
 # --glued-equals: a token that ends in `=` with more before it is the `=` of a relation the model wrote (`(a+b)=`, `\frac{1}{2}=`,
@@ -2369,15 +2387,19 @@ def stream_service(args, service, ids, tok):
     if not getattr(args, 'stream_detect', False):
         return
     from tools.igc.stream_detect import Stream, UnifiedWatch, loop_detectors
+    from tools.igc.stream_readers import readers
+    closed, track = getattr(args, 'closed_equation', False), getattr(args, 'algorithm_track', False)
+    acting = {n for n, on in (('closed_equation', closed), ('algorithm_track', track)) if on}
 
     def make(r):
         ds = loop_detectors(r.arm)
         if args.unified_detect:
             ds.append(UnifiedWatch(ids.equals, mathbackend=r.arm.mathbackend, style=r.arm.inline_style))
-        if args.stream_act:
+        ds += readers(r, closed=closed, track=track)
+        if args.stream_act or acting:
             r.stream_hook = service.take_action
         return Stream(ids.lines, ids.think_close, ds, decode=tok.decode)
-    service.enable_streams(make, act=args.stream_act)
+    service.enable_streams(make, act=args.stream_act, acting=acting)
 
 
 def stop_words(stops, ids, tok):
@@ -2543,7 +2565,8 @@ def run(args):
               channel=args.channel, think_only=args.think_only, question_line=args.question_line,
               long_value=args.long_value, factor_fact=args.factor_fact, loop_trim=args.loop_trim,
               relation_put=args.relation_put, suppress_wrong=args.suppress_wrong, loop_block=args.loop_block,
-              verified_close=args.verified_close)
+              verified_close=args.verified_close, closed_equation=args.closed_equation, algorithm_track=args.algorithm_track,
+              repetend=args.repetend, steer_needed=args.steer_needed)
     if args.loop_block and not (args.channel and args.execute):
         raise SystemExit('--loop-block steers the fence of a block through the token channel and runs it: it needs --channel and --execute')
     if (args.relation_put or args.suppress_wrong) and not args.channel:
@@ -2669,6 +2692,9 @@ def run(args):
             triggers = ids.equals | ids.approx | (ids.relations if args.relation_put else set())
             if getattr(args, 'glued_equals', False):
                 triggers |= glued_equals(tok, ids.equals)   # `)=`, `}=`, `|=`: the `=` reader asked there too (registration only)
+            if getattr(args, 'algorithm_track', False):
+                from tools.igc.mip_planner import tracker_triggers
+                triggers |= tracker_triggers(pieces)   # an operator inside a step: the tracker's next number (Planner._tracker_value)
             service = ChannelService(triggers, ids.think_close, pieces, tok, port=args.channel_port, number_start=number_start(pieces))
             service.start()
             # warm what the first plan needs before the first request: the readers' imports and, with MIP_EXPR_DEVICE=cuda, the DLL's open
@@ -2862,6 +2888,17 @@ def main(argv=None):
                    'at the end of the request (cut back to the line end, the loop handled as on_loop), through the conflict rule (S9)')
     r.add_argument('--unified-detect', action='store_true', help='with --stream-detect: UnifiedDetector read-only at every `=` of the '
                    'thinking (its exact gate against the arm\'s `=` reader; its latent signals counted absent); never acts (D6)')
+    r.add_argument('--closed-equation', action='store_true', help='with --stream-detect: at a line end of the thinking, a closed '
+                   'equation (`N = d x q + r`, `N / d = q rem r`, a factor pair, a factorization) false under every reading, with one '
+                   'number that makes it true and a slip that changes what follows, is stepped back to that number and the right one '
+                   'steered (D8 + D2; tools/igc/stream_readers.py); every false line counted')
+    r.add_argument('--algorithm-track', action='store_true', help='with --stream-detect: the algorithm tracker fed every line of the '
+                   'thinking; a trial division\'s fact (the factorization of N, the question\'s gcd) steered once in --factor-fact\'s '
+                   'form, and the next number of a Euclid or long-division step steered (soft) after its operator (S6, L5)')
+    r.add_argument('--repetend', action='store_true', help='under --channel with --inline-calc: where `p/q =` gets a cut decimal, the '
+                   'plan also allows the repeating notations of p/q (overline, parentheses, dots), within repeating_decimal\'s bound (I2)')
+    r.add_argument('--steer-needed', action='store_true', help='under --channel, with a shim that sends the distribution (S1): a value '
+                   'plan whose first token is already the model\'s top token leaves that step to the model (soft), the rest held (S3)')
     r.add_argument('--suppress-wrong', action='store_true', help='under --channel: at an `=` the echo guard leaves to the model, a number '
                    'the model writes must be the value (soft plan); nothing is forced')
     r.add_argument('--question-line', action='store_true', help='a question that is one computation gets `expr = value` at the start '

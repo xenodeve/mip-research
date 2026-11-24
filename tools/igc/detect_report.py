@@ -190,6 +190,45 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
         rep['stream detectors (--stream-detect)'] = _row(_off(flags, 'stream_detect'))
         rep['UnifiedDetector (--unified-detect)'] = _row('off: built, not measured; needs --stream-detect --unified-detect')
 
+    # ---- the readers of 2026-11-25 (stream_readers.py, mip_planner.py) ------------------------------------------------------------------
+    readers = (stream or {}).get('readers', {})
+    verdicts = (stream or {}).get('verdicts', {})
+    for key, flag, name, kinds, cond in (
+            ('closed_equation', '--closed-equation', 'closed_equation', ('closed equation',),
+             'a false closed equation at a line end of the thinking, one number fixing it, the slip changing what follows'),
+            ('algorithm_track', '--algorithm-track', 'algorithm_track', ('tracker fact', 'tracker value'),
+             'a trial division, Euclid or a long division recognised in the thinking by its definition')):
+        if not getattr(arm, key, False):
+            rep[f'{name.replace("_", " ")} ({flag})'] = _row(_off(flags, key))
+            continue
+        c = Counter(readers.get(name, {}))
+        for k, v in verdicts.items():   # the conflict rule's verdicts on its findings
+            if k.startswith(name + ': ') and not k.endswith(': acted'):
+                c['arbiter ' + k[len(name) + 2:]] = v
+        c['acted: cut back'] = _events(records, 'stream action', by=name)
+        c['declined: the driver refused the cut'] = _events(records, 'stream action refused', by=name)
+        for k, v in _steered(records, kinds).items():
+            c['steered ' + k] = v
+        rep[f'{name.replace("_", " ")} ({flag})'] = _row('on', c, cond)
+    if getattr(arm, 'repetend', False):
+        rep['repetend (--repetend)'] = _row('on', _steered(records, ('(repetend)',)),
+                                            '`p/q =` with a cut decimal put, the period within the bound')
+    else:
+        rep['repetend (--repetend)'] = _row(_off(flags, 'repetend'))
+    if getattr(arm, 'steer_needed', False):
+        c = Counter()
+        for r in records:
+            for e in r.get('events', ()):
+                if e.get('kind') != 'steered value' or 'needed' not in e:
+                    continue
+                c['read (a value plan with the distribution)'] += 1
+                c['needed (the first token not the model\'s top)' if e['needed'] else 'first step left to the model'] += 1
+                if not e['needed'] and e.get('declined'):
+                    c['declined: the model wrote a word at the free step'] += 1
+        rep['steer needed (--steer-needed)'] = _row('on', c, 'a value plan, with the distribution sent by the shim (S1)')
+    else:
+        rep['steer needed (--steer-needed)'] = _row(_off(flags, 'steer_needed'))
+
     # ---- built, off in this arm -----------------------------------------------------------------------------------------------------
     for key, name in (('check_hand', 'hand-value check (--check-hand)'), ('question_value', 'question reader (--question-value)'),
                       ('candidate_close', 'candidate close (--candidate-close)'), ('loop_value', 'loop value (--loop-value)'),
