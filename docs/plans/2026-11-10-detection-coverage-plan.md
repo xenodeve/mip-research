@@ -109,6 +109,12 @@ three is the gap that let the question reader drop out unnoticed.
 | Sidecar (natural-language firing) | acts | E3 in words | Strata engine | **off: no result** | none | | after the engine-side detectors |
 | NL levels 0 / 1 / 2 | (labelling tool) | E3 labels | offline | n/a: it labels data, it does not detect live | GSM8K 29 / 30 / 41 % | | use it to label E3 for the union matrix |
 
+**From a run (2026-11-25, D5):** every tir4b run's `report.json` now carries `detectors` (`tools/igc/detect_report.py`): each row
+above that tir4b runs, `on` or `off: <reason>`, with read / held / acted / declined by reason, so this table is filled from the run, not
+by hand. `UnifiedDetector` is wired read-only (`--channel --stream-detect --unified-detect`; only its stage-3 exact gate has a signal on
+llama-server), not yet run. The loop shapes can also be read on the token stream (`tools/igc/stream_detect.py`). What each row does
+against the token channel's design: [channel gap audit](2026-11-25-channel-gap-audit.md).
+
 ## 5. Widening the scope
 
 Each widening is justified by the notation, not by how often a form appears in frozen9; frozen9's modules **are** the test set.

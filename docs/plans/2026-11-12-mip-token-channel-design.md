@@ -1,7 +1,14 @@
 # Design: MIP on the token stream: the engine hands MIP every token, MIP steers the values it can compute (2026-11-12)
 
-Status: **draft for the developer's approval.** Nothing in it is built. Phase 1 is written at builder detail; later phases are
-directions. Every item marked *(my call)* is the writer's decision, open to the developer.
+Status (corrected 2026-11-25 from the code and `results/token-channel/`; master plan S11): **phases 0 and 1 are built and passed
+gates 1-3** (the shim `third_party/llama.cpp/mip-channel.patch`, the service `tools/igc/mip_channel.py`, the planner
+`tools/igc/mip_planner.py`, the driver's `--channel` in `drive_http`; "Phase 1 results" below). **Parts of phases 2-4 are built**
+(`--relation-put`, `--suppress-wrong`, `--loop-block`; replayed and smoke-tested, "Phases 2-4" below) and round 10's arm CH runs on
+the channel. **Not built:** a bias softer than force or ban, a plan that ends the request, the probabilities with each ask (S1), a slot
+rollback (S5), the module interface for sub-models. The loop detectors run in the driver on text by chunk; since 2026-11-25 they can
+also read every token in the service (`tools/igc/stream_detect.py`, `--stream-detect`, counted only unless `--stream-act`). What the
+design promised against what the code does, mechanism by mechanism: [channel gap audit](2026-11-25-channel-gap-audit.md). Phase 1 was
+written at builder detail; later phases were directions. Every item marked *(my call)* is the writer's decision, open to the developer.
 
 ## Intent (the developer's words, 2026-11-12)
 
