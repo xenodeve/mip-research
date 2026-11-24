@@ -279,14 +279,22 @@ class ChannelService:
                 a.event['first_free'] = True
                 self.counts['first free'] = self.counts.get('first free', 0) + 1
                 return new
-            seq = a.event.get('seq') if ours else None
+            # a bias alone is kept in `loose`, not `plan`: it is ours too (review 2026-11-25: its withholding was not marked and a
+            # plan replacing it was sent as nothing)
+            loose = not ours and a.loose[0] is plan and a.loose[1] is not None
+            event = a.event if ours else a.loose[1] if loose else None
+            seq = event.get('seq') if event is not None else None
+            if event is not None:
+                event['withheld'] = True
             if ours:
-                a.event['withheld'] = True
                 a.plan, a.event = None, None
+            if loose:
+                a.loose = (None, None)
             self.counts['withheld'] += 1
-            if new is not None and ours:   # another plan at the same place
+            if new is not None and event is not None:   # another plan at the same place
                 self._begin(rollout, a, new, a.prefix, s, seq)
-            return new if ours else None
+                return new
+            return None
 
     def _resume(self, rollout, a):
         """The rest of a plan a previous request of this answer ended inside, read against the answer's own text."""
@@ -317,7 +325,9 @@ class ChannelService:
         a.node = 0
         a.plan = Plan(rest, dag, a.plan.kind, a.plan.after_ban, a.plan.expr, a.plan.value,   # a value begun is no longer soft
                       dag_bias=a.plan.dag_bias)
-        a.at = len(rollout.out)
+        # the rest starts here: the next resume checks the text up to here (review 2026-11-25: the prefix was left at the first
+        # request's place, so a value cut across three requests was dropped at its second resume)
+        a.at, a.prefix = len(rollout.out), list(rollout.out)
         return a.plan
 
     def _resume_alts(self, rollout, a, written):
@@ -332,7 +342,7 @@ class ChannelService:
         a.node = 0
         a.plan = Plan(kept[0], dag, a.plan.kind, a.plan.after_ban, a.plan.expr, a.plan.value, dag_bias=a.plan.dag_bias,
                       alts=kept if len(kept) > 1 else ())
-        a.at = len(rollout.out)
+        a.at, a.prefix = len(rollout.out), list(rollout.out)
         return a.plan
 
     def _advance(self, s, token):

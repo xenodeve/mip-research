@@ -149,8 +149,11 @@ _INT = r'(\d{1,3}(?:,\d{3})+(?!\d)|\d+)'
 _QUOT = (r'(?:(?P<s1>-|−)\s*)?(?:\\[dt]?frac\s*\{\s*' + _INT + r'\s*\}\s*\{\s*' + _INT + r'\s*\}|' + _INT
          + r'\s*(?:/|÷|\\div\b)\s*' + _INT + r')')
 # p/q must be the whole side: nothing that computes with it before (an operator, a bracket, a number) or after the decimal
-_BEFORE_OK = re.compile(r'(?:^|[$:,=]|\\\(|\\\[|(?<![\\])\b[A-Za-z]+|\\approx|≈)\s*$')
-_AFTER_BAD = re.compile(r'^\s*(?:[-+*/×·÷^(\d]|\\times|\\cdot|\\div|\\frac)')
+# a word before p/q is fine (`so 1/7 = ...`) unless it is an operation on it (`2 x 1/9`, `3 times 1/7`, `half of 3/4`, `1 minus 1/4`)
+_OPERATION_WORDS = (r'x|times|of|minus|plus|by|over|into|and|less|half|twice|double|triple|thrice|divided|multiplied|add|added|'
+                    r'subtract|subtracted|than|to|from|with|squared|cubed|power|root|mod|modulo|percent')
+_BEFORE_OK = re.compile(r'(?:^|[$:,=]|\\\(|\\\[|(?<![\\])\b(?!(?:' + _OPERATION_WORDS + r')\b)[A-Za-z]+|\\approx|≈)\s*$', re.I)
+_AFTER_BAD = re.compile(r'^\s*(?:[-+*/×·÷^(\d%]|\\%|\\times|\\cdot|\\div|\\frac)')   # `1/8 = 12.5%` is no decimal of 1/8
 _DEC = (r'(?P<s2>-|−)?\s*(?P<whole>\d+)\.(?P<frac>(?:\d|\\overline\s*\{\s*\d+\s*\}|\\dot\s*\{\s*\d\s*\}|\(\d+\))+)'
         r'(?P<dots>\s*(?:\.\.\.|\\ldots|\\dots|\\cdots|…))?')
 _LINE = re.compile(r'(?<![\d.^_])' + _QUOT + r'\s*(?:=|\\approx|≈)\s*\$?\s*' + _DEC)

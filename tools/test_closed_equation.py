@@ -109,6 +109,14 @@ class NotRead(unittest.TestCase):
                      r'$2221234 \approx 53 \times 41910$', r'`-0.2 * -135 = 27`'):
             self.assertEqual(check_line(line, {2221234}), [], line)
 
+    def test_the_variable_x_is_no_times_sign(self):
+        # the review of 2026-11-25: `4x-8 = 0` was read as the factor pair 4 x -8 = 0 and stepped back to 4 -> 0
+        for line, known in (('So 4x-8 = 0, giving x = 2.', {0, 4, 8}), ('Then 2x-6 = 0', {0}), (r'$2 x - 4 = 0$', {0}),
+                            (r'$3x - 5 = 10$', set()), (r'$5x(3) = 15$', set())):
+            self.assertEqual(acts(line, known), [], line)
+            self.assertEqual(check_line(line, known), [], line)
+        self.assertEqual(check_line('So 2221234 = 53 x 41910 + 4', {2221234})[0].status, 'true')   # a spaced x before a number still is
+
     def test_integers_in(self):
         self.assertEqual(integers_in(r'2{,}221{,}234 and 1,110,617 and 53'), {2221234, 1110617, 53})
 
