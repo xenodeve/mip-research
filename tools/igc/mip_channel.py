@@ -52,7 +52,7 @@ class ChannelService:
         self.counts = dict(asks=0, plans=0, steered=0, dropped=0, declined=0, dists=0, withheld=0, refused=0)
         self.server = None
         self.conns = []     # live connections: stop() closes them, as a service that dies does
-        self.stream_factory, self.stream_act = None, False   # --stream-detect: see enable_streams
+        self.stream_factory, self.stream_act, self.acting = None, False, set()   # --stream-detect: see enable_streams
         self.streams, self.arbiters = {}, {}                 # id(rollout) -> stream_detect.Stream, stream_detect.Arbiter
 
     # ---- the driver's side ----------------------------------------------------------------------------------------------------------
@@ -212,6 +212,8 @@ class ChannelService:
         for k in ('dag_bias', 'back'):
             if getattr(plan, k):
                 a.event[k] = getattr(plan, k)
+        if plan.alts:
+            a.event['alts'] = list(plan.alts)
         if plan.bias:
             a.event['bias_steps'] = len(plan.bias)
         rollout.events.append(a.event)
@@ -259,7 +261,16 @@ class ChannelService:
             hook = getattr(planner, 'on_dist', None)
             new = hook(plan, top) if hook is not None else plan
             if new is plan:
+                if ours and getattr(planner, 'steer_needed', False):
+                    a.event.setdefault('needed', True)   # --steer-needed: the model's first choice is not the value's first token
                 return plan
+            if new is not None and getattr(new, 'free', False) and ours:
+                # --steer-needed: the same plan with its first step left to the model; one event, marked
+                a.plan = new
+                a.event.setdefault('needed', False)
+                a.event['first_free'] = True
+                self.counts['first free'] = self.counts.get('first free', 0) + 1
+                return new
             seq = a.event.get('seq') if ours else None
             if ours:
                 a.event['withheld'] = True
@@ -281,6 +292,8 @@ class ChannelService:
             self._drop(a)   # the driver cut or closed the text since: the value's place is gone, never steer it elsewhere
             return None
         written = self.tok.decode(rollout.out[a.at:])
+        if a.plan.alts:   # several spellings (--repetend, a tracker value): the rest of each one the text so far begins
+            return self._resume_alts(rollout, a, written)
         full = a.plan.text
         if written.startswith(full):
             self._finish(a)
@@ -296,6 +309,21 @@ class ChannelService:
         a.node = 0
         a.plan = Plan(rest, dag, a.plan.kind, a.plan.after_ban, a.plan.expr, a.plan.value,   # a value begun is no longer soft
                       dag_bias=a.plan.dag_bias)
+        a.at = len(rollout.out)
+        return a.plan
+
+    def _resume_alts(self, rollout, a, written):
+        if any(written.startswith(x) for x in a.plan.alts):
+            self._finish(a)
+            return None
+        rests = [x[len(written):] for x in a.plan.alts if x.startswith(written)]
+        dag, kept = ValueDag.build_many(rests, self.pieces)
+        if dag is None:
+            self._drop(a)
+            return None
+        a.node = 0
+        a.plan = Plan(kept[0], dag, a.plan.kind, a.plan.after_ban, a.plan.expr, a.plan.value, dag_bias=a.plan.dag_bias,
+                      alts=kept if len(kept) > 1 else ())
         a.at = len(rollout.out)
         return a.plan
 
@@ -333,11 +361,13 @@ class ChannelService:
         self.counts['dropped'] += 1
 
     # ---- S2: detectors on the stream (tools/igc/stream_detect.py) -----------------------------------------------------------------
-    def enable_streams(self, factory, act=False):
+    def enable_streams(self, factory, act=False, acting=()):
         """--stream-detect: every answer's tokens also feed a stream_detect.Stream made by factory(rollout); its findings go through
         the answer's Arbiter (S9). act False: counted only (the arbiter's action is taken and discarded, `not applied`); act True
-        (--stream-act): the action waits in take_action for the driver, which applies it (a cut needs a request)."""
-        self.stream_factory, self.stream_act = factory, act
+        (--stream-act): the action waits in take_action for the driver, which applies it (a cut needs a request). `acting`: the
+        detectors whose actions the driver applies though act is False (--closed-equation, --algorithm-track: readers with a flag of
+        their own; the loop detectors stay counted only)."""
+        self.stream_factory, self.stream_act, self.acting = factory, act, set(acting)
 
     def _stream_open(self, s):
         with self.lock:
@@ -370,9 +400,13 @@ class ChannelService:
                 arb.release(state, len(stream.tokens) - 1, stream.tokens[-8:])
             if found:
                 arb.decide(found, state, stream.tokens[-8:])
-            if not self.stream_act and arb.pending is not None:
+            if not self.stream_act and arb.pending is not None and arb.pending.by not in self.acting:
                 act = arb.take()
                 arb.counts[(act.by, 'not applied', 'read-only run')] += 1
+            if not self.stream_act and self.acting and arb.deferred is not None and arb.deferred.by not in self.acting:
+                # a counted-only finding waiting for a plan's end would hold back the acting readers' findings: dropped here
+                arb.counts[(arb.deferred.by, 'not applied', 'read-only run')] += 1
+                arb.deferred = None
 
     def take_action(self, rollout):
         """--stream-act: the action a stream detector asked for on this answer, or None (the driver calls it as each reply returns)."""
@@ -385,16 +419,21 @@ class ChannelService:
         from collections import Counter
         with self.lock:
             held, fires, verdicts, unified, rebuilds = Counter(), Counter(), Counter(), Counter(), 0
+            readers = {}
             for st in self.streams.values():
                 x = st.stats()
                 held.update(x['held'])
                 fires.update(x['fires'])
                 unified.update(x.get('unified', {}))
                 rebuilds += x['rebuilds']
+                for name, c in x.get('readers', {}).items():
+                    readers.setdefault(name, Counter()).update(c)
             for arb in self.arbiters.values():
                 verdicts.update(arb.stats())
             out = dict(answers=len(self.streams), held=dict(held), fires=dict(fires), verdicts=dict(verdicts), rebuilds=rebuilds,
                        act=self.stream_act)
             if unified:
                 out['unified'] = dict(unified)
+            if readers:
+                out['readers'] = {k: dict(v) for k, v in sorted(readers.items())}
             return out

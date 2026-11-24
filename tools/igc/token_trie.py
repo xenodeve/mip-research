@@ -88,3 +88,91 @@ class ValueDag:
 
     def to_json(self):
         return dict(edges=[[[t, j] for t, j in e.items()] for e in self.edges], end=self.end)
+
+    @classmethod
+    def build_many(cls, texts, pieces):
+        """One DAG for several spellings of one value (--repetend: `0.1666...`, `0.1\\overline{6}`, `0.1(6)`; a tracker's number with
+        or without its space). Node 0 is the start, the other nodes are the spellings' shared prefixes (a character trie), and every
+        spelling ends at the one end node, so the shim's plan format is unchanged. A spelling that extends another (`0.1` and `0.16`)
+        cannot be kept beside it, since the plan ends where the shorter one does: the longer is left out. One spelling: build().
+        Returns (dag, the spellings the DAG can spell), or (None, ()) when none can be spelled."""
+        texts = [t for t in dict.fromkeys(texts) if t]
+        texts = [t for t in texts if not any(o != t and t.startswith(o) for o in texts)]
+        if not texts:
+            return None, ()
+        if len(texts) == 1:
+            dag = cls.build(texts[0], pieces)
+            return (dag, tuple(texts)) if dag is not None else (None, ())
+        root = _index(pieces)
+        trie, final = [{}], set()   # trie[u] = {char: v}; final: the nodes where a spelling ends
+        for t in texts:
+            u = 0
+            for ch in t:
+                nxt = trie[u].get(ch)
+                if nxt is None:
+                    nxt = len(trie)
+                    trie.append({})
+                    trie[u][ch] = nxt
+                u = nxt
+            final.add(u)
+        end = len(trie)   # one end node: every final trie node maps to it (a final node has no children, prefixes were left out)
+        edges = [dict() for _ in range(end + 1)]
+        for u in range(end):
+            if u in final:
+                continue
+            stack = [(u, root)]   # the value's trie and the pieces' trie walked together from u
+            while stack:
+                v, node = stack.pop()
+                for ch, w in trie[v].items():
+                    pn = node.get(ch)
+                    if pn is None:
+                        continue
+                    for tok in pn.get(_END, ()):
+                        edges[u][tok] = end if w in final else w
+                    if w not in final:
+                        stack.append((w, pn))
+        live = [False] * (end + 1)   # keep only nodes that reach the end
+        live[end] = True
+        changed = True
+        while changed:
+            changed = False
+            for u in range(end):
+                if not live[u] and any(live[j] for j in edges[u].values()):
+                    live[u] = changed = True
+        if not live[0]:
+            return None, ()
+        for u in range(end):
+            edges[u] = {t: j for t, j in edges[u].items() if live[j]} if live[u] else {}
+        dag = cls(edges, end)
+        kept = tuple(t for t in texts if dag.spells(t, pieces))
+        return (dag, kept) if kept else (None, ())
+
+    def spells(self, text, pieces):
+        """True when some path of the DAG writes exactly `text`."""
+        frontier, seen = [(0, 0)], set()   # (node, characters of text written)
+        while frontier:
+            node, k = frontier.pop()
+            if (node, k) in seen:
+                continue
+            seen.add((node, k))
+            for t, j in self.edges[node].items():
+                p = pieces[t]
+                if not text.startswith(p, k):
+                    continue
+                if j == self.end:
+                    if k + len(p) == len(text):
+                        return True
+                else:
+                    frontier.append((j, k + len(p)))
+        return False
+
+    def nodes_before(self, pieces, chars=' '):
+        """The nodes reached from the start by tokens made only of `chars` (the value's leading spaces): a soft plan's nodes."""
+        out, frontier = {0}, [0]
+        while frontier:
+            node = frontier.pop()
+            for t, j in self.edges[node].items():
+                if j != self.end and j not in out and pieces[t] and not pieces[t].strip(chars):
+                    out.add(j)
+                    frontier.append(j)
+        return out
