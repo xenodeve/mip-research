@@ -1056,6 +1056,8 @@ class Rollout:
         self._question = ()   # question_read's (expression, value) of this row, read once; () = not read yet
         self._exact = ()      # --exact-answer's read_exact of this row, the same way
         self.echo_skips = 0   # values echoing() left to the model
+        self.dcount = {}   # D5: per mechanism, how often its condition was read, held and declined (count(); detect_report.py)
+        self.stream_hook = None   # --stream-act: the channel service's take_action (a stream detector's action, applied in take)
         if arm.candidate_close:
             from tools.igc.unified_detect import CandidateAnswerTracker
             self.tracker = CandidateAnswerTracker()
@@ -1196,6 +1198,8 @@ class Rollout:
         if self.phase != 'answer' and self.phase != 'block':
             self.thought += len(new)
         last = new[-1] if new else None
+        if self.stream_hook is not None and self.take_stream_action():
+            return False
         if self.close_after_quote:   # --channel: the quote's one line is written (or the model went elsewhere): the close it waited for
             self.close_after_quote = False
             if last != self.ids.think_close and last not in self.ids.ends:   # the model's own close or end stands: handled below
@@ -1373,15 +1377,19 @@ class Rollout:
         found = inline_found(before, whole=whole, use_mathbackend=self.arm.mathbackend,
                              custom_ops=self.custom_ops(text), style=self.arm.inline_style)
         self.last_put_long = False
+        self.count('= reader', 'read')
         if found is None:
             return None
+        self.count('= reader', 'held')
         expr, value = found
         # a value too long to be a step, put cut (_long_found): its own kind, so it is measured apart from the other inline values
         self.last_put_long = value.endswith('...') and not whole and self.arm.mathbackend and _long_found(before) == found
         if self.last_put_long and not self.arm.long_value:   # off: refused at `=` as round 9 did
             self.last_put_long = False
+            self.count('= reader', 'declined: a long value, --long-value off')
             return None
         if self.echoing(re.sub(r'[\s()]', '', expr)):
+            self.count('= reader', 'declined: echo guard')
             return None
         if whole:
             value = self.question_value(value)
@@ -1399,10 +1407,13 @@ class Rollout:
             return None
         from tools.igc.approx_put import approx_found
         found = approx_found(before)
+        self.count('approx reader', 'read')
         if found is None:
             return None
+        self.count('approx reader', 'held')
         expr, value = found
         if self.echoing(re.sub(r'[\s()]', '', expr) + '~'):
+            self.count('approx reader', 'declined: echo guard')
             return None
         return expr, value, f' {value}'
 
@@ -1424,15 +1435,25 @@ class Rollout:
         In the answer, over the answer alone: an answer restates lines of its thinking, and read with them line_back could end a right
         answer `stuck` (#305)."""
         window = self.out[self.loop_floor:] if self.phase == 'think' else self.out[self.answer_start():] if self.phase == 'answer' else self.out
+        self.count('repeat check', 'read')
         if looping(window, self.arm.guard_progress):
+            self.count('repeat check', 'held')
             return True
+        if self.arm.guard_progress and looping(window, False):
+            self.count('guard progress', 'held')   # the counting check found a cycle; its rounds are nearly all new: let go
+            self.count('repeat check', 'declined: --guard-progress, the rounds are new')
+        if self.arm.shape_cap and self.phase in ('think', 'answer'):
+            self.count('shape cap', 'read')
         if self.arm.shape_cap and self.phase in ('think', 'answer') and shape_rounds(window, self.ids.digits) >= self.arm.shape_cap:
             self.shape_loops += 1
+            self.count('shape cap', 'held')
             return True
         if self.arm.cover_cap and self.phase in ('think', 'answer'):
             start = self.loop_floor if self.phase == 'think' else self.answer_start()
+            self.count('cover cap', 'read')
             if self.cover.feed(self.out, start, self.early_dropped) >= COVER_SHARE:
                 self.cover_loops += 1
+                self.count('cover cap', 'held')
                 self.cover.__init__(self.ids.digits, self.arm.cover_cap)
                 return True
         return False
@@ -1445,7 +1466,10 @@ class Rollout:
             return False
         start = len(self.out) - len(new)
         for i in range(max(start, self.loop_floor), len(self.out)):
+            if self.out[i] in self.ids.lines:
+                self.count('early cycle', 'read')
             if self.out[i] in self.ids.lines and early_cycle(self.out[self.loop_floor:i + 1]):
+                self.count('early cycle', 'held')
                 dropped = len(self.out) - (i + 1)
                 del self.out[i + 1:]
                 self.thought -= dropped
@@ -1469,6 +1493,8 @@ class Rollout:
         With --candidate-close and no final answer yet, a loop with an exact cycle is cut back to one round and nudged (at most LOOP_NUDGES);
         any other loop, or one past the nudges, is closed so the model still answers: a nudge that cut 64 tokens of a line_back loop left the
         loop in place and ended the answer `stuck`, with no answer (#304)."""
+        self.count('loop handling', 'held')
+        self.count('loop handling', f'in the {self.phase}')
         if self.phase == 'think' and self.arm.loop_block and self.arm.channel and self.loop_hints < LOOP_HINTS:
             # --loop-block (token channel phase 4): a loop found is a signal software sees for certain; the block's fence is steered
             # where the loop began, no words with it (no hint); the code, its hypothesis and the reading of its output stay the model's
@@ -1697,6 +1723,51 @@ class Rollout:
     def take_pending(self):
         """--channel: the next plan the driver handed the channel, (text, kind, expr, value), or None."""
         return self.steer_queue.pop(0) if self.steer_queue else None
+
+    def count(self, mechanism, what):
+        """D5: one more `what` for `mechanism` (read: its condition was looked at; held: it held; declined: ...: it held and the
+        mechanism did not act, with the reason). Counts only; nothing reads them to decide (tools/igc/detect_report.py)."""
+        m = self.dcount.setdefault(mechanism, {})
+        m[what] = m.get(what, 0) + 1
+
+    def take_stream_action(self):
+        """--stream-act (token channel S2, S9): the action a stream detector asked for in the channel's service
+        (tools/igc/stream_detect.py), applied here because a cut still needs a request. The text after the finding's position is
+        dropped (as early_cut drops it) and, for a loop, the loop is handled as the driver's own checks would (on_loop); a step back
+        also hands its plan to the channel (steered at the next request's first sample). Refused, with an event, when the text no
+        longer holds the finding (`tail`) or the cut would cross software's text. True when it acted."""
+        act = self.stream_hook(self)
+        if act is None:
+            return False
+        at, tail = act.at, list(act.tail)
+        if at is None or at >= len(self.out) or (tail and self.out[at + 1 - len(tail):at + 1] != tail):
+            self.events.append(dict(kind='stream action refused', by=act.by, at=at, why='the text moved'))
+            return False
+        cut = at + 1 - act.back
+        floor = self.spans[-1][1] if self.spans else 0
+        if cut < floor:
+            self.events.append(dict(kind='stream action refused', by=act.by, at=at, why='the cut would cross software\'s text'))
+            return False
+        dropped = len(self.out) - cut
+        del self.out[cut:]
+        self.spans = [[s, min(e, cut), k] for s, e, k in self.spans if s < cut]
+        close = self.ids.think_close
+        if self.phase == 'think' and close in self.out[floor:]:
+            self.phase = 'answer'   # the finding was in the answer this request opened: handled as an answer loop
+        if self.phase == 'think':
+            self.thought = max(0, self.thought - dropped)
+        self.early_dropped += dropped
+        self.join_guard = False
+        self.events.append(dict(kind='stream action', by=act.by, action=act.kind, at=cut, cut_tokens=dropped,
+                                model_tokens=self.model_tokens()))
+        self.count('stream ' + act.by, 'acted')
+        if act.steer is not None:
+            self.steer_queue.append(tuple(act.steer))
+        if act.kind == 'loop':
+            self.on_loop()
+        if not self.finish and self.left() <= 0:
+            self.done('length')
+        return True
 
     def gate_due(self):
         """--verify-gate: once per answer, when the question gives an equation and asks for all its solutions."""
@@ -2067,7 +2138,7 @@ class Rollout:
                     runs=len(runs), runs_by_model=sum(e['by'] == 'model' for e in runs), runs_forced=sum(e['by'] == 'forced' for e in runs),
                     runs_by_tool=sum(e['by'] in ('tool', 'tool in thinking') for e in runs),
                     inline_values=sum(e['kind'] == 'inline value' for e in self.events), loop_nudges=self.loop_nudges, echo_skips=self.echo_skips, joins_held=self.joins_held, early_cycles=self.early_cycles, shape_loops=self.shape_loops, cover_loops=self.cover_loops,
-                    first_run_at=runs[0]['model_tokens'] if runs else None, tool_seconds=round(sum(e['seconds'] for e in runs), 3))
+                    detect=self.dcount, first_run_at=runs[0]['model_tokens'] if runs else None, tool_seconds=round(sum(e['seconds'] for e in runs), 3))
 
 
 def kv_tokens(llm):
@@ -2263,6 +2334,52 @@ def drive(llm, rollouts, kernel_factory, live_most=256, workers=32, on_round=Non
     pool.shutdown()
 
 
+def stream_flags(args):
+    """The stream detectors' flags (token channel S2, D6): each needs the one before it."""
+    if getattr(args, 'stream_detect', False) and not args.channel:
+        raise SystemExit('--stream-detect reads the token stream in the MIP service: it needs --channel')
+    if getattr(args, 'stream_act', False) and not getattr(args, 'stream_detect', False):
+        raise SystemExit('--stream-act acts on the stream detectors\' findings: it needs --stream-detect')
+    if getattr(args, 'unified_detect', False) and not getattr(args, 'stream_detect', False):
+        raise SystemExit('--unified-detect is a stream detector: it needs --stream-detect')
+    if getattr(args, 'glued_equals', False) and not (args.channel and args.inline_calc):
+        raise SystemExit('--glued-equals adds triggers of the token channel\'s `=` reader: it needs --channel and --inline-calc')
+
+
+# --glued-equals: a token that ends in `=` with more before it is the `=` of a relation the model wrote (`(a+b)=`, `\frac{1}{2}=`,
+# `|-3|=`), unless what ends it is a code operator; ids.equals takes only `=` and ` =` (round 10: 116 such places in 144 answers,
+# results/token-channel/trigger-census.txt). The text arm stops on the string `=` and re-encodes, so it meets them as `)=` too and
+# puts nothing there either; the channel registers them here.
+GLUED_CODE = ('==', '<=', '>=', '!=', ':=', '+=', '-=', '*=', '/=', '%=', '&=', '^=', '~=', '<<=', '>>=', '=>=')
+
+
+def glued_equals(tok, equals):
+    out = set()
+    for i in range(len(tok)):
+        s = tok.decode([i]).strip()
+        if i in equals or len(s) < 2 or not s.endswith('=') or s.endswith(GLUED_CODE):
+            continue
+        out.add(i)
+    return out
+
+
+def stream_service(args, service, ids, tok):
+    """--stream-detect: every answer's tokens also feed the ported loop detectors (and, with --unified-detect, UnifiedDetector
+    read-only) in the service; with --stream-act each request's driver takes the service's action (Rollout.take_stream_action)."""
+    if not getattr(args, 'stream_detect', False):
+        return
+    from tools.igc.stream_detect import Stream, UnifiedWatch, loop_detectors
+
+    def make(r):
+        ds = loop_detectors(r.arm)
+        if args.unified_detect:
+            ds.append(UnifiedWatch(ids.equals, mathbackend=r.arm.mathbackend, style=r.arm.inline_style))
+        if args.stream_act:
+            r.stream_hook = service.take_action
+        return Stream(ids.lines, ids.think_close, ds, decode=tok.decode)
+    service.enable_streams(make, act=args.stream_act)
+
+
 def stop_words(stops, ids, tok):
     """The stop token ids of a request as the strings llama-server stops on: it takes words, not ids. The end of turn is its own eos."""
     words = set()
@@ -2431,6 +2548,7 @@ def run(args):
         raise SystemExit('--loop-block steers the fence of a block through the token channel and runs it: it needs --channel and --execute')
     if (args.relation_put or args.suppress_wrong) and not args.channel:
         raise SystemExit('--relation-put and --suppress-wrong are soft plans of the token channel: they need --channel')
+    stream_flags(args)
     if args.channel and not args.server:
         raise SystemExit('--channel needs --server: a llama-server built with the MIP channel (build-w4a8-mip), MIP_CHANNEL set to this run')
     if args.verify_gate and not args.execute:
@@ -2526,7 +2644,7 @@ def run(args):
                 for r in done:
                     f.write(json.dumps(dict(id=r.row['id'], sample=r.sample, prompt_ids=r.prompt, out_ids=r.out, spans=r.spans)) + '\n')
         print(f'{len(done)}/{len(rollouts)} done, {sum(x["right"] for x in records)} right, {round(time.monotonic() - began)} s', flush=True)
-    channel_stats = {}
+    channel_stats, stream_stats = {}, {}
     if args.server:   # llama-server on this PC's 5060 Ti: vLLM does not run on Windows
         import urllib.request
 
@@ -2549,6 +2667,8 @@ def run(args):
             pieces = vocab_pieces(tok)
             from tools.igc.relation_put import number_start
             triggers = ids.equals | ids.approx | (ids.relations if args.relation_put else set())
+            if getattr(args, 'glued_equals', False):
+                triggers |= glued_equals(tok, ids.equals)   # `)=`, `}=`, `|=`: the `=` reader asked there too (registration only)
             service = ChannelService(triggers, ids.think_close, pieces, tok, port=args.channel_port, number_start=number_start(pieces))
             service.start()
             # warm what the first plan needs before the first request: the readers' imports and, with MIP_EXPR_DEVICE=cuda, the DLL's open
@@ -2568,9 +2688,12 @@ def run(args):
                 mip_id = f"{r.row['id']}#{r.sample}#{n}"
                 service.register(mip_id, r, planners[key])
                 return dict(mip_id=mip_id)
+            stream_service(args, service, ids, tok)
         drive_http(post, tok, ids, rollouts, kernel_factory, live_most=args.live, on_round=save, drain=flag.exists, extra=extra)
         if service is not None:
             channel_stats.update(service.stats())
+            if service.stream_factory is not None:
+                stream_stats.update(service.stream_stats())
             service.stop()
         if flag.exists() and not all(r.finish for r in rollouts):
             save(last=True)
@@ -2581,6 +2704,8 @@ def run(args):
     save(last=True)
     records = kept + [r.record(right) for r in rollouts]
     extra_report = dict(channel=channel_stats) if channel_stats else {}
+    from tools.igc.detect_report import run_report   # D5: every detector and put / steer mechanism of the arm, counted
+    extra_report['detectors'] = run_report(arm, records, channel_stats or None, stream_stats or None, flags=vars(args))
     (out / 'report.json').write_text(json.dumps(dict(rows=len(rows), samples=args.samples, answers=len(records), right=sum(r['right'] for r in records),
                                                       tokens=sum(r['tokens'] for r in records), seconds=round(time.monotonic() - began, 1),
                                                       runs=sum(r['runs'] for r in records), runs_by_model=sum(r['runs_by_model'] for r in records),
@@ -2729,6 +2854,14 @@ def main(argv=None):
     r.add_argument('--loop-block', action='store_true', help='under --channel with --execute: at a thinking loop, the loop is cut and '
                    'the fence of a python block is steered where it began; no words are put with it (the Sandbox, token channel phase 4; '
                    'runs model code: the VM only, the developer decides on its use)')
+    r.add_argument('--glued-equals', action='store_true', help='under --channel: the `=` reader is also asked after a token that ends in '
+                   '`=` with more before it (`)=`, `}=`, `|=`), not only after `=` and ` =`; a registration, no new reader')
+    r.add_argument('--stream-detect', action='store_true', help='under --channel: the loop detectors also read every token in the MIP '
+                   'service (tools/igc/stream_detect.py: early_cycle, the repeat check, line_back); counted only, the driver acts as before')
+    r.add_argument('--stream-act', action='store_true', help='with --stream-detect: a stream detector\'s finding is acted on by the driver '
+                   'at the end of the request (cut back to the line end, the loop handled as on_loop), through the conflict rule (S9)')
+    r.add_argument('--unified-detect', action='store_true', help='with --stream-detect: UnifiedDetector read-only at every `=` of the '
+                   'thinking (its exact gate against the arm\'s `=` reader; its latent signals counted absent); never acts (D6)')
     r.add_argument('--suppress-wrong', action='store_true', help='under --channel: at an `=` the echo guard leaves to the model, a number '
                    'the model writes must be the value (soft plan); nothing is forced')
     r.add_argument('--question-line', action='store_true', help='a question that is one computation gets `expr = value` at the start '

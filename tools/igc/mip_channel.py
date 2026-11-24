@@ -42,6 +42,8 @@ class ChannelService:
         self.counts = dict(asks=0, plans=0, steered=0, dropped=0, declined=0)
         self.server = None
         self.conns = []     # live connections: stop() closes them, as a service that dies does
+        self.stream_factory, self.stream_act = None, False   # --stream-detect: see enable_streams
+        self.streams, self.arbiters = {}, {}                 # id(rollout) -> stream_detect.Stream, stream_detect.Arbiter
 
     # ---- the driver's side ----------------------------------------------------------------------------------------------------------
     def register(self, mip_id, rollout, planner):
@@ -101,11 +103,15 @@ class ChannelService:
                 t = m.get('t')
                 if t == 'open':
                     slots[m['slot']] = dict(mip_id=m['mip_id'], slot=m['slot'], new=[], base=self._base(m['mip_id']))
+                    if self.stream_factory is not None:
+                        self._stream_open(slots[m['slot']])
                 elif t == 'tok':
                     s = slots.get(m['slot'])
                     if s is not None:
                         s['new'].append(m['id'])
                         self._advance(s, m['id'])
+                        if self.stream_factory is not None:
+                            self._stream_tok(s, m['id'])
                 elif t == 'ask':
                     plan = self._ask(slots.get(m['slot']), m['seq'])
                     send(dict(t='plan', slot=m['slot'], seq=m['seq'], dag=plan.dag.to_json() if plan else None,
@@ -232,3 +238,70 @@ class ChannelService:
             a.event['dropped'] = True
         a.plan, a.event = None, None
         self.counts['dropped'] += 1
+
+    # ---- S2: detectors on the stream (tools/igc/stream_detect.py) -----------------------------------------------------------------
+    def enable_streams(self, factory, act=False):
+        """--stream-detect: every answer's tokens also feed a stream_detect.Stream made by factory(rollout); its findings go through
+        the answer's Arbiter (S9). act False: counted only (the arbiter's action is taken and discarded, `not applied`); act True
+        (--stream-act): the action waits in take_action for the driver, which applies it (a cut needs a request)."""
+        self.stream_factory, self.stream_act = factory, act
+
+    def _stream_open(self, s):
+        with self.lock:
+            rollout, _, a = self._lookup(s)
+            if rollout is None:
+                return
+            key = id(rollout)
+            if key not in self.streams:
+                from tools.igc.stream_detect import Arbiter
+                self.streams[key], self.arbiters[key] = self.stream_factory(rollout), Arbiter()
+            stream, arb = self.streams[key], self.arbiters[key]
+            was = stream.rebuilds
+            stream.open(rollout.out[:s['base']], floor=getattr(rollout, 'loop_floor', 0))
+            if stream.rebuilds != was:   # the driver cut or closed the text since: an action placed in the old text is void
+                for act in (arb.pending, arb.deferred):
+                    if act is not None:
+                        arb.counts[(act.by, 'void', 'the driver changed the text first')] += 1
+                arb.pending = arb.deferred = None
+
+    def _stream_tok(self, s, token):
+        with self.lock:
+            rollout, _, a = self._lookup(s)
+            if rollout is None or id(rollout) not in self.streams:
+                return
+            from tools.igc.stream_detect import plan_state
+            stream, arb = self.streams[id(rollout)], self.arbiters[id(rollout)]
+            found = stream.push(token)
+            state = plan_state(a, rollout)
+            if arb.deferred is not None:
+                arb.release(state, len(stream.tokens) - 1, stream.tokens[-8:])
+            if found:
+                arb.decide(found, state, stream.tokens[-8:])
+            if not self.stream_act and arb.pending is not None:
+                act = arb.take()
+                arb.counts[(act.by, 'not applied', 'read-only run')] += 1
+
+    def take_action(self, rollout):
+        """--stream-act: the action a stream detector asked for on this answer, or None (the driver calls it as each reply returns)."""
+        with self.lock:
+            arb = self.arbiters.get(id(rollout))
+            return arb.take() if arb is not None else None
+
+    def stream_stats(self):
+        """Per detector: held (windows where its condition held), fires; per arbiter verdict; summed over the answers."""
+        from collections import Counter
+        with self.lock:
+            held, fires, verdicts, unified, rebuilds = Counter(), Counter(), Counter(), Counter(), 0
+            for st in self.streams.values():
+                x = st.stats()
+                held.update(x['held'])
+                fires.update(x['fires'])
+                unified.update(x.get('unified', {}))
+                rebuilds += x['rebuilds']
+            for arb in self.arbiters.values():
+                verdicts.update(arb.stats())
+            out = dict(answers=len(self.streams), held=dict(held), fires=dict(fires), verdicts=dict(verdicts), rebuilds=rebuilds,
+                       act=self.stream_act)
+            if unified:
+                out['unified'] = dict(unified)
+            return out
