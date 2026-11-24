@@ -14,6 +14,15 @@ thinking only. Each plan is recorded on the Rollout as an event `steered value` 
 
 ChannelService(triggers, think_close, pieces, tokenizer, host='127.0.0.1', port=0, number_start=()).start() -> port; register(mip_id, rollout, planner);
 stats() -> dict; stop()
+
+Added 2026-11-25 (S1, S4, S5; third_party/llama.cpp/README.md "Protocol"), each optional, so a shim that sends none of it is served as before:
+- `open` may carry `probs: k` (k > 0: every ask is followed by `{"t":"dist","slot","seq","top":[[id,p],..]}`, the k most probable tokens
+  of the step the plan acts on, softmax over the raw logits) and `caps: [..]` (what the shim can apply: `bias`, `dag_bias`, `back`).
+- With `probs`, the plan of an ask is computed at the ask and sent at its `dist`, after `Planner.on_dist(plan, top)` saw the distribution;
+  the event of a plan records `dist_rank` (1-based rank of the best-ranked token the plan allows first; None when none is in the top k),
+  `dist_p` (its probability), `dist_p_allowed` (the summed probability of the allowed first tokens in the top k) and `dist_top`.
+- A plan message may carry `bias` ([[[id, b], ..] per step]), `dag_bias` (> 0: the DAG boosts, never bans) and `back` (n tokens); each only
+  to a shim whose `caps` name it, otherwise the plan is refused (counted `refused`, the event marked) and nothing is sent.
 """
 import json
 import socket
@@ -28,6 +37,7 @@ class _Answer:
     def __init__(self):
         self.plan, self.at, self.node, self.event = None, 0, 0, None
         self.prefix = []   # the answer's tokens before the value: a resume needs them unchanged
+        self.loose = (None, None)   # the last plan with no DAG (a bias alone) and its event
 
 
 class ChannelService:
@@ -39,7 +49,7 @@ class ChannelService:
         self.lock = threading.Lock()
         self.ids = {}       # mip_id -> (rollout, planner)
         self.answers = {}   # id(rollout) -> _Answer
-        self.counts = dict(asks=0, plans=0, steered=0, dropped=0, declined=0)
+        self.counts = dict(asks=0, plans=0, steered=0, dropped=0, declined=0, dists=0, withheld=0, refused=0)
         self.server = None
         self.conns = []     # live connections: stop() closes them, as a service that dies does
 
@@ -95,21 +105,46 @@ class ChannelService:
                 f.flush()
         send(dict(t='hello', triggers=self.triggers, think_close=self.think_close, number_start=self.number_start))
         slots = {}   # slot -> {'mip_id', 'new': [tokens]}
+        held = {}    # (slot, seq) -> the plan of an ask, sent at its `dist` (a shim that sends probabilities)
+
+        def send_plan(slot, seq, plan):
+            out = dict(t='plan', slot=slot, seq=seq, dag=plan.dag.to_json() if plan and plan.dag else None,
+                       after_ban=plan.after_ban if plan else [], soft=list(plan.soft) if plan else [])
+            if plan and plan.bias:
+                out['bias'] = [[[int(t), float(b)] for t, b in step.items()] for step in plan.bias]
+            if plan and plan.dag_bias:
+                out['dag_bias'] = float(plan.dag_bias)
+            if plan and plan.back:
+                out['back'] = int(plan.back)
+            send(out)
         try:
             for line in f:
                 m = json.loads(line)
                 t = m.get('t')
                 if t == 'open':
-                    slots[m['slot']] = dict(mip_id=m['mip_id'], slot=m['slot'], new=[], base=self._base(m['mip_id']))
+                    slots[m['slot']] = dict(mip_id=m['mip_id'], slot=m['slot'], new=[], base=self._base(m['mip_id']),
+                                            probs=int(m.get('probs') or 0), caps=set(m.get('caps') or ()))
+                    for k in [k for k in held if k[0] == m['slot']]:
+                        del held[k]   # asks of the slot's last request that never reached a sample
                 elif t == 'tok':
                     s = slots.get(m['slot'])
                     if s is not None:
                         s['new'].append(m['id'])
                         self._advance(s, m['id'])
                 elif t == 'ask':
-                    plan = self._ask(slots.get(m['slot']), m['seq'])
-                    send(dict(t='plan', slot=m['slot'], seq=m['seq'], dag=plan.dag.to_json() if plan else None,
-                              after_ban=plan.after_ban if plan else [], soft=list(plan.soft) if plan else []))
+                    s = slots.get(m['slot'])
+                    plan = self._gate(s, self._ask(s, m['seq']))
+                    if s is not None and s['probs'] > 0:
+                        for k in [k for k in held if k[0] == m['slot']]:
+                            del held[k]   # an older ask of this slot whose sample never came (the request ended there)
+                        held[(m['slot'], m['seq'])] = plan
+                    else:
+                        send_plan(m['slot'], m['seq'], plan)
+                elif t == 'dist':
+                    s = slots.get(m['slot'])
+                    key = (m['slot'], m['seq'])
+                    if key in held:
+                        send_plan(m['slot'], m['seq'], self._gate(s, self._dist(s, held.pop(key), m.get('top') or [])))
         except (OSError, ValueError):
             pass
         finally:
@@ -168,8 +203,65 @@ class ChannelService:
         a.plan, a.at, a.node, a.prefix = plan, at, 0, list(prefix)
         a.event = dict(kind='steered value', expr=plan.expr[:200], value=plan.value, what=plan.kind, at=at, done=False,
                        slot=s.get('slot'), seq=seq, soft=bool(plan.soft))
+        for k in ('dag_bias', 'back'):
+            if getattr(plan, k):
+                a.event[k] = getattr(plan, k)
+        if plan.bias:
+            a.event['bias_steps'] = len(plan.bias)
         rollout.events.append(a.event)
         self.counts['plans'] += 1
+        if plan.dag is None:   # a bias alone: nothing to follow token by token or resume
+            a.event['done'] = None
+            a.loose = (plan, a.event)
+            a.plan, a.event = None, None
+
+    def _gate(self, s, plan):
+        """A plan that needs what the shim did not declare (`caps` in `open`) is refused: its event marked, nothing sent."""
+        if plan is None:
+            return None
+        caps = s.get('caps', set()) if s is not None else set()
+        need = [c for c, on in (('bias', plan.bias), ('dag_bias', plan.dag_bias), ('back', plan.back)) if on and c not in caps]
+        if not need:
+            return plan
+        with self.lock:
+            _, _, a = self._lookup(s)
+            if a is not None and a.plan is plan and a.event is not None:
+                a.event['refused'] = need
+                a.plan, a.event = None, None
+            elif a is not None and a.loose[0] is plan:
+                a.loose[1]['refused'] = need
+            self.counts['refused'] += 1
+        return None
+
+    def _dist(self, s, plan, top):
+        """S1: the distribution of the step the plan acts on, recorded on the plan's event; the planner may change its plan after
+        seeing it (Planner.on_dist)."""
+        with self.lock:
+            self.counts['dists'] += 1
+            rollout, planner, a = self._lookup(s)
+            if rollout is None or plan is None:
+                return plan
+            top = [(int(t), float(p)) for t, p in top]
+            ours = a.plan is plan and a.event is not None
+            if ours and plan.dag is not None and 'dist_rank' not in a.event:   # the value's first step; a resume keeps the first
+                first = set(plan.dag.allowed(0))
+                ranks = [i for i, (t, _) in enumerate(top) if t in first]
+                a.event['dist_rank'] = ranks[0] + 1 if ranks else None
+                a.event['dist_p'] = top[ranks[0]][1] if ranks else 0.0
+                a.event['dist_p_allowed'] = sum(top[i][1] for i in ranks)
+                a.event['dist_top'] = [[t, round(p, 6)] for t, p in top]
+            hook = getattr(planner, 'on_dist', None)
+            new = hook(plan, top) if hook is not None else plan
+            if new is plan:
+                return plan
+            seq = a.event.get('seq') if ours else None
+            if ours:
+                a.event['withheld'] = True
+                a.plan, a.event = None, None
+            self.counts['withheld'] += 1
+            if new is not None and ours:   # another plan at the same place
+                self._begin(rollout, a, new, a.prefix, s, seq)
+            return new if ours else None
 
     def _resume(self, rollout, a):
         """The rest of a plan a previous request of this answer ended inside, read against the answer's own text."""
@@ -196,7 +288,8 @@ class ChannelService:
             self._drop(a)
             return None
         a.node = 0
-        a.plan = Plan(rest, dag, a.plan.kind, a.plan.after_ban, a.plan.expr, a.plan.value)   # a value begun is no longer soft
+        a.plan = Plan(rest, dag, a.plan.kind, a.plan.after_ban, a.plan.expr, a.plan.value,   # a value begun is no longer soft
+                      dag_bias=a.plan.dag_bias)
         a.at = len(rollout.out)
         return a.plan
 
@@ -206,7 +299,7 @@ class ChannelService:
             if a is None or a.plan is None:
                 return
             nxt = a.plan.dag.step(a.node, token)
-            if nxt is None and a.node in a.plan.soft:
+            if nxt is None and (a.node in a.plan.soft or a.plan.dag_bias):   # a boost (dag_bias) never binds: the model's own path
                 self._decline(a)   # a soft plan: the model wrote a word, not a number; nothing was steered
             elif nxt is None:
                 self._drop(a)

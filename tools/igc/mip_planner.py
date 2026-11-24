@@ -15,10 +15,14 @@ from fractions import Fraction
 
 from tools.igc.token_trie import ValueDag
 
-Plan = namedtuple('Plan', 'text dag kind after_ban expr value soft', defaults=((),))
+Plan = namedtuple('Plan', 'text dag kind after_ban expr value soft bias dag_bias back', defaults=((), (), 0.0, 0))
 # soft: the DAG nodes (character offsets) still before the value's first non-space character. At those steps the sampler bans only
 # the tokens that start another number (the shim's number_start); any other token ends the plan unsteered (declined). Empty: hard. Used where a relation may be followed by a word (tools/igc/relation_put.py) and where the echo guard leaves an `=` to the
 # model (--suppress-wrong): a number written there is software's value, a word is the model's own.
+# bias (S4): per step from the plan's first sample, a dict token id -> logit added (finite); `dag` may be None for a bias alone.
+# dag_bias (S4): > 0 makes the DAG soft: its allowed tokens get + dag_bias, nothing is banned, and a token off the DAG ends the plan
+# (declined). back (S5): tokens to roll back before the plan; no shim built today can (the patch README), so the service refuses it.
+# A plan that needs what the shim did not declare in `open`'s `caps` is refused, never sent half-applied (mip_channel.py).
 
 
 
@@ -134,6 +138,11 @@ class Planner:
         if not lines:
             return None
         return self._plan(''.join(lines), ' + '.join(kinds), set(), ' | '.join(exprs), ' | '.join(values))
+
+    def on_dist(self, plan, top):
+        """S1: the plan for an ask, seen again with the model's top tokens at the step it acts on ([(id, p)], highest first, softmax
+        over the raw logits). Returns the plan to send, another plan, or None to steer nothing. Today: the plan unchanged (S3 decides)."""
+        return plan
 
     def pending(self):
         """A plan the driver handed the channel (a question quote), steered at the next request's first sample, or None."""
