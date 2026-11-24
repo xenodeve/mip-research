@@ -128,6 +128,22 @@ catalog [antiloop](../antiloop.md).
 | L9 | A settle or confirm line | cancelled | a line of text is a hint (channel design); alone it ended 7 of 49 loops |
 | L10 | Waiting for the loop to come back before closing; ThinkBrake | cancelled | 16 of 49; never fired in 47 loops |
 
+## M. Coverage of mathematics
+
+The developer's aim (2026-11-25): cover every form of mathematics. Sub-plan: `2026-11-25-math-coverage-plan.md` (being written: a
+taxonomy from mathematics, the coverage matrix object x operation x notation, a census on real text, the mechanism for each uncovered
+class, the order of work).
+
+What is true today: MIP computes only where the text before an `=` is a closed number expression. A free symbol, a word, pi outside an
+angle, a root of a root and a function the text defined are refused; of the backend's 387 operations the model's text reaches 18
+(number theory and counting by name, one determinant).
+
+| Id | Item | Status | Next action and gate |
+|---|---|---|---|
+| M1 | The coverage plan: taxonomy, matrix (every "covered" cell run, not copied), census, mechanisms, order | running (2026-11-25) | then its order of work becomes items here |
+| M2 | Algebra with free symbols: the identity check (true / false / unknown), the table of the model's own bindings used only to check (D3), the exact solutions of an equation the model wrote. No symbolic form is put | running (2026-11-25) | precision on human-written solutions: every "false" there is a misread; then model text; then D2 on it |
+| M3 | Not covered at all today, each to get its item from M1: functions the text defines; inequalities, intervals, sets, systems; geometry (86 operations no text reaches); calculus; complex numbers, pi outside an angle, nested roots; units and bases; operands in words (D14); matrices and vectors beyond one determinant; statistics | open | M1 |
+
 ## C. The MathBackend
 
 Sub-plans: [CUDA MathBackend](2026-11-11-cuda-mathbackend-design.md), catalog [compute](../compute.md).
@@ -140,6 +156,8 @@ Sub-plans: [CUDA MathBackend](2026-11-11-cuda-mathbackend-design.md), catalog [c
 | C4 | The other 383 CUDA operations | deferred | CUDA arithmetic adds 0.3-0.5 ms a put and shortens nothing |
 | C5 | CUDA design, "Open, for the developer" 1-3; the check on the RTX 4070 SUPER | decide | |
 | C6 | **Bug:** `mathexpr` reads any number followed by `x 10^k` as one scientific number, also a whole number after a division: `8/4 * 10^2` gives 1/50 (left to right it is 200), `100000/12989 * 10^-5` gives 10000000000/12989 (`tools/igc/mathexpr.py`, `power()`, a rule written from one row) | open (found 2026-11-25) | the two readings differ only when the number is a divisor: refuse there (not exact under every reading), then replay every stored put for a changed value before it goes in; open an issue with the replay's count |
+
+| C7 | The audit of put values re-evaluated them with the evaluator that made them, so a reader's fault passed: 4 steered values were wrong (`171 / 2221234 x 10^6` steered as 171/2221234000000, twice; `... * 10^5`; `171/2.221234 * 10^-6`), all on answers that finished right (4B NVFP4 W4A8 · llama.cpp+MIP, dev1 and miss1 arm B; read 2026-11-25) | open | the audit uses a second evaluator and standard precedence; an errata row for "5,699 steered values, none wrong" (miss1) once C6 is merged |
 
 ## G. The Sandbox
 
@@ -307,6 +325,20 @@ request (ยังถอย slot ไม่ได้)
 | L9 | บรรทัด settle หรือ confirm | ยกเลิก | ข้อความหนึ่งบรรทัดคือ hint และใช้อย่างเดียวจบได้ 7 จาก 49 loop |
 | L10 | รอ loop กลับมาก่อนปิด และ ThinkBrake | ยกเลิก | 16 จาก 49 และไม่ทำงานเลยใน 47 loop |
 
+## M. ความครอบคลุมของคณิตศาสตร์
+
+เป้าหมายของผู้พัฒนา (2026-11-25): ครอบคลุมคณิตศาสตร์ทุกรูปแบบ แผนย่อย: `2026-11-25-math-coverage-plan.md` (กำลังเขียน: อนุกรมวิธานจาก
+คณิตศาสตร์ ตารางความครอบคลุม วัตถุ x การดำเนินการ x สัญกรณ์ การสำรวจบนข้อความจริง กลไกของแต่ละชั้นที่ยังไม่ครอบคลุม และลำดับงาน)
+
+สภาพจริงวันนี้: MIP คำนวณเฉพาะเมื่อข้อความก่อน `=` เป็นนิพจน์ตัวเลขปิด ตัวแปรอิสระ คำ pi นอกมุม รากซ้อนราก และฟังก์ชันที่ข้อความนิยามเอง
+ถูกปฏิเสธ จาก 387 operation ของ backend ข้อความของ model เอื้อมได้ 18 (ทฤษฎีจำนวนและการนับตามชื่อ กับ determinant หนึ่งตัว)
+
+| รหัส | รายการ | สถานะ | สิ่งที่ต้องทำต่อและเกณฑ์ |
+|---|---|---|---|
+| M1 | แผนความครอบคลุม: อนุกรมวิธาน ตาราง (ทุกช่อง "ครอบคลุม" ต้องรันจริง ไม่คัดลอก) การสำรวจ กลไก ลำดับ | กำลังทำ (2026-11-25) | ลำดับงานของมันจะกลายเป็นรายการในหน้านี้ |
+| M2 | พีชคณิตที่มีตัวแปรอิสระ: ตรวจเอกลักษณ์ (จริง / เท็จ / ไม่รู้) ตารางค่าที่ model กำหนดเองใช้ตรวจเท่านั้น (D3) และคำตอบแน่นอนของสมการที่ model เขียน ไม่ใส่รูปสัญลักษณ์ | กำลังทำ (2026-11-25) | ความแม่นบนเฉลยที่คนเขียน: ทุก "เท็จ" ตรงนั้นคือการอ่านผิด แล้วข้อความของ model แล้ว D2 |
+| M3 | ยังไม่ครอบคลุมเลย แต่ละข้อจะได้รายการจาก M1: ฟังก์ชันที่ข้อความนิยาม อสมการ ช่วง เซต ระบบสมการ เรขาคณิต (86 operation ที่ข้อความเอื้อมไม่ถึง) แคลคูลัส จำนวนเชิงซ้อน pi นอกมุม รากซ้อน หน่วยและฐาน ตัวถูกดำเนินการที่เป็นคำ (D14) เมทริกซ์และเวกเตอร์ สถิติ | เปิด | M1 |
+
 ## C. MathBackend
 
 | รหัส | รายการ | สถานะ | สิ่งที่ต้องทำต่อและเกณฑ์ |
@@ -317,6 +349,8 @@ request (ยังถอย slot ไม่ได้)
 | C4 | CUDA อีก 383 operation | พักไว้ | เพิ่ม 0.3-0.5 ms ต่อ put และไม่ทำให้อะไรสั้นลง |
 | C5 | คำถามถึงผู้พัฒนาข้อ 1-3 ของ CUDA design และการตรวจบน RTX 4070 SUPER | รอตัดสิน | |
 | C6 | **bug:** `mathexpr` อ่านตัวเลขใดก็ตามที่ตามด้วย `x 10^k` เป็นเลขวิทยาศาสตร์หนึ่งตัว รวมถึงจำนวนเต็มหลังเครื่องหมายหาร: `8/4 * 10^2` ได้ 1/50 (อ่านซ้ายไปขวาได้ 200), `100000/12989 * 10^-5` ได้ 10000000000/12989 (`tools/igc/mathexpr.py`, `power()` กฎที่เขียนจากแถวเดียว) | เปิด (พบ 2026-11-25) | สองการอ่านต่างกันเฉพาะเมื่อตัวเลขเป็นตัวหาร ให้ปฏิเสธตรงนั้น (ไม่แน่นอนทุกการอ่าน) แล้ว replay ทุกค่าที่เคยใส่ว่ามีค่าเปลี่ยนหรือไม่ก่อนนำเข้า เปิด issue พร้อมจำนวนจาก replay |
+
+| C7 | การตรวจค่าที่ใส่ ใช้ตัวคำนวณตัวเดียวกับที่สร้างค่า ความผิดของตัวอ่านจึงผ่านไปได้: ค่าที่ steer ผิด 4 ค่า (`171 / 2221234 x 10^6` ถูก steer เป็น 171/2221234000000 สองครั้ง; `... * 10^5`; `171/2.221234 * 10^-6`) ทั้งหมดอยู่ในคำตอบที่จบถูก (4B NVFP4 W4A8 · llama.cpp+MIP, dev1 และ miss1 arm B; อ่าน 2026-11-25) | เปิด | การตรวจต้องใช้ตัวคำนวณตัวที่สองและลำดับการดำเนินการมาตรฐาน ลง errata ของ "steer 5,699 ค่า ไม่มีค่าผิด" (miss1) เมื่อรวม C6 แล้ว |
 
 ## G. Sandbox
 
