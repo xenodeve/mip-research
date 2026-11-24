@@ -468,6 +468,9 @@ _TRIAL_NO = re.compile(r"(?i)^[\s.,;:$`]*(?:no|not divisible)\b[\s.,;!]*(?:(?:so
                        r"not a (?:factor|divisor)|(?:does not|doesn't) divide(?: it)?)[\s.!]*)?$")
 
 
+_TRIAL_YES = re.compile(r"(?i)^[\s.,;:$`]*(?:yes|divisible)\b")
+
+
 def _asserted(line, start, end, trial_remainder=None):
     """None when the line asserts the unit at [start, end), else the reason it does not. `trial_remainder`: the remainder a division
     form writes; a bare `No` after a nonzero one answers the trial (does the divisor divide N?) and agrees with the line."""
@@ -482,6 +485,11 @@ def _asserted(line, start, end, trial_remainder=None):
     m = _REJECT.search(after_txt)
     if m and not (trial_remainder and _TRIAL_NO.match(after_txt)):
         return f'rejected or doubted on the line (`{m.group(0)}` after it)'
+    if trial_remainder and _TRIAL_YES.match(after_txt):
+        # the word answers "does the divisor divide N?": `Yes` beside a nonzero remainder disagrees with the line itself, so the word
+        # is about something else and the line is not read as asserted (the developer's go-ahead, 2026-11-25; on 144 stored answers
+        # `No` followed a nonzero written remainder 766 of 767 times and `Yes` a zero one 7 of 7)
+        return 'the word after it (`Yes`) disagrees with the remainder written'
     if re.search(r'\\neq|≠|!=', line):
         return 'an inequality on the line'
     return None
@@ -623,6 +631,26 @@ def check_line(line, known=(), divisor=None, before=''):
         comp = None if completion is None else {k: v for k, v in completion.items() if not k.startswith('_')}
         out.append(_verdict('false', form, reason, unit, span, numbers, step, uniq, comp))
     return out
+
+
+def changes_conclusion(v):
+    """Does the slip change what follows from the line? (The developer's go-ahead, 2026-11-25: detect every false line, act only where
+    the slip changes what follows.) A division with a remainder is written to answer "does d divide N?": a wrong remainder that is
+    nonzero where the right one is nonzero leaves that answer as it was, so the act is not needed and the line is only counted; a
+    remainder written nonzero where the right one is zero (a factor missed), or zero where it is not, changes it. A factor pair, a
+    factorization or an exact quotient has no remainder: its numbers are used as written by what follows, so a false one is acted on."""
+    if v.status != 'false' or v.step_back is None:
+        return False
+    rem = next((n for n in v.numbers if n is not None and n.role == 'remainder'), None)
+    if rem is None:
+        return True
+    if v.completion:
+        right = v.completion['r']
+    elif v.step_back.num.role == 'remainder':
+        right = v.step_back.value
+    else:
+        right = rem.value
+    return (rem.value == 0) != (right == 0)
 
 
 def acts(line, known=(), divisor=None, before=''):
