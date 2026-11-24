@@ -104,6 +104,12 @@ The developer, 2026-11-06 (#19): develop the General Style first, model profiles
   reason it out itself when software already can". A question that is one fixed computation in symbols (`2 x 240`) is computed by
   software and steered straight into the thinking (the model writes `2 x 240 = 480` under the channel); the thinking is not closed
   for it, and the model writes the final answer itself. Such answers are counted and reported apart from the rest.
+- **Three classes of answer, never pooled** (developer, 2026-11-25). Every arm reports its answers, and its right answers, in three
+  classes: **the model's own** (software steered or put no value that the final answer states); **guided by software** (the model
+  wrote the final answer itself, and its value is one software steered or put in the thinking: the fixed-question line, a closing
+  line, a value at an `=`); **written by software** (software chose or wrote the value in the final answer: `--verified-close`,
+  `--exact-answer`). A gain is stated per class. An answer whose thinking software touched without giving the final value is the
+  model's own, with its touches counted as before.
 - **Fix the case the structure allows, never the test set** (developer, 2026-11-11). A test set is a magnifying glass that finds
   cases where the model can fail; the fix targets the case as it can arise from the structure of the task, the question or the
   model's output, wherever it occurs, in another set of the same kind or in real use. A fix that moves a set's score because it

@@ -37,6 +37,8 @@ The rules agents miss most, all in full in `AGENTS.md`:
    **A false step in the thinking is stepped back and steered** (2026-11-25): where software's check of a line is exact and the line
    is false, MIP goes back to before the wrong value and steers the right one, in the thinking only, every act counted and checked
    again. **A repeating decimal's notation is a value software computes** (2026-11-25), steered like any other, not a hint.
+   **Three classes of answer, never pooled** (2026-11-25): the model's own; guided by software (the model wrote the answer, its value
+   was steered or put in the thinking); written by software (software chose the final value). A gain is stated per class.
    **Fix the case the structure allows, never the test set** (2026-11-11): a test set is only a magnifying glass for cases that can
    occur; state the case without the set's wording, build the detector from that statement, test it on wordings and sets it was not
    written from, count distinct questions, and measure on rows it was not built from ([failures](docs/failures.md)).
