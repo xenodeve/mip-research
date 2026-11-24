@@ -11,6 +11,9 @@ The rules agents miss most, all in full in `AGENTS.md`:
    done with its result, or cancelled with its reason.
 0b. **A Fable session spawns subagents as Opus or Sonnet only, never as Fable** (developer, 2026-11-25): pass `model: opus` or
    `model: sonnet` on every subagent, never leave it to inherit, never a fork (a fork runs on the parent's model).
+0c. **A Fable session is the master agent** (developer, 2026-11-25: usage runs out fast when Fable works itself): edits, wide
+   reading, simulations, merges go to a Sonnet or Opus subagent; Fable keeps the plan, the briefs, the decisions, a spot check of
+   each report and the report to the developer, and works itself only when it is a few tool calls.
 
 1. **Simulation → PC layer → A100.** A mechanism leaves the simulation only when the replay (`tools/igc/sim_replay.py`) shows zero
    misreads, no act on a right answer (or every one read and understood), every test passing and `vllm_refused` 0. Then the **PC

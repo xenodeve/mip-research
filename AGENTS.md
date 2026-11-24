@@ -335,6 +335,12 @@ The docs in this repo are what agents and the project act on, so they are kept c
   work"). When the main session runs on a Fable model, every subagent is started with an explicit `model: opus` or `model: sonnet`;
   never left to inherit, and never a fork (a fork always runs on the parent's model). The main session keeps the merging, the review
   of every diff and the decisions.
+- **A Fable session is the master agent: it delegates the work and does little of it itself** (developer, 2026-11-25: "usage runs
+  out very fast when Fable does the work itself"). Editing code or docs, reading many files, running simulations and reading their
+  output, merging and fixing conflicts all go to a cheaper subagent (Sonnet for reading, searching and mechanical edits; Opus for
+  building, audits and anything that needs judgment). Fable keeps: the plan and the order of work, the brief each subagent gets,
+  the decision when two results disagree, the check of what a subagent reports (a spot check, not a redo), and the report to the
+  developer. Fable does a thing itself only when it is a few tool calls, or when briefing a subagent would cost more than doing it.
 
 ## Tests
 
