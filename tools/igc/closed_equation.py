@@ -115,7 +115,8 @@ def _tokens(s, base):
             out.append(('mul', None, base + i, base + m.end()))
             i = m.end()
             continue
-        if s[i] == 'x' and out and out[-1][0] in ('int', ')') and re.match(r'x\s*[\d(\-−]', s[i:]) \
+        # `7 x 40` is a times sign; `4x-8`, `3x - 5`, `2x(3)` are the variable x: a letter x is read as times only before a number
+        if s[i] == 'x' and out and out[-1][0] in ('int', ')') and re.match(r'x\s*\d', s[i:]) \
                 and (i == 0 or not s[i - 1].isalpha()):
             out.append(('mul', None, base + i, base + i + 1))
             i += 1
