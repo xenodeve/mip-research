@@ -8,6 +8,19 @@ records behind published numbers (`results/`). The first trial inside an engine 
 These rules were set by the developer while the work lived in Strata-xeno (2026-11-01 to 2026-11-08) and moved here with it. A
 bare `#N` written before 2026-11-08 means Strata-xeno #N; read it through the map in #22.
 
+## The master plan comes first (developer, 2026-11-25)
+
+"Agents forget what comes next, as with the pipeline that is not finished to its plan." The one list of the open work on the
+mathematics side is [`docs/plans/2026-11-25-math-master-plan.md`](docs/plans/2026-11-25-math-master-plan.md): every open item of every
+sub-plan, its status, its next action and gate, and the order ("Next up").
+
+- **Read it at the start of every session,** before choosing what to do; with no other instruction, take the first item that is not
+  blocked.
+- **Update it in the same turn as the work:** a status, a measured number with its build label, a new item.
+- **No item leaves it silently:** done with its result and where it is recorded, or cancelled with the measured or stated reason. A
+  plan that is partly built is listed with what is not built.
+- **A new idea gets an item there before it gets code,** stated in mathematics, with its gate.
+
 ## The aim
 
 - **The end goal: a module any inference engine plugs in** (developer, 2026-11-09). Its components are MIP Antiloop, MIP MathBackend and

@@ -10,6 +10,8 @@ Claims in the issues that were later withdrawn, corrected or never confirmed: [E
 
 Every pattern that made the model wrong, read by hand, with its fix and whether the fix was tested: [failure patterns](failures.md).
 
+The open work on the mathematics side, in order, with a link to every sub-plan: [master plan](plans/2026-11-25-math-master-plan.md).
+
 [ภาษาไทย](#ภาษาไทย)
 
 ## Categories
@@ -142,6 +144,8 @@ The mechanisms most worth carrying over, with what each needs. Every one has its
 [^lcb]: หมายเหตุ: greedy, one paired run; every sandbox close lost on the same 20 rows (14, 15, 13 right) ([benchmarks](benchmarks.md#master-results-table)).
 
 ## ภาษาไทย
+
+งานที่ยังเปิดอยู่ฝั่งคณิตศาสตร์ เรียงตามลำดับ พร้อมลิงก์ไปทุกแผนย่อย: [แผนแม่บท](plans/2026-11-25-math-master-plan.md#แผนแม่บท-mip-math-ภาษาไทย)
 
 แคตตาล็อกนี้รวมทุกอย่างที่สร้างและวัดผลในงานวิจัยนี้ แยกตามหมวด และรวม benchmark ที่ยืนยันได้ไว้ในที่เดียว
 [README](../README.md) เล่าเรื่องของ best config ส่วนแคตตาล็อกนี้ลิสต์**ทุก**กลไก รวมถึงตัวที่สร้างและวัดแล้วแต่ไม่ได้อยู่ใน best config

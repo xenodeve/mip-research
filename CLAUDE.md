@@ -5,6 +5,11 @@ file goes into the other in the same commit.
 
 The rules agents miss most, all in full in `AGENTS.md`:
 
+0. **Read the master plan first** (developer, 2026-11-25): [`docs/plans/2026-11-25-math-master-plan.md`](docs/plans/2026-11-25-math-master-plan.md)
+   is the one list of the open work on the mathematics side, with its order ("Next up") and a link to every sub-plan. Read it at the
+   start of a session, take the first item that is not blocked, and update it in the same turn as the work. No item leaves it silently:
+   done with its result, or cancelled with its reason.
+
 1. **Simulation → PC layer → A100.** A mechanism leaves the simulation only when the replay (`tools/igc/sim_replay.py`) shows zero
    misreads, no act on a right answer (or every one read and understood), every test passing and `vllm_refused` 0. Then the **PC
    layer**: Qwen3.5-4B NVFP4 as W4A8 on the RTX 5060 Ti + RTX 4070 Super, one locked config (sm_89 build,
