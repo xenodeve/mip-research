@@ -23,6 +23,14 @@ Added 2026-11-25 (S1, S4, S5; third_party/llama.cpp/README.md "Protocol"), each 
   `dist_p` (its probability), `dist_p_allowed` (the summed probability of the allowed first tokens in the top k) and `dist_top`.
 - A plan message may carry `bias` ([[[id, b], ..] per step]), `dag_bias` (> 0: the DAG boosts, never bans) and `back` (n tokens); each only
   to a shim whose `caps` name it, otherwise the plan is refused (counted `refused`, the event marked) and nothing is sent.
+
+Added 2026-11-25 with the readers (each off unless its flag is set; the wire format is unchanged):
+- a plan with several spellings (`alts`, --repetend, a tracker value) is one DAG with one end node; a request that ends inside it resumes
+  the rest of every spelling the text so far begins (`_resume_alts`); its event lists `alts`;
+- --steer-needed: Planner.on_dist may return the plan `free` (node 0 soft): the same plan and event, marked `needed: False`,
+  `first_free`, counted `first free`; a plan kept as it was is marked `needed: True`;
+- enable_streams(acting=...): the stream readers whose actions the driver applies without --stream-act (--closed-equation,
+  --algorithm-track); the loop detectors stay counted only.
 """
 import json
 import socket

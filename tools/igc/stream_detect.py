@@ -327,6 +327,9 @@ class Arbiter:
     4. A hard plan (a value being steered, its first character written): the action is deferred to the plan's end; a close or a
        cut never lands inside a value. release() hands it on at the end, placed there.
     5. A queued plan (a quote, a fact, a fence waiting for the next request): deferred the same way, until it has been steered.
+    4b. A step back (a reader's cut to a position of its own, --closed-equation, --algorithm-track) with a hard or a queued plan:
+       declined, never deferred: moved to the plan's end its cut would land elsewhere, and its plan would be steered after the queued
+       one, at the wrong place.
     6. A soft plan not yet begun (nothing steered): the action goes on; the cut removes the plan's place and the service drops the
        plan at the next request (mip_channel._resume), counted dropped, as any value whose place a cut removed.
     7. No plan: the action goes on.

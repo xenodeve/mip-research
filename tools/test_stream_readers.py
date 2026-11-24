@@ -265,6 +265,12 @@ class TrackerFact(unittest.TestCase):
         self.assertEqual(push(st2, self.TRIAL), [])
         self.assertEqual(st2.detectors[0].reader_counts['declined: --factor-fact gave this N'], 1)
 
+    def test_no_fact_when_the_divisors_are_not_all_prime(self):
+        r = rollout(question='Simplify 405/90.', algorithm_track=True)
+        st = stream_of(r, closed=False, track=True)
+        self.assertEqual(push(st, '405 / 5 = 81\n405 / 9 = 45\n405 / 10 = 40.5\n'), [])
+        self.assertEqual(st.detectors[0].reader_counts['declined: a divisor tried is not prime (no search by primes)'], 1)
+
     def test_the_driver_marks_n_given(self):
         r = rollout(question='Is 10403 prime?', algorithm_track=True)
         st = stream_of(r, closed=False, track=True)

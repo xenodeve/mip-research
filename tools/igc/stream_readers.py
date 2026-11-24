@@ -212,6 +212,11 @@ class TrackerReader(_Lines):
             if a.kind != 'trial division' or not a.fact or a.n in self.offered:
                 continue
             self.offered.add(a.n)
+            if not all(_prime(d) for d in a.divisors):
+                # trial division looks for a factor by dividing by primes in increasing order; three divisors of one N that are
+                # not all prime are another computation (a fraction reduced, a product taken apart: `2160 = 10 x 216`, `405 / 90`)
+                c['declined: a divisor tried is not prime (no search by primes)'] += 1
+                continue
             if a.n in getattr(self.rollout, 'factored_nums', ()):
                 c['declined: --factor-fact gave this N'] += 1
                 continue
@@ -220,6 +225,18 @@ class TrackerReader(_Lines):
             return Finding(self.name, i, 'step back', dict(back=0, steer=(a.fact + '\n', 'tracker fact', str(a.n), a.fact),
                                                             info=info))
         return None
+
+
+def _prime(n):
+    """n prime, by trial division; a divisor above 10^7 is no candidate of a search by hand (False, never slow)."""
+    if n < 2 or n > 10 ** 7:
+        return False
+    k = 2
+    while k * k <= n:
+        if n % k == 0:
+            return False
+        k += 1
+    return True
 
 
 def readers(rollout, closed=False, track=False):
