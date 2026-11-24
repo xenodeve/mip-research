@@ -1,0 +1,207 @@
+"""detect_report.py: D5, every detector and every put / steer mechanism of an arm, counted in each run's report (2026-11-25).
+
+The status table of the detection coverage plan (docs/plans/2026-11-10-detection-coverage-plan.md, section 4) filled from a run: for
+each mechanism, `on` or `off: <reason>`, and for an `on` one, from the answers' records:
+- read: how many times its condition was looked at (a `=` the reader was asked at, a line end the early cycle read, a loop check);
+- held: how many times the condition held (a value read; a loop found);
+- acted: how many times it put, steered or closed;
+- declined: held and did not act, by reason (the echo guard, a long value with --long-value off, --guard-progress letting new
+  rounds go, a soft plan the model answered with a word, a steered value dropped or cut).
+A count that no record carries is left out, never guessed. Records written before 2026-11-25 carry no `detect` field: their
+read / held come out empty, and acted is read from their events.
+
+run_report(arm, records, channel=None, stream=None, flags=None) -> dict
+"""
+from collections import Counter
+
+# Off with the reason the docs give; a flag that is simply not set reads `off: not set in this arm`.
+OFF_REASONS = {
+    'check_hand': '12 of 64 read flags were not errors (the carry notation, the chain split): its gate is not passed '
+                  '(detection coverage plan, section 3)',
+    'exact_answer': 'withdrawn: software wrote the final answer (ERRATA MR-35 to MR-37)',
+    'loop_block': 'runs model code: test only, the developer decides (master plan G2)',
+    'relation_put': 'not in round 10\'s arms; on 144 development answers it can turn at most 1 (channel design, "Before a frozen run")',
+    'suppress_wrong': 'not in round 10\'s arms; on 144 development answers it can turn at most 1 (channel design, "Before a frozen run")',
+}
+# Detectors the coverage plan names that no flag of tir4b runs: always off here, with the plan's reason.
+NOT_IN_TIR4B = {
+    'residual probes': 'needs the hidden state, which llama-server and vLLM do not expose',
+    'readiness classifier': 'engine only (Strata), diagnostic',
+    'MoE router': 'the 4B is dense; comes with Qwen3.6-35B-A3B',
+    'drafter draft (MTP)': 'not built; speculative decoding is outside the locked config',
+    'ThinkBrake reading (n_probs)': 'needs the probabilities with each ask (master plan S1)',
+    'engine parser parse_inline': 'engine only (Strata), not on llama-server',
+    'sidecar': 'no result; after the engine-side detectors',
+    'loop kind classifier (decide layer v1)': 'offline only (55 / 69 against hand labels); no flag runs it live',
+}
+
+
+def _off(flags, key):
+    return 'off: ' + OFF_REASONS.get(key, 'not set in this arm')
+
+
+def _steered(records, kinds):
+    """Channel plans of these kinds, from the events: acted (written as steered), declined (a word at a soft plan), dropped, cut
+    (steered into text the driver later cut or closed past)."""
+    c = Counter()
+    for r in records:
+        for e in r.get('events', ()):
+            if e.get('kind') != 'steered value' or not any(k in (e.get('what') or '') for k in kinds):
+                continue
+            c['planned'] += 1
+            if e.get('done'):
+                c['acted'] += 1
+            elif e.get('declined'):
+                c['declined: the model wrote a word at a soft plan'] += 1
+            elif e.get('dropped'):
+                c['declined: dropped (the text went elsewhere, or the place was cut)'] += 1
+            else:
+                c['declined: unfinished at the end (cut or closed past)'] += 1
+    return c
+
+
+def _events(records, kind, **match):
+    return sum(1 for r in records for e in r.get('events', ()) if e.get('kind') == kind and all(e.get(k) == v for k, v in match.items()))
+
+
+def _detect(records, mechanism):
+    c = Counter()
+    for r in records:
+        c.update((r.get('detect') or {}).get(mechanism, {}))
+    return c
+
+
+def _row(status, counts=None, condition=''):
+    row = dict(status=status)
+    if condition:
+        row['condition'] = condition
+    if counts:
+        row.update({k: v for k, v in counts.items() if v})
+    return row
+
+
+def run_report(arm, records, channel=None, stream=None, flags=None):
+    flags = flags or {}
+    ch = bool(getattr(arm, 'channel', False))
+    rep = {}
+
+    # ---- puts and steers ------------------------------------------------------------------------------------------------------------
+    c = _detect(records, '= reader')
+    if getattr(arm, 'inline_calc', False):
+        if ch:
+            c.update(_steered(records, ('inline value', 'long value')))
+        else:
+            c['acted'] = _events(records, 'inline value')
+        rep['= reader (--inline-calc)'] = _row('on', c, 'a `=` in the thinking after an expression the reader computes')
+    else:
+        rep['= reader (--inline-calc)'] = _row(_off(flags, 'inline_calc'))
+    if getattr(arm, 'long_value', False):
+        c = _steered(records, ('long value',)) if ch else Counter(acted=sum(1 for r in records for e in r.get('events', ())
+                                                                            if e.get('kind') == 'inline value' and e.get('long')))
+        rep['long value (--long-value)'] = _row('on', c, 'a value too long to be a step, put cut')
+    else:
+        rep['long value (--long-value)'] = _row(_off(flags, 'long_value'))
+    c = _detect(records, 'approx reader')
+    if getattr(arm, 'approx_put', False):
+        c.update(_steered(records, ('approx value',)) if ch else Counter(acted=_events(records, 'approx value')))
+        rep['approx (--approx-put)'] = _row('on', c, '`\\approx` after arithmetic the reader computes')
+    else:
+        rep['approx (--approx-put)'] = _row(_off(flags, 'approx_put'))
+    for key, flag, kind in (('question_line', '--question-line', 'question line'), ('letter_count', '--letter-count', 'letter count')):
+        if getattr(arm, key, False):
+            c = _steered(records, (kind,)) if ch else Counter(acted=_events(records, kind))
+            rep[f'{kind} ({flag})'] = _row('on', c, 'at the start of the thinking, when the question states it')
+        else:
+            rep[f'{kind} ({flag})'] = _row(_off(flags, key))
+    if getattr(arm, 'question_quote', False):
+        c = Counter(held=_events(records, 'quote cut') if ch else sum(1 for r in records for e in r.get('events', ())
+                                                                     if e.get('kind') == 'question quote' and not e.get('at_loop')))
+        c.update(_steered(records, ('question quote',)) if ch else Counter(acted=_events(records, 'question quote')))
+        rep['question quote (--question-quote)'] = _row('on', c, 'a finished line copies the question\'s numbers to another value; '
+                                                              'and at a thinking loop\'s close')
+    else:
+        rep['question quote (--question-quote)'] = _row(_off(flags, 'question_quote'))
+    if getattr(arm, 'factor_fact', False):
+        c = Counter(held=_events(records, 'factor cut') if ch else _events(records, 'factor fact'))
+        c.update(_steered(records, ('factor fact',)) if ch else Counter(acted=_events(records, 'factor fact')))
+        rep['factor fact (--factor-fact)'] = _row('on', c, 'five distinct divisors of one integer tried in finished lines')
+    else:
+        rep['factor fact (--factor-fact)'] = _row(_off(flags, 'factor_fact'))
+    for key, flag, kinds in (('relation_put', '--relation-put', ('relation value',)), ('suppress_wrong', '--suppress-wrong', ('suppress wrong',))):
+        rep[f'{flag[2:]} ({flag})'] = _row('on', _steered(records, kinds)) if getattr(arm, key, False) else _row(_off(flags, key))
+    if getattr(arm, 'no_digit_join', False):
+        held = sum(r.get('joins_held', 0) for r in records)
+        rep['no digit join (--no-digit-join)'] = _row('on', Counter(acted=held) if not ch else Counter(),
+                                                      'a digit or slash glued onto software\'s value' +
+                                                      ('; under the channel a ban in each plan (after_ban), not counted per answer' if ch else ''))
+    else:
+        rep['no digit join (--no-digit-join)'] = _row(_off(flags, 'no_digit_join'))
+
+    # ---- loop detectors -------------------------------------------------------------------------------------------------------------
+    c = _detect(records, 'early cycle')
+    if getattr(arm, 'early_cycle', False):
+        c['acted'] = sum(r.get('early_cycles', 0) for r in records)
+        rep['early cycle (--early-cycle)'] = _row('on', c, 'at a line end of the thinking: one exact cycle of 6 rounds over 500 tokens')
+    else:
+        rep['early cycle (--early-cycle)'] = _row(_off(flags, 'early_cycle'))
+    c = _detect(records, 'repeat check')
+    rep['repeat check (every arm)'] = _row('on', c, 'between chunks: an exact cycle, the digit-masked count, a line written 16 times')
+    if getattr(arm, 'guard_progress', False):
+        rep['guard progress (--guard-progress)'] = _row('on', _detect(records, 'guard progress'),
+                                                        'a digit-masked cycle whose rounds are 7/8 new is let go')
+    else:
+        rep['guard progress (--guard-progress)'] = _row(_off(flags, 'guard_progress'))
+    for key, name, field in (('shape_cap', 'shape cap (--shape-cap)', 'shape_loops'), ('cover_cap', 'cover cap (--cover-cap)', 'cover_loops')):
+        if getattr(arm, key, 0):
+            c = _detect(records, name.split(' (')[0])
+            c['acted'] = sum(r.get(field, 0) for r in records)
+            rep[name] = _row('on', c)
+        else:
+            rep[name] = _row(_off(flags, key))
+
+    # ---- what a loop got ------------------------------------------------------------------------------------------------------------
+    c = _detect(records, 'loop handling')
+    c['loop close'] = _events(records, 'loop close')
+    c['answer close'] = _events(records, 'answer close')
+    c['answer rewind'] = _events(records, 'answer rewind')
+    c['loop block'] = _events(records, 'loop block')
+    c['stuck'] = sum(r.get('finish') == 'stuck' for r in records)
+    rep['loop handling (--loop-close, --answer-close, --answer-rewind)'] = _row(
+        'on' if getattr(arm, 'loop_close', False) or getattr(arm, 'answer_close', False) else 'on: the bench\'s guard only (stuck)', c)
+
+    # ---- the token channel and the stream detectors -----------------------------------------------------------------------------------
+    if ch:
+        rep['token channel (--channel)'] = _row('on', Counter(channel or {}))
+    else:
+        rep['token channel (--channel)'] = _row(_off(flags, 'channel'))
+    if stream:
+        held, fires, verdicts = stream.get('held', {}), stream.get('fires', {}), stream.get('verdicts', {})
+        for name in sorted(set(held) | set(fires)):
+            if name == 'unified':
+                continue
+            c = Counter(held=held.get(name, 0), fires=fires.get(name, 0))
+            for k, v in verdicts.items():
+                if k.startswith(name + ': '):
+                    c[k[len(name) + 2:]] = v
+            rep[f'stream {name} (--stream-detect)'] = _row('on' + ('' if stream.get('act') else ': counted only'), c)
+        if 'unified' in stream:
+            rep['UnifiedDetector (--unified-detect)'] = _row('on: read-only, never acts', Counter(stream['unified']))
+    else:
+        rep['stream detectors (--stream-detect)'] = _row(_off(flags, 'stream_detect'))
+        rep['UnifiedDetector (--unified-detect)'] = _row('off: built, not measured; needs --stream-detect --unified-detect')
+
+    # ---- built, off in this arm -----------------------------------------------------------------------------------------------------
+    for key, name in (('check_hand', 'hand-value check (--check-hand)'), ('question_value', 'question reader (--question-value)'),
+                      ('candidate_close', 'candidate close (--candidate-close)'), ('loop_value', 'loop value (--loop-value)'),
+                      ('loop_block', 'loop block (--loop-block)'), ('verify_gate', 'verify gate (--verify-gate)'),
+                      ('exact_answer', 'exact answer (--exact-answer)'), ('loop_trim', 'loop trim (--loop-trim)'),
+                      ('hand_off', 'hand off (--hand-off)')):
+        if not getattr(arm, key, False):
+            rep[name] = _row(_off(flags, key))
+        elif key == 'check_hand':
+            rep[name] = _row('on', Counter(acted=_events(records, 'hand check')))
+        else:
+            rep[name] = _row('on')
+    for name, why in NOT_IN_TIR4B.items():
+        rep[name] = _row('off: ' + why)
+    return rep
