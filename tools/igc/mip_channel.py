@@ -273,11 +273,10 @@ class ChannelService:
                     a.event.setdefault('needed', True)   # --steer-needed: the model's first choice is not the value's first token
                 return plan
             if new is not None and getattr(new, 'free', False) and ours:
-                # --steer-needed: the same plan with its first step left to the model; one event, marked
+                # --steer-needed (I8): record-only measurement; the plan is still applied unchanged so T > 0 never samples a wrong first digit
                 a.plan = new
                 a.event.setdefault('needed', False)
-                a.event['first_free'] = True
-                self.counts['first free'] = self.counts.get('first free', 0) + 1
+                self.counts['not needed'] = self.counts.get('not needed', 0) + 1
                 return new
             # a bias alone is kept in `loose`, not `plan`: it is ours too (review 2026-11-25: its withholding was not marked and a
             # plan replacing it was sent as nothing)

@@ -416,30 +416,21 @@ class SteerNeeded(unittest.TestCase):
     def events(self, r):
         return [e for e in r.events if e['kind'] == 'steered value']
 
-    def test_the_models_top_token_leaves_the_first_step_to_it_and_the_rest_is_held(self):
+    def test_the_models_top_token_records_not_needed_and_still_steers(self):
         r = self._answer()
         self.shim.ask_held(0, 0, [])
         self.shim.toks(0, 'So $3 \\times 4 =')
         first = ValueDag.build(' 12', PIECES).allowed(0)
         m = self.shim.ask_held(0, 1, [[first[0], 0.9], [1050, 0.05]])
-        self.assertEqual(spell(m['dag']), ' 12')           # the plan is still sent: from its second step it holds
-        self.assertIn(0, m['soft'])                         # its first step is the model's
+        self.assertEqual(spell(m['dag']), ' 12')           # I8: the plan is still applied unchanged
+        self.assertEqual(m['soft'], [])                    # never left soft/free at T > 0
         ev = self.events(r)[0]
-        self.assertEqual((ev['needed'], ev['first_free'], ev.get('withheld')), (False, True, None))
+        self.assertEqual((ev['needed'], ev.get('withheld')), (False, None))
         self.shim.toks(0, ' 12')
         self.shim.ask_held(0, 2, [])
         st = self.svc.stats()
-        self.assertEqual((st['steered'], st['first free'], st['withheld']), (1, 1, 0))
+        self.assertEqual((st['steered'], st['not needed'], st['withheld']), (1, 1, 0))
         self.assertTrue(self.events(r)[0]['done'])
-
-    def test_a_word_at_the_free_step_ends_the_plan_unsteered(self):
-        r = self._answer()
-        self.shim.toks(0, 'So $3 \\times 4 =')
-        first = ValueDag.build(' 12', PIECES).allowed(0)
-        self.shim.ask_held(0, 1, [[first[0], 0.9]])
-        self.shim.toks(0, 'x')
-        self.shim.ask_held(0, 2, [])
-        self.assertTrue(self.events(r)[0]['declined'])
 
     def test_another_top_token_keeps_the_plan_and_marks_it_needed(self):
         r = self._answer()
@@ -447,7 +438,7 @@ class SteerNeeded(unittest.TestCase):
         m = self.shim.ask_held(0, 1, [[1050, 0.7]])
         self.assertEqual(m['soft'], [])
         self.assertEqual(self.events(r)[0]['needed'], True)
-        self.assertNotIn('first free', self.svc.stats())
+        self.assertNotIn('not needed', self.svc.stats())
 
     def test_off_nothing_changes(self):
         r = self._answer(on=False)

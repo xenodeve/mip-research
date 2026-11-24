@@ -166,20 +166,17 @@ class Planner:
         over the raw logits). Returns the plan to send, another plan, or None to steer nothing. Without --steer-needed: the plan
         unchanged.
 
-        --steer-needed (S3): when the model's most probable token is already one the value plan allows first, the model is writing the
-        right value itself, and that step is left to it: node 0 is made soft (no token of the value is forced; only a token that starts
-        another number is banned there, as at every soft plan), and the plan is marked `free`. Why not withhold the whole plan: the shim
-        gets a plan only in answer to an ask, and no ask comes after the value's first token, so a withheld plan would leave the rest of a
-        multi-token value unguarded (` 1` chosen by the model, then a wrong `3` where `2` is right). With node 0 soft, the model's own
-        first token moves the plan to node 1, from where the rest is held as before; a word instead of a number ends the plan
-        unsteered (declined). Only value plans: a line software writes (the question line, a quote, a fact) is no value the model was
-        about to write; a boost (dag_bias) never binds anyway."""
+        --steer-needed (S3, I8): record-only measurement. When the model's most probable token is already one the value plan allows first,
+        the plan is still applied unchanged (a forced token and the same token sampled by the model leave identical context, whereas at
+        T = 0.6 leaving step 0 free risks sampling a wrong digit whenever p < 1). Setting `free=True` tells the service to record
+        `needed: False` on the event while keeping `soft` untouched. Only value plans: a line software writes (the question line, a quote,
+        a fact) is no value the model was about to write; a boost (dag_bias) never binds anyway."""
         if not self.steer_needed or plan is None or plan.dag is None or not top or plan.dag_bias:
             return plan
         if not any(k in plan.kind for k in VALUE_KINDS):
             return plan
         if top[0][0] in plan.dag.allowed(0):
-            return plan._replace(soft=tuple(sorted(set(plan.soft) | {0})), free=True)
+            return plan._replace(free=True)
         return plan
 
     def pending(self):
