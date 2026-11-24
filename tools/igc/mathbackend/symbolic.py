@@ -17,6 +17,7 @@ Nothing is copied from another project: the algorithms (Yun square-free decompos
 Faulhaber sums, integration by the standard tables and by parts) are written from their textbook statements. Standard library only.
 """
 import functools
+from contextvars import ContextVar
 import re
 from decimal import Decimal, InvalidOperation, localcontext, ROUND_FLOOR
 from fractions import Fraction
@@ -31,6 +32,22 @@ MAX_POWER = 200           # integer power of a sum
 MAX_SERIES_ORDER = 40     # Taylor order
 MAX_SUM_TERMS = 20000     # a finite sum by evaluation
 MAX_COEFF_DIGITS = 4000   # digits in a rational coefficient
+MAX_PRODUCTS = 400_000    # monomial products one operation may form, all its multiplications together (_charge)
+
+# the work left to the operation being run: [monomial products left], or None outside an operation (a direct Expr product is unbounded)
+_WORK = ContextVar('symbolic_work', default=None)
+PEAK = {}   # op name -> the most monomial products one call of it formed (read by a calibration run; nothing acts on it)
+
+
+def _charge(products):
+    """Charge `products` monomial products to the running operation, before they are formed. Counted in work, not wall time: a product of an
+    a-term sum by a b-term sum forms a*b monomials whatever the machine. `(x+y+z+w)^200` formed 967,527 of them (9-20 s) before the result
+    proved past MAX_TERMS; under the budget its square of 969 terms by 969 is refused before it starts."""
+    w = _WORK.get()
+    if w is not None:
+        w[0] -= products
+        if w[0] < 0:
+            raise NotCovered(f'past the work budget of one operation ({MAX_PRODUCTS} monomial products)')
 
 
 # ----------------------------------------------------------------------------------------------------------------------------- atoms and expressions
@@ -186,6 +203,7 @@ class Expr:
             return Expr({m: v * c for m, v in b.items()})
         if len(a) * len(b) > 1_500_000:
             raise NotCovered('too large')
+        _charge(len(a) * len(b))
         out = {}
         for m1, c1 in a.items():
             for m2, c2 in b.items():
@@ -3470,6 +3488,9 @@ def _sop(name, bound):
     def deco(fn):
         @functools.wraps(fn)
         def wrapper(*a, **k):
+            outer = _WORK.get() is None   # an operation called inside another spends the outer one's budget
+            budget = [MAX_PRODUCTS] if outer else None
+            token = _WORK.set(budget) if outer else None
             try:
                 return fn(*a, **k)
             except RecursionError:
@@ -3480,6 +3501,10 @@ def _sop(name, bound):
                 raise BadInput('division by zero')
             except AttributeError:
                 raise BadInput('an argument of the wrong type')   # values=True or an int for a dict reached `.items()`
+            finally:
+                if outer:
+                    _WORK.reset(token)
+                    PEAK[name] = max(PEAK.get(name, 0), MAX_PRODUCTS - budget[0])
         return op(name, kind=KIND, bound=bound)(wrapper)
     return deco
 

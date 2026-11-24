@@ -454,10 +454,12 @@ def _tokens(text):
 
 
 class _Parser:
-    def __init__(self, tokens):
+    def __init__(self, tokens, scientific=False):
         self.t, self.i = tokens, 0
         self.loose = False   # the last term had a spaced product or quotient
         self.in_abs = 0      # bars open: a bar after a factor inside one closes it
+        self.scientific = scientific      # `/ a \times 10^k` read as one scientific number, not left to right
+        self.ambiguous = False    # such a divisor was met
 
     def peek(self, k=0):
         j = self.i + k
@@ -513,8 +515,19 @@ class _Parser:
                         raise NotExact('a/b / c/d: the spacing groups it')
                     slash_gap = bool(slash_gap) or gap
                 self.take()
-                divided = divided or tok[1] == '/'
-                node = (tok[1], node, self.unary())
+                divided = divided or tok[1] in ('/', 'mod')   # `7 mod 3(2)`: 7 mod 6 or (7 mod 3) x 2
+                start = self.i
+                right = self.unary()
+                if tok[1] != '*' and self._scientific_ahead(start):
+                    # `37 / 1.83 \times 10^7`: one scientific number or left to right (C6); _parse reads both and _Eval keeps a value
+                    # only where they agree
+                    self.ambiguous = True
+                    if self.scientific:
+                        self.take()
+                        self.take('num')
+                        self.take('^')
+                        right = ('*', right, ('^', ('num', Fraction(10), False), self.exponent()))
+                node = (tok[1], node, right)
                 continue
             if self._starts_factor() and self.implicit_ok(node):
                 ahead = self.peek()
@@ -525,6 +538,16 @@ class _Parser:
                 continue
             self.loose = loose
             return node
+
+    def _scientific_ahead(self, start):
+        """The operand read from `start` is a written number (a sign, digits, a `!` or `%`) and `\\times 10^k` follows it."""
+        kinds = [x[0] if x[0] != 'op' else x[1] for x in self.t[start:self.i]]
+        while kinds and kinds[0] in ('+', '-'):
+            kinds.pop(0)
+        if not kinds or kinds[0] != 'num' or any(k not in ('!', '%') for k in kinds[1:]):
+            return False
+        ten = self.peek(1)
+        return self.at('op', '*') and ten[0] == 'num' and ten[1] == 10 and not ten[2] and self.peek(2)[0] == '^'
 
     def implicit_ok(self, left):
         """A product written with no sign: `4(117)`, `(2)(3)`, `2\\sqrt{3}`, `\\binom{4}{3}\\binom{6}{1}`, `2k`, `3\\pi`. Not `3 5`, not
@@ -573,9 +596,13 @@ class _Parser:
         if self.at('^'):
             self.take()
             exponent = self.exponent()
+            if self.at('!') or self.t[self.i - 1][0] == '!':
+                # `2^3!`, `2^{3}!`: 2^(3!) by one convention, (2^3)! as typeset; this reader took one, mathexpr the other
+                raise NotExact('a factorial after a power is read two ways')
             base = ('^', base, exponent)
-            while self.at('!') or self.at('deg'):   # `2^{10}!` is rare; `30^\circ` was read before
-                base = ('!', base) if self.take()[0] == '!' else ('deg', base)
+            while self.at('deg'):   # `30^\circ` was read before
+                self.take()
+                base = ('deg', base)
         return base
 
     def exponent(self):
@@ -774,12 +801,19 @@ def _parse(text):
     for k, v in _VULGAR.items():   # `½ *4` (R1, #307)
         text = text.replace(k, v)
     text = text.replace('∛', '\\sqrt[3]').replace('∜', '\\sqrt[4]')   # `∛2` (R1, #307)
-    p = _Parser(_tokens(text))
+    tokens = _tokens(text)
+    p = _Parser(tokens)
     if not p.t:
         raise NotExact('empty')
     node = p.expr()
     if p.i != len(p.t):
         raise NotExact('text left over')
+    if p.ambiguous:   # `/ a \times 10^k`: left to right, and as one scientific number
+        q = _Parser(tokens, scientific=True)
+        grouped = q.expr()
+        if q.i != len(q.t):
+            raise NotExact('text left over')
+        return ('either', node, grouped)
     return node
 
 
@@ -799,6 +833,11 @@ class _Eval:
     def ev(self, node, env, pi=None):
         self.tick()
         k = node[0]
+        if k == 'either':   # two readings of one text (C6): a value only where they agree
+            a, b = self.ev(node[1], env, pi), self.ev(node[2], env, pi)
+            if a != b:
+                raise NotExact('a scientific number after a division: the two readings differ')
+            return a
         if k == 'num':
             if len(node) > 2 and node[2]:
                 self.decimal = True
@@ -947,6 +986,9 @@ def _float_ev(node):
     k = node[0]
     if k == 'num':
         return float(node[1])
+    if k == 'either':
+        a, b = _float_ev(node[1]), _float_ev(node[2])
+        return a if a is not None and b is not None and math.isclose(a, b, rel_tol=1e-12, abs_tol=0.0) else None
     if k == 'pi':
         return math.pi
     if k in ('+', '-', '*', '/', '^'):

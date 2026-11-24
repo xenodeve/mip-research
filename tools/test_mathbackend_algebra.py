@@ -98,6 +98,23 @@ class RootTests(unittest.TestCase):
         self.assertEqual([(d['root'], d['exact']) for d in exact], [(1, True), (2, True)])
         self.assertEqual(r('real_roots', [1, 0, 0])[0]['multiplicity'], 2)
 
+    def test_remainder_sequences_have_a_work_budget(self):
+        # C2 (mip-research#17): count_real_roots, sturm_sequence, poly_gcd and poly_lcm ran their remainder sequences unbounded (dense
+        # degree 200 at 20 bits: 3-5 s). The budget is counted in work (steps weighted by coefficient size), so it refuses the same input
+        # on any machine; degree 100 at 20 bits stays inside it
+        import random
+        rnd = random.Random(1)
+        big = [rnd.randint(-2 ** 20, 2 ** 20) for _ in range(201)]
+        other = [rnd.randint(-2 ** 20, 2 ** 20) for _ in range(200)]
+        for name, args in (('count_real_roots', (big,)), ('sturm_sequence', (big,)), ('poly_gcd', (big, other)), ('poly_lcm', (big, other))):
+            with self.assertRaises(NotCovered) as e:
+                r(name, *args)
+            self.assertIn('work budget', str(e.exception), name)
+        small = big[:101]
+        self.assertEqual(r('count_real_roots', small), len(r('isolate_real_roots', small)))
+        self.assertEqual(r('poly_gcd', small, other[:100]), [1])
+        self.assertEqual(r('count_real_roots', [1, 0, -2]), 2)
+
     def test_isolation_is_bounded_in_time(self):
         # 2026-11-06: x^20 - 2(a x - 1)^2 had no budget (a = 10^40: 7.1 s; a = 10^100 would run for minutes), and x(x-1)...(x-60) built
         # the 4e9 divisors of 60! before its 40000-candidate check (> 120 s). Now: answered fast, or NotCovered fast.

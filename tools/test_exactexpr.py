@@ -94,6 +94,14 @@ class Values(unittest.TestCase):
     def test_what_reads_two_ways_is_refused(self):
         self.check([(r'2\frac{1}{3}', None), ('3 5', None), ('2 (2)', None), (r'1/2\sqrt{3}', None), ('x + 1', None),
                     (r'|a| |b|', None)])
+        # C6: `a \times 10^k` after `/` or `mod` is one scientific number or a product read left to right; a value only where both agree
+        self.check([('8/4 * 10^2', None), (r'37 / 1.8329827 \times 10^7', None), (r'8 \div 4 \times 10^2', None),
+                    (r'171/2.221234 * 10^-6', None), (r'7 \bmod 3 \times 10^2', None), (r'0 / 4 \times 10^2', '0'),
+                    (r'8 / 4 \times 10^0', '2'), (r'2 \times 10^3 / 4', '500'), (r'\frac{63.5 \times 10^6}{29 \times 10^3}', '63500/29')])
+        self.assertIsNone(x.decimal_value(r'\sqrt{2.5} / 2 \times 10^2'))   # 0.0079 or 79.0569
+        self.assertEqual(x.decimal_value(r'\sqrt{2.5} / (2 \times 10^2)'), r'\frac{\sqrt{10}}{400} \approx 0.0079')
+        # a product with no sign after `mod`, and a factorial after a power
+        self.check([('7 mod 3(2)', None), ('2^3!', None), (r'2^{3}!', None), (r'2^{3!}', '64'), (r'(2^3)!', '40320')])
 
     def test_one_value_one_spelling(self):
         a, b = x.evaluate(r'\sqrt{8}'), x.evaluate(r'2\sqrt{2}')

@@ -80,7 +80,8 @@ _WORDS = {r'\times': MUL, r'\cdot': MUL, r'\ast': MUL, r'\div': DIV, r'\frac': '
 _SINGLE = {'*': MUL, '×': MUL, '·': MUL, '⋅': MUL, '∙': MUL, '/': DIV, '÷': DIV, '^': POW, '+': '+', '-': '-', '−': '-', '–': '-',
            '(': '(', ')': ')', '[': '(', ']': ')', '{': '{', '}': '}', '!': '!', '%': '%', '|': 'abs', '⌊': 'lfloor', '⌋': 'rfloor',
            '⌈': 'lceil', '⌉': 'rceil', ',': ','}
-_DEGREES = re.compile(r'\^\s*\{?\s*\\circ\s*\}?|°')   # 180^\circ - 30^\circ: a unit, not a power
+# 180^\circ - 30^\circ: a unit, not a power. It takes no space after it: `2^\circ 3` read 23 when it did
+_DEGREES = re.compile(r'\^\s*\{\s*\\circ\s*\}|\^\s*\\circ(?![A-Za-z])|°')
 _NUMBER = re.compile(r'\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!\d)|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\.\d+')
 LIMIT = 10 ** 40   # a numerator past this is no step of a calculation
 DENOMINATOR = 10 ** 40   # 0.7412898 \times 10^{-9} is a step too: 10^15 refused it and the reader took 10^{-9} alone
@@ -92,7 +93,8 @@ class _NotExact(Exception):
 
 def _tokens(text):
     s = re.sub(r'(?<=\d)\\,(?=\d{3}(?!\d))', '', text)   # 1\,000: a thin space between digit groups, before it becomes a space
-    s = _SIZES.sub('', _SPACE.sub(' ', _DEGREES.sub('', s)))
+    s = _DEGREES.sub(lambda m: ' ' if m.string[m.end():m.end() + 1].isdigit() else '', s)   # `90°3` is no 903
+    s = _SIZES.sub('', _SPACE.sub(' ', s))
     s = ''.join('^' + _SUPERSCRIPT[c] if c in _SUPERSCRIPT else c for c in s).replace('**', '^')
     out, i, spaced, gap = [], 0, set(), False
     while i < len(s):
@@ -134,9 +136,13 @@ def _tokens(text):
 
 
 class _Parser:
-    def __init__(self, tokens, spaced=frozenset()):
+    def __init__(self, tokens, spaced=frozenset(), group=True):
         self.t, self.i, self.spaced = tokens, 0, spaced
         self.loose = None   # the last term had a spaced product or quotient
+        # `a \times 10^k` after a `/` or `mod`: one scientific number (`group`) or a product read left to right; evaluate() reads both
+        self.group = group
+        self.divisor = False     # the operand being read is the right side of `/` or `mod`
+        self.ambiguous = False   # a scientific number stood there: the two readings must agree
 
     def peek(self):
         return self.t[self.i] if self.i < len(self.t) else (None, None)
@@ -169,6 +175,7 @@ class _Parser:
         value = self.unary()
         divided = None   # how the last division in this term was spaced
         loose = None
+        over = None      # (op, value before it, divisor) while the last operator of this term was `/` or `mod`
         while True:
             kind, v = self.peek()
             if v in (MUL, DIV) and (self.i in self.spaced or self.i + 1 in self.spaced):
@@ -182,13 +189,26 @@ class _Parser:
                         raise _NotExact('a/b / c/d: the spacing groups it, the grammar does not')
                     divided = bool(divided) or gap
                 self.take()
+                self.divisor = v != MUL
                 right = self.unary()
+                self.divisor = False
                 if v != MUL and right == 0:
                     raise _NotExact('division by zero')
+                over = (v, value, right) if v != MUL else None
                 if v == 'mod':
                     value = self.mod(value, right)
                 else:
                     value = _arith('*' if v == MUL else '/', value, right)
+            elif over and self.implicit_ahead():
+                # `6/2(1+2)`, `1/2\sqrt{4}`, `10!/5! 5!`: a product with no sign straight after a divisor binds to it by one convention
+                # (a/(bc)) and is read left to right by another ((a/b)c). A value only where both give it: `4!/3!1!` = 4 either way
+                op, before, divisor = over
+                factor = self.unary()
+                tight = self.mod(before, divisor * factor) if op == 'mod' else before / (divisor * factor) if factor else None
+                if tight is None or tight != value * factor:
+                    raise _NotExact('a/bc: a product after a division is read two ways')
+                value = _arith('*', value, factor)
+                over = (op, before, divisor * factor)
             elif kind == 'num' and self.i and self.t[self.i - 1][1] == '!':
                 value = _arith('*', value, self.unary())   # \frac{9!}{4! 3! 2!}
             elif v in ('(', 'frac', 'sqrt', '{', 'binom') and self.i and self.t[self.i - 1][1] in (')', '}', '!', '%') or \
@@ -205,6 +225,16 @@ class _Parser:
                 return value
             self.bound(value)
 
+    def implicit_ahead(self):
+        """The token ahead starts a factor term() multiplies on with no sign (its branches below, the same conditions)."""
+        kind, v = self.peek()
+        prev = self.t[self.i - 1] if self.i else (None, None)
+        return kind == 'num' and prev[1] == '!' or \
+            v in ('(', 'frac', 'sqrt', '{', 'binom') and prev[1] in (')', '}', '!', '%') or \
+            v in ('(', 'sqrt') and prev[0] == 'num' and self.i not in self.spaced or \
+            v == 'binom' and prev[0] == 'num' or \
+            kind == 'num' and prev[1] == ')'
+
     def unary(self):
         if self.peek()[1] in ('-', '+'):
             opened = self.i and self.t[self.i - 1][1] == '('
@@ -215,10 +245,15 @@ class _Parser:
         return self.power()
 
     def power(self):
+        divisor, self.divisor = self.divisor, False   # this operand only: a bracket inside it starts afresh
         literal = self.peek()[0] == 'num'
         base = self.postfix()
-        # a number written 1.8329827 \times 10^7 is one number: 37 / 1.8329827 \times 10^7 means 37 / (1.8329827 \times 10^7) (dm div_big 2289)
-        if literal and self.peek()[1] == MUL and self.i + 2 < len(self.t) and self.t[self.i + 1] == ('num', 10) and self.t[self.i + 2][1] == POW:
+        # `2.4 \times 10^3` is one number. As the right side of `/` or `mod` it reads two ways: one number (`37 / 1.83 \times 10^7` =
+        # 37 / (1.83 \times 10^7)) and left to right (`8/4 \times 10^2` = 200). evaluate() keeps a value only where both readings give it
+        # (C6, 2026-11-25: the rule, written from one row, read `8/4 * 10^2` as 1/50)
+        if literal and self.peek()[1] == MUL and self.i + 2 < len(self.t) and self.t[self.i + 1] == ('num', 10) and self.t[self.i + 2][1] == POW \
+                and (self.group or not divisor):
+            self.ambiguous = self.ambiguous or divisor
             self.i += 3
             exponent = self.unary_exponent()
             if exponent.denominator != 1 or abs(exponent) > 64:
@@ -227,6 +262,9 @@ class _Parser:
         if self.peek()[1] == POW:
             self.take()
             exponent = self.unary_exponent()
+            if self.t[self.i - 1][1] == '!':
+                # `2^3!`, `2^{3}!`: 2^(3!) by one convention, (2^3)! as typeset (the `!` stands outside the superscript)
+                raise _NotExact('a factorial after a power is read two ways')
             if exponent.denominator != 1 or abs(exponent) > 64:
                 raise _NotExact('a power that is not a small integer one')
             if base == 0 and exponent == 0:
@@ -355,6 +393,10 @@ def evaluate(text):
         value = p.expr()
         if p.i != len(tokens):
             return None
+        if p.ambiguous:   # a scientific number after `/` or `mod`: the value read left to right must be the same
+            q = _Parser(tokens, spaced, group=False)
+            if q.expr() != value or q.i != len(tokens):
+                return None
         return _Parser.bound(value)
     except (_NotExact, ValueError, ZeroDivisionError, OverflowError, RecursionError):
         return None
