@@ -19,21 +19,9 @@ COVERED_2026_11_25 = {
     'A.26', 'B.1', 'B.4', 'B.5', 'B.6', 'B.7', 'C.6', 'D.2', 'G.1', 'G.5', 'H.1', 'H.2', 'H.3', 'H.4', 'I.1', 'N.1', 'N.4', 'N.7', 'O.5', 'S.1',
 }
 
-# Wrong values found on 2026-11-25 and not hidden: (cell, notation) -> the reason. Each is a notation with two readings where the `=` reader
-# puts the value of one of them; the fix belongs to the reader (coverage plan W3, M2), not to this list. A known fault that stops
-# appearing is not an error here; a wrong value not listed is.
-KNOWN_FAULTS = {
-    ('B.3', 'latex \\pi(x), prime counting named'):
-        'the prime-counting function pi(x) is read as pi times x: `The number of primes up to 20: $\\pi(20) =` gets 20\\pi (8 is right)',
-    ('B.3', 'near: \\pi(x) with no context (pi times x)'):
-        'pi(x) has two readings (pi times x, the prime count); the reader puts pi times x',
-    ('B.15', 'latex \\left(\\frac{a}{p}\\right), Legendre named'):
-        'the Legendre symbol (a/p) is read as the fraction a/p when it terminates (p = 5): `The Legendre symbol $\\left(\\frac{2}{5}\\right) =` gets 0.4 (-1 is right)',
-    ('B.15', 'latex \\left(\\frac{a}{5}\\right), Legendre named (a terminating fraction)'):
-        'as above, with p = 5 every time',
-    ('B.15', 'near: Legendre symbol read as a fraction'):
-        'as above, after "by quadratic reciprocity"',
-}
+# Wrong values found and not yet fixed: (cell, notation) -> the reason. Empty as of 2026-11-25 after refusing `\pi(x)` and standalone
+# `(\frac{a}{n})` (odd n >= 3), both of which have two mathematical readings.
+KNOWN_FAULTS = {}
 
 
 def _probe(seed, n):
@@ -128,6 +116,17 @@ class Probe(unittest.TestCase):
     def test_the_backend_agrees_with_the_oracle(self):
         bad = [(c['id'], c['backend'], c['backend_issues']) for c in self.cells if c['backend'].get('disagree') or c['backend'].get('error')]
         self.assertEqual(bad, [])
+
+    def test_ambiguous_notations_refused_at_eq_and_approx(self):
+        from tools.igc import approx_put, tir4b
+        for s in (r'The number of primes up to 20: $\pi(20) ', r'$\pi(20) ', r'The Legendre symbol $\left(\frac{2}{5}\right) ',
+                  r'by quadratic reciprocity, $\left(\frac{3}{5}\right) ', r'$(\frac{3}{5}) '):
+            self.assertIsNone(tir4b.inline_found(s, use_mathbackend=True), s)
+            self.assertIsNone(approx_put.approx_found(s), s)
+        # unambiguous expressions still evaluate
+        self.assertEqual(tir4b.inline_found(r'Area: $\pi(5)^2 ', use_mathbackend=True)[1], '25\\pi')
+        self.assertEqual(tir4b.inline_found(r'Circumference: $2\pi(5) ', use_mathbackend=True)[1], '10\\pi')
+        self.assertEqual(tir4b.inline_found(r'$\frac{1}{2} + \left(\frac{2}{5}\right) ', use_mathbackend=True)[1], '0.9')
 
 
 if __name__ == '__main__':

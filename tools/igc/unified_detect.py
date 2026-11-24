@@ -10,7 +10,7 @@ Implements the two core safeguards of `docs/plans/2026-11-05-mip-unified-detecti
      both In-Distribution Cross-Validation traces and Held-Out Unseen OOD problem types never used to fit the detector.
    - Enforces **Non-Destructive Latent Gating**: latent alarms (`probe_L24/L31`, `router`) only *arm* a verification window
      (`COMP_ARMED` / `AUDIT_ARMED`); actual text/token intervention requires an exact symbolic parse (`mathexpr` or the 6-module
-     `mathbackend` with 382 operations), guaranteeing **Destructive False Alarm = 0** on unseen problem types.
+     `mathbackend` with 387 operations), guaranteeing **Destructive False Alarm = 0** on unseen problem types.
 
 2. `CandidateAnswerTracker` (Assumption-Independent Stable Candidate Answer Closer):
    - Prevents the trap where obtaining the same candidate answer twice (`v_1 == v_2`) stems from repeating the **exact same

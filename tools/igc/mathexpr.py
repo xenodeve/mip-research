@@ -412,7 +412,16 @@ class _Parser:
         return value
 
 
+# `(a/n)` with an odd integer n >= 3 as a standalone parenthesised fraction reads two ways: the fraction a/n and the Legendre/Jacobi symbol
+_LEGENDRE_SYMBOL = re.compile(
+    r'^\s*(?:\\left\s*)?\(\s*\\[dt]?frac\s*\{\s*[-−+]?\s*\d+\s*\}\s*\{\s*(\d+)\s*\}\s*(?:\\right\s*)?\)\s*$'
+)
+
+
 def evaluate(text):
+    m = _LEGENDRE_SYMBOL.match(text)
+    if m and int(m.group(1)) >= 3 and int(m.group(1)) % 2 == 1:
+        return None
     try:
         tokens, spaced = _tokens(text)
         if not tokens:

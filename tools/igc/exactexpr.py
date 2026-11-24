@@ -6,10 +6,12 @@ answers (#306), with no rule that told them from the right ones.
 The model works these out by hand: `\\sqrt{1674} = 3\\sqrt{186}`, `\\sin 30^\\circ = 1/2`, `\\log_2 8 = 3`, `\\sum_{k=1}^{10} k^2 = 385`,
 `4(117) = 468`, `\\binom{10}{4} = 210`. Over the 48 control traces of a100_262k the bridge read none of them (2026-11-06).
 
-A value is exact or there is none. A value is an element of Q(sqrt 2, sqrt 3, ...): a rational combination of square roots of squarefree
-integers, which spell one way only, so two values are equal exactly when their spellings are. Refused: a symbol nothing binds, a word,
-pi outside an angle, a root of a root, a cube root that does not come out, a decimal whose answer is irrational (the model wants a decimal
-there, not `\\frac{\\sqrt{3109666}}{100}`), a value past mathexpr.LIMIT, and anything slower than its worth.
+A value is exact or there is none. A value is an element of Q(sqrt 2, sqrt 3, ...) (with optional linear pi terms, e.g. `25\pi`, and
+denestable nested roots such as `\sqrt{3+2\sqrt2} = 1+\sqrt2`): a rational combination of square roots of squarefree integers, which spell
+one way only, so two values are equal exactly when their spellings are. Refused: a symbol nothing binds, a word, a non-denestable root of a
+root, a cube root that does not come out, a decimal whose answer is irrational (the model wants a decimal there, not
+`\frac{\sqrt{3109666}}{100}`), a notation with two readings (such as `\pi(x)` or standalone `(\frac{a}{n})` with odd n >= 3), a value past
+mathexpr.LIMIT, and anything slower than its worth.
 
 evaluate(text, degrees=False) -> Value | None      the value of the whole text
 Value.rational() -> Fraction | None                 the value when it is rational
@@ -836,7 +838,17 @@ class _Parser:
 _VULGAR = {'½': '(1/2)', '⅓': '(1/3)', '⅔': '(2/3)', '¼': '(1/4)', '¾': '(3/4)', '⅕': '(1/5)', '⅛': '(1/8)'}
 
 
+# Standalone notations with two mathematical readings: `\pi(x)` (prime-counting function vs pi * x) and `(\frac{a}{n})` with odd n >= 3
+# (Legendre/Jacobi symbol vs fraction). Both are refused rather than putting one reading.
+_PRIME_COUNT = re.compile(r'^\s*(?:\\pi|π)\s*(?:\\left\s*)?\(\s*[^()]+\s*(?:\\right\s*)?\)\s*$')
+
+
 def _parse(text):
+    if _PRIME_COUNT.match(text):
+        raise NotExact('pi(x) reads two ways (prime counting or pi times x)')
+    m = mathexpr._LEGENDRE_SYMBOL.match(text)
+    if m and int(m.group(1)) >= 3 and int(m.group(1)) % 2 == 1:
+        raise NotExact('Legendre or Jacobi symbol reads two ways')
     if re.search(r'\d\s*[½⅓⅔¼¾⅕⅛]', text):
         raise NotExact('a mixed number: 3½ is 3 + 1/2, not 3 * 1/2')
     for k, v in _VULGAR.items():   # `½ *4` (R1, #307)

@@ -62,8 +62,10 @@ operations are reachable through the Python API only (for example from a sandbox
 `unified_detect.expression_before_with_mathbackend` first replaces each named function call by its MathBackend value, then hands the text
 to `../tools/igc/exactexpr.py`, which computes in Q(√2, √3, ...): square roots kept as roots (`\sqrt{1674} = 3\sqrt{186}`), trig at multiples
 of 15° and 36°, logs that come out (`\log_8 \frac{1}{4} = -2/3`), `\sum` / `\prod` over a range, `a^b mod m` by squaring, a product with no
-sign (`4(117)`), `\binom`, `!!`, base-b numerals, repeating decimals. A value is exact or there is none: a free symbol, a word, π outside
-an angle, a root of a root, a cube root that does not come out, or a value past `mathexpr.LIMIT` is refused. A function the text defined
+sign (`4(117)`), `\binom`, `!!`, base-b numerals, repeating decimals, linear `π` multiples (`\pi \cdot 5^2 = 25\pi`), and denestable nested
+roots (`\sqrt{3+2\sqrt2} = 1+\sqrt2`). A value is exact or there is none: a free symbol, a word, a non-denestable root of a root, a cube root
+that does not come out, a notation with two readings (`\pi(x)`, standalone `(\frac{a}{n})` with odd `n >= 3`), or a value past
+`mathexpr.LIMIT` is refused. A function the text defined
 (`f(2)` after `f(y) = ...`) is not read. [^fdef]
 
 **Two readings, one value or none.** Where standard notation reads a text two ways, both readers compute both and keep a value only
