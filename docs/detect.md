@@ -31,6 +31,10 @@ status in the arm being run: [detection coverage plan](plans/2026-11-10-detectio
 | [Hand-value check reader](#hand-value-check-reader---check-hand) | Reads every relation on a finished line and flags a value that is wrong | tir4b (vLLM/llama-server) | no | no coverage number yet (see note) | built, measured, kept as option |
 | [Catch-point map](#catch-point-map) | The 12 places in the pipeline where a calculation can be noticed, ranked | plan | — | — | spec only |
 | [Coverage tool](#coverage-tool) | caught / should-have-caught per mechanism from a run's ids | offline tool | — | — | built, measured, kept as option |
+| [Closed-equation reader (D8)](#readers-built-2026-11-25-not-wired-closed-equation-algorithm-tracker-repeating-decimal) | Reads a finished line of the division algorithm, a factor pair or a factorization as true / false / unknown under every reading | tir4b, not wired | no | 144 stored answers: 829 false lines, 2 acts, both values right | built, tested on generated cases and stored answers, not wired; no live result |
+| [Algorithm tracker (S6, L5)](#readers-built-2026-11-25-not-wired-closed-equation-algorithm-tracker-repeating-decimal) | Holds the trace of Euclid, trial division or long division and knows every later step | tir4b, not wired | no | 144 stored answers: 841 acts; on 823 lines where D8 also acts the values agree | built, tested on generated cases and stored answers, not wired; no live result |
+| [Repeating-decimal reader (I2)](#readers-built-2026-11-25-not-wired-closed-equation-algorithm-tracker-repeating-decimal) | The pre-period, repetend and period of a quotient, four notations | tir4b, not wired | no | 144 stored answers: 3 acts within the bound | built, tested on generated cases and stored answers, not wired; no live result |
+| [Stream detectors, the conflict rule, per-detector counts](#stream-detectors-the-conflict-rule-and-per-detector-counts-built-2026-11-25) | The loop detectors read every token inside the channel service; one rule for two findings at one step; every detector reports its counts | channel service (tir4b `--channel`) | no | replay parity on 144 stored answers: 0 differences | built, replayed; acting (`--stream-act`) tested with a fake shim only |
 
 ## The `=` stop and the expression reader
 
@@ -250,6 +254,40 @@ written after it reaches the cache.
     and superscripts lost in a copy (`2.8×10−3`, the line is left unread).
   - A value followed by `?` is still checked: sparing it lost real slips (`= 3475360?`).
 - Status: not in the best config. To use it: pass `--check-hand`. [^hand]
+
+## Readers built 2026-11-25, not wired: closed equation, algorithm tracker, repeating decimal
+
+**Status: built, tested on generated cases and stored answers, not wired; no live result.** All three read one finished line or a short run of lines and say what follows; none writes a value to the
+model's text by itself (the call points are `LineReader` and `TokenReader` in `tools/igc/stream_detect.py`). Development rows (144 stored
+answers, **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**) found bugs (5 misread kinds found and fixed); no rule was set from them. Each passes
+the generated cases of `tools/igc/reader_cases.py` (exact arithmetic as the oracle, near misses that must stay unknown; 3 seeds x 1,000
+rounds, 0 failures). Source: commits `07bd1f9`, `c630abf`, `ad2085e`; simulation `scripts/reader_sim.py`.
+
+- **Closed equation (D8)**, `tools/igc/closed_equation.py`: the division algorithm, a factor pair, a full factorization; true, false or
+  unknown; the single wrong number and its value when unique. Acting policy in [inject](inject.md#closed-equation-steering-and-the-repeating-decimal-built-2026-11-25-not-wired).
+  Over the 144 answers: 829 false lines, 2 acts. Test: `tools/test_closed_equation_policy.py`.
+- **Algorithm tracker (S6, L5)**, `tools/igc/algorithm_track.py`: Euclid (two linked steps or `\gcd(a, b) = \gcd(b, r)`), trial division
+  (three increasing divisors, the fact in `factor_fact.py`'s form), long division (two linked steps). A step that does not link ends the
+  state. Over the 144 answers 841 acts; on the 823 lines where D8's reader and the tracker both act they agree on the value. The
+  827 false trial divisions in the records change no conclusion, so the tracker is for the search's cost, not for the slips (master plan L5).
+- **Repeating decimal (I2)**, `tools/igc/repeating_decimal.py`: see [inject](inject.md#closed-equation-steering-and-the-repeating-decimal-built-2026-11-25-not-wired).
+
+## Stream detectors, the conflict rule and per-detector counts (built 2026-11-25)
+
+**Status: built, tested and replayed on stored answers; `--stream-act` (the driver acts on a finding) is tested with the fake shim only;**
+all flags off by default. Source: `tools/igc/stream_detect.py`, `tools/igc/detect_report.py`, commits `b19aca4` and `02ebb7b`, the
+[channel gap audit](plans/2026-11-25-channel-gap-audit.md). **4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer**, 144 stored answers.
+
+- **Detectors per token inside the service (S2):** `EarlyCycle`, `RepeatCycle`, `LineBack` (the driver's `early_cycle`, `repeating`'s exact
+  cycle and counting, `line_back` as a running count) and `UnifiedWatch` (D6, `UnifiedDetector` read-only). Flags `--stream-detect`
+  (counted only), `--stream-act`, `--unified-detect`; `--glued-equals` registers `)=`, `}=`, `|=` as `=` triggers (527 places, 18 where a
+  value is computed). Replay parity (`results/token-channel/stream-parity.txt`): 0 differences at 105,477 line ends (early cycle) and at
+  267,495 repeat-check points. The shape cap and the cover cap are not ported.
+- **The conflict rule (S9)**, `stream_detect.Arbiter`: a read-only detector never acts; findings at one step make one action; a value
+  being steered or a queued plan defers the action to the plan's end; the driver's own close still acts without the rule (1 case in the
+  stored channel answers, harmless).
+- **Per-detector counts (D5)**, `detect_report.py`: `report.json` gains `detectors`, every mechanism of the arm `on` or `off: <reason>` with
+  read / held / acted / declined-by-reason. No live run has produced one yet.
 
 ## Catch-point map
 

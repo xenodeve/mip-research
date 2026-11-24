@@ -48,7 +48,7 @@ the measurement. Measured on lists fixed before the run and not used to write it
 | stored rows (370) | 81 read (80 DeepMind + 1 MATH), all equal to gold |
 | round 9 replay of `--exact-answer` | unchanged: 24 acts, 16 wrong -> right, 0 right -> wrong |
 
-Not yet: a live run of `--exact-answer` on questions outside DeepMind's wording. **Queued** with the 6 MATH-500 questions it reads, inside the next live round ([plan](plans/2026-11-10-round9-fixes.md#queued-for-the-next-live-round-2026-11-11)).
+`--exact-answer` is withdrawn as a model fix (2026-11-11; [ERRATA](ERRATA.md) MR-35 to MR-37), so the live run on questions outside DeepMind's wording that was queued for it is cancelled. Its place is taken by `--verified-close` (the model's own spelling of the exact value is boxed; frozen10, master plan T1).
 
 **Status words:**
 - **fixed, live** = the fix ran with the model and the pattern's answers came out right.
@@ -232,7 +232,7 @@ detectors see (L), and what the model repeats (LA-LF). Detail: [Anti-loop](antil
 | L4 | Long division digit by digit, numbers changing length (no exact cycle) | `div_big-2208`: 0 right in 28 earlier answers | shape cap: digit runs read as one token, close at 1,024 rounds | A100 round 8: closed at 55k model tokens | in best config |
 | L5 | Long division where zero digits break the cycle | round 8 `div_big` #1: shape rounds never past 46, 196k tokens to the context end | cover cap: 97 % of the last 32,768 tokens repeat a 12-gram seen in the 2,048 before | replay: 0 of 1,078 right touched; 12 of 13 answers past 150k stopped at 40k-114k | in best config |
 | L6 | A loop in the answer after the thinking was closed | 3 of 15 closed thinking loops carried the doubt into the answer (A100 loop-lc) | answer close B: cut to one round, then the final-answer cue | A100: cut answers 3 -> 1; replay 0 of 370 right touched | in best config |
-| L7 | **The close came too early:** loop close, then the answer loops again, and B boxes what is on the page | round 9: 25 answers with this pattern, **3 hurt** (`fbf10ed4#1`, `9991#1`, `9951#0`), 11 both wrong; 0 hurt with the loop close alone (41) | `--exact-answer` at the cue (when the question is one computation); decide layer: the class's settle before the answer close | `--exact-answer`: live, see P3. Decide layer: simulation only | fixed for one-computation questions; open for the rest (P12) |
+| L7 | **The close came too early:** loop close, then the answer loops again, and B boxes what is on the page | round 9: 25 answers with this pattern, **3 hurt** (`fbf10ed4#1`, `9991#1`, `9951#0`), 11 both wrong; 0 hurt with the loop close alone (41) | `--exact-answer` at the cue (when the question is one computation); decide layer: the class's settle before the answer close | `--exact-answer`: withdrawn (MR-35 to MR-37); the replacement is `--verified-close` (T1, running). Decide layer: simulation only | open (P12) |
 | L8 | Echo: the model checks the same expression again and again after a put | 100 times `-1/2` (`livebench-652451e2`) | echo guard (the 3rd put in a row within 64 tokens skipped) | stored traces: echo in 7 of 48 answers | in best config |
 
 ### By what the model repeats: round 9's 69 closes
@@ -243,8 +243,8 @@ Every General answer with a close in round 9 (232 pairs), read by hand at the cl
 |---|---|---|---|---|---|
 | LA | An equation that is already true | `Wait, $72 - 14 = 58$.` | 7 / 9 / **2** / 3 (21) | confirm line `Checked exactly: <equation>.`, no close while the value is not the question's | simulation; P12 shows the confirm alone may not be enough |
 | LB | How the question's input reads | ``what if the `-2` is `-2`?``, a string's letters, "three quarters" | 14 / 6 / 0 / 3 (23) | quote the question verbatim: `The question writes: <quote>.` | simulation: missed the 2 `swr` rows (the model's misquote shares no term with the question, P7) |
-| LC | The form of a value already found | `I'll write 1/10.` / `I'll write 0.1.` | 5 / 4 / 0 / 2 (11) | the exact value in its exact form, once, then close | **covered by `--exact-answer`** on one-computation questions (P1) |
-| LD | A common factor by trial division | `$1237763 / 6491 = 190 \text{ rem } 4473$`, ... | 0 / 0 / **1** / 4 (5) | the result of the search: `gcd(a, b) = g`, or the fraction in lowest terms | simulation; on `div_big` covered by `--exact-answer` |
+| LC | The form of a value already found | `I'll write 1/10.` / `I'll write 0.1.` | 5 / 4 / 0 / 2 (11) | the exact value in its exact form, once, then close | open: `--exact-answer` is withdrawn (MR-35 to MR-37); `--verified-close` and the form class (master plan I1) |
+| LD | A common factor by trial division | `$1237763 / 6491 = 190 \text{ rem } 4473$`, ... | 0 / 0 / **1** / 4 (5) | the result of the search: `gcd(a, b) = g`, or the fraction in lowest terms | simulation; the tracker and the gcd fact (master plan L5); `--exact-answer`, once named here, is withdrawn |
 | LE | A run of one token | `000...`, `Wait.`, `I'll write the response.` | 1 / 2 / 0 / 0 (3) | close, as today | in best config |
 | LF | A contradiction in a hard problem it cannot resolve | MATH level 5 | 1 / 1 / 0 / 4 (6) | close, as today; Sandbox / oracle (P8-P9) | ceiling of the close |
 
@@ -470,8 +470,8 @@ loop ทำให้ตอบผิดได้สองทาง ถ้าไ�
 |---|---|---|---|---|
 | LA | สมการที่ถูกอยู่แล้ว | 7 / 9 / **2** / 3 | บรรทัดยืนยันค่า | จำลองแล้ว อาจไม่พอ (P12) |
 | LB | การอ่านข้อมูลในโจทย์ | 14 / 6 / 0 / 3 | ยกข้อความในโจทย์มาให้ตรงตัว | จำลองแล้ว จับข้อ swr ไม่ได้ (P7) |
-| LC | รูปของค่าที่หาได้แล้ว (เศษส่วนหรือทศนิยม) | 5 / 4 / 0 / 2 | ใส่ค่าเป๊ะครั้งเดียวแล้วปิด | **`--exact-answer` ครอบคลุมแล้ว** |
-| LD | หาตัวประกอบร่วมด้วยการหารลองทีละตัว | 0 / 0 / **1** / 4 | ใส่ผล gcd ให้ | จำลองแล้ว; `div_big` ครอบคลุมด้วย `--exact-answer` |
+| LC | รูปของค่าที่หาได้แล้ว (เศษส่วนหรือทศนิยม) | 5 / 4 / 0 / 2 | ใส่ค่าเป๊ะครั้งเดียวแล้วปิด | ยังเปิด: `--exact-answer` ถูกถอน (MR-35 ถึง MR-37) ใช้ `--verified-close` และชั้นของรูปที่เท่ากัน (แผนแม่บท I1) |
+| LD | หาตัวประกอบร่วมด้วยการหารลองทีละตัว | 0 / 0 / **1** / 4 | ใส่ผล gcd ให้ | จำลองแล้ว; ตัวตามและ gcd fact (แผนแม่บท L5); `--exact-answer` ที่เคยเขียนไว้ถูกถอนแล้ว |
 | LE | token เดิมซ้ำ (`000...`, `Wait.`) | 1 / 2 / 0 / 0 | ปิดเหมือนเดิม | อยู่ใน best config |
 | LF | ขัดแย้งในโจทย์ยากที่แก้ไม่ได้ | 1 / 1 / 0 / 4 | ปิดเหมือนเดิม; Sandbox / oracle | เพดานของตัวปิด |
 

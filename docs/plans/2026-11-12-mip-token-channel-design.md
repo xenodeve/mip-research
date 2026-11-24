@@ -237,7 +237,9 @@ in-process on the A100) and Strata-xeno through the same plan format.
   measure the question line and the channel together. After the question line the model closed its thinking itself on 4 of the 16
   (34-49 thinking tokens): 3 right, 1 boxed a rounded decimal (`div_big-5070` sample 1). Tokens: on the 16 question-line answers B
   249,601 against A 318,552 (median 11,557 against 14,407, B shorter on 11); on the other 16, B 368,750 against A 344,420.
-- **Every touch in miss1:** 5,699 steered values. On answers that finished right, 3,517 checked right and 0 wrong; on answers that
+- **Every touch in miss1:** 5,699 steered values. On answers that finished right, 3,517 passed gate 3, of which 2 are wrong (read
+  again 2026-11-25: `171 / 2221234 * 10^5` steered as 171/222123400000 and `171/2.221234 * 10^-6` as 85500000000000/1110617, `dm_div_big-2783`
+  samples 0 and 1; gate 3 read them with the evaluator that put them, see ERRATA MR-39, MR-40) and 3,515 right; on answers that
   finished wrong, 2,180 right and 0 wrong; 2 not read by gate 3, checked by hand: `\sqrt{11.7^2 - 9^2} = \frac{9\sqrt{69}}{10}` is right,
   and `\sin(45) = \frac{\sqrt{2}}{2}` is true in degrees (the model's next line writes `\sin(45^\circ)`) but not if the bare 45 is read as
   radians. MIP reads an angle with no unit as degrees when the text works in degrees (`tools/igc/unified_detect.py:348`); whether that

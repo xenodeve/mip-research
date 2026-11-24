@@ -30,6 +30,9 @@ decode loop, as token ids, between MTP draft windows.
 | [Engine inline execution](#engine-inline-execution) | `A op B =` in generated tokens runs on the GPU executor; the value goes in as one forced draft window | Strata engine (xeno/mip-sandbox, not in main) | no | 5-digit multiplication: tokens -72 %, time -56 % (ABBA); GSM-Hard 200: tokens -22 %, decode time -18 % | engine only |
 | [Engine notes: sum, repeat, close](#engine-notes---igc-sum-note---igc-repeat-note---igc-close-repeat) | ` (exact)`, ` (already confirmed, ...)`, a stop on sums, a close on the 3rd repeat | Strata engine | no | Sum note 1: delivered-sum events 13 -> 0 (24 runs) | engine only |
 | [Latent output path](#latent-output-path-output-mapper) | A learned mapper adds the result to the head input instead of writing text | Strata engine, diagnostic build | no | functional checks only | engine only |
+| [Closed-equation steering (D8) and its policy](#closed-equation-steering-and-the-repeating-decimal-built-2026-11-25-not-wired) | A false closed equation with one fixed number (division algorithm, factor pair, factorization) has one right completion; the policy acts only where the slip changes what follows | tir4b, not wired | no | 144 stored answers: 829 false lines, 2 acts, both values right | built, tested on generated cases and stored answers, not wired; no live result |
+| [Repeating decimal (I2)](#closed-equation-steering-and-the-repeating-decimal-built-2026-11-25-not-wired) | The pre-period, the repetend and the period of a quotient, in four notations, as a value software computes | tir4b, not wired | no | 144 stored answers: 3 acts within the bound | built, tested on generated cases and stored answers, not wired; no live result |
+| [Probabilities with an ask, the soft bias](#probabilities-with-every-ask-and-the-soft-bias-built-2026-11-25-not-in-a-server) | The shim sends the top tokens and their probabilities with an ask; a plan may boost tokens without banning others | llama.cpp shim + service | no | tested against a fake shim and a native harness of the shim's C++ (5 of 5) | built, tested, never built into llama-server; no live result |
 
 ## Inline put, General Style
 
@@ -198,8 +201,7 @@ would have made 6 of the 12. With the widened box rule: 19 acts, **13 wrong -> r
 
 **Targeted live run** (2026-11-11, `scripts/pc/pc_target.sh`, code `6c9331e`, round 9's General flags + `--exact-answer`, the 11 rows the replay moved x 2 seeds; `div_big` on the 5060 Ti, the rest on the 4070 SUPER; [#19](https://github.com/xenodeve/mip-research/issues/19#issuecomment-6784674896)): **22 of 22 right** by the rule (API reader 21 same, 1 hedged: `div_big-1395#1` doubts between decimal and fraction, then the cue boxes `-73388/36903`), against 7 of 22 for round 9's stored answers of the same rows and seeds. 13 acts, all 13 values right: 11 at the answer-close cue, 2 on the box (1505#0 `-33` -> `-198`, 1395#0 `-1.98861...` -> `-73388/36903`). All 9 `div_big` answers wrong in round 9 are right, each with an act. 4 other answers moved wrong -> right with no act (9951#0, 9991#1, `simplify_surd-3480` x2): another sample path, not the flag (llama.cpp does not repeat its text, so this is not a paired run). The loops run as long as before (2783#0 70,772 tokens): the flag sets the closing value, not the loop's length.
 
-**Status:** built; targeted live run done. Next: paired live rows (`div_big`, `mixed_longer`, `mul_div_longer`, several seeds), then a
-round on frozen10 with round 9's flags plus `--exact-answer`, rule + API reader.
+**Status:** withdrawn as a model fix; the paired live rows and the round on frozen10 with `--exact-answer` that were listed here are cancelled (ERRATA MR-35 to MR-37). The frozen10 run is `--verified-close` (master plan T1).
 
 ## `--check-hand`
 
@@ -244,8 +246,10 @@ steered, 1 not (the shim missed 4 of 7,944 asks at its 50 ms wait). The one pair
 texts part at character 172, before the first steered value, and the slip is in the final answer, which nothing steers. The
 fixed-question line was steered on all 12 answers whose question has a rational value, all right in both arms. Records:
 [`../results/token-channel/dev2/`](../results/token-channel/dev2/). On 16 rows round 9's General arm missed (x 2 seeds, MATH-500 level 5
-and DeepMind), 5,699 values were steered and none checked wrong (5,697 right by gate 3 or by hand; one, `\sin(45)` read in degrees
-from its text, is true only in that unit); 34 sat in looping text the loop close later cut and are counted apart. Records:
+and DeepMind), 5,699 values were steered: 5,696 right, 2 wrong (`171 / 2221234 * 10^5` steered as 171/222123400000 and `171/2.221234 * 10^-6` as
+85500000000000/1110617, both in `div_big-2783` on answers that finished right, read 2026-11-25; the evaluator that put them read
+`x 10^k` after a division as one scientific number, ERRATA MR-39, MR-40), and one, `\sin(45)` read in degrees from its text, true
+only in that unit; 34 sat in looping text the loop close later cut and are counted apart. Records:
 [`../results/token-channel/miss1/`](../results/token-channel/miss1/). [^channel]
 
 **Round 10, short run** (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, both cards, 2026-11-13; 19 development rows picked for reach x 2 seeds;
@@ -273,6 +277,41 @@ was read. Live (Colab L4): see the design page.
     (7 to 8). Eight of the reader's 12 such pairs part before the first steered value. The other 4, all the channel's, part at
     character 0 on answers that start with the fixed-question line, which the text arm does not have, so they do not separate the
     question line from the channel. Details: [design, Phase 1 results](plans/2026-11-12-mip-token-channel-design.md#phase-1-results-2026-11-12-4b-nvfp4-w4a8--llamacpp--rtx-5060-ti).
+
+## Closed-equation steering and the repeating decimal (built 2026-11-25, not wired)
+
+Two readers of the stream built so a plan can steer a value at a line start or mid-line, where the `=` reader does not reach (the channel
+gap audit, [`plans/2026-11-25-channel-gap-audit.md`](plans/2026-11-25-channel-gap-audit.md), gap 2). **Status: built, tested on generated cases and stored answers, not wired; no live result.** The
+development rows (144 answers, **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**) were used to find bugs, never to set a rule.
+
+- **Closed equation (D8)** (`tools/igc/closed_equation.py`; generated cases `tools/igc/reader_cases.py`; policy test
+  `tools/test_closed_equation_policy.py`): the division algorithm (`N = d x q + r`, `0 <= r < d`), a factor pair and a full
+  factorization, read from one finished line as true, false or unknown under every reading; an unasserted line (`?`, a hypothesis word, a
+  rejection) is unknown. Policy (the developer, 2026-11-25): a trial division is read as asserted when its word agrees with the remainder
+  written (`No` beside a nonzero remainder, `Yes` beside zero); every false line is counted, and acted on only where the slip changes what
+  follows (a remainder wrong across zero, a factor pair, a factorization). On the 144 stored answers: 829 false lines, 827 counted only,
+  **2 acts**, both values right (`2160 = 2^5 x 3^3 x 5` -> `2^4`; `230104 = 16 x 28763` -> `8`, on an answer that finished wrong).
+  Generated cases: 0 failures in 3 seeds x 1,000 rounds. Plan items D8, D2.
+- **Repeating decimal (I2)** (`tools/igc/repeating_decimal.py`): the pre-period, the repetend and the period exactly (checked against
+  `numbers.repeating_decimal` for q < 300), four notations, the digits to come and where the repetend closes; nothing is offered past a
+  period of 60. `scripts/reader_sim.py` over the 144 answers: 3 acts within the bound. The loop it answers is a long division written
+  digit by digit in the final answer.
+
+## Probabilities with every ask and the soft bias (built 2026-11-25, not in a server)
+
+**Status: built, tested against a fake shim and a native harness of the shim's C++ (`third_party/llama.cpp/shim-harness.cpp`,
+`tools/test_mip_shim_harness.py`, 5 of 5), never built into llama-server; no live result.** Source: commit `5733a49`,
+`third_party/llama.cpp/README.md`, `tools/igc/mip_channel.py`.
+
+- **S1, probabilities with every ask:** the shim's `open` carries `probs` (the top k, default 8); at the sample a plan is awaited for it
+  first sends `dist` (softmax over the raw logits). The service holds a plan to its `dist` (`Planner.on_dist` may keep, replace or
+  withhold it) and records `dist_rank`, `dist_p`, `dist_p_allowed`, `dist_top` on the event. A shim that declares nothing gets today's wire.
+- **S4, a soft bias:** a plan may carry `bias` per step and `dag_bias` (a boost, no ban); the service refuses them to a shim whose
+  `caps` do not name them. The plan's first experiment (force against `--logit-value` +8 at the same positions) is not run.
+- **S5, rolling a slot back:** in the protocol and refused by the service. Blocked: a sampler cannot reach the slot's tokens, and the 4B
+  is a hybrid model whose state cannot have a suffix removed. The smallest server hook is in `third_party/llama.cpp/README.md`.
+- A crash of the shim at a normal server exit (a static's destructor on a joinable thread, `0xC0000409`) was fixed: the connection is
+  never destroyed.
 
 ## Re-check hold-down
 
