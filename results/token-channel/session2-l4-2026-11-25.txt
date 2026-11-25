@@ -70,10 +70,10 @@ the same measure (lines per generated token) is about 3 times lower; the asks' c
 Probabilities in loops (L12): not available (no signals.jsonl). Nothing is claimed.
 
 COST
-- rate 2.33 CU/h (colab usage, active). VM 89.1 minutes, balance 158.09 -> 154.80 = 3.29 CU (rate x minutes = 3.46). Two earlier VMs of the same day: 2.5 and 2.9 minutes, each
+- rate 2.33 CU/h (colab usage, active). VM 89.1 minutes, balance 158.09 -> 154.61 = 3.48 CU (read 154.80 right after the stop, 154.61 a few minutes later: the billing lags; rate x minutes = 3.46). Two earlier VMs of the same day: 2.5 and 2.9 minutes, each
   stopped at once after a failed upload (a file missing on the PC) and a launch exec that timed out (both driver faults, fixed): 0.12 CU in all.
 - setup 1,351 s with two builds (stock 646 s, MIP 641 s, model 54 s), then Gate 1 92 s; stage 1 655 s (two server starts, 23,436 tokens); stage 2 3,180 s to the cut.
 - tokens: stage 1 23,436 (two runs of 11,718); stage 2 about 154,200 (83,903 finished, about 70,300 of the unfinished 8th: inferred). Generation stages 3,835 s = 2.48 CU
-  = 14.0 CU per million tokens (177,600 tokens: stage 1 + 2); all in 3.29 CU = 18.5 CU per million. Stage 2 total speed about 48 tok/s over its 3,180 s (8 answers in flight at the
+  = 14.0 CU per million tokens (177,600 tokens: stage 1 + 2); all in 3.48 CU = 19.6 CU per million. Stage 2 total speed about 48 tok/s over its 3,180 s (8 answers in flight at the
   start, 1 at the end at 29 tok/s with the context at 70k), not comparable to this afternoon's 72 tok/s at 8 in flight over 1,382 s (every answer there ended).
 - VM: nproc 12, 52 GB RAM, L4 23,034 MiB.

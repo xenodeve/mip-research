@@ -65,7 +65,7 @@ that is open is the backlog: the rows below, by section.
    it; the nine-item report first): Gate 1 of the signals patch (S14-S17 changed the patch), a signals smoke that records the
    per-token probabilities (S14, L12, D11), `--two-evaluators strict` (I9), the closing line at 8 in flight after the fix, and the
    fork bank of item 3 if it is ready. Measured for the calculation: L4 2.33 CU/h, build 595 s, 41 tok/s at 1 in flight, 72 tok/s
-   total at 8. **Ran 2026-11-26** (4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4, commit 311e988, VM 89 minutes, 3.29 CU, balance 158.09 to 154.80;
+   total at 8. **Ran 2026-11-26** (4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4, commit 311e988, VM 89 minutes, 3.48 CU, balance 158.09 to 154.61;
    `results/token-channel/gate1-l4-2026-11-25b.txt`, `session2-l4-2026-11-25.txt`): Gate 1 of the signals patch passed, 6 of 6 identical
    (setup with two builds 1,351 s). Signals do not change tokens: 1a (off) and 1b (tokprob, cand) token ids identical on 2 of 2 answers, both also
    identical to this afternoon's run on another VM; the signals cost 1.9 ms a token (292.2 s against 314.0 s for 11,718 tokens, one run each) and
@@ -367,7 +367,7 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    เป็นผู้รัน; รายงาน 9 ข้อก่อน): Gate 1 ของ patch สัญญาณ (S14-S17 เปลี่ยน patch), smoke ที่บันทึกความน่าจะเป็นราย token
    (S14, L12, D11), `--two-evaluators strict` (I9), บรรทัดปิดที่ 8 คำตอบพร้อมกันหลังแก้ และคลัง fork ของข้อ 3 ถ้าพร้อม
    ตัวเลขที่วัดแล้วสำหรับการคำนวณ: L4 2.33 CU ต่อชั่วโมง, build 595 วินาที, 41 tok/s ที่ 1 คำตอบ, 72 tok/s รวมที่ 8
-   **รันแล้ว 2026-11-26** (4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4, commit 311e988, VM 89 นาที, 3.29 CU, ยอด 158.09 เหลือ 154.80;
+   **รันแล้ว 2026-11-26** (4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4, commit 311e988, VM 89 นาที, 3.48 CU, ยอด 158.09 เหลือ 154.61;
    `results/token-channel/gate1-l4-2026-11-25b.txt`, `session2-l4-2026-11-25.txt`): Gate 1 ของ patch สัญญาณผ่าน 6 จาก 6 เท่ากัน
    (setup สอง build 1,351 วินาที) สัญญาณไม่เปลี่ยน token: 1a (ปิด) กับ 1b (tokprob, cand) token id เท่ากัน 2 จาก 2 คำตอบ และเท่ากับการรันเมื่อบ่าย
    บน VM อีกเครื่อง; สัญญาณมีต้นทุน 1.9 ms ต่อ token (292.2 วินาทีเทียบ 314.0 วินาทีสำหรับ 11,718 token รันละครั้ง) และ 40.6 B ต่อ token ใน
