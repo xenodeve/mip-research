@@ -1,0 +1,15 @@
+Gate 1 of the signals patch, 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4 (2026-11-26, VM 00:11-01:40 +07; stage 0 of the session in session2-l4-2026-11-25.txt)
+commit 311e988 (branch cuda-mathbackend; the integration gate passed on this commit), bundle from `git archive` + BUNDLE_COMMIT + the PC preflight stamp
+(a1, b0, c passed; a2, b1 skipped on the PC), patch 0 CR bytes. The stamp named 311e988 and the base flag stack; the stage ran `smoke_l4.preflight_gate`.
+Both servers built on the VM from llama.cpp 1deefcca3: stock (sm_89, W4A8) and stock + mip-channel.patch (sha256 prefix 5d9fe2cc2d7f9abf, which carries the per-token
+signals and `open` with `n_prompt`). Model: AxionML/Qwen3.5-4B-NVFP4 converted to GGUF on the VM. VM: NVIDIA L4 23,034 MiB, 12 vCPU (nproc), 52 GB RAM.
+
+Gate 1 (smoke_l4.py `gate1`): stock vs patched llama-server, the patched one with MIP_CHANNEL set and no `mip_id`; 3 questions x 400 tokens, greedy and
+T 0.6 top-p 0.95 top-k 20 seed 1 (6 comparisons, tokens from `return_tokens`):
+gate 1: 6/6 identical ([True, True, True, True, True, True])
+PASS
+(the same file, `gate1.txt`, is in the stage's pack; the two servers' logs are `gate1-stock.log`, `gate1-patched.log`)
+
+Setup seconds, from the stage's log (each line stamped with the unix time): stock build 646 s, MIP build 641 s, model download and GGUF
+conversion 54 s; the stage's first line to `SETUP_DONE` 1,351 s; Gate 1 itself 92 s; the stage 1,443 s in all.
+Not covered: the signals' effect on tokens (stage 1 of the session reads that), the engine under MIP with a `mip_id` (stage 1 and 2).

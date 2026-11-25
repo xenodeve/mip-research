@@ -19,7 +19,9 @@ import sys
 # (the llama.cpp+MIP build alone 595 s, then the GGUF's download and conversion); 41 tok/s with 1 answer in flight (11,718 tokens in
 # 284 s), 72 tok/s in all with 8 in flight (99,989 tokens in 1,382 s)
 CARDS = {
-    'L4': dict(rate=2.33, setup_s=656, tok_s={1: 41.0, 8: 72.0}, source='4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4, 2026-11-25'),
+    # setup_s 1351 (2026-11-26, results/token-channel/session2-l4-2026-11-25.txt): the session with BOTH builds (stock 646 s, MIP 641 s, model 54 s), 12 vCPU;
+    # the 656 s above was one build. 1 in flight: 40.1 tok/s (11,718 tokens in 292.2 s), 37.3 with the signals on; 8 in flight not re-measured (the stage was cut)
+    'L4': dict(rate=2.33, setup_s=1351, tok_s={1: 40.1, 8: 72.0}, source='4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4, 2026-11-25 and 2026-11-26'),
     'T4': None,
     'A100': None,
     'H100': None,
