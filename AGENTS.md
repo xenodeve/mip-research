@@ -72,8 +72,9 @@ sub-plan, its status, its next action and gate, and the order ("Next up").
   per kind.
 - **Detectors work together; each covers another's blind spot** (developer, 2026-11-10). The text readers (the `=` stop, the
   question reader, the loop shapes) see only what is already written; the drafter's draft tokens and the MoE router see what is
-  coming; the hidden-state probes see a calculation before its first token. Full effect needs them combined, not one picked as
-  best. **Not yet used:** the reading of the drafter (MTP draft) as a signal (the engine only drops drafts after a put), and the
+  coming. Full effect needs them combined, not one picked as best. **Hidden-state probes are dropped** (developer, 2026-11-25: troublesome
+  and not effective enough); the signals ahead of the text are the drafter's draft tokens, the MoE router and the token probabilities the
+  channel hands MIP. **Not yet used:** the reading of the drafter (MTP draft) as a signal (the engine only drops drafts after a put), and the
   MoE router live (offline only: 83 % at k = 2 on Qwen3.6); the router is the next step, with the move to Qwen3.6-35B-A3B.
 - **Narrow coverage is still coverage** (developer, 2026-11-24): mathematics has many branches and the aim is to cover as many as
   possible. A mechanism that reaches only one kind of case (one family, a small denominator) is still built, because the case
