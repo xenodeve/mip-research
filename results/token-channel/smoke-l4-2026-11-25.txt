@@ -53,3 +53,24 @@ stage 2 of the same session (--closing-line, 8 answers of 4 frozen10 rows, 8 in 
 records of both stages are outside the repository (keep-2026-11-25/l4-smoke-2026-11-25-1725). Session: VM up 17:25:18-18:20:06 (54.8 min)
 at 2.33 CU/h, balance 160.18 -> 158.21 CU; stage 2 ended 18:10:21, then the VM sat ~10 min idle: two status polls failed in the Colab
 client (exec error) and the driver did not see the end; it was stopped by hand.
+
+stage 2, the plain reading (4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4; --closing-line on the smoke stack; 8 answers of 4 questions from
+2 families, dm_mul_div_longer 1 and dm_div_big 3; one arm, no control, rule score only):
+  the closing line was steered in full on 5 answers and not written on 2 (the shim's 50 ms wait ran out; fixed since, see below); the
+  five answers the look was for are 5 answers of 4 questions (dm_div_big-565 gave two).
+  after a closing line the model worked the division again in its answer, every time (5 of 5).
+  on dm_mul_div_longer-8068#0 the line's value was not new to the thinking: 34 stood in it already (the question line at its start,
+  and the model's own `(-6.8) / (-0.2) = 34`), and the loop was a count of brackets; the answer boxed 34 (right; frozen10's answer
+  boxed 17). On dm_div_big-9520#1 the line also repeated the fraction the thinking already had (8 times), and the answer boxed it
+  (right). So no answer here shows a line bringing a value the thinking lacked.
+  on dm_div_big the two wrong answers chose another form of the value in the answer (535#0: the repeating decimal beside the fraction,
+  two boxes; 565#0: `30436 remainder 1042`) and looped in the answer until the rewinds and the answer close; 565#1 boxed a truncated
+  decimal, right by the rule (a reader's call).
+  5 answers from 4 questions, one arm, no control: not a gain and not a loss; the same five ran on frozen10 with an older binary and
+  readers, and llama.cpp runs are not paired across sessions.
+
+the late plans, found and fixed on the PC (2026-11-25, no live run): the service read every message of every answer on one thread,
+so a seq 0 ask (a request's first sample: the closing line) waited behind other answers' stream work (a line end's readers, a stream
+rebuilt after a cut). Each answer's streams and trigger asks now run on a worker of their own and seq 0 is answered at once
+(tools/igc/mip_channel.py, _AnswerWorker); a queued line that still does not come back is cut and the plain close follows, marked
+`applied: False` (tools/igc/tir4b.py, Rollout.queued_line_lost). Timing before and after: the master plan's row I6.
