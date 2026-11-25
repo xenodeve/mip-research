@@ -218,6 +218,8 @@ class Replay:
         mip_id = body.get('mip_id') or ''
         with self.lock:
             self.requests += 1
+            sid = self.requests   # the shim's slot id: one per request, as the patch's next_slot++ (a pool index would let a late
+            # plan for (slot, seq) be taken by the next request on that pool slot)
             head = tok.decode(prompt[:2048])
             key = mip_id.rsplit('#', 1)[0] if mip_id else head
             st = self.state.get(key)
@@ -233,7 +235,7 @@ class Replay:
             self.slot_cv.wait_for(lambda: self.slots)
             slot = self.slots.pop(0)
         try:
-            shim = Shim(self.ch, mip_id, slot, prompt, self.probs) if mip_id and self.ch.ensure() else None
+            shim = Shim(self.ch, mip_id, sid, prompt, self.probs) if mip_id and self.ch.ensure() else None
             new, stop_type, word = [], 'limit', ''
             while most < 0 or len(new) < most:
                 want = st['out'][min(st['cursor'], len(st['out']) - 1)]

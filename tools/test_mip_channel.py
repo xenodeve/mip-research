@@ -193,10 +193,71 @@ class ChannelTests(unittest.TestCase):
         self.assertIsNone(self.shim.ask(7, 1)['dag'])
 
 
+class SlowStream:
+    """A stream whose readers take `delay` seconds a token (a line end's readers, a rebuild after a cut: up to 0.55 s measured)."""
+    def __init__(self, delay):
+        self.delay, self.tokens, self.rebuilds = delay, [], 0
+
+    def open(self, tokens, floor=0):
+        self.tokens = list(tokens)
+
+    def push(self, token):
+        import time
+        time.sleep(self.delay)
+        self.tokens.append(token)
+        return []
+
+    def stats(self):
+        return dict(held={}, fires={}, rebuilds=self.rebuilds)
+
+
+class NoAnswerWaitsOnAnother(unittest.TestCase):
+    """2026-11-25: the reader answered every ask after the stream work of every token before it, of every answer, so one answer's
+    slow readers held the others' plans past the shim's 50 ms (22 of 4,191 asks with 8 in flight on the L4, two closing lines).
+    Each answer's streams and trigger asks now run on its own worker; seq 0 runs on the reader at once."""
+
+    def setUp(self):
+        self.svc = ChannelService(triggers=IDS.equals, think_close=SPECIAL['</think>'], pieces=PIECES, tokenizer=TOK)
+        self.slow = {}
+        self.svc.enable_streams(lambda r: self.slow.setdefault(id(r), SlowStream(0.3 if r.row['id'] == 'slow' else 0.0)))
+        self.shim = Shim(self.svc.start())
+        self.shim.recv()
+
+    def tearDown(self):
+        self.shim.s.close()
+        self.svc.stop()
+
+    def _roll(self, rid, question='Find x.'):
+        r = roll(question)
+        r.row = dict(r.row, id=rid)
+        return r
+
+    def test_seq_0_and_another_answer_s_trigger_do_not_wait(self):
+        import time
+        a = self._roll('slow')
+        self.svc.register('a#0#0', a, Planner(a, PIECES))
+        self.shim.open('a#0#0', 0, PROMPT)
+        self.shim.toks(0, 'one two')                        # 0.3 s a token on a's worker: over a second in all
+        b = self._roll('fast', question='What is 2*240?')
+        self.svc.register('b#0#0', b, Planner(b, PIECES))
+        t0 = time.perf_counter()
+        self.shim.open('b#0#0', 1, PROMPT)
+        first = self.shim.ask(1, 0)                         # the question line, at once
+        self.assertLess(time.perf_counter() - t0, 0.5)
+        self.assertIsNotNone(first['dag'])
+        self.shim.toks(1, '2*240 = 480\nSo 3*4 =')
+        t0 = time.perf_counter()
+        self.assertIsNotNone(self.shim.ask(1, 1)['dag'])   # b's trigger: b's own worker, not behind a's readers
+        self.assertLess(time.perf_counter() - t0, 0.5)
+        self.assertIsNone(self.svc.take_action(a))         # waits for a's worker: every token read
+        self.assertEqual(len(self.slow[id(a)].tokens), len(TOK.encode('one two')))
+
+
 class ServiceErrors(unittest.TestCase):
-    """A planner that raises inside the service's connection thread ends the connection and every later request of the run goes
-    unsteered; the report showed nothing of it (only stderr and the shim's `the service closed the connection`): now the report's
-    channel counts `service errors`, and the traceback still goes to stderr."""
+    """A planner that raises used to end the connection, and every later request of the run went unsteered; the report showed
+    nothing of it: now the report's channel counts `service errors` and the traceback goes to stderr. Since asks at triggers run on
+    each answer's worker (2026-11-25), a raise skips that ask (no plan is sent: the shim's wait runs out, as for a late plan) and
+    the connection goes on serving every answer."""
     def test_a_raising_planner_is_counted_and_printed(self):
         import contextlib
         import io
@@ -216,7 +277,11 @@ class ServiceErrors(unittest.TestCase):
                 shim.open('a#0#0', 0, PROMPT)
                 shim.toks(0, 'So $3 \\times 4 =')
                 shim.send(t='ask', slot=0, seq=1)
-                self.assertEqual(shim.f.readline(), '')   # the service closed the connection
+                svc._sync(r)                                  # the answer's worker has handled the ask: it raised
+                r2 = roll()
+                svc.register('b#0#0', r2, Planner(r2, PIECES))
+                shim.open('b#0#0', 1, PROMPT)
+                self.assertEqual(shim.ask(1, 0)['t'], 'plan')   # the connection still serves (no plan for slot 0 seq 1 was sent)
                 shim.s.close()
         finally:
             svc.stop()
