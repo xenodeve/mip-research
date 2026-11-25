@@ -13,7 +13,9 @@ subprocess.run and packed nothing on failure. Here:
 
 Environment: REPO (/content/mip-research), WORK (/content/mip-work), ROWS (/content/smoke_rows.jsonl), OUT (/content/smoke_out),
 PACK (/content/smoke_out.tar.gz), PORT (8093), CPORT (8095), NP (2), CTX (131072), LIVE (1), SAMPLES (1), FLAGS (replaces the stack
-below), EXTRA (added to it), MIP_CHANNEL_MS / MIP_CHANNEL_PROBS (passed to the server when set).
+below), EXTRA (added to it), MIP_CHANNEL_MS / MIP_CHANNEL_PROBS (passed to the server when set). The engine's signals (2026-11-25):
+MIP_CHANNEL_SIGNALS / MIP_CHANNEL_TOKPROB_K are passed to the server when set and are not in the default smoke; a signals smoke sets
+signals_env() below (record only; the tir4b flags stay tir4b_flags(), the signals are the server's, so the preflight stamp still fits).
 Exit status: 0 when the smoke ended with report.json; tir4b's own status (or 1) otherwise; 4 when no preflight stamp passes.
 
 The PC preflight first (master plan T10): the launcher refuses to start unless REPO holds a pass stamp of scripts/pc/preflight.py
@@ -159,6 +161,13 @@ def tir4b_flags(env=None):
     """The arm's tir4b flags: FLAGS (else STACK) plus EXTRA. scripts/pc/preflight.py runs tir4b with exactly this list."""
     env = os.environ if env is None else env
     return shlex.split(env.get('FLAGS') or STACK) + shlex.split(env.get('EXTRA', ''))
+
+
+def signals_env():
+    """The server environment of a 'signals' smoke: the per-token probabilities and the chain's candidates (record only; the
+    drafter needs speculative decoding, outside the locked config, and the router a mixture-of-experts model, which the 4B is not).
+    Not used by the default smoke; export these before starting it to run one."""
+    return dict(MIP_CHANNEL_SIGNALS='tokprob,cand', MIP_CHANNEL_TOKPROB_K='4')
 
 
 def preflight_gate(argv):

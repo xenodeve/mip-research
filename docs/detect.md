@@ -209,7 +209,11 @@ The hidden-state (residual-stream) probes are dropped as a detection signal (dev
   Re-check starts (4,419 onsets), k = 2: next-token mass of re-check starters 3,443 (78 %) on the 4B and 3,102 (70 %) on Qwen3.6;
   router 2,443 (55 %); text 695 (16 %).
 - What it is for: a 2-token lead cannot hold the value (software computes once the expression is written), but it can prepare.
-- To use it: the router needs an engine that exposes it (Qwen3.6-35B-A3B). Nothing acts on this signal yet. [^weak]
+- To use it: the router needs an engine that exposes it (Qwen3.6-35B-A3B). Nothing acts on this signal yet. [^weak] The developer,
+  2026-11-25: the router is used as a signal only on a mixture-of-experts model. The channel's side is built (the `router` signal,
+  `tools/igc/channel_signals.py`, a fake router in `scripts/pc/fake_llama_server.py --moe`); the llama.cpp side is designed, not
+  built (master plan S17: `ffn_moe_topk-<il>` of `build_moe_ffn`, the same top-8 picks per layer the offline tool read from HF's
+  `router_logits`).
 
 ## `UnifiedDetector` fusion
 

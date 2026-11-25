@@ -68,6 +68,9 @@ The rules agents miss most, all in full in `AGENTS.md`:
    `hidpos_probe.py` are cut: not built further, not planned, in no arm (they need a head per model and an engine that exposes activations;
    a residual write cannot be checked exactly; none passed its gate). Stays: the token stream, token probabilities, the drafter's draft, the
    MoE router on MoE models only, the LoRA fine-tune for block use.
+   **The engine's seven points** (developer, 2026-11-25): MIP reads the tokenizer and chat template, the logits before the sampler,
+   the sampler chain, the slot and KV state, the finish reason, the drafter and the MoE router; the router is used as a signal only on
+   a mixture-of-experts model (from the model's metadata, never by name). Master plan S14-S17.
 5. **Full context, sampled.** Never `--max-tokens`; T 0.6 with two or more seeds; vLLM runs are not paired across runs (#21), and the engine's
    repeat (49/49) was measured greedy only.
 6. **Test with the smallest run that answers the question:** first pass, then only the misses the feature can reach, then the

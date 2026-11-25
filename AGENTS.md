@@ -116,6 +116,10 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   and not effective enough); the signals ahead of the text are the drafter's draft tokens, the MoE router and the token probabilities the
   channel hands MIP. **Not yet used:** the reading of the drafter (MTP draft) as a signal (the engine only drops drafts after a put), and the
   MoE router live (offline only: 83 % at k = 2 on Qwen3.6); the router is the next step, with the move to Qwen3.6-35B-A3B.
+  **The engine's seven points** (developer, 2026-11-25: "Do the seven detection points as proposed. The MoE router will be used too,
+  on one condition: only for MoE LLMs."): MIP reads (1) the tokenizer and chat template, (2) the logits before the sampler, (3) the
+  sampler chain, (4) the slot and KV state, (5) the finish reason, (6) the drafter, (7) the MoE router, used as a signal only on a
+  mixture-of-experts model (detected from the model's metadata, never by name); never a hidden state ([master plan](docs/plans/2026-11-25-math-master-plan.md) S14-S17).
 - **Narrow coverage is still coverage** (developer, 2026-11-24): mathematics has many branches and the aim is to cover as many as
   possible. A mechanism that reaches only one kind of case (one family, a small denominator) is still built, because the case
   can occur and it is mathematics. Small reach is never the reason to drop it. It is still built from the case's statement, not
