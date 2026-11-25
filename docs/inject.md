@@ -320,8 +320,9 @@ development rows (144 answers, **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**) w
 ([`../tools/igc/second_eval.py`](../tools/igc/second_eval.py): standard library only, it imports no code of `mathexpr` or `exactexpr`)
 and is used only where the two agree. Its reading is strict: `^` binds tightest (right to left), then the sign, then `*` and `/`
 strictly left to right (`a / b \times 10^k` is (a/b) x 10^k), then `+` and `-`; it also reads `\binom`, `C(n, k)`, `P(n, k)`, `\gcd`,
-`\operatorname{lcm}`, `X \pmod{m}`, `a mod m` where a and m are each one unit, and `\sin`, `\cos`, `\tan`, `\cot` in radians unless the
-angle carries a degree sign. What has two readings or is outside it is "not read", never a guess: an implicit product after a
+`\operatorname{lcm}`, `X \pmod{m}`, `a mod m` where a and m are each one unit (`-647 mod 7` = 4), a congruence with its modulus,
+surds exactly (roots kept as roots, equality never by a float; since 2026-11-26, [compute](compute.md#second-evaluator-i9-what-it-reads)),
+and `\sin`, `\cos`, `\tan`, `\cot` in radians unless the angle carries a degree sign. What has two readings or is outside it is "not read", never a guess: an implicit product after a
 division, a factorial after a power, `n!!` (double factorial or (n!)!), `\pi(n)` (a product or the prime-counting function), an integer
 before `\frac{p}{q}` (a mixed number or a product), `\left(\frac{p}{q}\right)` with q odd >= 3 (a fraction or the Legendre symbol), `%`,
 `e` notation, `a + b mod m`, a letter. A comma after a decimal point is never a group separator (`0.51,234` is two numbers).
@@ -346,10 +347,11 @@ degrees, and put `\sin(45)` as `\frac{\sqrt{2}}{2}`; such an angle has two readi
 reader now refuses it too (`\sin 45^\circ` and `\sin(\pi/4)` are still read); on the 144 stored answers 1 plan changes, to refused.
 
 **Replay** (`scripts/pc/two_eval_replay.py`; 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer, every stored put in `results/**/records.json`,
-development rows): of 25,749 stored values the two agree on 25,724, differ on 11, the second does not read 14. Lenient refuses 11:
+development rows): of 25,749 stored values the two agree on 25,725, differ on 11, the second does not read 13 (2026-11-26, after
+surds were read: the value spelled with `\approx` below now agrees). Lenient refuses 11:
 10 are `a / b \times 10^k` read as one scientific number, 1 is the `\sin(45)` above; all have two readings, and today's first readers
-refuse all 11 already. Strict refuses 14 more: `1\%` (7), `4.18e9 / 5.93e4` (3), `4!/3!1!`, `10^{0.12963}`, a `vmatrix`, a value
-spelled with `\approx`. The 25,724 agreed values were checked a third way (sympy from a plain-text translation, scratch only): 25,708
+refuse all 11 already. Strict refuses 13 more: `1\%` (7), `4.18e9 / 5.93e4` (3), `4!/3!1!`, `10^{0.12963}`, a `vmatrix` (and, before 2026-11-26, a value
+spelled with `\approx`). The 25,724 agreed values were checked a third way (sympy from a plain-text translation, scratch only): 25,708
 right, 16 not read by it and right by hand; no wrong value passes both. Through the planner on the 144 stored answers of
 `results/token-channel` (same build): 25,264 plans, lenient removes 0, strict 14, no plan changed otherwise; the readers' replay
 (`reader_wire_replay.py --two-evaluators`: 2 closed-equation acts, 48 tracker facts, 40 step numbers) is unchanged under both. One
