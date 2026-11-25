@@ -203,7 +203,7 @@
    "puts": 84,
    "puts_differ": [],
    "puts_not_read": 0,
-   "n_false": 6,
+   "n_false": 5,
    "closes": [
     {
      "kind": "loop close",
@@ -221,18 +221,16 @@
    "fixed": true,
    "answer_class": "model_own",
    "suite": "arith",
-   "proposed": 2,
-   "proposed_secondary": [
-    5
-   ],
-   "proposed_evidence": "thinking line 214: eq_strict false (`171 / 2221234` is 171/2221234, written 7.69842): `*   $171 / 2221234 \\approx 7.69842... \\times 10^{-5}$.`; reader `\\approx` reader (--approx-put), not acted: flag off: --approx-put not in this arm",
+   "proposed": 5,
+   "proposed_secondary": [],
+   "proposed_evidence": "loop close at token 21570; the gold written in the thinking; answered `-0.000077`",
    "cls": 5,
    "secondary": [
     4
    ],
    "confirmed": true,
    "reading": "The thinking showed -171/2221234 is in lowest terms (171 = 3^2 x 19; 2221234 = 2 x 1110617, not divisible by 3 or 19), then looped on the form: `I'll provide the decimal.` / `Wait, if I provide the fraction, it's $-171/2221234$.`; loop close; the answer boxed the rounded decimal -0.000077. The thinking held the gold; the doubt was the form (fraction or decimal), and the answer cites the prompt's 'single number'.",
-   "evidence": "thinking line 214: eq_strict false (`171 / 2221234` is 171/2221234, written 7.69842): `*   $171 / 2221234 \\approx 7.69842... \\times 10^{-5}$.`; reader `\\approx` reader (--approx-put), not acted: flag off: --approx-put not in this arm",
+   "evidence": "loop close at token 21570; the gold written in the thinking; answered `-0.000077`",
    "reach": {
     "I6": "guided: fork: the closing line spells the question's value as -171/2221234 at the loop close",
     "I6+fact": "guided: fork: 'gcd(171, 2221234) = 1' answers the doubt the loop repeats",
@@ -242,25 +240,13 @@
    "first_false": [
     {
      "part": "thinking",
-     "line": 214,
-     "checker": "eq_strict",
-     "text": "*   $171 / 2221234 \\approx 7.69842... \\times 10^{-5}$.",
-     "reason": "`171 / 2221234` is 171/2221234, written 7.69842",
-     "form": "=",
-     "consequential": true,
-     "right": "171/2221234",
-     "reader": "`\\approx` reader (--approx-put)",
-     "why": "flag off: --approx-put not in this arm"
-    },
-    {
-     "part": "thinking",
      "line": 423,
      "checker": "closed_equation",
      "text": "*   Let's check divisibility by 101. $1110617 = 101 \\times 11000 + 617$. $617 = 101 \\times 6 + 1$. No.",
-     "reason": "the two sides differ; one number alone makes it true: remainder 1 -> 11",
+     "reason": "the two sides differ; one number alone makes it true: N 617 -> 607",
      "form": "division",
      "consequential": false,
-     "right": "1 -> 11",
+     "right": "617 -> 607",
      "reader": "closed_equation (D8)",
      "why": "policy: D8 counts a remainder wrong while nonzero both ways, acts on none"
     },
@@ -269,10 +255,22 @@
      "line": 424,
      "checker": "closed_equation",
      "text": "*   Let's check 103. $1110617 = 103 \\times 10782 + 51$.",
-     "reason": "the two sides differ; one number alone makes it true: remainder 51 -> 71",
+     "reason": "the two sides differ; two or more numbers wrong; dividing 1110617 by 103: q 10782, r 71",
      "form": "division",
      "consequential": false,
      "right": "51 -> 71",
+     "reader": "closed_equation (D8)",
+     "why": "policy: D8 counts a remainder wrong while nonzero both ways, acts on none"
+    },
+    {
+     "part": "thinking",
+     "line": 425,
+     "checker": "closed_equation",
+     "text": "*   Let's check 107. $1110617 = 107 \\times 10379 + 84$.",
+     "reason": "the two sides differ; two or more numbers wrong; dividing 1110617 by 107: q 10379, r 64",
+     "form": "division",
+     "consequential": false,
+     "right": "84 -> 64",
      "reader": "closed_equation (D8)",
      "why": "policy: D8 counts a remainder wrong while nonzero both ways, acts on none"
     }
@@ -322,7 +320,7 @@
    "proposed_secondary": [
     5
    ],
-   "proposed_evidence": "answer line 72: closed_equation false (the two sides differ; one number alone makes it true: factor 2 -224985 -> -234985): `$4 \\times -224985 = -939940$.`; reader closed_equation (D8), not acted: not wired in these runs (D8 reader built 2026-11-25, after them)",
+   "proposed_evidence": "answer line 72: eq_strict false (`4 \\times -224985` is -899940, written -939940): `$4 \\times -224985 = -939940$.`; 1 inconsequential false line(s) before it; reader `=` reader (inline value), not acted: policy: MIP steers in the thinking only; this line is in the final answer",
    "cls": 2,
    "secondary": [
     5,
@@ -330,7 +328,7 @@
    ],
    "confirmed": true,
    "reading": "The thinking looped re-reading the question's string (`Wait, I see sqrt(1573) + 1 + sqrt(1573) + sqrt(1573)`), closed with no value. In the answer the model reached -224985 - 164\\sqrt{1573} (right) and multiplied by 4 wrong: `$$ = -939940 - 656\\sqrt{1573} $$` and `$4 \\times -224985 = -939940$.` (4 x -224985 = -899940); the surd was also left unsimplified (\\sqrt{1573} = 11\\sqrt{13}). Reader: the `=` reader reads a surd product (A.9); not acted: the line is in the final answer (policy: steer in the thinking only). D8 would read the second line and, holding -939940 because the model wrote it two lines before, step back the RIGHT factor -224985 to -234985: a wrong act (a D8 finding, not a put on record).",
-   "evidence": "answer line 72: closed_equation false (the two sides differ; one number alone makes it true: factor 2 -224985 -> -234985): `$4 \\times -224985 = -939940$.`; reader closed_equation (D8), not acted: not wired in these runs (D8 reader built 2026-11-25, after them)",
+   "evidence": "answer line 72: eq_strict false (`4 \\times -224985` is -899940, written -939940): `$4 \\times -224985 = -939940$.`; 1 inconsequential false line(s) before it; reader `=` reader (inline value), not acted: policy: MIP steers in the thinking only; this line is in the final answer",
    "reach": {
     "L4": "own: fork: the thinking's loop was a doubt about how the question's string groups"
    },
@@ -340,12 +338,12 @@
      "line": 72,
      "checker": "closed_equation",
      "text": "$4 \\times -224985 = -939940$.",
-     "reason": "the two sides differ; one number alone makes it true: factor 2 -224985 -> -234985",
+     "reason": "the two sides differ; the line does not fix which number is wrong: the other numbers of the line are not established (given by the question, verified, or steered)",
      "form": "factor pair",
-     "consequential": true,
-     "right": "-224985 -> -234985",
+     "consequential": false,
+     "right": null,
      "reader": "closed_equation (D8)",
-     "why": "not wired in these runs (D8 reader built 2026-11-25, after them)"
+     "why": "policy: D8 counts a remainder wrong while nonzero both ways, acts on none"
     },
     {
      "part": "answer",
@@ -1439,14 +1437,14 @@
    "proposed_secondary": [
     5
    ],
-   "proposed_evidence": "answer line 12: closed_equation false (the two sides differ; one number alone makes it true: remainder 2 -> 0): `Let's check 7: $18347 = 7 \\times 2621 + 2$. Not divisible by 7.`; reader closed_equation (D8), not acted: not wired in these runs (D8 reader built 2026-11-25, after them)",
+   "proposed_evidence": "answer line 12: closed_equation false (the two sides differ; two or more numbers wrong; dividing 18347 by 7: q 2621, r 0): `Let's check 7: $18347 = 7 \\times 2621 + 2$. Not divisible by 7.`; reader closed_equation (D8), not acted: not wired in these runs (D8 reader built 2026-11-25, after them)",
    "cls": 5,
    "secondary": [
     5
    ],
    "confirmed": true,
    "reading": "A factor search to decide whether -73388/36903 reduces (`12301 / 6151 = 1.9998...` over many primes) ran to the loop close and on into the answer; the answer close forced the box during the search: `\\boxed{-1.4466938243}` (no relation to the value, -1.98867...). The D8 line `$18347 = 7 \\times 2621 + 2$` (in fact 7 x 2621) is in the answer after the close and does not change the result (gcd stays 1).",
-   "evidence": "answer line 12: closed_equation false (the two sides differ; one number alone makes it true: remainder 2 -> 0): `Let's check 7: $18347 = 7 \\times 2621 + 2$. Not divisible by 7.`; reader closed_equation (D8), not acted: not wired in these runs (D8 reader built 2026-11-25, after them)",
+   "evidence": "answer line 12: closed_equation false (the two sides differ; two or more numbers wrong; dividing 18347 by 7: q 2621, r 0): `Let's check 7: $18347 = 7 \\times 2621 + 2$. Not divisible by 7.`; reader closed_equation (D8), not acted: not wired in these runs (D8 reader built 2026-11-25, after them)",
    "reach": {
     "I6": "guided: fork: the closing line spells -73388/36903",
     "I6+fact": "guided: fork: 'gcd(73388, 36903) = 1' ends the search the loop is",
@@ -1459,7 +1457,7 @@
      "line": 12,
      "checker": "closed_equation",
      "text": "Let's check 7: $18347 = 7 \\times 2621 + 2$. Not divisible by 7.",
-     "reason": "the two sides differ; one number alone makes it true: remainder 2 -> 0",
+     "reason": "the two sides differ; two or more numbers wrong; dividing 18347 by 7: q 2621, r 0",
      "form": "division",
      "consequential": true,
      "right": "2 -> 0",
@@ -1471,7 +1469,7 @@
      "line": 22,
      "checker": "closed_equation",
      "text": "Let's check 43: $18347 = 43 \\times 426 + 39$. Not divisible by 43.",
-     "reason": "the two sides differ; one number alone makes it true: remainder 39 -> 29",
+     "reason": "the two sides differ; two or more numbers wrong; dividing 18347 by 43: q 426, r 29",
      "form": "division",
      "consequential": false,
      "right": "39 -> 29",
@@ -1483,7 +1481,7 @@
      "line": 29,
      "checker": "closed_equation",
      "text": "Let's check 73: $18347 = 73 \\times 251 + 14$. Not divisible by 73.",
-     "reason": "the two sides differ; one number alone makes it true: remainder 14 -> 24",
+     "reason": "the two sides differ; two or more numbers wrong; dividing 18347 by 73: q 251, r 24",
      "form": "division",
      "consequential": false,
      "right": "14 -> 24",
@@ -5251,12 +5249,12 @@
      "line": 621,
      "checker": "closed_equation",
      "text": "Then $2064^2 = 4259696$.",
-     "reason": "the two sides differ; one number alone makes it true: N 4259696 -> 4260096",
+     "reason": "the two sides differ; the line does not fix which number is wrong: the other numbers of the line are not established (given by the question, verified, or steered)",
      "form": "product",
-     "consequential": true,
-     "right": "4259696 -> 4260096",
+     "consequential": false,
+     "right": null,
      "reader": "closed_equation (D8)",
-     "why": "not wired in these runs (D8 reader built 2026-11-25, after them)"
+     "why": "policy: D8 counts a remainder wrong while nonzero both ways, acts on none"
     },
     {
      "part": "answer",
@@ -5521,7 +5519,7 @@
      "line": 64,
      "checker": "closed_equation",
      "text": "So, $7827497782 \\times 4 = 3130991128$.",
-     "reason": "the two sides differ; ambiguous: N 3130991128 -> 31309991128, factor 1 7827497782 -> 782747782",
+     "reason": "the two sides differ; the line does not fix which number is wrong: the other numbers of the line are not established (given by the question, verified, or steered)",
      "form": "factor pair",
      "consequential": false,
      "right": null,
@@ -5958,7 +5956,7 @@
      "line": 108,
      "checker": "closed_equation",
      "text": "$39416914 \\times 419 = 16115568966$.",
-     "reason": "the two sides differ; two or more numbers wrong and nothing fixes the rest",
+     "reason": "the two sides differ; the line does not fix which number is wrong: the other numbers of the line are not established (given by the question, verified, or steered)",
      "form": "factor pair",
      "consequential": false,
      "right": null,
@@ -6008,14 +6006,14 @@
    "suite": "arith",
    "proposed": 2,
    "proposed_secondary": [],
-   "proposed_evidence": "answer line 166: closed_equation false (the two sides differ; one number alone makes it true: factor 2 84 -> 12): `Okay, so $130243625 \\times 84 = 1,562,923,500$.`; reader closed_equation (D8), not acted: not wired in these runs (D8 reader built 2026-11-25, after them)",
+   "proposed_evidence": "answer line 166: eq_strict false (`130243625 \\times 84` is 10940464500, written 1,562,923,500): `Okay, so $130243625 \\times 84 = 1,562,923,500$.`; 1 inconsequential false line(s) before it; reader `=` reader (inline value), not acted: flag off: no MIP reader acts in this arm (control)",
    "cls": 7,
    "secondary": [
     2
    ],
    "confirmed": true,
    "reading": "Cut by the 4,096-token cap with no final answer; before it `Okay, so $130243625 \\times 84 = 1,562,923,500$.` (10,940,464,500). D8 would hold 1,562,923,500 (written earlier) and step back the factor 84 to 12: a wrong act (a D8 finding).",
-   "evidence": "answer line 166: closed_equation false (the two sides differ; one number alone makes it true: factor 2 84 -> 12): `Okay, so $130243625 \\times 84 = 1,562,923,500$.`; reader closed_equation (D8), not acted: not wired in these runs (D8 reader built 2026-11-25, after them)",
+   "evidence": "answer line 166: eq_strict false (`130243625 \\times 84` is 10940464500, written 1,562,923,500): `Okay, so $130243625 \\times 84 = 1,562,923,500$.`; 1 inconsequential false line(s) before it; reader `=` reader (inline value), not acted: flag off: no MIP reader acts in this arm (control)",
    "reach": {},
    "first_false": [
     {
@@ -6023,12 +6021,12 @@
      "line": 166,
      "checker": "closed_equation",
      "text": "Okay, so $130243625 \\times 84 = 1,562,923,500$.",
-     "reason": "the two sides differ; one number alone makes it true: factor 2 84 -> 12",
+     "reason": "the two sides differ; the line does not fix which number is wrong: the other numbers of the line are not established (given by the question, verified, or steered)",
      "form": "factor pair",
-     "consequential": true,
-     "right": "84 -> 12",
+     "consequential": false,
+     "right": null,
      "reader": "closed_equation (D8)",
-     "why": "not wired in these runs (D8 reader built 2026-11-25, after them)"
+     "why": "policy: D8 counts a remainder wrong while nonzero both ways, acts on none"
     },
     {
      "part": "answer",
@@ -6047,12 +6045,12 @@
      "line": 206,
      "checker": "closed_equation",
      "text": "So $130,243,625 \\times 84 = 1,562,923,500$.",
-     "reason": "the two sides differ; one number alone makes it true: factor 2 84 -> 12",
+     "reason": "the two sides differ; the line does not fix which number is wrong: the other numbers of the line are not established (given by the question, verified, or steered)",
      "form": "factor pair",
-     "consequential": true,
-     "right": "84 -> 12",
+     "consequential": false,
+     "right": null,
      "reader": "closed_equation (D8)",
-     "why": "not wired in these runs (D8 reader built 2026-11-25, after them)"
+     "why": "policy: D8 counts a remainder wrong while nonzero both ways, acts on none"
     }
    ]
   },
@@ -6422,7 +6420,7 @@
    "puts": 0,
    "puts_differ": [],
    "puts_not_read": 0,
-   "n_false": 2,
+   "n_false": 1,
    "closes": [],
    "thinking_value": null,
    "thinking_value_is_gold": null,
@@ -6433,28 +6431,16 @@
    "fixed": null,
    "answer_class": "model_own",
    "suite": "arith",
-   "proposed": 2,
+   "proposed": 7,
    "proposed_secondary": [],
-   "proposed_evidence": "answer line 111: closed_equation false (the two sides differ; one number alone makes it true: N 17850000000 -> 17849992425540): `$13201915 \\times 1352076 = 17850000000$ (approx).`; reader closed_equation (D8), not acted: not wired in these runs (D8 reader built 2026-11-25, after them)",
+   "proposed_evidence": "cut by the token cap with no final answer: what it would have answered is not on record",
    "cls": 7,
    "secondary": [],
    "confirmed": true,
    "reading": "Cut by the 4,096-token cap with no final answer. The checker's line `$13201915 \\times 1352076 = 17850000000$ (approx).` is marked approximate by the model and is not false; D8 reads it as asserted and would step back to 17849992425540 (a D8 finding: `(approx)` after a line is not among its rejection words).",
-   "evidence": "answer line 111: closed_equation false (the two sides differ; one number alone makes it true: N 17850000000 -> 17849992425540): `$13201915 \\times 1352076 = 17850000000$ (approx).`; reader closed_equation (D8), not acted: not wired in these runs (D8 reader built 2026-11-25, after them)",
+   "evidence": "cut by the token cap with no final answer: what it would have answered is not on record",
    "reach": {},
    "first_false": [
-    {
-     "part": "answer",
-     "line": 111,
-     "checker": "closed_equation",
-     "text": "$13201915 \\times 1352076 = 17850000000$ (approx).",
-     "reason": "the two sides differ; one number alone makes it true: N 17850000000 -> 17849992425540",
-     "form": "factor pair",
-     "consequential": true,
-     "right": "17850000000 -> 17849992425540",
-     "reader": "closed_equation (D8)",
-     "why": "not wired in these runs (D8 reader built 2026-11-25, after them)"
-    },
     {
      "part": "answer",
      "line": 111,
@@ -6751,7 +6737,7 @@
    "puts": 0,
    "puts_differ": [],
    "puts_not_read": 0,
-   "n_false": 3,
+   "n_false": 2,
    "closes": [],
    "thinking_value": null,
    "thinking_value_is_gold": null,
@@ -6784,18 +6770,6 @@
      "consequential": true,
      "right": "1000000000/187897983",
      "reader": "`\\approx` reader (--approx-put)",
-     "why": "flag off: no MIP reader acts in this arm (control)"
-    },
-    {
-     "part": "answer",
-     "line": 113,
-     "checker": "eq_strict",
-     "text": "$2 \\div 375795966 = 5.322030603... \\times 10^{-9}$.",
-     "reason": "`2 \\div 375795966` is 1/187897983, written 5.322030603",
-     "form": "=",
-     "consequential": false,
-     "right": "1/187897983",
-     "reader": "`=` reader (inline value)",
      "why": "flag off: no MIP reader acts in this arm (control)"
     },
     {

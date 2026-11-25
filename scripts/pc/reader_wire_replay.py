@@ -164,7 +164,11 @@ def main():
     ap.add_argument('--out', default=str(ROOT / 'results' / 'token-channel' / 'reader-wire-replay.txt'))
     ap.add_argument('--gguf', default='D:/models/qwen36/Qwen3.6-35B-A3B-NVFP4.gguf')
     ap.add_argument('--two-evaluators', choices=('lenient', 'strict'), help='the readers with --two-evaluators on (I9)')
+    ap.add_argument('--run', action='append', default=[],
+                    help='LABEL=DIR: another run with records.json and ids.jsonl (the L4 smoke) in place of the stored token-channel runs')
     a = ap.parse_args()
+    runs = [(lbl, Path(d)) for lbl, d in (x.split('=', 1) for x in a.run)] or \
+        [(f'{d}/{n}', ROOT / 'results' / 'token-channel' / d / n) for d, n in RUNS]
     tok, how = gguf_tok.load(gguf=a.gguf)
     ids = tir4b.Ids(tok, [tok.convert_tokens_to_ids('<|endoftext|>')])
     pieces = vocab_pieces(tok)
@@ -174,8 +178,7 @@ def main():
     counts = {'closed_equation': Counter(), 'algorithm_track': Counter()}
     acts, facts, values, reps = [], [], [], []
     answers = right_answers = 0
-    for d, arm_name in RUNS:
-        run = ROOT / 'results' / 'token-channel' / d / arm_name
+    for label, run in runs:
         armj = json.loads((run / 'arm.json').read_text(encoding='utf-8'))
         armj.update(closed_equation=True, algorithm_track=True, repetend=True, channel=True)
         if a.two_evaluators:
@@ -201,7 +204,7 @@ def main():
             r.events = [e for e in rec.get('events', ()) if e.get('kind') == 'steered value']   # software's steered values
             p = Planner(r, pieces)
             st = Stream(ids.lines, ids.think_close, readers(r, closed=True, track=True), decode=tok.decode)
-            tag = f"{d}/{arm_name} {x['id']}#{x['sample']}"
+            tag = f"{label} {x['id']}#{x['sample']}"
             n_act = 0
             for i, t in enumerate(out_ids):
                 new = i not in inside

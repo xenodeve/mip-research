@@ -14,7 +14,7 @@ For every wrong answer of the stored runs, one class, decided in this order, wit
 7  cannot tell (why).
 
 "First false line" uses the strict checkers only, each line read as the checker reads it, and only lines the model asserts:
-- closed_equation (D8): `N = d x q + r`, a factor pair, a factorization; `known` = the question's and the earlier text's integers;
+- closed_equation (D8): `N = d x q + r`, a factor pair, a factorization; `known` = the established numbers (closed_equation.Ledger);
 - closed_relation (D1 / W4): order, `\\ne`, congruence, divisibility, membership, implication between closed numbers;
 - symbolic_check (D1 / D3): identity, value through a binding, a solution put back;
 - eq_strict (D1's readings, rebuilt here: D1's own script is not in the repository): every `=` / `\\approx` relation
@@ -323,7 +323,11 @@ def false_lines(question, thinking, answer_part, events=(), arm=None, limit=None
         if not text:
             continue
         lines = text.split('\n')
-        known = set(closed_equation.integers_in(question or ''))
+        ledger = closed_equation.Ledger(question or '')
+        steered = set()
+        for e in events or ():
+            if e.get('kind') in ('steered value', 'inline value', 'question value') and not e.get('dropped') and e.get('done', True):
+                steered |= closed_equation.integers_in(str(e.get('value') or ''))
         sym = {}
         for i, f in _sym_findings(text):
             sym.setdefault(i, []).append(f)
@@ -333,6 +337,7 @@ def false_lines(question, thinking, answer_part, events=(), arm=None, limit=None
                 return out
             prev = lines[i - 1] if i else ''
             nxt = next((x for x in lines[i + 1:i + 4] if x.strip()), '')
+            known = ledger.known()
             if any(c in ln for c in '=<>≡≠∣\\'):
                 for v in _safe(closed_equation.check_line, ln, known, None, prev):
                     if v.status == 'false':
@@ -363,7 +368,8 @@ def false_lines(question, thinking, answer_part, events=(), arm=None, limit=None
                                    form='=', consequential=cons, right=str(right))
                         rec.update(_eq_reader(expr, put_exprs, arm, part, ln))
                         out.append(rec)
-            known |= closed_equation.integers_in(ln)
+            _safe(ledger.feed, ln)
+            ledger.add(closed_equation.integers_in(ln) & steered)
             before_chars += len(ln) + 1
     return out
 
