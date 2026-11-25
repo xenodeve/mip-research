@@ -172,6 +172,17 @@ A100 can only be used for a limited time." The A100 runs on Colab compute units,
   stage ends. A session for one test alone is opened only when nothing else is ready and waiting would hold the work up; the
   nine-item report names every stage of the session, what was left out and why. Build once per session and reuse the binaries;
   keep the session's limits (minutes and compute units) for the whole session, and stop the VM when the last stage ends.
+- **The accelerator is chosen by calculation, before every session** (developer, 2026-11-25). Do not default to the L4 or to the
+  A100: compute, for each card Colab offers that can run the job (T4, L4, A100, others), the session's cost in compute units =
+  the card's rate per hour x (setup time + generated tokens / the card's total tokens per second at the number of slots the job
+  can fill), and take the cheapest that fits. A large job can fill many slots, and a bigger card serves more slots at once, so the
+  A100 can cost fewer units per answer than the L4 although it costs more per hour; a small job (a smoke, a few answers in flight)
+  cannot fill it and belongs on the smaller card. What must hold for a card to count: the model and the KV cache of every answer in
+  flight fit its memory at full context; the build is one the result's label allows (the W4A8 build is sm_89: a card of another
+  architecture is another environment, labelled so and never pooled); the VM's CPU serves MIP's host work for that many answers.
+  Use measured numbers (the rate from `colab usage` while a VM is active, tokens per second from a sweep on that card and engine);
+  a card with no measurement gets a short speed probe as the first stage of the session it would serve, never a session of its own.
+  The nine-item report shows the calculation for each card considered (item 6) and the expected units (item 5).
 
 ## The PC layer: between the simulation and the A100 (developer, 2026-11-08)
 

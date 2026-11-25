@@ -28,6 +28,10 @@ The rules agents miss most, all in full in `AGENTS.md`:
    pays for its setup before any answer, so list every live test that is ready (smoke, Gate 1, fork tests, probes, a run) and run
    them in one session, in stages, the cheapest first, each only if the one before passed; a session for one test alone only when
    nothing else is ready; the nine-item report names every stage. Full rule in `AGENTS.md`, "Simulate until ...".
+1c. **The accelerator is chosen by calculation** (developer, 2026-11-25): before every session compute, per card that can run the
+   job (T4, L4, A100, ...), units = rate x (setup + tokens / total tok/s at the slots the job can fill), and take the cheapest that
+   fits memory, build label and CPU; a large job that fills many slots may be cheaper per answer on the A100, a small one is not.
+   Measured numbers only; an unmeasured card gets a speed probe as a session's first stage. The nine-item report shows it.
 2. **Software computes, the model reasons; never lower the model's ability.** A change that loses right answers fails, whatever it
    saves. **The CUDAMathBackend is MIP's main computer**, the Python MathBackend the reference and fallback, developed beside it
    (2026-11-12; runs set `MIP_EXPR_DEVICE=cuda`).
