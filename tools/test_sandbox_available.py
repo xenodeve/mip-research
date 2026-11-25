@@ -107,5 +107,77 @@ class Flag(unittest.TestCase):
         self.assertEqual(e.exception.code, 2)
 
 
+# ---- after a run, no act either (2026-11-26): a plain statement for an empty run, no automatic call --------------------------------
+class _Kernel:
+    """A fake kernel: records the code it was given, runs nothing (no model code runs on this PC)."""
+    ran = []
+
+    def __init__(self):
+        _Kernel.ran = []
+
+    def alive(self):
+        return True
+
+    def run(self, code):
+        _Kernel.ran.append(code)
+        return True, ''
+
+    def close(self):
+        pass
+
+
+def rollout(**arm):
+    from tools.test_igc_tir4b import IDS, TOK
+    return tir4b.Rollout(dict(id='q', suite='arith', question='What is 2+3?', answer='5'), 0, [1, 2, 3], tir4b.Arm(execute=True, **arm),
+                         IDS, TOK, seed=1)
+
+
+class AfterARun(unittest.TestCase):
+    CODE = 'def f():\n    return 2 + 3\n'
+
+    def _run(self, **arm):
+        r = rollout(**arm)
+        r.enter('model')
+        r.pending = self.CODE
+        r.run_pending(_Kernel)
+        return r, [e for e in r.events if e['kind'] == 'output'][0]
+
+    def test_the_plain_statement_names_no_action(self):
+        AvailabilityText.assert_no_hint(self, tir4b.NOTHING_PLAIN)
+        self.assertNotIn('call', tir4b.NOTHING_PLAIN.lower())
+        self.assertNotIn('print the', tir4b.NOTHING_PLAIN.lower())
+
+    def test_available_no_automatic_call_and_the_plain_statement(self):
+        for mode in ('fence', 'tool'):
+            r, ev = self._run(sandbox_available=mode)
+            self.assertEqual(_Kernel.ran, [self.CODE])   # the model's program as written: the uncalled function is not called
+            self.assertIsNone(ev['auto_call'])
+            self.assertIn(tir4b.NOTHING_PLAIN, r.text())
+            self.assertNotIn(tir4b.NOTHING, r.text())
+
+    def test_a_tool_call_gets_the_plain_statement_too(self):
+        r = rollout(sandbox_available='tool')
+        r.by = 'tool'
+        r.run_tool(self.CODE, _Kernel)
+        self.assertEqual(_Kernel.ran, [self.CODE])
+        self.assertIn(tir4b.NOTHING_PLAIN, r.text())
+
+    def test_off_keeps_the_call_and_the_old_message(self):
+        r, ev = self._run()
+        self.assertEqual(ev['auto_call'], 'f')
+        self.assertIn('_r = f()', _Kernel.ran[0])
+        self.assertIn(tir4b.NOTHING, r.text())
+
+    def test_shown_text(self):
+        self.assertEqual(tir4b.shown_text(True, ''), tir4b.NOTHING)
+        self.assertEqual(tir4b.shown_text(True, '  ', tir4b.NOTHING_PLAIN), tir4b.NOTHING_PLAIN)
+        self.assertEqual(tir4b.shown_text(True, '5\n', tir4b.NOTHING_PLAIN), '5\n')
+
+    def test_run_hands_the_flag_to_the_arm(self):
+        import inspect
+        src = inspect.getsource(tir4b.run)
+        self.assertIn("sandbox_available=getattr(args, 'sandbox_available', None)", src)
+
+
 if __name__ == '__main__':
     unittest.main()

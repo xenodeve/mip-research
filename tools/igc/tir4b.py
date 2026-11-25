@@ -25,6 +25,7 @@ GATE_OPEN = '\nBefore I answer, let me check each solution in the original equat
 _ALL_SOLUTIONS = re.compile(r'\b(?:find|enter|determine|compute|list|give)\b[^.?]{0,40}?\ball\b[^.?]{0,40}?\b(?:solutions?|roots?|values?|'
                             r'real numbers?|numbers?|zeros?)\b|\bseparated by commas\b', re.I)
 NOTHING = '[it ran and printed nothing: call your function and print the result]'   # kNothingPrinted
+NOTHING_PLAIN = '[the run printed nothing]'   # --sandbox-available: a plain statement of what happened, no instruction
 SPENT = '[no more runs]'
 TOO_LONG = '[too long, not run]'
 SHOWN = 1024   # kShownOutput, bytes
@@ -119,11 +120,12 @@ def output_block(body):
     return '\n```output\n' + body + '\n```\n\n'
 
 
-def shown_text(ok, shown):
-    """What the model reads back, cut as the engine cuts it."""
+def shown_text(ok, shown, nothing=NOTHING):
+    """What the model reads back, cut as the engine cuts it. `nothing`: what a finished run that printed nothing shows (NOTHING, which
+    says what to do; NOTHING_PLAIN under --sandbox-available, which only states it)."""
     body = shown or ''
     if ok and not body.strip():
-        body = NOTHING
+        body = nothing
     data = body.encode('utf-8')
     return data[:SHOWN].decode('utf-8', 'ignore') if len(data) > SHOWN else body
 
@@ -185,12 +187,15 @@ class Arm:
                  exact_answer=False, approx_put=False, answer_rewind=0, letter_count=False, verify_gate=False, question_quote=False,
                  channel=False, think_only=False, question_line=False, long_value=False, factor_fact=False, loop_trim=False, relation_put=False, suppress_wrong=False, loop_block=False,
                  verified_close=False, closed_equation=False, algorithm_track=False, repetend=False, steer_needed=False, closing_line=False,
-                 two_evaluators=None, verified_candidate_close=False, wrong_path=None, sandbox_open=None):
+                 two_evaluators=None, verified_candidate_close=False, wrong_path=None, sandbox_open=None, sandbox_available=None):
         self.two_evaluators = two_evaluators   # --two-evaluators: None (off), 'lenient' or 'strict'; every value a second evaluator agrees with (I9)
         # the developer's rulings of 2026-11-26 (stream readers on the channel; tools/igc/candidate_check.py, stream_readers, sandbox_gate):
         self.verified_candidate_close = verified_candidate_close   # B: a stated candidate checked true and whole closes the thinking
         self.wrong_path = wrong_path   # C: None or 'silent' / 'fact' / 'reason': a candidate or a line proved false is stepped back on
         self.sandbox_open = sandbox_open   # A: None or 'bias' / 'force': the Sandbox gate's `block would pay` opens a block
+        # --sandbox-available: no act after a run either: a run that printed nothing is stated plainly (NOTHING_PLAIN), and a function
+        # the model defined and did not call is not called for it (with_call is an act; 2026-11-26)
+        self.sandbox_available = sandbox_available
         self.closing_line = closing_line   # --closing-line: under --channel + --loop-close, the fixed-question line steered before the loop close (I6)
         self.closed_equation = closed_equation   # --closed-equation: under --channel, a false closed equation stepped back and steered (D8 + D2)
         self.algorithm_track = algorithm_track   # --algorithm-track: under --channel, the algorithm tracker's fact and step numbers (S6, L5)
@@ -2214,6 +2219,10 @@ class Rollout:
             self.inject(f'\n<tool_response>\n{body}\n</tool_response>\n', 'tool response')
         self.phase = 'think'
 
+    def nothing_text(self):
+        """What a finished run that printed nothing shows: NOTHING, or under --sandbox-available the plain statement."""
+        return NOTHING_PLAIN if self.arm.sandbox_available else NOTHING
+
     def execute(self, code, kernel_factory):
         """(finished, printed, seconds) of one run in this answer's kernel, which keeps its state across runs. The name of a function the run
         called for the model (with_call) is left in self.auto_call."""
@@ -2226,7 +2235,7 @@ class Rollout:
                 self.kernel.close()
                 self.kernel = None
             self.kernel = self.kernel or kernel_factory()
-            ran, self.auto_call = with_call(code)
+            ran, self.auto_call = (code, None) if self.arm.sandbox_available else with_call(code)
             ok, shown = self.kernel.run(ran)
         self.runs += 1
         return ok, shown, round(time.monotonic() - began, 3)
@@ -2234,7 +2243,7 @@ class Rollout:
     def run_tool(self, code, kernel_factory):
         ok, shown, took = self.execute(code, kernel_factory)
         at = len(self.out)
-        self.tool_reply(shown_text(ok, shown))
+        self.tool_reply(shown_text(ok, shown, self.nothing_text()))
         self.events[-1].update(kind='output', by=self.by, code=code[:20000], code_chars=len(code), shown=(shown or '')[:4096],
                                shown_chars=len(shown or ''), ok=ok, seconds=took, fits=bool(ok) and bool((shown or '').strip()), run_at=at, auto_call=self.auto_call)
 
@@ -2257,11 +2266,11 @@ class Rollout:
         if self.arm.sandbox_open and self.arm.channel and self.phase == 'block':
             # --sandbox-open (A, G7): the run's output comes back through the channel, steered as the next text of the thinking at
             # the next request's first sample (as a queued line), not inserted; its `output` event is the run's record (answer_class)
-            text = output_block(shown_text(ok, shown))
+            text = output_block(shown_text(ok, shown, self.nothing_text()))
             self.steer_queue.append((text, 'block output', code[:200], (shown or '').strip()[:400]))
             self.events.append(dict(kind='output', via='channel', at=at, model_tokens=self.model_tokens()))
         else:
-            self.inject(output_block(shown_text(ok, shown)), 'output')
+            self.inject(output_block(shown_text(ok, shown, self.nothing_text())), 'output')
         self.events[-1].update(kind='output', by=self.by, code=code[:20000], code_chars=len(code), shown=(shown or '')[:4096],
                                shown_chars=len(shown or ''), ok=ok, seconds=took, fits=fits, run_at=at, auto_call=self.auto_call)
         if fits and self.tracker is not None:
@@ -2804,7 +2813,8 @@ def run(args):
               verified_close=args.verified_close, closed_equation=args.closed_equation, algorithm_track=args.algorithm_track,
               repetend=args.repetend, steer_needed=args.steer_needed, closing_line=getattr(args, 'closing_line', False),
               two_evaluators=args.two_evaluators, verified_candidate_close=getattr(args, 'verified_candidate_close', False),
-              wrong_path=getattr(args, 'wrong_path', None), sandbox_open=getattr(args, 'sandbox_open', None))
+              wrong_path=getattr(args, 'wrong_path', None), sandbox_open=getattr(args, 'sandbox_open', None),
+              sandbox_available=getattr(args, 'sandbox_available', None))
     if args.loop_block and not (args.channel and args.execute):
         raise SystemExit('--loop-block steers the fence of a block through the token channel and runs it: it needs --channel and --execute')
     if (args.relation_put or args.suppress_wrong) and not args.channel:
