@@ -53,6 +53,36 @@ def rec(kinds, done=True, **kw):
 ALL = ('loop close', 'answer close', 'steered value', 'stream action')
 
 
+class QueuedInFlight(unittest.TestCase):
+    """c8 (2026-11-25): with 8 answers in flight a line queued for a request's first sample must come back applied."""
+
+    def test_a_seq_0_miss_fails(self):
+        log = ('mip-channel: no plan for slot 12 seq 0 in 50 ms (1 missed)\n'
+               'mip-channel: no plan for slot 13 seq 4 in 50 ms (2 missed)\n')
+        fails = PF.queued_failures([], log)
+        self.assertEqual(len(fails), 1)
+        self.assertIn('1 seq 0 plans never reached the shim', fails[0])
+
+    def test_a_slow_seq_0_in_the_service_fails(self):
+        rows = [dict(kind='open', seq=None, took_ms=100.5), dict(kind='dist', seq=0, took_ms=3.0), dict(kind='dist', seq=4, took_ms=80.0)]
+        fails = PF.queued_failures([], '', rows)
+        self.assertEqual(len(fails), 1)
+        self.assertIn('1 seq 0 messages took the service over 50 ms (worst 100 ms)', fails[0])
+
+    def test_a_line_not_applied_fails(self):
+        recs = [dict(id='a', sample=0, events=[dict(kind='closing line', applied=False, not_applied='no plan in time'),
+                                               dict(kind='queued line not applied', what='closing line', why='no plan in time')]),
+                dict(id='b', sample=0, events=[dict(kind='steered value', what='tracker fact', seq=0, dropped=True, dropped_node=0)])]
+        fails = PF.queued_failures(recs, '')
+        self.assertEqual(len(fails), 3)
+
+    def test_applied_lines_and_later_asks_pass(self):
+        recs = [dict(id='a', sample=0, events=[dict(kind='closing line', applied=True),
+                                               dict(kind='steered value', what='closing line', seq=0, done=True),
+                                               dict(kind='steered value', what='inline value', seq=3, dropped=True, dropped_node=0)])]
+        self.assertEqual(PF.queued_failures(recs, 'mip-channel: no plan for slot 2 seq 5 in 50 ms (1 missed)\n'), [])
+
+
 class CheckRun(unittest.TestCase):
     def test_a_run_through_every_event_passes(self):
         with tempfile.TemporaryDirectory() as d:

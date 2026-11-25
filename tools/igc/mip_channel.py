@@ -38,8 +38,11 @@ experts, the router's picks (`tok` + r); `watch(ids)` names ids sent to a shim w
 gets the service of before, byte for byte; the counts appear in stats() as `signal ...`, the answers' records via signals_record().
 """
 import json
+import os
 import socket
+import sys
 import threading
+import time
 
 from tools.igc.mip_planner import Plan
 from tools.igc.token_trie import ValueDag
@@ -51,6 +54,92 @@ class _Answer:
         self.plan, self.at, self.node, self.event = None, 0, 0, None
         self.prefix = []   # the answer's tokens before the value: a resume needs them unchanged
         self.loose = (None, None)   # the last plan with no DAG (a bias alone) and its event
+
+
+STREAM_SYNC_S = 30.0   # the longest a driver waits for an answer's worker to read the tokens before its call (take_action, stream_stats):
+# a cost bound, not a threshold: past it the driver goes on with what was read, counted `stream sync late`; the measured worst lag of
+# the old single thread was 1.0 s on the PC under an unpaced replay (channel_timing.py), so 30 s is reached only by a worker that hangs
+
+
+READ_BYTES = 1 << 20   # one recv may take up to 1 MiB: an `open` carries the request's prompt (a long answer is 150 kB of JSON)
+
+
+def _lines(conn):
+    """The connection's lines, read with as few recv calls as the socket allows. A text-mode makefile read an `open` of 150 kB in
+    8 kB pieces, and each piece is a blocking call that gives the interpreter lock up and waits its turn to take it again: with
+    many answers' threads busy that turn is a switch interval or more each, so the reader fell 100 to 970 ms behind at exactly the
+    message a request's first plan waits on (channel_timing.py, 2026-11-25: the `open` waited p90 214 ms at 16 in flight while a
+    `tok` waited 0.6 ms)."""
+    buf = b''
+    while True:
+        try:
+            chunk = conn.recv(READ_BYTES)
+        except OSError:
+            return
+        if not chunk:
+            return
+        parts = (buf + chunk).split(b'\n')
+        buf = parts.pop()
+        for p in parts:
+            yield p.decode('utf-8')
+
+
+class _AnswerWorker:
+    """One answer's worker thread: its stream readers and its asks at triggers, in the order the shim sent them (see _serve)."""
+
+    def __init__(self, service):
+        import queue
+        self.service = service
+        self.q = queue.SimpleQueue()
+        self.lock = threading.Lock()       # the stream and arbiter of this answer, read by the driver's take_action and stream_stats
+        self.cv = threading.Condition()
+        self.enq = self.done = 0
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def put(self, item):
+        with self.cv:
+            self.enq += 1
+        self.q.put(item)
+
+    def stop(self):
+        self.q.put(None)
+
+    def sync(self, timeout=STREAM_SYNC_S):
+        """Wait until every item queued before this call is handled. False when the bound ran out."""
+        with self.cv:
+            target = self.enq
+            return self.cv.wait_for(lambda: self.done >= target, timeout=timeout)
+
+    def _run(self):
+        svc = self.service
+        while True:
+            item = self.q.get()
+            if item is None:
+                return
+            try:
+                kind = item[0]
+                if kind == 'call':
+                    fn, *args = item[1]
+                    fn(*args)
+                else:
+                    with self.lock:
+                        if kind == 'open':
+                            svc._stream_open(*item[1:])
+                        else:
+                            svc._stream_tok(*item[1:])
+            except Exception:   # noqa: BLE001 - a planner or reader that raises: counted `service errors` as before; this answer's
+                # later items still run (the old single reader ended the whole connection here, unsteering every answer after it)
+                import sys
+                import traceback
+                print('mip-channel service: an answer\'s worker raised; that item is skipped', file=sys.stderr, flush=True)
+                traceback.print_exc()
+                with svc.lock:
+                    svc.counts['service errors'] = svc.counts.get('service errors', 0) + 1
+            finally:
+                with self.cv:
+                    self.done += 1
+                    self.cv.notify_all()
 
 
 class ChannelService:
@@ -67,14 +156,41 @@ class ChannelService:
         self.conns = []     # live connections: stop() closes them, as a service that dies does
         self.stream_factory, self.stream_act, self.acting = None, False, set()   # --stream-detect: see enable_streams
         self.streams, self.arbiters = {}, {}                 # id(rollout) -> stream_detect.Stream, stream_detect.Arbiter
+        self.first = {}                                      # mip_id -> the request's seq 0 plan, made at register (see register)
+        self.workers = {}                                    # id(rollout) -> _AnswerWorker (made at the answer's first stream item or ask)
+        # MIP_CHANNEL_TIMING=path: every message's wait and handling time, and every plan's time from the shim's send, written at stop()
+        # as JSON lines (a measurement; off by default, nothing reads it to decide)
+        self.timing_path = os.environ.get('MIP_CHANNEL_TIMING') or None
+        self.timing = [] if self.timing_path else None
         from tools.igc.channel_signals import SignalDesk     # the engine's signals (2026-11-25): stored and counted, never acted on
         self.signals = SignalDesk()
 
     # ---- the driver's side ----------------------------------------------------------------------------------------------------------
     def register(self, mip_id, rollout, planner):
+        """The driver names a request before it posts it. The request's seq 0 plan (a line the driver queued, or the question line at
+        the answer's start) is made here, on the driver's thread, so the reader only sends it when the request's first sample asks
+        (2026-11-25: made at the ask, on the reader, a cold first plan or a busy reader cost it the shim's 50 ms)."""
         with self.lock:
             self.ids[mip_id] = (rollout, planner)
             self.answers.setdefault(id(rollout), _Answer())
+        first = self._first_plan(rollout, planner)
+        if first is not None:
+            with self.lock:
+                self.first[mip_id] = first
+
+    def _first_plan(self, rollout, planner):
+        """(plan, the queued item it came from or None, len(out), phase) for a request's seq 0, or None when it has none to make."""
+        if rollout.phase != 'think':
+            return None
+        n = len(rollout.out)
+        if rollout.steer_queue:
+            item = rollout.steer_queue[0]
+            plan = planner.pending()
+            if plan is not None or n:
+                return plan, item, n, rollout.phase
+        if not n:
+            return planner.at_start(rollout.row.get('question')), None, n, rollout.phase
+        return None
 
     def stats(self):
         with self.lock:
@@ -94,6 +210,11 @@ class ChannelService:
             return self.signals.record(id(rollout), list(rollout.out))
 
     def start(self):
+        switch = os.environ.get('MIP_CHANNEL_SWITCH_MS')
+        if switch:   # a measurement for now (channel_timing.py): the interpreter's thread switch interval, in ms
+            sys.setswitchinterval(min(sys.getswitchinterval(), float(switch) / 1000))
+        if self.timing is not None:   # MIP_CHANNEL_TIMING: a thread that sleeps 1 ms at a time and records each wake that came late
+            threading.Thread(target=self._stall_watch, daemon=True).start()
         self.server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.server.bind((self.host, self.port))
@@ -102,7 +223,31 @@ class ChannelService:
         threading.Thread(target=self._accept, daemon=True).start()
         return self.port
 
+    def _stall_watch(self):
+        """A measurement: a wake more than 30 ms late means no thread of this process could run Python for that long (the interpreter
+        lock held, or the process not scheduled); the frames of the other threads at that wake say who was running."""
+        import traceback
+        me = threading.get_ident()
+        while self.timing is not None:
+            t0 = time.perf_counter()
+            time.sleep(0.001)
+            late = (time.perf_counter() - t0) * 1000
+            if late > 30 and self.timing is not None:
+                frames = sys._current_frames()
+                where = []
+                for tid, fr in frames.items():
+                    if tid == me:
+                        continue
+                    top = traceback.extract_stack(fr)[-3:]
+                    where.append(' < '.join(f'{os.path.basename(x.filename)}:{x.lineno} {x.name}' for x in reversed(top)))
+                self.timing.append(('stall', None, round(late, 1), where))
+
     def stop(self):
+        if self.timing_path and self.timing is not None:
+            with open(self.timing_path, 'a', encoding='utf-8') as f:
+                for k, seq, lag, took in list(self.timing):
+                    f.write(json.dumps(dict(kind=k, seq=seq, lag_ms=lag, took_ms=took)) + '\n')
+            self.timing = []
         if self.server is not None:
             self.server.close()
             self.server = None
@@ -113,6 +258,10 @@ class ChannelService:
             except OSError:
                 pass
         self.conns = []
+        with self.lock:
+            workers, self.workers = list(self.workers.values()), {}
+        for w in workers:
+            w.stop()
 
     # ---- the wire -------------------------------------------------------------------------------------------------------------------
     def _accept(self):
@@ -126,18 +275,32 @@ class ChannelService:
             threading.Thread(target=self._serve, args=(conn,), daemon=True).start()
 
     def _serve(self, conn):
+        """The connection's reader. It does at once only what is cheap and what a seq 0 ask needs: a request's `open`, each token's
+        place in the plan being steered (_advance), and seq 0 (the first sample of a request: a queued line, the rest of a value, the
+        question line), whose plan reads no stream state. Everything an answer's stream readers do, and its asks at triggers (seq >= 1,
+        which read the text and the readers' state, as the tracker's next number does), go to that answer's own worker, in the order
+        they came (_AnswerWorker). So no answer waits on another answer's host work, and no seq 0 waits on any stream (2026-11-25:
+        with one thread for all, 22 of 4,191 asks waited past the shim's 50 ms with 8 answers in flight on the L4, two of them
+        closing lines; channel_timing.py measures it)."""
         f = conn.makefile('rw', encoding='utf-8', newline='\n')
         out_lock = threading.Lock()
 
+        writing = threading.local()   # MIP_CHANNEL_TIMING: the time this thread spent writing to the shim (a slow reader there blocks it)
+
         def send(m):
+            t0 = time.perf_counter()
             with out_lock:
                 f.write(json.dumps(m, separators=(',', ':')) + '\n')
                 f.flush()
+            writing.ms = getattr(writing, 'ms', 0.0) + (time.perf_counter() - t0) * 1000
         send(dict(t='hello', triggers=self.triggers, think_close=self.think_close, number_start=self.number_start))
         slots = {}   # slot -> {'mip_id', 'new': [tokens]}
         held = {}    # (slot, seq) -> the plan of an ask, sent at its `dist` (a shim that sends probabilities)
+        held_lock = threading.Lock()
 
-        def send_plan(slot, seq, plan):
+        def send_plan(slot, seq, plan, ts=None):
+            if self.timing is not None and ts is not None:   # from the shim's send of the ask (or dist) to this plan's send
+                self.timing.append(('plan', seq, round((time.time() - ts) * 1000, 3), None))
             out = dict(t='plan', slot=slot, seq=seq, dag=plan.dag.to_json() if plan and plan.dag else None,
                        after_ban=plan.after_ban if plan else [], soft=list(plan.soft) if plan else [])
             if plan and plan.bias:
@@ -147,10 +310,32 @@ class ChannelService:
             if plan and plan.back:
                 out['back'] = int(plan.back)
             send(out)
+
+        def on_ask(s, slot, seq, n, ts):
+            plan = self._gate(s, self._ask(s, seq, n))
+            if s is not None and s['probs'] > 0:
+                with held_lock:
+                    for k in [k for k in held if k[0] == slot]:
+                        del held[k]   # an older ask of this slot whose sample never came (the request ended there)
+                    held[(slot, seq)] = plan
+            else:
+                send_plan(slot, seq, plan, ts)
+
+        def on_dist(s, slot, seq, top, ts):
+            with held_lock:
+                if (slot, seq) not in held:
+                    return
+                plan = held.pop((slot, seq))
+            send_plan(slot, seq, self._gate(s, self._dist(s, plan, top)), ts)
+
+        timing = self.timing
         try:
-            for line in f:
+            for line in _lines(conn):
+                if timing is not None:
+                    t_in = time.perf_counter()
+                    writing.ms = 0.0
                 m = json.loads(line)
-                t = m.get('t')
+                t, ts = m.get('t'), m.get('ts')
                 if t == 'open':
                     slots[m['slot']] = dict(mip_id=m['mip_id'], slot=m['slot'], new=[], base=self._base(m['mip_id']),
                                             probs=int(m.get('probs') or 0), caps=set(m.get('caps') or ()))
@@ -158,10 +343,11 @@ class ChannelService:
                         slots[m['slot']].update(sig=set(m['sig']), tpk=m.get('tpk'), seed=m.get('seed'), moe=m.get('moe'),
                                                 synthetic=bool(m.get('synthetic')))
                         self._signals_open(slots[m['slot']])
-                    for k in [k for k in held if k[0] == m['slot']]:
-                        del held[k]   # asks of the slot's last request that never reached a sample
+                    with held_lock:
+                        for k in [k for k in held if k[0] == m['slot']]:
+                            del held[k]   # asks of the slot's last request that never reached a sample
                     if self.stream_factory is not None:
-                        self._stream_open(slots[m['slot']])
+                        self._stream_enqueue_open(slots[m['slot']])
                     watch = self._watch_for(slots[m['slot']])
                     if watch:
                         send(dict(t='watch', ids=watch))
@@ -172,25 +358,28 @@ class ChannelService:
                         sig = self._signals_tok(s, m) if s.get('sig') else None
                         self._advance(s, m['id'])
                         if self.stream_factory is not None:
-                            self._stream_tok(s, m['id'], sig)
+                            self._stream_enqueue_tok(s, m['id'], sig)
                 elif t in ('cand', 'draft'):
                     s = slots.get(m['slot'])
                     if s is not None and s.get('sig'):
                         self._signals_other(s, m)
-                elif t == 'ask':
+                elif t in ('ask', 'dist'):
                     s = slots.get(m['slot'])
-                    plan = self._gate(s, self._ask(s, m['seq']))
-                    if s is not None and s['probs'] > 0:
-                        for k in [k for k in held if k[0] == m['slot']]:
-                            del held[k]   # an older ask of this slot whose sample never came (the request ended there)
-                        held[(m['slot'], m['seq'])] = plan
+                    worker = self._worker_of(s) if m['seq'] != 0 else None
+                    if t == 'ask':
+                        call = (on_ask, s, m['slot'], m['seq'], len(s['new']) if s is not None else 0, ts)
                     else:
-                        send_plan(m['slot'], m['seq'], plan)
-                elif t == 'dist':
-                    s = slots.get(m['slot'])
-                    key = (m['slot'], m['seq'])
-                    if key in held:
-                        send_plan(m['slot'], m['seq'], self._gate(s, self._dist(s, held.pop(key), m.get('top') or [])))
+                        call = (on_dist, s, m['slot'], m['seq'], m.get('top') or [], ts)
+                    if worker is None:
+                        call[0](*call[1:])
+                    else:
+                        worker.put(('call', call))
+                if timing is not None:   # (kind, seq, the wait before this thread read it, the time it took here less its writes), in ms
+                    took = (time.perf_counter() - t_in) * 1000
+                    lag = round((time.time() - ts) * 1000 - took, 3) if ts else None
+                    timing.append((t, m.get('seq'), lag, round(took - writing.ms, 3)))
+                    if writing.ms > 1:   # the write itself: blocked when the shim's reader is slow (the Python fake, not the C++ shim)
+                        timing.append(('write', m.get('seq'), None, round(writing.ms, 3)))
         except (OSError, ValueError):
             pass
         except Exception:   # noqa: BLE001 - a planner or reader that raises: the connection ends as before (the shim logs `the
@@ -222,14 +411,25 @@ class ChannelService:
             hit = self.ids.get(mip_id)
             return len(hit[0].out) if hit else 0
 
-    def _ask(self, s, seq):
+    def _ask(self, s, seq, n=None):
         with self.lock:
             self.counts['asks'] += 1
             rollout, planner, a = self._lookup(s)
             if rollout is None:
                 return None
             if seq == 0:
+                first = self.first.pop(s['mip_id'], None)
                 plan = self._resume(rollout, a)
+                if first is not None:
+                    pre, item, n, phase = first
+                    if plan is None and len(rollout.out) == n and rollout.phase == phase:
+                        if pre is not None:
+                            self._begin(rollout, a, pre, list(rollout.out), s, 0)
+                        return pre
+                    if item is not None:   # a value in progress goes first, or the text moved: the queued line waits, as before
+                        rollout.steer_queue.insert(0, item)
+                    if plan is not None:
+                        return plan
                 if plan is None and rollout.phase == 'think' and rollout.steer_queue:
                     plan = planner.pending()
                     if plan is not None:
@@ -240,14 +440,18 @@ class ChannelService:
                     if plan is not None:
                         self._begin(rollout, a, plan, [], s, 0)
                 return plan
-            new = s['new']
+            new = s['new'] if n is None else s['new'][:n]
             phase = 'answer' if rollout.phase != 'think' or self.think_close in new else 'think'
             before = rollout.out[:s['base']]
-            text = self.tok.decode(before + new)
-            plan = planner.on_trigger(text, phase)
-            if plan is not None:
+        # the text and the plan are made outside the service's lock: an answer's worker computing a plan held every other answer's
+        # reader work (a seq 0, a token's place in its plan) behind it, up to 200 ms with 8 answers in flight (preflight c8, 2026-11-25).
+        # Nothing else changes this answer's plan meanwhile: the shim sends no token of this request until the plan comes.
+        text = self.tok.decode(before + new)
+        plan = planner.on_trigger(text, phase)
+        if plan is not None:
+            with self.lock:
                 self._begin(rollout, a, plan, before + new, s, seq)
-            return plan
+        return plan
 
     def _begin(self, rollout, a, plan, prefix, s, seq):
         """A plan starts after `prefix` (the answer's tokens up to the value); the event names the shim's slot and seq, so a plan
@@ -307,8 +511,10 @@ class ChannelService:
                 a.event['dist_p'] = top[ranks[0]][1] if ranks else 0.0
                 a.event['dist_p_allowed'] = sum(top[i][1] for i in ranks)
                 a.event['dist_top'] = [[t, round(p, 6)] for t, p in top]
-            hook = getattr(planner, 'on_dist', None)
-            new = hook(plan, top) if hook is not None else plan
+        hook = getattr(planner, 'on_dist', None)   # outside the lock, as the plan itself (_ask)
+        new = hook(plan, top) if hook is not None else plan
+        with self.lock:
+            ours = a.plan is plan and a.event is not None
             if new is plan:
                 if ours and getattr(planner, 'steer_needed', False):
                     a.event.setdefault('needed', True)   # --steer-needed: the model's first choice is not the value's first token
@@ -415,6 +621,7 @@ class ChannelService:
     def _drop(self, a):
         if a.event is not None:
             a.event['dropped'] = True
+            a.event['dropped_node'] = a.node
         a.plan, a.event = None, None
         self.counts['dropped'] += 1
 
@@ -468,64 +675,110 @@ class ChannelService:
         the answer's Arbiter (S9). act False: counted only (the arbiter's action is taken and discarded, `not applied`); act True
         (--stream-act): the action waits in take_action for the driver, which applies it (a cut needs a request). `acting`: the
         detectors whose actions the driver applies though act is False (--closed-equation, --algorithm-track: readers with a flag of
-        their own; the loop detectors stay counted only)."""
+        their own; the loop detectors stay counted only). The streams run on each answer's worker (_AnswerWorker), each token with the
+        plan state it had when the reader got it (plan_state, what the arbiter reads), so a finding is decided as before."""
         self.stream_factory, self.stream_act, self.acting = factory, act, set(acting)
 
-    def _stream_open(self, s):
+    # ---- each answer's worker -----------------------------------------------------------------------------------------------------
+    def _worker_of(self, s):
+        """The worker of the answer a slot belongs to (made at its first use), or None for a slot of no registered answer."""
         with self.lock:
-            rollout, _, a = self._lookup(s)
+            rollout, _, _ = self._lookup(s)
             if rollout is None:
-                return
+                return None
+            w = self.workers.get(id(rollout))
+            if w is None:
+                w = self.workers[id(rollout)] = _AnswerWorker(self)
+            return w
+
+    def _stream_enqueue_open(self, s):
+        w = self._worker_of(s)
+        if w is None:
+            return
+        with self.lock:
+            rollout, _, _ = self._lookup(s)
+            item = ('open', rollout, list(rollout.out[:s['base']]), getattr(rollout, 'loop_floor', 0), set(s.get('sig', ())))
             key = id(rollout)
-            if key not in self.streams:
+            if key not in self.streams:   # made here (cheap), so _watch_for sees its detectors' watch ids at this open; fed on the worker
                 from tools.igc.stream_detect import Arbiter
                 self.streams[key], self.arbiters[key] = self.stream_factory(rollout), Arbiter()
-            stream, arb = self.streams[key], self.arbiters[key]
-            was = stream.rebuilds
-            if hasattr(stream, 'set_signals'):
-                stream.set_signals(s.get('sig', ()))   # the signals this request's engine gives: a detector that needs another is off
-            stream.open(rollout.out[:s['base']], floor=getattr(rollout, 'loop_floor', 0))
-            if stream.rebuilds != was:   # the driver cut or closed the text since: an action placed in the old text is void
-                for act in (arb.pending, arb.deferred):
-                    if act is not None:
-                        arb.counts[(act.by, 'void', 'the driver changed the text first')] += 1
-                arb.pending = arb.deferred = None
+        w.put(item)
 
-    def _stream_tok(self, s, token, sig=None):
+    def _stream_enqueue_tok(self, s, token, sig=None):
+        w = self._worker_of(s)
+        if w is None:
+            return
+        from tools.igc.stream_detect import plan_state
         with self.lock:
             rollout, _, a = self._lookup(s)
-            if rollout is None or id(rollout) not in self.streams:
-                return
-            from tools.igc.stream_detect import plan_state
-            stream, arb = self.streams[id(rollout)], self.arbiters[id(rollout)]
-            found = stream.push(token, sig) if sig is not None else stream.push(token)
-            state = plan_state(a, rollout)
-            if arb.deferred is not None:
-                arb.release(state, len(stream.tokens) - 1, stream.tokens[-8:])
-            if found:
-                arb.decide(found, state, stream.tokens[-8:])
-            if not self.stream_act and arb.pending is not None and arb.pending.by not in self.acting:
-                act = arb.take()
-                arb.counts[(act.by, 'not applied', 'read-only run')] += 1
-            if not self.stream_act and self.acting and arb.deferred is not None and arb.deferred.by not in self.acting:
-                # a counted-only finding waiting for a plan's end would hold back the acting readers' findings: dropped here
-                arb.counts[(arb.deferred.by, 'not applied', 'read-only run')] += 1
-                arb.deferred = None
+            item = ('tok', rollout, token, plan_state(a, rollout), sig)
+        w.put(item)
+
+    def _sync(self, rollout=None):
+        """Wait for one answer's worker (or every worker) to reach what was queued before this call; a bound that ran out is counted."""
+        with self.lock:
+            ws = [self.workers.get(id(rollout))] if rollout is not None else list(self.workers.values())
+        for w in ws:
+            if w is not None and not w.sync():
+                with self.lock:
+                    self.counts['stream sync late'] = self.counts.get('stream sync late', 0) + 1
+
+    def _stream_open(self, rollout, tokens, floor, sig=()):
+        key = id(rollout)
+        if key not in self.streams:
+            from tools.igc.stream_detect import Arbiter
+            self.streams[key], self.arbiters[key] = self.stream_factory(rollout), Arbiter()
+        stream, arb = self.streams[key], self.arbiters[key]
+        was = stream.rebuilds
+        if hasattr(stream, 'set_signals'):
+            stream.set_signals(sig)   # the signals this request's engine gives: a detector that needs another is off
+        stream.open(tokens, floor=floor)
+        if stream.rebuilds != was:   # the driver cut or closed the text since: an action placed in the old text is void
+            for act in (arb.pending, arb.deferred):
+                if act is not None:
+                    arb.counts[(act.by, 'void', 'the driver changed the text first')] += 1
+            arb.pending = arb.deferred = None
+
+    def _stream_tok(self, rollout, token, state, sig=None):
+        if id(rollout) not in self.streams:
+            return
+        stream, arb = self.streams[id(rollout)], self.arbiters[id(rollout)]
+        found = stream.push(token, sig) if sig is not None else stream.push(token)
+        if arb.deferred is not None:
+            arb.release(state, len(stream.tokens) - 1, stream.tokens[-8:])
+        if found:
+            arb.decide(found, state, stream.tokens[-8:])
+        if not self.stream_act and arb.pending is not None and arb.pending.by not in self.acting:
+            act = arb.take()
+            arb.counts[(act.by, 'not applied', 'read-only run')] += 1
+        if not self.stream_act and self.acting and arb.deferred is not None and arb.deferred.by not in self.acting:
+            # a counted-only finding waiting for a plan's end would hold back the acting readers' findings: dropped here
+            arb.counts[(arb.deferred.by, 'not applied', 'read-only run')] += 1
+            arb.deferred = None
 
     def take_action(self, rollout):
-        """--stream-act: the action a stream detector asked for on this answer, or None (the driver calls it as each reply returns)."""
-        with self.lock:
+        """--stream-act: the action a stream detector asked for on this answer, or None (the driver calls it as each reply returns,
+        after the answer's worker has read every token the shim sent before the call)."""
+        self._sync(rollout)
+        w = self.workers.get(id(rollout))
+        if w is None:
+            return None
+        with w.lock:
             arb = self.arbiters.get(id(rollout))
             return arb.take() if arb is not None else None
 
     def stream_stats(self):
         """Per detector: held (windows where its condition held), fires; per arbiter verdict; summed over the answers."""
         from collections import Counter
+        self._sync()
+        held, fires, verdicts, unified, rebuilds = Counter(), Counter(), Counter(), Counter(), 0
+        readers, off = {}, {}
         with self.lock:
-            held, fires, verdicts, unified, rebuilds = Counter(), Counter(), Counter(), Counter(), 0
-            readers, off = {}, {}
-            for st in self.streams.values():
-                x = st.stats()
+            items = [(k, self.workers.get(k)) for k in list(self.streams)]
+        for key, w in items:
+            lock = w.lock if w is not None else threading.Lock()
+            with lock:
+                x = self.streams[key].stats()
                 held.update(x['held'])
                 fires.update(x['fires'])
                 unified.update(x.get('unified', {}))
@@ -534,14 +787,13 @@ class ChannelService:
                     readers.setdefault(name, Counter()).update(c)
                 for name, why in x.get('off', {}).items():
                     off.setdefault(name, Counter())[why] += 1
-            for arb in self.arbiters.values():
-                verdicts.update(arb.stats())
-            out = dict(answers=len(self.streams), held=dict(held), fires=dict(fires), verdicts=dict(verdicts), rebuilds=rebuilds,
-                       act=self.stream_act)
-            if unified:
-                out['unified'] = dict(unified)
-            if readers:
-                out['readers'] = {k: dict(v) for k, v in sorted(readers.items())}
-            if off:   # detectors skipped for want of a signal: name -> {reason: answers}
-                out['off'] = {k: dict(v) for k, v in sorted(off.items())}
-            return out
+                verdicts.update(self.arbiters[key].stats())
+        out = dict(answers=len(items), held=dict(held), fires=dict(fires), verdicts=dict(verdicts), rebuilds=rebuilds,
+                   act=self.stream_act)
+        if unified:
+            out['unified'] = dict(unified)
+        if readers:
+            out['readers'] = {k: dict(v) for k, v in sorted(readers.items())}
+        if off:   # detectors skipped for want of a signal: name -> {reason: answers}
+            out['off'] = {k: dict(v) for k, v in sorted(off.items())}
+        return out

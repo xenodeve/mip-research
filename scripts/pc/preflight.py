@@ -23,6 +23,10 @@ Two Colab sessions were lost on 2026-11-25 to faults this PC finds: CRLF in the 
                    `by_class`, or a run that never passed through each of: a thinking loop closed by --loop-close (`loop close`),
                    an answer close (`answer close`), a steered value finished (`steered value`, done), a stream action
                    (`stream action`).
+ c8 in flight      the same stack with 8 stored DeepMind answers in flight at once
+                   (step_queued_in_flight): fails as c does, when any line queued for a request's first sample (a closing line,
+                   a quote, a tracker's fact, a closed equation's value) was not applied, and when the service took over 50 ms
+                   on a request's open or seq 0 ask or dist (2026-11-25: the L4 lost 2 of 7 closing lines that way).
  c2 signals        the engine's signals (2026-11-25; tools/igc/channel_signals.py) end to end: the same run on the first answer
                    only, the fake server sending SYNTHETIC tokprob, cand, draft and router values (--signals, --moe 4,16,2, as a
                    mixture of experts would); it fails unless report.json's channel counts each kind, signals.jsonl holds the answer
@@ -357,6 +361,121 @@ def step_end_to_end(tok_dir, out, answers=ANSWERS, tir4b=None, live=3, timeout=1
                     f'by_class {rep.get("by_class")}'), flags
 
 
+# ---- c8: queued plans with many answers in flight (2026-11-25) -----------------------------------------------------------------------
+# The L4 look at I6 ran 8 answers in flight and lost 2 of 7 closing lines: the shim's 50 ms wait for a request's first plan (seq 0) ran
+# out while the service's one reader was busy with other answers' stream work. This step runs 8 stored answers in flight at once and
+# gates on the service's own part: the time it takes from reading a request's `open`, its seq 0 `ask` and `dist` to sending the plan
+# (MIP_CHANNEL_TIMING) must stay under the shim's 50 ms, and every line queued for a first sample must come back applied. The fake
+# shim waits 1000 ms here: it is Python, replays unpaced in a process of its own, and its own delays in building and sending a long
+# `open` (measured: with the prompt left out of the open, 7 of 221 seq 0 waits over 50 ms instead of 36, scripts/pc/channel_timing.py)
+# are not the service's; the shim's waits are printed, not gated. The old service fails this step (an open took up to 100 ms on its
+# reader, a seq 0 dist up to 307 ms).
+IN_FLIGHT_ANSWERS = ('dm_mul_div_longer-1505#0', 'dm_swr_p_sequence-3480#0', 'dm_div_big-4138#0', 'dm_div_big-9991#0',
+                     'dm_mixed_longer-9951#0', 'dm_swr_p_sequence-9951#0', 'dm_div_big-5070#0', 'dm_mul_div_longer-9991#0')
+QUEUED_KINDS = ('closing line', 'question quote', 'tracker fact', 'closed equation', 'factor fact')
+SHIM_WAIT_MS = 50       # the patch's MIP_CHANNEL_MS default: the service's part of a seq 0 plan must fit in it
+FAKE_WAIT_MS = 1000     # the fake shim's wait here, as step c's: long enough that only a service late by a second loses a plan
+
+
+def queued_failures(records, fake_log, service_rows=()):
+    """The failures of an in-flight run (empty: none): a queued line not applied, a queued plan dropped before its first token, a
+    plan the fake shim never got, and a seq 0 message the service took over SHIM_WAIT_MS to handle."""
+    fails = []
+    lost = len(re.findall(r'no plan for slot \d+ seq 0 ', fake_log))
+    if lost:
+        fails.append(f'{lost} seq 0 plans never reached the shim')
+    for r in records:
+        for e in r.get('events', ()):
+            k = e.get('kind')
+            if k == 'queued line not applied' or e.get('applied') is False:
+                fails.append(f'{r.get("id")}#{r.get("sample")}: {k} {e.get("what", "")} not applied ({e.get("not_applied") or e.get("why")})')
+            elif (k == 'steered value' and e.get('seq') == 0 and any(q in (e.get('what') or '') for q in QUEUED_KINDS)
+                  and e.get('dropped') and e.get('dropped_node', 0) == 0):
+                fails.append(f'{r.get("id")}#{r.get("sample")}: the queued {e.get("what")} dropped before its first token')
+    slow = [x for x in service_rows if (x.get('kind') == 'open' or (x.get('kind') in ('ask', 'dist') and x.get('seq') == 0))
+            and (x.get('took_ms') or 0) > SHIM_WAIT_MS]
+    if slow:
+        fails.append(f'{len(slow)} seq 0 messages took the service over {SHIM_WAIT_MS} ms (worst {max(x["took_ms"] for x in slow):.0f} ms)')
+    return fails
+
+
+def step_queued_in_flight(tok_dir, out, answers=IN_FLIGHT_ANSWERS, tok_ms=0.0, timeout=1800):
+    """Every answer in flight at once against the fake shim, the arm's flag stack: fails as step c does (a traceback, service
+    errors, a record unscored) and as queued_failures says."""
+    flags = launcher_flags()
+    if not tok_dir or not (Path(tok_dir) / 'tokenizer.json').exists():
+        return 'fail', f'no tokenizer.json in {tok_dir}', flags
+    try:
+        import transformers  # noqa: F401
+        have_tf = True
+    except ImportError:
+        have_tf = False
+    out = Path(out)
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    rows = stored_rows(answers, tok_dir, have_tf)
+    (out / 'rows.jsonl').write_text(''.join(json.dumps(r, ensure_ascii=False) + '\n' for r in rows), encoding='utf-8')
+    env = dict(os.environ, PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8', MIP_CHANNEL_TIMING=str(out / 'service-timing.jsonl'))
+    env['PYTHONPATH'] = os.pathsep.join(([] if have_tf else [str(ROOT / 'scripts' / 'pc' / 'stand_in_hf')]) + [str(ROOT)])
+    live = len(answers)
+    port, cport = free_port(), free_port()
+    srv_log = open(out / 'fake-server.log', 'w', encoding='utf-8')
+    srv = subprocess.Popen([sys.executable, str(ROOT / 'scripts' / 'pc' / 'fake_llama_server.py'), '--tok', str(tok_dir),
+                            '--ids', str(STORED / 'ids.jsonl'), '--only', *answers, '--port', str(port),
+                            '--channel', f'127.0.0.1:{cport}', '--wait-ms', str(FAKE_WAIT_MS), '--slots', str(live + 1),
+                            '--tok-ms', str(tok_ms), '--timing', str(out / 'shim-timing.jsonl')],
+                           cwd=str(ROOT), env=env, stdout=srv_log, stderr=subprocess.STDOUT)
+    began = time.monotonic()
+    try:
+        for _ in range(120):
+            if srv.poll() is not None:
+                return 'fail', 'the fake server exited at start:\n' + (out / 'fake-server.log').read_text(encoding='utf-8')[-1500:], flags
+            try:
+                urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=2).read()
+                break
+            except OSError:
+                time.sleep(0.5)
+        cmd = [sys.executable, '-X', 'faulthandler', str(ROOT / 'tools' / 'igc' / 'tir4b.py'), 'run', '--model', str(tok_dir),
+               '--server', f'http://127.0.0.1:{port}', '--rows', str(out / 'rows.jsonl'), '--samples', '1', '--seed', '1', '--ids',
+               '--live', str(live), '--out', str(out / 'run'), '--channel-port', str(cport)] + flags
+        with open(out / 'tir4b.out.log', 'w', encoding='utf-8') as so, open(out / 'tir4b.err.log', 'w', encoding='utf-8') as se:
+            try:
+                rc = subprocess.run(cmd, cwd=str(ROOT), env=env, stdout=so, stderr=se, timeout=timeout).returncode
+            except subprocess.TimeoutExpired:
+                rc = 'timeout'
+    finally:
+        srv.terminate()
+        try:
+            srv.wait(30)
+        except subprocess.TimeoutExpired:
+            srv.kill()
+        srv_log.close()
+
+    def jsonl(p):
+        return [json.loads(x) for x in p.read_text(encoding='utf-8').splitlines() if x.strip()] if p.exists() else []
+    stderr = (out / 'tir4b.err.log').read_text(encoding='utf-8', errors='replace')
+    fails = check_run(out / 'run', 0 if rc == 0 else rc, stderr, len(answers), required=())
+    recs = json.loads((out / 'run' / 'records.json').read_text(encoding='utf-8')) if (out / 'run' / 'records.json').exists() else []
+    service = jsonl(out / 'service-timing.jsonl')
+    if not service:
+        fails.append('no service timing was written (MIP_CHANNEL_TIMING)')
+    fails += queued_failures(recs, (out / 'fake-server.log').read_text(encoding='utf-8', errors='replace'), service)
+    queued = sum(1 for r in recs for e in r.get('events', ()) if e.get('kind') == 'steered value' and e.get('seq') == 0
+                 and any(q in (e.get('what') or '') for q in QUEUED_KINDS))
+    seq0 = [x['wait_ms'] for x in jsonl(out / 'shim-timing.jsonl') if x['seq'] == 0]
+    worst = max((x.get('took_ms') or 0 for x in service if x.get('kind') == 'open' or (x.get('kind') in ('ask', 'dist') and x.get('seq') == 0)),
+                default=0)
+    took = round(time.monotonic() - began)
+    note = (f'service part of seq 0 worst {worst:.1f} ms; fake shim seq 0 waits over {SHIM_WAIT_MS} ms: {sum(w > SHIM_WAIT_MS for w in seq0)} '
+            f'of {len(seq0)} (printed, not gated: the fake is Python)')
+    if fails:
+        return 'fail', f'{took} s, {live} in flight; {note}:\n  ' + '\n  '.join(fails[:20]), flags
+    rep = json.loads((out / 'run' / 'report.json').read_text(encoding='utf-8'))
+    return 'pass', (f'{took} s, {live} answers in flight, {rep["tokens"]} tokens; queued plans steered at a first sample {queued}, all '
+                    f'applied; {note}; channel {rep.get("channel")}'), flags
+
+
 def tree_dirty():
     run = subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=str(ROOT), capture_output=True, text=True)
     return bool(run.stdout.strip()) if run.returncode == 0 else True
@@ -392,6 +511,8 @@ def main(argv=None):
     record('b1 shim harness', *step_harness(args.harness))
     status, detail, flags = step_end_to_end(args.tok, Path(args.out), tir4b=args.tir4b or None, live=args.live)
     record('c  end to end', status, detail)
+    status, detail, _ = step_queued_in_flight(args.tok, Path(str(args.out) + '-in-flight'))
+    record('c8 queued plans, 8 in flight', status, detail)
     status, detail, _ = step_end_to_end(args.tok, Path(args.out) / 'signals', answers=ANSWERS[:1], tir4b=args.tir4b or None,
                                         live=1, signals=SIGNALS)
     record('c2 signals', status, detail)

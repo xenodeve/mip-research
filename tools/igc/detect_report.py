@@ -238,6 +238,23 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
         rep['steer needed (--steer-needed)'] = _row('on', c, 'a value plan, with the distribution sent by the shim (S1)')
     else:
         rep['steer needed (--steer-needed)'] = _row(_off(flags, 'steer_needed'))
+    if getattr(arm, 'closing_line', False):
+        # I6: at a thinking loop's close, the question's fixed computation steered as the thinking's last line. held / declined come
+        # from the driver's counts; lines planned / applied / not applied from the act's events (tir4b.mark_applied,
+        # Rollout.queued_line_written / queued_line_lost), so a line the shim never applied is never counted as written
+        c = _detect(records, 'closing line')
+        acts = [e for r in records for e in r.get('events', ()) if e.get('kind') == 'closing line']
+        c['lines planned'] = len(acts)
+        c['lines applied'] = sum(e.get('applied') is True for e in acts)
+        for e in acts:
+            if e.get('applied') is False:
+                c['lines not applied: ' + (e.get('not_applied') or 'unknown').split(':')[0]] += 1
+        c['refused (no fixed computation, or two readings disagree)'] = _events(records, 'closing line refused')
+        for k, v in _steered(records, ('closing line',)).items():
+            c['steered ' + k] = v
+        rep['closing line (--closing-line)'] = _row('on', c, 'at a thinking loop\'s close, when the question is one fixed computation')
+    else:
+        rep['closing line (--closing-line)'] = _row(_off(flags, 'closing_line'))
 
     # ---- built, off in this arm -----------------------------------------------------------------------------------------------------
     for key, name in (('check_hand', 'hand-value check (--check-hand)'), ('question_value', 'question reader (--question-value)'),

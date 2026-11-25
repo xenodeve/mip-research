@@ -14,6 +14,8 @@ Steps, in order (the preflight's own steps are scripts/pc/preflight.py's functio
                   run that never passed through a loop close, an answer close, a finished steered value and a stream action
                   (preflight.check_run). For each flag, whether its own event occurred (EXERCISE below): `exercised` or `run only`
                   (the flag was on and the run passed, but these stored answers did not trigger its act), with what was counted.
+ c8               preflight.step_queued_in_flight: 8 stored answers in flight; fails when a line queued for a request's first sample
+                  was not applied or the service took over 50 ms on a seq 0 message.
  determinism      the stack run a second time on the same stored answers: records.json and report.json must be identical apart from
                   the timing fields (TIMING_KEYS: wall-clock seconds, and the server slot a request happened to take).
 
@@ -134,7 +136,19 @@ EXERCISE = {
                    lambda rs, rep, d, t: _steered(rs, lambda w: w.endswith('(repetend)'))),
     '--steer-needed': ('a step left to the model (`not needed` in the channel counts)',
                        lambda rs, rep, d, t: int((rep.get('channel') or {}).get('not needed') or 0)),
+    # merged after the gate was written (2026-11-25): count-only readers, so their own event is a firing in the report's detectors
+    '--loop-onset': ('a firing of a loop-onset reader (no_new_fact, recheck_true, algorithm_end, token_run)',
+                     lambda rs, rep, d, t: _fires(rep, ('no_new_fact', 'recheck_true', 'algorithm_end', 'token_run'))),
+    '--sandbox-gate': ('a firing of the sandbox gate', lambda rs, rep, d, t: _fires(rep, ('sandbox_gate',))),
+    '--exact-score': ('a record scored by the exact scorer (`exact` on the record)',
+                      lambda rs, rep, d, t: sum(1 for r in rs if r.get('exact'))),
 }
+
+
+def _fires(rep, names):
+    """Fires of these stream detectors in report.json's detectors (rows `stream <name> (--stream-detect)`)."""
+    rows = rep.get('detectors') or {}
+    return sum(int((rows.get(f'stream {n} (--stream-detect)') or {}).get('fires') or 0) for n in names)
 
 
 def flag_key(word):
@@ -273,6 +287,8 @@ def main(argv=None, run_fn=None):
         record('b1 shim harness', *(('warning', b1[1]) if b1[0] == 'skipped' else b1))
         if b1[0] == 'skipped':
             skipped.append('b1 shim harness')
+        c8 = PF.step_queued_in_flight(args.tok, out / 'c8-in-flight')   # 8 answers in flight: queued plans applied, seq 0 in time
+        record('c8 queued plans, 8 in flight', *c8[:2])
 
     sets = SMOKE.gate_flag_sets()
     base_flags = sets[0][1]

@@ -35,9 +35,11 @@ import struct
 import argparse
 import hashlib
 import json
+import os
 import socket
 import sys
 import threading
+import time
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -45,7 +47,7 @@ from pathlib import Path
 
 class Channel:
     """The shim's one connection to the MIP service (connect at the first request with a mip_id; plans keyed by (slot, seq))."""
-    def __init__(self, where, wait_ms):
+    def __init__(self, where, wait_ms, timing=None):
         self.where, self.wait_ms = where, wait_ms
         self.cv = threading.Condition()
         self.sock, self.ok, self.plans = None, False, {}
@@ -54,6 +56,10 @@ class Channel:
         self.send_lock = threading.Lock()
         self.connect_lock = threading.Lock()
         self.misses = self.closed = 0
+        # --timing FILE: one JSON line per plan waited for: seq, the wait in ms, whether it came in time (a measurement; every message
+        # also carries `ts`, the send time, which the service reads under MIP_CHANNEL_TIMING)
+        self.timing = open(timing, 'a', encoding='utf-8') if timing else None
+        self.timing_lock = threading.Lock()
 
     def ensure(self):
         # one connection: the first requests of several answers arrive together, and without this lock each opened its own (two
@@ -102,6 +108,7 @@ class Channel:
         print('mip-channel: the service closed the connection; requests go on unsteered', flush=True)
 
     def send(self, m):
+        m['ts'] = time.time()
         with self.send_lock:
             try:
                 self.sock.sendall((json.dumps(m, separators=(',', ':')) + '\n').encode('utf-8'))
@@ -110,9 +117,16 @@ class Channel:
                     self.ok = False
 
     def take(self, slot, seq):
+        began = time.perf_counter()
         with self.cv:
             self.cv.wait_for(lambda: (slot, seq) in self.plans or not self.ok, timeout=self.wait_ms / 1000)
             m = self.plans.pop((slot, seq), None)
+        if self.timing is not None:
+            with self.timing_lock:
+                self.timing.write(json.dumps(dict(seq=seq, wait_ms=round((time.perf_counter() - began) * 1000, 3), got=m is not None,
+                                                  dag=bool(m and m.get('dag')))) + '\n')
+                self.timing.flush()
+        with self.cv:
             if m is None:
                 self.misses += 1
                 print(f'mip-channel: no plan for slot {slot} seq {seq} in {self.wait_ms} ms ({self.misses} missed)', flush=True)
@@ -128,7 +142,13 @@ class Shim:
         self.plan, self.think_closed = None, False
         self.sig = [x for x in signals if x != 'router' or moe]   # the router only on a mixture of experts
         self.moe, self.n_tok, self.cand_seq, self.plan_seq, self.cand_allowed = moe, 0, None, -1, None
-        op = dict(t='open', mip_id=mip_id, slot=slot, prompt=prompt, probs=probs, caps=['bias', 'dag_bias'])
+        # the open names the prompt's length, as the patch does since 2026-11-25; FAKE_OPEN_PROMPT=1 sends the prompt itself, as the
+        # shim did before (a measurement, channel_timing.py: the long open held back every request's first plan)
+        op = dict(t='open', mip_id=mip_id, slot=slot, probs=probs, caps=['bias', 'dag_bias'])
+        if os.environ.get('FAKE_OPEN_PROMPT'):
+            op['prompt'] = prompt
+        else:
+            op['n_prompt'] = len(prompt)
         if self.sig:   # SYNTHETIC signals: keys only when some are on, so the wire without them is the old one
             op['sig'] = self.sig
             if 'tokprob' in self.sig:
@@ -243,9 +263,10 @@ def load_stored(paths, tok, only=()):
 
 
 class Replay:
-    def __init__(self, tok, stored, channel, slots=4, probs=8, signals=(), moe=None):
+    def __init__(self, tok, stored, channel, slots=4, probs=8, signals=(), moe=None, tok_ms=0.0):
         self.tok, self.stored, self.ch, self.probs = tok, stored, channel, probs
         self.signals, self.moe = tuple(signals), moe
+        self.tok_ms = tok_ms   # --tok-ms: each answer's tokens paced this far apart, as a server decoding at 1000 / tok_ms tok/s per slot
         self.im_end = tok.convert_tokens_to_ids('<|im_end|>')
         self.state, self.lock = {}, threading.Lock()
         self.slots, self.slot_cv = list(range(slots)), threading.Condition()
@@ -264,6 +285,8 @@ class Replay:
         mip_id = body.get('mip_id') or ''
         with self.lock:
             self.requests += 1
+            sid = self.requests   # the shim's slot id: one per request, as the patch's next_slot++ (a pool index would let a late
+            # plan for (slot, seq) be taken by the next request on that pool slot)
             head = tok.decode(prompt[:2048])
             key = mip_id.rsplit('#', 1)[0] if mip_id else head
             st = self.state.get(key)
@@ -279,7 +302,7 @@ class Replay:
             self.slot_cv.wait_for(lambda: self.slots)
             slot = self.slots.pop(0)
         try:
-            shim = Shim(self.ch, mip_id, slot, prompt, self.probs, self.signals, self.moe) if mip_id and self.ch.ensure() else None
+            shim = Shim(self.ch, mip_id, sid, prompt, self.probs, self.signals, self.moe) if mip_id and self.ch.ensure() else None
             new, stop_type, word = [], 'limit', ''
             while most < 0 or len(new) < most:
                 want = st['out'][min(st['cursor'], len(st['out']) - 1)]
@@ -290,6 +313,8 @@ class Replay:
                 if t == want:
                     st['cursor'] += 1
                 new.append(t)
+                if self.tok_ms:
+                    time.sleep(self.tok_ms / 1000)
                 if shim:
                     shim.accept(t, st['out'][st['cursor']:st['cursor'] + 3])
                 if t == self.im_end:
@@ -355,6 +380,8 @@ def main(argv=None):
     ap.add_argument('--wait-ms', type=int, default=50)
     ap.add_argument('--probs', type=int, default=8)
     ap.add_argument('--slots', type=int, default=4)
+    ap.add_argument('--tok-ms', type=float, default=0.0, help='pace each answer\'s tokens this far apart (0: as fast as the CPU goes)')
+    ap.add_argument('--timing', default='', help='write every plan wait (seq, ms, in time or not) to this JSON-lines file')
     ap.add_argument('--signals', default='', help='SYNTHETIC engine signals to send: tokprob,cand,draft,router (none by default)')
     ap.add_argument('--moe', default='', help='LAYERS,EXPERTS,K: act as a mixture-of-experts model (the router is offered only then)')
     args = ap.parse_args(argv)
@@ -363,8 +390,8 @@ def main(argv=None):
     if not stored:
         raise SystemExit('no stored answers')
     moe = tuple(int(x) for x in args.moe.split(',')) if args.moe else None
-    replay = Replay(tok, stored, Channel(args.channel, args.wait_ms), slots=args.slots, probs=args.probs,
-                    signals=[x for x in args.signals.split(',') if x], moe=moe)
+    replay = Replay(tok, stored, Channel(args.channel, args.wait_ms, timing=args.timing or None), slots=args.slots, probs=args.probs,
+                    signals=[x for x in args.signals.split(',') if x], moe=moe, tok_ms=args.tok_ms)
     httpd = serve(replay, args.port)
     print(f'fake llama-server on {args.port}, {len(stored)} stored answers, channel {args.channel}', flush=True)
     httpd.serve_forever()
