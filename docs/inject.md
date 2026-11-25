@@ -32,7 +32,7 @@ decode loop, as token ids, between MTP draft windows.
 | [Latent output path](#latent-output-path-output-mapper) | A learned mapper adds the result to the head input instead of writing text | Strata engine, diagnostic build | no | functional checks only | engine only |
 | [Closed-equation steering (D8) and its policy](#closed-equation-steering-and-the-repeating-decimal-built-2026-11-25-not-wired) | A false closed equation with one fixed number (division algorithm, factor pair, factorization) has one right completion; the policy acts only where the slip changes what follows | tir4b, not wired | no | 144 stored answers: 829 false lines, 2 acts, both values right | built, tested on generated cases and stored answers, not wired; no live result |
 | [Repeating decimal (I2)](#closed-equation-steering-and-the-repeating-decimal-built-2026-11-25-not-wired) | The pre-period, the repetend and the period of a quotient, in four notations, as a value software computes | tir4b, not wired | no | 144 stored answers: 3 acts within the bound | built, tested on generated cases and stored answers, not wired; no live result |
-| [Two evaluators (I9), `--two-evaluators`](#two-evaluators-i9---two-evaluators-built-2026-11-25-off) | Every value MIP is about to put or steer is computed again by a second evaluator written apart, and used only where the two agree; a disagreement is refused and counted | tir4b + planner + stream readers | no | 25,749 stored puts: lenient refuses 11, strict 25; no stored value the two agree on is wrong (sympy) | built, replayed, off (queued) |
+| [Two evaluators (I9), `--two-evaluators`](#two-evaluators-i9---two-evaluators-built-2026-11-25-off) | Every value MIP is about to put or steer is computed again by a second evaluator written apart, and used only where the two agree; a disagreement is refused and counted | tir4b + planner + stream readers | no | 25,749 stored puts: lenient refuses 11 (all already refused by the first readers), strict 25; no stored value the two agree on is wrong (sympy) | built, replayed, off (queued) |
 | [Probabilities with an ask, the soft bias](#probabilities-with-every-ask-and-the-soft-bias-built-2026-11-25-not-in-a-server) | The shim sends the top tokens and their probabilities with an ask; a plan may boost tokens without banning others | llama.cpp shim + service | no | tested against a fake shim and a native harness of the shim's C++ (5 of 5) | built, tested, never built into llama-server; no live result |
 
 ## Inline put, General Style
@@ -321,32 +321,39 @@ development rows (144 answers, **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**) w
 and is used only where the two agree. Its reading is strict: `^` binds tightest (right to left), then the sign, then `*` and `/`
 strictly left to right (`a / b \times 10^k` is (a/b) x 10^k), then `+` and `-`; it also reads `\binom`, `C(n, k)`, `P(n, k)`, `\gcd`,
 `\operatorname{lcm}`, `X \pmod{m}`, `a mod m` where a and m are each one unit, and `\sin`, `\cos`, `\tan`, `\cot` in radians unless the
-angle carries a degree sign. What it does not read (an implicit product after a division, a factorial after a power, `%`, `e`
-notation, `a + b mod m`, a letter) is "not read", never a guess.
+angle carries a degree sign. What has two readings or is outside it is "not read", never a guess: an implicit product after a
+division, a factorial after a power, `n!!` (double factorial or (n!)!), `\pi(n)` (a product or the prime-counting function), an integer
+before `\frac{p}{q}` (a mixed number or a product), `\left(\frac{p}{q}\right)` with q odd >= 3 (a fraction or the Legendre symbol), `%`,
+`e` notation, `a + b mod m`, a letter. A comma after a decimal point is never a group separator (`0.51,234` is two numbers).
 
 **Two policies, both off by default.** `--two-evaluators` (lenient): a value is refused only where the two evaluators give different
 values. `--two-evaluators strict`: a value is also refused where the second evaluator does not read the notation. A refusal is counted
 under the mechanism (`report.json` `detectors`: `declined: two evaluators differ`, `declined: second evaluator does not read it
-(strict)`) and recorded as an event `two evaluators refused`. With the flag off nothing is read: the stream detectors' and the readers' replays are byte-identical with the code before, and the planner gives the same 25,265 plans by count (its byte comparison was not rerun).
+(strict)`) and recorded as an event `two evaluators refused`. With the flag off nothing is read: against `cuda-mathbackend` 816ecd2 the
+stream detectors' and the readers' replays are byte-identical, and the planner's differs in one line, the `\sin(45)` plan below.
 
 **Where it guards.** The `=` reader (text put and channel plan, and through it the relation word put), `--approx-put` (the value must
 be within half a unit of the 10th significant digit), `--question-value` (the question's value against the question's expression),
-the fixed-question line, `--relation-put`'s `\equiv` residue, `--suppress-wrong`'s soft value, `--closed-equation` (the corrected
-unit must be a true equation; checked where the step back is found, before any cut), `--algorithm-track`'s fact and step number
-(`N = d q + r`, 0 <= r < d), and `--factor-fact` under the channel. Not guarded: the repeating notations `--repetend` adds to a
-guarded value (the second evaluator does not read `\overline`), the text-mode-only puts outside the General Style arms (the
-text-mode question line, `--loop-value`, `--whole-hint`'s line, `--check-hand`, `--hand-off`, `--logit-value`), and the withdrawn
-`--exact-answer` / test-only `--verified-close`.
+the fixed-question line and `--closing-line` (both read through `fixed_line`), `--relation-put`'s `\equiv` residue,
+`--suppress-wrong`'s soft value, `--closed-equation` (the corrected unit must be a true equation; checked where the step back is
+found, before any cut), `--algorithm-track`'s fact and step number (`N = d q + r`, 0 <= r < d), and `--factor-fact` under the
+channel. Not guarded: the repeating notations `--repetend` adds to a guarded value (the second evaluator does not read `\overline`),
+the text-mode-only puts outside the General Style arms (the text-mode question line, `--loop-value`, `--whole-hint`'s line,
+`--check-hand`, `--hand-off`, `--logit-value`), and the withdrawn `--exact-answer` / test-only `--verified-close`.
+
+**A first-reader fault it found.** The `=` reader read an angle with no degree sign and no pi in degrees when the text works in
+degrees, and put `\sin(45)` as `\frac{\sqrt{2}}{2}`; such an angle has two readings, and `--approx-put` already refused it. The `=`
+reader now refuses it too (`\sin 45^\circ` and `\sin(\pi/4)` are still read); on the 144 stored answers 1 plan changes, to refused.
 
 **Replay** (`scripts/pc/two_eval_replay.py`; 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer, every stored put in `results/**/records.json`,
 development rows): of 25,749 stored values the two agree on 25,724, differ on 11, the second does not read 14. Lenient refuses 11:
-10 are `a / b \times 10^k` read as one scientific number (two readings; today's readers already refuse them since C6), 1 is
-`\sin(45)` steered as `\frac{\sqrt{2}}{2}` where the text works in degrees (two readings, radians or degrees; today's `=` reader still
-puts it). Strict refuses 14 more: `1\%` (7), `4.18e9 / 5.93e4` (3), `4!/3!1!`, `10^{0.12963}`, a `vmatrix`, a value spelled with
-`\approx`. The 25,724 agreed values were checked a third way (sympy from a plain-text translation, scratch only): 25,708 right, 16 not
-read by it and right by hand; no wrong value passes both. Through the planner on the 144 stored answers of `results/token-channel`
-(same build): 25,265 plans, lenient removes 1 (`\sin(45)`), strict 15, no plan changed otherwise; the readers' replay
-(`reader_wire_replay.py --two-evaluators`: 2 closed-equation acts, 48 tracker facts, 40 step numbers) is unchanged under both. One check costs 0.04 ms (median 0.03, p99 0.2) on this PC's CPU.
+10 are `a / b \times 10^k` read as one scientific number, 1 is the `\sin(45)` above; all have two readings, and today's first readers
+refuse all 11 already. Strict refuses 14 more: `1\%` (7), `4.18e9 / 5.93e4` (3), `4!/3!1!`, `10^{0.12963}`, a `vmatrix`, a value
+spelled with `\approx`. The 25,724 agreed values were checked a third way (sympy from a plain-text translation, scratch only): 25,708
+right, 16 not read by it and right by hand; no wrong value passes both. Through the planner on the 144 stored answers of
+`results/token-channel` (same build): 25,264 plans, lenient removes 0, strict 14, no plan changed otherwise; the readers' replay
+(`reader_wire_replay.py --two-evaluators`: 2 closed-equation acts, 48 tracker facts, 40 step numbers) is unchanged under both. One
+check costs 0.02 ms (mean 0.024, p99 0.09) on this PC's CPU.
 
 ## Re-check hold-down
 
