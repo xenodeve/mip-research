@@ -853,7 +853,7 @@ _VULGAR = {'½': '(1/2)', '⅓': '(1/3)', '⅔': '(2/3)', '¼': '(1/4)', '¾': '
 _PRIME_COUNT = re.compile(r'^\s*(?:\\pi|π)\s*(?:\\left\s*)?\(\s*[^()]+\s*(?:\\right\s*)?\)\s*$')
 
 
-MOST_BARS = 10
+MOST_BARS = 10   # plain bars paired by enumeration: 2^10 = 1,024 parses at most; a cost bound fixed before the replay (C8); past it, refused
 
 
 def _bar_pairings(tokens):

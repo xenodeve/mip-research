@@ -5,7 +5,7 @@ An expression whose parses give more than one value has two readings, and no val
 `\\left(\\frac{3}{5}\\right)`) are found here by enumeration: the grammar is permissive, and at every place where the notation itself allows two
 readings the parser forks. Each fork is named (`READINGS`), so a two-valued expression says which notation made it so.
 
-This module shares no code with `mathexpr`, `exactexpr` or `value_audit2`: it is what they are compared against. Standard library only.
+This module shares no code with `mathexpr`, `exactexpr` or `second_eval`: it is what they are compared against. Standard library only.
 
 How it works. The parser is an ordinary recursive descent that asks `choose(tag, options)` at each fork. The enumerator runs it once per
 sequence of choices (an odometer over the choices actually met), so every parse is produced exactly once. A convention a text uses once
@@ -74,8 +74,23 @@ READINGS = {
     'two slashes': (('left to right', 'right to left'), 'convention', '`1/2/3` is 1/6 or 3/2'),
 }
 
+# Bounds. Every one is a cost bound fixed when the module was written, before any differential or stored data was read; none was tuned
+# on results. Past a bound a reading is "not held" (status 'undecided'), never given a value, so a bound can only lose reach, never
+# make a wrong value. Source of each number:
+#   MOST_RUNS 4096      parses per expression: 2^12, twelve binary forks in one expression; past that the enumeration is the cost
+#   MOST_BITS 4000      bits in a coefficient (about 1,200 digits): cost of Fraction arithmetic; mathexpr.LIMIT is 10^40, far below
+#   MOST_TERMS 64       terms of a value: 2^6, a product of six two-term sums; cost of the term-by-term product
+#   MOST_FACTORIAL 400  400! has about 2,900 bits, inside MOST_BITS
+#   MOST_FACTOR 10^12   a cofactor left after trial division to 10^6 is prime when below (10^6)^2 = 10^12 (mathematics)
+#   10^30 (in _factor)  numbers past it are not factored (trial division to 10^6 cannot finish them): cost
+#   64 (power of a sum) multiplications of a multi-term value: cost, as MOST_TERMS
+#   400 (e notation)    |k| in `2e-k`: 10^400 is past MOST_BITS
+#   10^6 (prime count)  the sieve's length: cost (about 1 MB)
+#   2000 (\binom)       n in a binomial: cost
+#   1e-9 (same())       relative gap a double must show to prove two tagged values different; double rounding over a few operations is
+#                       below 1e-12, so the margin is three orders wide (numerics; it never decides an equality)
 MOST_RUNS = 4096
-MOST_BITS = 4000      # a coefficient past 2^4000 is no step of a calculation
+MOST_BITS = 4000
 MOST_TERMS = 64
 MOST_FACTORIAL = 400
 MOST_FACTOR = 10 ** 12

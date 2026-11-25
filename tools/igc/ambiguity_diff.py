@@ -3,8 +3,7 @@
 For every expression the grammar enumerates (systematically up to a small size, then random larger ones with a seed), and for every
 expression MIP evaluated in a stored run (`results/**/records.json`, the events with `expr` and `value`): the grammar's set of values, and
 what each reader does with it: `tools.igc.mathexpr.evaluate`, `tools.igc.exactexpr.evaluate` and the strict second evaluator
-`value_audit2.evaluate2` (today in `scripts/pc/value_audit2.py`; master plan I9 moves it into `tools/igc/`, and the import below then
-moves with it).
+`tools.igc.second_eval.evaluate2` (master plan I9).
 
 Each (expression, reader) falls in one class:
   fine                 the grammar gives one value and the reader computes it
@@ -18,7 +17,10 @@ Each (expression, reader) falls in one class:
 
 Stored puts are development rows: they find faults, they set no rule.
 
-    python -m tools.igc.ambiguity_diff [--random 20000] [--seed 20261125] [--out results/coverage/2026-11-25-ambiguity]
+    python -m tools.igc.ambiguity_diff [--random 20000] [--seed 20261125] [--out results/coverage/2026-11-25-ambiguity] [--progress P]
+
+The run is resumable: every classified expression is appended to the progress file (default `<out>.progress.jsonl`, removed when the
+report is written); a run stopped and started again reads it and classifies only what is missing.
 """
 import argparse
 import itertools
@@ -36,7 +38,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # --------------------------------------------------------------------------------------------------------------------- the generator
 
-# operands and joins are written from the notation (every piece the grammar has a rule for), not from any set's rows
+# operands and joins are written from the notation (every piece the grammar has a rule for), not from any set's rows. Sizes, all fixed
+# before any result was read, by cost (the run must stay within minutes on one CPU): every wrap of every operand and every join of two
+# operands; two joins over the first 5 of SMALL (5^3 x 18^2 = 40,500); a wrap of a join over 10 x 5 small operands; random depth 4,
+# at most 80 characters, 20,000 expressions, seed 20261125 (the date). No number here was chosen from the run's output.
 OPERANDS = ['2', '3', '6', '12', '0.5', '10^2', '10^{-3}', '(1+2)', '\\frac{1}{2}', '\\frac12', '\\frac123', '\\sqrt{4}', '\\sqrt 12',
             '√2', 'x', '\\pi', 'e', '2!', '3!!', '3%', '|-2|', '\\sin 30', '\\sin 30^\\circ', '\\log 100', '\\ln 1', '2e-3', '1,234',
             '1 000', '0.333...', '\\left(\\frac{3}{5}\\right)', '\\binom{4}{2}', '2^3']
@@ -108,9 +113,7 @@ def random_set(n, seed):
 
 def _readers():
     sys.path.insert(0, str(ROOT))
-    sys.path.insert(0, str(ROOT / 'scripts' / 'pc'))   # value_audit2: moves into tools/igc/ with master plan I9
-    from tools.igc import mathexpr, exactexpr
-    import value_audit2
+    from tools.igc import mathexpr, exactexpr, second_eval
 
     def me(text):
         v = mathexpr.evaluate(text)
@@ -128,13 +131,13 @@ def _readers():
 
     def v2(text):
         try:
-            v = value_audit2.evaluate2(text)
-        except value_audit2.Irrational:
+            v = second_eval.evaluate2(text)
+        except second_eval.Irrational:
             try:
-                return ('numeric', float(value_audit2._evn(value_audit2.parse(text))))
+                return ('numeric', float(second_eval._evn(second_eval.parse(text))))
             except Exception as e:   # noqa: BLE001
                 return ('refused', type(e).__name__)
-        except value_audit2.NotChecked as e:
+        except second_eval.NotRead as e:
             return ('refused', str(e))
         except (ZeroDivisionError, OverflowError, RecursionError, ValueError) as e:
             return ('refused', type(e).__name__)
@@ -142,7 +145,7 @@ def _readers():
             return ('value', tuple(A.Num.of(x) for x in v))
         return ('value', A.Num.of(v))
 
-    return {'mathexpr': me, 'exactexpr': ex, 'value_audit2': v2}
+    return {'mathexpr': me, 'exactexpr': ex, 'second_eval': v2}
 
 
 def _match(got, v):
@@ -227,8 +230,46 @@ def _shown(got):
     return kind + (f' ({x})' if x else '')
 
 
-def run(exprs, readers):
-    cache = {}
+def record(text, readers):
+    """one expression, classified, as a JSON-able record (what the aggregation and the progress file hold)"""
+    an, res = classify(text, readers, {})
+    vals = [A.show(v) for v in an.values]
+    rec = {'t': text, 'st': an.status, 'vals': vals, 'pats': an.patterns, 'disp': an.disputed, 'why': an.why[:60],
+           'kind': _value_kind(an.values[0]) if an.status == 'one' else '', 'feat': features(text), 'r': {}}
+    for r, (cls, got, detail) in res.items():
+        rec['r'][r] = [cls, _shown(got), detail.get('which', [])]
+    return rec
+
+
+def run(exprs, readers, progress=None):
+    done = {}
+    if progress and Path(progress).exists():
+        for line in Path(progress).read_text(encoding='utf-8').splitlines():
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue   # a line cut by a stop
+            if set(rec['r']) == set(readers):
+                done[rec['t']] = rec
+    fh = open(progress, 'a', encoding='utf-8') if progress else None
+    recs = []
+    try:
+        for n, (text, form) in enumerate(exprs):
+            rec = done.get(text)
+            if rec is None:
+                rec = record(text, readers)
+                if fh:
+                    fh.write(json.dumps(rec, ensure_ascii=False) + '\n')
+                    if n % 200 == 0:
+                        fh.flush()
+            recs.append(rec)
+    finally:
+        if fh:
+            fh.close()
+    return aggregate(recs, readers)
+
+
+def aggregate(recs, readers):
     tally = {r: Counter() for r in readers}
     faults = {r: defaultdict(list) for r in readers}       # (disputed, patterns) -> examples
     lost = {r: Counter() for r in readers}
@@ -238,28 +279,28 @@ def run(exprs, readers):
     outside_ex = {r: {} for r in readers}
     grammar = Counter()
     many_patterns = Counter()
-    for text, form in exprs:
-        an, res = classify(text, readers, cache)
-        grammar[an.status] += 1
-        if an.status == 'many':
-            many_patterns[(an.disputed, tuple(an.patterns))] += 1
-        for r, (cls, got, detail) in res.items():
+    for rec in recs:
+        text = rec['t']
+        grammar[rec['st']] += 1
+        if rec['st'] == 'many':
+            many_patterns[(rec['disp'], tuple(rec['pats']))] += 1
+        for r in readers:
+            cls, got, which = rec['r'][r]
             tally[r][cls] += 1
             if cls == 'two readings':
-                faults[r][(detail['disputed'], tuple(detail['patterns']))].append(
-                    (text, _shown(got), [A.show(v) for v in an.values], detail['which']))
+                faults[r][(rec['disp'], tuple(rec['pats']))].append((text, got, rec['vals'], which))
             elif cls == 'lost reach':
-                key = (detail['kind'], features(text))
+                key = (rec['kind'], rec['feat'])
                 lost[r][key] += 1
-                lost_ex[r].setdefault(key, (text, A.show(an.values[0])))
+                lost_ex[r].setdefault(key, (text, rec['vals'][0]))
             elif cls == 'differs':
-                differs[r].append((text, _shown(got), A.show(an.values[0])))
+                differs[r].append((text, got, rec['vals'][0]))
             elif cls in ('outside, computed', 'undecided, computed'):
-                key = (cls, features(text), an.why[:60])
+                key = (cls, rec['feat'], rec['why'])
                 outside[r][key] += 1
-                outside_ex[r].setdefault(key, (text, _shown(got)))
+                outside_ex[r].setdefault(key, (text, got))
     return {'grammar': grammar, 'tally': tally, 'faults': faults, 'lost': lost, 'lost_ex': lost_ex, 'differs': differs,
-            'outside': outside, 'outside_ex': outside_ex, 'many_patterns': many_patterns, 'cache': cache}
+            'outside': outside, 'outside_ex': outside_ex, 'many_patterns': many_patterns}
 
 
 def stored_events():
@@ -273,8 +314,15 @@ def stored_events():
     return out
 
 
+def family(rid):
+    """a question's family: its id without the last `-part` (`dm_div_big-2783` -> `dm_div_big`, `stdmath-fbf10ed4` -> `stdmath`)"""
+    return str(rid).rsplit('-', 1)[0]
+
+
 def stored_census(readers):
     evs = stored_events()
+    questions = {(rel.split('/')[1] if '/' in rel else rel, rid) for rel, rid, _, _, _ in evs}
+    qs_by_pattern = defaultdict(set)
     cache = {}
     st = Counter()
     by_pattern = Counter()
@@ -292,6 +340,7 @@ def stored_census(readers):
             continue
         key = (an.disputed, tuple(an.patterns))
         by_pattern[key] += 1
+        qs_by_pattern[key].add(rid)
         by_file[rel] += 1
         # which reading the put took: the value the record wrote, read by the grammar too
         pv = A.analyse(str(e['value']).split('\\equiv')[0]) if e.get('value') is not None else None
@@ -302,8 +351,11 @@ def stored_census(readers):
         put_vs[(key, which)] += 1
         by_pattern_ex.setdefault(key, (rel, rid, sample, right, e.get('kind'), text, e['value'], [A.show(v) for v in an.values]))
     distinct = Counter(an.status for an in cache.values())
+    many_q = set().union(*qs_by_pattern.values()) if qs_by_pattern else set()
     return {'events': len(evs), 'status': st, 'distinct': distinct, 'by_pattern': by_pattern, 'by_pattern_ex': by_pattern_ex,
-            'by_file': by_file, 'put_vs': put_vs}
+            'by_file': by_file, 'put_vs': put_vs, 'questions': len({rid for _, rid in questions}),
+            'families': sorted({family(rid) for _, rid in questions}), 'qs_by_pattern': {k: sorted(v) for k, v in qs_by_pattern.items()},
+            'many_questions': sorted(many_q), 'many_families': sorted({family(q) for q in many_q})}
 
 
 # --------------------------------------------------------------------------------------------------------------------- the report
@@ -378,9 +430,8 @@ def report(gen, res, sres, stored, readers, meta):
     say('')
     say(f"Run {meta['date']} on branch `{meta['branch']}` at `{meta['commit']}`, CPU only, {meta['seconds']:.0f} s. "
         'Generated by `python -m tools.igc.ambiguity_diff`; the grammar is `tools/igc/ambiguity.py`. Readers: `mathexpr.evaluate`, '
-        '`exactexpr.evaluate` (degrees and Euler\'s e off, as at a put), `value_audit2.evaluate2` (the strict second evaluator, '
-        'today in `scripts/pc/`, moving into `tools/igc/` with I9; where it reads a root or pi it compares in 60 digits, '
-        'and here that value is matched to the grammar\'s in double precision).')
+        '`exactexpr.evaluate` (degrees and Euler\'s e off, as at a put), `second_eval.evaluate2` (the strict second evaluator of I9; '
+        'where it reads a root or pi it compares in 60 digits, and here that value is matched to the grammar\'s in double precision).')
     say('')
     say(f"Expressions: {meta['n_sys']} systematic (every wrap of every operand, every join of two operands, two joins of three "
         f"small operands, a wrap of a join) and {meta['n_rand']} random (seed {meta['seed']}, depth 4, at most 80 characters); "
@@ -400,14 +451,17 @@ def report(gen, res, sres, stored, readers, meta):
     say('')
     s = stored
     say(f"{s['events']} events with `expr` and `value` in `results/**/records.json` ({sum(s['distinct'].values())} distinct "
-        f"expressions). The grammar: " + ', '.join(f'{k} {v}' for k, v in s['status'].most_common()) + '.')
+        f"expressions), from **{s['questions']} distinct questions in {len(s['families'])} families** "
+        f"({', '.join(s['families'])}). The grammar: " + ', '.join(f'{k} {v}' for k, v in s['status'].most_common())
+        + f". The events on an expression with two or more values come from {len(s['many_questions'])} questions in "
+        f"{len(s['many_families'])} families ({', '.join(s['many_families'])}).")
     say('')
-    say('| pattern | events | the put took | example (file, id, kind) | expression | put | readings |')
-    say('|---|---|---|---|---|---|---|')
+    say('| pattern | events | questions | the put took | example (file, id, kind) | expression | put | readings |')
+    say('|---|---|---|---|---|---|---|---|')
     for key, n in s['by_pattern'].most_common():
         ex = s['by_pattern_ex'][key]
         took = ', '.join(f'{w} {c}' for (k2, w), c in s['put_vs'].items() if k2 == key)
-        say(f"| {_pat(key)} | {n} | {took} | {ex[0]} {ex[1]}#{ex[2]} ({ex[4]}, answer {'right' if ex[3] else 'wrong'}) | "
+        say(f"| {_pat(key)} | {n} | {len(s['qs_by_pattern'][key])} | {took} | {ex[0]} {ex[1]}#{ex[2]} ({ex[4]}, answer {'right' if ex[3] else 'wrong'}) | "
             f"`{ex[5]}` | {ex[6]} | {'; '.join(ex[7])} |")
     say('')
     return '\n'.join(L) + '\n'
@@ -431,10 +485,13 @@ def to_json(gen, res, sres, stored, readers, meta):
 
     out = {'meta': meta, 'generated': _res_json(res, readers), 'stored_expressions': _res_json(sres, readers),
            'many_patterns': keyed(res['many_patterns'])[:300],   # the 300 most frequent fork sets
-           'stored': {'events': stored['events'], 'status': dict(stored['status']), 'distinct': dict(stored['distinct']),
+           'stored': {'events': stored['events'], 'questions': stored['questions'], 'families': stored['families'],
+                      'many_questions': stored['many_questions'], 'many_families': stored['many_families'],
+                      'status': dict(stored['status']), 'distinct': dict(stored['distinct']),
                       'by_pattern': [{'disputed': k[0], 'patterns': list(k[1]), 'events': n,
                                       'example': {'file': ex[0], 'id': ex[1], 'sample': ex[2], 'right': ex[3], 'kind': ex[4], 'expr': ex[5],
                                                   'value': ex[6], 'readings': ex[7]},
+                                      'questions': stored['qs_by_pattern'][k],
                                       'put_took': {w: c for (k2, w), c in stored['put_vs'].items() if k2 == k}}
                                      for k, n in stored['by_pattern'].most_common() for ex in [stored['by_pattern_ex'][k]]],
                       'by_file': dict(stored['by_file'])}}
@@ -447,17 +504,19 @@ def main():
     ap.add_argument('--random', type=int, default=20000)
     ap.add_argument('--seed', type=int, default=20261125)
     ap.add_argument('--out', default='results/coverage/2026-11-25-ambiguity')
+    ap.add_argument('--progress', help='progress file prefix (default: <out>)')
     args = ap.parse_args()
+    prog = args.progress or str(ROOT / args.out)
     t0 = time.time()
     readers = _readers()
     sysx = systematic()
     rnd = random_set(args.random, args.seed)
     seen = {e for e, _ in sysx}
     gen = sysx + [(e, f) for e, f in rnd if e not in seen]
-    res = run(gen, readers)
+    res = run(gen, readers, prog + '.progress.jsonl')
     stored = stored_census(readers)
     sexprs = sorted({e['expr'] for _, _, _, _, e in stored_events()})
-    sres = run([(e, 'stored') for e in sexprs], readers)
+    sres = run([(e, 'stored') for e in sexprs], readers, prog + '.stored-progress.jsonl')
     git = lambda *a: subprocess.run(['git', *a], cwd=ROOT, capture_output=True, text=True).stdout.strip()   # noqa: E731
     meta = {'date': time.strftime('%Y-%m-%d'), 'branch': git('rev-parse', '--abbrev-ref', 'HEAD'), 'commit': git('rev-parse', '--short', 'HEAD'),
             'seconds': time.time() - t0, 'n_sys': len(sysx), 'n_rand': len(rnd), 'seed': args.seed}
@@ -465,6 +524,8 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     Path(str(out) + '.md').write_text(report(gen, res, sres, stored, list(readers), meta), encoding='utf-8')
     Path(str(out) + '.json').write_text(to_json(gen, res, sres, stored, list(readers), meta), encoding='utf-8')
+    for suffix in ('.progress.jsonl', '.stored-progress.jsonl'):
+        Path(prog + suffix).unlink(missing_ok=True)
     print(f"{len(gen)} expressions, {meta['seconds']:.0f} s; grammar {dict(res['grammar'])}")
     for r in readers:
         print(r, dict(res['tally'][r]))
