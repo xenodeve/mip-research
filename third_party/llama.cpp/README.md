@@ -24,7 +24,7 @@ shim against an old service both run as before.
 | Message | Fields | Since |
 |---|---|---|
 | service -> shim `hello` | `triggers`, `think_close`, `number_start` | phase 1 |
-| shim -> service `open` | `mip_id`, `slot`, `prompt`; **`probs`** (k, the shim's `MIP_CHANNEL_PROBS`, default 8, 0 = off), **`caps`** (what the shim can apply: `["bias","dag_bias"]`) | probs, caps: 2026-11-25 |
+| shim -> service `open` | `mip_id`, `slot`, **`n_prompt`** (the prompt's length; until 2026-11-25 the prompt itself, which the service never read: a long answer made the open about 150 kB, and the service reads the open before the request's seq 0 ask, preflight c8); **`probs`** (k, the shim's `MIP_CHANNEL_PROBS`, default 8, 0 = off), **`caps`** (what the shim can apply: `["bias","dag_bias"]`) | probs, caps: 2026-11-25 |
 | shim -> service `tok`, `ask` | as before | phase 1 |
 | shim -> service **`dist`** | `slot`, `seq`, `top`: `[[id, p], ...]`, the k most probable tokens, highest first | 2026-11-25 |
 | service -> shim `plan` | `slot`, `seq`, `dag`, `after_ban`, `soft`; **`bias`** (`[[[id, b], ...] per step]`), **`dag_bias`** (b > 0), **`back`** (n) | bias, dag_bias, back: 2026-11-25 |

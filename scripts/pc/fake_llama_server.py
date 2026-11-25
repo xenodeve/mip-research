@@ -142,7 +142,13 @@ class Shim:
         self.plan, self.think_closed = None, False
         self.sig = [x for x in signals if x != 'router' or moe]   # the router only on a mixture of experts
         self.moe, self.n_tok, self.cand_seq, self.plan_seq, self.cand_allowed = moe, 0, None, -1, None
-        op = dict(t='open', mip_id=mip_id, slot=slot, prompt=prompt, probs=probs, caps=['bias', 'dag_bias'])
+        # the open names the prompt's length, as the patch does since 2026-11-25; FAKE_OPEN_PROMPT=1 sends the prompt itself, as the
+        # shim did before (a measurement, channel_timing.py: the long open held back every request's first plan)
+        op = dict(t='open', mip_id=mip_id, slot=slot, probs=probs, caps=['bias', 'dag_bias'])
+        if os.environ.get('FAKE_OPEN_PROMPT'):
+            op['prompt'] = prompt
+        else:
+            op['n_prompt'] = len(prompt)
         if self.sig:   # SYNTHETIC signals: keys only when some are on, so the wire without them is the old one
             op['sig'] = self.sig
             if 'tokprob' in self.sig:
