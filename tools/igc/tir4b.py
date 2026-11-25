@@ -2360,7 +2360,7 @@ def stream_flags(args):
         raise SystemExit('--unified-detect is a stream detector: it needs --stream-detect')
     if getattr(args, 'glued_equals', False) and not (args.channel and args.inline_calc):
         raise SystemExit('--glued-equals adds triggers of the token channel\'s `=` reader: it needs --channel and --inline-calc')
-    for flag in ('closed_equation', 'algorithm_track'):
+    for flag in ('closed_equation', 'algorithm_track', 'loop_onset'):
         if getattr(args, flag, False) and not getattr(args, 'stream_detect', False):
             raise SystemExit(f'--{flag.replace("_", "-")} is a reader on the token stream: it needs --channel --stream-detect')
     if getattr(args, 'repetend', False) and not (args.channel and args.inline_calc):
@@ -2401,6 +2401,9 @@ def stream_service(args, service, ids, tok):
         if args.unified_detect:
             ds.append(UnifiedWatch(ids.equals, mathbackend=r.arm.mathbackend, style=r.arm.inline_style))
         ds += readers(r, closed=closed, track=track)
+        if getattr(args, 'loop_onset', False):   # the loop detection study's detectors, count-only (tools/igc/loop_onset.py)
+            from tools.igc.loop_onset import detectors as onset_detectors
+            ds += onset_detectors(r.row.get('question', ''))
         if args.stream_act or acting:
             r.stream_hook = service.take_action
         return Stream(ids.lines, ids.think_close, ds, decode=tok.decode)
@@ -2895,6 +2898,8 @@ def main(argv=None):
                    'at the end of the request (cut back to the line end, the loop handled as on_loop), through the conflict rule (S9)')
     r.add_argument('--unified-detect', action='store_true', help='with --stream-detect: UnifiedDetector read-only at every `=` of the '
                    'thinking (its exact gate against the arm\'s `=` reader; its latent signals counted absent); never acts (D6)')
+    r.add_argument('--loop-onset', action='store_true', help='with --stream-detect: the detectors of the loop detection study, count-only '
+                   '(tools/igc/loop_onset.py: no_new_fact, recheck_true, algorithm_end, token_run); never act, read in the run report')
     r.add_argument('--closed-equation', action='store_true', help='with --stream-detect: at a line end of the thinking, a closed '
                    'equation (`N = d x q + r`, `N / d = q rem r`, a factor pair, a factorization) false under every reading, with one '
                    'number that makes it true and a slip that changes what follows, is stepped back to that number and the right one '
