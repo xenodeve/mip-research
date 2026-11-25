@@ -86,6 +86,11 @@ The rules agents miss most, all in full in `AGENTS.md`:
    **Fix the case the structure allows, never the test set** (2026-11-11): a test set is only a magnifying glass for cases that can
    occur; state the case without the set's wording, build the detector from that statement, test it on wordings and sets it was not
    written from, count distinct questions, and measure on rows it was not built from ([failures](docs/failures.md)).
+3b. **The rule of voice** (developer, 2026-11-26): no intervention reads as someone outside telling the model; every token MIP puts
+   into the stream reads as the model wrote it itself: first person or plain mathematics, in the manner of the answer in hand; never
+   the second person, an instruction, advice, a statement about the model or software, or a tag marking the tokens. Every fixed
+   string a mechanism can put is listed in one place with a test against this rule; a text that breaks it is outside the General
+   Style until rewritten (an outside sentence only as a labelled comparison arm). Full rule in `AGENTS.md`.
 4. **Qwen3.5-4B first,** until the system is settled, then other models.
 4b. **Narrow coverage is still coverage** (2026-11-24): a mechanism that reaches one kind of case is still built, because the
    case occurs in mathematics. Small reach is never the reason to drop it. Build it from the case's statement and report its
