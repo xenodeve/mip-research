@@ -81,7 +81,7 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   is not that step: it moves MIP's interventions to the token for what they can do (act mid-line, lower a wrong value's tokens, steer
   without inserting text); optimising MIP inside the engine for speed stays the next stage.
 - **Steer in the thinking, never in the final answer; no hints** (developer, 2026-11-12, the next step of the General Style, every arm
-  from now on). MIP sees the whole token stream but steers only what its computers make (arithmetic, MathBackend ops, letter counts,
+  from now on). (Amended 2026-11-26, "What software can do at once, software does": software may write the final answer; what stays is the label.) MIP sees the whole token stream but steers only what its computers make (arithmetic, MathBackend ops, letter counts,
   the question's own words), never the model's reasoning (no pressure on re-check words or the choice of method). Steering makes the
   tokens that can still spell the right value, in any tokenization, the most probable. No inserted notes or invitations. (One exception, 2026-11-26: the line that names a path proved false, with its computed reason; below.) The anti-loop
   may take the final answer out of the reasoning when it finds a loop with an answer written: the model's own value, right or wrong;
@@ -129,6 +129,20 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   what to compute, a program, a candidate) and what software gives the model (a value, a verdict of true, false with its reason,
   or unknown, a memory of what was verified that never changes, the moment to act). A mechanism says which exchange it serves
   ([mutual-support plan](docs/plans/2026-11-26-mutual-support-plan.md)).
+- **What software can do at once, software does; who writes the answer is no longer a restriction** (developer, 2026-11-26: "we no
+  longer care whether software writes it: a part software can do at once, which is always faster, needs no reasoning by the LLM,
+  for example a question that comes as `1/2 = ?` or `12 + 32 = ?`; our goal is the merge of software and LLM, which gives the best
+  result; our aim is not only to make the LLM better but to have the two support each other"). So: a question that is one fixed
+  computation software reads exactly may be answered by software at once, with no thinking; a value the model reached in its
+  thinking and software verified exactly against the question may be written as the final answer by software; an answer the
+  model wrote that software proves false may be sent back to the thinking with the reason. This withdraws "nothing writes the
+  final answer for the model", "steer never in the final answer" and the ban on `--exact-answer` as restrictions. What stays
+  (kept by the master agent as the record's honesty, for the developer to strike if not wanted): the result reported is the
+  system's (model + MIP), never called the model's; every answer still carries its class (the model's own, guided by software,
+  written by software, the last split into "the model's verified value" and "software's own computation") as a diagnostic of
+  which part did what, not as a limit; software writes an answer only on an exact reading or an exact check (never on
+  "unknown", never on a notation or a question with two readings, never on a check against the model's own setup alone); a
+  wrong answer written by software is the one finding that stops the mechanism.
 - **A check against the model's own setup is not a check against the question** (developer, 2026-11-26). Software may read the
   lines where the model puts the question into symbols and check what follows against them: such a verdict may name a
   contradiction (with its reason) and may be kept as memory, but it never closes the thinking and is never reported as
@@ -191,7 +205,7 @@ The developer, 2026-11-06 (#19): develop the General Style first, model profiles
 - **A put must be true under every reading of the `=`** (`16807 ≡ 7`, `6 rem 1`, `144.6666...`). The form is chosen by the
   semantics of the notation, never by which form a model wrote most often in a set.
 - **A new rule is justified by mathematics or notation,** never by "this set's model wrote X 70 % of the time".
-- **Never report software's answer as the model's** (developer, 2026-11-11). A mechanism may compute, quote or check, but the
+- **Never report software's answer as the model's** (developer, 2026-11-11). (Amended 2026-11-26, "What software can do at once, software does": software may write the final answer; what stays is the label.) A mechanism may compute, quote or check, but the
   answer is the model's: nothing writes or rewrites the final answer for it. A mechanism that does (`--exact-answer`, withdrawn:
   ERRATA MR-35 to MR-37) stays off, outside every arm, and any number with it is reported as answers software wrote. Count, for
   every arm, the answers whose final value was put by software.

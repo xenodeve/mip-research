@@ -46,6 +46,11 @@ The rules agents miss most, all in full in `AGENTS.md`:
    (2026-11-12; runs set `MIP_EXPR_DEVICE=cuda`).
 3. **The General Style first, no tuning to the test.** A put is true under every reading of the `=`; rules come from mathematics or
    notation, never from a set's frequencies; development sets find bugs, the frozen set measures. The plain value for every model.
+   **What software can do at once, software does** (developer, 2026-11-26; amends the next two sentences): who writes the answer
+   is no longer a restriction: software may answer a fixed computation at once, may write as the final answer a value the model
+   reached and software verified exactly against the question, and may send a false answer back to the thinking with the reason;
+   the reported result is the system's (model + MIP), never called the model's, the class of every answer stays as a diagnostic,
+   and software writes only on an exact reading or check.
    **Never report software's answer as the model's** (2026-11-11): nothing writes the final answer for the model; `--exact-answer`
    is withdrawn (ERRATA MR-35 to MR-37).
    **A fixed computation is software's** (2026-11-12): a question that is one fixed computation in symbols is computed by software and
