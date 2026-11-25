@@ -192,6 +192,14 @@ class Flags(unittest.TestCase):
             seen.clear()
             ig.run_set('base', ['--channel'], args, 'c', Path(d), run_fn=run_fn)
             self.assertNotIn('required', seen)   # every other set keeps the preflight's own requirement
+            # the all-together set holds no route, so it keeps every requirement; the route's own all-together set is exempted
+            sets = dict(ig.SMOKE.gate_flag_sets())
+            seen.clear()
+            ig.run_set('all', sets['all'], args, 'c', Path(d), run_fn=run_fn)
+            self.assertNotIn('required', seen)
+            seen.clear()
+            ig.run_set('all-route', sets['all-route'], args, 'c', Path(d), run_fn=run_fn)
+            self.assertEqual(seen['required'], ('loop close', 'steered value'))
 
     def test_the_system_total(self):
         recs = [dict(events=[dict(kind='exact answer', sub='software_computation')], right=True, text=''),

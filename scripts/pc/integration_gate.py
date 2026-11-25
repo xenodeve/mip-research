@@ -9,7 +9,8 @@ Steps, in order (the preflight's own steps are scripts/pc/preflight.py's functio
                   printed). b1 skipped (no shim harness) stays a warning, listed in the stamp's `skipped`.
  flag sets        tir4b end to end against scripts/pc/fake_llama_server.py on stored answers (GATE_ANSWERS below) for every flag set of
                   scripts/colab/smoke_l4.gate_flag_sets(): the stack (smoke_l4.STACK, the one source of the flags), the stack plus each
-                  smoke_l4.GATE_FLAGS entry alone, and the stack plus all of them together (`--two-evaluators strict`). Each run fails on
+                  smoke_l4.GATE_FLAGS entry alone, and the stack plus all of them together (`--two-evaluators strict`; `all` without
+                  --system-route, `all-route` with it, smoke_l4.ALL_APART). Each run fails on
                   a nonzero exit, a traceback (tir4b's stderr or the fake server's log), `service errors`, a missing record field, or a
                   run that never passed through a loop close, an answer close, a finished steered value and a stream action
                   (preflight.check_run). For each flag, whether its own event occurred (EXERCISE below): `exercised` or `run only`
@@ -106,6 +107,8 @@ def _glued(records, run_dir, tok_json):
 # Required passages a flag removes by what it does, not by a fault (2026-11-26): --system-route answers a fixed computation at once
 # (route (a)), so the stored fixed-computation answers no longer run their thinking, their answer close or their stream actions; the
 # set still fails on a nonzero exit, a traceback, `service errors` or a missing field, and EXERCISE reports the route's own acts.
+# It applies to the sets that hold the flag: `system-route` (the stack plus it) and `all-route`; `all` holds no route (smoke_l4.ALL_APART)
+# and keeps every required passage (reviewed 2026-11-26: the exemption is these two passages, nothing else).
 EXEMPT = {'--system-route': ('answer close', 'stream action')}
 LOOP_DETECTORS = ('early_cycle', 'repeat_cycle', 'line_back')
 EXERCISE = {

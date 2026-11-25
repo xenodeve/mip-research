@@ -66,6 +66,10 @@ GATE_FLAGS = ('--stream-act', '--unified-detect', '--glued-equals', '--closing-l
               '--system-route')   # the developer's ruling of 2026-11-26: software answers what it can at once
 # flags with several values that exclude each other in one run: only the last listed value goes into the all-together set
 ONE_OF = {'--two-evaluators': '--two-evaluators strict', '--wrong-path': '--wrong-path check'}
+# flags kept out of `all` and run in an all-together set of their own (`all-route`, 2026-11-26): --system-route answers the stored
+# fixed-computation answers at once, so inside `all` it would leave the other flags almost nothing to act on and the gate would have
+# to exempt `all` from the answer close and the stream action (integration_gate.EXEMPT); `all` stays strict without it
+ALL_APART = ('--system-route',)
 # Colab session 3's MATH pilot (docs/plans/2026-11-26-colab-session3-plan.md; scripts/colab/run_sandbox_available.sh CHANNEL=1):
 # each arm is the record-only channel plus the arm's own flags, not the stack, so the gate runs each as a set of its own
 # (gate_flag_sets) with the pilot's signals on (integration_gate.py). The arms that run model code (`tool`: --sandbox-available tool,
@@ -198,13 +202,16 @@ def signals_env():
 def gate_flag_sets(env=None):
     """[(name, tir4b flags)] the integration gate runs: the stack (tir4b_flags()), the stack plus each GATE_FLAGS entry alone, and the
     stack plus all of them together (a flag with several values once, ONE_OF: `--two-evaluators strict`, the stricter of its two
-    policies; `--wrong-path check`, the General Style's candidate)."""
+    policies; `--wrong-path check`, the General Style's candidate). A flag in ALL_APART is left out of `all` and gets an all-together
+    set of its own, `all-route` (`all` plus it), listed before `all`."""
     base = tir4b_flags(env)
     sets = [('base', base)]
     for extra in GATE_FLAGS:
         sets.append((extra.lstrip('-').replace(' ', '-'), base + shlex.split(extra)))
     together = [f for f in GATE_FLAGS if f.split()[0] not in ONE_OF or f == ONE_OF[f.split()[0]]]
-    sets.append(('all', base + [w for f in together for w in shlex.split(f)]))
+    every = base + [w for f in together if f not in ALL_APART for w in shlex.split(f)]
+    sets.append(('all-route', every + [w for f in ALL_APART for w in shlex.split(f)]))
+    sets.append(('all', every))
     return sets
 
 

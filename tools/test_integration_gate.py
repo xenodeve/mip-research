@@ -62,8 +62,12 @@ class FlagSets(unittest.TestCase):
         names = [n for n, _ in sets]
         base = GATE.SMOKE.tir4b_flags()
         self.assertEqual(sets[0], ('base', base))
-        self.assertEqual(names[-1], 'all')
-        self.assertEqual(len(sets), len(GATE.SMOKE.GATE_FLAGS) + 2)
+        self.assertEqual(names[-2:], ['all-route', 'all'])
+        self.assertEqual(len(sets), len(GATE.SMOKE.GATE_FLAGS) + 3)
+        # --system-route answers the stored fixed-computation answers at once, so it runs alone and in an all-together set of its
+        # own (where the gate exempts the passages it removes); `all` keeps every required passage and holds no route
+        self.assertNotIn('--system-route', dict(sets)['all'])
+        self.assertEqual(dict(sets)['all-route'], dict(sets)['all'] + ['--system-route'])
         for n, f in sets[1:-1]:
             self.assertEqual(f[:len(base)], base)
         alone = dict(sets)
@@ -158,13 +162,13 @@ class GateFails(unittest.TestCase):
                 with redirect_stdout(buf):
                     self.assertEqual(GATE.main(argv, run_fn=fake_run), 1)
                 self.assertFalse(stamp.exists())
-                self.assertIn('INTEGRATION GATE FAILED (flags all)', buf.getvalue())
+                self.assertIn('INTEGRATION GATE FAILED (flags all-route, flags all)', buf.getvalue())   # both hold the pair
                 self.assertIn('closing-line: exercised', buf.getvalue().replace('--closing-line', 'closing-line'))
                 n_first = len(calls)
                 self.assertEqual(n_first, len(GATE.SMOKE.gate_flag_sets()) + 1 + len(GATE.SMOKE.pilot_flag_sets()))   # every set, the stack again, the pilot arms
                 with redirect_stdout(io.StringIO()):
                     self.assertEqual(GATE.main(argv, run_fn=fake_run), 1)
-                self.assertEqual(calls[n_first:], ['all'])   # resumed: the passed sets are kept, the failed one runs again
+                self.assertEqual(calls[n_first:], ['all-route', 'all'])   # resumed: the passed sets are kept, the failed one runs again
         finally:
             os.environ.clear()
             os.environ.update(old)
