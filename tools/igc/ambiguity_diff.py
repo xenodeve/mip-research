@@ -419,7 +419,7 @@ def _res_json(res, readers):
                             'examples': [{'expr': t, 'reader': got, 'values': vals, 'reader_took': which} for t, got, vals, which in v[:5]]}
                            for k, v in res['faults'][r].items()] for r in readers},
             'lost_reach': {r: [{'kind': k[0], 'notation': k[1], 'count': n, 'example': res['lost_ex'][r][k][0]}
-                               for k, n in res['lost'][r].most_common()] for r in readers},
+                               for k, n in res['lost'][r].most_common(300)] for r in readers},
             'differs': {r: [{'expr': t, 'reader': g, 'grammar': v} for t, g, v in res['differs'][r]] for r in readers},
             'outside_computed': {r: [{'class': k[0], 'notation': k[1], 'why': k[2], 'count': n, 'example': res['outside_ex'][r][k][0]}
                                      for k, n in res['outside'][r].most_common()] for r in readers}}
@@ -430,16 +430,7 @@ def to_json(gen, res, sres, stored, readers, meta):
         return [{'disputed': k[0], 'patterns': list(k[1]), 'count': n} for k, n in c.most_common()]
 
     out = {'meta': meta, 'generated': _res_json(res, readers), 'stored_expressions': _res_json(sres, readers),
-           'grammar': dict(res['grammar']), 'tally': {r: dict(res['tally'][r]) for r in readers},
-           'faults': {r: [{'disputed': k[0], 'patterns': list(k[1]), 'count': len(v),
-                           'examples': [{'expr': t, 'reader': got, 'values': vals, 'reader_took': which} for t, got, vals, which in v[:5]]}
-                          for k, v in res['faults'][r].items()] for r in readers},
-           'lost_reach': {r: [{'kind': k[0], 'notation': k[1], 'count': n, 'example': res['lost_ex'][r][k][0]}
-                              for k, n in res['lost'][r].most_common()] for r in readers},
-           'differs': {r: [{'expr': t, 'reader': g, 'grammar': v} for t, g, v in res['differs'][r]] for r in readers},
-           'outside_computed': {r: [{'class': k[0], 'notation': k[1], 'why': k[2], 'count': n, 'example': res['outside_ex'][r][k][0]}
-                                    for k, n in res['outside'][r].most_common()] for r in readers},
-           'many_patterns': keyed(res['many_patterns']),
+           'many_patterns': keyed(res['many_patterns'])[:300],   # the 300 most frequent fork sets
            'stored': {'events': stored['events'], 'status': dict(stored['status']), 'distinct': dict(stored['distinct']),
                       'by_pattern': [{'disputed': k[0], 'patterns': list(k[1]), 'events': n,
                                       'example': {'file': ex[0], 'id': ex[1], 'sample': ex[2], 'right': ex[3], 'kind': ex[4], 'expr': ex[5],
@@ -447,7 +438,7 @@ def to_json(gen, res, sres, stored, readers, meta):
                                       'put_took': {w: c for (k2, w), c in stored['put_vs'].items() if k2 == k}}
                                      for k, n in stored['by_pattern'].most_common() for ex in [stored['by_pattern_ex'][k]]],
                       'by_file': dict(stored['by_file'])}}
-    return json.dumps(out, indent=1, ensure_ascii=False, default=str)
+    return json.dumps(out, separators=(",", ":"), ensure_ascii=False, default=str)
 
 
 def main():
