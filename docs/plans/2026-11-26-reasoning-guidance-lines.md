@@ -10,7 +10,7 @@ Master plan rows G9, G10, M8 (and G1, G7, G8). Evidence: [the MATH question ceil
 **Status.** The four lines below are **agreed directions** of the developer (2026-11-26), inside the core idea (software computes, the
 model reasons). They are not rules yet: `AGENTS.md` and `CLAUDE.md` change only after the measurement in section 3, with the text
 in section 2. Section 5 holds three further acts the developer asked about and **ruled allowed on 2026-11-26**; those three rulings
-are to go into `AGENTS.md` and `CLAUDE.md` with the text of section 2b (**not yet applied**: the edit of the rules files was refused
+are to go into `AGENTS.md` and `CLAUDE.md` with the text of section 2b (applied on 2026-11-26 by the master agent on the developer's word; earlier the edit of the rules files was refused
 to this agent, whose brief forbade editing them; the developer applies it or asks an agent to). Each is still a mechanism under the
 usual gates: simulation, fork test, per class; master plan G11-G13, being built by another agent.
 

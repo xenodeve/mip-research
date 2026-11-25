@@ -55,6 +55,11 @@ The rules agents miss most, all in full in `AGENTS.md`:
    **A false step in the thinking is stepped back and steered** (2026-11-25): where software's check of a line is exact and the line
    is false, MIP goes back to before the wrong value and steers the right one, in the thinking only, every act counted and checked
    again. **A repeating decimal's notation is a value software computes** (2026-11-25), steered like any other, not a hint.
+   **Three acts ruled allowed** (2026-11-26): detection may open the Sandbox (a bias on the fence or the fence alone, no sentence;
+   the model writes the program); a candidate software's exact check verifies may close the thinking (the model's own value); a
+   candidate or line proved false by an exact check may be stepped back and named false in the thinking with its reason, a fact
+   software computed and checks again (the failing condition or the first false line, with its values), never a method, never the
+   right value; this amends "no inserted notes" for that one case, reported as its own arm until the developer says.
    **Three classes of answer, never pooled** (2026-11-25): the model's own; guided by software (the model wrote the answer, its value
    was steered or put in the thinking); written by software (software chose the final value). A gain is stated per class. An answer
    whose value came from a run of the model's own program is guided by software (developer, 2026-11-25).

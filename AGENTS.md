@@ -83,7 +83,7 @@ did not follow where the wrong answers come from. Each rule names the mistake it
 - **Steer in the thinking, never in the final answer; no hints** (developer, 2026-11-12, the next step of the General Style, every arm
   from now on). MIP sees the whole token stream but steers only what its computers make (arithmetic, MathBackend ops, letter counts,
   the question's own words), never the model's reasoning (no pressure on re-check words or the choice of method). Steering makes the
-  tokens that can still spell the right value, in any tokenization, the most probable. No inserted notes or invitations. The anti-loop
+  tokens that can still spell the right value, in any tokenization, the most probable. No inserted notes or invitations. (One exception, 2026-11-26: the line that names a path proved false, with its computed reason; below.) The anti-loop
   may take the final answer out of the reasoning when it finds a loop with an answer written: the model's own value, right or wrong;
   a wrong value is fixed upstream or left wrong, never at extraction. A code block forced open with a sentence (`Need a short Python
   program here.`) is a hint under this rule, so it stays outside the General Style arm and is kept as a profile option (developer,
@@ -94,6 +94,22 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   "unknown"), only in the thinking, and every such act is counted and its value checked again independently.
 - **A repeating decimal's notation is a value software computes** (developer, 2026-11-25): the repetend and its period come from the
   division itself, so the notation of a repeating decimal is steered like any other computed value; it is not a hint.
+- **Detection may open the Sandbox** (developer, 2026-11-26). Where the Sandbox gate reads from the token stream that a block the
+  model writes would pay, MIP may open it, by a bias on the fence-opening tokens or by forcing the fence alone, with no sentence:
+  software chooses the moment, the model writes the program. An answer whose value came from the run is guided by software. The
+  2026-11-25 ruling on a block forced open with a sentence stands (a hint, a profile option only).
+- **A verified candidate may close the thinking** (developer, 2026-11-26). When software's exact check says the value the model
+  reached satisfies the question's conditions, MIP may close the thinking so the model answers with its own value: class the
+  model's own, the close counted as a touch.
+- **A path proved false may be named false, with its reason** (developer, 2026-11-26: "not only telling the model: intervene on
+  the next tokens once this path is caught wrong ... better still, insert the reason why it is wrong"). When a candidate or a line
+  is proved false by an exact check, MIP may step back and insert, in the thinking only, a line that says the path is wrong, with
+  the reason. The reason is always a fact software computed and can check again: the question's condition that fails, with both
+  sides' values, or the first false line with its two values. The line never names a method and never states the right value.
+  Only where the check is exact (never on "unknown", never where the notation has two readings); every such line is counted and
+  its facts checked again independently. **This amends "No inserted notes or invitations" for this one case.** Its answers are
+  reported as their own arm until the developer says whether they belong to the General Style arm.
+  Each of the three is still a mechanism under the usual gates (simulation, fork test, per class); master plan G11-G13.
 - **The CUDAMathBackend is MIP's main computer, the Python MathBackend the reference and fallback, developed beside it** (the developer,
   2026-11-12: so MIP's work does not take the CPU the developer uses). Runs set `MIP_EXPR_DEVICE=cuda`; a new operation is built in
   Python first, as the reference the CUDA path must match byte for byte ([compute](docs/compute.md#cudamathbackend)).
