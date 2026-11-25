@@ -29,7 +29,13 @@ NON_VALUE_KINDS = frozenset({'loop close', 'answer close', 'answer rewind', 'loo
                              'question quote', 'output', 'line end', 'letter count',
                              # --closing-line (I6): the act's own record; the value counts through its `steered value` event
                              # (what='closing line'), which says whether the channel wrote it (done) or dropped it
-                             'closing line', 'closing line refused'})
+                             'closing line', 'closing line refused',
+                             # B (the developer, 2026-11-26): the close after a verified candidate gives no value: the answer stays
+                             # the model's own, the touch counted
+                             'verified candidate close'})
+# Steered plans that carry no value software computed for the answer: C's lines and lowered tokens (a fact about a false value, the
+# false value itself), A's fence (the developer, 2026-11-26). A value the run printed counts through its `output` event.
+NON_VALUE_WHATS = ('wrong path', 'fence open', 'fence bias')
 
 
 def _values_equal(ans, val):
@@ -54,6 +60,8 @@ def _active_thinking_values(events):
         if e.get('dropped') or e.get('withheld') or e.get('refused') or e.get('declined'):
             continue
         if e.get('applied') is False:   # a queued line the shim never applied (no plan in time, 2026-11-25): not software's value
+            continue
+        if str(e.get('what') or '').startswith(NON_VALUE_WHATS):
             continue
         val = e.get('value')
         if isinstance(val, str) and val.strip():

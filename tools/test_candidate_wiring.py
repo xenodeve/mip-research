@@ -1,0 +1,305 @@
+"""Tests for the wiring of the developer's rulings of 2026-11-26: B (--verified-candidate-close), C (--wrong-path silent / fact /
+reason) and A (--sandbox-open bias / force). The readers on the stream (stream_readers.CandidateReader, the closed-equation reader's C
+form, sandbox_gate.SandboxOpen), the conflict rule for a close, the planner's bias plans, the driver's acts and events, the answer
+classes, the flags, and the service with the fake shim of test_mip_channel end to end. No model, no code run on this PC: a block's
+run uses a fake kernel."""
+import types
+import unittest
+
+from tools.igc import answer_class, tir4b
+from tools.igc.candidate_check import WRONG_PATH_SENTENCE
+from tools.igc.mip_channel import ChannelService
+from tools.igc.mip_planner import WRONG_BAN, Planner
+from tools.igc.sandbox_gate import FENCE, SandboxOpen
+from tools.igc.stream_detect import Action, Arbiter, Finding, PlanState, Stream, loop_detectors
+from tools.igc.stream_readers import CandidateReader, readers
+from tools.test_igc_tir4b import IDS, SPECIAL, TOK
+from tools.test_mip_channel import PIECES, PROMPT, Shim
+
+LINES = (198, 271)
+CLOSE = SPECIAL['</think>']
+FIXED = 'What is 20*(-8)/(-60)*329?'   # 2632/3
+SOLVE = 'Solve for $x$: $2x + 3 = 7$.'
+
+
+def rollout(question=FIXED, **arm):
+    base = dict(inline_calc=True, inline_plain=True, mathbackend=True, no_digit_join=True, channel=True)
+    base.update(arm)
+    return tir4b.Rollout(dict(id='q', suite='arith', question=question, answer='1'), 0, PROMPT, tir4b.Arm(**base), IDS, TOK, seed=1)
+
+
+def stream(r, **kw):
+    return Stream(LINES, CLOSE, readers(r, **kw), decode=TOK.decode)
+
+
+def push(st, text):
+    found = []
+    for t in TOK.encode(text):
+        found += st.push(t)
+    return found
+
+
+class VerifiedClose(unittest.TestCase):
+    def test_a_true_whole_candidate_closes_at_its_line_end(self):
+        r = rollout(verified_candidate_close=True)
+        st = stream(r, candidate=True)
+        found = push(st, 'We compute.\nSo the answer is 2632/3.\n')
+        self.assertEqual(len(found), 1)
+        f = found[0]
+        self.assertEqual((f.detector, f.kind, f.detail['back']), ('candidate_check', 'close', 0))
+        self.assertEqual(TOK.decode(st.tokens[:f.at + 1]), 'We compute.\nSo the answer is 2632/3.\n')
+        self.assertEqual(f.detail['info']['route'], 'fixed')
+        self.assertEqual(st.detectors[0].reader_counts['held: close'], 1)
+
+    def test_once_an_answer_and_never_on_unknown_false_or_hypothesis(self):
+        r = rollout(verified_candidate_close=True)
+        st = stream(r, candidate=True)
+        self.assertEqual(push(st, 'If so, the answer is 2632/3.\nThe answer is 877.\nThe answer is 878.\n'), [])
+        self.assertEqual(len(push(st, 'So the answer is 2632/3.\n')), 1)
+        self.assertEqual(push(st, 'So the answer is 2632/3.\n'), [])   # once an answer
+        c = st.detectors[0].reader_counts
+        self.assertEqual((c['candidates unknown'], c['candidates false'], c['declined: under a hypothesis or rejection word']), (1, 1, 1))
+
+    def test_a_root_that_is_not_the_whole_answer_does_not_close(self):
+        r = rollout(question='If $x^2 = 9$, what is $x$?', verified_candidate_close=True)
+        st = stream(r, candidate=True)
+        self.assertEqual(push(st, 'So $x = 3$.\n'), [])
+        self.assertEqual(st.detectors[0].reader_counts['declined: true, not certified the whole answer'], 1)
+
+    def test_the_driver_closes_and_the_answer_stays_the_models_own(self):
+        r = rollout(verified_candidate_close=True)
+        text = 'So the answer is 2632/3.\n'
+        line = TOK.encode(text)
+        r.stream_hook = lambda _r: Action('close', len(line) - 1, 0, None, 'candidate_check', tuple(line[-4:]),
+                                          dict(value='2632/3', route='fixed', line='So the answer is 2632/3.'))
+        r.take(line + TOK.encode('and more thinking'))
+        self.assertEqual(r.text(), text + '</think>\n\n')
+        self.assertEqual(r.phase, 'answer')
+        ev = [e for e in r.events if e['kind'] == 'verified candidate close'][0]
+        self.assertEqual(ev['value'], '2632/3')
+        rec = dict(events=r.events, text=r.text() + 'The answer is $\\boxed{\\frac{2632}{3}}$.')
+        self.assertEqual(answer_class.classify_answer(rec), answer_class.MODEL_OWN)
+
+    def test_a_close_across_a_value_being_steered_is_declined(self):
+        for state in ('hard', 'queued'):
+            arb = Arbiter()
+            v = arb.decide([Finding('candidate_check', 9, 'close', dict(back=0))], PlanState(state, 5))
+            self.assertEqual(v, [('candidate_check', 'declined', f'a step back across a {state} plan')])
+
+
+class WrongPath(unittest.TestCase):
+    def test_fact_steps_back_to_the_line_start_and_steers_the_fact(self):
+        r = rollout(question=SOLVE, wrong_path='fact')
+        st = stream(r, wrong_path='fact')
+        before = 'We solve it.\n'
+        f = push(st, before + 'So $x = 3$.\n')[0]
+        self.assertEqual(f.kind, 'step back')
+        cut = len(st.tokens) - f.detail['back']
+        self.assertEqual(TOK.decode(st.tokens[:cut]), before)
+        text, kind, _, fact = f.detail['steer']
+        self.assertEqual(kind, 'wrong path (fact)')
+        self.assertEqual(text, fact + '\n')
+        self.assertIn('x = 3', fact)
+        self.assertIn('9', fact)          # the left side's value at the candidate
+        self.assertIn('7', fact)          # the right side's
+        self.assertNotIn('x = 2', fact)   # never the right value
+
+    def test_reason_adds_the_one_fixed_sentence(self):
+        r = rollout(question=SOLVE, wrong_path='reason')
+        f = push(stream(r, wrong_path='reason'), 'So $x = 3$.\n')[0]
+        self.assertTrue(f.detail['steer'][0].endswith(WRONG_PATH_SENTENCE + '\n'))
+        self.assertEqual(f.detail['steer'][1], 'wrong path (reason)')
+
+    def test_silent_steps_back_to_the_value_and_lowers_its_first_tokens(self):
+        r = rollout(question=FIXED, wrong_path='silent')
+        st = stream(r, wrong_path='silent')
+        f = push(st, 'The answer is 878.\n')[0]
+        cut = len(st.tokens) - f.detail['back']
+        self.assertEqual(TOK.decode(st.tokens[:cut]).rstrip(), 'The answer is')
+        self.assertEqual(f.detail['steer'][:2], ('', 'wrong path (silent)'))
+        r.steer_queue.append(f.detail['steer'])
+        plan = Planner(r, PIECES).pending()
+        self.assertIsNone(plan.dag)
+        self.assertEqual(len(plan.bias), 1)
+        firsts = set(plan.bias[0])
+        self.assertTrue(firsts and all(b == WRONG_BAN for b in plan.bias[0].values()))
+        self.assertTrue(all('878'.startswith(PIECES[t].strip()) or (' 878').startswith(PIECES[t]) for t in firsts))
+
+    def test_never_twice_on_one_value_and_never_on_unknown(self):
+        r = rollout(question=FIXED, wrong_path='fact')
+        st = stream(r, wrong_path='fact')
+        self.assertEqual(len(push(st, 'The answer is 878.\n')), 1)
+        self.assertEqual(push(st, 'The answer is 878.\n'), [])
+        self.assertEqual(push(st, 'The answer is 877.\n'), [])   # the integer quotient: unknown
+        self.assertEqual(st.detectors[0].reader_counts['declined: the same false value again after an act'], 1)
+
+    def test_a_closed_equation_line_gets_the_fact_not_the_number(self):
+        r = rollout(question='Divide 230104 by 28763.', closed_equation=True, wrong_path='fact')
+        st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
+        before = 'We look at 230104.\n'
+        f = push(st, before + 'Then $230104 = 16 \\times 28763$.\n')[0]
+        cut = len(st.tokens) - f.detail['back']
+        self.assertEqual(TOK.decode(st.tokens[:cut]), before)
+        text, kind, _, fact = f.detail['steer']
+        self.assertEqual(kind, 'wrong path (fact)')
+        self.assertEqual(fact, '$230104$ and $16 \\times 28763 = 460208$, and $230104 \\neq 460208$.')
+        self.assertNotIn(' 8 ', ' ' + fact + ' ')
+
+    def test_a_closed_equation_line_silent(self):
+        r = rollout(question='Divide 230104 by 28763.', closed_equation=True, wrong_path='silent')
+        st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
+        f = push(st, 'We look at 230104.\nThen $230104 = 16 \\times 28763$.\n')[0]
+        self.assertEqual(f.detail['steer'][:2], ('', 'wrong path (silent)'))
+        self.assertEqual(f.detail['steer'][3], '16')
+
+    def test_the_answer_class_never_counts_a_wrong_path_value(self):
+        rec = dict(text='The answer is $\\boxed{878}$.', events=[dict(kind='steered value', what='wrong path (silent)', value='878',
+                                                                         done=None)])
+        self.assertEqual(answer_class.classify_answer(rec), answer_class.MODEL_OWN)
+
+
+class Open(unittest.TestCase):
+    TRIAL = [f'Is 1000003 divisible by {p}? No.' for p in (2, 3, 5)]
+
+    def _gate(self, mode):
+        g = SandboxOpen('', encode=lambda t: list(range((len(t) + 2) // 3)), mode=mode)
+
+        class _S:
+            floor, latched, decode = 0, set(), None
+        s = _S()
+        g.reset(s)
+        g._start(0)
+        g.primed = True
+        out = [g.line(s, k, k, ln, True) for k, ln in enumerate(self.TRIAL)]
+        return g, [f for f in out if f is not None]
+
+    def test_bias_at_the_point_a_block_would_pay(self):
+        g, found = self._gate('bias')
+        self.assertEqual(len(found), 1)
+        f = found[0]
+        self.assertEqual((f.kind, f.detail['back'], f.detail['steer'][1]), ('step back', 0, 'fence bias'))
+        pay = [p for p in g.points if p['output'] == 'block would pay'][0]
+        import math
+        self.assertAlmostEqual(float(f.detail['steer'][3]), math.log(pay['predicted_hand_tokens'] / pay['block_cost']), places=5)
+
+    def test_force_steers_the_fence_alone(self):
+        _, found = self._gate('force')
+        self.assertEqual(found[0].detail['steer'][:2], (FENCE, 'fence open'))
+        self.assertEqual(FENCE.strip(), '```python')   # no sentence
+
+    def test_the_planner_raises_the_fence_tokens(self):
+        r = rollout(sandbox_open='bias', execute=True)
+        r.steer_queue.append(('', 'fence bias', 'sandbox gate: trial division', '1.500000'))
+        plan = Planner(r, PIECES).pending()
+        self.assertIsNone(plan.dag)
+        self.assertTrue(plan.bias[0])
+        self.assertTrue(all(PIECES[t].lstrip(' \n').startswith('```') and b == 1.5 for t, b in plan.bias[0].items()))
+
+    def test_the_run_comes_back_through_the_channel_and_the_class_is_guided(self):
+        r = rollout(sandbox_open='bias', execute=True)
+        r.enter('model')
+        r.pending = 'print(2632/3)'
+
+        class Kernel:
+            def __init__(self):
+                self.ran = []
+
+            def alive(self):
+                return True
+
+            def run(self, code):
+                self.ran.append(code)
+                return True, '877.3333333333334\n'
+
+            def close(self):
+                pass
+        r.run_pending(Kernel)
+        self.assertEqual(r.phase, 'think')
+        item = r.steer_queue[-1]
+        self.assertEqual(item[1], 'block output')
+        self.assertIn('877.3333333333334', item[0])
+        ev = [e for e in r.events if e['kind'] == 'output'][0]
+        self.assertEqual((ev['via'], ev['ok'], ev['shown'].strip()), ('channel', True, '877.3333333333334'))
+        rec = dict(text='</think>\n\nThe answer is $\\boxed{877.3333333333334}$.', events=r.events)
+        self.assertEqual(answer_class.classify_answer(rec), answer_class.GUIDED_BY_SOFTWARE)
+
+
+class Flags(unittest.TestCase):
+    BASE = dict(channel=True, inline_calc=True, stream_detect=True, stream_act=False, unified_detect=False, glued_equals=False,
+                closed_equation=False, algorithm_track=False, repetend=False, steer_needed=False, execute=True,
+                verified_candidate_close=True, wrong_path='reason', sandbox_open='bias')
+
+    def test_each_needs_what_it_reads(self):
+        tir4b.stream_flags(types.SimpleNamespace(**self.BASE))
+        for bad in (dict(stream_detect=False), dict(execute=False)):
+            with self.assertRaises(SystemExit, msg=bad):
+                tir4b.stream_flags(types.SimpleNamespace(**{**self.BASE, **bad}))
+
+    def test_off_by_default(self):
+        a = tir4b.Arm()
+        self.assertEqual((a.verified_candidate_close, a.wrong_path, a.sandbox_open), (False, None, None))
+        self.assertEqual(readers(rollout()), [])
+
+    def test_the_cli(self):
+        ns = tir4b_cli(['--verified-candidate-close', '--wrong-path', 'silent', '--sandbox-open', 'force'])
+        self.assertEqual((ns.verified_candidate_close, ns.wrong_path, ns.sandbox_open), (True, 'silent', 'force'))
+        ns = tir4b_cli([])
+        self.assertEqual((ns.verified_candidate_close, ns.wrong_path, ns.sandbox_open), (False, None, None))
+
+
+def tir4b_cli(extra):
+    """tir4b's own `run` parser on its required arguments plus `extra` (run() itself replaced: nothing is started)."""
+    from unittest import mock
+    got = {}
+    with mock.patch.object(tir4b, 'run', lambda args: got.setdefault('ns', args)):
+        tir4b.main(['run', '--model', 'm', '--rows', 'r', '--out', 'o'] + extra)
+    return got['ns']
+
+
+class ServiceEndToEnd(unittest.TestCase):
+    """The service with the candidate reader acting (no --stream-act), fed by the fake shim: the action waits for the driver."""
+
+    def setUp(self):
+        self.svc = ChannelService(triggers=IDS.equals, think_close=CLOSE, pieces=PIECES, tokenizer=TOK)
+        self.shim = Shim(self.svc.start())
+        self.shim.recv()
+
+    def tearDown(self):
+        self.shim.s.close()
+        self.svc.stop()
+
+    def _answer(self, **arm):
+        r = rollout(**arm)
+        vcc, wp = arm.get('verified_candidate_close', False), arm.get('wrong_path')
+        self.svc.enable_streams(lambda rr: Stream(IDS.lines, CLOSE, loop_detectors(rr.arm) + readers(rr, candidate=vcc, wrong_path=wp),
+                                                  decode=TOK.decode), act=False, acting={'candidate_check'})
+        self.svc.register('a#0#0', r, Planner(r, PIECES))
+        self.shim.open('a#0#0', 0, PROMPT)
+        return r
+
+    def test_b_the_close_waits_for_the_driver(self):
+        r = self._answer(verified_candidate_close=True)
+        self.shim.toks(0, 'So the answer is 2632/3.\n')
+        self.shim.ask(0, 1)
+        act = self.svc.take_action(r)
+        self.assertEqual((act.kind, act.by, act.back), ('close', 'candidate_check', 0))
+        self.assertEqual(self.svc.stream_stats()['readers']['candidate_check']['held: close'], 1)
+
+    def test_c_the_fact_waits_for_the_driver_and_is_steered_at_the_next_request(self):
+        r = self._answer(wrong_path='fact')
+        text = 'The answer is 878.\n'
+        self.shim.toks(0, text)
+        self.shim.ask(0, 1)
+        act = self.svc.take_action(r)
+        self.assertEqual((act.kind, act.steer[1]), ('step back', 'wrong path (fact)'))
+        r.stream_hook = lambda _r: act
+        r.take(TOK.encode(text))
+        self.assertEqual(r.text(), '')
+        self.assertEqual(r.steer_queue[0][1], 'wrong path (fact)')
+        plan = Planner(r, PIECES).pending()
+        self.assertEqual(plan.text, act.steer[0])
+        tir4b.mark_applied(r.events + [dict(kind='steered value', what='wrong path (fact)', done=True)])
+
+
+if __name__ == '__main__':
+    unittest.main()

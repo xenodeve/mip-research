@@ -142,6 +142,12 @@ EXERCISE = {
     '--sandbox-gate': ('a firing of the sandbox gate', lambda rs, rep, d, t: _fires(rep, ('sandbox_gate',))),
     '--exact-score': ('a record scored by the exact scorer (`exact` on the record)',
                       lambda rs, rep, d, t: sum(1 for r in rs if r.get('exact'))),
+    # the developer's rulings of 2026-11-26 (B, C); A (--sandbox-open) needs --execute and is not run here (smoke_l4.GATE_FLAGS)
+    '--verified-candidate-close': ('a `verified candidate close` event (the thinking closed after a candidate checked true and whole)',
+                                   lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind') == 'verified candidate close')),
+    '--wrong-path': ('a stream action of --wrong-path (a candidate or a closed-equation line proved false, stepped back on)',
+                     lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind', '').startswith('stream action')
+                                                   and (e.get('info') or {}).get('wrong_path'))),
 }
 
 

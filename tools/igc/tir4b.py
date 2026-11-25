@@ -185,8 +185,12 @@ class Arm:
                  exact_answer=False, approx_put=False, answer_rewind=0, letter_count=False, verify_gate=False, question_quote=False,
                  channel=False, think_only=False, question_line=False, long_value=False, factor_fact=False, loop_trim=False, relation_put=False, suppress_wrong=False, loop_block=False,
                  verified_close=False, closed_equation=False, algorithm_track=False, repetend=False, steer_needed=False, closing_line=False,
-                 two_evaluators=None):
+                 two_evaluators=None, verified_candidate_close=False, wrong_path=None, sandbox_open=None):
         self.two_evaluators = two_evaluators   # --two-evaluators: None (off), 'lenient' or 'strict'; every value a second evaluator agrees with (I9)
+        # the developer's rulings of 2026-11-26 (stream readers on the channel; tools/igc/candidate_check.py, stream_readers, sandbox_gate):
+        self.verified_candidate_close = verified_candidate_close   # B: a stated candidate checked true and whole closes the thinking
+        self.wrong_path = wrong_path   # C: None or 'silent' / 'fact' / 'reason': a candidate or a line proved false is stepped back on
+        self.sandbox_open = sandbox_open   # A: None or 'bias' / 'force': the Sandbox gate's `block would pay` opens a block
         self.closing_line = closing_line   # --closing-line: under --channel + --loop-close, the fixed-question line steered before the loop close (I6)
         self.closed_equation = closed_equation   # --closed-equation: under --channel, a false closed equation stepped back and steered (D8 + D2)
         self.algorithm_track = algorithm_track   # --algorithm-track: under --channel, the algorithm tracker's fact and step numbers (S6, L5)
@@ -1895,6 +1899,14 @@ class Rollout:
             self.steer_queue.append(tuple(act.steer))
         if act.kind == 'loop':
             self.on_loop()
+        elif act.kind == 'close' and self.phase == 'think':
+            # --verified-candidate-close (B, the developer 2026-11-26): the model's stated candidate was checked true and the whole
+            # answer; the thinking closes after its line and the model answers with its own value (class: the model's own, the
+            # touch counted). Nothing is written but the close.
+            self.inject(CLOSE if self.text().endswith('\n') else LOOP_CLOSE, 'verified candidate close')
+            self.events[-1].update(**{k: v for k, v in (act.info or {}).items() if k in ('value', 'route', 'line')})
+            self.count('verified candidate close', 'acted')
+            self.phase = 'answer'
         if not self.finish and self.left() <= 0:
             self.done('length')
         return True
@@ -2242,7 +2254,14 @@ class Rollout:
         ok, shown, took = self.execute(code, kernel_factory)
         fits = bool(ok) and bool((shown or '').strip())   # printed(): it finished and said something
         at = len(self.out)
-        self.inject(output_block(shown_text(ok, shown)), 'output')
+        if self.arm.sandbox_open and self.arm.channel and self.phase == 'block':
+            # --sandbox-open (A, G7): the run's output comes back through the channel, steered as the next text of the thinking at
+            # the next request's first sample (as a queued line), not inserted; its `output` event is the run's record (answer_class)
+            text = output_block(shown_text(ok, shown))
+            self.steer_queue.append((text, 'block output', code[:200], (shown or '').strip()[:400]))
+            self.events.append(dict(kind='output', via='channel', at=at, model_tokens=self.model_tokens()))
+        else:
+            self.inject(output_block(shown_text(ok, shown)), 'output')
         self.events[-1].update(kind='output', by=self.by, code=code[:20000], code_chars=len(code), shown=(shown or '')[:4096],
                                shown_chars=len(shown or ''), ok=ok, seconds=took, fits=fits, run_at=at, auto_call=self.auto_call)
         if fits and self.tracker is not None:
@@ -2425,6 +2444,10 @@ def mark_applied(events):
             continue
         if e.get('kind') == 'closing line':
             what, expr = 'closing line', None
+        elif e.get('kind') == 'stream action' and (e.get('info') or {}).get('wrong_path') in ('fact', 'reason'):
+            what, expr = f"wrong path ({e['info']['wrong_path']})", None   # C's fact line (the developer, 2026-11-26)
+        elif e.get('kind') == 'stream action' and (e.get('info') or {}).get('mode') == 'force':
+            what, expr = 'fence open', None   # A's forced fence
         elif e.get('kind') == 'stream action' and (e.get('info') or {}).get('fact'):
             what, expr = 'tracker fact', str(e['info'].get('n'))
         else:
@@ -2529,6 +2552,11 @@ def stream_flags(args):
         raise SystemExit('--steer-needed reads the distribution the shim sends with an ask: it needs --channel')
     if getattr(args, 'closing_line', False) and not (args.channel and args.loop_close):
         raise SystemExit('--closing-line steers a line before the loop close through the token channel: it needs --channel and --loop-close')
+    for flag in ('verified_candidate_close', 'wrong_path', 'sandbox_open'):
+        if getattr(args, flag, None) and not getattr(args, 'stream_detect', False):
+            raise SystemExit(f'--{flag.replace("_", "-")} is a reader on the token stream: it needs --channel --stream-detect')
+    if getattr(args, 'sandbox_open', None) and not getattr(args, 'execute', False):
+        raise SystemExit('--sandbox-open opens a block the model writes and runs it: it needs --execute (a throwaway VM, or --box on this PC)')
 
 
 # --glued-equals: a token that ends in `=` with more before it is the `=` of a relation the model wrote (`(a+b)=`, `\frac{1}{2}=`,
@@ -2556,13 +2584,18 @@ def stream_service(args, service, ids, tok):
     from tools.igc.stream_detect import Stream, UnifiedWatch, loop_detectors
     from tools.igc.stream_readers import readers
     closed, track = getattr(args, 'closed_equation', False), getattr(args, 'algorithm_track', False)
-    acting = {n for n, on in (('closed_equation', closed), ('algorithm_track', track)) if on}
+    vcc, wp, so = getattr(args, 'verified_candidate_close', False), getattr(args, 'wrong_path', None), getattr(args, 'sandbox_open', None)
+    acting = {n for n, on in (('closed_equation', closed), ('algorithm_track', track), ('candidate_check', vcc or wp),
+                              ('sandbox_open', so)) if on}
 
     def make(r):
         ds = loop_detectors(r.arm)
         if args.unified_detect:
             ds.append(UnifiedWatch(ids.equals, mathbackend=r.arm.mathbackend, style=r.arm.inline_style))
-        ds += readers(r, closed=closed, track=track)
+        ds += readers(r, closed=closed, track=track, candidate=vcc, wrong_path=wp)
+        if so:   # A (the developer, 2026-11-26): the gate's `block would pay` opens a block (tools/igc/sandbox_gate.SandboxOpen)
+            from tools.igc.sandbox_gate import SandboxOpen
+            ds.append(SandboxOpen((r.row or {}).get('question') or '', encode=tok.encode, mode=so))
         if getattr(args, 'sandbox_gate', False):   # G8: count only, never acts (tools/igc/sandbox_gate.py)
             from tools.igc.sandbox_gate import SandboxGate
             ds.append(SandboxGate((r.row or {}).get('question') or '', encode=tok.encode))
@@ -2770,7 +2803,8 @@ def run(args):
               relation_put=args.relation_put, suppress_wrong=args.suppress_wrong, loop_block=args.loop_block,
               verified_close=args.verified_close, closed_equation=args.closed_equation, algorithm_track=args.algorithm_track,
               repetend=args.repetend, steer_needed=args.steer_needed, closing_line=getattr(args, 'closing_line', False),
-              two_evaluators=args.two_evaluators)
+              two_evaluators=args.two_evaluators, verified_candidate_close=getattr(args, 'verified_candidate_close', False),
+              wrong_path=getattr(args, 'wrong_path', None), sandbox_open=getattr(args, 'sandbox_open', None))
     if args.loop_block and not (args.channel and args.execute):
         raise SystemExit('--loop-block steers the fence of a block through the token channel and runs it: it needs --channel and --execute')
     if (args.relation_put or args.suppress_wrong) and not args.channel:
@@ -3130,6 +3164,16 @@ def main(argv=None):
     r.add_argument('--closing-line', action='store_true', help='under --channel with --loop-close: at a thinking loop close, a question that '
                    'is one fixed computation gets `expr = value` (the fixed-question line) steered as the last line of the thinking, '
                    'then the close; refused (plain close) when there is none or two readings disagree; the model writes the answer (I6)')
+    r.add_argument('--verified-candidate-close', action='store_true', help='with --stream-detect (B, the developer 2026-11-26): a '
+                   'candidate the model states in the thinking (a box, `the answer is v`, `x = v`) that the exact candidate check '
+                   '(tools/igc/candidate_check.py) judges true and the whole answer closes the thinking; the model answers itself')
+    r.add_argument('--wrong-path', default=None, choices=('silent', 'fact', 'reason'), help='with --stream-detect (C, the developer '
+                   '2026-11-26): a stated candidate or a closed-equation line proved false is stepped back on, in the thinking only: '
+                   'silent (its first tokens lowered for one step), fact (the fact line: the failing condition with both values), '
+                   'reason (the fact and a fixed sentence that this path is wrong)')
+    r.add_argument('--sandbox-open', default=None, choices=('bias', 'force'), help='with --stream-detect and --execute (A, the '
+                   'developer 2026-11-26): where the Sandbox gate reads that a block would pay, the fence tokens get +ln(H/C) for one '
+                   'step (bias) or the fence alone is steered (force); the run\'s output comes back through the channel')
     r.add_argument('--suppress-wrong', action='store_true', help='under --channel: at an `=` the echo guard leaves to the model, a number '
                    'the model writes must be the value (soft plan); nothing is forced')
     r.add_argument('--question-line', action='store_true', help='a question that is one computation gets `expr = value` at the start '

@@ -30,7 +30,8 @@ from tools.igc import tir4b
 from tools.igc.external_score import counting
 
 Finding = namedtuple('Finding', 'detector at kind detail', defaults=(None,))
-# kind 'loop': the driver's on_loop at `at` (a loop close, an answer close, a rewind); 'step back': cut to `at` + 1 - back, steer
+# kind 'loop': the driver's on_loop at `at` (a loop close, an answer close, a rewind); 'step back': cut to `at` + 1 - back, steer;
+# 'close' (--verified-candidate-close): cut to `at` + 1 - back and close the thinking (placed by its own position, as a step back)
 Action = namedtuple('Action', 'kind at back steer by tail info', defaults=(0, None, '', (), None))
 # info: what the finding read (a step back's line, wrong number, right value, form, basis), copied onto the driver's event
 
@@ -383,7 +384,7 @@ class Arbiter:
             return verdicts
         detail = first.detail or {}
         act = Action(first.kind, first.at, detail.get('back', 0), detail.get('steer'), first.detector, tuple(tail), detail.get('info'))
-        if first.kind == 'step back' and plan.kind in ('hard', 'queued'):
+        if first.kind in ('step back', 'close') and plan.kind in ('hard', 'queued'):
             # a step back is placed by its own position: moved to a plan's end it would cut elsewhere, and its cut would remove the
             # value being steered (or its queued plan would be steered after the queued one, at the wrong place): declined
             verdicts.append(self._count(first.detector, 'declined', f'a step back across a {plan.kind} plan'))
