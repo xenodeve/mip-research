@@ -62,7 +62,12 @@ The rules agents miss most, all in full in `AGENTS.md`:
    right value; this amends "no inserted notes" for that one case; where the right value is known it is steered as before. **Software together
    with reasoning of a human kind** (2026-11-26): an intervention in the thinking that rests on an exact computation or check is
    inside MIP's aim; never in the final answer, never on "unknown", no method named; the first measurement of a new intervention
-   reports it as its own arm (a variant that turns a right answer wrong is not adopted).
+   reports it as its own arm (a variant that turns a right answer wrong is not adopted). **The two parts cover each other's
+   weakness** (2026-11-26): the plan is organised by the exchanges between the model and software, both directions
+   ([mutual-support plan](docs/plans/2026-11-26-mutual-support-plan.md)); a check against the model's own setup may name a
+   contradiction and be kept as memory but never closes the thinking; **deep, and still for every model and easy to plug in**: no
+   training required (LoRA is a profile option), no engine hook beyond the channel, model-specific parts read from the model's
+   data, and every new mechanism states its engine points, its model-dependent parts and its behaviour without optional signals.
    **Three classes of answer, never pooled** (2026-11-25): the model's own; guided by software (the model wrote the answer, its value
    was steered or put in the thinking); written by software (software chose the final value). A gain is stated per class. An answer
    whose value came from a run of the model's own program is guided by software (developer, 2026-11-25).

@@ -122,6 +122,25 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   change: software acts only in the thinking and never writes the final answer; it never acts on "unknown" or on a notation with
   two readings; it does not name a method or advise beyond what its check shows; every act is counted, its facts checked again
   independently, and its answers reported by class.
+- **The two parts cover each other's weakness** (developer, 2026-11-26: "our work is to merge software into the model at the
+  deepest level, so the two support each other and cover each other's weak points: an LLM can reason but can reason wrongly;
+  software cannot think for itself but can be used, and its value comes out the same every time"). The plan is organised by the
+  points where the two exchange, in both directions: what the model gives software (the question put into symbols, the choice of
+  what to compute, a program, a candidate) and what software gives the model (a value, a verdict of true, false with its reason,
+  or unknown, a memory of what was verified that never changes, the moment to act). A mechanism says which exchange it serves
+  ([mutual-support plan](docs/plans/2026-11-26-mutual-support-plan.md)).
+- **A check against the model's own setup is not a check against the question** (developer, 2026-11-26). Software may read the
+  lines where the model puts the question into symbols and check what follows against them: such a verdict may name a
+  contradiction (with its reason) and may be kept as memory, but it never closes the thinking and is never reported as
+  "verified"; a close needs a check against the question itself.
+- **Deep, and still for every model and easy to plug in** (developer, 2026-11-26: "even with the aim of a deep merge it must
+  still work with every model and be as easy to integrate as our design is now"). The base works on a model with no training of
+  its own; a fine-tune (LoRA) is a profile option, reported apart. A new mechanism adds no hook to the engine beyond the channel
+  (tokens in; force, ban and bias out; a continuation from a cut text) and must work with no optional signal. What depends on the
+  model (tokenizer, chat template, thinking marks, the tool format) is read from the model's own data, never written per model
+  name; readers are built from mathematical notation and tried on text that is not the 4B's. Before it is built, a mechanism
+  states: the engine points it uses, what in it depends on the model and where that is read from, and what it does when the
+  optional signals are absent.
 - **The CUDAMathBackend is MIP's main computer, the Python MathBackend the reference and fallback, developed beside it** (the developer,
   2026-11-12: so MIP's work does not take the CPU the developer uses). Runs set `MIP_EXPR_DEVICE=cuda`; a new operation is built in
   Python first, as the reference the CUDA path must match byte for byte ([compute](docs/compute.md#cudamathbackend)).
