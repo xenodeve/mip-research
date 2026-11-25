@@ -537,7 +537,7 @@ software เขียน แยกเป็น "ค่าของ model ที�
 ถัดไป เป็นขั้นสุดท้ายของ session ใช้ fence อย่างเดียว") ตอบคำถามของการทบทวนเรื่อง `--sandbox-open` / `--loop-block`; แผนนี้อ่านว่าเป็นขั้นนั้น ซึ่งไม่อยู่ใน
 session นี้ (`--sandbox-open bias` ต้องมีความน่าจะเป็นของ fence ที่ pilot นี้บันทึกก่อน; `force` พร้อมเป็น code และต่อเป็นขั้นสุดท้าย `so` ได้ แถวของ pilot พร้อม
 `--execute --sandbox-open force` ต้นทุนหนึ่ง arm ถ้า master agent ต้องการตอนนี้) arm ความพร้อมใช้ p3 และ p4 ก็รัน code ของ model (วางแผนก่อนคำตัดสิน G9)
-ถ้าคำตัดสินหมายรวมถึงมัน ให้ย้ายไปท้ายหลัง p5
+**ตัดสินแล้ว 2026-11-26:** ผู้พัฒนาเอาตามคำแนะนำ: p3 และ p4 อยู่ที่เดิม (VM ถูกทิ้งเมื่อจบ และ arm ที่ตามหลังไม่ได้ใช้สิ่งที่โค้ดทิ้งไว้)
 
 **flag ของทุก arm ของ pilot** (นอกจากของ harness: `--rows`, `--samples 1 --seed 1`, `--live 8`, `--ids`, `--exact-score`, `--channel-port 8095`):
 channel แบบบันทึกอย่างเดียว `--channel --stream-detect --unified-detect --loop-onset --sandbox-gate` และไม่มีอะไรที่ใส่หรือ steer ยกเว้นประโยคเดียวของ arm
