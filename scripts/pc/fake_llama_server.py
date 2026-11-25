@@ -52,9 +52,17 @@ class Channel:
         self.triggers, self.think_close, self.number_start = set(), None, set()
         self.watch = []
         self.send_lock = threading.Lock()
+        self.connect_lock = threading.Lock()
         self.misses = self.closed = 0
 
     def ensure(self):
+        # one connection: the first requests of several answers arrive together, and without this lock each opened its own (two
+        # `the service closed the connection` lines per run, 2026-11-25); an `open` sent on one and the `tok`s of the same slot on
+        # the other left that request unplanned, so two runs of the same answers differed (the integration gate's determinism step)
+        with self.connect_lock:
+            return self._ensure()
+
+    def _ensure(self):
         with self.cv:
             if self.ok:
                 return True
@@ -325,9 +333,16 @@ def serve(replay, port):
             self.send_header('Content-Type', 'application/json')
             self.end_headers()
             self.wfile.write(data)
-    httpd = ThreadingHTTPServer(('127.0.0.1', port), H)
+    httpd = Server(('127.0.0.1', port), H)
     httpd.daemon_threads = True
     return httpd
+
+
+class Server(ThreadingHTTPServer):
+    # tir4b opens a connection per request; with the socketserver default backlog of 5, a loaded PC (the integration gate beside
+    # other runs, 2026-11-25) dropped a connect to 127.0.0.1 (WinError 10060 after ~21 s) and tir4b exited 1: the fake server, not
+    # the tree, was the bottleneck. llama-server's own listener is not this one.
+    request_queue_size = 128
 
 
 def main(argv=None):
