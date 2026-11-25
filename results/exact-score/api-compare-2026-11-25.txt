@@ -1,0 +1,15 @@
+results\token-channel\dev1\a dm_div_big-2783#1: reader different (-0.00007698), exact cannot decide (agrees to 8 places)  boxes ['-0.00007698']  gold -171/2221234
+results\token-channel\dev1\b dm_div_big-2783#1: reader different (-0.000077), exact cannot decide (agrees to 6 places)  boxes ['-0.000077']  gold -171/2221234
+results\token-channel\miss1\a dm_div_big-1395#0: reader different (-1.9887), exact cannot decide (agrees to 4 places)  boxes ['-1.9887']  gold -73388/36903
+results\token-channel\miss1\a dm_div_big-1395#1: reader different (-1.9887), exact cannot decide (agrees to 4 places)  boxes ['-1.9887']  gold -73388/36903
+results\token-channel\miss1\a dm_div_big-2783#0: reader same (-171/2221234), exact wrong (decimal)  boxes ['-0.0000769853...']  gold -171/2221234
+results\token-channel\miss1\a dm_div_big-2783#1: reader different (-0.000077), exact cannot decide (agrees to 6 places)  boxes ['-0.000077']  gold -171/2221234
+results\token-channel\miss1\a dm_div_big-4138#0: reader hedged (None), exact cannot decide (box never closed; agrees to 54 places (written with dots))  boxes ['-10710884.384615384615384615384615384615384615384615384615384615']  gold -139241497/13
+results\token-channel\miss1\a dm_div_big-4138#1: reader same (-139241497/13), exact cannot decide (box never closed; agrees to 54 places (written with dots))  boxes ['-10710884.384615384615384615384615384615384615384615384615384615']  gold -139241497/13
+results\token-channel\miss1\a dm_div_big-9991#0: reader same (-551216.052631579), exact cannot decide (agrees to 9 places)  boxes ['-551216.052631579']  gold -10473105/19
+results\token-channel\miss1\a dm_div_big-9991#1: reader same (-10473105/19), exact cannot decide (agrees to 18 places)  boxes ['-551216.052631578947368421']  gold -10473105/19
+results\token-channel\miss1\b dm_div_big-5070#0: reader same (5647/1237763), exact cannot decide (hedge: some right some wrong)  boxes ['0.0045620049', '5647/1237763']  gold 5647/1237763
+results\token-channel\miss1\b dm_div_big-4138#1: reader same (-10710884.384615...), exact cannot decide (box never closed; agrees to 54 places (written with dots))  boxes ['-10710884.384615384615384615384615384615384615384615384615384615']  gold -139241497/13
+results\token-channel\miss1\b dm_div_big-9991#0: reader same (-10473105/19), exact cannot decide (box never closed; agrees to 56 places (written with dots))  boxes ['-551216.05263157894736842105263157894736842105263157894736842105']  gold -10473105/19
+results\token-channel\miss1\b dm_div_big-9991#1: reader same (-10473105/19), exact cannot decide (box never closed; agrees to 56 places (written with dots))  boxes ['-551216.05263157894736842105263157894736842105263157894736842105']  gold -10473105/19
+{'agree': 130, 'exact cannot decide': 13, 'disagree': 1}

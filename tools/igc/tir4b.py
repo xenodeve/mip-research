@@ -2211,6 +2211,17 @@ def kv_tokens(llm):
         return None
 
 
+def add_exact(records, thinking=True):
+    """--exact-score (T14): each record of a boxed-answer suite gains `exact`, the exact scorer's verdict and sub-verdict, beside the
+    rule's `right`, which it never changes. A record that already holds one (kept by --resume) keeps it."""
+    from tools.igc import exact_score
+    for r in records:
+        if 'exact' not in r and r.get('suite') in ('stdmath', 'arith', 'contest'):
+            res = exact_score.score(r['text'], r['answer'], thinking=thinking, finish=r.get('finish'))
+            r['exact'] = dict(res, scores=exact_score.scores(res))
+    return records
+
+
 def looping(tokens, progress=False):
     from tools.igc.external_score import repeating
     return repeating(tokens, progress=progress)
@@ -2712,6 +2723,8 @@ def run(args):
             return
         written[0], written[1] = len(done), time.monotonic()
         records = kept + [r.record(right) for r in done]
+        if getattr(args, 'exact_score', False):
+            add_exact(records, not args.no_think)
         (out / 'records.json').write_text(json.dumps(records, ensure_ascii=False), encoding='utf-8')
         if args.ids:
             with open(out / 'ids.jsonl', 'w', encoding='utf-8') as f:
@@ -2783,6 +2796,10 @@ def run(args):
     save(last=True)
     records = kept + [r.record(right) for r in rollouts]
     extra_report = dict(channel=channel_stats) if channel_stats else {}
+    if getattr(args, 'exact_score', False):   # T14: the exact scorer's counts beside the rule's `right`, which it does not change
+        from tools.igc.exact_score import summary
+        add_exact(records, not args.no_think)
+        extra_report['exact'] = summary([r['exact'] for r in records if 'exact' in r])
     from tools.igc.answer_class import summarize_classes   # I7: three classes of answer, never pooled
     from tools.igc.detect_report import run_report   # D5: every detector and put / steer mechanism of the arm, counted
     extra_report['by_class'] = summarize_classes(records)
@@ -2984,6 +3001,9 @@ def main(argv=None):
     r.add_argument('--candidate-close', action='store_true', help='close thinking on a reflection starter only when CandidateAnswerTracker confirms the answer across independent methods (never on same-assumption repeats)')
     r.add_argument('--box', action='store_true', help="blocks run in the OS isolation box (AppContainer) on this PC: D1, the developer's call")
     r.add_argument('--no-think', action='store_true', help='enable_thinking=False: the reply is the answer, as Qwenputer measures arithmetic')
+    r.add_argument('--exact-score', action='store_true',
+                   help="T14: each record gains `exact` (the exact scorer's three-valued verdict, sub-verdict and the four scores) beside the "
+                        "rule's `right`, which is not changed; report.json gains the counts. Off by default")
     r.add_argument('--greedy', action='store_true', help='temperature 0, for a protocol that publishes greedy numbers (Qwenputer)')
     r.add_argument('--system', default='', help='a system turn before the question (with --native-tool it follows the tool list)')
     r.add_argument('--ids', action='store_true')

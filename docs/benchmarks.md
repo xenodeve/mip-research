@@ -14,7 +14,7 @@ Colab A100). A result is only comparable with another one from the same model, m
 | Mechanism | What it does (one line) | Runs on | In best config? | Best measured result | Status |
 |---|---|---|---|---|---|
 | `tir4b run` (vLLM) | Runs Qwen3.5-4B with every MIP rule in Python, stopping the request at each `=` to put the value | tir4b (vLLM) | yes, it is the best config's runner | Loop rows 24 x 2: 37/48 with the closers, against 24/48 for the plain model [^loop48] | in best config |
-| `tir4b --server` (llama-server) | The same rules over llama-server's `/completion`, for the 5060 Ti on Windows | tir4b (llama-server) | no | DeepMind 160 arithmetic mode: 156/160 against 118 | built, measured, kept as option |
+| `tir4b --server` (llama-server) | The same rules over llama-server's `/completion`, for the 5060 Ti on Windows | tir4b (llama-server) | no | DeepMind 160 arithmetic mode: 157/160 against 120 (ERRATA MR-42) | built, measured, kept as option |
 | `external_bench` + `external_score` | Gyro-M through the engine's direct protocol, fixed first-N cases, one scorer for every arm | Strata engine (xeno/mip-sandbox, not in main) | no (engine side) | GSM-Hard 200: 177 vs 178 right at 571 vs 731 tokens | engine only |
 | `sim_replay --recorded` + `sim_gate` / `gate_read` | Replays stored answers through tir4b's state machine with a mechanism added; the gate before any A100 round | offline tool | gate for every best-config part | cover-cap: 0 acts on 1,078 right answers, 12/13 long loops stopped | in best config |
 | `answer_check` (API reader) | A second reader beside the rule; every disagreement is read by hand | offline tool (this PC only) | used on every arm | Agreed with the rule on 48/48 answers of round 7 | in best config |
@@ -65,7 +65,7 @@ Only the latest state of each line of work. Arms are compared within one round o
 
 | Set | n | Arms | Result | Source |
 |---|---|---|---|---|
-| DeepMind arithmetic (Qwenputer's 160 rows: add_or_sub_big, div_big, mul_big, mul_div_multiple_longer, 40 each, seed 0) | 160, greedy, no thinking, 4,096 cap, system "Do every arithmetic step exactly." | base / arithmetic mode (pc9: `--whole-hint --whole-plain --hand-off --question-value` with the fraction close) / ablation: whole step only, no hand-off or question value | right 118 / **156** / 138; tokens vs base 1.00 / **0.05** / 0.11 [^dm160] | Strata-xeno#298, "pc9: 156/160"; mip-research#12, "PC run: whole-plain vs base" |
+| DeepMind arithmetic (Qwenputer's 160 rows: add_or_sub_big, div_big, mul_big, mul_div_multiple_longer, 40 each, seed 0) | 160, greedy, no thinking, 4,096 cap, system "Do every arithmetic step exactly." | base / arithmetic mode (pc9: `--whole-hint --whole-plain --hand-off --question-value` with the fraction close) / ablation: whole step only, no hand-off or question value | right 120 / **157** / 138 (base and pc9 by the exact scorer, ERRATA MR-42; 118 / 156 by the run's rule); tokens vs base 1.00 / **0.05** / 0.11 [^dm160] | Strata-xeno#298, "pc9: 156/160"; mip-research#12, "PC run: whole-plain vs base" |
 | Same 160, question reader offline | 160 | `question_read.py` | 160/160 equal to gold's exact value | Strata-xeno#298, "Catch point 1" |
 
 

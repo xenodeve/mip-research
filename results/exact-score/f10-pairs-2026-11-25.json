@@ -1,0 +1,168 @@
+{
+ "rule (published)": {
+  "A": 90,
+  "B": 93,
+  "b_alone": 3,
+  "a_alone": 0,
+  "p": 0.125,
+  "b_alone_questions": [
+   "dm_div_big-535",
+   "dm_div_big-565",
+   "dm_div_big-9520"
+  ],
+  "classes": {
+   "A guided_by_software": [
+    89,
+    89
+   ],
+   "B guided_by_software": [
+    88,
+    88
+   ],
+   "A model_own": [
+    7,
+    1
+   ],
+   "B written_by_software": [
+    5,
+    5
+   ],
+   "B model_own": [
+    3,
+    0
+   ]
+  }
+ },
+ "exact strict": {
+  "A": 90,
+  "B": 94,
+  "b_alone": 4,
+  "a_alone": 0,
+  "p": 0.0625,
+  "b_alone_questions": [
+   "dm_div_big-535",
+   "dm_div_big-565",
+   "dm_div_big-9520"
+  ],
+  "classes": {
+   "A guided_by_software": [
+    89,
+    89
+   ],
+   "B guided_by_software": [
+    88,
+    88
+   ],
+   "A model_own": [
+    7,
+    1
+   ],
+   "B written_by_software": [
+    5,
+    5
+   ],
+   "B model_own": [
+    3,
+    1
+   ]
+  }
+ },
+ "exact hedge": {
+  "A": 91,
+  "B": 94,
+  "b_alone": 3,
+  "a_alone": 0,
+  "p": 0.125,
+  "b_alone_questions": [
+   "dm_div_big-535",
+   "dm_div_big-565",
+   "dm_div_big-9520"
+  ],
+  "classes": {
+   "A guided_by_software": [
+    89,
+    89
+   ],
+   "B guided_by_software": [
+    88,
+    88
+   ],
+   "A model_own": [
+    7,
+    2
+   ],
+   "B written_by_software": [
+    5,
+    5
+   ],
+   "B model_own": [
+    3,
+    1
+   ]
+  }
+ },
+ "exact decimal": {
+  "A": 91,
+  "B": 94,
+  "b_alone": 3,
+  "a_alone": 0,
+  "p": 0.125,
+  "b_alone_questions": [
+   "dm_div_big-535",
+   "dm_div_big-565",
+   "dm_div_big-9520"
+  ],
+  "classes": {
+   "A guided_by_software": [
+    89,
+    89
+   ],
+   "B guided_by_software": [
+    88,
+    88
+   ],
+   "A model_own": [
+    7,
+    2
+   ],
+   "B written_by_software": [
+    5,
+    5
+   ],
+   "B model_own": [
+    3,
+    1
+   ]
+  }
+ },
+ "exact hedge+decimal": {
+  "A": 94,
+  "B": 94,
+  "b_alone": 0,
+  "a_alone": 0,
+  "p": 1.0,
+  "b_alone_questions": [],
+  "classes": {
+   "A guided_by_software": [
+    89,
+    89
+   ],
+   "B guided_by_software": [
+    88,
+    88
+   ],
+   "A model_own": [
+    7,
+    5
+   ],
+   "B written_by_software": [
+    5,
+    5
+   ],
+   "B model_own": [
+    3,
+    1
+   ]
+  }
+ }
+}
