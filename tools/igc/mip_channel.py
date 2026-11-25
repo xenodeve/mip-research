@@ -33,8 +33,10 @@ Added 2026-11-25 with the readers (each off unless its flag is set; the wire for
   --algorithm-track); the loop detectors stay counted only.
 """
 import json
+import os
 import socket
 import threading
+import time
 
 from tools.igc.mip_planner import Plan
 from tools.igc.token_trie import ValueDag
@@ -62,6 +64,10 @@ class ChannelService:
         self.conns = []     # live connections: stop() closes them, as a service that dies does
         self.stream_factory, self.stream_act, self.acting = None, False, set()   # --stream-detect: see enable_streams
         self.streams, self.arbiters = {}, {}                 # id(rollout) -> stream_detect.Stream, stream_detect.Arbiter
+        # MIP_CHANNEL_TIMING=path: every message's wait and handling time, and every plan's time from the shim's send, written at stop()
+        # as JSON lines (a measurement; off by default, nothing reads it to decide)
+        self.timing_path = os.environ.get('MIP_CHANNEL_TIMING') or None
+        self.timing = [] if self.timing_path else None
 
     # ---- the driver's side ----------------------------------------------------------------------------------------------------------
     def register(self, mip_id, rollout, planner):
@@ -83,6 +89,11 @@ class ChannelService:
         return self.port
 
     def stop(self):
+        if self.timing_path and self.timing is not None:
+            with open(self.timing_path, 'a', encoding='utf-8') as f:
+                for k, seq, lag, took in list(self.timing):
+                    f.write(json.dumps(dict(kind=k, seq=seq, lag_ms=lag, took_ms=took)) + '\n')
+            self.timing = []
         if self.server is not None:
             self.server.close()
             self.server = None
@@ -117,7 +128,11 @@ class ChannelService:
         slots = {}   # slot -> {'mip_id', 'new': [tokens]}
         held = {}    # (slot, seq) -> the plan of an ask, sent at its `dist` (a shim that sends probabilities)
 
+        cur_ts = [None]   # MIP_CHANNEL_TIMING: the sender's clock on the message being handled (the fake shim stamps `ts`)
+
         def send_plan(slot, seq, plan):
+            if self.timing is not None and cur_ts[0] is not None:   # from the shim's send of the ask (or dist) to this plan's send
+                self.timing.append(('plan', seq, round((time.time() - cur_ts[0]) * 1000, 3), None))
             out = dict(t='plan', slot=slot, seq=seq, dag=plan.dag.to_json() if plan and plan.dag else None,
                        after_ban=plan.after_ban if plan else [], soft=list(plan.soft) if plan else [])
             if plan and plan.bias:
@@ -127,10 +142,14 @@ class ChannelService:
             if plan and plan.back:
                 out['back'] = int(plan.back)
             send(out)
+        timing = self.timing
         try:
             for line in f:
+                if timing is not None:
+                    t_in = time.perf_counter()
                 m = json.loads(line)
                 t = m.get('t')
+                cur_ts[0] = m.get('ts')
                 if t == 'open':
                     slots[m['slot']] = dict(mip_id=m['mip_id'], slot=m['slot'], new=[], base=self._base(m['mip_id']),
                                             probs=int(m.get('probs') or 0), caps=set(m.get('caps') or ()))
@@ -159,6 +178,9 @@ class ChannelService:
                     key = (m['slot'], m['seq'])
                     if key in held:
                         send_plan(m['slot'], m['seq'], self._gate(s, self._dist(s, held.pop(key), m.get('top') or [])))
+                if timing is not None:   # (kind, seq, the wait before this thread read it, the time it took here), in ms
+                    lag = round((time.time() - m['ts']) * 1000 - (time.perf_counter() - t_in) * 1000, 3) if m.get('ts') else None
+                    timing.append((t, m.get('seq'), lag, round((time.perf_counter() - t_in) * 1000, 3)))
         except (OSError, ValueError):
             pass
         except Exception:   # noqa: BLE001 - a planner or reader that raises: the connection ends as before (the shim logs `the
