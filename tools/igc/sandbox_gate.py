@@ -29,6 +29,7 @@ is a step of a recognised algorithm is execute's, never verify's (the executor k
     SandboxGate(question='', encode=None)    a stream_detect.Detector (via stream_readers._Lines); .points, .notes, .reader_counts
     gate_points(question, lines) -> [dict]   the same over finished lines of text (tests, offline reads)
 """
+import math
 import re
 from collections import Counter
 from fractions import Fraction
@@ -492,3 +493,55 @@ def gate_points(question, lines, encode=None, symbolic=True):
         g._relations(*g.pending_rel, after='')
         g.pending_rel = None
     return g.points, g.notes
+
+
+# ---- A: detection opens the Sandbox (the developer, 2026-11-26) --------------------------------------------------------------------
+FENCE = '```python\n'   # the fence alone, no sentence: tir4b.LOOP_FENCE's text (a block's opening the runner reads as python)
+MAX_OPENS = 3           # blocks opened in one answer, at most: tir4b.LOOP_HINTS, the bound the loop's own block (--loop-block) keeps
+
+
+class SandboxOpen(SandboxGate):
+    """--sandbox-open {bias,force}: where the gate reads `block would pay` (an execute point whose predicted hand tokens H exceed the
+    smallest block's cost C), MIP opens the block. Software chooses the moment; the model writes the program; the run's value comes
+    back through the channel (tir4b.Rollout.run_pending under --sandbox-open), and an answer whose value came from the run is
+    "guided by software" (answer_class). The act is a Finding 'step back' of 0 tokens at that line end (the text after the line is
+    dropped; the next request starts at the line start), with:
+    - `bias`: the tokens that open a code fence get +ln(H / C) for that one step (the cost argument as a log-odds: the odds of the
+      fence raised by the predicted ratio of the costs, so a block that saves more is pressed for more); the model still decides;
+    - `force`: the fence alone (FENCE) steered as the next text, no sentence.
+    Once per computation (a restart is the same point, SandboxGate), at most MAX_OPENS an answer; nothing at an execute point the
+    gate does not price (H unknown) or where H <= C. Its precision is the gate's: H > C is necessary for a block to pay, not
+    sufficient (the 4B wrote 40 of 82 forced blocks too long; the sandbox gate design)."""
+    name = 'sandbox_open'
+    acts = True
+
+    def __init__(self, question='', encode=None, mode='bias'):
+        super().__init__(question, encode=encode)
+        self.mode, self.opens = mode, 0
+
+    def line(self, stream, start, i, text, new):
+        n = len(self.points)
+        super().line(stream, start, i, text, new)
+        if not new:
+            return None
+        for p in self.points[n:]:
+            if p['output'] != 'block would pay':
+                continue
+            if self.opens >= MAX_OPENS:
+                self.reader_counts['declined: the answer\'s opens are at the cap'] += 1
+                return None
+            hand, cost = p.get('predicted_hand_tokens'), p.get('block_cost')
+            if not hand or not cost or hand <= cost:
+                continue
+            self.opens += 1
+            info = dict(point=p['source'], predicted_hand_tokens=hand, block_cost=cost, line=text.strip()[:240], mode=self.mode)
+            if self.mode == 'force':
+                steer = (FENCE, 'fence open', f'sandbox gate: {p["source"]}', FENCE.strip())
+            else:
+                b = math.log(hand / cost)
+                info['bias'] = round(b, 3)
+                steer = ('', 'fence bias', f'sandbox gate: {p["source"]}', f'{b:.6f}')
+            self.reader_counts[f'held: open ({self.mode})'] += 1
+            from tools.igc.stream_detect import Finding
+            return Finding(self.name, i, 'step back', dict(back=0, steer=steer, info=info))
+        return None

@@ -214,6 +214,29 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
         for k, v in _steered(records, kinds).items():
             c['steered ' + k] = v
         rep[f'{name.replace("_", " ")} ({flag})'] = _row('on', c, cond)
+    # the developer's rulings of 2026-11-26: B and C share the candidate reader, A is the gate that acts
+    for key, flag, name, kinds, cond in (
+            ('verified_candidate_close', '--verified-candidate-close', 'candidate_check', (),
+             'a candidate stated in the thinking that the exact check judges true and the whole answer'),
+            ('wrong_path', '--wrong-path', 'candidate_check', ('wrong path',),
+             'a stated candidate (or, with --closed-equation, a closed-equation line) proved false by an exact check'),
+            ('sandbox_open', '--sandbox-open', 'sandbox_open', ('fence open', 'fence bias', 'block output'),
+             'the Sandbox gate reads that a block would pay (predicted hand tokens over the smallest block\'s cost)')):
+        if not getattr(arm, key, None):
+            rep[f'{flag[2:].replace("-", " ")} ({flag})'] = _row(_off(flags, key))
+            continue
+        c = Counter(readers.get(name, {}))
+        for k, v in verdicts.items():
+            if k.startswith(name + ': ') and not k.endswith(': acted'):
+                c['arbiter ' + k[len(name) + 2:]] = v
+        c['acted: cut back'] = _events(records, 'stream action', by=name)
+        c['declined: the driver refused the cut'] = _events(records, 'stream action refused', by=name)
+        if key == 'verified_candidate_close':
+            c['acted: thinking closed'] = sum(1 for r in records for e in r.get('events', ()) if e.get('kind') == 'verified candidate close')
+        for k, v in _steered(records, kinds).items():
+            c['steered ' + k] = v
+        rep[f'{flag[2:].replace("-", " ")} ({flag})'] = _row('on' + (f': {getattr(arm, key)}' if isinstance(getattr(arm, key), str) else ''),
+                                                             c, cond)
     if 'sandbox_gate' in readers:   # G8: count only (tools/igc/sandbox_gate.py); its findings never reach the arbiter
         rep['sandbox gate (--sandbox-gate)'] = _row('on: count only, never acts', Counter(readers['sandbox_gate']),
                                                     'a fixed or finite question at the first token; a hand algorithm recognised; a '

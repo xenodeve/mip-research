@@ -407,7 +407,18 @@ def _check_fixed(qr, value_text):
         return Verdict('unknown', 'fixed', None, 'the two values cannot be compared')
     if same:
         return Verdict('true', 'fixed', dict(fact, value=str(want)), '', True)
+    if isinstance(want, Fraction) and want.denominator != 1 and _has_division(qr.expr):
+        r = got.rational()
+        if r is not None and r.denominator == 1 and r in (Fraction(want.numerator // want.denominator), Fraction(int(want))):
+            # the integer quotient (floor or truncation) is the value of the same division read as an integer division: a second
+            # reading of the division sign, so the check gives no verdict (the stored answers: `So the answer is 0.` for -8/-9378403,
+            # written under that reading)
+            return Verdict('unknown', 'fixed', None, 'the integer quotient: the division read as an integer division')
     return Verdict('false', 'fixed', fact, 'the stated value is not the computation\'s value')
+
+
+def _has_division(expr):
+    return bool(re.search(r'/|÷|\\div|\\frac', expr or ''))
 
 
 def _check_identity(qr, value_text):
@@ -586,28 +597,47 @@ def _squarefree_degree(p):
 # ---- the candidate the model states ----------------------------------------------------------------------------------------------
 _BOX_OR_ANSWER = re.compile(r'(?i)\\boxed\{|\b(?:final answer|the answer)\s+(?:is|should be|=)\s')
 _HYP_HEAD = re.compile(r"(?i)\b(?:if|suppose|supposing|assume|assuming|maybe|perhaps|might|could|would|should|whether|unless|say|"
-                       r"try|trying|test|testing|check|checking|verify|guess|or|when|for example|e\.g)\b")
+                       r"try|trying|test|testing|check|checking|verify|guess|or|when|for example|e\.g|in that case|in this case|"
+                       r"otherwise|instead)\b")
+_HYP_BEFORE = re.compile(r"(?i)\b(?:if|suppose|supposing|assume|assuming|maybe|perhaps|what if|let's say|say|imagine|instead|typo|"
+                         r"meant|in that case|in this case)\b")
 _REJECT = re.compile(r"(?i)\b(?:not|no|wrong|incorrect|false|isn't|doesn't|wait|hmm|mistake|error|oops)\b|\\neq|≠")
 _CONCLUDE = re.compile(r"(?i)^\s*(?:[*>-]\s*)?(?:\*\*)?(?:so|thus|therefore|hence|then|we get|this gives|which gives|giving)\b|"
                        r"\\implies|\\Rightarrow|⇒|=>")
 _APPROX = re.compile(r'(?i)\\approx|≈|\bapprox\w*|\babout\b|\broughly\b')
 
 
-def stated(line, qr):
+def stated(line, qr, before=''):
     """(value text, None) when a finished line states a candidate result, else (None, why). Strict: a `\\boxed{}` or `the (final)
     answer is v`; or, for a question with named unknowns, `x = v` with x the unknown, on a line that is only that binding or opens
-    with a conclusion word. Never under `?`, a hypothesis or rejection word, an approximation, a quotation, or `or`."""
+    with a conclusion word. Never under `?`, a hypothesis or rejection word, an approximation, a quotation, or `or`; never on a
+    line that opens with `then` after a hypothesis or a question (`before`: the last two non-empty lines, since a supposition may
+    end in a display line before its `then`; the stored answers: `Let's assume the question meant 1.` / `Then the answer is $-4$.`,
+    `What if the expression was:` / the display / `Then the answer is $-4$.`, `Is it possible that 6 is correct?` / `Then ...`)."""
     s = line.strip()
     if not s:
         return None, 'empty'
+    m = _BOX_OR_ANSWER.search(s)
+    mm = None
+    if m is None:
+        if qr is None or qr.kind != 'conditions' or len(qr.unknowns) != 1:
+            return None, 'no candidate form for this question'
+        var = qr.unknowns[0]
+        plain = s.replace('$', ' ').replace('\\(', ' ').replace('\\)', ' ').strip()
+        plain = re.sub(r'^(?:\\\[|\$\$)|(?:\\\]|\$\$)$', '', plain).strip()
+        mm = re.search(r'(?<![A-Za-z\\])' + re.escape(var) + r'\s*=\s*([^=]+?)\s*[.,]?\s*$', plain)
+        if not mm:
+            return None, 'no binding of the unknown'
+    # a candidate form is on the line: now the refusals, each counted by its reason
+    if re.match(r'(?i)^(?:so\s+)?then\b', s) and (_HYP_BEFORE.search(before or '') or '?' in (before or '')):
+        return None, 'under a hypothesis on the line before'
     if '?' in s:
         return None, 'asked (`?`)'
-    if re.search('["“”]', s):
+    if re.search('["“”`]', s):   # a backtick quotes notation (`\boxed{v}` the model only names): a quotation too
         return None, 'a quotation on the line'
     if _APPROX.search(s):
         return None, 'an approximation'
-    m = _BOX_OR_ANSWER.search(s)
-    if m:
+    if m is not None:
         head = re.sub(r'\$[^$]*\$', ' ', s[:m.start()])
         if _HYP_HEAD.search(head) or _REJECT.search(head):
             return None, 'under a hypothesis or rejection word'
@@ -620,14 +650,6 @@ def stated(line, qr):
         if not v or re.search(r'(?i)\bor\b', v):
             return None, 'no single value'
         return v, None
-    if qr is None or qr.kind != 'conditions' or len(qr.unknowns) != 1:
-        return None, 'no candidate form for this question'
-    var = qr.unknowns[0]
-    plain = s.replace('$', ' ').replace('\\(', ' ').replace('\\)', ' ').strip()
-    plain = re.sub(r'^(?:\\\[|\$\$)|(?:\\\]|\$\$)$', '', plain).strip()
-    mm = re.search(r'(?<![A-Za-z\\])' + re.escape(var) + r'\s*=\s*([^=]+?)\s*[.,]?\s*$', plain)
-    if not mm:
-        return None, 'no binding of the unknown'
     head = plain[:mm.start()]
     if head.strip() and not _CONCLUDE.search(head):
         return None, 'a binding inside a sentence with no conclusion word'

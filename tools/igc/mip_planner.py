@@ -225,11 +225,37 @@ class Planner:
         if got is None:
             return None
         text, kind, expr, value = got
+        if kind == 'wrong path (silent)':
+            return self._ban_first(value, kind, expr)
+        if kind == 'fence bias':
+            return self._fence_bias(float(value), expr)
         # --closed-equation: a value steered where a wrong number was cut back is a value like any `=` put: no digit glued onto it
         ban = self._join_ban(value) if kind == 'closed equation' else set()
         if kind == 'factor fact' and not self._two_ok('factor fact', value, None, how='equation'):
             return None   # the closed equation and the tracker's fact are checked where they are found (stream_readers)
         return self._plan(text, kind, ban, expr, value)
+
+    # ---- --wrong-path silent and --sandbox-open bias (the developer, 2026-11-26): a bias alone, one step ------------------------------
+    def _ban_first(self, value, kind, expr):
+        """C's `silent`: at the place the false value began, the tokens that can begin any spelling of it (with or without the space
+        before it) are lowered for one step (WRONG_BAN), so the model takes its own next choice there. A bias alone, no DAG."""
+        firsts = set()
+        for spelling in (value, ' ' + value):
+            dag = ValueDag.build(spelling, self.pieces)
+            if dag is not None:
+                firsts |= set(dag.allowed(0))
+        if not firsts:
+            return None
+        return Plan('', None, kind, (), expr, value, (), [{t: WRONG_BAN for t in sorted(firsts)}])
+
+    def _fence_bias(self, b, expr):
+        """A's `bias`: at the line start after a point where the Sandbox gate reads that a block would pay, the tokens that open a
+        code fence get +b for one step (b = ln(H / C), the gate's predicted hand tokens over the block's cost: sandbox_gate.SandboxOpen).
+        The model still decides."""
+        ids = sorted(t for t in getattr(self.rollout.ids, 'fence', ()) if self.pieces[t].lstrip(' \n').startswith('```'))
+        if not ids or not b > 0:
+            return None
+        return Plan('', None, 'fence bias', (), expr, f'{b:.3f}', (), [{t: b for t in ids}])
 
     # ---- --repetend (I2) -------------------------------------------------------------------------------------------------------------
     def _repetend(self, text, plan):
@@ -323,6 +349,10 @@ class Planner:
                     tuple(sorted(dag.nodes_before(self.pieces))), alts=kept if len(kept) > 1 else ())
 
 
+# C's `silent` (the developer, 2026-11-26: "the false value's tokens lowered"): the protocol's bias is finite (third_party/llama.cpp
+# README, S4), so the lowering is -10^4 nats, which multiplies the token's probability by e^-10000 (0 in float32): the token is out
+# for that one step and the model takes its own next choice (as L18's nudge); a ban stated as a bias, no magnitude tuned.
+WRONG_BAN = -1e4
 VALUE_KINDS = ('inline value', 'long value', 'approx value', 'relation value', 'suppress wrong', 'closed equation', 'tracker value')
 _CUT = re.compile(r'(-)?(\d+)\.(\d+)\.\.\.')   # the `=` reader's cut decimal: `0.1666...`
 _PQ_EQ = re.compile(r'(?<![\d.^_])(?:(?P<s1>-|−)\s*)?(?:\\[dt]?frac\s*\{\s*(\d{1,3}(?:,\d{3})+(?!\d)|\d+)\s*\}\s*\{\s*'

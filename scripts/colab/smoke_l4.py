@@ -54,10 +54,16 @@ STACK = ('--inline-calc --mathbackend --inline-plain --inline-style general --no
          '--channel --stream-detect --closed-equation --algorithm-track --repetend --steer-needed')
 # the flags of 2026-11-25 (and of the days before it, since e24f230~40) that are not in STACK: the integration gate
 # (scripts/pc/integration_gate.py) runs STACK, then STACK plus each of these alone, then STACK plus all of them together. Left out:
-# --seal (cut, outside every arm, needs a hidden-state .npz) and --loop-block (needs --execute: it runs model code, VM only).
+# --seal (cut, outside every arm, needs a hidden-state .npz), --loop-block and --sandbox-open (both need --execute: they run model
+# code, VM only, or --box on the PC with the developer's approval; --sandbox-open is tested with a fake kernel in
+# tools/test_candidate_wiring.py).
 GATE_FLAGS = ('--stream-act', '--unified-detect', '--glued-equals', '--closing-line', '--two-evaluators', '--two-evaluators strict',
               '--relation-put', '--suppress-wrong', '--factor-fact', '--loop-trim', '--verified-close',
-              '--loop-onset', '--sandbox-gate', '--exact-score')   # the last three merged after the gate was written (2026-11-25)
+              '--loop-onset', '--sandbox-gate', '--exact-score',   # the last three merged after the gate was written (2026-11-25)
+              # the developer's rulings of 2026-11-26, B and C (each value of --wrong-path alone; `reason` in the all-together set)
+              '--verified-candidate-close', '--wrong-path silent', '--wrong-path fact', '--wrong-path reason')
+# flags with several values that exclude each other in one run: only the last listed value goes into the all-together set
+ONE_OF = {'--two-evaluators': '--two-evaluators strict', '--wrong-path': '--wrong-path reason'}
 SECRET_NAMES = ('.env', '.netrc', 'credentials', 'token.json', 'id_rsa', 'id_ed25519')
 SECRET_SUFFIXES = ('.env', '.key', '.pem', '.p12')
 
@@ -179,12 +185,13 @@ def signals_env():
 
 def gate_flag_sets(env=None):
     """[(name, tir4b flags)] the integration gate runs: the stack (tir4b_flags()), the stack plus each GATE_FLAGS entry alone, and the
-    stack plus all of them together (`--two-evaluators` once, as `strict`, the stricter of its two policies)."""
+    stack plus all of them together (a flag with several values once, ONE_OF: `--two-evaluators strict`, the stricter of its two
+    policies; `--wrong-path reason`, the variant that writes the most)."""
     base = tir4b_flags(env)
     sets = [('base', base)]
     for extra in GATE_FLAGS:
         sets.append((extra.lstrip('-').replace(' ', '-'), base + shlex.split(extra)))
-    together = [f for f in GATE_FLAGS if f != '--two-evaluators']
+    together = [f for f in GATE_FLAGS if f.split()[0] not in ONE_OF or f == ONE_OF[f.split()[0]]]
     sets.append(('all', base + [w for f in together for w in shlex.split(f)]))
     return sets
 

@@ -177,6 +177,13 @@ class Fixed(unittest.TestCase):
         self.assertEqual(cc.check(q, '-0.0000769853').status, 'false')
         self.assertEqual(cc.check(q, '-\\frac{171}{2221234}').status, 'true')
 
+    def test_the_integer_quotient_is_the_division_read_another_way(self):
+        q = 'Divide -8 by -9378403.'
+        self.assertEqual(cc.check(q, '0').status, 'unknown')
+        self.assertEqual(cc.check('Divide 35276366 by 1159.', '30436').status, 'unknown')
+        self.assertEqual(cc.check('Divide 35276366 by 1159.', '30437').status, 'false')   # neither floor nor truncation
+        self.assertEqual(cc.check('What is 7*3 - 2?', '18').status, 'false')            # no division: one reading
+
     def test_a_mixed_number_has_two_readings(self):
         q = 'Divide 35276366 by 1159.'
         self.assertEqual(cc.check(q, '30436 \\frac{1042}{1159}').status, 'unknown')
@@ -190,11 +197,12 @@ class Fixed(unittest.TestCase):
 
     def test_the_fact_never_states_the_value(self):
         q = 'What is 20*(-8)/(-60)*329?'
-        v = cc.check(q, '877')
+        v = cc.check(q, '878')   # 877 is the integer quotient: unknown
         self.assertEqual(v.status, 'false')
         line = cc.fact_line(v)
         self.assertNotIn('2632/3', line)
-        self.assertIn('\\neq 877', line)
+        self.assertIn('\\neq 878', line)
+        self.assertEqual(cc.check(q, '877').status, 'unknown')
 
 
 class Refusals(unittest.TestCase):
@@ -235,10 +243,14 @@ class Stated(unittest.TestCase):
             got, why = cc.stated(line, self.QR)
             self.assertEqual(cc._clean_tex(got or ''), cc._clean_tex(want), (line, why))
 
+    def test_then_after_a_hypothesis_on_the_line_before(self):
+        self.assertIsNone(cc.stated('Then the answer is $-4$.', self.QR, before="Let's assume the question meant `1`.")[0])
+        self.assertEqual(cc.stated('Then the answer is 2.', self.QR, before='We have 2x = 4.')[0], '2')
+
     def test_forms_refused(self):
         for line in ('Is the answer 2?', 'If x = 2, then 2x + 3 = 7.', 'Maybe the answer is 2.', 'x = 2 or x = 3',
                      'The answer is about 2.', 'Not x = 2.', 'We need x = 2 so that it works', 'Let me check x = 2.',
-                     'Wait, the answer is 3.', 'So y = 2.', 'x = 2a'):
+                     'Wait, the answer is 3.', 'So y = 2.', 'x = 2a', 'In that case, the answer is 0.'):
             got, why = cc.stated(line, self.QR)
             self.assertIsNone(got, (line, got))
             self.assertTrue(why)

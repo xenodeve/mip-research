@@ -30,8 +30,10 @@ stream_readers.readers(rollout, closed=False, track=False) -> [Detector]
 """
 import re
 from collections import Counter
+from fractions import Fraction
 
 from tools.igc.closed_equation import Ledger, changes_conclusion, check_line, integers_in
+from tools.igc.candidate_check import WRONG_PATH_SENTENCE
 from tools.igc.stream_detect import Detector, Finding
 
 MAX_ACTS = 16   # step backs in one answer, at most: a guard against a loop of corrections, never reached on the stored answers
@@ -174,12 +176,30 @@ class ClosedEquationReader(_Lines):
         if not self._two_ok(text, v, sb):
             c['declined: two evaluators (I9)'] += 1
             return None
+        wp = getattr(self.rollout.arm, 'wrong_path', None)
+        fact = line_fact(v.unit) if wp in ('fact', 'reason') else None
+        if wp in ('fact', 'reason') and fact is None:
+            c['declined: --wrong-path, the line\'s two sides not evaluated'] += 1
+            return None
         self.acted.add(key)
         self.n_acts += 1
-        self.ledger.add([sb.value])   # software steers it: established
+        if not wp:
+            self.ledger.add([sb.value])   # software steers it: established (under --wrong-path software steers no number)
         c['held'] += 1
         info = dict(line=text.strip()[:300], unit=v.unit.strip()[:200], form=v.form, basis=sb.basis, role=sb.num.role,
                     wrong=sb.num.text, right=sb.text, numbers={n.role: n.value for n in v.numbers}, reason=v.reason[:300])
+        if wp:
+            # --wrong-path (the developer, 2026-11-26, C): the same false line, acted on in C's form instead of D8's steered value.
+            # silent: back to the wrong number, its first tokens lowered for one step; fact / reason: back to the line's start, the
+            # line's two sides with their values (never the right number), with the fixed sentence for `reason`
+            if wp == 'silent':
+                steer = ('', 'wrong path (silent)', v.unit.strip()[:200], sb.num.text)
+                info.update(wrong_path='silent')
+                return Finding(self.name, i, 'step back', dict(back=i + 1 - k, steer=steer, info=info))
+            text_line = fact + ('\n' + WRONG_PATH_SENTENCE if wp == 'reason' else '') + '\n'
+            info.update(wrong_path=wp, fact=fact)
+            return Finding(self.name, i, 'step back', dict(back=i + 1 - start, steer=(text_line, f'wrong path ({wp})',
+                                                                                         v.unit.strip()[:200], fact), info=info))
         steer = (text[at_char:sb.num.start] + sb.text, 'closed equation', v.unit.strip()[:200], sb.text)
         return Finding(self.name, i, 'step back', dict(back=i + 1 - k, steer=steer, info=info))
 
@@ -302,11 +322,143 @@ def _prime(n):
     return True
 
 
-def readers(rollout, closed=False, track=False):
+def line_fact(unit):
+    """C's fact for a false closed equation (the developer, 2026-11-26): the line's two sides with their values, `$L = a$ and $R = b$,
+    and $a \\neq b$.` (a side that is a number alone is written once). Never the number that would make the line true. None when a
+    side does not evaluate exactly (`q rem r`, a word)."""
+    from tools.igc.mathexpr import evaluate, spelled
+    from tools.igc.question_read import _plain
+    if unit.count('=') != 1:
+        return None
+    left, right = (x.strip().strip('$').strip() for x in unit.split('='))
+    vals = []
+    for side in (left, right):
+        try:
+            v = evaluate(_plain(side).replace('^{', '^(').replace('}', ')'))
+        except Exception:   # noqa: BLE001
+            v = None
+        if v is None:
+            return None
+        vals.append(spelled(Fraction(v)))
+    if vals[0] == vals[1]:
+        return None   # not false as evaluated here: no fact to state
+    parts = [f'${s} = {v}$' if re.sub(r'\s+', '', s) != v else f'${v}$' for s, v in zip((left, right), vals)]
+    return f'{parts[0]} and {parts[1]}, and ${vals[0]} \\neq {vals[1]}$.'
+
+
+class CandidateReader(_Lines):
+    """--verified-candidate-close (B) and --wrong-path (C) on a stated candidate (the developer's rulings, 2026-11-26).
+
+    At every line end of the thinking the model wrote, candidate_check.stated reads whether the line states a candidate result
+    (strict; refusals counted by reason) and candidate_check.check judges it against the question, exactly.
+    - B: a candidate that is true and certified the whole answer closes the thinking (a Finding 'close' at the line end; the driver
+      cuts after the line and writes the close, and the model answers with its own value). Once an answer.
+    - C: a candidate proved false is stepped back on: `silent` back to the value, its first tokens lowered for one step; `fact` back to
+      the line's start and the fact line steered (the condition that fails with both sides' values, or `expr \\neq v`); `reason` the
+      fact and WRONG_PATH_SENTENCE. Never the right value, never a method; at most MAX_ACTS an answer, and never twice on one value.
+    Unknown never acts."""
+    name = 'candidate_check'
+    condition = ('a finished line of the thinking states a candidate result (a box, `the answer is v`, `x = v` for the unknown asked) '
+                 'that the exact candidate check judges true and the whole answer (B) or false (C)')
+
+    def __init__(self, rollout, close=False, wrong_path=None):
+        from tools.igc import candidate_check
+        self.cc = candidate_check
+        self.rollout, self.close, self.wrong_path = rollout, close, wrong_path
+        self.question = (rollout.row or {}).get('question') or ''
+        try:
+            self.qr = candidate_check.read_question(self.question)
+        except Exception:   # noqa: BLE001 - a question the reader cannot take: every candidate is unknown
+            self.qr = candidate_check.QRead(None, why='the question reader raised')
+        self.closed, self.acted, self.n_acts = False, set(), 0   # kept across a cut
+        self.reader_counts = Counter()
+        self.reader_counts[f'question: {self.qr.kind or "not read"}'] += 1
+
+    def reset(self, stream):
+        super().reset(stream)
+        self.prev = []
+
+    def prime(self, text):
+        self.prev = [ln for ln in text.split('\n')[:-1] if ln.strip()][-2:]
+
+    def line(self, stream, start, i, text, new):
+        before = '\n'.join(self.prev[-2:])
+        if text.strip():
+            self.prev = (self.prev + [text])[-2:]
+        if not new or self.qr.kind is None:
+            return None
+        c = self.reader_counts
+        value, why = self.cc.stated(text, self.qr, before)
+        if value is None:
+            if why not in ('empty', 'no candidate form for this question', 'no binding of the unknown'):
+                c[f'declined: {why}'] += 1
+            return None
+        try:
+            v = self.cc.check(self.question, value, self.qr)
+        except Exception:   # noqa: BLE001
+            c['checker raised'] += 1
+            return None
+        c[f'candidates {v.status}'] += 1
+        info = dict(line=text.strip()[:300], value=value[:200], status=v.status, route=v.route, unique=v.unique,
+                    reason=(v.reason or '')[:200])
+        if v.status == 'true':
+            if not (self.close and v.unique):
+                if self.close:
+                    c['declined: true, not certified the whole answer'] += 1
+                return None
+            if self.closed:
+                return None
+            if not self._two_ok(v, value):
+                c['declined: two evaluators (I9)'] += 1
+                return None
+            self.closed = True
+            c['held: close'] += 1
+            return Finding(self.name, i, 'close', dict(back=0, info=dict(info, act='verified candidate close')))
+        if v.status != 'false' or not self.wrong_path:
+            return None
+        key = re.sub(r'\s+', '', value)
+        if key in self.acted:
+            c['declined: the same false value again after an act'] += 1
+            return None
+        if self.n_acts >= MAX_ACTS:
+            c['declined: the answer\'s acts are at the cap'] += 1
+            return None
+        fact = self.cc.fact_line(v, value)
+        info.update(fact=fact, wrong_path=self.wrong_path)
+        if self.wrong_path == 'silent':
+            at = text.rfind(value)
+            cut = _boundary(stream, start, i, text, at) if at >= 0 else None
+            if cut is None:
+                c['declined: no clean token boundary before the value'] += 1
+                return None
+            k, _ = cut
+            back, steer = i + 1 - k, ('', 'wrong path (silent)', (v.fact or {}).get('expr') or 'candidate', value)
+        else:
+            if not fact:
+                c['declined: no fact line'] += 1
+                return None
+            line = fact + ('\n' + WRONG_PATH_SENTENCE if self.wrong_path == 'reason' else '') + '\n'
+            back, steer = i + 1 - start, (line, f'wrong path ({self.wrong_path})', (v.fact or {}).get('expr') or 'candidate', fact)
+        self.acted.add(key)
+        self.n_acts += 1
+        c[f'held: wrong path ({self.wrong_path})'] += 1
+        return Finding(self.name, i, 'step back', dict(back=back, steer=steer, info=dict(info, act='wrong path')))
+
+    def _two_ok(self, v, value):
+        """--two-evaluators (I9): a fixed computation's value read again by the second evaluator before the close."""
+        if not getattr(self.rollout.arm, 'two_evaluators', None) or v.route != 'fixed':
+            return True
+        from tools.igc.second_eval import guard
+        return guard(self.rollout, 'verified candidate', (v.fact or {}).get('expr') or '', str((v.fact or {}).get('value')))
+
+
+def readers(rollout, closed=False, track=False, candidate=False, wrong_path=None):
     """The detectors the flags turn on, closed equation first: it reads the tracker's state before the line is fed to it."""
     out = []
     if closed:
         out.append(ClosedEquationReader(rollout))
     if track:
         out.append(TrackerReader(rollout))
+    if candidate or wrong_path:
+        out.append(CandidateReader(rollout, close=candidate, wrong_path=wrong_path))
     return out
