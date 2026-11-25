@@ -164,7 +164,7 @@ class GateFails(unittest.TestCase):
                 self.assertEqual(n_first, len(GATE.SMOKE.gate_flag_sets()) + 1)   # every set, and the stack again
                 with redirect_stdout(io.StringIO()):
                     self.assertEqual(GATE.main(argv, run_fn=fake_run), 1)
-                self.assertEqual(calls[n_first:], [])   # resumed: every result is there for this commit
+                self.assertEqual(calls[n_first:], ['all'])   # resumed: the passed sets are kept, the failed one runs again
         finally:
             os.environ.clear()
             os.environ.update(old)

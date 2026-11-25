@@ -273,9 +273,16 @@ def serve(replay, port):
             self.send_header('Content-Type', 'application/json')
             self.end_headers()
             self.wfile.write(data)
-    httpd = ThreadingHTTPServer(('127.0.0.1', port), H)
+    httpd = Server(('127.0.0.1', port), H)
     httpd.daemon_threads = True
     return httpd
+
+
+class Server(ThreadingHTTPServer):
+    # tir4b opens a connection per request; with the socketserver default backlog of 5, a loaded PC (the integration gate beside
+    # other runs, 2026-11-25) dropped a connect to 127.0.0.1 (WinError 10060 after ~21 s) and tir4b exited 1: the fake server, not
+    # the tree, was the bottleneck. llama-server's own listener is not this one.
+    request_queue_size = 128
 
 
 def main(argv=None):

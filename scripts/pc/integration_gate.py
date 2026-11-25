@@ -18,7 +18,7 @@ Steps, in order (the preflight's own steps are scripts/pc/preflight.py's functio
                   the timing fields (TIMING_KEYS: wall-clock seconds, and the server slot a request happened to take).
 
 Resumable: each flag set's result is written to OUT/<name>/result.json with the commit and the flag set's sha256; a rerun skips a
-set whose result is there for the same commit and flags (--fresh redoes all). Progress: OUT/progress.jsonl, one line per run.
+set that passed for the same commit and flags (a failed set is always run again; --fresh redoes all). Progress: OUT/progress.jsonl, one line per run.
 
 On a pass of every step and every flag set, the stamp (tools/igc/preflight_stamp.py; default out/preflight-stamp.json) names the
 commit, every flag set run (`flag_sets`, each with its sha256), the skipped steps and the a2 reason; scripts/colab/smoke_l4.py starts
@@ -107,9 +107,9 @@ EXERCISE = {
     '--stream-act': ('a stream action (or its refusal) by a loop detector of the stream',
                      lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind', '').startswith('stream action')
                                                    and e.get('by') in LOOP_DETECTORS)),
-    '--unified-detect': ('UnifiedDetector counts in the report (its exact gate read at an `=`)',
-                         lambda rs, rep, d, t: int('unified' in json.dumps(rep.get('detectors') or {}).lower()
-                                                   and '"unified' in json.dumps(rep.get('detectors') or {}))),
+    '--unified-detect': ('`=` read by UnifiedDetector (its `equals` count in the report\'s detectors)',
+                         lambda rs, rep, d, t: int(next((v.get('equals') or 0 for k, v in (rep.get('detectors') or {}).items()
+                                                         if k.startswith('UnifiedDetector') and isinstance(v, dict)), 0))),
     '--glued-equals': ('a steered value after a glued `=` token (`)=`, `}=`, `|=`)', lambda rs, rep, d, t: _glued(rs, d, t)),
     '--closing-line': ('a `closing line` event (the fixed-question line steered before a loop close)',
                        lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind') == 'closing line')),
@@ -200,7 +200,7 @@ def run_set(name, flags, args, commit, out, run_fn=None):
     key = dict(commit=commit, flags_hash=flags_hash(flags), answers=list(args.answers))
     if res_path.exists() and not args.fresh:
         old = json.loads(res_path.read_text(encoding='utf-8'))
-        if all(old.get(k) == v for k, v in key.items()):
+        if old.get('status') == 'pass' and all(old.get(k) == v for k, v in key.items()):   # a failure is always run again
             old['resumed'] = True
             return old
     began = time.monotonic()
