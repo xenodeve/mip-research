@@ -3,11 +3,13 @@
 
 The stamp is a JSON file, by default `out/preflight-stamp.json` in the repository (git-ignored): the commit the preflight ran on,
 the sha256 of the arm's tir4b flag stack (the launcher's own list, so the two cannot drift), the time, and which steps were skipped.
-A launcher starts only when the stamp names its commit and its flag stack, and the tree was clean when the preflight ran.
+A launcher starts only when the stamp names its commit and its flag stack, and the tree was clean when the preflight ran. The
+integration gate (scripts/pc/integration_gate.py) runs several flag sets and records each one's sha256 in `flag_sets`; a launcher's
+flag stack passes when it is any one of them (the stamp's `flags_hash` is the first, the stack itself).
 
 commit_of(repo) -> str | None   `git rev-parse HEAD`, else the file BUNDLE_COMMIT (a bundle without .git), else None
 flags_hash(flags) -> str        sha256 of the flags joined by one space
-write(path, commit, flags, skipped, dirty=False, extra=None)
+write(path, commit, flags, skipped, dirty=False, extra=None, flag_sets=None)   flag_sets: [(name, flags)] all run and passed
 check(path, commit, flags) -> (ok, reason)
 """
 import hashlib
@@ -41,11 +43,13 @@ def flags_hash(flags):
     return hashlib.sha256(' '.join(flags).encode('utf-8')).hexdigest()
 
 
-def write(path, commit, flags, skipped, dirty=False, extra=None):
+def write(path, commit, flags, skipped, dirty=False, extra=None, flag_sets=None):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     data = dict(commit=commit, flags_hash=flags_hash(flags), flags=list(flags), time=time.strftime('%Y-%m-%dT%H:%M:%S%z'),
                 skipped=list(skipped), dirty=bool(dirty), **(extra or {}))
+    if flag_sets:
+        data['flag_sets'] = [dict(name=name, flags=list(f), flags_hash=flags_hash(f)) for name, f in flag_sets]
     path.write_text(json.dumps(data, indent=1), encoding='utf-8')
     return data
 
@@ -65,8 +69,15 @@ def check(path, commit, flags):
         return False, f'the stamp is for commit {s.get("commit")}, this tree is {commit}'
     if s.get('dirty'):
         return False, 'the preflight ran on a tree with uncommitted changes'
-    if s.get('flags_hash') != flags_hash(flags):
+    sets = s.get('flag_sets') or []
+    hashes = {s.get('flags_hash')} | {x.get('flags_hash') for x in sets}
+    if flags_hash(flags) not in hashes:
+        if sets:
+            return False, ('the stamp is for other flag stacks (FLAGS / EXTRA differ from every flag set the gate ran: '
+                           + ', '.join(x.get('name', '?') for x in sets) + ')')
         return False, 'the stamp is for another flag stack (FLAGS / EXTRA differ from the preflight\'s)'
     skipped = s.get('skipped') or []
-    note = f'preflight passed at {s.get("time")}' + (f'; skipped on that PC: {", ".join(skipped)}' if skipped else '')
+    name = next((x.get('name') for x in sets if x.get('flags_hash') == flags_hash(flags)), None)
+    note = (f'preflight passed at {s.get("time")}' + (f' (flag set `{name}`)' if name else '')
+            + (f'; skipped on that PC: {", ".join(skipped)}' if skipped else ''))
     return True, note

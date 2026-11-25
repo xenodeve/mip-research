@@ -46,7 +46,8 @@ def write_run(d, records, report=None):
 
 def rec(kinds, done=True, **kw):
     events = [dict(kind=k, done=done) if k == 'steered value' else dict(kind=k) for k in kinds]
-    return dict(dict(id='q', sample=0, right=True, answer_class='model_own', events=events), **kw)
+    return dict(dict(id='q', sample=0, right=True, answer_class='model_own', text='t', finish='stop', tokens=1, detect={},
+                     events=events), **kw)
 
 
 ALL = ('loop close', 'answer close', 'steered value', 'stream action')
@@ -78,6 +79,13 @@ class CheckRun(unittest.TestCase):
             self.assertTrue(any('answer_class' in f for f in fails))
             self.assertTrue(any('`right`' in f for f in fails))
             self.assertIn('report.json has no by_class', fails)
+        with tempfile.TemporaryDirectory() as d:
+            r = rec(ALL)
+            del r['detect']
+            write_run(d, [r])
+            self.assertTrue(any("record fields missing ['detect']" in f for f in PF.check_run(d, 0, '', 1)))
+            write_run(d, [rec(ALL)])
+            self.assertTrue(any('fake server' in f for f in PF.check_run(d, 0, '', 1, server_log='Traceback (most recent call last):\n x')))
         with tempfile.TemporaryDirectory() as d:
             self.assertEqual(PF.check_run(d, 1, '', 1)[-1], 'no records.json')
             write_run(d, [rec(ALL)], report=False)

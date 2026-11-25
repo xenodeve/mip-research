@@ -8,7 +8,9 @@ Two Colab sessions were lost on 2026-11-25 to faults this PC finds: CRLF in the 
  a1 patch LF       third_party/llama.cpp/mip-channel.patch has no CR byte, and .gitattributes keeps *.patch eol=lf.
  a2 patch applies  `git apply --check` of the patch on the files of the pinned llama.cpp commit (LLAMA_REV in setup_l4.sh), read
                    with `git show` from a checkout (--llama-dir or MIP_LLAMA_DIR; it need not be at that commit, only hold it);
-                   nothing in the checkout is changed. No checkout: "skipped: no checkout", which is NOT a pass of this step.
+                   nothing in the checkout is changed. No checkout: "skipped: no checkout", which is NOT a pass of this step and
+                   FAILS the preflight (a skipped "patch applies" step blocks the run, AGENTS.md), unless --patch-verified COMMIT
+                   names the commit at which the patch last applied and `git diff COMMIT..HEAD -- third_party/` is empty.
  b0 service tests  the Python side of the channel: test_mip_channel, _wire, _review, test_mip_planner, test_stream_readers.
  b1 shim harness   tools/test_mip_shim_harness.py with the built harness (--harness or MIP_SHIM_HARNESS; how to build it: the header
                    of third_party/llama.cpp/shim-harness.cpp). No harness: "skipped: no harness", NOT a pass.
@@ -20,6 +22,9 @@ Two Colab sessions were lost on 2026-11-25 to faults this PC finds: CRLF in the 
                    `by_class`, or a run that never passed through each of: a thinking loop closed by --loop-close (`loop close`),
                    an answer close (`answer close`), a steered value finished (`steered value`, done), a stream action
                    (`stream action`).
+
+The whole-tree check (each flag of the day alone on the stack, then all together, and a flag-off determinism check) is
+scripts/pc/integration_gate.py, which runs these steps and then its flag sets; its stamp names every flag set that passed.
 
 What it cannot check: the shim's C++ inside llama-server with real logits and the server's threads (only a live run; b1 covers the
 shim's own code), the real tokenizer when transformers is missing here (the stand-in, tools/igc/stand_in_tokenizer.py: greedy
@@ -115,6 +120,25 @@ def step_patch_applies(llama_dir):
     return 'pass', f'applies to {rev[:9]} ({len(changed)} files changed, {len(created)} created)'
 
 
+def patch_rule(status, detail, verified='', root=ROOT):
+    """The skipped-step rule (AGENTS.md, "Evidence before mechanisms"): a2 skipped is a FAILURE, unless `verified` names the commit at
+    which the patch was last verified to apply and nothing under third_party/ changed since (`git diff verified..HEAD -- third_party/`
+    empty); then it passes with that reason. A pass or a failure of a2 itself is returned unchanged."""
+    if status != 'skipped':
+        return status, detail
+    if not verified:
+        return 'fail', (detail + '. A skipped "patch applies" step blocks the run: give --llama-dir, or --patch-verified COMMIT '
+                        '(the commit at which the patch last applied, with third_party/ unchanged since)')
+    run = subprocess.run(['git', 'diff', '--stat', f'{verified}..HEAD', '--', 'third_party/'], cwd=str(root), capture_output=True,
+                         text=True)
+    if run.returncode != 0:
+        return 'fail', f'--patch-verified {verified}: git diff failed ({(run.stderr or "").strip()[:300]})'
+    if run.stdout.strip():
+        return 'fail', f'--patch-verified {verified}: third_party/ changed since then:\n' + run.stdout.strip()[-800:]
+    return 'pass', (f'not applied here (no checkout); passed by --patch-verified {verified}: the patch was verified at that commit and '
+                    f'third_party/ is unchanged since')
+
+
 # ---- b: tests ------------------------------------------------------------------------------------------------------------------------
 def unittest_run(modules, env=None):
     run = subprocess.run([sys.executable, '-m', 'unittest', *modules], cwd=str(ROOT), capture_output=True, text=True, env=env)
@@ -173,13 +197,18 @@ def stored_rows(answers, tok_dir, have_transformers):
     return [rows[a.rsplit('#', 1)[0]] for a in answers]
 
 
-def check_run(out, rc, stderr, n_answers, required=REQUIRED):
-    """The failures of an end-to-end run (empty: it passed). `out` is tir4b's --out folder."""
+REC_FIELDS = ('id', 'sample', 'text', 'finish', 'tokens', 'events', 'detect')   # besides `right` and `answer_class`, checked apart
+
+
+def check_run(out, rc, stderr, n_answers, required=REQUIRED, server_log=''):
+    """The failures of an end-to-end run (empty: it passed). `out` is tir4b's --out folder; `server_log` the fake server's output."""
     fails = []
     if rc != 0:
         fails.append(f'tir4b exited {rc}')
     if 'Traceback (most recent call last)' in (stderr or ''):
         fails.append('a traceback on tir4b\'s stderr (a thread raised): ' + stderr[stderr.rfind('Traceback'):][-800:])
+    if 'Traceback (most recent call last)' in (server_log or ''):
+        fails.append('a traceback in the fake server\'s log (the shim side raised): ' + server_log[server_log.rfind('Traceback'):][-800:])
     rec_path, rep_path = Path(out) / 'records.json', Path(out) / 'report.json'
     if not rec_path.exists():
         fails.append('no records.json')
@@ -193,6 +222,9 @@ def check_run(out, rc, stderr, n_answers, required=REQUIRED):
             fails.append(f'{r.get("id")}#{r.get("sample")}: no `right` (the scoring did not run)')
         if r.get('answer_class') not in CLASSES:
             fails.append(f'{r.get("id")}#{r.get("sample")}: answer_class {r.get("answer_class")!r}')
+        missing = [k for k in REC_FIELDS if k not in r]
+        if missing:
+            fails.append(f'{r.get("id")}#{r.get("sample")}: record fields missing {missing}')
     if not rep_path.exists():
         fails.append('no report.json')
     else:
@@ -225,8 +257,10 @@ def launcher_flags():
     return mod.tir4b_flags()
 
 
-def step_end_to_end(tok_dir, out, answers=ANSWERS, tir4b=None, live=3, timeout=1800):
-    flags = launcher_flags()
+def step_end_to_end(tok_dir, out, answers=ANSWERS, tir4b=None, live=3, timeout=1800, flags=None, required=REQUIRED):
+    """('pass' | 'fail', detail, flags). `flags`: tir4b's flags (default: the launcher's stack); the integration gate passes each of
+    its flag sets here (scripts/pc/integration_gate.py)."""
+    flags = launcher_flags() if flags is None else list(flags)
     if not tok_dir or not (Path(tok_dir) / 'tokenizer.json').exists():
         return 'fail', f'no tokenizer.json in {tok_dir} (pass --tok or set MIP_TOK to the Qwen3.5-4B tokenizer folder)', flags
     try:
@@ -275,7 +309,8 @@ def step_end_to_end(tok_dir, out, answers=ANSWERS, tir4b=None, live=3, timeout=1
             srv.kill()
         srv_log.close()
     stderr = (out / 'tir4b.err.log').read_text(encoding='utf-8', errors='replace')
-    fails = check_run(out / 'run', 0 if rc == 0 else rc, stderr, len(answers))
+    server_log = (out / 'fake-server.log').read_text(encoding='utf-8', errors='replace')
+    fails = check_run(out / 'run', 0 if rc == 0 else rc, stderr, len(answers), required=required, server_log=server_log)
     took = round(time.monotonic() - began)
     tokenizer = 'transformers' if have_tf else 'the stand-in tokenizer (greedy encode)'
     if fails:
@@ -305,6 +340,9 @@ def main(argv=None):
     ap.add_argument('--stamp', default=str(ROOT / 'out' / 'preflight-stamp.json'))
     ap.add_argument('--no-stamp', action='store_true')
     ap.add_argument('--live', type=int, default=3)
+    ap.add_argument('--patch-verified', default='', metavar='COMMIT',
+                    help='with no llama.cpp checkout: the commit at which the patch was last verified to apply; passes a2 only when '
+                         '`git diff COMMIT..HEAD -- third_party/` is empty')
     ap.add_argument('--tir4b', default='', help=argparse.SUPPRESS)   # tests: a wrapper run in tir4b.py's place
     args = ap.parse_args(argv)
 
@@ -317,7 +355,7 @@ def main(argv=None):
         say(f'[{status.upper():7}] {name}: {detail}')
 
     record('a1 patch LF', *step_patch_lf())
-    record('a2 patch applies', *step_patch_applies(args.llama_dir))
+    record('a2 patch applies', *patch_rule(*step_patch_applies(args.llama_dir), args.patch_verified))
     record('b0 service tests', *step_service_tests())
     record('b1 shim harness', *step_harness(args.harness))
     status, detail, flags = step_end_to_end(args.tok, Path(args.out), tir4b=args.tir4b or None, live=args.live)

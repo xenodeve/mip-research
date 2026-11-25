@@ -19,6 +19,7 @@ Exit status: 0 when the smoke ended with report.json; tir4b's own status (or 1) 
 The PC preflight first (master plan T10): the launcher refuses to start unless REPO holds a pass stamp of scripts/pc/preflight.py
 (PREFLIGHT_STAMP, default REPO/out/preflight-stamp.json, git-ignored) for the same commit (`git rev-parse HEAD`, or REPO/BUNDLE_COMMIT
 in a bundle without .git) and the same tir4b flag stack (tir4b_flags() below, which the preflight imports: one source for both).
+A stamp of scripts/pc/integration_gate.py names every flag set it ran (gate_flag_sets() below); the stack passes when it is one.
 A bundle made on the PC must carry out/preflight-stamp.json and BUNDLE_COMMIT. `--no-preflight` (or SMOKE_NO_PREFLIGHT=1) starts
 without it and prints a warning.
 
@@ -49,6 +50,11 @@ STACK = ('--inline-calc --mathbackend --inline-plain --inline-style general --no
          '--answer-close --early-cycle --shape-cap 1024 --cover-cap 32768 '
          '--think-only --question-quote --approx-put --answer-rewind 2 --letter-count --question-line --long-value '
          '--channel --stream-detect --closed-equation --algorithm-track --repetend --steer-needed')
+# the flags of 2026-11-25 (and of the days before it, since e24f230~40) that are not in STACK: the integration gate
+# (scripts/pc/integration_gate.py) runs STACK, then STACK plus each of these alone, then STACK plus all of them together. Left out:
+# --seal (cut, outside every arm, needs a hidden-state .npz) and --loop-block (needs --execute: it runs model code, VM only).
+GATE_FLAGS = ('--stream-act', '--unified-detect', '--glued-equals', '--closing-line', '--two-evaluators', '--two-evaluators strict',
+              '--relation-put', '--suppress-wrong', '--factor-fact', '--loop-trim', '--verified-close')
 SECRET_NAMES = ('.env', '.netrc', 'credentials', 'token.json', 'id_rsa', 'id_ed25519')
 SECRET_SUFFIXES = ('.env', '.key', '.pem', '.p12')
 
@@ -159,6 +165,18 @@ def tir4b_flags(env=None):
     """The arm's tir4b flags: FLAGS (else STACK) plus EXTRA. scripts/pc/preflight.py runs tir4b with exactly this list."""
     env = os.environ if env is None else env
     return shlex.split(env.get('FLAGS') or STACK) + shlex.split(env.get('EXTRA', ''))
+
+
+def gate_flag_sets(env=None):
+    """[(name, tir4b flags)] the integration gate runs: the stack (tir4b_flags()), the stack plus each GATE_FLAGS entry alone, and the
+    stack plus all of them together (`--two-evaluators` once, as `strict`, the stricter of its two policies)."""
+    base = tir4b_flags(env)
+    sets = [('base', base)]
+    for extra in GATE_FLAGS:
+        sets.append((extra.lstrip('-').replace(' ', '-'), base + shlex.split(extra)))
+    together = [f for f in GATE_FLAGS if f != '--two-evaluators']
+    sets.append(('all', base + [w for f in together for w in shlex.split(f)]))
+    return sets
 
 
 def preflight_gate(argv):
