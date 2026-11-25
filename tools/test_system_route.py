@@ -172,6 +172,27 @@ class Flags(unittest.TestCase):
         with self.assertRaises(SystemExit):
             tir4b.stream_flags(types.SimpleNamespace(**{**base, 'stream_detect': False}))
 
+    def test_the_gate_exempts_only_what_the_route_removes(self):
+        import importlib.util
+        import tempfile
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        spec = importlib.util.spec_from_file_location('ig_for_test', root / 'scripts' / 'pc' / 'integration_gate.py')
+        ig = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(ig)
+        seen = {}
+
+        def run_fn(tok, out, **kw):
+            seen.update(kw)
+            return 'fail', 'stub', None
+        args = types.SimpleNamespace(answers=('a#0',), fresh=True, tok='t', tir4b='', live=1)
+        with tempfile.TemporaryDirectory() as d:
+            ig.run_set('system-route', ['--system-route'], args, 'c', Path(d), run_fn=run_fn)
+            self.assertEqual(seen['required'], ('loop close', 'steered value'))
+            seen.clear()
+            ig.run_set('base', ['--channel'], args, 'c', Path(d), run_fn=run_fn)
+            self.assertNotIn('required', seen)   # every other set keeps the preflight's own requirement
+
     def test_the_system_total(self):
         recs = [dict(events=[dict(kind='exact answer', sub='software_computation')], right=True, text=''),
                 dict(events=[dict(kind='verified close', sub='model_verified_value')], right=False, text=''),
