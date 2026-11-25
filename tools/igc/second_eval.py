@@ -1,17 +1,37 @@
 """second_eval.py: the second evaluator, written apart from tools.igc.mathexpr and tools.igc.exactexpr (master plan C7, I9).
 
 It shares no parsing or evaluation code with them (it imports neither); only the number types of the standard library (Fraction, Decimal).
-It reads a small grammar and follows the standard precedence strictly: `^` binds tightest (right to left, an integer exponent), then unary
-sign, then `*` and `/` strictly left to right (`a / b \\times 10^k` is (a/b) x 10^k), then `+` and `-` left to right. What it cannot read
-raises NotRead with the reason, never a guess: an implicit product after a division in its term (`6/2(1+2)`: two readings; `-572(1764)`
-and `3! 1!` have one and are read), a factorial after a power, a letter or function it does not know, `%`. A value with a root that is
-not rational, or pi, is compared in 60-digit decimals; `\\pm` is checked for both signs.
+It reads a small grammar and follows the standard precedence strictly: `^` binds tightest (right to left), then unary sign, then `*` and
+`/` strictly left to right (`a / b \\times 10^k` is (a/b) x 10^k), then `+` and `-` left to right. What it cannot read raises NotRead with
+the reason, never a guess: an implicit product after a division in its term (`6/2(1+2)`: two readings; `-572(1764)` and `3! 1!` have one
+and are read), a factorial after a power, a letter or function it does not know, `%`.
+
+Roots are exact (2026-11-26). A value without pi or a trig function is an element of Q(sqrt 2, sqrt 3, sqrt 5, ...): a rational
+combination of square roots of squarefree integers (`Surd`). The square roots of distinct squarefree integers are linearly independent
+over Q (Besicovitch 1940), so every value has one such form and two values are equal exactly when their forms are: equality is never
+decided by a float. Sums, products, quotients (rationalised, one prime at a time), integer powers, `\\sqrt{}`, `\\sqrt[n]{}`, `sqrt(...)`,
+`√`, `∛`, `∜`, `a^{p/q}` are exact; a root is read when its value lies in that field (`\\sqrt[4]{4}` = sqrt 2, `\\sqrt[3]{-8}` = -2, the
+real root of an odd index), a nested root when it denests (`\\sqrt{3 + 2\\sqrt{2}}` = 1 + sqrt 2, the result squared back exactly);
+anything else (`\\sqrt[3]{2}`, `\\sqrt{2 + \\sqrt{2}}`, a fractional power of a negative, `\\sqrt 12` with no braces) is NotRead. The
+order and the cut of such a value (a sign, a cut decimal, an approximation) are decided by rational intervals from integer square roots
+(exact bounds, refined until they decide; a value that is not rational is never equal to the rational it is compared with). Pi and the
+trig functions are still compared in 60-digit decimals (`_evn`); `\\pm` is checked for both signs.
+
+`mod`: `a mod m` is the least residue in [0, m) for an integer a and an integer m > 0 (Concrete Mathematics, Graham, Knuth, Patashnik,
+section 3.4: x mod y = x - y floor(x/y); `-5 mod 3 = 1`). A minus written before the first operand belongs to that operand (the same
+source's `-5 mod 3`): `-647 mod 7` = 4. Read only where one reading exists: each operand one unit (a number, a power of numbers, one
+bracket; a minus before a number or a bracket); `2 + 3 mod 4`, `7 mod 3 + 1`, `-2^{10} \\bmod 7` (the minus of the power or the power of
+the negative, `docs/compute.md` and tools/igc/ambiguity.py), a modulus <= 0 (floor or Euclidean) are NotRead. `X \\pmod{m}` is the residue
+of all of X. A congruence `a \\equiv b \\pmod{m}` (`≡`; `\\pmod m`, `(mod m)`, `(\\mod m)`, `(\\text{mod } m)`) holds when m > 0 divides a - b.
 
 The values it compares, as a put spells them: an integer, a/b, a terminating decimal, a decimal cut with `...` (the digits must be the
-exact value's cut toward zero at those places), `q rem r` / `q \\text{ rem } r` (N = d q + r, 0 <= r < |d|, for an expression N / d of
-integers), `a \\equiv b` (only a = the value is checked), a tuple (componentwise).
+exact value's cut toward zero at those places), a surd in any of the notations above, `q rem r` / `q \\text{ rem } r` (N = d q + r,
+0 <= r < |d|, for an expression N / d of integers), `a \\equiv b` (a = the value; with a modulus written, also a = b mod m; without one
+the residue is not checked: the modulus is not in the value), `E \\approx d` (E = the value exactly; d the value rounded to the places d
+is written to: within half a unit of its last place), a tuple (componentwise).
 
-    evaluate2(expr) -> Fraction | tuple        or NotRead
+    evaluate2(expr) -> Fraction | tuple        or NotRead; Irrational for a value that is not rational
+    evaluate_surd(expr) -> Surd | tuple         or NotRead; Irrational for pi or a trig function
     check(expr, value) -> (verdict, mine, detail)   verdict 'agree' | 'differ'; or NotRead
 """
 import math
@@ -21,6 +41,20 @@ from fractions import Fraction
 
 _CTX = Context(prec=60)   # its own context: the caller's decimal context is never changed
 
+# Bounds, each a cost bound fixed when the surd arithmetic was written (2026-11-26), before any stored value was read; past one the value
+# is NotRead, never another value, so a bound can only lose reach:
+#   MOST_TERMS 64          radicals in one value: 2^6, a product of six two-term sums; the cost of the term-by-term product
+#   MOST_RADICAND 10^12    a squarefree radicand: trial division to 10^6 factors any n <= 10^12 completely (a cofactor with no factor
+#                          <= 10^6 and below (10^6)^2 is prime: mathematics); 10^6 divisions is the cost bound
+#   MOST_INDEX 256         the index of a root, the denominator of a fractional power: as the power bound (|exponent| <= 256) below
+#   MOST_DIGITS 4096       decimal digits of the rational intervals that decide a sign or a cut (an integer square root of about
+#                          13,600 bits per radical); starts at 32 and doubles
+MOST_TERMS = 64
+MOST_RADICAND = 10 ** 12
+MOST_INDEX = 256
+MOST_DIGITS = 4096
+_TRIAL = 10 ** 6
+
 
 class NotRead(Exception):
     """The second evaluator does not read this notation (the reason is the message)."""
@@ -29,10 +63,259 @@ class NotRead(Exception):
 NotChecked = NotRead   # the audit's name
 
 
-# ------------------------------------------------------------------------------------------------------------------- the second evaluator
+class Irrational(Exception):
+    """evaluate2: the value is not rational (a root); or the value holds pi or a trig function, which is checked in 60-digit decimals."""
+
+
+# ------------------------------------------------------------------------------------------------------------------- surds
+
+def _square_split(n):
+    """n = s^2 * r with r squarefree, for an integer n >= 1: (s, r). NotRead when a cofactor past the trial bound is not settled."""
+    if n == 1:
+        return 1, 1
+    s, r, p = 1, 1, 2
+    while p * p <= n and p <= _TRIAL:
+        if n % p == 0:
+            e = 0
+            while n % p == 0:
+                n //= p
+                e += 1
+            s *= p ** (e // 2)
+            if e % 2:
+                r *= p
+        p += 1 if p == 2 else 2
+    if n > 1:
+        q = math.isqrt(n)
+        if q * q == n:
+            s *= q                   # a square cofactor: its root goes out whole, whatever its primes
+        elif p * p > n:
+            r *= n                   # no factor up to its square root: prime
+        else:
+            raise NotRead('a radicand too large to factor')
+    if r > MOST_RADICAND:
+        raise NotRead('a radicand too large to factor')
+    return s, r
+
+
+def _a_prime_of(r):
+    """The least prime factor of a squarefree 1 < r <= MOST_RADICAND."""
+    p = 2
+    while p * p <= r:
+        if r % p == 0:
+            return p
+        p += 1 if p == 2 else 2
+    return r
+
+
+def _iroot(n, k):
+    """floor(n^(1/k)) for an integer n >= 0 (Newton's method on integers, no float)."""
+    if n < 2:
+        return n
+    x = 1 << -(-n.bit_length() // k)   # 2^ceil(bits/k) >= the root
+    while True:
+        y = ((k - 1) * x + n // x ** (k - 1)) // k
+        if y >= x:
+            return x
+        x = y
+
+
+class Surd:
+    """sum of c * sqrt(r) over squarefree integers r >= 1 (r = 1 the rational part), every c a nonzero Fraction: `terms` {r: c}."""
+    __slots__ = ('terms',)
+
+    def __init__(self, terms):
+        self.terms = {r: c for r, c in terms.items() if c}
+        if len(self.terms) > MOST_TERMS:
+            raise NotRead('a value with too many radicals')
+
+    @staticmethod
+    def of(q):
+        return Surd({1: Fraction(q)})
+
+    @staticmethod
+    def root_of(q):
+        """sqrt(q) for a rational q >= 0: sqrt(a/b) = sqrt(ab)/b, square factors taken out."""
+        q = Fraction(q)
+        if q < 0:
+            raise NotRead('an even root of a negative')
+        if q == 0:
+            return Surd({})
+        s, r = _square_split(q.numerator * q.denominator)
+        return Surd({r: Fraction(s, q.denominator)})
+
+    def rational(self):
+        if not self.terms:
+            return Fraction(0)
+        if len(self.terms) == 1 and 1 in self.terms:
+            return self.terms[1]
+        return None
+
+    def __eq__(self, other):
+        if not isinstance(other, Surd):
+            return NotImplemented
+        return self.terms == other.terms
+
+    __hash__ = None
+
+    def __add__(self, o):
+        t = dict(self.terms)
+        for r, c in o.terms.items():
+            t[r] = t.get(r, 0) + c
+        return Surd(t)
+
+    def __neg__(self):
+        return Surd({r: -c for r, c in self.terms.items()})
+
+    def __sub__(self, o):
+        return self + (-o)
+
+    def __mul__(self, o):
+        t = {}
+        for r1, c1 in self.terms.items():
+            for r2, c2 in o.terms.items():
+                g = math.gcd(r1, r2)   # both squarefree: sqrt(r1) sqrt(r2) = g sqrt(r1 r2 / g^2), and r1 r2 / g^2 is squarefree
+                r = (r1 // g) * (r2 // g)
+                if r > MOST_RADICAND:
+                    raise NotRead('a radicand too large to factor')
+                t[r] = t.get(r, 0) + c1 * c2 * g
+        return Surd(t)
+
+    def flip(self, p):
+        """The conjugate that negates sqrt(p) (p prime): the field automorphism sqrt(r) -> -sqrt(r) for p | r, sqrt(r) for the rest."""
+        return Surd({r: (-c if r % p == 0 else c) for r, c in self.terms.items()})
+
+    def inverse(self):
+        """1/self, rationalised: multiply by the conjugate in one prime at a time until the bottom is rational."""
+        if not self.terms:
+            raise NotRead('division by zero')
+        top, bottom = Surd.of(1), self
+        while bottom.rational() is None:
+            p = _a_prime_of(max(r for r in bottom.terms if r > 1))
+            conj = bottom.flip(p)
+            top, bottom = top * conj, bottom * conj
+        return top * Surd.of(1 / bottom.rational())
+
+    def __truediv__(self, o):
+        q = o.rational()
+        if q is not None:
+            if q == 0:
+                raise NotRead('division by zero')
+            return Surd({r: c / q for r, c in self.terms.items()})
+        return self * o.inverse()
+
+    def power(self, n):
+        if n < 0:
+            return self.inverse().power(-n)
+        out, base = Surd.of(1), self
+        while n:
+            if n & 1:
+                out = out * base
+            n >>= 1
+            if n:
+                base = base * base
+        return out
+
+    def interval(self, digits):
+        """Rational lo <= self <= hi from isqrt(r 10^(2 digits)) <= sqrt(r) 10^digits < isqrt(...) + 1: exact bounds, no float."""
+        scale = 10 ** digits
+        lo = hi = Fraction(0)
+        for r, c in self.terms.items():
+            if r == 1:
+                lo, hi = lo + c, hi + c
+                continue
+            low = math.isqrt(r * scale * scale)
+            a, b = c * Fraction(low, scale), c * Fraction(low + 1, scale)
+            lo, hi = lo + min(a, b), hi + max(a, b)
+        return lo, hi
+
+    def sign(self):
+        q = self.rational()
+        if q is not None:
+            return (q > 0) - (q < 0)
+        digits = 32
+        while digits <= MOST_DIGITS:   # a value that is not rational is not 0, so the bounds part from 0 at some precision
+            lo, hi = self.interval(digits)
+            if lo > 0:
+                return 1
+            if hi < 0:
+                return -1
+            digits *= 2
+        raise NotRead('a sign not decided')
+
+    def floor(self):
+        q = self.rational()
+        if q is not None:
+            return q.numerator // q.denominator
+        digits = 32
+        while digits <= MOST_DIGITS:   # never an integer, so both bounds fall between the same two integers at some precision
+            lo, hi = self.interval(digits)
+            f = lo.numerator // lo.denominator
+            if hi < f + 1:
+                return f
+            digits *= 2
+        raise NotRead('a cut not decided')
+
+    def __abs__(self):
+        return -self if self.sign() < 0 else self
+
+    def __str__(self):
+        parts = []
+        for r in sorted(self.terms):
+            c = self.terms[r]
+            parts.append(str(c) if r == 1 else (f'sqrt({r})' if c == 1 else f'-sqrt({r})' if c == -1 else f'{c}*sqrt({r})'))
+        return ' + '.join(parts).replace('+ -', '- ') if parts else '0'
+
+    def __repr__(self):
+        return f'Surd({self})'
+
+
+def _root(v, k):
+    """The k-th root of a Surd, when it lies in the field: of a rational q, q^(1/k) is in Q(sqrt 2, sqrt 3, ...) exactly when
+    q^(2/k) is rational (each automorphism sends the root to plus or minus itself, so its square is fixed); of a + b sqrt(r) (k = 2) by
+    sqrt(x) + sign(b) sqrt(y), x, y = (a +- d)/2 with d = sqrt(a^2 - b^2 r) rational, and the result squared back exactly."""
+    if k < 2 or k > MOST_INDEX:
+        raise NotRead('a root index outside 2..256')
+    q = v.rational()
+    if q is not None:
+        if q < 0 and k % 2 == 0:
+            raise NotRead('an even root of a negative')
+        sign, q = (-1 if q < 0 else 1), abs(q)
+        if k == 2:
+            return Surd.root_of(q)
+        a, b = q.numerator ** 2, q.denominator ** 2
+        ra, rb = _iroot(a, k), _iroot(b, k)
+        if ra ** k != a or rb ** k != b:
+            raise NotRead('a root outside the square-root field')
+        return Surd.root_of(Fraction(ra, rb)) * Surd.of(sign)
+    if k != 2:
+        raise NotRead('a root of a root')
+    if v.sign() < 0:
+        raise NotRead('an even root of a negative')
+    if len(v.terms) != 2 or 1 not in v.terms:
+        raise NotRead('a root of a root that does not denest')
+    r = next(x for x in v.terms if x != 1)
+    a, b = v.terms[1], v.terms[r]
+    d2 = a * a - b * b * r
+    if d2 < 0:
+        raise NotRead('a root of a root that does not denest')
+    d = Surd.root_of(d2).rational()
+    if d is None:
+        raise NotRead('a root of a root that does not denest')
+    x, y = (a + d) / 2, (a - d) / 2
+    if x < 0 or y < 0:
+        raise NotRead('a root of a root that does not denest')
+    out = Surd.root_of(x) + (Surd.root_of(y) if b > 0 else -Surd.root_of(y))
+    if out * out != v or out.sign() <= 0:
+        raise NotRead('a root of a root that does not denest')
+    return out
+
+
+# ------------------------------------------------------------------------------------------------------------------- the reader
 
 _DROP = [r'\left', r'\right', r'\bigl', r'\bigr', r'\Bigl', r'\Bigr', r'\big', r'\Big', r'\displaystyle', '$', r'\!', r'\;', r'\:', r'\ ']
-_OPS = {r'\times': '*', r'\cdot': '*', r'\ast': '*', '×': '*', '·': '*', '⋅': '*', '∙': '*', r'\div': '/', '÷': '/', '−': '-', '–': '-'}
+_OPS = {r'\times': '*', r'\cdot': '*', r'\ast': '*', '×': '*', '·': '*', '⋅': '*', '∙': '*', r'\div': '/', '÷': '/', '−': '-', '–': '-',
+        '≡': r'\equiv'}
+_MODWORD = re.compile(r'\\(?:text|mathrm|operatorname)\s*\{\s*mod\s*\}')
 
 
 _GROUPED = re.compile(r'(?<![\d.])\d+(?:(?:\\,|\{,\}|,)\d{3}(?!\d))+')
@@ -46,18 +329,22 @@ def _normalise(s):
     for d in _DROP:
         s = s.replace(d, '')
     s = s.replace(r'\,', ' ')
+    s = _MODWORD.sub(' mod ', s)
     for k, v in _OPS.items():
         s = s.replace(k, v)
     s = s.replace('**', '^')
     return s
 
 
-_TOK = re.compile(r'\s*(?:(?P<num>\d+(?:\.\d+)?|\.\d+)|(?P<frac>\\[dt]?frac)|(?P<sqrt>\\sqrt(?!\s*\[))|(?P<pi>\\pi(?![A-Za-z]))'
+_TOK = re.compile(r'\s*(?:(?P<num>\d+(?:\.\d+)?|\.\d+)|(?P<frac>\\[dt]?frac)'
+                  r'|(?P<sqrt>\\sqrt(?![A-Za-z])|(?<![A-Za-z\\])sqrt(?=\s*\()|√|∛|∜)|(?P<pi>\\pi(?![A-Za-z]))'
                   r'|(?P<deg>\^\s*\{\s*\\circ\s*\}|\^\s*\\circ(?![A-Za-z])|°)'
                   r'|(?P<fn>\\[dt]?binom(?![A-Za-z])|\\(?:gcd|lcm|sin|cos|tan|cot)(?![A-Za-z])|\\operatorname\s*\{\s*(?:gcd|lcm)\s*\}'
                   r'|(?<![A-Za-z\\])(?:gcd|lcm|sin|cos|tan|cot)(?![A-Za-z])|(?<![A-Za-z\\])[CP](?=\s*\())'
                   r'|(?P<mod>\\pmod(?![A-Za-z])|\\bmod(?![A-Za-z])|\\mod(?![A-Za-z])|(?<![A-Za-z\\])mod(?![A-Za-z]))'
                   r'|(?P<op>[-+*/^(){}\[\]|,!])|(?P<other>\\[A-Za-z]+|.))')
+# `\sqrt` then a number with no braces: TeX takes one character (`\sqrt 12` is sqrt(1) 2), a reader the whole number (2 sqrt 3)
+_BARE_ROOT = re.compile(r'\s*\d[\d.]')
 
 
 def _fn_name(t):
@@ -80,14 +367,17 @@ def _tokens(s):
         elif m.group('frac'):
             out.append(('frac', None))
         elif m.group('sqrt'):
-            out.append(('sqrt', None))
+            how = m.group('sqrt')
+            if how == r'\sqrt' and _BARE_ROOT.match(s, m.end()):
+                raise NotRead('a root without braces over more than one digit')
+            out.append(('sqrt', how))
         elif m.group('pi'):
             out.append(('pi', None))
         elif m.group('op'):
             out.append(('op', m.group('op')))
         elif m.group('other') and not m.group('other').isspace():
             o = m.group('other')
-            reason = {r'\sqrt': 'root', r'\pi': 'pi', r'\pm': 'plus-minus', r'\equiv': 'congruence', '!': 'factorial', '%': 'percent',
+            reason = {r'\pi': 'pi', r'\pm': 'plus-minus', r'\equiv': 'congruence', '!': 'factorial', '%': 'percent',
                       '=': 'an = inside'}.get(o)
             if reason is None:
                 reason = 'a letter or function' if re.match(r'\\?[A-Za-z]', o) else f'symbol {o!r}'
@@ -102,9 +392,14 @@ def _integer_fraction(toks):
     return all(t[0] == 'num' and t[1].denominator == 1 for t in (toks[2], toks[5]))
 
 
+def _starts_atom(tok):
+    k, v = tok
+    return k in ('num', 'frac', 'sqrt', 'pi', 'fn') or (k == 'op' and v in '({[')
+
+
 class _P:
     """expr := term (('+'|'-') term)*;  term := unary (('*'|'/') unary)*  strictly left to right;  unary := ('-'|'+') unary | power;
-    power := atom ('^' unary)?  (right to left);  atom := number | ( expr ) | { expr } | [ expr ] | \\frac{expr}{expr} | |expr|.
+    power := atom ('^' unary)?  (right to left);  atom := number | ( expr ) | { expr } | [ expr ] | \\frac{expr}{expr} | |expr| | root.
     An atom directly after an atom (no sign between) is an implicit product: not checked."""
 
     def __init__(self, toks):
@@ -187,6 +482,40 @@ class _P:
             return ('^', base, e)
         return base
 
+    def bracketed(self):
+        """( expr ), { expr } or [ expr ]."""
+        v = self.take()[1]
+        a = self.expr()
+        self.expect({'(': ')', '{': '}', '[': ']'}[v])
+        return a
+
+    def root(self):
+        """`\\sqrt{x}`, `\\sqrt[n]{x}`, `\\sqrt2` (one digit), `\\sqrt(x)`; `sqrt(x)`; `√x`, `∛x`, `∜x` with x a number or a bracket.
+        A radical sign before a number then an atom (`√2(3)`, `√2√3`: over the number or over the product) is not read."""
+        how = self.take()[1]
+        index = {'∛': ('n', Fraction(3)), '∜': ('n', Fraction(4))}.get(how)
+        if how == r'\sqrt' and self.peek() == ('op', '['):
+            self.take()
+            index = self.expr()
+            self.expect(']')
+        nk, nv = self.peek()
+        if how == 'sqrt':
+            if (nk, nv) != ('op', '('):
+                raise NotRead('sqrt with no bracket')
+            a = self.bracketed()
+        elif nk == 'op' and nv in '({[':
+            a = self.bracketed()
+        elif nk == 'num':
+            self.take()
+            a = ('n', nv)
+            if how != r'\sqrt' and _starts_atom(self.peek()):
+                raise NotRead('a radical sign before a product')
+        elif how != r'\sqrt' and nk in ('frac', 'sqrt'):
+            a = self.atom()
+        else:
+            raise NotRead('a root with no radicand')
+        return ('sqrt', a) if index is None else ('root', a, index)
+
     def atom(self):
         k, v = self.peek()
         if k == 'num':
@@ -206,8 +535,7 @@ class _P:
             at = self.i
             a = self.expr()
             if v == '(' and self.i - at == 7 and self.t[at][0] == 'frac' and a[1][0] == 'n' and a[2][0] == 'n':
-                p_, q_ = a[1][1], a[2][1]   # `\left(rac{3}{5}
-                p_, q_ = a[1][1], a[2][1]   # a bracketed fraction (left-paren frac 3 5 right-paren): the fraction or the Legendre / Jacobi symbol (q odd >= 3)
+                p_, q_ = a[1][1], a[2][1]   # a bracketed fraction: the fraction or the Legendre / Jacobi symbol (q odd >= 3)
                 if p_.denominator == 1 and q_.denominator == 1 and q_ >= 3 and q_ % 2 == 1:
                     raise NotRead('a bracketed fraction or a Legendre symbol')
             if self.peek() == ('op', ','):
@@ -225,11 +553,7 @@ class _P:
                 raise NotRead('pi before a bracket')
             return ('pi',)
         if k == 'sqrt':
-            self.take()
-            self.expect('{')
-            a = self.expr()
-            self.expect('}')
-            return ('sqrt', a)
+            return self.root()
         if k == 'op' and v == '|':
             self.take()
             self.abs_depth += 1
@@ -282,56 +606,96 @@ class _P:
         return ('trig', name, arg)
 
 
-class Irrational(Exception):
-    """A root that is not rational, or pi: the value is checked numerically to 60 digits instead (_evn)."""
+# ------------------------------------------------------------------------------------------------------------------- the values
+
+def _transcendental(n):
+    """The tree holds pi, a degree angle or a trig function: its value is checked in 60-digit decimals (_evn), never exactly."""
+    if n[0] in ('pi', 'deg', 'trig'):
+        return True
+    for x in n[1:]:
+        if isinstance(x, tuple) and _transcendental(x):
+            return True
+        if isinstance(x, list) and any(_transcendental(y) for y in x):
+            return True
+    return False
 
 
-def _ev(n):
+def _rat(v, what):
+    """The rational value of a Surd, or NotRead(what)."""
+    if isinstance(v, tuple):
+        raise NotRead('tuple in arithmetic' if what is None else what)
+    q = v.rational()
+    if q is None:
+        raise NotRead(what or 'not rational')
+    return q
+
+
+def _int(v):
+    q = _rat(v, 'a function of a non-integer')
+    if q.denominator != 1:
+        raise NotRead('a function of a non-integer')
+    return int(q)
+
+
+def _evs(n):
+    """The exact value of a tree without pi or trig: a Surd, or a tuple of them."""
     k = n[0]
     if k == 'n':
-        return n[1]
-    if k == 'pi':
+        return Surd.of(n[1])
+    if k in ('pi', 'deg', 'trig'):
         raise Irrational
     if k == 'sqrt':
-        a = _ev(n[1])
-        if isinstance(a, tuple) or a < 0:
-            raise NotRead('root of a negative or a tuple')
-        p, q = math.isqrt(a.numerator), math.isqrt(a.denominator)
-        if p * p != a.numerator or q * q != a.denominator:
-            raise Irrational
-        return Fraction(p, q)
+        a = _evs(n[1])
+        if isinstance(a, tuple):
+            raise NotRead('root of a tuple')
+        return _root(a, 2)
+    if k == 'root':
+        a, idx = _evs(n[1]), _evs(n[2])
+        if isinstance(a, tuple):
+            raise NotRead('root of a tuple')
+        i = _rat(idx, 'a root index that is not an integer')
+        if i.denominator != 1:
+            raise NotRead('a root index that is not an integer')
+        return _root(a, int(i))
     if k == '!':
-        a = _ev(n[1])
-        if isinstance(a, tuple) or a.denominator != 1 or not 0 <= a <= 200:
+        a = _evs(n[1])
+        if isinstance(a, tuple) or a.rational() is None or a.rational().denominator != 1 or not 0 <= a.rational() <= 200:
             raise NotRead('factorial of a non-integer or a large one')
-        return Fraction(math.factorial(int(a)))
+        return Surd.of(math.factorial(int(a.rational())))
     if k == 'neg':
-        return -_ev(n[1])
+        a = _evs(n[1])
+        if isinstance(a, tuple):
+            raise NotRead('tuple in arithmetic')
+        return -a
     if k == 'abs':
-        return abs(_ev(n[1]))
+        a = _evs(n[1])
+        if isinstance(a, tuple):
+            raise NotRead('tuple in arithmetic')
+        return abs(a)
     if k == 'tuple':
-        return tuple(_ev(x) for x in n[1])
-    if k in ('deg', 'trig'):
-        raise Irrational
+        return tuple(_evs(x) for x in n[1])
     if k in ('C', 'P', 'gcd', 'lcm'):
-        args = [_int(_ev(x)) for x in n[1]]
+        args = [_int(_evs(x)) for x in n[1]]
         if k in ('gcd', 'lcm'):
-            return Fraction((math.gcd if k == 'gcd' else math.lcm)(*args))
+            return Surd.of((math.gcd if k == 'gcd' else math.lcm)(*args))
         a, b = args
         if a < 0 or b < 0 or a > 10000:
             raise NotRead('a count of a negative or a large set')
-        return Fraction(math.comb(a, b) if k == 'C' else math.perm(a, b))
+        return Surd.of(math.comb(a, b) if k == 'C' else math.perm(a, b))
     if k == 'binom':
-        a, b = _int(_ev(n[1])), _int(_ev(n[2]))
+        a, b = _int(_evs(n[1])), _int(_evs(n[2]))
         if a < 0 or a > 10000:
             raise NotRead('a binomial of a negative or a large n')
-        return Fraction(math.comb(a, b) if b >= 0 else 0)
+        return Surd.of(math.comb(a, b) if b >= 0 else 0)
     if k == 'mod':
-        a, m = _ev(n[1]), _ev(n[2])
-        if isinstance(a, tuple) or isinstance(m, tuple) or a.denominator != 1 or m.denominator != 1 or m <= 0:
+        a, m = _evs(n[1]), _evs(n[2])
+        if isinstance(a, tuple) or isinstance(m, tuple) or a.rational() is None or m.rational() is None:
             raise NotRead('a residue of a non-integer or a modulus <= 0')
-        return a % m
-    a, b = _ev(n[1]), _ev(n[2])
+        a, m = a.rational(), m.rational()
+        if a.denominator != 1 or m.denominator != 1 or m <= 0:
+            raise NotRead('a residue of a non-integer or a modulus <= 0')
+        return Surd.of(a % m)   # Python's % on integers with m > 0: the least residue, x - m floor(x/m)
+    a, b = _evs(n[1]), _evs(n[2])
     if isinstance(a, tuple) or isinstance(b, tuple):
         raise NotRead('tuple in arithmetic')
     if k == '+':
@@ -341,22 +705,40 @@ def _ev(n):
     if k == '*':
         return a * b
     if k == '/':
-        if b == 0:
-            raise NotRead('division by zero')
         return a / b
     if k == '^':
-        if b.denominator != 1 or abs(b) > 256:
+        e = b.rational()
+        if e is None:
+            raise NotRead('a power that is not rational')
+        if abs(e.numerator) > 256:
             raise NotRead('a power that is not a small integer one')
-        if a == 0 and b <= 0:
+        if a.rational() == 0 and e <= 0:
             raise NotRead('0 to a power <= 0')
-        return a ** int(b)
+        if e.denominator == 1:
+            return a.power(int(e))
+        base = a.rational()
+        if base is None:
+            raise NotRead('a fractional power of a root')
+        if base < 0:
+            raise NotRead('a fractional power of a negative')   # the real root or the principal complex value
+        return _root(a, e.denominator).power(e.numerator)
     raise NotRead('node ' + k)
 
 
-def _int(x):
-    if isinstance(x, tuple) or x.denominator != 1:
-        raise NotRead('a function of a non-integer')
-    return int(x)
+def _ev(n):
+    """The value as a Fraction (or a tuple of them); Irrational when it is not rational, or holds pi or a trig function."""
+    if _transcendental(n):
+        raise Irrational
+    return _as_fraction(_evs(n))
+
+
+def _as_fraction(v):
+    if isinstance(v, tuple):
+        return tuple(_as_fraction(x) for x in v)
+    q = v.rational()
+    if q is None:
+        raise Irrational
+    return q
 
 
 def _dec(x):
@@ -367,7 +749,7 @@ _PI = Decimal('3.141592653589793238462643383279502884197169399375105820974944592
 
 
 def _evn(n):
-    """The same tree in 60-digit decimals (roots, pi)."""
+    """The same tree in 60-digit decimals (pi, trig; roots beside them)."""
     k = n[0]
     if k == 'n':
         return Decimal(n[1].numerator) / Decimal(n[1].denominator)
@@ -378,6 +760,13 @@ def _evn(n):
         if a < 0:
             raise NotRead('root of a negative')
         return a.sqrt()
+    if k == 'root':
+        a, i = _evn(n[1]), _ev(n[2])
+        if i.denominator != 1 or not 2 <= i <= MOST_INDEX:
+            raise NotRead('a root index outside 2..256')
+        if a < 0 and i % 2 == 0:
+            raise NotRead('an even root of a negative')
+        return (-1 if a < 0 else 1) * abs(a) ** (Decimal(1) / Decimal(int(i))) if a else a
     if k in ('!', 'C', 'P', 'gcd', 'lcm', 'binom', 'mod'):
         try:
             return _dec(_ev(n))
@@ -464,8 +853,8 @@ def parse(expr):
 
 def _mod(p, left):
     """`X \\pmod{m}`: the residue of all of X (the modulus of a congruence). `a mod m`, `a \\bmod m`: one reading only when a and m
-    are each one unit (a number, a power of numbers, a bracket); `a + b mod m` is (a + b) mod m or a + (b mod m), not read."""
-    start = 0
+    are each one unit (a number, a power of numbers, a bracket; a minus before a number or a bracket belongs to it, Concrete
+    Mathematics 3.4); `a + b mod m` is (a + b) mod m or a + (b mod m), `-2^{10} mod 7` (-1024) mod 7 or 1024 mod 7: not read."""
     how = p.take()[1]
     if how == 'pmod':
         if p.peek() == ('op', '{') or p.peek() == ('op', '('):
@@ -475,7 +864,10 @@ def _mod(p, left):
         else:
             m = p.power()
         return ('mod', left, m)
-    if not _one_unit(p.t[start:p.i - 1]):
+    first = p.t[:p.i - 1]
+    if first and first[0] == ('op', '-') and (len(first) == 2 and first[1][0] == 'num' or first[1:2] == [('op', '(')]):
+        first = first[1:]   # `-647 mod 7`, `-(2+3) mod 4`; not `-2^{10} mod 7`
+    if not _one_unit(first):
         raise NotRead('mod precedence')
     at = p.i
     m = p.unary()
@@ -505,11 +897,33 @@ def evaluate2(expr):
     return _ev(parse(expr))
 
 
+def evaluate_surd(expr):
+    """The exact value of an expression without pi or trig: a Surd (or a tuple of them); Irrational for pi or trig."""
+    node = parse(expr)
+    if _transcendental(node):
+        raise Irrational
+    return _evs(node)
+
+
+def _show(x):
+    if isinstance(x, tuple):
+        return '(' + ', '.join(_show(y) for y in x) + ')'
+    if isinstance(x, Surd):
+        q = x.rational()
+        return str(q) if q is not None else str(x)
+    return str(x)
+
+
 # ------------------------------------------------------------------------------------------------------------------- the recorded value
 
 _REM = re.compile(r'^\s*(-?\d+)\s*(?:\\text\{\s*rem\s*\}|rem)\s*(-?\d+)\s*$')
 _CUT = re.compile(r'^\s*(-?)(\d+)\.(\d+)\s*(?:\.\.\.|\\ldots|\\dots|…)\s*$')
-
+_APPROX = re.compile(r'\\approx(?![A-Za-z])|≈')
+_DECIMAL = re.compile(r'^\s*-?(\d+)(?:\.(\d+))?\s*$')
+_EQUIV = re.compile(r'\\equiv(?![A-Za-z])|≡')
+# the modulus written at the end of a congruence: `\pmod{7}`, `\pmod 7`, `(mod 7)`, `(\mod 7)`, `(\text{mod } 7)`, `\mod 7`
+_MODULUS = re.compile(r'(?:\\pmod\s*\{(?P<a>[^{}]*)\}|\\pmod\s*(?P<b>[^\s{}()]+)|\(\s*\\?(?:mod|bmod)\s*(?P<c>[^()]*)\)'
+                      r'|\\(?:mod|bmod)\s*(?P<d>[^\s{}()]+))\s*$')
 
 _PM = re.compile(r'\\pm(?![A-Za-z])')
 
@@ -528,11 +942,54 @@ def _check_pm(expr, value):
     return _check(expr, value)
 
 
-def _check(expr, value):
+def _split_congruence(text):
+    """`a \\equiv b \\equiv c \\pmod{m}` -> ([a, b, c], m or None); m is the text of the modulus."""
+    s = _normalise(text)
+    m = _MODULUS.search(s)
+    modulus = None
+    if m:
+        modulus = next(g for g in m.groups() if g is not None)
+        s = s[:m.start()]
+    return [x for x in _EQUIV.split(s)], modulus
+
+
+def _congruent(parts, modulus):
+    """All the parts are integers congruent mod the modulus (an integer > 0)."""
     try:
-        return _check_exact(expr, value)
+        return _congruent_exact(parts, modulus)
     except Irrational:
-        pass
+        raise NotRead('pi or a trig function in a congruence') from None
+
+
+def _congruent_exact(parts, modulus):
+    m = _evs(parse(modulus))
+    if isinstance(m, tuple) or m.rational() is None or m.rational().denominator != 1 or m.rational() <= 0:
+        raise NotRead('a modulus that is not an integer > 0')
+    m = m.rational().numerator
+    vals = []
+    for x in parts:
+        v = _evs(parse(x))
+        if isinstance(v, tuple) or v.rational() is None or v.rational().denominator != 1:
+            raise NotRead('a congruence of a non-integer')
+        vals.append(v.rational().numerator)
+    return all((a - b) % m == 0 for a, b in zip(vals, vals[1:]))
+
+
+def _uses_transcendental(*texts):
+    for t in texts:
+        try:
+            if _transcendental(parse(t)):
+                return True
+        except NotRead:
+            pass
+    return False
+
+
+def _check(expr, value):
+    pieces = [_APPROX.split(value)[0], _split_congruence(value)[0][0]] if (_APPROX.search(value) or _EQUIV.search(_normalise(value))) \
+        else [value]
+    if not _uses_transcendental(expr, *pieces):
+        return _check_exact(expr, value)
     x, mine = _evn(parse(expr)), None
     m = _CUT.match(value)
     if m:
@@ -541,8 +998,16 @@ def _check(expr, value):
         whole, frac = divmod(cut, 10 ** places)
         mine = f"{'-' if x < 0 else ''}{whole}.{frac:0{places}d}..."
         return ('agree' if mine == value.strip().replace('\\ldots', '...') else 'differ'), mine, 'numeric (60 digits)'
-    got = _evn(parse(value.split(r'\equiv')[0]))
+    got = _evn(parse(_APPROX.split(_EQUIV.split(_normalise(value))[0])[0]))
     return ('agree' if _close(got, x) else 'differ'), str(x)[:30], 'numeric (60 digits)'
+
+
+def _cut_of(x, places):
+    """The value cut toward zero at `places` decimals, spelled with `...`, and the cut as a Fraction."""
+    t = abs(x) * Surd.of(10 ** places)
+    cut = t.floor()
+    whole, frac = divmod(cut, 10 ** places)
+    return f"{'-' if x.sign() < 0 else ''}{whole}.{frac:0{places}d}...", Fraction(cut, 10 ** places) * (-1 if x.sign() < 0 else 1), t
 
 
 def _check_exact(expr, value):
@@ -551,8 +1016,11 @@ def _check_exact(expr, value):
         node = parse(expr)
         if node[0] != '/':
             raise NotRead('rem value for an expression that is not N / d')
-        N, d = _ev(node[1]), _ev(node[2])
-        if N.denominator != 1 or d.denominator != 1 or d == 0:
+        try:
+            N, d = _ev(node[1]), _ev(node[2])
+        except Irrational:
+            raise NotRead('rem value for a non-integer quotient') from None
+        if isinstance(N, tuple) or isinstance(d, tuple) or N.denominator != 1 or d.denominator != 1 or d == 0:
             raise NotRead('rem value for a non-integer quotient')
         q, r = int(m.group(1)), int(m.group(2))
         ok = N == d * q + r and 0 <= r < abs(d)
@@ -561,38 +1029,63 @@ def _check_exact(expr, value):
         if rr < 0:
             rq, rr = rq + (1 if d < 0 else -1), N - d * (rq + (1 if d < 0 else -1))
         return ('agree' if ok else 'differ'), f'{rq} rem {rr}', ''
-    x = evaluate2(expr)
+    x = evaluate_surd(expr)
     m = _CUT.match(value)
     if m:
         if isinstance(x, tuple):
             raise NotRead('tuple')
         places = len(m.group(3))
-        t = abs(x) * 10 ** places
-        cut = t.numerator // t.denominator
-        whole, frac = divmod(cut, 10 ** places)
-        mine = f"{'-' if x < 0 else ''}{whole}.{frac:0{places}d}..."
+        mine, cut, t = _cut_of(x, places)
         written = Fraction(int(m.group(2) + m.group(3)), 10 ** places) * (-1 if m.group(1) else 1)
-        ok = written == (-1 if x < 0 else 1) * Fraction(cut, 10 ** places) and abs(x) * 10 ** places != cut
+        ok = written == cut and t.rational() != t.floor()   # a terminating value is not cut
         return ('agree' if ok else 'differ'), mine, ''
-    if r'\equiv' in value:
-        left = value.split(r'\equiv')[0]
-        got = evaluate2(left)
-        return ('agree' if got == x else 'differ'), str(x), 'left side of the congruence only'
-    got = evaluate2(value)
-    return ('agree' if got == x else 'differ'), _show(x), ''
+    if _APPROX.search(value):
+        exact, approx = _APPROX.split(value, 1)
+        d = _DECIMAL.match(approx)
+        if not d or _APPROX.search(approx) or isinstance(x, tuple):
+            raise NotRead('an approximation that is not one decimal')
+        got = evaluate_surd(exact)
+        places = len(d.group(2) or '')
+        half = Surd.of(Fraction(1, 2 * 10 ** places))
+        near = (half - abs(x - Surd.of(Fraction(approx.strip())))).sign() >= 0
+        return ('agree' if got == x and near else 'differ'), _show(x), 'exact value and its rounding'
+    if _EQUIV.search(_normalise(value)):
+        parts, modulus = _split_congruence(value)
+        got = evaluate_surd(parts[0])
+        if modulus is None:
+            return ('agree' if got == x else 'differ'), _show(x), 'left side of the congruence only (no modulus in the value)'
+        ok = got == x and _congruent(parts, modulus)
+        return ('agree' if ok else 'differ'), _show(x), 'congruence with its modulus'
+    got = evaluate_surd(value)
+    return ('agree' if _same(got, x) else 'differ'), _show(x), ''
 
 
-def _show(x):
-    if isinstance(x, tuple):
-        return '(' + ', '.join(_show(y) for y in x) + ')'
-    return str(x)
+def _same(a, b):
+    if isinstance(a, tuple) or isinstance(b, tuple):
+        return isinstance(a, tuple) and isinstance(b, tuple) and len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
+    return a == b
 
 
 def check_approx(expr, value, digits=10):
     """An approximation put after `\\approx`: agree when |x - value| is at most half a unit in the `digits`-th significant place of x
-    (the value is then x rounded to `digits` places, or closer), with x the expression's value (exact, or 60 digits)."""
+    (the value is then x rounded to `digits` places, or closer), with x the expression's value (exact, or 60 digits with pi)."""
     with localcontext(_CTX):
         node = parse(expr)
+        if not _transcendental(node) and not _uses_transcendental(value):
+            x = _evs(node)
+            if isinstance(x, tuple):
+                raise NotRead('tuple')
+            v = evaluate_surd(value)
+            if isinstance(v, tuple):
+                raise NotRead('tuple')
+            if x.sign() == 0:
+                return ('agree' if v.sign() == 0 else 'differ'), '0', 'approximation'
+            # the place of x's leading digit: 10^e <= |x| < 10^(e+1)
+            ax = abs(x)
+            e = len(str(ax.floor())) - 1 if (ax - Surd.of(1)).sign() >= 0 else -_leading_zeros(ax)
+            half = Surd.of(Fraction(5) * Fraction(10) ** (e - digits))
+            ok = (half - abs(x - v)).sign() >= 0
+            return ('agree' if ok else 'differ'), _show(x), 'approximation'
         try:
             x = _dec(_ev(node))
         except Irrational:
@@ -606,13 +1099,22 @@ def check_approx(expr, value, digits=10):
         return ('agree' if abs(x - v) <= half else 'differ'), str(x)[:30], 'approximation'
 
 
+def _leading_zeros(ax):
+    """For 0 < ax < 1: k >= 1 with 10^-k <= ax < 10^(1-k)."""
+    k = 1
+    while (ax * Surd.of(10 ** k) - Surd.of(1)).sign() < 0:
+        k += 1
+    return k
+
+
 _FACT_PRIME = re.compile(r'^\s*(\d+)\s+is\s+(?:a\s+)?prime\s*$')
 
 
 def check_equation(text):
     """A line software writes as a fact or a corrected step (`$391 = 17 \\times 23$`, `$\\gcd(12, 18) = 6$`, `$97$ is prime`, a unit
-    of a closed equation `N \\div d = q \\text{ rem } r`), clauses split at `;`: agree when every clause is true by this evaluator. An
-    equation's right side is read as a value (`q rem r`, a cut decimal); every side before it must have the same value."""
+    of a closed equation `N \\div d = q \\text{ rem } r`, a congruence `a \\equiv b \\pmod{m}`), clauses split at `;`: agree when every
+    clause is true by this evaluator. An equation's right side is read as a value (`q rem r`, a cut decimal); every side before it must
+    have the same value. A congruence needs its modulus written; every side of it must be an integer."""
     s = text.replace('$', '').strip().rstrip('.').strip()
     outs = []
     for clause in [c for c in s.split(';') if c.strip()]:
@@ -624,6 +1126,15 @@ def check_equation(text):
                 raise NotRead('a primality claim past the trial-division bound')
             prime = n > 1 and all(n % p for p in range(2, math.isqrt(n) + 1))
             outs.append(('agree' if prime else 'differ', f'{n} prime {prime}', 'primality'))
+            continue
+        if _EQUIV.search(_normalise(clause)):
+            parts, modulus = _split_congruence(clause)
+            if modulus is None:
+                raise NotRead('a congruence with no modulus')
+            if any(re.search(r'(?<![<>!\\])=', x) for x in parts) or any(not x.strip() for x in parts):
+                raise NotRead('a congruence mixed with an equation')
+            ok = _congruent(parts, modulus)
+            outs.append(('agree' if ok else 'differ', ' ≡ '.join(x.strip() for x in parts) + f' (mod {modulus})', 'congruence'))
             continue
         sides = [x for x in re.split(r'(?<![<>!\\])=', clause)]
         if len(sides) < 2 or any(not x.strip() for x in sides):
@@ -650,7 +1161,7 @@ _Q_INFIX = ((re.compile(r'(?i)\s+divided\s+by\s+'), '/'), (re.compile(r'(?i)\s+(
 _Q_MIXED = re.compile(r'\d\s*\\[dt]?frac(?![A-Za-z])')
 _Q_NEG_FRAC_POW = re.compile(r'(?:^|[-+*/^(=]|\\times|\\cdot|\\div)\s*-\s*\\[dt]?frac\s*\{[^{}]*\}\s*\{[^{}]*\}\s*\^')
 # the plain expression: one run of digits, signs, brackets, points and commas (a comma is judged below)
-_Q_SPAN = re.compile(r'[-+*/^()\d.,\s]*\d[-+*/^()\d.,\s]*')
+_Q_SPAN = re.compile(r'(?:(?<![A-Za-z])sqrt(?=\()|[-+*/^()\d.,\s])*\d(?:(?<![A-Za-z])sqrt(?=\()|[-+*/^()\d.,\s])*')   # `sqrt(` as DeepMind writes it
 # the words a request for a value may hold around its expression (this module's own list, from English request grammar)
 _Q_WORDS = frozenset(('what', 'is', "what's", 'calculate', 'compute', 'evaluate', 'work', 'out', 'find', 'determine', 'give', 'the',
                       'value', 'of', 'can', 'could', 'would', 'you', 'please', 'for', 'me', 'us', 'do', 'get', 'when', 'i', 'we',
@@ -767,6 +1278,8 @@ def confirm(expr, value, how='value'):
             got = check(expr, value)
     except NotRead as why:
         return 'not read', str(why)
+    except Irrational:
+        return 'not read', 'not rational where an integer is needed'
     except (ArithmeticError, RecursionError, ValueError, TypeError, IndexError) as why:
         return 'not read', type(why).__name__
     return got[0], got[1]

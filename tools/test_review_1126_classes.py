@@ -111,6 +111,37 @@ class R5NoSharedMisreading(unittest.TestCase):
         self.assertGreater(written, N * len(self.WORDINGS))   # most are written: the test checks values, not only refusals
 
 
+class R5Surds(unittest.TestCase):
+    """Surd questions, since the second evaluator reads surds exactly (2026-11-26) and route (a) may write their value: every value
+    written equals sympy's value of the expression as generated (the oracle, not the code under test), in DeepMind's plain form and
+    in LaTeX; a line that changes the ask, and a root outside the square-root field, are never written."""
+
+    def test_generated(self):
+        try:
+            import sympy as sp
+        except ImportError:
+            self.skipTest('sympy is the oracle')
+        rnd = random.Random(55)
+        written = 0
+        for _ in range(N):
+            a = rnd.choice((2, 3, 5, 6, 7, 10, 11))
+            b, c, k = rnd.randint(2, 9), rnd.randint(-9, 9), rnd.randint(-20, 20)
+            gold = (b + c) * sp.sqrt(a) + k
+            for q in (f'Simplify sqrt({a * b * b}) + {c}*sqrt({a}) + {k}.', f'What is $\\sqrt{{{a * b * b}}} + {c}\\sqrt{{{a}}} + {k}$?'):
+                q = q.replace('+ -', '- ')
+                got = route_a(q)
+                with self.subTest(q):
+                    if got is not None:
+                        written += 1
+                        text = got.replace('\\sqrt{', 'sqrt(').replace('}', ')').replace('\\cdot', '*')
+                        import re
+                        text = re.sub(r'(\d)\s*sqrt', r'\1*sqrt', text)
+                        self.assertEqual(sp.simplify(sp.sympify(text) - gold), 0, (q, got))
+                    self.assertIsNone(route_a(q + '\nRound your answer to the nearest integer.'))
+            self.assertIsNone(route_a(f'Simplify sqrt[3]{{{a}}} + {k}.'))
+        self.assertGreater(written, 0)   # surds are written now: the test checks values, not only refusals
+
+
 class R6OutsideTheDomain(unittest.TestCase):
     """A condition whose common factor cancels when simplified: the candidate that zeroes the factor satisfies the simplified
     condition but not the condition as written (its denominator vanishes there). On 2026-11-26 (80f2458) 54 of these 72 were

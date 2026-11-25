@@ -113,7 +113,7 @@ class Functions(unittest.TestCase):
         self.assertEqual(evaluate2('(2+3) mod 4'), 1)
         self.assertEqual(evaluate2(r'139241497 \pmod{13}'), 139241497 % 13)
         self.assertEqual(evaluate2(r'2 + 3 \pmod{4}'), 1)   # \pmod is the modulus of all of the left side
-        for expr in ('2 + 3 mod 4', '-7 mod 3', '7 mod 3 + 1', '2 * 3 mod 4'):
+        for expr in ('2 + 3 mod 4', '7 mod 3 + 1', '2 * 3 mod 4', r'-2^{10} \bmod 7', '2 - 7 mod 3'):
             with self.assertRaises(NotRead) as cm:
                 evaluate2(expr)
             self.assertEqual(str(cm.exception), 'mod precedence')
@@ -154,6 +154,153 @@ class Equations(unittest.TestCase):
         self.assertEqual(check_equation(r'2221234 \div 2237 = 992 \text{ rem } 2130')[0], 'agree')
         with self.assertRaises(NotRead):
             check_equation('no equation here')
+
+
+class Surds(unittest.TestCase):
+    """Exact arithmetic in Q(sqrt 2, sqrt 3, ...): a value is a rational combination of square roots of squarefree integers, one
+    spelling per value, so equality is decided exactly, never by a float."""
+
+    def _agree(self, expr, value):
+        self.assertEqual(check(expr, value)[0], 'agree', (expr, value))
+
+    def _differ(self, expr, value):
+        self.assertEqual(check(expr, value)[0], 'differ', (expr, value))
+
+    def _not_read(self, expr, value, why=None):
+        with self.assertRaises(NotRead) as cm:
+            check(expr, value)
+        if why is not None:
+            self.assertEqual(str(cm.exception), why)
+
+    def test_forms_a_model_writes(self):
+        self._agree(r'\sqrt{12}', r'2\sqrt{3}')
+        self._agree(r'\sqrt{12}', r'2 \sqrt{3}')
+        self._agree(r'\sqrt{\frac{3}{2}}', r'\frac{\sqrt{6}}{2}')
+        self._agree(r'3 \sqrt{2} \cdot \sqrt{8}', '12')
+        self._agree(r'\sqrt{2} \times \sqrt{3}', r'\sqrt{6}')
+        self._agree(r'\frac{6}{\sqrt{3}}', r'2\sqrt{3}')
+        self._agree(r'\sqrt{1674}', r'3\sqrt{186}')
+        self._differ(r'\sqrt{12}', r'3\sqrt{2}')
+        self._differ(r'\sqrt{12}', r'2\sqrt{3} + 1')
+
+    def test_plain_text_and_unicode(self):
+        self._agree('sqrt(1573)', '11*sqrt(13)')
+        self._agree('(sqrt(1008) + 1)**2', '1009 + 24*sqrt(7)')
+        self._agree('sqrt(273)/(sqrt(21)/sqrt(3))', 'sqrt(39)')
+        self._agree('5*sqrt(2) + sqrt(8)*-2', 'sqrt(2)')
+        self._agree('√12', '2√3')
+        self._agree('∛27', '3')
+        self._agree(r'\sqrt2', r'\sqrt{2}')
+        self._not_read(r'\sqrt 12', '2', 'a root without braces over more than one digit')   # TeX: sqrt(1) 2; else 2 sqrt 3
+        self._not_read('√2(3)', '1', 'a radical sign before a product')                      # 3 sqrt 2 or sqrt 6
+
+    def test_quotients_are_rationalised_and_powers_expand(self):
+        self._agree(r'\frac{1}{\sqrt{2} + 1}', r'\sqrt{2} - 1')
+        self._agree(r'\frac{1}{\sqrt{2} + \sqrt{3} + \sqrt{5}}', r'\frac{3\sqrt{2} + 2\sqrt{3} - \sqrt{30}}{12}')
+        self._agree(r'(1 + \sqrt{2})^2', r'3 + 2\sqrt{2}')
+        self._agree(r'(\sqrt{3} - 1)^{-2}', r'\frac{2 + \sqrt{3}}{2}')
+        self._agree(r'2^{1/2}', r'\sqrt{2}')
+        self._agree(r'8^{2/3}', '4')
+        self._agree(r'4^{-1/2}', r'\frac{1}{2}')
+        self._not_read(r'(-8)^{1/3}', '-2', 'a fractional power of a negative')   # the real root or the principal complex one
+
+    def test_roots_of_any_index_where_exact(self):
+        self._agree(r'\sqrt[3]{27}', '3')
+        self._agree(r'\sqrt[3]{-8}', '-2')            # the radical of odd index over the reals: the real root
+        self._agree(r'\sqrt[4]{4}', r'\sqrt{2}')
+        self._agree(r'\sqrt[4]{\frac{9}{4}}', r'\frac{\sqrt{6}}{2}')
+        self._not_read(r'\sqrt[3]{2}', '1', 'a root outside the square-root field')
+        self._not_read(r'\sqrt[4]{-16}', '2', 'an even root of a negative')
+        self._not_read(r'\sqrt{-4}', '2', 'an even root of a negative')
+
+    def test_nested_roots_only_where_they_denest(self):
+        self._agree(r'\sqrt{3 + 2\sqrt{2}}', r'1 + \sqrt{2}')
+        self._agree(r'\sqrt{4 - 2\sqrt{3}}', r'\sqrt{3} - 1')
+        self._not_read(r'\sqrt{2 + \sqrt{2}}', '1', 'a root of a root that does not denest')
+
+    def test_equality_is_exact_never_a_float(self):
+        # (sqrt 2 - 1)^110 is about 8e-43: the 60-digit comparison called it 0; it is not
+        self._differ(r'(\sqrt{2} - 1)^{110}', '0')
+        self._agree(r'(\sqrt{2} - 1)(\sqrt{2} + 1)', '1')
+
+    def test_decimals_of_a_surd(self):
+        self._agree(r'\sqrt{2}', '1.4142...')
+        self._differ(r'\sqrt{2}', '1.4143...')
+        self._differ(r'\sqrt{2}', '1.4142')          # a terminating decimal is rational; the root is not
+        self._agree(r'-\sqrt{2}', '-1.414...')
+        self.assertEqual(check_approx(r'\sqrt{2}', '1.414213562')[0], 'agree')
+        self.assertEqual(check_approx(r'\sqrt{2}', '1.414213563')[0], 'differ')
+
+    def test_an_exact_value_and_its_approximation(self):
+        # the first evaluator's decimal-root put: the exact value, then `\approx` and the value rounded to its written places
+        self._agree(r'\sqrt{11.7^2 - 9^2}', r'\frac{9\sqrt{69}}{10} \approx 7.4760')
+        self._differ(r'\sqrt{11.7^2 - 9^2}', r'\frac{9\sqrt{69}}{10} \approx 7.4770')
+        self._differ(r'\sqrt{11.7^2 - 9^2}', r'\frac{9\sqrt{70}}{10} \approx 7.4760')
+
+    def test_plus_minus_with_roots(self):
+        self._agree(r'\frac{-2 \pm \sqrt{12}}{2}', r'-1 \pm \sqrt{3}')
+        self._differ(r'\frac{-2 \pm \sqrt{12}}{2}', r'1 \pm \sqrt{3}')
+
+    def test_tuples_of_surds(self):
+        self._agree(r'(\sqrt{8}, \sqrt{18})', r'(2\sqrt{2}, 3\sqrt{2})')
+
+    def test_two_readings_with_roots_stay_refused(self):
+        self._not_read(r'1/2\sqrt{3}', '1', 'implicit product after a division')   # sqrt(3)/2 or 1/(2 sqrt 3)
+
+    def test_evaluate2_keeps_its_contract(self):
+        # evaluate2 is a rational value or Irrational (exact_score, ambiguity_diff); the surd value is evaluate_surd's
+        self.assertEqual(evaluate2(r'3 \sqrt{2} \cdot \sqrt{8}'), 12)
+        with self.assertRaises(se.Irrational):
+            evaluate2(r'\sqrt{2}')
+        v = se.evaluate_surd(r'\sqrt{12} + 1')
+        self.assertEqual(v.terms, {1: Fraction(1), 3: Fraction(2)})
+
+    def test_pi_still_goes_numerically(self):
+        self.assertEqual(check(r'2\pi', '6.2831853071...')[0], 'agree')
+        self.assertEqual(check(r'\sqrt{2}\pi', r'\pi\sqrt{2}')[0], 'agree')
+
+
+class Congruences(unittest.TestCase):
+    """`a mod m` and `a \\equiv b \\pmod{m}`; the three refusals of the L4 session of 2026-11-26 (stage 2, 4B NVFP4 W4A8 · llama.cpp+MIP ·
+    Colab L4, results/token-channel/session2-l4-2026-11-25.txt)."""
+
+    def test_the_session_refusals_now_read(self):
+        # dm_div_big-535#0 at 8192: the `=` reader's value with the Unicode sign (the modulus is not in the value: left side checked)
+        self.assertEqual(check('1 * 4 + 5', '9 ≡ 2')[0], 'agree')
+        self.assertEqual(check('1 * 4 + 5', '8 ≡ 1')[0], 'differ')
+        # dm_div_big-535#1 at 7168 and 8192: a minus written before the first operand belongs to it (Concrete Mathematics 3.4: -5 mod 3 = 1)
+        self.assertEqual(check('-647 mod 7', '4')[0], 'agree')
+        self.assertEqual(check('-647 mod 7', '-3')[0], 'differ')
+        self.assertEqual(evaluate2('-7 mod 3'), 2)
+        self.assertEqual(evaluate2(r'-(2+3) \bmod 4'), 3)
+
+    def test_a_negative_modulus_stays_refused(self):
+        for expr in ('7 mod -3', '-7 mod -3'):   # floor (Concrete Mathematics: 7 mod -3 = -2) or Euclidean (1): two conventions
+            with self.assertRaises(NotRead):
+                evaluate2(expr)
+
+    def test_congruence_with_its_modulus(self):
+        for line in (r'2^{10} \equiv 2 \pmod{7}', r'2^{10} \equiv 2 \pmod 7', r'2^{10} \equiv 2 (\mod 7)', r'2^{10} \equiv 2 (mod 7)',
+                     r'2^{10} \equiv 2 \ (\text{mod } 7)', '2^10 ≡ 2 (mod 7)', r'-647 \equiv 4 \pmod{7}', r'1024 \equiv 9 \equiv 2 \pmod{7}'):
+            self.assertEqual(check_equation(line)[0], 'agree', line)
+        for line in (r'2^{10} \equiv 3 \pmod{7}', r'1024 \equiv 9 \equiv 3 \pmod{7}'):
+            self.assertEqual(check_equation(line)[0], 'differ', line)
+        for line in (r'2^{10} \equiv 2 \pmod{0}', r'\frac{1}{2} \equiv 4 \pmod{7}', r'\sqrt{2} \equiv 1 \pmod{7}'):
+            with self.assertRaises(NotRead):
+                check_equation(line)
+
+    def test_a_congruence_value(self):
+        self.assertEqual(check('2^{10}', r'1024 \equiv 2 \pmod{7}')[0], 'agree')
+        self.assertEqual(check('2^{10}', r'1024 \equiv 3 \pmod{7}')[0], 'differ')
+        self.assertEqual(check('2^{10}', r'1000 \equiv 2 \pmod{7}')[0], 'differ')
+        self.assertEqual(check('2^{10}', r'1024 \equiv 2')[0], 'agree')   # no modulus in the value: the left side only
+
+    def test_mod_as_an_equation(self):
+        self.assertEqual(check_equation('1451 mod 7 = 2')[0], 'agree')
+        self.assertEqual(check_equation('-647 mod 7 = 4')[0], 'agree')
+        self.assertEqual(check_equation(r'2^{10} \bmod 7 = 3')[0], 'differ')
+        with self.assertRaises(NotRead):
+            check_equation('7 mod 3 + 1 = 2')
 
 
 class _Arm:

@@ -103,7 +103,10 @@ class SecondEvaluator(unittest.TestCase):
                 r = rollout('What is 2*3 + 4?')
             self.assertIsNone(r.finish, verdict)
             self.assertEqual([e['kind'] for e in r.events], ['two evaluators refused'])
-        r = rollout('Simplify sqrt(12) + sqrt(3).')   # a surd: the second evaluator does not read it, so the model thinks
+        # a surd: since 2026-11-26 the second evaluator reads surds exactly, and agrees: answered at once
+        r = rollout('Simplify sqrt(12) + sqrt(3).')
+        self.assertEqual((r.finish, boxed(r)), ('stop', '3\\sqrt{3}'))
+        r = rollout('Simplify sqrt[3]{2} + 1.')   # a root outside the square-root field: not read, so the model thinks
         self.assertIsNone(r.finish)
 
     def _close(self, r, value, text):
