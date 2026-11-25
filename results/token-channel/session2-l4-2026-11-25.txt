@@ -1,0 +1,79 @@
+Colab L4 session of 2026-11-26 (VM 00:11:27 to 01:40:35 +07), stages 1 and 2; stage 0 (Gate 1, 6 of 6 identical) is in gate1-l4-2026-11-25b.txt.
+Label of every number: 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4. Commit 311e988 (the bundle; the driver ran from a later commit that changes only
+scripts/colab/session_driver.py and its test). llama.cpp 1deefcca3 + mip-channel.patch (sha256 prefix 5d9fe2cc2d7f9abf), sm_89. Rule score and `--exact-score`;
+no API reader (no key on the path). Development rows, one arm, no control: nothing here is a measurement of a gain. Records outside the repository:
+C:\Users\top00\mip-work\keep-2026-11-25\l4-session2-20261125-2303\ (pull4\ the stage packs, px\ the stage 2 partial pack, driver4.out, plan.json).
+
+WHAT RAN, AND WHAT DID NOT
+- Stage 0 passed. Stage 1 (1a, 1b) ran to its end. Stage 2 did NOT end: it was cut by the session's limit (90 minutes, 3.5 CU) with 7 of its 8 answers
+  finished and the 8th (dm_div_big-565#0) still running at about 70,300 tokens (the slot's n_tokens at the stop; inferred from the server log) after 53
+  minutes. Its pack, `report.json` and `signals.jsonl` are written only when tir4b ends, so they do not exist: the probability table (L12), the
+  `channel` counts and the `detectors` rows of stage 2, and the two-evaluators agree counts are NOT AVAILABLE. What exists is `records.json` and `ids.jsonl`
+  (written as each answer ends) and the server log, pulled by hand from the VM before it was stopped. Stage 1c (the repeat of 1a) did not run.
+
+STAGE 1: the signals do not change the tokens (rows dm_div_big-245, dm_mixed_longer-243; 1 sample, seed 1, 1 answer in flight, flags = smoke_l4.STACK)
+- exit codes: 1a 0, 1b 0 (the stage's .rc 0).
+- 1a (signals off) vs 1b (MIP_CHANNEL_SIGNALS=tokprob,cand, MIP_CHANNEL_TOKPROB_K=4): token ids identical on both answers (7,329 and 4,403 ids; prompt ids and
+  spans identical too). No first difference, so no event to name. Both also equal the ids of this afternoon's 1-in-flight run (a different VM): the seeded
+  run repeated itself across VMs on these two answers (so 1a has repeated itself; the optional second 1a was not needed and not run).
+- rule right 2 of 2 in both; class guided by software 2 (the two questions).
+- report.json channel, 1a: asks 492, plans 118, steered 117, dropped 1, declined 0, dists 492, withheld 0, refused 0, not needed 110, no `service errors` key.
+  1b: the same, plus `signal tokprob` 15,779, `signal cand` 2,138, `signal opens with tokprob` 19, `signal opens with cand` 19, `watch sent` absent from the counts, no `service errors` key.
+- server log: no `no plan` line in either; one `the service closed the connection` in each (counted by the summary; its time was not read).
+- signals.jsonl (1b): 475,371 bytes for 11,718 tokens, 40.6 B per token (301,233 B for 7,329 tokens = 41.1; 174,138 B for 4,403 = 39.5): the tokprob block 7,325 and
+  4,393 stored positions, 293,000 and 175,720 B raw (40 B per token), 201,220 and 108,236 B after zlib and base64; the cand list 1,290 and 848 entries, 99,839 and 65,725 B.
+- speed: 1a 11,718 tokens in 292.2 s = 40.1 tok/s; 1b 11,718 tokens in 314.0 s = 37.3 tok/s. The cost of the signals: (314.0 - 292.2) s / 11,718 = 1.9 ms per
+  token (one run each, 7 percent; the tokens are the same, so the same work; noisy).
+
+STAGE 2: the full stack at 8 answers in flight, signals on (rows dm_mul_div_longer-8068, dm_div_big-535, -565, -9520; samples 0 and 1, seed 1, NP 9, -c 262144)
+flags: STACK + --closing-line --two-evaluators strict --unified-detect --loop-onset --sandbox-gate --exact-score. The stamp does not list this flag set, so the
+launcher was started with its documented override SMOKE_NO_PREFLIGHT=1 (a warning is printed; the gate was not edited).
+Server: MIP_CHANNEL_SIGNALS=tokprob,cand, MIP_CHANNEL_TOKPROB_K=4. Exit: the stage was still running at the stop (no exit code).
+answers finished 7 of 8 (4 distinct questions: 8068 2 of 2, 535 2 of 2, 565 1 of 2 finished, 9520 2 of 2); rule right 5 of 7. Class: model's own 4, guided by software 3
+(of the 7), written by software 0. Four exact scores = strict / hedge / decimal / hedge+decimal (T14), the rule score first:
+  answer                    finish  tokens  rule   exact scores (strict, hedge, decimal, hedge+decimal)  class     this afternoon (tokens, rule)
+  dm_mul_div_longer-8068#0  stop    17,246  right  T T T T                                              guided    14,288 right
+  dm_mul_div_longer-8068#1  stop    18,219  right  T T T T                                              guided    16,219 right
+  dm_div_big-535#0          stop    18,029  right  F F T T                                              own       12,911 wrong
+  dm_div_big-535#1          stop    14,817  right  F T F T                                              guided    14,537 right
+  dm_div_big-565#0          running at the stop (about 70,300 tokens)                                                       10,685 wrong
+  dm_div_big-565#1          stop     4,365  right  F F T T                                              own        4,703 right
+  dm_div_big-9520#0         stop     3,877  wrong  F F F F                                              own       15,606 right
+  dm_div_big-9520#1         stop     7,350  wrong  F F F F                                              own       11,040 right
+  (the afternoon's run used --closing-line only, one older build; one arm, no control, no claim of gain or loss.)
+Loop close: 7 of 7 finished answers (at 16,433, 17,458, 12,119, 9,804, 4,129, 3,104, 6,176 tokens). Closing lines planned 7, applied 7, not applied 0, refused 0
+(the afternoon's records do not carry the `applied` mark, written by later code). The 8th: no closing line read yet by the records (it has no record).
+Steer after `</think>`: none (0 steered values after the loop close in the 7; the only software tokens after it are the 7-token `answer close` of 4 answers, the
+existing --answer-close: 535#0, 535#1, 9520#0, 9520#1).
+FAULTS and findings, first: (1) the 8th answer (565#0) did not end in 53 minutes (about 70,300 tokens, the slot at 29 tok/s alone), which cut the stage and lost its
+report, its signals and the table (the stage's own limit, not a crash); this afternoon the same answer ended at 10,685 tokens. (2) 9520#0 and #1 ended after an `answer
+close` with the box never closed: the final text is `The final answer is $\boxed{-3033667.16470588235294117...` ending inside the repeating digits (rule and all four exact
+scores: wrong). This afternoon the same row, both samples, was right. The closing line's value for it, -257861709/85, was right (checked again below); after the line the
+model's text went on in the repeating decimal. (3) No wrong value was put by software anywhere (below).
+Every value software steered or put, checked again with plain Python Fractions / integers (the scratch check.py of the afternoon, not the repo's evaluators), by answers
+that finished right and wrong:
+  closing line (event)          right 5, wrong 2:  all 7 right (value = the gold)
+  steered value / closing line  right 5, wrong 2:  all 7 right
+  steered value / inline value  right 590 (3 the parser did not read, checked by hand: (1/4)/((25/24)(3/5)) = 0.4, -9(-8)/120 = 0.6 twice), wrong 116: all right
+  steered value / repetend      right 33, wrong 27: all right
+  steered value / long value (repetend) right 1; approx value right 2, wrong 2; question line right 5, wrong 2: all right
+  total 0 wrong values; steered 788 with a distribution: the value's first token was the model's own top (rank 1) 744 times, rank 2 26, rank 3 4, none 14;
+  needed (the first token not the model's top) 44.
+--two-evaluators strict: refused values listed (every one), all `not read` (the second evaluator does not read the notation), none `differ`:
+  dm_div_big-535#0, `=` reader, at 8192: expr `1 * 4 + 5`, value `9 ≡ 2`, "symbol '≡'" (right by hand: 9 mod 7 = 2)
+  dm_div_big-535#1, `=` reader, at 7168 and again at 8192: expr `-647 mod 7`, value `4`, "mod precedence" (right by hand: -647 = -93 x 7 + 4)
+  3 refusals on 2 answers, 1 distinct question. The agree / differ / not read counts per mechanism are in report.json `detectors`: not available (no report.json).
+The count-only detectors' rows (--loop-onset, --sandbox-gate, --unified-detect): not available for the same reason.
+llama-server log of stage 2: `no plan for slot` 11 lines; asks not available (report.json lost). This afternoon: 22 of 4,191 asks at 8 in flight. Today's tokens
+about 154,200 (83,903 of the 7 finished + about 70,300 of the 8th, inferred), so 11 lines per about 154k tokens against 22 per about 100k tokens this afternoon:
+the same measure (lines per generated token) is about 3 times lower; the asks' count is the proper denominator and is missing. `the service closed the connection`: 0.
+Probabilities in loops (L12): not available (no signals.jsonl). Nothing is claimed.
+
+COST
+- rate 2.33 CU/h (colab usage, active). VM 89.1 minutes, balance 158.09 -> 154.61 = 3.48 CU (read 154.80 right after the stop, 154.61 a few minutes later: the billing lags; rate x minutes = 3.46). Two earlier VMs of the same day: 2.5 and 2.9 minutes, each
+  stopped at once after a failed upload (a file missing on the PC) and a launch exec that timed out (both driver faults, fixed): 0.12 CU in all.
+- setup 1,351 s with two builds (stock 646 s, MIP 641 s, model 54 s), then Gate 1 92 s; stage 1 655 s (two server starts, 23,436 tokens); stage 2 3,180 s to the cut.
+- tokens: stage 1 23,436 (two runs of 11,718); stage 2 about 154,200 (83,903 finished, about 70,300 of the unfinished 8th: inferred). Generation stages 3,835 s = 2.48 CU
+  = 14.0 CU per million tokens (177,600 tokens: stage 1 + 2); all in 3.48 CU = 19.6 CU per million. Stage 2 total speed about 48 tok/s over its 3,180 s (8 answers in flight at the
+  start, 1 at the end at 29 tok/s with the context at 70k), not comparable to this afternoon's 72 tok/s at 8 in flight over 1,382 s (every answer there ended).
+- VM: nproc 12, 52 GB RAM, L4 23,034 MiB.
