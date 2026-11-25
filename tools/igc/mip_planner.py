@@ -37,6 +37,39 @@ Plan = namedtuple('Plan', 'text dag kind after_ban expr value soft bias dag_bias
 
 
 
+def fixed_line(question):
+    """The fixed-question line's computation: (expression, value as spelled) when the question is one fixed computation in symbols with a
+    rational value (question_read.read_exact), else None. at_start's question line and --closing-line (I6) both read it here."""
+    if not question:
+        return None
+    from tools.igc.question_read import read_exact
+    from tools.igc.mathexpr import spelled
+    got = read_exact(question)
+    if got is None or not isinstance(got[1], Fraction):
+        return None
+    return got[0], spelled(got[1])
+
+
+def closing_line(question):
+    """--closing-line (I6): (expression, value as spelled, None) for the line steered before a loop close, or (None, None, why) when
+    there is none. The value is fixed_line's; it is refused when the question holds no fixed computation with a rational value (the
+    evaluator refused, or the value is a surd), or when the same expression read by the second reader (exactexpr) gives another value:
+    a put must be true under every reading of the `=`."""
+    got = fixed_line(question)
+    if got is None:
+        return None, None, 'no fixed computation'
+    from tools.igc.question_read import read_exact
+    from tools.igc.exactexpr import NotExact, evaluate as exact
+    value = read_exact(question)[1]
+    try:
+        other = exact(got[0])
+    except (NotExact, ArithmeticError, ValueError, OverflowError, RecursionError, KeyError, IndexError, TypeError):
+        other = None   # the second reader does not read this notation (`|a - b|`): the first reader's own refusals stand
+    if other is not None and other.rational() != value:
+        return None, None, 'two readings disagree'
+    return got[0], got[1], None
+
+
 class Planner:
     def __init__(self, rollout, pieces):
         self.rollout, self.pieces = rollout, pieces
@@ -144,11 +177,9 @@ class Planner:
         if not question:
             return None
         lines, kinds, exprs, values = [], [], [], []
-        from tools.igc.question_read import read_exact
-        from tools.igc.mathexpr import spelled
-        got = read_exact(question) if self.rollout.arm.question_line else None
-        if got is not None and isinstance(got[1], Fraction) and self._two_ok('question line', got[0], spelled(got[1])):
-            expr, value = got[0], spelled(got[1])
+        got = fixed_line(question) if self.rollout.arm.question_line else None
+        if got is not None and self._two_ok('question line', *got):
+            expr, value = got
             lines.append(f'{expr} = {value}\n')
             kinds.append('question line')
             exprs.append(expr)
@@ -240,7 +271,7 @@ class Planner:
         remainder). The step is the one the tracker expects next, with N and the numbers already written equal to its own; otherwise,
         under a hypothesis word or a `?`, or when two expected steps disagree, None. A soft plan: a number written there is the
         tracker's, a word is the model's own."""
-        tracker = getattr(self.rollout, 'tracker', None)
+        tracker = getattr(self.rollout, 'algo_tracker', None)
         if tracker is None:
             return None
         line = text[text.rfind('\n') + 1:]

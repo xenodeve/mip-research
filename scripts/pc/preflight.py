@@ -1,0 +1,341 @@
+"""preflight.py: the PC preflight that must pass before any VM is opened (master plan T10, 2026-11-25).
+
+  python scripts/pc/preflight.py [--tok DIR] [--llama-dir DIR] [--harness EXE] [--out DIR]
+
+Two Colab sessions were lost on 2026-11-25 to faults this PC finds: CRLF in the patch, and an exit 1 at the first thinking loop
+(--algorithm-track's tracker overwrote Rollout.tracker, f971900). Steps:
+
+ a1 patch LF       third_party/llama.cpp/mip-channel.patch has no CR byte, and .gitattributes keeps *.patch eol=lf.
+ a2 patch applies  `git apply --check` of the patch on the files of the pinned llama.cpp commit (LLAMA_REV in setup_l4.sh), read
+                   with `git show` from a checkout (--llama-dir or MIP_LLAMA_DIR; it need not be at that commit, only hold it);
+                   nothing in the checkout is changed. No checkout: "skipped: no checkout", which is NOT a pass of this step.
+ b0 service tests  the Python side of the channel: test_mip_channel, _wire, _review, test_mip_planner, test_stream_readers.
+ b1 shim harness   tools/test_mip_shim_harness.py with the built harness (--harness or MIP_SHIM_HARNESS; how to build it: the header
+                   of third_party/llama.cpp/shim-harness.cpp). No harness: "skipped: no harness", NOT a pass.
+ c  end to end     tools/igc/tir4b.py run against scripts/pc/fake_llama_server.py (HTTP + the shim's side of the channel), with the
+                   arm's exact flag stack from scripts/colab/smoke_l4.py (tir4b_flags(): one source, so they cannot drift), on stored
+                   answers of results/token-channel/miss1/a replayed token by token (ANSWERS below: three DeepMind rows, ~40k
+                   tokens). It fails on a nonzero exit, a traceback on tir4b's stderr (a thread that died), `service errors` in
+                   report.json's channel, a record without `right` or `answer_class`, a missing records.json / report.json /
+                   `by_class`, or a run that never passed through each of: a thinking loop closed by --loop-close (`loop close`),
+                   an answer close (`answer close`), a steered value finished (`steered value`, done), a stream action
+                   (`stream action`).
+
+What it cannot check: the shim's C++ inside llama-server with real logits and the server's threads (only a live run; b1 covers the
+shim's own code), the real tokenizer when transformers is missing here (the stand-in, tools/igc/stand_in_tokenizer.py: greedy
+encode, not BPE), and the model's own text (the replay follows stored answers; the fake's `dist` is synthetic).
+
+On a pass of every step that ran, it writes the stamp (tools/igc/preflight_stamp.py; default out/preflight-stamp.json, git-ignored):
+commit, the flag stack's sha256, time, the skipped steps, and whether the tree had uncommitted changes (a launcher refuses that).
+Exit 0 on pass, 1 on a failed step.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+PATCH = ROOT / 'third_party' / 'llama.cpp' / 'mip-channel.patch'
+STORED = ROOT / 'results' / 'token-channel' / 'miss1' / 'a'
+# chosen from a replay of the 52 stored answers (2026-11-25): the first a thinking loop closed by --loop-close; the second steered
+# values and stream actions (closed equation step backs); the third a loop close, an answer close and answer rewinds
+ANSWERS = ('dm_swr_p_sequence-3480#0', 'dm_mul_div_longer-9991#1', 'dm_div_big-5070#1')
+REQUIRED = ('loop close', 'answer close', 'steered value', 'stream action')
+SERVICE_TESTS = ('tools.test_mip_channel', 'tools.test_mip_channel_wire', 'tools.test_mip_channel_review', 'tools.test_mip_planner',
+                 'tools.test_stream_readers')
+
+
+def say(msg):
+    print(msg, flush=True)
+
+
+# ---- a: the patch --------------------------------------------------------------------------------------------------------------------
+def pinned_rev():
+    m = re.search(r'LLAMA_REV="\$\{LLAMA_REV:-([0-9a-f]{40})\}"', (ROOT / 'scripts' / 'colab' / 'setup_l4.sh').read_text(encoding='utf-8'))
+    return m.group(1) if m else None
+
+
+def step_patch_lf():
+    data = PATCH.read_bytes()
+    attrs = (ROOT / '.gitattributes').read_text(encoding='utf-8') if (ROOT / '.gitattributes').exists() else ''
+    cr = data.count(b'\r')
+    if cr:
+        return 'fail', f'{cr} CR bytes in {PATCH.name} (git apply on Linux rejects it; .gitattributes *.patch eol=lf)'
+    if not re.search(r'^\*\.patch\s+.*eol=lf', attrs, re.M):
+        return 'fail', '.gitattributes does not keep *.patch eol=lf'
+    return 'pass', f'{len(data)} bytes, LF only'
+
+
+def patch_paths(text):
+    """(existing files the patch changes, files it creates)."""
+    changed, created, cur = [], [], None
+    for line in text.splitlines():
+        m = re.match(r'diff --git a/(\S+) b/(\S+)', line)
+        if m:
+            cur = m.group(2)
+            changed.append(cur)
+        elif line.startswith('new file mode') and cur:
+            changed.remove(cur)
+            created.append(cur)
+    return changed, created
+
+
+def step_patch_applies(llama_dir):
+    if not llama_dir:
+        return 'skipped', 'skipped: no checkout (pass --llama-dir or set MIP_LLAMA_DIR to a llama.cpp clone holding the pinned commit)'
+    rev = pinned_rev()
+    if not rev:
+        return 'fail', 'no LLAMA_REV in scripts/colab/setup_l4.sh'
+    text = PATCH.read_text(encoding='utf-8')
+    changed, created = patch_paths(text)
+    with tempfile.TemporaryDirectory() as tmp:
+        for path in changed:
+            got = subprocess.run(['git', '-C', str(llama_dir), 'show', f'{rev}:{path}'], capture_output=True)
+            if got.returncode != 0:
+                return 'fail', f'the checkout does not hold {rev[:9]}:{path} ({got.stderr.decode(errors="replace").strip()[:200]})'
+            dest = Path(tmp) / path
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(got.stdout)
+        for path in created:
+            got = subprocess.run(['git', '-C', str(llama_dir), 'cat-file', '-e', f'{rev}:{path}'], capture_output=True)
+            if got.returncode == 0:
+                return 'fail', f'{path} already exists at {rev[:9]}: the patch would create it'
+        run = subprocess.run(['git', 'apply', '--check', '-v', str(PATCH)], cwd=tmp, capture_output=True, text=True)
+        if run.returncode != 0:
+            return 'fail', 'git apply --check: ' + (run.stderr or run.stdout).strip()[-600:]
+    return 'pass', f'applies to {rev[:9]} ({len(changed)} files changed, {len(created)} created)'
+
+
+# ---- b: tests ------------------------------------------------------------------------------------------------------------------------
+def unittest_run(modules, env=None):
+    run = subprocess.run([sys.executable, '-m', 'unittest', *modules], cwd=str(ROOT), capture_output=True, text=True, env=env)
+    last = [ln for ln in (run.stderr or '').splitlines() if ln.startswith(('Ran ', 'OK', 'FAILED'))]
+    return run.returncode, ' '.join(last), run.stderr
+
+
+def step_service_tests():
+    rc, summary, err = unittest_run(SERVICE_TESTS)
+    return ('pass', summary) if rc == 0 else ('fail', summary + '\n' + err[-2000:])
+
+
+def step_harness(exe):
+    if not exe or not Path(exe).exists():
+        return 'skipped', 'skipped: no harness (build it as the header of shim-harness.cpp says; --harness or MIP_SHIM_HARNESS)'
+    env = dict(os.environ, MIP_SHIM_HARNESS=str(exe))
+    rc, summary, err = unittest_run(['tools.test_mip_shim_harness'], env)
+    if rc != 0:
+        return 'fail', summary + '\n' + err[-2000:]
+    if 'skipped=' in summary:
+        return 'fail', 'the harness tests skipped with a harness given: ' + summary
+    return 'pass', summary
+
+
+# ---- c: end to end -------------------------------------------------------------------------------------------------------------------
+def free_port():
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
+
+
+def stored_rows(answers, tok_dir, have_transformers):
+    """Rows (id, suite, group, question, answer) of the chosen stored answers, the question read back from the stored prompt."""
+    from tools.igc.tir4b import MATH_TAIL
+    if have_transformers:
+        from transformers import AutoTokenizer
+    else:
+        from tools.igc.stand_in_tokenizer import AutoTokenizer
+    tok = AutoTokenizer.from_pretrained(str(tok_dir))
+    recs = {(r['id'], r['sample']): r for r in json.loads((STORED / 'records.json').read_text(encoding='utf-8'))}
+    want = {tuple(a.rsplit('#', 1)) for a in answers}
+    rows = {}
+    with open(STORED / 'ids.jsonl', encoding='utf-8') as f:
+        for line in f:
+            x = json.loads(line)
+            if (x['id'], str(x['sample'])) not in want or x['id'] in rows:
+                continue
+            rec = recs[(x['id'], x['sample'])]
+            q = tok.decode(x['prompt_ids']).split('<|im_start|>user\n', 1)[1].split('<|im_end|>')[0]
+            if rec['suite'] == 'stdmath' and q.endswith(MATH_TAIL):
+                q = q[:-len(MATH_TAIL)]
+            rows[x['id']] = dict(id=x['id'], suite=rec['suite'], group=x['id'].rsplit('-', 1)[0], question=q, answer=rec['answer'])
+    missing = {a for a in answers if a.rsplit('#', 1)[0] not in rows}
+    if missing:
+        raise SystemExit(f'stored answers not found in {STORED}: {sorted(missing)}')
+    return [rows[a.rsplit('#', 1)[0]] for a in answers]
+
+
+def check_run(out, rc, stderr, n_answers, required=REQUIRED):
+    """The failures of an end-to-end run (empty: it passed). `out` is tir4b's --out folder."""
+    fails = []
+    if rc != 0:
+        fails.append(f'tir4b exited {rc}')
+    if 'Traceback (most recent call last)' in (stderr or ''):
+        fails.append('a traceback on tir4b\'s stderr (a thread raised): ' + stderr[stderr.rfind('Traceback'):][-800:])
+    rec_path, rep_path = Path(out) / 'records.json', Path(out) / 'report.json'
+    if not rec_path.exists():
+        fails.append('no records.json')
+        return fails
+    records = json.loads(rec_path.read_text(encoding='utf-8'))
+    if len(records) != n_answers:
+        fails.append(f'records.json holds {len(records)} answers, not {n_answers}')
+    from tools.igc.answer_class import CLASSES
+    for r in records:
+        if not isinstance(r.get('right'), bool):
+            fails.append(f'{r.get("id")}#{r.get("sample")}: no `right` (the scoring did not run)')
+        if r.get('answer_class') not in CLASSES:
+            fails.append(f'{r.get("id")}#{r.get("sample")}: answer_class {r.get("answer_class")!r}')
+    if not rep_path.exists():
+        fails.append('no report.json')
+    else:
+        rep = json.loads(rep_path.read_text(encoding='utf-8'))
+        if 'by_class' not in rep:
+            fails.append('report.json has no by_class')
+        if (rep.get('channel') or {}).get('service errors'):
+            fails.append(f'report.json: channel service errors {rep["channel"]["service errors"]}')
+        if rep.get('answers') != len(records):
+            fails.append(f'report.json answers {rep.get("answers")} vs {len(records)} records')
+    seen = {}
+    for r in records:
+        for e in r.get('events', ()):
+            k = e.get('kind')
+            if k == 'steered value' and e.get('done') is not True:
+                continue
+            seen[k] = seen.get(k, 0) + 1
+    for k in required:
+        if not seen.get(k):
+            fails.append(f'the run never passed through `{k}`' + (' (finished)' if k == 'steered value' else ''))
+    return fails
+
+
+def launcher_flags():
+    """The arm's tir4b flags, read from the launcher (scripts/colab/smoke_l4.py tir4b_flags()): one source for both."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('smoke_l4', ROOT / 'scripts' / 'colab' / 'smoke_l4.py')
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.tir4b_flags()
+
+
+def step_end_to_end(tok_dir, out, answers=ANSWERS, tir4b=None, live=3, timeout=1800):
+    flags = launcher_flags()
+    if not tok_dir or not (Path(tok_dir) / 'tokenizer.json').exists():
+        return 'fail', f'no tokenizer.json in {tok_dir} (pass --tok or set MIP_TOK to the Qwen3.5-4B tokenizer folder)', flags
+    try:
+        import transformers  # noqa: F401
+        have_tf = True
+    except ImportError:
+        have_tf = False
+    out = Path(out)
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    rows = stored_rows(answers, tok_dir, have_tf)
+    (out / 'rows.jsonl').write_text(''.join(json.dumps(r, ensure_ascii=False) + '\n' for r in rows), encoding='utf-8')
+    env = dict(os.environ, PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8')
+    env['PYTHONPATH'] = os.pathsep.join(([] if have_tf else [str(ROOT / 'scripts' / 'pc' / 'stand_in_hf')]) + [str(ROOT)])
+    port, cport = free_port(), free_port()
+    srv_log = open(out / 'fake-server.log', 'w', encoding='utf-8')
+    srv = subprocess.Popen([sys.executable, str(ROOT / 'scripts' / 'pc' / 'fake_llama_server.py'), '--tok', str(tok_dir),
+                            '--ids', str(STORED / 'ids.jsonl'), '--only', *answers, '--port', str(port),
+                            '--channel', f'127.0.0.1:{cport}', '--wait-ms', '1000', '--slots', str(live + 1)],
+                           cwd=str(ROOT), env=env, stdout=srv_log, stderr=subprocess.STDOUT)
+    began = time.monotonic()
+    try:
+        for _ in range(120):
+            if srv.poll() is not None:
+                return 'fail', 'the fake server exited at start:\n' + (out / 'fake-server.log').read_text(encoding='utf-8')[-1500:], flags
+            try:
+                urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=2).read()
+                break
+            except OSError:
+                time.sleep(0.5)
+        cmd = [sys.executable, '-X', 'faulthandler', str(tir4b or ROOT / 'tools' / 'igc' / 'tir4b.py'), 'run',
+               '--model', str(tok_dir), '--server', f'http://127.0.0.1:{port}', '--rows', str(out / 'rows.jsonl'), '--samples', '1',
+               '--seed', '1', '--ids', '--live', str(live), '--out', str(out / 'run'), '--channel-port', str(cport)] + flags
+        (out / 'tir4b.cmd').write_text(subprocess.list2cmdline(cmd) + '\n', encoding='utf-8')
+        with open(out / 'tir4b.out.log', 'w', encoding='utf-8') as so, open(out / 'tir4b.err.log', 'w', encoding='utf-8') as se:
+            try:
+                rc = subprocess.run(cmd, cwd=str(ROOT), env=env, stdout=so, stderr=se, timeout=timeout).returncode
+            except subprocess.TimeoutExpired:
+                rc = 'timeout'
+    finally:
+        srv.terminate()
+        try:
+            srv.wait(30)
+        except subprocess.TimeoutExpired:
+            srv.kill()
+        srv_log.close()
+    stderr = (out / 'tir4b.err.log').read_text(encoding='utf-8', errors='replace')
+    fails = check_run(out / 'run', 0 if rc == 0 else rc, stderr, len(answers))
+    took = round(time.monotonic() - began)
+    tokenizer = 'transformers' if have_tf else 'the stand-in tokenizer (greedy encode)'
+    if fails:
+        return 'fail', f'{took} s, {tokenizer}:\n  ' + '\n  '.join(fails), flags
+    rep = json.loads((out / 'run' / 'report.json').read_text(encoding='utf-8'))
+    recs = json.loads((out / 'run' / 'records.json').read_text(encoding='utf-8'))
+    kinds = {}
+    for r in recs:
+        for e in r['events']:
+            kinds[e['kind']] = kinds.get(e['kind'], 0) + 1
+    return 'pass', (f'{took} s, {tokenizer}, {len(recs)} answers, {rep["tokens"]} tokens; events {kinds}; channel {rep.get("channel")}; '
+                    f'by_class {rep.get("by_class")}'), flags
+
+
+def tree_dirty():
+    run = subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=str(ROOT), capture_output=True, text=True)
+    return bool(run.stdout.strip()) if run.returncode == 0 else True
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--tok', default=os.environ.get('MIP_TOK') or str(Path.home() / 'mip-work' / 'q4b-hf'),
+                    help='the Qwen3.5-4B tokenizer folder (tokenizer.json); MIP_TOK')
+    ap.add_argument('--llama-dir', default=os.environ.get('MIP_LLAMA_DIR', ''), help='a llama.cpp clone holding the pinned commit')
+    ap.add_argument('--harness', default=os.environ.get('MIP_SHIM_HARNESS', ''), help='the built shim harness executable')
+    ap.add_argument('--out', default=str(ROOT / 'out' / 'preflight'), help='logs and the replay run (default: out/, git-ignored)')
+    ap.add_argument('--stamp', default=str(ROOT / 'out' / 'preflight-stamp.json'))
+    ap.add_argument('--no-stamp', action='store_true')
+    ap.add_argument('--live', type=int, default=3)
+    ap.add_argument('--tir4b', default='', help=argparse.SUPPRESS)   # tests: a wrapper run in tir4b.py's place
+    args = ap.parse_args(argv)
+
+    from tools.igc import preflight_stamp
+    began = time.monotonic()
+    results = []
+
+    def record(name, status, detail):
+        results.append((name, status))
+        say(f'[{status.upper():7}] {name}: {detail}')
+
+    record('a1 patch LF', *step_patch_lf())
+    record('a2 patch applies', *step_patch_applies(args.llama_dir))
+    record('b0 service tests', *step_service_tests())
+    record('b1 shim harness', *step_harness(args.harness))
+    status, detail, flags = step_end_to_end(args.tok, Path(args.out), tir4b=args.tir4b or None, live=args.live)
+    record('c  end to end', status, detail)
+    failed = [n for n, s in results if s == 'fail']
+    skipped = [n for n, s in results if s == 'skipped']
+    took = round(time.monotonic() - began)
+    if failed:
+        say(f'PREFLIGHT FAILED ({", ".join(failed)}) in {took} s; no stamp written')
+        return 1
+    commit, dirty = preflight_stamp.commit_of(ROOT), tree_dirty()
+    if not args.no_stamp:
+        preflight_stamp.write(args.stamp, commit, flags, skipped, dirty=dirty, extra=dict(seconds=took))
+    say(f'PREFLIGHT PASSED in {took} s on {commit}' + (f'; SKIPPED (not passed): {", ".join(skipped)}' if skipped else '')
+        + ('; the tree has uncommitted changes: a launcher refuses this stamp' if dirty else '')
+        + ('' if args.no_stamp else f'; stamp {args.stamp}'))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -391,7 +391,7 @@ _COMMANDS = {r'\times': ('op', '*'), r'\cdot': ('op', '*'), r'\ast': ('op', '*')
              r'\lfloor': ('(', 'floor'), r'\rfloor': (')', 'floor'), r'\lceil': ('(', 'ceil'), r'\rceil': (')', 'ceil'),
              r'\%': ('op', '%'),   # not `\{ \}`: a set, `\{2\} \times \{2\}` is no 4 (#306)
              r'\sum': ('big', 'sum'), r'\prod': ('big', 'prod'), r'\log': ('log', None), r'\ln': ('log', 'e'), r'\lg': ('log', 'lg'),
-             r'\lvert': ('bar',), r'\rvert': ('bar',), r'\vert': ('bar',), r'\mid': ('bar',), r'\overline': ('overline',),
+             r'\lvert': ('(', 'abs'), r'\rvert': (')', 'abs'), r'\vert': ('bar',), r'\mid': ('bar',), r'\overline': ('overline',),
              r'\choose': ('choose',), r'\exp': ('exp',), r'\euler': ('euler',)}
 _COMMANDS.update({'\\' + t: ('trig', t) for t in _TRIG})
 _WORD = {'sqrt': ('sqrt',), 'pi': ('pi',), 'mod': ('op', 'mod'), 'log': ('log', None), 'ln': ('log', 'e')}
@@ -400,7 +400,7 @@ _SINGLE = {'*': ('op', '*'), '×': ('op', '*'), '·': ('op', '*'), '⋅': ('op',
            '+': ('op', '+'), '-': ('op', '-'), '−': ('op', '-'), '–': ('op', '-'), '^': ('^',), '_': ('_',), '(': ('(', '('),
            ')': (')', '('), '[': ('(', '['), ']': (')', '['), '{': ('(', 'g'), '}': (')', 'g'), '!': ('!',), '%': ('op', '%'),
            '|': ('bar',), '°': ('deg',), ',': (',',), '=': ('=',), '√': ('sqrt',), 'π': ('pi',), '⌊': ('(', 'floor'), '⌋': (')', 'floor'),
-           '⌈': ('(', 'ceil'), '⌉': (')', 'ceil')}
+           '⌈': ('(', 'ceil'), '⌉': (')', 'ceil'), '⟦': ('(', 'abs'), '⟧': (')', 'abs')}
 _DEGREE = re.compile(r'\^\s*\{\s*\\circ\s*\}|\^\s*\\circ\b|\\degree\b')
 # a function's name set as text (`\text{lcm}`, `\mathrm{sin}`, `\operatorname{ln}`) is the function; `\mathrm{e}` is Euler's number, upright
 # by the ISO convention for constants. `\euler` is this reader's own name for it (no LaTeX command has that name)
@@ -411,6 +411,7 @@ _NAMED_E = re.compile(r'\\(?:text|textrm|mathrm|rm|operatorname)\s*\{\s*e\s*\}')
 def _tokens(text):
     s = _NAMED_E.sub(r'\\euler ', _NAMED_FN.sub(lambda m: '\\' + m.group(1) + ' ', text))
     s = re.sub(r'(?<=\d)\\,(?=\d{3}(?!\d))', '', s)
+    s = re.sub(r'\\left\s*(?:\||\\vert\b)', '⟦', re.sub(r'\\right\s*(?:\||\\vert\b)', '⟧', s))   # a sized bar says which side it is
     s = mathexpr._SIZES.sub('', mathexpr._SPACE.sub(' ', s))
     s = re.sub(r'\\(?:displaystyle|textstyle)\b', ' ', s)
     s = _DEGREE.sub('°', s).replace('$', ' ').replace('**', '^')
@@ -575,6 +576,8 @@ class _Parser:
         if kind == 'num':
             return prev[0] == '!' or (prev[0] == ')' and not spaced)   # \frac{9!}{4! 3! 2!}, (2)3
         if kind == '(':
+            if tok[1] == 'abs':   # a bar paired as an opening one: `4 |1/4 - 1/4|` is a product, `|a| |b|` is not read
+                return (prev_num or prev[0] in (')', '}')) and not (prev[0] == ')' and prev[1] == 'abs')
             if tok[1] in ('floor', 'ceil', 'g'):
                 return not prev_num or not spaced
             if spaced and self.peek(1)[0] == 'num' and self.peek(2)[0] == ')':
@@ -630,6 +633,8 @@ class _Parser:
             while self.at('deg'):   # `30^\circ` was read before
                 self.take()
                 base = ('deg', base)
+                if self.at('^'):
+                    raise NotExact('a power after a degree sign reads two ways')
         return base
 
     def exponent(self):
@@ -658,6 +663,9 @@ class _Parser:
             elif self.at('deg'):
                 self.take()
                 node = ('deg', node)
+                if self.at('^'):
+                    # `30^\circ^2`: a double superscript, which TeX rejects; (sin 30°)^2 = 1/4 or sin((30^2)°) = 0 (C8)
+                    raise NotExact('a power after a degree sign reads two ways')
             else:
                 return node
 
@@ -753,6 +761,8 @@ class _Parser:
                 return ('floor', node)
             if tok[1] == 'ceil':
                 return ('ceil', node)
+            if tok[1] == 'abs':
+                return ('abs', node)
             return node
         if kind == 'bar':
             self.take()
@@ -843,6 +853,43 @@ _VULGAR = {'½': '(1/2)', '⅓': '(1/3)', '⅔': '(2/3)', '¼': '(1/4)', '¾': '
 _PRIME_COUNT = re.compile(r'^\s*(?:\\pi|π)\s*(?:\\left\s*)?\(\s*[^()]+\s*(?:\\right\s*)?\)\s*$')
 
 
+MOST_BARS = 10
+
+
+def _bar_pairings(tokens):
+    """Absolute value bars: every way of pairing the plain bars `|` as opening and closing ones that parses is read, and the text has a
+    value only where all of them give the same one (`|2|-3|4|` is -10 or 24: none; `|2-5| + |3|` pairs one way only); a sized or named
+    bar (`\\left|`, `\\rvert`) fixes its own side (C8)."""
+    bars = [i for i, t in enumerate(tokens) if t[0] == 'bar']
+    if len(bars) > MOST_BARS:
+        raise NotExact('too many bars to pair')
+    nodes = []
+    for mask in range(1 << len(bars)):
+        side = {b: '(' if mask >> k & 1 else ')' for k, b in enumerate(bars)}
+        toks, depth, ok = [], 0, True
+        for i, t in enumerate(tokens):
+            if i in side:
+                t = (side[i], 'abs', t[-1] if isinstance(t[-1], bool) else False)
+            if t[0] in ('(', ')') and t[1] == 'abs':
+                depth += 1 if t[0] == '(' else -1
+                if depth < 0:
+                    ok = False
+                    break
+            toks.append(t)
+        if not ok or depth:
+            continue
+        p = _Parser(toks)
+        try:
+            node = p.expr()
+        except (NotExact, ValueError, ZeroDivisionError, IndexError, KeyError, RecursionError):
+            continue
+        if p.i == len(p.t):
+            nodes.append(node)
+    if not nodes:
+        raise NotExact('bars that pair no way')
+    return nodes[0] if len(nodes) == 1 else ('either',) + tuple(nodes)
+
+
 def _parse(text):
     if _PRIME_COUNT.match(text):
         raise NotExact('pi(x) reads two ways (prime counting or pi times x)')
@@ -855,6 +902,8 @@ def _parse(text):
         text = text.replace(k, v)
     text = text.replace('∛', '\\sqrt[3]').replace('∜', '\\sqrt[4]')   # `∛2` (R1, #307)
     tokens = _tokens(text)
+    if sum(1 for t in tokens if t[0] == 'bar') >= 3:
+        return _bar_pairings(tokens)
     p = _Parser(tokens)
     if not p.t:
         raise NotExact('empty')
@@ -887,11 +936,11 @@ class _Eval:
     def ev(self, node, env, pi=None):
         self.tick()
         k = node[0]
-        if k == 'either':   # two readings of one text (C6): a value only where they agree
-            a, b = self.ev(node[1], env, pi), self.ev(node[2], env, pi)
-            if a != b:
-                raise NotExact('a scientific number after a division: the two readings differ')
-            return a
+        if k == 'either':   # readings of one text (C6, the bar pairings of C8): a value only where they all agree
+            vals = [self.ev(x, env, pi) for x in node[1:]]
+            if any(v != vals[0] for v in vals[1:]):
+                raise NotExact('the readings of the text differ')
+            return vals[0]
         if k == 'num':
             if len(node) > 2 and node[2]:
                 self.decimal = True
@@ -1061,8 +1110,10 @@ def _float_ev(node):
     if k == 'num':
         return float(node[1])
     if k == 'either':
-        a, b = _float_ev(node[1]), _float_ev(node[2])
-        return a if a is not None and b is not None and math.isclose(a, b, rel_tol=1e-12, abs_tol=0.0) else None
+        vals = [_float_ev(x) for x in node[1:]]
+        if any(v is None for v in vals):
+            return None
+        return vals[0] if all(math.isclose(vals[0], v, rel_tol=1e-12, abs_tol=0.0) for v in vals) else None
     if k == 'pi':
         return math.pi
     if k in ('+', '-', '*', '/', '^'):

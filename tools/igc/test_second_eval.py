@@ -38,6 +38,43 @@ class Precedence(unittest.TestCase):
                 evaluate2(expr)
 
 
+class TwoReadingsFromC8(unittest.TestCase):
+    """The faults the ambiguity grammar (C8) found in the second evaluator, decided from the notation."""
+
+    def _not_read(self, expr, why):
+        with self.assertRaises(NotRead) as cm:
+            evaluate2(expr)
+        self.assertEqual(str(cm.exception), why)
+
+    def test_pi_before_a_bracket(self):
+        self._not_read(r'\pi(2)', 'pi before a bracket')     # 2 pi, or the prime-counting function (1)
+        self._not_read(r'\pi (20)', 'pi before a bracket')
+        self.assertEqual(check(r'2\pi', r'2 \pi')[0], 'agree')
+
+    def test_a_number_before_a_fraction(self):
+        self._not_read(r'2\frac{1}{2}', 'a number before a fraction')   # 5/2 as a mixed number, 1 as a product
+        self.assertEqual(evaluate2(r'2 \times \frac{1}{2}'), 1)
+
+    def test_a_bracketed_fraction_over_an_odd_number(self):
+        self._not_read(r'\left(\frac{3}{5}\right)', 'a bracketed fraction or a Legendre symbol')   # 3/5, or the Legendre symbol -1
+        self.assertEqual(evaluate2(r'\left(\frac{1}{2}\right)^2'), Fraction(1, 4))   # no Legendre symbol has an even bottom
+        self.assertEqual(evaluate2(r'\left(\frac{3}{5} + 1\right)'), Fraction(8, 5))
+
+    def test_no_group_separator_after_a_decimal_point(self):
+        with self.assertRaises(NotRead):
+            evaluate2('0.51,234')   # two numbers, never 0.51234
+        self.assertEqual(evaluate2('12,345.5 + 1'), Fraction(123465, 10))
+        self.assertEqual(evaluate2(r'1\,234\,567'), 1234567)
+
+    def test_double_factorial(self):
+        self._not_read('3!!', 'a double factorial')   # 3 as a double factorial, 720 as (3!)!
+        self.assertEqual(evaluate2('3!'), 6)
+
+    def test_the_strict_reading_after_a_division_is_kept(self):
+        # a number times 10^k after `/` is read left to right: the disagreement with a scientific reading is the point
+        self.assertEqual(evaluate2(r'1.1294 \times 10^4 / 2.475526 \times 10^6'), Fraction(11294 * 10 ** 6, 2475526) * 10 ** 6)   # ((1.1294 x 10^4) / 2.475526) x 10^6
+
+
 class Values(unittest.TestCase):
     def test_spellings(self):
         self.assertEqual(check('7/2', '3.5')[0], 'agree')

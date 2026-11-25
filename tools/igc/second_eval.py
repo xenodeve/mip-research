@@ -35,11 +35,14 @@ _DROP = [r'\left', r'\right', r'\bigl', r'\bigr', r'\Bigl', r'\Bigr', r'\big', r
 _OPS = {r'\times': '*', r'\cdot': '*', r'\ast': '*', '×': '*', '·': '*', '⋅': '*', '∙': '*', r'\div': '/', '÷': '/', '−': '-', '–': '-'}
 
 
+_GROUPED = re.compile(r'(?<![\d.])\d+(?:(?:\\,|\{,\}|,)\d{3}(?!\d))+')
+
+
 def _normalise(s):
     s = s.strip()
-    s = re.sub(r'(?<=\d)\\,(?=\d{3}(?!\d))', '', s)        # 1\,000
-    s = re.sub(r'(?<=\d)\{,\}(?=\d{3}(?!\d))', '', s)       # 1{,}000
-    s = re.sub(r'(?<=\d),(?=\d{3}(?!\d))', '', s)           # 1,000 (a tuple writes `, ` with a space)
+    # 1,000  1\,000  1{,}000: a group separator only in a whole part (a tuple writes `, ` with a space); after a decimal point
+    # (`0.51,234`) a comma separates two numbers, never digits of one
+    s = _GROUPED.sub(lambda m: re.sub(r'\\,|\{,\}|,', '', m.group(0)), s)
     for d in _DROP:
         s = s.replace(d, '')
     s = s.replace(r'\,', ' ')
@@ -139,6 +142,8 @@ class _P:
                 prev = self.t[self.i - 1]
                 if k == 'num' and prev[0] == 'num':
                     raise NotRead('two numbers side by side')
+                if k == 'frac' and prev[0] == 'num':   # `2 1/2` written as a number and a fraction: a mixed number or a product
+                    raise NotRead('a number before a fraction')
                 node = ('*', node, self.unary())
                 continue
             return node
@@ -154,6 +159,8 @@ class _P:
         base = self.atom()
         while self.peek() == ('op', '!'):
             self.take()
+            if self.peek() == ('op', '!'):   # `3!!`: a double factorial (3) or a factorial of a factorial (720)
+                raise NotRead('a double factorial')
             base = ('!', base)
         if self.peek()[0] == 'deg':   # `30^\\circ`, `30°`: inside a trig function's argument an angle in degrees; elsewhere a unit
             self.take()                # the value is spelled without (`-160.53^\\circ + 180^\\circ = 19.47`)
@@ -188,7 +195,13 @@ class _P:
             return ('/', a, b)
         if k == 'op' and v in '({[':
             self.take()
+            at = self.i
             a = self.expr()
+            if v == '(' and self.i - at == 7 and self.t[at][0] == 'frac' and a[1][0] == 'n' and a[2][0] == 'n':
+                p_, q_ = a[1][1], a[2][1]   # `\left(rac{3}{5}
+                p_, q_ = a[1][1], a[2][1]   # a bracketed fraction (left-paren frac 3 5 right-paren): the fraction or the Legendre / Jacobi symbol (q odd >= 3)
+                if p_.denominator == 1 and q_.denominator == 1 and q_ >= 3 and q_ % 2 == 1:
+                    raise NotRead('a bracketed fraction or a Legendre symbol')
             if self.peek() == ('op', ','):
                 items = [a]
                 while self.peek() == ('op', ','):
@@ -200,6 +213,8 @@ class _P:
             return a
         if k == 'pi':
             self.take()
+            if self.peek() == ('op', '('):   # `\pi(20)`: pi times 20 or the prime-counting function
+                raise NotRead('pi before a bracket')
             return ('pi',)
         if k == 'sqrt':
             self.take()

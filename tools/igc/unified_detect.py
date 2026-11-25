@@ -345,9 +345,10 @@ def evaluate_exact(text: str, context: str = ''):
         val = mathexpr.evaluate(rewritten)
         if val is not None:
             return val
-    # `\tan(45) = 1`, `\cot 135`: a text that works in degrees writes some angles with no sign (livebench-c3cc0058, -41e8ed05)
-    degrees = bool(_DEGREE_TEXT.search(context[-3000:]) or _DEGREE_TEXT.search(s))
-    v = exactexpr.evaluate(rewritten, degrees=degrees, euler=exactexpr.euler_free(context + s))
+    # An angle with no degree sign and no pi has two readings, radians or degrees, even in a text that works in degrees (`\tan(45)`,
+    # `\cot 135`, livebench-c3cc0058, -41e8ed05; `\sin(45)` put as `\frac{\sqrt{2}}{2}`, found by I9): refused, as --approx-put
+    # refuses it. `\sin 45^\circ` and `\sin(\pi/4)` carry their unit and are read.
+    v = exactexpr.evaluate(rewritten, degrees=False, euler=exactexpr.euler_free(context + s))
     if v is None:
         return None
     q = v.rational()

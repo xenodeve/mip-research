@@ -1,0 +1,292 @@
+"""The 2-row live smoke of the 2026-11-25 channel stack on a Colab L4 (4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4), with every line of
+tir4b's stdout and stderr streamed as it comes and the logs and partial results packed whatever happens.
+
+Why (2026-11-25): the first smoke exited 1 after ~8 minutes and its traceback was lost, because the wrapper ran tir4b with
+subprocess.run and packed nothing on failure. Here:
+- tir4b runs with `python -u -X faulthandler`; stdout and stderr are read line by line on two threads, printed at once (prefixed
+  `[tir4b]` / `[tir4b!]`) and written to OUT/tir4b.out.log, OUT/tir4b.err.log and OUT/tir4b.log (both, in order of arrival);
+- the server's log is OUT/llama-smoke.log; on any failure its last lines and tir4b's stderr tail are printed again;
+- in `finally` the server is stopped and OUT is packed to PACK (default /content/smoke_out.tar.gz), leaving out any `.env`, key or
+  credential file by name; nothing is uploaded from here (the caller downloads PACK);
+- SKIP_STOCK=1: the stock build is not built (setup_l4.sh honours it) and Gate 1 (stock vs patched, MIP off) is skipped;
+  SKIP_SETUP=1: setup_l4.sh is not run (the binaries, GGUF and tokenizer are already in WORK).
+
+Environment: REPO (/content/mip-research), WORK (/content/mip-work), ROWS (/content/smoke_rows.jsonl), OUT (/content/smoke_out),
+PACK (/content/smoke_out.tar.gz), PORT (8093), CPORT (8095), NP (2), CTX (131072), LIVE (1), SAMPLES (1), FLAGS (replaces the stack
+below), EXTRA (added to it), MIP_CHANNEL_MS / MIP_CHANNEL_PROBS (passed to the server when set).
+Exit status: 0 when the smoke ended with report.json; tir4b's own status (or 1) otherwise; 4 when no preflight stamp passes.
+
+The PC preflight first (master plan T10): the launcher refuses to start unless REPO holds a pass stamp of scripts/pc/preflight.py
+(PREFLIGHT_STAMP, default REPO/out/preflight-stamp.json, git-ignored) for the same commit (`git rev-parse HEAD`, or REPO/BUNDLE_COMMIT
+in a bundle without .git) and the same tir4b flag stack (tir4b_flags() below, which the preflight imports: one source for both).
+A bundle made on the PC must carry out/preflight-stamp.json and BUNDLE_COMMIT. `--no-preflight` (or SMOKE_NO_PREFLIGHT=1) starts
+without it and prints a warning.
+
+Never run model-written code here: the rows are arithmetic and no flag of the stack executes a block.
+"""
+import json
+import os
+import shlex
+import subprocess
+import sys
+import tarfile
+import threading
+import time
+import urllib.request
+from pathlib import Path
+
+REPO = Path(os.environ.get('REPO', '/content/mip-research'))
+WORK = Path(os.environ.get('WORK', '/content/mip-work'))
+ROWS = Path(os.environ.get('ROWS', '/content/smoke_rows.jsonl'))
+OUT = Path(os.environ.get('OUT', '/content/smoke_out'))
+PACK = Path(os.environ.get('PACK', '/content/smoke_out.tar.gz'))
+PORT, CPORT = int(os.environ.get('PORT', '8093')), int(os.environ.get('CPORT', '8095'))
+NP, CTX = os.environ.get('NP', '2'), os.environ.get('CTX', '131072')
+SKIP_STOCK, SKIP_SETUP = bool(os.environ.get('SKIP_STOCK')), bool(os.environ.get('SKIP_SETUP'))
+
+# the 2026-11-25 stack: round 10's CH arm (F + FIX + --channel) and the four reader flags under --stream-detect
+STACK = ('--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close '
+         '--answer-close --early-cycle --shape-cap 1024 --cover-cap 32768 '
+         '--think-only --question-quote --approx-put --answer-rewind 2 --letter-count --question-line --long-value '
+         '--channel --stream-detect --closed-equation --algorithm-track --repetend --steer-needed')
+SECRET_NAMES = ('.env', '.netrc', 'credentials', 'token.json', 'id_rsa', 'id_ed25519')
+SECRET_SUFFIXES = ('.env', '.key', '.pem', '.p12')
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def sh(cmd, env=None):
+    """A shell command with its output streamed line by line; raises on a non-zero status."""
+    log('>>> ' + cmd)
+    p = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, env=env)
+    for line in p.stdout:
+        print(line, end='', flush=True)
+    rc = p.wait()
+    if rc != 0:
+        raise RuntimeError(f'command failed ({rc}): {cmd}')
+
+
+def tail(path, n=80):
+    try:
+        lines = Path(path).read_text(encoding='utf-8', errors='replace').splitlines()
+    except OSError:
+        return '(no file)'
+    return '\n'.join(lines[-n:])
+
+
+def wait_health(proc, port, name, tries=300):
+    for _ in range(tries):
+        if proc.poll() is not None:
+            raise RuntimeError(f'{name} server exited {proc.returncode}')
+        try:
+            urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=2).read()
+            return
+        except OSError:
+            time.sleep(1)
+    raise RuntimeError(f'{name} server not healthy after {tries} s')
+
+
+def server_args(gguf, port, np_):
+    return ['-m', str(gguf), '-ngl', '999', '-c', CTX, '-np', str(np_), '-kvu', '-fa', 'on', '-ctk', 'q8_0', '-ctv', 'q8_0',
+            '--no-cache-idle-slots', '-cram', '0', '--prio', '2', '--host', '127.0.0.1', '--port', str(port), '--no-webui']
+
+
+def start_server(bindir, port, np_, logfile, channel=None):
+    env = dict(os.environ, LD_LIBRARY_PATH=f"{bindir}:{os.environ.get('LD_LIBRARY_PATH', '')}")
+    env.pop('MIP_CHANNEL', None)
+    if channel:
+        env['MIP_CHANNEL'] = channel
+    f = open(logfile, 'w')
+    p = subprocess.Popen([str(Path(bindir) / 'llama-server')] + server_args(WORK / 'qwen35-4b-nvfp4-axion.gguf', port, np_),
+                         env=env, stdout=f, stderr=subprocess.STDOUT)
+    return p, f
+
+
+def stop_server(p, f):
+    if p is not None and p.poll() is None:
+        p.terminate()
+        try:
+            p.wait(60)
+        except subprocess.TimeoutExpired:
+            p.kill()
+    if f is not None:
+        f.close()
+
+
+def gate1():
+    """Stock vs patched llama-server with MIP_CHANNEL set and no mip_id: 3 questions x 400 tokens, greedy and T 0.6 seed 1."""
+    log('\n=== GATE 1: stock vs patched (MIP_CHANNEL set, no mip_id) ===')
+    questions = ['What is 17*23? Think step by step.', 'Simplify (172/(-1))/((15/9*(-4)/((180/5)/18))/(5/(-3))).',
+                 'How many positive divisors does 360 have?']
+    port, got = 8099, {}
+    for name, bindir, ch in (('stock', WORK / 'bin', None), ('patched', WORK / 'bin-mip', '127.0.0.1:8098')):
+        p, f = start_server(bindir, port, 1, OUT / f'gate1-{name}.log', ch)
+        try:
+            wait_health(p, port, name)
+            toks = []
+            for q in questions:
+                pr = f'<|im_start|>user\n{q}<|im_end|>\n<|im_start|>assistant\n<think>\n'
+                for extra in (dict(temperature=0), dict(temperature=0.6, top_p=0.95, top_k=20, min_p=0, seed=1)):
+                    body = dict(prompt=pr, n_predict=400, cache_prompt=False, return_tokens=True, **extra)
+                    req = urllib.request.Request(f'http://127.0.0.1:{port}/completion', data=json.dumps(body).encode(),
+                                                 headers={'Content-Type': 'application/json'})
+                    with urllib.request.urlopen(req, timeout=600) as r:
+                        toks.append(json.loads(r.read())['tokens'])
+            got[name] = toks
+        finally:
+            stop_server(p, f)
+    same = [a == b for a, b in zip(got['stock'], got['patched'])]
+    text = f'gate 1: {sum(same)}/{len(same)} identical ({same})\n' + ('PASS' if all(same) else 'DIFFERENCES') + '\n'
+    (OUT / 'gate1.txt').write_text(text, encoding='utf-8')
+    log(text)
+    if not all(same):
+        raise RuntimeError('Gate 1 FAILED')
+
+
+def pump(stream, tag, files, lock):
+    for line in iter(stream.readline, ''):
+        with lock:
+            print(f'[{tag}] {line}', end='', flush=True)
+            for f in files:
+                f.write(line)
+                f.flush()
+    stream.close()
+
+
+def tir4b_flags(env=None):
+    """The arm's tir4b flags: FLAGS (else STACK) plus EXTRA. scripts/pc/preflight.py runs tir4b with exactly this list."""
+    env = os.environ if env is None else env
+    return shlex.split(env.get('FLAGS') or STACK) + shlex.split(env.get('EXTRA', ''))
+
+
+def preflight_gate(argv):
+    """0 when the preflight stamp passes (or the override is given, with a warning); 4 otherwise."""
+    sys.path.insert(0, str(REPO))
+    from tools.igc import preflight_stamp
+    path = Path(os.environ.get('PREFLIGHT_STAMP') or preflight_stamp.stamp_path(REPO))
+    ok, why = preflight_stamp.check(path, preflight_stamp.commit_of(REPO), tir4b_flags())
+    if ok:
+        log(why)
+        return 0
+    if '--no-preflight' in argv or os.environ.get('SMOKE_NO_PREFLIGHT'):
+        log(f'WARNING: starting WITHOUT a passing PC preflight ({why}); a fault the PC would find costs VM time')
+        return 0
+    log(f'REFUSED: {why}. Run `python scripts/pc/preflight.py` on the PC, or pass --no-preflight to start anyway.')
+    return 4
+
+
+def run_smoke():
+    log('\n=== LIVE SMOKE: the 2026-11-25 channel stack ===')
+    flags = tir4b_flags()
+    cmd = [sys.executable, '-u', '-X', 'faulthandler', str(REPO / 'tools' / 'igc' / 'tir4b.py'), 'run',
+           '--model', str(WORK / 'q4b-hf'), '--server', f'http://127.0.0.1:{PORT}', '--rows', str(ROWS),
+           '--samples', os.environ.get('SAMPLES', '1'), '--seed', '1', '--ids', '--live', os.environ.get('LIVE', '1'),
+           '--out', str(OUT / 'smoke'), '--channel-port', str(CPORT)] + flags
+    (OUT / 'smoke.cmd').write_text(' '.join(shlex.quote(c) for c in cmd) + '\n', encoding='utf-8')
+    srv, srv_log = start_server(WORK / 'bin-mip', PORT, NP, OUT / 'llama-smoke.log', f'127.0.0.1:{CPORT}')
+    rc = None
+    try:
+        wait_health(srv, PORT, 'smoke')
+        env = dict(os.environ, PYTHONPATH=str(REPO), PYTHONUNBUFFERED='1', PYTHONFAULTHANDLER='1')
+        lock = threading.Lock()
+        both = open(OUT / 'tir4b.log', 'w', encoding='utf-8')
+        out_f = open(OUT / 'tir4b.out.log', 'w', encoding='utf-8')
+        err_f = open(OUT / 'tir4b.err.log', 'w', encoding='utf-8')
+        try:
+            p = subprocess.Popen(cmd, cwd=str(REPO), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                 bufsize=1, encoding='utf-8', errors='replace')
+            threads = [threading.Thread(target=pump, args=(p.stdout, 'tir4b', (out_f, both), lock), daemon=True),
+                       threading.Thread(target=pump, args=(p.stderr, 'tir4b!', (err_f, both), lock), daemon=True)]
+            for t in threads:
+                t.start()
+            while p.poll() is None:
+                if srv.poll() is not None:   # the server died under tir4b: say so now, tir4b's error follows
+                    log(f'!!! llama-server exited {srv.returncode} while tir4b runs')
+                    break
+                time.sleep(2)
+            rc = p.wait()
+            for t in threads:
+                t.join(30)
+        finally:
+            for f in (both, out_f, err_f):
+                f.close()
+        log(f'tir4b exited {rc}')
+        if rc != 0:
+            log('--- tir4b stderr (tail) ---\n' + tail(OUT / 'tir4b.err.log'))
+            log('--- llama-server log (tail) ---\n' + tail(OUT / 'llama-smoke.log'))
+            return rc
+    finally:
+        stop_server(srv, srv_log)
+    summarize()
+    return 0
+
+
+def summarize():
+    llama_log = (OUT / 'llama-smoke.log').read_text(encoding='utf-8', errors='replace')
+    rep = json.loads((OUT / 'smoke' / 'report.json').read_text(encoding='utf-8'))
+    recs = json.loads((OUT / 'smoke' / 'records.json').read_text(encoding='utf-8'))
+    steered = [e for r in recs for e in r.get('events', []) if e.get('kind') == 'steered value']
+    lines = [f'answers {rep["answers"]}, right {rep["right"]}, no plan in time {llama_log.count("mip-channel: no plan")}, '
+             f'service closed {llama_log.count("the service closed the connection")}',
+             f'steered events {len(steered)}, with dist {sum("dist_rank" in e for e in steered)}, '
+             f'with needed {sum("needed" in e for e in steered)}',
+             f'by_class {rep.get("by_class")}', f'channel {rep.get("channel")}']
+    for r in recs:
+        kinds = {}
+        for e in r.get('events', []):
+            kinds[e.get('kind')] = kinds.get(e.get('kind'), 0) + 1
+        lines.append(f'{r["id"]}#{r["sample"]}: {r["finish"]}, {r["tokens"]} tokens, right {r["right"]}, '
+                     f'class {r.get("answer_class")}, events {kinds}')
+    text = '\n'.join(lines) + '\n'
+    (OUT / 'summary.txt').write_text(text, encoding='utf-8')
+    log('SMOKE DONE\n' + text)
+
+
+def secret(name):
+    low = name.lower()
+    return any(s in low for s in SECRET_NAMES) or low.endswith(SECRET_SUFFIXES)
+
+
+def pack():
+    def keep(ti):
+        return None if secret(Path(ti.name).name) else ti
+    try:
+        with tarfile.open(PACK, 'w:gz') as tar:
+            tar.add(str(OUT), arcname=OUT.name, filter=keep)
+        log(f'packed {PACK} ({PACK.stat().st_size} bytes)')
+    except Exception as e:  # noqa: BLE001 - the pack must never hide the run's own error
+        log(f'pack failed: {e!r}')
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    gate = preflight_gate(argv)
+    if gate:
+        return gate
+    OUT.mkdir(parents=True, exist_ok=True)
+    rc = 1
+    try:
+        if not SKIP_SETUP:
+            sh('python3 -c "import sympy, transformers" 2>/dev/null || pip install -q sympy transformers')
+            env = dict(os.environ, MIP_PATCH=str(REPO / 'third_party' / 'llama.cpp' / 'mip-channel.patch'))
+            if SKIP_STOCK:
+                env['SKIP_STOCK'] = '1'
+            sh(f'bash {shlex.quote(str(REPO / "scripts" / "colab" / "setup_l4.sh"))}', env=env)
+        if not SKIP_STOCK:
+            gate1()
+        rc = run_smoke()
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        log(f'SMOKE FAILED: {e!r}')
+        rc = rc or 1
+    finally:
+        pack()
+    log('ALL_OK' if rc == 0 else f'EXIT {rc}')
+    return rc
+
+
+if __name__ == '__main__':
+    sys.exit(main())

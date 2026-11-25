@@ -214,7 +214,7 @@ def main():
                     continue
                 if t in ops:
                     r.out = out_ids[:i + 1]
-                    exp = [e.next for e in r.tracker.expect() if e.kind in ('euclid', 'long division')]
+                    exp = [e.next for e in r.algo_tracker.expect() if e.kind in ('euclid', 'long division')]
                     plan = p._tracker_value(r.text())
                     if plan is not None:
                         wrote = next_number(tok.decode(out_ids[i + 1:i + 16]))

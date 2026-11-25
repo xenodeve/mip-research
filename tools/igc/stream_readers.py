@@ -14,7 +14,7 @@ Two stream detectors (stream_detect.Detector), fed every line end of the thinkin
   left), more than MAX_ACTS acts in one answer, a wrong number inside a value software steered, no clean token boundary.
 - TrackerReader (--algorithm-track): one algorithm_track.Tracker per answer, fed every finished line of the thinking (the model's,
   software's and a cut's remainder alike, so its state is the text's). It is the tracker the planner reads at an operator
-  (Planner._tracker_value: the next number of a Euclid or long-division step, a soft plan), set on the Rollout as `tracker`. When a
+  (Planner._tracker_value: the next number of a Euclid or long-division step, a soft plan), set on the Rollout as `algo_tracker`. When a
   trial division of N is recognised and software knows N's factorization (and the gcd when N is one of the two numbers the question
   divides), the fact is offered once per N, in --factor-fact's form and through its queue: a Finding 'step back' of 0 tokens at the
   line end (the text after the line is dropped, as --factor-fact drops it), the fact `$N = p^{e} \\times ...$.` steered at the next
@@ -83,7 +83,7 @@ class ClosedEquationReader(_Lines):
         self.before = lines[-1] if lines else ''
 
     def _divisor(self, text):
-        tracker = getattr(self.rollout, 'tracker', None)
+        tracker = getattr(self.rollout, 'algo_tracker', None)
         if tracker is None:
             return None
         nums = integers_in(text)
@@ -199,7 +199,7 @@ class TrackerReader(_Lines):
         super().reset(stream)
         from tools.igc.algorithm_track import Tracker
         self.tracker = Tracker(question=(self.rollout.row or {}).get('question') or '')
-        self.rollout.tracker = self.tracker
+        self.rollout.algo_tracker = self.tracker   # not `tracker`: the driver's --candidate-close tracker (CandidateAnswerTracker)
 
     def prime(self, text):
         for ln in text.split('\n')[:-1]:

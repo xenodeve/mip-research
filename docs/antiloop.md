@@ -42,6 +42,7 @@ settle line followed by a wait for the loop to come back on 16 ([settle probes](
 | Engine repeated-program close | The same sandbox program N times closes the thinking | Strata engine (xeno/mip-sandbox, not in main) | no | none read | engine only |
 | Sandbox close after a print (`--igc-sandbox-close`) | Thinking closed once a program printed a result | Strata engine (xeno/mip-sandbox, not in main) | no | This PC, 49 math Qs: 0.508x tokens, 77 vs 73 of 98 right | engine only |
 | Stream cycle detectors (S2) | The early-cycle, repeat and line-back checks read every token inside the channel service instead of a chunk in the driver | channel service (`--stream-detect`, `--stream-act`) | no | replay parity on 144 stored answers (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer): 0 differences; all 64 `--early-cycle` closes found at the line end just before | built, replayed; acting tested with a fake shim only, no live result |
+| Closing line (`--closing-line`, I6) | At a thinking loop close on a question that is one fixed computation, steers `expr = value` (the fixed-question line) as the thinking's last line, then closes; the model writes the answer | tir4b `--channel --loop-close` | no | replay, values computed again independently: 144 stored answers (4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer) 46 lines at 82 closes, 46 right, 0 wrong; frozen10 (4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4) 49 at 49, 49 right, 0 wrong | off, queued for a live fork test |
 | Conflict rule (S9) | One action when two detectors find a loop at one step; a close never lands inside a steered value | channel service (`stream_detect.Arbiter`) | no | unit tests | built, tested, not run live |
 
 The best config is `--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close
@@ -296,6 +297,21 @@ dm_div_big-5070#1`: the stream finds a repeat cycle at token 15,041, the driver 
 same loop or a short repeat the model left by itself is not read. **The conflict rule** (`Arbiter`): findings at one step make one action
 (by `ORDER`), a value being steered or a queued plan defers it to the plan's end. **The algorithm tracker** for the factor search is on
 the [detect page](detect.md#readers-built-2026-11-25-not-wired-closed-equation-algorithm-tracker-repeating-decimal) (master plan L5).
+
+## Closing line (`--closing-line`, built 2026-11-25)
+
+**Status: off, queued for a live fork test** (master plan I6). Under `--channel --loop-close`, when a thinking loop is closed and the
+question is one fixed computation in symbols with a rational value, the line `expr = value` is steered as the last line of the thinking
+and the close follows it (the path of the question quote at a loop, `Rollout.closing_line_at_loop`). The value is the fixed-question
+line's (`mip_planner.closing_line`, `question_read.read_exact`); there is no line, and the plain close follows, when the evaluator
+refuses, the value is not rational, or exactexpr reads the same expression to another value. Only in the thinking: the model writes
+the final answer itself, and an answer that states the value is class "guided by software" (`answer_class`, through the channel's
+`steered value` event). Every act is a `closing line` event (`expr`, `value`), every refusal a `closing line refused` event and a count.
+Replay (`scripts/pc/closing_line_replay.py`, each value computed again with Python `ast` and `Fraction`): 144 stored answers (**4B NVFP4
+W4A8 · llama.cpp(+MIP) · PC layer**, development rows): 82 loop closes, a line at 46 (33 on answers that finished right, 13 wrong), 46
+values right, 0 wrong, every one the gold; frozen10 (**4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4**, now development rows): 49 of 49,
+49 right, 0 wrong. With the flag off the plan, stream and reader-wire replays show 0 differences. What the model answers after the line
+only the live fork test shows.
 
 ## Notes
 
