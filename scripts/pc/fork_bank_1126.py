@@ -36,7 +36,7 @@ OUT_DIR = Path.home() / 'mip-work' / 'fork-bank-1126'
 SEED = 20261126          # the right answers' sample, fixed before any row was read
 RIGHT_SAMPLE = 12        # right answers for B's trade-off (the design doc's plan: 12 over 9 questions)
 CONT = {'verified_close': 4, 'wrong_path': 6}   # continuations per prefix and arm (the design doc's plan)
-ARMS = {'verified_close': ('base', 'treat'), 'wrong_path': ('base', 'fact', 'reason')}
+ARMS = {'verified_close': ('base', 'treat', 'write'), 'wrong_path': ('base', 'fact', 'reason')}
 
 
 def _load(name, path):
@@ -166,7 +166,7 @@ def main(argv=None):
             row = dict(kind='verified_close', key=a['key'], source=a['source'], label=a['label'], qid=a['qid'], family=a['family'],
                        orig_right=a['right'], line=i, cut=k, total=total, rel=round(k / max(total, 1), 3),
                        act=dict(value=value, route=ver.route), check=chk,
-                       est=dict(base=total - k, treat=ans_tokens), _a=a)
+                       est=dict(base=total - k, treat=ans_tokens, write=0), _a=a)
             if not head.endswith('\n') or chk['gold_equal'] is not True or chk['exact_equal'] is not True:
                 left_out.append(dict(key=a['key'], kind='verified_close', why='cut not at a line end' if not head.endswith('\n')
                                      else f'check {chk}'))

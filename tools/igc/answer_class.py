@@ -114,3 +114,33 @@ def summarize_classes(records):
         if r.get('right'):
             out[cls]['right'] += 1
     return out
+
+
+# The system's result (the developer, 2026-11-26: "what software can do at once, software does; who writes the answer is no longer a
+# restriction"): the result reported is the system's (model + MIP); the classes stay a diagnostic of which part did what, and "written
+# by software" is split by where the value came from.
+WRITTEN_SUB = {'exact answer': 'software_computation',     # software's own computation of the question (--exact-answer, route (a))
+               'verified close': 'model_verified_value'}   # the model's value, verified by software and written (--verified-close, (b))
+
+
+def written_sub(record):
+    """The sub-label of an answer written by software, or None for the other classes."""
+    for e in record.get('events') or ():
+        if e.get('kind') in WRITTEN_SUB:
+            return e.get('sub') or WRITTEN_SUB[e['kind']]
+    return None
+
+
+def summarize_system(records):
+    """The system's total (every answer, every right one) and the written answers by sub-label; the classes are summarize_classes'."""
+    subs = sorted(set(WRITTEN_SUB.values()))
+    out = dict(system=dict(answers=0, right=0), written_by_software={s: dict(answers=0, right=0) for s in subs})
+    for r in records:
+        out['system']['answers'] += 1
+        out['system']['right'] += bool(r.get('right'))
+        sub = written_sub(r)
+        if sub is not None:
+            w = out['written_by_software'].setdefault(sub, dict(answers=0, right=0))
+            w['answers'] += 1
+            w['right'] += bool(r.get('right'))
+    return out

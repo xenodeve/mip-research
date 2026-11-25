@@ -145,6 +145,9 @@ EXERCISE = {
     # the developer's rulings of 2026-11-26 (B, C); A (--sandbox-open) needs --execute and is not run here (smoke_l4.GATE_FLAGS)
     '--verified-candidate-close': ('a `verified candidate close` event (the thinking closed after a candidate checked true and whole)',
                                    lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind') == 'verified candidate close')),
+    '--system-route': ('an act of the route: an answer written at once (a), a verified value written (b) or an answer sent back (c)',
+                       lambda rs, rep, d, t: _events(rs, lambda e: (e.get('kind') in ('exact answer', 'verified close')
+                                                                    and e.get('via') == 'route') or e.get('kind') == 'answer returned')),
     '--wrong-path': ('a stream action of --wrong-path (a candidate or a closed-equation line proved false, stepped back on)',
                      lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind', '').startswith('stream action')
                                                    and (e.get('info') or {}).get('wrong_path'))),

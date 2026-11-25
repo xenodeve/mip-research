@@ -104,6 +104,8 @@ _EXPANSION = re.compile(r'-?\d*\.\d{30,}')
 # thinking is cut back to one round and a program opens to test the idea, LOOP_HINTS times; the next loop ends the answer as before.
 LOOP_HINT = 'I keep going around the same idea. Let me test it with python instead.\n```python\n'
 LOOP_HINTS = 3
+ROUTE_RETURNS = 2   # --system-route (c): answers sent back to the thinking, at most; the bound --answer-rewind has in the stack
+                    # (smoke_l4.STACK `--answer-rewind 2`), a bound on cost fixed before any data was read
 LOOP_FENCE = '```python\n'   # --loop-block: the fence steered at a loop, nothing else (token channel phase 4)
 # --candidate-close: a loop in the thinking with no final answer yet is cut back to one round and nudged, at most LOOP_NUDGES times (#304)
 LOOP_NUDGE = '\nWait, let me rethink this derivation carefully.\n'
@@ -187,7 +189,8 @@ class Arm:
                  exact_answer=False, approx_put=False, answer_rewind=0, letter_count=False, verify_gate=False, question_quote=False,
                  channel=False, think_only=False, question_line=False, long_value=False, factor_fact=False, loop_trim=False, relation_put=False, suppress_wrong=False, loop_block=False,
                  verified_close=False, closed_equation=False, algorithm_track=False, repetend=False, steer_needed=False, closing_line=False,
-                 two_evaluators=None, verified_candidate_close=False, wrong_path=None, sandbox_open=None, sandbox_available=None):
+                 two_evaluators=None, verified_candidate_close=False, wrong_path=None, sandbox_open=None, sandbox_available=None,
+                 system_route=False):
         self.two_evaluators = two_evaluators   # --two-evaluators: None (off), 'lenient' or 'strict'; every value a second evaluator agrees with (I9)
         # the developer's rulings of 2026-11-26 (stream readers on the channel; tools/igc/candidate_check.py, stream_readers, sandbox_gate):
         self.verified_candidate_close = verified_candidate_close   # B: a stated candidate checked true and whole closes the thinking
@@ -196,6 +199,10 @@ class Arm:
         # --sandbox-available: no act after a run either: a run that printed nothing is stated plainly (NOTHING_PLAIN), and a function
         # the model defined and did not call is not called for it (with_call is an act; 2026-11-26)
         self.sandbox_available = sandbox_available
+        # --system-route (the developer, 2026-11-26: "what software can do at once, software does; who writes the answer is no
+        # longer a restriction"): (a) a fixed computation read exactly is answered by software at once; (b) a verified candidate's
+        # value is written as the final answer; (c) a final answer proved false goes back to the thinking with its fact
+        self.system_route = system_route
         self.closing_line = closing_line   # --closing-line: under --channel + --loop-close, the fixed-question line steered before the loop close (I6)
         self.closed_equation = closed_equation   # --closed-equation: under --channel, a false closed equation stepped back and steered (D8 + D2)
         self.algorithm_track = algorithm_track   # --algorithm-track: under --channel, the algorithm tracker's fact and step numbers (S6, L5)
@@ -1100,6 +1107,9 @@ class Rollout:
         else:
             self.tracker = None
         self.algo_tracker = None   # --algorithm-track: the stream reader's algorithm_track.Tracker (stream_readers.TrackerReader)
+        self.returns = 0   # --system-route (c): answers sent back to the thinking
+        if arm.system_route:
+            self.route_at_start()
 
     def bias(self):
         """{token id: logit added} for the request now asked, or None. --logit-value: software's next token, the model writes the value itself.
@@ -1332,6 +1342,8 @@ class Rollout:
             return True
         if last in self.ids.ends:
             if self.phase == 'answer':
+                if self.arm.system_route and self.return_false_answer():
+                    return False
                 self.exact_box()
                 self.done('stop')
             elif self.runs:   # an end of turn inside thinking would leave no answer after a call (:384)
@@ -1794,6 +1806,72 @@ class Rollout:
         self.queued_line = (self.steer_queue[-1], self.events[-1], len(self.events))
         return True
 
+    def route_at_start(self):
+        """--system-route (a): a question that is one fixed computation question_read.read_exact reads exactly, and that the candidate
+        checker reads the same way (no notation with two readings, no word that may change what is asked, the two evaluators agree),
+        is answered by software at once: the thinking is closed empty and the box holds the value (class: written by software,
+        software's own computation). Nothing is done otherwise."""
+        q = (self.row or {}).get('question')
+        if not q:
+            return False
+        from tools.igc import candidate_check as cc
+        from tools.igc.question_read import read_exact
+        got = read_exact(q)
+        qr = cc.read_question(q)
+        if got is None or qr.kind != 'fixed' or qr.expr != got[0]:
+            self.count('system route (a)', 'declined: not one fixed computation read exactly')
+            return False
+        value = got[1]
+        if isinstance(value, Fraction):
+            text = spelled(value)
+        elif hasattr(value, 'has_pi') and not value.has_pi():
+            from tools.igc.exactexpr import spell
+            text = spell(value)
+        else:
+            return False
+        self.inject(CLOSE + f'The final answer is $\\boxed{{{text}}}$.', 'exact answer')
+        self.events[-1].update(via='route', sub='software_computation', expr=got[0][:200], value=text)
+        self.out.append(self.tok.convert_tokens_to_ids('<|im_end|>'))
+        self.count('system route (a)', 'acted')
+        self.done('stop')
+        return True
+
+    def return_false_answer(self):
+        """--system-route (c): the final answer the model wrote is checked against the question; when it is proved false (an exact
+        check, never on unknown), the answer is discarded, the text goes back to before the close, and the fact line is put in the
+        thinking (what software computed: the condition that fails with both values, or that the value is not the computation's;
+        never the right value). At most ROUTE_RETURNS times; then the answer stands. True when it sent the answer back."""
+        if self.returns >= ROUTE_RETURNS or not (self.row or {}).get('question'):
+            return False
+        from tools.igc import candidate_check as cc
+        from tools.igc.standard_score import math_answer
+        text = self.text()
+        fin = math_answer(text)
+        if not fin:
+            return False
+        q = self.row['question']
+        v = cc.check(q, fin)
+        if v.status != 'false':
+            return False
+        fact = cc.fact_line(v, fin)
+        if not fact:
+            return False
+        start = self.answer_start()
+        if start <= 0:
+            return False
+        cut = start - 1   # the `</think>` itself goes too: the thinking is open again
+        floor = self.spans[-1][1] if self.spans and self.spans[-1][1] <= cut else 0
+        del self.out[max(cut, 0):]
+        self.spans = [[a, min(b, len(self.out)), k] for a, b, k in self.spans if a < len(self.out)]
+        self.returns += 1
+        self.inject(('' if self.text().endswith('\n') else '\n') + fact + '\n', 'answer returned')
+        self.events[-1].update(fact=fact[:300], answer=fin[:200], returns=self.returns, floor=floor)
+        self.count('system route (c)', 'answer returned')
+        self.phase = 'think'
+        self.answer_closed_at = None
+        self.loop_floor = len(self.out)
+        return True
+
     def queued_line_written(self, line, new):
         """The reply after a queued line (--closing-line, a question quote at a loop): True when its text is what the request wrote,
         whether the channel steered it or the model wrote the same (the text is the line either way); the line's act event, and the
@@ -1912,6 +1990,14 @@ class Rollout:
             self.events[-1].update(**{k: v for k, v in (act.info or {}).items() if k in ('value', 'route', 'line')})
             self.count('verified candidate close', 'acted')
             self.phase = 'answer'
+            if self.arm.system_route and (act.info or {}).get('value'):
+                # --system-route (b): the value the model wrote, checked exactly against the question and certified the whole
+                # answer, is written as the final answer, as the model wrote it (class: written by software, the model's value)
+                value = str(act.info['value']).strip().strip('$').strip()
+                self.inject(f'The final answer is $\\boxed{{{value}}}$.', 'verified close')
+                self.events[-1].update(via='route', sub='model_verified_value', value=value)
+                self.out.append(self.tok.convert_tokens_to_ids('<|im_end|>'))
+                self.done('stop')
         if not self.finish and self.left() <= 0:
             self.done('length')
         return True
@@ -2561,7 +2647,7 @@ def stream_flags(args):
         raise SystemExit('--steer-needed reads the distribution the shim sends with an ask: it needs --channel')
     if getattr(args, 'closing_line', False) and not (args.channel and args.loop_close):
         raise SystemExit('--closing-line steers a line before the loop close through the token channel: it needs --channel and --loop-close')
-    for flag in ('verified_candidate_close', 'wrong_path', 'sandbox_open'):
+    for flag in ('verified_candidate_close', 'wrong_path', 'sandbox_open', 'system_route'):
         if getattr(args, flag, None) and not getattr(args, 'stream_detect', False):
             raise SystemExit(f'--{flag.replace("_", "-")} is a reader on the token stream: it needs --channel --stream-detect')
     if getattr(args, 'sandbox_open', None) and not getattr(args, 'execute', False):
@@ -2594,6 +2680,7 @@ def stream_service(args, service, ids, tok):
     from tools.igc.stream_readers import readers
     closed, track = getattr(args, 'closed_equation', False), getattr(args, 'algorithm_track', False)
     vcc, wp, so = getattr(args, 'verified_candidate_close', False), getattr(args, 'wrong_path', None), getattr(args, 'sandbox_open', None)
+    vcc = vcc or getattr(args, 'system_route', False)   # --system-route (b) reads the verified candidate
     acting = {n for n, on in (('closed_equation', closed), ('algorithm_track', track), ('candidate_check', vcc or wp),
                               ('sandbox_open', so)) if on}
 
@@ -2814,7 +2901,7 @@ def run(args):
               repetend=args.repetend, steer_needed=args.steer_needed, closing_line=getattr(args, 'closing_line', False),
               two_evaluators=args.two_evaluators, verified_candidate_close=getattr(args, 'verified_candidate_close', False),
               wrong_path=getattr(args, 'wrong_path', None), sandbox_open=getattr(args, 'sandbox_open', None),
-              sandbox_available=getattr(args, 'sandbox_available', None))
+              sandbox_available=getattr(args, 'sandbox_available', None), system_route=getattr(args, 'system_route', False))
     if args.loop_block and not (args.channel and args.execute):
         raise SystemExit('--loop-block steers the fence of a block through the token channel and runs it: it needs --channel and --execute')
     if (args.relation_put or args.suppress_wrong) and not args.channel:
@@ -2994,6 +3081,8 @@ def run(args):
     from tools.igc.answer_class import summarize_classes   # I7: three classes of answer, never pooled
     from tools.igc.detect_report import run_report   # D5: every detector and put / steer mechanism of the arm, counted
     extra_report['by_class'] = summarize_classes(records)
+    from tools.igc.answer_class import summarize_system   # 2026-11-26: the system's total; the classes stay a diagnostic
+    extra_report['system'] = summarize_system(records)
     extra_report['detectors'] = run_report(arm, records, channel_stats or None, stream_stats or None, flags=vars(args))
     (out / 'report.json').write_text(json.dumps(dict(rows=len(rows), samples=args.samples, answers=len(records), right=sum(r['right'] for r in records),
                                                       tokens=sum(r['tokens'] for r in records), seconds=round(time.monotonic() - began, 1),
@@ -3174,6 +3263,10 @@ def main(argv=None):
     r.add_argument('--closing-line', action='store_true', help='under --channel with --loop-close: at a thinking loop close, a question that '
                    'is one fixed computation gets `expr = value` (the fixed-question line) steered as the last line of the thinking, '
                    'then the close; refused (plain close) when there is none or two readings disagree; the model writes the answer (I6)')
+    r.add_argument('--system-route', action='store_true', help='with --stream-detect (the developer 2026-11-26, "what software can do '
+                   'at once, software does"): (a) a fixed computation read exactly is answered by software at once, no thinking; (b) a '
+                   'candidate verified exactly and whole is written as the final answer as the model wrote it; (c) a final answer proved '
+                   'false goes back to the thinking with its fact, at most ROUTE_RETURNS times')
     r.add_argument('--verified-candidate-close', action='store_true', help='with --stream-detect (B, the developer 2026-11-26): a '
                    'candidate the model states in the thinking (a box, `the answer is v`, `x = v`) that the exact candidate check '
                    '(tools/igc/candidate_check.py) judges true and the whole answer closes the thinking; the model answers itself')

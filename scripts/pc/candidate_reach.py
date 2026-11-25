@@ -208,6 +208,51 @@ def d8_lines(question, thinking, events):
     return out
 
 
+def CR_sp_gold(value, gold):
+    """The value read_exact gives, checked against the gold by sympy (an evaluator the route does not use)."""
+    import sympy as sp
+    gv = gold_values(gold)
+    if not gv or len(gv) != 1:
+        return None
+    try:
+        if hasattr(value, 'numerator'):
+            sv = sp.Rational(value.numerator, value.denominator)
+        else:   # an exactexpr Value (a surd): its LaTeX spelling, read by sympy
+            from tools.igc.exactexpr import spell
+            sv = to_sympy(spell(value))
+    except Exception:   # noqa: BLE001
+        sv = None
+    return sp_equal(sv, gv[0])
+
+
+def report_route(done, say):
+    """--system-route's reach on the stored answers, per source (never pooled): distinct questions and families, the tokens the stored
+    answers spent that the route would have saved, every value checked again by sympy."""
+    say('(iv) --system-route on the stored answers (where each act would land; a replay, never a gain)')
+    for src in sources():
+        rs = [r for r in done.values() if r['source'] == src and 'route_a' in r]
+        if not rs:
+            continue
+        q = lambda xs: (len(xs), len({x['qid'] for x in xs}), len({x['family'] for x in xs}))   # noqa: E731
+        a = [r for r in rs if r['route_a']]
+        a_bad = [r['key'] for r in a if r['route_a']['gold_equal'] is not True]
+        b_all = [r for r in rs if r['b_chars'] is not None]
+        b_sys = [r for r in b_all if not r['route_a']]
+        saved_b = lambda xs: sum(round(r['tokens'] * max(0, r['chars'] - r['b_chars']) / max(r['chars'], 1)) for r in xs)   # noqa: E731
+        c_all = [r for r in rs if (r['final'] or {}).get('status') == 'false']
+        c_sys = [r for r in c_all if not r['route_a'] and r['b_chars'] is None]
+        say(f'== {src}: {rs[0].get("build")}; answers {len(rs)}')
+        say(f'  (a) answered at once: {q(a)} (answers, questions, families); right before {sum(r["right"] for r in a)}, wrong before '
+            f'{sum(not r["right"] for r in a)}; tokens the stored answers spent {sum(r["tokens"] for r in a)}; the value against the '
+            f'gold by sympy: equal {sum(1 for r in a if r["route_a"]["gold_equal"] is True)}, not equal or not read {len(a_bad)} {a_bad}')
+        say(f'  (b) a verified value written: alone {q(b_all)}, of them wrong before {sum(not r["right"] for r in b_all)}; tokens after '
+            f'the verified line (estimated by the character share) {saved_b(b_all)}; within the system mode (questions (a) does not '
+            f'answer) {q(b_sys)}, tokens {saved_b(b_sys)}')
+        say(f'  (c) a final answer proved false: alone {q(c_all)}; within the system mode (no (a), no (b)) {q(c_sys)}; its facts '
+            f'rechecked by sympy: {dict(Counter(str((r["final"] or {}).get("fact_recheck")) for r in c_all))}')
+    say('')
+
+
 def read_answer(a):
     from tools.igc.standard_score import math_answer
     q = a['question']
@@ -241,9 +286,22 @@ def read_answer(a):
         if ver.status == 'false':
             final['fact_recheck'] = recheck_fact(q, ver, fin)
     loop_close = any(e.get('kind') == 'loop close' for e in a['events'])
+    # --system-route's three acts (2026-11-26), where each would land: (a) the question answered at once; (b) the first verified
+    # candidate's value written (the characters of the answer after its line, to estimate the tokens saved); (c) a final answer
+    # proved false sent back
+    route_a = None
+    if q:
+        from tools.igc.question_read import read_exact
+        got = read_exact(q)
+        if got is not None and qr.kind == 'fixed' and qr.expr == got[0]:
+            route_a = dict(value=str(got[1]), gold_equal=CR_sp_gold(got[1], a['gold']))
+    b_at = next((c for c in cands if c['status'] == 'true' and c['unique']), None)
+    lines = thinking.split('\n')
+    b_chars = len('\n'.join(lines[:b_at['line'] + 1])) if b_at else None
     return dict(key=a['key'], source=a['source'], qid=a['qid'], family=a['family'], right=a['right'], kind=qr.kind, why=qr.why,
                 cands=cands, refusals=dict(refusals), final=final, loop_close=loop_close,
-                d8=d8_lines(q, thinking, a['events']) if q else [])
+                d8=d8_lines(q, thinking, a['events']) if q else [], tokens=a.get('tokens') or 0, chars=len(a['text']),
+                route_a=route_a, b_chars=b_chars)
 
 
 def run_answers(tok_dir, prog, done):
@@ -441,6 +499,7 @@ def report(done):
                                                                            for r in apart))
     say('')
     report_heldout(done, say)
+    report_route(done, say)
     say('(i) STORED ANSWERS')
     for src in [s for s in sources()]:
         rs = [r for r in done.values() if r['source'] == src]

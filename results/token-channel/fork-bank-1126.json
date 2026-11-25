@@ -8,7 +8,8 @@
  "arms": {
   "verified_close": [
    "base",
-   "treat"
+   "treat",
+   "write"
   ],
   "wrong_path": [
    "base",
@@ -39,7 +40,8 @@
    },
    "est": {
     "base": 9286,
-    "treat": 986
+    "treat": 986,
+    "write": 0
    }
   },
   {
@@ -64,7 +66,8 @@
    },
    "est": {
     "base": 7113,
-    "treat": 2091
+    "treat": 2091,
+    "write": 0
    }
   },
   {
@@ -89,7 +92,8 @@
    },
    "est": {
     "base": 8024,
-    "treat": 1991
+    "treat": 1991,
+    "write": 0
    }
   },
   {
@@ -114,7 +118,8 @@
    },
    "est": {
     "base": 38031,
-    "treat": 3177
+    "treat": 3177,
+    "write": 0
    }
   },
   {
@@ -165,7 +170,8 @@
    },
    "est": {
     "base": 8462,
-    "treat": 4433
+    "treat": 4433,
+    "write": 0
    }
   },
   {
@@ -216,7 +222,8 @@
    },
    "est": {
     "base": 4254,
-    "treat": 1185
+    "treat": 1185,
+    "write": 0
    }
   },
   {
@@ -241,7 +248,8 @@
    },
    "est": {
     "base": 6887,
-    "treat": 5356
+    "treat": 5356,
+    "write": 0
    }
   },
   {
@@ -266,7 +274,8 @@
    },
    "est": {
     "base": 11862,
-    "treat": 1516
+    "treat": 1516,
+    "write": 0
    }
   },
   {
@@ -291,7 +300,8 @@
    },
    "est": {
     "base": 6266,
-    "treat": 4696
+    "treat": 4696,
+    "write": 0
    }
   },
   {
@@ -316,7 +326,8 @@
    },
    "est": {
     "base": 14811,
-    "treat": 853
+    "treat": 853,
+    "write": 0
    }
   },
   {
@@ -341,7 +352,8 @@
    },
    "est": {
     "base": 419,
-    "treat": 294
+    "treat": 294,
+    "write": 0
    }
   },
   {
@@ -366,7 +378,8 @@
    },
    "est": {
     "base": 836,
-    "treat": 837
+    "treat": 837,
+    "write": 0
    }
   },
   {
@@ -391,7 +404,8 @@
    },
    "est": {
     "base": 956,
-    "treat": 958
+    "treat": 958,
+    "write": 0
    }
   },
   {
@@ -416,7 +430,8 @@
    },
    "est": {
     "base": 11132,
-    "treat": 649
+    "treat": 649,
+    "write": 0
    }
   },
   {
@@ -441,7 +456,8 @@
    },
    "est": {
     "base": 2780,
-    "treat": 1577
+    "treat": 1577,
+    "write": 0
    }
   },
   {
@@ -466,7 +482,8 @@
    },
    "est": {
     "base": 10338,
-    "treat": 510
+    "treat": 510,
+    "write": 0
    }
   },
   {
@@ -491,7 +508,8 @@
    },
    "est": {
     "base": 2842,
-    "treat": 476
+    "treat": 476,
+    "write": 0
    }
   },
   {
@@ -516,7 +534,8 @@
    },
    "est": {
     "base": 1043,
-    "treat": 1048
+    "treat": 1048,
+    "write": 0
    }
   },
   {
@@ -541,7 +560,8 @@
    },
    "est": {
     "base": 1860,
-    "treat": 506
+    "treat": 506,
+    "write": 0
    }
   },
   {
@@ -566,7 +586,8 @@
    },
    "est": {
     "base": 12917,
-    "treat": 358
+    "treat": 358,
+    "write": 0
    }
   },
   {
@@ -591,7 +612,8 @@
    },
    "est": {
     "base": 2232,
-    "treat": 442
+    "treat": 442,
+    "write": 0
    }
   }
  ],
@@ -616,6 +638,13 @@
    "median": 986,
    "worst": 5356,
    "total": 135756
+  },
+  "verified_close/write": {
+   "prefixes": 21,
+   "continuations": 84,
+   "median": 0,
+   "worst": 0,
+   "total": 0
   },
   "wrong_path/base": {
    "prefixes": 2,

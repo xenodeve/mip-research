@@ -97,7 +97,7 @@ for kind in ('verified_close', 'wrong_path'):
 open(dst, 'w', encoding='utf-8').writelines(json.dumps(r) + '\n' for r in kept)
 print('smoke prefixes:', [r['id'] for r in kept])
 PY
-  run_arms verified_close 1 "$SMOKE_FORKS" base treat
+  run_arms verified_close 1 "$SMOKE_FORKS" base treat write
   run_arms wrong_path 1 "$SMOKE_FORKS" base fact reason
   python3 - "$OUT" <<'PY'
 import json, sys
@@ -111,8 +111,8 @@ for name, want in (('verified_close_treat', 'verified candidate close'), ('wrong
         assert n == 1, f'the act {want} missing in {r["id"]}'
 PY
 elif [ "$MODE" = "full" ]; then
-  echo "=== B: verified_close (21 prefixes x 4 samples x {base, treat}) ==="
-  run_arms verified_close 4 "$FORKS" base treat
+  echo "=== B: verified_close (21 prefixes x 4 samples x {base, treat, write}; write: --system-route (b), no tokens) ==="
+  run_arms verified_close 4 "$FORKS" base treat write
   echo "=== C: wrong_path (2 prefixes x 6 samples x {base, fact, reason}) ==="
   run_arms wrong_path 6 "$FORKS" base fact reason
 else

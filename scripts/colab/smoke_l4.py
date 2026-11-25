@@ -61,7 +61,8 @@ GATE_FLAGS = ('--stream-act', '--unified-detect', '--glued-equals', '--closing-l
               '--relation-put', '--suppress-wrong', '--factor-fact', '--loop-trim', '--verified-close',
               '--loop-onset', '--sandbox-gate', '--exact-score',   # the last three merged after the gate was written (2026-11-25)
               # the developer's rulings of 2026-11-26, B and C (each value of --wrong-path alone; `reason` in the all-together set)
-              '--verified-candidate-close', '--wrong-path silent', '--wrong-path fact', '--wrong-path reason')
+              '--verified-candidate-close', '--wrong-path silent', '--wrong-path fact', '--wrong-path reason',
+              '--system-route')   # the developer's ruling of 2026-11-26: software answers what it can at once
 # flags with several values that exclude each other in one run: only the last listed value goes into the all-together set
 ONE_OF = {'--two-evaluators': '--two-evaluators strict', '--wrong-path': '--wrong-path reason'}
 SECRET_NAMES = ('.env', '.netrc', 'credentials', 'token.json', 'id_rsa', 'id_ed25519')

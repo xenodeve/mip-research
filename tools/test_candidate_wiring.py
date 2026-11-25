@@ -345,6 +345,15 @@ class ForkBank(unittest.TestCase):
         b = fork_probe.build_rollout(row, 0, 1, 'base', 'verified_close', IDS, TOK)
         self.assertEqual((b.phase, b.events), ('think', []))
 
+    def test_b_write_puts_the_verified_value_as_the_answer(self):
+        from tools.igc import fork_probe
+        row = self._row('verified_close', 'So the answer is 2632/3.\n', dict(value='2632/3', route='fixed'))
+        w = fork_probe.build_rollout(row, 0, 1, 'write', 'verified_close', IDS, TOK)
+        self.assertEqual(w.finish, 'stop')
+        self.assertTrue(w.text().startswith('So the answer is 2632/3.\n</think>\n\nThe final answer is $\\boxed{2632/3}$.'))
+        from tools.igc import answer_class
+        self.assertEqual(answer_class.written_sub(dict(events=w.events)), 'model_verified_value')
+
     def test_c_fact_and_reason_put_the_line_at_the_cut(self):
         from tools.igc import fork_probe
         fact = '$604023$ and $21 \\times 86289 = 1812069$, and $604023 \\neq 1812069$.'

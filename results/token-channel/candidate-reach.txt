@@ -23,6 +23,28 @@ gain. Every count names its distinct questions and families; sources are never p
   perturbed candidates (166): false 12, true 0 (certified whole 0: a stop), unknown 154; facts of the false ones rechecked by sympy: {'None': 6, 'True': 6}
   why a question is not read: a word that may change what is asked 61; no symbols 21; a symbolic expression beside the conditions that is neither an unknown nor a condition 4; no condition in symbols 3; the conditions hold letters other than the unknown asked 1
 
+(iv) --system-route on the stored answers (where each act would land; a replay, never a gain)
+== token-channel: 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer; answers 144
+  (a) answered at once: (100, 16, 4) (answers, questions, families); right before 84, wrong before 16; tokens the stored answers spent 1679688; the value against the gold by sympy: equal 100, not equal or not read 0 []
+  (b) a verified value written: alone (26, 10, 4), of them wrong before 5; tokens after the verified line (estimated by the character share) 160892; within the system mode (questions (a) does not answer) (0, 0, 0), tokens 0
+  (c) a final answer proved false: alone (7, 5, 3); within the system mode (no (a), no (b)) (0, 0, 0); its facts rechecked by sympy: {'True': 7}
+== frozen10: 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4; answers 96
+  (a) answered at once: (96, 48, 4) (answers, questions, families); right before 90, wrong before 6; tokens the stored answers spent 904981; the value against the gold by sympy: equal 96, not equal or not read 0 []
+  (b) a verified value written: alone (45, 31, 4), of them wrong before 3; tokens after the verified line (estimated by the character share) 319180; within the system mode (questions (a) does not answer) (0, 0, 0), tokens 0
+  (c) a final answer proved false: alone (2, 2, 2); within the system mode (no (a), no (b)) (0, 0, 0); its facts rechecked by sympy: {'True': 2}
+== stage3-forks: 4B NVFP4 W4A8 · llama.cpp · prefix PC layer (miss1/a), continuation Colab L4; answers 92
+  (a) answered at once: (60, 7, 3) (answers, questions, families); right before 37, wrong before 23; tokens the stored answers spent 1345633; the value against the gold by sympy: equal 60, not equal or not read 0 []
+  (b) a verified value written: alone (12, 2, 1), of them wrong before 8; tokens after the verified line (estimated by the character share) 204783; within the system mode (questions (a) does not answer) (0, 0, 0), tokens 0
+  (c) a final answer proved false: alone (12, 4, 3); within the system mode (no (a), no (b)) (0, 0, 0); its facts rechecked by sympy: {'True': 12}
+== l4-smoke-2026-11-25: 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4; answers 10
+  (a) answered at once: (10, 6, 3) (answers, questions, families); right before 8, wrong before 2; tokens the stored answers spent 111707; the value against the gold by sympy: equal 10, not equal or not read 0 []
+  (b) a verified value written: alone (5, 4, 2), of them wrong before 1; tokens after the verified line (estimated by the character share) 33174; within the system mode (questions (a) does not answer) (0, 0, 0), tokens 0
+  (c) a final answer proved false: alone (0, 0, 0); within the system mode (no (a), no (b)) (0, 0, 0); its facts rechecked by sympy: {}
+== l4-session2: 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4; answers 11
+  (a) answered at once: (11, 6, 3) (answers, questions, families); right before 9, wrong before 2; tokens the stored answers spent 107339; the value against the gold by sympy: equal 11, not equal or not read 0 []
+  (b) a verified value written: alone (2, 1, 1), of them wrong before 0; tokens after the verified line (estimated by the character share) 10906; within the system mode (questions (a) does not answer) (0, 0, 0), tokens 0
+  (c) a final answer proved false: alone (0, 0, 0); within the system mode (no (a), no (b)) (0, 0, 0); its facts rechecked by sympy: {}
+
 (i) STORED ANSWERS
 == token-channel: 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer
   answers 144 (25 questions, 6 families); right 115, wrong 29

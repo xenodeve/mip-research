@@ -76,7 +76,16 @@ def build_rollout(row, sample, seed, arm_name, kind, ids, tok):
         # B: the prefix ends after the line where the stated candidate was checked true and the whole answer; treat closes the
         # thinking there (the act writes no value), base thinks on
         r.loop_floor = n_pre
-        if arm_name == 'treat':
+        if arm_name == 'write':
+            # --system-route (b), the developer 2026-11-26: the verified value is written as the final answer as the model wrote it
+            text = tok.decode(prefix_ids[-3:]) if prefix_ids else ''
+            r.inject(tir4b.CLOSE if text.endswith('\n') else tir4b.LOOP_CLOSE, 'verified candidate close')
+            value = str(row.get('act', {}).get('value', '')).strip().strip('$').strip()
+            r.inject(f'The final answer is $\\boxed{{{value}}}$.', 'verified close')
+            r.events[-1].update(via='route', sub='model_verified_value', value=value)
+            r.out.append(tok.convert_tokens_to_ids('<|im_end|>'))
+            r.done('stop')
+        elif arm_name == 'treat':
             text = tok.decode(prefix_ids[-3:]) if prefix_ids else ''
             r.inject(tir4b.CLOSE if text.endswith('\n') else tir4b.LOOP_CLOSE, 'verified candidate close')
             r.events[-1].update(value=row.get('act', {}).get('value'))
@@ -180,7 +189,7 @@ def main(argv=None):
     p.add_argument('--server', required=True)
     p.add_argument('--forks', required=True, help='path to fork_stage3.jsonl')
     p.add_argument('--out', required=True)
-    p.add_argument('--arm', required=True, choices=('base', 'treat', 'fact', 'reason'))
+    p.add_argument('--arm', required=True, choices=('base', 'treat', 'write', 'fact', 'reason'))
     p.add_argument('--kind', required=True, choices=('factor_fact', 'answer_rewind', 'loop_trim', 'verified_close', 'wrong_path'))
     p.add_argument('--samples', type=int, default=2)
     p.add_argument('--seed', type=int, default=1)
