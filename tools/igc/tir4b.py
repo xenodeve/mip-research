@@ -172,7 +172,9 @@ class Arm:
                  no_digit_join=False, guard_progress=False, answer_close=False, loop_value=False, early_cycle=False, shape_cap=0, cover_cap=0,
                  exact_answer=False, approx_put=False, answer_rewind=0, letter_count=False, verify_gate=False, question_quote=False,
                  channel=False, think_only=False, question_line=False, long_value=False, factor_fact=False, loop_trim=False, relation_put=False, suppress_wrong=False, loop_block=False,
-                 verified_close=False, closed_equation=False, algorithm_track=False, repetend=False, steer_needed=False):
+                 verified_close=False, closed_equation=False, algorithm_track=False, repetend=False, steer_needed=False,
+                 two_evaluators=None):
+        self.two_evaluators = two_evaluators   # --two-evaluators: None (off), 'lenient' or 'strict'; every value a second evaluator agrees with (I9)
         self.closed_equation = closed_equation   # --closed-equation: under --channel, a false closed equation stepped back and steered (D8 + D2)
         self.algorithm_track = algorithm_track   # --algorithm-track: under --channel, the algorithm tracker's fact and step numbers (S6, L5)
         self.repetend = repetend   # --repetend: under --channel, `p/q =` also allows the repeating notations of p/q (I2)
@@ -353,6 +355,12 @@ def true_forms(expr, value, general, before):
     if terminates:
         forms['decimal'] = spelled(value)
     return 'rational', forms
+
+
+def _guard(rollout, mechanism, expr, value, how='value'):
+    """--two-evaluators (I9): tools/igc/second_eval.guard, imported only when the flag is on."""
+    from tools.igc.second_eval import guard
+    return guard(rollout, mechanism, expr, value, how)
 
 
 def inline_found(before, whole=False, use_mathbackend=False, custom_ops=(), style='general'):
@@ -1392,6 +1400,8 @@ class Rollout:
             self.last_put_long = False
             self.count('= reader', 'declined: a long value, --long-value off')
             return None
+        if self.arm.two_evaluators and not _guard(self, '= reader', expr, value):
+            return None
         if self.echoing(re.sub(r'[\s()]', '', expr)):
             self.count('= reader', 'declined: echo guard')
             return None
@@ -1416,6 +1426,8 @@ class Rollout:
             return None
         self.count('approx reader', 'held')
         expr, value = found
+        if self.arm.two_evaluators and not _guard(self, 'approx reader', expr, value, how='approx'):
+            return None
         if self.echoing(re.sub(r'[\s()]', '', expr) + '~'):
             self.count('approx reader', 'declined: echo guard')
             return None
@@ -1931,6 +1943,8 @@ class Rollout:
         from tools.igc.mathexpr import evaluate
         got = self.question_computation()
         if got is None or evaluate(value) == got[1]:
+            return value
+        if self.arm.two_evaluators and not _guard(self, 'question value', got[0], spelled(got[1])):
             return value
         self.events.append(dict(kind='question value', at=len(self.out), model_tokens=self.model_tokens(), copied=value,
                                 expr=got[0][:200], value=spelled(got[1])))
@@ -2571,7 +2585,7 @@ def run(args):
               long_value=args.long_value, factor_fact=args.factor_fact, loop_trim=args.loop_trim,
               relation_put=args.relation_put, suppress_wrong=args.suppress_wrong, loop_block=args.loop_block,
               verified_close=args.verified_close, closed_equation=args.closed_equation, algorithm_track=args.algorithm_track,
-              repetend=args.repetend, steer_needed=args.steer_needed)
+              repetend=args.repetend, steer_needed=args.steer_needed, two_evaluators=args.two_evaluators)
     if args.loop_block and not (args.channel and args.execute):
         raise SystemExit('--loop-block steers the fence of a block through the token channel and runs it: it needs --channel and --execute')
     if (args.relation_put or args.suppress_wrong) and not args.channel:
@@ -2904,6 +2918,10 @@ def main(argv=None):
                    'form, and the next number of a Euclid or long-division step steered (soft) after its operator (S6, L5)')
     r.add_argument('--repetend', action='store_true', help='under --channel with --inline-calc: where `p/q =` gets a cut decimal, the '
                    'plan also allows the repeating notations of p/q (overline, parentheses, dots), within repeating_decimal\'s bound (I2)')
+    r.add_argument('--two-evaluators', nargs='?', const='lenient', default=None, choices=('lenient', 'strict'),
+                   help='every value MIP puts or steers is also computed by a second evaluator written apart '
+                   '(tools/igc/second_eval.py) and used only where the two agree (I9). Lenient (the bare flag): refused only on a '
+                   'real disagreement; `strict`: also refused where the second evaluator does not read the notation')
     r.add_argument('--steer-needed', action='store_true', help='under --channel, with a shim that sends the distribution (S1): a value '
                    'plan whose first token is already the model\'s top token leaves that step to the model (soft), the rest held (S3)')
     r.add_argument('--suppress-wrong', action='store_true', help='under --channel: at an `=` the echo guard leaves to the model, a number '
