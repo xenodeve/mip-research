@@ -1689,7 +1689,9 @@ class ChannelSteersQuestionWords(unittest.TestCase):
         r.take_pending()
         r.take(TOK.encode('Hmm, the brackets.\n'))
         self.assertEqual(r.phase, 'answer')
-        self.assertTrue(r.text().endswith('Hmm, the brackets.\n\n</think>\n\n'), r.text()[-60:])
+        # 2026-11-25 (I6): the model's own line in the quote's place is cut and the plain close follows, as the arm without the quote
+        self.assertTrue(r.text().endswith('Let me count the brackets again.\n\n</think>\n\n'), r.text()[-60:])
+        self.assertIn('queued line not applied', kinds(r))
 
     def test_the_model_closing_on_the_quote_line_is_not_closed_twice(self):
         r = self.roll(QuestionQuote.Q, question_quote=True, loop_close=True)
@@ -1708,7 +1710,10 @@ class ChannelSteersQuestionWords(unittest.TestCase):
         r.on_loop()
         r.take_pending()
         r.take(TOK.encode('Done.<|im_end|>'))
-        self.assertNotIn('</think>', r.text())
+        # 2026-11-25 (I6): an end written in the quote's place is the model's text where software's line was to be: it is cut and the
+        # plain close follows, as the arm without the quote (which closed before the model could write it)
+        self.assertNotIn('Done.', r.text())
+        self.assertTrue(r.text().endswith('</think>\n\n'))
         self.assertFalse(r.close_after_quote)
 
     def test_the_question_line_is_one_flag_for_both_arms(self):
