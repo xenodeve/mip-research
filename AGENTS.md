@@ -151,6 +151,18 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   where the model chooses between equivalent notations. A LoRA for the same end is a profile option. The gate, since a form
   the model was not trained on may cost right answers ("never lower the model's ability"): against a paired control, no right
   answer turned wrong beyond noise, and the readers' coverage on the thinking reported beside it.
+- **The rule of voice: no intervention reads as someone outside telling the model; every one reads as the model wrote it
+  itself** (developer, 2026-11-26: "write it as a rule: an intervention must not be in words like a person outside telling it,
+  but in words as if the LLM wrote them itself"). It holds for every token MIP puts into the stream, in every arm, old
+  mechanisms and new: a steered value, a check, a closing line, a loop close, an answer close, the writing convention, the
+  opening of a block. Forbidden in the text of an intervention: the second person addressed to the model, an instruction or
+  advice ("try", "you should", "note that"), a statement about the model or about software ("the system", "MIP", "this value is
+  verified"), a tag, bracket or label that marks the tokens as put in. Required: the first person or plain mathematics, in the
+  manner and notation of the answer in hand (taken from the model's own earlier lines where it can be), continuing the line of
+  thought so the text before and after reads as one writer. Which tokens software put is known from the record, never from the
+  text. Every fixed string a mechanism can put is listed in one place with a test that checks it against this rule; a mechanism
+  whose text breaks it is outside the General Style until rewritten (a comparison arm may keep an outside sentence, labelled so).
+  The reply of a tool the model called is the tool's turn, not an intervention, and stays plain.
 - **An intervention is written as the model's own thinking, not as a voice from outside** (developer, 2026-11-26: "the
   mechanism I mean is not an insertion as if someone came and told it, but an intervention on the token stream, as if the model
   itself thought it was wrong"; and for the form MIP reads: either correct the stream directly, or intervene before the model
