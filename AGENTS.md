@@ -143,6 +143,14 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   which part did what, not as a limit; software writes an answer only on an exact reading or an exact check (never on
   "unknown", never on a notation or a question with two readings, never on a check against the model's own setup alone); a
   wrong answer written by software is the one finding that stops the mechanism.
+- **The model may be led to write its mathematics in a form MIP reads** (developer, 2026-11-26, to widen coverage without
+  training, for every model). Allowed in the General Style: a system line that states only a writing convention (a relation
+  per line in LaTeX, an unknown introduced as `Let $x$ = ...`, a candidate stated as `$x = v$`), naming no method and no kind
+  of question; labelled lines that software opens at a moment it chooses and the model fills (a setup line, a candidate line),
+  with software's reply on a labelled line too, the label being the only forced tokens; a bias toward a canonical notation
+  where the model chooses between equivalent notations. A LoRA for the same end is a profile option. The gate, since a form
+  the model was not trained on may cost right answers ("never lower the model's ability"): against a paired control, no right
+  answer turned wrong beyond noise, and the readers' coverage on the thinking reported beside it.
 - **A check against the model's own setup is not a check against the question** (developer, 2026-11-26). Software may read the
   lines where the model puts the question into symbols and check what follows against them: such a verdict may name a
   contradiction (with its reason) and may be kept as memory, but it never closes the thinking and is never reported as
