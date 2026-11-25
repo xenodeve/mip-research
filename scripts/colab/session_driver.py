@@ -1,0 +1,293 @@
+"""session_driver.py: one Colab session that carries every ready test as a list of stages, run on the PC (2026-11-25).
+
+  python scripts/colab/session_driver.py PLAN.json [--colab PATH] [--dry-run]
+
+PLAN.json:
+  {"session": "l4s", "gpu": "L4", "max_minutes": 90, "max_cu": 3.0, "poll_s": 120, "local": "C:/.../l4-run-<date>",
+   "uploads": [["local path", "/content/remote path"], ...],
+   "stages": [{"name": "smoke", "cmd": "shell command on the VM", "out": "/content/smoke_out", "setup": false}, ...]}
+
+AGENTS.md "One Colab session carries every test that is ready": the stages run in order, the cheapest and the one that can stop the
+rest first, each only if the one before passed; each stage's results are pulled as it ends; the session's limits (minutes and compute
+units) hold for the whole session; the VM is stopped when the last stage ends, when a stage fails, or at the deadline.
+
+What the L4 session of 2026-11-25 taught (each line a fix):
+- the VM side (scripts/colab/vm_stages.py) writes an end marker per stage (`<name>.rc`) and for the plan (`DONE`), and a STATUS.json
+  heartbeat, so the end is visible without the job's own output;
+- an exec that fails is "unknown", not "running": the driver retries with backoff and reads the same markers with `colab download`
+  too (two status execs failed in a row and the VM sat 10 minutes idle after its job had ended);
+- a hard deadline, min(max_minutes, max_cu / the rate `colab usage` shows while the VM is active, less a margin): past it the driver
+  pulls what exists and stops the VM;
+- `colab new` answering "Service Unavailable" opens no VM and costs nothing: it is retried (NEW_TRIES, NEW_WAIT_S apart);
+- at the end: the rate, the minutes, the units, the tokens of every pulled report.json, and units per million generated tokens
+  (all in, and generation only when the plan marks its setup stage).
+
+Never uploads a .env, a key or a credential file (refused by name, as the VM side's pack does); never pushes anything anywhere else.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+from pathlib import Path
+
+NEW_TRIES, NEW_WAIT_S = 6, 300     # an L4 that is not to be had: six tries five minutes apart, then give up (no VM, no units)
+MARGIN_MIN = 5                     # the deadline keeps five minutes for the last pulls and the stop
+BACKOFF_S = (30, 60, 120)          # after an exec and a download both failed: try again sooner than a poll, then back to the poll
+SECRET = re.compile(r'(\.env|\.netrc|credentials|token\.json|id_rsa|id_ed25519|\.key|\.pem|\.p12)$', re.I)
+
+STATUS_PY = """import json, os, sys
+root = os.environ.get('ROOT', '/content/stages')
+def rd(p):
+    try:
+        return open(p).read()
+    except OSError:
+        return None
+print('STATUS ' + (rd(os.path.join(root, 'STATUS.json')) or 'null').strip())
+print('DONE ' + json.dumps((rd(os.path.join(root, 'DONE')) or '').strip() or None))
+"""
+LAUNCH_PY = """import subprocess, sys
+subprocess.run([sys.executable, '/content/vm_stages.py', '/content/plan.json', '--root', '/content/stages', '--detach'], check=True)
+print('LAUNCHED')
+"""
+
+
+class ColabCLI:
+    """The `colab` executable, each call bounded; a failed call returns None (an error is never read as a state)."""
+
+    def __init__(self, exe, session, log=print):
+        self.exe, self.session, self.log = exe, session, log
+
+    def _run(self, args, timeout):
+        env = dict(os.environ, MSYS_NO_PATHCONV='1')
+        try:
+            p = subprocess.run([self.exe] + args, capture_output=True, text=True, timeout=timeout, env=env, encoding='utf-8',
+                               errors='replace')
+        except (OSError, subprocess.SubprocessError) as e:
+            self.log(f'colab {args[0]}: {e!r}')
+            return None
+        if p.returncode != 0:
+            self.log(f'colab {args[0]} exit {p.returncode}: {(p.stderr or p.stdout)[-300:]}')
+            return None
+        return p.stdout
+
+    def usage(self):
+        out = self._run(['usage'], 60)
+        if out is None:
+            return None
+        num = lambda pat: float(m.group(1)) if (m := re.search(pat, out)) else None   # noqa: E731
+        return dict(balance=num(r'balance:\s*([0-9.]+)'), rate=num(r'rate:\s*([0-9.]+)'), active=num(r'assignments:\s*([0-9]+)'))
+
+    def new(self, gpu):
+        return self._run(['new', '-s', self.session, '--gpu', gpu], 900) is not None
+
+    def upload(self, local, remote):
+        return self._run(['upload', '-s', self.session, str(local), remote], 900) is not None
+
+    def exec_file(self, path, env=None, timeout=120):
+        args = ['exec', '-s', self.session, '--timeout', str(timeout), '-f', str(path)]
+        for k, v in (env or {}).items():
+            args += ['--env', f'{k}={v}']
+        return self._run(args, timeout + 30)
+
+    def download(self, remote, local):
+        return self._run(['download', '-s', self.session, remote, str(local)], 900) is not None
+
+    def stop(self):
+        return self._run(['stop', '-s', self.session], 120) is not None
+
+
+class SessionDriver:
+    def __init__(self, plan, cli, sleep=time.sleep, clock=time.time, log=print):
+        self.plan, self.cli, self.sleep, self.clock, self.log = plan, cli, sleep, clock, log
+        self.local = Path(plan['local'])
+        self.local.mkdir(parents=True, exist_ok=True)
+        self.stages = [s['name'] for s in plan['stages']]
+        self.pulled, self.state, self.done = set(), {}, None
+        self.t_new = self.t_stop = None
+        self.rate = None
+        self.unknown = 0
+
+    # ---- reading the VM -----------------------------------------------------------------------------------------------------------
+    def read_status(self):
+        """(stages dict, done) from an exec, else from downloads of the markers; None when neither answered (unknown)."""
+        tmp = Path(tempfile.mkdtemp())
+        script = tmp / 'status.py'
+        script.write_text(STATUS_PY, encoding='utf-8')
+        out = self.cli.exec_file(script)
+        if out is not None and 'STATUS ' in out:
+            try:
+                st = json.loads(out.split('STATUS ', 1)[1].split('\n', 1)[0])
+                done = json.loads(out.split('DONE ', 1)[1].split('\n', 1)[0])
+                return (st or {}).get('stages', {}), done
+            except (ValueError, IndexError):
+                pass
+        if self.cli.download('/content/stages/STATUS.json', tmp / 'STATUS.json'):
+            st = json.loads((tmp / 'STATUS.json').read_text(encoding='utf-8'))
+            done = None
+            if self.cli.download('/content/stages/DONE', tmp / 'DONE'):
+                done = (tmp / 'DONE').read_text(encoding='utf-8').strip() or None
+            return st.get('stages', {}), done
+        return None
+
+    def pull_stage(self, name):
+        for f in (f'{name}.tar.gz', f'{name}.log', f'{name}.start', f'{name}.rc'):
+            self.cli.download(f'/content/stages/{f}', self.local / f)
+        self.pulled.add(name)
+        self.log(f'pulled stage {name}')
+
+    def pull_what_exists(self):
+        for name in self.stages:
+            if name not in self.pulled:
+                self.pull_stage(name)
+        for f in ('STATUS.json', 'DONE'):
+            self.cli.download(f'/content/stages/{f}', self.local / f)
+
+    # ---- the session --------------------------------------------------------------------------------------------------------------
+    def open_vm(self):
+        before = self.cli.usage()
+        self.log(f'usage before: {before}')
+        self.balance_before = (before or {}).get('balance')
+        for k in range(NEW_TRIES):
+            if self.cli.new(self.plan.get('gpu', 'L4')):
+                self.t_new = self.clock()
+                return True
+            self.cli.stop()   # nothing to stop when no VM was assigned; harmless
+            if k + 1 < NEW_TRIES:
+                self.log(f'no VM (try {k + 1} of {NEW_TRIES}); again in {NEW_WAIT_S} s')
+                self.sleep(NEW_WAIT_S)
+        return False
+
+    def deadline(self):
+        u = self.cli.usage() or {}
+        self.rate = u.get('rate') or self.plan.get('rate_guess')
+        minutes = float(self.plan.get('max_minutes', 90))
+        if self.rate:
+            minutes = min(minutes, float(self.plan.get('max_cu', 3.0)) / self.rate * 60)
+        self.log(f'rate {self.rate} CU/h; deadline {minutes - MARGIN_MIN:.0f} min after the VM opened')
+        return self.t_new + (minutes - MARGIN_MIN) * 60
+
+    def upload_all(self):
+        tmp = Path(tempfile.mkdtemp())
+        vm_plan = dict(stages=[{k: v for k, v in s.items() if k in ('name', 'cmd', 'out', 'env')} for s in self.plan['stages']])
+        (tmp / 'plan.json').write_text(json.dumps(vm_plan), encoding='utf-8')
+        files = list(self.plan.get('uploads', [])) + [[str(Path(__file__).with_name('vm_stages.py')), '/content/vm_stages.py'],
+                                                      [str(tmp / 'plan.json'), '/content/plan.json']]
+        for local, remote in files:
+            if SECRET.search(Path(local).name):
+                raise SystemExit(f'refused to upload {local}: a secret by its name')
+            if not self.cli.upload(local, remote):
+                return False
+        (tmp / 'launch.py').write_text(LAUNCH_PY, encoding='utf-8')
+        out = self.cli.exec_file(tmp / 'launch.py')
+        return out is not None and 'LAUNCHED' in out
+
+    def run(self):
+        if not self.open_vm():
+            self.log('no VM was assigned: nothing ran, nothing to stop')
+            return 2
+        rc = 1
+        try:
+            end = self.deadline()
+            if not self.upload_all():
+                self.log('upload or launch failed')
+                return 1
+            poll = float(self.plan.get('poll_s', 120))
+            while True:
+                got = self.read_status()
+                if got is None:
+                    self.unknown += 1
+                    wait = BACKOFF_S[min(self.unknown - 1, len(BACKOFF_S) - 1)]
+                    self.log(f'status unknown ({self.unknown} in a row): exec and download both failed')
+                else:
+                    self.unknown = 0
+                    self.state, self.done = got
+                    for name, st in self.state.items():
+                        if name not in self.pulled and (st == 'passed' or str(st).startswith('failed')):
+                            self.pull_stage(name)
+                    if self.done:
+                        self.log(f'plan ended: {self.done}')
+                        rc = 0 if self.done == 'ok' else 1
+                        break
+                    wait = poll
+                if self.clock() >= end:
+                    self.log('DEADLINE: pulling what exists and stopping the VM')
+                    break
+                self.sleep(min(wait, max(1.0, end - self.clock())))
+        finally:
+            self.pull_what_exists()
+            self.cli.stop()
+            self.t_stop = self.clock()
+            after = self.cli.usage()
+            self.log(f'usage after: {after}')
+            self.balance_after = (after or {}).get('balance')
+            self.log(self.summary())
+        return rc
+
+    # ---- the session's cost ---------------------------------------------------------------------------------------------------------
+    def tokens(self):
+        """Generated tokens per stage, from the report.json inside each pulled stage pack."""
+        out = {}
+        for name in self.stages:
+            pack = self.local / f'{name}.tar.gz'
+            if not pack.exists():
+                continue
+            try:
+                with tarfile.open(pack) as tar:
+                    for m in tar.getmembers():
+                        if m.name.endswith('report.json'):
+                            out[name] = out.get(name, 0) + int(json.load(tar.extractfile(m)).get('tokens') or 0)
+            except (tarfile.TarError, ValueError, OSError):
+                pass
+        return out
+
+    def stage_seconds(self, name):
+        """A stage's wall clock from its pulled markers (<name>.start, the first line of <name>.rc is the code, the second the end)."""
+        try:
+            t0 = int((self.local / f'{name}.start').read_text(encoding='utf-8').split()[0])
+            t1 = int((self.local / f'{name}.rc').read_text(encoding='utf-8').split()[1])
+            return t1 - t0
+        except (OSError, ValueError, IndexError):
+            return None
+
+    def summary(self):
+        minutes = (self.t_stop - self.t_new) / 60 if self.t_new and self.t_stop else None
+        cu = self.rate * minutes / 60 if self.rate and minutes is not None else None
+        toks = self.tokens()
+        total = sum(toks.values())
+        lines = [f'session: rate {self.rate} CU/h, {minutes:.1f} min' if minutes is not None else 'session: no VM time',
+                 f'units by the rate: {cu:.2f} CU' if cu is not None else 'units: unknown',
+                 f'balance {getattr(self, "balance_before", None)} -> {getattr(self, "balance_after", None)}',
+                 f'tokens: {total} ({toks})']
+        if cu and total:
+            lines.append(f'CU per million generated tokens, all in: {cu / total * 1e6:.1f}')
+        gen_s = sum(self.stage_seconds(s['name']) or 0 for s in self.plan['stages'] if not s.get('setup'))
+        if self.rate and total and gen_s:
+            lines.append(f'CU per million generated tokens, the stages that generate only ({gen_s / 60:.1f} min): '
+                         f'{self.rate * gen_s / 3600 / total * 1e6:.1f}')
+        return '\n'.join(lines)
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    plan = json.loads(Path(argv[0]).read_text(encoding='utf-8'))
+    exe = argv[argv.index('--colab') + 1] if '--colab' in argv else str(Path.home() / '.local' / 'bin' / 'colab.exe')
+    if '--dry-run' in argv:
+        print(json.dumps(plan, indent=1))
+        return 0
+    log_path = Path(plan['local']) / 'driver.log'
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+
+    def log(msg):
+        line = f'{time.strftime("%H:%M:%S")} {msg}'
+        print(line, flush=True)
+        with open(log_path, 'a', encoding='utf-8') as f:
+            f.write(line + '\n')
+    return SessionDriver(plan, ColabCLI(exe, plan.get('session', 'mip'), log=log), log=log).run()
+
+
+if __name__ == '__main__':
+    sys.exit(main())
