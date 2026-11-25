@@ -203,6 +203,13 @@ quieter: `results/loop-study/cost.txt`):
 | `line_back` | 0.0004-0.002 |
 | `token_run` | 0.001 |
 
+**Flag off, and the flag alone:**
+- `scripts/pc/stream_parity.py` from the base tree (`cuda-mathbackend` 9e2b803) and from this branch: byte-identical output (6,978
+  bytes, 0 differences).
+- `channel_parity.py` needs `transformers`, which this PC lacks, so it was not run.
+- The preflight passed (a2 and b1 skipped: no checkout, no harness). Its end-to-end step with `--loop-onset` added also passed, with
+  the same events as the base stack. The steered-value count varies run to run on the base stack too (256-266).
+
 What each needs from an engine: all of them, token ids. The line readers also need text: `recheck_true` and `algorithm_end` call the
 MathBackend reference and the tracker. None needs probabilities.
 
@@ -370,6 +377,8 @@ loop ออกจากช่วงที่ model ออกเองได้**
 
 - **ต้นทุนต่อ token (สองรอบวัด):** การตรวจซ้ำ (port ใน stream) 1.0 ms · `early_cycle` 0.24 · `recheck_true` 0.010-0.021 · `algorithm_end`
   0.004-0.007 · `copy_run` 0.004-0.006 · `no_new_fact` 0.001-0.006 · `token_run` 0.001
+- **ปิด flag:** `stream_parity.py` ได้ผลตรงกันทุก byte ระหว่าง base (9e2b803) กับ branch นี้ ส่วน `channel_parity.py` ต้องใช้ `transformers`
+  ซึ่งเครื่องนี้ไม่มี จึงไม่ได้รัน preflight ผ่าน (a2 และ b1 ข้ามไป) และขั้น end to end ที่เพิ่ม `--loop-onset` ก็ผ่าน ได้เหตุการณ์เหมือนชุด flag ฐาน
 - **ต้องการจาก engine:** ทุกตัวต้องการแค่ token id ตัวอ่านบรรทัดต้องการข้อความด้วย ไม่มีตัวไหนต้องการความน่าจะเป็น
 - **ลำดับ fork test:** (1) A แบบเงื่อนไขร่วมกับ I6 (2) คาบซ้ำของ E และ G กับ I2 (3) D กับตัวอ่านการลองหารที่แก้แล้วและ L5 (4) B กับ L4
 
