@@ -39,6 +39,11 @@ def _fact(**f):
     return candidate_check.fact_line(SimpleNamespace(fact=f))
 
 
+def _check_line_sample():
+    v = candidate_check.check(r'Find $x$ if $2x + 3 = 7$.', '5')
+    return candidate_check.check_line(v, '5', 'Let me check:') or ''
+
+
 def _settle(cls, detail, question):
     try:
         return loop_class.settle(cls, detail, question) or ''
@@ -76,6 +81,19 @@ ENTRIES = (
                                          right_value='4'), 'thinking', ('--wrong-path fact',), GENERAL, 'candidate_check.fact_line'),
     Entry('line_fact', stream_readers.line_fact('3 \\times 4 = 13') or '', 'thinking', ('--wrong-path fact',), GENERAL,
           'stream_readers.line_fact'),
+    # texts built at the point of use (the review of 2026-11-26, R14): each registered by the function that writes it, with a sample
+    Entry('check_line (--wrong-path check)', _check_line_sample(), 'thinking', ('--wrong-path check',), GENERAL,
+          'candidate_check.check_line'),
+    Entry('line_check (--wrong-path check, a closed equation)', stream_readers.line_check('604023 = 21 \\times 86289', 'Let me check:')
+          or '', 'thinking', ('--wrong-path check',), GENERAL, 'stream_readers.line_check'),
+    Entry('route final answer', 'The final answer is $\\boxed{480}$.', 'answer', ('--system-route',), GENERAL,
+          'tir4b.Rollout.write_final (route (a) at once after an empty thinking, route (b) the verified value)'),
+    Entry('verified close at the cue', tir4b.ANSWER_CLOSE + '{480}$.', 'answer', ('--verified-close', '--exact-answer'), GENERAL,
+          'tir4b.Rollout.write_final (via the cue)'),
+    Entry('hand-off close exact', '\\boxed{3/7}', 'answer', ('--hand-off',), GENERAL, 'tir4b.Rollout (hand-off close exact)'),
+    Entry('route (c) returned answer', _fact(form='condition', at={'x': '5'}, rel='=', left='2x + 3', left_value='13', right='7',
+                                             right_value='7'), 'thinking', ('--system-route',), GENERAL,
+          'tir4b.Rollout.return_false_answer (candidate_check.fact_line)'),
     Entry('LOOP_FENCE', tir4b.LOOP_FENCE, 'thinking', ('--loop-block',), GENERAL, 'tir4b.LOOP_FENCE'),
     Entry('FENCE', sandbox_gate.FENCE, 'thinking', ('--sandbox-open force',), GENERAL, 'sandbox_gate.FENCE'),
     Entry('WRITE_CONVENTION_THINK', tir4b.WRITE_CONVENTION_THINK, 'thinking', ('--write-convention think',), GENERAL,

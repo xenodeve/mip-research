@@ -634,6 +634,120 @@ def check_equation(text):
     return verdict, ' / '.join(o[1] for o in outs), 'equation'
 
 
+# ------------------------------------------------------------------------------------------------------------------- the question itself
+# (R5, the review of 2026-11-26): a value software writes as a question's answer is confirmed against the question's own text, read
+# here by this module's own path, not against the expression another reader took from it. What the two share after this: the question's
+# text and the value's text; nothing of question_read (its lines, its patterns, its LaTeX conversion) or candidate_check is used.
+# The grammar read here is narrow on purpose: one line of request around one expression (in `$...$`, or plain), the infix words
+# `divided by`, `times`, `multiplied by`, `plus`, `minus`, and `Divide a by b`; anything else is not read, so the write is refused.
+
+_Q_FORMAT = re.compile(r'(?i)^(?:please reason step by step,? and )?(?:give|put) (?:the|your) final answer(?: as a single number)?'
+                       r' (?:in|within) \\boxed\{\}(?: at the end)?\.?$')
+_Q_LEAD = re.compile(r"(?i)^(?:what is|what's|calculate|compute|evaluate|work out|find|determine|give)(?:\s+the\s+value\s+of)?\b\s*")
+_Q_DIVIDE = re.compile(r'(?i)^divide\s+(\S+)\s+by\s+(\S+)$')
+_Q_INFIX = ((re.compile(r'(?i)\s+divided\s+by\s+'), '/'), (re.compile(r'(?i)\s+(?:times|multiplied\s+by)\s+'), '*'),
+            (re.compile(r'(?i)\s+plus\s+'), '+'), (re.compile(r'(?i)\s+minus\s+'), '-'))
+_Q_MIXED = re.compile(r'\d\s*\\[dt]?frac(?![A-Za-z])')
+_Q_NEG_FRAC_POW = re.compile(r'(?:^|[-+*/^(=]|\\times|\\cdot|\\div)\s*-\s*\\[dt]?frac\s*\{[^{}]*\}\s*\{[^{}]*\}\s*\^')
+# the plain expression: one run of digits, signs, brackets, points and commas (a comma is judged below)
+_Q_SPAN = re.compile(r'[-+*/^()\d.,\s]*\d[-+*/^()\d.,\s]*')
+# the words a request for a value may hold around its expression (this module's own list, from English request grammar)
+_Q_WORDS = frozenset(('what', 'is', "what's", 'calculate', 'compute', 'evaluate', 'work', 'out', 'find', 'determine', 'give', 'the',
+                      'value', 'of', 'can', 'could', 'would', 'you', 'please', 'for', 'me', 'us', 'do', 'get', 'when', 'i', 'we',
+                      'tell', 'result', 'simplify', 'to', 'equal', 'equals', 'does'))
+_Q_KNOWN = re.compile(r'\\(?:[dt]?frac|times|cdot|div|sqrt|left|right)(?![A-Za-z])|(?<![A-Za-z])sqrt(?![A-Za-z])')
+
+
+def read_question(question):
+    """The expression a question asks the value of, read by this module's own path, or raise NotRead (see above)."""
+    lines = [ln.strip() for ln in str(question or '').strip().split('\n') if ln.strip()]
+    if not lines:
+        raise NotRead('no question')
+    if any(not _Q_FORMAT.match(ln) for ln in lines[1:]):
+        raise NotRead('a line after the question that is not the answer-format line')
+    s = re.sub(r'\s+', ' ', lines[0]).strip()
+    segs = re.findall(r'(?<!\\)\$([^$]+)\$', s)
+    if segs:
+        if len(segs) != 1:
+            raise NotRead('more than one formula in the question')
+        expr, outside = segs[0], re.sub(r'(?<!\\)\$[^$]+\$', ' ', s)
+    else:
+        body = re.sub(r'[\s?.!:]+$', '', s)
+        m = _Q_DIVIDE.match(_Q_LEAD.sub('', body).strip())
+        if m:
+            body = f'({m.group(1)})/({m.group(2)})'
+        for pat, op in _Q_INFIX:
+            body = pat.sub(op, body)
+        spans = [x for x in _Q_SPAN.finditer(body) if re.search(r'\d', x.group())]
+        if len(spans) != 1:
+            raise NotRead('not one expression in the question')
+        expr = spans[0].group().strip().rstrip('.,').strip()
+        outside = body[:spans[0].start()] + ' ' + body[spans[0].end():]
+    words = re.findall(r"[A-Za-z']+", outside)
+    if any(w.lower() not in _Q_WORDS for w in words) or re.sub(r"[A-Za-z'\s?.!:,=]", '', outside):
+        raise NotRead('words around the expression that are not a request')
+    expr = re.sub(r'\s*=\s*\?*\s*$', '', expr.strip()).strip()
+    if not expr:
+        raise NotRead('no expression')
+    if _Q_MIXED.search(expr) or _Q_NEG_FRAC_POW.search(expr):
+        raise NotRead('two readings: a digit before a fraction, or a minus before a fraction raised to a power')
+    if re.search(r'[A-Za-z]', _Q_KNOWN.sub(' ', expr)):
+        raise NotRead('a word or a letter left in the expression')
+    plain = re.sub(r'(?<![\d.])\d{1,3}(?:,\d{3})+(?![\d.])', '', expr)   # a comma only in valid three-digit groups
+    if ',' in plain:
+        raise NotRead('a comma that is not a group of three digits (a decimal comma, or a list)')
+    if not re.search(r'[-+*/^]|\\(?:[dt]?frac|times|cdot|div|sqrt)|sqrt', expr.lstrip(' -')):
+        raise NotRead('no operation: not a computation')
+    return expr
+
+
+def confirm_question(question, value):
+    """confirm() of a value against the question's own text read by read_question: ('agree' | 'differ' | 'not read', detail)."""
+    try:
+        expr = read_question(question)
+    except NotRead as why:
+        return 'not read', 'question: ' + str(why)
+    return confirm(expr, value)
+
+
+_Q_EQ_LETTER = re.compile(r'(?<![\\A-Za-z])([A-Za-z])(?![A-Za-z])')
+
+
+def confirm_question_equations(question, value):
+    """For a question that states its conditions as equations in one unknown in `$...$` (and a candidate value): every formula of the
+    question that holds `=` is read here, the candidate put in place of its one letter (as `(value)`, a product sign before it when it
+    follows a digit, a letter or a bracket), and checked by check_equation. ('agree' | 'differ' | 'not read', detail). A formula with
+    another relation, two letters, a function name, or an equation the evaluator does not read: not read (the write is refused)."""
+    try:
+        segs = [x for x in re.findall(r'(?<!\\)\$+([^$]+)\$+', str(question or '')) if '=' in x]
+        if not segs:
+            raise NotRead('no equation in the question')
+        letters = set()
+        for seg in segs:
+            if re.search(r'<|>|\\le|\\ge|\\ne|\\neq|≤|≥|≠', seg):
+                raise NotRead('a relation other than `=`')
+            core = re.sub(r'\\[A-Za-z]+', ' ', seg)
+            letters |= set(_Q_EQ_LETTER.findall(core))
+            if re.search(r'[A-Za-z]{2,}', core):
+                raise NotRead('a word or a function name in an equation')
+        if len(letters) != 1:
+            raise NotRead('not one unknown')
+        var = letters.pop()
+        outs = []
+        for seg in segs:
+            def put(m):
+                before = seg[:m.start()].rstrip()[-1:]
+                return ('*' if before and (before.isalnum() or before in ')}') else '') + f'({value})'
+            text = re.sub(r'(?<![\\A-Za-z])' + re.escape(var) + r'(?![A-Za-z])', put, seg)
+            with localcontext(_CTX):
+                outs.append(check_equation(text))
+    except NotRead as why:
+        return 'not read', str(why)
+    except (ArithmeticError, RecursionError, ValueError, TypeError, IndexError) as why:
+        return 'not read', type(why).__name__
+    return ('agree' if all(o[0] == 'agree' for o in outs) else 'differ'), ' / '.join(o[1] for o in outs)
+
+
 # ------------------------------------------------------------------------------------------------------------------- the guard (I9)
 
 POLICIES = ('lenient', 'strict')

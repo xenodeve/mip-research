@@ -22,7 +22,8 @@ WRITTEN_BY_SOFTWARE = 'written_by_software'
 CLASSES = (MODEL_OWN, GUIDED_BY_SOFTWARE, WRITTEN_BY_SOFTWARE)
 
 # Event kinds where software directly wrote or chose the value inside the final answer.
-WRITTEN_KINDS = frozenset({'verified close', 'exact answer'})
+WRITTEN_KINDS = frozenset({'verified close', 'exact answer',
+                           'hand-off close exact'})   # --hand-off: software's exact value replaces the model's decimal in the box (R13)
 
 # Event kinds that are never a computed value put/steered into the thinking.
 NON_VALUE_KINDS = frozenset({'loop close', 'answer close', 'answer rewind', 'loop hint', 'loop block',
@@ -120,7 +121,8 @@ def summarize_classes(records):
 # restriction"): the result reported is the system's (model + MIP); the classes stay a diagnostic of which part did what, and "written
 # by software" is split by where the value came from.
 WRITTEN_SUB = {'exact answer': 'software_computation',     # software's own computation of the question (--exact-answer, route (a))
-               'verified close': 'model_verified_value'}   # the model's value, verified by software and written (--verified-close, (b))
+               'verified close': 'model_verified_value',
+               'hand-off close exact': 'software_computation'}   # --hand-off's exact value in the box (R13, 2026-11-26)   # the model's value, verified by software and written (--verified-close, (b))
 
 
 def written_sub(record):

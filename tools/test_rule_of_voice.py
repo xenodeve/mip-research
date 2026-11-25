@@ -19,13 +19,18 @@ ROOT = Path(__file__).resolve().parents[1]
 # ---- the rule's forbidden kinds, as patterns (case-insensitive) ----------------------------------------------------------------------
 SECOND_PERSON = (r'\byou\b', r'\byour\b', r'\byours\b', r'\byourself\b')
 INSTRUCTION = (r'\btry\b', r'\bshould\b', r'\bnote that\b', r'\bmust\b', r'\bplease\b', r'\bmake sure\b', r'\bdo not\b', r"\bdon't\b",
+               # the review of 2026-11-26 (R14b): the other common forms of a voice that tells the reader
+               r'\brecall that\b', r'\bnotice that\b', r'\bbe careful\b', r'\bdouble[- ]check\b', r'\bhint\b', r'\bkeep in mind\b',
+               r'\bdon\'t forget\b', r'\bbeware\b',
                # an imperative opening a sentence: a verb that tells the reader what to do
                r'(?:^|[.!?;:]\s+)(?:use|call|write|print|check|compute|verify|stop|continue|go on|answer|think|consider|remember|'
-               r'introduce|state|test|recheck|re-check)\b',
+               r'introduce|state|test|recheck|re-check|simplify|solve|recall|notice|be|factor|expand|substitute|plug|rewrite|'
+               r'divide|multiply|subtract|add|apply|look|start|begin|find|set|move|cancel|avoid|focus|reconsider)\b',
                r'\bgo on\b')
 ABOUT_SOFTWARE = (r'\bthe system\b', r'\bMIP\b', r'\bsoftware\b', r'\bthe model\b', r'\bverified\b', r'\bcomputed exactly\b',
                   r'\bchecked exactly\b', r'\bexact and final\b', r'\(exact\)', r'\bthis value is\b')
-TAG = (r'^\s*\[', r'\]\s*$', r'^\s*(?:correction|note|hint|tip|fact|check|warning|reminder|mip|system|software)\b[^:\n]{0,30}:')
+TAG = (r'^\s*\[', r'\]\s*$', r'^\s*(?:correction|note|hint|tip|fact|check|warning|reminder|mip|system|software|important|'
+       r'caution|attention|nb)\b[^:\n]{0,30}:')
 FORBIDDEN = {'second person': SECOND_PERSON, 'instruction or advice': INSTRUCTION,
              'a statement about the model or software': ABOUT_SOFTWARE, 'a tag, bracket or label': TAG}
 TOOL_FORBIDDEN = ('second person', 'instruction or advice')

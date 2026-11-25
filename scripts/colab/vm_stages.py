@@ -109,7 +109,7 @@ class Runner:
         try:
             with tarfile.open(tmp, 'w:gz') as tar:
                 if stage.get('out') and Path(stage['out']).exists():
-                    tar.add(stage['out'], arcname=Path(stage['out']).name, filter=keep)
+                    _add_tree(tar, Path(stage['out']), keep)
                 for extra in (f'{name}.log', f'{name}.cut'):
                     if (self.root / extra).exists():
                         tar.add(self.root / extra, arcname=extra)
@@ -202,6 +202,22 @@ class Runner:
         return 0 if verdict == 'ok' else 1
 
 
+def _add_tree(tar, top, keep):
+    """A folder into the tar entry by entry, a file that vanishes between the listing and its read skipped (the review of
+    2026-11-26, R18: tir4b's atomic writes create and rename `.x.tmp` files in the folder while a stage runs; tarfile's own recursive
+    add lists the folder, then reads each name, and one vanished name failed the whole partial pack)."""
+    def add(path, arc, recursive=False):
+        try:
+            tar.add(str(path), arcname=arc, recursive=recursive, filter=keep)
+        except FileNotFoundError:
+            pass
+    add(top, top.name)
+    for dirpath, dirnames, filenames in os.walk(top):
+        rel = Path(dirpath).relative_to(top)
+        for n in sorted(dirnames) + sorted(filenames):
+            add(Path(dirpath) / n, str(Path(top.name) / rel / n).replace(os.sep, '/'))
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     plan_path = argv[0]
@@ -213,6 +229,12 @@ def main(argv=None):
         print('detached', flush=True)
         return 0
     plan = json.loads(Path(plan_path).read_text(encoding='utf-8'))
+    if '--session-s' in argv:   # the driver's deadline as seconds left at the launch exec (R16): the later of the two reads is used
+        try:
+            s = float(argv[argv.index('--session-s') + 1])
+            plan['session_s'] = s if plan.get('session_s') is None else min(float(plan['session_s']), s)
+        except (ValueError, IndexError):
+            pass
     return Runner(plan, root).run()
 
 

@@ -110,7 +110,7 @@ class FakeVM:
         st, done = self.state()
         return f'STATUS {json.dumps(dict(time=int(self.clock.t), stages=st))}\nDONE {json.dumps(done)}\n'
 
-    def download(self, remote, local):
+    def download(self, remote, local, timeout=900):   # ColabCLI.download's interface (its timeout cut near the stop, R17)
         self.downloads.append((self.clock.t, remote))
         if self.download_fails:
             return False

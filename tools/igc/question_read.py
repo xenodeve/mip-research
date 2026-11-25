@@ -12,7 +12,9 @@ from fractions import Fraction
 
 from tools.igc.mathexpr import evaluate
 
-NUM = r'(-?\d[\d,]*(?:\.\d+)?)'
+# a number as a question writes it: digits, or digits in valid three-digit groups (`1,234,567`), a decimal point after either. A comma
+# anywhere else (`3,14`: a decimal comma in much of the world) matches no pattern, so the question is not read (R3, 2026-11-26).
+NUM = r'(-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)'
 LEAD = r'(?:what is|what\'s|calculate|compute|evaluate|work out|find|determine|give)(?: the value of)?'
 # (pattern, the expression it means); a and b are the first and second number as written
 VERBAL = [
@@ -32,17 +34,41 @@ VERBAL = [
     (rf'(?:the )?distance between {NUM} and {NUM}', '|({a})-({b})|'),
     (rf'{NUM} less than {NUM}', '({b})-({a})'),
     (rf'{NUM} minus {NUM}', '({a})-({b})'),
-    (rf'(?:the )?difference between {NUM} and {NUM}', '({a})-({b})'),
 ]
+# `the difference between a and b` is not read: a - b (DeepMind's convention) or |a - b| (the common reading) are both in use (R4,
+# 2026-11-26), and no value is true under both when a < b.
+
+# The lines a question may carry after it that only say where and how the final answer is written (the row files' suffixes,
+# scripts/a100/frozen_rows.py SUFFIX and SUFFIX_ANY, and the model card's math prompt, tir4b.MATH_TAIL): they ask for no other value.
+# Any other line may change what is asked (`Round ...`, `Then multiply by 3`, `as a mixed number`), so the question is not read (R1).
+FORMAT_LINE = re.compile(r'(?i)^(?:please reason step by step, and )?(?:give|put) (?:the|your) final answer'
+                         r'(?: as a single number)? (?:in|within) \\boxed\{\}(?: at the end)?\.?$')
 
 
 def _clean(text):
-    first = text.strip().split('\n')[0].strip()   # the question, without the answer-format line after it
-    return re.sub(r'\s+', ' ', first)
+    """The question's one line, without the answer-format lines after it (FORMAT_LINE); None when another line is there."""
+    lines = [ln.strip() for ln in text.strip().split('\n') if ln.strip()]
+    if not lines or any(not FORMAT_LINE.match(ln) for ln in lines[1:]):
+        return None
+    return re.sub(r'\s+', ' ', lines[0])
+
+
+def two_readings(expr):
+    """A notation in a question's (or a line's) expression that the evaluators would read one way although it has two readings, which
+    tools.igc.ambiguity does not fork on: a digit directly before a fraction (`1\\frac{1}{2}`: the mixed number 3/2 or the product 1/2;
+    R2, 2026-11-26, as candidate_check._check_fixed already refuses), and a minus sign before a fraction that is raised to a power
+    (`-\\frac{1}{2}^2`: -(1/2)^2 or (-1/2)^2, refused as `-1^2` is)."""
+    if re.search(r'\d\s*\\[dt]?frac\b', expr):
+        return 'a digit before a fraction: a mixed number or a product'
+    if re.search(r'(?:^|[-+*/^(=]|\\times|\\cdot|\\div)\s*-\s*\\[dt]?frac\s*\{[^{}]*\}\s*\{[^{}]*\}\s*\^', expr):
+        return 'a minus sign before a fraction raised to a power'
+    return None
 
 
 def read(question):
     q = _clean(question)
+    if q is None:
+        return None
     body = re.sub(rf'^{LEAD}\s*', '', q, flags=re.I).rstrip(' ?.')
     for pattern, form in VERBAL:
         m = re.fullmatch(pattern, body, flags=re.I)
@@ -87,6 +113,8 @@ def _plain(expr):
 def _one_expression(question):
     """The expression when the question is a request around one expression and nothing else, else None."""
     q = _clean(question)
+    if q is None:
+        return None
     q = re.sub(r'\s*=\s*\?*\s*[.!]*\s*$', '', q)                      # `... = ?`
     q = re.sub(r'(?:\s*[?.!:,]+)+\s*$', '', q)                          # closing punctuation
     words = r'(?<![\\A-Za-z])(?:{})(?![A-Za-z])'
@@ -105,6 +133,8 @@ def _one_expression(question):
     for w in re.findall(edge, lead + ' ' + after):
         if w.lower() not in REQUEST_WORDS:
             return None
+    if two_readings(expr):
+        return None
     expr = _plain(expr.strip(' ,:'))
     if not expr or re.search(r'[A-Za-z]', re.sub(r'\\?sqrt|\\frac', '', expr)):
         return None

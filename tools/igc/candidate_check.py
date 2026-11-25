@@ -28,6 +28,11 @@ condition fails the restricted question too) and turns `unique` off.
     WRONG_PATH_SENTENCE                                          C's `reason` sentence (one constant)
 
 Standard library and the MathBackend only; the tests use sympy as the oracle (tools/test_candidate_check.py).
+
+Portability (the review of 2026-11-26, R19): the words stated() reads (hypothesis, rejection, report and conclusion words) and
+check_opener's openers are English. Their absence is made safe: a line, or the lines before it, holding letters of another script
+states no candidate (refused, counted), and a line in another language written in Latin letters is read only by its mathematics
+(a box, a binding of the unknown) and the English words it may hold; the readers are not yet tried on text that is not English.
 """
 import re
 from collections import namedtuple
@@ -120,6 +125,8 @@ def _eval(node):
 def _relation(inner):
     """A Cond for a segment that holds relation signs at its top level, else None; ('refuse', why) when it cannot be read."""
     sc = _sc()
+    if _REL_SPLIT.search(_clean_tex(inner)) and _two_reading_side(inner):
+        return ('refuse', 'a side whose notation has two readings (`1/2x`, `x/2/2`)')   # R9, 2026-11-26
     try:
         toks = sc._tokens(_clean_tex(inner), 0, True)
     except Exception:   # noqa: BLE001
@@ -134,8 +141,22 @@ def _relation(inner):
     return got
 
 
+def _two_reading_side(inner):
+    """R9 (the review of 2026-11-26): True when a side of the relation has two readings by tools.igc.ambiguity (`1/2x`, `x/2/2`)."""
+    from tools.igc import ambiguity
+    for side in _REL_SPLIT.split(_clean_tex(inner)):
+        try:
+            if side.strip() and ambiguity.ambiguous(side.strip()):
+                return True
+        except Exception:   # noqa: BLE001 - the ambiguity grammar not reading a side is not a second reading
+            pass
+    return False
+
+
 def _symbolic_relation(inner, toks):
     sc = _sc()
+    if _two_reading_side(inner):
+        return ('refuse', 'a side whose notation has two readings (`1/2x`, `x/2/2`)')   # R9, 2026-11-26
     parts, rels, cur = [], [], []
     for t in toks:
         if t.kind == 'rel':
@@ -293,9 +314,9 @@ def _fmt_value(v):
         return str(r.numerator) if r.denominator == 1 else (('-' if r < 0 else '') + f'\\frac{{{abs(r.numerator)}}}{{{r.denominator}}}')
     from tools.igc.exactexpr import spell
     try:
-        return spell(v)
+        return _tex_pi(spell(v))
     except Exception:   # noqa: BLE001
-        return str(v)
+        return _tex_pi(str(v))
 
 
 def _exact_holds(rel, a, b):
@@ -991,7 +1012,12 @@ def _fmt(e):
     if q is not None:
         return str(q.numerator) if q.denominator == 1 else f'\\frac{{{q.numerator}}}{{{q.denominator}}}' if q > 0 else \
             f'-\\frac{{{-q.numerator}}}{{{q.denominator}}}'
-    return _sc()._text(e)
+    return _tex_pi(_sc()._text(e))
+
+
+def _tex_pi(text):
+    """symbolic_check writes pi as `pi`; a fact line is LaTeX, so `\\pi` (R20, the review of 2026-11-26)."""
+    return re.sub(r'(?<![\\A-Za-z])pi(?![A-Za-z])', r'\\pi', text)
 
 
 # ---- the check ---------------------------------------------------------------------------------------------------------------------
@@ -1168,10 +1194,48 @@ def _check_conditions(qr, value_text):
             return Verdict('unknown', 'conditions', None, 'a value outside the reader\'s class')
         points = [dict(zip(qr.unknowns, vs))]
     else:
+        t = _strip_candidate(value_text)
+        if qr.asks == 'all' and re.search(r'(?<![\d.])\d{1,3}(?:,\d{3})+(?![\d.])', t):
+            return Verdict('unknown', 'conditions', None, 'a comma that may group thousands (`1,000`) or separate values')   # R8
         vals, why = _candidate_values(value_text, qr.asks == 'all')
         if vals is None:
             return Verdict('unknown', 'conditions', None, why)
         points = [{qr.unknowns[0]: v} for v in vals]
+        if any(_DECIMAL_ALONE.fullmatch(p.strip()) for p in (_split_top(t, ',') if qr.asks == 'all' else [t])):
+            # R7: a decimal written alone stands for any value it may be the rounded or the cut form of (the module's rule, as on the
+            # fixed route); with no solved value to compare, it is true only when it satisfies the conditions exactly, never false
+            got = _check_conditions_points(qr, points)
+            return got if got.status == 'true' else Verdict('unknown', 'conditions', None, 'a decimal that may be a value rounded or cut')
+    return _check_conditions_points(qr, points)
+
+
+_DECIMAL_ALONE = re.compile(r'-?\d+\.\d+(?:\.\.\.|\\ldots|\\dots|…)?')
+
+
+def _domain_kept(c, pt):
+    """R6 (the review of 2026-11-26): each side of the condition as written, the candidate put in, evaluated exactly with no
+    simplification: True when every side evaluates; 'vanish' when a denominator vanishes (ZeroDivisionError, the one failure
+    that is surely a domain); None when a side is not evaluated for any other reason, another domain lost among them (a log of a
+    non-positive number, an even root of a negative one): then no true verdict, and never a false one."""
+    from tools.igc.exactexpr import NotExact, evaluate
+    for text, _node in c.sides:
+        t = text
+        for var, v in pt.items():
+            t = _put_letter(t, var, '(' + _plain_value(v) + ')', times=True)
+        try:
+            if evaluate(t) is None:
+                return None
+        except ZeroDivisionError:
+            return 'vanish'
+        except (NotExact, ArithmeticError, ValueError, OverflowError, RecursionError, KeyError, IndexError, TypeError):
+            return None
+        except Exception:   # noqa: BLE001
+            return None
+    return True
+
+
+def _check_conditions_points(qr, points):
+    from tools.igc.mathbackend import symbolic as S
     worst = None
     for pt in points:
         for c in qr.conditions:
@@ -1183,6 +1247,12 @@ def _check_conditions(qr, value_text):
                 if got is not True:
                     return got
                 continue
+            dom = _domain_kept(c, pt)   # R6: the condition as written, before any simplification
+            if dom == 'vanish':
+                fact = dict(form='domain', condition=c.text, at={x: _fmt(v) for x, v in pt.items()})
+                return Verdict('false', 'conditions', fact, 'the candidate is outside the domain of a condition')
+            if dom is not True:
+                worst = worst or 'the condition as written is not evaluated at the candidate (its domain not shown)'
             evs = []
             for text, node in c.sides:
                 e = _eval(node)
@@ -1289,6 +1359,33 @@ _REJECT = re.compile(r"(?i)\b(?:not|no|wrong|incorrect|false|isn't|doesn't|wait|
 _CONCLUDE = re.compile(r"(?i)^\s*(?:[*>-]\s*)?(?:\*\*)?(?:so|thus|therefore|hence|then|we get|this gives|which gives|giving)\b|"
                        r"\\implies|\\Rightarrow|⇒|=>")
 _APPROX = re.compile(r'(?i)\\approx|≈|\bapprox\w*|\babout\b|\broughly\b')
+# R10, R11 (the review of 2026-11-26): a hypothesis on the lines before, in any form (a supposition, a test, a guess, a counterfactual
+# `were`), and a value reported, recalled or refused anywhere on the line (`claims`, `earlier`, `but`, `never`): not a candidate.
+_HYP_PRIOR = re.compile(r"(?i)\b(?:if|suppose|supposing|assume|assuming|maybe|perhaps|what if|let's say|say|imagine|instead|typo|"
+                        r"meant|in that case|in this case|try|trying|test|testing|guess|guessing|were)\b")
+_REPORTED = re.compile(r"(?i)\b(?:claims?|claimed|says|said|thinks|thought|according|suggests?|suggested|earlier|previously|"
+                       r"before|never|but|however|although)\b")
+
+
+def _open_hypothesis(before):
+    """The line before opens a hypothesis that is still open: a hypothesis word, and the line either ends on `,` or `:` (its
+    consequence follows) or states no result of its own (`Suppose we try a value.`); a line that states its own consequence under the
+    hypothesis (`If so, the answer is 2632/3.`) closes it there."""
+    lines = [ln.strip() for ln in (before or '').split('\n') if ln.strip()]
+    if not lines or not _HYP_PRIOR.search(lines[-1]):
+        return False
+    last = lines[-1]
+    return last.endswith((',', ':')) or not (_BOX_OR_ANSWER.search(last) or re.search(r'=', last))
+
+
+def _other_letter(s, qr):
+    """A one-letter symbol in the line's formulas that is not one of the question's unknowns (`... but that was for $y$`)."""
+    allowed = set(getattr(qr, 'unknowns', ()) or ())
+    for seg in re.findall(r'\$([^$]*)\$', s):
+        core = re.sub(r'\\[A-Za-z]+', ' ', seg)
+        if set(re.findall(r'(?<![A-Za-z])[A-Za-z](?![A-Za-z])', core)) - allowed:
+            return True
+    return False
 
 
 def stated(line, qr, before=''):
@@ -1315,6 +1412,16 @@ def stated(line, qr, before=''):
     # a candidate form is on the line: now the refusals, each counted by its reason
     if re.match(r'(?i)^(?:so\s+)?then\b', s) and (_HYP_BEFORE.search(before or '') or '?' in (before or '')):
         return None, 'under a hypothesis on the line before'
+    if _open_hypothesis(before):
+        return None, 'under a hypothesis on the lines before'
+    if any(ch.isalpha() and not ch.isascii() for ch in re.sub(r'\$[^$]*\$', ' ', s + ' ' + (before or ''))):
+        # R19 (the review of 2026-11-26): the hypothesis, rejection and conclusion words above are English; a line (or the lines
+        # before it) in another language could hold any of them unread, so it states no candidate here (the absence is safe: refused)
+        return None, 'words in a language the reader\'s word lists do not cover'
+    if _REPORTED.search(s):
+        return None, 'a value reported, recalled or refused on the line'
+    if _other_letter(s, qr):
+        return None, 'a value for another symbol on the line'
     if '?' in s:
         return None, 'asked (`?`)'
     if re.search('["“”`]', s):   # a backtick quotes notation (`\boxed{v}` the model only names): a quotation too

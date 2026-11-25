@@ -368,13 +368,13 @@ def line_check(unit, opener=None):
     """--wrong-path check on a false decomposition `N = expression`: the model's own opener (or none) and the expression side
     computed, `$a \\times b = P$`; None when it does not evaluate."""
     from tools.igc.mathexpr import evaluate, spelled
-    from tools.igc.question_read import _plain
+    from tools.igc.question_read import _plain, two_readings
     if unit.count('=') != 1:
         return None
     left, right = (x.strip().strip('$').strip() for x in unit.split('='))
     side = right if re.search(r'[-+*/^]|\\times|\\cdot', right) else left
     try:
-        v = evaluate(_plain(side).replace('^{', '^(').replace('}', ')'))
+        v = None if two_readings(side) else evaluate(_plain(side).replace('^{', '^(').replace('}', ')'))   # R2
     except Exception:   # noqa: BLE001
         v = None
     if v is None:
@@ -387,14 +387,14 @@ def line_fact(unit):
     and $a \\neq b$.` (a side that is a number alone is written once). Never the number that would make the line true. None when a
     side does not evaluate exactly (`q rem r`, a word)."""
     from tools.igc.mathexpr import evaluate, spelled
-    from tools.igc.question_read import _plain
+    from tools.igc.question_read import _plain, two_readings
     if unit.count('=') != 1:
         return None
     left, right = (x.strip().strip('$').strip() for x in unit.split('='))
     vals = []
     for side in (left, right):
         try:
-            v = evaluate(_plain(side).replace('^{', '^(').replace('}', ')'))
+            v = None if two_readings(side) else evaluate(_plain(side).replace('^{', '^(').replace('}', ')'))   # R2
         except Exception:   # noqa: BLE001
             v = None
         if v is None:
@@ -435,6 +435,11 @@ class CandidateReader(_Lines):
         except Exception:   # noqa: BLE001 - a question the reader cannot take: every candidate is unknown
             self.qr = candidate_check.QRead(None, why='the question reader raised')
         self.closed, self.acted, self.n_acts = False, set(), 0   # kept across a cut
+        # R12 (the review of 2026-11-26): the state above changes only when an act is applied. A finding handed to the arbiter is
+        # `offered`; it is committed when the driver's cut comes (reset after a rebuild: the act applied, or, rarely, another
+        # mechanism's cut, after which this reader does not offer it again: the safe side); a line that ends with the offer still
+        # waiting and no cut means the arbiter declined it or the driver voided it, and the reader may offer it again.
+        self.offered = None
         self.silenced = set()   # --wrong-path check: false values lowered after being asserted again
         self.opener = None
         self.reader_counts = Counter()
@@ -444,6 +449,21 @@ class CandidateReader(_Lines):
         super().reset(stream)
         self.prev = []
         self.opener = getattr(self, 'opener', None)   # the model's last check opener: kept across a cut (it was written)
+        self._commit()
+
+    def _commit(self):
+        """The offered act was applied (a cut came): its state changes now."""
+        off, self.offered = getattr(self, 'offered', None), None
+        if off is None:
+            return
+        if off['kind'] == 'close':
+            self.closed = True
+        else:
+            self.acted.add(off['key'])
+            self.n_acts += 1
+            if off.get('silenced'):
+                self.silenced.add(off['key'])
+        self.reader_counts[f'applied: {off["what"]}'] += 1
 
     def prime(self, text):
         lines = text.split('\n')[:-1]
@@ -460,6 +480,9 @@ class CandidateReader(_Lines):
         if not new or self.qr.kind is None:
             return None
         c = self.reader_counts
+        if self.offered is not None:   # a line ended and no cut came: the offer was declined by the arbiter or voided by the driver
+            c[f'offered, not applied: {self.offered["what"]}'] += 1
+            self.offered = None
         value, why = self.cc.stated(text, self.qr, before)
         if value is None:
             if why not in ('empty', 'no candidate form for this question', 'no binding of the unknown'):
@@ -483,7 +506,7 @@ class CandidateReader(_Lines):
             if not self._two_ok(v, value):
                 c['declined: two evaluators (I9)'] += 1
                 return None
-            self.closed = True
+            self.offered = dict(kind='close', what='close')
             c['held: close'] += 1
             return Finding(self.name, i, 'close', dict(back=0, info=dict(info, act='verified candidate close')))
         if v.status != 'false' or not self.wrong_path:
@@ -496,10 +519,11 @@ class CandidateReader(_Lines):
             return None
         key = re.sub(r'\s+', '', value)
         mode = self.wrong_path
+        silence = False
         if key in self.acted:
             if mode == 'check' and key not in self.silenced:
                 # the model asserts the false value again after the check: its tokens are lowered, as `silent` does (once)
-                self.silenced.add(key)
+                silence = True
                 mode = 'silent'
             else:
                 c['declined: the same false value again after an act'] += 1
@@ -530,8 +554,7 @@ class CandidateReader(_Lines):
                 return None
             line = fact + ('\n' + WRONG_PATH_SENTENCE if mode == 'sentence' else '') + '\n'
             back, steer = i + 1 - start, (line, f'wrong path ({mode})', (v.fact or {}).get('expr') or 'candidate', fact)
-        self.acted.add(key)
-        self.n_acts += 1
+        self.offered = dict(kind='step back', key=key, silenced=silence, what=f'wrong path ({mode})')
         c[f'held: wrong path ({mode})'] += 1
         return Finding(self.name, i, 'step back', dict(back=back, steer=steer, info=dict(info, act='wrong path')))
 

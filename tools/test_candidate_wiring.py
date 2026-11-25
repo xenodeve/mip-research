@@ -39,6 +39,14 @@ def push(st, text):
     return found
 
 
+def applied(st):
+    """The driver applied the reader's act: its cut rebuilds the stream (the review of 2026-11-26, R12: a reader's state changes only
+    when its act is applied, never when the finding is handed to the arbiter)."""
+    toks = list(st.tokens)
+    st.open([])   # the text rebuilt (as after a cut), then the same text read again
+    st.open(toks)
+
+
 class VerifiedClose(unittest.TestCase):
     def test_a_true_whole_candidate_closes_at_its_line_end(self):
         r = rollout(verified_candidate_close=True)
@@ -56,6 +64,7 @@ class VerifiedClose(unittest.TestCase):
         st = stream(r, candidate=True)
         self.assertEqual(push(st, 'If so, the answer is 2632/3.\nThe answer is 877.\nThe answer is 878.\n'), [])
         self.assertEqual(len(push(st, 'So the answer is 2632/3.\n')), 1)
+        applied(st)
         self.assertEqual(push(st, 'So the answer is 2632/3.\n'), [])   # once an answer
         c = st.detectors[0].reader_counts
         self.assertEqual((c['candidates unknown'], c['candidates false'], c['declined: under a hypothesis or rejection word']), (1, 1, 1))
@@ -129,8 +138,19 @@ class WrongPath(unittest.TestCase):
         r = rollout(question=SOLVE, wrong_path='fact')
         st = stream(r, wrong_path='fact')
         self.assertEqual(len(push(st, 'So $x = 3$.\n')), 1)
+        applied(st)
         self.assertEqual(push(st, 'So $x = 3$.\n'), [])
         self.assertEqual(st.detectors[0].reader_counts['declined: the same false value again after an act'], 1)
+
+    def test_an_act_not_applied_is_offered_again(self):
+        # R12: no cut came after the finding (the arbiter declined it, or the driver voided it): the reader offers it again, and the
+        # state (the value acted on, the count of acts) has not changed
+        r = rollout(question=SOLVE, wrong_path='fact')
+        st = stream(r, wrong_path='fact')
+        self.assertEqual(len(push(st, 'So $x = 3$.\n')), 1)
+        self.assertEqual(len(push(st, 'So $x = 3$.\n')), 1)
+        c = st.detectors[0].reader_counts
+        self.assertEqual((c['offered, not applied: wrong path (fact)'], st.detectors[0].n_acts), (1, 0))
 
     def test_precedence_a_fixed_computation_is_never_named_false(self):
         # software knows the right value of a fixed computation: it steers it by its own mechanisms, C stays out (2026-11-26)

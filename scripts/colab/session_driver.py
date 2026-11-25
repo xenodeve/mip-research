@@ -57,6 +57,9 @@ CUT_WAIT_S = 150                   # the longest wait for a cut stage to end and
 #                                    (vm_stages.CUT_GRACE_S = 60 s), its watch period (5 s) and a pack, read every CUT_POLL_S; it fits
 #                                    in MARGIN_MIN, which the deadline keeps for this wait, the pulls and the stop
 MARGIN_MIN = 5                     # the deadline keeps five minutes for the last pulls and the stop
+STOP_RESERVE_S = 120               # the stop call's own bound (ColabCLI.stop): every other call must end this long before the stop is due
+DOWNLOAD_S = 900                   # ColabCLI.download's own bound; a download is started only when it can end in time (R17)
+EXEC_S = 120                       # ColabCLI.exec_file's default timeout; the client adds 30 s
 BACKOFF_S = (30, 60, 120)          # after an exec and a download both failed: try again sooner than a poll, then back to the poll
 SECRET = re.compile(r'(\.env|\.netrc|credentials|token\.json|id_rsa|id_ed25519|\.key|\.pem|\.p12)$', re.I)
 
@@ -75,9 +78,11 @@ CUT_PY = """import os
 open(os.path.join(os.environ.get('ROOT', '/content/stages'), 'CUT'), 'w').write('cut by the driver at its deadline\\n')
 print('CUT_SENT')
 """
-LAUNCH_PY = """import subprocess, sys
-# the pattern that worked on 2026-11-25 (job.py): nohup, every standard stream closed, a session of its own, no intermediate process
-subprocess.Popen(['nohup', sys.executable, '-u', '/content/vm_stages.py', '/content/plan.json', '--root', '/content/stages'],
+LAUNCH_PY = """import os, subprocess, sys
+# the pattern that worked on 2026-11-25 (job.py): nohup, every standard stream closed, a session of its own, no intermediate process;
+# SESSION_S: the seconds left to the driver's deadline when this exec was sent (R16), so the runner's own cut is not late by the uploads
+extra = ['--session-s', os.environ['SESSION_S']] if os.environ.get('SESSION_S') else []
+subprocess.Popen(['nohup', sys.executable, '-u', '/content/vm_stages.py', '/content/plan.json', '--root', '/content/stages'] + extra,
                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, cwd='/content')
 print('LAUNCHED')
 """
@@ -121,8 +126,8 @@ class ColabCLI:
             args += ['--env', f'{k}={v}']
         return self._run(args, timeout + 30)
 
-    def download(self, remote, local):
-        return self._run(['download', '-s', self.session, remote, str(local)], 900) is not None
+    def download(self, remote, local, timeout=900):
+        return self._run(['download', '-s', self.session, remote, str(local)], timeout) is not None
 
     def stop(self):
         return self._run(['stop', '-s', self.session], 120) is not None
@@ -138,10 +143,38 @@ class SessionDriver:
         self.pulled_files = {}   # stage -> the files pulled for it
         self.partial_tokens = set()
         self.end = None
+        self.stop_by = None   # R17: the VM is stopped by the deadline plus MARGIN_MIN, whatever the pulls do (units before records)
         self.t_new = self.t_stop = None
         self.rate = None
         self.unknown = 0
         self.launched = False
+
+    # ---- the calls, each bounded by the time left before the stop (R17, the review of 2026-11-26) --------------------------------------
+    def _left(self):
+        return None if self.stop_by is None else self.stop_by - STOP_RESERVE_S - self.clock()
+
+    def _download(self, remote, local):
+        """cli.download bounded by the time left before the stop: its timeout cut to that time; skipped (False) when under 30 s is
+        left, or when the client takes no timeout and its own bound (DOWNLOAD_S) does not fit."""
+        left = self._left()
+        if left is None or left >= DOWNLOAD_S:
+            return self.cli.download(remote, local)
+        if left >= 30:
+            try:
+                return self.cli.download(remote, local, timeout=int(left))
+            except TypeError:   # a client with no timeout of its own to cut
+                pass
+        self.log(f'skipped the download of {remote}: {max(0, left):.0f} s left before the stop')
+        return False
+
+    def _exec(self, path, env=None):
+        """cli.exec_file with its timeout cut to the time left before the stop; skipped (None) when under a minute is left."""
+        left = self._left()
+        timeout = EXEC_S if left is None else min(EXEC_S, int(left) - 30)
+        if timeout < 30:
+            self.log(f'skipped an exec: {max(0, left or 0):.0f} s left before the stop')
+            return None
+        return self.cli.exec_file(path, env=env, timeout=timeout) if env else self.cli.exec_file(path, timeout=timeout)
 
     # ---- reading the VM -----------------------------------------------------------------------------------------------------------
     def read_status(self):
@@ -149,7 +182,7 @@ class SessionDriver:
         tmp = Path(tempfile.mkdtemp())
         script = tmp / 'status.py'
         script.write_text(STATUS_PY, encoding='utf-8')
-        out = self.cli.exec_file(script)
+        out = self._exec(script)
         if out is not None and 'STATUS ' in out:
             try:
                 st = json.loads(out.split('STATUS ', 1)[1].split('\n', 1)[0])
@@ -157,10 +190,10 @@ class SessionDriver:
                 return (st or {}).get('stages', {}), done
             except (ValueError, IndexError):
                 pass
-        if self.cli.download('/content/stages/STATUS.json', tmp / 'STATUS.json'):
+        if self._download('/content/stages/STATUS.json', tmp / 'STATUS.json'):
             st = json.loads((tmp / 'STATUS.json').read_text(encoding='utf-8'))
             done = None
-            if self.cli.download('/content/stages/DONE', tmp / 'DONE'):
+            if self._download('/content/stages/DONE', tmp / 'DONE'):
                 done = (tmp / 'DONE').read_text(encoding='utf-8').strip() or None
             return st.get('stages', {}), done
         return None
@@ -172,10 +205,10 @@ class SessionDriver:
         files = [f'{name}.tar.gz', f'{name}.log', f'{name}.start', f'{name}.rc']
         if st.startswith('cut') or st == 'running' or not st:
             files.append(f'{name}.cut')
-        got = [f for f in files if self.cli.download(f'/content/stages/{f}', self.local / f)]
+        got = [f for f in files if self._download(f'/content/stages/{f}', self.local / f)]
         if f'{name}.tar.gz' not in got or st == 'running':
             f = f'{name}.partial.tar.gz'
-            if self.cli.download(f'/content/stages/{f}', self.local / f):
+            if self._download(f'/content/stages/{f}', self.local / f):
                 got.append(f)
         self.pulled.add(name)
         self.pulled_files[name] = got
@@ -201,7 +234,7 @@ class SessionDriver:
                 self.pull_stage(name)
         if started:
             for f in ('STATUS.json', 'DONE'):
-                self.cli.download(f'/content/stages/{f}', self.local / f)
+                self._download(f'/content/stages/{f}', self.local / f)
 
     # ---- the session --------------------------------------------------------------------------------------------------------------
     def open_vm(self):
@@ -244,25 +277,33 @@ class SessionDriver:
     def upload_all(self):
         tmp = Path(tempfile.mkdtemp())
         vm_plan = dict(stages=[{k: v for k, v in s.items() if k in ('name', 'cmd', 'out', 'env', 'budget_min')} for s in self.plan['stages']])
-        if self.end is not None:   # the runner cuts by itself at the deadline too (vm_stages.Runner.session_over)
-            vm_plan['session_s'] = round(max(0.0, self.end - self.clock()), 1)
-        (tmp / 'plan.json').write_text(json.dumps(vm_plan), encoding='utf-8')
-        files = list(self.plan.get('uploads', [])) + [[str(Path(__file__).with_name('vm_stages.py')), '/content/vm_stages.py'],
-                                                      [str(tmp / 'plan.json'), '/content/plan.json']]
+        files = list(self.plan.get('uploads', [])) + [[str(Path(__file__).with_name('vm_stages.py')), '/content/vm_stages.py']]
+        longest = 0.0
         for local, remote in files:
             if SECRET.search(Path(local).name):
                 raise SystemExit(f'refused to upload {local}: a secret by its name')
+            t0 = self.clock()
             if not self.cli.upload(local, remote):
                 return False
+            longest = max(longest, self.clock() - t0)
+        # R16 (the review of 2026-11-26): the runner counts session_s from its own start, after every upload; the plan is written
+        # last, its session_s taken now less the longest upload so far (the plan's own upload is not longer), and the launch exec
+        # sends the seconds left at that moment too (SESSION_S; the runner uses the smaller)
+        if self.end is not None:   # the runner cuts by itself at the deadline too (vm_stages.Runner.session_over)
+            vm_plan['session_s'] = round(max(0.0, self.end - self.clock() - longest), 1)
+        (tmp / 'plan.json').write_text(json.dumps(vm_plan), encoding='utf-8')
+        if not self.cli.upload(str(tmp / 'plan.json'), '/content/plan.json'):
+            return False
         (tmp / 'launch.py').write_text(LAUNCH_PY, encoding='utf-8')
-        out = self.cli.exec_file(tmp / 'launch.py')
+        env = dict(SESSION_S=str(round(max(0.0, self.end - self.clock()), 1))) if self.end is not None else None
+        out = self.cli.exec_file(tmp / 'launch.py', env=env) if env else self.cli.exec_file(tmp / 'launch.py')
         if out is not None and 'LAUNCHED' in out:
             return True
         # an exec that timed out is unknown, not failed (2026-11-26: the launch exec timed out and the VM was stopped at once): ask
         # the VM for the runner's own STATUS.json before concluding that nothing started
         self.log('the launch exec gave no answer; looking for the runner STATUS.json')
         for _ in range(3):
-            if self.cli.download('/content/stages/STATUS.json', tmp / 'STATUS.json'):
+            if self._download('/content/stages/STATUS.json', tmp / 'STATUS.json'):
                 self.log('the runner is up (STATUS.json found): the launch worked')
                 return True
             self.sleep(20)
@@ -279,6 +320,7 @@ class SessionDriver:
         rc = 1
         try:
             end = self.end = self.deadline()
+            self.stop_by = end + MARGIN_MIN * 60
             if not self.upload_all():
                 self.log('upload or launch failed: stopping the VM first; no stage is known to have started, so nothing is pulled')
                 return 1
@@ -321,11 +363,11 @@ class SessionDriver:
         pulling each stage as it ends (the cut one packed as it is)."""
         tmp = Path(tempfile.mkdtemp())
         (tmp / 'cut.py').write_text(CUT_PY, encoding='utf-8')
-        out = self.cli.exec_file(tmp / 'cut.py')
+        out = self._exec(tmp / 'cut.py')
         self.log('cut sent' if out is not None and 'CUT_SENT' in out else
                  'the cut exec gave no answer: the runner cuts by itself at session_s; waiting for it')
         t0 = self.clock()
-        while self.clock() - t0 < CUT_WAIT_S:
+        while self.clock() - t0 < CUT_WAIT_S and (self._left() is None or self._left() > 30):
             self.sleep(min(CUT_POLL_S, CUT_WAIT_S - (self.clock() - t0)))
             got = self.read_status()
             if got is None:

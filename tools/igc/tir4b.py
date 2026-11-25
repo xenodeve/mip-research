@@ -158,11 +158,37 @@ RECHECK_WORDS = {'wait', 'hmm', 'hmmm', 'verify', 'verifying', 'check', 'checkin
 SUPPRESS_BIAS = -30.0   # added to those words' logits: -inf in NoWait, a finite number that no sampled logit climbs back from
 
 
+def end_of_turn_id(tokenizer, eos=()):
+    """The token that ends an assistant turn in this tokenizer's chat template (the review of 2026-11-26, R19): the template applied
+    to a one-exchange conversation, the first special token after the assistant's text; else the tokenizer's end-of-sequence id, else
+    the first of `eos`; None when none is known (then a write by software ends with no token of its own: the engine's stop ends it)."""
+    try:
+        text = tokenizer.apply_chat_template([{'role': 'user', 'content': 'q'}, {'role': 'assistant', 'content': 'zqzq'}],
+                                             tokenize=False)
+        after = text[text.rindex('zqzq') + 4:]
+        special = set(getattr(tokenizer, 'all_special_tokens', ()) or ())
+        for tok in sorted(special, key=lambda s: after.find(s) if s in after else 10 ** 9):
+            if tok and tok in after:
+                i = tokenizer.convert_tokens_to_ids(tok)
+                if isinstance(i, int) and i != getattr(tokenizer, 'unk_token_id', None):
+                    return i
+                break
+    except Exception:   # noqa: BLE001 - no chat template, or one this reading does not take
+        pass
+    e = getattr(tokenizer, 'eos_token_id', None)
+    if isinstance(e, int):
+        return e
+    return next(iter(sorted(x for x in eos if isinstance(x, int))), None)
+
+
 class Ids:
     """The special tokens of the 4B's tokenizer, looked up, never carried over from the Flash-Next pack."""
     def __init__(self, tokenizer, eos):
         self.think_close = tokenizer.convert_tokens_to_ids('</think>')
-        self.ends = {tokenizer.convert_tokens_to_ids('<|im_end|>'), *eos}
+        self.end_of_turn = end_of_turn_id(tokenizer, eos)   # R19: read from the chat template in hand, not named
+        self.ends = {tokenizer.convert_tokens_to_ids('<|im_end|>'), *eos} - {None}
+        if self.end_of_turn is not None:
+            self.ends.add(self.end_of_turn)
         lines = [tokenizer.encode(s, add_special_tokens=False) for s in ('\n', '\n\n')]
         self.lines = {t[0] for t in lines if len(t) == 1}
         self.fence = {i for i in range(len(tokenizer)) if '```' in tokenizer.decode([i])}
@@ -1871,18 +1897,29 @@ class Rollout:
             return None
         return got
 
-    def final_write_ok(self, mechanism, expr, value, how='value'):
+    def final_write_ok(self, mechanism, expr, value, how='value', candidate=None):
         """Every value software writes into a final answer goes through the second evaluator (tools/igc/second_eval.py), always
         (not only under --two-evaluators): written only when the two agree; a value the second evaluator does not read is not written
-        (the withdrawn-items review, 2026-11-26: --exact-answer and --verified-close were not guarded). A refusal is counted and
-        recorded as an event `two evaluators refused`."""
-        from tools.igc.second_eval import confirm
+        (the withdrawn-items review, 2026-11-26: --exact-answer and --verified-close were not guarded). And since the review of
+        2026-11-26 (R5) the second evaluator also reads the question's own text by its own path: the value of a fixed computation
+        against second_eval.read_question (how 'value'), a candidate against the question's own equations (how 'equation',
+        `candidate` the value written); a question it does not read refuses the write. A refusal is counted and recorded as an event
+        `two evaluators refused`."""
+        from tools.igc.second_eval import confirm, confirm_question, confirm_question_equations
         verdict, detail = confirm(expr, value, how)
+        if verdict == 'agree':
+            q = (self.row or {}).get('question') or ''
+            if how == 'equation':
+                verdict, detail = confirm_question_equations(q, candidate) if candidate is not None else ('not read', 'no candidate')
+            elif how == 'value':
+                verdict, detail = confirm_question(q, value)
+            else:
+                verdict, detail = 'not read', f'the question is not read for `{how}`'
         if verdict == 'agree':
             self.count(mechanism, 'final write: the second evaluator agrees')
             return True
         self.count(mechanism, 'declined: final write, the second evaluator ' + ('differs' if verdict == 'differ' else 'does not read it'))
-        self.events.append(dict(kind='two evaluators refused', by=mechanism, at=len(self.out), policy='final write', verdict=verdict,
+        self.events.append(dict(kind='two evaluators refused', by=mechanism, at=len(getattr(self, 'out', ())), policy='final write', verdict=verdict,
                                 read=str(expr)[:200], refused=str(value)[:200], second=str(detail)[:200]))
         return False
 
@@ -1891,7 +1928,10 @@ class Rollout:
         sub-label, the end of turn, done."""
         self.inject(text, kind)
         self.events[-1].update(via=via, sub=sub, expr=str(expr)[:200], value=value, **more)
-        self.out.append(self.tok.convert_tokens_to_ids('<|im_end|>'))
+        ids = getattr(self, 'ids', None)
+        end = getattr(ids, 'end_of_turn', None) if ids is not None else end_of_turn_id(self.tok)
+        if end is not None:   # R19: the end of turn of the template in hand; none known: the answer ends without one
+            self.out.append(end)
         self.done('stop')
 
     def verified_write_checks(self, value):
@@ -2073,7 +2113,8 @@ class Rollout:
                 # when the second evaluator agrees on every check; otherwise the thinking stays closed and the model answers
                 value = str(act.info['value']).strip().strip('$').strip()
                 checks = self.verified_write_checks(value)
-                if checks is not None and all(self.final_write_ok('system route (b)', e, v, how) for e, v, how in checks):
+                if checks is not None and all(self.final_write_ok('system route (b)', e, v, how, candidate=value)
+                                              for e, v, how in checks):
                     self.write_final(f'The final answer is $\\boxed{{{value}}}$.', 'verified close', value=value,
                                      sub='model_verified_value', via='route')
                 else:
@@ -3106,7 +3147,6 @@ def run(args):
             done = [r for r in rollouts if r.finish]
             if len(done) == written[0] or (not last and time.monotonic() - written[1] < 30):
                 return
-            written[0], written[1] = len(done), time.monotonic()
             records = kept + [r.record(right) for r in done]
             if getattr(args, 'exact_score', False):
                 add_exact(records, not args.no_think)
@@ -3116,6 +3156,9 @@ def run(args):
                     [line + '\n' for line in kept_ids] +
                     [json.dumps(dict(id=r.row['id'], sample=r.sample, prompt_ids=r.prompt, out_ids=r.out, spans=r.spans)) + '\n'
                      for r in done]))
+            # the count only after the files are written (the review of 2026-11-26, R15): a SIGTERM inside the writes re-enters
+            # save(last=True) on the same thread (the lock is an RLock) and, seeing the count unchanged, writes them whole itself
+            written[0], written[1] = len(done), time.monotonic()
             print(f'{len(done)}/{len(rollouts)} done, {sum(x["right"] for x in records)} right, {round(time.monotonic() - began)} s', flush=True)
 
     def report_body(records, extra_report, seal=None):
