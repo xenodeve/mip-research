@@ -143,7 +143,7 @@ it.
 
 | Detector | Statement | L4 B: caught / should | PC B: caught / should | Delay (med) | Fires on stretches the model left (right answers) | Tokens after its fire, upper bound |
 |---|---|---|---|---|---|---|
-| `no_new_fact` (k = 2) | a line written the third time in a stretch with no new fact | 36/36 (19 q) | 48/49 (9 q) | 13-57 tokens | L4 687 fires, 40 right answers / 22 q; PC 913, 62 right / 12 q | 45,685; 54,373 |
+| `no_new_fact` (k = 2) | a line written the third time in a stretch with no new fact | 36/36 (19 q) | 48/49 (9 q) | 6-57 tokens | L4 687 fires, 40 right answers / 22 q; PC 913, 62 right / 12 q | 45,685; 54,373 |
 | `recheck_true` (k = 2) | an equation software evaluates true, written the third time with nothing new | A 14/16 | A 8/9 | 172-284 | L4 40 fires, 14 right / 11 q; PC 39, 19 right / 8 q | 10,039; 6,128 |
 | `algorithm_end` | a long division's partial dividend back past its digits; a trial division past the square root | 0/36 | 0/49 | - | L4 13 (9 right); PC 9 (5 right) | 0 |
 | `token_run` (8 rounds) | a back-to-back cycle in one line | 0 (no run left open in B) | 0 | (half A, PC: E 2/3, med 77) | 0 | 0 |
@@ -156,9 +156,9 @@ fork test: what the model writes after an act is unknown, and on stretches it le
 - `copy_run`: both fires read (`forks/3c_treat dm_simplify_surd-3480#0`, an enumeration `If the third term was +2k*sqrt(108)`, written a
   second time; `dev1/b dm_simplify_surd-9937#0`, `Wait, what if the term is ...` written 5+ times). Both are real loops that the model
   left and then answered right.
-- `algorithm_end`: 19 of 20 read (1 has no stored ids). 3 are right reads: a trial division truly past the square root (`191 / 17`,
-  `157 / 13`, `176951 / 421 ... 449`). 16 are **misreads**: a simplification or a long division's partial steps (`2160 / 54`,
-  `795 / 159`, `7912 / 989`) read as a trial. The trial part reads any `N / d` with increasing d; the algorithm's own definition
+- `algorithm_end`: 20 fire-episode pairs are 15 distinct fires; 14 read (1 has no stored ids). 3 are right reads (3 q): a trial
+  division truly past the square root (`191 / 17`, `157 / 13`, `176951 / 421 ... 449`). 11 are **misreads** (8 q): a simplification
+  or a long division's partial steps (`2160 / 54`, `795 / 159`, `7912 / 989`) read as a trial. The trial part reads any `N / d` with increasing d; the algorithm's own definition
   (consecutive primes as divisors) is the fix. It is to be written from that statement and measured on rows this study did not read.
   As built, `algorithm_end` fails.
 - `recheck_true`: 10 of 71 read at random. All 10 are right reads (a true equation such as `1/121 * (-44) = -4/11` or `168/60 = 2.8`
@@ -342,9 +342,9 @@ loop ออกจากช่วงที่ model ออกเองได้**
 
 ## 6. ตัวตรวจแบบนับอย่างเดียวของการศึกษานี้ (ครึ่ง B)
 
-- `no_new_fact`: จับได้ 36/36 และ 48/49 ช้าเพียง 13-57 token แต่ทำงานบนช่วงที่ model ออกเองในคำตอบถูก 40 และ 62 ข้อ
+- `no_new_fact`: จับได้ 36/36 และ 48/49 ช้าเพียง 6-57 token แต่ทำงานบนช่วงที่ model ออกเองในคำตอบถูก 40 และ 62 ข้อ
 - `recheck_true`: จับ A ได้ 14/16 และ 8/9 ค่ามัธยฐาน 172-284 token และทำงานบนช่วงที่ออกเองในคำตอบถูก 14 และ 19 ข้อ
-- `algorithm_end`: จับได้ 0 อ่านแล้ว 19 ครั้ง ถูก 3 และ**อ่านผิด 16** (การทอนเศษส่วนหรือขั้นของการหารยาวถูกอ่านเป็นการลองหาร)
+- `algorithm_end`: จับได้ 0 อ่านแล้ว 14 ครั้ง (fire ที่ไม่ซ้ำ) ถูก 3 (3 โจทย์) และ**อ่านผิด 11** (8 โจทย์) (การทอนเศษส่วนหรือขั้นของการหารยาวถูกอ่านเป็นการลองหาร)
   สิ่งที่ต้องแก้คือใช้นิยามของอัลกอริทึมเอง (ตัวหารเป็นจำนวนเฉพาะที่เรียงติดกัน) เขียนจากนิยามแล้ววัดบนแถวที่การศึกษานี้ยังไม่ได้อ่าน
 - `token_run`: ไม่มีกรณีในครึ่ง B ในครึ่ง A จับ run ที่ยาวไม่จบได้ 2/3 ค่ามัธยฐาน 77 token
 - `copy_run`: จับได้น้อย ช้า 600-2,900 token และทำงานบนช่วงที่ออกเองในคำตอบถูก 2 ครั้ง อ่านแล้วทั้งสองเป็น loop จริงที่ model ออกเอง
