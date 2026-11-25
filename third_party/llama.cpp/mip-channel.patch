@@ -42,7 +42,7 @@ index 000000000..e4db19fe5
 @@ -0,0 +1,602 @@
 +// MIP token channel shim: see mip-channel.h. One loopback connection per server process, one JSON object a line.
 +//   service -> shim: {"t":"hello","triggers":[ids],"think_close":id}   {"t":"plan","slot":k,"seq":n,"dag":{"edges":[[[tok,node],..],..],"end":e}|null,"after_ban":[ids]}
-+//   shim -> service: {"t":"open","mip_id":s,"slot":k,"prompt":[ids]}   {"t":"tok","slot":k,"id":tok}   {"t":"ask","slot":k,"seq":n}
++//   shim -> service: {"t":"open","mip_id":s,"slot":k,"n_prompt":n}   {"t":"tok","slot":k,"id":tok}   {"t":"ask","slot":k,"seq":n}
 +// A plan is applied by the shim alone: at each sample only the tokens on an edge out of the current node keep their logits (the rest are
 +// set to -inf), so the model chooses among the tokenizations of the value; at the end the after_ban ids are banned for one sample.
 +// Added 2026-11-25 (mip-research third_party/llama.cpp/README.md, "Protocol"):
@@ -515,7 +515,7 @@ index 000000000..e4db19fe5
 +    }
 +    if (!sh.opened) {
 +        sh.opened = true;
-+        send_line({ { "t", "open" }, { "mip_id", sh.mip_id }, { "slot", sh.slot }, { "prompt", sh.prompt }, { "probs", sh.probs_k },
++        send_line({ { "t", "open" }, { "mip_id", sh.mip_id }, { "slot", sh.slot }, { "n_prompt", sh.prompt.size() }, { "probs", sh.probs_k },
 +                    { "caps", json::array({ "bias", "dag_bias" }) } });
 +        sh.prompt.clear();
 +        sh.pending = 0;

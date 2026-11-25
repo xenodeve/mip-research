@@ -126,10 +126,12 @@ class Shim:
         self.salt = int(hashlib.sha256(mip_id.encode()).hexdigest()[:8], 16)
         self.seq, self.pending, self.active, self.node, self.ban_now = 0, 0, False, 0, False
         self.plan, self.think_closed = None, False
-        # FAKE_OPEN_NO_PROMPT=1 (a measurement, channel_timing.py): the open without its prompt, which the service does not read; it
-        # tells the cost of a long open message from the rest of a seq 0 plan's wait
-        sent_prompt = [] if os.environ.get('FAKE_OPEN_NO_PROMPT') else prompt
-        ch.send(dict(t='open', mip_id=mip_id, slot=slot, prompt=sent_prompt, probs=probs, caps=['bias', 'dag_bias']))
+        # the open names the prompt's length, as the patch does since 2026-11-25; FAKE_OPEN_PROMPT=1 sends the prompt itself, as the
+        # shim did before (a measurement, channel_timing.py: the long open held back every request's first plan)
+        if os.environ.get('FAKE_OPEN_PROMPT'):
+            ch.send(dict(t='open', mip_id=mip_id, slot=slot, prompt=prompt, probs=probs, caps=['bias', 'dag_bias']))
+        else:
+            ch.send(dict(t='open', mip_id=mip_id, slot=slot, n_prompt=len(prompt), probs=probs, caps=['bias', 'dag_bias']))
         ch.send(dict(t='ask', slot=slot, seq=0))
 
     def apply(self, want):
