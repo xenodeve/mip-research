@@ -1067,6 +1067,7 @@ class Rollout:
             self.tracker = CandidateAnswerTracker()
         else:
             self.tracker = None
+        self.algo_tracker = None   # --algorithm-track: the stream reader's algorithm_track.Tracker (stream_readers.TrackerReader)
 
     def bias(self):
         """{token id: logit added} for the request now asked, or None. --logit-value: software's next token, the model writes the value itself.

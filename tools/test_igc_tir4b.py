@@ -1725,5 +1725,22 @@ class ChannelSteersQuestionWords(unittest.TestCase):
         self.assertTrue(ev[0].get('long'))
 
 
+class AlgorithmTrackWithLoopClose(unittest.TestCase):
+    """The 2026-11-25 L4 smoke (exit 1 at ~8 min): --algorithm-track's stream reader set its algorithm_track.Tracker on the rollout as
+    `tracker`, the name the driver keeps for --candidate-close's CandidateAnswerTracker; the first thinking loop under --loop-close read
+    `self.tracker.has_live_candidate()` on it and raised AttributeError in the answer's thread, which ended the run."""
+    def test_a_thinking_loop_closes_with_the_tracker_reader_on(self):
+        from tools.igc.stream_detect import Stream
+        from tools.igc.stream_readers import readers
+        r = rollout(loop_close=True, channel=True, algorithm_track=True)
+        Stream(IDS.lines, IDS.think_close, readers(r, closed=True, track=True), decode=TOK.decode).open([])
+        self.assertIsNone(r.tracker)   # the driver's candidate tracker: --candidate-close is off
+        self.assertIsNotNone(r.algo_tracker)
+        r.take(TOK.encode('Let me check 91 again.\n'))
+        r.on_loop()
+        self.assertIn('loop close', kinds(r))
+        self.assertEqual(r.phase, 'answer')
+
+
 if __name__ == '__main__':
     unittest.main()
