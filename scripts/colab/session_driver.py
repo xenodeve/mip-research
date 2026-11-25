@@ -18,7 +18,11 @@ What the L4 session of 2026-11-25 taught (each line a fix):
   too (two status execs failed in a row and the VM sat 10 minutes idle after its job had ended);
 - a hard deadline, min(max_minutes, max_cu / the rate `colab usage` shows while the VM is active, less a margin): past it the driver
   pulls what exists and stops the VM;
-- `colab new` answering "Service Unavailable" opens no VM and costs nothing: it is retried (NEW_TRIES, NEW_WAIT_S apart);
+- `colab new` answering "Service Unavailable" opens no VM and costs nothing: it is retried NEW_WAIT_S apart until the plan's
+  `new_wait_total_s` (default 1200 s, wall clock from the first try, the time of the calls included) has passed;
+- before any VM is opened every local file the plan uploads must exist and be non-empty (exit 3 with the list, no VM); after a failed
+  upload or launch the VM is stopped at once (nothing started on it, nothing to pull), and a stage that has no start marker (its state
+  never seen as started) is never pulled;
 - at the end: the rate, the minutes, the units, the tokens of every pulled report.json, and units per million generated tokens
   (all in, and generation only when the plan marks its setup stage).
 
@@ -34,7 +38,8 @@ import tempfile
 import time
 from pathlib import Path
 
-NEW_TRIES, NEW_WAIT_S = 6, 300     # an L4 that is not to be had: six tries five minutes apart, then give up (no VM, no units)
+NEW_WAIT_S = 300                   # an L4 that is not to be had: another try every five minutes, until the plan's `new_wait_total_s` ends
+NEW_WAIT_TOTAL_S = 1200            # default of `new_wait_total_s`: wall clock from the first try, including the `colab new` calls themselves
 MARGIN_MIN = 5                     # the deadline keeps five minutes for the last pulls and the stop
 BACKOFF_S = (30, 60, 120)          # after an exec and a download both failed: try again sooner than a poll, then back to the poll
 SECRET = re.compile(r'(\.env|\.netrc|credentials|token\.json|id_rsa|id_ed25519|\.key|\.pem|\.p12)$', re.I)
@@ -110,6 +115,7 @@ class SessionDriver:
         self.t_new = self.t_stop = None
         self.rate = None
         self.unknown = 0
+        self.launched = False
 
     # ---- reading the VM -----------------------------------------------------------------------------------------------------------
     def read_status(self):
@@ -139,27 +145,50 @@ class SessionDriver:
         self.pulled.add(name)
         self.log(f'pulled stage {name}')
 
+    def started(self, name):
+        """True when the stage's state was seen as running, passed or failed (so its `<name>.start` marker exists on the VM)."""
+        st = str(self.state.get(name, ''))
+        return st == 'running' or st == 'passed' or st.startswith('failed')
+
     def pull_what_exists(self):
+        started = [n for n in self.stages if self.started(n)]
+        if not self.state and self.launched:   # launched, but no status was ever read: try every stage
+            started = list(self.stages)
         for name in self.stages:
-            if name not in self.pulled:
+            if name not in self.pulled and name in started:
                 self.pull_stage(name)
-        for f in ('STATUS.json', 'DONE'):
-            self.cli.download(f'/content/stages/{f}', self.local / f)
+        if started:
+            for f in ('STATUS.json', 'DONE'):
+                self.cli.download(f'/content/stages/{f}', self.local / f)
 
     # ---- the session --------------------------------------------------------------------------------------------------------------
     def open_vm(self):
         before = self.cli.usage()
         self.log(f'usage before: {before}')
         self.balance_before = (before or {}).get('balance')
-        for k in range(NEW_TRIES):
+        total = float(self.plan.get('new_wait_total_s', NEW_WAIT_TOTAL_S))
+        t0, k = self.clock(), 0
+        while True:
+            k += 1
             if self.cli.new(self.plan.get('gpu', 'L4')):
                 self.t_new = self.clock()
                 return True
             self.cli.stop()   # nothing to stop when no VM was assigned; harmless
-            if k + 1 < NEW_TRIES:
-                self.log(f'no VM (try {k + 1} of {NEW_TRIES}); again in {NEW_WAIT_S} s')
-                self.sleep(NEW_WAIT_S)
-        return False
+            left = total - (self.clock() - t0)
+            if left <= 0:
+                self.log(f'no VM after {k} tries and {total - left:.0f} s (limit {total:.0f} s)')
+                return False
+            self.log(f'no VM (try {k}); again in {min(NEW_WAIT_S, left):.0f} s ({left:.0f} s of {total:.0f} s left)')
+            self.sleep(min(NEW_WAIT_S, left))
+
+    def missing_uploads(self):
+        """The plan's local upload files that do not exist or are empty."""
+        bad = []
+        for local, _ in self.plan.get('uploads', []):
+            p = Path(local)
+            if not p.is_file() or p.stat().st_size == 0:
+                bad.append(str(local))
+        return bad
 
     def deadline(self):
         u = self.cli.usage() or {}
@@ -186,6 +215,10 @@ class SessionDriver:
         return out is not None and 'LAUNCHED' in out
 
     def run(self):
+        bad = self.missing_uploads()
+        if bad:
+            self.log('REFUSED: local files to upload missing or empty, no VM opened: ' + ', '.join(bad))
+            return 3
         if not self.open_vm():
             self.log('no VM was assigned: nothing ran, nothing to stop')
             return 2
@@ -193,8 +226,9 @@ class SessionDriver:
         try:
             end = self.deadline()
             if not self.upload_all():
-                self.log('upload or launch failed')
+                self.log('upload or launch failed: stopping the VM first; no stage is known to have started, so nothing is pulled')
                 return 1
+            self.launched = True
             poll = float(self.plan.get('poll_s', 120))
             while True:
                 got = self.read_status()

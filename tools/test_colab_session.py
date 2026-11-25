@@ -30,10 +30,12 @@ class Clock:
 class FakeVM:
     """The VM as the driver sees it: stages that end at given times, an exec that fails when told to, files the downloads read."""
 
-    def __init__(self, clock, stages, exec_fails=(), download_fails=False, new_fails=0, rate=2.33):
+    def __init__(self, clock, stages, exec_fails=(), download_fails=False, new_fails=0, rate=2.33, upload_ok=True, new_cost_s=0):
         self.clock, self.stages = clock, stages           # stages: [(name, end time after the launch, rc)]
         self.exec_fails, self.download_fails = set(exec_fails), download_fails
         self.new_fails, self.rate = new_fails, rate
+        self.upload_ok, self.new_cost_s = upload_ok, new_cost_s
+        self.stop_log = []
         self.launched = self.stopped = None
         self.execs = self.news = 0
         self.uploads, self.downloads = [], []
@@ -61,11 +63,12 @@ class FakeVM:
 
     def new(self, gpu):
         self.news += 1
+        self.clock.t += self.new_cost_s
         return self.news > self.new_fails
 
     def upload(self, local, remote):
         self.uploads.append(remote)
-        return True
+        return self.upload_ok
 
     def exec_file(self, path, env=None, timeout=120):
         self.execs += 1
@@ -95,6 +98,7 @@ class FakeVM:
         return True
 
     def stop(self):
+        self.stop_log.append((self.clock.t, len(self.downloads)))
         if self.launched is not None or self.news > self.new_fails:
             self.stopped = self.clock.t
         return True
@@ -156,6 +160,54 @@ class Driver(unittest.TestCase):
             driver(vm, clock, uploads=[[str(env), '/content/.env']]).run()
         self.assertNotIn('/content/.env', vm.uploads)
         self.assertIsNotNone(vm.stopped)   # the VM is stopped all the same
+
+    def test_a_missing_or_empty_upload_opens_no_vm(self):
+        clock = Clock()
+        vm = FakeVM(clock, [('smoke', 300, 0)])
+        d = Path(tempfile.mkdtemp())
+        empty = d / 'empty.jsonl'
+        empty.write_text('', encoding='utf-8')
+        ok = d / 'ok.jsonl'
+        ok.write_text('{}', encoding='utf-8')
+        logs = []
+        drv = driver(vm, clock, uploads=[[str(ok), '/content/ok'], [str(d / 'gone.jsonl'), '/content/gone'], [str(empty), '/content/e']])
+        drv.log = logs.append
+        self.assertEqual(drv.run(), 3)
+        self.assertEqual(vm.news, 0)
+        self.assertIn('gone.jsonl', logs[0])
+        self.assertIn('empty.jsonl', logs[0])
+        self.assertNotIn('ok.jsonl', logs[0])
+
+    def test_a_failed_upload_stops_the_vm_and_pulls_nothing(self):
+        clock = Clock()
+        vm = FakeVM(clock, [('smoke', 300, 0)], upload_ok=False)
+        f = Path(tempfile.mkdtemp()) / 'a.txt'
+        f.write_text('x', encoding='utf-8')
+        self.assertEqual(driver(vm, clock, uploads=[[str(f), '/content/a.txt']]).run(), 1)
+        self.assertIsNotNone(vm.stopped)
+        self.assertEqual(vm.downloads, [])   # no stage started: nothing asked of the VM
+
+    def test_a_stage_that_never_started_is_not_pulled(self):
+        clock = Clock()
+        vm = FakeVM(clock, [('smoke', 300, 1), ('look', 2000, 0)])
+        driver(vm, clock).run()
+        names = {Path(r).name for _, r in vm.downloads}
+        self.assertIn('smoke.tar.gz', names)
+        self.assertFalse(any(n.startswith('look') for n in names))
+
+    def test_the_wait_for_a_card_is_one_wall_clock_number(self):
+        clock = Clock()
+        vm = FakeVM(clock, [('smoke', 300, 0)], new_fails=10 ** 6, new_cost_s=170)
+        t0 = clock.t
+        self.assertEqual(driver(vm, clock, new_wait_total_s=3600).run(), 2)
+        self.assertGreaterEqual(clock.t - t0, 3600)
+        self.assertLess(clock.t - t0, 3600 + 170 + 5)   # the last try may start just inside the limit, none after it
+        clock2 = Clock()
+        vm2 = FakeVM(clock2, [('smoke', 300, 0)], new_fails=10 ** 6, new_cost_s=170)
+        t1 = clock2.t
+        driver(vm2, clock2).run()                      # default 1200 s
+        self.assertGreaterEqual(clock2.t - t1, 1200)
+        self.assertLess(clock2.t - t1, 1200 + 170 + 5)
 
     def test_summary_counts_units_per_million_tokens(self):
         clock = Clock()
