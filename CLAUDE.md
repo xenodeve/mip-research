@@ -33,12 +33,14 @@ The rules agents miss most, all in full in `AGENTS.md`:
    is withdrawn (ERRATA MR-35 to MR-37).
    **A fixed computation is software's** (2026-11-12): a question that is one fixed computation in symbols is computed by software and
    steered into the thinking; the model still writes the final answer. **Steer only in the thinking, never in the final answer, no
-   hints:** MIP steers the token probabilities of values it computes, never the reasoning (token channel design, 2026-11-12).
+   hints:** MIP steers the token probabilities of values it computes, never the reasoning (token channel design, 2026-11-12). A code
+   block forced open with a sentence is a hint, outside the General Style arm, kept as a profile option (developer, 2026-11-25).
    **A false step in the thinking is stepped back and steered** (2026-11-25): where software's check of a line is exact and the line
    is false, MIP goes back to before the wrong value and steers the right one, in the thinking only, every act counted and checked
    again. **A repeating decimal's notation is a value software computes** (2026-11-25), steered like any other, not a hint.
    **Three classes of answer, never pooled** (2026-11-25): the model's own; guided by software (the model wrote the answer, its value
-   was steered or put in the thinking); written by software (software chose the final value). A gain is stated per class.
+   was steered or put in the thinking); written by software (software chose the final value). A gain is stated per class. An answer
+   whose value came from a run of the model's own program is guided by software (developer, 2026-11-25).
    **Fix the case the structure allows, never the test set** (2026-11-11): a test set is only a magnifying glass for cases that can
    occur; state the case without the set's wording, build the detector from that statement, test it on wordings and sets it was not
    written from, count distinct questions, and measure on rows it was not built from ([failures](docs/failures.md)).
