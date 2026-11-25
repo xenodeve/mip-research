@@ -59,7 +59,10 @@ The rules agents miss most, all in full in `AGENTS.md`:
    the model writes the program); a candidate software's exact check verifies may close the thinking (the model's own value); a
    candidate or line proved false by an exact check may be stepped back and named false in the thinking with its reason, a fact
    software computed and checks again (the failing condition or the first false line, with its values), never a method, never the
-   right value; this amends "no inserted notes" for that one case, reported as its own arm until the developer says.
+   right value; this amends "no inserted notes" for that one case; where the right value is known it is steered as before. **Software together
+   with reasoning of a human kind** (2026-11-26): an intervention in the thinking that rests on an exact computation or check is
+   inside MIP's aim; never in the final answer, never on "unknown", no method named; the first measurement of a new intervention
+   reports it as its own arm (a variant that turns a right answer wrong is not adopted).
    **Three classes of answer, never pooled** (2026-11-25): the model's own; guided by software (the model wrote the answer, its value
    was steered or put in the thinking); written by software (software chose the final value). A gain is stated per class. An answer
    whose value came from a run of the model's own program is guided by software (developer, 2026-11-25).

@@ -107,9 +107,21 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   the reason. The reason is always a fact software computed and can check again: the question's condition that fails, with both
   sides' values, or the first false line with its two values. The line never names a method and never states the right value.
   Only where the check is exact (never on "unknown", never where the notation has two readings); every such line is counted and
-  its facts checked again independently. **This amends "No inserted notes or invitations" for this one case.** Its answers are
-  reported as their own arm until the developer says whether they belong to the General Style arm.
+  its facts checked again independently. **This amends "No inserted notes or invitations" for this one case.** The developer ruled
+  (2026-11-26) that it belongs to MIP's approach (next bullet); in the first measurement of each variant (silent, the fact alone,
+  the fact with the sentence) its answers are still reported as their own arm beside the arm without it, so its effect can be told
+  apart: a variant that turns a right answer wrong is not adopted; if the fact alone does as well as the fact with the sentence,
+  the fact alone is the General Style's and the sentence a profile option; otherwise the sentence is adopted with it, every use
+  counted. Where software knows the right value, it steers that value as before; the line that names a path false is for where
+  software knows only that the value is false.
   Each of the three is still a mechanism under the usual gates (simulation, fork test, per class); master plan G11-G13.
+- **Software together with reasoning of a human kind** (developer, 2026-11-26: "the goal is software plus the reasoning of a human
+  kind that an LLM can do; so work where software can intervene during the thinking, so that the thinking goes the right way,
+  counts as allowed"). An intervention in the thinking that rests on something software computed or checked exactly (a value, a
+  verified candidate, a path proved false with its reason, the moment to open the Sandbox) is inside MIP's aim. What does not
+  change: software acts only in the thinking and never writes the final answer; it never acts on "unknown" or on a notation with
+  two readings; it does not name a method or advise beyond what its check shows; every act is counted, its facts checked again
+  independently, and its answers reported by class.
 - **The CUDAMathBackend is MIP's main computer, the Python MathBackend the reference and fallback, developed beside it** (the developer,
   2026-11-12: so MIP's work does not take the CPU the developer uses). Runs set `MIP_EXPR_DEVICE=cuda`; a new operation is built in
   Python first, as the reference the CUDA path must match byte for byte ([compute](docs/compute.md#cudamathbackend)).
