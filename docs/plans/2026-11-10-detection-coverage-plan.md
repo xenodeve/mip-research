@@ -95,7 +95,7 @@ three is the gap that let the question reader drop out unnoticed.
 | Detector | Acts / arms | Condition (its cases) | Runs on | Status in round 9's General arm | Today | Gap and scope | Next |
 |---|---|---|---|---|---|---|---|
 | `=` reader + MathBackend reader | acts | E1 | tir4b | **on** | 98 % of 31,961 points put | `\approx`, `\equiv` and words are not stops | split the 621 misses by cause; stop at `\approx` / `\equiv` (5) |
-| Question reader (`--question-value`) | acts | E4: a question that states one computation | tir4b | **queued, slot 1** (no reason recorded for off) | 30 / 120 frozen9, all gold | 5 DeepMind module forms and LaTeX expressions it does not read | on, on development rows; widen (5) |
+| Question reader (`--question-value`) | acts | E4: a question that states one computation | tir4b | **on** as `--question-line` in the stack (closed 2026-11-26; was queued, slot 1, with no reason recorded for off) | 30 / 120 frozen9, all gold | 5 DeepMind module forms and LaTeX expressions it does not read | on, on development rows; widen (5) |
 | Hand-value check (`--check-hand`) | acts | E5, and E2 after the line | tir4b | **queued, slot 2, after the gate** | 334 flags, 0 corrected; 51 / 64 real | 12 / 64 false: carry notation, chain split | fix both with tests, re-read, then on |
 | Loop shapes (repeat, counting, line-back, V7, shape cap, cover cap) | acts (close) | E6 | tir4b | **on** | replay 0 of 915 / 1,078 right touched | shape only, not kind | with the kind classifier |
 | Loop kind classifier (decide layer v1) | acts (settle) | E6 by kind | tir4b, offline | **queued** (settle probes running) | 55 / 69 | 8 misses fall back to close | per-kind pairing from the probes |

@@ -263,7 +263,7 @@ Detail: [Detection](detect.md), [detection coverage plan](plans/2026-11-10-detec
 
 | # | Pattern | Example / seen | Fix | Tested | Status |
 |---|---|---|---|---|---|
-| D1 | Question reader off in round 9, no reason recorded | it reads 30 of 120 frozen9 questions, all equal to gold (4B NVFP4 · PC layer) | turn it on (coverage plan slot 1); `read_exact` widened it (P5) | reader check 84/84 | fix planned |
+| D1 | Question reader off in round 9, no reason recorded | it reads 30 of 120 frozen9 questions, all equal to gold (4B NVFP4 · PC layer) | turn it on (coverage plan slot 1); `read_exact` widened it (P5) | reader check 84/84 | closed 2026-11-26, superseded: the question reader is on as `--question-line` in the stack (`scripts/colab/smoke_l4.py` STACK; withdrawn-items review) |
 | D2 | The `=` reader leaves points to the model, cause not split | 331 + 290 of 14,609 + 17,352 points not put (98 % put) | split the 621 by cause (echo skips, join holds, unread forms) | no | fix planned |
 | D3 | No stop at `\approx` or `\equiv` | 116 of the 334 hand values `--check-hand` calls wrong sit on such lines (37 `\equiv` + 79 `\approx`) | stop at both (detection side of P11) | no | fix planned |
 | D4 | Forms the reader cannot read | H3: 1,052 of 31,996 (unbalanced tails 342, roots 95, `...` decimals 89, huge powers 87 by design, fractions 70, spaced factors 52, fractional powers 52, pi in degrees 52) | none named | — | open |
@@ -481,7 +481,7 @@ settle probe: บรรทัด settle อย่างเดียวหยุ�
 
 | หมวด | ข้อ | ที่ยังเปิดหรือรอแก้ |
 |---|---|---|
-| **Detection** (หาตำแหน่งการคำนวณ) | D1-D18 | ตัวอ่านโจทย์ยังไม่ได้เปิดใน General (D1), 621 จุดที่ไม่ได้ใส่ค่ายังไม่ได้แยกสาเหตุ (D2), ไม่หยุดที่ `\approx`/`\equiv` (D3), รูปที่ยังอ่านไม่ได้ 1,052 จุด (D4), ชื่อตัวแปรเป็นตัวถูกดำเนินการแล้วรันค้าง (D14), `--check-hand` ยังเตือนผิดเรื่องตัวทดกับการแยกสาย (D16), สัญญาณแฝงจับค่าผิดได้ไม่ดี (D17) |
+| **Detection** (หาตำแหน่งการคำนวณ) | D1-D18 | ตัวอ่านโจทย์เปิดแล้วเป็น `--question-line` (D1 ปิด 2026-11-26), 621 จุดที่ไม่ได้ใส่ค่ายังไม่ได้แยกสาเหตุ (D2), ไม่หยุดที่ `\approx`/`\equiv` (D3), รูปที่ยังอ่านไม่ได้ 1,052 จุด (D4), ชื่อตัวแปรเป็นตัวถูกดำเนินการแล้วรันค้าง (D14), `--check-hand` ยังเตือนผิดเรื่องตัวทดกับการแยกสาย (D16), สัญญาณแฝงจับค่าผิดได้ไม่ดี (D17) |
 | **Inject** (ใส่ค่าและคำบอก) | I1-I17 | โมเดลเขียน `(exact)` ต่อท้ายค่าผิดของตัวเอง (I3), `stop checking` และการปิดครั้งที่สามตัดงานกลางทาง (I7, I8), โมเดลทำการแก้ไขซ้ำด้วยมือ (I11), คำพูดอย่างเดียวหยุด loop ไม่ได้ (I15), V7 ปิดข้อถูกเร็วเกินไป 2 ข้อ (I17) |
 | **Compute** (คำนวณค่า) | C1-C5 | op ที่ไม่มีงบเวลา (C2), เส้นทางของ engine ยังไม่มีการตรวจค่า (C4) |
 | **Sandbox** | S1-S17 | โมเดลไม่เปิดบล็อกเอง (S1), เรียกเครื่องมือหลังคิดจบแล้ว (S2), `print(` ที่บังคับได้ค่าคงที่ (S4), hypothesis loop ไม่เคยครบวง (S8), เรียกเครื่องมือบนสมมติฐานที่แต่งขึ้น (S10), กล่องแยกยังมีช่องโหว่ (S16) |
