@@ -42,9 +42,17 @@ class Channel:
         self.sock, self.ok, self.plans = None, False, {}
         self.triggers, self.think_close, self.number_start = set(), None, set()
         self.send_lock = threading.Lock()
+        self.connect_lock = threading.Lock()
         self.misses = self.closed = 0
 
     def ensure(self):
+        # one connection: the first requests of several answers arrive together, and without this lock each opened its own (two
+        # `the service closed the connection` lines per run, 2026-11-25); an `open` sent on one and the `tok`s of the same slot on
+        # the other left that request unplanned, so two runs of the same answers differed (the integration gate's determinism step)
+        with self.connect_lock:
+            return self._ensure()
+
+    def _ensure(self):
         with self.cv:
             if self.ok:
                 return True

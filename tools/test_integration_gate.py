@@ -170,6 +170,44 @@ class GateFails(unittest.TestCase):
             os.environ.update(old)
 
 
+class FakeServerOneConnection(unittest.TestCase):
+    """The fake shim opens one connection to the service however many first requests arrive together, as the real shim does (its
+    ensure_connected holds the lock across the connect). Two connections split a request's `open` and its `tok`s (2026-11-25)."""
+
+    def test_concurrent_first_requests_share_one_connection(self):
+        import socket
+        import threading
+        fake = load('fake_llama_server_t', ROOT / 'scripts' / 'pc' / 'fake_llama_server.py')
+        lsock = socket.socket()
+        lsock.bind(('127.0.0.1', 0))
+        lsock.listen(16)
+        accepted = []
+
+        def serve():
+            while True:
+                try:
+                    c, _ = lsock.accept()
+                except OSError:
+                    return
+                accepted.append(c)
+                threading.Event().wait(0.2)   # a slow service: the hello comes late, as under load
+                c.sendall(b'{"t": "hello", "triggers": [1], "think_close": 2}\n')
+
+        threading.Thread(target=serve, daemon=True).start()
+        ch = fake.Channel(f'127.0.0.1:{lsock.getsockname()[1]}', 1000)
+        got = []
+        threads = [threading.Thread(target=lambda: got.append(ch.ensure())) for _ in range(4)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(15)
+        lsock.close()
+        for c in accepted:
+            c.close()
+        self.assertEqual(got, [True] * 4)
+        self.assertEqual(len(accepted), 1)
+
+
 FAULT = '''import sys
 sys.path.insert(0, {root!r})
 from tools.igc import tir4b
