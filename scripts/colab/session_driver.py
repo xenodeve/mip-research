@@ -55,7 +55,9 @@ print('STATUS ' + (rd(os.path.join(root, 'STATUS.json')) or 'null').strip())
 print('DONE ' + json.dumps((rd(os.path.join(root, 'DONE')) or '').strip() or None))
 """
 LAUNCH_PY = """import subprocess, sys
-subprocess.run([sys.executable, '/content/vm_stages.py', '/content/plan.json', '--root', '/content/stages', '--detach'], check=True)
+# the pattern that worked on 2026-11-25 (job.py): nohup, every standard stream closed, a session of its own, no intermediate process
+subprocess.Popen(['nohup', sys.executable, '-u', '/content/vm_stages.py', '/content/plan.json', '--root', '/content/stages'],
+                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, cwd='/content')
 print('LAUNCHED')
 """
 
@@ -212,7 +214,17 @@ class SessionDriver:
                 return False
         (tmp / 'launch.py').write_text(LAUNCH_PY, encoding='utf-8')
         out = self.cli.exec_file(tmp / 'launch.py')
-        return out is not None and 'LAUNCHED' in out
+        if out is not None and 'LAUNCHED' in out:
+            return True
+        # an exec that timed out is unknown, not failed (2026-11-26: the launch exec timed out and the VM was stopped at once): ask
+        # the VM for the runner's own STATUS.json before concluding that nothing started
+        self.log('the launch exec gave no answer; looking for the runner STATUS.json')
+        for _ in range(3):
+            if self.cli.download('/content/stages/STATUS.json', tmp / 'STATUS.json'):
+                self.log('the runner is up (STATUS.json found): the launch worked')
+                return True
+            self.sleep(20)
+        return False
 
     def run(self):
         bad = self.missing_uploads()

@@ -30,11 +30,12 @@ class Clock:
 class FakeVM:
     """The VM as the driver sees it: stages that end at given times, an exec that fails when told to, files the downloads read."""
 
-    def __init__(self, clock, stages, exec_fails=(), download_fails=False, new_fails=0, rate=2.33, upload_ok=True, new_cost_s=0):
+    def __init__(self, clock, stages, exec_fails=(), download_fails=False, new_fails=0, rate=2.33, upload_ok=True, new_cost_s=0, launch_answers=True):
         self.clock, self.stages = clock, stages           # stages: [(name, end time after the launch, rc)]
         self.exec_fails, self.download_fails = set(exec_fails), download_fails
         self.new_fails, self.rate = new_fails, rate
         self.upload_ok, self.new_cost_s = upload_ok, new_cost_s
+        self.launch_answers = launch_answers
         self.stop_log = []
         self.launched = self.stopped = None
         self.execs = self.news = 0
@@ -186,6 +187,12 @@ class Driver(unittest.TestCase):
         self.assertEqual(driver(vm, clock, uploads=[[str(f), '/content/a.txt']]).run(), 1)
         self.assertIsNotNone(vm.stopped)
         self.assertEqual(vm.downloads, [])   # no stage started: nothing asked of the VM
+
+    def test_a_launch_exec_that_timed_out_but_started_the_runner_is_not_a_failure(self):
+        clock = Clock()
+        vm = FakeVM(clock, [('smoke', 300, 0)], launch_answers=False)
+        self.assertEqual(driver(vm, clock).run(), 0)
+        self.assertTrue(any(r.endswith('smoke.tar.gz') for _, r in vm.downloads))
 
     def test_a_stage_that_never_started_is_not_pulled(self):
         clock = Clock()
