@@ -139,7 +139,7 @@ Catalog: [inject](../inject.md). Round 9's fixes: [round 9 fixes](2026-11-10-rou
 
 ## L. Loops
 
-Sub-plans: [decide layer](2026-11-10-decide-layer-design.md), [settle adoption](2026-11-10-settle-adoption-plan.md),
+Sub-plans: [decide layer](2026-11-10-decide-layer-design.md), [settle adoption](2026-11-10-settle-adoption-plan.md), [loop detection study](2026-11-25-loop-detection-study.md),
 catalog [antiloop](../antiloop.md).
 
 | Id | Item | Status | Next action and gate |
@@ -154,6 +154,13 @@ catalog [antiloop](../antiloop.md).
 | L8 | The cover cap's own live run; a longer V7 span for long derivations | open | replay only so far (0 of 1,078 right touched) |
 | L9 | A settle or confirm line | cancelled | a line of text is a hint (channel design); alone it ended 7 of 49 loops |
 | L10 | Waiting for the loop to come back before closing; ThinkBrake | cancelled | 16 of 49; never fired in 47 loops |
+| L11 | The label of a loop's onset and, per kind, caught / should have caught with the delay in tokens, in every run's report | partly: census done on stored answers (2026-11-25); not yet in the run report | [study](2026-11-25-loop-detection-study.md). Onset by structure (`tools/igc/loop_onset.py`), census `scripts/pc/loop_census.py` over 682 answers in four builds, tables `scripts/pc/loop_study.py`, split by question fixed before reading. Held-out half B, loops the model did not leave: 36 (19 q / 4 fam, 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4) and 49 (9 q / 5 fam, PC layer); `early_cycle` caught 28/36 and 32/49 at a median 800-2,000 tokens after the onset and never fired on a stretch the model left; tokens after onset in loops not left 7-11 % of all tokens (an upper bound, not a gain). Self-exit: of stretches with no new fact at k = 2, 688/724 and 914/963 were left by the model. Next: put the onset label and the per-kind delay in `detect_report` |
+| L12 | The model's probability inside a loop as a record-only signal (hypothesis) | open: designed (2026-11-25), not measurable on stored records | [study](2026-11-25-loop-detection-study.md) section 9. With `tokprob` (per-token probabilities from the shim, being added): inside a predicted cycle, q_t = 1 - p(cycle's next token); the chance of leaving in one round L = 1 - prod(1 - q_t). A close is worth it when the expected tokens until the model leaves (about P / L) exceed a close's own cost per kind (from fork tests): a cost argument, not a fitted cut. A live run records p(chosen), p(cycle's next) as a watched id, entropy, the cycle's start / period / round, and where the model left or a close acted |
+| L13 | `no_new_fact` (L2 on the stream): a line written the third time in a stretch that adds no new fact | done as a count-only reader (2026-11-25); not an act | `--loop-onset`, 0.003-0.006 ms a token. Half B: caught 36/36 (L4) and 48/49 (PC) at a median 6-57 tokens after the onset, but fired on stretches the model left in 40 and 62 right answers (22 q, 12 q); 10 read at random: all right reads of the statement. A marker of the onset for the kind, never a close by itself |
+| L14 | `recheck_true`: an equation software evaluates true written the third time with nothing new between | done as a count-only reader (2026-11-25) | 0.021 ms a token. Half B: kind A caught 14/16 and 8/9 at a median 172-284 tokens; fires on left stretches in 14 and 19 right answers; 10 read: all true equations rewritten. Next: the conjunction with the question's own verified value, then I6's fork test |
+| L15 | `algorithm_end`: a long division's partial dividend back past the dividend's digits; a trial division past the square root | failed as built (2026-11-25) | Half B: caught 0; of 14 distinct fires read, 3 right (3 q) and 11 misreads (8 q) (a simplification or a long division's partial steps read as a trial). Fix from the algorithm's own definition (divisors the consecutive primes), measured on rows this study did not read |
+| L16 | `token_run`: a back-to-back cycle inside one line (period <= 32) at 8 rounds and 32 tokens | done as a count-only reader (2026-11-25) | 0.001 ms a token. Half A (PC): runaway runs caught 2/3 at a median 77 tokens (the repeat check 66-1,860); half B had none open. On L4 A it fired on 64-round repetends the model ended itself (19 of 19 left): inside a number its case is I2 (the repetend computed) |
+| L17 | `copy_run`, the copy predictor: the next token predicted as the one after the longest earlier match of the context (tables of 32/16/8/4-token contexts, then the match followed); fires at 512 right predictions in a row | done as a count-only reader (2026-11-25) | 0.006 ms a token, token ids only. Half B: caught L4 7/36, PC 2/49, 600-2,900 tokens after the onset (not earlier than `early_cycle`); episodes with a copy run of 512+ left by the model: L4 0/7, PC 1/3, forks 1/3; 2 fires on left stretches in right answers, both read: real loops the model left. A second witness before a close, not an earlier one |
 
 ## M. Coverage of mathematics
 
@@ -384,7 +391,7 @@ request (ยังถอย slot ไม่ได้)
 
 ## L. Loop
 
-แผนย่อย: [decide layer](2026-11-10-decide-layer-design.md), [settle adoption](2026-11-10-settle-adoption-plan.md)
+แผนย่อย: [decide layer](2026-11-10-decide-layer-design.md), [settle adoption](2026-11-10-settle-adoption-plan.md), [การศึกษาการตรวจจับ loop](2026-11-25-loop-detection-study.md)
 
 | รหัส | รายการ | สถานะ | สิ่งที่ต้องทำต่อและเกณฑ์ |
 |---|---|---|---|
@@ -398,6 +405,13 @@ request (ยังถอย slot ไม่ได้)
 | L8 | รันจริงของ cover cap และช่วง V7 ที่ยาวขึ้น | เปิด | มีแค่ replay |
 | L9 | บรรทัด settle หรือ confirm | ยกเลิก | ข้อความหนึ่งบรรทัดคือ hint และใช้อย่างเดียวจบได้ 7 จาก 49 loop |
 | L10 | รอ loop กลับมาก่อนปิด และ ThinkBrake | ยกเลิก | 16 จาก 49 และไม่ทำงานเลยใน 47 loop |
+| L11 | ป้ายจุดเริ่มของ loop และ caught / should have caught ต่อชนิดพร้อมความล่าช้าเป็น token ในรายงานของทุกการรัน | บางส่วน: ทำ census บนคำตอบที่เก็บไว้แล้ว (2026-11-25) ยังไม่อยู่ในรายงานการรัน | [study](2026-11-25-loop-detection-study.md) จุดเริ่มนิยามจากโครงสร้าง census 682 คำตอบใน 4 build แบ่งครึ่งตามโจทย์ก่อนอ่าน ครึ่ง B: loop ที่ model ไม่ได้ออกเอง 36 (19 โจทย์ / 4 ตระกูล, Colab L4) และ 49 (9 / 5, PC layer) `early_cycle` จับได้ 28/36 และ 32/49 ช้า 800-2,000 token และไม่เคยทำงานบนช่วงที่ model ออกเอง token หลังจุดเริ่ม 7-11 % (ขอบบน ไม่ใช่ผลได้) ช่วงที่ k = 2 model ออกเอง 688/724 และ 914/963 ต่อไป: ใส่ป้ายและความล่าช้าใน `detect_report` |
+| L12 | ความน่าจะเป็นของ model ภายใน loop เป็นสัญญาณบันทึกอย่างเดียว (สมมติฐาน) | เปิด: ออกแบบแล้ว (2026-11-25) ยังวัดบนบันทึกที่เก็บไว้ไม่ได้ | [study](2026-11-25-loop-detection-study.md) ส่วนที่ 9 เมื่อมี `tokprob`: ใน cycle ที่ทำนายไว้ q_t = 1 - p(token ถัดไปของ cycle) โอกาสออกในหนึ่งรอบ L = 1 - ผลคูณ(1 - q_t) ปิดเมื่อ token ที่คาดว่าต้องเสียกว่า model จะออกเอง (ประมาณ P / L) มากกว่าต้นทุนของการปิดต่อชนิด (จาก fork test) เป็นข้อโต้แย้งเชิงต้นทุน ไม่ใช่เกณฑ์ที่ fit การรันจริงต้องบันทึก p ของ token ที่เลือก p ของ token ถัดไปของ cycle entropy จุดเริ่ม คาบ รอบ และจุดที่ model ออกหรือการปิดลงมือ |
+| L13 | `no_new_fact` (L2 บน stream): บรรทัดที่ถูกเขียนครั้งที่สามในช่วงที่ไม่เพิ่มข้อเท็จจริงใหม่ | เสร็จเป็นตัวอ่านแบบนับอย่างเดียว (2026-11-25) ไม่ใช่การลงมือ | 0.003-0.006 ms ต่อ token ครึ่ง B: จับได้ 36/36 และ 48/49 ช้าเพียง 6-57 token แต่ทำงานบนช่วงที่ model ออกเองในคำตอบถูก 40 และ 62 ข้อ อ่าน 10 ครั้ง: อ่านถูกตามข้อความทั้งหมด ใช้บอกจุดเริ่มและชนิด ไม่ใช่การปิด |
+| L14 | `recheck_true`: สมการที่ software ประเมินว่าจริงถูกเขียนครั้งที่สามโดยไม่มีอะไรใหม่คั่น | เสร็จเป็นตัวอ่านแบบนับอย่างเดียว (2026-11-25) | 0.021 ms ต่อ token ครึ่ง B: ชนิด A จับได้ 14/16 และ 8/9 ช้า 172-284 token ทำงานบนช่วงที่ออกเองในคำตอบถูก 14 และ 19 ข้อ ต่อไป: เงื่อนไขร่วมกับค่าของโจทย์ที่ตรวจแล้ว แล้ว fork test ของ I6 |
+| L15 | `algorithm_end`: ตัวตั้งย่อยของหารยาวกลับมาหลังหมดหลัก การลองหารที่เลยรากที่สอง | ล้มเหลวตามที่สร้าง (2026-11-25) | ครึ่ง B: จับได้ 0 อ่าน fire ที่ไม่ซ้ำ 14 ครั้ง ถูก 3 (3 โจทย์) อ่านผิด 11 (8 โจทย์) (การทอนเศษส่วนหรือขั้นของหารยาวถูกอ่านเป็นการลองหาร) แก้จากนิยามของอัลกอริทึม (ตัวหารเป็นจำนวนเฉพาะเรียงติดกัน) และวัดบนแถวที่ยังไม่ได้อ่าน |
+| L16 | `token_run`: cycle ติดกันในบรรทัดเดียว (คาบ <= 32) ที่ 8 รอบและ 32 token | เสร็จเป็นตัวอ่านแบบนับอย่างเดียว (2026-11-25) | 0.001 ms ต่อ token ครึ่ง A (PC): จับ run ที่ไม่จบได้ 2/3 ช้า 77 token ครึ่ง B ไม่มีกรณี บน L4 A ทำงานบนคาบซ้ำ 64 รอบที่ model จบเอง (19 จาก 19) ในตัวเลข กรณีนี้เป็นของ I2 |
+| L17 | `copy_run` ตัวทำนายแบบคัดลอก: ทำนาย token ถัดไปเป็นตัวที่ตามหลังบริบทเดียวกันที่ยาวที่สุดก่อนหน้า ทำงานที่ทายถูกติดกัน 512 ครั้ง | เสร็จเป็นตัวอ่านแบบนับอย่างเดียว (2026-11-25) | 0.006 ms ต่อ token ใช้แค่ token id ครึ่ง B: จับได้ L4 7/36, PC 2/49 ช้า 600-2,900 token (ไม่เร็วกว่า `early_cycle`) ช่วงที่มี copy run 512+ ที่ model ออกเอง: L4 0/7, PC 1/3 ใช้เป็นพยานคนที่สองก่อนการปิด ไม่ใช่สัญญาณที่เร็วกว่า |
 
 ## M. ความครอบคลุมของคณิตศาสตร์
 
