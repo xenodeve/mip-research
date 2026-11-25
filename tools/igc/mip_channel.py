@@ -161,6 +161,15 @@ class ChannelService:
                         send_plan(m['slot'], m['seq'], self._gate(s, self._dist(s, held.pop(key), m.get('top') or [])))
         except (OSError, ValueError):
             pass
+        except Exception:   # noqa: BLE001 - a planner or reader that raises: the connection ends as before (the shim logs `the
+            # service closed the connection` and every later request goes on unsteered); the traceback goes to the run's stderr, as the
+            # thread's default hook printed it, and the report's `channel` now counts it as `service errors` (2026-11-25)
+            import sys
+            import traceback
+            print('mip-channel service: a message raised; this connection ends, its requests go on unsteered', file=sys.stderr, flush=True)
+            traceback.print_exc()
+            with self.lock:
+                self.counts['service errors'] = self.counts.get('service errors', 0) + 1
         finally:
             conn.close()
 
