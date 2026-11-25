@@ -351,7 +351,7 @@ class DetectReport(unittest.TestCase):
         self.assertEqual(rep['loop handling (--loop-close, --answer-close, --answer-rewind)']['loop close'], 1)
         self.assertEqual(rep['hand-value check (--check-hand)']['status'][:4], 'off:')
         self.assertIn('not set', rep['approx (--approx-put)']['status'])
-        self.assertTrue(rep['residual probes']['status'].startswith('off: needs the hidden state'))
+        self.assertTrue(rep['residual probes']['status'].startswith('off: dropped'))   # the developer, 2026-11-25
         self.assertTrue(rep['UnifiedDetector (--unified-detect)']['status'].startswith('off'))
 
     def test_stream_rows(self):

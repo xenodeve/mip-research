@@ -9,7 +9,8 @@ Two Colab sessions were lost on 2026-11-25 to faults this PC finds: CRLF in the 
  a2 patch applies  `git apply --check` of the patch on the files of the pinned llama.cpp commit (LLAMA_REV in setup_l4.sh), read
                    with `git show` from a checkout (--llama-dir or MIP_LLAMA_DIR; it need not be at that commit, only hold it);
                    nothing in the checkout is changed. No checkout: "skipped: no checkout", which is NOT a pass of this step.
- b0 service tests  the Python side of the channel: test_mip_channel, _wire, _review, test_mip_planner, test_stream_readers.
+ b0 service tests  the Python side of the channel: test_mip_channel, _wire, _review, test_mip_planner, test_stream_readers,
+                   test_channel_signals (the engine's signals of 2026-11-25 against a fake shim).
  b1 shim harness   tools/test_mip_shim_harness.py with the built harness (--harness or MIP_SHIM_HARNESS; how to build it: the header
                    of third_party/llama.cpp/shim-harness.cpp). No harness: "skipped: no harness", NOT a pass.
  c  end to end     tools/igc/tir4b.py run against scripts/pc/fake_llama_server.py (HTTP + the shim's side of the channel), with the
@@ -20,6 +21,11 @@ Two Colab sessions were lost on 2026-11-25 to faults this PC finds: CRLF in the 
                    `by_class`, or a run that never passed through each of: a thinking loop closed by --loop-close (`loop close`),
                    an answer close (`answer close`), a steered value finished (`steered value`, done), a stream action
                    (`stream action`).
+ c2 signals        the engine's signals (2026-11-25; tools/igc/channel_signals.py) end to end: the same run on the first answer
+                   only, the fake server sending SYNTHETIC tokprob, cand, draft and router values (--signals, --moe 4,16,2, as a
+                   mixture of experts would); it fails unless report.json's channel counts each kind, signals.jsonl holds the answer
+                   marked synthetic, and the checks of c pass. The flag stack is the same: the signals are the server's
+                   (MIP_CHANNEL_SIGNALS), not tir4b's.
 
 What it cannot check: the shim's C++ inside llama-server with real logits and the server's threads (only a live run; b1 covers the
 shim's own code), the real tokenizer when transformers is missing here (the stand-in, tools/igc/stand_in_tokenizer.py: greedy
@@ -51,7 +57,8 @@ STORED = ROOT / 'results' / 'token-channel' / 'miss1' / 'a'
 ANSWERS = ('dm_swr_p_sequence-3480#0', 'dm_mul_div_longer-9991#1', 'dm_div_big-5070#1')
 REQUIRED = ('loop close', 'answer close', 'steered value', 'stream action')
 SERVICE_TESTS = ('tools.test_mip_channel', 'tools.test_mip_channel_wire', 'tools.test_mip_channel_review', 'tools.test_mip_planner',
-                 'tools.test_stream_readers')
+                 'tools.test_stream_readers', 'tools.test_channel_signals')
+SIGNALS = 'tokprob,cand,draft,router'   # c2: every signal kind the fake server can send (SYNTHETIC values)
 
 
 def say(msg):
@@ -216,6 +223,27 @@ def check_run(out, rc, stderr, n_answers, required=REQUIRED):
     return fails
 
 
+def check_signals(run_dir, kinds, n_answers):
+    """c2: every signal kind counted in report.json's channel, and signals.jsonl holding every answer, marked synthetic."""
+    fails = []
+    rep = json.loads((Path(run_dir) / 'report.json').read_text(encoding='utf-8'))
+    ch = rep.get('channel') or {}
+    for k in kinds:
+        if not ch.get(f'signal {k}'):
+            fails.append(f'report.json channel has no `signal {k}` count ({sorted(x for x in ch if x.startswith("signal"))})')
+    path = Path(run_dir) / 'signals.jsonl'
+    if not path.exists():
+        return fails + ['no signals.jsonl']
+    recs = [json.loads(ln) for ln in path.read_text(encoding='utf-8').splitlines() if ln.strip()]
+    if len(recs) != n_answers:
+        fails.append(f'signals.jsonl holds {len(recs)} answers, not {n_answers}')
+    if not all(r.get('synthetic') for r in recs):
+        fails.append('a signals.jsonl record is not marked synthetic (the fake server\'s values are made up)')
+    if not any(r.get('tokprob', {}).get('n') for r in recs):
+        fails.append('no tokprob kept in signals.jsonl')
+    return fails
+
+
 def launcher_flags():
     """The arm's tir4b flags, read from the launcher (scripts/colab/smoke_l4.py tir4b_flags()): one source for both."""
     import importlib.util
@@ -225,7 +253,7 @@ def launcher_flags():
     return mod.tir4b_flags()
 
 
-def step_end_to_end(tok_dir, out, answers=ANSWERS, tir4b=None, live=3, timeout=1800):
+def step_end_to_end(tok_dir, out, answers=ANSWERS, tir4b=None, live=3, timeout=1800, signals=None):
     flags = launcher_flags()
     if not tok_dir or not (Path(tok_dir) / 'tokenizer.json').exists():
         return 'fail', f'no tokenizer.json in {tok_dir} (pass --tok or set MIP_TOK to the Qwen3.5-4B tokenizer folder)', flags
@@ -246,7 +274,8 @@ def step_end_to_end(tok_dir, out, answers=ANSWERS, tir4b=None, live=3, timeout=1
     srv_log = open(out / 'fake-server.log', 'w', encoding='utf-8')
     srv = subprocess.Popen([sys.executable, str(ROOT / 'scripts' / 'pc' / 'fake_llama_server.py'), '--tok', str(tok_dir),
                             '--ids', str(STORED / 'ids.jsonl'), '--only', *answers, '--port', str(port),
-                            '--channel', f'127.0.0.1:{cport}', '--wait-ms', '1000', '--slots', str(live + 1)],
+                            '--channel', f'127.0.0.1:{cport}', '--wait-ms', '1000', '--slots', str(live + 1)]
+                           + (['--signals', signals, '--moe', '4,16,2'] if signals else []),
                            cwd=str(ROOT), env=env, stdout=srv_log, stderr=subprocess.STDOUT)
     began = time.monotonic()
     try:
@@ -275,7 +304,10 @@ def step_end_to_end(tok_dir, out, answers=ANSWERS, tir4b=None, live=3, timeout=1
             srv.kill()
         srv_log.close()
     stderr = (out / 'tir4b.err.log').read_text(encoding='utf-8', errors='replace')
-    fails = check_run(out / 'run', 0 if rc == 0 else rc, stderr, len(answers))
+    # c2 runs one answer: the paths c requires are c's to show; c2 shows the signals and the rest of c's checks
+    fails = check_run(out / 'run', 0 if rc == 0 else rc, stderr, len(answers), required=() if signals else REQUIRED)
+    if signals and not fails:
+        fails += check_signals(out / 'run', signals.split(','), len(answers))
     took = round(time.monotonic() - began)
     tokenizer = 'transformers' if have_tf else 'the stand-in tokenizer (greedy encode)'
     if fails:
@@ -322,6 +354,9 @@ def main(argv=None):
     record('b1 shim harness', *step_harness(args.harness))
     status, detail, flags = step_end_to_end(args.tok, Path(args.out), tir4b=args.tir4b or None, live=args.live)
     record('c  end to end', status, detail)
+    status, detail, _ = step_end_to_end(args.tok, Path(args.out) / 'signals', answers=ANSWERS[:1], tir4b=args.tir4b or None,
+                                        live=1, signals=SIGNALS)
+    record('c2 signals', status, detail)
     failed = [n for n, s in results if s == 'fail']
     skipped = [n for n, s in results if s == 'skipped']
     took = round(time.monotonic() - began)

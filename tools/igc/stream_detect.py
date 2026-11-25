@@ -47,6 +47,8 @@ class Detector:
     latch = True            # one finding per window (a loop goes on until something acts); False: a reader of lines, each its own
     phases = ('think', 'answer')
     condition = ''          # the case it is for, in words (a detector is judged inside its own condition)
+    needs = ()              # the engine's signals it reads (channel_signals.SIGNALS); without one it is off, `signal not available`
+    watch = ()              # token ids whose raw probability it wants with every token (tokprob's watched ids)
 
     def reset(self, stream):
         pass
@@ -230,7 +232,12 @@ class Stream:
         self.tokens, self.floor, self.phase, self.new_count = [], 0, 'think', 0
         self.held, self.fires, self.latched = Counter(), Counter(), set()
         self.rebuilds = 0
+        self.signals, self.sig, self.off = None, None, {}   # None: no engine signals named (every detector that needs one is off)
         self._reset()
+
+    def set_signals(self, names):
+        """The signals the engine gives this answer (the shim's `sig`): a detector whose `needs` are not all here is skipped."""
+        self.signals = set(names or ())
 
     def _reset(self):
         self.latched = set()
@@ -250,8 +257,14 @@ class Stream:
         for t in tokens:
             self._enter(t, False)
 
-    def push(self, token):
-        return self._enter(token, True)
+    def push(self, token, sig=None):
+        """A sampled token; `sig`: its signals ({'tokprob': ..., 'router': ...}, channel_signals.token_signal), read by a detector
+        as stream.sig while it is fed this token."""
+        self.sig = sig
+        try:
+            return self._enter(token, True)
+        finally:
+            self.sig = None
 
     def _enter(self, t, new):
         i = len(self.tokens)
@@ -267,6 +280,9 @@ class Stream:
         for d in self.detectors:
             if self.phase not in d.phases:
                 continue
+            if d.needs and not set(d.needs) <= (self.signals or set()):
+                self.off[d.name] = 'signal not available: ' + ', '.join(sorted(set(d.needs) - (self.signals or set())))
+                continue
             f = d.feed(self, i, new)
             if f is None:
                 continue
@@ -281,6 +297,8 @@ class Stream:
 
     def stats(self):
         out = dict(held=dict(self.held), fires=dict(self.fires), rebuilds=self.rebuilds)
+        if self.off:
+            out['off'] = dict(self.off)
         for d in self.detectors:
             if isinstance(d, UnifiedWatch):
                 out['unified'] = dict(d.counts)

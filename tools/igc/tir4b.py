@@ -2754,6 +2754,12 @@ def run(args):
         drive_http(post, tok, ids, rollouts, kernel_factory, live_most=args.live, on_round=save, drain=flag.exists, extra=extra)
         if service is not None:
             channel_stats.update(service.stats())
+            sig_recs = [(r, service.signals_record(r)) for r in rollouts]   # the engine's signals (channel_signals.py), when any came
+            if any(rec for _, rec in sig_recs):
+                with open(out / 'signals.jsonl', 'w', encoding='utf-8') as f:
+                    for r, rec in sig_recs:
+                        if rec:
+                            f.write(json.dumps(dict(id=r.row['id'], sample=r.sample, **rec)) + '\n')
             if service.stream_factory is not None:
                 stream_stats.update(service.stream_stats())
             service.stop()

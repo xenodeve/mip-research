@@ -22,7 +22,16 @@ Limits (read before trusting a result made with it):
   `dist_rank` mean nothing;
 - the shim's C++ (real logits, the sampler chain, threads in llama-server) is not exercised: tools/test_mip_shim_harness.py does
   the shim's own code; only a live run does the server.
+
+The engine's signals (2026-11-25, `--signals tokprob,cand,draft,router`, none by default; tools/igc/channel_signals.py): every value
+is SYNTHETIC and the `open` says so (`synthetic: true`, recorded in signals.jsonl): tokprob gives the stored token p 0.9 and ids above it
+the rest, with the entropy of that list; cand reports the plan's allowed tokens all kept, n = 40; draft reports the next 3 stored tokens
+every 32 tokens with 2 accepted; router (only with `--moe LAYERS,EXPERTS,K`, as a real shim offers it only on a mixture of experts)
+gives expert ids made from the token id. They exercise the wire, the records and the counts, never a finding.
 """
+import base64
+import math
+import struct
 import argparse
 import hashlib
 import json
@@ -41,6 +50,7 @@ class Channel:
         self.cv = threading.Condition()
         self.sock, self.ok, self.plans = None, False, {}
         self.triggers, self.think_close, self.number_start = set(), None, set()
+        self.watch = []
         self.send_lock = threading.Lock()
         self.misses = self.closed = 0
 
@@ -72,6 +82,8 @@ class Channel:
                         self.number_start = set(m.get('number_start') or ())
                     elif m.get('t') == 'plan':
                         self.plans[(m['slot'], m['seq'])] = m
+                    elif m.get('t') == 'watch':
+                        self.watch = [int(t) for t in m.get('ids') or ()][:256]
                     self.cv.notify_all()
         except (OSError, ValueError):
             pass
@@ -101,16 +113,30 @@ class Channel:
 
 class Shim:
     """One request's shim (the patch's mip_shim): apply() before a sample, accept() after it."""
-    def __init__(self, ch, mip_id, slot, prompt, probs):
+    def __init__(self, ch, mip_id, slot, prompt, probs, signals=(), moe=None):
         self.ch, self.slot, self.probs = ch, slot, probs
         self.salt = int(hashlib.sha256(mip_id.encode()).hexdigest()[:8], 16)
         self.seq, self.pending, self.active, self.node, self.ban_now = 0, 0, False, 0, False
         self.plan, self.think_closed = None, False
-        ch.send(dict(t='open', mip_id=mip_id, slot=slot, prompt=prompt, probs=probs, caps=['bias', 'dag_bias']))
+        self.sig = [x for x in signals if x != 'router' or moe]   # the router only on a mixture of experts
+        self.moe, self.n_tok, self.cand_seq, self.plan_seq, self.cand_allowed = moe, 0, None, -1, None
+        op = dict(t='open', mip_id=mip_id, slot=slot, prompt=prompt, probs=probs, caps=['bias', 'dag_bias'])
+        if self.sig:   # SYNTHETIC signals: keys only when some are on, so the wire without them is the old one
+            op['sig'] = self.sig
+            if 'tokprob' in self.sig:
+                op['tpk'] = 4
+                op['caps'] = op['caps'] + ['watch']
+            if 'cand' in self.sig:
+                op['seed'] = 4242
+            if 'router' in self.sig:
+                op['moe'] = dict(layers=moe[0], n_expert=moe[1], k=moe[2])
+            op['synthetic'] = True
+        ch.send(op)
         ch.send(dict(t='ask', slot=slot, seq=0))
 
     def apply(self, want):
         """The token of this step: `want` (the stored answer's next) unless the plan forbids it. None: after_ban took it."""
+        awaited = self.pending
         if self.pending >= 0:
             if self.probs > 0:
                 first = want if (self.salt + self.pending) % 2 == 0 else want + 1
@@ -126,6 +152,13 @@ class Shim:
                                  dag_bias=float(m.get('dag_bias') or 0))
                 self.node = 0
                 self.active = sound and bool(edges) and bool(edges[0])
+                if self.active:
+                    self.plan_seq = awaited
+        if 'cand' in self.sig and (self.active or awaited >= 0):
+            self.cand_seq = self.plan_seq if self.active else awaited
+            self.cand_allowed = sorted(self.plan['edges'][self.node]) if self.active else []
+        else:
+            self.cand_seq = None
         tok = want
         if self.ban_now and tok in self.plan['after_ban']:
             tok = None
@@ -141,8 +174,26 @@ class Shim:
                 tok = min(allowed)
         return tok
 
-    def accept(self, tok):
-        self.ch.send(dict(t='tok', slot=self.slot, id=int(tok)))
+    def accept(self, tok, ahead=()):
+        if self.cand_seq is not None:   # SYNTHETIC: every allowed token kept, n 40, the drawn token at 0.9
+            self.ch.send(dict(t='cand', slot=self.slot, seq=self.cand_seq, n=40, drawn=[int(tok), 0.9],
+                              allowed=[[t, round(0.9 if t == tok else 0.1 / max(1, len(self.cand_allowed)), 6)]
+                                       for t in self.cand_allowed]))
+            self.cand_seq = None
+        m = dict(t='tok', slot=self.slot, id=int(tok))
+        if 'tokprob' in self.sig:   # SYNTHETIC: the stored token at 0.9, the ids above it the rest
+            top = [[int(tok), 0.9], [int(tok) + 1, 0.06], [int(tok) + 2, 0.03], [int(tok) + 3, 0.01]]
+            m.update(p=0.9, h=round(-sum(p * math.log(p) for _, p in top), 5), top=top)
+            if self.ch.watch:
+                m['w'] = [[t, 0.9 if t == tok else 0.001] for t in self.ch.watch]
+        if 'router' in self.sig:   # SYNTHETIC: expert ids made from the token id
+            layers, n_exp, k = self.moe
+            m['r'] = base64.b64encode(bytes((int(tok) * 7 + 3 * li + j) % n_exp for li in range(layers) for j in range(k))).decode()
+            m['rs'] = base64.b64encode(struct.pack(f'<{layers * k}e', *([1.0 / k] * (layers * k)))).decode()
+        self.ch.send(m)
+        self.n_tok += 1
+        if 'draft' in self.sig and self.n_tok % 32 == 0 and len(ahead) >= 3:   # SYNTHETIC: 3 drafted, 2 accepted
+            self.ch.send(dict(t='draft', slot=self.slot, at=self.n_tok, ids=[int(x) for x in ahead[:3]], acc=2))
         if tok == self.ch.think_close:
             self.think_closed, self.active = True, False
         if self.active:
@@ -184,8 +235,9 @@ def load_stored(paths, tok, only=()):
 
 
 class Replay:
-    def __init__(self, tok, stored, channel, slots=4, probs=8):
+    def __init__(self, tok, stored, channel, slots=4, probs=8, signals=(), moe=None):
         self.tok, self.stored, self.ch, self.probs = tok, stored, channel, probs
+        self.signals, self.moe = tuple(signals), moe
         self.im_end = tok.convert_tokens_to_ids('<|im_end|>')
         self.state, self.lock = {}, threading.Lock()
         self.slots, self.slot_cv = list(range(slots)), threading.Condition()
@@ -219,7 +271,7 @@ class Replay:
             self.slot_cv.wait_for(lambda: self.slots)
             slot = self.slots.pop(0)
         try:
-            shim = Shim(self.ch, mip_id, slot, prompt, self.probs) if mip_id and self.ch.ensure() else None
+            shim = Shim(self.ch, mip_id, slot, prompt, self.probs, self.signals, self.moe) if mip_id and self.ch.ensure() else None
             new, stop_type, word = [], 'limit', ''
             while most < 0 or len(new) < most:
                 want = st['out'][min(st['cursor'], len(st['out']) - 1)]
@@ -231,7 +283,7 @@ class Replay:
                     st['cursor'] += 1
                 new.append(t)
                 if shim:
-                    shim.accept(t)
+                    shim.accept(t, st['out'][st['cursor']:st['cursor'] + 3])
                 if t == self.im_end:
                     stop_type = 'eos'
                     break
@@ -288,12 +340,16 @@ def main(argv=None):
     ap.add_argument('--wait-ms', type=int, default=50)
     ap.add_argument('--probs', type=int, default=8)
     ap.add_argument('--slots', type=int, default=4)
+    ap.add_argument('--signals', default='', help='SYNTHETIC engine signals to send: tokprob,cand,draft,router (none by default)')
+    ap.add_argument('--moe', default='', help='LAYERS,EXPERTS,K: act as a mixture-of-experts model (the router is offered only then)')
     args = ap.parse_args(argv)
     tok = load_tokenizer(args.tok)
     stored = load_stored(args.ids, tok, args.only)
     if not stored:
         raise SystemExit('no stored answers')
-    replay = Replay(tok, stored, Channel(args.channel, args.wait_ms), slots=args.slots, probs=args.probs)
+    moe = tuple(int(x) for x in args.moe.split(',')) if args.moe else None
+    replay = Replay(tok, stored, Channel(args.channel, args.wait_ms), slots=args.slots, probs=args.probs,
+                    signals=[x for x in args.signals.split(',') if x], moe=moe)
     httpd = serve(replay, args.port)
     print(f'fake llama-server on {args.port}, {len(stored)} stored answers, channel {args.channel}', flush=True)
     httpd.serve_forever()

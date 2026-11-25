@@ -470,6 +470,53 @@ the Sandbox arm is a separate decision. Config, arms and the short run's result:
 rows picked for reach, CH 36 / 38 against A 27 / 38 by the API reader (pairs 9 / 0, p = 0.002) and B 35; the gain is on the questions
 that are one fixed computation; every one of 5,789 steered values right.
 
+## The engine's signals (2026-11-25)
+
+The developer, 2026-11-25: "Do the seven detection points as proposed. The MoE router will be used too, on one condition: only for
+MoE LLMs." The points of an inference engine MIP reads: (1) the tokenizer and chat template and (5) the finish reason, which MIP had;
+(2) the logits before the sampler, (3) the sampler chain, (4) the slot and KV state, (6) the drafter, (7) the MoE router, only on a
+mixture-of-experts model. Nothing reads a hidden state, a residual stream or an attention map. Every signal is **record only**: it is
+stored, counted and handed to stream detectors; nothing acts on it yet. Master plan rows S14-S17, S5, S13; code
+`tools/igc/channel_signals.py`, `tools/igc/signal_detect.py`; the shim's side `third_party/llama.cpp/README.md`.
+
+**Switching on.** The server's environment: `MIP_CHANNEL_SIGNALS` (a comma list of `tokprob`, `cand`, `draft`; empty by default) and
+`MIP_CHANNEL_TOKPROB_K` (default 4). With none named the wire is byte for byte the one before (`scripts/pc/signal_bench.py parity`:
+7 of 7 scenarios identical, the shim built before and after). tir4b needs no flag: the service records what arrives and writes
+`signals.jsonl` beside `ids.jsonl` when any came.
+
+**Messages** (one JSON object a line; every key optional in both directions):
+
+| Direction | Message | Fields | Point |
+|---|---|---|---|
+| shim -> service | `open` + | `sig: [..]` the signals this shim sends; `tpk` (tokprob's k); `seed` (the chain's seed, with `cand`); `moe: {layers, n_expert, k}` (with `router`, only from a model whose metadata names experts); `caps` gains `watch` with `tokprob`; `synthetic: true` from the fake server | all |
+| shim -> service | `tok` + | `p` (the token's probability under the softmax of the raw logits at the head of the chain), `h` (that softmax's entropy, nats), `top: [[id, p], ..]` (k most probable), `w: [[id, p], ..]` (the watched ids) | 2 |
+| service -> shim | `watch` | `ids`: token ids whose `p` goes with every `tok` (from `ChannelService.watch` and the stream detectors' `watch`); sent only to a shim whose `caps` name `watch`, else counted `watch refused` | 2 |
+| shim -> service | `cand` | `slot, seq, n, drawn: [id, p], allowed: [[id, p or null], ..]`: at a plan's step or an awaited `dist`, before that step's `tok`: the candidates the whole chain left (n with p > 0), p after truncation and temperature, each allowed token of the plan kept or not | 3 |
+| shim -> service | `draft` | `slot, at, ids, acc`: a speculative step's draft from the request's token `at`, `acc` of them accepted | 6 |
+| shim -> service | `tok` + | `r` (base64 of layers x k uint8 expert ids, layer-major, in the router's order), `rs` (base64 of layers x k float16 weights) | 7 |
+
+**What each point can see, and what is built.**
+- *2, logits* (S14, built): the shim at the head of the chain sees every raw logit. Cost measured in the shim harness on this PC's
+  CPU over 248,320 ids: +111 B a token (k 4), +0.50 ms a token with peaked logits and +1.6 ms in the worst case. The service stores 40 B
+  a token (k 4) before zlib.
+- *3, the sampler chain* (S15, built): llama.cpp's samplers work in place on one array, so the shim reads at `accept` what the chain
+  left at that step, without moving in the chain or a second shim. The seed comes from `llama_sampler_get_seed(chain)`.
+- *4, the slot* (S5, S13, read): the pinned commit keeps context checkpoints (~50 MiB of recurrent state on the 4B) but only at
+  prompt time; a step back inside one request needs the server hook of S5. Not built.
+- *6, the drafter* (S16, protocol built, server call designed): the shim cannot see a draft; one call after the server's verify
+  would send it. MIP with speculative decoding is unsound on the hybrid 4B today (a partial acceptance replays streamed tokens), so
+  the call is not built.
+- *7, the router* (S17, designed; service and a fake router built): `ffn_moe_topk-<il>` and `ffn_moe_weights-<il>` of
+  `build_moe_ffn`, marked as graph outputs and copied after decode; offered only when the model's `expert_count` > 0. Needs libllama
+  changes; the gate is the same tokens with and without the read.
+
+**Detectors.** `stream_detect.Detector.needs` names the signals a detector reads; the stream skips it when the engine did not give
+them and the report says `off: signal not available: <name>`. A detector reads the current token's signals as `stream.sig`.
+
+**Before a live run.** Every change to the patch needs Gate 1 on the L4 again (MIP off = stock tokens; with `mip_id` and the signals
+on, the same tokens as with them off). A signals smoke uses `scripts/colab/smoke_l4.py` `signals_env()` (tokprob and cand); the tir4b
+flags stay `tir4b_flags()`.
+
 ## Rules changed for this design (written into `AGENTS.md` and `CLAUDE.md`, 2026-11-12, the developer's go-ahead)
 
 - `AGENTS.md`, "Now is research: no protocol spec and no module refactor until the methods stop changing". Added: "... until the

@@ -47,7 +47,9 @@ The rules agents miss most, all in full in `AGENTS.md`:
    case occurs in mathematics. Small reach is never the reason to drop it. Build it from the case's statement and report its
    reach per family.
 4c. **Hidden-state probes are dropped as a detection signal** (developer, 2026-11-25: troublesome and not effective enough): not built
-   further, not planned, in no arm. The MoE router and the drafter's draft tokens stay deferred, as before.
+   further, not planned, in no arm. **The engine's seven points** (developer, 2026-11-25): MIP reads the tokenizer and chat template,
+   the logits before the sampler, the sampler chain, the slot and KV state, the finish reason, the drafter and the MoE router; the
+   router is used as a signal only on a mixture-of-experts model (from the model's metadata, never by name). Master plan S14-S17.
 5. **Full context, sampled.** Never `--max-tokens`; T 0.6 with two or more seeds; vLLM runs are not paired across runs (#21), and the engine's
    repeat (49/49) was measured greedy only.
 6. **Test with the smallest run that answers the question:** first pass, then only the misses the feature can reach, then the

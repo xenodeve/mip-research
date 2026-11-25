@@ -99,6 +99,43 @@ exits cleanly (below).
 **Fixed on 2026-11-25:** the process-wide connection was a function-local static whose destructor, at a normal exit, destroyed a joinable
 reader `std::thread` and so called `std::terminate` (the harness exited 0xC0000409 with the old code); it is now never destroyed.
 
+## The engine's signals (2026-11-25; record only)
+
+Added to `common/mip-channel.{h,cpp}` and one call in `common/sampling.cpp` (`mip_channel_set_seed` after the chain is built). All off
+by default: with `MIP_CHANNEL_SIGNALS` unset the shim's wire and its effect on the logits are byte for byte the ones above
+(`scripts/pc/signal_bench.py parity`: the harness built from the patch before and after, 7 of 7 scenarios identical in stdout and in
+both directions of the socket). Messages and the service's side: `docs/plans/2026-11-12-mip-token-channel-design.md`, "The engine's
+signals".
+
+| Signal | Switched on by | What the shim sends | Built |
+|---|---|---|---|
+| `tokprob` (point 2) | `MIP_CHANNEL_SIGNALS=tokprob`, `MIP_CHANNEL_TOKPROB_K` (default 4, at most 64) | every `tok` gains `p`, `h`, `top` and, after a `watch` from the service, `w`; open gains `sig`, `tpk`, caps `watch` | yes |
+| `cand` (point 3) | `MIP_CHANNEL_SIGNALS=cand` | at a plan's step or an awaited `dist`: `cand` (survivors after the whole chain, the drawn token's p, each allowed token's p or null); open gains `seed` | yes |
+| `draft` (point 6) | `MIP_CHANNEL_SIGNALS=draft` | `draft` from `mip_channel_note_draft(smpl, draft, n, n_accepted)` | the function, yes; **no call site in llama-server** |
+| `router` (point 7) | (not in the shim) | `tok` + `r`, `rs`, open + `moe`, only on a model whose metadata has `<arch>.expert_count` > 0 | **no**: designed (master plan S17) |
+
+How they are read:
+- *tokprob*: at `apply`, before any plan: one pass over the candidates (copied by id into a float array, the max, the top k), one over
+  the copy (the softmax's normaliser and entropy; a logit more than 24 below the max is left out, < 1e-5 of the mass on 248,320 ids; a
+  polynomial `exp`). The chosen token's p is read at `accept` from the copy. Measured in the shim harness on this PC's CPU,
+  248,320 ids, 300 steps: +0.50 ms a token with peaked logits, +1.6 ms when every logit is within 20 of the max; +111 B a `tok`
+  line at k 4 (143.5 B against 32.2 B), +189 B at k 8.
+- *cand*: the shim keeps the array pointer `apply` received (`common_sampler::cur_p`, which the rest of the chain truncates, scales and
+  draws on in place) and reads it at `accept`: the entries with p > 0, `selected`. Only when `data[selected].id` is the accepted token;
+  otherwise (a backend sampler, a grammar resample) nothing is sent.
+- *draft*: llama-server verifies drafts in `common_sampler_sample_and_accept_n` (`server-context.cpp`, speculative "sample and
+  accept"); the shim sees the verified logits and the accepted tokens, never the draft. The designed call: after `accepted` is known,
+  `mip_channel_note_draft(llama_sampler_chain_get(common_sampler_get(slot.smpl.get()), 0), draft.data(), draft.size(), accepted.size() - 1)`
+  (copy the draft before it is moved). Not built: with MIP on a hybrid model, a partial acceptance restores `spec_ckpt` and replays
+  tokens the shim already streamed, and `common_sampler_copy` from the saved clone turns the shim passive; that needs fixing first.
+- *router*: see master plan S17 for the files, the functions and the tensor names (`ffn_moe_topk-<il>`, `ffn_moe_weights-<il>`).
+
+The harness (`shim-harness.cpp`) gained `HARNESS_TOPK` (the rest of a chain on the same array, for `cand`), `HARNESS_DRAFT_AT` (a fake
+drafter) and a `bench` mode; with none set it prints what it printed before. `tools/test_mip_shim_harness.py` checks tokprob against
+the softmax of the fake logits, cand against a top-3 chain, and the fake drafter's note (9 of 9 with MSVC 19.50 on 2026-11-25).
+`git apply --check` passes on `1deefcca3`; `common/sampling.cpp` compiles against its headers; llama-server itself was not built
+here (RAM). **Gate 1 on the L4 is needed again before a live run.**
+
 ## llama.cpp's licence
 
 MIT License
