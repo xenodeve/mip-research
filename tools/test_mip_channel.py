@@ -350,5 +350,50 @@ class ServiceErrors(unittest.TestCase):
         self.assertNotIn('service errors', svc.stats())
 
 
+class LiveTail(unittest.TestCase):
+    """2026-11-26: an answer cut at about 70,000 tokens left no text, because one request (a line of repeating digits has no stop
+    word) never came back to the driver; the service holds every token the shim streamed, so a snapshot can read them."""
+
+    def setUp(self):
+        self.svc = ChannelService(triggers=IDS.equals, think_close=SPECIAL['</think>'], pieces=PIECES, tokenizer=TOK)
+        self.slow = {}
+        self.svc.enable_streams(lambda r: self.slow.setdefault(id(r), SlowStream(0.0)))
+        self.shim = Shim(self.svc.start())
+        self.shim.recv()
+
+    def tearDown(self):
+        self.shim.s.close()
+        self.svc.stop()
+
+    def test_the_request_in_flight_s_tokens(self):
+        r = roll(out='ab')
+        self.assertIsNone(self.svc.live_tail(r))                  # nothing opened yet
+        self.svc.register('a#0#0', r, Planner(r, PIECES))
+        self.shim.open('a#0#0', 0, PROMPT)
+        self.shim.toks(0, 'xyz')
+        self.shim.ask(0, 0)                                       # a reply: every token before it was read
+        base, new = self.svc.live_tail(r)
+        self.assertEqual((base, TOK.decode(new)), (2, 'xyz'))
+        r.out += TOK.encode('xyz\n')                              # the driver took the reply; the next request opens
+        self.svc.register('a#0#1', r, Planner(r, PIECES))
+        self.shim.open('a#0#1', 1, PROMPT)
+        self.shim.toks(1, 'q')
+        self.shim.ask(1, 0)
+        base, new = self.svc.live_tail(r)
+        self.assertEqual((base, TOK.decode(new)), (6, 'q'))        # the latest request only
+
+    def test_stream_stats_without_the_wait_counts_no_late_sync(self):
+        r = roll()
+        self.svc.register('a#0#0', r, Planner(r, PIECES))
+        self.shim.open('a#0#0', 0, PROMPT)
+        self.shim.toks(0, 'one')
+        self.shim.ask(0, 0)
+        self.svc.workers[id(r)].sync = lambda timeout=None: False   # a worker that would hang
+        self.svc.stream_stats(sync=False)
+        self.assertNotIn('stream sync late', self.svc.stats())
+        self.svc.stream_stats()
+        self.assertEqual(self.svc.stats()['stream sync late'], 1)
+
+
 if __name__ == '__main__':
     unittest.main()

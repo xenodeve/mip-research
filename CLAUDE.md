@@ -52,7 +52,12 @@ The rules agents miss most, all in full in `AGENTS.md`:
    the reported result is the system's (model + MIP), never called the model's, the class of every answer stays as a diagnostic,
    and software writes only on an exact reading or check. **The model may be led to write its mathematics in a form MIP reads**
    (2026-11-26): a system line of writing convention only, labelled lines software opens and the model fills, a bias toward a
-   canonical notation; gate: no right answer turned wrong against a paired control, reader coverage reported beside it.
+   canonical notation; gate: no right answer turned wrong against a paired control, reader coverage reported beside it. **An intervention is written
+   as the model's own thinking, not as a voice from outside** (2026-11-26): on a path proved false MIP steers the opening of a
+   check in the model's own manner and the computed values, the model concludes; the writing convention is steered in the first
+   person at the start of the thinking or by shaping the first relation lines; a fixed sentence in software's voice and a system
+   line are comparison arms only; no tag marks software's tokens in the text. The rulings on the open questions of that day are
+   listed in `AGENTS.md`.
    **Never report software's answer as the model's** (2026-11-11): nothing writes the final answer for the model; `--exact-answer`
    is withdrawn (ERRATA MR-35 to MR-37).
    **A fixed computation is software's** (2026-11-12): a question that is one fixed computation in symbols is computed by software and

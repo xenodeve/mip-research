@@ -26,6 +26,17 @@ What the L4 session of 2026-11-25 taught (each line a fix):
 - at the end: the rate, the minutes, the units, the tokens of every pulled report.json, and units per million generated tokens
   (all in, and generation only when the plan marks its setup stage).
 
+What the L4 session of 2026-11-26 taught (stage 2 was cut by the session's limit with 7 of 8 answers finished; its report was lost and
+the driver could not pull it):
+- at the deadline the driver writes /content/stages/CUT on the VM, waits up to CUT_WAIT_S for the runner to cut the stage (SIGTERM,
+  tir4b writes what it has) and pack it, pulls it as it is (its pack, or the partial pack the runner rewrites while a stage runs, and
+  its `<name>.cut`), and only then stops the VM; the VM side also cuts by itself at `session_s` (the deadline, sent in the plan), so
+  a lost exec cannot leave a stage unpacked;
+- a stage may carry `budget_min`: the runner cuts it when its budget ends and the next stage starts (one long answer cannot eat the
+  session);
+- the final report names every stage that was cut (budget or session) or still running at the stop, and the files pulled for it;
+  a stage's tokens come from its report.json, or from tir4b's report.partial.json when the run was cut (marked partial).
+
 Never uploads a .env, a key or a credential file (refused by name, as the VM side's pack does); never pushes anything anywhere else.
 """
 import json
@@ -40,6 +51,11 @@ from pathlib import Path
 
 NEW_WAIT_S = 300                   # an L4 that is not to be had: another try every five minutes, until the plan's `new_wait_total_s` ends
 NEW_WAIT_TOTAL_S = 1200            # default of `new_wait_total_s`: wall clock from the first try, including the `colab new` calls themselves
+POLL_S = 120                       # default of the plan's `poll_s`: how often the driver reads the VM's STATUS.json
+CUT_POLL_S = 30                    # while waiting for a cut: the runner's STATUS.json heartbeat (vm_stages.HEARTBEAT_S)
+CUT_WAIT_S = 150                   # the longest wait for a cut stage to end and be packed: the runner's grace from SIGTERM to SIGKILL
+#                                    (vm_stages.CUT_GRACE_S = 60 s), its watch period (5 s) and a pack, read every CUT_POLL_S; it fits
+#                                    in MARGIN_MIN, which the deadline keeps for this wait, the pulls and the stop
 MARGIN_MIN = 5                     # the deadline keeps five minutes for the last pulls and the stop
 BACKOFF_S = (30, 60, 120)          # after an exec and a download both failed: try again sooner than a poll, then back to the poll
 SECRET = re.compile(r'(\.env|\.netrc|credentials|token\.json|id_rsa|id_ed25519|\.key|\.pem|\.p12)$', re.I)
@@ -53,6 +69,11 @@ def rd(p):
         return None
 print('STATUS ' + (rd(os.path.join(root, 'STATUS.json')) or 'null').strip())
 print('DONE ' + json.dumps((rd(os.path.join(root, 'DONE')) or '').strip() or None))
+"""
+CUT_PY = """import os
+# the driver's deadline (2026-11-26): the runner (vm_stages.py) cuts the stage running, packs it and starts no other
+open(os.path.join(os.environ.get('ROOT', '/content/stages'), 'CUT'), 'w').write('cut by the driver at its deadline\\n')
+print('CUT_SENT')
 """
 LAUNCH_PY = """import subprocess, sys
 # the pattern that worked on 2026-11-25 (job.py): nohup, every standard stream closed, a session of its own, no intermediate process
@@ -114,6 +135,9 @@ class SessionDriver:
         self.local.mkdir(parents=True, exist_ok=True)
         self.stages = [s['name'] for s in plan['stages']]
         self.pulled, self.state, self.done = set(), {}, None
+        self.pulled_files = {}   # stage -> the files pulled for it
+        self.partial_tokens = set()
+        self.end = None
         self.t_new = self.t_stop = None
         self.rate = None
         self.unknown = 0
@@ -142,15 +166,31 @@ class SessionDriver:
         return None
 
     def pull_stage(self, name):
-        for f in (f'{name}.tar.gz', f'{name}.log', f'{name}.start', f'{name}.rc'):
-            self.cli.download(f'/content/stages/{f}', self.local / f)
+        """A stage's pack and markers. A stage cut or still running: its cut marker too, and its partial pack when it is still running
+        or its final pack is not there (vm_stages.py rewrites the partial pack while a stage runs)."""
+        st = str(self.state.get(name, ''))
+        files = [f'{name}.tar.gz', f'{name}.log', f'{name}.start', f'{name}.rc']
+        if st.startswith('cut') or st == 'running' or not st:
+            files.append(f'{name}.cut')
+        got = [f for f in files if self.cli.download(f'/content/stages/{f}', self.local / f)]
+        if f'{name}.tar.gz' not in got or st == 'running':
+            f = f'{name}.partial.tar.gz'
+            if self.cli.download(f'/content/stages/{f}', self.local / f):
+                got.append(f)
         self.pulled.add(name)
-        self.log(f'pulled stage {name}')
+        self.pulled_files[name] = got
+        self.log(f'pulled stage {name} ({st or "state unknown"}): {", ".join(got) or "nothing"}')
 
     def started(self, name):
         """True when the stage's state was seen as running, passed or failed (so its `<name>.start` marker exists on the VM)."""
         st = str(self.state.get(name, ''))
-        return st == 'running' or st == 'passed' or st.startswith('failed')
+        return st == 'running' or self.ended(st)
+
+    @staticmethod
+    def ended(st):
+        """A stage state that is final: passed, failed, or cut (by its budget or the session's limit)."""
+        st = str(st)
+        return st == 'passed' or st.startswith('failed') or st.startswith('cut')
 
     def pull_what_exists(self):
         started = [n for n in self.stages if self.started(n)]
@@ -203,7 +243,9 @@ class SessionDriver:
 
     def upload_all(self):
         tmp = Path(tempfile.mkdtemp())
-        vm_plan = dict(stages=[{k: v for k, v in s.items() if k in ('name', 'cmd', 'out', 'env')} for s in self.plan['stages']])
+        vm_plan = dict(stages=[{k: v for k, v in s.items() if k in ('name', 'cmd', 'out', 'env', 'budget_min')} for s in self.plan['stages']])
+        if self.end is not None:   # the runner cuts by itself at the deadline too (vm_stages.Runner.session_over)
+            vm_plan['session_s'] = round(max(0.0, self.end - self.clock()), 1)
         (tmp / 'plan.json').write_text(json.dumps(vm_plan), encoding='utf-8')
         files = list(self.plan.get('uploads', [])) + [[str(Path(__file__).with_name('vm_stages.py')), '/content/vm_stages.py'],
                                                       [str(tmp / 'plan.json'), '/content/plan.json']]
@@ -236,12 +278,12 @@ class SessionDriver:
             return 2
         rc = 1
         try:
-            end = self.deadline()
+            end = self.end = self.deadline()
             if not self.upload_all():
                 self.log('upload or launch failed: stopping the VM first; no stage is known to have started, so nothing is pulled')
                 return 1
             self.launched = True
-            poll = float(self.plan.get('poll_s', 120))
+            poll = float(self.plan.get('poll_s', POLL_S))
             while True:
                 got = self.read_status()
                 if got is None:
@@ -252,7 +294,7 @@ class SessionDriver:
                     self.unknown = 0
                     self.state, self.done = got
                     for name, st in self.state.items():
-                        if name not in self.pulled and (st == 'passed' or str(st).startswith('failed')):
+                        if name not in self.pulled and self.ended(st):
                             self.pull_stage(name)
                     if self.done:
                         self.log(f'plan ended: {self.done}')
@@ -260,7 +302,8 @@ class SessionDriver:
                         break
                     wait = poll
                 if self.clock() >= end:
-                    self.log('DEADLINE: pulling what exists and stopping the VM')
+                    self.log('DEADLINE: cutting the stage running, pulling what exists, then stopping the VM')
+                    self.cut_at_deadline()
                     break
                 self.sleep(min(wait, max(1.0, end - self.clock())))
         finally:
@@ -273,20 +316,52 @@ class SessionDriver:
             self.log(self.summary())
         return rc
 
+    def cut_at_deadline(self):
+        """Write the runner's CUT file, then read the status every CUT_POLL_S until the plan has ended or CUT_WAIT_S has passed,
+        pulling each stage as it ends (the cut one packed as it is)."""
+        tmp = Path(tempfile.mkdtemp())
+        (tmp / 'cut.py').write_text(CUT_PY, encoding='utf-8')
+        out = self.cli.exec_file(tmp / 'cut.py')
+        self.log('cut sent' if out is not None and 'CUT_SENT' in out else
+                 'the cut exec gave no answer: the runner cuts by itself at session_s; waiting for it')
+        t0 = self.clock()
+        while self.clock() - t0 < CUT_WAIT_S:
+            self.sleep(min(CUT_POLL_S, CUT_WAIT_S - (self.clock() - t0)))
+            got = self.read_status()
+            if got is None:
+                continue
+            self.state, self.done = got
+            for name, st in self.state.items():
+                if name not in self.pulled and self.ended(st):
+                    self.pull_stage(name)
+            if self.done:
+                self.log(f'plan ended after the cut: {self.done}')
+                return True
+        self.log(f'the runner did not end within {CUT_WAIT_S} s of the cut: pulling the partial pack')
+        return False
+
     # ---- the session's cost ---------------------------------------------------------------------------------------------------------
     def tokens(self):
         """Generated tokens per stage, from the report.json inside each pulled stage pack."""
         out = {}
         for name in self.stages:
             pack = self.local / f'{name}.tar.gz'
+            if not pack.exists() or not tarfile.is_tarfile(pack):
+                pack = self.local / f'{name}.partial.tar.gz'
             if not pack.exists():
                 continue
             try:
                 with tarfile.open(pack) as tar:
-                    for m in tar.getmembers():
-                        if m.name.endswith('report.json'):
+                    members = tar.getmembers()
+                    # a run's report.json; a run cut before its end left tools/igc/run_writer's report.partial.json instead
+                    done = {str(Path(m.name).parent) for m in members if m.name.endswith('report.json')}
+                    for m in members:
+                        partial = m.name.endswith('report.partial.json') and str(Path(m.name).parent) not in done
+                        if m.name.endswith('report.json') or partial:
                             out[name] = out.get(name, 0) + int(json.load(tar.extractfile(m)).get('tokens') or 0)
-            except (tarfile.TarError, ValueError, OSError):
+                            if partial:
+                                self.partial_tokens.add(name)
+            except (tarfile.TarError, ValueError, OSError, EOFError):
                 pass
         return out
 
@@ -307,7 +382,13 @@ class SessionDriver:
         lines = [f'session: rate {self.rate} CU/h, {minutes:.1f} min' if minutes is not None else 'session: no VM time',
                  f'units by the rate: {cu:.2f} CU' if cu is not None else 'units: unknown',
                  f'balance {getattr(self, "balance_before", None)} -> {getattr(self, "balance_after", None)}',
-                 f'tokens: {total} ({toks})']
+                 f'tokens: {total} ({toks})' + (f'; partial (finished answers of a cut run only): {sorted(self.partial_tokens)}'
+                                                  if self.partial_tokens else '')]
+        for name in self.stages:
+            st = str(self.state.get(name, ''))
+            if st.startswith('cut') or st == 'running':
+                what = f'cut ({st.split(": ", 1)[1]})' if st.startswith('cut') else 'running at the stop'
+                lines.append(f'{name}: {what}; pulled {", ".join(self.pulled_files.get(name, [])) or "nothing"}')
         if cu and total:
             lines.append(f'CU per million generated tokens, all in: {cu / total * 1e6:.1f}')
         gen_s = sum(self.stage_seconds(s['name']) or 0 for s in self.plan['stages'] if not s.get('setup'))

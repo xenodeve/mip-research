@@ -79,7 +79,15 @@ that is open is the backlog: the rows below, by section.
    line planned 7, applied 7, 0 not applied; 3 `--two-evaluators strict` refusals, all `not read`, values right; 0 wrong values in 788 steered values
    and 7 closing lines; `no plan for slot` 11 lines (asks lost). Rule right 5 of 7; both `dm_div_big-9520` answers ended in an `answer close` with
    the box never closed. The session driver ran against the real CLI; faults it showed were fixed (files checked before a VM, the launch checked
-   against STATUS.json, one wall-clock wait for a card). Open: stage 2 again, with the 8th answer's end and the report written progressively.
+   against STATUS.json, one wall-clock wait for a card). Progressive writing is now built (the "Next" list below). **The next session is planned** in
+   [2026-11-26-colab-session3-plan.md](2026-11-26-colab-session3-plan.md) (not opened; one L4 session): its centre is the MATH pilot
+   (20 questions of levels 1-4; control, `--sandbox-available tool`, `fence`, the writing-convention line; each arm at 8 in flight with
+   a record-only channel and the signals), a router stage against control if the routing mode is merged, and one fork stage as a
+   behaviour test only; one build, no Gate 1 (the patch is unchanged since 311e988); every stage with its own budget. 4.6 / 6.8 / 9.5
+   CU at the low / middle / high token assumption (3.2 / 4.9 / 7.2 without the router), the fork stage 0.35 / 0.90 / 1.17 apart. **The
+   stage 2 rerun on `div_big` rows is dropped**: its questions are fixed computations the router now answers first
+   (`2026-11-26-mutual-support-plan.md`), and the pilot at 8 in flight carries its mechanical purpose. The options for an answer that
+   runs far past its record (none built that ends an answer) are in the plan, for the developer.
 3. **The form of the answer** (I1, I6 with a new fact, I2; T11 the fork bank): reach 8-9 distinct questions, the most of any
    mechanism on record. On `div_big` the thinking usually holds the exact value and the model doubts the form; after a closing
    line that repeats the question (`a/b = a/b`) it works the division again. Build the fork bank from the `div_big` loop closes:
@@ -97,9 +105,10 @@ that is open is the backlog: the rows below, by section.
 
 **Next, in this order, when a place in hand frees:** T14 scoring settled (moved out of "Next up" on 2026-11-26 for the Sandbox
 measurement: it waits on the developer's conventions and on frozen9's records at the PC layer; reach: the main published gain, 218 vs
-161, not yet checked by the exact scorer); progressive writing and partial packs before the next session (tir4b writes `report.json`
-and `signals.jsonl` only at its end and `vm_stages.py` packs a stage only at its end, so a stage cut by the limit loses them, as the
-second L4 session's stage 2 did; listed, not built); L18 the nudge at a line start (needs the developer's ruling); T19 the 88
+161, not yet checked by the exact scorer); progressive writing and partial packs: **built 2026-11-26** (`b4a5e26`, not yet run on a VM:
+tir4b writes `report.partial.json`, `signals.partial.jsonl` and `inflight.jsonl` every 60 s and on SIGTERM, removed at the end, so a
+finished run is unchanged, checked on the fake server against `cab765c`; `vm_stages.py` cuts a stage at its `budget_min` or the
+session's limit and packs it; the driver pulls a cut stage before the stop; [session 3 plan](2026-11-26-colab-session3-plan.md)); L18 the nudge at a line start (needs the developer's ruling); T19 the 88
 constants with no source; L5 / G5 the algorithm executor (the trial-division reader rewritten: `algorithm_end` misread 11 of 14);
 the service's answer time with many answers in flight (it sets whether more slots are cheaper per answer, rule 1c); T15 the run
 reader; T16 the run registry; the related-work page (below). The development run of the full system and T3 wait for the PC layer.
@@ -420,7 +429,13 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    `--two-evaluators strict` ปฏิเสธ 3 ครั้ง ทั้งหมดเป็น `not read` และค่าถูก; ค่าผิด 0 จาก 788 ค่าที่ steer กับบรรทัดปิด 7; `no plan for slot`
    11 บรรทัด (จำนวน ask หาย) rule ถูก 5 จาก 7; `dm_div_big-9520` ทั้งสองคำตอบจบด้วย `answer close` ที่กล่องไม่ปิด ตัวขับ session
    ทำงานกับ CLI จริง; ข้อผิดที่พบแก้แล้ว (ตรวจไฟล์ก่อนเปิด VM, ตรวจการ launch กับ STATUS.json, รอการ์ดด้วยนาฬิกาจริงค่าเดียว)
-   ยังเปิด: รันขั้น 2 ใหม่ โดยให้คำตอบที่ 8 จบและเขียน report ทีละส่วน
+   การเขียนผลระหว่างทางสร้างแล้ว (รายการ "ถัดไป" ด้านล่าง) **session ถัดไปวางแผนแล้ว** ใน
+   [2026-11-26-colab-session3-plan.md](2026-11-26-colab-session3-plan.md) (ยังไม่เปิด; L4 session เดียว): ศูนย์กลางคือ MATH pilot (20 โจทย์ระดับ 1-4;
+   control, `--sandbox-available tool`, `fence`, บรรทัดธรรมเนียมการเขียน; แต่ละ arm 8 พร้อมกันด้วย channel แบบบันทึกอย่างเดียวและสัญญาณ) ขั้น router เทียบ
+   control ถ้า routing mode merge แล้ว และ fork หนึ่งขั้นเป็นการทดสอบพฤติกรรมเท่านั้น; build ครั้งเดียว ไม่มี Gate 1 (patch ไม่เปลี่ยนตั้งแต่ 311e988); ทุกขั้นมี
+   budget ของตัวเอง 4.6 / 6.8 / 9.5 CU ที่สมมติฐาน token ต่ำ / กลาง / สูง (3.2 / 4.9 / 7.2 ถ้าไม่มี router) ขั้น fork แยก 0.35 / 0.90 / 1.17 **ตัดการรันขั้น 2
+   ใหม่บนแถว `div_big`**: โจทย์ของมันเป็นการคำนวณตายตัวที่ router ตอบก่อนแล้ว (`2026-11-26-mutual-support-plan.md`) และ pilot ที่ 8 พร้อมกันรับงานเชิงกลไก
+   ของมันไป ทางเลือกสำหรับคำตอบที่วิ่งเกินบันทึกไปมาก (ไม่ได้สร้างอะไรที่จบคำตอบ) อยู่ในแผน ให้ผู้พัฒนาตัดสิน
 3. **รูปของคำตอบ** (I1, I6 ที่มีข้อเท็จจริงใหม่, I2; T11 คลัง fork): เข้าถึงโจทย์ที่ต่างกัน 8-9 ข้อ มากที่สุดในกลไกที่มีบันทึก
    บน `div_big` การคิดมักมีค่า exact อยู่แล้วและ model ลังเลเรื่องรูป หลังบรรทัดปิดที่ซ้ำโจทย์ (`a/b = a/b`) มันทำการหารซ้ำ
    สร้างคลัง fork จากการปิด loop ของ `div_big`: บรรทัดปิดอย่างเดียว เทียบกับบรรทัดปิดบวกข้อเท็จจริงที่คำนวณ
@@ -437,8 +452,9 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
 
 **ถัดไป ตามลำดับนี้ เมื่อมีที่ว่างในมือ:** T14 การให้คะแนนลงตัว (ย้ายออกจาก "งานถัดไป" เมื่อ 2026-11-26 เพื่อให้ที่กับการวัด Sandbox:
 รอธรรมเนียมจากผู้พัฒนาและ record ของ frozen9 ที่ชั้น PC; สิ่งที่ได้: ผลบวกหลักที่เผยแพร่ 218 เทียบ 161 ยังไม่ถูกตรวจด้วยตัวให้คะแนน exact);
-เขียนผลเป็นระยะและแพ็กบางส่วนก่อน session ถัดไป (tir4b เขียน `report.json` และ `signals.jsonl` ตอนจบเท่านั้น และ `vm_stages.py` แพ็กขั้นตอนจบขั้นเท่านั้น
-ขั้นที่ถูกตัดด้วยขีดจำกัดจึงเสียไฟล์เหล่านั้น อย่างขั้น 2 ของ session L4 ที่สอง; ระบุไว้ ยังไม่สร้าง); L18 การดันออกที่ต้นบรรทัด (รอผู้พัฒนาตัดสิน); T19 ค่าคงที่ 88 ตัวที่ไม่มีที่มา;
+เขียนผลเป็นระยะและแพ็กบางส่วน: **สร้างแล้ว 2026-11-26** (`b4a5e26` ยังไม่ได้รันบน VM: tir4b เขียน `report.partial.json`,
+`signals.partial.jsonl` และ `inflight.jsonl` ทุก 60 วินาทีและเมื่อได้ SIGTERM ลบทิ้งตอนจบ run ที่จบจึงเหมือนเดิม ตรวจบน server ปลอมเทียบ `cab765c`;
+`vm_stages.py` ตัดขั้นที่ `budget_min` หรือขีดจำกัดของ session แล้วแพ็ก; driver ดึงขั้นที่ถูกตัดก่อนหยุด VM; [แผน session 3](2026-11-26-colab-session3-plan.md)); L18 การดันออกที่ต้นบรรทัด (รอผู้พัฒนาตัดสิน); T19 ค่าคงที่ 88 ตัวที่ไม่มีที่มา;
 L5 / G5 ตัวรันขั้นตอน (เขียนตัวอ่านการลองหารใหม่: `algorithm_end` อ่านผิด 11 จาก 14); เวลาตอบของ service เมื่อมีหลายคำตอบพร้อมกัน
 (กำหนดว่า slot มากขึ้นถูกลงต่อคำตอบจริงหรือไม่ ตามกฎ 1c); T15 ตัวอ่านผลการรัน; T16 ทะเบียนการรัน; หน้างานที่เกี่ยวข้อง (ด้านล่าง)
 รันพัฒนาระบบเต็มและ T3 รอชั้น PC

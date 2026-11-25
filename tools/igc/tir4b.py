@@ -3040,25 +3040,74 @@ def run(args):
     (out / 'arm.json').write_text(json.dumps(dict(vars(args), kv_tokens=kv, sampling=SAMPLING, context=CONTEXT, load_seconds=round(time.monotonic() - began, 1),
                                                    llm={k: v for k, v in kwargs.items() if k != 'model'}, think_close=ids.think_close,
                                                    ends=sorted(ids.ends), lines=sorted(ids.lines), fences=len(ids.fence))), encoding='utf-8')
+    import threading
     began = time.monotonic()
     written = [0, 0.]
+    # progressive writing (tools/igc/run_writer.py, 2026-11-26): every write atomic; the finished answers' report, the signals so far
+    # and each unfinished answer's text written every run_writer.SNAPSHOT_S seconds and on SIGTERM, under names of their own
+    from tools.igc import run_writer
+    wlock = threading.RLock()   # save() runs on the driver's threads, the snapshot on its own, the cut handler on the main thread
+    live = dict(service=None, tail=None)
 
     def save(last=False):
-        done = [r for r in rollouts if r.finish]
-        if len(done) == written[0] or (not last and time.monotonic() - written[1] < 30):
+        with wlock:
+            done = [r for r in rollouts if r.finish]
+            if len(done) == written[0] or (not last and time.monotonic() - written[1] < 30):
+                return
+            written[0], written[1] = len(done), time.monotonic()
+            records = kept + [r.record(right) for r in done]
+            if getattr(args, 'exact_score', False):
+                add_exact(records, not args.no_think)
+            run_writer.write_atomic(out / 'records.json', json.dumps(records, ensure_ascii=False))
+            if args.ids:
+                run_writer.write_atomic(out / 'ids.jsonl', ''.join(
+                    [line + '\n' for line in kept_ids] +
+                    [json.dumps(dict(id=r.row['id'], sample=r.sample, prompt_ids=r.prompt, out_ids=r.out, spans=r.spans)) + '\n'
+                     for r in done]))
+            print(f'{len(done)}/{len(rollouts)} done, {sum(x["right"] for x in records)} right, {round(time.monotonic() - began)} s', flush=True)
+
+    def report_body(records, extra_report, seal=None):
+        """report.json's body: the same function for the final report and the partial one, so the two never part in their keys."""
+        return dict(rows=len(rows), samples=args.samples, answers=len(records), right=sum(r['right'] for r in records),
+                    tokens=sum(r['tokens'] for r in records), seconds=round(time.monotonic() - began, 1),
+                    runs=sum(r['runs'] for r in records), runs_by_model=sum(r['runs_by_model'] for r in records),
+                    length=sum(r['finish'] == 'length' for r in records), **extra_report,
+                    **(dict(seal_steered=seal['steered'], seal_calls=seal['calls']) if seal else {}))
+
+    def snapshot(cut=None):
+        """The partial files (run_writer): what is finished, counted as the final report counts it, and what is in flight."""
+        if live.get('ended'):   # report.json is written: nothing partial to add (a SIGTERM after the end)
             return
-        written[0], written[1] = len(done), time.monotonic()
-        records = kept + [r.record(right) for r in done]
+        save(last=True)
+        # counted outside the lock, so a driver thread's save() is not held while the report is built; the writes take it
+        service = live['service']
+        records = kept + [r.record(right) for r in rollouts if r.finish]
+        ch = service.stats() if service is not None else {}
+        # stream_stats without the wait for each answer's worker: a snapshot must not add `stream sync late` to the final counts
+        ss = service.stream_stats(sync=False) if service is not None and service.stream_factory is not None else {}
+        extra_report = dict(channel=ch) if ch else {}
         if getattr(args, 'exact_score', False):
+            from tools.igc.exact_score import summary
             add_exact(records, not args.no_think)
-        (out / 'records.json').write_text(json.dumps(records, ensure_ascii=False), encoding='utf-8')
-        if args.ids:
-            with open(out / 'ids.jsonl', 'w', encoding='utf-8') as f:
-                for line in kept_ids:
-                    f.write(line + '\n')
-                for r in done:
-                    f.write(json.dumps(dict(id=r.row['id'], sample=r.sample, prompt_ids=r.prompt, out_ids=r.out, spans=r.spans)) + '\n')
-        print(f'{len(done)}/{len(rollouts)} done, {sum(x["right"] for x in records)} right, {round(time.monotonic() - began)} s', flush=True)
+            extra_report['exact'] = summary([r['exact'] for r in records if 'exact' in r])
+        from tools.igc.answer_class import summarize_classes
+        from tools.igc.detect_report import run_report
+        extra_report['by_class'] = summarize_classes(records)
+        extra_report['detectors'] = run_report(arm, records, ch or None, ss or None, flags=vars(args))
+        fly, waiting = run_writer.inflight_rows(rollouts, live['tail'])
+        body = dict(report_body(records, extra_report, seal_count), partial=True, in_flight=len(fly), waiting=waiting,
+                    **(dict(cut=cut) if cut else {}))
+        sig = [(r, service.signals_record(r)) for r in rollouts] if service is not None else []
+        with wlock:
+            if live.get('ended'):
+                return
+            run_writer.write_atomic(out / run_writer.PARTIAL_REPORT, json.dumps(body))
+            run_writer.write_atomic(out / run_writer.INFLIGHT, ''.join(json.dumps(x, ensure_ascii=False) + '\n' for x in fly))
+            if any(rec for _, rec in sig):
+                run_writer.write_atomic(out / run_writer.PARTIAL_SIGNALS, ''.join(
+                    json.dumps(dict(id=r.row['id'], sample=r.sample, finished=bool(r.finish), **rec)) + '\n' for r, rec in sig if rec))
+    run_writer.install_cut_handler(snapshot)
+    snapshots = run_writer.Snapshotter(snapshot).start()
     channel_stats, stream_stats = {}, {}
     if args.server:   # llama-server on this PC's 5060 Ti: vLLM does not run on Windows
         import urllib.request
@@ -3107,24 +3156,28 @@ def run(args):
                 service.register(mip_id, r, planners[key])
                 return dict(mip_id=mip_id)
             stream_service(args, service, ids, tok)
+            live['service'] = service
+            # the request in flight's tokens as the shim streamed them (one request can run tens of thousands of tokens)
+            live['tail'] = lambda r: service.live_tail(r) if hasattr(service, 'live_tail') else None
         drive_http(post, tok, ids, rollouts, kernel_factory, live_most=args.live, on_round=save, drain=flag.exists, extra=extra)
+        snapshots.stop()
         if service is not None:
             channel_stats.update(service.stats())
             sig_recs = [(r, service.signals_record(r)) for r in rollouts]   # the engine's signals (channel_signals.py), when any came
             if any(rec for _, rec in sig_recs):
-                with open(out / 'signals.jsonl', 'w', encoding='utf-8') as f:
-                    for r, rec in sig_recs:
-                        if rec:
-                            f.write(json.dumps(dict(id=r.row['id'], sample=r.sample, **rec)) + '\n')
+                run_writer.write_atomic(out / 'signals.jsonl', ''.join(
+                    json.dumps(dict(id=r.row['id'], sample=r.sample, **rec)) + '\n' for r, rec in sig_recs if rec))
             if service.stream_factory is not None:
                 stream_stats.update(service.stream_stats())
             service.stop()
         if flag.exists() and not all(r.finish for r in rollouts):
             save(last=True)
+            snapshot('drained')   # the partial files stay beside records.json: what was finished and what was in flight
             print(f'DRAINED: {sum(bool(r.finish) for r in rollouts)}/{len(rollouts)} answered; go on with --resume', flush=True)
             raise SystemExit(3)
     else:
         drive(llm, rollouts, kernel_factory, live_most=args.live, on_round=save)
+        snapshots.stop()
     save(last=True)
     records = kept + [r.record(right) for r in rollouts]
     extra_report = dict(channel=channel_stats) if channel_stats else {}
@@ -3138,11 +3191,10 @@ def run(args):
     from tools.igc.answer_class import summarize_system   # 2026-11-26: the system's total; the classes stay a diagnostic
     extra_report['system'] = summarize_system(records)
     extra_report['detectors'] = run_report(arm, records, channel_stats or None, stream_stats or None, flags=vars(args))
-    (out / 'report.json').write_text(json.dumps(dict(rows=len(rows), samples=args.samples, answers=len(records), right=sum(r['right'] for r in records),
-                                                      tokens=sum(r['tokens'] for r in records), seconds=round(time.monotonic() - began, 1),
-                                                      runs=sum(r['runs'] for r in records), runs_by_model=sum(r['runs_by_model'] for r in records),
-                                                      length=sum(r['finish'] == 'length' for r in records), **extra_report,
-                                                      **(dict(seal_steered=seal_count['steered'], seal_calls=seal_count['calls']) if seal_count else {}))), encoding='utf-8')
+    with wlock:   # a SIGTERM now waits for the finished report (the cut handler takes the same lock)
+        run_writer.write_atomic(out / 'report.json', json.dumps(report_body(records, extra_report, seal_count)))
+        run_writer.clear_partials(out)   # the run ended: its folder holds what it held before progressive writing
+        live['ended'] = True
     if seal_count:
         print(f'SEAL steered {seal_count["steered"]} positions in {seal_count["calls"]} forward passes', flush=True)
         if not seal_count['steered']:
