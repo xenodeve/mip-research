@@ -63,6 +63,19 @@ PYTHON_TOOL_PLAIN = dict(type='function', function=dict(
     parameters=dict(type='object', properties=dict(code=dict(type='string', description='The program to run.')), required=['code'])))
 AVAILABLE_FENCE = ('A Python 3 sandbox is available. A block written as ```python ... ``` is run when the block is closed, and what '
                    'it prints is shown after it.')
+# --write-convention (2026-11-26, AGENTS.md "The model may be led to write its mathematics in a form MIP reads" and "An intervention is
+# written as the model's own thinking, not as a voice from outside"): the writing convention MIP's readers read, fixed before any data was
+# read (docs/plans/2026-11-26-colab-session3-plan.md): a relation per line in LaTeX, an unknown introduced as `Let $x$ = ...`, a result
+# stated as `$x = v$`. It names no method and no kind of question (tools/test_write_convention.py holds it to the same fixed word list
+# as --sandbox-available's texts). `think` (the default): one first-person sentence at the start of the thinking, the model's own plan
+# for its writing, steered through the channel under --channel (Planner.at_start) and written as the start of the thinking otherwise
+# (Rollout.__init__); the model goes on from it. `system`: the same convention as a system line, the comparison arm only. Engine
+# points: the chat template (where the thinking opens, read by thinking_opens) and, under --channel, a forced text at seq 0; nothing
+# in the text or the code is written per model.
+WRITE_CONVENTION_THINK = ('I will write each relation on its own line in LaTeX, introduce each unknown with "Let $x$ = ...", and state '
+                          'each result as $x = v$.\n')
+WRITE_CONVENTION_SYSTEM = ('Write each mathematical relation on its own line in LaTeX. Introduce each unknown as `Let $x$ = ...` and '
+                           'state a candidate value as `$x = v$`.')
 AVAILABLE_REFUSED = ('force_after', 'hint_calc', 'loop_hint', 'loop_block', 'verify_gate', 'close_fit', 'close_repeat')
 TOOL_TURN = '<|im_end|>\n<|im_start|>user\n<tool_response>\n{}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n'
 NO_CODE = '[no code parameter: call python with <parameter=code>]'
@@ -1042,6 +1055,8 @@ class Rollout:
         self.steer_queue = []   # --channel: plans the driver hands the channel, steered at the next request's first sample (take_pending)
         self.close_after_quote = False   # --channel: a loop close waits one line for the question quote steered before it
         self.queued_line = None   # --channel: that line (text, kind, its act event, where the events stood), checked when it comes back
+        if getattr(arm, 'write_convention', None) == 'think' and not arm.channel:   # under the channel the planner steers it (at_start)
+            self.inject(WRITE_CONVENTION_THINK, 'write convention')
         if arm.question_line and row.get('question') and not arm.channel:   # under the channel the planner steers it (at_start)
             from tools.igc.question_read import read_exact
             got = read_exact(row['question'])
@@ -2597,8 +2612,9 @@ def stream_service(args, service, ids, tok):
             from tools.igc.sandbox_gate import SandboxOpen
             ds.append(SandboxOpen((r.row or {}).get('question') or '', encode=tok.encode, mode=so))
         if getattr(args, 'sandbox_gate', False):   # G8: count only, never acts (tools/igc/sandbox_gate.py)
-            from tools.igc.sandbox_gate import SandboxGate
-            ds.append(SandboxGate((r.row or {}).get('question') or '', encode=tok.encode))
+            from tools.igc.sandbox_gate import SandboxGate, fence_open_ids
+            ds.append(SandboxGate((r.row or {}).get('question') or '', encode=tok.encode,
+                                  watch=fence_open_ids(tok, ids.fence)))   # the fence's probability with the signals (record only)
         if getattr(args, 'loop_onset', False):   # the loop detection study's detectors, count-only (tools/igc/loop_onset.py)
             from tools.igc.loop_onset import detectors as onset_detectors
             ds += onset_detectors(r.row.get('question', ''))
@@ -2768,7 +2784,37 @@ def sandbox_available(args):
     return args
 
 
+def write_convention(args):
+    """--write-convention think|system (see WRITE_CONVENTION_THINK). Sets args in place and returns them: `system` puts
+    WRITE_CONVENTION_SYSTEM as the system turn; `think` changes no argument (the Rollout and the planner read arm.write_convention).
+    Off (None): args unchanged. Refused with --system and --sandbox-available (one change per arm: the convention is the arm's only
+    change), and `think` with --no-think (there is no thinking to start)."""
+    mode = getattr(args, 'write_convention', None)
+    if not mode:
+        return args
+    if mode not in ('think', 'system'):
+        raise SystemExit(f'--write-convention {mode!r}: think or system')
+    if getattr(args, 'system', ''):
+        raise SystemExit("--write-convention is the arm's only change: not with --system")
+    if getattr(args, 'sandbox_available', None):
+        raise SystemExit("--write-convention is the arm's only change: not with --sandbox-available")
+    if mode == 'think' and getattr(args, 'no_think', False):
+        raise SystemExit('--write-convention think starts the thinking: not with --no-think')
+    if mode == 'system':
+        args.system = WRITE_CONVENTION_SYSTEM
+    return args
+
+
+def thinking_opens(tok, messages):
+    """True when the chat template's generation prompt leaves a thinking open: the prompt with thinking on is a strict prefix of the
+    prompt with thinking off (which closes an empty thinking). Read from the model's own template; no mark is named here."""
+    on = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=True)
+    off = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+    return off.startswith(on) and len(off) > len(on)
+
+
 def run(args):
+    write_convention(args)
     sandbox_available(args)
     if getattr(args, 'channel', False) and args.whole_hint:
         raise SystemExit('--channel with --whole-hint: the hint waits for a text put to clear it, which the channel never makes, so every '
@@ -2805,6 +2851,9 @@ def run(args):
               repetend=args.repetend, steer_needed=args.steer_needed, closing_line=getattr(args, 'closing_line', False),
               two_evaluators=args.two_evaluators, verified_candidate_close=getattr(args, 'verified_candidate_close', False),
               wrong_path=getattr(args, 'wrong_path', None), sandbox_open=getattr(args, 'sandbox_open', None))
+    arm.write_convention = getattr(args, 'write_convention', None)   # --write-convention (see WRITE_CONVENTION_THINK)
+    if arm.write_convention == 'think' and rows and not thinking_opens(tok, [{'role': 'user', 'content': prompt_text(rows[0])}]):
+        raise SystemExit('--write-convention think: the chat template leaves no thinking open to start')
     if args.loop_block and not (args.channel and args.execute):
         raise SystemExit('--loop-block steers the fence of a block through the token channel and runs it: it needs --channel and --execute')
     if (args.relation_put or args.suppress_wrong) and not args.channel:
@@ -3254,6 +3303,11 @@ def main(argv=None):
                         "rule's `right`, which is not changed; report.json gains the counts. Off by default")
     r.add_argument('--greedy', action='store_true', help='temperature 0, for a protocol that publishes greedy numbers (Qwenputer)')
     r.add_argument('--system', default='', help='a system turn before the question (with --native-tool it follows the tool list)')
+    r.add_argument('--write-convention', nargs='?', const='think', default=None, choices=('think', 'system'),
+                   help='the writing convention MIP reads (a relation per line in LaTeX, `Let $x$ = ...`, a result as `$x = v$`): '
+                        '`think` (the bare flag) steers one first-person sentence of it at the start of the thinking (through the '
+                        'channel under --channel, else written there); `system` puts it as a system line (the comparison arm). Off by '
+                        'default; refused with --system and --sandbox-available')
     r.add_argument('--sandbox-available', default=None, choices=('fence', 'tool'),
                    help='the Sandbox made available, never forced, no hint: `tool` offers python in Qwen3.5\'s tool format with a '
                         'one-sentence description; `fence` says in the system turn that a ```python block runs (needs --execute). Off by '

@@ -210,6 +210,15 @@ def _progress(tracker, a):
     return len(set(tracker.trials.get(a.n, ())) | set(a.divisors))
 
 
+def fence_open_ids(tokenizer, candidates=None):
+    """The ids of the tokens that can open a code fence: their piece, past any leading spaces and line ends, starts with three
+    backticks (the same reading as mip_planner's fence bias). Read from the tokenizer in hand, never written per model; `candidates`
+    (tir4b's Ids.fence, every id whose piece holds three backticks, read once per run) limits the scan, else the whole vocabulary.
+    For the gate's `watch` (record only), so the `tokprob` signal carries their raw probability at every token."""
+    ids = range(len(tokenizer)) if candidates is None else candidates
+    return tuple(sorted(int(t) for t in ids if tokenizer.decode([t]).lstrip(' \n').startswith('```')))
+
+
 # ---- the gate --------------------------------------------------------------------------------------------------------------------
 class SandboxGate(_Lines):
     name = 'sandbox_gate'
@@ -218,8 +227,9 @@ class SandboxGate(_Lines):
                  'continues a recognised hand algorithm, or states a claim a reader of closed equations, closed relations or algebra can '
                  'judge, or a candidate final value')
 
-    def __init__(self, question='', encode=None, symbolic=True):
+    def __init__(self, question='', encode=None, symbolic=True, watch=()):
         self.question, self.encode, self.symbolic_on = question or '', encode, symbolic
+        self.watch = tuple(sorted(int(t) for t in watch))   # fence_open_ids: recorded with the signals, never read here
         self.points, self.notes = [], []
         self.reader_counts = Counter()
         self.started = False

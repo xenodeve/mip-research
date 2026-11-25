@@ -172,11 +172,16 @@ class Planner:
         return self._plan(f' {value}', 'suppress wrong', self._join_ban(value), expr, value, soft=True)
 
     def at_start(self, question):
-        """The lines steered at the start of the thinking: the fixed-question line (the question is one computation) and, with
-        --letter-count, the letter counts of a string the question writes out. One plan; its kind names the lines in it."""
+        """The lines steered at the start of the thinking: with --write-convention think, the model's own sentence of its writing
+        convention (first; it carries no value); the fixed-question line (the question is one computation) and, with --letter-count,
+        the letter counts of a string the question writes out. One plan; its kind names the lines in it."""
         if not question:
             return None
         lines, kinds, exprs, values = [], [], [], []
+        if getattr(self.rollout.arm, 'write_convention', None) == 'think':   # --write-convention: first, and no value of its own
+            from tools.igc.tir4b import WRITE_CONVENTION_THINK
+            lines.append(WRITE_CONVENTION_THINK)
+            kinds.append('write convention')
         got = fixed_line(question) if self.rollout.arm.question_line else None
         if got is not None and self._two_ok('question line', *got):
             expr, value = got
