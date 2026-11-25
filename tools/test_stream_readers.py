@@ -498,7 +498,7 @@ class Report(unittest.TestCase):
         self.assertEqual((at['recognised: euclid'], at['steered declined: the model wrote a word at a soft plan']), (1, 1))
         self.assertEqual(rep['repetend (--repetend)']['acted'], 1)
         sn = rep['steer needed (--steer-needed)']
-        self.assertEqual((sn['first step left to the model'], sn["needed (the first token not the model's top)"]), (1, 1))
+        self.assertEqual((sn['not needed (first token already top-1; still steered)'], sn["needed (the first token not the model's top)"]), (1, 1))
         off = run_report(tir4b.Arm(), [], None, None)
         for k in ('closed equation (--closed-equation)', 'algorithm track (--algorithm-track)', 'repetend (--repetend)',
                   'steer needed (--steer-needed)'):

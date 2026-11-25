@@ -222,7 +222,7 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
                 if e.get('kind') != 'steered value' or 'needed' not in e:
                     continue
                 c['read (a value plan with the distribution)'] += 1
-                c['needed (the first token not the model\'s top)' if e['needed'] else 'first step left to the model'] += 1
+                c['needed (the first token not the model\'s top)' if e['needed'] else 'not needed (first token already top-1; still steered)'] += 1
                 if not e['needed'] and e.get('declined'):
                     c['declined: the model wrote a word at the free step'] += 1
         rep['steer needed (--steer-needed)'] = _row('on', c, 'a value plan, with the distribution sent by the shim (S1)')
