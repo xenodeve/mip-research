@@ -194,6 +194,37 @@ class Detectors(unittest.TestCase):
         self.assertEqual(st.stats()['fires'].get('no_new_fact', 0), 0)
 
 
+class Copy(unittest.TestCase):
+    def test_a_repeating_stream_is_predicted(self):
+        rnd = random.Random(3)
+        unit = [rnd.randint(100, 5000) for _ in range(150)]
+        ids = [rnd.randint(100, 5000) for _ in range(300)] + unit * 6
+        det = lo.CopyPredict(fire=400)
+        st = Stream({NL}, -1, [det])
+        fired = []
+        for i, t in enumerate(ids):
+            st.tokens.append(t)
+            if det.feed(st, i, True) is not None:
+                fired.append(i)
+        det._end_run(len(ids))
+        start = 300 + 150   # the second round's first token: from here every token followed an earlier occurrence
+        self.assertEqual(len(fired), 1)
+        self.assertLessEqual(fired[0] - start, 400 + max(lo.COPY_ORDERS))
+        a, b = det.runs[-1]
+        self.assertEqual(b, len(ids) - 1)
+        self.assertLessEqual(a - start, max(lo.COPY_ORDERS) + 1)
+
+    def test_fresh_text_is_not_predicted(self):
+        rnd = random.Random(4)
+        ids = [rnd.randint(100, 50000) for _ in range(3000)]
+        det = lo.CopyPredict(fire=64)
+        st = Stream({NL}, -1, [det])
+        for i, t in enumerate(ids):
+            st.tokens.append(t)
+            self.assertIsNone(det.feed(st, i, True))
+        self.assertEqual(det.runs, [])
+
+
 class Episodes(unittest.TestCase):
     def test_onsets_of_a_generated_loop(self):
         text = ('Compute 1234 / 56.\n1234 / 56 = 22.0357.\nNow the form.\nI will write 617/28.\nOr maybe 22.0357.\n'

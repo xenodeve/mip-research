@@ -39,9 +39,20 @@ from collections import Counter, namedtuple
 
 from tools.igc.stream_detect import Detector, Finding
 
-UNIT_MIN = 12           # characters of a unit compared for a rewrite (a 12-token line is line_back's own unit; this is its text)
-RUN_PERIOD = 32         # longest period of a token run inside one line
-RUN_ROUNDS_MIN, RUN_TOKENS_MIN = 4, 32
+# Every constant with its source (AGENTS.md, "Every constant has its source beside it"). "Fixed before data" = chosen before any
+# census row was read; none was changed after.
+UNIT_MIN = 12           # fixed before data: borrowed from scripts/pc/p13_tokens.py (min_len 12) and line_back's 12-token line; not derived
+RUN_PERIOD = 32         # fixed before data: the longest unit of a run inside one line (a number's repeating tail, a word); not derived
+RUN_ROUNDS_MIN, RUN_TOKENS_MIN = 4, 32   # fixed before data: a census run needs 4 rounds and 32 tokens (keeps `0.3333` out); not derived
+REWRITES = 2            # the statement: one rewrite is a check (the model's own); a second rewrite with nothing new between is a check of a
+                        # check, which no reading of the text makes progress. A choice from the statement, not from data; the self-exit
+                        # curve reads k = 1 to 16 so its cost is shown, not assumed
+RUN_ROUNDS = 8          # fixed before data: the token_run detector at 8 rounds, the repeat check's own count past 512 tokens
+COPY_ORDERS = (32, 16, 8, 4)   # cost argument: four dictionary looks a token find the longest of these earlier contexts; a longer match
+                               # then grows by following its pointer (one comparison a token)
+COPY_FIRE = 512         # fixed before data: a copy run of 512 tokens, the existing rules' long-cycle boundary (external_score's 512,
+                        # tir4b.EARLY_SPAN 500); the census records every run of 64+ so the curve by run length is read, not this cut
+COPY_KEEP = 64          # cost argument: runs shorter than 64 tokens are not stored (a repeated phrase); only the record's size
 
 _BULLET = re.compile(r'^(?:[*\-•>#]+\s*|\d+[.)]\s+)+')
 _STRIP = re.compile(r'\$|\\\(|\\\)|\\\[|\\\]|\s+')
@@ -430,6 +441,75 @@ class TokenRun(Detector):
         return self.counts
 
 
-def detectors(question='', breaks=None, k=2, rounds=8):
+class CopyPredict(Detector):
+    """The copy predictor (the developer, 2026-11-25), count-only. At each token it predicts the next token as the one that followed
+    the longest earlier occurrence of the current context in the window, and counts how long its predictions stay right.
+
+    How the match is found: a table per order o in COPY_ORDERS maps the hash of the last o tokens to the last position they ended at.
+    While a prediction is right the match is followed (pointer + 1: the match grows by one token, so it stays the longest); after a
+    miss the longest order whose context was seen before gives the new pointer (the token after that earlier occurrence). Cost: one
+    hash and one dictionary write per order per token, one comparison per token; memory: one int per order per token of the window.
+
+    Reports: `run`, consecutive right predictions; `rate`, right predictions over the last `window` tokens; every run of COPY_KEEP or
+    more is kept as (start, end) in `runs`. Fires once per run when it reaches `fire` tokens. Token ids only."""
+    name, acts, latch = 'copy_run', False, False
+    phases = ('think', 'answer')
+    condition = 'the next token is the one that followed the longest earlier occurrence of the context, `fire` times in a row'
+
+    def __init__(self, fire=COPY_FIRE, window=256):   # window: fixed before data (a rate over the last 256 tokens, reported only)
+        self.fire, self.window = fire, window
+        self.counts = Counter()
+        self.runs = []
+
+    def reset(self, stream):
+        self.start = stream.floor if stream.phase == 'think' else len(stream.tokens)
+        self.tab = {o: {} for o in COPY_ORDERS}
+        self.ptr, self.run, self.run_start = None, 0, None
+        self.recent, self.right = [], 0
+
+    def _end_run(self, i):
+        if self.run >= COPY_KEEP:
+            self.runs.append((self.run_start, i - 1))
+        self.run, self.run_start = 0, None
+
+    def feed(self, stream, i, new):
+        toks = stream.tokens
+        hit = self.ptr is not None and self.ptr < i and toks[self.ptr] == toks[i]
+        if hit:
+            self.ptr += 1
+            if self.run == 0:
+                self.run_start = i
+            self.run += 1
+        else:
+            self._end_run(i)
+            self.ptr = None
+        self.recent.append(hit)
+        self.right += hit
+        if len(self.recent) > self.window:
+            self.right -= self.recent.pop(0)
+        n = i - self.start + 1
+        best = None
+        for o in COPY_ORDERS:
+            if n < o:
+                continue
+            key = hash(tuple(toks[i - o + 1:i + 1]))
+            prev = self.tab[o].get(key)
+            self.tab[o][key] = i
+            if best is None and prev is not None:
+                best = prev
+        if self.ptr is None and best is not None:
+            self.ptr = best + 1
+        if hit and new and self.run == self.fire:
+            self.counts['fired'] += 1
+            return Finding(self.name, i, 'loop', dict(read_only=True, run=self.run, rate=self.right / len(self.recent)))
+        return None
+
+    @property
+    def reader_counts(self):
+        return self.counts
+
+
+def detectors(question='', breaks=None, k=REWRITES, rounds=RUN_ROUNDS):
     """The study's detectors, count-only (--loop-onset)."""
-    return [NoNewFact(k, question, breaks), RecheckTrue(k, question, breaks), AlgorithmEnd(question, breaks), TokenRun(rounds, breaks)]
+    return [NoNewFact(k, question, breaks), RecheckTrue(k, question, breaks), AlgorithmEnd(question, breaks), TokenRun(rounds, breaks),
+            CopyPredict()]

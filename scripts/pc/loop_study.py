@@ -17,9 +17,20 @@ from collections import Counter, defaultdict
 from statistics import median
 
 DRIVER = ('early_cycle', 'repeat_cycle', 'line_back', 'shape_cap', 'cover_cap')
-MINE = ('no_new_fact', 'recheck_true', 'algorithm_end', 'token_run')
+MINE = ('no_new_fact', 'recheck_true', 'algorithm_end', 'token_run', 'copy_run')
 KIND = {'A': 'A true equation re-checked', 'B': 'B doubt how the question reads', 'C': 'C form choice', 'D': 'D factor search / known algorithm',
         'E': 'E token run', 'F': 'F contradiction or other', 'G': 'G long division in the final answer'}
+
+
+def fam(q):
+    """A question's family: its id without the row number (dm_div_big-5070 -> dm_div_big)."""
+    return q.rsplit('-', 1)[0]
+
+
+def qf(pairs):
+    """`n q / m fam` of [(row, ...)]."""
+    qs = {p[0]['qid'] for p in pairs}
+    return f'{len(qs)} q / {len({fam(q) for q in qs})} fam'
 
 
 def left(e):
@@ -63,10 +74,10 @@ def report(rows, out):
     p = out.append
     eps = [(r, e) for r in rows for e in r['episodes']]
     loops = [(r, e) for r, e in eps if e['loop']]
-    p(f"answers {len(rows)} (questions {len({r['qid'] for r in rows})}), right {sum(r['right'] for r in rows)}; tokens "
+    p(f"answers {len(rows)} ({qf([(r,) for r in rows])}), right {sum(r['right'] for r in rows)}; tokens "
       f"{sum(r['tokens'] for r in rows):,}; finish {dict(Counter(r['finish'] for r in rows))}")
     p(f"candidate stretches (k >= 1) {sum(e['structure'] == 'stretch' for _, e in eps)}; loops {len(loops)} in "
-      f"{len({(r['id'], r['sample'], r['source']) for r, _ in loops})} answers / {len({r['qid'] for r, _ in loops})} questions")
+      f"{len({(r['id'], r['sample'], r['source']) for r, _ in loops})} answers / {qf(loops)}")
     p(f"  answers with no loop by structure but finish length/stuck: "
       f"{[r['id'] + '#' + str(r['sample']) for r in rows if r['finish'] in ('length', 'stuck') and not any(e['loop'] for e in r['episodes'])]}")
     # census by kind
@@ -81,7 +92,7 @@ def report(rows, out):
             sub = [e for _, e in ks if e['phase'] == ph]
             cell.append(f"{sum(left(e) for e in sub)}, {sum(closed(e) for e in sub)}, {sum(e['end_how'].startswith('ran out') for e in sub)}")
         p(f"  {KIND[k]:38s} | {cell[0]:12s} | {cell[1]:12s} | {sum(r['right'] for r, _ in ks)} of {len(ks)} "
-          f"({len({r['qid'] for r, _ in ks})} q)")
+          f"({qf(ks)})")
     # how the closes ended loops
     p('closes that ended a loop, by the driver check found first in replay:')
     for how, n in Counter(e['end_how'] for _, e in loops if closed(e)).most_common():
@@ -107,7 +118,8 @@ def report(rows, out):
             if not sh:
                 continue
             got = [e['fires'][d] - e['onset_surface'] for e in sh if e['fires'].get(d) is not None]
-            line.append(f"{k} {len(got)}/{len(sh)} ({pct([max(0, x) for x in got])})")
+            gq = [(r,) for r, e in loops if e['kind'] == k and should(e) and e['fires'].get(d) is not None]
+            line.append(f"{k} {len(got)}/{len(sh)} [{qf(gq) if gq else '0 q'}] ({pct([max(0, x) for x in got])})")
         p(f'  {d:13s} ' + '; '.join(line))
     # the acting close: the tokens from onset to the close that ended it
     p('the close that acted: tokens from onset (surface / relation) to the close, per kind')
@@ -139,6 +151,10 @@ def report(rows, out):
         lf = [(r, e) for r, e in reach if left(e)]
         cells.append(f"{L}: {len(lf)}/{len(reach)} r{sum(r['right'] for r, _ in lf)}")
     p('  ' + ' | '.join(cells))
+    p('copy predictor: episodes by the longest copy run inside them: left / reached (right among left)')
+    p('  ' + ' | '.join(f"{R}: {sum(left(e) for r, e in eps if e.get('copy_run', 0) >= R)}/"
+                        f"{sum(e.get('copy_run', 0) >= R for r, e in eps)} "
+                        f"r{sum(r['right'] for r, e in eps if e.get('copy_run', 0) >= R and left(e))}" for R in (64, 128, 256, 512, 1024, 4096)))
     p('token runs by rounds: left / reached (right among left)')
     tr = [(r, e) for r, e in eps if e['structure'] == 'token run']
     p('  ' + ' | '.join(f"{R}: {sum(left(e) for r, e in tr if e['k'] + 1 >= R)}/{sum(e['k'] + 1 >= R for r, e in tr)} "
@@ -153,9 +169,15 @@ def report(rows, out):
         lf = [(r, e) for r, e in eps if left(e) and e['fires'].get(d) is not None]
         lf_right = [(r, e) for r, e in lf if r['right']]
         risk[d] = lf_right
-        p(f"  {d:13s} caught {len(got)}/{len(sh)} ({len({r['qid'] for r, _ in got})} q); tokens it would save {saved:,}; fires on "
-          f"stretches the model left: {len(lf)} in {len({(r['source'], r['id'], r['sample']) for r, _ in lf})} answers, "
-          f"{len({(r['source'], r['id'], r['sample']) for r, _ in lf_right})} of them right ({len({r['qid'] for r, _ in lf_right})} q)")
+        p(f"  {d:13s} caught {len(got)}/{len(sh)} ({qf(got) if got else '0 q'} of {qf(sh) if sh else '0 q'}); tokens after its "
+          f"fire (an upper bound of a saving, needs a fork test) {saved:,}; fires on stretches the model left: {len(lf)} in "
+          f"{len({(r['source'], r['id'], r['sample']) for r, _ in lf})} answers, "
+          f"{len({(r['source'], r['id'], r['sample']) for r, _ in lf_right})} of them right ({qf(lf_right) if lf_right else '0 q'})")
+        off = 0
+        for r in rows:
+            iv = [(min(e['onset_relation'], e['onset_surface']), e['end']) for e in r['episodes']]
+            off += sum(1 for x in r['fires'].get(d, []) if x >= r.get('prefix', 0) and not any(a <= x <= b for a, b in iv))
+        p(f"  {'':13s} fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): {off}")
     return risk
 
 

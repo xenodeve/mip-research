@@ -1,0 +1,8 @@
+4 longest answers of token-channel arm b, 268,213 tokens (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer text); this PC
+  line_back              0.0004 ms/token (0.1 s)
+  no_new_fact            0.0012 ms/token (0.3 s)
+  recheck_true           0.0103 ms/token (2.8 s)
+  algorithm_end          0.0044 ms/token (1.2 s)
+  token_run              0.0008 ms/token (0.2 s)
+  copy_run               0.0043 ms/token (1.2 s)
+  shape+cover (/256)     0.0102 ms/token (2.7 s)

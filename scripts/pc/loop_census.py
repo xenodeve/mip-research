@@ -42,7 +42,7 @@ REPO_SOURCES = [(f'token-channel/{d}/{a}', ROOT / 'results' / 'token-channel' / 
 REPO_SOURCES += [(f'arithmetic-mode/{d}', ROOT / 'results' / 'arithmetic-mode' / d,
                   '4B bf16 GGUF · llama.cpp · 5060 Ti (no thinking, greedy, 4,096 cap)') for d in ('pc4-base', 'pc9-handoff')]
 DETECTORS = ('early_cycle', 'repeat_cycle', 'line_back', 'shape_cap', 'cover_cap', 'no_new_fact', 'recheck_true', 'algorithm_end',
-             'token_run')
+             'token_run', 'copy_run')
 KINDS = {'A': 'A true equation re-checked', 'B': 'B doubt how the question reads', 'C': 'C form choice', 'D': 'D factor search or '
          'known algorithm', 'E': 'E token run', 'F': 'F contradiction or other', 'G': 'G long division in the final answer'}
 
@@ -124,6 +124,9 @@ def replay_detectors(ids, new, think_close, question, breaks, progress, tok):
                 fires['shape_cap'].append(i)
             if cover.feed(st.tokens, wstart) >= COVER_SHARE:
                 fires['cover_cap'].append(i)
+    copy = next(d for d in mine if d.name == 'copy_run')
+    copy._end_run(len(ids))
+    fires['copy runs'] = copy.runs
     return fires
 
 
@@ -240,10 +243,13 @@ def one(job):
             det = {d: first_in(fires[d], min(ep.onset_relation, onset_s), end_at) for d in DETECTORS}
             eps.append(dict(phase=phase, structure=ep.structure, loop=loop, k=ep.k, onset_relation=ep.onset_relation,
                             onset_surface=onset_s, end=end_at, end_how=end_how, cut=close[2] if close else 0, kind=kind,
-                            lines=[ep.line_first, ep.line_end], detail=ep.detail, fires=det))
+                            lines=[ep.line_first, ep.line_end], detail=ep.detail, fires=det,
+                            copy_run=max([min(b, end_at) - max(a, min(ep.onset_relation, onset_s)) + 1 for a, b in fires['copy runs']
+                                          if a <= end_at and b >= min(ep.onset_relation, onset_s)] or [0])))
     return dict(source=name, label=label, id=rec['id'], sample=rec['sample'], qid=qid, half=half(qid), right=bool(rec.get('right')),
                 finish=rec.get('finish'), tokens=len(ids), record_tokens=rec.get('tokens'), think_close=tc, prefix=prefix,
-                closes=closes, episodes=eps, fires={d: v[:400] for d, v in fires.items()})
+                closes=closes, episodes=eps, fires={d: v[:400] for d, v in fires.items() if d != 'copy runs'},
+                copy_runs=fires['copy runs'])
 
 
 def jobs(sources, tok_path):

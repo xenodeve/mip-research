@@ -25,6 +25,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--tok', required=True)
     ap.add_argument('--answers', type=int, default=6)
+    ap.add_argument('--only', nargs='*', default=None, help='detector names to time (default: all)')
     a = ap.parse_args()
     tok = VocabTokenizer(a.tok)
     xs = []
@@ -36,8 +37,10 @@ def main():
     makers = {
         'early_cycle': lambda q: EarlyCycle(), 'repeat_cycle (guard)': lambda q: RepeatCycle(progress=True), 'line_back': lambda q: LineBack(),
         'no_new_fact': lambda q: lo.NoNewFact(2, q), 'recheck_true': lambda q: lo.RecheckTrue(2, q),
-        'algorithm_end': lambda q: lo.AlgorithmEnd(q), 'token_run': lambda q: lo.TokenRun(8),
+        'algorithm_end': lambda q: lo.AlgorithmEnd(q), 'token_run': lambda q: lo.TokenRun(8), 'copy_run': lambda q: lo.CopyPredict(),
     }
+    if a.only:
+        makers = {k: v for k, v in makers.items() if k in a.only}
     print(f'{len(xs)} longest answers of token-channel arm b, {n:,} tokens (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer text); this PC')
     for name, make in makers.items():
         t0 = time.perf_counter()
