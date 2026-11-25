@@ -1,0 +1,147 @@
+"""intervention_texts.py: every fixed string a mechanism can put into the stream, in one place, with its status under the rule of voice
+(AGENTS.md, "The rule of voice: no intervention reads as someone outside telling the model; every one reads as the model wrote it
+itself", developer 2026-11-26; CLAUDE.md 3b). Built without moving any string: each entry imports the constant (or renders the template
+function with a sample) from where it lives. tools/test_rule_of_voice.py checks every General Style entry against the rule and fails on
+a fixed string of the scanned modules that is not listed here, so no new text is added without a status.
+
+Entry fields: name; text (the constant, or a sample rendered by the function that writes it); where (thinking, answer, system turn,
+tool turn, prompt); flags (the tir4b flags that put it); status; source (module.name).
+
+Statuses:
+  GENERAL     the General Style: the text must read as the model's own (first person or plain mathematics);
+  COMPARISON  a comparison arm only (an outside sentence kept to measure against the General Style, labelled so);
+  PROFILE     a profile option (a hint: a sentence that names a method or opens a block; outside the General Style);
+  TOOL        a tool's own turn (the reply or the description of a tool the model calls: not an intervention; stays plain);
+  OUTSIDE     outside every arm (withdrawn, cancelled or superseded; kept in the code for replays and old arms);
+  PROMPT      the question's prompt as the benchmark or the model card writes it (not an intervention).
+
+KNOWN_FAILING: the General Style (and tool) entries that break the rule as written today, each with the proposed rewrite in the
+model's own voice or a proposed status change. They are not rewritten here (tir4b.py is another agent's file on 2026-11-26): the
+master agent applies them after that merge, and removes the entry from KNOWN_FAILING; the test fails if a listed string passes.
+"""
+from collections import namedtuple
+from types import SimpleNamespace
+
+from tools.igc import candidate_check, letters, loop_class, question_quote, sandbox_gate, stream_readers, tir4b
+from tools.igc.algorithm_track import Euclid
+from tools.igc.factor_fact import _format_fact
+
+GENERAL, COMPARISON, PROFILE, TOOL, OUTSIDE, PROMPT = ('General Style', 'comparison arm only', 'profile option', "a tool's own turn",
+                                                       'outside every arm', "the question's prompt")
+STATUSES = (GENERAL, COMPARISON, PROFILE, TOOL, OUTSIDE, PROMPT)
+
+Entry = namedtuple('Entry', 'name text where flags status source')
+
+
+def _fact(**f):
+    return candidate_check.fact_line(SimpleNamespace(fact=f))
+
+
+def _settle(cls, detail, question):
+    try:
+        return loop_class.settle(cls, detail, question) or ''
+    except Exception:   # noqa: BLE001 - a sample the reader cannot take renders nothing
+        return ''
+
+
+ENTRIES = (
+    # ---- the General Style's stack (smoke_l4.STACK and the gate's flags) -------------------------------------------------------------
+    Entry('inline value', ' 480', 'thinking', ('--inline-calc', '--channel'), GENERAL, 'tir4b / mip_planner (the value after `=`)'),
+    Entry('LOOP_CLOSE', tir4b.LOOP_CLOSE, 'thinking', ('--loop-close',), GENERAL, 'tir4b.LOOP_CLOSE'),
+    Entry('CLOSE', tir4b.CLOSE, 'thinking', ('--execute',), GENERAL, 'tir4b.CLOSE'),
+    Entry('ANSWER_CLOSE', tir4b.ANSWER_CLOSE, 'answer', ('--answer-close',), GENERAL, 'tir4b.ANSWER_CLOSE'),
+    Entry('question line', '2 \\times 240 = 480\n', 'thinking', ('--question-line',), GENERAL, 'mip_planner.Planner.at_start'),
+    Entry('closing line', '2 \\times 240 = 480\n', 'thinking', ('--closing-line',), GENERAL,
+          'mip_planner.closing_line / tir4b.Rollout.closing_line_at_loop'),
+    Entry('QUOTE', question_quote.QUOTE.format(expr='\\frac{3}{7}'), 'thinking', ('--question-quote',), GENERAL,
+          'question_quote.QUOTE'),
+    Entry('letter_line', letters.letter_line('banana', [('a', 3), ('b', 1), ('n', 2)]), 'thinking', ('--letter-count',), GENERAL,
+          'letters.letter_line'),
+    Entry('factor fact (prime)', _format_fact(97)[0], 'thinking', ('--factor-fact', '--algorithm-track'), GENERAL,
+          'factor_fact._format_fact'),
+    Entry('factor fact (factorization, gcd)', _format_fact(91, 35)[0], 'thinking', ('--factor-fact', '--algorithm-track'), GENERAL,
+          'factor_fact._format_fact'),
+    Entry('Euclid fact', Euclid(1071, 462, 0).fact, 'thinking', ('--algorithm-track',), GENERAL, 'algorithm_track.Euclid.fact'),
+    Entry('closed equation (the corrected number)', '3 \\times 4 = 12', 'thinking', ('--closed-equation',), GENERAL,
+          'stream_readers (closed_equation step back)'),
+    Entry('fact_line (value)', _fact(form='value', expr='\\frac{3}{4}', stated='0.7'), 'thinking', ('--wrong-path fact',), GENERAL,
+          'candidate_check.fact_line'),
+    Entry('fact_line (identity)', _fact(form='identity', expr='x^2 - 1', stated='(x - 1)^2'), 'thinking', ('--wrong-path fact',),
+          GENERAL, 'candidate_check.fact_line'),
+    Entry('fact_line (domain)', _fact(form='domain', at={'x': '0'}, condition='\\frac{1}{x}'), 'thinking', ('--wrong-path fact',),
+          GENERAL, 'candidate_check.fact_line'),
+    Entry('fact_line (condition)', _fact(form='condition', at={'x': '2'}, rel='=', left='x^2 + 1', left_value='5', right='4',
+                                         right_value='4'), 'thinking', ('--wrong-path fact',), GENERAL, 'candidate_check.fact_line'),
+    Entry('line_fact', stream_readers.line_fact('3 \\times 4 = 13') or '', 'thinking', ('--wrong-path fact',), GENERAL,
+          'stream_readers.line_fact'),
+    Entry('LOOP_FENCE', tir4b.LOOP_FENCE, 'thinking', ('--loop-block',), GENERAL, 'tir4b.LOOP_FENCE'),
+    Entry('FENCE', sandbox_gate.FENCE, 'thinking', ('--sandbox-open force',), GENERAL, 'sandbox_gate.FENCE'),
+    Entry('WRITE_CONVENTION_THINK', tir4b.WRITE_CONVENTION_THINK, 'thinking', ('--write-convention think',), GENERAL,
+          'tir4b.WRITE_CONVENTION_THINK'),
+    Entry('LOOP_VALUE', tir4b.LOOP_VALUE.format(expr='2 \\times 240', value='480'), 'thinking', ('--loop-value',), GENERAL,
+          'tir4b.LOOP_VALUE'),
+    Entry('CORRECTION', tir4b.CORRECTION.format(expr='17 \\times 23', right='391', wrote='381'), 'thinking', ('--check-hand',),
+          GENERAL, 'tir4b.CORRECTION'),
+    Entry('HAND_OFF', tir4b.HAND_OFF, 'thinking', ('--hand-off',), GENERAL, 'tir4b.HAND_OFF'),
+    # ---- comparison arms ------------------------------------------------------------------------------------------------------------
+    Entry('WRONG_PATH_SENTENCE', candidate_check.WRONG_PATH_SENTENCE, 'thinking', ('--wrong-path reason',), COMPARISON,
+          'candidate_check.WRONG_PATH_SENTENCE'),
+    Entry('WRITE_CONVENTION_SYSTEM', tir4b.WRITE_CONVENTION_SYSTEM, 'system turn', ('--write-convention system',), COMPARISON,
+          'tir4b.WRITE_CONVENTION_SYSTEM'),
+    # ---- profile options (hints: a sentence that names a method or opens a block) ---------------------------------------------------
+    Entry('OPEN_LINE', tir4b.OPEN_LINE, 'thinking', ('--force-after',), PROFILE, 'tir4b.OPEN_LINE'),
+    Entry('HINT_OPEN', tir4b.HINT_OPEN, 'thinking', ('--hint-calc',), PROFILE, 'tir4b.HINT_OPEN'),
+    Entry('TRUST', tir4b.TRUST, 'thinking', ('--hint-calc', '--trust-line cort'), PROFILE, 'tir4b.TRUST'),
+    Entry('TRUST_LINES positive', tir4b.TRUST_LINES['positive'], 'thinking', ('--trust-line positive',), PROFILE,
+          'tir4b.TRUST_LINES'),
+    Entry('LOOP_HINT', tir4b.LOOP_HINT, 'thinking', ('--loop-hint',), PROFILE, 'tir4b.LOOP_HINT'),
+    Entry('WHOLE_HINT', tir4b.WHOLE_HINT, 'thinking', ('--whole-hint',), PROFILE, 'tir4b.WHOLE_HINT'),
+    Entry('WHOLE_HINT_PLAIN', tir4b.WHOLE_HINT_PLAIN, 'thinking', ('--whole-hint', '--whole-plain'), PROFILE,
+          'tir4b.WHOLE_HINT_PLAIN'),
+    Entry('PYTHON_TOOL description', tir4b.PYTHON_TOOL['function']['description'], 'system turn', ('--native-tool',), PROFILE,
+          'tir4b.PYTHON_TOOL'),
+    # ---- a tool's own turn ----------------------------------------------------------------------------------------------------------
+    Entry('PYTHON_TOOL_PLAIN description', tir4b.PYTHON_TOOL_PLAIN['function']['description'], 'system turn',
+          ('--sandbox-available tool',), TOOL, 'tir4b.PYTHON_TOOL_PLAIN'),
+    Entry('AVAILABLE_FENCE', tir4b.AVAILABLE_FENCE, 'system turn', ('--sandbox-available fence',), TOOL, 'tir4b.AVAILABLE_FENCE'),
+    Entry('output_block', tir4b.output_block('12'), 'thinking', ('--execute',), TOOL, 'tir4b.output_block'),
+    Entry('TOOL_TURN', tir4b.TOOL_TURN.format('12'), 'tool turn', ('--native-tool',), TOOL, 'tir4b.TOOL_TURN'),
+    Entry('NOTHING', tir4b.NOTHING, 'thinking', ('--execute',), TOOL, 'tir4b.NOTHING'),
+    Entry('SPENT', tir4b.SPENT, 'thinking', ('--execute',), TOOL, 'tir4b.SPENT'),
+    Entry('TOO_LONG', tir4b.TOO_LONG, 'thinking', ('--execute',), TOOL, 'tir4b.TOO_LONG'),
+    Entry('NO_CODE', tir4b.NO_CODE, 'tool turn', ('--native-tool',), TOOL, 'tir4b.NO_CODE'),
+    # ---- outside every arm ----------------------------------------------------------------------------------------------------------
+    Entry('GATE_OPEN', tir4b.GATE_OPEN, 'thinking', ('--verify-gate',), OUTSIDE, 'tir4b.GATE_OPEN (superseded by G10)'),
+    Entry('LOOP_NUDGE', tir4b.LOOP_NUDGE, 'thinking', ('--candidate-close',), OUTSIDE,
+          'tir4b.LOOP_NUDGE (superseded by --verified-candidate-close; L18 is a one-step ban, no text)'),
+    Entry('settle (A)', _settle('A', '2 \\times 3 = 6', 'What is 2 x 3?'), 'thinking', (), OUTSIDE,
+          'loop_class.settle (L9 cancelled; decide_sim probes only)'),
+    Entry('settle (B)', _settle('B', '', 'What is 2 x 3?'), 'thinking', (), OUTSIDE, 'loop_class.settle'),
+    # ---- the prompt -----------------------------------------------------------------------------------------------------------------
+    Entry('MATH_TAIL', tir4b.MATH_TAIL, 'prompt', (), PROMPT, 'tir4b.MATH_TAIL (the model card\'s own math prompt)'),
+)
+
+# Module-level string constants of the scanned modules that are no text put into the stream (named, with the reason), so the
+# completeness test can tell them from an unregistered text.
+NOT_STREAM_TEXT = {
+    'mip_planner._MUL': 'a regular-expression fragment (a multiplication sign), read, never written',
+    'mip_planner._AT': 'a regular-expression fragment (where a step starts), read, never written',
+    'letters._W': 'a regular-expression fragment (a word), read, never written',
+}
+
+# The modules whose module-level string constants the completeness test scans.
+SCANNED = ('tools/igc/tir4b.py', 'tools/igc/mip_planner.py', 'tools/igc/candidate_check.py', 'tools/igc/stream_readers.py',
+           'tools/igc/sandbox_gate.py', 'tools/igc/question_quote.py', 'tools/igc/loop_class.py', 'tools/igc/letters.py',
+           'tools/igc/factor_fact.py', 'tools/igc/algorithm_track.py')
+
+# Entries that break the rule as written today, with the proposal (not applied here: see the module's docstring).
+KNOWN_FAILING = {
+    'LOOP_VALUE': ('a statement about software ("Computed exactly")',
+                   'rewrite in plain mathematics: `So ${expr} = {value}$.` (or drop it: --closing-line steers the same line)'),
+    'CORRECTION': ('a label ("Correction"), a statement about software ("computed exactly") and an instruction ("Use ... and go on")',
+                   'status OUTSIDE (superseded by the step back on a false line, D2 / --wrong-path check: the value steered, no '
+                   'sentence); if kept as text: `Hmm, ${expr} = {right}$, not {wrote}.`'),
+    'NOTHING': ('a bracket, the second person and an instruction in the runner\'s reply',
+                'the tool\'s turn plain: an empty output block (the run printed nothing, as a terminal shows it)'),
+    'NO_CODE': ('a bracket and an instruction in the tool\'s reply', 'plain: `no code parameter` (the tool\'s own error, no advice)'),
+}

@@ -138,7 +138,7 @@ class GateFails(unittest.TestCase):
     def test_one_failing_set_fails_the_gate_and_resume_skips_the_rest(self):
         calls = []
 
-        def fake_run(tok, out, answers, tir4b, live, flags):
+        def fake_run(tok, out, answers, tir4b, live, flags, signals=None):
             calls.append(Path(out).name)
             run = Path(out) / 'run'
             run.mkdir(parents=True, exist_ok=True)
@@ -161,7 +161,7 @@ class GateFails(unittest.TestCase):
                 self.assertIn('INTEGRATION GATE FAILED (flags all)', buf.getvalue())
                 self.assertIn('closing-line: exercised', buf.getvalue().replace('--closing-line', 'closing-line'))
                 n_first = len(calls)
-                self.assertEqual(n_first, len(GATE.SMOKE.gate_flag_sets()) + 1)   # every set, and the stack again
+                self.assertEqual(n_first, len(GATE.SMOKE.gate_flag_sets()) + 1 + len(GATE.SMOKE.pilot_flag_sets()))   # every set, the stack again, the pilot arms
                 with redirect_stdout(io.StringIO()):
                     self.assertEqual(GATE.main(argv, run_fn=fake_run), 1)
                 self.assertEqual(calls[n_first:], ['all'])   # resumed: the passed sets are kept, the failed one runs again
