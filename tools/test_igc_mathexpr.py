@@ -65,6 +65,10 @@ class Evaluate(unittest.TestCase):
             self.assertIsNone(evaluate(text), text)
         self.assertEqual(evaluate('2^{3!}'), 64)
         self.assertEqual(evaluate('(2^3)!'), 40320)
+        # the same after a power of ten, and a percent sign after a power (C8, the ambiguity grammar's differential run)
+        for text in ('2*10^2!', r'2 \times 10^{2}!', '2^{10^2} % (1+2)', '2^{10}%'):
+            self.assertIsNone(evaluate(text), text)
+        self.assertEqual(evaluate(r'(2^{10})\%'), F(1024, 100))
         # a degree sign takes no digits after it into the number: `2^\circ 3` read 23
         self.assertIsNone(evaluate('2^\\circ 3'))
         self.assertIsNone(evaluate('90°3'))
