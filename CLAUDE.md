@@ -50,7 +50,9 @@ The rules agents miss most, all in full in `AGENTS.md`:
    is no longer a restriction: software may answer a fixed computation at once, may write as the final answer a value the model
    reached and software verified exactly against the question, and may send a false answer back to the thinking with the reason;
    the reported result is the system's (model + MIP), never called the model's, the class of every answer stays as a diagnostic,
-   and software writes only on an exact reading or check.
+   and software writes only on an exact reading or check. **The model may be led to write its mathematics in a form MIP reads**
+   (2026-11-26): a system line of writing convention only, labelled lines software opens and the model fills, a bias toward a
+   canonical notation; gate: no right answer turned wrong against a paired control, reader coverage reported beside it.
    **Never report software's answer as the model's** (2026-11-11): nothing writes the final answer for the model; `--exact-answer`
    is withdrawn (ERRATA MR-35 to MR-37).
    **A fixed computation is software's** (2026-11-12): a question that is one fixed computation in symbols is computed by software and
