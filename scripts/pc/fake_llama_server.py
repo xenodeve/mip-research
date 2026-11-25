@@ -26,6 +26,7 @@ Limits (read before trusting a result made with it):
 import argparse
 import hashlib
 import json
+import os
 import socket
 import sys
 import threading
@@ -43,6 +44,7 @@ class Channel:
         self.sock, self.ok, self.plans = None, False, {}
         self.triggers, self.think_close, self.number_start = set(), None, set()
         self.send_lock = threading.Lock()
+        self.connect_lock = threading.Lock()
         self.misses = self.closed = 0
         # --timing FILE: one JSON line per plan waited for: seq, the wait in ms, whether it came in time (a measurement; every message
         # also carries `ts`, the send time, which the service reads under MIP_CHANNEL_TIMING)
@@ -50,6 +52,11 @@ class Channel:
         self.timing_lock = threading.Lock()
 
     def ensure(self):
+        with self.connect_lock:   # one connection: two first requests at once each connected, and a request's open went on one
+            # connection and its ask on the other, whose reader had never seen the slot (a seq 0 plan never came, 2026-11-25)
+            return self._ensure()
+
+    def _ensure(self):
         with self.cv:
             if self.ok:
                 return True
@@ -119,7 +126,10 @@ class Shim:
         self.salt = int(hashlib.sha256(mip_id.encode()).hexdigest()[:8], 16)
         self.seq, self.pending, self.active, self.node, self.ban_now = 0, 0, False, 0, False
         self.plan, self.think_closed = None, False
-        ch.send(dict(t='open', mip_id=mip_id, slot=slot, prompt=prompt, probs=probs, caps=['bias', 'dag_bias']))
+        # FAKE_OPEN_NO_PROMPT=1 (a measurement, channel_timing.py): the open without its prompt, which the service does not read; it
+        # tells the cost of a long open message from the rest of a seq 0 plan's wait
+        sent_prompt = [] if os.environ.get('FAKE_OPEN_NO_PROMPT') else prompt
+        ch.send(dict(t='open', mip_id=mip_id, slot=slot, prompt=sent_prompt, probs=probs, caps=['bias', 'dag_bias']))
         ch.send(dict(t='ask', slot=slot, seq=0))
 
     def apply(self, want):

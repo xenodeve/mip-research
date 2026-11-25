@@ -35,6 +35,7 @@ Added 2026-11-25 with the readers (each off unless its flag is set; the wire for
 import json
 import os
 import socket
+import sys
 import threading
 import time
 
@@ -53,6 +54,29 @@ class _Answer:
 STREAM_SYNC_S = 30.0   # the longest a driver waits for an answer's worker to read the tokens before its call (take_action, stream_stats):
 # a cost bound, not a threshold: past it the driver goes on with what was read, counted `stream sync late`; the measured worst lag of
 # the old single thread was 1.0 s on the PC under an unpaced replay (channel_timing.py), so 30 s is reached only by a worker that hangs
+
+
+READ_BYTES = 1 << 20   # one recv may take up to 1 MiB: an `open` carries the request's prompt (a long answer is 150 kB of JSON)
+
+
+def _lines(conn):
+    """The connection's lines, read with as few recv calls as the socket allows. A text-mode makefile read an `open` of 150 kB in
+    8 kB pieces, and each piece is a blocking call that gives the interpreter lock up and waits its turn to take it again: with
+    many answers' threads busy that turn is a switch interval or more each, so the reader fell 100 to 970 ms behind at exactly the
+    message a request's first plan waits on (channel_timing.py, 2026-11-25: the `open` waited p90 214 ms at 16 in flight while a
+    `tok` waited 0.6 ms)."""
+    buf = b''
+    while True:
+        try:
+            chunk = conn.recv(READ_BYTES)
+        except OSError:
+            return
+        if not chunk:
+            return
+        parts = (buf + chunk).split(b'\n')
+        buf = parts.pop()
+        for p in parts:
+            yield p.decode('utf-8')
 
 
 class _AnswerWorker:
@@ -127,6 +151,7 @@ class ChannelService:
         self.conns = []     # live connections: stop() closes them, as a service that dies does
         self.stream_factory, self.stream_act, self.acting = None, False, set()   # --stream-detect: see enable_streams
         self.streams, self.arbiters = {}, {}                 # id(rollout) -> stream_detect.Stream, stream_detect.Arbiter
+        self.first = {}                                      # mip_id -> the request's seq 0 plan, made at register (see register)
         self.workers = {}                                    # id(rollout) -> _AnswerWorker (made at the answer's first stream item or ask)
         # MIP_CHANNEL_TIMING=path: every message's wait and handling time, and every plan's time from the shim's send, written at stop()
         # as JSON lines (a measurement; off by default, nothing reads it to decide)
@@ -135,15 +160,41 @@ class ChannelService:
 
     # ---- the driver's side ----------------------------------------------------------------------------------------------------------
     def register(self, mip_id, rollout, planner):
+        """The driver names a request before it posts it. The request's seq 0 plan (a line the driver queued, or the question line at
+        the answer's start) is made here, on the driver's thread, so the reader only sends it when the request's first sample asks
+        (2026-11-25: made at the ask, on the reader, a cold first plan or a busy reader cost it the shim's 50 ms)."""
         with self.lock:
             self.ids[mip_id] = (rollout, planner)
             self.answers.setdefault(id(rollout), _Answer())
+        first = self._first_plan(rollout, planner)
+        if first is not None:
+            with self.lock:
+                self.first[mip_id] = first
+
+    def _first_plan(self, rollout, planner):
+        """(plan, the queued item it came from or None, len(out), phase) for a request's seq 0, or None when it has none to make."""
+        if rollout.phase != 'think':
+            return None
+        n = len(rollout.out)
+        if rollout.steer_queue:
+            item = rollout.steer_queue[0]
+            plan = planner.pending()
+            if plan is not None or n:
+                return plan, item, n, rollout.phase
+        if not n:
+            return planner.at_start(rollout.row.get('question')), None, n, rollout.phase
+        return None
 
     def stats(self):
         with self.lock:
             return dict(self.counts)
 
     def start(self):
+        switch = os.environ.get('MIP_CHANNEL_SWITCH_MS')
+        if switch:   # a measurement for now (channel_timing.py): the interpreter's thread switch interval, in ms
+            sys.setswitchinterval(min(sys.getswitchinterval(), float(switch) / 1000))
+        if self.timing is not None:   # MIP_CHANNEL_TIMING: a thread that sleeps 1 ms at a time and records each wake that came late
+            threading.Thread(target=self._stall_watch, daemon=True).start()
         self.server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.server.bind((self.host, self.port))
@@ -151,6 +202,25 @@ class ChannelService:
         self.port = self.server.getsockname()[1]
         threading.Thread(target=self._accept, daemon=True).start()
         return self.port
+
+    def _stall_watch(self):
+        """A measurement: a wake more than 30 ms late means no thread of this process could run Python for that long (the interpreter
+        lock held, or the process not scheduled); the frames of the other threads at that wake say who was running."""
+        import traceback
+        me = threading.get_ident()
+        while self.timing is not None:
+            t0 = time.perf_counter()
+            time.sleep(0.001)
+            late = (time.perf_counter() - t0) * 1000
+            if late > 30 and self.timing is not None:
+                frames = sys._current_frames()
+                where = []
+                for tid, fr in frames.items():
+                    if tid == me:
+                        continue
+                    top = traceback.extract_stack(fr)[-3:]
+                    where.append(' < '.join(f'{os.path.basename(x.filename)}:{x.lineno} {x.name}' for x in reversed(top)))
+                self.timing.append(('stall', None, round(late, 1), where))
 
     def stop(self):
         if self.timing_path and self.timing is not None:
@@ -195,10 +265,14 @@ class ChannelService:
         f = conn.makefile('rw', encoding='utf-8', newline='\n')
         out_lock = threading.Lock()
 
+        writing = threading.local()   # MIP_CHANNEL_TIMING: the time this thread spent writing to the shim (a slow reader there blocks it)
+
         def send(m):
+            t0 = time.perf_counter()
             with out_lock:
                 f.write(json.dumps(m, separators=(',', ':')) + '\n')
                 f.flush()
+            writing.ms = getattr(writing, 'ms', 0.0) + (time.perf_counter() - t0) * 1000
         send(dict(t='hello', triggers=self.triggers, think_close=self.think_close, number_start=self.number_start))
         slots = {}   # slot -> {'mip_id', 'new': [tokens]}
         held = {}    # (slot, seq) -> the plan of an ask, sent at its `dist` (a shim that sends probabilities)
@@ -236,9 +310,10 @@ class ChannelService:
 
         timing = self.timing
         try:
-            for line in f:
+            for line in _lines(conn):
                 if timing is not None:
                     t_in = time.perf_counter()
+                    writing.ms = 0.0
                 m = json.loads(line)
                 t, ts = m.get('t'), m.get('ts')
                 if t == 'open':
@@ -267,9 +342,12 @@ class ChannelService:
                         call[0](*call[1:])
                     else:
                         worker.put(('call', call))
-                if timing is not None:   # (kind, seq, the wait before this thread read it, the time it took here), in ms
-                    lag = round((time.time() - ts) * 1000 - (time.perf_counter() - t_in) * 1000, 3) if ts else None
-                    timing.append((t, m.get('seq'), lag, round((time.perf_counter() - t_in) * 1000, 3)))
+                if timing is not None:   # (kind, seq, the wait before this thread read it, the time it took here less its writes), in ms
+                    took = (time.perf_counter() - t_in) * 1000
+                    lag = round((time.time() - ts) * 1000 - took, 3) if ts else None
+                    timing.append((t, m.get('seq'), lag, round(took - writing.ms, 3)))
+                    if writing.ms > 1:   # the write itself: blocked when the shim's reader is slow (the Python fake, not the C++ shim)
+                        timing.append(('write', m.get('seq'), None, round(writing.ms, 3)))
         except (OSError, ValueError):
             pass
         except Exception:   # noqa: BLE001 - a planner or reader that raises: the connection ends as before (the shim logs `the
@@ -308,7 +386,18 @@ class ChannelService:
             if rollout is None:
                 return None
             if seq == 0:
+                first = self.first.pop(s['mip_id'], None)
                 plan = self._resume(rollout, a)
+                if first is not None:
+                    pre, item, n, phase = first
+                    if plan is None and len(rollout.out) == n and rollout.phase == phase:
+                        if pre is not None:
+                            self._begin(rollout, a, pre, list(rollout.out), s, 0)
+                        return pre
+                    if item is not None:   # a value in progress goes first, or the text moved: the queued line waits, as before
+                        rollout.steer_queue.insert(0, item)
+                    if plan is not None:
+                        return plan
                 if plan is None and rollout.phase == 'think' and rollout.steer_queue:
                     plan = planner.pending()
                     if plan is not None:
@@ -322,11 +411,15 @@ class ChannelService:
             new = s['new'] if n is None else s['new'][:n]
             phase = 'answer' if rollout.phase != 'think' or self.think_close in new else 'think'
             before = rollout.out[:s['base']]
-            text = self.tok.decode(before + new)
-            plan = planner.on_trigger(text, phase)
-            if plan is not None:
+        # the text and the plan are made outside the service's lock: an answer's worker computing a plan held every other answer's
+        # reader work (a seq 0, a token's place in its plan) behind it, up to 200 ms with 8 answers in flight (preflight c8, 2026-11-25).
+        # Nothing else changes this answer's plan meanwhile: the shim sends no token of this request until the plan comes.
+        text = self.tok.decode(before + new)
+        plan = planner.on_trigger(text, phase)
+        if plan is not None:
+            with self.lock:
                 self._begin(rollout, a, plan, before + new, s, seq)
-            return plan
+        return plan
 
     def _begin(self, rollout, a, plan, prefix, s, seq):
         """A plan starts after `prefix` (the answer's tokens up to the value); the event names the shim's slot and seq, so a plan
@@ -386,8 +479,10 @@ class ChannelService:
                 a.event['dist_p'] = top[ranks[0]][1] if ranks else 0.0
                 a.event['dist_p_allowed'] = sum(top[i][1] for i in ranks)
                 a.event['dist_top'] = [[t, round(p, 6)] for t, p in top]
-            hook = getattr(planner, 'on_dist', None)
-            new = hook(plan, top) if hook is not None else plan
+        hook = getattr(planner, 'on_dist', None)   # outside the lock, as the plan itself (_ask)
+        new = hook(plan, top) if hook is not None else plan
+        with self.lock:
+            ours = a.plan is plan and a.event is not None
             if new is plan:
                 if ours and getattr(planner, 'steer_needed', False):
                     a.event.setdefault('needed', True)   # --steer-needed: the model's first choice is not the value's first token

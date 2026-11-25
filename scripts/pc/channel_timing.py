@@ -64,6 +64,20 @@ def summarize(shim_file, service_file):
             for name, sel in (('seq 0', lambda r: r['seq'] == 0), ('seq >= 1', lambda r: r['seq'] != 0)):
                 sub = [r['lag_ms'] for r in rs if sel(r) and r['lag_ms'] is not None]
                 out.append(f'   {kind} {name} waited: {dist(sub)}')
+    for kind in ('open', 'ask', 'dist'):
+        sub = [r['took_ms'] for r in rows if r['kind'] == kind and (kind == 'open' or r['seq'] == 0) and r['took_ms'] is not None]
+        if sub:
+            out.append(f'service\'s own time on a seq 0 {kind} (less its writes): {dist(sub)}')
+    writes = [r['took_ms'] for r in rows if r['kind'] == 'write']
+    if writes:
+        out.append(f'writes to the shim over 1 ms (blocked while the shim\'s reader is behind): {dist(writes)}')
+    stalls = [r for r in rows if r['kind'] == 'stall']
+    if stalls:
+        from collections import Counter
+        where = Counter(w.split(' < ')[0] for r in stalls for w in (r['took_ms'] or []) if 'wait' not in w and 'select' not in w
+                        and '_lines' not in w and 'recv' not in w)
+        out.append(f'process stalls over 30 ms (no Python ran): {dist([r["lag_ms"] for r in stalls])}; the busiest frames then: '
+                   + '; '.join(f'{k} x{v}' for k, v in where.most_common(8)))
     plans = [r for r in rows if r['kind'] == 'plan']
     for name, sel in (('seq 0', lambda r: r['seq'] == 0), ('seq >= 1', lambda r: r['seq'] != 0)):
         out.append(f'service plan sent, from the shim\'s send, {name}: {dist([r["lag_ms"] for r in plans if sel(r)])}')
