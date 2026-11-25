@@ -54,6 +54,7 @@ class TwoReadingsFromC8(unittest.TestCase):
     def test_a_number_before_a_fraction(self):
         self._not_read(r'2\frac{1}{2}', 'a number before a fraction')   # 5/2 as a mixed number, 1 as a product
         self.assertEqual(evaluate2(r'2 \times \frac{1}{2}'), 1)
+        self.assertEqual(check(r'2 \frac{\sqrt{3}}{2}', r'\sqrt{3}')[0], 'agree')   # no mixed number has a root in it
 
     def test_a_bracketed_fraction_over_an_odd_number(self):
         self._not_read(r'\left(\frac{3}{5}\right)', 'a bracketed fraction or a Legendre symbol')   # 3/5, or the Legendre symbol -1

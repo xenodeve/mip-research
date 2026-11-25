@@ -95,6 +95,13 @@ def _tokens(s):
     return out
 
 
+def _integer_fraction(toks):
+    """The tokens of `\\frac{p}{q}` with p and q whole numbers written as digits."""
+    if len(toks) != 7 or toks[0][0] != 'frac' or [t[1] for t in (toks[1], toks[3], toks[4], toks[6])] != ['{', '}', '{', '}']:
+        return False
+    return all(t[0] == 'num' and t[1].denominator == 1 for t in (toks[2], toks[5]))
+
+
 class _P:
     """expr := term (('+'|'-') term)*;  term := unary (('*'|'/') unary)*  strictly left to right;  unary := ('-'|'+') unary | power;
     power := atom ('^' unary)?  (right to left);  atom := number | ( expr ) | { expr } | [ expr ] | \\frac{expr}{expr} | |expr|.
@@ -142,7 +149,8 @@ class _P:
                 prev = self.t[self.i - 1]
                 if k == 'num' and prev[0] == 'num':
                     raise NotRead('two numbers side by side')
-                if k == 'frac' and prev[0] == 'num':   # `2 1/2` written as a number and a fraction: a mixed number or a product
+                if k == 'frac' and prev[0] == 'num' and prev[1].denominator == 1 and _integer_fraction(self.t[self.i:self.i + 7]):
+                    # `2\frac{1}{2}`: a mixed number (5/2) or a product (1); `2 \frac{\sqrt{3}}{2}` is no mixed number
                     raise NotRead('a number before a fraction')
                 node = ('*', node, self.unary())
                 continue
