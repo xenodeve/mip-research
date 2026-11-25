@@ -75,7 +75,7 @@ Only solid rows; each links to the page that holds its setup, and the [master ta
 
 | Set | Model, machine | Mechanism | Result | Page |
 |---|---|---|---|---|
-| DeepMind arithmetic, 160 rows, thinking off, greedy | 4B bf16 GGUF · llama.cpp · 5060 Ti | arithmetic mode | **156 vs 118** right; **12,062 vs 261,731** tokens (0.046x)[^dm160] | [inject](inject.md#arithmetic-mode) |
+| DeepMind arithmetic, 160 rows, thinking off, greedy | 4B bf16 GGUF · llama.cpp · 5060 Ti | arithmetic mode | **157 vs 120** right (exact scorer; 156 vs 118 by the run's rule, ERRATA MR-42); **12,062 vs 261,731** tokens (0.046x)[^dm160] | [inject](inject.md#arithmetic-mode) |
 | Loop rows, 24 x 2, T 0.6, full context | 4B bf16 · vLLM · A100 | best-config closers (A + B + V7) | **37 vs 24** of 48 right; answers with no answer **1 vs 21**[^loop48] | [anti-loop](antiloop.md) |
 | Same rows, median tokens of right answers | same | same | MATH L5 **15,260 → 9,090** | [benchmarks](benchmarks.md#master-results-table) |
 | Round 9 frozen set (frozen9: 8 DeepMind modules x 10 + MATH-500 L5 x 40) x 2 seeds, T 0.6, full context | **4B NVFP4 W4A8 · llama.cpp · PC layer** | General Style + the closers (best config), against control | **218 vs 161** of 240 paired answers by the rule (API reader **216 vs 161**); General alone right 62, control alone 5, sign test p = 1e-13; 3 of General's are a correct decimal of a gold with no finite decimal, counted right with a form note (`-1.9886`, `-1.9887` for `-73388/36903`; `0.00456226` for `5647/1237763`); tokens 3.45 M vs 3.42 M[^r9] | [benchmarks](benchmarks.md#4b-nvfp4-w4a8--llamacpp--pc-layer-rtx-5060-ti--rtx-4070-super) |
@@ -104,7 +104,7 @@ The mechanisms most worth carrying over, with what each needs. Every one has its
 |---|---|---|---|
 | Engine detect + MTP draft drop + one-window put | [detect](detect.md#engine-interception-before-the-kv-cache-and-the-mtp-draft), [inject](inject.md#engine-inline-execution) | Flash-Next rows above | merge `xeno/mip-sandbox` into Strata-xeno `main`; CUDA build with the IGC option |
 | Engine CUDA executors ABI1-3 | [compute](compute.md#abi1-integer-----on-cuda) | byte-exact corpora, 0.066-0.093 ms per ABI1 call | same build; only `+ − ×`, power, rationals and decimals are reached from text |
-| Arithmetic mode | [inject](inject.md#arithmetic-mode) | 156 vs 118 | a calculation question with thinking off; `--whole-hint --whole-plain --question-value --hand-off` |
+| Arithmetic mode | [inject](inject.md#arithmetic-mode) | 157 vs 120 | a calculation question with thinking off; `--whole-hint --whole-plain --question-value --hand-off` |
 | Question reader | [detect](detect.md#question-reader-catch-point-1) | 160 / 160 read | part of arithmetic mode (`--question-value`) |
 | Qwen model profile | [inject](inject.md#model-profiles) | 67 → 79 on the rerun rows | `--inline-style qwen`; a profile per family on top of the General Style |
 | Forced block + close after a print | [sandbox](sandbox.md#forced-block--close-after-a-print) | 0.508x tokens on 49 questions | engine `--igc-sandbox --igc-sandbox-after 512 --igc-sandbox-close`; off for coding |
@@ -117,7 +117,7 @@ The mechanisms most worth carrying over, with what each needs. Every one has its
 
 
 [^p24]: หมายเหตุ: 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4, 5 development rows x 2 seeds, 2026-11-23: right A (round 10's CH) 8, A +
-    `--relation-put --suppress-wrong` 9, A + `--execute --loop-block` 7 of 10; every pair where one arm alone is right parts before the
+    `--relation-put --suppress-wrong` 9, A + `--execute --loop-block` 7 of 10 (6 if a hedge of two boxes that both hold the gold is no answer: the exact scorer, ERRATA MR-43); every pair where one arm alone is right parts before the
     tested flag's first act (4 answers in flight per server break the seeded repeat), so these are path noise, not a result. A paired test
     on llama.cpp runs one answer per server ([design](plans/2026-11-12-mip-token-channel-design.md#phases-2-4-2026-11-23-built-replayed-smoke-tested)).
 [^r10short]: หมายเหตุ: round 10's short run is 19 development rows picked for reach (round 9's misses a mechanism reaches), so its scores are no
@@ -197,7 +197,7 @@ MIP รันอยู่สองที่ ใช้กฎชุดเดีย
 
 ตารางผลเด่นด้านบน (Headline results) ใช้ได้กับทั้งสองภาษา สรุปสั้นๆ:
 
-- **Arithmetic mode (4B bf16 GGUF · llama.cpp · 5060 Ti):** ถูก 156 จาก 160 เทียบ 118 ใช้ token 12,062 เทียบ 261,731 (0.046 เท่า)
+- **Arithmetic mode (4B bf16 GGUF · llama.cpp · 5060 Ti):** ถูก 157 จาก 160 เทียบ 120 (ตัวให้คะแนนแบบแน่นอน ERRATA MR-42) ใช้ token 12,062 เทียบ 261,731 (0.046 เท่า)
 - **ตัวปิด loop ของ best config (4B bf16 · vLLM · A100):** ถูก 37 เทียบ 24 จาก 48 คำตอบที่ไม่มีคำตอบลดจาก 21 เหลือ 1
 - **รอบ 9 ชุดแช่แข็ง (4B NVFP4 W4A8 · llama.cpp · PC layer):** ครบ 240 คู่ ตามกฎ General ถูก 218 เทียบ control 161 ตัวอ่านคำตอบ (API) ให้ 216 เทียบ 161 General ถูกฝ่ายเดียว 62 ข้อ control ถูกฝ่ายเดียว 5 ข้อ p = 1e-13 (3 ข้อเป็นทศนิยมที่ถูกแต่รูปไม่ตรงเฉลย นับถูกพร้อมหมายเหตุ)
 - **Flash-Next บน engine:**

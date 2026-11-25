@@ -19,7 +19,7 @@ decode loop, as token ids, between MTP draft windows.
 | [Echo guard](#echo-guard) | The 3rd value in a row for one expression, each within 64 tokens, is left to the model | tir4b | yes | Echo occurs in 7 of 48 stored answers (replay) | in best config |
 | [Refusals](#refusals) | No put where the literal value is not what `=` means there | tir4b; engine has its own | yes | Truth gate 0 false puts on dev and fresh sets | in best config |
 | [Model profiles](#model-profiles) | A family layer that picks among the General Style's true forms | tir4b `--inline-style qwen` | no | Wrong-row rerun: 67 -> 79 of 104 (control 73 -> 71) | built, measured, kept as option |
-| [Arithmetic mode](#arithmetic-mode) | Asks for the whole step as one expression, reads the question's own computation, hands off to the answer | tir4b (llama-server) | no | DeepMind 160, thinking off: 156 / 160 against 118, 0.05x tokens | built, measured, kept as option |
+| [Arithmetic mode](#arithmetic-mode) | Asks for the whole step as one expression, reads the question's own computation, hands off to the answer | tir4b (llama-server) | no | DeepMind 160, thinking off: 157 / 160 against 120, 0.05x tokens | built, measured, kept as option |
 | [`--exact-answer`](#--exact-answer) | **Withdrawn as a model fix (2026-11-11, ERRATA MR-35 to MR-37):** writes the question's exact value into the answer's box for the model | tir4b | no | its replay and live numbers count answers software wrote; not a result | off, outside every arm (system-answer mode) |
 | [`--check-hand`](#--check-hand) | Checks each hand value at its line end and writes a correction | tir4b | no | DeepMind 160: 116 against base 121 | built, measured, kept as option |
 | [Soft logit override](#soft-logit-override) | No text put; software's next value token gets +8 logit | tir4b (vLLM) | no | 19/48 against 21/48; re-check 37.6 % against 38.5 % | built, measured, kept as option |
@@ -153,12 +153,12 @@ For questions where the whole question is a calculation, with thinking off. Thre
 
 | Arm | right / 160 | tokens vs base |
 |---|---|---|
-| base | 118 | 1.00 |
+| base | 120 (118 by the run's rule) | 1.00 |
 | `--whole-plain` | 138 | 0.11 |
 | + hand-off close (pc8) | 151 | 0.05 |
-| **+ fraction close + question value (pc9)** | **156** | **0.05** |
+| **+ fraction close + question value (pc9)** | **157** (156 by the run's rule) | **0.05** |
 
-pc9 against pc8: +5, lost 0. The question reader matched gold's exact value on 160 of 160 rows offline and fired on all 4 copy-error rows
+Base and pc9 scored again by the exact scorer (2026-11-25, [ERRATA](ERRATA.md) MR-42: the run's rule scored 3 boxes holding the gold wrong; pc9 against base +38, -1); the other rows are the run's rule, their records not on record here. pc9 against pc8: +5, lost 0. The question reader matched gold's exact value on 160 of 160 rows offline and fired on all 4 copy-error rows
 in pc9. [^arithtuned] [^arithscope]
 
 **What it takes.** `tir4b.py run ... --no-think --greedy --inline-calc --inline-plain --whole-hint --whole-plain --question-value --hand-off`.
@@ -275,7 +275,7 @@ was read. Live (Colab L4): see the design page.
     before the character trie and the request-base fix) missed 73 of 5,544 asks and had the same answer wrong in both arms.
     On the missed rows (`miss1`, development rows, 32 answers an arm) the channel shows no gain beyond noise: API reader 21 / 32
     through the channel against 19 / 32 (pairs right in one arm only 7 to 5, one-sided sign test p = 0.39), rule 18 / 32 against 19 / 32
-    (7 to 8). Eight of the reader's 12 such pairs part before the first steered value. The other 4, all the channel's, part at
+    (7 to 8); the exact scorer (2026-11-25, ERRATA MR-43) gives 17 against 19 (6 to 8) with the 2026-11-11 decimal rule, 17 against 15 (7 to 5) without it. Eight of the reader's 12 such pairs part before the first steered value. The other 4, all the channel's, part at
     character 0 on answers that start with the fixed-question line, which the text arm does not have, so they do not separate the
     question line from the channel. Details: [design, Phase 1 results](plans/2026-11-12-mip-token-channel-design.md#phase-1-results-2026-11-12-4b-nvfp4-w4a8--llamacpp--rtx-5060-ti).
 
