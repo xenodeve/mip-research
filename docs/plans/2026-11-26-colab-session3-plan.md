@@ -170,7 +170,7 @@ stage of model-written code on the next VM, last in the session, the fence alone
 `--sandbox-open` / `--loop-block`; this plan reads it as that stage, which is not in this session (`--sandbox-open bias` needs the
 fence's probability this pilot records first; `force` is ready as code and could be appended as a last stage `so`, the pilot's rows
 with `--execute --sandbox-open force`, one arm's cost, if the master agent wants it now). The availability arms p3 and p4 run model
-code too (planned before the ruling, G9); if the ruling is meant to cover them, they move to the end after p5.
+code too (planned before the ruling, G9). **Ruled 2026-11-26:** the developer took the recommendation: p3 and p4 keep their place (the VM is thrown away at the end, and no later arm uses what the code leaves).
 
 **Every pilot arm's flags** (beside the harness's: `--rows`, `--samples 1 --seed 1`, `--live 8`, `--ids`, `--exact-score`,
 `--channel-port 8095`): the record-only channel, `--channel --stream-detect --unified-detect --loop-onset --sandbox-gate`, and nothing

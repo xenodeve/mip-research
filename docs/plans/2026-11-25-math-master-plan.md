@@ -352,8 +352,9 @@ next VM, last, the fence alone (G2); no cap on an answer's tokens, the stage bud
 same rulings: `--verified-close` (adopted inside X7; T1); "step back and only ban" (C's `silent`, G13); round 10's full run (T5,
 superseded).
 
-**Still open:** the scoring conventions (T14: a hedge of equal values; a cut or rounded decimal); the bilingual correction comment
-on issue #25 (T1 / T14; draft ready, not posted); `\pi(` inside a larger expression (C8: the second reader's reading, kept by a
+**Posted 2026-11-26:** the bilingual correction of frozen10's result on issue #25 (T1 / T14; https://github.com/xenodeve/mip-research/issues/25#issuecomment-7175703423).
+
+**Still open:** the scoring conventions (T14: a hedge of equal values; a cut or rounded decimal); `\pi(` inside a larger expression (C8: the second reader's reading, kept by a
 pinned test); the API reader's key (T4); the debatable evaluator readings (C7, the footnote of `docs/compute.md`: percent after a
 divisor, `mod` precedence, `2e-3`, a comma between digits). Not touched by the rulings and still open: CUDA questions (C5);
 `-cram 0 --prio 2` (T7); `sympy` and `mpmath` (BSD) on this PC as the oracle of generators and audits (never the reader, never at
@@ -684,7 +685,8 @@ Sandbox จากการตรวจจับ (G11); การปิดเม�
 budget ของขั้นและชนิดของ loop จัดการคำตอบที่วิ่งยาว ([แผน session 3](2026-11-26-colab-session3-plan.md) หมวด 2); hint ที่บอกวิธีอยู่นอก
 ("ยังไม่ทำตอนนี้") ตอบด้วยคำตัดสินเดียวกัน: `--verified-close` (รับเข้าใน X7; T1); "ถอยแล้วแค่ห้าม" (`silent` ของ C, G13); รอบ 10 เต็ม (T5 ถูกแทนที่)
 
-**ยังเปิดอยู่:** ธรรมเนียมการให้คะแนน (T14: การเลี่ยงด้วยค่าที่เท่ากัน; ทศนิยมที่ตัดหรือปัด); คอมเมนต์แก้ไขสองภาษาบน issue #25 (T1 / T14; ร่างไว้แล้ว
-ยังไม่โพสต์); `\pi(` ภายในนิพจน์ที่ใหญ่กว่า (C8: การอ่านของตัวอ่านที่สอง ล็อกด้วย test); key ของ API reader (T4); การอ่านของตัวประเมินที่ยังถกเถียงได้
+**โพสต์แล้ว 2026-11-26:** คอมเมนต์แก้ไขสองภาษาของผล frozen10 บน issue #25 (T1 / T14; https://github.com/xenodeve/mip-research/issues/25#issuecomment-7175703423)
+
+**ยังเปิดอยู่:** ธรรมเนียมการให้คะแนน (T14: การเลี่ยงด้วยค่าที่เท่ากัน; ทศนิยมที่ตัดหรือปัด); `\pi(` ภายในนิพจน์ที่ใหญ่กว่า (C8: การอ่านของตัวอ่านที่สอง ล็อกด้วย test); key ของ API reader (T4); การอ่านของตัวประเมินที่ยังถกเถียงได้
 (C7 เชิงอรรถของ `docs/compute.md`: เปอร์เซ็นต์หลังตัวหาร, ลำดับของ `mod`, `2e-3`, จุลภาคระหว่างหลัก) ไม่ถูกคำตัดสินแตะและยังเปิด: คำถามของ CUDA (C5);
 `-cram 0 --prio 2` (T7); `sympy` และ `mpmath` (BSD) บนเครื่องนี้เป็น oracle ของตัวสร้างและ audit (ไม่เป็น reader ไม่ใช้ตอนรัน) เกินกว่าการทดสอบวันนี้
