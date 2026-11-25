@@ -85,7 +85,9 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   the question's own words), never the model's reasoning (no pressure on re-check words or the choice of method). Steering makes the
   tokens that can still spell the right value, in any tokenization, the most probable. No inserted notes or invitations. The anti-loop
   may take the final answer out of the reasoning when it finds a loop with an answer written: the model's own value, right or wrong;
-  a wrong value is fixed upstream or left wrong, never at extraction.
+  a wrong value is fixed upstream or left wrong, never at extraction. A code block forced open with a sentence (`Need a short Python
+  program here.`) is a hint under this rule, so it stays outside the General Style arm and is kept as a profile option (developer,
+  2026-11-25).
 - **A false step in the thinking is stepped back and steered** (developer, 2026-11-25). When software can check a line the model
   wrote in its thinking and the line is false, MIP may go back to before the wrong value and steer the right one: software can do
   it and check it, and MIP is the guideline on the way to the answer. Only where the check is exact (true or false, never
@@ -155,7 +157,8 @@ The developer, 2026-11-06 (#19): develop the General Style first, model profiles
   wrote the final answer itself, and its value is one software steered or put in the thinking: the fixed-question line, a closing
   line, a value at an `=`); **written by software** (software chose or wrote the value in the final answer: `--verified-close`,
   `--exact-answer`). A gain is stated per class. An answer whose thinking software touched without giving the final value is the
-  model's own, with its touches counted as before.
+  model's own, with its touches counted as before. An answer whose value came from a run of the model's own program is guided by
+  software: software computed the value (developer, 2026-11-25).
 - **Fix the case the structure allows, never the test set** (developer, 2026-11-11). A test set is a magnifying glass that finds
   cases where the model can fail; the fix targets the case as it can arise from the structure of the task, the question or the
   model's output, wherever it occurs, in another set of the same kind or in real use. A fix that moves a set's score because it

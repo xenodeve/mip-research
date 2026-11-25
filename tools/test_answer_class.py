@@ -40,6 +40,20 @@ class AnswerClassTests(unittest.TestCase):
         )
         self.assertEqual(classify_answer(rec_equiv), GUIDED_BY_SOFTWARE)
 
+    def test_model_program_run_is_guided_by_software(self):
+        # G7 (the developer, 2026-11-25): the model wrote the program, software ran it and computed the value
+        for shown in ('480', 'x = 480', 'answer: 480\n'):
+            rec = dict(text='```python\nprint(2*240)\n```\n</think>\n$\\boxed{480}$',
+                       events=[dict(kind='output', by='model', ok=True, shown=shown)], right=True)
+            self.assertEqual(classify_answer(rec), GUIDED_BY_SOFTWARE, shown)
+
+    def test_model_program_run_that_failed_or_differs_is_model_own(self):
+        for ev in (dict(kind='output', by='model', ok=False, shown='480'),
+                   dict(kind='output', by='forced', ok=True, shown='481'),
+                   dict(kind='output', by='model', ok=True, shown='')):
+            rec = dict(text='...\n</think>\n$\\boxed{480}$', events=[ev], right=True)
+            self.assertEqual(classify_answer(rec), MODEL_OWN, ev)
+
     def test_dropped_or_withheld_plan_does_not_mark_guided(self):
         for flag in ('dropped', 'withheld', 'refused', 'declined'):
             rec = dict(

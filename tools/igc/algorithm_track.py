@@ -63,7 +63,7 @@ TRIAL_MIN = 3            # distinct increasing divisors that make a trial divisi
 MIN_N, MAX_N = 100, 10 ** 15   # factor_fact's range for a trial-divided N
 
 _DIVIDEND = [
-    re.compile(r'(?<![\d.])(\d[\d,]*)\s*(?:/|÷|\\div\b)\s*(\d[\d,]*)(?![\d.])'),
+    re.compile(r'(?<![\d.])(\d[\d,]*)\s*(?:/|÷|\\div\b)\s*(\d[\d,]*)(?!\d|\.\d)'),   # a sentence's full stop may follow (`N / d.`)
     re.compile(r'\\[dt]?frac\s*\{\s*(\d[\d,]*)\s*\}\s*\{\s*(\d[\d,]*)\s*\}'),
     re.compile(r'(?i)\bdivid(?:e|ing)\s+(\d[\d,]*)\s+by\s+(\d[\d,]*)'),
     re.compile(r'(?i)\b(\d[\d,]*)\s+divided\s+by\s+(\d[\d,]*)'),
