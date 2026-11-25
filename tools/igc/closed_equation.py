@@ -22,10 +22,23 @@ Verdicts, under every reading of the notation:
             d divide N?" and agrees with the line, so the line stays asserted; after a zero remainder it contradicts the line and is
             a rejection.
 
+An approximation marker on the line (`approx`, `\\approx`, `about`, `roughly`, `~`, `estimate`) makes it 'unknown': the line is not
+asserted as exact (`13201915 x 1352076 = 17850000000 (approx).`).
+
+Which number is wrong (the fault T13 found, 2026-11-25). In `x \\times y = z` with all three written, a false line says only that the
+three are inconsistent; the line alone does not fix which one is wrong. A number may be stepped back only when every other number of
+the unit is ESTABLISHED independently of this line: `known` is the set of established numbers (absolute values), and only these are:
+the question's integers; the result of an earlier line software verified true from established numbers (`Ledger.feed`); a value
+software steered or put (`Ledger.add`); the algorithm tracker's own numbers. A number the model merely wrote before is not established:
+a wrong earlier result written again (`4 x -224985 = -939940` after `= -939940 - 656\\sqrt{1573}`) would otherwise be held and the right
+factor changed to fit it. Two exceptions, each from the mathematics: the divisor of a division (`N / d`, `\\frac{N}{d}`, the factor of
+`N = a x b + r` a caller or the text names) is the model's choice of what to divide by, an input that cannot be wrong; and a prime
+factorization of an established N is unique, so a single change that makes it one fixes the right number whatever the other bases
+are. With fewer established numbers the verdict stays 'false' with no step back (counted, not acted on).
+
 For a false line, the single wrong number: every number the line holds is tried alone; a change is a candidate when after it the line
 is true under every reading (the equation holds, a remainder lies below the divisor, a factorization's base is prime, a quotient is
-whole). Inputs are never the number changed: the number being divided or factored (N) is held when it appears earlier in the text
-(`known`: the question and the thinking before the line, or earlier on the same line), and the divisor is never changed (`N / d`,
+whole) and every other number of the unit is established (above). The divisor is never changed (`N / d`,
 `\\frac{N}{d}`: d is the model's choice of what to divide by). In `N = a x b + r` the line alone does not say which factor is the
 divisor: a factor the written remainder is below may be it, and when the written remainder is not below both factors, the factor it
 is not below may still be the divisor meant (the remainder then wrong too: `2221234 = 347 x 6395 + 369` after `check 347`); then the
@@ -39,9 +52,10 @@ discards the rest of the line, and the next number is the model's to write again
 Call surface (no wiring into tir4b or the channel; the caller steps back to `step_back.num.start` within the line and steers
 `step_back.value`):
 
-    check_line(line, known=(), divisor=None, before='') -> list[Verdict]   one per unit that is one of the forms
+    check_line(line, known=(), divisor=None, before='') -> list[Verdict]   one per unit that is one of the forms; `known`: established
     acts(line, known=(), divisor=None, before='') -> list[Verdict]          the false ones with a step back
-    integers_in(text) -> set[int]                                   the integers a text writes (for `known`)
+    integers_in(text) -> set[int]                                   the integers a text writes
+    Ledger(question).known() / .feed(line) / .add(values)           the established numbers, built line by line
 
 Verdict(status, form, reason, unit, span, numbers, step_back, candidates, completion); Num(role, value, start, end, text) with
 offsets into the line; StepBack(num, value, text, basis). `text` is the right value written as the model wrote that number (thousands
@@ -78,6 +92,9 @@ _HYPOTHESIS = re.compile(r"(?i)\b(?:if|suppose|supposing|assume|assuming|maybe|p
                          r"expect(?:ed)?|want|need|instead of|rather than|than)\b")
 _REJECT = re.compile(r"(?i)\b(?:no|nope|wrong|incorrect|mistake|error|oops|typo|wait|false|impossible|not (?:correct|right|true|equal)|"
                      r"doesn't (?:match|work)|does not (?:match|work)|mismatch|contradiction)\b|\\neq|≠|\bvs\.?\b|\bor\b")
+# an approximation marker anywhere on the line: the line is not asserted as exact (a `~` that is LaTeX's tie between two words is not)
+_APPROX_MARK = re.compile(r'(?i)\bapprox(?:\.|imately|imate)?\b|\\approx|≈|\babout\b|\broughly\b|\bestimat\w*|'
+                          r'(?<![A-Za-z\\])~(?![A-Za-z])')
 _BLOCK_BEFORE = re.compile(r'(?i)(?:(?<![A-Za-z])(?:of|for|in|at|to|by|from|with|than|as|on|about|into|per|over|under|between|sqrt|'
                            r'log|ln|sin|cos|tan|exp|gcd|lcm|max|min|floor|ceil|mod|digits?|sum|times|plus|minus|[A-Za-z])\s*'
                            r'|[A-Za-z0-9_^\}\]])$')
@@ -477,6 +494,9 @@ def _asserted(line, start, end, trial_remainder=None):
     form writes; a bare `No` after a nonzero one answers the trial (does the divisor divide N?) and agrees with the line."""
     if '?' in line:
         return 'asked (`?` on the line)'
+    m = _APPROX_MARK.search(line)
+    if m:
+        return f'an approximation marker on the line (`{m.group(0).strip()}`): not asserted as exact'
     before, after = line[:start], line[end:]
     before_txt = re.sub(r'\$[^$]*\$', ' ', before)
     after_txt = re.sub(r'\$[^$]*\$', ' ', after)
@@ -499,6 +519,85 @@ def _asserted(line, start, end, trial_remainder=None):
 def integers_in(text):
     """Every integer the text writes, thousands separators read (`2,221,234`, `2{,}221{,}234`)."""
     return {int(re.sub(r'\D', '', m.group(0))) for m in _NUMBER.finditer(text)}
+
+
+class Ledger:
+    """The established numbers of one answer, built line by line (absolute values, as `known` takes them):
+    - the question's integers;
+    - values software steered or put, and numbers a caller adds (the algorithm tracker's own, a step back it steered): `add`;
+    - the result of a line software verified true from established numbers (`feed`, after the line is finished): a true product
+      x * y = z with z established establishes x and y (one is the model's choice of factor, the other then its exact cofactor), and
+      with x and y established establishes z; a true prime factorization of an established N establishes its bases and exponents (it
+      is unique); a true division `N = a x b + r` with N established and the remainder below a factor, or `N / d = q rem r`, `N / d =
+      q` exact, with N established, establishes its numbers (the divisor is the model's choice; q and r then follow); `E = v` where
+      every integer of the expression E is established and v is E's value establishes v. A line not asserted (asked, under a hypothesis, rejected, approximate) establishes nothing, and a number
+      the model merely wrote establishes nothing."""
+
+    def __init__(self, question=''):
+        self.nums = set(integers_in(question or ''))
+
+    def known(self):
+        return set(self.nums)
+
+    def add(self, values):
+        for v in values:
+            try:
+                self.nums.add(abs(int(v)))
+            except (TypeError, ValueError):
+                pass
+
+    def feed(self, line, verdicts=None):
+        """After a finished line: add what it established. `verdicts`: check_line's verdicts of this line with the ledger's numbers
+        as they were before it (computed here when not given)."""
+        before = set(self.nums)
+        vs = check_line(line, before) if verdicts is None else verdicts
+        for v in vs:
+            if v.status != 'true':
+                continue
+            nums = {n.role: n.value for n in v.numbers}
+            est = {k for k, x in nums.items() if abs(x) in before}
+            factors = [k for k in nums if k.startswith('factor')]
+            if v.form == 'factorization' and 'N' in est:
+                self.add(nums.values())
+            elif v.form in ('factor pair', 'product') and ('N' in est or all(k in est for k in nums if k != 'N')):
+                self.add(nums.values())
+            elif v.form == 'division' and 'N' in est and (any(nums['remainder'] < abs(nums[k]) for k in factors)
+                                                         or any(k in est for k in factors)):
+                self.add(nums.values())
+            elif v.form == 'division (rem)' and 'N' in est:
+                self.add([nums['divisor'], nums['quotient'], nums['remainder']])
+            elif v.form == 'factor pair (quotient)' and 'N' in est and nums['N'] % nums['divisor'] == 0:
+                self.add([nums['divisor'], nums['quotient']])
+        self._expressions(line, before)
+
+    def _expressions(self, line, before):
+        """`E = v` on the line, E's integers all established and v its value (an integer): v is established."""
+        if '=' not in line or '?' in line or _APPROX_MARK.search(line):
+            return
+        if _HYPOTHESIS.search(re.sub(r'\$[^$]*\$', ' ', line)):
+            return
+        try:
+            from tools.igc.mathexpr import expression_before
+        except Exception:   # noqa: BLE001
+            return
+        for m in re.finditer(r'=\s*\$?\s*(-?\d[\d,]*)(?![\d.,]*\d)', line):
+            if line[m.end():m.end() + 1] in ('.',) and line[m.end() + 1:m.end() + 2].isdigit():
+                continue
+            try:
+                got = expression_before(line[:m.start()])
+            except Exception:   # noqa: BLE001
+                got = None
+            if not got:
+                continue
+            expr, value = got
+            ints = integers_in(expr)
+            if not ints or _DECIMAL.search(expr) or not all(x in before for x in ints) or getattr(value, 'denominator', 1) != 1:
+                continue   # a decimal operand is not established by its integer parts
+            if _REJECT.search(re.sub(r'\$[^$]*\$', ' ', line[m.end():])):
+                continue
+            w = int(m.group(1).replace(',', ''))
+            if w == value:
+                self.nums.add(abs(w))
 
 
 def _verdict(status, form, reason, unit, span, numbers=(), step_back=None, candidates=(), completion=None):
@@ -564,13 +663,14 @@ def check_line(line, known=(), divisor=None, before=''):
         why_not = _asserted(line, *span, trial_remainder=rem)
         if nn is not None:
             nn = _named(line, nn, 'N')
-            held = abs(nn.value) in known or abs(nn.value) in integers_in(line[:span[0]])
+            held = abs(nn.value) in known   # established only (a number earlier on the same line is the model's)
             if other[0] == 'prod':
                 fs = [(_named(line, b, f'factor {i + 1}'), _named(line, e, f'exponent {i + 1}') if e is not None else None)
                       for i, (b, e) in enumerate(other[1])]
                 got = _judge_product(nn, fs, held)
                 if got is None:
                     continue
+                inputs = set()
                 numbers = [nn] + [x for b, e in fs for x in (b, e) if x is not None]
             elif other[0] == 'divform':
                 fs = [(_named(line, b, f'factor {i + 1}'), None) for i, (b, _) in enumerate(other[1])]
@@ -584,12 +684,14 @@ def check_line(line, known=(), divisor=None, before=''):
                         dv = hit[0]
                 got = _judge_divform(nn, fs, r, held, dv)
                 numbers = [nn, fs[0][0], fs[1][0], r]
+                inputs = {f.role for f, _ in fs if dv is not None and f.value == dv}   # the divisor tried: an input
             else:
                 continue
         else:
             nn = _named(line, left[1], 'N')
             d = _named(line, left[2], 'divisor')
-            held = abs(nn.value) in known or abs(nn.value) in integers_in(line[:span[0]])
+            held = abs(nn.value) in known   # established only (a number earlier on the same line is the model's)
+            inputs = {'divisor'}   # the divisor of `N / d`: the model's choice of what to divide by, an input
             if right[0] == 'qrem':
                 q, r = _named(line, right[1], 'quotient'), _named(line, right[2], 'remainder')
                 got = _judge_qrem(nn, d, q, r, held)
@@ -608,6 +710,7 @@ def check_line(line, known=(), divisor=None, before=''):
         if status == 'true':
             out.append(_verdict('true', form, reason, unit, span, numbers))
             continue
+        cands, dropped = _fixed_by_the_rest(cands, numbers, known, form, held, inputs)
         seen, uniq = set(), []
         for num, v in cands:
             if (num.start, v) not in seen:
@@ -627,11 +730,29 @@ def check_line(line, known=(), divisor=None, before=''):
                     break
             reason += (f'; two or more numbers wrong; dividing {nn.value} by {completion["d"]}: q {completion["q"]}, '
                        f'r {completion["r"]}')
+        elif dropped:
+            reason += ('; the line does not fix which number is wrong: the other numbers of the line are not established '
+                       '(given by the question, verified, or steered)')
         else:
             reason += '; two or more numbers wrong and nothing fixes the rest'
         comp = None if completion is None else {k: v for k, v in completion.items() if not k.startswith('_')}
         out.append(_verdict('false', form, reason, unit, span, numbers, step, uniq, comp))
     return out
+
+
+def _fixed_by_the_rest(cands, numbers, known, form, held, inputs):
+    """(candidates kept, how many dropped): a single change is kept only when every OTHER number of the unit is established (its
+    absolute value in `known`) or an input (the divisor). A prime factorization of an established N is unique: its candidates are
+    kept as they are (a factor pair of two primes included)."""
+    bases = [x for x in numbers if x is not None and x.role.startswith('factor')]
+    if held and form in ('factorization', 'factor pair') and bases and all(x.value >= 2 and _is_prime(x.value) for x in bases):
+        return list(cands), 0   # every base written prime: a repair keeps them prime (_judge_product), and N's factorization is unique
+    kept = []
+    for num, v in cands:
+        others = [x for x in numbers if x is not None and x.start != num.start]
+        if all(x.role in inputs or abs(x.value) in known for x in others):
+            kept.append((num, v))
+    return kept, len(cands) - len(kept)
 
 
 def changes_conclusion(v):

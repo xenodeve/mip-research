@@ -3,7 +3,9 @@
 Two stream detectors (stream_detect.Detector), fed every line end of the thinking in the channel's service, each behind its own flag:
 
 - ClosedEquationReader (--closed-equation): at every line end the model wrote in the thinking, closed_equation.check_line on the
-  finished line, with `known` = the integers of the question and of the thinking before the line, `before` = the line before, and
+  finished line, with `known` = the ESTABLISHED numbers (closed_equation.Ledger: the question's integers, the results of earlier lines
+  verified true from established numbers, values software steered or put, the algorithm tracker's expected numbers; never a number
+  the model merely wrote: the fault T13 found, 2026-11-25), `before` = the line before, and
   the algorithm tracker's divisor when --algorithm-track runs and the line's N is the N of the step it expects. Every false line is
   counted. It acts only where changes_conclusion(v) (the developer's policy, 2026-11-25: detect every false line, act only where the
   slip changes what follows): a Finding 'step back' to the token where the wrong number starts (the last token boundary at or
@@ -29,7 +31,7 @@ stream_readers.readers(rollout, closed=False, track=False) -> [Detector]
 import re
 from collections import Counter
 
-from tools.igc.closed_equation import changes_conclusion, check_line, integers_in
+from tools.igc.closed_equation import Ledger, changes_conclusion, check_line, integers_in
 from tools.igc.stream_detect import Detector, Finding
 
 MAX_ACTS = 16   # step backs in one answer, at most: a guard against a loop of corrections, never reached on the stored answers
@@ -75,12 +77,43 @@ class ClosedEquationReader(_Lines):
 
     def reset(self, stream):
         super().reset(stream)
-        self.known, self.before = set(), ''
+        self.ledger = Ledger((self.rollout.row or {}).get('question') or '')
+        self.ledger.add(self.qints)
+        self.n_events = 0
+        self.before = ''
+
+    @property
+    def known(self):
+        """The established numbers now (absolute values)."""
+        return self.ledger.known()
+
+    def _steered_values(self):
+        """Values software steered or put since the last look (the rollout's events): established."""
+        evs = list(getattr(self.rollout, 'events', ()))
+        for e in evs[self.n_events:]:
+            if e.get('kind') in ('steered value', 'inline value', 'question value') and not e.get('dropped') and \
+                    (e.get('done', True)) and e.get('value') is not None:
+                self.ledger.add(integers_in(str(e['value'])) if not re.fullmatch(r'-?\d+', str(e['value'])) else [e['value']])
+        self.n_events = len(evs)
 
     def prime(self, text):
-        self.known |= integers_in(text)
+        self._steered_values()
+        for ln in text.split('\n')[:-1]:
+            self.ledger.feed(ln)
         lines = [ln for ln in text.split('\n') if ln.strip()]
         self.before = lines[-1] if lines else ''
+
+    def _tracker_numbers(self, text):
+        """The algorithm tracker's own numbers for the step this line writes (an expectation whose N the line writes): established."""
+        tracker = getattr(self.rollout, 'algo_tracker', None)
+        if tracker is None:
+            return set()
+        nums = integers_in(text)
+        out = set()
+        for e in tracker.expect():
+            if e.next.get('N') in nums:
+                out |= {abs(v) for v in e.next.values() if isinstance(v, int)}
+        return out
 
     def _divisor(self, text):
         tracker = getattr(self.rollout, 'algo_tracker', None)
@@ -91,18 +124,21 @@ class ClosedEquationReader(_Lines):
         return hits.pop() if len(hits) == 1 else None
 
     def line(self, stream, start, i, text, new):
-        known, before = self.known | self.qints, self.before
-        self.known |= integers_in(text)
+        self._steered_values()
+        known, before = self.ledger.known() | self._tracker_numbers(text), self.before
         if text.strip():
             self.before = text
         if not new or '=' not in text:
+            self.ledger.feed(text)
             return None
         c = self.reader_counts
         try:
             verdicts = check_line(text, known, self._divisor(text), before)
         except Exception:   # noqa: BLE001 - a reader that raises reads nothing; counted, never acted on
             c['reader raised'] += 1
+            self.ledger.feed(text)
             return None
+        self.ledger.feed(text, verdicts)
         c['read'] += 1
         cands = []
         for v in verdicts:
@@ -140,6 +176,7 @@ class ClosedEquationReader(_Lines):
             return None
         self.acted.add(key)
         self.n_acts += 1
+        self.ledger.add([sb.value])   # software steers it: established
         c['held'] += 1
         info = dict(line=text.strip()[:300], unit=v.unit.strip()[:200], form=v.form, basis=sb.basis, role=sb.num.role,
                     wrong=sb.num.text, right=sb.text, numbers={n.role: n.value for n in v.numbers}, reason=v.reason[:300])
@@ -192,6 +229,7 @@ class TrackerReader(_Lines):
     def __init__(self, rollout, offer=True):
         self.rollout, self.offer = rollout, offer
         self.offered = set()   # kept across a cut: a fact once per N
+        self.unestablished = set()   # N counted once as not established
         self.reader_counts = Counter()
         self.tracker = None
 
@@ -223,6 +261,13 @@ class TrackerReader(_Lines):
             return None
         for a in self.tracker.active():
             if a.kind != 'trial division' or not a.fact or a.n in self.offered:
+                continue
+            if not self.tracker.established(a):
+                # N is a number the model wrote that nothing established (a wrong earlier result would be factored); counted once
+                # per N, and offered later if a line establishes it
+                if a.n not in self.unestablished:
+                    self.unestablished.add(a.n)
+                    c['declined: N not established (distinct N)'] += 1
                 continue
             self.offered.add(a.n)
             if not all(_prime(d) for d in a.divisors):

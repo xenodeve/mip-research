@@ -23,6 +23,15 @@ hypothesis word, rejected on its line) is not read.
    is taken as D only when every link seen brings down a 0 (the decimal digits of a remainder: past D's last digit only zeros come).
    Known after: every later partial dividend, quotient digit and remainder.
 
+Established inputs (the fault T13 found in the closed-equation reader, 2026-11-25, checked here): an algorithm's inputs are the numbers
+its whole sequence follows from: Euclid's (a, b), the long division's dividend, the trial division's N. They are read from the model's
+lines, and a number the model wrote is not known to be right: a wrong earlier result or a wrong copy of the question would make the
+tracker steer the right continuation of a wrong start, and in a long division bring down a digit of a wrong copy over the right one
+the model reads. So an algorithm is recognised and its steps checked (counted) whatever its inputs, but `expect()` (what a caller
+steers) and its fact are given only when its inputs are ESTABLISHED: the question's integers, the result of a line software verified
+true from established numbers (closed_equation.Ledger, fed every line), or a value a caller adds (`establish`: a value software
+steered). The divisor of a division is the model's choice of what to divide by, an input that cannot be wrong.
+
 Refused (never recognised): a chain whose steps do not link as the definition says; negative numbers; a divisor of 0 or 1; a step that
 skips (two digits brought down at once) or goes back; a trial whose N is outside factor_fact's range. After a refusal the state is
 dropped, never guessed.
@@ -31,7 +40,9 @@ Call surface:
 
     t = Tracker(question='', question_ints=())
     t.feed(line) -> list[Check]       each step of the line that an active algorithm knew before it was written
-    t.expect() -> list[Expect]        what each active algorithm knows of the next step
+    t.expect() -> list[Expect]        what each active algorithm with established inputs knows of the next step
+    t.established(algo) -> bool       its inputs are established (the question, a verified line, a value software steered)
+    t.establish(values)               numbers a caller knows are right (a value software steered)
     t.active() -> list[state]          the recognised algorithms that have not ended (Euclid ends at r = 0)
     t.active_all() -> list[state]      every recognised algorithm of the answer, ended or not
 
@@ -42,7 +53,7 @@ the step is right). Expect(kind, next, note): `next` is {'N', 'd', 'q', 'r'} of 
 import re
 from collections import namedtuple
 
-from tools.igc.closed_equation import check_line, integers_in
+from tools.igc.closed_equation import Ledger, check_line, integers_in
 
 Check = namedtuple('Check', 'kind line_no wrote expected wrong after_slip', defaults=(False,))
 Expect = namedtuple('Expect', 'kind next note')
@@ -98,6 +109,7 @@ class Euclid:
         self.slipped = False   # a step of the model's was wrong: later ones follow from it
         self.ended = False
         self.fact = f'$\\gcd({min(a, b)}, {max(a, b)}) = {self.gcd}$.'
+        self.inputs = (a, b)
 
     def check(self, n, d, q, r, line_no):
         if self.k >= len(self.seq):
@@ -135,6 +147,7 @@ class TrialDivision:
     def __init__(self, n, divisors, partner=None):
         from tools.igc.factor_fact import _format_fact
         self.n, self.divisors = n, list(divisors)
+        self.inputs = (n,)
         self.ended = False
         got = _format_fact(n, partner)
         self.fact = got[0] if got else None
@@ -168,6 +181,10 @@ class LongDivision:
 
     def __init__(self, dividend, d, first_x, basis):
         self.dividend, self.d, self.basis = dividend, d, basis
+        # the divisor is the model's choice: an input that cannot be wrong. With only zeros brought down the steps produce the decimal
+        # digits of a remainder, and a dividend that is the first partial dividend itself gives the digits of that number over d:
+        # the input is that number without its trailing zeros (1710 -> 171: the same digits, shifted)
+        self.inputs = (int(str(dividend).rstrip('0') or '0'),) if dividend == first_x else (dividend,)
         digits = str(dividend)
         lead = str(first_x)
         self.seq = []        # (X, q, r) from the step whose X is first_x
@@ -223,6 +240,8 @@ class Tracker:
         self.question = question or ''
         self.qints = set(question_ints) | integers_in(self.question)
         self.known = set(self.qints)
+        self.ledger = Ledger(self.question)   # the established numbers (closed_equation.Ledger)
+        self.ledger.add(self.qints)
         self.lines = []
         self.recent = []        # (line_no, N, [(d, q)], r) of the last steps read
         self.trials = {}        # N -> [divisors in the order tried]
@@ -372,10 +391,18 @@ class Tracker:
         self.algos = [a for a in self.algos if not a.ended]
         self.lines.append(line)
         self.known |= integers_in(line)
+        self.ledger.feed(line)
         return checks
 
+    def establish(self, values):
+        self.ledger.add(values)
+
+    def established(self, algo):
+        nums = self.ledger.nums
+        return all(abs(x) in nums for x in getattr(algo, 'inputs', ()))
+
     def expect(self):
-        return [e for e in (a.expect() for a in self.algos) if e is not None]
+        return [e for e in (a.expect() for a in self.algos if self.established(a)) if e is not None]
 
     def active(self):
         return [a for a in self.algos if not a.ended]

@@ -17,7 +17,7 @@ LINES = (198, 271)
 CLOSE = SPECIAL['</think>']
 
 
-def rollout(question='Find the factors of 230104.', **arm):
+def rollout(question='Divide 230104 by 28763.', **arm):
     base = dict(inline_calc=True, inline_plain=True, mathbackend=True, no_digit_join=True, channel=True)
     base.update(arm)
     return tir4b.Rollout(dict(id='q', suite='arith', question=question, answer='1'), 0, PROMPT, tir4b.Arm(**base), IDS, TOK, seed=1)
@@ -80,13 +80,13 @@ class ClosedEquation(unittest.TestCase):
 
     def test_a_remainder_wrong_on_the_same_side_of_zero_is_counted_only(self):
         st = stream_of(rollout(question='Is 1000 divisible by 7?'))
-        self.assertEqual(push(st, '1000 = 7 \\times 142 + 5\n'), [])
+        self.assertEqual(push(st, 'Check 7: 1000 = 7 \\times 142 + 5\n'), [])
         c = st.detectors[0].reader_counts
         self.assertEqual((c['units false'], c['declined: the conclusion stands (counted only)']), (1, 1))
 
     def test_a_remainder_wrong_across_zero_is_acted_on(self):
         st = stream_of(rollout(question='Is 1001 prime?'))
-        f = push(st, '1001 = 7 \\times 143 + 2\n')[0]
+        f = push(st, 'Check 7: 1001 = 7 \\times 143 + 2\n')[0]
         self.assertEqual((f.detail['info']['role'], f.detail['info']['right']), ('remainder', '0'))
 
     def test_a_line_the_model_only_tries_is_left(self):
@@ -100,11 +100,12 @@ class ClosedEquation(unittest.TestCase):
         self.assertEqual(st.detectors[0].reader_counts['declined: two or more numbers wrong, nothing fixes them'], 1)
 
     def test_context_is_read_never_acted_on(self):
-        r = rollout()
+        r = rollout(question='Find 230104 / 8.')
         st = stream_of(r)
-        context(st, 'Then $230104 = 16 \\times 28763$.\n')
+        context(st, 'Then $230104 = 16 \\times 14381$.\nThen $230104 = 8 \\times 28763$.\n')
         self.assertEqual(st.detectors[0].reader_counts['read'], 0)
-        self.assertIn(28763, st.detectors[0].known)   # but its integers are known
+        self.assertIn(28763, st.detectors[0].known)      # a line verified true from established numbers establishes its result
+        self.assertNotIn(14381, st.detectors[0].known)   # a false line establishes nothing
 
     def test_never_in_the_answer(self):
         st = stream_of(rollout())
@@ -120,7 +121,7 @@ class ClosedEquation(unittest.TestCase):
         self.assertEqual(st.detectors[0].reader_counts['declined: the same false line again after an act'], 2)
 
     def test_at_most_max_acts_an_answer(self):
-        st = stream_of(rollout(question='x'))
+        st = stream_of(rollout(question='Divide ' + ', '.join(str(35 + 5 * k) for k in range(MAX_ACTS + 3)) + ' by 5.'))
         text = ''.join(f'Take {35 + 5 * k}: {35 + 5 * k} / 5 = {8 + k + 1}\n' for k in range(MAX_ACTS + 3))
         self.assertEqual(len(push(st, text)), MAX_ACTS)
         self.assertEqual(st.detectors[0].reader_counts["declined: the answer's acts are at the cap"], 3)
