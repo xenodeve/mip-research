@@ -712,3 +712,14 @@ two or more for **90**, and does not read 30 (`\pm` 29, a determinant 1). Of the
   3, `-96^2` 1, `\sin(45)` in degrees 1.
 
 These are development rows: they find faults, they set no rule.
+
+### After this run (2026-11-25, `70093c1`): two exactexpr faults refused
+
+- A power directly after a degree sign (`\sin 30^\circ^2`, read as sin 900° = 0; the 20 forms in "a value other than the grammar's one
+  value") is refused: a double superscript reads (sin 30°)^2 = 1/4 or sin((30^2)°). `\sin^2 30^\circ` and `(\sin 30^\circ)^2` still give 1/4.
+- Plain absolute value bars: every pairing as opening and closing bars that parses is read, and a value is kept only where all agree
+  (`|2|-3|4|`: -10 or 24, refused). `|-3|`, `|2-5| + |3|`, `||2|-3|`, `|1-|2-5||` and sized bars (`\left| |2-5| - 7 \right|`) are read.
+- Replay of the 25,749 stored events (both with and without `degrees`): 0 values change. `scripts/coverage_probe.py --seed 0 --n 20`:
+  covered 41, computed unreachable 89, not computed 28, wrong values 0 (unchanged).
+- The tables above are from the run before this change; the rerun of `ambiguity_diff` was stopped by the machine (low memory) and is
+  not in this file.
