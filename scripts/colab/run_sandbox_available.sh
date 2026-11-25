@@ -14,6 +14,9 @@
 #                thinking (AGENTS.md, the rule of voice); under CHANNEL=1 through the channel, else written as the thinking's start
 #   convsys      --write-convention system: the same convention as a system line (comparison arm only, not the General Style)
 #   forced       --execute --force-after 512: PROFILE OPTION, NOT General Style (a block forced open with a sentence is a hint)
+#   open         --execute --sandbox-open force: where the Sandbox gate reads that a block would pay, the fence alone is steered, no
+#                sentence (AGENTS.md "Detection may open the Sandbox"); session 3's last stage, the developer's ruling of 2026-11-26
+#                ("one stage of model-written code on the next VM, last in the session, the fence alone"); it needs CHANNEL=1
 # Every arm adds --exact-score (scoring only) and --ids. MODE=pilot (ROWS_PILOT, 1 seed) or MODE=main (ROWS_MAIN, SAMPLES seeds).
 #
 # CHANNEL=0 (default): every arm at once on one stock server, INFLIGHT shared among them; no channel.
@@ -56,6 +59,7 @@ arm_flags() {   # the arm's own flags, one per line (read into an array, so no f
     convention) printf '%s\n' --write-convention think ;;
     convsys)    printf '%s\n' --write-convention system ;;
     forced)     printf '%s\n' --execute --force-after 512 ;;
+    open)       printf '%s\n' --execute --sandbox-open force ;;
     *) echo "unknown arm $1" >&2; return 3 ;;
   esac
 }

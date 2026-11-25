@@ -1,14 +1,20 @@
 """session3_uploads.py: the upload files Colab session 3 names exist, are not empty and hold what they must, before any VM (2026-11-26).
 
-  python scripts/pc/session3_uploads.py [--rows DIR] [--bundle FILE] [--router-rows FILE] [--fork-bank DIR] [--make-smoke]
+  python scripts/pc/session3_uploads.py [--rows DIR] [--bundle FILE] [--router-rows FILE] [--rc-rows FILE] [--fork-bank FILE]
+                                        [--make-smoke] [--make-rc]
 
 docs/plans/2026-11-26-colab-session3-plan.md, section 4 item 6. Checked:
 - the rows folder's `pilot.jsonl` (20 MATH-500 development rows; their text stays outside the repository) and `smoke.jsonl`, which
   must be the first SMOKE_ROWS rows of `pilot.jsonl`, byte for byte (`--make-smoke` writes it from `pilot.jsonl` first);
 - with `--bundle`: the bundle is a gzip tar holding `out/preflight-stamp.json` and `BUNDLE_COMMIT` (what smoke_l4's preflight check
   and the stage scripts read on the VM);
-- with `--router-rows` / `--fork-bank`: the router stage's rows and the fork bank, only when their stages are in the session (they wait
-  on the other agent's builds); a stage left out names no file.
+- with `--router-rows`: the router stage's rows (frozen10's ROUTER_ROWS DeepMind rows, development rows since frozen10 was read), each
+  with id, question and answer, no id twice;
+- with `--rc-rows`: the router's control rows, which must be rc_rows(router rows) line for line (`--make-rc` writes them first): the
+  first RC_PER_FAMILY rows of each family by id, a rule fixed before any output of the stage;
+- with `--fork-bank`: the fork bank's forks.jsonl, every line with fork_kind, prefix_ids, question and answer, and as many prefixes of
+  each kind as the manifest (results/token-channel/fork-bank-1126.json `counts`) says;
+a stage left out names no file.
 Exit 0 when every named file passes, 3 with the list otherwise (session_driver.py's code for a missing upload: no VM).
 Reads files only; never opens a VM, never uploads.
 """
@@ -18,6 +24,10 @@ import sys
 import tarfile
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
+MANIFEST = ROOT / 'results' / 'token-channel' / 'fork-bank-1126.json'
+ROUTER_ROWS = 48   # frozen10's rows (rows-a, rows-a2, rows-a3: 16 each), the set the router stage answers (session 3 plan, stage rt)
+RC_PER_FAMILY = 4  # the router's control: the first 4 rows by id of each family (simplify_surd has 3), fixed before any output
 ROWS_DIR = Path(r'C:\Users\top00\mip-work\math500\sandbox-rows')
 SMOKE_ROWS = 2   # the session plan's smoke: the first 2 rows of the pilot (fixed in the plan before any output)
 PILOT_ROWS = 20  # the pilot's 20 questions of MATH levels 1-4 (results/sandbox-available/rows.json)
@@ -77,13 +87,73 @@ def check_file(path, what):
     return [] if p.is_file() and p.stat().st_size > 0 else [f'{p}: {what} missing or empty']
 
 
+def _jsonl(path, what, need=('id', 'question', 'answer')):
+    """(rows, problems) of a JSONL file whose every line holds the keys in `need`."""
+    bad = check_file(path, what)
+    if bad:
+        return [], bad
+    rows = []
+    for k, ln in enumerate(_lines(Path(path))):
+        try:
+            r = json.loads(ln)
+        except ValueError:
+            bad.append(f'{path}: line {k + 1} is not JSON')
+            continue
+        if any(key not in r or r[key] in (None, '') for key in need):
+            bad.append(f'{path}: line {k + 1} lacks one of {", ".join(need)}')
+        rows.append(r)
+    return rows, bad
+
+
+def family(row_id):
+    return row_id.rsplit('-', 1)[0]
+
+
+def rc_rows(rows):
+    """The router's control rows: the first RC_PER_FAMILY rows of each family, by id, families in id order."""
+    out = []
+    for f in sorted({family(r['id']) for r in rows}):
+        out += sorted((r for r in rows if family(r['id']) == f), key=lambda r: r['id'])[:RC_PER_FAMILY]
+    return out
+
+
+def check_router(path):
+    rows, bad = _jsonl(path, 'router rows')
+    if not bad and len(rows) != ROUTER_ROWS:
+        bad.append(f'{path}: {len(rows)} rows, not {ROUTER_ROWS}')
+    if len({r.get('id') for r in rows}) != len(rows):
+        bad.append(f'{path}: an id twice')
+    return rows, bad
+
+
+def check_rc(path, router):
+    rows, bad = _jsonl(path, 'router control rows')
+    if not bad and [r['id'] for r in rows] != [r['id'] for r in rc_rows(router)]:
+        bad.append(f'{path}: not rc_rows(router rows) (the first {RC_PER_FAMILY} of each family by id)')
+    return bad
+
+
+def check_forks(path, manifest=MANIFEST):
+    rows, bad = _jsonl(path, 'fork bank', need=('id', 'fork_kind', 'prefix_ids', 'question', 'answer'))
+    if bad:
+        return bad
+    counts = json.loads(Path(manifest).read_text(encoding='utf-8'))['counts']
+    for kind, c in counts.items():
+        n = sum(1 for r in rows if r['fork_kind'] == kind)
+        if n != c['prefixes']:
+            bad.append(f'{path}: {n} {kind} prefixes, the manifest says {c["prefixes"]}')
+    return bad
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--rows', type=Path, default=ROWS_DIR)
     ap.add_argument('--bundle', type=Path)
     ap.add_argument('--router-rows')
+    ap.add_argument('--rc-rows')
     ap.add_argument('--fork-bank')
     ap.add_argument('--make-smoke', action='store_true')
+    ap.add_argument('--make-rc', action='store_true', help='write --rc-rows from --router-rows first')
     a = ap.parse_args(argv)
     if a.make_smoke:
         make_smoke(a.rows)
@@ -92,10 +162,17 @@ def main(argv=None):
         bad += check_bundle(a.bundle)
     else:
         print('bundle: not named (made at session time; check it then with --bundle)')
+    router = []
     if a.router_rows:
-        bad += check_file(a.router_rows, 'router rows')
+        router, more = check_router(a.router_rows)
+        bad += more
+    if a.rc_rows:
+        if a.make_rc and router:
+            Path(a.rc_rows).write_text(''.join(json.dumps(r, ensure_ascii=False) + '\n' for r in rc_rows(router)), encoding='utf-8',
+                                       newline='\n')
+        bad += check_rc(a.rc_rows, router) if router else [f'{a.rc_rows}: checked against --router-rows, which is not named or failed']
     if a.fork_bank:
-        bad += check_file(a.fork_bank, 'fork bank')
+        bad += check_forks(a.fork_bank)
     for b in bad:
         print('MISSING ' + b)
     if not bad:

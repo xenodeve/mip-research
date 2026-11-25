@@ -12,11 +12,12 @@ from tools.igc import tir4b
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts' / 'colab' / 'run_sandbox_available.sh'
 BASH = shutil.which('bash')
-ARMS = ('control', 'tool', 'fence', 'convention', 'convsys', 'forced')
+ARMS = ('control', 'tool', 'fence', 'convention', 'convsys', 'forced', 'open')
 RECORD_ONLY = ['--channel', '--channel-port', '8095', '--stream-detect', '--unified-detect', '--loop-onset', '--sandbox-gate']
 OWN = {'control': [], 'tool': ['--sandbox-available', 'tool'], 'fence': ['--execute', '--sandbox-available', 'fence'],
        'convention': ['--write-convention', 'think'], 'convsys': ['--write-convention', 'system'],
-       'forced': ['--execute', '--force-after', '512']}
+       'forced': ['--execute', '--force-after', '512'],
+       'open': ['--execute', '--sandbox-open', 'force']}   # session 3's last stage: model-written code, the fence alone (2026-11-26)
 
 
 def dry(**env):
@@ -71,6 +72,8 @@ class Script(unittest.TestCase):
             ns = argparse.Namespace(**a)
             tir4b.write_convention(ns)
             tir4b.sandbox_available(ns)
+            if arm == 'open':   # --sandbox-open is a reader on the stream with --execute: accepted under the record-only set
+                tir4b.stream_flags(ns)
 
     def test_channel_mode_one_arm_at_a_time_at_full_inflight(self):
         r = dry(CHANNEL='1', ARMS='control tool fence convention', INFLIGHT='8')
@@ -104,7 +107,7 @@ class Script(unittest.TestCase):
                 k += 1
             self.assertEqual(sorted(kept), sorted(flags), name)
         self.assertEqual({a for a, _ in smoke.PILOT_ARMS} | {a for a, _ in smoke.PILOT_NOT_ON_PC},
-                         {'control', 'tool', 'fence', 'convention', 'convsys'})
+                         {'control', 'tool', 'fence', 'convention', 'convsys', 'open'})
 
     def test_unknown_arm_refused(self):
         r = dry(ARMS='control hinted')

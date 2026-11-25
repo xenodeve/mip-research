@@ -78,7 +78,8 @@ ALL_APART = ('--system-route',)
 # tools/test_run_sandbox_available.py, their run by the session's smoke stage on the VM.
 PILOT_RECORD_ONLY = '--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score'
 PILOT_ARMS = (('control', ''), ('convention', '--write-convention think'), ('convsys', '--write-convention system'))
-PILOT_NOT_ON_PC = (('tool', '--sandbox-available tool'), ('fence', '--execute --sandbox-available fence'))
+PILOT_NOT_ON_PC = (('tool', '--sandbox-available tool'), ('fence', '--execute --sandbox-available fence'),
+                   ('open', '--execute --sandbox-open force'))   # session 3's last stage (the fence alone, 2026-11-26)
 PILOT_SIGNALS = 'tokprob,cand'   # the server's MIP_CHANNEL_SIGNALS in the pilot (record only)
 SECRET_NAMES = ('.env', '.netrc', 'credentials', 'token.json', 'id_rsa', 'id_ed25519')
 SECRET_SUFFIXES = ('.env', '.key', '.pem', '.p12')
