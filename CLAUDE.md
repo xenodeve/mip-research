@@ -24,6 +24,10 @@ The rules agents miss most, all in full in `AGENTS.md`:
    A frozen set measures once; once its round is read it becomes development rows and may be studied, and the next
    measurement (PC layer and A100) draws a new frozen set. On the A100: a
    5-minute smoke run, then the rest; check the compute-unit balance before opening a VM and stop it when the round ends.
+1b. **One Colab session carries every test that is ready** (developer, 2026-11-25, a main rule for every use of Colab): a session
+   pays for its setup before any answer, so list every live test that is ready (smoke, Gate 1, fork tests, probes, a run) and run
+   them in one session, in stages, the cheapest first, each only if the one before passed; a session for one test alone only when
+   nothing else is ready; the nine-item report names every stage. Full rule in `AGENTS.md`, "Simulate until ...".
 2. **Software computes, the model reasons; never lower the model's ability.** A change that loses right answers fails, whatever it
    saves. **The CUDAMathBackend is MIP's main computer**, the Python MathBackend the reference and fallback, developed beside it
    (2026-11-12; runs set `MIP_EXPR_DEVICE=cuda`).

@@ -164,6 +164,14 @@ A100 can only be used for a limited time." The A100 runs on Colab compute units,
   rows that answers that, and stop it the moment the question has an answer.
 - **Compute units.** Check the balance and tell the developer before opening a VM; stop the VM the moment the round ends. An idle
   VM burns units no test gets.
+- **One Colab session carries every test that is ready** (developer, 2026-11-25; a main rule for every use of Colab, on the L4 and on
+  the A100 alike). A session pays for its setup (the VM's start, the build, the model's download) before any answer is generated, so
+  tests run apart pay it again each time. Before a VM is opened, list every live test that is ready or can be made ready on the PC
+  first (a smoke, Gate 1 of a changed patch, fork tests, a probe, a development run) and run them in the same session, in stages:
+  the cheapest and the one that can stop the rest first, each stage starting only if the one before passed, results pulled as each
+  stage ends. A session for one test alone is opened only when nothing else is ready and waiting would hold the work up; the
+  nine-item report names every stage of the session, what was left out and why. Build once per session and reuse the binaries;
+  keep the session's limits (minutes and compute units) for the whole session, and stop the VM when the last stage ends.
 
 ## The PC layer: between the simulation and the A100 (developer, 2026-11-08)
 
