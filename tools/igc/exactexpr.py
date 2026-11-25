@@ -626,9 +626,10 @@ class _Parser:
         if self.at('^'):
             self.take()
             exponent = self.exponent()
-            if self.at('!') or self.t[self.i - 1][0] == '!':
-                # `2^3!`, `2^{3}!`: 2^(3!) by one convention, (2^3)! as typeset; this reader took one, mathexpr the other
-                raise NotExact('a factorial after a power is read two ways')
+            if self.at('!') or self.t[self.i - 1][0] == '!' or self.t[self.i - 1][:2] == ('op', '%'):
+                # `2^3!`, `2^{3}!`: 2^(3!) by one convention, (2^3)! as typeset; this reader took one, mathexpr the other. A percent
+                # sign the same (C8: `2^{10^2}%` was read 2^(100%) = 2)
+                raise NotExact('a factorial or percent after a power is read two ways')
             base = ('^', base, exponent)
             while self.at('deg'):   # `30^\circ` was read before
                 self.take()
