@@ -354,7 +354,7 @@ def run_heldout(prog, done):
         g = cc.check(r['problem'], r['answer'], qr)
         gv = to_sympy(r['answer'])
         wrong = []
-        if gv is not None and gv.is_number:
+        if isinstance(gv, sp.Basic) and gv.is_number:
             for w in (gv + 1, 2 * gv + 1):
                 wrong.append(sp.latex(sp.nsimplify(w)))
         ws = [cc.check(r['problem'], w, qr) for w in wrong]
