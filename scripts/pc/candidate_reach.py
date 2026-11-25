@@ -159,6 +159,16 @@ def thinking_of(text):
     return (text, '') if k < 0 else (text[:k], text[k + len('</think>'):])
 
 
+def _dec(v):
+    from tools.igc.stream_readers import _decomposition
+    return _decomposition(v)
+
+
+def _rej(line):
+    from tools.igc.candidate_check import _REJECT
+    return _REJECT.search(line) is not None
+
+
 def d8_lines(question, thinking, events):
     """D8's acting lines in the thinking (asserted, false, the slip changes what follows), with the ledger of established numbers."""
     from tools.igc import closed_equation as ce
@@ -177,7 +187,12 @@ def d8_lines(question, thinking, events):
                 vs = []
             for v in vs:
                 if v.status == 'false' and ce.changes_conclusion(v):
-                    out.append(dict(line=i, form=v.form, unit=v.unit.strip()[:160]))
+                    out.append(dict(line=i, form=v.form, unit=v.unit.strip()[:160], who='d8'))
+                elif v.status == 'false' and v.step_back is None and _dec(v) and not _rej(ln) and \
+                        not any(n is not None and n.role == 'remainder' for n in v.numbers):
+                    # --wrong-path's lines since the precedence ruling (2026-11-26): false, no number fixed, no remainder
+                    from tools.igc.stream_readers import line_fact
+                    out.append(dict(line=i, form=v.form, unit=v.unit.strip()[:160], who='c', fact=line_fact(v.unit)))
             try:
                 ledger.feed(ln, vs)
             except Exception:   # noqa: BLE001
@@ -382,18 +397,23 @@ def report(done):
         for right in (True, False):
             part = [r for r in rs if r['right'] == right]
             b = [r for r in part if any(c['status'] == 'true' and c['unique'] for c in r['cands'])]
-            c_ = [r for r in part if any(c['status'] == 'false' for c in r['cands'])]
-            d8 = [r for r in part if r['d8']]
+            c_ = [r for r in part if any(c['status'] == 'false' and c.get('route') != 'fixed' for c in r['cands'])]
+            cf = [r for r in part if any(c['status'] == 'false' and c.get('route') == 'fixed' for c in r['cands'])]
+            d8 = [r for r in part if any(x.get('who', 'd8') == 'd8' for x in r['d8'])]
+            cl = [r for r in part if any(x.get('who') == 'c' and x.get('fact') for x in r['d8'])]
             say(f'  {"right" if right else "wrong"} answers {len(part)} ({qn(part)} q): B would act on {len(b)} ({qn(b)} q, {fam(b)} fam); '
-                f'C on a false candidate {len(c_)} ({qn(c_)} q, {fam(c_)} fam); C on a D8 line {len(d8)} ({qn(d8)} q, {fam(d8)} fam)')
+                f'C on a false candidate {len(c_)} ({qn(c_)} q, {fam(c_)} fam) [a false fixed-computation candidate, left to the '
+                f'steered value: {len(cf)} ({qn(cf)} q)]; C on a false line with no number fixed {len(cl)} ({qn(cl)} q, {fam(cl)} fam); '
+                f'D8 steers the number (not C) {len(d8)} ({qn(d8)} q, {fam(d8)} fam)')
         wr = [r for r in rs if not r['right']]
         breach = [r for r in wr if any(c['status'] == 'true' and c['unique'] for c in r['cands'])]
         say(f'  reach of B on the wrong answers: a verified right candidate in the thinking, then '
             f'a loop close {sum(r["loop_close"] for r in breach)} / no loop close {sum(not r["loop_close"] for r in breach)}: '
             + ', '.join(r['key'] for r in breach))
-        creach = [r for r in wr if any(c['status'] == 'false' for c in r['cands'])]
-        say(f'  reach of C on the wrong answers (a stated candidate proved false): {len(creach)} '
-            + ', '.join(r['key'] for r in creach))
+        creach = [r for r in wr if any(c['status'] == 'false' and c.get('route') != 'fixed' for c in r['cands'])
+                  or any(x.get('who') == 'c' and x.get('fact') for x in r['d8'])]
+        say(f'  reach of C on the wrong answers (since the precedence ruling: a false candidate software cannot name right, or a '
+            f'false line with no number fixed): {len(creach)} ' + ', '.join(r['key'] for r in creach))
         say('')
     return '\n'.join(L) + '\n'
 

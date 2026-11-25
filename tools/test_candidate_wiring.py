@@ -166,6 +166,13 @@ class WrongPath(unittest.TestCase):
         self.assertEqual(push(st, 'We look.\nThen $604023 = 21 \\times 86289$.\n'), [])
         self.assertEqual(st.detectors[0].reader_counts['declined: --wrong-path silent, no single false number on the line'], 1)
 
+    def test_an_evaluation_or_a_retracted_line_is_never_named_false(self):
+        for text in ('So $-139241497 / 13 = -10718044$.\n',                 # N / d = q: software knows N / d
+                     'So $989 = 19 \\times 52$. Wait, that is not right.\n'):   # the line rejects itself
+            r = rollout(question='What is 604023/70?', closed_equation=True, wrong_path='fact')
+            st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
+            self.assertEqual(push(st, 'We look.\n' + text), [], text)
+
     def test_a_remainder_line_is_never_named_false(self):
         r = rollout(question='What is 604023/70?', closed_equation=True, wrong_path='fact')
         st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)

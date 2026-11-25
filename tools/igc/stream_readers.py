@@ -205,6 +205,16 @@ class ClosedEquationReader(_Lines):
         if self.n_acts >= MAX_ACTS:
             c['declined: the answer\'s acts are at the cap'] += 1
             return None
+        if not _decomposition(v):
+            # `a x b = N`, `N / d = q`: an expression evaluated, whose value software computes (the `=` reader steers it): the right
+            # value is known there, so it is not C's (the precedence ruling); C takes only a decomposition of N written N first
+            c['declined: --wrong-path, an evaluation whose value software knows'] += 1
+            return None
+        from tools.igc.candidate_check import _REJECT
+        if _REJECT.search(text):
+            # the line rejects its own claim (`So $989 = 19 \times 52$. Wait, ...`: the sandbox gate's one misread on stored answers)
+            c['declined: --wrong-path, the line rejects it itself'] += 1
+            return None
         if wp == 'silent':
             c['declined: --wrong-path silent, no single false number on the line'] += 1
             return None
@@ -486,3 +496,13 @@ def readers(rollout, closed=False, track=False, candidate=False, wrong_path=None
     if candidate or wrong_path:
         out.append(CandidateReader(rollout, close=candidate, wrong_path=wrong_path))
     return out
+
+
+def _decomposition(v):
+    """True when a closed equation states a decomposition of N, N written first (sandbox_gate's reading, kept here: sandbox_gate
+    imports this module)."""
+    if v.form == 'factor pair (quotient)':
+        return False
+    nums = {n.role: n for n in v.numbers}
+    n = nums.get('N')
+    return n is not None and all(n.start <= x.start for x in v.numbers)
