@@ -14,7 +14,13 @@ subprocess.run and packed nothing on failure. Here:
 Environment: REPO (/content/mip-research), WORK (/content/mip-work), ROWS (/content/smoke_rows.jsonl), OUT (/content/smoke_out),
 PACK (/content/smoke_out.tar.gz), PORT (8093), CPORT (8095), NP (2), CTX (131072), LIVE (1), SAMPLES (1), FLAGS (replaces the stack
 below), EXTRA (added to it), MIP_CHANNEL_MS / MIP_CHANNEL_PROBS (passed to the server when set).
-Exit status: 0 when the smoke ended with report.json; tir4b's own status (or 1) otherwise.
+Exit status: 0 when the smoke ended with report.json; tir4b's own status (or 1) otherwise; 4 when no preflight stamp passes.
+
+The PC preflight first (master plan T10): the launcher refuses to start unless REPO holds a pass stamp of scripts/pc/preflight.py
+(PREFLIGHT_STAMP, default REPO/out/preflight-stamp.json, git-ignored) for the same commit (`git rev-parse HEAD`, or REPO/BUNDLE_COMMIT
+in a bundle without .git) and the same tir4b flag stack (tir4b_flags() below, which the preflight imports: one source for both).
+A bundle made on the PC must carry out/preflight-stamp.json and BUNDLE_COMMIT. `--no-preflight` (or SMOKE_NO_PREFLIGHT=1) starts
+without it and prints a warning.
 
 Never run model-written code here: the rows are arithmetic and no flag of the stack executes a block.
 """
@@ -149,9 +155,31 @@ def pump(stream, tag, files, lock):
     stream.close()
 
 
+def tir4b_flags(env=None):
+    """The arm's tir4b flags: FLAGS (else STACK) plus EXTRA. scripts/pc/preflight.py runs tir4b with exactly this list."""
+    env = os.environ if env is None else env
+    return shlex.split(env.get('FLAGS') or STACK) + shlex.split(env.get('EXTRA', ''))
+
+
+def preflight_gate(argv):
+    """0 when the preflight stamp passes (or the override is given, with a warning); 4 otherwise."""
+    sys.path.insert(0, str(REPO))
+    from tools.igc import preflight_stamp
+    path = Path(os.environ.get('PREFLIGHT_STAMP') or preflight_stamp.stamp_path(REPO))
+    ok, why = preflight_stamp.check(path, preflight_stamp.commit_of(REPO), tir4b_flags())
+    if ok:
+        log(why)
+        return 0
+    if '--no-preflight' in argv or os.environ.get('SMOKE_NO_PREFLIGHT'):
+        log(f'WARNING: starting WITHOUT a passing PC preflight ({why}); a fault the PC would find costs VM time')
+        return 0
+    log(f'REFUSED: {why}. Run `python scripts/pc/preflight.py` on the PC, or pass --no-preflight to start anyway.')
+    return 4
+
+
 def run_smoke():
     log('\n=== LIVE SMOKE: the 2026-11-25 channel stack ===')
-    flags = shlex.split(os.environ.get('FLAGS') or STACK) + shlex.split(os.environ.get('EXTRA', ''))
+    flags = tir4b_flags()
     cmd = [sys.executable, '-u', '-X', 'faulthandler', str(REPO / 'tools' / 'igc' / 'tir4b.py'), 'run',
            '--model', str(WORK / 'q4b-hf'), '--server', f'http://127.0.0.1:{PORT}', '--rows', str(ROWS),
            '--samples', os.environ.get('SAMPLES', '1'), '--seed', '1', '--ids', '--live', os.environ.get('LIVE', '1'),
@@ -232,7 +260,11 @@ def pack():
         log(f'pack failed: {e!r}')
 
 
-def main():
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    gate = preflight_gate(argv)
+    if gate:
+        return gate
     OUT.mkdir(parents=True, exist_ok=True)
     rc = 1
     try:
