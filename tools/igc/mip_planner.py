@@ -86,6 +86,13 @@ class Planner:
                 return None
         return Plan(text, dag, kind, sorted(ban), expr, value, nodes)
 
+    def _two_ok(self, mechanism, expr, value, how='value'):
+        """--two-evaluators (I9): True when the value may be steered (off: True, nothing read). tools/igc/second_eval.guard."""
+        if not getattr(self.rollout.arm, 'two_evaluators', None):
+            return True
+        from tools.igc.second_eval import guard
+        return guard(self.rollout, mechanism, expr, value, how)
+
     def _join_ban(self, value):
         r, ids = self.rollout, self.rollout.ids
         if r.arm.no_digit_join and r.arm.inline_plain and value[-1:].isdigit():
@@ -130,6 +137,8 @@ class Planner:
             got = equiv_value(text)
             if got is not None:
                 expr, value = got
+                if not self._two_ok('relation reader', expr, value):
+                    return None
                 if r.echoing(re.sub(r'[\s()]', '', expr) + '~equiv'):
                     return None
                 return self._plan(f' {value}', 'relation value (equiv)', self._join_ban(value), expr, value, soft=True)
@@ -157,7 +166,7 @@ class Planner:
         before = text[:text.rstrip().rfind('=')]
         got = inline_found(before, whole=False, use_mathbackend=r.arm.mathbackend, custom_ops=r.custom_ops(text),
                            style=r.arm.inline_style)
-        if got is None or got[1].endswith('...'):
+        if got is None or got[1].endswith('...') or not self._two_ok('suppress wrong', *got):
             return None   # a cut value (`7.0466...`) is the model's to continue; soft steering of its digits is the `=` put's work
         expr, value = got
         return self._plan(f' {value}', 'suppress wrong', self._join_ban(value), expr, value, soft=True)
@@ -169,7 +178,7 @@ class Planner:
             return None
         lines, kinds, exprs, values = [], [], [], []
         got = fixed_line(question) if self.rollout.arm.question_line else None
-        if got is not None:
+        if got is not None and self._two_ok('question line', *got):
             expr, value = got
             lines.append(f'{expr} = {value}\n')
             kinds.append('question line')
@@ -218,6 +227,8 @@ class Planner:
         text, kind, expr, value = got
         # --closed-equation: a value steered where a wrong number was cut back is a value like any `=` put: no digit glued onto it
         ban = self._join_ban(value) if kind == 'closed equation' else set()
+        if kind == 'factor fact' and not self._two_ok('factor fact', value, None, how='equation'):
+            return None   # the closed equation and the tracker's fact are checked where they are found (stream_readers)
         return self._plan(text, kind, ban, expr, value)
 
     # ---- --repetend (I2) -------------------------------------------------------------------------------------------------------------
@@ -303,6 +314,11 @@ class Planner:
         if dag is None:
             return None
         e = next(e for e in exp if e.next['N'] == int(m.group(1)))
+        if getattr(self.rollout.arm, 'two_evaluators', None):
+            nx = e.next   # the step's identity N = d q + r, 0 <= r < d, read again by the second evaluator
+            if not (0 <= nx['r'] < nx['d']) or not self._two_ok('tracker value', f"{nx['N']} = {nx['d']} * {nx['q']} + {nx['r']}",
+                                                                 v, how='equation'):
+                return None
         return Plan(kept[0], dag, 'tracker value', sorted(self._join_ban(v)), f'{e.kind} {how}: {m.group(0).strip()}', v,
                     tuple(sorted(dag.nodes_before(self.pieces))), alts=kept if len(kept) > 1 else ())
 

@@ -88,7 +88,9 @@ class Values(unittest.TestCase):
         self.assertEqual(x.spell(x.evaluate(r'\tan(45)', degrees=True)), '1')
         self.assertEqual(x.spell(x.evaluate(r'-\cot 135', degrees=True)), '1')
         self.assertIsNone(x.evaluate(r'\tan(45)'))
-        self.assertEqual(ud.evaluate_exact(r'\sin 30', 'the angle is 60^\circ, so '), Fraction(1, 2))
+        # the `=` reader: a bare angle has two readings even where the text works in degrees (I9, 2026-11-25), as --approx-put
+        self.assertIsNone(ud.evaluate_exact(r'\sin 30', 'the angle is 60^\circ, so '))
+        self.assertEqual(ud.evaluate_exact(r'\sin 30^\circ', 'the angle is 60^\circ, so '), Fraction(1, 2))
         self.assertIsNone(ud.evaluate_exact(r'\sin 30', 'in radians, '))
 
     def test_what_reads_two_ways_is_refused(self):
