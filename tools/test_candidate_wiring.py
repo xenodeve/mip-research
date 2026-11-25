@@ -105,17 +105,17 @@ class WrongPath(unittest.TestCase):
         self.assertNotIn('x = 2', fact)   # never the right value
 
     def test_reason_adds_the_one_fixed_sentence(self):
-        r = rollout(question=SOLVE, wrong_path='reason')
-        f = push(stream(r, wrong_path='reason'), 'So $x = 3$.\n')[0]
+        r = rollout(question=SOLVE, wrong_path='sentence')
+        f = push(stream(r, wrong_path='sentence'), 'So $x = 3$.\n')[0]
         self.assertTrue(f.detail['steer'][0].endswith(WRONG_PATH_SENTENCE + '\n'))
-        self.assertEqual(f.detail['steer'][1], 'wrong path (reason)')
+        self.assertEqual(f.detail['steer'][1], 'wrong path (sentence)')
 
     def test_silent_steps_back_to_the_value_and_lowers_its_first_tokens(self):
-        r = rollout(question=FIXED, wrong_path='silent')
+        r = rollout(question=SOLVE, wrong_path='silent')
         st = stream(r, wrong_path='silent')
-        f = push(st, 'The answer is 878.\n')[0]
+        f = push(st, 'So the answer is 13.\n')[0]
         cut = len(st.tokens) - f.detail['back']
-        self.assertEqual(TOK.decode(st.tokens[:cut]).rstrip(), 'The answer is')
+        self.assertEqual(TOK.decode(st.tokens[:cut]).rstrip(), 'So the answer is')
         self.assertEqual(f.detail['steer'][:2], ('', 'wrong path (silent)'))
         r.steer_queue.append(f.detail['steer'])
         plan = Planner(r, PIECES).pending()
@@ -123,34 +123,60 @@ class WrongPath(unittest.TestCase):
         self.assertEqual(len(plan.bias), 1)
         firsts = set(plan.bias[0])
         self.assertTrue(firsts and all(b == WRONG_BAN for b in plan.bias[0].values()))
-        self.assertTrue(all('878'.startswith(PIECES[t].strip()) or (' 878').startswith(PIECES[t]) for t in firsts))
+        self.assertTrue(all('13'.startswith(PIECES[t].strip()) or (' 13').startswith(PIECES[t]) for t in firsts))
 
-    def test_never_twice_on_one_value_and_never_on_unknown(self):
-        r = rollout(question=FIXED, wrong_path='fact')
+    def test_never_twice_on_one_value(self):
+        r = rollout(question=SOLVE, wrong_path='fact')
         st = stream(r, wrong_path='fact')
-        self.assertEqual(len(push(st, 'The answer is 878.\n')), 1)
-        self.assertEqual(push(st, 'The answer is 878.\n'), [])
-        self.assertEqual(push(st, 'The answer is 877.\n'), [])   # the integer quotient: unknown
+        self.assertEqual(len(push(st, 'So $x = 3$.\n')), 1)
+        self.assertEqual(push(st, 'So $x = 3$.\n'), [])
         self.assertEqual(st.detectors[0].reader_counts['declined: the same false value again after an act'], 1)
 
-    def test_a_closed_equation_line_gets_the_fact_not_the_number(self):
-        r = rollout(question='Divide 230104 by 28763.', closed_equation=True, wrong_path='fact')
+    def test_precedence_a_fixed_computation_is_never_named_false(self):
+        # software knows the right value of a fixed computation: it steers it by its own mechanisms, C stays out (2026-11-26)
+        for wp in ('silent', 'check', 'fact', 'sentence'):
+            r = rollout(question=FIXED, wrong_path=wp)
+            st = stream(r, wrong_path=wp)
+            self.assertEqual(push(st, 'The answer is 878.\nThe answer is 877.\n'), [])
+            c = st.detectors[0].reader_counts
+            self.assertEqual(c['declined: software knows the right value (a fixed computation)'], 1)   # 877: unknown, not counted
+
+    def test_precedence_a_d8_line_keeps_the_steered_number(self):
+        for wp in ('silent', 'check', 'fact', 'sentence'):
+            r = rollout(question='Divide 230104 by 28763.', closed_equation=True, wrong_path=wp)
+            st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
+            f = push(st, 'We look at 230104.\nThen $230104 = 16 \\times 28763$.\n')[0]
+            self.assertEqual(f.detail['steer'], ('8', 'closed equation', '230104 = 16 \\times 28763', '8'))
+
+    def test_a_false_line_with_no_number_fixed_gets_the_fact(self):
+        r = rollout(question='What is 604023/70?', closed_equation=True, wrong_path='fact')
         st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
-        before = 'We look at 230104.\n'
-        f = push(st, before + 'Then $230104 = 16 \\times 28763$.\n')[0]
+        before = 'We look.\n'
+        f = push(st, before + 'Then $604023 = 21 \\times 86289$.\n')[0]
         cut = len(st.tokens) - f.detail['back']
         self.assertEqual(TOK.decode(st.tokens[:cut]), before)
         text, kind, _, fact = f.detail['steer']
         self.assertEqual(kind, 'wrong path (fact)')
-        self.assertEqual(fact, '$230104$ and $16 \\times 28763 = 460208$, and $230104 \\neq 460208$.')
-        self.assertNotIn(' 8 ', ' ' + fact + ' ')
+        self.assertEqual(fact, '$604023$ and $21 \\times 86289 = 1812069$, and $604023 \\neq 1812069$.')
+        self.assertEqual(text, fact + '\n')
 
-    def test_a_closed_equation_line_silent(self):
-        r = rollout(question='Divide 230104 by 28763.', closed_equation=True, wrong_path='silent')
+    def test_a_false_line_with_no_number_fixed_silent_is_declined(self):
+        r = rollout(question='What is 604023/70?', closed_equation=True, wrong_path='silent')
         st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
-        f = push(st, 'We look at 230104.\nThen $230104 = 16 \\times 28763$.\n')[0]
-        self.assertEqual(f.detail['steer'][:2], ('', 'wrong path (silent)'))
-        self.assertEqual(f.detail['steer'][3], '16')
+        self.assertEqual(push(st, 'We look.\nThen $604023 = 21 \\times 86289$.\n'), [])
+        self.assertEqual(st.detectors[0].reader_counts['declined: --wrong-path silent, no single false number on the line'], 1)
+
+    def test_an_evaluation_or_a_retracted_line_is_never_named_false(self):
+        for text in ('So $-139241497 / 13 = -10718044$.\n',                 # N / d = q: software knows N / d
+                     'So $989 = 19 \\times 52$. Wait, that is not right.\n'):   # the line rejects itself
+            r = rollout(question='What is 604023/70?', closed_equation=True, wrong_path='fact')
+            st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
+            self.assertEqual(push(st, 'We look.\n' + text), [], text)
+
+    def test_a_remainder_line_is_never_named_false(self):
+        r = rollout(question='What is 604023/70?', closed_equation=True, wrong_path='fact')
+        st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
+        self.assertEqual(push(st, 'We look.\nThen $1234 = 33 \\times 37 + 23$ maybe.\nSo $1235 = 31 \\times 39 + 20$.\n'), [])
 
     def test_the_answer_class_never_counts_a_wrong_path_value(self):
         rec = dict(text='The answer is $\\boxed{878}$.', events=[dict(kind='steered value', what='wrong path (silent)', value='878',
@@ -227,7 +253,7 @@ class Open(unittest.TestCase):
 class Flags(unittest.TestCase):
     BASE = dict(channel=True, inline_calc=True, stream_detect=True, stream_act=False, unified_detect=False, glued_equals=False,
                 closed_equation=False, algorithm_track=False, repetend=False, steer_needed=False, execute=True,
-                verified_candidate_close=True, wrong_path='reason', sandbox_open='bias')
+                verified_candidate_close=True, wrong_path='sentence', sandbox_open='bias')
 
     def test_each_needs_what_it_reads(self):
         tir4b.stream_flags(types.SimpleNamespace(**self.BASE))
@@ -286,8 +312,8 @@ class ServiceEndToEnd(unittest.TestCase):
         self.assertEqual(self.svc.stream_stats()['readers']['candidate_check']['held: close'], 1)
 
     def test_c_the_fact_waits_for_the_driver_and_is_steered_at_the_next_request(self):
-        r = self._answer(wrong_path='fact')
-        text = 'The answer is 878.\n'
+        r = self._answer(question=SOLVE, wrong_path='fact')
+        text = 'So $x = 3$.\n'
         self.shim.toks(0, text)
         self.shim.ask(0, 1)
         act = self.svc.take_action(r)
@@ -299,6 +325,45 @@ class ServiceEndToEnd(unittest.TestCase):
         plan = Planner(r, PIECES).pending()
         self.assertEqual(plan.text, act.steer[0])
         tir4b.mark_applied(r.events + [dict(kind='steered value', what='wrong path (fact)', done=True)])
+
+
+class ForkBank(unittest.TestCase):
+    """The fork bank's arms (tools/igc/fork_probe.py, kinds verified_close and wrong_path): each act once at the cut, none in base."""
+
+    def _row(self, kind, text, act):
+        return dict(id='q#0', suite='arith', question=FIXED, answer='2632/3', prompt_ids=list(PROMPT), prefix_ids=TOK.encode(text),
+                    prefix_spans=[], arm_kw=dict(inline_calc=True, inline_plain=True, channel=True, closed_equation=True),
+                    fork_kind=kind, act=act)
+
+    def test_b_treat_closes_and_base_thinks_on(self):
+        from tools.igc import fork_probe
+        row = self._row('verified_close', 'So the answer is 2632/3.\n', dict(value='2632/3', route='fixed'))
+        t = fork_probe.build_rollout(row, 0, 1, 'treat', 'verified_close', IDS, TOK)
+        self.assertEqual((t.phase, t.text()), ('answer', 'So the answer is 2632/3.\n</think>\n\n'))
+        self.assertEqual([e['kind'] for e in t.events], ['verified candidate close'])
+        self.assertFalse(t.arm.channel)
+        b = fork_probe.build_rollout(row, 0, 1, 'base', 'verified_close', IDS, TOK)
+        self.assertEqual((b.phase, b.events), ('think', []))
+
+    def test_b_write_puts_the_verified_value_as_the_answer(self):
+        from tools.igc import fork_probe
+        row = self._row('verified_close', 'So the answer is 2632/3.\n', dict(value='2632/3', route='fixed'))
+        w = fork_probe.build_rollout(row, 0, 1, 'write', 'verified_close', IDS, TOK)
+        self.assertEqual(w.finish, 'stop')
+        self.assertTrue(w.text().startswith('So the answer is 2632/3.\n</think>\n\nThe final answer is $\\boxed{2632/3}$.'))
+        from tools.igc import answer_class
+        self.assertEqual(answer_class.written_sub(dict(events=w.events)), 'model_verified_value')
+
+    def test_c_fact_and_reason_put_the_line_at_the_cut(self):
+        from tools.igc import fork_probe
+        fact = '$604023$ and $21 \\times 86289 = 1812069$, and $604023 \\neq 1812069$.'
+        row = self._row('wrong_path', 'We look.\n', dict(unit='604023 = 21 \\times 86289', fact=fact))
+        f = fork_probe.build_rollout(row, 0, 1, 'fact', 'wrong_path', IDS, TOK)
+        self.assertEqual(f.text(), 'We look.\n' + fact + '\n')
+        r = fork_probe.build_rollout(row, 0, 1, 'sentence', 'wrong_path', IDS, TOK)
+        self.assertEqual(r.text(), 'We look.\n' + fact + '\n' + WRONG_PATH_SENTENCE + '\n')
+        b = fork_probe.build_rollout(row, 0, 1, 'base', 'wrong_path', IDS, TOK)
+        self.assertEqual((b.text(), b.events), ('We look.\n', []))
 
 
 if __name__ == '__main__':

@@ -1,0 +1,697 @@
+{
+ "note": "Fork bank of 2026-11-26 for B and C (T11), built, not run. Development rows; sources never pooled. No text: ids, cut positions (tokens of the stored answer kept), the act and its independent checks, token estimates.",
+ "seed": 20261126,
+ "continuations": {
+  "verified_close": 4,
+  "wrong_path": 6
+ },
+ "arms": {
+  "verified_close": [
+   "base",
+   "treat",
+   "write"
+  ],
+  "wrong_path": [
+   "base",
+   "check",
+   "fact",
+   "sentence"
+  ]
+ },
+ "rows": [
+  {
+   "kind": "verified_close",
+   "key": "token-channel:dev1/b:dm_div_big-2783#1",
+   "source": "token-channel",
+   "label": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "qid": "dm_div_big-2783",
+   "family": "dm_div_big",
+   "orig_right": false,
+   "line": 613,
+   "cut": 13270,
+   "total": 22556,
+   "rel": 0.588,
+   "act": {
+    "value": "$-171/2221234$",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 9286,
+    "treat": 986,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "token-channel:miss1/a:dm_div_big-5070#0",
+   "source": "token-channel",
+   "label": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "qid": "dm_div_big-5070",
+   "family": "dm_div_big",
+   "orig_right": false,
+   "line": 1106,
+   "cut": 22445,
+   "total": 29558,
+   "rel": 0.759,
+   "act": {
+    "value": "$\\frac{5647}{1237763}$",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 7113,
+    "treat": 2091,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "token-channel:miss1/a:dm_div_big-2783#1",
+   "source": "token-channel",
+   "label": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "qid": "dm_div_big-2783",
+   "family": "dm_div_big",
+   "orig_right": false,
+   "line": 471,
+   "cut": 11406,
+   "total": 19430,
+   "rel": 0.587,
+   "act": {
+    "value": "$-171/2221234$",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 8024,
+    "treat": 1991,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "token-channel:miss1/a:dm_div_big-5070#1",
+   "source": "token-channel",
+   "label": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "qid": "dm_div_big-5070",
+   "family": "dm_div_big",
+   "orig_right": false,
+   "line": 380,
+   "cut": 8843,
+   "total": 46874,
+   "rel": 0.189,
+   "act": {
+    "value": "$5647/1237763$",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 38031,
+    "treat": 3177,
+    "write": 0
+   }
+  },
+  {
+   "kind": "wrong_path",
+   "key": "token-channel:miss1/a:dm_mixed_longer-9951#1",
+   "source": "token-channel",
+   "label": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "qid": "dm_mixed_longer-9951",
+   "family": "dm_mixed_longer",
+   "orig_right": false,
+   "line": 66,
+   "cut": 1211,
+   "total": 10194,
+   "rel": 0.119,
+   "act": {
+    "unit": "604023 = 21 \\times 86289",
+    "fact": "$604023$ and $21 \\times 86289 = 1812069$, and $604023 \\neq 1812069$.",
+    "check": "$21 \\times 86289 = 1812069$"
+   },
+   "check": {
+    "sides_differ": true,
+    "fact_values_match": true
+   },
+   "est": {
+    "base": 8983,
+    "check": 8983,
+    "fact": 8983,
+    "sentence": 8983
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "token-channel:miss1/b:dm_div_big-4138#0",
+   "source": "token-channel",
+   "label": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "qid": "dm_div_big-4138",
+   "family": "dm_div_big",
+   "orig_right": false,
+   "line": 493,
+   "cut": 8261,
+   "total": 16723,
+   "rel": 0.494,
+   "act": {
+    "value": "-139241497/13",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 8462,
+    "treat": 4433,
+    "write": 0
+   }
+  },
+  {
+   "kind": "wrong_path",
+   "key": "frozen10:a:dm_div_big-8575#1",
+   "source": "frozen10",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_div_big-8575",
+   "family": "dm_div_big",
+   "orig_right": true,
+   "line": 407,
+   "cut": 8560,
+   "total": 18295,
+   "rel": 0.468,
+   "act": {
+    "unit": "22683683 = 2 \\times 2062153 \\times 11",
+    "fact": "$22683683$ and $2 \\times 2062153 \\times 11 = 45367366$, and $22683683 \\neq 45367366$.",
+    "check": "$2 \\times 2062153 \\times 11 = 45367366$"
+   },
+   "check": {
+    "sides_differ": true,
+    "fact_values_match": true
+   },
+   "est": {
+    "base": 9735,
+    "check": 9735,
+    "fact": 9735,
+    "sentence": 9735
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "frozen10:a3:dm_div_big-565#0",
+   "source": "frozen10",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_div_big-565",
+   "family": "dm_div_big",
+   "orig_right": false,
+   "line": 1111,
+   "cut": 18460,
+   "total": 22714,
+   "rel": 0.813,
+   "act": {
+    "value": "35276366/1159",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 4254,
+    "treat": 1185,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "frozen10:a3:dm_div_big-565#1",
+   "source": "frozen10",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_div_big-565",
+   "family": "dm_div_big",
+   "orig_right": false,
+   "line": 353,
+   "cut": 5951,
+   "total": 12838,
+   "rel": 0.464,
+   "act": {
+    "value": "30436 + 1042/1159",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 6887,
+    "treat": 5356,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "frozen10:a3:dm_div_big-9520#1",
+   "source": "frozen10",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_div_big-9520",
+   "family": "dm_div_big",
+   "orig_right": false,
+   "line": 244,
+   "cut": 3873,
+   "total": 15735,
+   "rel": 0.246,
+   "act": {
+    "value": "$-257861709/85$",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 11862,
+    "treat": 1516,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "l4-smoke-2026-11-25:s2:dm_div_big-535#0",
+   "source": "l4-smoke-2026-11-25",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_div_big-535",
+   "family": "dm_div_big",
+   "orig_right": false,
+   "line": 352,
+   "cut": 6656,
+   "total": 12922,
+   "rel": 0.515,
+   "act": {
+    "value": "-725684640/7",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 6266,
+    "treat": 4696,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "frozen10:a2:dm_div_big-7062#1",
+   "source": "frozen10",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_div_big-7062",
+   "family": "dm_div_big",
+   "orig_right": true,
+   "line": 469,
+   "cut": 6463,
+   "total": 21274,
+   "rel": 0.304,
+   "act": {
+    "value": "-1109559080",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 14811,
+    "treat": 853,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "frozen10:a2:dm_div_big-3392#0",
+   "source": "frozen10",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_div_big-3392",
+   "family": "dm_div_big",
+   "orig_right": true,
+   "line": 11,
+   "cut": 255,
+   "total": 674,
+   "rel": 0.378,
+   "act": {
+    "value": "29",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 419,
+    "treat": 294,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "token-channel:dev1/a:dm_mixed_longer-9937#1",
+   "source": "token-channel",
+   "label": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "qid": "dm_mixed_longer-9937",
+   "family": "dm_mixed_longer",
+   "orig_right": true,
+   "line": 488,
+   "cut": 7231,
+   "total": 8067,
+   "rel": 0.896,
+   "act": {
+    "value": "142",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 836,
+    "treat": 837,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "frozen10:a:dm_mixed_longer-8538#0",
+   "source": "frozen10",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_mixed_longer-8538",
+   "family": "dm_mixed_longer",
+   "orig_right": true,
+   "line": 1,
+   "cut": 54,
+   "total": 1010,
+   "rel": 0.053,
+   "act": {
+    "value": "-78",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 956,
+    "treat": 958,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "frozen10:a:dm_mul_div_longer-8572#0",
+   "source": "frozen10",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_mul_div_longer-8572",
+   "family": "dm_mul_div_longer",
+   "orig_right": true,
+   "line": 504,
+   "cut": 8530,
+   "total": 19662,
+   "rel": 0.434,
+   "act": {
+    "value": "$-90$",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 11132,
+    "treat": 649,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "frozen10:a:dm_mul_div_longer-5396#0",
+   "source": "frozen10",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_mul_div_longer-5396",
+   "family": "dm_mul_div_longer",
+   "orig_right": true,
+   "line": 676,
+   "cut": 11210,
+   "total": 13990,
+   "rel": 0.801,
+   "act": {
+    "value": "209",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 2780,
+    "treat": 1577,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "frozen10:a:dm_div_big-5398#1",
+   "source": "frozen10",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_div_big-5398",
+   "family": "dm_div_big",
+   "orig_right": true,
+   "line": 121,
+   "cut": 1840,
+   "total": 12178,
+   "rel": 0.151,
+   "act": {
+    "value": "-3/985164868",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 10338,
+    "treat": 510,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "token-channel:dev1/b:dm_div_big-9977#0",
+   "source": "token-channel",
+   "label": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "qid": "dm_div_big-9977",
+   "family": "dm_div_big",
+   "orig_right": true,
+   "line": 143,
+   "cut": 3242,
+   "total": 6084,
+   "rel": 0.533,
+   "act": {
+    "value": "-70468",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 2842,
+    "treat": 476,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "token-channel:dev2/a:dm_mul_div_longer-9977#0",
+   "source": "token-channel",
+   "label": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "qid": "dm_mul_div_longer-9977",
+   "family": "dm_mul_div_longer",
+   "orig_right": true,
+   "line": 665,
+   "cut": 9811,
+   "total": 10854,
+   "rel": 0.904,
+   "act": {
+    "value": "117",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 1043,
+    "treat": 1048,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "frozen10:a:dm_div_big-2639#0",
+   "source": "frozen10",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_div_big-2639",
+   "family": "dm_div_big",
+   "orig_right": true,
+   "line": 2,
+   "cut": 69,
+   "total": 1929,
+   "rel": 0.036,
+   "act": {
+    "value": "-2",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 1860,
+    "treat": 506,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "frozen10:a:dm_div_big-245#0",
+   "source": "frozen10",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_div_big-245",
+   "family": "dm_div_big",
+   "orig_right": true,
+   "line": 268,
+   "cut": 6549,
+   "total": 19466,
+   "rel": 0.336,
+   "act": {
+    "value": "8/9378403",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 12917,
+    "treat": 358,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "token-channel:dev2/b:dm_div_big-2783#1",
+   "source": "token-channel",
+   "label": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "qid": "dm_div_big-2783",
+   "family": "dm_div_big",
+   "orig_right": true,
+   "line": 339,
+   "cut": 6011,
+   "total": 8243,
+   "rel": 0.729,
+   "act": {
+    "value": "-171/2221234",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 2232,
+    "treat": 442,
+    "write": 0
+   }
+  }
+ ],
+ "left_out": [
+  {
+   "key": "token-channel:dev2/a:dm_simplify_surd-9937#1",
+   "kind": "verified_close",
+   "why": "check {'gold_equal': True, 'exact_equal': None}"
+  }
+ ],
+ "estimates": {
+  "verified_close/base": {
+   "prefixes": 21,
+   "continuations": 84,
+   "median": 6887,
+   "worst": 38031,
+   "total": 649404
+  },
+  "verified_close/treat": {
+   "prefixes": 21,
+   "continuations": 84,
+   "median": 986,
+   "worst": 5356,
+   "total": 135756
+  },
+  "verified_close/write": {
+   "prefixes": 21,
+   "continuations": 84,
+   "median": 0,
+   "worst": 0,
+   "total": 0
+  },
+  "wrong_path/base": {
+   "prefixes": 2,
+   "continuations": 12,
+   "median": 9359.0,
+   "worst": 9735,
+   "total": 112308
+  },
+  "wrong_path/check": {
+   "prefixes": 2,
+   "continuations": 12,
+   "median": 9359.0,
+   "worst": 9735,
+   "total": 112308
+  },
+  "wrong_path/fact": {
+   "prefixes": 2,
+   "continuations": 12,
+   "median": 9359.0,
+   "worst": 9735,
+   "total": 112308
+  },
+  "wrong_path/sentence": {
+   "prefixes": 2,
+   "continuations": 12,
+   "median": 9359.0,
+   "worst": 9735,
+   "total": 112308
+  }
+ },
+ "counts": {
+  "verified_close": {
+   "prefixes": 21,
+   "questions": 17,
+   "wrong": 9,
+   "right": 12
+  },
+  "wrong_path": {
+   "prefixes": 2,
+   "questions": 2,
+   "wrong": 1,
+   "right": 1
+  }
+ }
+}

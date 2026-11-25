@@ -33,6 +33,13 @@ def build_arm(base_kw, kind, arm_name):
         kw['answer_close'] = True
         kw['answer_rewind'] = 0
         kw['loop_trim'] = arm_name == 'treat'
+    elif kind in ('verified_close', 'wrong_path'):
+        # the fork bank of 2026-11-26 (B, C): the act is applied once at the cut as text (no channel on the fork VM, as stage 3);
+        # the rest of the answer runs under the stored arm's own flags with the loop close and the answer close, in every arm
+        kw['loop_close'] = True
+        kw['answer_close'] = True
+        for k in ('verified_candidate_close', 'wrong_path', 'sandbox_open', 'closed_equation', 'algorithm_track', 'closing_line'):
+            kw.pop(k, None)
     else:
         raise ValueError(f'unknown fork kind: {kind}')
     return tir4b.Arm(**kw)
@@ -65,6 +72,34 @@ def build_rollout(row, sample, seed, arm_name, kind, ids, tok):
     elif kind in ('answer_rewind', 'loop_trim'):
         r.phase = 'answer'
         r.loop_floor = n_pre
+    elif kind == 'verified_close':
+        # B: the prefix ends after the line where the stated candidate was checked true and the whole answer; treat closes the
+        # thinking there (the act writes no value), base thinks on
+        r.loop_floor = n_pre
+        if arm_name == 'write':
+            # --system-route (b), the developer 2026-11-26: the verified value is written as the final answer as the model wrote it
+            text = tok.decode(prefix_ids[-3:]) if prefix_ids else ''
+            r.inject(tir4b.CLOSE if text.endswith('\n') else tir4b.LOOP_CLOSE, 'verified candidate close')
+            value = str(row.get('act', {}).get('value', '')).strip().strip('$').strip()
+            r.inject(f'The final answer is $\\boxed{{{value}}}$.', 'verified close')
+            r.events[-1].update(via='route', sub='model_verified_value', value=value)
+            r.out.append(tok.convert_tokens_to_ids('<|im_end|>'))
+            r.done('stop')
+        elif arm_name == 'treat':
+            text = tok.decode(prefix_ids[-3:]) if prefix_ids else ''
+            r.inject(tir4b.CLOSE if text.endswith('\n') else tir4b.LOOP_CLOSE, 'verified candidate close')
+            r.events[-1].update(value=row.get('act', {}).get('value'))
+            r.phase = 'answer'
+    elif kind == 'wrong_path':
+        # C: the prefix ends at the start of the false line; fact / reason put the fact line (and the fixed sentence) there, base
+        # lets the model write on (it may write the false line again)
+        r.loop_floor = n_pre
+        if arm_name in ('check', 'fact', 'sentence'):
+            from tools.igc.candidate_check import WRONG_PATH_SENTENCE
+            line = (row['act']['check'] if arm_name == 'check' else
+                    row['act']['fact'] + ('\n' + WRONG_PATH_SENTENCE if arm_name == 'sentence' else '') + '\n')
+            r.inject(line, f'wrong path ({arm_name})')
+            r.checked = r.quote_scan = r.factor_scan = len(r.out)
     r._fork_prefix_len = n_pre
     r._fork_row = row
     return r
@@ -155,8 +190,8 @@ def main(argv=None):
     p.add_argument('--server', required=True)
     p.add_argument('--forks', required=True, help='path to fork_stage3.jsonl')
     p.add_argument('--out', required=True)
-    p.add_argument('--arm', required=True, choices=('base', 'treat'))
-    p.add_argument('--kind', required=True, choices=('factor_fact', 'answer_rewind', 'loop_trim'))
+    p.add_argument('--arm', required=True, choices=('base', 'treat', 'write', 'check', 'fact', 'sentence'))
+    p.add_argument('--kind', required=True, choices=('factor_fact', 'answer_rewind', 'loop_trim', 'verified_close', 'wrong_path'))
     p.add_argument('--samples', type=int, default=2)
     p.add_argument('--seed', type=int, default=1)
     p.add_argument('--live', type=int, default=4)

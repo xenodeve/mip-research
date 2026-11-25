@@ -110,7 +110,170 @@ See `results/token-channel/candidate-reach.txt` for every number with its build 
   + 4 (one prefix). C reaches almost nothing on these rows: the false values the model writes are mostly under a hypothesis (refused,
   counted) or decimals that may be rounded.
 
-## Fork-test plan (T11), not run
+## The developer's answers (2026-11-26, second pass), and what changed
+
+1. **The fact of a false line** as built (the model's own expression evaluated, and `\neq` the number it wrote) is accepted.
+2. **Precedence: where software knows the right value it steers that value as before.** `--wrong-path` acts only where software knows
+   a value is false and not what is right: a stated candidate under the conditions, identity or vector routes, and a false closed
+   equation that is a decomposition of N with no number fixed and no remainder, which the line does not reject itself. A fixed
+   computation's or a named operation's false candidate is left to the steered value (the question line, the closing line); D8's acting
+   lines keep D8's steered number; an evaluation (`a \times b = N`, `N / d = q`) is the `=` reader's. `silent` needs one false number,
+   so it is declined on a decomposition with none fixed (counted). Tests: `tools/test_candidate_wiring.py`, class `WrongPath`.
+3. `WRONG_PATH_SENTENCE` is approved as written. 4. B landing on many right answers is accepted as the act; the fork test shows the
+   trade-off. The A bias (+ln(H/C)) and the 3 opens stand for the first test.
+5. **The adoption rule for C** (AGENTS.md, "A path proved false may be named false"): in the first measurement each variant
+   (`silent`, `fact`, `reason`) is reported as its own arm beside the arm without it; a variant that turns a right answer wrong is not
+   adopted; if `fact` does as well as `reason`, `fact` is the General Style's and the sentence a profile option; otherwise the sentence
+   is adopted with it, every use counted.
+
+**Reach under the precedence** (development rows, `results/token-channel/candidate-reach.txt`): C lands on a false decomposition on 1
+wrong answer (token-channel `miss1/a dm_mixed_longer-9951#1`, `604023 = 21 \times 86289`) and 1 right answer (frozen10
+`dm_div_big-8575#1`, `22683683 = 2 \times 2062153 \times 11`); no false candidate outside a fixed computation is on record. B unchanged.
+
+## The widening of the condition reader (2026-11-26, second pass)
+
+Each kind is built from the statement of its case, in the order of the census gap, with generated cases and sympy as the oracle
+(`tools/test_candidate_widen.py`); unknown stays the answer wherever the wording could change what is asked (the question must be the
+request around the reader's form, nothing else):
+
+| Kind | What is read | Route |
+|---|---|---|
+| a named operation in words | the remainder when A is divided by B; the units digit of A; the sum of the digits of A; the inverse of a modulo m (a residue only when the question states the range; otherwise any inverse has the property and none is certified); the least positive integer with a condition in symbols (a congruence or an algebraic relation, enumerated up to 100,000, a work bound); enumeration_read's finite questions (G6) | `named`: software knows the value; B may close on it, C never acts |
+| a defined function | `f(x) = ...` put in at every use, nested uses too (`f(q(1))`) | the route of what is left (fixed, conditions) |
+| a closed expression exactexpr evaluates | a logarithm of a power of its base (braced subscript), roots, rational exponents; trigonometry stays out (degrees or radians: two readings) | `fixed` |
+| a condition outside the algebra class | an exponent or a root holding the unknown: the candidate put in and both sides evaluated exactly by exactexpr | `conditions`, never certified whole |
+| vectors in coordinates | named columns, one unknown vector, equations in +, -, scalars, dot and 3-entry cross products | `vectors`: whole when the conditions are affine with full rank |
+
+**Reach (I ran it; `scripts/pc/candidate_reach.py`).**
+- Census (100 MATH-500 questions, levels 1-4, seen before the widening, so development rows): read 10 (conditions 3, conditions with
+  exact sides 3, conditions through a defined function 1, identity 1, fixed 1, vectors 1). Against V = 26: **8** read with the gold
+  passing (was 4): the 4 before plus `44174d8b` and `fee18d5e` (exact sides), `8ee8640f` (a function), `fdc8aba1` (vectors). The gap of
+  18: conditions in words or by a named object 11 (the named-operation reader reads none of them: each is a story or a property, not
+  the request form), vectors and matrices 2, a function or an operation outside the class 2 (`\log_264`, an unbraced subscript the
+  evaluator refuses, and a domain question), symbols that are not letters 2, an expression of the unknown asked 1. Wrong verdicts 0.
+- **Held-out set** (100 MATH-500 questions, levels 1-4, not in the census, drawn by `scripts/pc/heldout_1126.py` with a fixed seed
+  before any was read; ids in `results/coverage/heldout-1126-ids.json`; no rule written from it; read once at the end): read 10
+  (fixed 4, conditions 2, conditions with exact sides 2, named: an enumeration 1, a units digit 1). Gold true 9 (certified whole 7),
+  **false 0**, unknown 1. Perturbed candidates (gold + 1 and 2 gold + 1, made mechanically) 166: false 12 (facts confirmed by sympy
+  6; the other 6 the sympy converter does not read, so not confirmed), true 0, unknown 154.
+
+## Fork-test plan (T11): the bank built, not run
+
+Built from development rows only (`scripts/pc/fork_bank_1126.py`); the prefix file is outside the repository
+(`~/mip-work/fork-bank-1126/forks.jsonl`), the manifest with ids, cut positions, the act's value, its independent checks and the token
+estimates is `results/token-channel/fork-bank-1126.json`; the VM stage is `scripts/colab/run_fork_bank_1126.sh` (MODE smoke / full,
+stage 3's conventions; `tools/igc/fork_probe.py` kinds `verified_close` and `wrong_path`). The act is applied once at the cut as text
+(no channel on the fork VM, as stage 3's forks), and the rest runs under the stored arm's own flags with the loop and answer closes.
+
+1. **B** (`verified_close`, arms `base` and `treat`): 21 prefixes / 17 questions: all 9 wrong answers B reaches (6 questions, all
+   `dm_div_big`; token-channel 5, frozen10 3, L4 smoke 1) and 12 right answers drawn with a fixed seed, stratified by where the act
+   lands (early, middle, late third), one per question first; 1 left out (a surd the sympy converter does not read). Every candidate
+   checked again against the gold and against question_read's exact value by sympy. 4 continuations per prefix and arm, the same
+   seeds: 168. Compared: rule, exact scorer and API reader; the form of the final value; the class; tokens to the end; a loop close.
+2. **C** (`wrong_path`, arms `base`, `fact`, `reason`; `silent` has no single number to lower on these lines): 2 prefixes / 2
+   questions, cut at the false line's start; both sides recomputed by sympy. 6 continuations per prefix and arm: 36. Reported per the
+   adoption rule above: each variant its own arm beside `base`.
+3. **A**: no fork test until a run records signal 7 and blocks run on a VM.
+
+**Tokens after the cut** (the stored answers): B `base` median 6,887, worst 38,031 (the thinking's rest); B `treat` median 986, worst
+5,356 (the stored answer part, an estimate of an answer only); C median 9,359, worst 9,735 in each arm; about 1.12M tokens for the
+plan's continuations in all. **PC dry run** (`scripts/pc/fork_bank_dry_run.py`, the fake server, 1 sample per prefix and arm): every
+arm wrote its records (21, 21, 2, 2, 2), the act on every treated prefix and none in `base`, no failure; it measures nothing (the fake
+replays stored text from its start).
+
+## The system route (the developer, 2026-11-26: "what software can do at once, software does")
+
+Who writes the final answer is no longer a restriction (AGENTS.md). `--system-route` (off by default; needs `--channel --stream-detect`,
+`tools/igc/tir4b.py`, tests `tools/test_system_route.py`) routes each question:
+
+- **(a) answered at once.** A question `question_read.read_exact` reads as one fixed computation, which the candidate checker reads
+  the same way (`read_question` gives the fixed route with the same expression: no notation with two readings, the two evaluators
+  agree, no word that may change what is asked), gets `</think>` and `The final answer is $\boxed{v}$.` before any token of thinking
+  (class: written by software, `software_computation`). Generated cases (sympy the oracle): 60 computations x 8 request wordings fixed
+  before the test (`What is e?`, `e = ?`, `Calculate e.`, `Can you calculate e for me?`, `Evaluate e.`, `Compute e, please.`, `What do you
+  get when you compute e?`, `Work out e.`): 480 answered, 480 values equal to the oracle, 0 wrong. 9 wordings that change what is asked
+  or carry two readings (`Round 7/3 to the nearest integer.`, `What is the remainder when 17 is divided by 5?`, `Is 17*3 - 2 prime?`,
+  `What is twice the result of 3*4?`, `What is 6/2(1+2)?`, a word problem, `... in decimal form?`, ...): none answered.
+- **(b) a verified value written.** When B's reader finds a stated candidate checked true against the question and certified the
+  whole answer, the thinking closes and the box holds the value as the model wrote it (`verified close`, class written by software,
+  `model_verified_value`). Never on a candidate true but not certified whole; never on a check against the model's own setup (the
+  checker reads only the question).
+- **(c) a false answer sent back.** When the final answer the model wrote is proved false by the checker (never on unknown), the answer
+  is discarded, the text goes back to before `</think>`, and the fact line is put in the thinking (`answer returned`, no value); at most
+  `ROUTE_RETURNS = 2` times (the stack's `--answer-rewind 2` bound, a cost bound fixed before any data), then the answer stands.
+- `answer_class`: `written_sub` gives `software_computation` or `model_verified_value`; `summarize_system` gives the system's total
+  (report.json `system`), the classes kept as a diagnostic.
+
+**Reach on the stored answers** (`results/token-channel/candidate-reach.txt`, section iv; development rows, every source apart; a
+replay shows where an act lands, never a gain):
+
+| Source | (a) answers / questions / families | tokens the stored answers spent there | (a) values vs gold (sympy) | (b) alone: answers / questions | (c) alone: answers / questions |
+|---|---|---|---|---|---|
+| token-channel (PC layer) | 100 / 16 / 4 (84 right, 16 wrong before); 80 / 13 / 3 with the second evaluator | 1,679,688; 1,209,915 | 100 equal | 26 / 10 (5 wrong before) | 7 / 5 (facts confirmed 7) |
+| frozen10 (Colab L4) | 96 / 48 / 4 (90 right, 6 wrong); 90 / 45 / 3 with the second evaluator | 904,981; 834,741 | 96 equal | 45 / 31 (3 wrong) | 2 / 2 (2) |
+| stage3 forks | 60 / 7 / 3 (37 right, 23 wrong) | 1,345,633 | 60 equal | 12 / 2 (8 wrong) | 12 / 4 (12) |
+| first L4 smoke | 10 / 6 / 3 | 111,707 | 10 equal | 5 / 4 | 0 |
+| second L4 session | 11 / 6 / 3 | 107,339 | 11 equal | 2 / 1 | 0 |
+
+Within the system mode, (b) and (c) land on none of these rows: every question they reach here is a fixed computation (a) answers
+first. Their reach is on questions with conditions (the census and the held-out set), where no stored answer exists yet. The tokens
+of (b) alone are estimated by the share of characters after the verified line (token-channel 160,892, frozen10 319,180).
+
+**Fork plan, extended:** B's bank has three arms, the verified value written (`write`, `--system-route` (b): no tokens), the close
+only (`treat`) and nothing (`base`), 21 prefixes x 4 samples each; `scripts/colab/run_fork_bank_1126.sh` runs them; the PC dry run
+wrote all 21 `write` records, each with its `verified close`.
+
+## The route's one path (the withdrawn-items review, 2026-11-26)
+
+- **Every value software writes into a final answer goes through the second evaluator** (`tools/igc/second_eval.py`), always, not
+  only under `--two-evaluators`: written only when the two agree; a value the second does not read is not written (`Rollout.final_write_ok`;
+  a refusal is the event `two evaluators refused`). This covers route (a), route (b) (the question's computation for a fixed one, each
+  stated equation with the candidate put in for one unknown; an inequality, a named operation, an identity or a vector has nothing the
+  second evaluator reads, so the thinking only closes and the model answers), `--exact-answer`'s cue and box, and `--verified-close`.
+  The second evaluator reads no surd, so a surd question is no longer written by software (`tools/test_igc_tir4b.py`, the surd test
+  restated). Reach of (a) on the stored answers falls to token-channel 80 answers / 13 questions / 3 families (1,209,915 tokens spent
+  there), frozen10 90 / 45 / 3 (834,741), stage3 forks 44 / 6 / 2, the L4 looks 10 / 6 / 3 and 11 / 6 / 3; every value equal to the gold.
+- **One path.** `--exact-answer` and `--verified-close` are the route's reader and write: `Rollout.route_read` (read_exact kept only
+  when candidate_check reads the question the same way) and `Rollout.write_final` (one write, its event and sub-label). `--exact-answer`'s
+  box rewrite does not act under `--system-route`: one finding (the model's box is not the question's value), one act, and the route
+  decides (a question read exactly is answered at once, with no thinking; a false answer goes back to the thinking).
+- **`--loop-block` is `--sandbox-open force`'s loop moment** (one act, one code path): `--sandbox-open force` opens the fence alone at
+  the gate's `block would pay` point and at a thinking loop; `--loop-block` stays as the name of the loop moment alone.
+- **What the fork bank measures after the act** (`scripts/pc/fork_bank_read.py`): beside the final answer (paired with `base`: right to
+  wrong, wrong to right), the continuation after the act: re-check words per 1,000 words (`tir4b.RECHECK_WORDS`, the act's own text
+  removed), the share with a re-check word in the first 100 words, loop acts after the cut (loop close, answer close, rewind, stuck),
+  the false line written again (C), the class and the written sub-label. The record on inserted text (the ` (exact)` note +22 to +24
+  points of re-check words, a fixed sentence +27 to +35) makes `reason` the most suspect variant and `silent` the favoured one; these
+  measures are what can tell them apart. The PC dry run of the reading (on the fake server's replay, which measures nothing) runs.
+
+## The wrong-path act as the model's own thinking (the developer, 2026-11-26)
+
+"Not an insertion as if someone came and told it, but an intervention on the token stream, as if the model itself thought it was
+wrong" (AGENTS.md, "An intervention is written as the model's own thinking"). `--wrong-path` has four values now:
+
+| Value | What MIP does after the step back | Role |
+|---|---|---|
+| `check` | steers the opening of a check in the model's own manner (its last opener in this answer, `candidate_check.check_opener`: a line that starts, after a list mark or bold, with `Let me` / `Let's` / `Let us` and check, verify, re-check or double-check, or with the bare word and a colon; the opener alone, the model's characters; none in the answer: only the mathematics), then the failing side with the candidate put in, `=` its computed value (`Let me check: $2\cdot (3) + 3 = 9$`; a false decomposition: `$21 \times 86289 = 1812069$`), with no line end: the model writes on and draws the conclusion. The same false value asserted again is lowered as `silent` (once) | the General Style's candidate |
+| `silent` | the false value's first tokens lowered for one step (as built) | the favoured of the record on inserted text |
+| `fact` | the bare fact line (as built) | comparison |
+| `sentence` | the fact and `WRONG_PATH_SENTENCE` in software's voice (was `reason`, renamed so no arm is called reason) | comparison only |
+
+No tag, bracket or label marks software's tokens in the text; the events (`stream action` with `info.wrong_path`, `opener`, `check`;
+`steered value` with `what: wrong path (check)`) mark them. Tests: `tools/test_wrong_path_check.py`.
+
+**The order at one step** (the arbiter, `stream_detect._act_rank`): the write of a verified value (a close), the step back on a path
+proved false, a steered value, a loop close; within a rank the loop detectors' ORDER, then the name. Before, a loop went first.
+**The checker**: a correctly rounded decimal or the integer part of a value that is not an integer (rational or not) is unknown,
+never false. **The model's own setup**: `candidate_check.read_setup(lines, var)` takes conditions from the model's setup lines; its
+verdicts carry the route `setup` and are never certified whole, so they never close the thinking (the interface only; solving the
+model's setup and steering the solution waits for the pilot's thinking text).
+
+**The fork bank's C arms now**: `base`, `check`, `fact`, `sentence` (2 prefixes x 6 samples; `silent` has no single number to lower on
+these decompositions), each reported as its own arm beside `base` with the answer and, read by `scripts/pc/fork_bank_read.py`, the
+re-check words per 1,000 words and in the first 100 words after the act, loop acts after the cut, the false line written again.
+Dry run on the fake server: every arm wrote its records with its act (`check` 2 of 2).
+
+## Fork-test plan as first drafted (superseded by the bank above)
 
 Built from development rows only; every act's value and fact checked again by sympy before the run (done in the reach replay).
 
@@ -199,7 +362,75 @@ integration gate บน PC จึงไม่รัน A (เหมือน `--
 - **ขอบเขตของ C:** ค่าที่เสนอซึ่งพิสูจน์ว่าเท็จ token-channel 1 คำตอบ / 1 คำถาม; บรรทัดของ D8 token-channel ถูก 1 ผิด 1, frozen10 ถูก 1
   C เข้าถึงแทบไม่มีบนแถวเหล่านี้: ค่าเท็จที่ model เขียนส่วนใหญ่อยู่ใต้สมมุติฐาน (ปฏิเสธและนับ) หรือเป็นทศนิยมที่อาจเป็นค่าปัด
 
-### แผน fork test (T11) ยังไม่รัน
+### คำตอบของผู้พัฒนา (2026-11-26 รอบสอง) และสิ่งที่เปลี่ยน
+
+1. ข้อเท็จจริงของบรรทัดเท็จตามที่สร้าง (นิพจน์ของ model เองที่คำนวณแล้ว และ `\neq` ตัวเลขที่เขียน) ได้รับการยอมรับ
+2. **ลำดับก่อนหลัง: ที่ software รู้ค่าที่ถูก software steer ค่านั้นเหมือนเดิม** `--wrong-path` ทำเฉพาะที่ software รู้ว่าค่าเท็จแต่ไม่รู้ค่าที่ถูก:
+   ค่าที่เสนอในเส้นทาง conditions, identity, vectors และสมการปิดที่เป็นการแยกตัวประกอบของ N ที่เท็จโดยไม่มีตัวเลขใดถูกกำหนด ไม่มีเศษ และบรรทัดไม่ได้ปฏิเสธตัวเอง
+   ค่าที่เสนอของการคำนวณตายตัวหรือการดำเนินการที่ตั้งชื่อปล่อยให้ค่าที่ steer; บรรทัดที่ D8 ทำยัง steer ตัวเลขของ D8; `silent` ไม่ทำเมื่อไม่มีตัวเลขเดียว (นับไว้)
+3. `WRONG_PATH_SENTENCE` อนุมัติตามที่เขียน 4. B ตกบนคำตอบถูกจำนวนมากยอมรับเป็นการกระทำ fork test แสดงการแลกเปลี่ยน bias ของ A และ 3 ครั้งใช้ในการทดสอบแรก
+5. **กฎการรับ C:** ในการวัดครั้งแรกแต่ละแบบ (`silent`, `fact`, `reason`) รายงานเป็นแขนของตัวเองข้างแขนที่ไม่มี; แบบที่ทำให้คำตอบถูกกลายเป็นผิดไม่รับ;
+   ถ้า `fact` ทำได้เท่า `reason` ให้ `fact` เป็นของ General Style และประโยคเป็นตัวเลือกของ profile
+
+**ขอบเขตภายใต้ลำดับก่อนหลัง:** C ตกบนการแยกตัวประกอบที่เท็จในคำตอบผิด 1 (token-channel `dm_mixed_longer-9951#1`) และคำตอบถูก 1 (frozen10); B ไม่เปลี่ยน
+
+### การขยายตัวอ่านเงื่อนไข (2026-11-26 รอบสอง)
+
+แต่ละชนิดสร้างจากข้อความของกรณี ตามลำดับช่องว่างของ census พร้อมกรณีที่สร้างขึ้นและ sympy เป็น oracle (`tools/test_candidate_widen.py`):
+การดำเนินการที่ตั้งชื่อเป็นคำ (เศษเหลือ หลักหน่วย ผลรวมหลัก ตัวผกผันมอดุโล m จำนวนเต็มบวกน้อยสุดที่ตรงเงื่อนไข การนับของ G6; เส้นทาง `named` software รู้ค่า C ไม่ทำ),
+ฟังก์ชันที่นิยาม (แทนทุกครั้งที่ใช้), นิพจน์ปิดที่ exactexpr คำนวณได้ (log ของกำลังของฐาน ราก เลขชี้กำลังตรรกยะ ไม่รวมตรีโกณมิติ),
+เงื่อนไขนอกขอบเขตพีชคณิต (เลขชี้กำลังหรือรากที่มีตัวไม่รู้ค่า แทนค่าแล้วคำนวณแบบแม่นตรง ไม่รับรองครบ), เวกเตอร์ในพิกัด (dot และ cross รับรองครบเมื่อ affine และ rank เต็ม)
+
+**ขอบเขต (ฉันรันเอง):** census V = 26 อ่านได้และ gold ผ่าน **8** (เดิม 4) ช่องว่าง 18: เงื่อนไขเป็นคำหรือวัตถุที่ตั้งชื่อ 11 (ตัวอ่านการดำเนินการที่ตั้งชื่ออ่านไม่ได้เลย
+เพราะเป็นเรื่องเล่าหรือสมบัติ ไม่ใช่รูปคำขอ) เวกเตอร์และเมทริกซ์ 2 ฟังก์ชันหรือการดำเนินการนอกขอบเขต 2 สัญลักษณ์ที่ไม่ใช่ตัวอักษร 2 ถามนิพจน์ 1 คำตัดสินผิด 0
+**ชุด held-out** (MATH-500 100 ข้อ ระดับ 1-4 ไม่อยู่ใน census กำหนดด้วย seed ก่อนอ่าน ไม่เขียนกฎจากมัน อ่านครั้งเดียวตอนจบ): อ่านได้ 10 gold จริง 9
+(รับรองครบ 7) **เท็จ 0** unknown 1 ค่าที่รบกวน 166: false 12 (sympy ยืนยัน 6 แปลงไม่ได้ 6) true 0
+
+### fork bank (T11) สร้างแล้ว ยังไม่รัน
+
+ไฟล์ prefix อยู่นอก repository manifest (`results/token-channel/fork-bank-1126.json`) มี id ตำแหน่งตัด ค่าของการกระทำ การตรวจซ้ำ และประมาณ token;
+สคริปต์ VM `scripts/colab/run_fork_bank_1126.sh`; การกระทำใส่เป็นข้อความครั้งเดียวที่จุดตัด ไม่มี channel บน VM ของ fork (เหมือน stage 3)
+1. **B:** 21 prefix / 17 คำถาม (คำตอบผิดทั้งหมด 9 ที่ B เข้าถึง และคำตอบถูก 12 สุ่มด้วย seed คงที่แบ่งตามตำแหน่ง) แขน base, treat ต่อ 4 ครั้ง = 168
+2. **C:** 2 prefix / 2 คำถาม แขน base, fact, reason ต่อ 6 ครั้ง = 36 รายงานตามกฎการรับ
+3. **A:** ยังไม่มี fork test จนกว่าจะบันทึกสัญญาณ 7 และบล็อกรันบน VM
+token หลังจุดตัด: B base มัธยฐาน 6,887 สูงสุด 38,031; B treat มัธยฐาน 986 สูงสุด 5,356; C มัธยฐาน 9,359 สูงสุด 9,735; รวมประมาณ 1.12M token
+dry run บน PC กับ fake server ผ่านทุกแขน (ไม่ได้วัดอะไร: fake เล่นข้อความที่เก็บไว้ซ้ำจากต้น)
+
+### เส้นทางของระบบ (ผู้พัฒนา 2026-11-26: "สิ่งที่ software ทำได้ทันที software ทำ")
+
+ใครเขียนคำตอบสุดท้ายไม่เป็นข้อจำกัดอีกต่อไป `--system-route` (ปิดเป็นค่าเริ่มต้น ต้องใช้ `--channel --stream-detect`):
+(a) คำถามที่ `read_exact` อ่านเป็นการคำนวณตายตัวหนึ่งเดียว และตัวตรวจอ่านแบบเดียวกัน ได้คำตอบทันทีโดยไม่มีช่วงคิด (written by software,
+`software_computation`); กรณีที่สร้างขึ้น 60 การคำนวณ x 8 รูปคำขอ ตอบ 480 ค่าเท่ากับ oracle ทั้ง 480 ผิด 0; รูปคำที่เปลี่ยนสิ่งที่ถาม
+หรืออ่านได้สองแบบ 9 แบบ ไม่ตอบเลย (b) ค่าที่เสนอที่ตรวจแล้วจริงและครบ ปิดช่วงคิดและเขียนค่าตามที่ model เขียนลงใน box (`model_verified_value`)
+ไม่ทำเมื่อจริงแต่ไม่รับรองครบ ไม่ทำบนการตรวจเทียบการตั้งของ model เอง (c) คำตอบสุดท้ายที่พิสูจน์ว่าเท็จถูกทิ้ง ข้อความกลับไปก่อน `</think>` พร้อมบรรทัด
+ข้อเท็จจริง ไม่เกิน `ROUTE_RETURNS = 2` ครั้ง แล้วคำตอบคงอยู่ `answer_class` แยก written by software เป็น `software_computation` และ
+`model_verified_value` และ report.json มี `system` (ผลรวมของระบบ) คลาสยังคงเป็นเครื่องวินิจฉัย
+
+**ขอบเขตบนคำตอบที่เก็บไว้** (replay บอกที่ที่การกระทำตก ไม่ใช่ผลได้): (a) token-channel 100 คำตอบ / 16 คำถาม / 4 ตระกูล (token ที่ใช้ 1,679,688)
+frozen10 96 / 48 / 4 (904,981) ค่าเท่ากับ gold ด้วย sympy ทุกค่า; ภายในโหมดระบบ (b) และ (c) ไม่ตกบนแถวเหล่านี้เลย เพราะทุกคำถามที่เข้าถึงเป็น
+การคำนวณตายตัวที่ (a) ตอบก่อน **แผน fork ขยาย:** bank ของ B มีสามแขน write (ไม่มี token), treat (ปิดอย่างเดียว), base แต่ละแขน 21 prefix x 4
+
+### เส้นทางเดียวของ route (การทบทวนรายการที่ถอนไว้ 2026-11-26)
+
+- **ทุกค่าที่ software เขียนลงในคำตอบสุดท้ายผ่าน second evaluator เสมอ:** เขียนเฉพาะเมื่อทั้งสองตรงกัน ค่าที่ตัวที่สองอ่านไม่ได้ไม่เขียน ครอบคลุม route (a), (b),
+  `--exact-answer` และ `--verified-close` คำถามแบบ surd จึงไม่ถูกเขียนโดย software อีก ขอบเขตของ (a) ลดเหลือ token-channel 80 คำตอบ / 13 คำถาม,
+  frozen10 90 / 45 ทุกค่าเท่ากับ gold
+- **เส้นทางเดียว:** `--exact-answer` และ `--verified-close` เป็นตัวอ่าน (`route_read`) และการเขียน (`write_final`) ของ route; การเขียนทับ box ของ
+  `--exact-answer` ไม่ทำภายใต้ `--system-route` (route ตัดสิน)
+- **`--loop-block` คือจังหวะ loop ของ `--sandbox-open force`** (การกระทำเดียว เส้นทางโค้ดเดียว)
+- **สิ่งที่ fork bank วัดหลังการกระทำ** (`scripts/pc/fork_bank_read.py`): นอกจากคำตอบสุดท้าย (จับคู่กับ base) ยังวัดคำทบทวนต่อ 1,000 คำ สัดส่วนที่มีคำทบทวน
+  ใน 100 คำแรก การกระทำต่อ loop หลังจุดตัด และบรรทัดเท็จที่เขียนซ้ำ เพราะบันทึกเรื่องข้อความที่แทรกทำให้ `reason` น่าสงสัยที่สุดและ `silent` ได้เปรียบ
+
+### การกระทำของ wrong path เป็นความคิดของ model เอง (ผู้พัฒนา 2026-11-26)
+
+`--wrong-path` มีสี่ค่า: `check` (ตัวเลือกของ General Style: หลังถอยกลับ steer การเปิดการตรวจในแบบของ model เอง จากคำเปิดการตรวจที่ model เคยเขียนในคำตอบเดียวกัน
+ถ้าไม่มีใช้คณิตศาสตร์ล้วน แล้วตามด้วยข้างที่มีตัวไม่รู้ค่าแทนค่าแล้ว `=` ค่าที่คำนวณ ไม่มีขึ้นบรรทัดใหม่ ให้ model เขียนต่อและสรุปเอง; ถ้ายืนยันค่าเท็จซ้ำ ลด token แบบ silent หนึ่งครั้ง),
+`silent` (ตามที่สร้าง), `fact` (บรรทัดข้อเท็จจริงเปล่า เปรียบเทียบ), `sentence` (เดิม `reason` ประโยคคงที่ในเสียงของ software เป็นแขนเปรียบเทียบเท่านั้น)
+ไม่มีป้ายหรือวงเล็บกำกับ token ของ software ในข้อความ บันทึกใน events แทน **ลำดับในขั้นเดียว:** เขียนค่าที่ตรวจแล้ว ถอยบนทางที่พิสูจน์ว่าผิด ค่าที่ steer แล้วจึงปิด loop
+**ตัวตรวจ:** ทศนิยมที่ปัดถูกหรือส่วนจำนวนเต็มของค่าที่ไม่ใช่จำนวนเต็มเป็น unknown ไม่ใช่ false **การตั้งของ model เอง:** `read_setup` รับเงื่อนไขจากบรรทัดตั้งโจทย์ของ model
+ไม่เคยรับรองครบ จึงไม่ปิดช่วงคิด **fork bank แขน C:** base, check, fact, sentence วัดคำตอบ คำทบทวน และ loop หลังการกระทำ
+
+### แผน fork test เดิม (T11, ก่อนรอบสอง, แทนที่ด้วยด้านบน)
 
 1. **B:** prefix คือคำตอบที่ B จะทำ ตัดหลังบรรทัดที่ตรวจแล้ว: คำตอบผิดทั้งหมดที่ B เข้าถึง (9 คำตอบ 6 คำถาม dm_div_big ทั้งหมด)
    และตัวอย่างคำตอบถูกตระกูลเดียวกัน 12 คำตอบ 9 คำถาม; ต่อ prefix ต่อ 4 ครั้งแบบปิดและ 4 ครั้งแบบไม่ปิด seed เดียวกัน stack ของ smoke

@@ -34,7 +34,9 @@ from collections import namedtuple
 from fractions import Fraction
 
 Verdict = namedtuple('Verdict', 'status route fact reason unique', defaults=(None, None, '', False))
-QRead = namedtuple('QRead', 'kind expr value unknowns conditions asks restricted why', defaults=(None, None, (), (), 'value', False, ''))
+QRead = namedtuple('QRead', 'kind expr value unknowns conditions asks restricted why extra',
+                   defaults=(None, None, (), (), 'value', False, '', None))
+# extra (route `named`): dict(unique, pred: a predicate on the candidate integer when the answer is any value with a property)
 # conditions: tuple of Cond; asks: 'value' (one value of the unknown), 'all' (every solution), 'pair' (an ordered tuple of unknowns)
 Cond = namedtuple('Cond', 'text sides rels')   # sides: tuple of (text, node); rels: the relation signs between them
 
@@ -123,9 +125,17 @@ def _relation(inner):
     except Exception:   # noqa: BLE001
         return ('refuse', 'the tokenizer raised')
     if not any(t.kind == 'rel' for t in toks):
-        return None
+        return _exact_relation(inner) or None
     if any(t.kind in ('bad', 'word') for t in toks):
-        return ('refuse', 'a word or a construct with two readings inside the condition')
+        return _exact_relation(inner) or ('refuse', 'a word or a construct with two readings inside the condition')
+    got = _symbolic_relation(inner, toks)
+    if isinstance(got, tuple) and got and got[0] == 'refuse':
+        return _exact_relation(inner) or got
+    return got
+
+
+def _symbolic_relation(inner, toks):
+    sc = _sc()
     parts, rels, cur = [], [], []
     for t in toks:
         if t.kind == 'rel':
@@ -148,7 +158,159 @@ def _relation(inner):
         return ('refuse', f'a relation the checker does not read ({rels})')
     texts = _side_texts(_clean_tex(inner), toks)
     sides = tuple((texts[k], sides[k][1]) for k in range(len(sides)))
+    if any(_eval(n) is None for _, n in sides):
+        return ('refuse', 'a side outside the algebra class (a power or a root holding a letter, a function)')
     return Cond(_clean_tex(inner), sides, tuple(rels))
+
+
+# ---- the widening of 2026-11-26 (the coordinator's task 4): each kind from the statement of its case -----------------------------
+# (2) a condition whose sides leave symbolic_check's class (an exponent or a root holding the unknown, a logarithm) is still checked by
+# substitution: the candidate's value is put in place of the letter and each side evaluated exactly by exactexpr (Q extended by square
+# roots, exact logarithms where the argument is a power of the base); no certificate of the whole answer is given for such a side.
+_REL_SPLIT = re.compile(r'\\leq?|\\geq?|\\neq?|\\ne\b|<=|>=|!=|[=<>≤≥≠]')
+_REL_NAME = {'\\le': '≤', '\\leq': '≤', '\\ge': '≥', '\\geq': '≥', '\\ne': '≠', '\\neq': '≠', '<=': '≤', '>=': '≥', '!=': '≠'}
+_COMMANDS = re.compile(r'\\[A-Za-z]+')
+_TRIG = re.compile(r'\\(?:sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan)\b')
+
+
+def _letters(text):
+    """The one-letter symbols of a side (LaTeX commands removed), or None when a run of letters is there (a word, a function name)."""
+    t = _COMMANDS.sub(' ', text)
+    if re.search(r'[A-Za-z]{2,}', t):
+        return None
+    return set(re.findall(r'[A-Za-z]', t))
+
+
+def _exact_relation(inner):
+    """A Cond whose sides exactexpr evaluates once the unknown is substituted (node ('exact', text)), or None."""
+    s = _clean_tex(inner)
+    if '\\pmod' in s or '\\equiv' in s or _TRIG.search(s) or '\\text' in s:
+        return None   # a congruence and the trigonometric functions (degrees or radians: two readings) are not read here
+    parts, rels, depth, cur, k = [], [], 0, '', 0
+    while k < len(s):
+        ch = s[k]
+        if ch in '{(':
+            depth += 1
+        elif ch in '})':
+            depth -= 1
+        m = _REL_SPLIT.match(s, k) if depth == 0 else None
+        if m:
+            parts.append(cur.strip())
+            rels.append(_REL_NAME.get(m.group(), m.group()))
+            cur, k = '', m.end()
+            continue
+        cur += ch
+        k += 1
+    parts.append(cur.strip())
+    if not rels or any(not p for p in parts):
+        return None
+    letters = set()
+    for p in parts:
+        got = _letters(p)
+        if got is None:
+            return None
+        letters |= got
+    if len(letters) < 1:
+        return None
+    return Cond(s, tuple((p, ('exact', p)) for p in parts), tuple(rels))
+
+
+def _put_letter(text, var, value, times=False):
+    """`text` with the one-letter symbol `var` replaced by `value` (LaTeX commands left alone); with `times`, a product sign is put
+    where the letter stood right after a digit, a letter, `)` or `}` (`2x`, `bx`), so the value never joins the number before it."""
+    out, k = [], 0
+    for m in re.finditer(r'\\[A-Za-z]+|[A-Za-z]', text):
+        out.append(text[k:m.start()])
+        if m.group() == var:
+            prev = ''.join(out).rstrip()[-1:]
+            out.append(('\\cdot ' if times and prev and (prev.isalnum() or prev in ')}') else '') + value)
+        else:
+            out.append(m.group())
+        k = m.end()
+    out.append(text[k:])
+    return ''.join(out)
+
+
+def _exact_side(text, point):
+    """The exact value (exactexpr) of a side with each letter replaced by its candidate value, or None."""
+    from tools.igc.exactexpr import NotExact, evaluate
+    t = text
+    for var, v in point.items():
+        val = '(' + _plain_value(v) + ')'
+        t = _put_letter(t, var, val, times=True)
+    try:
+        return evaluate(t)
+    except (NotExact, ArithmeticError, ValueError, OverflowError, RecursionError, KeyError, IndexError, TypeError):
+        return None
+
+
+def _plain_value(e):
+    """A closed MathBackend Expr as text exactexpr reads (a rational as a fraction, else symbolic_check's own text)."""
+    q = e.as_fraction()
+    if q is not None:
+        return f'{q.numerator}/{q.denominator}' if q.denominator != 1 else str(q.numerator)
+    return _sc()._text(e)
+
+
+def _exact_condition(c, pt):
+    """A Cond with an exactexpr side at the point: True (holds), a false Verdict with the fact, or None (not shown either way: a side
+    that does not evaluate exactly, a square root of a negative number among them, is never called false here)."""
+    from tools.igc.exactexpr import NotExact, evaluate
+    vals = []
+    for text, node in c.sides:
+        if node[0] == 'exact':
+            v = _exact_side(text, pt)
+        else:
+            e = _eval(node)
+            if e is None:
+                return None
+            try:
+                from tools.igc.mathbackend import symbolic as S
+                for var, x in pt.items():
+                    e = S.subs(e, var, x)
+                v = evaluate(_plain_value(e))
+            except (NotExact, ArithmeticError, ValueError, OverflowError, RecursionError, KeyError, IndexError, TypeError, Exception):
+                v = None
+        if v is None:
+            return None
+        vals.append(v)
+    for k, rel in enumerate(c.rels):
+        h = _exact_holds(rel, vals[k], vals[k + 1])
+        if h is None:
+            return None
+        if h is False:
+            spell = lambda v: _fmt_value(v)   # noqa: E731
+            fact = dict(form='condition', condition=c.text, rel=rel, left=c.sides[k][0], right=c.sides[k + 1][0],
+                        left_value=spell(vals[k]), right_value=spell(vals[k + 1]), at={x: _fmt(v) for x, v in pt.items()})
+            return Verdict('false', 'conditions', fact, 'a stated condition fails at the candidate (exact evaluation)')
+    return True
+
+
+def _fmt_value(v):
+    """An exactexpr Value as LaTeX for a fact line."""
+    r = v.rational() if hasattr(v, 'rational') else None
+    if r is not None:
+        return str(r.numerator) if r.denominator == 1 else (('-' if r < 0 else '') + f'\\frac{{{abs(r.numerator)}}}{{{r.denominator}}}')
+    from tools.igc.exactexpr import spell
+    try:
+        return spell(v)
+    except Exception:   # noqa: BLE001
+        return str(v)
+
+
+def _exact_holds(rel, a, b):
+    """True / False / None for two exactexpr Values."""
+    try:
+        if rel in ('=', '≠'):
+            same = a == b
+            return same if rel == '=' else not same
+        d = (a - b)
+        r = d.rational() if hasattr(d, 'rational') else None
+        if r is None:
+            return None
+        return {'<': r < 0, '>': r > 0, '≤': r <= 0, '≥': r >= 0}.get(rel)
+    except Exception:   # noqa: BLE001
+        return None
 
 
 def _side_texts(s, toks):
@@ -162,10 +324,469 @@ def _side_texts(s, toks):
 
 
 def _symbols(node):
+    if isinstance(node, tuple) and node and node[0] == 'exact':
+        return _letters(node[1]) or set()
     try:
         return _sc()._symbols(node)
     except Exception:   # noqa: BLE001
         return {'?'}
+
+
+# (1) a function the question defines in symbols (`f(x) = ...`, one letter, one variable) is a definition, not a condition: each use
+# `f(a)` in the other segments is replaced by the body with the variable replaced by `(a)`, so `If f(x) = 2x + 3, what is f(4)?`
+# becomes a closed computation and `f(q(1)) = -3` a condition on the letters left.
+_DEF = re.compile(r'^\s*([A-Za-z])\s*\(\s*([A-Za-z])\s*\)\s*=\s*(.+?)\s*$')
+
+
+def _substitute_functions(segs):
+    """(definitions {name: (var, body)}, the other segments with every use replaced) or (None, why)."""
+    defs, rest = {}, []
+    for inner in segs:
+        m = _DEF.match(_clean_tex(inner))
+        if m and m.group(1) not in defs and not re.search(r'(?<![A-Za-z\\])' + m.group(1) + r'\s*\(', m.group(3)):
+            defs[m.group(1)] = (m.group(2), m.group(3))
+        else:
+            rest.append(inner)
+    if not defs:
+        return {}, segs
+    out = []
+    for inner in rest:
+        t = inner
+        for _ in range(8):   # nested uses, f(q(1)): at most 8 levels, a bound on work
+            changed = False
+            for name, (var, body) in defs.items():
+                k = re.search(r'(?<![A-Za-z\\])' + name + r'\s*\(', t)
+                if not k:
+                    continue
+                depth, j = 1, k.end()
+                while j < len(t) and depth:
+                    depth += {'(': 1, ')': -1}.get(t[j], 0)
+                    j += 1
+                if depth:
+                    return None, 'an unbalanced use of a defined function'
+                arg = t[k.end():j - 1]
+                if re.search(r'(?<![A-Za-z\\])(?:' + '|'.join(defs) + r')\s*\(', arg):
+                    inner_first = True
+                    for name2, (var2, body2) in defs.items():
+                        k2 = re.search(r'(?<![A-Za-z\\])' + name2 + r'\s*\(([^()]*)\)', arg)
+                        if k2:
+                            new = _put_letter(body2, var2, '(' + k2.group(1) + ')', times=True)
+                            arg = arg[:k2.start()] + '(' + new + ')' + arg[k2.end():]
+                            inner_first = False
+                            break
+                    if not inner_first:
+                        t = t[:k.end()] + arg + t[j - 1:]
+                        changed = True
+                        break
+                new = _put_letter(body, var, '(' + arg + ')', times=True)
+                t = t[:k.start()] + '(' + new + ')' + t[j:]
+                changed = True
+                break
+            if not changed:
+                break
+        out.append(t)
+    return defs, out
+
+
+# (3) a named operation on integers stated in words, read only when the whole question is its request (the grammar of asking around
+# it, nothing else), each from its definition: the remainder of a division, the units digit, the sum of the digits, the inverse modulo
+# m, the least positive integer satisfying a condition in symbols, and the finite questions of enumeration_read (G6). Software knows
+# the value (route `named`: B may close on it; C never acts, the precedence ruling).
+LEAST_BUDGET = 100_000   # positive integers tried for `the least n such that ...`: a bound on work, never reached is a refusal
+_ASK = r'(?:what is|what\'s|find|compute|determine|calculate|evaluate)'
+_INV_RANGE = re.compile(r'(?i)as a residue modulo M|express your answer as an integer from 0 to M|from 0 to M,? inclusive|'
+                        r'between 0 and M|in the range 0 to M')
+
+
+def _integer_value(text, modulus=None):
+    """The exact integer a closed expression names (or its residue modulo `modulus` for a power too large to write), or None."""
+    from tools.igc.exactexpr import NotExact, evaluate
+    t = _clean_tex(text)
+    m = re.fullmatch(r'(\d+)\s*\^\s*\{?\s*(\d+)\s*\}?', t)
+    if m and modulus:
+        return pow(int(m.group(1)), int(m.group(2)), modulus)
+    if m and int(m.group(2)) * len(m.group(1)) > 20000:
+        return None   # a power past 20,000 digits: not written out (a bound on work)
+    if m:
+        return int(m.group(1)) ** int(m.group(2))
+    try:
+        v = evaluate(t)
+    except (NotExact, ArithmeticError, ValueError, OverflowError, RecursionError, KeyError, IndexError, TypeError):
+        return None
+    r = v.rational() if v is not None and hasattr(v, 'rational') else None
+    if r is None or r.denominator != 1:
+        return None
+    return int(r) % modulus if modulus else int(r)
+
+
+def _read_named(first):
+    """QRead('named', expr, value, extra=dict(pred, unique)) for a named operation, or None."""
+    segs, prose = _math_segments(first)
+    p = re.sub(r"[A-Za-z']+", lambda w: w.group() if w.group() == 'M' else w.group().lower(), re.sub(r'\s+', ' ', prose).strip())
+    p = re.sub(r'\s*([?.,])', r'\1', p)
+    ins = [_clean_tex(s[2]) for s in segs]
+    m = re.fullmatch(_ASK + r' the remainder when M is divided by M[?.]?', p)
+    if m and len(ins) == 2:
+        d = _integer_value(ins[1])
+        a = _integer_value(ins[0], d) if d and d > 0 else None
+        if a is None:
+            return None
+        return QRead('named', expr=f'{ins[0]} \\bmod {ins[1]}', value=Fraction(a % d), extra=dict(unique=True))
+    m = re.fullmatch(_ASK + r' the (?:units|ones) digit of M[?.]?', p)
+    if m and len(ins) == 1:
+        a = _integer_value(ins[0], 10)
+        if a is None:
+            return None
+        return QRead('named', expr=f'\\text{{the units digit of }} {ins[0]}', value=Fraction(a % 10), extra=dict(unique=True))
+    m = re.fullmatch(_ASK + r' the sum of the digits of M[?.]?', p)
+    if m and len(ins) == 1:
+        a = _integer_value(ins[0])
+        if a is None:
+            return None
+        return QRead('named', expr=f'\\text{{the sum of the digits of }} {ins[0]}', value=Fraction(sum(map(int, str(abs(a))))),
+                     extra=dict(unique=True))
+    inv = None
+    if len(ins) >= 1:
+        mi = re.fullmatch(r'(\d+)\s*\^\s*\{\s*-\s*1\s*\}\s*\\pmod\s*\{?\s*(\d+)\s*\}?', ins[0])
+        if mi and re.fullmatch(_ASK + r' M[?.,]?(?: ' + r'.*)?', p):
+            inv = (int(mi.group(1)), int(mi.group(2)))
+    m2 = re.fullmatch(_ASK + r' the (?:multiplicative )?inverse of M modulo M[?.,]?(?: .*)?', p)
+    if m2 and len(ins) >= 2:
+        a, n = _integer_value(ins[0]), _integer_value(ins[1])
+        if a is not None and n:
+            inv = (a, n)
+    if inv is not None:
+        a, n = inv
+        rest = re.sub(r'^' + _ASK + r' (?:the (?:multiplicative )?inverse of M modulo M|M)[?.,]?\s*', '', p)
+        ranged = bool(_INV_RANGE.search(rest)) and len(ins) >= 2 and _integer_value(ins[-1]) in (n, n - 1)
+        if rest and not ranged:
+            return None   # other words after the request: they may change what is asked
+        from math import gcd
+        if n < 2 or gcd(a, n) != 1:
+            return None
+        value = pow(a, -1, n)
+        pred = (lambda v: 0 <= v < n and (a * v) % n == 1) if ranged else (lambda v: (a * v) % n == 1)
+        return QRead('named', expr=f'{a}^{{-1}} \\pmod{{{n}}}', value=Fraction(value),
+                     extra=dict(unique=ranged, pred=pred, pred_text=f'{a} \\cdot v \\equiv 1 \\pmod{{{n}}}'))
+    m = re.fullmatch(_ASK + r' the (?:smallest|least) positive integer M (?:such that|for which|so that|that satisfies) M[?.]?', p)
+    if m and len(ins) == 2 and re.fullmatch(r'[A-Za-z]', ins[0]):
+        pred = _integer_condition(ins[1], ins[0])
+        if pred is None:
+            return None
+        for k in range(1, LEAST_BUDGET + 1):
+            if pred(k):
+                return QRead('named', expr=f'\\min\\{{{ins[0]} \\ge 1 : {ins[1]}\\}}', value=Fraction(k), extra=dict(unique=True))
+        return None
+    try:
+        from tools.igc import enumeration_read
+        en = enumeration_read.read(first)
+    except Exception:   # noqa: BLE001
+        en = None
+    if en is not None:
+        return QRead('named', expr=f'{en.form}', value=Fraction(en.value), extra=dict(unique=True))
+    return None
+
+
+def _integer_condition(cond, var):
+    """A predicate on positive integers for a condition in symbols on one letter: a congruence `A \\equiv B \\pmod{m}` or a relation
+    the algebra reader evaluates; None when it does not read."""
+    from tools.igc.mathbackend import symbolic as S
+    t = _clean_tex(cond)
+    m = re.fullmatch(r'(.+?)\\equiv(.+?)\\pmod\s*\{?\s*(\d+)\s*\}?', t)
+    if m:
+        a, b, mod = _parse(m.group(1)), _parse(m.group(2)), int(m.group(3))
+        ea, eb = (_eval(a) if a is not None else None), (_eval(b) if b is not None else None)
+        if ea is None or eb is None or mod < 1 or (_symbols(a) | _symbols(b)) - {var}:
+            return None
+
+        def pred(k):
+            x = S._const(Fraction(k))
+            da, db = S.subs(ea, var, x).as_fraction(), S.subs(eb, var, x).as_fraction()
+            return da is not None and db is not None and da.denominator == db.denominator == 1 and (da - db) % mod == 0
+        return pred
+    c = _relation(t)
+    if not isinstance(c, Cond) or any(n[0] == 'exact' for _, n in c.sides):
+        return None
+    if set().union(*[_symbols(n) for _, n in c.sides]) - {var}:
+        return None
+    exprs = [_eval(n) for _, n in c.sides]
+    if any(e is None for e in exprs):
+        return None
+
+    def pred(k):
+        x = S._const(Fraction(k))
+        vals = []
+        for e in exprs:
+            try:
+                vals.append(S.subs(e, var, x))
+            except Exception:   # noqa: BLE001
+                return False
+        return all(_holds(r, vals[j] - vals[j + 1]) is True for j, r in enumerate(c.rels))
+    return pred
+
+
+# (4) a closed expression in symbols with a function exactexpr evaluates exactly (a logarithm of a power of its base, a root, a power
+# with a rational exponent), asked as a value: the fixed route. Trigonometric functions stay out (degrees or radians: two readings).
+def _read_closed(first):
+    segs, prose = _math_segments(first)
+    if len(segs) != 1:
+        return None
+    for w in re.findall(r"[A-Za-z][A-Za-z']*", prose.replace(' M ', ' ')):
+        if w.lower() not in REQUEST_WORDS:
+            return None
+    t = _clean_tex(segs[0][2])
+    if _TRIG.search(t) or _letters(t) != set():
+        return None
+    from tools.igc.exactexpr import NotExact, evaluate
+    try:
+        v = evaluate(t)
+    except (NotExact, ArithmeticError, ValueError, OverflowError, RecursionError, KeyError, IndexError, TypeError):
+        return None
+    if v is None or (hasattr(v, 'has_pi') and v.has_pi()):
+        return None
+    r = v.rational() if hasattr(v, 'rational') else None
+    return QRead('fixed', expr=t, value=r if r is not None else v)
+
+
+# (5) vectors in coordinates: named vectors defined by a column (`\mathbf{a} = \begin{pmatrix} 1 \\ 1 \\ 1 \end{pmatrix}`), one
+# unknown vector asked (`find the vector $\mathbf{v}$`), conditions that are equations between expressions in +, -, a scalar times a
+# vector, the dot product and the cross product (3 entries). A candidate column is put in and every condition evaluated exactly;
+# the whole answer is certified when every condition is affine in v and the linear map they form has rank equal to v's dimension.
+_PM = re.compile(r'\\begin\{[pbv]?matrix\}(.*?)\\end\{[pbv]?matrix\}', re.S)
+VECTOR_WORDS = frozenset(('vector', 'vectors'))
+
+
+def _column(body):
+    entries = [e.strip() for e in body.split('\\\\')]
+    if any('&' in e for e in entries) or len(entries) < 2:
+        return None
+    vals = []
+    for e in entries:
+        v = _closed(e)
+        q = v.as_fraction() if v is not None else None
+        if q is None:
+            return None
+        vals.append(q)
+    return tuple(vals)
+
+
+class _VecParse:
+    """A small recursive-descent evaluator over vector expressions; values are Fractions or tuples of Fractions."""
+
+    def __init__(self, text, env):
+        self.env = env
+        self.toks = []
+        k = 0
+        t = text
+        while k < len(t):
+            m = _PM.match(t, k)
+            if m:
+                col = _column(m.group(1))
+                if col is None:
+                    raise ValueError('a column that does not read')
+                self.toks.append(('val', col))
+                k = m.end()
+                continue
+            m = re.compile(r'\\mathbf\{([A-Za-z])\}|\\vec\{([A-Za-z])\}').match(t, k)
+            if m:
+                name = m.group(1) or m.group(2)
+                if name not in env:
+                    raise ValueError(f'an unnamed vector {name}')
+                self.toks.append(('val', env[name]))
+                k = m.end()
+                continue
+            m = re.compile(r'\d+(?:\.\d+)?').match(t, k)
+            if m:
+                self.toks.append(('val', Fraction(m.group())))
+                k = m.end()
+                continue
+            m = re.compile(r'\\cdot|\\times|[-+()]').match(t, k)
+            if m:
+                self.toks.append(('op', m.group()))
+                k = m.end()
+                continue
+            if t[k].isspace():
+                k += 1
+                continue
+            raise ValueError(f'a symbol the vector reader does not read: {t[k:k + 12]!r}')
+        self.i = 0
+
+    def parse(self):
+        v = self.expr()
+        if self.i != len(self.toks):
+            raise ValueError('trailing tokens')
+        return v
+
+    def expr(self):
+        sign = 1
+        if self.toks[self.i:self.i + 1] == [('op', '-')]:
+            self.i, sign = self.i + 1, -1
+        v = _vscale(sign, self.term())
+        while self.i < len(self.toks) and self.toks[self.i] in (('op', '+'), ('op', '-')):
+            op = self.toks[self.i][1]
+            self.i += 1
+            w = self.term()
+            v = _vadd(v, w if op == '+' else _vscale(-1, w))
+        return v
+
+    def term(self):
+        v = self.atom()
+        while self.i < len(self.toks):
+            tok = self.toks[self.i]
+            if tok in (('op', '\\cdot'), ('op', '\\times')):
+                self.i += 1
+                v = _vmul(v, self.atom(), tok[1])
+            elif tok[0] == 'val' or tok == ('op', '('):
+                v = _vmul(v, self.atom(), 'juxt')
+            else:
+                break
+        return v
+
+    def atom(self):
+        if self.i >= len(self.toks):
+            raise ValueError('an empty term')
+        tok = self.toks[self.i]
+        self.i += 1
+        if tok == ('op', '('):
+            v = self.expr()
+            if self.i >= len(self.toks) or self.toks[self.i] != ('op', ')'):
+                raise ValueError('an unclosed bracket')
+            self.i += 1
+            return v
+        if tok[0] == 'val':
+            return tok[1]
+        raise ValueError(f'unexpected {tok}')
+
+
+def _vscale(s, v):
+    return tuple(s * x for x in v) if isinstance(v, tuple) else s * v
+
+
+def _vadd(a, b):
+    if isinstance(a, tuple) != isinstance(b, tuple) or (isinstance(a, tuple) and len(a) != len(b)):
+        raise ValueError('a scalar added to a vector')
+    return tuple(x + y for x, y in zip(a, b)) if isinstance(a, tuple) else a + b
+
+
+def _vmul(a, b, op):
+    va, vb = isinstance(a, tuple), isinstance(b, tuple)
+    if va and vb:
+        if len(a) != len(b):
+            raise ValueError('vectors of two sizes')
+        if op == '\\cdot':
+            return sum(x * y for x, y in zip(a, b))
+        if op == '\\times' and len(a) == 3:
+            return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+        raise ValueError('a product of two vectors that is not a dot or a 3-entry cross product')
+    if va or vb:
+        s, v = (b, a) if va else (a, b)
+        return tuple(s * x for x in v)
+    return a * b
+
+
+def _read_vectors(first):
+    segs, prose = _math_segments(first)
+    if '\\mathbf' not in first and '\\vec' not in first:
+        return None
+    for w in re.findall(r"[A-Za-z][A-Za-z']*", prose.replace(' M ', ' ')):
+        if w.lower() not in REQUEST_WORDS and w.lower() not in VECTOR_WORDS:
+            return QRead(None, why=f'a word that may change what is asked: {w.lower()}')
+    env, conds, unknown = {}, [], None
+    for _, _, inner in segs:
+        t = inner.strip().rstrip('.,')
+        m = re.fullmatch(r'\s*\\(?:mathbf|vec)\{([A-Za-z])\}\s*', t)
+        if m:
+            if unknown not in (None, m.group(1)):
+                return QRead(None, why='two vectors asked')
+            unknown = m.group(1) if m.group(1) not in env else unknown
+            continue
+        m = re.fullmatch(r'\s*\\(?:mathbf|vec)\{([A-Za-z])\}\s*=\s*(\\begin\{[pbv]?matrix\}.*?\\end\{[pbv]?matrix\})\s*[,.]?\s*', t, re.S)
+        if m and _column(_PM.match(m.group(2)).group(1)) is not None:
+            env[m.group(1)] = _column(_PM.match(m.group(2)).group(1))
+            continue
+        parts = re.split(r'(?<![<>!\\])=', t)
+        if len(parts) != 2:
+            return QRead(None, why='a vector segment that is neither a definition, the unknown nor one equation')
+        conds.append(Cond(t, ((parts[0].strip(), ('vector', parts[0].strip())), (parts[1].strip(), ('vector', parts[1].strip()))),
+                          ('=',)))
+    if unknown is None or unknown in env or not conds:
+        return QRead(None, why='no unknown vector asked, or no condition on it')
+    return QRead('vectors', unknowns=(unknown,), conditions=tuple(conds), extra=dict(env=env))
+
+
+def _check_vectors(qr, value_text):
+    t = _strip_candidate(value_text) if '\\boxed' in value_text else _clean_tex(value_text)
+    m = _PM.search(t)
+    col = _column(m.group(1)) if m else None
+    if col is None:
+        return Verdict('unknown', 'vectors', None, 'the candidate is not a column of exact entries')
+    var, env = qr.unknowns[0], dict(qr.extra['env'])
+
+    def at(v):
+        e = dict(env, **{var: v})
+        out = []
+        for c in qr.conditions:
+            a = _VecParse(c.sides[0][0], e).parse()
+            b = _VecParse(c.sides[1][0], e).parse()
+            out.append((a, b))
+        return out
+    try:
+        vals = at(col)
+    except (ValueError, ZeroDivisionError) as ex:
+        return Verdict('unknown', 'vectors', None, f'a condition does not evaluate: {ex}')
+    fmt = lambda x: ('\\begin{pmatrix} ' + ' \\\\ '.join(tex_q(y) for y in x) + ' \\end{pmatrix}') if isinstance(x, tuple) else tex_q(x)  # noqa: E731
+    for c, (a, b) in zip(qr.conditions, vals):
+        if a != b:
+            fact = dict(form='condition', condition=c.text, rel='=', left=c.sides[0][0], right=c.sides[1][0], left_value=fmt(a),
+                        right_value=fmt(b), at={f'\\mathbf{{{var}}}': fmt(col)})
+            return Verdict('false', 'vectors', fact, 'a stated condition fails at the candidate')
+    unique = _vector_rank_full(at, len(col))
+    return Verdict('true', 'vectors', dict(form='conditions', conditions=[c.text for c in qr.conditions]),
+                   '' if unique else 'satisfies the conditions; not certified to be the only answer', unique)
+
+
+def tex_q(q):
+    q = Fraction(q)
+    if q.denominator == 1:
+        return str(q.numerator)
+    return ('-' if q < 0 else '') + f'\\frac{{{abs(q.numerator)}}}{{{q.denominator}}}'
+
+
+def _vector_rank_full(at, n):
+    """True when every condition is affine in v and the linear part has rank n (a unique v), computed exactly."""
+    def flat(pairs):
+        out = []
+        for a, b in pairs:
+            d = _vadd(a, _vscale(-1, b))
+            out += list(d) if isinstance(d, tuple) else [d]
+        return out
+    try:
+        f0 = flat(at(tuple(Fraction(0) for _ in range(n))))
+        cols = []
+        for i in range(n):
+            e = tuple(Fraction(1 if j == i else 0) for j in range(n))
+            cols.append([x - y for x, y in zip(flat(at(e)), f0)])
+        for i in range(n):   # affine: f(e_i + e_j) - f(e_i) - f(e_j) + f(0) = 0 for every pair, and f(2 e_i) the same way
+            for j in range(i, n):
+                e = tuple(Fraction((1 if k == i else 0) + (1 if k == j else 0)) for k in range(n))
+                fe = flat(at(e))
+                if any(fe[r] - f0[r] - cols[i][r] - cols[j][r] != 0 for r in range(len(f0))):
+                    return False
+    except (ValueError, ZeroDivisionError):
+        return False
+    rows = [[cols[c][r] for c in range(n)] for r in range(len(f0))]
+    rank = 0
+    for c in range(n):   # exact Gaussian elimination over Q
+        piv = next((r for r in range(rank, len(rows)) if rows[r][c] != 0), None)
+        if piv is None:
+            continue
+        rows[rank], rows[piv] = rows[piv], rows[rank]
+        for r in range(len(rows)):
+            if r != rank and rows[r][c] != 0:
+                f = rows[r][c] / rows[rank][c]
+                rows[r] = [x - f * y for x, y in zip(rows[r], rows[rank])]
+        rank += 1
+    return rank == n
 
 
 def read_question(question):
@@ -192,9 +813,21 @@ def read_question(question):
                 return QRead(None, why='two readings of the computation disagree')
         return QRead('fixed', expr=expr, value=value)
     first = q.split('\n\nPut the final answer')[0]
+    named = _read_named(first)
+    if named is not None:
+        return named
+    closed = _read_closed(first)
+    if closed is not None:
+        return closed
+    vec = _read_vectors(first)
+    if vec is not None:
+        return vec
     segs, prose = _math_segments(first)
     if not segs:
         return QRead(None, why='no symbols')
+    defs, inners = _substitute_functions([s[2] for s in segs])
+    if defs is None:
+        return QRead(None, why=inners)
     words = re.findall(r"[A-Za-z][A-Za-z']*", prose.replace(' M ', ' '))
     restricted = False
     for w in words:
@@ -204,7 +837,7 @@ def read_question(question):
         elif lw not in REQUEST_WORDS:
             return QRead(None, why=f'a word that may change what is asked: {lw}')
     conds, lone, exprs = [], [], []
-    for _, _, inner in segs:
+    for inner in inners:
         c = _relation(inner)
         if isinstance(c, tuple) and c and c[0] == 'refuse':
             return QRead(None, why=c[1])
@@ -220,6 +853,10 @@ def read_question(question):
         else:
             exprs.append(t)
     lw = prose.lower()
+    if not conds and defs and len(exprs) == 1 and not lone:
+        got = _read_closed('$' + exprs[0] + '$')   # `If f(x) = ..., what is f(4)?`: a closed computation once f is put in
+        if got is not None:
+            return got
     if not conds:
         if len(exprs) == 1 and not lone and re.search(r'\b(?:simplify|expand|factor)\b', lw):
             node = _parse(exprs[0])
@@ -365,6 +1002,12 @@ def check(question, value_text, qread=None):
         return Verdict('unknown', None, None, qr.why)
     if qr.kind == 'fixed':
         return _check_fixed(qr, value_text)
+    if qr.kind == 'named':
+        return _check_named(qr, value_text)
+    if qr.kind == 'vectors':
+        return _check_vectors(qr, value_text)
+    if (qr.extra or {}).get('setup'):
+        return _check_conditions(qr, value_text)._replace(route='setup', unique=False)
     if qr.kind == 'identity':
         return _check_identity(qr, value_text)
     return _check_conditions(qr, value_text)
@@ -373,7 +1016,10 @@ def check(question, value_text, qread=None):
 def _check_fixed(qr, value_text):
     t = _strip_candidate(value_text)
     exact = qr.value if isinstance(qr.value, Fraction) else (qr.value.rational() if hasattr(qr.value, 'rational') else None)
-    dec = _decimal_reading(t, exact)
+    near = exact if exact is not None else _approx(qr.value)   # a value that is not rational: 40 places, for the decimal reading
+    dec = _decimal_reading(t, near)
+    if dec is True and exact is None:
+        dec = None   # a decimal is never the exact value of a surd: at most its rounded or cut form
     fact = dict(form='value', expr=qr.expr, stated=t)
     if dec is not True and dec != 'not a decimal':
         if dec is None:
@@ -407,18 +1053,48 @@ def _check_fixed(qr, value_text):
         return Verdict('unknown', 'fixed', None, 'the two values cannot be compared')
     if same:
         return Verdict('true', 'fixed', dict(fact, value=str(want)), '', True)
-    if isinstance(want, Fraction) and want.denominator != 1 and _has_division(qr.expr):
-        r = got.rational()
-        if r is not None and r.denominator == 1 and r in (Fraction(want.numerator // want.denominator), Fraction(int(want))):
-            # the integer quotient (floor or truncation) is the value of the same division read as an integer division: a second
-            # reading of the division sign, so the check gives no verdict (the stored answers: `So the answer is 0.` for -8/-9378403,
-            # written under that reading)
-            return Verdict('unknown', 'fixed', None, 'the integer quotient: the division read as an integer division')
+    r = got.rational() if hasattr(got, 'rational') else None
+    if near is not None and r is not None and r.denominator == 1 and (near.denominator != 1 or exact is None) and \
+            r in (Fraction(near.numerator // near.denominator), Fraction(int(near))):
+        # the integer part (floor or truncation) of a value that is not an integer: the value read as an integer division, or its
+        # integer part written for it; unknown, not false (the developer's ruling, 2026-11-26; the stored answers: `So the answer is 0.`
+        # for -8/-9378403)
+        return Verdict('unknown', 'fixed', None, 'the integer part of the value: unknown, not false')
     return Verdict('false', 'fixed', fact, 'the stated value is not the computation\'s value')
+
+
+def _approx(value):
+    """A Fraction within 10^-40 of an exactexpr Value that is not rational, or None."""
+    try:
+        lo, hi = value.interval(50)   # exactexpr's own enclosure of the value (Value.interval)
+        return (Fraction(lo) + Fraction(hi)) / 2
+    except Exception:   # noqa: BLE001
+        return None
 
 
 def _has_division(expr):
     return bool(re.search(r'/|÷|\\div|\\frac', expr or ''))
+
+
+def _check_named(qr, value_text):
+    """A named operation's value (route `named`): equality with software's value, or, when the answer is any integer with a property
+    (an inverse modulo m with no range stated), the property itself."""
+    pred = (qr.extra or {}).get('pred')
+    unique = bool((qr.extra or {}).get('unique'))
+    t = _strip_candidate(value_text)
+    fact = dict(form='value', expr=qr.expr, stated=t)
+    if not re.fullmatch(r'-?\d+', t.replace(',', '') if re.fullmatch(r'-?\d{1,3}(?:,\d{3})+', t) else t):
+        v = _check_fixed(qr._replace(kind='fixed'), value_text)
+        return v._replace(route='named', unique=v.unique and unique)
+    n = int(t.replace(',', ''))
+    if pred is not None:
+        if pred(n):
+            return Verdict('true', 'named', dict(fact, value=str(qr.value)), '' if unique else 'one value with the property', unique)
+        return Verdict('false', 'named', dict(fact, form='property', property=(qr.extra or {}).get('pred_text', '')),
+                       'the stated value does not have the property asked')
+    if Fraction(n) == qr.value:
+        return Verdict('true', 'named', dict(fact, value=str(qr.value)), '', unique)
+    return Verdict('false', 'named', fact, 'the stated value is not the operation\'s value')
 
 
 def _check_identity(qr, value_text):
@@ -499,6 +1175,14 @@ def _check_conditions(qr, value_text):
     worst = None
     for pt in points:
         for c in qr.conditions:
+            if any(node[0] == 'exact' for _, node in c.sides):
+                got = _exact_condition(c, pt)
+                if got is None:
+                    worst = worst or 'a side not evaluated exactly at the candidate'
+                    continue
+                if got is not True:
+                    return got
+                continue
             evs = []
             for text, node in c.sides:
                 e = _eval(node)
@@ -659,6 +1343,51 @@ def stated(line, qr, before=''):
     if re.search(r'[A-Za-z]', re.sub(r'\\(?:frac|sqrt|pi|pm|cdot|times|left|right|dfrac|tfrac)', '', v)):
         return None, 'the value holds a letter or a word'
     return v, None
+
+
+# --wrong-path check (the developer, 2026-11-26: "as if the model itself thought it was wrong"): the opening of a check, taken from
+# how the model opened one earlier in the same answer. Strict: a line that starts (after a list mark or bold) with the first person or
+# `let's` and a verb of checking, or with the bare word and a colon. What is taken is the opener alone, the model's own characters.
+_OPENER = re.compile(r"^\s*((?:[-*]\s+)?(?:\*\*)?(?:(?:let me|let's|let us)\s+(?:double[- ]check|check|verify|re-?check)\b:?"
+                     r"|(?:check|verify|verification|checking|double[- ]check)(?:\*\*)?\s*:(?:\*\*)?))", re.I)
+
+
+def check_opener(line):
+    """The opener of a check the model wrote at the start of `line` (`Let me check:`, `Check:`, `**Verification:**`), or None."""
+    m = _OPENER.match(line or '')
+    if not m:
+        return None
+    return m.group(1).strip()
+
+
+def check_line(v, value_text='', opener=None):
+    """--wrong-path check: the line software steers after the step back: the opener (the model's own, or none) and the failing
+    condition's side that holds the unknown, with the candidate put in, `=` its value (`$2\\cdot (3) + 3 = 9$`). The model then writes
+    on and draws the conclusion itself. None when there is no such side (a domain failure, an identity, a vector, a fixed value)."""
+    f = v.fact or {}
+    if f.get('form') != 'condition' or not f.get('at') or len(f['at']) != 1:
+        return None
+    var, at = next(iter(f['at'].items()))
+    if not re.fullmatch(r'[A-Za-z]', var):
+        return None
+    for side, val in ((f['left'], f['left_value']), (f['right'], f['right_value'])):
+        if _letters(side) and var in _letters(side):
+            body = f'${_put_letter(side, var, "(" + at + ")", times=True)} = {val}$'
+            return (opener + ' ' if opener else '') + body
+    return None
+
+
+def read_setup(lines, var):
+    """Conditions read from the model's own setup lines (the equations it wrote for the question), for one unknown: a QRead whose
+    verdicts are reported with the route `setup`, never certified whole, so they never close the thinking (AGENTS.md, "A check against
+    the model's own setup is not a check against the question"). The interface only: the pilot's thinking text is what will use it."""
+    conds = []
+    for ln in lines:
+        c = _relation(ln)
+        if not isinstance(c, Cond):
+            return QRead(None, why='a setup line the reader does not read')
+        conds.append(c)
+    return QRead('conditions', unknowns=(var,), conditions=tuple(conds), asks='value', restricted=True, extra=dict(setup=True))
 
 
 def fact_line(v, value_text=''):

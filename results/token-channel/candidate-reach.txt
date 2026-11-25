@@ -3,17 +3,47 @@ model ran. Development rows: they find faults and describe; they set no rule. A 
 gain. Every count names its distinct questions and families; sources are never pooled.
 
 (ii) CENSUS: the 100 sampled MATH-500 questions (levels 1-4; 100 on record here), and the 5 stored level-5 apart
-  question read: fixed 1, conditions 4, identity 1, not read 94
-  gold: true 5 (certified the whole answer 4), false 0, unknown 95
-  census wrong candidates (200 on 100 questions): false 9, true 1, unknown 190; facts rechecked by sympy: Counter({'True': 7, 'None': 2})
+  question read, by kind: not read 90; conditions + exact sides 3; conditions 3; identity 1; fixed 1; conditions + functions 1; vectors 1
+  gold: true 9 (certified the whole answer 6), false 0, unknown 91
+  census wrong candidates (200 on 100 questions): false 13, true 1, unknown 186; facts rechecked by sympy: Counter({'True': 11, 'None': 2})
   WRONG VERDICTS (gold called false, or a census wrong candidate certified the whole answer): 0 []
   a census wrong candidate that satisfies the conditions, not certified the whole answer (a partial list; B never acts on it): 1 ['stdmath-5b1d584c']
   census V = yes after a modelling step (7): read here 0
-  against the census V = yes (26): the checker reads and passes the gold on 4: stdmath-1c084e43 (identity), stdmath-5b1d584c (conditions), stdmath-a4a92af3 (conditions), stdmath-bdd43ed0 (conditions)
-  the gap (V = yes the checker does not read), by kind: conditions stated in words (a story, or a named object: a sequence, divisors, digits, consecutive integers, a sphere, a circle, a modular inverse) 11; a function or an operation outside the reader class (f(x), log, an exponent or a root holding the unknown) 5; vectors and matrices 3; symbols that are not letters, or subscripts (a sequence a_n) 2; the quantity asked is an expression of the unknown, not the unknown 1
-  read outside V = yes: 1 stdmath-73f279c3 (fixed, V by-solving, gold true)
-  why a question is not read: a word that may change what is asked 58; no symbols 27; a word or a construct with two readings inside the condition 3; no condition in symbols 2; a symbolic expression beside the conditions that is neither an unknown nor a condition 2; a side outside the reader's class (exponent not read) 1; a symbol that is not one letter (a subscript, a function) 1
+  against the census V = yes (26): the checker reads and passes the gold on 8: stdmath-1c084e43 (identity), stdmath-44174d8b (conditions + exact sides), stdmath-5b1d584c (conditions), stdmath-8ee8640f (conditions + functions), stdmath-a4a92af3 (conditions), stdmath-bdd43ed0 (conditions), stdmath-fdc8aba1 (vectors), stdmath-fee18d5e (conditions + exact sides)
+  V = yes read but the gold not passed: 
+  the gap (V = yes the checker does not read), by kind: conditions stated in words (a story, or a named object: a sequence, divisors, digits, consecutive integers, a sphere, a circle, a modular inverse) 11; symbols that are not letters, or subscripts (a sequence a_n) 2; vectors and matrices 2; a function or an operation outside the reader class (f(x), log, an exponent or a root holding the unknown) 2; the quantity asked is an expression of the unknown, not the unknown 1
+  read outside V = yes: 2 stdmath-73f279c3 (fixed, V by-solving, gold true), stdmath-9c03abed (conditions, V by-solving, gold unknown)
+  why a question is not read: a word that may change what is asked 57; no symbols 27; no condition in symbols 3; a word or a construct with two readings inside the condition 2; a symbolic expression beside the conditions that is neither an unknown nor a condition 1
   the stored level-5 questions apart (5): stdmath-370853d3 None gold unknown, stdmath-45fa3ef2 None gold unknown, stdmath-97b18f58 None gold unknown, stdmath-e3263989 None gold unknown, stdmath-fbf10ed4 None gold unknown
+
+(iii) HELD-OUT: 100 MATH-500 questions (levels 1-4, not in the census; fixed by scripts/pc/heldout_1126.py before any was read; no rule written from them; read once here)
+  questions read: 10; by kind: fixed 4; conditions + exact sides 2; conditions 2; named: enumeration 1; named: units digit 1
+  gold: true 9 (whole answer 7), false 0 (a stop: []), unknown 91
+  gold verdict by kind: conditions + exact sides true 1; conditions + exact sides unknown 1; conditions true 2; fixed true 4; named: enumeration true 1; named: units digit true 1
+  perturbed candidates (166): false 12, true 0 (certified whole 0: a stop), unknown 154; facts of the false ones rechecked by sympy: {'None': 6, 'True': 6}
+  why a question is not read: a word that may change what is asked 61; no symbols 21; a symbolic expression beside the conditions that is neither an unknown nor a condition 4; no condition in symbols 3; the conditions hold letters other than the unknown asked 1
+
+(iv) --system-route on the stored answers (where each act would land; a replay, never a gain)
+== token-channel: 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer; answers 144
+  (a) answered at once: (80, 13, 3) (answers, questions, families); right before 66, wrong before 14; tokens the stored answers spent 1209915; the value against the gold by sympy: equal 80, not equal or not read 0 []
+  (b) a verified value written: alone (26, 10, 4), of them wrong before 5; tokens after the verified line (estimated by the character share) 160892; within the system mode (questions (a) does not answer) (1, 1, 1), tokens 7613
+  (c) a final answer proved false: alone (7, 5, 3); within the system mode (no (a), no (b)) (1, 1, 1); its facts rechecked by sympy: {'True': 7}
+== frozen10: 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4; answers 96
+  (a) answered at once: (90, 45, 3) (answers, questions, families); right before 84, wrong before 6; tokens the stored answers spent 834741; the value against the gold by sympy: equal 90, not equal or not read 0 []
+  (b) a verified value written: alone (45, 31, 4), of them wrong before 3; tokens after the verified line (estimated by the character share) 319180; within the system mode (questions (a) does not answer) (3, 2, 1), tokens 23738
+  (c) a final answer proved false: alone (2, 2, 2); within the system mode (no (a), no (b)) (0, 0, 0); its facts rechecked by sympy: {'True': 2}
+== stage3-forks: 4B NVFP4 W4A8 · llama.cpp · prefix PC layer (miss1/a), continuation Colab L4; answers 92
+  (a) answered at once: (44, 6, 2) (answers, questions, families); right before 24, wrong before 20; tokens the stored answers spent 834541; the value against the gold by sympy: equal 44, not equal or not read 0 []
+  (b) a verified value written: alone (12, 2, 1), of them wrong before 8; tokens after the verified line (estimated by the character share) 204783; within the system mode (questions (a) does not answer) (0, 0, 0), tokens 0
+  (c) a final answer proved false: alone (12, 4, 3); within the system mode (no (a), no (b)) (3, 1, 1); its facts rechecked by sympy: {'True': 12}
+== l4-smoke-2026-11-25: 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4; answers 10
+  (a) answered at once: (10, 6, 3) (answers, questions, families); right before 8, wrong before 2; tokens the stored answers spent 111707; the value against the gold by sympy: equal 10, not equal or not read 0 []
+  (b) a verified value written: alone (5, 4, 2), of them wrong before 1; tokens after the verified line (estimated by the character share) 33174; within the system mode (questions (a) does not answer) (0, 0, 0), tokens 0
+  (c) a final answer proved false: alone (0, 0, 0); within the system mode (no (a), no (b)) (0, 0, 0); its facts rechecked by sympy: {}
+== l4-session2: 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4; answers 11
+  (a) answered at once: (11, 6, 3) (answers, questions, families); right before 9, wrong before 2; tokens the stored answers spent 107339; the value against the gold by sympy: equal 11, not equal or not read 0 []
+  (b) a verified value written: alone (2, 1, 1), of them wrong before 0; tokens after the verified line (estimated by the character share) 10906; within the system mode (questions (a) does not answer) (0, 0, 0), tokens 0
+  (c) a final answer proved false: alone (0, 0, 0); within the system mode (no (a), no (b)) (0, 0, 0); its facts rechecked by sympy: {}
 
 (i) STORED ANSWERS
 == token-channel: 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer
@@ -26,10 +56,10 @@ gain. Every count names its distinct questions and families; sources are never p
   facts of false candidates rechecked by sympy: {'True': 1}
   final answer verdicts (right?, verdict): (False, 'false'): 7, (False, 'unknown'): 22, (True, 'true'): 79, (True, 'unknown'): 36
   right answers whose final value the checker calls false (a stop, read each): 0 []
-  right answers 115 (23 q): B would act on 21 (9 q, 4 fam); C on a false candidate 0 (0 q, 0 fam); C on a D8 line 1 (1 q, 1 fam)
-  wrong answers 29 (15 q): B would act on 5 (3 q, 1 fam); C on a false candidate 1 (1 q, 1 fam); C on a D8 line 1 (1 q, 1 fam)
+  right answers 115 (23 q): B would act on 21 (9 q, 4 fam); C on a false candidate 0 (0 q, 0 fam) [a false fixed-computation candidate, left to the steered value: 0 (0 q)]; C on a false line with no number fixed 0 (0 q, 0 fam); D8 steers the number (not C) 1 (1 q, 1 fam)
+  wrong answers 29 (15 q): B would act on 5 (3 q, 1 fam); C on a false candidate 0 (0 q, 0 fam) [a false fixed-computation candidate, left to the steered value: 1 (1 q)]; C on a false line with no number fixed 1 (1 q, 1 fam); D8 steers the number (not C) 1 (1 q, 1 fam)
   reach of B on the wrong answers: a verified right candidate in the thinking, then a loop close 5 / no loop close 0: token-channel:dev1/b:dm_div_big-2783#1, token-channel:miss1/a:dm_div_big-5070#0, token-channel:miss1/a:dm_div_big-2783#1, token-channel:miss1/a:dm_div_big-5070#1, token-channel:miss1/b:dm_div_big-4138#0
-  reach of C on the wrong answers (a stated candidate proved false): 1 token-channel:miss1/b:dm_div_big-9991#0
+  reach of C on the wrong answers (since the precedence ruling: a false candidate software cannot name right, or a false line with no number fixed): 1 token-channel:miss1/a:dm_mixed_longer-9951#1
 
 == frozen10: 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4
   answers 96 (48 questions, 4 families); right 90, wrong 6
@@ -41,10 +71,10 @@ gain. Every count names its distinct questions and families; sources are never p
   facts of false candidates rechecked by sympy: {}
   final answer verdicts (right?, verdict): (False, 'false'): 2, (False, 'unknown'): 1, (False, None): 3, (True, 'true'): 89, (True, 'unknown'): 1
   right answers whose final value the checker calls false (a stop, read each): 0 []
-  right answers 90 (47 q): B would act on 42 (30 q, 4 fam); C on a false candidate 0 (0 q, 0 fam); C on a D8 line 1 (1 q, 1 fam)
-  wrong answers 6 (5 q): B would act on 3 (2 q, 1 fam); C on a false candidate 0 (0 q, 0 fam); C on a D8 line 0 (0 q, 0 fam)
+  right answers 90 (47 q): B would act on 42 (30 q, 4 fam); C on a false candidate 0 (0 q, 0 fam) [a false fixed-computation candidate, left to the steered value: 0 (0 q)]; C on a false line with no number fixed 1 (1 q, 1 fam); D8 steers the number (not C) 1 (1 q, 1 fam)
+  wrong answers 6 (5 q): B would act on 3 (2 q, 1 fam); C on a false candidate 0 (0 q, 0 fam) [a false fixed-computation candidate, left to the steered value: 0 (0 q)]; C on a false line with no number fixed 0 (0 q, 0 fam); D8 steers the number (not C) 0 (0 q, 0 fam)
   reach of B on the wrong answers: a verified right candidate in the thinking, then a loop close 3 / no loop close 0: frozen10:a3:dm_div_big-565#0, frozen10:a3:dm_div_big-565#1, frozen10:a3:dm_div_big-9520#1
-  reach of C on the wrong answers (a stated candidate proved false): 0 
+  reach of C on the wrong answers (since the precedence ruling: a false candidate software cannot name right, or a false line with no number fixed): 0 
 
 == stage3-forks: 4B NVFP4 W4A8 · llama.cpp · prefix PC layer (miss1/a), continuation Colab L4
   answers 92 (11 questions, 5 families); right 44, wrong 48
@@ -56,10 +86,10 @@ gain. Every count names its distinct questions and families; sources are never p
   facts of false candidates rechecked by sympy: {}
   final answer verdicts (right?, verdict): (False, 'false'): 12, (False, 'unknown'): 33, (False, None): 3, (True, 'true'): 19, (True, 'unknown'): 25
   right answers whose final value the checker calls false (a stop, read each): 0 []
-  right answers 44 (10 q): B would act on 4 (2 q, 1 fam); C on a false candidate 0 (0 q, 0 fam); C on a D8 line 4 (1 q, 1 fam)
-  wrong answers 48 (11 q): B would act on 8 (2 q, 1 fam); C on a false candidate 0 (0 q, 0 fam); C on a D8 line 4 (1 q, 1 fam)
+  right answers 44 (10 q): B would act on 4 (2 q, 1 fam); C on a false candidate 0 (0 q, 0 fam) [a false fixed-computation candidate, left to the steered value: 0 (0 q)]; C on a false line with no number fixed 4 (1 q, 1 fam); D8 steers the number (not C) 4 (1 q, 1 fam)
+  wrong answers 48 (11 q): B would act on 8 (2 q, 1 fam); C on a false candidate 0 (0 q, 0 fam) [a false fixed-computation candidate, left to the steered value: 0 (0 q)]; C on a false line with no number fixed 4 (1 q, 1 fam); D8 steers the number (not C) 4 (1 q, 1 fam)
   reach of B on the wrong answers: a verified right candidate in the thinking, then a loop close 0 / no loop close 8: stage3-forks:fork3c_base:miss1_a__dm_div_big-5070#0__lt#0, stage3-forks:fork3c_base:miss1_a__dm_div_big-5070#0__lt#1, stage3-forks:fork3c_base:miss1_a__dm_div_big-2783#1__lt#0, stage3-forks:fork3c_base:miss1_a__dm_div_big-2783#1__lt#1, stage3-forks:fork3c_treat:miss1_a__dm_div_big-5070#0__lt#0, stage3-forks:fork3c_treat:miss1_a__dm_div_big-5070#0__lt#1, stage3-forks:fork3c_treat:miss1_a__dm_div_big-2783#1__lt#1, stage3-forks:fork3c_treat:miss1_a__dm_div_big-5070#1__lt#0
-  reach of C on the wrong answers (a stated candidate proved false): 0 
+  reach of C on the wrong answers (since the precedence ruling: a false candidate software cannot name right, or a false line with no number fixed): 4 stage3-forks:fork3b_base:miss1_a__dm_mixed_longer-9951#1#0, stage3-forks:fork3b_base:miss1_a__dm_mixed_longer-9951#1#1, stage3-forks:fork3b_treat:miss1_a__dm_mixed_longer-9951#1#0, stage3-forks:fork3b_treat:miss1_a__dm_mixed_longer-9951#1#1
 
 == l4-smoke-2026-11-25: 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4
   answers 10 (6 questions, 3 families); right 8, wrong 2
@@ -71,10 +101,10 @@ gain. Every count names its distinct questions and families; sources are never p
   facts of false candidates rechecked by sympy: {}
   final answer verdicts (right?, verdict): (False, 'unknown'): 1, (False, None): 1, (True, 'true'): 6, (True, 'unknown'): 2
   right answers whose final value the checker calls false (a stop, read each): 0 []
-  right answers 8 (6 q): B would act on 4 (3 q, 2 fam); C on a false candidate 0 (0 q, 0 fam); C on a D8 line 0 (0 q, 0 fam)
-  wrong answers 2 (2 q): B would act on 1 (1 q, 1 fam); C on a false candidate 0 (0 q, 0 fam); C on a D8 line 0 (0 q, 0 fam)
+  right answers 8 (6 q): B would act on 4 (3 q, 2 fam); C on a false candidate 0 (0 q, 0 fam) [a false fixed-computation candidate, left to the steered value: 0 (0 q)]; C on a false line with no number fixed 0 (0 q, 0 fam); D8 steers the number (not C) 0 (0 q, 0 fam)
+  wrong answers 2 (2 q): B would act on 1 (1 q, 1 fam); C on a false candidate 0 (0 q, 0 fam) [a false fixed-computation candidate, left to the steered value: 0 (0 q)]; C on a false line with no number fixed 0 (0 q, 0 fam); D8 steers the number (not C) 0 (0 q, 0 fam)
   reach of B on the wrong answers: a verified right candidate in the thinking, then a loop close 1 / no loop close 0: l4-smoke-2026-11-25:s2:dm_div_big-535#0
-  reach of C on the wrong answers (a stated candidate proved false): 0 
+  reach of C on the wrong answers (since the precedence ruling: a false candidate software cannot name right, or a false line with no number fixed): 0 
 
 == l4-session2: 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4
   answers 11 (6 questions, 3 families); right 9, wrong 2
@@ -86,8 +116,8 @@ gain. Every count names its distinct questions and families; sources are never p
   facts of false candidates rechecked by sympy: {}
   final answer verdicts (right?, verdict): (False, 'unknown'): 2, (True, 'true'): 7, (True, 'unknown'): 2
   right answers whose final value the checker calls false (a stop, read each): 0 []
-  right answers 9 (5 q): B would act on 2 (1 q, 1 fam); C on a false candidate 0 (0 q, 0 fam); C on a D8 line 0 (0 q, 0 fam)
-  wrong answers 2 (1 q): B would act on 0 (0 q, 0 fam); C on a false candidate 0 (0 q, 0 fam); C on a D8 line 0 (0 q, 0 fam)
+  right answers 9 (5 q): B would act on 2 (1 q, 1 fam); C on a false candidate 0 (0 q, 0 fam) [a false fixed-computation candidate, left to the steered value: 0 (0 q)]; C on a false line with no number fixed 0 (0 q, 0 fam); D8 steers the number (not C) 0 (0 q, 0 fam)
+  wrong answers 2 (1 q): B would act on 0 (0 q, 0 fam); C on a false candidate 0 (0 q, 0 fam) [a false fixed-computation candidate, left to the steered value: 0 (0 q)]; C on a false line with no number fixed 0 (0 q, 0 fam); D8 steers the number (not C) 0 (0 q, 0 fam)
   reach of B on the wrong answers: a verified right candidate in the thinking, then a loop close 0 / no loop close 0: 
-  reach of C on the wrong answers (a stated candidate proved false): 0 
+  reach of C on the wrong answers (since the precedence ruling: a false candidate software cannot name right, or a false line with no number fixed): 0 
 

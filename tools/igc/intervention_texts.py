@@ -107,6 +107,7 @@ ENTRIES = (
     Entry('output_block', tir4b.output_block('12'), 'thinking', ('--execute',), TOOL, 'tir4b.output_block'),
     Entry('TOOL_TURN', tir4b.TOOL_TURN.format('12'), 'tool turn', ('--native-tool',), TOOL, 'tir4b.TOOL_TURN'),
     Entry('NOTHING', tir4b.NOTHING, 'thinking', ('--execute',), TOOL, 'tir4b.NOTHING'),
+    Entry('NOTHING_PLAIN', tir4b.NOTHING_PLAIN, 'thinking', ('--sandbox-available',), TOOL, 'tir4b.NOTHING_PLAIN'),
     Entry('SPENT', tir4b.SPENT, 'thinking', ('--execute',), TOOL, 'tir4b.SPENT'),
     Entry('TOO_LONG', tir4b.TOO_LONG, 'thinking', ('--execute',), TOOL, 'tir4b.TOO_LONG'),
     Entry('NO_CODE', tir4b.NO_CODE, 'tool turn', ('--native-tool',), TOOL, 'tir4b.NO_CODE'),
@@ -127,6 +128,7 @@ NOT_STREAM_TEXT = {
     'mip_planner._MUL': 'a regular-expression fragment (a multiplication sign), read, never written',
     'mip_planner._AT': 'a regular-expression fragment (where a step starts), read, never written',
     'letters._W': 'a regular-expression fragment (a word), read, never written',
+    'candidate_check._ASK': 'a regular-expression fragment (the words of a request in a question), read, never written',
 }
 
 # The modules whose module-level string constants the completeness test scans.

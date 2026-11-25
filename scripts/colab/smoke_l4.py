@@ -60,10 +60,12 @@ STACK = ('--inline-calc --mathbackend --inline-plain --inline-style general --no
 GATE_FLAGS = ('--stream-act', '--unified-detect', '--glued-equals', '--closing-line', '--two-evaluators', '--two-evaluators strict',
               '--relation-put', '--suppress-wrong', '--factor-fact', '--loop-trim', '--verified-close',
               '--loop-onset', '--sandbox-gate', '--exact-score',   # the last three merged after the gate was written (2026-11-25)
-              # the developer's rulings of 2026-11-26, B and C (each value of --wrong-path alone; `reason` in the all-together set)
-              '--verified-candidate-close', '--wrong-path silent', '--wrong-path fact', '--wrong-path reason')
+              # the developer's rulings of 2026-11-26, B and C (each value of --wrong-path alone; `check`, the General Style's
+              # candidate, in the all-together set)
+              '--verified-candidate-close', '--wrong-path silent', '--wrong-path check', '--wrong-path fact', '--wrong-path sentence',
+              '--system-route')   # the developer's ruling of 2026-11-26: software answers what it can at once
 # flags with several values that exclude each other in one run: only the last listed value goes into the all-together set
-ONE_OF = {'--two-evaluators': '--two-evaluators strict', '--wrong-path': '--wrong-path reason'}
+ONE_OF = {'--two-evaluators': '--two-evaluators strict', '--wrong-path': '--wrong-path check'}
 # Colab session 3's MATH pilot (docs/plans/2026-11-26-colab-session3-plan.md; scripts/colab/run_sandbox_available.sh CHANNEL=1):
 # each arm is the record-only channel plus the arm's own flags, not the stack, so the gate runs each as a set of its own
 # (gate_flag_sets) with the pilot's signals on (integration_gate.py). The arms that run model code (`tool`: --sandbox-available tool,
@@ -196,7 +198,7 @@ def signals_env():
 def gate_flag_sets(env=None):
     """[(name, tir4b flags)] the integration gate runs: the stack (tir4b_flags()), the stack plus each GATE_FLAGS entry alone, and the
     stack plus all of them together (a flag with several values once, ONE_OF: `--two-evaluators strict`, the stricter of its two
-    policies; `--wrong-path reason`, the variant that writes the most)."""
+    policies; `--wrong-path check`, the General Style's candidate)."""
     base = tir4b_flags(env)
     sets = [('base', base)]
     for extra in GATE_FLAGS:

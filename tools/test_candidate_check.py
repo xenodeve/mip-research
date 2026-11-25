@@ -223,7 +223,7 @@ class Refusals(unittest.TestCase):
         self.assertEqual(cc.check('What is 6/2(1+2)?', '9').status, 'unknown')
 
     def test_functions_and_other_letters(self):
-        for q in ('Let $f(x) = x - 3$. If $f(b) = -3$, what is $b$?', 'If $x + y = 10$, what is $x$?',
+        for q in ('Let $f(x) = x - 3$. If $g(b) = -3$, what is $b$?', 'If $x + y = 10$, what is $x$?',
                   'Evaluate $\\log_264$.', 'If $\\sin x = 1$, what is $x$?'):
             self.assertEqual(cc.check(q, '0').status, 'unknown', q)
 

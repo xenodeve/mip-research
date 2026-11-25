@@ -159,6 +159,16 @@ def thinking_of(text):
     return (text, '') if k < 0 else (text[:k], text[k + len('</think>'):])
 
 
+def _dec(v):
+    from tools.igc.stream_readers import _decomposition
+    return _decomposition(v)
+
+
+def _rej(line):
+    from tools.igc.candidate_check import _REJECT
+    return _REJECT.search(line) is not None
+
+
 def d8_lines(question, thinking, events):
     """D8's acting lines in the thinking (asserted, false, the slip changes what follows), with the ledger of established numbers."""
     from tools.igc import closed_equation as ce
@@ -177,7 +187,12 @@ def d8_lines(question, thinking, events):
                 vs = []
             for v in vs:
                 if v.status == 'false' and ce.changes_conclusion(v):
-                    out.append(dict(line=i, form=v.form, unit=v.unit.strip()[:160]))
+                    out.append(dict(line=i, form=v.form, unit=v.unit.strip()[:160], who='d8'))
+                elif v.status == 'false' and v.step_back is None and _dec(v) and not _rej(ln) and \
+                        not any(n is not None and n.role == 'remainder' for n in v.numbers):
+                    # --wrong-path's lines since the precedence ruling (2026-11-26): false, no number fixed, no remainder
+                    from tools.igc.stream_readers import line_fact
+                    out.append(dict(line=i, form=v.form, unit=v.unit.strip()[:160], who='c', fact=line_fact(v.unit)))
             try:
                 ledger.feed(ln, vs)
             except Exception:   # noqa: BLE001
@@ -191,6 +206,51 @@ def d8_lines(question, thinking, events):
         if ln.strip():
             prev = ln
     return out
+
+
+def CR_sp_gold(value, gold):
+    """The value read_exact gives, checked against the gold by sympy (an evaluator the route does not use)."""
+    import sympy as sp
+    gv = gold_values(gold)
+    if not gv or len(gv) != 1:
+        return None
+    try:
+        if hasattr(value, 'numerator'):
+            sv = sp.Rational(value.numerator, value.denominator)
+        else:   # an exactexpr Value (a surd): its LaTeX spelling, read by sympy
+            from tools.igc.exactexpr import spell
+            sv = to_sympy(spell(value))
+    except Exception:   # noqa: BLE001
+        sv = None
+    return sp_equal(sv, gv[0])
+
+
+def report_route(done, say):
+    """--system-route's reach on the stored answers, per source (never pooled): distinct questions and families, the tokens the stored
+    answers spent that the route would have saved, every value checked again by sympy."""
+    say('(iv) --system-route on the stored answers (where each act would land; a replay, never a gain)')
+    for src in sources():
+        rs = [r for r in done.values() if r['source'] == src and 'route_a' in r]
+        if not rs:
+            continue
+        q = lambda xs: (len(xs), len({x['qid'] for x in xs}), len({x['family'] for x in xs}))   # noqa: E731
+        a = [r for r in rs if r['route_a']]
+        a_bad = [r['key'] for r in a if r['route_a']['gold_equal'] is not True]
+        b_all = [r for r in rs if r['b_chars'] is not None]
+        b_sys = [r for r in b_all if not r['route_a']]
+        saved_b = lambda xs: sum(round(r['tokens'] * max(0, r['chars'] - r['b_chars']) / max(r['chars'], 1)) for r in xs)   # noqa: E731
+        c_all = [r for r in rs if (r['final'] or {}).get('status') == 'false']
+        c_sys = [r for r in c_all if not r['route_a'] and r['b_chars'] is None]
+        say(f'== {src}: {rs[0].get("build")}; answers {len(rs)}')
+        say(f'  (a) answered at once: {q(a)} (answers, questions, families); right before {sum(r["right"] for r in a)}, wrong before '
+            f'{sum(not r["right"] for r in a)}; tokens the stored answers spent {sum(r["tokens"] for r in a)}; the value against the '
+            f'gold by sympy: equal {sum(1 for r in a if r["route_a"]["gold_equal"] is True)}, not equal or not read {len(a_bad)} {a_bad}')
+        say(f'  (b) a verified value written: alone {q(b_all)}, of them wrong before {sum(not r["right"] for r in b_all)}; tokens after '
+            f'the verified line (estimated by the character share) {saved_b(b_all)}; within the system mode (questions (a) does not '
+            f'answer) {q(b_sys)}, tokens {saved_b(b_sys)}')
+        say(f'  (c) a final answer proved false: alone {q(c_all)}; within the system mode (no (a), no (b)) {q(c_sys)}; its facts '
+            f'rechecked by sympy: {dict(Counter(str((r["final"] or {}).get("fact_recheck")) for r in c_all))}')
+    say('')
 
 
 def read_answer(a):
@@ -226,9 +286,28 @@ def read_answer(a):
         if ver.status == 'false':
             final['fact_recheck'] = recheck_fact(q, ver, fin)
     loop_close = any(e.get('kind') == 'loop close' for e in a['events'])
+    # --system-route's three acts (2026-11-26), where each would land: (a) the question answered at once; (b) the first verified
+    # candidate's value written (the characters of the answer after its line, to estimate the tokens saved); (c) a final answer
+    # proved false sent back
+    route_a = None
+    if q:
+        from tools.igc.question_read import read_exact
+        got = read_exact(q)
+        if got is not None and qr.kind == 'fixed' and qr.expr == got[0]:
+            from fractions import Fraction
+            from tools.igc.mathexpr import spelled
+            from tools.igc.second_eval import confirm
+            # the route writes only what the second evaluator reads and agrees with (2026-11-26, the withdrawn-items review)
+            second = confirm(got[0], spelled(got[1]))[0] if isinstance(got[1], Fraction) else 'not read'
+            if second == 'agree':
+                route_a = dict(value=str(got[1]), gold_equal=CR_sp_gold(got[1], a['gold']))
+    b_at = next((c for c in cands if c['status'] == 'true' and c['unique']), None)
+    lines = thinking.split('\n')
+    b_chars = len('\n'.join(lines[:b_at['line'] + 1])) if b_at else None
     return dict(key=a['key'], source=a['source'], qid=a['qid'], family=a['family'], right=a['right'], kind=qr.kind, why=qr.why,
                 cands=cands, refusals=dict(refusals), final=final, loop_close=loop_close,
-                d8=d8_lines(q, thinking, a['events']) if q else [])
+                d8=d8_lines(q, thinking, a['events']) if q else [], tokens=a.get('tokens') or 0, chars=len(a['text']),
+                route_a=route_a, b_chars=b_chars)
 
 
 def run_answers(tok_dir, prog, done):
@@ -288,12 +367,92 @@ def run_census(prog, done):
         ws = [cc.check(e['question'], w, qr) for w in e['wrong']]
         rec = dict(key=key, source='census', qid=e['qid'], subject=e['subject'], level=e['level'], in_sample=e['in_sample'],
                    v_kind=e['v_kind'], v_modelling=e['v_modelling'], c_kind=e['c_kind'], note=e['note'][:120], kind=qr.kind,
+                   sub=subkind(e['question'], qr),
                    why=qr.why, gold=dict(status=g.status, unique=g.unique, reason=g.reason[:80]),
                    wrong=[dict(status=w.status, unique=w.unique, reason=w.reason[:80], recheck=recheck_fact(e['question'], w, t) if w.status == 'false'
                                else None) for w, t in zip(ws, e['wrong'])])
         prog.write(json.dumps(rec) + '\n')
         prog.flush()
         done[key] = rec
+
+
+def subkind(question, qr):
+    """The kind of reading, finer than qr.kind, for the report by kind (2026-11-26 widening)."""
+    if qr.kind is None:
+        return None
+    if qr.kind == 'named':
+        e = qr.expr or ''
+        return ('named: remainder' if '\\bmod' in e else 'named: units digit' if 'units digit' in e else
+                'named: digit sum' if 'sum of the digits' in e else 'named: inverse mod m' if '^{-1}' in e else
+                'named: least n' if '\\min' in e else 'named: enumeration')
+    if qr.kind == 'conditions':
+        segs, _ = cc._math_segments(question)
+        defs, _ = cc._substitute_functions([x[2] for x in segs])
+        exact = any(n[0] == 'exact' for c in qr.conditions for _, n in c.sides)
+        return 'conditions' + (' + functions' if defs else '') + (' + exact sides' if exact else '')
+    if qr.kind == 'fixed':
+        segs, _ = cc._math_segments(question)
+        defs, _ = cc._substitute_functions([x[2] for x in segs]) if segs else ({}, None)
+        return 'fixed (a function defined)' if defs else 'fixed'
+    return qr.kind
+
+
+HELDOUT = Path.home() / 'mip-work' / 'math500' / 'heldout-1126' / 'ids.json'
+
+
+def run_heldout(prog, done):
+    """The held-out set (scripts/pc/heldout_1126.py), read once at the end: the gold and two perturbed candidates per question
+    (gold + 1 and 2 * gold + 1 for a numeric gold, made mechanically, never from the question)."""
+    import hashlib
+    import sympy as sp
+    if not HELDOUT.exists():
+        return
+    ids = {x['id']: x for x in json.loads(HELDOUT.read_text(encoding='utf-8'))['sample']}
+    rows = [json.loads(ln) for ln in (Path.home() / 'mip-work' / 'math500' / 'test.jsonl').read_text(encoding='utf-8').splitlines()
+            if ln.strip()]
+    for r in rows:
+        qid = 'stdmath-' + hashlib.sha256(r['problem'].encode('utf-8')).hexdigest()[:8]
+        if qid not in ids or 'heldout:' + qid in done:
+            continue
+        qr = cc.read_question(r['problem'])
+        g = cc.check(r['problem'], r['answer'], qr)
+        gv = to_sympy(r['answer'])
+        wrong = []
+        if isinstance(gv, sp.Basic) and gv.is_number:
+            for w in (gv + 1, 2 * gv + 1):
+                wrong.append(sp.latex(sp.nsimplify(w)))
+        ws = [cc.check(r['problem'], w, qr) for w in wrong]
+        rec = dict(key='heldout:' + qid, source='heldout', qid=qid, subject=r['subject'], level=r['level'], kind=qr.kind,
+                   sub=subkind(r['problem'], qr), why=qr.why, gold=dict(status=g.status, unique=g.unique, reason=g.reason[:80]),
+                   wrong=[dict(status=w.status, unique=w.unique, recheck=recheck_fact(r['problem'], w, t) if w.status == 'false' else None)
+                          for w, t in zip(ws, wrong)])
+        prog.write(json.dumps(rec) + '\n')
+        prog.flush()
+        done[rec['key']] = rec
+
+
+def report_heldout(done, say):
+    hs = [r for r in done.values() if r['source'] == 'heldout']
+    if not hs:
+        say('(iii) HELD-OUT: not run')
+        return
+    say(f'(iii) HELD-OUT: {len(hs)} MATH-500 questions (levels 1-4, not in the census; fixed by scripts/pc/heldout_1126.py before any was '
+        'read; no rule written from them; read once here)')
+    sub = Counter(r['sub'] for r in hs if r['kind'] is not None)
+    say(f'  questions read: {sum(1 for r in hs if r["kind"] is not None)}; by kind: ' + '; '.join(f'{k} {n}' for k, n in sub.most_common()))
+    gv = Counter(r['gold']['status'] for r in hs)
+    say(f'  gold: true {gv.get("true", 0)} (whole answer {sum(1 for r in hs if r["gold"]["status"] == "true" and r["gold"]["unique"])}), '
+        f'false {gv.get("false", 0)} (a stop: {[r["qid"] for r in hs if r["gold"]["status"] == "false"]}), unknown {gv.get("unknown", 0)}')
+    gk = Counter((r['sub'], r['gold']['status']) for r in hs if r['kind'] is not None)
+    say('  gold verdict by kind: ' + '; '.join(f'{k[0]} {k[1]} {n}' for k, n in sorted(gk.items(), key=str)))
+    wv = Counter(w['status'] for r in hs for w in r['wrong'])
+    say(f'  perturbed candidates ({sum(len(r["wrong"]) for r in hs)}): false {wv.get("false", 0)}, true {wv.get("true", 0)} '
+        f'(certified whole {sum(1 for r in hs for w in r["wrong"] if w["status"] == "true" and w.get("unique"))}: a stop), '
+        f'unknown {wv.get("unknown", 0)}; facts of the false ones rechecked by sympy: '
+        f'{dict(Counter(str(w["recheck"]) for r in hs for w in r["wrong"] if w["status"] == "false"))}')
+    why = Counter(_why_kind(r['why']) for r in hs if r['kind'] is None)
+    say('  why a question is not read: ' + '; '.join(f'{k} {n}' for k, n in why.most_common()))
+    say('')
 
 
 # ---- the report ----------------------------------------------------------------------------------------------------------------------
@@ -307,9 +466,8 @@ def report(done):
     cen = [r for r in done.values() if r['source'] == 'census']
     smp = [r for r in cen if r['in_sample']]
     say(f'(ii) CENSUS: the 100 sampled MATH-500 questions (levels 1-4; {len(smp)} on record here), and the 5 stored level-5 apart')
-    kinds = Counter(r['kind'] for r in smp)
-    say(f'  question read: fixed {kinds.get("fixed", 0)}, conditions {kinds.get("conditions", 0)}, identity {kinds.get("identity", 0)}, '
-        f'not read {kinds.get(None, 0)}')
+    kinds = Counter(r.get('sub') or r['kind'] for r in smp)
+    say('  question read, by kind: ' + '; '.join(f'{k or "not read"} {n}' for k, n in kinds.most_common()))
     gv = Counter(r['gold']['status'] for r in smp)
     say(f'  gold: true {gv.get("true", 0)} (certified the whole answer {sum(1 for r in smp if r["gold"]["status"] == "true" and r["gold"]["unique"])}), '
         f'false {gv.get("false", 0)}, unknown {gv.get("unknown", 0)}')
@@ -327,7 +485,10 @@ def report(done):
     vyes = [r for r in smp if r['v_kind'] == 'yes' and not r['v_modelling']]
     read_v = [r for r in vyes if r['kind'] is not None and r['gold']['status'] == 'true']
     say(f'  against the census V = yes ({len(vyes)}): the checker reads and passes the gold on {len(read_v)}: '
-        + ', '.join(f"{r['qid']} ({r['kind']})" for r in read_v))
+        + ', '.join(f"{r['qid']} ({r.get('sub') or r['kind']})" for r in read_v))
+    say(f'  V = yes read but the gold not passed: ' + ', '.join(f"{r['qid']} ({r.get('sub')}: gold {r['gold']['status']}, "
+                                                               f"{r['gold']['reason']})" for r in vyes
+                                                               if r['kind'] is not None and r not in read_v))
     gap = Counter()
     for r in vyes:
         if r in read_v:
@@ -343,6 +504,8 @@ def report(done):
     say(f'  the stored level-5 questions apart ({len(apart)}): ' + ', '.join(f"{r['qid']} {r['kind']} gold {r['gold']['status']}"
                                                                            for r in apart))
     say('')
+    report_heldout(done, say)
+    report_route(done, say)
     say('(i) STORED ANSWERS')
     for src in [s for s in sources()]:
         rs = [r for r in done.values() if r['source'] == src]
@@ -382,18 +545,23 @@ def report(done):
         for right in (True, False):
             part = [r for r in rs if r['right'] == right]
             b = [r for r in part if any(c['status'] == 'true' and c['unique'] for c in r['cands'])]
-            c_ = [r for r in part if any(c['status'] == 'false' for c in r['cands'])]
-            d8 = [r for r in part if r['d8']]
+            c_ = [r for r in part if any(c['status'] == 'false' and c.get('route') != 'fixed' for c in r['cands'])]
+            cf = [r for r in part if any(c['status'] == 'false' and c.get('route') == 'fixed' for c in r['cands'])]
+            d8 = [r for r in part if any(x.get('who', 'd8') == 'd8' for x in r['d8'])]
+            cl = [r for r in part if any(x.get('who') == 'c' and x.get('fact') for x in r['d8'])]
             say(f'  {"right" if right else "wrong"} answers {len(part)} ({qn(part)} q): B would act on {len(b)} ({qn(b)} q, {fam(b)} fam); '
-                f'C on a false candidate {len(c_)} ({qn(c_)} q, {fam(c_)} fam); C on a D8 line {len(d8)} ({qn(d8)} q, {fam(d8)} fam)')
+                f'C on a false candidate {len(c_)} ({qn(c_)} q, {fam(c_)} fam) [a false fixed-computation candidate, left to the '
+                f'steered value: {len(cf)} ({qn(cf)} q)]; C on a false line with no number fixed {len(cl)} ({qn(cl)} q, {fam(cl)} fam); '
+                f'D8 steers the number (not C) {len(d8)} ({qn(d8)} q, {fam(d8)} fam)')
         wr = [r for r in rs if not r['right']]
         breach = [r for r in wr if any(c['status'] == 'true' and c['unique'] for c in r['cands'])]
         say(f'  reach of B on the wrong answers: a verified right candidate in the thinking, then '
             f'a loop close {sum(r["loop_close"] for r in breach)} / no loop close {sum(not r["loop_close"] for r in breach)}: '
             + ', '.join(r['key'] for r in breach))
-        creach = [r for r in wr if any(c['status'] == 'false' for c in r['cands'])]
-        say(f'  reach of C on the wrong answers (a stated candidate proved false): {len(creach)} '
-            + ', '.join(r['key'] for r in creach))
+        creach = [r for r in wr if any(c['status'] == 'false' and c.get('route') != 'fixed' for c in r['cands'])
+                  or any(x.get('who') == 'c' and x.get('fact') for x in r['d8'])]
+        say(f'  reach of C on the wrong answers (since the precedence ruling: a false candidate software cannot name right, or a '
+            f'false line with no number fixed): {len(creach)} ' + ', '.join(r['key'] for r in creach))
         say('')
     return '\n'.join(L) + '\n'
 
@@ -441,6 +609,7 @@ def main(argv=None):
     ap.add_argument('--out', default=str(ROOT / 'results' / 'token-channel' / 'candidate-reach.txt'))
     ap.add_argument('--fresh', action='store_true')
     ap.add_argument('--census-only', action='store_true')
+    ap.add_argument('--heldout', action='store_true', help='read the held-out set (once, at the end of the widening)')
     args = ap.parse_args(argv)
     WORK.mkdir(parents=True, exist_ok=True)
     path = WORK / 'progress.jsonl'
@@ -454,6 +623,8 @@ def main(argv=None):
                 done[x['key']] = x
     with path.open('a', encoding='utf-8') as prog:
         run_census(prog, done)
+        if args.heldout:
+            run_heldout(prog, done)
         if not args.census_only:
             run_answers(Path(args.tok), prog, done)
     text = report(done)

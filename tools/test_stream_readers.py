@@ -160,11 +160,13 @@ class StepBackConflict(unittest.TestCase):
             self.assertIsNone(arb.deferred)
             self.assertIsNone(arb.take())
 
-    def test_a_loop_at_the_same_step_goes_first(self):
+    def test_a_steered_value_at_the_same_step_goes_before_a_loop(self):
+        # the developer's ruling of 2026-11-26: at one step, a verified write, a step back on a path proved false, a steered value,
+        # then a loop close (before, a loop went first)
         arb = Arbiter()
         v = arb.decide([self.STEP, Finding('line_back', 30, 'loop')])
-        self.assertIn(('closed_equation', 'declined', 'merged into line_back'), v)
-        self.assertEqual(arb.take().by, 'line_back')
+        self.assertIn(('line_back', 'declined', 'merged into closed_equation'), v)
+        self.assertEqual(arb.take().by, 'closed_equation')
 
     def test_a_soft_plan_not_begun_yields(self):
         arb = Arbiter()

@@ -103,6 +103,10 @@ def _glued(records, run_dir, tok_json):
     return n
 
 
+# Required passages a flag removes by what it does, not by a fault (2026-11-26): --system-route answers a fixed computation at once
+# (route (a)), so the stored fixed-computation answers no longer run their thinking, their answer close or their stream actions; the
+# set still fails on a nonzero exit, a traceback, `service errors` or a missing field, and EXERCISE reports the route's own acts.
+EXEMPT = {'--system-route': ('answer close', 'stream action')}
 LOOP_DETECTORS = ('early_cycle', 'repeat_cycle', 'line_back')
 EXERCISE = {
     # flag: (what its own event is, a function (records, report, run_dir, tok_json) -> count)
@@ -145,6 +149,9 @@ EXERCISE = {
     # the developer's rulings of 2026-11-26 (B, C); A (--sandbox-open) needs --execute and is not run here (smoke_l4.GATE_FLAGS)
     '--verified-candidate-close': ('a `verified candidate close` event (the thinking closed after a candidate checked true and whole)',
                                    lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind') == 'verified candidate close')),
+    '--system-route': ('an act of the route: an answer written at once (a), a verified value written (b) or an answer sent back (c)',
+                       lambda rs, rep, d, t: _events(rs, lambda e: (e.get('kind') in ('exact answer', 'verified close')
+                                                                    and e.get('via') == 'route') or e.get('kind') == 'answer returned')),
     '--wrong-path': ('a stream action of --wrong-path (a candidate or a closed-equation line proved false, stepped back on)',
                      lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind', '').startswith('stream action')
                                                    and (e.get('info') or {}).get('wrong_path'))),
@@ -234,8 +241,13 @@ def run_set(name, flags, args, commit, out, run_fn=None, signals=None):
             return old
     began = time.monotonic()
     run_fn = run_fn or PF.step_end_to_end
+    exempt = {k for f, ks in EXEMPT.items() if f in flags for k in ks}
+    import inspect
+    takes = inspect.signature(run_fn).parameters
+    accepts = 'required' in takes or any(p.kind == p.VAR_KEYWORD for p in takes.values())
+    more = dict(required=tuple(k for k in PF.REQUIRED if k not in exempt)) if exempt and accepts else {}
     status, detail, _ = run_fn(args.tok, out / name, answers=tuple(args.answers), tir4b=args.tir4b or None, live=args.live,
-                               flags=flags, **({'signals': signals} if signals else {}))
+                               flags=flags, **more, **({'signals': signals} if signals else {}))
     res = dict(key, name=name, flags=list(flags), status=status, detail=detail, seconds=round(time.monotonic() - began))
     if status == 'pass':
         tok_json = str(Path(args.tok) / 'tokenizer.json')
