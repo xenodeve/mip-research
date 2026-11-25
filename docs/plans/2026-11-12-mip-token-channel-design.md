@@ -191,7 +191,7 @@ the value wrong lowered where MIP knows the value.
 **Phase 4: the Sandbox and other modules on the channel.** Raise the probability of opening a block at signals software sees for
 certain (a loop found, a question asking for all solutions), never at a guess that the model is unsure; the hypothesis, the code and its
 reading stay the model's. S4 (a forced `print(` gives a blind constant), S7 (blocks too long on the 4B) and S10 (calls on a made-up
-premise) apply to a forced fence as they do today. Then the module interface for sub-models (coding, probes; hidden states later),
+premise) apply to a forced fence as they do today. Then the module interface for sub-models (coding; hidden-state probes dropped 2026-11-25),
 with a rule for conflicts between modules (a value being steered when the anti-loop wants to close). Then vLLM (a logits processor,
 in-process on the A100) and Strata-xeno through the same plan format.
 

@@ -274,15 +274,19 @@ class _Parser:
             self.ambiguous = self.ambiguous or divisor
             self.i += 3
             exponent = self.unary_exponent()
+            if self.t[self.i - 1][1] in ('!', '%'):
+                # `2 \times 10^2!`: the same two readings as `2^3!` below (C8: the scientific branch took 10^(2!) alone)
+                raise _NotExact('a factorial or percent after a power is read two ways')
             if exponent.denominator != 1 or abs(exponent) > 64:
                 raise _NotExact('a power of ten that is not a small integer one')
             return self.bound(base * Fraction(10) ** int(exponent))
         if self.peek()[1] == POW:
             self.take()
             exponent = self.unary_exponent()
-            if self.t[self.i - 1][1] == '!':
-                # `2^3!`, `2^{3}!`: 2^(3!) by one convention, (2^3)! as typeset (the `!` stands outside the superscript)
-                raise _NotExact('a factorial after a power is read two ways')
+            if self.t[self.i - 1][1] in ('!', '%'):
+                # `2^3!`, `2^{3}!`: 2^(3!) by one convention, (2^3)! as typeset (the `!` stands outside the superscript); a percent
+                # sign the same (C8: `2^{10^2} % (1+2)` was read 2^(100%) (1+2) = 6)
+                raise _NotExact('a factorial or percent after a power is read two ways')
             if exponent.denominator != 1 or abs(exponent) > 64:
                 raise _NotExact('a power that is not a small integer one')
             if base == 0 and exponent == 0:

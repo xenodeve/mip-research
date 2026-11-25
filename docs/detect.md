@@ -3,13 +3,13 @@
 Detection is everything that decides **where a calculation is, or is about to be**: the stop at `=` and the reader that takes the
 expression before it, the reader of the question itself, the engine's own token-level parser and the way it intercepts the decode
 loop (including the MTP draft), the natural-language levels a parser cannot see, and the signals that see a calculation coming
-before it is written (residual-stream probes, the MoE router, a readiness classifier). What is done with a detected value (the form
+before it is written (the MoE router). What is done with a detected value (the form
 it is spelled in, the notes, the closers) is in the inject and antiloop pages.
 
 **The detectors are meant to be used together; each covers another's blind spot** (developer, 2026-11-10). The text readers see
 only what is written, and only once it is written: the `=` stop misses a value written with no `=`, the question reader sees only
 what the question states, the loop checks see the shape of a repeat but not what is repeated. The drafter's draft tokens show the
-next few tokens before they are verified; the MoE router and the residual probes show a calculation coming before its first token.
+next few tokens before they are verified; the MoE router shows a calculation coming before its first token. Hidden-state probes are dropped (developer, 2026-11-25) [^dropprobe].
 Full effect comes from combining them (the latent signals arm, an exact parse acts: [`UnifiedDetector`](#unifieddetector-fusion)),
 not from picking one as best. **Not yet used live:** the drafter's draft as a reading (the engine only drops drafts after a put),
 and the MoE router (offline: 83 % at k = 2 on Qwen3.6). Each detector is judged inside its own condition, and every one has a
@@ -25,9 +25,9 @@ status in the arm being run: [detection coverage plan](plans/2026-11-10-detectio
 | [Engine interception and MTP draft drop](#engine-interception-before-the-kv-cache-and-the-mtp-draft) | The token after `=` is replaced before it is fed back; drafts after it are dropped; the value goes in as one window | Strata engine (xeno/mip-sandbox, not in main) | no | 5-digit multiplication: 137, 142 against 491, 522 tokens per answer (ABBA) | engine only |
 | [Natural-language levels 0 / 1 / 2](#natural-language-levels-0--1--2) | Labels each computed number by where its operands are | offline tool | no | GSM8K: level 0 29 %, 1 30 %, 2 41 % of 293 labelled numbers | built, measured, kept as option |
 | [Sidecar (natural-language firing)](#sidecar-natural-language-firing) | A small model proposes operation + operand pointers at a number the parser cannot read | Strata engine (xeno/mip-sandbox, not in main) + offline training | no | none (see note) | engine only |
-| [Predictive probes and the MoE router](#predictive-probes-and-the-moe-router) | Hidden-state signals that a calculation or a re-check starts within k tokens | offline tool (A100, HF weights) | no | k = 2: residual probe 89 % (4B), 87 % (Qwen3.6), router 83 %, text 53 % of 3,176 onsets | built, measured, kept as option |
+| [The MoE router](#predictive-probes-and-the-moe-router) | The router's expert picks as a signal that a calculation or a re-check starts within k tokens (hidden-state probes dropped 2026-11-25) [^dropprobe] | offline tool (A100, HF weights) | no | k = 2: router 83 %, text 53 % of 3,176 onsets | built, measured, deferred until an engine exposes it |
 | [`UnifiedDetector` fusion](#unifieddetector-fusion) | Latent signals may only arm; any act needs the exact parse | offline tool | no | — | built, not measured yet |
-| [Readiness classifier](#readiness-classifier) | A head on the final 2,560-wide activation: is this a calculation-ready point? | Strata engine (xeno/mip-sandbox, not in main), diagnostic | no | 111 / 112 development prompts (Gyro-M, 320 real activations) | engine only |
+| [Readiness classifier](#readiness-classifier) | A head on the final 2,560-wide activation: is this a calculation-ready point? | Strata engine (xeno/mip-sandbox, not in main), diagnostic | no | none presented (cut 2026-11-25) [^dropready] | cut 2026-11-25 |
 | [Hand-value check reader](#hand-value-check-reader---check-hand) | Reads every relation on a finished line and flags a value that is wrong | tir4b (vLLM/llama-server) | no | no coverage number yet (see note) | built, measured, kept as option |
 | [Catch-point map](#catch-point-map) | The 12 places in the pipeline where a calculation can be noticed, ranked | plan | — | — | spec only |
 | [Coverage tool](#coverage-tool) | caught / should-have-caught per mechanism from a run's ids | offline tool | — | — | built, measured, kept as option |
@@ -179,13 +179,15 @@ written after it reaches the cache.
   (`NaturalFirer`, Strata-xeno xeno/mip-sandbox: include/strata/core/igc_natural.hpp, called from `inline_token`,
   igc_learned_diagnostic.hpp:388-395) the two leading digits stay the model's and must agree with the computed value; a later digit that
   differs is replaced and the rest delivered. A number closing an expression the parser reads is the parser's.
-- **Planned fusion and veto** (spec only): parser, sidecar and an activation probe each propose; any disagreement does not fire; the
+- **Planned fusion and veto** (spec only): parser and sidecar each propose (the activation probe named in the spec is dropped as of 2026-11-25); any disagreement does not fire; the
   model's per-digit probabilities can veto.
 - Files: [`../tools/igc/sidecar_data.py`](../tools/igc/sidecar_data.py), `sidecar_traces.py`, `sidecar_fit.py`, `sidecar_eval.py`,
   `sidecar_export.py`, `rule_pointer.py` (the floor), and the engine headers above.
 - Status: built, opt-in, off. To use it: train a sidecar, export it, pass `--igc-sidecar`. [^sidecar]
 
 ## Predictive probes and the MoE router
+
+The hidden-state (residual-stream) probes are dropped as a detection signal (developer, 2026-11-25: troublesome and not effective enough); they are not built further and are in no arm. What stays is the MoE router below. [^dropprobe]
 
 - **What is read.** For every token position of stored traces: the residual stream after layer L (a linear probe), the MoE router's
   expert picks (Qwen3.6 only), the next-token mass on digits and operators (a stand-in for MTP drafts), and a logistic regression on the
@@ -200,17 +202,14 @@ written after it reaches the cache.
 
   | Signal | Computation starts (3,176), k = 2 | k = 8 | k = 32 |
   |---|---:|---:|---:|
-  | residual probe, Qwen3.5-4B (L24, L24, L31) | **2,813 (89 %)** | 2,293 (72 %) | 2,064 (65 %) |
-  | residual probe, Qwen3.6-35B-A3B (L30, L38, L38) | **2,769 (87 %)** | 2,265 (71 %) | 2,089 (66 %) |
   | MoE router, Qwen3.6 | **2,639 (83 %)** | 2,184 (69 %) | 2,225 (70 %) |
   | text only | 1,690 (53 %) | 1,357 (43 %) | 1,350 (43 %) |
   | random at this alarm rate | 64 | 245 | 873 |
 
   Re-check starts (4,419 onsets), k = 2: next-token mass of re-check starters 3,443 (78 %) on the 4B and 3,102 (70 %) on Qwen3.6;
-  best probe 3,256 (74 %) / 3,026 (68 %); router 2,443 (55 %); text 695 (16 %).
+  router 2,443 (55 %); text 695 (16 %).
 - What it is for: a 2-token lead cannot hold the value (software computes once the expression is written), but it can prepare.
-- To use it: the probes need the hidden state; the Strata engine has it, llama-server and vLLM do not expose it. Nothing acts on these
-  signals yet. [^probes] [^weak]
+- To use it: the router needs an engine that exposes it (Qwen3.6-35B-A3B). Nothing acts on this signal yet. [^weak]
 
 ## `UnifiedDetector` fusion
 
@@ -221,10 +220,13 @@ written after it reaches the cache.
 - Design: Strata-xeno xeno/mip-sandbox: docs/plans/2026-11-05-mip-unified-detection-pipeline.md (five stages: question and end of
   prompt, latent lookahead, onset, exact verifier, audit). Out-of-distribution metrics: `detect_cov2.py --ood-split`,
   [`../tools/igc/probe/ood_metrics.py`](../tools/igc/probe/ood_metrics.py).
-- Status: unit-tested (tests on Strata-xeno xeno/mip-sandbox), not wired into `tir4b`, no fused coverage number. To use it: feed it the
-  probe features of a run and wire its `armed` state into `tir4b` or the engine. [^ufa]
+- The probe inputs (`probe_L24`, `probe_L31`) are dropped as of 2026-11-25; the detector runs on its other inputs only (`router`, `next`, `text_lr`, `entropy`, `digit_conf`) and its exact gate. The weights in the code still list the probes and are not changed.
+- Status: unit-tested (tests on Strata-xeno xeno/mip-sandbox), not wired into `tir4b` as a latent fusion, no fused coverage number. To use it: feed it the
+  signal features of a run and wire its `armed` state into `tir4b` or the engine. [^ufa]
 
 ## Readiness classifier
+
+Cut 2026-11-25 (developer: the whole hidden-state group is cut; it needs a head trained per model and an engine that exposes activations). The description below is a record only, not a capability. [^dropready]
 
 - **Mechanism.** A readout on the final 2,560-wide activation at the answer start of Gyro-M decides whether the request is at a
   calculation it can execute. Head: 2560 → 128 GELU → 2 (328,066 parameters); a 2560 → 2 linear control. Native port: `ReadinessMapper`
@@ -303,8 +305,8 @@ calculation, each judged by lead time, caught / should-have-caught and false ala
 | 5 | Next-token confidence on digits | measured [^weak] |
 | 6 | The MoE router | [measured](#predictive-probes-and-the-moe-router), 83 % at k = 2 |
 | 7 | The raw MTP draft trend | stand-in measured (next-token mass) [^weak]; the real MTP head is not measured |
-| 8 | Hidden state during decode | [measured](#predictive-probes-and-the-moe-router), 89 % / 87 % at k = 2 |
-| 9 | Hidden state at the end of the prompt | measured [^weak] |
+| 8 | Hidden state during decode | dropped 2026-11-25 [^dropprobe] |
+| 9 | Hidden state at the end of the prompt | dropped 2026-11-25 [^dropprobe] |
 | 10 | The final answer, substituted back | not built |
 | 11 | The text layers (operators, `=`, fences, hand values) | [`=` reader](#the--stop-and-the-expression-reader), [check-hand](#hand-value-check-reader---check-hand) |
 | 12 | Attention (copying a number against making one) | not built |
@@ -345,6 +347,8 @@ firings is never reported alone; the denominator is always shown.
     another arm's text found no firing at the engine's threshold; it stays out of the comparison arms (Strata-xeno#276). The rule-pointer
     floor (`rule_pointer.py`, corrected scoring) is a negative result: GSM8K 21 / 293 precision with recall 7 / 197, MATH-500 41 / 530
     with recall 2 / 105.
+[^dropprobe]: หมายเหตุ: the hidden-state probes were dropped on 2026-11-25 (developer: troublesome and not effective enough). Their last measured numbers, for the record only (Strata-xeno#298, 46 control traces, 3 folds by trace, alarm at 1 % of positions, computation starts k = 2 / 8 / 32 of 3,176): residual probe on Qwen3.5-4B (L24, L24, L31) 2,813 (89 %) / 2,293 (72 %) / 2,064 (65 %); on Qwen3.6-35B-A3B (L30, L38, L38) 2,769 (87 %) / 2,265 (71 %) / 2,089 (66 %); re-check starts at k = 2: best probe 3,256 (74 %) / 3,026 (68 %).
+[^dropready]: หมายเหตุ: the readiness classifier was cut on 2026-11-25. Its last measured numbers, for the record only: 320 real activations of Gyro-M (144 matched calculation / copy-or-quotation pairs and 32 negatives; 208 fit, 112 development), MLP 208 / 208 fit, development positives 47 / 48, false calls 0 / 64; linear 48 / 48 and 1 / 64; both 111 / 112; the CUDA port matched all 320 saved decisions.
 [^probes]: หมายเหตุ: alarm precision (alarms followed by an onset within k) for probe layer 24 on computations was 65 % / 83 % / 94 % at
     k = 2 / 8 / 32, measured on the A100 `inline` arm (48 LiveBench/AIME rows, Qwen3.5-4B thinking, detectors fitted on the 48 `ctrlb`
     traces). On that arm, with software's spans dropped and traces 2.4 times longer, computation onsets seen by the probe were 80 % /

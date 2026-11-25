@@ -88,7 +88,9 @@ class Values(unittest.TestCase):
         self.assertEqual(x.spell(x.evaluate(r'\tan(45)', degrees=True)), '1')
         self.assertEqual(x.spell(x.evaluate(r'-\cot 135', degrees=True)), '1')
         self.assertIsNone(x.evaluate(r'\tan(45)'))
-        self.assertEqual(ud.evaluate_exact(r'\sin 30', 'the angle is 60^\circ, so '), Fraction(1, 2))
+        # the `=` reader: a bare angle has two readings even where the text works in degrees (I9, 2026-11-25), as --approx-put
+        self.assertIsNone(ud.evaluate_exact(r'\sin 30', 'the angle is 60^\circ, so '))
+        self.assertEqual(ud.evaluate_exact(r'\sin 30^\circ', 'the angle is 60^\circ, so '), Fraction(1, 2))
         self.assertIsNone(ud.evaluate_exact(r'\sin 30', 'in radians, '))
 
     def test_what_reads_two_ways_is_refused(self):
@@ -102,6 +104,22 @@ class Values(unittest.TestCase):
         self.assertEqual(x.decimal_value(r'\sqrt{2.5} / (2 \times 10^2)'), r'\frac{\sqrt{10}}{400} \approx 0.0079')
         # a product with no sign after `mod`, and a factorial after a power
         self.check([('7 mod 3(2)', None), ('2^3!', None), (r'2^{3}!', None), (r'2^{3!}', '64'), (r'(2^3)!', '40320')])
+
+    def test_power_after_a_degree_sign_is_refused(self):
+        # a double superscript: (sin 30°)^2 = 1/4 or sin((30^2)°) = 0; it was read as 0 (C8)
+        for text in (r'\sin 30^\circ^2', r'\sin 30^\circ^{2}', r'\sin 30^\circ^3%', r'\sin 30^{\circ}^{12}', r'\sin 30°^2'):
+            for d in (False, True):
+                self.assertIsNone(x.evaluate(text, degrees=d), (text, d))
+        for text in (r'\sin^2 30^\circ', r'(\sin 30^\circ)^2'):
+            self.assertEqual(x.evaluate(text, degrees=True).rational(), Fraction(1, 4), text)
+        self.assertEqual(x.evaluate(r'\sin 30^\circ').rational(), Fraction(1, 2))
+
+    def test_bars_that_pair_two_ways(self):
+        # every pairing of the plain bars is read; a value only where they agree (C8): `|2|-3|4|` is -10 or 24
+        self.check([('|2|-3|4|', None), ('|a| |b|', None)])
+        self.check([('|-3|', '3'), ('|2-5| + |3|', '6'), (r'\left| |2-5| - 7 \right|', '4'), (r'\left|2\right| - 3\left|4\right|', '-10'),
+                    ('||2|-3|', '1'), ('|1-|2-5||', '2'), ('|2|+|3|+|4|', '9'), ('|-2|*|3|-|4|', '2'), ('4 |1/4 - 1/2|', '1'),
+                    (r'\lvert -3 \rvert + \lvert 2 \rvert', '5'), ('|3-8|', '5')])
 
     def test_one_value_one_spelling(self):
         a, b = x.evaluate(r'\sqrt{8}'), x.evaluate(r'2\sqrt{2}')

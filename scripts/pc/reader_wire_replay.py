@@ -163,6 +163,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=str(ROOT / 'results' / 'token-channel' / 'reader-wire-replay.txt'))
     ap.add_argument('--gguf', default='D:/models/qwen36/Qwen3.6-35B-A3B-NVFP4.gguf')
+    ap.add_argument('--two-evaluators', choices=('lenient', 'strict'), help='the readers with --two-evaluators on (I9)')
     a = ap.parse_args()
     tok, how = gguf_tok.load(gguf=a.gguf)
     ids = tir4b.Ids(tok, [tok.convert_tokens_to_ids('<|endoftext|>')])
@@ -177,6 +178,8 @@ def main():
         run = ROOT / 'results' / 'token-channel' / d / arm_name
         armj = json.loads((run / 'arm.json').read_text(encoding='utf-8'))
         armj.update(closed_equation=True, algorithm_track=True, repetend=True, channel=True)
+        if a.two_evaluators:
+            armj.update(two_evaluators=a.two_evaluators)
         arm = tir4b.Arm(**{k: v for k, v in armj.items() if k in takes})
         recs = {(r['id'], r['sample']): r for r in json.loads((run / 'records.json').read_text(encoding='utf-8'))}
         for line in (run / 'ids.jsonl').read_text(encoding='utf-8').splitlines():
@@ -211,7 +214,7 @@ def main():
                     continue
                 if t in ops:
                     r.out = out_ids[:i + 1]
-                    exp = [e.next for e in r.tracker.expect() if e.kind in ('euclid', 'long division')]
+                    exp = [e.next for e in r.algo_tracker.expect() if e.kind in ('euclid', 'long division')]
                     plan = p._tracker_value(r.text())
                     if plan is not None:
                         wrote = next_number(tok.decode(out_ids[i + 1:i + 16]))
@@ -239,7 +242,8 @@ def main():
                 counts[det.name].update(det.reader_counts)
     lines = [f'reader wire replay (2026-11-25): the wired readers on the stored answers; tokenizer: {how}',
              '(4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer; results/token-channel dev1, dev2, miss1, arms a and b; development rows; CPU)',
-             f'answers {answers} ({right_answers} finished right, {answers - right_answers} wrong)', '']
+             f'answers {answers} ({right_answers} finished right, {answers - right_answers} wrong)'
+             + (f'; --two-evaluators {a.two_evaluators}' if a.two_evaluators else ''), '']
     lines.append('== --closed-equation (ClosedEquationReader in the Stream)')
     lines += [f'  {k}: {v}' for k, v in sorted(counts['closed_equation'].items())]
     for k, sub in (('acts', acts),):

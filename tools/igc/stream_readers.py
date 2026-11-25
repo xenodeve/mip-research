@@ -14,7 +14,7 @@ Two stream detectors (stream_detect.Detector), fed every line end of the thinkin
   left), more than MAX_ACTS acts in one answer, a wrong number inside a value software steered, no clean token boundary.
 - TrackerReader (--algorithm-track): one algorithm_track.Tracker per answer, fed every finished line of the thinking (the model's,
   software's and a cut's remainder alike, so its state is the text's). It is the tracker the planner reads at an operator
-  (Planner._tracker_value: the next number of a Euclid or long-division step, a soft plan), set on the Rollout as `tracker`. When a
+  (Planner._tracker_value: the next number of a Euclid or long-division step, a soft plan), set on the Rollout as `algo_tracker`. When a
   trial division of N is recognised and software knows N's factorization (and the gcd when N is one of the two numbers the question
   divides), the fact is offered once per N, in --factor-fact's form and through its queue: a Finding 'step back' of 0 tokens at the
   line end (the text after the line is dropped, as --factor-fact drops it), the fact `$N = p^{e} \\times ...$.` steered at the next
@@ -83,7 +83,7 @@ class ClosedEquationReader(_Lines):
         self.before = lines[-1] if lines else ''
 
     def _divisor(self, text):
-        tracker = getattr(self.rollout, 'tracker', None)
+        tracker = getattr(self.rollout, 'algo_tracker', None)
         if tracker is None:
             return None
         nums = integers_in(text)
@@ -135,6 +135,9 @@ class ClosedEquationReader(_Lines):
             c['declined: no clean token boundary before the number'] += 1
             return None
         k, at_char = cut
+        if not self._two_ok(text, v, sb):
+            c['declined: two evaluators (I9)'] += 1
+            return None
         self.acted.add(key)
         self.n_acts += 1
         c['held'] += 1
@@ -142,6 +145,16 @@ class ClosedEquationReader(_Lines):
                     wrong=sb.num.text, right=sb.text, numbers={n.role: n.value for n in v.numbers}, reason=v.reason[:300])
         steer = (text[at_char:sb.num.start] + sb.text, 'closed equation', v.unit.strip()[:200], sb.text)
         return Finding(self.name, i, 'step back', dict(back=i + 1 - k, steer=steer, info=info))
+
+    def _two_ok(self, line, v, sb):
+        """--two-evaluators (I9): the unit with the wrong number replaced by software's must be true by the second evaluator."""
+        if not getattr(self.rollout.arm, 'two_evaluators', None):
+            return True
+        from tools.igc.second_eval import guard
+        a, b = v.span
+        n = sb.num
+        fixed = line[a:n.start] + sb.text + line[n.end:b] if a <= n.start <= n.end <= b else v.unit
+        return guard(self.rollout, 'closed equation', fixed, sb.text, how='equation')
 
     def _steered(self, stream, start, i, num):
         """True when the wrong number lies inside a value the channel steered on this line (software's own value is never stepped
@@ -186,7 +199,7 @@ class TrackerReader(_Lines):
         super().reset(stream)
         from tools.igc.algorithm_track import Tracker
         self.tracker = Tracker(question=(self.rollout.row or {}).get('question') or '')
-        self.rollout.tracker = self.tracker
+        self.rollout.algo_tracker = self.tracker   # not `tracker`: the driver's --candidate-close tracker (CandidateAnswerTracker)
 
     def prime(self, text):
         for ln in text.split('\n')[:-1]:
@@ -220,6 +233,11 @@ class TrackerReader(_Lines):
             if a.n in getattr(self.rollout, 'factored_nums', ()):
                 c['declined: --factor-fact gave this N'] += 1
                 continue
+            if getattr(self.rollout.arm, 'two_evaluators', None):
+                from tools.igc.second_eval import guard
+                if not guard(self.rollout, 'tracker fact', a.fact, None, how='equation'):
+                    c['declined: two evaluators (I9)'] += 1
+                    continue
             c['held'] += 1
             info = dict(n=a.n, fact=a.fact, divisors=list(a.divisors), smallest=a.smallest, line=text.strip()[:300])
             return Finding(self.name, i, 'step back', dict(back=0, steer=(a.fact + '\n', 'tracker fact', str(a.n), a.fact),

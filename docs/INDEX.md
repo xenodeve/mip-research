@@ -18,16 +18,18 @@ The open work on the mathematics side, in order, with a link to every sub-plan: 
 
 | Page | What it covers | Mechanisms | In best config | Engine only | Kept as option | Not measured yet / spec | Paused |
 |---|---|---|---|---|---|---|---|
-| [Detection](detect.md) | Where a calculation is or is about to be: the `=` stop and reader, the question reader, the engine's token parser and MTP-draft interception, natural-language levels, probes, router, readiness | 13 | 2 | 4 | 5 | 2 | 0 |
+| [Detection](detect.md) | Where a calculation is or is about to be: the `=` stop and reader, the question reader, the engine's token parser and MTP-draft interception, natural-language levels, router, readiness | 13 | 2 | 4 | 5 | 2 | 0 |
 | [Inject](inject.md) | How a value or note gets into the model: the General Style put, refusals, digit-join hold, echo guard, arithmetic mode, check-hand, logit override, hints, the engine's result bridge and inline execution, notes | 17 | 5 | 4 | 6 | 2 | 0 |
-| [Anti-loop](antiloop.md) | Loop detectors and closers: repeat check, counting guard, line-back, A, B, V7, shape cap, cover cap, the engine's own closes | 18 | 9 | 6 | 2 | 1 | 0 |
+| [Anti-loop](antiloop.md) | Loop detectors and closers: repeat check, counting guard, line-back, A, B, V7, shape cap, cover cap, the engine's own closes | 19 | 9 | 6 | 2 | 2 | 0 |
 | [Compute](compute.md) | What computes the exact value: MathBackend, CUDAMathBackend (its usage: `cuda/mathbackend/README.md`), the inline bridge, the audit, the engine's CUDA executors ABI1-3, Qwenputer, oracles | 11 | 3 | 5 | 2 | 1 | 0 |
 | [Sandbox and tools](sandbox.md) | Code run inside the reasoning: the C1 interpreter, forced block and close, hypothesis loop, tool route, real-Python box, workspace, MCP adapter, 4B port | 14 | 0 | 2 | 7 | 5 | 0 |
-| [Learned and latent](learned.md) | Heads on the hidden state: observation, input readout, readiness, output mapper, controller, residual read/write, SEAL | 10 | 0 | 0 | 1 | 1 | 8 |
+| [Learned and latent](learned.md) (cut 2026-11-25, a record only) | Heads on the hidden state: observation, input readout, readiness, output mapper, controller, residual read/write, SEAL | 10 | 0 | 0 | 1 | 1 | 8 |
 | [Benchmarks and method](benchmarks.md) | Every set and result with its setup (master table), and the runners, gates, readers and pairing rules | 16 | 5 | 3 | 5 | 3 | 0 |
 
 Status words, used on every page: **in best config**; **engine only** (Strata-xeno branch `xeno/mip-sandbox`, not in `main`);
 **built, measured, kept as option**; **built, not measured yet**; **spec only**; **built, measured, paused**.
+
+The whole Learned and latent page is **cut** (developer, 2026-11-25: nothing reads or writes the model's hidden state; reasons on that page). Its 10 mechanisms stay counted in the "Paused" column as a record; none is a current capability.
 
 ## Model builds
 
@@ -90,7 +92,7 @@ Only solid rows; each links to the page that holds its setup, and the [master ta
 | A100 best-config arms | 4B bf16 · vLLM · A100 | audit of every put | **0 wrong of 39,046** checked puts | [compute](compute.md#audit-of-every-value-put) |
 | MathBackend against SymPy / mpmath / NetworkX | none | 387 operations | **31,064 cases, 0 disagreements** | [compute](compute.md#mathbackend) |
 | CUDA executors ABI2 / ABI3 corpora | none | engine executors | **1,271 / 1,271** and **1,403 / 1,403** byte-exact, sanitizers clean | [compute](compute.md#abi2-floor-division-mod-gcd-power-on-cuda) |
-| 46 traces, 3,176 computation starts, 2 tokens ahead | traces 4B bf16 · vLLM · A100; read by 4B bf16 · HF transformers / Qwen3.6-35B-A3B | residual probe / MoE router | **89 % / 87 %** probe, **83 %** router, text alone 53 % | [detect](detect.md#predictive-probes-and-the-moe-router) |
+| 46 traces, 3,176 computation starts, 2 tokens ahead | traces 4B bf16 · vLLM · A100; read by 4B bf16 · HF transformers / Qwen3.6-35B-A3B | MoE router | **83 %** router, text alone 53 % | [detect](detect.md#predictive-probes-and-the-moe-router) |
 | Replay of stored A100 traces | 4B bf16 · vLLM · A100 | V7 / cover cap gates | **0 of 915** / **0 of 1,078** right answers touched | [anti-loop](antiloop.md) |
 | HumanEval held-out half | C1 interpreter vs CPython 3.11.9 | sandbox | **78 of 82** match, **0 mismatch** | [sandbox](sandbox.md#c1-bounded-python-interpreter) |
 
@@ -107,7 +109,7 @@ The mechanisms most worth carrying over, with what each needs. Every one has its
 | Qwen model profile | [inject](inject.md#model-profiles) | 67 → 79 on the rerun rows | `--inline-style qwen`; a profile per family on top of the General Style |
 | Forced block + close after a print | [sandbox](sandbox.md#forced-block--close-after-a-print) | 0.508x tokens on 49 questions | engine `--igc-sandbox --igc-sandbox-after 512 --igc-sandbox-close`; off for coding |
 | Tool route (`run_python`) | [sandbox](sandbox.md#tool-route-the-models-own-run_python) | 0.71-0.81x tokens at equal right answers | engine or `external_bench --tool-loop` |
-| Predictive probes and router | [detect](detect.md#predictive-probes-and-the-moe-router) | 83-89 % seen 2 tokens ahead | wire `UnifiedDetector` into a runner; signals may only arm, the exact parse acts |
+| MoE router (hidden-state probes dropped 2026-11-25) | [detect](detect.md#predictive-probes-and-the-moe-router) | 83 % seen 2 tokens ahead | needs an engine that exposes the router (Qwen3.6-35B-A3B); signals may only arm, the exact parse acts |
 | Token channel (llama.cpp shim + MIP service) | [inject](inject.md#token-channel---channel) | gates 1-3 pass; development rows 19 / 20 through the channel against 20 / 20 text puts (rule and API reader; the one differing pair is path noise), 2,911 steered values all right; on 16 missed rows 5,699 steered values, 2 wrong (read 2026-11-25, ERRATA MR-39), no gain beyond noise (footnote); round 10 short run: 5,789 steered values, none wrong ([round 10](plans/2026-11-13-round10.md))[^r10short] | the patched llama.cpp (`third_party/llama.cpp/mip-channel.patch`), `MIP_CHANNEL`, tir4b `--channel --think-only`; phases 2-4 built 2026-11-23 ([design](plans/2026-11-12-mip-token-channel-design.md#phases-2-4-2026-11-23-built-replayed-smoke-tested)) |
 | Soft plans beyond `=` (`--relation-put`, `--suppress-wrong`) | [inject](inject.md#token-channel---channel) | replay: 845 soft plans over 144 development answers, every value right; live on Colab L4 (10 answers an arm): every steered value right, no difference in right answers that the flag made (every differing pair parts before its first act)[^p24] | `--channel`; a number written after `\equiv`, a value word or an echoed `=` is software's value, a word stays free |
 | `--loop-block` (the Sandbox on the channel) | [design](plans/2026-11-12-mip-token-channel-design.md#phases-2-4-2026-11-23-built-replayed-smoke-tested) | live: the fence steered 17 times, the model's code ran 14 times; no difference it made (as above)[^p24] | `--channel --execute`; runs model code: the VM only, the developer decides its use |
@@ -156,12 +158,12 @@ The mechanisms most worth carrying over, with what each needs. Every one has its
 
 | หน้า | ครอบคลุม | กลไก | ใน best config | เฉพาะ engine | เก็บเป็นตัวเลือก | ยังไม่วัด / spec | พักไว้ |
 |---|---|---|---|---|---|---|---|
-| [Detect](detect.md) | หาว่าการคำนวณอยู่ตรงไหนหรือกำลังจะมา: หยุดที่ `=` ตัวอ่านโจทย์ parser ใน engine ที่ดักก่อน KV และทิ้ง MTP draft ระดับภาษาพูด probe router readiness | 13 | 2 | 4 | 5 | 2 | 0 |
+| [Detect](detect.md) | หาว่าการคำนวณอยู่ตรงไหนหรือกำลังจะมา: หยุดที่ `=` ตัวอ่านโจทย์ parser ใน engine ที่ดักก่อน KV และทิ้ง MTP draft ระดับภาษาพูด router readiness | 13 | 2 | 4 | 5 | 2 | 0 |
 | [ใส่ค่า](inject.md) | ค่าหรือหมายเหตุเข้าไปใน model ยังไง: put แบบ General Style กฎปฏิเสธ กันเลขต่อกัน echo guard arithmetic mode check-hand logit hint result bridge และ inline exec ของ engine | 17 | 5 | 4 | 6 | 2 | 0 |
-| [ปิด loop](antiloop.md) | ตัวจับและตัวปิด loop: repeat counting line-back A B V7 shape cap cover cap และตัวปิดของ engine เอง | 18 | 9 | 6 | 2 | 1 | 0 |
+| [ปิด loop](antiloop.md) | ตัวจับและตัวปิด loop: repeat counting line-back A B V7 shape cap cover cap และตัวปิดของ engine เอง | 19 | 9 | 6 | 2 | 2 | 0 |
 | [ตัวคำนวณ](compute.md) | ใครคำนวณค่าที่แม่น: MathBackend สะพาน inline การตรวจทุก put ตัวคำนวณ CUDA ABI1-3 ของ engine Qwenputer oracle | 11 | 3 | 5 | 2 | 1 | 0 |
 | [Sandbox และเครื่องมือ](sandbox.md) | รันโค้ดในส่วนคิด: ตัวแปลภาษา C1 บังคับเปิด block แล้วปิด hypothesis loop tool route กล่อง Python จริง workspace MCP adapter และพอร์ตสำหรับ 4B | 14 | 0 | 2 | 7 | 5 | 0 |
-| [Learned และ latent](learned.md) | head ที่อ่าน hidden state: observation readout readiness output mapper controller การอ่านเขียน residual SEAL | 10 | 0 | 0 | 1 | 1 | 8 |
+| [Learned และ latent](learned.md) (ยกเลิก 2026-11-25 เก็บเป็นบันทึก) | head ที่อ่าน hidden state: observation readout readiness output mapper controller การอ่านเขียน residual SEAL | 10 | 0 | 0 | 1 | 1 | 8 |
 | [Benchmark และวิธีทดสอบ](benchmarks.md) | ทุกชุดทดสอบและผลพร้อม setup (ตารางรวม) ตัวรัน gate ตัวอ่านคำตอบ และกฎการจับคู่ | 16 | 5 | 3 | 5 | 3 | 0 |
 
 ### รุ่นของโมเดล
@@ -206,7 +208,7 @@ MIP รันอยู่สองที่ ใช้กฎชุดเดีย
 - **ความแม่นของค่า:**
   - ใส่ค่าผิด 0 จาก 41,176 ครั้งบนชุด H3 และ 0 จาก 39,046 ครั้งบน A100 (4B bf16)
   - MathBackend ไม่ขัดกับ SymPy เลยใน 31,064 เคส
-- **เห็นการคำนวณล่วงหน้า 2 token:** probe 89% และ 87% router 83% ข้อความล้วน 53%
+- **เห็นการคำนวณล่วงหน้า 2 token:** router 83% ข้อความล้วน 53%
 
 ### สร้างและวัดแล้ว แต่ยังไม่อยู่ใน best config
 
@@ -217,7 +219,7 @@ MIP รันอยู่สองที่ ใช้กฎชุดเดีย
 - **Arithmetic mode และตัวอ่านโจทย์:** ใช้กับโจทย์คำนวณที่ปิดการคิด
 - **Qwen profile:** ซ้อนบน General Style
 - **Forced block และ tool route:** ใช้ใน engine
-- **Probe และ router:** ต้องต่อ `UnifiedDetector` เข้าตัวรัน
+- **Router:** ต้องใช้ engine ที่เปิดให้อ่าน (probe ของ hidden state ยกเลิกแล้วเมื่อ 2026-11-25)
 - **ตัวปิด loop ของ engine**
 - **Token channel:** llama.cpp ที่ patch แล้วส่งทุก token ให้ MIP แล้ว MIP บังคับค่าที่คำนวณได้ในส่วนคิด ผ่าน gate 1-3 แล้ว บน development rows
   ผ่าน channel ได้ 19 / 20 ส่วน put ข้อความได้ 20 / 20 (ทั้งตามกฎและ API reader) คู่ที่ต่างกันคู่เดียวเป็น path noise และค่าที่บังคับลงไปถูกทั้ง 2,911 ค่า

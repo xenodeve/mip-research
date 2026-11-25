@@ -21,6 +21,46 @@ sub-plan, its status, its next action and gate, and the order ("Next up").
   plan that is partly built is listed with what is not built.
 - **A new idea gets an item there before it gets code,** stated in mathematics, with its gate.
 
+## Evidence before mechanisms (developer, 2026-11-25)
+
+Written after a review of one day's work: 39 commits and about 25 new plan items, two Colab sessions lost, and a plan whose order
+did not follow where the wrong answers come from. Each rule names the mistake it prevents.
+
+- **A mechanism's place in the order comes from the wrong answers it can reach.** Before a mechanism is built, state how many
+  wrong answers on record it could have changed, as distinct questions, from the first false line of each wrong answer (master
+  plan T13) or its loop and close. A mechanism with no such number is an idea, not a next step. (The mistake: detection and puts
+  were widened while the records said 92.3 % of steered values were already the model's first choice, 870 of 939 false lines
+  changed no conclusion, and 5 of 6 wrong answers came after a loop close.)
+- **A value check is not a benefit.** "0 wrong values in a replay" says the software computed right; it says nothing of whether
+  the answer changes. Never report a replay as a gain; the benefit is a fork test or a paired live run, stated per class of answer.
+- **The test bed must be able to show the claim.** A set whose questions are each one fixed computation measures software
+  answering the question (the class "guided by software"); it cannot show MIP guiding a model's reasoning. A measurement of
+  that needs questions that are not one fixed computation, and every set's report says what share of its questions are.
+- **Every count names its distinct questions and families.** `25,749 events` from 25 questions in 6 families is evidence from 25
+  questions. An event or answer count is always written with the number of distinct questions and families behind it.
+- **Rows many agents replay are not a gate that stays clean.** When several pieces of work are each fixed until they pass on the
+  same stored answers, those answers have been fitted. A gate on stored rows needs a split by question fixed before anything is
+  read, generated cases with an oracle that is not the code under test, and a slice nobody reads (the run registry, T16).
+- **The merged tree is checked as a whole before any live run.** Branches that each pass alone can fail together (the L4 smoke's
+  exit 1 was two flags meeting). After merging and before a VM: the whole unit suite, the parity scripts, and the preflight with
+  each new flag alone on the base stack and then all together. A preflight step that was skipped is not passed; a skipped
+  "patch applies" step blocks the run.
+- **Say what was verified and by whom.** A subagent's report is a claim until the master agent has run or read the thing; every
+  report to the developer separates "I ran it" from "the subagent reports". A merge message never says "reviewed" for a spot check.
+- **The plan keeps a short list of work in hand.** "Next up" holds at most five items in hand, each with its reach number; a new
+  idea goes to the backlog first and moves up only with that number. At the start of a session the list is read against the
+  repo and every finished or stale item is closed, so "the first item that is not blocked" is never work already done.
+- **Every constant has its source beside it.** A number in a detector or reader (a repeat count, a length, a bound, a period) is
+  either derived from the mathematics, the notation or a cost argument, written where the number is, or it is listed as fixed
+  before any data was read. A number with neither is a threshold fitted by hand.
+- **Nothing is built in the engine for a signal the model in hand cannot exercise.** For such a signal (the MoE router on a
+  model that is not MoE, a drafter with no draft model) the design and the protocol are written; the engine side waits for the
+  model that can test it.
+- **Memory does not limit the number of subagents; a long job is made resumable** (developer, 2026-11-25: the PC has 16 GB and
+  Windows pages, so do not hold subagents back for RAM). What the day showed still holds as a fact: two censuses and two parity
+  runs were stopped by the harness when memory ran low. So a long replay, census or build writes its progress as it goes and can
+  be started again from where it stopped, and a job that was stopped is restarted, not dropped.
+
 ## The aim
 
 - **The end goal: a module any inference engine plugs in** (developer, 2026-11-09). Its components are MIP Antiloop, MIP MathBackend and
@@ -72,8 +112,9 @@ sub-plan, its status, its next action and gate, and the order ("Next up").
   per kind.
 - **Detectors work together; each covers another's blind spot** (developer, 2026-11-10). The text readers (the `=` stop, the
   question reader, the loop shapes) see only what is already written; the drafter's draft tokens and the MoE router see what is
-  coming; the hidden-state probes see a calculation before its first token. Full effect needs them combined, not one picked as
-  best. **Not yet used:** the reading of the drafter (MTP draft) as a signal (the engine only drops drafts after a put), and the
+  coming. Full effect needs them combined, not one picked as best. **Hidden-state probes are dropped** (developer, 2026-11-25: troublesome
+  and not effective enough); the signals ahead of the text are the drafter's draft tokens, the MoE router and the token probabilities the
+  channel hands MIP. **Not yet used:** the reading of the drafter (MTP draft) as a signal (the engine only drops drafts after a put), and the
   MoE router live (offline only: 83 % at k = 2 on Qwen3.6); the router is the next step, with the move to Qwen3.6-35B-A3B.
 - **Narrow coverage is still coverage** (developer, 2026-11-24): mathematics has many branches and the aim is to cover as many as
   possible. A mechanism that reaches only one kind of case (one family, a small denominator) is still built, because the case
@@ -85,6 +126,7 @@ sub-plan, its status, its next action and gate, and the order ("Next up").
 - **Every built mechanism has a status in the arm being run:** on; off with the measured reason; or queued with its slot
   ([detection coverage plan](docs/plans/2026-11-10-detection-coverage-plan.md), section 4). Define a round's arm against that
   table. The question reader was off in round 9 with no reason recorded, which is what this rule prevents.
+- **Nothing reads or writes the model's hidden state** (developer, 2026-11-25: "cut the whole group"). Cut: the residual probes, the readiness classifier and head, activation observation, the output mapper, the controller assembly, the adapter artifact and `igc_prefix_probe`, the residual read and write probes, SEAL steering (`--seal`), `hidpos_probe.py`. Reasons: they need a head trained per model and an engine that exposes activations, which a module any engine plugs in cannot assume; writing the residual cannot be checked exactly; none passed its gate; the token stream and token probabilities give what the residual read gave. What stays: the token stream, the token probabilities, the drafter's draft, the MoE router on MoE models only, and the LoRA fine-tune for block use.
 - **What the developer most wants to see:** the output steering what the model does afterwards, like a guideline that is always
   there. A guideline is only as good as what was detected, so detection coverage comes first.
 
@@ -162,6 +204,25 @@ A100 can only be used for a limited time." The A100 runs on Colab compute units,
   rows that answers that, and stop it the moment the question has an answer.
 - **Compute units.** Check the balance and tell the developer before opening a VM; stop the VM the moment the round ends. An idle
   VM burns units no test gets.
+- **One Colab session carries every test that is ready** (developer, 2026-11-25; a main rule for every use of Colab, on the L4 and on
+  the A100 alike). A session pays for its setup (the VM's start, the build, the model's download) before any answer is generated, so
+  tests run apart pay it again each time. Before a VM is opened, list every live test that is ready or can be made ready on the PC
+  first (a smoke, Gate 1 of a changed patch, fork tests, a probe, a development run) and run them in the same session, in stages:
+  the cheapest and the one that can stop the rest first, each stage starting only if the one before passed, results pulled as each
+  stage ends. A session for one test alone is opened only when nothing else is ready and waiting would hold the work up; the
+  nine-item report names every stage of the session, what was left out and why. Build once per session and reuse the binaries;
+  keep the session's limits (minutes and compute units) for the whole session, and stop the VM when the last stage ends.
+- **The accelerator is chosen by calculation, before every session** (developer, 2026-11-25). Do not default to the L4 or to the
+  A100: compute, for each card Colab offers that can run the job (T4, L4, A100, others), the session's cost in compute units =
+  the card's rate per hour x (setup time + generated tokens / the card's total tokens per second at the number of slots the job
+  can fill), and take the cheapest that fits. A large job can fill many slots, and a bigger card serves more slots at once, so the
+  A100 can cost fewer units per answer than the L4 although it costs more per hour; a small job (a smoke, a few answers in flight)
+  cannot fill it and belongs on the smaller card. What must hold for a card to count: the model and the KV cache of every answer in
+  flight fit its memory at full context; the build is one the result's label allows (the W4A8 build is sm_89: a card of another
+  architecture is another environment, labelled so and never pooled); the VM's CPU serves MIP's host work for that many answers.
+  Use measured numbers (the rate from `colab usage` while a VM is active, tokens per second from a sweep on that card and engine);
+  a card with no measurement gets a short speed probe as the first stage of the session it would serve, never a session of its own.
+  The nine-item report shows the calculation for each card considered (item 6) and the expected units (item 5).
 
 ## The PC layer: between the simulation and the A100 (developer, 2026-11-08)
 

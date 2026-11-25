@@ -345,9 +345,10 @@ def evaluate_exact(text: str, context: str = ''):
         val = mathexpr.evaluate(rewritten)
         if val is not None:
             return val
-    # `\tan(45) = 1`, `\cot 135`: a text that works in degrees writes some angles with no sign (livebench-c3cc0058, -41e8ed05)
-    degrees = bool(_DEGREE_TEXT.search(context[-3000:]) or _DEGREE_TEXT.search(s))
-    v = exactexpr.evaluate(rewritten, degrees=degrees, euler=exactexpr.euler_free(context + s))
+    # An angle with no degree sign and no pi has two readings, radians or degrees, even in a text that works in degrees (`\tan(45)`,
+    # `\cot 135`, livebench-c3cc0058, -41e8ed05; `\sin(45)` put as `\frac{\sqrt{2}}{2}`, found by I9): refused, as --approx-put
+    # refuses it. `\sin 45^\circ` and `\sin(\pi/4)` carry their unit and are read.
+    v = exactexpr.evaluate(rewritten, degrees=False, euler=exactexpr.euler_free(context + s))
     if v is None:
         return None
     q = v.rational()
@@ -836,13 +837,14 @@ def _auroc(y: Sequence[bool], s: Sequence[float]) -> float:
 
 class UnifiedDetector:
     """Multi-Layer Gated Detector combining:
-      - Stage 1 (Early Latent Lookahead, k=2..8): `probe_L24`, `router` (MoE), `text_lr`
-      - Stage 2 (Immediate Onset, k=1..2): `probe_L31`, `next` token start-mass, `digit_entropy`
+      - Stage 1 (Early Latent Lookahead, k=2..8): `router` (MoE), `text_lr`
+      - Stage 2 (Immediate Onset, k=1..2): `next` token start-mass, `digit_entropy`
+      (hidden-state probe signals `probe_L24` / `probe_L31` were cut 2026-11-25: not weighed; a trace that carries them has them ignored)
       - Stage 3 (Exact Symbolic Verifier, Lead=0): `mathexpr` + 6-module `mathbackend` (`evaluate_with_mathbackend`)
 
     Crucial OOD Guarantee:
       1. Thresholds are calibrated ONLY on the designated training split (`fit_thresholds`) — never re-quantiled on unseen OOD test data.
-      2. Latent stages (`probe_L24`, `probe_L31`, `router`) ONLY set `armed=True` (Non-Destructive Gating).
+      2. Latent stages (`router`) ONLY set `armed=True` (Non-Destructive Gating).
       3. Any actual value injection / replacement requires Stage 3 (`can_intervene_exact(text_before_equals)`), which parses
          the expression with `mathexpr` + `mathbackend`, guaranteeing `destructive_false_alarms == 0` even on hard-negative
          unseen domains (proofs, algebraic identities, general code).
@@ -853,25 +855,19 @@ class UnifiedDetector:
         weights: Optional[Dict[str, Dict[str, float]]] = None,
         target_fa: float = 0.005,
     ) -> None:
-        # Empirically grounded default weights from the 48-trace & 35B-A3B studies (AUROC-weighted log-odds / ECDF fusion)
+        # Default weights; the probe_L24 / probe_L31 entries were removed 2026-11-25 (hidden-state group cut)
         self.weights: Dict[str, Dict[str, float]] = weights or {
             'comp': {
-                'probe_L24': 0.35,
-                'probe_L31': 0.35,
                 'router': 0.20,
                 'text_lr': 0.15,
                 'next': 0.05,
             },
             'reflect': {
-                'probe_L31': 0.40,
-                'probe_L24': 0.25,
                 'next': 0.25,
                 'router': 0.15,
                 'text_lr': 0.05,
             },
             'wrong_value': {
-                'probe_L31': 0.45,
-                'probe_L24': 0.30,
                 'entropy': 0.15,
                 'digit_conf': 0.10,
             },
@@ -966,17 +962,15 @@ class UnifiedDetector:
     def should_suppress_reflect(
         self,
         verified_window_left: int,
-        probe_l31_score: float,
         next_reflect_mass: float,
-        probe_threshold: float = 0.85,
         next_threshold: float = 0.15,
     ) -> bool:
         """Stage 3C Conditional Reflection Gate: only suppress `Wait/Hmm` when BOTH:
           (a) the model is inside a `verified_window_left > 0` right after a software-verified exact value, AND
-          (b) the latent/next-token reflection detector fires (`probe_L31` or `next_reflect_mass`)."""
+          (b) the next-token reflection detector fires (`next_reflect_mass`; the hidden-state probe was cut 2026-11-25)."""
         if verified_window_left <= 0:
             return False
-        return bool(probe_l31_score >= probe_threshold or next_reflect_mass >= next_threshold)
+        return bool(next_reflect_mass >= next_threshold)
 
     def evaluate_split(
         self,

@@ -83,8 +83,8 @@ each from its case's statement). The trigger alone does nothing without a reader
 | hand-value check `--check-hand` | (coverage plan) | `Rollout.check_line` at line stops | no | off with its measured reason (12 of 64 flags false) |
 | question reader `--question-value` | slot 1 | `--question-line` replaces it under the channel | no (`--question-line` yes) | the coverage plan's slot is filled by `--question-line`; `--question-value` itself stays off |
 | loop kind classifier | per-kind handling | `loop_class.py`, offline | no | not live |
-| `UnifiedDetector` | measured | wired nowhere until this build | no | its latent stages need probe_L24 / probe_L31 / router / next / text_lr: no engine in use exposes them; only its stage-3 exact gate is measurable (now `--unified-detect`) |
-| ThinkBrake reading, probes, readiness, router, drafter, engine parser, sidecar | (coverage plan) | engine-side or not built | no | need S1 or an engine that exposes the signal |
+| `UnifiedDetector` | measured | wired nowhere until this build | no | its latent stages need router / next / text_lr (the probe_L24 / probe_L31 inputs are dropped 2026-11-25): no engine in use exposes them; only its stage-3 exact gate is measurable (now `--unified-detect`) |
+| ThinkBrake reading, readiness, router, drafter, engine parser, sidecar | (coverage plan) | engine-side or not built | no | need S1 or an engine that exposes the signal |
 | per-detector counts in a run | coverage plan section 4 | none in the report | — | built now (D5) |
 
 ### The coverage plan's queue (section 6)
@@ -225,8 +225,8 @@ model เขียนเองในส่วนคิด ข้าม span ข�
 | `--check-hand` | (แผน coverage) | `check_line` | ไม่ใช้ | ปิดพร้อมเหตุผลที่วัดไว้ (12 จาก 64 ธงผิด) |
 | ตัวอ่านโจทย์ `--question-value` | ช่องที่ 1 | ใต้ channel ใช้ `--question-line` แทน | ไม่ใช้ (`--question-line` ใช้) | ช่องนี้ถูกเติมด้วย `--question-line` |
 | ตัวจำแนกชนิด loop | จัดการตามชนิด | `loop_class.py` offline | ไม่ใช้ | ยังไม่ live |
-| `UnifiedDetector` | วัดผล | ไม่ได้ต่อที่ไหนเลยจนงานนี้ | ไม่ใช้ | ขั้นแฝงต้องใช้สัญญาณ (probe, router, next, text_lr) ที่ engine ที่ใช้อยู่ไม่เปิดให้; วัดได้แค่ขั้น 3 (ตอนนี้ `--unified-detect`) |
-| ThinkBrake, probe, readiness, router, drafter, parser ของ engine, sidecar | (แผน coverage) | ฝั่ง engine หรือยังไม่สร้าง | ไม่ใช้ | ต้องมี S1 หรือ engine ที่เปิดสัญญาณ |
+| `UnifiedDetector` | วัดผล | ไม่ได้ต่อที่ไหนเลยจนงานนี้ | ไม่ใช้ | ขั้นแฝงต้องใช้สัญญาณ (router, next, text_lr; probe_L24 / probe_L31 ยกเลิกแล้ว 2026-11-25) ที่ engine ที่ใช้อยู่ไม่เปิดให้; วัดได้แค่ขั้น 3 (ตอนนี้ `--unified-detect`) |
+| ThinkBrake, readiness, router, drafter, parser ของ engine, sidecar | (แผน coverage) | ฝั่ง engine หรือยังไม่สร้าง | ไม่ใช้ | ต้องมี S1 หรือ engine ที่เปิดสัญญาณ |
 | จำนวนต่อตัวตรวจในแต่ละรอบ | แผน coverage หัวข้อ 4 | ไม่มีในรายงาน | — | สร้างแล้ว (D5) |
 
 ### คิวของแผน coverage (หัวข้อ 6)

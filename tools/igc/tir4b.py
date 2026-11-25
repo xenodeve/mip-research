@@ -172,7 +172,10 @@ class Arm:
                  no_digit_join=False, guard_progress=False, answer_close=False, loop_value=False, early_cycle=False, shape_cap=0, cover_cap=0,
                  exact_answer=False, approx_put=False, answer_rewind=0, letter_count=False, verify_gate=False, question_quote=False,
                  channel=False, think_only=False, question_line=False, long_value=False, factor_fact=False, loop_trim=False, relation_put=False, suppress_wrong=False, loop_block=False,
-                 verified_close=False, closed_equation=False, algorithm_track=False, repetend=False, steer_needed=False):
+                 verified_close=False, closed_equation=False, algorithm_track=False, repetend=False, steer_needed=False, closing_line=False,
+                 two_evaluators=None):
+        self.two_evaluators = two_evaluators   # --two-evaluators: None (off), 'lenient' or 'strict'; every value a second evaluator agrees with (I9)
+        self.closing_line = closing_line   # --closing-line: under --channel + --loop-close, the fixed-question line steered before the loop close (I6)
         self.closed_equation = closed_equation   # --closed-equation: under --channel, a false closed equation stepped back and steered (D8 + D2)
         self.algorithm_track = algorithm_track   # --algorithm-track: under --channel, the algorithm tracker's fact and step numbers (S6, L5)
         self.repetend = repetend   # --repetend: under --channel, `p/q =` also allows the repeating notations of p/q (I2)
@@ -353,6 +356,12 @@ def true_forms(expr, value, general, before):
     if terminates:
         forms['decimal'] = spelled(value)
     return 'rational', forms
+
+
+def _guard(rollout, mechanism, expr, value, how='value'):
+    """--two-evaluators (I9): tools/igc/second_eval.guard, imported only when the flag is on."""
+    from tools.igc.second_eval import guard
+    return guard(rollout, mechanism, expr, value, how)
 
 
 def inline_found(before, whole=False, use_mathbackend=False, custom_ops=(), style='general'):
@@ -1057,6 +1066,7 @@ class Rollout:
         self.loop_nudges = 0
         self.answer_closed_at = None   # --answer-close: where the model's value after the cue begins
         self.loop_valued = False   # --loop-value: put once per answer
+        self.closing_lined = False   # --closing-line: read once per answer, at the first loop close
         self._question = ()   # question_read's (expression, value) of this row, read once; () = not read yet
         self._exact = ()      # --exact-answer's read_exact of this row, the same way
         self.echo_skips = 0   # values echoing() left to the model
@@ -1067,6 +1077,7 @@ class Rollout:
             self.tracker = CandidateAnswerTracker()
         else:
             self.tracker = None
+        self.algo_tracker = None   # --algorithm-track: the stream reader's algorithm_track.Tracker (stream_readers.TrackerReader)
 
     def bias(self):
         """{token id: logit added} for the request now asked, or None. --logit-value: software's next token, the model writes the value itself.
@@ -1392,6 +1403,8 @@ class Rollout:
             self.last_put_long = False
             self.count('= reader', 'declined: a long value, --long-value off')
             return None
+        if self.arm.two_evaluators and not _guard(self, '= reader', expr, value):
+            return None
         if self.echoing(re.sub(r'[\s()]', '', expr)):
             self.count('= reader', 'declined: echo guard')
             return None
@@ -1416,6 +1429,8 @@ class Rollout:
             return None
         self.count('approx reader', 'held')
         expr, value = found
+        if self.arm.two_evaluators and not _guard(self, 'approx reader', expr, value, how='approx'):
+            return None
         if self.echoing(re.sub(r'[\s()]', '', expr) + '~'):
             self.count('approx reader', 'declined: echo guard')
             return None
@@ -1544,6 +1559,8 @@ class Rollout:
                     self.thought = max(0, self.thought - trim_cut)
                     self.early_dropped += trim_cut
             self.put_loop_value()
+            if self.closing_line_at_loop(trim_cut):
+                return   # --closing-line: the close comes after the steered closing line (take), as after a quote
             if self.quote_at_loop():
                 return   # --channel: the close comes after the steered quote's line (take)
             self.inject(LOOP_CLOSE, 'loop close')
@@ -1723,6 +1740,32 @@ class Rollout:
         self.inject(lead + QUOTE.format(expr=q[0]), 'question quote')
         self.events[-1].update(at_loop=True)
         return False
+
+    def closing_line_at_loop(self, cut=0):
+        """--closing-line (I6, the developer 2026-11-25): at a thinking loop's close, when the question is one fixed computation, its line
+        `expr = value` (the fixed-question line, mip_planner.closing_line) is steered as the thinking's last line and the close waits
+        for it (close_after_quote, as a quote's). Only in the thinking; the model writes the final answer itself (class "guided by
+        software" when it states that value). Refused, with an event and a count, when there is no fixed rational computation or two
+        readings of it disagree: the plain close follows. True when the close now waits for the line."""
+        if not (self.arm.closing_line and self.arm.channel) or self.closing_lined:
+            return False
+        self.closing_lined = True
+        from tools.igc.mip_planner import closing_line
+        expr, value, why = closing_line(self.row.get('question'))
+        if why is None and self.arm.two_evaluators and not _guard(self, 'closing line', expr, value):
+            return False   # counted and recorded by the guard (I9); the plain close follows
+        if why is not None:
+            self.count('closing line', f'declined: {why}')
+            self.events.append(dict(kind='closing line refused', why=why, at=len(self.out), model_tokens=self.model_tokens()))
+            return False
+        self.count('closing line', 'held')
+        if not self.text().endswith('\n'):
+            self.inject('\n', 'line end')
+        self.steer_queue.append((f'{expr} = {value}\n', 'closing line', expr, value))
+        self.events.append(dict(kind='closing line', expr=expr[:200], value=value, at=len(self.out), model_tokens=self.model_tokens(),
+                                **(dict(cut_tokens=cut) if cut else {})))
+        self.close_after_quote = True
+        return True
 
     def take_pending(self):
         """--channel: the next plan the driver handed the channel, (text, kind, expr, value), or None."""
@@ -1931,6 +1974,8 @@ class Rollout:
         from tools.igc.mathexpr import evaluate
         got = self.question_computation()
         if got is None or evaluate(value) == got[1]:
+            return value
+        if self.arm.two_evaluators and not _guard(self, 'question value', got[0], spelled(got[1])):
             return value
         self.events.append(dict(kind='question value', at=len(self.out), model_tokens=self.model_tokens(), copied=value,
                                 expr=got[0][:200], value=spelled(got[1])))
@@ -2367,6 +2412,8 @@ def stream_flags(args):
         raise SystemExit('--repetend adds spellings to the `=` reader\'s channel plan: it needs --channel and --inline-calc')
     if getattr(args, 'steer_needed', False) and not args.channel:
         raise SystemExit('--steer-needed reads the distribution the shim sends with an ask: it needs --channel')
+    if getattr(args, 'closing_line', False) and not (args.channel and args.loop_close):
+        raise SystemExit('--closing-line steers a line before the loop close through the token channel: it needs --channel and --loop-close')
 
 
 # --glued-equals: a token that ends in `=` with more before it is the `=` of a relation the model wrote (`(a+b)=`, `\frac{1}{2}=`,
@@ -2574,7 +2621,8 @@ def run(args):
               long_value=args.long_value, factor_fact=args.factor_fact, loop_trim=args.loop_trim,
               relation_put=args.relation_put, suppress_wrong=args.suppress_wrong, loop_block=args.loop_block,
               verified_close=args.verified_close, closed_equation=args.closed_equation, algorithm_track=args.algorithm_track,
-              repetend=args.repetend, steer_needed=args.steer_needed)
+              repetend=args.repetend, steer_needed=args.steer_needed, closing_line=getattr(args, 'closing_line', False),
+              two_evaluators=args.two_evaluators)
     if args.loop_block and not (args.channel and args.execute):
         raise SystemExit('--loop-block steers the fence of a block through the token channel and runs it: it needs --channel and --execute')
     if (args.relation_put or args.suppress_wrong) and not args.channel:
@@ -2868,7 +2916,7 @@ def main(argv=None):
                    help="the line after a hinted program that printed: CoRT's \"We don't need to doubt...\" (default, as before), none, or ATTC's positive sentence")
     r.add_argument('--logit-value', type=float, default=0.0,
                    help="MIP's logit override, soft: at an `=` the value is not put in; the model writes it, and the logit of software's next token is raised by this much (vLLM)")
-    r.add_argument('--seal', default='', help='SEAL steering vector (.npz from tools/igc/probe/seal_vector.py): added at every \\n\\n token, the reasoning is held to executing (arXiv 2504.07986)')
+    r.add_argument('--seal', default='', help='CUT 2026-11-25, outside every arm (hidden-state group): SEAL steering vector (.npz from tools/igc/probe/seal_vector.py), added at every \\n\\n token (arXiv 2504.07986)')
     r.add_argument('--seal-layer', type=int, default=20, help='the block whose output is steered (1-based), a layer saved in the .npz')
     r.add_argument('--seal-alpha', type=float, default=1.0, help='the strength: the stream gets alpha * S (the paper: 1.0)')
     r.add_argument('--suppress-recheck', type=int, default=0,
@@ -2909,8 +2957,15 @@ def main(argv=None):
                    'form, and the next number of a Euclid or long-division step steered (soft) after its operator (S6, L5)')
     r.add_argument('--repetend', action='store_true', help='under --channel with --inline-calc: where `p/q =` gets a cut decimal, the '
                    'plan also allows the repeating notations of p/q (overline, parentheses, dots), within repeating_decimal\'s bound (I2)')
+    r.add_argument('--two-evaluators', nargs='?', const='lenient', default=None, choices=('lenient', 'strict'),
+                   help='every value MIP puts or steers is also computed by a second evaluator written apart '
+                   '(tools/igc/second_eval.py) and used only where the two agree (I9). Lenient (the bare flag): refused only on a '
+                   'real disagreement; `strict`: also refused where the second evaluator does not read the notation')
     r.add_argument('--steer-needed', action='store_true', help='under --channel, with a shim that sends the distribution (S1): a value '
                    'plan whose first token is already the model\'s top token leaves that step to the model (soft), the rest held (S3)')
+    r.add_argument('--closing-line', action='store_true', help='under --channel with --loop-close: at a thinking loop close, a question that '
+                   'is one fixed computation gets `expr = value` (the fixed-question line) steered as the last line of the thinking, '
+                   'then the close; refused (plain close) when there is none or two readings disagree; the model writes the answer (I6)')
     r.add_argument('--suppress-wrong', action='store_true', help='under --channel: at an `=` the echo guard leaves to the model, a number '
                    'the model writes must be the value (soft plan); nothing is forced')
     r.add_argument('--question-line', action='store_true', help='a question that is one computation gets `expr = value` at the start '
