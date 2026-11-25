@@ -210,6 +210,12 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
         for k, v in _steered(records, kinds).items():
             c['steered ' + k] = v
         rep[f'{name.replace("_", " ")} ({flag})'] = _row('on', c, cond)
+    if 'sandbox_gate' in readers:   # G8: count only (tools/igc/sandbox_gate.py); its findings never reach the arbiter
+        rep['sandbox gate (--sandbox-gate)'] = _row('on: count only, never acts', Counter(readers['sandbox_gate']),
+                                                    'a fixed or finite question at the first token; a hand algorithm recognised; a '
+                                                    'claim a reader judges; a block that would pay (profile option)')
+    else:
+        rep['sandbox gate (--sandbox-gate)'] = _row('off: built, count only; needs --stream-detect --sandbox-gate')
     if getattr(arm, 'repetend', False):
         rep['repetend (--repetend)'] = _row('on', _steered(records, ('(repetend)',)),
                                             '`p/q =` with a cut decimal put, the period within the bound')

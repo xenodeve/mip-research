@@ -2389,7 +2389,7 @@ def stream_flags(args):
         raise SystemExit('--unified-detect is a stream detector: it needs --stream-detect')
     if getattr(args, 'glued_equals', False) and not (args.channel and args.inline_calc):
         raise SystemExit('--glued-equals adds triggers of the token channel\'s `=` reader: it needs --channel and --inline-calc')
-    for flag in ('closed_equation', 'algorithm_track'):
+    for flag in ('closed_equation', 'algorithm_track', 'sandbox_gate'):
         if getattr(args, flag, False) and not getattr(args, 'stream_detect', False):
             raise SystemExit(f'--{flag.replace("_", "-")} is a reader on the token stream: it needs --channel --stream-detect')
     if getattr(args, 'repetend', False) and not (args.channel and args.inline_calc):
@@ -2432,6 +2432,9 @@ def stream_service(args, service, ids, tok):
         if args.unified_detect:
             ds.append(UnifiedWatch(ids.equals, mathbackend=r.arm.mathbackend, style=r.arm.inline_style))
         ds += readers(r, closed=closed, track=track)
+        if getattr(args, 'sandbox_gate', False):   # G8: count only, never acts (tools/igc/sandbox_gate.py)
+            from tools.igc.sandbox_gate import SandboxGate
+            ds.append(SandboxGate((r.row or {}).get('question') or '', encode=tok.encode))
         if args.stream_act or acting:
             r.stream_hook = service.take_action
         return Stream(ids.lines, ids.think_close, ds, decode=tok.decode)
@@ -2933,6 +2936,9 @@ def main(argv=None):
     r.add_argument('--algorithm-track', action='store_true', help='with --stream-detect: the algorithm tracker fed every line of the '
                    'thinking; a trial division\'s fact (the factorization of N, the question\'s gcd) steered once in --factor-fact\'s '
                    'form, and the next number of a Euclid or long-division step steered (soft) after its operator (S6, L5)')
+    r.add_argument('--sandbox-gate', action='store_true', help='with --stream-detect: the Sandbox gate reads every line of the '
+                   'thinking and records where software\'s verifier, executor or enumerator would open (and where a block would pay, '
+                   'the profile option); count only, never acts (G8; tools/igc/sandbox_gate.py)')
     r.add_argument('--repetend', action='store_true', help='under --channel with --inline-calc: where `p/q =` gets a cut decimal, the '
                    'plan also allows the repeating notations of p/q (overline, parentheses, dots), within repeating_decimal\'s bound (I2)')
     r.add_argument('--steer-needed', action='store_true', help='under --channel, with a shim that sends the distribution (S1): a value '
