@@ -21,6 +21,45 @@ sub-plan, its status, its next action and gate, and the order ("Next up").
   plan that is partly built is listed with what is not built.
 - **A new idea gets an item there before it gets code,** stated in mathematics, with its gate.
 
+## Evidence before mechanisms (developer, 2026-11-25)
+
+Written after a review of one day's work: 39 commits and about 25 new plan items, two Colab sessions lost, and a plan whose order
+did not follow where the wrong answers come from. Each rule names the mistake it prevents.
+
+- **A mechanism's place in the order comes from the wrong answers it can reach.** Before a mechanism is built, state how many
+  wrong answers on record it could have changed, as distinct questions, from the first false line of each wrong answer (master
+  plan T13) or its loop and close. A mechanism with no such number is an idea, not a next step. (The mistake: detection and puts
+  were widened while the records said 92.3 % of steered values were already the model's first choice, 870 of 939 false lines
+  changed no conclusion, and 5 of 6 wrong answers came after a loop close.)
+- **A value check is not a benefit.** "0 wrong values in a replay" says the software computed right; it says nothing of whether
+  the answer changes. Never report a replay as a gain; the benefit is a fork test or a paired live run, stated per class of answer.
+- **The test bed must be able to show the claim.** A set whose questions are each one fixed computation measures software
+  answering the question (the class "guided by software"); it cannot show MIP guiding a model's reasoning. A measurement of
+  that needs questions that are not one fixed computation, and every set's report says what share of its questions are.
+- **Every count names its distinct questions and families.** `25,749 events` from 25 questions in 6 families is evidence from 25
+  questions. An event or answer count is always written with the number of distinct questions and families behind it.
+- **Rows many agents replay are not a gate that stays clean.** When several pieces of work are each fixed until they pass on the
+  same stored answers, those answers have been fitted. A gate on stored rows needs a split by question fixed before anything is
+  read, generated cases with an oracle that is not the code under test, and a slice nobody reads (the run registry, T16).
+- **The merged tree is checked as a whole before any live run.** Branches that each pass alone can fail together (the L4 smoke's
+  exit 1 was two flags meeting). After merging and before a VM: the whole unit suite, the parity scripts, and the preflight with
+  each new flag alone on the base stack and then all together. A preflight step that was skipped is not passed; a skipped
+  "patch applies" step blocks the run.
+- **Say what was verified and by whom.** A subagent's report is a claim until the master agent has run or read the thing; every
+  report to the developer separates "I ran it" from "the subagent reports". A merge message never says "reviewed" for a spot check.
+- **The plan keeps a short list of work in hand.** "Next up" holds at most five items in hand, each with its reach number; a new
+  idea goes to the backlog first and moves up only with that number. At the start of a session the list is read against the
+  repo and every finished or stale item is closed, so "the first item that is not blocked" is never work already done.
+- **Every constant has its source beside it.** A number in a detector or reader (a repeat count, a length, a bound, a period) is
+  either derived from the mathematics, the notation or a cost argument, written where the number is, or it is listed as fixed
+  before any data was read. A number with neither is a threshold fitted by hand.
+- **Nothing is built in the engine for a signal the model in hand cannot exercise.** For such a signal (the MoE router on a
+  model that is not MoE, a drafter with no draft model) the design and the protocol are written; the engine side waits for the
+  model that can test it.
+- **One heavy job at a time on the machine at hand.** The number of subagents at work is set by the machine's memory, not by the
+  list of tasks: on 2026-11-25 two censuses and two parity runs were killed for memory on a 16 GB PC. A long replay, a census,
+  a build and a full test run are queued, not run side by side.
+
 ## The aim
 
 - **The end goal: a module any inference engine plugs in** (developer, 2026-11-09). Its components are MIP Antiloop, MIP MathBackend and
