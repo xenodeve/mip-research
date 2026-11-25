@@ -148,6 +148,11 @@ EXERCISE = {
     '--wrong-path': ('a stream action of --wrong-path (a candidate or a closed-equation line proved false, stepped back on)',
                      lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind', '').startswith('stream action')
                                                    and (e.get('info') or {}).get('wrong_path'))),
+    # session 3's pilot arms (smoke_l4.pilot_flag_sets, 2026-11-26): `think` steers its sentence at seq 0 (a `steered value` whose
+    # `what` names it under the channel); `system` changes only the prompt, so its own event is none (run only, by design)
+    '--write-convention': ('the convention sentence steered at the start of the thinking (`write convention`)',
+                           lambda rs, rep, d, t: _steered(rs, lambda w: w.startswith('write convention'))
+                           + _events(rs, lambda e: e.get('kind') == 'write convention')),
 }
 
 
@@ -213,11 +218,15 @@ def _first_diff(a, b):
 
 
 # ---- the runs --------------------------------------------------------------------------------------------------------------------
-def run_set(name, flags, args, commit, out, run_fn=None):
-    """One flag set end to end (resumable): its result dict, from OUT/<name>/result.json when it is there for this commit and flags."""
+def run_set(name, flags, args, commit, out, run_fn=None, signals=None):
+    """One flag set end to end (resumable): its result dict, from OUT/<name>/result.json when it is there for this commit and flags.
+    `signals`: the engine signals the fake shim sends (session 3's pilot sets); then the run must hold them (preflight.check_signals)
+    and none of the stack's acts is required (a record-only arm puts nothing)."""
     from tools.igc.preflight_stamp import flags_hash
     res_path = out / name / 'result.json'
     key = dict(commit=commit, flags_hash=flags_hash(flags), answers=list(args.answers))
+    if signals:
+        key['signals'] = signals
     if res_path.exists() and not args.fresh:
         old = json.loads(res_path.read_text(encoding='utf-8'))
         if old.get('status') == 'pass' and all(old.get(k) == v for k, v in key.items()):   # a failure is always run again
@@ -226,7 +235,7 @@ def run_set(name, flags, args, commit, out, run_fn=None):
     began = time.monotonic()
     run_fn = run_fn or PF.step_end_to_end
     status, detail, _ = run_fn(args.tok, out / name, answers=tuple(args.answers), tir4b=args.tir4b or None, live=args.live,
-                               flags=flags)
+                               flags=flags, **({'signals': signals} if signals else {}))
     res = dict(key, name=name, flags=list(flags), status=status, detail=detail, seconds=round(time.monotonic() - began))
     if status == 'pass':
         tok_json = str(Path(args.tok) / 'tokenizer.json')
@@ -316,6 +325,17 @@ def main(argv=None, run_fn=None):
             record('determinism', 'fail' if diffs else 'pass',
                    ('\n    '.join(diffs[:30]) + (f'\n    ... {len(diffs)} differences' if len(diffs) > 30 else '')) if diffs else
                    f'two runs of the stack: records.json and report.json identical apart from {sorted(TIMING_KEYS)}')
+    # session 3's pilot arms that can run here (smoke_l4.pilot_flag_sets): each its own set, the pilot's signals on
+    pilot = [s for s in SMOKE.pilot_flag_sets() if args.only is None or s[0] in args.only]
+    for name, flags in pilot:
+        res = run_set(name, flags, args, commit, out, run_fn, signals=SMOKE.PILOT_SIGNALS)
+        results[name] = res
+        own = [f for f in flags if f == '--write-convention'] or ['--sandbox-gate']
+        record(f'flags {name}', 'pass' if res['status'] == 'pass' else 'fail', describe(res, own))
+    if pilot:
+        say('[NOTE   ] pilot arms not run here (model code, VM only): '
+            + ', '.join(f'pilot-{a} ({f})' for a, f in SMOKE.PILOT_NOT_ON_PC))
+    sets = sets + pilot
 
     took = round(time.monotonic() - began)
     summary = dict(commit=commit, seconds=took, failed=failed, skipped=skipped,

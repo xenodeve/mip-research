@@ -64,6 +64,16 @@ GATE_FLAGS = ('--stream-act', '--unified-detect', '--glued-equals', '--closing-l
               '--verified-candidate-close', '--wrong-path silent', '--wrong-path fact', '--wrong-path reason')
 # flags with several values that exclude each other in one run: only the last listed value goes into the all-together set
 ONE_OF = {'--two-evaluators': '--two-evaluators strict', '--wrong-path': '--wrong-path reason'}
+# Colab session 3's MATH pilot (docs/plans/2026-11-26-colab-session3-plan.md; scripts/colab/run_sandbox_available.sh CHANNEL=1):
+# each arm is the record-only channel plus the arm's own flags, not the stack, so the gate runs each as a set of its own
+# (gate_flag_sets) with the pilot's signals on (integration_gate.py). The arms that run model code (`tool`: --sandbox-available tool,
+# a kernel for the native tool call; `fence`: --execute --sandbox-available fence) cannot run on this PC (tir4b refuses a kernel off a
+# throwaway VM; the box needs the developer's approval), so they are not gate sets: their argparse and refusals are checked by
+# tools/test_run_sandbox_available.py, their run by the session's smoke stage on the VM.
+PILOT_RECORD_ONLY = '--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score'
+PILOT_ARMS = (('control', ''), ('convention', '--write-convention think'), ('convsys', '--write-convention system'))
+PILOT_NOT_ON_PC = (('tool', '--sandbox-available tool'), ('fence', '--execute --sandbox-available fence'))
+PILOT_SIGNALS = 'tokprob,cand'   # the server's MIP_CHANNEL_SIGNALS in the pilot (record only)
 SECRET_NAMES = ('.env', '.netrc', 'credentials', 'token.json', 'id_rsa', 'id_ed25519')
 SECRET_SUFFIXES = ('.env', '.key', '.pem', '.p12')
 
@@ -194,6 +204,12 @@ def gate_flag_sets(env=None):
     together = [f for f in GATE_FLAGS if f.split()[0] not in ONE_OF or f == ONE_OF[f.split()[0]]]
     sets.append(('all', base + [w for f in together for w in shlex.split(f)]))
     return sets
+
+
+def pilot_flag_sets():
+    """[(name, tir4b flags)] of session 3's pilot arms that can run on this PC: the record-only channel plus each arm's own flags
+    (PILOT_ARMS). The integration gate runs them with PILOT_SIGNALS on; the stamp lists them, so an arm's flags check against it."""
+    return [(f'pilot-{arm}', shlex.split(PILOT_RECORD_ONLY) + shlex.split(own)) for arm, own in PILOT_ARMS]
 
 
 def preflight_gate(argv):
