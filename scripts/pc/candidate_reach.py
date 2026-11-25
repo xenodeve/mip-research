@@ -303,12 +303,92 @@ def run_census(prog, done):
         ws = [cc.check(e['question'], w, qr) for w in e['wrong']]
         rec = dict(key=key, source='census', qid=e['qid'], subject=e['subject'], level=e['level'], in_sample=e['in_sample'],
                    v_kind=e['v_kind'], v_modelling=e['v_modelling'], c_kind=e['c_kind'], note=e['note'][:120], kind=qr.kind,
+                   sub=subkind(e['question'], qr),
                    why=qr.why, gold=dict(status=g.status, unique=g.unique, reason=g.reason[:80]),
                    wrong=[dict(status=w.status, unique=w.unique, reason=w.reason[:80], recheck=recheck_fact(e['question'], w, t) if w.status == 'false'
                                else None) for w, t in zip(ws, e['wrong'])])
         prog.write(json.dumps(rec) + '\n')
         prog.flush()
         done[key] = rec
+
+
+def subkind(question, qr):
+    """The kind of reading, finer than qr.kind, for the report by kind (2026-11-26 widening)."""
+    if qr.kind is None:
+        return None
+    if qr.kind == 'named':
+        e = qr.expr or ''
+        return ('named: remainder' if '\\bmod' in e else 'named: units digit' if 'units digit' in e else
+                'named: digit sum' if 'sum of the digits' in e else 'named: inverse mod m' if '^{-1}' in e else
+                'named: least n' if '\\min' in e else 'named: enumeration')
+    if qr.kind == 'conditions':
+        segs, _ = cc._math_segments(question)
+        defs, _ = cc._substitute_functions([x[2] for x in segs])
+        exact = any(n[0] == 'exact' for c in qr.conditions for _, n in c.sides)
+        return 'conditions' + (' + functions' if defs else '') + (' + exact sides' if exact else '')
+    if qr.kind == 'fixed':
+        segs, _ = cc._math_segments(question)
+        defs, _ = cc._substitute_functions([x[2] for x in segs]) if segs else ({}, None)
+        return 'fixed (a function defined)' if defs else 'fixed'
+    return qr.kind
+
+
+HELDOUT = Path.home() / 'mip-work' / 'math500' / 'heldout-1126' / 'ids.json'
+
+
+def run_heldout(prog, done):
+    """The held-out set (scripts/pc/heldout_1126.py), read once at the end: the gold and two perturbed candidates per question
+    (gold + 1 and 2 * gold + 1 for a numeric gold, made mechanically, never from the question)."""
+    import hashlib
+    import sympy as sp
+    if not HELDOUT.exists():
+        return
+    ids = {x['id']: x for x in json.loads(HELDOUT.read_text(encoding='utf-8'))['sample']}
+    rows = [json.loads(ln) for ln in (Path.home() / 'mip-work' / 'math500' / 'test.jsonl').read_text(encoding='utf-8').splitlines()
+            if ln.strip()]
+    for r in rows:
+        qid = 'stdmath-' + hashlib.sha256(r['problem'].encode('utf-8')).hexdigest()[:8]
+        if qid not in ids or 'heldout:' + qid in done:
+            continue
+        qr = cc.read_question(r['problem'])
+        g = cc.check(r['problem'], r['answer'], qr)
+        gv = to_sympy(r['answer'])
+        wrong = []
+        if gv is not None and gv.is_number:
+            for w in (gv + 1, 2 * gv + 1):
+                wrong.append(sp.latex(sp.nsimplify(w)))
+        ws = [cc.check(r['problem'], w, qr) for w in wrong]
+        rec = dict(key='heldout:' + qid, source='heldout', qid=qid, subject=r['subject'], level=r['level'], kind=qr.kind,
+                   sub=subkind(r['problem'], qr), why=qr.why, gold=dict(status=g.status, unique=g.unique, reason=g.reason[:80]),
+                   wrong=[dict(status=w.status, unique=w.unique, recheck=recheck_fact(r['problem'], w, t) if w.status == 'false' else None)
+                          for w, t in zip(ws, wrong)])
+        prog.write(json.dumps(rec) + '\n')
+        prog.flush()
+        done[rec['key']] = rec
+
+
+def report_heldout(done, say):
+    hs = [r for r in done.values() if r['source'] == 'heldout']
+    if not hs:
+        say('(iii) HELD-OUT: not run')
+        return
+    say(f'(iii) HELD-OUT: {len(hs)} MATH-500 questions (levels 1-4, not in the census; fixed by scripts/pc/heldout_1126.py before any was '
+        'read; no rule written from them; read once here)')
+    sub = Counter(r['sub'] for r in hs if r['kind'] is not None)
+    say(f'  questions read: {sum(1 for r in hs if r["kind"] is not None)}; by kind: ' + '; '.join(f'{k} {n}' for k, n in sub.most_common()))
+    gv = Counter(r['gold']['status'] for r in hs)
+    say(f'  gold: true {gv.get("true", 0)} (whole answer {sum(1 for r in hs if r["gold"]["status"] == "true" and r["gold"]["unique"])}), '
+        f'false {gv.get("false", 0)} (a stop: {[r["qid"] for r in hs if r["gold"]["status"] == "false"]}), unknown {gv.get("unknown", 0)}')
+    gk = Counter((r['sub'], r['gold']['status']) for r in hs if r['kind'] is not None)
+    say('  gold verdict by kind: ' + '; '.join(f'{k[0]} {k[1]} {n}' for k, n in sorted(gk.items(), key=str)))
+    wv = Counter(w['status'] for r in hs for w in r['wrong'])
+    say(f'  perturbed candidates ({sum(len(r["wrong"]) for r in hs)}): false {wv.get("false", 0)}, true {wv.get("true", 0)} '
+        f'(certified whole {sum(1 for r in hs for w in r["wrong"] if w["status"] == "true" and w.get("unique"))}: a stop), '
+        f'unknown {wv.get("unknown", 0)}; facts of the false ones rechecked by sympy: '
+        f'{dict(Counter(str(w["recheck"]) for r in hs for w in r["wrong"] if w["status"] == "false"))}')
+    why = Counter(_why_kind(r['why']) for r in hs if r['kind'] is None)
+    say('  why a question is not read: ' + '; '.join(f'{k} {n}' for k, n in why.most_common()))
+    say('')
 
 
 # ---- the report ----------------------------------------------------------------------------------------------------------------------
@@ -322,9 +402,8 @@ def report(done):
     cen = [r for r in done.values() if r['source'] == 'census']
     smp = [r for r in cen if r['in_sample']]
     say(f'(ii) CENSUS: the 100 sampled MATH-500 questions (levels 1-4; {len(smp)} on record here), and the 5 stored level-5 apart')
-    kinds = Counter(r['kind'] for r in smp)
-    say(f'  question read: fixed {kinds.get("fixed", 0)}, conditions {kinds.get("conditions", 0)}, identity {kinds.get("identity", 0)}, '
-        f'not read {kinds.get(None, 0)}')
+    kinds = Counter(r.get('sub') or r['kind'] for r in smp)
+    say('  question read, by kind: ' + '; '.join(f'{k or "not read"} {n}' for k, n in kinds.most_common()))
     gv = Counter(r['gold']['status'] for r in smp)
     say(f'  gold: true {gv.get("true", 0)} (certified the whole answer {sum(1 for r in smp if r["gold"]["status"] == "true" and r["gold"]["unique"])}), '
         f'false {gv.get("false", 0)}, unknown {gv.get("unknown", 0)}')
@@ -342,7 +421,10 @@ def report(done):
     vyes = [r for r in smp if r['v_kind'] == 'yes' and not r['v_modelling']]
     read_v = [r for r in vyes if r['kind'] is not None and r['gold']['status'] == 'true']
     say(f'  against the census V = yes ({len(vyes)}): the checker reads and passes the gold on {len(read_v)}: '
-        + ', '.join(f"{r['qid']} ({r['kind']})" for r in read_v))
+        + ', '.join(f"{r['qid']} ({r.get('sub') or r['kind']})" for r in read_v))
+    say(f'  V = yes read but the gold not passed: ' + ', '.join(f"{r['qid']} ({r.get('sub')}: gold {r['gold']['status']}, "
+                                                               f"{r['gold']['reason']})" for r in vyes
+                                                               if r['kind'] is not None and r not in read_v))
     gap = Counter()
     for r in vyes:
         if r in read_v:
@@ -358,6 +440,7 @@ def report(done):
     say(f'  the stored level-5 questions apart ({len(apart)}): ' + ', '.join(f"{r['qid']} {r['kind']} gold {r['gold']['status']}"
                                                                            for r in apart))
     say('')
+    report_heldout(done, say)
     say('(i) STORED ANSWERS')
     for src in [s for s in sources()]:
         rs = [r for r in done.values() if r['source'] == src]
@@ -461,6 +544,7 @@ def main(argv=None):
     ap.add_argument('--out', default=str(ROOT / 'results' / 'token-channel' / 'candidate-reach.txt'))
     ap.add_argument('--fresh', action='store_true')
     ap.add_argument('--census-only', action='store_true')
+    ap.add_argument('--heldout', action='store_true', help='read the held-out set (once, at the end of the widening)')
     args = ap.parse_args(argv)
     WORK.mkdir(parents=True, exist_ok=True)
     path = WORK / 'progress.jsonl'
@@ -474,6 +558,8 @@ def main(argv=None):
                 done[x['key']] = x
     with path.open('a', encoding='utf-8') as prog:
         run_census(prog, done)
+        if args.heldout:
+            run_heldout(prog, done)
         if not args.census_only:
             run_answers(Path(args.tok), prog, done)
     text = report(done)

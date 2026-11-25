@@ -444,7 +444,7 @@ class CandidateReader(_Lines):
             return Finding(self.name, i, 'close', dict(back=0, info=dict(info, act='verified candidate close')))
         if v.status != 'false' or not self.wrong_path:
             return None
-        if v.route == 'fixed':
+        if v.route in ('fixed', 'named'):   # 'named': a named operation's value software computed (2026-11-26)
             # software knows the right value of a fixed computation and steers it by its own mechanisms (the question line, the
             # closing line): the line that names a path false is only for where software knows the value is false and not what is
             # right (the developer, 2026-11-26)
