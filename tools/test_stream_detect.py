@@ -400,5 +400,33 @@ class Flags(unittest.TestCase):
                 tir4b.stream_flags(args)
 
 
+class UnifiedDetectorNoProbeTest(unittest.TestCase):
+    """The hidden-state probe signals were cut 2026-11-25: not weighed, and a trace that still carries them does not crash."""
+
+    def test_default_weights_have_no_probe(self):
+        from tools.igc.unified_detect import UnifiedDetector
+        for kind, w in UnifiedDetector().weights.items():
+            self.assertFalse([s for s in w if s.startswith('probe_')], kind)
+
+    def test_trace_with_probe_signals_ignores_them(self):
+        import numpy as np
+        from tools.igc.unified_detect import UnifiedDetector
+        d = UnifiedDetector()
+        base = {'router': [0.1, 0.9, 0.5], 'text_lr': [0.2, 0.8, 0.4], 'next': [0.3, 0.7, 0.1]}
+        with_probe = dict(base, probe_L24=[9.0, 0.0, 1.0], probe_L31=[5.0, 5.0, 0.0])
+        a = d.score_trace({'signals': base}, 'comp')
+        b = d.score_trace({'signals': with_probe}, 'comp')
+        self.assertTrue(np.allclose(a, b))
+        with self.assertRaises(ValueError):
+            d.score_trace({'signals': {'probe_L24': [1.0]}}, 'comp')
+
+    def test_should_suppress_reflect_uses_next_mass_only(self):
+        from tools.igc.unified_detect import UnifiedDetector
+        d = UnifiedDetector()
+        self.assertFalse(d.should_suppress_reflect(0, 0.9))
+        self.assertFalse(d.should_suppress_reflect(3, 0.05))
+        self.assertTrue(d.should_suppress_reflect(3, 0.2))
+
+
 if __name__ == '__main__':
     unittest.main()

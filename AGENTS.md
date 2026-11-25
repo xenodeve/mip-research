@@ -86,6 +86,7 @@ sub-plan, its status, its next action and gate, and the order ("Next up").
 - **Every built mechanism has a status in the arm being run:** on; off with the measured reason; or queued with its slot
   ([detection coverage plan](docs/plans/2026-11-10-detection-coverage-plan.md), section 4). Define a round's arm against that
   table. The question reader was off in round 9 with no reason recorded, which is what this rule prevents.
+- **Nothing reads or writes the model's hidden state** (developer, 2026-11-25: "cut the whole group"). Cut: the residual probes, the readiness classifier and head, activation observation, the output mapper, the controller assembly, the adapter artifact and `igc_prefix_probe`, the residual read and write probes, SEAL steering (`--seal`), `hidpos_probe.py`. Reasons: they need a head trained per model and an engine that exposes activations, which a module any engine plugs in cannot assume; writing the residual cannot be checked exactly; none passed its gate; the token stream and token probabilities give what the residual read gave. What stays: the token stream, the token probabilities, the drafter's draft, the MoE router on MoE models only, and the LoRA fine-tune for block use.
 - **What the developer most wants to see:** the output steering what the model does afterwards, like a guideline that is always
   there. A guideline is only as good as what was detected, so detection coverage comes first.
 

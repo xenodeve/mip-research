@@ -220,7 +220,7 @@ Compute); `docs/ERRATA.md` (rows X276-19, -21, -22, -24 and MS-38 end mid-row); 
 
 ## Not now, with the reason
 
-- The latent path: paused by the developer; the input gate never passed.
+- The latent path: cut by the developer 2026-11-25 (the whole hidden-state group): it needs a head trained per model and an engine that exposes activations, writing the residual cannot be checked exactly, and none of it passed its gate; the token stream and token probabilities give what the residual read gave.
 - Other models (Qwen3.6-35B-A3B, Flash-Next) and the fine-tune: after the 4B is settled (`AGENTS.md`, "Order of models").
 - The protocol spec and the module refactor: after the methods stop changing.
 
@@ -437,7 +437,7 @@ request (ยังถอย slot ไม่ได้)
 
 ## ยังไม่ทำตอนนี้ พร้อมเหตุผล
 
-- latent path: ผู้พัฒนาพักไว้ gate ฝั่ง input ไม่เคยผ่าน
+- latent path: ผู้พัฒนายกเลิก 2026-11-25 (กลุ่ม hidden state ทั้งหมด) เพราะต้องฝึก head ต่อโมเดลและต้องใช้ engine ที่เปิด activation การเขียน residual ตรวจแบบตรงเป๊ะไม่ได้ และไม่มีตัวใดผ่าน gate; token stream กับ token probabilities ให้สิ่งที่การอ่าน residual ให้
 - model อื่นและ fine-tune: หลัง 4B นิ่ง
 - protocol spec และการจัด module ใหม่: หลังวิธีการหยุดเปลี่ยน
 

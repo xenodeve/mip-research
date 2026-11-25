@@ -46,8 +46,11 @@ The rules agents miss most, all in full in `AGENTS.md`:
 4b. **Narrow coverage is still coverage** (2026-11-24): a mechanism that reaches one kind of case is still built, because the
    case occurs in mathematics. Small reach is never the reason to drop it. Build it from the case's statement and report its
    reach per family.
-4c. **Hidden-state probes are dropped as a detection signal** (developer, 2026-11-25: troublesome and not effective enough): not built
-   further, not planned, in no arm. The MoE router and the drafter's draft tokens stay deferred, as before.
+4c. **Nothing reads or writes the model's hidden state** (developer, 2026-11-25: "cut the whole group"): the residual probes, the readiness
+   classifier and head, activation observation, the output mapper, the controller assembly, the residual read/write probes, SEAL (`--seal`) and
+   `hidpos_probe.py` are cut: not built further, not planned, in no arm (they need a head per model and an engine that exposes activations;
+   a residual write cannot be checked exactly; none passed its gate). Stays: the token stream, token probabilities, the drafter's draft, the
+   MoE router on MoE models only, the LoRA fine-tune for block use.
 5. **Full context, sampled.** Never `--max-tokens`; T 0.6 with two or more seeds; vLLM runs are not paired across runs (#21), and the engine's
    repeat (49/49) was measured greedy only.
 6. **Test with the smallest run that answers the question:** first pass, then only the misses the feature can reach, then the

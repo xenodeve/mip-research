@@ -3,7 +3,7 @@
 Detection is everything that decides **where a calculation is, or is about to be**: the stop at `=` and the reader that takes the
 expression before it, the reader of the question itself, the engine's own token-level parser and the way it intercepts the decode
 loop (including the MTP draft), the natural-language levels a parser cannot see, and the signals that see a calculation coming
-before it is written (the MoE router, a readiness classifier). What is done with a detected value (the form
+before it is written (the MoE router). What is done with a detected value (the form
 it is spelled in, the notes, the closers) is in the inject and antiloop pages.
 
 **The detectors are meant to be used together; each covers another's blind spot** (developer, 2026-11-10). The text readers see
@@ -27,7 +27,7 @@ status in the arm being run: [detection coverage plan](plans/2026-11-10-detectio
 | [Sidecar (natural-language firing)](#sidecar-natural-language-firing) | A small model proposes operation + operand pointers at a number the parser cannot read | Strata engine (xeno/mip-sandbox, not in main) + offline training | no | none (see note) | engine only |
 | [The MoE router](#predictive-probes-and-the-moe-router) | The router's expert picks as a signal that a calculation or a re-check starts within k tokens (hidden-state probes dropped 2026-11-25) [^dropprobe] | offline tool (A100, HF weights) | no | k = 2: router 83 %, text 53 % of 3,176 onsets | built, measured, deferred until an engine exposes it |
 | [`UnifiedDetector` fusion](#unifieddetector-fusion) | Latent signals may only arm; any act needs the exact parse | offline tool | no | — | built, not measured yet |
-| [Readiness classifier](#readiness-classifier) | A head on the final 2,560-wide activation: is this a calculation-ready point? | Strata engine (xeno/mip-sandbox, not in main), diagnostic | no | 111 / 112 development prompts (Gyro-M, 320 real activations) | engine only |
+| [Readiness classifier](#readiness-classifier) | A head on the final 2,560-wide activation: is this a calculation-ready point? | Strata engine (xeno/mip-sandbox, not in main), diagnostic | no | none presented (cut 2026-11-25) [^dropready] | cut 2026-11-25 |
 | [Hand-value check reader](#hand-value-check-reader---check-hand) | Reads every relation on a finished line and flags a value that is wrong | tir4b (vLLM/llama-server) | no | no coverage number yet (see note) | built, measured, kept as option |
 | [Catch-point map](#catch-point-map) | The 12 places in the pipeline where a calculation can be noticed, ranked | plan | — | — | spec only |
 | [Coverage tool](#coverage-tool) | caught / should-have-caught per mechanism from a run's ids | offline tool | — | — | built, measured, kept as option |
@@ -226,6 +226,8 @@ The hidden-state (residual-stream) probes are dropped as a detection signal (dev
 
 ## Readiness classifier
 
+Cut 2026-11-25 (developer: the whole hidden-state group is cut; it needs a head trained per model and an engine that exposes activations). The description below is a record only, not a capability. [^dropready]
+
 - **Mechanism.** A readout on the final 2,560-wide activation at the answer start of Gyro-M decides whether the request is at a
   calculation it can execute. Head: 2560 → 128 GELU → 2 (328,066 parameters); a 2560 → 2 linear control. Native port: `ReadinessMapper`
   (Strata-xeno xeno/mip-sandbox: include/strata/core/igc_readiness.hpp, src/kernels/igc_readiness.cu, tests/igc/readiness_probe.cpp),
@@ -346,6 +348,7 @@ firings is never reported alone; the denominator is always shown.
     floor (`rule_pointer.py`, corrected scoring) is a negative result: GSM8K 21 / 293 precision with recall 7 / 197, MATH-500 41 / 530
     with recall 2 / 105.
 [^dropprobe]: หมายเหตุ: the hidden-state probes were dropped on 2026-11-25 (developer: troublesome and not effective enough). Their last measured numbers, for the record only (Strata-xeno#298, 46 control traces, 3 folds by trace, alarm at 1 % of positions, computation starts k = 2 / 8 / 32 of 3,176): residual probe on Qwen3.5-4B (L24, L24, L31) 2,813 (89 %) / 2,293 (72 %) / 2,064 (65 %); on Qwen3.6-35B-A3B (L30, L38, L38) 2,769 (87 %) / 2,265 (71 %) / 2,089 (66 %); re-check starts at k = 2: best probe 3,256 (74 %) / 3,026 (68 %).
+[^dropready]: หมายเหตุ: the readiness classifier was cut on 2026-11-25. Its last measured numbers, for the record only: 320 real activations of Gyro-M (144 matched calculation / copy-or-quotation pairs and 32 negatives; 208 fit, 112 development), MLP 208 / 208 fit, development positives 47 / 48, false calls 0 / 64; linear 48 / 48 and 1 / 64; both 111 / 112; the CUDA port matched all 320 saved decisions.
 [^probes]: หมายเหตุ: alarm precision (alarms followed by an onset within k) for probe layer 24 on computations was 65 % / 83 % / 94 % at
     k = 2 / 8 / 32, measured on the A100 `inline` arm (48 LiveBench/AIME rows, Qwen3.5-4B thinking, detectors fitted on the 48 `ctrlb`
     traces). On that arm, with software's spans dropped and traces 2.4 times longer, computation onsets seen by the probe were 80 % /

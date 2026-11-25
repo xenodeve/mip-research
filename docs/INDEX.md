@@ -23,11 +23,13 @@ The open work on the mathematics side, in order, with a link to every sub-plan: 
 | [Anti-loop](antiloop.md) | Loop detectors and closers: repeat check, counting guard, line-back, A, B, V7, shape cap, cover cap, the engine's own closes | 19 | 9 | 6 | 2 | 2 | 0 |
 | [Compute](compute.md) | What computes the exact value: MathBackend, CUDAMathBackend (its usage: `cuda/mathbackend/README.md`), the inline bridge, the audit, the engine's CUDA executors ABI1-3, Qwenputer, oracles | 11 | 3 | 5 | 2 | 1 | 0 |
 | [Sandbox and tools](sandbox.md) | Code run inside the reasoning: the C1 interpreter, forced block and close, hypothesis loop, tool route, real-Python box, workspace, MCP adapter, 4B port | 14 | 0 | 2 | 7 | 5 | 0 |
-| [Learned and latent](learned.md) | Heads on the hidden state: observation, input readout, readiness, output mapper, controller, residual read/write, SEAL | 10 | 0 | 0 | 1 | 1 | 8 |
+| [Learned and latent](learned.md) (cut 2026-11-25, a record only) | Heads on the hidden state: observation, input readout, readiness, output mapper, controller, residual read/write, SEAL | 10 | 0 | 0 | 1 | 1 | 8 |
 | [Benchmarks and method](benchmarks.md) | Every set and result with its setup (master table), and the runners, gates, readers and pairing rules | 16 | 5 | 3 | 5 | 3 | 0 |
 
 Status words, used on every page: **in best config**; **engine only** (Strata-xeno branch `xeno/mip-sandbox`, not in `main`);
 **built, measured, kept as option**; **built, not measured yet**; **spec only**; **built, measured, paused**.
+
+The whole Learned and latent page is **cut** (developer, 2026-11-25: nothing reads or writes the model's hidden state; reasons on that page). Its 10 mechanisms stay counted in the "Paused" column as a record; none is a current capability.
 
 ## Model builds
 
@@ -161,7 +163,7 @@ The mechanisms most worth carrying over, with what each needs. Every one has its
 | [ปิด loop](antiloop.md) | ตัวจับและตัวปิด loop: repeat counting line-back A B V7 shape cap cover cap และตัวปิดของ engine เอง | 19 | 9 | 6 | 2 | 2 | 0 |
 | [ตัวคำนวณ](compute.md) | ใครคำนวณค่าที่แม่น: MathBackend สะพาน inline การตรวจทุก put ตัวคำนวณ CUDA ABI1-3 ของ engine Qwenputer oracle | 11 | 3 | 5 | 2 | 1 | 0 |
 | [Sandbox และเครื่องมือ](sandbox.md) | รันโค้ดในส่วนคิด: ตัวแปลภาษา C1 บังคับเปิด block แล้วปิด hypothesis loop tool route กล่อง Python จริง workspace MCP adapter และพอร์ตสำหรับ 4B | 14 | 0 | 2 | 7 | 5 | 0 |
-| [Learned และ latent](learned.md) | head ที่อ่าน hidden state: observation readout readiness output mapper controller การอ่านเขียน residual SEAL | 10 | 0 | 0 | 1 | 1 | 8 |
+| [Learned และ latent](learned.md) (ยกเลิก 2026-11-25 เก็บเป็นบันทึก) | head ที่อ่าน hidden state: observation readout readiness output mapper controller การอ่านเขียน residual SEAL | 10 | 0 | 0 | 1 | 1 | 8 |
 | [Benchmark และวิธีทดสอบ](benchmarks.md) | ทุกชุดทดสอบและผลพร้อม setup (ตารางรวม) ตัวรัน gate ตัวอ่านคำตอบ และกฎการจับคู่ | 16 | 5 | 3 | 5 | 3 | 0 |
 
 ### รุ่นของโมเดล

@@ -281,7 +281,7 @@ a form choice, a factor search, a token run, a contradiction) decides what is pu
 | `tools/igc/answer_check.py` | API reader beside the deterministic rule (key stays local) |
 | `tools/qwenputer/` | Native Qwenputer: computation compiled for the engine |
 | `scripts/` | Audits and replay gates behind all reported numbers |
-| [`docs/`](docs/INDEX.md) | The full catalog: every mechanism built or measured, by category (detection, inject, anti-loop, compute, sandbox, learned), engine-only ones included, and every benchmark with its setup |
+| [`docs/`](docs/INDEX.md) | The full catalog: every mechanism built or measured, by category (detection, inject, anti-loop, compute, sandbox; learned is cut and kept as a record), engine-only ones included, and every benchmark with its setup |
 | `results/arithmetic-mode/` | The records behind the arithmetic-mode numbers (base and pc9) |
 | [`docs/ERRATA.md`](docs/ERRATA.md) | Claims in the issues that were later withdrawn, corrected, unconfirmed or superseded, each with the current reading |
 | [`AGENTS.md`](AGENTS.md) | The research rules: simulate before the A100, the General Style without test tuning, full context, sampled runs, the API reader, how results are reported |
