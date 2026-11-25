@@ -22,7 +22,8 @@ The rules agents miss most, all in full in `AGENTS.md`:
    tree is checked whole (unit suite, parity, preflight with each new flag alone and all together; a skipped step is not passed)
    before any live run; say what you ran yourself and what a subagent reports; "Next up" holds at most five items, new ideas go
    to the backlog; every constant has its source beside it; nothing is built in the engine for a signal the model in hand cannot
-   exercise; one heavy job at a time on the machine at hand.
+   exercise; memory does not limit the number of subagents (the PC pages), but a long job is resumable and a stopped one is
+   restarted.
 1. **Simulation → PC layer → A100.** A mechanism leaves the simulation only when the replay (`tools/igc/sim_replay.py`) shows zero
    misreads, no act on a right answer (or every one read and understood), every test passing and `vllm_refused` 0. Then the **PC
    layer**: Qwen3.5-4B NVFP4 as W4A8 on the RTX 5060 Ti + RTX 4070 Super, one locked config (sm_89 build,

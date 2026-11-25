@@ -56,9 +56,10 @@ did not follow where the wrong answers come from. Each rule names the mistake it
 - **Nothing is built in the engine for a signal the model in hand cannot exercise.** For such a signal (the MoE router on a
   model that is not MoE, a drafter with no draft model) the design and the protocol are written; the engine side waits for the
   model that can test it.
-- **One heavy job at a time on the machine at hand.** The number of subagents at work is set by the machine's memory, not by the
-  list of tasks: on 2026-11-25 two censuses and two parity runs were killed for memory on a 16 GB PC. A long replay, a census,
-  a build and a full test run are queued, not run side by side.
+- **Memory does not limit the number of subagents; a long job is made resumable** (developer, 2026-11-25: the PC has 16 GB and
+  Windows pages, so do not hold subagents back for RAM). What the day showed still holds as a fact: two censuses and two parity
+  runs were stopped by the harness when memory ran low. So a long replay, census or build writes its progress as it goes and can
+  be started again from where it stopped, and a job that was stopped is restarted, not dropped.
 
 ## The aim
 
