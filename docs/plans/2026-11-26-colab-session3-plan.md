@@ -366,7 +366,11 @@ Run by this agent on 2026-11-26 (no model; the fake llama-server; the stand-in t
 - The integration gate's pilot sets alone (`--skip-steps --only pilot-control pilot-convention pilot-convsys`, 165 s): all pass.
   `pilot-control`: 0 plans, 0 steered, `signal tokprob watched` on all 80,750 tokens, `signal watch sent` 81; `pilot-convention`:
   the sentence steered at seq 0 on 5 of 5 stored answers (5 plans, 5 steered), each answer's class the model's own;
-  `pilot-convsys`: run only (its change is the prompt). The full gate's result is in the master plan's report of this branch.
+  `pilot-convsys`: run only (its change is the prompt).
+- The full integration gate on `172ee69` (`--fresh`, the llama.cpp checkout and the shim harness given; 1,964 s): **passed**, every
+  step run, none skipped (a1, a2 applies to `1deefcca3`, b0 104 tests, b1 9 tests, c8, 23 flag sets including the three pilot sets,
+  determinism); run only, not exercised by the stored answers: `--closed-equation`, `--factor-fact`, `--sandbox-gate`, `--wrong-path`
+  (three values), `--write-convention system` (by design). Tool and fence: not run (model code, VM only).
 - `tools/test_write_convention.py` (22 tests), `tools/test_sandbox_gate_watch.py` (8), `tools/test_run_sandbox_available.py` (7:
   `bash -n`; every arm's command line, with and without the channel, parsed by tir4b's argparse with `run` stubbed; the arms' own
   refusals pass; the gate's sets equal the script's arms), `tools/test_rule_of_voice.py` (7), `tools/test_integration_gate.py`.
@@ -696,8 +700,11 @@ token แรกของค่าเท็จถูกลดหนึ่งข�
 รันโดย agent นี้ 2026-11-26 (ไม่ใช้ model; llama-server ปลอม; tokenizer ตัวแทนจาก `C:\Users\top00\mip-work\keep-2026-11-25\q4b-tok` ไม่มี `transformers`):
 - ชุด pilot ของ integration gate อย่างเดียว (`--skip-steps --only pilot-control pilot-convention pilot-convsys` 165 วินาที): ผ่านทั้งหมด `pilot-control`:
   plan 0, steer 0, `signal tokprob watched` ครบ 80,750 token, `signal watch sent` 81; `pilot-convention`: ประโยคถูก steer ที่ seq 0 บน 5 จาก 5 คำตอบที่เก็บไว้
-  (plan 5, steer 5) คลังของทุกคำตอบเป็นของ model เอง; `pilot-convsys`: รันอย่างเดียว (การเปลี่ยนของมันคือ prompt) ผลของ gate เต็มอยู่ในรายงานของ branch นี้
-  ในแผนแม่บท
+  (plan 5, steer 5) คลังของทุกคำตอบเป็นของ model เอง; `pilot-convsys`: รันอย่างเดียว (การเปลี่ยนของมันคือ prompt)
+- integration gate เต็มบน `172ee69` (`--fresh` ให้ checkout ของ llama.cpp และ shim harness; 1,964 วินาที): **ผ่าน** ทุกขั้นรัน ไม่มีข้าม (a1, a2
+  apply กับ `1deefcca3`, b0 104 test, b1 9 test, c8, 23 ชุด flag รวมชุด pilot สามชุด, determinism); รันแต่ไม่ถูกกระตุ้นโดยคำตอบที่เก็บไว้:
+  `--closed-equation`, `--factor-fact`, `--sandbox-gate`, `--wrong-path` (สามค่า), `--write-convention system` (ตามออกแบบ) tool และ fence: ไม่ได้รัน
+  (code ของ model, VM เท่านั้น)
 - `tools/test_write_convention.py` (22 test), `tools/test_sandbox_gate_watch.py` (8), `tools/test_run_sandbox_available.py` (7: `bash -n`; บรรทัดคำสั่งของทุก
   arm ทั้งมีและไม่มี channel ผ่าน argparse ของ tir4b โดย stub `run`; การปฏิเสธของ arm ผ่าน; ชุดของ gate เท่ากับ arm ของสคริปต์), `tools/test_rule_of_voice.py` (7),
   `tools/test_integration_gate.py`
