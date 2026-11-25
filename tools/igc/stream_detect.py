@@ -319,7 +319,21 @@ def loop_detectors(arm):
 
 
 # ---- S9: the one rule for two mechanisms on one step ------------------------------------------------------------------------------
-ORDER = ('early_cycle', 'repeat_cycle', 'line_back')   # several findings at one step: the first named here acts, the rest merge
+ORDER = ('early_cycle', 'repeat_cycle', 'line_back')   # the loop detectors among themselves; across kinds _act_rank orders (2026-11-26)
+
+def _act_rank(f):
+    """The order of acts at one step (the developer's ruling, 2026-11-26): the write of a verified value (a close), the step back on a
+    path proved false (--wrong-path), a steered value (a step back that steers a number or a fact), a loop close; within a rank, ORDER
+    (the loop detectors) and then the detector's name."""
+    if f.kind == 'close':
+        return 0
+    steer = (f.detail or {}).get('steer') or ()
+    if f.kind == 'step back' and len(steer) > 1 and str(steer[1]).startswith('wrong path'):
+        return 1
+    if f.kind == 'step back':
+        return 2
+    return 3
+
 
 PlanState = namedtuple('PlanState', 'kind start', defaults=(None,))
 # kind: 'none'; 'soft' (a soft plan still before its value's first character: nothing steered yet); 'hard' (a value being steered,
@@ -375,7 +389,7 @@ class Arbiter:
         if not acting:
             return verdicts
         rank = {n: k for k, n in enumerate(ORDER)}
-        acting.sort(key=lambda f: (rank.get(f.detector, len(ORDER)), f.detector))
+        acting.sort(key=lambda f: (_act_rank(f), rank.get(f.detector, len(ORDER)), f.detector))
         first, rest = acting[0], acting[1:]
         for f in rest:
             verdicts.append(self._count(f.detector, 'declined', f'merged into {first.detector}'))

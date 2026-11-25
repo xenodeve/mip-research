@@ -1006,6 +1006,8 @@ def check(question, value_text, qread=None):
         return _check_named(qr, value_text)
     if qr.kind == 'vectors':
         return _check_vectors(qr, value_text)
+    if (qr.extra or {}).get('setup'):
+        return _check_conditions(qr, value_text)._replace(route='setup', unique=False)
     if qr.kind == 'identity':
         return _check_identity(qr, value_text)
     return _check_conditions(qr, value_text)
@@ -1014,7 +1016,10 @@ def check(question, value_text, qread=None):
 def _check_fixed(qr, value_text):
     t = _strip_candidate(value_text)
     exact = qr.value if isinstance(qr.value, Fraction) else (qr.value.rational() if hasattr(qr.value, 'rational') else None)
-    dec = _decimal_reading(t, exact)
+    near = exact if exact is not None else _approx(qr.value)   # a value that is not rational: 40 places, for the decimal reading
+    dec = _decimal_reading(t, near)
+    if dec is True and exact is None:
+        dec = None   # a decimal is never the exact value of a surd: at most its rounded or cut form
     fact = dict(form='value', expr=qr.expr, stated=t)
     if dec is not True and dec != 'not a decimal':
         if dec is None:
@@ -1048,14 +1053,23 @@ def _check_fixed(qr, value_text):
         return Verdict('unknown', 'fixed', None, 'the two values cannot be compared')
     if same:
         return Verdict('true', 'fixed', dict(fact, value=str(want)), '', True)
-    if isinstance(want, Fraction) and want.denominator != 1 and _has_division(qr.expr):
-        r = got.rational()
-        if r is not None and r.denominator == 1 and r in (Fraction(want.numerator // want.denominator), Fraction(int(want))):
-            # the integer quotient (floor or truncation) is the value of the same division read as an integer division: a second
-            # reading of the division sign, so the check gives no verdict (the stored answers: `So the answer is 0.` for -8/-9378403,
-            # written under that reading)
-            return Verdict('unknown', 'fixed', None, 'the integer quotient: the division read as an integer division')
+    r = got.rational() if hasattr(got, 'rational') else None
+    if near is not None and r is not None and r.denominator == 1 and (near.denominator != 1 or exact is None) and \
+            r in (Fraction(near.numerator // near.denominator), Fraction(int(near))):
+        # the integer part (floor or truncation) of a value that is not an integer: the value read as an integer division, or its
+        # integer part written for it; unknown, not false (the developer's ruling, 2026-11-26; the stored answers: `So the answer is 0.`
+        # for -8/-9378403)
+        return Verdict('unknown', 'fixed', None, 'the integer part of the value: unknown, not false')
     return Verdict('false', 'fixed', fact, 'the stated value is not the computation\'s value')
+
+
+def _approx(value):
+    """A Fraction within 10^-40 of an exactexpr Value that is not rational, or None."""
+    try:
+        lo, hi = value.interval(50)   # exactexpr's own enclosure of the value (Value.interval)
+        return (Fraction(lo) + Fraction(hi)) / 2
+    except Exception:   # noqa: BLE001
+        return None
 
 
 def _has_division(expr):
@@ -1329,6 +1343,51 @@ def stated(line, qr, before=''):
     if re.search(r'[A-Za-z]', re.sub(r'\\(?:frac|sqrt|pi|pm|cdot|times|left|right|dfrac|tfrac)', '', v)):
         return None, 'the value holds a letter or a word'
     return v, None
+
+
+# --wrong-path check (the developer, 2026-11-26: "as if the model itself thought it was wrong"): the opening of a check, taken from
+# how the model opened one earlier in the same answer. Strict: a line that starts (after a list mark or bold) with the first person or
+# `let's` and a verb of checking, or with the bare word and a colon. What is taken is the opener alone, the model's own characters.
+_OPENER = re.compile(r"^\s*((?:[-*]\s+)?(?:\*\*)?(?:(?:let me|let's|let us)\s+(?:double[- ]check|check|verify|re-?check)\b:?"
+                     r"|(?:check|verify|verification|checking|double[- ]check)(?:\*\*)?\s*:(?:\*\*)?))", re.I)
+
+
+def check_opener(line):
+    """The opener of a check the model wrote at the start of `line` (`Let me check:`, `Check:`, `**Verification:**`), or None."""
+    m = _OPENER.match(line or '')
+    if not m:
+        return None
+    return m.group(1).strip()
+
+
+def check_line(v, value_text='', opener=None):
+    """--wrong-path check: the line software steers after the step back: the opener (the model's own, or none) and the failing
+    condition's side that holds the unknown, with the candidate put in, `=` its value (`$2\\cdot (3) + 3 = 9$`). The model then writes
+    on and draws the conclusion itself. None when there is no such side (a domain failure, an identity, a vector, a fixed value)."""
+    f = v.fact or {}
+    if f.get('form') != 'condition' or not f.get('at') or len(f['at']) != 1:
+        return None
+    var, at = next(iter(f['at'].items()))
+    if not re.fullmatch(r'[A-Za-z]', var):
+        return None
+    for side, val in ((f['left'], f['left_value']), (f['right'], f['right_value'])):
+        if _letters(side) and var in _letters(side):
+            body = f'${_put_letter(side, var, "(" + at + ")", times=True)} = {val}$'
+            return (opener + ' ' if opener else '') + body
+    return None
+
+
+def read_setup(lines, var):
+    """Conditions read from the model's own setup lines (the equations it wrote for the question), for one unknown: a QRead whose
+    verdicts are reported with the route `setup`, never certified whole, so they never close the thinking (AGENTS.md, "A check against
+    the model's own setup is not a check against the question"). The interface only: the pilot's thinking text is what will use it."""
+    conds = []
+    for ln in lines:
+        c = _relation(ln)
+        if not isinstance(c, Cond):
+            return QRead(None, why='a setup line the reader does not read')
+        conds.append(c)
+    return QRead('conditions', unknowns=(var,), conditions=tuple(conds), asks='value', restricted=True, extra=dict(setup=True))
 
 
 def fact_line(v, value_text=''):

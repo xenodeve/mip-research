@@ -13,8 +13,9 @@
   ],
   "wrong_path": [
    "base",
+   "check",
    "fact",
-   "reason"
+   "sentence"
   ]
  },
  "rows": [
@@ -136,7 +137,8 @@
    "rel": 0.119,
    "act": {
     "unit": "604023 = 21 \\times 86289",
-    "fact": "$604023$ and $21 \\times 86289 = 1812069$, and $604023 \\neq 1812069$."
+    "fact": "$604023$ and $21 \\times 86289 = 1812069$, and $604023 \\neq 1812069$.",
+    "check": "$21 \\times 86289 = 1812069$"
    },
    "check": {
     "sides_differ": true,
@@ -144,8 +146,9 @@
    },
    "est": {
     "base": 8983,
+    "check": 8983,
     "fact": 8983,
-    "reason": 8983
+    "sentence": 8983
    }
   },
   {
@@ -188,7 +191,8 @@
    "rel": 0.468,
    "act": {
     "unit": "22683683 = 2 \\times 2062153 \\times 11",
-    "fact": "$22683683$ and $2 \\times 2062153 \\times 11 = 45367366$, and $22683683 \\neq 45367366$."
+    "fact": "$22683683$ and $2 \\times 2062153 \\times 11 = 45367366$, and $22683683 \\neq 45367366$.",
+    "check": "$2 \\times 2062153 \\times 11 = 45367366$"
    },
    "check": {
     "sides_differ": true,
@@ -196,8 +200,9 @@
    },
    "est": {
     "base": 9735,
+    "check": 9735,
     "fact": 9735,
-    "reason": 9735
+    "sentence": 9735
    }
   },
   {
@@ -653,6 +658,13 @@
    "worst": 9735,
    "total": 112308
   },
+  "wrong_path/check": {
+   "prefixes": 2,
+   "continuations": 12,
+   "median": 9359.0,
+   "worst": 9735,
+   "total": 112308
+  },
   "wrong_path/fact": {
    "prefixes": 2,
    "continuations": 12,
@@ -660,7 +672,7 @@
    "worst": 9735,
    "total": 112308
   },
-  "wrong_path/reason": {
+  "wrong_path/sentence": {
    "prefixes": 2,
    "continuations": 12,
    "median": 9359.0,

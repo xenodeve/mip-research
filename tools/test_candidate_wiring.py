@@ -105,10 +105,10 @@ class WrongPath(unittest.TestCase):
         self.assertNotIn('x = 2', fact)   # never the right value
 
     def test_reason_adds_the_one_fixed_sentence(self):
-        r = rollout(question=SOLVE, wrong_path='reason')
-        f = push(stream(r, wrong_path='reason'), 'So $x = 3$.\n')[0]
+        r = rollout(question=SOLVE, wrong_path='sentence')
+        f = push(stream(r, wrong_path='sentence'), 'So $x = 3$.\n')[0]
         self.assertTrue(f.detail['steer'][0].endswith(WRONG_PATH_SENTENCE + '\n'))
-        self.assertEqual(f.detail['steer'][1], 'wrong path (reason)')
+        self.assertEqual(f.detail['steer'][1], 'wrong path (sentence)')
 
     def test_silent_steps_back_to_the_value_and_lowers_its_first_tokens(self):
         r = rollout(question=SOLVE, wrong_path='silent')
@@ -134,7 +134,7 @@ class WrongPath(unittest.TestCase):
 
     def test_precedence_a_fixed_computation_is_never_named_false(self):
         # software knows the right value of a fixed computation: it steers it by its own mechanisms, C stays out (2026-11-26)
-        for wp in ('silent', 'fact', 'reason'):
+        for wp in ('silent', 'check', 'fact', 'sentence'):
             r = rollout(question=FIXED, wrong_path=wp)
             st = stream(r, wrong_path=wp)
             self.assertEqual(push(st, 'The answer is 878.\nThe answer is 877.\n'), [])
@@ -142,7 +142,7 @@ class WrongPath(unittest.TestCase):
             self.assertEqual(c['declined: software knows the right value (a fixed computation)'], 1)   # 877: unknown, not counted
 
     def test_precedence_a_d8_line_keeps_the_steered_number(self):
-        for wp in ('silent', 'fact', 'reason'):
+        for wp in ('silent', 'check', 'fact', 'sentence'):
             r = rollout(question='Divide 230104 by 28763.', closed_equation=True, wrong_path=wp)
             st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
             f = push(st, 'We look at 230104.\nThen $230104 = 16 \\times 28763$.\n')[0]
@@ -253,7 +253,7 @@ class Open(unittest.TestCase):
 class Flags(unittest.TestCase):
     BASE = dict(channel=True, inline_calc=True, stream_detect=True, stream_act=False, unified_detect=False, glued_equals=False,
                 closed_equation=False, algorithm_track=False, repetend=False, steer_needed=False, execute=True,
-                verified_candidate_close=True, wrong_path='reason', sandbox_open='bias')
+                verified_candidate_close=True, wrong_path='sentence', sandbox_open='bias')
 
     def test_each_needs_what_it_reads(self):
         tir4b.stream_flags(types.SimpleNamespace(**self.BASE))
@@ -360,7 +360,7 @@ class ForkBank(unittest.TestCase):
         row = self._row('wrong_path', 'We look.\n', dict(unit='604023 = 21 \\times 86289', fact=fact))
         f = fork_probe.build_rollout(row, 0, 1, 'fact', 'wrong_path', IDS, TOK)
         self.assertEqual(f.text(), 'We look.\n' + fact + '\n')
-        r = fork_probe.build_rollout(row, 0, 1, 'reason', 'wrong_path', IDS, TOK)
+        r = fork_probe.build_rollout(row, 0, 1, 'sentence', 'wrong_path', IDS, TOK)
         self.assertEqual(r.text(), 'We look.\n' + fact + '\n' + WRONG_PATH_SENTENCE + '\n')
         b = fork_probe.build_rollout(row, 0, 1, 'base', 'wrong_path', IDS, TOK)
         self.assertEqual((b.text(), b.events), ('We look.\n', []))

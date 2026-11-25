@@ -21,10 +21,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 KEEP = Path.home() / 'mip-work' / 'keep-2026-11-25'
 BANK = Path.home() / 'mip-work' / 'fork-bank-1126'
-ARMS = {'verified_close': ('base', 'treat', 'write'), 'wrong_path': ('base', 'fact', 'reason')}
+ARMS = {'verified_close': ('base', 'treat', 'write'), 'wrong_path': ('base', 'check', 'fact', 'sentence')}
 ACT_EVENT = {('verified_close', 'treat'): 'verified candidate close', ('verified_close', 'write'): 'verified close',
-             ('wrong_path', 'fact'): 'wrong path (fact)',
-             ('wrong_path', 'reason'): 'wrong path (reason)'}
+             ('wrong_path', 'check'): 'wrong path (check)', ('wrong_path', 'fact'): 'wrong path (fact)',
+             ('wrong_path', 'sentence'): 'wrong path (sentence)'}
 
 
 def free_port():

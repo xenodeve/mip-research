@@ -246,6 +246,33 @@ wrote all 21 `write` records, each with its `verified close`.
   points of re-check words, a fixed sentence +27 to +35) makes `reason` the most suspect variant and `silent` the favoured one; these
   measures are what can tell them apart. The PC dry run of the reading (on the fake server's replay, which measures nothing) runs.
 
+## The wrong-path act as the model's own thinking (the developer, 2026-11-26)
+
+"Not an insertion as if someone came and told it, but an intervention on the token stream, as if the model itself thought it was
+wrong" (AGENTS.md, "An intervention is written as the model's own thinking"). `--wrong-path` has four values now:
+
+| Value | What MIP does after the step back | Role |
+|---|---|---|
+| `check` | steers the opening of a check in the model's own manner (its last opener in this answer, `candidate_check.check_opener`: a line that starts, after a list mark or bold, with `Let me` / `Let's` / `Let us` and check, verify, re-check or double-check, or with the bare word and a colon; the opener alone, the model's characters; none in the answer: only the mathematics), then the failing side with the candidate put in, `=` its computed value (`Let me check: $2\cdot (3) + 3 = 9$`; a false decomposition: `$21 \times 86289 = 1812069$`), with no line end: the model writes on and draws the conclusion. The same false value asserted again is lowered as `silent` (once) | the General Style's candidate |
+| `silent` | the false value's first tokens lowered for one step (as built) | the favoured of the record on inserted text |
+| `fact` | the bare fact line (as built) | comparison |
+| `sentence` | the fact and `WRONG_PATH_SENTENCE` in software's voice (was `reason`, renamed so no arm is called reason) | comparison only |
+
+No tag, bracket or label marks software's tokens in the text; the events (`stream action` with `info.wrong_path`, `opener`, `check`;
+`steered value` with `what: wrong path (check)`) mark them. Tests: `tools/test_wrong_path_check.py`.
+
+**The order at one step** (the arbiter, `stream_detect._act_rank`): the write of a verified value (a close), the step back on a path
+proved false, a steered value, a loop close; within a rank the loop detectors' ORDER, then the name. Before, a loop went first.
+**The checker**: a correctly rounded decimal or the integer part of a value that is not an integer (rational or not) is unknown,
+never false. **The model's own setup**: `candidate_check.read_setup(lines, var)` takes conditions from the model's setup lines; its
+verdicts carry the route `setup` and are never certified whole, so they never close the thinking (the interface only; solving the
+model's setup and steering the solution waits for the pilot's thinking text).
+
+**The fork bank's C arms now**: `base`, `check`, `fact`, `sentence` (2 prefixes x 6 samples; `silent` has no single number to lower on
+these decompositions), each reported as its own arm beside `base` with the answer and, read by `scripts/pc/fork_bank_read.py`, the
+re-check words per 1,000 words and in the first 100 words after the act, loop acts after the cut, the false line written again.
+Dry run on the fake server: every arm wrote its records with its act (`check` 2 of 2).
+
 ## Fork-test plan as first drafted (superseded by the bank above)
 
 Built from development rows only; every act's value and fact checked again by sympy before the run (done in the reach replay).
@@ -393,6 +420,15 @@ frozen10 96 / 48 / 4 (904,981) ค่าเท่ากับ gold ด้วย 
 - **`--loop-block` คือจังหวะ loop ของ `--sandbox-open force`** (การกระทำเดียว เส้นทางโค้ดเดียว)
 - **สิ่งที่ fork bank วัดหลังการกระทำ** (`scripts/pc/fork_bank_read.py`): นอกจากคำตอบสุดท้าย (จับคู่กับ base) ยังวัดคำทบทวนต่อ 1,000 คำ สัดส่วนที่มีคำทบทวน
   ใน 100 คำแรก การกระทำต่อ loop หลังจุดตัด และบรรทัดเท็จที่เขียนซ้ำ เพราะบันทึกเรื่องข้อความที่แทรกทำให้ `reason` น่าสงสัยที่สุดและ `silent` ได้เปรียบ
+
+### การกระทำของ wrong path เป็นความคิดของ model เอง (ผู้พัฒนา 2026-11-26)
+
+`--wrong-path` มีสี่ค่า: `check` (ตัวเลือกของ General Style: หลังถอยกลับ steer การเปิดการตรวจในแบบของ model เอง จากคำเปิดการตรวจที่ model เคยเขียนในคำตอบเดียวกัน
+ถ้าไม่มีใช้คณิตศาสตร์ล้วน แล้วตามด้วยข้างที่มีตัวไม่รู้ค่าแทนค่าแล้ว `=` ค่าที่คำนวณ ไม่มีขึ้นบรรทัดใหม่ ให้ model เขียนต่อและสรุปเอง; ถ้ายืนยันค่าเท็จซ้ำ ลด token แบบ silent หนึ่งครั้ง),
+`silent` (ตามที่สร้าง), `fact` (บรรทัดข้อเท็จจริงเปล่า เปรียบเทียบ), `sentence` (เดิม `reason` ประโยคคงที่ในเสียงของ software เป็นแขนเปรียบเทียบเท่านั้น)
+ไม่มีป้ายหรือวงเล็บกำกับ token ของ software ในข้อความ บันทึกใน events แทน **ลำดับในขั้นเดียว:** เขียนค่าที่ตรวจแล้ว ถอยบนทางที่พิสูจน์ว่าผิด ค่าที่ steer แล้วจึงปิด loop
+**ตัวตรวจ:** ทศนิยมที่ปัดถูกหรือส่วนจำนวนเต็มของค่าที่ไม่ใช่จำนวนเต็มเป็น unknown ไม่ใช่ false **การตั้งของ model เอง:** `read_setup` รับเงื่อนไขจากบรรทัดตั้งโจทย์ของ model
+ไม่เคยรับรองครบ จึงไม่ปิดช่วงคิด **fork bank แขน C:** base, check, fact, sentence วัดคำตอบ คำทบทวน และ loop หลังการกระทำ
 
 ### แผน fork test เดิม (T11, ก่อนรอบสอง, แทนที่ด้วยด้านบน)
 

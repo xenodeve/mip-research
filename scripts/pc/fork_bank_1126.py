@@ -36,7 +36,7 @@ OUT_DIR = Path.home() / 'mip-work' / 'fork-bank-1126'
 SEED = 20261126          # the right answers' sample, fixed before any row was read
 RIGHT_SAMPLE = 12        # right answers for B's trade-off (the design doc's plan: 12 over 9 questions)
 CONT = {'verified_close': 4, 'wrong_path': 6}   # continuations per prefix and arm (the design doc's plan)
-ARMS = {'verified_close': ('base', 'treat', 'write'), 'wrong_path': ('base', 'fact', 'reason')}
+ARMS = {'verified_close': ('base', 'treat', 'write'), 'wrong_path': ('base', 'check', 'fact', 'sentence')}
 
 
 def _load(name, path):
@@ -129,6 +129,12 @@ def check_b(a, value):
     return dict(gold_equal=gold_ok, exact_equal=exact_ok)
 
 
+def CR_line_check(unit):
+    """--wrong-path check's steered line on a false decomposition, no opener (the bank's prefixes are cut at the line)."""
+    from tools.igc.stream_readers import line_check
+    return line_check(unit)
+
+
 def check_c(unit, fact):
     """C's fact checked again: the line's two sides recomputed by sympy from the line's text, and found unequal, and the fact's
     two numbers equal to them."""
@@ -181,7 +187,8 @@ def main(argv=None):
             chk = check_c(unit, fact)
             row = dict(kind='wrong_path', key=a['key'], source=a['source'], label=a['label'], qid=a['qid'], family=a['family'],
                        orig_right=a['right'], line=i, cut=k, total=total, rel=round(k / max(total, 1), 3),
-                       act=dict(unit=unit, fact=fact), check=chk, est=dict(base=total - k, fact=total - k, reason=total - k), _a=a)
+                       act=dict(unit=unit, fact=fact, check=CR_line_check(unit)), check=chk,
+                       est=dict(base=total - k, check=total - k, fact=total - k, sentence=total - k), _a=a)
             if not chk['sides_differ'] or not chk['fact_values_match'] or (i and not head.endswith('\n')):
                 left_out.append(dict(key=a['key'], kind='wrong_path', why=f'check {chk}'))
             else:

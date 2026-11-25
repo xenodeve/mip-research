@@ -194,7 +194,7 @@ class Arm:
         self.two_evaluators = two_evaluators   # --two-evaluators: None (off), 'lenient' or 'strict'; every value a second evaluator agrees with (I9)
         # the developer's rulings of 2026-11-26 (stream readers on the channel; tools/igc/candidate_check.py, stream_readers, sandbox_gate):
         self.verified_candidate_close = verified_candidate_close   # B: a stated candidate checked true and whole closes the thinking
-        self.wrong_path = wrong_path   # C: None or 'silent' / 'fact' / 'reason': a candidate or a line proved false is stepped back on
+        self.wrong_path = wrong_path   # C: None or 'silent' / 'check' / 'fact' / 'sentence': a candidate or a line proved false is stepped back on
         self.sandbox_open = sandbox_open   # A: None or 'bias' / 'force': the Sandbox gate's `block would pay` opens a block
         # --sandbox-available: no act after a run either: a run that printed nothing is stated plainly (NOTHING_PLAIN), and a function
         # the model defined and did not call is not called for it (with_call is an act; 2026-11-26)
@@ -2593,7 +2593,7 @@ def mark_applied(events):
             continue
         if e.get('kind') == 'closing line':
             what, expr = 'closing line', None
-        elif e.get('kind') == 'stream action' and (e.get('info') or {}).get('wrong_path') in ('fact', 'reason'):
+        elif e.get('kind') == 'stream action' and (e.get('info') or {}).get('wrong_path') in ('check', 'fact', 'sentence'):
             what, expr = f"wrong path ({e['info']['wrong_path']})", None   # C's fact line (the developer, 2026-11-26)
         elif e.get('kind') == 'stream action' and (e.get('info') or {}).get('mode') == 'force':
             what, expr = 'fence open', None   # A's forced fence
@@ -3377,10 +3377,12 @@ def main(argv=None):
     r.add_argument('--verified-candidate-close', action='store_true', help='with --stream-detect (B, the developer 2026-11-26): a '
                    'candidate the model states in the thinking (a box, `the answer is v`, `x = v`) that the exact candidate check '
                    '(tools/igc/candidate_check.py) judges true and the whole answer closes the thinking; the model answers itself')
-    r.add_argument('--wrong-path', default=None, choices=('silent', 'fact', 'reason'), help='with --stream-detect (C, the developer '
+    r.add_argument('--wrong-path', default=None, choices=('silent', 'check', 'fact', 'sentence'), help='with --stream-detect (C, the developer '
                    '2026-11-26): a stated candidate or a closed-equation line proved false is stepped back on, in the thinking only: '
                    'silent (its first tokens lowered for one step), fact (the fact line: the failing condition with both values), '
-                   'reason (the fact and a fixed sentence that this path is wrong)')
+                   'sentence (the fact and a fixed sentence in software\'s voice: a comparison arm); check (the General Style\'s '
+                   'candidate, 2026-11-26: the opening of a check in the model\'s own manner and the failing side computed, the model '
+                   'concludes; the false value asserted again is lowered as silent)')
     r.add_argument('--sandbox-open', default=None, choices=('bias', 'force'), help='with --stream-detect and --execute (A, the '
                    'developer 2026-11-26): where the Sandbox gate reads that a block would pay, the fence tokens get +ln(H/C) for one '
                    'step (bias) or the fence alone is steered (force); the run\'s output comes back through the channel')

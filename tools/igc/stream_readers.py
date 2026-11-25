@@ -127,6 +127,9 @@ class ClosedEquationReader(_Lines):
 
     def line(self, stream, start, i, text, new):
         self._steered_values()
+        if new:
+            from tools.igc.candidate_check import check_opener
+            self.opener = check_opener(text) or getattr(self, 'opener', None)
         known, before = self.ledger.known() | self._tracker_numbers(text), self.before
         if text.strip():
             self.before = text
@@ -218,6 +221,18 @@ class ClosedEquationReader(_Lines):
         if wp == 'silent':
             c['declined: --wrong-path silent, no single false number on the line'] += 1
             return None
+        if wp == 'check':
+            line = line_check(v.unit, self.opener)
+            if line is None:
+                c['declined: --wrong-path check, the line\'s sides not evaluated'] += 1
+                return None
+            self.acted.add(key)
+            self.n_acts += 1
+            c['held: wrong path (check)'] += 1
+            info = dict(line=text.strip()[:300], unit=v.unit.strip()[:200], form=v.form, reason=v.reason[:300], wrong_path=wp,
+                        check=line, opener=self.opener)
+            return Finding(self.name, i, 'step back', dict(back=i + 1 - start, steer=(line, 'wrong path (check)', v.unit.strip()[:200],
+                                                                                     line), info=info))
         fact = line_fact(v.unit)
         if fact is None:
             c['declined: --wrong-path, the line\'s two sides not evaluated'] += 1
@@ -226,7 +241,7 @@ class ClosedEquationReader(_Lines):
         self.n_acts += 1
         c[f'held: wrong path ({wp})'] += 1
         info = dict(line=text.strip()[:300], unit=v.unit.strip()[:200], form=v.form, reason=v.reason[:300], wrong_path=wp, fact=fact)
-        text_line = fact + ('\n' + WRONG_PATH_SENTENCE if wp == 'reason' else '') + '\n'
+        text_line = fact + ('\n' + WRONG_PATH_SENTENCE if wp == 'sentence' else '') + '\n'
         return Finding(self.name, i, 'step back', dict(back=i + 1 - start, steer=(text_line, f'wrong path ({wp})',
                                                                                  v.unit.strip()[:200], fact), info=info))
 
@@ -349,6 +364,24 @@ def _prime(n):
     return True
 
 
+def line_check(unit, opener=None):
+    """--wrong-path check on a false decomposition `N = expression`: the model's own opener (or none) and the expression side
+    computed, `$a \\times b = P$`; None when it does not evaluate."""
+    from tools.igc.mathexpr import evaluate, spelled
+    from tools.igc.question_read import _plain
+    if unit.count('=') != 1:
+        return None
+    left, right = (x.strip().strip('$').strip() for x in unit.split('='))
+    side = right if re.search(r'[-+*/^]|\\times|\\cdot', right) else left
+    try:
+        v = evaluate(_plain(side).replace('^{', '^(').replace('}', ')'))
+    except Exception:   # noqa: BLE001
+        v = None
+    if v is None:
+        return None
+    return (opener + ' ' if opener else '') + f'${side} = {spelled(Fraction(v))}$'
+
+
 def line_fact(unit):
     """C's fact for a false closed equation (the developer, 2026-11-26): the line's two sides with their values, `$L = a$ and $R = b$,
     and $a \\neq b$.` (a side that is a number alone is written once). Never the number that would make the line true. None when a
@@ -382,8 +415,11 @@ class CandidateReader(_Lines):
       cuts after the line and writes the close, and the model answers with its own value). Once an answer.
     - C: a candidate proved false, where software does not know the right value (conditions, an identity; never a fixed
       computation, whose value software steers by its own mechanisms: the developer, 2026-11-26), is stepped back on: `silent` back to the value, its first tokens lowered for one step; `fact` back to
-      the line's start and the fact line steered (the condition that fails with both sides' values, or `expr \\neq v`); `reason` the
-      fact and WRONG_PATH_SENTENCE. Never the right value, never a method; at most MAX_ACTS an answer, and never twice on one value.
+      the line's start and the fact line steered (the condition that fails with both sides' values, or `expr \\neq v`); `sentence` the
+      fact and WRONG_PATH_SENTENCE (comparison arms); `check` (the General Style's candidate, the developer 2026-11-26: "as if the
+      model itself thought it was wrong") back to the line's start, then the opening of a check in the model's own manner (its last
+      opener in this answer, candidate_check.check_opener; none: only the mathematics) and the failing side with the candidate put in,
+      `=` its value; the model writes on and draws the conclusion; the same false value asserted again is lowered as `silent`. Never the right value, never a method; at most MAX_ACTS an answer, and never twice on one value.
     Unknown never acts."""
     name = 'candidate_check'
     condition = ('a finished line of the thinking states a candidate result (a box, `the answer is v`, `x = v` for the unknown asked) '
@@ -399,20 +435,28 @@ class CandidateReader(_Lines):
         except Exception:   # noqa: BLE001 - a question the reader cannot take: every candidate is unknown
             self.qr = candidate_check.QRead(None, why='the question reader raised')
         self.closed, self.acted, self.n_acts = False, set(), 0   # kept across a cut
+        self.silenced = set()   # --wrong-path check: false values lowered after being asserted again
+        self.opener = None
         self.reader_counts = Counter()
         self.reader_counts[f'question: {self.qr.kind or "not read"}'] += 1
 
     def reset(self, stream):
         super().reset(stream)
         self.prev = []
+        self.opener = getattr(self, 'opener', None)   # the model's last check opener: kept across a cut (it was written)
 
     def prime(self, text):
-        self.prev = [ln for ln in text.split('\n')[:-1] if ln.strip()][-2:]
+        lines = text.split('\n')[:-1]
+        self.prev = [ln for ln in lines if ln.strip()][-2:]
+        for ln in lines:
+            self.opener = self.cc.check_opener(ln) or self.opener
 
     def line(self, stream, start, i, text, new):
         before = '\n'.join(self.prev[-2:])
         if text.strip():
             self.prev = (self.prev + [text])[-2:]
+        if new:
+            self.opener = self.cc.check_opener(text) or self.opener
         if not new or self.qr.kind is None:
             return None
         c = self.reader_counts
@@ -451,15 +495,28 @@ class CandidateReader(_Lines):
             c['declined: software knows the right value (a fixed computation)'] += 1
             return None
         key = re.sub(r'\s+', '', value)
+        mode = self.wrong_path
         if key in self.acted:
-            c['declined: the same false value again after an act'] += 1
-            return None
+            if mode == 'check' and key not in self.silenced:
+                # the model asserts the false value again after the check: its tokens are lowered, as `silent` does (once)
+                self.silenced.add(key)
+                mode = 'silent'
+            else:
+                c['declined: the same false value again after an act'] += 1
+                return None
         if self.n_acts >= MAX_ACTS:
             c['declined: the answer\'s acts are at the cap'] += 1
             return None
         fact = self.cc.fact_line(v, value)
-        info.update(fact=fact, wrong_path=self.wrong_path)
-        if self.wrong_path == 'silent':
+        info.update(fact=fact, wrong_path=mode)
+        if mode == 'check':
+            line = self.cc.check_line(v, value, self.opener)
+            if not line:
+                c['declined: --wrong-path check, no side holding the unknown to compute'] += 1
+                return None
+            info.update(opener=self.opener, check=line)
+            back, steer = i + 1 - start, (line, 'wrong path (check)', (v.fact or {}).get('condition') or 'candidate', line)
+        elif mode == 'silent':
             at = text.rfind(value)
             cut = _boundary(stream, start, i, text, at) if at >= 0 else None
             if cut is None:
@@ -471,11 +528,11 @@ class CandidateReader(_Lines):
             if not fact:
                 c['declined: no fact line'] += 1
                 return None
-            line = fact + ('\n' + WRONG_PATH_SENTENCE if self.wrong_path == 'reason' else '') + '\n'
-            back, steer = i + 1 - start, (line, f'wrong path ({self.wrong_path})', (v.fact or {}).get('expr') or 'candidate', fact)
+            line = fact + ('\n' + WRONG_PATH_SENTENCE if mode == 'sentence' else '') + '\n'
+            back, steer = i + 1 - start, (line, f'wrong path ({mode})', (v.fact or {}).get('expr') or 'candidate', fact)
         self.acted.add(key)
         self.n_acts += 1
-        c[f'held: wrong path ({self.wrong_path})'] += 1
+        c[f'held: wrong path ({mode})'] += 1
         return Finding(self.name, i, 'step back', dict(back=back, steer=steer, info=dict(info, act='wrong path')))
 
     def _two_ok(self, v, value):

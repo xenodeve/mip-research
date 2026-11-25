@@ -6,7 +6,9 @@
 # {base, treat}; C 2 prefixes x 6 samples x {base, fact, reason} (the design doc's plan). The act is applied once at the cut as
 # text, the rest runs under the stored arm's own flags with the loop and answer closes, no channel (as stage 3's forks).
 # Adoption (AGENTS.md, "A path proved false may be named false"): each C variant is reported as its own arm beside `base`; a variant
-# that turns a right answer wrong is not adopted; if `fact` does as well as `reason`, `fact` is the General Style's.
+# that turns a right answer wrong is not adopted; `check` is the General Style's candidate (the model's own manner, 2026-11-26),
+# `fact` and `sentence` (software's voice) the comparisons; read with scripts/pc/fork_bank_read.py: the answer, and re-check
+# words and loops after the act.
 set -euo pipefail
 
 WORK="${WORK:-/content/mip-work}"
@@ -98,12 +100,12 @@ open(dst, 'w', encoding='utf-8').writelines(json.dumps(r) + '\n' for r in kept)
 print('smoke prefixes:', [r['id'] for r in kept])
 PY
   run_arms verified_close 1 "$SMOKE_FORKS" base treat write
-  run_arms wrong_path 1 "$SMOKE_FORKS" base fact reason
+  run_arms wrong_path 1 "$SMOKE_FORKS" base check fact sentence
   python3 - "$OUT" <<'PY'
 import json, sys
 out = sys.argv[1]
 for name, want in (('verified_close_treat', 'verified candidate close'), ('wrong_path_fact', 'wrong path (fact)'),
-                   ('wrong_path_reason', 'wrong path (reason)')):
+                   ('wrong_path_check', 'wrong path (check)'), ('wrong_path_sentence', 'wrong path (sentence)')):
     recs = json.load(open(f'{out}/{name}/records.json', encoding='utf-8'))
     for r in recs:
         n = sum(1 for e in r['events'] if e['kind'] == want)
@@ -113,8 +115,8 @@ PY
 elif [ "$MODE" = "full" ]; then
   echo "=== B: verified_close (21 prefixes x 4 samples x {base, treat, write}; write: --system-route (b), no tokens) ==="
   run_arms verified_close 4 "$FORKS" base treat write
-  echo "=== C: wrong_path (2 prefixes x 6 samples x {base, fact, reason}) ==="
-  run_arms wrong_path 6 "$FORKS" base fact reason
+  echo "=== C: wrong_path (2 prefixes x 6 samples x {base, check, fact, sentence}) ==="
+  run_arms wrong_path 6 "$FORKS" base check fact sentence
 else
   echo "Unknown MODE=$MODE (expected smoke or full)" >&2
   exit 1

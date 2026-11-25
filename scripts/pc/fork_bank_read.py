@@ -55,6 +55,8 @@ def main(argv=None):
             row = rows.get(r['id'])
             tail = (r.get('text') or '')[prefix_chars.get(r['id'], 0):]
             # the act's own text is not the model's: the fact line and the sentence are removed before counting
+            if row and row.get('act', {}).get('check'):
+                tail = tail.replace(row['act']['check'], ' ', 1)
             if row and row.get('act', {}).get('fact'):
                 tail = tail.replace(row['act']['fact'], ' ')
                 from tools.igc.candidate_check import WRONG_PATH_SENTENCE

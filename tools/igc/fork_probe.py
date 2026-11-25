@@ -94,9 +94,10 @@ def build_rollout(row, sample, seed, arm_name, kind, ids, tok):
         # C: the prefix ends at the start of the false line; fact / reason put the fact line (and the fixed sentence) there, base
         # lets the model write on (it may write the false line again)
         r.loop_floor = n_pre
-        if arm_name in ('fact', 'reason'):
+        if arm_name in ('check', 'fact', 'sentence'):
             from tools.igc.candidate_check import WRONG_PATH_SENTENCE
-            line = row['act']['fact'] + ('\n' + WRONG_PATH_SENTENCE if arm_name == 'reason' else '') + '\n'
+            line = (row['act']['check'] if arm_name == 'check' else
+                    row['act']['fact'] + ('\n' + WRONG_PATH_SENTENCE if arm_name == 'sentence' else '') + '\n')
             r.inject(line, f'wrong path ({arm_name})')
             r.checked = r.quote_scan = r.factor_scan = len(r.out)
     r._fork_prefix_len = n_pre
@@ -189,7 +190,7 @@ def main(argv=None):
     p.add_argument('--server', required=True)
     p.add_argument('--forks', required=True, help='path to fork_stage3.jsonl')
     p.add_argument('--out', required=True)
-    p.add_argument('--arm', required=True, choices=('base', 'treat', 'write', 'fact', 'reason'))
+    p.add_argument('--arm', required=True, choices=('base', 'treat', 'write', 'check', 'fact', 'sentence'))
     p.add_argument('--kind', required=True, choices=('factor_fact', 'answer_rewind', 'loop_trim', 'verified_close', 'wrong_path'))
     p.add_argument('--samples', type=int, default=2)
     p.add_argument('--seed', type=int, default=1)
