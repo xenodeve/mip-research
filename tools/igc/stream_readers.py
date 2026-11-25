@@ -142,19 +142,22 @@ class ClosedEquationReader(_Lines):
             return None
         self.ledger.feed(text, verdicts)
         c['read'] += 1
-        cands = []
+        cands, wrong_only = [], []
+        wp = getattr(self.rollout.arm, 'wrong_path', None)
         for v in verdicts:
             c[f'units {v.status}'] += 1
             if v.status != 'false':
                 continue
             if v.step_back is None:
                 c['declined: ' + ('ambiguous' if v.candidates else 'two or more numbers wrong, nothing fixes them')] += 1
+                if wp and not any(n is not None and n.role == 'remainder' for n in v.numbers):
+                    wrong_only.append(v)   # false, and no number software can name right: C's case (a remainder line is counted only)
             elif not changes_conclusion(v):
                 c['declined: the conclusion stands (counted only)'] += 1
             else:
                 cands.append(v)
         if not cands:
-            return None
+            return self._wrong_path(stream, start, i, text, wrong_only[0], wp) if wrong_only else None
         v = cands[0]
         c['declined: one act a line'] += len(cands) - 1
         key = (v.form, re.sub(r'\s+', '', v.unit))
@@ -176,32 +179,46 @@ class ClosedEquationReader(_Lines):
         if not self._two_ok(text, v, sb):
             c['declined: two evaluators (I9)'] += 1
             return None
-        wp = getattr(self.rollout.arm, 'wrong_path', None)
-        fact = line_fact(v.unit) if wp in ('fact', 'reason') else None
-        if wp in ('fact', 'reason') and fact is None:
+        # software knows the right number here: it steers it as before, under --wrong-path too (the developer, 2026-11-26: "where
+        # software knows the right value, it steers that value as before; the line that names a path false is for where software
+        # knows only that the value is false")
+        self.acted.add(key)
+        self.n_acts += 1
+        self.ledger.add([sb.value])   # software steers it: established
+        c['held'] += 1
+        info = dict(line=text.strip()[:300], unit=v.unit.strip()[:200], form=v.form, basis=sb.basis, role=sb.num.role,
+                    wrong=sb.num.text, right=sb.text, numbers={n.role: n.value for n in v.numbers}, reason=v.reason[:300])
+        steer = (text[at_char:sb.num.start] + sb.text, 'closed equation', v.unit.strip()[:200], sb.text)
+        return Finding(self.name, i, 'step back', dict(back=i + 1 - k, steer=steer, info=info))
+
+    def _wrong_path(self, stream, start, i, text, v, wp):
+        """--wrong-path (C, the developer 2026-11-26) on a false closed equation where no single number is fixed (ambiguous, or two
+        numbers wrong with nothing fixing them) and the line holds no remainder (a factor pair, a factorization, an exact quotient:
+        what follows uses its numbers as written). Software knows the line is false and not what is right: `fact` / `reason` step
+        back to the line's start and steer the line's two sides with their values (`line_fact`); `silent` needs one false number
+        to lower and there is none here, so it is declined (counted)."""
+        c = self.reader_counts
+        key = (v.form, re.sub(r'\s+', '', v.unit))
+        if key in self.acted:
+            c['declined: the same false line again after an act'] += 1
+            return None
+        if self.n_acts >= MAX_ACTS:
+            c['declined: the answer\'s acts are at the cap'] += 1
+            return None
+        if wp == 'silent':
+            c['declined: --wrong-path silent, no single false number on the line'] += 1
+            return None
+        fact = line_fact(v.unit)
+        if fact is None:
             c['declined: --wrong-path, the line\'s two sides not evaluated'] += 1
             return None
         self.acted.add(key)
         self.n_acts += 1
-        if not wp:
-            self.ledger.add([sb.value])   # software steers it: established (under --wrong-path software steers no number)
-        c['held'] += 1
-        info = dict(line=text.strip()[:300], unit=v.unit.strip()[:200], form=v.form, basis=sb.basis, role=sb.num.role,
-                    wrong=sb.num.text, right=sb.text, numbers={n.role: n.value for n in v.numbers}, reason=v.reason[:300])
-        if wp:
-            # --wrong-path (the developer, 2026-11-26, C): the same false line, acted on in C's form instead of D8's steered value.
-            # silent: back to the wrong number, its first tokens lowered for one step; fact / reason: back to the line's start, the
-            # line's two sides with their values (never the right number), with the fixed sentence for `reason`
-            if wp == 'silent':
-                steer = ('', 'wrong path (silent)', v.unit.strip()[:200], sb.num.text)
-                info.update(wrong_path='silent')
-                return Finding(self.name, i, 'step back', dict(back=i + 1 - k, steer=steer, info=info))
-            text_line = fact + ('\n' + WRONG_PATH_SENTENCE if wp == 'reason' else '') + '\n'
-            info.update(wrong_path=wp, fact=fact)
-            return Finding(self.name, i, 'step back', dict(back=i + 1 - start, steer=(text_line, f'wrong path ({wp})',
-                                                                                         v.unit.strip()[:200], fact), info=info))
-        steer = (text[at_char:sb.num.start] + sb.text, 'closed equation', v.unit.strip()[:200], sb.text)
-        return Finding(self.name, i, 'step back', dict(back=i + 1 - k, steer=steer, info=info))
+        c[f'held: wrong path ({wp})'] += 1
+        info = dict(line=text.strip()[:300], unit=v.unit.strip()[:200], form=v.form, reason=v.reason[:300], wrong_path=wp, fact=fact)
+        text_line = fact + ('\n' + WRONG_PATH_SENTENCE if wp == 'reason' else '') + '\n'
+        return Finding(self.name, i, 'step back', dict(back=i + 1 - start, steer=(text_line, f'wrong path ({wp})',
+                                                                                 v.unit.strip()[:200], fact), info=info))
 
     def _two_ok(self, line, v, sb):
         """--two-evaluators (I9): the unit with the wrong number replaced by software's must be true by the second evaluator."""
@@ -353,7 +370,8 @@ class CandidateReader(_Lines):
     (strict; refusals counted by reason) and candidate_check.check judges it against the question, exactly.
     - B: a candidate that is true and certified the whole answer closes the thinking (a Finding 'close' at the line end; the driver
       cuts after the line and writes the close, and the model answers with its own value). Once an answer.
-    - C: a candidate proved false is stepped back on: `silent` back to the value, its first tokens lowered for one step; `fact` back to
+    - C: a candidate proved false, where software does not know the right value (conditions, an identity; never a fixed
+      computation, whose value software steers by its own mechanisms: the developer, 2026-11-26), is stepped back on: `silent` back to the value, its first tokens lowered for one step; `fact` back to
       the line's start and the fact line steered (the condition that fails with both sides' values, or `expr \\neq v`); `reason` the
       fact and WRONG_PATH_SENTENCE. Never the right value, never a method; at most MAX_ACTS an answer, and never twice on one value.
     Unknown never acts."""
@@ -415,6 +433,12 @@ class CandidateReader(_Lines):
             c['held: close'] += 1
             return Finding(self.name, i, 'close', dict(back=0, info=dict(info, act='verified candidate close')))
         if v.status != 'false' or not self.wrong_path:
+            return None
+        if v.route == 'fixed':
+            # software knows the right value of a fixed computation and steers it by its own mechanisms (the question line, the
+            # closing line): the line that names a path false is only for where software knows the value is false and not what is
+            # right (the developer, 2026-11-26)
+            c['declined: software knows the right value (a fixed computation)'] += 1
             return None
         key = re.sub(r'\s+', '', value)
         if key in self.acted:

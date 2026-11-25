@@ -111,11 +111,11 @@ class WrongPath(unittest.TestCase):
         self.assertEqual(f.detail['steer'][1], 'wrong path (reason)')
 
     def test_silent_steps_back_to_the_value_and_lowers_its_first_tokens(self):
-        r = rollout(question=FIXED, wrong_path='silent')
+        r = rollout(question=SOLVE, wrong_path='silent')
         st = stream(r, wrong_path='silent')
-        f = push(st, 'The answer is 878.\n')[0]
+        f = push(st, 'So the answer is 13.\n')[0]
         cut = len(st.tokens) - f.detail['back']
-        self.assertEqual(TOK.decode(st.tokens[:cut]).rstrip(), 'The answer is')
+        self.assertEqual(TOK.decode(st.tokens[:cut]).rstrip(), 'So the answer is')
         self.assertEqual(f.detail['steer'][:2], ('', 'wrong path (silent)'))
         r.steer_queue.append(f.detail['steer'])
         plan = Planner(r, PIECES).pending()
@@ -123,34 +123,53 @@ class WrongPath(unittest.TestCase):
         self.assertEqual(len(plan.bias), 1)
         firsts = set(plan.bias[0])
         self.assertTrue(firsts and all(b == WRONG_BAN for b in plan.bias[0].values()))
-        self.assertTrue(all('878'.startswith(PIECES[t].strip()) or (' 878').startswith(PIECES[t]) for t in firsts))
+        self.assertTrue(all('13'.startswith(PIECES[t].strip()) or (' 13').startswith(PIECES[t]) for t in firsts))
 
-    def test_never_twice_on_one_value_and_never_on_unknown(self):
-        r = rollout(question=FIXED, wrong_path='fact')
+    def test_never_twice_on_one_value(self):
+        r = rollout(question=SOLVE, wrong_path='fact')
         st = stream(r, wrong_path='fact')
-        self.assertEqual(len(push(st, 'The answer is 878.\n')), 1)
-        self.assertEqual(push(st, 'The answer is 878.\n'), [])
-        self.assertEqual(push(st, 'The answer is 877.\n'), [])   # the integer quotient: unknown
+        self.assertEqual(len(push(st, 'So $x = 3$.\n')), 1)
+        self.assertEqual(push(st, 'So $x = 3$.\n'), [])
         self.assertEqual(st.detectors[0].reader_counts['declined: the same false value again after an act'], 1)
 
-    def test_a_closed_equation_line_gets_the_fact_not_the_number(self):
-        r = rollout(question='Divide 230104 by 28763.', closed_equation=True, wrong_path='fact')
+    def test_precedence_a_fixed_computation_is_never_named_false(self):
+        # software knows the right value of a fixed computation: it steers it by its own mechanisms, C stays out (2026-11-26)
+        for wp in ('silent', 'fact', 'reason'):
+            r = rollout(question=FIXED, wrong_path=wp)
+            st = stream(r, wrong_path=wp)
+            self.assertEqual(push(st, 'The answer is 878.\nThe answer is 877.\n'), [])
+            c = st.detectors[0].reader_counts
+            self.assertEqual(c['declined: software knows the right value (a fixed computation)'], 1)   # 877: unknown, not counted
+
+    def test_precedence_a_d8_line_keeps_the_steered_number(self):
+        for wp in ('silent', 'fact', 'reason'):
+            r = rollout(question='Divide 230104 by 28763.', closed_equation=True, wrong_path=wp)
+            st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
+            f = push(st, 'We look at 230104.\nThen $230104 = 16 \\times 28763$.\n')[0]
+            self.assertEqual(f.detail['steer'], ('8', 'closed equation', '230104 = 16 \\times 28763', '8'))
+
+    def test_a_false_line_with_no_number_fixed_gets_the_fact(self):
+        r = rollout(question='What is 604023/70?', closed_equation=True, wrong_path='fact')
         st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
-        before = 'We look at 230104.\n'
-        f = push(st, before + 'Then $230104 = 16 \\times 28763$.\n')[0]
+        before = 'We look.\n'
+        f = push(st, before + 'Then $604023 = 21 \\times 86289$.\n')[0]
         cut = len(st.tokens) - f.detail['back']
         self.assertEqual(TOK.decode(st.tokens[:cut]), before)
         text, kind, _, fact = f.detail['steer']
         self.assertEqual(kind, 'wrong path (fact)')
-        self.assertEqual(fact, '$230104$ and $16 \\times 28763 = 460208$, and $230104 \\neq 460208$.')
-        self.assertNotIn(' 8 ', ' ' + fact + ' ')
+        self.assertEqual(fact, '$604023$ and $21 \\times 86289 = 1812069$, and $604023 \\neq 1812069$.')
+        self.assertEqual(text, fact + '\n')
 
-    def test_a_closed_equation_line_silent(self):
-        r = rollout(question='Divide 230104 by 28763.', closed_equation=True, wrong_path='silent')
+    def test_a_false_line_with_no_number_fixed_silent_is_declined(self):
+        r = rollout(question='What is 604023/70?', closed_equation=True, wrong_path='silent')
         st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
-        f = push(st, 'We look at 230104.\nThen $230104 = 16 \\times 28763$.\n')[0]
-        self.assertEqual(f.detail['steer'][:2], ('', 'wrong path (silent)'))
-        self.assertEqual(f.detail['steer'][3], '16')
+        self.assertEqual(push(st, 'We look.\nThen $604023 = 21 \\times 86289$.\n'), [])
+        self.assertEqual(st.detectors[0].reader_counts['declined: --wrong-path silent, no single false number on the line'], 1)
+
+    def test_a_remainder_line_is_never_named_false(self):
+        r = rollout(question='What is 604023/70?', closed_equation=True, wrong_path='fact')
+        st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
+        self.assertEqual(push(st, 'We look.\nThen $1234 = 33 \\times 37 + 23$ maybe.\nSo $1235 = 31 \\times 39 + 20$.\n'), [])
 
     def test_the_answer_class_never_counts_a_wrong_path_value(self):
         rec = dict(text='The answer is $\\boxed{878}$.', events=[dict(kind='steered value', what='wrong path (silent)', value='878',
@@ -286,8 +305,8 @@ class ServiceEndToEnd(unittest.TestCase):
         self.assertEqual(self.svc.stream_stats()['readers']['candidate_check']['held: close'], 1)
 
     def test_c_the_fact_waits_for_the_driver_and_is_steered_at_the_next_request(self):
-        r = self._answer(wrong_path='fact')
-        text = 'The answer is 878.\n'
+        r = self._answer(question=SOLVE, wrong_path='fact')
+        text = 'So $x = 3$.\n'
         self.shim.toks(0, text)
         self.shim.ask(0, 1)
         act = self.svc.take_action(r)
