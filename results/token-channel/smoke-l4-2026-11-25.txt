@@ -1,0 +1,55 @@
+live smoke of the 2026-11-25 channel stack, 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4 (2026-11-25, VM 17:25-18:20 +07; stage 1 of 2)
+commit 5fefe49 (branch cuda-mathbackend), bundle from `git archive` + BUNDLE_COMMIT + the PC preflight stamp (a1, b0, c passed; a2, b1 skipped
+on the PC: no llama.cpp checkout, no shim harness). SKIP_STOCK=1: the C++ patch is unchanged since Gate 1 (git diff 095a6c3..HEAD --
+third_party/ scripts/colab/setup_l4.sh empty). llama.cpp 1deefcca3 + mip-channel.patch (sha256 1c2509512663f2d7, LF), built sm_89 on the VM;
+llama-server sha256 eaeb51006fa1a445 (the same binary as frozen10's). -c 131072 -np 2 -kvu -fa on -ctk/-ctv q8_0 --no-cache-idle-slots
+-cram 0 --prio 2. tir4b --samples 1 --seed 1 --live 1, T 0.6 (model card sampling), full context. VM: NVIDIA L4 23 GB, 12 vCPU, 52 GB RAM.
+flags: smoke_l4.py STACK = --inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close
+  --answer-close --early-cycle --shape-cap 1024 --cover-cap 32768 --think-only --question-quote --approx-put --answer-rewind 2
+  --letter-count --question-line --long-value --channel --stream-detect --closed-equation --algorithm-track --repetend --steer-needed
+rows: dm_div_big-245, dm_mixed_longer-243 (DeepMind arithmetic, development rows). Score: the rule only (the API reader's key is not on
+this run's path; no reader score).
+
+exit 0 (ALL_OK). tir4b stderr: SyntaxWarnings only (invalid escape sequences in two docstrings), no traceback.
+answers 2, right 2 (rule), finishes: stop 2 (dm_div_big-245#0: 7,325 tokens, one loop close in the thinking at 6,993;
+  dm_mixed_longer-243#0: 4,393 tokens, a loop close at 2,041, two answer rewinds and an answer close in the answer)
+by_class: model's own 0, guided by software 2 (right 2), written by software 0
+channel: asks 492, plans 118, steered 117, dropped 1, declined 0, dists 492, withheld 0, refused 0, not needed 110, service errors 0
+server log: no `no plan` line, no warning but one `the service closed the connection` at 5:01.68, after the last slot was released
+  (tir4b exiting): not during generation.
+detectors (report.json): = reader read 165 / held 105 / acted 104 / dropped 1; approx 7/7; question line 2; question quote 2; early cycle
+  read 374 held 1 acted 1; closed equation read 137 (units true 35, unknown 33, false 1; the 1 declined: the conclusion stands, counted
+  only); algorithm track read 466, trial division recognised 2, steps checked 14, steps the model wrote wrong 1 (`Try 43: 9378403 = 43 x
+  218099 + 46`, which is 9378303, remainder above the divisor), acted 2 (the factor fact at the line end); repetend planned 7, acted 6,
+  dropped 1; steer needed read 118, needed 8.
+
+every value software steered, checked again on the PC with Python Fraction / integers (scratch check.py, not the repo's evaluators):
+  kind (what)                    answers finished right      finished wrong
+  inline value                   98 right, 0 wrong           -
+  inline value (repetend)        7 right, 0 wrong (to the    -
+                                 places written, `p/q`
+                                 truncated; 1 of 7 dropped)
+  approx value                   7 right, 0 wrong            -
+  question line                  2 right, 0 wrong            -
+  question quote                 2 right, 0 wrong            -
+  tracker fact                   2 right, 0 wrong            -
+  total                          118 right, 0 wrong
+  the tracker facts by hand: 9378403 = 53 x 176951 and no prime below 53 divides 9378403; 176951 is prime (trial division to 420).
+stream actions: 2, both --algorithm-track's factor fact (step back of 0 tokens at the line end, the text after it dropped: 625 and 597
+  tokens), both on dm_div_big-245#0, after model lines that were right (`Try 13: 9378403 / 13 = 721415 rem 8`, `Try 17: 176951 = 17 x
+  10408 + 15`); --closed-equation acted 0 times.
+--steer-needed (record only): 118 steered values with the shim's distribution; 110 had the right first token as the model's top choice
+  (dist_rank 1), 8 did not: 4 with no rank (the right first token not in the shim's top list: both question lines at token 0, the first
+  tracker fact, the question quote of div_big-245), rank 2 twice (8/9378403 at 3,860; 5942/6705 at 434), rank 5 (the question quote of
+  mixed_longer-243 at 1,984), rank 7 (the second tracker fact). dist_p: median 0.9999, 10th percentile 0.75, 109 of 118 at 0.5 or
+  more, 6 below 0.1.
+
+time and cost (colab usage: 2.33 CU/h for the L4):
+  setup (bundle unpack, build llama.cpp+MIP sm_89 595 s, GGUF download and conversion): 656 s = 10.9 min, 0.42 CU
+  generation: 284 s (tir4b), 11,718 tokens, 41 tok/s, 1 answer in flight (41 tok/s per answer)
+  CU per million generated tokens: 15.7 (generation only), 53 (with this stage's setup)
+
+stage 2 of the same session (--closing-line, 8 answers of 4 frozen10 rows, 8 in flight) is recorded in the master plan's row I6; the
+records of both stages are outside the repository (keep-2026-11-25/l4-smoke-2026-11-25-1725). Session: VM up 17:25:18-18:20:06 (54.8 min)
+at 2.33 CU/h, balance 160.18 -> 158.21 CU; stage 2 ended 18:10:21, then the VM sat ~10 min idle: two status polls failed in the Colab
+client (exec error) and the driver did not see the end; it was stopped by hand.
