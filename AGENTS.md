@@ -151,6 +151,23 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   where the model chooses between equivalent notations. A LoRA for the same end is a profile option. The gate, since a form
   the model was not trained on may cost right answers ("never lower the model's ability"): against a paired control, no right
   answer turned wrong beyond noise, and the readers' coverage on the thinking reported beside it.
+- **An intervention is written as the model's own thinking, not as a voice from outside** (developer, 2026-11-26: "the
+  mechanism I mean is not an insertion as if someone came and told it, but an intervention on the token stream, as if the model
+  itself thought it was wrong"; and for the form MIP reads: either correct the stream directly, or intervene before the model
+  starts to write, as its own "I will write in the form ... through all the thinking"). So: where a path is proved false, MIP
+  steers the opening of a check in the model's own manner (taken, where it can be, from how this model opened a check earlier in
+  the same answer), software steers the computed values of that check, and the model draws the conclusion itself; a fixed
+  sentence in software's voice ("this path is wrong; another is to be tried") is not the General Style's (it is the measured
+  kind that drew re-checks; kept only as a comparison arm). The writing convention is likewise steered inside the thinking, in
+  the first person at its start, or by shaping the model's first relation lines so that it goes on in the same form; a system
+  line is the comparison, not the default. No tag, bracket or label marks software's tokens in the text; the record marks them.
+- **Rulings of 2026-11-26 on the open questions** (the developer agreed to the master agent's recommendations): software may
+  solve what the model's own setup states and steer the solution into the thinking, never writing it as the answer; a
+  contradiction with the model's own setup may be stepped back on, with its reason; a correctly rounded decimal or an integer
+  part against the verified value is "unknown", not false; at one step the order is: the write of a verified value, the step
+  back on a path proved false, a steered value, a loop close; a one-step ban of the token that starts another round of an exact
+  cycle is allowed (L18); one stage of model-written code runs on the next VM, last in the session, the fence alone; no cap on
+  an answer's tokens (the stage budget and the loop kinds handle a runaway answer); hints that name a method stay out.
 - **A check against the model's own setup is not a check against the question** (developer, 2026-11-26). Software may read the
   lines where the model puts the question into symbols and check what follows against them: such a verdict may name a
   contradiction (with its reason) and may be kept as memory, but it never closes the thinking and is never reported as
