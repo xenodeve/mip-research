@@ -253,6 +253,57 @@ class NoAnswerWaitsOnAnother(unittest.TestCase):
         self.assertEqual(len(self.slow[id(a)].tokens), len(TOK.encode('one two')))
 
 
+class FirstPlanAtRegister(unittest.TestCase):
+    """A request's seq 0 plan is made when the driver registers it (before the request is posted), so the reader only sends it."""
+
+    def setUp(self):
+        self.svc = ChannelService(triggers=IDS.equals, think_close=SPECIAL['</think>'], pieces=PIECES, tokenizer=TOK)
+        self.shim = Shim(self.svc.start())
+        self.shim.recv()
+
+    def tearDown(self):
+        self.shim.s.close()
+        self.svc.stop()
+
+    def test_made_at_register_not_at_the_ask(self):
+        calls = []
+
+        class Counting(Planner):
+            def at_start(self, question):
+                calls.append(question)
+                return super().at_start(question)
+        r = roll('What is 2*240?')
+        self.svc.register('a#0#0', r, Counting(r, PIECES))
+        self.assertEqual(len(calls), 1)                      # made here, on the driver's thread
+        self.shim.open('a#0#0', 0, PROMPT)
+        self.assertIsNotNone(self.shim.ask(0, 0)['dag'])
+        self.assertEqual(len(calls), 1)                      # not again at the ask
+
+    def test_a_value_in_progress_goes_first_and_the_queued_line_waits(self):
+        r = roll('Find x.')
+        p = Planner(r, PIECES)
+        self.svc.register('a#0#0', r, p)
+        self.shim.open('a#0#0', 0, PROMPT)
+        self.shim.toks(0, 'So 3*4 =')
+        dag = self.shim.ask(0, 1)['dag']                      # the value 12 is planned at the `=`
+        full = spell(dag)
+        first, _ = min(dag['edges'][0])
+        self.shim.send(t='tok', slot=0, id=first)             # the request ends inside it, after the value's first token
+        import time
+        for _ in range(200):                                  # the reader has read it (no ask: the shim asks only after a trigger)
+            if self.svc.answers[id(r)].node:
+                break
+            time.sleep(0.01)
+        r.out = TOK.encode('So 3*4 =') + [first]
+        line = ('Quote.\n', 'question quote', 'q', 'q')
+        r.steer_queue.append(line)
+        self.svc.register('a#0#1', r, p)                      # the queued line is planned here, before the resume is known
+        self.shim.open('a#0#1', 1, PROMPT + r.out)
+        rest = spell(self.shim.ask(1, 0)['dag'])
+        self.assertEqual(rest, full[len(PIECES[first]):])     # the rest of the value first
+        self.assertEqual(r.steer_queue, [line])               # the line waits for the next request, as before
+
+
 class ServiceErrors(unittest.TestCase):
     """A planner that raises used to end the connection, and every later request of the run went unsteered; the report showed
     nothing of it: now the report's channel counts `service errors` and the traceback goes to stderr. Since asks at triggers run on
@@ -277,7 +328,11 @@ class ServiceErrors(unittest.TestCase):
                 shim.open('a#0#0', 0, PROMPT)
                 shim.toks(0, 'So $3 \\times 4 =')
                 shim.send(t='ask', slot=0, seq=1)
-                svc._sync(r)                                  # the answer's worker has handled the ask: it raised
+                import time
+                for _ in range(200):                          # the answer's worker has handled the ask: it raised
+                    if svc.stats().get('service errors'):
+                        break
+                    time.sleep(0.01)
                 r2 = roll()
                 svc.register('b#0#0', r2, Planner(r2, PIECES))
                 shim.open('b#0#0', 1, PROMPT)
