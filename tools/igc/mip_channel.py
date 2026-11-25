@@ -164,6 +164,7 @@ class ChannelService:
         self.timing = [] if self.timing_path else None
         from tools.igc.channel_signals import SignalDesk     # the engine's signals (2026-11-25): stored and counted, never acted on
         self.signals = SignalDesk()
+        self.live = {}                                       # id(rollout) -> its latest request's slot state (live_tail)
 
     # ---- the driver's side ----------------------------------------------------------------------------------------------------------
     def register(self, mip_id, rollout, planner):
@@ -203,6 +204,14 @@ class ChannelService:
         `watch`); a detector's own `watch` ids are added at its stream's open."""
         with self.lock:
             self.signals.watch |= {int(t) for t in ids}
+
+    def live_tail(self, rollout):
+        """(base, new) of the answer's latest request: how many tokens the answer had when it opened and the tokens the shim has
+        streamed since; None before its first open. For the run's in-flight snapshot (tools/igc/run_writer.py, 2026-11-26): one
+        request can run tens of thousands of tokens before the driver takes it (a line of repeating digits has no stop word)."""
+        with self.lock:
+            s = self.live.get(id(rollout))
+            return (s['base'], list(s['new'])) if s is not None else None
 
     def signals_record(self, rollout):
         """The answer's signals for signals.jsonl (channel_signals.SignalDesk.record), or None when none came."""
@@ -339,6 +348,10 @@ class ChannelService:
                 if t == 'open':
                     slots[m['slot']] = dict(mip_id=m['mip_id'], slot=m['slot'], new=[], base=self._base(m['mip_id']),
                                             probs=int(m.get('probs') or 0), caps=set(m.get('caps') or ()))
+                    with self.lock:   # the snapshot's view of this request (live_tail); the slot's `new` grows as tokens come
+                        hit = self.ids.get(m['mip_id'])
+                        if hit is not None:
+                            self.live[id(hit[0])] = slots[m['slot']]
                     if m.get('sig'):   # the engine's signals (channel_signals.py); none: the slot is as before
                         slots[m['slot']].update(sig=set(m['sig']), tpk=m.get('tpk'), seed=m.get('seed'), moe=m.get('moe'),
                                                 synthetic=bool(m.get('synthetic')))
@@ -767,10 +780,12 @@ class ChannelService:
             arb = self.arbiters.get(id(rollout))
             return arb.take() if arb is not None else None
 
-    def stream_stats(self):
-        """Per detector: held (windows where its condition held), fires; per arbiter verdict; summed over the answers."""
+    def stream_stats(self, sync=True):
+        """Per detector: held (windows where its condition held), fires; per arbiter verdict; summed over the answers. sync=False:
+        what the workers have read so far, with no wait (a run's partial report must not add `stream sync late` to the counts)."""
         from collections import Counter
-        self._sync()
+        if sync:
+            self._sync()
         held, fires, verdicts, unified, rebuilds = Counter(), Counter(), Counter(), Counter(), 0
         readers, off = {}, {}
         with self.lock:
