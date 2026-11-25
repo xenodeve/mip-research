@@ -1,0 +1,287 @@
+==== 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4 (half all; sources ['frozen10/a', 'frozen10/a2', 'frozen10/a3', 'p24/a', 'p24/b', 'p24/c'])
+answers 126 (53 q / 4 fam), right 114; tokens 1,445,577; finish {'stop': 126}
+candidate stretches (k >= 1) 2628; loops 1542 in 94 answers / 49 q / 4 fam
+  answers with no loop by structure but finish length/stuck: []
+loops by kind x phase x end (n loops / distinct questions):
+  kind | think: left, closed, ran out | answer: left, closed, ran out | answers right
+  A true equation re-checked             | 610, 28, 0   | 17, 1, 0     | 607 of 656 (46 q / 4 fam)
+  B doubt how the question reads         | 136, 11, 0   | 3, 1, 0      | 131 of 151 (26 q / 4 fam)
+  C form choice                          | 86, 11, 0    | 16, 4, 0     | 84 of 117 (18 q / 4 fam)
+  D factor search / known algorithm      | 21, 0, 0     | 3, 0, 0      | 22 of 24 (16 q / 4 fam)
+  E token run                            | 310, 1, 0    | 15, 3, 0     | 308 of 329 (36 q / 4 fam)
+  F contradiction or other               | 226, 12, 0   | 13, 3, 0     | 206 of 254 (37 q / 4 fam)
+  G long division in the final answer    | 0, 0, 0      | 8, 3, 0      | 3 of 11 (6 q / 2 fam)
+closes that ended a loop, by the driver check found first in replay:
+  loop close (line_back): 39
+  loop close (early_cycle): 22
+  answer close (its loop was cut out of the stored text): 10
+  answer close (line_back): 5
+  loop close (not found in replay): 1
+  loop close (repeat_cycle): 1
+tokens after onset (surface) in loops the model did not leave: 113,816 of 1,445,577 (per kind, overlaps counted in each: {'A': 35196, 'B': 15415, 'C': 32575, 'E': 8845, 'F': 17571, 'G': 4214})
+tokens after onset (relation) in loops the model did not leave: 116,503 of 1,445,577 (per kind, overlaps counted in each: {'A': 35803, 'B': 16276, 'C': 33053, 'E': 8936, 'F': 18208, 'G': 4227})
+delay of each detector, per kind (should have caught = loops not left by the model); delay = tokens from the surface onset
+  early_cycle   A 25/29 [23 q / 4 fam] (med 847, top 2,807, 2,390, 2,166); B 8/12 [6 q / 2 fam] (med 937, top 1,994, 1,589, 1,222); C 10/15 [7 q / 2 fam] (med 1,438, top 3,845, 2,713, 2,081); E 0/4 [0 q] (-); F 12/15 [8 q / 3 fam] (med 846, top 2,101, 1,967, 1,781); G 0/3 [0 q] (-)
+  repeat_cycle  A 10/29 [8 q / 4 fam] (med 723, top 1,716, 1,099, 797); B 4/12 [4 q / 3 fam] (med 758, top 1,814, 798, 717); C 1/15 [1 q / 1 fam] (med 1,929, top 1,929); E 0/4 [0 q] (-); F 4/15 [4 q / 2 fam] (med 795, top 1,559, 918, 672); G 0/3 [0 q] (-)
+  line_back     A 22/29 [19 q / 4 fam] (med 552, top 2,256, 1,679, 1,487); B 9/12 [6 q / 3 fam] (med 698, top 1,894, 1,402, 965); C 6/15 [6 q / 2 fam] (med 1,167, top 1,864, 1,595, 1,180); E 1/4 [1 q / 1 fam] (med 126, top 126); F 6/15 [4 q / 2 fam] (med 178, top 516, 347, 300); G 1/3 [1 q / 1 fam] (med 214, top 214)
+  shape_cap     A 0/29 [0 q] (-); B 0/12 [0 q] (-); C 0/15 [0 q] (-); E 0/4 [0 q] (-); F 0/15 [0 q] (-); G 0/3 [0 q] (-)
+  cover_cap     A 0/29 [0 q] (-); B 0/12 [0 q] (-); C 0/15 [0 q] (-); E 0/4 [0 q] (-); F 0/15 [0 q] (-); G 0/3 [0 q] (-)
+  no_new_fact   A 29/29 [24 q / 4 fam] (med 29, top 522, 343, 181); B 12/12 [8 q / 3 fam] (med 26, top 244, 113, 53); C 15/15 [9 q / 3 fam] (med 17, top 230, 119, 73); E 4/4 [3 q / 1 fam] (med 25, top 32, 27, 23); F 15/15 [8 q / 3 fam] (med 26, top 276, 95, 91); G 3/3 [3 q / 1 fam] (med 47, top 214, 47, 26)
+  recheck_true  A 26/29 [23 q / 4 fam] (med 282, top 677, 647, 630); B 0/12 [0 q] (-); C 1/15 [1 q / 1 fam] (med 100, top 100); E 0/4 [0 q] (-); F 1/15 [1 q / 1 fam] (med 727, top 727); G 0/3 [0 q] (-)
+  algorithm_end A 0/29 [0 q] (-); B 0/12 [0 q] (-); C 0/15 [0 q] (-); E 0/4 [0 q] (-); F 0/15 [0 q] (-); G 0/3 [0 q] (-)
+  token_run     A 0/29 [0 q] (-); B 0/12 [0 q] (-); C 0/15 [0 q] (-); E 0/4 [0 q] (-); F 0/15 [0 q] (-); G 0/3 [0 q] (-)
+  copy_run      A 5/29 [5 q / 3 fam] (med 689, top 2,035, 1,450, 689); B 4/12 [3 q / 2 fam] (med 1,482, top 3,169, 1,543, 1,420); C 4/15 [4 q / 1 fam] (med 1,735, top 3,544, 2,242, 1,228); E 1/4 [1 q / 1 fam] (med 2,283, top 2,283); F 0/15 [0 q] (-); G 0/3 [0 q] (-)
+the close that acted: tokens from onset (surface / relation) to the close, per kind
+  A true equation re-checked: n 29; surface med 843, top 2,832, 2,440, 2,216; relation med 873, top 2,832, 2,440, 2,390
+  B doubt how the question reads: n 12; surface med 982, top 3,401, 2,072, 1,820; relation med 1,090, top 3,447, 2,072, 1,941
+  C form choice: n 15; surface med 1,443, top 3,868, 2,735, 2,105; relation med 1,460, top 3,868, 2,965, 2,105
+  E token run: n 4; surface med 553, top 2,683, 830, 276; relation med 598, top 2,683, 830, 367
+  F contradiction or other: n 15; surface med 717, top 2,151, 2,022, 1,808; relation med 721, top 2,168, 2,104, 1,861
+  G long division in the final answer: n 3; surface med 566, top 587, 566, 162; relation med 566, top 587, 566, 175
+self-exit curve, stretches with no new fact: of those that reached k rewrites, left by the model (left / reached; right answers among the left)
+  A: k1: 1219/1248 r1120 | k2: 627/656 r580 | k3: 395/424 r367 | k4: 284/313 r267 | k6: 144/173 r136 | k8: 68/96 r64 | k12: 14/40 r12 | k16: 1/24 r1
+  B: k1: 226/238 r198 | k2: 139/151 r120 | k3: 93/105 r80 | k4: 67/79 r55 | k6: 35/47 r25 | k8: 16/28 r13 | k12: 5/15 r5 | k16: 1/8 r1
+  C: k1: 214/229 r163 | k2: 102/117 r74 | k3: 64/79 r49 | k4: 45/60 r34 | k6: 24/39 r17 | k8: 12/27 r7 | k12: 3/16 r2 | k16: 0/11 r0
+  D: k1: 27/27 r27 | k2: 6/6 r6 | k3: 4/4 r4 | k4: 2/2 r2
+  E: k1: 387/391 r375 | k2: 265/269 r254 | k3: 192/196 r182 | k4: 142/146 r134 | k6: 70/72 r65 | k8: 38/40 r36 | k12: 7/9 r7 | k16: 3/4 r3
+  F: k1: 449/465 r376 | k2: 239/254 r196 | k3: 153/167 r126 | k4: 107/121 r85 | k6: 63/76 r46 | k8: 36/49 r22 | k12: 13/24 r6 | k16: 10/21 r4
+  G: k1: 27/30 r15 | k2: 8/11 r3 | k3: 6/9 r2 | k4: 3/5 r1 | k6: 1/2 r1 | k8: 0/1 r0 | k12: 0/1 r0 | k16: 0/1 r0
+  all: k1: 2549/2628 r2274 | k2: 1386/1464 r1233 | k3: 907/984 r810 | k4: 650/726 r578 | k6: 337/409 r290 | k8: 170/241 r142 | k12: 42/105 r32 | k16: 15/69 r9
+self-exit curve by stretch length (tokens from the relation onset to the end), all kinds:
+  64: 1865/1944 r1663 | 256: 763/837 r679 | 1024: 63/100 r55 | 2048: 13/26 r12 | 4096: 2/2 r2 | 8192: 0/0 r0 | 16384: 0/0 r0
+copy predictor: episodes by the longest copy run inside them: left / reached (right among left)
+  64: 277/347 r244 | 128: 39/104 r34 | 256: 8/70 r5 | 512: 0/14 r0 | 1024: 0/0 r0 | 4096: 0/0 r0
+token runs by rounds: left / reached (right among left)
+  4: 60/60 r51 | 8: 56/56 r50 | 16: 54/54 r50 | 32: 54/54 r50 | 64: 19/19 r18 | 128: 0/0 r0
+the study's detectors (count-only), on loops the model did not leave and on stretches it left:
+  no_new_fact   caught 78/78 (39 q / 4 fam of 39 q / 4 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 86,555; fires on stretches the model left: 1386 in 91 answers, 80 of them right (46 q / 4 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  recheck_true  caught 28/78 (23 q / 4 fam of 39 q / 4 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 23,825; fires on stretches the model left: 91 in 39 answers, 36 of them right (28 q / 4 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 6
+  algorithm_end caught 0/78 (0 q of 39 q / 4 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 24 in 18 answers, 16 of them right (15 q / 4 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  token_run     caught 0/78 (0 q of 39 q / 4 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 58 in 4 answers, 1 of them right (1 q / 1 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  copy_run      caught 14/78 (11 q / 4 fam of 39 q / 4 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 4,306; fires on stretches the model left: 0 in 0 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  early_cycle   caught 55/78 (36 q / 4 fam of 39 q / 4 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 2,274; fires on stretches the model left: 0 in 0 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 1
+  repeat_cycle  caught 19/78 (15 q / 4 fam of 39 q / 4 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 2,839; fires on stretches the model left: 31 in 3 answers, 1 of them right (1 q / 1 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 6
+  line_back     caught 45/78 (27 q / 4 fam of 39 q / 4 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 21,709; fires on stretches the model left: 18 in 10 answers, 8 of them right (7 q / 3 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 21
+  shape_cap     caught 0/78 (0 q of 39 q / 4 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 0 in 0 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 4
+  cover_cap     caught 0/78 (0 q of 39 q / 4 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 2 in 1 answers, 1 of them right (1 q / 1 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+==== 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (half all; sources ['token-channel/dev1/a', 'token-channel/dev1/b', 'token-channel/dev2/a', 'token-channel/dev2/b', 'token-channel/miss1/a', 'token-channel/miss1/b'])
+answers 144 (25 q / 6 fam), right 115; tokens 2,527,896; finish {'stop': 144}
+candidate stretches (k >= 1) 4119; loops 2483 in 133 answers / 25 q / 6 fam
+  answers with no loop by structure but finish length/stuck: []
+loops by kind x phase x end (n loops / distinct questions):
+  kind | think: left, closed, ran out | answer: left, closed, ran out | answers right
+  A true equation re-checked             | 604, 20, 0   | 17, 3, 0     | 529 of 644 (22 q / 6 fam)
+  B doubt how the question reads         | 267, 24, 0   | 32, 2, 0     | 273 of 325 (20 q / 6 fam)
+  C form choice                          | 181, 10, 0   | 30, 13, 0    | 175 of 234 (21 q / 6 fam)
+  D factor search / known algorithm      | 35, 1, 0     | 235, 1, 0    | 259 of 272 (11 q / 5 fam)
+  E token run                            | 155, 5, 0    | 69, 3, 0     | 198 of 232 (22 q / 6 fam)
+  F contradiction or other               | 480, 16, 0   | 32, 10, 0    | 322 of 538 (24 q / 6 fam)
+  G long division in the final answer    | 0, 0, 0      | 235, 3, 0    | 13 of 238 (7 q / 4 fam)
+closes that ended a loop, by the driver check found first in replay:
+  loop close (line_back): 47
+  answer close (its loop was cut out of the stored text): 29
+  loop close (early_cycle): 20
+  answer close (line_back): 6
+  loop close (not found in replay): 5
+  loop close (repeat_cycle): 3
+  loop close (shape_cap): 1
+tokens after onset (surface) in loops the model did not leave: 249,725 of 2,527,896 (per kind, overlaps counted in each: {'A': 24725, 'B': 61486, 'C': 46320, 'D': 32333, 'E': 38238, 'F': 34852, 'G': 11771})
+tokens after onset (relation) in loops the model did not leave: 255,779 of 2,527,896 (per kind, overlaps counted in each: {'A': 25218, 'B': 63597, 'C': 47325, 'D': 32413, 'E': 38958, 'F': 36343, 'G': 11925})
+delay of each detector, per kind (should have caught = loops not left by the model); delay = tokens from the surface onset
+  early_cycle   A 16/23 [9 q / 4 fam] (med 851, top 1,941, 1,563, 1,241); B 23/26 [7 q / 4 fam] (med 1,597, top 8,585, 8,501, 5,716); C 9/23 [5 q / 3 fam] (med 1,833, top 3,855, 2,719, 2,045); D 0/2 [0 q] (-); E 2/8 [1 q / 1 fam] (med 1,585, top 1,819, 1,351); F 13/26 [9 q / 5 fam] (med 984, top 2,029, 1,839, 1,506); G 0/3 [0 q] (-)
+  repeat_cycle  A 7/23 [5 q / 3 fam] (med 755, top 1,819, 967, 853); B 5/26 [3 q / 2 fam] (med 2,814, top 5,650, 3,590, 2,814); C 1/23 [1 q / 1 fam] (med 502, top 502); D 0/2 [0 q] (-); E 3/8 [3 q / 2 fam] (med 1,256, top 1,860, 1,256, 66); F 4/26 [4 q / 3 fam] (med 712, top 928, 715, 710); G 0/3 [0 q] (-)
+  line_back     A 13/23 [9 q / 4 fam] (med 546, top 1,599, 1,573, 1,451); B 16/26 [6 q / 3 fam] (med 848, top 4,669, 3,042, 2,473); C 11/23 [6 q / 3 fam] (med 760, top 3,505, 2,179, 2,010); D 0/2 [0 q] (-); E 1/8 [1 q / 1 fam] (med 901, top 901); F 14/26 [9 q / 6 fam] (med 520, top 1,452, 1,443, 1,103); G 0/3 [0 q] (-)
+  shape_cap     A 0/23 [0 q] (-); B 0/26 [0 q] (-); C 0/23 [0 q] (-); D 1/2 [1 q / 1 fam] (med 31,094, top 31,094); E 0/8 [0 q] (-); F 0/26 [0 q] (-); G 0/3 [0 q] (-)
+  cover_cap     A 0/23 [0 q] (-); B 0/26 [0 q] (-); C 0/23 [0 q] (-); D 0/2 [0 q] (-); E 0/8 [0 q] (-); F 0/26 [0 q] (-); G 0/3 [0 q] (-)
+  no_new_fact   A 22/23 [11 q / 5 fam] (med 24, top 339, 187, 124); B 26/26 [7 q / 4 fam] (med 42, top 756, 599, 216); C 23/23 [9 q / 4 fam] (med 15, top 136, 96, 78); D 1/2 [1 q / 1 fam] (med 53, top 53); E 5/8 [3 q / 3 fam] (med 28, top 99, 59, 28); F 26/26 [14 q / 6 fam] (med 24, top 138, 131, 106); G 3/3 [3 q / 2 fam] (med 12, top 13, 12, 6)
+  recheck_true  A 19/23 [9 q / 4 fam] (med 173, top 914, 456, 423); B 0/26 [0 q] (-); C 0/23 [0 q] (-); D 0/2 [0 q] (-); E 0/8 [0 q] (-); F 2/26 [2 q / 2 fam] (med 242, top 277, 207); G 0/3 [0 q] (-)
+  algorithm_end A 0/23 [0 q] (-); B 0/26 [0 q] (-); C 0/23 [0 q] (-); D 1/2 [1 q / 1 fam] (med 18, top 18); E 0/8 [0 q] (-); F 0/26 [0 q] (-); G 0/3 [0 q] (-)
+  token_run     A 0/23 [0 q] (-); B 0/26 [0 q] (-); C 0/23 [0 q] (-); D 0/2 [0 q] (-); E 2/8 [2 q / 1 fam] (med 77, top 125, 29); F 0/26 [0 q] (-); G 0/3 [0 q] (-)
+  copy_run      A 1/23 [1 q / 1 fam] (med 730, top 730); B 2/26 [2 q / 1 fam] (med 1,185, top 1,202, 1,168); C 0/23 [0 q] (-); D 0/2 [0 q] (-); E 2/8 [2 q / 1 fam] (med 15,240, top 29,891, 588); F 0/26 [0 q] (-); G 0/3 [0 q] (-)
+the close that acted: tokens from onset (surface / relation) to the close, per kind
+  A true equation re-checked: n 23; surface med 808, top 1,942, 1,777, 1,564; relation med 822, top 1,951, 1,849, 1,564
+  B doubt how the question reads: n 26; surface med 1,268, top 8,586, 8,502, 5,717; relation med 1,339, top 8,740, 8,562, 5,867
+  C form choice: n 23; surface med 680, top 3,856, 2,720, 2,046; relation med 735, top 3,903, 2,720, 2,284
+  D factor search / known algorithm: n 2; surface med 15,718, top 31,351, 85; relation med 15,758, top 31,351, 165
+  E token run: n 8; surface med 807, top 30,033, 1,820, 1,352; relation med 816, top 30,035, 1,919, 1,479
+  F contradiction or other: n 26; surface med 636, top 2,030, 1,840, 1,828; relation med 710, top 2,209, 1,881, 1,828
+  G long division in the final answer: n 3; surface med 417, top 1,181, 417, 73; relation med 417, top 1,217, 417, 191
+self-exit curve, stretches with no new fact: of those that reached k rewrites, left by the model (left / reached; right answers among the left)
+  A: k1: 1298/1322 r1079 | k2: 621/644 r512 | k3: 399/421 r328 | k4: 256/277 r213 | k6: 130/149 r117 | k8: 68/85 r63 | k12: 23/37 r22 | k16: 7/17 r7
+  B: k1: 518/545 r428 | k2: 299/325 r251 | k3: 206/232 r172 | k4: 158/184 r136 | k6: 101/127 r92 | k8: 60/86 r55 | k12: 19/43 r18 | k16: 12/30 r11
+  C: k1: 386/415 r283 | k2: 211/234 r159 | k3: 130/153 r101 | k4: 93/116 r72 | k6: 52/72 r38 | k8: 30/48 r22 | k12: 9/22 r7 | k16: 5/15 r4
+  D: k1: 286/287 r281 | k2: 239/240 r236 | k3: 231/231 r230 | k4: 230/230 r229 | k6: 230/230 r229 | k8: 230/230 r229 | k12: 229/229 r229 | k16: 229/229 r229
+  E: k1: 333/339 r296 | k2: 215/221 r194 | k3: 151/156 r138 | k4: 99/103 r90 | k6: 63/67 r56 | k8: 38/41 r33 | k12: 16/19 r13 | k16: 7/8 r6
+  F: k1: 928/954 r543 | k2: 512/538 r307 | k3: 306/330 r186 | k4: 201/223 r126 | k6: 99/119 r62 | k8: 59/77 r41 | k12: 16/33 r8 | k16: 2/15 r2
+  G: k1: 254/257 r16 | k2: 235/238 r11 | k3: 221/224 r7 | k4: 208/211 r4 | k6: 186/188 r1 | k8: 168/170 r1 | k12: 131/133 r0 | k16: 97/97 r0
+  all: k1: 4003/4119 r2926 | k2: 2332/2440 r1670 | k3: 1644/1747 r1162 | k4: 1245/1344 r870 | k6: 861/952 r595 | k8: 653/737 r444 | k12: 443/516 r297 | k16: 359/411 r259
+self-exit curve by stretch length (tokens from the relation onset to the end), all kinds:
+  64: 2654/2767 r2028 | 256: 1174/1274 r897 | 1024: 145/186 r103 | 2048: 29/43 r14 | 4096: 6/9 r3 | 8192: 0/2 r0 | 16384: 0/0 r0
+copy predictor: episodes by the longest copy run inside them: left / reached (right among left)
+  64: 280/365 r227 | 128: 64/140 r56 | 256: 28/100 r25 | 512: 4/9 r3 | 1024: 0/0 r0 | 4096: 0/0 r0
+token runs by rounds: left / reached (right among left)
+  4: 9/11 r1 | 8: 5/7 r0 | 16: 0/2 r0 | 32: 0/2 r0 | 64: 0/1 r0 | 128: 0/1 r0
+the study's detectors (count-only), on loops the model did not leave and on stretches it left:
+  no_new_fact   caught 106/111 (21 q / 6 fam of 21 q / 6 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 122,453; fires on stretches the model left: 2336 in 131 answers, 104 of them right (23 q / 6 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  recheck_true  caught 21/111 (9 q / 4 fam of 21 q / 6 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 15,751; fires on stretches the model left: 66 in 34 answers, 31 of them right (12 q / 5 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 1
+  algorithm_end caught 1/111 (1 q / 1 fam of 21 q / 6 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 31,333; fires on stretches the model left: 39 in 27 answers, 19 of them right (8 q / 4 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  token_run     caught 2/111 (2 q / 1 fam of 21 q / 6 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 30,853; fires on stretches the model left: 5 in 4 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  copy_run      caught 5/111 (4 q / 2 fam of 21 q / 6 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 2,093; fires on stretches the model left: 4 in 3 answers, 2 of them right (2 q / 2 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  early_cycle   caught 63/111 (20 q / 6 fam of 21 q / 6 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 63; fires on stretches the model left: 0 in 0 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  repeat_cycle  caught 20/111 (12 q / 6 fam of 21 q / 6 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 30,645; fires on stretches the model left: 1 in 1 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 1
+  line_back     caught 55/111 (18 q / 6 fam of 21 q / 6 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 25,783; fires on stretches the model left: 354 in 19 answers, 16 of them right (11 q / 6 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  shape_cap     caught 1/111 (1 q / 1 fam of 21 q / 6 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 257; fires on stretches the model left: 3 in 2 answers, 1 of them right (1 q / 1 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 3
+  cover_cap     caught 0/111 (0 q of 21 q / 6 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 1 in 1 answers, 1 of them right (1 q / 1 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 2
+==== 4B bf16 GGUF · llama.cpp · 5060 Ti (no thinking, greedy, 4,096 cap) (half all; sources ['arithmetic-mode/pc4-base', 'arithmetic-mode/pc9-handoff'])
+answers 320 (160 q / 4 fam), right 274; tokens 282,093; finish {'stop': 297, 'length': 21, 'stuck': 2}
+candidate stretches (k >= 1) 339; loops 106 in 34 answers / 32 q / 4 fam
+  answers with no loop by structure but finish length/stuck: ['dmx_mul_big-1618#0', 'dmx_mul_big-7253#0', 'dmx_div_big-2289#0', 'dmx_div_big-6890#0', 'dmx_mul_div_multiple_longer-5081#0', 'dmx_div_big-5081#0']
+loops by kind x phase x end (n loops / distinct questions):
+  kind | think: left, closed, ran out | answer: left, closed, ran out | answers right
+  A true equation re-checked             | 0, 0, 0      | 13, 0, 1     | 1 of 14 (8 q / 4 fam)
+  C form choice                          | 0, 0, 0      | 1, 0, 0      | 1 of 1 (1 q / 1 fam)
+  D factor search / known algorithm      | 0, 0, 0      | 2, 0, 0      | 2 of 2 (2 q / 2 fam)
+  E token run                            | 0, 0, 0      | 15, 0, 0     | 6 of 15 (6 q / 3 fam)
+  F contradiction or other               | 0, 0, 0      | 15, 0, 0     | 7 of 15 (11 q / 3 fam)
+  G long division in the final answer    | 0, 0, 0      | 59, 0, 0     | 3 of 59 (15 q / 2 fam)
+closes that ended a loop, by the driver check found first in replay:
+tokens after onset (surface) in loops the model did not leave: 56 of 282,093 (per kind, overlaps counted in each: {'A': 56})
+tokens after onset (relation) in loops the model did not leave: 109 of 282,093 (per kind, overlaps counted in each: {'A': 109})
+delay of each detector, per kind (should have caught = loops not left by the model); delay = tokens from the surface onset
+  early_cycle   A 0/1 [0 q] (-)
+  repeat_cycle  A 0/1 [0 q] (-)
+  line_back     A 0/1 [0 q] (-)
+  shape_cap     A 0/1 [0 q] (-)
+  cover_cap     A 0/1 [0 q] (-)
+  no_new_fact   A 1/1 [1 q / 1 fam] (med 15, top 15)
+  recheck_true  A 0/1 [0 q] (-)
+  algorithm_end A 0/1 [0 q] (-)
+  token_run     A 0/1 [0 q] (-)
+  copy_run      A 0/1 [0 q] (-)
+the close that acted: tokens from onset (surface / relation) to the close, per kind
+self-exit curve, stretches with no new fact: of those that reached k rewrites, left by the model (left / reached; right answers among the left)
+  A: k1: 91/95 r52 | k2: 13/14 r1 | k3: 6/6 r0 | k4: 4/4 r0 | k6: 1/1 r0
+  C: k1: 20/20 r14 | k2: 1/1 r1
+  E: k1: 23/23 r10 | k2: 15/15 r6 | k3: 10/10 r4 | k4: 8/8 r3 | k6: 2/2 r1
+  F: k1: 64/64 r29 | k2: 15/15 r7 | k3: 5/5 r2 | k4: 2/2 r1 | k6: 1/1 r0 | k8: 1/1 r0
+  G: k1: 136/137 r43 | k2: 59/59 r3 | k3: 37/37 r1 | k4: 22/22 r0 | k6: 13/13 r0 | k8: 12/12 r0 | k12: 11/11 r0 | k16: 9/9 r0
+  all: k1: 334/339 r148 | k2: 103/104 r18 | k3: 58/58 r7 | k4: 36/36 r4 | k6: 17/17 r1 | k8: 13/13 r0 | k12: 11/11 r0 | k16: 9/9 r0
+self-exit curve by stretch length (tokens from the relation onset to the end), all kinds:
+  64: 139/141 r56 | 256: 25/25 r9 | 1024: 1/1 r0 | 2048: 0/0 r0 | 4096: 0/0 r0 | 8192: 0/0 r0 | 16384: 0/0 r0
+copy predictor: episodes by the longest copy run inside them: left / reached (right among left)
+  64: 6/6 r2 | 128: 1/1 r0 | 256: 1/1 r0 | 512: 1/1 r0 | 1024: 1/1 r0 | 4096: 0/0 r0
+token runs by rounds: left / reached (right among left)
+  4: 0/0 r0 | 8: 0/0 r0 | 16: 0/0 r0 | 32: 0/0 r0 | 64: 0/0 r0 | 128: 0/0 r0
+the study's detectors (count-only), on loops the model did not leave and on stretches it left:
+  no_new_fact   caught 1/1 (1 q / 1 fam of 1 q / 1 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 40; fires on stretches the model left: 103 in 32 answers, 12 of them right (12 q / 4 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  recheck_true  caught 0/1 (0 q of 1 q / 1 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 2 in 2 answers, 1 of them right (1 q / 1 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 1
+  algorithm_end caught 0/1 (0 q of 1 q / 1 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 2 in 2 answers, 2 of them right (2 q / 2 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  token_run     caught 0/1 (0 q of 1 q / 1 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 0 in 0 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  copy_run      caught 0/1 (0 q of 1 q / 1 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 1 in 1 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  early_cycle   caught 0/1 (0 q of 1 q / 1 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 0 in 0 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  repeat_cycle  caught 0/1 (0 q of 1 q / 1 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 1 in 1 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 9
+  line_back     caught 0/1 (0 q of 1 q / 1 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 0 in 0 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  shape_cap     caught 0/1 (0 q of 1 q / 1 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 0 in 0 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  cover_cap     caught 0/1 (0 q of 1 q / 1 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 0 in 0 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+==== mixed: prefix 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, continued on 4B NVFP4 W4A8 · llama.cpp · Colab L4 (half all; sources ['forks/3b_base', 'forks/3b_treat', 'forks/3c_base', 'forks/3c_treat'])
+answers 92 (11 q / 5 fam), right 44; tokens 2,275,351; finish {'stop': 92}
+candidate stretches (k >= 1) 659; loops 372 in 78 answers / 11 q / 5 fam
+  answers with no loop by structure but finish length/stuck: []
+loops by kind x phase x end (n loops / distinct questions):
+  kind | think: left, closed, ran out | answer: left, closed, ran out | answers right
+  A true equation re-checked             | 0, 0, 0      | 96, 3, 0     | 75 of 99 (6 q / 4 fam)
+  B doubt how the question reads         | 0, 0, 0      | 40, 16, 0    | 43 of 56 (5 q / 4 fam)
+  C form choice                          | 0, 0, 0      | 20, 19, 0    | 26 of 39 (7 q / 4 fam)
+  D factor search / known algorithm      | 0, 0, 0      | 1, 0, 0      | 0 of 1 (1 q / 1 fam)
+  E token run                            | 0, 0, 0      | 63, 1, 0     | 48 of 64 (6 q / 4 fam)
+  F contradiction or other               | 0, 0, 0      | 71, 22, 0    | 57 of 93 (10 q / 5 fam)
+  G long division in the final answer    | 0, 0, 0      | 15, 5, 0     | 16 of 20 (6 q / 3 fam)
+closes that ended a loop, by the driver check found first in replay:
+  answer close (its loop was cut out of the stored text): 55
+  answer close (line_back): 11
+tokens after onset (surface) in loops the model did not leave: 177,365 of 2,275,351 (per kind, overlaps counted in each: {'A': 4693, 'B': 75076, 'C': 45691, 'E': 1821, 'F': 41256, 'G': 8828})
+tokens after onset (relation) in loops the model did not leave: 182,484 of 2,275,351 (per kind, overlaps counted in each: {'A': 5002, 'B': 76394, 'C': 46608, 'E': 1848, 'F': 43457, 'G': 9175})
+delay of each detector, per kind (should have caught = loops not left by the model); delay = tokens from the surface onset
+  early_cycle   A 0/3 [0 q] (-); B 0/16 [0 q] (-); C 0/19 [0 q] (-); E 0/1 [0 q] (-); F 0/22 [0 q] (-); G 0/5 [0 q] (-)
+  repeat_cycle  A 0/3 [0 q] (-); B 0/16 [0 q] (-); C 0/19 [0 q] (-); E 0/1 [0 q] (-); F 0/22 [0 q] (-); G 0/5 [0 q] (-)
+  line_back     A 0/3 [0 q] (-); B 8/16 [3 q / 3 fam] (med 522, top 1,488, 1,262, 1,081); C 2/19 [2 q / 2 fam] (med 886, top 1,121, 651); E 0/1 [0 q] (-); F 0/22 [0 q] (-); G 1/5 [1 q / 1 fam] (med 397, top 397)
+  shape_cap     A 0/3 [0 q] (-); B 0/16 [0 q] (-); C 0/19 [0 q] (-); E 0/1 [0 q] (-); F 0/22 [0 q] (-); G 0/5 [0 q] (-)
+  cover_cap     A 0/3 [0 q] (-); B 0/16 [0 q] (-); C 0/19 [0 q] (-); E 0/1 [0 q] (-); F 0/22 [0 q] (-); G 0/5 [0 q] (-)
+  no_new_fact   A 3/3 [2 q / 2 fam] (med 45, top 93, 45, 18); B 14/16 [4 q / 3 fam] (med 37, top 1,035, 200, 165); C 18/19 [7 q / 4 fam] (med 36, top 203, 183, 153); E 1/1 [1 q / 1 fam] (med 38, top 38); F 21/22 [8 q / 4 fam] (med 82, top 330, 261, 187); G 5/5 [4 q / 3 fam] (med 41, top 72, 47, 41)
+  recheck_true  A 3/3 [2 q / 2 fam] (med 408, top 532, 408, 66); B 1/16 [1 q / 1 fam] (med 2,240, top 2,240); C 0/19 [0 q] (-); E 0/1 [0 q] (-); F 0/22 [0 q] (-); G 1/5 [1 q / 1 fam] (med 337, top 337)
+  algorithm_end A 0/3 [0 q] (-); B 0/16 [0 q] (-); C 0/19 [0 q] (-); E 0/1 [0 q] (-); F 0/22 [0 q] (-); G 0/5 [0 q] (-)
+  token_run     A 0/3 [0 q] (-); B 0/16 [0 q] (-); C 0/19 [0 q] (-); E 0/1 [0 q] (-); F 0/22 [0 q] (-); G 0/5 [0 q] (-)
+  copy_run      A 0/3 [0 q] (-); B 4/16 [2 q / 2 fam] (med 1,905, top 2,371, 1,972, 1,838); C 1/19 [1 q / 1 fam] (med 1,073, top 1,073); E 0/1 [0 q] (-); F 0/22 [0 q] (-); G 0/5 [0 q] (-)
+the close that acted: tokens from onset (surface / relation) to the close, per kind
+  A true equation re-checked: n 3; surface med 553, top 582, 553, 114; relation med 627, top 807, 627, 124
+  B doubt how the question reads: n 16; surface med 1,042, top 15,788, 6,012, 2,765; relation med 1,128, top 15,788, 6,019, 2,765
+  C form choice: n 19; surface med 472, top 2,003, 1,577, 1,277; relation med 472, top 2,048, 1,587, 1,285
+  E token run: n 1; surface med 136, top 136; relation med 163, top 163
+  F contradiction or other: n 22; surface med 300, top 801, 718, 622; relation med 401, top 900, 888, 843
+  G long division in the final answer: n 5; surface med 461, top 1,268, 601, 461; relation med 491, top 1,268, 803, 491
+self-exit curve, stretches with no new fact: of those that reached k rewrites, left by the model (left / reached; right answers among the left)
+  A: k1: 225/230 r175 | k2: 96/99 r74 | k3: 54/57 r42 | k4: 34/36 r25 | k6: 19/20 r14 | k8: 6/7 r6 | k12: 3/3 r3
+  B: k1: 62/79 r54 | k2: 40/56 r36 | k3: 33/46 r29 | k4: 23/36 r19 | k6: 11/22 r8 | k8: 8/17 r7 | k12: 5/13 r4 | k16: 4/11 r4
+  C: k1: 68/90 r52 | k2: 20/39 r14 | k3: 15/31 r11 | k4: 13/28 r9 | k6: 7/21 r4 | k8: 5/17 r2 | k12: 2/9 r2 | k16: 0/4 r0
+  D: k1: 1/1 r1
+  E: k1: 71/73 r59 | k2: 41/42 r34 | k3: 20/21 r17 | k4: 14/14 r12 | k6: 4/4 r4 | k8: 1/1 r1
+  F: k1: 106/128 r71 | k2: 71/93 r47 | k3: 41/62 r21 | k4: 28/45 r14 | k6: 12/23 r7 | k8: 9/15 r4 | k12: 3/5 r0 | k16: 2/2 r0
+  G: k1: 52/58 r41 | k2: 15/20 r12 | k3: 6/11 r3 | k4: 2/6 r2 | k6: 2/4 r2 | k8: 2/3 r2 | k12: 1/2 r1 | k16: 0/1 r0
+  all: k1: 585/659 r453 | k2: 283/349 r217 | k3: 169/228 r123 | k4: 114/165 r81 | k6: 55/94 r39 | k8: 31/60 r22 | k12: 14/32 r10 | k16: 6/18 r4
+self-exit curve by stretch length (tokens from the relation onset to the end), all kinds:
+  64: 400/469 r306 | 256: 129/182 r96 | 1024: 14/27 r9 | 2048: 3/10 r1 | 4096: 1/3 r1 | 8192: 0/1 r0 | 16384: 0/0 r0
+copy predictor: episodes by the longest copy run inside them: left / reached (right among left)
+  64: 73/103 r52 | 128: 17/34 r9 | 256: 8/16 r5 | 512: 3/8 r2 | 1024: 2/4 r2 | 4096: 0/0 r0
+token runs by rounds: left / reached (right among left)
+  4: 22/22 r13 | 8: 8/8 r1 | 16: 2/2 r0 | 32: 0/0 r0 | 64: 0/0 r0 | 128: 0/0 r0
+the study's detectors (count-only), on loops the model did not leave and on stretches it left:
+  no_new_fact   caught 62/66 (11 q / 5 fam of 11 q / 5 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 55,533; fires on stretches the model left: 274 in 53 answers, 30 of them right (10 q / 5 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  recheck_true  caught 5/66 (2 q / 2 fam of 11 q / 5 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 14,722; fires on stretches the model left: 6 in 4 answers, 2 of them right (2 q / 2 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 1
+  algorithm_end caught 0/66 (0 q of 11 q / 5 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 2 in 1 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  token_run     caught 0/66 (0 q of 11 q / 5 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 8 in 5 answers, 1 of them right (1 q / 1 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  copy_run      caught 5/66 (3 q / 3 fam of 11 q / 5 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 19,613; fires on stretches the model left: 3 in 3 answers, 2 of them right (2 q / 2 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  early_cycle   caught 0/66 (0 q of 11 q / 5 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 0 in 0 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  repeat_cycle  caught 0/66 (0 q of 11 q / 5 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 2 in 2 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 426
+  line_back     caught 11/66 (5 q / 5 fam of 11 q / 5 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 27,996; fires on stretches the model left: 7 in 5 answers, 3 of them right (2 q / 2 fam)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  shape_cap     caught 0/66 (0 q of 11 q / 5 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 0 in 0 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 0
+  cover_cap     caught 0/66 (0 q of 11 q / 5 fam); tokens after its fire (an upper bound of a saving, needs a fork test) 0; fires on stretches the model left: 0 in 0 answers, 0 of them right (0 q)
+                fires outside every candidate stretch, run or algorithm episode (first 400 a detector an answer): 4

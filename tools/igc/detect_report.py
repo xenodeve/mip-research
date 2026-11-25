@@ -25,11 +25,13 @@ OFF_REASONS = {
 }
 # Detectors the coverage plan names that no flag of tir4b runs: always off here, with the plan's reason.
 NOT_IN_TIR4B = {
-    'residual probes': 'needs the hidden state, which llama-server and vLLM do not expose',
+    'residual probes': 'dropped (the developer, 2026-11-25: troublesome and not effective enough); nothing reads a hidden state',
     'readiness classifier': 'engine only (Strata), diagnostic',
-    'MoE router': 'the 4B is dense; comes with Qwen3.6-35B-A3B',
-    'drafter draft (MTP)': 'not built; speculative decoding is outside the locked config',
-    'ThinkBrake reading (n_probs)': 'needs the probabilities with each ask (master plan S1)',
+    'MoE router': 'only on a mixture-of-experts model (the developer, 2026-11-25); the 4B is dense; the server hook is designed, '
+                  'not built (master plan S17)',
+    'drafter draft (MTP)': 'the `draft` signal is built in the shim and the service; llama-server does not call it, and speculative '
+                           'decoding is outside the locked config (master plan S16)',
+    'ThinkBrake reading (n_probs)': 'cancelled (L10); the per-token probabilities are the `tokprob` signal (master plan S14)',
     'engine parser parse_inline': 'engine only (Strata), not on llama-server',
     'sidecar': 'no result; after the engine-side detectors',
     'loop kind classifier (decide layer v1)': 'offline only (55 / 69 against hand labels); no flag runs it live',
@@ -186,6 +188,8 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
             rep[f'stream {name} (--stream-detect)'] = _row('on' + ('' if stream.get('act') else ': counted only'), c)
         if 'unified' in stream:
             rep['UnifiedDetector (--unified-detect)'] = _row('on: read-only, never acts', Counter(stream['unified']))
+        for name, why in sorted(stream.get('off', {}).items()):   # a detector that needs a signal this engine did not give
+            rep[f'stream {name} (--stream-detect)'] = _row('off: ' + '; '.join(f'{r} ({n} answers)' for r, n in sorted(why.items())))
     else:
         rep['stream detectors (--stream-detect)'] = _row(_off(flags, 'stream_detect'))
         rep['UnifiedDetector (--unified-detect)'] = _row('off: built, not measured; needs --stream-detect --unified-detect')
@@ -210,6 +214,12 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
         for k, v in _steered(records, kinds).items():
             c['steered ' + k] = v
         rep[f'{name.replace("_", " ")} ({flag})'] = _row('on', c, cond)
+    if 'sandbox_gate' in readers:   # G8: count only (tools/igc/sandbox_gate.py); its findings never reach the arbiter
+        rep['sandbox gate (--sandbox-gate)'] = _row('on: count only, never acts', Counter(readers['sandbox_gate']),
+                                                    'a fixed or finite question at the first token; a hand algorithm recognised; a '
+                                                    'claim a reader judges; a block that would pay (profile option)')
+    else:
+        rep['sandbox gate (--sandbox-gate)'] = _row('off: built, count only; needs --stream-detect --sandbox-gate')
     if getattr(arm, 'repetend', False):
         rep['repetend (--repetend)'] = _row('on', _steered(records, ('(repetend)',)),
                                             '`p/q =` with a cut decimal put, the period within the bound')
@@ -258,6 +268,13 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
             rep[name] = _row('on', Counter(acted=_events(records, 'hand check')))
         else:
             rep[name] = _row('on')
+    signals = {k[len('signal '):]: v for k, v in (channel or {}).items() if k.startswith('signal ')}
     for name, why in NOT_IN_TIR4B.items():
-        rep[name] = _row('off: ' + why)
+        got = {'MoE router': 'router', 'drafter draft (MTP)': 'draft'}.get(name)
+        if got and signals.get(got):   # the engine gave the signal in this run: recorded, nothing acts on it
+            rep[name] = _row('on: recorded only', Counter({k: v for k, v in signals.items() if k.startswith(got)}))
+        else:
+            rep[name] = _row('off: ' + why)
+    if signals:   # only when the shim sent some: a run without them reports as before
+        rep['engine signals (MIP_CHANNEL_SIGNALS)'] = _row('on: recorded only', Counter(signals))
     return rep

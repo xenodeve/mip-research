@@ -6,7 +6,7 @@
 
 | Capability / Benchmark | Key Result | Impact & Guarantee | Section |
 |---|---|---|---|
-| **Single-step arithmetic** (DeepMind 160, Qwen3.5-4B) | **156 / 160** correct (vs. 118) | **-95% tokens** (`0.046x`: 261,731 -> 12,062) · **85% faster** (`61s -> 8s`) | [Arithmetic mode](#arithmetic-mode-95--fewer-tokens) |
+| **Single-step arithmetic** (DeepMind 160, Qwen3.5-4B) | **157 / 160** correct (vs. 120) | **-95% tokens** (`0.046x`: 261,731 -> 12,062) · **85% faster** (`61s -> 8s`) | [Arithmetic mode](#arithmetic-mode-95--fewer-tokens) |
 | **Native decode-loop execution** (Qwen3.8-Flash-Next in Strata) | **-72% tokens** · **-56% time** on 5-digit mult | GSM-Hard **-22% tokens / -18% time** · MATH **-18% tokens** · long-number word problems **-46% tokens** at matched accuracy | [Flash-Next in Strata](#on-the-target-model-qwen38-flash-next-in-strata) |
 | **Hard reasoning tool route** (MATH long, GPQA, SuperGPQA) | **~30% fewer tokens** (`0.71x–0.81x`) | Same accuracy (within 1 answer per set) on Qwen3.8-Flash-Next (Strata engine, A100) | [Tool route](#tool-route-hard-reasoning-sets) |
 | **Loop recovery on hard problems** (48 loop-prone runs) | **24 -> 37 / 48** right answers | Answers with no answer drop from **21 to 1** · Inline values + closers A, B, V7 [^r7] | [Best config](#best-config) · [Results](#results) |
@@ -67,7 +67,7 @@ model is writing.
 
 | Metric (DeepMind 160, Qwen3.5-4B, `--no-think`, greedy, RTX 5060 Ti) | Plain model | Arithmetic mode |
 |---|---|---|
-| Right | 118 / 160 | **156 / 160 (+39 gained, -1 lost)** |
+| Right | 120 / 160 | **157 / 160 (+38 gained, -1 lost)** |
 | Tokens, all answers | 261,731 | **12,062 (0.046x)** |
 | Median tokens per answer | 1,191 | **38** |
 | Median seconds per answer | 61 | **8 (-85%)** [^time-a] |
@@ -293,7 +293,7 @@ python -m unittest discover -s tools -p "test_*.py" -t .     # 930 tests; 79 ski
 ```
 
 [^time-a]: Seconds per answer with 16 answers in flight, both arms on the same PC; not an ABBA timing.
-[^cap]: The plain model ran with a 4,096-token cap and 20 of its answers reached it. One answer right without MIP was wrong with it (`add_or_sub_big-5409`). The hand-off rules were set while reading these same 160 questions, and two identical plain runs on this PC gave 114 and 118, so a few rows move between runs. This mode is for calculation questions with thinking off; on LiveBench the question reader finds a stated computation in 0 of 568 questions, so it applies where the question is a calculation.
+[^cap]: The plain model ran with a 4,096-token cap and 20 of its answers reached it. One answer right without MIP was wrong with it (`add_or_sub_big-5409`). The hand-off rules were set while reading these same 160 questions, and two identical plain runs on this PC gave 114 and 118, so a few rows move between runs. This mode is for calculation questions with thinking off; on LiveBench the question reader finds a stated computation in 0 of 568 questions, so it applies where the question is a calculation. Scored again on 2026-11-25 by the exact scorer (`tools/igc/exact_score.py`): the run's own rule had scored 3 boxes holding the gold wrong, so the counts are 157 and 120 ([ERRATA](docs/ERRATA.md) MR-42).
 [^flash]: Greedy runs on this PC, which does not repeat itself token for token, so the arms are compared as totals, not per question. These runs used the engine build before two later parser fixes (binding tokens, letter adjacency). On GSM8K the tokens were equal and the time per token was about 5 % higher with MIP on. No accuracy gain was measured on these sets: the model's own arithmetic was already right, and what moves is tokens and time.
 [^tool]: One sampled answer per question, the arm without the tool on one A100 account and the arm with it on another. HLE (10): 4 / 4 right at 1.05x tokens. Almost every call came after the thinking, so most of the saving comes from the tool route's prompt line rather than from the calls themselves.
 [^detect]: These detectors read; they do not act yet. A put still waits for the `=` and an exact parse. The router needs an engine that exposes it. The hidden-state probes were dropped on 2026-11-25 (troublesome and not effective enough).
@@ -318,7 +318,7 @@ python -m unittest discover -s tools -p "test_*.py" -t .     # 930 tests; 79 ski
 
 | จุดเด่น / ชุดทดสอบ | ผลลัพธ์สำคัญ | ประสิทธิภาพและความแม่นยำที่ได้ | หัวข้อ |
 |---|---|---|---|
-| **โหมดเลขคณิตก้อนเดียวจบ** (DeepMind 160 ข้อ, Qwen3.5-4B) | ตอบถูก **156 / 160** (จากเดิม 118) | **token ลดลง 95%** (`0.046x`: 261,731 เหลือ 12,062) · **เร็วขึ้น 85%** (`61s -> 8s`) | [โหมดเลขคณิต](#โหมดเลขคณิต-token-ลดลง-95) |
+| **โหมดเลขคณิตก้อนเดียวจบ** (DeepMind 160 ข้อ, Qwen3.5-4B) | ตอบถูก **157 / 160** (จากเดิม 120) | **token ลดลง 95%** (`0.046x`: 261,731 เหลือ 12,062) · **เร็วขึ้น 85%** (`61s -> 8s`) | [โหมดเลขคณิต](#โหมดเลขคณิต-token-ลดลง-95) |
 | **รันใน Decode Loop ของ Strata** (Qwen3.8-Flash-Next) | คูณเลข 5 หลัก **token ลด 72% · เวลาลด 56%** | GSM-Hard **token ลด 22% / เวลาลด 18%** · MATH **token ลด 18%** · โจทย์เลขยาว **ลด 46%** โดยความแม่นยำเท่าเดิม | [บน model เป้าหมาย](#บน-model-เป้าหมาย-qwen38-flash-next-ใน-strata) |
 | **Tool Route บนโจทย์เหตุผลยาก ๆ** (MATH ข้อยาว, GPQA, SuperGPQA) | **token ลดลง ~30%** (`0.71x–0.81x`) | ความแม่นยำเท่าเดิม (ต่างกันไม่เกิน 1 ข้อต่อชุด) บน Qwen3.8-Flash-Next (engine ของ Strata, A100) | [tool route](#tool-route-โจทย์เหตุผลยาก-ๆ) |
 | **แก้โจทย์ที่โมเดล 4B ชอบคิดวน** (48 รอบที่โมเดลปกติติด loop) | คำตอบที่ถูกเพิ่มจาก **24 เป็น 37 / 48** | คำตอบที่จบแบบไม่มีคำตอบเลยลดจาก **21 เหลือ 1** ด้วยการใส่ค่าและตัวปิด A, B, V7 [^th-r7] | [best config](#best-config-1) · [ผลการทดสอบ](#ผลการทดสอบ) |
@@ -377,7 +377,7 @@ engine ที่รับ MIP ไปใช้จึงกลายเป็น a
 
 | ตัวชี้วัด (เลขคณิต DeepMind 160 ข้อ, Qwen3.5-4B, ปิด thinking, greedy, RTX 5060 Ti) | โมเดลปกติ | โหมดเลขคณิต (MIP) |
 |---|---|---|
-| ตอบถูก | 118 / 160 | **156 / 160 (+39 ข้อที่เปลี่ยนจากผิดเป็นถูก, -1 ข้อ)** |
+| ตอบถูก | 120 / 160 | **157 / 160 (+38 ข้อที่เปลี่ยนจากผิดเป็นถูก, -1 ข้อ)** |
 | token รวมทุกคำตอบ | 261,731 | **12,062 (0.046 เท่า)** |
 | มัธยฐาน token ต่อคำตอบ | 1,191 | **38** |
 | มัธยฐานวินาทีต่อคำตอบ | 61 | **8 (เร็วขึ้น 85%)** [^th-time-a] |
@@ -589,7 +589,7 @@ Qwen3.6-35B-A3B ([detection](docs/detect.md))
 | [Strata-xeno](https://github.com/xenodeve/Strata-xeno) (`include/strata/core/igc_*.hpp`, `src/kernels/qwenputer.cu`) | การทดลองฝัง MIP ใน engine ครั้งแรก ยังผูกกับ engine ของ Strata ยังไม่ใช่ module ที่เสียบได้ (สคริปต์ test จะเทียบ schema header กับ `STRATA_ROOT` ให้; เลข issue ก่อนแยก repo ดูเทียบได้ที่ #22) |
 
 [^th-time-a]: หมายเหตุ: วินาทีต่อคำตอบ ตอนที่รันพร้อมกัน 16 คำตอบ ทั้งสองฝั่งรันบนเครื่องเดียวกัน แต่ไม่ได้จับเวลาแบบ ABBA
-[^th-cap]: หมายเหตุ: โมเดลปกติรันโดยมีเพดาน 4,096 token และมี 20 คำตอบที่ชนเพดาน คำตอบที่ถูกตอนไม่มี MIP แต่ผิดตอนมี MIP มี 1 คำตอบ (`add_or_sub_big-5409`) กฎ hand-off ตั้งขึ้นระหว่างอ่าน 160 ข้อชุดเดียวกันนี้ และโมเดลปกติรันซ้ำ 2 รอบบนเครื่องนี้ได้ 114 กับ 118 ผลจึงขยับได้ไม่กี่ข้อระหว่างรอบ โหมดนี้ใช้กับโจทย์คำนวณตอนปิด thinking บน LiveBench ตัวอ่านโจทย์เจอการคำนวณที่โจทย์เขียนไว้ 0 จาก 568 ข้อ จึงใช้ได้เฉพาะเมื่อตัวโจทย์เป็นการคำนวณ
+[^th-cap]: หมายเหตุ: โมเดลปกติรันโดยมีเพดาน 4,096 token และมี 20 คำตอบที่ชนเพดาน คำตอบที่ถูกตอนไม่มี MIP แต่ผิดตอนมี MIP มี 1 คำตอบ (`add_or_sub_big-5409`) กฎ hand-off ตั้งขึ้นระหว่างอ่าน 160 ข้อชุดเดียวกันนี้ และโมเดลปกติรันซ้ำ 2 รอบบนเครื่องนี้ได้ 114 กับ 118 ผลจึงขยับได้ไม่กี่ข้อระหว่างรอบ โหมดนี้ใช้กับโจทย์คำนวณตอนปิด thinking บน LiveBench ตัวอ่านโจทย์เจอการคำนวณที่โจทย์เขียนไว้ 0 จาก 568 ข้อ จึงใช้ได้เฉพาะเมื่อตัวโจทย์เป็นการคำนวณ ให้คะแนนใหม่เมื่อ 2026-11-25 ด้วยตัวให้คะแนนแบบแน่นอน (`tools/igc/exact_score.py`): กฎของรอบนั้นนับ 3 คำตอบที่กล่องเป็นค่าเฉลยว่าผิด ตัวเลขจึงเป็น 157 กับ 120 ([ERRATA](docs/ERRATA.md) MR-42)
 [^th-flash]: หมายเหตุ: รันแบบ greedy บนเครื่องนี้ ซึ่งให้ token ซ้ำเดิมทุกตัวไม่ได้ จึงเทียบเป็นยอดรวม ไม่ได้เทียบทีละข้อ รอบนี้ใช้ engine รุ่นก่อนแก้ parser อีก 2 จุด (binding token กับตัวอักษรที่ติดกัน) บน GSM8K token เท่าเดิม แต่เวลาต่อ token สูงขึ้นประมาณ 5% เมื่อเปิด MIP ชุดเหล่านี้ไม่มีความแม่นยำที่เพิ่มขึ้น เพราะโมเดลคิดเลขเองถูกอยู่แล้ว ที่ขยับคือ token กับเวลา
 [^th-tool]: หมายเหตุ: ข้อละ 1 คำตอบแบบสุ่ม ฝั่งไม่เปิดรันบน A100 บัญชีหนึ่ง ฝั่งเปิดรันอีกบัญชีหนึ่ง HLE (10 ข้อ) ได้ 4 / 4 ที่ 1.05 เท่า การเรียก tool เกือบทั้งหมดเกิดหลังการคิดจบแล้ว token ที่ลดได้ส่วนใหญ่จึงมาจากบรรทัด prompt ของ tool route มากกว่าจากการเรียก tool
 [^th-detect]: หมายเหตุ: ตัวตรวจจับเหล่านี้แค่อ่าน ยังไม่ได้ลงมือทำอะไร การใส่ค่ายังรอ `=` และการ parse ที่ตรงเป๊ะ router ต้องใช้ engine ที่เปิดให้อ่าน ส่วน probe ของ hidden state ยกเลิกแล้วเมื่อ 2026-11-25 (ยุ่งยากและได้ผลไม่พอ)

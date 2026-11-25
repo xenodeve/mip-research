@@ -52,6 +52,8 @@ class OneReading(unittest.TestCase):
 
     def test_symbols(self):
         self.check('x^2+2x+x^2', '2*x + 2*x^2')
+        self.check('C(7, 3)', '35')
+        self.check('P(10, 4)', '5040')
         self.check('2\\pi r', '2*pi*r')
 
     def test_values_are_exact(self):
@@ -83,6 +85,11 @@ class TwoReadings(unittest.TestCase):
     def test_factorial_after_power(self):
         self.check('2^2!', ['4', '24'], 'factorial after a power')
         self.check('2^3!', ['64', '40320'], 'factorial after a power')
+        an = A.analyse(r'\sin 30^\circ^2')
+        self.assertEqual(an.status, 'many')
+        self.assertIn('power after a degree sign', an.patterns)
+        self.assertIn('1/4', [A.show(v) for v in an.values])
+        self.assertIn('0', [A.show(v) for v in an.values])
         self.check('2^{2}%', ['1/25', '2^(1/50)'], 'percent after a power')
 
     def test_function_name_or_product(self):
@@ -175,6 +182,20 @@ class Differential(unittest.TestCase):
         _, res = D.classify('-3^2', readers, cache)
         self.assertEqual(res['mathexpr'][0], 'two readings')
         self.assertEqual(res['mathexpr'][2]['which'], [0])
+
+    def test_run_resumes_from_its_progress_file(self):
+        import os, tempfile
+        from tools.igc import ambiguity_diff as D
+        readers = D._readers()
+        exprs = [('6/2(1+2)', 's'), ('2+3*4', 's'), ('-3^2', 's')]
+        with tempfile.TemporaryDirectory() as d:
+            prog = os.path.join(d, 'p.jsonl')
+            first = D.run(exprs[:2], readers, prog)   # a run stopped after two
+            self.assertEqual(sum(first['grammar'].values()), 2)
+            whole = D.run(exprs, readers, prog)
+            with open(prog, encoding='utf-8') as f:
+                self.assertEqual(len(f.read().splitlines()), 3)   # the first two were not classified again
+            self.assertEqual(whole['tally'], D.run(exprs, readers)['tally'])
 
 
 if __name__ == '__main__':

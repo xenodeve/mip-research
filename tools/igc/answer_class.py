@@ -6,6 +6,11 @@ Every arm reports its answers, and its right answers, in three disjoint classes:
   fixed-question line, a closing line, a value at an `=`, etc.).
 - ``written_by_software``: software chose or wrote the value in the final answer (`--verified-close`, `--exact-answer`).
 
+A run of the model's own program (an `output` event of tir4b: `--execute`, a forced block, a hinted block, a tool call) counts as
+software's value (the developer, 2026-11-25, master plan G7): the model wrote the program, software computed the value. An answer whose
+final value equals a value the run printed (a whole printed line, or the text after the last `=` or `:` of a printed line) is
+``guided_by_software``; a run that failed prints no value.
+
 `classify_answer(record)` -> one of CLASSES.
 `summarize_classes(records)` -> `{cls: {'answers': n, 'right': r}}` for all three classes.
 """
@@ -55,6 +60,23 @@ def _active_thinking_values(events):
             yield val.strip()
 
 
+def _printed_values(events):
+    """Yield every value a run of the model's own program printed (G7): each printed line, and the text after its last `=` or `:`."""
+    for e in events or ():
+        if e.get('kind') != 'output' or not e.get('ok'):
+            continue
+        for line in str(e.get('shown') or '').splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            yield line
+            for sep in ('=', ':'):
+                if sep in line:
+                    tail = line.rsplit(sep, 1)[1].strip()
+                    if tail:
+                        yield tail
+
+
 def classify_answer(record):
     """Classify one answer record into `model_own`, `guided_by_software`, or `written_by_software`."""
     events = record.get('events') or ()
@@ -65,6 +87,9 @@ def classify_answer(record):
     ans = math_answer(text)
     if ans:
         for val in _active_thinking_values(events):
+            if _values_equal(ans, val):
+                return GUIDED_BY_SOFTWARE
+        for val in _printed_values(events):
             if _values_equal(ans, val):
                 return GUIDED_BY_SOFTWARE
     return MODEL_OWN

@@ -21,15 +21,18 @@ class DivisionAlgorithm(unittest.TestCase):
 
     def test_wrong_remainder_is_the_one_number(self):
         line = r'$2221234 = 53 \times 41910 + 14$'
-        self.assertEqual(step(line, {2221234}), ('remainder', '4', 'single'))
-        sb = acts(line, {2221234})[0].step_back
+        # 2221234 established; 53 the divisor tried (an input): the division algorithm fixes q and r; 41910 is right, so r
+        self.assertEqual(step(line, {2221234}, divisor=53), ('remainder', '4', 'completion'))
+        self.assertIsNone(step(line, {2221234}))   # the divisor not fixed and 41910 not established: which one is wrong is open
+        self.assertEqual(step(line, {2221234, 53, 41910}), ('remainder', '4', 'single'))
+        sb = acts(line, {2221234}, divisor=53)[0].step_back
         self.assertEqual(line[sb.num.start:sb.num.end], '14')
 
     def test_divisor_not_held_is_ambiguous(self):
-        v = one(r'$2221234 = 53 \times 41910 + 14$')        # N not written before: N or r could each be the wrong one
+        v = one(r'$2221234 = 53 \times 41910 + 14$')        # nothing established: N or r could each be the wrong one
         self.assertEqual(v.status, 'false')
         self.assertIsNone(v.step_back)
-        self.assertEqual({c.num.role for c in v.candidates}, {'N', 'remainder'})
+        self.assertEqual(v.candidates, ())
 
     def test_remainder_not_below_both_factors_needs_the_divisor(self):
         line = r'$2221234 = 347 \times 6395 + 369$'          # 369 >= 347: is 347 the divisor (two numbers wrong) or 6395?
@@ -44,8 +47,9 @@ class DivisionAlgorithm(unittest.TestCase):
 
     def test_rem_notation(self):
         self.assertEqual(one(r'$12301 / 3853 = 3 \text{ rem } 742$').status, 'true')
-        self.assertEqual(step(r'$20558080 \div 2221234 = 9 \text{ rem } 167424$', {20558080}), ('remainder', '566974', 'single'))
-        self.assertEqual(step('12301 / 3853 = 4 R 742', {12301}), ('quotient', '3', 'single'))
+        self.assertEqual(step(r'$20558080 \div 2221234 = 9 \text{ rem } 167424$', {20558080}), ('remainder', '566974', 'completion'))
+        self.assertEqual(step('12301 / 3853 = 4 R 742', {12301}), ('quotient', '3', 'completion'))
+        self.assertEqual(step('12301 / 3853 = 4 R 742', {12301, 742}), ('quotient', '3', 'single'))
         v = one('12301 / 3853 = 4 rem 700', {12301})        # q and r wrong: the completion goes to q, the first in writing order
         self.assertEqual((v.step_back.num.role, v.step_back.value, v.step_back.basis), ('quotient', 3, 'completion'))
 
@@ -56,10 +60,10 @@ class DivisionAlgorithm(unittest.TestCase):
         self.assertEqual(one('289 = 7 x 40 + 9').status, 'true')   # 9 is no remainder by 7, but the equation holds
 
     def test_negative_and_thousands(self):
-        self.assertEqual(step(r'-37 = 5 \times (-8) + 4', {37}), ('remainder', '3', 'single'))
+        self.assertEqual(step(r'-37 = 5 \times (-8) + 4', {37}, divisor=5), ('remainder', '3', 'completion'))
         self.assertIsNone(step(r'-17 = 5 \times (-4) + 4', {17}))   # 4 is not below |-4|: the divisor is not fixed by the line
-        self.assertEqual(step(r'2{,}221{,}234 = 53 \times 41{,}910 + 14', {2221234}), ('remainder', '4', 'single'))
-        self.assertEqual(step('2,221,234 = 53 * 41,910 + 14', {2221234}), ('remainder', '4', 'single'))
+        self.assertEqual(step(r'2{,}221{,}234 = 53 \times 41{,}910 + 14', {2221234}, divisor=53), ('remainder', '4', 'completion'))
+        self.assertEqual(step('2,221,234 = 53 * 41,910 + 14', {2221234}, divisor=53), ('remainder', '4', 'completion'))
 
     def test_trailing_no_answers_the_trial(self):
         self.assertEqual(one(r'*   $2221234 = 53 \times 41910 + 14$. No.', {2221234}).status, 'false')
@@ -69,15 +73,19 @@ class DivisionAlgorithm(unittest.TestCase):
 
 class FactorPairAndFactorization(unittest.TestCase):
     def test_one_factor_wrong(self):
-        self.assertEqual(step(r'$230104 = 16 \times 28763$', {230104}), ('factor 1', '8', 'single'))
+        self.assertEqual(step(r'$230104 = 16 \times 28763$', {230104, 28763}), ('factor 1', '8', 'single'))
+        self.assertIsNone(step(r'$230104 = 16 \times 28763$', {230104}))   # 28763 not established: 16 or 28763 may be wrong
 
     def test_two_factors_could_each_be_wrong(self):
         v = one(r'$604023 = 21 \times 86289$', {604023})     # 7 x 86289 and 21 x 28763 are both 604023
         self.assertIsNone(v.step_back)
-        self.assertEqual(len(v.candidates), 2)
+        self.assertEqual(len(v.candidates), 0)                # neither factor established
+        self.assertEqual(step(r'$604023 = 21 \times 86289$', {604023, 86289}), ('factor 1', '7', 'single'))
+        self.assertEqual(step(r'$604023 = 21 \times 86289$', {604023, 21}), ('factor 2', '28763', 'single'))
 
     def test_product_written_last(self):
-        self.assertEqual(step(r'$53 \times 41910 = 2221231$'), ('N', '2221230', 'single'))
+        self.assertEqual(step(r'$53 \times 41910 = 2221231$', {53, 41910}), ('N', '2221230', 'single'))
+        self.assertIsNone(step(r'$53 \times 41910 = 2221231$'))
 
     def test_quotient_notation(self):
         self.assertEqual(step(r'$\frac{604023}{21} = 28764$', {604023}), ('quotient', '28763', 'single'))
@@ -90,7 +98,7 @@ class FactorPairAndFactorization(unittest.TestCase):
 
     def test_prime_bases_stay_prime(self):
         # 214273 = 47^2 x 97: one factor alone gives 2209 or 4559, neither prime; only N could be wrong
-        self.assertEqual(step(r'$214273 = 47 \cdot 97$'), ('N', '4559', 'single'))
+        self.assertEqual(step(r'$214273 = 47 \cdot 97$', {47, 97}), ('N', '4559', 'single'))
 
     def test_minus_before_a_power(self):
         self.assertEqual(check_line(r'$-96^2 = -9216$'), [])

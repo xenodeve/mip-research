@@ -3,49 +3,45 @@ reader wire replay (2026-11-25): the wired readers on the stored answers; tokeni
 answers 144 (115 finished right, 29 wrong)
 
 == --closed-equation (ClosedEquationReader in the Stream)
-  declined: ambiguous: 5
+  declined: ambiguous: 1
   declined: one act a line: 0
-  declined: the conclusion stands (counted only): 829
-  declined: two or more numbers wrong, nothing fixes them: 30
+  declined: the conclusion stands (counted only): 697
+  declined: two or more numbers wrong, nothing fixes them: 166
   held: 2
   read: 42859
   units false: 866
-  units true: 10006
-  units unknown: 273
+  units true: 9983
+  units unknown: 296
   acts: 2 (first in its answer 2); on answers that finished right 1, wrong 1; values by the independent check: {'right': 2}
    ACT dev1/a dm_mixed_longer-9937#0 R tok 2269 [factorization/single] exponent 1 5 -> 4 | steer '4' | $2160 = 2^5 \times 3^3 \times 5$.
    ACT miss1/a dm_mixed_longer-9951#1 W tok 2945 [factor pair/single] factor 1 16 -> 8 | steer '8' | $230104 = 16 \times 28763$.
 
 == --algorithm-track: facts (TrackerReader in the Stream)
-  declined: a divisor tried is not prime (no search by primes): 36
-  held: 48
-  long division steps checked: 3115
+  declined: N not established (distinct N): 17
+  declined: a divisor tried is not prime (no search by primes): 31
+  held: 39
+  long division steps checked: 3178
   long division steps the model wrote wrong: 5
   read: 105477
-  recognised: long division: 140
+  recognised: long division: 146
   recognised: trial division: 84
   trial division steps checked: 2111
   trial division steps the model wrote wrong: 831
-  facts offered: 48 (distinct N 23); on answers that finished right 34, wrong 14; facts by the independent check: {'right': 48}
+  facts offered: 39 (distinct N 16); on answers that finished right 26, wrong 13; facts by the independent check: {'right': 39}
    FACT dev1/a dm_div_big-9977#1 R tok 1474 N 418157112 divisors [2, 3, 23] -> $418157112 = 2^{3} \times 3 \times 23 \times 43 \times 79 \times 223$. | *   So $418,157,112 \div 23 = 18180744$.
    FACT dev1/a dm_div_big-2783#0 R tok 1804 N 1110617 divisors [3, 7, 13] -> $1110617$ is prime. | *   Try 13? $1110617 = 13 \times 85432 + 1$. No.
-   FACT dev1/b dm_div_big-9977#0 R tok 708 N 989 divisors [7, 13, 17] -> $989 = 23 \times 43$. | *   Try 17: $989 = 17 \times 58 + 3$. No.
    FACT dev1/b dm_div_big-2783#0 R tok 4199 N 1110617 divisors [7, 13, 17] -> $1110617$ is prime. | *   17: $1110617 = 17 \times 65330 + 7$. No.
    FACT dev1/b dm_div_big-2783#1 W tok 3952 N 1110617 divisors [3, 7, 13] -> $1110617$ is prime. | *   Try 13: $1110617 = 13 \times 85432 + 1$.
    FACT dev1/b dm_simplify_surd-9937#0 R tok 5137 N 1573 divisors [7, 11, 13] -> $1573 = 11^{2} \times 13$. | $1573 = 13 \times 121$.
    FACT dev1/b dm_simplify_surd-9937#1 R tok 7386 N 1573 divisors [7, 11, 13] -> $1573 = 11^{2} \times 13$. | $1573 = 121 \times 13$.
-   FACT dev2/a dm_div_big-9977#0 R tok 5112 N 17617 divisors [7, 11, 13] -> $17617 = 79 \times 223$. | $17617 / 13 = 1355.1538...$
-   FACT dev2/a dm_swr_p_sequence-2773#1 R tok 5031 N 105 divisors [3, 5, 7] -> $105 = 3 \times 5 \times 7$. | *   105 is divisible by 3, 5, 7.
    FACT dev2/b dm_div_big-9977#0 R tok 2402 N 17617 divisors [7, 11, 13] -> $17617 = 79 \times 223$. | 17617 / 13 = 1355.1538...
    FACT dev2/b dm_div_big-2783#0 R tok 567 N 171 divisors [2, 3, 7] -> $171 = 3^{2} \times 19$; $\gcd(171, 2221234) = 1$. | 171 = 140 + 31 = 7*20 + 31 = 7*23 + 14 + 17 = 192 + 17. 171/7 = 24 rem 3.
    FACT dev2/b dm_div_big-2783#0 R tok 774 N 2221234 divisors [3, 7, 13] -> $2221234 = 2 \times 1110617$; $\gcd(171, 2221234) = 1$. | 2221234 / 13.
-   FACT dev2/b dm_div_big-2783#0 R tok 1955 N 1110617 divisors [7, 13, 17] -> $1110617$ is prime. | 1110617 / 17.
+   FACT dev2/b dm_div_big-2783#0 R tok 3629 N 1110617 divisors [7, 13, 17] -> $1110617$ is prime. | 2221234 / 2 = 1110617.
    FACT dev2/b dm_div_big-2783#1 R tok 184 N 2221234 divisors [2, 3, 19] -> $2221234 = 2 \times 1110617$; $\gcd(171, 2221234) = 1$. | 2221234 / 19 = 116907.0526...
    FACT dev2/b dm_div_big-2783#1 R tok 1432 N 1110617 divisors [3, 7, 13] -> $1110617$ is prime. | Check 13: 1110617 = 13 * 85432 + 1.
    FACT dev2/b dm_div_big-2783#1 R tok 3878 N 171 divisors [7, 11, 13] -> $171 = 3^{2} \times 19$; $\gcd(171, 2221234) = 1$. | 171 is not divisible by 13.
    FACT dev2/b dm_simplify_surd-9937#1 R tok 562 N 1573 divisors [2, 3, 7] -> $1573 = 11^{2} \times 13$. | $1573 / 7 = 224 \text{ rem } 5$.
-   FACT dev2/b dm_swr_p_sequence-9937#1 R tok 6455 N 273 divisors [2, 3, 5] -> $273 = 3 \times 7 \times 13$. | *   273 is not divisible by 5.
-   FACT dev2/b dm_swr_p_sequence-2773#1 R tok 7097 N 105 divisors [2, 3, 5] -> $105 = 3 \times 5 \times 7$. | *   105 is divisible by 3, 5, 7.
    FACT miss1/a dm_div_big-5070#0 W tok 513 N 5647 divisors [7, 11, 13] -> $5647$ is prime. | *   $5647 = 13 \times 434 + 5$ (No)
    FACT miss1/a dm_div_big-5070#0 W tok 4522 N 1237763 divisors [2, 5, 5647] -> $1237763$ is prime. | Let's check if $1237763$ is divisible by 5647.
    FACT miss1/a dm_div_big-1395#0 R tok 1047 N 12301 divisors [3, 7, 11] -> $12301$ is prime. | *   $12301 / 11 = 1118.2727...$
@@ -53,7 +49,7 @@ answers 144 (115 finished right, 29 wrong)
    FACT miss1/a dm_div_big-1395#1 R tok 778 N 12301 divisors [7, 11, 13] -> $12301$ is prime. | $12301 / 13 = 946.2307...$
    FACT miss1/a dm_div_big-1395#1 R tok 2264 N 36903 divisors [3, 7, 13] -> $36903 = 3 \times 12301$; $\gcd(36903, 73388) = 1$. | $36903 / 13 = 2838.6923...$ No.
    FACT miss1/a dm_div_big-1395#1 R tok 3936 N 2621 divisors [7, 13, 17] -> $2621$ is prime. | $2621 / 17 = 154.1764...$
-   FACT miss1/a dm_div_big-2783#1 W tok 6674 N 1110617 divisors [7, 13, 17] -> $1110617$ is prime. | *   $1110617 / 17 = 65330.4117...$
+   FACT miss1/a dm_div_big-2783#1 W tok 9168 N 1110617 divisors [7, 13, 17] -> $1110617$ is prime. | *   $2221234 = 2 \times 1110617$.
    FACT miss1/a dm_div_big-5070#1 W tok 1728 N 5647 divisors [17, 19, 23] -> $5647$ is prime. | *   Try 23: $5647 = 23 \times 245 + 12$.
    FACT miss1/a dm_div_big-5070#1 W tok 2818 N 1237763 divisors [7, 11, 13] -> $1237763$ is prime. | *   $1237763 = 13 \times 95212 + 7$.
    FACT miss1/a dm_div_big-4138#1 W tok 7700 N 139241497 divisors [7, 13, 17] -> $139241497 = 251 \times 554747$. | *   Let's check if $139241497$ is divisible by 17.
@@ -69,15 +65,20 @@ answers 144 (115 finished right, 29 wrong)
    FACT miss1/b dm_div_big-1395#1 R tok 218 N 2621 divisors [7, 11, 13] -> $2621$ is prime. | 2621 / 13 = 201.6153...
    FACT miss1/b dm_div_big-1395#1 R tok 8334 N 12301 divisors [7, 11, 13] -> $12301$ is prime. | 12301 / 13 = 946 rem 3.
    FACT miss1/b dm_div_big-2783#0 R tok 786 N 1110617 divisors [7, 13, 17] -> $1110617$ is prime. | 17: 1110617 / 17.
-   FACT miss1/b dm_div_big-2783#0 R tok 801 N 111 divisors [7, 13, 17] -> $111 = 3 \times 37$. | 111 / 17 = 6 rem 9.
    FACT miss1/b dm_div_big-2783#1 R tok 170 N 2221234 divisors [2, 3, 19] -> $2221234 = 2 \times 1110617$; $\gcd(171, 2221234) = 1$. | 19 is a factor of 171. Let's check if 2221234 is divisible by 19.
    FACT miss1/b dm_div_big-4138#1 W tok 4660 N 139241497 divisors [7, 11, 17] -> $139241497 = 251 \times 554747$. | Let's check 139241497 / 17.
-   FACT miss1/b dm_div_big-4138#1 W tok 7578 N 187 divisors [19, 23, 43] -> $187 = 11 \times 17$. | 187 / 43 = 4.3488...
-   FACT miss1/b stdmath-fbf10ed4#1 R tok 2766 N 419 divisors [7, 11, 13] -> $419$ is prime. | *   $419 = 13 \times 32 + 3$.
-   FACT miss1/b stdmath-fbf10ed4#1 R tok 4454 N 2933 divisors [3, 7, 89] -> $2933 = 7 \times 419$. | *   Is 2933 divisible by 89?
 
 == --algorithm-track: step numbers (Planner._tracker_value at an operator)
-  plans: 40; on answers that finished right 9, wrong 31; values by the independent check: {'right': 40}; the model then wrote the same number 39, another 1, no number 0
+  plans: 98; on answers that finished right 67, wrong 31; values by the independent check: {'right': 98}; the model then wrote the same number 97, another 1, no number 0
+   VALUE dev2/b dm_div_big-2783#0 R tok 237 long division remainder: 131 / 19 = 6 rem -> 17 (model wrote 17) | 131 / 19 = 6 rem
+   VALUE dev2/b dm_div_big-2783#0 R tok 804 long division factor: 11 = 0* -> 13 (model wrote 13) | 11 = 0*
+   VALUE dev2/b dm_div_big-2783#0 R tok 807 long division remainder: 11 = 0*13 + -> 11 (model wrote 11) | 11 = 0*13 +
+   VALUE dev2/b dm_div_big-2783#0 R tok 818 long division factor: 112 = 8* -> 13 (model wrote 13) | 112 = 8*
+   VALUE dev2/b dm_div_big-2783#0 R tok 821 long division remainder: 112 = 8*13 + -> 8 (model wrote 8) | 112 = 8*13 +
+   VALUE dev2/b dm_div_big-2783#0 R tok 830 long division factor: 83 = 6* -> 13 (model wrote 13) | 83 = 6*
+   VALUE dev2/b dm_div_big-2783#0 R tok 833 long division remainder: 83 = 6*13 + -> 5 (model wrote 5) | 83 = 6*13 +
+   VALUE dev2/b dm_div_big-2783#0 R tok 842 long division factor: 54 = 4* -> 13 (model wrote 13) | 54 = 4*
+   VALUE dev2/b dm_div_big-2783#0 R tok 845 long division remainder: 54 = 4*13 + -> 2 (model wrote 2) | 54 = 4*13 +
    VALUE miss1/a dm_div_big-2783#1 W tok 631 long division factor: 131 = 19 \times -> 6 (model wrote 6) |                     *   $131 = 19 \times
    VALUE miss1/a dm_div_big-2783#1 W tok 634 long division remainder: 131 = 19 \times 6 + -> 17 (model wrote 17) |                     *   $131 = 19 \times 6 +
    VALUE miss1/a dm_div_big-2783#1 W tok 652 long division factor: 172 = 19 \times -> 9 (model wrote 9) |                     *   $172 = 19 \times
@@ -103,6 +104,55 @@ answers 144 (115 finished right, 29 wrong)
    VALUE miss1/a dm_mixed_longer-9951#1 W tok 734 long division factor: 44 = 6 \times -> 7 (model wrote 7) |     $44 = 6 \times
    VALUE miss1/a dm_mixed_longer-9951#1 W tok 737 long division remainder: 44 = 6 \times 7 + -> 2 (model wrote 2) |     $44 = 6 \times 7 +
    VALUE miss1/a dm_mixed_longer-9951#1 W tok 750 long division factor: 21 = 3 \times -> 7 (model wrote 7) |     $21 = 3 \times
+   VALUE miss1/b dm_div_big-2783#0 R tok 237 long division remainder: 131 / 19 = 6 rem -> 17 (model wrote 17) | 131 / 19 = 6 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 606 long division remainder: 46 / 7 = 6 rem -> 4 (model wrote 4) | 46 / 7 = 6 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 619 long division remainder: 41 / 7 = 5 rem -> 6 (model wrote 6) | 41 / 7 = 5 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 632 long division remainder: 67 / 7 = 9 rem -> 4 (model wrote 4) | 67 / 7 = 9 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 735 long division remainder: 56 / 13 = 4 rem -> 4 (model wrote 4) | 56 / 13 = 4 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 749 long division remainder: 41 / 13 = 3 rem -> 2 (model wrote 2) | 41 / 13 = 3 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 763 long division remainder: 27 / 13 = 2 rem -> 1 (model wrote 1) | 27 / 13 = 2 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 825 long division remainder: 56 / 17 = 3 rem -> 5 (model wrote 5) | 56 / 17 = 3 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 839 long division remainder: 51 / 17 = 3 rem -> 0 (model wrote 0) | 51 / 17 = 3 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 918 long division remainder: 86 / 19 = 4 rem -> 10 (model wrote 10) | 86 / 19 = 4 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 934 long division remainder: 101 / 19 = 5 rem -> 6 (model wrote 6) | 101 / 19 = 5 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 948 long division remainder: 67 / 19 = 3 rem -> 10 (model wrote 10) | 67 / 19 = 3 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1013 long division remainder: 66 / 23 = 2 rem -> 20 (model wrote 20) | 66 / 23 = 2 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1029 long division remainder: 201 / 23 = 8 rem -> 17 (model wrote 17) | 201 / 23 = 8 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1045 long division remainder: 177 / 23 = 7 rem -> 16 (model wrote 16) | 177 / 23 = 7 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1110 long division remainder: 86 / 29 = 2 rem -> 28 (model wrote 28) | 86 / 29 = 2 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1126 long division remainder: 281 / 29 = 9 rem -> 20 (model wrote 20) | 281 / 29 = 9 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1142 long division remainder: 207 / 29 = 7 rem -> 4 (model wrote 4) | 207 / 29 = 7 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1208 long division remainder: 256 / 31 = 8 rem -> 8 (model wrote 8) | 256 / 31 = 8 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1222 long division remainder: 81 / 31 = 2 rem -> 19 (model wrote 19) | 81 / 31 = 2 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1238 long division remainder: 197 / 31 = 6 rem -> 11 (model wrote 11) | 197 / 31 = 6 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1422 long division remainder: 356 / 43 = 8 rem -> 12 (model wrote 12) | 356 / 43 = 8 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1438 long division remainder: 121 / 43 = 2 rem -> 35 (model wrote 35) | 121 / 43 = 2 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1454 long division remainder: 357 / 43 = 8 rem -> 13 (model wrote 13) | 357 / 43 = 8 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1521 long division remainder: 296 / 47 = 6 rem -> 14 (model wrote 14) | 296 / 47 = 6 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1537 long division remainder: 141 / 47 = 3 rem -> 0 (model wrote 0) | 141 / 47 = 3 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1668 long division remainder: 486 / 59 = 8 rem -> 14 (model wrote 14) | 486 / 59 = 8 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1684 long division remainder: 141 / 59 = 2 rem -> 23 (model wrote 23) | 141 / 59 = 2 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1700 long division remainder: 237 / 59 = 4 rem -> 1 (model wrote 1) | 237 / 59 = 4 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1766 long division remainder: 126 / 61 = 2 rem -> 4 (model wrote 4) | 126 / 61 = 2 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1848 long division remainder: 386 / 67 = 5 rem -> 51 (model wrote 51) | 386 / 67 = 5 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1864 long division remainder: 511 / 67 = 7 rem -> 42 (model wrote 42) | 511 / 67 = 7 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1880 long division remainder: 427 / 67 = 6 rem -> 25 (model wrote 25) | 427 / 67 = 6 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1947 long division remainder: 456 / 71 = 6 rem -> 30 (model wrote 30) | 456 / 71 = 6 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1963 long division remainder: 301 / 71 = 4 rem -> 17 (model wrote 17) | 301 / 71 = 4 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 1979 long division remainder: 177 / 71 = 2 rem -> 35 (model wrote 35) | 177 / 71 = 2 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 2046 long division remainder: 156 / 73 = 2 rem -> 10 (model wrote 10) | 156 / 73 = 2 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 2062 long division remainder: 101 / 73 = 1 rem -> 28 (model wrote 28) | 101 / 73 = 1 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 2078 long division remainder: 287 / 73 = 3 rem -> 68 (model wrote 68) | 287 / 73 = 3 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 2211 long division remainder: 316 / 83 = 3 rem -> 67 (model wrote 67) | 316 / 83 = 3 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 2227 long division remainder: 671 / 83 = 8 rem -> 7 (model wrote 7) | 671 / 83 = 8 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 2293 long division remainder: 426 / 89 = 4 rem -> 70 (model wrote 70) | 426 / 89 = 4 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 2309 long division remainder: 701 / 89 = 7 rem -> 78 (model wrote 78) | 701 / 89 = 7 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 2325 long division remainder: 787 / 89 = 8 rem -> 75 (model wrote 75) | 787 / 89 = 8 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 2392 long division remainder: 436 / 97 = 4 rem -> 48 (model wrote 48) | 436 / 97 = 4 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 2408 long division remainder: 481 / 97 = 4 rem -> 93 (model wrote 93) | 481 / 97 = 4 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 2424 long division remainder: 937 / 97 = 9 rem -> 64 (model wrote 64) | 937 / 97 = 9 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 4106 long division remainder: 131 / 19 = 6 rem -> 17 (model wrote 17) | 131 / 19 = 6 rem
+   VALUE miss1/b dm_div_big-2783#0 R tok 4122 long division remainder: 172 / 19 = 9 rem -> 1 (model wrote 1) | 172 / 19 = 9 rem
    VALUE miss1/b dm_div_big-2783#0 R tok 5344 long division remainder: 21862160 / 2221234 = 9 rem -> 1871054 (model wrote 1871054) | 21862160 / 2221234 = 9 rem
    VALUE miss1/b dm_div_big-2783#0 R tok 5375 long division remainder: 18710540 / 2221234 = 8 rem -> 940668 (model wrote 940668) | 18710540 / 2221234 = 8 rem
    VALUE miss1/b dm_div_big-2783#1 R tok 223 long division remainder: 131 / 19 = 6 rem -> 17 (model wrote 17) | 131 / 19 = 6 rem

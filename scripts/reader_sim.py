@@ -8,7 +8,9 @@ Reads results/token-channel/{dev1,dev2,miss1}/{a,b}/records.json (4B NVFP4 W4A8 
 For each reader: the places it would act, split by answers that finished right and wrong, and every act listed with its line so each
 can be read. The question's numbers come from the prompt's digit tokens (Qwen's ids 15-24 are the digits 0-9, one digit per token).
 
-- closed_equation (D8): every finished line of the thinking; `known` = the question's integers and the integers written before the line.
+- closed_equation (D8): every finished line of the thinking; `known` = the ESTABLISHED numbers (closed_equation.Ledger: the question's
+  integers, results of lines verified true from established numbers, values software steered or put once the text writes them); a
+  number the model merely wrote is not established (the fault T13 found, 2026-11-25). The policy acts (changes_conclusion) are listed.
 - algorithm_track (S6/L5): one tracker per answer fed line by line; an act is a line whose numbers the tracker knew before it was written
   and the model wrote otherwise (the tracker's value is checked again here with Python's divmod).
 - repeating_decimal (I2): every place the thinking writes `p/q = <decimal>` (also `\\div`, `÷`, `\\frac{p}{q}`) for integers p, q, with
@@ -24,7 +26,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from tools.igc.closed_equation import check_line, integers_in  # noqa: E402
+from tools.igc.closed_equation import Ledger, changes_conclusion, check_line, integers_in  # noqa: E402
 
 SPLITS = ('dev1', 'dev2', 'miss1')
 DIGIT_IDS = {15 + k: str(k) for k in range(10)}
@@ -62,22 +64,34 @@ def is_right(r):
 
 def sim_closed(recs, show):
     c = Counter()
-    acts, other = [], []
+    acts, other, policy = [], [], []
     by_form = Counter()
     for r in recs:
         right = is_right(r)
         think = r['text'].split('</think>')[0]
-        known = set(r['_prompt_ints'])
+        ledger = Ledger('')
+        ledger.add(r['_prompt_ints'])
+        steered = set()
+        for e in r.get('events') or ():
+            if e.get('kind') in ('steered value', 'inline value', 'question value') and not e.get('dropped') and e.get('done', True):
+                steered |= integers_in(str(e.get('value') or ''))
         lines = think.split('\n')
         prev = ''
         for at, ln in enumerate(lines):
+            known = ledger.known()
+            vs = check_line(ln, known, before=prev) if '=' in ln else []
+            ledger.feed(ln, vs if '=' in ln else None)
+            ledger.add(integers_in(ln) & steered)   # a value software put, once the text writes it
             if '=' in ln:
-                for v in check_line(ln, known, before=prev):
+                for v in vs:
                     c[f'units {v.status}'] += 1
                     by_form[(v.form, v.status)] += 1
                     if v.status == 'false':
                         if v.step_back is not None:
                             c['acts, answer right' if right else 'acts, answer wrong'] += 1
+                            if changes_conclusion(v):
+                                c['policy acts (changes_conclusion)'] += 1
+                                policy.append((r['_tag'], r['id'], r['sample'], right, ln.strip(), v))
                             by_form[(v.form, 'act ' + v.step_back.basis)] += 1
                             acts.append((r['_tag'], r['id'], r['sample'], right, ln.strip(), v))
                             c['  of them read through a trailing `No`' if NO_AFTER.search(ln[v.span[1]:]) else '  of them with no `No`'] += 1
@@ -88,7 +102,6 @@ def sim_closed(recs, show):
                         else:
                             c['false, no single number'] += 1
                             other.append((r['_tag'], r['id'], r['sample'], right, ln.strip(), v))
-            known |= integers_in(ln)
             if ln.strip():
                 prev = ln
     print('== closed_equation (D8)')
@@ -103,6 +116,11 @@ def sim_closed(recs, show):
     print('  acts whose value is right when checked again:', dict(check))
     distinct = Counter(a[4] for a in acts)
     print(f'  distinct act lines: {len(distinct)}; by question:', Counter(a[1] for a in acts).most_common())
+    print(f'  policy acts: {len(policy)} on {len({(a[0], a[1], a[2]) for a in policy})} answers, '
+          f'{len({a[1] for a in policy})} distinct questions; values {dict(Counter(recheck(a[5]) for a in policy))}')
+    for tag, i, s, right, ln, v in policy:
+        sb = v.step_back
+        print(f'   POLICY ACT {tag} {i} s{s} {"R" if right else "W"} [{v.form}/{sb.basis}] {sb.num.role} {sb.num.text} -> {sb.text} | {ln[:150]}')
     shown = 0
     for tag, i, s, right, ln, v in acts:
         if shown >= show:

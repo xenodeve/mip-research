@@ -14,7 +14,7 @@ def feed(lines, **kw):
 
 class EuclidTests(unittest.TestCase):
     def test_recognised_from_two_linked_steps_and_knows_the_rest(self):
-        t, _ = feed([r'$1071 = 2 \times 462 + 147$', r'$462 = 3 \times 147 + 21$'])
+        t, _ = feed([r'$1071 = 2 \times 462 + 147$', r'$462 = 3 \times 147 + 21$'], question='Find gcd(1071, 462).')
         e = t.expect()
         self.assertEqual(e[0].kind, 'euclid')
         self.assertEqual(e[0].next, {'N': 147, 'd': 21, 'q': 7, 'r': 0})
@@ -74,18 +74,44 @@ class TrialDivisionTests(unittest.TestCase):
 
 class LongDivisionTests(unittest.TestCase):
     def test_decimal_digits_of_a_remainder(self):
-        t, _ = feed([r'$1710 \div 2221234 = 0 \text{ rem } 1710$', r'$17100 \div 2221234 = 0 \text{ rem } 17100$'])
+        t, _ = feed([r'$1710 \div 2221234 = 0 \text{ rem } 1710$', r'$17100 \div 2221234 = 0 \text{ rem } 17100$'],
+                    question='Divide 171 by 2221234.')
         self.assertEqual(t.expect()[0].next, {'N': 171000, 'd': 2221234, 'q': 0, 'r': 171000})
 
     def test_dividend_named_before(self):
         t, out = feed(['Compute 69692852 / 23 by long division.', r'$69 / 23 = 3 \text{ rem } 0$', r'$6 / 23 = 0 \text{ rem } 6$',
-                       r'$69 / 23 = 3 \text{ rem } 0$', r'$2 / 23 = 0 \text{ rem } 3$'])
+                       r'$69 / 23 = 3 \text{ rem } 0$', r'$2 / 23 = 0 \text{ rem } 3$'], question='What is 69692852 / 23?')
         self.assertEqual(out[4][0].wrong, ['r'])
         self.assertEqual(t.expect()[0].next['N'], 28)   # from the true remainder 2 and the next digit 8
 
     def test_a_digit_brought_down_without_a_dividend_is_refused(self):
         t, _ = feed([r'$17 \div 5 = 3 \text{ rem } 2$', r'$24 \div 5 = 4 \text{ rem } 4$'])
         self.assertEqual(t.active_all(), [])
+
+
+class EstablishedInputs(unittest.TestCase):
+    """The inputs an algorithm's whole sequence follows from are steered from only when established (the fault T13 found)."""
+
+    def test_euclid_on_numbers_nothing_established_is_checked_not_steered(self):
+        t, out = feed([r'$1081 = 2 \times 462 + 157$', r'$462 = 2 \times 157 + 148$'], question='Find gcd(1071, 462).')
+        self.assertTrue(any(a.kind == 'euclid' for a in t.active_all()))   # recognised and checked
+        self.assertEqual(t.expect(), [])                                     # 1081 is the model's, not the question's
+
+    def test_a_value_software_steered_establishes(self):
+        t, _ = feed([r'$1081 = 2 \times 462 + 157$', r'$462 = 2 \times 157 + 148$'], question='Find gcd(1071, 462).')
+        t.establish([1081])
+        self.assertEqual(t.expect()[0].kind, 'euclid')
+
+    def test_long_division_of_a_wrong_copy_is_not_steered(self):
+        t, _ = feed(['Compute 69692952 / 23 by long division.', r'$69 / 23 = 3 \text{ rem } 0$', r'$6 / 23 = 0 \text{ rem } 6$'],
+                    question='What is 69692852 / 23?')
+        self.assertEqual(t.expect(), [])
+
+    def test_a_trial_of_a_verified_quotient_is_established(self):
+        t, _ = feed([r'$2221234 = 2 \times 1110617$', '$1110617 / 3 = 370205.67$', '$1110617 / 7 = 158659.57$',
+                     '$1110617 / 11 = 100965.18$'], question='Simplify 171/2221234.')
+        tr = [a for a in t.active() if a.kind == 'trial division'][0]
+        self.assertTrue(t.established(tr))
 
 
 class Generated(unittest.TestCase):

@@ -105,6 +105,11 @@ class Values(unittest.TestCase):
         # a product with no sign after `mod`, and a factorial after a power
         self.check([('7 mod 3(2)', None), ('2^3!', None), (r'2^{3}!', None), (r'2^{3!}', '64'), (r'(2^3)!', '40320')])
 
+    def test_percent_after_a_power_is_refused(self):
+        # (2^100)% or 2^(100%): it was read as 2^(100%) = 2 (C8)
+        self.check([(r'2^{10^2}%', None), ('2^{10}%', None)])
+        self.assertEqual(x.evaluate(r'(2^{10})\%').rational(), Fraction(1024, 100))
+
     def test_power_after_a_degree_sign_is_refused(self):
         # a double superscript: (sin 30°)^2 = 1/4 or sin((30^2)°) = 0; it was read as 0 (C8)
         for text in (r'\sin 30^\circ^2', r'\sin 30^\circ^{2}', r'\sin 30^\circ^3%', r'\sin 30^{\circ}^{12}', r'\sin 30°^2'):

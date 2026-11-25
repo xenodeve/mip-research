@@ -2276,6 +2276,17 @@ def kv_tokens(llm):
         return None
 
 
+def add_exact(records, thinking=True):
+    """--exact-score (T14): each record of a boxed-answer suite gains `exact`, the exact scorer's verdict and sub-verdict, beside the
+    rule's `right`, which it never changes. A record that already holds one (kept by --resume) keeps it."""
+    from tools.igc import exact_score
+    for r in records:
+        if 'exact' not in r and r.get('suite') in ('stdmath', 'arith', 'contest'):
+            res = exact_score.score(r['text'], r['answer'], thinking=thinking, finish=r.get('finish'))
+            r['exact'] = dict(res, scores=exact_score.scores(res))
+    return records
+
+
 def looping(tokens, progress=False):
     from tools.igc.external_score import repeating
     return repeating(tokens, progress=progress)
@@ -2497,7 +2508,7 @@ def stream_flags(args):
         raise SystemExit('--unified-detect is a stream detector: it needs --stream-detect')
     if getattr(args, 'glued_equals', False) and not (args.channel and args.inline_calc):
         raise SystemExit('--glued-equals adds triggers of the token channel\'s `=` reader: it needs --channel and --inline-calc')
-    for flag in ('closed_equation', 'algorithm_track'):
+    for flag in ('closed_equation', 'algorithm_track', 'sandbox_gate', 'loop_onset'):
         if getattr(args, flag, False) and not getattr(args, 'stream_detect', False):
             raise SystemExit(f'--{flag.replace("_", "-")} is a reader on the token stream: it needs --channel --stream-detect')
     if getattr(args, 'repetend', False) and not (args.channel and args.inline_calc):
@@ -2540,6 +2551,12 @@ def stream_service(args, service, ids, tok):
         if args.unified_detect:
             ds.append(UnifiedWatch(ids.equals, mathbackend=r.arm.mathbackend, style=r.arm.inline_style))
         ds += readers(r, closed=closed, track=track)
+        if getattr(args, 'sandbox_gate', False):   # G8: count only, never acts (tools/igc/sandbox_gate.py)
+            from tools.igc.sandbox_gate import SandboxGate
+            ds.append(SandboxGate((r.row or {}).get('question') or '', encode=tok.encode))
+        if getattr(args, 'loop_onset', False):   # the loop detection study's detectors, count-only (tools/igc/loop_onset.py)
+            from tools.igc.loop_onset import detectors as onset_detectors
+            ds += onset_detectors(r.row.get('question', ''))
         if args.stream_act or acting:
             r.stream_hook = service.take_action
         return Stream(ids.lines, ids.think_close, ds, decode=tok.decode)
@@ -2804,6 +2821,8 @@ def run(args):
             return
         written[0], written[1] = len(done), time.monotonic()
         records = kept + [r.record(right) for r in done]
+        if getattr(args, 'exact_score', False):
+            add_exact(records, not args.no_think)
         (out / 'records.json').write_text(json.dumps(records, ensure_ascii=False), encoding='utf-8')
         if args.ids:
             with open(out / 'ids.jsonl', 'w', encoding='utf-8') as f:
@@ -2863,6 +2882,12 @@ def run(args):
         drive_http(post, tok, ids, rollouts, kernel_factory, live_most=args.live, on_round=save, drain=flag.exists, extra=extra)
         if service is not None:
             channel_stats.update(service.stats())
+            sig_recs = [(r, service.signals_record(r)) for r in rollouts]   # the engine's signals (channel_signals.py), when any came
+            if any(rec for _, rec in sig_recs):
+                with open(out / 'signals.jsonl', 'w', encoding='utf-8') as f:
+                    for r, rec in sig_recs:
+                        if rec:
+                            f.write(json.dumps(dict(id=r.row['id'], sample=r.sample, **rec)) + '\n')
             if service.stream_factory is not None:
                 stream_stats.update(service.stream_stats())
             service.stop()
@@ -2875,6 +2900,10 @@ def run(args):
     save(last=True)
     records = kept + [r.record(right) for r in rollouts]
     extra_report = dict(channel=channel_stats) if channel_stats else {}
+    if getattr(args, 'exact_score', False):   # T14: the exact scorer's counts beside the rule's `right`, which it does not change
+        from tools.igc.exact_score import summary
+        add_exact(records, not args.no_think)
+        extra_report['exact'] = summary([r['exact'] for r in records if 'exact' in r])
     from tools.igc.answer_class import summarize_classes   # I7: three classes of answer, never pooled
     from tools.igc.detect_report import run_report   # D5: every detector and put / steer mechanism of the arm, counted
     extra_report['by_class'] = summarize_classes(records)
@@ -3035,6 +3064,8 @@ def main(argv=None):
                    'at the end of the request (cut back to the line end, the loop handled as on_loop), through the conflict rule (S9)')
     r.add_argument('--unified-detect', action='store_true', help='with --stream-detect: UnifiedDetector read-only at every `=` of the '
                    'thinking (its exact gate against the arm\'s `=` reader; its latent signals counted absent); never acts (D6)')
+    r.add_argument('--loop-onset', action='store_true', help='with --stream-detect: the detectors of the loop detection study, count-only '
+                   '(tools/igc/loop_onset.py: no_new_fact, recheck_true, algorithm_end, token_run); never act, read in the run report')
     r.add_argument('--closed-equation', action='store_true', help='with --stream-detect: at a line end of the thinking, a closed '
                    'equation (`N = d x q + r`, `N / d = q rem r`, a factor pair, a factorization) false under every reading, with one '
                    'number that makes it true and a slip that changes what follows, is stepped back to that number and the right one '
@@ -3042,6 +3073,9 @@ def main(argv=None):
     r.add_argument('--algorithm-track', action='store_true', help='with --stream-detect: the algorithm tracker fed every line of the '
                    'thinking; a trial division\'s fact (the factorization of N, the question\'s gcd) steered once in --factor-fact\'s '
                    'form, and the next number of a Euclid or long-division step steered (soft) after its operator (S6, L5)')
+    r.add_argument('--sandbox-gate', action='store_true', help='with --stream-detect: the Sandbox gate reads every line of the '
+                   'thinking and records where software\'s verifier, executor or enumerator would open (and where a block would pay, '
+                   'the profile option); count only, never acts (G8; tools/igc/sandbox_gate.py)')
     r.add_argument('--repetend', action='store_true', help='under --channel with --inline-calc: where `p/q =` gets a cut decimal, the '
                    'plan also allows the repeating notations of p/q (overline, parentheses, dots), within repeating_decimal\'s bound (I2)')
     r.add_argument('--two-evaluators', nargs='?', const='lenient', default=None, choices=('lenient', 'strict'),
@@ -3076,6 +3110,9 @@ def main(argv=None):
     r.add_argument('--candidate-close', action='store_true', help='close thinking on a reflection starter only when CandidateAnswerTracker confirms the answer across independent methods (never on same-assumption repeats)')
     r.add_argument('--box', action='store_true', help="blocks run in the OS isolation box (AppContainer) on this PC: D1, the developer's call")
     r.add_argument('--no-think', action='store_true', help='enable_thinking=False: the reply is the answer, as Qwenputer measures arithmetic')
+    r.add_argument('--exact-score', action='store_true',
+                   help="T14: each record gains `exact` (the exact scorer's three-valued verdict, sub-verdict and the four scores) beside the "
+                        "rule's `right`, which is not changed; report.json gains the counts. Off by default")
     r.add_argument('--greedy', action='store_true', help='temperature 0, for a protocol that publishes greedy numbers (Qwenputer)')
     r.add_argument('--system', default='', help='a system turn before the question (with --native-tool it follows the tool list)')
     r.add_argument('--ids', action='store_true')

@@ -31,6 +31,11 @@ Added 2026-11-25 with the readers (each off unless its flag is set; the wire for
   `first_free`, counted `first free`; a plan kept as it was is marked `needed: True`;
 - enable_streams(acting=...): the stream readers whose actions the driver applies without --stream-act (--closed-equation,
   --algorithm-track); the loop detectors stay counted only.
+
+Added 2026-11-25, the engine's signals (tools/igc/channel_signals.py; record only): an `open` with `sig` turns on the per-token
+probabilities (`tok` + p, h, top, w), the chain's candidates at a plan's step (`cand`), the drafter's drafts (`draft`) and, on a mixture of
+experts, the router's picks (`tok` + r); `watch(ids)` names ids sent to a shim whose caps name `watch`. A shim that declares none
+gets the service of before, byte for byte; the counts appear in stats() as `signal ...`, the answers' records via signals_record().
 """
 import json
 import os
@@ -157,6 +162,8 @@ class ChannelService:
         # as JSON lines (a measurement; off by default, nothing reads it to decide)
         self.timing_path = os.environ.get('MIP_CHANNEL_TIMING') or None
         self.timing = [] if self.timing_path else None
+        from tools.igc.channel_signals import SignalDesk     # the engine's signals (2026-11-25): stored and counted, never acted on
+        self.signals = SignalDesk()
 
     # ---- the driver's side ----------------------------------------------------------------------------------------------------------
     def register(self, mip_id, rollout, planner):
@@ -187,7 +194,20 @@ class ChannelService:
 
     def stats(self):
         with self.lock:
-            return dict(self.counts)
+            out = dict(self.counts)
+            out.update({f'signal {k}': v for k, v in sorted(self.signals.counts.items())})   # none without the signals: as before
+            return out
+
+    def watch(self, ids):
+        """Token ids whose raw probability every `tok` of a tokprob shim carries (sent at each open to a shim whose caps name
+        `watch`); a detector's own `watch` ids are added at its stream's open."""
+        with self.lock:
+            self.signals.watch |= {int(t) for t in ids}
+
+    def signals_record(self, rollout):
+        """The answer's signals for signals.jsonl (channel_signals.SignalDesk.record), or None when none came."""
+        with self.lock:
+            return self.signals.record(id(rollout), list(rollout.out))
 
     def start(self):
         switch = os.environ.get('MIP_CHANNEL_SWITCH_MS')
@@ -319,18 +339,30 @@ class ChannelService:
                 if t == 'open':
                     slots[m['slot']] = dict(mip_id=m['mip_id'], slot=m['slot'], new=[], base=self._base(m['mip_id']),
                                             probs=int(m.get('probs') or 0), caps=set(m.get('caps') or ()))
+                    if m.get('sig'):   # the engine's signals (channel_signals.py); none: the slot is as before
+                        slots[m['slot']].update(sig=set(m['sig']), tpk=m.get('tpk'), seed=m.get('seed'), moe=m.get('moe'),
+                                                synthetic=bool(m.get('synthetic')))
+                        self._signals_open(slots[m['slot']])
                     with held_lock:
                         for k in [k for k in held if k[0] == m['slot']]:
                             del held[k]   # asks of the slot's last request that never reached a sample
                     if self.stream_factory is not None:
                         self._stream_enqueue_open(slots[m['slot']])
+                    watch = self._watch_for(slots[m['slot']])
+                    if watch:
+                        send(dict(t='watch', ids=watch))
                 elif t == 'tok':
                     s = slots.get(m['slot'])
                     if s is not None:
                         s['new'].append(m['id'])
+                        sig = self._signals_tok(s, m) if s.get('sig') else None
                         self._advance(s, m['id'])
                         if self.stream_factory is not None:
-                            self._stream_enqueue_tok(s, m['id'])
+                            self._stream_enqueue_tok(s, m['id'], sig)
+                elif t in ('cand', 'draft'):
+                    s = slots.get(m['slot'])
+                    if s is not None and s.get('sig'):
+                        self._signals_other(s, m)
                 elif t in ('ask', 'dist'):
                     s = slots.get(m['slot'])
                     worker = self._worker_of(s) if m['seq'] != 0 else None
@@ -593,6 +625,50 @@ class ChannelService:
         a.plan, a.event = None, None
         self.counts['dropped'] += 1
 
+    # ---- the engine's signals (tools/igc/channel_signals.py; 2026-11-25): stored and counted, never acted on ------------------------
+    def _signals_open(self, s):
+        with self.lock:
+            rollout, _, _ = self._lookup(s)
+            if rollout is not None:
+                self.signals.open(id(rollout), s)
+
+    def _watch_for(self, s):
+        """The watched ids to send this shim, or [] (counted refused when the shim cannot take them)."""
+        with self.lock:
+            ids = set(self.signals.watch)
+            rollout, _, _ = self._lookup(s)
+            stream = self.streams.get(id(rollout)) if rollout is not None else None
+            if stream is not None:
+                for d in stream.detectors:
+                    ids |= set(getattr(d, 'watch', ()) or ())
+            if not ids:
+                return []
+            if 'watch' not in s.get('caps', ()):
+                self.signals.counts['watch refused (not in caps)'] += 1
+                return []
+            self.signals.counts['watch sent'] += 1
+            return sorted(ids)[:256]
+
+    def _signals_tok(self, s, m):
+        if len(m) <= 3:   # t, slot, id: no signal on this token
+            return None
+        with self.lock:
+            rollout, _, _ = self._lookup(s)
+            if rollout is None:
+                return None
+            return self.signals.tok(id(rollout), s['base'] + len(s['new']) - 1, m)
+
+    def _signals_other(self, s, m):
+        with self.lock:
+            rollout, _, a = self._lookup(s)
+            if rollout is None:
+                return
+            if m['t'] == 'cand':
+                ours = a.plan is not None and a.event is not None and a.event.get('seq') == m.get('seq')
+                self.signals.cand(id(rollout), s['base'] + len(s['new']), m, a.event if ours else None)
+            else:
+                self.signals.draft(id(rollout), s['base'], m)
+
     # ---- S2: detectors on the stream (tools/igc/stream_detect.py) -----------------------------------------------------------------
     def enable_streams(self, factory, act=False, acting=()):
         """--stream-detect: every answer's tokens also feed a stream_detect.Stream made by factory(rollout); its findings go through
@@ -621,17 +697,21 @@ class ChannelService:
             return
         with self.lock:
             rollout, _, _ = self._lookup(s)
-            item = ('open', rollout, list(rollout.out[:s['base']]), getattr(rollout, 'loop_floor', 0))
+            item = ('open', rollout, list(rollout.out[:s['base']]), getattr(rollout, 'loop_floor', 0), set(s.get('sig', ())))
+            key = id(rollout)
+            if key not in self.streams:   # made here (cheap), so _watch_for sees its detectors' watch ids at this open; fed on the worker
+                from tools.igc.stream_detect import Arbiter
+                self.streams[key], self.arbiters[key] = self.stream_factory(rollout), Arbiter()
         w.put(item)
 
-    def _stream_enqueue_tok(self, s, token):
+    def _stream_enqueue_tok(self, s, token, sig=None):
         w = self._worker_of(s)
         if w is None:
             return
         from tools.igc.stream_detect import plan_state
         with self.lock:
             rollout, _, a = self._lookup(s)
-            item = ('tok', rollout, token, plan_state(a, rollout))
+            item = ('tok', rollout, token, plan_state(a, rollout), sig)
         w.put(item)
 
     def _sync(self, rollout=None):
@@ -643,13 +723,15 @@ class ChannelService:
                 with self.lock:
                     self.counts['stream sync late'] = self.counts.get('stream sync late', 0) + 1
 
-    def _stream_open(self, rollout, tokens, floor):
+    def _stream_open(self, rollout, tokens, floor, sig=()):
         key = id(rollout)
         if key not in self.streams:
             from tools.igc.stream_detect import Arbiter
             self.streams[key], self.arbiters[key] = self.stream_factory(rollout), Arbiter()
         stream, arb = self.streams[key], self.arbiters[key]
         was = stream.rebuilds
+        if hasattr(stream, 'set_signals'):
+            stream.set_signals(sig)   # the signals this request's engine gives: a detector that needs another is off
         stream.open(tokens, floor=floor)
         if stream.rebuilds != was:   # the driver cut or closed the text since: an action placed in the old text is void
             for act in (arb.pending, arb.deferred):
@@ -657,11 +739,11 @@ class ChannelService:
                     arb.counts[(act.by, 'void', 'the driver changed the text first')] += 1
             arb.pending = arb.deferred = None
 
-    def _stream_tok(self, rollout, token, state):
+    def _stream_tok(self, rollout, token, state, sig=None):
         if id(rollout) not in self.streams:
             return
         stream, arb = self.streams[id(rollout)], self.arbiters[id(rollout)]
-        found = stream.push(token)
+        found = stream.push(token, sig) if sig is not None else stream.push(token)
         if arb.deferred is not None:
             arb.release(state, len(stream.tokens) - 1, stream.tokens[-8:])
         if found:
@@ -690,7 +772,7 @@ class ChannelService:
         from collections import Counter
         self._sync()
         held, fires, verdicts, unified, rebuilds = Counter(), Counter(), Counter(), Counter(), 0
-        readers = {}
+        readers, off = {}, {}
         with self.lock:
             items = [(k, self.workers.get(k)) for k in list(self.streams)]
         for key, w in items:
@@ -703,6 +785,8 @@ class ChannelService:
                 rebuilds += x['rebuilds']
                 for name, c in x.get('readers', {}).items():
                     readers.setdefault(name, Counter()).update(c)
+                for name, why in x.get('off', {}).items():
+                    off.setdefault(name, Counter())[why] += 1
                 verdicts.update(self.arbiters[key].stats())
         out = dict(answers=len(items), held=dict(held), fires=dict(fires), verdicts=dict(verdicts), rebuilds=rebuilds,
                    act=self.stream_act)
@@ -710,4 +794,6 @@ class ChannelService:
             out['unified'] = dict(unified)
         if readers:
             out['readers'] = {k: dict(v) for k, v in sorted(readers.items())}
+        if off:   # detectors skipped for want of a signal: name -> {reason: answers}
+            out['off'] = {k: dict(v) for k, v in sorted(off.items())}
         return out

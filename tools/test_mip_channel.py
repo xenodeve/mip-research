@@ -195,6 +195,8 @@ class ChannelTests(unittest.TestCase):
 
 class SlowStream:
     """A stream whose readers take `delay` seconds a token (a line end's readers, a rebuild after a cut: up to 0.55 s measured)."""
+    detectors = ()   # the service reads their watch ids at each open
+
     def __init__(self, delay):
         self.delay, self.tokens, self.rebuilds = delay, [], 0
 

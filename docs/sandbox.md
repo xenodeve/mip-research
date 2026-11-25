@@ -24,6 +24,7 @@ what it would take to use it.
 | [Reasoning tool in a served request](#reasoning-tool-in-a-served-request) | One run-config key wires `run_python` into `/v1/messages` and `/v1/chat/completions` | Strata server | no | 32 tests | built, not measured yet |
 | [tir4b sandbox port (Qwen3.5-4B)](#tir4b-sandbox-port-qwen35-4b) | The engine's block rules rebuilt in Python for vLLM / llama-server: `--force-after`, `--execute`, `--box`, `--hint-calc`, `--loop-hint`, `--native-tool` | tir4b (vLLM/llama-server) | no | — (see notes) | built, measured, kept as option |
 | [4B fine-tune for block use](#qwen35-4b-fine-tune-with-the-forced-block) | Hint-RFT style LoRA so the 4B opens blocks itself | tir4b + `tir4b_train.py` (A100) | no | — | built, not measured yet |
+| [Sandbox gate (mathematics side)](plans/2026-11-25-sandbox-gate-design.md) | Reads the stream line by line and records where software's verifier, executor or enumerator would open, and where a block would pay (profile option); never acts | tir4b `--sandbox-gate` (with `--stream-detect`) | no | replay only: 144 stored answers, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (master plan G8) | built, count only |
 | [Offline checkers](#offline-checkers) | Differential runner vs CPython; hypothesis reader; coverage counter | offline tool | no | 577 programs, 0 mismatches vs CPython | built, measured |
 
 ## C1 bounded Python interpreter

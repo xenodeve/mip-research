@@ -5,7 +5,7 @@ An expression whose parses give more than one value has two readings, and no val
 `\\left(\\frac{3}{5}\\right)`) are found here by enumeration: the grammar is permissive, and at every place where the notation itself allows two
 readings the parser forks. Each fork is named (`READINGS`), so a two-valued expression says which notation made it so.
 
-This module shares no code with `mathexpr`, `exactexpr` or `value_audit2`: it is what they are compared against. Standard library only.
+This module shares no code with `mathexpr`, `exactexpr` or `second_eval`: it is what they are compared against. Standard library only.
 
 How it works. The parser is an ordinary recursive descent that asks `choose(tag, options)` at each fork. The enumerator runs it once per
 sequence of choices (an odometer over the choices actually met), so every parse is produced exactly once. A convention a text uses once
@@ -36,6 +36,8 @@ READINGS = {
     'scientific number after a division': (('left to right', 'one scientific number'), 'two readings',
                                            '`8/4 \\times 10^2` is 200 or 1/50'),
     'factorial after a power': (('on the exponent', 'on the power'), 'two readings', '`2^3!` is 2^6 = 64 or 8! = 40320'),
+    'power after a degree sign': (('on the value before', 'on the angle', 'on the number'), 'two readings',
+                                  '`\\sin 30^\\circ^2` is (sin 30°)^2 = 1/4, sin((30°)^2) or sin((30^2)°) = 0'),
     'percent after a power': (('on the power', 'on the exponent'), 'two readings', '`2^{10}%` is 1024/100 or 2^(1/10)'),
     'mixed number or a product': (('product', 'mixed number'), 'two readings', '`2\\frac{1}{2}` is 1 or 5/2'),
     '\\pi before a bracket': (('product', 'prime counting function'), 'two readings', '`\\pi(20)` is 20 pi or 8'),
@@ -74,8 +76,23 @@ READINGS = {
     'two slashes': (('left to right', 'right to left'), 'convention', '`1/2/3` is 1/6 or 3/2'),
 }
 
+# Bounds. Every one is a cost bound fixed when the module was written, before any differential or stored data was read; none was tuned
+# on results. Past a bound a reading is "not held" (status 'undecided'), never given a value, so a bound can only lose reach, never
+# make a wrong value. Source of each number:
+#   MOST_RUNS 4096      parses per expression: 2^12, twelve binary forks in one expression; past that the enumeration is the cost
+#   MOST_BITS 4000      bits in a coefficient (about 1,200 digits): cost of Fraction arithmetic; mathexpr.LIMIT is 10^40, far below
+#   MOST_TERMS 64       terms of a value: 2^6, a product of six two-term sums; cost of the term-by-term product
+#   MOST_FACTORIAL 400  400! has about 2,900 bits, inside MOST_BITS
+#   MOST_FACTOR 10^12   a cofactor left after trial division to 10^6 is prime when below (10^6)^2 = 10^12 (mathematics)
+#   10^30 (in _factor)  numbers past it are not factored (trial division to 10^6 cannot finish them): cost
+#   64 (power of a sum) multiplications of a multi-term value: cost, as MOST_TERMS
+#   400 (e notation)    |k| in `2e-k`: 10^400 is past MOST_BITS
+#   10^6 (prime count)  the sieve's length: cost (about 1 MB)
+#   2000 (\binom)       n in a binomial: cost
+#   1e-9 (same())       relative gap a double must show to prove two tagged values different; double rounding over a few operations is
+#                       below 1e-12, so the margin is three orders wide (numerics; it never decides an equality)
 MOST_RUNS = 4096
-MOST_BITS = 4000      # a coefficient past 2^4000 is no step of a calculation
+MOST_BITS = 4000
 MOST_TERMS = 64
 MOST_FACTORIAL = 400
 MOST_FACTOR = 10 ** 12
@@ -785,6 +802,14 @@ class _P:
             self.i += 2 if self.peek(1).k == 'circ' else 4
             if _strip(base)[0] not in ('n', 'var', 'pi', 'frac', '/', '+', '-', '*'):
                 raise _Fail('a degree sign on a value that is not an angle')
+            if self.peek().is_op('^'):
+                # `30^\\circ^2`: a double superscript (TeX rejects it): on what comes before (a function's value), on the angle, or on
+                # the number before the degree sign
+                got = self.choose('power after a degree sign')
+                if got != 'on the value before':
+                    self.take()
+                    e = self.exponent()
+                    return ('^', ('deg', base), e) if got == 'on the angle' else ('deg', ('^', base, e))
             return ('deg', base)
         if base[0] == '%':
             if self.choose('percent before a power') == 'percent of the power':
@@ -1460,6 +1485,14 @@ def evaluate(node, angle=False):
         return Num.of(_jacobi(node[1], node[2]))
     if k == 'ufn':
         a = evaluate(node[2], angle)
+        if node[1] in ('C', 'P') and isinstance(a, tuple) and len(a) == 2:
+            # `C(n, k)`, `P(n, k)`: the counting symbols for combinations and permutations (notation), when both are integers
+            n, r = (x.rational() for x in a)
+            if n is not None and r is not None and n.denominator == 1 and r.denominator == 1 and 0 <= n <= 2000:
+                n, r = int(n), int(r)
+                if node[1] == 'C':
+                    return Num.of(math.comb(n, r) if 0 <= r <= n else 0)
+                return Num.of(math.perm(n, r) if 0 <= r <= n else 0)
         return tagged('ufn', (node[1], a.key() if isinstance(a, Num) else tuple(x.key() for x in a)), float('nan'))
     if k in ('gcd', 'lcm'):
         vals = [_int_of(evaluate(x, angle), k) for x in node[1]]

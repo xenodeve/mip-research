@@ -123,6 +123,14 @@ def _single_changes_prod(N, factors, held, prime_form):
     return out
 
 
+def _established_only(ch, written, est, inputs=()):
+    """The single changes kept when every OTHER number of the line is established (its absolute value in `est`) or an input
+    (closed_equation's rule, from the statement: a false line alone does not fix which of its numbers is wrong). `written`: role ->
+    value as the line writes it."""
+    return {(role, v) for role, v in ch
+            if all(r in inputs or abs(x) in est for r, x in written.items() if r != role)}
+
+
 # ---------------------------------------------------------------------------------------------------------------------------
 # closed equations
 
@@ -149,11 +157,17 @@ def _divform_case(rng, wrong):
     if mul == 'x' and '(' in body:
         return None
     line, kind = _wrap(body, rng)
-    known = {abs(N)} if held else set()   # what a text writes before the line: integers_in reads them without sign
-    ch = _single_changes_div(roles['N'], a, b, roles['r'], abs(roles['N']) in known)
+    if roles['q'] == d:
+        return None   # both factors would be the divisor
+    known = {abs(N)} if held else set()   # the established numbers: the true N, when the text established it
+    given = d if rng.random() < 0.5 else None
     true = roles['N'] == a * b + roles['r']
-    return dict(form='division', notation=f'{kind}/{mul}', line=line, known=known, status='true' if true else 'false',
-                step=next(iter(ch)) if len(ch) == 1 and not true else None, ambiguous=len(ch) > 1 and not true)
+    step = None
+    if not true and given is not None and abs(roles['N']) in known:
+        cq, cr = divmod(roles['N'], d)
+        step = (('factor 1' if swap else 'factor 2'), cq) if roles['q'] != cq else ('remainder', cr)
+    return dict(form='division', notation=f'{kind}/{mul}' + ('/divisor given' if given else ''), line=line, known=known,
+                divisor=given, status='true' if true else 'false', step=step, ambiguous=False)
 
 
 def _rem_case(rng, wrong):
@@ -179,7 +193,8 @@ def _rem_case(rng, wrong):
     if rem == 'R' and kind != 'plain':
         return None
     known = {N} if held else set()
-    ch = _single_changes_rem(N, d, roles['q'], roles['r'], held)
+    ch = _established_only(_single_changes_rem(N, d, roles['q'], roles['r'], held),
+                           {'N': N, 'divisor': d, 'quotient': roles['q'], 'remainder': roles['r']}, known, ('divisor',))
     true = N == d * roles['q'] + roles['r'] and 0 <= roles['r'] < d
     step = next(iter(ch)) if len(ch) == 1 and not true else None
     if not true and not ch and held:
@@ -223,6 +238,9 @@ def _pair_case(rng, wrong):
     if '\\' in body and kind == 'plain':
         line, kind = line.replace(body, f'${body}$'), 'dollar'
     known = {abs(roles[0])} if held else set()
+    for k in (1, 2):   # a factor the text established before (the question, a verified line, a steered value)
+        if roles[k] == (a, b)[k - 1] and rng.random() < 0.5:
+            known.add(abs(roles[k]))
     n, x, y = roles
     if style.startswith('N /') or style == 'frac':
         fl = Fraction(n, x)
@@ -238,14 +256,46 @@ def _pair_case(rng, wrong):
                 ch.add(('N', x * y))
             if n % x == 0:   # the divisor is an input: never changed
                 ch.add(('quotient', n // x))
+            ch = _established_only(ch, {'N': n, 'divisor': x, 'quotient': y}, known, ('divisor',))
         return dict(form='factor pair (quotient)', notation=f'{kind}/{style}', line=line, known=known,
                     status='true' if true else 'false', step=next(iter(ch)) if len(ch) == 1 and not true else None,
                     ambiguous=len(ch) > 1 and not true)
     true = n == x * y
     both_prime = x >= 2 and y >= 2 and _is_prime(x) and _is_prime(y)
-    ch = _single_changes_prod(n, [(x, None), (y, None)], held, both_prime) if not true else set()
+    ch = _single_changes_prod(n, [(x, None), (y, None)], abs(n) in known, both_prime) if not true else set()
+    if not (both_prime and abs(n) in known):   # two primes and N established: N's factorization is unique, the repair fixed
+        ch = _established_only(ch, {'N': n, 'factor 1': x, 'factor 2': y}, known)
     return dict(form='factor pair', notation=f'{kind}/{style}/{mul}', line=line, known=known, status='true' if true else 'false',
                 step=next(iter(ch)) if len(ch) == 1 and not true else None, ambiguous=len(ch) > 1 and not true)
+
+
+def _established_product_case(rng):
+    """`x * y = z` false in one number (a factor, or the product: a wrong earlier result written again), with a chosen set of the
+    other numbers established. The oracle: the wrong number is stepped back exactly when the two others are established (and the
+    change is whole); with fewer, nothing is fixed."""
+    x, y = rng.randint(2, 9999), rng.randint(2, 999999)
+    z = x * y
+    wrong = rng.choice(['factor 1', 'factor 2', 'N'])
+    w = {'factor 1': x, 'factor 2': y, 'N': z}
+    w[wrong] += rng.choice([-1, 1, 7, 10, 1000]) * (1 if wrong != 'N' else rng.choice([1, 3, 100]))
+    if w['factor 1'] <= 1 or w['factor 2'] <= 1:
+        return None
+    others = [k for k in w if k != wrong]
+    est_roles = rng.choice([[], others[:1], others[1:], others])
+    known = {abs(w[k]) for k in est_roles}
+    if abs(w[wrong]) in known or any(abs(w[k]) == abs(w[wrong]) for k in others):
+        return None
+    mul = rng.choice(MULS)
+    style = rng.choice(['N = a b', 'a b = N'])
+    body = (f"{_sep(w['N'], rng)} = {_sep(w['factor 1'], rng)} {mul} {_sep(w['factor 2'], rng)}" if style == 'N = a b' else
+            f"{_sep(w['factor 1'], rng)} {mul} {_sep(w['factor 2'], rng)} = {_sep(w['N'], rng)}")
+    line, kind = _wrap(body, rng)
+    both_prime = _is_prime(w['factor 1']) and _is_prime(w['factor 2'])
+    ch = _single_changes_prod(w['N'], [(w['factor 1'], None), (w['factor 2'], None)], abs(w['N']) in known, both_prime)
+    if not (both_prime and abs(w['N']) in known):   # two primes and N established: N's factorization is unique, the repair fixed
+        ch = _established_only(ch, w, known)
+    return dict(form='factor pair', notation=f'established {len(est_roles)} of 2/{wrong} wrong/{kind}/{style}', line=line,
+                known=known, status='false', step=next(iter(ch)) if len(ch) == 1 else None, ambiguous=len(ch) > 1)
 
 
 def _factorization_case(rng, wrong):
@@ -255,6 +305,8 @@ def _factorization_case(rng, wrong):
     N = 1
     for p, e in zip(ps, es):
         N *= p ** e
+    if N >= closed_equation.MAX_ABS:
+        return None   # past the reader's bound no number is read
     held = rng.random() < 0.8
     fs = [(p, e) for p, e in zip(ps, es)]
     if wrong:
@@ -278,6 +330,13 @@ def _factorization_case(rng, wrong):
         val *= p ** e
     true = val == N
     ch = _single_changes_prod(N, exps, held, len(fs) > 1 and all(_is_prime(p) for p, _ in fs)) if not true else set()
+    if not held or not all(_is_prime(p) for p, _ in fs):
+        written = {'N': N}
+        for i, (p, e) in enumerate(fs):
+            written[f'factor {i + 1}'] = p
+            if e != 1:
+                written[f'exponent {i + 1}'] = e
+        ch = _established_only(ch, written, {N} if held else set())
     return dict(form='factorization', notation=f'{kind}/{mul}/{"braced" if brace else "bare"}', line=line,
                 known={N} if held else set(), status='true' if true else 'false',
                 step=next(iter(ch)) if len(ch) == 1 and not true else None, ambiguous=len(ch) > 1 and not true)
@@ -348,7 +407,7 @@ def _tracker_case(rng):
         lines = _euclid_lines(a, b, style, rng)
         if len(lines) < 3:
             return None
-        return dict(form='tracker euclid', notation=style, lines=lines, a=a, b=b)
+        return dict(form='tracker euclid', notation=style, lines=lines, a=a, b=b, question=f'Find gcd({a}, {b}).')
     if kind == 'trial':
         N = rng.randint(10 ** 5, 10 ** 9)
         small = [2, 3, 5, 7, 11, 13, 17, 19, 23]
@@ -372,7 +431,7 @@ def _tracker_case(rng):
             lines.append(rng.choice([f'${N} = {d} \\times {q} + {r}$', f'{N} / {d} = {q} rem {r}', f'Is {N} divisible by {d}? No.'
                                      if r else f'{N} / {d} = {q}']))
         return dict(form='tracker trial', notation='past the root' if near else 'small divisors', lines=lines, N=N, ds=ds,
-                    slip=slip)
+                    slip=slip, question=f'Is {N} prime?')
     if kind in ('long', 'long0'):
         d = rng.randint(3, 997)
         D = rng.randint(d + 1, 10 ** 7)
@@ -395,7 +454,8 @@ def _tracker_case(rng):
             x = 10 * r + c
         for x, q, r in steps:
             lines.append(f'${x} \\div {d} = {q} \\text{{ rem }} {r}$')
-        return dict(form='tracker long division', notation=kind, lines=lines, steps=steps, d=d)
+        given = D if kind == 'long' else (int(str(steps[0][0]).rstrip('0') or '0'))
+        return dict(form='tracker long division', notation=kind, lines=lines, steps=steps, d=d, question=f'Divide {given} by {d}.')
     # a chain that restarts: the state must end, nothing after it judged against the old chain
     a, b = rng.randint(500, 9000), rng.randint(20, 400)
     lines = _euclid_lines(a, b, 'div', rng)[:3]
@@ -461,7 +521,8 @@ def cases(seed=0, n=400):
     rng = random.Random(seed)
     out = {}
     makers = [('closed', lambda: _divform_case(rng, rng.random() < 0.6)), ('closed', lambda: _rem_case(rng, rng.random() < 0.6)),
-              ('closed', lambda: _pair_case(rng, rng.random() < 0.6)), ('closed', lambda: _factorization_case(rng, rng.random() < 0.6))]
+              ('closed', lambda: _pair_case(rng, rng.random() < 0.6)), ('closed', lambda: _factorization_case(rng, rng.random() < 0.6)),
+              ('closed', lambda: _established_product_case(rng))]
     for _ in range(n):
         for _, make in makers:
             c = make()
@@ -472,6 +533,9 @@ def cases(seed=0, n=400):
         c = _tracker_case(rng)
         if c is not None:
             out.setdefault(c['form'], []).append(c)
+            if c.get('question') and rng.random() < 0.3:
+                out.setdefault(c['form'] + ' (inputs not established)', []).append(
+                    dict(c, form=c['form'] + ' (inputs not established)', unestablished=True))
         c = _decimal_case(rng)
         if c is not None:
             out.setdefault(c['form'], []).append(c)
@@ -479,7 +543,7 @@ def cases(seed=0, n=400):
 
 
 def _judge_closed(c):
-    vs = closed_equation.check_line(c['line'], c['known'])
+    vs = closed_equation.check_line(c['line'], c['known'], c.get('divisor'))
     if len(vs) != 1:
         return f'{len(vs)} verdicts'
     v = vs[0]
@@ -502,7 +566,15 @@ def _judge_near(c):
 
 
 def _judge_tracker(c):
-    t = algorithm_track.Tracker()
+    if c.get('question') and c.get('unestablished'):
+        # the same lines with a question that does not give the inputs: recognised and checked, but nothing to steer
+        t = algorithm_track.Tracker(question='Compute it.')
+        for ln in c['lines']:
+            t.feed(ln)
+            if t.expect():
+                return f'an expectation from inputs nothing established: {t.expect()}'
+        return None
+    t = algorithm_track.Tracker(question=c.get('question', ''))
     if c['form'] == 'tracker euclid':
         seq = []
         x, y = c['a'], c['b']
@@ -545,7 +617,9 @@ def _judge_tracker(c):
             si = k - first
             if si >= 2:
                 ex = [e for e in t.expect() if e.kind == 'long division']
-                if not ex or (ex[0].next['N'], ex[0].next['q'], ex[0].next['r']) != steps[si]:
+                if not ex and not any(t.established(a) for a in t.active() if a.kind == 'long division'):
+                    pass   # recognised from two later steps whose first partial dividend nothing established: checked, not steered
+                elif not ex or (ex[0].next['N'], ex[0].next['q'], ex[0].next['r']) != steps[si]:
                     return f'step {si}: expected {steps[si]}, tracker {ex}'
             for ch in t.feed(ln):
                 if ch.wrong:

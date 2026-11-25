@@ -50,12 +50,14 @@ The rules agents miss most, all in full in `AGENTS.md`:
    is withdrawn (ERRATA MR-35 to MR-37).
    **A fixed computation is software's** (2026-11-12): a question that is one fixed computation in symbols is computed by software and
    steered into the thinking; the model still writes the final answer. **Steer only in the thinking, never in the final answer, no
-   hints:** MIP steers the token probabilities of values it computes, never the reasoning (token channel design, 2026-11-12).
+   hints:** MIP steers the token probabilities of values it computes, never the reasoning (token channel design, 2026-11-12). A code
+   block forced open with a sentence is a hint, outside the General Style arm, kept as a profile option (developer, 2026-11-25).
    **A false step in the thinking is stepped back and steered** (2026-11-25): where software's check of a line is exact and the line
    is false, MIP goes back to before the wrong value and steers the right one, in the thinking only, every act counted and checked
    again. **A repeating decimal's notation is a value software computes** (2026-11-25), steered like any other, not a hint.
    **Three classes of answer, never pooled** (2026-11-25): the model's own; guided by software (the model wrote the answer, its value
-   was steered or put in the thinking); written by software (software chose the final value). A gain is stated per class.
+   was steered or put in the thinking); written by software (software chose the final value). A gain is stated per class. An answer
+   whose value came from a run of the model's own program is guided by software (developer, 2026-11-25).
    **Fix the case the structure allows, never the test set** (2026-11-11): a test set is only a magnifying glass for cases that can
    occur; state the case without the set's wording, build the detector from that statement, test it on wordings and sets it was not
    written from, count distinct questions, and measure on rows it was not built from ([failures](docs/failures.md)).
@@ -68,6 +70,9 @@ The rules agents miss most, all in full in `AGENTS.md`:
    `hidpos_probe.py` are cut: not built further, not planned, in no arm (they need a head per model and an engine that exposes activations;
    a residual write cannot be checked exactly; none passed its gate). Stays: the token stream, token probabilities, the drafter's draft, the
    MoE router on MoE models only, the LoRA fine-tune for block use.
+   **The engine's seven points** (developer, 2026-11-25): MIP reads the tokenizer and chat template, the logits before the sampler,
+   the sampler chain, the slot and KV state, the finish reason, the drafter and the MoE router; the router is used as a signal only on
+   a mixture-of-experts model (from the model's metadata, never by name). Master plan S14-S17.
 5. **Full context, sampled.** Never `--max-tokens`; T 0.6 with two or more seeds; vLLM runs are not paired across runs (#21), and the engine's
    repeat (49/49) was measured greedy only.
 6. **Test with the smallest run that answers the question:** first pass, then only the misses the feature can reach, then the
