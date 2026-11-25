@@ -25,17 +25,17 @@ gain. Every count names its distinct questions and families; sources are never p
 
 (iv) --system-route on the stored answers (where each act would land; a replay, never a gain)
 == token-channel: 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer; answers 144
-  (a) answered at once: (100, 16, 4) (answers, questions, families); right before 84, wrong before 16; tokens the stored answers spent 1679688; the value against the gold by sympy: equal 100, not equal or not read 0 []
-  (b) a verified value written: alone (26, 10, 4), of them wrong before 5; tokens after the verified line (estimated by the character share) 160892; within the system mode (questions (a) does not answer) (0, 0, 0), tokens 0
-  (c) a final answer proved false: alone (7, 5, 3); within the system mode (no (a), no (b)) (0, 0, 0); its facts rechecked by sympy: {'True': 7}
+  (a) answered at once: (80, 13, 3) (answers, questions, families); right before 66, wrong before 14; tokens the stored answers spent 1209915; the value against the gold by sympy: equal 80, not equal or not read 0 []
+  (b) a verified value written: alone (26, 10, 4), of them wrong before 5; tokens after the verified line (estimated by the character share) 160892; within the system mode (questions (a) does not answer) (1, 1, 1), tokens 7613
+  (c) a final answer proved false: alone (7, 5, 3); within the system mode (no (a), no (b)) (1, 1, 1); its facts rechecked by sympy: {'True': 7}
 == frozen10: 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4; answers 96
-  (a) answered at once: (96, 48, 4) (answers, questions, families); right before 90, wrong before 6; tokens the stored answers spent 904981; the value against the gold by sympy: equal 96, not equal or not read 0 []
-  (b) a verified value written: alone (45, 31, 4), of them wrong before 3; tokens after the verified line (estimated by the character share) 319180; within the system mode (questions (a) does not answer) (0, 0, 0), tokens 0
+  (a) answered at once: (90, 45, 3) (answers, questions, families); right before 84, wrong before 6; tokens the stored answers spent 834741; the value against the gold by sympy: equal 90, not equal or not read 0 []
+  (b) a verified value written: alone (45, 31, 4), of them wrong before 3; tokens after the verified line (estimated by the character share) 319180; within the system mode (questions (a) does not answer) (3, 2, 1), tokens 23738
   (c) a final answer proved false: alone (2, 2, 2); within the system mode (no (a), no (b)) (0, 0, 0); its facts rechecked by sympy: {'True': 2}
 == stage3-forks: 4B NVFP4 W4A8 · llama.cpp · prefix PC layer (miss1/a), continuation Colab L4; answers 92
-  (a) answered at once: (60, 7, 3) (answers, questions, families); right before 37, wrong before 23; tokens the stored answers spent 1345633; the value against the gold by sympy: equal 60, not equal or not read 0 []
+  (a) answered at once: (44, 6, 2) (answers, questions, families); right before 24, wrong before 20; tokens the stored answers spent 834541; the value against the gold by sympy: equal 44, not equal or not read 0 []
   (b) a verified value written: alone (12, 2, 1), of them wrong before 8; tokens after the verified line (estimated by the character share) 204783; within the system mode (questions (a) does not answer) (0, 0, 0), tokens 0
-  (c) a final answer proved false: alone (12, 4, 3); within the system mode (no (a), no (b)) (0, 0, 0); its facts rechecked by sympy: {'True': 12}
+  (c) a final answer proved false: alone (12, 4, 3); within the system mode (no (a), no (b)) (3, 1, 1); its facts rechecked by sympy: {'True': 12}
 == l4-smoke-2026-11-25: 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4; answers 10
   (a) answered at once: (10, 6, 3) (answers, questions, families); right before 8, wrong before 2; tokens the stored answers spent 111707; the value against the gold by sympy: equal 10, not equal or not read 0 []
   (b) a verified value written: alone (5, 4, 2), of them wrong before 1; tokens after the verified line (estimated by the character share) 33174; within the system mode (questions (a) does not answer) (0, 0, 0), tokens 0

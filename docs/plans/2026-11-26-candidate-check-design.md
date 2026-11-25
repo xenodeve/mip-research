@@ -209,8 +209,8 @@ replay shows where an act lands, never a gain):
 
 | Source | (a) answers / questions / families | tokens the stored answers spent there | (a) values vs gold (sympy) | (b) alone: answers / questions | (c) alone: answers / questions |
 |---|---|---|---|---|---|
-| token-channel (PC layer) | 100 / 16 / 4 (84 right, 16 wrong before) | 1,679,688 | 100 equal | 26 / 10 (5 wrong before) | 7 / 5 (facts confirmed 7) |
-| frozen10 (Colab L4) | 96 / 48 / 4 (90 right, 6 wrong) | 904,981 | 96 equal | 45 / 31 (3 wrong) | 2 / 2 (2) |
+| token-channel (PC layer) | 100 / 16 / 4 (84 right, 16 wrong before); 80 / 13 / 3 with the second evaluator | 1,679,688; 1,209,915 | 100 equal | 26 / 10 (5 wrong before) | 7 / 5 (facts confirmed 7) |
+| frozen10 (Colab L4) | 96 / 48 / 4 (90 right, 6 wrong); 90 / 45 / 3 with the second evaluator | 904,981; 834,741 | 96 equal | 45 / 31 (3 wrong) | 2 / 2 (2) |
 | stage3 forks | 60 / 7 / 3 (37 right, 23 wrong) | 1,345,633 | 60 equal | 12 / 2 (8 wrong) | 12 / 4 (12) |
 | first L4 smoke | 10 / 6 / 3 | 111,707 | 10 equal | 5 / 4 | 0 |
 | second L4 session | 11 / 6 / 3 | 107,339 | 11 equal | 2 / 1 | 0 |
@@ -222,6 +222,29 @@ of (b) alone are estimated by the share of characters after the verified line (t
 **Fork plan, extended:** B's bank has three arms, the verified value written (`write`, `--system-route` (b): no tokens), the close
 only (`treat`) and nothing (`base`), 21 prefixes x 4 samples each; `scripts/colab/run_fork_bank_1126.sh` runs them; the PC dry run
 wrote all 21 `write` records, each with its `verified close`.
+
+## The route's one path (the withdrawn-items review, 2026-11-26)
+
+- **Every value software writes into a final answer goes through the second evaluator** (`tools/igc/second_eval.py`), always, not
+  only under `--two-evaluators`: written only when the two agree; a value the second does not read is not written (`Rollout.final_write_ok`;
+  a refusal is the event `two evaluators refused`). This covers route (a), route (b) (the question's computation for a fixed one, each
+  stated equation with the candidate put in for one unknown; an inequality, a named operation, an identity or a vector has nothing the
+  second evaluator reads, so the thinking only closes and the model answers), `--exact-answer`'s cue and box, and `--verified-close`.
+  The second evaluator reads no surd, so a surd question is no longer written by software (`tools/test_igc_tir4b.py`, the surd test
+  restated). Reach of (a) on the stored answers falls to token-channel 80 answers / 13 questions / 3 families (1,209,915 tokens spent
+  there), frozen10 90 / 45 / 3 (834,741), stage3 forks 44 / 6 / 2, the L4 looks 10 / 6 / 3 and 11 / 6 / 3; every value equal to the gold.
+- **One path.** `--exact-answer` and `--verified-close` are the route's reader and write: `Rollout.route_read` (read_exact kept only
+  when candidate_check reads the question the same way) and `Rollout.write_final` (one write, its event and sub-label). `--exact-answer`'s
+  box rewrite does not act under `--system-route`: one finding (the model's box is not the question's value), one act, and the route
+  decides (a question read exactly is answered at once, with no thinking; a false answer goes back to the thinking).
+- **`--loop-block` is `--sandbox-open force`'s loop moment** (one act, one code path): `--sandbox-open force` opens the fence alone at
+  the gate's `block would pay` point and at a thinking loop; `--loop-block` stays as the name of the loop moment alone.
+- **What the fork bank measures after the act** (`scripts/pc/fork_bank_read.py`): beside the final answer (paired with `base`: right to
+  wrong, wrong to right), the continuation after the act: re-check words per 1,000 words (`tir4b.RECHECK_WORDS`, the act's own text
+  removed), the share with a re-check word in the first 100 words, loop acts after the cut (loop close, answer close, rewind, stuck),
+  the false line written again (C), the class and the written sub-label. The record on inserted text (the ` (exact)` note +22 to +24
+  points of re-check words, a fixed sentence +27 to +35) makes `reason` the most suspect variant and `silent` the favoured one; these
+  measures are what can tell them apart. The PC dry run of the reading (on the fake server's replay, which measures nothing) runs.
 
 ## Fork-test plan as first drafted (superseded by the bank above)
 
@@ -359,6 +382,17 @@ dry run บน PC กับ fake server ผ่านทุกแขน (ไม�
 **ขอบเขตบนคำตอบที่เก็บไว้** (replay บอกที่ที่การกระทำตก ไม่ใช่ผลได้): (a) token-channel 100 คำตอบ / 16 คำถาม / 4 ตระกูล (token ที่ใช้ 1,679,688)
 frozen10 96 / 48 / 4 (904,981) ค่าเท่ากับ gold ด้วย sympy ทุกค่า; ภายในโหมดระบบ (b) และ (c) ไม่ตกบนแถวเหล่านี้เลย เพราะทุกคำถามที่เข้าถึงเป็น
 การคำนวณตายตัวที่ (a) ตอบก่อน **แผน fork ขยาย:** bank ของ B มีสามแขน write (ไม่มี token), treat (ปิดอย่างเดียว), base แต่ละแขน 21 prefix x 4
+
+### เส้นทางเดียวของ route (การทบทวนรายการที่ถอนไว้ 2026-11-26)
+
+- **ทุกค่าที่ software เขียนลงในคำตอบสุดท้ายผ่าน second evaluator เสมอ:** เขียนเฉพาะเมื่อทั้งสองตรงกัน ค่าที่ตัวที่สองอ่านไม่ได้ไม่เขียน ครอบคลุม route (a), (b),
+  `--exact-answer` และ `--verified-close` คำถามแบบ surd จึงไม่ถูกเขียนโดย software อีก ขอบเขตของ (a) ลดเหลือ token-channel 80 คำตอบ / 13 คำถาม,
+  frozen10 90 / 45 ทุกค่าเท่ากับ gold
+- **เส้นทางเดียว:** `--exact-answer` และ `--verified-close` เป็นตัวอ่าน (`route_read`) และการเขียน (`write_final`) ของ route; การเขียนทับ box ของ
+  `--exact-answer` ไม่ทำภายใต้ `--system-route` (route ตัดสิน)
+- **`--loop-block` คือจังหวะ loop ของ `--sandbox-open force`** (การกระทำเดียว เส้นทางโค้ดเดียว)
+- **สิ่งที่ fork bank วัดหลังการกระทำ** (`scripts/pc/fork_bank_read.py`): นอกจากคำตอบสุดท้าย (จับคู่กับ base) ยังวัดคำทบทวนต่อ 1,000 คำ สัดส่วนที่มีคำทบทวน
+  ใน 100 คำแรก การกระทำต่อ loop หลังจุดตัด และบรรทัดเท็จที่เขียนซ้ำ เพราะบันทึกเรื่องข้อความที่แทรกทำให้ `reason` น่าสงสัยที่สุดและ `silent` ได้เปรียบ
 
 ### แผน fork test เดิม (T11, ก่อนรอบสอง, แทนที่ด้วยด้านบน)
 

@@ -93,6 +93,50 @@ class WritesTheVerifiedValue(unittest.TestCase):
         self.assertEqual(r.phase, 'answer')
 
 
+class SecondEvaluator(unittest.TestCase):
+    """Every value software writes into a final answer goes through second_eval: written only when the two agree (2026-11-26)."""
+
+    def test_a_is_not_answered_when_the_second_evaluator_differs_or_cannot_read(self):
+        from unittest import mock
+        for verdict in ('differ', 'not read'):
+            with mock.patch('tools.igc.second_eval.confirm', return_value=(verdict, 'x')):
+                r = rollout('What is 2*3 + 4?')
+            self.assertIsNone(r.finish, verdict)
+            self.assertEqual([e['kind'] for e in r.events], ['two evaluators refused'])
+        r = rollout('Simplify sqrt(12) + sqrt(3).')   # a surd: the second evaluator does not read it, so the model thinks
+        self.assertIsNone(r.finish)
+
+    def _close(self, r, value, text):
+        line = TOK.encode(text)
+        r.stream_hook = lambda _r: Action('close', len(line) - 1, 0, None, 'candidate_check', tuple(line[-4:]), dict(value=value))
+        r.take(line)
+
+    def test_b_writes_only_what_the_second_evaluator_confirms(self):
+        r = rollout(SOLVE)
+        self._close(r, '2', 'So $x = 2$.\n')
+        self.assertEqual(r.finish, 'stop')
+        r = rollout('What integer $x$ satisfies $\\frac{1}{4}<\\frac{x}{7}<\\frac{1}{3}$?')   # an inequality: nothing the second reads
+        self._close(r, '2', 'So $x = 2$.\n')
+        self.assertIsNone(r.finish)
+        self.assertEqual(r.phase, 'answer')   # closed only: the model answers
+
+    def test_the_old_flags_are_the_routes_reader_and_write(self):
+        # --exact-answer and --verified-close read the question with the route's reader: a question the checker refuses is not theirs
+        for q in ('What is 6/2(1+2)?', 'Round 7/3 to the nearest integer.'):
+            r = rollout(q, system_route=False, exact_answer=True, verified_close=True)
+            self.assertIsNone(r.exact_value(), q)
+            self.assertIsNone(r.own_exact(), q)
+        r = rollout('What is 7/3*2?', system_route=False, exact_answer=True)
+        self.assertEqual(r.exact_value(), r.route_read())
+
+    def test_the_loop_block_is_sandbox_open_forces_loop_moment(self):
+        r = rollout(SOLVE, system_route=False, loop_close=True, execute=True, sandbox_open='force')
+        r.out = TOK.encode('We try.\n' + 'Let me try again.\n' * 30)
+        r.on_loop()
+        self.assertEqual(r.steer_queue[-1][:2], (tir4b.LOOP_FENCE, 'fence open'))
+        self.assertEqual([e['kind'] for e in r.events][-1], 'loop block')
+
+
 class ReturnsAFalseAnswer(unittest.TestCase):
     def _answer(self, r, text):
         r.take(TOK.encode('Thinking.\n') + [IDS.think_close])

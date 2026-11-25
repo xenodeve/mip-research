@@ -294,7 +294,13 @@ def read_answer(a):
         from tools.igc.question_read import read_exact
         got = read_exact(q)
         if got is not None and qr.kind == 'fixed' and qr.expr == got[0]:
-            route_a = dict(value=str(got[1]), gold_equal=CR_sp_gold(got[1], a['gold']))
+            from fractions import Fraction
+            from tools.igc.mathexpr import spelled
+            from tools.igc.second_eval import confirm
+            # the route writes only what the second evaluator reads and agrees with (2026-11-26, the withdrawn-items review)
+            second = confirm(got[0], spelled(got[1]))[0] if isinstance(got[1], Fraction) else 'not read'
+            if second == 'agree':
+                route_a = dict(value=str(got[1]), gold_equal=CR_sp_gold(got[1], a['gold']))
     b_at = next((c for c in cands if c['status'] == 'true' and c['unique']), None)
     lines = thinking.split('\n')
     b_chars = len('\n'.join(lines[:b_at['line'] + 1])) if b_at else None

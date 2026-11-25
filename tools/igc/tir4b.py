@@ -1551,7 +1551,8 @@ class Rollout:
         loop in place and ended the answer `stuck`, with no answer (#304)."""
         self.count('loop handling', 'held')
         self.count('loop handling', f'in the {self.phase}')
-        if self.phase == 'think' and self.arm.loop_block and self.arm.channel and self.loop_hints < LOOP_HINTS:
+        if self.phase == 'think' and (self.arm.loop_block or self.arm.sandbox_open == 'force') and self.arm.channel \
+                and self.loop_hints < LOOP_HINTS:   # --sandbox-open force's loop moment (--loop-block, merged 2026-11-26)
             # --loop-block (token channel phase 4): a loop found is a signal software sees for certain; the block's fence is steered
             # where the loop began, no words with it (no hint); the code, its hypothesis and the reading of its output stay the model's
             floor = self.spans[-1][1] if self.spans else 0
@@ -1811,14 +1812,8 @@ class Rollout:
         checker reads the same way (no notation with two readings, no word that may change what is asked, the two evaluators agree),
         is answered by software at once: the thinking is closed empty and the box holds the value (class: written by software,
         software's own computation). Nothing is done otherwise."""
-        q = (self.row or {}).get('question')
-        if not q:
-            return False
-        from tools.igc import candidate_check as cc
-        from tools.igc.question_read import read_exact
-        got = read_exact(q)
-        qr = cc.read_question(q)
-        if got is None or qr.kind != 'fixed' or qr.expr != got[0]:
+        got = self.route_read()
+        if got is None:
             self.count('system route (a)', 'declined: not one fixed computation read exactly')
             return False
         value = got[1]
@@ -1829,12 +1824,72 @@ class Rollout:
             text = spell(value)
         else:
             return False
-        self.inject(CLOSE + f'The final answer is $\\boxed{{{text}}}$.', 'exact answer')
-        self.events[-1].update(via='route', sub='software_computation', expr=got[0][:200], value=text)
-        self.out.append(self.tok.convert_tokens_to_ids('<|im_end|>'))
+        if not self.final_write_ok('system route (a)', got[0], text):
+            return False   # the second evaluator does not agree, or does not read it: the model thinks as usual
+        self.write_final(CLOSE + f'The final answer is $\\boxed{{{text}}}$.', 'exact answer', expr=got[0], value=text,
+                         sub='software_computation', via='route')
         self.count('system route (a)', 'acted')
-        self.done('stop')
         return True
+
+    def route_read(self):
+        """The one reader of a question that is one fixed computation, for every write of its value (--system-route (a),
+        --exact-answer, --verified-close): question_read.read_exact, kept only when candidate_check reads the question the same way
+        (the fixed route with the same expression: no notation with two readings, the two readings of the evaluators agree, no word
+        that may change what is asked). (expression, value) or None."""
+        q = (self.row or {}).get('question')
+        if not q:
+            return None
+        from tools.igc import candidate_check as cc
+        from tools.igc.question_read import read_exact
+        got = read_exact(q)
+        if got is None:
+            return None
+        qr = cc.read_question(q)
+        if qr.kind != 'fixed' or qr.expr != got[0]:
+            return None
+        return got
+
+    def final_write_ok(self, mechanism, expr, value, how='value'):
+        """Every value software writes into a final answer goes through the second evaluator (tools/igc/second_eval.py), always
+        (not only under --two-evaluators): written only when the two agree; a value the second evaluator does not read is not written
+        (the withdrawn-items review, 2026-11-26: --exact-answer and --verified-close were not guarded). A refusal is counted and
+        recorded as an event `two evaluators refused`."""
+        from tools.igc.second_eval import confirm
+        verdict, detail = confirm(expr, value, how)
+        if verdict == 'agree':
+            self.count(mechanism, 'final write: the second evaluator agrees')
+            return True
+        self.count(mechanism, 'declined: final write, the second evaluator ' + ('differs' if verdict == 'differ' else 'does not read it'))
+        self.events.append(dict(kind='two evaluators refused', by=mechanism, at=len(self.out), policy='final write', verdict=verdict,
+                                read=str(expr)[:200], refused=str(value)[:200], second=str(detail)[:200]))
+        return False
+
+    def write_final(self, text, kind, expr='', value='', sub='', via='', **more):
+        """The one write of a final answer by software: `text` put, the event of `kind` (answer_class's WRITTEN_KINDS) with its
+        sub-label, the end of turn, done."""
+        self.inject(text, kind)
+        self.events[-1].update(via=via, sub=sub, expr=str(expr)[:200], value=value, **more)
+        self.out.append(self.tok.convert_tokens_to_ids('<|im_end|>'))
+        self.done('stop')
+
+    def verified_write_checks(self, value):
+        """--system-route (b): the equations the second evaluator checks before the verified value is written: the question's
+        computation for a fixed one, each stated equation with the candidate put in for one unknown; None when the second evaluator
+        has nothing it can read (an inequality, a named operation, an identity, vectors): then the value is not written."""
+        from tools.igc import candidate_check as cc
+        q = (self.row or {}).get('question') or ''
+        qr = cc.read_question(q)
+        if qr.kind == 'fixed':
+            return [(qr.expr, value, 'value')]
+        if qr.kind != 'conditions' or len(qr.unknowns) != 1 or qr.asks != 'value':
+            return None
+        out = []
+        for c in qr.conditions:
+            if set(c.rels) != {'='}:
+                return None
+            sides = [cc._put_letter(t, qr.unknowns[0], '(' + value + ')', times=True) for t, _ in c.sides]
+            out.append((' = '.join(sides), None, 'equation'))
+        return out or None
 
     def return_false_answer(self):
         """--system-route (c): the final answer the model wrote is checked against the question; when it is proved false (an exact
@@ -1992,12 +2047,15 @@ class Rollout:
             self.phase = 'answer'
             if self.arm.system_route and (act.info or {}).get('value'):
                 # --system-route (b): the value the model wrote, checked exactly against the question and certified the whole
-                # answer, is written as the final answer, as the model wrote it (class: written by software, the model's value)
+                # answer, is written as the final answer, as the model wrote it (class: written by software, the model's value),
+                # when the second evaluator agrees on every check; otherwise the thinking stays closed and the model answers
                 value = str(act.info['value']).strip().strip('$').strip()
-                self.inject(f'The final answer is $\\boxed{{{value}}}$.', 'verified close')
-                self.events[-1].update(via='route', sub='model_verified_value', value=value)
-                self.out.append(self.tok.convert_tokens_to_ids('<|im_end|>'))
-                self.done('stop')
+                checks = self.verified_write_checks(value)
+                if checks is not None and all(self.final_write_ok('system route (b)', e, v, how) for e, v, how in checks):
+                    self.write_final(f'The final answer is $\\boxed{{{value}}}$.', 'verified close', value=value,
+                                     sub='model_verified_value', via='route')
+                else:
+                    self.count('system route (b)', 'declined: the second evaluator has no check it reads, or one differs')
         if not self.finish and self.left() <= 0:
             self.done('length')
         return True
@@ -2046,22 +2104,18 @@ class Rollout:
         self.inject(ANSWER_CLOSE, 'answer close')
         self.events[-1].update(cut_tokens=taken)
         self.answer_closed_at = len(self.out)
-        if own is not None:
+        if own is not None and self.final_write_ok('verified close', own[0], own[1]):
             # --verified-close: the model wrote the question's exact value itself, then looped on another reading; the box holds the
-            # model's own spelling of it, chosen by software (counted apart)
-            self.inject('{' + own[1] + '}$.', 'verified close')
-            self.events[-1].update(expr=own[0][:200], value=own[1])
-            self.out.append(self.tok.convert_tokens_to_ids('<|im_end|>'))
-            self.done('stop')
+            # model's own spelling of it, chosen by software (counted apart). The routing mode's write (route (b)), at the answer close
+            self.write_final('{' + own[1] + '}$.', 'verified close', expr=own[0], value=own[1], sub='model_verified_value', via='cue')
             return
-        if exact is not None:
+        if exact is not None and self.final_write_ok('exact answer', exact[0], spelled(exact[1])):
             # --exact-answer: the question states one computation, so the value after the cue is software's (2783#0: the cue cut `Let's
-            # provide the fraction` and the model wrote `{0}`). Spelled with `{` here; the cue itself still ends before it (0e14ca1)
+            # provide the fraction` and the model wrote `{0}`). Spelled with `{` here; the cue itself still ends before it (0e14ca1).
+            # The routing mode's reader and write (route (a)), at the answer close
             value = spelled(exact[1])
-            self.inject('{' + value + '}$.', 'exact answer')
-            self.events[-1].update(via='cue', expr=exact[0][:200], value=value, copied=None)
-            self.out.append(self.tok.convert_tokens_to_ids('<|im_end|>'))
-            self.done('stop')
+            self.write_final('{' + value + '}$.', 'exact answer', expr=exact[0], value=value, sub='software_computation', via='cue',
+                             copied=None)
 
     def question_computation(self):
         """question_read's (expression, exact value) for this row's question, or None; read once per answer."""
@@ -2077,8 +2131,7 @@ class Rollout:
         computation (question_read.read_exact, a rational value) and the model wrote that value itself, else None."""
         if not self.arm.verified_close or not self.row.get('question'):
             return None
-        from tools.igc.question_read import read_exact
-        got = read_exact(self.row['question'])
+        got = self.route_read()
         if got is None or not isinstance(got[1], Fraction):
             return None
         return model_spelling(self.text(), got[1]) and (got[0], model_spelling(self.text(), got[1]))
@@ -2090,8 +2143,7 @@ class Rollout:
         if self._exact == ():
             self._exact = None
             if self.row.get('question'):
-                from tools.igc.question_read import read_exact
-                got = read_exact(self.row['question'])   # a Fraction, or an exactexpr.Value for a surd question (round 9 3480, 9937)
+                got = self.route_read()   # a Fraction, or an exactexpr.Value for a surd question (round 9 3480, 9937)
                 self._exact = got if got is not None and (isinstance(got[1], Fraction) or hasattr(got[1], 'has_pi')) else None
         return self._exact
 
@@ -2104,7 +2156,9 @@ class Rollout:
         question is the computation, its value is the answer (the developer), so any last box whose value is not the exact value gets it,
         integer values included. A box that already holds the exact value, in any spelling read, is left alone. `held` says which it was."""
         exact = self.exact_value()
-        if exact is None:
+        if exact is None or self.arm.system_route:
+            return   # under --system-route a question read exactly is answered at once and a false answer goes back (one act a finding)
+        if not self.final_write_ok('exact answer', exact[0], spelled(exact[1])):
             return
         end = self.out.pop() if self.out and self.out[-1] in self.ids.ends else None
         start = max(self.answer_start(), self.spans[-1][1] if self.spans else 0)
@@ -2123,7 +2177,7 @@ class Rollout:
         held = 'shortening' if isinstance(exact[1], Fraction) and exact[1].denominator != 1 and _shortening(copied, exact[1]) else 'other value'
         del self.out[j:]
         self.inject(tail[:at + 7] + value + tail[inner:], 'exact answer')
-        self.events[-1].update(via='box', held=held, expr=exact[0][:200], value=value, copied=copied[:120])
+        self.events[-1].update(via='box', held=held, expr=exact[0][:200], value=value, copied=copied[:120], sub='software_computation')
         if end is not None:
             self.out.append(end)
 
@@ -3229,7 +3283,8 @@ def main(argv=None):
     r.add_argument('--relation-put', action='store_true', help='under --channel: after `\\equiv` (the residue modulo the one modulus '
                    'named nearby), an arrow, or `is`/`equals`/`gives`/`makes`/`yields`/`becomes` right after an exact expression, a number '
                    'the model writes is software\'s value; a word is left free (soft plan, tools/igc/relation_put.py)')
-    r.add_argument('--loop-block', action='store_true', help='under --channel with --execute: at a thinking loop, the loop is cut and '
+    r.add_argument('--loop-block', action='store_true', help='the loop moment of --sandbox-open force alone (merged 2026-11-26: one act, '
+                   'one code path; --sandbox-open force also opens at a loop). Under --channel with --execute: at a thinking loop, the loop is cut and '
                    'the fence of a python block is steered where it began; no words are put with it (the Sandbox, token channel phase 4; '
                    'runs model code: the VM only, the developer decides on its use)')
     r.add_argument('--glued-equals', action='store_true', help='under --channel: the `=` reader is also asked after a token that ends in '
