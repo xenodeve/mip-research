@@ -1,0 +1,824 @@
+{
+ "date": "2026-11-26",
+ "seed": 20261127,
+ "source": "2026-11-26-math-question-ceiling.json",
+ "counts": {
+  "pilot": {
+   "formula": 5,
+   "solve": 5,
+   "enumerate": 5,
+   "needs-modelling": 5
+  },
+  "main": {
+   "formula": 23,
+   "solve": 16,
+   "enumerate": 17,
+   "needs-modelling": 12
+  },
+  "spare": {
+   "needs-modelling": 12
+  }
+ },
+ "rows": [
+  {
+   "id": "stdmath-2751b725",
+   "stage": "pilot",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Intermediate Algebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-5b29870e",
+   "stage": "pilot",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Number Theory",
+   "level": 2
+  },
+  {
+   "id": "stdmath-6c3d09ab",
+   "stage": "pilot",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Algebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-c0364fc6",
+   "stage": "pilot",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-e34bd9c4",
+   "stage": "pilot",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Prealgebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-484ccaf5",
+   "stage": "pilot",
+   "C_kind": "solve",
+   "V": "by-solving",
+   "subject": "Intermediate Algebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-54691fce",
+   "stage": "pilot",
+   "C_kind": "solve",
+   "V": "by-solving",
+   "subject": "Precalculus",
+   "level": 2
+  },
+  {
+   "id": "stdmath-8ee8640f",
+   "stage": "pilot",
+   "C_kind": "solve",
+   "V": "yes",
+   "subject": "Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-9c03abed",
+   "stage": "pilot",
+   "C_kind": "solve",
+   "V": "by-solving",
+   "subject": "Intermediate Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-f615384f",
+   "stage": "pilot",
+   "C_kind": "solve",
+   "V": "yes",
+   "subject": "Precalculus",
+   "level": 2
+  },
+  {
+   "id": "stdmath-3771036e",
+   "stage": "pilot",
+   "C_kind": "enumerate",
+   "V": "yes",
+   "subject": "Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-50760fe7",
+   "stage": "pilot",
+   "C_kind": "enumerate",
+   "V": "by-solving",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-59b33804",
+   "stage": "pilot",
+   "C_kind": "enumerate",
+   "V": "yes",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-667e1a13",
+   "stage": "pilot",
+   "C_kind": "enumerate",
+   "V": "by-solving",
+   "subject": "Prealgebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-b18bba58",
+   "stage": "pilot",
+   "C_kind": "enumerate",
+   "V": "yes",
+   "subject": "Prealgebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-0c9bf35e",
+   "stage": "pilot",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Counting & Probability",
+   "level": 1
+  },
+  {
+   "id": "stdmath-24b6ac40",
+   "stage": "pilot",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Intermediate Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-2cd77149",
+   "stage": "pilot",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Prealgebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-c667b151",
+   "stage": "pilot",
+   "C_kind": "needs-modelling",
+   "V": "yes-after-modelling",
+   "subject": "Algebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-ea88ff69",
+   "stage": "pilot",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Geometry",
+   "level": 2
+  },
+  {
+   "id": "stdmath-1c084e43",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "yes",
+   "subject": "Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-28551dcc",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Number Theory",
+   "level": 4
+  },
+  {
+   "id": "stdmath-34876d45",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Prealgebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-3d356b31",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Prealgebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-4e199d07",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "yes",
+   "subject": "Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-4eb54cd6",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Precalculus",
+   "level": 3
+  },
+  {
+   "id": "stdmath-57d488b1",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Number Theory",
+   "level": 4
+  },
+  {
+   "id": "stdmath-73f279c3",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Algebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-83864f87",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-8b3cece0",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Precalculus",
+   "level": 2
+  },
+  {
+   "id": "stdmath-92652995",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Precalculus",
+   "level": 1
+  },
+  {
+   "id": "stdmath-9ae18bc1",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Counting & Probability",
+   "level": 2
+  },
+  {
+   "id": "stdmath-9fda2e4d",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Intermediate Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-a509f3e3",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Number Theory",
+   "level": 3
+  },
+  {
+   "id": "stdmath-bb96e38a",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Geometry",
+   "level": 3
+  },
+  {
+   "id": "stdmath-c072ee1d",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-c6f83b08",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-ce699925",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Intermediate Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-cf3312d8",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Geometry",
+   "level": 4
+  },
+  {
+   "id": "stdmath-d1c9cde9",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Number Theory",
+   "level": 1
+  },
+  {
+   "id": "stdmath-d43b5b59",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Number Theory",
+   "level": 2
+  },
+  {
+   "id": "stdmath-d7e4655d",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-e623a86d",
+   "stage": "main",
+   "C_kind": "formula",
+   "V": "by-solving",
+   "subject": "Precalculus",
+   "level": 3
+  },
+  {
+   "id": "stdmath-08306232",
+   "stage": "main",
+   "C_kind": "solve",
+   "V": "by-solving",
+   "subject": "Algebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-2107ef23",
+   "stage": "main",
+   "C_kind": "solve",
+   "V": "by-solving",
+   "subject": "Geometry",
+   "level": 4
+  },
+  {
+   "id": "stdmath-38ee35d1",
+   "stage": "main",
+   "C_kind": "solve",
+   "V": "yes",
+   "subject": "Precalculus",
+   "level": 4
+  },
+  {
+   "id": "stdmath-44174d8b",
+   "stage": "main",
+   "C_kind": "solve",
+   "V": "yes",
+   "subject": "Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-5b1d584c",
+   "stage": "main",
+   "C_kind": "solve",
+   "V": "yes",
+   "subject": "Intermediate Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-709caf75",
+   "stage": "main",
+   "C_kind": "solve",
+   "V": "by-solving",
+   "subject": "Intermediate Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-7cc8cf55",
+   "stage": "main",
+   "C_kind": "solve",
+   "V": "by-solving",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-93707a89",
+   "stage": "main",
+   "C_kind": "solve",
+   "V": "by-solving",
+   "subject": "Intermediate Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-9762de06",
+   "stage": "main",
+   "C_kind": "solve",
+   "V": "yes",
+   "subject": "Geometry",
+   "level": 2
+  },
+  {
+   "id": "stdmath-a4a92af3",
+   "stage": "main",
+   "C_kind": "solve",
+   "V": "yes",
+   "subject": "Prealgebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-e684634d",
+   "stage": "main",
+   "C_kind": "solve",
+   "V": "by-solving",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-eb20fcfb",
+   "stage": "main",
+   "C_kind": "solve",
+   "V": "by-solving",
+   "subject": "Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-ecf5fa92",
+   "stage": "main",
+   "C_kind": "solve",
+   "V": "yes",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-fdc8aba1",
+   "stage": "main",
+   "C_kind": "solve",
+   "V": "yes",
+   "subject": "Precalculus",
+   "level": 3
+  },
+  {
+   "id": "stdmath-fdd18857",
+   "stage": "main",
+   "C_kind": "solve",
+   "V": "yes",
+   "subject": "Prealgebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-fee18d5e",
+   "stage": "main",
+   "C_kind": "solve",
+   "V": "yes",
+   "subject": "Intermediate Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-1866ff06",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "yes",
+   "subject": "Number Theory",
+   "level": 3
+  },
+  {
+   "id": "stdmath-3447eebb",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "by-solving",
+   "subject": "Counting & Probability",
+   "level": 3
+  },
+  {
+   "id": "stdmath-3b953669",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "yes",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-4f5c7595",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "by-solving",
+   "subject": "Prealgebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-577259c8",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "by-solving",
+   "subject": "Counting & Probability",
+   "level": 4
+  },
+  {
+   "id": "stdmath-7f218e0d",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "yes",
+   "subject": "Precalculus",
+   "level": 2
+  },
+  {
+   "id": "stdmath-8c8f9625",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "yes",
+   "subject": "Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-92992c0e",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "yes",
+   "subject": "Number Theory",
+   "level": 3
+  },
+  {
+   "id": "stdmath-abac1d7f",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "by-solving",
+   "subject": "Counting & Probability",
+   "level": 4
+  },
+  {
+   "id": "stdmath-ac286982",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "by-solving",
+   "subject": "Prealgebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-bdd43ed0",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "yes",
+   "subject": "Prealgebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-ced521d9",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "yes",
+   "subject": "Intermediate Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-dedb35ff",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "by-solving",
+   "subject": "Counting & Probability",
+   "level": 4
+  },
+  {
+   "id": "stdmath-e670b2f6",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "yes",
+   "subject": "Number Theory",
+   "level": 4
+  },
+  {
+   "id": "stdmath-eb3187c3",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "yes",
+   "subject": "Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-ee1b3a25",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "yes",
+   "subject": "Number Theory",
+   "level": 4
+  },
+  {
+   "id": "stdmath-fbe8ea1d",
+   "stage": "main",
+   "C_kind": "enumerate",
+   "V": "by-solving",
+   "subject": "Number Theory",
+   "level": 3
+  },
+  {
+   "id": "stdmath-0887851f",
+   "stage": "main",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Number Theory",
+   "level": 2
+  },
+  {
+   "id": "stdmath-13543e68",
+   "stage": "main",
+   "C_kind": "needs-modelling",
+   "V": "yes-after-modelling",
+   "subject": "Number Theory",
+   "level": 4
+  },
+  {
+   "id": "stdmath-32d24bfc",
+   "stage": "main",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Counting & Probability",
+   "level": 4
+  },
+  {
+   "id": "stdmath-5c91e363",
+   "stage": "main",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Prealgebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-6f0e66a3",
+   "stage": "main",
+   "C_kind": "needs-modelling",
+   "V": "yes-after-modelling",
+   "subject": "Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-a0041119",
+   "stage": "main",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Intermediate Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-bbdb5370",
+   "stage": "main",
+   "C_kind": "needs-modelling",
+   "V": "no",
+   "subject": "Intermediate Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-ca9cbef0",
+   "stage": "main",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Prealgebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-d03a1b8f",
+   "stage": "main",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Intermediate Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-eb18e22e",
+   "stage": "main",
+   "C_kind": "needs-modelling",
+   "V": "no",
+   "subject": "Intermediate Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-ec7aef67",
+   "stage": "main",
+   "C_kind": "needs-modelling",
+   "V": "yes-after-modelling",
+   "subject": "Prealgebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-f847551c",
+   "stage": "main",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Prealgebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-1d73c9bd",
+   "stage": "spare",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Prealgebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-1e59b8ca",
+   "stage": "spare",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-4c8fff51",
+   "stage": "spare",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Precalculus",
+   "level": 4
+  },
+  {
+   "id": "stdmath-550b1a4c",
+   "stage": "spare",
+   "C_kind": "needs-modelling",
+   "V": "no",
+   "subject": "Intermediate Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-7739b7c4",
+   "stage": "spare",
+   "C_kind": "needs-modelling",
+   "V": "no",
+   "subject": "Precalculus",
+   "level": 4
+  },
+  {
+   "id": "stdmath-897bfae7",
+   "stage": "spare",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Counting & Probability",
+   "level": 2
+  },
+  {
+   "id": "stdmath-a89fbb80",
+   "stage": "spare",
+   "C_kind": "needs-modelling",
+   "V": "yes-after-modelling",
+   "subject": "Geometry",
+   "level": 4
+  },
+  {
+   "id": "stdmath-b4bdce0b",
+   "stage": "spare",
+   "C_kind": "needs-modelling",
+   "V": "yes-after-modelling",
+   "subject": "Algebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-d2abc396",
+   "stage": "spare",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Geometry",
+   "level": 3
+  },
+  {
+   "id": "stdmath-e2d31804",
+   "stage": "spare",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Precalculus",
+   "level": 3
+  },
+  {
+   "id": "stdmath-ee7c7225",
+   "stage": "spare",
+   "C_kind": "needs-modelling",
+   "V": "yes-after-modelling",
+   "subject": "Prealgebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-ef6d4984",
+   "stage": "spare",
+   "C_kind": "needs-modelling",
+   "V": "by-solving-after-modelling",
+   "subject": "Precalculus",
+   "level": 4
+  }
+ ]
+}

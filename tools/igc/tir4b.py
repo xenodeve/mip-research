@@ -52,6 +52,18 @@ PYTHON_TOOL = dict(type='function', function=dict(
     name='python', description='Runs Python 3 code in a sandbox and returns what it prints. Use it to compute, check or search instead of '
                                'working numbers out by hand. Print every value you need.',
     parameters=dict(type='object', properties=dict(code=dict(type='string', description='The program to run.')), required=['code'])))
+# --sandbox-available (2026-11-26; the developer's agreed direction, proposed, adopted as a rule only after the measurement it serves:
+# docs/plans/2026-11-26-reasoning-guidance-lines.md): the Sandbox is made available and nothing more. The model is told the tool exists
+# and how it is called; nothing says when to use it, which question needs it, or what to compute. PYTHON_TOOL above adds "Use it to
+# compute, check or search instead of working numbers out by hand", which is advice on when to use it, so the availability arm uses
+# this description instead. A block forced open with a sentence (--force-after), a hint (--hint-calc, --loop-hint, --verify-gate), a
+# fence steered (--loop-block) and a close after a run (--close-fit, --close-repeat) are acts or hints, refused with it.
+PYTHON_TOOL_PLAIN = dict(type='function', function=dict(
+    name='python', description='Runs Python 3 code in a sandbox and returns what it prints.',
+    parameters=dict(type='object', properties=dict(code=dict(type='string', description='The program to run.')), required=['code'])))
+AVAILABLE_FENCE = ('A Python 3 sandbox is available. A block written as ```python ... ``` is run when the block is closed, and what '
+                   'it prints is shown after it.')
+AVAILABLE_REFUSED = ('force_after', 'hint_calc', 'loop_hint', 'loop_block', 'verify_gate', 'close_fit', 'close_repeat')
 TOOL_TURN = '<|im_end|>\n<|im_start|>user\n<tool_response>\n{}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n'
 NO_CODE = '[no code parameter: call python with <parameter=code>]'
 _CODE = re.compile(r'<parameter=code>\n?(.*?)\n?</parameter>', re.S)
@@ -2694,7 +2706,37 @@ def install_seal(llm, args):
     return count
 
 
+def sandbox_available(args):
+    """--sandbox-available fence|tool: the Sandbox made available, never forced, with no hint sentence (see AVAILABLE_FENCE). Sets
+    args in place and returns them: `fence` puts AVAILABLE_FENCE as the system turn and needs --execute (a ```python block the model
+    writes in its thinking runs and its output comes back as an output block); `tool` offers PYTHON_TOOL_PLAIN in Qwen3.5's own tool
+    format (--native-tool, the template's own call instructions; the reply comes back as a <tool_response> turn). Off (None): args
+    unchanged. Refused with any flag of AVAILABLE_REFUSED and with --system (the system turn is the availability's alone)."""
+    mode = getattr(args, 'sandbox_available', None)
+    if not mode:
+        return args
+    if mode not in ('fence', 'tool'):
+        raise SystemExit(f'--sandbox-available {mode!r}: fence or tool')
+    on = [f'--{k.replace("_", "-")}' for k in AVAILABLE_REFUSED if getattr(args, k, None)]
+    if on:
+        raise SystemExit(f'--sandbox-available makes the Sandbox available and nothing more: not with {", ".join(on)} '
+                         '(a forced block, a hint, a steered fence or a close after a run)')
+    if getattr(args, 'system', ''):
+        raise SystemExit('--sandbox-available writes the system turn itself: not with --system')
+    if mode == 'fence':
+        if getattr(args, 'native_tool', False):
+            raise SystemExit('--sandbox-available fence offers the ```python fence: not with --native-tool (use --sandbox-available tool)')
+        if not getattr(args, 'execute', False):
+            raise SystemExit('--sandbox-available fence says a block runs: it needs --execute (on a VM, or --box on this PC)')
+        args.system = AVAILABLE_FENCE
+    else:
+        args.native_tool = True
+        args.python_tool = PYTHON_TOOL_PLAIN
+    return args
+
+
 def run(args):
+    sandbox_available(args)
     if getattr(args, 'channel', False) and args.whole_hint:
         raise SystemExit('--channel with --whole-hint: the hint waits for a text put to clear it, which the channel never makes, so every '
                          'steered value after it would become the question\'s value')
@@ -2766,7 +2808,8 @@ def run(args):
         # As text, then encoded: transformers 5 returns a dict from tokenize=True, and list() of it gave the keys as the prompt.
         system = [{'role': 'system', 'content': args.system}] if args.system else []
         text = tok.apply_chat_template(system + [{'role': 'user', 'content': prompt_text(row)}], tokenize=False, add_generation_prompt=True,
-                                       enable_thinking=not args.no_think, tools=[PYTHON_TOOL] if args.native_tool else None)
+                                       enable_thinking=not args.no_think,
+                                       tools=[getattr(args, 'python_tool', None) or PYTHON_TOOL] if args.native_tool else None)
         prompt = tok.encode(text, add_special_tokens=False)
         opened = text.rstrip().endswith('</think>') if args.no_think else text.rstrip().endswith('<think>')
         if not opened or not all(isinstance(t, int) for t in prompt):
@@ -3115,6 +3158,11 @@ def main(argv=None):
                         "rule's `right`, which is not changed; report.json gains the counts. Off by default")
     r.add_argument('--greedy', action='store_true', help='temperature 0, for a protocol that publishes greedy numbers (Qwenputer)')
     r.add_argument('--system', default='', help='a system turn before the question (with --native-tool it follows the tool list)')
+    r.add_argument('--sandbox-available', default=None, choices=('fence', 'tool'),
+                   help='the Sandbox made available, never forced, no hint: `tool` offers python in Qwen3.5\'s tool format with a '
+                        'one-sentence description; `fence` says in the system turn that a ```python block runs (needs --execute). Off by '
+                        'default; refused with --force-after, --hint-calc, --loop-hint, --loop-block, --verify-gate, --close-fit, '
+                        '--close-repeat and --system (docs/plans/2026-11-26-reasoning-guidance-lines.md)')
     r.add_argument('--ids', action='store_true')
     r.add_argument('--memory', type=float, default=0.9)
     r.add_argument('--live', type=int, default=256)
