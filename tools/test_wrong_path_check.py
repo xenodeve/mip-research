@@ -32,6 +32,14 @@ def push(st, text):
     return found
 
 
+def applied(st):
+    """The driver applied the reader's act (its cut rebuilds the stream): the review of 2026-11-26, R12, a reader's state changes only
+    when its act is applied."""
+    toks = list(st.tokens)
+    st.open([])
+    st.open(toks)
+
+
 class Opener(unittest.TestCase):
     def test_accepted(self):
         for line, want in (('Let me check: $2(1) + 3 = 5$.', 'Let me check:'), ('Let me verify this.', 'Let me verify'),
@@ -73,8 +81,10 @@ class Check(unittest.TestCase):
         st = self._stream(r)
         first = push(st, 'So $x = 3$.\n')
         self.assertEqual(first[0].detail['steer'][1], 'wrong path (check)')
+        applied(st)
         again = push(st, 'So $x = 3$.\n')
         self.assertEqual(again[0].detail['steer'][:2], ('', 'wrong path (silent)'))
+        applied(st)
         self.assertEqual(push(st, 'So $x = 3$.\n'), [])   # then left to the model, counted
         self.assertEqual(st.detectors[0].reader_counts['declined: the same false value again after an act'], 1)
 

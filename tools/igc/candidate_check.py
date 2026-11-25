@@ -1362,7 +1362,8 @@ _APPROX = re.compile(r'(?i)\\approx|≈|\bapprox\w*|\babout\b|\broughly\b')
 # R10, R11 (the review of 2026-11-26): a hypothesis on the lines before, in any form (a supposition, a test, a guess, a counterfactual
 # `were`), and a value reported, recalled or refused anywhere on the line (`claims`, `earlier`, `but`, `never`): not a candidate.
 _HYP_PRIOR = re.compile(r"(?i)\b(?:if|suppose|supposing|assume|assuming|maybe|perhaps|what if|let's say|say|imagine|instead|typo|"
-                        r"meant|in that case|in this case|try|trying|test|testing|guess|guessing|were)\b")
+                        r"meant|in that case|in this case|test|testing|guess|guessing|were)\b")   # `try` alone is too common
+                                                                                              # (`So try more.`) to mark one
 _REPORTED = re.compile(r"(?i)\b(?:claims?|claimed|says|said|thinks|thought|according|suggests?|suggested|earlier|previously|"
                        r"before|never|but|however|although)\b")
 
