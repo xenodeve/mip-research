@@ -1478,20 +1478,19 @@ class ExactAnswer(unittest.TestCase):
         play(r, 'x</think>\n\nRoughly $\\boxed{-1.9886}$, exactly $\\boxed{-73388/36903}$.<|im_end|>', Kernel([]))
         self.assertEqual(self.acts(r), [])
 
-    def test_a_surd_question_is_not_written_when_the_second_evaluator_cannot_read_it(self):
-        # round 9 dm_simplify_surd-3480#1: a loop on the parentheses, closed, and `\boxed{2633616 - 103680\sqrt{3}}`. Since 2026-11-26
-        # every value software writes into a final answer goes through the second evaluator, which does not read a surd: not written
-        # (the withdrawn-items review; before, the box was rewritten to 884016 - 103680\sqrt{3})
+    def test_a_surd_question_is_written_once_the_second_evaluator_reads_it(self):
+        # round 9 dm_simplify_surd-3480#1: a loop on the parentheses, closed, and `\boxed{2633616 - 103680\sqrt{3}}`. Every value software
+        # writes into a final answer goes through the second evaluator (2026-11-26); it reads surds exactly since 2026-11-26 (before:
+        # `sqrt(...)` was not read and nothing was written), agrees, and the box gets the exact value
         q = 'Simplify (6*(-3*(3 + (sqrt(108) + sqrt(108) + -2*sqrt(108) + sqrt(108))*-5 + 4) + 5))**2.'
         gold = '-103680*sqrt(3) + 884016'
         r = self.answered(self.arm(q, gold), '2633616 - 103680\\sqrt{3}')
+        act, = self.acts(r)
+        self.assertEqual(act['value'], '884016 - 103680\\sqrt{3}')
+        self.assertEqual([e for e in r.events if e['kind'] == 'two evaluators refused'], [])
+        q = 'Simplify sqrt(2 + sqrt(2))*2.'   # a root of a root that does not denest: not read, not written
+        r = self.answered(self.arm(q, '2*sqrt(sqrt(2) + 2)'), '3')
         self.assertEqual(self.acts(r), [])
-        refused = [e for e in r.events if e['kind'] == 'two evaluators refused']
-        self.assertEqual((refused[0]['by'], refused[0]['verdict']), ('exact answer', 'not read'))
-        r = self.arm(q, gold, answer_close=True)   # nor after the cue
-        r.take(TOK.encode('x</think>'))
-        r.take(TOK.encode('\n\nso ' + 'ab' * 600))
-        self.assertNotIn('884016 - 103680\\sqrt{3}', r.text())
 
     def test_the_final_write_needs_the_second_evaluator_to_agree(self):
         q = 'What is 20*(-8)/(-60)*329?'
