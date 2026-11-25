@@ -1025,6 +1025,7 @@ class Rollout:
         self.reseed = 0    # added to the request seed after a rewind, so the resampled text is not the same draw again
         self.steer_queue = []   # --channel: plans the driver hands the channel, steered at the next request's first sample (take_pending)
         self.close_after_quote = False   # --channel: a loop close waits one line for the question quote steered before it
+        self.queued_line = None   # --channel: that line (text, kind, its act event, where the events stood), checked when it comes back
         if arm.question_line and row.get('question') and not arm.channel:   # under the channel the planner steers it (at_start)
             from tools.igc.question_read import read_exact
             got = read_exact(row['question'])
@@ -1217,6 +1218,9 @@ class Rollout:
             return False
         if self.close_after_quote:   # --channel: the quote's one line is written (or the model went elsewhere): the close it waited for
             self.close_after_quote = False
+            line, self.queued_line = self.queued_line, None
+            if line is not None and not self.queued_line_written(line, new):
+                return False   # not applied: the model's own text in its place is cut and the plain close is put (queued_line_lost)
             if last != self.ids.think_close and last not in self.ids.ends:   # the model's own close or end stands: handled below
                 self.inject(LOOP_CLOSE, 'loop close')   # as the text arm writes it after its quote
                 self.phase = 'answer'
@@ -1736,6 +1740,7 @@ class Rollout:
                 self.inject(lead, 'line end')
             self.steer_queue.append((QUOTE.format(expr=q[0]), 'question quote', q[0], q[0]))
             self.close_after_quote = True
+            self.queued_line = (self.steer_queue[-1], None, len(self.events))
             return True
         self.inject(lead + QUOTE.format(expr=q[0]), 'question quote')
         self.events[-1].update(at_loop=True)
@@ -1765,7 +1770,66 @@ class Rollout:
         self.events.append(dict(kind='closing line', expr=expr[:200], value=value, at=len(self.out), model_tokens=self.model_tokens(),
                                 **(dict(cut_tokens=cut) if cut else {})))
         self.close_after_quote = True
+        self.queued_line = (self.steer_queue[-1], self.events[-1], len(self.events))
         return True
+
+    def queued_line_written(self, line, new):
+        """The reply after a queued line (--closing-line, a question quote at a loop): True when its text is what the request wrote,
+        whether the channel steered it or the model wrote the same (the text is the line either way); the line's act event, and the
+        channel's `steered value` event of it, are marked `applied`. False: not applied, handled by queued_line_lost."""
+        item, act, since = line
+        text, kind = item[0], item[1]
+        written = self.tok.decode(new).strip() == text.strip()
+        steer = next((e for e in self.events[since:] if e.get('kind') == 'steered value' and e.get('what') == kind), None)
+        if written:
+            for e in (act, steer):
+                if e is not None:
+                    e['applied'] = True
+            self.count(kind, 'applied')
+            return True
+        self.queued_line_lost(item, act, steer, new)
+        return False
+
+    def queued_line_lost(self, item, act, steer, new):
+        """A queued line that did not come back as its text (2026-11-25, the L4 look at I6: the shim's 50 ms wait ran out at the
+        request after the close and the model wrote its own line, 2 of 7 closing lines). Nothing is written in its place as text (MIP
+        steers, it does not insert) and it is not asked again: the model's text of that request is cut and the close is the plain one,
+        the close the arm makes without the line, so the answer goes on as the measured baseline does. A retry would add a request
+        whose seq 0 waits on the same service that was just late, and its line would land after a cut the model never saw. The act
+        and the steered-value event are marked `applied: False` with the reason, and answer_class does not count the value."""
+        text, kind = item[0], item[1]
+        if item in self.steer_queue:   # never asked for (no request reached its seq 0): it must not be steered at a later request
+            self.steer_queue.remove(item)
+        if steer is None:
+            why = 'no plan: the service made none at the next request'
+        elif steer.get('refused'):
+            why = 'refused'
+        elif steer.get('withheld'):
+            why = 'withheld'
+        elif steer.get('declined'):
+            why = 'declined'
+        elif steer.get('dropped') and steer.get('dropped_node', 0) == 0 and not steer.get('soft'):
+            why = 'no plan in time: the request\'s first sample went on without it (the shim\'s wait ran out)'
+        elif steer.get('dropped'):
+            why = 'dropped: the text left the plan'
+        else:
+            why = 'not finished when the reply came'
+        for e in (act, steer):
+            if e is not None:
+                e['applied'] = False
+                e['not_applied'] = why
+        self.count(kind, 'not applied: ' + why.split(':')[0])
+        dropped = len(new)
+        if dropped:
+            del self.out[-dropped:]
+            self.spans = [[a, min(b, len(self.out)), k] for a, b, k in self.spans if a < len(self.out)]
+            if self.phase == 'think':
+                self.thought = max(0, self.thought - dropped)
+            self.early_dropped += dropped
+        self.events.append(dict(kind='queued line not applied', what=kind, why=why, cut_tokens=dropped, at=len(self.out),
+                                model_tokens=self.model_tokens()))
+        self.inject(LOOP_CLOSE, 'loop close')   # the plain close, as the arm without the line closes
+        self.phase = 'answer'
 
     def take_pending(self):
         """--channel: the next plan the driver handed the channel, (text, kind, expr, value), or None."""
@@ -2198,6 +2262,7 @@ class Rollout:
                    inline_values=sum(e['kind'] == 'inline value' for e in self.events), loop_nudges=self.loop_nudges, echo_skips=self.echo_skips,
                    joins_held=self.joins_held, early_cycles=self.early_cycles, shape_loops=self.shape_loops, cover_loops=self.cover_loops,
                    detect=self.dcount, first_run_at=runs[0]['model_tokens'] if runs else None, tool_seconds=round(sum(e['seconds'] for e in runs), 3))
+        mark_applied(self.events)
         rec['answer_class'] = classify_answer(rec)
         return rec
 
@@ -2326,6 +2391,33 @@ def prompt_text(row):
     from tools.igc.standard_rows import plain_prompt
     text = row.get('question') or plain_prompt(row)
     return text + MATH_TAIL if row['suite'] == 'stdmath' else text
+
+
+def mark_applied(events):
+    """Each act that handed the channel a line to steer at the next request (a closing line, a tracker's fact) says whether the line
+    was applied: the first `steered value` event of its kind after it, finished (`done`), is applied; otherwise not, with the
+    reason. An act the driver already marked (queued_line_written / queued_line_lost) is kept as it is."""
+    for i, e in enumerate(events):
+        if 'applied' in e:
+            continue
+        if e.get('kind') == 'closing line':
+            what, expr = 'closing line', None
+        elif e.get('kind') == 'stream action' and (e.get('info') or {}).get('fact'):
+            what, expr = 'tracker fact', str(e['info'].get('n'))
+        else:
+            continue
+        steer = next((x for x in events[i + 1:] if x.get('kind') == 'steered value' and x.get('what') == what
+                      and (expr is None or x.get('expr') == expr)), None)
+        if steer is not None and steer.get('done') and steer.get('applied') is not False:
+            e['applied'] = True
+            continue
+        e['applied'] = False
+        e['not_applied'] = ('no plan: the service made none' if steer is None else
+                            'no plan in time' if steer.get('dropped') and steer.get('dropped_node', 0) == 0 and not steer.get('soft') else
+                            'dropped' if steer.get('dropped') else 'refused' if steer.get('refused') else
+                            'withheld' if steer.get('withheld') else 'declined' if steer.get('declined') else 'not finished')
+        if steer is not None:
+            steer['applied'] = False
 
 
 def seed_of(seed, row_id, sample):

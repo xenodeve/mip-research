@@ -58,7 +58,8 @@ class ClosingLineAtTheLoopClose(unittest.TestCase):
         self.assertEqual(kinds(r), ['closing line', 'loop close'])
         e = r.events[0]
         self.assertEqual((e['expr'], e['value'], e['at']), ('2*240', '480', len(TOK.encode(LOOPING))))
-        self.assertEqual(r.dcount['closing line'], {'held': 1})
+        self.assertEqual(r.dcount['closing line'], {'held': 1, 'applied': 1})
+        self.assertIs(e['applied'], True)
 
     def test_a_line_end_first_when_the_text_is_mid_line(self):
         r = roll()
@@ -167,6 +168,84 @@ class ThroughTheChannel(unittest.TestCase):
             dict(kind='closing line', expr='2*240', value='480'),
             dict(kind='steered value', what='closing line', expr='2*240', value='480', done=False, dropped=True)])
         self.assertEqual(classify_answer(rec), MODEL_OWN)
+
+
+class NotApplied(unittest.TestCase):
+    """2026-11-25, the L4 look at I6: at 8 answers in flight the shim's 50 ms wait for the seq 0 plan ran out on 2 of 7 closing lines;
+    the model wrote its own line, and the `closing line` event was still recorded as if the line were there. Now the reply is read:
+    a line that did not come back as its text is cut and the plain close follows, and every record says it was not applied."""
+
+    def _lost(self, steer=None, written='Wait, 2*240 is 480?\n'):
+        r = roll()
+        r.take(TOK.encode(LOOPING))
+        r.on_loop()
+        item = r.take_pending() if steer is not None else None   # the service asked for it (seq 0), or never did
+        if steer is not None:
+            r.events.append(dict(kind='steered value', what='closing line', expr='2*240', value='480', done=False, **steer))
+        r.take(TOK.encode(written))
+        return r, item
+
+    def test_no_plan_in_time_cuts_the_model_s_line_and_closes_plainly(self):
+        r, _ = self._lost(steer=dict(dropped=True, dropped_node=0))
+        self.assertEqual(r.phase, 'answer')
+        self.assertTrue(r.text().endswith(LOOPING + '\n</think>\n\n'), r.text()[-60:])   # the model's own line is gone
+        self.assertNotIn('Wait, 2*240', r.text())
+        act = next(e for e in r.events if e['kind'] == 'closing line')
+        steer = next(e for e in r.events if e['kind'] == 'steered value')
+        self.assertIs(act['applied'], False)
+        self.assertIs(steer['applied'], False)
+        self.assertTrue(act['not_applied'].startswith('no plan in time'))
+        lost = next(e for e in r.events if e['kind'] == 'queued line not applied')
+        self.assertEqual((lost['what'], lost['cut_tokens']), ('closing line', len(TOK.encode('Wait, 2*240 is 480?\n'))))
+        self.assertEqual(r.dcount['closing line'], {'held': 1, 'not applied: no plan in time': 1})
+        self.assertEqual(r.text().count('</think>'), 1)
+
+    def test_never_asked_for_leaves_nothing_queued(self):
+        r, _ = self._lost(steer=None)
+        self.assertEqual(r.steer_queue, [])   # it must not be steered at a later request
+        act = next(e for e in r.events if e['kind'] == 'closing line')
+        self.assertTrue(act['not_applied'].startswith('no plan: the service made none'))
+
+    def test_the_model_closing_itself_instead_is_closed_once(self):
+        r, _ = self._lost(steer=dict(dropped=True, dropped_node=0), written='Fine.\n</think>')
+        self.assertEqual(r.text().count('</think>'), 1)
+        self.assertNotIn('Fine.', r.text())
+
+    def test_the_same_text_written_without_the_plan_counts_as_applied(self):
+        r, _ = self._lost(steer=dict(dropped=False), written=LINE)   # the text is the line, whoever chose its tokens
+        self.assertIs(next(e for e in r.events if e['kind'] == 'closing line')['applied'], True)
+
+    def test_answer_class_does_not_count_a_line_not_applied(self):
+        r, _ = self._lost(steer=dict(dropped=True, dropped_node=0))
+        r.take(TOK.encode('So \\boxed{480}<|im_end|>'))
+        self.assertEqual(classify_answer(dict(text=r.text(), events=r.events)), MODEL_OWN)
+        rec = dict(text='x\n</think>\n\n\\boxed{480}', events=[   # the timeout case as a record carries it
+            dict(kind='closing line', expr='2*240', value='480', applied=False, not_applied='no plan in time'),
+            dict(kind='steered value', what='closing line', expr='2*240', value='480', done=False, applied=False)])
+        self.assertEqual(classify_answer(rec), MODEL_OWN)
+
+    def test_mark_applied_on_records(self):
+        ev = [dict(kind='closing line', expr='2*240', value='480'),
+              dict(kind='steered value', what='closing line', expr='2*240', value='480', done=True),
+              dict(kind='stream action', by='algorithm_track', info=dict(n=91, fact='$91 = 7 \\times 13$.')),
+              dict(kind='steered value', what='tracker fact', expr='91', value='$91 = 7 \\times 13$.', done=False, dropped=True,
+                   dropped_node=0)]
+        tir4b.mark_applied(ev)
+        self.assertIs(ev[0]['applied'], True)
+        self.assertEqual((ev[2]['applied'], ev[2]['not_applied'], ev[3]['applied']), (False, 'no plan in time', False))
+
+    def test_the_report_counts_lines_planned_applied_and_not(self):
+        from tools.igc.detect_report import run_report
+        recs = [dict(events=[dict(kind='closing line', applied=True)]),
+                dict(events=[dict(kind='closing line', applied=False, not_applied='no plan in time: the request\'s first sample'),
+                             dict(kind='steered value', what='closing line', done=False, dropped=True)]),
+                dict(events=[dict(kind='closing line refused', why='no fixed computation')])]
+        row = run_report(tir4b.Arm(channel=True, loop_close=True, closing_line=True), recs)['closing line (--closing-line)']
+        self.assertEqual((row['status'], row['lines planned'], row['lines applied'], row['lines not applied: no plan in time']),
+                         ('on', 2, 1, 1))
+        self.assertEqual(row['refused (no fixed computation, or two readings disagree)'], 1)
+        off = run_report(tir4b.Arm(channel=True), [])['closing line (--closing-line)']
+        self.assertEqual(off['status'], 'off: not set in this arm')
 
 
 if __name__ == '__main__':

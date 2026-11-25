@@ -48,6 +48,8 @@ def _active_thinking_values(events):
             continue
         if e.get('dropped') or e.get('withheld') or e.get('refused') or e.get('declined'):
             continue
+        if e.get('applied') is False:   # a queued line the shim never applied (no plan in time, 2026-11-25): not software's value
+            continue
         val = e.get('value')
         if isinstance(val, str) and val.strip():
             yield val.strip()
