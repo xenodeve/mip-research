@@ -181,6 +181,48 @@ plan's continuations in all. **PC dry run** (`scripts/pc/fork_bank_dry_run.py`, 
 arm wrote its records (21, 21, 2, 2, 2), the act on every treated prefix and none in `base`, no failure; it measures nothing (the fake
 replays stored text from its start).
 
+## The system route (the developer, 2026-11-26: "what software can do at once, software does")
+
+Who writes the final answer is no longer a restriction (AGENTS.md). `--system-route` (off by default; needs `--channel --stream-detect`,
+`tools/igc/tir4b.py`, tests `tools/test_system_route.py`) routes each question:
+
+- **(a) answered at once.** A question `question_read.read_exact` reads as one fixed computation, which the candidate checker reads
+  the same way (`read_question` gives the fixed route with the same expression: no notation with two readings, the two evaluators
+  agree, no word that may change what is asked), gets `</think>` and `The final answer is $\boxed{v}$.` before any token of thinking
+  (class: written by software, `software_computation`). Generated cases (sympy the oracle): 60 computations x 8 request wordings fixed
+  before the test (`What is e?`, `e = ?`, `Calculate e.`, `Can you calculate e for me?`, `Evaluate e.`, `Compute e, please.`, `What do you
+  get when you compute e?`, `Work out e.`): 480 answered, 480 values equal to the oracle, 0 wrong. 9 wordings that change what is asked
+  or carry two readings (`Round 7/3 to the nearest integer.`, `What is the remainder when 17 is divided by 5?`, `Is 17*3 - 2 prime?`,
+  `What is twice the result of 3*4?`, `What is 6/2(1+2)?`, a word problem, `... in decimal form?`, ...): none answered.
+- **(b) a verified value written.** When B's reader finds a stated candidate checked true against the question and certified the
+  whole answer, the thinking closes and the box holds the value as the model wrote it (`verified close`, class written by software,
+  `model_verified_value`). Never on a candidate true but not certified whole; never on a check against the model's own setup (the
+  checker reads only the question).
+- **(c) a false answer sent back.** When the final answer the model wrote is proved false by the checker (never on unknown), the answer
+  is discarded, the text goes back to before `</think>`, and the fact line is put in the thinking (`answer returned`, no value); at most
+  `ROUTE_RETURNS = 2` times (the stack's `--answer-rewind 2` bound, a cost bound fixed before any data), then the answer stands.
+- `answer_class`: `written_sub` gives `software_computation` or `model_verified_value`; `summarize_system` gives the system's total
+  (report.json `system`), the classes kept as a diagnostic.
+
+**Reach on the stored answers** (`results/token-channel/candidate-reach.txt`, section iv; development rows, every source apart; a
+replay shows where an act lands, never a gain):
+
+| Source | (a) answers / questions / families | tokens the stored answers spent there | (a) values vs gold (sympy) | (b) alone: answers / questions | (c) alone: answers / questions |
+|---|---|---|---|---|---|
+| token-channel (PC layer) | 100 / 16 / 4 (84 right, 16 wrong before) | 1,679,688 | 100 equal | 26 / 10 (5 wrong before) | 7 / 5 (facts confirmed 7) |
+| frozen10 (Colab L4) | 96 / 48 / 4 (90 right, 6 wrong) | 904,981 | 96 equal | 45 / 31 (3 wrong) | 2 / 2 (2) |
+| stage3 forks | 60 / 7 / 3 (37 right, 23 wrong) | 1,345,633 | 60 equal | 12 / 2 (8 wrong) | 12 / 4 (12) |
+| first L4 smoke | 10 / 6 / 3 | 111,707 | 10 equal | 5 / 4 | 0 |
+| second L4 session | 11 / 6 / 3 | 107,339 | 11 equal | 2 / 1 | 0 |
+
+Within the system mode, (b) and (c) land on none of these rows: every question they reach here is a fixed computation (a) answers
+first. Their reach is on questions with conditions (the census and the held-out set), where no stored answer exists yet. The tokens
+of (b) alone are estimated by the share of characters after the verified line (token-channel 160,892, frozen10 319,180).
+
+**Fork plan, extended:** B's bank has three arms, the verified value written (`write`, `--system-route` (b): no tokens), the close
+only (`treat`) and nothing (`base`), 21 prefixes x 4 samples each; `scripts/colab/run_fork_bank_1126.sh` runs them; the PC dry run
+wrote all 21 `write` records, each with its `verified close`.
+
 ## Fork-test plan as first drafted (superseded by the bank above)
 
 Built from development rows only; every act's value and fact checked again by sympy before the run (done in the reach replay).
@@ -303,6 +345,20 @@ integration gate บน PC จึงไม่รัน A (เหมือน `--
 3. **A:** ยังไม่มี fork test จนกว่าจะบันทึกสัญญาณ 7 และบล็อกรันบน VM
 token หลังจุดตัด: B base มัธยฐาน 6,887 สูงสุด 38,031; B treat มัธยฐาน 986 สูงสุด 5,356; C มัธยฐาน 9,359 สูงสุด 9,735; รวมประมาณ 1.12M token
 dry run บน PC กับ fake server ผ่านทุกแขน (ไม่ได้วัดอะไร: fake เล่นข้อความที่เก็บไว้ซ้ำจากต้น)
+
+### เส้นทางของระบบ (ผู้พัฒนา 2026-11-26: "สิ่งที่ software ทำได้ทันที software ทำ")
+
+ใครเขียนคำตอบสุดท้ายไม่เป็นข้อจำกัดอีกต่อไป `--system-route` (ปิดเป็นค่าเริ่มต้น ต้องใช้ `--channel --stream-detect`):
+(a) คำถามที่ `read_exact` อ่านเป็นการคำนวณตายตัวหนึ่งเดียว และตัวตรวจอ่านแบบเดียวกัน ได้คำตอบทันทีโดยไม่มีช่วงคิด (written by software,
+`software_computation`); กรณีที่สร้างขึ้น 60 การคำนวณ x 8 รูปคำขอ ตอบ 480 ค่าเท่ากับ oracle ทั้ง 480 ผิด 0; รูปคำที่เปลี่ยนสิ่งที่ถาม
+หรืออ่านได้สองแบบ 9 แบบ ไม่ตอบเลย (b) ค่าที่เสนอที่ตรวจแล้วจริงและครบ ปิดช่วงคิดและเขียนค่าตามที่ model เขียนลงใน box (`model_verified_value`)
+ไม่ทำเมื่อจริงแต่ไม่รับรองครบ ไม่ทำบนการตรวจเทียบการตั้งของ model เอง (c) คำตอบสุดท้ายที่พิสูจน์ว่าเท็จถูกทิ้ง ข้อความกลับไปก่อน `</think>` พร้อมบรรทัด
+ข้อเท็จจริง ไม่เกิน `ROUTE_RETURNS = 2` ครั้ง แล้วคำตอบคงอยู่ `answer_class` แยก written by software เป็น `software_computation` และ
+`model_verified_value` และ report.json มี `system` (ผลรวมของระบบ) คลาสยังคงเป็นเครื่องวินิจฉัย
+
+**ขอบเขตบนคำตอบที่เก็บไว้** (replay บอกที่ที่การกระทำตก ไม่ใช่ผลได้): (a) token-channel 100 คำตอบ / 16 คำถาม / 4 ตระกูล (token ที่ใช้ 1,679,688)
+frozen10 96 / 48 / 4 (904,981) ค่าเท่ากับ gold ด้วย sympy ทุกค่า; ภายในโหมดระบบ (b) และ (c) ไม่ตกบนแถวเหล่านี้เลย เพราะทุกคำถามที่เข้าถึงเป็น
+การคำนวณตายตัวที่ (a) ตอบก่อน **แผน fork ขยาย:** bank ของ B มีสามแขน write (ไม่มี token), treat (ปิดอย่างเดียว), base แต่ละแขน 21 prefix x 4
 
 ### แผน fork test เดิม (T11, ก่อนรอบสอง, แทนที่ด้วยด้านบน)
 
