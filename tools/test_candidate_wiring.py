@@ -327,5 +327,35 @@ class ServiceEndToEnd(unittest.TestCase):
         tir4b.mark_applied(r.events + [dict(kind='steered value', what='wrong path (fact)', done=True)])
 
 
+class ForkBank(unittest.TestCase):
+    """The fork bank's arms (tools/igc/fork_probe.py, kinds verified_close and wrong_path): each act once at the cut, none in base."""
+
+    def _row(self, kind, text, act):
+        return dict(id='q#0', suite='arith', question=FIXED, answer='2632/3', prompt_ids=list(PROMPT), prefix_ids=TOK.encode(text),
+                    prefix_spans=[], arm_kw=dict(inline_calc=True, inline_plain=True, channel=True, closed_equation=True),
+                    fork_kind=kind, act=act)
+
+    def test_b_treat_closes_and_base_thinks_on(self):
+        from tools.igc import fork_probe
+        row = self._row('verified_close', 'So the answer is 2632/3.\n', dict(value='2632/3', route='fixed'))
+        t = fork_probe.build_rollout(row, 0, 1, 'treat', 'verified_close', IDS, TOK)
+        self.assertEqual((t.phase, t.text()), ('answer', 'So the answer is 2632/3.\n</think>\n\n'))
+        self.assertEqual([e['kind'] for e in t.events], ['verified candidate close'])
+        self.assertFalse(t.arm.channel)
+        b = fork_probe.build_rollout(row, 0, 1, 'base', 'verified_close', IDS, TOK)
+        self.assertEqual((b.phase, b.events), ('think', []))
+
+    def test_c_fact_and_reason_put_the_line_at_the_cut(self):
+        from tools.igc import fork_probe
+        fact = '$604023$ and $21 \\times 86289 = 1812069$, and $604023 \\neq 1812069$.'
+        row = self._row('wrong_path', 'We look.\n', dict(unit='604023 = 21 \\times 86289', fact=fact))
+        f = fork_probe.build_rollout(row, 0, 1, 'fact', 'wrong_path', IDS, TOK)
+        self.assertEqual(f.text(), 'We look.\n' + fact + '\n')
+        r = fork_probe.build_rollout(row, 0, 1, 'reason', 'wrong_path', IDS, TOK)
+        self.assertEqual(r.text(), 'We look.\n' + fact + '\n' + WRONG_PATH_SENTENCE + '\n')
+        b = fork_probe.build_rollout(row, 0, 1, 'base', 'wrong_path', IDS, TOK)
+        self.assertEqual((b.text(), b.events), ('We look.\n', []))
+
+
 if __name__ == '__main__':
     unittest.main()
