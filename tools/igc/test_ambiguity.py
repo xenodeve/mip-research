@@ -52,6 +52,8 @@ class OneReading(unittest.TestCase):
 
     def test_symbols(self):
         self.check('x^2+2x+x^2', '2*x + 2*x^2')
+        self.check('C(7, 3)', '35')
+        self.check('P(10, 4)', '5040')
         self.check('2\\pi r', '2*pi*r')
 
     def test_values_are_exact(self):
@@ -83,6 +85,11 @@ class TwoReadings(unittest.TestCase):
     def test_factorial_after_power(self):
         self.check('2^2!', ['4', '24'], 'factorial after a power')
         self.check('2^3!', ['64', '40320'], 'factorial after a power')
+        an = A.analyse(r'\sin 30^\circ^2')
+        self.assertEqual(an.status, 'many')
+        self.assertIn('power after a degree sign', an.patterns)
+        self.assertIn('1/4', [A.show(v) for v in an.values])
+        self.assertIn('0', [A.show(v) for v in an.values])
         self.check('2^{2}%', ['1/25', '2^(1/50)'], 'percent after a power')
 
     def test_function_name_or_product(self):
