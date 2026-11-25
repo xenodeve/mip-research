@@ -24,6 +24,14 @@ The rules agents miss most, all in full in `AGENTS.md`:
    A frozen set measures once; once its round is read it becomes development rows and may be studied, and the next
    measurement (PC layer and A100) draws a new frozen set. On the A100: a
    5-minute smoke run, then the rest; check the compute-unit balance before opening a VM and stop it when the round ends.
+1b. **One Colab session carries every test that is ready** (developer, 2026-11-25, a main rule for every use of Colab): a session
+   pays for its setup before any answer, so list every live test that is ready (smoke, Gate 1, fork tests, probes, a run) and run
+   them in one session, in stages, the cheapest first, each only if the one before passed; a session for one test alone only when
+   nothing else is ready; the nine-item report names every stage. Full rule in `AGENTS.md`, "Simulate until ...".
+1c. **The accelerator is chosen by calculation** (developer, 2026-11-25): before every session compute, per card that can run the
+   job (T4, L4, A100, ...), units = rate x (setup + tokens / total tok/s at the slots the job can fill), and take the cheapest that
+   fits memory, build label and CPU; a large job that fills many slots may be cheaper per answer on the A100, a small one is not.
+   Measured numbers only; an unmeasured card gets a speed probe as a session's first stage. The nine-item report shows it.
 2. **Software computes, the model reasons; never lower the model's ability.** A change that loses right answers fails, whatever it
    saves. **The CUDAMathBackend is MIP's main computer**, the Python MathBackend the reference and fallback, developed beside it
    (2026-11-12; runs set `MIP_EXPR_DEVICE=cuda`).
@@ -46,6 +54,11 @@ The rules agents miss most, all in full in `AGENTS.md`:
 4b. **Narrow coverage is still coverage** (2026-11-24): a mechanism that reaches one kind of case is still built, because the
    case occurs in mathematics. Small reach is never the reason to drop it. Build it from the case's statement and report its
    reach per family.
+4c. **Nothing reads or writes the model's hidden state** (developer, 2026-11-25: "cut the whole group"): the residual probes, the readiness
+   classifier and head, activation observation, the output mapper, the controller assembly, the residual read/write probes, SEAL (`--seal`) and
+   `hidpos_probe.py` are cut: not built further, not planned, in no arm (they need a head per model and an engine that exposes activations;
+   a residual write cannot be checked exactly; none passed its gate). Stays: the token stream, token probabilities, the drafter's draft, the
+   MoE router on MoE models only, the LoRA fine-tune for block use.
 5. **Full context, sampled.** Never `--max-tokens`; T 0.6 with two or more seeds; vLLM runs are not paired across runs (#21), and the engine's
    repeat (49/49) was measured greedy only.
 6. **Test with the smallest run that answers the question:** first pass, then only the misses the feature can reach, then the

@@ -166,7 +166,7 @@ The decoding of each run is as its source states; the 49-question rotation's sou
 | H3, the frozen fresh set (Qwen3-235B-A22B OpenThoughts4 math 303, Gemini thinking s1K-1.1 ~1,000, DeepSeek-R1 s1K-1.1 non-math 123, DeepSeek-R1 OpenThoughts science 100) | 1,526 traces | General Style replayed, code 1d573ae3, measured once | `=` caught 94.4 % (30,194 / 31,996); false puts 0 of 41,176; model's next value = the put 31,621 / 32,812 | mip-research#19, "H3, the frozen fresh set" |
 | Stored A100 traces (4B bf16 · vLLM · A100), 16 arms | 1,078 right answers | `--cover-cap 32768` replay gate | 0 acts on right answers; 12 of 13 answers past 150k stopped at 40k-114k; `vllm_refused` 0 | mip-research#19, "`--cover-cap`" |
 | Stored traces (4B bf16 · vLLM · A100), 10 arms with no closer | 915 right, 243 cut | V7 early cycle replay | 0 fires on right answers; 212 / 243 loops caught earlier, 624k tokens earlier | mip-research#19, "Loop round" §6 |
-| 46 control traces of the 4B (4B bf16 · vLLM · A100, 1.16 M tokens), read by both models (4B bf16 · HF transformers, Qwen3.6-35B-A3B) | 3,176 computation onsets | detectors, 2 tokens ahead, alarms at 1 % of positions | residual probe 89 % (4B) / 87 % (Qwen3.6-35B-A3B); Qwen3.6 MoE router 83 %; text alone 53 % | Strata-xeno#298, "Detection coverage, 46 traces" |
+| 46 control traces of the 4B (4B bf16 · vLLM · A100, 1.16 M tokens), read by both models (4B bf16 · HF transformers, Qwen3.6-35B-A3B) | 3,176 computation onsets | detectors, 2 tokens ahead, alarms at 1 % of positions | Qwen3.6 MoE router 83 %; text alone 53 % (hidden-state probes dropped 2026-11-25; their last numbers: residual probe 89 % (4B) / 87 % (Qwen3.6-35B-A3B), kept in the note in [detect](detect.md)) | Strata-xeno#298, "Detection coverage, 46 traces" |
 
 ## Sets
 
@@ -198,7 +198,7 @@ model with thinking on, on plain prompts, and are a different protocol. GPQA and
 No MIP benchmark has run on either yet. What is measured:
 - Qwen3.6 on `xeno/q36-nvfp4`, this PC, one session: strata-q36 (5060 + RAM, chunk 2048) prompt 454 / 553 tok/s at 2K / 8K and decode 86.4 /
   55.1, against llama.cpp on both cards with MTP 2 at 2,954-2,986 / 3,445-3,470 and 167-169 / 141-144. With the opt-in prompt expert split
-  `STRATA_Q36_PREFILL_SPLIT=1` the issue reports an 8K prompt at 1,627 tok/s against 552 without it, decode unchanged (another session). Its router and residual probe are in the detection table above.
+  `STRATA_Q36_PREFILL_SPLIT=1` the issue reports an 8K prompt at 1,627 tok/s against 552 without it, decode unchanged (another session). Its router is in the detection table above.
 - Qwen3.5-4B on Strata (`qwen35dense`, Q8_0, stage 3 46209ef5), 5060 Ti alone, high priority, 6 runs per arm: prompt 2,283.6-2,320.6 tok/s at
   2K and 3,388.4-3,405.3 at 8K; decode 82.4-82.5 tok/s after a short prompt. HF gate on a Colab L4: top-1 0.90 / 0.98 / 1.00 and greedy
   48/48 on short code / math / Thai prompts [^port4b].

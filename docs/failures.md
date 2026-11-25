@@ -88,7 +88,7 @@ PC layer**, General Style + closers), each read by hand (plan:
 | I1-I17 | Inject: a put form, note or closer that misled the model or was ignored | see [Inject](#inject) | | | mixed |
 | C1-C5 | Compute: a wrong or slow value from the software | see [Compute](#compute) | | | mixed |
 | S1-S17 | Sandbox and tools: blocks not opened, programs that mislead, box faults | see [Sandbox and tools](#sandbox-and-tools) | | | mixed |
-| T1-T9 | Learned / latent heads that did not generalize | see [Learned and latent](#learned-and-latent) | | | mostly paused |
+| T1-T9 | Learned / latent heads that did not generalize | see [Learned and latent](#learned-and-latent) | | | cut 2026-11-25 (hidden-state group; measured weakness kept as the record) |
 | M1-M20 | Measurement errors that made a result look better or worse than it was | see [Measurement](#measurement-and-instrument-errors) | | | fixed or withdrawn |
 
 ## Round 9, one by one
@@ -345,7 +345,7 @@ Code run inside the reasoning. Detail: [Sandbox and tools](sandbox.md).
 
 ## Learned and latent
 
-Heads on the hidden state; the latent path is paused. Detail: [Learned and latent](learned.md).
+Heads on the hidden state; the latent path is cut (developer, 2026-11-25). Detail: [Learned and latent](learned.md).
 
 | # | Pattern | Example / seen | Status |
 |---|---|---|---|

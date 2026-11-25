@@ -2913,7 +2913,7 @@ def main(argv=None):
                    help="the line after a hinted program that printed: CoRT's \"We don't need to doubt...\" (default, as before), none, or ATTC's positive sentence")
     r.add_argument('--logit-value', type=float, default=0.0,
                    help="MIP's logit override, soft: at an `=` the value is not put in; the model writes it, and the logit of software's next token is raised by this much (vLLM)")
-    r.add_argument('--seal', default='', help='SEAL steering vector (.npz from tools/igc/probe/seal_vector.py): added at every \\n\\n token, the reasoning is held to executing (arXiv 2504.07986)')
+    r.add_argument('--seal', default='', help='CUT 2026-11-25, outside every arm (hidden-state group): SEAL steering vector (.npz from tools/igc/probe/seal_vector.py), added at every \\n\\n token (arXiv 2504.07986)')
     r.add_argument('--seal-layer', type=int, default=20, help='the block whose output is steered (1-based), a layer saved in the .npz')
     r.add_argument('--seal-alpha', type=float, default=1.0, help='the strength: the stream gets alpha * S (the paper: 1.0)')
     r.add_argument('--suppress-recheck', type=int, default=0,

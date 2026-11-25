@@ -101,7 +101,7 @@ three is the gap that let the question reader drop out unnoticed.
 | Loop kind classifier (decide layer v1) | acts (settle) | E6 by kind | tir4b, offline | **queued** (settle probes running) | 55 / 69 | 8 misses fall back to close | per-kind pairing from the probes |
 | ThinkBrake reading (`n_probs`) | arms (close timing) | E9 | llama-server | **queued** (settle probe 2) | none yet | new | the probe's `brake` arm |
 | Engine parser `parse_inline`, interception | acts | E1 inside the decode loop | Strata engine | **off: engine only**; not on llama-server | 48 / 48 word problems (Flash-Next) | not on the 4B | with the move into the engine |
-| Residual probes | arms | E3, E7, E8 | HF / engine | **off: needs the hidden state**, which llama-server and vLLM do not expose | 89 % at k = 2 (4B, offline) | not live | with the move into the engine |
+| Residual probes | arms | E3, E7, E8 | HF / engine | **dropped 2026-11-25** (the developer: troublesome and not effective enough); never live | (was 89 % at k = 2, 4B, offline) | not live | none: not planned |
 | Readiness classifier | arms | E7 | Strata engine | **off: engine only, diagnostic** | 111 / 112 (Gyro-M) | not on the 4B | with the move into the engine |
 | MoE router | arms | E7 | engine | **off: the 4B is dense** | 83 % at k = 2 (Qwen3.6, offline) | not live | with Qwen3.6-35B-A3B |
 | Drafter's draft (MTP) as a reading | arms | E7, E8, E9 | engine | **off: not built** (the engine only drops drafts after a put) | none | new | build with the move into the engine |
