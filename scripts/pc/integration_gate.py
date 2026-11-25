@@ -1,0 +1,333 @@
+"""integration_gate.py: the whole merged tree checked as one before any live run (AGENTS.md, "Evidence before mechanisms"; master plan
+T10). One command:
+
+  python scripts/pc/integration_gate.py [--tok DIR] [--llama-dir DIR | --patch-verified COMMIT] [--harness EXE] [--out DIR] [--fresh]
+
+Steps, in order (the preflight's own steps are scripts/pc/preflight.py's functions, not copies):
+ a1, a2, b0, b1   as the preflight. a2 skipped (no llama.cpp checkout) FAILS the gate unless --patch-verified COMMIT names the commit at
+                  which the patch last applied and `git diff COMMIT..HEAD -- third_party/` is empty (then it passes, the reason
+                  printed). b1 skipped (no shim harness) stays a warning, listed in the stamp's `skipped`.
+ flag sets        tir4b end to end against scripts/pc/fake_llama_server.py on stored answers (GATE_ANSWERS below) for every flag set of
+                  scripts/colab/smoke_l4.gate_flag_sets(): the stack (smoke_l4.STACK, the one source of the flags), the stack plus each
+                  smoke_l4.GATE_FLAGS entry alone, and the stack plus all of them together (`--two-evaluators strict`). Each run fails on
+                  a nonzero exit, a traceback (tir4b's stderr or the fake server's log), `service errors`, a missing record field, or a
+                  run that never passed through a loop close, an answer close, a finished steered value and a stream action
+                  (preflight.check_run). For each flag, whether its own event occurred (EXERCISE below): `exercised` or `run only`
+                  (the flag was on and the run passed, but these stored answers did not trigger its act), with what was counted.
+ c8               preflight.step_queued_in_flight: 8 stored answers in flight; fails when a line queued for a request's first sample
+                  was not applied or the service took over 50 ms on a seq 0 message.
+ determinism      the stack run a second time on the same stored answers: records.json and report.json must be identical apart from
+                  the timing fields (TIMING_KEYS: wall-clock seconds, and the server slot a request happened to take).
+
+Resumable: each flag set's result is written to OUT/<name>/result.json with the commit and the flag set's sha256; a rerun skips a
+set that passed for the same commit and flags (a failed set is always run again; --fresh redoes all). Progress: OUT/progress.jsonl, one line per run.
+
+On a pass of every step and every flag set, the stamp (tools/igc/preflight_stamp.py; default out/preflight-stamp.json) names the
+commit, every flag set run (`flag_sets`, each with its sha256), the skipped steps and the a2 reason; scripts/colab/smoke_l4.py starts
+only when its own flag stack is one of those sets. Exit 0 on pass, 1 on a failure.
+
+What it cannot check: as the preflight (the shim's C++ inside llama-server, the real tokenizer when transformers is missing, the
+model's own text: the replay follows stored answers, so a flag whose condition the stored text never meets is run, not exercised).
+"""
+import argparse
+import importlib.util
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+
+def _load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+PF = _load('preflight_for_gate', ROOT / 'scripts' / 'pc' / 'preflight.py')
+SMOKE = _load('smoke_l4_for_gate', ROOT / 'scripts' / 'colab' / 'smoke_l4.py')
+
+# the preflight's three answers, and two more of results/token-channel/miss1/a chosen for the gate's flags (2026-11-25):
+# stdmath-97b18f58#1: `)=` glued equals, `\equiv` / arrows, a loop close and an answer close (--glued-equals, --relation-put);
+# dm_div_big-4138#0: a fixed computation (--closing-line, --verified-close) with trial division lines, a loop and an answer close.
+GATE_ANSWERS = PF.ANSWERS + ('stdmath-97b18f58#1', 'dm_div_big-4138#0')
+# the fields that may differ between two runs of the same answers: wall-clock time (`seconds`, `tool_seconds`) and the fake server's
+# slot a request took (`slot` of a steered value: requests in flight take the free slots in the order they arrive, measured
+# 2026-11-25: the only difference between two runs of the stack apart from time); every other field must repeat exactly
+TIMING_KEYS = frozenset(('seconds', 'tool_seconds', 'slot'))
+
+
+def say(msg):
+    print(msg, flush=True)
+
+
+# ---- what each flag's own event is -----------------------------------------------------------------------------------------------
+def _steered(records, pred):
+    return sum(1 for r in records for e in r.get('events', ()) if e.get('kind') == 'steered value' and pred(e.get('what') or ''))
+
+
+def _events(records, pred):
+    return sum(1 for r in records for e in r.get('events', ()) if pred(e))
+
+
+def _detect(records, pred):
+    return sum(n for r in records for mech, c in (r.get('detect') or {}).items() for what, n in c.items() if pred(mech, what))
+
+
+def _glued(records, run_dir, tok_json):
+    """Steered values whose trigger token (the token before the value) is a glued `=` (`)=`, `}=`, `|=`; tir4b.glued_equals)."""
+    ids_path = Path(run_dir) / 'ids.jsonl'
+    if not tok_json or not ids_path.exists():
+        return 0
+    from tools.igc.vocab_json import VocabTokenizer
+    tok = VocabTokenizer(tok_json)
+    outs = {}
+    for line in ids_path.read_text(encoding='utf-8').splitlines():
+        if line.strip():
+            x = json.loads(line)
+            outs[(x['id'], x['sample'])] = x['out_ids']
+    n = 0
+    for r in records:
+        out = outs.get((r['id'], r['sample'])) or []
+        for e in r.get('events', ()):
+            at = e.get('at')
+            if e.get('kind') != 'steered value' or not isinstance(at, int) or not 0 < at <= len(out):
+                continue
+            piece = tok.decode([out[at - 1]])
+            if piece.endswith('=') and piece.strip() != '=':
+                n += 1
+    return n
+
+
+LOOP_DETECTORS = ('early_cycle', 'repeat_cycle', 'line_back')
+EXERCISE = {
+    # flag: (what its own event is, a function (records, report, run_dir, tok_json) -> count)
+    '--stream-act': ('a stream action (or its refusal) by a loop detector of the stream',
+                     lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind', '').startswith('stream action')
+                                                   and e.get('by') in LOOP_DETECTORS)),
+    '--unified-detect': ('`=` read by UnifiedDetector (its `equals` count in the report\'s detectors)',
+                         lambda rs, rep, d, t: int(next((v.get('equals') or 0 for k, v in (rep.get('detectors') or {}).items()
+                                                         if k.startswith('UnifiedDetector') and isinstance(v, dict)), 0))),
+    '--glued-equals': ('a steered value after a glued `=` token (`)=`, `}=`, `|=`)', lambda rs, rep, d, t: _glued(rs, d, t)),
+    '--closing-line': ('a `closing line` event (the fixed-question line steered before a loop close)',
+                       lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind') == 'closing line')),
+    '--two-evaluators': ('a verdict of the second evaluator counted (agree, passed or declined)',
+                         lambda rs, rep, d, t: _detect(rs, lambda m, w: 'two evaluators' in w or 'second evaluator' in w)),
+    '--relation-put': ('a steered `relation value`', lambda rs, rep, d, t: _steered(rs, lambda w: w.startswith('relation value'))),
+    '--suppress-wrong': ('a steered `suppress wrong` value', lambda rs, rep, d, t: _steered(rs, lambda w: w == 'suppress wrong')),
+    '--factor-fact': ('a `factor fact` put or steered, or a `factor cut`',
+                      lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind') in ('factor fact', 'factor cut'))
+                      + _steered(rs, lambda w: w == 'factor fact')),
+    '--loop-trim': ('a loop close that trimmed repeated rounds (cut_tokens on the loop close)',
+                    lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind') == 'loop close' and e.get('cut_tokens'))),
+    '--verified-close': ('a `verified close` event (the box holds the model\'s own value, chosen by software)',
+                         lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind') == 'verified close')),
+    # the stack's own flags of the day, reported on every run
+    '--closed-equation': ('a stream action by closed_equation', lambda rs, rep, d, t: _events(
+        rs, lambda e: e.get('kind', '').startswith('stream action') and e.get('by') == 'closed_equation')),
+    '--algorithm-track': ('a tracker value / fact steered, or a stream action by algorithm_track',
+                          lambda rs, rep, d, t: _steered(rs, lambda w: w.startswith('tracker'))
+                          + _events(rs, lambda e: e.get('kind', '').startswith('stream action') and e.get('by') == 'algorithm_track')),
+    '--repetend': ('a steered value with the repeating notations (`(repetend)`)',
+                   lambda rs, rep, d, t: _steered(rs, lambda w: w.endswith('(repetend)'))),
+    '--steer-needed': ('a step left to the model (`not needed` in the channel counts)',
+                       lambda rs, rep, d, t: int((rep.get('channel') or {}).get('not needed') or 0)),
+    # merged after the gate was written (2026-11-25): count-only readers, so their own event is a firing in the report's detectors
+    '--loop-onset': ('a firing of a loop-onset reader (no_new_fact, recheck_true, algorithm_end, token_run)',
+                     lambda rs, rep, d, t: _fires(rep, ('no_new_fact', 'recheck_true', 'algorithm_end', 'token_run'))),
+    '--sandbox-gate': ('a firing of the sandbox gate', lambda rs, rep, d, t: _fires(rep, ('sandbox_gate',))),
+    '--exact-score': ('a record scored by the exact scorer (`exact` on the record)',
+                      lambda rs, rep, d, t: sum(1 for r in rs if r.get('exact'))),
+}
+
+
+def _fires(rep, names):
+    """Fires of these stream detectors in report.json's detectors (rows `stream <name> (--stream-detect)`)."""
+    rows = rep.get('detectors') or {}
+    return sum(int((rows.get(f'stream {n} (--stream-detect)') or {}).get('fires') or 0) for n in names)
+
+
+def flag_key(word):
+    return '--two-evaluators' if word.startswith('--two-evaluators') else word
+
+
+def exercise(flags, run_dir, tok_json):
+    """{flag: (count, what)} for every flag of EXERCISE that is on in `flags`, read from a finished run's records and report."""
+    run_dir = Path(run_dir)
+    records = json.loads((run_dir / 'records.json').read_text(encoding='utf-8'))
+    report = json.loads((run_dir / 'report.json').read_text(encoding='utf-8'))
+    on = {flag_key(f) for f in flags if f.startswith('--')}
+    return {f: (int(fn(records, report, run_dir, tok_json)), what) for f, (what, fn) in EXERCISE.items() if f in on}
+
+
+# ---- determinism -----------------------------------------------------------------------------------------------------------------
+def strip_timing(x):
+    if isinstance(x, dict):
+        return {k: strip_timing(v) for k, v in x.items() if k not in TIMING_KEYS}
+    if isinstance(x, list):
+        return [strip_timing(v) for v in x]
+    return x
+
+
+def compare_runs(a_dir, b_dir):
+    """The differences (empty: identical apart from TIMING_KEYS) between two runs' records.json and report.json."""
+    diffs = []
+    for name in ('records.json', 'report.json'):
+        a = strip_timing(json.loads((Path(a_dir) / name).read_text(encoding='utf-8')))
+        b = strip_timing(json.loads((Path(b_dir) / name).read_text(encoding='utf-8')))
+        if a == b:
+            continue
+        if name == 'records.json' and isinstance(a, list) and isinstance(b, list) and len(a) == len(b):
+            for ra, rb in zip(a, b):
+                for k in sorted(set(ra) | set(rb)):
+                    if ra.get(k) != rb.get(k):
+                        diffs.append(f'{name} {ra.get("id")}#{ra.get("sample")} `{k}`: ' + _first_diff(ra.get(k), rb.get(k)))
+        else:
+            for k in sorted(set(a) | set(b)) if isinstance(a, dict) and isinstance(b, dict) else ['(whole)']:
+                va, vb = (a.get(k), b.get(k)) if k != '(whole)' else (a, b)
+                if va != vb:
+                    diffs.append(f'{name} `{k}`: ' + _first_diff(va, vb))
+    return diffs
+
+
+def _first_diff(a, b):
+    if isinstance(a, list) and isinstance(b, list):
+        for i, (x, y) in enumerate(zip(a, b)):
+            if x != y:
+                return f'first at [{i}]: {json.dumps(x)[:300]} vs {json.dumps(y)[:300]}'
+        return f'lengths {len(a)} vs {len(b)}'
+    if isinstance(a, str) and isinstance(b, str):
+        i = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+        return f'text differs from char {i}: {a[i:i + 80]!r} vs {b[i:i + 80]!r}'
+    return f'{json.dumps(a)[:300]} vs {json.dumps(b)[:300]}'
+
+
+# ---- the runs --------------------------------------------------------------------------------------------------------------------
+def run_set(name, flags, args, commit, out, run_fn=None):
+    """One flag set end to end (resumable): its result dict, from OUT/<name>/result.json when it is there for this commit and flags."""
+    from tools.igc.preflight_stamp import flags_hash
+    res_path = out / name / 'result.json'
+    key = dict(commit=commit, flags_hash=flags_hash(flags), answers=list(args.answers))
+    if res_path.exists() and not args.fresh:
+        old = json.loads(res_path.read_text(encoding='utf-8'))
+        if old.get('status') == 'pass' and all(old.get(k) == v for k, v in key.items()):   # a failure is always run again
+            old['resumed'] = True
+            return old
+    began = time.monotonic()
+    run_fn = run_fn or PF.step_end_to_end
+    status, detail, _ = run_fn(args.tok, out / name, answers=tuple(args.answers), tir4b=args.tir4b or None, live=args.live,
+                               flags=flags)
+    res = dict(key, name=name, flags=list(flags), status=status, detail=detail, seconds=round(time.monotonic() - began))
+    if status == 'pass':
+        tok_json = str(Path(args.tok) / 'tokenizer.json')
+        res['exercise'] = {f: dict(count=c, what=w) for f, (c, w) in exercise(flags, out / name / 'run', tok_json).items()}
+    res_path.parent.mkdir(parents=True, exist_ok=True)
+    res_path.write_text(json.dumps(res, indent=1), encoding='utf-8')
+    with open(out / 'progress.jsonl', 'a', encoding='utf-8') as f:
+        f.write(json.dumps(dict(name=name, status=status, seconds=res['seconds'], time=time.strftime('%H:%M:%S'))) + '\n')
+    return res
+
+
+def describe(res, own):
+    """One line: the run's status and, for the flag(s) it adds, exercised or run only."""
+    line = f'{res["status"]}' + (' (resumed)' if res.get('resumed') else '') + f', {res.get("seconds")} s'
+    if res['status'] != 'pass':
+        return line + ':\n    ' + str(res.get('detail'))[-2500:].replace('\n', '\n    ')
+    ex = res.get('exercise') or {}
+    parts = []
+    for f in own:
+        c, what = (ex.get(f) or {}).get('count', 0), (ex.get(f) or {}).get('what', '')
+        parts.append(f'{f}: ' + (f'exercised ({c} x {what})' if c else f'run only (no {what})'))
+    return line + ('; ' + '; '.join(parts) if parts else '')
+
+
+def main(argv=None, run_fn=None):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--tok', default=os.environ.get('MIP_TOK') or str(Path.home() / 'mip-work' / 'q4b-hf'))
+    ap.add_argument('--llama-dir', default=os.environ.get('MIP_LLAMA_DIR', ''))
+    ap.add_argument('--patch-verified', default='', metavar='COMMIT')
+    ap.add_argument('--harness', default=os.environ.get('MIP_SHIM_HARNESS', ''))
+    ap.add_argument('--out', default=str(ROOT / 'out' / 'integration-gate'))
+    ap.add_argument('--stamp', default=str(ROOT / 'out' / 'preflight-stamp.json'))
+    ap.add_argument('--no-stamp', action='store_true')
+    ap.add_argument('--fresh', action='store_true', help='redo every flag set, even those with a result for this commit')
+    ap.add_argument('--only', nargs='*', default=None, help='run only these flag sets (by name); no stamp is written')
+    ap.add_argument('--skip-steps', action='store_true', help=argparse.SUPPRESS)   # tests: the flag sets only, no stamp
+    ap.add_argument('--live', type=int, default=3)
+    ap.add_argument('--tir4b', default='', help=argparse.SUPPRESS)   # tests: a wrapper run in tir4b.py's place
+    args = ap.parse_args(argv)
+    args.answers = GATE_ANSWERS
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+
+    from tools.igc import preflight_stamp
+    began = time.monotonic()
+    commit = preflight_stamp.commit_of(ROOT)
+    failed, skipped, notes = [], [], []
+
+    def record(name, status, detail):
+        say(f'[{status.upper():7}] {name}: {detail}')
+        if status == 'fail':
+            failed.append(name)
+        elif status == 'skipped':
+            skipped.append(name)
+
+    if not args.skip_steps:
+        record('a1 patch LF', *PF.step_patch_lf())
+        a2 = PF.patch_rule(*PF.step_patch_applies(args.llama_dir), args.patch_verified)
+        record('a2 patch applies', *a2)
+        if a2[0] == 'pass':
+            notes.append('a2: ' + a2[1])
+        record('b0 service tests', *PF.step_service_tests())
+        b1 = PF.step_harness(args.harness)
+        record('b1 shim harness', *(('warning', b1[1]) if b1[0] == 'skipped' else b1))
+        if b1[0] == 'skipped':
+            skipped.append('b1 shim harness')
+        c8 = PF.step_queued_in_flight(args.tok, out / 'c8-in-flight')   # 8 answers in flight: queued plans applied, seq 0 in time
+        record('c8 queued plans, 8 in flight', *c8[:2])
+
+    sets = SMOKE.gate_flag_sets()
+    base_flags = sets[0][1]
+    if args.only is not None:
+        sets = [s for s in sets if s[0] in args.only]
+    results = {}
+    for name, flags in sets:
+        own = [flag_key(f) for f in flags[len(base_flags):] if f.startswith('--')] if name != 'base' else \
+              [f for f in ('--closed-equation', '--algorithm-track', '--repetend', '--steer-needed') if f in flags]
+        res = run_set(name, flags, args, commit, out, run_fn)
+        results[name] = res
+        record(f'flags {name}', 'pass' if res['status'] == 'pass' else 'fail', describe(res, own))
+    if args.only is None or 'base' in args.only:
+        rep = run_set('base-repeat', base_flags, args, commit, out, run_fn)
+        if rep['status'] != 'pass':
+            record('determinism', 'fail', 'the second run of the stack failed: ' + describe(rep, []))
+        elif results.get('base', {}).get('status') == 'pass':
+            diffs = compare_runs(out / 'base' / 'run', out / 'base-repeat' / 'run')
+            record('determinism', 'fail' if diffs else 'pass',
+                   ('\n    '.join(diffs[:30]) + (f'\n    ... {len(diffs)} differences' if len(diffs) > 30 else '')) if diffs else
+                   f'two runs of the stack: records.json and report.json identical apart from {sorted(TIMING_KEYS)}')
+
+    took = round(time.monotonic() - began)
+    summary = dict(commit=commit, seconds=took, failed=failed, skipped=skipped,
+                   runs={n: dict(status=r['status'], exercise=r.get('exercise')) for n, r in results.items()})
+    (out / 'summary.json').write_text(json.dumps(summary, indent=1), encoding='utf-8')
+    if failed:
+        say(f'INTEGRATION GATE FAILED ({", ".join(failed)}) in {took} s on {commit}; no stamp written')
+        return 1
+    dirty = PF.tree_dirty()
+    partial = args.only is not None or args.skip_steps
+    if not args.no_stamp and not partial:
+        preflight_stamp.write(args.stamp, commit, base_flags, skipped, dirty=dirty, flag_sets=[(n, f) for n, f in sets],
+                              extra=dict(seconds=took, gate='scripts/pc/integration_gate.py', notes=notes))
+    say(f'INTEGRATION GATE PASSED in {took} s on {commit}' + (f'; warnings (not passed): {", ".join(skipped)}' if skipped else '')
+        + ('; the tree has uncommitted changes: a launcher refuses this stamp' if dirty else '')
+        + ('' if args.no_stamp or partial else f'; stamp {args.stamp} ({len(sets)} flag sets)'))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
