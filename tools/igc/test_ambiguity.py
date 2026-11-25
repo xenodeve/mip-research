@@ -83,6 +83,7 @@ class TwoReadings(unittest.TestCase):
     def test_factorial_after_power(self):
         self.check('2^2!', ['4', '24'], 'factorial after a power')
         self.check('2^3!', ['64', '40320'], 'factorial after a power')
+        self.check('2^{2}%', ['1/25', '2^(1/50)'], 'percent after a power')
 
     def test_function_name_or_product(self):
         self.check('\\pi(20)', ['20*pi', '8'], '\\pi before a bracket')

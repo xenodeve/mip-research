@@ -36,6 +36,7 @@ READINGS = {
     'scientific number after a division': (('left to right', 'one scientific number'), 'two readings',
                                            '`8/4 \\times 10^2` is 200 or 1/50'),
     'factorial after a power': (('on the exponent', 'on the power'), 'two readings', '`2^3!` is 2^6 = 64 or 8! = 40320'),
+    'percent after a power': (('on the power', 'on the exponent'), 'two readings', '`2^{10}%` is 1024/100 or 2^(1/10)'),
     'mixed number or a product': (('product', 'mixed number'), 'two readings', '`2\\frac{1}{2}` is 1 or 5/2'),
     '\\pi before a bracket': (('product', 'prime counting function'), 'two readings', '`\\pi(20)` is 20 pi or 8'),
     'letter before a bracket': (('product', 'function'), 'two readings', '`f(3)` is 3f or a value of f'),
@@ -62,7 +63,7 @@ READINGS = {
     'exponent without braces': (('the whole number', 'its first character (TeX)'), 'convention', '`2^10` in LaTeX is 1024 or 2^1 0 = 0'),
     'subscript without braces': (('the whole number', 'its first digit (TeX)'), 'convention', '`\\log_28` is log base 28 or log_2 8 = 3'),
     'exponent over a product with no sign': (('exponent only', 'over the product'), 'convention', '`2^3(4)` is 32 or 2^12'),
-    'function argument without brackets': (('the product that follows', 'the first factor only'), 'convention',
+    'function argument without brackets': (('the product that follows', 'the first factor only', 'the first atom only'), 'convention',
                                            '`\\sin 2\\pi` is 0 or pi sin 2; `\\sin x^2` is sin(x^2) or (sin x)^2'),
     'trig function to the power -1': (('inverse function', 'reciprocal'), 'convention', '`\\sin^{-1}(1/2)` is pi/6 or 2'),
     'angle unit when none is written': (('radians', 'degrees'), 'convention', '`\\sin 30` is sin(30 rad) or 1/2; `\\arcsin(1/2)` pi/6 or 30'),
@@ -654,10 +655,15 @@ class _P:
                 ops.append('mod')
                 facs.append(self.unary())
                 continue
-            if tk.is_op('%'):   # left by postfix: the remainder reading of `7 % 3`
+            if tk.is_op('%'):   # after a power (`2^{10} %`), or left by postfix for the remainder reading of `7 % 3`
+                nxt = self.peek(1)
+                if (nxt.k == 'num' or nxt.is_op('(')) and self.choose('percent sign between two numbers', glob=True) != 'percent':
+                    self.take()
+                    ops.append('mod')
+                    facs.append(self.unary())
+                    continue
                 self.take()
-                ops.append('mod')
-                facs.append(self.unary())
+                facs[-1] = ('%', facs[-1])
                 continue
             if tk.k == 'letter' and tk.v == 'x' and self._x_between():
                 if self.choose('x between two numbers', glob=True) == 'times sign':
@@ -690,7 +696,7 @@ class _P:
                         continue
             f = self.power()
             fs = _strip(f)
-            if (last[0] == 'n' and last[1].denominator == 1 and last[1] >= 0 and fs[0] == 'frac' and prev.k in ('num',)
+            if (last[0] == 'n' and last[1].denominator == 1 and last[1] >= 0 and f[0] == 'frac' and prev.k in ('num',)
                     and _int_node(fs[1]) is not None and _int_node(fs[2]) is not None and 0 < _int_node(fs[1]) < _int_node(fs[2])):
                 if self.choose('mixed number or a product') == 'mixed number':
                     facs[-1] = ('mixed', facs[-1], Fraction(_int_node(fs[1]), _int_node(fs[2])))
@@ -785,16 +791,28 @@ class _P:
                 self.take()
                 e = self.exponent()
                 return ('%', ('^', base[1], e))
-        chain, fact = [base], False
+        chain, fact, deg = [base], None, False
         while self.peek().is_op('^'):
+            if self.peek(1).k == 'circ' or (self.peek(1).is_op('{') and self.peek(2).k == 'circ' and self.peek(3).is_op('}')):
+                self.i += 2 if self.peek(1).k == 'circ' else 4   # `10^{22}^\circ`: a degree sign on the power
+                deg = True
+                break
             self.take()
             e = self.exponent()
             if self.peek().is_op('!') and not self.peek().sp:
                 self.take()
+                bang = '!'
+                if self.peek().is_op('!') and not self.peek().sp:
+                    self.take()
+                    bang = '!!'
                 if self.choose('factorial after a power') == 'on the exponent':
-                    e = ('!', e)
+                    e = (bang, e)
                 else:
-                    fact = True
+                    fact = bang
+            elif self.peek().is_op('%') and not self.starts_atom(self.peek(1)):
+                if self.choose('percent after a power') == 'on the exponent':
+                    self.take()
+                    e = ('%', e)
             chain.append(e)
             if fact:
                 break
@@ -807,9 +825,12 @@ class _P:
                 node = chain[0]
                 for e in chain[1:]:
                     node = ('^', node, e)
-        else:
+        elif len(chain) == 2:
             node = ('^', chain[0], chain[1])
-        return ('!', node) if fact else node
+        else:
+            node = chain[0]
+        node = (fact, node) if fact else node
+        return ('deg', node) if deg else node
 
     def exponent(self):
         tk = self.peek()
@@ -1076,6 +1097,8 @@ class _P:
             if got == 'the product that follows':
                 while self.starts_atom(self.peek(), fn=False) and not self.peek().sp and not self.peek().is_op('|'):
                     a = ('*', a, self.power())
+        elif tk.is_op('('):
+            a = self.atom()   # `\sqrt (1+2)`: the radical over the bracket that follows
         else:
             a = self.tex_arg()
         return ('sqrt', a, index)
@@ -1138,10 +1161,13 @@ class _P:
         else:
             if name in ('gcd', 'lcm', 'sqrt'):
                 raise _Fail(name + ' without brackets')
-            if self.choose('function argument without brackets') == 'the product that follows':
+            got = self.choose('function argument without brackets')
+            if got == 'the product that follows':
                 arg = self.unary()
                 while self.starts_atom(self.peek(), fn=False) and not (self.peek().is_op('|') and self.abs):
                     arg = ('*', arg, self.power())
+            elif got == 'the first factor only':
+                arg = self.unary()
             else:
                 arg = self.postfix()
         if name == 'sqrt':
@@ -1407,12 +1433,14 @@ def evaluate(node, angle=False):
             if math.isnan(f) or abs(f) < 1e-9:
                 raise Unknown('sign')
             return a if f > 0 else -a
+        if k == 'primepi' and a.rational() is not None:   # pi(x) counts the primes <= x, for every real x
+            a = Num.of(math.floor(a.rational()))
         try:
             n = _int_of(a, k)
         except _Symbolic:
             return tagged('ufn', (k, a.key()), float('nan'))
         if k == 'primepi':
-            if not 0 <= n <= 10 ** 6:
+            if n > 10 ** 6:
                 raise Unknown('prime counting too large')
             return Num.of(_primepi(n))
         if n < 0:
@@ -1606,14 +1634,20 @@ def analyse(text):
         return an
     an.status = 'many'
     an.patterns = _patterns(vals)
-    # still two values with every convention at its primary option?
+    # disputed: whatever convention a reader holds, two values remain. Readings are grouped by their convention choices; the
+    # expression is disputed when every group still has two values (`6/2(1+2)`), not when one convention settles it (`2/\sqrt 12`)
     conv = {t for t, spec in READINGS.items() if spec[1] == 'convention'}
-    kept = [v for choices, v in vals if all(k == 0 for t, _, k in choices if t in conv)]
-    kd = []
-    for v in kept:
-        if not any(same(v, d) is not False for d in kd):
-            kd.append(v)
-    an.disputed = len(kd) > 1
+    groups = {}
+    for choices, v in vals:
+        key = tuple(sorted({(t, name) for t, name, _ in choices if t in conv}))
+        groups.setdefault(key, []).append(v)
+    def values_in(vs):
+        kd = []
+        for v in vs:
+            if not any(same(v, d) is not False for d in kd):
+                kd.append(v)
+        return len(kd)
+    an.disputed = all(values_in(vs) > 1 for vs in groups.values())
     return an
 
 
