@@ -21,7 +21,10 @@ WRITTEN_KINDS = frozenset({'verified close', 'exact answer'})
 
 # Event kinds that are never a computed value put/steered into the thinking.
 NON_VALUE_KINDS = frozenset({'loop close', 'answer close', 'answer rewind', 'loop hint', 'loop block',
-                             'question quote', 'output', 'line end', 'letter count'})
+                             'question quote', 'output', 'line end', 'letter count',
+                             # --closing-line (I6): the act's own record; the value counts through its `steered value` event
+                             # (what='closing line'), which says whether the channel wrote it (done) or dropped it
+                             'closing line', 'closing line refused'})
 
 
 def _values_equal(ans, val):
