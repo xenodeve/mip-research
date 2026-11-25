@@ -193,5 +193,40 @@ class ChannelTests(unittest.TestCase):
         self.assertIsNone(self.shim.ask(7, 1)['dag'])
 
 
+class ServiceErrors(unittest.TestCase):
+    """A planner that raises inside the service's connection thread ends the connection and every later request of the run goes
+    unsteered; the report showed nothing of it (only stderr and the shim's `the service closed the connection`): now the report's
+    channel counts `service errors`, and the traceback still goes to stderr."""
+    def test_a_raising_planner_is_counted_and_printed(self):
+        import contextlib
+        import io
+
+        class Raises(Planner):
+            def on_trigger(self, text, phase):
+                raise KeyError('boom')
+        svc = ChannelService(triggers=IDS.equals, think_close=SPECIAL['</think>'], pieces=PIECES, tokenizer=TOK)
+        port = svc.start()
+        err = io.StringIO()
+        try:
+            with contextlib.redirect_stderr(err):
+                shim = Shim(port)
+                shim.recv()
+                r = roll()
+                svc.register('a#0#0', r, Raises(r, PIECES))
+                shim.open('a#0#0', 0, PROMPT)
+                shim.toks(0, 'So $3 \\times 4 =')
+                shim.send(t='ask', slot=0, seq=1)
+                self.assertEqual(shim.f.readline(), '')   # the service closed the connection
+                shim.s.close()
+        finally:
+            svc.stop()
+        self.assertEqual(svc.stats().get('service errors'), 1)
+        self.assertIn("KeyError: 'boom'", err.getvalue())
+
+    def test_no_errors_no_key(self):
+        svc = ChannelService(triggers=IDS.equals, think_close=SPECIAL['</think>'], pieces=PIECES, tokenizer=TOK)
+        self.assertNotIn('service errors', svc.stats())
+
+
 if __name__ == '__main__':
     unittest.main()

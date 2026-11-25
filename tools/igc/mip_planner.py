@@ -229,7 +229,7 @@ class Planner:
         remainder). The step is the one the tracker expects next, with N and the numbers already written equal to its own; otherwise,
         under a hypothesis word or a `?`, or when two expected steps disagree, None. A soft plan: a number written there is the
         tracker's, a word is the model's own."""
-        tracker = getattr(self.rollout, 'tracker', None)
+        tracker = getattr(self.rollout, 'algo_tracker', None)
         if tracker is None:
             return None
         line = text[text.rfind('\n') + 1:]
