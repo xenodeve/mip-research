@@ -135,6 +135,7 @@ class ForcedBlock(unittest.TestCase):
         k = Kernel([(True, '')])
         play(r, 'abcdef\nx = 1\n```on by hand</think>\n\n42<|im_end|>', k)
         self.assertIn(tir4b.NOTHING, r.text())
+        self.assertEqual(tir4b.NOTHING, '[the run printed nothing]')   # one plain statement in every arm (rule of voice, 2026-11-26)
         self.assertIn('on by hand</think>', r.text())
         self.assertEqual(kinds(r), ['forced open', 'output'])
         self.assertFalse(r.events[-1]['fits'])
@@ -334,8 +335,10 @@ class InlineCalc(unittest.TestCase):
         r = tir4b.Rollout(row, 0, [1, 2, 3], tir4b.Arm(loop_close=True, loop_value=True), IDS, TOK, seed=1)
         play(r, 'ab' * 700, Kernel([]))
         self.assertEqual(kinds(r)[:2], ['loop value', 'loop close'])
-        self.assertIn('Computed exactly: $', r.text())
-        self.assertIn('= -6681/10943$\n\n</think>', r.text())
+        # the rule of voice (2026-11-26): plain mathematics in the model's voice, no statement about software
+        self.assertIn('So $', r.text())
+        self.assertNotIn('Computed exactly', r.text())
+        self.assertIn('= -6681/10943$.\n\n</think>', r.text())
 
     def test_loop_value_once_and_only_with_a_computation(self):
         row = dict(ROW, id='w', suite='gsm', answer='3', question='Tom has three apples. How many?')
@@ -488,6 +491,7 @@ class NativeTool(unittest.TestCase):
         r = rollout(native_tool=True)
         play(r, 'x</think>\n\n<tool_call>\n<function=python>\n</function>\n</tool_call>ok</think>\n\n1<|im_end|>', Kernel([]))
         self.assertIn(tir4b.NO_CODE, r.text())
+        self.assertEqual(tir4b.NO_CODE, 'no code parameter')   # the tool's own error, plain, no advice (rule of voice, 2026-11-26)
         self.assertEqual(r.finish, 'stop')
 
     def test_the_prompt_offers_the_tool(self):

@@ -46,7 +46,9 @@ functools, collections, heapq, bisect and sys (`kOnlyModules`). Speed: about 450
 The engine watches the thinking for a ```` ```python ```` fence. At the closing fence it runs the program in the turn's session and
 delivers ```` ```output ```` with what it printed, through the same result bridge as inline values. Delivered output is cut at
 1,024 bytes (one forced token per byte); a block still open after 2,048 tokens is stopped with `[too long, not run]`; a block that
-printed nothing gets `[it ran and printed nothing: call your function and print the result]`; a function returning only `None` is
+printed nothing gets `[it ran and printed nothing: call your function and print the result]` (the engine's `kNothingPrinted`; the
+reference in `tools/igc/tir4b.py` says `[the run printed nothing]` in every arm since 2026-11-26, the rule of voice: a runner's reply
+stays plain, no instruction; the engine's text is to follow); a function returning only `None` is
 told it is unfinished. With `--igc-close-repeat N`, the same program run again closes the thinking (a loop of whole blocks is
 far longer than `in_cycle` reaches). Names persist across blocks of one turn (the session replays finished blocks).
 

@@ -16,8 +16,10 @@ Statuses:
   PROMPT      the question's prompt as the benchmark or the model card writes it (not an intervention).
 
 KNOWN_FAILING: the General Style (and tool) entries that break the rule as written today, each with the proposed rewrite in the
-model's own voice or a proposed status change. They are not rewritten here (tir4b.py is another agent's file on 2026-11-26): the
-master agent applies them after that merge, and removes the entry from KNOWN_FAILING; the test fails if a listed string passes.
+model's own voice or a proposed status change; the test fails if a listed string passes, so a rewrite that lands removes its entry.
+Empty since 2026-11-26: the four strings found failing were applied (LOOP_VALUE rewritten as `So ${expr} = {value}$.`; CORRECTION
+made OUTSIDE, superseded by the step back; NOTHING one plain statement in every arm, the old message with an instruction gone;
+NO_CODE `no code parameter`).
 """
 from collections import namedtuple
 from types import SimpleNamespace
@@ -80,11 +82,9 @@ ENTRIES = (
           'tir4b.WRITE_CONVENTION_THINK'),
     Entry('LOOP_VALUE', tir4b.LOOP_VALUE.format(expr='2 \\times 240', value='480'), 'thinking', ('--loop-value',), GENERAL,
           'tir4b.LOOP_VALUE'),
-    Entry('CORRECTION', tir4b.CORRECTION.format(expr='17 \\times 23', right='391', wrote='381'), 'thinking', ('--check-hand',),
-          GENERAL, 'tir4b.CORRECTION'),
     Entry('HAND_OFF', tir4b.HAND_OFF, 'thinking', ('--hand-off',), GENERAL, 'tir4b.HAND_OFF'),
     # ---- comparison arms ------------------------------------------------------------------------------------------------------------
-    Entry('WRONG_PATH_SENTENCE', candidate_check.WRONG_PATH_SENTENCE, 'thinking', ('--wrong-path reason',), COMPARISON,
+    Entry('WRONG_PATH_SENTENCE', candidate_check.WRONG_PATH_SENTENCE, 'thinking', ('--wrong-path sentence',), COMPARISON,
           'candidate_check.WRONG_PATH_SENTENCE'),
     Entry('WRITE_CONVENTION_SYSTEM', tir4b.WRITE_CONVENTION_SYSTEM, 'system turn', ('--write-convention system',), COMPARISON,
           'tir4b.WRITE_CONVENTION_SYSTEM'),
@@ -106,12 +106,15 @@ ENTRIES = (
     Entry('AVAILABLE_FENCE', tir4b.AVAILABLE_FENCE, 'system turn', ('--sandbox-available fence',), TOOL, 'tir4b.AVAILABLE_FENCE'),
     Entry('output_block', tir4b.output_block('12'), 'thinking', ('--execute',), TOOL, 'tir4b.output_block'),
     Entry('TOOL_TURN', tir4b.TOOL_TURN.format('12'), 'tool turn', ('--native-tool',), TOOL, 'tir4b.TOOL_TURN'),
-    Entry('NOTHING', tir4b.NOTHING, 'thinking', ('--execute',), TOOL, 'tir4b.NOTHING'),
-    Entry('NOTHING_PLAIN', tir4b.NOTHING_PLAIN, 'thinking', ('--sandbox-available',), TOOL, 'tir4b.NOTHING_PLAIN'),
+    # the runner's reply when a run printed nothing, in every arm (--execute, --sandbox-available fence, the tool's reply under
+    # --native-tool / --sandbox-available tool); the bracket is the runner's notation inside its own output block or tool turn
+    Entry('NOTHING', tir4b.NOTHING, 'thinking', ('--execute', '--sandbox-available', '--native-tool'), TOOL, 'tir4b.NOTHING'),
     Entry('SPENT', tir4b.SPENT, 'thinking', ('--execute',), TOOL, 'tir4b.SPENT'),
     Entry('TOO_LONG', tir4b.TOO_LONG, 'thinking', ('--execute',), TOOL, 'tir4b.TOO_LONG'),
     Entry('NO_CODE', tir4b.NO_CODE, 'tool turn', ('--native-tool',), TOOL, 'tir4b.NO_CODE'),
     # ---- outside every arm ----------------------------------------------------------------------------------------------------------
+    Entry('CORRECTION', tir4b.CORRECTION.format(expr='17 \\times 23', right='391', wrote='381'), 'thinking', ('--check-hand',),
+          OUTSIDE, 'tir4b.CORRECTION (superseded by the step back on a false line, --wrong-path check; kept for old replays)'),
     Entry('GATE_OPEN', tir4b.GATE_OPEN, 'thinking', ('--verify-gate',), OUTSIDE, 'tir4b.GATE_OPEN (superseded by G10)'),
     Entry('LOOP_NUDGE', tir4b.LOOP_NUDGE, 'thinking', ('--candidate-close',), OUTSIDE,
           'tir4b.LOOP_NUDGE (superseded by --verified-candidate-close; L18 is a one-step ban, no text)'),
@@ -136,14 +139,5 @@ SCANNED = ('tools/igc/tir4b.py', 'tools/igc/mip_planner.py', 'tools/igc/candidat
            'tools/igc/sandbox_gate.py', 'tools/igc/question_quote.py', 'tools/igc/loop_class.py', 'tools/igc/letters.py',
            'tools/igc/factor_fact.py', 'tools/igc/algorithm_track.py')
 
-# Entries that break the rule as written today, with the proposal (not applied here: see the module's docstring).
-KNOWN_FAILING = {
-    'LOOP_VALUE': ('a statement about software ("Computed exactly")',
-                   'rewrite in plain mathematics: `So ${expr} = {value}$.` (or drop it: --closing-line steers the same line)'),
-    'CORRECTION': ('a label ("Correction"), a statement about software ("computed exactly") and an instruction ("Use ... and go on")',
-                   'status OUTSIDE (superseded by the step back on a false line, D2 / --wrong-path check: the value steered, no '
-                   'sentence); if kept as text: `Hmm, ${expr} = {right}$, not {wrote}.`'),
-    'NOTHING': ('a bracket, the second person and an instruction in the runner\'s reply',
-                'the tool\'s turn plain: an empty output block (the run printed nothing, as a terminal shows it)'),
-    'NO_CODE': ('a bracket and an instruction in the tool\'s reply', 'plain: `no code parameter` (the tool\'s own error, no advice)'),
-}
+# Entries that break the rule as written today, with the proposal (empty since 2026-11-26: see the module's docstring).
+KNOWN_FAILING = {}

@@ -24,8 +24,12 @@ OPEN_LINE = 'Need a short Python program here.\n\n```python\n'   # kOpenBlock, a
 GATE_OPEN = '\nBefore I answer, let me check each solution in the original equation with a short program.\n\n```python\n'
 _ALL_SOLUTIONS = re.compile(r'\b(?:find|enter|determine|compute|list|give)\b[^.?]{0,40}?\ball\b[^.?]{0,40}?\b(?:solutions?|roots?|values?|'
                             r'real numbers?|numbers?|zeros?)\b|\bseparated by commas\b', re.I)
-NOTHING = '[it ran and printed nothing: call your function and print the result]'   # kNothingPrinted
-NOTHING_PLAIN = '[the run printed nothing]'   # --sandbox-available: a plain statement of what happened, no instruction
+# What a finished run that printed nothing shows, in every arm: a plain statement of what happened, no instruction (the rule of voice,
+# 2026-11-26: the runner's reply is the tool's own turn and stays plain; the bracket is the runner's notation inside its own output
+# block, as SPENT and TOO_LONG, not a tag on tokens passed off as the model's). Before 2026-11-26 the runner without
+# --sandbox-available said '[it ran and printed nothing: call your function and print the result]' (the engine's kNothingPrinted,
+# Strata-xeno, still has that text); tools/igc/hypothesis_read.py reads both.
+NOTHING = '[the run printed nothing]'
 SPENT = '[no more runs]'
 TOO_LONG = '[too long, not run]'
 SHOWN = 1024   # kShownOutput, bytes
@@ -40,7 +44,9 @@ LOOP_CLOSE = '\n</think>\n\n'   # {198, kThinkClose, 271}
 # (A100 bf16 and PC NVFP4 alike; dm_div_big-9977 boxed -70468 five times, then wrote 70468 after the cue). Round 9 (2026-11-09)
 ANSWER_CLOSE = '\n\nThe final answer is $\\boxed'
 ANSWER_CLOSE_TOKENS = 64   # the value after the cue; a value still going past this is no value
-LOOP_VALUE = 'Computed exactly: ${expr} = {value}$'   # --loop-value: the question's computation, put before a loop is closed
+# --loop-value: the question's computation, put before a loop is closed. Plain mathematics in the model's voice (the rule of voice,
+# 2026-11-26; before it: 'Computed exactly: ${expr} = {value}$', a statement about software).
+LOOP_VALUE = 'So ${expr} = {value}$.'
 CHUNK = 1024   # thinking tokens between two loop checks; the engine checks every 16, so a close can come up to this much later
 CONTEXT = 262144   # the model card's native context, all of it (developer, 2026-11-03)
 # Qwen's precise set for thinking (model card). Its general set adds presence_penalty 1.5, which vLLM counts per request: every block the runner
@@ -79,7 +85,7 @@ WRITE_CONVENTION_SYSTEM = ('Write each mathematical relation on its own line in 
                            'state a candidate value as `$x = v$`.')
 AVAILABLE_REFUSED = ('force_after', 'hint_calc', 'loop_hint', 'loop_block', 'verify_gate', 'close_fit', 'close_repeat')
 TOOL_TURN = '<|im_end|>\n<|im_start|>user\n<tool_response>\n{}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n'
-NO_CODE = '[no code parameter: call python with <parameter=code>]'
+NO_CODE = 'no code parameter'   # the tool's own error, plain, no advice (rule of voice, 2026-11-26; before: a bracket and an instruction)
 _CODE = re.compile(r'<parameter=code>\n?(.*?)\n?</parameter>', re.S)
 # --hint-calc: CoRT's hint-engineering (arXiv 2506.09820) at test time, START's Hint-infer (2503.04625). Where the model begins a tedious hand
 # calculation, its line is taken back and CoRT's own hint opens a program; after a run that printed, CoRT's second hint answers the doubt that
@@ -106,6 +112,8 @@ WHOLE_HINT_PLAIN = ('Let me write the whole calculation as one plain expression,
 # to the places written and a long division's uneven quotient digit are not wrong.
 # The model met 'Correction: X = V, not W.' by redoing the work by hand, and got it wrong again as often as not (dm-check: 116 of 160
 # against base's 121); the correction now says it was computed and is to be used, CoRT's answer to the same distrust.
+# Outside every arm since 2026-11-26 (the rule of voice: a label, a statement about software and an instruction); superseded by the
+# step back on a false line (--wrong-path check: the value steered, no sentence). Kept unchanged so old --check-hand replays match.
 CORRECTION = 'Correction (computed exactly): {expr} = {right}, not {wrote}. Use {right} and go on.\n'
 # --hand-off: the model only restating a value software gave it (`= -18` on every line, or `= -0.0000020186299999...` for -37/18329827)
 # lost 28 of 160 DeepMind rows whose value was right in the text (pc4-whole). The restating line is cut and the model is led on to its
@@ -135,12 +143,11 @@ def output_block(body):
     return '\n```output\n' + body + '\n```\n\n'
 
 
-def shown_text(ok, shown, nothing=NOTHING):
-    """What the model reads back, cut as the engine cuts it. `nothing`: what a finished run that printed nothing shows (NOTHING, which
-    says what to do; NOTHING_PLAIN under --sandbox-available, which only states it)."""
+def shown_text(ok, shown):
+    """What the model reads back, cut as the engine cuts it; a finished run that printed nothing shows NOTHING (every arm)."""
     body = shown or ''
     if ok and not body.strip():
-        body = nothing
+        body = NOTHING
     data = body.encode('utf-8')
     return data[:SHOWN].decode('utf-8', 'ignore') if len(data) > SHOWN else body
 
@@ -209,7 +216,7 @@ class Arm:
         self.verified_candidate_close = verified_candidate_close   # B: a stated candidate checked true and whole closes the thinking
         self.wrong_path = wrong_path   # C: None or 'silent' / 'check' / 'fact' / 'sentence': a candidate or a line proved false is stepped back on
         self.sandbox_open = sandbox_open   # A: None or 'bias' / 'force': the Sandbox gate's `block would pay` opens a block
-        # --sandbox-available: no act after a run either: a run that printed nothing is stated plainly (NOTHING_PLAIN), and a function
+        # --sandbox-available: no act after a run either: a run that printed nothing is stated plainly (NOTHING), and a function
         # the model defined and did not call is not called for it (with_call is an act; 2026-11-26)
         self.sandbox_available = sandbox_available
         # --system-route (the developer, 2026-11-26: "what software can do at once, software does; who writes the answer is no
@@ -2374,10 +2381,6 @@ class Rollout:
             self.inject(f'\n<tool_response>\n{body}\n</tool_response>\n', 'tool response')
         self.phase = 'think'
 
-    def nothing_text(self):
-        """What a finished run that printed nothing shows: NOTHING, or under --sandbox-available the plain statement."""
-        return NOTHING_PLAIN if self.arm.sandbox_available else NOTHING
-
     def execute(self, code, kernel_factory):
         """(finished, printed, seconds) of one run in this answer's kernel, which keeps its state across runs. The name of a function the run
         called for the model (with_call) is left in self.auto_call."""
@@ -2398,7 +2401,7 @@ class Rollout:
     def run_tool(self, code, kernel_factory):
         ok, shown, took = self.execute(code, kernel_factory)
         at = len(self.out)
-        self.tool_reply(shown_text(ok, shown, self.nothing_text()))
+        self.tool_reply(shown_text(ok, shown))
         self.events[-1].update(kind='output', by=self.by, code=code[:20000], code_chars=len(code), shown=(shown or '')[:4096],
                                shown_chars=len(shown or ''), ok=ok, seconds=took, fits=bool(ok) and bool((shown or '').strip()), run_at=at, auto_call=self.auto_call)
 
@@ -2421,11 +2424,11 @@ class Rollout:
         if self.arm.sandbox_open and self.arm.channel and self.phase == 'block':
             # --sandbox-open (A, G7): the run's output comes back through the channel, steered as the next text of the thinking at
             # the next request's first sample (as a queued line), not inserted; its `output` event is the run's record (answer_class)
-            text = output_block(shown_text(ok, shown, self.nothing_text()))
+            text = output_block(shown_text(ok, shown))
             self.steer_queue.append((text, 'block output', code[:200], (shown or '').strip()[:400]))
             self.events.append(dict(kind='output', via='channel', at=at, model_tokens=self.model_tokens()))
         else:
-            self.inject(output_block(shown_text(ok, shown, self.nothing_text())), 'output')
+            self.inject(output_block(shown_text(ok, shown)), 'output')
         self.events[-1].update(kind='output', by=self.by, code=code[:20000], code_chars=len(code), shown=(shown or '')[:4096],
                                shown_chars=len(shown or ''), ok=ok, seconds=took, fits=fits, run_at=at, auto_call=self.auto_call)
         if fits and self.tracker is not None:
@@ -3356,7 +3359,8 @@ def main(argv=None):
     r.add_argument('--close-repeat', type=int, default=0)
     r.add_argument('--inline-calc', action='store_true')
     r.add_argument('--whole-plain', action='store_true', help="--whole-hint asking for one plain expression in the question's order, not LaTeX")
-    r.add_argument('--check-hand', action='store_true', help='check every hand value at the end of its line; a wrong one gets a correction')
+    r.add_argument('--check-hand', action='store_true', help='check every hand value at the end of its line; a wrong one gets a correction (CORRECTION: outside every arm '
+                   'since 2026-11-26, the rule of voice; superseded by --wrong-path check; kept for old replays)')
     r.add_argument('--whole-hint', action='store_true', help='open the reply asking for the whole step as one expression, computed whole')
     r.add_argument('--inline-plain', action='store_true', help="the value alone, as Qwenputer prints it, without the engine's ' (exact)'")
     r.add_argument('--native-tool', action='store_true', help="offer a python tool in Qwen3.5's own tool format and answer its calls")
