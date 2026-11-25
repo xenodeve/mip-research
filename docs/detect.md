@@ -179,7 +179,7 @@ written after it reaches the cache.
   (`NaturalFirer`, Strata-xeno xeno/mip-sandbox: include/strata/core/igc_natural.hpp, called from `inline_token`,
   igc_learned_diagnostic.hpp:388-395) the two leading digits stay the model's and must agree with the computed value; a later digit that
   differs is replaced and the rest delivered. A number closing an expression the parser reads is the parser's.
-- **Planned fusion and veto** (spec only): parser, sidecar and an activation probe each propose; any disagreement does not fire; the
+- **Planned fusion and veto** (spec only): parser and sidecar each propose (the activation probe named in the spec is dropped as of 2026-11-25); any disagreement does not fire; the
   model's per-digit probabilities can veto.
 - Files: [`../tools/igc/sidecar_data.py`](../tools/igc/sidecar_data.py), `sidecar_traces.py`, `sidecar_fit.py`, `sidecar_eval.py`,
   `sidecar_export.py`, `rule_pointer.py` (the floor), and the engine headers above.
@@ -220,8 +220,9 @@ The hidden-state (residual-stream) probes are dropped as a detection signal (dev
 - Design: Strata-xeno xeno/mip-sandbox: docs/plans/2026-11-05-mip-unified-detection-pipeline.md (five stages: question and end of
   prompt, latent lookahead, onset, exact verifier, audit). Out-of-distribution metrics: `detect_cov2.py --ood-split`,
   [`../tools/igc/probe/ood_metrics.py`](../tools/igc/probe/ood_metrics.py).
-- Status: unit-tested (tests on Strata-xeno xeno/mip-sandbox), not wired into `tir4b`, no fused coverage number. To use it: feed it the
-  probe features of a run and wire its `armed` state into `tir4b` or the engine. [^ufa]
+- The probe inputs (`probe_L24`, `probe_L31`) are dropped as of 2026-11-25; the detector runs on its other inputs only (`router`, `next`, `text_lr`, `entropy`, `digit_conf`) and its exact gate. The weights in the code still list the probes and are not changed.
+- Status: unit-tested (tests on Strata-xeno xeno/mip-sandbox), not wired into `tir4b` as a latent fusion, no fused coverage number. To use it: feed it the
+  signal features of a run and wire its `armed` state into `tir4b` or the engine. [^ufa]
 
 ## Readiness classifier
 
