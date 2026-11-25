@@ -14,7 +14,7 @@ Ported, each proven against the driver's own function on stored traces (scripts/
 Not ported (they stay in the driver): --shape-cap, --cover-cap.
 
 Read-only: `unified` (D6): UnifiedDetector's exact gate (stage 3) at every `=` in the thinking, counted against the arm's own `=`
-reader; its latent stages need signals (probe_L24, probe_L31, router, next, text_lr) no engine in use exposes, counted as absent.
+reader; its latent stages need signals (router, next, text_lr; the hidden-state probes were cut 2026-11-25) no engine in use exposes, counted as absent.
 
 Call points for readers built elsewhere (a closed equation `N = d x q + r` / `N = a x b`, an algorithm tracker, a repeating decimal):
 `LineReader(name, read)` is called at every new line end with the line's text; `TokenReader(name, ids, read)` at every new token in
@@ -182,10 +182,10 @@ class TokenReader(Detector):
 class UnifiedWatch(Detector):
     """D6: UnifiedDetector, read-only. At every `=` the model wrote in the thinking: its stage-3 exact gate (can_intervene_exact)
     against the arm's own `=` reader (inline_found with the arm's style). Its latent stages are counted as absent at every `=`: no
-    engine in use hands MIP the hidden state, the router or the next-token distribution."""
+    engine in use hands MIP the router or the next-token distribution (the hidden-state probe signals were cut 2026-11-25)."""
     name, acts, phases = 'unified', False, ('think',)
     condition = 'a `=` the model wrote in the thinking (stage 3); a latent signal at any token (stages 1-2, none available)'
-    SIGNALS = ('probe_L24', 'probe_L31', 'router', 'next', 'text_lr')
+    SIGNALS = ('router', 'next', 'text_lr')
 
     def __init__(self, equals, mathbackend=True, style='general', tail=512):
         from tools.igc.unified_detect import UnifiedDetector

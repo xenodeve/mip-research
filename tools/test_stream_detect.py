@@ -141,7 +141,8 @@ class StreamTests(unittest.TestCase):
         st = stream(uw, decode=TOK.decode)
         self.assertEqual(feed(st, 'So $3 \\times 4 = 12$ and $x + 1 = 5$\n'), [])
         self.assertEqual(uw.counts['equals'], 2)
-        self.assertEqual(uw.counts['signal absent: probe_L24'], 2)
+        self.assertEqual(uw.counts['signal absent: router'], 2)
+        self.assertNotIn('signal absent: probe_L24', uw.counts)   # the probe signals were cut 2026-11-25
         self.assertEqual(uw.counts['both read'] + uw.counts['gate only'] + uw.counts['reader only'] + uw.counts['neither'], 2)
         self.assertGreaterEqual(uw.counts['both read'], 1)   # 3 x 4 is read by both
         self.assertIn('unified', st.stats())
