@@ -353,7 +353,7 @@ surds were read: the value spelled with `\approx` below now agrees). Lenient ref
 refuse all 11 already. Strict refuses 13 more: `1\%` (7), `4.18e9 / 5.93e4` (3), `4!/3!1!`, `10^{0.12963}`, a `vmatrix` (and, before 2026-11-26, a value
 spelled with `\approx`). The 25,724 agreed values were checked a third way (sympy from a plain-text translation, scratch only): 25,708
 right, 16 not read by it and right by hand; no wrong value passes both. Through the planner on the 144 stored answers of
-`results/token-channel` (same build): 25,264 plans, lenient removes 0, strict 14, no plan changed otherwise; the readers' replay
+`results/token-channel` (same build): 25,264 plans, lenient removes 0, strict 13 (14 before surds were read, 2026-11-26), no plan changed otherwise; the readers' replay
 (`reader_wire_replay.py --two-evaluators`: 2 closed-equation acts, 48 tracker facts, 40 step numbers) is unchanged under both. One
 check costs 0.02 ms (mean 0.024, p99 0.09) on this PC's CPU.
 
