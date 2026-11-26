@@ -185,8 +185,11 @@ def _body_expression(body):
         return None
     if expression_refusal(body) or two_readings(body):
         return None
-    if not m and (power_two_readings(body) or re.search('[-+−][-+−]', body)):
-        return None   # plain text: a power with two readings, or two signs side by side (`+-`: plus or minus in ASCII; `--`)
+    if re.search('[-+−][-+−]', body):
+        return None   # two signs side by side, plain or inside `$`: `+-` is plus or minus written in ASCII, `--` a dash (`4 - -1`,
+                      # with its space, is still read); found by the plain-text grammar's work, 2026-11-26
+    if not m and power_two_readings(body):
+        return None   # plain text: a power with two readings
     return body
 
 

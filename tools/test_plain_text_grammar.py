@@ -336,3 +336,22 @@ class Extent(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class AdjacentSignsInsideDollars(unittest.TestCase):
+    """`$4 +- 1$`: two signs side by side have two readings inside `$` as in plain text (plus or minus, or plus a negative); no
+    reader answers, certifies or licenses a write; with a space between them (`4 - -1`, `4 + -1`) one reading, still read."""
+    def test_refused_in_every_act(self):
+        from tools.igc import question_read as q, candidate_check as c, trust_gate as g
+        for body in ('4 +- 1', '4 -+ 1', '4--1', '4 ++ 1', '7 * -+2'):
+            s = f'What is ${body}$?'
+            self.assertIsNone(q.read_exact(s), s)
+            self.assertFalse(c.check(s, '3').unique, s)
+            for act in ('write', 'close', 'wrong_path', 'return'):
+                self.assertFalse(g.act_allowed(act, s, '3')[0], (s, act))
+
+    def test_spaced_sign_still_read(self):
+        from fractions import Fraction
+        from tools.igc import question_read as q
+        self.assertEqual(q.read_exact('What is $4 - -1$?')[1], Fraction(5))
+        self.assertEqual(q.read_exact('What is $4 + -1$?')[1], Fraction(3))
