@@ -131,7 +131,10 @@ class ColabCLI:
         return dict(balance=num(r'balance:\s*([0-9.]+)'), rate=num(r'rate:\s*([0-9.]+)'), active=num(r'assignments:\s*([0-9]+)'))
 
     def new(self, gpu):
-        return self._run(['new', '-s', self.session, '--gpu', gpu], 900) is not None
+        # gpu "CPU" (or empty): a CPU runtime, `colab new` without --gpu (2026-11-27: the integration gate runs there when the PC
+        # cannot, before any GPU is opened)
+        cpu = not gpu or str(gpu).upper() == 'CPU'
+        return self._run(['new', '-s', self.session] + ([] if cpu else ['--gpu', gpu]), 900) is not None
 
     def upload(self, local, remote, timeout=UPLOAD_S):
         return self._run(['upload', '-s', self.session, str(local), remote], timeout) is not None

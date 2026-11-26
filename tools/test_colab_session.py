@@ -442,5 +442,23 @@ class AcceleratorCost(unittest.TestCase):
         self.assertIsNone(accelerator_cost.estimate('L4', 10 ** 5, 16)['estimate'])
 
 
+class CpuRuntime(unittest.TestCase):
+    """2026-11-27: the integration gate runs on a CPU runtime when the PC cannot; `gpu` "CPU" (or empty) opens one without --gpu."""
+
+    def args_for(self, gpu):
+        cli = session_driver.ColabCLI('colab', 's', log=lambda *a: None)
+        seen = []
+        cli._run = lambda args, timeout: seen.append(args) or 'ok'
+        cli.new(gpu)
+        return seen[0]
+
+    def test_cpu_and_empty_open_without_gpu(self):
+        for gpu in ('CPU', 'cpu', '', None):
+            self.assertEqual(self.args_for(gpu), ['new', '-s', 's'])
+
+    def test_a_card_is_passed(self):
+        self.assertEqual(self.args_for('L4'), ['new', '-s', 's', '--gpu', 'L4'])
+
+
 if __name__ == '__main__':
     unittest.main()
