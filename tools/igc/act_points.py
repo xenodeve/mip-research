@@ -13,7 +13,7 @@ A site is (module, function, call, kind): the call is inject / write_final / don
 
 The classes:
   act         an act on the answer: a value written in the final answer, an answer ended by software, the thinking closed on a
-              certified candidate, a final answer sent back, a path stepped back on as false. Licensed by the gate (Rollout.gate,
+              candidate (certified, or repeated across methods: --candidate-close, ruled 2026-11-26), a final answer sent back, a path stepped back on as false. Licensed by the gate (Rollout.gate,
               final_write_ok) in the same function, and refused at run time without the licence.
   chokepoint  the chokepoint's own lines (inject's put, write_final's put and end, queue_steer's append).
   value       a value software computed exactly (or the question's own words), put or steered in the thinking: outside the gate's
@@ -70,6 +70,10 @@ SITES = {
         ('act', '--exact-answer at the answer cue: final_write_ok(\'exact answer\')'),
     ('tir4b', 'Rollout.exact_box', 'inject', 'exact answer'):
         ('act', '--exact-answer in the last box: final_write_ok(\'exact answer\') before the box is rewritten'),
+    ('tir4b', 'Rollout.check_candidate_line', 'inject', 'candidate close'):
+        ('act', '--candidate-close: the thinking closed when the model\'s own candidate repeats across its own methods; '
+                'self.gate(\'close\', ...) on the question and the value first (the developer\'s ruling of 2026-11-26); refused: '
+                'no close, the event `trust gate refused`'),
     ('tir4b', 'Rollout._hand_off_write', 'write_final', '<expr>'):
         ('act', '--hand-off\'s box (J1): final_write_ok(\'hand-off\') against the question\'s own computation (route_read); none '
                 'read, or refused: nothing is written and the model writes on'),
@@ -127,10 +131,6 @@ SITES = {
         ('no claim', '--answer-close: the cue `The final answer is $\\boxed` with no value; the model writes the value'),
     ('tir4b', 'Rollout.restated', 'inject', 'hand-off'):
         ('no claim', '--hand-off: `So the answer is ` after a line that only restated a value is cut; the model writes the value'),
-    ('tir4b', 'Rollout.check_candidate_line', 'inject', 'candidate close'):
-        ('no claim', '--candidate-close: the thinking closed when the model\'s own candidate repeats across its own methods; '
-                     'software certifies nothing and the model answers (a heuristic close, not an exact check: for the master '
-                     'agent\'s ruling whether it should need the gate\'s `close`)'),
     ('tir4b', 'Rollout.hint_due', 'inject', 'hint open'): ('no claim', '--hint-calc: ' + _PROFILE),
     ('tir4b', 'Rollout.tool_reply', 'inject', 'tool response'): ('no claim', 'the reply of a tool the model called (the tool\'s turn)'),
     ('tir4b', 'Rollout.run_pending', 'inject', 'repeated program close'):

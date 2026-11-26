@@ -17,6 +17,11 @@
 #   open         --execute --sandbox-open force: where the Sandbox gate reads that a block would pay, the fence alone is steered, no
 #                sentence (AGENTS.md "Detection may open the Sandbox"); session 3's last stage, the developer's ruling of 2026-11-26
 #                ("one stage of model-written code on the next VM, last in the session, the fence alone"); it needs CHANNEL=1
+#   best         session 3's p5 (the developer's test plan, 2026-11-26: each point tested alone picks its variant, then the best
+#                variants together against control, since points can interact): the 2026-11-25 stack (smoke_l4.STACK; its
+#                --channel --stream-detect are the record-only set's) + --write-convention think + --execute --sandbox-available
+#                fence + --verified-candidate-close + --wrong-path check; it needs CHANNEL=1 (model code: VM only)
+#   best-route   best + --system-route: run only if outside review round 5 finds no blocker (the plan's condition)
 # Every arm adds --exact-score (scoring only) and --ids. MODE=pilot (ROWS_PILOT, 1 seed) or MODE=main (ROWS_MAIN, SAMPLES seeds).
 #
 # CHANNEL=0 (default): every arm at once on one stock server, INFLIGHT shared among them; no channel.
@@ -50,6 +55,13 @@ if [ "$CHANNEL" = 1 ]; then SRV="${SRV:-$WORK/bin-mip/llama-server}"; else SRV="
 GGUF="${GGUF:-$WORK/qwen35-4b-nvfp4-axion.gguf}"
 TOK="${TOK:-$WORK/q4b-hf}"
 RECORD_ONLY=(--channel --channel-port "$CHPORT" --stream-detect --unified-detect --loop-onset --sandbox-gate)
+# the 2026-11-25 stack (scripts/colab/smoke_l4.py STACK) less --channel --stream-detect, which RECORD_ONLY holds; the arms `best` and
+# `best-route` carry it (tools/test_run_sandbox_available.py checks it against smoke_l4.STACK)
+STACK=(--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close
+       --answer-close --early-cycle --shape-cap 1024 --cover-cap 32768
+       --think-only --question-quote --approx-put --answer-rewind 2 --letter-count --question-line --long-value
+       --closed-equation --algorithm-track --repetend --steer-needed)
+BEST=(--write-convention think --verified-candidate-close --wrong-path check --execute --sandbox-available fence)
 
 arm_flags() {   # the arm's own flags, one per line (read into an array, so no flag is split or globbed)
   case "$1" in
@@ -60,10 +72,15 @@ arm_flags() {   # the arm's own flags, one per line (read into an array, so no f
     convsys)    printf '%s\n' --write-convention system ;;
     forced)     printf '%s\n' --execute --force-after 512 ;;
     open)       printf '%s\n' --execute --sandbox-open force ;;
+    best)       printf '%s\n' "${STACK[@]}" "${BEST[@]}" ;;
+    best-route) printf '%s\n' "${STACK[@]}" "${BEST[@]}" --system-route ;;
     *) echo "unknown arm $1" >&2; return 3 ;;
   esac
 }
 for arm in $ARMS; do arm_flags "$arm" > /dev/null || exit 3; done
+for arm in $ARMS; do
+  case "$arm" in best|best-route) [ "$CHANNEL" = 1 ] || { echo "arm $arm needs CHANNEL=1 (the stack steers through the channel)" >&2; exit 3; } ;; esac
+done
 
 n_arms=$(echo $ARMS | wc -w)
 if [ "$CHANNEL" = 1 ]; then

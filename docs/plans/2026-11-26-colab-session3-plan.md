@@ -10,6 +10,10 @@ and at `96afcf0`: "The rule of voice", "An intervention is written as the model'
 open questions"). Nothing here has run: the session is the developer's to open. Final on 2026-11-26 night (branch
 `cuda-mathbackend`): what is built and checked on the PC (section 4, section 9), the stages with their budgets and the options apart
 (section 5), the nine-item report (section 7); the session's files are in `C:\Users\top00\mip-work\l4-session3\`. Thai mirror below.
+**Changed 2026-11-26 (the developer's question, the master agent's answer, approved):** the pilot keeps its per-point arms and adds
+**p5 `best`**, the best variant of each point together against control (section 5, "The combined arm p5"); the old option p5 (the
+convention as a system line) is now **p6**; `fb` runs on the regated bank `forks-gated-r4.jsonl` (B 6, C 0). The stage table, the
+readers each stage exercises (section 0), the budgets and the nine-item report (section 7) are updated to it.
 
 ## 0. After the second review (2026-11-26, night): this section supersedes the router stages and the gates below
 
@@ -35,8 +39,15 @@ grammar". What changes in this session:
   hold a candidate the checker certifies the whole answer at that line (one, `30436 + 1042/1159`, is no longer a value written as one;
   the others' first certified line moved). `fb`'s behaviour subset is now about 98,000 tokens (B treat 23,291 at one sample, C 4 x
   18,718). The session's `forks.jsonl` is the rebuilt one (the old one kept as `forks-1323e69.jsonl`). **Round 4 (MR-49): the bank regated under the trust gate: B 6 prefixes (all right answers), C 0; the session's prefix file is now `forks-gated-r4.jsonl` (`check_forks` refuses the old `forks.jsonl`).**
-- **Limits:** `plan.json` (every stage) 300 minutes, 11.7 CU as before (stage budgets sum to 305 minutes: the deadline still cuts the
-  last stage running); `plan-core.json` (s0, sx, p1-p4) 210 minutes, 8.2 CU.
+  **So `fb` now measures only the trade-off on right answers** (all 6 B prefixes are right answers; with C at 0 the wrong-path
+  behaviour is not in it): does a close at a verified line keep a right answer right. Its arms on this bank: B `treat` (6
+  continuations, 1 sample) and B `write` (no tokens); C runs no arm (the launcher skips a kind with no prefix). Cost: about 5,000
+  tokens, 2.3 minutes and 0.09 CU at the middle assumption (0.14 CU high). **Recommendation: keep it** as the last-but-one option:
+  it is the one read of B's close on right answers at a fixed cut, for less than a tenth of a CU; p5 measures the close live on MATH
+  against control but unpaired. Strike it if the session must be the shortest (`plan-core.json` holds no option).
+- **Limits** (2026-11-26, with p5 `best`): `plan.json` (every stage) 315 minutes, 12.3 CU (stage budgets sum to 318 minutes: the
+  deadline, 310 minutes, still cuts the last stage running when every budget runs out); `plan-core.json` (s0, sx, p1-p5) 255
+  minutes, 9.9 CU (budgets 238 minutes).
 
 **Which reader each stage exercises live, and whether it can write an answer** (so no stage depends on a reader two reviews broke):
 
@@ -44,13 +55,15 @@ grammar". What changes in this session:
 |---|---|---|
 | s0 setup | none (the build, the stamp check: `preflight_stamp.check`, which now refuses any skipped step) | no |
 | sx, p1 control | the record-only channel: stream detectors, unified detect, loop onset (read only), the Sandbox gate (records points; it reads `question_read.read_exact` and `enumeration_read` only to record) | no |
-| p2 convention, p5 convention as a system line | as p1, plus one fixed sentence (no value) | no |
+| p2 convention, p6 convention as a system line | as p1, plus one fixed sentence (no value) | no |
 | p3 tool, p4 fence | as p1, plus the tool or fence path (model code on the VM; its output is the program's) | no: the model writes the answer; a value from the model's own program is "guided by software" |
-| fb fork behaviour (option) | none of the question readers live: B `treat` injects the close at a prefix cut on the PC; C injects the bank's fact lines | **yes, `write` only**: the bank's stored value on its 18 B prefixes; each value was checked when the bank was built (sympy against the gold, and the exact value of `question_read.read_exact`: two evaluators) and again now by the exact scorer: **18 of 18 right** (I ran it). These are fixed DeepMind computations already on record, checked by machine, not by hand |
+| p5 `best` (the stack + each point's best variant) | as p1, plus the 2026-11-25 stack's readers and puts (the `=` reader and the MathBackend, `question_read` for the question line, the question quote, the closed equation, the algorithm tracker, the loop closes), the fence path (model code on the VM), the convention sentence, and the candidate reader with `candidate_check` and the trust gate (`--verified-candidate-close`, `--wrong-path check`: they act only on a form the gate trusts, 'fixed arithmetic' or 'linear equation', and only with the gate's licence) | **no** in `best`: a close leaves the model to write its own value; **`best-route` only** (run only if outside review round 5 finds no blocker): `--system-route` may write (a) and (b) through the gate and the second evaluator |
+| fb fork behaviour (option) | none of the question readers live: B `treat` injects the close at a prefix cut on the PC; C has no prefix since the round-4 regate | **yes, `write` only**: the bank's stored value on its 6 B prefixes (`forks-gated-r4.jsonl`, each allowed by the trust gate: `fork_probe.row_allowed`); each value was checked when the bank was built (sympy against the gold, and the exact value of `question_read.read_exact`: two evaluators). These are fixed DeepMind computations already on record, checked by machine, not by hand |
 | so model code, fence alone (option, last) | as p1, plus `SandboxOpen` (an open now counts only when applied, G11's class) | no |
 
-No stage runs `--system-route`, `--verified-candidate-close` or `--wrong-path` live, so no stage reads a question with
-`candidate_check` or the second evaluator's question grammar during the session. The gates on the commit the bundle is built from
+Only p5 runs `--verified-candidate-close` and `--wrong-path check` live, so only p5 reads a question with `candidate_check` and the
+trust gate during the session; `--system-route` (and with it the second evaluator's question grammar) only in `best-route`, on its
+condition. The gates on the commit the bundle is built from
 are recorded at the end of this section once they have run.
 
 ## 1. What changed on the PC since the second session (built and tested here, 2026-11-26)
@@ -180,11 +193,13 @@ A wrong answer written by software stops the mechanism that wrote it.
    checks the write end to end (the real tokenizer, the box, the record, the server's start); it costs a minute.
 5. **The session's files** (`C:\Users\top00\mip-work\l4-session3\`, outside the repository): `bundle.tar.gz` (the committed tree at
    `BUNDLE_COMMIT`, `git archive`, LF as stored, the patch LF only; plus `BUNDLE_COMMIT` and `out/preflight-stamp.json`; no `.env`, no
-   key, no row file), `BUNDLE_COMMIT`, `stage0.py`, `mkplan.py` -> `plan.json` (every stage) and `plan-core.json` (no option),
-   `pilot.jsonl` (20) and `smoke.jsonl` (its first 2), `router.jsonl` (frozen10's 48, from `rows-a`, `rows-a2`, `rows-a3`), `rc.jsonl`
-   (15, the rule below), `forks.jsonl` (the bank: 21 B and 2 C prefixes), `dryrun.py` and its output, `gate.log`, the unit suite's
-   log. `python scripts/pc/session3_uploads.py --rows <folder> --bundle <folder>/bundle.tar.gz --router-rows <folder>/router.jsonl
-   --rc-rows <folder>/rc.jsonl --fork-bank <folder>/forks.jsonl` exits 0.
+   key, no row file), `BUNDLE_COMMIT`, `stage0.py`, `mkplan.py` -> `plan.json` (every stage) and `plan-core.json` (no option; both
+   with p5 `best`; `mkplan.py --best-route` writes them with `best-route`, only on review round 5's finding), `pilot.jsonl` (20) and
+   `smoke.jsonl` (its first 2), `router.jsonl` (frozen10's 48, from `rows-a`, `rows-a2`, `rows-a3`), `rc.jsonl` (15, the rule below;
+   both unused since `rt` and `rc` were dropped), `forks-gated-r4.jsonl` (the bank regated in round 4: B 6 prefixes, C 0; the old
+   `forks.jsonl`, 20 rows, is refused by `check_forks`), `dryrun.py` and its output, `gate.log`, the unit suite's log. `python
+   scripts/pc/session3_uploads.py --rows <folder> --bundle <folder>/bundle.tar.gz --fork-bank <folder>/forks-gated-r4.jsonl` exits 0
+   (with `PYTHONPATH` the checkout; checked 2026-11-26 without `--bundle`: rows and bank ok).
 6. **Every stage dry-run on the PC** (`dryrun.py plan.json --commit <BUNDLE_COMMIT>`): `bash -n` of every command; every pilot arm's,
    the router control's and the last stage's tir4b line (from the launcher's `DRY_RUN=1`) parsed by tir4b's argparse and passed through
    the refusals run() makes first (`write_convention`, `sandbox_available`, `stream_flags`); every fork_probe line of `fb` parsed and the
@@ -198,21 +213,22 @@ A wrong answer written by software stops the mechanism that wrote it.
 | # | Stage | What | Budget | Go on when | Stop the session when |
 |---|---|---|---|---|---|
 | s0 | setup | bundle unpacked; the stamp checked for `BUNDLE_COMMIT`; the patch's prefix checked; `SKIP_STOCK=1 MIP_PATCH=... setup_l4.sh` (the MIP build, the GGUF, the tokenizer); `bin-mip/llama-server --version` | 25 min | exit 0 | any failure |
-| sx | pilot smoke | `CHANNEL=1 ARMS="control convention tool fence" ROWS=smoke.jsonl INFLIGHT=2`: the 4 arms one after another on 2 rows, each on its own server start | 30 min | 4 `report.json`, no traceback, nothing refused | any failure: the pilot would fail the same way |
+| sx | pilot smoke | `CHANNEL=1 ARMS="control convention tool fence best" ROWS=smoke.jsonl INFLIGHT=2`: the 5 arms one after another on 2 rows, each on its own server start (`best-route` in place of `best` on its condition) | 38 min | 5 `report.json`, no traceback, nothing refused | any failure: the pilot would fail the same way |
 | p1 | pilot, control | `CHANNEL=1 ARMS=control`: 20 rows x 1 seed, 8 in flight | 35 min | always (a budget cut is not a failure) | tir4b exits non-zero by itself |
 | p2 | pilot, convention | `ARMS=convention`: the same, `--write-convention think` | 35 min | as p1 | as p1 |
 | p3 | pilot, tool | `ARMS=tool`: the same, `--sandbox-available tool` (model code on the VM) | 35 min | as p1 | as p1 |
 | p4 | pilot, fence | `ARMS=fence`: the same, `--execute --sandbox-available fence` (model code on the VM) | 35 min | as p1 | as p1 |
+| p5 | pilot, `best` (combined) | `ARMS=best`: the same rows, seed and sampling as p1, the 2026-11-25 stack + `--write-convention think` + `--execute --sandbox-available fence` + `--verified-candidate-close` + `--wrong-path check` (model code on the VM); variant `best-route` (+ `--system-route`) only if outside review round 5 finds no blocker (`mkplan.py --best-route`) | 35 min | as p1 | as p1 |
 | ~~rt~~ | ~~router~~ | **dropped (section 0)**: computed on the PC instead, 48 of 48 written, 48 right | - | - | - |
 | ~~rc~~ | ~~router's control~~ | **dropped (section 0)**: the model alone on fixed computations belongs to the PC layer | - | - | - |
-| p5 | option: convention as a system line | `ARMS=convsys`: 20 rows x 1 seed, `--write-convention system` (comparison arm) | 35 min | always | - |
-| fb | option: fork behaviour | `run_fork_bank_1126.sh MODE=behaviour`: B treat and write on 21 prefixes x 1; C base, check, fact, sentence on 2 prefixes x 1 | 40 min | always | - |
+| p6 | option: convention as a system line | `ARMS=convsys`: 20 rows x 1 seed, `--write-convention system` (comparison arm) | 35 min | always | - |
+| fb | option: fork behaviour (the trade-off on right answers) | `run_fork_bank_1126.sh MODE=behaviour FORKS=/content/forks-gated-r4.jsonl`: B treat and write on 6 prefixes x 1; C none (0 prefixes) | 10 min | always | - |
 | so | option: model-written code, the fence alone (last) | `CHANNEL=1 ARMS=open`: 20 rows x 1 seed, `--execute --sandbox-open force` | 35 min | - | - |
 
 The runner (`vm_stages.py`) starts a stage only when the one before exited 0 or was cut by its own budget; a failure stops every stage
 after it. **Order:** the setup can stop everything; the smoke can stop the pilot; the pilot's four arms have the same budget, so a cut
-treats every arm alike, and the arms with no model code (control, convention) come before those with it (tool, fence); the router and
-its control come after the pilot (a failure of the router's first live run must not cost the pilot); the
+treats every arm alike, and the arms with no model code (control, convention) come before those with it (tool, fence); p5 `best`
+comes after the four per-point arms (it holds every point; a failure of the combination must not cost them); the
 options last, `so` the very last (the developer's ruling: "one stage of model-written code on the next VM, last in the session, the
 fence alone"; p3 and p4 keep their place, ruled 2026-11-26). Striking an option is removing it from the plan (`plan-core.json` holds
 none); nothing before it changes.
@@ -231,9 +247,25 @@ intervention is written as the model's own thinking" and "The rule of voice"), f
 
 steered as the first line of the thinking; the model goes on from it. No tag marks it in the text; the record does (a `steered value`
 whose `what` is `write convention` under the channel). It carries no value, so the answer's class is not touched. The comparison arm
-p5 puts the same convention as a system line (`tir4b.WRITE_CONVENTION_SYSTEM`). Both name no method and no kind of question. The
+p6 puts the same convention as a system line (`tir4b.WRITE_CONVENTION_SYSTEM`). Both name no method and no kind of question. The
 gate: against control on the same rows and seed, no right answer turned wrong beyond noise, the readers' coverage on the thinking
 reported beside it; 20 x 1 can show a loss of several rows, not a small one.
+
+**The combined arm p5** (the developer's question of 2026-11-26, "test each point alone or all together?"; the master agent's
+answer, approved): each point is tested on its own to pick its best variant (p2 the convention, p3 and p4 the Sandbox's two modes;
+B's and C's variants from their own tests), then the best variant of each point is combined and the combination is measured against
+control, because points can interact (a convention line may change what the candidate reader reads; a block's output may become a
+candidate; a close may cut a block short). p5 `best`: the 2026-11-25 stack (`smoke_l4.STACK`, the put/steer stack of every
+channel arm since round 10) + `--write-convention think` + `--execute --sandbox-available fence` (the fence, not the tool: the
+tool's own turn closes the thinking, which the close and the wrong-path step act inside) + `--verified-candidate-close` +
+`--wrong-path check` (the General Style's candidate of C). Same rows, seed and sampling as p1. `best-route` adds `--system-route`
+and runs only if outside review round 5 finds no blocker (two rounds in a row found blockers where software writes; T21, T22): the
+plan is built with `mkplan.py` for `best`, and with `mkplan.py --best-route` only on that finding. `tir4b.write_convention` now
+allows `think` with `--sandbox-available` (the system turn stays the availability's; `system` with it is still refused). The gate
+runs the arm less its fence on the PC (`pilot-best`, `pilot-best-route` in `smoke_l4.PILOT_ARMS`); the fence runs model code, VM
+only, as `pilot-fence`. Read against p1: right answers per class (the model's own; guided by software; written by software, only
+in `best-route`), right to wrong and wrong to right, every touch's value checked again, and beside them the per-point arms, which
+say which point a difference comes from. 20 x 1 shows a loss of several rows, not a small one: no gain is claimed from it.
 
 **A later arm, designed, not built: the canonical-notation bias on the first relation lines** (the developer's third way). What it
 needs: a reader that knows, at a token of the thinking, that the model is starting a relation and which notations at that point are
@@ -265,7 +297,11 @@ generates nothing and shows the written value), and C all four arms on both pref
 value come back within 20 lines, does the act draw re-checks or a loop, beside `base` from the same cut). B's `base` is left out: it is
 the gain's comparison and half the bank's tokens. About 109,000 tokens (B treat 33,939, C 4 x 18,718), 26 minutes and 1.02 CU at
 the middle assumption. Two samples instead of one double it (218,000 tokens, 51 minutes). These prefixes are fixed computations the
-router takes first, so the stage says only how the model behaves after the act.
+router takes first, so the stage says only how the model behaves after the act. **Since the round-4 regate** (MR-49;
+`forks-gated-r4.jsonl`): B 6 prefixes on 6 questions in 2 families (dm_mul_div_longer 5, dm_mixed_longer 1; all from right answers;
+frozen10 4, token-channel 1, the first L4 look 1), C 0. The stage now runs B `treat` (6 continuations) and B `write` (no tokens)
+and no C arm: about 5,000 tokens by the manifest's estimate (B treat 20,064 for 24 continuations), 2.3 minutes and 0.09 CU at the
+middle assumption. It measures only the trade-off on right answers (section 0: kept, recommended).
 
 **The last stage `so`** (the developer's ruling of 2026-11-26): the pilot's 20 rows, the record-only channel plus `--execute
 --sandbox-open force`: where the Sandbox gate reads that a block would pay (an execute point whose predicted hand tokens exceed the
@@ -275,11 +311,12 @@ the program, it runs on the VM's throwaway kernel (`STRATA_SANDBOX_THROWAWAY=1`)
 (control, same rows and seed; another stage, so totals and per row, not paired beyond that): right answers, opens, blocks run, what
 they printed.
 
-**Session limits** (`plan.json`): `max_minutes` 300, `max_cu` 11.7; the driver's deadline is min(300, 11.7 / 2.33 x 60) - 5 = 295
-minutes after the VM opens; `poll_s` 120; `new_wait_total_s` 3600; the VM is stopped by the deadline plus 5 minutes whatever the
-pulls do (R17). Every stage's high case is its budget: the core (s0 to rc) 241 minutes, with every option 351, so in the high case
-the deadline cuts the last stage running (the runner packs it), as designed. `plan-core.json` (no option): `max_minutes` 255,
-`max_cu` 9.9.
+**Session limits** (`plan.json`, 2026-11-26 with p5): `max_minutes` 315, `max_cu` 12.3 (315 / 60 x 2.33 = 12.23); the driver's
+deadline is min(315, 12.3 / 2.33 x 60) - 5 = 310 minutes after the VM opens; `poll_s` 120; `new_wait_total_s` 3600; the VM is
+stopped by the deadline plus 5 minutes whatever the pulls do (R17). Every stage's budget: s0 25, sx 38, p1-p5 35 each, p6 35, fb
+10, so 35: the core 238 minutes, with every option 318, so when every budget runs out the deadline cuts the last stage running (the
+runner packs it), as designed. `plan-core.json` (no option): `max_minutes` 255 (the budgets + 15 minutes, as before), `max_cu`
+9.9.
 
 ## 6. What the PC reads from the pilot afterwards, and what the records must keep
 
@@ -312,15 +349,15 @@ About 41 bytes a token of `signals.jsonl` (measured on 2026-11-26): 80 answers x
 
 ## 7. The nine-item report (final, 2026-11-26 night)
 
-1. **How many:** `sx` 2 rows x 1 seed x 4 arms = 8 answers; `p1`-`p4` 20 rows x 1 seed x 4 arms = 80; `rt` 48 rows x 2 seeds = 96
-   answers, all written by software at once (none generated); `rc` 15 rows x 1 seed = 15. Options: `p5` 20; `fb` 29 continuations
-   (B treat 21, B write 21 with no tokens, C 4 x 2 = 8); `so` 20. Generated: 103 answers without the options, 143 answers and 29
-   continuations with all of them.
+1. **How many** (2026-11-26, with p5; `rt` and `rc` dropped, section 0): `sx` 2 rows x 1 seed x 5 arms = 10 answers; `p1`-`p5` 20
+   rows x 1 seed x 5 arms = 100. Options: `p6` 20; `fb` 6 continuations (B treat 6; B write 6 with no tokens; C none); `so` 20.
+   Generated: 110 answers without the options, 150 answers and 6 continuations with all of them.
 2. **Sets:** the pilot and `so`: MATH-500 test, the census's ids (development rows since 2026-11-26), `pilot.jsonl` (20) and
    `smoke.jsonl` (its first 2), ids in `results/sandbox-available/rows.json`, text outside the repository. `rt`: frozen10's 48 DeepMind
    rows (`rows-a`, `rows-a2`, `rows-a3` of `keep-2026-11-25/f10res/f10_full`; development rows since frozen10 was read on
-   2026-11-25); `rc`: 15 of them, the first 4 by id of each family (`session3_uploads.rc_rows`). `fb`: the fork bank
-   (`results/token-channel/fork-bank-1126.json`; prefixes from development rows of token-channel, frozen10 and the first L4 look).
+   2026-11-25); `rc`: 15 of them, the first 4 by id of each family (`session3_uploads.rc_rows`); both dropped. `fb`: the fork bank
+   regated in round 4 (`results/token-channel/fork-bank-1126.json`, the file `forks-gated-r4.jsonl`: B 6 prefixes on 6 questions,
+   dm_mul_div_longer 5 and dm_mixed_longer 1, all from right answers; frozen10 4, token-channel 1, the first L4 look 1; C 0).
 3. **Difficulty:** the pilot MATH levels 1-4 (L1 5, L2 5, L3 6, L4 4); the smoke its first 2 rows; `rt` / `rc`: DeepMind modules as
    drawn (dm_div_big 15, dm_mixed_longer 15, dm_mul_div_longer 15, dm_simplify_surd 3; `rc` 4, 4, 4, 3).
 4. **Kind:** the pilot: Algebra 7, Intermediate Algebra 4, Prealgebra 4, Precalculus 2, Number Theory 1, Counting & Probability 1,
@@ -331,25 +368,25 @@ About 41 bytes a token of `signals.jsonl` (measured on 2026-11-26): 80 answers x
    656 s, measured 2026-11-25; 40.1 tok/s at 1 in flight, 72 tok/s total at 8; at 2 in flight 44.7 tok/s interpolated, an estimate).
    Tokens: the pilot, its smoke and `so` 3,000 / 5,000 / 10,000 an answer **assumed** (no MATH answer of levels 1-4 is on record for
    this build); `rc` low 9,429 an answer **measured** (frozen10 arm A, 905,169 / 96; an arm with MIP, so near control, not equal),
-   middle 12,499 **measured** (2026-11-25, 8 answers on 4 of the hardest of these rows), high 20,000 **assumed**; `rt` 0 tokens
-   **computed on the PC** (all 96 written at once), high its budget; `fb` middle the bank's own estimates (the stored answers' tokens
-   from the cut on: B treat 33,939 for 21 continuations, C 18,718 for each of 8), low half, high double (**assumed**). Each stage adds
+   middle 12,499 **measured** (2026-11-25, 8 answers on 4 of the hardest of these rows), high 20,000 **assumed** (both dropped);
+   p5 as every pilot arm, 3,000 / 5,000 / 10,000 an answer **assumed** (the stack and the fence on MATH have no record either); `fb`
+   middle the bank's own estimate (B treat 20,064 for 24 continuations: 5,016 for the 6 at one sample), low half, high double
+   (**assumed**), at 6 in flight 62.9 tok/s (between 44.7 at 2 and 72 at 8, interpolated: an estimate). Each stage adds
    about 1 minute for its server's start. Minutes are the tokens over the total tok/s, capped at the budget (a long tail with fewer
    answers in flight runs slower than the total: the budget bounds it).
 
    | Stage | Low | Middle | High |
    |---|---|---|---|
    | s0 setup | 10.9 min, 0.42 CU (measured) | same | same |
-   | sx smoke (4 arms in turn, 2 in flight) | 13.0 min, 0.50 CU | 18.9 min, 0.74 CU | 30 min (budget; 33.9 uncut), 1.17 CU |
-   | p1-p4 (each: 20 answers, 8 in flight) | 4 x 14.9 = 59.6 min, 2.31 CU | 4 x 24.1 = 96.4 min, 3.74 CU | 4 x 35 = 140 min (budgets; 189 uncut), 5.44 CU |
-   | rt router (96 written at once) | 1.0 min, 0.04 CU | 1.0 min, 0.04 CU | 10 min (budget), 0.39 CU |
-   | rc router's control (15 answers) | 33.7 min, 1.31 CU | 44.4 min, 1.72 CU | 50 min (budget; 70.4 uncut), 1.94 CU |
-   | **the core (s0, sx, p1-p4, rt, rc; `plan-core.json`)** | **118.2 min, 4.59 CU** | **171.9 min, 6.67 CU** | **240.9 min, 9.36 CU** |
-   | option p5 (convention as a system line) | 14.9 min, 0.58 CU | 24.1 min, 0.94 CU | 35 min (budget), 1.36 CU |
-   | option fb (fork behaviour, the subset) | 13.6 min, 0.53 CU | 26.2 min, 1.02 CU | 40 min (budget; 51.4 uncut), 1.55 CU |
+   | sx smoke (5 arms in turn, 2 in flight; the 4-arm numbers x 5/4) | 16.3 min, 0.63 CU | 23.6 min, 0.92 CU | 38 min (budget; 42.4 uncut), 1.48 CU |
+   | p1-p5 (each: 20 answers, 8 in flight) | 5 x 14.9 = 74.5 min, 2.89 CU | 5 x 24.1 = 120.5 min, 4.68 CU | 5 x 35 = 175 min (budgets; 236 uncut), 6.80 CU |
+   | ~~rt, rc~~ | dropped (section 0) | | |
+   | **the core (s0, sx, p1-p5; `plan-core.json`)** | **101.7 min, 3.95 CU** | **155.0 min, 6.02 CU** | **223.9 min, 8.69 CU** |
+   | option p6 (convention as a system line) | 14.9 min, 0.58 CU | 24.1 min, 0.94 CU | 35 min (budget), 1.36 CU |
+   | option fb (B treat and write on the 6 regated prefixes; C none) | 1.7 min, 0.07 CU | 2.3 min, 0.09 CU | 3.7 min (budget 10), 0.14 CU |
    | option so (model-written code, the fence alone) | 14.9 min, 0.58 CU | 24.1 min, 0.94 CU | 35 min (budget), 1.36 CU |
-   | **every stage (`plan.json`)** | **161.6 min, 6.28 CU** | **246.3 min, 9.56 CU** | **350.9 min, 13.63 CU** (the deadline cuts at 295 min, 11.5 CU) |
-   | the full fork bank instead of the subset (not in the plan) | 143.9 min, 5.59 CU | 286.7 min, 11.14 CU | 572.5 min, 22.23 CU |
+   | **every stage (`plan.json`)** | **133.2 min, 5.17 CU** | **205.5 min, 7.98 CU** | **297.6 min, 11.56 CU** (budgets 318 min; the deadline cuts at 310 min, 12.0 CU) |
+   | the full fork bank instead of the subset (not in the plan; B base and treat, 4 samples, on the 6 prefixes) | 17.2 min, 0.67 CU | 33.4 min, 1.30 CU | 65.8 min, 2.56 CU |
 
    Add up to 5 minutes for a cut at the deadline (the stop is due by the deadline plus 5 minutes). What could make it longer: one long
    answer (each budget bounds it), a kernel run that takes its time (tool, fence and so arms), `colab new` waiting for a card (no cost).
@@ -365,9 +402,11 @@ About 41 bytes a token of `signals.jsonl` (measured on 2026-11-26): 80 answers x
 8. **What is tested and why:** the pilot (G9 and X8): whether the Sandbox merely available (tool, fence) or the writing convention in
    the model's own voice changes the system's answers on questions that need reasoning; the opening rate; the convention's coverage
    and right to wrong against control; the first records of the 4B's thinking on such questions for the readings of section 6; the
-   service at 8 in flight. `p5`: the convention as a system line, the comparison the rule asks for. `rt` / `rc`: the router's first
-   live run (the write end to end, the record, the class) and what it saves against the model alone. `fb`: the model's behaviour
-   after a verified-candidate close and after each wrong-path variant (a behaviour test, not a gain). `so`: the developer's ruling,
+   service at 8 in flight. `p5` (`best`): the best variant of each point together against control, because points can interact;
+   read against p1 per class with right to wrong, the per-point arms beside it; a combination that turns right answers wrong beyond
+   noise is not adopted as a whole, and the per-point arms say which point to look at first. `p6`: the convention as a system line,
+   the comparison the rule asks for. `fb`: the trade-off on right answers of B's close at a verified line (6 right answers; C has no
+   prefix since the round-4 regate; a behaviour test, not a gain). `so`: the developer's ruling,
    one stage of model-written code with the fence alone, at the moments the Sandbox gate chooses. Development rows, pilots: no gain
    is claimed from any stage. What a result means: a convention arm that loses right answers beyond noise is not adopted; a mode
    that opens a block on at most 2 of 20 does not go on to the main stage (G9's stop rule, fixed before any output); a wrong value
@@ -393,14 +432,21 @@ About 41 bytes a token of `signals.jsonl` (measured on 2026-11-26): 80 answers x
      section 5, steered at the start of the thinking through the channel; nothing else changes). **p3 tool:** `--sandbox-available
      tool` (python offered in Qwen3.5's own tool format with one sentence, "Runs Python 3 code in a sandbox and returns what it
      prints."; nothing says when to use it; the call runs on the VM's throwaway kernel and its reply comes back as a tool turn; a run
-     that printed nothing gets `[the run printed nothing]`, a call with no code `no code parameter`). **p4 fence:** `--execute` (a
+     that printed nothing gets `[the run printed nothing]`, a call with no code `no code parameter`). **p5 best:** the 2026-11-25
+     stack (as listed under `rt` below, less `--system-route`; `--channel --stream-detect` are the record-only set's) +
+     `--write-convention think` + `--execute --sandbox-available fence` (as p2 and p4) + `--verified-candidate-close` (a candidate the
+     model states, checked true and the whole answer by `candidate_check` and licensed by the trust gate's `close`, closes the
+     thinking; the model answers with its own value) + `--wrong-path check` (a candidate or a closed-equation line proved false by
+     an exact check, licensed by the gate's `wrong_path`, is stepped back on: the model's own check opener and the failing side with
+     its values steered, the model concludes); `best-route` adds `--system-route` (as under `rt`), on its condition only. **p4 fence:** `--execute` (a
      ```` ```python ```` block the model closes runs on the VM's throwaway kernel, its output comes back as an output block) and
      `--sandbox-available fence` (one system line: "A Python 3 sandbox is available. A block written as ```python ... ``` is run when
-     the block is closed, and what it prints is shown after it."; no function is called for the model). **p5 convsys:**
-     `--write-convention system` (the convention as a system line; the comparison arm). **so:** `--execute` and `--sandbox-open force`
+     the block is closed, and what it prints is shown after it."; no function is called for the model). **p6 convsys:**
+     `--write-convention system` (the convention as a system line; the comparison arm; stage p6 since 2026-11-26). **so:** `--execute` and `--sandbox-open force`
      (where the Sandbox gate reads that a block would pay, the fence alone is steered, no sentence; the model writes the program; a
      run that printed nothing gets `[the run printed nothing]`; a zero-argument function the model defined and did not call is called
-     for it, `--execute`'s own act). Refused together, by tir4b: `--write-convention` with `--system` or `--sandbox-available`;
+     for it, `--execute`'s own act). Refused together, by tir4b: `--write-convention` with `--system`, and `--write-convention
+     system` with `--sandbox-available` (`think` with it is allowed since 2026-11-26, for p5);
      `--sandbox-available` with a forced block, a hint, a steered fence or a close after a run; `--sandbox-open` without `--execute`
      or without `--channel --stream-detect`. Model-written code runs on the VM only (`STRATA_SANDBOX_THROWAWAY=1`).
    - **rt:** the smoke stack `smoke_l4.STACK` plus `--system-route`, the integration gate's `system-route` flag set (so smoke_l4's
@@ -420,8 +466,8 @@ About 41 bytes a token of `signals.jsonl` (measured on 2026-11-26): 80 answers x
      written as the final answer; (c) a final answer proved false goes back to the thinking with its fact line, at most twice). All
      96 answers of the stage are (a)'s.
    - **rc:** the harness flags only, `--ids --exact-score`, no channel: the model alone.
-   - **fb** (`fork_probe.py`, per arm: `--model`, `--server`, `--forks /content/forks.jsonl`, `--out`, `--arm`, `--kind`,
-     `--samples 1`, `--seed 1`, `--live 8` for B and 2 for C): the prefix is the stored answer cut at its place; the continuation runs
+   - **fb** (`fork_probe.py`, per arm: `--model`, `--server`, `--forks /content/forks-gated-r4.jsonl`, `--out`, `--arm`, `--kind`,
+     `--samples 1`, `--seed 1`, `--live 8` for B; C runs no arm, its kind has no prefix in this bank): the prefix is the stored answer cut at its place; the continuation runs
      under the stored arm's own flags with the loop and answer closes and no channel. B `treat`: the thinking closed after the
      verified line (`--verified-candidate-close`'s act), the model answers; B `write`: the verified value written as the final answer
      (`--system-route` (b)), no tokens. C `base`: the prefix continued, nothing done; `check`: back to the line's start, the model's own
@@ -430,8 +476,8 @@ About 41 bytes a token of `signals.jsonl` (measured on 2026-11-26): 80 answers x
 
 ## 8. One session or two, by the numbers
 
-**One session.** Everything ready fits one L4 session: the core 118-241 minutes and 4.6-9.4 CU at the three assumptions, every
-option in 162-351 minutes and 6.3-13.6 CU (the deadline cuts the high case at 295 minutes and 11.5 CU). Two sessions would pay the
+**One session.** Everything ready fits one L4 session: the core (with p5) 102-224 minutes and 3.9-8.7 CU at the three assumptions,
+every option in 133-298 minutes and 5.2-11.6 CU (the deadline, 310 minutes and 12.0 CU, cuts only when every budget runs out). Two sessions would pay the
 setup twice (656 s, 0.42 CU) for no stage that waits on another. Balance: 154.61 CU on record (2026-11-26), read again before the VM
 opens.
 
@@ -512,7 +558,10 @@ the throwaway VM); the shim's C++ with real logits; the real tokenizer's BPE (th
 
 Every token MIP puts in this session's stages, by stage (registry `tools/igc/intervention_texts.py`, 52 entries; `KNOWN_FAILING`
 empty): the pilot's control, tool and fence arms put nothing in the thinking; the convention arm puts its one first-person sentence;
-p5 puts a system line (a comparison arm, labelled so); `so` puts the fence alone. The tool's and the runner's replies are the tool's
+p6 puts a system line (a comparison arm, labelled so); p5 `best` puts what the 2026-11-25 stack puts (computed values, the loop
+closes; every fixed string of them in the registry), the convention sentence, the close of `--verified-candidate-close` (the close
+alone) and the check opening of `--wrong-path check` (the model's own opener, or none, and the failing side with its values); `so`
+puts the fence alone. The tool's and the runner's replies are the tool's
 turn and stay plain: `[the run printed nothing]` (one statement in every arm since 2026-11-26; the old runner text "call your
 function and print the result" is gone) and `no code parameter`. The route's final line (`The final answer is $\boxed{v}$.`) and the
 fork stage's acts (the close, the fact line, the check line) pass; the wrong-path `sentence` variant is a comparison arm only. Changed
@@ -531,6 +580,9 @@ chosen by calculation", "How a test is run" (รายงาน 9 ข้อ), "E
 ตั้งแต่ "What software can do at once, software does" ถึง "The model may be led to write its mathematics in a form MIP reads") ไม่มีอะไรในนี้ได้รันแล้ว
 การเปิด session เป็นของผู้พัฒนา ฉบับสุดท้ายคืน 2026-11-26 (branch `cuda-mathbackend`): สิ่งที่สร้างและตรวจบน PC (หมวด 4 หมวด 9) ขั้นพร้อมงบและ
 ทางเลือกแยก (หมวด 5) รายงาน 9 ข้อ (หมวด 7); ไฟล์ของ session อยู่ใน `C:\Users\top00\mip-work\l4-session3\`
+**เปลี่ยน 2026-11-26 (คำถามของผู้พัฒนา คำตอบของ master agent อนุมัติแล้ว):** pilot เก็บ arm รายจุดไว้และเพิ่ม **p5 `best`** คือแบบที่ดีที่สุดของ
+แต่ละจุดรวมกัน เทียบ control (หมวด 5 "arm รวม p5"); ทางเลือก p5 เดิม (ธรรมเนียมเป็นบรรทัด system) ตอนนี้คือ **p6**; `fb` รันบน bank ที่ผ่าน
+ประตูใหม่ `forks-gated-r4.jsonl` (B 6, C 0) ตารางขั้น ตัวอ่านที่แต่ละขั้นใช้ (หมวด 0) งบ และรายงาน 9 ข้อ (หมวด 7) แก้ตามนี้แล้ว
 
 ## 0. หลังการตรวจรอบที่สอง (คืน 2026-11-26): หมวดนี้แทนที่ขั้น router และ gate ด้านล่าง
 
@@ -552,8 +604,13 @@ chosen by calculation", "How a test is run" (รายงาน 9 ข้อ), "E
   (16 คำถาม; 6 จากคำตอบผิด 12 จากคำตอบถูก) C 2 เท่าเดิม สาม prefix เดิมของ B ไม่มี candidate ที่ checker รับรองว่าเป็นคำตอบทั้งหมดที่บรรทัดนั้นแล้ว
   (หนึ่งคือ `30436 + 1042/1159` ไม่ได้เขียนเป็นค่าแล้ว; อีกสองบรรทัดที่รับรองบรรทัดแรกย้ายไป) ชุดย่อยพฤติกรรมของ `fb` ตอนนี้ราว 98,000 token
   (B treat 23,291 ที่ 1 sample, C 4 x 18,718) `forks.jsonl` ของ session คือฉบับสร้างใหม่ (ฉบับเก่าเก็บเป็น `forks-1323e69.jsonl`) **รอบ 4 (MR-49): bank ผ่านประตูความไว้ใจใหม่: B 6 prefix (คำตอบถูกทั้งหมด) C 0; ไฟล์ prefix ของ session ตอนนี้คือ `forks-gated-r4.jsonl` (`check_forks` ปฏิเสธ `forks.jsonl` เดิม)**
-- **ขีดจำกัด:** `plan.json` (ทุกขั้น) 300 นาที 11.7 CU เท่าเดิม (งบขั้นรวม 305 นาที: deadline ยังตัดขั้นสุดท้ายที่กำลังรัน); `plan-core.json`
-  (s0, sx, p1-p4) 210 นาที 8.2 CU
+  **ดังนั้น `fb` ตอนนี้วัดเพียง trade-off บนคำตอบที่ถูก** (B ทั้ง 6 prefix เป็นคำตอบถูก; C เป็น 0 พฤติกรรมของ wrong-path จึงไม่อยู่ในนั้น): การปิด
+  ที่บรรทัดที่ตรวจแล้วรักษาคำตอบถูกให้ถูกหรือไม่ arm บน bank นี้: B `treat` (6 การต่อ 1 ตัวอย่าง) และ B `write` (ไม่มี token); C ไม่มี arm (launcher
+  ข้ามชนิดที่ไม่มี prefix) ต้นทุน: ราว 5,000 token 2.3 นาที 0.09 CU ที่สมมุติฐานกลาง (สูง 0.14 CU) **คำแนะนำ: เก็บไว้** เป็นทางเลือกรองสุดท้าย:
+  เป็นการอ่านเดียวของการปิดของ B บนคำตอบถูกที่จุดตัดคงที่ ในราคาไม่ถึงหนึ่งในสิบ CU; p5 วัดการปิดแบบสดบน MATH เทียบ control แต่ไม่จับคู่
+  ขีดทิ้งได้ถ้า session ต้องสั้นที่สุด (`plan-core.json` ไม่มีทางเลือก)
+- **ขีดจำกัด** (2026-11-26 พร้อม p5 `best`): `plan.json` (ทุกขั้น) 315 นาที 12.3 CU (งบขั้นรวม 318 นาที: deadline 310 นาทียังตัดขั้นสุดท้ายที่กำลัง
+  รันเมื่องบทุกขั้นหมด); `plan-core.json` (s0, sx, p1-p5) 255 นาที 9.9 CU (งบ 238 นาที)
 
 **แต่ละขั้นใช้ตัวอ่านใดแบบสด และเขียนคำตอบได้หรือไม่** (ไม่มีขั้นใดพึ่งตัวอ่านที่การตรวจสองรอบทำพัง):
 
@@ -561,13 +618,14 @@ chosen by calculation", "How a test is run" (รายงาน 9 ข้อ), "E
 |---|---|---|
 | s0 setup | ไม่มี (build ตรวจ stamp: `preflight_stamp.check` ซึ่งตอนนี้ปฏิเสธขั้นที่ข้ามทุกขั้น) | ไม่ |
 | sx, p1 control | channel แบบบันทึกอย่างเดียว: stream detectors, unified detect, loop onset (อ่านอย่างเดียว), Sandbox gate (บันทึกจุด; อ่าน `question_read.read_exact` และ `enumeration_read` เพื่อบันทึกเท่านั้น) | ไม่ |
-| p2 convention, p5 convention เป็น system line | เหมือน p1 บวกประโยคคงที่หนึ่งประโยค (ไม่มีค่า) | ไม่ |
+| p2 convention, p6 convention เป็น system line | เหมือน p1 บวกประโยคคงที่หนึ่งประโยค (ไม่มีค่า) | ไม่ |
 | p3 tool, p4 fence | เหมือน p1 บวกเส้นทาง tool หรือ fence (โค้ดของ model บน VM; ผลลัพธ์เป็นของโปรแกรม) | ไม่: model เขียนคำตอบ; ค่าจากโปรแกรมของ model เองคือ "guided by software" |
-| fb พฤติกรรม fork (ทางเลือก) | ไม่มีตัวอ่านคำถามแบบสด: B `treat` ใส่การปิดที่ prefix ที่ตัดบน PC; C ใส่บรรทัด fact ของ bank | **ได้ เฉพาะ `write`**: ค่าที่เก็บใน bank บน 18 prefix ของ B; ทุกค่าตรวจตอนสร้าง bank (sympy เทียบ gold และค่าแน่นอนของ `question_read.read_exact`: ตัวประเมินสองตัว) และตรวจอีกครั้งตอนนี้ด้วย exact scorer: **ถูก 18 จาก 18** (ผมรันเอง) เป็นการคำนวณคงที่ของ DeepMind ที่มีใน record แล้ว ตรวจด้วยเครื่อง ไม่ใช่ด้วยมือ |
+| p5 `best` (stack + แบบที่ดีที่สุดของแต่ละจุด) | เหมือน p1 บวกตัวอ่านและการใส่ของ stack 2026-11-25 (ตัวอ่าน `=` และ MathBackend, `question_read` สำหรับ question line, question quote, closed equation, algorithm tracker, การปิด loop) เส้นทาง fence (โค้ดของ model บน VM) ประโยคธรรมเนียม และตัวอ่านผู้สมัครพร้อม `candidate_check` และประตูความไว้ใจ (`--verified-candidate-close`, `--wrong-path check`: กระทำเฉพาะรูปที่ประตูไว้ใจ 'fixed arithmetic' หรือ 'linear equation' และเมื่อได้ใบอนุญาตของประตูเท่านั้น) | **ไม่** ใน `best`: การปิดปล่อยให้ model เขียนค่าของตัวเอง; **เฉพาะ `best-route`** (รันเฉพาะเมื่อการตรวจจากภายนอกรอบ 5 ไม่พบ blocker): `--system-route` เขียน (a) และ (b) ได้ผ่านประตูและตัวประเมินที่สอง |
+| fb พฤติกรรม fork (ทางเลือก) | ไม่มีตัวอ่านคำถามแบบสด: B `treat` ใส่การปิดที่ prefix ที่ตัดบน PC; C ไม่มี prefix ตั้งแต่ผ่านประตูใหม่รอบ 4 | **ได้ เฉพาะ `write`**: ค่าที่เก็บใน bank บน 6 prefix ของ B (`forks-gated-r4.jsonl` แต่ละแถวประตูอนุญาต: `fork_probe.row_allowed`); ทุกค่าตรวจตอนสร้าง bank (sympy เทียบ gold และค่าแน่นอนของ `question_read.read_exact`: ตัวประเมินสองตัว) เป็นการคำนวณคงที่ของ DeepMind ที่มีใน record แล้ว ตรวจด้วยเครื่อง ไม่ใช่ด้วยมือ |
 | so โค้ดของ model, fence อย่างเดียว (ทางเลือก สุดท้าย) | เหมือน p1 บวก `SandboxOpen` (การเปิดนับเมื่อถูกใช้จริงเท่านั้น ชั้นของ G11) | ไม่ |
 
-ไม่มีขั้นใดรัน `--system-route` `--verified-candidate-close` หรือ `--wrong-path` แบบสด ดังนั้นไม่มีขั้นใดอ่านคำถามด้วย `candidate_check`
-หรือ grammar คำถามของตัวประเมินที่สองระหว่าง session ผลของ gate บน commit ที่ใช้สร้าง bundle บันทึกท้ายหมวดนี้เมื่อรันแล้ว
+มีเพียง p5 ที่รัน `--verified-candidate-close` และ `--wrong-path check` แบบสด จึงมีเพียง p5 ที่อ่านคำถามด้วย `candidate_check` และประตูความ
+ไว้ใจระหว่าง session; `--system-route` (และ grammar คำถามของตัวประเมินที่สอง) เฉพาะใน `best-route` ตามเงื่อนไขของมัน ผลของ gate บน commit ที่ใช้สร้าง bundle บันทึกท้ายหมวดนี้เมื่อรันแล้ว
 
 ## 1. สิ่งที่เปลี่ยนบน PC ตั้งแต่ session ที่สอง (สร้างและทดสอบที่นี่ 2026-11-26)
 
@@ -680,11 +738,12 @@ software เขียน แยกเป็น "ค่าของ model ที�
    ตรวจการเขียนตั้งแต่ต้นจนจบ (tokenizer จริง กล่อง record การเริ่ม server) ใช้ราวหนึ่งนาที
 5. **ไฟล์ของ session** (`C:\Users\top00\mip-work\l4-session3\` นอก repository): `bundle.tar.gz` (tree ที่ commit แล้วที่ `BUNDLE_COMMIT`
    ด้วย `git archive` LF ตามที่เก็บ patch LF ล้วน; บวก `BUNDLE_COMMIT` และ `out/preflight-stamp.json`; ไม่มี `.env` ไม่มีกุญแจ ไม่มีไฟล์
-   แถว), `BUNDLE_COMMIT`, `stage0.py`, `mkplan.py` -> `plan.json` (ทุกขั้น) และ `plan-core.json` (ไม่มีทางเลือก), `pilot.jsonl` (20) และ
-   `smoke.jsonl` (2 แถวแรก), `router.jsonl` (48 ของ frozen10 จาก `rows-a`, `rows-a2`, `rows-a3`), `rc.jsonl` (15 ตามกฎด้านล่าง),
-   `forks.jsonl` (bank: prefix B 21 และ C 2), `dryrun.py` และผลของมัน, `gate.log`, log ของชุด unit test `python
-   scripts/pc/session3_uploads.py --rows <folder> --bundle <folder>/bundle.tar.gz --router-rows <folder>/router.jsonl --rc-rows
-   <folder>/rc.jsonl --fork-bank <folder>/forks.jsonl` ออก 0
+   แถว), `BUNDLE_COMMIT`, `stage0.py`, `mkplan.py` -> `plan.json` (ทุกขั้น) และ `plan-core.json` (ไม่มีทางเลือก; ทั้งสองมี p5 `best`;
+   `mkplan.py --best-route` เขียนด้วย `best-route` เฉพาะเมื่อการตรวจรอบ 5 ให้ผลนั้น), `pilot.jsonl` (20) และ `smoke.jsonl` (2 แถวแรก),
+   `router.jsonl` (48 ของ frozen10 จาก `rows-a`, `rows-a2`, `rows-a3`), `rc.jsonl` (15 ตามกฎด้านล่าง; ทั้งสองไม่ใช้แล้วตั้งแต่ตัด `rt` และ `rc`),
+   `forks-gated-r4.jsonl` (bank ที่ผ่านประตูใหม่รอบ 4: prefix B 6, C 0; `forks.jsonl` เดิม 20 แถว `check_forks` ปฏิเสธ), `dryrun.py` และผลของมัน,
+   `gate.log`, log ของชุด unit test `python scripts/pc/session3_uploads.py --rows <folder> --bundle <folder>/bundle.tar.gz --fork-bank
+   <folder>/forks-gated-r4.jsonl` ออก 0 (โดย `PYTHONPATH` เป็น checkout; ตรวจ 2026-11-26 โดยไม่มี `--bundle`: แถวและ bank ผ่าน)
 6. **ทุกขั้น dry-run บน PC** (`dryrun.py plan.json --commit <BUNDLE_COMMIT>`): `bash -n` ของทุกคำสั่ง; บรรทัด tir4b ของทุก arm ของ pilot
    ของ control ของ router และของขั้นสุดท้าย (จาก `DRY_RUN=1` ของตัวเรียก) ผ่าน argparse ของ tir4b และการปฏิเสธที่ run() ทำก่อน
    (`write_convention`, `sandbox_available`, `stream_flags`); ทุกบรรทัด fork_probe ของ `fb` ผ่าน argparse และอ่าน bank ได้; flag ของขั้น
@@ -698,20 +757,21 @@ software เขียน แยกเป็น "ค่าของ model ที�
 | # | ขั้น | อะไร | งบ | ไปต่อเมื่อ | หยุด session เมื่อ |
 |---|---|---|---|---|---|
 | s0 | setup | แตก bundle; ตรวจ stamp กับ `BUNDLE_COMMIT`; ตรวจ prefix ของ patch; `SKIP_STOCK=1 MIP_PATCH=... setup_l4.sh` (build ของ MIP, GGUF, tokenizer); `bin-mip/llama-server --version` | 25 นาที | ออก 0 | ล้มเหลวใด ๆ |
-| sx | smoke ของ pilot | `CHANNEL=1 ARMS="control convention tool fence" ROWS=smoke.jsonl INFLIGHT=2`: 4 arm ทีละ arm บน 2 แถว แต่ละ arm เริ่ม server เอง | 30 นาที | `report.json` 4 ไฟล์ ไม่มี traceback ไม่มีอะไรถูกปฏิเสธ | ล้มเหลวใด ๆ: pilot จะล้มแบบเดียวกัน |
+| sx | smoke ของ pilot | `CHANNEL=1 ARMS="control convention tool fence best" ROWS=smoke.jsonl INFLIGHT=2`: 5 arm ทีละ arm บน 2 แถว แต่ละ arm เริ่ม server เอง (`best-route` แทน `best` ตามเงื่อนไขของมัน) | 38 นาที | `report.json` 5 ไฟล์ ไม่มี traceback ไม่มีอะไรถูกปฏิเสธ | ล้มเหลวใด ๆ: pilot จะล้มแบบเดียวกัน |
 | p1 | pilot, control | `CHANNEL=1 ARMS=control`: 20 แถว x 1 seed, 8 คำตอบพร้อมกัน | 35 นาที | เสมอ (การตัดตามงบไม่ใช่ความล้มเหลว) | tir4b ออกไม่เป็นศูนย์เอง |
 | p2 | pilot, convention | `ARMS=convention`: เหมือนกัน `--write-convention think` | 35 นาที | เหมือน p1 | เหมือน p1 |
 | p3 | pilot, tool | `ARMS=tool`: เหมือนกัน `--sandbox-available tool` (โค้ดของ model บน VM) | 35 นาที | เหมือน p1 | เหมือน p1 |
 | p4 | pilot, fence | `ARMS=fence`: เหมือนกัน `--execute --sandbox-available fence` (โค้ดของ model บน VM) | 35 นาที | เหมือน p1 | เหมือน p1 |
+| p5 | pilot, `best` (รวม) | `ARMS=best`: แถว seed และ sampling เดียวกับ p1, stack 2026-11-25 + `--write-convention think` + `--execute --sandbox-available fence` + `--verified-candidate-close` + `--wrong-path check` (โค้ดของ model บน VM); แบบ `best-route` (+ `--system-route`) เฉพาะเมื่อการตรวจจากภายนอกรอบ 5 ไม่พบ blocker (`mkplan.py --best-route`) | 35 นาที | เหมือน p1 | เหมือน p1 |
 | ~~rt~~ | ~~router~~ | **ตัดออก (หมวด 0)**: คำนวณบน PC แทน เขียน 48 จาก 48 ถูก 48 | - | - | - |
 | ~~rc~~ | ~~control ของ router~~ | **ตัดออก (หมวด 0)**: model ล้วนบนการคำนวณคงที่อยู่ที่ PC layer | - | - | - |
-| p5 | ทางเลือก: ธรรมเนียมเป็นบรรทัด system | `ARMS=convsys`: 20 แถว x 1 seed, `--write-convention system` (arm เปรียบเทียบ) | 35 นาที | เสมอ | - |
-| fb | ทางเลือก: พฤติกรรมหลัง fork | `run_fork_bank_1126.sh MODE=behaviour`: B treat และ write บน 21 prefix x 1; C base, check, fact, sentence บน 2 prefix x 1 | 40 นาที | เสมอ | - |
+| p6 | ทางเลือก: ธรรมเนียมเป็นบรรทัด system | `ARMS=convsys`: 20 แถว x 1 seed, `--write-convention system` (arm เปรียบเทียบ) | 35 นาที | เสมอ | - |
+| fb | ทางเลือก: พฤติกรรมหลัง fork (trade-off บนคำตอบถูก) | `run_fork_bank_1126.sh MODE=behaviour FORKS=/content/forks-gated-r4.jsonl`: B treat และ write บน 6 prefix x 1; C ไม่มี (0 prefix) | 10 นาที | เสมอ | - |
 | so | ทางเลือก: โค้ดที่ model เขียน มีแต่ fence (สุดท้าย) | `CHANNEL=1 ARMS=open`: 20 แถว x 1 seed, `--execute --sandbox-open force` | 35 นาที | - | - |
 
 ตัวรัน (`vm_stages.py`) เริ่มขั้นถัดไปเฉพาะเมื่อขั้นก่อนออก 0 หรือถูกตัดตามงบของตัวเอง ความล้มเหลวหยุดทุกขั้นหลังมัน **ลำดับ:** setup หยุดได้ทุกอย่าง;
 smoke หยุด pilot ได้; สี่ arm ของ pilot มีงบเท่ากัน การตัดจึงปฏิบัติต่อทุก arm เหมือนกัน และ arm ที่ไม่มีโค้ดของ model (control, convention) มาก่อน
-arm ที่มี (tool, fence); router และ control ของมันมาหลัง pilot (ความล้มเหลวของการรันจริงครั้งแรกของ router ต้องไม่ทำให้เสีย pilot); ทางเลือกอยู่
+arm ที่มี (tool, fence); p5 `best` มาหลังสี่ arm รายจุด (มันมีทุกจุด ความล้มเหลวของการรวมต้องไม่ทำให้เสีย arm เหล่านั้น); ทางเลือกอยู่
 ท้าย `so` ท้ายสุด (คำตัดสินของผู้พัฒนา: "โค้ดที่ model เขียนหนึ่งขั้นบน VM ถัดไป ท้ายสุดของ session มีแต่ fence"; p3 และ p4 คงที่ ตัดสิน 2026-11-26)
 การขีดทิ้งทางเลือกคือเอามันออกจากแผน (`plan-core.json` ไม่มีเลย) ไม่มีอะไรก่อนหน้าเปลี่ยน
 
@@ -727,9 +787,22 @@ intervention is written as the model's own thinking" และ "The rule of voic
 > I will write each relation on its own line in LaTeX, introduce each unknown with "Let $x$ = ...", and state each result as $x = v$.
 
 ถูก steer เป็นบรรทัดแรกของช่วงคิด model เขียนต่อจากมัน ไม่มีป้ายในข้อความ record เป็นตัวบอก (`steered value` ที่ `what` คือ `write convention`)
-มันไม่มีค่า ชั้นของคำตอบจึงไม่ถูกแตะ arm เปรียบเทียบ p5 ใส่ธรรมเนียมเดียวกันเป็นบรรทัด system (`tir4b.WRITE_CONVENTION_SYSTEM`) ทั้งสองไม่
+มันไม่มีค่า ชั้นของคำตอบจึงไม่ถูกแตะ arm เปรียบเทียบ p6 ใส่ธรรมเนียมเดียวกันเป็นบรรทัด system (`tir4b.WRITE_CONVENTION_SYSTEM`) ทั้งสองไม่
 เอ่ยถึงวิธีหรือชนิดโจทย์ ประตู: เทียบ control บนแถวและ seed เดียวกัน ไม่มีคำตอบถูกกลายเป็นผิดเกิน noise และรายงาน coverage ของตัวอ่านบนช่วงคิด
 ไว้ข้าง ๆ; 20 x 1 แสดงการเสียได้หลายแถว ไม่ใช่การเสียเล็กน้อย
+
+**arm รวม p5** (คำถามของผู้พัฒนา 2026-11-26 "ทดสอบทีละจุดหรือรวมทั้งหมด"; คำตอบของ master agent อนุมัติแล้ว): ทดสอบแต่ละจุดแยกเพื่อเลือกแบบที่ดี
+ที่สุด (p2 ธรรมเนียม, p3 และ p4 สองโหมดของ Sandbox; แบบของ B และ C จากการทดสอบของมันเอง) แล้วรวมแบบที่ดีที่สุดของแต่ละจุดและวัดการรวม
+เทียบ control เพราะจุดต่าง ๆ มีปฏิกิริยาต่อกันได้ (บรรทัดธรรมเนียมอาจเปลี่ยนสิ่งที่ตัวอ่านผู้สมัครอ่าน; ผลของ block อาจกลายเป็นผู้สมัคร; การปิดอาจตัด
+block ให้สั้น) p5 `best`: stack 2026-11-25 (`smoke_l4.STACK` stack ใส่/steer ของทุก arm channel ตั้งแต่รอบ 10) + `--write-convention think` +
+`--execute --sandbox-available fence` (fence ไม่ใช่ tool: turn ของ tool ปิดช่วงคิด ซึ่งการปิดและการถอยของ wrong-path ทำงานอยู่ภายใน) +
+`--verified-candidate-close` + `--wrong-path check` (แบบ General Style ของ C) แถว seed และ sampling เดียวกับ p1 `best-route` เพิ่ม
+`--system-route` และรันเฉพาะเมื่อการตรวจจากภายนอกรอบ 5 ไม่พบ blocker (สองรอบติดกันพบ blocker ตรงที่ software เขียน; T21, T22): แผนสร้างด้วย
+`mkplan.py` สำหรับ `best` และ `mkplan.py --best-route` เฉพาะเมื่อมีผลนั้น `tir4b.write_convention` ตอนนี้ยอม `think` คู่กับ `--sandbox-available`
+(system turn ยังเป็นของ availability; `system` คู่กับมันยังถูกปฏิเสธ) gate รัน arm นี้โดยไม่มี fence บน PC (`pilot-best`, `pilot-best-route` ใน
+`smoke_l4.PILOT_ARMS`); fence รันโค้ดของ model บน VM เท่านั้น เหมือน `pilot-fence` อ่านเทียบ p1: คำตอบถูกต่อชั้น (ของ model เอง; software นำ;
+software เขียน เฉพาะใน `best-route`) ถูกกลายเป็นผิดและผิดกลายเป็นถูก ค่าของทุกการแตะตรวจซ้ำ และข้าง ๆ คือ arm รายจุด ซึ่งบอกว่าความต่างมา
+จากจุดใด 20 x 1 แสดงการเสียได้หลายแถว ไม่ใช่การเสียเล็กน้อย: ไม่อ้างผลได้จากมัน
 
 **arm ภายหลัง ออกแบบแล้ว ยังไม่สร้าง: bias ไปทางสัญกรณ์มาตรฐานบนบรรทัดความสัมพันธ์แรก ๆ** (ทางที่สามของผู้พัฒนา) สิ่งที่ต้องมี: ตัวอ่านที่รู้ว่า ณ
 token หนึ่งของช่วงคิด model กำลังเริ่มความสัมพันธ์และสัญกรณ์ใดเทียบเท่ากัน ณ จุดนั้น (จากชิ้นของ tokenizer ไม่ใช่รายการต่อ model); soft bias ของ
@@ -755,7 +828,10 @@ session ของตัวเอง **ชุดย่อยที่เล็ก
 prefix อย่างละ 1 (8 การต่อ: ค่าผิดกลับมาภายใน 20 บรรทัดหรือไม่ การกระทำดึงการตรวจซ้ำหรือ loop หรือไม่ เทียบ `base` จากการตัดเดียวกัน)
 `base` ของ B ถูกตัดออก: มันคือการเปรียบเทียบของผลได้และครึ่งหนึ่งของ token ของ bank ราว 109,000 token (B treat 33,939, C 4 x 18,718) 26 นาที
 1.02 CU ที่สมมุติฐานกลาง สองตัวอย่างแทนหนึ่งเป็นสองเท่า (218,000 token 51 นาที) prefix เหล่านี้เป็นการคำนวณตายตัวที่ router รับไปก่อน ขั้นนี้จึง
-บอกได้เพียงว่า model ทำอย่างไรหลังการกระทำ
+บอกได้เพียงว่า model ทำอย่างไรหลังการกระทำ **ตั้งแต่ผ่านประตูใหม่รอบ 4** (MR-49; `forks-gated-r4.jsonl`): B 6 prefix บน 6 โจทย์ใน 2 ตระกูล
+(dm_mul_div_longer 5, dm_mixed_longer 1; จากคำตอบถูกทั้งหมด; frozen10 4, token-channel 1, การดู L4 ครั้งแรก 1) C 0 ขั้นนี้ตอนนี้รัน B `treat`
+(6 การต่อ) และ B `write` (ไม่มี token) และไม่มี arm ของ C: ราว 5,000 token ตามประมาณของ manifest (B treat 20,064 สำหรับ 24 การต่อ) 2.3 นาที
+0.09 CU ที่สมมุติฐานกลาง วัดเพียง trade-off บนคำตอบถูก (หมวด 0: เก็บไว้ แนะนำ)
 
 **ขั้นสุดท้าย `so`** (คำตัดสินของผู้พัฒนา 2026-11-26): 20 แถวของ pilot channel แบบบันทึกอย่างเดียวบวก `--execute --sandbox-open force`: ที่ประตู
 Sandbox อ่านว่า block จะคุ้ม (จุด execute ที่ token มือที่ทำนายเกินต้นทุนของ block ที่เล็กที่สุด) steer เฉพาะ fence (`sandbox_gate.FENCE` บรรทัด
@@ -763,10 +839,10 @@ Sandbox อ่านว่า block จะคุ้ม (จุด execute ที
 `MAX_OPENS` ต่อคำตอบ หนึ่งครั้งต่อการคำนวณ คำตอบที่ค่ามาจากการรันเป็นชั้น software นำ เทียบกับ p1 (control แถวและ seed เดียวกัน; คนละขั้น จึงเป็น
 ยอดรวมและรายแถว ไม่จับคู่เกินกว่านั้น): คำตอบถูก การเปิด block ที่รัน และสิ่งที่พิมพ์
 
-**ขีดจำกัดของ session** (`plan.json`): `max_minutes` 300, `max_cu` 11.7; deadline ของ driver คือ min(300, 11.7 / 2.33 x 60) - 5 = 295 นาทีหลังเปิด
-VM; `poll_s` 120; `new_wait_total_s` 3600; VM ถูกหยุดภายใน deadline บวก 5 นาทีไม่ว่าการดึงจะเป็นอย่างไร (R17) กรณีสูงของทุกขั้นคืองบของมัน:
-แกน (s0 ถึง rc) 241 นาที ทุกทางเลือก 351 กรณีสูง deadline จึงตัดขั้นสุดท้ายที่กำลังรัน (ตัวรัน pack มัน) ตามที่ออกแบบ `plan-core.json` (ไม่มี
-ทางเลือก): `max_minutes` 255, `max_cu` 9.9
+**ขีดจำกัดของ session** (`plan.json` 2026-11-26 พร้อม p5): `max_minutes` 315, `max_cu` 12.3 (315 / 60 x 2.33 = 12.23); deadline ของ driver คือ
+min(315, 12.3 / 2.33 x 60) - 5 = 310 นาทีหลังเปิด VM; `poll_s` 120; `new_wait_total_s` 3600; VM ถูกหยุดภายใน deadline บวก 5 นาทีไม่ว่าการดึงจะเป็น
+อย่างไร (R17) งบของแต่ละขั้น: s0 25, sx 38, p1-p5 ขั้นละ 35, p6 35, fb 10, so 35: แกน 238 นาที รวมทุกทางเลือก 318 เมื่องบทุกขั้นหมด deadline จึงตัด
+ขั้นสุดท้ายที่กำลังรัน (ตัวรัน pack มัน) ตามที่ออกแบบ `plan-core.json` (ไม่มีทางเลือก): `max_minutes` 255 (งบ + 15 นาที เหมือนเดิม), `max_cu` 9.9
 
 ## 6. สิ่งที่ PC อ่านจาก pilot หลังจากนั้น และสิ่งที่ records ต้องเก็บ
 
@@ -797,14 +873,15 @@ VM; `poll_s` 120; `new_wait_total_s` 3600; VM ถูกหยุดภายใ�
 
 ## 7. รายงาน 9 ข้อ (ฉบับสุดท้าย คืน 2026-11-26)
 
-1. **จำนวน:** `sx` 2 แถว x 1 seed x 4 arm = 8 คำตอบ; `p1`-`p4` 20 แถว x 1 seed x 4 arm = 80; `rt` 48 แถว x 2 seed = 96 คำตอบ software
-   เขียนทันทีทั้งหมด (ไม่ generate); `rc` 15 แถว x 1 seed = 15 ทางเลือก: `p5` 20; `fb` 29 การต่อ (B treat 21, B write 21 ไม่มี token,
-   C 4 x 2 = 8); `so` 20 ที่ generate: 103 คำตอบถ้าไม่มีทางเลือก 143 คำตอบและ 29 การต่อถ้ามีทั้งหมด
+1. **จำนวน** (2026-11-26 พร้อม p5; `rt` และ `rc` ตัดออก หมวด 0): `sx` 2 แถว x 1 seed x 5 arm = 10 คำตอบ; `p1`-`p5` 20 แถว x 1 seed x
+   5 arm = 100 ทางเลือก: `p6` 20; `fb` 6 การต่อ (B treat 6; B write 6 ไม่มี token; C ไม่มี); `so` 20 ที่ generate: 110 คำตอบถ้าไม่มีทางเลือก
+   150 คำตอบและ 6 การต่อถ้ามีทั้งหมด
 2. **ชุด:** pilot และ `so`: MATH-500 test id ของ census (แถวพัฒนาตั้งแต่ 2026-11-26), `pilot.jsonl` (20) และ `smoke.jsonl` (2 แถวแรก) id ใน
    `results/sandbox-available/rows.json` ข้อความอยู่นอก repository `rt`: 48 แถว DeepMind ของ frozen10 (`rows-a`, `rows-a2`, `rows-a3` ของ
    `keep-2026-11-25/f10res/f10_full`; แถวพัฒนาตั้งแต่อ่าน frozen10 เมื่อ 2026-11-25); `rc`: 15 แถวในนั้น 4 แถวแรกตาม id ของแต่ละตระกูล
-   (`session3_uploads.rc_rows`) `fb`: fork bank (`results/token-channel/fork-bank-1126.json`; prefix จากแถวพัฒนาของ token-channel,
-   frozen10 และการดู L4 ครั้งแรก)
+   (`session3_uploads.rc_rows`) ทั้งสองตัดออก `fb`: fork bank ที่ผ่านประตูใหม่รอบ 4 (`results/token-channel/fork-bank-1126.json` ไฟล์
+   `forks-gated-r4.jsonl`: B 6 prefix บน 6 โจทย์ dm_mul_div_longer 5 และ dm_mixed_longer 1 จากคำตอบถูกทั้งหมด; frozen10 4, token-channel 1,
+   การดู L4 ครั้งแรก 1; C 0)
 3. **ความยาก:** pilot MATH ระดับ 1-4 (L1 5, L2 5, L3 6, L4 4); smoke 2 แถวแรก; `rt` / `rc`: โมดูล DeepMind ตามที่สุ่ม (dm_div_big 15,
    dm_mixed_longer 15, dm_mul_div_longer 15, dm_simplify_surd 3; `rc` 4, 4, 4, 3)
 4. **ชนิด:** pilot: Algebra 7, Intermediate Algebra 4, Prealgebra 4, Precalculus 2, Number Theory 1, Counting & Probability 1, Geometry 1;
@@ -815,23 +892,23 @@ VM; `poll_s` 120; `new_wait_total_s` 3600; VM ถูกหยุดภายใ�
    2026-11-25; 40.1 tok/s ที่ 1 คำตอบ 72 tok/s รวมที่ 8; ที่ 2 คำตอบ 44.7 tok/s ประมาณด้วยการเทียบเส้นตรง) token: pilot, smoke และ `so`
    3,000 / 5,000 / 10,000 ต่อคำตอบ **สมมุติ** (ไม่มีคำตอบ MATH ระดับ 1-4 ของ build นี้ในบันทึก); `rc` ต่ำ 9,429 ต่อคำตอบ **วัดแล้ว** (arm A
    ของ frozen10 905,169 / 96; arm ที่มี MIP จึงใกล้ control ไม่เท่า) กลาง 12,499 **วัดแล้ว** (2026-11-25, 8 คำตอบบน 4 แถวที่ยากที่สุดในนี้)
-   สูง 20,000 **สมมุติ**; `rt` 0 token **คำนวณบน PC** (เขียนทันทีทั้ง 96) สูงคืองบ; `fb` กลางคือประมาณของ bank เอง (token ของคำตอบที่เก็บไว้
-   จากจุดตัด: B treat 33,939 สำหรับ 21 การต่อ C 18,718 ต่ออันสำหรับ 8) ต่ำครึ่งหนึ่ง สูงสองเท่า (**สมมุติ**) แต่ละขั้นบวกราว 1 นาทีสำหรับการเริ่ม
+   สูง 20,000 **สมมุติ** (ทั้งสองตัดออก); p5 เหมือนทุก arm ของ pilot 3,000 / 5,000 / 10,000 ต่อคำตอบ **สมมุติ** (stack และ fence บน MATH
+   ก็ไม่มีในบันทึก); `fb` กลางคือประมาณของ bank เอง (B treat 20,064 สำหรับ 24 การต่อ: 5,016 สำหรับ 6 ที่ 1 ตัวอย่าง) ต่ำครึ่งหนึ่ง สูงสองเท่า
+   (**สมมุติ**) ที่ 6 คำตอบพร้อมกัน 62.9 tok/s (ระหว่าง 44.7 ที่ 2 และ 72 ที่ 8 เทียบเส้นตรง: ค่าประมาณ) แต่ละขั้นบวกราว 1 นาทีสำหรับการเริ่ม
    server นาทีคือ token หารด้วย tok/s รวม จำกัดที่งบ (หางยาวที่คำตอบบินน้อยลงช้ากว่ายอดรวม: งบเป็นตัวจำกัด)
 
    | ขั้น | ต่ำ | กลาง | สูง |
    |---|---|---|---|
    | s0 setup | 10.9 นาที 0.42 CU (วัดแล้ว) | เท่ากัน | เท่ากัน |
-   | sx smoke (4 arm ทีละ arm, 2 พร้อมกัน) | 13.0 นาที 0.50 CU | 18.9 นาที 0.74 CU | 30 นาที (งบ; ไม่ตัด 33.9) 1.17 CU |
-   | p1-p4 (แต่ละ: 20 คำตอบ 8 พร้อมกัน) | 4 x 14.9 = 59.6 นาที 2.31 CU | 4 x 24.1 = 96.4 นาที 3.74 CU | 4 x 35 = 140 นาที (งบ; ไม่ตัด 189) 5.44 CU |
-   | rt router (เขียนทันที 96) | 1.0 นาที 0.04 CU | 1.0 นาที 0.04 CU | 10 นาที (งบ) 0.39 CU |
-   | rc control ของ router (15 คำตอบ) | 33.7 นาที 1.31 CU | 44.4 นาที 1.72 CU | 50 นาที (งบ; ไม่ตัด 70.4) 1.94 CU |
-   | **แกน (s0, sx, p1-p4, rt, rc; `plan-core.json`)** | **118.2 นาที 4.59 CU** | **171.9 นาที 6.67 CU** | **240.9 นาที 9.36 CU** |
-   | ทางเลือก p5 (ธรรมเนียมเป็นบรรทัด system) | 14.9 นาที 0.58 CU | 24.1 นาที 0.94 CU | 35 นาที (งบ) 1.36 CU |
-   | ทางเลือก fb (พฤติกรรมหลัง fork ชุดย่อย) | 13.6 นาที 0.53 CU | 26.2 นาที 1.02 CU | 40 นาที (งบ; ไม่ตัด 51.4) 1.55 CU |
+   | sx smoke (5 arm ทีละ arm, 2 พร้อมกัน; ตัวเลข 4 arm x 5/4) | 16.3 นาที 0.63 CU | 23.6 นาที 0.92 CU | 38 นาที (งบ; ไม่ตัด 42.4) 1.48 CU |
+   | p1-p5 (แต่ละ: 20 คำตอบ 8 พร้อมกัน) | 5 x 14.9 = 74.5 นาที 2.89 CU | 5 x 24.1 = 120.5 นาที 4.68 CU | 5 x 35 = 175 นาที (งบ; ไม่ตัด 236) 6.80 CU |
+   | ~~rt, rc~~ | ตัดออก (หมวด 0) | | |
+   | **แกน (s0, sx, p1-p5; `plan-core.json`)** | **101.7 นาที 3.95 CU** | **155.0 นาที 6.02 CU** | **223.9 นาที 8.69 CU** |
+   | ทางเลือก p6 (ธรรมเนียมเป็นบรรทัด system) | 14.9 นาที 0.58 CU | 24.1 นาที 0.94 CU | 35 นาที (งบ) 1.36 CU |
+   | ทางเลือก fb (B treat และ write บน 6 prefix ที่ผ่านประตูใหม่; C ไม่มี) | 1.7 นาที 0.07 CU | 2.3 นาที 0.09 CU | 3.7 นาที (งบ 10) 0.14 CU |
    | ทางเลือก so (โค้ดที่ model เขียน มีแต่ fence) | 14.9 นาที 0.58 CU | 24.1 นาที 0.94 CU | 35 นาที (งบ) 1.36 CU |
-   | **ทุกขั้น (`plan.json`)** | **161.6 นาที 6.28 CU** | **246.3 นาที 9.56 CU** | **350.9 นาที 13.63 CU** (deadline ตัดที่ 295 นาที 11.5 CU) |
-   | fork bank เต็มแทนชุดย่อย (ไม่อยู่ในแผน) | 143.9 นาที 5.59 CU | 286.7 นาที 11.14 CU | 572.5 นาที 22.23 CU |
+   | **ทุกขั้น (`plan.json`)** | **133.2 นาที 5.17 CU** | **205.5 นาที 7.98 CU** | **297.6 นาที 11.56 CU** (งบ 318 นาที; deadline ตัดที่ 310 นาที 12.0 CU) |
+   | fork bank เต็มแทนชุดย่อย (ไม่อยู่ในแผน; B base และ treat 4 ตัวอย่างบน 6 prefix) | 17.2 นาที 0.67 CU | 33.4 นาที 1.30 CU | 65.8 นาที 2.56 CU |
 
    บวกได้ถึง 5 นาทีสำหรับการตัดที่ deadline (การหยุดต้องเกิดภายใน deadline บวก 5 นาที) สิ่งที่อาจทำให้นานขึ้น: คำตอบยาวหนึ่งคำตอบ (งบแต่ละขั้น
    จำกัด) การรัน kernel ที่ใช้เวลา (arm tool, fence, so) `colab new` รอการ์ด (ไม่มีค่าใช้จ่าย)
@@ -845,9 +922,10 @@ VM; `poll_s` 120; `new_wait_total_s` 3600; VM ถูกหยุดภายใ�
    `rc` และ `fb` บน build เดียวกันโดยไม่มี `MIP_CHANNEL` ซึ่ง Gate 1 แสดงว่าเป็น server stock)
 8. **สิ่งที่ทดสอบและทำไม:** pilot (G9 และ X8): Sandbox ที่แค่มีให้ใช้ (tool, fence) หรือธรรมเนียมการเขียนในน้ำเสียงของ model เองเปลี่ยนคำตอบ
    ของระบบบนโจทย์ที่ต้องให้เหตุผลหรือไม่; อัตราการเปิด; coverage ของธรรมเนียมและถูกกลายเป็นผิดเทียบ control; records แรกของช่วงคิดของ 4B
-   บนโจทย์แบบนั้นสำหรับการอ่านในหมวด 6; service ที่ 8 คำตอบ `p5`: ธรรมเนียมเป็นบรรทัด system การเปรียบเทียบที่กฎขอ `rt` / `rc`: การรัน
-   จริงครั้งแรกของ router (การเขียนตั้งแต่ต้นจนจบ record ชั้น) และสิ่งที่ประหยัดเทียบ model ล้วน `fb`: พฤติกรรมของ model หลังการปิดเมื่อค่า
-   ผู้สมัครผ่านการตรวจ และหลังแต่ละแบบของทางผิด (การทดสอบพฤติกรรม ไม่ใช่ผลได้) `so`: คำตัดสินของผู้พัฒนา โค้ดที่ model เขียนหนึ่งขั้น มีแต่
+   บนโจทย์แบบนั้นสำหรับการอ่านในหมวด 6; service ที่ 8 คำตอบ `p5` (`best`): แบบที่ดีที่สุดของแต่ละจุดรวมกันเทียบ control เพราะจุดต่าง ๆ มี
+   ปฏิกิริยาต่อกันได้; อ่านเทียบ p1 ต่อชั้นพร้อมถูกกลายเป็นผิด arm รายจุดอยู่ข้าง ๆ; การรวมที่ทำให้คำตอบถูกกลายเป็นผิดเกิน noise ไม่ถูกรับทั้งชุด และ
+   arm รายจุดบอกว่าควรดูจุดใดก่อน `p6`: ธรรมเนียมเป็นบรรทัด system การเปรียบเทียบที่กฎขอ `fb`: trade-off บนคำตอบถูกของการปิดของ B ที่บรรทัด
+   ที่ตรวจแล้ว (คำตอบถูก 6; C ไม่มี prefix ตั้งแต่ผ่านประตูใหม่รอบ 4; การทดสอบพฤติกรรม ไม่ใช่ผลได้) `so`: คำตัดสินของผู้พัฒนา โค้ดที่ model เขียนหนึ่งขั้น มีแต่
    fence ณ จังหวะที่ประตู Sandbox เลือก แถวพัฒนา pilot: ไม่มีขั้นใดอ้างผลได้ ผลหมายถึงอะไร: arm convention ที่เสียคำตอบถูกเกิน noise ไม่ถูกรับ;
    โหมดที่เปิด block ไม่เกิน 2 จาก 20 ไม่ไปขั้นหลัก (กฎหยุดของ G9 กำหนดก่อนมีผลใด); ค่าผิดที่ software เขียนหยุด router; แบบ C ที่ทำให้คำตอบ
    ถูกกลายเป็นผิดไม่ถูกรับ
@@ -871,13 +949,19 @@ VM; `poll_s` 120; `new_wait_total_s` 3600; VM ถูกหยุดภายใ�
    - **p1 control:** ไม่มีอื่น **p2 convention:** `--write-convention think` (ประโยคบุรุษที่หนึ่งหนึ่งประโยคของธรรมเนียมการเขียน หมวด 5 steer ที่
      ต้นช่วงคิดผ่าน channel; ไม่มีอะไรอื่นเปลี่ยน) **p3 tool:** `--sandbox-available tool` (python ให้ใช้ในรูปแบบ tool ของ Qwen3.5 เองพร้อม
      ประโยคเดียว "Runs Python 3 code in a sandbox and returns what it prints."; ไม่มีอะไรบอกว่าเมื่อไรจะใช้; การเรียกรันบน kernel ทิ้งได้ของ VM
-     และคำตอบกลับเป็น tool turn; การรันที่ไม่พิมพ์อะไรได้ `[the run printed nothing]` การเรียกที่ไม่มีโค้ดได้ `no code parameter`) **p4 fence:**
+     และคำตอบกลับเป็น tool turn; การรันที่ไม่พิมพ์อะไรได้ `[the run printed nothing]` การเรียกที่ไม่มีโค้ดได้ `no code parameter`) **p5 best:**
+     stack 2026-11-25 (ตามรายการใต้ `rt` ข้างล่าง ไม่รวม `--system-route`; `--channel --stream-detect` เป็นของชุดบันทึกอย่างเดียว) +
+     `--write-convention think` + `--execute --sandbox-available fence` (เหมือน p2 และ p4) + `--verified-candidate-close` (ผู้สมัครที่ model
+     เขียน ซึ่ง `candidate_check` ตรวจว่าจริงและเป็นคำตอบทั้งหมด และประตูความไว้ใจให้ใบอนุญาต `close` ปิดช่วงคิด; model ตอบด้วยค่าของตัวเอง) +
+     `--wrong-path check` (ผู้สมัครหรือบรรทัดสมการปิดที่การตรวจแน่นอนพิสูจน์ว่าผิด และประตูให้ใบอนุญาต `wrong_path` ถูกถอยกลับ: คำเปิดการตรวจ
+     ของ model เองและด้านที่ล้มเหลวพร้อม steer ค่า model สรุปเอง); `best-route` เพิ่ม `--system-route` (ตามใต้ `rt`) เฉพาะตามเงื่อนไข **p4 fence:**
      `--execute` (block ```` ```python ```` ที่ model ปิดรันบน kernel ทิ้งได้ของ VM ผลกลับเป็น output block) และ `--sandbox-available fence`
      (บรรทัด system หนึ่งบรรทัด: "A Python 3 sandbox is available. A block written as ```python ... ``` is run when the block is closed, and what it
-     prints is shown after it."; ไม่มีฟังก์ชันใดถูกเรียกแทน model) **p5 convsys:** `--write-convention system` (ธรรมเนียมเป็นบรรทัด system;
-     arm เปรียบเทียบ) **so:** `--execute` และ `--sandbox-open force` (ที่ประตู Sandbox อ่านว่า block จะคุ้ม steer เฉพาะ fence ไม่มีประโยค;
+     prints is shown after it."; ไม่มีฟังก์ชันใดถูกเรียกแทน model) **p6 convsys:** `--write-convention system` (ธรรมเนียมเป็นบรรทัด system;
+     arm เปรียบเทียบ; ขั้น p6 ตั้งแต่ 2026-11-26) **so:** `--execute` และ `--sandbox-open force` (ที่ประตู Sandbox อ่านว่า block จะคุ้ม steer เฉพาะ fence ไม่มีประโยค;
      model เขียนโปรแกรม; การรันที่ไม่พิมพ์อะไรได้ `[the run printed nothing]`; ฟังก์ชันไม่มีอาร์กิวเมนต์ที่ model นิยามแต่ไม่เรียก ถูกเรียกให้
-     ซึ่งเป็นการกระทำของ `--execute` เอง) tir4b ปฏิเสธเมื่ออยู่ด้วยกัน: `--write-convention` กับ `--system` หรือ `--sandbox-available`;
+     ซึ่งเป็นการกระทำของ `--execute` เอง) tir4b ปฏิเสธเมื่ออยู่ด้วยกัน: `--write-convention` กับ `--system` และ `--write-convention system`
+     กับ `--sandbox-available` (`think` คู่กับมันยอมตั้งแต่ 2026-11-26 สำหรับ p5);
      `--sandbox-available` กับ block ที่บังคับ hint fence ที่ steer หรือการปิดหลังการรัน; `--sandbox-open` ที่ไม่มี `--execute` หรือไม่มี
      `--channel --stream-detect` โค้ดที่ model เขียนรันบน VM เท่านั้น (`STRATA_SANDBOX_THROWAWAY=1`)
    - **rt:** smoke stack `smoke_l4.STACK` บวก `--system-route` คือชุด flag `system-route` ของ integration gate (การตรวจ stamp ของ smoke_l4
@@ -894,8 +978,8 @@ VM; `poll_s` 120; `new_wait_total_s` 3600; VM ถูกหยุดภายใ�
      ผู้สมัครที่ตรวจแล้วครบถูกเขียนเป็นคำตอบสุดท้าย; (c) คำตอบสุดท้ายที่พิสูจน์ว่าผิดกลับเข้าช่วงคิดพร้อมบรรทัดข้อเท็จจริง ไม่เกินสองครั้ง)
      96 คำตอบของขั้นนี้เป็นของ (a) ทั้งหมด
    - **rc:** flag ของ harness เท่านั้น `--ids --exact-score` ไม่มี channel: model ล้วน
-   - **fb** (`fork_probe.py` ต่อ arm: `--model`, `--server`, `--forks /content/forks.jsonl`, `--out`, `--arm`, `--kind`, `--samples 1`,
-     `--seed 1`, `--live 8` สำหรับ B และ 2 สำหรับ C): prefix คือคำตอบที่เก็บไว้ตัดที่ตำแหน่งของมัน; การต่อรันภายใต้ flag ของ arm ที่เก็บไว้เอง
+   - **fb** (`fork_probe.py` ต่อ arm: `--model`, `--server`, `--forks /content/forks-gated-r4.jsonl`, `--out`, `--arm`, `--kind`, `--samples 1`,
+     `--seed 1`, `--live 8` สำหรับ B; C ไม่มี arm เพราะชนิดนี้ไม่มี prefix ใน bank นี้): prefix คือคำตอบที่เก็บไว้ตัดที่ตำแหน่งของมัน; การต่อรันภายใต้ flag ของ arm ที่เก็บไว้เอง
      พร้อมการปิด loop และการปิดคำตอบ ไม่มี channel B `treat`: ช่วงคิดปิดหลังบรรทัดที่ตรวจแล้ว (การกระทำของ `--verified-candidate-close`)
      model ตอบ; B `write`: ค่าที่ตรวจแล้วถูกเขียนเป็นคำตอบสุดท้าย (`--system-route` (b)) ไม่มี token C `base`: prefix ต่อไป ไม่ทำอะไร;
      `check`: ถอยไปต้นบรรทัด คำเปิดการตรวจของ model เอง (หรือไม่มี) และด้านที่ล้มเหลวพร้อมแทนค่าผู้สมัครและ steer ค่า model สรุปเอง; `fact`:
@@ -903,8 +987,8 @@ VM; `poll_s` 120; `new_wait_total_s` 3600; VM ถูกหยุดภายใ�
 
 ## 8. session เดียวหรือสอง ตามตัวเลข
 
-**session เดียว** ทุกอย่างที่พร้อมใส่ได้ใน L4 session เดียว: แกน 118-241 นาที 4.6-9.4 CU ที่สมมุติฐานสามระดับ รวมทุกทางเลือก 162-351 นาที
-6.3-13.6 CU (deadline ตัดกรณีสูงที่ 295 นาที 11.5 CU) สอง session จะจ่าย setup สองครั้ง (656 วินาที 0.42 CU) โดยไม่มีขั้นใดรออีกขั้น ยอด
+**session เดียว** ทุกอย่างที่พร้อมใส่ได้ใน L4 session เดียว: แกน (พร้อม p5) 102-224 นาที 3.9-8.7 CU ที่สมมุติฐานสามระดับ รวมทุกทางเลือก
+133-298 นาที 5.2-11.6 CU (deadline 310 นาที 12.0 CU ตัดเฉพาะเมื่องบทุกขั้นหมด) สอง session จะจ่าย setup สองครั้ง (656 วินาที 0.42 CU) โดยไม่มีขั้นใดรออีกขั้น ยอด
 คงเหลือ: 154.61 CU ตามบันทึก (2026-11-26) อ่านอีกครั้งก่อนเปิด VM
 
 ทิ้งไว้ session ถัดไปและเหตุผล: การวัด B (สาม arm: ไม่ทำ / ปิดอย่างเดียว / ปิดและเขียน) และ C บน prefix ของ MATH ซึ่งต้องมีช่วงคิดของ pilot ก่อน;
@@ -974,7 +1058,9 @@ fork bank เต็ม (1.23M token session ของตัวเอง); ขั
 ## 10. กฎของน้ำเสียงใน session นี้
 
 ทุก token ที่ MIP ใส่ในขั้นของ session นี้ ตามขั้น (ทะเบียน `tools/igc/intervention_texts.py` 52 รายการ; `KNOWN_FAILING` ว่าง): arm control, tool
-และ fence ของ pilot ไม่ใส่อะไรในช่วงคิด; arm convention ใส่ประโยคบุรุษที่หนึ่งหนึ่งประโยค; p5 ใส่บรรทัด system (arm เปรียบเทียบ มีป้าย); `so` ใส่
+และ fence ของ pilot ไม่ใส่อะไรในช่วงคิด; arm convention ใส่ประโยคบุรุษที่หนึ่งหนึ่งประโยค; p6 ใส่บรรทัด system (arm เปรียบเทียบ มีป้าย); p5 `best` ใส่สิ่งที่ stack 2026-11-25 ใส่ (ค่าที่คำนวณ การปิด loop; ข้อความคงที่
+ทุกข้อของมันอยู่ในทะเบียน) ประโยคธรรมเนียม การปิดของ `--verified-candidate-close` (การปิดอย่างเดียว) และการเปิดการตรวจของ `--wrong-path check`
+(คำเปิดของ model เองหรือไม่มี และด้านที่ล้มเหลวพร้อมค่า); `so` ใส่
 เฉพาะ fence คำตอบของเครื่องมือและของ runner เป็น turn ของเครื่องมือและคงเรียบ: `[the run printed nothing]` (ข้อความเดียวในทุก arm ตั้งแต่
 2026-11-26; ข้อความเก่าของ runner "call your function and print the result" ถูกลบ) และ `no code parameter` บรรทัดสุดท้ายของ route (`The final
 answer is $\boxed{v}$.`) และการกระทำของขั้น fork (การปิด บรรทัดข้อเท็จจริง บรรทัดตรวจ) ผ่าน; แบบ `sentence` ของทางผิดเป็น arm เปรียบเทียบเท่านั้น

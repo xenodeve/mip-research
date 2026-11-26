@@ -41,6 +41,65 @@ class J5IntegerPartIsUnknown(unittest.TestCase):
                     self.assertTrue(tg.act_allowed(act, question, str(far))[0], far)
 
 
+class RoundedIntegerIsUnknown(unittest.TestCase):
+    """The developer's ruling of 2026-11-26: an integer equal to the floor, the ceiling, the truncation or a correct rounding (half
+    up, half even) of a non-integer exact answer gives no false act (wrong path, send-back); the checker's verdict on it is unknown.
+    Every other integer stays false. The oracle: Fraction and the definitions of each rounding, written here apart from the gate."""
+
+    @staticmethod
+    def readings(x):
+        n, d = x.numerator, x.denominator
+        floor = n // d
+        ceil = floor + 1                               # x is not an integer
+        trunc = floor if x > 0 else ceil
+        twice = 2 * (x - floor)                        # in (0, 2); 1 at a half
+        half_up = ceil if twice >= 1 else floor        # a half goes up (toward +infinity)
+        half_away = (ceil if x > 0 else floor) if twice == 1 else half_up
+        half_even = (floor if floor % 2 == 0 else ceil) if twice == 1 else half_up
+        return {floor, ceil, trunc, half_up, half_away, half_even}
+
+    def test_generated_fractions(self):
+        rnd = random.Random(20261126)
+        halves = 0
+        for i in range(N):
+            q = 2 if i % 4 == 0 else rnd.randint(2, 40)   # every fourth case a half, where the rounding rules part
+            p = rnd.choice([k for k in range(-200, 201) if k % q])
+            a, b = rnd.randint(1, 30), rnd.randint(1, 30)
+            ans = Fraction(p, q) + a - b
+            question = f'What is {p}/{q} + {a} - {b}?' if p > 0 else f'What is ({p})/{q} + {a} - {b}?'
+            if tg.form_of(question) != 'fixed arithmetic' or ans.denominator == 1:
+                continue
+            halves += ans.denominator == 2
+            ok = self.readings(ans)
+            self.assertEqual(ok, {math.floor(ans), math.ceil(ans)})   # every rule lands on a neighbour
+            self.assertEqual({int(v) for v in tg.integer_readings(ans)}, ok)
+            fars = (math.floor(ans) - 1 - rnd.randint(0, 5), math.ceil(ans) + 1 + rnd.randint(0, 5))
+            for act in ('wrong_path', 'return'):
+                with self.subTest(question=question, act=act):
+                    for v in ok:
+                        allowed, why = tg.act_allowed(act, question, str(v))
+                        self.assertFalse(allowed, v)
+                        self.assertIn('unknown', why)
+                    for far in fars:
+                        self.assertTrue(tg.act_allowed(act, question, str(far))[0], far)
+            with self.subTest(question=question, check=True):
+                for v in ok:
+                    self.assertNotEqual(cc.check(question, str(v), gate=False).status, 'false', v)
+                for far in fars:
+                    self.assertEqual(cc.check(question, str(far), gate=False).status, 'false', far)
+        self.assertGreater(halves, 0)
+
+    def test_the_worked_cases(self):
+        q = 'What is (3 - 5)*7/(-4) + 1/3?'   # 23/6 = 3.83...: floor 3, ceiling and rounding 4
+        for act in ('wrong_path', 'return'):
+            self.assertFalse(tg.act_allowed(act, q, '4')[0])
+            self.assertFalse(tg.act_allowed(act, q, '3')[0])
+            self.assertTrue(tg.act_allowed(act, q, '5')[0])
+        self.assertEqual(tg.integer_readings(Fraction(-7, 2)), {Fraction(-4), Fraction(-3)})
+        self.assertEqual(tg.integer_readings(Fraction(5, 2)), {Fraction(2), Fraction(3)})   # half even 2, half up 3
+        self.assertEqual(tg.integer_readings(Fraction(6)), frozenset())
+
+
 class J5CanonicalWrappers(unittest.TestCase):
     SPACES = (' ', ' ', ' ', '　', ' ')
 

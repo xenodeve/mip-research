@@ -345,10 +345,11 @@ def main(argv=None, run_fn=None):
     for name, flags in pilot:
         res = run_set(name, flags, args, commit, out, run_fn, signals=SMOKE.PILOT_SIGNALS)
         results[name] = res
-        own = [f for f in flags if f == '--write-convention'] or ['--sandbox-gate']
+        own = [f for f in flags if f in ('--write-convention', '--verified-candidate-close', '--wrong-path', '--system-route')] \
+            or ['--sandbox-gate']   # pilot-best and pilot-best-route (the PC part of p5): each point's own event
         record(f'flags {name}', 'pass' if res['status'] == 'pass' else 'fail', describe(res, own))
     if pilot:
-        say('[NOTE   ] pilot arms not run here (model code, VM only): '
+        say('[NOTE   ] pilot arms not run here (model code, VM only; for best and best-route only the fence, the rest ran above): '
             + ', '.join(f'pilot-{a} ({f})' for a, f in SMOKE.PILOT_NOT_ON_PC))
     sets = sets + pilot
 

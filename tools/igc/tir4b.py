@@ -2530,6 +2530,11 @@ class Rollout:
         line = text.rstrip('\n').rsplit('\n', 1)[-1].strip()
         dec = detect_candidate_line(self.tracker, line, text, at_token=self.model_tokens())
         if dec is not None and dec.should_close and dec.value is not None:
+            # the developer's ruling of 2026-11-26: a close of the thinking is an act, so --candidate-close passes the trust gate's
+            # `close` on this question and value; refused (an untrusted form, or the value not the answer), nothing closes and the
+            # refusal is an event `trust gate refused` by `candidate close` (Rollout.gate), so its count is visible
+            if not self.gate('close', 'candidate close', spelled(dec.value)):
+                return False
             self.inject(LOOP_CLOSE, 'candidate close')
             self.events[-1].update(value=spelled(dec.value), status=dec.status, methods=list(dec.methods_seen), signatures=dec.unique_signatures)
             self.phase = 'answer'
@@ -3114,8 +3119,10 @@ def sandbox_available(args):
 def write_convention(args):
     """--write-convention think|system (see WRITE_CONVENTION_THINK). Sets args in place and returns them: `system` puts
     WRITE_CONVENTION_SYSTEM as the system turn; `think` changes no argument (the Rollout and the planner read arm.write_convention).
-    Off (None): args unchanged. Refused with --system and --sandbox-available (one change per arm: the convention is the arm's only
-    change), and `think` with --no-think (there is no thinking to start)."""
+    Off (None): args unchanged. Refused with --system; `system` also with --sandbox-available (both write the system turn); `think`
+    with --no-think (there is no thinking to start). `think` with --sandbox-available is allowed since 2026-11-26 (the developer's
+    test plan for session 3: each point is tested alone to pick its variant, then the best variants together, arm `best`, because
+    points can interact); the per-point arms stay one change each by the launcher's arms, not by this refusal."""
     mode = getattr(args, 'write_convention', None)
     if not mode:
         return args
@@ -3123,8 +3130,8 @@ def write_convention(args):
         raise SystemExit(f'--write-convention {mode!r}: think or system')
     if getattr(args, 'system', ''):
         raise SystemExit("--write-convention is the arm's only change: not with --system")
-    if getattr(args, 'sandbox_available', None):
-        raise SystemExit("--write-convention is the arm's only change: not with --sandbox-available")
+    if mode == 'system' and getattr(args, 'sandbox_available', None):
+        raise SystemExit('--write-convention system writes the system turn, as --sandbox-available does: not with --sandbox-available')
     if mode == 'think' and getattr(args, 'no_think', False):
         raise SystemExit('--write-convention think starts the thinking: not with --no-think')
     if mode == 'system':

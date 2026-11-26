@@ -44,6 +44,12 @@
 > Kept: `observation.py` (the token-prefix reader `load_prefix` only), `output_examples.py` (`wrapped_prefix`, the bench's prompt
 > wrapper, now read from the recorded token prefixes alone: the same bytes on every reference the old reader accepted) and
 > `hub_contract.py` (`validate_launcher_env`, the bench's launcher check).
+>
+> Removed in a third pass (the developer's ruling, 2026-11-26; the last commit that holds them is `85257e9`, branch
+> `cuda-mathbackend`): the external bench's residual-row collection, `tools/igc/external_bench.py --hidpos-from` / `--hidpos-labels`
+> (the engine wrote the final residual row at labelled window centres, read through `STRATA_HIDPOS` / `STRATA_HIDPOS_OUT`), with
+> `hidpos_collect` and `window_positions` and the `window_positions` check in `tools/test_igc_tool_loop.py`. No other path of the bench
+> changed.
 
 This is the IGC learned path (PRD path A, "Latent IGC", in Strata-xeno#276). Small neural heads read the frozen model's hidden state, decide whether a calculation is asked for, and read its operands. An exact GPU executor computes the value, and a learned residual at the head input hands that value back to the model. The base weights are never trained. All of it runs inside the Strata engine on Qwen3.8-Flash-Next (Gyro-M Swift 1.5 IQ2_XS, D2x 262K / five-worker profile, RTX 5060 Ti) behind a diagnostic build option. None of it is in the best config. The developer paused early-layer latent injection as separate research (Strata-xeno#276 body, "Decisions", restated in comment `igc:sidecar-decisions-20261031`). For delivering values the developer chose the token-result bridge instead of the latent mapper; latent mapping stays a separate arm (`igc:bigbench-off-output-plateau`).
 

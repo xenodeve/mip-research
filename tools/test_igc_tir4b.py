@@ -1091,13 +1091,35 @@ class UnifiedMathBackendAndCandidateClose(unittest.TestCase):
         self.assertNotIn('candidate close', kinds(r))
         self.assertIn('more work</think>', r.text())
 
+    CONFIRMED = PAD + 'so the final answer is 44.\n```python\nprint(40 + 4)\n```\nWait, let me double-check.\n\\boxed{44}<|im_end|>'
+
+    def _gated(self, question, answer='44'):
+        row = dict(id='q1', suite='gsm', answer=answer, question=question)
+        return tir4b.Rollout(row, 0, [1, 2, 3], tir4b.Arm(execute=True, candidate_close=True), IDS, TOK, seed=1)
+
     def test_a_program_that_prints_the_answer_confirms_it(self):
-        r = rollout(execute=True, candidate_close=True)
-        play(r, PAD + 'so the final answer is 44.\n```python\nprint(40 + 4)\n```\nWait, let me double-check.\n\\boxed{44}<|im_end|>', Kernel([(True, '44\n')]))
+        """The developer's ruling of 2026-11-26: the close passes the trust gate's `close` (a trusted form, the value the answer)."""
+        r = self._gated('What is 40 + 4?')
+        play(r, self.CONFIRMED, Kernel([(True, '44\n')]))
         self.assertIn('candidate close', kinds(r))
+        self.assertNotIn('trust gate refused', kinds(r))
         ev = [e for e in r.events if e['kind'] == 'candidate close'][0]
         self.assertEqual((ev['value'], ev['status']), ('44', 'CROSS_METHOD_CONFIRMED'))
         self.assertEqual(r.finish, 'stop')
+
+    def test_the_gate_refuses_the_close_and_the_thinking_goes_on(self):
+        """The same confirmed candidate on a question with no trusted form (no question; a word problem), or a value that is not the
+        answer of a trusted form: no close, the refusal recorded as an event by `candidate close`."""
+        for question in (None, 'Tom has 40 apples and buys 4 more. How many apples does he have?', 'What is 40 + 5?'):
+            with self.subTest(question=question):
+                r = self._gated(question) if question else rollout(execute=True, candidate_close=True)
+                play(r, self.CONFIRMED, Kernel([(True, '44\n')]))
+                self.assertNotIn('candidate close', kinds(r))
+                refused = [e for e in r.events if e['kind'] == 'trust gate refused']
+                self.assertTrue(refused)
+                self.assertEqual({(e['by'], e['act'], e['value']) for e in refused}, {('candidate close', 'close', '44')})
+                self.assertTrue(r.dcount['candidate close'])
+                self.assertIn('Wait, let me double-check.', r.text())   # the thinking was not cut
 
     def test_a_program_that_prints_another_number_falsifies_nothing(self):
         """#303: any printed line was a `search`, so a helper's intermediate value falsified every other answer."""

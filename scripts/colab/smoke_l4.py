@@ -77,9 +77,20 @@ ALL_APART = ('--system-route',)
 # throwaway VM; the box needs the developer's approval), so they are not gate sets: their argparse and refusals are checked by
 # tools/test_run_sandbox_available.py, their run by the session's smoke stage on the VM.
 PILOT_RECORD_ONLY = '--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score'
-PILOT_ARMS = (('control', ''), ('convention', '--write-convention think'), ('convsys', '--write-convention system'))
+# p5 `best` (the developer's test plan of 2026-11-26: each point is tested alone to pick its best variant, then the best variants
+# together against control, because points can interact): the stack (STACK less --channel --stream-detect, which the record-only set
+# holds) + the best variant of each point; `best-route` adds --system-route and runs only if outside review round 5 finds no blocker.
+# Its fence (--execute --sandbox-available fence) runs model code, VM only, as pilot-fence: the gate runs the rest of the arm here
+# (`pilot-best`, `pilot-best-route` in PILOT_ARMS) and lists the whole arm in PILOT_NOT_ON_PC.
+BEST_STACK = ' '.join(w for w in STACK.split() if w not in ('--channel', '--stream-detect'))
+BEST_POINTS = '--write-convention think --verified-candidate-close --wrong-path check'
+BEST_VM = '--execute --sandbox-available fence'
+PILOT_ARMS = (('control', ''), ('convention', '--write-convention think'), ('convsys', '--write-convention system'),
+              ('best', f'{BEST_STACK} {BEST_POINTS}'), ('best-route', f'{BEST_STACK} {BEST_POINTS} --system-route'))
 PILOT_NOT_ON_PC = (('tool', '--sandbox-available tool'), ('fence', '--execute --sandbox-available fence'),
-                   ('open', '--execute --sandbox-open force'))   # session 3's last stage (the fence alone, 2026-11-26)
+                   ('open', '--execute --sandbox-open force'),   # session 3's last stage (the fence alone, 2026-11-26)
+                   ('best', f'{BEST_STACK} {BEST_POINTS} {BEST_VM}'),   # the whole arm; its PC part is PILOT_ARMS' `best`
+                   ('best-route', f'{BEST_STACK} {BEST_POINTS} {BEST_VM} --system-route'))
 PILOT_SIGNALS = 'tokprob,cand'   # the server's MIP_CHANNEL_SIGNALS in the pilot (record only)
 SECRET_NAMES = ('.env', '.netrc', 'credentials', 'token.json', 'id_rsa', 'id_ed25519')
 SECRET_SUFFIXES = ('.env', '.key', '.pem', '.p12')

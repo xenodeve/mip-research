@@ -1553,12 +1553,13 @@ def _check_fixed(qr, value_text):
     if same:
         return Verdict('true', 'fixed', dict(fact, value=str(want)), '', True)
     r = got.rational() if hasattr(got, 'rational') else None
+    from tools.igc.trust_gate import integer_readings
     if near is not None and r is not None and r.denominator == 1 and (near.denominator != 1 or exact is None) and \
-            r in (Fraction(near.numerator // near.denominator), Fraction(int(near))):
-        # the integer part (floor or truncation) of a value that is not an integer: the value read as an integer division, or its
-        # integer part written for it; unknown, not false (the developer's ruling, 2026-11-26; the stored answers: `So the answer is 0.`
-        # for -8/-9378403)
-        return Verdict('unknown', 'fixed', None, 'the integer part of the value: unknown, not false')
+            r in (integer_readings(near) or frozenset((near,))):
+        # an integer reading of a value that is not an integer (its floor, ceiling, truncation, or a correct rounding half up or half
+        # even): the value read as an integer division, its integer part or its rounding written for it; unknown, not false (the
+        # developer's rulings of 2026-11-26; the stored answers: `So the answer is 0.` for -8/-9378403)
+        return Verdict('unknown', 'fixed', None, 'an integer reading of the value (integer part or rounding): unknown, not false')
     return Verdict('false', 'fixed', fact, 'the stated value is not the computation\'s value')
 
 
