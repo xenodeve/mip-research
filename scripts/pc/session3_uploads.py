@@ -7,7 +7,8 @@ docs/plans/2026-11-26-colab-session3-plan.md, section 4 item 6. Checked:
 - the rows folder's `pilot.jsonl` (20 MATH-500 development rows; their text stays outside the repository) and `smoke.jsonl`, which
   must be the first SMOKE_ROWS rows of `pilot.jsonl`, byte for byte (`--make-smoke` writes it from `pilot.jsonl` first);
 - with `--bundle`: the bundle is a gzip tar holding `out/preflight-stamp.json` and `BUNDLE_COMMIT` (what smoke_l4's preflight check
-  and the stage scripts read on the VM);
+  and the stage scripts read on the VM), and nothing it must not carry (G7: no secret, key or credential file by name or content, no
+  row file with answers, a patch with no CR);
 - with `--router-rows`: the router stage's rows (frozen10's ROUTER_ROWS DeepMind rows, development rows since frozen10 was read), each
   with id, question and answer, no id twice;
 - with `--rc-rows`: the router's control rows, which must be rc_rows(router rows) line for line (`--make-rc` writes them first): the
@@ -20,6 +21,7 @@ Reads files only; never opens a VM, never uploads.
 """
 import argparse
 import json
+import re
 import sys
 import tarfile
 from pathlib import Path
@@ -69,15 +71,64 @@ def check_rows(rows_dir):
     return bad
 
 
+# G7 (the second review of 2026-11-26): what a bundle may never carry to a VM that runs model code. Names: an environment file, a
+# key, a certificate, a credential or token file, an SSH key, the harness's local settings. Contents (every member read): a private key
+# block or a known API-key shape. Rows: a .jsonl or .json member any of whose records holds an answer (`answer`, `gold`, `solution`):
+# rows travel as their own uploads, never inside the bundle. The patch: LF only (a CR breaks `git apply` on the VM).
+SECRET_NAME = re.compile(r'(?:^|/)(?:\.env(?:\..*)?|\.netrc|\.npmrc|\.pypirc|credentials(?:\.json)?|token\.json|id_rsa\S*|id_ed25519\S*|'
+                         r'settings\.local\.json)$|\.(?:env|key|pem|p12|pfx|der|keystore)$', re.I)
+SECRET_TEXT = re.compile(rb'-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|'
+                         rb'hf_[A-Za-z0-9]{30,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AIza[0-9A-Za-z_-]{35}')
+ANSWER_KEYS = ('answer', 'gold', 'solution')
+PATCH = 'third_party/llama.cpp/mip-channel.patch'
+
+
+def _holds_answers(data):
+    """True when a .jsonl / .json member holds a record with an answer key."""
+    try:
+        text = data.decode('utf-8')
+    except UnicodeDecodeError:
+        return False
+    recs = []
+    try:
+        whole = json.loads(text)
+        recs = whole if isinstance(whole, list) else [whole]
+    except ValueError:
+        for ln in text.splitlines():
+            if ln.strip():
+                try:
+                    recs.append(json.loads(ln))
+                except ValueError:
+                    continue
+    return any(isinstance(r, dict) and any(k in r for k in ANSWER_KEYS) for r in recs)
+
+
 def check_bundle(bundle):
+    """[] when the bundle holds BUNDLE_MEMBERS and nothing it must not carry (above); else the list of what is wrong."""
+    bundle = Path(bundle)
     if not bundle.is_file() or bundle.stat().st_size == 0:
         return [f'{bundle}: missing or empty']
+    bad, names = [], set()
     try:
         with tarfile.open(bundle, 'r:gz') as t:
-            names = {n.lstrip('./') for n in t.getnames()}
-    except (tarfile.TarError, OSError) as e:
+            for m in t.getmembers():
+                name = m.name[2:] if m.name.startswith('./') else m.name
+                names.add(name)
+                if SECRET_NAME.search(name):
+                    bad.append(f'{bundle}: {name}: a secret, key or credential file by its name')
+                    continue
+                if not m.isfile():
+                    continue
+                data = t.extractfile(m).read()
+                if SECRET_TEXT.search(data):
+                    bad.append(f'{bundle}: {name}: holds a private key or an API key')
+                if name.lower().endswith(('.jsonl', '.json')) and _holds_answers(data):
+                    bad.append(f'{bundle}: {name}: a row file with answers (rows travel as their own uploads)')
+                if name == PATCH and b'\r' in data:
+                    bad.append(f'{bundle}: {name}: the patch holds a CR (LF only)')
+    except (tarfile.TarError, OSError, EOFError) as e:
         return [f'{bundle}: not a gzip tar ({e})']
-    return [f'{bundle}: no {m}' for m in BUNDLE_MEMBERS if m not in names]
+    return bad + [f'{bundle}: no {m}' for m in BUNDLE_MEMBERS if m not in names]
 
 
 def check_file(path, what):

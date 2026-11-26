@@ -337,10 +337,16 @@ def _has_number(s):
 # ------------------------------------------------------------------------------------------------------------------ comparing
 
 
+def _spelling(s):
+    return re.sub(r'\s+', '', re.sub(r',\s+', ',\x00', s))
+
+
 def compare(answer, gold):
     """(verdict, sub, detail) for one answer against the gold."""
     a, g = clean(answer), clean(gold)
-    if a.replace(' ', '') == g.replace(' ', ''):
+    # G14 (the second review of 2026-11-26): spaces are no content, except after a comma, where they part a list (`1, 000`: two
+    # items) from a grouped number (`1,000`); so a space after a comma is kept as a mark in the spelling compared here
+    if _spelling(a) == _spelling(g):
         return RIGHT, 'same spelling', {}
     # a percentage
     pa, pg = re.fullmatch(r'(.*?)\s*\\?%', a), re.fullmatch(r'(.*?)\s*\\?%', g)

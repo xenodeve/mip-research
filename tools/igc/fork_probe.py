@@ -83,7 +83,9 @@ def build_rollout(row, sample, seed, arm_name, kind, ids, tok):
             value = str(row.get('act', {}).get('value', '')).strip().strip('$').strip()
             r.inject(f'The final answer is $\\boxed{{{value}}}$.', 'verified close')
             r.events[-1].update(via='route', sub='model_verified_value', value=value)
-            r.out.append(tok.convert_tokens_to_ids('<|im_end|>'))
+            end = tir4b.end_of_turn_id(tok)   # G14: the end of turn of the template in hand (R19), not a named token
+            if end is not None:
+                r.out.append(end)
             r.done('stop')
         elif arm_name == 'treat':
             text = tok.decode(prefix_ids[-3:]) if prefix_ids else ''

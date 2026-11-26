@@ -181,12 +181,32 @@ def end_of_turn_id(tokenizer, eos=()):
     return next(iter(sorted(x for x in eos if isinstance(x, int))), None)
 
 
+def think_close_id(tokenizer):
+    """The token that closes the thinking in this tokenizer's chat template (G14, finishing R19): the template's generation prompt
+    with the thinking turned off ends in an empty thinking (`<think>` then its close); the last special token there is the close.
+    Else the token the Qwen templates name (`</think>`), looked up in this tokenizer; None when neither is there."""
+    try:
+        text = tokenizer.apply_chat_template([{'role': 'user', 'content': 'q'}], tokenize=False, add_generation_prompt=True,
+                                             enable_thinking=False)
+        tail = text[text.rindex('q') + 1:]
+        found = [(tail.rfind(t), t) for t in (getattr(tokenizer, 'all_special_tokens', ()) or ()) + list(
+            getattr(tokenizer, 'added_tokens_encoder', {}) or {}) if t and t in tail]
+        if found:
+            i = tokenizer.convert_tokens_to_ids(max(found)[1])
+            if isinstance(i, int) and i != getattr(tokenizer, 'unk_token_id', None):
+                return i
+    except Exception:   # noqa: BLE001 - no chat template, or one without a thinking switch
+        pass
+    i = tokenizer.convert_tokens_to_ids('</think>')
+    return i if isinstance(i, int) and i != getattr(tokenizer, 'unk_token_id', None) else None
+
+
 class Ids:
     """The special tokens of the 4B's tokenizer, looked up, never carried over from the Flash-Next pack."""
     def __init__(self, tokenizer, eos):
-        self.think_close = tokenizer.convert_tokens_to_ids('</think>')
+        self.think_close = think_close_id(tokenizer)          # G14: read from the chat template in hand first
         self.end_of_turn = end_of_turn_id(tokenizer, eos)   # R19: read from the chat template in hand, not named
-        self.ends = {tokenizer.convert_tokens_to_ids('<|im_end|>'), *eos} - {None}
+        self.ends = {*eos} - {None}
         if self.end_of_turn is not None:
             self.ends.add(self.end_of_turn)
         lines = [tokenizer.encode(s, add_special_tokens=False) for s in ('\n', '\n\n')]
@@ -1923,6 +1943,13 @@ class Rollout:
                                 read=str(expr)[:200], refused=str(value)[:200], second=str(detail)[:200]))
         return False
 
+    def _end_turn(self):
+        """The end of turn of the template in hand after a write by software (R19, G14); none known: the answer ends without one."""
+        ids = getattr(self, 'ids', None)
+        end = getattr(ids, 'end_of_turn', None) if ids is not None else end_of_turn_id(self.tok)
+        if end is not None:
+            self.out.append(end)
+
     def write_final(self, text, kind, expr='', value='', sub='', via='', **more):
         """The one write of a final answer by software: `text` put, the event of `kind` (answer_class's WRITTEN_KINDS) with its
         sub-label, the end of turn, done."""
@@ -2307,7 +2334,7 @@ class Rollout:
             # own belief instead: pc6/pc7 `= -18`, then 18 (P('-') 0.02-0.22 after the lead, HF 4B, probe/sign_drop.py). Developer, 2026-11-04
             self.inject(f'\\boxed{{{m.group(1)}}}', 'hand-off close')
             self.events[-1].update(cut=line[:120])
-            self.out.append(self.tok.convert_tokens_to_ids('<|im_end|>'))
+            self._end_turn()
             self.done('stop')
             return True
         if self.phase == 'answer' and start >= floor:
@@ -2327,7 +2354,7 @@ class Rollout:
                     del self.out[start:]
                     self.inject(f'\\boxed{{{spelled(exact)}}}', 'hand-off close exact')
                     self.events[-1].update(cut=line[:120])
-                    self.out.append(self.tok.convert_tokens_to_ids('<|im_end|>'))
+                    self._end_turn()
                     self.done('stop')
                     return True
         expansion = _EXPANSION.search(line)
@@ -2865,7 +2892,9 @@ def drive_http(post, tok, ids, rollouts, kernel_factory, live_most=16, on_round=
     drain: when it returns True, no answer starts; the ones in flight end, and the run is continued later with --resume.
     extra(rollout) -> dict: more fields for each request (--channel: its mip_id, registered with the MIP service first)."""
     import threading
-    im_end = tok.convert_tokens_to_ids('<|im_end|>')
+    im_end = end_of_turn_id(tok)   # G14: the end of turn of the template in hand (R19), not a named token
+    if im_end is None:   # no template, no end-of-sequence id: the ids the run stops on (Ids.ends: the template's and the server's eos)
+        im_end = getattr(ids, 'end_of_turn', None) or next(iter(sorted(getattr(ids, 'ends', ()) or ())), None)
     lock = threading.Lock()
     sampling = dict(temperature=SAMPLING['temperature'], top_p=SAMPLING['top_p'], top_k=SAMPLING['top_k'], min_p=SAMPLING['min_p'],
                     presence_penalty=SAMPLING['presence_penalty'], repeat_penalty=SAMPLING['repetition_penalty'])

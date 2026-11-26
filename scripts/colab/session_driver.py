@@ -37,6 +37,10 @@ the driver could not pull it):
 - the final report names every stage that was cut (budget or session) or still running at the stop, and the files pulled for it;
   a stage's tokens come from its report.json, or from tir4b's report.partial.json when the run was cut (marked partial).
 
+What the second review of 2026-11-26 found (G7): a stop that fails once left the VM running. The stop is now tried until `colab usage`
+shows no active assignment (STOP_TRIES, STOP_BACKOFF_S apart); if it never does, the run exits 4 and its last line says so, with the
+commands to run by hand. Every upload and the launch exec are bounded by the time left before the stop, as the downloads were (R17).
+
 Never uploads a .env, a key or a credential file (refused by name, as the VM side's pack does); never pushes anything anywhere else.
 """
 import json
@@ -61,6 +65,10 @@ STOP_RESERVE_S = 120               # the stop call's own bound (ColabCLI.stop): 
 DOWNLOAD_S = 900                   # ColabCLI.download's own bound; a download is started only when it can end in time (R17)
 EXEC_S = 120                       # ColabCLI.exec_file's default timeout; the client adds 30 s
 BACKOFF_S = (30, 60, 120)          # after an exec and a download both failed: try again sooner than a poll, then back to the poll
+STOP_TRIES = 6                     # G7 (the second review of 2026-11-26): the stop is tried until `colab usage` shows no active assignment,
+STOP_BACKOFF_S = (15, 30, 60, 120, 240)   # at most STOP_TRIES times about 8 minutes apart in all (a transient CLI failure lasts seconds
+#                                    to minutes; a VM left running costs the rate every hour), then the driver fails loudly
+UPLOAD_S = 900                     # ColabCLI.upload's own bound; an upload is started only when it can end before the stop (G7)
 SECRET = re.compile(r'(\.env|\.netrc|credentials|token\.json|id_rsa|id_ed25519|\.key|\.pem|\.p12)$', re.I)
 
 STATUS_PY = """import json, os, sys
@@ -117,8 +125,8 @@ class ColabCLI:
     def new(self, gpu):
         return self._run(['new', '-s', self.session, '--gpu', gpu], 900) is not None
 
-    def upload(self, local, remote):
-        return self._run(['upload', '-s', self.session, str(local), remote], 900) is not None
+    def upload(self, local, remote, timeout=UPLOAD_S):
+        return self._run(['upload', '-s', self.session, str(local), remote], timeout) is not None
 
     def exec_file(self, path, env=None, timeout=120):
         args = ['exec', '-s', self.session, '--timeout', str(timeout), '-f', str(path)]
@@ -166,6 +174,36 @@ class SessionDriver:
                 pass
         self.log(f'skipped the download of {remote}: {max(0, left):.0f} s left before the stop')
         return False
+
+    def _upload(self, local, remote):
+        """cli.upload bounded by the time left before the stop (G7): its timeout cut to that time; refused (False) when under a minute
+        is left: the VM is then stopped with nothing launched."""
+        left = self._left()
+        if left is None or left >= UPLOAD_S:
+            return self.cli.upload(local, remote)
+        if left >= 60:
+            try:
+                return self.cli.upload(local, remote, timeout=int(left))
+            except TypeError:   # a client with no timeout of its own to cut
+                pass
+        self.log(f'refused the upload of {local}: {max(0, left):.0f} s left before the stop')
+        return False
+
+    def stop_confirmed(self):
+        """G7: cli.stop(), then `colab usage`; done when usage shows no active assignment, else tried again (STOP_BACKOFF_S apart),
+        at most STOP_TRIES times. (True, usage) when confirmed; (False, the last usage) when every try failed."""
+        u = None
+        for k in range(1, STOP_TRIES + 1):
+            ok = self.cli.stop()
+            u = self.cli.usage()
+            if (u or {}).get('active') == 0:
+                if k > 1:
+                    self.log(f'stop confirmed on try {k}')
+                return True, u
+            self.log(f'stop try {k} of {STOP_TRIES}: stop {"answered" if ok else "failed"}, usage {u}: not confirmed')
+            if k < STOP_TRIES:
+                self.sleep(STOP_BACKOFF_S[min(k - 1, len(STOP_BACKOFF_S) - 1)])
+        return False, u
 
     def _exec(self, path, env=None):
         """cli.exec_file with its timeout cut to the time left before the stop; skipped (None) when under a minute is left."""
@@ -283,7 +321,7 @@ class SessionDriver:
             if SECRET.search(Path(local).name):
                 raise SystemExit(f'refused to upload {local}: a secret by its name')
             t0 = self.clock()
-            if not self.cli.upload(local, remote):
+            if not self._upload(local, remote):
                 return False
             longest = max(longest, self.clock() - t0)
         # R16 (the review of 2026-11-26): the runner counts session_s from its own start, after every upload; the plan is written
@@ -292,11 +330,11 @@ class SessionDriver:
         if self.end is not None:   # the runner cuts by itself at the deadline too (vm_stages.Runner.session_over)
             vm_plan['session_s'] = round(max(0.0, self.end - self.clock() - longest), 1)
         (tmp / 'plan.json').write_text(json.dumps(vm_plan), encoding='utf-8')
-        if not self.cli.upload(str(tmp / 'plan.json'), '/content/plan.json'):
+        if not self._upload(str(tmp / 'plan.json'), '/content/plan.json'):
             return False
         (tmp / 'launch.py').write_text(LAUNCH_PY, encoding='utf-8')
         env = dict(SESSION_S=str(round(max(0.0, self.end - self.clock()), 1))) if self.end is not None else None
-        out = self.cli.exec_file(tmp / 'launch.py', env=env) if env else self.cli.exec_file(tmp / 'launch.py')
+        out = self._exec(tmp / 'launch.py', env=env)   # bounded by the time left before the stop (G7)
         if out is not None and 'LAUNCHED' in out:
             return True
         # an exec that timed out is unknown, not failed (2026-11-26: the launch exec timed out and the VM was stopped at once): ask
@@ -350,12 +388,15 @@ class SessionDriver:
                 self.sleep(min(wait, max(1.0, end - self.clock())))
         finally:
             self.pull_what_exists()
-            self.cli.stop()
+            stopped, after = self.stop_confirmed()
             self.t_stop = self.clock()
-            after = self.cli.usage()
             self.log(f'usage after: {after}')
             self.balance_after = (after or {}).get('balance')
             self.log(self.summary())
+            if not stopped:
+                rc = 4
+                self.log(f'STOP NOT CONFIRMED after {STOP_TRIES} tries: the VM may still be running and spending units. Run by hand now: '
+                         f'colab stop -s {getattr(self.cli, "session", "<session>")} ; colab usage   (until assignments: 0)')
         return rc
 
     def cut_at_deadline(self):
