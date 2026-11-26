@@ -60,7 +60,7 @@ class Forks(unittest.TestCase):
 
     def test_the_repo_manifest_names_the_bank(self):
         counts = json.loads(U.MANIFEST.read_text(encoding='utf-8'))['counts']
-        self.assertEqual((counts['verified_close']['prefixes'], counts['wrong_path']['prefixes']), (21, 2))
+        self.assertEqual((counts['verified_close']['prefixes'], counts['wrong_path']['prefixes']), (18, 2))   # rebuilt on the fixed readers (the second review of 2026-11-26): B 21 -> 18
 
 
 class Bundle(unittest.TestCase):
