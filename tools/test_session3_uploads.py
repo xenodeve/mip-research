@@ -87,5 +87,28 @@ class Bundle(unittest.TestCase):
             self.assertEqual(U.check_bundle(b), [f'{b}: no out/preflight-stamp.json'])
 
 
+class Bed2(unittest.TestCase):
+    """--bed2-rows (2026-11-27): bed 2's rows hold results/bed2/ids-1126.json's ids in order, with id, question, answer; --bed2-smoke
+    is their first SMOKE_ROWS rows."""
+    def test_bed2_rows_and_smoke(self):
+        import tempfile
+        ids = [r['id'] for r in json.loads(U.BED2_IDS.read_text(encoding='utf-8'))['rows']]
+        with tempfile.TemporaryDirectory() as d:
+            rows = Path(d) / 'bed2.jsonl'
+            rows.write_text(''.join(json.dumps(dict(id=i, question=f'q {i}', answer='1')) + '\n' for i in ids), encoding='utf-8')
+            self.assertEqual(U.check_bed2(rows), [])
+            smoke = Path(d) / 'bed2-smoke.jsonl'
+            U.make_bed2_smoke(rows, smoke)
+            self.assertEqual(U.check_bed2_smoke(smoke, rows), [])
+            self.assertEqual(len(smoke.read_text(encoding='utf-8').splitlines()), U.SMOKE_ROWS)
+            short = Path(d) / 'short.jsonl'
+            short.write_text(''.join(json.dumps(dict(id=i, question='q', answer='1')) + '\n' for i in ids[1:]), encoding='utf-8')
+            self.assertTrue(U.check_bed2(short))
+            noans = Path(d) / 'noans.jsonl'
+            noans.write_text(''.join(json.dumps(dict(id=i, question='q')) + '\n' for i in ids), encoding='utf-8')
+            self.assertTrue(U.check_bed2(noans))
+            self.assertTrue(U.check_bed2_smoke(short, rows))
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -1,7 +1,7 @@
 """session3_uploads.py: the upload files Colab session 3 names exist, are not empty and hold what they must, before any VM (2026-11-26).
 
   python scripts/pc/session3_uploads.py [--rows DIR] [--bundle FILE] [--router-rows FILE] [--rc-rows FILE] [--fork-bank FILE]
-                                        [--make-smoke] [--make-rc]
+                                        [--bed2-rows FILE] [--bed2-smoke FILE] [--make-smoke] [--make-rc] [--make-bed2-smoke]
 
 docs/plans/2026-11-26-colab-session3-plan.md, section 4 item 6. Checked:
 - the rows folder's `pilot.jsonl` (20 MATH-500 development rows; their text stays outside the repository) and `smoke.jsonl`, which
@@ -14,6 +14,10 @@ docs/plans/2026-11-26-colab-session3-plan.md, section 4 item 6. Checked:
   with id, question and answer, no id twice;
 - with `--rc-rows`: the router's control rows, which must be rc_rows(router rows) line for line (`--make-rc` writes them first): the
   first RC_PER_FAMILY rows of each family by id, a rule fixed before any output of the stage;
+- with `--bed2-rows` (the concurrent stage's bx-* arms, 2026-11-27): bed 2's rows (master plan T24; scripts/pc/bed2_rows.py, text
+  outside the repository), each with id, question and answer, their ids exactly results/bed2/ids-1126.json's, in its order (40);
+- with `--bed2-smoke` (the smoke's bx-conv arm): the first SMOKE_ROWS rows of the bed 2 rows file, byte for byte
+  (`--make-bed2-smoke` writes it first);
 - with `--fork-bank`: the fork bank's forks.jsonl, every line with fork_kind, prefix_ids, question and answer, and as many prefixes of
   each kind as the manifest (results/token-channel/fork-bank-1126.json `counts`) says;
 a stage left out names no file.
@@ -31,6 +35,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))   # run as a script: the repo's `tools` package (fork_probe.row_allowed, round 4)
 MANIFEST = ROOT / 'results' / 'token-channel' / 'fork-bank-1126.json'
+BED2_IDS = ROOT / 'results' / 'bed2' / 'ids-1126.json'   # bed 2's ids, fixed when it was drawn (seed 1126, 368 seen ids excluded)
 ROUTER_ROWS = 48   # frozen10's rows (rows-a, rows-a2, rows-a3: 16 each), the set the router stage answers (session 3 plan, stage rt)
 RC_PER_FAMILY = 4  # the router's control: the first 4 rows by id of each family (simplify_surd has 3), fixed before any output
 ROWS_DIR = Path(r'C:\Users\top00\mip-work\math500\sandbox-rows')
@@ -273,6 +278,29 @@ def check_rc(path, router):
     return bad
 
 
+def check_bed2(path, ids_file=BED2_IDS):
+    rows, bad = _jsonl(path, 'bed 2 rows')
+    if bad:
+        return bad
+    want = [r['id'] for r in json.loads(Path(ids_file).read_text(encoding='utf-8'))['rows']]
+    got = [r['id'] for r in rows]
+    if got != want:
+        bad.append(f'{path}: its ids are not {ids_file}\'s ({len(got)} rows, {len(want)} expected, in that order)')
+    return bad
+
+
+def make_bed2_smoke(rows_path, smoke_path):
+    head = _lines(Path(rows_path))[:SMOKE_ROWS]
+    Path(smoke_path).write_text(''.join(ln + '\n' for ln in head), encoding='utf-8', newline='\n')
+
+
+def check_bed2_smoke(smoke_path, rows_path):
+    bad = check_file(smoke_path, 'bed 2 smoke rows')
+    if not bad and _lines(Path(smoke_path)) != _lines(Path(rows_path))[:SMOKE_ROWS]:
+        bad.append(f'{smoke_path}: not the first {SMOKE_ROWS} rows of {rows_path}')
+    return bad
+
+
 def check_forks(path, manifest=MANIFEST):
     rows, bad = _jsonl(path, 'fork bank', need=('id', 'fork_kind', 'prefix_ids', 'question', 'answer'))
     if bad:
@@ -299,6 +327,9 @@ def main(argv=None):
     ap.add_argument('--fork-bank')
     ap.add_argument('--make-smoke', action='store_true')
     ap.add_argument('--make-rc', action='store_true', help='write --rc-rows from --router-rows first')
+    ap.add_argument('--bed2-rows')
+    ap.add_argument('--bed2-smoke')
+    ap.add_argument('--make-bed2-smoke', action='store_true', help='write --bed2-smoke from --bed2-rows first')
     a = ap.parse_args(argv)
     if a.make_smoke:
         make_smoke(a.rows)
@@ -318,6 +349,14 @@ def main(argv=None):
         bad += check_rc(a.rc_rows, router) if router else [f'{a.rc_rows}: checked against --router-rows, which is not named or failed']
     if a.fork_bank:
         bad += check_forks(a.fork_bank)
+    if a.bed2_rows:
+        bad += check_bed2(a.bed2_rows)
+        if a.bed2_smoke:
+            if a.make_bed2_smoke:
+                make_bed2_smoke(a.bed2_rows, a.bed2_smoke)
+            bad += check_bed2_smoke(a.bed2_smoke, a.bed2_rows)
+    elif a.bed2_smoke:
+        bad.append(f'{a.bed2_smoke}: checked against --bed2-rows, which is not named')
     for b in bad:
         print('MISSING ' + b)
     if not bad:

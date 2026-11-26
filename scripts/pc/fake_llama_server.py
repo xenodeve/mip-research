@@ -277,7 +277,7 @@ class Replay:
         hits = [s for s in self.stored if head.startswith(s['prompt'])]
         if hits:
             return next((s for s in hits if s['sample'] == sample), hits[0])
-        grp = key.split('#')[0].rsplit('-', 1)[0]
+        grp = key.split('#')[0].split('/')[-1].rsplit('-', 1)[0]   # a `--channel-tag` prefix (TAG/) is not part of the row's id
         return next((s for s in self.stored if s['id'].rsplit('-', 1)[0] == grp), self.stored[0])
 
     def generate(self, body):
