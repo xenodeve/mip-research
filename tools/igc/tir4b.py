@@ -1924,7 +1924,20 @@ class Rollout:
         2026-11-26 (R5) the second evaluator also reads the question's own text by its own path: the value of a fixed computation
         against second_eval.read_question (how 'value'), a candidate against the question's own equations (how 'equation',
         `candidate` the value written); a question it does not read refuses the write. A refusal is counted and recorded as an event
-        `two evaluators refused`."""
+        `two evaluators refused`.
+        Before both (the third review of 2026-11-26): the trust gate (tools/igc/trust_gate.py) at the point of the act: the question
+        and the value written must be in a trusted form, read again by the gate's own parsers; --system-route (a) is the act
+        `answer_now` (the form 'fixed arithmetic' only), every other write the act `write`. A refusal is counted and recorded as an
+        event `trust gate refused`."""
+        from tools.igc import trust_gate
+        written = candidate if candidate is not None else value
+        ok, why = trust_gate.act_allowed('answer_now' if mechanism == 'system route (a)' else 'write',
+                                         (self.row or {}).get('question') or '', written)
+        if not ok:
+            self.count(mechanism, 'declined: final write, the trust gate (' + why.split(':')[0] + ')')
+            self.events.append(dict(kind='trust gate refused', by=mechanism, at=len(getattr(self, 'out', ())), act='write',
+                                    value=str(written)[:200], why=why[:200]))
+            return False
         from tools.igc.second_eval import confirm, confirm_question, confirm_question_equations
         verdict, detail = confirm(expr, value, how)
         if verdict == 'agree':
@@ -1996,6 +2009,11 @@ class Rollout:
         q = self.row['question']
         v = cc.check(q, fin)
         if v.status != 'false':
+            return False
+        from tools.igc import trust_gate
+        ok, why = trust_gate.act_allowed('return', q, fin)   # the third review of 2026-11-26: a false act only in a trusted form
+        if not ok:
+            self.count('system route (c)', 'declined: the trust gate (' + why.split(':')[0] + ')')
             return False
         fact = cc.fact_line(v, fin)
         if not fact:

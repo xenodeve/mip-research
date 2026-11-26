@@ -532,6 +532,10 @@ class CandidateReader(_Lines):
             if not self._two_ok(v, value):
                 c['declined: two evaluators (I9)'] += 1
                 return None
+            ok, why = self.gate('close', value)
+            if not ok:
+                c['declined: the trust gate (close)'] += 1
+                return None
             self.offered = dict(kind='close', what='close')
             c['held: close'] += 1
             return Finding(self.name, i, 'close', dict(back=0, info=dict(info, act='verified candidate close')))
@@ -542,6 +546,10 @@ class CandidateReader(_Lines):
             # closing line): the line that names a path false is only for where software knows the value is false and not what is
             # right (the developer, 2026-11-26)
             c['declined: software knows the right value (a fixed computation)'] += 1
+            return None
+        ok, why = self.gate('wrong_path', value)
+        if not ok:
+            c['declined: the trust gate (wrong path)'] += 1
             return None
         key = re.sub(r'\s+', '', value)
         mode = self.wrong_path
@@ -583,6 +591,11 @@ class CandidateReader(_Lines):
         self.offered = dict(kind='step back', key=key, silenced=silence, what=f'wrong path ({mode})')
         c[f'held: wrong path ({mode})'] += 1
         return Finding(self.name, i, 'step back', dict(back=back, steer=steer, info=dict(info, act='wrong path')))
+
+    def gate(self, act, value):
+        """The trust gate (tools/igc/trust_gate.py, the third review of 2026-11-26) at the point of the act."""
+        from tools.igc.trust_gate import act_allowed
+        return act_allowed(act, self.question, value)
 
     def _two_ok(self, v, value):
         """--two-evaluators (I9): a fixed computation's value read again by the second evaluator before the close."""

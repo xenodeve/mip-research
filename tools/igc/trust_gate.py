@@ -1,0 +1,430 @@
+"""trust_gate.py: the one gate every act on a certified value passes (the third outside review of 2026-11-26).
+
+Three review rounds in a row found blockers in the paths where software certifies or writes an answer (20 findings, then 14 with 7
+blockers, then 12 with 7 blockers). Patching each round did not converge, so the acts are now gated by FORM: a form of question (and
+of candidate) is trusted only when an outside review round found no blocker in it AND its grammar and evaluator are small enough that
+their completeness is argued below in a few lines. Every other form may still be read and judged true / false / unknown for the
+record, but it can never
+
+  - set `unique` (candidate_check.check turns it off),
+  - close the thinking (--verified-candidate-close, B),
+  - write a final answer (--system-route (b), --verified-close, --exact-answer: every write passes tir4b.Rollout.final_write_ok),
+  - answer at once (--system-route (a)),
+  - step back on a path proved false (--wrong-path, C) or send a final answer back (--system-route (c)).
+
+Each of those acts calls `act_allowed(act, question, value_text)` at the point of the act. The gate does not trust the readers it
+guards: for a trusted form it reads the question and the candidate again with its own small parsers below, computes the answer with
+Fraction, and agrees with the readers or refuses.
+
+The registry (FORMS) names every certifying form or route with its status. A form leaves the untrusted list only when an outside review
+round finds no blocker in it (master plan T22, docs/detect.md "Trusted forms"); the developer, not an agent, moves it.
+
+The trusted forms and why each is complete
+------------------------------------------
+'fixed arithmetic' (route (a) and the fixed route of the candidate checker):
+    question  question_read.read_exact reads it (the HEADS grammar consumes the whole text: a request phrase, ONE expression, a
+              terminator, the boxed-answer format lines only), candidate_check reads it as `fixed` with the same expression, and the
+              expression as written (question_read.raw_expression; a verbal form gives None and is refused) is a sentence of
+              grammar A:
+                  expr  := term (('+' | '-') term)*
+                  term  := unary (('*' | '/' | '\\times' | '\\cdot') unary)*
+                  unary := '-' unary | atom
+                  atom  := NUM | '(' expr ')' | '\\frac{' expr '}{' expr '}'        (also \\dfrac, \\tfrac)
+                  NUM   := 0 | [1-9][0-9]*  optionally '.' [0-9]+                (ASCII digits; no comma, no leading zero, no space)
+              with spaces only between tokens and nothing between two atoms (no juxtaposition).
+    complete  every sentence of A has exactly one parse (the grammar is LL(1)); its only conventions are `*`/`/` of one level read
+              left to right and unary minus binding its operand: with no power, no root, no juxtaposition and no `\\div`, `-a*b`,
+              `(-a)*b` and `-(a*b)` are one value, so the convention questions of the three reviews (a/bc, 6/2(1+2), -x^2, 0^0, a
+              mixed number, a decimal comma, a power tower, a chained `\\div`) cannot be written in it. The value is computed here with
+              Fraction (a division by zero refuses) and must equal read_exact's value, or nothing acts.
+'linear equation' (the conditions route, one equation, one unknown):
+    question  question_body + grammar_prose give the prose with every formula as `@`; the prose is one of LINEAR_PROSE (fullmatch,
+              no restricting word, no format sentence, no definition, no second condition); the unknown asked (when named) is one
+              letter; the condition is `L = L` in grammar L = grammar A plus one letter (not `e`, not `i`: constants in another
+              reading) as an atom, and a NUM or a `\\frac` directly followed by the letter or by `(` (a coefficient), where such a
+              juxtaposed product never stands right after `/` (`1/2x`: refused). Every product has a constant factor and every
+              divisor is a nonzero constant, so each side is a*x + b with Fraction a, b; the equation is (a1 - a2) x = b2 - b1 with
+              a1 != a2, whose one root is computed here. candidate_check must read the question the same way (conditions, asks
+              `value`, one condition, the same unknown, not restricted, no format), or nothing acts.
+    complete  grammar L is grammar A with one atom more and juxtaposition only where its reading is one (a coefficient before the
+              letter or a bracket, never after `/`), so the argument of A carries over; degree 1 with a nonzero leading coefficient
+              has exactly one root, so `unique` is a proof, not a sample.
+
+The candidate (CANONICAL): an act reads the value text again: `$` and one `\\boxed{}` around it, for the linear equation also `x =`
+before it; then one of: an integer (`0` or no leading zero, no `-0`); a terminating decimal with no trailing zero (only for a value
+equal to it: a decimal never makes a path false, it may be a rounded form); a reduced fraction `p/q` or `\\frac{p}{q}` (`\\dfrac`,
+`\\tfrac`), q > 1, gcd 1, the sign before it. Anything else (a double sign, a zero term, an unreduced fraction, a surd, words) acts on
+nothing.
+"""
+import re
+from fractions import Fraction
+from math import gcd
+
+# ---- the registry -------------------------------------------------------------------------------------------------------------------
+# name -> (trusted, the status in words). Every form or route that certifies or acts is listed; a form not listed is untrusted.
+FORMS = {
+    'fixed arithmetic': (True, 'route (a) and the fixed route on grammar A (integers, decimals, + - * / \\times \\cdot, brackets, '
+                               '\\frac): no blocker in round 3; complete by the argument in this module'),
+    'linear equation': (True, 'the conditions route on one equation of degree 1 in one letter, grammar L, no restriction, no '
+                              'function, no format sentence: no blocker in round 3; complete by the argument in this module'),
+    'route (a) verbal': (False, 'H11 (round 3): commas stripped before the ambiguity check'),
+    'fixed surd or power': (False, 'H5 H6a (round 3): 0^0, (-8)^{1/3}, degree sign, unreduced surd forms'),
+    'fixed other': (False, 'a fixed computation outside grammar A (the candidate checker\'s own reader, \\div, functions of numbers)'),
+    'function substitution': (False, 'H4 (round 3): a two-reading body substituted before the ambiguity check'),
+    'value forms with surds': (False, 'H6a (round 3): unreduced surd fractions, `0 + \\sqrt{2}`, `--5` certified'),
+    'named operations': (False, 'H5 (round 3): 0^0 and two-convention integers under a named operation'),
+    'enumeration': (False, 'H3 (round 3): signed k-digit counts, reversed ranges'),
+    'conditions (other)': (False, 'a condition that is not one linear equation (degree 2 and up, inequalities, several equations)'),
+    'conditions restricted': (False, 'H1 (round 3): a restricting word dropped'),
+    'all / roots': (False, 'H1 (round 3): `Enter all the <R> roots` read without its restriction'),
+    'pair': (False, 'an ordered tuple: not reviewed as its own form'),
+    'identity expand': (False, 'H6b (round 3): `1x^2 + 2x^1 + 1` certified'),
+    'identity factor': (False, 'H6b (round 3): `1(x^2 + 1)`, `0(x + 999)` certified'),
+    'identity simplify': (False, 'H6b (round 3): `x + 0`, `x + 1/x` certified'),
+    'vectors': (False, 'H2 (round 3): a sign, a factor or a sum around the column dropped'),
+    'setup': (False, 'a check against the model\'s own setup never closes nor writes (developer, 2026-11-26)'),
+    'not read': (False, 'no reader reads the question'),
+}
+TRUSTED_FORMS = frozenset(n for n, (t, _) in FORMS.items() if t)
+ACTS = ('certify', 'close', 'write', 'answer_now', 'wrong_path', 'return')
+_TRUE_ACTS = frozenset(('certify', 'close', 'write', 'answer_now'))   # the value is THE answer
+_FALSE_ACTS = frozenset(('wrong_path', 'return'))                      # the value is proved not the answer
+
+
+class _Refuse(Exception):
+    pass
+
+
+# ---- grammar A and grammar L --------------------------------------------------------------------------------------------------------
+_TOKEN = re.compile(r'\s*(?:(?P<num>0(?:\.[0-9]+)?|[1-9][0-9]*(?:\.[0-9]+)?)|(?P<frac>\\[dt]?frac(?![A-Za-z])\s*\{)'
+                    r'|(?P<op>\\times(?![A-Za-z])|\\cdot(?![A-Za-z])|[-+*/(){}])|(?P<let>[A-Za-z])(?![A-Za-z]))')
+
+
+def _tokens(text, letter_ok):
+    out, k, text = [], 0, text.strip()
+    while k < len(text):
+        m = _TOKEN.match(text, k)
+        if not m or m.end() == k:
+            raise _Refuse('a character outside the grammar')
+        if m.group('num') is not None:
+            out.append(('num', m.group('num')))
+        elif m.group('frac') is not None:
+            out.append(('frac', None))
+        elif m.group('op') is not None:
+            op = m.group('op')
+            out.append(('op', '*' if op in ('\\times', '\\cdot') else op))
+        else:
+            if not letter_ok:
+                raise _Refuse('a letter')
+            out.append(('let', m.group('let')))
+        k = m.end()
+    return out
+
+
+class _Lin:
+    """a*x + b over Fraction (a = 0 in grammar A)."""
+    __slots__ = ('a', 'b')
+
+    def __init__(self, a, b):
+        self.a, self.b = Fraction(a), Fraction(b)
+
+
+class _Parser:
+    def __init__(self, text, letter=False):
+        self.toks = _tokens(text, letter)
+        self.k = 0
+        self.letters = set()
+
+    def peek(self):
+        return self.toks[self.k] if self.k < len(self.toks) else (None, None)
+
+    def take(self, kind, val=None):
+        t = self.peek()
+        if t[0] != kind or (val is not None and t[1] != val):
+            raise _Refuse('not a sentence of the grammar')
+        self.k += 1
+        return t
+
+    def whole(self):
+        v = self.expr()
+        if self.k != len(self.toks):
+            raise _Refuse('text after the expression')
+        return v
+
+    def expr(self):
+        v = self.term()
+        while self.peek() in (('op', '+'), ('op', '-')):
+            op = self.take('op')[1]
+            w = self.term()
+            v = _Lin(v.a + w.a, v.b + w.b) if op == '+' else _Lin(v.a - w.a, v.b - w.b)
+        return v
+
+    def term(self):
+        v, _ = self.unary()
+        while self.peek() in (('op', '*'), ('op', '/')):
+            op = self.take('op')[1]
+            w, juxt = self.unary()
+            if op == '*':
+                if v.a and w.a:
+                    raise _Refuse('a product of two terms in the unknown')
+                v = _Lin(v.a * w.b + w.a * v.b, v.b * w.b)
+            else:
+                if juxt:
+                    raise _Refuse('a juxtaposed product after `/` (two readings)')
+                if w.a or not w.b:
+                    raise _Refuse('a divisor in the unknown, or zero')
+                v = _Lin(v.a / w.b, v.b / w.b)
+        return v
+
+    def unary(self):
+        if self.peek() == ('op', '-'):
+            self.take('op', '-')
+            v, juxt = self.unary()
+            return _Lin(-v.a, -v.b), juxt
+        return self.atom()
+
+    def atom(self):
+        t = self.peek()
+        if t[0] == 'num':
+            self.take('num')
+            v, coeff = _Lin(0, Fraction(t[1])), True
+        elif t[0] == 'frac':
+            self.take('frac')
+            n = self.expr()
+            self.take('op', '}')
+            self.take('op', '{')
+            d = self.expr()
+            self.take('op', '}')
+            if n.a or d.a or not d.b:
+                raise _Refuse('a fraction in the unknown, or over zero')
+            v, coeff = _Lin(0, n.b / d.b), True
+        elif t == ('op', '('):
+            self.take('op', '(')
+            v = self.expr()
+            self.take('op', ')')
+            coeff = False
+        elif t[0] == 'let':
+            self.take('let')
+            if t[1] in ('e', 'i'):
+                raise _Refuse('a letter that is a constant in another reading')
+            self.letters.add(t[1])
+            return _Lin(1, 0), False
+        else:
+            raise _Refuse('not a sentence of the grammar')
+        nxt = self.peek()
+        if coeff and (nxt[0] == 'let' or nxt == ('op', '(')):
+            # a coefficient before the letter or a bracket (`2x`, `\frac{1}{2}x`, `3(x + 1)`): grammar L only
+            if not self.toks or not any(k == 'let' for k, _ in self.toks):
+                raise _Refuse('juxtaposition in grammar A')
+            w, _ = self.atom()
+            if v.a and w.a:
+                raise _Refuse('a product of two terms in the unknown')
+            return _Lin(v.a * w.b + w.a * v.b, v.b * w.b), True
+        if nxt[0] in ('num', 'frac', 'let') or nxt == ('op', '('):
+            raise _Refuse('two atoms side by side')
+        return v, False
+
+
+def grammar_a_value(text):
+    """The value of `text` as a sentence of grammar A, or None."""
+    try:
+        p = _Parser(text, letter=False)
+        v = p.whole()
+    except (_Refuse, ZeroDivisionError, ValueError):
+        return None
+    return v.b if not v.a else None
+
+
+def linear_root(condition):
+    """(letter, root) of `L = L` in grammar L with one letter and degree 1, or None."""
+    if condition.count('=') != 1 or re.search(r'[<>]|\\[lgn]e|\\neq|\\leq|\\geq', condition):
+        return None
+    left, right = condition.split('=')
+    try:
+        pl, pr = _Parser(left, letter=True), _Parser(right, letter=True)
+        a, b = pl.whole(), pr.whole()
+    except (_Refuse, ZeroDivisionError, ValueError):
+        return None
+    letters = pl.letters | pr.letters
+    if len(letters) != 1 or a.a == b.a:
+        return None
+    return next(iter(letters)), (b.b - a.b) / (a.a - b.a)
+
+
+# ---- the candidate ------------------------------------------------------------------------------------------------------------------
+_INT = r'(?:0|[1-9][0-9]*)'
+
+
+def canonical(value_text, letter=None):
+    """(Fraction, 'int' | 'dec' | 'frac') of a candidate written in the canonical form, or None."""
+    t = str(value_text or '').strip()
+    m = re.fullmatch(r'\$+(.*?)\$+', t, re.S)
+    t = (m.group(1) if m else t).strip()
+    m = re.fullmatch(r'\\boxed\{(.*)\}', t, re.S)
+    t = (m.group(1) if m else t).strip()
+    m = re.fullmatch(r'\$+(.*?)\$+', t, re.S)
+    t = (m.group(1) if m else t).strip()
+    if letter is not None:
+        t = re.sub(r'^' + re.escape(letter) + r'\s*=\s*', '', t)
+    m = re.fullmatch(r'(-?)(' + _INT + r')', t)
+    if m:
+        if m.group(1) and m.group(2) == '0':
+            return None
+        return Fraction(int(m.group(2))) * (-1 if m.group(1) else 1), 'int'
+    m = re.fullmatch(r'(-?)(' + _INT + r')\.([0-9]*[1-9])', t)
+    if m:
+        return Fraction(m.group(2) + '.' + m.group(3)) * (-1 if m.group(1) else 1), 'dec'
+    m = (re.fullmatch(r'(-?)([1-9][0-9]*)/([1-9][0-9]*)', t) or
+         re.fullmatch(r'(-?)\\[dt]?frac\{([1-9][0-9]*)\}\{([1-9][0-9]*)\}', t))
+    if m:
+        p, q = int(m.group(2)), int(m.group(3))
+        if q > 1 and gcd(p, q) == 1:
+            return Fraction(p, q) * (-1 if m.group(1) else 1), 'frac'
+    return None
+
+
+# ---- the forms ----------------------------------------------------------------------------------------------------------------------
+_ASK = r'(?:what is|what\'s|find|determine|compute|calculate)'
+LINEAR_PROSE = (   # (pattern on the prose, the roles of its `@`s in order): U the unknown asked, C the one condition
+    (r'solve for @:? @\.?', 'UC'),
+    (r'solve @ for @\.?', 'CU'),
+    (r'solve:? @\.?', 'C'),
+    (r'(?:if|given that) @,? (?:then )?' + _ASK + r' (?:the value of )?@[?.]?', 'CU'),
+    (_ASK + r' (?:the value of )?@ (?:if|such that|for which|given that) @[.?]?', 'UC'),
+    (r'(?:find|determine) the value of @ that satisfies @\.?', 'UC'),
+    (r'what value of @ satisfies @\?', 'UC'),
+)
+
+
+def _fixed_arithmetic(question):
+    """The value when the question is in the form 'fixed arithmetic', else None."""
+    from tools.igc import candidate_check as cc
+    from tools.igc.question_read import raw_expression, read_exact
+    try:
+        got = read_exact(question)
+        raw = raw_expression(question)
+    except Exception:   # noqa: BLE001 - a reader that raises reads nothing
+        return None
+    if got is None or raw is None or not isinstance(got[1], Fraction):
+        return None
+    mine = grammar_a_value(raw)
+    if mine is None or mine != got[1]:
+        return None
+    qr = cc.read_question(question)
+    if qr.kind != 'fixed' or qr.expr != got[0] or qr.extra:
+        return None
+    return mine
+
+
+def _linear_equation(question):
+    """(letter, root) when the question is in the form 'linear equation', else None."""
+    from tools.igc import candidate_check as cc
+    body = cc.question_body(str(question or '').strip(' \t\r\n'))
+    if body is None:
+        return None
+    p, segs = cc.grammar_prose(body)
+    if p is None:
+        return None
+    for pat, roles in LINEAR_PROSE:
+        if not re.fullmatch(pat, p) or len(segs) != len(roles):
+            continue
+        cond = segs[roles.index('C')]
+        got = linear_root(cond)
+        if got is None:
+            return None
+        letter, root = got
+        if 'U' in roles and segs[roles.index('U')].strip() != letter:
+            return None
+        qr = cc.read_question(question)
+        if (qr.kind != 'conditions' or qr.asks != 'value' or qr.unknowns != (letter,) or len(qr.conditions) != 1
+                or qr.restricted or qr.extra):
+            return None
+        return letter, root
+    return None
+
+
+def form_of(question):
+    """The registry name of the question's form (for the record and the tests); the trusted names only through their own checks."""
+    if _fixed_arithmetic(question) is not None:
+        return 'fixed arithmetic'
+    if _linear_equation(question) is not None:
+        return 'linear equation'
+    from tools.igc import candidate_check as cc
+    from tools.igc.question_read import raw_expression, read_exact
+    try:
+        qr = cc.read_question(question)
+    except Exception:   # noqa: BLE001
+        return 'not read'
+    try:
+        got = read_exact(question)
+        raw = raw_expression(question)
+    except Exception:   # noqa: BLE001
+        got = raw = None
+    if got is not None and raw is None:   # read by question_read's verbal forms (or a DeepMind head HEADS does not hold)
+        return 'route (a) verbal'
+    if qr.kind == 'fixed':
+        e = str(qr.expr or '')
+        if (qr.extra or {}).get('formats') and 'radical' in qr.extra['formats']:
+            return 'value forms with surds'
+        if re.search(r'sqrt|\^|\*\*|!', e):
+            return 'fixed surd or power'
+        if re.search(r'(?<![A-Za-z\\])[A-Za-z]\s*\(', str(question)):
+            return 'function substitution'
+        return 'fixed other'
+    if qr.kind == 'named':
+        return 'enumeration' if re.search(r'(?i)\bhow many\b|\bthe number of\b', str(question)) else 'named operations'
+    if qr.kind == 'vectors':
+        return 'vectors'
+    if qr.kind == 'identity':
+        return 'identity ' + str((qr.extra or {}).get('verb') or 'simplify')
+    if qr.kind == 'conditions':
+        if (qr.extra or {}).get('setup'):
+            return 'setup'
+        if qr.asks == 'all':
+            return 'all / roots'
+        if qr.asks == 'pair':
+            return 'pair'
+        if qr.restricted:
+            return 'conditions restricted'
+        return 'conditions (other)'
+    return 'not read'
+
+
+def act_allowed(act, question, value_text):
+    """(True, form) when `act` on `value_text` for `question` is in a trusted form and the gate's own reading agrees: for a true act
+    (certify, close, write, answer_now) the candidate is THE answer in the canonical form; for a false act (wrong_path, return) the
+    candidate is an integer or a reduced fraction, in the canonical form, that is not the answer. Else (False, why)."""
+    if act not in ACTS:
+        raise ValueError(f'unknown act: {act}')
+    if not question:
+        return False, 'no question'
+    answer, letter, form = None, None, None
+    v = _fixed_arithmetic(question)
+    if v is not None:
+        answer, form = v, 'fixed arithmetic'
+    elif act != 'answer_now':
+        got = _linear_equation(question)
+        if got is not None:
+            letter, answer = got
+            form = 'linear equation'
+    if form is None:
+        f = _safe_form(question)
+        return False, ("answering at once is for the form 'fixed arithmetic' only: " if f in TRUSTED_FORMS else 'untrusted form: ') + f
+    if form not in TRUSTED_FORMS:
+        return False, 'untrusted form: ' + form
+    cand = canonical(value_text, letter)
+    if cand is None:
+        return False, 'the candidate is not written in the canonical form'
+    val, kind = cand
+    if act in _TRUE_ACTS:
+        return (True, form) if val == answer else (False, 'the candidate is not the answer')
+    if kind == 'dec':
+        return False, 'a decimal never makes a path false (it may be a rounded form)'
+    return (True, form) if val != answer else (False, 'the candidate is the answer')
+
+
+def _safe_form(question):
+    try:
+        return form_of(question)
+    except Exception:   # noqa: BLE001
+        return 'not read'

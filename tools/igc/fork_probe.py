@@ -81,6 +81,10 @@ def build_rollout(row, sample, seed, arm_name, kind, ids, tok):
             text = tok.decode(prefix_ids[-3:]) if prefix_ids else ''
             r.inject(tir4b.CLOSE if text.endswith('\n') else tir4b.LOOP_CLOSE, 'verified candidate close')
             value = str(row.get('act', {}).get('value', '')).strip().strip('$').strip()
+            from tools.igc.trust_gate import act_allowed
+            ok, why = act_allowed('write', row.get('question') or '', value)
+            if not ok:   # the third review of 2026-11-26: the write arm only in a trusted form
+                raise ValueError(f'fork write refused by the trust gate: {why}')
             r.inject(f'The final answer is $\\boxed{{{value}}}$.', 'verified close')
             r.events[-1].update(via='route', sub='model_verified_value', value=value)
             end = tir4b.end_of_turn_id(tok)   # G14: the end of turn of the template in hand (R19), not a named token
