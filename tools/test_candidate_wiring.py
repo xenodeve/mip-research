@@ -5,8 +5,9 @@ classes, the flags, and the service with the fake shim of test_mip_channel end t
 run uses a fake kernel."""
 import types
 import unittest
+from unittest import mock
 
-from tools.igc import answer_class, tir4b
+from tools.igc import answer_class, tir4b, trust_gate
 from tools.igc.candidate_check import WRONG_PATH_SENTENCE
 from tools.igc.mip_channel import ChannelService
 from tools.igc.mip_planner import WRONG_BAN, Planner
@@ -168,6 +169,14 @@ class WrongPath(unittest.TestCase):
             f = push(st, 'We look at 230104.\nThen $230104 = 16 \\times 28763$.\n')[0]
             self.assertEqual(f.detail['steer'], ('8', 'closed equation', '230104 = 16 \\times 28763', '8'))
 
+    def test_a_false_line_with_no_number_fixed_is_declined_by_the_trust_gate(self):
+        """The third review of 2026-11-26: the closed line decomposition is not a trusted form, so --wrong-path does not act on it."""
+        r = rollout(question='What is 604023/70?', closed_equation=True, wrong_path='fact')
+        st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
+        self.assertEqual(push(st, 'We look.\nThen $604023 = 21 \\times 86289$.\n'), [])
+        self.assertEqual(st.detectors[0].reader_counts['declined: the trust gate (wrong path on a line)'], 1)
+
+    @mock.patch.dict(trust_gate.FORMS, {'closed line decomposition': (True, 'trusted for this test of the mechanism only')})
     def test_a_false_line_with_no_number_fixed_gets_the_fact(self):
         r = rollout(question='What is 604023/70?', closed_equation=True, wrong_path='fact')
         st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
@@ -180,6 +189,7 @@ class WrongPath(unittest.TestCase):
         self.assertEqual(fact, '$604023$ and $21 \\times 86289 = 1812069$, and $604023 \\neq 1812069$.')
         self.assertEqual(text, fact + '\n')
 
+    @mock.patch.dict(trust_gate.FORMS, {'closed line decomposition': (True, 'trusted for this test of the mechanism only')})
     def test_a_false_line_with_no_number_fixed_silent_is_declined(self):
         r = rollout(question='What is 604023/70?', closed_equation=True, wrong_path='silent')
         st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)

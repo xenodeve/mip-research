@@ -95,6 +95,10 @@ class ActPointsCallTheGate(unittest.TestCase):
         for fn in (cc.check, Rollout.final_write_ok, Rollout.return_false_answer, CandidateReader.gate, fork_probe.build_rollout):
             with self.subTest(fn=fn.__qualname__):
                 self.assertIn('act_allowed(', inspect.getsource(fn))
+        from tools.igc.stream_readers import ClosedEquationReader
+        self.assertIn("line_form='closed line decomposition'", inspect.getsource(ClosedEquationReader._wrong_path))
+        self.assertFalse(tg.act_allowed('wrong_path', 'What is 604023/70?', '604023 = 21 \times 86289',
+                                        line_form='closed line decomposition')[0])
         src = inspect.getsource(CandidateReader.line)
         self.assertIn("self.gate('close'", src)
         self.assertIn("self.gate('wrong_path'", src)

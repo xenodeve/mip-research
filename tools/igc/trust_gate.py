@@ -82,6 +82,8 @@ FORMS = {
     'identity factor': (False, 'H6b (round 3): `1(x^2 + 1)`, `0(x + 999)` certified'),
     'identity simplify': (False, 'H6b (round 3): `x + 0`, `x + 1/x` certified'),
     'vectors': (False, 'H2 (round 3): a sign, a factor or a sum around the column dropped'),
+    'closed line decomposition': (False, 'a false line of the thinking (`N = a x b`) under --wrong-path (stream_readers.'
+                                         'ClosedEquationReader._wrong_path): not reviewed as its own form by an outside round'),
     'setup': (False, 'a check against the model\'s own setup never closes nor writes (developer, 2026-11-26)'),
     'not read': (False, 'no reader reads the question'),
 }
@@ -390,12 +392,17 @@ def form_of(question):
     return 'not read'
 
 
-def act_allowed(act, question, value_text):
+def act_allowed(act, question, value_text, line_form=None):
     """(True, form) when `act` on `value_text` for `question` is in a trusted form and the gate's own reading agrees: for a true act
     (certify, close, write, answer_now) the candidate is THE answer in the canonical form; for a false act (wrong_path, return) the
-    candidate is an integer or a reduced fraction, in the canonical form, that is not the answer. Else (False, why)."""
+    candidate is an integer or a reduced fraction, in the canonical form, that is not the answer. Else (False, why).
+    `line_form`: the act is on a line of the thinking, not on a candidate answer (`closed line decomposition`): the line's form is
+    looked up in the registry instead of the question's."""
     if act not in ACTS:
         raise ValueError(f'unknown act: {act}')
+    if line_form is not None:
+        trusted = FORMS.get(line_form, (False, ''))[0]
+        return (True, line_form) if trusted else (False, 'untrusted form: ' + line_form)
     if not question:
         return False, 'no question'
     answer, letter, form = None, None, None

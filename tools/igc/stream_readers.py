@@ -218,6 +218,11 @@ class ClosedEquationReader(_Lines):
         back to the line's start and steer the line's two sides with their values (`line_fact`); `silent` needs one false number
         to lower and there is none here, so it is declined (counted)."""
         c = self.reader_counts
+        from tools.igc.trust_gate import act_allowed
+        ok, _ = act_allowed('wrong_path', (self.rollout.row or {}).get('question') or '', v.unit, line_form='closed line decomposition')
+        if not ok:   # the third review of 2026-11-26: a line form no outside round has reviewed does not act
+            c['declined: the trust gate (wrong path on a line)'] += 1
+            return None
         key = (v.form, re.sub(r'\s+', '', v.unit))
         if key in self.acted:
             c['declined: the same false line again after an act'] += 1
