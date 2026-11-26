@@ -40,21 +40,39 @@ def metrics(port):
     return out
 
 
+def next_token(slot):
+    """The slot's next_token entry: a list of one object at llama.cpp 1deefcca3 (server-context.cpp to_json), an object elsewhere."""
+    nt = slot.get('next_token')
+    if isinstance(nt, list):
+        nt = nt[0] if nt and isinstance(nt[0], dict) else {}
+    return nt if isinstance(nt, dict) else {}
+
+
+def slots_view(slots):
+    """From /slots: the tokens generated so far by the requests in flight (n_decoded of each processing slot) and their depth
+    (prompt tokens + generated: the context each answer is at). tokens_predicted_total counts a request only when its slot resets
+    (server-context.cpp metrics_on_prediction), and a tir4b request runs for minutes, so the live count is that total plus these."""
+    decoded, depth_ = [], []
+    for s in slots if isinstance(slots, list) else []:
+        if not isinstance(s, dict) or not s.get('is_processing'):
+            continue
+        n = next_token(s).get('n_decoded')
+        if isinstance(n, (int, float)):
+            decoded.append(n)
+            p = s.get('n_prompt_tokens')
+            depth_.append(n + (p if isinstance(p, (int, float)) else 0))
+    out = {'slots_total': len(slots) if isinstance(slots, list) else None, 'slots_processing': len(decoded),
+           'inflight_decoded': sum(decoded)}
+    if depth_:
+        out.update(depth_mean=round(sum(depth_) / len(depth_), 1), depth_max=max(depth_))
+    return out
+
+
 def depth(port):
     try:
-        slots = json.loads(get(f'http://127.0.0.1:{port}/slots'))
+        return slots_view(json.loads(get(f'http://127.0.0.1:{port}/slots', timeout=30)))
     except Exception as e:  # noqa: BLE001
         return {'slots_error': repr(e)[:200]}
-    decoded = []
-    for s in slots if isinstance(slots, list) else []:
-        if s.get('is_processing'):
-            n = (s.get('next_token') or {}).get('n_decoded')
-            if isinstance(n, (int, float)):
-                decoded.append(n)
-    out = {'slots_total': len(slots) if isinstance(slots, list) else None, 'slots_processing': len(decoded)}
-    if decoded:
-        out.update(depth_mean=round(sum(decoded) / len(decoded), 1), depth_max=max(decoded))
-    return out
 
 
 def gpu():
@@ -71,15 +89,18 @@ def summarize(path, skip_s=120.0):
     """The level's numbers from its samples: generated tokens per second between the first sample at least `skip_s` after the
     first one with a token count (the start: every answer at prefill) and the last; the depth then; the highest load and memory."""
     recs = [json.loads(x) for x in Path(path).read_text(encoding='utf-8').splitlines() if x.strip()]
-    tok = [r for r in recs if 'tokens_predicted_total' in r]
+    for r in recs:   # the live count: requests ended (the server's counter) + the tokens of the requests in flight
+        if 'tokens_predicted_total' in r and 'inflight_decoded' in r:
+            r['generated'] = r['tokens_predicted_total'] + r['inflight_decoded']
+    tok = [r for r in recs if 'generated' in r]
     if len(tok) < 2:
         return {'samples': len(recs), 'tok_s': None, 'why': 'fewer than two samples with a token count'}
     start = next((r for r in tok if r['t'] - tok[0]['t'] >= skip_s), tok[0])
     last = tok[-1]
     dt = last['t'] - start['t']
     out = {'samples': len(recs), 'window_s': round(dt, 1),
-           'tokens': last['tokens_predicted_total'] - start['tokens_predicted_total'],
-           'tok_s': round((last['tokens_predicted_total'] - start['tokens_predicted_total']) / dt, 2) if dt > 0 else None,
+           'tokens': last['generated'] - start['generated'],
+           'tok_s': round((last['generated'] - start['generated']) / dt, 2) if dt > 0 else None,
            'depth_mean_start': start.get('depth_mean'), 'depth_mean_end': last.get('depth_mean'),
            'slots_processing_end': last.get('slots_processing'), 'load1_max': max(r.get('load1', 0) for r in recs),
            'nproc': recs[-1].get('nproc'), 'gpu': next((r['gpu'] for r in recs if 'gpu' in r), None),
@@ -105,8 +126,11 @@ def main(argv=None):
     out.parent.mkdir(parents=True, exist_ok=True)
     while not stop['now'] and not (a.stop_file and Path(a.stop_file).exists()):
         rec = {'t': round(time.time(), 1), 'load1': os.getloadavg()[0], 'nproc': os.cpu_count()}
-        rec.update(metrics(a.port))
-        rec.update(depth(a.port))
+        for part in (metrics, depth):   # a sample never stops the sampler (2026-11-27: one bad field ended the L4 run's samples)
+            try:
+                rec.update(part(a.port))
+            except Exception as e:  # noqa: BLE001
+                rec[part.__name__ + '_error'] = repr(e)[:200]
         rec.update(gpu())
         with open(out, 'a', encoding='utf-8') as f:
             f.write(json.dumps(rec) + '\n')

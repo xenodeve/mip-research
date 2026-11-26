@@ -25,11 +25,14 @@ class Summary(unittest.TestCase):
 
     def test_tok_s_from_the_counter_after_the_start(self):
         recs = [{'t': 0, 'load1': 1.0, 'metrics_error': 'down'},
-                {'t': 60, 'load1': 2.0, 'tokens_predicted_total': 100, 'depth_mean': 50, 'gpu_util': 90, 'mem_used_mib': 10},
-                {'t': 180, 'load1': 3.0, 'tokens_predicted_total': 1300, 'depth_mean': 900, 'gpu_util': 95, 'mem_used_mib': 12},
-                {'t': 300, 'load1': 2.5, 'tokens_predicted_total': 2500, 'depth_mean': 1700, 'gpu_util': 97, 'mem_used_mib': 12}]
+                {'t': 60, 'load1': 2.0, 'tokens_predicted_total': 0, 'inflight_decoded': 100, 'depth_mean': 50, 'gpu_util': 90,
+                 'mem_used_mib': 10},
+                {'t': 180, 'load1': 3.0, 'tokens_predicted_total': 1000, 'inflight_decoded': 300, 'depth_mean': 900, 'gpu_util': 95,
+                 'mem_used_mib': 12},
+                {'t': 300, 'load1': 2.5, 'tokens_predicted_total': 2000, 'inflight_decoded': 500, 'depth_mean': 1700, 'gpu_util': 97,
+                 'mem_used_mib': 12}]
         s = card_sampler.summarize(self.write(recs))
-        self.assertEqual(s['tokens'], 1200)            # from t 180 (the first sample 120 s after the first count) to t 300
+        self.assertEqual(s['tokens'], 1200)            # live counts 1300 at t 180 (120 s after the first) and 2500 at t 300
         self.assertEqual(s['tok_s'], 10.0)
         self.assertEqual(s['depth_mean_start'], 900)
         self.assertEqual(s['depth_mean_end'], 1700)
@@ -38,6 +41,28 @@ class Summary(unittest.TestCase):
     def test_no_counter_is_no_measurement(self):
         s = card_sampler.summarize(self.write([{'t': 0, 'metrics_error': 'down'}, {'t': 60, 'metrics_error': 'down'}]))
         self.assertIsNone(s['tok_s'])
+
+
+class Slots(unittest.TestCase):
+    """The /slots shape at llama.cpp 1deefcca3 (server-context.cpp to_json): next_token is a list of one object (the L4 card smoke
+    of 2026-11-27 crashed on it)."""
+
+    def test_list_shaped_next_token(self):
+        slots = [{'id': 0, 'is_processing': True, 'n_prompt_tokens': 400, 'next_token': [{'n_decoded': 100, 'n_remain': -1}]},
+                 {'id': 1, 'is_processing': True, 'n_prompt_tokens': 1000, 'next_token': [{'n_decoded': 50}]},
+                 {'id': 2, 'is_processing': False, 'n_prompt_tokens': 9, 'next_token': [{'n_decoded': 7}]},
+                 {'id': 3, 'is_processing': True}]
+        v = card_sampler.slots_view(slots)
+        self.assertEqual(v['slots_processing'], 2)
+        self.assertEqual(v['inflight_decoded'], 150)
+        self.assertEqual(v['depth_mean'], 775.0)
+        self.assertEqual(v['depth_max'], 1050)
+
+    def test_object_shaped_next_token_and_junk(self):
+        v = card_sampler.slots_view([{'is_processing': True, 'next_token': {'n_decoded': 5}}, 'junk', {'is_processing': True,
+                                                                                                    'next_token': []}])
+        self.assertEqual(v['inflight_decoded'], 5)
+        self.assertEqual(card_sampler.slots_view({'not': 'a list'})['slots_processing'], 0)
 
 
 class Metrics(unittest.TestCase):
