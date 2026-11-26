@@ -29,6 +29,7 @@ import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))   # run as a script: the repo's `tools` package (fork_probe.row_allowed, round 4)
 MANIFEST = ROOT / 'results' / 'token-channel' / 'fork-bank-1126.json'
 ROUTER_ROWS = 48   # frozen10's rows (rows-a, rows-a2, rows-a3: 16 each), the set the router stage answers (session 3 plan, stage rt)
 RC_PER_FAMILY = 4  # the router's control: the first 4 rows by id of each family (simplify_surd has 3), fixed before any output
