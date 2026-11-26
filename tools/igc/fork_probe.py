@@ -14,6 +14,7 @@ from tools.igc import tir4b
 from tools.igc.select_rows import right
 
 _ARM_PARAMS = frozenset(inspect.signature(tir4b.Arm.__init__).parameters) - {'self'}
+_WRONG_PATH_KIND = {'check': 'wrong path (check)', 'fact': 'wrong path (fact)', 'sentence': 'wrong path (sentence)'}
 
 
 def build_arm(base_kw, kind, arm_name):
@@ -45,6 +46,27 @@ def build_arm(base_kw, kind, arm_name):
     return tir4b.Arm(**kw)
 
 
+def row_allowed(row):
+    """(True, form) when every act arm of the fork row may act under the trust gate (the same questions build_rollout asks: B's
+    `close` and `write` on the bare value, C's `wrong_path` on the line's form or the candidate); (True, '') for a kind with no act
+    of the gate; (False, why) otherwise. The bank (scripts/pc/fork_bank_1126.py) and the session's upload check
+    (scripts/pc/session3_uploads.check_forks) list no row this refuses (round 4, J2)."""
+    from tools.igc import trust_gate
+    kind, act, q = row.get('fork_kind') or row.get('kind'), row.get('act') or {}, row.get('question') or ''
+    if kind == 'verified_close':
+        value = trust_gate.written_value(act.get('value', ''))
+        for a in ('close', 'write'):
+            ok, why = trust_gate.act_allowed(a, q, value)
+            if not ok:
+                return False, f'{a}: {why}'
+        return True, why
+    if kind == 'wrong_path':
+        if 'unit' in act:
+            return trust_gate.act_allowed('wrong_path', q, str(act['unit']), line_form='closed line decomposition')
+        return trust_gate.act_allowed('wrong_path', q, str(act.get('value') or ''))
+    return True, ''
+
+
 def build_rollout(row, sample, seed, arm_name, kind, ids, tok):
     """Construct a pre-seeded Rollout at the fork prefix for `arm_name` in {'base', 'treat'}."""
     arm = build_arm(row.get('arm_kw'), kind, arm_name)
@@ -74,37 +96,42 @@ def build_rollout(row, sample, seed, arm_name, kind, ids, tok):
         r.loop_floor = n_pre
     elif kind == 'verified_close':
         # B: the prefix ends after the line where the stated candidate was checked true and the whole answer; treat closes the
-        # thinking there (the act writes no value), base thinks on
+        # thinking there (the act writes no value), base thinks on. Every act goes through the live chokepoint (round 4, J2):
+        # Rollout.gate asks trust_gate.act_allowed(act, question, value) and licenses the put; a refused act raises ValueError (the bank lists only rows
+        # the gate allows: scripts/pc/fork_bank_1126.py)
         r.loop_floor = n_pre
-        if arm_name == 'write':
-            # --system-route (b), the developer 2026-11-26: the verified value is written as the final answer as the model wrote it
+        if arm_name in ('treat', 'write'):
+            from tools.igc.trust_gate import written_value
+            value = written_value((row.get('act') or {}).get('value', ''))   # the bare value: boxed once by the write (J2)
+            if not r.gate('close', 'verified candidate close', value):
+                raise ValueError(f'fork {arm_name} refused by the trust gate: {r.events[-1].get("why")}')
             text = tok.decode(prefix_ids[-3:]) if prefix_ids else ''
             r.inject(tir4b.CLOSE if text.endswith('\n') else tir4b.LOOP_CLOSE, 'verified candidate close')
-            value = str(row.get('act', {}).get('value', '')).strip().strip('$').strip()
-            from tools.igc.trust_gate import act_allowed
-            ok, why = act_allowed('write', row.get('question') or '', value)
-            if not ok:   # the third review of 2026-11-26: the write arm only in a trusted form
-                raise ValueError(f'fork write refused by the trust gate: {why}')
-            r.inject(f'The final answer is $\\boxed{{{value}}}$.', 'verified close')
-            r.events[-1].update(via='route', sub='model_verified_value', value=value)
-            end = tir4b.end_of_turn_id(tok)   # G14: the end of turn of the template in hand (R19), not a named token
-            if end is not None:
-                r.out.append(end)
-            r.done('stop')
-        elif arm_name == 'treat':
-            text = tok.decode(prefix_ids[-3:]) if prefix_ids else ''
-            r.inject(tir4b.CLOSE if text.endswith('\n') else tir4b.LOOP_CLOSE, 'verified candidate close')
-            r.events[-1].update(value=row.get('act', {}).get('value'))
+            r.events[-1].update(value=value)
             r.phase = 'answer'
+            if arm_name == 'write':
+                # --system-route (b), the developer 2026-11-26: the verified value is written as the final answer as the model wrote
+                # it, by the live route's own path (the gate's `write`, the second evaluator on every check, then write_final)
+                checks = r.verified_write_checks(value)
+                if checks is None or not all(r.final_write_ok('system route (b)', e, v, how, candidate=value) for e, v, how in checks):
+                    raise ValueError(f'fork write refused by the trust gate or the second evaluator: {r.events[-1:]}')
+                r.write_final(f'The final answer is $\\boxed{{{value}}}$.', 'verified close', value=value,
+                              sub='model_verified_value', via='route')
     elif kind == 'wrong_path':
         # C: the prefix ends at the start of the false line; fact / reason put the fact line (and the fixed sentence) there, base
-        # lets the model write on (it may write the false line again)
+        # lets the model write on (it may write the false line again). The step back is an act: through the chokepoint (J2)
         r.loop_floor = n_pre
         if arm_name in ('check', 'fact', 'sentence'):
             from tools.igc.candidate_check import WRONG_PATH_SENTENCE
-            line = (row['act']['check'] if arm_name == 'check' else
-                    row['act']['fact'] + ('\n' + WRONG_PATH_SENTENCE if arm_name == 'sentence' else '') + '\n')
-            r.inject(line, f'wrong path ({arm_name})')
+            act = row.get('act') or {}
+            what = _WRONG_PATH_KIND[arm_name]
+            ok = (r.gate('wrong_path', what, str(act['unit']), line_form='closed line decomposition') if 'unit' in act else
+                  r.gate('wrong_path', what, str(act.get('value') or '')))
+            if not ok:
+                raise ValueError(f'fork {arm_name} refused by the trust gate: {r.events[-1].get("why")}')
+            line = (act['check'] if arm_name == 'check' else
+                    act['fact'] + ('\n' + WRONG_PATH_SENTENCE if arm_name == 'sentence' else '') + '\n')
+            r.inject(line, what)
             r.checked = r.quote_scan = r.factor_scan = len(r.out)
     r._fork_prefix_len = n_pre
     r._fork_row = row

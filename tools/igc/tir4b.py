@@ -121,6 +121,9 @@ CORRECTION = 'Correction (computed exactly): {expr} = {right}, not {wrote}. Use 
 HAND_OFF = 'So the answer is '
 _RESTATE = re.compile(r'\s*=?\s*\$?\s*(-?\d[\d,]*(?:\.\d+)?(?:/\d+)?)\s*\$?\s*\.?\s*')
 _EXPANSION = re.compile(r'-?\d*\.\d{30,}')
+# The puts that carry a program's own printed output (the model's program, run by the Sandbox): the only puts that are not an act of
+# the gate (trust_gate.ACT_KINDS) and may still hold `\boxed{` (the program printed it). Rollout.inject.
+_PROGRAM_OUTPUT_KINDS = frozenset({'output', 'tool response'})
 # --loop-hint: 14 of the control's 16 misses on the r1 rows were loops, 13 of them mid-work, several of them searches by hand. A loop in the
 # thinking is cut back to one round and a program opens to test the idea, LOOP_HINTS times; the next loop ends the answer as before.
 LOOP_HINT = 'I keep going around the same idea. Let me test it with python instead.\n```python\n'
@@ -212,8 +215,14 @@ def think_close_id(tokenizer):
     try:
         off = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
         on = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=True)
-    except Exception:   # noqa: BLE001 - no chat template to render: the name the Qwen templates use, if this tokenizer has it
-        return valid(tokenizer.convert_tokens_to_ids('</think>'))
+    except Exception:   # noqa: BLE001
+        # J9 (round 4): a template that renders without the keyword and refuses it (TypeError on `enable_thinking`) has no
+        # thinking switch: None. Only when it does not render at all (no chat template) is the Qwen templates' name looked up
+        try:
+            plain = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+        except Exception:   # noqa: BLE001 - no chat template to render: the name the Qwen templates use, if this tokenizer has it
+            return valid(tokenizer.convert_tokens_to_ids('</think>'))
+        return None if isinstance(plain, str) else valid(tokenizer.convert_tokens_to_ids('</think>'))
     if not isinstance(off, str) or not isinstance(on, str) or off == on:
         return None   # no thinking switch in this template
     names = list(getattr(tokenizer, 'all_special_tokens', ()) or ()) + list(getattr(tokenizer, 'added_tokens_encoder', {}) or {})
@@ -1262,12 +1271,40 @@ class Rollout:
         return self.tok.decode(self.out)
 
     def inject(self, text, kind):
+        """Every put of software's text. The one chokepoint of the acts (round 4, 2026-11-26): a put of an act kind
+        (trust_gate.ACT_KINDS: a value written in the final answer, an answer ended, the thinking closed on a certified candidate, a
+        final answer sent back, a path stepped back on as false) needs the licence Rollout.gate gave for that act just before, with no
+        event in between; any other put may not open a box (`\\boxed{`), except a program's own output. Else GateBypass: a bug."""
+        from tools.igc import trust_gate
+        need = trust_gate.ACT_KINDS.get(kind)
+        if need is not None:
+            lic, self._licence = getattr(self, '_licence', None), None
+            if lic is None or lic[0] not in need or lic[1] != len(self.events):
+                raise trust_gate.GateBypass(f'a put of the act kind {kind!r} without the gate\'s licence for {need} (licence: {lic})')
+        elif '\\boxed{' in text and kind not in _PROGRAM_OUTPUT_KINDS:
+            raise trust_gate.GateBypass(f'a box opened by a put of the kind {kind!r}, which is not an act the gate licenses')
         t = self.tok.encode(text, add_special_tokens=False)
         self.spans.append([len(self.out), len(self.out) + len(t), kind])
         self.out += t
         self.events.append(dict(kind=kind, at=len(self.out) - len(t), model_tokens=self.model_tokens()))
 
+    def gate(self, act, mechanism, value, line_form=None, what=''):
+        """The trust gate (tools/igc/trust_gate.py) at the point of an act: True, and a licence for one put of that act (used by the
+        next inject, void after any other event), when trust_gate.act_allowed allows `act` on `value` for this row's question (or on
+        a line of `line_form`); else False, counted for `mechanism` and recorded as an event `trust gate refused`."""
+        from tools.igc import trust_gate
+        ok, why = trust_gate.act_allowed(act, (self.row or {}).get('question') or '', value, line_form=line_form)
+        if not ok:
+            self._licence = None
+            self.count(mechanism, 'declined: ' + what + 'the trust gate (' + why.split(':')[0] + ')')
+            self.events.append(dict(kind='trust gate refused', by=mechanism, at=len(getattr(self, 'out', ())), act=act,
+                                    value=str(value)[:200], why=why[:200]))
+            return False
+        self._licence = (act, len(self.events))
+        return True
+
     def done(self, finish):
+        self._licence = None
         self.finish = finish
         self.seconds = round(time.monotonic() - self.started, 3)
         if self.kernel:
@@ -1658,7 +1695,7 @@ class Rollout:
             self.loop_hints += 1
             if self.out and self.out[-1] not in self.ids.lines:
                 self.inject('\n', 'line end')
-            self.steer_queue.append((LOOP_FENCE, 'fence open', 'loop', LOOP_FENCE.strip()))
+            self.queue_steer((LOOP_FENCE, 'fence open', 'loop', LOOP_FENCE.strip()))
             self.events.append(dict(kind='loop block', at=len(self.out), cut_tokens=taken, model_tokens=self.model_tokens()))
         elif self.phase == 'think' and self.arm.loop_hint and self.loop_hints < LOOP_HINTS:
             floor = self.spans[-1][1] if self.spans else 0
@@ -1768,7 +1805,7 @@ class Rollout:
                 del self.out[i + 1:]
                 self.quoted = True
                 if self.arm.channel:   # the channel steers the model to write it at the next request: nothing inserted
-                    self.steer_queue.append((QUOTE.format(expr=q[0]), 'question quote', q[0], q[0]))
+                    self.queue_steer((QUOTE.format(expr=q[0]), 'question quote', q[0], q[0]))
                     self.events.append(dict(kind='quote cut', at=len(self.out), model_tokens=self.model_tokens(),
                                             copy=line.strip()[:200], cut_tokens=taken))
                 else:
@@ -1842,7 +1879,7 @@ class Rollout:
             if gcd_pair is not None:
                 info['gcd_pair'] = list(gcd_pair)
             if self.arm.channel:
-                self.steer_queue.append((f'{fact}\n', 'factor fact', str(num), fact))
+                self.queue_steer((f'{fact}\n', 'factor fact', str(num), fact))
                 self.events.append(dict(kind='factor cut', at=len(self.out), model_tokens=self.model_tokens(), **info))
             else:
                 self.inject(f'{fact}\n', 'factor fact')
@@ -1867,7 +1904,7 @@ class Rollout:
         if self.arm.channel:
             if lead:
                 self.inject(lead, 'line end')
-            self.steer_queue.append((QUOTE.format(expr=q[0]), 'question quote', q[0], q[0]))
+            self.queue_steer((QUOTE.format(expr=q[0]), 'question quote', q[0], q[0]))
             self.close_after_quote = True
             self.queued_line = (self.steer_queue[-1], None, len(self.events))
             return True
@@ -1895,7 +1932,7 @@ class Rollout:
         self.count('closing line', 'held')
         if not self.text().endswith('\n'):
             self.inject('\n', 'line end')
-        self.steer_queue.append((f'{expr} = {value}\n', 'closing line', expr, value))
+        self.queue_steer((f'{expr} = {value}\n', 'closing line', expr, value))
         self.events.append(dict(kind='closing line', expr=expr[:200], value=value, at=len(self.out), model_tokens=self.model_tokens(),
                                 **(dict(cut_tokens=cut) if cut else {})))
         self.close_after_quote = True
@@ -1956,14 +1993,12 @@ class Rollout:
         and the value written must be in a trusted form, read again by the gate's own parsers; --system-route (a) is the act
         `answer_now` (the form 'fixed arithmetic' only), every other write the act `write`. A refusal is counted and recorded as an
         event `trust gate refused`."""
-        from tools.igc import trust_gate
         written = candidate if candidate is not None else value
-        ok, why = trust_gate.act_allowed('answer_now' if mechanism == 'system route (a)' else 'write',
-                                         (self.row or {}).get('question') or '', written)
-        if not ok:
-            self.count(mechanism, 'declined: final write, the trust gate (' + why.split(':')[0] + ')')
-            self.events.append(dict(kind='trust gate refused', by=mechanism, at=len(getattr(self, 'out', ())), act='write',
-                                    value=str(written)[:200], why=why[:200]))
+        # the gate, through the chokepoint: Rollout.gate asks trust_gate.act_allowed('write' or 'answer_now', ...) and gives the
+        # licence the write's put needs (J1 of round 4); called unbound so a stub with the row, the events and count() takes the same
+        # path
+        if not Rollout.gate(self, 'answer_now' if mechanism == 'system route (a)' else 'write', mechanism, written,
+                            what='final write, '):
             return False
         from tools.igc.second_eval import confirm, confirm_question, confirm_question_equations
         verdict, detail = confirm(expr, value, how)
@@ -1978,17 +2013,11 @@ class Rollout:
         if verdict == 'agree':
             self.count(mechanism, 'final write: the second evaluator agrees')
             return True
+        self._licence = None   # the gate allowed it, the second evaluator did not: no write
         self.count(mechanism, 'declined: final write, the second evaluator ' + ('differs' if verdict == 'differ' else 'does not read it'))
         self.events.append(dict(kind='two evaluators refused', by=mechanism, at=len(getattr(self, 'out', ())), policy='final write', verdict=verdict,
                                 read=str(expr)[:200], refused=str(value)[:200], second=str(detail)[:200]))
         return False
-
-    def _end_turn(self):
-        """The end of turn of the template in hand after a write by software (R19, G14); none known: the answer ends without one."""
-        ids = getattr(self, 'ids', None)
-        end = getattr(ids, 'end_of_turn', None) if ids is not None else end_of_turn_id(self.tok)
-        if end is not None:
-            self.out.append(end)
 
     def write_final(self, text, kind, expr='', value='', sub='', via='', **more):
         """The one write of a final answer by software: `text` put, the event of `kind` (answer_class's WRITTEN_KINDS) with its
@@ -2037,13 +2066,12 @@ class Rollout:
         v = cc.check(q, fin)
         if v.status != 'false':
             return False
-        from tools.igc import trust_gate
-        ok, why = trust_gate.act_allowed('return', q, fin)   # the third review of 2026-11-26: a false act only in a trusted form
-        if not ok:
-            self.count('system route (c)', 'declined: the trust gate (' + why.split(':')[0] + ')')
-            return False
         fact = cc.fact_line(v, fin)
         if not fact:
+            return False
+        # the third review of 2026-11-26: a false act only in a trusted form. Rollout.gate asks trust_gate.act_allowed('return', ...)
+        # and gives the licence the put below needs (the chokepoint, round 4; tools/test_act_points.py checks it from the source)
+        if not self.gate('return', 'system route (c)', fin):
             return False
         start = self.answer_start()
         if start <= 0:
@@ -2129,6 +2157,31 @@ class Rollout:
         m = self.dcount.setdefault(mechanism, {})
         m[what] = m.get(what, 0) + 1
 
+    def _stream_act_gate(self, act):
+        """The gate's question for a stream action that is an act (Rollout.gate's arguments), or None for one that is not: B's close
+        (the candidate value), C's step back on a candidate (its value) or on a line of the thinking (the line's form, from the
+        registry: `closed line decomposition`)."""
+        info = act.info or {}
+        if act.kind == 'close':
+            return ('close', 'verified candidate close', str(info.get('value') or ''))
+        kind = str(act.steer[1]) if act.steer is not None and len(act.steer) > 1 else ''
+        if kind.startswith('wrong path'):
+            if 'unit' in info:   # ClosedEquationReader._wrong_path: a false line, not a candidate
+                return ('wrong_path', kind, str(info['unit']), 'closed line decomposition')
+            return ('wrong_path', kind, str(info.get('value') or ''))
+        return None
+
+    def queue_steer(self, item):
+        """The one way a plan reaches the channel's queue (steered at the next request's first sample). A plan of an act kind
+        (trust_gate.ACT_KINDS: a wrong-path line or lowered value) needs the gate's licence, as a put does (Rollout.inject)."""
+        from tools.igc import trust_gate
+        need = trust_gate.ACT_KINDS.get(item[1]) if len(item) > 1 else None
+        if need is not None:
+            lic, self._licence = getattr(self, '_licence', None), None
+            if lic is None or lic[0] not in need or lic[1] != len(self.events):
+                raise trust_gate.GateBypass(f'a plan of the act kind {item[1]!r} without the gate\'s licence (licence: {lic})')
+        self.steer_queue.append(item)
+
     def take_stream_action(self):
         """--stream-act (token channel S2, S9): the action a stream detector asked for in the channel's service
         (tools/igc/stream_detect.py), applied here because a cut still needs a request. The text after the finding's position is
@@ -2152,6 +2205,12 @@ class Rollout:
             if info:
                 self.count('stream ' + act.by, 'declined: the cut would cross software\'s text')
             return False
+        gated = self._stream_act_gate(act)
+        if gated is not None and not self.gate(*gated):
+            # the chokepoint (round 4): the reader asked the gate when it found the act; the act is asked again here, where it is
+            # applied, before anything is cut (a finding from a service or a reader built elsewhere is not trusted to have asked)
+            self.events.append(dict(kind='stream action refused', by=act.by, at=at, why='the trust gate', **info))
+            return False
         dropped = len(self.out) - cut
         del self.out[cut:]
         self.spans = [[s, min(e, cut), k] for s, e, k in self.spans if s < cut]
@@ -2168,13 +2227,16 @@ class Rollout:
         if info and isinstance(act.info.get('n'), int) and act.by == 'algorithm_track':
             self.factored_nums.add(act.info['n'])   # the tracker's fact for N given: --factor-fact does not give it again
         if act.steer is not None:
-            self.steer_queue.append(tuple(act.steer))
+            if gated is not None and act.kind != 'close':
+                self.gate(*gated)   # allowed above, nothing changed since: the licence of this plan (queue_steer)
+            self.queue_steer(tuple(act.steer))
         if act.kind == 'loop':
             self.on_loop()
         elif act.kind == 'close' and self.phase == 'think':
             # --verified-candidate-close (B, the developer 2026-11-26): the model's stated candidate was checked true and the whole
             # answer; the thinking closes after its line and the model answers with its own value (class: the model's own, the
             # touch counted). Nothing is written but the close.
+            self.gate(*gated)   # allowed above, nothing changed since: the licence of the put
             self.inject(CLOSE if self.text().endswith('\n') else LOOP_CLOSE, 'verified candidate close')
             self.events[-1].update(**{k: v for k, v in (act.info or {}).items() if k in ('value', 'route', 'line')})
             self.count('verified candidate close', 'acted')
@@ -2183,7 +2245,8 @@ class Rollout:
                 # --system-route (b): the value the model wrote, checked exactly against the question and certified the whole
                 # answer, is written as the final answer, as the model wrote it (class: written by software, the model's value),
                 # when the second evaluator agrees on every check; otherwise the thinking stays closed and the model answers
-                value = str(act.info['value']).strip().strip('$').strip()
+                from tools.igc.trust_gate import written_value
+                value = written_value(act.info['value'])   # the bare value, boxed once (J2 of round 4)
                 checks = self.verified_write_checks(value)
                 if checks is not None and all(self.final_write_ok('system route (b)', e, v, how, candidate=value)
                                               for e, v, how in checks):
@@ -2355,6 +2418,21 @@ class Rollout:
         if v is not None:
             self.given.append(v)
 
+    def _hand_off_write(self, value, kind, sub, line, cut_at=None):
+        """--hand-off's box (J1, round 4): `value` written as the final answer only when the question is one fixed computation read
+        exactly (route_read) and final_write_ok passes (the trust gate's `write`: the value is THE answer of a trusted form; then the
+        second evaluator). The model's line is cut at `cut_at` first when given. True when written."""
+        got = self.route_read()
+        if got is None:
+            self.count('hand-off', 'declined: final write, the question is not one fixed computation read exactly')
+            return False
+        if not self.final_write_ok('hand-off', got[0], value):
+            return False
+        if cut_at is not None:
+            del self.out[cut_at:]
+        self.write_final(f'\\boxed{{{value}}}', kind, expr=got[0], value=value, sub=sub, via='hand-off', cut=line[:120])
+        return True
+
     def restated(self, line_ended):
         """--hand-off: the line now being written only restates a value software gave (an ended line that is just that number, or a
         decimal expansion of it 30 places long). It is cut, and HAND_OFF leads the model to its answer. True when it cut."""
@@ -2374,14 +2452,15 @@ class Rollout:
                 hit = any(got == v for v in self.given)
             except (ValueError, ZeroDivisionError):
                 hit = False
+        refused = False
         if hit and self.phase == 'answer' and start >= floor:
             # the model wrote the value itself: its answer is closed with that value as it wrote it. A lead let the model answer from its
             # own belief instead: pc6/pc7 `= -18`, then 18 (P('-') 0.02-0.22 after the lead, HF 4B, probe/sign_drop.py). Developer, 2026-11-04
-            self.inject(f'\\boxed{{{m.group(1)}}}', 'hand-off close')
-            self.events[-1].update(cut=line[:120])
-            self._end_turn()
-            self.done('stop')
-            return True
+            # J1 (round 4): the box ends the answer, so it is a write: only through final_write_ok (the gate, then the second
+            # evaluator), against the question's own computation; a value software gave is not thereby the answer
+            if self._hand_off_write(m.group(1), 'hand-off close', 'model_verified_value', line):
+                return True
+            refused = True
         if self.phase == 'answer' and start >= floor:
             # a rounded or endless decimal of a fraction software gave (pc8 4104: 1539439/2572, then `= 598.5377138413301`, boxed and
             # scored wrong; 5081 ran an endless one to the guard): closed with software's exact value (developer, 2026-11-04)
@@ -2396,12 +2475,11 @@ class Rollout:
                 exact = next((v for v in self.given if v.denominator != 1 and got is not None and got != v
                               and abs(got - v) <= abs(v) * Fraction(1, 1000)), None)
                 if exact is not None:
-                    del self.out[start:]
-                    self.inject(f'\\boxed{{{spelled(exact)}}}', 'hand-off close exact')
-                    self.events[-1].update(cut=line[:120])
-                    self._end_turn()
-                    self.done('stop')
-                    return True
+                    if self._hand_off_write(spelled(exact), 'hand-off close exact', 'software_computation', line, cut_at=start):
+                        return True
+                    refused = True
+        if refused:
+            return False   # a write the gate or the second evaluator refused: nothing acts in the answer; the model writes on
         expansion = _EXPANSION.search(line)
         if not hit and expansion:
             got = Fraction(expansion.group())
@@ -2538,7 +2616,7 @@ class Rollout:
             # --sandbox-open (A, G7): the run's output comes back through the channel, steered as the next text of the thinking at
             # the next request's first sample (as a queued line), not inserted; its `output` event is the run's record (answer_class)
             text = output_block(shown_text(ok, shown))
-            self.steer_queue.append((text, 'block output', code[:200], (shown or '').strip()[:400]))
+            self.queue_steer((text, 'block output', code[:200], (shown or '').strip()[:400]))
             self.events.append(dict(kind='output', via='channel', at=at, model_tokens=self.model_tokens()))
         else:
             self.inject(output_block(shown_text(ok, shown)), 'output')

@@ -51,16 +51,29 @@ class Forks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             man, forks = Path(d) / 'm.json', Path(d) / 'forks.jsonl'
             man.write_text(json.dumps(dict(counts=dict(verified_close=dict(prefixes=2), wrong_path=dict(prefixes=1)))), encoding='utf-8')
-            row = dict(prefix_ids=[1, 2], question='q', answer='1')
+            row = dict(prefix_ids=[1, 2], question='What is 1 + 2?', answer='3', act=dict(value='3'))
             write_rows(forks, [dict(row, id='a', fork_kind='verified_close'), dict(row, id='b', fork_kind='verified_close'),
-                               dict(row, id='c', fork_kind='wrong_path')])
+                               dict(row, id='c', fork_kind='wrong_path', act=dict(value='4'))])
             self.assertEqual(U.check_forks(forks, man), [])
             write_rows(forks, [dict(row, id='a', fork_kind='verified_close'), dict(row, id='c', fork_kind='wrong_path')])
             self.assertTrue(U.check_forks(forks, man))
+        # round 4 (J2): counts that match are not enough; a row whose act the trust gate refuses fails the check (here the wrong
+        # path is on `closed line decomposition`, an untrusted line form; then a close on an untrusted surd question)
+        with tempfile.TemporaryDirectory() as d:
+            man, forks = Path(d) / 'm.json', Path(d) / 'forks.jsonl'
+            man.write_text(json.dumps(dict(counts=dict(verified_close=dict(prefixes=1), wrong_path=dict(prefixes=1)))), encoding='utf-8')
+            write_rows(forks, [dict(row, id='a', fork_kind='verified_close'),
+                               dict(row, id='c', fork_kind='wrong_path', act=dict(unit=r'604023 = 21 \times 86289'))])
+            bad = U.check_forks(forks, man)
+            self.assertEqual(len(bad), 1)
+            self.assertIn('c: the trust gate refuses', bad[0])
+            write_rows(forks, [dict(row, id='a', fork_kind='verified_close', question=r'What is $\sqrt{8}$?'),
+                               dict(row, id='c', fork_kind='wrong_path', act=dict(value='4'))])
+            self.assertEqual(len(U.check_forks(forks, man)), 1)   # the untrusted surd; a false candidate 4 on 1 + 2 may act
 
     def test_the_repo_manifest_names_the_bank(self):
         counts = json.loads(U.MANIFEST.read_text(encoding='utf-8'))['counts']
-        self.assertEqual((counts['verified_close']['prefixes'], counts['wrong_path']['prefixes']), (18, 2))   # rebuilt on the fixed readers (the second review of 2026-11-26): B 21 -> 18
+        self.assertEqual((counts['verified_close']['prefixes'], counts['wrong_path']['prefixes']), (6, 0))   # rebuilt on the fixed readers (the second review of 2026-11-26): B 21 -> 18; round 4 (J2): only rows the trust gate allows, B 18 -> 6, C 2 -> 0
 
 
 class Bundle(unittest.TestCase):

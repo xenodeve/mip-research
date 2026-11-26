@@ -148,12 +148,70 @@ def check_c(unit, fact):
     return dict(sides_differ=bool(sp.simplify(lv - rv) != 0), fact_values_match=stated == [sp.Rational(lv), sp.Rational(rv)])
 
 
+def _gate(row):
+    """'' when the trust gate allows every act arm of the row (fork_probe.row_allowed: B's close and write, C's wrong path), else
+    the reason it is left out (round 4, J2: the bank listed rows of untrusted forms)."""
+    from tools.igc.fork_probe import row_allowed
+    q = row['_a']['question'] if '_a' in row else row.get('question')
+    ok, why = row_allowed(dict(kind=row['kind'], act=row['act'], question=q))
+    return '' if ok else 'the trust gate: ' + why
+
+
+def regate(manifest_path, prefixes, out):
+    """Apply the trust gate to a bank already built: every manifest row whose prefix row (in `prefixes`, matched by its key) the
+    gate refuses moves to left_out with the reason; the kept prefix rows are written to `out` (the old prefix file is kept as the
+    record) and the manifest's counts and estimates are recomputed. The right answers' sample is not drawn again."""
+    man = json.loads(Path(manifest_path).read_text(encoding='utf-8'))
+    pre = {r['orig_key']: r for r in (json.loads(ln) for ln in Path(prefixes).read_text(encoding='utf-8').splitlines() if ln.strip())}
+    rows, left_out, kept = [], list(man['left_out']), []
+    for r in man['rows']:
+        p = pre.get(r['key'])
+        why = 'no prefix row' if p is None else _gate(dict(r, question=p['question']))
+        if why:
+            left_out.append(dict(key=r['key'], kind=r['kind'], why=why))
+        else:
+            rows.append(r)
+            kept.append(p)
+    Path(out).write_text(''.join(json.dumps(p) + '\n' for p in kept), encoding='utf-8')
+    return write_manifest(manifest_path, rows, left_out, note_more=f' Regated from {len(man["rows"])} rows (regate()).')
+
+
+def write_manifest(path, rows, left_out, note_more=''):
+    """The manifest (no text) of the bank's rows: the rows, what was left out and why, the token estimates and the counts."""
+    est = {}
+    for kind in ARMS:
+        ks = [r for r in rows if r['kind'] == kind]
+        for arm in ARMS[kind]:
+            vals = [r['est'][arm] for r in ks if r['est'].get(arm) is not None]
+            if vals:
+                est[f'{kind}/{arm}'] = dict(prefixes=len(ks), continuations=len(ks) * CONT[kind], median=statistics.median(vals),
+                                           worst=max(vals), total=sum(vals) * CONT[kind])
+    manifest = dict(
+        note='Fork bank of 2026-11-26 for B and C (T11), built, not run. Development rows; sources never pooled. No text: ids, cut '
+             'positions (tokens of the stored answer kept), the act and its independent checks, token estimates. Only rows whose '
+             'acts the trust gate allows (fork_probe.row_allowed; round 4 of the outside review, J2).' + note_more,
+        seed=SEED, continuations=CONT, arms=ARMS,
+        rows=[{k: v for k, v in r.items() if k != '_a'} for r in rows], left_out=left_out, estimates=est,
+        counts={kind: dict(prefixes=sum(1 for r in rows if r['kind'] == kind),
+                           questions=len({r['qid'] for r in rows if r['kind'] == kind}),
+                           wrong=sum(1 for r in rows if r['kind'] == kind and not r['orig_right']),
+                           right=sum(1 for r in rows if r['kind'] == kind and r['orig_right'])) for kind in ARMS})
+    Path(path).write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+    return manifest
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--tok', default=str(KEEP / 'q4b-tok'))
     ap.add_argument('--out-dir', default=str(OUT_DIR))
     ap.add_argument('--manifest', default=str(ROOT / 'results' / 'token-channel' / 'fork-bank-1126.json'))
+    ap.add_argument('--regate', nargs=2, metavar=('PREFIXES', 'OUT'),
+                    help='apply the trust gate to the built bank: PREFIXES its prefix file, OUT the gated prefix file (no rebuild)')
     args = ap.parse_args(argv)
+    if args.regate:
+        m = regate(args.manifest, *args.regate)
+        print(json.dumps(dict(counts=m['counts'], left_out=m['left_out']), indent=1))
+        return
     from tools.igc.stand_in_tokenizer import AutoTokenizer
     tok = AutoTokenizer.from_pretrained(args.tok)
     rows, left_out = [], []
@@ -173,9 +231,12 @@ def main(argv=None):
                        orig_right=a['right'], line=i, cut=k, total=total, rel=round(k / max(total, 1), 3),
                        act=dict(value=value, route=ver.route), check=chk,
                        est=dict(base=total - k, treat=ans_tokens, write=0), _a=a)
+            gate = _gate(row)
             if not head.endswith('\n') or chk['gold_equal'] is not True or chk['exact_equal'] is not True:
                 left_out.append(dict(key=a['key'], kind='verified_close', why='cut not at a line end' if not head.endswith('\n')
                                      else f'check {chk}'))
+            elif gate:
+                left_out.append(dict(key=a['key'], kind='verified_close', why=gate))
             elif a['right']:
                 b_right.append(row)
             else:
@@ -189,8 +250,11 @@ def main(argv=None):
                        orig_right=a['right'], line=i, cut=k, total=total, rel=round(k / max(total, 1), 3),
                        act=dict(unit=unit, fact=fact, check=CR_line_check(unit)), check=chk,
                        est=dict(base=total - k, check=total - k, fact=total - k, sentence=total - k), _a=a)
+            gate = _gate(row)
             if not chk['sides_differ'] or not chk['fact_values_match'] or (i and not head.endswith('\n')):
                 left_out.append(dict(key=a['key'], kind='wrong_path', why=f'check {chk}'))
+            elif gate:
+                left_out.append(dict(key=a['key'], kind='wrong_path', why=gate))
             else:
                 rows.append(row)
     # B's right answers: stratified by where the act lands, one per question first (seeded)
@@ -221,25 +285,8 @@ def main(argv=None):
                 orig_key=r['key'], fork_kind=r['kind'], suite=a.get('suite') or 'arith', answer=a['gold'], question=a['question'],
                 orig_right=a['right'], orig_tokens=r['total'], cut_tokens=n, prompt_ids=a['prompt_ids'], prefix_ids=a['out_ids'][:n],
                 prefix_spans=[sp for sp in a['spans'] if sp[0] < n], arm_kw=a['arm_kw'], act=r['act'], label=r['label'])) + '\n')
-    est = {}
-    for kind in ARMS:
-        ks = [r for r in rows if r['kind'] == kind]
-        for arm in ARMS[kind]:
-            vals = [r['est'][arm] for r in ks if r['est'].get(arm) is not None]
-            if vals:
-                est[f'{kind}/{arm}'] = dict(prefixes=len(ks), continuations=len(ks) * CONT[kind], median=statistics.median(vals),
-                                           worst=max(vals), total=sum(vals) * CONT[kind])
-    manifest = dict(
-        note='Fork bank of 2026-11-26 for B and C (T11), built, not run. Development rows; sources never pooled. No text: ids, cut '
-             'positions (tokens of the stored answer kept), the act and its independent checks, token estimates.',
-        seed=SEED, continuations=CONT, arms=ARMS,
-        rows=[{k: v for k, v in r.items() if k != '_a'} for r in rows], left_out=left_out, estimates=est,
-        counts={kind: dict(prefixes=sum(1 for r in rows if r['kind'] == kind),
-                           questions=len({r['qid'] for r in rows if r['kind'] == kind}),
-                           wrong=sum(1 for r in rows if r['kind'] == kind and not r['orig_right']),
-                           right=sum(1 for r in rows if r['kind'] == kind and r['orig_right'])) for kind in ARMS})
-    Path(args.manifest).write_text(json.dumps(manifest, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
-    print(json.dumps(dict(counts=manifest['counts'], estimates=est, left_out=left_out), indent=1))
+    manifest = write_manifest(args.manifest, rows, left_out)
+    print(json.dumps(dict(counts=manifest['counts'], estimates=manifest['estimates'], left_out=left_out), indent=1))
 
 
 if __name__ == '__main__':

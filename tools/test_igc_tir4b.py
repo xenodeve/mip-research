@@ -639,14 +639,35 @@ class WholeHint(unittest.TestCase):
         play(r, '793836237 / 78621 =\\boxed{10097}<|im_end|>', Kernel([]))
         self.assertIn('793836237 / 78621 = 10097\n\\boxed{10097}', r.text())
 
-    def whole_arm(self, answer, **more):
-        return tir4b.Rollout(dict(id='a', suite='arith', answer=answer), 0, [1], tir4b.Arm(inline_calc=True, inline_plain=True,
+    def whole_arm(self, answer, question=None, **more):
+        # round 4 (J1): --hand-off's box is a write, so it needs a question in a trusted form (the gate's `write`, then the second
+        # evaluator); each case below runs with its question and, in test_hand_off_writes_nothing_without_a_trusted_question, without
+        row = dict(id='a', suite='arith', answer=answer, **(dict(question=question) if question else {}))
+        return tir4b.Rollout(row, 0, [1], tir4b.Arm(inline_calc=True, inline_plain=True,
                              whole_hint=True, whole_plain=True, hand_off=True, **more), IDS, TOK, seed=1, thinking=False)
+
+    HAND_OFF_CASES = (   # (answer, question, the model's text): the three cases below
+        ('-18', 'What is (360/27)/4*(-5)/((-20)/4)*-1*3*(-12)/180*-27?',
+         '(360/27)/4*(-5)/((-20)/4)*-1*3*(-12)/180*-27 =\n= -18\nSo the answer is 18. \\boxed{18}<|im_end|>'),
+        ('-37/18329827', 'What is 333 / -164968443?',
+         '333 / -164968443 =\n= -0.00000201862999999999999999999999999999999999\\boxed{-37/18329827}<|im_end|>'),
+        ('1539439/2572', 'What is -1539439 / -2572?',
+         '-1539439 / -2572 =\n= 598.5377138413301\n\\boxed{598.5377138413301}<|im_end|>'),
+    )
+
+    def test_hand_off_writes_nothing_without_a_trusted_question(self):
+        # J1 (round 4): with no question, or one in an untrusted form, no box of software's ends the answer
+        for answer, question, text in self.HAND_OFF_CASES:
+            for q in (None, 'Solve $x^2 = 9$ and find the sum of the roots.'):
+                with self.subTest(answer=answer, q=q):
+                    r = self.whole_arm(answer, q)
+                    play(r, text, Kernel([]))
+                    self.assertFalse(any(e['kind'] in ('hand-off close', 'hand-off close exact') for e in r.events), r.events)
 
     def test_a_line_that_only_restates_the_value_closes_the_answer_with_it(self):
         # pc4-whole dm mul_div 1618: `= -18` written again on every line, never boxed; pc6 led it on and it answered 18 (P('-') 0.07).
         # The model's own restated value closes the answer, as it wrote it (developer, 2026-11-04)
-        r = self.whole_arm('-18')
+        r = self.whole_arm('-18', self.HAND_OFF_CASES[0][1])
         play(r, '(360/27)/4*(-5)/((-20)/4)*-1*3*(-12)/180*-27 =\n= -18\nSo the answer is 18. \\boxed{18}<|im_end|>', Kernel([]))
         self.assertTrue(r.text().endswith('= -18\n\\boxed{-18}<|im_end|>'), r.text()[-60:])
         self.assertEqual(r.finish, 'stop')
@@ -655,14 +676,14 @@ class WholeHint(unittest.TestCase):
 
     def test_a_decimal_expansion_of_the_value_is_cut(self):
         # pc4-whole dm div_big 2289: `= -37/18329827` then the model wrote `= -0.0000020186299999...` to the length cap
-        r = self.whole_arm('-37/18329827')
+        r = self.whole_arm('-37/18329827', self.HAND_OFF_CASES[1][1])
         play(r, '333 / -164968443 =\n= -0.00000201862999999999999999999999999999999999\\boxed{-37/18329827}<|im_end|>', Kernel([]))
         self.assertTrue(r.text().endswith('= -37/18329827\n\n\\boxed{-37/18329827}<|im_end|>'), r.text()[-80:])   # closed with the fraction
         self.assertNotIn('0.0000020186299999999', r.text())
 
     def test_a_rounded_decimal_of_a_given_fraction_closes_with_the_fraction(self):
         # pc8 4104: 1539439/2572 given, then `= 598.5377138413301`, boxed and scored wrong against the fraction (developer, 2026-11-04)
-        r = self.whole_arm('1539439/2572')
+        r = self.whole_arm('1539439/2572', self.HAND_OFF_CASES[2][1])
         play(r, '-1539439 / -2572 =\n= 598.5377138413301\n\\boxed{598.5377138413301}<|im_end|>', Kernel([]))
         self.assertTrue(r.text().endswith('\\boxed{1539439/2572}<|im_end|>'), r.text()[-80:])
         self.assertNotIn('598.5377', r.text())
