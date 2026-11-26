@@ -3004,25 +3004,6 @@ def drive_http(post, tok, ids, rollouts, kernel_factory, live_most=16, on_round=
         list(pool.map(one, rollouts))
 
 
-def install_seal(llm, args):
-    """--seal: the SEAL vector (tools/igc/seal.py, built by probe/seal_vector.py) added at block --seal-layer to the state at every `\\n\\n` token the model reads or writes.
-    Returns the counter {'steered', 'calls'} of the hook, read at the end of the run: a run that steered 0 positions did not test SEAL."""
-    import numpy as np
-    import torch
-    from transformers import AutoConfig
-    from tools.igc import seal
-    z = np.load(args.seal)
-    key = f'L{args.seal_layer}'
-    if key not in z.files:
-        raise SystemExit(f'--seal-layer {args.seal_layer}: {args.seal} holds {[k for k in z.files if k.startswith("L")]}')
-    vector, delim = torch.tensor(z[key]), int(z['delim'])
-    n_layers = AutoConfig.from_pretrained(args.model).get_text_config().num_hidden_layers
-    results = llm.apply_model(lambda model: seal.install_steering(model, vector, args.seal_layer, args.seal_alpha, delim, n_layers))
-    count = results[0][1]
-    print(f'SEAL on: layer {args.seal_layer}, alpha {args.seal_alpha}, delimiter token {delim}, |S| {float(vector.norm()):.1f}', flush=True)
-    return count
-
-
 def sandbox_available(args):
     """--sandbox-available fence|tool: the Sandbox made available, never forced, with no hint sentence (see AVAILABLE_FENCE). Sets
     args in place and returns them: `fence` puts AVAILABLE_FENCE as the system turn and needs --execute (a ```python block the model
@@ -3176,26 +3157,18 @@ def run(args):
     if not ids.same_lines:   # the stuck stop and the loop close both read them
         raise SystemExit(f'the line ends are {sorted(ids.lines)}, not the 198 and 271 the loop checks read')
     began = time.monotonic()
-    kwargs, llm, kv, seal_count = dict(server=args.server), None, None, None
-    if args.seal and args.server:
-        raise SystemExit('--seal steers the model inside vLLM: not with --server')
+    kwargs, llm, kv = dict(server=args.server), None, None
     if not args.server:
-        if args.seal:
-            os.environ['VLLM_ENABLE_V1_MULTIPROCESSING'] = '0'   # the engine in this process, so a hook installed here reaches the model
         from vllm import LLM
         kwargs = dict(model=args.model, dtype='bfloat16', max_model_len=CONTEXT, gpu_memory_utilization=args.memory, enable_prefix_caching=True,
                       language_model_only=True, seed=args.seed)
         if args.logit_value:
             kwargs['logprobs_mode'] = 'raw_logprobs'   # the model's own log P of the wanted token, read before the bias is added
-        if args.seal:
-            kwargs['enforce_eager'] = True   # no CUDA graph or compiled graph: a forward hook is part of every step
         try:
             llm = LLM(**kwargs)
         except TypeError:   # a vLLM with no text-only switch loads the vision tower too, which costs memory and changes nothing here
             kwargs.pop('language_model_only')
             llm = LLM(**kwargs)
-        if args.seal:
-            seal_count = install_seal(llm, args)
         # Live answers past what the KV cache holds are run in turns and lose their prefix cache: every chunk reads its whole context again.
         # It stalled three runs (an L4 at 164 and 16 live, an A100 at 32 live on half the memory), so the count follows the cache here.
         kv = kv_tokens(llm)
@@ -3235,13 +3208,12 @@ def run(args):
             written[0], written[1] = len(done), time.monotonic()
             print(f'{len(done)}/{len(rollouts)} done, {sum(x["right"] for x in records)} right, {round(time.monotonic() - began)} s', flush=True)
 
-    def report_body(records, extra_report, seal=None):
+    def report_body(records, extra_report):
         """report.json's body: the same function for the final report and the partial one, so the two never part in their keys."""
         return dict(rows=len(rows), samples=args.samples, answers=len(records), right=sum(r['right'] for r in records),
                     tokens=sum(r['tokens'] for r in records), seconds=round(time.monotonic() - began, 1),
                     runs=sum(r['runs'] for r in records), runs_by_model=sum(r['runs_by_model'] for r in records),
-                    length=sum(r['finish'] == 'length' for r in records), **extra_report,
-                    **(dict(seal_steered=seal['steered'], seal_calls=seal['calls']) if seal else {}))
+                    length=sum(r['finish'] == 'length' for r in records), **extra_report)
 
     def snapshot(cut=None):
         """The partial files (run_writer): what is finished, counted as the final report counts it, and what is in flight."""
@@ -3264,7 +3236,7 @@ def run(args):
         extra_report['by_class'] = summarize_classes(records)
         extra_report['detectors'] = run_report(arm, records, ch or None, ss or None, flags=vars(args))
         fly, waiting = run_writer.inflight_rows(rollouts, live['tail'])
-        body = dict(report_body(records, extra_report, seal_count), partial=True, in_flight=len(fly), waiting=waiting,
+        body = dict(report_body(records, extra_report), partial=True, in_flight=len(fly), waiting=waiting,
                     **(dict(cut=cut) if cut else {}))
         sig = [(r, service.signals_record(r)) for r in rollouts] if service is not None else []
         with wlock:
@@ -3361,13 +3333,9 @@ def run(args):
     extra_report['system'] = summarize_system(records)
     extra_report['detectors'] = run_report(arm, records, channel_stats or None, stream_stats or None, flags=vars(args))
     with wlock:   # a SIGTERM now waits for the finished report (the cut handler takes the same lock)
-        run_writer.write_atomic(out / 'report.json', json.dumps(report_body(records, extra_report, seal_count)))
+        run_writer.write_atomic(out / 'report.json', json.dumps(report_body(records, extra_report)))
         run_writer.clear_partials(out)   # the run ended: its folder holds what it held before progressive writing
         live['ended'] = True
-    if seal_count:
-        print(f'SEAL steered {seal_count["steered"]} positions in {seal_count["calls"]} forward passes', flush=True)
-        if not seal_count['steered']:
-            print('SEAL STEERED NOTHING: the hook did not see the ids; this run is a control, not a SEAL arm', flush=True)
     print('DONE', flush=True)
 
 
@@ -3486,9 +3454,6 @@ def main(argv=None):
                    help="the line after a hinted program that printed: CoRT's \"We don't need to doubt...\" (default, as before), none, or ATTC's positive sentence")
     r.add_argument('--logit-value', type=float, default=0.0,
                    help="MIP's logit override, soft: at an `=` the value is not put in; the model writes it, and the logit of software's next token is raised by this much (vLLM)")
-    r.add_argument('--seal', default='', help='CUT 2026-11-25, outside every arm (hidden-state group): SEAL steering vector (.npz from tools/igc/probe/seal_vector.py), added at every \\n\\n token (arXiv 2504.07986)')
-    r.add_argument('--seal-layer', type=int, default=20, help='the block whose output is steered (1-based), a layer saved in the .npz')
-    r.add_argument('--seal-alpha', type=float, default=1.0, help='the strength: the stream gets alpha * S (the paper: 1.0)')
     r.add_argument('--suppress-recheck', type=int, default=0,
                    help="for this many steps after a value software gave (inline or logit), the logits of the re-check words (wait, hmm, verify, check, double, again...) are lowered by 30 (vLLM)")
     r.add_argument('--channel', action='store_true',

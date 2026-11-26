@@ -54,7 +54,7 @@ STACK = ('--inline-calc --mathbackend --inline-plain --inline-style general --no
          '--channel --stream-detect --closed-equation --algorithm-track --repetend --steer-needed')
 # the flags of 2026-11-25 (and of the days before it, since e24f230~40) that are not in STACK: the integration gate
 # (scripts/pc/integration_gate.py) runs STACK, then STACK plus each of these alone, then STACK plus all of them together. Left out:
-# --seal (cut, outside every arm, needs a hidden-state .npz), --loop-block and --sandbox-open (both need --execute: they run model
+# --loop-block and --sandbox-open (both need --execute: they run model
 # code, VM only, or --box on the PC with the developer's approval; --sandbox-open is tested with a fake kernel in
 # tools/test_candidate_wiring.py).
 GATE_FLAGS = ('--stream-act', '--unified-detect', '--glued-equals', '--closing-line', '--two-evaluators', '--two-evaluators strict',
