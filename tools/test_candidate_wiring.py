@@ -384,6 +384,18 @@ class ForkBank(unittest.TestCase):
         from tools.igc import answer_class
         self.assertEqual(answer_class.written_sub(dict(events=w.events)), 'model_verified_value')
 
+    def test_c_on_an_untrusted_line_form_is_refused(self):
+        """Round 4 (J2): every fork arm acts only through the gate; `closed line decomposition` is untrusted, so the act arms raise
+        and only base runs."""
+        from tools.igc import fork_probe
+        fact = '$604023$ and $21 \\times 86289 = 1812069$, and $604023 \\neq 1812069$.'
+        row = self._row('wrong_path', 'We look.\n', dict(unit='604023 = 21 \\times 86289', fact=fact))
+        for arm in ('check', 'fact', 'sentence'):
+            with self.assertRaises(ValueError):
+                fork_probe.build_rollout(row, 0, 1, arm, 'wrong_path', IDS, TOK)
+        self.assertEqual(fork_probe.build_rollout(row, 0, 1, 'base', 'wrong_path', IDS, TOK).events, [])
+
+    @mock.patch.dict(trust_gate.FORMS, {'closed line decomposition': (True, 'trusted for this test of the mechanism only')})
     def test_c_fact_and_reason_put_the_line_at_the_cut(self):
         from tools.igc import fork_probe
         fact = '$604023$ and $21 \\times 86289 = 1812069$, and $604023 \\neq 1812069$.'

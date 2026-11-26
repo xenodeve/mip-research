@@ -34,7 +34,7 @@ grammar". What changes in this session:
   B 21 -> 18 prefixes (16 questions; 6 from wrong answers, 12 from right ones), C 2 unchanged. Three of the old B prefixes no longer
   hold a candidate the checker certifies the whole answer at that line (one, `30436 + 1042/1159`, is no longer a value written as one;
   the others' first certified line moved). `fb`'s behaviour subset is now about 98,000 tokens (B treat 23,291 at one sample, C 4 x
-  18,718). The session's `forks.jsonl` is the rebuilt one (the old one kept as `forks-1323e69.jsonl`).
+  18,718). The session's `forks.jsonl` is the rebuilt one (the old one kept as `forks-1323e69.jsonl`). **Round 4 (MR-49): the bank regated under the trust gate: B 6 prefixes (all right answers), C 0; the session's prefix file is now `forks-gated-r4.jsonl` (`check_forks` refuses the old `forks.jsonl`).**
 - **Limits:** `plan.json` (every stage) 300 minutes, 11.7 CU as before (stage budgets sum to 305 minutes: the deadline still cuts the
   last stage running); `plan-core.json` (s0, sx, p1-p4) 210 minutes, 8.2 CU.
 
@@ -551,7 +551,7 @@ chosen by calculation", "How a test is run" (รายงาน 9 ข้อ), "E
 - **fork bank สร้างใหม่บนตัวอ่านที่แก้แล้ว** (`scripts/pc/fork_bank_1126.py`, `results/token-channel/fork-bank-1126.json`): B 21 -> 18 prefix
   (16 คำถาม; 6 จากคำตอบผิด 12 จากคำตอบถูก) C 2 เท่าเดิม สาม prefix เดิมของ B ไม่มี candidate ที่ checker รับรองว่าเป็นคำตอบทั้งหมดที่บรรทัดนั้นแล้ว
   (หนึ่งคือ `30436 + 1042/1159` ไม่ได้เขียนเป็นค่าแล้ว; อีกสองบรรทัดที่รับรองบรรทัดแรกย้ายไป) ชุดย่อยพฤติกรรมของ `fb` ตอนนี้ราว 98,000 token
-  (B treat 23,291 ที่ 1 sample, C 4 x 18,718) `forks.jsonl` ของ session คือฉบับสร้างใหม่ (ฉบับเก่าเก็บเป็น `forks-1323e69.jsonl`)
+  (B treat 23,291 ที่ 1 sample, C 4 x 18,718) `forks.jsonl` ของ session คือฉบับสร้างใหม่ (ฉบับเก่าเก็บเป็น `forks-1323e69.jsonl`) **รอบ 4 (MR-49): bank ผ่านประตูความไว้ใจใหม่: B 6 prefix (คำตอบถูกทั้งหมด) C 0; ไฟล์ prefix ของ session ตอนนี้คือ `forks-gated-r4.jsonl` (`check_forks` ปฏิเสธ `forks.jsonl` เดิม)**
 - **ขีดจำกัด:** `plan.json` (ทุกขั้น) 300 นาที 11.7 CU เท่าเดิม (งบขั้นรวม 305 นาที: deadline ยังตัดขั้นสุดท้ายที่กำลังรัน); `plan-core.json`
   (s0, sx, p1-p4) 210 นาที 8.2 CU
 

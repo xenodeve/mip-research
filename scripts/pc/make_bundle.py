@@ -3,7 +3,7 @@
   python scripts/pc/make_bundle.py COMMIT OUT.tar.gz [--repo DIR] [--extra PATH ...]
 
 `git archive COMMIT` (files as stored: LF), plus BUNDLE_COMMIT and out/preflight-stamp.json (the integration gate's stamp, which must
-be for COMMIT, clean, with no step skipped: preflight_stamp.check's rule). The bundle is built from session3_uploads's ALLOW-LIST
+be for COMMIT, whole as the preflight writes it, clean, with no step skipped: preflight_stamp.complete's rule, J6 of round 4). The bundle is built from session3_uploads's ALLOW-LIST
 (H7, the third review of 2026-11-26: only what the VM runs; ALLOW_EXACT, ALLOW_TREES, and the committed paths named with --extra):
 every other member of the commit is LEFT OUT, counted by its top folder in the output. Members kept are judged by
 session3_uploads's rules, on their normalised paths:
@@ -16,7 +16,6 @@ The finished bundle is then checked whole by session3_uploads.check_bundle (with
 import argparse
 import collections
 import io
-import json
 import subprocess
 import sys
 import tarfile
@@ -37,10 +36,12 @@ def main(argv=None):
     a = ap.parse_args(argv)
     repo, out = Path(a.repo), Path(a.out)
     stamp_path = repo / 'out' / 'preflight-stamp.json'
-    stamp = json.loads(stamp_path.read_text(encoding='utf-8'))
-    if stamp.get('commit') != a.commit or stamp.get('dirty') or stamp.get('skipped'):
-        print(f"REFUSED: the stamp is for {stamp.get('commit')} (dirty {stamp.get('dirty')}, skipped {stamp.get('skipped')}), "
-              f"not a clean full pass of {a.commit}")
+    # J6 (round 4): the stamp is judged by preflight_stamp's own rule (complete: every field the preflight writes, clean, no step
+    # skipped, the hashes those of the flags), never by a few keys read here
+    from tools.igc import preflight_stamp
+    ok, why = preflight_stamp.complete(stamp_path, a.commit)
+    if not ok:
+        print(f'REFUSED: the stamp is not a clean full pass of {a.commit}: {why}')
         return 1
     raw = subprocess.run(['git', '-C', str(repo), 'archive', '--format=tar', a.commit], capture_output=True, check=True).stdout
     src = tarfile.open(fileobj=io.BytesIO(raw))
@@ -76,8 +77,8 @@ def main(argv=None):
             data = src.extractfile(m).read()
             if su.SECRET_TEXT.search(data):
                 return refuse(f'{name}: holds a private key or an API key')
-            if name == su.PATCH and b'\r' in data:
-                return refuse(f'{name}: the patch holds a CR')
+            if su.lf_only(name, data) and b'\r' in data:
+                return refuse(f'{name}: holds a CR (LF only in a patch or a script the VM runs)')
             if name.lower().endswith(su.JSON_SUFFIXES) and su._holds_answers(data):
                 left_out.append(name)
                 continue

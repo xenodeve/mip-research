@@ -12,7 +12,12 @@ record, but it can never
   - answer at once (--system-route (a)),
   - step back on a path proved false (--wrong-path, C) or send a final answer back (--system-route (c)).
 
-Each of those acts calls `act_allowed(act, question, value_text)` at the point of the act. The gate does not trust the readers it
+  (and since round 4, 2026-11-26: --hand-off's box is a write; the fork probe's arms act only through the gate.)
+
+Each of those acts calls `act_allowed(act, question, value_text)` at the point of the act, and since round 4 it cannot do otherwise:
+tir4b.Rollout.gate asks act_allowed and licenses one put of that act, and Rollout.inject / queue_steer refuse a put of an act kind
+(ACT_KINDS below) without the licence (GateBypass); tools/igc/act_points.py classifies every site that puts, ends or queues, and
+tools/test_act_points.py checks the registry against the syntax tree. The gate does not trust the readers it
 guards: for a trusted form it reads the question and the candidate again with its own small parsers below, computes the answer with
 Fraction, and agrees with the readers or refuses.
 
@@ -54,7 +59,9 @@ The candidate (CANONICAL): an act reads the value text again: `$` and one `\\box
 before it; then one of: an integer (`0` or no leading zero, no `-0`); a terminating decimal with no trailing zero (only for a value
 equal to it: a decimal never makes a path false, it may be a rounded form); a reduced fraction `p/q` or `\\frac{p}{q}` (`\\dfrac`,
 `\\tfrac`), q > 1, gcd 1, the sign before it. Anything else (a double sign, a zero term, an unreduced fraction, a surd, words) acts on
-nothing.
+nothing. Round 4 (J5): the `$` delimiters must match (`$...$`, `$$...$$`), white space is ASCII only (a no-break space reads as
+nothing), a false act is refused on an integer part of a non-integer answer (its floor or truncation: "unknown", the rulings of
+2026-11-26), and a write takes the bare value (written_value), never a value still in a box (J2).
 """
 import re
 from fractions import Fraction
@@ -91,6 +98,28 @@ TRUSTED_FORMS = frozenset(n for n, (t, _) in FORMS.items() if t)
 ACTS = ('certify', 'close', 'write', 'answer_now', 'wrong_path', 'return')
 _TRUE_ACTS = frozenset(('certify', 'close', 'write', 'answer_now'))   # the value is THE answer
 _FALSE_ACTS = frozenset(('wrong_path', 'return'))                      # the value is proved not the answer
+
+# ---- the act points (round 4, 2026-11-26: J1 and J2 were acts that never asked the gate) ------------------------------------------
+# Every event kind whose put decides or ends the answer on a value, with the acts of the gate that may license it. tir4b.Rollout.inject
+# refuses (GateBypass) a put of one of these kinds unless Rollout.gate licensed that act just before (the one chokepoint); a wrong-path
+# plan handed to the channel is licensed the same way before it is queued. tools/test_act_points.py finds every put in the source and
+# fails on one that is neither here nor on its allow-list of puts that claim no value of the answer (docs/detect.md, "Trusted forms").
+ACT_KINDS = {
+    'exact answer': ('write', 'answer_now'),        # --exact-answer, --system-route (a): software's value in the final box
+    'verified close': ('write',),                   # --verified-close, --system-route (b): the model's verified value in the box
+    'hand-off close': ('write',),                   # --hand-off: the model's restated value boxed, the answer ended (J1)
+    'hand-off close exact': ('write',),             # --hand-off: software's exact value boxed, the answer ended (J1)
+    'verified candidate close': ('close',),         # --verified-candidate-close (B): the thinking closed on a certified candidate
+    'answer returned': ('return',),                 # --system-route (c): a final answer proved false sent back with its fact
+    'wrong path (check)': ('wrong_path',),          # --wrong-path (C): a path proved false, stepped back on
+    'wrong path (fact)': ('wrong_path',),
+    'wrong path (sentence)': ('wrong_path',),
+    'wrong path (silent)': ('wrong_path',),
+}
+
+
+class GateBypass(RuntimeError):
+    """A put of an act kind (ACT_KINDS) that the gate did not license: a bug in the caller, never a state of the answer."""
 
 
 class _Refuse(Exception):
@@ -257,17 +286,46 @@ def linear_root(condition):
 _INT = r'(?:0|[1-9][0-9]*)'
 
 
+_WS = ' \t\r\n'   # J5 (round 4): ASCII white space only; a no-break space or any other Unicode space is not the grammar's
+
+
+def _unwrap_dollars(t):
+    """`t` without one pair of matched math delimiters (`$...$` or `$$...$$`) around it; None when a `$` is left unmatched (`$$$3$`,
+    `$3$$`) or stands inside."""
+    if not t.startswith('$'):
+        return t   # not wrapped; a `$` left inside reads as no value further on
+    m = re.fullmatch(r'\$\$([^$]*)\$\$|\$([^$]*)\$', t, re.S)
+    if m:
+        return (m.group(1) if m.group(1) is not None else m.group(2)).strip(_WS)
+    return None
+
+
+def written_value(value_text):
+    """The bare value a write puts inside its box: `value_text` without matched `$` delimiters and one `\\boxed{}` around it (J2,
+    round 4: `\\boxed{3}` is written once, never `\\boxed{\\boxed{3}}`); the text as it is when it is not wrapped that way."""
+    t = str(value_text or '').strip(_WS)
+    u = _unwrap_dollars(t)
+    if u is None:
+        return t
+    m = re.fullmatch(r'\\boxed\{(.*)\}', u, re.S)
+    if m:
+        v = _unwrap_dollars(m.group(1).strip(_WS))
+        return t if v is None else v
+    return u
+
+
 def canonical(value_text, letter=None):
     """(Fraction, 'int' | 'dec' | 'frac') of a candidate written in the canonical form, or None."""
-    t = str(value_text or '').strip()
-    m = re.fullmatch(r'\$+(.*?)\$+', t, re.S)
-    t = (m.group(1) if m else t).strip()
+    t = _unwrap_dollars(str(value_text or '').strip(_WS))
+    if t is None:
+        return None
     m = re.fullmatch(r'\\boxed\{(.*)\}', t, re.S)
-    t = (m.group(1) if m else t).strip()
-    m = re.fullmatch(r'\$+(.*?)\$+', t, re.S)
-    t = (m.group(1) if m else t).strip()
+    if m:
+        t = _unwrap_dollars(m.group(1).strip(_WS))
+        if t is None:
+            return None
     if letter is not None:
-        t = re.sub(r'^' + re.escape(letter) + r'\s*=\s*', '', t)
+        t = re.sub(r'^' + re.escape(letter) + r'[ \t]*=[ \t]*', '', t)
     m = re.fullmatch(r'(-?)(' + _INT + r')', t)
     if m:
         if m.group(1) and m.group(2) == '0':
@@ -419,6 +477,10 @@ def act_allowed(act, question, value_text, line_form=None):
         return False, ("answering at once is for the form 'fixed arithmetic' only: " if f in TRUSTED_FORMS else 'untrusted form: ') + f
     if form not in TRUSTED_FORMS:
         return False, 'untrusted form: ' + form
+    if act in ('write', 'answer_now') and re.search(r'\\boxed|\$', str(value_text or '')):
+        # J2 (round 4): a write puts the value inside its own box, so the value written is the bare value, never a box or a math
+        # delimiter (`\boxed{\boxed{3}}`); written_value() takes them off before the gate is asked
+        return False, 'a written value is the bare value (no box, no `$`)'
     cand = canonical(value_text, letter)
     if cand is None:
         return False, 'the candidate is not written in the canonical form'
@@ -427,6 +489,10 @@ def act_allowed(act, question, value_text, line_form=None):
         return (True, form) if val == answer else (False, 'the candidate is not the answer')
     if kind == 'dec':
         return False, 'a decimal never makes a path false (it may be a rounded form)'
+    if kind == 'int' and answer.denominator != 1 and val in (Fraction(answer.numerator // answer.denominator), Fraction(int(answer))):
+        # J5 (round 4; AGENTS.md, the rulings of 2026-11-26): an integer part against the verified value is "unknown", not false:
+        # the floor and the truncation toward zero (they differ for a negative answer: -4 and -3 for -7/2)
+        return False, 'an integer part of the answer never makes a path false (unknown)'
     return (True, form) if val != answer else (False, 'the candidate is the answer')
 
 

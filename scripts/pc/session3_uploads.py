@@ -100,6 +100,13 @@ ALLOW_TREES = (('tools/', ('.py', '.txt')), ('serve/', ('.py',)), ('scripts/', (
 JSON_SUFFIXES = ('.jsonl', '.json', '.ndjson')
 
 
+def lf_only(name, data):
+    """True when the member must hold no CR: the patch, a shell script (`.sh`), and any file that starts with `#!` (a script the VM
+    runs by its interpreter line, where a CR is read as part of the interpreter's name). J6 (round 4): a CR was refused in the patch
+    only, so a CRLF `scripts/colab/*.sh` could reach the VM's bash."""
+    return name == PATCH or name.lower().endswith('.sh') or data[:2] == b'#!'
+
+
 def norm_member(name):
     """(the member's path, normalised, or None; the problem, or None). Refused first: a backslash, an absolute path, a drive letter,
     a `..` component. Then the leading `./` are stripped and posixpath.normpath applied; '.' is the bundle's root."""
@@ -205,8 +212,8 @@ def check_bundle(bundle, extra=()):
                     bad.append(f'{bundle}: {name}: holds a private key or an API key')
                 if name.lower().endswith(JSON_SUFFIXES) and _holds_answers(data):
                     bad.append(f'{bundle}: {name}: a row file with answers, or JSON not readable (rows travel as their own uploads)')
-                if name == PATCH and b'\r' in data:
-                    bad.append(f'{bundle}: {name}: the patch holds a CR (LF only)')
+                if lf_only(name, data) and b'\r' in data:
+                    bad.append(f'{bundle}: {name}: holds a CR (LF only in a patch or a script the VM runs)')
     except (tarfile.TarError, OSError, EOFError) as e:
         return [f'{bundle}: not a gzip tar ({e})']
     return bad + [f'{bundle}: no {m}' for m in BUNDLE_MEMBERS if m not in names]
@@ -274,6 +281,11 @@ def check_forks(path, manifest=MANIFEST):
         n = sum(1 for r in rows if r['fork_kind'] == kind)
         if n != c['prefixes']:
             bad.append(f'{path}: {n} {kind} prefixes, the manifest says {c["prefixes"]}')
+    from tools.igc.fork_probe import row_allowed
+    for r in rows:   # J2 (round 4): no row the trust gate refuses goes to the VM as an act
+        ok, why = row_allowed(r)
+        if not ok:
+            bad.append(f'{path}: {r["id"]}: the trust gate refuses its act ({why})')
     return bad
 
 

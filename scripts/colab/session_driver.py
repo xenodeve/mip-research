@@ -153,7 +153,17 @@ class ColabCLI:
         whether its own session name is among them (SessionDriver.own_listed), and trusts the listing only after it was seen to name
         the session `new` opened."""
         out = self._run(['sessions'], 60)
-        return None if out is None else set(re.findall(r'[A-Za-z0-9_.:-]+', out))
+        return None if out is None else session_names(out)
+
+
+def session_names(out):
+    """The session names of a `colab sessions` table: the first column of each row, the header row left out (J7, round 4: every word
+    of the table was taken, so a session named like a GPU or a status, `L4`, `running`, matched another VM's row). A header row is
+    the first row when every word of it is upper case (`NAME GPU STATUS`)."""
+    rows = [ln.split() for ln in str(out).splitlines() if ln.strip()]
+    if rows and all(re.fullmatch(r'[A-Z_]+', w) for w in rows[0]):
+        rows = rows[1:]
+    return {r[0] for r in rows}
 
 
 class SessionDriver:
@@ -231,13 +241,15 @@ class SessionDriver:
             return False                      # usage unknown: an error is never read as a state
         if active == 0:
             return True                       # no assignment on the account at all
+        if self.listing_names_own:
+            # J7 (round 4): the listing was seen to name this driver's own session, so its absence proves this VM gone whatever
+            # another VM of the account does meanwhile; read before the count, which cannot tell this VM from another
+            listed = self.own_listed()
+            return listed is False            # None (no answer) is unknown, not gone
         base = self.baseline_active or 0      # unknown before `new`: as strict as no other VM
         if active > base:
             self.log(f'assignments {active:.0f} > {base:.0f} before `new`: this VM, or one opened since by someone else')
             return False
-        if self.listing_names_own:
-            listed = self.own_listed()
-            return listed is False            # None (no answer) is unknown, not gone
         return bool(ok)
 
     def stop_confirmed(self):
@@ -339,6 +351,12 @@ class SessionDriver:
         t0, k = self.clock(), 0
         while True:
             k += 1
+            if k > 1:
+                # J7 (round 4): the count before `new` is read again before each try, so a VM another hand opened during the wait
+                # is in the baseline the stop's fallback count compares with
+                again = self.cli.usage()
+                if (again or {}).get('active') is not None:
+                    self.baseline_active = again['active']
             if self.cli.new(self.plan.get('gpu', 'L4')):
                 self.t_new = self.clock()
                 self.learn_own()

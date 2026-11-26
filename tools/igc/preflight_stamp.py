@@ -55,6 +55,37 @@ def write(path, commit, flags, skipped, dirty=False, extra=None, flag_sets=None)
     return data
 
 
+FIELDS = ('commit', 'flags_hash', 'flags', 'time', 'skipped', 'dirty')   # every field write() writes
+
+
+def complete(path, commit):
+    """(True, note) when the stamp at `path` is a whole, clean pass of `commit` as write() writes one: every field present and of its
+    type, `dirty` exactly False, `skipped` an empty list, `flags_hash` the hash of `flags` and each flag set's hash the hash of its
+    flags; then check() with the stamp's own flag stack. For a reader that has no flag stack of its own (make_bundle: J6, round 4:
+    a stamp holding only `commit` was taken as a pass). (False, why) otherwise."""
+    path = Path(path)
+    try:
+        s = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError) as e:
+        return False, f'the stamp at {path} is missing or unreadable ({e})'
+    if not isinstance(s, dict):
+        return False, 'the stamp is not a JSON object'
+    missing = [k for k in FIELDS if k not in s]
+    if missing:
+        return False, 'the stamp lacks ' + ', '.join(missing) + ' (not written by the preflight or the integration gate)'
+    if s['dirty'] is not False:
+        return False, 'the preflight ran on a tree with uncommitted changes (or `dirty` is not false)'
+    if not isinstance(s['skipped'], list) or s['skipped']:
+        return False, f'the preflight skipped {s["skipped"]!r}: a skipped step is not passed'
+    if not isinstance(s['flags'], list) or not all(isinstance(f, str) for f in s['flags']) or flags_hash(s['flags']) != s['flags_hash']:
+        return False, 'the stamp\'s flags_hash is not the hash of its flags'
+    sets = s.get('flag_sets', [])
+    if not isinstance(sets, list) or any(not isinstance(x, dict) or not isinstance(x.get('flags'), list)
+                                         or flags_hash(x['flags']) != x.get('flags_hash') for x in sets):
+        return False, 'a flag set\'s flags_hash is not the hash of its flags'
+    return check(path, commit, s['flags'])
+
+
 def check(path, commit, flags):
     """(True, note) when the stamp at `path` passes for this commit and flag stack; (False, why) otherwise."""
     path = Path(path)

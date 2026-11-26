@@ -128,8 +128,18 @@ class SecondEvaluator(unittest.TestCase):
         r = rollout(SOLVE)
         self._close(r, '2', 'So $x = 2$.\n')
         self.assertEqual(r.finish, 'stop')
-        r = rollout('What integer $x$ satisfies $\\frac{1}{4}<\\frac{x}{7}<\\frac{1}{3}$?')   # an inequality: nothing the second reads
+        q = 'What integer $x$ satisfies $\\frac{1}{4}<\\frac{x}{7}<\\frac{1}{3}$?'   # an inequality: nothing the second reads
+        r = rollout(q)
         self._close(r, '2', 'So $x = 2$.\n')
+        # round 4 (J1, J2): the close is an act, asked again at the chokepoint where it is applied; an inequality is an untrusted
+        # form, so nothing is cut or closed and the refusal is recorded
+        self.assertIsNone(r.finish)
+        self.assertEqual(r.phase, 'think')
+        self.assertTrue(any(e['kind'] == 'stream action refused' and e['why'] == 'the trust gate' for e in r.events), r.events)
+        from unittest import mock
+        with mock.patch('tools.igc.trust_gate.act_allowed', return_value=(True, 'patched for the test')):
+            r = rollout(q)
+            self._close(r, '2', 'So $x = 2$.\n')   # behind the gate: the second evaluator reads nothing, so no write
         self.assertIsNone(r.finish)
         self.assertEqual(r.phase, 'answer')   # closed only: the model answers
 

@@ -491,7 +491,7 @@ LEAST_BUDGET = 100_000   # positive integers tried for `the least n such that ..
 _ASK = r'(?:what is|what\'s|find|compute|determine|calculate|evaluate)'
 # the inverse modulo m asked, as the whole question: the request, then at most one sentence that states the range of the answer (G3)
 _INV_FORM = re.compile(_ASK + r' (?:the (?:multiplicative )?inverse of M modulo M|(?P<sym>M))(?:[?.]|[.,] (?P<range>(?:express your '
-                       r'answer )?as (?:an integer from 0 to M(?:,? inclusive)?|a residue modulo M))[.]?)?')
+                       r'answer )?as (?:(?P<upto>an integer from 0 to M(?:,? inclusive)?)|(?P<resid>a residue modulo M)))[.]?)?')
 
 
 _MOD_WORD = re.compile(r'\\(?:pmod|bmod|mod)(?![A-Za-z])|\\operatorname\{mod\}|\bmod\b')
@@ -701,8 +701,10 @@ def _read_named(first):
     if inv is not None:
         a, n = inv
         ranged = bool(mf.group('range'))
-        if ranged and _integer_value(ins[-1]) not in (n, n - 1):
-            return None   # a range that is not the residues modulo n: it may change what is asked
+        # J3 (round 4): `from 0 to M` names the residues modulo n only when M = n - 1, `a residue modulo M` only when M = n; any
+        # other bound is a range that may change what is asked (`a residue modulo 6` of the inverse modulo 7 is another number)
+        if ranged and _integer_value(ins[-1]) != (n - 1 if mf.group('upto') else n):
+            return None
         from math import gcd
         if n < 2 or gcd(a, n) != 1:
             return None
@@ -963,6 +965,11 @@ def _check_vectors(qr, value_text):
             return Verdict('false', 'vectors', fact, 'a stated condition fails at the candidate')
     occurrences = max(len(re.findall(r'\\(?:mathbf|vec)\{' + var + r'\}', c.text)) for c in qr.conditions)
     unique = _vector_rank_full(at, len(col), occurrences)
+    if unique and not all(_canonical_value(e.strip()) for e in body.split('\\\\')):
+        # J8 (round 4): the whole answer also needs every entry written as a value in the canonical form (H6a), as every other
+        # route needs it of its value (`2/2`, `1 + 0` are equal to 1 and not written as a value)
+        return Verdict('true', 'vectors', dict(form='conditions', conditions=[c.text for c in qr.conditions]),
+                       'equal to the answer; an entry not written as a value in the canonical form', False)
     return Verdict('true', 'vectors', dict(form='conditions', conditions=[c.text for c in qr.conditions]),
                    '' if unique else 'satisfies the conditions; not certified to be the only answer', unique)
 
@@ -2252,7 +2259,17 @@ def _open_hypothesis(before):
     if not lines or not _HYP_PRIOR.search(lines[-1]):
         return False
     last = lines[-1]
-    return last.endswith((',', ':')) or not (_BOX_OR_ANSWER.search(last) or re.search(r'=', last))
+    if last.endswith((',', ':', '?')):
+        return True   # its consequence follows, or it is a question (`What if $x = 2$?`): still open
+    if _BOX_OR_ANSWER.search(last):
+        return False
+    # J4 (round 4): an `=` closes the hypothesis only inside a consequence the line draws (after `then`, `so`, `we get`, ...); the
+    # `=` of the supposition itself (`Suppose $x = 5$.`, `Assume $x = 5$.`) states what is supposed, not a result
+    return not _CONSEQUENCE.search(last)
+
+
+_CONSEQUENCE = re.compile(r"(?i)(?:\b(?:then|so|thus|hence|therefore|we get|we have|this gives|which gives|gives|giving|yields?)\b|"
+                          r"\\implies|\\Rightarrow|⇒|=>).*=")
 
 
 def _other_letter(s, qr):
