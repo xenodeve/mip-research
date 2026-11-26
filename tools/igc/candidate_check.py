@@ -412,13 +412,25 @@ def _integer_value(text, modulus=None):
     """The exact integer a closed expression names (or its residue modulo `modulus` for a power too large to write), or None."""
     from tools.igc.exactexpr import NotExact, evaluate
     t = _clean_tex(text)
-    m = re.fullmatch(r'(\d+)\s*\^\s*\{?\s*(\d+)\s*\}?', t)
-    if m and modulus:
-        return pow(int(m.group(1)), int(m.group(2)), modulus)
-    if m and int(m.group(2)) * len(m.group(1)) > 20000:
-        return None   # a power past 20,000 digits: not written out (a bound on work)
+    if re.search(r'[A-Za-z]', re.sub(r'\\(?:cdot|times|left|right|[dt]?frac)(?![A-Za-z])', '', t)):
+        return None   # a word or a letter in a number's place (`118 mod 32`): not read (the mutation guard)
+    if t.count('{') != t.count('}') or t.count('(') != t.count(')') or re.search(r'[)\]}!]\s*[0-9]|[0-9]\s*\{|\^\s*[-+]', t) \
+            or not re.fullmatch(r'[0-9+\-*/^(){}!. \\a-z]+', t):
+        return None   # unbalanced braces, a product without its sign (`(a)b`, `3!4`, `1{41}`), a signed exponent, not arithmetic
+    from tools.igc import ambiguity
+    try:
+        if ambiguity.ambiguous(t):
+            return None   # two readings (`-5^{24}`)
+    except Exception:   # noqa: BLE001 - the analyser does not read it: the evaluators' own refusals stand
+        pass
+    m = re.fullmatch(r'([0-9]+)\s*\^\s*(?:\{\s*([0-9]+)\s*\}|([0-9]+))', t)
     if m:
-        return int(m.group(1)) ** int(m.group(2))
+        base, ex = int(m.group(1)), int(m.group(2) or m.group(3))
+        if modulus:
+            return pow(base, ex, modulus)
+        if ex * len(m.group(1)) > 20000:
+            return None   # a power past 20,000 digits: not written out (a bound on work)
+        return base ** ex
     try:
         v = evaluate(t)
     except (NotExact, ArithmeticError, ValueError, OverflowError, RecursionError, KeyError, IndexError, TypeError):
@@ -438,6 +450,8 @@ def _read_named(first):
     ins = [_clean_tex(s) for s in segs]
     m = re.fullmatch(_ASK + r' the remainder when M is divided by M[?.]?', p)
     if m and len(ins) == 2:
+        if '-' in ins[0] + ins[1]:
+            return None   # a negative number divided: the remainder has two conventions (floor or truncation)
         d = _integer_value(ins[1])
         a = _integer_value(ins[0], d) if d and d > 0 else None
         if a is None:
@@ -445,6 +459,8 @@ def _read_named(first):
         return QRead('named', expr=f'{ins[0]} \\bmod {ins[1]}', value=Fraction(a % d), extra=dict(unique=True))
     m = re.fullmatch(_ASK + r' the (?:units|ones) digit of M[?.]?', p)
     if m and len(ins) == 1:
+        if '-' in ins[0]:
+            return None   # the units digit of a negative number: of |n|, or n mod 10: two readings
         a = _integer_value(ins[0], 10)
         if a is None:
             return None
@@ -836,10 +852,16 @@ def _spacing(inner):
     return False
 
 
+_TEXT_CHARS = frozenset(chr(c) for c in range(32, 127)) | frozenset('\n\t\r×÷−')   # ASCII and the operator signs named
+
+
 def question_body(question):
     """The question's text without the answer-format lines at its end, its other lines joined by a space; None when a format line
-    stands before another line, or there is no text."""
+    stands before another line, there is no text, or a character is neither ASCII nor a named operator sign (a unicode look-alike,
+    a space that is not ASCII, an invisible character: the mutation guard)."""
     from tools.igc.question_read import FORMAT_LINE
+    if any(ch not in _TEXT_CHARS for ch in str(question or '')):
+        return None
     lines = [ln.strip(' \t\r') for ln in str(question or '').strip(' \t\r\n').split('\n')]
     lines = [ln for ln in lines if ln]
     while lines and FORMAT_LINE.match(lines[-1]):
@@ -862,6 +884,8 @@ def grammar_prose(body):
         t = inner.rstrip(' \t')
         if t[-1:] in ('.', ','):
             mark, t = t[-1], t[:-1]
+        if t.rstrip(' \t')[-1:] in (';', ':', '.', ',') or not t.strip(' \t'):
+            return None, 'a formula that ends in a mark the grammar does not move (`;`, `:`, two marks), or an empty formula'
         prose.append(body[k:m.start()])
         prose.append('@' + mark)
         segs.append(t.strip(' \t'))
@@ -914,7 +938,7 @@ def read_question(question):
     named unknowns, an expression to rewrite, vectors; or None with why."""
     if not question:
         return QRead(None, why='no question')
-    q = question.strip()
+    q = question.strip(' \t\r\n')   # ASCII white space only: any other character is judged by the grammar
     body = question_body(q)
     if body is None:
         return QRead(None, why='a line that is not part of the question\'s sentences nor an answer-format line at its end')

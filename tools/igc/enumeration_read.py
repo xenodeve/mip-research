@@ -57,7 +57,9 @@ def _clean(question):
     or when the question ends in anything but one `?` or `.` (a `!` after a number is a factorial; the second review of 2026-11-26:
     nothing is stripped, every other line is part of the question and must fit a form)."""
     from tools.igc.question_read import FORMAT_LINE
-    lines = [ln.strip(' \t\r') for ln in (question or '').strip().split('\n')]
+    if any(not (32 <= ord(ch) < 127 or ch in '\n\t\r') for ch in (question or '')):
+        return ''   # ASCII only: a unicode look-alike or a space that is not ASCII reads nothing
+    lines = [ln.strip(' \t\r') for ln in (question or '').strip(' \t\r\n').split('\n')]
     lines = [ln for ln in lines if ln]
     while lines and FORMAT_LINE.match(lines[-1]):
         lines.pop()

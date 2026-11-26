@@ -85,6 +85,8 @@ class FlagSets(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / 'stamp.json'
             ps.write(p, 'abc', sets[0][1], ['b1 shim harness'], flag_sets=sets)
+            self.assertFalse(ps.check(p, 'abc', sets[0][1])[0])   # G13: a skipped step is not passed, whatever the flag set
+            ps.write(p, 'abc', sets[0][1], [], flag_sets=sets)
             for name, flags in sets:
                 ok, note = ps.check(p, 'abc', flags)
                 self.assertTrue(ok, name)

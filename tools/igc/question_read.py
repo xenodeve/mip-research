@@ -17,7 +17,7 @@ grammar consumes ALL of its text; nothing is stripped, skipped or ignored, and a
     expression  := tokens of _ETOK only: ASCII digits (three-digit groups after a comma; a decimal point), + - * / ^ ** ( ) [ ] { }
                    × ÷ −, `!` after a number or a closing bracket (never at the end of the expression, where it may be the sentence's
                    own mark; never twice in a row), `\\times \\cdot \\div \\frac \\dfrac \\tfrac` (`\\frac` then `{`), `\\sqrt` (then `{`
-                   or `[`), `\\left` `\\right` (then a bracket), `sqrt(`, spaces between tokens; two numbers side by side are refused
+                   or `[`), `\\left` `\\right` (then a bracket), `sqrt(`, spaces between tokens; two numbers side by side, and a number right after a closing bracket or a `!`, are refused
     verbal      := one form of VERBAL (fullmatch), its numbers NUM
     tail        := ` for me` | `, please` | ` please`
     ask_eq      := ` = ?` | `=?` | ` =` (spaces optional)
@@ -112,6 +112,8 @@ def expression_refusal(body):
         prev = toks[j - 1] if j else None
         if kind == 'num' and prev is not None and prev[0] == 'num':
             return 'two numbers side by side'
+        if kind == 'num' and prev is not None and (prev[0] == 'fact' or prev[1] in ')]}'):
+            return 'a number right after a bracket or a factorial (`(a)b`, `3!4`: a product written without its sign)'
         if kind == 'fact':
             if prev is None or not (prev[0] == 'num' or prev[1] in ')]}'):
                 return 'a `!` that follows no number or bracket'

@@ -1224,7 +1224,19 @@ _Q_WORD_LEFT = re.compile(r"([A-Za-z']+[:,]?) ")
 _Q_WORD_RIGHT = re.compile(r"(,?) ([A-Za-z']+)$")
 
 
+_Q_TEXT_CHARS = frozenset(chr(c) for c in range(32, 127)) | frozenset('\n\t\r×÷−')
+
+
+def _q_text_ok(question):
+    """NotRead unless every character of the question is ASCII or one of the operator signs named (× ÷ −): no other unicode, no
+    look-alike, no space that is not ASCII (the second review of 2026-11-26, the mutation guard)."""
+    bad = [ch for ch in str(question or '') if ch not in _Q_TEXT_CHARS]
+    if bad:
+        raise NotRead(f'a character outside the grammar: {bad[0]!r}')
+
+
 def _q_lines(question):
+    _q_text_ok(question)
     lines = [ln.strip(' \t\r') for ln in str(question or '').strip(' \t\r\n').split('\n')]
     lines = [ln for ln in lines if ln]
     if not lines:
@@ -1253,6 +1265,8 @@ def _q_expression_chars(expr):
         raise NotRead('a `!` that is not one factorial of a number or a bracket')
     if re.search(r'[0-9.] +[0-9.]', expr):
         raise NotRead('two numbers side by side')
+    if re.search(r'[)\]}!] *[0-9.]', expr):
+        raise NotRead('a number right after a bracket or a factorial: a product written without its sign')
 
 
 def read_question(question):
@@ -1343,6 +1357,7 @@ _Q_EQ_SENTENCES = tuple(re.compile(p, re.I | re.A) for p in (
 
 def _q_equation_question(question):
     """(the unknown, [the equations]) when one sentence of _Q_EQ_SENTENCES consumes the whole question, else NotRead."""
+    _q_text_ok(question)
     lines = [ln.strip(' \t\r') for ln in str(question or '').strip(' \t\r\n').split('\n')]
     lines = [ln for ln in lines if ln]
     while lines and _Q_FORMAT.match(lines[-1]):
@@ -1356,6 +1371,8 @@ def _q_equation_question(question):
         tail = ''
         if inner[-1:] in ('.', ','):   # a sentence's own mark written inside the formula (`$x = 2.$`)
             inner, tail = inner[:-1].rstrip(' '), inner[-1]
+        if inner[-1:] in (';', ':', '.', ',') or not inner:
+            raise NotRead('a formula that ends in another mark, or two, or is empty')
         prose.append(text[k:m.start()])
         prose.append('@' + tail)
         forms.append(inner)

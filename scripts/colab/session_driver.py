@@ -193,6 +193,7 @@ class SessionDriver:
         """G7: cli.stop(), then `colab usage`; done when usage shows no active assignment, else tried again (STOP_BACKOFF_S apart),
         at most STOP_TRIES times. (True, usage) when confirmed; (False, the last usage) when every try failed."""
         u = None
+        self.t_stop = self.clock()   # the stop is issued now (R17 holds it to the deadline); the tries after confirm it
         for k in range(1, STOP_TRIES + 1):
             ok = self.cli.stop()
             u = self.cli.usage()
@@ -395,7 +396,6 @@ class SessionDriver:
         finally:
             self.pull_what_exists()
             stopped, after = self.stop_confirmed()
-            self.t_stop = self.clock()
             self.log(f'usage after: {after}')
             self.balance_after = (after or {}).get('balance')
             self.log(self.summary())
