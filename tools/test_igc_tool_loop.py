@@ -73,15 +73,15 @@ with tempfile.TemporaryDirectory() as d:
                 'strata serve: request metrics: a\nstrata igc sandbox: ran a block\nstrata IGC learned audit: head_status=3 record=00\n'
                 'strata serve: request metrics: b\n')
     got = read_events(log, mark)
-    assert got == dict(requests=2, rules=['loop: counting, closed the thinking', 'sandbox: ran a block'], heads=['3']), got
+    assert got == dict(requests=2, rules=['loop: counting, closed the thinking', 'sandbox: ran a block']), got
     assert read_events(Path(d) / 'none.log', 0) is None
     assert read_events(log, mark, mark + 60)['rules'] == [], "a row ends at the next row's offset"
 
-    # the report says what ran: the command, the code, the bundle and the tokenizer bytes
+    # the report says what ran: the command, the code and the tokenizer bytes
     from tools.igc.external_bench import provenance
     (Path(d) / 'tokenizer').mkdir()
     (Path(d) / 'tokenizer' / 'vocab.json').write_bytes(b'{}')
-    p = provenance(None, d)
-    assert set(p) == {'argv', 'git', 'bundle_sha256', 'tokenizer_sha256'} and p['bundle_sha256'] is None, p
+    p = provenance(d)
+    assert set(p) == {'argv', 'git', 'tokenizer_sha256'}, p
     assert p['tokenizer_sha256']['vocab.json'] == '44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a', p
 print('ok')

@@ -28,10 +28,22 @@
 >   `readiness_artifact`, `readiness_fit`, `readout`, `readout_probe`, `replay_protocol`, `replay_run`, `seal`, `surrogate`,
 >   `training_guards` (`.py`).
 >
-> Left in the tree because other code still imports them (the external bench `tools/igc/external_bench.py` and its learned-bundle
-> arm): `observation.py`, `output_examples.py`, `learned_integration.py`, `provenance.py`, `hub_contract.py`, `result_rubric.py`.
-> `tools/igc/tir4b.py` still has the `--seal` flag (help text "CUT 2026-11-25", default off); its branch imports `tools.igc.seal`
-> only when the flag is given, so a run with `--seal` now stops with an import error, and no run without it is changed.
+> Removed in a second pass (2026-11-26; the last commit that holds them whole is `b5dbac7`, branch `cuda-mathbackend`):
+> - `tir4b --seal`, `--seal-layer`, `--seal-alpha` and `install_seal` (the hook, its vLLM settings, and the report keys
+>   `seal_steered` / `seal_calls`); no path taken without `--seal` changed.
+> - The learned-bundle arm of the external bench `tools/igc/external_bench.py`: `--bundle` (with `--inline` and `--bridge`, which
+>   acted only with it), the reading of the engine's `IGC learned audit` records (record keys `evaluations`, `request`, `result`,
+>   `status`; `events.heads`), and the report keys `arm` and `bundle_sha256` and the per-suite `calls`. The engine's `--igc-sandbox`
+>   route lives in its learned-diagnostic object and runs only with the bundle, so the bench now refuses its `--sandbox*` flags
+>   rather than run them as a silent control.
+> - `tools/igc/learned_integration.py`, `result_rubric.py`, `provenance.py` and their tests `tools/test_igc_learned_integration.py`,
+>   `tools/test_igc_provenance.py`; `tools/test_igc_preanchor.py`; from `tools/igc/observation.py` the state and logit readers
+>   (`load_observation`, `load_preanchor`); from `output_examples.py` the mapper's `position_examples`; from `hub_contract.py`
+>   `current_job`.
+>
+> Kept: `observation.py` (the token-prefix reader `load_prefix` only), `output_examples.py` (`wrapped_prefix`, the bench's prompt
+> wrapper, now read from the recorded token prefixes alone: the same bytes on every reference the old reader accepted) and
+> `hub_contract.py` (`validate_launcher_env`, the bench's launcher check).
 
 This is the IGC learned path (PRD path A, "Latent IGC", in Strata-xeno#276). Small neural heads read the frozen model's hidden state, decide whether a calculation is asked for, and read its operands. An exact GPU executor computes the value, and a learned residual at the head input hands that value back to the model. The base weights are never trained. All of it runs inside the Strata engine on Qwen3.8-Flash-Next (Gyro-M Swift 1.5 IQ2_XS, D2x 262K / five-worker profile, RTX 5060 Ti) behind a diagnostic build option. None of it is in the best config. The developer paused early-layer latent injection as separate research (Strata-xeno#276 body, "Decisions", restated in comment `igc:sidecar-decisions-20261031`). For delivering values the developer chose the token-result bridge instead of the latent mapper; latent mapping stays a separate arm (`igc:bigbench-off-output-plateau`).
 
@@ -131,7 +143,7 @@ These parts connect the heads to the exact executor in the decode loop. Each one
 | Controller bundle | 204-byte digest manifest of four networks (embedding input, first-attention input, readiness, output), bound to model and tokenizer files. Version 1 needs embedding/attention consensus; version 2 lets the attention head select alone and does not run the embedding head | src/core/igc_controller_bundle.cpp, include/strata/core/igc_controller_bundle.hpp:12 | four assets 4,947,912 bytes; 14 host tests (`igc:controller-bundle-160baf6a`, `igc:bundle-v2`) [^bundles] |
 | Adapter artifact | Fixed bounded F32 weight format (no code, no pickle) binding model/tokenizer/state/protocol; refuses serving activation | src/core/igc_adapter.cpp | 8 host/native tests (`igc:native-context-outcome-and-host-artifact-851cffc9`) |
 
-Code: `../tools/igc/adapter_artifact.py`, `../tools/igc/generate_adapter_schema.py`, `../tools/igc/controller_bundle.py`, `../tools/igc/controller_diagnosis.py`, `../tools/igc/native_qualification.py`, [../tools/igc/learned_integration.py](../tools/igc/learned_integration.py).
+Code (removed; see the note at the top): `../tools/igc/adapter_artifact.py`, `../tools/igc/generate_adapter_schema.py`, `../tools/igc/controller_bundle.py`, `../tools/igc/controller_diagnosis.py`, `../tools/igc/native_qualification.py`, `../tools/igc/learned_integration.py`.
 
 The exact executors under the pipeline (ABI1 add/sub/mul up to 62 digits, ABI2 floor div/mod/gcd/pow, ABI3 rational/decimal) belong to the compute category.
 
@@ -171,7 +183,7 @@ The residual read is the same kind of probe as the lookahead probes dropped on 2
 
 ## SEAL steering
 
-(Cut 2026-11-25, outside every arm.) `--seal FILE --seal-layer L --seal-alpha A` in [../tools/igc/tir4b.py](../tools/igc/tir4b.py) (arguments at line 1977-1979, hook installed at line 1727) implements SEAL (arXiv 2504.07986) in vLLM. `../tools/igc/probe/seal_vector.py` builds the vector from the model's own stored thinking traces: S = mean over execution thoughts - mean over reflection and transition thoughts. Thoughts are pieces between `\n\n`, classified by the paper's keywords (`../tools/igc/seal.py`). At run time `alpha * S` is added to the output of block L at every `\n\n` token the model reads or writes. Defaults follow the paper: layer 20, alpha 1.0. The run logs how many positions were steered, so a run that steered none does not count as a SEAL test. It cannot run with `--server`. [^seal]
+(Cut 2026-11-25; the flags were removed from tir4b on 2026-11-26, last held at `b5dbac7`.) `--seal FILE --seal-layer L --seal-alpha A` in `tools/igc/tir4b.py` implemented SEAL (arXiv 2504.07986) in vLLM. `../tools/igc/probe/seal_vector.py` builds the vector from the model's own stored thinking traces: S = mean over execution thoughts - mean over reflection and transition thoughts. Thoughts are pieces between `\n\n`, classified by the paper's keywords (`../tools/igc/seal.py`). At run time `alpha * S` is added to the output of block L at every `\n\n` token the model reads or writes. Defaults follow the paper: layer 20, alpha 1.0. The run logs how many positions were steered, so a run that steered none does not count as a SEAL test. It cannot run with `--server`. [^seal]
 
 ---
 

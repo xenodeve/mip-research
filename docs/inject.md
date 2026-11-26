@@ -461,7 +461,7 @@ off, 3-digit 68 against 121 (Strata-xeno#276, "Ladder rung 1"). [^ladder]
 
 **What it takes.** A `STRATA_IGC_NATIVE_DIAGNOSTIC` build of `xeno/mip-sandbox`; `--igc-learned-diagnostic-bundle <file>` (the controller
 exists only when the bundle path is set, generate.cpp:3872-3882); `--igc-inline-exec`; `--batch-groups 1` when batching
-(generate.cpp:12096-12099). The bench drives it with `external_bench.py --bundle <file> --inline`.
+(generate.cpp:12096-12099). The bench drove it with `external_bench.py --bundle <file> --inline`; that arm was removed on 2026-11-26 with the learned controller it needs (cut 2026-11-25, `docs/learned.md`).
 
 ## Engine notes: `--igc-sum-note`, `--igc-repeat-note`, `--igc-close-repeat`
 
