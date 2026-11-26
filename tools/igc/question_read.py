@@ -14,6 +14,8 @@ grammar consumes ALL of its text; nothing is stripped, skipped or ignored, and a
     head        := one request phrase of HEADS: each asks for the value of what follows, and nothing else
     what_head   := one phrase of HEADS_WHAT (`tell me what`, `I want to know what`), what_tail := ` is` | ` equals` | ` is equal to`
     body        := `$` expression `$` | `$$` expression `$$` | expression | verbal
+                   (an expression with no `$` is plain text: also refused there, a power tower `2^3^2` and a unary minus before a
+                   power `-2^2`, power_two_readings; docs/detect.md "Plain-text formulas")
     expression  := tokens of _ETOK only: ASCII digits (three-digit groups after a comma; a decimal point), + - * / ^ ** ( ) [ ] { }
                    × ÷ −, `!` after a number or a closing bracket (never at the end of the expression, where it may be the sentence's
                    own mark; never twice in a row), `\\times \\cdot \\div \\frac \\dfrac \\tfrac` (`\\frac` then `{`), `\\sqrt` (then `{`
@@ -183,7 +185,57 @@ def _body_expression(body):
         return None
     if expression_refusal(body) or two_readings(body):
         return None
+    if not m and (power_two_readings(body) or re.search('[-+−][-+−]', body)):
+        return None   # plain text: a power with two readings, or two signs side by side (`+-`: plus or minus in ASCII; `--`)
     return body
+
+
+def power_two_readings(body):
+    """A plain-text expression's power with two readings (docs/detect.md, "Plain-text formulas"), or None: a tower (`2^3^2`,
+    `2**3**2`: right or left association) or a unary minus before a power (`-2^2`, `-(3)^2`: the minus of the power or the power of
+    the negative). Read over the grammar's own tokens (_ETOK); `$` formulas keep their rules as they were."""
+    toks = []
+    for t in _ETOK.finditer(body):
+        if t.lastgroup == 'sp':
+            continue
+        g = t.group()
+        toks.append('^' if g == '**' else '-' if g == '−' else g)
+
+    def end_of_atom(k):
+        while k < len(toks) and toks[k] == 'sqrt':
+            k += 1
+        if k >= len(toks):
+            return None
+        if toks[k] in ('(', '[', '{'):
+            depth = 0
+            for j in range(k, len(toks)):
+                depth += 1 if toks[j] in ('(', '[', '{') else -1 if toks[j] in (')', ']', '}') else 0
+                if depth == 0:
+                    k = j + 1
+                    break
+            else:
+                return None
+        elif toks[k][0].isdigit() or toks[k][0] == '.':
+            k += 1
+        else:
+            return None
+        while k < len(toks) and toks[k] == '!':
+            k += 1
+        return k
+
+    for k, t in enumerate(toks):
+        if t == '^':
+            j = k + 1
+            while j < len(toks) and toks[j] in ('-', '+'):
+                j += 1
+            e = end_of_atom(j)
+            if e is not None and e < len(toks) and toks[e] == '^':
+                return 'a power tower'
+        if t == '-' and (k == 0 or toks[k - 1] in ('+', '-', '*', '/', '^', '(', '[', '{', '×', '÷')):
+            e = end_of_atom(k + 1)
+            if e is not None and e < len(toks) and toks[e] == '^':
+                return 'a unary minus before a power'
+    return None
 
 
 def _verbal(body):
