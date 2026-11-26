@@ -60,12 +60,12 @@ before it; then one of: an integer (`0` or no leading zero, no `-0`); a terminat
 equal to it: a decimal never makes a path false, it may be a rounded form); a reduced fraction `p/q` or `\\frac{p}{q}` (`\\dfrac`,
 `\\tfrac`), q > 1, gcd 1, the sign before it. Anything else (a double sign, a zero term, an unreduced fraction, a surd, words) acts on
 nothing. Round 4 (J5): the `$` delimiters must match (`$...$`, `$$...$$`), white space is ASCII only (a no-break space reads as
-nothing), a false act is refused on an integer part of a non-integer answer (its floor or truncation: "unknown", the rulings of
-2026-11-26), and a write takes the bare value (written_value), never a value still in a box (J2).
+nothing), a false act is refused on an integer reading of a non-integer answer (its floor, ceiling, truncation or a correct rounding,
+half up or half even: "unknown", the developer's rulings of 2026-11-26; integer_readings), and a write takes the bare value (written_value), never a value still in a box (J2).
 """
 import re
 from fractions import Fraction
-from math import gcd
+from math import floor as floor_of, gcd
 
 # ---- the registry -------------------------------------------------------------------------------------------------------------------
 # name -> (trusted, the status in words). Every form or route that certifies or acts is listed; a form not listed is untrusted.
@@ -491,11 +491,28 @@ def act_allowed(act, question, value_text, line_form=None):
         return (True, form) if val == answer else (False, 'the candidate is not the answer')
     if kind == 'dec':
         return False, 'a decimal never makes a path false (it may be a rounded form)'
-    if kind == 'int' and answer.denominator != 1 and val in (Fraction(answer.numerator // answer.denominator), Fraction(int(answer))):
-        # J5 (round 4; AGENTS.md, the rulings of 2026-11-26): an integer part against the verified value is "unknown", not false:
-        # the floor and the truncation toward zero (they differ for a negative answer: -4 and -3 for -7/2)
-        return False, 'an integer part of the answer never makes a path false (unknown)'
+    if kind == 'int' and answer.denominator != 1 and val in integer_readings(answer):
+        # J5 (round 4) widened by the developer's ruling of 2026-11-26: an integer equal to the floor, the ceiling, the truncation
+        # or a correct rounding (half up, half even) of a non-integer answer is "unknown", never false
+        return False, 'a correctly rounded integer or an integer part of the answer never makes a path false (unknown)'
     return (True, form) if val != answer else (False, 'the candidate is the answer')
+
+
+def integer_readings(value):
+    """The integers a non-integer `value` (Fraction) may be written as without being false (the developer's ruling, 2026-11-26):
+    its floor, its ceiling, its truncation toward zero, and its rounding half up and half even. Every one of them is the floor or
+    the ceiling (a non-integer lies strictly between the two, and each rule picks one of its two neighbours), so the set is
+    {floor, ceiling}; the rules are computed one by one anyway, so the set says what it holds."""
+    value = Fraction(value)
+    if value.denominator == 1:
+        return frozenset()
+    floor = value.numerator // value.denominator
+    ceil = -((-value.numerator) // value.denominator)
+    trunc = int(value)
+    half_up = floor_of(value + Fraction(1, 2))                                   # toward +infinity at a half
+    half_away = -floor_of(-value + Fraction(1, 2)) if value < 0 else half_up     # half up read as away from zero
+    half_even = round(value)                                                      # Fraction.__round__: half to even
+    return frozenset(Fraction(n) for n in (floor, ceil, trunc, half_up, half_away, half_even))
 
 
 def _safe_form(question):

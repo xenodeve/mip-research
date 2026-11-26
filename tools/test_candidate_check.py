@@ -195,7 +195,9 @@ class Fixed(unittest.TestCase):
         q = 'Divide -8 by -9378403.'
         self.assertEqual(cc.check(q, '0').status, 'unknown')
         self.assertEqual(cc.check('Divide 35276366 by 1159.', '30436').status, 'unknown')
-        self.assertEqual(cc.check('Divide 35276366 by 1159.', '30437').status, 'false')   # neither floor nor truncation
+        # the ceiling and the rounding of 30436.899...: unknown by the developer's ruling of 2026-11-26 (it was false before it)
+        self.assertEqual(cc.check('Divide 35276366 by 1159.', '30437').status, 'unknown')
+        self.assertEqual(cc.check('Divide 35276366 by 1159.', '30438').status, 'false')   # no integer reading of the value
         self.assertEqual(cc.check('What is 7*3 - 2?', '18').status, 'false')            # no division: one reading
 
     def test_a_mixed_number_has_two_readings(self):
@@ -211,12 +213,15 @@ class Fixed(unittest.TestCase):
 
     def test_the_fact_never_states_the_value(self):
         q = 'What is 20*(-8)/(-60)*329?'
-        v = cc.check(q, '878')   # 877 is the integer quotient: unknown
+        # 877 (the integer quotient) and 878 (the ceiling and the rounding of 877.33...) are unknown, the latter by the developer's
+        # ruling of 2026-11-26 (878 was this test's false value before it); 879 is no integer reading of the value
+        v = cc.check(q, '879')
         self.assertEqual(v.status, 'false')
         line = cc.fact_line(v)
         self.assertNotIn('2632/3', line)
-        self.assertIn('\\neq 878', line)
+        self.assertIn('\\neq 879', line)
         self.assertEqual(cc.check(q, '877').status, 'unknown')
+        self.assertEqual(cc.check(q, '878').status, 'unknown')
 
 
 class Refusals(unittest.TestCase):

@@ -163,7 +163,11 @@ class TrustedForms(unittest.TestCase):
             self.assertFalse(tg.act_allowed(act, q, '3.8333')[0], 'a rounded decimal')
         self.assertEqual(ans, Fraction(23, 6))
         for act in FALSE_ACTS:
-            self.assertTrue(tg.act_allowed(act, q, '4')[0])
+            # the developer's ruling of 2026-11-26: 4 is the ceiling and the rounding of 23/6, so it no longer makes a path false
+            # (it was the false value here before the ruling); 5 is neither floor nor ceiling
+            self.assertTrue(tg.act_allowed(act, q, '5')[0])
+            self.assertFalse(tg.act_allowed(act, q, '4')[0], 'a correct rounding (and the ceiling): unknown')
+            self.assertFalse(tg.act_allowed(act, q, '3')[0], 'the floor: unknown')
             self.assertFalse(tg.act_allowed(act, q, '23/6')[0])
             self.assertFalse(tg.act_allowed(act, q, '3.8')[0], 'a decimal never makes a path false')
 

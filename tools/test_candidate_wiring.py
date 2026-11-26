@@ -63,7 +63,8 @@ class VerifiedClose(unittest.TestCase):
     def test_once_an_answer_and_never_on_unknown_false_or_hypothesis(self):
         r = rollout(verified_candidate_close=True)
         st = stream(r, candidate=True)
-        self.assertEqual(push(st, 'If so, the answer is 2632/3.\nThe answer is 877.\nThe answer is 878.\n'), [])
+        # 879 is the false candidate (878, the rounding of 877.33..., is unknown by the developer's ruling of 2026-11-26)
+        self.assertEqual(push(st, 'If so, the answer is 2632/3.\nThe answer is 877.\nThe answer is 879.\n'), [])
         self.assertEqual(len(push(st, 'So the answer is 2632/3.\n')), 1)
         applied(st)
         self.assertEqual(push(st, 'So the answer is 2632/3.\n'), [])   # once an answer
@@ -158,9 +159,10 @@ class WrongPath(unittest.TestCase):
         for wp in ('silent', 'check', 'fact', 'sentence'):
             r = rollout(question=FIXED, wrong_path=wp)
             st = stream(r, wrong_path=wp)
-            self.assertEqual(push(st, 'The answer is 878.\nThe answer is 877.\n'), [])
+            self.assertEqual(push(st, 'The answer is 879.\nThe answer is 877.\nThe answer is 878.\n'), [])
             c = st.detectors[0].reader_counts
-            self.assertEqual(c['declined: software knows the right value (a fixed computation)'], 1)   # 877: unknown, not counted
+            # 877 and 878 (floor and rounding of 877.33...: the ruling of 2026-11-26): unknown, not counted; 879: declined
+            self.assertEqual(c['declined: software knows the right value (a fixed computation)'], 1)
 
     def test_precedence_a_d8_line_keeps_the_steered_number(self):
         for wp in ('silent', 'check', 'fact', 'sentence'):
