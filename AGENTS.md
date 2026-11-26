@@ -189,7 +189,11 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   hint variants once more, only as labelled comparison arms, to re-test in the current configuration what the older evidence
   showed (`--write-convention system` as p6, `--wrong-path sentence`); after it is read the hint flags are cut from the code for
   good (master plan T26), unless a hint arm beats its token-stream twin beyond noise, which is reported to the developer first.
-  This supersedes every earlier "kept as a profile option" or "comparison arm" for a hint.
+  This supersedes every earlier "kept as a profile option" or "comparison arm" for a hint. **Not a hint** (developer, 2026-11-26):
+  a line that only states that a tool exists and how it is called, saying nothing of when to use it, for which question, or what
+  to compute (the Sandbox's `PYTHON_TOOL_PLAIN` in the model's own tool format, `AVAILABLE_FENCE`); it describes the environment, as
+  the tool section of a chat template does. Where MIP itself chooses the moment, it does so in the token stream (the fence opened
+  alone, `--sandbox-open`), which is the form this rule prefers.
 - **A derivation software computed is steered, not hinted** (developer, 2026-11-26: "what we do is not a hint but steering the
   token stream so the model decodes the method software computed"). Where software has solved the question (a question it reads,
   or a restatement it proves equivalent to the question, master plan X12), MIP may steer the computed derivation into the thinking

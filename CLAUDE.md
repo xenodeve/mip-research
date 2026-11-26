@@ -95,7 +95,8 @@ The rules agents miss most, all in full in `AGENTS.md`:
    ` (exact)` +22-24 points of re-checks, a fixed sentence +27-35, settle lines 6-8 of 49 loops against 31 for the close). No hint
    (advice, an instruction, a method's name, a guiding system line, a fixed sentence in software's voice, a block forced open with
    a sentence) is adopted into the General Style or a profile; session 3 re-tests them once as labelled comparison arms, then the
-   flags are cut (master plan T26). **A derivation software computed is steered, not hinted** (2026-11-26): where software solved
+   flags are cut (master plan T26). A line that only states a tool exists and how it is called (not when or for what) is not a
+   hint. **A derivation software computed is steered, not hinted** (2026-11-26): where software solved
    the question (read, or a restatement proved equivalent, X12), MIP may steer the computed derivation into the thinking as plain
    equations in the model's voice, then a close the trust gate licenses; on the model's own setup the derivation may be steered
    but nothing closes or writes. Full rule in `AGENTS.md`.
