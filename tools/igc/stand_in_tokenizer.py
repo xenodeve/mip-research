@@ -55,6 +55,10 @@ class StandInTokenizer:
         self._text = {}    # id -> decoded text of the piece alone
         self.eos_token_id = self.special.get('<|im_end|>')
         self.unk_token_id = None
+        # the added tokens by name, as a transformers tokenizer exposes them: tir4b.think_close_id reads the chat template's
+        # thinking close from them (the third review, H10); without them the stand-in's template gave no close
+        self.added_tokens_encoder = dict(self.special)
+        self.all_special_tokens = list(self.special)
 
     def __len__(self):
         return self.n
