@@ -281,8 +281,10 @@ with `Fraction`, and acts only when its reading and the readers' agree.
 equation also `x =`), ASCII spaces only, then an integer, a terminating decimal with no trailing zero (true acts only: a decimal never
 makes a path false), or a reduced fraction `p/q` or `\frac{p}{q}` (q > 1, the sign before it). A double sign, a zero term, an
 unreduced fraction, a surd, a word, an unmatched `$` or a no-break space acts on nothing. A false act (`wrong_path`, `return`) is
-also refused on an integer part of a non-integer answer (its floor or its truncation: `0` for 1/3, `-4` and `-3` for -7/2): an
-integer part is "unknown", never false (the rulings of 2026-11-26). A write (`write`, `answer_now`) takes the bare value
+also refused on an integer reading of a non-integer answer (`trust_gate.integer_readings`: its floor, ceiling, truncation, or a
+correct rounding half up or half even, which together are its floor and its ceiling: `0` and `1` for 1/3, `3` and `4` for 23/6,
+`-4` and `-3` for -7/2): such an integer is "unknown", never false (the developer's rulings of 2026-11-26; the ceiling and the
+roundings were added by the second ruling of that day; `candidate_check`'s fixed route judges them unknown too). A write (`write`, `answer_now`) takes the bare value
 (`written_value` takes `$` and one box off first) and is refused on a value that still holds a box or a `$`, so a box is written
 once (J2, J5 of round 4).
 

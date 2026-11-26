@@ -36,8 +36,10 @@ Unknown, and never acting: a word around the symbols that may change what is ask
 allowed words are the grammar of asking and of answer-format sentences, listed in the code); a symbol that is not one letter, a
 function, a transcendental operation; a notation with two readings (`ambiguity.ambiguous`, the parsers' own refusals: `a/bc`,
 `2 x 3`, `1,000`, a mixed number `30436 \frac{1042}{1159}`); a decimal that may be the value rounded or cut (a decimal written alone
-stands for both, `sandbox_gate._same_value`'s reading); an integer that is the floor or the truncation of a division's value (the
-same division read as an integer division: the stored answers' `So the answer is 0.` for -8/-9378403).
+stands for both, `sandbox_gate._same_value`'s reading); an integer that is the floor, the ceiling, the truncation or a correct
+rounding (half up, half even) of a division's value (the same division read as an integer division, or its value rounded: the
+stored answers' `So the answer is 0.` for -8/-9378403; the ceiling and the roundings by the developer's ruling of 2026-11-26,
+`trust_gate.integer_readings`).
 
 **The whole answer, certified, never solved** (`unique`, what B needs): a fixed computation or an identity when true; for conditions,
 a condition of degree 1 in the one unknown, or a `find all` question whose distinct values given are as many as the degree of a
@@ -264,7 +266,8 @@ No tag, bracket or label marks software's tokens in the text; the events (`strea
 **The order at one step** (the arbiter, `stream_detect._act_rank`): the write of a verified value (a close), the step back on a path
 proved false, a steered value, a loop close; within a rank the loop detectors' ORDER, then the name. Before, a loop went first.
 **The checker**: a correctly rounded decimal or the integer part of a value that is not an integer (rational or not) is unknown,
-never false. **The model's own setup**: `candidate_check.read_setup(lines, var)` takes conditions from the model's setup lines; its
+never false; so is a correctly rounded integer (the floor, ceiling, truncation or a rounding half up or half even: the developer's
+ruling of 2026-11-26, checked on the fixed route and in the trust gate's false acts). **The model's own setup**: `candidate_check.read_setup(lines, var)` takes conditions from the model's setup lines; its
 verdicts carry the route `setup` and are never certified whole, so they never close the thinking (the interface only; solving the
 model's setup and steering the solution waits for the pilot's thinking text).
 

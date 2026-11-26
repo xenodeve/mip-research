@@ -53,6 +53,12 @@ told it is unfinished. With `--igc-close-repeat N`, the same program run again c
 far longer than `in_cycle` reaches). Names persist across blocks of one turn (the session replays finished blocks).
 
 - Flags: `--igc-sandbox` (needs `--igc-inline-exec --igc-result-bridge` and a learned-diagnostic bundle). Strata-xeno xeno/mip-sandbox: src/program/generate.cpp:966 (help), :2822 (parse).
+- **The Strata sandbox arms stay refused** (the developer's ruling, 2026-11-26): the engine's `--igc-sandbox` route lives in its
+  learned-diagnostic object, which exists only with the learned bundle, cut 2026-11-25 ([learned](learned.md)); so
+  `tools/igc/external_bench.py` refuses every `--sandbox*` flag rather than run it as a silent control (since `d077f2c`). Engine
+  side, to be done in Strata-xeno when the engine work resumes: take `--igc-sandbox` off the learned diagnostic object, so the
+  block in the reasoning runs with no bundle. The Sandbox is measured meanwhile on the reference side (`tir4b --execute`,
+  `--sandbox-available`, `--sandbox-open`; [session 3 plan](plans/2026-11-26-colab-session3-plan.md)).
 - Files: Strata-xeno xeno/mip-sandbox: include/strata/core/igc_sandbox_bridge.hpp:24-28 (`kShownOutput`, `kMaxBlockTokens`, `kNothingPrinted`), :462 (`Session`); include/strata/program/igc_learned_diagnostic.hpp:459-530 (run, deliver, repeated-program close, block too long).
 - Measured: the mechanism alone is not an arm; see the arms below. [^block-alone]
 
