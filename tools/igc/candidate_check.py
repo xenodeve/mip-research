@@ -887,7 +887,8 @@ def grammar_prose(body):
         if t.rstrip(' \t')[-1:] in (';', ':', '.', ',') or not t.strip(' \t'):
             return None, 'a formula that ends in a mark the grammar does not move (`;`, `:`, two marks), or an empty formula'
         prose.append(body[k:m.start()])
-        prose.append('@' + mark)
+        # a display formula (`\[...\]`, `$$...$$`) stands on its own line: the text after it starts a new piece of the sentence
+        prose.append('@' + mark + (' ' if m.group(0).startswith(('\\[', '$$')) else ''))
         segs.append(t.strip(' \t'))
         k = m.end()
     prose.append(body[k:])
@@ -1804,9 +1805,12 @@ _REPORTED = re.compile(r"(?i)\b(?:claims?|claimed|says|said|thinks|thought|accor
                        r"before|never|but|however|although)\b")
 
 
-# G8: the words that may stand before a stated answer: conclusion words and the words of `the (final) answer is`, list marks and bold
+# G8: the words that may stand before a stated answer: conclusion words, the words of `the (final) answer is`, the writer's own
+# affirmation in the first person (`Okay, I am confident the answer is`, `So yes, the answer is`, `I will write \boxed{v}`), list
+# marks and bold. A subject other than the writer (`Bob found`, `the book says`) or any other word is not here, so it is refused.
 _HEAD_OK = re.compile(r"(?i)[$\s*#>:\-(),.\\\[]*(?:(?:so|thus|therefore|hence|then|and|finally|overall|in conclusion|in summary|"
-                      r"which means|this means|that means|we get|this gives|which gives|giving|we have|the|final|answer|our|my)"
+                      r"which means|this means|that means|we get|this gives|which gives|giving|we have|the|final|answer|our|my|"
+                      r"okay|ok|yes|i|i'm|i'll|i am|i will|am|will|confident|sure|done|now|write|put|go with|format|it|as)"
                       r"[$\s*#>:\-(),.]*)*")
 
 
