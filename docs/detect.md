@@ -342,7 +342,7 @@ Cut 2026-11-25 (developer: the whole hidden-state group is cut; it needs a head 
 - **Mechanism.** A readout on the final 2,560-wide activation at the answer start of Gyro-M decides whether the request is at a
   calculation it can execute. Head: 2560 → 128 GELU → 2 (328,066 parameters); a 2560 → 2 linear control. Native port: `ReadinessMapper`
   (Strata-xeno xeno/mip-sandbox: include/strata/core/igc_readiness.hpp, src/kernels/igc_readiness.cu, tests/igc/readiness_probe.cpp),
-  artifact kind3. Fit: [`../tools/igc/readiness_corpus.py`](../tools/igc/readiness_corpus.py), `readiness_fit.py`, `readiness_refit.py`,
+  artifact kind3. Fit: `../tools/igc/readiness_corpus.py`, `readiness_fit.py`, `readiness_refit.py`,
   `readiness_mapping.py`.
 - **Measured** on 320 real activations of Gyro-M (144 matched calculation / copy-or-quotation pairs and 32 negatives; 208 fit, 112
   template- and pair-disjoint development), CPU fit, fixed rubric (Strata-xeno xeno/mip-sandbox:
@@ -468,7 +468,7 @@ firings is never reported alone; the denominator is always shown.
     the digit's confidence, 0.735 / 0.798 for a probe before the first digit (2,965 values, 115 wrong), and 0.666 on the `inline` arm; a
     loop, 24 onsets only (router 11 of 24 at k = 2); the end of the prompt, 0.52-0.69 against "this trace ends wrong" on 36 traces;
     the next-token mass of digits and operators (the MTP stand-in) sees 165 / 171 of 3,176 computation onsets at k = 2. A last-layer
-    probe of "working by hand" on 277 windows of 19 LiveCodeBench questions ([`../tools/igc/hidpos_probe.py`](../tools/igc/hidpos_probe.py),
+    probe of "working by hand" on 277 windows of 19 LiveCodeBench questions (`../tools/igc/hidpos_probe.py`,
     `STRATA_HIDPOS`) gave AUROC 0.58-0.635 against 0.72 for text features (mip-research#8).
 [^ufa]: หมายเหตุ: a claim of "0 destructive false alarms" for this gate (Strata-xeno#298) was contradicted by mip-research#14 (see the
     note on the MathBackend-aware reader); the exact parse was exact about numbers, not about what the text meant. The 43/48 and 0/96 figures reported with this
