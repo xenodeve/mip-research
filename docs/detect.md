@@ -111,14 +111,58 @@ or any other word outside the phrases below.
 | Path | Module, function | The grammar (each part named; anything else refuses) |
 |---|---|---|
 | route (a), `--exact-answer`, `--verified-close`, the fixed route | `question_read.read_exact` (`read`, `raw_expression`) | the first line, then only answer-format lines (`FORMAT_LINE`); `[greeting] [head] body [tail] [= ?] [? or .]`; head: one phrase of `HEADS` (`what is`, `calculate`, `can you compute`, `tell me the value of`, ...); body: one expression of the tokens `_ETOK` (ASCII digits in valid groups, `+ - * / ^ ** ( ) [ ] { } × ÷ −`, `!` after a number or bracket and never last or twice, `\times \cdot \div \frac \sqrt \left \right`, `sqrt(`), or one `VERBAL` form; no two readings (`two_readings`) |
-| the second evaluator, value questions | `second_eval.read_question` | written apart (word tuples and a character set, no regular expression over phrases, no import): `_Q_PREFIXES` / `_Q_WHAT_PREFIXES` + expression (`_Q_CHARS`, `_Q_COMMANDS`) + `_Q_SUFFIXES` / `_Q_WHAT_ENDS` + terminator; `divide a by b`, `a W b` with W an infix word |
-| route (b), equations | `second_eval.confirm_question_equations` | the prose, each formula `@`, is one of `_Q_EQ_SENTENCES` (`Solve @ for @.`, `If @, what is @?`, `Find @ if @.`, ...): every one asks for THE value of one unknown; the unknown's `@` one letter, every other `@` an equation in it |
-| route (b), `--verified-candidate-close` (B), `--wrong-path` (C), `--system-route (c)` | `candidate_check.read_question` | `question_body` (ASCII and `× ÷ −` only; format lines only at the end), `grammar_prose` (each formula `@`, a final `.` or `,` moved out, no spacing, no `;` `:` at a formula's end), then ONE of `FORMS` and any of `FORMATS`, every `@` in its role: U the unknown asked (a letter or a tuple of letters), C a relation, E an expression, D a definition, V the vector asked |
+| the second evaluator, value questions | `second_eval.read_question` | written apart (word tuples and a character set, no regular expression over phrases, no import): `_Q_PREFIXES` / `_Q_WHAT_PREFIXES` + expression (`_Q_CHARS`, `_Q_COMMANDS`) + `_Q_SUFFIXES` / `_Q_WHAT_ENDS` + terminator; `divide a by b`, `a W b` with W an infix word; a plain-text expression's power with two readings refused (`_q_power_refusal`) |
+| route (b), equations | `second_eval.confirm_question_equations` | the prose, each formula `@`, is one of `_Q_EQ_SENTENCES` (`Solve @ for @.`, `If @, what is @?`, `Find @ if @.`, ...): every one asks for THE value of one unknown; the unknown's `@` one letter, every other `@` an equation in it; a question with no `$` split by its own `_q_plain` (plain-text formulas, `_q_plain_refusal`) |
+| route (b), `--verified-candidate-close` (B), `--wrong-path` (C), `--system-route (c)` | `candidate_check.read_question` | `question_body` (ASCII and `× ÷ −` only; format lines only at the end), `grammar_prose` (each formula `@`, a final `.` or `,` moved out, no spacing, no `;` `:` at a formula's end), then ONE of `FORMS` and any of `FORMATS`, every `@` in its role: U the unknown asked (a letter or a tuple of letters), C a relation, E an expression, D a definition, V the vector asked; a body with no `$` split by `plain_formulas` (plain-text formulas, `_plain_two_readings`) |
 | the named operations | `candidate_check._read_named`, `enumeration_read.read` | whole-text forms: the remainder, the units digit, the digit sum, the inverse modulo m with at most one range sentence (`_INV_FORM`), the least positive integer; the enumerations' own forms on the whole text (no paragraph dropped, no mark stripped) |
 
 What each form asks is part of the grammar (`FORMS[kind]`): `fixed` (the value of a fixed expression), `value` (THE value of the
 unknown under the conditions), `all` (every solution), `pair` (an ordered tuple), `roots`, `identity` (with its verb), `vectors`.
 `how many`, `is there`, `true or false`, `which is larger`, `the sum of the roots`, `x + y` are in no form, so they are refused.
+
+**Plain-text formulas (2026-11-26, the developer: "widen the grammar now").** The case, stated without any set's wording: a question
+may write its formula in ASCII inside the sentence, with no `$` (`Solve 3*x + 2 = 11 for x.`, `Calculate (4 - 6)/2.`, `What is x if
+2*x = 5?`). Such a formula is read exactly where it has one meaning, and refused everywhere else. The statement below is implemented
+by every reader on the certify / write path with its own code (route (a) `question_read`, `second_eval`, `candidate_check`, the
+gate's `trust_gate`):
+
+- **When.** Only a question body (after the answer-format lines are taken off) with no `$`, no `\`, no `{` `}` `[` `]` and no `@`:
+  a question that mixes a `$` formula with a plain one is not read as plain text (a plain letter beside `$x$` stays prose, as before).
+- **The formula characters.** ASCII digits; `+ - * / ^ ( ) = < >` (`**` is two of them); a letter that stands alone (its run of
+  letters and apostrophes is one letter long: `x` in `3*x`, never the `s` of `x's`); `.` only between two digits (a decimal point);
+  a space only between two formula characters. Anything else is prose: a word of two or more letters, `,` `;` `:` `?` `!`, a `.` that
+  is not between two digits (a sentence period, also right after a number: `= 4.` ends the sentence).
+- **The extent.** A formula is a maximal run of formula characters, its spaces at both ends taken off. So the formulas of `Solve 3*x
+  + 2 = 11 for x.` are `3*x + 2 = 11` (between the request word and the word `for`) and `x` (between `for` and the final period); in
+  `What is 2 + 3?` it is `2 + 3`. A run that is a bare number (digits and a decimal point only) is not a formula: it stays in the
+  prose, which no form of the grammar holds, so such a question is refused as it was (`the remainder when 2^100 is divided by 7`).
+  The prose is the text with each formula replaced by `@`; the grammar must then consume the whole prose exactly as for `$` formulas
+  (`solve @ for @.`), so nothing is stripped or skipped.
+- **The readings.** `^` and `**` are powers; `*` is the explicit product; `/` divides, left to right with `*` (the convention already
+  read inside `$`); a minus at the start, after `(`, a relation or another operator is unary. Juxtaposition only where its reading is
+  one: a number directly before a letter or `(` (`3x`, `2(x + 1)`), as already in the linear form.
+- **Refused, each a notation with two readings or a product written without its sign** (in every reader, for plain text; the `$`
+  rules are unchanged): a space between two operands (`2 x`, `x 3`, `a 2*x`: an English `a` before a formula); a digit, a letter or
+  `(` right after a letter (`x2`, `x(`: a function or a product; `xy` is a word) or right after `)` (`(x)2`, `(x)(y)`, `(x)y`); a
+  product juxtaposed right after a `/` and its number (`1/2x`, `1/2(x + 1)`: (1/2)x or 1/(2x)); a power tower (`2^3^2`, `2**3**2`:
+  right or left association); a unary minus before a power (`-2^2`, `-x^2`, `-(2)^2`: -(2^2) or (-2)^2, refused as `ambiguity`
+  refuses it inside `$`); two signs side by side (`4 +- 1`: plus or minus written in ASCII; `--`: a dash; `4 - -1` with its space
+  is read); and every refusal of the reader the formula then goes through (a chained division with a letter, `x/2/2`).
+- **Unchanged.** Which forms are trusted (`fixed arithmetic`, `linear equation`), grammar A and grammar L, the canonical candidate.
+  A plain-text question in a trusted form is the same question as its `$` spelling, so it gets the same reading and the same acts; in
+  an untrusted form it is read for the record and never acts. Route (a) already read plain arithmetic (its `body` was `$`-optional):
+  only the refusals above are added there, so `What is 4 +- 1?` (answered 3 at once before: grammar A takes `+ -1`) and `What is
+  -2^2?` are no longer read in plain text. Inside `$` they are read as before; `$4 +- 1$` is still 'fixed arithmetic' to the gate
+  (an open item for the next review, not changed here).
+- **Reach (I ran it, 2026-11-26, PC, no model).** Test bed 2 (`results/bed2/`): the 'linear equation' form reads 20 of the 20
+  `linear_1d` rows in the dataset's own plain text (0 before); the gold passes `close` and `write` on all 20, gold + 1 passes
+  `wrong_path` and `return` on all 20; the 20 fixed-arithmetic rows are unchanged (20 of 20 answered by route (a), all equal to
+  the gold). `scripts/pc/route_reach.py` on `review-round2/questions.json` (301 distinct questions) and
+  `scripts/pc/candidate_reach.py --census-only --heldout` (census 105, held-out 100): the output before and after is identical,
+  line for line (route (a) answers no new question; the MATH questions use `$`). The guards: `tools/test_plain_text_grammar.py`
+  (both spellings of 200 generated linear equations and 200 fixed computations read the same in every reader, the value the
+  oracle's; the two-reading notations refused by every reader), `RouteBPlain` in the mutation guard, the plain sentences in the
+  differential fuzzer.
 
 **The whole answer (`unique`) is a proof, not a sample.** A candidate equal to the value is certified the whole answer only when it is
 written as a value (`_value_form`: an integer, a decimal, a reduced fraction, a surd in simplest radical form; and the form the format

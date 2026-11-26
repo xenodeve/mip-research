@@ -47,10 +47,15 @@ of `mul_div_multiple_longer`. Every row gets the neutral line `Put the final ans
 | mul_div_longer | 4 | fixed arithmetic 4 | 4 (4) | 4 / 4 | 4 / 4 | - |
 | **total** | **40** | fixed 20, not read 20 | **20 (20)** | **20 / 20** | **20 / 20** | **3 of 3** |
 
-The 'linear equation' form reads 0 of the 20 `linear_1d` rows. All 20 have one wording, `Solve <equation> for <letter>.`, with the
-formula in plain text; the form reads a formula only inside `$...$` (`candidate_check.grammar_prose` gives no formula segment), so
-every row is "not read". With the formulas put in `$...$` (`bed2_reach.py --dollar`, a presentation variant, information only) all 20
-read as 'linear equation' and pass every act as above. The grammar was not widened (that needs a review round).
+On that tree the 'linear equation' form read 0 of the 20 `linear_1d` rows: all 20 have one wording, `Solve <equation> for
+<letter>.`, with the formula in plain text, and the form read a formula only inside `$...$`. With the formulas put in `$...$`
+(`bed2_reach.py --dollar`, a presentation variant, information only) all 20 read as 'linear equation' and passed every act.
+
+**After the plain-text grammar** (docs/detect.md, "Plain-text formulas"; 2026-11-26, I ran `bed2_reach.py` without `--dollar`):
+`linear_1d` 20 rows, form 'linear equation' 20; the gold passes `close` and `write` 20 / 20; gold + 1 passes `wrong_path` and
+`return` 20 / 20. The 20 fixed-arithmetic rows are unchanged (as in the table). So on the dataset's own text
+`--verified-candidate-close` and `--wrong-path` can meet all 40 rows without `--system-route` and the 20 linear rows with it;
+`--system-route` (b) / (c) can meet the 20 linear rows. The widening is not yet through an outside review round.
 
 What each mechanism can meet, on the dataset's wording: `--verified-candidate-close` and `--wrong-path` 20 rows (the fixed arithmetic
 rows) without `--system-route`; with it, route (a) answers those 20 at once, so they meet 0. `--system-route` (b) / (c) meet 0 (they
