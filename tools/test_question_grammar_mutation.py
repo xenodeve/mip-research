@@ -244,6 +244,76 @@ class RouteB(unittest.TestCase):
         self.assertEqual(fails, [])
 
 
+@unittest.skipIf(sp is None, 'sympy is the oracle')
+class RouteBPlain(RouteB):
+    """Route (b) on questions whose formulas are written in plain text, with no `$` (docs/detect.md, "Plain-text formulas")."""
+    FORMS = ('Find x if {e}.', 'Solve {e} for x.', 'If {e}, what is x?', 'Solve for x: {e}.', 'What value of x satisfies {e}?',
+             'Solve {e}.')
+
+    def oracle(self, mutant, form):
+        """The root of the mutant's equation when the mutant is the form's own text around one linear equation in x with one root
+        (the form's words unchanged; its final mark `.` or `?` may be either or absent, as for the `$` forms)."""
+        pre, post = form.split('{e}')
+        m = _template(mutant)
+        if m is None or not m.startswith(pre):
+            return None
+        rest = m[len(pre):]
+        words = post.rstrip('?.')
+        if words:
+            k = rest.rfind(words)
+            if k < 0 or rest[k:] not in (words, words + '.', words + '?'):
+                return None
+        else:
+            k = len(rest) - 1 if rest[-1:] in ('.', '?') else len(rest)
+        eq = rest[:k].replace('×', '*')
+        if not re.fullmatch(r'[0-9x+\-=* .]+', eq) or eq.count('=') != 1:
+            return None
+        # the oracle's own reading of plain text: a space between two operands, a digit after x, x after x, a leading zero, `**`,
+        # a point that is not between two digits: not read
+        if re.search(r'[0-9x]\s+[0-9x]|x\s*[0-9x]|(?<![0-9.])0[0-9]|\*\s*\*|(?<![0-9])\.|\.(?![0-9])', eq):
+            return None
+        # a decimal point between two digits (`-38.0` is -38): the oracle writes the decimal as the fraction it is
+        eq = re.sub(r'([0-9]+)\.([0-9]+)', lambda d: f'({d.group(1)}{d.group(2)}/{10 ** len(d.group(2))})', eq)
+        from sympy.parsing.sympy_parser import parse_expr, standard_transformations, implicit_multiplication
+        try:
+            lhs, rhs = (parse_expr(s, transformations=standard_transformations + (implicit_multiplication,)) for s in eq.split('='))
+            x = sp.symbols('x')
+            sol = sp.solve(sp.Eq(lhs, rhs), x)
+        except Exception:   # noqa: BLE001
+            return None
+        if len(sol) != 1 or not sol[0].is_rational or sp.degree(sp.expand(lhs - rhs), x) != 1:
+            return None
+        return Fraction(int(sol[0].p), int(sol[0].q))
+
+    def test_mutants(self):
+        rnd = random.Random(2026112605)
+        c = Counter()
+        fails = []
+        for _ in range(QUESTIONS):
+            a, r, b = rnd.randint(2, 9), rnd.randint(-9, 9), rnd.randint(1, 20)
+            e = rnd.choice((f'{a}x + {b} = {a * r + b}', f'{a}*x + {b} = {a * r + b}', f'{a * r + b} = {b} + {a}*x'))
+            form = rnd.choice(self.FORMS)
+            q = form.format(e=e)
+            if not _route_b_writes(q, str(r)):
+                c['original not written'] += 1
+                continue
+            c['originals'] += 1
+            for m in mutants(q, rnd):
+                c['mutants'] += 1
+                if not _route_b_writes(m, str(r)):
+                    c['refused'] += 1
+                    continue
+                want = self.oracle(m, form)
+                if want is not None and want == r:
+                    c['written, equal to the oracle'] += 1
+                else:
+                    c['FAIL'] += 1
+                    fails.append((m, r, want))
+        print(f'\nroute (b) plain-text mutation counts: {dict(c)}')
+        self.assertGreater(c['originals'], QUESTIONS // 2)
+        self.assertEqual(fails, [])
+
+
 class Named(unittest.TestCase):
     """The named operations certified as the whole answer (B closes on them; route (b) never writes them: the second evaluator reads
     no named operation)."""

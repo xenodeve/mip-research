@@ -1132,10 +1132,132 @@ def question_body(question):
     return ' '.join(lines)
 
 
+_PLAIN_OPS = frozenset('+-*/^()=<>')
+_PLAIN_NOT = frozenset('$\\{}[]@')
+
+
+def _ascii_digit(ch):
+    return '0' <= ch <= '9'
+
+
+def _plain_two_readings(s):
+    """Why a plain-text formula (docs/detect.md, "Plain-text formulas") is refused, or None. Each refusal is a notation with two
+    readings or a product written without its sign: a space between two operands, a digit / letter / `(` right after a letter or a
+    `)`, a product juxtaposed after `/` and its number, a power tower, a unary minus before a power."""
+    if re.search(r"[0-9A-Za-z)] +[0-9A-Za-z(]", s):
+        return 'a space between two operands (`2 x`): a product without its sign, or two formulas'
+    if re.search(r'[-+][-+]', s):
+        return 'two signs side by side (`+-`: plus or minus written in ASCII; `--`: a dash)'
+    if re.search(r'[A-Za-z][0-9A-Za-z(]', s):
+        return 'a digit, a letter or `(` right after a letter (`x2`, `f(x)`: a function or a product)'
+    if re.search(r'\)[0-9A-Za-z(]', s):
+        return 'a digit, a letter or `(` right after `)` (`(x)2`, `(x)(y)`)'
+    if re.search(r'/ *-? *[0-9]+(?:\.[0-9]+)? *[A-Za-z(]', s):
+        return 'a product juxtaposed after `/` (`1/2x`: (1/2)x or 1/(2x))'
+    toks = re.findall(r'[0-9]+(?:\.[0-9]+)?|[A-Za-z]|\*\*|[-+*/^()=<>]', s)
+    toks = ['^' if t == '**' else t for t in toks]
+
+    def atom_end(i):
+        """The index after the atom that starts at i (a number, optionally a letter after it, a letter, or a bracket group), else
+        None."""
+        if i >= len(toks):
+            return None
+        if toks[i] == '(':
+            depth = 0
+            for j in range(i, len(toks)):
+                depth += {'(': 1, ')': -1}.get(toks[j], 0)
+                if depth == 0:
+                    return j + 1
+            return None
+        if _ascii_digit(toks[i][0]) or toks[i].isalpha():
+            return i + 1
+        return None
+
+    for i, t in enumerate(toks):
+        if t == '^':
+            j = i + 1
+            while j < len(toks) and toks[j] in ('-', '+'):
+                j += 1
+            e = atom_end(j)
+            if e is not None and e < len(toks) and toks[e] == '^':
+                return 'a power tower (`2^3^2`): right or left association'
+        if t == '-' and (i == 0 or toks[i - 1] in _PLAIN_OPS - {')'}):
+            e = atom_end(i + 1)
+            if e is not None and e < len(toks) and toks[e] == '^':
+                return 'a unary minus before a power (`-2^2`): -(2^2) or (-2)^2'
+    return None
+
+
+def plain_formulas(body):
+    """(prose with every plain-text formula as `@`, [formula texts]) for a question body written with no `$`, or (None, why)
+    (docs/detect.md, "Plain-text formulas"). A formula is a maximal run of formula characters: ASCII digits, `+ - * / ^ ( ) = < >`,
+    a letter that stands alone (its run of letters and apostrophes is one long), `.` between two digits, a space between two formula
+    characters. A run that is a bare number stays in the prose (no form holds a digit in its prose, so such a question is refused as
+    before)."""
+    if any(ch in _PLAIN_NOT for ch in body):
+        return None, 'not a plain-text question'
+    n, form = len(body), [False] * len(body)
+    i = 0
+    while i < n:
+        ch = body[i]
+        if ('A' <= ch <= 'Z') or ('a' <= ch <= 'z') or ch == "'":
+            j = i
+            while j < n and (('A' <= body[j] <= 'Z') or ('a' <= body[j] <= 'z') or body[j] == "'"):
+                j += 1
+            if j - i == 1 and ch != "'":
+                form[i] = True
+            i = j
+            continue
+        if _ascii_digit(ch) or ch in _PLAIN_OPS:
+            form[i] = True
+        elif ch == '.' and 0 < i < n - 1 and _ascii_digit(body[i - 1]) and _ascii_digit(body[i + 1]):
+            form[i] = True
+        i += 1
+    prose, segs, k, i = [], [], 0, 0
+    while i < n:
+        if not form[i]:
+            i += 1
+            continue
+        j = i
+        while True:
+            while j < n and form[j]:
+                j += 1
+            s = j
+            while s < n and body[s] == ' ':
+                s += 1
+            if s > j and s < n and form[s]:
+                j = s
+                continue
+            break
+        text = body[i:j]
+        if not re.fullmatch(r'[0-9.]+', text):   # a bare number stays in the prose
+            why = _plain_two_readings(text)
+            if why:
+                return None, why
+            prose.append(body[k:i])
+            prose.append('@')
+            segs.append(text)
+            k = j
+        i = j
+    prose.append(body[k:])
+    if not segs:
+        return None, 'no plain-text formula'
+    p = re.sub(r'[ \t]+', ' ', ''.join(prose)).strip(' ').lower()
+    p = re.sub(r' ([.,?:])', r'\1', p)
+    return p, segs
+
+
 def grammar_prose(body):
-    """(prose with every formula as `@`, [formula inner texts]) under the `formulas` and `prose` steps, or (None, why)."""
+    """(prose with every formula as `@`, [formula inner texts]) under the `formulas` and `prose` steps, or (None, why). A body with
+    no `$`, `\\`, brace or square bracket is read by plain_formulas (its formulas written in ASCII in the sentence); when it reads
+    none or refuses, the body is the prose as before (no `@` in it, so no form of the grammar holds it: refused as before, and the
+    named operations' whole-text readers see it as before)."""
     if '@' in body:
         return None, 'a `@` in the question'
+    if not any(ch in _PLAIN_NOT for ch in body):
+        got = plain_formulas(body)
+        if got[0] is not None:
+            return got
     segs, prose, k = [], [], 0
     for m in _MATH.finditer(body):
         inner = next(g for g in m.groups() if g is not None)

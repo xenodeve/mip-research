@@ -1330,6 +1330,10 @@ def read_question(question):
     if '$' in expr or not expr:
         raise NotRead('no expression, or a formula sign inside it')
     _q_expression_chars(expr)
+    if not m and '\\' not in expr:
+        _q_power_refusal(expr)   # a plain-text power with two readings (docs/detect.md, "Plain-text formulas")
+        if any(a in '+-−' and b in '+-−' for a, b in zip(expr, expr[1:])):
+            raise NotRead('two signs side by side: plus or minus written in ASCII, or a dash')
     if _Q_MIXED.search(expr) or _Q_NEG_FRAC_POW.search(expr):
         raise NotRead('two readings: a digit before a fraction, or a minus before a fraction raised to a power')
     plain = re.sub(r'(?<![\d.])\d{1,3}(?:,\d{3})+(?![\d.])', '', expr)   # a comma only in valid three-digit groups
@@ -1375,6 +1379,10 @@ def _q_equation_question(question):
     if not lines:
         raise NotRead('no question')
     text = ' '.join(lines)
+    plain = _q_plain(text)
+    if plain is not None:
+        p, forms = plain
+        return _q_equation_sentence(p, forms)
     forms, prose, k = [], [], 0
     for m in _Q_FORMULA.finditer(text):
         inner = next(g for g in m.groups() if g is not None).strip(' \t')
@@ -1391,6 +1399,129 @@ def _q_equation_question(question):
     p = re.sub(r'[ \t]+', ' ', ''.join(prose)).strip(' ')
     if '$' in p or '\\' in p:
         raise NotRead('a formula sign outside a formula')
+    return _q_equation_sentence(p, forms)
+
+
+def _q_plain_refusal(f):
+    """NotRead when a plain-text formula holds a notation with two readings or a product without its sign (docs/detect.md,
+    "Plain-text formulas"); this module's own walk over its characters."""
+    s = f.replace('**', '^')
+    if '+-' in s or '-+' in s or '--' in s or '++' in s:
+        raise NotRead('two signs side by side: plus or minus written in ASCII, or a dash')
+    prev = ''   # the last character that is not a space
+    gap = False
+    for ch in s:
+        if ch == ' ':
+            gap = bool(prev)
+            continue
+        operand_left = prev.isalnum() or prev == ')'
+        operand_right = ch.isalnum() or ch == '('
+        if gap and operand_left and operand_right:
+            raise NotRead('a space between two operands: a product without its sign, or two formulas')
+        if prev.isalpha() and operand_right:
+            raise NotRead('a digit, a letter or a bracket right after a letter: a function or a product')
+        if prev == ')' and operand_right:
+            raise NotRead('a digit, a letter or a bracket right after a closing bracket')
+        prev, gap = ch, False
+    if re.search(r'/ *-? *[0-9]+(?:\.[0-9]+)? *[A-Za-z(]', s):
+        raise NotRead('a product juxtaposed after a division: two readings')
+    _q_power_refusal(s)
+
+
+def _q_power_refusal(s):
+    """NotRead for a plain-text power with two readings: a tower (`2^3^2`, `2**3**2`) or a unary minus before a power (`-2^2`)."""
+    s = s.replace('**', '^').replace('−', '-').replace('×', '*').replace('÷', '/')
+    # each exponent of `^`, then what follows it: another `^` is a tower; each unary minus's operand followed by `^` is two readings
+    t = re.findall(r'sqrt|[0-9]+(?:\.[0-9]+)?|[A-Za-z]|[-+*/^()=<>\[\]]', s)
+    t = ['(' if x == '[' else ')' if x == ']' else x for x in t]
+
+    def after_unit(k):
+        if k < len(t) and t[k] == 'sqrt':
+            return after_unit(k + 1)
+        if k < len(t) and t[k] == '(':
+            depth = 0
+            while k < len(t):
+                depth += 1 if t[k] == '(' else -1 if t[k] == ')' else 0
+                k += 1
+                if depth == 0:
+                    return k
+            return None
+        return k + 1 if k < len(t) and (t[k][0].isdigit() or t[k].isalpha()) else None
+
+    for k, tok in enumerate(t):
+        if tok == '^':
+            m = k + 1
+            while m < len(t) and t[m] in '-+':
+                m += 1
+            e = after_unit(m)
+            if e is not None and e < len(t) and t[e] == '^':
+                raise NotRead('a power tower: right or left association')
+        if tok == '-' and (k == 0 or t[k - 1] in '-+*/^(=<>'):
+            e = after_unit(k + 1)
+            if e is not None and e < len(t) and t[e] == '^':
+                raise NotRead('a minus before a power: the minus of the power or the power of the negative')
+
+
+def _q_plain(text):
+    """(prose with each plain-text formula as `@`, [formulas]) for a question with no `$`, `\\`, brace or square bracket, or None for a
+    question that has them (read by the `$` grammar). NotRead for a plain formula with two readings. A formula is a maximal run of:
+    ASCII digits, `+ - * / ^ ( ) = < >`, a letter whose run of letters and apostrophes is one long, `.` between two digits, a space
+    between two of these; a bare number is prose."""
+    if re.search(r'[$\\{}\[\]@]', text):
+        return None
+    words = re.split(r'( +)', text)
+    marks = []   # per character: is it a formula character
+    for w in words:
+        for i, ch in enumerate(w):
+            if ch.isascii() and ch.isalpha():
+                lo, hi = i, i
+                while lo > 0 and (w[lo - 1].isascii() and (w[lo - 1].isalpha() or w[lo - 1] == "'")):
+                    lo -= 1
+                while hi + 1 < len(w) and (w[hi + 1].isascii() and (w[hi + 1].isalpha() or w[hi + 1] == "'")):
+                    hi += 1
+                marks.append(lo == hi)
+            elif ch in '0123456789+-*/^()=<>':
+                marks.append(True)
+            elif ch == '.':
+                marks.append(0 < i < len(w) - 1 and w[i - 1] in '0123456789' and w[i + 1] in '0123456789')
+            else:
+                marks.append(False)
+    flat = ''.join(words)
+    out, forms, i, n = [], [], 0, len(flat)
+    while i < n:
+        if not marks[i]:
+            out.append(flat[i])
+            i += 1
+            continue
+        j = i
+        while j < n:
+            if marks[j]:
+                j += 1
+                continue
+            if flat[j] == ' ':
+                k = j
+                while k < n and flat[k] == ' ':
+                    k += 1
+                if k < n and marks[k]:
+                    j = k
+                    continue
+            break
+        f = flat[i:j]
+        if re.fullmatch(r'[0-9.]+', f):
+            out.append(f)
+        else:
+            _q_plain_refusal(f)
+            out.append('@')
+            forms.append(f)
+        i = j
+    if not forms:
+        return None
+    p = re.sub(r' +', ' ', ''.join(out)).strip(' ')
+    return re.sub(r' ([.,?:])', r'\1', p), forms
+
+
+def _q_equation_sentence(p, forms):
+    """(the unknown, [the equations]) when one sentence of _Q_EQ_SENTENCES consumes the whole prose `p`, else NotRead."""
     for rx in _Q_EQ_SENTENCES:
         m = rx.fullmatch(p)
         if not m:

@@ -128,6 +128,10 @@ def _render(tree, rng, latex, x=False):
 FIXED_WRAP = ('What is {e}?', 'Calculate {e}.', 'Evaluate {e}.', 'What is ${e}$?', 'Compute ${e}$.', 'Find the value of ${e}$.')
 LINEAR_WRAP = ('Solve ${c}$.', 'Solve for $x$: ${c}$.', 'Solve ${c}$ for $x$.', 'If ${c}$, what is $x$?',
                'Find $x$ if ${c}$.', 'What value of $x$ satisfies ${c}$?')
+# the same sentences with the formulas in plain text, no `$` (docs/detect.md, "Plain-text formulas"); used for a rendering with no
+# LaTeX
+LINEAR_WRAP_PLAIN = ('Solve {c}.', 'Solve for x: {c}.', 'Solve {c} for x.', 'If {c}, what is x?', 'Find x if {c}.',
+                     'What value of x satisfies {c}?')
 FORMAT = '\n\nPut the final answer in \\boxed{} at the end.'
 
 
@@ -184,7 +188,7 @@ class TrustedFormsAgreeWithSympy(unittest.TestCase):
 
     def test_linear_equation(self):
         rng = random.Random(SEED + 1)
-        failures, acts, seen = [], dict(true=0, false=0), 0
+        failures, acts, seen, plain = [], dict(true=0, false=0), 0, 0
         x = sympy.Symbol('x')
         while seen < N_LINEAR:
             lt, rt = _tree(rng, rng.randint(1, 3), x=True), _tree(rng, rng.randint(0, 2), x=True)
@@ -199,7 +203,8 @@ class TrustedFormsAgreeWithSympy(unittest.TestCase):
                 continue
             latex = rng.random() < 0.5
             c = f'{_render(lt, rng, latex, True)} = {_render(rt, rng, latex, True)}'
-            q = rng.choice(LINEAR_WRAP).format(c=c) + (FORMAT if rng.random() < 0.5 else '')
+            q = rng.choice(LINEAR_WRAP + (() if latex else LINEAR_WRAP_PLAIN)).format(c=c) + (FORMAT if rng.random() < 0.5 else '')
+            plain += '$' not in q
             seen += 1
             value = Fraction(int(sol[0].p), int(sol[0].q))
             right, wrong, nonc = self._candidates(value, rng)
@@ -209,6 +214,7 @@ class TrustedFormsAgreeWithSympy(unittest.TestCase):
         self.assertEqual(failures, [], f'{len(failures)} disagreements, first: {failures[:3]}')
         self.assertGreater(acts['true'], 0, 'the fuzzer reached no true act: it tests nothing')
         self.assertGreater(acts['false'], 0, 'the fuzzer reached no false act: it tests nothing')
+        self.assertGreater(plain, N_LINEAR // 8, 'too few plain-text questions: the plain spelling is not tested')
 
 
 def _untrusted(rng):
@@ -232,6 +238,15 @@ def _untrusted(rng):
         (f'Simplify ${a}x + {b}x$.', f'{a + b}x', f'{a + b + 1}x'),
         (f'What is $\\sqrt{{{4 * b}}}$ in simplest radical form?', f'2\\sqrt{{{b}}}', '3'),
         (f'How many integers from 1 to {a} are divisible by {k}?', str(a // k), str(a // k + 1)),
+        # the same untrusted forms written in plain text (docs/detect.md, "Plain-text formulas"): still untrusted
+        (f'What is {a}^{k} + {b}?', str(a ** k + b), str(a ** k + b + 1)),
+        (f'Solve x^2 = {a * a} for x.', str(a), str(a + 1)),
+        (f'Find the positive value of x such that {b}*x = {a * b}.', str(a), str(a + 1)),
+        (f'Simplify {a}*x + {b}*x.', f'{a + b}x', f'{a + b + 1}x'),
+        (f'Expand (x + {b})^2.', f'x^2 + {2 * b}x + {b * b}', f'x^2 + {b * b}'),
+        (f'Solve {b}*x + 1 = {b}*x + {a} for x.', '1', '2'),
+        (f'Solve {a}*x + {b}*y = {a + b} for x.', '1', '2'),
+        (f'Find all values of x such that x^2 = {a * a}.', f'{a}, -{a}', f'{a}, {a + 1}'),
     ]
     return out
 

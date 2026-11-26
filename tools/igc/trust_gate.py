@@ -43,7 +43,9 @@ The trusted forms and why each is complete
               mixed number, a decimal comma, a power tower, a chained `\\div`) cannot be written in it. The value is computed here with
               Fraction (a division by zero refuses) and must equal read_exact's value, or nothing acts.
 'linear equation' (the conditions route, one equation, one unknown):
-    question  question_body + grammar_prose give the prose with every formula as `@`; the prose is one of LINEAR_PROSE (fullmatch,
+    question  question_body + grammar_prose give the prose with every formula as `@` (a question written in plain text, with no `$`:
+              the gate's own _plain_prose, docs/detect.md "Plain-text formulas"; it refuses a space between two operands, and
+              grammar L refuses every other plain notation with two readings); the prose is one of LINEAR_PROSE (fullmatch,
               no restricting word, no format sentence, no definition, no second condition); the unknown asked (when named) is one
               letter; the condition is `L = L` in grammar L = grammar A plus one letter (not `e`, not `i`: constants in another
               reading) as an atom, and a NUM or a `\\frac` directly followed by the letter or by `(` (a coefficient), where such a
@@ -378,15 +380,81 @@ def _fixed_arithmetic(question):
     return mine
 
 
+_FORMAT_LINE = re.compile(r'(?i)^(?:please reason step by step,? and )?(?:give|put) (?:the|your) final answer'
+                          r'(?: as a single number)? (?:in|within) \\boxed\{\}(?: at the end)?\.?$')
+# the plain-text question's pieces (docs/detect.md, "Plain-text formulas"): a word (two or more letters or apostrophes, or an
+# apostrophe alone) is prose; a lone letter, a number (a decimal point only between digits) and an operator are formula pieces
+_PLAIN_PIECE = re.compile(r"(?P<word>[A-Za-z']{2,}|')|(?P<let>[A-Za-z])|(?P<num>[0-9]+(?:\.[0-9]+)?)|(?P<op>[-+*/^()=<>])"
+                          r"|(?P<sp> +)|(?P<other>.)", re.S)
+
+
+def _plain_prose(question):
+    """(prose with each plain-text formula as `@`, [formulas]) for a question written with no `$`, `\\`, brace, square bracket or
+    `@`; None when it is not one, or a space stands between two operands (`2 x`: a product without its sign). The gate's own reading,
+    written apart from candidate_check's: a formula is a maximal run of formula pieces with single spaces between them; a run that
+    is a bare number stays prose (no LINEAR_PROSE holds a digit, so it refuses)."""
+    text = str(question or '').strip(_WS)
+    if any(not (32 <= ord(c) < 127 or c in '\n\t\r') for c in text):
+        return None
+    lines = [ln.strip(' \t\r') for ln in text.split('\n')]
+    lines = [ln for ln in lines if ln]
+    while lines and _FORMAT_LINE.match(lines[-1]):
+        lines.pop()
+    if not lines or any(_FORMAT_LINE.match(ln) for ln in lines):
+        return None
+    body = re.sub(r'[ \t]+', ' ', ' '.join(lines))
+    if re.search(r'[$\\{}\[\]@]', body):
+        return None
+    pieces = [(m.lastgroup, m.group()) for m in _PLAIN_PIECE.finditer(body)]
+    formula = lambda k: pieces[k][0] in ('let', 'num', 'op')   # noqa: E731
+    prose, segs, k = [], [], 0
+    while k < len(pieces):
+        if not formula(k):
+            prose.append(pieces[k][1])
+            k += 1
+            continue
+        run = [k]
+        j = k + 1
+        while j < len(pieces):
+            if formula(j):
+                run.append(j)
+                j += 1
+            elif pieces[j][0] == 'sp' and j + 1 < len(pieces) and formula(j + 1):
+                left, right = pieces[j - 1], pieces[j + 1]
+                if (left[0] in ('let', 'num') or left[1] == ')') and (right[0] in ('let', 'num') or right[1] == '('):
+                    return None   # a space between two operands
+                j += 1
+            else:
+                break
+        text_run = ''.join(p[1] for p in pieces[k:j])
+        if any(pieces[i][1] in '+-' and pieces[i + 1][1] in '+-' for i in range(k, j - 1)):
+            return None   # two signs side by side: plus or minus written in ASCII (`+-`), or a dash (`--`)
+        if all(pieces[i][0] == 'num' for i in run) and len(run) == 1:
+            prose.append(text_run)   # a bare number: prose
+        else:
+            prose.append('@')
+            segs.append(text_run)
+        k = j
+    if not segs:
+        return None
+    p = re.sub(r' +', ' ', ''.join(prose)).strip(' ').lower()
+    return re.sub(r' ([.,?:])', r'\1', p), segs
+
+
 def _linear_equation(question):
-    """(letter, root) when the question is in the form 'linear equation', else None."""
+    """(letter, root) when the question is in the form 'linear equation', else None. A plain-text question (no `$`) is split by the
+    gate's own _plain_prose; a question with `$` formulas by candidate_check's grammar_prose, as before."""
     from tools.igc import candidate_check as cc
-    body = cc.question_body(str(question or '').strip(' \t\r\n'))
-    if body is None:
-        return None
-    p, segs = cc.grammar_prose(body)
-    if p is None:
-        return None
+    plain = _plain_prose(question)
+    if plain is not None:
+        p, segs = plain
+    else:
+        body = cc.question_body(str(question or '').strip(' \t\r\n'))
+        if body is None or not re.search(r'[$]|\\\(|\\\[', body):
+            return None   # a body with no `$` formula that the plain reading refused
+        p, segs = cc.grammar_prose(body)
+        if p is None:
+            return None
     for pat, roles in LINEAR_PROSE:
         if not re.fullmatch(pat, p) or len(segs) != len(roles):
             continue
