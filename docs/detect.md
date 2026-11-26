@@ -152,8 +152,8 @@ gate's `trust_gate`):
   A plain-text question in a trusted form is the same question as its `$` spelling, so it gets the same reading and the same acts; in
   an untrusted form it is read for the record and never acts. Route (a) already read plain arithmetic (its `body` was `$`-optional):
   only the refusals above are added there, so `What is 4 +- 1?` (answered 3 at once before: grammar A takes `+ -1`) and `What is
-  -2^2?` are no longer read in plain text. Inside `$` they are read as before; `$4 +- 1$` is still 'fixed arithmetic' to the gate
-  (an open item for the next review, not changed here).
+  -2^2?` are no longer read in plain text. Inside `$`, `-2^2` is read as before; two signs side by side are refused inside `$` too
+  since `5f069e2` (`$4 +- 1$` had been answered 3 at once; route (a) refuses it and the gate reads it as untrusted; ERRATA MR-50).
 - **Reach (I ran it, 2026-11-26, PC, no model).** Test bed 2 (`results/bed2/`): the 'linear equation' form reads 20 of the 20
   `linear_1d` rows in the dataset's own plain text (0 before); the gold passes `close` and `write` on all 20, gold + 1 passes
   `wrong_path` and `return` on all 20; the 20 fixed-arithmetic rows are unchanged (20 of 20 answered by route (a), all equal to
