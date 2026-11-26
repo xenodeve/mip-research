@@ -218,6 +218,9 @@ Shape cap and cover cap are not in these 48: shape cap ran on 3 rows (round 8), 
   written. At a line end that starts a re-check (`Wait`, `Hmm`, `Let me double-check`), `CROSS_METHOD_CONFIRMED` closes the thinking
   (tir4b.py:1354 `check_candidate_line`).
 - **So it needs `--execute`:** with no program run nothing can confirm a candidate.
+- **It passes the trust gate** (the developer's ruling, 2026-11-26): the close is an act, so it closes only when
+  `trust_gate.act_allowed('close', question, value)` licenses it (a trusted form and the value the answer); refused, the thinking
+  goes on and the event `trust gate refused` (by `candidate close`) counts it ([detect](detect.md), "Trusted forms").
 - **Replay:** stored 262k arms `inlineclose` and `ctrl` with the live rule: 0 closes, 0 regressions (no program ran in them)
   (mip-research#15, fixed in `4dc5e546`); `--candidate-close --execute` on the A100 rerun arms: 0 acts on cut, 0 on right
   (mip-research#19). **Not measured live.** **To use:** `--loop-close --candidate-close --execute` on an arm whose model writes

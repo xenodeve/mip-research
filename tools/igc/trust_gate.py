@@ -7,7 +7,7 @@ their completeness is argued below in a few lines. Every other form may still be
 record, but it can never
 
   - set `unique` (candidate_check.check turns it off),
-  - close the thinking (--verified-candidate-close, B),
+  - close the thinking (--verified-candidate-close, B; --candidate-close, by the ruling of 2026-11-26),
   - write a final answer (--system-route (b), --verified-close, --exact-answer: every write passes tir4b.Rollout.final_write_ok),
   - answer at once (--system-route (a)),
   - step back on a path proved false (--wrong-path, C) or send a final answer back (--system-route (c)).
@@ -110,6 +110,8 @@ ACT_KINDS = {
     'hand-off close': ('write',),                   # --hand-off: the model's restated value boxed, the answer ended (J1)
     'hand-off close exact': ('write',),             # --hand-off: software's exact value boxed, the answer ended (J1)
     'verified candidate close': ('close',),         # --verified-candidate-close (B): the thinking closed on a certified candidate
+    'candidate close': ('close',),                  # --candidate-close: the thinking closed on a candidate repeated across the
+                                                    # model's methods (the developer's ruling of 2026-11-26: it passes `close`)
     'answer returned': ('return',),                 # --system-route (c): a final answer proved false sent back with its fact
     'wrong path (check)': ('wrong_path',),          # --wrong-path (C): a path proved false, stepped back on
     'wrong path (fact)': ('wrong_path',),

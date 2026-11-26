@@ -2530,6 +2530,11 @@ class Rollout:
         line = text.rstrip('\n').rsplit('\n', 1)[-1].strip()
         dec = detect_candidate_line(self.tracker, line, text, at_token=self.model_tokens())
         if dec is not None and dec.should_close and dec.value is not None:
+            # the developer's ruling of 2026-11-26: a close of the thinking is an act, so --candidate-close passes the trust gate's
+            # `close` on this question and value; refused (an untrusted form, or the value not the answer), nothing closes and the
+            # refusal is an event `trust gate refused` by `candidate close` (Rollout.gate), so its count is visible
+            if not self.gate('close', 'candidate close', spelled(dec.value)):
+                return False
             self.inject(LOOP_CLOSE, 'candidate close')
             self.events[-1].update(value=spelled(dec.value), status=dec.status, methods=list(dec.methods_seen), signatures=dec.unique_signatures)
             self.phase = 'answer'
