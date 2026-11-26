@@ -23,7 +23,9 @@ What it does, in order:
    group, so every arm has it too): waits `grace_s` for the arms to write and exit, kills what is left, stops the server and the mux;
 7. writes OUT/concurrent.json: every arm's exit code, whether it was cut, its seconds, whether its report.json exists; the mux's counts.
 Exit status: 0 when every arm ended with report.json and exit 0, or was cut by its budget or by a signal to the stage; 1 when an arm
-failed by itself; 2 when the server did not start; 3 for a refused spec.
+failed by itself, or an arm's requests never reached its service through the mux, or the mux met a request it could not route or a
+hello that differs in the tokenizer's ids (`require_routed`, on by default: such an arm ran unrecorded and unsteered); 2 when the
+server did not start; 3 for a refused spec.
 """
 import json
 import os
@@ -185,6 +187,14 @@ def main(argv=None):
         srv_log.close()
         stats = mux.stats()
         mux.stop()
+        if procs and spec.get('require_routed', True):
+            # an arm whose requests never reached its service ran unrecorded and unsteered: a failure, not a result (a tag the mux
+            # does not know, a service that did not start); likewise any request the mux could not route
+            silent = [a['arm'] for a in spec['arms'] if not stats.get(f'{a["arm"]} opens')]
+            if silent or stats.get('unrouted opens') or stats.get('hello mismatch'):
+                rc_all = 1
+                print(f'run_concurrent: not routed: arms with no request at their service {silent}, unrouted opens '
+                      f'{stats.get("unrouted opens", 0)}, hello mismatch {stats.get("hello mismatch", 0)}', file=sys.stderr, flush=True)
         summary = dict(arms={a['arm']: dict(state.get(a['arm'], {}), out=a['out'], port=a['port'], budget_min=a.get('budget_min'))
                              for a in spec['arms']}, mux=stats, server=spec['server'], exit=rc_all)
         (out / 'concurrent.json').write_text(json.dumps(summary, indent=1, default=str), encoding='utf-8')

@@ -300,7 +300,7 @@ class Runner(unittest.TestCase):
             out.append(dict(arm=arm, port=p, out=str(o), budget_min=budgets[k], log=str(d / f'{arm}.log'), cmd=cmd))
         return dict(out=str(d), listen=listen, health=f'http://127.0.0.1:{port}/health', server=[sys.executable, str(d / 'srv.py'),
                     '--port', str(port)], server_env=dict(MIP_CHANNEL=f'127.0.0.1:{listen}'), server_log=str(d / 'srv.log'),
-                    grace_s=2, poll_s=0.2, arms=out)
+                    grace_s=2, poll_s=0.2, require_routed=False, arms=out)   # stub arms post nothing: no request to route
 
     def run_spec(self, spec):
         p = Path(spec['out']) / 'spec.json'
@@ -335,6 +335,13 @@ class Runner(unittest.TestCase):
             spec = self.spec(d, ['control', 'tool'], [None, None], [0.5, 0.5])
             spec['arms'][1]['cmd'] = [sys.executable, '-c', 'import sys; sys.exit(4)', '--out', spec['arms'][1]['out'],
                                       '--channel-port', str(spec['arms'][1]['port']), '--channel-tag', 'tool']
+            self.assertEqual(self.run_spec(spec), 1)
+
+    def test_an_arm_whose_requests_never_reach_its_service_fails(self):
+        """require_routed (the default): an arm that finished with no request through the mux ran unrecorded: a failure."""
+        with tempfile.TemporaryDirectory() as d:
+            spec = self.spec(d, ['control'], [None], [0.2])
+            spec['require_routed'] = True
             self.assertEqual(self.run_spec(spec), 1)
 
     def test_a_spec_that_shares_is_refused(self):

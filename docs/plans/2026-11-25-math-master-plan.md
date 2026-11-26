@@ -90,6 +90,9 @@ that is open is the backlog: the rows below, by section.
    `best-route` (+ `--system-route`) only if review round 5 finds no blocker. Bed 2's proposed stages `bx-*` (T24) go into the stage
    table as "proposed, awaiting the nine-item report", the cost per arm stated as an estimate. Reach: the report is the developer's
    gate for item 3.
+   **2026-11-27:** the plan and its nine-item report rewritten to the developer's decision (every arm at once on one llama-server through
+   the channel mux, a speed probe and a slot rule first, `so` in the core, bed 2's arms in `plan.json`, the A100 not this session): session
+   3 plan, sections 5 and 7.
 3. **Colab session 3** (one staged L4 session, not opened; files and bundle `C:\Users\top00\mip-work\l4-session3\`,
    `BUNDLE_COMMIT`): s0 setup, sx the pilot's smoke, p1-p5; options p6 (the convention as a system line: a labelled comparison arm, the last time, no hints), fb (the regated fork bank,
    the trade-off on right answers only), so (model-written code, the fence alone, last); bed 2's `bx-*` if the developer approves
@@ -100,6 +103,9 @@ that is open is the backlog: the rows below, by section.
    trust gate, T22); so p5 measures MIP's own judgment (the arbiter's order, written, never measured) on real model text, not
    uncoordinated mechanisms. Reach: the first records of the 4B's thinking on questions that need reasoning (on record: 20 answers on
    5 MATH questions of level 5); bed 2 gives the gated mechanisms questions they can act on (on MATH they reach 0, T24).
+   **2026-11-27, the concurrent plan:** stages s0, sx (the concurrent path on 2 rows), sp (speed probe at 8, 16, 32 slots), pc (every
+   arm at once), fb; `plan-core.json` (6 arms) 80-212 min, 3.1-8.2 CU; `plan.json` (12 arms) runs to its limit, about 262-279 min and
+   10.2-10.8 CU with every arm cut near half its rows at the middle numbers (finishing it: about 500 min, 19.4 CU); the developer chooses.
 4. **Read session 3 on the PC** (no model; session 3 plan, section 6): per point its best variant (p2, p3, p4 against p1); p5 against
    p1 per class, with right to wrong and every touch's value checked again; bed 2's arms against `b-control`; **p2's thinking for
    X12's reach** (how often the model restates the question in a form the readers read, and how many of those software could solve);
@@ -535,6 +541,8 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    2026-11-25 + ธรรมเนียม `think` + fence + `--verified-candidate-close` + `--wrong-path check`); `best-route` (+ `--system-route`)
    เฉพาะเมื่อการตรวจรอบ 5 ไม่พบ blocker ขั้นที่เสนอ `bx-*` ของ bed 2 (T24) เข้าตารางขั้นเป็น "เสนอ รอรายงานเก้าข้อ" พร้อมต้นทุนต่อ arm
    ที่ระบุว่าเป็นการประมาณ สิ่งที่ได้: รายงานคือเกณฑ์ของผู้พัฒนาสำหรับข้อ 3
+   **2026-11-27:** แผนและรายงานเก้าข้อเขียนใหม่ตามคำตัดสินของผู้พัฒนา (ทุก arm พร้อมกันบน llama-server ตัวเดียวผ่าน channel mux, วัดความเร็วและกฎของ
+   slot ก่อน, `so` อยู่ในแกน, arm ของ bed 2 อยู่ใน `plan.json`, ไม่ใช้ A100 ใน session นี้): แผน session 3 หมวด 5 และ 7
 3. **Colab session 3** (L4 หนึ่ง session แบบหลายขั้น ยังไม่เปิด; ไฟล์และ bundle `C:\Users\top00\mip-work\l4-session3\`,
    `BUNDLE_COMMIT`): s0 setup, sx smoke ของ pilot, p1-p5; ทางเลือก p6 (ธรรมเนียมเป็นบรรทัด system: arm เปรียบเทียบที่มีป้าย ครั้งสุดท้าย ไม่ใช้ hint), fb (fork bank ที่ผ่านประตูใหม่ วัดเพียง
    trade-off บนคำตอบถูก), so (โค้ดที่ model เขียน มีแต่ fence ท้ายสุด); `bx-*` ของ bed 2 ถ้าผู้พัฒนาอนุมัติ ต้นทุนบนตัวเลข L4 ที่วัดแล้ว
@@ -544,6 +552,9 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    เดียว (ประตูความไว้ใจ T22) p5 จึงวัดวิจารณญาณของ MIP เอง (ลำดับของ arbiter ที่เขียนไว้ ยังไม่เคยวัด) บนข้อความจริงของ model ไม่ใช่กลไก
    ที่ทำงานโดยไม่ประสานกัน สิ่งที่ได้: records แรกของช่วงคิดของ 4B บนโจทย์ที่ต้องให้เหตุผล (ในบันทึก: 20 คำตอบบน MATH 5 โจทย์ระดับ 5);
    bed 2 ให้โจทย์ที่กลไกใต้ประตูลงมือได้ (บน MATH ได้ 0, T24)
+   **2026-11-27 แผนแบบพร้อมกัน:** ขั้น s0, sx (เส้นทางแบบพร้อมกันบน 2 แถว), sp (วัดความเร็วที่ 8, 16, 32 slot), pc (ทุก arm พร้อมกัน), fb;
+   `plan-core.json` (6 arm) 80-212 นาที 3.1-8.2 CU; `plan.json` (12 arm) รันจนถึงขีดจำกัด ราว 262-279 นาที 10.2-10.8 CU โดยทุก arm ถูกตัดที่ราว
+   ครึ่งหนึ่งของแถวที่ตัวเลขกลาง (ให้จบ: ราว 500 นาที 19.4 CU); ผู้พัฒนาเลือก
 4. **อ่าน session 3 บน PC** (ไม่ใช้ model; แผน session 3 หมวด 6): แบบที่ดีที่สุดของแต่ละจุด (p2, p3, p4 เทียบ p1); p5 เทียบ p1 ต่อชั้น
    พร้อมถูกกลายเป็นผิดและตรวจค่าของทุกการแตะซ้ำ; arm ของ bed 2 เทียบ `b-control`; **ช่วงคิดของ p2 สำหรับ reach ของ X12** (model กล่าวโจทย์ซ้ำ
    ในรูปที่ตัวอ่านอ่านได้บ่อยเพียงใด และ software แก้ได้กี่ข้อในนั้น); และ reach ของ X2 (การตั้งโจทย์), X10 (การตั้งโจทย์ที่ software แก้ได้),
