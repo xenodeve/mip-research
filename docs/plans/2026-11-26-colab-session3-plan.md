@@ -11,6 +11,48 @@ open questions"). Nothing here has run: the session is the developer's to open. 
 `cuda-mathbackend`): what is built and checked on the PC (section 4, section 9), the stages with their budgets and the options apart
 (section 5), the nine-item report (section 7); the session's files are in `C:\Users\top00\mip-work\l4-session3\`. Thai mirror below.
 
+## 0. After the second review (2026-11-26, night): this section supersedes the router stages and the gates below
+
+A second outside review (G1-G14) found blockers on `1323e69` in the readers that decide software may write or certify an answer, and
+showed that four of the first review's fixes (R2, R7, R9, R12) held for the example, not the class. The fixes, the question grammar
+that now closes the acceptance by construction, and the mutation guard are in [`docs/detect.md`](../detect.md), "The question
+grammar". What changes in this session:
+
+- **`rt` and `rc` are dropped.** `rt` writes 96 answers at once and generates nothing: what it shows is software's own write, which
+  the PC computes with the real path (tir4b's `route_at_start`, both evaluators, the question's own text) and the exact scorer:
+  **48 of 48 frozen10 rows written, 48 right** (`results/token-channel/router-frozen10-pc.txt`, I ran it on this tree). The rest of
+  what the live stage would check (the box, the end of turn, the record, a server start) is the integration gate's `system-route` flag
+  set on the fake server, which runs on the PC. `rc` (the model alone on 15 of those rows) is **not** in the frozen10 records (they
+  hold arm CH only, the channel stack: 90 of 96 right by the rule, 905,169 tokens; checked: `f10_full` has `a`, `a2`, `a3`, all CH),
+  so its numbers do not exist; but it is the model alone on fixed computations, which the PC layer runs at no compute-unit cost from
+  about 2026-11-27, where the router's comparison belongs. Together they were 60 minutes of budget and up to 2.3 CU.
+- **`--system-route` (a) and (b) are not in a measured arm until a review round finds no blocker** (unless the developer rules
+  otherwise): two rounds in a row found blockers exactly where software writes. A third, outside review of the grammar comes first
+  (master plan, "an outside review before every session in which software can write an answer"; the brief's delta for it:
+  `C:\Users\top00\AppData\Local\Temp\mip-review-brief-round3-delta.md`).
+- **The fork bank was rebuilt on the fixed readers** (`scripts/pc/fork_bank_1126.py`, `results/token-channel/fork-bank-1126.json`):
+  B 21 -> 18 prefixes (16 questions; 6 from wrong answers, 12 from right ones), C 2 unchanged. Three of the old B prefixes no longer
+  hold a candidate the checker certifies the whole answer at that line (one, `30436 + 1042/1159`, is no longer a value written as one;
+  the others' first certified line moved). `fb`'s behaviour subset is now about 98,000 tokens (B treat 23,291 at one sample, C 4 x
+  18,718). The session's `forks.jsonl` is the rebuilt one (the old one kept as `forks-1323e69.jsonl`).
+- **Limits:** `plan.json` (every stage) 300 minutes, 11.7 CU as before (stage budgets sum to 305 minutes: the deadline still cuts the
+  last stage running); `plan-core.json` (s0, sx, p1-p4) 210 minutes, 8.2 CU.
+
+**Which reader each stage exercises live, and whether it can write an answer** (so no stage depends on a reader two reviews broke):
+
+| Stage | Readers exercised live | Can software write a final answer? |
+|---|---|---|
+| s0 setup | none (the build, the stamp check: `preflight_stamp.check`, which now refuses any skipped step) | no |
+| sx, p1 control | the record-only channel: stream detectors, unified detect, loop onset (read only), the Sandbox gate (records points; it reads `question_read.read_exact` and `enumeration_read` only to record) | no |
+| p2 convention, p5 convention as a system line | as p1, plus one fixed sentence (no value) | no |
+| p3 tool, p4 fence | as p1, plus the tool or fence path (model code on the VM; its output is the program's) | no: the model writes the answer; a value from the model's own program is "guided by software" |
+| fb fork behaviour (option) | none of the question readers live: B `treat` injects the close at a prefix cut on the PC; C injects the bank's fact lines | **yes, `write` only**: the bank's stored value on its 18 B prefixes; each value was checked when the bank was built (sympy against the gold, and the exact value of `question_read.read_exact`: two evaluators) and again now by the exact scorer: **18 of 18 right** (I ran it). These are fixed DeepMind computations already on record, checked by machine, not by hand |
+| so model code, fence alone (option, last) | as p1, plus `SandboxOpen` (an open now counts only when applied, G11's class) | no |
+
+No stage runs `--system-route`, `--verified-candidate-close` or `--wrong-path` live, so no stage reads a question with
+`candidate_check` or the second evaluator's question grammar during the session. The gates on the commit the bundle is built from
+are recorded at the end of this section once they have run.
+
 ## 1. What changed on the PC since the second session (built and tested here, 2026-11-26)
 
 The second L4 session's stage 2 was cut by the session's limit with 7 of 8 answers finished; its `report.json` and `signals.jsonl`
@@ -161,8 +203,8 @@ A wrong answer written by software stops the mechanism that wrote it.
 | p2 | pilot, convention | `ARMS=convention`: the same, `--write-convention think` | 35 min | as p1 | as p1 |
 | p3 | pilot, tool | `ARMS=tool`: the same, `--sandbox-available tool` (model code on the VM) | 35 min | as p1 | as p1 |
 | p4 | pilot, fence | `ARMS=fence`: the same, `--execute --sandbox-available fence` (model code on the VM) | 35 min | as p1 | as p1 |
-| rt | router | `smoke_l4.py` with `EXTRA=--system-route`: frozen10's 48 rows x 2 seeds = 96 answers, all written by software at once (section 4, item 4), none generated | 10 min | always | a value written by software that is wrong stops the router (read after the stage), not the session |
-| rc | router's control | `run_sandbox_available.sh CHANNEL=0 ARMS=control` on `rc.jsonl`: 15 rows x 1 seed, the model alone, 8 in flight | 50 min | always | - |
+| ~~rt~~ | ~~router~~ | **dropped (section 0)**: computed on the PC instead, 48 of 48 written, 48 right | - | - | - |
+| ~~rc~~ | ~~router's control~~ | **dropped (section 0)**: the model alone on fixed computations belongs to the PC layer | - | - | - |
 | p5 | option: convention as a system line | `ARMS=convsys`: 20 rows x 1 seed, `--write-convention system` (comparison arm) | 35 min | always | - |
 | fb | option: fork behaviour | `run_fork_bank_1126.sh MODE=behaviour`: B treat and write on 21 prefixes x 1; C base, check, fact, sentence on 2 prefixes x 1 | 40 min | always | - |
 | so | option: model-written code, the fence alone (last) | `CHANNEL=1 ARMS=open`: 20 rows x 1 seed, `--execute --sandbox-open force` | 35 min | - | - |
@@ -493,6 +535,43 @@ chosen by calculation", "How a test is run" (รายงาน 9 ข้อ), "E
 การเปิด session เป็นของผู้พัฒนา ฉบับสุดท้ายคืน 2026-11-26 (branch `cuda-mathbackend`): สิ่งที่สร้างและตรวจบน PC (หมวด 4 หมวด 9) ขั้นพร้อมงบและ
 ทางเลือกแยก (หมวด 5) รายงาน 9 ข้อ (หมวด 7); ไฟล์ของ session อยู่ใน `C:\Users\top00\mip-work\l4-session3\`
 
+## 0. หลังการตรวจรอบที่สอง (คืน 2026-11-26): หมวดนี้แทนที่ขั้น router และ gate ด้านล่าง
+
+การตรวจจากภายนอกรอบที่สอง (G1-G14) พบ blocker บน `1323e69` ในตัวอ่านที่ตัดสินว่า software เขียนหรือรับรองคำตอบได้ และแสดงว่าการแก้ของรอบแรก
+สี่ข้อ (R2, R7, R9, R12) แก้ตัวอย่าง ไม่ได้แก้ทั้งชั้น การแก้ grammar ของคำถามที่ปิดการยอมรับโดยโครงสร้าง และ mutation guard อยู่ใน
+[`docs/detect.md`](../detect.md) "The question grammar" สิ่งที่เปลี่ยนใน session นี้:
+
+- **ตัด `rt` และ `rc`** `rt` เขียน 96 คำตอบทันทีและไม่ generate อะไร: สิ่งที่มันแสดงคือการเขียนของ software เอง ซึ่ง PC คำนวณด้วยเส้นทางจริง
+  (`route_at_start` ของ tir4b ตัวประเมินทั้งสอง ข้อความของคำถามเอง) และ exact scorer: **เขียน 48 จาก 48 แถวของ frozen10 ถูก 48**
+  (`results/token-channel/router-frozen10-pc.txt` ผมรันเองบน tree นี้) ส่วนที่เหลือที่ขั้นสดจะตรวจ (กล่อง end of turn record การเริ่ม server)
+  คือ flag set `system-route` ของ integration gate บน fake server ซึ่งรันบน PC `rc` (model ล้วนบน 15 แถวนั้น) **ไม่มี** ใน records ของ frozen10
+  (มีแต่ arm CH คือ channel stack: ถูก 90 จาก 96 ตามกฎ 905,169 token; ตรวจแล้ว: `f10_full` มี `a` `a2` `a3` เป็น CH ทั้งหมด) ตัวเลขจึงไม่มีอยู่;
+  แต่มันคือ model ล้วนบนการคำนวณคงที่ ซึ่ง PC layer รันได้โดยไม่เสีย compute unit ตั้งแต่ราว 2026-11-27 การเทียบของ router อยู่ที่นั่น
+  รวมสองขั้นเป็นงบ 60 นาทีและสูงสุด 2.3 CU
+- **`--system-route` (a) และ (b) ไม่อยู่ใน arm ที่วัดจนกว่ารอบการตรวจจะไม่พบ blocker** (เว้นแต่ผู้พัฒนาตัดสินเป็นอื่น): สองรอบติดกันพบ blocker
+  ตรงที่ software เขียนพอดี การตรวจจากภายนอกรอบที่สามของ grammar มาก่อน (master plan "การตรวจจากภายนอกก่อนทุก session ที่ software
+  เขียนคำตอบได้"; ส่วนต่างของ brief: `C:\Users\top00\AppData\Local\Temp\mip-review-brief-round3-delta.md`)
+- **fork bank สร้างใหม่บนตัวอ่านที่แก้แล้ว** (`scripts/pc/fork_bank_1126.py`, `results/token-channel/fork-bank-1126.json`): B 21 -> 18 prefix
+  (16 คำถาม; 6 จากคำตอบผิด 12 จากคำตอบถูก) C 2 เท่าเดิม สาม prefix เดิมของ B ไม่มี candidate ที่ checker รับรองว่าเป็นคำตอบทั้งหมดที่บรรทัดนั้นแล้ว
+  (หนึ่งคือ `30436 + 1042/1159` ไม่ได้เขียนเป็นค่าแล้ว; อีกสองบรรทัดที่รับรองบรรทัดแรกย้ายไป) ชุดย่อยพฤติกรรมของ `fb` ตอนนี้ราว 98,000 token
+  (B treat 23,291 ที่ 1 sample, C 4 x 18,718) `forks.jsonl` ของ session คือฉบับสร้างใหม่ (ฉบับเก่าเก็บเป็น `forks-1323e69.jsonl`)
+- **ขีดจำกัด:** `plan.json` (ทุกขั้น) 300 นาที 11.7 CU เท่าเดิม (งบขั้นรวม 305 นาที: deadline ยังตัดขั้นสุดท้ายที่กำลังรัน); `plan-core.json`
+  (s0, sx, p1-p4) 210 นาที 8.2 CU
+
+**แต่ละขั้นใช้ตัวอ่านใดแบบสด และเขียนคำตอบได้หรือไม่** (ไม่มีขั้นใดพึ่งตัวอ่านที่การตรวจสองรอบทำพัง):
+
+| ขั้น | ตัวอ่านที่ใช้แบบสด | software เขียนคำตอบสุดท้ายได้หรือไม่ |
+|---|---|---|
+| s0 setup | ไม่มี (build ตรวจ stamp: `preflight_stamp.check` ซึ่งตอนนี้ปฏิเสธขั้นที่ข้ามทุกขั้น) | ไม่ |
+| sx, p1 control | channel แบบบันทึกอย่างเดียว: stream detectors, unified detect, loop onset (อ่านอย่างเดียว), Sandbox gate (บันทึกจุด; อ่าน `question_read.read_exact` และ `enumeration_read` เพื่อบันทึกเท่านั้น) | ไม่ |
+| p2 convention, p5 convention เป็น system line | เหมือน p1 บวกประโยคคงที่หนึ่งประโยค (ไม่มีค่า) | ไม่ |
+| p3 tool, p4 fence | เหมือน p1 บวกเส้นทาง tool หรือ fence (โค้ดของ model บน VM; ผลลัพธ์เป็นของโปรแกรม) | ไม่: model เขียนคำตอบ; ค่าจากโปรแกรมของ model เองคือ "guided by software" |
+| fb พฤติกรรม fork (ทางเลือก) | ไม่มีตัวอ่านคำถามแบบสด: B `treat` ใส่การปิดที่ prefix ที่ตัดบน PC; C ใส่บรรทัด fact ของ bank | **ได้ เฉพาะ `write`**: ค่าที่เก็บใน bank บน 18 prefix ของ B; ทุกค่าตรวจตอนสร้าง bank (sympy เทียบ gold และค่าแน่นอนของ `question_read.read_exact`: ตัวประเมินสองตัว) และตรวจอีกครั้งตอนนี้ด้วย exact scorer: **ถูก 18 จาก 18** (ผมรันเอง) เป็นการคำนวณคงที่ของ DeepMind ที่มีใน record แล้ว ตรวจด้วยเครื่อง ไม่ใช่ด้วยมือ |
+| so โค้ดของ model, fence อย่างเดียว (ทางเลือก สุดท้าย) | เหมือน p1 บวก `SandboxOpen` (การเปิดนับเมื่อถูกใช้จริงเท่านั้น ชั้นของ G11) | ไม่ |
+
+ไม่มีขั้นใดรัน `--system-route` `--verified-candidate-close` หรือ `--wrong-path` แบบสด ดังนั้นไม่มีขั้นใดอ่านคำถามด้วย `candidate_check`
+หรือ grammar คำถามของตัวประเมินที่สองระหว่าง session ผลของ gate บน commit ที่ใช้สร้าง bundle บันทึกท้ายหมวดนี้เมื่อรันแล้ว
+
 ## 1. สิ่งที่เปลี่ยนบน PC ตั้งแต่ session ที่สอง (สร้างและทดสอบที่นี่ 2026-11-26)
 
 ขั้น 2 ของ session L4 ที่สองถูกตัดด้วยขีดจำกัดของ session เมื่อจบ 7 จาก 8 คำตอบ `report.json` และ `signals.jsonl` หายไป คำตอบที่ 8
@@ -627,8 +706,8 @@ software เขียน แยกเป็น "ค่าของ model ที�
 | p2 | pilot, convention | `ARMS=convention`: เหมือนกัน `--write-convention think` | 35 นาที | เหมือน p1 | เหมือน p1 |
 | p3 | pilot, tool | `ARMS=tool`: เหมือนกัน `--sandbox-available tool` (โค้ดของ model บน VM) | 35 นาที | เหมือน p1 | เหมือน p1 |
 | p4 | pilot, fence | `ARMS=fence`: เหมือนกัน `--execute --sandbox-available fence` (โค้ดของ model บน VM) | 35 นาที | เหมือน p1 | เหมือน p1 |
-| rt | router | `smoke_l4.py` ด้วย `EXTRA=--system-route`: 48 แถวของ frozen10 x 2 seed = 96 คำตอบ software เขียนทันทีทั้งหมด (หมวด 4 ข้อ 4) ไม่ generate เลย | 10 นาที | เสมอ | ค่าที่ software เขียนผิดหยุด router (อ่านหลังขั้น) ไม่หยุด session |
-| rc | control ของ router | `run_sandbox_available.sh CHANNEL=0 ARMS=control` บน `rc.jsonl`: 15 แถว x 1 seed, model ล้วน, 8 คำตอบพร้อมกัน | 50 นาที | เสมอ | - |
+| ~~rt~~ | ~~router~~ | **ตัดออก (หมวด 0)**: คำนวณบน PC แทน เขียน 48 จาก 48 ถูก 48 | - | - | - |
+| ~~rc~~ | ~~control ของ router~~ | **ตัดออก (หมวด 0)**: model ล้วนบนการคำนวณคงที่อยู่ที่ PC layer | - | - | - |
 | p5 | ทางเลือก: ธรรมเนียมเป็นบรรทัด system | `ARMS=convsys`: 20 แถว x 1 seed, `--write-convention system` (arm เปรียบเทียบ) | 35 นาที | เสมอ | - |
 | fb | ทางเลือก: พฤติกรรมหลัง fork | `run_fork_bank_1126.sh MODE=behaviour`: B treat และ write บน 21 prefix x 1; C base, check, fact, sentence บน 2 prefix x 1 | 40 นาที | เสมอ | - |
 | so | ทางเลือก: โค้ดที่ model เขียน มีแต่ fence (สุดท้าย) | `CHANNEL=1 ARMS=open`: 20 แถว x 1 seed, `--execute --sandbox-open force` | 35 นาที | - | - |

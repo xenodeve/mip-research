@@ -96,6 +96,60 @@ status in the arm being run: [detection coverage plan](plans/2026-11-10-detectio
   (`results/exact-answer-r9/reader_check.py`, frozen9, fresh, eval, lb1, pc9-dev rows): 84 of 379 rows read (every `div_big`,
   `mixed_longer`, `mul_div_longer`, `simplify_surd` row; no word problem, contest or MATH row), **84 of 84 equal gold, 0 wrong**.
 
+## The question grammar: a question is read only when all of it is consumed (2026-11-26)
+
+Two outside reviews in a row (R1-R20, then G1-G14) found the readers that decide software may **write** an answer or **certify** one
+as the whole answer accepting a question by a bag of allowed words and by stripping what they did not understand (closing punctuation,
+prose outside `$...$`, a trailing clause). The acceptance is now closed by construction: on every write or certify path, a question is
+read only when a strict grammar consumes its WHOLE text. Nothing is stripped, skipped or ignored; a character no named part takes
+refuses the read. What is refused now that was read before: a `!` that ends an expression (`Can you calculate 5 + 3!?`), yes/no and
+count questions (`Is there a solution to $2x+3=7$?`, `the number of $x$ that satisfies ...`), anything after a named request (`...,
+then add 1`), LaTeX spacing anywhere in a formula (`2\,\frac12`), a number right after a bracket or a factorial (`(a)b`, `3!4`), any
+character outside ASCII and `× ÷ −` (a non-breaking space, a zero-width space, look-alikes), a formula ending in `;` or `:`, and `one`
+or any other word outside the phrases below.
+
+| Path | Module, function | The grammar (each part named; anything else refuses) |
+|---|---|---|
+| route (a), `--exact-answer`, `--verified-close`, the fixed route | `question_read.read_exact` (`read`, `raw_expression`) | the first line, then only answer-format lines (`FORMAT_LINE`); `[greeting] [head] body [tail] [= ?] [? or .]`; head: one phrase of `HEADS` (`what is`, `calculate`, `can you compute`, `tell me the value of`, ...); body: one expression of the tokens `_ETOK` (ASCII digits in valid groups, `+ - * / ^ ** ( ) [ ] { } × ÷ −`, `!` after a number or bracket and never last or twice, `\times \cdot \div \frac \sqrt \left \right`, `sqrt(`), or one `VERBAL` form; no two readings (`two_readings`) |
+| the second evaluator, value questions | `second_eval.read_question` | written apart (word tuples and a character set, no regular expression over phrases, no import): `_Q_PREFIXES` / `_Q_WHAT_PREFIXES` + expression (`_Q_CHARS`, `_Q_COMMANDS`) + `_Q_SUFFIXES` / `_Q_WHAT_ENDS` + terminator; `divide a by b`, `a W b` with W an infix word |
+| route (b), equations | `second_eval.confirm_question_equations` | the prose, each formula `@`, is one of `_Q_EQ_SENTENCES` (`Solve @ for @.`, `If @, what is @?`, `Find @ if @.`, ...): every one asks for THE value of one unknown; the unknown's `@` one letter, every other `@` an equation in it |
+| route (b), `--verified-candidate-close` (B), `--wrong-path` (C), `--system-route (c)` | `candidate_check.read_question` | `question_body` (ASCII and `× ÷ −` only; format lines only at the end), `grammar_prose` (each formula `@`, a final `.` or `,` moved out, no spacing, no `;` `:` at a formula's end), then ONE of `FORMS` and any of `FORMATS`, every `@` in its role: U the unknown asked (a letter or a tuple of letters), C a relation, E an expression, D a definition, V the vector asked |
+| the named operations | `candidate_check._read_named`, `enumeration_read.read` | whole-text forms: the remainder, the units digit, the digit sum, the inverse modulo m with at most one range sentence (`_INV_FORM`), the least positive integer; the enumerations' own forms on the whole text (no paragraph dropped, no mark stripped) |
+
+What each form asks is part of the grammar (`FORMS[kind]`): `fixed` (the value of a fixed expression), `value` (THE value of the
+unknown under the conditions), `all` (every solution), `pair` (an ordered tuple), `roots`, `identity` (with its verb), `vectors`.
+`how many`, `is there`, `true or false`, `which is larger`, `the sum of the roots`, `x + y` are in no form, so they are refused.
+
+**The whole answer (`unique`) is a proof, not a sample.** A candidate equal to the value is certified the whole answer only when it is
+written as a value (`_value_form`: an integer, a decimal, a reduced fraction, a surd in simplest radical form; and the form the format
+sentences ask: `a common fraction`, `simplest radical form`). An identity is certified only in the form its verb asks (`_asked_form`:
+expand, an expanded polynomial; simplify, that or one monomial; factor, a product over Z of factors irreducible over Q by a proof). A
+vector system is certified only when it is proved affine (it vanishes, less its linear part, on the grid {0..k}^n, k the times v is
+written: a degree bound) and of full rank by exact elimination.
+
+**What the two evaluators share:** the question's text and the value's text, and the specification both grammars were written from
+(AGENTS.md's rulings on what software may write). No code, no pattern, no list: `second_eval` imports only `math`, `re`, `decimal`,
+`fractions`. A fault in the specification itself would be common to both; the mutation guard below is the check against that.
+
+**The standing guard:** `tools/test_question_grammar_mutation.py`, 200 accepted questions per form (route (a), route (b), the named
+operations, expand), six mutants each (inserted, appended or substituted words, punctuation, LaTeX spacing, a second sentence or line,
+digits, operators, unicode look-alikes). Every mutant is refused, or its written or certified value equals the oracle's reading (an
+oracle written in the test: the template it generated around arithmetic it evaluates with Fraction and math.factorial, or sympy).
+On this tree (I ran it): route (a) 1,198 mutants, 1,124 refused, 74 written and equal to the oracle; route (b) 1,200, 1,191, 9; named
+1,200, 1,191, 9; expand 1,199, 1,184, 15; 0 failures. A larger run (1,500 questions and 12 mutants each per form, about 72,000
+mutants) also gave 0 failures after the fixes it led to (a product without its sign, unicode spaces, `;` in a formula, the named
+operations' slots).
+
+**Reach before and after** (`results/token-channel/route-reach-round2.txt`, `results/token-channel/candidate-reach.txt`): route (a)
+writes the same questions on every source as before (token-channel 16 of 25 questions, frozen10 48 of 48, stage3-forks 7 of 11, the
+L4 looks 6 of 6, census 1, held-out 1); the candidate checker reads the same questions on the census (10) and the held-out set (10);
+the held-out golds certified whole 6 -> 5 (`\frac 59` is not read as a value); on the stored answers, the lines refused as not
+asserted grew (a subject before the answer, a rejection after the box) and B's acts on wrong answers went 3 -> 2 (`30436 +
+1042/1159` is not a value). [^grammar-heldout]
+
+[^grammar-heldout]: The held-out set was read once on 2026-11-26 before this change, and its read questions were looked at while the
+grammar was written (its forms are standard English requests, but the set is no longer a fresh measure of the grammar's reach).
+
 ## Engine parser `parse_inline`
 
 The engine's reader works on token ids, not text, inside the decode loop.

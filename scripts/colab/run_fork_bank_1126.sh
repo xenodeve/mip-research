@@ -4,11 +4,11 @@
 # scripts/pc/fork_bank_1126.py, manifest results/token-channel/fork-bank-1126.json). Built, not run.
 # MODE=smoke: 1 prefix of each kind, 1 sample per arm (the act lands, records come back).
 # MODE=behaviour (Colab session 3's stage `fb`, a behaviour test, not a gain; docs/plans/2026-11-26-colab-session3-plan.md): B the
-#   arms treat and write on all 21 prefixes (17 questions), 1 sample, 8 in flight (what the model does after the close: answers with
+#   arms treat and write on every B prefix of the bank (the manifest's counts), 1 sample, 8 in flight (what the model does after the close: answers with
 #   its own verified value, re-opens the work, or loops; `write` generates nothing); C base, check, fact and sentence on the 2
 #   prefixes, 1 sample, 2 in flight per arm (does the false value come back, does the act draw re-checks or a loop). B's `base` (the
 #   gain's comparison, about half of the full bank's tokens) is left out.
-# MODE=full: B 21 prefixes x 4 samples x {base, treat, write}; C 2 prefixes x 6 samples x {base, check, fact, sentence} (the design
+# MODE=full: B every prefix x 4 samples x {base, treat, write}; C 2 prefixes x 6 samples x {base, check, fact, sentence} (the design
 #   doc's plan; about 1.23M tokens by the manifest's estimates).
 # Each kind's arms, samples and answers in flight per arm can be set apart: B_ARMS, B_SAMPLES, B_LIVE, C_ARMS, C_SAMPLES, C_LIVE. The
 # arms of one kind run at once; NP (the server's slots) is one for every answer in flight of the larger kind, and a spare (AGENTS.md,

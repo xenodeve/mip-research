@@ -19,7 +19,16 @@ reading): it is true only when it equals the value exactly, false only when the 
 (1) and (3) when true; for (2) when true and either a condition in one unknown is of degree 1 in it (one root), or the question asks
 for all solutions and the distinct values given are as many as the degree of a condition's squarefree numerator (every root is
 listed). A word that restricts the answer (positive, integer, smallest, ...) keeps true and false (a value that fails a stated
-condition fails the restricted question too) and turns `unique` off.
+condition fails the restricted question too) and turns `unique` off. Since the second review of 2026-11-26 (G4, G5) `unique` also
+needs the candidate written as a value in the form asked (_value_form, _values_in_form), an identity in the form its verb asks
+(_asked_form), and a vector system proved affine (_vector_rank_full).
+
+The question grammar (the second review of 2026-11-26, G2 G3 G6; docs/detect.md "The question grammar"): a question is read only
+when it is consumed whole: `question_body` (ASCII and `× ÷ −` only, the answer-format lines only at the end), `grammar_prose` (each
+formula `@`, a final `.` or `,` moved to the prose, no LaTeX spacing), then one of FORMS and any of FORMATS with every formula in
+its role (U the unknown asked, C a condition, E an expression, D a definition, V the vector asked); the named operations by their
+own whole-text forms (_read_named, _INV_FORM, enumeration_read). No word bag: a word, a mark or a form the grammar does not name
+refuses the read.
 
     read_question(question) -> QRead            (kind 'fixed' | 'conditions' | 'identity' | None with `why`)
     check(question, value_text, qread=None) -> Verdict(status, route, fact, reason, unique)
@@ -1354,7 +1363,7 @@ def _check_identity(qr, value_text):
 
 # ---- the form an identity asks (G4) --------------------------------------------------------------------------------------------------
 # expand:   an expanded polynomial: a sum of monomials with distinct exponents, each a coefficient (an integer or a reduced fraction,
-#           never 1 written) and powers of distinct letters; no bracket, no division by a letter
+#           never 0) and powers of distinct letters; no bracket, no division by a letter
 # simplify: as expand, or one monomial (a reduced fraction may hold powers of letters in its denominator: `\frac{3}{2x^2}`); a
 #           rational function that is not a polynomial has no one simplest form, so it is never certified
 # factor:   a product (or power) over the integers: an integer, then factors that are primitive polynomials with integer
