@@ -70,11 +70,22 @@ class Flag(unittest.TestCase):
                 tir4b.write_convention(args(write_convention=mode, system='Think carefully.'))
             self.assertIn('--system', str(e.exception))
 
-    def test_not_with_sandbox_available(self):
-        for mode in ('think', 'system'):
-            with self.subTest(mode=mode), self.assertRaises(SystemExit) as e:
-                tir4b.write_convention(args(write_convention=mode, sandbox_available='tool'))
-            self.assertIn('--sandbox-available', str(e.exception))
+    def test_system_not_with_sandbox_available(self):
+        """`system` and --sandbox-available both write the system turn: refused. `think` with it is the combined arm `best` of
+        session 3 (the developer's test plan, 2026-11-26): allowed, and the system turn is the availability's alone (before that
+        plan both modes were refused here, one change per arm)."""
+        with self.assertRaises(SystemExit) as e:
+            tir4b.write_convention(args(write_convention='system', sandbox_available='tool'))
+        self.assertIn('--sandbox-available', str(e.exception))
+        for mode in ('tool', 'fence'):
+            with self.subTest(mode=mode):
+                a = tir4b.write_convention(args(write_convention='think', sandbox_available=mode))
+                self.assertEqual(a.system, '')
+                a.execute, a.native_tool = True, False
+                for k in tir4b.AVAILABLE_REFUSED:
+                    setattr(a, k, None)
+                tir4b.sandbox_available(a)
+                self.assertEqual(a.system, tir4b.AVAILABLE_FENCE if mode == 'fence' else '')
 
     def test_think_needs_a_thinking(self):
         with self.assertRaises(SystemExit) as e:

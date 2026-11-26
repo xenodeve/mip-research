@@ -66,6 +66,21 @@ class Script(unittest.TestCase):
         self.assertIn('srv=/content/mip-work/bin-mip/llama-server', r.stdout)
         self.assertEqual({n for n in commands(r.stdout) if n.startswith('wrong_path')}, {'wrong_path_base', 'wrong_path_check'})
 
+    def test_a_kind_with_no_prefix_runs_no_arm(self):
+        """The round-4 regated bank holds B 6, C 0 (forks-gated-r4.jsonl): C runs no arm (fork_probe refuses a kind with no rows),
+        B keeps its arms, and the slots follow B alone."""
+        with tempfile.TemporaryDirectory() as d:
+            bank = Path(d) / 'forks.jsonl'
+            bank.write_text(''.join(json.dumps(dict(id=f'b{i}', fork_kind='verified_close')) + '\n' for i in range(6)),
+                            encoding='utf-8')
+            r = dry(MODE='behaviour', FORKS=bank.as_posix())
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn('C runs no arm', r.stderr)
+            self.assertEqual(set(commands(r.stdout)), {'verified_close_treat', 'verified_close_write'})
+            self.assertIn('np=9 flight=8', r.stdout)
+        r = dry(MODE='behaviour', FORKS='/content/not-here.jsonl')   # an unreadable bank changes nothing
+        self.assertEqual(len([n for n in commands(r.stdout) if n.startswith('wrong_path')]), 4)
+
     def test_unknown_mode_refused(self):
         self.assertEqual(dry(MODE='measure').returncode, 1)
 

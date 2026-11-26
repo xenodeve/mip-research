@@ -40,6 +40,14 @@ case "$MODE" in
 esac
 B_ARMS="${B_ARMS:-$dB_ARMS}"; B_SAMPLES="${B_SAMPLES:-$dB_S}"; B_LIVE="${B_LIVE:-$dB_L}"
 C_ARMS="${C_ARMS:-$dC_ARMS}"; C_SAMPLES="${C_SAMPLES:-$dC_S}"; C_LIVE="${C_LIVE:-$dC_L}"
+# A kind with no prefix in the bank runs no arm (the round-4 regated bank forks-gated-r4.jsonl holds B 6, C 0: fork_probe refuses a
+# kind with no rows, and `wait` with no pid would wait for the server). Read from the bank when it is readable here (on the VM, and
+# in a dry run given the local file); an unreadable bank changes nothing (the arms print as set).
+kind_rows() {
+  if [ -r "$FORKS" ]; then grep -c "\"fork_kind\": \"$1\"" "$FORKS" || true; else echo '?'; fi
+}
+if [ "$(kind_rows verified_close)" = 0 ]; then echo "no verified_close prefix in $FORKS: B runs no arm" >&2; B_ARMS=""; fi
+if [ "$(kind_rows wrong_path)" = 0 ]; then echo "no wrong_path prefix in $FORKS: C runs no arm" >&2; C_ARMS=""; fi
 
 gen_arms() {   # the arms of a kind that generate (`write` writes the verified value and generates nothing)
   local n=0
@@ -118,6 +126,7 @@ nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader
 run_arms() {   # kind samples live forks arm...
   local kind="$1" samples="$2" live="$3" forks="$4"
   shift 4
+  if [ "$#" -eq 0 ]; then echo "${kind}: no arm to run"; return 0; fi
   local pids=()
   for arm in "$@"; do
     probe_cmd "$kind" "$samples" "$live" "$arm" "$forks"

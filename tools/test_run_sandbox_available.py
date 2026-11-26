@@ -96,8 +96,15 @@ class Script(unittest.TestCase):
         spec.loader.exec_module(smoke)
         harness = {'--model', '--server', '--rows', '--out', '--samples', '--seed', '--live', '--ids', '--channel-port'}
         cmds = commands(dry(CHANNEL='1', ARMS=' '.join(a for a, _ in smoke.PILOT_ARMS)).stdout)
+        whole = dict(smoke.PILOT_NOT_ON_PC)
         for name, flags in smoke.pilot_flag_sets():
-            argv = cmds[name[len('pilot-'):]][1:]
+            arm = name[len('pilot-'):]
+            argv = cmds[arm][1:]
+            if arm in whole:   # best, best-route: the gate runs the arm less its fence (model code, VM only)
+                self.assertEqual(sorted(shlex.split(whole[arm])),
+                                 sorted([w for w in flags if w not in shlex.split(smoke.PILOT_RECORD_ONLY)]
+                                        + shlex.split(smoke.BEST_VM)), name)
+                flags = flags + shlex.split(smoke.BEST_VM)
             kept, k = [], 0
             while k < len(argv):
                 if argv[k] in harness:
@@ -107,7 +114,38 @@ class Script(unittest.TestCase):
                 k += 1
             self.assertEqual(sorted(kept), sorted(flags), name)
         self.assertEqual({a for a, _ in smoke.PILOT_ARMS} | {a for a, _ in smoke.PILOT_NOT_ON_PC},
-                         {'control', 'tool', 'fence', 'convention', 'convsys', 'open'})
+                         {'control', 'tool', 'fence', 'convention', 'convsys', 'open', 'best', 'best-route'})
+
+    def test_best_is_the_stack_and_each_points_best_variant(self):
+        """p5 (the developer's test plan, 2026-11-26): the stack (smoke_l4.STACK, its --channel --stream-detect from the record-only
+        set) + --write-convention think + --execute --sandbox-available fence + --verified-candidate-close + --wrong-path check;
+        best-route adds --system-route. Parsed by tir4b and passed through the refusals run() makes first. Refused without the
+        channel."""
+        import argparse
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('smoke_l4_b', SCRIPT.with_name('smoke_l4.py'))
+        smoke = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(smoke)
+        stack = [w for w in shlex.split(smoke.STACK) if w not in ('--channel', '--stream-detect')]
+        points = ['--write-convention', 'think', '--verified-candidate-close', '--wrong-path', 'check', '--execute',
+                  '--sandbox-available', 'fence']
+        cmds = commands(dry(CHANNEL='1', ARMS='best best-route').stdout)
+        for arm, extra in (('best', []), ('best-route', ['--system-route'])):
+            with self.subTest(arm=arm):
+                argv = cmds[arm]
+                want = RECORD_ONLY + stack + points + extra
+                self.assertEqual(argv[len(argv) - len(want):], want)
+                self.assertEqual(argv[argv.index('--live') + 1], '8')
+                a = self.parsed(argv)
+                ns = argparse.Namespace(**a)
+                tir4b.write_convention(ns)
+                tir4b.sandbox_available(ns)
+                tir4b.stream_flags(ns)
+                self.assertEqual((ns.write_convention, ns.sandbox_available, ns.wrong_path), ('think', 'fence', 'check'))
+                self.assertTrue(ns.verified_candidate_close and ns.execute and ns.inline_calc and ns.loop_close)
+                self.assertEqual(bool(ns.system_route), arm == 'best-route')
+                self.assertEqual(ns.system, tir4b.AVAILABLE_FENCE)
+        self.assertEqual(dry(CHANNEL='0', ARMS='best').returncode, 3)
 
     def test_unknown_arm_refused(self):
         r = dry(ARMS='control hinted')
