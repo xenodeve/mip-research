@@ -486,25 +486,22 @@ Run by this agent (no model; no Colab call of any kind; the stand-in tokenizer f
 ### 9a. The gates on the bundle's commit
 
 Recorded after they ran, in a docs-only commit after the bundle's commit. The bundle, its stamp and every check below are for
-**`1323e69e50cfd776da92afea82baa8234c1e809e`** (`C:\Users\top00\mip-work\l4-session3\BUNDLE_COMMIT`); this record's commit
-changes no file the session runs. Run by this agent:
-- **Unit suite** (`python -m unittest discover -s tools -p "test_*.py" -t .`): 1,734 tests; the 13 known failures only (missing
-  `transformers` / `safetensors`: the 8 `test_igc_*` modules that import them, the 3 training and matched-evaluate tests, the fork probe
-  CLI test, the matched-evaluate CLI test); nothing else fails (`unit-final.log`).
-- **Integration gate** (`--fresh`, the llama.cpp checkout at `1deefcca3` and the shim harness given): **passed**, 1,327 s, nothing
-  skipped (a1, a2 applies to `1deefcca3`, b0 104 tests, b1 9 tests, c8, 26 flag sets with `all-route` and the pilot's three,
-  determinism) (`gate.log`). Exercised by the stored answers: every flag but `--closed-equation`, `--factor-fact`, `--sandbox-gate`,
-  `--verified-candidate-close`, `--wrong-path` (four values) and `--write-convention system` (run only: these 3 stored answers give
-  them no act); `--system-route` exercised (3 acts). Not run on the PC (model code, VM only): the tool, fence and open arms. A first
-  run failed at a2 only because the llama.cpp checkout had lost its empty `refs/` folders (objects intact; restored; log kept as
-  `gate-try1-a2-broken-checkout.log`).
-- **The bundle** (`mkbundle.py`: `git archive 1323e69`, LF as stored, the patch's sha256 prefix `5d9fe2cc2d7f9abf`, no CR in it, no
-  `.env`, key or row file; `BUNDLE_COMMIT` and the stamp added): `session3_uploads.py` with every option exits 0; inside the unpacked
-  bundle, with no `.git`, smoke_l4's stamp check passes for the stack (`base`) and for the router's flags (`system-route`).
-- **Every stage dry-run** (`dryrun.py plan.json --commit 1323e69`): 11 stages, 0 failures (`dryrun.out`); the driver finds every upload
-  of `plan.json` and `plan-core.json`.
-- **The fork stage's pipeline** on the fake server (`scripts/pc/fork_bank_dry_run.py` on the session's `forks.jsonl`): every arm loads
-  its prefixes, applies its act at the cut and writes its records (`fork-dry.out`; it measures nothing).
+**`d7ada7aac4fc814e63e245376770287e18a02461`** (branch `cuda-mathbackend`; `C:\Users\top00\mip-work\l4-session3\BUNDLE_COMMIT`); this record's
+commit changes no file the session runs. The earlier record, for `1323e69`, is superseded (review round 2 changed the readers).
+- **Unit suite** (`python -m unittest discover -s tools -p "test_*.py" -t .`): 1,773 tests; the 13 known failures only (missing
+  `transformers` / `safetensors`); nothing else fails (`unit-round2.log`; run by the round-2 subagent, not by the master agent).
+- **Integration gate** (`--fresh`, the llama.cpp checkout at `1deefcca3` and the shim harness given; run by the master agent):
+  **passed**, 1,295 s, nothing skipped, 26 flag sets, determinism pass (`gate-4.log`). Two earlier attempts on this commit made no stamp:
+  `gate-2.log` (stopped by the harness for low memory after 23 steps passed, none failed) and `gate-3.log` (failed at a2 only: the
+  llama.cpp checkout had again lost its empty `.git/refs` folders, objects intact; restored; every other step passed). Run only (no act on
+  the stored answers): `--factor-fact`, `--sandbox-gate`, `--verified-candidate-close`, `--wrong-path` (four values) and
+  `--write-convention system`; `--system-route` exercised (3 acts). Not run on the PC (model code, VM only): the tool, fence and open arms.
+- **The bundle** (`python scripts/pc/make_bundle.py d7ada7aac4fc814e63e245376770287e18a02461 C:\Users\top00\mip-work\l4-session3\bundle.tar.gz`;
+  it refuses a short hash, the stamp comparison needs the full 40 characters): 8,806,655 bytes, 912 members + 2, 14 `results/` records
+  with the answers left out and named, `check_bundle: ok`. `session3_uploads.py --rows ... --bundle ... --fork-bank ...forks.jsonl` exits 0.
+- **Every stage dry-run** (`dryrun.py plan.json --commit d7ada7aac4fc814e63e245376770287e18a02461`, and `plan-core.json`): DRY RUN OK, 0 failures,
+  both.
+- **Compute units** (`colab usage`): 154.61, 0 active assignments; no VM was opened.
 
 What cannot be checked before the VM: the model's own text after any act; the setup on the VM (the build, the GGUF, the tokenizer);
 the server with `-c 524288 -np 9` on the L4 (the smoke `sx` starts it first); the tool, fence and open arms (model code runs only on
@@ -954,22 +951,21 @@ fork bank เต็ม (1.23M token session ของตัวเอง); ขั
 ### 9a. gate บน commit ของ bundle
 
 บันทึกหลังรัน ใน commit ที่มีแต่เอกสารหลัง commit ของ bundle bundle stamp และการตรวจทุกข้อด้านล่างเป็นของ
-**`1323e69e50cfd776da92afea82baa8234c1e809e`** (`C:\Users\top00\mip-work\l4-session3\BUNDLE_COMMIT`); commit ของบันทึกนี้ไม่เปลี่ยนไฟล์ใดที่
-session รัน รันโดย agent นี้:
-- **ชุด unit test** 1,734 การทดสอบ; เฉพาะ 13 ความล้มเหลวที่รู้อยู่ (ขาด `transformers` / `safetensors`) ไม่มีอื่นล้ม (`unit-final.log`)
-- **integration gate** (`--fresh` ให้ checkout ของ llama.cpp ที่ `1deefcca3` และ shim harness): **ผ่าน** 1,327 วินาที ไม่มีขั้นที่ข้าม (a1, a2
-  apply ได้กับ `1deefcca3`, b0 104 การทดสอบ, b1 9, c8, ชุด flag 26 ชุดรวม `all-route` และสามชุดของ pilot, ความซ้ำได้) (`gate.log`) คำตอบที่เก็บไว้
-  ทำให้ทุก flag ทำงานจริง ยกเว้น `--closed-equation`, `--factor-fact`, `--sandbox-gate`, `--verified-candidate-close`, `--wrong-path` (สี่ค่า)
-  และ `--write-convention system` (รันอย่างเดียว: 3 คำตอบนี้ไม่ให้จังหวะลงมือ); `--system-route` ทำงานจริง (3 ครั้ง) ไม่รันบน PC (โค้ดของ model,
-  VM เท่านั้น): arm tool, fence และ open การรันครั้งแรกล้มที่ a2 เท่านั้นเพราะ checkout ของ llama.cpp เสียโฟลเดอร์ `refs/` ที่ว่าง (object ครบ;
-  คืนแล้ว; log เก็บเป็น `gate-try1-a2-broken-checkout.log`)
-- **bundle** (`mkbundle.py`: `git archive 1323e69` LF ตามที่เก็บ sha256 ของ patch ขึ้นต้น `5d9fe2cc2d7f9abf` ไม่มี CR ไม่มี `.env` กุญแจ หรือไฟล์
-  แถว; เพิ่ม `BUNDLE_COMMIT` และ stamp): `session3_uploads.py` พร้อมทุกตัวเลือกออก 0; ภายใน bundle ที่แตกแล้วซึ่งไม่มี `.git` การตรวจ stamp ของ
-  smoke_l4 ผ่านทั้งสำหรับ stack (`base`) และ flag ของ router (`system-route`)
-- **ทุกขั้น dry-run** (`dryrun.py plan.json --commit 1323e69`): 11 ขั้น ล้ม 0 (`dryrun.out`); driver พบทุกไฟล์อัปโหลดของ `plan.json` และ
-  `plan-core.json`
-- **pipeline ของขั้น fork** บน fake server (`scripts/pc/fork_bank_dry_run.py` บน `forks.jsonl` ของ session): ทุก arm โหลด prefix ใส่การกระทำที่จุด
-  ตัด และเขียน records (`fork-dry.out`; ไม่ได้วัดอะไร)
+**`d7ada7aac4fc814e63e245376770287e18a02461`** (branch `cuda-mathbackend`; `C:\Users\top00\mip-work\l4-session3\BUNDLE_COMMIT`); commit ของ
+บันทึกนี้ไม่เปลี่ยนไฟล์ใดที่ session รัน บันทึกเก่าของ `1323e69` ถูกแทนที่แล้ว (การตรวจรอบที่สองเปลี่ยนตัวอ่าน)
+- **ชุด unit test** 1,773 การทดสอบ; เฉพาะ 13 ความล้มเหลวที่รู้อยู่ (ขาด `transformers` / `safetensors`) ไม่มีอื่นล้ม (`unit-round2.log`;
+  รันโดย subagent ของรอบที่สอง ไม่ใช่ master agent)
+- **integration gate** (`--fresh` ให้ checkout ของ llama.cpp ที่ `1deefcca3` และ shim harness; รันโดย master agent): **ผ่าน** 1,295 วินาที
+  ไม่มีขั้นที่ข้าม ชุด flag 26 ชุด determinism ผ่าน (`gate-4.log`) สองความพยายามก่อนหน้าบน commit นี้ไม่ได้ stamp: `gate-2.log` (harness หยุดเพราะ
+  หน่วยความจำต่ำ หลังผ่าน 23 ขั้น ไม่มีขั้นล้ม) และ `gate-3.log` (ล้มที่ a2 เท่านั้น: checkout ของ llama.cpp เสียโฟลเดอร์ `.git/refs` ที่ว่างอีกครั้ง
+  object ครบ; คืนแล้ว; ขั้นอื่นผ่านหมด) รันอย่างเดียว (คำตอบที่เก็บไว้ไม่ให้จังหวะลงมือ): `--factor-fact`, `--sandbox-gate`,
+  `--verified-candidate-close`, `--wrong-path` (สี่ค่า) และ `--write-convention system`; `--system-route` ทำงานจริง (3 ครั้ง) ไม่รันบน PC (โค้ดของ
+  model, VM เท่านั้น): arm tool, fence และ open
+- **bundle** (`python scripts/pc/make_bundle.py d7ada7aac4fc814e63e245376770287e18a02461 C:\Users\top00\mip-work\l4-session3\bundle.tar.gz`; ปฏิเสธ
+  hash สั้น การเทียบ stamp ต้องใช้ 40 ตัวอักษรเต็ม): 8,806,655 ไบต์ 912 ไฟล์ + 2 บันทึก `results/` 14 ชุดโดยไม่มีคำตอบ (ระบุชื่อไว้)
+  `check_bundle: ok` `session3_uploads.py --rows ... --bundle ... --fork-bank ...forks.jsonl` ออก 0
+- **ทุกขั้น dry-run** (`dryrun.py plan.json --commit d7ada7aac4fc814e63e245376770287e18a02461` และ `plan-core.json`): DRY RUN OK ล้ม 0 ทั้งสองแผน
+- **compute unit** (`colab usage`): 154.61 ไม่มี assignment ที่ทำงานอยู่ ไม่ได้เปิด VM
 
 สิ่งที่ตรวจไม่ได้ก่อน VM: ข้อความของ model เองหลังการกระทำใด ๆ; setup บน VM (build, GGUF, tokenizer); server ด้วย `-c 524288 -np 9` บน L4
 (smoke `sx` เริ่มมันก่อน); arm tool, fence และ open (โค้ดของ model รันบน VM ทิ้งได้เท่านั้น); C++ ของ shim กับ logits จริง; BPE ของ tokenizer
