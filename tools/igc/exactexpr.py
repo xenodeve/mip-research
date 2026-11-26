@@ -292,12 +292,18 @@ def _power(base, e):
         b = base.rational()
         if b is None:
             raise NotExact('a fractional power of a root')
+        if b < 0:
+            # `(-8)^{1/3}`: the real root -2, or the principal value e^{(1/3) Log(-8)} = 1 + i\sqrt{3} (the definition of z^w for a
+            # complex base); two standard readings (the third review of 2026-11-26, H5). The radical `\sqrt[3]{-8}` is not this: by
+            # its definition the radical of odd index is the real root, one reading (_root)
+            raise NotExact('a fractional power of a negative: the real root or the principal value')
         return _power(_root(base, q.denominator), Value.of(q.numerator))
     n = int(q)
     if abs(n) > MOST_POWER:
         raise NotExact('a power too large to be a step')
-    if base == ZERO and n < 0:
-        raise NotExact('0 to a negative power')
+    if base == ZERO and n <= 0:
+        # 0^0: 1 by the convention of algebra and combinatorics, undefined as a limit form (H5); 0 to a negative power: undefined
+        raise NotExact('0 to the power 0 or a negative power')
     b = base.rational()
     if b is not None and abs(b.numerator) > 1 and abs(n) * max(len(str(abs(b.numerator))), len(str(b.denominator))) > 60:
         raise NotExact('too large')
@@ -971,16 +977,21 @@ class _Eval:
             return self.ev(node[1], env, pi) * Value.of(Fraction(1, 100))
         if k == 'mod':
             m = _integer(self.ev(node[2], env, pi), 'an integer modulus')
-            if m == 0:
-                raise NotExact('mod 0')
+            if m < 1:
+                # `7 \pmod{-3}`: a modulus is a positive integer in number theory; for m < 0 the remainder is 1 (least non-negative)
+                # or -2 (floored division, the sign of the divisor): no reading is the notation's own (H5, 2026-11-26)
+                raise NotExact('a modulus that is not a positive integer')
             a = node[1]
             if a[0] == '^':   # a^b mod m: by squaring, however large b is
                 base = _integer(self.ev(a[1], env, pi))
                 e = _integer(self.ev(a[2], env, pi))
                 if e < 0 or e > 10 ** 18:
                     raise NotExact('a negative or huge exponent mod m')
-                return Value.of(pow(base, e, abs(m)))
-            return Value.of(_integer(self.ev(a, env, pi)) % abs(m))
+                if base == 0 and e == 0:
+                    raise NotExact('0 to the power 0')
+                return Value.of(pow(base, e, m))
+            # the least non-negative residue: for m > 0 the floored and the Euclidean remainder agree (`-7 mod 3` = 2)
+            return Value.of(_integer(self.ev(a, env, pi)) % m)
         if k == '^':
             ex = node[2]
             if self.is_e(node[1]) and isinstance(ex, tuple) and ex[0] == 'log' and ex[1] == 'e' and ex[2] is None:
@@ -1052,6 +1063,10 @@ class _Eval:
             a, b = _integer(self.ev(lo, env, pi)), _integer(self.ev(hi, env, pi))
             if b - a + 1 > MOST_RANGE:
                 raise NotExact('a range too long')
+            if b < a - 1:
+                # an upper end below the lower: empty (0 or 1, Iverson's convention) or the reversed range taken with the opposite sign
+                # (the convention that keeps sum_a^b + sum_{b+1}^c = sum_a^c); b = a - 1 is empty under both
+                raise NotExact('a range whose upper end is below its lower end')
             out = ZERO if op == 'sum' else ONE
             for j in range(a, b + 1):
                 v = self.ev(body, dict(env, **{var: Value.of(j)}), pi)
@@ -1131,6 +1146,8 @@ def _float_ev(node):
             return None if b == 0 else a / b
         if a < 0 and b != int(b):
             return None
+        if a == 0 and b <= 0:
+            return None   # 0^0 (two conventions) and 0 to a negative power (undefined), as _power
         return a ** b
     if k == 'neg':
         a = _float_ev(node[1])
@@ -1170,6 +1187,8 @@ def decimal_value(text, degrees=False, places=4, latex=True):
     None for anything else, and where the digits do not settle."""
     try:
         tree = _parse(text)
+        if _deg_outside(tree):
+            return None   # `30^\circ`: an angle, not a number (as evaluate)
         e = _Eval(degrees)
         value = e.ev(tree, {})
     except NotExact:
@@ -1205,6 +1224,10 @@ def evaluate(text, degrees=False, euler=False):
     `\\ln e^3` = 3, `e^{\\ln 5}` = 5; `\\mathrm{e}` and `\\exp` always are."""
     try:
         tree = _parse(text)
+        if _deg_outside(tree):
+            # `30^\circ`, `90^\circ - 30^\circ`: an angle is no number; 30 degrees is 30 with the unit or pi/6 without it, and a bare
+            # value is true under one reading only (H5, 2026-11-26). Inside a trig function's angle the sign is read (`\sin 30^\circ`)
+            return None
         e = _Eval(degrees, euler)
         value = e.ev(tree, {})
         if e.decimal and value.rational() is None and (e.decimal_root or value.has_pi()):
@@ -1562,7 +1585,10 @@ class _Approx:
             return _fexp(self.iv(exponent), w)
         q = self.rational(exponent)
         if q is not None and q.denominator == 1 and abs(q) <= 4096:
-            return _fpow(self.iv(base), int(q), w)   # the size of the result is bounded by _check
+            b = self.iv(base)
+            if q <= 0 and b[0] <= 0 <= b[1]:
+                raise NotExact('a base that may be 0 to the power 0 or a negative power')   # 0^0: two conventions (as _power)
+            return _fpow(b, int(q), w)   # the size of the result is bounded by _check
         if q is not None and q.denominator <= 64 and abs(q.numerator) <= 4096:
             b = self.iv(base)
             if b[0] <= 0:

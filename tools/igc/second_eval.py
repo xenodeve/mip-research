@@ -1218,6 +1218,14 @@ _Q_COMMANDS = (r'\times', r'\cdot', r'\div', r'\dfrac', r'\tfrac', r'\frac', r'\
 _Q_CHARS = frozenset('0123456789+-*/^()[]{}., ×÷−!')
 _Q_NUM = r'-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?'
 _Q_INFIX = (('divided by', '/'), ('times', '*'), ('multiplied by', '*'), ('plus', '+'), ('minus', '-'))
+
+
+def _q_verbal_no_comma(m):
+    """NotRead when a number of `a W b` has a comma: `1,234` is 1234 or 1.234 (a group separator or a decimal comma). A verbal form has
+    no notation check after it, so the comma is refused here, as the symbolic form's comma is refused by the check of two readings
+    (the third review of 2026-11-26, H11)."""
+    if any(',' in g for g in m.groups()):
+        raise NotRead('a number with a comma in a verbal form: a group separator or a decimal comma')
 _Q_MIXED = re.compile(r'[0-9][\s{]*\\[dt]?frac(?![A-Za-z])')
 _Q_NEG_FRAC_POW = re.compile(r'(?:^|[-+*/^(=]|\\times|\\cdot|\\div)\s*-\s*\\[dt]?frac\s*\{[^{}]*\}\s*\{[^{}]*\}\s*\^')
 _Q_WORD_LEFT = re.compile(r"([A-Za-z']+[:,]?) ")
@@ -1310,10 +1318,12 @@ def read_question(question):
         m = re.fullmatch(rf'({_Q_NUM}) by ({_Q_NUM})', s, flags=re.A | re.I)
         if not m:
             raise NotRead('`divide` without `a by b`')
+        _q_verbal_no_comma(m)
         return f'({m.group(1)})/({m.group(2)})'
     for word, op in _Q_INFIX:
         m = re.fullmatch(rf'({_Q_NUM}) {word} ({_Q_NUM})', s, flags=re.A | re.I)
         if m:
+            _q_verbal_no_comma(m)
             return f'({m.group(1)}){op}({m.group(2)})'
     m = re.fullmatch(r'\$\$([^$]+)\$\$|\$([^$]+)\$', s)
     expr = (m.group(1) or m.group(2)).strip(' ') if m else s

@@ -32,7 +32,7 @@ class Values(unittest.TestCase):
                     (r'\frac{6+2\sqrt{5}}{4}', r'\frac{3 + \sqrt{5}}{2}'), (r'308 \frac{3+\sqrt{5}}{2}', r'462 + 154\sqrt{5}'),
                     (r'\frac{1}{1+\sqrt{2}}', r'\sqrt{2} - 1'), (r'\frac{1}{\sqrt{2}+\sqrt{3}}', r'\sqrt{3} - \sqrt{2}'),
                     (r'(\sqrt{2}+\sqrt{3})^2', r'5 + 2\sqrt{6}'), (r'\frac{2+\sqrt{5}-1 - 2\sqrt{5}-2}{2}', r'-\frac{1 + \sqrt{5}}{2}'),
-                    (r'\sqrt[3]{27}', '3'), (r'8^{1/3}', '2'), (r'4^{-1/2}', '0.5'), (r'(-8)^{1/3}', '-2'), ('√2 \\cdot √8', '4'),
+                    (r'\sqrt[3]{27}', '3'), (r'8^{1/3}', '2'), (r'4^{-1/2}', '0.5'), (r'(-8)^{1/3}', None), ('√2 \\cdot √8', '4'),
                     (r'sqrt(12)', r'2\sqrt{3}'), (r'\lfloor \sqrt{50} \rfloor', '7'), (r'\lceil \sqrt{50} \rceil', '8'),
                     (r'|1 - \sqrt{2}|', r'\sqrt{2} - 1')])
 
@@ -45,7 +45,7 @@ class Values(unittest.TestCase):
                     (r'\sin \frac{\pi}{6}', '0.5'), (r'\cos(2\pi/3)', '-0.5'), (r'\tan 45^\circ', '1'),
                     (r'\sin 15^\circ', r'\frac{\sqrt{6} - \sqrt{2}}{4}'), (r'\sin^2 60^\circ', '0.75'), (r'\sin 30^\circ \cos 60^\circ', '0.25'),
                     (r'\cos 36^\circ', r'\frac{1 + \sqrt{5}}{4}'), (r'\sin 18^\circ', r'\frac{\sqrt{5} - 1}{4}'), (r'\cos 144^\circ', r'-\frac{1 + \sqrt{5}}{4}'),
-                    (r'\cos(-60^\circ)', '0.5'), ('sin(60°)', r'\frac{\sqrt{3}}{2}'), (r'180^\circ - 30^\circ', '150')])
+                    (r'\cos(-60^\circ)', '0.5'), ('sin(60°)', r'\frac{\sqrt{3}}{2}'), (r'180^\circ - 30^\circ', None)])   # a degree sign outside a trig function: refused (review round 3, H5)
 
     def test_trig_with_no_exact_value(self):
         # `\sin 30` has no unit (30 radians or 30 degrees); 18 degrees' cosine is a root of a root

@@ -181,24 +181,51 @@ def end_of_turn_id(tokenizer, eos=()):
     return next(iter(sorted(x for x in eos if isinstance(x, int))), None)
 
 
+def _template_tokens(text, names):
+    """The added tokens of `text` in order, read as a tokenizer splits added tokens out first: at each place the longest name that
+    starts there (so `</think>` is never also counted as a `think>` or a shorter name inside it)."""
+    names = sorted({t for t in names if t}, key=len, reverse=True)
+    out, i = [], 0
+    while i < len(text):
+        hit = next((t for t in names if text.startswith(t, i)), None)
+        if hit is None:
+            i += 1
+            continue
+        out.append(hit)
+        i += len(hit)
+    return out
+
+
 def think_close_id(tokenizer):
-    """The token that closes the thinking in this tokenizer's chat template (G14, finishing R19): the template's generation prompt
-    with the thinking turned off ends in an empty thinking (`<think>` then its close); the last special token there is the close.
-    Else the token the Qwen templates name (`</think>`), looked up in this tokenizer; None when neither is there."""
+    """The token that closes the thinking, read from this tokenizer's own chat template (G14, finishing R19; the third review of
+    2026-11-26, H10). The generation prompt is rendered twice, with the thinking turned off and turned on. A template with a thinking
+    switch writes an empty thinking when it is off (`<think>\\n\\n</think>`), so the off rendering holds an added token more often than
+    the on one; the close is the last such token in the off rendering. When the two renderings are the same, the template has no
+    thinking switch (it ignores the keyword, as a Llama-3 or a ChatML template without thinking does): None, and no name is looked up,
+    since a token named `</think>` in the vocabulary says nothing about what this template writes. When they differ and no added token
+    accounts for the difference: None. Only a tokenizer with no chat template to render (the call raises) falls back to the token the
+    Qwen templates name, `</think>`, looked up in this tokenizer; None when it is not there."""
+    def valid(i):
+        return i if isinstance(i, int) and not isinstance(i, bool) and i != getattr(tokenizer, 'unk_token_id', None) else None
+
+    msgs = [{'role': 'user', 'content': 'q'}]
     try:
-        text = tokenizer.apply_chat_template([{'role': 'user', 'content': 'q'}], tokenize=False, add_generation_prompt=True,
-                                             enable_thinking=False)
-        tail = text[text.rindex('q') + 1:]
-        found = [(tail.rfind(t), t) for t in (getattr(tokenizer, 'all_special_tokens', ()) or ()) + list(
-            getattr(tokenizer, 'added_tokens_encoder', {}) or {}) if t and t in tail]
-        if found:
-            i = tokenizer.convert_tokens_to_ids(max(found)[1])
-            if isinstance(i, int) and i != getattr(tokenizer, 'unk_token_id', None):
-                return i
-    except Exception:   # noqa: BLE001 - no chat template, or one without a thinking switch
-        pass
-    i = tokenizer.convert_tokens_to_ids('</think>')
-    return i if isinstance(i, int) and i != getattr(tokenizer, 'unk_token_id', None) else None
+        off = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+        on = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=True)
+    except Exception:   # noqa: BLE001 - no chat template to render: the name the Qwen templates use, if this tokenizer has it
+        return valid(tokenizer.convert_tokens_to_ids('</think>'))
+    if not isinstance(off, str) or not isinstance(on, str) or off == on:
+        return None   # no thinking switch in this template
+    names = list(getattr(tokenizer, 'all_special_tokens', ()) or ()) + list(getattr(tokenizer, 'added_tokens_encoder', {}) or {})
+    off_toks, on_toks = _template_tokens(off, names), _template_tokens(on, names)
+    extra = [t for t in set(off_toks) if off_toks.count(t) > on_toks.count(t)]
+    if not extra:
+        return None
+    last = max(extra, key=lambda t: max(j for j, x in enumerate(off_toks) if x == t))
+    try:
+        return valid(tokenizer.convert_tokens_to_ids(last))
+    except Exception:   # noqa: BLE001 - a name the tokenizer cannot look up
+        return None
 
 
 class Ids:

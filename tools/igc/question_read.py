@@ -38,7 +38,8 @@ from tools.igc.mathexpr import evaluate
 
 _A = re.A | re.I
 # a number as a question writes it: ASCII digits, or digits in valid three-digit groups (`1,234,567`), a decimal point after either.
-# A comma anywhere else (`3,14`: a decimal comma in much of the world) matches no pattern, so the question is not read (R3, 2026-11-26).
+# A comma anywhere else (`3,14`: a decimal comma in much of the world) matches no pattern, so the question is not read (R3, 2026-11-26);
+# a number in valid groups matches so that _verbal can refuse it (`1,234`: 1234 or 1.234; H11, 2026-11-26).
 NUM = r'(-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?)'
 LEAD = r'(?:what is|what\'s|calculate|compute|evaluate|work out|find|determine|give)(?: the value of)?'
 # (pattern, the expression it means); a and b are the first and second number as written
@@ -186,10 +187,16 @@ def _body_expression(body):
 
 
 def _verbal(body):
+    """The expression a VERBAL form means, or None. A number written with a comma (`1,234 times 2`) is not read: the comma is a group
+    separator or a decimal comma (`1,234` is 1234 or 1.234), the same two readings for which tools.igc.ambiguity refuses `1,234 * 2`
+    in the symbolic form, so the verbal form is refused exactly as the symbolic one (the third review of 2026-11-26, H11; R3 refused
+    the comma that is no three-digit group)."""
     for pattern, form in VERBAL:
         m = re.fullmatch(pattern, body, flags=_A)
         if m:
-            a, b = (x.replace(',', '') for x in m.groups())
+            if any(',' in x for x in m.groups()):
+                return None
+            a, b = m.groups()
             return form.format(a=a, b=b)
     return None
 

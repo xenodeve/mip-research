@@ -17,8 +17,10 @@ before the model writes a token. This reader reads a handful of forms from their
 Every reading. A range word with more than one reading gives one enumeration per reading, and the question is read only when every
 reading gives the same value (D19's method, master plan G6's gate): `up to B` is `< B` or `<= B`; `between A and B` has each end in or
 out (four readings) unless `inclusive` or `exclusive` is stated; `whole numbers` and `natural numbers` start at 0 or at 1; `from A to B`
-names its two ends (one reading, both in). A count over `integers` with no lower end is infinite: refused. Anything left in the
-question that is not a request word (a second sentence, a unit, another condition, a variable) refuses the reading.
+names its two ends (one reading, both in). A count over `integers` with no lower end is infinite: refused. A range stated from its
+larger end (`between 20 and 10`, `from 10 to 5`) is refused: the interval between them or nothing. A k-digit set with no sign word
+(`two-digit integers`) is the positive members or the signed set, each reading the whole set (the union of both signs), never a half.
+Anything left in the question that is not a request word (a second sentence, a unit, another condition, a variable) refuses the reading.
 
 Two computations that must agree. Each value is computed twice, by exhaustive enumeration inside a work budget (WORK items) and by the
 backend's operation or the closed form (divisor count from the factorization, `numbers.prime_pi`, `numbers.gcd` / `numbers.lcm`,
@@ -195,17 +197,22 @@ def _range_readings(text, lows):
     m = re.fullmatch(rf'between {INT} and {INT}(?:,? (inclusive|exclusive))?', text)
     if m:
         a, b, how = _int(m.group(1)), _int(m.group(2)), m.group(3)
+        if a > b:   # `between 20 and 10`: the interval [10, 20] or nothing; two readings (H3, 2026-11-26)
+            raise _Refuse('a range stated from its larger end')
         if how == 'inclusive':
             ends = [(a, b)]
         elif how == 'exclusive':
             ends = [(a + 1, b - 1)]
         else:
             ends = [(a + i, b - j) for i in (0, 1) for j in (0, 1)]
-        return [(max(lo, min(lows)) if lows else lo, hi) for lo, hi in ends]
+        # every lower end the noun allows (`natural numbers between 0 and 10 inclusive`: 0 in or out), never only the least
+        return sorted({(max(lo, low), hi) for lo, hi in ends for low in lows}) if lows else ends
     m = re.fullmatch(rf'from {INT} (?:to|through) {INT}(?:,? inclusive)?', text)
     if m:
         a, b = _int(m.group(1)), _int(m.group(2))
-        return [(max(a, min(lows)) if lows else a, b)]
+        if a > b:   # `from 10 to 5`: counted down (5..10) or empty; two readings (H3, 2026-11-26)
+            raise _Refuse('a range stated from its larger end')
+        return sorted({(max(a, low), b) for low in lows}) if lows else [(a, b)]
     raise _Refuse('no range read')
 
 
@@ -213,6 +220,37 @@ NOUNS = {'positive integers': [1], 'positive whole numbers': [1], 'whole numbers
          'nonnegative integers': [0], 'non-negative integers': [0], 'integers': None}
 # `numbers` alone is not read: no word says they are integers, and a count of real numbers in a range is infinite
 DIGITS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6}
+
+
+def _k_digit_readings(nd, noun):
+    """Every reading of `the nd-digit <noun>`: a list of readings, each a list of disjoint ranges whose counts add up (the third review
+    of 2026-11-26, H3). A reading is the WHOLE set the phrase may name, never a part of it: the signed reading of `two-digit integers` is
+    the union {-99..-10} U {10..99}, so its count is compared with the positive reading's, and the two differ whenever the count is not
+    0. (Comparing the negative half alone with the positive half agreed by symmetry and certified the positive count.)
+    - `positive integers` / `positive numbers`: the positive members, one reading; 0 is not positive, so a one-digit set is 1..9.
+    - `whole numbers` / `natural numbers`: no negative member; a one-digit set starts at 0 or at 1 (both conventions are in use).
+    - `integers` / `numbers` with no sign word: the positive members only (the common reading in counting problems) or the signed set
+      (an integer's digits do not count its sign); both readings.
+    A one-digit set reads 0 in or out (is 0 a one-digit number? both readings) wherever the noun allows 0."""
+    lo, hi = (10 ** (nd - 1) if nd > 1 else 1), 10 ** nd - 1
+    positive = [[(lo, hi)]]
+    if noun in ('positive integers', 'positive numbers'):
+        return positive
+    nonneg = positive + ([[(0, hi)]] if nd == 1 else [])
+    if noun in ('whole numbers', 'natural numbers'):
+        return nonneg
+    if noun in ('integers', 'numbers'):
+        return nonneg + [r + [(-hi, -lo)] for r in nonneg]
+    raise _Refuse(f'noun {noun}')
+
+
+def _k_digit_count(nd, noun, k, negate):
+    """(the one count every reading of the k-digit set gives, how many readings): each reading's ranges counted twice and added."""
+    pairs = []
+    for reading in _k_digit_readings(nd, noun):
+        got = [_count_div(lo, hi, k, negate) for lo, hi in reading]
+        pairs.append((sum(e for e, _ in got), sum(c for _, c in got)))
+    return _agree(pairs), len(pairs)
 
 
 # ---- the forms ---------------------------------------------------------------------------------------------------------------------
@@ -287,15 +325,10 @@ def _count(q):
                          rf'numbers|natural numbers) (?:are there )?(?:that |which )?{cond}', q)
         if m:
             nd = DIGITS[m.group(1)]
-            word, k = m.group(3), _int(m.group(4))
-            readings = [(10 ** (nd - 1) if nd > 1 else 1, 10 ** nd - 1)]
-            if nd == 1:
-                readings.append((0, 9))   # is 0 a one-digit number? both readings
-            if m.group(2) in ('numbers', 'integers'):
-                readings += [(-hi, -lo) for lo, hi in readings]   # negative k-digit integers: both readings
+            noun, word, k = m.group(2), m.group(3), _int(m.group(4))
             negate = word.startswith('not')
-            value = _agree([_count_div(lo, hi, k, negate) for lo, hi in readings])
-            return Enumeration('count divisible in a range', dict(range=f'{nd}-digit', k=k, negate=negate), value, len(readings),
+            value, n_readings = _k_digit_count(nd, noun, k, negate)
+            return Enumeration('count divisible in a range', dict(range=f'{nd}-digit', k=k, negate=negate), value, n_readings,
                                'floor(B/k) - floor((A-1)/k)')
         m = re.fullmatch(rf'how many (?:positive )?multiples of {INT} (?:are there )?(.+)', q)
         if not m:
