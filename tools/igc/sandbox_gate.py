@@ -528,12 +528,23 @@ class SandboxOpen(SandboxGate):
     def __init__(self, question='', encode=None, mode='bias'):
         super().__init__(question, encode=encode)
         self.mode, self.opens = mode, 0
+        self.pending_open = False   # G11's class: an open counts toward MAX_OPENS only when it is applied (the driver's cut)
+
+    def reset(self, stream):
+        if getattr(self, 'pending_open', False):
+            self.opens += 1
+            self.reader_counts['applied: open'] += 1
+        self.pending_open = False
+        super().reset(stream)
 
     def line(self, stream, start, i, text, new):
         n = len(self.points)
         super().line(stream, start, i, text, new)
         if not new:
             return None
+        if self.pending_open:   # a line ended and no cut came: the offer was declined or voided
+            self.reader_counts['offered, not applied: open'] += 1
+            self.pending_open = False
         for p in self.points[n:]:
             if p['output'] != 'block would pay':
                 continue
@@ -543,7 +554,7 @@ class SandboxOpen(SandboxGate):
             hand, cost = p.get('predicted_hand_tokens'), p.get('block_cost')
             if not hand or not cost or hand <= cost:
                 continue
-            self.opens += 1
+            self.pending_open = True
             info = dict(point=p['source'], predicted_hand_tokens=hand, block_cost=cost, line=text.strip()[:240], mode=self.mode)
             if self.mode == 'force':
                 steer = (FENCE, 'fence open', f'sandbox gate: {p["source"]}', FENCE.strip())

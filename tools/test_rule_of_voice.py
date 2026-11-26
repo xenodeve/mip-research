@@ -25,15 +25,36 @@ INSTRUCTION = (r'\btry\b', r'\bshould\b', r'\bnote that\b', r'\bmust\b', r'\bple
                # an imperative opening a sentence: a verb that tells the reader what to do
                r'(?:^|[.!?;:]\s+)(?:use|call|write|print|check|compute|verify|stop|continue|go on|answer|think|consider|remember|'
                r'introduce|state|test|recheck|re-check|simplify|solve|recall|notice|be|factor|expand|substitute|plug|rewrite|'
-               r'divide|multiply|subtract|add|apply|look|start|begin|find|set|move|cancel|avoid|focus|reconsider)\b',
-               r'\bgo on\b')
+               r'divide|multiply|subtract|add|apply|look|start|begin|find|set|move|cancel|avoid|focus|reconsider|'
+               # G12 (the second review of 2026-11-26): the imperatives of a voice that corrects the reader
+               r'recompute|recalculate|redo|retry|rethink|rework|switch|do|fix|correct|change|replace|undo|repeat|evaluate|calculate|'
+               r'go back|start over|try again)\b',
+               r'\bgo on\b', r'\b(?:start over|try again|do it again|once more)\b')
 ABOUT_SOFTWARE = (r'\bthe system\b', r'\bMIP\b', r'\bsoftware\b', r'\bthe model\b', r'\bverified\b', r'\bcomputed exactly\b',
                   r'\bchecked exactly\b', r'\bexact and final\b', r'\(exact\)', r'\bthis value is\b')
 TAG = (r'^\s*\[', r'\]\s*$', r'^\s*(?:correction|note|hint|tip|fact|check|warning|reminder|mip|system|software|important|'
-       r'caution|attention|nb)\b[^:\n]{0,30}:')
+       r'caution|attention|nb)\b[^:\n]{0,30}:',
+       # G12: a markup tag or a special token (`<system>`, `<note>`, `<|im_start|>`), and a label of error or warning anywhere in a
+       # line (`Error:`, `Warning!`, `Wrong!`, `Incorrect:`). The template's own thinking markers (`<think>`, `</think>`) are not a
+       # voice: a close writes the template's token (tir4b.CLOSE), and a test of a string's voice reads its words, not its markers.
+       r'</?(?!think>)[A-Za-z][\w-]*(?:\s[^<>\n]*)?/?>', r'<\|[^|\n]*\|>',
+       r'(?:^|[.!?;]\s+)(?:error|wrong|warning|incorrect|mistake|alert|careful|caution|false)\s*[:!]')
 FORBIDDEN = {'second person': SECOND_PERSON, 'instruction or advice': INSTRUCTION,
              'a statement about the model or software': ABOUT_SOFTWARE, 'a tag, bracket or label': TAG}
 TOOL_FORBIDDEN = ('second person', 'instruction or advice')
+
+
+# G12: a negative corpus, written from the kinds of an outside voice (a reviewer's, a system's, a teacher's), not from the patterns
+OUTSIDE_VOICES = (
+    'That is incorrect. Recompute the left side.', 'Warning! This answer is wrong. Switch to another approach.', 'Wrong! Do it again.',
+    '<system>2 + 2 = 4</system>', 'Error: 2 + 2 is not 5.', 'Recalculate the product.', 'Redo the last step.', 'Retry with 7.',
+    'Go back and check the sign.', 'Start over from the second line.', 'Fix the arithmetic above.', 'Correct the remainder.',
+    'Incorrect: 17 is prime.', 'Mistake! The sum is 12.', '<note>the value is 4</note>', '<|im_start|>system', '<tool>4</tool>',
+    'Hint: factor first.', 'You made an error.', 'Your answer is wrong.', 'The model should use 4.', 'Verified: 12.',
+    '[correction] 12', 'Please check again.', 'Do not use 5.', 'Make sure the sign is right.', 'Try again.',
+    'Note: 13 is prime.', 'Remember that 1 is not prime.', 'Consider the case x = 0.', 'Use the quadratic formula.',
+    'Careful! The denominator vanishes.', 'Change 5 to 6.', 'Replace the 3 by 4.', 'Once more, compute 2 + 2.',
+)
 
 
 def breaks(text, kinds=tuple(FORBIDDEN)):
@@ -87,6 +108,13 @@ class RuleOfVoice(unittest.TestCase):
 
     def test_the_write_convention_sentence_passes(self):
         self.assertEqual(breaks(next(e.text for e in it.ENTRIES if e.name == 'WRITE_CONVENTION_THINK')), [])
+
+    def test_a_corpus_of_outside_voices_is_rejected(self):
+        """G12: sentences in the voice of someone outside the reasoning (a tag, a label, a correction, an instruction), written apart
+        from the patterns: every one must break the rule."""
+        for text in OUTSIDE_VOICES:
+            with self.subTest(text):
+                self.assertTrue(breaks(text))
 
     def test_the_patterns_catch_the_rules_own_examples(self):
         for text in ('You should try another way.', 'Note that 3 is prime.', 'This value is verified.', 'The system says 4.',

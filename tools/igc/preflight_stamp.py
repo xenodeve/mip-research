@@ -3,7 +3,8 @@
 
 The stamp is a JSON file, by default `out/preflight-stamp.json` in the repository (git-ignored): the commit the preflight ran on,
 the sha256 of the arm's tir4b flag stack (the launcher's own list, so the two cannot drift), the time, and which steps were skipped.
-A launcher starts only when the stamp names its commit and its flag stack, and the tree was clean when the preflight ran. The
+A launcher starts only when the stamp names its commit and its flag stack, the tree was clean when the preflight ran, and no step
+was skipped (G13, the second review of 2026-11-26: a skipped step is not passed; a skipped "patch applies" step blocks the run). The
 integration gate (scripts/pc/integration_gate.py) runs several flag sets and records each one's sha256 in `flag_sets`; a launcher's
 flag stack passes when it is any one of them (the stamp's `flags_hash` is the first, the stack itself).
 
@@ -77,7 +78,15 @@ def check(path, commit, flags):
                            + ', '.join(x.get('name', '?') for x in sets) + ')')
         return False, 'the stamp is for another flag stack (FLAGS / EXTRA differ from the preflight\'s)'
     skipped = s.get('skipped') or []
+    if not isinstance(skipped, list):
+        return False, 'the stamp\'s list of skipped steps is unreadable'
+    if skipped:
+        # G13 (the second review of 2026-11-26; AGENTS.md "Evidence before mechanisms"): a step that was skipped is not passed, and a
+        # skipped "patch applies" step blocks the run. No skipped step reads as passed here: the stamp is refused, naming them
+        blocking = [x for x in skipped if str(x).startswith('a2') or 'patch applies' in str(x)]
+        return False, ('the preflight skipped ' + ', '.join(map(str, skipped)) + ': a skipped step is not passed'
+                       + ('; a skipped "patch applies" step blocks the run' if blocking else '')
+                       + ' (run the preflight again with every step: --llama-dir, --harness)')
     name = next((x.get('name') for x in sets if x.get('flags_hash') == flags_hash(flags)), None)
-    note = (f'preflight passed at {s.get("time")}' + (f' (flag set `{name}`)' if name else '')
-            + (f'; skipped on that PC: {", ".join(skipped)}' if skipped else ''))
+    note = f'preflight passed at {s.get("time")}' + (f' (flag set `{name}`)' if name else '') + '; no step skipped'
     return True, note

@@ -34,6 +34,20 @@ def push(st, text):
     return found
 
 
+def push_applying(st, text):
+    """As push, with every finding applied the way the driver applies one: a cut at once (the stream reopened on its own text), so the
+    reader's state is committed (G11 / R12: a reader's state changes only when its act is applied)."""
+    found = []
+    for t in TOK.encode(text):
+        got = st.push(t)
+        if got:
+            found += got
+            toks = list(st.tokens)
+            st.open(toks[:-1], floor=st.floor)   # the cut (a rebuild: the readers' reset commits the act) ...
+            st.open(toks, floor=st.floor)        # ... and the text as it stands again, as context (not new)
+    return found
+
+
 def context(st, text):
     st.open(st.tokens + TOK.encode(text), floor=st.floor)
 
@@ -123,7 +137,7 @@ class ClosedEquation(unittest.TestCase):
     def test_at_most_max_acts_an_answer(self):
         st = stream_of(rollout(question='Divide ' + ', '.join(str(35 + 5 * k) for k in range(MAX_ACTS + 3)) + ' by 5.'))
         text = ''.join(f'Take {35 + 5 * k}: {35 + 5 * k} / 5 = {8 + k + 1}\n' for k in range(MAX_ACTS + 3))
-        self.assertEqual(len(push(st, text)), MAX_ACTS)
+        self.assertEqual(len(push_applying(st, text)), MAX_ACTS)   # every act applied (G11: only an applied act counts)
         self.assertEqual(st.detectors[0].reader_counts["declined: the answer's acts are at the cap"], 3)
 
     def test_a_value_software_steered_is_never_stepped_back_on(self):
@@ -247,7 +261,7 @@ class TrackerFact(unittest.TestCase):
     def test_the_fact_is_offered_once_at_the_line_end_where_the_search_is_recognised(self):
         r = rollout(question='Is 10403 prime?', algorithm_track=True)
         st = stream_of(r, closed=False, track=True)
-        found = push(st, self.TRIAL + '10403 / 13 = 800.2\n')
+        found = push_applying(st, self.TRIAL + '10403 / 13 = 800.2\n')   # the fact applied when offered (G11)
         self.assertEqual(len(found), 1)
         f = found[0]
         self.assertEqual(f.detail['back'], 0)

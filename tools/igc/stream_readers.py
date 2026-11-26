@@ -75,6 +75,10 @@ class ClosedEquationReader(_Lines):
         self.rollout = rollout
         self.qints = integers_in((rollout.row or {}).get('question') or '')
         self.acted, self.n_acts = set(), 0   # kept across a cut: the guard against a loop of corrections
+        # G11 (R12's class, the second review of 2026-11-26): acted, n_acts and the ledger change only when an act is applied. A
+        # finding handed to the arbiter is `offered`; it is committed at the driver's cut (reset); a line that ends with the offer
+        # still waiting and no cut means the arbiter declined it or the driver voided it, and nothing was spent.
+        self.offered = None
         self.reader_counts = Counter()
 
     def reset(self, stream):
@@ -83,6 +87,18 @@ class ClosedEquationReader(_Lines):
         self.ledger.add(self.qints)
         self.n_events = 0
         self.before = ''
+        self._commit()
+
+    def _commit(self):
+        """The offered act was applied (a cut came): its state changes now."""
+        off, self.offered = getattr(self, 'offered', None), None
+        if off is None:
+            return
+        self.acted.add(off['key'])
+        self.n_acts += 1
+        if off.get('value') is not None:
+            self.ledger.add([off['value']])   # software steered it: established
+        self.reader_counts[f'applied: {off["what"]}'] += 1
 
     @property
     def known(self):
@@ -127,6 +143,9 @@ class ClosedEquationReader(_Lines):
 
     def line(self, stream, start, i, text, new):
         self._steered_values()
+        if new and self.offered is not None:   # a line ended and no cut came: declined by the arbiter or voided by the driver
+            self.reader_counts[f'offered, not applied: {self.offered["what"]}'] += 1
+            self.offered = None
         if new:
             from tools.igc.candidate_check import check_opener
             self.opener = check_opener(text) or getattr(self, 'opener', None)
@@ -185,9 +204,7 @@ class ClosedEquationReader(_Lines):
         # software knows the right number here: it steers it as before, under --wrong-path too (the developer, 2026-11-26: "where
         # software knows the right value, it steers that value as before; the line that names a path false is for where software
         # knows only that the value is false")
-        self.acted.add(key)
-        self.n_acts += 1
-        self.ledger.add([sb.value])   # software steers it: established
+        self.offered = dict(key=key, value=sb.value, what='step back')   # committed when the cut comes (G11)
         c['held'] += 1
         info = dict(line=text.strip()[:300], unit=v.unit.strip()[:200], form=v.form, basis=sb.basis, role=sb.num.role,
                     wrong=sb.num.text, right=sb.text, numbers={n.role: n.value for n in v.numbers}, reason=v.reason[:300])
@@ -226,8 +243,7 @@ class ClosedEquationReader(_Lines):
             if line is None:
                 c['declined: --wrong-path check, the line\'s sides not evaluated'] += 1
                 return None
-            self.acted.add(key)
-            self.n_acts += 1
+            self.offered = dict(key=key, what='wrong path (check)')
             c['held: wrong path (check)'] += 1
             info = dict(line=text.strip()[:300], unit=v.unit.strip()[:200], form=v.form, reason=v.reason[:300], wrong_path=wp,
                         check=line, opener=self.opener)
@@ -237,8 +253,7 @@ class ClosedEquationReader(_Lines):
         if fact is None:
             c['declined: --wrong-path, the line\'s two sides not evaluated'] += 1
             return None
-        self.acted.add(key)
-        self.n_acts += 1
+        self.offered = dict(key=key, what=f'wrong path ({wp})')
         c[f'held: wrong path ({wp})'] += 1
         info = dict(line=text.strip()[:300], unit=v.unit.strip()[:200], form=v.form, reason=v.reason[:300], wrong_path=wp, fact=fact)
         text_line = fact + ('\n' + WRONG_PATH_SENTENCE if wp == 'sentence' else '') + '\n'
@@ -290,7 +305,8 @@ class TrackerReader(_Lines):
 
     def __init__(self, rollout, offer=True):
         self.rollout, self.offer = rollout, offer
-        self.offered = set()   # kept across a cut: a fact once per N
+        self.offered = set()   # kept across a cut: a fact once per N (or declined for good: a divisor not prime, I9, --factor-fact)
+        self.pending = None   # G11: the N whose fact is handed to the arbiter; added to `offered` only when the cut comes
         self.unestablished = set()   # N counted once as not established
         self.reader_counts = Counter()
         self.tracker = None
@@ -300,6 +316,10 @@ class TrackerReader(_Lines):
         from tools.igc.algorithm_track import Tracker
         self.tracker = Tracker(question=(self.rollout.row or {}).get('question') or '')
         self.rollout.algo_tracker = self.tracker   # not `tracker`: the driver's --candidate-close tracker (CandidateAnswerTracker)
+        if getattr(self, 'pending', None) is not None:   # the fact was applied (a cut came): once per N from now on
+            self.offered.add(self.pending)
+            self.reader_counts['applied: tracker fact'] += 1
+            self.pending = None
 
     def prime(self, text):
         for ln in text.split('\n')[:-1]:
@@ -311,6 +331,9 @@ class TrackerReader(_Lines):
         if not new:
             return None
         c = self.reader_counts
+        if self.pending is not None:   # a line ended and no cut came: declined by the arbiter or voided by the driver
+            c['offered, not applied: tracker fact'] += 1
+            self.pending = None
         c['read'] += 1
         for a in self.tracker.active_all():
             if id(a) not in seen:
@@ -331,20 +354,23 @@ class TrackerReader(_Lines):
                     self.unestablished.add(a.n)
                     c['declined: N not established (distinct N)'] += 1
                 continue
-            self.offered.add(a.n)
             if not all(_prime(d) for d in a.divisors):
+                self.offered.add(a.n)
                 # trial division looks for a factor by dividing by primes in increasing order; three divisors of one N that are
                 # not all prime are another computation (a fraction reduced, a product taken apart: `2160 = 10 x 216`, `405 / 90`)
                 c['declined: a divisor tried is not prime (no search by primes)'] += 1
                 continue
             if a.n in getattr(self.rollout, 'factored_nums', ()):
+                self.offered.add(a.n)
                 c['declined: --factor-fact gave this N'] += 1
                 continue
             if getattr(self.rollout.arm, 'two_evaluators', None):
                 from tools.igc.second_eval import guard
                 if not guard(self.rollout, 'tracker fact', a.fact, None, how='equation'):
+                    self.offered.add(a.n)
                     c['declined: two evaluators (I9)'] += 1
                     continue
+            self.pending = a.n
             c['held'] += 1
             info = dict(n=a.n, fact=a.fact, divisors=list(a.divisors), smallest=a.smallest, line=text.strip()[:300])
             return Finding(self.name, i, 'step back', dict(back=0, steer=(a.fact + '\n', 'tracker fact', str(a.n), a.fact),
