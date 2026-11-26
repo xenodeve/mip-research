@@ -41,6 +41,14 @@ What the second review of 2026-11-26 found (G7): a stop that fails once left the
 shows no active assignment (STOP_TRIES, STOP_BACKOFF_S apart); if it never does, the run exits 4 and its last line says so, with the
 commands to run by hand. Every upload and the launch exec are bounded by the time left before the stop, as the downloads were (R17).
 
+What the third review of 2026-11-26 found (H9): `usage` counts the account's assignments, so "no active assignment" fails on a clean
+stop whenever another VM of the account is up (465 s of retries, then exit 4). The stop now confirms the driver's OWN VM: the session
+name the driver passes to `colab new -s` is its id; `colab sessions` ("List all active sessions") is read after `new` and, when it
+names that session, the stop is confirmed when the listing no longer does; when it never named it (or the client has no listing), the
+stop is confirmed when the `stop` call answered and `usage`'s assignments are back to the count seen before `new` (the baseline). An
+account with no assignment at all confirms the stop in every case. `t_stop` is the time of the confirmation (the units are counted to
+it); `t_stop_asked` is when the first stop was asked.
+
 Never uploads a .env, a key or a credential file (refused by name, as the VM side's pack does); never pushes anything anywhere else.
 """
 import json
@@ -140,6 +148,13 @@ class ColabCLI:
     def stop(self):
         return self._run(['stop', '-s', self.session], 120) is not None
 
+    def sessions(self):
+        """The words of `colab sessions` ("List all active sessions"), as a set; None when the call failed. The driver asks only
+        whether its own session name is among them (SessionDriver.own_listed), and trusts the listing only after it was seen to name
+        the session `new` opened."""
+        out = self._run(['sessions'], 60)
+        return None if out is None else set(re.findall(r'[A-Za-z0-9_.:-]+', out))
+
 
 class SessionDriver:
     def __init__(self, plan, cli, sleep=time.sleep, clock=time.time, log=print):
@@ -152,7 +167,9 @@ class SessionDriver:
         self.partial_tokens = set()
         self.end = None
         self.stop_by = None   # R17: the VM is stopped by the deadline plus MARGIN_MIN, whatever the pulls do (units before records)
-        self.t_new = self.t_stop = None
+        self.t_new = self.t_stop = self.t_stop_asked = None
+        self.baseline_active = None   # H9: the account's assignments before `new` (another VM of the account counts there)
+        self.listing_names_own = False   # H9: `colab sessions` was seen to name this driver's session after `new`
         self.rate = None
         self.unknown = 0
         self.launched = False
@@ -189,21 +206,58 @@ class SessionDriver:
         self.log(f'refused the upload of {local}: {max(0, left):.0f} s left before the stop')
         return False
 
+    def own_listed(self):
+        """True / False: whether `colab sessions` names this driver's session; None when the client has no listing or it failed."""
+        fn = getattr(self.cli, 'sessions', None)
+        if fn is None:
+            return None
+        names = fn()
+        if names is None:
+            return None
+        return getattr(self.cli, 'session', None) in names
+
+    def learn_own(self):
+        """After `new`: whether the account's listing names the session just opened (then the stop is confirmed by its absence)."""
+        self.listing_names_own = self.own_listed() is True
+        self.log(f'own session {getattr(self.cli, "session", None)!r} '
+                 + ('named by `colab sessions`: its stop is confirmed when the listing no longer names it' if self.listing_names_own else
+                    'not identified by a listing: its stop is confirmed by the stop call and the assignments back to '
+                    f'{self.baseline_active}'))
+
+    def _gone(self, ok, u):
+        """H9: whether this driver's own VM is gone, after a stop call that answered (ok) and the usage u read after it."""
+        active = (u or {}).get('active')
+        if active is None:
+            return False                      # usage unknown: an error is never read as a state
+        if active == 0:
+            return True                       # no assignment on the account at all
+        base = self.baseline_active or 0      # unknown before `new`: as strict as no other VM
+        if active > base:
+            self.log(f'assignments {active:.0f} > {base:.0f} before `new`: this VM, or one opened since by someone else')
+            return False
+        if self.listing_names_own:
+            listed = self.own_listed()
+            return listed is False            # None (no answer) is unknown, not gone
+        return bool(ok)
+
     def stop_confirmed(self):
-        """G7: cli.stop(), then `colab usage`; done when usage shows no active assignment, else tried again (STOP_BACKOFF_S apart),
-        at most STOP_TRIES times. (True, usage) when confirmed; (False, the last usage) when every try failed."""
+        """G7 and H9: cli.stop(), then `colab usage`; done when this driver's own VM is gone (_gone), else tried again
+        (STOP_BACKOFF_S apart), at most STOP_TRIES times. (True, usage) when confirmed; (False, the last usage) when every try failed.
+        t_stop is the time of the confirmation (of the last try when none confirmed); t_stop_asked the time of the first try."""
         u = None
-        self.t_stop = self.clock()   # the stop is issued now (R17 holds it to the deadline); the tries after confirm it
+        self.t_stop_asked = self.clock()
         for k in range(1, STOP_TRIES + 1):
             ok = self.cli.stop()
             u = self.cli.usage()
-            if (u or {}).get('active') == 0:
+            if self._gone(ok, u):
+                self.t_stop = self.clock()
                 if k > 1:
                     self.log(f'stop confirmed on try {k}')
                 return True, u
             self.log(f'stop try {k} of {STOP_TRIES}: stop {"answered" if ok else "failed"}, usage {u}: not confirmed')
             if k < STOP_TRIES:
                 self.sleep(STOP_BACKOFF_S[min(k - 1, len(STOP_BACKOFF_S) - 1)])
+        self.t_stop = self.clock()   # not confirmed: the VM may still run, so the minutes to here are a lower bound
         return False, u
 
     def _exec(self, path, env=None):
@@ -280,12 +334,14 @@ class SessionDriver:
         before = self.cli.usage()
         self.log(f'usage before: {before}')
         self.balance_before = (before or {}).get('balance')
+        self.baseline_active = (before or {}).get('active')
         total = float(self.plan.get('new_wait_total_s', NEW_WAIT_TOTAL_S))
         t0, k = self.clock(), 0
         while True:
             k += 1
             if self.cli.new(self.plan.get('gpu', 'L4')):
                 self.t_new = self.clock()
+                self.learn_own()
                 return True
             self.cli.stop()   # nothing to stop when no VM was assigned; harmless
             left = total - (self.clock() - t0)
@@ -402,7 +458,8 @@ class SessionDriver:
             if not stopped:
                 self.stop_failed = True
                 self.log(f'STOP NOT CONFIRMED after {STOP_TRIES} tries: the VM may still be running and spending units. Run by hand now: '
-                         f'colab stop -s {getattr(self.cli, "session", "<session>")} ; colab usage   (until assignments: 0)')
+                         f'colab stop -s {getattr(self.cli, "session", "<session>")} ; colab sessions ; colab usage   (until the session is not '
+                         f'listed and the assignments are back to {self.baseline_active})')
         return rc
 
     def cut_at_deadline(self):

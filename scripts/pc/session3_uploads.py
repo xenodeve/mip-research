@@ -7,8 +7,9 @@ docs/plans/2026-11-26-colab-session3-plan.md, section 4 item 6. Checked:
 - the rows folder's `pilot.jsonl` (20 MATH-500 development rows; their text stays outside the repository) and `smoke.jsonl`, which
   must be the first SMOKE_ROWS rows of `pilot.jsonl`, byte for byte (`--make-smoke` writes it from `pilot.jsonl` first);
 - with `--bundle`: the bundle is a gzip tar holding `out/preflight-stamp.json` and `BUNDLE_COMMIT` (what smoke_l4's preflight check
-  and the stage scripts read on the VM), and nothing it must not carry (G7: no secret, key or credential file by name or content, no
-  row file with answers, a patch with no CR);
+  and the stage scripts read on the VM), only members on the allow-list (H7: what the VM runs; ALLOW_EXACT, ALLOW_TREES) under paths
+  that normalise cleanly and once each, and nothing it must not carry (G7: no secret, key or credential file by name or content, no
+  row file with answers at any depth, a patch with no CR);
 - with `--router-rows`: the router stage's rows (frozen10's ROUTER_ROWS DeepMind rows, development rows since frozen10 was read), each
   with id, question and answer, no id twice;
 - with `--rc-rows`: the router's control rows, which must be rc_rows(router rows) line for line (`--make-rc` writes them first): the
@@ -21,6 +22,7 @@ Reads files only; never opens a VM, never uploads.
 """
 import argparse
 import json
+import posixpath
 import re
 import sys
 import tarfile
@@ -83,47 +85,126 @@ ANSWER_KEYS = ('answer', 'gold', 'solution')
 PATCH = 'third_party/llama.cpp/mip-channel.patch'
 
 
+# H7 (the third review of 2026-11-26): a deny-list misses what it did not foresee, so the bundle holds only what the VM runs, an
+# ALLOW-LIST read from Colab session 3's plan (l4-session3/mkplan.py, stage0.py) and the scripts its stages start:
+# - tools/: the Python the VM imports (tir4b, fork_probe, the readers, the MathBackend) and the rule texts tir4b reads
+#   (tools/igc/rules/*.txt);
+# - serve/: the sandbox tir4b imports for the fence and tool arms (serve.sandbox.exec_bridge, serve.reasoning_tool);
+# - scripts/: the Python (scripts/colab/smoke_l4.py, vm_stages.py and the helpers beside them) and scripts/colab/*.sh, the stage
+#   runners (setup_l4.sh, run_sandbox_available.sh, run_fork_bank_1126.sh);
+# - the patch setup_l4.sh applies (MIP_PATCH), BUNDLE_COMMIT and the preflight stamp smoke_l4's preflight_gate reads;
+# - nothing from results/, docs/, cuda/ (the Windows DLL's source), build-mathbackend/ or the rest of third_party/.
+# A caller may name more exact paths (`extra`: the row files it ships, say); they pass the same checks, answers included.
+ALLOW_EXACT = (PATCH, 'BUNDLE_COMMIT', 'out/preflight-stamp.json')
+ALLOW_TREES = (('tools/', ('.py', '.txt')), ('serve/', ('.py',)), ('scripts/', ('.py',)), ('scripts/colab/', ('.sh',)))
+JSON_SUFFIXES = ('.jsonl', '.json', '.ndjson')
+
+
+def norm_member(name):
+    """(the member's path, normalised, or None; the problem, or None). Refused first: a backslash, an absolute path, a drive letter,
+    a `..` component. Then the leading `./` are stripped and posixpath.normpath applied; '.' is the bundle's root."""
+    if '\\' in name:
+        return None, 'a backslash in the path'
+    if name.startswith('/') or re.match(r'^[A-Za-z]:', name):
+        return None, 'an absolute path'
+    if '..' in name.split('/'):
+        return None, 'a `..` component'
+    while name.startswith('./'):
+        name = name[2:]
+    n = posixpath.normpath(name) if name else '.'
+    if n.startswith('/') or n.split('/')[0] == '..':
+        return None, 'a path outside the bundle'
+    return n, None
+
+
+def allowed(name, extra=()):
+    """True when the normalised file path `name` is on the allow-list (above), or one of the caller's exact `extra` paths."""
+    if name in ALLOW_EXACT or name in extra:
+        return True
+    return any(name.startswith(root) and name.lower().endswith(sfx) for root, sfx in ALLOW_TREES)
+
+
+def allowed_dir(name, extra=()):
+    """True when the normalised directory `name` can hold an allowed file."""
+    d = name + '/'
+    return (any(f.startswith(d) for f in ALLOW_EXACT + tuple(extra))
+            or any(root.startswith(d) or d.startswith(root) for root, _ in ALLOW_TREES))
+
+
+def _answer_in(value):
+    """True when a dict anywhere in the JSON value (dicts and lists walked to any depth, iteratively) holds an answer key."""
+    stack = [value]
+    while stack:
+        v = stack.pop()
+        if isinstance(v, dict):
+            if any(k in v for k in ANSWER_KEYS):
+                return True
+            stack.extend(v.values())
+        elif isinstance(v, list):
+            stack.extend(v)
+    return False
+
+
 def _holds_answers(data):
-    """True when a .jsonl / .json member holds a record with an answer key."""
+    """True when a .jsonl / .json member holds, at any depth, a record with an answer key (ANSWER_KEYS); also True when it is not
+    readable as JSON or as JSON lines (what cannot be read cannot be shown to carry no answer)."""
     try:
-        text = data.decode('utf-8')
+        text = data.decode('utf-8-sig')
     except UnicodeDecodeError:
-        return False
-    recs = []
+        return True
     try:
-        whole = json.loads(text)
-        recs = whole if isinstance(whole, list) else [whole]
+        return _answer_in(json.loads(text))
+    except RecursionError:
+        return True
     except ValueError:
-        for ln in text.splitlines():
-            if ln.strip():
-                try:
-                    recs.append(json.loads(ln))
-                except ValueError:
-                    continue
-    return any(isinstance(r, dict) and any(k in r for k in ANSWER_KEYS) for r in recs)
+        pass
+    for ln in text.splitlines():
+        if ln.strip():
+            try:
+                if _answer_in(json.loads(ln)):
+                    return True
+            except (ValueError, RecursionError):
+                return True
+    return False
 
 
-def check_bundle(bundle):
-    """[] when the bundle holds BUNDLE_MEMBERS and nothing it must not carry (above); else the list of what is wrong."""
+def check_bundle(bundle, extra=()):
+    """[] when the bundle holds BUNDLE_MEMBERS, only members on the allow-list (above; `extra`: more exact paths the caller ships)
+    under paths that normalise cleanly, no member twice, and nothing it must not carry; else the list of what is wrong. Every check
+    reads the member's normalised path (norm_member)."""
     bundle = Path(bundle)
     if not bundle.is_file() or bundle.stat().st_size == 0:
         return [f'{bundle}: missing or empty']
+    extra = tuple(norm_member(e)[0] or e for e in extra)
     bad, names = [], set()
     try:
         with tarfile.open(bundle, 'r:gz') as t:
             for m in t.getmembers():
-                name = m.name[2:] if m.name.startswith('./') else m.name
+                name, why = norm_member(m.name)
+                if why:
+                    bad.append(f'{bundle}: {m.name!r}: {why}')
+                    continue
+                if name in names:
+                    bad.append(f'{bundle}: {m.name!r}: a second member at {name} (after normalisation)')
+                    continue
                 names.add(name)
                 if SECRET_NAME.search(name):
                     bad.append(f'{bundle}: {name}: a secret, key or credential file by its name')
                     continue
-                if not m.isfile():
+                if m.isdir():
+                    if name != '.' and not allowed_dir(name, extra):
+                        bad.append(f'{bundle}: {name}/: not on the allow-list (the bundle holds only what the VM runs)')
                     continue
+                if not m.isreg():
+                    bad.append(f'{bundle}: {name}: a link, device or other member that is not a file')
+                    continue
+                if not allowed(name, extra):
+                    bad.append(f'{bundle}: {name}: not on the allow-list (the bundle holds only what the VM runs)')
                 data = t.extractfile(m).read()
                 if SECRET_TEXT.search(data):
                     bad.append(f'{bundle}: {name}: holds a private key or an API key')
-                if name.lower().endswith(('.jsonl', '.json')) and _holds_answers(data):
-                    bad.append(f'{bundle}: {name}: a row file with answers (rows travel as their own uploads)')
+                if name.lower().endswith(JSON_SUFFIXES) and _holds_answers(data):
+                    bad.append(f'{bundle}: {name}: a row file with answers, or JSON not readable (rows travel as their own uploads)')
                 if name == PATCH and b'\r' in data:
                     bad.append(f'{bundle}: {name}: the patch holds a CR (LF only)')
     except (tarfile.TarError, OSError, EOFError) as e:
