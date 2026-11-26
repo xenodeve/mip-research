@@ -80,9 +80,12 @@ that is open is the backlog: the rows below, by section.
    outside (brief: `C:\Users\top00\AppData\Local\Temp\mip-review-brief-round5-delta.md`; it covers round 4's act chokepoint, the second set of rulings, the plain-text grammar T23 and the
    `$4 +- 1$` fix `5f069e2`). Reach: needed only for the arms in which software writes (`best-route`, bed 2's `b-route`) and for
    moving a form out of the untrusted list; p1-p5 `best` and bed 2's light arms do not wait for it. Gate: a round with no blocker on
-   the write paths (T21).
+   the write paths (T21). **2026-11-27:** the gate **passed** on `37fedee` (the bundle's commit; unit suite 1,742 OK; 32 flag sets,
+   nothing skipped; `gate-13.log`, session-3 plan section 9a); round 5 not yet run, so `best-route` and `bx-route` stay out.
 2. **The session-3 plan with bed 2's light stages, and the nine-item report for the developer's approval**
-   ([session 3 plan](2026-11-26-colab-session3-plan.md)). The test plan (the developer's ruling, 2026-11-26): each point is tested on
+   ([session 3 plan](2026-11-26-colab-session3-plan.md)). **2026-11-27:** the developer chose every benchmark on Colab and every CPU-only step on this
+   machine: `plan.json` (all pilot arms with p6, bed 2's five arms, `fb`), `pc` budgeted 480 min so the middle case ends uncut, the
+   session's limits 565 min / 22.0 CU; the nine-item report awaits approval. The test plan (the developer's ruling, 2026-11-26): each point is tested on
    its own to choose its best variant, then the best variant of each point is combined and the combination is measured against
    control, because points can interact. Pilot on 20 MATH questions (MATH-500, levels 1-4, 0 of 20 one fixed computation): p1
    control, p2 `--write-convention think`, p3 `--sandbox-available tool`, p4 `--execute --sandbox-available fence`, p5 `best` (MIP's

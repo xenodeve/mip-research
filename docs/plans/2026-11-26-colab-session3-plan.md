@@ -668,6 +668,17 @@ Run by this agent (no model; no Colab call of any kind; the stand-in tokenizer f
 
 ### 9a. The gates on the bundle's commit
 
+**Current (2026-11-27), superseding the record below:** the bundle is for **`37fedee4c1c99f5281be77b24b8f2af449eeaccc`** (the concurrent
+merge `a894894` plus the CPU-runtime option of `session_driver.py` and `scripts/colab/run_gate_vm.sh`, unused: the developer ruled
+that CPU-only work runs on this machine and Colab is kept for benchmarks). Run by the master agent on this machine: the unit suite,
+1,742 tests, OK (68 skipped; `unit-37fedee.log`); the integration gate `--fresh` with the llama.cpp checkout and the shim harness:
+every step passed but `wrong-path-fact`, which failed on a `URLError 10060` to the fake server under low memory (0.6 GB free; the
+same failure as `two-evaluators` earlier) (`gate-12.log`); resumed without `--fresh`, that set passed and the gate **passed**, 32 flag
+sets, nothing skipped (`gate-13.log`). The bundle: 1,578,290 bytes, 357 members + 2, `check_bundle: ok`; `session3_uploads.py` with
+`--bed2-rows` exits 0; `dryrun.py` on `plan.json` and `plan-core.json`: DRY RUN OK, 0 failures. The developer's choice (2026-11-27:
+"run every benchmark on Colab, except what this machine can do"): `plan.json` with `pc` budgeted 480 min (`mkplan.py --full-pc 480`:
+option (c) of section 7 item 5, the middle case uncut), the session's limits 565 min and 22.0 CU. Compute units 154.61, no VM opened.
+
 Recorded after they ran, in a docs-only commit after the bundle's commit. The bundle, its stamp and every check below are for
 **`d7ada7aac4fc814e63e245376770287e18a02461`** (branch `cuda-mathbackend`; `C:\Users\top00\mip-work\l4-session3\BUNDLE_COMMIT`); this record's
 commit changes no file the session runs. The earlier record, for `1323e69`, is superseded (review round 2 changed the readers).
@@ -1281,6 +1292,15 @@ fork bank เต็ม (1.23M token session ของตัวเอง); ขั
   (R19 ข้างบน)
 
 ### 9a. gate บน commit ของ bundle
+
+**ปัจจุบัน (2026-11-27) แทนบันทึกด้านล่าง:** bundle เป็นของ **`37fedee4c1c99f5281be77b24b8f2af449eeaccc`** (การรวมแบบพร้อมกัน `a894894` บวกทางเลือก
+CPU runtime ของ `session_driver.py` และ `scripts/colab/run_gate_vm.sh` ซึ่งไม่ได้ใช้: ผู้พัฒนาตัดสินว่างานที่ใช้แค่ CPU รันบนเครื่องนี้ และเก็บ Colab ไว้
+สำหรับ benchmark) master agent รันเองบนเครื่องนี้: unit suite 1,742 test OK (ข้าม 68; `unit-37fedee.log`); integration gate `--fresh` พร้อม checkout
+ของ llama.cpp และ shim harness: ผ่านทุกขั้นยกเว้น `wrong-path-fact` ซึ่งล้มด้วย `URLError 10060` ไปยัง fake server ตอนหน่วยความจำเหลือน้อย (ว่าง 0.6 GB
+แบบเดียวกับ `two-evaluators` ก่อนหน้า) (`gate-12.log`); resume โดยไม่มี `--fresh` ชุดนั้นผ่านและ gate **ผ่าน** 32 flag set ไม่มีขั้นที่ข้าม (`gate-13.log`)
+bundle: 1,578,290 byte, 357 member + 2, `check_bundle: ok`; `session3_uploads.py` กับ `--bed2-rows` จบ 0; `dryrun.py` บน `plan.json` และ `plan-core.json`:
+DRY RUN OK 0 failure ทางที่ผู้พัฒนาเลือก (2026-11-27: "run benchmark บน colab ทั้งหมด ยกเว้นสิ่งที่ทำบนเครื่องนี้ได้"): `plan.json` ที่ `pc` มีงบ 480 นาที
+(`mkplan.py --full-pc 480`: ทางเลือก (c) ของหมวด 7 ข้อ 5 กรณีกลางไม่ถูกตัด) ขีดจำกัดของ session 565 นาที 22.0 CU ยอด compute unit 154.61 ยังไม่เปิด VM
 
 บันทึกหลังรัน ใน commit ที่มีแต่เอกสารหลัง commit ของ bundle bundle stamp และการตรวจทุกข้อด้านล่างเป็นของ
 **`d7ada7aac4fc814e63e245376770287e18a02461`** (branch `cuda-mathbackend`; `C:\Users\top00\mip-work\l4-session3\BUNDLE_COMMIT`); commit ของ
