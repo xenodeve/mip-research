@@ -150,6 +150,56 @@ asserted grew (a subject before the answer, a rejection after the box) and B's a
 [^grammar-heldout]: The held-out set was read once on 2026-11-26 before this change, and its read questions were looked at while the
 grammar was written (its forms are standard English requests, but the set is no longer a fresh measure of the grammar's reach).
 
+## Trusted forms: one gate before every act on a certified value (the third review, 2026-11-26)
+
+Three outside reviews in a row found blockers where software certifies or writes an answer (20 findings; then 14, 7 blockers; then
+12, 7 blockers: H1-H12 on `d7ada7a`, `tools/test_review_gemini_1126_r3.py`). Fixing each round did not converge, so the acts are now
+gated by **form**. `tools/igc/trust_gate.py` holds one registry (`FORMS`, `TRUSTED_FORMS`) of every form or route that certifies or
+acts, and one function, `act_allowed(act, question, value_text)`, that every act calls at the point of the act:
+
+| Act | Where it asks the gate |
+|---|---|
+| `certify` (`unique=True`) | `candidate_check.check` (`gate=True`, the default; `gate=False` is the form's own certificate, for the record and the forms' class tests, read by no act) |
+| `close` (B, `--verified-candidate-close`) and `wrong_path` (C) on a stated candidate | `stream_readers.CandidateReader.line` (`self.gate`) |
+| `wrong_path` (C) on a false line of the thinking | `stream_readers.ClosedEquationReader._wrong_path` (`line_form='closed line decomposition'`) |
+| `answer_now` (`--system-route` (a)) and `write` (route (b), `--verified-close`, `--exact-answer`) | `tir4b.Rollout.final_write_ok`, which every `write_final` passes first |
+| `return` (`--system-route` (c)) | `tir4b.Rollout.return_false_answer` |
+| `write` in the fork bank's write arm | `fork_probe.build_rollout` |
+
+An untrusted form may still be read and judged true / false / unknown for the record; it never acts. The gate does not trust the
+readers it guards: for a trusted form it reads the question and the candidate again with its own small parsers, computes the answer
+with `Fraction`, and acts only when its reading and the readers' agree.
+
+| Form | Status | Why |
+|---|---|---|
+| fixed arithmetic | **trusted** | route (a) and the fixed route on grammar A: integers and decimals (no comma, no leading zero), `+ - * /`, `\times`, `\cdot`, brackets, `\frac`; no juxtaposition, no power, no root, no `\div`. LL(1), one parse; `*` `/` of one level left to right is its only convention, and without powers `-a*b` has one value. No blocker in round 3 |
+| linear equation | **trusted** | one equation of degree 1 in one letter (not `e`, `i`), grammar A plus the letter and a coefficient before the letter or a bracket, never after `/`; one of seven request sentences, no restricting word, no format sentence, no function. One root, computed by the gate. No blocker in round 3 |
+| route (a) verbal | untrusted | H11 |
+| fixed surd or power; value forms with surds | untrusted | H5, H6a |
+| fixed other (`\div`, the checker's own closed reader) | untrusted | outside grammar A |
+| function substitution | untrusted | H4 |
+| named operations; enumeration | untrusted | H5; H3 |
+| conditions (other); conditions restricted; all / roots; pair | untrusted | H1 (and not reviewed as their own form) |
+| identity expand / factor / simplify | untrusted | H6b |
+| vectors | untrusted | H2 |
+| closed line decomposition (C on a false line) | untrusted | not reviewed as its own form |
+| setup; not read | untrusted | a check against the model's own setup never closes nor writes |
+
+**The candidate an act reads** (`trust_gate.canonical`): `$` and one `\boxed{}` around it (for the linear equation also `x =`), then an
+integer, a terminating decimal with no trailing zero (true acts only: a decimal never makes a path false), or a reduced fraction
+`p/q` or `\frac{p}{q}` (q > 1, the sign before it). A double sign, a zero term, an unreduced fraction, a surd or a word acts on nothing.
+
+**A form leaves the untrusted list only when an outside review round finds no blocker in it,** and the developer moves it (master plan
+T22). The tests: `tools/test_trust_gate.py` (the best case of every untrusted form, read true by its own reader, produces no act on
+any path; every act point calls the gate; mutations leave the trusted forms) and the standing differential fuzzer
+`tools/test_certify_differential.py` (trusted forms: questions and candidates generated from a tree, every unique and every allowed
+act compared with sympy on the tree, 0 disagreements; untrusted templates: no act).
+
+**Reach under the gate** (I ran it on the PC; replays, never a gain): route (a) writes token-channel 7 of 25 questions (16 before), frozen10 30 of 48 (48), stage-3 forks 1 of 11 (7), the L4 looks 2 of 6 (6), census 0 (1), held-out 0 (1): the verbal `divided by` questions and the surd questions are no longer answered by software. The candidate checker certifies 0 golds whole on the census and the held-out set (6 and 6 before); B (the close) on the stored wrong answers: 0 on every source. Session 3's fork bank: B 6 of 18 prefixes may still close and write (fixed arithmetic), C 0 of 2 (closed line decompositions).
+
+What the gate does not cover: the steered values of the `=` reader and the closed-equation step back (a value software computes is
+steered into the thinking, never certified as the answer), and the Sandbox's own runs; they are not acts on a certified value.
+
 ## Engine parser `parse_inline`
 
 The engine's reader works on token ids, not text, inside the decode loop.
