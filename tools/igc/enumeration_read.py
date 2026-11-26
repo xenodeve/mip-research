@@ -52,14 +52,29 @@ def _int(s):
 
 
 def _clean(question):
-    """The question's first paragraph, without its answer-format lines, as plain lower-case text."""
-    q = (question or '').strip().split('\n\n')[0]
-    q = q.replace('$', '').replace('\\!', '').replace('{,}', ',').replace('\\,', '')
+    """The question's text, without the answer-format lines at its end, as plain lower-case text; '' (read nothing) when another line
+    follows a format line, when LaTeX spacing stands anywhere (`\\,` `\\!` `\\;` `\\:` `\\ ` `\\quad`: a space inside a number, `2\\,3`),
+    or when the question ends in anything but one `?` or `.` (a `!` after a number is a factorial; the second review of 2026-11-26:
+    nothing is stripped, every other line is part of the question and must fit a form)."""
+    from tools.igc.question_read import FORMAT_LINE
+    lines = [ln.strip(' \t\r') for ln in (question or '').strip().split('\n')]
+    lines = [ln for ln in lines if ln]
+    while lines and FORMAT_LINE.match(lines[-1]):
+        lines.pop()
+    if not lines or any(FORMAT_LINE.match(ln) for ln in lines):
+        return ''
+    q = ' '.join(lines)
+    if re.search(r'(?<!\\)\\(?:[,;:! ]|q?quad(?![A-Za-z]))|~', q):
+        return ''
+    q = re.sub(r'(?<=[0-9])\{,\}(?=[0-9]{3})', ',', q)   # `1{,}000`: a group separator between digit groups only
+    q = q.replace('$', '')
     q = re.sub(r'\\(?:text|mathrm|operatorname)\{([^{}]*)\}', r'\1', q)
     q = re.sub(r'\\(gcd|lcm)\b', r'\1', q)
     q = q.replace('\\left', '').replace('\\right', '')
-    q = re.sub(r'\s+', ' ', q).strip().lower()
-    q = re.sub(r'\s*[?.!]+\s*$', '', q)
+    q = re.sub(r'[ \t]+', ' ', q).strip().lower()
+    q = re.sub(r' ?[?.]$', '', q)
+    if re.search(r'[^a-z0-9 ,()\'-]', q):
+        return ''   # a mark the forms do not name (`!`, `\`, `:`, a second sentence's `.`): read nothing
     return q
 
 

@@ -503,6 +503,13 @@ def _integer_condition(cond, var):
     t = _clean_tex(cond)
     m = re.fullmatch(r'(.+?)\\equiv(.+?)\\pmod\s*\{?\s*(\d+)\s*\}?', t)
     if m:
+        from tools.igc import ambiguity
+        for side in (m.group(1), m.group(2)):   # G10 (R9's class): a side with two readings (`-n^2`, `1/2n`) refuses the reading
+            try:
+                if ambiguity.ambiguous(side.strip()):
+                    return None
+            except Exception:   # noqa: BLE001 - the ambiguity grammar not reading a side is not a second reading
+                pass
         a, b, mod = _parse(m.group(1)), _parse(m.group(2)), int(m.group(3))
         ea, eb = (_eval(a) if a is not None else None), (_eval(b) if b is not None else None)
         if ea is None or eb is None or mod < 1 or (_symbols(a) | _symbols(b)) - {var}:
@@ -696,7 +703,8 @@ def _check_vectors(qr, value_text):
             fact = dict(form='condition', condition=c.text, rel='=', left=c.sides[0][0], right=c.sides[1][0], left_value=fmt(a),
                         right_value=fmt(b), at={f'\\mathbf{{{var}}}': fmt(col)})
             return Verdict('false', 'vectors', fact, 'a stated condition fails at the candidate')
-    unique = _vector_rank_full(at, len(col))
+    occurrences = max(len(re.findall(r'\\(?:mathbf|vec)\{' + var + r'\}', c.text)) for c in qr.conditions)
+    unique = _vector_rank_full(at, len(col), occurrences)
     return Verdict('true', 'vectors', dict(form='conditions', conditions=[c.text for c in qr.conditions]),
                    '' if unique else 'satisfies the conditions; not certified to be the only answer', unique)
 
@@ -708,8 +716,16 @@ def tex_q(q):
     return ('-' if q < 0 else '') + f'\\frac{{{abs(q.numerator)}}}{{{q.denominator}}}'
 
 
-def _vector_rank_full(at, n):
-    """True when every condition is affine in v and the linear part has rank n (a unique v), computed exactly."""
+# G5 (the second review of 2026-11-26): affine is PROVED, not sampled. The vector reader has +, -, products (scalar, dot, cross) and no
+# division or power, so each entry of a condition is a polynomial in v's entries of total degree at most k, the number of times v is
+# written in it. g(v) = f(v) - f(0) - L v (L the linear part read at the unit vectors) is then a polynomial of degree at most k in each
+# entry, and such a polynomial is identically zero exactly when it vanishes on the grid {0, ..., k}^n (a polynomial of degree <= k in
+# one variable with k + 1 roots is zero; induction on n). So the conditions are affine when g vanishes on that grid, checked exactly.
+VECTOR_GRID_MOST = 10 ** 4   # grid points evaluated at most: a bound on work fixed before any data was read; past it, not certified
+
+
+def _vector_rank_full(at, n, k=2):
+    """True when every condition is proved affine in v (above) and the linear part has rank n (a unique v), computed exactly."""
     def flat(pairs):
         out = []
         for a, b in pairs:
@@ -722,12 +738,14 @@ def _vector_rank_full(at, n):
         for i in range(n):
             e = tuple(Fraction(1 if j == i else 0) for j in range(n))
             cols.append([x - y for x, y in zip(flat(at(e)), f0)])
-        for i in range(n):   # affine: f(e_i + e_j) - f(e_i) - f(e_j) + f(0) = 0 for every pair, and f(2 e_i) the same way
-            for j in range(i, n):
-                e = tuple(Fraction((1 if k == i else 0) + (1 if k == j else 0)) for k in range(n))
-                fe = flat(at(e))
-                if any(fe[r] - f0[r] - cols[i][r] - cols[j][r] != 0 for r in range(len(f0))):
-                    return False
+        k = max(int(k), 1)
+        if (k + 1) ** n > VECTOR_GRID_MOST:
+            return False
+        from itertools import product
+        for pt in product(range(k + 1), repeat=n):   # g vanishes on {0..k}^n: the conditions are affine (the proof above)
+            fe = flat(at(tuple(Fraction(x) for x in pt)))
+            if any(fe[r] - f0[r] - sum(pt[i] * cols[i][r] for i in range(n)) != 0 for r in range(len(f0))):
+                return False
     except (ValueError, ZeroDivisionError):
         return False
     rows = [[cols[c][r] for c in range(n)] for r in range(len(f0))]
@@ -1174,10 +1192,18 @@ def _tex_pi(text):
 
 # ---- the check ---------------------------------------------------------------------------------------------------------------------
 def check(question, value_text, qread=None):
-    """Verdict(status, route, fact, reason, unique) of a value the model states as its result."""
+    """Verdict(status, route, fact, reason, unique) of a value the model states as its result. `unique` (the whole answer) also needs
+    the candidate written as a value in the form asked (_values_in_form; the identity route has its own form, _asked_form)."""
     qr = qread if qread is not None else read_question(question)
     if qr.kind is None:
         return Verdict('unknown', None, None, qr.why)
+    v = _check(qr, value_text)
+    if v.unique and qr.kind in ('fixed', 'named', 'conditions') and not _values_in_form(qr, value_text):
+        return v._replace(unique=False, reason='equal to the answer; not written as a value in the form asked')
+    return v
+
+
+def _check(qr, value_text):
     if qr.kind == 'fixed':
         return _check_fixed(qr, value_text)
     if qr.kind == 'named':
@@ -1288,11 +1314,241 @@ def _check_identity(qr, value_text):
     except Exception:   # noqa: BLE001
         z = None
     if z is True:
-        return Verdict('true', 'identity', dict(form='identity', expr=qr.expr, stated=_strip_candidate(value_text)), '', True)
+        # G4 (the second review of 2026-11-26): equal to the expression is necessary, not enough; the whole answer is certified only
+        # when the candidate IS in the form the verb asks (_asked_form), so the input written again is never certified
+        verb = (qr.extra or {}).get('verb')
+        node = _parse(_strip_candidate(value_text))
+        whole = node is not None and _asked_form(verb, node)
+        return Verdict('true', 'identity', dict(form='identity', expr=qr.expr, stated=_strip_candidate(value_text)),
+                       '' if whole else f'equal to the expression; not shown to be in the form asked ({verb})', whole)
     if z is False:
         return Verdict('false', 'identity', dict(form='identity', expr=qr.expr, stated=_strip_candidate(value_text)),
                        'the stated expression minus the question\'s is not identically zero')
     return Verdict('unknown', 'identity', None, 'not shown either way')
+
+
+# ---- the form an identity asks (G4) --------------------------------------------------------------------------------------------------
+# expand:   an expanded polynomial: a sum of monomials with distinct exponents, each a coefficient (an integer or a reduced fraction,
+#           never 1 written) and powers of distinct letters; no bracket, no division by a letter
+# simplify: as expand, or one monomial (a reduced fraction may hold powers of letters in its denominator: `\frac{3}{2x^2}`); a
+#           rational function that is not a polynomial has no one simplest form, so it is never certified
+# factor:   a product (or power) over the integers: an integer, then factors that are primitive polynomials with integer
+#           coefficients in one letter, each irreducible over Q by a proof: degree 1, or degree 2 with a discriminant that is not a
+#           square (a degree-2 polynomial is reducible over Q exactly when it has a rational root); degree 3 or more, or two letters,
+#           is never certified
+def _mono(node):
+    """(coefficient, ((letter, exponent), ...)) of a monomial written in simplest form, else None."""
+    k = node[0]
+    if k == 'num':
+        return (Fraction(node[1]), ()) if not node[2] and Fraction(node[1]).denominator == 1 else None
+    if k == 'sym':
+        return (Fraction(1), ((node[1], 1),)) if re.fullmatch(r'[A-Za-z]', str(node[1])) else None
+    if k == 'pow':
+        b, e = node[1], node[2]
+        if b[0] == 'sym' and e[0] == 'num' and not e[2] and Fraction(e[1]).denominator == 1 and e[1] >= 1:
+            return (Fraction(1), ((b[1], int(e[1])),))
+        return None
+    if k == 'neg':
+        m = _mono(node[1])
+        return (-m[0], m[1]) if m else None
+    if k == 'mul':
+        coef, xs = Fraction(1), {}
+        for j, f in enumerate(node[1]):
+            m = _mono(f)
+            if m is None:
+                return None
+            if not m[1]:
+                if j != 0 or m[0] == 0:
+                    return None   # one coefficient, first, never 0
+                coef = m[0]
+                continue
+            if m[0] != 1 or any(v in xs for v, _ in m[1]):
+                return None
+            xs.update(dict(m[1]))
+        return (coef, tuple(sorted(xs.items()))) if xs else None
+    if k == 'div':
+        a, b = _mono(node[1]), _mono(node[2])
+        if a is None or b is None or a[0].denominator != 1 or b[0].denominator != 1 or b[0] < 1:
+            return None
+        from math import gcd
+        if gcd(int(a[0]), int(b[0])) != 1 or (not b[1] and b[0] == 1) or {v for v, _ in a[1]} & {v for v, _ in b[1]}:
+            return None
+        return (a[0] / b[0], tuple(sorted(a[1] + tuple((v, -e) for v, e in b[1]))))
+    return None
+
+
+def _poly(node):
+    """{exponents: coefficient} of an expanded polynomial (or one monomial) as written, else None."""
+    items = node[1] if node[0] == 'add' else [(1, node)]
+    out = {}
+    for sign, t in items:
+        if sign not in (1, -1):
+            return None
+        m = _mono(t)
+        if m is None or m[1] in out or (node[0] == 'add' and m[0] < 0):
+            return None
+        out[m[1]] = sign * m[0]
+    return out
+
+
+def _irreducible_factor(node):
+    """(letter, degree) of a primitive polynomial factor with integer coefficients in one letter that is irreducible over Q by a proof,
+    else None."""
+    p = _poly(node)
+    if p is None or any(c.denominator != 1 or any(e < 0 for _, e in ex) for ex, c in p.items()):
+        return None
+    letters = {v for ex in p for v, _ in ex}
+    if len(letters) != 1 or any(len(ex) > 1 for ex in p):
+        return None
+    x = letters.pop()
+    coef = {(ex[0][1] if ex else 0): int(c) for ex, c in p.items()}
+    deg = max(coef)
+    from math import gcd, isqrt
+    g = 0
+    for c in coef.values():
+        g = gcd(g, c)
+    if g != 1:
+        return None
+    if deg == 1:
+        return (x, 1)
+    if deg == 2:
+        a, b, c = coef.get(2, 0), coef.get(1, 0), coef.get(0, 0)
+        d = b * b - 4 * a * c
+        if d < 0 or isqrt(d) ** 2 != d:
+            return (x, 2)
+    return None
+
+
+def _factored(node):
+    """True when the candidate is written as a product over the integers of irreducible factors (see above)."""
+    if node[0] == 'neg':
+        node = node[1]
+    factors = node[1] if node[0] == 'mul' else [node] if node[0] == 'pow' else None
+    if factors is None:
+        return False
+    letters, nonconst = set(), 0
+    for j, f in enumerate(factors):
+        if f[0] == 'num':
+            if j != 0 or f[2] or Fraction(f[1]).denominator != 1:
+                return False
+            continue
+        n = 1
+        if f[0] == 'pow' and f[2][0] == 'num' and not f[2][2] and Fraction(f[2][1]).denominator == 1 and f[2][1] >= 2:
+            f, n = f[1], int(f[2][1])
+        got = _irreducible_factor(f)
+        if got is None:
+            return False
+        letters.add(got[0])
+        nonconst += n
+    return nonconst >= 1 and len(letters) == 1 and (node[0] == 'pow' or len(factors) >= 2)
+
+
+def _asked_form(verb, node):
+    if verb == 'expand':
+        p = _poly(node)
+        return p is not None and all(e > 0 for ex in p for _, e in ex)
+    if verb == 'simplify':
+        return _poly(node) is not None
+    if verb == 'factor':
+        return _factored(node)
+    return False
+
+
+# ---- the form of a value (round 2 of the review of 2026-11-26) ------------------------------------------------------------------------
+# A candidate equal to the asked value is the whole answer only when it is written as a value, not as a computation of one (`2 + 3`
+# for `What is 2 + 3?`, the question's own expression written again): an integer, a decimal, a reduced fraction, or a surd in simplest
+# radical form (a rational times the square root of a squarefree integer, a rational denominator, at most one rational term and
+# distinct radicands in a sum). The answer-format sentences hold it to more: `a common fraction` (an integer or a reduced fraction),
+# `simplest radical form` and `simplest form` (no decimal).
+def _sqfree(n):
+    if n < 2:
+        return False
+    k = 2
+    while k * k <= n:
+        if n % (k * k) == 0:
+            return False
+        k += 1
+    return True
+
+
+def _value_term(node):
+    """'q' (a rational written as a value), 'r<n>' (a surd term with radicand n), or None."""
+    k = node[0]
+    if k == 'num':
+        return 'q'
+    if k == 'root':
+        b, idx = node[1], node[2]
+        ok = idx in (2, None) and b[0] == 'num' and not b[2] and Fraction(b[1]).denominator == 1 and _sqfree(int(b[1]))
+        return f'r{int(b[1])}' if ok and int(b[1]) <= 10 ** 12 else None
+    if k == 'neg':
+        return _value_term(node[1])
+    if k == 'div':
+        a, b = node[1], node[2]
+        if b[0] != 'num' or b[2] or Fraction(b[1]).denominator != 1 or b[1] < 2:
+            return None
+        t = _value_term(a)
+        if t == 'q':
+            from math import gcd
+            if a[0] != 'num' or a[2] or Fraction(a[1]).denominator != 1 or gcd(int(a[1]), int(b[1])) != 1:
+                return None
+        return t
+    if k == 'mul':
+        fs = node[1]
+        if len(fs) == 2 and fs[0][0] == 'num' and not fs[0][2] and Fraction(fs[0][1]).denominator == 1 and fs[0][1] > 1:
+            t = _value_term(fs[1])
+            return t if t and t.startswith('r') else None
+        return None
+    return None
+
+
+def _value_node(node):
+    if node[0] == 'add':
+        terms = []
+        for sign, t in node[1]:
+            if sign not in (1, -1):
+                return False
+            terms.append(_value_term(t))
+        if None in terms or terms.count('q') > 1 or len(set(terms)) != len(terms):
+            return False
+        return len(terms) == 1 or any(t != 'q' for t in terms)
+    return _value_term(node) is not None
+
+
+def _value_form(text, formats=frozenset()):
+    """True when the candidate text is written as a value (above), and in the form the answer-format sentences ask."""
+    t = _strip_candidate(text)
+    if re.fullmatch(r'-?[0-9]{1,3}(?:,[0-9]{3})+', t):
+        t = t.replace(',', '')
+    node = _parse(t)
+    if node is None or not _value_node(node):
+        return False
+    decimal = bool(re.search(r'[0-9]\.[0-9]', t))
+    if decimal and formats & {'fraction', 'radical', 'simplest'}:
+        return False
+    if 'fraction' in formats and ('sqrt' in t or 'pi' in t):
+        return False
+    return True
+
+
+def _values_in_form(qr, value_text):
+    """Every value of the candidate (one, a list, a tuple's entries) in value form."""
+    fm = frozenset((qr.extra or {}).get('formats') or ())
+    t = _strip_candidate(value_text)
+    if qr.asks == 'pair':
+        m = re.fullmatch(r'\((.*)\)', t)
+        parts = _split_top(m.group(1), ',') if m else [t]
+    elif qr.asks == 'all':
+        parts = _split_top(t, ',')
+    else:
+        parts = [t]
+    out = []
+    for p in parts:
+        if '\\pm' in p or '±' in p:
+            a, _, b = re.split(r'(\\pm|±)', p, maxsplit=1)
+            out += [a.strip() or '0', b.strip()] if a.strip() else [b.strip()]
+        else:
+            out.append(p)
+    return all(_value_form(p, fm) for p in out if p)
 
 
 def _cand_exprs(value_text, letters):
@@ -1345,6 +1601,10 @@ def _check_conditions(qr, value_text):
         if any(v is None for v in vs):
             return Verdict('unknown', 'conditions', None, 'a value outside the reader\'s class')
         points = [dict(zip(qr.unknowns, vs))]
+        if any(_DECIMAL_ALONE.fullmatch(p.strip()) for p in parts):
+            # G9 (R7's class): a decimal entry of a tuple stands for any value it may be the rounded or cut form of, as one value does
+            got = _check_conditions_points(qr, points)
+            return got if got.status == 'true' else Verdict('unknown', 'conditions', None, 'a decimal that may be a value rounded or cut')
     else:
         t = _strip_candidate(value_text)
         if qr.asks == 'all' and re.search(r'(?<![\d.])\d{1,3}(?:,\d{3})+(?![\d.])', t):
@@ -1520,6 +1780,24 @@ _REPORTED = re.compile(r"(?i)\b(?:claims?|claimed|says|said|thinks|thought|accor
                        r"before|never|but|however|although)\b")
 
 
+# G8: the words that may stand before a stated answer: conclusion words and the words of `the (final) answer is`, list marks and bold
+_HEAD_OK = re.compile(r"(?i)[\s*#>:\-(),.\\\[]*(?:(?:so|thus|therefore|hence|then|and|finally|overall|in conclusion|in summary|"
+                      r"which means|this means|that means|we get|this gives|which gives|giving|we have|the|final|answer|our|my)"
+                      r"[\s*#>:\-(),.]*)*")
+
+
+def _after_last_box(s):
+    """The text after the closing brace of the last `\\boxed{...}` on the line ('' when it does not close)."""
+    k = s.rfind('\\boxed{')
+    depth, j = 0, k + len('\\boxed')
+    while j < len(s):
+        depth += {'{': 1, '}': -1}.get(s[j], 0)
+        j += 1
+        if depth == 0:
+            return s[j:]
+    return ''
+
+
 def _open_hypothesis(before):
     """The line before opens a hypothesis that is still open: a hypothesis word, and the line either ends on `,` or `:` (its
     consequence follows) or states no result of its own (`Suppose we try a value.`); a line that states its own consequence under the
@@ -1585,6 +1863,15 @@ def stated(line, qr, before=''):
         head = re.sub(r'\$[^$]*\$', ' ', s[:m.start()])
         if _HYP_HEAD.search(head) or _REJECT.search(head):
             return None, 'under a hypothesis or rejection word'
+        # G8 (the second review of 2026-11-26): the whole line is read, not only what stands before the value. A rejection anywhere
+        # outside the formulas (`$\boxed{3}$ is wrong.`, `..., wait no`), anything after the box but closing marks, and a subject
+        # before the answer that is not a conclusion word (`Bob found the answer is 5.`) state no candidate.
+        if _REJECT.search(re.sub(r'\$[^$]*\$', ' ', s)):
+            return None, 'a rejection word on the line'
+        if not _HEAD_OK.fullmatch(head):
+            return None, 'a value attributed to a subject, or words before the answer that are not a conclusion'
+        if '\\boxed{' in s and not re.fullmatch(r'[\s$.,;:!)\]*]*', _after_last_box(s)):
+            return None, 'words after the box'
         if '\\boxed{' in s:
             from tools.igc.standard_score import last_boxed
             v = last_boxed(s)
