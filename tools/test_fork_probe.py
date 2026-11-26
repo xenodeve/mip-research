@@ -13,6 +13,22 @@ from tools.igc import fork_probe, tir4b
 from tools.test_igc_tir4b import IDS, SPECIAL, TOK
 
 
+def _transformers_or_stand_in():
+    """{} when `transformers` imports; else {'transformers': the stand-in package} (scripts/pc/stand_in_hf/transformers, the stand-in
+    tokenizer the PC preflight uses), so the test runs the real fork_probe.main on a machine without transformers. It is put in
+    sys.modules for this test alone; the test then patches AutoTokenizer and GenerationConfig on it as on the real package."""
+    try:
+        import transformers  # noqa: F401
+        return {}
+    except ImportError:
+        import importlib.util
+        init = Path(__file__).resolve().parents[1] / 'scripts' / 'pc' / 'stand_in_hf' / 'transformers' / '__init__.py'
+        spec = importlib.util.spec_from_file_location('transformers', init)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return {'transformers': module}
+
+
 class _FakeArgs:
     def __init__(self, **kw):
         self.__dict__.update(kw)
@@ -222,7 +238,8 @@ class ForkProbeTests(unittest.TestCase):
                         return getattr(TOK, name)
                     def __len__(self):
                         return len(TOK)
-                with mock.patch('transformers.AutoTokenizer') as m_tok, \
+                with mock.patch.dict(sys.modules, _transformers_or_stand_in()), \
+                        mock.patch('transformers.AutoTokenizer') as m_tok, \
                         mock.patch('transformers.GenerationConfig', fake_gen), \
                         mock.patch('tools.igc.fork_probe.tir4b.Ids', return_value=IDS):
                     m_tok.from_pretrained.return_value = _TokWrap()
