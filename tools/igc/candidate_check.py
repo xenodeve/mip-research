@@ -50,22 +50,10 @@ Cond = namedtuple('Cond', 'text sides rels')   # sides: tuple of (text, node); r
 # and states no value.
 WRONG_PATH_SENTENCE = 'So this value is not the answer, and this path is wrong; another path is to be tried.'
 
-# Words a question may hold around its symbols and still be read here: the grammar of asking for unknowns (written from English
-# request grammar and the answer-format sentences of a written exam, not from any set's rows). A word outside both lists may change
-# what is asked (`sum`, `product`, `nearest`, `how many`, a unit, a story), so the question is not read.
-REQUEST_WORDS = frozenset((
-    'if', 'given', 'that', 'such', 'and', 'then', 'what', "what's", 'is', 'are', 'the', 'value', 'values', 'of', 'find', 'solve',
-    'for', 'compute', 'determine', 'all', 'solution', 'solutions', 'root', 'roots', 'satisfy', 'satisfies', 'satisfying', 'which',
-    'does', 'do', 'equation', 'equations', 'following', 'a', 'an', 'to', 'in', 'enter', 'separated', 'by', 'commas', 'comma',
-    'express', 'your', 'answer', 'as', 'common', 'fraction', 'simplest', 'form', 'radical', 'lowest', 'terms', 'reduced', 'let',
-    'suppose', 'we', 'have', 'holds', 'hold', 'where', 'it', 'true', 'will', 'make', 'makes', 'number', 'numbers', 'unknown',
-    'simplify', 'expand', 'factor', 'evaluate', 'calculate', 'write', 'possible', 'both', 'each', 'them', 'these', 'there',
-))
 # Words that restrict which value satisfying the conditions is asked: a value that fails a stated condition still fails, a value that
 # satisfies them is not certified to be the one asked (`unique` off).
 RESTRICTING = frozenset(('real', 'positive', 'negative', 'nonnegative', 'nonpositive', 'nonzero', 'integer', 'integers', 'whole',
                          'smallest', 'largest', 'least', 'greatest', 'distinct', 'rational', 'irrational', 'odd', 'even'))
-ASK_ALL = re.compile(r'(?i)\b(?:all|roots|solutions|values)\b')
 _MATH = re.compile(r'(?<!\\)\$\$(.+?)(?<!\\)\$\$|(?<![\\$])\$(?!\$)(.+?)(?<![\\$])\$|\\\((.+?)\\\)|\\\[(.+?)\\\]', re.S)
 _REL = ('=', '<', '>', '≤', '≥', '≠')
 
@@ -415,8 +403,9 @@ def _substitute_functions(segs):
 # the value (route `named`: B may close on it; C never acts, the precedence ruling).
 LEAST_BUDGET = 100_000   # positive integers tried for `the least n such that ...`: a bound on work, never reached is a refusal
 _ASK = r'(?:what is|what\'s|find|compute|determine|calculate|evaluate)'
-_INV_RANGE = re.compile(r'(?i)as a residue modulo M|express your answer as an integer from 0 to M|from 0 to M,? inclusive|'
-                        r'between 0 and M|in the range 0 to M')
+# the inverse modulo m asked, as the whole question: the request, then at most one sentence that states the range of the answer (G3)
+_INV_FORM = re.compile(_ASK + r' (?:the (?:multiplicative )?inverse of M modulo M|(?P<sym>M))(?:[?.]|[.,] (?P<range>(?:express your '
+                       r'answer )?as (?:an integer from 0 to M(?:,? inclusive)?|a residue modulo M))[.]?)?')
 
 
 def _integer_value(text, modulus=None):
@@ -442,10 +431,11 @@ def _integer_value(text, modulus=None):
 
 def _read_named(first):
     """QRead('named', expr, value, extra=dict(pred, unique)) for a named operation, or None."""
-    segs, prose = _math_segments(first)
-    p = re.sub(r"[A-Za-z']+", lambda w: w.group() if w.group() == 'M' else w.group().lower(), re.sub(r'\s+', ' ', prose).strip())
-    p = re.sub(r'\s*([?.,])', r'\1', p)
-    ins = [_clean_tex(s[2]) for s in segs]
+    p, segs = grammar_prose(first)   # the grammar's formulas and prose (G3): every character is a named part, `@` a formula
+    if p is None:
+        return None
+    p = p.replace('@', 'M')            # the prose is lower case: `M` is only a formula here
+    ins = [_clean_tex(s) for s in segs]
     m = re.fullmatch(_ASK + r' the remainder when M is divided by M[?.]?', p)
     if m and len(ins) == 2:
         d = _integer_value(ins[1])
@@ -466,22 +456,20 @@ def _read_named(first):
             return None
         return QRead('named', expr=f'\\text{{the sum of the digits of }} {ins[0]}', value=Fraction(sum(map(int, str(abs(a))))),
                      extra=dict(unique=True))
-    inv = None
-    if len(ins) >= 1:
-        mi = re.fullmatch(r'(\d+)\s*\^\s*\{\s*-\s*1\s*\}\s*\\pmod\s*\{?\s*(\d+)\s*\}?', ins[0])
-        if mi and re.fullmatch(_ASK + r' M[?.,]?(?: ' + r'.*)?', p):
+    inv, mf = None, _INV_FORM.fullmatch(p)   # G3: the whole question is the request and at most one range sentence, nothing after
+    if mf and mf.group('sym') and len(ins) == 1 + bool(mf.group('range')):
+        mi = re.fullmatch(r'([0-9]+)\s*\^\s*\{\s*-\s*1\s*\}\s*\\pmod\s*\{?\s*([0-9]+)\s*\}?', ins[0])
+        if mi:
             inv = (int(mi.group(1)), int(mi.group(2)))
-    m2 = re.fullmatch(_ASK + r' the (?:multiplicative )?inverse of M modulo M[?.,]?(?: .*)?', p)
-    if m2 and len(ins) >= 2:
+    elif mf and not mf.group('sym') and len(ins) == 2 + bool(mf.group('range')):
         a, n = _integer_value(ins[0]), _integer_value(ins[1])
         if a is not None and n:
             inv = (a, n)
     if inv is not None:
         a, n = inv
-        rest = re.sub(r'^' + _ASK + r' (?:the (?:multiplicative )?inverse of M modulo M|M)[?.,]?\s*', '', p)
-        ranged = bool(_INV_RANGE.search(rest)) and len(ins) >= 2 and _integer_value(ins[-1]) in (n, n - 1)
-        if rest and not ranged:
-            return None   # other words after the request: they may change what is asked
+        ranged = bool(mf.group('range'))
+        if ranged and _integer_value(ins[-1]) not in (n, n - 1):
+            return None   # a range that is not the residues modulo n: it may change what is asked
         from math import gcd
         if n < 2 or gcd(a, n) != 1:
             return None
@@ -546,35 +534,12 @@ def _integer_condition(cond, var):
     return pred
 
 
-# (4) a closed expression in symbols with a function exactexpr evaluates exactly (a logarithm of a power of its base, a root, a power
-# with a rational exponent), asked as a value: the fixed route. Trigonometric functions stay out (degrees or radians: two readings).
-def _read_closed(first):
-    segs, prose = _math_segments(first)
-    if len(segs) != 1:
-        return None
-    for w in re.findall(r"[A-Za-z][A-Za-z']*", prose.replace(' M ', ' ')):
-        if w.lower() not in REQUEST_WORDS:
-            return None
-    t = _clean_tex(segs[0][2])
-    if _TRIG.search(t) or _letters(t) != set():
-        return None
-    from tools.igc.exactexpr import NotExact, evaluate
-    try:
-        v = evaluate(t)
-    except (NotExact, ArithmeticError, ValueError, OverflowError, RecursionError, KeyError, IndexError, TypeError):
-        return None
-    if v is None or (hasattr(v, 'has_pi') and v.has_pi()):
-        return None
-    r = v.rational() if hasattr(v, 'rational') else None
-    return QRead('fixed', expr=t, value=r if r is not None else v)
-
-
 # (5) vectors in coordinates: named vectors defined by a column (`\mathbf{a} = \begin{pmatrix} 1 \\ 1 \\ 1 \end{pmatrix}`), one
 # unknown vector asked (`find the vector $\mathbf{v}$`), conditions that are equations between expressions in +, -, a scalar times a
 # vector, the dot product and the cross product (3 entries). A candidate column is put in and every condition evaluated exactly;
 # the whole answer is certified when every condition is affine in v and the linear map they form has rank equal to v's dimension.
 _PM = re.compile(r'\\begin\{[pbv]?matrix\}(.*?)\\end\{[pbv]?matrix\}', re.S)
-VECTOR_WORDS = frozenset(('vector', 'vectors'))
+
 
 
 def _column(body):
@@ -705,36 +670,6 @@ def _vmul(a, b, op):
     return a * b
 
 
-def _read_vectors(first):
-    segs, prose = _math_segments(first)
-    if '\\mathbf' not in first and '\\vec' not in first:
-        return None
-    for w in re.findall(r"[A-Za-z][A-Za-z']*", prose.replace(' M ', ' ')):
-        if w.lower() not in REQUEST_WORDS and w.lower() not in VECTOR_WORDS:
-            return QRead(None, why=f'a word that may change what is asked: {w.lower()}')
-    env, conds, unknown = {}, [], None
-    for _, _, inner in segs:
-        t = inner.strip().rstrip('.,')
-        m = re.fullmatch(r'\s*\\(?:mathbf|vec)\{([A-Za-z])\}\s*', t)
-        if m:
-            if unknown not in (None, m.group(1)):
-                return QRead(None, why='two vectors asked')
-            unknown = m.group(1) if m.group(1) not in env else unknown
-            continue
-        m = re.fullmatch(r'\s*\\(?:mathbf|vec)\{([A-Za-z])\}\s*=\s*(\\begin\{[pbv]?matrix\}.*?\\end\{[pbv]?matrix\})\s*[,.]?\s*', t, re.S)
-        if m and _column(_PM.match(m.group(2)).group(1)) is not None:
-            env[m.group(1)] = _column(_PM.match(m.group(2)).group(1))
-            continue
-        parts = re.split(r'(?<![<>!\\])=', t)
-        if len(parts) != 2:
-            return QRead(None, why='a vector segment that is neither a definition, the unknown nor one equation')
-        conds.append(Cond(t, ((parts[0].strip(), ('vector', parts[0].strip())), (parts[1].strip(), ('vector', parts[1].strip()))),
-                          ('=',)))
-    if unknown is None or unknown in env or not conds:
-        return QRead(None, why='no unknown vector asked, or no condition on it')
-    return QRead('vectors', unknowns=(unknown,), conditions=tuple(conds), extra=dict(env=env))
-
-
 def _check_vectors(qr, value_text):
     t = _strip_candidate(value_text) if '\\boxed' in value_text else _clean_tex(value_text)
     m = _PM.search(t)
@@ -810,94 +745,256 @@ def _vector_rank_full(at, n):
     return rank == n
 
 
+# ---- the grammar of a question (the second review of 2026-11-26, G2 G3 G4 G6: the acceptance closed by construction) -------------
+# A question is read only when the grammar below consumes ALL of its text. Nothing is stripped, skipped or ignored: no word bag, no
+# `search` where a whole match is meant. The steps, each a named part:
+#   lines      the question's lines, the answer-format lines at its end (question_read.FORMAT_LINE) set apart; the other lines are one
+#              text, joined by a space (a display formula on its own line is part of its sentence); a format line anywhere else refuses
+#   formulas   `$...$`, `$$...$$`, `\(...\)`, `\[...\]`, each one `@` in the prose; a `.` or `,` that ends a formula is the sentence's
+#              own mark and moves to the prose; LaTeX spacing (`\,` `\;` `\:` `\!` `\ ` `\quad`) inside a formula refuses (a space
+#              inside a number, or a mixed number); a `$` or `\` left in the prose refuses
+#   prose      lower case, runs of spaces one space; it must be ONE of FORMS below as a whole (fullmatch), then any number of FORMATS
+#   roles      each `@` takes the role of the named group it falls in: U the unknown asked (one letter, or an ordered tuple of letters),
+#              C a condition (a relation in symbols), E an expression (computed, rewritten, or whose roots are asked), D a definition
+#              (`f(x) = ...`, a named vector `\mathbf{a} = ...`), V the vector asked (`\mathbf{v}`); a formula that does not fit its role
+#              refuses the read
+# What each form asks is named by the form (the grammar's `asks`): the value of a fixed expression ('fixed'); THE value of the unknown
+# under the conditions ('value'); every solution ('all'); an ordered tuple ('pair'); an expression rewritten ('identity', with the verb:
+# expand, factor, simplify, each with its own check of the asked form); the vector under the conditions ('vectors'). `is there`, `how
+# many`, `the number of`, `true or false`, `which is larger`, `the sum of the roots`, `x + y` are in no form, so they are refused.
+# The named operations (`the remainder when ...`, `the units digit of ...`, the inverse modulo m, the least positive integer such that
+# ...) and the finite enumerations (enumeration_read) have their own whole-text forms (_read_named, enumeration_read.read).
+_RESTR = r'(?P<R>positive|negative|nonnegative|nonpositive|nonzero|real|integer|whole|rational|irrational|odd|even|smallest|largest|' \
+         r'least|greatest)'
+_LIST = r'@(?:(?:,| and|, and) @)*'
+_ASKV = r'(?:what is|what\'s|find|determine|compute|calculate)'
+FORMS = (
+    # a fixed computation in symbols (asks: its value)
+    ('fixed', rf'(?:{_ASKV}|evaluate|simplify)(?: the value of)?:? (?P<E>@)[.?]?'),
+    ('fixed', r'what is (?P<E>@) in simplest radical form\?', 'radical'),
+    # the value of a function the question defines, at a number (`If $f(x) = ...$, what is $f(4)$?`): a fixed computation once f is put in
+    ('fixed', r'(?:if|given that) (?P<D>' + _LIST + rf'),? (?:then )?{_ASKV} (?:the value of )?(?P<E>@)[?.]?'),
+    # one unknown under conditions (asks: the value; with a restricting word, which value is not certified)
+    ('value', r'solve for (?P<U>@):? (?P<C>' + _LIST + r')[.]?'),
+    ('value', r'solve (?P<C>' + _LIST + r') for (?P<U>@)[.]?'),
+    ('value', r'solve:? (?P<C>@)[.]?'),
+    ('value', r'solve for the ' + _RESTR + r' value of (?P<U>@) (?:such that|for which) (?P<C>' + _LIST + r')[.]?'),
+    ('value', r'(?:if|given that|suppose that|suppose) (?P<C>' + _LIST + rf'),? (?:then )?{_ASKV} (?:the (?:value of|ordered pair) )?'
+              r'(?P<U>@)[?.]?'),
+    ('value', rf'{_ASKV} (?:the (?:' + _RESTR + r' )?value of |the ordered pair )?(?P<U>@) (?:if|such that|for which|so that|given that|where) '
+              r'(?P<C>' + _LIST + r')[.?]?'),
+    ('value', r'(?:find|determine) the value of (?P<U>@) that satisfies (?P<C>' + _LIST + r')[.]?'),
+    ('value', r'(?:find|determine) the ' + _RESTR + r' (?:value|solution) of (?P<U>@) (?:such that|that satisfies|for which) '
+              r'(?P<C>' + _LIST + r')[.]?'),
+    ('value', r'(?:what|which) (?:' + _RESTR + r' )?(?:value of )?(?P<U>@) satisf(?:ies|y) (?P<C>' + _LIST + r')\?'),
+    # every solution
+    ('all', r'find all (?:possible )?(?:' + _RESTR + r' )?values of (?P<U>@) (?:such that|that satisfy|for which|so that) (?P<C>'
+            + _LIST + r')[.]?'),
+    ('all', r'(?:if|given that) (?P<C>' + _LIST + r'),? (?:then )?find all (?:possible )?values of (?P<U>@)[.]?'),
+    ('all', r'find all (?:the )?(?:' + _RESTR + r' )?(?:solutions|roots) (?:to|of) (?P<C>@)[.]?'),
+    ('roots', r'find (?:all )?the (?:' + _RESTR + r' )?roots of (?P<E>@)[.]?'),
+    # an expression rewritten
+    ('identity', r'(?P<verb>simplify|expand|factor)(?: completely| fully)?:? (?:the expression )?(?P<E>@)[.]?'),
+    # vectors
+    ('vectors', r'(?:(?:let|if) (?P<D>' + _LIST + r')[.,]? (?:then )?)?find the vector (?P<V>@) such that (?P<C>' + _LIST + r')[.]?'),
+)
+# the leading sentence of definitions a question may open with (`Let $f(x) = ...$ and $g(x) = ...$.`); every `@` must be a definition
+_DEFS_SENTENCE = r'(?:(?:let|suppose) (?P<D0>' + _LIST + r')\. )?'
+# the answer-format sentences after the ask; each restricts the form of the answer, and the check holds the candidate to it
+FORMATS = (
+    (r' express your answer as a common fraction\.', 'fraction'),
+    (r' express your answer in simplest radical form\.', 'radical'),
+    (r' express your answer in simplest form\.', 'simplest'),
+    (r' enter all the (?:solutions|(?:' + _RESTR.replace('?P<R>', '?:') + r' )?roots),? separated by commas\.', 'list'),
+)
+def _spacing(inner):
+    """True when a formula holds a LaTeX spacing command (`\\,` `\\;` `\\:` `\\!` `\\ ` `\\quad` `\\qquad`) or `~`; a `\\\\` (a row
+    break) is read as one pair, so the space after it is not one."""
+    if '~' in inner:
+        return True
+    for m in re.finditer(r'\\(\\|[A-Za-z]+|.)', inner):
+        if m.group(1) in (',', ';', ':', '!', ' ', 'quad', 'qquad'):
+            return True
+    return False
+
+
+def question_body(question):
+    """The question's text without the answer-format lines at its end, its other lines joined by a space; None when a format line
+    stands before another line, or there is no text."""
+    from tools.igc.question_read import FORMAT_LINE
+    lines = [ln.strip(' \t\r') for ln in str(question or '').strip(' \t\r\n').split('\n')]
+    lines = [ln for ln in lines if ln]
+    while lines and FORMAT_LINE.match(lines[-1]):
+        lines.pop()
+    if not lines or any(FORMAT_LINE.match(ln) for ln in lines):
+        return None
+    return ' '.join(lines)
+
+
+def grammar_prose(body):
+    """(prose with every formula as `@`, [formula inner texts]) under the `formulas` and `prose` steps, or (None, why)."""
+    if '@' in body:
+        return None, 'a `@` in the question'
+    segs, prose, k = [], [], 0
+    for m in _MATH.finditer(body):
+        inner = next(g for g in m.groups() if g is not None)
+        if _spacing(inner):
+            return None, 'LaTeX spacing inside a formula (a space inside a number, or a mixed number)'
+        mark = ''
+        t = inner.rstrip(' \t')
+        if t[-1:] in ('.', ','):
+            mark, t = t[-1], t[:-1]
+        prose.append(body[k:m.start()])
+        prose.append('@' + mark)
+        segs.append(t.strip(' \t'))
+        k = m.end()
+    prose.append(body[k:])
+    p = ''.join(prose)
+    if '$' in p or '\\' in p:
+        return None, 'a formula sign or a command outside a formula'
+    p = re.sub(r'[ \t]+', ' ', p).strip(' ').lower()
+    p = re.sub(r' ([.,?:])', r'\1', p)   # a space before a sentence mark is no content (`$x$ .`)
+    return p, segs
+
+
+Parse = namedtuple('Parse', 'kind roles restricted formats verb')
+
+
+def grammar(body):
+    """([Parse(kind, roles {role: [segment index]}, restricted, formats, verb)], segments): every FORM (then FORMATS) that consumes the
+    whole prose, in the order of FORMS; ([], segments) when none does; None when the formulas or the prose refuse."""
+    p, segs = grammar_prose(body)
+    if p is None:
+        return None
+    out = []
+    ats = [i for i, ch in enumerate(p) if ch == '@']
+    for form in FORMS:
+        kind, pat = form[0], form[1]
+        rx = re.compile(_DEFS_SENTENCE + pat + r'(?P<F>(?:' + '|'.join(f for f, _ in FORMATS) + r')*)', re.A)
+        m = rx.fullmatch(p)
+        if not m:
+            continue
+        roles = {}
+        for g in ('U', 'C', 'E', 'D', 'D0', 'V'):
+            if g in rx.groupindex and m.group(g) is not None:
+                roles.setdefault('D' if g == 'D0' else g, []).extend(j for j, i in enumerate(ats) if m.start(g) <= i < m.end(g))
+        if sum(len(v) for v in roles.values()) != len(segs):
+            continue
+        fmts = set(form[2:])
+        tail = m.group('F') or ''
+        for f, name in FORMATS:
+            if re.search(f, tail):
+                fmts.add(name)
+        restricted = bool(m.groupdict().get('R'))
+        verb = m.group('verb') if 'verb' in rx.groupindex else None
+        out.append(Parse(kind, roles, restricted, frozenset(fmts), verb))
+    return out, segs
+
+
 def read_question(question):
-    """The question read once: a fixed computation, conditions on named unknowns, an expression to rewrite, or None with why."""
+    """The question read once, only when the grammar above consumes all of it: a fixed computation, a named operation, conditions on
+    named unknowns, an expression to rewrite, vectors; or None with why."""
     if not question:
         return QRead(None, why='no question')
     q = question.strip()
+    body = question_body(q)
+    if body is None:
+        return QRead(None, why='a line that is not part of the question\'s sentences nor an answer-format line at its end')
     try:
-        from tools.igc.question_read import read_exact
+        from tools.igc.question_read import raw_expression, read_exact
         got = read_exact(q)
     except Exception:   # noqa: BLE001
         got = None
     if got is not None:
         expr, value = got
         from tools.igc import ambiguity
-        try:
-            if ambiguity.ambiguous(expr):
-                return QRead(None, why='the computation\'s notation has two readings')
-        except Exception:   # noqa: BLE001 - the analyser does not read it: the evaluators' own refusals stand
-            pass
+        raw = raw_expression(q)
+        for text in {expr, raw} - {None}:   # G6: the notation as written, before any conversion, and as converted
+            try:
+                if ambiguity.ambiguous(text):
+                    return QRead(None, why='the computation\'s notation has two readings')
+            except Exception:   # noqa: BLE001 - the analyser does not read it: the evaluators' own refusals stand
+                pass
         if isinstance(value, Fraction):
             from tools.igc.mip_planner import closing_line
             if closing_line(q)[2] == 'two readings disagree':
                 return QRead(None, why='two readings of the computation disagree')
         return QRead('fixed', expr=expr, value=value)
-    first = q.split('\n\nPut the final answer')[0]
-    named = _read_named(first)
+    named = _read_named(body)
     if named is not None:
         return named
-    closed = _read_closed(first)
-    if closed is not None:
-        return closed
-    vec = _read_vectors(first)
-    if vec is not None:
-        return vec
-    segs, prose = _math_segments(first)
-    if not segs:
-        return QRead(None, why='no symbols')
-    defs, inners = _substitute_functions([s[2] for s in segs])
+    g = grammar(body)
+    if not g or not g[0]:
+        return QRead(None, why='the question is not one sentence of the grammar (a word or a form that may change what is asked)')
+    first = None
+    for parse in g[0]:   # each a reading of the whole text; the first that reads its formulas in their roles
+        got = _read_parse(parse, g[1])
+        if got.kind is not None:
+            return got
+        first = first or got
+    return first
+
+
+def _read_parse(parse, segs):
+    """The QRead of one whole-text parse of the grammar, or QRead(None, why) when a formula does not fit its role."""
+    defs, inners = _substitute_functions([segs[j] for j in parse.roles.get('D', [])] + [segs[j] for j in range(len(segs))
+                                                                                       if j not in parse.roles.get('D', [])])
+    if parse.kind == 'vectors':
+        return _read_vectors_parse(parse, segs)
+    if parse.roles.get('D'):
+        if defs is None or len(defs) != len(parse.roles['D']):
+            return QRead(None, why='a formula in the definitions that is not a definition')
+    elif defs:
+        return QRead(None, why='a definition outside the definitions sentence')
     if defs is None:
         return QRead(None, why=inners)
-    words = re.findall(r"[A-Za-z][A-Za-z']*", prose.replace(' M ', ' '))
-    restricted = False
-    for w in words:
-        lw = w.lower()
-        if lw in RESTRICTING:
-            restricted = True
-        elif lw not in REQUEST_WORDS:
-            return QRead(None, why=f'a word that may change what is asked: {lw}')
-    conds, lone, exprs = [], [], []
-    for inner in inners:
-        c = _relation(inner)
+    rest = [j for j in range(len(segs)) if j not in parse.roles.get('D', [])]
+    sub = dict(zip(rest, inners))
+    extra = dict(formats=parse.formats) if parse.formats else None
+    if parse.kind == 'fixed':
+        e = sub[parse.roles['E'][0]]
+        got = _read_closed_text(e)
+        if got is None:
+            return QRead(None, why='a closed expression the readers do not read exactly')
+        return got._replace(extra=extra)
+    if parse.kind == 'identity':
+        e = sub[parse.roles['E'][0]]
+        if _TRIG.search(e):
+            return QRead(None, why='a trigonometric function (degrees or radians: two readings)')
+        node = _parse(e)
+        if node is None:
+            return QRead(None, why='the expression is outside the reader\'s class')
+        if not (_symbols(node) - {'pi'}):
+            return QRead(None, why='a closed expression the fixed reader does not read')
+        return QRead('identity', expr=e, value=node, unknowns=tuple(sorted(_symbols(node))),
+                     extra=dict(verb=parse.verb, formats=parse.formats))
+    if parse.kind == 'roots':
+        e = sub[parse.roles['E'][0]]
+        c = _relation(e)
         if isinstance(c, tuple) and c and c[0] == 'refuse':
             return QRead(None, why=c[1])
-        if c is not None:
-            conds.append(c)
-            continue
-        t = _clean_tex(inner)
-        pair = re.fullmatch(r'\(\s*([A-Za-z])\s*(?:,\s*([A-Za-z])\s*)+\)', t)
-        if re.fullmatch(r'[A-Za-z]', t):
-            lone.append(t)
-        elif pair:
-            lone.append(tuple(re.findall(r'[A-Za-z]', t)))
-        else:
-            exprs.append(t)
-    lw = prose.lower()
-    if not conds and defs and len(exprs) == 1 and not lone:
-        got = _read_closed('$' + exprs[0] + '$')   # `If f(x) = ..., what is f(4)?`: a closed computation once f is put in
-        if got is not None:
-            return got
-    if not conds:
-        if len(exprs) == 1 and not lone and re.search(r'\b(?:simplify|expand|factor)\b', lw):
-            node = _parse(exprs[0])
-            if node is None:
-                return QRead(None, why='the expression is outside the reader\'s class')
-            if not (_symbols(node) - {'pi'}):
-                return QRead(None, why='a closed expression the fixed reader does not read')
-            return QRead('identity', expr=exprs[0], value=node, unknowns=tuple(sorted(_symbols(node))))
-        if len(exprs) == 1 and re.search(r'\broots?\b', lw) and not lone:
-            node = _parse(exprs[0])   # `the roots of p(x)`: p(x) = 0
+        if c is None:
+            node = _parse(e)   # `the roots of p(x)`: p(x) = 0
             if node is None:
                 return QRead(None, why='the polynomial is outside the reader\'s class')
-            syms = _symbols(node) - {'pi'}
-            if len(syms) != 1:
-                return QRead(None, why='roots of an expression in more than one letter')
-            c = Cond(exprs[0] + ' = 0', ((exprs[0], node), ('0', ('num', Fraction(0), False))), ('=',))
-            return QRead('conditions', unknowns=tuple(syms), conditions=(c,), asks='all', restricted=restricted)
+            c = Cond(e + ' = 0', ((e, node), ('0', ('num', Fraction(0), False))), ('=',))
+        syms = set()
+        for _, node in c.sides:
+            syms |= _symbols(node)
+        syms -= {'pi'}
+        if len(syms) != 1 or c.rels != ('=',):
+            return QRead(None, why='roots of an expression in more than one letter, or of a relation that is not `=`')
+        return QRead('conditions', unknowns=tuple(syms), conditions=(c,), asks='all', restricted=parse.restricted, extra=extra)
+    conds = []
+    for j in parse.roles.get('C', []):
+        c = _relation(sub[j])
+        if isinstance(c, tuple) and c and c[0] == 'refuse':
+            return QRead(None, why=c[1])
+        if not isinstance(c, Cond):
+            return QRead(None, why='a formula in the place of a condition that is not a relation')
+        conds.append(c)
+    if not conds:
         return QRead(None, why='no condition in symbols')
-    if exprs:
-        return QRead(None, why='a symbolic expression beside the conditions that is neither an unknown nor a condition')
     syms = set()
     for c in conds:
         for _, node in c.sides:
@@ -905,21 +1002,76 @@ def read_question(question):
     syms -= {'pi'}
     if any(not re.fullmatch(r'[A-Za-z]', s) for s in syms):
         return QRead(None, why='a symbol that is not one letter (a subscript, a function)')
-    tuples = [x for x in lone if isinstance(x, tuple)]
-    letters = [x for x in lone if isinstance(x, str)]
-    if tuples:
-        if len(tuples) != 1 or letters or set(tuples[0]) != syms:
-            return QRead(None, why='the ordered tuple asked is not the conditions\' unknowns')
-        return QRead('conditions', unknowns=tuples[0], conditions=tuple(conds), asks='pair', restricted=restricted)
-    if len(set(letters)) > 1:
-        return QRead(None, why='more than one unknown named')
-    if letters:
-        if syms != {letters[0]}:
-            return QRead(None, why='the conditions hold letters other than the unknown asked')
-    elif len(syms) != 1 or not re.search(r'\b(?:solve|solutions?|roots?)\b', lw):
-        return QRead(None, why='the unknown asked is not named')
-    asks = 'all' if ASK_ALL.search(lw) else 'value'
-    return QRead('conditions', unknowns=tuple(sorted(syms)), conditions=tuple(conds), asks=asks, restricted=restricted)
+    asks = 'all' if parse.kind == 'all' or 'list' in parse.formats else 'value'
+    us = parse.roles.get('U', [])
+    if us:
+        t = _clean_tex(sub[us[0]])
+        if re.fullmatch(r'[A-Za-z]', t):
+            if syms != {t}:
+                return QRead(None, why='the conditions hold letters other than the unknown asked')
+            unknowns = (t,)
+        elif re.fullmatch(r'\(\s*[A-Za-z]\s*(?:,\s*[A-Za-z]\s*)+\)', t):
+            tup = tuple(re.findall(r'[A-Za-z]', t))
+            if len(set(tup)) != len(tup) or set(tup) != syms or asks != 'value':
+                return QRead(None, why='the ordered tuple asked is not the conditions\' unknowns')
+            return QRead('conditions', unknowns=tup, conditions=tuple(conds), asks='pair', restricted=parse.restricted, extra=extra)
+        else:
+            return QRead(None, why='the quantity asked is not an unknown (an expression of the unknowns, a count, a yes or no)')
+    else:
+        if len(syms) != 1:
+            return QRead(None, why='the unknown asked is not named')
+        unknowns = tuple(syms)
+    return QRead('conditions', unknowns=unknowns, conditions=tuple(conds), asks=asks, restricted=parse.restricted, extra=extra)
+
+
+def _read_closed_text(t):
+    """QRead('fixed') for a closed expression in symbols with no letter, computed exactly by exactexpr, else None. Trigonometric
+    functions stay out (degrees or radians: two readings)."""
+    t = _clean_tex(t)
+    if _TRIG.search(t) or _letters(t) != set():
+        return None
+    from tools.igc import ambiguity
+    try:
+        if ambiguity.ambiguous(t):
+            return None
+    except Exception:   # noqa: BLE001
+        pass
+    from tools.igc.question_read import two_readings
+    if two_readings(t):
+        return None
+    from tools.igc.exactexpr import NotExact, evaluate
+    try:
+        v = evaluate(t)
+    except (NotExact, ArithmeticError, ValueError, OverflowError, RecursionError, KeyError, IndexError, TypeError):
+        return None
+    if v is None or (hasattr(v, 'has_pi') and v.has_pi()):
+        return None
+    r = v.rational() if hasattr(v, 'rational') else None
+    return QRead('fixed', expr=t, value=r if r is not None else v)
+
+
+def _read_vectors_parse(parse, segs):
+    env, conds = {}, []
+    for j in parse.roles.get('D', []):
+        m = re.fullmatch(r'\s*\\(?:mathbf|vec)\{([A-Za-z])\}\s*=\s*(\\begin\{[pbv]?matrix\}.*?\\end\{[pbv]?matrix\})\s*', segs[j], re.S)
+        col = _column(_PM.match(m.group(2)).group(1)) if m else None
+        if col is None or m.group(1) in env:
+            return QRead(None, why='a formula in the definitions that is not a named column')
+        env[m.group(1)] = col
+    m = re.fullmatch(r'\s*\\(?:mathbf|vec)\{([A-Za-z])\}\s*', segs[parse.roles['V'][0]])
+    if not m or m.group(1) in env:
+        return QRead(None, why='the vector asked is not one named vector')
+    unknown = m.group(1)
+    for j in parse.roles.get('C', []):
+        t = segs[j].strip()
+        parts = re.split(r'(?<![<>!\\])=', t)
+        if len(parts) != 2:
+            return QRead(None, why='a vector condition that is not one equation')
+        conds.append(Cond(t, ((parts[0].strip(), ('vector', parts[0].strip())), (parts[1].strip(), ('vector', parts[1].strip()))),
+                          ('=',)))
+    if not conds:
+        return QRead(None, why='no condition on the vector')
+    return QRead('vectors', unknowns=(unknown,), conditions=tuple(conds), extra=dict(env=env))
 
 
 # ---- the candidate's value -------------------------------------------------------------------------------------------------------

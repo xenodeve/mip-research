@@ -150,6 +150,11 @@ NOT_STREAM_TEXT = {
     'mip_planner._AT': 'a regular-expression fragment (where a step starts), read, never written',
     'letters._W': 'a regular-expression fragment (a word), read, never written',
     'candidate_check._ASK': 'a regular-expression fragment (the words of a request in a question), read, never written',
+    'candidate_check._ASKV': 'a regular-expression fragment of the question grammar (the verbs of a request), read, never written',
+    'candidate_check._LIST': 'a regular-expression fragment of the question grammar (a list of formulas), read, never written',
+    'candidate_check._RESTR': 'a regular-expression fragment of the question grammar (a restricting word), read, never written',
+    'candidate_check._DEFS_SENTENCE': 'a regular-expression fragment of the question grammar (a sentence of definitions), read, '
+                                      'never written',
 }
 
 # The modules whose module-level string constants the completeness test scans.
