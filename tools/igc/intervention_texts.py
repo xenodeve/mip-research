@@ -79,6 +79,9 @@ ENTRIES = (
           GENERAL, 'candidate_check.fact_line'),
     Entry('fact_line (condition)', _fact(form='condition', at={'x': '2'}, rel='=', left='x^2 + 1', left_value='5', right='4',
                                          right_value='4'), 'thinking', ('--wrong-path fact',), GENERAL, 'candidate_check.fact_line'),
+    # H12 (the third review of 2026-11-26): a false inverse modulo m, the product and its residue (a sample rendered from a check)
+    Entry('fact_line (property)', candidate_check.fact_line(candidate_check.check('Find the inverse of $3$ modulo $7$.', '4', gate=False)),
+          'thinking', ('--wrong-path fact', '--system-route'), GENERAL, 'candidate_check.fact_line'),
     Entry('line_fact', stream_readers.line_fact('3 \\times 4 = 13') or '', 'thinking', ('--wrong-path fact',), GENERAL,
           'stream_readers.line_fact'),
     # texts built at the point of use (the review of 2026-11-26, R14): each registered by the function that writes it, with a sample
@@ -153,6 +156,7 @@ NOT_STREAM_TEXT = {
     'candidate_check._ASKV': 'a regular-expression fragment of the question grammar (the verbs of a request), read, never written',
     'candidate_check._LIST': 'a regular-expression fragment of the question grammar (a list of formulas), read, never written',
     'candidate_check._RESTR': 'a regular-expression fragment of the question grammar (a restricting word), read, never written',
+    'candidate_check._V_POS': 'a regular-expression fragment of the canonical value form (a positive integer), read, never written',
     'candidate_check._DEFS_SENTENCE': 'a regular-expression fragment of the question grammar (a sentence of definitions), read, '
                                       'never written',
 }

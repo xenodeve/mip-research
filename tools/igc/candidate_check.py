@@ -23,6 +23,21 @@ condition fails the restricted question too) and turns `unique` off. Since the s
 needs the candidate written as a value in the form asked (_value_form, _values_in_form), an identity in the form its verb asks
 (_asked_form), and a vector system proved affine (_vector_rank_full).
 
+The canonical forms (the third review of 2026-11-26, H6a H6b; each written out in full above the function that reads it, and nothing
+else is certified):
+  a value    an integer (no leading zero, no sign on 0); a decimal alone (no trailing 0); a reduced fraction `\\frac{p}{q}` or `p/q`
+             (q >= 2, gcd 1, the sign outside); a surd term `c\\sqrt{n}` (n squarefree > 1, c >= 2 written before it, c = 1 not
+             written); a surd fraction `\\frac{c\\sqrt{n}}{q}` or `c\\sqrt{n}/q` (gcd(c, q) = 1, q >= 2; denominators rationalised); a sum
+             of such terms (one sign between terms, no zero term, at most one rational term, distinct radicands, no decimal); and one
+             denominator over such a sum, `\\frac{a + b\\sqrt{n}}{q}`, accepted when the gcd of q and every integer coefficient is 1
+  expand     a sum of monomials with distinct exponents: no zero term, no `^1`, no unit coefficient (`1x`), no bracket, no letter in a
+             denominator; simplify: the same, or one monomial alone in lowest terms that may hold letters in its denominator
+  factor     an optional leading integer constant that is neither 0 nor 1, then primitive integer factors in one letter, each canonical
+             as expanded and irreducible over Q by a proof (degree 1, or 2 with a non-square discriminant); every bracket holds a sum
+A candidate vector is one column and nothing else (H2); a notation with two readings is judged as written, before any substitution
+(H4); a power, a residue or a degree sign with two conventions is refused where this module reads it (H5); a line that states a
+candidate holds one box and no hedge word (H8).
+
 The question grammar (the second review of 2026-11-26, G2 G3 G6; docs/detect.md "The question grammar"): a question is read only
 when it is consumed whole: `question_body` (ASCII and `× ÷ −` only, the answer-format lines only at the end), `grammar_prose` (each
 formula `@`, a final `.` or `,` moved to the prose, no LaTeX spacing), then one of FORMS and any of FORMATS with every formula in
@@ -46,6 +61,8 @@ states no candidate (refused, counted), and a line in another language written i
 import re
 from collections import namedtuple
 from fractions import Fraction
+
+from tools.igc.trust_gate import TRUSTED_FORMS   # noqa: E402,F401 - the forms whose acts are allowed (the third review, 2026-11-26)
 
 Verdict = namedtuple('Verdict', 'status route fact reason unique', defaults=(None, None, '', False))
 QRead = namedtuple('QRead', 'kind expr value unknowns conditions asks restricted why extra',
@@ -256,6 +273,8 @@ def _exact_side(text, point):
     for var, v in point.items():
         val = '(' + _plain_value(v) + ')'
         t = _put_letter(t, var, val, times=True)
+    if _convention_refusal(t):
+        return None   # H5: the candidate put in makes a power or a residue with two conventions (`(-8)^{1/3}`): not evaluated
     try:
         return evaluate(t)
     except (NotExact, ArithmeticError, ValueError, OverflowError, RecursionError, KeyError, IndexError, TypeError):
@@ -367,6 +386,17 @@ def _substitute_functions(segs):
             rest.append(inner)
     if not defs:
         return {}, segs
+    # H4 (the third review of 2026-11-26): the notation is judged as written, BEFORE any substitution (the substitution puts a product
+    # sign and brackets that hide a second reading: `1/2x` becomes `1/2\cdot (3)`, `-x^2` becomes `-(3)^2`). Every definition's body,
+    # every argument of a use and every segment with its uses masked by one letter (so `-f(3)^2` is judged as `-y^2`) is read by
+    # tools.igc.ambiguity and question_read.two_readings; any one with two readings refuses the question, whether or not the readings'
+    # values differ at the point asked.
+    for name, (var, body) in defs.items():
+        if _masked_two_readings(body, defs):
+            return None, f'the definition of {name} has a notation with two readings'
+    for inner in rest:
+        if _masked_two_readings(inner, defs):
+            return None, 'a use of a defined function, or its argument, has a notation with two readings'
     out = []
     for inner in rest:
         t = inner
@@ -406,6 +436,53 @@ def _substitute_functions(segs):
     return defs, out
 
 
+def _has_two_readings(text):
+    """True when a text (a side, an argument) has two readings: tools.igc.ambiguity, or question_read.two_readings (a digit before a
+    fraction, a minus before a fraction raised to a power). The analyser not reading a text is not a second reading (the module's rule)."""
+    from tools.igc import ambiguity
+    from tools.igc.question_read import two_readings
+    t = text.strip()
+    if not t:
+        return False
+    if two_readings(t):
+        return True
+    for side in _REL_SPLIT.split(_clean_tex(t)):
+        try:
+            if side.strip() and ambiguity.ambiguous(side.strip()):
+                return True
+        except Exception:   # noqa: BLE001 - the ambiguity grammar not reading a side is not a second reading
+            pass
+    return False
+
+
+def _masked_two_readings(text, defs, depth=0):
+    """H4: True when `text`, with every use `f(...)` of a defined function replaced by one letter, has two readings, or any argument
+    of a use has (recursively); True on an unbalanced use or past 8 levels (the substitution's own bound: refused, never read)."""
+    if depth > 8:
+        return True
+    names = '|'.join(re.escape(n) for n in defs)
+    used = set(re.findall(r'[A-Za-z]', _COMMANDS.sub(' ', text)))
+    mask = next((ch for ch in 'yzwuvtsrqpnmkhgdcba' if ch not in used and ch not in defs), None)
+    if mask is None:
+        return True
+    out, k = [], 0
+    for m in re.finditer(r'(?<![A-Za-z\\])(?:' + names + r')\s*\(', text):
+        if m.start() < k:
+            continue   # inside an argument already taken
+        lvl, j = 1, m.end()
+        while j < len(text) and lvl:
+            lvl += {'(': 1, ')': -1}.get(text[j], 0)
+            j += 1
+        if lvl:
+            return True
+        if _masked_two_readings(text[m.end():j - 1], defs, depth + 1):
+            return True
+        out.append(text[k:m.start()] + mask)
+        k = j
+    out.append(text[k:])
+    return _has_two_readings(''.join(out))
+
+
 # (3) a named operation on integers stated in words, read only when the whole question is its request (the grammar of asking around
 # it, nothing else), each from its definition: the remainder of a division, the units digit, the sum of the digits, the inverse modulo
 # m, the least positive integer satisfying a condition in symbols, and the finite questions of enumeration_read (G6). Software knows
@@ -417,10 +494,141 @@ _INV_FORM = re.compile(_ASK + r' (?:the (?:multiplicative )?inverse of M modulo 
                        r'answer )?as (?:an integer from 0 to M(?:,? inclusive)?|a residue modulo M))[.]?)?')
 
 
+_MOD_WORD = re.compile(r'\\(?:pmod|bmod|mod)(?![A-Za-z])|\\operatorname\{mod\}|\bmod\b')
+
+
+def _left_atom(t, i):
+    """The text of the base of the power whose `^` is at t[i]: a number, a command (`\\pi`), a bracket `(...)`, or a braced command
+    with its arguments (`\\frac{a}{b}`, `\\sqrt{a}`, `\\sqrt[3]{a}`); None when it is none of these."""
+    j = i - 1
+    while j >= 0 and t[j] == ' ':
+        j -= 1
+    if j < 0:
+        return None
+    end = j + 1
+    if t[j].isdigit() or t[j] == '.':
+        while j >= 0 and (t[j].isdigit() or t[j] == '.'):
+            j -= 1
+        return t[j + 1:end]
+    if t[j].isalpha():
+        while j >= 0 and t[j].isalpha():
+            j -= 1
+        return t[j:end] if j >= 0 and t[j] == '\\' else t[j + 1:end]
+    if t[j] not in ')}]':
+        return None
+    k = _group_start(t, j)
+    if k is None:
+        return None
+    if t[j] == ')':
+        return t[k:end]
+    while True:   # a brace or bracket group: the groups before it and the command they belong to (`\\frac{a}{b}`, `\sqrt[3]{a}`)
+        p = k - 1
+        while p >= 0 and t[p] == ' ':
+            p -= 1
+        if p >= 0 and t[p] in '}]':
+            k = _group_start(t, p)
+            if k is None:
+                return None
+            continue
+        break
+    q = k - 1
+    while q >= 0 and t[q].isalpha():
+        q -= 1
+    if q >= 0 and t[q] == '\\' and q < k - 1:
+        k = q
+    return t[k:end]
+
+
+def _group_start(t, j):
+    """The index of the opener matching the closer at t[j], or None."""
+    close = t[j]
+    open_ = {')': '(', '}': '{', ']': '['}[close]
+    lvl = 0
+    while j >= 0:
+        lvl += {close: 1, open_: -1}.get(t[j], 0)
+        if lvl == 0:
+            return j
+        j -= 1
+    return None
+
+
+def _right_atom(t, i):
+    """The text of the exponent after the `^` at t[i]: a braced group, one digit, or a command (`\\circ`); None otherwise."""
+    j = i + 1
+    while j < len(t) and t[j] == ' ':
+        j += 1
+    if j >= len(t):
+        return None
+    if t[j] == '{':
+        lvl, k = 0, j
+        while k < len(t):
+            lvl += {'{': 1, '}': -1}.get(t[k], 0)
+            k += 1
+            if lvl == 0:
+                return t[j + 1:k - 1]
+        return None
+    if t[j].isdigit():
+        return t[j]
+    m = re.match(r'\\[A-Za-z]+', t[j:])
+    return m.group() if m else None
+
+
+def _convention_refusal(t):
+    """H5 (the third review of 2026-11-26): why a closed text has no one value under every standard convention, or None. Read by this
+    module from the text itself, not left to the evaluator alone:
+      a degree sign (`30^\\circ`): degrees or a number, two readings;
+      a residue (`\\pmod`, `\\bmod`, `mod`) with a minus sign anywhere: a negative argument or modulus (floor, truncation or least
+      non-negative residue; a modulus must be a positive integer), and a modulus that is not a positive integer;
+      a power with base 0 and an exponent that is not positive (`0^0`: 1 by one convention, undefined by another), and a power of a
+      negative base with an exponent that is not an integer (`(-8)^{1/3}`: the real root or the principal complex one);
+      a base or an exponent this reader cannot take (not read: refused, never guessed)."""
+    from tools.igc.exactexpr import evaluate
+    if re.search(r'\\circ(?![A-Za-z])|°|\\degree(?![A-Za-z])', t):
+        return 'a degree sign: degrees or a number (two readings)'
+    if _MOD_WORD.search(t):
+        if '-' in t or '−' in t:
+            return 'a residue with a minus sign: a negative argument or modulus has two conventions'
+        for m in re.finditer(r'\\pmod\s*\{([^{}]*)\}|\\pmod\s*([0-9]+)|(?:\\bmod|\\mod|\bmod)\s*\{?\s*([0-9]+)', t):
+            n = m.group(1) or m.group(2) or m.group(3)
+            if not re.fullmatch(r'\s*[1-9][0-9]*\s*', n or ''):
+                return 'a modulus that is not a positive integer written as one'
+    for i, ch in enumerate(t):
+        if ch != '^':
+            continue
+        base, ex = _left_atom(t, i), _right_atom(t, i)
+        if base is None or ex is None:
+            return 'a power whose base or exponent is not read'
+        if re.fullmatch(r'\\circ', ex):
+            return 'a degree sign: degrees or a number (two readings)'
+        try:
+            b, e = evaluate(base), evaluate(ex)
+        except Exception:   # noqa: BLE001 - a base or an exponent that is not evaluated: not read, refused
+            return 'a power whose base or exponent is not evaluated'
+        if b is None or e is None:
+            return 'a power whose base or exponent is not evaluated'
+        br = b.rational() if hasattr(b, 'rational') else None
+        er = e.rational() if hasattr(e, 'rational') else None
+        if br is None:
+            a = _approx(b)
+            if a is None or abs(a) < Fraction(1, 10 ** 30):
+                return 'a power whose base\'s sign is not shown'
+            br_sign = 1 if a > 0 else -1
+        else:
+            br_sign = (br > 0) - (br < 0)
+        if br_sign == 0 and (er is None or er <= 0):
+            return 'a power of 0 with an exponent that is not positive (`0^0`: two conventions)'
+        if br_sign < 0 and (er is None or er.denominator != 1):
+            return 'a power of a negative base with an exponent that is not an integer (the real or the principal root)'
+    return None
+
+
 def _integer_value(text, modulus=None):
     """The exact integer a closed expression names (or its residue modulo `modulus` for a power too large to write), or None."""
     from tools.igc.exactexpr import NotExact, evaluate
     t = _clean_tex(text)
+    from tools.igc.question_read import two_readings
+    if two_readings(t) or _convention_refusal(t):
+        return None   # H5: a mixed number or a product (`2\frac{6}{2}`), `0^0`, a negative modulus, a degree sign
     if re.search(r'[A-Za-z]', re.sub(r'\\(?:cdot|times|left|right|[dt]?frac)(?![A-Za-z])', '', t)):
         return None   # a word or a letter in a number's place (`118 mod 32`): not read (the mutation guard)
     if t.count('{') != t.count('}') or t.count('(') != t.count(')') or re.search(r'[)\]}!]\s*[0-9]|[0-9]\s*\{|\^\s*[-+]', t) \
@@ -477,8 +685,8 @@ def _read_named(first):
     m = re.fullmatch(_ASK + r' the sum of the digits of M[?.]?', p)
     if m and len(ins) == 1:
         a = _integer_value(ins[0])
-        if a is None:
-            return None
+        if a is None or a < 0:
+            return None   # H5: the digits of a negative number (of |n|, or no digit sum at all): a convention, refused
         return QRead('named', expr=f'\\text{{the sum of the digits of }} {ins[0]}', value=Fraction(sum(map(int, str(abs(a))))),
                      extra=dict(unique=True))
     inv, mf = None, _INV_FORM.fullmatch(p)   # G3: the whole question is the request and at most one range sentence, nothing after
@@ -501,7 +709,7 @@ def _read_named(first):
         value = pow(a, -1, n)
         pred = (lambda v: 0 <= v < n and (a * v) % n == 1) if ranged else (lambda v: (a * v) % n == 1)
         return QRead('named', expr=f'{a}^{{-1}} \\pmod{{{n}}}', value=Fraction(value),
-                     extra=dict(unique=ranged, pred=pred, pred_text=f'{a} \\cdot v \\equiv 1 \\pmod{{{n}}}'))
+                     extra=dict(unique=ranged, pred=pred, pred_text=f'{a} \\cdot v \\equiv 1 \\pmod{{{n}}}', inverse_of=(a, n)))
     m = re.fullmatch(_ASK + r' the (?:smallest|least) positive integer M (?:such that|for which|so that|that satisfies) M[?.]?', p)
     if m and len(ins) == 2 and re.fullmatch(r'[A-Za-z]', ins[0]):
         pred = _integer_condition(ins[1], ins[0])
@@ -702,10 +910,35 @@ def _vmul(a, b, op):
     return a * b
 
 
+def _one_column(value_text, var):
+    """H2 (the third review of 2026-11-26): the column body when the candidate is exactly one column and nothing else: `$` signs and
+    one `\\boxed{...}` around the whole text removed, then an optional `\\mathbf{v} =` (v the unknown), then `\\begin{pmatrix} ...
+    \\end{pmatrix}` as the WHOLE rest (fullmatch). A sign, a factor, a sum, a second column or any other text: None (unknown)."""
+    t = (value_text or '').strip()
+    t = re.sub(r'^\$+|\$+$', '', t).strip()
+    if t.startswith('\\boxed{'):
+        depth, j = 0, len('\\boxed')
+        while j < len(t):
+            depth += {'{': 1, '}': -1}.get(t[j], 0)
+            j += 1
+            if depth == 0:
+                break
+        if depth or t[j:].strip(' .'):
+            return None   # an unclosed box, or text after the box
+        t = t[len('\\boxed{'):j - 1].strip()
+    if '\\boxed' in t or '$' in t:
+        return None
+    t = _clean_tex(t)
+    t = re.sub(r'^\\(?:mathbf|vec)\{' + re.escape(var) + r'\}\s*=\s*', '', t)
+    m = _PM.fullmatch(t.strip())
+    if not m or re.search(r'\\(?:begin|end)\b', m.group(1)):
+        return None   # the lazy body would span two columns joined by an operator: never one column
+    return m.group(1)
+
+
 def _check_vectors(qr, value_text):
-    t = _strip_candidate(value_text) if '\\boxed' in value_text else _clean_tex(value_text)
-    m = _PM.search(t)
-    col = _column(m.group(1)) if m else None
+    body = _one_column(value_text, qr.unknowns[0])
+    col = _column(body) if body is not None else None
     if col is None:
         return Verdict('unknown', 'vectors', None, 'the candidate is not a column of exact entries')
     var, env = qr.unknowns[0], dict(qr.extra['env'])
@@ -850,6 +1083,18 @@ FORMATS = (
     (r' express your answer in simplest form\.', 'simplest'),
     (r' enter all the (?:solutions|(?:' + _RESTR.replace('?P<R>', '?:') + r' )?roots),? separated by commas\.', 'list'),
 )
+# H1 (the third review of 2026-11-26): a restricting word anywhere in the prose (a form's own or one inside an answer-format sentence,
+# whose group the FORMATS above leave unnamed) sets `restricted`; read from the whole prose's words, not from one named group. The
+# words are RESTRICTING, _RESTR's, and the other words that keep only some of the solutions (`prime`, `natural`, `nonreal`, ...).
+_RESTRICTING_WORDS = RESTRICTING | frozenset(re.findall(r'[a-z]+', _RESTR.replace('?P<R>', ''))) | frozenset((
+    'prime', 'primes', 'natural', 'nonreal', 'imaginary', 'composite', 'unique', 'minimum', 'maximum', 'first', 'last', 'only'))
+
+
+def _restricting(prose):
+    """True when a word of the prose restricts which of the values satisfying the conditions is asked (H1)."""
+    return any(w in _RESTRICTING_WORDS for w in re.findall(r'[a-z]+', prose or ''))
+
+
 def _spacing(inner):
     """True when a formula holds a LaTeX spacing command (`\\,` `\\;` `\\:` `\\!` `\\ ` `\\quad` `\\qquad`) or `~`; a `\\\\` (a row
     break) is read as one pair, so the space after it is not one."""
@@ -937,7 +1182,7 @@ def grammar(body):
         for f, name in FORMATS:
             if re.search(f, tail):
                 fmts.add(name)
-        restricted = bool(m.groupdict().get('R'))
+        restricted = bool(m.groupdict().get('R')) or _restricting(p)   # H1: a restricting word anywhere in the prose
         verb = m.group('verb') if 'verb' in rx.groupindex else None
         out.append(Parse(kind, roles, restricted, frozenset(fmts), verb))
     return out, segs
@@ -1003,6 +1248,8 @@ def _read_parse(parse, segs):
     rest = [j for j in range(len(segs)) if j not in parse.roles.get('D', [])]
     sub = dict(zip(rest, inners))
     extra = dict(formats=parse.formats) if parse.formats else None
+    if parse.restricted and parse.kind in ('fixed', 'identity'):
+        return QRead(None, why='a restricting word beside a computation or a rewrite (it may change what is asked)')   # H1
     if parse.kind == 'fixed':
         e = sub[parse.roles['E'][0]]
         got = _read_closed_text(e)
@@ -1089,8 +1336,8 @@ def _read_closed_text(t):
     except Exception:   # noqa: BLE001
         pass
     from tools.igc.question_read import two_readings
-    if two_readings(t):
-        return None
+    if two_readings(t) or _convention_refusal(t):
+        return None   # H5: `0^0`, a negative modulus, `(-8)^{1/3}`, a degree sign, read here, not left to the evaluator alone
     from tools.igc.exactexpr import NotExact, evaluate
     try:
         v = evaluate(t)
@@ -1225,15 +1472,22 @@ def _tex_pi(text):
 
 
 # ---- the check ---------------------------------------------------------------------------------------------------------------------
-def check(question, value_text, qread=None):
+def check(question, value_text, qread=None, gate=True):
     """Verdict(status, route, fact, reason, unique) of a value the model states as its result. `unique` (the whole answer) also needs
-    the candidate written as a value in the form asked (_values_in_form; the identity route has its own form, _asked_form)."""
+    the candidate written as a value in the form asked (_values_in_form; the identity route has its own form, _asked_form), and, with
+    `gate` (the default; the third review of 2026-11-26), a question and a candidate in a trusted form (tools/igc/trust_gate.py).
+    `gate=False` is the form's own certificate, for record and for the forms' class tests only: no act reads it."""
     qr = qread if qread is not None else read_question(question)
     if qr.kind is None:
         return Verdict('unknown', None, None, qr.why)
     v = _check(qr, value_text)
     if v.unique and qr.kind in ('fixed', 'named', 'conditions') and not _values_in_form(qr, value_text):
         return v._replace(unique=False, reason='equal to the answer; not written as a value in the form asked')
+    if v.unique and gate:
+        from tools.igc.trust_gate import act_allowed
+        ok, why = act_allowed('certify', question, value_text)
+        if not ok:
+            return v._replace(unique=False, reason='not certified: ' + why)
     return v
 
 
@@ -1328,8 +1582,12 @@ def _check_named(qr, value_text):
     if pred is not None:
         if pred(n):
             return Verdict('true', 'named', dict(fact, value=str(qr.value)), '' if unique else 'one value with the property', unique)
-        return Verdict('false', 'named', dict(fact, form='property', property=(qr.extra or {}).get('pred_text', '')),
-                       'the stated value does not have the property asked')
+        prop = dict(fact, form='property', property=(qr.extra or {}).get('pred_text', ''))
+        inv = (qr.extra or {}).get('inverse_of')
+        if inv:   # H12: the computed witness of a false inverse, for the fact line: a * n, its residue modulo m, and 1
+            a, mod = inv
+            prop.update(a=a, modulus=mod, product=a * n, residue=(a * n) % mod, stated_int=n)
+        return Verdict('false', 'named', prop, 'the stated value does not have the property asked')
     if Fraction(n) == qr.value:
         return Verdict('true', 'named', dict(fact, value=str(qr.value)), '', unique)
     return Verdict('false', 'named', fact, 'the stated value is not the operation\'s value')
@@ -1352,7 +1610,8 @@ def _check_identity(qr, value_text):
         # when the candidate IS in the form the verb asks (_asked_form), so the input written again is never certified
         verb = (qr.extra or {}).get('verb')
         node = _parse(_strip_candidate(value_text))
-        whole = node is not None and _asked_form(verb, node)
+        st = _strip_candidate(value_text)
+        whole = node is not None and _canonical_text(st) and _brackets_kept(st, verb) and _asked_form(verb, node)
         return Verdict('true', 'identity', dict(form='identity', expr=qr.expr, stated=_strip_candidate(value_text)),
                        '' if whole else f'equal to the expression; not shown to be in the form asked ({verb})', whole)
     if z is False:
@@ -1361,17 +1620,64 @@ def _check_identity(qr, value_text):
     return Verdict('unknown', 'identity', None, 'not shown either way')
 
 
-# ---- the form an identity asks (G4) --------------------------------------------------------------------------------------------------
-# expand:   an expanded polynomial: a sum of monomials with distinct exponents, each a coefficient (an integer or a reduced fraction,
-#           never 0) and powers of distinct letters; no bracket, no division by a letter
-# simplify: as expand, or one monomial (a reduced fraction may hold powers of letters in its denominator: `\frac{3}{2x^2}`); a
-#           rational function that is not a polynomial has no one simplest form, so it is never certified
-# factor:   a product (or power) over the integers: an integer, then factors that are primitive polynomials with integer
-#           coefficients in one letter, each irreducible over Q by a proof: degree 1, or degree 2 with a discriminant that is not a
-#           square (a degree-2 polynomial is reducible over Q exactly when it has a rational root); degree 3 or more, or two letters,
-#           is never certified
-def _mono(node):
-    """(coefficient, ((letter, exponent), ...)) of a monomial written in simplest form, else None."""
+# ---- the form an identity asks (G4; made exact by the third review of 2026-11-26, H6b) ----------------------------------------------
+# The canonical forms, the only ones certified (everything else is `unique` False: equal to the expression, not shown in the form):
+#   a coefficient  an integer written without a leading zero, or a reduced fraction `\frac{p}{q}` (p >= 1, q >= 2, gcd 1) with its
+#                  sign outside; never 0 on a term of a sum, never 1 written before a letter (`1x`), never -1 written (`-1x` is `-x`)
+#   a monomial     a coefficient (or none, meaning 1) then powers of distinct letters, each `x` (exponent 1, never written `x^1`) or
+#                  `x^k` with k >= 2 an integer; a reduced fraction may hold the letters over it (`\frac{3x^2}{2}`); no double sign,
+#                  no sign on 0 (`-0`)
+#   expand         an expanded polynomial: a sum of monomials with distinct exponent sets, no zero term, no bracket, no letter in a
+#                  denominator (no negative exponent), at most one sign between terms (`+ -3` is refused); the single term `0` is the
+#                  zero polynomial
+#   simplify       as expand; or ONE monomial alone that may hold powers of letters in its denominator (`\frac{3}{2x^2}`, the one
+#                  Laurent monomial in lowest terms); a sum with a letter in a denominator (`x + \frac{1}{x}`) is a rational function,
+#                  which has no one simplest form, so it is never certified
+#   factor         a product (or a power) over the integers: an optional leading integer constant that is neither 0 nor 1 (a factor 1
+#                  is not written; the zero polynomial is not "factored"), then factors that are each a canonical expanded polynomial
+#                  (above), primitive, with integer coefficients, in one letter, and irreducible over Q by a proof: degree 1, or
+#                  degree 2 with a discriminant that is not a square (a degree-2 polynomial is reducible over Q exactly when it has a
+#                  rational root); degree 3 or more, or two letters, is never certified
+# The text is held to it too (_canonical_text): no leading zero (`05`), no two signs in a row (`+-`, `--`), no leading `+`.
+def _canonical_text(t):
+    """H6b/H6a: False when the text writes a number with a leading zero, two signs in a row, a leading `+` or an empty group."""
+    t = re.sub(r'\s+', ' ', t or '').strip()
+    return not (re.search(r'(?<![0-9.])0[0-9]', t) or re.search(r'[-+−]\s*[-+−]', t) or re.match(r'\+', t)
+                or re.search(r'\{\s*\}|\(\s*\)', t))
+
+
+def _brackets_kept(t, verb):
+    """H6b: the parser drops a bracket that changes nothing (`(x^2 + 1)`, `((x - 1)(x + 1))`), so the text is read for them: an
+    expanded or simplified form holds no bracket at all; in a factored form every bracket holds a sum (a `+` or `-` between two
+    terms at its own top level), so `(x)`, `(3)` and a bracket around the whole product are refused."""
+    if verb in ('expand', 'simplify'):
+        return not re.search(r'[()\[\]]|\\left|\\right', t)
+    stack = []
+    for k, ch in enumerate(t):
+        if ch == '(':
+            stack.append(k)
+        elif ch == ')':
+            if not stack:
+                return False
+            inner = t[stack.pop() + 1:k]
+            depth, binary, seen = 0, False, False
+            for c in inner:
+                if c in '({':
+                    depth += 1
+                elif c in ')}':
+                    depth -= 1
+                elif depth == 0 and c in '+-' and seen:
+                    binary = True
+                if not c.isspace():
+                    seen = True
+            if not binary:
+                return False
+    return not stack and '[' not in t
+
+
+def _mono(node, laurent=False):
+    """(coefficient, ((letter, exponent), ...)) of a monomial written in the canonical form above, else None; with `laurent`, a
+    letter may stand in the denominator of a reduced fraction (a negative exponent)."""
     k = node[0]
     if k == 'num':
         return (Fraction(node[1]), ()) if not node[2] and Fraction(node[1]).denominator == 1 else None
@@ -1379,48 +1685,59 @@ def _mono(node):
         return (Fraction(1), ((node[1], 1),)) if re.fullmatch(r'[A-Za-z]', str(node[1])) else None
     if k == 'pow':
         b, e = node[1], node[2]
-        if b[0] == 'sym' and e[0] == 'num' and not e[2] and Fraction(e[1]).denominator == 1 and e[1] >= 1:
+        if b[0] == 'sym' and re.fullmatch(r'[A-Za-z]', str(b[1])) and e[0] == 'num' and not e[2] and \
+                Fraction(e[1]).denominator == 1 and e[1] >= 2:
             return (Fraction(1), ((b[1], int(e[1])),))
-        return None
+        return None   # `x^1`, `x^0`, a power of a number (`2^3`, a computation), a negative or fractional exponent
     if k == 'neg':
-        m = _mono(node[1])
-        return (-m[0], m[1]) if m else None
+        if node[1][0] in ('neg', 'add'):
+            return None   # a double sign
+        m = _mono(node[1], laurent)
+        return (-m[0], m[1]) if m and m[0] != 0 else None
     if k == 'mul':
-        coef, xs = Fraction(1), {}
+        coef, xs = None, {}
         for j, f in enumerate(node[1]):
-            m = _mono(f)
+            m = _mono(f, False)
             if m is None:
                 return None
             if not m[1]:
-                if j != 0 or m[0] == 0:
-                    return None   # one coefficient, first, never 0
+                if j != 0 or m[0] in (0, 1) or m[0] < 0:
+                    return None   # one coefficient, first, never 0, never 1 written, its sign outside
                 coef = m[0]
                 continue
             if m[0] != 1 or any(v in xs for v, _ in m[1]):
                 return None
             xs.update(dict(m[1]))
-        return (coef, tuple(sorted(xs.items()))) if xs else None
+        return (coef if coef is not None else Fraction(1), tuple(sorted(xs.items()))) if xs else None
     if k == 'div':
-        a, b = _mono(node[1]), _mono(node[2])
-        if a is None or b is None or a[0].denominator != 1 or b[0].denominator != 1 or b[0] < 1:
-            return None
+        a, b = _mono(node[1], False), _mono(node[2], False)
+        if a is None or b is None or a[0].denominator != 1 or b[0].denominator != 1 or a[0] < 1 or b[0] < 1:
+            return None   # the numerator's sign outside; integer coefficients over and under
+        if b[1] and not laurent:
+            return None   # a letter in a denominator: a rational function, certified only as one monomial alone (simplify)
         from math import gcd
         if gcd(int(a[0]), int(b[0])) != 1 or (not b[1] and b[0] == 1) or {v for v, _ in a[1]} & {v for v, _ in b[1]}:
+            return None
+        if not b[1] and not a[1] and b[0] < 2:
             return None
         return (a[0] / b[0], tuple(sorted(a[1] + tuple((v, -e) for v, e in b[1]))))
     return None
 
 
-def _poly(node):
-    """{exponents: coefficient} of an expanded polynomial (or one monomial) as written, else None."""
+def _poly(node, laurent=False):
+    """{exponents: coefficient} of an expanded polynomial in the canonical form above, else None (with `laurent`, one monomial alone
+    may hold letters in its denominator)."""
     items = node[1] if node[0] == 'add' else [(1, node)]
+    single = len(items) == 1
     out = {}
     for sign, t in items:
         if sign not in (1, -1):
             return None
-        m = _mono(t)
+        m = _mono(t, laurent and single)
         if m is None or m[1] in out or (node[0] == 'add' and m[0] < 0):
             return None
+        if m[0] == 0 and (not single or sign != 1 or node[0] == 'add'):
+            return None   # a zero term in a sum, or a sign on 0
         out[m[1]] = sign * m[0]
     return out
 
@@ -1463,8 +1780,8 @@ def _factored(node):
     letters, nonconst = set(), 0
     for j, f in enumerate(factors):
         if f[0] == 'num':
-            if j != 0 or f[2] or Fraction(f[1]).denominator != 1:
-                return False
+            if j != 0 or f[2] or Fraction(f[1]).denominator != 1 or Fraction(f[1]) in (0, 1):
+                return False   # H6b: a leading constant 0 (the zero polynomial is not factored) or 1 (not written)
             continue
         n = 1
         if f[0] == 'pow' and f[2][0] == 'num' and not f[2][2] and Fraction(f[2][1]).denominator == 1 and f[2][1] >= 2:
@@ -1482,18 +1799,34 @@ def _asked_form(verb, node):
         p = _poly(node)
         return p is not None and all(e > 0 for ex in p for _, e in ex)
     if verb == 'simplify':
-        return _poly(node) is not None
+        return _poly(node, laurent=True) is not None
     if verb == 'factor':
         return _factored(node)
     return False
 
 
-# ---- the form of a value (round 2 of the review of 2026-11-26) ------------------------------------------------------------------------
+# ---- the form of a value (round 2 of the review of 2026-11-26; made exact by round 3, H6a) ------------------------------------------
 # A candidate equal to the asked value is the whole answer only when it is written as a value, not as a computation of one (`2 + 3`
-# for `What is 2 + 3?`, the question's own expression written again): an integer, a decimal, a reduced fraction, or a surd in simplest
-# radical form (a rational times the square root of a squarefree integer, a rational denominator, at most one rational term and
-# distinct radicands in a sum). The answer-format sentences hold it to more: `a common fraction` (an integer or a reduced fraction),
+# for `What is 2 + 3?`, the question's own expression written again). The canonical value form, the only one certified (a text
+# grammar, read from the characters, spaces between tokens free, a space between two digits refused):
+#   an integer        `0` or a digit 1-9 then digits (no leading zero), with `-` before it when negative, never on 0 (`-0`)
+#   a decimal         an integer part as above, `.`, digits not ending in 0 (`2.5`, never `2.50`); only alone, never in a sum
+#   a fraction        `\frac{p}{q}` or `p/q`, p >= 1, q >= 2, gcd(p, q) = 1, the sign outside (`-\frac{1}{2}`; never `\frac{-1}{2}`)
+#   a surd term       `c\sqrt{n}`: n a squarefree integer > 1 (at most VALUE_RADICAND_MOST), c an integer >= 2 written before it
+#                     with nothing between (c = 1 not written, `-` for c = -1); no `\cdot`, no bracket
+#   a surd fraction   `\frac{c\sqrt{n}}{q}` or `c\sqrt{n}/q` (c as above), q >= 2, gcd(c, q) = 1 (c = 1: gcd 1); denominators are
+#                     rationalised: no root in a denominator
+#   a sum             terms of the kinds above (no decimal), each after one sign (`--5`, `+-`, `- -` refused), no zero term, at most
+#                     one rational term, distinct radicands, no nested fraction
+#   one denominator   `\frac{a + b\sqrt{n} + ...}{q}` (accepted): a numerator that is a sum of integer terms and integer surd terms
+#                     as above (its first term may carry `-`; then no `-` outside), q >= 2, and the gcd of q and every integer
+#                     coefficient of the numerator equal to 1 (`\frac{2 + 2\sqrt{3}}{2}` refused)
+# Everything else (a product, a power, a bracket, `\pi`, a root of a non-squarefree number, a nested fraction, a mixed number) is not
+# a value here, so `unique` is off. The answer-format sentences hold it to more: `a common fraction` (an integer or a fraction),
 # `simplest radical form` and `simplest form` (no decimal).
+VALUE_RADICAND_MOST = 10 ** 12   # the largest radicand whose squarefreeness is tested by trial division: a bound on work (as before)
+
+
 def _sqfree(n):
     if n < 2:
         return False
@@ -1505,56 +1838,126 @@ def _sqfree(n):
     return True
 
 
-def _value_term(node):
-    """'q' (a rational written as a value), 'r<n>' (a surd term with radicand n), or None."""
-    k = node[0]
-    if k == 'num':
-        return 'q'
-    if k == 'root':
-        b, idx = node[1], node[2]
-        ok = idx in (2, None) and b[0] == 'num' and not b[2] and Fraction(b[1]).denominator == 1 and _sqfree(int(b[1]))
-        return f'r{int(b[1])}' if ok and int(b[1]) <= 10 ** 12 else None
-    if k == 'neg':
-        return _value_term(node[1])
-    if k == 'div':
-        a, b = node[1], node[2]
-        if b[0] != 'num' or b[2] or Fraction(b[1]).denominator != 1 or b[1] < 2:
-            return None
-        t = _value_term(a)
-        if t == 'q':
-            from math import gcd
-            if a[0] != 'num' or a[2] or Fraction(a[1]).denominator != 1 or gcd(int(a[1]), int(b[1])) != 1:
-                return None
-        return t
-    if k == 'mul':
-        fs = node[1]
-        if len(fs) == 2 and fs[0][0] == 'num' and not fs[0][2] and Fraction(fs[0][1]).denominator == 1 and fs[0][1] > 1:
-            t = _value_term(fs[1])
-            return t if t and t.startswith('r') else None
-        return None
+_V_POS = r'[1-9][0-9]*'
+_V_SQRT = r'\\sqrt\{(' + _V_POS + r')\}'
+
+
+def _v_radicand(s):
+    n = int(s)
+    return n if n <= VALUE_RADICAND_MOST and _sqfree(n) else None
+
+
+def _v_term(t):
+    """One unsigned term of the canonical value form: ('q', Fraction, decimal) or ('r', radicand), or None."""
+    from math import gcd
+    if re.fullmatch(r'0|' + _V_POS, t):
+        return ('q', Fraction(int(t)), False)
+    if re.fullmatch(r'(?:0|' + _V_POS + r')\.[0-9]*[1-9]', t):
+        return ('q', Fraction(t), True)
+    m = re.fullmatch(r'(' + _V_POS + r')/(' + _V_POS + r')|\\frac\{(' + _V_POS + r')\}\{(' + _V_POS + r')\}', t)
+    if m:
+        p, q = int(m.group(1) or m.group(3)), int(m.group(2) or m.group(4))
+        return ('q', Fraction(p, q), False) if q >= 2 and gcd(p, q) == 1 else None
+    m = re.fullmatch(r'(' + _V_POS + r')?' + _V_SQRT, t)
+    if m:
+        c, n = int(m.group(1) or 1), _v_radicand(m.group(2))
+        return ('r', n) if n and (m.group(1) is None or c >= 2) else None
+    m = re.fullmatch(r'\\frac\{(' + _V_POS + r')?' + _V_SQRT + r'\}\{(' + _V_POS + r')\}|(' + _V_POS + r')?' + _V_SQRT + r'/(' +
+                     _V_POS + r')', t)
+    if m:
+        cs, ns, qs = (m.group(1), m.group(2), m.group(3)) if m.group(2) else (m.group(4), m.group(5), m.group(6))
+        c, n, q = int(cs or 1), _v_radicand(ns), int(qs)
+        return ('r', n) if n and (cs is None or c >= 2) and q >= 2 and gcd(c, q) == 1 else None
     return None
 
 
-def _value_node(node):
-    if node[0] == 'add':
-        terms = []
-        for sign, t in node[1]:
-            if sign not in (1, -1):
+def _v_split(t):
+    """[(sign, term text)] of a text split at its top-level `+` and `-` (a first `-` is the first term's sign), or None when two
+    signs stand together, a sign ends the text or a term is empty."""
+    out, depth, cur, sign = [], 0, '', 1
+    for k, ch in enumerate(t):
+        if ch == '{':
+            depth += 1
+        elif ch == '}':
+            depth -= 1
+        if depth == 0 and ch in '+-':
+            if k == 0 and ch == '-':
+                sign = -1
+                continue
+            if not cur:
+                return None
+            out.append((sign, cur))
+            cur, sign = '', (1 if ch == '+' else -1)
+            continue
+        cur += ch
+    if not cur or depth:
+        return None
+    out.append((sign, cur))
+    return out
+
+
+def _v_sum_ok(terms):
+    """The rules of a sum (above) over [(kind, ...)]: no zero term, at most one rational term, distinct radicands, no decimal."""
+    if len(terms) == 1:
+        return True
+    qs = [x for x in terms if x[0] == 'q']
+    rads = [x[1] for x in terms if x[0] == 'r']
+    return len(qs) <= 1 and all(x[1] != 0 and not x[2] for x in qs) and len(set(rads)) == len(rads)
+
+
+def _canonical_value(text):
+    """True when `text` is in the canonical value form written above (H6a)."""
+    from math import gcd
+    t = (text or '').strip()
+    if re.search(r'[0-9]\s+[0-9]', t):
+        return False   # a space inside a number
+    t = re.sub(r'\s+', '', t)
+    if not t:
+        return False
+    m = re.fullmatch(r'(-?)\\frac\{(.+)\}\{(' + _V_POS + r')\}', t)
+    num_parts = _v_split(m.group(2)) if m and '\\frac' not in m.group(2) else None
+    if num_parts is not None and len(num_parts) > 1:
+        q = int(m.group(3))   # one denominator under a sum of integer and integer surd terms
+        if m.group(1) and num_parts[0][0] < 0:
+            return False   # a sign outside and inside
+        coefs, terms = [q], []
+        for _sign, p in num_parts:
+            mt = re.fullmatch(r'(0|' + _V_POS + r')|(' + _V_POS + r')?' + _V_SQRT, p)
+            if not mt:
                 return False
-            terms.append(_value_term(t))
-        if None in terms or terms.count('q') > 1 or len(set(terms)) != len(terms):
+            if mt.group(1) is not None:
+                terms.append(('q', Fraction(int(mt.group(1))), False))
+                coefs.append(int(mt.group(1)))
+            else:
+                n = _v_radicand(mt.group(3))
+                if not n or (mt.group(2) is not None and int(mt.group(2)) < 2):
+                    return False
+                terms.append(('r', n))
+                coefs.append(int(mt.group(2) or 1))
+        g = 0
+        for c in coefs:
+            g = gcd(g, c)
+        return q >= 2 and g == 1 and _v_sum_ok(terms)
+    parts = _v_split(t)
+    if parts is None:
+        return False
+    terms = []
+    for sign, p in parts:
+        x = _v_term(p)
+        if x is None:
             return False
-        return len(terms) == 1 or any(t != 'q' for t in terms)
-    return _value_term(node) is not None
+        if x[0] == 'q' and x[1] == 0 and sign < 0:
+            return False   # `-0`
+        terms.append(x)
+    return _v_sum_ok(terms)
 
 
 def _value_form(text, formats=frozenset()):
-    """True when the candidate text is written as a value (above), and in the form the answer-format sentences ask."""
+    """True when the candidate text is written in the canonical value form (above), and in the form the answer-format sentences ask."""
     t = _strip_candidate(text)
     if re.fullmatch(r'-?[0-9]{1,3}(?:,[0-9]{3})+', t):
         t = t.replace(',', '')
-    node = _parse(t)
-    if node is None or not _value_node(node):
+    if _parse(t) is None or not _canonical_value(t):
         return False
     decimal = bool(re.search(r'[0-9]\.[0-9]', t))
     if decimal and formats & {'fraction', 'radical', 'simplest'}:
@@ -1669,8 +2072,8 @@ def _domain_kept(c, pt):
         for var, v in pt.items():
             t = _put_letter(t, var, '(' + _plain_value(v) + ')', times=True)
         try:
-            if evaluate(t) is None:
-                return None
+            if evaluate(t) is None or _convention_refusal(t):
+                return None   # H5: a power or a residue with two conventions at the candidate: the domain is not shown
         except ZeroDivisionError:
             return 'vanish'
         except (NotExact, ArithmeticError, ValueError, OverflowError, RecursionError, KeyError, IndexError, TypeError):
@@ -1810,6 +2213,12 @@ _APPROX = re.compile(r'(?i)\\approx|≈|\bapprox\w*|\babout\b|\broughly\b')
 _HYP_PRIOR = re.compile(r"(?i)\b(?:if|suppose|supposing|assume|assuming|maybe|perhaps|what if|let's say|say|imagine|instead|typo|"
                         r"meant|in that case|in this case|test|testing|guess|guessing|were)\b")   # `try` alone is too common
                                                                                               # (`So try more.`) to mark one
+# H8 (the third review of 2026-11-26): the words of a hedge, a condition or an alternative, refused ANYWHERE on a line that states a
+# candidate (between two boxes, after `the answer is`, inside `\text{...}`). The hypothesis words of _HYP_HEAD that also open a plain
+# conclusion (`should`, `would`, `check`, `say`, `try`, `test`) stay where they are, read before the answer only.
+_HEDGE_LINE = re.compile(r"(?i)\b(?:or|maybe|perhaps|unless|if|iff|either|possibly|possible|probably|likely|might|could|whether|"
+                         r"suppose|supposing|assume|assuming|otherwise|instead|alternatively|alternative|guess|unsure|uncertain|"
+                         r"when|whenever|depending|depends)\b")
 _REPORTED = re.compile(r"(?i)\b(?:claims?|claimed|says|said|thinks|thought|according|suggests?|suggested|earlier|previously|"
                        r"before|never|but|however|although)\b")
 
@@ -1917,7 +2326,7 @@ def stated(line, qr, before=''):
             v = re.sub(r'[.\s]+$', '', v.strip())
         if not v or re.search(r'(?i)\bor\b', v):
             return None, 'no single value'
-        return v, None
+        return _hedged(s) or (v, None)
     head = plain[:mm.start()]
     if head.strip() and not _CONCLUDE.search(head):
         return None, 'a binding inside a sentence with no conclusion word'
@@ -1926,7 +2335,18 @@ def stated(line, qr, before=''):
     v = mm.group(1).strip()
     if re.search(r'[A-Za-z]', re.sub(r'\\(?:frac|sqrt|pi|pm|cdot|times|left|right|dfrac|tfrac)', '', v)):
         return None, 'the value holds a letter or a word'
-    return v, None
+    return _hedged(s) or (v, None)
+
+
+def _hedged(s):
+    """H8 (the third review of 2026-11-26), read last so the earlier reasons keep their counts: (None, why) when the line holds more
+    than one box (`\\boxed{2} or \\boxed{3}`), or a hedge, condition or alternative word anywhere (_HEDGE_LINE; the words inside a
+    formula's text too, LaTeX commands set aside), else None."""
+    if s.count('\\boxed{') > 1:
+        return None, 'more than one box on the line'
+    if _HEDGE_LINE.search(_COMMANDS.sub(' ', s)):
+        return None, 'a hedge or an alternative word on the line'
+    return None
 
 
 # --wrong-path check (the developer, 2026-11-26: "as if the model itself thought it was wrong"): the opening of a check, taken from
@@ -1990,4 +2410,14 @@ def fact_line(v, value_text=''):
         left = f"{f['left']} = {f['left_value']}" if f['left'] != f['left_value'] else f['left_value']
         right = f"{f['right']} = {f['right_value']}" if f['right'] != f['right_value'] else f['right_value']
         return f"At ${at}$: ${left}$ and ${right}$, and ${f['left_value']} {neg} {f['right_value']}$."
+    if f.get('form') == 'property' and all(k in f for k in ('a', 'modulus', 'product', 'residue', 'stated_int')):
+        # H12 (the third review of 2026-11-26): a false inverse modulo m: the product and its residue, plain mathematics software
+        # computed; never the inverse itself. When the residue is 1 the stated value fails the range asked (0 to m - 1).
+        a, m, n, p, r = f['a'], f['modulus'], f['stated_int'], f['product'], f['residue']
+        par = lambda k: f'({k})' if k < 0 else str(k)   # noqa: E731
+        if r != 1:
+            return f"${par(a)} \\cdot {par(n)} = {p} \\equiv {r} \\pmod{{{m}}}$, and ${r} \\neq 1$."
+        return f"${n} < 0$." if n < 0 else f"${n} > {m - 1}$."
+    # no fact line for any other form: a true verdict ('conditions', 'value' with a value) is never stated as false, and a 'property'
+    # fact without its computed witness states nothing (the caller then puts no line: the absence is safe, nothing is said)
     return ''
