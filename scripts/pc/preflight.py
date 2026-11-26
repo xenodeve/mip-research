@@ -271,8 +271,17 @@ def check_signals(run_dir, kinds, n_answers):
     if not path.exists():
         return fails + ['no signals.jsonl']
     recs = [json.loads(ln) for ln in path.read_text(encoding='utf-8').splitlines() if ln.strip()]
-    if len(recs) != n_answers:
-        fails.append(f'signals.jsonl holds {len(recs)} answers, not {n_answers}')
+    # an answer --system-route (a) wrote at once never reached the engine (the thinking closed empty, 0 model tokens), so it has no
+    # signals: it is counted from records.json, the act's own record (`exact answer` via `route`), never assumed
+    at_once = 0
+    rp = Path(run_dir) / 'records.json'
+    if rp.exists():
+        rr = json.loads(rp.read_text(encoding='utf-8'))
+        rr = rr if isinstance(rr, list) else rr.get('records', [])
+        at_once = sum(1 for r in rr if any(isinstance(e, dict) and e.get('kind') == 'exact answer' and e.get('via') == 'route'
+                                           and e.get('model_tokens') == 0 for e in r.get('events', ())))
+    if len(recs) != n_answers - at_once:
+        fails.append(f'signals.jsonl holds {len(recs)} answers, not {n_answers - at_once} ({n_answers} less {at_once} written at once by route (a))')
     if not all(r.get('synthetic') for r in recs):
         fails.append('a signals.jsonl record is not marked synthetic (the fake server\'s values are made up)')
     if not any(r.get('tokprob', {}).get('n') for r in recs):
