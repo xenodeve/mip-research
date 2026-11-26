@@ -6,6 +6,9 @@ set -euo pipefail
 
 WORK="${WORK:-/content/mip-work}"
 LLAMA_DIR="${LLAMA_DIR:-/content/llama.cpp}"
+# CUDA_ARCH: the build's architecture, 89 (the L4, the locked W4A8 build) unless set; 80 for the A100 (2026-11-27, the card smoke:
+# at 1deefcca3 sm_80 and sm_89 take the same W4A8 path, mmq-config-ampere.cuh NVFP4 with q8_1 activations and vec_dot_nvfp4_q8_1)
+CUDA_ARCH="${CUDA_ARCH:-89}"
 LLAMA_REV="${LLAMA_REV:-1deefcca395743049c3820ab8f9b15043f3e9446}"
 CACHE_DIR="${CACHE_DIR:-/content/drive/MyDrive/mip-cache}"
 MODEL_ID="${MODEL_ID:-AxionML/Qwen3.5-4B-NVFP4}"
@@ -23,7 +26,8 @@ mkdir -p "$WORK" "$BIN_DIR" "$TOK_DIR"
 
 if [ -d "$CACHE_DIR" ]; then
   echo "=== Restoring cached artifacts from $CACHE_DIR ==="
-  if [ -x "$CACHE_DIR/llama-server" ] && [ "$(cat "$CACHE_DIR/llama-server.rev" 2>/dev/null || true)" = "$LLAMA_REV" ]; then
+  # the cached stock binary is an sm_89 build: restored only for that architecture
+  if [ "$CUDA_ARCH" = 89 ] && [ -x "$CACHE_DIR/llama-server" ] && [ "$(cat "$CACHE_DIR/llama-server.rev" 2>/dev/null || true)" = "$LLAMA_REV" ]; then
     cp -f "$CACHE_DIR/llama-server" "$SRV"
     chmod +x "$SRV"
   fi
@@ -55,7 +59,7 @@ if [ ! -x "$SRV" ] && [ -z "${SKIP_STOCK:-}" ]; then   # SKIP_STOCK=1: only the 
   cmake -S "$LLAMA_DIR" -B "$LLAMA_DIR/build-w4a8" $CMAKE_GEN \
     -DCMAKE_BUILD_TYPE=Release \
     -DGGML_CUDA=ON \
-    -DCMAKE_CUDA_ARCHITECTURES=89 \
+    -DCMAKE_CUDA_ARCHITECTURES="$CUDA_ARCH" \
     -DGGML_NATIVE=ON \
     -DLLAMA_BUILD_UI=OFF \
     -DLLAMA_USE_PREBUILT_UI=OFF \
@@ -85,7 +89,7 @@ if [ -n "${MIP_PATCH:-}" ] && [ ! -x "$WORK/bin-mip/llama-server" ]; then
   if command -v ninja >/dev/null 2>&1; then
     CMAKE_GEN="-G Ninja"
   fi
-  cmake -S "$MIP_DIR" -B "$MIP_DIR/build-w4a8-mip" $CMAKE_GEN -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=89 \
+  cmake -S "$MIP_DIR" -B "$MIP_DIR/build-w4a8-mip" $CMAKE_GEN -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="$CUDA_ARCH" \
     -DGGML_NATIVE=ON -DLLAMA_BUILD_UI=OFF -DLLAMA_USE_PREBUILT_UI=OFF -DGGML_CUDA_NCCL=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF \
     -DLLAMA_BUILD_EXAMPLES=OFF
   cmake --build "$MIP_DIR/build-w4a8-mip" --target llama-server -j "$(nproc)"
@@ -125,7 +129,7 @@ fi
 if [ -d /content/drive/MyDrive ] || [ -d "$(dirname "$CACHE_DIR")" ]; then
   echo "=== Caching artifacts to $CACHE_DIR ==="
   mkdir -p "$CACHE_DIR/q4b-hf"
-  if [ -x "$SRV" ] && { [ ! -x "$CACHE_DIR/llama-server" ] || [ "$(cat "$CACHE_DIR/llama-server.rev" 2>/dev/null || true)" != "$LLAMA_REV" ]; }; then
+  if [ "$CUDA_ARCH" = 89 ] && [ -x "$SRV" ] && { [ ! -x "$CACHE_DIR/llama-server" ] || [ "$(cat "$CACHE_DIR/llama-server.rev" 2>/dev/null || true)" != "$LLAMA_REV" ]; }; then
     cp -f "$SRV" "$CACHE_DIR/llama-server"
     printf '%s\n' "$LLAMA_REV" > "$CACHE_DIR/llama-server.rev"
   fi

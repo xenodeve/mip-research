@@ -100,6 +100,8 @@ def make_spec(out, chport, port, grace, srv, gguf, ctx, np_, sig, tpk, mode, rep
     arms = [json.loads(ln) for ln in Path(out, 'concurrent-arms.jsonl').read_text(encoding='utf-8').splitlines() if ln.strip()]
     server = [srv, '-m', gguf, '-ngl', '999', '-c', str(ctx), '-np', str(np_), '-kvu', '-fa', 'on', '--no-cache-idle-slots',
               '-ctk', 'q8_0', '-ctv', 'q8_0', '-cram', '0', '--prio', '2', '--host', '127.0.0.1', '--port', str(port), '--no-webui']
+    if os.environ.get('SERVER_METRICS') == '1':   # the card smoke (2026-11-27) reads tokens_predicted_total from /metrics; no token changes
+        server.append('--metrics')
     return dict(out=str(out), listen=int(chport), health=f'http://127.0.0.1:{port}/health', server=server, cwd=repo,
                 server_env=dict(MIP_CHANNEL=f'127.0.0.1:{chport}', MIP_CHANNEL_SIGNALS=sig, MIP_CHANNEL_TOKPROB_K=str(tpk)),
                 server_log=f'{out}/llama-{mode}-concurrent.log', grace_s=float(grace), arms=arms)
