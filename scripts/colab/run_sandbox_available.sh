@@ -22,6 +22,14 @@
 #                --channel --stream-detect are the record-only set's) + --write-convention think + --execute --sandbox-available
 #                fence + --verified-candidate-close + --wrong-path check; it needs CHANNEL=1 (model code: VM only)
 #   best-route   best + --system-route: run only if outside review round 5 finds no blocker (the plan's condition)
+# Bed 2's arms (master plan T24; ROWS_BED2, 40 DeepMind rows: 20 linear_1d, 20 fixed arithmetic; record-only channel + the arm's own):
+#   bx-control     nothing more: the model alone, as `control`
+#   bx-vcc         --verified-candidate-close: a candidate the exact check verifies whole (trust gate: 'fixed arithmetic' or
+#                  'linear equation') closes the thinking; the model answers with its own value
+#   bx-wp-check    --wrong-path check: a candidate proved false is stepped back on, the model's own check opener and the failing
+#                  side's values steered, the model concludes
+#   bx-wp-sentence --wrong-path sentence: the fact and a fixed sentence (a labelled comparison arm, the last time: no hints, T26)
+#   bx-conv        --write-convention think --verified-candidate-close --wrong-path check
 # Every arm adds --exact-score (scoring only) and --ids. MODE=pilot (ROWS_PILOT, 1 seed) or MODE=main (ROWS_MAIN, SAMPLES seeds).
 #
 # CHANNEL=0 (default): every arm at once on one stock server, INFLIGHT shared among them; no channel.
@@ -29,6 +37,11 @@
 #   steered except the convention arm's sentence). A server reaches one MIP service (MIP_CHANNEL is one host:port), so the arms
 #   run one after another, each on its own server start with MIP_CHANNEL, the signals (MIP_CHANNEL_SIGNALS, MIP_CHANNEL_TOKPROB_K)
 #   and INFLIGHT answers in flight. The session plan gives each arm a stage of its own (ARMS=one arm), so a budget cut is per arm.
+# CONCURRENT=1 (with CHANNEL=1; the developer's decision of 2026-11-27): every arm at once against ONE server, through the channel
+#   mux (tools/igc/channel_mux.py; scripts/colab/run_concurrent.py runs them): each arm its own tir4b, out folder, service port
+#   (CHPORT + 1 + its index) and `--channel-tag <arm>`; its live count from LIVE_EACH, else from the slot rule
+#   (scripts/colab/slot_plan.py on ARMS_FILE and the speed probe's SLOTS file, the fallback when there is none); the server's -np the
+#   live counts' sum + 1, its -c the rule's KV pool; each arm cut at ARM_BUDGET_MIN minutes (SIGTERM, then SIGKILL after GRACE_S).
 # DRY_RUN=1: print each arm's server environment and tir4b arguments (one `tir4b <arm>:` line each) and start nothing.
 set -euo pipefail
 
@@ -46,6 +59,15 @@ CTX="${CTX:-524288}"               # -kvu: one pool for every slot, as run_stage
 SEED="${SEED:-1}"
 SIGNALS="${SIGNALS:-tokprob,cand}" # CHANNEL=1: the engine's signals, record only (they changed no token on 2026-11-26)
 TOKPROB_K="${TOKPROB_K:-4}"
+CONCURRENT="${CONCURRENT:-0}"
+ROWS_BED2="${ROWS_BED2:-/content/bed2.jsonl}"   # bed 2's rows (the bx-* arms)
+ARMS_FILE="${ARMS_FILE:-/content/arms.json}"     # the slot rule's numbers per arm (the session's mkplan.py writes it)
+SLOTS="${SLOTS:-/content/sp_out/slots.json}"    # the speed probe's choice (stage sp); absent: the rule's fallback
+LIVE_EACH="${LIVE_EACH:-}"                      # CONCURRENT=1: this many in flight per arm, instead of the slot rule (the smoke)
+ARM_BUDGET_MIN="${ARM_BUDGET_MIN:-}"            # CONCURRENT=1: each arm's budget in minutes (empty: none)
+GRACE_S="${GRACE_S:-60}"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+PY="${PY:-python3}"
 if [ "$MODE" = "pilot" ]; then
   ROWS="${ROWS:-/content/sandbox-rows/pilot.jsonl}"; SAMPLES="${SAMPLES:-1}"
 else
@@ -74,16 +96,45 @@ arm_flags() {   # the arm's own flags, one per line (read into an array, so no f
     open)       printf '%s\n' --execute --sandbox-open force ;;
     best)       printf '%s\n' "${STACK[@]}" "${BEST[@]}" ;;
     best-route) printf '%s\n' "${STACK[@]}" "${BEST[@]}" --system-route ;;
+    bx-control) ;;
+    bx-vcc)     printf '%s\n' --verified-candidate-close ;;
+    bx-wp-check) printf '%s\n' --wrong-path check ;;
+    bx-wp-sentence) printf '%s\n' --wrong-path sentence ;;
+    bx-conv)    printf '%s\n' --write-convention think --verified-candidate-close --wrong-path check ;;
     *) echo "unknown arm $1" >&2; return 3 ;;
   esac
 }
 for arm in $ARMS; do arm_flags "$arm" > /dev/null || exit 3; done
 for arm in $ARMS; do
-  case "$arm" in best|best-route) [ "$CHANNEL" = 1 ] || { echo "arm $arm needs CHANNEL=1 (the stack steers through the channel)" >&2; exit 3; } ;; esac
+  case "$arm" in best|best-route|bx-*) [ "$CHANNEL" = 1 ] || { echo "arm $arm needs CHANNEL=1 (it reads or steers through the channel)" >&2; exit 3; } ;; esac
 done
+[ "$CONCURRENT" != 1 ] || [ "$CHANNEL" = 1 ] || { echo "CONCURRENT=1 needs CHANNEL=1 (the mux shares the channel)" >&2; exit 3; }
+rows_of() { case "$1" in bx-*) echo "$ROWS_BED2" ;; *) echo "$ROWS" ;; esac; }
 
 n_arms=$(echo $ARMS | wc -w)
-if [ "$CHANNEL" = 1 ]; then
+declare -A ARM_LIVE ARM_PORT
+SLOT_SOURCE=""
+if [ "$CONCURRENT" = 1 ]; then   # every arm at once on one server: the live counts from LIVE_EACH or the slot rule
+  k=0
+  for arm in $ARMS; do k=$(( k + 1 )); ARM_PORT[$arm]=$(( CHPORT + k )); done
+  if [ -n "$LIVE_EACH" ]; then
+    for arm in $ARMS; do ARM_LIVE[$arm]="$LIVE_EACH"; done
+    NP=$(( LIVE_EACH * n_arms + 1 )); SLOT_SOURCE="LIVE_EACH=$LIVE_EACH"
+  else
+    PLAN_OUT="$("$PY" "$HERE/slot_plan.py" lives --arms-file "$ARMS_FILE" --slots-file "$SLOTS" --arms "$ARMS")" || {
+      echo "the slot rule failed (ARMS_FILE=$ARMS_FILE)" >&2; exit 3; }
+    PLAN_OUT="${PLAN_OUT//$'\r'/}"
+    while read -r key a b; do
+      case "$key" in
+        live) ARM_LIVE[$a]="$b" ;;
+        np)   NP="$a" ;;
+        ctx)  CTX="$a" ;;
+      esac
+    done <<< "$PLAN_OUT"
+    SLOT_SOURCE="$(printf '%s\n' "$PLAN_OUT" | sed -n 's/^source //p')"
+  fi
+  LIVE=0; for arm in $ARMS; do LIVE=$(( LIVE + ${ARM_LIVE[$arm]} )); done   # the answers in flight in all
+elif [ "$CHANNEL" = 1 ]; then
   LIVE="$INFLIGHT"; NP=$(( LIVE + 1 ))   # one arm on the server at a time
 else
   LIVE=$(( INFLIGHT / n_arms )); [ "$LIVE" -ge 1 ] || LIVE=1
@@ -93,9 +144,13 @@ fi
 cmd_of() {   # the tir4b command line of arm $1, into the array CMD
   local arm="$1" f=()
   mapfile -t f < <(arm_flags "$arm")
-  CMD=(python3 -u -X faulthandler tools/igc/tir4b.py run --model "$TOK" --server "http://127.0.0.1:$PORT" --rows "$ROWS"
-       --out "$OUT/$MODE/$arm" --samples "$SAMPLES" --seed "$SEED" --live "$LIVE" --ids --exact-score)
-  if [ "$CHANNEL" = 1 ]; then CMD+=("${RECORD_ONLY[@]}"); fi
+  local live="$LIVE" rows="$ROWS"
+  if [ "$CONCURRENT" = 1 ]; then live="${ARM_LIVE[$arm]}"; rows="$(rows_of "$arm")"; fi
+  CMD=(python3 -u -X faulthandler tools/igc/tir4b.py run --model "$TOK" --server "http://127.0.0.1:$PORT" --rows "$rows"
+       --out "$OUT/$MODE/$arm" --samples "$SAMPLES" --seed "$SEED" --live "$live" --ids --exact-score)
+  if [ "$CONCURRENT" = 1 ]; then   # its own service port and the tag the mux routes by; the rest of the record-only set as before
+    CMD+=(--channel --channel-port "${ARM_PORT[$arm]}" --channel-tag "$arm" --stream-detect --unified-detect --loop-onset --sandbox-gate)
+  elif [ "$CHANNEL" = 1 ]; then CMD+=("${RECORD_ONLY[@]}"); fi
   if [ "${#f[@]}" -gt 0 ]; then CMD+=("${f[@]}"); fi
 }
 
@@ -109,6 +164,10 @@ server_env() {
 
 if [ "$DRY_RUN" = 1 ]; then
   echo "mode=$MODE arms=$ARMS channel=$CHANNEL live=$LIVE np=$NP ctx=$CTX samples=$SAMPLES seed=$SEED srv=$SRV"
+  if [ "$CONCURRENT" = 1 ]; then
+    echo "concurrent: one server, the mux on $CHPORT; slots from: $SLOT_SOURCE; arm budget ${ARM_BUDGET_MIN:-none} min"
+    for arm in $ARMS; do echo "concurrent $arm: live ${ARM_LIVE[$arm]} port ${ARM_PORT[$arm]} rows $(rows_of "$arm")"; done
+  fi
   for arm in $ARMS; do
     cmd_of "$arm"
     echo "server $arm: $(server_env)"
@@ -163,6 +222,32 @@ launch() {   # arm $1 in the background; its pid in LAST
   "${CMD[@]}" > "$OUT/$MODE-$1.log" 2>&1 &
   LAST=$!
 }
+
+if [ "$CONCURRENT" = 1 ]; then   # one server, every arm at once, run by run_concurrent.py (the mux, the budgets, the summary)
+  SPEC="$OUT/concurrent-spec.json"
+  mkdir -p "$OUT/$MODE"
+  {
+    for arm in $ARMS; do
+      cmd_of "$arm"
+      "$PY" -c 'import json,sys; a=sys.argv; print(json.dumps(dict(arm=a[1], port=int(a[2]), out=a[3], budget_min=(float(a[4]) if a[4] else None), log=a[5], cmd=a[6:])))' \
+        "$arm" "${ARM_PORT[$arm]}" "$OUT/$MODE/$arm" "$ARM_BUDGET_MIN" "$OUT/$MODE-$arm.log" "${CMD[@]}"
+      { printf '%q ' "${CMD[@]}"; echo; } > "$OUT/$MODE-$arm.cmd"
+    done
+  } > "$OUT/concurrent-arms.jsonl"
+  "$PY" "$HERE/run_concurrent.py" --make-spec "$OUT" "$CHPORT" "$PORT" "$GRACE_S" "$SRV" "$GGUF" "$CTX" "$NP" "$SIGNALS" "$TOKPROB_K" \
+    "$MODE" "$REPO" > "$SPEC"
+  set +e
+  "$PY" -u "$HERE/run_concurrent.py" --spec "$SPEC"
+  RC=$?
+  set -e
+  for arm in $ARMS; do
+    if [ ! -f "$OUT/$MODE/$arm/report.json" ]; then
+      if [ -f "$OUT/$MODE/$arm.cut" ]; then echo "arm $arm cut ($(head -n 1 "$OUT/$MODE/$arm.cut")): its partial records are kept" >&2
+      else echo "no report.json for arm $arm" >&2; tail -n 30 "$OUT/$MODE-$arm.log" >&2 || true; fi
+    fi
+  done
+  exit "$RC"
+fi
 
 RC=0
 if [ "$CHANNEL" = 1 ]; then

@@ -92,6 +92,13 @@ PILOT_NOT_ON_PC = (('tool', '--sandbox-available tool'), ('fence', '--execute --
                    ('best', f'{BEST_STACK} {BEST_POINTS} {BEST_VM}'),   # the whole arm; its PC part is PILOT_ARMS' `best`
                    ('best-route', f'{BEST_STACK} {BEST_POINTS} {BEST_VM} --system-route'))
 PILOT_SIGNALS = 'tokprob,cand'   # the server's MIP_CHANNEL_SIGNALS in the pilot (record only)
+# Bed 2's arms (master plan T24; session 3's concurrent stage, 2026-11-27): the record-only channel plus each arm's own flags, as the
+# pilot's (run_sandbox_available.sh's bx-* arms; no model code, so every one runs on the PC). bx-control's flags are pilot-control's
+# exactly, so the gate does not run it twice (BED2_GATE leaves it out; the stamp's pilot-control set covers it).
+BED2_ARMS = (('bx-control', ''), ('bx-vcc', '--verified-candidate-close'), ('bx-wp-check', '--wrong-path check'),
+             ('bx-wp-sentence', '--wrong-path sentence'),   # a labelled comparison arm, the last time (no hints; cut after, T26)
+             ('bx-conv', '--write-convention think --verified-candidate-close --wrong-path check'))
+BED2_GATE = tuple(a for a in BED2_ARMS if a[1])
 SECRET_NAMES = ('.env', '.netrc', 'credentials', 'token.json', 'id_rsa', 'id_ed25519')
 SECRET_SUFFIXES = ('.env', '.key', '.pem', '.p12')
 
@@ -230,7 +237,8 @@ def gate_flag_sets(env=None):
 def pilot_flag_sets():
     """[(name, tir4b flags)] of session 3's pilot arms that can run on this PC: the record-only channel plus each arm's own flags
     (PILOT_ARMS). The integration gate runs them with PILOT_SIGNALS on; the stamp lists them, so an arm's flags check against it."""
-    return [(f'pilot-{arm}', shlex.split(PILOT_RECORD_ONLY) + shlex.split(own)) for arm, own in PILOT_ARMS]
+    return ([(f'pilot-{arm}', shlex.split(PILOT_RECORD_ONLY) + shlex.split(own)) for arm, own in PILOT_ARMS]
+            + [(f'bed2-{arm}', shlex.split(PILOT_RECORD_ONLY) + shlex.split(own)) for arm, own in BED2_GATE])
 
 
 def preflight_gate(argv):

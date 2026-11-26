@@ -13,11 +13,15 @@ from tools.igc import tir4b
 SCRIPT = Path(__file__).resolve().parents[1] / 'scripts' / 'colab' / 'run_sandbox_available.sh'
 BASH = shutil.which('bash')
 ARMS = ('control', 'tool', 'fence', 'convention', 'convsys', 'forced', 'open')
+BED2 = ('bx-control', 'bx-vcc', 'bx-wp-check', 'bx-wp-sentence', 'bx-conv')   # bed 2's arms (CHANNEL=1 only)
 RECORD_ONLY = ['--channel', '--channel-port', '8095', '--stream-detect', '--unified-detect', '--loop-onset', '--sandbox-gate']
 OWN = {'control': [], 'tool': ['--sandbox-available', 'tool'], 'fence': ['--execute', '--sandbox-available', 'fence'],
        'convention': ['--write-convention', 'think'], 'convsys': ['--write-convention', 'system'],
        'forced': ['--execute', '--force-after', '512'],
-       'open': ['--execute', '--sandbox-open', 'force']}   # session 3's last stage: model-written code, the fence alone (2026-11-26)
+       'open': ['--execute', '--sandbox-open', 'force'],   # session 3's last stage: model-written code, the fence alone (2026-11-26)
+       'bx-control': [], 'bx-vcc': ['--verified-candidate-close'], 'bx-wp-check': ['--wrong-path', 'check'],
+       'bx-wp-sentence': ['--wrong-path', 'sentence'],
+       'bx-conv': ['--write-convention', 'think', '--verified-candidate-close', '--wrong-path', 'check']}
 
 
 def dry(**env):
@@ -95,10 +99,13 @@ class Script(unittest.TestCase):
         smoke = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(smoke)
         harness = {'--model', '--server', '--rows', '--out', '--samples', '--seed', '--live', '--ids', '--channel-port'}
-        cmds = commands(dry(CHANNEL='1', ARMS=' '.join(a for a, _ in smoke.PILOT_ARMS)).stdout)
+        cmds = commands(dry(CHANNEL='1', ARMS=' '.join(a for a, _ in smoke.PILOT_ARMS + smoke.BED2_ARMS)).stdout)
         whole = dict(smoke.PILOT_NOT_ON_PC)
+        names = [n for n, _ in smoke.pilot_flag_sets()]
+        self.assertEqual(names, [f'pilot-{a}' for a, _ in smoke.PILOT_ARMS] + [f'bed2-{a}' for a, _ in smoke.BED2_GATE])
+        self.assertEqual(dict(smoke.BED2_ARMS)['bx-control'], dict(smoke.PILOT_ARMS)['control'])   # covered by pilot-control
         for name, flags in smoke.pilot_flag_sets():
-            arm = name[len('pilot-'):]
+            arm = name.split('-', 1)[1]
             argv = cmds[arm][1:]
             if arm in whole:   # best, best-route: the gate runs the arm less its fence (model code, VM only)
                 self.assertEqual(sorted(shlex.split(whole[arm])),
@@ -146,6 +153,62 @@ class Script(unittest.TestCase):
                 self.assertEqual(bool(ns.system_route), arm == 'best-route')
                 self.assertEqual(ns.system, tir4b.AVAILABLE_FENCE)
         self.assertEqual(dry(CHANNEL='0', ARMS='best').returncode, 3)
+
+    def test_bed2_arms_parse_and_pass_the_refusals(self):
+        import argparse
+        r = dry(CHANNEL='1', ARMS=' '.join(BED2), ROWS_BED2='/content/bed2.jsonl')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        for arm, argv in commands(r.stdout).items():
+            with self.subTest(arm=arm):
+                self.assertEqual(argv[argv.index('--rows') + 1], '/content/sandbox-rows/pilot.jsonl')   # one arm at a time: ROWS
+                want = RECORD_ONLY + OWN[arm]
+                self.assertEqual(argv[len(argv) - len(want):], want)
+                ns = argparse.Namespace(**self.parsed(argv))
+                tir4b.write_convention(ns)
+                tir4b.sandbox_available(ns)
+                tir4b.stream_flags(ns)
+        self.assertEqual(dry(CHANNEL='0', ARMS='bx-vcc').returncode, 3)
+
+    def test_concurrent_mode(self):
+        """CONCURRENT=1 (2026-11-27): one server for every arm; each arm its own service port, tag, out folder and rows (bed 2's
+        for bx-*); the live counts from LIVE_EACH or the slot rule; np their sum + 1."""
+        import argparse
+        import json
+        import sys
+        import tempfile
+        spec = dict(arms=[dict(arm=a, group='pilot', answers=20, tokens_mid=5000, tokens_p90=10000) for a in ('control', 'best', 'open')]
+                    + [dict(arm=a, group='bed2', answers=40, tokens_mid=9000, tokens_p90=17800) for a in BED2],
+                    prompt_tokens=600, ctx_min=524288, ctx_step=65536, fallback_np=16, within=0.1, candidates=[8, 16, 32])
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / 'arms.json'
+            f.write_text(json.dumps(spec), encoding='utf-8')
+            arms = 'control best open ' + ' '.join(BED2)
+            r = dry(CHANNEL='1', CONCURRENT='1', ARMS=arms, ARMS_FILE=str(f), SLOTS=str(Path(d) / 'none.json'), PY=sys.executable,
+                    ARM_BUDGET_MIN='150')
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn('np=14', r.stdout)   # the fallback 16: the pilot's three at one each, bed 2's five at two (the longer arms): 3 x 1 + 5 x 2 + 1
+            self.assertIn('fallback_np', r.stdout)
+            cmds = commands(r.stdout)
+            self.assertEqual(set(cmds), set(arms.split()))
+            ports, outs = set(), set()
+            for arm, argv in cmds.items():
+                with self.subTest(arm=arm):
+                    self.assertEqual(argv[argv.index('--channel-tag') + 1], arm)
+                    ports.add(argv[argv.index('--channel-port') + 1])
+                    outs.add(argv[argv.index('--out') + 1])
+                    self.assertEqual(argv[argv.index('--rows') + 1],
+                                     '/content/bed2.jsonl' if arm.startswith('bx-') else '/content/sandbox-rows/pilot.jsonl')
+                    ns = argparse.Namespace(**self.parsed(argv))
+                    tir4b.write_convention(ns)
+                    tir4b.sandbox_available(ns)
+                    tir4b.stream_flags(ns)
+                    self.assertTrue(ns.channel and ns.stream_detect and ns.sandbox_gate)
+            self.assertEqual(len(ports), len(cmds))
+            self.assertEqual(len(outs), len(cmds))
+            self.assertNotIn('8095', ports)   # the mux's
+            r = dry(CHANNEL='1', CONCURRENT='1', ARMS='control convention', LIVE_EACH='2', PY=sys.executable)
+            self.assertIn('live=4 np=5', r.stdout)
+            self.assertEqual(dry(CHANNEL='0', CONCURRENT='1', ARMS='control').returncode, 3)
 
     def test_unknown_arm_refused(self):
         r = dry(ARMS='control hinted')

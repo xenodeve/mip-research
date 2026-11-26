@@ -1,4 +1,4 @@
-# The third Colab session: plan (2026-11-26, not opened)
+# The third Colab session: plan (2026-11-26; the concurrent plan 2026-11-27; not opened)
 
 Master plan, "Next up" item 2 (its open part) and item 4 (G9, the Sandbox availability pilot), as decided by the master agent on
 2026-11-26 after the mutual-support plan (`docs/plans/2026-11-26-mutual-support-plan.md`, sections 2, 9.2, 9.3): the session's centre
@@ -26,6 +26,16 @@ Style or a profile; this session keeps the hint variants **only as labelled comp
 run) and bed 2's proposed `bx-wp-sentence`. The block forced open with a sentence is in no stage: not re-tested, cut with T26. After
 the session is read the hint flags are removed from the code (master plan T26), whatever the result, unless a hint arm beats its
 token-stream twin beyond noise, which is then reported to the developer first.
+**Changed 2026-11-27, the developer's decision: the arms run concurrently on one llama-server** (to fill the server's slots and
+cut the wall time: compute units are paid by wall time). The pilot's arms (p1-p6), `so` and bed 2's five arms are one stage `pc`,
+every arm at once against one server, each its own tir4b, out folder, live count and budget; the server's shim keeps one connection to
+one MIP service and each tir4b holds its own, so a channel mux between them (`tools/igc/channel_mux.py`) routes each request to its
+arm's service by the tag its mip_id carries (`--channel-tag`); the patch is unchanged (no Gate 1, one build, as before). A speed
+probe `sp` before it measures the total tok/s at 8, 16 and 32 slots and a rule fixed before the measurement picks the slot count
+(section 5, "The slot rule"). `so` moves from option into the core; bed 2's arms are in `plan.json` (no longer only proposed); the
+smoke `sx` now runs the concurrent path itself on its 2 rows. The A100 is not used this session (section 7, item 6: the label is the
+sm_89 W4A8 build, the A100 is sm_80, another environment, and nothing is measured on it). Sections 5, 7 and 8 are rewritten to it;
+the plans of before are kept beside the new ones (`plan-6e2b941.json`, `plan-core-6e2b941.json`, `mkplan-6e2b941.py`).
 
 ## 0. After the second review (2026-11-26, night): this section supersedes the router stages and the gates below
 
@@ -57,7 +67,7 @@ grammar". What changes in this session:
   tokens, 2.3 minutes and 0.09 CU at the middle assumption (0.14 CU high). **Recommendation: keep it** as the last-but-one option:
   it is the one read of B's close on right answers at a fixed cut, for less than a tenth of a CU; p5 measures the close live on MATH
   against control but unpaired. Strike it if the session must be the shortest (`plan-core.json` holds no option).
-- **Limits** (2026-11-26, with p5 `best`): `plan.json` (every stage) 315 minutes, 12.3 CU (stage budgets sum to 318 minutes: the
+- **Limits** (2026-11-26, with p5 `best`; **superseded 2026-11-27** by the concurrent plan, section 5 "Session limits"): `plan.json` (every stage) 315 minutes, 12.3 CU (stage budgets sum to 318 minutes: the
   deadline, 310 minutes, still cuts the last stage running when every budget runs out); `plan-core.json` (s0, sx, p1-p5) 255
   minutes, 9.9 CU (budgets 238 minutes).
 
@@ -77,6 +87,15 @@ Only p5 runs `--verified-candidate-close` and `--wrong-path check` live, so only
 trust gate during the session; `--system-route` (and with it the second evaluator's question grammar) only in `best-route`, on its
 condition. The gates on the commit the bundle is built from
 are recorded at the end of this section once they have run.
+
+**2026-11-27, the concurrent plan.** `sx` and every arm now run inside one stage (`pc`; `sx` on 2 rows) through the channel mux,
+which only routes: it computes, steers and writes nothing (an ask after a token that is a trigger in another arm only gets an empty
+plan, which steers nothing); the rows above hold per arm. Added: `sp` (no reader: the engine alone, no `MIP_CHANNEL`; no answer);
+bed 2's arms: `bx-control` as p1; `bx-vcc`, `bx-wp-check`, `bx-wp-sentence` (labelled comparison arm, the last time) and `bx-conv` read
+the question with `candidate_check` and the trust gate (`--verified-candidate-close`, `--wrong-path`: only on a form the gate trusts,
+'fixed arithmetic' or 'linear equation', and with its licence), `bx-conv` adds the convention sentence; in none of them can software
+write a final answer (a close leaves the model to write its own value). So p5 and these four arms are the ones that run
+`candidate_check` and the trust gate live.
 
 ## 1. What changed on the PC since the second session (built and tested here, 2026-11-26)
 
@@ -225,33 +244,76 @@ A wrong answer written by software stops the mechanism that wrote it.
 | # | Stage | What | Budget | Go on when | Stop the session when |
 |---|---|---|---|---|---|
 | s0 | setup | bundle unpacked; the stamp checked for `BUNDLE_COMMIT`; the patch's prefix checked; `SKIP_STOCK=1 MIP_PATCH=... setup_l4.sh` (the MIP build, the GGUF, the tokenizer); `bin-mip/llama-server --version` | 25 min | exit 0 | any failure |
-| sx | pilot smoke | `CHANNEL=1 ARMS="control convention tool fence best" ROWS=smoke.jsonl INFLIGHT=2`: the 5 arms one after another on 2 rows, each on its own server start (`best-route` in place of `best` on its condition) | 38 min | 5 `report.json`, no traceback, nothing refused | any failure: the pilot would fail the same way |
-| p1 | pilot, control | `CHANNEL=1 ARMS=control`: 20 rows x 1 seed, 8 in flight | 35 min | always (a budget cut is not a failure) | tir4b exits non-zero by itself |
-| p2 | pilot, convention | `ARMS=convention`: the same, `--write-convention think` | 35 min | as p1 | as p1 |
-| p3 | pilot, tool | `ARMS=tool`: the same, `--sandbox-available tool` (model code on the VM) | 35 min | as p1 | as p1 |
-| p4 | pilot, fence | `ARMS=fence`: the same, `--execute --sandbox-available fence` (model code on the VM) | 35 min | as p1 | as p1 |
-| p5 | pilot, `best` (combined) | `ARMS=best`: the same rows, seed and sampling as p1, the 2026-11-25 stack + `--write-convention think` + `--execute --sandbox-available fence` + `--verified-candidate-close` + `--wrong-path check` (model code on the VM); variant `best-route` (+ `--system-route`) only if outside review round 5 finds no blocker (`mkplan.py --best-route`) | 35 min | as p1 | as p1 |
-| ~~rt~~ | ~~router~~ | **dropped (section 0)**: computed on the PC instead, 48 of 48 written, 48 right | - | - | - |
-| ~~rc~~ | ~~router's control~~ | **dropped (section 0)**: the model alone on fixed computations belongs to the PC layer | - | - | - |
-| p6 | option: convention as a system line, comparison arm, last time (no hints) | `ARMS=convsys`: 20 rows x 1 seed, `--write-convention system` (labelled comparison arm; cut after, T26) | 35 min | always | - |
-| fb | option: fork behaviour (the trade-off on right answers) | `run_fork_bank_1126.sh MODE=behaviour FORKS=/content/forks-gated-r4.jsonl`: B treat and write on 6 prefixes x 1; C none (0 prefixes) | 10 min | always | - |
-| so | option: model-written code, the fence alone (last) | `CHANNEL=1 ARMS=open`: 20 rows x 1 seed, `--execute --sandbox-open force` | 35 min | - | - |
-| bx-control | proposed (bed 2, T24), awaiting the nine-item report | bed 2's 40 rows (`results/bed2/ids-1126.json`) x 1 seed, control (the same record-only channel as p1) | est. ~2.6 CU median, ~5.4 p90 | - | - |
-| bx-vcc | proposed, as above | the same rows, `--verified-candidate-close` | est. as above | - | - |
-| bx-wp-check | proposed, as above | the same rows, `--wrong-path check` | est. as above | - | - |
-| bx-wp-sentence | proposed, as above; comparison arm, last time (no hints) | the same rows, `--wrong-path sentence` (labelled comparison arm beside bx-wp-check; cut after, T26) | est. as above | - | - |
-| bx-conv | proposed, as above | the same rows, `--write-convention think` + `--verified-candidate-close` + `--wrong-path check` | est. as above | - | - |
+| sx | smoke of the concurrent path | `CHANNEL=1 CONCURRENT=1 ARMS="control convention tool fence best" ROWS=smoke.jsonl LIVE_EACH=2 ARM_BUDGET_MIN=27`: the 5 arms at once on 2 rows, 2 in flight each, one server (`-np 11`) through the mux (`best-route` for `best` on its condition; `mkplan.py --smoke-sequential` restores the smoke of before, 38 min) | 30 min | every arm ended (or was cut at its budget), no traceback, nothing refused, every arm's requests routed (`concurrent.json`) | an arm fails by itself or is not routed: `pc` would fail the same way |
+| sp | speed probe | `speed_probe.py --arms-file arms.json --rows pilot.jsonl bed2.jsonl --window-s 60 --warm-s 10`: the stage's own server binary and flags at `-np` 8, 16, 32, each with the KV pool the slot rule gives that count, no `MIP_CHANNEL`; per count about 1 minute to start and 70 s of streams (60 s counted after 10); the rule writes `slots.json` after each count, the fallback before the first | 8 min | always (exit 0; a count whose server does not start is recorded as not fitting) | - |
+| pc | every arm at once | `CHANNEL=1 CONCURRENT=1 ARMS="control convention tool fence best convsys open bx-control bx-vcc bx-wp-check bx-wp-sentence bx-conv" ARMS_FILE=arms.json SLOTS=sp_out/slots.json ARM_BUDGET_MIN=232`: one server (`-np` = the live counts' sum + 1, `-c` the rule's pool), each arm its own tir4b, out folder, service port and tag; the pilot's arms on its 20 MATH rows, `bx-*` on bed 2's 40 rows; 1 seed (seed 1), sampling as before. `plan-core.json`: the core arms `control convention tool fence best open` (p1-p5 and `so`), stage 170 min, arms 167 | 235 min | always (an arm cut at its budget is not a failure) | an arm fails by itself, or an arm's requests never reached its service |
+| fb | fork behaviour (`plan.json` only) | `run_fork_bank_1126.sh MODE=behaviour FORKS=/content/forks-gated-r4.jsonl`: B treat and write on 6 prefixes x 1; C none (0 prefixes) | 10 min | always | - |
+
+Stages of before that are now arms of `pc`: p1 `control`, p2 `convention`, p3 `tool`, p4 `fence`, p5 `best`, p6 `convsys`, `so`
+(`open`) and bed 2's `bx-control`, `bx-vcc`, `bx-wp-check`, `bx-wp-sentence`, `bx-conv`; `rt` and `rc` stay dropped (section 0).
+
+**The concurrent stage** (`scripts/colab/run_sandbox_available.sh` `CONCURRENT=1`, `scripts/colab/run_concurrent.py`,
+`tools/igc/channel_mux.py`). The launcher builds every arm's tir4b line with the flags it had as a stage of its own, plus its own
+service port (8096 upward; 8095 is the mux's) and `--channel-tag <arm>`; `run_concurrent.py` refuses a spec in which two arms share an
+out folder, a port or a tag, starts the mux on 8095, starts the server once (`MIP_CHANNEL=127.0.0.1:8095`, the signals
+`tokprob,cand`, top 4), then every arm at once. Each arm is cut at its own budget (`ARM_BUDGET_MIN`, 3 minutes before the stage's, so
+its SIGTERM, tir4b's write of `report.partial.json`, `signals.partial.jsonl` and `inflight.jsonl`, the 60 s grace and the pack fit
+inside the stage); a cut of the stage itself (the session's limit) reaches every arm the same way. `concurrent.json` holds every
+arm's exit, cut, seconds and whether `report.json` exists, and the mux's counts; the stage fails when an arm fails by itself or when
+an arm's requests never reached its service (an arm that ran unrecorded is a failure, not a result).
+- **What the mux changes for an arm: no token.** Checked on the PC (`tools/test_concurrent_arms.py`, the fake server and the stand-in
+  tokenizer; I ran it): three tir4b arms at once through the mux (record-only, `--write-convention think`, `--verified-candidate-close`),
+  every record complete, the convention steered through the mux, and the record-only arm's `ids.jsonl` identical to the same arm run
+  alone on a server of its own. The one difference: the shim has one trigger set, the union of the arms'; at a token that is a trigger
+  in another arm only (the tracker's triggers are `best`'s only) the shim asks and the mux answers at once with an empty plan (counted
+  `local asks`): one loopback round trip, nothing steered, and the arm's own service never sees that ask. Every message passes one more
+  loopback hop in Python (two per ask): the shim's `no plan for slot` (its 50 ms wait) is read in the server's log, as before.
+- **Pairing:** the arms of a group share rows, seed and sampling and run at the same time, each processing its rows in order, so a cut
+  at the same wall time leaves them on nearly the same rows; texts still part wherever the batch differs, as they did between stages
+  (not paired beyond the same rows and seed).
+- **CPU** (12 vCPU): MIP's host work grows with the total tokens per second, not with the number of arms: 0.20-0.25 ms per generated
+  token (measured on the PC), so at 110 tok/s in all about 2.5 % of one core, and 8 in flight with one tir4b was served on 2026-11-26;
+  the arms are separate processes (no shared interpreter lock), 12 of them on 12 vCPU, each mostly waiting on the server; the mux is
+  one more process' worth of JSON routing. The host work is bounded by the total the probe measures: at twice the 72 tok/s measured
+  at 8 it is twice the host work served on 2026-11-26.
+
+**The slot rule** (`scripts/colab/slot_plan.py`, fixed before any measurement; the developer's brief of 2026-11-27):
+1. the server's slot count is the smallest probed `np` whose total tok/s is within 10 % of the best measured total, among the counts
+   that hold every arm with at least one answer in flight (`np - 1 >= the number of arms`: one slot spare, as every launcher since
+   2026-11-11) and whose server started with its KV pool. Why the smallest within 10 %: fewer answers in flight cost less KV and each
+   answer runs faster; past that a gain under 10 % does not pay for them;
+2. none of those within 10 %: the one of them with the highest total; none measured (the probe failed or was cut before such a
+   result): `np` 16, unmeasured, said so in `slots.json` (the smallest probed count that holds the full plan's 12 arms);
+3. the answers in flight per arm: the same in every arm of a group (a group's arms share their rows), at least 1, at most its
+   answers, the sum at most `np - 1`, chosen to make the longest arm's expected time (its answers x its middle tokens, over its live
+   count) the shortest, then to fill the most slots; the server runs with `-np` = the sum + 1;
+4. the KV pool (`-c`, shared by every slot under `-kvu`): the sum over the answers in flight of each arm's p90 answer tokens plus the
+   prompt, rounded up to 65,536, never below 524,288 (the pilot's `-c` of 2026-11-26).
+Its numbers (`arms.json`, written by `mkplan.py`): the pilot's arms 20 answers, 5,000 tokens an answer and 10,000 as the p90 stand-in,
+**assumed** (no MATH answer of levels 1-4 is on record for this build); bed 2's arms 40 answers, 9,133 an answer and 17,787 as the
+p90, from frozen10's stored records (arm CH, 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4, 96 answers, `tokens`): `dm_mul_div_longer`
+(mean 11,607, p90 19,662) for bed 2's 8 `mul_div` rows, `dm_mixed_longer` (6,994, 13,743) for its 12 `mixed` and `add_sub` rows, and
+for its 20 `linear_1d` rows, **unmeasured**, the stated proxy frozen10 pooled (9,427, 19,463; the longer families' numbers, likely
+high); prompt 512 tokens (a bound: frozen10's prompts 37-96 tokens, the pilot's longest question 455 characters). What it gives:
+
+| Plan | `np` 8 | `np` 16 | `np` 32 |
+|---|---|---|---|
+| full (12 arms) | cannot hold 12 arms (measured only) | 1 each; `-np 13`, `-c 524288` (need 165,079); longest arm at 80 tok/s: 913 min (a bed 2 arm) | pilot 1, bed 2 4; `-np 28`, `-c 524288` (need 439,564); longest at 90 tok/s: 500 min (a pilot arm) |
+| core (6 arms) | 1 each; `-np 7`; longest at 72 tok/s: 139 min | 2 each; `-np 13`; at 80 tok/s: 125 min | 5 each; `-np 31`, need 315,360; at 90 tok/s: 111 min |
+
+The tok/s in this table are assumptions for the counts not measured (only 72 at 8 is); the probe replaces them. **The wall time of
+`pc` is the longest arm's**, its tokens at the per-slot speed (the total over the answers in flight): with the live counts above it is
+close to the stage's tokens over the total tok/s, since the rule equalises the arms.
 
 The runner (`vm_stages.py`) starts a stage only when the one before exited 0 or was cut by its own budget; a failure stops every stage
-after it. **Order:** the setup can stop everything; the smoke can stop the pilot; the pilot's four arms have the same budget, so a cut
-treats every arm alike, and the arms with no model code (control, convention) come before those with it (tool, fence); p5 `best`
-comes after the four per-point arms (it holds every point; a failure of the combination must not cost them); the
-options last, `so` the very last (the developer's ruling: "one stage of model-written code on the next VM, last in the session, the
-fence alone"; p3 and p4 keep their place, ruled 2026-11-26). Striking an option is removing it from the plan (`plan-core.json` holds
-none); nothing before it changes.
+after it. **Order:** the setup can stop everything; the smoke (the concurrent path on 2 rows) can stop `pc`; the probe never stops
+anything; `pc` runs every arm at once, so a cut treats every arm alike (each its own budget, all the same); `fb` last. The arms that
+run model code (`tool`, `fence`, `best`, `open`) run beside the others in `pc`: the order that put `so` last (the developer's ruling of
+2026-11-26) protected the arms before it from a failure of model code; here a failing arm ends alone (its own process), and the stage
+reads it at the end. Striking `fb` or an arm is removing it from the plan (`plan-core.json` holds the core arms and no `fb`).
 
-**Every pilot arm's flags** (beside the harness's: `--rows`, `--samples 1 --seed 1`, `--live 8`, `--ids`, `--exact-score`,
-`--channel-port 8095`): the record-only channel, `--channel --stream-detect --unified-detect --loop-onset --sandbox-gate`, and nothing
+**Every pilot arm's flags** (beside the harness's: `--rows`, `--samples 1 --seed 1`, `--live` (the slot rule's count since 2026-11-27; 8 before), `--ids`, `--exact-score`,
+`--channel-port` (each arm its own since 2026-11-27; 8095 is now the mux's) and `--channel-tag <arm>`): the record-only channel, `--channel --stream-detect --unified-detect --loop-onset --sandbox-gate`, and nothing
 that puts or steers, except the convention arm's one sentence; the server with `MIP_CHANNEL`, `MIP_CHANNEL_SIGNALS=tokprob,cand`,
 `MIP_CHANNEL_TOKPROB_K=4`. So control stays "the model alone" in what it reads and writes (checked on the fake server: section 9),
 and the arms differ only in G9's or X8's own change. The put/steer stack does not ride on the pilot arms: then control would no
@@ -291,7 +353,7 @@ measured) on real model text, not uncoordinated mechanisms. **After the session*
 against p1 to choose each point's best variant; the combination is then revised to the measured best variants and measured again
 against control in the next session, on a newly drawn frozen set (master plan, Next up 5).
 
-**Bed 2's proposed stages `bx-*`** (master plan T24; **proposed, awaiting the nine-item report**, in neither plan file). Why: on
+**Bed 2's arms `bx-*`** (master plan T24; **arms of the concurrent stage `pc` in `plan.json` since 2026-11-27**, not in `plan-core.json`; their cost in section 7, item 5; the estimate in this paragraph is of 2026-11-26). Why: on
 MATH the gated mechanisms (`--verified-candidate-close`, `--wrong-path`, `--system-route`) can act on 0 questions, since only 'fixed
 arithmetic' and 'linear equation' are trusted. Bed 2: 20 DeepMind `linear_1d` + 20 fixed-arithmetic rows (seed 1126, 368 seen ids
 excluded; `scripts/pc/bed2_rows.py`, `results/bed2/`); on the PC after the plain-text grammar (T23) the linear rows read 20 of 20 as
@@ -347,12 +409,13 @@ the program, it runs on the VM's throwaway kernel (`STRATA_SANDBOX_THROWAWAY=1`)
 (control, same rows and seed; another stage, so totals and per row, not paired beyond that): right answers, opens, blocks run, what
 they printed.
 
-**Session limits** (`plan.json`, 2026-11-26 with p5): `max_minutes` 315, `max_cu` 12.3 (315 / 60 x 2.33 = 12.23); the driver's
-deadline is min(315, 12.3 / 2.33 x 60) - 5 = 310 minutes after the VM opens; `poll_s` 120; `new_wait_total_s` 3600; the VM is
-stopped by the deadline plus 5 minutes whatever the pulls do (R17). Every stage's budget: s0 25, sx 38, p1-p5 35 each, p6 35, fb
-10, so 35: the core 238 minutes, with every option 318, so when every budget runs out the deadline cuts the last stage running (the
-runner packs it), as designed. `plan-core.json` (no option): `max_minutes` 255 (the budgets + 15 minutes, as before), `max_cu`
-9.9.
+**Session limits** (2026-11-27, the concurrent plan; L4 2.33 CU/h): `plan.json` budgets s0 25, sx 30, sp 8, pc 235, fb 10 = 308
+minutes; `max_minutes` 315, `max_cu` 12.3 (as before); the driver's deadline min(315, 12.3 / 2.33 x 60) - 5 = 310 minutes after the VM
+opens; `pc`'s 235 minutes is what that limit leaves after the other budgets (at the middle numbers the full stage needs about 470
+minutes: its arms are cut there, section 7, item 5). `plan-core.json`: s0 25, sx 30, sp 8, pc 170 = 233 minutes; `max_minutes` 245
+(the budgets + 12), `max_cu` 9.6 (245 / 60 x 2.33 = 9.51); `pc`'s 170 minutes give each of the 6 arms the tokens the sequential plan's
+35-minute stage gave it at 72 tok/s (6 x 35 x 60 x 72 = 907,200 tokens, at 90 tok/s). `poll_s` 120; `new_wait_total_s` 3600; the VM
+is stopped by the deadline plus 5 minutes whatever the pulls do (R17).
 
 ## 6. What the PC reads from the pilot afterwards, and what the records must keep
 
@@ -383,139 +446,177 @@ What the records must keep for those readings, and where (all written by tir4b a
 - the **blocks** (fence arm): `records.json` `events` (`output` with the code and what it printed).
 About 41 bytes a token of `signals.jsonl` (measured on 2026-11-26): 80 answers x 5,000 tokens is about 16 MB; the pack carries it.
 
-## 7. The nine-item report (final, 2026-11-26 night)
+## 7. The nine-item report (2026-11-27, the concurrent plan)
 
-1. **How many** (2026-11-26, with p5; `rt` and `rc` dropped, section 0): `sx` 2 rows x 1 seed x 5 arms = 10 answers; `p1`-`p5` 20
-   rows x 1 seed x 5 arms = 100. Options: `p6` 20; `fb` 6 continuations (B treat 6; B write 6 with no tokens; C none); `so` 20.
-   Generated: 110 answers without the options, 150 answers and 6 continuations with all of them.
-2. **Sets:** the pilot and `so`: MATH-500 test, the census's ids (development rows since 2026-11-26), `pilot.jsonl` (20) and
-   `smoke.jsonl` (its first 2), ids in `results/sandbox-available/rows.json`, text outside the repository. `rt`: frozen10's 48 DeepMind
-   rows (`rows-a`, `rows-a2`, `rows-a3` of `keep-2026-11-25/f10res/f10_full`; development rows since frozen10 was read on
-   2026-11-25); `rc`: 15 of them, the first 4 by id of each family (`session3_uploads.rc_rows`); both dropped. `fb`: the fork bank
-   regated in round 4 (`results/token-channel/fork-bank-1126.json`, the file `forks-gated-r4.jsonl`: B 6 prefixes on 6 questions,
-   dm_mul_div_longer 5 and dm_mixed_longer 1, all from right answers; frozen10 4, token-channel 1, the first L4 look 1; C 0).
-3. **Difficulty:** the pilot MATH levels 1-4 (L1 5, L2 5, L3 6, L4 4); the smoke its first 2 rows; `rt` / `rc`: DeepMind modules as
-   drawn (dm_div_big 15, dm_mixed_longer 15, dm_mul_div_longer 15, dm_simplify_surd 3; `rc` 4, 4, 4, 3).
+1. **How many:** `sx` 5 arms x 2 rows x 1 seed = 10 answers; `pc` in `plan.json`: 7 pilot arms x 20 rows x 1 seed = 140 answers and 5
+   bed 2 arms x 40 rows x 1 seed = 200 answers, 340 in all (`plan-core.json`: 6 arms x 20 = 120); `fb` 6 continuations (B treat) and 6
+   writes with no tokens; `sp` generates probe streams (about 70 s per slot count), no answer. Generated answers: 350 (`plan.json`),
+   130 (`plan-core.json`). With the full plan's budget, about half of `pc`'s answers end at the middle numbers (item 5).
+2. **Sets:** the pilot's arms: MATH-500 test, the census's ids (development rows since 2026-11-26), `pilot.jsonl` (20) and
+   `smoke.jsonl` (its first 2), ids in `results/sandbox-available/rows.json`, text outside the repository. Bed 2: 40 DeepMind rows
+   drawn with seed 1126, the 368 ids seen so far excluded (`scripts/pc/bed2_rows.py`, ids `results/bed2/ids-1126.json`, text
+   `C:\Users\top00\mip-work\bed2-1126\rows.jsonl`, uploaded as `/content/bed2.jsonl`, checked by `session3_uploads.py --bed2-rows`).
+   `fb`: the fork bank regated in round 4 (`forks-gated-r4.jsonl`: B 6 prefixes on 6 questions, dm_mul_div_longer 5 and
+   dm_mixed_longer 1, all from right answers; C 0).
+3. **Difficulty:** the pilot MATH levels 1-4 (L1 5, L2 5, L3 6, L4 4); the smoke its first 2 rows; bed 2: DeepMind `linear_1d` 20
+   (interpolate), and arithmetic `mul_div_multiple` 4, `mul_div_longer` 4, `mixed` 3, `mixed_longer` 3, `add_sub_multiple` 3,
+   `add_sub_longer` 3, as drawn.
 4. **Kind:** the pilot: Algebra 7, Intermediate Algebra 4, Prealgebra 4, Precalculus 2, Number Theory 1, Counting & Probability 1,
-   Geometry 1; by census class formula 5, solve 5, enumerate 5, needs-modelling 5; **none is one fixed computation (0 of 20)**.
-   `rt`, `rc`, `fb`: every question is one fixed computation (48 of 48 read exactly), so they measure software answering, or the
-   model's behaviour after an act, never MIP guiding a model's reasoning.
-5. **Expected time,** from `scripts/colab/accelerator_cost.py` with the measured L4 numbers only (2.33 CU/h; setup with one build
-   656 s, measured 2026-11-25; 40.1 tok/s at 1 in flight, 72 tok/s total at 8; at 2 in flight 44.7 tok/s interpolated, an estimate).
-   Tokens: the pilot, its smoke and `so` 3,000 / 5,000 / 10,000 an answer **assumed** (no MATH answer of levels 1-4 is on record for
-   this build); `rc` low 9,429 an answer **measured** (frozen10 arm A, 905,169 / 96; an arm with MIP, so near control, not equal),
-   middle 12,499 **measured** (2026-11-25, 8 answers on 4 of the hardest of these rows), high 20,000 **assumed** (both dropped);
-   p5 as every pilot arm, 3,000 / 5,000 / 10,000 an answer **assumed** (the stack and the fence on MATH have no record either); `fb`
-   middle the bank's own estimate (B treat 20,064 for 24 continuations: 5,016 for the 6 at one sample), low half, high double
-   (**assumed**), at 6 in flight 62.9 tok/s (between 44.7 at 2 and 72 at 8, interpolated: an estimate). Each stage adds
-   about 1 minute for its server's start. Minutes are the tokens over the total tok/s, capped at the budget (a long tail with fewer
-   answers in flight runs slower than the total: the budget bounds it).
+   Geometry 1; by census class formula 5, solve 5, enumerate 5, needs-modelling 5; **none is one fixed computation (0 of 20)**. Bed 2:
+   20 linear equations in one unknown (read 20 of 20 as 'linear equation' on the PC) and 20 fixed computations (20 of 20 answered by
+   route (a) on the PC; no arm here routes, the model answers): **20 of 40 are one fixed computation**, so bed 2's arithmetic half
+   measures software's touch on fixed computations and its linear half the checks on a solved equation, never MIP guiding reasoning
+   on MATH-like questions. `fb`: fixed computations, the model's behaviour after an act.
+5. **Expected time and compute units** (accelerator_cost.py's arithmetic, units = 2.33 CU/h x minutes / 60). Measured: the rate
+   2.33 CU/h; setup with one build 656 s (2026-11-25); 72 tok/s in all at 8 in flight. **Not measured:** the total at 16 and 32 slots
+   (the probe decides; three assumptions: 72, no gain; 90; 110), at 10 in flight for the smoke (72-80). Tokens: the pilot's answers
+   3,000 / 5,000 / 10,000 **assumed** (no MATH answer of levels 1-4 on record for this build); bed 2's per arm from frozen10's records
+   per family, low the medians, middle the means, high the p90s: 370,538 / 365,324 / 711,472 tokens (`linear_1d` **unmeasured**, the
+   pooled frozen10 numbers as its proxy; frozen10 is arm CH, the stack: an arm without it may write longer); `fb` as before.
 
-   | Stage | Low | Middle | High |
+   `pc` alone, uncut minutes at 72 / 90 / 110 tok/s in all (tokens / total; the rule equalises the arms, so the longest arm is close
+   to this):
+
+   | Plan | Tokens (low / middle / high) | Low | Middle | High |
+   |---|---|---|---|---|
+   | core (6 arms x 20) | 360,000 / 600,000 / 1,200,000 | 83 / 67 / 55 | 139 / 111 / 91 | 278 / 222 / 182 (cut at 170: 61 / 76 / 93 % done) |
+   | full (7 x 20 + 5 x 40) | 2,272,690 / 2,526,620 / 4,957,360 | 526 / 421 / 344 | 585 / 468 / 383 | 1,148 / 918 / 751 |
+
+   Every case of the full stage passes its 235 minutes: the share of each arm's rows done there is 45 / 56 / 68 % (low), 40 / 50 /
+   61 % (middle), 20 / 26 / 31 % (high).
+
+   The session, concurrent against sequential (s0 10.9 min measured; sx at 10 in flight, 72-80 tok/s: 7.2-7.9 / 11.4-12.6 / 21.8-24.1 min with its start; sp 6.5
+   min; `pc` + 1 min for its start, capped at its budget; `fb` 1.7 / 2.3 / 3.7):
+
+   | | Low | Middle | High |
    |---|---|---|---|
-   | s0 setup | 10.9 min, 0.42 CU (measured) | same | same |
-   | sx smoke (5 arms in turn, 2 in flight; the 4-arm numbers x 5/4) | 16.3 min, 0.63 CU | 23.6 min, 0.92 CU | 38 min (budget; 42.4 uncut), 1.48 CU |
-   | p1-p5 (each: 20 answers, 8 in flight) | 5 x 14.9 = 74.5 min, 2.89 CU | 5 x 24.1 = 120.5 min, 4.68 CU | 5 x 35 = 175 min (budgets; 236 uncut), 6.80 CU |
-   | ~~rt, rc~~ | dropped (section 0) | | |
-   | **the core (s0, sx, p1-p5; `plan-core.json`)** | **101.7 min, 3.95 CU** | **155.0 min, 6.02 CU** | **223.9 min, 8.69 CU** |
-   | option p6 (convention as a system line; comparison arm, last time (no hints)) | 14.9 min, 0.58 CU | 24.1 min, 0.94 CU | 35 min (budget), 1.36 CU |
-   | option fb (B treat and write on the 6 regated prefixes; C none) | 1.7 min, 0.07 CU | 2.3 min, 0.09 CU | 3.7 min (budget 10), 0.14 CU |
-   | option so (model-written code, the fence alone) | 14.9 min, 0.58 CU | 24.1 min, 0.94 CU | 35 min (budget), 1.36 CU |
-   | **every stage (`plan.json`)** | **133.2 min, 5.17 CU** | **205.5 min, 7.98 CU** | **297.6 min, 11.56 CU** (budgets 318 min; the deadline cuts at 310 min, 12.0 CU) |
-   | the full fork bank instead of the subset (not in the plan; B base and treat, 4 samples, on the 6 prefixes) | 17.2 min, 0.67 CU | 33.4 min, 1.30 CU | 65.8 min, 2.56 CU |
+   | **concurrent core** (`plan-core.json`), at 72 / 90 / 110 tok/s | 110 / 92 / 80 min; 4.26 / 3.59 / 3.12 CU | 170 / 141 / 121 min; 6.60 / 5.47 / 4.69 CU | 212 / 209 / 209 min; 8.22 / 8.13 / 8.13 CU (pc cut at 170) |
+   | **concurrent full** (`plan.json`), any of the three totals | about 262 min; 10.2 CU | about 266 min; 10.3 CU | about 279 min; 10.8 CU (all with pc cut at 235) |
+   | concurrent full, uncut, middle tokens at 90 tok/s | | 500 min; 19.4 CU | |
+   | sequential core + `so` (the plan of 2026-11-26: s0, sx, p1-p5, so; 72 tok/s at 8) | 116.6 min; 4.53 CU | 179.1 min; 6.96 CU | 258.9 min; 10.05 CU |
+   | sequential every stage of 2026-11-26 (no bed 2) | 133.2 min; 5.17 CU | 205.5 min; 7.98 CU | 297.6 min; 11.56 CU |
+   | sequential every stage + bed 2's 5 arms as stages (8 in flight, 72 tok/s, uncut) | 567 min; 22.0 CU | 633 min; 24.6 CU | 1,126 min; 43.7 CU |
 
-   Add up to 5 minutes for a cut at the deadline (the stop is due by the deadline plus 5 minutes). What could make it longer: one long
-   answer (each budget bounds it), a kernel run that takes its time (tool, fence and so arms), `colab new` waiting for a card (no cost).
-6. **Cards:** Colab L4 (sm_89, the build's label). `accelerator_cost.py --card L4 T4 A100 H100 G4`: L4 as above; the others print "no
-   measurement" and are other architectures for the sm_89 W4A8 build (another environment, never pooled), so they do not count for
-   this label. Memory: the 4B and 8 slots' KV cache fit the L4 (23,034 MiB; 8 in flight ran with `-c 262144` on 2026-11-26; the
-   pilot's `-c 524288` with `-np 9` has not run on the L4: the smoke `sx` starts the same server first, so a failure to allocate
-   stops the session before the pilot). CPU: 12 vCPU served 8 in flight with MIP's host work on 2026-11-26.
+   What the concurrency buys: on the core, 38 minutes and 1.5 CU at the middle if the total reaches 90 tok/s, 9 minutes if it stays at
+   72 (no server start per arm, no tail of an arm with fewer answers in flight); on the full plan the same rate, but bed 2's five arms
+   add about 1.8 million tokens at the middle, which no layout makes cheap (about 5.6 hours at 90 tok/s). **For the developer:** (a)
+   `plan-core.json` (every pilot arm and `so` finish at the middle numbers; bed 2 in the next session, or on the PC layer from about
+   2026-11-27, where it costs no units); (b) `plan.json` as built (every arm cut at 232 minutes near the same rows: at the middle about
+   10 of 20 MATH rows and 20 of 40 bed 2 rows per arm); (c) `plan.json` with `pc`'s budget raised so the middle case finishes (about
+   470 minutes for `pc`, a session of about 500 minutes and 19.4 CU; the balance was 154.61 CU on 2026-11-26, read again before the VM
+   opens). The probe's numbers decide the real total; add up to 5 minutes for a cut at the deadline. What could make it longer: one long
+   answer (each arm's budget bounds it), a kernel run that takes its time (tool, fence, best, open), `colab new` waiting for a card (no
+   cost).
+6. **Cards, by calculation** (`accelerator_cost.py --card L4 T4 A100 H100 G4`): the L4 as above (2.33 CU/h, 656 s setup, 72 tok/s at 8
+   measured); T4, A100, H100 and G4 print "no measurement". **Why not the A100 now:** (1) the label: every result here is **4B NVFP4
+   W4A8 · llama.cpp+MIP · Colab L4**, the sm_89 build (NVFP4 weights with q8_1 activations); the A100 is sm_80, so its build is another
+   environment, labelled apart and never pooled (`AGENTS.md`, "The accelerator is chosen by calculation"); (2) nothing is measured for
+   this engine and build on it (its tok/s at any slot count, its setup, its rate for this account), and the calculation uses measured
+   numbers only: a card with none gets a speed probe as the first stage of a session it would serve, never a session of its own, and
+   this session's measurement is the L4's; (3) the A100 is kept for T6 (bf16 on vLLM, the result's own build), not this pilot. A
+   large job that fills many slots can cost fewer units per answer on a bigger card; this session's probe gives the L4's own curve,
+   the first number the next calculation can use. Memory: the L4 has 23,034 MiB; the probe starts the server at each count with the
+   pool `pc` would use (`-c 524288` in every case of the rule, `-np` up to 32), so a pool that does not fit is recorded by `sp`, before
+   `pc`. CPU: 12 vCPU; MIP's host work grows with the total tok/s, not the arms (section 5, "The concurrent stage").
 7. **Engine and build:** llama.cpp `1deefcca395743049c3820ab8f9b15043f3e9446` (`setup_l4.sh`'s `LLAMA_REV`) with
-   `third_party/llama.cpp/mip-channel.patch` (sha256 prefix `5d9fe2cc2d7f9abf`), sm_89, W4A8; `qwen35-4b-nvfp4-axion.gguf`. Label of
-   every stage: **4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4** (the channel on, record only in the pilot apart from the convention
-   sentence and `so`'s fence; `rc` and `fb` on the same build with no `MIP_CHANNEL`, which Gate 1 showed to be the stock server).
-8. **What is tested and why:** the pilot (G9 and X8): whether the Sandbox merely available (tool, fence) or the writing convention in
-   the model's own voice changes the system's answers on questions that need reasoning; the opening rate; the convention's coverage
-   and right to wrong against control; the first records of the 4B's thinking on such questions for the readings of section 6; the
-   service at 8 in flight. `p5` (`best`): the best variant of each point together against control, because points can interact;
-   read against p1 per class with right to wrong, the per-point arms beside it; a combination that turns right answers wrong beyond
-   noise is not adopted as a whole, and the per-point arms say which point to look at first. `p6`: the convention as a system line,
-   the comparison the rule asks for. `fb`: the trade-off on right answers of B's close at a verified line (6 right answers; C has no
-   prefix since the round-4 regate; a behaviour test, not a gain). `so`: the developer's ruling,
-   one stage of model-written code with the fence alone, at the moments the Sandbox gate chooses. Development rows, pilots: no gain
-   is claimed from any stage. What a result means: a convention arm that loses right answers beyond noise is not adopted; a mode
-   that opens a block on at most 2 of 20 does not go on to the main stage (G9's stop rule, fixed before any output); a wrong value
-   written by software stops the router; a C variant that turns a right answer wrong is not adopted.
+   `third_party/llama.cpp/mip-channel.patch` (sha256 prefix `5d9fe2cc2d7f9abf`, unchanged: the mux sits outside the server), sm_89,
+   W4A8; `qwen35-4b-nvfp4-axion.gguf`. Label of every stage: **4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4** (`sp`: the same build with
+   no `MIP_CHANNEL`, which Gate 1 showed to be the stock server; `fb` likewise).
+8. **What is tested and why:** the pilot (G9, X8): whether the Sandbox merely available (tool, fence) or the writing convention in the
+   model's own voice changes the system's answers on questions that need reasoning; the opening rate; the convention's coverage and
+   right to wrong against control; the first records of the 4B's thinking on such questions (section 6). `best` (p5): the best variant
+   of each point together against control. `convsys` (p6): the convention as a system line, the labelled comparison arm, the last time
+   (no hints). `open` (`so`, now core): the developer's ruling, model-written code with the fence alone at the moments the Sandbox gate
+   chooses. Bed 2 (T24): on MATH the gated mechanisms act on 0 questions; bed 2's rows are where `--verified-candidate-close` and
+   `--wrong-path` can act ('linear equation', 'fixed arithmetic'): `bx-vcc`, `bx-wp-check` against `bx-control`, `bx-wp-sentence` the
+   labelled comparison arm beside `bx-wp-check` (the last time), `bx-conv` the convention with both. `sp`: the slot count this card
+   serves best, measured, for this stage and the next calculation. **The concurrency itself:** the service under 12 arms at once
+   (asks, plans, `no plan for slot`, `service errors`, `stream sync late`, the mux's `local asks`). `fb`: the trade-off on right
+   answers of B's close at a verified line (6 right answers). Development rows, pilots: no gain is claimed from any stage. What a
+   result means: a convention arm that loses right answers beyond noise is not adopted; a mode that opens a block on at most 2 of 20
+   does not go on (G9's stop rule, fixed before any output); a C variant that turns a right answer wrong is not adopted; a wrong value
+   written by software stops the mechanism (no arm here lets software write a final answer; `best-route` only on its condition).
 9. **Every flag of every arm** (read from `tools/igc/tir4b.py`'s argparse and code, `scripts/colab/run_sandbox_available.sh`,
-   `scripts/colab/run_fork_bank_1126.sh`, `tools/igc/fork_probe.py` and `scripts/colab/smoke_l4.py` at the bundle's commit):
+   `scripts/colab/run_concurrent.py`, `scripts/colab/speed_probe.py`, `scripts/colab/run_fork_bank_1126.sh`, `tools/igc/fork_probe.py`
+   and `scripts/colab/smoke_l4.py`):
    - **Harness, every tir4b arm:** `--model /content/mip-work/q4b-hf` (tokenizer and chat template); `--server
-     http://127.0.0.1:8093` (llama-server on the VM); `--rows FILE`; `--out DIR`; `--samples 1` (one answer per row; `rt` 2);
-     `--seed 1` (each row and sample's seed, shared by every arm); `--live 8` (answers in flight; 2 in the smoke, 6 in `rt`); `--ids`
-     (token ids recorded, with the spans software put); `--exact-score` (the exact scorer's three-valued verdict beside the rule's
-     `right`; scoring only; not on `rt`, which runs the gate's flag set exactly: scored on the PC after); `--channel-port 8095` (the
-     MIP service's port). Sampling T 0.6, top-p 0.95, top-k 20 (the model card's); full context, no `--max-tokens`.
-   - **Server, one start per arm:** `-ngl 999 -c 524288 -np 9 -kvu -fa on --no-cache-idle-slots -ctk q8_0 -ctv q8_0 -cram 0 --prio 2`
-     (`-kvu`: one KV pool for every slot; a slot for each answer in flight and a spare; `rt`: `-c 262144 -np 7`; `sx`: `-np 3`);
-     with the channel `MIP_CHANNEL=127.0.0.1:8095`, `MIP_CHANNEL_SIGNALS=tokprob,cand` and `MIP_CHANNEL_TOKPROB_K=4` (record only:
-     each token's top-4 probabilities, the watched fence ids' probabilities, the chain's candidates).
-   - **The record-only channel, every pilot arm and `so`:** `--channel` (the shim streams every token to the MIP service in tir4b;
-     with no put flag it steers nothing); `--stream-detect` (the loop detectors read every token in the service; counted, never act
-     here); `--unified-detect` (UnifiedDetector read-only at every `=`); `--loop-onset` (the loop study's detectors, count-only);
-     `--sandbox-gate` (the Sandbox gate reads every line and records where a verifier, executor or enumerator would open and where a
-     block would pay; count only; it watches the fence-opening ids so their probability is recorded at every token).
-   - **p1 control:** nothing else. **p2 convention:** `--write-convention think` (one first-person sentence of the writing convention,
-     section 5, steered at the start of the thinking through the channel; nothing else changes). **p3 tool:** `--sandbox-available
+     http://127.0.0.1:8093` (the one llama-server); `--rows FILE` (`/content/pilot.jsonl`, `/content/smoke.jsonl` in `sx`,
+     `/content/bed2.jsonl` for `bx-*`); `--out DIR` (`<OUT>/pilot/<arm>`, one per arm); `--samples 1` (one answer per row); `--seed 1`
+     (each row's seed, shared by every arm); `--live N` (answers in flight: 2 in `sx`, the slot rule's count in `pc`); `--ids` (token
+     ids recorded, with the spans software put); `--exact-score` (the exact scorer's verdict beside the rule's; scoring only);
+     `--channel-port P` (the arm's own MIP service, 8096 upward); `--channel-tag ARM` (each request's mip_id begins `ARM/`, by which the
+     mux routes it; new 2026-11-27, a harness flag). Sampling T 0.6, top-p 0.95, top-k 20 (the model card's); full context, no
+     `--max-tokens`.
+   - **Launcher, `sx` and `pc`:** `CHANNEL=1` (the MIP build and the record-only channel); `CONCURRENT=1` (every arm at once on one
+     server through the mux); `ARMS` (the arms); `ROWS`, `ROWS_BED2` (the pilot's and bed 2's rows); `LIVE_EACH=2` (`sx`: 2 in flight per
+     arm); `ARMS_FILE`, `SLOTS` (`pc`: the rule's numbers and the probe's choice; absent: the fallback); `ARM_BUDGET_MIN` (each arm's
+     budget: 27 in `sx`, 232 in `pc`, 167 in the core); `OUT` (the stage's folder).
+   - **Server, one start per stage:** `-ngl 999 -c CTX -np NP -kvu -fa on --no-cache-idle-slots -ctk q8_0 -ctv q8_0 -cram 0 --prio 2`
+     (`-kvu`: one KV pool for every slot; `-np` the arms' answers in flight + 1: 11 in `sx`, the rule's in `pc`; `-c` 524,288 in every
+     case of the rule); `MIP_CHANNEL=127.0.0.1:8095` (the mux), `MIP_CHANNEL_SIGNALS=tokprob,cand` and `MIP_CHANNEL_TOKPROB_K=4`
+     (record only: each token's top-4 probabilities, the watched fence ids' probabilities, the chain's candidates).
+   - **The mux** (`channel_mux.py`, inside `run_concurrent.py`): listens on 8095 for the server, connects to every arm's service, sends
+     the shim the union of the arms' triggers, routes each request by its tag, answers at once with an empty plan an ask its own arm
+     would not have made, cuts the watched ids per arm; steers and computes nothing.
+   - **`sp`** (`speed_probe.py`): `--arms-file` (the rule's numbers), `--rows` (the prompts' questions), `--out /content/sp_out`,
+     `--window-s 60 --warm-s 10` (tokens counted for 60 s after 10 s), the server as above at `-np` 8, 16, 32 with no `MIP_CHANNEL`;
+     probe streams at T 0.6, top-p 0.95, top-k 20, `n_predict` 4,096 (a probe stream's bound, not an answer).
+   - **The record-only channel, every arm:** `--channel` (the shim streams every token to the arm's MIP service; with no put flag it
+     steers nothing); `--stream-detect` (the loop detectors read every token; counted, never act here); `--unified-detect`
+     (UnifiedDetector read-only at every `=`); `--loop-onset` (the loop study's detectors, count-only); `--sandbox-gate` (the Sandbox
+     gate reads every line and records where a verifier, executor or enumerator would open and where a block would pay; count only; it
+     watches the fence-opening ids so their probability is recorded at every token).
+   - **p1 `control`, `bx-control`:** nothing else. **p2 `convention`:** `--write-convention think` (one first-person sentence of the
+     writing convention, section 5, steered at the start of the thinking through the channel). **p3 `tool`:** `--sandbox-available
      tool` (python offered in Qwen3.5's own tool format with one sentence, "Runs Python 3 code in a sandbox and returns what it
-     prints."; nothing says when to use it; the call runs on the VM's throwaway kernel and its reply comes back as a tool turn; a run
-     that printed nothing gets `[the run printed nothing]`, a call with no code `no code parameter`). **p5 best:** the 2026-11-25
-     stack (as listed under `rt` below, less `--system-route`; `--channel --stream-detect` are the record-only set's) +
-     `--write-convention think` + `--execute --sandbox-available fence` (as p2 and p4) + `--verified-candidate-close` (a candidate the
-     model states, checked true and the whole answer by `candidate_check` and licensed by the trust gate's `close`, closes the
-     thinking; the model answers with its own value) + `--wrong-path check` (a candidate or a closed-equation line proved false by
-     an exact check, licensed by the gate's `wrong_path`, is stepped back on: the model's own check opener and the failing side with
-     its values steered, the model concludes); `best-route` adds `--system-route` (as under `rt`), on its condition only. **p4 fence:** `--execute` (a
-     ```` ```python ```` block the model closes runs on the VM's throwaway kernel, its output comes back as an output block) and
-     `--sandbox-available fence` (one system line: "A Python 3 sandbox is available. A block written as ```python ... ``` is run when
-     the block is closed, and what it prints is shown after it."; no function is called for the model). **p6 convsys:**
-     `--write-convention system` (the convention as a system line; a labelled comparison arm, last time (no hints); stage p6 since 2026-11-26). **so:** `--execute` and `--sandbox-open force`
-     (where the Sandbox gate reads that a block would pay, the fence alone is steered, no sentence; the model writes the program; a
-     run that printed nothing gets `[the run printed nothing]`; a zero-argument function the model defined and did not call is called
-     for it, `--execute`'s own act). Refused together, by tir4b: `--write-convention` with `--system`, and `--write-convention
-     system` with `--sandbox-available` (`think` with it is allowed since 2026-11-26, for p5);
-     `--sandbox-available` with a forced block, a hint, a steered fence or a close after a run; `--sandbox-open` without `--execute`
-     or without `--channel --stream-detect`. Model-written code runs on the VM only (`STRATA_SANDBOX_THROWAWAY=1`).
-   - **rt:** the smoke stack `smoke_l4.STACK` plus `--system-route`, the integration gate's `system-route` flag set (so smoke_l4's
-     stamp check passes): `--inline-calc` (a value at each `=` the text closes), `--mathbackend` (the backend's exact operations for
-     it), `--inline-plain` (the value alone), `--inline-style general` (true under every reading of the `=`), `--no-digit-join` (no
-     digit glued after a put), `--guard-progress` (a tail whose rounds are nearly all new goes on), `--loop-close` (`</think>` at a
-     thinking loop), `--answer-close` (a loop in the answer gets the final-answer cue), `--early-cycle` (an exact cycle of 6 rounds
-     over 500+ tokens is a loop), `--shape-cap 1024` and `--cover-cap 32768` (the loop detectors' bounds), `--think-only` (puts in the
-     thinking only), `--question-quote` (the question's own words where the model miscopied them), `--approx-put` (after `X
-     \approx`, X to 10 significant digits), `--answer-rewind 2` (a loop in the answer resampled, up to twice), `--letter-count` (a
-     string's letter counts at the start), `--question-line` (`expr = value` at the start of the thinking for a fixed computation),
-     `--long-value` (a value too long to be a step, cut to 10 digits), `--channel`, `--stream-detect`, `--closed-equation` (a false
-     closed equation stepped back to its number), `--algorithm-track` (the tracker's fact and next step), `--repetend` (the repeating
-     notations allowed), `--steer-needed` (a value's first step left to the model when it is already its top token); and
-     `--system-route` ((a) a fixed computation read exactly by question_read and the candidate checker alike, and confirmed by the
-     second evaluator reading the question's own text, is answered at once with an empty thinking; (b) a candidate verified whole is
-     written as the final answer; (c) a final answer proved false goes back to the thinking with its fact line, at most twice). All
-     96 answers of the stage are (a)'s.
-   - **rc:** the harness flags only, `--ids --exact-score`, no channel: the model alone.
+     prints."; nothing says when to use it; the call runs on the VM's throwaway kernel, its reply a tool turn; a run that printed
+     nothing gets `[the run printed nothing]`, a call with no code `no code parameter`). **p4 `fence`:** `--execute` (a ```` ```python ````
+     block the model closes runs on the VM's throwaway kernel, its output comes back as an output block) and `--sandbox-available
+     fence` (one system line: "A Python 3 sandbox is available. A block written as ```python ... ``` is run when the block is closed,
+     and what it prints is shown after it."). **p6 `convsys`:** `--write-convention system` (the convention as a system line; a labelled
+     comparison arm, the last time, no hints). **`so` (`open`):** `--execute` and `--sandbox-open force` (where the Sandbox gate reads
+     that a block would pay, the fence alone is steered, no sentence; the model writes the program; a zero-argument function the model
+     defined and did not call is called for it, `--execute`'s own act).
+   - **p5 `best`:** the 2026-11-25 stack (`smoke_l4.STACK` less `--channel --stream-detect`, which the record-only set holds):
+     `--inline-calc` (a value at each `=` the text closes), `--mathbackend` (the backend's exact operations for it), `--inline-plain`
+     (the value alone), `--inline-style general` (true under every reading of the `=`), `--no-digit-join` (no digit glued after a
+     put), `--guard-progress` (a tail whose rounds are nearly all new goes on), `--loop-close` (`</think>` at a thinking loop),
+     `--answer-close` (a loop in the answer gets the final-answer cue), `--early-cycle` (an exact cycle of 6 rounds over 500+ tokens
+     is a loop), `--shape-cap 1024` and `--cover-cap 32768` (the loop detectors' bounds), `--think-only` (puts in the thinking only),
+     `--question-quote` (the question's own words where the model miscopied them), `--approx-put` (after `X \approx`, X to 10
+     significant digits), `--answer-rewind 2` (a loop in the answer resampled, up to twice), `--letter-count` (a string's letter
+     counts at the start), `--question-line` (`expr = value` at the start of the thinking for a fixed computation), `--long-value` (a
+     value too long to be a step, cut to 10 digits), `--closed-equation` (a false closed equation stepped back to its number),
+     `--algorithm-track` (the tracker's fact and next step), `--repetend` (the repeating notations allowed), `--steer-needed` (a
+     value's first step left to the model when it is already its top token); + `--write-convention think` + `--execute
+     --sandbox-available fence` (as p2 and p4) + `--verified-candidate-close` (a candidate the model states, checked true and the
+     whole answer by `candidate_check` and licensed by the trust gate's `close`, closes the thinking; the model answers with its own
+     value) + `--wrong-path check` (a candidate or a closed-equation line proved false by an exact check, licensed by the gate's
+     `wrong_path`, is stepped back on: the model's own check opener and the failing side with its values steered, the model
+     concludes). `best-route` adds `--system-route` ((a) a fixed computation read exactly by question_read and the candidate checker
+     alike, confirmed by the second evaluator, answered at once with an empty thinking; (b) a candidate verified whole written as the
+     final answer; (c) a final answer proved false sent back to the thinking with its fact line, at most twice), only if outside
+     review round 5 finds no blocker.
+   - **`bx-vcc`:** `--verified-candidate-close` (as in p5). **`bx-wp-check`:** `--wrong-path check` (as in p5). **`bx-wp-sentence`:**
+     `--wrong-path sentence` (the fact line and the fixed sentence; a labelled comparison arm beside `bx-wp-check`, the last time, no
+     hints). **`bx-conv`:** `--write-convention think --verified-candidate-close --wrong-path check`.
+   - Refused together, by tir4b: `--write-convention` with `--system`, and `--write-convention system` with `--sandbox-available`
+     (`think` with it is allowed since 2026-11-26, for p5); `--sandbox-available` with a forced block, a hint, a steered fence or a
+     close after a run; `--sandbox-open` without `--execute` or without `--channel --stream-detect`. Model-written code runs on the VM
+     only (`STRATA_SANDBOX_THROWAWAY=1`).
    - **fb** (`fork_probe.py`, per arm: `--model`, `--server`, `--forks /content/forks-gated-r4.jsonl`, `--out`, `--arm`, `--kind`,
-     `--samples 1`, `--seed 1`, `--live 8` for B; C runs no arm, its kind has no prefix in this bank): the prefix is the stored answer cut at its place; the continuation runs
-     under the stored arm's own flags with the loop and answer closes and no channel. B `treat`: the thinking closed after the
-     verified line (`--verified-candidate-close`'s act), the model answers; B `write`: the verified value written as the final answer
-     (`--system-route` (b)), no tokens. C `base`: the prefix continued, nothing done; `check`: back to the line's start, the model's own
-     check opener (or none) and the failing side with the candidate put in and its value steered, the model concludes; `fact`: the
-     fact line (the failing condition with both sides' values); `sentence`: the fact and the fixed sentence (a labelled comparison arm, the last time: no hints; C has 0 prefixes since the round-4 regate, so it does not run in this session).
+     `--samples 1`, `--seed 1`, `--live 8` for B; C runs no arm, its kind has no prefix in this bank): the prefix is the stored answer
+     cut at its place; the continuation runs under the stored arm's own flags with the loop and answer closes and no channel. B
+     `treat`: the thinking closed after the verified line (`--verified-candidate-close`'s act), the model answers; B `write`: the
+     verified value written as the final answer (`--system-route` (b)), no tokens.
 
 ## 8. One session or two, by the numbers
 
-**One session.** Everything ready fits one L4 session: the core (with p5) 102-224 minutes and 3.9-8.7 CU at the three assumptions,
-every option in 133-298 minutes and 5.2-11.6 CU (the deadline, 310 minutes and 12.0 CU, cuts only when every budget runs out). Two sessions would pay the
-setup twice (656 s, 0.42 CU) for no stage that waits on another. Balance: 154.61 CU on record (2026-11-26), read again before the VM
-opens.
+**One session.** The concurrent core (`plan-core.json`) fits one L4 session: 80-212 minutes and 3.1-8.2 CU over the three token
+assumptions and the three totals (item 5); the full plan (`plan.json`) runs to its limit, about 262-279 minutes and 10.2-10.8 CU, with
+`pc`'s arms cut there in every case; finishing it at the middle numbers would take about 500 minutes and 19.4 CU. Two sessions would
+pay the setup twice (656 s, 0.42 CU) for no stage that waits on another; bed 2's arms can wait for the PC layer (no units) or the next
+session. Balance: 154.61 CU on record (2026-11-26), read again before the VM opens.
 
 Left for later sessions, and why: the measurements of B (the three arms nothing / closes only / closes and writes) and C on MATH
 prefixes, which need the pilot's thinking first; the full fork bank (1.23M tokens, a session of its own); the Sandbox main stage (only
@@ -588,7 +689,10 @@ commit changes no file the session runs. The earlier record, for `1323e69`, is s
 What cannot be checked before the VM: the model's own text after any act; the setup on the VM (the build, the GGUF, the tokenizer);
 the server with `-c 524288 -np 9` on the L4 (the smoke `sx` starts it first); the tool, fence and open arms (model code runs only on
 the throwaway VM); the shim's C++ with real logits; the real tokenizer's BPE (the PC's stand-in encodes greedily); Colab's own calls
-(no Colab call was made).
+(no Colab call was made). The concurrent path adds: the mux with the real shim (its C++ reader takes a second hello and an empty plan as the patch's code
+says; on the PC the Python fake shim was checked, not the C++); twelve tir4b processes, the server at `-np` up to 32 and `-c` 524,288
+on the L4 at once (the probe starts that server first, `sx` runs five arms through the mux); the shim's 50 ms wait with one more
+loopback hop under that load.
 
 ## 10. The rule of voice in this session
 
@@ -607,7 +711,7 @@ changed by them; a `--recorded` replay of an old `--loop-value` arm meets a put 
 
 ---
 
-# Colab session ที่สาม: แผน (2026-11-26 ยังไม่เปิด)
+# Colab session ที่สาม: แผน (2026-11-26; แผนแบบพร้อมกัน 2026-11-27; ยังไม่เปิด)
 
 แผนแม่บท "งานถัดไป" ข้อ 2 (ส่วนที่ยังเปิด) และข้อ 4 (G9 pilot ความพร้อมใช้ของ Sandbox) ตามที่ master agent ตัดสินเมื่อ 2026-11-26 หลังแผนการช่วยกันสองฝ่าย
 (`docs/plans/2026-11-26-mutual-support-plan.md` หมวด 2, 9.2, 9.3): ศูนย์กลางของ session คือ MATH pilot พร้อม arm ธรรมเนียมการเขียน ขั้น router ถ้า routing
@@ -628,6 +732,15 @@ p2-p4 การรวมถูกปรับเป็นแบบที่ด�
 (`--write-convention system`), arm `sentence` ของ wrong path ใน fork bank (C มี 0 prefix ตั้งแต่ประตูใหม่ของรอบ 4 จึงไม่ได้รัน) และ
 `bx-wp-sentence` ที่เสนอของ bed 2 block ที่บังคับเปิดด้วยประโยคไม่อยู่ในขั้นใด: ไม่ทดสอบซ้ำ ตัดพร้อม T26 หลังอ่าน session flag ของ hint
 ถูกลบออกจากโค้ด (แผนแม่บท T26) ไม่ว่าผลเป็นอย่างไร เว้นแต่ arm ที่เป็น hint ชนะคู่ที่เป็น token stream เกิน noise ซึ่งจะรายงานผู้พัฒนาก่อน
+**เปลี่ยน 2026-11-27 คำตัดสินของผู้พัฒนา: arm ทั้งหมดรันพร้อมกันบน llama-server ตัวเดียว** (เพื่อให้ slot ของ server เต็มและลดเวลาจริง:
+compute unit คิดตามเวลาจริง) arm ของ pilot (p1-p6) `so` และห้า arm ของ bed 2 เป็นขั้นเดียว `pc` ทุก arm พร้อมกันบน server ตัวเดียว แต่ละ arm มี
+tir4b โฟลเดอร์ผล จำนวนคำตอบพร้อมกัน และงบของตัวเอง; shim ของ server ต่อกับ MIP service ได้เพียงหนึ่งตัวด้วยการเชื่อมต่อเดียว และ tir4b แต่ละตัวมี
+service ของตัวเอง จึงมี channel mux คั่นกลาง (`tools/igc/channel_mux.py`) ส่งแต่ละ request ไปยัง service ของ arm ตามป้ายที่ mip_id ของมันมี
+(`--channel-tag`); patch ไม่เปลี่ยน (ไม่มี Gate 1 build ครั้งเดียว เหมือนเดิม) ขั้นวัดความเร็ว `sp` ก่อนหน้าวัด tok/s รวมที่ 8, 16 และ 32 slot และกฎที่
+กำหนดก่อนการวัดเลือกจำนวน slot (หมวด 5 "กฎของ slot") `so` ย้ายจากทางเลือกเข้าแกน; arm ของ bed 2 อยู่ใน `plan.json` (ไม่ใช่แค่เสนออีกต่อไป);
+smoke `sx` ตอนนี้รันเส้นทางแบบพร้อมกันเองบน 2 แถวของมัน ไม่ใช้ A100 ใน session นี้ (หมวด 7 ข้อ 6: ป้ายคือ build W4A8 สำหรับ sm_89 ส่วน A100 เป็น
+sm_80 คือคนละสภาพแวดล้อม และยังไม่มีอะไรวัดบนมัน) หมวด 5, 7 และ 8 เขียนใหม่ตามนี้; แผนเดิมเก็บไว้ข้างแผนใหม่ (`plan-6e2b941.json`,
+`plan-core-6e2b941.json`, `mkplan-6e2b941.py`)
 
 ## 0. หลังการตรวจรอบที่สอง (คืน 2026-11-26): หมวดนี้แทนที่ขั้น router และ gate ด้านล่าง
 
@@ -654,7 +767,7 @@ p2-p4 การรวมถูกปรับเป็นแบบที่ด�
   ข้ามชนิดที่ไม่มี prefix) ต้นทุน: ราว 5,000 token 2.3 นาที 0.09 CU ที่สมมุติฐานกลาง (สูง 0.14 CU) **คำแนะนำ: เก็บไว้** เป็นทางเลือกรองสุดท้าย:
   เป็นการอ่านเดียวของการปิดของ B บนคำตอบถูกที่จุดตัดคงที่ ในราคาไม่ถึงหนึ่งในสิบ CU; p5 วัดการปิดแบบสดบน MATH เทียบ control แต่ไม่จับคู่
   ขีดทิ้งได้ถ้า session ต้องสั้นที่สุด (`plan-core.json` ไม่มีทางเลือก)
-- **ขีดจำกัด** (2026-11-26 พร้อม p5 `best`): `plan.json` (ทุกขั้น) 315 นาที 12.3 CU (งบขั้นรวม 318 นาที: deadline 310 นาทียังตัดขั้นสุดท้ายที่กำลัง
+- **ขีดจำกัด** (2026-11-26 พร้อม p5 `best`; **ถูกแทนที่ 2026-11-27** ด้วยแผนแบบพร้อมกัน หมวด 5 "ขีดจำกัดของ session"): `plan.json` (ทุกขั้น) 315 นาที 12.3 CU (งบขั้นรวม 318 นาที: deadline 310 นาทียังตัดขั้นสุดท้ายที่กำลัง
   รันเมื่องบทุกขั้นหมด); `plan-core.json` (s0, sx, p1-p5) 255 นาที 9.9 CU (งบ 238 นาที)
 
 **แต่ละขั้นใช้ตัวอ่านใดแบบสด และเขียนคำตอบได้หรือไม่** (ไม่มีขั้นใดพึ่งตัวอ่านที่การตรวจสองรอบทำพัง):
@@ -671,6 +784,14 @@ p2-p4 การรวมถูกปรับเป็นแบบที่ด�
 
 มีเพียง p5 ที่รัน `--verified-candidate-close` และ `--wrong-path check` แบบสด จึงมีเพียง p5 ที่อ่านคำถามด้วย `candidate_check` และประตูความ
 ไว้ใจระหว่าง session; `--system-route` (และ grammar คำถามของตัวประเมินที่สอง) เฉพาะใน `best-route` ตามเงื่อนไขของมัน ผลของ gate บน commit ที่ใช้สร้าง bundle บันทึกท้ายหมวดนี้เมื่อรันแล้ว
+
+**2026-11-27 แผนแบบพร้อมกัน** `sx` และทุก arm ตอนนี้รันในขั้นเดียว (`pc`; `sx` บน 2 แถว) ผ่าน channel mux ซึ่งทำแค่ส่งต่อ: ไม่คำนวณ ไม่ steer
+ไม่เขียนอะไร (ask หลัง token ที่เป็น trigger เฉพาะใน arm อื่นได้ plan ว่าง ซึ่งไม่ steer อะไร); แถวในตารางข้างบนใช้ได้ราย arm ที่เพิ่ม: `sp`
+(ไม่มีตัวอ่าน: engine ล้วน ไม่มี `MIP_CHANNEL`; ไม่มีคำตอบ); arm ของ bed 2: `bx-control` เหมือน p1; `bx-vcc`, `bx-wp-check`, `bx-wp-sentence`
+(arm เปรียบเทียบที่มีป้าย ครั้งสุดท้าย) และ `bx-conv` อ่านคำถามด้วย `candidate_check` และประตูความไว้ใจ (`--verified-candidate-close`,
+`--wrong-path`: เฉพาะรูปที่ประตูไว้ใจ 'fixed arithmetic' หรือ 'linear equation' และด้วยใบอนุญาตของมัน) `bx-conv` เพิ่มประโยคธรรมเนียม; ไม่มี
+arm ใดที่ software เขียนคำตอบสุดท้ายได้ (การปิดให้ model เขียนค่าของมันเอง) ดังนั้น p5 และสี่ arm นี้คือ arm ที่รัน `candidate_check` และประตู
+ความไว้ใจแบบสด
 
 ## 1. สิ่งที่เปลี่ยนบน PC ตั้งแต่ session ที่สอง (สร้างและทดสอบที่นี่ 2026-11-26)
 
@@ -802,31 +923,68 @@ software เขียน แยกเป็น "ค่าของ model ที�
 | # | ขั้น | อะไร | งบ | ไปต่อเมื่อ | หยุด session เมื่อ |
 |---|---|---|---|---|---|
 | s0 | setup | แตก bundle; ตรวจ stamp กับ `BUNDLE_COMMIT`; ตรวจ prefix ของ patch; `SKIP_STOCK=1 MIP_PATCH=... setup_l4.sh` (build ของ MIP, GGUF, tokenizer); `bin-mip/llama-server --version` | 25 นาที | ออก 0 | ล้มเหลวใด ๆ |
-| sx | smoke ของ pilot | `CHANNEL=1 ARMS="control convention tool fence best" ROWS=smoke.jsonl INFLIGHT=2`: 5 arm ทีละ arm บน 2 แถว แต่ละ arm เริ่ม server เอง (`best-route` แทน `best` ตามเงื่อนไขของมัน) | 38 นาที | `report.json` 5 ไฟล์ ไม่มี traceback ไม่มีอะไรถูกปฏิเสธ | ล้มเหลวใด ๆ: pilot จะล้มแบบเดียวกัน |
-| p1 | pilot, control | `CHANNEL=1 ARMS=control`: 20 แถว x 1 seed, 8 คำตอบพร้อมกัน | 35 นาที | เสมอ (การตัดตามงบไม่ใช่ความล้มเหลว) | tir4b ออกไม่เป็นศูนย์เอง |
-| p2 | pilot, convention | `ARMS=convention`: เหมือนกัน `--write-convention think` | 35 นาที | เหมือน p1 | เหมือน p1 |
-| p3 | pilot, tool | `ARMS=tool`: เหมือนกัน `--sandbox-available tool` (โค้ดของ model บน VM) | 35 นาที | เหมือน p1 | เหมือน p1 |
-| p4 | pilot, fence | `ARMS=fence`: เหมือนกัน `--execute --sandbox-available fence` (โค้ดของ model บน VM) | 35 นาที | เหมือน p1 | เหมือน p1 |
-| p5 | pilot, `best` (รวม) | `ARMS=best`: แถว seed และ sampling เดียวกับ p1, stack 2026-11-25 + `--write-convention think` + `--execute --sandbox-available fence` + `--verified-candidate-close` + `--wrong-path check` (โค้ดของ model บน VM); แบบ `best-route` (+ `--system-route`) เฉพาะเมื่อการตรวจจากภายนอกรอบ 5 ไม่พบ blocker (`mkplan.py --best-route`) | 35 นาที | เหมือน p1 | เหมือน p1 |
-| ~~rt~~ | ~~router~~ | **ตัดออก (หมวด 0)**: คำนวณบน PC แทน เขียน 48 จาก 48 ถูก 48 | - | - | - |
-| ~~rc~~ | ~~control ของ router~~ | **ตัดออก (หมวด 0)**: model ล้วนบนการคำนวณคงที่อยู่ที่ PC layer | - | - | - |
-| p6 | ทางเลือก: ธรรมเนียมเป็นบรรทัด system, arm เปรียบเทียบ ครั้งสุดท้าย (ไม่ใช้ hint) | `ARMS=convsys`: 20 แถว x 1 seed, `--write-convention system` (arm เปรียบเทียบที่มีป้าย; ตัดหลังจากนั้น T26) | 35 นาที | เสมอ | - |
-| fb | ทางเลือก: พฤติกรรมหลัง fork (trade-off บนคำตอบถูก) | `run_fork_bank_1126.sh MODE=behaviour FORKS=/content/forks-gated-r4.jsonl`: B treat และ write บน 6 prefix x 1; C ไม่มี (0 prefix) | 10 นาที | เสมอ | - |
-| so | ทางเลือก: โค้ดที่ model เขียน มีแต่ fence (สุดท้าย) | `CHANNEL=1 ARMS=open`: 20 แถว x 1 seed, `--execute --sandbox-open force` | 35 นาที | - | - |
-| bx-control | เสนอ (bed 2, T24) รอรายงานเก้าข้อ | 40 แถวของ bed 2 (`results/bed2/ids-1126.json`) x 1 seed, control (channel แบบบันทึกอย่างเดียวเหมือน p1) | ประมาณ ~2.6 CU มัธยฐาน ~5.4 p90 | - | - |
-| bx-vcc | เสนอ เหมือนข้างบน | แถวเดียวกัน `--verified-candidate-close` | ประมาณเหมือนข้างบน | - | - |
-| bx-wp-check | เสนอ เหมือนข้างบน | แถวเดียวกัน `--wrong-path check` | ประมาณเหมือนข้างบน | - | - |
-| bx-wp-sentence | เสนอ เหมือนข้างบน; arm เปรียบเทียบ ครั้งสุดท้าย (ไม่ใช้ hint) | แถวเดียวกัน `--wrong-path sentence` (arm เปรียบเทียบที่มีป้ายเคียง bx-wp-check; ตัดหลังจากนั้น T26) | ประมาณเหมือนข้างบน | - | - |
-| bx-conv | เสนอ เหมือนข้างบน | แถวเดียวกัน `--write-convention think` + `--verified-candidate-close` + `--wrong-path check` | ประมาณเหมือนข้างบน | - | - |
+| sx | smoke ของเส้นทางแบบพร้อมกัน | `CHANNEL=1 CONCURRENT=1 ARMS="control convention tool fence best" ROWS=smoke.jsonl LIVE_EACH=2 ARM_BUDGET_MIN=27`: 5 arm พร้อมกันบน 2 แถว arm ละ 2 คำตอบพร้อมกัน server ตัวเดียว (`-np 11`) ผ่าน mux (`best-route` แทน `best` ตามเงื่อนไขของมัน; `mkplan.py --smoke-sequential` คืน smoke แบบเดิม 38 นาที) | 30 นาที | ทุก arm จบ (หรือถูกตัดตามงบของมัน) ไม่มี traceback ไม่มีอะไรถูกปฏิเสธ request ของทุก arm ถูกส่งถึง (`concurrent.json`) | arm ล้มเองหรือไม่ถูกส่งต่อ: `pc` จะล้มแบบเดียวกัน |
+| sp | วัดความเร็ว | `speed_probe.py --arms-file arms.json --rows pilot.jsonl bed2.jsonl --window-s 60 --warm-s 10`: binary และ flag ของ server ของขั้นเองที่ `-np` 8, 16, 32 แต่ละค่าด้วย KV pool ที่กฎให้สำหรับค่านั้น ไม่มี `MIP_CHANNEL`; ต่อค่าราว 1 นาทีเริ่ม server และ stream 70 วินาที (นับ 60 วินาทีหลัง 10); กฎเขียน `slots.json` หลังแต่ละค่า ก่อนค่าแรกเป็น fallback | 8 นาที | เสมอ (ออก 0; ค่าที่ server เริ่มไม่ได้ถูกบันทึกว่าไม่พอ) | - |
+| pc | ทุก arm พร้อมกัน | `CHANNEL=1 CONCURRENT=1 ARMS="control convention tool fence best convsys open bx-control bx-vcc bx-wp-check bx-wp-sentence bx-conv" ARMS_FILE=arms.json SLOTS=sp_out/slots.json ARM_BUDGET_MIN=232`: server ตัวเดียว (`-np` = ผลรวมคำตอบพร้อมกัน + 1, `-c` pool ของกฎ) แต่ละ arm มี tir4b โฟลเดอร์ผล port ของ service และป้ายของตัวเอง; arm ของ pilot บน 20 แถว MATH, `bx-*` บน 40 แถวของ bed 2; 1 seed (seed 1) sampling เหมือนเดิม `plan-core.json`: arm แกน `control convention tool fence best open` (p1-p5 และ `so`) ขั้น 170 นาที arm 167 | 235 นาที | เสมอ (arm ที่ถูกตัดตามงบไม่ใช่ความล้มเหลว) | arm ล้มเอง หรือ request ของ arm ไม่ถึง service ของมันเลย |
+| fb | พฤติกรรมหลัง fork (เฉพาะ `plan.json`) | `run_fork_bank_1126.sh MODE=behaviour FORKS=/content/forks-gated-r4.jsonl`: B treat และ write บน 6 prefix x 1; C ไม่มี (0 prefix) | 10 นาที | เสมอ | - |
+
+ขั้นเดิมที่ตอนนี้เป็น arm ของ `pc`: p1 `control`, p2 `convention`, p3 `tool`, p4 `fence`, p5 `best`, p6 `convsys`, `so` (`open`) และ `bx-control`,
+`bx-vcc`, `bx-wp-check`, `bx-wp-sentence`, `bx-conv` ของ bed 2; `rt` และ `rc` ยังตัดออก (หมวด 0)
+
+**ขั้นแบบพร้อมกัน** (`scripts/colab/run_sandbox_available.sh` `CONCURRENT=1`, `scripts/colab/run_concurrent.py`,
+`tools/igc/channel_mux.py`) launcher สร้างบรรทัด tir4b ของทุก arm ด้วย flag ที่มันมีตอนเป็นขั้นของตัวเอง บวก port ของ service ของตัวเอง (8096
+ขึ้นไป; 8095 เป็นของ mux) และ `--channel-tag <arm>`; `run_concurrent.py` ปฏิเสธ spec ที่สอง arm ใช้โฟลเดอร์ผล port หรือป้ายร่วมกัน เริ่ม mux ที่
+8095 เริ่ม server ครั้งเดียว (`MIP_CHANNEL=127.0.0.1:8095` สัญญาณ `tokprob,cand` top 4) แล้วเริ่มทุก arm พร้อมกัน แต่ละ arm ถูกตัดตามงบของตัวเอง
+(`ARM_BUDGET_MIN` 3 นาทีก่อนงบของขั้น SIGTERM ของมัน การเขียน `report.partial.json`, `signals.partial.jsonl` และ `inflight.jsonl` ของ tir4b ช่วงผ่อน
+60 วินาทีและการ pack จึงอยู่ในขั้น); การตัดของขั้นเอง (ขีดจำกัดของ session) ถึงทุก arm แบบเดียวกัน `concurrent.json` เก็บการออก การตัด วินาที และ
+ว่ามี `report.json` หรือไม่ของทุก arm และตัวนับของ mux; ขั้นล้มเมื่อ arm ล้มเอง หรือเมื่อ request ของ arm ไม่ถึง service ของมันเลย (arm ที่รันโดยไม่มี
+การบันทึกคือความล้มเหลว ไม่ใช่ผล)
+- **สิ่งที่ mux เปลี่ยนสำหรับ arm: ไม่มี token ใดเปลี่ยน** ตรวจบน PC (`tools/test_concurrent_arms.py` fake server และ tokenizer ตัวแทน; ผมรันเอง):
+  สาม arm ของ tir4b พร้อมกันผ่าน mux (บันทึกอย่างเดียว, `--write-convention think`, `--verified-candidate-close`) records ครบทุกอัน ธรรมเนียมถูก
+  steer ผ่าน mux และ `ids.jsonl` ของ arm บันทึกอย่างเดียวเหมือนกับ arm เดียวกันที่รันคนเดียวบน server ของตัวเองทุกไบต์ ความต่างเดียว: shim มีชุด
+  trigger ชุดเดียวคือ union ของทุก arm; ที่ token ที่เป็น trigger เฉพาะใน arm อื่น (trigger ของ tracker มีแต่ใน `best`) shim ถามและ mux ตอบทันทีด้วย
+  plan ว่าง (นับเป็น `local asks`): ไปกลับ loopback หนึ่งรอบ ไม่ steer อะไร และ service ของ arm เองไม่เห็น ask นั้น ทุกข้อความผ่าน loopback เพิ่ม
+  หนึ่งช่วงใน Python (สองช่วงต่อ ask): `no plan for slot` ของ shim (การรอ 50 ms) อ่านใน log ของ server เหมือนเดิม
+- **การจับคู่:** arm ในกลุ่มเดียวกันใช้แถว seed และ sampling ร่วมกันและรันพร้อมกัน แต่ละตัวทำแถวตามลำดับ การตัดที่เวลาเดียวกันจึงทิ้งพวกมันไว้ที่แถว
+  ใกล้กัน; ข้อความยังแยกกันตรงที่ batch ต่างกัน เหมือนระหว่างขั้นแบบเดิม (ไม่จับคู่เกินกว่าแถวและ seed เดียวกัน)
+- **CPU** (12 vCPU): งานฝั่ง host ของ MIP โตตาม token ต่อวินาทีรวม ไม่ใช่ตามจำนวน arm: 0.20-0.25 ms ต่อ token ที่สร้าง (วัดบน PC) ที่ 110 tok/s
+  รวมจึงราว 2.5 % ของหนึ่ง core และ 8 คำตอบพร้อมกันกับ tir4b ตัวเดียวรับได้เมื่อ 2026-11-26; arm เป็น process แยก (ไม่มี interpreter lock ร่วม)
+  12 ตัวบน 12 vCPU ส่วนใหญ่รอ server; mux เป็นงานส่งต่อ JSON อีกหนึ่ง process งานฝั่ง host ถูกจำกัดด้วยยอดรวมที่ probe วัด: ที่สองเท่าของ 72
+  tok/s ที่วัดได้ที่ 8 คือสองเท่าของงานที่รับได้เมื่อ 2026-11-26
+
+**กฎของ slot** (`scripts/colab/slot_plan.py` กำหนดก่อนการวัดใด ๆ; brief ของผู้พัฒนา 2026-11-27):
+1. จำนวน slot ของ server คือ `np` ที่น้อยที่สุดที่วัดแล้วซึ่ง tok/s รวมอยู่ภายใน 10 % ของยอดรวมที่ดีที่สุดที่วัดได้ ในบรรดาค่าที่รับทุก arm ได้อย่างน้อย
+   หนึ่งคำตอบพร้อมกัน (`np - 1 >= จำนวน arm`: slot สำรองหนึ่ง เหมือนทุก launcher ตั้งแต่ 2026-11-11) และ server เริ่มได้ด้วย KV pool ของมัน ทำไม
+   น้อยที่สุดภายใน 10 %: คำตอบพร้อมกันน้อยกว่าใช้ KV น้อยกว่าและแต่ละคำตอบเร็วกว่า; เกินนั้น ผลได้ไม่ถึง 10 % ไม่คุ้ม
+2. ไม่มีค่าใดภายใน 10 %: ค่าที่ยอดรวมสูงสุดในบรรดานั้น; ไม่มีค่าใดวัดได้ (probe ล้มหรือถูกตัดก่อนได้ผลเช่นนั้น): `np` 16 ไม่ได้วัด บอกไว้ใน
+   `slots.json` (ค่าที่น้อยที่สุดที่ probe ที่รับ 12 arm ของแผนเต็มได้)
+3. คำตอบพร้อมกันต่อ arm: เท่ากันในทุก arm ของกลุ่ม (arm ในกลุ่มใช้แถวร่วมกัน) อย่างน้อย 1 ไม่เกินจำนวนคำตอบของมัน ผลรวมไม่เกิน `np - 1` เลือกให้
+   เวลาที่คาดของ arm ที่ยาวที่สุด (คำตอบ x token กลาง หารด้วยจำนวนพร้อมกัน) สั้นที่สุด แล้วให้เติม slot มากที่สุด; server รันด้วย `-np` = ผลรวม + 1
+4. KV pool (`-c` ใช้ร่วมทุก slot ภายใต้ `-kvu`): ผลรวมของคำตอบพร้อมกันแต่ละคำตอบที่ token p90 ของ arm บวก prompt ปัดขึ้นเป็นพหุคูณของ 65,536
+   ไม่ต่ำกว่า 524,288 (`-c` ของ pilot 2026-11-26)
+ตัวเลขของมัน (`arms.json` ที่ `mkplan.py` เขียน): arm ของ pilot 20 คำตอบ 5,000 token ต่อคำตอบและ 10,000 แทน p90 **สมมุติ** (ไม่มีคำตอบ MATH
+ระดับ 1-4 ในบันทึกของ build นี้); arm ของ bed 2 40 คำตอบ 9,133 ต่อคำตอบและ 17,787 เป็น p90 จาก records ที่เก็บของ frozen10 (arm CH, 4B NVFP4
+W4A8 · llama.cpp+MIP · Colab L4, 96 คำตอบ, `tokens`): `dm_mul_div_longer` (เฉลี่ย 11,607, p90 19,662) สำหรับ 8 แถว `mul_div` ของ bed 2,
+`dm_mixed_longer` (6,994, 13,743) สำหรับ 12 แถว `mixed` และ `add_sub` และสำหรับ 20 แถว `linear_1d` **ไม่ได้วัด** ใช้ตัวแทนที่บอกไว้คือ frozen10
+รวม (9,427, 19,463; ตัวเลขของตระกูลที่ยาวกว่า น่าจะสูง); prompt 512 token (ขอบบน: prompt ของ frozen10 37-96 token คำถามยาวที่สุดของ pilot 455
+ตัวอักษร) สิ่งที่ได้:
+
+| แผน | `np` 8 | `np` 16 | `np` 32 |
+|---|---|---|---|
+| เต็ม (12 arm) | รับ 12 arm ไม่ได้ (วัดเท่านั้น) | ละ 1; `-np 13`, `-c 524288` (ต้องการ 165,079); arm ยาวที่สุดที่ 80 tok/s: 913 นาที (arm ของ bed 2) | pilot 1, bed 2 4; `-np 28`, `-c 524288` (ต้องการ 439,564); ยาวที่สุดที่ 90 tok/s: 500 นาที (arm ของ pilot) |
+| แกน (6 arm) | ละ 1; `-np 7`; ยาวที่สุดที่ 72 tok/s: 139 นาที | ละ 2; `-np 13`; ที่ 80 tok/s: 125 นาที | ละ 5; `-np 31` ต้องการ 315,360; ที่ 90 tok/s: 111 นาที |
+
+tok/s ในตารางนี้เป็นสมมุติฐานสำหรับค่าที่ยังไม่ได้วัด (วัดแล้วเพียง 72 ที่ 8); probe แทนที่มัน **เวลาจริงของ `pc` คือของ arm ที่ยาวที่สุด** คือ token ของ
+มันที่ความเร็วต่อ slot (ยอดรวมหารด้วยคำตอบพร้อมกัน): ด้วยจำนวนพร้อมกันข้างบน มันใกล้กับ token ของขั้นหารด้วย tok/s รวม เพราะกฎทำให้ arm เท่ากัน
 
 ตัวรัน (`vm_stages.py`) เริ่มขั้นถัดไปเฉพาะเมื่อขั้นก่อนออก 0 หรือถูกตัดตามงบของตัวเอง ความล้มเหลวหยุดทุกขั้นหลังมัน **ลำดับ:** setup หยุดได้ทุกอย่าง;
-smoke หยุด pilot ได้; สี่ arm ของ pilot มีงบเท่ากัน การตัดจึงปฏิบัติต่อทุก arm เหมือนกัน และ arm ที่ไม่มีโค้ดของ model (control, convention) มาก่อน
-arm ที่มี (tool, fence); p5 `best` มาหลังสี่ arm รายจุด (มันมีทุกจุด ความล้มเหลวของการรวมต้องไม่ทำให้เสีย arm เหล่านั้น); ทางเลือกอยู่
-ท้าย `so` ท้ายสุด (คำตัดสินของผู้พัฒนา: "โค้ดที่ model เขียนหนึ่งขั้นบน VM ถัดไป ท้ายสุดของ session มีแต่ fence"; p3 และ p4 คงที่ ตัดสิน 2026-11-26)
-การขีดทิ้งทางเลือกคือเอามันออกจากแผน (`plan-core.json` ไม่มีเลย) ไม่มีอะไรก่อนหน้าเปลี่ยน
+smoke (เส้นทางแบบพร้อมกันบน 2 แถว) หยุด `pc` ได้; probe ไม่หยุดอะไร; `pc` รันทุก arm พร้อมกัน การตัดจึงปฏิบัติต่อทุก arm เหมือนกัน (งบของแต่ละ
+arm เท่ากัน); `fb` ท้ายสุด arm ที่รันโค้ดของ model (`tool`, `fence`, `best`, `open`) รันข้าง arm อื่นใน `pc`: ลำดับที่ให้ `so` อยู่ท้าย (คำตัดสินของ
+ผู้พัฒนา 2026-11-26) ป้องกัน arm ก่อนหน้าจากความล้มเหลวของโค้ดของ model; ที่นี่ arm ที่ล้มจบลำพัง (process ของตัวเอง) และขั้นอ่านมันตอนจบ
+การขีดทิ้ง `fb` หรือ arm คือเอามันออกจากแผน (`plan-core.json` มี arm แกนและไม่มี `fb`)
 
-**flag ของทุก arm ของ pilot** (นอกจากของ harness: `--rows`, `--samples 1 --seed 1`, `--live 8`, `--ids`, `--exact-score`, `--channel-port
-8095`): channel แบบบันทึกอย่างเดียว `--channel --stream-detect --unified-detect --loop-onset --sandbox-gate` และไม่มีอะไรที่ใส่หรือ steer ยกเว้น
+**flag ของทุก arm ของ pilot** (นอกจากของ harness: `--rows`, `--samples 1 --seed 1`, `--live` (จำนวนตามกฎของ slot ตั้งแต่ 2026-11-27; เดิม 8), `--ids`, `--exact-score`, `--channel-port`
+(ของแต่ละ arm เองตั้งแต่ 2026-11-27; 8095 ตอนนี้เป็นของ mux) และ `--channel-tag <arm>`): channel แบบบันทึกอย่างเดียว `--channel --stream-detect --unified-detect --loop-onset --sandbox-gate` และไม่มีอะไรที่ใส่หรือ steer ยกเว้น
 ประโยคเดียวของ arm convention; server พร้อม `MIP_CHANNEL`, `MIP_CHANNEL_SIGNALS=tokprob,cand`, `MIP_CHANNEL_TOKPROB_K=4` control จึงยังเป็น
 "model ล้วน" ในสิ่งที่มันอ่านและเขียน (ตรวจบน fake server: หมวด 9) และ arm ต่างกันเฉพาะการเปลี่ยนของ G9 หรือ X8 stack ที่ใส่/steer ไม่ขี่ไปบน
 arm ของ pilot: ไม่เช่นนั้น control จะไม่ใช่ model ล้วน และคำถามของ pilot จะปนกับของ stack
@@ -860,7 +1018,7 @@ software เขียน เฉพาะใน `best-route`) ถูกกลา�
 (แผนการทดสอบของผู้พัฒนา): อ่าน p2-p4 เทียบ p1 เพื่อเลือกแบบที่ดีที่สุดของแต่ละจุด แล้วปรับการรวมเป็นแบบที่ดีที่สุดที่วัดได้ และวัดอีกครั้ง
 เทียบ control ใน session ถัดไปบนชุด frozen ที่จับใหม่ (แผนแม่บท งานถัดไปข้อ 5)
 
-**ขั้นที่เสนอของ bed 2 `bx-*`** (แผนแม่บท T24; **เสนอ รอรายงานเก้าข้อ** ไม่อยู่ในไฟล์แผนใด) เหตุผล: บน MATH กลไกใต้ประตู
+**arm ของ bed 2 `bx-*`** (แผนแม่บท T24; **เป็น arm ของขั้นแบบพร้อมกัน `pc` ใน `plan.json` ตั้งแต่ 2026-11-27** ไม่อยู่ใน `plan-core.json`; ต้นทุนอยู่ในหมวด 7 ข้อ 5; ค่าประมาณในย่อหน้านี้เป็นของ 2026-11-26) เหตุผล: บน MATH กลไกใต้ประตู
 (`--verified-candidate-close`, `--wrong-path`, `--system-route`) ลงมือได้บน 0 โจทย์ เพราะไว้ใจเพียง 'fixed arithmetic' และ 'linear equation'
 bed 2: DeepMind `linear_1d` 20 + เลขคณิตตายตัว 20 แถว (seed 1126 ตัด id ที่เคยเห็น 368 ตัว; `scripts/pc/bed2_rows.py`, `results/bed2/`); บน PC
 หลัง grammar แบบข้อความล้วน (T23) แถวเชิงเส้นอ่านเป็น 'linear equation' 20 จาก 20 แถวเลขคณิตตอบโดย route (a) 20 จาก 20 ทุกค่าเท่าเฉลย
@@ -905,10 +1063,12 @@ Sandbox อ่านว่า block จะคุ้ม (จุด execute ที
 `MAX_OPENS` ต่อคำตอบ หนึ่งครั้งต่อการคำนวณ คำตอบที่ค่ามาจากการรันเป็นชั้น software นำ เทียบกับ p1 (control แถวและ seed เดียวกัน; คนละขั้น จึงเป็น
 ยอดรวมและรายแถว ไม่จับคู่เกินกว่านั้น): คำตอบถูก การเปิด block ที่รัน และสิ่งที่พิมพ์
 
-**ขีดจำกัดของ session** (`plan.json` 2026-11-26 พร้อม p5): `max_minutes` 315, `max_cu` 12.3 (315 / 60 x 2.33 = 12.23); deadline ของ driver คือ
-min(315, 12.3 / 2.33 x 60) - 5 = 310 นาทีหลังเปิด VM; `poll_s` 120; `new_wait_total_s` 3600; VM ถูกหยุดภายใน deadline บวก 5 นาทีไม่ว่าการดึงจะเป็น
-อย่างไร (R17) งบของแต่ละขั้น: s0 25, sx 38, p1-p5 ขั้นละ 35, p6 35, fb 10, so 35: แกน 238 นาที รวมทุกทางเลือก 318 เมื่องบทุกขั้นหมด deadline จึงตัด
-ขั้นสุดท้ายที่กำลังรัน (ตัวรัน pack มัน) ตามที่ออกแบบ `plan-core.json` (ไม่มีทางเลือก): `max_minutes` 255 (งบ + 15 นาที เหมือนเดิม), `max_cu` 9.9
+**ขีดจำกัดของ session** (2026-11-27 แผนแบบพร้อมกัน; L4 2.33 CU/ชม.): งบของ `plan.json` s0 25, sx 30, sp 8, pc 235, fb 10 = 308 นาที;
+`max_minutes` 315, `max_cu` 12.3 (เหมือนเดิม); deadline ของ driver คือ min(315, 12.3 / 2.33 x 60) - 5 = 310 นาทีหลังเปิด VM; 235 นาทีของ `pc` คือ
+สิ่งที่ขีดจำกัดนั้นเหลือหลังงบอื่น (ที่ตัวเลขกลาง ขั้นเต็มต้องการราว 470 นาที: arm ของมันจึงถูกตัดที่นั่น หมวด 7 ข้อ 5) `plan-core.json`: s0 25, sx 30,
+sp 8, pc 170 = 233 นาที; `max_minutes` 245 (งบ + 12), `max_cu` 9.6 (245 / 60 x 2.33 = 9.51); 170 นาทีของ `pc` ให้แต่ละ arm ของ 6 arm ได้ token เท่าที่
+ขั้น 35 นาทีของแผนแบบเรียงให้ที่ 72 tok/s (6 x 35 x 60 x 72 = 907,200 token ที่ 90 tok/s) `poll_s` 120; `new_wait_total_s` 3600; VM ถูกหยุดภายใน
+deadline บวก 5 นาทีไม่ว่าการดึงจะเป็นอย่างไร (R17)
 
 ## 6. สิ่งที่ PC อ่านจาก pilot หลังจากนั้น และสิ่งที่ records ต้องเก็บ
 
@@ -937,125 +1097,147 @@ min(315, 12.3 / 2.33 x 60) - 5 = 310 นาทีหลังเปิด VM; `p
 - **บล็อก** (arm fence): `events` ใน `records.json` (`output` พร้อมโค้ดและสิ่งที่พิมพ์)
 ราว 41 byte ต่อ token ของ `signals.jsonl` (วัด 2026-11-26): 80 คำตอบ x 5,000 token ราว 16 MB แพ็กพาไปได้
 
-## 7. รายงาน 9 ข้อ (ฉบับสุดท้าย คืน 2026-11-26)
+## 7. รายงาน 9 ข้อ (2026-11-27 แผนแบบพร้อมกัน)
 
-1. **จำนวน** (2026-11-26 พร้อม p5; `rt` และ `rc` ตัดออก หมวด 0): `sx` 2 แถว x 1 seed x 5 arm = 10 คำตอบ; `p1`-`p5` 20 แถว x 1 seed x
-   5 arm = 100 ทางเลือก: `p6` 20; `fb` 6 การต่อ (B treat 6; B write 6 ไม่มี token; C ไม่มี); `so` 20 ที่ generate: 110 คำตอบถ้าไม่มีทางเลือก
-   150 คำตอบและ 6 การต่อถ้ามีทั้งหมด
-2. **ชุด:** pilot และ `so`: MATH-500 test id ของ census (แถวพัฒนาตั้งแต่ 2026-11-26), `pilot.jsonl` (20) และ `smoke.jsonl` (2 แถวแรก) id ใน
-   `results/sandbox-available/rows.json` ข้อความอยู่นอก repository `rt`: 48 แถว DeepMind ของ frozen10 (`rows-a`, `rows-a2`, `rows-a3` ของ
-   `keep-2026-11-25/f10res/f10_full`; แถวพัฒนาตั้งแต่อ่าน frozen10 เมื่อ 2026-11-25); `rc`: 15 แถวในนั้น 4 แถวแรกตาม id ของแต่ละตระกูล
-   (`session3_uploads.rc_rows`) ทั้งสองตัดออก `fb`: fork bank ที่ผ่านประตูใหม่รอบ 4 (`results/token-channel/fork-bank-1126.json` ไฟล์
-   `forks-gated-r4.jsonl`: B 6 prefix บน 6 โจทย์ dm_mul_div_longer 5 และ dm_mixed_longer 1 จากคำตอบถูกทั้งหมด; frozen10 4, token-channel 1,
-   การดู L4 ครั้งแรก 1; C 0)
-3. **ความยาก:** pilot MATH ระดับ 1-4 (L1 5, L2 5, L3 6, L4 4); smoke 2 แถวแรก; `rt` / `rc`: โมดูล DeepMind ตามที่สุ่ม (dm_div_big 15,
-   dm_mixed_longer 15, dm_mul_div_longer 15, dm_simplify_surd 3; `rc` 4, 4, 4, 3)
+1. **จำนวน:** `sx` 5 arm x 2 แถว x 1 seed = 10 คำตอบ; `pc` ใน `plan.json`: 7 arm ของ pilot x 20 แถว x 1 seed = 140 คำตอบ และ 5 arm ของ bed 2
+   x 40 แถว x 1 seed = 200 คำตอบ รวม 340 (`plan-core.json`: 6 arm x 20 = 120); `fb` 6 การต่อ (B treat) และ 6 การเขียนที่ไม่มี token; `sp` สร้าง
+   stream ของ probe (ราว 70 วินาทีต่อจำนวน slot) ไม่มีคำตอบ คำตอบที่สร้าง: 350 (`plan.json`), 130 (`plan-core.json`) ด้วยงบของแผนเต็ม คำตอบของ
+   `pc` ราวครึ่งหนึ่งจบที่ตัวเลขกลาง (ข้อ 5)
+2. **ชุด:** arm ของ pilot: MATH-500 test, id ของ census (แถวพัฒนาตั้งแต่ 2026-11-26), `pilot.jsonl` (20) และ `smoke.jsonl` (2 แถวแรกของมัน) id ใน
+   `results/sandbox-available/rows.json` ข้อความอยู่นอก repository Bed 2: 40 แถว DeepMind ที่จับด้วย seed 1126 ไม่รวม 368 id ที่เคยเห็น
+   (`scripts/pc/bed2_rows.py`, id `results/bed2/ids-1126.json`, ข้อความ `C:\Users\top00\mip-work\bed2-1126\rows.jsonl` อัปโหลดเป็น
+   `/content/bed2.jsonl` ตรวจด้วย `session3_uploads.py --bed2-rows`) `fb`: fork bank ที่ผ่านประตูใหม่รอบ 4 (`forks-gated-r4.jsonl`: B 6 prefix บน
+   6 คำถาม dm_mul_div_longer 5 และ dm_mixed_longer 1 จากคำตอบถูกทั้งหมด; C 0)
+3. **ความยาก:** pilot MATH ระดับ 1-4 (L1 5, L2 5, L3 6, L4 4); smoke 2 แถวแรกของมัน; bed 2: DeepMind `linear_1d` 20 (interpolate) และเลขคณิต
+   `mul_div_multiple` 4, `mul_div_longer` 4, `mixed` 3, `mixed_longer` 3, `add_sub_multiple` 3, `add_sub_longer` 3 ตามที่จับได้
 4. **ชนิด:** pilot: Algebra 7, Intermediate Algebra 4, Prealgebra 4, Precalculus 2, Number Theory 1, Counting & Probability 1, Geometry 1;
-   ตามชั้นของ census formula 5, solve 5, enumerate 5, needs-modelling 5; **ไม่มีข้อใดเป็นการคำนวณตายตัวเดียว (0 จาก 20)** `rt`, `rc`, `fb`:
-   ทุกโจทย์เป็นการคำนวณตายตัวเดียว (อ่านได้แน่นอน 48 จาก 48) จึงวัด software ตอบ หรือพฤติกรรมของ model หลังการกระทำ ไม่เคยวัด MIP นำการ
-   ให้เหตุผลของ model
-5. **เวลาที่คาด** จาก `scripts/colab/accelerator_cost.py` ด้วยตัวเลข L4 ที่วัดแล้วเท่านั้น (2.33 CU/h; setup ด้วย build เดียว 656 วินาที วัด
-   2026-11-25; 40.1 tok/s ที่ 1 คำตอบ 72 tok/s รวมที่ 8; ที่ 2 คำตอบ 44.7 tok/s ประมาณด้วยการเทียบเส้นตรง) token: pilot, smoke และ `so`
-   3,000 / 5,000 / 10,000 ต่อคำตอบ **สมมุติ** (ไม่มีคำตอบ MATH ระดับ 1-4 ของ build นี้ในบันทึก); `rc` ต่ำ 9,429 ต่อคำตอบ **วัดแล้ว** (arm A
-   ของ frozen10 905,169 / 96; arm ที่มี MIP จึงใกล้ control ไม่เท่า) กลาง 12,499 **วัดแล้ว** (2026-11-25, 8 คำตอบบน 4 แถวที่ยากที่สุดในนี้)
-   สูง 20,000 **สมมุติ** (ทั้งสองตัดออก); p5 เหมือนทุก arm ของ pilot 3,000 / 5,000 / 10,000 ต่อคำตอบ **สมมุติ** (stack และ fence บน MATH
-   ก็ไม่มีในบันทึก); `fb` กลางคือประมาณของ bank เอง (B treat 20,064 สำหรับ 24 การต่อ: 5,016 สำหรับ 6 ที่ 1 ตัวอย่าง) ต่ำครึ่งหนึ่ง สูงสองเท่า
-   (**สมมุติ**) ที่ 6 คำตอบพร้อมกัน 62.9 tok/s (ระหว่าง 44.7 ที่ 2 และ 72 ที่ 8 เทียบเส้นตรง: ค่าประมาณ) แต่ละขั้นบวกราว 1 นาทีสำหรับการเริ่ม
-   server นาทีคือ token หารด้วย tok/s รวม จำกัดที่งบ (หางยาวที่คำตอบบินน้อยลงช้ากว่ายอดรวม: งบเป็นตัวจำกัด)
+   ตามชั้นของ census formula 5, solve 5, enumerate 5, needs-modelling 5; **ไม่มีข้อใดเป็นการคำนวณคงที่ (0 จาก 20)** Bed 2: สมการเชิงเส้นตัวแปร
+   เดียว 20 (อ่านเป็น 'linear equation' 20 จาก 20 บน PC) และการคำนวณคงที่ 20 (route (a) ตอบได้ 20 จาก 20 บน PC; ไม่มี arm ใดที่นี่ใช้ route
+   model เป็นผู้ตอบ): **20 จาก 40 เป็นการคำนวณคงที่** ครึ่งเลขคณิตของ bed 2 จึงวัดการแตะของ software บนการคำนวณคงที่ และครึ่งเชิงเส้นวัดการตรวจ
+   บนสมการที่แก้แล้ว ไม่เคยวัด MIP นำการให้เหตุผลบนคำถามแบบ MATH `fb`: การคำนวณคงที่ พฤติกรรมของ model หลังการกระทำ
+5. **เวลาและ compute unit ที่คาด** (เลขคณิตของ accelerator_cost.py, unit = 2.33 CU/ชม. x นาที / 60) วัดแล้ว: อัตรา 2.33 CU/ชม.; setup build เดียว
+   656 วินาที (2026-11-25); 72 tok/s รวมที่ 8 คำตอบพร้อมกัน **ไม่ได้วัด:** ยอดรวมที่ 16 และ 32 slot (probe ตัดสิน; สมมุติฐานสามค่า: 72 ไม่มีผลได้; 90;
+   110) ที่ 10 คำตอบพร้อมกันสำหรับ smoke (72-80) token: คำตอบของ pilot 3,000 / 5,000 / 10,000 **สมมุติ** (ไม่มีคำตอบ MATH ระดับ 1-4 ในบันทึกของ
+   build นี้); ของ bed 2 ต่อ arm จาก records ของ frozen10 รายตระกูล ต่ำคือมัธยฐาน กลางคือค่าเฉลี่ย สูงคือ p90: 370,538 / 365,324 / 711,472 token
+   (`linear_1d` **ไม่ได้วัด** ใช้ตัวเลขรวมของ frozen10 แทน; frozen10 คือ arm CH มี stack: arm ที่ไม่มีอาจเขียนยาวกว่า); `fb` เหมือนเดิม
 
-   | ขั้น | ต่ำ | กลาง | สูง |
+   `pc` อย่างเดียว นาทีที่ไม่ถูกตัดที่ 72 / 90 / 110 tok/s รวม (token / ยอดรวม; กฎทำให้ arm เท่ากัน arm ที่ยาวที่สุดจึงใกล้ค่านี้):
+
+   | แผน | Token (ต่ำ / กลาง / สูง) | ต่ำ | กลาง | สูง |
+   |---|---|---|---|---|
+   | แกน (6 arm x 20) | 360,000 / 600,000 / 1,200,000 | 83 / 67 / 55 | 139 / 111 / 91 | 278 / 222 / 182 (ตัดที่ 170: เสร็จ 61 / 76 / 93 %) |
+   | เต็ม (7 x 20 + 5 x 40) | 2,272,690 / 2,526,620 / 4,957,360 | 526 / 421 / 344 | 585 / 468 / 383 | 1,148 / 918 / 751 |
+
+   ทุกกรณีของขั้นเต็มเกิน 235 นาทีของมัน: ส่วนของแถวแต่ละ arm ที่เสร็จที่นั่นคือ 45 / 56 / 68 % (ต่ำ), 40 / 50 / 61 % (กลาง), 20 / 26 / 31 % (สูง)
+
+   session แบบพร้อมกันเทียบแบบเรียง (s0 10.9 นาทีวัดแล้ว; sx ที่ 10 คำตอบพร้อมกัน 72-80 tok/s: 7.2-7.9 / 11.4-12.6 / 21.8-24.1 นาทีรวมการเริ่ม;
+   sp 6.5 นาที; `pc` + 1 นาทีสำหรับการเริ่ม ไม่เกินงบ; `fb` 1.7 / 2.3 / 3.7):
+
+   | | ต่ำ | กลาง | สูง |
    |---|---|---|---|
-   | s0 setup | 10.9 นาที 0.42 CU (วัดแล้ว) | เท่ากัน | เท่ากัน |
-   | sx smoke (5 arm ทีละ arm, 2 พร้อมกัน; ตัวเลข 4 arm x 5/4) | 16.3 นาที 0.63 CU | 23.6 นาที 0.92 CU | 38 นาที (งบ; ไม่ตัด 42.4) 1.48 CU |
-   | p1-p5 (แต่ละ: 20 คำตอบ 8 พร้อมกัน) | 5 x 14.9 = 74.5 นาที 2.89 CU | 5 x 24.1 = 120.5 นาที 4.68 CU | 5 x 35 = 175 นาที (งบ; ไม่ตัด 236) 6.80 CU |
-   | ~~rt, rc~~ | ตัดออก (หมวด 0) | | |
-   | **แกน (s0, sx, p1-p5; `plan-core.json`)** | **101.7 นาที 3.95 CU** | **155.0 นาที 6.02 CU** | **223.9 นาที 8.69 CU** |
-   | ทางเลือก p6 (ธรรมเนียมเป็นบรรทัด system; arm เปรียบเทียบ ครั้งสุดท้าย (ไม่ใช้ hint)) | 14.9 นาที 0.58 CU | 24.1 นาที 0.94 CU | 35 นาที (งบ) 1.36 CU |
-   | ทางเลือก fb (B treat และ write บน 6 prefix ที่ผ่านประตูใหม่; C ไม่มี) | 1.7 นาที 0.07 CU | 2.3 นาที 0.09 CU | 3.7 นาที (งบ 10) 0.14 CU |
-   | ทางเลือก so (โค้ดที่ model เขียน มีแต่ fence) | 14.9 นาที 0.58 CU | 24.1 นาที 0.94 CU | 35 นาที (งบ) 1.36 CU |
-   | **ทุกขั้น (`plan.json`)** | **133.2 นาที 5.17 CU** | **205.5 นาที 7.98 CU** | **297.6 นาที 11.56 CU** (งบ 318 นาที; deadline ตัดที่ 310 นาที 12.0 CU) |
-   | fork bank เต็มแทนชุดย่อย (ไม่อยู่ในแผน; B base และ treat 4 ตัวอย่างบน 6 prefix) | 17.2 นาที 0.67 CU | 33.4 นาที 1.30 CU | 65.8 นาที 2.56 CU |
+   | **แกนแบบพร้อมกัน** (`plan-core.json`) ที่ 72 / 90 / 110 tok/s | 110 / 92 / 80 นาที; 4.26 / 3.59 / 3.12 CU | 170 / 141 / 121 นาที; 6.60 / 5.47 / 4.69 CU | 212 / 209 / 209 นาที; 8.22 / 8.13 / 8.13 CU (pc ตัดที่ 170) |
+   | **เต็มแบบพร้อมกัน** (`plan.json`) ยอดรวมใดก็ตามในสามค่า | ราว 262 นาที; 10.2 CU | ราว 266 นาที; 10.3 CU | ราว 279 นาที; 10.8 CU (ทุกกรณี pc ตัดที่ 235) |
+   | เต็มแบบพร้อมกัน ไม่ตัด token กลางที่ 90 tok/s | | 500 นาที; 19.4 CU | |
+   | แกนแบบเรียง + `so` (แผน 2026-11-26: s0, sx, p1-p5, so; 72 tok/s ที่ 8) | 116.6 นาที; 4.53 CU | 179.1 นาที; 6.96 CU | 258.9 นาที; 10.05 CU |
+   | ทุกขั้นแบบเรียงของ 2026-11-26 (ไม่มี bed 2) | 133.2 นาที; 5.17 CU | 205.5 นาที; 7.98 CU | 297.6 นาที; 11.56 CU |
+   | ทุกขั้นแบบเรียง + 5 arm ของ bed 2 เป็นขั้น (8 พร้อมกัน 72 tok/s ไม่ตัด) | 567 นาที; 22.0 CU | 633 นาที; 24.6 CU | 1,126 นาที; 43.7 CU |
 
-   บวกได้ถึง 5 นาทีสำหรับการตัดที่ deadline (การหยุดต้องเกิดภายใน deadline บวก 5 นาที) สิ่งที่อาจทำให้นานขึ้น: คำตอบยาวหนึ่งคำตอบ (งบแต่ละขั้น
-   จำกัด) การรัน kernel ที่ใช้เวลา (arm tool, fence, so) `colab new` รอการ์ด (ไม่มีค่าใช้จ่าย)
-6. **การ์ด:** Colab L4 (sm_89 ป้ายของ build) `accelerator_cost.py --card L4 T4 A100 H100 G4`: L4 ตามข้างบน การ์ดอื่นพิมพ์ "no measurement"
-   และเป็นสถาปัตยกรรมอื่นสำหรับ build W4A8 sm_89 (สภาพแวดล้อมอื่น ไม่รวมกัน) จึงไม่นับสำหรับป้ายนี้ หน่วยความจำ: 4B และ KV cache ของ 8 slot
-   พอดี L4 (23,034 MiB; 8 คำตอบรันด้วย `-c 262144` เมื่อ 2026-11-26; `-c 524288` กับ `-np 9` ของ pilot ยังไม่เคยรันบน L4: smoke `sx` เริ่ม
-   server แบบเดียวกันก่อน ถ้าจองไม่ได้ session หยุดก่อน pilot) CPU: 12 vCPU รับ 8 คำตอบพร้อมงาน host ของ MIP ได้เมื่อ 2026-11-26
-7. **engine และ build:** llama.cpp `1deefcca395743049c3820ab8f9b15043f3e9446` (`LLAMA_REV` ของ `setup_l4.sh`) พร้อม
-   `third_party/llama.cpp/mip-channel.patch` (sha256 ขึ้นต้น `5d9fe2cc2d7f9abf`) sm_89 W4A8; `qwen35-4b-nvfp4-axion.gguf` ป้ายของทุกขั้น:
-   **4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4** (channel เปิด บันทึกอย่างเดียวใน pilot ยกเว้นประโยคของ convention และ fence ของ `so`;
-   `rc` และ `fb` บน build เดียวกันโดยไม่มี `MIP_CHANNEL` ซึ่ง Gate 1 แสดงว่าเป็น server stock)
-8. **สิ่งที่ทดสอบและทำไม:** pilot (G9 และ X8): Sandbox ที่แค่มีให้ใช้ (tool, fence) หรือธรรมเนียมการเขียนในน้ำเสียงของ model เองเปลี่ยนคำตอบ
-   ของระบบบนโจทย์ที่ต้องให้เหตุผลหรือไม่; อัตราการเปิด; coverage ของธรรมเนียมและถูกกลายเป็นผิดเทียบ control; records แรกของช่วงคิดของ 4B
-   บนโจทย์แบบนั้นสำหรับการอ่านในหมวด 6; service ที่ 8 คำตอบ `p5` (`best`): แบบที่ดีที่สุดของแต่ละจุดรวมกันเทียบ control เพราะจุดต่าง ๆ มี
-   ปฏิกิริยาต่อกันได้; อ่านเทียบ p1 ต่อชั้นพร้อมถูกกลายเป็นผิด arm รายจุดอยู่ข้าง ๆ; การรวมที่ทำให้คำตอบถูกกลายเป็นผิดเกิน noise ไม่ถูกรับทั้งชุด และ
-   arm รายจุดบอกว่าควรดูจุดใดก่อน `p6`: ธรรมเนียมเป็นบรรทัด system การเปรียบเทียบที่กฎขอ `fb`: trade-off บนคำตอบถูกของการปิดของ B ที่บรรทัด
-   ที่ตรวจแล้ว (คำตอบถูก 6; C ไม่มี prefix ตั้งแต่ผ่านประตูใหม่รอบ 4; การทดสอบพฤติกรรม ไม่ใช่ผลได้) `so`: คำตัดสินของผู้พัฒนา โค้ดที่ model เขียนหนึ่งขั้น มีแต่
-   fence ณ จังหวะที่ประตู Sandbox เลือก แถวพัฒนา pilot: ไม่มีขั้นใดอ้างผลได้ ผลหมายถึงอะไร: arm convention ที่เสียคำตอบถูกเกิน noise ไม่ถูกรับ;
-   โหมดที่เปิด block ไม่เกิน 2 จาก 20 ไม่ไปขั้นหลัก (กฎหยุดของ G9 กำหนดก่อนมีผลใด); ค่าผิดที่ software เขียนหยุด router; แบบ C ที่ทำให้คำตอบ
-   ถูกกลายเป็นผิดไม่ถูกรับ
-9. **ทุก flag ของทุก arm** (อ่านจาก argparse และโค้ดของ `tools/igc/tir4b.py`, `scripts/colab/run_sandbox_available.sh`,
-   `scripts/colab/run_fork_bank_1126.sh`, `tools/igc/fork_probe.py` และ `scripts/colab/smoke_l4.py` ที่ commit ของ bundle):
-   - **harness ทุก arm ของ tir4b:** `--model /content/mip-work/q4b-hf` (tokenizer และ chat template); `--server http://127.0.0.1:8093`
-     (llama-server บน VM); `--rows FILE`; `--out DIR`; `--samples 1` (หนึ่งคำตอบต่อแถว; `rt` 2); `--seed 1` (seed ของแต่ละแถวและตัวอย่าง ใช้
-     ร่วมทุก arm); `--live 8` (คำตอบที่บินพร้อมกัน; 2 ใน smoke, 6 ใน `rt`); `--ids` (บันทึก token id พร้อมช่วงที่ software ใส่); `--exact-score`
-     (คำตัดสินสามค่าของตัวให้คะแนนแบบแน่นอนข้าง `right` ของกฎ; ให้คะแนนเท่านั้น; ไม่อยู่ใน `rt` ซึ่งรันชุด flag ของ gate ตรงตามนั้น: ให้คะแนน
-     บน PC หลังจากนั้น); `--channel-port 8095` (port ของ MIP service) sampling T 0.6, top-p 0.95, top-k 20 (ของ model card); context เต็ม ไม่มี
-     `--max-tokens`
-   - **server เริ่มหนึ่งครั้งต่อ arm:** `-ngl 999 -c 524288 -np 9 -kvu -fa on --no-cache-idle-slots -ctk q8_0 -ctv q8_0 -cram 0 --prio 2`
-     (`-kvu`: KV pool เดียวสำหรับทุก slot; slot ให้ทุกคำตอบที่บินและหนึ่งสำรอง; `rt`: `-c 262144 -np 7`; `sx`: `-np 3`); เมื่อมี channel
-     `MIP_CHANNEL=127.0.0.1:8095`, `MIP_CHANNEL_SIGNALS=tokprob,cand` และ `MIP_CHANNEL_TOKPROB_K=4` (บันทึกอย่างเดียว: ความน่าจะเป็น top-4
-     ของแต่ละ token ความน่าจะเป็นของ id ที่เปิด fence ที่เฝ้า ผู้สมัครของ chain)
-   - **channel แบบบันทึกอย่างเดียว ทุก arm ของ pilot และ `so`:** `--channel` (shim ส่งทุก token ไป MIP service ใน tir4b; ไม่มี flag ที่ใส่ ก็ไม่
-     steer อะไร); `--stream-detect` (ตัวตรวจ loop อ่านทุก token ใน service; นับ ไม่กระทำที่นี่); `--unified-detect` (UnifiedDetector อ่านอย่าง
-     เดียวที่ทุก `=`); `--loop-onset` (ตัวตรวจของการศึกษา loop นับอย่างเดียว); `--sandbox-gate` (ประตู Sandbox อ่านทุกบรรทัดและบันทึกว่าตัว
-     verifier, executor หรือ enumerator จะเปิดที่ไหน และ block จะคุ้มที่ไหน; นับอย่างเดียว; เฝ้า id ที่เปิด fence ความน่าจะเป็นของมันจึงถูก
-     บันทึกทุก token)
-   - **p1 control:** ไม่มีอื่น **p2 convention:** `--write-convention think` (ประโยคบุรุษที่หนึ่งหนึ่งประโยคของธรรมเนียมการเขียน หมวด 5 steer ที่
-     ต้นช่วงคิดผ่าน channel; ไม่มีอะไรอื่นเปลี่ยน) **p3 tool:** `--sandbox-available tool` (python ให้ใช้ในรูปแบบ tool ของ Qwen3.5 เองพร้อม
-     ประโยคเดียว "Runs Python 3 code in a sandbox and returns what it prints."; ไม่มีอะไรบอกว่าเมื่อไรจะใช้; การเรียกรันบน kernel ทิ้งได้ของ VM
-     และคำตอบกลับเป็น tool turn; การรันที่ไม่พิมพ์อะไรได้ `[the run printed nothing]` การเรียกที่ไม่มีโค้ดได้ `no code parameter`) **p5 best:**
-     stack 2026-11-25 (ตามรายการใต้ `rt` ข้างล่าง ไม่รวม `--system-route`; `--channel --stream-detect` เป็นของชุดบันทึกอย่างเดียว) +
-     `--write-convention think` + `--execute --sandbox-available fence` (เหมือน p2 และ p4) + `--verified-candidate-close` (ผู้สมัครที่ model
-     เขียน ซึ่ง `candidate_check` ตรวจว่าจริงและเป็นคำตอบทั้งหมด และประตูความไว้ใจให้ใบอนุญาต `close` ปิดช่วงคิด; model ตอบด้วยค่าของตัวเอง) +
-     `--wrong-path check` (ผู้สมัครหรือบรรทัดสมการปิดที่การตรวจแน่นอนพิสูจน์ว่าผิด และประตูให้ใบอนุญาต `wrong_path` ถูกถอยกลับ: คำเปิดการตรวจ
-     ของ model เองและด้านที่ล้มเหลวพร้อม steer ค่า model สรุปเอง); `best-route` เพิ่ม `--system-route` (ตามใต้ `rt`) เฉพาะตามเงื่อนไข **p4 fence:**
-     `--execute` (block ```` ```python ```` ที่ model ปิดรันบน kernel ทิ้งได้ของ VM ผลกลับเป็น output block) และ `--sandbox-available fence`
-     (บรรทัด system หนึ่งบรรทัด: "A Python 3 sandbox is available. A block written as ```python ... ``` is run when the block is closed, and what it
-     prints is shown after it."; ไม่มีฟังก์ชันใดถูกเรียกแทน model) **p6 convsys:** `--write-convention system` (ธรรมเนียมเป็นบรรทัด system;
-     arm เปรียบเทียบ ครั้งสุดท้าย (ไม่ใช้ hint) มีป้าย; ขั้น p6 ตั้งแต่ 2026-11-26) **so:** `--execute` และ `--sandbox-open force` (ที่ประตู Sandbox อ่านว่า block จะคุ้ม steer เฉพาะ fence ไม่มีประโยค;
-     model เขียนโปรแกรม; การรันที่ไม่พิมพ์อะไรได้ `[the run printed nothing]`; ฟังก์ชันไม่มีอาร์กิวเมนต์ที่ model นิยามแต่ไม่เรียก ถูกเรียกให้
-     ซึ่งเป็นการกระทำของ `--execute` เอง) tir4b ปฏิเสธเมื่ออยู่ด้วยกัน: `--write-convention` กับ `--system` และ `--write-convention system`
-     กับ `--sandbox-available` (`think` คู่กับมันยอมตั้งแต่ 2026-11-26 สำหรับ p5);
-     `--sandbox-available` กับ block ที่บังคับ hint fence ที่ steer หรือการปิดหลังการรัน; `--sandbox-open` ที่ไม่มี `--execute` หรือไม่มี
-     `--channel --stream-detect` โค้ดที่ model เขียนรันบน VM เท่านั้น (`STRATA_SANDBOX_THROWAWAY=1`)
-   - **rt:** smoke stack `smoke_l4.STACK` บวก `--system-route` คือชุด flag `system-route` ของ integration gate (การตรวจ stamp ของ smoke_l4
-     จึงผ่าน): `--inline-calc` (ค่าที่ทุก `=` ที่ข้อความปิด), `--mathbackend` (การดำเนินการแบบแน่นอนของ backend), `--inline-plain` (ค่าเปล่า),
-     `--inline-style general` (จริงทุกความหมายของ `=`), `--no-digit-join` (ไม่มีหลักต่อท้ายค่าที่ใส่), `--guard-progress` (หางที่รอบเกือบทั้งหมด
-     ใหม่ไปต่อได้), `--loop-close` (`</think>` ที่ loop ในช่วงคิด), `--answer-close` (loop ในคำตอบได้คำนำคำตอบสุดท้าย), `--early-cycle`
-     (วงซ้ำตรงตัว 6 รอบยาว 500+ token คือ loop), `--shape-cap 1024` และ `--cover-cap 32768` (ขอบของตัวตรวจ loop), `--think-only` (ใส่ในช่วงคิด
-     เท่านั้น), `--question-quote` (คำของโจทย์เองที่ model คัดลอกผิด), `--approx-put` (หลัง `X \approx` X 10 หลักนัยสำคัญ), `--answer-rewind 2`
-     (loop ในคำตอบสุ่มใหม่ไม่เกินสองครั้ง), `--letter-count` (จำนวนตัวอักษรของสตริงที่ต้น), `--question-line` (`expr = value` ที่ต้นช่วงคิด
-     สำหรับการคำนวณตายตัว), `--long-value` (ค่ายาวเกินเป็นก้าว ตัดที่ 10 หลัก), `--channel`, `--stream-detect`, `--closed-equation` (สมการปิดที่
-     ผิดถอยกลับไปที่ตัวเลขของมัน), `--algorithm-track` (ข้อเท็จจริงและก้าวถัดไปของ tracker), `--repetend` (สัญกรณ์ทศนิยมซ้ำที่อนุญาต),
-     `--steer-needed` (ก้าวแรกของค่าปล่อยให้ model เมื่อเป็น token อันดับหนึ่งอยู่แล้ว); และ `--system-route` ((a) การคำนวณตายตัวที่
-     question_read และตัวตรวจผู้สมัครอ่านได้แน่นอนเหมือนกัน และตัวคำนวณที่สองที่อ่านข้อความโจทย์เองยืนยัน ถูกตอบทันทีด้วยช่วงคิดว่าง; (b)
-     ผู้สมัครที่ตรวจแล้วครบถูกเขียนเป็นคำตอบสุดท้าย; (c) คำตอบสุดท้ายที่พิสูจน์ว่าผิดกลับเข้าช่วงคิดพร้อมบรรทัดข้อเท็จจริง ไม่เกินสองครั้ง)
-     96 คำตอบของขั้นนี้เป็นของ (a) ทั้งหมด
-   - **rc:** flag ของ harness เท่านั้น `--ids --exact-score` ไม่มี channel: model ล้วน
+   สิ่งที่การรันพร้อมกันซื้อได้: บนแกน 38 นาทีและ 1.5 CU ที่ตัวเลขกลางถ้ายอดรวมถึง 90 tok/s, 9 นาทีถ้ายังอยู่ที่ 72 (ไม่ต้องเริ่ม server ต่อ arm ไม่มีหาง
+   ของ arm ที่คำตอบพร้อมกันน้อยลง); บนแผนเต็มอัตราเดียวกัน แต่ห้า arm ของ bed 2 เพิ่มราว 1.8 ล้าน token ที่ตัวเลขกลาง ซึ่งไม่มีการจัดวางใดทำให้ถูกได้ (ราว
+   5.6 ชั่วโมงที่ 90 tok/s) **สำหรับผู้พัฒนา:** (a) `plan-core.json` (ทุก arm ของ pilot และ `so` จบที่ตัวเลขกลาง; bed 2 ใน session ถัดไป หรือบน PC layer
+   ตั้งแต่ราว 2026-11-27 ซึ่งไม่เสีย unit); (b) `plan.json` ตามที่สร้าง (ทุก arm ถูกตัดที่ 232 นาทีที่แถวใกล้กัน: ที่ตัวเลขกลางราว 10 จาก 20 แถว MATH
+   และ 20 จาก 40 แถว bed 2 ต่อ arm); (c) `plan.json` ที่เพิ่มงบของ `pc` ให้กรณีกลางจบ (ราว 470 นาทีสำหรับ `pc` session ราว 500 นาที 19.4 CU; ยอด
+   คงเหลือ 154.61 CU เมื่อ 2026-11-26 อ่านอีกครั้งก่อนเปิด VM) ตัวเลขของ probe ตัดสินยอดรวมจริง; บวกได้ถึง 5 นาทีสำหรับการตัดที่ deadline สิ่งที่อาจทำให้นาน
+   ขึ้น: คำตอบยาวหนึ่งคำตอบ (งบของแต่ละ arm จำกัดไว้) การรัน kernel ที่ใช้เวลา (tool, fence, best, open) `colab new` รอการ์ด (ไม่เสียค่า)
+6. **การ์ด ตามการคำนวณ** (`accelerator_cost.py --card L4 T4 A100 H100 G4`): L4 ตามข้างบน (2.33 CU/ชม. setup 656 วินาที 72 tok/s ที่ 8 วัดแล้ว);
+   T4, A100, H100 และ G4 พิมพ์ "no measurement" **ทำไมยังไม่ใช้ A100 ตอนนี้:** (1) ป้าย: ทุกผลที่นี่คือ **4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4**
+   build สำหรับ sm_89 (น้ำหนัก NVFP4 กับ activation q8_1); A100 เป็น sm_80 build ของมันจึงเป็นอีกสภาพแวดล้อม มีป้ายแยกและไม่รวมกัน (`AGENTS.md` "The
+   accelerator is chosen by calculation"); (2) ไม่มีอะไรวัดสำหรับ engine และ build นี้บนมัน (tok/s ที่จำนวน slot ใด setup อัตราสำหรับบัญชีนี้) และการคำนวณใช้
+   ตัวเลขที่วัดแล้วเท่านั้น: การ์ดที่ไม่มีได้ speed probe เป็นขั้นแรกของ session ที่มันจะให้บริการ ไม่ใช่ session ของตัวเอง และการวัดของ session นี้เป็นของ L4;
+   (3) A100 เก็บไว้สำหรับ T6 (bf16 บน vLLM build ของผลเอง) ไม่ใช่ pilot นี้ งานใหญ่ที่เติม slot ได้มากอาจถูกกว่าต่อคำตอบบนการ์ดใหญ่; probe ของ session นี้
+   ให้เส้นโค้งของ L4 เอง ตัวเลขแรกที่การคำนวณครั้งถัดไปใช้ได้ หน่วยความจำ: L4 มี 23,034 MiB; probe เริ่ม server ที่แต่ละค่าด้วย pool ที่ `pc` จะใช้ (`-c 524288`
+   ในทุกกรณีของกฎ `-np` สูงสุด 32) pool ที่ไม่พอจึงถูกบันทึกโดย `sp` ก่อน `pc` CPU: 12 vCPU; งานฝั่ง host ของ MIP โตตาม tok/s รวม ไม่ใช่ตามจำนวน arm
+   (หมวด 5 "ขั้นแบบพร้อมกัน")
+7. **engine และ build:** llama.cpp `1deefcca395743049c3820ab8f9b15043f3e9446` (`LLAMA_REV` ของ `setup_l4.sh`) กับ
+   `third_party/llama.cpp/mip-channel.patch` (sha256 prefix `5d9fe2cc2d7f9abf` ไม่เปลี่ยน: mux อยู่นอก server), sm_89, W4A8;
+   `qwen35-4b-nvfp4-axion.gguf` ป้ายของทุกขั้น: **4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4** (`sp`: build เดียวกันไม่มี `MIP_CHANNEL` ซึ่ง Gate 1
+   แสดงว่าเป็น server แบบ stock; `fb` ก็เช่นกัน)
+8. **ทดสอบอะไรและทำไม:** pilot (G9, X8): Sandbox ที่แค่พร้อมใช้ (tool, fence) หรือธรรมเนียมการเขียนในน้ำเสียงของ model เอง เปลี่ยนคำตอบของระบบบนคำถาม
+   ที่ต้องให้เหตุผลหรือไม่; อัตราการเปิด; ความครอบคลุมของธรรมเนียมและถูกเป็นผิดเทียบ control; บันทึกแรกของช่วงคิดของ 4B บนคำถามแบบนั้น (หมวด 6) `best`
+   (p5): แบบที่ดีที่สุดของแต่ละจุดรวมกันเทียบ control `convsys` (p6): ธรรมเนียมเป็นบรรทัด system arm เปรียบเทียบที่มีป้าย ครั้งสุดท้าย (ไม่ใช้ hint)
+   `open` (`so` ตอนนี้อยู่ในแกน): คำตัดสินของผู้พัฒนา โค้ดที่ model เขียนมีแต่ fence ในจังหวะที่ประตู Sandbox เลือก Bed 2 (T24): บน MATH กลไกที่มีประตู
+   กระทำบน 0 คำถาม; แถวของ bed 2 คือที่ที่ `--verified-candidate-close` และ `--wrong-path` กระทำได้ ('linear equation', 'fixed arithmetic'): `bx-vcc`,
+   `bx-wp-check` เทียบ `bx-control`, `bx-wp-sentence` arm เปรียบเทียบที่มีป้ายข้าง `bx-wp-check` (ครั้งสุดท้าย), `bx-conv` ธรรมเนียมกับทั้งสอง `sp`:
+   จำนวน slot ที่การ์ดนี้ให้บริการได้ดีที่สุด วัดจริง สำหรับขั้นนี้และการคำนวณครั้งถัดไป **การรันพร้อมกันเอง:** service ภายใต้ 12 arm พร้อมกัน (ask, plan,
+   `no plan for slot`, `service errors`, `stream sync late`, `local asks` ของ mux) `fb`: trade-off บนคำตอบถูกของการปิดของ B ที่บรรทัดที่ตรวจแล้ว (6
+   คำตอบถูก) แถวพัฒนา pilot: ไม่อ้างผลได้จากขั้นใด ผลหมายถึงอะไร: arm ธรรมเนียมที่เสียคำตอบถูกเกิน noise ไม่ถูกรับ; โหมดที่เปิด block ไม่เกิน 2 จาก 20 ไม่ไป
+   ต่อ (กฎหยุดของ G9 กำหนดก่อนเห็นผล); แบบของ C ที่ทำคำตอบถูกให้ผิดไม่ถูกรับ; ค่าผิดที่ software เขียนหยุดกลไกนั้น (ไม่มี arm ใดที่นี่ให้ software เขียนคำตอบ
+   สุดท้าย; `best-route` เฉพาะตามเงื่อนไขของมัน)
+9. **ทุก flag ของทุก arm** (อ่านจาก argparse และโค้ดของ `tools/igc/tir4b.py`, `scripts/colab/run_sandbox_available.sh`, `scripts/colab/run_concurrent.py`,
+   `scripts/colab/speed_probe.py`, `scripts/colab/run_fork_bank_1126.sh`, `tools/igc/fork_probe.py` และ `scripts/colab/smoke_l4.py`):
+   - **Harness ทุก arm ของ tir4b:** `--model /content/mip-work/q4b-hf` (tokenizer และ chat template); `--server http://127.0.0.1:8093` (llama-server
+     ตัวเดียว); `--rows FILE` (`/content/pilot.jsonl`, `/content/smoke.jsonl` ใน `sx`, `/content/bed2.jsonl` สำหรับ `bx-*`); `--out DIR`
+     (`<OUT>/pilot/<arm>` arm ละหนึ่ง); `--samples 1` (หนึ่งคำตอบต่อแถว); `--seed 1` (seed ของแต่ละแถว ใช้ร่วมทุก arm); `--live N` (คำตอบพร้อมกัน: 2 ใน
+     `sx` จำนวนตามกฎของ slot ใน `pc`); `--ids` (บันทึก token id พร้อมช่วงที่ software ใส่); `--exact-score` (คำตัดสินของ exact scorer ข้างของกฎ; ให้คะแนน
+     เท่านั้น); `--channel-port P` (MIP service ของ arm เอง 8096 ขึ้นไป); `--channel-tag ARM` (mip_id ของแต่ละ request ขึ้นต้นด้วย `ARM/` ซึ่ง mux ใช้ส่งต่อ;
+     ใหม่ 2026-11-27 เป็น flag ของ harness) sampling T 0.6, top-p 0.95, top-k 20 (ของ model card); context เต็ม ไม่มี `--max-tokens`
+   - **Launcher, `sx` และ `pc`:** `CHANNEL=1` (build ของ MIP และ channel แบบบันทึกอย่างเดียว); `CONCURRENT=1` (ทุก arm พร้อมกันบน server ตัวเดียวผ่าน
+     mux); `ARMS` (arm); `ROWS`, `ROWS_BED2` (แถวของ pilot และของ bed 2); `LIVE_EACH=2` (`sx`: arm ละ 2 พร้อมกัน); `ARMS_FILE`, `SLOTS` (`pc`: ตัวเลข
+     ของกฎและการเลือกของ probe; ถ้าไม่มี: fallback); `ARM_BUDGET_MIN` (งบของแต่ละ arm: 27 ใน `sx`, 232 ใน `pc`, 167 ในแกน); `OUT` (โฟลเดอร์ของขั้น)
+   - **Server เริ่มครั้งเดียวต่อขั้น:** `-ngl 999 -c CTX -np NP -kvu -fa on --no-cache-idle-slots -ctk q8_0 -ctv q8_0 -cram 0 --prio 2` (`-kvu`: KV pool
+     เดียวทุก slot; `-np` คำตอบพร้อมกันของทุก arm + 1: 11 ใน `sx` ตามกฎใน `pc`; `-c` 524,288 ในทุกกรณีของกฎ); `MIP_CHANNEL=127.0.0.1:8095` (mux),
+     `MIP_CHANNEL_SIGNALS=tokprob,cand` และ `MIP_CHANNEL_TOKPROB_K=4` (บันทึกอย่างเดียว: ความน่าจะเป็น top-4 ของแต่ละ token ความน่าจะเป็นของ id
+     ของ fence ที่เฝ้าดู candidate ของ chain)
+   - **mux** (`channel_mux.py` ภายใน `run_concurrent.py`): ฟัง server ที่ 8095 ต่อกับ service ของทุก arm ส่ง union ของ trigger ของทุก arm ให้ shim ส่งแต่ละ
+     request ตามป้าย ตอบทันทีด้วย plan ว่างต่อ ask ที่ arm ของมันเองจะไม่ถาม ตัด id ที่เฝ้าดูราย arm; ไม่ steer ไม่คำนวณอะไร
+   - **`sp`** (`speed_probe.py`): `--arms-file` (ตัวเลขของกฎ), `--rows` (คำถามของ prompt), `--out /content/sp_out`, `--window-s 60 --warm-s 10` (นับ
+     token 60 วินาทีหลัง 10 วินาที), server ตามข้างบนที่ `-np` 8, 16, 32 ไม่มี `MIP_CHANNEL`; stream ของ probe ที่ T 0.6, top-p 0.95, top-k 20,
+     `n_predict` 4,096 (ขอบของ stream ของ probe ไม่ใช่คำตอบ)
+   - **channel แบบบันทึกอย่างเดียว ทุก arm:** `--channel` (shim stream ทุก token ไปยัง MIP service ของ arm; ไม่มี flag ที่ใส่ จึงไม่ steer อะไร);
+     `--stream-detect` (ตัวตรวจ loop อ่านทุก token; นับ ไม่กระทำที่นี่); `--unified-detect` (UnifiedDetector อ่านอย่างเดียวที่ทุก `=`); `--loop-onset`
+     (ตัวตรวจของการศึกษา loop นับอย่างเดียว); `--sandbox-gate` (ประตู Sandbox อ่านทุกบรรทัดและบันทึกที่ที่ verifier, executor หรือ enumerator จะเปิดและ
+     ที่ที่ block จะคุ้ม; นับอย่างเดียว; เฝ้าดู id ที่เปิด fence ความน่าจะเป็นของมันจึงถูกบันทึกทุก token)
+   - **p1 `control`, `bx-control`:** ไม่มีอะไรอื่น **p2 `convention`:** `--write-convention think` (ประโยคบุรุษที่หนึ่งหนึ่งประโยคของธรรมเนียมการเขียน หมวด 5
+     steer ที่ต้นช่วงคิดผ่าน channel) **p3 `tool`:** `--sandbox-available tool` (python เสนอในรูปแบบ tool ของ Qwen3.5 เองพร้อมประโยคเดียว "Runs Python
+     3 code in a sandbox and returns what it prints."; ไม่มีอะไรบอกว่าใช้เมื่อไร; การเรียกรันบน kernel ทิ้งได้ของ VM คำตอบเป็น tool turn; การรันที่ไม่พิมพ์
+     อะไรได้ `[the run printed nothing]` การเรียกที่ไม่มีโค้ดได้ `no code parameter`) **p4 `fence`:** `--execute` (block ```` ```python ```` ที่ model ปิด
+     รันบน kernel ทิ้งได้ของ VM ผลกลับเป็น output block) และ `--sandbox-available fence` (บรรทัด system หนึ่งบรรทัด: "A Python 3 sandbox is available.
+     A block written as ```python ... ``` is run when the block is closed, and what it prints is shown after it.") **p6 `convsys`:**
+     `--write-convention system` (ธรรมเนียมเป็นบรรทัด system; arm เปรียบเทียบที่มีป้าย ครั้งสุดท้าย ไม่ใช้ hint) **`so` (`open`):** `--execute` และ
+     `--sandbox-open force` (ที่ประตู Sandbox อ่านว่า block จะคุ้ม steer เฉพาะ fence ไม่มีประโยค; model เขียนโปรแกรม; ฟังก์ชันไม่มีอาร์กิวเมนต์ที่ model
+     นิยามแต่ไม่เรียก ถูกเรียกให้ เป็นการกระทำของ `--execute` เอง)
+   - **p5 `best`:** stack 2026-11-25 (`smoke_l4.STACK` โดยไม่มี `--channel --stream-detect` ซึ่งอยู่ในชุดบันทึกอย่างเดียว): `--inline-calc` (ค่าที่แต่ละ `=`
+     ที่ข้อความปิด), `--mathbackend` (การดำเนินการแบบแม่นตรงของ backend), `--inline-plain` (ค่าอย่างเดียว), `--inline-style general` (จริงภายใต้ทุก
+     การอ่านของ `=`), `--no-digit-join` (ไม่มีหลักติดหลังการใส่), `--guard-progress` (หางที่รอบเกือบทั้งหมดใหม่ไปต่อ), `--loop-close` (`</think>` ที่ loop
+     ของช่วงคิด), `--answer-close` (loop ในคำตอบได้ cue ของคำตอบสุดท้าย), `--early-cycle` (วงซ้ำตรง 6 รอบเกิน 500 token เป็น loop), `--shape-cap 1024`
+     และ `--cover-cap 32768` (ขอบของตัวตรวจ loop), `--think-only` (ใส่ในช่วงคิดเท่านั้น), `--question-quote` (คำของคำถามเองตรงที่ model คัดลอกผิด),
+     `--approx-put` (หลัง `X \approx` X ถึง 10 หลักนัยสำคัญ), `--answer-rewind 2` (loop ในคำตอบสุ่มใหม่ ไม่เกินสองครั้ง), `--letter-count` (จำนวนตัวอักษร
+     ของสตริงที่ตอนต้น), `--question-line` (`expr = value` ที่ต้นช่วงคิดสำหรับการคำนวณคงที่), `--long-value` (ค่าที่ยาวเกินเป็นขั้น ตัดเหลือ 10 หลัก),
+     `--closed-equation` (สมการปิดที่ผิดถอยกลับไปที่ตัวเลขของมัน), `--algorithm-track` (ข้อเท็จจริงและขั้นถัดไปของ tracker), `--repetend` (สัญกรณ์ทศนิยม
+     ซ้ำที่อนุญาต), `--steer-needed` (ขั้นแรกของค่าปล่อยให้ model เมื่อมันเป็น token อันดับหนึ่งอยู่แล้ว); + `--write-convention think` + `--execute
+     --sandbox-available fence` (เหมือน p2 และ p4) + `--verified-candidate-close` (candidate ที่ model บอก ตรวจแล้วจริงและเป็นคำตอบทั้งหมดโดย
+     `candidate_check` และได้ใบอนุญาต `close` ของประตูความไว้ใจ ปิดช่วงคิด; model ตอบด้วยค่าของมันเอง) + `--wrong-path check` (candidate หรือบรรทัด
+     สมการปิดที่การตรวจแบบแม่นตรงพิสูจน์ว่าผิด ได้ใบอนุญาต `wrong_path` ถูกถอยกลับ: steer ตัวเปิดการตรวจของ model เองและฝั่งที่ไม่ผ่านพร้อมค่า model
+     สรุปเอง) `best-route` เพิ่ม `--system-route` ((a) การคำนวณคงที่ที่ question_read และตัวตรวจ candidate อ่านตรงกัน ตัวประเมินที่สองยืนยัน ตอบทันทีด้วย
+     ช่วงคิดว่าง; (b) candidate ที่ตรวจแล้วทั้งหมดถูกเขียนเป็นคำตอบสุดท้าย; (c) คำตอบสุดท้ายที่พิสูจน์ว่าผิดถูกส่งกลับไปช่วงคิดพร้อมบรรทัดข้อเท็จจริง ไม่เกิน
+     สองครั้ง) เฉพาะเมื่อการตรวจจากภายนอกรอบ 5 ไม่พบ blocker
+   - **`bx-vcc`:** `--verified-candidate-close` (เหมือนใน p5) **`bx-wp-check`:** `--wrong-path check` (เหมือนใน p5) **`bx-wp-sentence`:**
+     `--wrong-path sentence` (บรรทัดข้อเท็จจริงและประโยคคงที่; arm เปรียบเทียบที่มีป้ายข้าง `bx-wp-check` ครั้งสุดท้าย ไม่ใช้ hint) **`bx-conv`:**
+     `--write-convention think --verified-candidate-close --wrong-path check`
+   - tir4b ปฏิเสธการใช้ร่วมกัน: `--write-convention` กับ `--system` และ `--write-convention system` กับ `--sandbox-available` (`think` กับมันอนุญาตตั้งแต่
+     2026-11-26 สำหรับ p5); `--sandbox-available` กับ block ที่บังคับ hint fence ที่ steer หรือการปิดหลังการรัน; `--sandbox-open` โดยไม่มี `--execute`
+     หรือไม่มี `--channel --stream-detect` โค้ดที่ model เขียนรันบน VM เท่านั้น (`STRATA_SANDBOX_THROWAWAY=1`)
    - **fb** (`fork_probe.py` ต่อ arm: `--model`, `--server`, `--forks /content/forks-gated-r4.jsonl`, `--out`, `--arm`, `--kind`, `--samples 1`,
-     `--seed 1`, `--live 8` สำหรับ B; C ไม่มี arm เพราะชนิดนี้ไม่มี prefix ใน bank นี้): prefix คือคำตอบที่เก็บไว้ตัดที่ตำแหน่งของมัน; การต่อรันภายใต้ flag ของ arm ที่เก็บไว้เอง
-     พร้อมการปิด loop และการปิดคำตอบ ไม่มี channel B `treat`: ช่วงคิดปิดหลังบรรทัดที่ตรวจแล้ว (การกระทำของ `--verified-candidate-close`)
-     model ตอบ; B `write`: ค่าที่ตรวจแล้วถูกเขียนเป็นคำตอบสุดท้าย (`--system-route` (b)) ไม่มี token C `base`: prefix ต่อไป ไม่ทำอะไร;
-     `check`: ถอยไปต้นบรรทัด คำเปิดการตรวจของ model เอง (หรือไม่มี) และด้านที่ล้มเหลวพร้อมแทนค่าผู้สมัครและ steer ค่า model สรุปเอง; `fact`:
-     บรรทัดข้อเท็จจริง (เงื่อนไขที่ล้มเหลวพร้อมค่าทั้งสองด้าน); `sentence`: ข้อเท็จจริงและประโยคตายตัว (arm เปรียบเทียบที่มีป้าย ครั้งสุดท้าย: ไม่ใช้ hint; C มี 0 prefix ตั้งแต่ประตูใหม่ของรอบ 4 จึงไม่ได้รันใน session นี้)
+     `--seed 1`, `--live 8` สำหรับ B; C ไม่มี arm ชนิดของมันไม่มี prefix ใน bank นี้): prefix คือคำตอบที่เก็บไว้ตัดที่ตำแหน่งของมัน; การต่อรันภายใต้ flag
+     ของ arm ที่เก็บเองพร้อมการปิด loop และคำตอบ ไม่มี channel B `treat`: ช่วงคิดปิดหลังบรรทัดที่ตรวจแล้ว (การกระทำของ `--verified-candidate-close`)
+     model ตอบ; B `write`: ค่าที่ตรวจแล้วเขียนเป็นคำตอบสุดท้าย (`--system-route` (b)) ไม่มี token
 
 ## 8. session เดียวหรือสอง ตามตัวเลข
 
-**session เดียว** ทุกอย่างที่พร้อมใส่ได้ใน L4 session เดียว: แกน (พร้อม p5) 102-224 นาที 3.9-8.7 CU ที่สมมุติฐานสามระดับ รวมทุกทางเลือก
-133-298 นาที 5.2-11.6 CU (deadline 310 นาที 12.0 CU ตัดเฉพาะเมื่องบทุกขั้นหมด) สอง session จะจ่าย setup สองครั้ง (656 วินาที 0.42 CU) โดยไม่มีขั้นใดรออีกขั้น ยอด
-คงเหลือ: 154.61 CU ตามบันทึก (2026-11-26) อ่านอีกครั้งก่อนเปิด VM
+**session เดียว** แกนแบบพร้อมกัน (`plan-core.json`) ใส่ได้ใน L4 session เดียว: 80-212 นาที 3.1-8.2 CU ตลอดสมมุติฐาน token สามระดับและยอดรวม
+สามค่า (ข้อ 5); แผนเต็ม (`plan.json`) รันจนถึงขีดจำกัด ราว 262-279 นาที 10.2-10.8 CU โดย arm ของ `pc` ถูกตัดที่นั่นทุกกรณี; ให้จบที่ตัวเลขกลางต้องใช้ราว
+500 นาที 19.4 CU สอง session จะจ่าย setup สองครั้ง (656 วินาที 0.42 CU) โดยไม่มีขั้นใดรออีกขั้น; arm ของ bed 2 รอ PC layer (ไม่เสีย unit) หรือ session
+ถัดไปได้ ยอดคงเหลือ: 154.61 CU ตามบันทึก (2026-11-26) อ่านอีกครั้งก่อนเปิด VM
 
 ทิ้งไว้ session ถัดไปและเหตุผล: การวัด B (สาม arm: ไม่ทำ / ปิดอย่างเดียว / ปิดและเขียน) และ C บน prefix ของ MATH ซึ่งต้องมีช่วงคิดของ pilot ก่อน;
 fork bank เต็ม (1.23M token session ของตัวเอง); ขั้นหลักของ Sandbox (เฉพาะถ้ากฎหยุดของ pilot บอกไป); `--sandbox-open bias` (ต้องมีความน่าจะเป็น
@@ -1119,7 +1301,9 @@ fork bank เต็ม (1.23M token session ของตัวเอง); ขั
 
 สิ่งที่ตรวจไม่ได้ก่อน VM: ข้อความของ model เองหลังการกระทำใด ๆ; setup บน VM (build, GGUF, tokenizer); server ด้วย `-c 524288 -np 9` บน L4
 (smoke `sx` เริ่มมันก่อน); arm tool, fence และ open (โค้ดของ model รันบน VM ทิ้งได้เท่านั้น); C++ ของ shim กับ logits จริง; BPE ของ tokenizer
-จริง (ตัวแทนบน PC encode แบบ greedy); การเรียกของ Colab เอง (ไม่มีการเรียก Colab)
+จริง (ตัวแทนบน PC encode แบบ greedy); การเรียกของ Colab เอง (ไม่มีการเรียก Colab) เส้นทางแบบพร้อมกันเพิ่ม: mux กับ shim จริง (ตัวอ่าน C++ ของมันรับ hello ครั้งที่สองและ plan ว่างตามที่โค้ดของ patch บอก; บน PC ตรวจกับ shim ปลอมที่เป็น
+Python ไม่ใช่ C++); tir4b 12 process, server ที่ `-np` สูงสุด 32 และ `-c` 524,288 บน L4 พร้อมกัน (probe เริ่ม server นั้นก่อน `sx` รันห้า arm ผ่าน mux);
+การรอ 50 ms ของ shim กับ loopback ที่เพิ่มหนึ่งช่วงภายใต้ภาระนั้น
 
 ## 10. กฎของน้ำเสียงใน session นี้
 

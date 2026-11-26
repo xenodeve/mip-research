@@ -3372,13 +3372,14 @@ def run(args):
             from tools.igc.token_trie import ValueDag
             ValueDag.build(' 1', pieces)   # the vocabulary's index, built at the first DAG: ~0.5 s, over the shim's wait
             planners, sent = {}, {}
+            tag = f'{args.channel_tag}/' if getattr(args, 'channel_tag', '') else ''   # channel_mux.py routes by it
 
             def extra(r):
                 key = id(r)
                 if key not in planners:
                     planners[key] = Planner(r, pieces)
                 n = sent[key] = sent.get(key, -1) + 1
-                mip_id = f"{r.row['id']}#{r.sample}#{n}"
+                mip_id = f"{tag}{r.row['id']}#{r.sample}#{n}"
                 service.register(mip_id, r, planners[key])
                 return dict(mip_id=mip_id)
             stream_service(args, service, ids, tok)
@@ -3546,6 +3547,9 @@ def main(argv=None):
                         'streams every token to a MIP service in this process, which steers each value it computes in the thinking '
                         '(docs/plans/2026-11-12-mip-token-channel-design.md); no stop at `=` or `\\approx`')
     r.add_argument('--channel-port', type=int, default=8095, help='the MIP service port the server reaches (its MIP_CHANNEL)')
+    r.add_argument('--channel-tag', default='', help='a harness flag: each request\'s mip_id begins `TAG/`, so several runs can share one '
+                   'server through tools/igc/channel_mux.py, which routes each request to its run\'s service by the tag (Colab session 3, '
+                   'the arms run concurrently, 2026-11-27); empty (the default): the mip_id of before')
     r.add_argument('--long-value', action='store_true', help='an exact value too long to be a step (a decimal to a power) is put cut to 10 '
                    'significant digits with `...`, where it was refused at `=` (P11); off, the arm puts what round 9 put')
     r.add_argument('--factor-fact', action='store_true', help='on a trial-division loop (>= 5 divisors, >= 4 primes, >= 3 non-divisors of N '
