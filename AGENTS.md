@@ -86,8 +86,8 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   tokens that can still spell the right value, in any tokenization, the most probable. No inserted notes or invitations. (One exception, 2026-11-26: the line that names a path proved false, with its computed reason; below.) The anti-loop
   may take the final answer out of the reasoning when it finds a loop with an answer written: the model's own value, right or wrong;
   a wrong value is fixed upstream or left wrong, never at extraction. A code block forced open with a sentence (`Need a short Python
-  program here.`) is a hint under this rule, so it stays outside the General Style arm and is kept as a profile option (developer,
-  2026-11-25).
+  program here.`) is a hint under this rule, so it stays outside the General Style arm (developer, 2026-11-25; no longer a profile
+  option: "no hints at all", 2026-11-26, below).
 - **A false step in the thinking is stepped back and steered** (developer, 2026-11-25). When software can check a line the model
   wrote in its thinking and the line is false, MIP may go back to before the wrong value and steer the right one: software can do
   it and check it, and MIP is the guideline on the way to the answer. Only where the check is exact (true or false, never
@@ -180,6 +180,24 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   back on a path proved false, a steered value, a loop close; a one-step ban of the token that starts another round of an exact
   cycle is allowed (L18); one stage of model-written code runs on the next VM, last in the session, the fence alone; no cap on
   an answer's tokens (the stage budget and the loop kinds handle a runaway answer); hints that name a method stay out.
+- **Every intervention is in MIP's token stream; no hints at all** (developer, 2026-11-26: "every intervention is done in MIP's
+  token stream; we use no hints at all, because they were shown to make things worse and give poor results"). The evidence on
+  record: a source note ` (exact)` drew re-checks 22-24 points more often; a fixed sentence (`This value is exact and final.`) 27-35
+  points more; settle lines ended 6-8 of 49 loops against 31 for the close alone. A hint is any text that reads as advice, an
+  instruction, a method's name or a note from outside (a system line that guides, a fixed sentence in software's voice, a block
+  forced open with a sentence, a note on a value). No hint is adopted into the General Style or any profile. Session 3 keeps the
+  hint variants once more, only as labelled comparison arms, to re-test in the current configuration what the older evidence
+  showed (`--write-convention system` as p6, `--wrong-path sentence`); after it is read the hint flags are cut from the code for
+  good (master plan T26), unless a hint arm beats its token-stream twin beyond noise, which is reported to the developer first.
+  This supersedes every earlier "kept as a profile option" or "comparison arm" for a hint.
+- **A derivation software computed is steered, not hinted** (developer, 2026-11-26: "what we do is not a hint but steering the
+  token stream so the model decodes the method software computed"). Where software has solved the question (a question it reads,
+  or a restatement it proves equivalent to the question, master plan X12), MIP may steer the computed derivation into the thinking
+  as plain mathematics in the model's own voice (rule of voice): each line an equation software computed and checks again
+  (`$3x + 5 = 11$`, `$3x = 6$`, `$x = 2$`), no method's name, no advice, no word about software; then a close licensed by the trust
+  gate. The derivation before the close keeps the answer turn from drifting (5 of 6 wrong arm-A answers of frozen10 followed a
+  loop close). Where the restatement is only the model's own setup, the derivation may be steered but nothing closes or writes.
+  Measured first as its own arm against control (no right answer turned wrong); an outside review before any act rests on it.
 - **A check against the model's own setup is not a check against the question** (developer, 2026-11-26). Software may read the
   lines where the model puts the question into symbols and check what follows against them: such a verdict may name a
   contradiction (with its reason) and may be kept as memory, but it never closes the thinking and is never reported as

@@ -56,14 +56,14 @@ The rules agents miss most, all in full in `AGENTS.md`:
    as the model's own thinking, not as a voice from outside** (2026-11-26): on a path proved false MIP steers the opening of a
    check in the model's own manner and the computed values, the model concludes; the writing convention is steered in the first
    person at the start of the thinking or by shaping the first relation lines; a fixed sentence in software's voice and a system
-   line are comparison arms only; no tag marks software's tokens in the text. The rulings on the open questions of that day are
+   line are comparison arms only (session 3 the last time; rule 3c); no tag marks software's tokens in the text. The rulings on the open questions of that day are
    listed in `AGENTS.md`.
    **Never report software's answer as the model's** (2026-11-11): nothing writes the final answer for the model; `--exact-answer`
    is withdrawn (ERRATA MR-35 to MR-37).
    **A fixed computation is software's** (2026-11-12): a question that is one fixed computation in symbols is computed by software and
    steered into the thinking; the model still writes the final answer. **Steer only in the thinking, never in the final answer, no
    hints:** MIP steers the token probabilities of values it computes, never the reasoning (token channel design, 2026-11-12). A code
-   block forced open with a sentence is a hint, outside the General Style arm, kept as a profile option (developer, 2026-11-25).
+   block forced open with a sentence is a hint, outside the General Style arm (developer, 2026-11-25; no profile option, rule 3c).
    **A false step in the thinking is stepped back and steered** (2026-11-25): where software's check of a line is exact and the line
    is false, MIP goes back to before the wrong value and steers the right one, in the thinking only, every act counted and checked
    again. **A repeating decimal's notation is a value software computes** (2026-11-25), steered like any other, not a hint.
@@ -91,6 +91,14 @@ The rules agents miss most, all in full in `AGENTS.md`:
    the second person, an instruction, advice, a statement about the model or software, or a tag marking the tokens. Every fixed
    string a mechanism can put is listed in one place with a test against this rule; a text that breaks it is outside the General
    Style until rewritten (an outside sentence only as a labelled comparison arm). Full rule in `AGENTS.md`.
+3c. **Every intervention is in MIP's token stream; no hints at all** (developer, 2026-11-26: hints were shown to make things worse:
+   ` (exact)` +22-24 points of re-checks, a fixed sentence +27-35, settle lines 6-8 of 49 loops against 31 for the close). No hint
+   (advice, an instruction, a method's name, a guiding system line, a fixed sentence in software's voice, a block forced open with
+   a sentence) is adopted into the General Style or a profile; session 3 re-tests them once as labelled comparison arms, then the
+   flags are cut (master plan T26). **A derivation software computed is steered, not hinted** (2026-11-26): where software solved
+   the question (read, or a restatement proved equivalent, X12), MIP may steer the computed derivation into the thinking as plain
+   equations in the model's voice, then a close the trust gate licenses; on the model's own setup the derivation may be steered
+   but nothing closes or writes. Full rule in `AGENTS.md`.
 4. **Qwen3.5-4B first,** until the system is settled, then other models.
 4b. **Narrow coverage is still coverage** (2026-11-24): a mechanism that reaches one kind of case is still built, because the
    case occurs in mathematics. Small reach is never the reason to drop it. Build it from the case's statement and report its
