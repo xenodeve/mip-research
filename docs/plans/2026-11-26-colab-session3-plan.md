@@ -37,6 +37,34 @@ smoke `sx` now runs the concurrent path itself on its 2 rows. The A100 is not us
 sm_89 W4A8 build, the A100 is sm_80, another environment, and nothing is measured on it). Sections 5, 7 and 8 are rewritten to it;
 the plans of before are kept beside the new ones (`plan-6e2b941.json`, `plan-core-6e2b941.json`, `mkplan-6e2b941.py`).
 
+## 0a. The developer's decisions of 2026-11-27 (supersede anything below that disagrees)
+
+- **Every benchmark on Colab; every CPU-only step on this machine** (the laptop): the unit suite, the integration gate, the bundle,
+  the dry runs and the API reader run here; no Colab runtime for work that needs no GPU.
+- **Every arm that was left out goes into this session** ("in this session test everything needed to find and test the best config,
+  the last time"). Two read-only audits (2026-11-27) listed what no arm turned on: a stack-only arm; the gated flags `--stream-act`,
+  `--glued-equals`, `--closing-line` (with `--loop-close`), `--two-evaluators`, `--relation-put`, `--suppress-wrong`, `--factor-fact`,
+  `--loop-trim`, `--verified-close`; `--wrong-path silent` and `fact`; `--close-repeat` (with `open` only); `bx-stack` and `bx-best` on
+  bed 2 (the trust gate licenses 0 MATH questions, so `best`'s points act there only); `fb` with its `base` arm. The smoke must run
+  every kind of arm the main stage runs, on both beds; the launcher checks each arm's flags against the stamp.
+- **Arms in which software writes the answer are measured like any other arm** ("no significance that needs separate
+  consideration"): `best-route`, `bx-route` and `--verified-close` run this session without waiting for review round 5 (T21
+  amended for this session). Every software write still passes the trust gate and the second evaluator (`tir4b.final_write_ok`,
+  always on), and every answer keeps its class as a diagnostic.
+- **A final best-config stage at the end of the session:** winners per point chosen by a rule written before any result (rule
+  score and exact scorer only, on the VM; a tie adopts nothing), then the combination against control on rows nobody has seen,
+  drawn on this machine before the session (a new seed, every id seen so far excluded).
+- **The MathBackend on the VM is the Python reference** (a departure from CLAUDE.md rule 2, recorded): the CUDAMathBackend's loader
+  is Windows only (`tools/igc/mathbackend/cuda_backend.py`, `mipmath.dll`), nothing under `scripts/colab/` sets
+  `MIP_EXPR_DEVICE=cuda`, so every Colab session so far computed with Python too; the values are the same byte for byte (Python is the
+  reference the CUDA path matches). A Linux build is backlog.
+- **`-cram 0 --prio 2` is adopted** into the locked config (the developer's call that AGENTS.md left open); every Colab launcher
+  already passes it, so the measured speeds stay comparable.
+- **Seeds and card: measured, not guessed** ("smoke against the L4 directly, no guessing"): before the main session, the same real
+  workload (tir4b arms through the mux, the same rows, seeds, GGUF, flags and `-c` rule; only the CUDA arch and `np` differ) runs on
+  the L4 and on the A100, at one in-flight count both hold and at each card's highest that fits; generated tokens from the server's
+  counter, CU per million tokens from each card's `colab usage` rate. The seed count and the card of the main session follow from it.
+
 ## 0. After the second review (2026-11-26, night): this section supersedes the router stages and the gates below
 
 A second outside review (G1-G14) found blockers on `1323e69` in the readers that decide software may write or certify an answer, and
@@ -752,6 +780,28 @@ service ของตัวเอง จึงมี channel mux คั่นก�
 smoke `sx` ตอนนี้รันเส้นทางแบบพร้อมกันเองบน 2 แถวของมัน ไม่ใช้ A100 ใน session นี้ (หมวด 7 ข้อ 6: ป้ายคือ build W4A8 สำหรับ sm_89 ส่วน A100 เป็น
 sm_80 คือคนละสภาพแวดล้อม และยังไม่มีอะไรวัดบนมัน) หมวด 5, 7 และ 8 เขียนใหม่ตามนี้; แผนเดิมเก็บไว้ข้างแผนใหม่ (`plan-6e2b941.json`,
 `plan-core-6e2b941.json`, `mkplan-6e2b941.py`)
+
+## 0a. คำตัดสินของผู้พัฒนา 2026-11-27 (แทนสิ่งใดด้านล่างที่ขัดกัน)
+
+- **benchmark ทั้งหมดบน Colab; งานที่ใช้แค่ CPU บนเครื่องนี้** (laptop): unit suite, integration gate, bundle, dry run และ API reader รันที่นี่
+  ไม่เปิด Colab สำหรับงานที่ไม่ต้องใช้ GPU
+- **ทุก arm ที่ตกหล่นเข้า session นี้** ("ใน session นี้ให้ทำการทดสอบในทุกๆอย่างที่จำเป็นเพื่อหาและทดสอบ best config ในครั้งสุดท้าย") การตรวจแบบอ่าน
+  อย่างเดียวสองรอบ (2026-11-27) พบ: arm stack เดี่ยว; flag ที่ผ่าน gate `--stream-act`, `--glued-equals`, `--closing-line` (กับ `--loop-close`),
+  `--two-evaluators`, `--relation-put`, `--suppress-wrong`, `--factor-fact`, `--loop-trim`, `--verified-close`; `--wrong-path silent` และ `fact`;
+  `--close-repeat` (กับ `open` เท่านั้น); `bx-stack` และ `bx-best` บน bed 2 (trust gate อนุญาต 0 ข้อของ MATH จุดของ `best` จึงกระทำได้ที่นั่นเท่านั้น);
+  `fb` พร้อม arm `base` smoke ต้องรันทุกชนิดของ arm ที่ขั้นหลักรันบนทั้งสองชุด และ launcher ตรวจ flag ของแต่ละ arm เทียบกับ stamp
+- **arm ที่ software เขียนคำตอบวัดเหมือน arm อื่น** ("ไม่มีนัยยะสำคัญใดๆที่ต้องพิจารณาแยก"): `best-route`, `bx-route` และ `--verified-close`
+  รันใน session นี้โดยไม่รอการตรวจรอบ 5 (T21 แก้สำหรับ session นี้) ทุกการเขียนของ software ยังผ่าน trust gate และ second evaluator
+  (`tir4b.final_write_ok` เปิดเสมอ) และทุกคำตอบยังมีคลาสเป็นข้อมูลวินิจฉัย
+- **ขั้นรวม best config ท้าย session:** ผู้ชนะของแต่ละจุดเลือกด้วยกฎที่เขียนก่อนเห็นผล (คะแนนของกฎและ exact scorer เท่านั้น บน VM; เสมอกัน
+  ไม่รับ) แล้วชุดรวมเทียบ control บนโจทย์ที่ยังไม่มีใครเห็น ที่จับบนเครื่องนี้ก่อน session (seed ใหม่ ไม่รวมทุก id ที่เคยเห็น)
+- **MathBackend บน VM เป็น Python reference** (การเบี่ยงจากกฎข้อ 2 ของ CLAUDE.md บันทึกไว้): loader ของ CUDAMathBackend เป็น Windows เท่านั้น
+  (`tools/igc/mathbackend/cuda_backend.py`, `mipmath.dll`) ไม่มีอะไรใน `scripts/colab/` ตั้ง `MIP_EXPR_DEVICE=cuda` ทุก Colab session ที่ผ่านมาจึง
+  คำนวณด้วย Python เช่นกัน; ค่าเหมือนกันทุก byte (Python คือ reference ที่ CUDA ต้องตรง) Linux build อยู่ใน backlog
+- **รับ `-cram 0 --prio 2` เข้า config ที่ล็อก** (การตัดสินของผู้พัฒนาที่ AGENTS.md เปิดไว้) launcher ของ Colab ทุกตัวใช้อยู่แล้ว ความเร็วที่วัดจึงเทียบกันได้
+- **จำนวน seed และการ์ด: วัด ไม่คาดเดา** ("ลอง smoke เทียบกับ L4 ตรงๆเลย ไม่ต้องคาดเดา"): ก่อน session หลัก งานจริงชุดเดียวกัน (tir4b arm ผ่าน mux
+  แถว seed GGUF flag และกฎ `-c` เดียวกัน ต่างแค่ CUDA arch และ `np`) รันบน L4 และ A100 ที่จำนวนคำตอบพร้อมกันที่ทั้งสองรับได้ และที่ค่าสูงสุดที่แต่ละการ์ด
+  รับได้; token ที่สร้างจากตัวนับของ server, CU ต่อล้าน token จากอัตรา `colab usage` ของแต่ละการ์ด จำนวน seed และการ์ดของ session หลักตามผลนี้
 
 ## 0. หลังการตรวจรอบที่สอง (คืน 2026-11-26): หมวดนี้แทนที่ขั้น router และ gate ด้านล่าง
 
