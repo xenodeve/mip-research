@@ -103,10 +103,20 @@ class SecondEvaluator(unittest.TestCase):
                 r = rollout('What is 2*3 + 4?')
             self.assertIsNone(r.finish, verdict)
             self.assertEqual([e['kind'] for e in r.events], ['two evaluators refused'])
-        # a surd: since 2026-11-26 the second evaluator reads surds exactly, and agrees: answered at once
+        # a surd is the untrusted form `fixed surd or power` (the third review of 2026-11-26): the trust gate refuses route (a),
+        # the refusal recorded, and the model thinks
         r = rollout('Simplify sqrt(12) + sqrt(3).')
+        self.assertIsNone(r.finish)
+        self.assertEqual([e['kind'] for e in r.events], ['trust gate refused'])
+        # behind the gate, unchanged: since 2026-11-26 the second evaluator reads surds exactly, and agrees: with the gate patched
+        # to allow, answered at once
+        with mock.patch('tools.igc.trust_gate.act_allowed', return_value=(True, 'patched for the test')):
+            r = rollout('Simplify sqrt(12) + sqrt(3).')
         self.assertEqual((r.finish, boxed(r)), ('stop', '3\\sqrt{3}'))
         r = rollout('Simplify sqrt[3]{2} + 1.')   # a root outside the square-root field: not read, so the model thinks
+        self.assertIsNone(r.finish)
+        with mock.patch('tools.igc.trust_gate.act_allowed', return_value=(True, 'patched for the test')):
+            r = rollout('Simplify sqrt[3]{2} + 1.')   # and not because of the gate alone: with it allowing, still not answered
         self.assertIsNone(r.finish)
 
     def _close(self, r, value, text):

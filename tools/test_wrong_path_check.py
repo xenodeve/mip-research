@@ -89,9 +89,19 @@ class Check(unittest.TestCase):
         self.assertEqual(st.detectors[0].reader_counts['declined: the same false value again after an act'], 1)
 
     def test_a_false_decomposition_line(self):
+        line = 'We look.\nThen $604023 = 21 \\times 86289$.\n'
+        # the line form `closed line decomposition` is untrusted (the third review of 2026-11-26): no step back, the refusal counted
         r = rollout(question='What is 604023/70?', closed_equation=True, wrong_path='check')
         st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
-        f = push(st, 'We look.\nThen $604023 = 21 \\times 86289$.\n')[0]
+        self.assertFalse([f for f in push(st, line) if 'wrong path' in str((f.detail or {}).get('steer', ''))])
+        self.assertEqual(sum(d.reader_counts.get('declined: the trust gate (wrong path on a line)', 0)
+                             for d in st.detectors if hasattr(d, 'reader_counts')), 1)
+        # the mechanism behind the gate, unchanged: with the gate patched to allow, the line is stepped back on with its check
+        from unittest import mock
+        with mock.patch('tools.igc.trust_gate.act_allowed', return_value=(True, 'patched for the test')):
+            r = rollout(question='What is 604023/70?', closed_equation=True, wrong_path='check')
+            st = Stream(LINES, CLOSE, readers(r, closed=True), decode=TOK.decode)
+            f = push(st, line)[0]
         self.assertEqual(f.detail['steer'][:2], ('$21 \\times 86289 = 1812069$', 'wrong path (check)'))
 
     def test_sentence_is_the_old_reason(self):

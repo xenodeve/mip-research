@@ -93,8 +93,11 @@ class Polynomial(unittest.TestCase):
                 coeffs = [int(c) for c in sp.Poly(p, x).all_coeffs()]
                 q = f'Find all solutions to ${poly_tex(coeffs)} = 0$. Enter all the solutions, separated by commas.'
                 gold = sorted(int(r) for r in sp.solve(p, x))
-                v = cc.check(q, ', '.join(map(str, gold)))
+                # the form's own certificate (gate=False: the reading logic of `all / roots`, unchanged); the trust gate keeps
+                # `all / roots` untrusted (H1, round 3), so with the gate the same candidate is never certified
+                v = cc.check(q, ', '.join(map(str, gold)), gate=False)
                 self.assertEqual((v.status, v.unique), ('true', True), (q, v))
+                self.assertFalse(cc.check(q, ', '.join(map(str, gold))).unique, (q, 'untrusted form certified'))
                 part = cc.check(q, ', '.join(map(str, gold[:-1])))
                 self.assertEqual((part.status, part.unique), ('true', False), (q, part))   # true, never certified complete
                 wrong = max(gold) + 1
@@ -104,12 +107,14 @@ class Polynomial(unittest.TestCase):
 
     def test_a_double_root_counts_once(self):
         q = 'Find all solutions to $x^3 - 5x^2 + 8x - 4 = 0$.'   # (x-1)(x-2)^2
-        self.assertEqual(cc.check(q, '1, 2').unique, True)
+        self.assertEqual(cc.check(q, '1, 2', gate=False).unique, True)   # the form's own certificate
+        self.assertFalse(cc.check(q, '1, 2').unique)                       # `all / roots` is untrusted: the gate refuses
 
     def test_roots_of_an_expression(self):
         q = 'Find the roots of $(x - 3)^3 + (x -7)^3 = (2x - 10)^3.$'
-        v = cc.check(q, '3, 5, 7')
+        v = cc.check(q, '3, 5, 7', gate=False)   # the form's own certificate
         self.assertEqual((v.status, v.unique), ('true', True))
+        self.assertEqual((cc.check(q, '3, 5, 7').status, cc.check(q, '3, 5, 7').unique), ('true', False))   # untrusted: gated
         self.assertEqual(cc.check(q, '3, 5, 6').status, 'false')
 
     def test_a_degree_two_equation_and_one_value_asked_is_not_unique(self):
@@ -148,13 +153,22 @@ class Identity(unittest.TestCase):
             q = f'Simplify $\\frac{{({a}r^{p})({b}r^{s})}}{{{c}r^{t}}}$.'
             gold = sp.simplify(a * r ** p * b * r ** s / (c * r ** t))
             coeff, power = sp.Rational(a * b, c), p + s - t
-            g = (tex(Fraction(int(coeff.p), int(coeff.q))) if coeff != 1 else '') + (f'r^{{{power}}}' if power else '')
+            # the canonical spelling (round 3, H6b: `r^{1}` and a unit coefficient `1r` are not the simplified form, refused)
+            rp = lambda k: 'r' if k == 1 else f'r^{{{k}}}'   # noqa: E731
+            g = (tex(Fraction(int(coeff.p), int(coeff.q))) if coeff != 1 else '') + (rp(power) if power else '')
             g = g or '1'
+            raw = (tex(Fraction(int(coeff.p), int(coeff.q))) if coeff != 1 else '') + (f'r^{{{power}}}' if power else '')
+            raw = raw or '1'
             if power < 0:
-                g = f'\\frac{{{coeff.p}}}{{{coeff.q}r^{{{-power}}}}}'
+                g = f'\\frac{{{coeff.p}}}{{{"" if coeff.q == 1 else coeff.q}{rp(-power)}}}'
+                raw = f'\\frac{{{coeff.p}}}{{{coeff.q}r^{{{-power}}}}}'
             self.assertEqual(sp.simplify(gold - coeff * r ** power), 0)   # the oracle confirms the candidate built is the gold
-            v = cc.check(q, g)
+            v = cc.check(q, g, gate=False)   # the form's own certificate (identity simplify is untrusted: H6b)
             self.assertEqual((v.status, v.unique), ('true', True), (q, g, gold, v))
+            self.assertFalse(cc.check(q, g).unique, (q, g, 'untrusted form certified through the gate'))
+            if raw != g:   # the old, non-canonical spelling (`3r^{1}`, `\frac{1}{1r^{2}}`): equal in value, never certified
+                n = cc.check(q, raw, gate=False)
+                self.assertEqual((n.status, n.unique), ('true', False), (q, raw, n))
             w = cc.check(q, g + ' + 1')
             self.assertEqual(w.status, 'false', (q, g, w))
 

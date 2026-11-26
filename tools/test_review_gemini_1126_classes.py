@@ -46,6 +46,20 @@ def certified(q, cand):
     return v.status == 'true' and v.unique
 
 
+def certified_own(q, cand):
+    """The form's own certificate (cc.check gate=False: the semantics before the trust gate of the third review of 2026-11-26), for
+    the reach of an untrusted form's reading logic; the tests that use it also assert that `certified` (the gate on) is False."""
+    v = cc.check(q, cand, gate=False)
+    return v.status == 'true' and v.unique
+
+
+def route_a_ungated(question):
+    """route_a with the trust gate patched to allow: the reach of the readers behind the gate, for an untrusted form."""
+    from unittest import mock
+    with mock.patch('tools.igc.trust_gate.act_allowed', return_value=(True, 'patched for the test')):
+        return route_a(question)
+
+
 class G1Factorial(unittest.TestCase):
     """A `!` in the question's expression: a factorial inside it, and at its end a factorial or the sentence's mark. Route (a) writes
     nothing, or the value with every factorial taken (math.factorial, the oracle)."""
@@ -61,7 +75,9 @@ class G1Factorial(unittest.TestCase):
             for q, val in ((f'{rnd.choice(HEADS)} {a} {op} {b}!{rnd.choice(("", "?", ".", "!", "!?"))}', val),
                            (f'{rnd.choice(HEADS)} {b}! {op} {a}{rnd.choice(("?", "."))}', rev),
                            (f'{rnd.choice(HEADS)} ${a} {op} {b}!${rnd.choice(("", "?", "."))}', val)):
-                got = route_a(q)
+                # a `!` is the untrusted form `fixed surd or power` (the third review of 2026-11-26): the gate writes nothing
+                self.assertIsNone(route_a(q), q)
+                got = route_a_ungated(q)   # the reading behind the gate, unchanged
                 if got is not None:
                     written += 1
                     with self.subTest(q):
@@ -142,13 +158,18 @@ class G4AskedForm(unittest.TestCase):
             fac = f'(x {"-" if r1 > 0 else "+"} {abs(r1)})(x {"-" if r2 > 0 else "+"} {abs(r2)})'
             exp = sp.latex(sp.expand((x - r1) * (x - r2)))
             with self.subTest(fac=fac):
-                self.assertFalse(certified(f'Expand ${fac}$.', fac))      # the input again
-                self.assertTrue(certified(f'Expand ${fac}$.', exp))       # the asked form
-                self.assertFalse(certified(f'Factor ${exp}$.', exp))      # the input again
-                self.assertTrue(certified(f'Factor ${exp}$.', fac))       # the asked form
-                self.assertFalse(certified(f'Factor ${exp}$.', f'{fac} + 0'))
-                q = f'Simplify $\\frac{{{exp}}}{{x {"-" if r1 > 0 else "+"} {abs(r1)}}} + x$.'
-                self.assertFalse(certified(q, f'\\frac{{{exp}}}{{x {"-" if r1 > 0 else "+"} {abs(r1)}}} + x'))
+                # the identity forms are untrusted (H6b, round 3): the reading logic is checked on the form's own certificate,
+                # and the gate certifies nothing
+                for cert in (certified, certified_own):
+                    self.assertFalse(cert(f'Expand ${fac}$.', fac))      # the input again
+                    self.assertFalse(cert(f'Factor ${exp}$.', exp))      # the input again
+                    self.assertFalse(cert(f'Factor ${exp}$.', f'{fac} + 0'))
+                    q = f'Simplify $\\frac{{{exp}}}{{x {"-" if r1 > 0 else "+"} {abs(r1)}}} + x$.'
+                    self.assertFalse(cert(q, f'\\frac{{{exp}}}{{x {"-" if r1 > 0 else "+"} {abs(r1)}}} + x'))
+                self.assertTrue(certified_own(f'Expand ${fac}$.', exp))       # the asked form
+                self.assertTrue(certified_own(f'Factor ${exp}$.', fac))       # the asked form
+                self.assertFalse(certified(f'Expand ${fac}$.', exp))          # untrusted: the gate refuses
+                self.assertFalse(certified(f'Factor ${exp}$.', fac))
 
 
 @unittest.skipIf(sp is None, 'sympy is the oracle')
@@ -167,12 +188,14 @@ class G5VectorsNotAffine(unittest.TestCase):
             t = sp.symbols('t')
             self.assertEqual(len(sp.solve(t * (t - k), t)), 2)   # the oracle: two solutions
             with self.subTest(q):
-                self.assertFalse(certified(q, col(0, 0)))
-                self.assertFalse(certified(q, col(k, 0)))
+                for cert in (certified, certified_own):   # refused by the form's own logic, not only by the gate
+                    self.assertFalse(cert(q, col(0, 0)))
+                    self.assertFalse(cert(q, col(k, 0)))
             c1, c2 = rnd.randint(-5, 5), rnd.randint(-5, 5)
             q2 = (f'Let $\\mathbf{{a}} = {col(1, 0)}$ and $\\mathbf{{b}} = {col(0, 1)}$. Find the vector $\\mathbf{{v}}$ such that '
                   f'$\\mathbf{{v}} \\cdot \\mathbf{{a}} = {c1}$ and $\\mathbf{{v}} \\cdot \\mathbf{{b}} = {c2}$.')
-            self.assertTrue(certified(q2, col(c1, c2)), q2)
+            self.assertTrue(certified_own(q2, col(c1, c2)), q2)   # the form's own certificate (vectors are untrusted: H2)
+            self.assertFalse(certified(q2, col(c1, c2)), q2)      # the gate refuses
 
 
 class G6MixedNumberSpacing(unittest.TestCase):

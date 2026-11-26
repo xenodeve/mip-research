@@ -1417,9 +1417,24 @@ class ExactAnswer(unittest.TestCase):
     def acts(self, r):
         return [e for e in r.events if e['kind'] == 'exact answer']
 
+    def refused(self, r, box):
+        """The trust gate (the third review of 2026-11-26) refused the write: no act, the model's box kept, the refusal recorded."""
+        self.assertEqual(self.acts(r), [], box)
+        self.assertTrue(any(e['kind'] == 'trust gate refused' and e['by'] == 'exact answer' for e in r.events), r.events)
+        self.assertIn('\\boxed{' + box + '}', r.text())
+
+    # A DeepMind verbal head (`Divide a by b.`) is the untrusted form `route (a) verbal` (H11, round 3): --exact-answer writes nothing
+    # for it. The same computation written in grammar A (`What is a/b?`, the trusted form `fixed arithmetic`) is written as before.
+    @staticmethod
+    def trusted(question):
+        import re
+        m = re.fullmatch(r'Divide (-?\d+) by (\d+)\.', question)
+        return f'What is {m.group(1)}/{m.group(2)}?'
+
     def test_a_rounded_decimal_of_the_questions_value_is_boxed_exact(self):
         # 1395#0: `-73388/36903 \approx -1.9886`, then `I will provide the decimal value rounded to 4 decimal places`, \boxed{-1.9886}
-        r = self.answered(self.arm('Divide -73388 by 36903.', '-73388/36903'), '-1.9886')
+        self.refused(self.answered(self.arm('Divide -73388 by 36903.', '-73388/36903'), '-1.9886'), '-1.9886')   # verbal: untrusted
+        r = self.answered(self.arm('What is -73388/36903?', '-73388/36903'), '-1.9886')   # the same computation in grammar A
         self.assertTrue(r.text().endswith('So the result is $\\boxed{-73388/36903}$.<|im_end|>'), r.text()[-80:])
         self.assertEqual(r.finish, 'stop')
         act, = self.acts(r)
@@ -1435,7 +1450,8 @@ class ExactAnswer(unittest.TestCase):
                  ('Divide 11294 by 2475526.', '5647/1237763', '0.00456226'),        # the model's own digits drift (5070#1)
                  ('Divide 11294 by 2475526.', '5647/1237763', '0.004562376')]       # 5070#0
         for question, gold, box in cases:
-            r = self.answered(self.arm(question, gold), box)
+            self.refused(self.answered(self.arm(question, gold), box), box)   # the verbal head: untrusted, nothing written
+            r = self.answered(self.arm(self.trusted(question), gold), box)    # the same computation in grammar A
             self.assertEqual(len(self.acts(r)), 1, (question, box))
             self.assertIn('\\boxed{' + gold + '}', r.text())
 
@@ -1443,11 +1459,12 @@ class ExactAnswer(unittest.TestCase):
         # widened after round 9's reading: when the question is the computation, its value is the answer (the developer). 1505#0: the
         # model took the precedence of `(-25)/X*1/(-4)` wrongly and boxed -12.375 for -198; a lost sign or another value is rewritten too
         for box in ('-1.5', '1.9886', '-3', '-1.97', '2', '-1.95', '-1.9875', 'undefined'):
-            r = self.answered(self.arm('Divide -73388 by 36903.', '-73388/36903'), box)
+            self.refused(self.answered(self.arm('Divide -73388 by 36903.', '-73388/36903'), box), box)   # verbal: untrusted
+            r = self.answered(self.arm('What is -73388/36903?', '-73388/36903'), box)   # the same computation in grammar A
             act, = self.acts(r)
             self.assertEqual((act['held'], act['copied']), ('other value', box))
             self.assertIn('\\boxed{-73388/36903}', r.text())
-        r = self.answered(self.arm('Divide -73388 by 36903.', '-73388/36903'), '-1.9886')
+        r = self.answered(self.arm('What is -73388/36903?', '-73388/36903'), '-1.9886')
         self.assertEqual(self.acts(r)[0]['held'], 'shortening')
 
     def test_the_value_already_exact_is_left_alone(self):
@@ -1460,7 +1477,8 @@ class ExactAnswer(unittest.TestCase):
 
     def test_an_integer_value_is_rewritten_too(self):
         # 9977#0 boxed 70468 for -70468 after the old cue; 1505#0 boxed -12.375 for the integer -198
-        r = self.answered(self.arm('Divide -418157112 by 5934.', '-70468'), '70468')
+        self.refused(self.answered(self.arm('Divide -418157112 by 5934.', '-70468'), '70468'), '70468')   # verbal: untrusted
+        r = self.answered(self.arm('What is -418157112/5934?', '-70468'), '70468')   # the same computation in grammar A
         act, = self.acts(r)
         self.assertEqual((act['held'], act['value']), ('other value', '-70468'))
         r = self.answered(self.arm('What is (18/4)/(11/(-264)*6)*1/((-25)/((-3025)/(-44))*1/(-4))?', '-198'), '-12.375')
@@ -1488,7 +1506,12 @@ class ExactAnswer(unittest.TestCase):
         # `sqrt(...)` was not read and nothing was written), agrees, and the box gets the exact value
         q = 'Simplify (6*(-3*(3 + (sqrt(108) + sqrt(108) + -2*sqrt(108) + sqrt(108))*-5 + 4) + 5))**2.'
         gold = '-103680*sqrt(3) + 884016'
-        r = self.answered(self.arm(q, gold), '2633616 - 103680\\sqrt{3}')
+        # a surd is the untrusted form `fixed surd or power` (H5 H6a, round 3): the trust gate refuses the write, the box is kept
+        self.refused(self.answered(self.arm(q, gold), '2633616 - 103680\\sqrt{3}'), '2633616 - 103680\\sqrt{3}')
+        # the mechanism behind the gate, unchanged: with the gate patched to allow, the second evaluator reads the surd and agrees
+        from unittest import mock
+        with mock.patch('tools.igc.trust_gate.act_allowed', return_value=(True, 'patched for the test')):
+            r = self.answered(self.arm(q, gold), '2633616 - 103680\\sqrt{3}')
         act, = self.acts(r)
         self.assertEqual(act['value'], '884016 - 103680\\sqrt{3}')
         self.assertEqual([e for e in r.events if e['kind'] == 'two evaluators refused'], [])
@@ -1510,7 +1533,15 @@ class ExactAnswer(unittest.TestCase):
     def test_the_answer_close_cue_carries_the_exact_value(self):
         # 2783#0: the cue cut `Let's provide the fraction` and the model wrote `{0}`; 5070#0: it wrote `{0.004562376}`. With the question's
         # value known the cue ends with it, and the answer ends there
+        # the verbal head (`Divide a by b.`, untrusted: H11): the trust gate refuses, the cue is as without a question's value
         r = self.arm('Divide -73388 by 36903.', '-73388/36903', answer_close=True)
+        r.take(TOK.encode('x</think>'))
+        r.take(TOK.encode('\n\nso ' + 'ab' * 600))
+        self.assertIsNone(r.finish)
+        self.assertTrue(r.text().endswith('The final answer is $\\boxed'), r.text()[-80:])
+        self.assertEqual(self.acts(r), [])
+        self.assertTrue(any(e['kind'] == 'trust gate refused' for e in r.events), r.events)
+        r = self.arm('What is -73388/36903?', '-73388/36903', answer_close=True)   # the same computation in grammar A
         r.take(TOK.encode('x</think>'))
         r.take(TOK.encode('\n\nso ' + 'ab' * 600))
         self.assertEqual(r.finish, 'stop')

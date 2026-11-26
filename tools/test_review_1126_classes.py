@@ -15,6 +15,15 @@ from tools.test_review_1126 import route_a
 N = 40   # cases per class: a fixed count, enough to cover each generator's branches several times
 
 
+def route_a_ungated(question):
+    """route_a with the trust gate (tools/igc/trust_gate.py, the third review of 2026-11-26) patched to allow: the reach of the
+    readers and evaluators behind the gate, for an untrusted form. The tests that use it also assert that route_a (the gate on)
+    writes nothing for that form."""
+    from unittest import mock
+    with mock.patch('tools.igc.trust_gate.act_allowed', return_value=(True, 'patched for the test')):
+        return route_a(question)
+
+
 def as_fraction(text):
     t = text.strip()
     if '/' in t:
@@ -76,15 +85,26 @@ class R3DecimalComma(unittest.TestCase):
                     self.assertIsNone(route_a(q), 'a comma that is not a group of three digits was read')
 
     def test_valid_groups_still_read_right(self):
+        # round 3 (H11): a verbal number with a comma is refused by both evaluators, groups of three included (the comma was
+        # stripped before the ambiguity check), so it is never written, even with the trust gate patched to allow; the same
+        # numbers written without the comma are still read right, in the trusted grammar A and (behind the gate) in words
         rnd = random.Random(31)
-        written = 0
+        written = written_words = 0
         for _ in range(N):
             n, k = rnd.randint(1000, 9_999_999), rnd.randint(2, 9)
-            got = route_a(f'What is {n:,} times {k}?')
+            self.assertIsNone(route_a(f'What is {n:,} times {k}?'))
+            self.assertIsNone(route_a_ungated(f'What is {n:,} times {k}?'), 'a verbal number with a comma was read (H11)')
+            got = route_a(f'What is {n}*{k}?')
             if got is not None:
                 written += 1
                 self.assertEqual(as_fraction(got), Fraction(n * k))
+            self.assertIsNone(route_a(f'What is {n} times {k}?'))   # the verbal form is untrusted: the gate refuses
+            got = route_a_ungated(f'What is {n} times {k}?')
+            if got is not None:
+                written_words += 1
+                self.assertEqual(as_fraction(got), Fraction(n * k))
         self.assertGreater(written, N // 2)
+        self.assertGreater(written_words, N // 2)
 
 
 class R5NoSharedMisreading(unittest.TestCase):
@@ -129,7 +149,11 @@ class R5Surds(unittest.TestCase):
             gold = (b + c) * sp.sqrt(a) + k
             for q in (f'Simplify sqrt({a * b * b}) + {c}*sqrt({a}) + {k}.', f'What is $\\sqrt{{{a * b * b}}} + {c}\\sqrt{{{a}}} + {k}$?'):
                 q = q.replace('+ -', '- ')
-                got = route_a(q)
+                # a surd is the untrusted form `fixed surd or power` (the third review of 2026-11-26): nothing is written
+                self.assertIsNone(route_a(q), q)
+                # the reading behind the gate, unchanged: with the gate patched to allow, every value written is the oracle's
+                got = route_a_ungated(q)
+                self.assertIsNone(route_a_ungated(q + '\nRound your answer to the nearest integer.'), q)
                 with self.subTest(q):
                     if got is not None:
                         written += 1
@@ -139,7 +163,8 @@ class R5Surds(unittest.TestCase):
                         self.assertEqual(sp.simplify(sp.sympify(text) - gold), 0, (q, got))
                     self.assertIsNone(route_a(q + '\nRound your answer to the nearest integer.'))
             self.assertIsNone(route_a(f'Simplify sqrt[3]{{{a}}} + {k}.'))
-        self.assertGreater(written, 0)   # surds are written now: the test checks values, not only refusals
+            self.assertIsNone(route_a_ungated(f'Simplify sqrt[3]{{{a}}} + {k}.'))
+        self.assertGreater(written, 0)   # surds are read behind the gate: the test checks values, not only refusals
 
 
 class R6OutsideTheDomain(unittest.TestCase):

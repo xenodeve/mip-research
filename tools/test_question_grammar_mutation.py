@@ -271,14 +271,18 @@ class Named(unittest.TestCase):
         fails = []
         for _ in range(QUESTIONS):
             q, val, pat, f = self.forms(rnd)
-            v = cc.check(q, str(val))
+            # the form's own certificate (gate=False): named operations are untrusted (H5, round 3), so the reading logic is
+            # tested behind the gate, and the gate itself must certify none of the originals
+            v = cc.check(q, str(val), gate=False)
+            if cc.check(q, str(val)).unique:
+                c['gated original certified'] += 1
             if not (v.status == 'true' and v.unique):
                 c['original not certified'] += 1
                 continue
             c['originals'] += 1
             for m in mutants(q, rnd):
                 c['mutants'] += 1
-                w = cc.check(m, str(val))
+                w = cc.check(m, str(val), gate=False)
                 if not (w.status == 'true' and w.unique):
                     c['refused or not certified'] += 1
                     continue
@@ -296,6 +300,7 @@ class Named(unittest.TestCase):
                     fails.append((m, val, want))
         print(f'\nnamed mutation counts: {dict(c)}')
         self.assertGreater(c['originals'], QUESTIONS // 2)
+        self.assertEqual(c['gated original certified'], 0, 'the trust gate certified an untrusted named operation')
         self.assertEqual(fails, [])
 
 
@@ -313,14 +318,18 @@ class Identity(unittest.TestCase):
             fac = f'(x + {r1})(x + {r2})'
             q = f'Expand ${fac}$.'
             cand = sp.latex(sp.expand((x + r1) * (x + r2)))
-            v = cc.check(q, cand)
+            # the form's own certificate (gate=False): identity expand is untrusted (H6b, round 3), so the reading logic is
+            # tested behind the gate, and the gate itself must certify none of the originals
+            v = cc.check(q, cand, gate=False)
+            if cc.check(q, cand).unique:
+                c['gated original certified'] += 1
             if not (v.status == 'true' and v.unique):
                 c['original not certified'] += 1
                 continue
             c['originals'] += 1
             for m in mutants(q, rnd):
                 c['mutants'] += 1
-                w = cc.check(m, cand)
+                w = cc.check(m, cand, gate=False)
                 if not (w.status == 'true' and w.unique):
                     c['refused or not certified'] += 1
                     continue
@@ -342,6 +351,7 @@ class Identity(unittest.TestCase):
                     fails.append((m, cand))
         print(f'\nidentity mutation counts: {dict(c)}')
         self.assertGreater(c['originals'], QUESTIONS // 2)
+        self.assertEqual(c['gated original certified'], 0, 'the trust gate certified an untrusted identity')
         self.assertEqual(fails, [])
 
 

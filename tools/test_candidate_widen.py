@@ -41,8 +41,9 @@ class Functions(unittest.TestCase):
             s, t, u = rnd.randint(1, 9), rnd.randint(1, 9), rnd.randint(-20, 20)
             q = f'Let $f(x) = x - {s}$ and $q(x) = bx + {t}$. If $f(q(1)) = {u}$, what is $b$?'
             gold = sp.solve(sp.Eq((b * 1 + t) - s, u), b)[0]
-            v = cc.check(q, tex(Fraction(int(gold.p), int(gold.q))))
+            v = cc.check(q, tex(Fraction(int(gold.p), int(gold.q))), gate=False)   # the form's own certificate
             self.assertEqual((v.status, v.unique), ('true', True), (q, v))
+            self.assertFalse(cc.check(q, tex(Fraction(int(gold.p), int(gold.q)))).unique, q)   # function substitution: untrusted
             self.assertEqual(cc.check(q, tex(Fraction(int(gold.p), int(gold.q)) + 1)).status, 'false', q)
 
 
@@ -94,8 +95,9 @@ class Named(unittest.TestCase):
             a, n, m = rnd.randint(2, 30), rnd.randint(1, 3000), rnd.randint(2, 97)
             q = f'What is the remainder when ${a}^{{{n}}}$ is divided by ${m}$?'
             gold = int(sp.Mod(sp.Integer(a) ** n, m))
-            v = cc.check(q, str(gold))
+            v = cc.check(q, str(gold), gate=False)   # the form's own certificate
             self.assertEqual((v.status, v.unique, v.route), ('true', True, 'named'), q)
+            self.assertFalse(cc.check(q, str(gold)).unique, q)   # named operations: untrusted (H5), the gate refuses
             self.assertEqual(cc.check(q, str((gold + 1) % m if m > 1 else 1)).status, 'false', q)
 
     def test_the_units_digit_and_the_digit_sum(self):
@@ -116,8 +118,9 @@ class Named(unittest.TestCase):
             a = rnd.randint(2, m - 1)
             gold = int(sp.mod_inverse(a, m))
             q = f'Find ${a}^{{-1}} \\pmod{{{m}}}$, as a residue modulo ${m}$.'
-            v = cc.check(q, str(gold))
+            v = cc.check(q, str(gold), gate=False)   # the form's own certificate
             self.assertEqual((v.status, v.unique), ('true', True), q)
+            self.assertFalse(cc.check(q, str(gold)).unique, q)   # named operations: untrusted (H5), the gate refuses
             self.assertEqual(cc.check(q, str(gold + m)).status, 'false', q)   # outside the range the question states
             self.assertEqual(cc.check(q, str((gold % (m - 1)) + 1 if (gold % (m - 1)) + 1 != gold else gold + 1)).status, 'false', q)
             q2 = f'Find the inverse of ${a}$ modulo ${m}$.'
@@ -164,8 +167,9 @@ class Vectors(unittest.TestCase):
             c, w = a.dot(v), a.cross(v)
             q = (f'If $\\mathbf{{a}} = {col(list(a))},$ then find the vector $\\mathbf{{v}}$ such that $\\mathbf{{a}} \\cdot '
                  f'\\mathbf{{v}} = {c}$ and $\\mathbf{{a}} \\times \\mathbf{{v}} = {col(list(w))}.$')
-            got = cc.check(q, col(list(v)))
+            got = cc.check(q, col(list(v)), gate=False)   # the form's own certificate
             self.assertEqual((got.status, got.unique), ('true', True), (q, got))
+            self.assertFalse(cc.check(q, col(list(v))).unique, q)   # vectors: untrusted (H2), the gate refuses
             bad = v + sp.Matrix([1, 0, 0])
             self.assertNotEqual((a.dot(bad), a.cross(bad)), (c, w))
             self.assertEqual(cc.check(q, col(list(bad))).status, 'false', q)
