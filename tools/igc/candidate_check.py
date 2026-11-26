@@ -1781,9 +1781,9 @@ _REPORTED = re.compile(r"(?i)\b(?:claims?|claimed|says|said|thinks|thought|accor
 
 
 # G8: the words that may stand before a stated answer: conclusion words and the words of `the (final) answer is`, list marks and bold
-_HEAD_OK = re.compile(r"(?i)[\s*#>:\-(),.\\\[]*(?:(?:so|thus|therefore|hence|then|and|finally|overall|in conclusion|in summary|"
+_HEAD_OK = re.compile(r"(?i)[$\s*#>:\-(),.\\\[]*(?:(?:so|thus|therefore|hence|then|and|finally|overall|in conclusion|in summary|"
                       r"which means|this means|that means|we get|this gives|which gives|giving|we have|the|final|answer|our|my)"
-                      r"[\s*#>:\-(),.]*)*")
+                      r"[$\s*#>:\-(),.]*)*")
 
 
 def _after_last_box(s):

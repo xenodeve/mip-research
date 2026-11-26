@@ -348,6 +348,12 @@ class SessionDriver:
         return False
 
     def run(self):
+        """The session (_run); exit 4 whatever happened before when the stop was never confirmed (G7)."""
+        self.stop_failed = False
+        rc = self._run()
+        return 4 if self.stop_failed else rc
+
+    def _run(self):
         bad = self.missing_uploads()
         if bad:
             self.log('REFUSED: local files to upload missing or empty, no VM opened: ' + ', '.join(bad))
@@ -394,7 +400,7 @@ class SessionDriver:
             self.balance_after = (after or {}).get('balance')
             self.log(self.summary())
             if not stopped:
-                rc = 4
+                self.stop_failed = True
                 self.log(f'STOP NOT CONFIRMED after {STOP_TRIES} tries: the VM may still be running and spending units. Run by hand now: '
                          f'colab stop -s {getattr(self.cli, "session", "<session>")} ; colab usage   (until assignments: 0)')
         return rc
