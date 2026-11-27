@@ -116,6 +116,24 @@ the plans of before are kept beside the new ones (`plan-6e2b941.json`, `plan-cor
   together). The card, `--inflight` and the budgets are the developer's call after the card smoke; `select_best.py` reads whatever
   pairs both arms finished.
 
+## 0b. The card smoke and the session's form (2026-11-27)
+
+**Measured** (4B NVFP4 W4A8 · llama.cpp+MIP; the same 12 arms through the mux on the pilot's 20 MATH rows, 2 samples, 12 min a level,
+`scripts/colab/card_smoke.sh`; generated tokens from the server's counter plus the slots in flight): Colab L4, 36 in flight: **163.7
+tok/s** (GPU 42 % busy, load 5.3 of 12 CPUs), 3.95 CU per million tokens at 2.33 CU/h; 72 in flight did not start (KV 20.7 GB; about
+17 KB a token). Colab A100-SXM4-40GB (sm_80, the same W4A8 kernels), 8.16 CU/h measured: 36 in flight 238.9 tok/s (GPU 33 %), 72 in
+flight 248.6 tok/s (GPU 25 %), 9.12 CU per million tokens; 144 did not start (KV 40.3 GB). **The rule fixed before (lower CU per
+token) chose the L4.** Neither card was busy: one VM is limited by MIP's host side and the channel's pause per answer (about 4.5 tok/s
+an answer at 36), not by the GPU, so the pause now costs a run's time (AGENTS.md: look again when it does; backlog). Three L4 tries
+before were lost to faults of the master agent's tools (stage0 replaced LD_LIBRARY_PATH; the sampler read /slots' list as an object)
+and to the PC's memory reaper killing the driver; drivers now run as a detached process.
+**The session's form** (developer: "open several sessions at once"): four L4 sessions at once, m1 the 19 MATH arms and fb, m2-m4
+the 13 bed 2 arms (C:/Users/top00/mip-work/l4-session3/mkplan_multi.py), two seeds each, every arm smoked first in its own session;
+then select_best.py on this machine on the pulled records, and m5 runs the final stage on the fresh rows. Colab's FAQ publishes no
+concurrency limit; Google AI Pro gives 200 CU a month; a notebook runs at most 12 hours in general (24 on Pro+), so each plan's cap
+stays under 10 hours. The gate passed on `45e4fec` (unit suite 1,772 OK, 97 skipped; 46 flag sets; every arm's flags checked against
+the stamp in a dry run).
+
 ## 0. After the second review (2026-11-26, night): this section supersedes the router stages and the gates below
 
 A second outside review (G1-G14) found blockers on `1323e69` in the readers that decide software may write or certify an answer, and
@@ -895,6 +913,20 @@ sm_80 คือคนละสภาพแวดล้อม และยัง�
   งบของแต่ละ arm คืองบของขั้นลบ 3 นาที
 - **ขนาด:** ที่ token ระดับกลางของแผน `pc` มีราว 13.3M token (ราว 2,460 นาทีที่ 90 tok/s): `pc` 480 นาทีจะตัดทุก arm ที่ส่วนหนึ่งของแถว
   การ์ด `--inflight` และงบเป็นการตัดสินของผู้พัฒนาหลัง card smoke; `select_best.py` อ่านคู่ที่ทั้งสอง arm ทำเสร็จ
+
+## 0b. การทดสอบเทียบการ์ดและรูปแบบของ session (2026-11-27)
+
+**วัดแล้ว** (4B NVFP4 W4A8 · llama.cpp+MIP; 12 arm เดียวกันผ่าน mux บน MATH 20 ข้อของ pilot 2 sample ระดับละ 12 นาที `scripts/colab/card_smoke.sh`;
+token จากตัวนับของ server บวก slot ที่กำลังทำงาน): Colab L4 36 คำตอบพร้อมกัน **163.7 tok/s** (GPU ใช้ 42% โหลด 5.3 จาก 12 CPU) 3.95 CU ต่อล้าน token ที่
+2.33 CU/ชม.; 72 ไม่ start (KV 20.7 GB ราว 17 KB ต่อ token) Colab A100-SXM4-40GB (sm_80 kernel W4A8 ชุดเดียวกัน) 8.16 CU/ชม. วัดจริง: 36 ได้ 238.9 tok/s
+(GPU 33%) 72 ได้ 248.6 tok/s (GPU 25%) 9.12 CU ต่อล้าน token; 144 ไม่ start (KV 40.3 GB) **กฎที่ตั้งไว้ก่อน (CU ต่อ token ต่ำกว่า) เลือก L4** การ์ดทั้งสอง
+ไม่เต็ม: VM หนึ่งถูกจำกัดด้วยงานฝั่ง host ของ MIP และการหยุดของ channel ต่อคำตอบ (ราว 4.5 tok/s ต่อคำตอบที่ 36) ไม่ใช่ GPU การหยุดจึงกินเวลาของการรันแล้ว
+(AGENTS.md: กลับมาดูเมื่อเป็นเช่นนั้น; backlog) L4 สามรอบก่อนหน้าเสียไปกับความผิดของเครื่องมือของ master agent (stage0 เขียนทับ LD_LIBRARY_PATH; sampler
+อ่าน list ของ /slots เป็น object) และ memory reaper ของ PC ที่หยุด driver; driver รันเป็น process แยกแล้ว
+**รูปแบบของ session** (ผู้พัฒนา: "เปิดหลาย session เลย"): L4 สี่ session พร้อมกัน m1 MATH 19 arm และ fb, m2-m4 arm ของ bed 2 13 ตัว
+(C:/Users/top00/mip-work/l4-session3/mkplan_multi.py) สอง seed ทุก arm smoke ก่อนใน session ของตัวเอง; แล้ว select_best.py บนเครื่องนี้จาก record ที่ดึงมา
+และ m5 รันขั้นสุดท้ายบนโจทย์ใหม่ FAQ ของ Colab ไม่เผยจำนวน session พร้อมกัน; Google AI Pro ให้ 200 CU ต่อเดือน; notebook รันได้ไม่เกิน 12 ชม. โดยทั่วไป
+(24 บน Pro+) เพดานของแต่ละ plan จึงไม่เกิน 10 ชม. gate ผ่านบน `45e4fec` (unit suite 1,772 OK ข้าม 97; 46 flag set; flag ของทุก arm ตรวจกับ stamp ใน dry run)
 
 ## 0. หลังการตรวจรอบที่สอง (คืน 2026-11-26): หมวดนี้แทนที่ขั้น router และ gate ด้านล่าง
 
