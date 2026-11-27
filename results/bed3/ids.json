@@ -21,6 +21,8 @@
    ],
    "stack_answers": 4,
    "stack_miss": 1,
+   "near_answers": 0,
+   "near_miss": 0,
    "stack_tokens": 39139,
    "control": {
     "src": "round 9 control (partial list)",
@@ -48,6 +50,8 @@
    ],
    "stack_answers": 18,
    "stack_miss": 4,
+   "near_answers": 6,
+   "near_miss": 1,
    "stack_tokens": 31610,
    "control": {
     "src": "round 9 control (partial list)",
@@ -76,6 +80,8 @@
    ],
    "stack_answers": 10,
    "stack_miss": 8,
+   "near_answers": 6,
+   "near_miss": 4,
    "stack_tokens": 12729,
    "control": {
     "src": "round 9 control (partial list)",
@@ -103,6 +109,8 @@
    ],
    "stack_answers": 4,
    "stack_miss": 3,
+   "near_answers": 0,
+   "near_miss": 0,
    "stack_tokens": 22243,
    "control": {
     "src": "round 9 control (partial list)",
@@ -127,6 +135,8 @@
    ],
    "stack_answers": 6,
    "stack_miss": 2,
+   "near_answers": 6,
+   "near_miss": 2,
    "stack_tokens": 14564,
    "control": null,
    "text_from": "records"
@@ -148,6 +158,8 @@
    ],
    "stack_answers": 5,
    "stack_miss": 3,
+   "near_answers": 5,
+   "near_miss": 3,
    "stack_tokens": 11058,
    "control": null,
    "text_from": "records"
@@ -164,6 +176,8 @@
    ],
    "stack_answers": 2,
    "stack_miss": 1,
+   "near_answers": 2,
+   "near_miss": 1,
    "stack_tokens": 10475,
    "control": null,
    "text_from": "records"
@@ -185,6 +199,8 @@
    ],
    "stack_answers": 6,
    "stack_miss": 3,
+   "near_answers": 6,
+   "near_miss": 3,
    "stack_tokens": 11209,
    "control": null,
    "text_from": "records"
@@ -208,6 +224,8 @@
    ],
    "stack_answers": 4,
    "stack_miss": 2,
+   "near_answers": 0,
+   "near_miss": 0,
    "stack_tokens": 12310,
    "control": {
     "src": "round 9 control (partial list)",
@@ -233,6 +251,8 @@
    ],
    "stack_answers": 4,
    "stack_miss": 1,
+   "near_answers": 0,
+   "near_miss": 0,
    "stack_tokens": 8419,
    "control": {
     "src": "round 9 control (partial list)",
@@ -256,6 +276,8 @@
    ],
    "stack_answers": 6,
    "stack_miss": 1,
+   "near_answers": 6,
+   "near_miss": 1,
    "stack_tokens": 14258,
    "control": null,
    "text_from": "records"
@@ -276,6 +298,8 @@
    ],
    "stack_answers": 4,
    "stack_miss": 1,
+   "near_answers": 0,
+   "near_miss": 0,
    "stack_tokens": 22666,
    "control": {
     "src": "round 9 control (partial list)",
@@ -298,6 +322,8 @@
    ],
    "stack_answers": 14,
    "stack_miss": 2,
+   "near_answers": 6,
+   "near_miss": 1,
    "stack_tokens": 28997,
    "control": {
     "src": "round 9 control (partial list)",
@@ -320,6 +346,8 @@
    ],
    "stack_answers": 4,
    "stack_miss": 2,
+   "near_answers": 0,
+   "near_miss": 0,
    "stack_tokens": 7254,
    "control": {
     "src": "round 9 control (partial list)",
@@ -342,6 +370,8 @@
    ],
    "stack_answers": 4,
    "stack_miss": 1,
+   "near_answers": 0,
+   "near_miss": 0,
    "stack_tokens": 12922,
    "control": {
     "src": "round 9 control (partial list)",
@@ -360,6 +390,8 @@
    "cls": [],
    "stack_answers": 0,
    "stack_miss": 0,
+   "near_answers": 0,
+   "near_miss": 0,
    "stack_tokens": null,
    "control": {
     "src": "round 9 control (partial list)",
@@ -378,6 +410,8 @@
    "cls": [],
    "stack_answers": 0,
    "stack_miss": 0,
+   "near_answers": 0,
+   "near_miss": 0,
    "stack_tokens": null,
    "control": {
     "src": "round 9 control (partial list)",
@@ -396,6 +430,8 @@
    "cls": [],
    "stack_answers": 0,
    "stack_miss": 0,
+   "near_answers": 0,
+   "near_miss": 0,
    "stack_tokens": null,
    "control": {
     "src": "round 9 control (partial list)",
@@ -414,6 +450,8 @@
    "cls": [],
    "stack_answers": 0,
    "stack_miss": 0,
+   "near_answers": 0,
+   "near_miss": 0,
    "stack_tokens": null,
    "control": {
     "src": "round 9 control (partial list)",
@@ -432,6 +470,8 @@
    "cls": [],
    "stack_answers": 0,
    "stack_miss": 0,
+   "near_answers": 0,
+   "near_miss": 0,
    "stack_tokens": null,
    "control": {
     "src": "round 9 control (partial list)",
@@ -450,6 +490,8 @@
    "cls": [],
    "stack_answers": 0,
    "stack_miss": 0,
+   "near_answers": 0,
+   "near_miss": 0,
    "stack_tokens": null,
    "control": {
     "src": "round 9 control (partial list)",
@@ -468,6 +510,8 @@
    "cls": [],
    "stack_answers": 8,
    "stack_miss": 0,
+   "near_answers": 0,
+   "near_miss": 0,
    "stack_tokens": 18220,
    "control": {
     "src": "round 9 control (partial list)",
@@ -486,6 +530,8 @@
    "cls": [],
    "stack_answers": 0,
    "stack_miss": 0,
+   "near_answers": 0,
+   "near_miss": 0,
    "stack_tokens": null,
    "control": {
     "src": "s3m1 control",

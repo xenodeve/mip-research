@@ -44,6 +44,7 @@ L4 = '4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4'
 SUFFIX = '\n\nGive the final answer as a single number in \\boxed{} at the end.'   # frozen_rows.SUFFIX, round 9's numeric modules
 DM_B, MATH_B = 12, 6           # part B sizes, fixed before the draw (plan, "Part B")
 SEED_B = 'bed3-B-1128'
+NEAR = ('frozen10', 'p24', 'l4-')   # the Colab L4 CH runs, closest to BEST_STACK (letter count, rewind 2, question line)
 L4_TOKS, L4_CU_PER_MTOK, PER_ANSWER_TOKS = 163.7, 3.95, 4.5   # session-3 plan 0b: L4 at 36 in flight; about 4.5 tok/s an answer
 
 
@@ -230,6 +231,8 @@ def main(argv=None):
             ids.append(dict(id=q, family=family(q), level=level(q), part=part, fixed=fixed(t), reach=reach,
                             cls=sorted(c for c in cls_q.get(q, ()) if c),
                             stack_answers=s['answers'] if s else 0, stack_miss=s['miss'] if s else 0,
+                            near_answers=sum(v for k, v in s['runs'].items() if k.startswith(NEAR)) if s else 0,
+                            near_miss=sum(v for k, v in s['miss_runs'].items() if k.startswith(NEAR)) if s else 0,
                             stack_tokens=round(sum(s['toks']) / len(s['toks'])) if s else None,
                             control=group[q] if part == 'A2' else ctrl_miss.get(q), text_from=t.get('how', 'records')))
     # part B: right in every answer on record, no close, not in A; seeded, fixed sizes
@@ -246,6 +249,8 @@ def main(argv=None):
             quota[f] += 1
     rnd = random.Random(SEED_B)
     pick_b = []
+    print('part B quota (DeepMind, largest remainder; ties in dict order: frozen10 family counts, sorted stable):', dict(quota),
+          'candidates', {f: len(v) for f, v in b_dm.items()})
     for f in sorted(quota):
         cand = sorted(b_dm.get(f, []))
         pick_b += rnd.sample(cand, min(quota[f], len(cand)))
@@ -312,25 +317,57 @@ def main(argv=None):
     print('\nsign test, one-sided p < 0.05 and a lead >= 2 (select_best.py): discordant n -> wins needed')
     power = {n: min_wins(n) for n in range(5, 41)}
     print('  ' + ', '.join(f'{n}:{k}' for n, (k, _) in power.items() if n in (5, 6, 8, 10, 12, 15, 16, 20, 25, 30, 40)))
-    # expected discordant pairs on A1 per mechanism (the plan's power section): a pair is (question, seed); the stack misses with the
-    # question's share on record p (smoothed (m + 1) / (n + 2)); the arm fixes a share f of the stack's misses and is otherwise the stack.
-    print('\nexpected discordant pairs on A1, per mechanism, at 2 and 4 seeds: wins / losses (f = share of the stack misses fixed)')
+    # A1 by where the miss happened: the near-current stack (Colab L4 CH runs: frozen10, p24, the L4 smokes, which carry
+    # --letter-count, --answer-rewind 2, --question-line like BEST_STACK) or only the older token-channel arms (PC layer; no letter
+    # count, no rewind, no question line).
+    print('\nA1 by where the stack missed: id near-current misses/answers, token-channel misses/answers')
+    for q in a1_ids:
+        x = by_id[q]
+        print(f"  {q:26s} near {x['near_miss']}/{x['near_answers']}  token-channel {x['stack_miss'] - x['near_miss']}/"
+              f"{x['stack_answers'] - x['near_answers']}")
+
+    def p_of(x):
+        """The stack's miss share on a question, smoothed (m + 1) / (n + 2): from the near-current runs where it ran there, else all."""
+        if x['near_answers']:
+            return (x['near_miss'] + 1) / (x['near_answers'] + 2)
+        return (x['stack_miss'] + 1) / (x['stack_answers'] + 2)
+
+    need_cache = {}
+
+    def p_pass(ps, f, seeds, reps=20000, rnd=random.Random('bed3-power')):
+        """The chance select_best.py's rule passes: each (question, seed) pair draws the stack's miss (p) and the arm's miss (p (1 - f)),
+        independently; a win is stack wrong and arm right, a loss the other way."""
+        ok = 0
+        for _ in range(reps):
+            w = l = 0
+            for p in ps:
+                for _s in range(seeds):
+                    sm, am = rnd.random() < p, rnd.random() < p * (1 - f)
+                    w += sm and not am
+                    l += am and not sm
+            n = w + l
+            if n >= 5:
+                if n not in need_cache:
+                    need_cache[n] = min_wins(n)[0]
+                ok += w >= need_cache[n]
+        return ok / reps
+    print('\nchance to pass on A1 (simulated, 20,000 runs; f = share of the stack misses the point fixes; p from the near-current runs)')
     for name, qs, _ in mech[1:8]:
-        if not qs:
+        if len(qs) < 2:
             continue
-        for f in (0.3, 0.5, 0.8):
-            row = []
-            for seeds in (2, 4):
-                w = l = 0.0
-                for q in qs:
-                    x = by_id[q]
-                    p = (x['stack_miss'] + 1) / (x['stack_answers'] + 2)
-                    w += seeds * p * (1 - p * (1 - f))
-                    l += seeds * (1 - p) * p * (1 - f)
-                n = round(w + l)
-                need = power.get(n, (None,))[0] if n >= 5 else None
-                row.append(f'{seeds} seeds {w:.1f}/{l:.1f} (n {n}, wins needed {need})')
-            print(f'  {name} f={f}: ' + '; '.join(row))
+        ps = [p_of(by_id[q]) for q in qs]
+        print(f'  {name} ({len(qs)} q): ' + '; '.join(f'f={f}: 2 seeds {p_pass(ps, f, 2, 5000):.2f}, 4 seeds {p_pass(ps, f, 4, 5000):.2f}'
+                                                     for f in (0.3, 0.5, 0.8)))
+    near_ps = sorted(p_of(by_id[q]) for q in a1_ids if by_id[q]['near_answers'])
+    print('\nclaim slice: selected questions needed for an 80 % chance to pass, 2 seeds, p drawn from A1 near-current shares', near_ps)
+    rq = random.Random('bed3-claim')
+    for f in (0.3, 0.5, 0.8):
+        need = None
+        for nq in range(10, 101, 5):
+            if p_pass([rq.choice(near_ps) for _ in range(nq)], f, 2, 2000) >= 0.8:
+                need = nq
+                break
+        print(f'  f={f}: {need} questions')
     # cost: tokens per answer from the records (the stack's mean on the question, else its family's mean in frozen10), the same for
     # every arm (an assumption: control stuck answers end at the stuck check, longer; closes add tokens); arms per part as the plan
     fam_tok = defaultdict(list)
