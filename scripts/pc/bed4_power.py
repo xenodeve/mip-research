@@ -84,6 +84,47 @@ def rows_needed(p, f, seeds, target=0.8, top=400):
     return hi
 
 
+def p_pass_rows(ps, f, seeds):
+    """The chance to pass on rows whose baseline miss shares differ (ps), computed exactly: a dynamic program over the (wins, losses)
+    of the rows x seeds pairs, then the rule on every (wins, losses) with at least 5 discordant pairs."""
+    dist = {(0, 0): 1.0}
+    for p in ps:
+        pw, pl = p * (1 - p * (1 - f)), p * (1 - f) * (1 - p)
+        for _ in range(seeds):
+            nxt = {}
+            for (w, l), pr in dist.items():
+                for key, q in (((w + 1, l), pw), ((w, l + 1), pl), ((w, l), 1 - pw - pl)):
+                    if q > 0:
+                        nxt[key] = nxt.get(key, 0.0) + pr * q
+            dist = nxt
+    return sum(pr for (w, l), pr in dist.items() if w + l >= 5 and w >= need(w + l))
+
+
+def smoothed(m, n):
+    """The baseline's miss share on a question, (m + 1) / (n + 2) (bed 3's p_of)."""
+    return (m + 1) / (n + 2)
+
+
+# Each arm's own A rows (results/bed4/ids.json) with the baseline's misses on record (near-current Colab L4 stack runs where the
+# question ran there, else the PC layer's token-channel runs: bed 3 section 2 and mip-work/bed3/pool.json; round 9's control, whose
+# per-question counts are not on this machine, at 2 of 2 samples missed: the selection was "missed", so (2 + 1) / (2 + 2)) and the
+# fix rate f from section 7 of the plan (on record, or assumed 0.5).
+STACK_P = {'dm_div_big-2783': (1, 6), 'dm_div_big-4138': (4, 6), 'dm_div_big-535': (2, 6), 'dm_div_big-565': (3, 5),
+           'dm_div_big-9520': (3, 6), 'dm_mul_div_longer-8068': (1, 6), 'dm_simplify_surd-9937': (1, 6), 'dm_div_big-5070': (3, 4),
+           'dm_div_big-9991': (2, 4), 'dm_simplify_surd-3480': (1, 4), 'dm_swr_p_sequence-3480': (2, 4), 'dm_swr_p_sequence-9951': (1, 4)}
+ARMS = {
+    'stack vs control (18 rows, f 0.75 on record)': ([smoothed(2, 2)] * 17 + [smoothed(1, 2)], 0.75, (2, 4)),
+    'bx-route vs control (7 rows, route (a) right on all: f 1.0 by the audit)': ([smoothed(2, 2)] * 7, 1.0, (2, 4)),
+    'st-closing-line (8 rows, f 0.6 on record)': ([smoothed(*STACK_P[q]) for q in ('dm_div_big-2783', 'dm_div_big-4138', 'dm_div_big-5070',
+                                                   'dm_div_big-535', 'dm_div_big-565', 'dm_div_big-9520', 'dm_div_big-9991',
+                                                   'dm_mul_div_longer-8068')], 0.6, (2, 4)),
+    'st-suppress-wrong (6 rows, f 0.5 assumed)': ([smoothed(*STACK_P[q]) for q in ('dm_div_big-2783', 'dm_div_big-4138', 'dm_div_big-535',
+                                                   'dm_div_big-565', 'dm_div_big-9991', 'dm_mul_div_longer-8068')], 0.5, (2, 4)),
+    'st-relation-put (6 rows, f 0.5 assumed)': ([smoothed(*STACK_P[q]) for q in ('dm_div_big-2783', 'dm_div_big-4138', 'dm_div_big-565',
+                                                 'dm_div_big-9520', 'dm_simplify_surd-3480', 'dm_simplify_surd-9937')], 0.5, (2, 4)),
+}
+
+
 def main():
     print('discordant pairs needed (wins of n): ' + ', '.join(f'{need(n)} of {n}' for n in (5, 6, 8, 10, 12, 15, 20, 25, 30, 40)))
     print('rows needed for an 80 % chance to pass (p: the baseline\'s miss share on the rows; f: the arm\'s fix rate; >400: more than 400):')
@@ -91,6 +132,9 @@ def main():
         for p in (0.3, 0.5, 0.7, 0.9):
             print(f'  seeds {seeds}, p {p}: ' + '; '.join(f'f={f}: {rows_needed(p, f, seeds) or ">400"}'
                                                        for f in (0.07, 0.3, 0.5, 0.6, 0.75)))
+    print('each arm on its own A rows (chance to pass, exact):')
+    for name, (ps, f, seeds) in ARMS.items():
+        print(f'  {name}: mean p {sum(ps) / len(ps):.2f}; ' + '; '.join(f'{s} seeds {p_pass_rows(ps, f, s):.2f}' for s in seeds))
 
 
 if __name__ == '__main__':
