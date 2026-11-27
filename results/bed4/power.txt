@@ -1,4 +1,4 @@
-# python -I scripts/pc/bed4_power.py (2026-11-27)
+# python -I scripts/pc/bed4_power.py (2026-11-28: with the audit's alternatives)
 discordant pairs needed (wins of n): 5 of 5, 6 of 6, 7 of 8, 9 of 10, 10 of 12, 12 of 15, 15 of 20, 18 of 25, 20 of 30, 26 of 40
 rows needed for an 80 % chance to pass (p: the baseline's miss share on the rows; f: the arm's fix rate; >400: more than 400):
   seeds 2, p 0.3: f=0.07: >400; f=0.3: 156; f=0.5: 53; f=0.6: 36; f=0.75: 22
@@ -9,9 +9,21 @@ rows needed for an 80 % chance to pass (p: the baseline's miss share on the rows
   seeds 4, p 0.5: f=0.07: >400; f=0.3: 37; f=0.5: 14; f=0.6: 10; f=0.75: 6
   seeds 4, p 0.7: f=0.07: 292; f=0.3: 19; f=0.5: 8; f=0.6: 6; f=0.75: 4
   seeds 4, p 0.9: f=0.07: 97; f=0.3: 9; f=0.5: 5; f=0.6: 4; f=0.75: 3
-each arm on its own A rows (chance to pass, exact):
+each arm on its own A rows (chance to pass, exact; p keeps the miss that selected the row: an upper side, see below):
   stack vs control (18 rows, f 0.75 on record): mean p 0.74; 2 seeds 1.00; 4 seeds 1.00
   bx-route vs control (7 rows, route (a) right on all: f 1.0 by the audit): mean p 0.75; 2 seeds 1.00; 4 seeds 1.00
   st-closing-line (8 rows, f 0.6 on record): mean p 0.47; 2 seeds 0.35; 4 seeds 0.72
   st-suppress-wrong (6 rows, f 0.5 assumed): mean p 0.43; 2 seeds 0.14; 4 seeds 0.36
   st-relation-put (6 rows, f 0.5 assumed): mean p 0.42; 2 seeds 0.13; 4 seeds 0.35
+the alternatives of the audit of 2026-11-28 (no regression to the mean; control's 0.75 replaced; the stack's own misses):
+  stack vs control, 18 rows, control pool.json, smoothed (s + 1) / 4, the stack's recorded rates: 2 seeds 0.96; 4 seeds 1.00
+  stack vs control, 18 rows, control pool.json, leave-one-out, the stack's recorded rates: 2 seeds 0.79; 4 seeds 0.98
+  stack vs control, 18 rows, control at 0.75, the stack's recorded rates: 2 seeds 0.99; 4 seeds 1.00
+  stack vs control, 18 rows, control at 0.5, the stack's recorded rates: 2 seeds 0.58; 4 seeds 0.88
+  stack vs control, 18 rows, control at 0.35, the stack's recorded rates: 2 seeds 0.15; 4 seeds 0.29
+  st-closing-line, 8 rows, leave-one-out p (mean 0.38), 4 seeds: f 0.6 0.59; f 0.45 0.36; f 0.3 0.19; f 0.15 0.08
+  st-suppress-wrong, 6 rows, leave-one-out p (mean 0.34), 4 seeds: f 0.5 0.26; f 0.3 0.11
+  st-relation-put, 6 rows, leave-one-out p (mean 0.33), 4 seeds: f 0.5 0.25; f 0.3 0.11
+  bx-route vs control, 7 rows, control leave-one-out (mean 0.48), f 1.0: 2 seeds 0.89; 4 seeds 1.00
+  Option B minimum yield (p 0.48 stuck-based, f 0.75): 7 questions at 4 seeds, 13 at 2 seeds
+the pass rule counts (row, seed) pairs: at 4 seeds a pass can rest on 2 questions of one family.

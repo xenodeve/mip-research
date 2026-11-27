@@ -22,9 +22,9 @@ st-factor-fact: W acted 1/31 answers, 1/15 q {'dm_div_big': 1}; values {'n/a': 1
 st-glued-equals: W acted 0/16 answers, 0/10 q {}; values {}; before the first false line (+32 tok) 0 q []; T13 class of acted {} | R acted 0/8 answers, 0/7 q; values {}
    W acted q: 
    R acted q: 
-st-loop-trim: W acted 2/31 answers, 1/15 q {'dm_swr_p_sequence': 1}; values {'n/a': 2}; before the first false line (+32 tok) 0 q []; T13 class of acted {2: 2} | R acted 0/45 answers, 0/27 q; values {}
-   W acted q: dm_swr_p_sequence-3480
-   R acted q: 
+st-loop-trim: W acted 22/31 answers, 12/15 q {'dm_div_big': 7, 'dm_simplify_surd': 2, 'dm_mul_div_longer': 1, 'dm_swr_p_sequence': 1, 'dm_mixed_longer': 1}; values {'n/a': 22}; before the first false line (+32 tok) 0 q []; T13 class of acted {3: 1, 4: 3, None: 5, 5: 9, 2: 4} | R acted 24/45 answers, 18/27 q; values {'n/a': 24}   [2026-11-28: the fixed tir4b; the first count, W 2/31 answers 1/15 q, R 0, missed trims before a channel quote]
+   W acted q: dm_div_big-2783, dm_div_big-4138, dm_div_big-5070, dm_div_big-535, dm_div_big-565, dm_div_big-9520, dm_div_big-9991, dm_mixed_longer-9951, dm_mul_div_longer-8068, dm_simplify_surd-3480, dm_simplify_surd-9937, dm_swr_p_sequence-3480
+   R acted q: dm_div_big-245, dm_div_big-2783, dm_div_big-5070, dm_div_big-535, dm_div_big-5398, dm_div_big-7616, dm_div_big-8575, dm_div_big-9520, dm_mixed_longer-243, dm_mixed_longer-2628, dm_mixed_longer-5377, dm_mixed_longer-8538, dm_mixed_longer-9951, dm_mul_div_longer-244, dm_mul_div_longer-2638, dm_mul_div_longer-7944, dm_mul_div_longer-8068, dm_simplify_surd-9937
 st-relation-put: W acted 12/31 answers, 7/15 q {'dm_div_big': 4, 'dm_simplify_surd': 2, 'dm_mixed_longer': 1}; values {'right': 85}; before the first false line (+32 tok) 4 q ['dm_div_big-2783', 'dm_div_big-565', 'dm_div_big-9520', 'dm_mixed_longer-9951']; T13 class of acted {4: 3, None: 3, 5: 5, 2: 1} | R acted 22/45 answers, 16/27 q; values {'right': 142}
    W acted q: dm_div_big-2783, dm_div_big-4138, dm_div_big-565, dm_div_big-9520, dm_mixed_longer-9951, dm_simplify_surd-3480, dm_simplify_surd-9937
    R acted q: dm_div_big-535, dm_div_big-7616, dm_div_big-8575, dm_div_big-9520, dm_mixed_longer-2628, dm_mixed_longer-5377, dm_mixed_longer-7914, dm_mixed_longer-8538, dm_mixed_longer-9951, dm_mul_div_longer-244, dm_mul_div_longer-2638, dm_mul_div_longer-8068, dm_mul_div_longer-8572, dm_simplify_surd-3381, dm_simplify_surd-3480, dm_simplify_surd-9937

@@ -433,7 +433,8 @@
     "math500-l1": 1,
     "math500-l2": 1
    },
-   "missing_text": []
+   "missing_text": [],
+   "note": "2026-11-28: its A row came from the first count, a recording bug (a trim before a question quote under --channel left no record). Fixed, it trims on 22 W answers / 12 q and 24 R answers / 18 q (results/bed4/reach.json): it has no A rows of its own; trade-off only, and the 24 trimmed right answers are read before it runs (plan section 11)."
   },
   "st-relation-put": {
    "A": [
