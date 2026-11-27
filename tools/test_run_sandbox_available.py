@@ -4,6 +4,7 @@ import os
 import shlex
 import shutil
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -14,7 +15,8 @@ SCRIPT = Path(__file__).resolve().parents[1] / 'scripts' / 'colab' / 'run_sandbo
 BASH = shutil.which('bash')
 ARMS = ('control', 'tool', 'fence', 'convention', 'convsys', 'forced', 'open')
 BED2 = ('bx-control', 'bx-vcc', 'bx-wp-check', 'bx-wp-sentence', 'bx-conv')   # bed 2's arms (CHANNEL=1 only)
-RECORD_ONLY = ['--channel', '--channel-port', '8095', '--stream-detect', '--unified-detect', '--loop-onset', '--sandbox-gate']
+RECORD_ONLY = ['--channel', '--channel-port', '8095', '--stream-detect', '--unified-detect', '--loop-onset', '--sandbox-gate',
+               '--exact-score']   # smoke_l4.PILOT_RECORD_ONLY's order (the stamp's sets), the service port beside --channel
 OWN = {'control': [], 'tool': ['--sandbox-available', 'tool'], 'fence': ['--execute', '--sandbox-available', 'fence'],
        'convention': ['--write-convention', 'think'], 'convsys': ['--write-convention', 'system'],
        'forced': ['--execute', '--force-after', '512'],
@@ -25,7 +27,9 @@ OWN = {'control': [], 'tool': ['--sandbox-available', 'tool'], 'fence': ['--exec
 
 
 def dry(**env):
-    e = dict(os.environ, DRY_RUN='1', **env)
+    e = dict(os.environ, DRY_RUN='1', PY=sys.executable)
+    e.pop('FINAL_FLAGS', None)
+    e.update(env)
     out = subprocess.run([BASH, str(SCRIPT)], env=e, capture_output=True, text=True, timeout=60)
     return out
 
@@ -60,7 +64,7 @@ class Script(unittest.TestCase):
             for arm, argv in cmds.items():
                 with self.subTest(channel=channel, arm=arm):
                     self.assertEqual(argv[0], 'run')
-                    want = (RECORD_ONLY if channel == '1' else []) + OWN[arm]
+                    want = (RECORD_ONLY if channel == '1' else ['--exact-score']) + OWN[arm]
                     self.assertEqual(argv[len(argv) - len(want):], want)
                     a = self.parsed(argv)
                     self.assertEqual(bool(a['channel']), channel == '1')
@@ -98,7 +102,7 @@ class Script(unittest.TestCase):
         spec = importlib.util.spec_from_file_location('smoke_l4_t', SCRIPT.with_name('smoke_l4.py'))
         smoke = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(smoke)
-        harness = {'--model', '--server', '--rows', '--out', '--samples', '--seed', '--live', '--ids', '--channel-port'}
+        harness = {'--model', '--server', '--rows', '--out', '--samples', '--seed', '--live', '--ids', '--channel-port', '--channel-tag'}
         cmds = commands(dry(CHANNEL='1', ARMS=' '.join(a for a, _ in smoke.PILOT_ARMS + smoke.BED2_ARMS)).stdout)
         whole = dict(smoke.PILOT_NOT_ON_PC)
         names = [n for n, _ in smoke.pilot_flag_sets()]
@@ -121,7 +125,8 @@ class Script(unittest.TestCase):
                 k += 1
             self.assertEqual(sorted(kept), sorted(flags), name)
         self.assertEqual({a for a, _ in smoke.PILOT_ARMS} | {a for a, _ in smoke.PILOT_NOT_ON_PC},
-                         {'control', 'tool', 'fence', 'convention', 'convsys', 'open', 'best', 'best-route'})
+                         {'control', 'tool', 'fence', 'convention', 'convsys', 'open', 'open-cr', 'best', 'best-route', 'stack'}
+                         | {f'st-{n}' for n, _ in smoke.SINGLE_FLAGS})
 
     def test_best_is_the_stack_and_each_points_best_variant(self):
         """p5 (the developer's test plan, 2026-11-26): the stack (smoke_l4.STACK, its --channel --stream-detect from the record-only
@@ -213,6 +218,175 @@ class Script(unittest.TestCase):
     def test_unknown_arm_refused(self):
         r = dry(ARMS='control hinted')
         self.assertEqual(r.returncode, 3)
+
+
+def load_smoke():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('smoke_l4_every', SCRIPT.with_name('smoke_l4.py'))
+    smoke = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(smoke)
+    return smoke
+
+
+def load_colab(name):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(f'{name}_t', SCRIPT.with_name(f'{name}.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def parsed_args(argv):
+    import argparse
+    seen = {}
+    with mock.patch.object(tir4b, 'run', side_effect=lambda a: seen.update(vars(a))):
+        tir4b.main(argv)
+    return argparse.Namespace(**seen)
+
+
+@unittest.skipUnless(BASH, 'no bash')
+class EveryArm(unittest.TestCase):
+    """2026-11-27: every arm of session 3, its flags from one source (smoke_l4.arm_table), each through tir4b's refusals, and the
+    per-arm stamp check (scripts/colab/arm_stamp.py) refusing and accepting."""
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        import tempfile
+        cls.smoke = load_smoke()
+        cls.stamp_mod = load_colab('arm_stamp')
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.final = Path(cls.tmp.name) / 'final.json'
+        # the largest combination select_best.py can choose (every point's adoptable variant with the most software in it)
+        cls.final.write_text(json.dumps(dict(flags=load_colab('select_best').largest_combination())), encoding='utf-8')
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def table(self):
+        return self.smoke.arm_table(dict(FINAL_FLAGS=str(self.final)))
+
+    def session_arms(self):
+        return [a for a in self.table() if a not in dict(self.smoke.NOT_RUN)]
+
+    def test_the_launcher_map_is_smoke_l4s_table(self):
+        """Every arm's dry-run command, less the harness's own flags, is the record-only set + the table's flags, in that order."""
+        table = self.table()
+        r = dry(CHANNEL='1', CONCURRENT='1', LIVE_EACH='1', ARMS=' '.join(self.session_arms()), FINAL_FLAGS=str(self.final))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        cmds = commands(r.stdout)
+        self.assertEqual(set(cmds), set(self.session_arms()))
+        for arm, argv in cmds.items():
+            with self.subTest(arm=arm):
+                got = self.stamp_mod.arm_flags(['python3', 'tools/igc/tir4b.py'] + argv)
+                self.assertEqual(got, shlex.split(self.smoke.PILOT_RECORD_ONLY) + table[arm])
+        self.assertEqual(dry(CHANNEL='1', ARMS='final').returncode, 3)   # no FINAL_FLAGS: refused, not run with no flags
+
+    def test_every_arm_passes_tir4b_refusals(self):
+        r = dry(CHANNEL='1', CONCURRENT='1', LIVE_EACH='1', ARMS=' '.join(self.session_arms()), FINAL_FLAGS=str(self.final))
+        for arm, argv in commands(r.stdout).items():
+            with self.subTest(arm=arm):
+                ns = parsed_args(argv)
+                tir4b.write_convention(ns)
+                tir4b.sandbox_available(ns)
+                tir4b.flag_checks(ns)
+                self.assertTrue(ns.channel and ns.exact_score and ns.ids)
+                self.assertEqual(ns.max_tokens, 0)
+
+    def test_new_arms_flags(self):
+        t, stack = self.table(), shlex.split(self.smoke.BEST_STACK)
+        self.assertEqual(t['stack'], stack)
+        self.assertEqual(t['bx-stack'], stack)
+        self.assertEqual(t['st-closing-line'], stack + ['--closing-line'])
+        self.assertIn('--loop-close', stack)   # --closing-line needs it
+        self.assertEqual(t['st-two-eval'], stack + ['--two-evaluators', 'strict'])
+        self.assertEqual(t['open-cr'], ['--execute', '--sandbox-open', 'force', '--close-repeat', '2'])
+        self.assertEqual(t['bx-best'], stack + ['--write-convention', 'think', '--verified-candidate-close', '--wrong-path', 'check'])
+        self.assertEqual(t['bx-best-route'], t['bx-best'] + ['--system-route'])
+        self.assertEqual(t['bx-stack-all'], stack + [w for _, f in self.smoke.SINGLE_FLAGS for w in f.split()])
+        self.assertEqual((t['bx-wp-silent'], t['bx-wp-fact'], t['bx-route'], t['bx-vclose']),
+                         (['--wrong-path', 'silent'], ['--wrong-path', 'fact'], ['--system-route'], ['--verified-close']))
+        self.assertEqual(t['final-control'], [])
+        self.assertNotIn('--execute', t['bx-best'] + t['bx-stack-all'])   # bed 2 runs no model code
+        for arm in t:   # every model-code arm is VM only
+            if '--execute' in t[arm] or '--sandbox-available' in t[arm]:
+                self.assertTrue(arm in self.smoke.VM_ONLY or arm in self.smoke.FINAL_ARMS or arm in dict(self.smoke.NOT_RUN), arm)
+
+    def test_gate_sets_are_not_duplicated(self):
+        names = [n for n, _ in self.smoke.pilot_flag_sets()]
+        flags = [tuple(f) for _, f in self.smoke.pilot_flag_sets()]
+        self.assertEqual(len(set(flags)), len(flags), names)
+        for arm in ('stack', 'best', 'best-route') + tuple(f'st-{n}' for n, _ in self.smoke.SINGLE_FLAGS):
+            self.assertIn(f'pilot-{arm}', names)
+        for arm in ('bx-wp-silent', 'bx-wp-fact', 'bx-route', 'bx-vclose', 'bx-stack-all'):
+            self.assertIn(f'bed2-{arm}', names)
+        for arm in ('bx-control', 'bx-stack', 'bx-best', 'bx-best-route'):   # the same flags as a pilot set
+            self.assertNotIn(f'bed2-{arm}', names)
+
+    # ---- the per-arm stamp check --------------------------------------------------------------------------------------------
+    def make_repo(self, drop=(), dirty=False, skipped=()):
+        import tempfile
+        from tools.igc import preflight_stamp
+        d = Path(tempfile.mkdtemp(dir=self.tmp.name))
+        (d / 'BUNDLE_COMMIT').write_text('c0ffee\n', encoding='utf-8')
+        commit = preflight_stamp.commit_of(d)
+        base = shlex.split(self.smoke.STACK)
+        sets = [('base', base)] + [(n, f) for n, f in self.smoke.pilot_flag_sets() if n not in drop]
+        preflight_stamp.write(preflight_stamp.stamp_path(d), commit, base, list(skipped), dirty=dirty, flag_sets=sets)
+        return d
+
+    def stamped(self, repo, arms, **env):
+        return dry(CHANNEL='1', CONCURRENT='1', LIVE_EACH='1', ARMS=arms, STAMP_CHECK='1', REPO=str(repo), **env)
+
+    def test_stamp_accepts_every_session_arm(self):
+        repo = self.make_repo()
+        r = self.stamped(repo, ' '.join(self.session_arms()), FINAL_FLAGS=str(self.final))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.count('stamp ok:'), len(self.session_arms()))
+        self.assertIn('PC part stamped', r.stdout)
+
+    def test_stamp_refuses_an_unstamped_arm(self):
+        repo = self.make_repo(drop=('pilot-st-loop-trim',))
+        r = self.stamped(repo, 'control st-loop-trim')
+        self.assertEqual(r.returncode, 5, r.stdout + r.stderr)
+        self.assertIn('st-loop-trim', r.stderr)
+        self.assertNotIn('tir4b st-loop-trim:', r.stdout)   # nothing printed or started after a refusal
+
+    def test_stamp_refuses_a_vm_arm_whose_pc_part_is_not_stamped(self):
+        repo = self.make_repo(drop=('pilot-best',))
+        self.assertEqual(self.stamped(repo, 'best').returncode, 5)
+        self.assertEqual(self.stamped(repo, 'open-cr fence tool open').returncode, 0)   # their PC part is control's
+
+    def test_stamp_refuses_a_dirty_or_skipped_stamp(self):
+        self.assertEqual(self.stamped(self.make_repo(dirty=True), 'control').returncode, 5)
+        self.assertEqual(self.stamped(self.make_repo(skipped=('b1 shim harness',)), 'control').returncode, 5)
+        self.assertEqual(self.stamped(self.make_repo(dirty=True), 'final', FINAL_FLAGS=str(self.final)).returncode, 5)
+
+    def test_stamp_final_needs_every_flag_stamped(self):
+        import json
+        repo = self.make_repo()
+        bad = Path(self.tmp.name) / 'final-bad.json'
+        bad.write_text(json.dumps(dict(flags=shlex.split(self.smoke.BEST_STACK) + ['--loop-block'])), encoding='utf-8')
+        r = self.stamped(repo, 'final', FINAL_FLAGS=str(bad))
+        self.assertEqual(r.returncode, 5)
+        self.assertIn('--loop-block', r.stderr)
+        bad.write_text(json.dumps(dict(flags=['--answer-rewind', '3'])), encoding='utf-8')   # a value no stamped set holds
+        self.assertEqual(self.stamped(repo, 'bx-final', FINAL_FLAGS=str(bad)).returncode, 5)
+        self.assertEqual(self.stamped(repo, 'final bx-final final-control bx-final-control', FINAL_FLAGS=str(self.final)).returncode, 0)
+
+    def test_no_stamp_check_override_warns(self):
+        repo = self.make_repo(drop=('pilot-control',))
+        r = self.stamped(repo, 'control', NO_STAMP_CHECK='1')
+        self.assertEqual(r.returncode, 0)
+        self.assertIn('WITHOUT the per-arm stamp check', r.stderr)
+        self.assertEqual(self.stamped(repo, 'control').returncode, 5)
+
+    def test_arm_flags_strips_only_the_harness(self):
+        cmd = ['python3', '-u', 'tools/igc/tir4b.py', 'run', '--model', 'm', '--server', 's', '--rows', 'r', '--out', 'o', '--samples', '2',
+               '--seed', '1', '--live', '1', '--ids', '--channel', '--channel-port', '8096', '--channel-tag', 'x', '--answer-rewind', '2']
+        self.assertEqual(self.stamp_mod.arm_flags(cmd), ['--channel', '--answer-rewind', '2'])
+        self.assertEqual(self.stamp_mod.units(['--a', '--b', '2', '--c', 'x', 'y']), [('--a',), ('--b', '2'), ('--c', 'x', 'y')])
 
 
 if __name__ == '__main__':

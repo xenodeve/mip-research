@@ -21,7 +21,15 @@
 #                variants together against control, since points can interact): the 2026-11-25 stack (smoke_l4.STACK; its
 #                --channel --stream-detect are the record-only set's) + --write-convention think + --execute --sandbox-available
 #                fence + --verified-candidate-close + --wrong-path check; it needs CHANNEL=1 (model code: VM only)
-#   best-route   best + --system-route: run only if outside review round 5 finds no blocker (the plan's condition)
+#   best-route   best + --system-route (the developer, 2026-11-27: arms in which software writes the answer run like any other; T21
+#                waived for session 3)
+#   stack        the stack alone (smoke_l4.BEST_STACK): the reference of the st-* arms and of best's stack (2026-11-27)
+#   st-<name>    the stack + one gated flag (smoke_l4.SINGLE_FLAGS): st-stream-act --stream-act, st-glued-equals --glued-equals,
+#                st-closing-line --closing-line, st-two-eval --two-evaluators strict, st-relation-put --relation-put, st-suppress-wrong
+#                --suppress-wrong, st-factor-fact --factor-fact, st-loop-trim --loop-trim, st-verified-close --verified-close
+#   open-cr      open + --close-repeat 2 (smoke_l4.CLOSE_REPEAT_N: the second run of the same program closes the thinking; model code)
+#   final        the final stage's combination: the flags of FINAL_FLAGS (scripts/colab/select_best.py's JSON); final-control the
+#                record-only set on the same (fresh) rows
 # Bed 2's arms (master plan T24; ROWS_BED2, 40 DeepMind rows: 20 linear_1d, 20 fixed arithmetic; record-only channel + the arm's own):
 #   bx-control     nothing more: the model alone, as `control`
 #   bx-vcc         --verified-candidate-close: a candidate the exact check verifies whole (trust gate: 'fixed arithmetic' or
@@ -30,6 +38,11 @@
 #                  side's values steered, the model concludes
 #   bx-wp-sentence --wrong-path sentence: the fact and a fixed sentence (a labelled comparison arm, the last time: no hints, T26)
 #   bx-conv        --write-convention think --verified-candidate-close --wrong-path check
+#   bx-wp-silent / bx-wp-fact   --wrong-path silent / fact (each value alone, 2026-11-27)
+#   bx-route       --system-route; bx-vclose --verified-close; bx-stack the stack; bx-best the stack + --write-convention think
+#                  --verified-candidate-close --wrong-path check (no fence: bed 2 runs no model code); bx-best-route bx-best +
+#                  --system-route; bx-stack-all the stack + every st-* flag together; bx-final / bx-final-control as final's
+# The map is smoke_l4.py's (arm_table(), read once with `smoke_l4.py --arm-table`), the integration gate's source too.
 # Every arm adds --exact-score (scoring only) and --ids. MODE=pilot (ROWS_PILOT, 1 seed) or MODE=main (ROWS_MAIN, SAMPLES seeds).
 #
 # CHANNEL=0 (default): every arm at once on one stock server, INFLIGHT shared among them; no channel.
@@ -66,6 +79,10 @@ SLOTS="${SLOTS:-/content/sp_out/slots.json}"    # the speed probe's choice (stag
 LIVE_EACH="${LIVE_EACH:-}"                      # CONCURRENT=1: this many in flight per arm, instead of the slot rule (the smoke)
 ARM_BUDGET_MIN="${ARM_BUDGET_MIN:-}"            # CONCURRENT=1: each arm's budget in minutes (empty: none)
 GRACE_S="${GRACE_S:-60}"
+FINAL_FLAGS="${FINAL_FLAGS:-}"                  # `final` / `bx-final`: select_best.py's JSON (its `flags`)
+STAMP_CHECK="${STAMP_CHECK:-}"                  # the per-arm stamp check: on unless DRY_RUN=1 (STAMP_CHECK=1 runs it in a dry run too)
+NO_STAMP_CHECK="${NO_STAMP_CHECK:-0}"           # 1: start without it, with a warning (as smoke_l4.py --no-preflight)
+PREFLIGHT_STAMP="${PREFLIGHT_STAMP:-}"          # the stamp's path (default REPO/out/preflight-stamp.json)
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PY="${PY:-python3}"
 if [ "$MODE" = "pilot" ]; then
@@ -76,37 +93,29 @@ fi
 if [ "$CHANNEL" = 1 ]; then SRV="${SRV:-$WORK/bin-mip/llama-server}"; else SRV="${SRV:-$WORK/bin/llama-server}"; fi
 GGUF="${GGUF:-$WORK/qwen35-4b-nvfp4-axion.gguf}"
 TOK="${TOK:-$WORK/q4b-hf}"
-RECORD_ONLY=(--channel --channel-port "$CHPORT" --stream-detect --unified-detect --loop-onset --sandbox-gate)
-# the 2026-11-25 stack (scripts/colab/smoke_l4.py STACK) less --channel --stream-detect, which RECORD_ONLY holds; the arms `best` and
-# `best-route` carry it (tools/test_run_sandbox_available.py checks it against smoke_l4.STACK)
-STACK=(--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close
-       --answer-close --early-cycle --shape-cap 1024 --cover-cap 32768
-       --think-only --question-quote --approx-put --answer-rewind 2 --letter-count --question-line --long-value
-       --closed-equation --algorithm-track --repetend --steer-needed)
-BEST=(--write-convention think --verified-candidate-close --wrong-path check --execute --sandbox-available fence)
+RECORD_ONLY=(--channel --channel-port "$CHPORT" --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score)
+# The arm -> flags map has ONE source, scripts/colab/smoke_l4.py (arm_table(): PILOT_ARMS, PILOT_NOT_ON_PC, BED2_ARMS, the final stage's
+# arms and NOT_RUN), which the integration gate also turns into its stamped flag sets (2026-11-27: the two could drift while each kept
+# its own list). `final` and `bx-final` read their flags from FINAL_FLAGS (scripts/colab/select_best.py's JSON).
+declare -A ARM_OWN
+TABLE_OUT="$(FINAL_FLAGS="$FINAL_FLAGS" "$PY" "$HERE/smoke_l4.py" --arm-table)" || { echo "the arm table failed (smoke_l4.py --arm-table)" >&2; exit 3; }
+TABLE_OUT="${TABLE_OUT//$'\r'/}"
+while read -r name rest; do [ -n "$name" ] && ARM_OWN[$name]="$rest"; done <<< "$TABLE_OUT"
 
 arm_flags() {   # the arm's own flags, one per line (read into an array, so no flag is split or globbed)
-  case "$1" in
-    control)    ;;
-    tool)       printf '%s\n' --sandbox-available tool ;;
-    fence)      printf '%s\n' --execute --sandbox-available fence ;;
-    convention) printf '%s\n' --write-convention think ;;
-    convsys)    printf '%s\n' --write-convention system ;;
-    forced)     printf '%s\n' --execute --force-after 512 ;;
-    open)       printf '%s\n' --execute --sandbox-open force ;;
-    best)       printf '%s\n' "${STACK[@]}" "${BEST[@]}" ;;
-    best-route) printf '%s\n' "${STACK[@]}" "${BEST[@]}" --system-route ;;
-    bx-control) ;;
-    bx-vcc)     printf '%s\n' --verified-candidate-close ;;
-    bx-wp-check) printf '%s\n' --wrong-path check ;;
-    bx-wp-sentence) printf '%s\n' --wrong-path sentence ;;
-    bx-conv)    printf '%s\n' --write-convention think --verified-candidate-close --wrong-path check ;;
-    *) echo "unknown arm $1" >&2; return 3 ;;
-  esac
+  if [ -z "${ARM_OWN[$1]+set}" ]; then
+    case "$1" in
+      final|bx-final) echo "arm $1 reads its flags from FINAL_FLAGS (select_best.py's JSON): not set or not readable" >&2 ;;
+      *) echo "unknown arm $1" >&2 ;;
+    esac
+    return 3
+  fi
+  local w
+  for w in ${ARM_OWN[$1]}; do printf '%s\n' "$w"; done
 }
 for arm in $ARMS; do arm_flags "$arm" > /dev/null || exit 3; done
 for arm in $ARMS; do
-  case "$arm" in best|best-route|bx-*) [ "$CHANNEL" = 1 ] || { echo "arm $arm needs CHANNEL=1 (it reads or steers through the channel)" >&2; exit 3; } ;; esac
+  case "$arm" in best|best-route|stack|st-*|open-cr|final|final-control|bx-*) [ "$CHANNEL" = 1 ] || { echo "arm $arm needs CHANNEL=1 (it reads or steers through the channel)" >&2; exit 3; } ;; esac
 done
 [ "$CONCURRENT" != 1 ] || [ "$CHANNEL" = 1 ] || { echo "CONCURRENT=1 needs CHANNEL=1 (the mux shares the channel)" >&2; exit 3; }
 rows_of() { case "$1" in bx-*) echo "$ROWS_BED2" ;; *) echo "$ROWS" ;; esac; }
@@ -147,10 +156,14 @@ cmd_of() {   # the tir4b command line of arm $1, into the array CMD
   local live="$LIVE" rows="$ROWS"
   if [ "$CONCURRENT" = 1 ]; then live="${ARM_LIVE[$arm]}"; rows="$(rows_of "$arm")"; fi
   CMD=(python3 -u -X faulthandler tools/igc/tir4b.py run --model "$TOK" --server "http://127.0.0.1:$PORT" --rows "$rows"
-       --out "$OUT/$MODE/$arm" --samples "$SAMPLES" --seed "$SEED" --live "$live" --ids --exact-score)
+       --out "$OUT/$MODE/$arm" --samples "$SAMPLES" --seed "$SEED" --live "$live" --ids)
+  # the record-only set in smoke_l4.PILOT_RECORD_ONLY's order, --exact-score last: the arm's flags less the harness's own then hash to
+  # the gate's set for it (scripts/colab/arm_stamp.py)
   if [ "$CONCURRENT" = 1 ]; then   # its own service port and the tag the mux routes by; the rest of the record-only set as before
-    CMD+=(--channel --channel-port "${ARM_PORT[$arm]}" --channel-tag "$arm" --stream-detect --unified-detect --loop-onset --sandbox-gate)
-  elif [ "$CHANNEL" = 1 ]; then CMD+=("${RECORD_ONLY[@]}"); fi
+    CMD+=(--channel --channel-port "${ARM_PORT[$arm]}" --channel-tag "$arm" --stream-detect --unified-detect --loop-onset --sandbox-gate
+          --exact-score)
+  elif [ "$CHANNEL" = 1 ]; then CMD+=("${RECORD_ONLY[@]}")
+  else CMD+=(--exact-score); fi
   if [ "${#f[@]}" -gt 0 ]; then CMD+=("${f[@]}"); fi
 }
 
@@ -161,6 +174,22 @@ server_env() {
     echo "(no MIP_CHANNEL)"
   fi
 }
+
+# The per-arm stamp check (2026-11-27): no arm starts unless its flags as tir4b receives them, less the harness's own, are one flag set
+# the integration gate ran and stamped for this commit (scripts/colab/arm_stamp.py; for a model-code arm its PC part, for `final` /
+# `bx-final` every flag of it). Every arm is checked before anything starts; one refusal stops the stage (exit 5).
+if [ "$NO_STAMP_CHECK" = 1 ]; then
+  echo "WARNING: NO_STAMP_CHECK=1: the arms start WITHOUT the per-arm stamp check" >&2
+elif [ "$DRY_RUN" != 1 ] || [ "$STAMP_CHECK" = 1 ]; then
+  STAMP_ARGS=(--repo "$REPO")
+  if [ -n "$PREFLIGHT_STAMP" ]; then STAMP_ARGS+=(--stamp "$PREFLIGHT_STAMP"); fi
+  STAMP_BAD=0
+  for arm in $ARMS; do
+    cmd_of "$arm"
+    if ! FINAL_FLAGS="$FINAL_FLAGS" "$PY" "$HERE/arm_stamp.py" "${STAMP_ARGS[@]}" --arm "$arm" -- "${CMD[@]}"; then STAMP_BAD=1; fi
+  done
+  [ "$STAMP_BAD" = 0 ] || { echo "REFUSED: an arm's flags are not stamped (above); run scripts/pc/integration_gate.py on the PC" >&2; exit 5; }
+fi
 
 if [ "$DRY_RUN" = 1 ]; then
   echo "mode=$MODE arms=$ARMS channel=$CHANNEL live=$LIVE np=$NP ctx=$CTX samples=$SAMPLES seed=$SEED srv=$SRV"

@@ -85,20 +85,88 @@ PILOT_RECORD_ONLY = '--channel --stream-detect --unified-detect --loop-onset --s
 BEST_STACK = ' '.join(w for w in STACK.split() if w not in ('--channel', '--stream-detect'))
 BEST_POINTS = '--write-convention think --verified-candidate-close --wrong-path check'
 BEST_VM = '--execute --sandbox-available fence'
-PILOT_ARMS = (('control', ''), ('convention', '--write-convention think'), ('convsys', '--write-convention system'),
-              ('best', f'{BEST_STACK} {BEST_POINTS}'), ('best-route', f'{BEST_STACK} {BEST_POINTS} --system-route'))
+OPEN_VM = '--execute --sandbox-open force'
+# --close-repeat N with `open` only (the developer's decision of 2026-11-27; withdrawn-items review #13: "only in an arm that runs model
+# code"). No N is justified on record (#13: never measured on the 4B). N = 2 is the smallest N that means a repeat: the second run of a
+# program the model already ran, character for character, in the same kernel; N = 1 would close on the first run of every program.
+CLOSE_REPEAT_N = 2
+# The gated flags no arm turned on before 2026-11-27 (the two read-only audits of that day; session plan section 0a): each is measured
+# as the stack plus that flag alone (`st-<name>`) against `stack`, and all together on bed 2 (`bx-stack-all`). --closing-line needs
+# --loop-close (in the stack); --two-evaluators with its stricter policy, as the gate's all-together set.
+SINGLE_FLAGS = (('stream-act', '--stream-act'), ('glued-equals', '--glued-equals'), ('closing-line', '--closing-line'),
+                ('two-eval', '--two-evaluators strict'), ('relation-put', '--relation-put'), ('suppress-wrong', '--suppress-wrong'),
+                ('factor-fact', '--factor-fact'), ('loop-trim', '--loop-trim'), ('verified-close', '--verified-close'))
+PILOT_ARMS = ((('control', ''), ('convention', '--write-convention think'), ('convsys', '--write-convention system'),
+               ('stack', BEST_STACK))   # the stack alone: the reference of every st-* arm and of `best`'s stack (2026-11-27)
+              + tuple((f'st-{name}', f'{BEST_STACK} {flag}') for name, flag in SINGLE_FLAGS)
+              + (('best', f'{BEST_STACK} {BEST_POINTS}'), ('best-route', f'{BEST_STACK} {BEST_POINTS} --system-route')))
 PILOT_NOT_ON_PC = (('tool', '--sandbox-available tool'), ('fence', '--execute --sandbox-available fence'),
-                   ('open', '--execute --sandbox-open force'),   # session 3's last stage (the fence alone, 2026-11-26)
+                   ('open', OPEN_VM),   # session 3's model-code arm (the fence alone, 2026-11-26)
+                   ('open-cr', f'{OPEN_VM} --close-repeat {CLOSE_REPEAT_N}'),   # open + the repeated-program close (2026-11-27)
                    ('best', f'{BEST_STACK} {BEST_POINTS} {BEST_VM}'),   # the whole arm; its PC part is PILOT_ARMS' `best`
                    ('best-route', f'{BEST_STACK} {BEST_POINTS} {BEST_VM} --system-route'))
+# the part of each PILOT_NOT_ON_PC arm that runs model code (a contiguous run of its flags); what is left is its PC part, which the
+# stamp must hold as one flag set (scripts/colab/arm_stamp.py): control's for tool, fence, open and open-cr, pilot-best's for best
+VM_ONLY = {'tool': '--sandbox-available tool', 'fence': BEST_VM, 'open': OPEN_VM, 'open-cr': f'{OPEN_VM} --close-repeat {CLOSE_REPEAT_N}',
+           'best': BEST_VM, 'best-route': BEST_VM}
+# an arm the launcher knows but no stage of session 3 runs: a block forced open with a sentence is a hint (AGENTS.md "no hints at all";
+# cut with T26)
+NOT_RUN = (('forced', '--execute --force-after 512'),)
 PILOT_SIGNALS = 'tokprob,cand'   # the server's MIP_CHANNEL_SIGNALS in the pilot (record only)
 # Bed 2's arms (master plan T24; session 3's concurrent stage, 2026-11-27): the record-only channel plus each arm's own flags, as the
-# pilot's (run_sandbox_available.sh's bx-* arms; no model code, so every one runs on the PC). bx-control's flags are pilot-control's
-# exactly, so the gate does not run it twice (BED2_GATE leaves it out; the stamp's pilot-control set covers it).
+# pilot's (run_sandbox_available.sh's bx-* arms; no model code, so every one runs on the PC). An arm whose flags are a pilot arm's
+# exactly is not run twice by the gate (BED2_GATE leaves it out; the stamp's pilot set of the same flags covers it): bx-control
+# (pilot-control), bx-stack (pilot-stack), bx-best and bx-best-route (pilot-best, pilot-best-route: bed 2 has no model-code arm, so
+# its best has no fence).
 BED2_ARMS = (('bx-control', ''), ('bx-vcc', '--verified-candidate-close'), ('bx-wp-check', '--wrong-path check'),
              ('bx-wp-sentence', '--wrong-path sentence'),   # a labelled comparison arm, the last time (no hints; cut after, T26)
-             ('bx-conv', '--write-convention think --verified-candidate-close --wrong-path check'))
-BED2_GATE = tuple(a for a in BED2_ARMS if a[1])
+             ('bx-conv', '--write-convention think --verified-candidate-close --wrong-path check'),
+             ('bx-wp-silent', '--wrong-path silent'), ('bx-wp-fact', '--wrong-path fact'),
+             ('bx-route', '--system-route'),
+             ('bx-vclose', '--verified-close'),   # alone, as briefed: it acts where the answer close cuts a loop, which needs
+                                                  # --answer-close (not in this arm), so it is expected to act rarely or never here
+             ('bx-stack', BEST_STACK), ('bx-best', f'{BEST_STACK} {BEST_POINTS}'),
+             ('bx-best-route', f'{BEST_STACK} {BEST_POINTS} --system-route'),
+             ('bx-stack-all', BEST_STACK + ''.join(f' {flag}' for _, flag in SINGLE_FLAGS)))
+BED2_GATE = tuple(a for a in BED2_ARMS if a[1] and a[1] not in {own for _, own in PILOT_ARMS})
+# the final stage `pb` (2026-11-27): the combination scripts/colab/select_best.py chose (its JSON's `flags`, read from FINAL_FLAGS) on
+# fresh MATH rows (`final`) and fresh DeepMind rows (`bx-final`), each beside the record-only arm on the same rows
+FINAL_ARMS = ('final', 'bx-final')
+FINAL_CONTROLS = (('final-control', ''), ('bx-final-control', ''))
+
+
+def final_flags(path):
+    """The `flags` list of select_best.py's JSON at `path` (strings, each one word)."""
+    data = json.loads(Path(path).read_text(encoding='utf-8'))
+    flags = data['flags']
+    if not isinstance(flags, list) or not all(isinstance(w, str) and w and ' ' not in w for w in flags):
+        raise ValueError(f'{path}: `flags` is not a list of single words')
+    return flags
+
+
+def arm_table(env=None):
+    """{arm: [its own tir4b flags, one word each]} for every arm run_sandbox_available.sh knows (the one source of its map,
+    2026-11-27): PILOT_ARMS, then PILOT_NOT_ON_PC (the whole arm, model code included), BED2_ARMS, FINAL_CONTROLS, NOT_RUN; with
+    FINAL_FLAGS set in `env`, `final` and `bx-final` with that file's flags."""
+    env = os.environ if env is None else env
+    table = {}
+    for arm, own in PILOT_ARMS + PILOT_NOT_ON_PC + BED2_ARMS + FINAL_CONTROLS + NOT_RUN:
+        table[arm] = shlex.split(own)
+    if env.get('FINAL_FLAGS'):
+        for arm in FINAL_ARMS:
+            table[arm] = final_flags(env['FINAL_FLAGS'])
+    return table
+
+
+def pc_part(arm, flags):
+    """`flags` less the arm's VM_ONLY run (which must be there, contiguous); `flags` itself for an arm with no VM part."""
+    vm = shlex.split(VM_ONLY.get(arm, ''))
+    if not vm:
+        return list(flags)
+    for k in range(len(flags) - len(vm) + 1):
+        if flags[k:k + len(vm)] == vm:
+            return list(flags[:k]) + list(flags[k + len(vm):])
+    raise ValueError(f'arm {arm}: its model-code part {" ".join(vm)} is not in its flags')
 SECRET_NAMES = ('.env', '.netrc', 'credentials', 'token.json', 'id_rsa', 'id_ed25519')
 SECRET_SUFFIXES = ('.env', '.key', '.pem', '.p12')
 
@@ -368,5 +436,14 @@ def main(argv=None):
     return rc
 
 
+def print_arm_table():
+    """`smoke_l4.py --arm-table`: one line per arm, `<arm> <flag words ...>` (run_sandbox_available.sh reads its map from this)."""
+    for arm, flags in arm_table().items():
+        print(' '.join([arm] + flags))
+    return 0
+
+
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--arm-table']:
+        sys.exit(print_arm_table())
     sys.exit(main())

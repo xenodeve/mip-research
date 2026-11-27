@@ -3139,6 +3139,30 @@ def write_convention(args):
     return args
 
 
+def flag_checks(args):
+    """The refusals run() makes from the arguments alone (after write_convention and sandbox_available, before any row is read): a
+    caller that builds an arm's flags (scripts/colab/select_best.py, the launcher's tests) checks them here without a model."""
+    if args.loop_block and not (args.channel and args.execute):
+        raise SystemExit('--loop-block steers the fence of a block through the token channel and runs it: it needs --channel and --execute')
+    if (args.relation_put or args.suppress_wrong) and not args.channel:
+        raise SystemExit('--relation-put and --suppress-wrong are soft plans of the token channel: they need --channel')
+    stream_flags(args)
+    if args.channel and not args.server:
+        raise SystemExit('--channel needs --server: a llama-server built with the MIP channel (build-w4a8-mip), MIP_CHANNEL set to this run')
+    if args.verify_gate and not args.execute:
+        raise SystemExit('--verify-gate opens a program: it needs --execute (and --box on this PC)')
+    if args.answer_rewind and not args.answer_close:
+        raise SystemExit('--answer-rewind acts before the answer close: it needs --answer-close')
+    if args.no_digit_join and not (args.inline_calc and args.inline_plain):
+        raise SystemExit('--no-digit-join holds digits down after a plain inline put: it needs --inline-calc --inline-plain')
+    if args.suppress_recheck and (args.server or not (args.inline_calc or args.logit_value)):
+        raise SystemExit('--suppress-recheck lowers the re-check words after a value software gave: it needs --inline-calc or --logit-value, and vLLM (not --server)')
+    if args.logit_value and (args.inline_calc or args.server or args.whole_hint or args.hand_off):
+        raise SystemExit('--logit-value is the value arriving by the prediction: not with --inline-calc (the value as text), --whole-hint, --hand-off, or --server (vLLM only)')
+    if args.whole_hint and not args.inline_calc:
+        raise SystemExit('--whole-hint asks for a value that only --inline-calc puts in')
+
+
 def thinking_opens(tok, messages):
     """True when the chat template's generation prompt leaves a thinking open: the prompt with thinking on is a strict prefix of the
     prompt with thinking off (which closes an empty thinking). Read from the model's own template; no mark is named here."""
@@ -3189,25 +3213,7 @@ def run(args):
     arm.write_convention = getattr(args, 'write_convention', None)   # --write-convention (see WRITE_CONVENTION_THINK)
     if arm.write_convention == 'think' and rows and not thinking_opens(tok, [{'role': 'user', 'content': prompt_text(rows[0])}]):
         raise SystemExit('--write-convention think: the chat template leaves no thinking open to start')
-    if args.loop_block and not (args.channel and args.execute):
-        raise SystemExit('--loop-block steers the fence of a block through the token channel and runs it: it needs --channel and --execute')
-    if (args.relation_put or args.suppress_wrong) and not args.channel:
-        raise SystemExit('--relation-put and --suppress-wrong are soft plans of the token channel: they need --channel')
-    stream_flags(args)
-    if args.channel and not args.server:
-        raise SystemExit('--channel needs --server: a llama-server built with the MIP channel (build-w4a8-mip), MIP_CHANNEL set to this run')
-    if args.verify_gate and not args.execute:
-        raise SystemExit('--verify-gate opens a program: it needs --execute (and --box on this PC)')
-    if args.answer_rewind and not args.answer_close:
-        raise SystemExit('--answer-rewind acts before the answer close: it needs --answer-close')
-    if args.no_digit_join and not (args.inline_calc and args.inline_plain):
-        raise SystemExit('--no-digit-join holds digits down after a plain inline put: it needs --inline-calc --inline-plain')
-    if args.suppress_recheck and (args.server or not (args.inline_calc or args.logit_value)):
-        raise SystemExit('--suppress-recheck lowers the re-check words after a value software gave: it needs --inline-calc or --logit-value, and vLLM (not --server)')
-    if args.logit_value and (args.inline_calc or args.server or args.whole_hint or args.hand_off):
-        raise SystemExit('--logit-value is the value arriving by the prediction: not with --inline-calc (the value as text), --whole-hint, --hand-off, or --server (vLLM only)')
-    if args.whole_hint and not args.inline_calc:
-        raise SystemExit('--whole-hint asks for a value that only --inline-calc puts in')
+    flag_checks(args)
     if args.greedy:   # drive() and arm.json read SAMPLING: temperature 0 is vLLM's greedy
         SAMPLING.update(temperature=0.0)
     if args.native_tool and tok.convert_tokens_to_ids('</tool_call>') == tok.unk_token_id:

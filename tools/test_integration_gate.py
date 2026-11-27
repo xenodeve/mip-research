@@ -164,13 +164,14 @@ class GateFails(unittest.TestCase):
                 with redirect_stdout(buf):
                     self.assertEqual(GATE.main(argv, run_fn=fake_run), 1)
                 self.assertFalse(stamp.exists())
-                self.assertIn('INTEGRATION GATE FAILED (flags all-route, flags all)', buf.getvalue())   # both hold the pair
+                # every set that holds the pair: the two all-together sets and bed 2's stack + every single flag (2026-11-27)
+                self.assertIn('INTEGRATION GATE FAILED (flags all-route, flags all, flags bed2-bx-stack-all)', buf.getvalue())
                 self.assertIn('closing-line: exercised', buf.getvalue().replace('--closing-line', 'closing-line'))
                 n_first = len(calls)
                 self.assertEqual(n_first, len(GATE.SMOKE.gate_flag_sets()) + 1 + len(GATE.SMOKE.pilot_flag_sets()))   # every set, the stack again, the pilot arms
                 with redirect_stdout(io.StringIO()):
                     self.assertEqual(GATE.main(argv, run_fn=fake_run), 1)
-                self.assertEqual(calls[n_first:], ['all-route', 'all'])   # resumed: the passed sets are kept, the failed one runs again
+                self.assertEqual(calls[n_first:], ['all-route', 'all', 'bed2-bx-stack-all'])   # resumed: the passed sets are kept, the failed one runs again
         finally:
             os.environ.clear()
             os.environ.update(old)

@@ -345,8 +345,12 @@ def main(argv=None, run_fn=None):
     for name, flags in pilot:
         res = run_set(name, flags, args, commit, out, run_fn, signals=SMOKE.PILOT_SIGNALS)
         results[name] = res
-        own = [f for f in flags if f in ('--write-convention', '--verified-candidate-close', '--wrong-path', '--system-route')] \
-            or ['--sandbox-gate']   # pilot-best and pilot-best-route (the PC part of p5): each point's own event
+        # each arm's own flags beyond the record-only set and the stack (st-*: the one flag; pilot-best: each point's own event)
+        stack_words = set(SMOKE.BEST_STACK.split())
+        own = [flag_key(f) for f in flags[len(SMOKE.PILOT_RECORD_ONLY.split()):]
+               if f.startswith('--') and f not in stack_words and flag_key(f) in EXERCISE] \
+            or (['--closed-equation', '--algorithm-track', '--repetend', '--steer-needed'] if '--inline-calc' in flags
+                else ['--sandbox-gate'])   # pilot-stack: the stack's flags of the day; pilot-control: the gate's count
         record(f'flags {name}', 'pass' if res['status'] == 'pass' else 'fail', describe(res, own))
     if pilot:
         say('[NOTE   ] pilot arms not run here (model code, VM only; for best and best-route only the fence, the rest ran above): '
