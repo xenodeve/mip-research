@@ -410,7 +410,7 @@ stream-act definition and the approx-reader test were run by the agent that wrot
   makes the same ones in the same replay (8 W and 18 R events on the 7 sources). The arm's own acts (a loop detector: `early_cycle`,
   `repeat_cycle`, `line_back`): W 13 answers / 8 q, plus 1 answer whose only act is a `stream action refused`; R 21 / 16 q. Counting
   every event of kind `stream action` instead gives W 14 / 9 and R 25 / 17 (the master agent's count), and with the refusals W 15 / 9.
-- **Closed 2026-11-28, the misread hazard: every value reader now refuses a decimal glued after what ends an operand.** The rule,
+- **Closed 2026-11-28, the misread hazard: every value reader now refuses a decimal glued after what ends an operand** (mip-research#27). The rule,
   from the notation: a decimal written with no digit before its point (`.5`) is a number only where an operand may begin (the start,
   after an operator, a relation or an opening bracket); right after a digit, a closing bracket, brace or bar, `\rfloor`, `\rceil`, a
   factorial's `!` or a degree sign, with or without a space, `X.5` has no single reading (a product with 0.5, digits glued to a power,
@@ -844,7 +844,7 @@ approx รันโดย agent ที่เขียนหมวดนี้ (C
 - **จำนวนของ `st-stream-act` ขึ้นกับนิยาม** stream action แบบ step back ของ `algorithm_track` เป็นของ stack: `stack` เปล่าทำตัวเดียวกันใน replay เดียวกัน
   (W 8 และ R 18 event บน 7 แหล่ง) การกระทำของ arm เอง (loop detector: `early_cycle`, `repeat_cycle`, `line_back`): W 13 คำตอบ / 8 ข้อ บวก 1 คำตอบที่มีเพียง
   `stream action refused`; R 21 / 16 ข้อ ถ้านับทุก event ชนิด `stream action` ได้ W 14 / 9 และ R 25 / 17 (การนับของ master agent) และถ้ารวมการปฏิเสธได้ W 15 / 9
-- **ปิดแล้ว 2026-11-28 อันตรายการอ่านผิด: ตัวอ่านค่าทุกตัวปฏิเสธทศนิยมที่ติดหลังสิ่งที่ปิดตัวถูกดำเนินการแล้ว** กฎจากสัญกรณ์:
+- **ปิดแล้ว 2026-11-28 อันตรายการอ่านผิด: ตัวอ่านค่าทุกตัวปฏิเสธทศนิยมที่ติดหลังสิ่งที่ปิดตัวถูกดำเนินการแล้ว** (mip-research#27) กฎจากสัญกรณ์:
   ทศนิยมที่เขียนโดยไม่มีหลักหน้าจุด (`.5`) เป็นตัวเลขได้เฉพาะที่ที่ตัวถูกดำเนินการเริ่มได้ (ต้นนิพจน์ หลังตัวดำเนินการ หลังความสัมพันธ์ หรือหลังวงเล็บเปิด);
   ถ้าอยู่ถัดจากหลักตัวเลข วงเล็บปิด ปีกกาปิด แท่งปิด `\rfloor` `\rceil` เครื่องหมาย `!` ของแฟกทอเรียล หรือเครื่องหมายองศา ไม่ว่าจะมีช่องว่างคั่นหรือไม่
   `X.5` ไม่มีการอ่านเดียว (การคูณกับ 0.5 ตัวเลขที่ติดกับเลขชี้กำลัง ตัวเลขขององศาที่ต่อกัน หรือจุดจบประโยคแล้วเริ่มตัวเลขใหม่) จึงไม่มีการใส่หรือตรวจค่าบนมัน
