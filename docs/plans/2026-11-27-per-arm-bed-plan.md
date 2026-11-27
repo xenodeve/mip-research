@@ -466,8 +466,17 @@ stream-act definition and the approx-reader test were run by the agent that wrot
      `interpolate/` and `extrapolate/` module files kept, outside the repository (`mip-work/dm-v1.0-full`, by `scripts/pc/dm_stream.py`): the stream's md5 matched
      (`c5f9590b...`, 2,333,082,954 bytes); 71 files (56 interpolate, 15 extrapolate, 53 MB, 17 `*_composed`), each sha256 in its
      `stream.log`; FP-d's three: `extrapolate/arithmetic__div_big` `c992096b...`, `interpolate/arithmetic__simplify_surd` `d3e4dbfc...`,
-     `interpolate/probability__swr_p_sequence` `2d87d913...`; the files bed 2 used are byte-identical to its copies. No row is drawn
-     yet: FP-d's and FP-e's draws (seed, modules, the seen-id exclusion) are fixed before any row is read.
+     `interpolate/probability__swr_p_sequence` `2d87d913...`; the files bed 2 used are byte-identical to its copies. **Drawn 2026-11-28**
+     (`scripts/pc/bed4_fp_de.py`, its rules written before any row was read; ids, modules and counts only in
+     `results/bed4/ids-fp-de.json`, the rows outside the repository in `mip-work/bed4/firstpass/fp-d`, `fp-e`; 706 stored ids excluded):
+     FP-d `div_big` 80, `simplify_surd` 15, `swr_p_sequence` 15 (bed 2's neutral line: the stack's frozen10 misses were recorded under
+     it). The trust gate trusts none of the 110 (`div_big` 80 `route (a) verbal`, `simplify_surd` 15 `fixed surd or power`,
+     `swr_p_sequence` 15 `not read`) and route (a) answers none: on FP-d the stack-base points act, the gated acts cannot.
+     FP-e: 30 rows of each of the four candidates, counted on the questions alone: in all four the gate reads every question as
+     `not read` (0 trusted), route (a) answers 0, and the rule scorer reads every gold right. So the rule's last step (the most
+     trusted rows) did not tell them apart, and its tie order chose `numbers__gcd_composed` and `numbers__div_remainder_composed`.
+     **No gated act (`--wrong-path`, the closes) can act on FP-e as the gate stands**: FP-e serves `convention` and the Sandbox
+     arms only; the plan's "`--wrong-path` beyond one fixed computation" use needs the gate to read a composed question first.
   2. Run `bx-route` live before review round 5? Live it is only a smoke; its gain is control's miss count on the rows it writes.
   3. Add FP-c (+3.8 CU)?
   And the choice between Options A and B (section 8).
@@ -903,8 +912,14 @@ approx รันโดย agent ที่เขียนหมวดนี้ (C
      เก็บเฉพาะไฟล์ module ของ `interpolate/` และ `extrapolate/` ไว้นอก repo (`mip-work/dm-v1.0-full` ด้วย `scripts/pc/dm_stream.py`):
      md5 ของ stream ตรง (`c5f9590b...`, 2,333,082,954 byte); 71 ไฟล์ (interpolate 56, extrapolate 15, 53 MB, `*_composed` 17) sha256 ของแต่ละไฟล์อยู่ใน
      `stream.log`; สามไฟล์ของ FP-d: `extrapolate/arithmetic__div_big` `c992096b...`, `interpolate/arithmetic__simplify_surd` `d3e4dbfc...`,
-     `interpolate/probability__swr_p_sequence` `2d87d913...`; ไฟล์ที่ชุดที่ 2 ใช้ตรงกับสำเนาเดิมทุก byte ยังไม่ได้สุ่มแถว: การสุ่มของ FP-d และ FP-e
-     (seed, module, การตัด id ที่เคยเห็น) กำหนดก่อนอ่านแถวใด
+     `interpolate/probability__swr_p_sequence` `2d87d913...`; ไฟล์ที่ชุดที่ 2 ใช้ตรงกับสำเนาเดิมทุก byte **สุ่มแล้ว 2026-11-28** (`scripts/pc/bed4_fp_de.py`
+     กฎเขียนไว้ก่อนอ่านแถวใด; id, module และตัวนับเท่านั้นอยู่ใน `results/bed4/ids-fp-de.json` แถวอยู่นอก repo ที่ `mip-work/bed4/firstpass/fp-d`, `fp-e`;
+     ตัด id ที่เคยเห็น 706): FP-d `div_big` 80, `simplify_surd` 15, `swr_p_sequence` 15 (บรรทัดกลางของชุดที่ 2 เพราะข้อพลาดของ stack ใน frozen10
+     บันทึกภายใต้บรรทัดนั้น) trust gate ไม่ไว้ใจข้อใดเลยใน 110 ข้อ และ route (a) ไม่ตอบข้อใด: บน FP-d point บนฐาน stack ทำงานได้ แต่การกระทำที่ผ่าน gate ทำไม่ได้
+     FP-e: สุ่ม 30 แถวจากทั้งสี่ module ที่เป็นตัวเลือก นับจากตัวโจทย์อย่างเดียว: ทั้งสี่ gate อ่านทุกข้อเป็น `not read` (ไว้ใจ 0) route (a) ตอบ 0 และตัวให้คะแนน
+     อ่านเฉลยของตัวเองถูกทุกข้อ ขั้นสุดท้ายของกฎ (แถวที่ไว้ใจมากที่สุด) จึงแยกไม่ออก และลำดับเมื่อเสมอเลือก `numbers__gcd_composed` กับ
+     `numbers__div_remainder_composed` **การกระทำที่ผ่าน gate (`--wrong-path`, การปิด) ทำงานบน FP-e ไม่ได้ตามที่ gate เป็นอยู่**: FP-e ใช้ได้กับ `convention`
+     และ arm ของ Sandbox เท่านั้น การใช้ "`--wrong-path` ที่มากกว่าการคำนวณตายตัวหนึ่งครั้ง" ตามแผนต้องให้ gate อ่านโจทย์แบบ composed ได้ก่อน
   2. รัน `bx-route` จริงก่อนการตรวจรอบ 5 หรือไม่? แบบรันจริงเป็นเพียง smoke; การได้ของมันคือจำนวนข้อที่ control พลาดบนแถวที่มันเขียน
   3. เพิ่ม FP-c (+3.8 CU) หรือไม่?
   และการเลือกระหว่างทางเลือก A และ B (หมวด 8)

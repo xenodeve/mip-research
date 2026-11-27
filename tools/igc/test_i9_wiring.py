@@ -24,6 +24,9 @@ class _Rollout:
     def count(self, mechanism, what):
         tir4b.Rollout.count(self, mechanism, what)
 
+    def queue_steer(self, item):   # closing_line_at_loop queues through it since 9ca40e8 (2026-11-26)
+        tir4b.Rollout.queue_steer(self, item)
+
     def model_tokens(self):
         return 0
 
