@@ -3,10 +3,16 @@
 #
 # Action: dceoy/opencode-action v1.1.0, a third-party wrapper around OpenCode (not the OpenCode team's own
 # anomalyco/opencode/github), pinned by commit SHA (tag v1.1.0 -> cda16d4, checked 2026-11-28).
-# review-only mode: the pinned upstream pr-review skill (dceoy/pr-loop) reads the PR through frozen git blobs and
-# publishes one commit-bound COMMENT review. It never approves, requests changes, merges or edits the repository.
-# Review-only disables project config and external skill discovery, so xeno-skills cannot be loaded as skills here;
-# their review lenses are written into the focus prompt below (runtime v1: v2 accepts no free-form focus).
+#
+# Why this mode (developer, 2026-11-28: the review shows as the OpenCode App's, and the reviewer can use skills):
+# - runtime v1 runs `opencode github run`, OpenCode's own GitHub integration: it exchanges the job's OIDC token for an
+#   OpenCode GitHub App token and comments on the pull request as that App (the App must be installed on the repo).
+# - review-only mode is not used: it disables project config and external skill discovery and allows only its own
+#   pr-review skill. The v2 runtime outside review-only posts nothing on a pull_request event.
+# - agent `plan`: OpenCode's read-only primary agent (no file edits), so the review cannot commit to the pull request.
+# - xenodeve/xeno-skills is installed into the runner's ~/.config/opencode/skills (OpenCode's global skill path) at a
+#   pinned commit before the run. Outside the checkout on purpose: `opencode github run` commits what changed in the
+#   working tree, and skill files there would show as changes.
 #
 # The check this workflow reports is the job key, `opencode-review` (xeno-skills t4 ci-cd-layer: no job-level name,
 # no paths filter, so the context is stable and always reports).
@@ -30,13 +36,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
+      # The App token from the OIDC exchange posts the comment; the job token only reads.
+      id-token: write
       contents: read
-      pull-requests: write
-      issues: write
-      actions: read
+      pull-requests: read
+      issues: read
     steps:
-      # A pull request from a fork gets no secrets and a read-only token, and an untrusted author could spend the
-      # model quota. Fail (never skip: a skipped required check counts as passed) so a maintainer reviews it by hand.
+      # A pull request from a fork gets no secrets, and an untrusted author could spend the model quota.
+      # Fail (never skip: a skipped required check counts as passed) so a maintainer reviews it by hand.
       - name: Require a same-repository pull request by a trusted author
         env:
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
@@ -61,29 +68,44 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 1
-          # Token mode: the action's review adapter finds the workflow token in the persisted git credential.
-          # The review agent's tools deny shell and checkout file reads, so the model does not reach it.
-          persist-credentials: true
+          persist-credentials: false
+
+      # xeno-skills at a pinned commit (main on 2026-11-28). Every skill outside skills/vendor/ (the vendored web-design
+      # and 3D libraries) is copied one level deep, the layout OpenCode requires: skills/<name>/SKILL.md.
+      - name: Install xeno-skills for OpenCode
+        env:
+          XENO_SKILLS_SHA: 0d105b3017b5e3d4c315547295ea32144028f6a1
+        run: |
+          src="$(mktemp -d)"
+          dest="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills"
+          curl -fsSL "https://codeload.github.com/xenodeve/xeno-skills/tar.gz/${XENO_SKILLS_SHA}" | tar -xz -C "$src" --strip-components=1
+          mkdir -p "$dest"
+          find "$src/skills" -name SKILL.md -not -path "$src/skills/vendor/*" | while read -r f; do
+            d="$(dirname "$f")"
+            cp -r "$d" "$dest/$(basename "$d")"
+          done
+          ls "$dest"
+          test -f "$dest/karpathy-guidelines/SKILL.md"
+          test -z "$(git status --porcelain)"
 
       - name: Run the OpenCode review
         uses: dceoy/opencode-action@cda16d479232f0998a3046425dc43747f1c4c66e  # v1.1.0
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-          PR_REVIEW_URL: ${{ github.event.pull_request.html_url }}
-          PR_REVIEW_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           # Empty unless the developer sets the secret; the free model below needs no key.
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
         with:
-          # Free on OpenCode Zen for a limited time; its provider keeps no data (OpenCode Zen docs, read 2026-11-28).
+          # Free on OpenCode Zen for a limited time; "Its provider follows a zero-retention policy and does not use your
+          # data for model training" (opencode.ai/docs/zen, read 2026-11-28).
           model: opencode/deepseek-v4.1-flash-free
-          review-only: 'true'
-          use-bundled-toolkit: 'true'
-          use-github-token: 'true'
           runtime: v1
+          agent: plan
+          use-github-token: 'false'
           timeout-minutes: '40'
           prompt: |
-            Review this pull request against its own repository's rules and these review lenses (from xenodeve/xeno-skills:
-            karpathy-guidelines and the T4 review gates). Read AGENTS.md from the frozen tree first; it is the rulebook.
+            Review this pull request. Do not edit, commit or push anything, and do not open issues anywhere.
+            First load these skills with the skill tool and apply them as review lenses: karpathy-guidelines (surgical,
+            simple, goal-driven changes) and t4-dev-workflow (its review gates). Use any other installed skill that fits
+            the change. This repository's AGENTS.md is the rulebook; check the change against it.
             1. Intent: say in one sentence what the change is for. Is there a smaller change, or something already in the
                repository, that does the same? Name it.
             2. Trace each claimed behaviour through the real code path, not only the changed lines; report what breaks it.
@@ -94,4 +116,5 @@ jobs:
             6. This repository's own rules: a number or threshold in a detector or reader without its source beside it;
                a result without its build label; answer text, keys or .env content in a committed file; AGENTS.md and
                CLAUDE.md changed apart; a doc that disagrees with the code it describes.
-            Report only findings you verified against the repository's content, each with its file and line.
+            Report only findings you verified against the repository's content, each with its file and line, most severe
+            first, and end with one line: the skills you loaded.

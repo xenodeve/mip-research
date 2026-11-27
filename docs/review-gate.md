@@ -14,19 +14,23 @@ The rule is in `AGENTS.md` ("A merge into `main` waits for the OpenCode review",
 
 - **Action:** `dceoy/opencode-action` v1.1.0, pinned to commit `cda16d4`. It is a third-party wrapper around OpenCode (the
   one the developer chose from the GitHub Marketplace), not the OpenCode team's own `anomalyco/opencode/github`.
-- **Mode:** `review-only`. The pinned upstream `pr-review` skill (`dceoy/pr-loop`, the action's default pin) reads the pull
-  request through frozen git blobs and publishes **one `COMMENT` review bound to the head commit**. It cannot approve,
-  request changes, merge, run a shell, or edit the repository (OpenCode tool permissions, not an operating-system sandbox).
-- **Model:** `opencode/deepseek-v4.1-flash-free` (free on OpenCode Zen for a limited time, no key needed; its provider keeps no
-  data, per the Zen docs read on 2026-11-28). A paid model needs only `model:` changed and the provider's secret set by the
-  developer (`gh secret set <NAME> --repo xenodeve/mip-research`); no agent handles a key.
-- **Credentials:** the workflow's own `GITHUB_TOKEN` (`use-github-token: true`), so no GitHub App is installed. The review is
-  posted as `github-actions[bot]`. Installing the OpenCode GitHub App (`github.com/apps/opencode-agent`) instead would post as
-  that App and needs `id-token: write`; the action prefers the App's token when one is available.
-- **Focus:** review-only disables project config and external skill discovery, so xeno-skills cannot be loaded as skills. Their
-  review lenses (karpathy-guidelines: surgical, simple, verified; the T4 gates: intent and a simpler alternative, an end-to-end
-  trace) and this repository's own checks are written into the focus prompt, which needs runtime `v1` (v2 accepts no free-form
-  focus).
+- **Mode:** runtime `v1`, which runs `opencode github run`, OpenCode's own GitHub integration, with the agent `plan` (OpenCode's
+  read-only primary agent: no file edits, so it cannot commit to the pull request). It comments on the pull request with its
+  review. It cannot approve or request changes. The action's `review-only` mode is not used: it allows only its own
+  `pr-review` skill and turns off every other skill; the `v2` runtime outside `review-only` posts nothing on a pull request.
+- **Model:** `opencode/deepseek-v4.1-flash-free`. The Zen docs (read 2026-11-28): "DeepSeek V4.1 Flash Free is free on OpenCode
+  for a limited time. Its provider follows a zero-retention policy and does not use your data for model training." No key is
+  needed. A paid model needs only `model:` changed and the provider's secret set by the developer
+  (`gh secret set <NAME> --repo xenodeve/mip-research`); no agent handles a key.
+- **Identity (developer, 2026-11-28):** the review is posted **as the OpenCode GitHub App** (`opencode-agent`). The job's OIDC
+  token (`id-token: write`) is exchanged for the App's token, which does the writing; the job's own token only reads. The App must
+  be installed on this repository: `github.com/apps/opencode-agent`.
+- **Skills (developer, 2026-11-28):** before the run, `xenodeve/xeno-skills` at a pinned commit (`0d105b3`, its `main` on
+  2026-11-28) is installed into the runner's `~/.config/opencode/skills`: every skill outside `skills/vendor/` (the vendored
+  web-design and 3D libraries), one level deep as OpenCode requires. It goes outside the checkout on purpose, since
+  `opencode github run` commits what changed in the working tree; the step fails if the tree is not clean. The prompt has the
+  reviewer load `karpathy-guidelines` and `t4-dev-workflow`, use any other installed skill that fits, read `AGENTS.md` as the
+  rulebook, and name the skills it loaded. To move to a newer xeno-skills, change `XENO_SKILLS_SHA` in the workflow.
 - **Who it runs for:** a pull request from a branch of this repository by an owner, member or collaborator. A fork, another
   author or a bot makes the job **fail** on purpose (a skipped required check counts as passed); a maintainer reviews those by
   hand. A draft is not reviewed until it is marked ready.
@@ -50,7 +54,8 @@ anyway. Restoring the gate is tracked in [mip-research#28](https://github.com/xe
 
 ## Making it required (the developer's step, after Actions run again)
 
-1. Fix the account's billing; push the branch with this workflow and merge it to `main`.
+1. Fix the account's billing; install the OpenCode GitHub App on this repository (`github.com/apps/opencode-agent`); push the
+   branch with this workflow and merge it to `main`.
 2. Open a test pull request and read the check's name off a real run (`gh pr checks <n> --repo xenodeve/mip-research`); it
    should be `opencode-review`.
 3. Add the ruleset (public repositories can enforce rulesets on the free plan):
@@ -98,18 +103,21 @@ locked due to a billing issue" เห็นใน run 45935982580 ของ `xen
 
 - **Action:** `dceoy/opencode-action` v1.1.0 pin ที่ commit `cda16d4` เป็นตัวครอบ OpenCode ของบุคคลที่สาม (ตัวที่ผู้พัฒนาเลือกจาก
   GitHub Marketplace) ไม่ใช่ `anomalyco/opencode/github` ของทีม OpenCode เอง
-- **โหมด:** `review-only` skill `pr-review` ที่ pin ไว้ (`dceoy/pr-loop` ค่า pin ของ action) อ่าน PR ผ่าน git blob ที่แช่แข็งไว้
-  แล้วโพสต์ **review แบบ `COMMENT` หนึ่งครั้ง ผูกกับ commit หัว** approve, request changes, merge, รัน shell หรือแก้ repo ไม่ได้
-  (เป็นสิทธิ์ของ tool ใน OpenCode ไม่ใช่ sandbox ระดับระบบปฏิบัติการ)
-- **โมเดล:** `opencode/deepseek-v4.1-flash-free` (ฟรีบน OpenCode Zen ช่วงเวลาจำกัด ไม่ต้องใช้ key และ provider ไม่เก็บข้อมูล
-  ตามเอกสาร Zen ที่อ่านเมื่อ 2026-11-28) ถ้าจะใช้โมเดลแบบเสียเงิน แก้แค่ `model:` แล้วผู้พัฒนาตั้ง secret เอง
-  (`gh secret set <NAME> --repo xenodeve/mip-research`) agent ไม่แตะ key
-- **สิทธิ์:** ใช้ `GITHUB_TOKEN` ของ workflow เอง (`use-github-token: true`) จึงไม่ต้องติดตั้ง GitHub App review จะโพสต์ในชื่อ
-  `github-actions[bot]` ถ้าติดตั้ง OpenCode GitHub App (`github.com/apps/opencode-agent`) แทน จะโพสต์ในชื่อ App นั้นและต้องเพิ่ม
-  `id-token: write` ถ้ามี token ของ App action จะใช้ token นั้นก่อน
-- **จุดเน้น:** โหมด review-only ปิด config ของโปรเจกต์และการค้นหา skill ภายนอก จึงโหลด xeno-skills เป็น skill ไม่ได้ แนวทาง review
-  ของ xeno-skills (karpathy-guidelines: แก้เฉพาะจุด เรียบง่าย ตรวจได้ และด่านของ T4: ถามเจตนาและทางที่ง่ายกว่า ไล่ code path ตั้งแต่ต้นจนจบ)
-  กับข้อตรวจของ repo นี้จึงเขียนไว้ใน prompt จุดเน้นแทน ซึ่งต้องใช้ runtime `v1` (v2 ไม่รับ prompt อิสระ)
+- **โหมด:** runtime `v1` ซึ่งรัน `opencode github run` (ตัวเชื่อม GitHub ของ OpenCode เอง) ด้วย agent `plan` (agent หลักแบบอ่านอย่างเดียว
+  ของ OpenCode แก้ไฟล์ไม่ได้ จึง commit เข้า PR ไม่ได้) ผล review โพสต์เป็นคอมเมนต์ใน PR approve หรือ request changes ไม่ได้
+  ไม่ใช้โหมด `review-only` ของ action เพราะโหมดนั้นอนุญาตแค่ skill `pr-review` ของมันเองและปิด skill อื่นทั้งหมด ส่วน runtime `v2`
+  นอกโหมด `review-only` ไม่โพสต์อะไรเลยบน PR
+- **โมเดล:** `opencode/deepseek-v4.1-flash-free` เอกสาร Zen (อ่านเมื่อ 2026-11-28) เขียนว่า "DeepSeek V4.1 Flash Free is free on OpenCode
+  for a limited time. Its provider follows a zero-retention policy and does not use your data for model training." ไม่ต้องใช้ key
+  ถ้าจะใช้โมเดลแบบเสียเงิน แก้แค่ `model:` แล้วผู้พัฒนาตั้ง secret เอง (`gh secret set <NAME> --repo xenodeve/mip-research`) agent ไม่แตะ key
+- **ตัวตนผู้โพสต์ (ผู้พัฒนา 2026-11-28):** review โพสต์ **ในชื่อ OpenCode GitHub App** (`opencode-agent`) โดยเอา OIDC token ของ job
+  (`id-token: write`) ไปแลกเป็น token ของ App ซึ่งเป็นตัวเขียน ส่วน token ของ job ใช้แค่อ่าน ต้องติดตั้ง App บน repo นี้ก่อน:
+  `github.com/apps/opencode-agent`
+- **Skill (ผู้พัฒนา 2026-11-28):** ก่อนรัน ติดตั้ง `xenodeve/xeno-skills` ที่ commit ที่ pin ไว้ (`0d105b3` คือ `main` ของมันเมื่อ 2026-11-28)
+  ลงใน `~/.config/opencode/skills` ของ runner ทุก skill ยกเว้นใน `skills/vendor/` (คลัง web design และ 3D) วางลึกชั้นเดียวตามที่ OpenCode
+  กำหนด ตั้งใจวางนอก checkout เพราะ `opencode github run` จะ commit สิ่งที่เปลี่ยนใน working tree และ step นี้จะล้มถ้า tree ไม่สะอาด
+  prompt ให้ reviewer โหลด `karpathy-guidelines` กับ `t4-dev-workflow` ใช้ skill อื่นที่เข้ากับงาน อ่าน `AGENTS.md` เป็นกฎหลัก และบอกชื่อ skill
+  ที่โหลด ถ้าจะอัปเดต xeno-skills ให้แก้ `XENO_SKILLS_SHA` ใน workflow
 - **รันให้ใคร:** PR จาก branch ใน repo นี้ โดย owner, member หรือ collaborator ถ้าเป็น fork, ผู้เขียนอื่น หรือ bot job จะ **ล้ม** โดยตั้งใจ
   (check ที่ถูก skip นับว่าผ่าน) ให้ผู้ดูแลตรวจเอง draft จะยังไม่ถูก review จนกว่าจะเปลี่ยนเป็นพร้อม
 
@@ -130,7 +138,7 @@ run ที่ล้มหรือถูกยกเลิก (fork, ผู้�
 
 ## ทำให้เป็นด่านบังคับ (ขั้นของผู้พัฒนา หลัง Actions กลับมารันได้)
 
-1. แก้ billing ของบัญชี push branch ที่มี workflow นี้ แล้ว merge เข้า `main`
+1. แก้ billing ของบัญชี ติดตั้ง OpenCode GitHub App บน repo นี้ (`github.com/apps/opencode-agent`) push branch ที่มี workflow นี้ แล้ว merge เข้า `main`
 2. เปิด PR ทดสอบ แล้วอ่านชื่อ check จาก run จริง (`gh pr checks <n> --repo xenodeve/mip-research`) ควรเป็น `opencode-review`
 3. เพิ่ม ruleset ตามคำสั่งในส่วนภาษาอังกฤษด้านบน (repo สาธารณะบังคับ ruleset ได้ใน plan ฟรี)
 
