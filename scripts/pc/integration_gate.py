@@ -111,6 +111,13 @@ def _glued(records, run_dir, tok_json):
 # and keeps every required passage (reviewed 2026-11-26: the exemption is these two passages, nothing else).
 EXEMPT = {'--system-route': ('answer close', 'stream action')}
 LOOP_DETECTORS = ('early_cycle', 'repeat_cycle', 'line_back')
+
+
+def _trimmed(e):
+    from tools.igc.tir4b import loop_trim_cut   # every place the trim is recorded (2026-11-28 fix)
+    return loop_trim_cut(e) > 0
+
+
 EXERCISE = {
     # flag: (what its own event is, a function (records, report, run_dir, tok_json) -> count)
     '--stream-act': ('a stream action (or its refusal) by a loop detector of the stream',
@@ -129,8 +136,8 @@ EXERCISE = {
     '--factor-fact': ('a `factor fact` put or steered, or a `factor cut`',
                       lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind') in ('factor fact', 'factor cut'))
                       + _steered(rs, lambda w: w == 'factor fact')),
-    '--loop-trim': ('a loop close that trimmed repeated rounds (cut_tokens on the loop close)',
-                    lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind') == 'loop close' and e.get('cut_tokens'))),
+    '--loop-trim': ('a loop trim that cut repeated rounds (cut_tokens on a loop close or closing line, or a `loop trim` event)',
+                    lambda rs, rep, d, t: _events(rs, lambda e: _trimmed(e))),
     '--verified-close': ('a `verified close` event (the box holds the model\'s own value, chosen by software)',
                          lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind') == 'verified close')),
     # the stack's own flags of the day, reported on every run

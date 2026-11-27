@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tools.igc import fork_probe, sim_replay as sr, tir4b
 from tools.test_fork_probe import _FakeArgs, _start_server
-from tools.test_igc_tir4b import IDS, SPECIAL, TOK
+from tools.test_igc_tir4b import IDS, SPECIAL, TOK, QuestionQuote
 
 
 class LoopTrimTests(unittest.TestCase):
@@ -123,6 +123,65 @@ class LoopTrimTests(unittest.TestCase):
             srv.shutdown()
             srv.server_close()
             thread.join(timeout=2)
+
+
+class LoopTrimRecordTests(unittest.TestCase):
+    """2026-11-28: under --channel with --question-quote, a fixed-computation question's loop close waits for the steered quote and
+    no `loop close` is put at the trim, so the trim left no record. The text is unchanged by the fix; only the record is added."""
+    Q = QuestionQuote.Q   # a question read as one fixed computation (the quote's own test row)
+    PREFIX = 'Step 1: let me compute it.\n'
+    UNIT = 'Wait, let me recheck the whole calculation carefully from the very beginning again.\n'
+
+    def n_before(self):
+        return len(TOK.encode(self.PREFIX + self.UNIT * 6))
+
+    def roll(self, trim, channel=True):
+        row = dict(id='x', suite='arith', answer='-198', question=self.Q)
+        arm = tir4b.Arm(channel=channel, think_only=True, question_quote=True, loop_close=True, loop_trim=trim)
+        r = tir4b.Rollout(row, 0, [1, 2, 3], arm, IDS, TOK, seed=1)
+        r.take(TOK.encode(self.PREFIX + self.UNIT * 6))
+        r.on_loop()
+        return r
+
+    def test_the_trim_before_a_channel_quote_at_a_loop_is_recorded(self):
+        r = self.roll(trim=True)
+        self.assertEqual(r.phase, 'think')                          # the close waits for the quote, as before
+        self.assertEqual(r.take_pending()[1], 'question quote')
+        trim = [e for e in r.events if e.get('cut_tokens')]
+        self.assertEqual([e['kind'] for e in trim], ['loop trim'])                  # before the fix: [] (the trim left no record)
+        self.assertEqual(trim[0]['cut_tokens'], self.n_before() - trim[0]['at'])    # every token the trim dropped
+        self.assertGreater(trim[0]['cut_tokens'], len(TOK.encode(self.UNIT * 4)))   # five rounds of the six
+        self.assertEqual([tir4b.loop_trim_cut(e) for e in r.events if tir4b.loop_trim_cut(e)], [trim[0]['cut_tokens']])
+        text = TOK.decode(r.out)
+        self.assertTrue(text.startswith(self.PREFIX + 'Wait,') and text.endswith('\n'), text)   # one round kept, then a line end
+        self.assertEqual(text.count('Wait,'), 1)
+
+    def test_no_trim_no_record_and_the_text_arm_records_it_on_the_close(self):
+        self.assertEqual([e for e in self.roll(trim=False).events if tir4b.loop_trim_cut(e)], [])
+        r = self.roll(trim=True, channel=False)                     # the text arm: quote then the plain close, which carries the cut
+        self.assertEqual([(e['kind'], tir4b.loop_trim_cut(e)) for e in r.events if tir4b.loop_trim_cut(e)],
+                         [('loop close', next(e['cut_tokens'] for e in self.roll(trim=True).events if e['kind'] == 'loop trim'))])
+
+    def test_every_trim_counter_counts_each_record(self):
+        import importlib.util
+        root = Path(__file__).resolve().parents[1]
+
+        def load(name, rel):
+            spec = importlib.util.spec_from_file_location(name, root / rel)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            return mod
+        gate = load('integration_gate_trim_t', 'scripts/pc/integration_gate.py')
+        read = load('bed4_read_trim_t', 'scripts/pc/bed4_read.py')
+        rows = load('bed4_rows_trim_t', 'scripts/pc/bed4_rows.py')
+        evs = [dict(kind='loop close', cut_tokens=5), dict(kind='closing line', cut_tokens=4),
+               dict(kind='loop trim', before='question quote', cut_tokens=3),
+               dict(kind='loop close'), dict(kind='loop nudge', cut_tokens=9), dict(kind='quote cut', cut_tokens=2)]
+        self.assertEqual(gate.EXERCISE['--loop-trim'][1]([dict(events=evs)], {}, None, None), 3)
+        self.assertEqual(sum(1 for e in evs if read.OWN['st-loop-trim'](e)), 3)
+        self.assertEqual(sum(1 for e in evs if rows.M1_OWN['st-loop-trim'](e)), 3)
+        r = self.roll(trim=True)
+        self.assertEqual(gate.EXERCISE['--loop-trim'][1]([dict(events=r.events)], {}, None, None), 1)
 
 
 if __name__ == '__main__':

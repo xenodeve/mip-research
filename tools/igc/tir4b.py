@@ -399,6 +399,18 @@ def loop_start(tokens, longest=4096):
     return None
 
 
+LOOP_TRIM_KINDS = ('loop close', 'closing line', 'loop trim')
+
+
+def loop_trim_cut(e):
+    """The tokens a --loop-trim cut dropped, read from the event that records it; 0 for any other event. The trim is recorded where
+    the thinking loop's close is made: `cut_tokens` on the plain `loop close`, on the `closing line` steered before a close
+    (--closing-line), or a `loop trim` event when the close waits for the question quote steered under --channel (Rollout.quote_at_loop;
+    records before 2026-11-28 have no record on that path). A `loop close` carries `cut_tokens` only from the trim. Every trim counter
+    reads through this (bed4_read, bed4_rows, integration_gate, detect_report)."""
+    return int(e.get('cut_tokens') or 0) if e.get('kind') in LOOP_TRIM_KINDS else 0
+
+
 def loop_rewind(tokens, longest=4096):
     """Where the first round of the cycle that ends `tokens` begins, so a cut there removes the whole loop; None when the tail is no
     cycle of at least four rounds. loop_start's cycle, one round earlier."""
@@ -1731,7 +1743,7 @@ class Rollout:
             self.put_loop_value()
             if self.closing_line_at_loop(trim_cut):
                 return   # --closing-line: the close comes after the steered closing line (take), as after a quote
-            if self.quote_at_loop():
+            if self.quote_at_loop(trim_cut):
                 return   # --channel: the close comes after the steered quote's line (take)
             self.inject(LOOP_CLOSE, 'loop close')
             if trim_cut:
@@ -1889,10 +1901,12 @@ class Rollout:
         self.factor_scan = stop_at
         return False
 
-    def quote_at_loop(self):
+    def quote_at_loop(self, cut=0):
         """--question-quote at a thinking loop's close (round 9 P5: `simplify_surd` looped counting the question's brackets): the
         question's words go before the close, settle and close at once (the settle probe: 32 of 49 against 31 for the close alone).
-        Under --channel the quote is steered at the next request and the close waits for its line: True, the caller does not close."""
+        Under --channel the quote is steered at the next request and the close waits for its line: True, the caller does not close.
+        `cut`: the tokens --loop-trim dropped just before (on_loop). Under --channel no close is put here, so the trim is recorded as a
+        `loop trim` event of its own (2026-11-28: it left no record before); in the text arm the plain close that follows carries it."""
         if not self.arm.question_quote or self.quoted:
             return False
         q = self.question_expr()
@@ -1902,6 +1916,9 @@ class Rollout:
         self.quoted = True
         lead = '' if self.text().endswith('\n') else '\n'
         if self.arm.channel:
+            if cut:
+                self.events.append(dict(kind='loop trim', before='question quote', at=len(self.out), cut_tokens=cut,
+                                        model_tokens=self.model_tokens()))
             if lead:
                 self.inject(lead, 'line end')
             self.queue_steer((QUOTE.format(expr=q[0]), 'question quote', q[0], q[0]))

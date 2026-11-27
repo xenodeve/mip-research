@@ -5,7 +5,7 @@ falls against the answer's first false line (T13) and the stack's first close (b
   python -I scripts/pc/bed4_read.py --reach DIR --sets SETS.json [--tok DIR] [--json OUT.json] [--txt OUT.txt]
 
 An arm's own act is the event its flag makes (scripts/pc/integration_gate.EXERCISE, per answer): `closing line`, `verified close`, a
-loop close with `cut_tokens` (loop trim), `factor fact` / `factor cut`, `verified candidate close`, a stream action with
+a loop trim wherever it is recorded (`cut_tokens` on a `loop close` or `closing line`, or a `loop trim` event: tir4b.loop_trim_cut), `factor fact` / `factor cut`, `verified candidate close`, a stream action with
 `info.wrong_path`, a route act (`exact answer` / `verified close` via the route, `answer returned`), a steered `relation value` or
 `suppress wrong`, a stream action by a loop detector (stream act), a steered value after a glued `=`, `two evaluators refused`. For
 `stack` (against control) every act counts. The replay's text after an act is the stored text (fake_llama_server.py, "Limits"), so
@@ -45,10 +45,15 @@ def _glued_at(rec, outs, tok):
     return n
 
 
+def _trimmed(e):
+    from tools.igc.tir4b import loop_trim_cut
+    return loop_trim_cut(e) > 0
+
+
 OWN = {
     'st-closing-line': lambda e: e.get('kind') == 'closing line',
     'st-verified-close': lambda e: e.get('kind') == 'verified close',
-    'st-loop-trim': lambda e: e.get('kind') == 'loop close' and e.get('cut_tokens'),
+    'st-loop-trim': lambda e: _trimmed(e),   # wherever the trim is recorded (tir4b.loop_trim_cut; 2026-11-28 fix)
     'st-factor-fact': lambda e: e.get('kind') in ('factor fact', 'factor cut') or (e.get('kind') == 'steered value' and e.get('what') == 'factor fact'),
     'bx-vcc': lambda e: e.get('kind') == 'verified candidate close',
     'bx-wp-check': lambda e: str(e.get('kind', '')).startswith('stream action') and (e.get('info') or {}).get('wrong_path'),

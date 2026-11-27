@@ -125,6 +125,86 @@ ARMS = {
 }
 
 
+def p_pass_pairs(pairs, seeds):
+    """As p_pass_rows, with the arm's own miss share per row instead of p (1 - f): pairs = [(baseline's p, arm's p), ...], the two
+    drawn independently (a win: baseline wrong, arm right)."""
+    dist = {(0, 0): 1.0}
+    for pb, pa in pairs:
+        pw, pl = pb * (1 - pa), pa * (1 - pb)
+        for _ in range(seeds):
+            nxt = {}
+            for (w, l), pr in dist.items():
+                for key, q in (((w + 1, l), pw), ((w, l + 1), pl), ((w, l), 1 - pw - pl)):
+                    if q > 0:
+                        nxt[key] = nxt.get(key, 0.0) + pr * q
+            dist = nxt
+    return sum(pr for (w, l), pr in dist.items() if w + l >= 5 and w >= need(w + l))
+
+
+def loo(m, n):
+    """The miss share with the miss that selected the row left out, smoothed: (m - 1 + 1) / (n - 1 + 2) (the audit of 2026-11-28:
+    STACK_P keeps that miss, so p does not regress to the mean as fresh draws on the same row would)."""
+    return smoothed(max(0, m - 1), max(0, n - 1))
+
+
+# The alternatives of the audit of 2026-11-28 (plan section 7). Sources, read from mip-work/bed3/pool.json:
+# CONTROL_R9: round 9's control (PC layer), `stuck` of the 2 samples per question (`r9_control_partial`; the partial list is all
+#   there is: 1 of 2 on mixed_longer 1391, 3480, 4125, 9951 and simplify_surd 2773, which contradicts the 0.75 assumed above; its
+#   `wrong` field reaches 4 with 2 samples, so its meaning is unverified and it is not used);
+#   stdmath-f615384f: session 3 m1's control, 1 of 2.
+# STACK_REC: the stack's own misses on record per question (pool.json `pool`, the NVFP4 stack runs token-channel, p24, frozen10 and the
+#   L4 smokes; the fork runs left out): misses of answers. Rows with no stack record are drawn at f 0.75 against control.
+CONTROL_R9 = {'dm_div_big-1395': 2, 'dm_div_big-2783': 2, 'dm_div_big-4138': 2, 'dm_div_big-5070': 2, 'dm_div_big-9991': 2,
+              'dm_mixed_longer-1391': 1, 'dm_mixed_longer-3480': 1, 'dm_mixed_longer-4125': 1, 'dm_mixed_longer-5053': 2,
+              'dm_mixed_longer-9951': 1, 'dm_mul_div_longer-1395': 2, 'dm_mul_div_longer-5942': 2, 'dm_simplify_surd-2773': 1,
+              'dm_simplify_surd-3480': 2, 'dm_simplify_surd-9937': 2, 'dm_swr_p_sequence-3480': 2, 'dm_swr_p_sequence-9951': 2,
+              'stdmath-f615384f': 1}
+STACK_REC = {'dm_div_big-1395': (1, 4), 'dm_div_big-2783': (4, 18), 'dm_div_big-4138': (8, 10), 'dm_div_big-5070': (3, 4),
+             'dm_div_big-9991': (2, 4), 'dm_mixed_longer-9951': (1, 4), 'dm_simplify_surd-2773': (0, 8), 'dm_simplify_surd-3480': (1, 4),
+             'dm_simplify_surd-9937': (2, 14), 'dm_swr_p_sequence-3480': (2, 4), 'dm_swr_p_sequence-9951': (1, 4)}
+ROUTE_ROWS = ('dm_mixed_longer-1391', 'dm_mixed_longer-3480', 'dm_mixed_longer-4125', 'dm_mixed_longer-5053', 'dm_mixed_longer-9951',
+              'dm_mul_div_longer-1395', 'dm_mul_div_longer-5942')
+F_STACK = 0.75   # round 9: General right on 51 of 68 answers control left stuck (plan section 7); used only where STACK_REC has no row
+
+
+def alternatives():
+    """The audit's alternatives (2026-11-28), as lines of text."""
+    out = []
+    ctrl = {'pool.json, smoothed (s + 1) / 4': lambda s: smoothed(s, 2), 'pool.json, leave-one-out': lambda s: loo(s, 2)}
+    for cname, cf in ctrl.items():
+        pairs = [(cf(s), STACK_REC[q][0] / STACK_REC[q][1] if q in STACK_REC else cf(s) * (1 - F_STACK)) for q, s in CONTROL_R9.items()]
+        out.append(f'  stack vs control, 18 rows, control {cname}, the stack\'s recorded rates: '
+                   + '; '.join(f'{k} seeds {p_pass_pairs(pairs, k):.2f}' for k in (2, 4)))
+    for pc in (0.75, 0.5, 0.35):
+        pairs = [(pc, STACK_REC[q][0] / STACK_REC[q][1] if q in STACK_REC else pc * (1 - F_STACK)) for q in CONTROL_R9]
+        out.append(f'  stack vs control, 18 rows, control at {pc}, the stack\'s recorded rates: '
+                   + '; '.join(f'{k} seeds {p_pass_pairs(pairs, k):.2f}' for k in (2, 4)))
+    for name, rows, fs in (('st-closing-line', ARMS_ROWS['st-closing-line'], (0.6, 0.45, 0.3, 0.15)),
+                           ('st-suppress-wrong', ARMS_ROWS['st-suppress-wrong'], (0.5, 0.3)),
+                           ('st-relation-put', ARMS_ROWS['st-relation-put'], (0.5, 0.3))):
+        ps = [loo(*STACK_P[q]) for q in rows]
+        out.append(f'  {name}, {len(rows)} rows, leave-one-out p (mean {sum(ps) / len(ps):.2f}), 4 seeds: '
+                   + '; '.join(f'f {f} {p_pass_rows(ps, f, 4):.2f}' for f in fs))
+    ps = [loo(CONTROL_R9[q], 2) for q in ROUTE_ROWS]
+    out.append(f'  bx-route vs control, 7 rows, control leave-one-out (mean {sum(ps) / len(ps):.2f}), f 1.0: '
+               + '; '.join(f'{k} seeds {p_pass_rows(ps, 1.0, k):.2f}' for k in (2, 4)))
+    # Option B's minimum yield (plan section 8): the stack against a fresh control on FP-a's selected misses. Control's miss share on
+    # a selected row: round 9 control's stuck share on the 7 trusted-form misses of the same two families, leave-one-out (the row
+    # was selected by one miss); the stack's f 0.75 (F_STACK's source). The rows needed for an 80 % chance at 4 and at 2 seeds.
+    p = sum(ps) / len(ps)
+    out.append(f'  Option B minimum yield (p {p:.2f} stuck-based, f {F_STACK}): {rows_needed(p, F_STACK, 4)} questions at 4 seeds, '
+               f'{rows_needed(p, F_STACK, 2)} at 2 seeds')
+    return out
+
+
+ARMS_ROWS = {'st-closing-line': ('dm_div_big-2783', 'dm_div_big-4138', 'dm_div_big-5070', 'dm_div_big-535', 'dm_div_big-565',
+                                 'dm_div_big-9520', 'dm_div_big-9991', 'dm_mul_div_longer-8068'),
+             'st-suppress-wrong': ('dm_div_big-2783', 'dm_div_big-4138', 'dm_div_big-535', 'dm_div_big-565', 'dm_div_big-9991',
+                                   'dm_mul_div_longer-8068'),
+             'st-relation-put': ('dm_div_big-2783', 'dm_div_big-4138', 'dm_div_big-565', 'dm_div_big-9520', 'dm_simplify_surd-3480',
+                                 'dm_simplify_surd-9937')}
+
+
 def main():
     print('discordant pairs needed (wins of n): ' + ', '.join(f'{need(n)} of {n}' for n in (5, 6, 8, 10, 12, 15, 20, 25, 30, 40)))
     print('rows needed for an 80 % chance to pass (p: the baseline\'s miss share on the rows; f: the arm\'s fix rate; >400: more than 400):')
@@ -132,9 +212,12 @@ def main():
         for p in (0.3, 0.5, 0.7, 0.9):
             print(f'  seeds {seeds}, p {p}: ' + '; '.join(f'f={f}: {rows_needed(p, f, seeds) or ">400"}'
                                                        for f in (0.07, 0.3, 0.5, 0.6, 0.75)))
-    print('each arm on its own A rows (chance to pass, exact):')
+    print('each arm on its own A rows (chance to pass, exact; p keeps the miss that selected the row: an upper side, see below):')
     for name, (ps, f, seeds) in ARMS.items():
         print(f'  {name}: mean p {sum(ps) / len(ps):.2f}; ' + '; '.join(f'{s} seeds {p_pass_rows(ps, f, s):.2f}' for s in seeds))
+    print('the alternatives of the audit of 2026-11-28 (no regression to the mean; control\'s 0.75 replaced; the stack\'s own misses):')
+    print('\n'.join(alternatives()))
+    print('the pass rule counts (row, seed) pairs: at 4 seeds a pass can rest on 2 questions of one family.')
 
 
 if __name__ == '__main__':

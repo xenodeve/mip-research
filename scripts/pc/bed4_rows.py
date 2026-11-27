@@ -43,9 +43,16 @@ FIRST_PASS = {   # name: (module, rows, prompt line); sizes from the plan's sect
 }
 STACK_BASE = ('st-closing-line', 'st-verified-close', 'st-loop-trim', 'st-factor-fact', 'st-suppress-wrong', 'st-relation-put',
               'st-stream-act', 'st-glued-equals', 'st-two-eval', 'best', 'best-route')
+
+
+def _trimmed(e):
+    from tools.igc.tir4b import loop_trim_cut
+    return loop_trim_cut(e) > 0
+
+
 M1_OWN = {   # the live event of each arm's own flag (bed4_read.OWN), for part B on the MATH pilot
     'st-closing-line': lambda e: e.get('kind') == 'closing line',
-    'st-loop-trim': lambda e: e.get('kind') == 'loop close' and e.get('cut_tokens'),
+    'st-loop-trim': lambda e: _trimmed(e),   # wherever the trim is recorded (tir4b.loop_trim_cut)
     'st-verified-close': lambda e: e.get('kind') == 'verified close',
     'st-factor-fact': lambda e: e.get('kind') in ('factor fact', 'factor cut') or (e.get('kind') == 'steered value' and e.get('what') == 'factor fact'),
     'st-relation-put': lambda e: e.get('kind') == 'steered value' and str(e.get('what', '')).startswith('relation value'),

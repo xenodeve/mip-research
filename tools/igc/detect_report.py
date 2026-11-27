@@ -289,6 +289,9 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
             rep[name] = _row(_off(flags, key))
         elif key == 'check_hand':
             rep[name] = _row('on', Counter(acted=_events(records, 'hand check')))
+        elif key == 'loop_trim':   # every place the trim is recorded (tir4b.loop_trim_cut, 2026-11-28)
+            from tools.igc.tir4b import loop_trim_cut
+            rep[name] = _row('on', Counter(trimmed=sum(1 for r in records for e in r.get('events', ()) if loop_trim_cut(e) > 0)))
         else:
             rep[name] = _row('on')
     signals = {k[len('signal '):]: v for k, v in (channel or {}).items() if k.startswith('signal ')}
