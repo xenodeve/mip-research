@@ -353,10 +353,30 @@ def _fn_name(t):
     return 'binom' if m and m.group(0) == 'binom' else m.group(0) if m else t
 
 
+# A number written with no digit before its point (`.5`) right after what ends an operand (a number, a closing bracket, brace or bar, a
+# factorial's `!`, a degree sign), with or without a space, has no single reading: `(2+3).5` a product with 0.5 or a full stop and a new
+# number, `10^{-5}.71` digits glued to a power, `90^\circ.5` 90.5 or 45. A put must be true under every reading, so it is refused. This
+# module's own copy of the rule (it shares no parsing code with mathexpr, whose point_after_operand states the same rule; 2026-11-28).
+POINT_AFTER_OPERAND = 'a decimal point right after an operand: no single reading'
+
+
+def _ends_operand(out):
+    if not out:
+        return False
+    kind, v = out[-1]
+    if kind in ('num', 'deg', 'pi'):
+        return True
+    if kind == 'op' and v in ')]}!':
+        return True
+    return kind == 'op' and v == '|' and sum(1 for t in out if t == ('op', '|')) % 2 == 0   # bars pair in order: an even count closes
+
+
 def _tokens(s):
     out = []
     for m in _TOK.finditer(s):
         if m.group('num'):
+            if m.group('num').startswith('.') and _ends_operand(out):
+                raise NotRead(POINT_AFTER_OPERAND)
             out.append(('num', Fraction(m.group('num'))))
         elif m.group('deg'):
             out.append(('deg', None))

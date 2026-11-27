@@ -83,6 +83,40 @@ _SINGLE = {'*': MUL, '×': MUL, '·': MUL, '⋅': MUL, '∙': MUL, '/': DIV, '÷
 # 180^\circ - 30^\circ: a unit, not a power. It takes no space after it: `2^\circ 3` read 23 when it did
 _DEGREES = re.compile(r'\^\s*\{\s*\\circ\s*\}|\^\s*\\circ(?![A-Za-z])|°')
 _NUMBER = re.compile(r'\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!\d)|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\.\d+')
+# A decimal written with no digit before its point (`.5`) is a number only where an operand may begin: at the start, after an operator,
+# a relation or an opening bracket (`x = .5`, `3 \cdot .5`, `-.5`). Right after what ends an operand (a digit, a closing bracket, brace or
+# bar, `\rfloor`, `\rceil`, a factorial's `!`, a degree sign), with or without a space between, `X.5` has no single reading: a product
+# with 0.5 (`(2+3).5` read 2.5), digits glued to a power (`10^{-5}.71` read 7.1e-6, or 10^{-5.71}), a degree's number run on
+# (`90^\circ.5` read 90.5), or a full stop and a new number. A put must be true under every reading, so every reader refuses it (found
+# 2026-11-28 in bed 4's stack replay at dm_div_big-2783#0, where software's put was joined to the rest of a stored number; recorded
+# in docs/plans/2026-11-27-per-arm-bed-plan.md section 11). mathexpr and exactexpr call this; second_eval keeps its own copy of the rule.
+POINT_AFTER_OPERAND = 'a decimal point right after an operand: no single reading'
+_SPACING_END = re.compile(r'(?:\\[,;:! ]|\\q?quad|~)$')
+_CLOSING_COMMAND = re.compile(r'\\(?:rfloor|rceil|rvert|rVert|rangle|rparen|rbrack|circ)$')
+
+
+def point_after_operand(text, i):
+    """True when a number starts at text[i] with its point (`.5`) and what stands before it, spaces and spacing commands skipped, ends an
+    operand. A plain `|` ends one when it closes a bar: bars pair in order, so an even count up to and including it."""
+    if not text.startswith('.', i) or not text[i + 1:i + 2].isdigit():
+        return False
+    j = i
+    while j:
+        if text[j - 1].isspace():
+            j -= 2 if j >= 2 and text[j - 2] == '\\' else 1   # `\ ` is a space too
+            continue
+        m = _SPACING_END.search(text, max(0, j - 6), j)
+        if m is None:
+            break
+        j = m.start()
+    if not j:
+        return False
+    last = text[j - 1]
+    if last == '|':
+        return text.count('|', 0, j) % 2 == 0
+    return last.isdigit() or last in ')]}!°⟧⌋⌉' or _CLOSING_COMMAND.search(text, max(0, j - 7), j) is not None
+
+
 LIMIT = 10 ** 40   # a numerator past this is no step of a calculation
 DENOMINATOR = 10 ** 40   # 0.7412898 \times 10^{-9} is a step too: 10^15 refused it and the reader took 10^{-9} alone
 
@@ -93,7 +127,8 @@ class _NotExact(Exception):
 
 def _tokens(text):
     s = re.sub(r'(?<=\d)\\,(?=\d{3}(?!\d))', '', text)   # 1\,000: a thin space between digit groups, before it becomes a space
-    s = _DEGREES.sub(lambda m: ' ' if m.string[m.end():m.end() + 1].isdigit() else '', s)   # `90°3` is no 903
+    # `90°3` is no 903, and `90^\circ.5` no 90.5 (point_after_operand then refuses the `.5` after the 90)
+    s = _DEGREES.sub(lambda m: ' ' if re.match(r'\.?\d', m.string[m.end():m.end() + 2]) else '', s)
     s = _SIZES.sub('', _SPACE.sub(' ', s))
     s = ''.join('^' + _SUPERSCRIPT[c] if c in _SUPERSCRIPT else c for c in s).replace('**', '^')
     out, i, spaced, gap = [], 0, set(), False
@@ -111,6 +146,8 @@ def _tokens(text):
             continue
         m = _NUMBER.match(s, i)
         if m and (c.isdigit() or c == '.'):
+            if point_after_operand(s, i):
+                raise _NotExact(POINT_AFTER_OPERAND)
             raw = m.group().replace(',', '')
             out.append(('num', Fraction(raw) if 'e' not in raw.lower() else Fraction(raw.lower())))
             i = m.end()
@@ -506,6 +543,8 @@ def expression_before(text):
     for i in range(len(line)):
         if not _START.match(line[i]) or (i and line[i - 1] not in _BOUNDARY):
             continue
+        if point_after_operand(line, i):
+            continue   # `(2+3) .5 + 1`: the `.5` belongs to what stands before it, so its tail has no value of its own
         if line[i] in '-−' and (_symbol_before(line[:i]) or not line[:i].strip() and line[i + 1:i + 2] == ' '):
             continue   # a minus after a symbol is binary; `- ` opening a line is a list's bullet (Qwenputer evals.py says the same)
         if line[i] == '(' and re.search(r'[A-Za-z]\S*\s*$', line[:i]) and _symbol_before(line[:i]):

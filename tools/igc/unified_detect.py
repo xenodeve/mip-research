@@ -418,6 +418,8 @@ def _start_refused(line: str, i: int) -> bool:
     c = line[i]
     if i and (head[-1] not in mathexpr._BOUNDARY or head[-1] == '\\'):
         return True   # inside a word, or inside a command's name: `\sqrt` is read from its backslash
+    if mathexpr.point_after_operand(line, i):
+        return True   # `(2+3) .5 + 1`: the `.5` belongs to what stands before it (mathexpr.point_after_operand)
     if c in '-−' and (mathexpr._symbol_before(head) or not head.strip() and line[i + 1:i + 2] == ' '):
         return True   # a minus after a symbol is binary; `- ` opening a line is a bullet
     if c == '(' and re.search(r'[A-Za-z]\S*\s*$', head) and mathexpr._symbol_before(head):

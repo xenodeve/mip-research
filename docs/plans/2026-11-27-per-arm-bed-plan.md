@@ -9,7 +9,7 @@ so there is a gap in which MIP can prove it really helps." Nothing here ran a mo
 > stack's question line steers the gold value: they measure the class "guided by software". The chances to pass are recomputed without
 > the selecting miss and with control's rates on record (section 7); `st-closing-line` becomes "finds only"; `st-loop-trim`'s reach is
 > corrected (a recording bug, fixed); the four-VM sketch is replaced by two options (section 8). A misread hazard of the expression
-> readers, seen in the stack replays, is open (section 11).
+> readers, seen in the stack replays, is closed: every value reader refuses a decimal glued after what ends an operand (section 11).
 
 Scripts (each states its rules in its docstring, written before any row was chosen): [`scripts/pc/bed4_reach.py`](../../scripts/pc/bed4_reach.py)
 (the replay), [`bed4_read.py`](../../scripts/pc/bed4_read.py) (where each arm acted, the value of each act checked again),
@@ -114,10 +114,10 @@ Full lists: `results/bed4/reach.txt`, per answer `results/bed4/reach.json`.
 
 No act on a right answer put a wrong value: every act on R is a value checked right, a cut, or a close at a verified candidate (the
 gold). The audit read every own act of every point arm again: all right. One R answer (`dm_div_big-1395#1`) scores "cannot decide"
-in the replay: its text diverged from the stored one (the audit reports both). **Open, a misread hazard** in every stack-base replay:
-at `dm_div_big-2783#0` (tc-miss1-a) an approx put's expression `7.698423489 	imes 10^{-5}.71 	imes 10^{-5} / 2.22` joins software's
+in the replay: its text diverged from the stored one (the audit reports both). **A misread hazard, closed 2026-11-28 (section 11)**, seen in every stack-base replay:
+at `dm_div_big-2783#0` (tc-miss1-a) an approx put's expression `7.698423489 \times 10^{-5}.71 \times 10^{-5} / 2.22` joins software's
 own earlier put to the stored continuation. The text is the fake server's, but the readers' reading of such a text is possible live
-(0 on record; section 11), so under the "zero misreads" gate it is read before any stack stage runs.
+(0 on record; section 11), so under the "zero misreads" gate the readers now refuse it (section 11).
 
 ### 3.2 What the replay changed against the stored reports
 
@@ -410,7 +410,29 @@ stream-act definition and the approx-reader test were run by the agent that wrot
   makes the same ones in the same replay (8 W and 18 R events on the 7 sources). The arm's own acts (a loop detector: `early_cycle`,
   `repeat_cycle`, `line_back`): W 13 answers / 8 q, plus 1 answer whose only act is a `stream action refused`; R 21 / 16 q. Counting
   every event of kind `stream action` instead gives W 14 / 9 and R 25 / 17 (the master agent's count), and with the refusals W 15 / 9.
-- **Open, a misread hazard: the expression readers take a decimal glued after `}` or `)` as a product.** At `dm_div_big-2783#0`
+- **Closed 2026-11-28, the misread hazard: every value reader now refuses a decimal glued after what ends an operand.** The rule,
+  from the notation: a decimal written with no digit before its point (`.5`) is a number only where an operand may begin (the start,
+  after an operator, a relation or an opening bracket); right after a digit, a closing bracket, brace or bar, `\rfloor`, `\rceil`, a
+  factorial's `!` or a degree sign, with or without a space, `X.5` has no single reading (a product with 0.5, digits glued to a power,
+  a degree's number run on, or a full stop and a new number), so no value is put or checked on it. One shared point,
+  `mathexpr.point_after_operand`, called by the mathexpr and exactexpr tokenisers (so the `=` reader, inline calc with and without
+  `--mathbackend`, the approx reader, the closed-relation reader's evaluation) and by the start scans of `mathexpr.expression_before`
+  and `unified_detect._start_refused` (so `(2+3) .5 + 1` does not fall through to the tail `.5 + 1`); `second_eval` holds its own copy
+  (it shares no parsing code). Also closed: `90^\circ.5` was read 90.5 by mathexpr (the degree sign was dropped and the two numbers
+  joined), and the second evaluator read `(2+3).5`, `\frac{1}{2} .5` and `|-2|.5` as products. Still read: `.5`, `-.5`, `x = .5`,
+  `3 \cdot .5`, `(2+3) \cdot 0.5`, `|.5 - 1|`, `\sin .5`. Not covered by this rule and left as it was: `2^3.5` (a digit before the
+  point; exactexpr reads the exponent 3.5). Test: `tools/test_igc_glued_point.py` (8 tests; on the old code 7 fail, the one that
+  passes is the "still read" guard). Value events on record the rule refuses (the fixed tokenisers run on every stored expression):
+  live runs 0 of 74,552 (`results/` 25,749 / 185 q, `keep-2026-11-25` 48,108 / 233 q, the 73,857 above; `l4-session3` pulls 695 / 5 q);
+  CPU replays 10 of 236,795, all the one text of `dm_div_big-2783#0` in the ten tc-miss1-a replays.
+  The replay (`bed4_reach.py`, job `stack--tc-miss1-a`, 10 answers; the old code at `646e592` and the fixed code, one after the
+  other on this laptop): at `dm_div_big-2783#0` the put on the glued text is gone, and the stored text that follows (`0.77 \times 10^{-5} =`)
+  gets its `=` value 0.0000077 (right; 1,648 events either way); the earlier join, software's approx value `7.698423489 \times 10^{-5}`
+  followed by the stored `.71`, is still the fake server's text and is now read by nothing. 7 answers are identical in text and events;
+  `dm_div_big-5070#0` and `#1` differ at approx puts on `1/\ln(1237763)` and `11294 / 2475526` (no glued point; the fixed reader reads
+  both), where a channel plan arrived or did not (the fake server logged 32 and 45 missed plans; the old code's run also differs from
+  its own earlier replay at `5070#0`): the replay's timing, not the rule.
+  The record of the finding, as first written: at `dm_div_big-2783#0`
   (tc-miss1-a), in every stack-base replay, the approx reader read `7.698423489 \times 10^{-5}.71 \times 10^{-5} / 2.22` and put a value
   on it. The text is the fake server's: after software's steered value, the one-step ban on a digit took the stored digit token and the
   server offered the next stored token, a `.` and digits, so software's value and the rest of the stored number were joined (the same
@@ -451,7 +473,7 @@ stream-act definition and the approx-reader test were run by the agent that wrot
 > ชุดนี้จึงหาได้แต่อ้างผลไม่ได้ และทุกแถวยกเว้น `swr` กับแถว MATH หนึ่งแถวเป็นการคำนวณตายตัวหนึ่งครั้ง ซึ่ง question line ของ stack steer ค่าเฉลย:
 > แถวเหล่านี้วัด class "นำทางโดย software" โอกาสผ่านคำนวณใหม่โดยไม่รวมข้อพลาดที่ใช้เลือกแถว และใช้อัตราของ control ที่บันทึกไว้ (หมวด 7);
 > `st-closing-line` กลายเป็น "หาได้เท่านั้น"; reach ของ `st-loop-trim` ถูกแก้ (bug การบันทึก แก้แล้ว); ร่างสี่ VM ถูกแทนด้วยสองทางเลือก
-> (หมวด 8) อันตรายการอ่านผิดของตัวอ่านนิพจน์ ซึ่งพบใน replay ของ stack ยังเปิดอยู่ (หมวด 11)
+> (หมวด 8) อันตรายการอ่านผิดของตัวอ่านนิพจน์ ซึ่งพบใน replay ของ stack ปิดแล้ว: ตัวอ่านค่าทุกตัวปฏิเสธทศนิยมที่ติดหลังสิ่งที่ปิดตัวถูกดำเนินการ (หมวด 11)
 
 Script (กฎของแต่ละตัวเขียนใน docstring ก่อนเลือกแถวใด): [`scripts/pc/bed4_reach.py`](../../scripts/pc/bed4_reach.py) (การ replay),
 [`bed4_read.py`](../../scripts/pc/bed4_read.py) (arm แต่ละตัวทำงานที่ไหน และตรวจค่าของทุกการกระทำซ้ำ), [`bed4_rows.py`](../../scripts/pc/bed4_rows.py)
@@ -552,9 +574,9 @@ p24 c มี `--execute --loop-block` R = คำตอบถูกของข�
 
 ไม่มีการกระทำบนคำตอบถูกใดที่ใส่ค่าผิด: ทุกการกระทำบน R เป็นค่าที่ตรวจแล้วถูก การตัด หรือการปิดที่ผู้สมัครที่ตรวจแล้ว (เฉลย) audit อ่านทุก
 การกระทำของ point arm ทุกตัวซ้ำ: ถูกทั้งหมด คำตอบ R หนึ่งคำตอบ (`dm_div_big-1395#1`) ได้คะแนน "ตัดสินไม่ได้" ใน replay: ข้อความของมันแยกจากที่เก็บไว้
-(audit รายงานทั้งสองข้อ) **เปิดอยู่: อันตรายการอ่านผิด** ในทุก replay บนฐาน stack: ที่ `dm_div_big-2783#0` (tc-miss1-a) นิพจน์ของ approx put
-`7.698423489 	imes 10^{-5}.71 	imes 10^{-5} / 2.22` ต่อค่าที่ software ใส่ไว้ก่อนหน้าเข้ากับข้อความที่เก็บไว้ ข้อความเป็นของ fake server แต่การอ่านข้อความแบบนี้
-ของตัวอ่านเกิดได้ในการรันจริง (ไม่มีในบันทึก; หมวด 11) ภายใต้ gate "อ่านผิดเป็นศูนย์" จึงต้องอ่านก่อนขั้น stack ใดจะรัน
+(audit รายงานทั้งสองข้อ) **อันตรายการอ่านผิด ปิดแล้ว 2026-11-28 (หมวด 11)** พบในทุก replay บนฐาน stack: ที่ `dm_div_big-2783#0` (tc-miss1-a) นิพจน์ของ approx put
+`7.698423489 \times 10^{-5}.71 \times 10^{-5} / 2.22` ต่อค่าที่ software ใส่ไว้ก่อนหน้าเข้ากับข้อความที่เก็บไว้ ข้อความเป็นของ fake server แต่การอ่านข้อความแบบนี้
+ของตัวอ่านเกิดได้ในการรันจริง (ไม่มีในบันทึก; หมวด 11) ภายใต้ gate "อ่านผิดเป็นศูนย์" ตัวอ่านจึงปฏิเสธมันแล้ว (หมวด 11)
 
 ### 3.2 สิ่งที่ replay เปลี่ยนจากรายงานที่เก็บไว้
 
@@ -822,7 +844,26 @@ approx รันโดย agent ที่เขียนหมวดนี้ (C
 - **จำนวนของ `st-stream-act` ขึ้นกับนิยาม** stream action แบบ step back ของ `algorithm_track` เป็นของ stack: `stack` เปล่าทำตัวเดียวกันใน replay เดียวกัน
   (W 8 และ R 18 event บน 7 แหล่ง) การกระทำของ arm เอง (loop detector: `early_cycle`, `repeat_cycle`, `line_back`): W 13 คำตอบ / 8 ข้อ บวก 1 คำตอบที่มีเพียง
   `stream action refused`; R 21 / 16 ข้อ ถ้านับทุก event ชนิด `stream action` ได้ W 14 / 9 และ R 25 / 17 (การนับของ master agent) และถ้ารวมการปฏิเสธได้ W 15 / 9
-- **เปิดอยู่ อันตรายการอ่านผิด: ตัวอ่านนิพจน์อ่านทศนิยมที่ติดหลัง `}` หรือ `)` เป็นการคูณ** ที่ `dm_div_big-2783#0` (tc-miss1-a) ในทุก replay บนฐาน stack
+- **ปิดแล้ว 2026-11-28 อันตรายการอ่านผิด: ตัวอ่านค่าทุกตัวปฏิเสธทศนิยมที่ติดหลังสิ่งที่ปิดตัวถูกดำเนินการแล้ว** กฎจากสัญกรณ์:
+  ทศนิยมที่เขียนโดยไม่มีหลักหน้าจุด (`.5`) เป็นตัวเลขได้เฉพาะที่ที่ตัวถูกดำเนินการเริ่มได้ (ต้นนิพจน์ หลังตัวดำเนินการ หลังความสัมพันธ์ หรือหลังวงเล็บเปิด);
+  ถ้าอยู่ถัดจากหลักตัวเลข วงเล็บปิด ปีกกาปิด แท่งปิด `\rfloor` `\rceil` เครื่องหมาย `!` ของแฟกทอเรียล หรือเครื่องหมายองศา ไม่ว่าจะมีช่องว่างคั่นหรือไม่
+  `X.5` ไม่มีการอ่านเดียว (การคูณกับ 0.5 ตัวเลขที่ติดกับเลขชี้กำลัง ตัวเลขขององศาที่ต่อกัน หรือจุดจบประโยคแล้วเริ่มตัวเลขใหม่) จึงไม่มีการใส่หรือตรวจค่าบนมัน
+  จุดร่วมจุดเดียวคือ `mathexpr.point_after_operand` ซึ่ง tokeniser ของ mathexpr และ exactexpr เรียก (จึงครอบคลุมตัวอ่าน `=` inline calc ทั้งมีและไม่มี
+  `--mathbackend` ตัวอ่าน approx และการประเมินของตัวอ่าน closed relation) และการไล่จุดเริ่มของ `mathexpr.expression_before` กับ
+  `unified_detect._start_refused` เรียกด้วย (`(2+3) .5 + 1` จึงไม่หล่นไปอ่านหาง `.5 + 1`); `second_eval` มีสำเนาของตัวเอง (ไม่ใช้โค้ด parse ร่วม)
+  ปิดด้วย: mathexpr เคยอ่าน `90^\circ.5` เป็น 90.5 (ตัดเครื่องหมายองศาแล้วตัวเลขสองตัวต่อกัน) และตัวประเมินตัวที่สองเคยอ่าน `(2+3).5`, `\frac{1}{2} .5`
+  และ `|-2|.5` เป็นการคูณ ยังอ่านได้: `.5`, `-.5`, `x = .5`, `3 \cdot .5`, `(2+3) \cdot 0.5`, `|.5 - 1|`, `\sin .5` ไม่อยู่ในกฎนี้และคงเดิม: `2^3.5`
+  (มีหลักหน้าจุด; exactexpr อ่านเลขชี้กำลัง 3.5) test: `tools/test_igc_glued_point.py` (8 test; บนโค้ดเดิมล้ม 7 ตัวที่ผ่านคือตัวกัน "ยังอ่านได้")
+  event ค่าที่บันทึกไว้ที่กฎนี้ปฏิเสธ (รัน tokeniser ที่แก้แล้วบนทุกนิพจน์ที่เก็บไว้): การรันจริง 0 จาก 74,552 (`results/` 25,749 / 185 ข้อ, `keep-2026-11-25`
+  48,108 / 233 ข้อ รวมเป็น 73,857 ข้างบน; pull ของ `l4-session3` 695 / 5 ข้อ); replay บน CPU 10 จาก 236,795 ทั้งหมดเป็นข้อความเดียวของ
+  `dm_div_big-2783#0` ใน replay tc-miss1-a สิบตัว
+  replay (`bed4_reach.py` งาน `stack--tc-miss1-a` 10 คำตอบ; โค้ดเดิมที่ `646e592` และโค้ดที่แก้ รันทีละตัวบน laptop นี้): ที่ `dm_div_big-2783#0`
+  การใส่ค่าบนข้อความที่ติดกันหายไป และข้อความที่เก็บไว้ที่ตามมา (`0.77 \times 10^{-5} =`) ได้ค่าที่ `=` เป็น 0.0000077 (ถูก; event 1,648 ทั้งสองครั้ง);
+  การต่อครั้งก่อนหน้า คือค่า approx ของ software `7.698423489 \times 10^{-5}` ตามด้วย `.71` ที่เก็บไว้ ยังเป็นข้อความของ fake server และตอนนี้ไม่มีตัวอ่านใดอ่านมัน
+  7 คำตอบเหมือนเดิมทั้งข้อความและ event; `dm_div_big-5070#0` และ `#1` ต่างกันที่ approx put บน `1/\ln(1237763)` และ `11294 / 2475526` (ไม่มีจุดที่ติดกัน;
+  ตัวอ่านที่แก้แล้วอ่านทั้งสอง) ตรงที่แผนของ channel มาถึงหรือไม่มา (fake server บันทึกแผนที่พลาด 32 และ 45 ครั้ง; การรันของโค้ดเดิมก็ต่างจาก replay
+  ก่อนหน้าของตัวเองที่ `5070#0`): เป็นจังหวะเวลาของ replay ไม่ใช่กฎ
+  บันทึกของข้อค้นพบตามที่เขียนครั้งแรก: ที่ `dm_div_big-2783#0` (tc-miss1-a) ในทุก replay บนฐาน stack
   ตัวอ่าน approx อ่าน `7.698423489 \times 10^{-5}.71 \times 10^{-5} / 2.22` และใส่ค่าบนมัน ข้อความเป็นของ fake server: หลังค่าที่ software steer การห้าม
   ตัวเลขหนึ่งขั้นกินตัวเลขที่เก็บไว้ไป แล้ว server เสนอ token ถัดไปที่เก็บไว้ คือ `.` และตัวเลข ค่าของ software จึงต่อกับส่วนที่เหลือของตัวเลขที่เก็บไว้ (การต่อแบบ
   เดียวกันเกิดก่อนหน้านั้นในคำตอบเดียวกัน) การอ่านเป็นของตัวอ่าน: ทดสอบบน PC แล้ว ตัวอ่าน approx อ่าน `10^{-5}.71` เป็น 7.1 x 10^-6, `2^{3}.5` เป็น 4 และ

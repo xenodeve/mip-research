@@ -431,6 +431,8 @@ def _tokens(text):
         spaced, gap = gap, False
         m = mathexpr._NUMBER.match(s, i)
         if m and (c.isdigit() or c == '.'):
+            if mathexpr.point_after_operand(s, i):   # `(2+3).5`, `10^{-5}.71`, `\sqrt{2}.5`: no single reading
+                raise NotExact(mathexpr.POINT_AFTER_OPERAND)
             raw = m.group().replace(',', '')
             i = m.end()
             if s.startswith('.\\overline', i) and '.' not in raw:   # `0.\overline{49}`: the point belongs to the number
