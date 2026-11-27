@@ -1,0 +1,71 @@
+pool (stack arms): 73 questions; part A1 15 q {'dm_div_big': 9, 'dm_mixed_longer': 1, 'dm_mul_div_longer': 1, 'dm_simplify_surd': 2, 'dm_swr_p_sequence': 2}; part A2 8 q {'dm_mixed_longer': 4, 'dm_mul_div_longer': 2, 'dm_simplify_surd': 1, 'stdmath': 1}; part B 17 q {'dm_div_big': 4, 'dm_mixed_longer': 4, 'dm_mul_div_longer': 3, 'stdmath': 6}
+level 5 kept out: ['stdmath-02480d2c', 'stdmath-0b7036eb', 'stdmath-1cc4b122', 'stdmath-370853d3', 'stdmath-45fa3ef2', 'stdmath-516461d8', 'stdmath-5dd40b1a', 'stdmath-5e2eb2d9', 'stdmath-97b18f58', 'stdmath-9b21d63d', 'stdmath-9f7f1563', 'stdmath-a153bf64', 'stdmath-a74e5ed1', 'stdmath-d1e39ceb', 'stdmath-e3263989', 'stdmath-ed48028c', 'stdmath-f4934771', 'stdmath-fbf10ed4', 'stdmath-ff2cf3ad']
+text or gold not on this machine (need the PC or the tarball): [('A2', 'dm_conversion-1391'), ('A2', 'dm_conversion-926'), ('A2', 'dm_conversion-9951'), ('A2', 'dm_div_big-1505'), ('A2', 'dm_div_big-5942'), ('A2', 'dm_div_remainder-1391'), ('A2', 'dm_div_remainder-2773'), ('A2', 'dm_div_remainder-5053'), ('A2', 'dm_simplify_surd-1391'), ('A2', 'dm_simplify_surd-5053'), ('A2', 'dm_simplify_surd-5920'), ('A2', 'dm_simplify_surd-926'), ('A2', 'dm_swr_p_sequence-5053'), ('A2', 'dm_swr_p_sequence-5920')]
+one fixed computation (read_exact): A1 13 of 15 ; A2 7 of 8 ; B 11 of 17
+
+reach on part A (distinct questions, families):
+  stack (vs control): 18 q {'dm_div_big': 5, 'dm_mixed_longer': 5, 'dm_simplify_surd': 3, 'dm_swr_p_sequence': 2, 'dm_mul_div_longer': 2, 'stdmath': 1}  [a control miss that is a stuck loop (the loop and answer closes act there)]
+  st-closing-line (I6): 9 q {'dm_div_big': 7, 'dm_mixed_longer': 1, 'dm_mul_div_longer': 1}  [T13 reach 'I6']
+  st-verified-close: 10 q {'dm_div_big': 8, 'dm_mixed_longer': 1, 'dm_simplify_surd': 1}  [T13 reach 'verified-close']
+  st-factor-fact (L5/G5): 1 q {'dm_div_big': 1}  [T13 reach 'L5/G5']
+  st-loop-trim: 6 q {'dm_div_big': 5, 'dm_simplify_surd': 1}  [T13 class 5 (the answer follows a close)]
+  --verified-candidate-close (bx-vcc; in best): 4 q {'dm_div_big': 4}  [T13 reach 'L3' (superseded by G12)]
+  --wrong-path check/fact/silent (bx-wp-*; check in best): 1 q {'dm_mixed_longer': 1}  [T13 reach 'D2'/'D8']
+  --system-route (bx-route, best-route): 13 q {'dm_div_big': 9, 'dm_mixed_longer': 1, 'dm_mul_div_longer': 1, 'dm_simplify_surd': 2}  [route (a): one fixed computation read exactly (route_reach: every fixed DM question on record)]
+  st-stream-act, st-glued-equals, st-two-eval, st-relation-put, st-suppress-wrong: 0 q {}  [T13: 0 (stream detectors, two evaluators); relation-put / suppress-wrong / glued-equals: no wrong answer on record they reach]
+  convention, convsys, tool, fence, open, open-cr (MATH points): 0 q {}  [a MATH level 1-4 miss of method or reading (class 6) or G1: none on record outside level 5]
+
+per question (A): id part family fixed stack misses/answers tokens reach cls control
+  dm_div_big-1395            A1 fx 1/4 39139 ['I1', 'I6', 'I6+fact', 'L5/G5', 'verified-close'] [5] {'src': 'round 9 control (partial list)', 'stuck': 2, 'miss': 2}
+  dm_div_big-2783            A1 fx 4/18 31610 ['I1', 'I6', 'I6+fact', 'L3', 'verified-close'] [4, 5] {'src': 'round 9 control (partial list)', 'stuck': 2, 'miss': 2}
+  dm_div_big-4138            A1 fx 8/10 12729 ['I1', 'I2', 'I6', 'I6+fact', 'L3', 'verified-close'] [4, 5] {'src': 'round 9 control (partial list)', 'stuck': 2, 'miss': 2}
+  dm_div_big-5070            A1 fx 3/4 22243 ['I1', 'I6', 'I6+fact', 'L3', 'verified-close'] [4, 5] {'src': 'round 9 control (partial list)', 'stuck': 2, 'miss': 2}
+  dm_div_big-535             A1 fx 2/6 14564 ['I1', 'I6+fact', 'verified-close'] [4] None
+  dm_div_big-565             A1 fx 3/5 11058 ['I1', 'I6', 'I6+fact', 'verified-close'] [4] None
+  dm_div_big-7616            A1 fx 1/2 10475 [] [2] None
+  dm_div_big-9520            A1 fx 3/6 11209 ['I1', 'I6', 'I6+fact', 'verified-close'] [4] None
+  dm_div_big-9991            A1 fx 2/4 12310 ['I1', 'I2', 'I6', 'I6+fact', 'L3', 'verified-close'] [5] {'src': 'round 9 control (partial list)', 'stuck': 2, 'miss': 2}
+  dm_mixed_longer-9951       A1 fx 1/4 8419 ['D2', 'D8', 'I6', 'verified-close'] [2] {'src': 'round 9 control (partial list)', 'stuck': 1, 'miss': 1}
+  dm_mul_div_longer-8068     A1 fx 1/6 14258 ['I6', 'L4'] [3] None
+  dm_simplify_surd-3480      A1 fx 1/4 22666 ['L4', 'verified-close'] [2, 5] {'src': 'round 9 control (partial list)', 'stuck': 2, 'miss': 2}
+  dm_simplify_surd-9937      A1 fx 2/14 28997 ['L4'] [2] {'src': 'round 9 control (partial list)', 'stuck': 2, 'miss': 2}
+  dm_swr_p_sequence-3480     A1 -- 2/4 7254 ['letter-count'] [2] {'src': 'round 9 control (partial list)', 'stuck': 2, 'miss': 2}
+  dm_swr_p_sequence-9951     A1 -- 1/4 12922 ['letter-count'] [2] {'src': 'round 9 control (partial list)', 'stuck': 2, 'miss': 2}
+  dm_mixed_longer-1391       A2 fx 0/0 None [] [] {'src': 'round 9 control (partial list)', 'stuck': 1, 'miss': 1}
+  dm_mixed_longer-3480       A2 fx 0/0 None [] [] {'src': 'round 9 control (partial list)', 'stuck': 1, 'miss': 1}
+  dm_mixed_longer-4125       A2 fx 0/0 None [] [] {'src': 'round 9 control (partial list)', 'stuck': 1, 'miss': 1}
+  dm_mixed_longer-5053       A2 fx 0/0 None [] [] {'src': 'round 9 control (partial list)', 'stuck': 2, 'miss': 2}
+  dm_mul_div_longer-1395     A2 fx 0/0 None [] [] {'src': 'round 9 control (partial list)', 'stuck': 2, 'miss': 2}
+  dm_mul_div_longer-5942     A2 fx 0/0 None [] [] {'src': 'round 9 control (partial list)', 'stuck': 2, 'miss': 2}
+  dm_simplify_surd-2773      A2 fx 0/8 18220 [] [] {'src': 'round 9 control (partial list)', 'stuck': 1, 'miss': 1}
+  stdmath-f615384f           A2 -- 0/0 None [] [] {'src': 's3m1 control', 'stuck': 1, 'miss': 1}
+
+sign test, one-sided p < 0.05 and a lead >= 2 (select_best.py): discordant n -> wins needed
+  5:5, 6:6, 8:7, 10:9, 12:10, 15:12, 16:12, 20:15, 25:18, 30:20, 40:26
+
+expected discordant pairs on A1, per mechanism, at 2 and 4 seeds: wins / losses (f = share of the stack misses fixed)
+  st-closing-line (I6) f=0.3: 2 seeds 5.3/2.8 (n 8, wins needed 7); 4 seeds 10.5/5.5 (n 16, wins needed 12)
+  st-closing-line (I6) f=0.5: 2 seeds 6.1/2.0 (n 8, wins needed 7); 4 seeds 12.3/3.9 (n 16, wins needed 12)
+  st-closing-line (I6) f=0.8: 2 seeds 7.4/0.8 (n 8, wins needed 7); 4 seeds 14.9/1.6 (n 16, wins needed 12)
+  st-verified-close f=0.3: 2 seeds 5.9/3.1 (n 9, wins needed 8); 4 seeds 11.8/6.3 (n 18, wins needed 13)
+  st-verified-close f=0.5: 2 seeds 6.9/2.2 (n 9, wins needed 8); 4 seeds 13.7/4.5 (n 18, wins needed 13)
+  st-verified-close f=0.8: 2 seeds 8.3/0.9 (n 9, wins needed 8); 4 seeds 16.6/1.8 (n 18, wins needed 13)
+  st-factor-fact (L5/G5) f=0.3: 2 seeds 0.5/0.3 (n 1, wins needed None); 4 seeds 1.0/0.6 (n 2, wins needed None)
+  st-factor-fact (L5/G5) f=0.5: 2 seeds 0.6/0.2 (n 1, wins needed None); 4 seeds 1.1/0.4 (n 2, wins needed None)
+  st-factor-fact (L5/G5) f=0.8: 2 seeds 0.6/0.1 (n 1, wins needed None); 4 seeds 1.2/0.2 (n 1, wins needed None)
+  st-loop-trim f=0.3: 2 seeds 3.5/1.8 (n 5, wins needed 5); 4 seeds 7.0/3.6 (n 11, wins needed 9)
+  st-loop-trim f=0.5: 2 seeds 4.1/1.3 (n 5, wins needed 5); 4 seeds 8.2/2.6 (n 11, wins needed 9)
+  st-loop-trim f=0.8: 2 seeds 5.1/0.5 (n 6, wins needed 6); 4 seeds 10.1/1.0 (n 11, wins needed 9)
+  --verified-candidate-close (bx-vcc; in best) f=0.3: 2 seeds 2.5/1.2 (n 4, wins needed None); 4 seeds 5.0/2.4 (n 7, wins needed 7)
+  --verified-candidate-close (bx-vcc; in best) f=0.5: 2 seeds 3.0/0.8 (n 4, wins needed None); 4 seeds 6.0/1.7 (n 8, wins needed 7)
+  --verified-candidate-close (bx-vcc; in best) f=0.8: 2 seeds 3.8/0.3 (n 4, wins needed None); 4 seeds 7.6/0.7 (n 8, wins needed 7)
+  --wrong-path check/fact/silent (bx-wp-*; check in best) f=0.3: 2 seeds 0.5/0.3 (n 1, wins needed None); 4 seeds 1.0/0.6 (n 2, wins needed None)
+  --wrong-path check/fact/silent (bx-wp-*; check in best) f=0.5: 2 seeds 0.6/0.2 (n 1, wins needed None); 4 seeds 1.1/0.4 (n 2, wins needed None)
+  --wrong-path check/fact/silent (bx-wp-*; check in best) f=0.8: 2 seeds 0.6/0.1 (n 1, wins needed None); 4 seeds 1.2/0.2 (n 1, wins needed None)
+  --system-route (bx-route, best-route) f=0.3: 2 seeds 7.3/4.0 (n 11, wins needed 9); 4 seeds 14.6/7.9 (n 23, wins needed 16)
+  --system-route (bx-route, best-route) f=0.5: 2 seeds 8.4/2.8 (n 11, wins needed 9); 4 seeds 16.8/5.7 (n 22, wins needed 16)
+  --system-route (bx-route, best-route) f=0.8: 2 seeds 10.0/1.1 (n 11, wins needed 9); 4 seeds 20.0/2.3 (n 22, wins needed 16)
+cost A1: 7 arms x 2 seeds: 3.64M tokens
+cost A2: 2 arms x 2 seeds: 0.30M tokens
+cost B: 7 arms x 2 seeds: 1.39M tokens
+cost total 5.32M tokens: 21.0 CU, 542 min on one L4 at 36 in flight (9.0 h); the longest answer on record in A1 81566 tokens = 302 min at 4.5 tok/s

@@ -1,0 +1,1122 @@
+{
+ "date": "2026-11-27",
+ "plan": "docs/plans/2026-11-27-miss-bed-plan.md",
+ "seed_b": "bed3-B-1128",
+ "rows": [
+  {
+   "id": "dm_div_big-1395",
+   "family": "dm_div_big",
+   "level": null,
+   "part": "A1",
+   "fixed": true,
+   "reach": [
+    "I1",
+    "I6",
+    "I6+fact",
+    "L5/G5",
+    "verified-close"
+   ],
+   "cls": [
+    5
+   ],
+   "stack_answers": 4,
+   "stack_miss": 1,
+   "stack_tokens": 39139,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 2,
+    "miss": 2
+   },
+   "text_from": "records"
+  },
+  {
+   "id": "dm_div_big-2783",
+   "family": "dm_div_big",
+   "level": null,
+   "part": "A1",
+   "fixed": true,
+   "reach": [
+    "I1",
+    "I6",
+    "I6+fact",
+    "L3",
+    "verified-close"
+   ],
+   "cls": [
+    4,
+    5
+   ],
+   "stack_answers": 18,
+   "stack_miss": 4,
+   "stack_tokens": 31610,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 2,
+    "miss": 2
+   },
+   "text_from": "records"
+  },
+  {
+   "id": "dm_div_big-4138",
+   "family": "dm_div_big",
+   "level": null,
+   "part": "A1",
+   "fixed": true,
+   "reach": [
+    "I1",
+    "I2",
+    "I6",
+    "I6+fact",
+    "L3",
+    "verified-close"
+   ],
+   "cls": [
+    4,
+    5
+   ],
+   "stack_answers": 10,
+   "stack_miss": 8,
+   "stack_tokens": 12729,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 2,
+    "miss": 2
+   },
+   "text_from": "records"
+  },
+  {
+   "id": "dm_div_big-5070",
+   "family": "dm_div_big",
+   "level": null,
+   "part": "A1",
+   "fixed": true,
+   "reach": [
+    "I1",
+    "I6",
+    "I6+fact",
+    "L3",
+    "verified-close"
+   ],
+   "cls": [
+    4,
+    5
+   ],
+   "stack_answers": 4,
+   "stack_miss": 3,
+   "stack_tokens": 22243,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 2,
+    "miss": 2
+   },
+   "text_from": "records"
+  },
+  {
+   "id": "dm_div_big-535",
+   "family": "dm_div_big",
+   "level": null,
+   "part": "A1",
+   "fixed": true,
+   "reach": [
+    "I1",
+    "I6+fact",
+    "verified-close"
+   ],
+   "cls": [
+    4
+   ],
+   "stack_answers": 6,
+   "stack_miss": 2,
+   "stack_tokens": 14564,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "dm_div_big-565",
+   "family": "dm_div_big",
+   "level": null,
+   "part": "A1",
+   "fixed": true,
+   "reach": [
+    "I1",
+    "I6",
+    "I6+fact",
+    "verified-close"
+   ],
+   "cls": [
+    4
+   ],
+   "stack_answers": 5,
+   "stack_miss": 3,
+   "stack_tokens": 11058,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "dm_div_big-7616",
+   "family": "dm_div_big",
+   "level": null,
+   "part": "A1",
+   "fixed": true,
+   "reach": [],
+   "cls": [
+    2
+   ],
+   "stack_answers": 2,
+   "stack_miss": 1,
+   "stack_tokens": 10475,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "dm_div_big-9520",
+   "family": "dm_div_big",
+   "level": null,
+   "part": "A1",
+   "fixed": true,
+   "reach": [
+    "I1",
+    "I6",
+    "I6+fact",
+    "verified-close"
+   ],
+   "cls": [
+    4
+   ],
+   "stack_answers": 6,
+   "stack_miss": 3,
+   "stack_tokens": 11209,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "dm_div_big-9991",
+   "family": "dm_div_big",
+   "level": null,
+   "part": "A1",
+   "fixed": true,
+   "reach": [
+    "I1",
+    "I2",
+    "I6",
+    "I6+fact",
+    "L3",
+    "verified-close"
+   ],
+   "cls": [
+    5
+   ],
+   "stack_answers": 4,
+   "stack_miss": 2,
+   "stack_tokens": 12310,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 2,
+    "miss": 2
+   },
+   "text_from": "records"
+  },
+  {
+   "id": "dm_mixed_longer-9951",
+   "family": "dm_mixed_longer",
+   "level": null,
+   "part": "A1",
+   "fixed": true,
+   "reach": [
+    "D2",
+    "D8",
+    "I6",
+    "verified-close"
+   ],
+   "cls": [
+    2
+   ],
+   "stack_answers": 4,
+   "stack_miss": 1,
+   "stack_tokens": 8419,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 1,
+    "miss": 1
+   },
+   "text_from": "records"
+  },
+  {
+   "id": "dm_mul_div_longer-8068",
+   "family": "dm_mul_div_longer",
+   "level": null,
+   "part": "A1",
+   "fixed": true,
+   "reach": [
+    "I6",
+    "L4"
+   ],
+   "cls": [
+    3
+   ],
+   "stack_answers": 6,
+   "stack_miss": 1,
+   "stack_tokens": 14258,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "dm_simplify_surd-3480",
+   "family": "dm_simplify_surd",
+   "level": null,
+   "part": "A1",
+   "fixed": true,
+   "reach": [
+    "L4",
+    "verified-close"
+   ],
+   "cls": [
+    2,
+    5
+   ],
+   "stack_answers": 4,
+   "stack_miss": 1,
+   "stack_tokens": 22666,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 2,
+    "miss": 2
+   },
+   "text_from": "records"
+  },
+  {
+   "id": "dm_simplify_surd-9937",
+   "family": "dm_simplify_surd",
+   "level": null,
+   "part": "A1",
+   "fixed": true,
+   "reach": [
+    "L4"
+   ],
+   "cls": [
+    2
+   ],
+   "stack_answers": 14,
+   "stack_miss": 2,
+   "stack_tokens": 28997,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 2,
+    "miss": 2
+   },
+   "text_from": "records"
+  },
+  {
+   "id": "dm_swr_p_sequence-3480",
+   "family": "dm_swr_p_sequence",
+   "level": null,
+   "part": "A1",
+   "fixed": false,
+   "reach": [
+    "letter-count"
+   ],
+   "cls": [
+    2
+   ],
+   "stack_answers": 4,
+   "stack_miss": 2,
+   "stack_tokens": 7254,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 2,
+    "miss": 2
+   },
+   "text_from": "records"
+  },
+  {
+   "id": "dm_swr_p_sequence-9951",
+   "family": "dm_swr_p_sequence",
+   "level": null,
+   "part": "A1",
+   "fixed": false,
+   "reach": [
+    "letter-count"
+   ],
+   "cls": [
+    2
+   ],
+   "stack_answers": 4,
+   "stack_miss": 1,
+   "stack_tokens": 12922,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 2,
+    "miss": 2
+   },
+   "text_from": "records"
+  },
+  {
+   "id": "dm_mixed_longer-1391",
+   "family": "dm_mixed_longer",
+   "level": null,
+   "part": "A2",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 0,
+   "stack_miss": 0,
+   "stack_tokens": null,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 1,
+    "miss": 1
+   },
+   "text_from": "module file (round 9 prompt rule)"
+  },
+  {
+   "id": "dm_mixed_longer-3480",
+   "family": "dm_mixed_longer",
+   "level": null,
+   "part": "A2",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 0,
+   "stack_miss": 0,
+   "stack_tokens": null,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 1,
+    "miss": 1
+   },
+   "text_from": "module file (round 9 prompt rule)"
+  },
+  {
+   "id": "dm_mixed_longer-4125",
+   "family": "dm_mixed_longer",
+   "level": null,
+   "part": "A2",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 0,
+   "stack_miss": 0,
+   "stack_tokens": null,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 1,
+    "miss": 1
+   },
+   "text_from": "module file (round 9 prompt rule)"
+  },
+  {
+   "id": "dm_mixed_longer-5053",
+   "family": "dm_mixed_longer",
+   "level": null,
+   "part": "A2",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 0,
+   "stack_miss": 0,
+   "stack_tokens": null,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 2,
+    "miss": 2
+   },
+   "text_from": "module file (round 9 prompt rule)"
+  },
+  {
+   "id": "dm_mul_div_longer-1395",
+   "family": "dm_mul_div_longer",
+   "level": null,
+   "part": "A2",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 0,
+   "stack_miss": 0,
+   "stack_tokens": null,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 2,
+    "miss": 2
+   },
+   "text_from": "module file (round 9 prompt rule)"
+  },
+  {
+   "id": "dm_mul_div_longer-5942",
+   "family": "dm_mul_div_longer",
+   "level": null,
+   "part": "A2",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 0,
+   "stack_miss": 0,
+   "stack_tokens": null,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 2,
+    "miss": 2
+   },
+   "text_from": "module file (round 9 prompt rule)"
+  },
+  {
+   "id": "dm_simplify_surd-2773",
+   "family": "dm_simplify_surd",
+   "level": null,
+   "part": "A2",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 8,
+   "stack_miss": 0,
+   "stack_tokens": 18220,
+   "control": {
+    "src": "round 9 control (partial list)",
+    "stuck": 1,
+    "miss": 1
+   },
+   "text_from": "records"
+  },
+  {
+   "id": "stdmath-f615384f",
+   "family": "stdmath",
+   "level": 2,
+   "part": "A2",
+   "fixed": false,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 0,
+   "stack_miss": 0,
+   "stack_tokens": null,
+   "control": {
+    "src": "s3m1 control",
+    "stuck": 1,
+    "miss": 1
+   },
+   "text_from": "records"
+  },
+  {
+   "id": "dm_div_big-2639",
+   "family": "dm_div_big",
+   "level": null,
+   "part": "B",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 2,
+   "stack_miss": 0,
+   "stack_tokens": 1160,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "dm_div_big-4569",
+   "family": "dm_div_big",
+   "level": null,
+   "part": "B",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 2,
+   "stack_miss": 0,
+   "stack_tokens": 799,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "dm_div_big-3392",
+   "family": "dm_div_big",
+   "level": null,
+   "part": "B",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 2,
+   "stack_miss": 0,
+   "stack_tokens": 686,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "dm_div_big-7947",
+   "family": "dm_div_big",
+   "level": null,
+   "part": "B",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 2,
+   "stack_miss": 0,
+   "stack_tokens": 218,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "dm_mixed_longer-8037",
+   "family": "dm_mixed_longer",
+   "level": null,
+   "part": "B",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 2,
+   "stack_miss": 0,
+   "stack_tokens": 6032,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "dm_mixed_longer-7586",
+   "family": "dm_mixed_longer",
+   "level": null,
+   "part": "B",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 2,
+   "stack_miss": 0,
+   "stack_tokens": 4988,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "dm_mixed_longer-3380",
+   "family": "dm_mixed_longer",
+   "level": null,
+   "part": "B",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 2,
+   "stack_miss": 0,
+   "stack_tokens": 14212,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "dm_mixed_longer-9937",
+   "family": "dm_mixed_longer",
+   "level": null,
+   "part": "B",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 14,
+   "stack_miss": 0,
+   "stack_tokens": 6035,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "dm_mul_div_longer-5396",
+   "family": "dm_mul_div_longer",
+   "level": null,
+   "part": "B",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 2,
+   "stack_miss": 0,
+   "stack_tokens": 8245,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "dm_mul_div_longer-8572",
+   "family": "dm_mul_div_longer",
+   "level": null,
+   "part": "B",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 2,
+   "stack_miss": 0,
+   "stack_tokens": 17448,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "dm_mul_div_longer-9407",
+   "family": "dm_mul_div_longer",
+   "level": null,
+   "part": "B",
+   "fixed": true,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 2,
+   "stack_miss": 0,
+   "stack_tokens": 16744,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "stdmath-484ccaf5",
+   "family": "stdmath",
+   "level": 1,
+   "part": "B",
+   "fixed": false,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 2,
+   "stack_miss": 0,
+   "stack_tokens": 1660,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "stdmath-c0364fc6",
+   "family": "stdmath",
+   "level": 3,
+   "part": "B",
+   "fixed": false,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 2,
+   "stack_miss": 0,
+   "stack_tokens": 1885,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "stdmath-e34bd9c4",
+   "family": "stdmath",
+   "level": 2,
+   "part": "B",
+   "fixed": false,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 2,
+   "stack_miss": 0,
+   "stack_tokens": 6852,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "stdmath-54691fce",
+   "family": "stdmath",
+   "level": 2,
+   "part": "B",
+   "fixed": false,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 2,
+   "stack_miss": 0,
+   "stack_tokens": 4429,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "stdmath-9c03abed",
+   "family": "stdmath",
+   "level": 4,
+   "part": "B",
+   "fixed": false,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 2,
+   "stack_miss": 0,
+   "stack_tokens": 5116,
+   "control": null,
+   "text_from": "records"
+  },
+  {
+   "id": "stdmath-3771036e",
+   "family": "stdmath",
+   "level": 3,
+   "part": "B",
+   "fixed": false,
+   "reach": [],
+   "cls": [],
+   "stack_answers": 2,
+   "stack_miss": 0,
+   "stack_tokens": 2569,
+   "control": null,
+   "text_from": "records"
+  }
+ ],
+ "reach": [
+  {
+   "mechanism": "stack (vs control)",
+   "questions": [
+    "dm_div_big-1395",
+    "dm_div_big-2783",
+    "dm_div_big-4138",
+    "dm_div_big-5070",
+    "dm_div_big-9991",
+    "dm_mixed_longer-1391",
+    "dm_mixed_longer-3480",
+    "dm_mixed_longer-4125",
+    "dm_mixed_longer-5053",
+    "dm_mixed_longer-9951",
+    "dm_mul_div_longer-1395",
+    "dm_mul_div_longer-5942",
+    "dm_simplify_surd-2773",
+    "dm_simplify_surd-3480",
+    "dm_simplify_surd-9937",
+    "dm_swr_p_sequence-3480",
+    "dm_swr_p_sequence-9951",
+    "stdmath-f615384f"
+   ],
+   "families": {
+    "dm_div_big": 5,
+    "dm_mixed_longer": 5,
+    "dm_simplify_surd": 3,
+    "dm_swr_p_sequence": 2,
+    "dm_mul_div_longer": 2,
+    "stdmath": 1
+   },
+   "rule": "a control miss that is a stuck loop (the loop and answer closes act there)"
+  },
+  {
+   "mechanism": "st-closing-line (I6)",
+   "questions": [
+    "dm_div_big-1395",
+    "dm_div_big-2783",
+    "dm_div_big-4138",
+    "dm_div_big-5070",
+    "dm_div_big-565",
+    "dm_div_big-9520",
+    "dm_div_big-9991",
+    "dm_mixed_longer-9951",
+    "dm_mul_div_longer-8068"
+   ],
+   "families": {
+    "dm_div_big": 7,
+    "dm_mixed_longer": 1,
+    "dm_mul_div_longer": 1
+   },
+   "rule": "T13 reach 'I6'"
+  },
+  {
+   "mechanism": "st-verified-close",
+   "questions": [
+    "dm_div_big-1395",
+    "dm_div_big-2783",
+    "dm_div_big-4138",
+    "dm_div_big-5070",
+    "dm_div_big-535",
+    "dm_div_big-565",
+    "dm_div_big-9520",
+    "dm_div_big-9991",
+    "dm_mixed_longer-9951",
+    "dm_simplify_surd-3480"
+   ],
+   "families": {
+    "dm_div_big": 8,
+    "dm_mixed_longer": 1,
+    "dm_simplify_surd": 1
+   },
+   "rule": "T13 reach 'verified-close'"
+  },
+  {
+   "mechanism": "st-factor-fact (L5/G5)",
+   "questions": [
+    "dm_div_big-1395"
+   ],
+   "families": {
+    "dm_div_big": 1
+   },
+   "rule": "T13 reach 'L5/G5'"
+  },
+  {
+   "mechanism": "st-loop-trim",
+   "questions": [
+    "dm_div_big-1395",
+    "dm_div_big-2783",
+    "dm_div_big-4138",
+    "dm_div_big-5070",
+    "dm_div_big-9991",
+    "dm_simplify_surd-3480"
+   ],
+   "families": {
+    "dm_div_big": 5,
+    "dm_simplify_surd": 1
+   },
+   "rule": "T13 class 5 (the answer follows a close)"
+  },
+  {
+   "mechanism": "--verified-candidate-close (bx-vcc; in best)",
+   "questions": [
+    "dm_div_big-2783",
+    "dm_div_big-4138",
+    "dm_div_big-5070",
+    "dm_div_big-9991"
+   ],
+   "families": {
+    "dm_div_big": 4
+   },
+   "rule": "T13 reach 'L3' (superseded by G12)"
+  },
+  {
+   "mechanism": "--wrong-path check/fact/silent (bx-wp-*; check in best)",
+   "questions": [
+    "dm_mixed_longer-9951"
+   ],
+   "families": {
+    "dm_mixed_longer": 1
+   },
+   "rule": "T13 reach 'D2'/'D8'"
+  },
+  {
+   "mechanism": "--system-route (bx-route, best-route)",
+   "questions": [
+    "dm_div_big-1395",
+    "dm_div_big-2783",
+    "dm_div_big-4138",
+    "dm_div_big-5070",
+    "dm_div_big-535",
+    "dm_div_big-565",
+    "dm_div_big-7616",
+    "dm_div_big-9520",
+    "dm_div_big-9991",
+    "dm_mixed_longer-9951",
+    "dm_mul_div_longer-8068",
+    "dm_simplify_surd-3480",
+    "dm_simplify_surd-9937"
+   ],
+   "families": {
+    "dm_div_big": 9,
+    "dm_mixed_longer": 1,
+    "dm_mul_div_longer": 1,
+    "dm_simplify_surd": 2
+   },
+   "rule": "route (a): one fixed computation read exactly (route_reach: every fixed DM question on record)"
+  },
+  {
+   "mechanism": "st-stream-act, st-glued-equals, st-two-eval, st-relation-put, st-suppress-wrong",
+   "questions": [],
+   "families": {},
+   "rule": "T13: 0 (stream detectors, two evaluators); relation-put / suppress-wrong / glued-equals: no wrong answer on record they reach"
+  },
+  {
+   "mechanism": "convention, convsys, tool, fence, open, open-cr (MATH points)",
+   "questions": [],
+   "families": {},
+   "rule": "a MATH level 1-4 miss of method or reading (class 6) or G1: none on record outside level 5"
+  }
+ ],
+ "level5_out": [
+  "stdmath-02480d2c",
+  "stdmath-0b7036eb",
+  "stdmath-1cc4b122",
+  "stdmath-370853d3",
+  "stdmath-45fa3ef2",
+  "stdmath-516461d8",
+  "stdmath-5dd40b1a",
+  "stdmath-5e2eb2d9",
+  "stdmath-97b18f58",
+  "stdmath-9b21d63d",
+  "stdmath-9f7f1563",
+  "stdmath-a153bf64",
+  "stdmath-a74e5ed1",
+  "stdmath-d1e39ceb",
+  "stdmath-e3263989",
+  "stdmath-ed48028c",
+  "stdmath-f4934771",
+  "stdmath-fbf10ed4",
+  "stdmath-ff2cf3ad"
+ ],
+ "not_here": [
+  {
+   "part": "A2",
+   "id": "dm_conversion-1391"
+  },
+  {
+   "part": "A2",
+   "id": "dm_conversion-926"
+  },
+  {
+   "part": "A2",
+   "id": "dm_conversion-9951"
+  },
+  {
+   "part": "A2",
+   "id": "dm_div_big-1505"
+  },
+  {
+   "part": "A2",
+   "id": "dm_div_big-5942"
+  },
+  {
+   "part": "A2",
+   "id": "dm_div_remainder-1391"
+  },
+  {
+   "part": "A2",
+   "id": "dm_div_remainder-2773"
+  },
+  {
+   "part": "A2",
+   "id": "dm_div_remainder-5053"
+  },
+  {
+   "part": "A2",
+   "id": "dm_simplify_surd-1391"
+  },
+  {
+   "part": "A2",
+   "id": "dm_simplify_surd-5053"
+  },
+  {
+   "part": "A2",
+   "id": "dm_simplify_surd-5920"
+  },
+  {
+   "part": "A2",
+   "id": "dm_simplify_surd-926"
+  },
+  {
+   "part": "A2",
+   "id": "dm_swr_p_sequence-5053"
+  },
+  {
+   "part": "A2",
+   "id": "dm_swr_p_sequence-5920"
+  }
+ ],
+ "power": {
+  "5": {
+   "wins": 5,
+   "p": 0.0312
+  },
+  "6": {
+   "wins": 6,
+   "p": 0.0156
+  },
+  "7": {
+   "wins": 7,
+   "p": 0.0078
+  },
+  "8": {
+   "wins": 7,
+   "p": 0.0352
+  },
+  "9": {
+   "wins": 8,
+   "p": 0.0195
+  },
+  "10": {
+   "wins": 9,
+   "p": 0.0107
+  },
+  "11": {
+   "wins": 9,
+   "p": 0.0327
+  },
+  "12": {
+   "wins": 10,
+   "p": 0.0193
+  },
+  "13": {
+   "wins": 10,
+   "p": 0.0461
+  },
+  "14": {
+   "wins": 11,
+   "p": 0.0287
+  },
+  "15": {
+   "wins": 12,
+   "p": 0.0176
+  },
+  "16": {
+   "wins": 12,
+   "p": 0.0384
+  },
+  "17": {
+   "wins": 13,
+   "p": 0.0245
+  },
+  "18": {
+   "wins": 13,
+   "p": 0.0481
+  },
+  "19": {
+   "wins": 14,
+   "p": 0.0318
+  },
+  "20": {
+   "wins": 15,
+   "p": 0.0207
+  },
+  "21": {
+   "wins": 15,
+   "p": 0.0392
+  },
+  "22": {
+   "wins": 16,
+   "p": 0.0262
+  },
+  "23": {
+   "wins": 16,
+   "p": 0.0466
+  },
+  "24": {
+   "wins": 17,
+   "p": 0.032
+  },
+  "25": {
+   "wins": 18,
+   "p": 0.0216
+  },
+  "26": {
+   "wins": 18,
+   "p": 0.0378
+  },
+  "27": {
+   "wins": 19,
+   "p": 0.0261
+  },
+  "28": {
+   "wins": 19,
+   "p": 0.0436
+  },
+  "29": {
+   "wins": 20,
+   "p": 0.0307
+  },
+  "30": {
+   "wins": 20,
+   "p": 0.0494
+  },
+  "31": {
+   "wins": 21,
+   "p": 0.0354
+  },
+  "32": {
+   "wins": 22,
+   "p": 0.0251
+  },
+  "33": {
+   "wins": 22,
+   "p": 0.0401
+  },
+  "34": {
+   "wins": 23,
+   "p": 0.0288
+  },
+  "35": {
+   "wins": 23,
+   "p": 0.0448
+  },
+  "36": {
+   "wins": 24,
+   "p": 0.0326
+  },
+  "37": {
+   "wins": 24,
+   "p": 0.0494
+  },
+  "38": {
+   "wins": 25,
+   "p": 0.0365
+  },
+  "39": {
+   "wins": 26,
+   "p": 0.0266
+  },
+  "40": {
+   "wins": 26,
+   "p": 0.0403
+  }
+ }
+}

@@ -1,5 +1,11 @@
 # The third Colab session: plan (2026-11-26; the concurrent plan 2026-11-27; not opened)
 
+> **Banner (2026-11-27): the beds of this session broke a rule.** The MATH pilot (20 random MATH-500 rows, levels 1-4) and bed 2 (40
+> random DeepMind rows) were drawn at random, against `AGENTS.md` "Test with the smallest run that answers the question" (do not pick a
+> suite the model nearly aces; repeat only the misses a feature can reach, with a fresh baseline; then the trade-off on right answers).
+> Live, m1's control was right on 21 of 22 pilot answers, so no arm here can show a gain, only extra tokens. Its results are read as a
+> trade-off (right answers turned wrong) only. The replacement: [bed 3, the miss bed](2026-11-27-miss-bed-plan.md) (master plan T27).
+
 Master plan, "Next up" item 2 (its open part) and item 4 (G9, the Sandbox availability pilot), as decided by the master agent on
 2026-11-26 after the mutual-support plan (`docs/plans/2026-11-26-mutual-support-plan.md`, sections 2, 9.2, 9.3): the session's centre
 is the MATH pilot with a writing-convention arm; a router stage if the routing mode is merged; one fork stage as a behaviour test
@@ -823,6 +829,12 @@ changed by them; a `--recorded` replay of an old `--loop-value` arm meets a put 
 ---
 
 # Colab session ที่สาม: แผน (2026-11-26; แผนแบบพร้อมกัน 2026-11-27; ยังไม่เปิด)
+
+> **ประกาศ (2026-11-27): ชุดทดสอบของ session นี้ผิดกฎ** pilot ของ MATH (MATH-500 ระดับ 1-4 สุ่ม 20 แถว) และ bed 2 (DeepMind สุ่ม 40 แถว)
+> สุ่มมาแบบสุ่ม ผิด `AGENTS.md` "Test with the smallest run that answers the question" (อย่าเลือกชุดที่ model ทำได้เกือบหมด รันซ้ำเฉพาะข้อพลาด
+> ที่กลไกเข้าถึงได้พร้อม baseline ใหม่ แล้วจึงดูการแลกเปลี่ยนบนคำตอบที่ถูก) ผลจริง control ของ m1 ถูก 21 จาก 22 คำตอบ ไม่มี arm ใดที่นี่แสดง
+> การได้ได้ มีแต่ token ที่เพิ่ม ผลของ session นี้อ่านได้เพียงการแลกเปลี่ยน (คำตอบถูกที่กลายเป็นผิด) สิ่งที่มาแทน:
+> [ชุดทดสอบที่ 3 ชุดจากข้อที่พลาด](2026-11-27-miss-bed-plan.md) (แผนแม่บท T27)
 
 แผนแม่บท "งานถัดไป" ข้อ 2 (ส่วนที่ยังเปิด) และข้อ 4 (G9 pilot ความพร้อมใช้ของ Sandbox) ตามที่ master agent ตัดสินเมื่อ 2026-11-26 หลังแผนการช่วยกันสองฝ่าย
 (`docs/plans/2026-11-26-mutual-support-plan.md` หมวด 2, 9.2, 9.3): ศูนย์กลางของ session คือ MATH pilot พร้อม arm ธรรมเนียมการเขียน ขั้น router ถ้า routing
