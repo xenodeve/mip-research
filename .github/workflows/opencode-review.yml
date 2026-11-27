@@ -9,10 +9,16 @@
 #   OpenCode GitHub App token and comments on the pull request as that App (the App must be installed on the repo).
 # - review-only mode is not used: it disables project config and external skill discovery and allows only its own
 #   pr-review skill. The v2 runtime outside review-only posts nothing on a pull_request event.
-# - agent `plan`: OpenCode's read-only primary agent (no file edits), so the review cannot commit to the pull request.
+# - agent `reviewer`, defined below in OPENCODE_CONFIG_CONTENT: no file edits (so the review cannot commit to the pull
+#   request), shell limited to read-only git commands, no web, no subagents, skills allowed.
 # - xenodeve/xeno-skills is installed into the runner's ~/.config/opencode/skills (OpenCode's global skill path) at a
 #   pinned commit before the run. Outside the checkout on purpose: `opencode github run` commits what changed in the
 #   working tree, and skill files there would show as changes.
+# - The review skills `code-review`, `scrutinize` and `simplify` (developer, 2026-11-28) come from this repository,
+#   .github/opencode/skills/ (outside OpenCode's project skill paths, so a local OpenCode does not load them), copied to the
+#   same global path. Claude Code's own /code-review and /simplify ship inside Claude Code with no file to copy:
+#   code-review is adapted from Anthropic's Apache-2.0 plugin (third_party/claude-plugins-code-review/), simplify is written
+#   for this review, scrutinize is the developer's own skill.
 #
 # The check this workflow reports is the job key, `opencode-review` (xeno-skills t4 ci-cd-layer: no job-level name,
 # no paths filter, so the context is stable and always reports).
@@ -67,7 +73,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          fetch-depth: 1
+          # The checkout is the merge of the pull request into its base; depth 2 brings the base as HEAD^1 for `git diff`.
+          fetch-depth: 2
           persist-credentials: false
 
       # xeno-skills at a pinned commit (main on 2026-11-28). Every skill outside skills/vendor/ (the vendored web-design
@@ -84,8 +91,14 @@ jobs:
             d="$(dirname "$f")"
             cp -r "$d" "$dest/$(basename "$d")"
           done
+          for d in .github/opencode/skills/*/; do
+            n="$(basename "$d")"
+            if [ -e "$dest/$n" ]; then echo "::error::skill $n exists twice"; exit 1; fi
+            cp -r "$d" "$dest/$n"
+          done
           ls "$dest"
-          test -f "$dest/karpathy-guidelines/SKILL.md"
+          for n in karpathy-guidelines code-review scrutinize simplify; do test -f "$dest/$n/SKILL.md"; done
+          git diff --stat HEAD^1 HEAD | tail -1
           test -z "$(git status --porcelain)"
 
       - name: Run the OpenCode review
@@ -93,19 +106,31 @@ jobs:
         env:
           # Empty unless the developer sets the secret; the free model below needs no key.
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          # The reviewer agent; the action merges this config and makes `reviewer` the default agent.
+          # $HOME is left for OpenCode to expand, as the action's own review config does.
+          OPENCODE_CONFIG_CONTENT: >-
+            {"agent": {"reviewer": {"mode": "primary",
+              "description": "Read-only pull-request review with skills",
+              "permission": {"edit": "deny", "webfetch": "deny", "websearch": "deny", "task": "deny", "skill": "allow",
+                "bash": {"*": "deny", "git diff*": "allow", "git log*": "allow", "git show*": "allow",
+                         "git status*": "allow", "git ls-files*": "allow", "git grep*": "allow"},
+                "external_directory": {"*": "deny", "$HOME/.config/opencode/skills/**": "allow"}}}}}
         with:
           # Free on OpenCode Zen for a limited time; "Its provider follows a zero-retention policy and does not use your
           # data for model training" (opencode.ai/docs/zen, read 2026-11-28).
           model: opencode/deepseek-v4.1-flash-free
           runtime: v1
-          agent: plan
+          agent: reviewer
           use-github-token: 'false'
           timeout-minutes: '40'
           prompt: |
             Review this pull request. Do not edit, commit or push anything, and do not open issues anywhere.
-            First load these skills with the skill tool and apply them as review lenses: karpathy-guidelines (surgical,
-            simple, goal-driven changes) and t4-dev-workflow (its review gates). Use any other installed skill that fits
-            the change. This repository's AGENTS.md is the rulebook; check the change against it.
+            The change is `git diff HEAD^1 HEAD` (the checkout is the merge into the base branch).
+            Load these skills with the skill tool and run each on the change, in this order, keeping their findings apart:
+            code-review (high-signal bugs and breaks of the written rules), scrutinize (intent, a simpler alternative, an
+            end-to-end trace), simplify (reuse, simpler forms, wasted work, altitude; report only). Apply karpathy-guidelines
+            and t4-dev-workflow as further lenses, and any other installed skill that fits the change.
+            This repository's AGENTS.md is the rulebook; check the change against it, and also:
             1. Intent: say in one sentence what the change is for. Is there a smaller change, or something already in the
                repository, that does the same? Name it.
             2. Trace each claimed behaviour through the real code path, not only the changed lines; report what breaks it.
@@ -116,5 +141,5 @@ jobs:
             6. This repository's own rules: a number or threshold in a detector or reader without its source beside it;
                a result without its build label; answer text, keys or .env content in a committed file; AGENTS.md and
                CLAUDE.md changed apart; a doc that disagrees with the code it describes.
-            Report only findings you verified against the repository's content, each with its file and line, most severe
-            first, and end with one line: the skills you loaded.
+            Report only findings you verified against the repository's content, each with its file and line, under one
+            heading per skill, most severe first, and end with one line: the skills you loaded.
