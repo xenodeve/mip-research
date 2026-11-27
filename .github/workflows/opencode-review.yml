@@ -1,0 +1,97 @@
+# OpenCode pull-request review: a gate every pull request into main passes before it is merged.
+# The rule and what "passed" means: AGENTS.md "A merge into main waits for the OpenCode review" and docs/review-gate.md.
+#
+# Action: dceoy/opencode-action v1.1.0, a third-party wrapper around OpenCode (not the OpenCode team's own
+# anomalyco/opencode/github), pinned by commit SHA (tag v1.1.0 -> cda16d4, checked 2026-11-28).
+# review-only mode: the pinned upstream pr-review skill (dceoy/pr-loop) reads the PR through frozen git blobs and
+# publishes one commit-bound COMMENT review. It never approves, requests changes, merges or edits the repository.
+# Review-only disables project config and external skill discovery, so xeno-skills cannot be loaded as skills here;
+# their review lenses are written into the focus prompt below (runtime v1: v2 accepts no free-form focus).
+#
+# The check this workflow reports is the job key, `opencode-review` (xeno-skills t4 ci-cd-layer: no job-level name,
+# no paths filter, so the context is stable and always reports).
+name: OpenCode review
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: opencode-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  opencode-review:
+    # A draft cannot be merged; the review runs when it is marked ready.
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      actions: read
+    steps:
+      # A pull request from a fork gets no secrets and a read-only token, and an untrusted author could spend the
+      # model quota. Fail (never skip: a skipped required check counts as passed) so a maintainer reviews it by hand.
+      - name: Require a same-repository pull request by a trusted author
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+          ASSOCIATION: ${{ github.event.pull_request.author_association }}
+          AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
+        run: |
+          if [ "$HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "::error::Pull request from a fork ($HEAD_REPO): the OpenCode review does not run; a maintainer reviews it."
+            exit 1
+          fi
+          case "$ASSOCIATION" in
+            OWNER|MEMBER|COLLABORATOR) ;;
+            *) echo "::error::Author association $ASSOCIATION is not trusted for the OpenCode review."; exit 1 ;;
+          esac
+          if [ "$AUTHOR_TYPE" = "Bot" ]; then
+            echo "::error::Pull requests opened by a bot are reviewed by a maintainer."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 1
+          # Token mode: the action's review adapter finds the workflow token in the persisted git credential.
+          # The review agent's tools deny shell and checkout file reads, so the model does not reach it.
+          persist-credentials: true
+
+      - name: Run the OpenCode review
+        uses: dceoy/opencode-action@cda16d479232f0998a3046425dc43747f1c4c66e  # v1.1.0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_REVIEW_URL: ${{ github.event.pull_request.html_url }}
+          PR_REVIEW_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # Empty unless the developer sets the secret; the free model below needs no key.
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+        with:
+          # Free on OpenCode Zen for a limited time; its provider keeps no data (OpenCode Zen docs, read 2026-11-28).
+          model: opencode/deepseek-v4.1-flash-free
+          review-only: 'true'
+          use-bundled-toolkit: 'true'
+          use-github-token: 'true'
+          runtime: v1
+          timeout-minutes: '40'
+          prompt: |
+            Review this pull request against its own repository's rules and these review lenses (from xenodeve/xeno-skills:
+            karpathy-guidelines and the T4 review gates). Read AGENTS.md from the frozen tree first; it is the rulebook.
+            1. Intent: say in one sentence what the change is for. Is there a smaller change, or something already in the
+               repository, that does the same? Name it.
+            2. Trace each claimed behaviour through the real code path, not only the changed lines; report what breaks it.
+            3. Surgical changes: flag every changed line or file that does not trace to the stated goal, including files a
+               tool wrote (bytecode, caches, outputs) and unrelated clean-ups.
+            4. Simplicity: flag speculative code, options nobody asked for, and abstractions with one use.
+            5. Verification: is each claim tested by a check that would fail if the claim were false?
+            6. This repository's own rules: a number or threshold in a detector or reader without its source beside it;
+               a result without its build label; answer text, keys or .env content in a committed file; AGENTS.md and
+               CLAUDE.md changed apart; a doc that disagrees with the code it describes.
+            Report only findings you verified against the repository's content, each with its file and line.

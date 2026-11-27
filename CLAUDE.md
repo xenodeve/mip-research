@@ -131,6 +131,10 @@ The rules agents miss most, all in full in `AGENTS.md`:
 9. **Present the latest state only;** negative or unconfirmed data goes in a footnote, never as a result.
 10. **Time spent is the cost:** parallel tracks, no idle machine, background only, one engine at a time on the developer's PC.
 11. **The tracker holds the knowledge:** bilingual issue posts at major progress, `gh --repo` always explicit.
+11b. **A merge into `main` waits for the OpenCode review** (developer, 2026-11-28): check `opencode-review` green on the pull
+   request's head commit, every finding checked against the code and fixed or answered with its reason; a failed run is not a
+   pass. Not enforced while Actions are locked by billing: a merge then needs the developer's word and says
+   `opencode-review: not-run (Actions locked)`. Full rule in `AGENTS.md`, details in [`docs/review-gate.md`](docs/review-gate.md).
 12. **The docs are the source of truth, updated as information arrives.** The catalog (`docs/INDEX.md` and its pages) is the
    current state, `docs/plans/` the open work, `docs/ERRATA.md` the withdrawn and corrected claims; issues and `docs/archive/` are
    history. A result, correction, decision or bug goes into the docs in the same turn as its issue comment. Never quote a number

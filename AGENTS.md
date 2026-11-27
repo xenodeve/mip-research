@@ -520,6 +520,15 @@ The docs in this repo are what agents and the project act on, so they are kept c
 - **The tracker holds the knowledge.** Post to the issue at major progress (a round's results, a decided mechanism, a found bug),
   bundled into one comment, and open an issue the moment a problem is found. Issue bodies and comments are bilingual (English plus a
   full Thai mirror). `gh` always with `--repo xenodeve/mip-research` (or `--repo xenodeve/Strata-xeno` for engine issues).
+- **A merge into `main` waits for the OpenCode review** (developer, 2026-11-28: "another gate it has to pass"). Every pull request
+  into `main` is reviewed by OpenCode (`.github/workflows/opencode-review.yml`, check `opencode-review`) before it is merged,
+  beside every other gate in this file. The job turning green only says the review was published; the gate is passed when the
+  check succeeded on the pull request's current head commit, every finding was checked against the code (a bot's finding is a
+  claim until checked), and each is fixed in the pull request or answered on it with the reason it does not hold. A failed run
+  is not a pass. **Not enforced yet:** GitHub Actions on the account are locked by billing (2026-11-27), so the review cannot run;
+  until it can, a merge into `main` needs the developer's word for that merge and its message says
+  `opencode-review: not-run (Actions locked)`. Details, the ruleset that makes it required, and what it can and cannot check:
+  [`docs/review-gate.md`](docs/review-gate.md).
 - **Code from other projects:** permissive licences (MIT, BSD, Apache-2.0, ISC, BSL-1.0, zlib, PSF) may be copied with their notice
   kept and recorded in `third_party/`; copyleft is never copied; linking a new dependency needs a conversation first.
 - **The engine reimplements, this repo is the reference** (2026-11-08): rules, forms, refusals and thresholds live here as code,
