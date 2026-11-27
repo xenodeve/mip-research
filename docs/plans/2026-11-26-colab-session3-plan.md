@@ -65,6 +65,57 @@ the plans of before are kept beside the new ones (`plan-6e2b941.json`, `plan-cor
   the L4 and on the A100, at one in-flight count both hold and at each card's highest that fits; generated tokens from the server's
   counter, CU per million tokens from each card's `colab usage` rate. The seed count and the card of the main session follow from it.
 
+### 0a.1 What was built for these decisions (2026-11-27, branch `cuda-mathbackend`; the stage table of section 5 is superseded by it where they differ)
+
+- **Every arm, one map.** The arm -> flags map has one source, `scripts/colab/smoke_l4.py` `arm_table()` (the launcher reads it with
+  `smoke_l4.py --arm-table`; the integration gate turns the same tables into its stamped sets). `BEST_STACK` = `smoke_l4.STACK` less
+  `--channel --stream-detect` (the record-only set holds them). Every arm = the record-only set
+  (`--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score`) + its own flags:
+  - MATH (the pilot's 20 rows): `control` (none), `convention` (`--write-convention think`), `convsys` (`--write-convention system`,
+    a hint: measured only), `tool` (`--sandbox-available tool`), `fence` (`--execute --sandbox-available fence`), `open`
+    (`--execute --sandbox-open force`), `open-cr` (`open` + `--close-repeat 2`: 2 is the smallest N that means a repeat, no N on
+    record, withdrawn-items review #13), `stack` (`BEST_STACK`), nine `st-<name>` (`BEST_STACK` + one of `--stream-act`,
+    `--glued-equals`, `--closing-line`, `--two-evaluators strict`, `--relation-put`, `--suppress-wrong`, `--factor-fact`, `--loop-trim`,
+    `--verified-close`), `best` (`BEST_STACK --write-convention think --verified-candidate-close --wrong-path check --execute
+    --sandbox-available fence`), `best-route` (`best` + `--system-route`);
+  - bed 2 (40 DeepMind rows): `bx-control`, `bx-vcc`, `bx-wp-check`, `bx-wp-sentence` (a hint: measured only), `bx-conv`,
+    `bx-wp-silent`, `bx-wp-fact`, `bx-route` (`--system-route`), `bx-vclose` (`--verified-close` alone: it acts where the answer
+    close cuts a loop, which needs `--answer-close`, so it is expected to act rarely here), `bx-stack`, `bx-best` (`BEST_STACK` + the
+    three points, no fence), `bx-best-route`, `bx-stack-all` (`BEST_STACK` + the nine single flags together);
+  - the final stage: `final` / `bx-final` (the flags of `select_best.py`'s JSON, `FINAL_FLAGS`) and `final-control` /
+    `bx-final-control` (none), on the fresh rows.
+  `forced` stays known to the launcher and is run by no stage (a hint, cut with T26).
+- **The per-arm stamp check** (`scripts/colab/arm_stamp.py`, run by `run_sandbox_available.sh` for every arm before any starts; exit 5
+  on a refusal; `NO_STAMP_CHECK=1` starts anyway with a warning): an arm's flags as tir4b receives them, less the harness's own, must
+  hash to a stamped set for this commit (clean tree, no step skipped); a model-code arm (`tool`, `fence`, `open`, `open-cr`, `best`,
+  `best-route`) passes by its PC part with its model-code part named; `final` / `bx-final` pass when every flag unit of them is in a
+  stamped set or a model-code part. The gate's pilot sets now include `pilot-stack`, the nine `pilot-st-*` and bed 2's new arms
+  (a set whose flags equal a pilot set's is not run twice).
+- **The final stage `pb`.** `pb-select`: `scripts/colab/select_best.py` reads `pc`'s records and applies the rule in its docstring,
+  fixed before any result: per comparison, on the (question, seed) pairs both arms answered, the variant is adopted only when it leads
+  by at least 2 discordant pairs AND a one-sided sign test gives p < 0.05, under the rule score AND the exact scorer ("cannot decide" is
+  not right); the smallest win is 5-0. Points: stack vs control (both beds; if control wins, the base is control's empty set and no
+  single flag is adopted), each single flag vs stack, `--verified-close` (both beds), the convention, the Sandbox (tool, fence, open,
+  open-cr vs control), the wrong path (silent, check, fact vs `bx-control`), `--verified-candidate-close`, `--system-route` (both beds,
+  on top of `best`); two-bed points pool their pairs and a bed where the reference wins vetoes; hints never adopted; among winning
+  variants the largest lead, then the smaller p, then the least software. tir4b checks the combination (its argparse and refusals,
+  `tir4b.flag_checks`); a refused one drops its smallest lead first. `pb-run`: `final`, `final-control` on 20 fresh MATH rows and
+  `bx-final`, `bx-final-control` on 40 fresh DeepMind rows, two seeds.
+- **Fresh rows** (`scripts/pc/fresh_rows.py`, seed 1127, drawn on this PC; ids in `results/fresh-1127/ids.json`, text in
+  `mip-work/fresh-1127`): 409 ids seen in stored work (mip-work, this tree, every agent worktree's `results/`, the outside reviews'
+  scratch; text files and tar members); unseen MATH-500 questions: level 1 18, level 2 41, level 3 48, level 4 59 (166); drawn 5 per
+  level (20). DeepMind in bed 2's mix: 9,931-9,997 unseen per module; drawn 40.
+- **The session file** (`mip-work/l4-session3/mkplan.py`; the old one kept as `mkplan-a016219.py`, `--legacy`): `--card L4|A100`
+  (GPU, CUDA_ARCH 89 / 80, CU rate), `--inflight N` (default 36: the L4's measured most), `--samples 2`, budgets `--sx-min 30
+  --pc-min 480 --pb-min 120 --fb-min 12`. Stages s0, sx (every `pc` arm and `final` / `bx-final` with the largest combination
+  `select_best.py --largest` can write, one row per bed, one answer in flight each, in waves of at most `--inflight` arms: one wave of
+  34 on the L4; then `select_best.py` on the smoke's records), sp (candidates: the arms + 1 and `--inflight` + 1), pc (32 arms, two
+  seeds), pb-select, pb-run, fb (`B_ARMS='base treat write'`: B now paired). Each arm's budget is its stage's less 3 minutes.
+- **The size, stated:** at the plan's middle tokens `pc` holds about 13.3M tokens (32 arms; 40 or 80 answers each), about 2,460
+  minutes at 90 tok/s: a 480-minute `pc` cuts every arm at a fraction of its rows (each arm runs one answer at a time, so all advance
+  together). The card, `--inflight` and the budgets are the developer's call after the card smoke; `select_best.py` reads whatever
+  pairs both arms finished.
+
 ## 0. After the second review (2026-11-26, night): this section supersedes the router stages and the gates below
 
 A second outside review (G1-G14) found blockers on `1323e69` in the readers that decide software may write or certify an answer, and
@@ -268,6 +319,8 @@ A wrong answer written by software stops the mechanism that wrote it.
    VM opens (not run here: no Colab call of any kind was made for this plan).
 
 ## 5. The session, stage by stage
+
+**Superseded where it differs by section 0a.1 (2026-11-27):** the stages are now s0, sx (waves), sp, pc (32 arms, two seeds), pb-select, pb-run, fb; each arm's `ARM_BUDGET_MIN` is its stage's budget less 3 minutes (`mkplan.py` parameters), not the 27 / 232 / 167 below.
 
 | # | Stage | What | Budget | Go on when | Stop the session when |
 |---|---|---|---|---|---|
@@ -578,7 +631,8 @@ About 41 bytes a token of `signals.jsonl` (measured on 2026-11-26): 80 answers x
    - **Launcher, `sx` and `pc`:** `CHANNEL=1` (the MIP build and the record-only channel); `CONCURRENT=1` (every arm at once on one
      server through the mux); `ARMS` (the arms); `ROWS`, `ROWS_BED2` (the pilot's and bed 2's rows); `LIVE_EACH=2` (`sx`: 2 in flight per
      arm); `ARMS_FILE`, `SLOTS` (`pc`: the rule's numbers and the probe's choice; absent: the fallback); `ARM_BUDGET_MIN` (each arm's
-     budget: 27 in `sx`, 232 in `pc`, 167 in the core); `OUT` (the stage's folder).
+     budget: the stage's budget less 3 minutes, `mkplan.py` parameters since 2026-11-27; before: 27 in `sx`, 232 in `pc`, 167 in the
+     core); `OUT` (the stage's folder).
    - **Server, one start per stage:** `-ngl 999 -c CTX -np NP -kvu -fa on --no-cache-idle-slots -ctk q8_0 -ctv q8_0 -cram 0 --prio 2`
      (`-kvu`: one KV pool for every slot; `-np` the arms' answers in flight + 1: 11 in `sx`, the rule's in `pc`; `-c` 524,288 in every
      case of the rule); `MIP_CHANNEL=127.0.0.1:8095` (the mux), `MIP_CHANNEL_SIGNALS=tokprob,cand` and `MIP_CHANNEL_TOKPROB_K=4`
@@ -803,6 +857,45 @@ sm_80 คือคนละสภาพแวดล้อม และยัง�
   แถว seed GGUF flag และกฎ `-c` เดียวกัน ต่างแค่ CUDA arch และ `np`) รันบน L4 และ A100 ที่จำนวนคำตอบพร้อมกันที่ทั้งสองรับได้ และที่ค่าสูงสุดที่แต่ละการ์ด
   รับได้; token ที่สร้างจากตัวนับของ server, CU ต่อล้าน token จากอัตรา `colab usage` ของแต่ละการ์ด จำนวน seed และการ์ดของ session หลักตามผลนี้
 
+### 0a.1 สิ่งที่สร้างตามคำตัดสินนี้ (2026-11-27, branch `cuda-mathbackend`; ตารางขั้นในหมวด 5 ถูกแทนด้วยส่วนนี้ที่ใดที่ต่างกัน)
+
+- **ทุก arm แผนที่เดียว** แผนที่ arm -> flag มีแหล่งเดียว `scripts/colab/smoke_l4.py` `arm_table()` (launcher อ่านด้วย
+  `smoke_l4.py --arm-table`; integration gate ใช้ตารางเดียวกันสร้างชุดที่มี stamp) `BEST_STACK` = `smoke_l4.STACK` ไม่รวม
+  `--channel --stream-detect` (อยู่ในชุดบันทึกอย่างเดียวแล้ว) ทุก arm = ชุดบันทึกอย่างเดียว
+  (`--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score`) + flag ของตัวเอง:
+  - MATH (20 แถวของ pilot): `control`, `convention` (`--write-convention think`), `convsys` (`--write-convention system` เป็น hint:
+    วัดเท่านั้น), `tool`, `fence`, `open`, `open-cr` (`open` + `--close-repeat 2`: 2 คือ N ที่เล็กที่สุดที่หมายถึงการซ้ำ ไม่มี N
+    ในบันทึก การทบทวนรายการที่ถอน #13), `stack` (`BEST_STACK`), `st-<name>` เก้าตัว (`BEST_STACK` + หนึ่งใน `--stream-act`,
+    `--glued-equals`, `--closing-line`, `--two-evaluators strict`, `--relation-put`, `--suppress-wrong`, `--factor-fact`, `--loop-trim`,
+    `--verified-close`), `best`, `best-route` (`best` + `--system-route`);
+  - bed 2 (DeepMind 40 แถว): `bx-control`, `bx-vcc`, `bx-wp-check`, `bx-wp-sentence` (hint: วัดเท่านั้น), `bx-conv`, `bx-wp-silent`,
+    `bx-wp-fact`, `bx-route`, `bx-vclose` (`--verified-close` เดี่ยว: ทำงานเมื่อ answer close ตัด loop ซึ่งต้องมี `--answer-close`
+    จึงคาดว่าจะแทบไม่ทำงานที่นี่), `bx-stack`, `bx-best` (`BEST_STACK` + สามจุด ไม่มี fence), `bx-best-route`, `bx-stack-all`
+    (`BEST_STACK` + flag เดี่ยวทั้งเก้าพร้อมกัน);
+  - ขั้นสุดท้าย: `final` / `bx-final` (flag จาก JSON ของ `select_best.py`, `FINAL_FLAGS`) และ `final-control` / `bx-final-control`
+    บนแถวใหม่
+  `forced` ยังรู้จักใน launcher แต่ไม่มีขั้นใดรัน (hint ตัดพร้อม T26)
+- **การตรวจ stamp ราย arm** (`scripts/colab/arm_stamp.py` ที่ `run_sandbox_available.sh` รันกับทุก arm ก่อนเริ่มใดๆ; exit 5 เมื่อปฏิเสธ;
+  `NO_STAMP_CHECK=1` เริ่มได้พร้อมคำเตือน): flag ของ arm ตามที่ tir4b รับ ไม่รวม flag ของ harness ต้อง hash ตรงกับชุดที่มี stamp ของ commit
+  นี้ (tree สะอาด ไม่ข้ามขั้นใด); arm ที่รันโค้ดของ model ผ่านด้วยส่วนบน PC พร้อมระบุส่วนที่รันโค้ด; `final` / `bx-final` ผ่านเมื่อทุกหน่วย flag
+  อยู่ในชุดที่มี stamp หรือในส่วนที่รันโค้ด ชุด pilot ของ gate เพิ่ม `pilot-stack`, `pilot-st-*` เก้าชุด และ arm ใหม่ของ bed 2
+- **ขั้นสุดท้าย `pb`** `pb-select`: `scripts/colab/select_best.py` อ่าน records ของ `pc` และใช้กฎใน docstring ที่กำหนดก่อนมีผลใดๆ: ต่อการเทียบ
+  บนคู่ (โจทย์, seed) ที่ทั้งสอง arm ตอบ variant ถูกรับเมื่อนำอย่างน้อย 2 คู่ที่ต่างกัน และ sign test ด้านเดียวให้ p < 0.05 ทั้งตาม rule score
+  และตัวให้คะแนน exact ("ตัดสินไม่ได้" ไม่นับว่าถูก) ชนะน้อยที่สุดคือ 5-0 จุดที่เลือก: stack เทียบ control (สอง bed; ถ้า control ชนะ ฐานเป็นชุดว่าง
+  และไม่รับ flag เดี่ยว), flag เดี่ยวแต่ละตัวเทียบ stack, `--verified-close` (สอง bed), convention, Sandbox, wrong path, `--verified-candidate-close`,
+  `--system-route` (สอง bed บน `best`); จุดสอง bed รวมคู่และ bed ที่ฝ่ายอ้างอิงชนะมีสิทธิ์ยับยั้ง; hint ไม่ถูกรับเลย; tir4b ตรวจชุดรวม
+  (`tir4b.flag_checks`) `pb-run`: `final`, `final-control` บน MATH ใหม่ 20 แถว และ `bx-final`, `bx-final-control` บน DeepMind ใหม่ 40 แถว สอง seed
+- **แถวใหม่** (`scripts/pc/fresh_rows.py` seed 1127 สุ่มบนเครื่องนี้; id ใน `results/fresh-1127/ids.json` ข้อความใน `mip-work/fresh-1127`):
+  id ที่เคยเห็น 409; MATH-500 ที่ยังไม่เคยเห็น: ระดับ 1 18, ระดับ 2 41, ระดับ 3 48, ระดับ 4 59 (166); สุ่มระดับละ 5 (20) DeepMind ตามสัดส่วน
+  ของ bed 2: ยังไม่เคยเห็น 9,931-9,997 ต่อ module; สุ่ม 40
+- **ไฟล์ session** (`mip-work/l4-session3/mkplan.py`; ตัวเก่าเก็บเป็น `mkplan-a016219.py`, `--legacy`): `--card L4|A100`, `--inflight N`
+  (ค่าเริ่มต้น 36: ค่าสูงสุดที่วัดได้ของ L4), `--samples 2`, งบ `--sx-min 30 --pc-min 480 --pb-min 120 --fb-min 12` ขั้น s0, sx (ทุก arm
+  ของ `pc` และ `final` / `bx-final` ด้วยชุดรวมใหญ่ที่สุด bed ละหนึ่งแถว arm ละหนึ่งคำตอบพร้อมกัน เป็นคลื่นไม่เกิน `--inflight` arm: บน L4
+  คลื่นเดียว 34 arm; แล้ว `select_best.py` บน records ของ smoke), sp, pc (32 arm สอง seed), pb-select, pb-run, fb (`B_ARMS='base treat write'`)
+  งบของแต่ละ arm คืองบของขั้นลบ 3 นาที
+- **ขนาด:** ที่ token ระดับกลางของแผน `pc` มีราว 13.3M token (ราว 2,460 นาทีที่ 90 tok/s): `pc` 480 นาทีจะตัดทุก arm ที่ส่วนหนึ่งของแถว
+  การ์ด `--inflight` และงบเป็นการตัดสินของผู้พัฒนาหลัง card smoke; `select_best.py` อ่านคู่ที่ทั้งสอง arm ทำเสร็จ
+
 ## 0. หลังการตรวจรอบที่สอง (คืน 2026-11-26): หมวดนี้แทนที่ขั้น router และ gate ด้านล่าง
 
 การตรวจจากภายนอกรอบที่สอง (G1-G14) พบ blocker บน `1323e69` ในตัวอ่านที่ตัดสินว่า software เขียนหรือรับรองคำตอบได้ และแสดงว่าการแก้ของรอบแรก
@@ -980,6 +1073,8 @@ software เขียน แยกเป็น "ค่าของ model ที�
    เรียก Colab ใดเลยสำหรับแผนนี้)
 
 ## 5. session ทีละขั้น
+
+**ถูกแทนด้วยหมวด 0a.1 ที่ใดที่ต่างกัน (2026-11-27):** ขั้นตอนนี้คือ s0, sx (เป็นคลื่น), sp, pc (32 arm สอง seed), pb-select, pb-run, fb; `ARM_BUDGET_MIN` ของแต่ละ arm คืองบของขั้นลบ 3 นาที (พารามิเตอร์ของ `mkplan.py`) ไม่ใช่ 27 / 232 / 167 ด้านล่าง
 
 | # | ขั้น | อะไร | งบ | ไปต่อเมื่อ | หยุด session เมื่อ |
 |---|---|---|---|---|---|
@@ -1244,7 +1339,7 @@ deadline บวก 5 นาทีไม่ว่าการดึงจะเ�
      ใหม่ 2026-11-27 เป็น flag ของ harness) sampling T 0.6, top-p 0.95, top-k 20 (ของ model card); context เต็ม ไม่มี `--max-tokens`
    - **Launcher, `sx` และ `pc`:** `CHANNEL=1` (build ของ MIP และ channel แบบบันทึกอย่างเดียว); `CONCURRENT=1` (ทุก arm พร้อมกันบน server ตัวเดียวผ่าน
      mux); `ARMS` (arm); `ROWS`, `ROWS_BED2` (แถวของ pilot และของ bed 2); `LIVE_EACH=2` (`sx`: arm ละ 2 พร้อมกัน); `ARMS_FILE`, `SLOTS` (`pc`: ตัวเลข
-     ของกฎและการเลือกของ probe; ถ้าไม่มี: fallback); `ARM_BUDGET_MIN` (งบของแต่ละ arm: 27 ใน `sx`, 232 ใน `pc`, 167 ในแกน); `OUT` (โฟลเดอร์ของขั้น)
+     ของกฎและการเลือกของ probe; ถ้าไม่มี: fallback); `ARM_BUDGET_MIN` (งบของแต่ละ arm: งบของขั้นลบ 3 นาที พารามิเตอร์ของ `mkplan.py` ตั้งแต่ 2026-11-27; ก่อนหน้า: 27 ใน `sx`, 232 ใน `pc`, 167 ในแกน); `OUT` (โฟลเดอร์ของขั้น)
    - **Server เริ่มครั้งเดียวต่อขั้น:** `-ngl 999 -c CTX -np NP -kvu -fa on --no-cache-idle-slots -ctk q8_0 -ctv q8_0 -cram 0 --prio 2` (`-kvu`: KV pool
      เดียวทุก slot; `-np` คำตอบพร้อมกันของทุก arm + 1: 11 ใน `sx` ตามกฎใน `pc`; `-c` 524,288 ในทุกกรณีของกฎ); `MIP_CHANNEL=127.0.0.1:8095` (mux),
      `MIP_CHANNEL_SIGNALS=tokprob,cand` และ `MIP_CHANNEL_TOKPROB_K=4` (บันทึกอย่างเดียว: ความน่าจะเป็น top-4 ของแต่ละ token ความน่าจะเป็นของ id

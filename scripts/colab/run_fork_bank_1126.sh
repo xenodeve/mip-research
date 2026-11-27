@@ -7,7 +7,8 @@
 #   arms treat and write on every B prefix of the bank (the manifest's counts), 1 sample, 8 in flight (what the model does after the close: answers with
 #   its own verified value, re-opens the work, or loops; `write` generates nothing); C base, check, fact and sentence on the 2
 #   prefixes, 1 sample, 2 in flight per arm (does the false value come back, does the act draw re-checks or a loop). B's `base` (the
-#   gain's comparison, about half of the full bank's tokens) is left out.
+#   gain's comparison, about half of the full bank's tokens) is left out by default; session 3's stage `fb` passes
+#   B_ARMS='base treat write' (2026-11-27: B paired).
 # MODE=full: B every prefix x 4 samples x {base, treat, write}; C 2 prefixes x 6 samples x {base, check, fact, sentence} (the design
 #   doc's plan; about 1.23M tokens by the manifest's estimates).
 # Each kind's arms, samples and answers in flight per arm can be set apart: B_ARMS, B_SAMPLES, B_LIVE, C_ARMS, C_SAMPLES, C_LIVE. The
