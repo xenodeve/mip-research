@@ -421,8 +421,11 @@ stream-act definition and the approx-reader test were run by the agent that wrot
   (it shares no parsing code). Also closed: `90^\circ.5` was read 90.5 by mathexpr (the degree sign was dropped and the two numbers
   joined), and the second evaluator read `(2+3).5`, `\frac{1}{2} .5` and `|-2|.5` as products. Still read: `.5`, `-.5`, `x = .5`,
   `3 \cdot .5`, `(2+3) \cdot 0.5`, `|.5 - 1|`, `\sin .5`. Not covered by this rule and left as it was: `2^3.5` (a digit before the
-  point; exactexpr reads the exponent 3.5). Test: `tools/test_igc_glued_point.py` (8 tests; on the old code 7 fail, the one that
-  passes is the "still read" guard). Value events on record the rule refuses (the fixed tokenisers run on every stored expression):
+  point; exactexpr reads the exponent 3.5). Test: `tools/test_igc_glued_point.py` (9 tests; on the old code 7 fail; the two that
+  pass guard the forms still read and the closed-equation reader, which reads integers only). **The whole unit suite on the fixed tree
+  is owed:** on the old code 1,780 tests pass (71 skipped); on the fixed tree the run was stopped by the harness for low memory with no
+  failure up to then, and the test modules that reach the changed readers pass (32 modules that import them: 684 tests OK, 1 skipped; 40 further modules that reach them through tir4b and the other readers: 452 tests, 1 error, `test_i9_wiring` ClosingLine, whose stub lacks `queue_steer`, and which fails the same way on the old code when its module runs alone, so it does not come from this change); until the whole suite passes on the
+  fixed tree, the gate before a stack stage is not met. Value events on record the rule refuses (the fixed tokenisers run on every stored expression):
   live runs 0 of 74,552 (`results/` 25,749 / 185 q, `keep-2026-11-25` 48,108 / 233 q, the 73,857 above; `l4-session3` pulls 695 / 5 q);
   CPU replays 10 of 236,795, all the one text of `dm_div_big-2783#0` in the ten tc-miss1-a replays.
   The replay (`bed4_reach.py`, job `stack--tc-miss1-a`, 10 answers; the old code at `646e592` and the fixed code, one after the
@@ -431,7 +434,10 @@ stream-act definition and the approx-reader test were run by the agent that wrot
   followed by the stored `.71`, is still the fake server's text and is now read by nothing. 7 answers are identical in text and events;
   `dm_div_big-5070#0` and `#1` differ at approx puts on `1/\ln(1237763)` and `11294 / 2475526` (no glued point; the fixed reader reads
   both), where a channel plan arrived or did not (the fake server logged 32 and 45 missed plans; the old code's run also differs from
-  its own earlier replay at `5070#0`): the replay's timing, not the rule.
+  its own earlier replay at `5070#0`): the replay's timing, not the rule (neither run's 5070 text has a position where the rule
+  applies; the one extra event in the fixed run's `5070#0` is a steered value on the model's own `1/7`). Only `stack--tc-miss1-a`
+  was replayed again; the other nine tc-miss1-a replays and `results/bed4/reach.*` still hold the old event. Inputs, outputs and
+  scripts: `C:\Users\top00\mip-work\bed4\reach-gluedfix\`.
   The record of the finding, as first written: at `dm_div_big-2783#0`
   (tc-miss1-a), in every stack-base replay, the approx reader read `7.698423489 \times 10^{-5}.71 \times 10^{-5} / 2.22` and put a value
   on it. The text is the fake server's: after software's steered value, the one-step ban on a digit took the stored digit token and the
@@ -853,7 +859,10 @@ approx รันโดย agent ที่เขียนหมวดนี้ (C
   `unified_detect._start_refused` เรียกด้วย (`(2+3) .5 + 1` จึงไม่หล่นไปอ่านหาง `.5 + 1`); `second_eval` มีสำเนาของตัวเอง (ไม่ใช้โค้ด parse ร่วม)
   ปิดด้วย: mathexpr เคยอ่าน `90^\circ.5` เป็น 90.5 (ตัดเครื่องหมายองศาแล้วตัวเลขสองตัวต่อกัน) และตัวประเมินตัวที่สองเคยอ่าน `(2+3).5`, `\frac{1}{2} .5`
   และ `|-2|.5` เป็นการคูณ ยังอ่านได้: `.5`, `-.5`, `x = .5`, `3 \cdot .5`, `(2+3) \cdot 0.5`, `|.5 - 1|`, `\sin .5` ไม่อยู่ในกฎนี้และคงเดิม: `2^3.5`
-  (มีหลักหน้าจุด; exactexpr อ่านเลขชี้กำลัง 3.5) test: `tools/test_igc_glued_point.py` (8 test; บนโค้ดเดิมล้ม 7 ตัวที่ผ่านคือตัวกัน "ยังอ่านได้")
+  (มีหลักหน้าจุด; exactexpr อ่านเลขชี้กำลัง 3.5) test: `tools/test_igc_glued_point.py` (9 test; บนโค้ดเดิมล้ม 7 สองตัวที่ผ่านคือตัวกันรูปที่ยังอ่านได้
+  และตัวกันของตัวอ่าน closed equation ซึ่งอ่านเฉพาะจำนวนเต็ม) **ยังต้องรันชุด unit test ทั้งชุดบน tree ที่แก้แล้ว:** บนโค้ดเดิมผ่าน 1,780 test (ข้าม 71);
+  บน tree ที่แก้แล้ว harness หยุดการรันเพราะหน่วยความจำเหลือน้อย ถึงจุดนั้นไม่มี test ล้ม และ module test ที่ถึงตัวอ่านที่แก้ผ่านหมด (32 module ที่ import ตัวอ่านเหล่านี้: 684 test ผ่าน ข้าม 1; อีก 40 module ที่ถึงตัวอ่านผ่าน tir4b และตัวอ่านอื่น: 452 test error 1 คือ `test_i9_wiring` ClosingLine ซึ่ง stub ไม่มี `queue_steer` และล้มแบบเดียวกันบนโค้ดเดิมเมื่อรัน module นั้นเดี่ยว จึงไม่ได้มาจากการแก้นี้)
+  จนกว่าทั้งชุดจะผ่านบน tree ที่แก้แล้ว gate ก่อนขั้น stack ยังไม่ครบ
   event ค่าที่บันทึกไว้ที่กฎนี้ปฏิเสธ (รัน tokeniser ที่แก้แล้วบนทุกนิพจน์ที่เก็บไว้): การรันจริง 0 จาก 74,552 (`results/` 25,749 / 185 ข้อ, `keep-2026-11-25`
   48,108 / 233 ข้อ รวมเป็น 73,857 ข้างบน; pull ของ `l4-session3` 695 / 5 ข้อ); replay บน CPU 10 จาก 236,795 ทั้งหมดเป็นข้อความเดียวของ
   `dm_div_big-2783#0` ใน replay tc-miss1-a สิบตัว
@@ -862,7 +871,9 @@ approx รันโดย agent ที่เขียนหมวดนี้ (C
   การต่อครั้งก่อนหน้า คือค่า approx ของ software `7.698423489 \times 10^{-5}` ตามด้วย `.71` ที่เก็บไว้ ยังเป็นข้อความของ fake server และตอนนี้ไม่มีตัวอ่านใดอ่านมัน
   7 คำตอบเหมือนเดิมทั้งข้อความและ event; `dm_div_big-5070#0` และ `#1` ต่างกันที่ approx put บน `1/\ln(1237763)` และ `11294 / 2475526` (ไม่มีจุดที่ติดกัน;
   ตัวอ่านที่แก้แล้วอ่านทั้งสอง) ตรงที่แผนของ channel มาถึงหรือไม่มา (fake server บันทึกแผนที่พลาด 32 และ 45 ครั้ง; การรันของโค้ดเดิมก็ต่างจาก replay
-  ก่อนหน้าของตัวเองที่ `5070#0`): เป็นจังหวะเวลาของ replay ไม่ใช่กฎ
+  ก่อนหน้าของตัวเองที่ `5070#0`): เป็นจังหวะเวลาของ replay ไม่ใช่กฎ (ข้อความ 5070 ของทั้งสองการรันไม่มีตำแหน่งที่กฎนี้ใช้;
+  event ที่เกินมาหนึ่งตัวใน `5070#0` ของการรันที่แก้แล้วเป็น steered value บน `1/7` ของ model เอง) replay ใหม่เฉพาะ `stack--tc-miss1-a`;
+  replay tc-miss1-a อีกเก้าตัวและ `results/bed4/reach.*` ยังมี event เดิม ข้อมูลเข้า ผลลัพธ์ และ script: `C:\Users\top00\mip-work\bed4\reach-gluedfix\`
   บันทึกของข้อค้นพบตามที่เขียนครั้งแรก: ที่ `dm_div_big-2783#0` (tc-miss1-a) ในทุก replay บนฐาน stack
   ตัวอ่าน approx อ่าน `7.698423489 \times 10^{-5}.71 \times 10^{-5} / 2.22` และใส่ค่าบนมัน ข้อความเป็นของ fake server: หลังค่าที่ software steer การห้าม
   ตัวเลขหนึ่งขั้นกินตัวเลขที่เก็บไว้ไป แล้ว server เสนอ token ถัดไปที่เก็บไว้ คือ `.` และตัวเลข ค่าของ software จึงต่อกับส่วนที่เหลือของตัวเลขที่เก็บไว้ (การต่อแบบ

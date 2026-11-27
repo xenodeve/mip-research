@@ -65,6 +65,12 @@ class GluedPointRefused(unittest.TestCase):
             self.assertFalse([v for v in closed_relation.check_line(t) if v.status in ('true', 'false')], t)
         self.assertEqual([v.status for v in closed_relation.check_line(r'12 > 15')], ['false'])   # the reader itself still reads
 
+    def test_closed_equation_gives_no_verdict(self):
+        from tools.igc import closed_equation   # reads integers only: unchanged by the rule, guarded here
+        self.assertEqual([v.status for v in closed_equation.check_line(r'2^{3} \cdot 5 = 41')], ['false'])
+        for t in [r'2^{3}.5 = 41', r'(12).5 = 7', r'10^{-5}.71 = 7']:
+            self.assertEqual(closed_equation.check_line(t), [], t)
+
 
 class LeadingPointStillRead(unittest.TestCase):
     def test_where_an_operand_may_begin(self):
