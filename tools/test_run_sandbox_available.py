@@ -306,7 +306,7 @@ class EveryArm(unittest.TestCase):
         self.assertEqual(t['bx-best-route'], t['bx-best'] + ['--system-route'])
         self.assertEqual(t['bx-stack-all'], stack + [w for _, f in self.smoke.SINGLE_FLAGS for w in f.split()])
         self.assertEqual((t['bx-wp-silent'], t['bx-wp-fact'], t['bx-route'], t['bx-vclose']),
-                         (['--wrong-path', 'silent'], ['--wrong-path', 'fact'], ['--system-route'], ['--verified-close']))
+                         (['--wrong-path', 'silent'], ['--wrong-path', 'fact'], ['--system-route'], stack + ['--verified-close']))
         self.assertEqual(t['final-control'], [])
         self.assertNotIn('--execute', t['bx-best'] + t['bx-stack-all'])   # bed 2 runs no model code
         for arm in t:   # every model-code arm is VM only
@@ -319,9 +319,9 @@ class EveryArm(unittest.TestCase):
         self.assertEqual(len(set(flags)), len(flags), names)
         for arm in ('stack', 'best', 'best-route') + tuple(f'st-{n}' for n, _ in self.smoke.SINGLE_FLAGS):
             self.assertIn(f'pilot-{arm}', names)
-        for arm in ('bx-wp-silent', 'bx-wp-fact', 'bx-route', 'bx-vclose', 'bx-stack-all'):
+        for arm in ('bx-wp-silent', 'bx-wp-fact', 'bx-route', 'bx-stack-all'):
             self.assertIn(f'bed2-{arm}', names)
-        for arm in ('bx-control', 'bx-stack', 'bx-best', 'bx-best-route'):   # the same flags as a pilot set
+        for arm in ('bx-control', 'bx-stack', 'bx-best', 'bx-best-route', 'bx-vclose'):   # the same flags as a pilot set
             self.assertNotIn(f'bed2-{arm}', names)
 
     # ---- the per-arm stamp check --------------------------------------------------------------------------------------------

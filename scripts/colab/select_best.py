@@ -29,8 +29,8 @@ The points, in this order, each with its reference and its variants (listed from
                      unless control wins against the stack: then the base is control's empty set.
   2. single flags    MATH `st-<name>` against `stack`, one point per flag of smoke_l4.SINGLE_FLAGS except --verified-close (point 3).
                      Each adopted flag is added to the base; none is adopted when the base is control's (they were measured on the stack).
-  3. --verified-close   MATH `st-verified-close` against `stack`, bed 2 `bx-vclose` against `bx-control` (two beds); when the base
-                     is control's, bed 2 alone (its MATH comparison was made on the stack).
+  3. --verified-close   MATH `st-verified-close` against `stack`, bed 2 `bx-vclose` (the stack + the flag) against `bx-stack` (two
+                     beds); none is adopted when the base is control's (both were measured on the stack).
   4. convention      MATH `convention` (--write-convention think) against `control`; `convsys` (--write-convention system) is measured
                      and reported but never adopted: a system line that guides is a hint (AGENTS.md, "no hints at all").
   5. Sandbox         MATH `tool`, `fence`, `open`, `open-cr` against `control`.
@@ -85,7 +85,7 @@ SINGLE = tuple(f'st-{n}' for n, _ in SM.SINGLE_FLAGS if n != 'verified-close')
 POINTS = (
     ('stack', [[('control', 'stack', 'math'), ('bx-control', 'bx-stack', 'bed2')]]),
 ) + tuple((f'single {a[3:]}', [[(a, 'stack', 'math')]]) for a in SINGLE) + (
-    ('verified-close', [[('st-verified-close', 'stack', 'math'), ('bx-vclose', 'bx-control', 'bed2')]]),
+    ('verified-close', [[('st-verified-close', 'stack', 'math'), ('bx-vclose', 'bx-stack', 'bed2')]]),
     ('convention', [[('convention', 'control', 'math')], [('convsys', 'control', 'math')]]),
     ('sandbox', [[(v, 'control', 'math')] for v in ('tool', 'fence', 'open', 'open-cr')]),
     ('wrong-path', [[(v, 'bx-control', 'bed2')] for v in ('bx-wp-silent', 'bx-wp-check', 'bx-wp-fact', 'bx-wp-sentence')]),
@@ -208,8 +208,8 @@ def choose(pc):
     cache, comparisons, chosen, leads = {}, [], {}, {}
     stack_kept = True
     for point, groups in POINTS:
-        if point == 'verified-close' and not stack_kept:   # its MATH comparison was made on the stack: bed 2 alone
-            groups = [[e for e in g if e[2] == 'bed2'] for g in groups]
+        if point == 'verified-close' and not stack_kept:   # measured on the stack on both beds: not adopted on control's base
+            continue
         results = [compare(pc, g, cache) for g in groups]
         for r in results:
             comparisons.append(dict(point=point, **r))

@@ -123,8 +123,9 @@ BED2_ARMS = (('bx-control', ''), ('bx-vcc', '--verified-candidate-close'), ('bx-
              ('bx-conv', '--write-convention think --verified-candidate-close --wrong-path check'),
              ('bx-wp-silent', '--wrong-path silent'), ('bx-wp-fact', '--wrong-path fact'),
              ('bx-route', '--system-route'),
-             ('bx-vclose', '--verified-close'),   # alone, as briefed: it acts where the answer close cuts a loop, which needs
-                                                  # --answer-close (not in this arm), so it is expected to act rarely or never here
+             # on the stack (master agent, 2026-11-27): --verified-close acts where --answer-close cuts a loop, which alone it lacks
+             # (inert); so bed 2 measures it as the MATH arm does, against bx-stack (its flags are pilot st-verified-close's)
+             ('bx-vclose', f'{BEST_STACK} --verified-close'),
              ('bx-stack', BEST_STACK), ('bx-best', f'{BEST_STACK} {BEST_POINTS}'),
              ('bx-best-route', f'{BEST_STACK} {BEST_POINTS} --system-route'),
              ('bx-stack-all', BEST_STACK + ''.join(f' {flag}' for _, flag in SINGLE_FLAGS)))
