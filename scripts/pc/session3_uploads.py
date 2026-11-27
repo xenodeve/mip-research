@@ -18,6 +18,9 @@ docs/plans/2026-11-26-colab-session3-plan.md, section 4 item 6. Checked:
   outside the repository), each with id, question and answer, their ids exactly results/bed2/ids-1126.json's, in its order (40);
 - with `--bed2-smoke` (the smoke's bx-conv arm): the first SMOKE_ROWS rows of the bed 2 rows file, byte for byte
   (`--make-bed2-smoke` writes it first);
+- with `--fresh-rows` (the final stage `pb`, 2026-11-27): rows-math.jsonl and rows-dm.jsonl, their ids exactly
+  results/fresh-1127/ids.json's, in order; with `--math-smoke1` / `--bed2-smoke1`: the smoke's one-row files, the first row of the
+  pilot / of bed 2's rows, byte for byte;
 - with `--fork-bank`: the fork bank's forks.jsonl, every line with fork_kind, prefix_ids, question and answer, and as many prefixes of
   each kind as the manifest (results/token-channel/fork-bank-1126.json `counts`) says;
 a stage left out names no file.
@@ -301,6 +304,30 @@ def check_bed2_smoke(smoke_path, rows_path):
     return bad
 
 
+FRESH_IDS = ROOT / 'results' / 'fresh-1127' / 'ids.json'   # the final stage's fresh rows (scripts/pc/fresh_rows.py, seed 1127)
+
+
+def check_fresh(rows_dir, ids_file=FRESH_IDS):
+    """The final stage's rows (2026-11-27): rows-math.jsonl and rows-dm.jsonl in `rows_dir`, each with id, question and answer, their ids
+    exactly ids_file's `math` and `dm` lists, in order."""
+    want = json.loads(Path(ids_file).read_text(encoding='utf-8'))
+    bad = []
+    for name, key in (('rows-math.jsonl', 'math'), ('rows-dm.jsonl', 'dm')):
+        rows, more = _jsonl(Path(rows_dir) / name, f'fresh rows ({key})')
+        bad += more
+        if not more and [r['id'] for r in rows] != [r['id'] for r in want[key]]:
+            bad.append(f'{Path(rows_dir) / name}: its ids are not {ids_file}\'s `{key}` ({len(rows)} rows, {len(want[key])} expected)')
+    return bad
+
+
+def check_head(path, source, n):
+    """`path` holds exactly the first `n` rows of `source`, byte for byte (the smoke's one-row files of 2026-11-27)."""
+    bad = check_file(path, 'smoke rows')
+    if not bad and _lines(Path(path)) != _lines(Path(source))[:n]:
+        bad.append(f'{path}: not the first {n} rows of {source}')
+    return bad
+
+
 def check_forks(path, manifest=MANIFEST):
     rows, bad = _jsonl(path, 'fork bank', need=('id', 'fork_kind', 'prefix_ids', 'question', 'answer'))
     if bad:
@@ -330,6 +357,10 @@ def main(argv=None):
     ap.add_argument('--bed2-rows')
     ap.add_argument('--bed2-smoke')
     ap.add_argument('--make-bed2-smoke', action='store_true', help='write --bed2-smoke from --bed2-rows first')
+    ap.add_argument('--fresh-rows', help='the final stage\'s rows folder (rows-math.jsonl, rows-dm.jsonl), checked against '
+                                         'results/fresh-1127/ids.json')
+    ap.add_argument('--math-smoke1', help='the smoke\'s one MATH row: the first row of the rows folder\'s pilot.jsonl (2026-11-27)')
+    ap.add_argument('--bed2-smoke1', help='the smoke\'s one bed 2 row: the first row of --bed2-rows (2026-11-27)')
     a = ap.parse_args(argv)
     if a.make_smoke:
         make_smoke(a.rows)
@@ -357,6 +388,12 @@ def main(argv=None):
             bad += check_bed2_smoke(a.bed2_smoke, a.bed2_rows)
     elif a.bed2_smoke:
         bad.append(f'{a.bed2_smoke}: checked against --bed2-rows, which is not named')
+    if a.fresh_rows:
+        bad += check_fresh(a.fresh_rows)
+    if a.math_smoke1:
+        bad += check_head(a.math_smoke1, a.rows / 'pilot.jsonl', 1)
+    if a.bed2_smoke1:
+        bad += check_head(a.bed2_smoke1, a.bed2_rows, 1) if a.bed2_rows else [f'{a.bed2_smoke1}: checked against --bed2-rows, which is not named']
     for b in bad:
         print('MISSING ' + b)
     if not bad:
