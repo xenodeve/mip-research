@@ -23,8 +23,8 @@ The rule is in `AGENTS.md` ("A merge into `main` waits for the OpenCode review",
   needed. A paid model needs only `model:` changed and the provider's secret set by the developer
   (`gh secret set <NAME> --repo xenodeve/mip-research`); no agent handles a key.
 - **Identity (developer, 2026-11-28):** the review is posted **as the OpenCode GitHub App** (`opencode-agent`). The job's OIDC
-  token (`id-token: write`) is exchanged for the App's token, which does the writing; the job's own token only reads. The App must
-  be installed on this repository: `github.com/apps/opencode-agent`.
+  token (`id-token: write`) is exchanged for the App's token, which does the writing; the job's own token only reads. The App is
+  installed (developer, 2026-11-28: on every repository; not checkable from here, the user's token cannot list installations).
 - **Skills (developer, 2026-11-28):** before the run, `xenodeve/xeno-skills` at a pinned commit (`0d105b3`, its `main` on
   2026-11-28) is installed into the runner's `~/.config/opencode/skills`: every skill outside `skills/vendor/` (the vendored
   web-design and 3D libraries), one level deep as OpenCode requires. It goes outside the checkout on purpose, since
@@ -54,7 +54,7 @@ anyway. Restoring the gate is tracked in [mip-research#28](https://github.com/xe
 
 ## Making it required (the developer's step, after Actions run again)
 
-1. Fix the account's billing; install the OpenCode GitHub App on this repository (`github.com/apps/opencode-agent`); push the
+1. Fix the account's billing; the OpenCode GitHub App is installed (developer, 2026-11-28: on every repository); push the
    branch with this workflow and merge it to `main`.
 2. Open a test pull request and read the check's name off a real run (`gh pr checks <n> --repo xenodeve/mip-research`); it
    should be `opencode-review`.
@@ -111,8 +111,8 @@ locked due to a billing issue" เห็นใน run 45935982580 ของ `xen
   for a limited time. Its provider follows a zero-retention policy and does not use your data for model training." ไม่ต้องใช้ key
   ถ้าจะใช้โมเดลแบบเสียเงิน แก้แค่ `model:` แล้วผู้พัฒนาตั้ง secret เอง (`gh secret set <NAME> --repo xenodeve/mip-research`) agent ไม่แตะ key
 - **ตัวตนผู้โพสต์ (ผู้พัฒนา 2026-11-28):** review โพสต์ **ในชื่อ OpenCode GitHub App** (`opencode-agent`) โดยเอา OIDC token ของ job
-  (`id-token: write`) ไปแลกเป็น token ของ App ซึ่งเป็นตัวเขียน ส่วน token ของ job ใช้แค่อ่าน ต้องติดตั้ง App บน repo นี้ก่อน:
-  `github.com/apps/opencode-agent`
+  (`id-token: write`) ไปแลกเป็น token ของ App ซึ่งเป็นตัวเขียน ส่วน token ของ job ใช้แค่อ่าน App ติดตั้งแล้ว
+  (ผู้พัฒนา 2026-11-28: ทุก repo; ตรวจจากที่นี่ไม่ได้ เพราะ token ของผู้ใช้ดูรายการ installation ไม่ได้)
 - **Skill (ผู้พัฒนา 2026-11-28):** ก่อนรัน ติดตั้ง `xenodeve/xeno-skills` ที่ commit ที่ pin ไว้ (`0d105b3` คือ `main` ของมันเมื่อ 2026-11-28)
   ลงใน `~/.config/opencode/skills` ของ runner ทุก skill ยกเว้นใน `skills/vendor/` (คลัง web design และ 3D) วางลึกชั้นเดียวตามที่ OpenCode
   กำหนด ตั้งใจวางนอก checkout เพราะ `opencode github run` จะ commit สิ่งที่เปลี่ยนใน working tree และ step นี้จะล้มถ้า tree ไม่สะอาด
@@ -138,7 +138,7 @@ run ที่ล้มหรือถูกยกเลิก (fork, ผู้�
 
 ## ทำให้เป็นด่านบังคับ (ขั้นของผู้พัฒนา หลัง Actions กลับมารันได้)
 
-1. แก้ billing ของบัญชี ติดตั้ง OpenCode GitHub App บน repo นี้ (`github.com/apps/opencode-agent`) push branch ที่มี workflow นี้ แล้ว merge เข้า `main`
+1. แก้ billing ของบัญชี OpenCode GitHub App ติดตั้งแล้ว (ผู้พัฒนา 2026-11-28: ทุก repo) push branch ที่มี workflow นี้ แล้ว merge เข้า `main`
 2. เปิด PR ทดสอบ แล้วอ่านชื่อ check จาก run จริง (`gh pr checks <n> --repo xenodeve/mip-research`) ควรเป็น `opencode-review`
 3. เพิ่ม ruleset ตามคำสั่งในส่วนภาษาอังกฤษด้านบน (repo สาธารณะบังคับ ruleset ได้ใน plan ฟรี)
 

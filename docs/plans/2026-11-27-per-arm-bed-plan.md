@@ -458,11 +458,16 @@ stream-act definition and the approx-reader test were run by the agent that wrot
   `l4-session2/2` misses on 535, 565, 9520; p24 b ran with `--channel --relation-put --suppress-wrong`, p24 c with `--channel --execute
   --loop-block`, the token-channel `a` arms with no channel.
 - **Round 9's control records are not on this machine.** `results/round10/replay_gate.py` read them from the developer's other PC
-  (`C:/Users/xenod/mip-work/a100`, `r9a-ctrl`, `r9b-ctrl`, ...). **Requested from the developer.** With them, `bx-vcc`, `bx-wp-*` and
-  `st-closing-line` can be replayed on control's own text and control's miss rates measured (they replace the partial `stuck` list):
-  free PC work that comes before FP-a's sizing.
+  (`C:/Users/xenod/mip-work/a100`, `r9a-ctrl`, `r9b-ctrl`, ...). **Not available** (developer, 2026-11-28: that PC cannot be reached). So
+  `bx-vcc`, `bx-wp-*` and `st-closing-line` are not replayed on control's own text, and control's miss rates come from the live control
+  first pass (FP-a, FP-b) instead; until then the partial `stuck` list is the only stored control rate, and FP-a is sized without it.
 - **Open decisions for the developer.**
-  1. Fetch the DeepMind tarball (2.33 GB) for FP-d and FP-e?
+  1. ~~Fetch the DeepMind tarball (2.33 GB) for FP-d and FP-e?~~ **Approved** (developer, 2026-11-28); streamed once, only the
+     `interpolate/` and `extrapolate/` module files kept, outside the repository (`mip-work/dm-v1.0-full`, by `scripts/pc/dm_stream.py`): the stream's md5 matched
+     (`c5f9590b...`, 2,333,082,954 bytes); 71 files (56 interpolate, 15 extrapolate, 53 MB, 17 `*_composed`), each sha256 in its
+     `stream.log`; FP-d's three: `extrapolate/arithmetic__div_big` `c992096b...`, `interpolate/arithmetic__simplify_surd` `d3e4dbfc...`,
+     `interpolate/probability__swr_p_sequence` `2d87d913...`; the files bed 2 used are byte-identical to its copies. No row is drawn
+     yet: FP-d's and FP-e's draws (seed, modules, the seen-id exclusion) are fixed before any row is read.
   2. Run `bx-route` live before review round 5? Live it is only a smoke; its gain is control's miss count on the rows it writes.
   3. Add FP-c (+3.8 CU)?
   And the choice between Options A and B (section 8).
@@ -890,10 +895,16 @@ approx รันโดย agent ที่เขียนหมวดนี้ (C
   `st-closing-line` ไม่มีบันทึกว่า control พลาด; W ขาดข้อพลาดของ `l4-smoke/s2` และ `l4-session2/2` บน 535, 565, 9520; p24 b รันด้วย `--channel
   --relation-put --suppress-wrong`, p24 c ด้วย `--channel --execute --loop-block`, arm `a` ของ token-channel ไม่มี channel
 - **records ของ control รอบ 9 ไม่อยู่ในเครื่องนี้** `results/round10/replay_gate.py` อ่านมันจาก PC อีกเครื่องของผู้พัฒนา (`C:/Users/xenod/mip-work/a100`,
-  `r9a-ctrl`, `r9b-ctrl`, ...) **ขอจากผู้พัฒนาแล้ว** เมื่อได้มา `bx-vcc`, `bx-wp-*` และ `st-closing-line` replay บนข้อความของ control เองได้ และวัดอัตราการพลาด
-  ของ control ได้ (แทนรายการ `stuck` บางส่วน): งาน PC ที่ไม่เสียค่าและมาก่อนการกำหนดขนาดของ FP-a
+  `r9a-ctrl`, `r9b-ctrl`, ...) **ใช้ไม่ได้** (ผู้พัฒนา 2026-11-28: เข้าถึงเครื่องนั้นไม่ได้) จึงไม่ได้ replay
+  `bx-vcc`, `bx-wp-*` และ `st-closing-line` บนข้อความของ control เอง อัตราการพลาดของ control จะมาจากรอบแรกของ control ที่รันจริง (FP-a, FP-b) แทน
+  ระหว่างนี้รายการ `stuck` บางส่วนเป็นอัตราของ control ที่เก็บไว้เพียงอย่างเดียว และกำหนดขนาด FP-a โดยไม่มีมัน
 - **การตัดสินที่ยังเปิดสำหรับผู้พัฒนา**
-  1. ดึง tarball ของ DeepMind (2.33 GB) สำหรับ FP-d และ FP-e หรือไม่?
+  1. ~~ดึง tarball ของ DeepMind (2.33 GB) สำหรับ FP-d และ FP-e หรือไม่?~~ **อนุมัติแล้ว** (ผู้พัฒนา 2026-11-28) อ่านแบบ stream ครั้งเดียว
+     เก็บเฉพาะไฟล์ module ของ `interpolate/` และ `extrapolate/` ไว้นอก repo (`mip-work/dm-v1.0-full` ด้วย `scripts/pc/dm_stream.py`):
+     md5 ของ stream ตรง (`c5f9590b...`, 2,333,082,954 byte); 71 ไฟล์ (interpolate 56, extrapolate 15, 53 MB, `*_composed` 17) sha256 ของแต่ละไฟล์อยู่ใน
+     `stream.log`; สามไฟล์ของ FP-d: `extrapolate/arithmetic__div_big` `c992096b...`, `interpolate/arithmetic__simplify_surd` `d3e4dbfc...`,
+     `interpolate/probability__swr_p_sequence` `2d87d913...`; ไฟล์ที่ชุดที่ 2 ใช้ตรงกับสำเนาเดิมทุก byte ยังไม่ได้สุ่มแถว: การสุ่มของ FP-d และ FP-e
+     (seed, module, การตัด id ที่เคยเห็น) กำหนดก่อนอ่านแถวใด
   2. รัน `bx-route` จริงก่อนการตรวจรอบ 5 หรือไม่? แบบรันจริงเป็นเพียง smoke; การได้ของมันคือจำนวนข้อที่ control พลาดบนแถวที่มันเขียน
   3. เพิ่ม FP-c (+3.8 CU) หรือไม่?
   และการเลือกระหว่างทางเลือก A และ B (หมวด 8)
