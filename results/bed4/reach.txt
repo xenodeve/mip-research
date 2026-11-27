@@ -1,0 +1,46 @@
+best: W acted 0/31 answers, 0/15 q {}; values {}; before the first false line (+32 tok) 0 q []; T13 class of acted {} | R acted 10/45 answers, 8/27 q; values {'right': 10}
+   W acted q: 
+   R acted q: dm_mixed_longer-2628, dm_mixed_longer-5377, dm_mixed_longer-7914, dm_mixed_longer-8538, dm_mul_div_longer-244, dm_mul_div_longer-2638, dm_mul_div_longer-5396, dm_mul_div_longer-8572
+best-route: W acted 0/0 answers, 0/0 q {}; values {}; before the first false line (+32 tok) 0 q []; T13 class of acted {} | R acted 20/32 answers, 10/16 q; values {'right': 20}
+   W acted q: 
+   R acted q: dm_mixed_longer-243, dm_mixed_longer-2628, dm_mixed_longer-5377, dm_mixed_longer-7914, dm_mixed_longer-8538, dm_mul_div_longer-244, dm_mul_div_longer-2638, dm_mul_div_longer-5396, dm_mul_div_longer-7944, dm_mul_div_longer-8572
+bx-route: W acted 0/10 answers, 0/7 q {}; values {}; before the first false line (+32 tok) 0 q []; T13 class of acted {} | R acted 20/36 answers, 10/20 q; values {'right': 20}
+   W acted q: 
+   R acted q: dm_mixed_longer-243, dm_mixed_longer-2628, dm_mixed_longer-5377, dm_mixed_longer-7914, dm_mixed_longer-8538, dm_mul_div_longer-244, dm_mul_div_longer-2638, dm_mul_div_longer-5396, dm_mul_div_longer-7944, dm_mul_div_longer-8572
+bx-vcc: W acted 0/31 answers, 0/15 q {}; values {}; before the first false line (+32 tok) 0 q []; T13 class of acted {} | R acted 10/45 answers, 8/27 q; values {'right': 10}
+   W acted q: 
+   R acted q: dm_mixed_longer-2628, dm_mixed_longer-5377, dm_mixed_longer-7914, dm_mixed_longer-8538, dm_mul_div_longer-244, dm_mul_div_longer-2638, dm_mul_div_longer-5396, dm_mul_div_longer-8572
+bx-wp-check: W acted 0/31 answers, 0/15 q {}; values {}; before the first false line (+32 tok) 0 q []; T13 class of acted {} | R acted 0/45 answers, 0/27 q; values {}
+   W acted q: 
+   R acted q: 
+st-closing-line: W acted 19/31 answers, 9/15 q {'dm_div_big': 7, 'dm_mul_div_longer': 1, 'dm_mixed_longer': 1}; values {'right': 19}; before the first false line (+32 tok) 0 q []; T13 class of acted {3: 1, 4: 3, None: 4, 5: 10, 2: 1} | R acted 25/45 answers, 17/27 q; values {'right': 25}
+   W acted q: dm_div_big-2783, dm_div_big-4138, dm_div_big-5070, dm_div_big-535, dm_div_big-565, dm_div_big-9520, dm_div_big-9991, dm_mixed_longer-9951, dm_mul_div_longer-8068
+   R acted q: dm_div_big-245, dm_div_big-2783, dm_div_big-5070, dm_div_big-535, dm_div_big-5398, dm_div_big-7616, dm_div_big-8575, dm_div_big-9520, dm_mixed_longer-243, dm_mixed_longer-2628, dm_mixed_longer-5377, dm_mixed_longer-8538, dm_mixed_longer-9951, dm_mul_div_longer-244, dm_mul_div_longer-2638, dm_mul_div_longer-7944, dm_mul_div_longer-8068
+st-factor-fact: W acted 1/31 answers, 1/15 q {'dm_div_big': 1}; values {'n/a': 1, 'right': 1}; before the first false line (+32 tok) 0 q []; T13 class of acted {5: 1} | R acted 0/45 answers, 0/27 q; values {}
+   W acted q: dm_div_big-2783
+   R acted q: 
+st-glued-equals: W acted 0/16 answers, 0/10 q {}; values {}; before the first false line (+32 tok) 0 q []; T13 class of acted {} | R acted 0/8 answers, 0/7 q; values {}
+   W acted q: 
+   R acted q: 
+st-loop-trim: W acted 2/31 answers, 1/15 q {'dm_swr_p_sequence': 1}; values {'n/a': 2}; before the first false line (+32 tok) 0 q []; T13 class of acted {2: 2} | R acted 0/45 answers, 0/27 q; values {}
+   W acted q: dm_swr_p_sequence-3480
+   R acted q: 
+st-relation-put: W acted 12/31 answers, 7/15 q {'dm_div_big': 4, 'dm_simplify_surd': 2, 'dm_mixed_longer': 1}; values {'right': 85}; before the first false line (+32 tok) 4 q ['dm_div_big-2783', 'dm_div_big-565', 'dm_div_big-9520', 'dm_mixed_longer-9951']; T13 class of acted {4: 3, None: 3, 5: 5, 2: 1} | R acted 22/45 answers, 16/27 q; values {'right': 142}
+   W acted q: dm_div_big-2783, dm_div_big-4138, dm_div_big-565, dm_div_big-9520, dm_mixed_longer-9951, dm_simplify_surd-3480, dm_simplify_surd-9937
+   R acted q: dm_div_big-535, dm_div_big-7616, dm_div_big-8575, dm_div_big-9520, dm_mixed_longer-2628, dm_mixed_longer-5377, dm_mixed_longer-7914, dm_mixed_longer-8538, dm_mixed_longer-9951, dm_mul_div_longer-244, dm_mul_div_longer-2638, dm_mul_div_longer-8068, dm_mul_div_longer-8572, dm_simplify_surd-3381, dm_simplify_surd-3480, dm_simplify_surd-9937
+st-stream-act: W acted 14/16 answers, 8/10 q {'dm_div_big': 4, 'dm_simplify_surd': 1, 'dm_swr_p_sequence': 2, 'dm_mul_div_longer': 1}; values {'n/a': 28}; before the first false line (+32 tok) 0 q []; T13 class of acted {3: 1, 4: 1, None: 3, 5: 5, 2: 4} | R acted 21/40 answers, 16/23 q; values {'n/a': 30}
+   W acted q: dm_div_big-2783, dm_div_big-4138, dm_div_big-535, dm_div_big-9991, dm_mul_div_longer-8068, dm_simplify_surd-9937, dm_swr_p_sequence-3480, dm_swr_p_sequence-9951
+   R acted q: dm_div_big-1395, dm_div_big-245, dm_div_big-2783, dm_div_big-5070, dm_div_big-535, dm_div_big-5398, dm_div_big-8575, dm_mixed_longer-243, dm_mixed_longer-2628, dm_mixed_longer-5377, dm_mixed_longer-8538, dm_mul_div_longer-244, dm_mul_div_longer-2638, dm_mul_div_longer-7944, dm_mul_div_longer-8068, dm_simplify_surd-9937
+st-suppress-wrong: W acted 7/31 answers, 7/15 q {'dm_div_big': 5, 'dm_mul_div_longer': 1, 'dm_mixed_longer': 1}; values {'right': 76}; before the first false line (+32 tok) 1 q ['dm_div_big-565']; T13 class of acted {3: 1, 4: 2, None: 1, 2: 1, 5: 2} | R acted 20/45 answers, 15/27 q; values {'right': 208}
+   W acted q: dm_div_big-2783, dm_div_big-4138, dm_div_big-535, dm_div_big-565, dm_div_big-9991, dm_mixed_longer-9951, dm_mul_div_longer-8068
+   R acted q: dm_div_big-2783, dm_div_big-535, dm_div_big-8575, dm_mixed_longer-243, dm_mixed_longer-2628, dm_mixed_longer-5377, dm_mixed_longer-7914, dm_mixed_longer-8538, dm_mixed_longer-9951, dm_mul_div_longer-244, dm_mul_div_longer-2638, dm_mul_div_longer-7944, dm_mul_div_longer-8068, dm_mul_div_longer-8572, dm_simplify_surd-3381
+st-two-eval: W acted 1/16 answers, 1/10 q {'dm_div_big': 1}; values {'n/a': 1}; before the first false line (+32 tok) 0 q []; T13 class of acted {4: 1} | R acted 1/8 answers, 1/7 q; values {'n/a': 1}
+   W acted q: dm_div_big-535
+   R acted q: dm_div_big-535
+st-verified-close: W acted 0/31 answers, 0/15 q {}; values {}; before the first false line (+32 tok) 0 q []; T13 class of acted {} | R acted 0/45 answers, 0/27 q; values {}
+   W acted q: 
+   R acted q: 
+stack: W acted 31/31 answers, 15/15 q {'dm_div_big': 9, 'dm_simplify_surd': 2, 'dm_swr_p_sequence': 2, 'dm_mul_div_longer': 1, 'dm_mixed_longer': 1}; values {'right': 6680, 'n/a': 52, 'unread': 68}; before the first false line (+32 tok) 6 q ['dm_div_big-2783', 'dm_div_big-4138', 'dm_div_big-5070', 'dm_div_big-565', 'dm_div_big-9520', 'dm_mixed_longer-9951']; T13 class of acted {3: 1, 4: 5, 2: 6, None: 6, 5: 13} | R acted 45/45 answers, 27/27 q; values {'right': 10809, 'n/a': 54, 'unread': 18}
+   W acted q: dm_div_big-1395, dm_div_big-2783, dm_div_big-4138, dm_div_big-5070, dm_div_big-535, dm_div_big-565, dm_div_big-7616, dm_div_big-9520, dm_div_big-9991, dm_mixed_longer-9951, dm_mul_div_longer-8068, dm_simplify_surd-3480, dm_simplify_surd-9937, dm_swr_p_sequence-3480, dm_swr_p_sequence-9951
+   R acted q: dm_div_big-1395, dm_div_big-245, dm_div_big-2639, dm_div_big-2783, dm_div_big-5070, dm_div_big-535, dm_div_big-5398, dm_div_big-7616, dm_div_big-7947, dm_div_big-8575, dm_div_big-9520, dm_mixed_longer-243, dm_mixed_longer-2628, dm_mixed_longer-5377, dm_mixed_longer-7914, dm_mixed_longer-8538, dm_mixed_longer-9951, dm_mul_div_longer-244, dm_mul_div_longer-2638, dm_mul_div_longer-5396, dm_mul_div_longer-7944, dm_mul_div_longer-8068, dm_mul_div_longer-8572, dm_simplify_surd-3381, dm_simplify_surd-3480, dm_simplify_surd-9937, dm_swr_p_sequence-9951
+today's stack steers a value at the first false line of a class-2/3 miss (the drop rule): 1 q ['dm_mixed_longer-9951']

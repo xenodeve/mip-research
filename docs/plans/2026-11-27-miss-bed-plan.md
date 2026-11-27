@@ -1,5 +1,7 @@
 # Bed 3, the miss bed: a test set made from the misses already on record (2026-11-27)
 
+> **Superseded (2026-11-27) by [bed 4, the per-arm bed](2026-11-27-per-arm-bed-plan.md).** Bed 3 ran every arm on the same rows, drew its trade-off rows at random, did not split loops by kind, dropped arms whose purpose its pool could not show, and took its reach from stored reports; a replay with the arms' exact flags then showed that the trust gate refuses every write, close and wrong-path act on `dm_div_big`, `dm_simplify_surd` and `dm_swr_p_sequence`, so `--verified-close` reaches none of the 10 questions listed below. The inventory (section 1), the pool (section 2) and the power model (section 7) stay in use; the rows and the arm table below do not. Nothing here was run.
+
 Master plan T27. Why: Colab session 3 ([plan](2026-11-26-colab-session3-plan.md)) drew its MATH pilot (20 MATH-500 rows, levels 1-4)
 and bed 2 (40 DeepMind rows) at random. That broke `AGENTS.md`, "Test with the smallest run that answers the question": do not pick a
 suite the model nearly aces; run a first pass, then repeat only the misses the feature can reach, with a fresh baseline on the same
@@ -304,6 +306,8 @@ code changed).
 ---
 
 # ชุดทดสอบที่ 3 ชุดจากข้อที่พลาด: ชุดทดสอบที่สร้างจากข้อที่พลาดซึ่งมีบันทึกอยู่แล้ว (2026-11-27)
+
+> **ถูกแทนแล้ว (2026-11-27) ด้วย [ชุดทดสอบที่ 4 ชุดแยกตาม arm](2026-11-27-per-arm-bed-plan.md)** ชุดที่ 3 ให้ทุก arm รันบนแถวเดียวกัน สุ่มแถวสำหรับการแลกเปลี่ยน ไม่แยก loop ตามชนิด ตัด arm ที่ชุดนี้แสดงจุดประสงค์ไม่ได้ และเอา reach มาจากรายงานที่เก็บไว้ การ replay ด้วย flag จริงของแต่ละ arm แสดงว่า trust gate ปฏิเสธการเขียน การปิด และ wrong path ทุกครั้งบน `dm_div_big`, `dm_simplify_surd` และ `dm_swr_p_sequence` ดังนั้น `--verified-close` เข้าถึง 10 ข้อที่ระบุด้านล่างไม่ได้เลย รายการการรัน (หมวด 1) กลุ่มข้อพลาด (หมวด 2) และ แบบจำลอง power (หมวด 7) ยังใช้ต่อ แถวและตาราง arm ด้านล่างไม่ใช้แล้ว ไม่มีการรันใดในหน้านี้
 
 แผนแม่บท T27 เหตุผล: Colab session 3 ([แผน](2026-11-26-colab-session3-plan.md)) สุ่ม pilot ของ MATH (MATH-500 ระดับ 1-4 จำนวน 20 แถว)
 และชุดทดสอบที่ 2 (DeepMind 40 แถว) แบบสุ่ม ซึ่งผิดกฎ `AGENTS.md` "Test with the smallest run that answers the question": อย่าเลือกชุดที่

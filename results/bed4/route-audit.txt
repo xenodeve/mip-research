@@ -1,0 +1,9 @@
+seen ids 469 in 3220 files
+dm_linear_1d (interpolate/algebra__linear_1d): unseen 9960 of 10000; rows 1000
+dm_mixed (interpolate/arithmetic__mixed): unseen 9994 of 10000; rows 1000, route (a) answers 1000, = gold 1000
+dm_add_sub_multiple (interpolate/arithmetic__add_sub_multiple): unseen 9994 of 10000; rows 1000, route (a) answers 1000, = gold 1000
+dm_mul_div_multiple (interpolate/arithmetic__mul_div_multiple): unseen 9992 of 10000; rows 1000, route (a) answers 1000, = gold 1000
+dm_mixed_longer (extrapolate/arithmetic__mixed_longer): unseen 9968 of 10000; rows 1000, route (a) answers 1000, = gold 1000
+dm_add_sub_longer (extrapolate/arithmetic__add_sub_multiple_longer): unseen 9994 of 10000; rows 1000, route (a) answers 1000, = gold 1000
+dm_mul_div_longer (extrapolate/arithmetic__mul_div_multiple_longer): unseen 9927 of 10000; rows 1000, route (a) answers 1000, = gold 1000
+TOTAL rows 7000, route (a) answers 6000, = gold 6000

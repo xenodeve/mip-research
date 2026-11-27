@@ -1,0 +1,11 @@
+# python -I scripts/pc/bed4_power.py (2026-11-27)
+discordant pairs needed (wins of n): 5 of 5, 6 of 6, 7 of 8, 9 of 10, 10 of 12, 12 of 15, 15 of 20, 18 of 25, 20 of 30, 26 of 40
+rows needed for an 80 % chance to pass (p: the baseline's miss share on the rows; f: the arm's fix rate; >400: more than 400):
+  seeds 2, p 0.3: f=0.07: >400; f=0.3: 156; f=0.5: 53; f=0.6: 36; f=0.75: 22
+  seeds 2, p 0.5: f=0.07: >400; f=0.3: 74; f=0.5: 27; f=0.6: 19; f=0.75: 12
+  seeds 2, p 0.7: f=0.07: >400; f=0.3: 38; f=0.5: 15; f=0.6: 11; f=0.75: 8
+  seeds 2, p 0.9: f=0.07: 193; f=0.3: 18; f=0.5: 9; f=0.6: 7; f=0.75: 5
+  seeds 4, p 0.3: f=0.07: >400; f=0.3: 78; f=0.5: 27; f=0.6: 18; f=0.75: 11
+  seeds 4, p 0.5: f=0.07: >400; f=0.3: 37; f=0.5: 14; f=0.6: 10; f=0.75: 6
+  seeds 4, p 0.7: f=0.07: 292; f=0.3: 19; f=0.5: 8; f=0.6: 6; f=0.75: 4
+  seeds 4, p 0.9: f=0.07: 97; f=0.3: 9; f=0.5: 5; f=0.6: 4; f=0.75: 3

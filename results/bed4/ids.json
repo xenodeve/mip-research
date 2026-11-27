@@ -1,0 +1,1596 @@
+{
+ "rule": "(written before any row was chosen; the plan states them too):\n  part A   the questions of the stored misses (W: wrong by the exact scorer, `stuck` or `length`; NVFP4 stack runs; MATH level 5 never)\n           where the arm's own software acted in the replay. For a point on the stack (st-*, best, best-route) a question is dropped\n           when the stack's own replay already steers a value within the first false line (a steered value whose index lies from 8\n           tokens before to 40 after the line's start, on a class-2 or class-3 answer: a slip at a place a reader reads): today's\n           stack reaches it, and the point's row would measure the stack. For the arms on control's base (bx-*): the plain\n           model's misses on record whose text is here (round 9's partial list, bed 3's A2) and the acted questions, kept only in a\n           form the trust gate trusts (it refuses every other act). For the stack (against control): those plain misses, any form.\n  part B   the questions of stored right answers (R) where the arm's software acted in the replay, plus the MATH pilot questions where\n           the arm acted live on a right answer in session 3 m1 (its own records).\n  pools    unseen rows for the first passes, drawn now with fixed seeds from the files on this machine (every id in stored work\n           excluded, fresh_rows.seen_ids; the fresh-1127 ids are in stored work): DeepMind `dm_mixed_longer`, `dm_mul_div_longer`\n           (round 9's prompt line, the condition under which the plain model's misses were recorded), `dm_linear_1d` (bed 2's neutral\n           line), and every unseen MATH-500 question of levels 3 and 4. MATH level 5 is never drawn.\n\nWrites the rows (question and gold) outside the repository (--out: <arm>/rows-A.jsonl, rows-B.jsonl; firstpass/*.jsonl) and the ids,\nfamily, level and part only into --ids (the repository).\n\n  python -I scripts/pc/bed4_rows.py --read READ.json --reach DIR --m1 PILOT_DIR --bed3 ~/mip-work/bed3 --dm-dir DIR\n         --math500 FILE --seen DIR [DIR ...] --out ~/mip-work/bed4 --ids results/bed4/ids.json",
+ "arms": {
+  "best": {
+   "A": [],
+   "B": [
+    {
+     "id": "dm_mixed_longer-2628",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-5377",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-7914",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-8538",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-244",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-2638",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-5396",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-8572",
+     "group": "dm_mul_div_longer"
+    }
+   ],
+   "A_families": {},
+   "B_families": {
+    "dm_mixed_longer": 4,
+    "dm_mul_div_longer": 4
+   },
+   "missing_text": []
+  },
+  "best-route": {
+   "A": [],
+   "B": [
+    {
+     "id": "dm_mixed_longer-243",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-2628",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-5377",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-7914",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-8538",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-244",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-2638",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-5396",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-7944",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-8572",
+     "group": "dm_mul_div_longer"
+    }
+   ],
+   "A_families": {},
+   "B_families": {
+    "dm_mixed_longer": 5,
+    "dm_mul_div_longer": 5
+   },
+   "missing_text": []
+  },
+  "bx-route": {
+   "A": [
+    {
+     "id": "dm_mixed_longer-1391",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-3480",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-4125",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-5053",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-9951",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-1395",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-5942",
+     "group": "dm_mul_div_longer"
+    }
+   ],
+   "B": [
+    {
+     "id": "dm_mixed_longer-243",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-2628",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-5377",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-7914",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-8538",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-244",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-2638",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-5396",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-7944",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-8572",
+     "group": "dm_mul_div_longer"
+    }
+   ],
+   "A_families": {
+    "dm_mixed_longer": 5,
+    "dm_mul_div_longer": 2
+   },
+   "B_families": {
+    "dm_mixed_longer": 5,
+    "dm_mul_div_longer": 5
+   },
+   "missing_text": []
+  },
+  "bx-vcc": {
+   "A": [
+    {
+     "id": "dm_mixed_longer-1391",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-3480",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-4125",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-5053",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-9951",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-1395",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-5942",
+     "group": "dm_mul_div_longer"
+    }
+   ],
+   "B": [
+    {
+     "id": "dm_mixed_longer-2628",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-5377",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-7914",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-8538",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-244",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-2638",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-5396",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-8572",
+     "group": "dm_mul_div_longer"
+    }
+   ],
+   "A_families": {
+    "dm_mixed_longer": 5,
+    "dm_mul_div_longer": 2
+   },
+   "B_families": {
+    "dm_mixed_longer": 4,
+    "dm_mul_div_longer": 4
+   },
+   "missing_text": []
+  },
+  "bx-wp-check": {
+   "A": [
+    {
+     "id": "dm_mixed_longer-1391",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-3480",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-4125",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-5053",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-9951",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-1395",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-5942",
+     "group": "dm_mul_div_longer"
+    }
+   ],
+   "B": [],
+   "A_families": {
+    "dm_mixed_longer": 5,
+    "dm_mul_div_longer": 2
+   },
+   "B_families": {},
+   "missing_text": []
+  },
+  "st-closing-line": {
+   "A": [
+    {
+     "id": "dm_div_big-2783",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-4138",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-5070",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-535",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-565",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-9520",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-9991",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_mul_div_longer-8068",
+     "group": "dm_mul_div_longer"
+    }
+   ],
+   "B": [
+    {
+     "id": "dm_div_big-245",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-5398",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-7616",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-8575",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_mixed_longer-243",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-2628",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-5377",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-8538",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-9951",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-244",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-2638",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-7944",
+     "group": "dm_mul_div_longer"
+    }
+   ],
+   "A_families": {
+    "dm_div_big": 7,
+    "dm_mul_div_longer": 1
+   },
+   "B_families": {
+    "dm_div_big": 4,
+    "dm_mixed_longer": 5,
+    "dm_mul_div_longer": 3
+   },
+   "missing_text": []
+  },
+  "st-factor-fact": {
+   "A": [
+    {
+     "id": "dm_div_big-2783",
+     "group": "dm_div_big"
+    }
+   ],
+   "B": [],
+   "A_families": {
+    "dm_div_big": 1
+   },
+   "B_families": {},
+   "missing_text": []
+  },
+  "st-glued-equals": {
+   "A": [],
+   "B": [],
+   "A_families": {},
+   "B_families": {},
+   "missing_text": []
+  },
+  "st-loop-trim": {
+   "A": [
+    {
+     "id": "dm_swr_p_sequence-3480",
+     "group": "dm_swr_p_sequence"
+    }
+   ],
+   "B": [
+    {
+     "id": "stdmath-2751b725",
+     "group": "math500-l1"
+    },
+    {
+     "id": "stdmath-5b29870e",
+     "group": "math500-l2"
+    }
+   ],
+   "A_families": {
+    "dm_swr_p_sequence": 1
+   },
+   "B_families": {
+    "math500-l1": 1,
+    "math500-l2": 1
+   },
+   "missing_text": []
+  },
+  "st-relation-put": {
+   "A": [
+    {
+     "id": "dm_div_big-2783",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-4138",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-565",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-9520",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_simplify_surd-3480",
+     "group": "dm_simplify_surd"
+    },
+    {
+     "id": "dm_simplify_surd-9937",
+     "group": "dm_simplify_surd"
+    }
+   ],
+   "B": [
+    {
+     "id": "dm_div_big-535",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-7616",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-8575",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_mixed_longer-2628",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-5377",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-7914",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-8538",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-9951",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-244",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-2638",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-8068",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-8572",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_simplify_surd-3381",
+     "group": "dm_simplify_surd"
+    },
+    {
+     "id": "stdmath-54691fce",
+     "group": "stdmath"
+    },
+    {
+     "id": "stdmath-5b29870e",
+     "group": "math500-l2"
+    },
+    {
+     "id": "stdmath-6c3d09ab",
+     "group": "math500-l1"
+    },
+    {
+     "id": "stdmath-c0364fc6",
+     "group": "stdmath"
+    }
+   ],
+   "A_families": {
+    "dm_div_big": 4,
+    "dm_simplify_surd": 2
+   },
+   "B_families": {
+    "dm_div_big": 3,
+    "dm_mixed_longer": 5,
+    "dm_mul_div_longer": 4,
+    "dm_simplify_surd": 1,
+    "stdmath": 2,
+    "math500-l2": 1,
+    "math500-l1": 1
+   },
+   "missing_text": []
+  },
+  "st-stream-act": {
+   "A": [
+    {
+     "id": "dm_div_big-2783",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-4138",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-535",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-9991",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_mul_div_longer-8068",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_simplify_surd-9937",
+     "group": "dm_simplify_surd"
+    },
+    {
+     "id": "dm_swr_p_sequence-3480",
+     "group": "dm_swr_p_sequence"
+    },
+    {
+     "id": "dm_swr_p_sequence-9951",
+     "group": "dm_swr_p_sequence"
+    }
+   ],
+   "B": [
+    {
+     "id": "dm_div_big-1395",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-245",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-5070",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-5398",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-8575",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_mixed_longer-243",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-2628",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-5377",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-8538",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-244",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-2638",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-7944",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "stdmath-5b29870e",
+     "group": "math500-l2"
+    },
+    {
+     "id": "stdmath-c0364fc6",
+     "group": "stdmath"
+    }
+   ],
+   "A_families": {
+    "dm_div_big": 4,
+    "dm_mul_div_longer": 1,
+    "dm_simplify_surd": 1,
+    "dm_swr_p_sequence": 2
+   },
+   "B_families": {
+    "dm_div_big": 5,
+    "dm_mixed_longer": 4,
+    "dm_mul_div_longer": 3,
+    "math500-l2": 1,
+    "stdmath": 1
+   },
+   "missing_text": []
+  },
+  "st-suppress-wrong": {
+   "A": [
+    {
+     "id": "dm_div_big-2783",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-4138",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-535",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-565",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-9991",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_mul_div_longer-8068",
+     "group": "dm_mul_div_longer"
+    }
+   ],
+   "B": [
+    {
+     "id": "dm_div_big-8575",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_mixed_longer-243",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-2628",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-5377",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-7914",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-8538",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-9951",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-244",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-2638",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-7944",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-8572",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_simplify_surd-3381",
+     "group": "dm_simplify_surd"
+    },
+    {
+     "id": "stdmath-54691fce",
+     "group": "stdmath"
+    },
+    {
+     "id": "stdmath-5b29870e",
+     "group": "math500-l2"
+    }
+   ],
+   "A_families": {
+    "dm_div_big": 5,
+    "dm_mul_div_longer": 1
+   },
+   "B_families": {
+    "dm_div_big": 1,
+    "dm_mixed_longer": 6,
+    "dm_mul_div_longer": 4,
+    "dm_simplify_surd": 1,
+    "stdmath": 1,
+    "math500-l2": 1
+   },
+   "missing_text": []
+  },
+  "st-two-eval": {
+   "A": [
+    {
+     "id": "dm_div_big-535",
+     "group": "dm_div_big"
+    }
+   ],
+   "B": [
+    {
+     "id": "stdmath-2751b725",
+     "group": "math500-l1"
+    },
+    {
+     "id": "stdmath-54691fce",
+     "group": "stdmath"
+    },
+    {
+     "id": "stdmath-5b29870e",
+     "group": "math500-l2"
+    }
+   ],
+   "A_families": {
+    "dm_div_big": 1
+   },
+   "B_families": {
+    "math500-l1": 1,
+    "stdmath": 1,
+    "math500-l2": 1
+   },
+   "missing_text": []
+  },
+  "st-verified-close": {
+   "A": [],
+   "B": [],
+   "A_families": {},
+   "B_families": {},
+   "missing_text": []
+  },
+  "stack": {
+   "A": [
+    {
+     "id": "dm_div_big-1395",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-2783",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-4138",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-5070",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_div_big-9991",
+     "group": "dm_div_big"
+    },
+    {
+     "id": "dm_mixed_longer-1391",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-3480",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-4125",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-5053",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mixed_longer-9951",
+     "group": "dm_mixed_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-1395",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_mul_div_longer-5942",
+     "group": "dm_mul_div_longer"
+    },
+    {
+     "id": "dm_simplify_surd-2773",
+     "group": "dm_simplify_surd"
+    },
+    {
+     "id": "dm_simplify_surd-3480",
+     "group": "dm_simplify_surd"
+    },
+    {
+     "id": "dm_simplify_surd-9937",
+     "group": "dm_simplify_surd"
+    },
+    {
+     "id": "dm_swr_p_sequence-3480",
+     "group": "dm_swr_p_sequence"
+    },
+    {
+     "id": "dm_swr_p_sequence-9951",
+     "group": "dm_swr_p_sequence"
+    },
+    {
+     "id": "stdmath-f615384f",
+     "group": "stdmath"
+    }
+   ],
+   "B": [
+    {
+     "id": "stdmath-2751b725",
+     "group": "math500-l1"
+    },
+    {
+     "id": "stdmath-3771036e",
+     "group": "stdmath"
+    },
+    {
+     "id": "stdmath-484ccaf5",
+     "group": "stdmath"
+    },
+    {
+     "id": "stdmath-54691fce",
+     "group": "stdmath"
+    },
+    {
+     "id": "stdmath-5b29870e",
+     "group": "math500-l2"
+    },
+    {
+     "id": "stdmath-6c3d09ab",
+     "group": "math500-l1"
+    },
+    {
+     "id": "stdmath-8ee8640f",
+     "group": "math500-l3"
+    },
+    {
+     "id": "stdmath-9c03abed",
+     "group": "stdmath"
+    },
+    {
+     "id": "stdmath-c0364fc6",
+     "group": "stdmath"
+    },
+    {
+     "id": "stdmath-e34bd9c4",
+     "group": "stdmath"
+    },
+    {
+     "id": "stdmath-f615384f",
+     "group": "stdmath"
+    }
+   ],
+   "A_families": {
+    "dm_div_big": 5,
+    "dm_mixed_longer": 5,
+    "dm_mul_div_longer": 2,
+    "dm_simplify_surd": 3,
+    "dm_swr_p_sequence": 2,
+    "stdmath": 1
+   },
+   "B_families": {
+    "math500-l1": 2,
+    "stdmath": 7,
+    "math500-l2": 1,
+    "math500-l3": 1
+   },
+   "missing_text": []
+  }
+ },
+ "firstpass": {
+  "dm_mixed_longer": {
+   "module": "extrapolate/arithmetic__mixed_longer",
+   "unseen": 9968,
+   "drawn": [
+    "dm_mixed_longer-83",
+    "dm_mixed_longer-205",
+    "dm_mixed_longer-227",
+    "dm_mixed_longer-260",
+    "dm_mixed_longer-320",
+    "dm_mixed_longer-335",
+    "dm_mixed_longer-572",
+    "dm_mixed_longer-593",
+    "dm_mixed_longer-732",
+    "dm_mixed_longer-737",
+    "dm_mixed_longer-800",
+    "dm_mixed_longer-844",
+    "dm_mixed_longer-856",
+    "dm_mixed_longer-1068",
+    "dm_mixed_longer-1461",
+    "dm_mixed_longer-1745",
+    "dm_mixed_longer-1915",
+    "dm_mixed_longer-1953",
+    "dm_mixed_longer-2001",
+    "dm_mixed_longer-2288",
+    "dm_mixed_longer-2322",
+    "dm_mixed_longer-2337",
+    "dm_mixed_longer-2355",
+    "dm_mixed_longer-2764",
+    "dm_mixed_longer-2923",
+    "dm_mixed_longer-3753",
+    "dm_mixed_longer-4047",
+    "dm_mixed_longer-4809",
+    "dm_mixed_longer-4816",
+    "dm_mixed_longer-4947",
+    "dm_mixed_longer-5282",
+    "dm_mixed_longer-5532",
+    "dm_mixed_longer-5570",
+    "dm_mixed_longer-5700",
+    "dm_mixed_longer-5777",
+    "dm_mixed_longer-5831",
+    "dm_mixed_longer-6188",
+    "dm_mixed_longer-6254",
+    "dm_mixed_longer-6256",
+    "dm_mixed_longer-6603",
+    "dm_mixed_longer-6648",
+    "dm_mixed_longer-6669",
+    "dm_mixed_longer-6752",
+    "dm_mixed_longer-6999",
+    "dm_mixed_longer-7072",
+    "dm_mixed_longer-7300",
+    "dm_mixed_longer-7605",
+    "dm_mixed_longer-7907",
+    "dm_mixed_longer-8088",
+    "dm_mixed_longer-8280",
+    "dm_mixed_longer-8473",
+    "dm_mixed_longer-8827",
+    "dm_mixed_longer-8864",
+    "dm_mixed_longer-8980",
+    "dm_mixed_longer-9020",
+    "dm_mixed_longer-9026",
+    "dm_mixed_longer-9096",
+    "dm_mixed_longer-9228",
+    "dm_mixed_longer-9788",
+    "dm_mixed_longer-9854"
+   ],
+   "prompt": "round 9 (single number)"
+  },
+  "dm_mul_div_longer": {
+   "module": "extrapolate/arithmetic__mul_div_multiple_longer",
+   "unseen": 9927,
+   "drawn": [
+    "dm_mul_div_longer-8",
+    "dm_mul_div_longer-53",
+    "dm_mul_div_longer-128",
+    "dm_mul_div_longer-941",
+    "dm_mul_div_longer-1039",
+    "dm_mul_div_longer-1065",
+    "dm_mul_div_longer-1740",
+    "dm_mul_div_longer-2084",
+    "dm_mul_div_longer-2116",
+    "dm_mul_div_longer-2842",
+    "dm_mul_div_longer-3166",
+    "dm_mul_div_longer-3240",
+    "dm_mul_div_longer-3262",
+    "dm_mul_div_longer-3349",
+    "dm_mul_div_longer-3367",
+    "dm_mul_div_longer-3584",
+    "dm_mul_div_longer-3679",
+    "dm_mul_div_longer-4421",
+    "dm_mul_div_longer-4710",
+    "dm_mul_div_longer-4882",
+    "dm_mul_div_longer-5388",
+    "dm_mul_div_longer-5554",
+    "dm_mul_div_longer-6099",
+    "dm_mul_div_longer-6173",
+    "dm_mul_div_longer-6840",
+    "dm_mul_div_longer-6970",
+    "dm_mul_div_longer-6971",
+    "dm_mul_div_longer-7159",
+    "dm_mul_div_longer-7781",
+    "dm_mul_div_longer-7873",
+    "dm_mul_div_longer-8022",
+    "dm_mul_div_longer-8101",
+    "dm_mul_div_longer-8196",
+    "dm_mul_div_longer-8302",
+    "dm_mul_div_longer-8374",
+    "dm_mul_div_longer-8722",
+    "dm_mul_div_longer-8730",
+    "dm_mul_div_longer-8972",
+    "dm_mul_div_longer-9047",
+    "dm_mul_div_longer-9213"
+   ],
+   "prompt": "round 9 (single number)"
+  },
+  "dm_linear_1d": {
+   "module": "interpolate/algebra__linear_1d",
+   "unseen": 9960,
+   "drawn": [
+    "dm_linear_1d-369",
+    "dm_linear_1d-415",
+    "dm_linear_1d-939",
+    "dm_linear_1d-1012",
+    "dm_linear_1d-1178",
+    "dm_linear_1d-1697",
+    "dm_linear_1d-2037",
+    "dm_linear_1d-2922",
+    "dm_linear_1d-3054",
+    "dm_linear_1d-3057",
+    "dm_linear_1d-3887",
+    "dm_linear_1d-3933",
+    "dm_linear_1d-4161",
+    "dm_linear_1d-4185",
+    "dm_linear_1d-4220",
+    "dm_linear_1d-4425",
+    "dm_linear_1d-4555",
+    "dm_linear_1d-4687",
+    "dm_linear_1d-4918",
+    "dm_linear_1d-4971",
+    "dm_linear_1d-5053",
+    "dm_linear_1d-5540",
+    "dm_linear_1d-5594",
+    "dm_linear_1d-6305",
+    "dm_linear_1d-6534",
+    "dm_linear_1d-6639",
+    "dm_linear_1d-7506",
+    "dm_linear_1d-7848",
+    "dm_linear_1d-8337",
+    "dm_linear_1d-8414",
+    "dm_linear_1d-8494",
+    "dm_linear_1d-8702",
+    "dm_linear_1d-8853",
+    "dm_linear_1d-9170",
+    "dm_linear_1d-9314",
+    "dm_linear_1d-9368",
+    "dm_linear_1d-9500",
+    "dm_linear_1d-9509",
+    "dm_linear_1d-9627",
+    "dm_linear_1d-9875"
+   ],
+   "prompt": "bed 2 (neutral)"
+  },
+  "math500-l3l4": {
+   "drawn": [
+    {
+     "id": "stdmath-0410748c",
+     "level": 4,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-04f419fa",
+     "level": 4,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-07f83eec",
+     "level": 4,
+     "subject": "Number Theory"
+    },
+    {
+     "id": "stdmath-0d469d0e",
+     "level": 3,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-0d9f1bfd",
+     "level": 4,
+     "subject": "Precalculus"
+    },
+    {
+     "id": "stdmath-0f736b17",
+     "level": 4,
+     "subject": "Prealgebra"
+    },
+    {
+     "id": "stdmath-0f74f332",
+     "level": 3,
+     "subject": "Number Theory"
+    },
+    {
+     "id": "stdmath-121d26f6",
+     "level": 4,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-1274ec92",
+     "level": 3,
+     "subject": "Counting & Probability"
+    },
+    {
+     "id": "stdmath-16d26a5b",
+     "level": 3,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-17fef4bd",
+     "level": 4,
+     "subject": "Prealgebra"
+    },
+    {
+     "id": "stdmath-1a7c478b",
+     "level": 3,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-22d4c2de",
+     "level": 3,
+     "subject": "Number Theory"
+    },
+    {
+     "id": "stdmath-232c1305",
+     "level": 3,
+     "subject": "Geometry"
+    },
+    {
+     "id": "stdmath-243684df",
+     "level": 4,
+     "subject": "Precalculus"
+    },
+    {
+     "id": "stdmath-25496c58",
+     "level": 3,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-26add22e",
+     "level": 3,
+     "subject": "Prealgebra"
+    },
+    {
+     "id": "stdmath-28f0bde5",
+     "level": 3,
+     "subject": "Number Theory"
+    },
+    {
+     "id": "stdmath-29b2b39d",
+     "level": 4,
+     "subject": "Number Theory"
+    },
+    {
+     "id": "stdmath-2bf992ca",
+     "level": 4,
+     "subject": "Counting & Probability"
+    },
+    {
+     "id": "stdmath-2c3d89ca",
+     "level": 4,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-2ff342ec",
+     "level": 4,
+     "subject": "Precalculus"
+    },
+    {
+     "id": "stdmath-30257ce5",
+     "level": 4,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-3b3ed529",
+     "level": 4,
+     "subject": "Geometry"
+    },
+    {
+     "id": "stdmath-3bc30c4c",
+     "level": 4,
+     "subject": "Number Theory"
+    },
+    {
+     "id": "stdmath-3c181d38",
+     "level": 3,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-3c77f3ab",
+     "level": 4,
+     "subject": "Prealgebra"
+    },
+    {
+     "id": "stdmath-3da66fde",
+     "level": 3,
+     "subject": "Precalculus"
+    },
+    {
+     "id": "stdmath-3f4ffd53",
+     "level": 4,
+     "subject": "Counting & Probability"
+    },
+    {
+     "id": "stdmath-4357e31d",
+     "level": 4,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-4ad5306c",
+     "level": 3,
+     "subject": "Number Theory"
+    },
+    {
+     "id": "stdmath-4ad774d0",
+     "level": 4,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-4b45f05d",
+     "level": 4,
+     "subject": "Precalculus"
+    },
+    {
+     "id": "stdmath-4bf09b44",
+     "level": 4,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-4c1c2d96",
+     "level": 4,
+     "subject": "Counting & Probability"
+    },
+    {
+     "id": "stdmath-4dc2dc42",
+     "level": 3,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-4e66c645",
+     "level": 4,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-4ecc75de",
+     "level": 3,
+     "subject": "Prealgebra"
+    },
+    {
+     "id": "stdmath-4ecfbe0b",
+     "level": 4,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-5907389c",
+     "level": 3,
+     "subject": "Number Theory"
+    },
+    {
+     "id": "stdmath-5b79ff26",
+     "level": 3,
+     "subject": "Number Theory"
+    },
+    {
+     "id": "stdmath-5dd160a5",
+     "level": 4,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-66167597",
+     "level": 4,
+     "subject": "Precalculus"
+    },
+    {
+     "id": "stdmath-6a73c9a2",
+     "level": 3,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-702491e7",
+     "level": 3,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-71d79388",
+     "level": 3,
+     "subject": "Prealgebra"
+    },
+    {
+     "id": "stdmath-71eae2be",
+     "level": 4,
+     "subject": "Number Theory"
+    },
+    {
+     "id": "stdmath-73440cb7",
+     "level": 3,
+     "subject": "Counting & Probability"
+    },
+    {
+     "id": "stdmath-746a8f87",
+     "level": 3,
+     "subject": "Prealgebra"
+    },
+    {
+     "id": "stdmath-778f458d",
+     "level": 4,
+     "subject": "Number Theory"
+    },
+    {
+     "id": "stdmath-79f92852",
+     "level": 3,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-7ab99f8c",
+     "level": 4,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-7c50e325",
+     "level": 3,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-7f3bd86e",
+     "level": 3,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-8235bc89",
+     "level": 3,
+     "subject": "Precalculus"
+    },
+    {
+     "id": "stdmath-84e6ea46",
+     "level": 4,
+     "subject": "Prealgebra"
+    },
+    {
+     "id": "stdmath-89371d82",
+     "level": 4,
+     "subject": "Counting & Probability"
+    },
+    {
+     "id": "stdmath-8f7c4ee7",
+     "level": 4,
+     "subject": "Precalculus"
+    },
+    {
+     "id": "stdmath-94b20144",
+     "level": 4,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-964c0ef0",
+     "level": 3,
+     "subject": "Precalculus"
+    },
+    {
+     "id": "stdmath-9855ca47",
+     "level": 4,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-9c713fb1",
+     "level": 4,
+     "subject": "Geometry"
+    },
+    {
+     "id": "stdmath-9d135f32",
+     "level": 4,
+     "subject": "Counting & Probability"
+    },
+    {
+     "id": "stdmath-9dadcec4",
+     "level": 4,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-a4f8c9c3",
+     "level": 4,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-a5b3b535",
+     "level": 4,
+     "subject": "Number Theory"
+    },
+    {
+     "id": "stdmath-a6309a04",
+     "level": 4,
+     "subject": "Geometry"
+    },
+    {
+     "id": "stdmath-a862cde6",
+     "level": 3,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-adefdc21",
+     "level": 4,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-afe7eeff",
+     "level": 3,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-b223f2dd",
+     "level": 3,
+     "subject": "Number Theory"
+    },
+    {
+     "id": "stdmath-b366ba89",
+     "level": 4,
+     "subject": "Prealgebra"
+    },
+    {
+     "id": "stdmath-b805a26d",
+     "level": 4,
+     "subject": "Geometry"
+    },
+    {
+     "id": "stdmath-c5a01fea",
+     "level": 4,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-c9e4c904",
+     "level": 4,
+     "subject": "Counting & Probability"
+    },
+    {
+     "id": "stdmath-cb95bc64",
+     "level": 4,
+     "subject": "Number Theory"
+    },
+    {
+     "id": "stdmath-ccd919cb",
+     "level": 4,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-cce9209b",
+     "level": 3,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-ccf0bb71",
+     "level": 4,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-cf7d35cb",
+     "level": 3,
+     "subject": "Geometry"
+    },
+    {
+     "id": "stdmath-d308b5bb",
+     "level": 4,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-d32a3fa0",
+     "level": 3,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-d3d6f4ca",
+     "level": 3,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-d5d8695b",
+     "level": 4,
+     "subject": "Prealgebra"
+    },
+    {
+     "id": "stdmath-d76085a7",
+     "level": 4,
+     "subject": "Number Theory"
+    },
+    {
+     "id": "stdmath-db31d840",
+     "level": 4,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-dc905ca8",
+     "level": 3,
+     "subject": "Precalculus"
+    },
+    {
+     "id": "stdmath-dd48d65e",
+     "level": 3,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-df8e8235",
+     "level": 3,
+     "subject": "Prealgebra"
+    },
+    {
+     "id": "stdmath-e1530f57",
+     "level": 4,
+     "subject": "Algebra"
+    },
+    {
+     "id": "stdmath-e5bac6a9",
+     "level": 3,
+     "subject": "Precalculus"
+    },
+    {
+     "id": "stdmath-ea8fadd4",
+     "level": 3,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-ec4a6e56",
+     "level": 3,
+     "subject": "Precalculus"
+    },
+    {
+     "id": "stdmath-f3ddcce4",
+     "level": 3,
+     "subject": "Precalculus"
+    },
+    {
+     "id": "stdmath-f59c58f7",
+     "level": 3,
+     "subject": "Intermediate Algebra"
+    },
+    {
+     "id": "stdmath-f79eb369",
+     "level": 4,
+     "subject": "Number Theory"
+    },
+    {
+     "id": "stdmath-fec65124",
+     "level": 3,
+     "subject": "Geometry"
+    }
+   ],
+   "by_level": {
+    "4": 54,
+    "3": 43
+   }
+  }
+ },
+ "reached_by_stack": [
+  "dm_mixed_longer-9951"
+ ],
+ "seen": {
+  "ids": 469,
+  "files": 3226
+ }
+}

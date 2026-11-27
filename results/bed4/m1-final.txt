@@ -1,0 +1,44 @@
+# Session 3 m1, final pull (l4-session3/pull-m1/pc.tar.gz), 303 answers, 19 arms, 11 MATH-500 L1-4 questions; 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4. Ids and counts only.
+# Rule score (right and finish stop); pairs = (pairs, questions, arm-only right, reference-only right)
+best answers 16 right 16 stuck 0 | vs control (16, 8, 0, 0) | vs stack (16, 8, 0, 0)
+best-route answers 12 right 12 stuck 0 | vs control (12, 6, 0, 0) | vs stack (12, 6, 0, 0)
+control answers 22 right 21 stuck 1 | vs control - | vs stack (17, 9, 0, 0)
+convention answers 14 right 5 stuck 9 | vs control (14, 8, 0, 9) | vs stack (14, 8, 0, 9)
+convsys answers 10 right 8 stuck 2 | vs control (10, 6, 0, 2) | vs stack (10, 6, 0, 2)
+fence answers 15 right 10 stuck 5 | vs control (15, 8, 0, 5) | vs stack (15, 8, 0, 5)
+open answers 9 right 9 stuck 0 | vs control (9, 5, 0, 0) | vs stack (9, 5, 0, 0)
+open-cr answers 15 right 15 stuck 0 | vs control (15, 8, 0, 0) | vs stack (15, 8, 0, 0)
+st-closing-line answers 18 right 18 stuck 0 | vs control (18, 9, 0, 0) | vs stack (17, 9, 0, 0)
+st-factor-fact answers 18 right 18 stuck 0 | vs control (18, 9, 0, 0) | vs stack (17, 9, 0, 0)
+st-glued-equals answers 19 right 19 stuck 0 | vs control (19, 10, 1, 0) | vs stack (17, 9, 0, 0)
+st-loop-trim answers 18 right 18 stuck 0 | vs control (18, 9, 0, 0) | vs stack (17, 9, 0, 0)
+st-relation-put answers 16 right 16 stuck 0 | vs control (16, 8, 0, 0) | vs stack (16, 8, 0, 0)
+st-stream-act answers 16 right 16 stuck 0 | vs control (16, 8, 0, 0) | vs stack (16, 8, 0, 0)
+st-suppress-wrong answers 17 right 17 stuck 0 | vs control (17, 9, 0, 0) | vs stack (16, 8, 0, 0)
+st-two-eval answers 16 right 16 stuck 0 | vs control (16, 8, 0, 0) | vs stack (16, 8, 0, 0)
+st-verified-close answers 18 right 18 stuck 0 | vs control (18, 9, 0, 0) | vs stack (17, 9, 0, 0)
+stack answers 17 right 17 stuck 0 | vs control (17, 9, 0, 0) | vs stack -
+tool answers 17 right 13 stuck 4 | vs control (17, 9, 0, 4) | vs stack (16, 8, 0, 4)
+# Live acts (right / wrong here by the exact scorer, which says "cannot decide" on the unit answer of stdmath-e34bd9c4 and the set answer of stdmath-9c03abed: both right by the rule; no live act of a stack-base arm sits on a rule-wrong answer):
+live acts per arm (answers with the act: on right / wrong; distinct questions)
+best-route         convention 11/1 (6q); loop close 6/1 (4q) | kinds {'steered value': 411, 'model opened a block': 46, 'output': 46, 'loop close': 7}
+best               convention 16/0 (8q); loop close 6/0 (5q) | kinds {'steered value': 583, 'model opened a block': 45, 'output': 45, 'loop close': 6}
+control             | kinds {}
+convention         convention 5/9 (8q) | kinds {'steered value': 14}
+convsys             | kinds {}
+fence               | kinds {'model opened a block': 41, 'output': 41}
+open-cr             | kinds {'steered value': 21, 'model opened a block': 18, 'output': 15, 'loop block': 6, 'line end': 5, 'repeated program close': 3}
+open                | kinds {}
+st-closing-line    loop close 4/1 (4q) | kinds {'steered value': 587, 'closing line refused': 5, 'loop close': 5}
+st-factor-fact     loop close 1/1 (2q) | kinds {'steered value': 537, 'loop close': 2}
+st-glued-equals    loop close 2/0 (2q) | kinds {'steered value': 617, 'loop close': 2}
+st-loop-trim       loop trim 3/0 (2q); loop close 3/1 (3q) | kinds {'steered value': 741, 'loop close': 4}
+st-relation-put    relation value 5/0 (4q); loop close 2/1 (3q) | kinds {'steered value': 790, 'loop close': 3}
+st-stream-act      stream act 3/0 (2q); loop close 3/0 (2q) | kinds {'steered value': 642, 'stream action': 3, 'loop close': 3}
+st-suppress-wrong  suppress wrong 4/0 (2q); loop close 3/2 (3q) | kinds {'steered value': 632, 'loop close': 5}
+st-two-eval        loop close 1/2 (2q) | kinds {'steered value': 428, 'two evaluators refused': 101, 'loop close': 3}
+st-verified-close  loop close 1/0 (1q) | kinds {'steered value': 541, 'loop close': 1}
+stack              loop close 1/1 (2q) | kinds {'steered value': 602, 'loop close': 2}
+tool                | kinds {'tool call': 2, 'output': 2}
+
+# Stuck answers by loop kind (tools/igc/loop_class.classify): control E 1; convention C 3, E 1, F 5; convsys C 2; fence A 1, C 1, E 2, F 1; tool C 2, E 2
