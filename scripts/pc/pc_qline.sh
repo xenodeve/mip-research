@@ -14,7 +14,7 @@ git diff --quiet HEAD -- tools serve scripts/pc || { echo "uncommitted code"; ex
 OUT=$W/pc/ql-$TAG
 mkdir -p $OUT
 git rev-parse HEAD > $OUT/commit
-SRV=C:/AI/llama.cpp/build-w4a8-mip/bin/llama-server.exe
+SRV=${SRV:-C:/AI/llama.cpp-mip2/build-w4a8-mip/bin/llama-server.exe}   # the merged shim (2026-11-29); the old-protocol exe no longer matches the service
 GGUF=$G/gguf/qwen35-4b-nvfp4-axion.gguf
 GPU=${GPU:-1}; PORT=${PORT:-8093}
 NP=$((LIVE * 2 + 1))

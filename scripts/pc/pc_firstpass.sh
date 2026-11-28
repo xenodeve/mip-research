@@ -15,11 +15,14 @@ mkdir -p $OUT
 git rev-parse HEAD > $OUT/commit
 SRV=${SRV:-C:/AI/llama.cpp-mip2/build-w4a8-mip/bin/llama-server.exe}
 GGUF=$W/gguf/qwen35-4b-nvfp4-axion.gguf
-PORT=8093; MIP_PORT=8095; LIVE=${LIVE:-12}; NP=$((LIVE + 1)); CTX=${CTX:-393216}
+# GPU 1 = RTX 5060 Ti (default), GPU 0 = RTX 4070 SUPER (the display card: CTX 262144 and few slots, AGENTS.md); each card its own ports
+GPU=${GPU:-1}; PORT=${PORT:-$((8093 + 10 * (1 - GPU)))}; MIP_PORT=${MIP_PORT:-$((PORT + 2))}
+LIVE=${LIVE:-12}; NP=$((LIVE + 1)); CTX=${CTX:-393216}
+CARD=$([ "$GPU" = 1 ] && echo 'RTX 5060 Ti' || echo 'RTX 4070 SUPER')
 export PATH="/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin/x64:/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin:$PATH"
 FLAGS=$(python -c "import importlib.util as u; s=u.spec_from_file_location('s','scripts/colab/smoke_l4.py'); m=u.module_from_spec(s); s.loader.exec_module(m); print(m.PILOT_RECORD_ONLY)")
-echo "server $SRV $(sha256sum $SRV | cut -c1-16) llama.cpp $(git -C $(dirname $SRV)/../.. rev-parse --short HEAD) gguf $GGUF gpu 1 (RTX 5060 Ti) np $NP -c $CTX -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2; MIP_CHANNEL 127.0.0.1:$MIP_PORT; arm control: $FLAGS; rows $ROWS" > $OUT/setup
-CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=1 MIP_CHANNEL=127.0.0.1:$MIP_PORT $SRV -m $GGUF -ngl 999 -c $CTX -np $NP -kvu -fa on \
+echo "server $SRV $(sha256sum $SRV | cut -c1-16) llama.cpp $(git -C $(dirname $SRV)/../.. rev-parse --short HEAD) gguf $GGUF gpu $GPU ($CARD) np $NP -c $CTX -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2; MIP_CHANNEL 127.0.0.1:$MIP_PORT; arm control: $FLAGS; rows $ROWS" > $OUT/setup
+CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU MIP_CHANNEL=127.0.0.1:$MIP_PORT $SRV -m $GGUF -ngl 999 -c $CTX -np $NP -kvu -fa on \
   -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port $PORT --no-webui > $OUT/llama.log 2>&1 &
 SP=$!
 for i in $(seq 1 90); do curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok && break; sleep 2; done

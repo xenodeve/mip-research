@@ -4,7 +4,7 @@
 #   b  = round 10's B exactly (values put as text, --think-only); its requests carry no mip_id, so the shim is off for them
 #   cs = b's flags without --think-only, through the token channel (--channel): values steered in the thinking and the final answer
 #        (raised among the model's candidates, inserted and forced when none spells it), and after the fixed-question line
-#        --steer-close (`</think>` raised at a line end when it is a candidate) and --steer-box (the exact value raised after `\boxed{`)
+#        --steer-close (`</think>` raised at a line end when it is a candidate) (--steer-box, the box's value, removed 2026-11-29)
 # MIP computes on the CUDAMathBackend (the 5060 Ti). Then the API reader on both.
 #   sh scripts/pc/pc_steer.sh ROWS TAG [live per arm, default 5] [extra tir4b args]
 ROWS=${1:?rows}; TAG=${2:?tag}; LIVE=${3:-5}; shift 3 2>/dev/null; MORE="$*"
@@ -16,7 +16,7 @@ git diff --quiet HEAD -- tools serve scripts/pc || { echo "uncommitted code"; ex
 OUT=$W/pc/st-$TAG
 mkdir -p $OUT
 git rev-parse HEAD > $OUT/commit
-SRV=C:/AI/llama.cpp/build-w4a8-mip/bin/llama-server.exe
+SRV=${SRV:-C:/AI/llama.cpp-mip2/build-w4a8-mip/bin/llama-server.exe}   # the merged shim (2026-11-29); the old-protocol exe no longer matches the service
 GGUF=$G/gguf/qwen35-4b-nvfp4-axion.gguf
 GPU=${GPU:-1}; PORT=${PORT:-8093}; MIP_PORT=$((PORT + 2))
 NP=$((LIVE * 2 + 1))
@@ -35,7 +35,7 @@ DEV="MIP_EXPR_DEVICE=cuda MIP_CUDA_RESIDENT=2 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_
 env $DEV TIR4B_TIMING=$OUT/b.timing.jsonl python tools/igc/tir4b.py run $C --out $OUT/b $F $FIX --think-only > $OUT/b.log 2>&1 &
 P1=$!
 env $DEV TIR4B_TIMING=$OUT/cs.timing.jsonl python tools/igc/tir4b.py run $C --out $OUT/cs $F $FIX --channel --channel-port $MIP_PORT \
-  --steer-close --steer-box > $OUT/cs.log 2>&1 &
+  --steer-close > $OUT/cs.log 2>&1 &
 P2=$!
 wait $P1 $P2
 kill $SP

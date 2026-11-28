@@ -462,6 +462,7 @@ stream-act definition and the approx-reader test were run by the agent that wrot
   (`C:/Users/xenod/mip-work/a100`, `r9a-ctrl`, `r9b-ctrl`, ...). **Not available** (developer, 2026-11-28: that PC cannot be reached). So
   `bx-vcc`, `bx-wp-*` and `st-closing-line` are not replayed on control's own text, and control's miss rates come from the live control
   first pass (FP-a, FP-b) instead; until then the partial `stuck` list is the only stored control rate, and FP-a is sized without it.
+- **Reachable again (2026-11-29, ERRATA MR-55):** the repository now runs on that PC; the records are at `C:/Users/xenod/mip-work/a100/pc/` (`r9a-ctrl`, `r9b-ctrl`, ...), so the replay on control's own text can run there.
 - **Open decisions for the developer.**
   1. ~~Fetch the DeepMind tarball (2.33 GB) for FP-d and FP-e?~~ **Approved** (developer, 2026-11-28); streamed once, only the
      `interpolate/` and `extrapolate/` module files kept, outside the repository (`mip-work/dm-v1.0-full`, by `scripts/pc/dm_stream.py`): the stream's md5 matched
@@ -909,6 +910,7 @@ approx รันโดย agent ที่เขียนหมวดนี้ (C
   `r9a-ctrl`, `r9b-ctrl`, ...) **ใช้ไม่ได้** (ผู้พัฒนา 2026-11-28: เข้าถึงเครื่องนั้นไม่ได้) จึงไม่ได้ replay
   `bx-vcc`, `bx-wp-*` และ `st-closing-line` บนข้อความของ control เอง อัตราการพลาดของ control จะมาจากรอบแรกของ control ที่รันจริง (FP-a, FP-b) แทน
   ระหว่างนี้รายการ `stuck` บางส่วนเป็นอัตราของ control ที่เก็บไว้เพียงอย่างเดียว และกำหนดขนาด FP-a โดยไม่มีมัน
+- **เข้าถึงได้แล้ว (2026-11-29, ERRATA MR-55):** ตอนนี้ repo รันบนเครื่องนั้นแล้ว records อยู่ที่ `C:/Users/xenod/mip-work/a100/pc/` (`r9a-ctrl`, `r9b-ctrl`, ...) จึง replay บนข้อความของ control เองได้
 - **การตัดสินที่ยังเปิดสำหรับผู้พัฒนา**
   1. ~~ดึง tarball ของ DeepMind (2.33 GB) สำหรับ FP-d และ FP-e หรือไม่?~~ **อนุมัติแล้ว** (ผู้พัฒนา 2026-11-28) อ่านแบบ stream ครั้งเดียว
      เก็บเฉพาะไฟล์ module ของ `interpolate/` และ `extrapolate/` ไว้นอก repo (`mip-work/dm-v1.0-full` ด้วย `scripts/pc/dm_stream.py`):

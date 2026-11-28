@@ -37,6 +37,8 @@ The rules agents miss most, all in full in `AGENTS.md`:
    pays for its setup before any answer, so list every live test that is ready (smoke, Gate 1, fork tests, probes, a run) and run
    them in one session, in stages, the cheapest first, each only if the one before passed; a session for one test alone only when
    nothing else is ready; the nine-item report names every stage. Full rule in `AGENTS.md`, "Simulate until ...".
+1b2. **What this machine can run is run here first, to save Colab units** (developer, 2026-11-29): a stage that needs no VM-only
+   condition runs on the PC layer first (both cards), same report and gates, PC-layer label; Colab carries only the rest.
 1c. **The accelerator is chosen by calculation** (developer, 2026-11-25): before every session compute, per card that can run the
    job (T4, L4, A100, ...), units = rate x (setup + tokens / total tok/s at the slots the job can fill), and take the cheapest that
    fits memory, build label and CPU; a large job that fills many slots may be cheaper per answer on the A100, a small one is not.

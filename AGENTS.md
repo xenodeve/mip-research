@@ -398,6 +398,10 @@ Why NVFP4 matters here (developer, 2026-11-09):
 
 How it runs (scripts in `scripts/pc/`, data in `WORK`, outside the repository):
 
+- **What this machine can run is run here first, to save Colab units** (developer, 2026-11-29: "ถ้าทำบนเครื่องได้ให้ทำก่อนเพื่อประหยัด CU"):
+  a stage of a Colab session that needs no VM-only condition (model-written code outside the box, a card or build the PC lacks) runs on
+  the PC layer first, both cards available, with the same nine-item report and gates; its results carry the PC layer's label and are
+  never pooled with the VM's. The session then carries only what the PC cannot run.
 - **One config, locked, on both cards.** llama.cpp `1deefcca3` built for **sm_89 only** (`build-w4a8.cmd`): NVFP4 then multiplies
   with q8_1 activations on both cards. A build that includes sm_120 uses FP4 activations (W4A4) on the 5060 Ti and would make the
   two cards two different models. Same GGUF, KV `q8_0`, `-c 262144 -kvu -fa on --no-cache-idle-slots`, same flags and seed. The launchers also pass
