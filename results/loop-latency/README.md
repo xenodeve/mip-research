@@ -18,7 +18,7 @@ rows were picked for reach (development rows), so their numbers describe those r
    1,720 tokens; the runs hold 150,855 of the 1,563,648 tokens of those answers (**9.6 %**). With closers (round 9 General, 81 loops):
    median 973; 10.4 % once the text the answer close and rewind cut out is counted as run (140,558 of 1,353,973; 8.0 % in the stored
    text alone). The rest, 84-90 %, is written before the first onset. A close at the onset itself would save at most that ~10 % in
-   round 9. **With round 10's B flags the runs are a third:** counting the cut text (2026-11-20, ERRATA MR-41's rule), B 27.3 % (round
+   round 9. **With round 10's B flags the runs are a third:** counting the cut text (2026-11-20, ERRATA MR-53's rule), B 27.3 % (round
    10 short run) and 34.0 % (the question-work and steering runs' B), CH 18.7 %, BW 31.9 %, CS 34.5 %, against 9-21 % in the stored
    text: most of it is the final answer's loops that `--answer-rewind` and `--answer-close` cut (`r10-pc.txt`).
 2. **What fills the tokens before the onset** (round 9): control's 1.41M split DeepMind wrong 709k, MATH wrong 704k; General's 1.11M

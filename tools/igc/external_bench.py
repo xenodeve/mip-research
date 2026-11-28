@@ -1,4 +1,4 @@
-"""External benchmark, Gyro-M with and without the learned bundle. Fixed first-N cases, greedy, direct engine protocol."""
+"""External benchmark of the Strata engine (Gyro-M). Fixed first-N cases, greedy, direct engine protocol."""
 import argparse
 import hashlib
 import importlib.util
@@ -16,7 +16,6 @@ from tools.igc.external_score import final_number, question_id, repeating
 from tools.igc.hypothesis_read import last_check
 from tools.igc.arm_plan import ArmPlan
 from tools.igc.hub_contract import validate_launcher_env
-from tools.igc.learned_integration import parse_audit
 from tools.igc.output_examples import wrapped_prefix
 from tools.igc.few_shot import few_shot
 from tools.igc.standard_rows import plain_prompt
@@ -47,32 +46,6 @@ def repeated(ran,code,times=3):
     return len(last)==times-1 and all(c==code[:20000] for c in last)
 
 
-def window_positions(prompt_len,head,labels,encode):
-    """The token position of each labelled window's centre in a reasoning fed back as a prompt: the label's `at` is its share of the
-    thinking's characters (ana_label.py), the position the last token of the text before it. labels: {key: {'at': share, ...}}."""
-    return {key:prompt_len+max(1,len(encode(head[:round(v['at']*len(head))])))-1 for key,v in labels.items()}
-
-
-def hidpos_collect(engine,tokenizer,prefix,suffix,rows,records,labels,output,cancel):
-    """--hidpos-from: each stored reasoning goes back in as one request's prompt, teacher-forced, and the engine writes the final residual
-    row at every labelled window's centre (STRATA_HIDPOS, #288). Writes hidpos.json: per window its row's byte offset in hidpos.bin."""
-    by_id={r['id']:r for r in rows};out=output/'hidpos.bin';index=[]
-    for rec in records:
-        mine={k:v for k,v in labels.items() if v['id']==rec['id']}
-        if not mine or rec['id'] not in by_id:continue
-        head=rec['text'].split('</think>')[0]
-        ids=tokenizer.encode((prefix+by_id[rec['id']]['prompt'].encode('utf-8')+suffix).decode('utf-8'))
-        body=tokenizer.encode(head)
-        if len(ids)+len(body)>250000:print(rec['id'],'too long',len(ids)+len(body),flush=True);continue
-        pos=window_positions(len(ids),head,mine,tokenizer.encode)
-        (output/'hidpos.txt').write_text(' '.join(str(p) for p in sorted(set(pos.values()))),encoding='utf-8')
-        before=out.stat().st_size if out.exists() else 0
-        for t in engine.generate(ids+body,1,{'temperature':0},cancel):pass
-        after=out.stat().st_size if out.exists() else 0
-        for key,p in pos.items():index.append(dict(key=key,id=rec['id'],pos=p,activity=mine[key].get('activity'),settle=mine[key].get('settle'),
-                                                      file_from=before,file_to=after))
-        print(rec['id'],'windows',len(pos),'tokens',len(ids)+len(body),'bytes',after-before,flush=True)
-    (output/'hidpos.json').write_text(json.dumps(index),encoding='utf-8')
 # --hint-after N: every call of 205 in five arms came after the whole thinking, so the program checked an answer already reached by hand. START's
 # Hint-infer (2503.04625) puts its own words in the reasoning and the model goes on into a call; here they open the call in the model's format.
 # The hint closes the thinking first: with the response inside the thinking, 4 of 22 rows of m5h2 ended the turn at once (`</tool_call>` ends
@@ -155,8 +128,8 @@ def cases(data,arithmetic,gsm,bigbench=0,math=0,gsm_file='gsm8k-test.jsonl',math
 def score(records):
     suites={}
     for r in records:
-        s=suites.setdefault(r['suite'],dict(n=0,correct=0,unfinished=0,calls=0,completion_tokens=0,seconds=0.))
-        s['n']+=1;s['correct']+=r['correct'];s['unfinished']+=r['final'] is None;s['calls']+=r.get('evaluations') or 0
+        s=suites.setdefault(r['suite'],dict(n=0,correct=0,unfinished=0,completion_tokens=0,seconds=0.))
+        s['n']+=1;s['correct']+=r['correct'];s['unfinished']+=r['final'] is None
         s['completion_tokens']+=r['tokens'];s['seconds']+=r['seconds']
     return suites
 
@@ -169,22 +142,21 @@ def log_size(path):
 def read_events(path,start,end=None):
     """What the engine logged while one row ran, cut by byte offset: the log has no row ids, and a tool round is a request of its own, so a
     count of requests cannot pair them (m5t: 92 requests for 60 rows, and its loop closes landed on the wrong rows). The MIP rule lines
-    (`strata igc <kind>: ...`), the requests, and every learned head that fired."""
+    (`strata igc <kind>: ...`) and the requests."""
     try:
         with open(path,'rb') as f:f.seek(start);text=f.read(-1 if end is None else max(end-start,0)).decode('utf-8','replace')
     except OSError:return None
-    heads=[h for h in re.findall(r'IGC learned audit: head_status=(\d+)',text) if h!='4294967295']
-    return dict(requests=text.count('request metrics'),rules=re.findall(r'strata igc ([a-z]+: [^\r\n]*)',text),heads=heads)
+    return dict(requests=text.count('request metrics'),rules=re.findall(r'strata igc ([a-z]+: [^\r\n]*)',text))
 
 
-def provenance(bundle,pack):
-    """What a pair's two arms must share but the flag under test: the command, the code, the bundle and the tokenizer bytes it binds (#293)."""
+def provenance(pack):
+    """What a pair's two arms must share but the flag under test: the command, the code and the tokenizer bytes (#293)."""
     def sha(path):
         try:return hashlib.sha256(Path(path).read_bytes()).hexdigest()
         except OSError:return None
     try:git=subprocess.run(['git','rev-parse','HEAD'],capture_output=True,text=True,cwd=Path(__file__).resolve().parent).stdout.strip() or None
     except OSError:git=None
-    return dict(argv=sys.argv[1:],git=git,bundle_sha256=sha(bundle) if bundle else None,
+    return dict(argv=sys.argv[1:],git=git,
                 tokenizer_sha256={n:sha(Path(pack)/'tokenizer'/n) for n in ('merges.txt','tokenizer.json','vocab.json')})
 
 
@@ -244,8 +216,14 @@ def run_slots(engine,rows,tokenizer,prefix,suffix,slots,pair,no_think,whole_cont
     return [r for r in done if r['mip']]
 
 
-def run(profile,server,executable,bundle,data,reference,pack,output,arithmetic,gsm,bigbench=0,bridge=False,inline=False,math=0,no_adapt=False,timeline=None,gsm_file='gsm8k-test.jsonl',math_file='math500.jsonl',sidecar=None,whole_context=False,hint=None,no_note=False,effort_medium=False,close_repeat=None,sum_note=None,no_spec=False,no_reply=False,sandbox=False,think_hint=None,sandbox_after=None,sandbox_close=False,sandbox_close_line=False,sandbox_read=0,sandbox_expect=False,sandbox_why=False,sandbox_gate=False,sandbox_draft=False,sandbox_falsify=False,sandbox_pass_close=False,sandbox_brute=False,sandbox_verify=False,sandbox_tool=False,sandbox_exec=False,repeat_note=None,no_think=False,shots=0,sandbox_call=False,stuck_rounds=20,slots=0,pair=False,keep_prefix=False,rows_file=None,plain=False,retries=0,retry_temperature=0.6,tool_loop=False,reuse_from=None,reuse_rules=None,short_first=False,stop_on_loss=None,lcb_tests=None,hint_after=0,hint_at='line',temperature=0.,seed=0,hidpos_from=None,hidpos_labels=None,hint_file=None,think_hint_file=None):
+def run(profile,server,executable,data,reference,pack,output,arithmetic,gsm,bigbench=0,math=0,no_adapt=False,timeline=None,gsm_file='gsm8k-test.jsonl',math_file='math500.jsonl',sidecar=None,whole_context=False,hint=None,no_note=False,effort_medium=False,close_repeat=None,sum_note=None,no_spec=False,no_reply=False,sandbox=False,think_hint=None,sandbox_after=None,sandbox_close=False,sandbox_close_line=False,sandbox_read=0,sandbox_expect=False,sandbox_why=False,sandbox_gate=False,sandbox_draft=False,sandbox_falsify=False,sandbox_pass_close=False,sandbox_brute=False,sandbox_verify=False,sandbox_tool=False,sandbox_exec=False,repeat_note=None,no_think=False,shots=0,sandbox_call=False,stuck_rounds=20,slots=0,pair=False,keep_prefix=False,rows_file=None,plain=False,retries=0,retry_temperature=0.6,tool_loop=False,reuse_from=None,reuse_rules=None,short_first=False,stop_on_loss=None,lcb_tests=None,hint_after=0,hint_at='line',temperature=0.,seed=0,hint_file=None,think_hint_file=None):
     validate_launcher_env(os.environ)
+    # The engine's --igc-sandbox route lives in its learned-diagnostic object, which exists only with --igc-learned-diagnostic-bundle;
+    # without it the engine skips --igc-sandbox silently (docs/archive/reports/2026-11-02-mip-sandbox-status.md, serve/reasoning_tool.py).
+    # The bundle is the learned controller, cut 2026-11-25 (docs/learned.md), so these arms are refused rather than run as a silent control.
+    if (sandbox or sandbox_after is not None or sandbox_close or sandbox_close_line or sandbox_read or sandbox_expect or sandbox_why or sandbox_gate
+            or sandbox_draft or sandbox_falsify or sandbox_pass_close or sandbox_brute or sandbox_verify or sandbox_tool or sandbox_exec or sandbox_call):
+        raise SystemExit("the engine's --igc-sandbox route needs the learned bundle, cut 2026-11-25 (docs/learned.md): the --sandbox* arms do not run here")
     output.mkdir(exist_ok=False)
     cfg=json.loads(profile.read_text(encoding='utf-8-sig'))
     # --hint-file/--think-hint-file: rules too long for a queue's command line, read from a file (the rule arms of #288)
@@ -270,7 +248,6 @@ def run(profile,server,executable,bundle,data,reference,pack,output,arithmetic,g
     args=list(cfg['args']);shutil.copyfile(args[args.index('--expert-profile')+1],output/'initial-profile.bin')
     args[args.index('--expert-profile')+1]=str(output/'initial-profile.bin')
     args[args.index('--expert-profile-save')+1]=str(output/'learned-profile.bin')
-    if bundle:args+=['--igc-learned-diagnostic-bundle',str(bundle)]+(['--igc-inline-exec'] if inline else ['--igc-result-bridge'] if bridge else [])
     if sidecar:args+=['--igc-sidecar',str(sidecar)]
     if no_note:args+=['--igc-no-note']
     if close_repeat is not None:args+=['--igc-close-repeat',str(close_repeat)]
@@ -301,7 +278,6 @@ def run(profile,server,executable,bundle,data,reference,pack,output,arithmetic,g
     cfg.update(exe=str(executable),args=args,log=str(output/'engine.log'))
     env=helper.child_env(cfg);env.pop('STRATA_TIMELINE',None);validate_launcher_env(env)
     if timeline:env['STRATA_TIMELINE']=str(timeline)
-    if hidpos_from:env['STRATA_HIDPOS']=str(output/'hidpos.txt');env['STRATA_HIDPOS_OUT']=str(output/'hidpos.bin')
     original=subprocess.Popen
     subprocess.Popen=lambda *a,**k:original(*a,**{**k,'creationflags':k.get('creationflags',0)|0x08000000})
     cancel=threading.Event();stop=threading.Event();active=[None];failure=[]
@@ -325,10 +301,6 @@ def run(profile,server,executable,bundle,data,reference,pack,output,arithmetic,g
         if keep_prefix:   # the turn every question shares is read once: the engine keeps a checkpoint at its end
             all_ids=[tokenizer.encode((prefix+row['prompt'].encode('utf-8')+suffix).decode('utf-8')) for row in rows]
             sampling['_ckpt_at']=len(os.path.commonprefix(all_ids))
-        if hidpos_from:
-            hidpos_collect(engine,tokenizer,prefix,suffix,rows,json.loads(Path(hidpos_from).read_text(encoding='utf-8')),
-                           json.loads(Path(hidpos_labels).read_text(encoding='utf-8')),output,cancel)
-            return
         judge=None
         if stop_on_loss and lcb_tests:   # each row is scored as it ends, so a loss stops the arm at once
             import multiprocessing
@@ -435,15 +407,9 @@ def run(profile,server,executable,bundle,data,reference,pack,output,arithmetic,g
         if r.get('log_from') is None:continue
         ev=read_events(output/'engine.log',r['log_from'],end)
         if ev is not None:r['events']={**ev,'injected':injected_text(ev['rules'],tokenizer)}
-    if bundle and not slots and not retries and not tool_loop and not plan.rules:   # one audit a request: a retry or a tool round is a request, a reused row none
-        lines=(output/'engine.log').read_text(encoding='utf-8',errors='replace')
-        audits=[parse_audit(bytes.fromhex(h)) for h in re.findall(r'strata IGC learned audit: head_status=\d+ record=([0-9a-f]{576})',lines)]
-        if len(audits)!=len(records):raise ValueError('incomplete audit pairing')
-        for record,audit in zip(records,audits,strict=True):
-            record.update(evaluations=audit['evaluations'],request=audit['request'],result=audit['result'],status=audit['status'])
-    report=dict(kind='external comparison, fixed first-N subset, greedy; not published-protocol scores',arm='on' if bundle else 'off',
+    report=dict(kind='external comparison, fixed first-N subset, greedy; not published-protocol scores',
                 executable_sha256=hashlib.sha256(executable.read_bytes()).hexdigest(),suites=score(records),failure=failure,
-                **provenance(bundle,pack))
+                **provenance(pack))
     (output/'records.json').write_text(json.dumps(records,ensure_ascii=False),encoding='utf-8')
     (output/'report.json').write_text(json.dumps(report,indent=2),encoding='utf-8');print(json.dumps(report),flush=True)
 
@@ -451,7 +417,7 @@ def run(profile,server,executable,bundle,data,reference,pack,output,arithmetic,g
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     for key in ('profile','server','executable','data','reference','pack','output'):parser.add_argument('--'+key,type=Path,required=True)
-    parser.add_argument('--whole-context',action='store_true');parser.add_argument('--hint',help='added to the system message');parser.add_argument('--no-note',action='store_true');parser.add_argument('--effort-medium',action='store_true');parser.add_argument('--bundle',type=Path);parser.add_argument('--timeline',type=Path);parser.add_argument('--sidecar',type=Path);parser.add_argument('--gsm-file',default='gsm8k-test.jsonl');parser.add_argument('--math-file',default='math500.jsonl');parser.add_argument('--arithmetic',type=int,default=40);parser.add_argument('--gsm',type=int,default=40);parser.add_argument('--bigbench',type=int,default=0);parser.add_argument('--bridge',action='store_true');parser.add_argument('--inline',action='store_true');parser.add_argument('--math',type=int,default=0);parser.add_argument('--no-adapt',action='store_true')
+    parser.add_argument('--whole-context',action='store_true');parser.add_argument('--hint',help='added to the system message');parser.add_argument('--no-note',action='store_true');parser.add_argument('--effort-medium',action='store_true');parser.add_argument('--timeline',type=Path);parser.add_argument('--sidecar',type=Path);parser.add_argument('--gsm-file',default='gsm8k-test.jsonl');parser.add_argument('--math-file',default='math500.jsonl');parser.add_argument('--arithmetic',type=int,default=40);parser.add_argument('--gsm',type=int,default=40);parser.add_argument('--bigbench',type=int,default=0);parser.add_argument('--math',type=int,default=0);parser.add_argument('--no-adapt',action='store_true')
     parser.add_argument('--close-repeat',type=int,help='close thinking at this repeat, 0 never')
     parser.add_argument('--sum-note',type=int,help='note on a top-level sum: 0 open, 1 stop, 2 none')
     parser.add_argument('--repeat-note',type=int,help='note on a repeat: 0 stop checking, 1 no instruction, 2 next step')
@@ -494,8 +460,6 @@ if __name__=='__main__':
     parser.add_argument('--retry-temperature',type=float,default=0.6)
     parser.add_argument('--temperature',type=float,default=0.,help='sample every row at this temperature (0: greedy)')
     parser.add_argument('--seed',type=int,default=0,help='with --temperature: the sampler seed')
-    parser.add_argument('--hidpos-from',type=Path,help='records whose reasoning goes back in teacher-forced, for the hidden rows at --hidpos-labels windows')
-    parser.add_argument('--hidpos-labels',type=Path,help='ana_label.py output: {key: {id, at, activity, settle}}')
     parser.add_argument('--hint-file',type=Path,help='text added to the system turn, read from a file')
     parser.add_argument('--think-hint-file',type=Path,help='text written after the opening of the thinking, read from a file')
     parser.add_argument('--shots',type=int,default=0,help='few-shot exemplars before each GSM8K question')

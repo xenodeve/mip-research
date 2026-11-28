@@ -1,0 +1,84 @@
+stream parity: tools/igc/stream_detect.py against the driver's loop checks, on the stored answers of results/token-channel
+(4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer; dev1, dev2, miss1, arms a and b; development rows)
+answers 144, tokens 2527896; skipped (a nudge) 0
+early_cycle: evaluated 105477 line ends, driver found 64, differ 0
+repeat check (repeating = exact cycle | counting | line_back): evaluated 225819 in the thinking and 41676 in the answer, driver found 4489 + 2668, differ 0
+PASS: 0 differences
+what the driver did, and where the stream found it:
+  loop close by another check: 18
+  answer close: 50
+    answer close that cut its loop out (the stored text no longer holds it): 45
+  loop close by --early-cycle: 64
+    stream early_cycle first at the line end before it: 64
+    answer close: stream found it first: 11
+    answer close: tokens before (sum): 54873
+    stream found it first, tokens before the close (sum): 38915
+    stream found it (answers): 12
+  dev1/a dm_div_big-2783#0 loop close at 65563: no stream finding (shape 0, cover 1)
+  dev1/a dm_div_big-2783#0 answer close at 69287 (cut 1399): stream none
+  dev1/a dm_div_big-2783#1 loop close at 45328: no stream finding (shape 1, cover 0)
+  dev1/a dm_div_big-2783#1 answer close at 49956 (cut 495): stream none
+  dev1/a dm_simplify_surd-9937#0 answer close at 8737 (cut 653): stream none
+  dev1/a dm_simplify_surd-9937#1 answer close at 21947 (cut 0): stream line_back at 20994
+  dev1/a dm_simplify_surd-2773#0 answer close at 14998 (cut 1490): stream line_back at 13434
+  dev1/a dm_simplify_surd-2773#1 answer close at 31154 (cut 1321): stream line_back at 22939
+  dev1/b dm_div_big-2783#0 answer close at 23525 (cut 1592): stream none
+  dev1/b dm_mul_div_longer-9977#0 loop close at 12288: stream first line_back at 10338 (1950 tokens before); shape 0 cover 0
+  dev1/b dm_simplify_surd-9937#0 answer close at 21864 (cut 1661): stream line_back at 18204
+  dev1/b dm_simplify_surd-9937#1 answer close at 31023 (cut 143): stream none
+  dev1/b dm_simplify_surd-2773#0 answer close at 26190 (cut 1592): stream none
+  dev1/b dm_simplify_surd-2773#1 loop close at 8192: stream first line_back at 7226 (966 tokens before); shape 0 cover 0
+  dev1/b dm_simplify_surd-2773#1 answer close at 9747 (cut 1520): stream none
+  dev2/a dm_div_big-2783#0 answer close at 22861 (cut 1295): stream none
+  dev2/a dm_div_big-2783#1 answer close at 36816 (cut 0): stream none
+  dev2/a dm_simplify_surd-9937#1 answer close at 20008 (cut 858): stream none
+  dev2/a dm_simplify_surd-2773#0 answer close at 19743 (cut 835): stream line_back at 19634
+  dev2/a dm_simplify_surd-2773#1 answer close at 26398 (cut 2264): stream none
+  dev2/b dm_mixed_longer-2773#1 loop close at 7168: stream first repeat_cycle at 7086 (82 tokens before); shape 0 cover 0
+  dev2/b dm_simplify_surd-9937#0 answer close at 15751 (cut 674): stream none
+  dev2/b dm_simplify_surd-9937#1 loop close at 74752: no stream finding (shape 0, cover 1)
+  dev2/b dm_simplify_surd-9937#1 answer close at 81548 (cut 1399): stream none
+  dev2/b dm_simplify_surd-2773#0 answer close at 11226 (cut 888): stream none
+  dev2/b dm_simplify_surd-2773#1 answer close at 12219 (cut 909): stream none
+  miss1/a dm_div_big-5070#0 answer close at 29537 (cut 3052): stream line_back at 29422
+  miss1/a dm_simplify_surd-3480#0 answer close at 12770 (cut 351): stream none
+  miss1/a dm_div_big-1395#0 answer close at 17673 (cut 2206): stream none
+  miss1/a dm_div_big-1395#1 loop close at 33867: stream first line_back at 32940 (927 tokens before); shape 0 cover 0
+  miss1/a dm_div_big-2783#0 loop close at 63436: no stream finding (shape 0, cover 1)
+  miss1/a dm_div_big-2783#0 answer close at 83919 (cut 0): stream line_back at 71252
+  miss1/a dm_div_big-2783#1 answer close at 19404 (cut 1107): stream none
+  miss1/a dm_div_big-5070#1 loop close at 43694: stream first repeat_cycle at 15041 (28653 tokens before); shape 0 cover 0
+  miss1/a dm_div_big-5070#1 answer close at 46849 (cut 2992): stream none
+  miss1/a dm_simplify_surd-3480#1 answer close at 39704 (cut 5851): stream none
+  miss1/a stdmath-370853d3#1 answer close at 22298 (cut 1588): stream none
+  miss1/a stdmath-97b18f58#0 answer close at 38261 (cut 1139): stream none
+  miss1/a stdmath-97b18f58#1 answer close at 33267 (cut 2171): stream none
+  miss1/a dm_div_big-4138#0 answer close at 14477 (cut 729): stream none
+  miss1/a dm_div_big-4138#1 answer close at 14378 (cut 1168): stream none
+  miss1/a dm_div_big-9991#0 answer close at 16455 (cut 2199): stream none
+  miss1/a dm_div_big-9991#1 loop close at 11638: stream first repeat_cycle at 9273 (2365 tokens before); shape 0 cover 0
+  miss1/a dm_div_big-9991#1 answer close at 12568 (cut 97): stream none
+  miss1/a dm_mixed_longer-9951#1 answer close at 10178 (cut 930): stream none
+  miss1/a dm_swr_p_sequence-9951#0 answer close at 15840 (cut 2394): stream none
+  miss1/a stdmath-fbf10ed4#1 answer close at 18641 (cut 1458): stream none
+  miss1/b dm_mul_div_longer-1505#1 loop close at 12288: stream first line_back at 11537 (751 tokens before); shape 0 cover 0
+  miss1/b dm_simplify_surd-3480#0 loop close at 20480: stream first line_back at 19874 (606 tokens before); shape 0 cover 0
+  miss1/b dm_simplify_surd-3480#0 answer close at 24745 (cut 2906): stream line_back at 23775
+  miss1/b dm_simplify_surd-3480#1 answer close at 15320 (cut 836): stream none
+  miss1/b dm_swr_p_sequence-3480#0 answer close at 6406 (cut 316): stream none
+  miss1/b dm_div_big-1395#0 loop close at 25600: no stream finding (shape 2, cover 0)
+  miss1/b dm_div_big-1395#0 answer close at 48131 (cut 0): stream none
+  miss1/b dm_div_big-1395#1 loop close at 31744: no stream finding (shape 1, cover 0)
+  miss1/b dm_div_big-1395#1 answer close at 65539 (cut 0): stream line_back at 42931
+  miss1/b stdmath-370853d3#0 answer close at 27095 (cut 2407): stream none
+  miss1/b stdmath-370853d3#1 answer close at 35222 (cut 1325): stream none
+  miss1/b stdmath-97b18f58#0 answer close at 33035 (cut 1029): stream none
+  miss1/b stdmath-e3263989#0 loop close at 45056: stream first line_back at 44241 (815 tokens before); shape 0 cover 0
+  miss1/b dm_div_big-2783#0 answer close at 16583 (cut 3517): stream none
+  miss1/b dm_div_big-4138#0 loop close at 12288: stream first line_back at 12287 (1 tokens before); shape 0 cover 0
+  miss1/b dm_div_big-4138#0 answer close at 16704 (cut 1731): stream none
+  miss1/b dm_div_big-4138#1 answer close at 12427 (cut 842): stream none
+  miss1/b dm_div_big-9991#0 answer close at 11495 (cut 895): stream repeat_cycle at 9586
+  miss1/b dm_div_big-9991#1 loop close at 8192: stream first line_back at 7988 (204 tokens before); shape 0 cover 0
+  miss1/b dm_div_big-9991#1 answer close at 11497 (cut 2842): stream repeat_cycle at 9394
+  miss1/b dm_swr_p_sequence-9951#1 loop close at 8192: stream first line_back at 6597 (1595 tokens before); shape 0 cover 0

@@ -185,7 +185,7 @@ def _gold_decimal(gold):
 def _decimal_of(answer, gold):
     """True when `answer` is a decimal of gold's value rounded or cut at its own places, with at least 3 significant digits, and gold
     has no finite decimal. Not a right answer (the developer, 2026-11-14: a rounded answer scores wrong, with a note saying it was
-    rounded; the 2026-11-11 ruling that counted it right is withdrawn, ERRATA MR-39); form_note writes that note."""
+    rounded; the 2026-11-11 ruling that counted it right is withdrawn, ERRATA MR-51); form_note writes that note."""
     from decimal import ROUND_DOWN, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, localcontext
     m = _DECIMAL.fullmatch(answer.strip().strip('$').replace(',', '').replace(' ', ''))
     if not m or len((m.group(2) + m.group(3)).lstrip('0')) < 3:

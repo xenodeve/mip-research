@@ -10,22 +10,26 @@ Claims in the issues that were later withdrawn, corrected or never confirmed: [E
 
 Every pattern that made the model wrong, read by hand, with its fix and whether the fix was tested: [failure patterns](failures.md).
 
+The open work on the mathematics side, in order, with a link to every sub-plan: [master plan](plans/2026-11-25-math-master-plan.md).
+
 [ภาษาไทย](#ภาษาไทย)
 
 ## Categories
 
 | Page | What it covers | Mechanisms | In best config | Engine only | Kept as option | Not measured yet / spec | Paused |
 |---|---|---|---|---|---|---|---|
-| [Detection](detect.md) | Where a calculation is or is about to be: the `=` stop and reader, the question reader, the engine's token parser and MTP-draft interception, natural-language levels, probes, router, readiness | 13 | 2 | 4 | 5 | 2 | 0 |
+| [Detection](detect.md) | Where a calculation is or is about to be: the `=` stop and reader, the question reader, the engine's token parser and MTP-draft interception, natural-language levels, router, readiness | 13 | 2 | 4 | 5 | 2 | 0 |
 | [Inject](inject.md) | How a value or note gets into the model: the General Style put, refusals, digit-join hold, echo guard, arithmetic mode, check-hand, logit override, hints, the engine's result bridge and inline execution, notes | 17 | 5 | 4 | 6 | 2 | 0 |
-| [Anti-loop](antiloop.md) | Loop detectors and closers: repeat check, counting guard, line-back, A, B, V7, shape cap, cover cap, the engine's own closes | 18 | 9 | 6 | 2 | 1 | 0 |
+| [Anti-loop](antiloop.md) | Loop detectors and closers: repeat check, counting guard, line-back, A, B, V7, shape cap, cover cap, the engine's own closes | 19 | 9 | 6 | 2 | 2 | 0 |
 | [Compute](compute.md) | What computes the exact value: MathBackend, CUDAMathBackend (its usage: `cuda/mathbackend/README.md`), the inline bridge, the audit, the engine's CUDA executors ABI1-3, Qwenputer, oracles | 11 | 3 | 5 | 2 | 1 | 0 |
 | [Sandbox and tools](sandbox.md) | Code run inside the reasoning: the C1 interpreter, forced block and close, hypothesis loop, tool route, real-Python box, workspace, MCP adapter, 4B port | 14 | 0 | 2 | 7 | 5 | 0 |
-| [Learned and latent](learned.md) | Heads on the hidden state: observation, input readout, readiness, output mapper, controller, residual read/write, SEAL | 10 | 0 | 0 | 1 | 1 | 8 |
+| [Learned and latent](learned.md) (cut 2026-11-25, a record only) | Heads on the hidden state: observation, input readout, readiness, output mapper, controller, residual read/write, SEAL | 10 | 0 | 0 | 1 | 1 | 8 |
 | [Benchmarks and method](benchmarks.md) | Every set and result with its setup (master table), and the runners, gates, readers and pairing rules | 16 | 5 | 3 | 5 | 3 | 0 |
 
 Status words, used on every page: **in best config**; **engine only** (Strata-xeno branch `xeno/mip-sandbox`, not in `main`);
 **built, measured, kept as option**; **built, not measured yet**; **spec only**; **built, measured, paused**.
+
+The whole Learned and latent page is **cut** (developer, 2026-11-25: nothing reads or writes the model's hidden state; reasons on that page). Its 10 mechanisms stay counted in the "Paused" column as a record; none is a current capability.
 
 ## Model builds
 
@@ -71,10 +75,10 @@ Only solid rows; each links to the page that holds its setup, and the [master ta
 
 | Set | Model, machine | Mechanism | Result | Page |
 |---|---|---|---|---|
-| DeepMind arithmetic, 160 rows, thinking off, greedy | 4B bf16 GGUF · llama.cpp · 5060 Ti | arithmetic mode | **156 vs 118** right; **12,062 vs 261,731** tokens (0.046x)[^dm160] | [inject](inject.md#arithmetic-mode) |
+| DeepMind arithmetic, 160 rows, thinking off, greedy | 4B bf16 GGUF · llama.cpp · 5060 Ti | arithmetic mode | **157 vs 120** right (exact scorer; 156 vs 118 by the run's rule, ERRATA MR-42); **12,062 vs 261,731** tokens (0.046x)[^dm160] | [inject](inject.md#arithmetic-mode) |
 | Loop rows, 24 x 2, T 0.6, full context | 4B bf16 · vLLM · A100 | best-config closers (A + B + V7) | **37 vs 24** of 48 right; answers with no answer **1 vs 21**[^loop48] | [anti-loop](antiloop.md) |
 | Same rows, median tokens of right answers | same | same | MATH L5 **15,260 → 9,090** | [benchmarks](benchmarks.md#master-results-table) |
-| Round 9 frozen set (frozen9: 8 DeepMind modules x 10 + MATH-500 L5 x 40) x 2 seeds, T 0.6, full context | **4B NVFP4 W4A8 · llama.cpp · PC layer** | General Style + the closers (best config), against control | **215 vs 161** of 240 paired answers by the rule (API reader **216 vs 161**); General alone right 59, control alone 5, sign test p = 9e-13; 3 of General's boxed a rounded decimal of a gold with no finite decimal, scored wrong with a note (`-1.9886`, `-1.9887` for `-73388/36903`; `0.00456226` for `5647/1237763`; MR-39); tokens 3.45 M vs 3.42 M[^r9] | [benchmarks](benchmarks.md#4b-nvfp4-w4a8--llamacpp--pc-layer-rtx-5060-ti--rtx-4070-super) |
+| Round 9 frozen set (frozen9: 8 DeepMind modules x 10 + MATH-500 L5 x 40) x 2 seeds, T 0.6, full context | **4B NVFP4 W4A8 · llama.cpp · PC layer** | General Style + the closers (best config), against control | **215 vs 161** of 240 paired answers by the rule (API reader **216 vs 161**); General alone right 59, control alone 5, sign test p = 9e-13; 3 of General's boxed a rounded decimal of a gold with no finite decimal, scored wrong with a note (`-1.9886`, `-1.9887` for `-73388/36903`; `0.00456226` for `5647/1237763`; MR-51); tokens 3.45 M vs 3.42 M[^r9] | [benchmarks](benchmarks.md#4b-nvfp4-w4a8--llamacpp--pc-layer-rtx-5060-ti--rtx-4070-super) |
 | Rerun of the 52 rows any arm got wrong, 104 answers | same | Qwen profile + `--no-digit-join` + `--guard-progress` | **67 → 79** right (control 73 → 71)[^unpaired] | [inject](inject.md#model-profiles) |
 | 5-digit multiplication, 40, ABBA | Flash-Next IQ2_XS · Strata-xeno · this PC (D2x) | `--igc-result-bridge --igc-inline-exec` | tokens **137, 142 vs 491, 522**; seconds **2.80, 2.82 vs 6.25, 6.61**; right 39, 39 vs 40, 39 | [inject](inject.md#engine-inline-execution) |
 | GSM-Hard, first 200 | same | same | 177 vs 178 right; **571 vs 731** tokens; decode **1,942 vs 2,363 s** | [benchmarks](benchmarks.md#master-results-table) |
@@ -88,7 +92,7 @@ Only solid rows; each links to the page that holds its setup, and the [master ta
 | A100 best-config arms | 4B bf16 · vLLM · A100 | audit of every put | **0 wrong of 39,046** checked puts | [compute](compute.md#audit-of-every-value-put) |
 | MathBackend against SymPy / mpmath / NetworkX | none | 387 operations | **31,064 cases, 0 disagreements** | [compute](compute.md#mathbackend) |
 | CUDA executors ABI2 / ABI3 corpora | none | engine executors | **1,271 / 1,271** and **1,403 / 1,403** byte-exact, sanitizers clean | [compute](compute.md#abi2-floor-division-mod-gcd-power-on-cuda) |
-| 46 traces, 3,176 computation starts, 2 tokens ahead | traces 4B bf16 · vLLM · A100; read by 4B bf16 · HF transformers / Qwen3.6-35B-A3B | residual probe / MoE router | **89 % / 87 %** probe, **83 %** router, text alone 53 % | [detect](detect.md#predictive-probes-and-the-moe-router) |
+| 46 traces, 3,176 computation starts, 2 tokens ahead | traces 4B bf16 · vLLM · A100; read by 4B bf16 · HF transformers / Qwen3.6-35B-A3B | MoE router | **83 %** router, text alone 53 % | [detect](detect.md#predictive-probes-and-the-moe-router) |
 | Replay of stored A100 traces | 4B bf16 · vLLM · A100 | V7 / cover cap gates | **0 of 915** / **0 of 1,078** right answers touched | [anti-loop](antiloop.md) |
 | HumanEval held-out half | C1 interpreter vs CPython 3.11.9 | sandbox | **78 of 82** match, **0 mismatch** | [sandbox](sandbox.md#c1-bounded-python-interpreter) |
 
@@ -100,19 +104,25 @@ The mechanisms most worth carrying over, with what each needs. Every one has its
 |---|---|---|---|
 | Engine detect + MTP draft drop + one-window put | [detect](detect.md#engine-interception-before-the-kv-cache-and-the-mtp-draft), [inject](inject.md#engine-inline-execution) | Flash-Next rows above | merge `xeno/mip-sandbox` into Strata-xeno `main`; CUDA build with the IGC option |
 | Engine CUDA executors ABI1-3 | [compute](compute.md#abi1-integer-----on-cuda) | byte-exact corpora, 0.066-0.093 ms per ABI1 call | same build; only `+ − ×`, power, rationals and decimals are reached from text |
-| Arithmetic mode | [inject](inject.md#arithmetic-mode) | 156 vs 118 | a calculation question with thinking off; `--whole-hint --whole-plain --question-value --hand-off` |
+| Arithmetic mode | [inject](inject.md#arithmetic-mode) | 157 vs 120 | a calculation question with thinking off; `--whole-hint --whole-plain --question-value --hand-off` |
 | Question reader | [detect](detect.md#question-reader-catch-point-1) | 160 / 160 read | part of arithmetic mode (`--question-value`) |
 | Qwen model profile | [inject](inject.md#model-profiles) | 67 → 79 on the rerun rows | `--inline-style qwen`; a profile per family on top of the General Style |
 | Forced block + close after a print | [sandbox](sandbox.md#forced-block--close-after-a-print) | 0.508x tokens on 49 questions | engine `--igc-sandbox --igc-sandbox-after 512 --igc-sandbox-close`; off for coding |
 | Tool route (`run_python`) | [sandbox](sandbox.md#tool-route-the-models-own-run_python) | 0.71-0.81x tokens at equal right answers | engine or `external_bench --tool-loop` |
-| Predictive probes and router | [detect](detect.md#predictive-probes-and-the-moe-router) | 83-89 % seen 2 tokens ahead | wire `UnifiedDetector` into a runner; signals may only arm, the exact parse acts |
-| Token channel (llama.cpp shim + MIP service) | [inject](inject.md#token-channel---channel) | gates 1-3 pass; development rows 19 / 20 through the channel against 20 / 20 text puts (rule and API reader; the one differing pair is path noise), 2,911 steered values all right; on 16 missed rows 5,699 steered values, none wrong, no gain beyond noise (footnote); round 10 short run: 5,789 steered values, none wrong ([round 10](plans/2026-11-13-round10.md))[^r10short] | the patched llama.cpp (`third_party/llama.cpp/mip-channel.patch`), `MIP_CHANNEL`, tir4b `--channel --think-only`; phase 2 coverage next |
+| MoE router (hidden-state probes dropped 2026-11-25) | [detect](detect.md#predictive-probes-and-the-moe-router) | 83 % seen 2 tokens ahead | needs an engine that exposes the router (Qwen3.6-35B-A3B); signals may only arm, the exact parse acts |
+| Token channel (llama.cpp shim + MIP service) | [inject](inject.md#token-channel---channel) | gates 1-3 pass; development rows 19 / 20 through the channel against 20 / 20 text puts (rule and API reader; the one differing pair is path noise), 2,911 steered values all right; on 16 missed rows 5,699 steered values, 2 wrong (read 2026-11-25, ERRATA MR-39), no gain beyond noise (footnote); round 10 short run: 5,789 steered values, none wrong ([round 10](plans/2026-11-13-round10.md))[^r10short] | the patched llama.cpp (`third_party/llama.cpp/mip-channel.patch`), `MIP_CHANNEL`, tir4b `--channel --think-only`; phases 2-4 built 2026-11-23 ([design](plans/2026-11-12-mip-token-channel-design.md#phases-2-4-2026-11-23-built-replayed-smoke-tested)) |
+| Soft plans beyond `=` (`--relation-put`, `--suppress-wrong`) | [inject](inject.md#token-channel---channel) | replay: 845 soft plans over 144 development answers, every value right; live on Colab L4 (10 answers an arm): every steered value right, no difference in right answers that the flag made (every differing pair parts before its first act)[^p24] | `--channel`; a number written after `\equiv`, a value word or an echoed `=` is software's value, a word stays free |
+| `--loop-block` (the Sandbox on the channel) | [design](plans/2026-11-12-mip-token-channel-design.md#phases-2-4-2026-11-23-built-replayed-smoke-tested) | live: the fence steered 17 times, the model's code ran 14 times; no difference it made (as above)[^p24] | `--channel --execute`; runs model code: the VM only, the developer decides its use |
 | Engine closes (`in_cycle` 4,096, third-repeat close, repeat note) | [anti-loop](antiloop.md) | threshold scans of 7,000-12,000 stored runs | part of the engine build; not timed with the best-config closers |
 
 
+[^p24]: หมายเหตุ: 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4, 5 development rows x 2 seeds, 2026-11-23: right A (round 10's CH) 8, A +
+    `--relation-put --suppress-wrong` 9, A + `--execute --loop-block` 7 of 10 (6 if a hedge of two boxes that both hold the gold is no answer: the exact scorer, ERRATA MR-43); every pair where one arm alone is right parts before the
+    tested flag's first act (4 answers in flight per server break the seeded repeat), so these are path noise, not a result. A paired test
+    on llama.cpp runs one answer per server ([design](plans/2026-11-12-mip-token-channel-design.md#phases-2-4-2026-11-23-built-replayed-smoke-tested)).
 [^r10short]: หมายเหตุ: round 10's short run is 19 development rows picked for reach (round 9's misses a mechanism reaches), so its scores are no
     measurement: API reader round 9's General 27 / 38, the fixes put as text 35, through the channel 36 (by the rule 25 / 34 / 34, a
-    rounded decimal scored wrong with a note, MR-39); the difference is on questions that
+    rounded decimal scored wrong with a note, MR-51); the difference is on questions that
     are one fixed computation, none beyond noise on the 18 pairs the question line does not reach (where A was right on 15).
 
 ## Notes
@@ -138,6 +148,8 @@ The mechanisms most worth carrying over, with what each needs. Every one has its
 
 ## ภาษาไทย
 
+งานที่ยังเปิดอยู่ฝั่งคณิตศาสตร์ เรียงตามลำดับ พร้อมลิงก์ไปทุกแผนย่อย: [แผนแม่บท](plans/2026-11-25-math-master-plan.md#แผนแม่บท-mip-math-ภาษาไทย)
+
 แคตตาล็อกนี้รวมทุกอย่างที่สร้างและวัดผลในงานวิจัยนี้ แยกตามหมวด และรวม benchmark ที่ยืนยันได้ไว้ในที่เดียว
 [README](../README.md) เล่าเรื่องของ best config ส่วนแคตตาล็อกนี้ลิสต์**ทุก**กลไก รวมถึงตัวที่สร้างและวัดแล้วแต่ไม่ได้อยู่ใน best config
 พร้อมบอกว่าแต่ละตัวอยู่ที่ไหนและต้องทำอะไรถึงจะใช้ได้ หน้าหมวดย่อยเขียนเป็นภาษาอังกฤษ MIP (Model Integrated Protocol) คืออะไร
@@ -147,12 +159,12 @@ The mechanisms most worth carrying over, with what each needs. Every one has its
 
 | หน้า | ครอบคลุม | กลไก | ใน best config | เฉพาะ engine | เก็บเป็นตัวเลือก | ยังไม่วัด / spec | พักไว้ |
 |---|---|---|---|---|---|---|---|
-| [Detect](detect.md) | หาว่าการคำนวณอยู่ตรงไหนหรือกำลังจะมา: หยุดที่ `=` ตัวอ่านโจทย์ parser ใน engine ที่ดักก่อน KV และทิ้ง MTP draft ระดับภาษาพูด probe router readiness | 13 | 2 | 4 | 5 | 2 | 0 |
+| [Detect](detect.md) | หาว่าการคำนวณอยู่ตรงไหนหรือกำลังจะมา: หยุดที่ `=` ตัวอ่านโจทย์ parser ใน engine ที่ดักก่อน KV และทิ้ง MTP draft ระดับภาษาพูด router readiness | 13 | 2 | 4 | 5 | 2 | 0 |
 | [ใส่ค่า](inject.md) | ค่าหรือหมายเหตุเข้าไปใน model ยังไง: put แบบ General Style กฎปฏิเสธ กันเลขต่อกัน echo guard arithmetic mode check-hand logit hint result bridge และ inline exec ของ engine | 17 | 5 | 4 | 6 | 2 | 0 |
-| [ปิด loop](antiloop.md) | ตัวจับและตัวปิด loop: repeat counting line-back A B V7 shape cap cover cap และตัวปิดของ engine เอง | 18 | 9 | 6 | 2 | 1 | 0 |
+| [ปิด loop](antiloop.md) | ตัวจับและตัวปิด loop: repeat counting line-back A B V7 shape cap cover cap และตัวปิดของ engine เอง | 19 | 9 | 6 | 2 | 2 | 0 |
 | [ตัวคำนวณ](compute.md) | ใครคำนวณค่าที่แม่น: MathBackend สะพาน inline การตรวจทุก put ตัวคำนวณ CUDA ABI1-3 ของ engine Qwenputer oracle | 11 | 3 | 5 | 2 | 1 | 0 |
 | [Sandbox และเครื่องมือ](sandbox.md) | รันโค้ดในส่วนคิด: ตัวแปลภาษา C1 บังคับเปิด block แล้วปิด hypothesis loop tool route กล่อง Python จริง workspace MCP adapter และพอร์ตสำหรับ 4B | 14 | 0 | 2 | 7 | 5 | 0 |
-| [Learned และ latent](learned.md) | head ที่อ่าน hidden state: observation readout readiness output mapper controller การอ่านเขียน residual SEAL | 10 | 0 | 0 | 1 | 1 | 8 |
+| [Learned และ latent](learned.md) (ยกเลิก 2026-11-25 เก็บเป็นบันทึก) | head ที่อ่าน hidden state: observation readout readiness output mapper controller การอ่านเขียน residual SEAL | 10 | 0 | 0 | 1 | 1 | 8 |
 | [Benchmark และวิธีทดสอบ](benchmarks.md) | ทุกชุดทดสอบและผลพร้อม setup (ตารางรวม) ตัวรัน gate ตัวอ่านคำตอบ และกฎการจับคู่ | 16 | 5 | 3 | 5 | 3 | 0 |
 
 ### รุ่นของโมเดล
@@ -186,9 +198,9 @@ MIP รันอยู่สองที่ ใช้กฎชุดเดีย
 
 ตารางผลเด่นด้านบน (Headline results) ใช้ได้กับทั้งสองภาษา สรุปสั้นๆ:
 
-- **Arithmetic mode (4B bf16 GGUF · llama.cpp · 5060 Ti):** ถูก 156 จาก 160 เทียบ 118 ใช้ token 12,062 เทียบ 261,731 (0.046 เท่า)
+- **Arithmetic mode (4B bf16 GGUF · llama.cpp · 5060 Ti):** ถูก 157 จาก 160 เทียบ 120 (ตัวให้คะแนนแบบแน่นอน ERRATA MR-42) ใช้ token 12,062 เทียบ 261,731 (0.046 เท่า)
 - **ตัวปิด loop ของ best config (4B bf16 · vLLM · A100):** ถูก 37 เทียบ 24 จาก 48 คำตอบที่ไม่มีคำตอบลดจาก 21 เหลือ 1
-- **รอบ 9 ชุดแช่แข็ง (4B NVFP4 W4A8 · llama.cpp · PC layer):** ครบ 240 คู่ ตามกฎ General ถูก 215 เทียบ control 161 ตัวอ่านคำตอบ (API) ให้ 216 เทียบ 161 General ถูกฝ่ายเดียว 59 ข้อ control ถูกฝ่ายเดียว 5 ข้อ p = 9e-13 (3 ข้อตอบเป็นทศนิยมที่ปัดแล้ว นับผิดพร้อมหมายเหตุว่าตอบปัดเศษ, MR-39)
+- **รอบ 9 ชุดแช่แข็ง (4B NVFP4 W4A8 · llama.cpp · PC layer):** ครบ 240 คู่ ตามกฎ General ถูก 215 เทียบ control 161 ตัวอ่านคำตอบ (API) ให้ 216 เทียบ 161 General ถูกฝ่ายเดียว 59 ข้อ control ถูกฝ่ายเดียว 5 ข้อ p = 9e-13 (3 ข้อตอบเป็นทศนิยมที่ปัดแล้ว นับผิดพร้อมหมายเหตุว่าตอบปัดเศษ, MR-51)
 - **Flash-Next บน engine:**
   - คูณ 5 หลัก token ลด 72% เวลาลด 56%
   - GSM-Hard token 571 เทียบ 731
@@ -197,7 +209,7 @@ MIP รันอยู่สองที่ ใช้กฎชุดเดีย
 - **ความแม่นของค่า:**
   - ใส่ค่าผิด 0 จาก 41,176 ครั้งบนชุด H3 และ 0 จาก 39,046 ครั้งบน A100 (4B bf16)
   - MathBackend ไม่ขัดกับ SymPy เลยใน 31,064 เคส
-- **เห็นการคำนวณล่วงหน้า 2 token:** probe 89% และ 87% router 83% ข้อความล้วน 53%
+- **เห็นการคำนวณล่วงหน้า 2 token:** router 83% ข้อความล้วน 53%
 
 ### สร้างและวัดแล้ว แต่ยังไม่อยู่ใน best config
 
@@ -208,12 +220,18 @@ MIP รันอยู่สองที่ ใช้กฎชุดเดีย
 - **Arithmetic mode และตัวอ่านโจทย์:** ใช้กับโจทย์คำนวณที่ปิดการคิด
 - **Qwen profile:** ซ้อนบน General Style
 - **Forced block และ tool route:** ใช้ใน engine
-- **Probe และ router:** ต้องต่อ `UnifiedDetector` เข้าตัวรัน
+- **Router:** ต้องใช้ engine ที่เปิดให้อ่าน (probe ของ hidden state ยกเลิกแล้วเมื่อ 2026-11-25)
 - **ตัวปิด loop ของ engine**
 - **Token channel:** llama.cpp ที่ patch แล้วส่งทุก token ให้ MIP แล้ว MIP บังคับค่าที่คำนวณได้ในส่วนคิด ผ่าน gate 1-3 แล้ว บน development rows
   ผ่าน channel ได้ 19 / 20 ส่วน put ข้อความได้ 20 / 20 (ทั้งตามกฎและ API reader) คู่ที่ต่างกันคู่เดียวเป็น path noise และค่าที่บังคับลงไปถูกทั้ง 2,911 ค่า
-  บน 16 ข้อที่โมเดลเคยพลาด บังคับไป 5,699 ค่า ไม่มีค่าไหนผิด ส่วนจำนวนข้อที่ตอบถูกยังไม่ต่างจาก put ข้อความเกินระดับ noise (อยู่ในหมายเหตุ)
+  บน 16 ข้อที่โมเดลเคยพลาด บังคับไป 5,699 ค่า ผิด 2 ค่า (อ่านใหม่ 2026-11-25, ERRATA MR-39) ส่วนจำนวนข้อที่ตอบถูกยังไม่ต่างจาก put ข้อความเกินระดับ noise (อยู่ในหมายเหตุ)
   รอบ 10 ชุดสั้น: ค่าที่ steer 5,789 ค่าไม่มีค่าไหนผิด ([รอบ 10](plans/2026-11-13-round10.md)) คะแนนอยู่ในหมายเหตุ เพราะเป็นข้อที่คัดมาว่ากลไกเข้าถึงได้
+- **Soft plan นอก `=` (`--relation-put`, `--suppress-wrong`, 2026-11-23):** หลัง `\equiv` ใช้เศษ mod ของ modulus ที่ระบุไว้ใกล้ ๆ หลังคำบอกค่า
+  (`is`, `equals`, `gives`) ใช้ค่าจากตัวอ่าน `=` และใช้ค่าเดียวกันที่ `=` ซึ่ง echo guard ปล่อยให้ model เขียนเอง ถ้า model เขียนตัวเลขต้องเป็นค่าที่ถูก
+  ถ้าเขียนคำก็เขียนได้อิสระ ไม่อ่านลูกศรเพราะลูกศรไม่ได้หมายถึงเท่ากับ replay บน 144 คำตอบ: soft plan 845 ครั้ง ค่าถูกทุกค่า
+  ([design](plans/2026-11-12-mip-token-channel-design.md#phases-2-4-2026-11-23-built-replayed-smoke-tested))
+- **`--loop-block` (Sandbox ผ่าน channel):** เมื่อส่วนคิดติด loop ตัด loop แล้ว steer เฉพาะ fence ของ code block ไม่มีคำแนะนำ รันโค้ดของ model
+  จึงใช้ได้บน VM เท่านั้น และคุณเป็นผู้ตัดสินว่าจะนำไปใช้หรือไม่
 
 [^th-port]: หมายเหตุ: เกณฑ์ของตัวปิดตั้งจาก trace ของ Qwen3.5-4B บน vLLM ยังไม่เคยรันบน engine และ vLLM ไม่ให้ผลซ้ำแบบ token ต่อ token
     ข้ามรอบ (mip-research#21) ส่วน engine ของ Strata บน A100 ให้ผลซ้ำ 49/49 ตอนรันแบบ greedy (Strata-xeno#283) แต่ยังไม่ได้วัดว่ารันแบบ sampled

@@ -24,6 +24,8 @@ what it would take to use it.
 | [Reasoning tool in a served request](#reasoning-tool-in-a-served-request) | One run-config key wires `run_python` into `/v1/messages` and `/v1/chat/completions` | Strata server | no | 32 tests | built, not measured yet |
 | [tir4b sandbox port (Qwen3.5-4B)](#tir4b-sandbox-port-qwen35-4b) | The engine's block rules rebuilt in Python for vLLM / llama-server: `--force-after`, `--execute`, `--box`, `--hint-calc`, `--loop-hint`, `--native-tool` | tir4b (vLLM/llama-server) | no | — (see notes) | built, measured, kept as option |
 | [4B fine-tune for block use](#qwen35-4b-fine-tune-with-the-forced-block) | Hint-RFT style LoRA so the 4B opens blocks itself | tir4b + `tir4b_train.py` (A100) | no | — | built, not measured yet |
+| [Sandbox gate (mathematics side)](plans/2026-11-25-sandbox-gate-design.md) | Reads the stream line by line and records where software's verifier, executor or enumerator would open, and where a block would pay (profile option); never acts | tir4b `--sandbox-gate` (with `--stream-detect`) | no | replay only: 144 stored answers, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (master plan G8) | built, count only |
+| [Sandbox open (A)](plans/2026-11-26-candidate-check-design.md) | Where the gate reads that a block would pay, opens it: the fence tokens +ln(H/C) for one step (`bias`) or the fence alone (`force`), no sentence; the run's output comes back through the channel (G7) | tir4b `--sandbox-open {bias,force}` (with `--stream-detect --execute`) | no | tests with a fake kernel only | built, off; needs a VM or `--box`, and signal 7 recorded |
 | [Offline checkers](#offline-checkers) | Differential runner vs CPython; hypothesis reader; coverage counter | offline tool | no | 577 programs, 0 mismatches vs CPython | built, measured |
 
 ## C1 bounded Python interpreter
@@ -44,11 +46,19 @@ functools, collections, heapq, bisect and sys (`kOnlyModules`). Speed: about 450
 The engine watches the thinking for a ```` ```python ```` fence. At the closing fence it runs the program in the turn's session and
 delivers ```` ```output ```` with what it printed, through the same result bridge as inline values. Delivered output is cut at
 1,024 bytes (one forced token per byte); a block still open after 2,048 tokens is stopped with `[too long, not run]`; a block that
-printed nothing gets `[it ran and printed nothing: call your function and print the result]`; a function returning only `None` is
+printed nothing gets `[it ran and printed nothing: call your function and print the result]` (the engine's `kNothingPrinted`; the
+reference in `tools/igc/tir4b.py` says `[the run printed nothing]` in every arm since 2026-11-26, the rule of voice: a runner's reply
+stays plain, no instruction; the engine's text is to follow); a function returning only `None` is
 told it is unfinished. With `--igc-close-repeat N`, the same program run again closes the thinking (a loop of whole blocks is
 far longer than `in_cycle` reaches). Names persist across blocks of one turn (the session replays finished blocks).
 
 - Flags: `--igc-sandbox` (needs `--igc-inline-exec --igc-result-bridge` and a learned-diagnostic bundle). Strata-xeno xeno/mip-sandbox: src/program/generate.cpp:966 (help), :2822 (parse).
+- **The Strata sandbox arms stay refused** (the developer's ruling, 2026-11-26): the engine's `--igc-sandbox` route lives in its
+  learned-diagnostic object, which exists only with the learned bundle, cut 2026-11-25 ([learned](learned.md)); so
+  `tools/igc/external_bench.py` refuses every `--sandbox*` flag rather than run it as a silent control (since `d077f2c`). Engine
+  side, to be done in Strata-xeno when the engine work resumes: take `--igc-sandbox` off the learned diagnostic object, so the
+  block in the reasoning runs with no bundle. The Sandbox is measured meanwhile on the reference side (`tir4b --execute`,
+  `--sandbox-available`, `--sandbox-open`; [session 3 plan](plans/2026-11-26-colab-session3-plan.md)).
 - Files: Strata-xeno xeno/mip-sandbox: include/strata/core/igc_sandbox_bridge.hpp:24-28 (`kShownOutput`, `kMaxBlockTokens`, `kNothingPrinted`), :462 (`Session`); include/strata/program/igc_learned_diagnostic.hpp:459-530 (run, deliver, repeated-program close, block too long).
 - Measured: the mechanism alone is not an arm; see the arms below. [^block-alone]
 
@@ -115,7 +125,7 @@ writes `<tool_response>` into the thinking, which goes on; another tool is told 
 call in the reply (`--tool-loop`: up to 24 runs, then a line to finish, 4 more turns; a program sent a third time running gets
 `TOOL_SPENT`).
 
-- Flags: engine `--igc-sandbox-tool` (Strata-xeno xeno/mip-sandbox: src/program/generate.cpp:974; include/strata/program/igc_learned_diagnostic.hpp:443-458; include/strata/core/igc_sandbox_bridge.hpp:45-49, :108); bench `--tool-loop --sandbox --sandbox-tool --sandbox-exec` in [`tools/igc/external_bench.py`](../tools/igc/external_bench.py).
+- Flags: engine `--igc-sandbox-tool` (Strata-xeno xeno/mip-sandbox: src/program/generate.cpp:974; include/strata/program/igc_learned_diagnostic.hpp:443-458; include/strata/core/igc_sandbox_bridge.hpp:45-49, :108); bench `--tool-loop --sandbox --sandbox-tool --sandbox-exec` in [`tools/igc/external_bench.py`](../tools/igc/external_bench.py). Since 2026-11-26 the bench has no `--bundle` (the learned controller, cut 2026-11-25, [learned.md](learned.md)), and the engine runs `--igc-sandbox` only with it, so the bench refuses its `--sandbox*` flags; `--tool-loop` (the reply half) still runs.
 - **Measured, greedy (mip-research#8),** Flash-Next, A100, 10 LCB hard rows: `lt2` (bench route) 8 of 10, no row lost against no MIP (7 of 10); on the 7 rows right in both, 148,587 -> **92,418 tokens (0.62x)**. `lt3` (engine route) 8 of 10 at 231,785 tokens, the same as `lt2`'s 217,235. Row 3478 shows the loop the plan wants, unforced: two algorithms run on the examples, set against each other on random inputs, a fine-grid oracle, a timing on 1,000 circles.
 - **Measured, sampled ON vs OFF (mip-research#8),** Flash-Next (Gyro-M) in the Strata engine, two Colab A100 80 GB, T 0.6 seed 1. ON = MIP Native + tool route + sandbox; OFF = MIP off, no tool. Rule and API reader agree on every row:
 

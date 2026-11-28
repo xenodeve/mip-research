@@ -18,7 +18,8 @@ def text(*blocks, reply='answer'):
 assert result_of('MISMATCH: expected 3, got 1') == 'mismatch'
 assert result_of('match: 3\nMISMATCH: expected 4, got 1') == 'mismatch', 'one failure among passes'
 assert result_of('match: 3') == 'match'
-assert result_of('[it ran and printed nothing: call your function and print the result]') == 'nothing'
+assert result_of('[it ran and printed nothing: call your function and print the result]') == 'nothing'   # stored runs before 2026-11-26
+assert result_of('[the run printed nothing]') == 'nothing'   # every arm since the rule of voice (tir4b.NOTHING, 2026-11-26)
 assert result_of('TypeError: expect expected 2 arguments, got 1 (line 2)\n    expect(') == 'error'
 assert result_of('None') == 'none'
 assert result_of('12') == 'value'

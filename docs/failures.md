@@ -48,7 +48,7 @@ the measurement. Measured on lists fixed before the run and not used to write it
 | stored rows (370) | 81 read (80 DeepMind + 1 MATH), all equal to gold |
 | round 9 replay of `--exact-answer` | unchanged: 24 acts, 16 wrong -> right, 0 right -> wrong |
 
-Not yet: a live run of `--exact-answer` on questions outside DeepMind's wording. **Queued** with the 6 MATH-500 questions it reads, inside the next live round ([plan](plans/2026-11-10-round9-fixes.md#queued-for-the-next-live-round-2026-11-11)).
+`--exact-answer` is withdrawn as a model fix (2026-11-11; [ERRATA](ERRATA.md) MR-35 to MR-37), so the live run on questions outside DeepMind's wording that was queued for it is cancelled. Its place is taken by `--verified-close` (the model's own spelling of the exact value is boxed; frozen10, master plan T1).
 
 **Status words:**
 - **fixed, live** = the fix ran with the model and the pattern's answers came out right.
@@ -66,7 +66,7 @@ PC layer**, General Style + closers), each read by hand (plan:
 
 | # | Pattern | Seen (answers) | Fix | Tested? | Status |
 |---|---|---|---|---|---|
-| P1 | Right value, wrong form: a rounded decimal or the integer part boxed instead of the exact fraction | round 9: 6 | **the developer, 2026-11-14: scored wrong, with a note saying the answer was rounded, the answer and the gold written in the note** (`standard_score.form_note`; the 2026-11-11 ruling that counted it right is withdrawn, MR-39): a decimal rounded or cut at its own places, 3 or more significant digits, of a gold with no finite decimal. The integer part, `0`, a lost sign or wrong digits are wrong with no note (values, not forms) | round 9 by the rule (`results/exact-answer-r9/rescore_forms.py`): General 215, control 161; the 3 noted: 1395#0 `-1.9886`, 1395#1 `-1.9887` for `-73388/36903`, 5070#1 `0.00456226` for `5647/1237763`; still wrong: 4138#0 (`-10710884`, integer part; the model: *"Given the request for a 'single number' ... I will provide the integer quotient"*, the words of **our** prompt, not the question's; reached by `--question-quote` at its thinking loop's close, the cause itself (the prompt) left as the developer chose), 4138#1 (sign lost), 5070#0 (`0.004562376`, wrong digits) | fixed in the scorer, both arms alike |
+| P1 | Right value, wrong form: a rounded decimal or the integer part boxed instead of the exact fraction | round 9: 6 | **the developer, 2026-11-14: scored wrong, with a note saying the answer was rounded, the answer and the gold written in the note** (`standard_score.form_note`; the 2026-11-11 ruling that counted it right is withdrawn, MR-51): a decimal rounded or cut at its own places, 3 or more significant digits, of a gold with no finite decimal. The integer part, `0`, a lost sign or wrong digits are wrong with no note (values, not forms) | round 9 by the rule (`results/exact-answer-r9/rescore_forms.py`): General 215, control 161; the 3 noted: 1395#0 `-1.9886`, 1395#1 `-1.9887` for `-73388/36903`, 5070#1 `0.00456226` for `5647/1237763`; still wrong: 4138#0 (`-10710884`, integer part; the model: *"Given the request for a 'single number' ... I will provide the integer quotient"*, the words of **our** prompt, not the question's; reached by `--question-quote` at its thinking loop's close, the cause itself (the prompt) left as the developer chose), 4138#1 (sign lost), 5070#0 (`0.004562376`, wrong digits) | fixed in the scorer, both arms alike |
 | P2 | Two values offered, or a hedge (`275 or -275`) | round 9: 3 | `--answer-rewind`: the looping answer is cut out and resampled, the model writes its own value (free continuation, arXiv 2604.06613) | not live yet | live, round 10 short run: `--answer-rewind` 20 times on 7 rows in B and in CH ([round 10](plans/2026-11-13-round10.md#short-run-result-2026-11-13-4b-nvfp4-w4a8--llamacppmip--pc-layer-both-cards)) |
 | P3 | A wrong value written during a loop, then boxed at the close | round 9: 3 (`9951#0`, `9991#1`, `2783#0` boxed `0`) | `--answer-rewind`, as P2 | not live yet | live, round 10 short run (as P2): `9951#0`, `9991#1`, `2783#0` right in B and CH |
 | P4 | The question's precedence misread (`(-25)/X*1/(-4)` as `-25/(X/(-4))`) | round 9: 1 | `--question-quote`: when the model's copy of the question's expression reads to another value, the question's words are put back (RE2, arXiv 2309.06275; number-copy errors, arXiv 2502.08680) | stored text: fires on 15 of 442 answers, all 15 read by hand as real mis-copies (a moved bracket, `/` as `\cdot`, a term moved) | live, round 10 short run: quotes B 14 on 9 rows, CH 17 on 10, every value right (gate 3); `1505` right in every arm |
@@ -89,7 +89,7 @@ PC layer**, General Style + closers), each read by hand (plan:
 | I1-I17 | Inject: a put form, note or closer that misled the model or was ignored | see [Inject](#inject) | | | mixed |
 | C1-C5 | Compute: a wrong or slow value from the software | see [Compute](#compute) | | | mixed |
 | S1-S17 | Sandbox and tools: blocks not opened, programs that mislead, box faults | see [Sandbox and tools](#sandbox-and-tools) | | | mixed |
-| T1-T9 | Learned / latent heads that did not generalize | see [Learned and latent](#learned-and-latent) | | | mostly paused |
+| T1-T9 | Learned / latent heads that did not generalize | see [Learned and latent](#learned-and-latent) | | | cut 2026-11-25 (hidden-state group; measured weakness kept as the record) |
 | M1-M20 | Measurement errors that made a result look better or worse than it was | see [Measurement](#measurement-and-instrument-errors) | | | fixed or withdrawn |
 
 ## Round 9, one by one
@@ -211,7 +211,7 @@ quotient."* The line makes the model doubt the form, and part of the class-C loo
 - **Round 10 keeps the current line**, so it compares with round 9 directly.
 - **frozen10 onward: the DeepMind rows get the same neutral line as the MATH rows** (`Put the final answer in \boxed{} at the end.`):
   no form asked, the model chooses, and the scorer's form rule applies to every arm alike (since 2026-11-14 a rounded or cut decimal
-  of a gold with no finite decimal is wrong, with a note: P1, ERRATA MR-39).
+  of a gold with no finite decimal is wrong, with a note: P1, ERRATA MR-51).
 - **What may be claimed:** "DeepMind Mathematics questions with our answer-format line, scored by our rule and the API reader". Rounds
   1-9 used our own line; no DeepMind number here is a leaderboard number, and the DeepMind numbers before and after frozen10 are not
   compared directly.
@@ -233,7 +233,7 @@ detectors see (L), and what the model repeats (LA-LF). Detail: [Anti-loop](antil
 | L4 | Long division digit by digit, numbers changing length (no exact cycle) | `div_big-2208`: 0 right in 28 earlier answers | shape cap: digit runs read as one token, close at 1,024 rounds | A100 round 8: closed at 55k model tokens | in best config |
 | L5 | Long division where zero digits break the cycle | round 8 `div_big` #1: shape rounds never past 46, 196k tokens to the context end | cover cap: 97 % of the last 32,768 tokens repeat a 12-gram seen in the 2,048 before | replay: 0 of 1,078 right touched; 12 of 13 answers past 150k stopped at 40k-114k | in best config |
 | L6 | A loop in the answer after the thinking was closed | 3 of 15 closed thinking loops carried the doubt into the answer (A100 loop-lc) | answer close B: cut to one round, then the final-answer cue | A100: cut answers 3 -> 1; replay 0 of 370 right touched | in best config |
-| L7 | **The close came too early:** loop close, then the answer loops again, and B boxes what is on the page | round 9: 25 answers with this pattern, **3 hurt** (`fbf10ed4#1`, `9991#1`, `9951#0`), 11 both wrong; 0 hurt with the loop close alone (41) | `--exact-answer` at the cue (when the question is one computation); decide layer: the class's settle before the answer close | `--exact-answer`: live, see P3. Decide layer: simulation only | fixed for one-computation questions; open for the rest (P12) |
+| L7 | **The close came too early:** loop close, then the answer loops again, and B boxes what is on the page | round 9: 25 answers with this pattern, **3 hurt** (`fbf10ed4#1`, `9991#1`, `9951#0`), 11 both wrong; 0 hurt with the loop close alone (41) | `--exact-answer` at the cue (when the question is one computation); decide layer: the class's settle before the answer close | `--exact-answer`: withdrawn (MR-35 to MR-37); the replacement is `--verified-close` (T1, running). Decide layer: simulation only | open (P12) |
 | L8 | Echo: the model checks the same expression again and again after a put | 100 times `-1/2` (`livebench-652451e2`) | echo guard (the 3rd put in a row within 64 tokens skipped) | stored traces: echo in 7 of 48 answers | in best config |
 
 ### By what the model repeats: round 9's 69 closes
@@ -244,8 +244,8 @@ Every General answer with a close in round 9 (232 pairs), read by hand at the cl
 |---|---|---|---|---|---|
 | LA | An equation that is already true | `Wait, $72 - 14 = 58$.` | 7 / 9 / **2** / 3 (21) | confirm line `Checked exactly: <equation>.`, no close while the value is not the question's | simulation; P12 shows the confirm alone may not be enough |
 | LB | How the question's input reads | ``what if the `-2` is `-2`?``, a string's letters, "three quarters" | 14 / 6 / 0 / 3 (23) | quote the question verbatim: `The question writes: <quote>.` | simulation: missed the 2 `swr` rows (the model's misquote shares no term with the question, P7) |
-| LC | The form of a value already found | `I'll write 1/10.` / `I'll write 0.1.` | 5 / 4 / 0 / 2 (11) | the exact value in its exact form, once, then close | **covered by `--exact-answer`** on one-computation questions (P1) |
-| LD | A common factor by trial division | `$1237763 / 6491 = 190 \text{ rem } 4473$`, ... | 0 / 0 / **1** / 4 (5) | the result of the search: `gcd(a, b) = g`, or the fraction in lowest terms | simulation; on `div_big` covered by `--exact-answer` |
+| LC | The form of a value already found | `I'll write 1/10.` / `I'll write 0.1.` | 5 / 4 / 0 / 2 (11) | the exact value in its exact form, once, then close | open: `--exact-answer` is withdrawn (MR-35 to MR-37); `--verified-close` and the form class (master plan I1) |
+| LD | A common factor by trial division | `$1237763 / 6491 = 190 \text{ rem } 4473$`, ... | 0 / 0 / **1** / 4 (5) | the result of the search: `gcd(a, b) = g`, or the fraction in lowest terms | simulation; the tracker and the gcd fact (master plan L5); `--exact-answer`, once named here, is withdrawn |
 | LE | A run of one token | `000...`, `Wait.`, `I'll write the response.` | 1 / 2 / 0 / 0 (3) | close, as today | in best config |
 | LF | A contradiction in a hard problem it cannot resolve | MATH level 5 | 1 / 1 / 0 / 4 (6) | close, as today; Sandbox / oracle (P8-P9) | ceiling of the close |
 
@@ -264,7 +264,7 @@ Detail: [Detection](detect.md), [detection coverage plan](plans/2026-11-10-detec
 
 | # | Pattern | Example / seen | Fix | Tested | Status |
 |---|---|---|---|---|---|
-| D1 | Question reader off in round 9, no reason recorded | it reads 30 of 120 frozen9 questions, all equal to gold (4B NVFP4 · PC layer) | turn it on (coverage plan slot 1); `read_exact` widened it (P5) | reader check 84/84 | fix planned |
+| D1 | Question reader off in round 9, no reason recorded | it reads 30 of 120 frozen9 questions, all equal to gold (4B NVFP4 · PC layer) | turn it on (coverage plan slot 1); `read_exact` widened it (P5) | reader check 84/84 | closed 2026-11-26, superseded: the question reader is on as `--question-line` in the stack (`scripts/colab/smoke_l4.py` STACK; withdrawn-items review) |
 | D2 | The `=` reader leaves points to the model, cause not split | 331 + 290 of 14,609 + 17,352 points not put (98 % put) | split the 621 by cause (echo skips, join holds, unread forms) | no | fix planned |
 | D3 | No stop at `\approx` or `\equiv` | 116 of the 334 hand values `--check-hand` calls wrong sit on such lines (37 `\equiv` + 79 `\approx`) | stop at both (detection side of P11) | no | fix planned |
 | D4 | Forms the reader cannot read | H3: 1,052 of 31,996 (unbalanced tails 342, roots 95, `...` decimals 89, huge powers 87 by design, fractions 70, spaced factors 52, fractional powers 52, pi in degrees 52) | none named | — | open |
@@ -346,7 +346,7 @@ Code run inside the reasoning. Detail: [Sandbox and tools](sandbox.md).
 
 ## Learned and latent
 
-Heads on the hidden state; the latent path is paused. Detail: [Learned and latent](learned.md).
+Heads on the hidden state; the latent path is cut (developer, 2026-11-25). Detail: [Learned and latent](learned.md).
 
 | # | Pattern | Example / seen | Status |
 |---|---|---|---|
@@ -430,7 +430,7 @@ Errors in how a result was measured; each one changed a number that was quoted. 
 
 | # | รูปแบบ | เจอ | วิธีแก้ | ทดสอบแล้ว? | สถานะ |
 |---|---|---|---|---|---|
-| P1 | ค่าถูกแต่ตอบเป็นทศนิยมหรือส่วนจำนวนเต็มแทนเศษส่วนเป๊ะ | รอบ 9: 6 | ผู้พัฒนา (2026-11-14): นับผิด พร้อมหมายเหตุว่าตอบปัดเศษ โดยเขียนคำตอบกับเฉลยไว้ในหมายเหตุ (ยกเลิกคำตัดสิน 2026-11-11 ที่นับถูก, MR-39) ใช้กับทศนิยมที่ปัดหรือตัดของเฉลยที่เป็นทศนิยมจบไม่ได้ ส่วนจำนวนเต็ม เครื่องหมายหาย หรือหลักผิด นับผิดโดยไม่มีหมายเหตุ | รอบ 9 ตามกฎ: General 215 (หมายเหตุ 3), control 161 | แก้ในตัวตรวจคะแนน ทุกแขนเท่ากัน |
+| P1 | ค่าถูกแต่ตอบเป็นทศนิยมหรือส่วนจำนวนเต็มแทนเศษส่วนเป๊ะ | รอบ 9: 6 | ผู้พัฒนา (2026-11-14): นับผิด พร้อมหมายเหตุว่าตอบปัดเศษ โดยเขียนคำตอบกับเฉลยไว้ในหมายเหตุ (ยกเลิกคำตัดสิน 2026-11-11 ที่นับถูก, MR-51) ใช้กับทศนิยมที่ปัดหรือตัดของเฉลยที่เป็นทศนิยมจบไม่ได้ ส่วนจำนวนเต็ม เครื่องหมายหาย หรือหลักผิด นับผิดโดยไม่มีหมายเหตุ | รอบ 9 ตามกฎ: General 215 (หมายเหตุ 3), control 161 | แก้ในตัวตรวจคะแนน ทุกแขนเท่ากัน |
 | P2 | ตอบสองค่า หรือลังเล | รอบ 9: 3 | `--answer-rewind` ตัด loop แล้วให้โมเดลเขียนเอง | ยังไม่รันจริง | รันจริงแล้วในรอบ 10 ชุดสั้น: rewind 20 ครั้งใน 7 ข้อ ทั้ง B และ CH |
 | P3 | ค่าผิดจาก loop ถูกใส่กล่องตอนปิด | รอบ 9: 3 | `--answer-rewind` | ยังไม่รันจริง | รันจริงแล้วในรอบ 10 ชุดสั้น: `9951#0`, `9991#1`, `2783#0` ถูกใน B และ CH |
 | P4 | อ่านลำดับการคำนวณในโจทย์ผิด | รอบ 9: 1 | `--question-quote` ยกข้อความในโจทย์มาให้เมื่อสำเนาของโมเดลต่างจากโจทย์ | ทำงาน 15 จาก 442 คำตอบ คัดลอกผิดจริงทั้ง 15 | รันจริงแล้วในรอบ 10 ชุดสั้น: quote ถูกทุกค่า (gate 3) |
@@ -472,8 +472,8 @@ loop ทำให้ตอบผิดได้สองทาง ถ้าไ�
 |---|---|---|---|---|
 | LA | สมการที่ถูกอยู่แล้ว | 7 / 9 / **2** / 3 | บรรทัดยืนยันค่า | จำลองแล้ว อาจไม่พอ (P12) |
 | LB | การอ่านข้อมูลในโจทย์ | 14 / 6 / 0 / 3 | ยกข้อความในโจทย์มาให้ตรงตัว | จำลองแล้ว จับข้อ swr ไม่ได้ (P7) |
-| LC | รูปของค่าที่หาได้แล้ว (เศษส่วนหรือทศนิยม) | 5 / 4 / 0 / 2 | ใส่ค่าเป๊ะครั้งเดียวแล้วปิด | **`--exact-answer` ครอบคลุมแล้ว** |
-| LD | หาตัวประกอบร่วมด้วยการหารลองทีละตัว | 0 / 0 / **1** / 4 | ใส่ผล gcd ให้ | จำลองแล้ว; `div_big` ครอบคลุมด้วย `--exact-answer` |
+| LC | รูปของค่าที่หาได้แล้ว (เศษส่วนหรือทศนิยม) | 5 / 4 / 0 / 2 | ใส่ค่าเป๊ะครั้งเดียวแล้วปิด | ยังเปิด: `--exact-answer` ถูกถอน (MR-35 ถึง MR-37) ใช้ `--verified-close` และชั้นของรูปที่เท่ากัน (แผนแม่บท I1) |
+| LD | หาตัวประกอบร่วมด้วยการหารลองทีละตัว | 0 / 0 / **1** / 4 | ใส่ผล gcd ให้ | จำลองแล้ว; ตัวตามและ gcd fact (แผนแม่บท L5); `--exact-answer` ที่เคยเขียนไว้ถูกถอนแล้ว |
 | LE | token เดิมซ้ำ (`000...`, `Wait.`) | 1 / 2 / 0 / 0 | ปิดเหมือนเดิม | อยู่ใน best config |
 | LF | ขัดแย้งในโจทย์ยากที่แก้ไม่ได้ | 1 / 1 / 0 / 4 | ปิดเหมือนเดิม; Sandbox / oracle | เพดานของตัวปิด |
 
@@ -483,7 +483,7 @@ settle probe: บรรทัด settle อย่างเดียวหยุ�
 
 | หมวด | ข้อ | ที่ยังเปิดหรือรอแก้ |
 |---|---|---|
-| **Detection** (หาตำแหน่งการคำนวณ) | D1-D18 | ตัวอ่านโจทย์ยังไม่ได้เปิดใน General (D1), 621 จุดที่ไม่ได้ใส่ค่ายังไม่ได้แยกสาเหตุ (D2), ไม่หยุดที่ `\approx`/`\equiv` (D3), รูปที่ยังอ่านไม่ได้ 1,052 จุด (D4), ชื่อตัวแปรเป็นตัวถูกดำเนินการแล้วรันค้าง (D14), `--check-hand` ยังเตือนผิดเรื่องตัวทดกับการแยกสาย (D16), สัญญาณแฝงจับค่าผิดได้ไม่ดี (D17) |
+| **Detection** (หาตำแหน่งการคำนวณ) | D1-D18 | ตัวอ่านโจทย์เปิดแล้วเป็น `--question-line` (D1 ปิด 2026-11-26), 621 จุดที่ไม่ได้ใส่ค่ายังไม่ได้แยกสาเหตุ (D2), ไม่หยุดที่ `\approx`/`\equiv` (D3), รูปที่ยังอ่านไม่ได้ 1,052 จุด (D4), ชื่อตัวแปรเป็นตัวถูกดำเนินการแล้วรันค้าง (D14), `--check-hand` ยังเตือนผิดเรื่องตัวทดกับการแยกสาย (D16), สัญญาณแฝงจับค่าผิดได้ไม่ดี (D17) |
 | **Inject** (ใส่ค่าและคำบอก) | I1-I17 | โมเดลเขียน `(exact)` ต่อท้ายค่าผิดของตัวเอง (I3), `stop checking` และการปิดครั้งที่สามตัดงานกลางทาง (I7, I8), โมเดลทำการแก้ไขซ้ำด้วยมือ (I11), คำพูดอย่างเดียวหยุด loop ไม่ได้ (I15), V7 ปิดข้อถูกเร็วเกินไป 2 ข้อ (I17) |
 | **Compute** (คำนวณค่า) | C1-C5 | op ที่ไม่มีงบเวลา (C2), เส้นทางของ engine ยังไม่มีการตรวจค่า (C4) |
 | **Sandbox** | S1-S17 | โมเดลไม่เปิดบล็อกเอง (S1), เรียกเครื่องมือหลังคิดจบแล้ว (S2), `print(` ที่บังคับได้ค่าคงที่ (S4), hypothesis loop ไม่เคยครบวง (S8), เรียกเครื่องมือบนสมมติฐานที่แต่งขึ้น (S10), กล่องแยกยังมีช่องโหว่ (S16) |
@@ -495,5 +495,5 @@ settle probe: บรรทัด settle อย่างเดียวหยุ�
 ข้อ DeepMind ในรอบ 1-9 ลงท้ายด้วย `Give the final answer as a single number in \boxed{} at the end.` ซึ่งเป็นข้อความที่**เราเขียนเอง** ชุดข้อมูลจริงมีแค่โจทย์กับคำตอบเป๊ะ
 ในรอบ 9 มีคำตอบที่อ้างคำว่า "single number" ตอนเลือกรูปคำตอบ General 21 ข้อ (ผิด 7) control 23 ข้อ (ผิด 14) เกือบทั้งหมดเป็น `div_big`
 ผู้พัฒนาตัดสิน: ไม่เปลี่ยนเป็น "exact" เพราะจะชี้นำให้ตรงกับเฉลยและห่างจากชุดข้อมูลมากขึ้น รอบ 10 ใช้คำสั่งเดิมเพื่อเทียบกับรอบ 9 ได้ตรง
-ตั้งแต่ frozen10 ข้อ DeepMind ใช้คำสั่งกลางเดียวกับข้อ MATH (`Put the final answer in \boxed{} at the end.`) ไม่ระบุรูป ให้โมเดลเลือกเอง แล้วใช้กฎหมายเหตุของตัวตรวจกับทุกแขน (ตั้งแต่ 2026-11-14 ทศนิยมที่ปัดหรือตัดของคำตอบที่ไม่มีทศนิยมจบนับผิด พร้อมหมายเหตุ: P1, MR-39)
+ตั้งแต่ frozen10 ข้อ DeepMind ใช้คำสั่งกลางเดียวกับข้อ MATH (`Put the final answer in \boxed{} at the end.`) ไม่ระบุรูป ให้โมเดลเลือกเอง แล้วใช้กฎหมายเหตุของตัวตรวจกับทุกแขน (ตั้งแต่ 2026-11-14 ทศนิยมที่ปัดหรือตัดของคำตอบที่ไม่มีทศนิยมจบนับผิด พร้อมหมายเหตุ: P1, MR-51)
 สิ่งที่อ้างได้: "โจทย์จาก DeepMind Mathematics พร้อมคำสั่งรูปคำตอบของเรา ตรวจด้วยกฎของเราและ API" ไม่ใช่ตัวเลข leaderboard และห้ามเทียบตัวเลข DeepMind ก่อนและหลัง frozen10 ตรง ๆ

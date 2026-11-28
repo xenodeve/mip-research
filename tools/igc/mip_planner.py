@@ -13,14 +13,70 @@ spell it, and inserts and forces it when none does) or "raise" (only among the m
 right"); under --steer-box, a `\\boxed{` in the final answer of such a question offers the exact value's spellings as a raise. A put
 is never planned inside a box (tir4b._in_box).
 
+Added 2026-11-25, each behind its own flag (off: the planner's output is byte-identical to before):
+- --repetend (I2): where the `=` reader puts a cut decimal of `p/q` and the expansion's period is within repeating_decimal's bound, the
+  plan's DAG also spells the repeating notations (`0.1\\overline{6}`, `0.1(6)`, `0.1\\dot{6}`, `0.1666...`), all the same value;
+- --algorithm-track (S6, L5): at an operator inside a step of Euclid's algorithm or a long division the tracker recognised
+  (`N = d \\times`, `N = d \\times q +`, `N / d = q rem`), the next number of the step, as a soft plan (a number there is software's
+  value, a word is the model's own); the tracker is fed line by line in the service (stream_readers.TrackerReader);
+- --steer-needed (S1, S3): on_dist; see there.
+
 Planner(rollout, pieces).on_trigger(text, phase) -> Plan | None;  Planner.at_start(question) -> Plan | None
 """
+import re
 from collections import namedtuple
 from fractions import Fraction
 
 from tools.igc.token_trie import ValueDag
 
-Plan = namedtuple('Plan', 'text dag kind after_ban expr value mode', defaults=('force',))
+Plan = namedtuple('Plan', 'text dag kind after_ban expr value soft bias dag_bias back alts free mode',
+                  defaults=((), (), 0.0, 0, (), False, 'force'))
+# mode (the developer, 2026-11-15): "force" (the shim raises the model's candidates that spell the value, else inserts and forces it)
+# or "raise" (only among the model's own candidates, else nothing). Passed by keyword.
+# alts: every spelling the DAG writes (build_many), `text` among them; empty: `text` alone. free: --steer-needed left the plan's first
+# step to the model (node 0 made soft): set by on_dist, read by the service to keep one event for the plan.
+# soft: the DAG nodes (character offsets) still before the value's first non-space character. At those steps the sampler bans only
+# the tokens that start another number (the shim's number_start); any other token ends the plan unsteered (declined). Empty: hard. Used where a relation may be followed by a word (tools/igc/relation_put.py) and where the echo guard leaves an `=` to the
+# model (--suppress-wrong): a number written there is software's value, a word is the model's own.
+# bias (S4): per step from the plan's first sample, a dict token id -> logit added (finite); `dag` may be None for a bias alone.
+# dag_bias (S4): > 0 makes the DAG soft: its allowed tokens get + dag_bias, nothing is banned, and a token off the DAG ends the plan
+# (declined). back (S5): tokens to roll back before the plan; no shim built today can (the patch README), so the service refuses it.
+# A plan that needs what the shim did not declare in `open`'s `caps` is refused, never sent half-applied (mip_channel.py).
+
+
+
+def fixed_line(question):
+    """The fixed-question line's computation: (expression, value as spelled) when the question is one fixed computation in symbols with a
+    rational value (question_read.read_exact), else None. at_start's question line and --closing-line (I6) both read it here."""
+    if not question:
+        return None
+    from tools.igc.question_read import read_exact
+    from tools.igc.mathexpr import spelled
+    got = read_exact(question)
+    if got is None or not isinstance(got[1], Fraction):
+        return None
+    return got[0], spelled(got[1])
+
+
+def closing_line(question):
+    """--closing-line (I6): (expression, value as spelled, None) for the line steered before a loop close, or (None, None, why) when
+    there is none. The value is fixed_line's; it is refused when the question holds no fixed computation with a rational value (the
+    evaluator refused, or the value is a surd), or when the same expression read by the second reader (exactexpr) gives another value:
+    a put must be true under every reading of the `=`."""
+    got = fixed_line(question)
+    if got is None:
+        return None, None, 'no fixed computation'
+    from tools.igc.question_read import read_exact
+    from tools.igc.exactexpr import NotExact, evaluate as exact
+    value = read_exact(question)[1]
+    try:
+        other = exact(got[0])
+    except (NotExact, ArithmeticError, ValueError, OverflowError, RecursionError, KeyError, IndexError, TypeError):
+        other = None   # the second reader does not read this notation (`|a - b|`): the first reader's own refusals stand
+    if other is not None and other.rational() != value:
+        return None, None, 'two readings disagree'
+    return got[0], got[1], None
+
 
 
 def box_spellings(value):
@@ -48,9 +104,30 @@ class Planner:
         self.fixed = None          # (expression, Fraction) when the question is one fixed computation (at_start)
         self.close_ids = close_ids or {}   # {'think_close': id}
 
-    def _plan(self, text, kind, ban, expr, value):
+    def _plan(self, text, kind, ban, expr, value, soft=False):
         dag = ValueDag.build(text, self.pieces)
-        return Plan(text, dag, kind, sorted(ban), expr, value) if dag is not None else None
+        if dag is None:
+            return None
+        nodes = ()
+        if soft:   # the value's leading spaces: the model may still write a word there (` ` then `incorrect`), not yet the value
+            lead = len(text) - len(text.lstrip(' '))
+            nodes = tuple(i for i in range(lead + 1) if dag.edges[i])
+            if not nodes:
+                return None
+        return Plan(text, dag, kind, sorted(ban), expr, value, nodes)
+
+    def _two_ok(self, mechanism, expr, value, how='value'):
+        """--two-evaluators (I9): True when the value may be steered (off: True, nothing read). tools/igc/second_eval.guard."""
+        if not getattr(self.rollout.arm, 'two_evaluators', None):
+            return True
+        from tools.igc.second_eval import guard
+        return guard(self.rollout, mechanism, expr, value, how)
+
+    def _join_ban(self, value):
+        r, ids = self.rollout, self.rollout.ids
+        if r.arm.no_digit_join and r.arm.inline_plain and value[-1:].isdigit():
+            return set(ids.digit_start) | set(ids.slash_start)
+        return set()
 
     def on_trigger(self, text, phase):
         r, ids = self.rollout, self.rollout.ids
@@ -70,17 +147,29 @@ class Planner:
                 and self.close_ids.get('think_close') is not None:
             from tools.igc.token_trie import ValueDag
             dag = ValueDag([{self.close_ids['think_close']: 1}], 1)
-            return Plan('</think>', dag, 'close offer', [], self.fixed[0], str(self.fixed[1]), 'raise')
+            return Plan('</think>', dag, 'close offer', [], self.fixed[0], str(self.fixed[1]), mode='raise')
         bare = text.rstrip()
+        # the remote line's readers (tracker, relation, suppress-wrong) were built for the thinking only; the 2026-11-15 widening to
+        # the final answer was measured on the `=` and `pprox` puts alone, so it covers those alone (merge of 2026-11-28)
+        if phase == 'think' and getattr(r.arm, 'algorithm_track', False):
+            plan = self._tracker_value(text)
+            if plan is not None:
+                return plan
         if bare.endswith('=') and r.arm.inline_calc:
+            skips = r.echo_skips
             got = r.put_value(text)
             if got is None:
+                if phase == 'think' and r.arm.suppress_wrong and r.echo_skips > skips:
+                    return self._soft_echo(text)
                 return None
             expr, value, put, whole = got
             ban = set()
             if r.arm.no_digit_join and r.arm.inline_plain and not whole and value[-1:].isdigit():
                 ban = set(ids.digit_start) | set(ids.slash_start)
-            return self._plan(put, 'long value' if r.last_put_long else 'inline value', ban, expr, value)
+            plan = self._plan(put, 'long value' if r.last_put_long else 'inline value', ban, expr, value)
+            if plan is not None and getattr(r.arm, 'repetend', False):
+                return self._repetend(text, plan) or plan
+            return plan
         if (bare.endswith('\\approx') or bare.endswith('≈')) and r.arm.approx_put:
             got = r.approx_put_value(text)
             if got is None:
@@ -90,20 +179,62 @@ class Planner:
             if r.arm.no_digit_join and r.arm.inline_plain:
                 ban = set(ids.digit_start) | set(ids.slash_start) | set(ids.approx_hold)
             return self._plan(put, 'approx value', ban, expr, value)
+        if phase == 'think' and r.arm.relation_put:
+            from tools.igc.relation_put import equiv_value, word_before
+            got = equiv_value(text)
+            if got is not None:
+                expr, value = got
+                if not self._two_ok('relation reader', expr, value):
+                    return None
+                if r.echoing(re.sub(r'[\s()]', '', expr) + '~equiv'):
+                    return None
+                return self._plan(f' {value}', 'relation value (equiv)', self._join_ban(value), expr, value, soft=True)
+            before = word_before(text)
+            if before is not None:
+                # the word reads as `=`: the `=` reader's own value and refusals (a long division's `q rem r`, a column's borrow)
+                head = before.rstrip().rstrip('$').rstrip()
+                got = r.put_value(head + ' =')
+                if got is None:
+                    return None
+                expr, value = got[0], got[1]
+                from tools.igc.relation_put import subject_of_word, uneven_quotient
+                if not subject_of_word(head, expr):
+                    return None   # `the coefficient of $\sqrt{108}$ is`: the sentence is about something else, not this value
+                if uneven_quotient(expr) and 'rem' not in value:
+                    return None   # `16/5 is 3`: in words an uneven quotient is read as its whole part too; only `q rem r` is true both ways
+                return self._plan(f' {value}', 'relation value (word)', self._join_ban(value), expr, value, soft=True)
         return None
 
+    def _soft_echo(self, text):
+        """--suppress-wrong: the echo guard left this `=` to the model; a number the model writes here must still be the value the `=`
+        reader gives (its General Style form and refusals), not another."""
+        from tools.igc.tir4b import inline_found
+        r = self.rollout
+        before = text[:text.rstrip().rfind('=')]
+        got = inline_found(before, whole=False, use_mathbackend=r.arm.mathbackend, custom_ops=r.custom_ops(text),
+                           style=r.arm.inline_style)
+        if got is None or got[1].endswith('...') or not self._two_ok('suppress wrong', *got):
+            return None   # a cut value (`7.0466...`) is the model's to continue; soft steering of its digits is the `=` put's work
+        expr, value = got
+        return self._plan(f' {value}', 'suppress wrong', self._join_ban(value), expr, value, soft=True)
+
     def at_start(self, question):
-        """The lines steered at the start of the thinking: the fixed-question line (the question is one computation) and, with
-        --letter-count, the letter counts of a string the question writes out. One plan; its kind names the lines in it."""
+        """The lines steered at the start of the thinking: with --write-convention think, the model's own sentence of its writing
+        convention (first; it carries no value); the fixed-question line (the question is one computation) and, with --letter-count,
+        the letter counts of a string the question writes out. One plan; its kind names the lines in it."""
         if not question:
             return None
         lines, kinds, exprs, values = [], [], [], []
+        if getattr(self.rollout.arm, 'write_convention', None) == 'think':   # --write-convention: first, and no value of its own
+            from tools.igc.tir4b import WRITE_CONVENTION_THINK
+            lines.append(WRITE_CONVENTION_THINK)
+            kinds.append('write convention')
         from tools.igc.question_read import read_exact
-        from tools.igc.mathexpr import spelled
-        got = read_exact(question) if self.rollout.arm.question_line else None
-        if got is not None and isinstance(got[1], Fraction):
-            self.fixed = (got[0], got[1])
-            expr, value = got[0], spelled(got[1])
+        got = fixed_line(question) if self.rollout.arm.question_line else None
+        if got is not None and self._two_ok('question line', *got):
+            exact = read_exact(question)
+            self.fixed = (got[0], exact[1]) if exact is not None else None   # --steer-close / --steer-box: the exact value
+            expr, value = got
             lines.append(f'{expr} = {value}\n')
             kinds.append('question line')
             exprs.append(expr)
@@ -124,7 +255,29 @@ class Planner:
     def _union(self, texts, kind, fixed):
         from tools.igc.token_trie import ValueDag
         dag = ValueDag.union([t for t in texts], self.pieces)
-        return Plan(texts[0], dag, kind, [], fixed[0], str(fixed[1]), 'raise') if dag is not None else None
+        return Plan(texts[0], dag, kind, [], fixed[0], str(fixed[1]), mode='raise') if dag is not None else None
+
+    @property
+    def steer_needed(self):
+        return bool(getattr(self.rollout.arm, 'steer_needed', False))
+
+    def on_dist(self, plan, top):
+        """S1: the plan for an ask, seen again with the model's top tokens at the step it acts on ([(id, p)], highest first, softmax
+        over the raw logits). Returns the plan to send, another plan, or None to steer nothing. Without --steer-needed: the plan
+        unchanged.
+
+        --steer-needed (S3, I8): record-only measurement. When the model's most probable token is already one the value plan allows first,
+        the plan is still applied unchanged (a forced token and the same token sampled by the model leave identical context, whereas at
+        T = 0.6 leaving step 0 free risks sampling a wrong digit whenever p < 1). Setting `free=True` tells the service to record
+        `needed: False` on the event while keeping `soft` untouched. Only value plans: a line software writes (the question line, a quote,
+        a fact) is no value the model was about to write; a boost (dag_bias) never binds anyway."""
+        if not self.steer_needed or plan is None or plan.dag is None or not top or plan.dag_bias:
+            return plan
+        if not any(k in plan.kind for k in VALUE_KINDS):
+            return plan
+        if top[0][0] in plan.dag.allowed(0):
+            return plan._replace(free=True)
+        return plan
 
     def pending(self):
         """A plan the driver handed the channel (a question quote), steered at the next request's first sample, or None."""
@@ -132,4 +285,148 @@ class Planner:
         if got is None:
             return None
         text, kind, expr, value = got
-        return self._plan(text, kind, set(), expr, value)
+        if kind == 'wrong path (silent)':
+            return self._ban_first(value, kind, expr)
+        if kind == 'fence bias':
+            return self._fence_bias(float(value), expr)
+        # --closed-equation: a value steered where a wrong number was cut back is a value like any `=` put: no digit glued onto it
+        ban = self._join_ban(value) if kind == 'closed equation' else set()
+        if kind == 'factor fact' and not self._two_ok('factor fact', value, None, how='equation'):
+            return None   # the closed equation and the tracker's fact are checked where they are found (stream_readers)
+        return self._plan(text, kind, ban, expr, value)
+
+    # ---- --wrong-path silent and --sandbox-open bias (the developer, 2026-11-26): a bias alone, one step ------------------------------
+    def _ban_first(self, value, kind, expr):
+        """C's `silent`: at the place the false value began, the tokens that can begin any spelling of it (with or without the space
+        before it) are lowered for one step (WRONG_BAN), so the model takes its own next choice there. A bias alone, no DAG."""
+        firsts = set()
+        for spelling in (value, ' ' + value):
+            dag = ValueDag.build(spelling, self.pieces)
+            if dag is not None:
+                firsts |= set(dag.allowed(0))
+        if not firsts:
+            return None
+        return Plan('', None, kind, (), expr, value, (), [{t: WRONG_BAN for t in sorted(firsts)}])
+
+    def _fence_bias(self, b, expr):
+        """A's `bias`: at the line start after a point where the Sandbox gate reads that a block would pay, the tokens that open a
+        code fence get +b for one step (b = ln(H / C), the gate's predicted hand tokens over the block's cost: sandbox_gate.SandboxOpen).
+        The model still decides."""
+        ids = sorted(t for t in getattr(self.rollout.ids, 'fence', ()) if self.pieces[t].lstrip(' \n').startswith('```'))
+        if not ids or not b > 0:
+            return None
+        return Plan('', None, 'fence bias', (), expr, f'{b:.3f}', (), [{t: b for t in ids}])
+
+    # ---- --repetend (I2) -------------------------------------------------------------------------------------------------------------
+    def _repetend(self, text, plan):
+        """`p/q =` with the `=` reader's value a cut decimal of p/q (`0.1666...`): the plan also spells the repeating notations of
+        p/q (repeating_decimal.notations), when the period is within the reader's bound. Every spelling is the value p/q; the model's
+        own tokens choose which. None: not this case, past the bound, a terminating value, or no DAG for the spellings."""
+        from tools.igc import repeating_decimal as rd
+        m = _CUT.fullmatch(plan.value or '')
+        if not m:
+            return None
+        tail = text.rstrip()[-400:]
+        q_at = _PQ_EQ.search(tail)
+        if not q_at or not rd._BEFORE_OK.search(tail[:q_at.start()]):
+            return None
+        p, q = rd._pq(q_at)
+        if q == 0:
+            return None
+        try:
+            noted = rd.notations(p, q)
+            x = Fraction(p, q)
+            agree = rd.continuation(p, q, m.group(3)).agrees
+        except (ValueError, ZeroDivisionError):
+            return None
+        if not noted or 'overline' not in noted or not agree:
+            return None   # past the bound, terminating, or today's value is not a cut of this expansion (then nothing is added)
+        if bool(m.group(1)) != (x < 0) or int(m.group(2)) != abs(x.numerator) // x.denominator:
+            return None
+        lead = plan.text[:len(plan.text) - len(plan.text.lstrip(' '))]
+        alts = [plan.text] + [lead + noted[k] for k in ('overline', 'parens', 'dot', 'dots')]
+        dag, kept = ValueDag.build_many(alts, self.pieces)
+        if dag is None or plan.text not in kept or len(kept) < 2:
+            return None
+        return plan._replace(dag=dag, alts=kept, kind=plan.kind + ' (repetend)')
+
+    # ---- --algorithm-track (S6) ------------------------------------------------------------------------------------------------------
+    def _tracker_value(self, text):
+        """The next number of a step of Euclid's algorithm or a long division the tracker recognised, at an operator inside that step:
+        `N = d \\times` (the quotient; `N = q \\times`: the divisor), `N = d \\times q +` (the remainder), `N / d = q rem` (the
+        remainder). The step is the one the tracker expects next, with N and the numbers already written equal to its own; otherwise,
+        under a hypothesis word or a `?`, or when two expected steps disagree, None. A soft plan: a number written there is the
+        tracker's, a word is the model's own."""
+        tracker = getattr(self.rollout, 'algo_tracker', None)
+        if tracker is None:
+            return None
+        line = text[text.rfind('\n') + 1:]
+        exp = [e for e in tracker.expect() if e.kind in ('euclid', 'long division')]
+        if not exp:
+            return None
+        got, how = None, ''
+        m = _PLUS_AT.search(line)
+        if m:
+            n, a, b = (int(x) for x in m.groups())
+            vals = {e.next['r'] for e in exp if e.next['N'] == n and sorted((a, b)) == sorted((e.next['d'], e.next['q']))}
+            got, how = vals, 'remainder'
+        else:
+            m = _TIMES_AT.search(line)
+            if m:
+                n, a = int(m.group(1)), int(m.group(2))
+                vals = set()
+                for e in exp:
+                    if e.next['N'] != n:
+                        continue
+                    if a == e.next['d']:
+                        vals.add(e.next['q'])
+                    elif a == e.next['q']:
+                        vals.add(e.next['d'])
+                got, how = vals, 'factor'
+            else:
+                m = _REM_AT.search(line)
+                if m:
+                    n, d, q = (int(x) for x in m.groups())
+                    got = {e.next['r'] for e in exp if (e.next['N'], e.next['d'], e.next['q']) == (n, d, q)}
+                    how = 'remainder'
+        if not got or len(got) != 1:
+            return None
+        from tools.igc.closed_equation import _HYPOTHESIS
+        if '?' in line or _HYPOTHESIS.search(line[:m.start(1)]):
+            return None
+        v = str(got.pop())
+        spellings = [v] if text[-1:].isspace() else [' ' + v, v]
+        dag, kept = ValueDag.build_many(spellings, self.pieces)
+        if dag is None:
+            return None
+        e = next(e for e in exp if e.next['N'] == int(m.group(1)))
+        if getattr(self.rollout.arm, 'two_evaluators', None):
+            nx = e.next   # the step's identity N = d q + r, 0 <= r < d, read again by the second evaluator
+            if not (0 <= nx['r'] < nx['d']) or not self._two_ok('tracker value', f"{nx['N']} = {nx['d']} * {nx['q']} + {nx['r']}",
+                                                                 v, how='equation'):
+                return None
+        return Plan(kept[0], dag, 'tracker value', sorted(self._join_ban(v)), f'{e.kind} {how}: {m.group(0).strip()}', v,
+                    tuple(sorted(dag.nodes_before(self.pieces))), alts=kept if len(kept) > 1 else ())
+
+
+# C's `silent` (the developer, 2026-11-26: "the false value's tokens lowered"): the protocol's bias is finite (third_party/llama.cpp
+# README, S4), so the lowering is -10^4 nats, which multiplies the token's probability by e^-10000 (0 in float32): the token is out
+# for that one step and the model takes its own next choice (as L18's nudge); a ban stated as a bias, no magnitude tuned.
+WRONG_BAN = -1e4
+VALUE_KINDS = ('inline value', 'long value', 'approx value', 'relation value', 'suppress wrong', 'closed equation', 'tracker value')
+_CUT = re.compile(r'(-)?(\d+)\.(\d+)\.\.\.')   # the `=` reader's cut decimal: `0.1666...`
+_PQ_EQ = re.compile(r'(?<![\d.^_])(?:(?P<s1>-|−)\s*)?(?:\\[dt]?frac\s*\{\s*(\d{1,3}(?:,\d{3})+(?!\d)|\d+)\s*\}\s*\{\s*'
+                    r'(\d{1,3}(?:,\d{3})+(?!\d)|\d+)\s*\}|(\d{1,3}(?:,\d{3})+(?!\d)|\d+)\s*(?:/|÷|\\div\b)\s*'
+                    r'(\d{1,3}(?:,\d{3})+(?!\d)|\d+))\s*=$')   # repeating_decimal's `p/q` (its _QUOT) as the whole text before `=`
+_MUL = r'(?:\\times|\\cdot|×|\*|·)'
+_AT = r'(?:^|(?<=[\s$:(\[]))'   # a step starts the line, or after a space, `$`, `:` or a bracket: not inside a longer expression
+_TIMES_AT = re.compile(_AT + r'(\d+)\s*=\s*(\d+)\s*' + _MUL + r'\s*$')
+_PLUS_AT = re.compile(_AT + r'(\d+)\s*=\s*(\d+)\s*' + _MUL + r'\s*(\d+)\s*\+\s*$')
+_REM_AT = re.compile(_AT + r'(\d+)\s*(?:\\div|÷|/)\s*(\d+)\s*=\s*(\d+)\s*(?:rem|remainder|R)\s*$')
+
+
+def tracker_triggers(pieces):
+    """--algorithm-track: the tokens after which the planner asks the tracker (an operator of a step, a remainder word): the 4B writes
+    `\\times` as ` \\` + `times`, `\\cdot` as ` \\` + `cdot`."""
+    return {t for t, p in enumerate(pieces) if p in ('times', 'cdot', '×', ' ×', '*', ' *', '+', ' +', ' rem', 'rem', ' remainder',
+                                                       'remainder', ' R')}

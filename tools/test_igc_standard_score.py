@@ -97,7 +97,7 @@ class Math(unittest.TestCase):
     def test_a_decimal_of_a_value_with_no_finite_decimal_is_wrong_with_a_form_note(self):
         """The developer (2026-11-14): a rounded or cut decimal of a gold that has no finite decimal scores wrong, with a note saying it
         was rounded (round 9 1395#0 boxed `-1.9886` for `-73388/36903`); the 2026-11-11 ruling that counted it right is withdrawn
-        (ERRATA MR-39). The integer part, `0`, or a decimal whose digits are wrong is a wrong value and gets no note."""
+        (ERRATA MR-51). The integer part, `0`, or a decimal whose digits are wrong is a wrong value and gets no note."""
         from tools.igc.standard_score import form_note, math_right
         gold = '-73388/36903'   # -1.98867300...
         for box in ('-1.9886', '-1.9887', '-1.98867', '-1.988673008', '-1.9886730...'):

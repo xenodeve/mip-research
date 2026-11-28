@@ -1,0 +1,9 @@
+reader wire parity (2026-11-25): the planner's and the stream detectors' output with the four new flags off, before and after the build
+(4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer; results/token-channel dev1, dev2, miss1, arms a and b; 144 answers; development rows; CPU)
+method: scripts/pc/plan_parity.py run on tools/ of cd598da (git archive) and on the build's (65dc186); a Rollout per answer from that run's
+own arm.json; Planner.at_start, Planner.on_trigger at every `=` / `\approx` token of the thinking in order (the echo guard carried), each
+plan's text, kind, after_ban, soft nodes, DAG (hash) and alts, and on_dist with the plan's own first token as the model's top token; a
+Stream of the arm's loop detectors fed every answer (software's spans as context), each finding. Tokenizer: the Qwen3.5 vocabulary read
+from a GGUF header (scripts/pc/gguf_tok.py; decodes the 144 stored answers to their records' text exactly).
+triggers asked: 51,871 (plans 25,265; on_dist returned the plan unchanged 25,265 of 25,265); stream findings 159
+before vs after: 52,175 lines, byte-identical

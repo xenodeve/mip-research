@@ -189,7 +189,7 @@ def main():
             print(f"  {len(rows_b)} answers: before {sum(r[2] for r in rows_b):,} | in runs {sum(r[3] for r in rows_b):,} | "
                   f"after {sum(r[4] for r in rows_b):,} | total {sum(r[0] for r in rows_b):,}")
             # out_ids hold only the text that stayed: what an answer rewind or the answer close cut out was generated too, and it is
-            # the looping text they removed, so it counts as run (ERRATA MR-41, 2026-11-20)
+            # the looping text they removed, so it counts as run (ERRATA MR-53, 2026-11-20)
             cut = sum(e.get('cut_tokens') or 0 for _, k, *_ in rows_b for e in idx_all[k]['events'] if e['kind'] in ('answer rewind', 'answer close'))
             runs, total = sum(r[3] for r in rows_b), sum(r[0] for r in rows_b)
             print(f'  with the cut text counted as run: in runs {runs + cut:,} of {total + cut:,} ({(runs + cut) / max(1, total + cut):.1%}; '

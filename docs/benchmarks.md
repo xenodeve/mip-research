@@ -14,7 +14,7 @@ Colab A100). A result is only comparable with another one from the same model, m
 | Mechanism | What it does (one line) | Runs on | In best config? | Best measured result | Status |
 |---|---|---|---|---|---|
 | `tir4b run` (vLLM) | Runs Qwen3.5-4B with every MIP rule in Python, stopping the request at each `=` to put the value | tir4b (vLLM) | yes, it is the best config's runner | Loop rows 24 x 2: 37/48 with the closers, against 24/48 for the plain model [^loop48] | in best config |
-| `tir4b --server` (llama-server) | The same rules over llama-server's `/completion`, for the 5060 Ti on Windows | tir4b (llama-server) | no | DeepMind 160 arithmetic mode: 156/160 against 118 | built, measured, kept as option |
+| `tir4b --server` (llama-server) | The same rules over llama-server's `/completion`, for the 5060 Ti on Windows | tir4b (llama-server) | no | DeepMind 160 arithmetic mode: 157/160 against 120 (ERRATA MR-42) | built, measured, kept as option |
 | `external_bench` + `external_score` | Gyro-M through the engine's direct protocol, fixed first-N cases, one scorer for every arm | Strata engine (xeno/mip-sandbox, not in main) | no (engine side) | GSM-Hard 200: 177 vs 178 right at 571 vs 731 tokens | engine only |
 | `sim_replay --recorded` + `sim_gate` / `gate_read` | Replays stored answers through tir4b's state machine with a mechanism added; the gate before any A100 round | offline tool | gate for every best-config part | cover-cap: 0 acts on 1,078 right answers, 12/13 long loops stopped | in best config |
 | `answer_check` (API reader) | A second reader beside the rule; every disagreement is read by hand | offline tool (this PC only) | used on every arm | Agreed with the rule on 48/48 answers of round 7 | in best config |
@@ -65,7 +65,7 @@ Only the latest state of each line of work. Arms are compared within one round o
 
 | Set | n | Arms | Result | Source |
 |---|---|---|---|---|
-| DeepMind arithmetic (Qwenputer's 160 rows: add_or_sub_big, div_big, mul_big, mul_div_multiple_longer, 40 each, seed 0) | 160, greedy, no thinking, 4,096 cap, system "Do every arithmetic step exactly." | base / arithmetic mode (pc9: `--whole-hint --whole-plain --hand-off --question-value` with the fraction close) / ablation: whole step only, no hand-off or question value | right 118 / **156** / 138; tokens vs base 1.00 / **0.05** / 0.11 [^dm160] | Strata-xeno#298, "pc9: 156/160"; mip-research#12, "PC run: whole-plain vs base" |
+| DeepMind arithmetic (Qwenputer's 160 rows: add_or_sub_big, div_big, mul_big, mul_div_multiple_longer, 40 each, seed 0) | 160, greedy, no thinking, 4,096 cap, system "Do every arithmetic step exactly." | base / arithmetic mode (pc9: `--whole-hint --whole-plain --hand-off --question-value` with the fraction close) / ablation: whole step only, no hand-off or question value | right 120 / **157** / 138 (base and pc9 by the exact scorer, ERRATA MR-42; 118 / 156 by the run's rule); tokens vs base 1.00 / **0.05** / 0.11 [^dm160] | Strata-xeno#298, "pc9: 156/160"; mip-research#12, "PC run: whole-plain vs base" |
 | Same 160, question reader offline | 160 | `question_read.py` | 160/160 equal to gold's exact value | Strata-xeno#298, "Catch point 1" |
 
 
@@ -124,7 +124,7 @@ little idle time to fill. Untested: one answer at a time, or a run that stops le
 
 | Set | n | Arms | Result | Source |
 |---|---|---|---|---|
-| frozen9 (8 DeepMind modules x 10 + MATH-500 level 5 x 40, seed 2, excluding the 204 ids seen before), round 9 | 240 pairs | General Style + closers (`--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close --answer-close --early-cycle --shape-cap 1024 --cover-cap 32768`) vs control | rule **215 vs 161**, API reader **216 vs 161**; General alone right 59, control alone 5 (sign test p = 9e-13); 3 of General's boxed a rounded decimal of a gold with no finite decimal, scored wrong with a note (MR-39) (`-1.9886`, `-1.9887` for `-73388/36903`; `0.00456226` for `5647/1237763`); the 8 moved pairs (a3, 4070) 8 vs 4; first count on 232 pairs by the older rule 204 vs 157 (half A 97 vs 78 of 112, half B 107 vs 79 of 120); when control was cut by the loop check, General right 51 of 68; tokens 3.45 M vs 3.42 M [^r9b] | mip-research#19, round 9 on the PC layer |
+| frozen9 (8 DeepMind modules x 10 + MATH-500 level 5 x 40, seed 2, excluding the 204 ids seen before), round 9 | 240 pairs | General Style + closers (`--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close --answer-close --early-cycle --shape-cap 1024 --cover-cap 32768`) vs control | rule **215 vs 161**, API reader **216 vs 161**; General alone right 59, control alone 5 (sign test p = 9e-13); 3 of General's boxed a rounded decimal of a gold with no finite decimal, scored wrong with a note (MR-51) (`-1.9886`, `-1.9887` for `-73388/36903`; `0.00456226` for `5647/1237763`); the 8 moved pairs (a3, 4070) 8 vs 4; first count on 232 pairs by the older rule 204 vs 157 (half A 97 vs 78 of 112, half B 107 vs 79 of 120); when control was cut by the loop check, General right 51 of 68; tokens 3.45 M vs 3.42 M [^r9b] | mip-research#19, round 9 on the PC layer |
 
 ### Flash-Next IQ2_XS · Strata-xeno · this PC: Qwen3.8-Flash-Next (Gyro-M), Strata engine, this PC (D2x: RTX 5060 Ti + RTX 4070 SUPER + CPU pool), thinking on
 
@@ -166,7 +166,7 @@ The decoding of each run is as its source states; the 49-question rotation's sou
 | H3, the frozen fresh set (Qwen3-235B-A22B OpenThoughts4 math 303, Gemini thinking s1K-1.1 ~1,000, DeepSeek-R1 s1K-1.1 non-math 123, DeepSeek-R1 OpenThoughts science 100) | 1,526 traces | General Style replayed, code 1d573ae3, measured once | `=` caught 94.4 % (30,194 / 31,996); false puts 0 of 41,176; model's next value = the put 31,621 / 32,812 | mip-research#19, "H3, the frozen fresh set" |
 | Stored A100 traces (4B bf16 · vLLM · A100), 16 arms | 1,078 right answers | `--cover-cap 32768` replay gate | 0 acts on right answers; 12 of 13 answers past 150k stopped at 40k-114k; `vllm_refused` 0 | mip-research#19, "`--cover-cap`" |
 | Stored traces (4B bf16 · vLLM · A100), 10 arms with no closer | 915 right, 243 cut | V7 early cycle replay | 0 fires on right answers; 212 / 243 loops caught earlier, 624k tokens earlier | mip-research#19, "Loop round" §6 |
-| 46 control traces of the 4B (4B bf16 · vLLM · A100, 1.16 M tokens), read by both models (4B bf16 · HF transformers, Qwen3.6-35B-A3B) | 3,176 computation onsets | detectors, 2 tokens ahead, alarms at 1 % of positions | residual probe 89 % (4B) / 87 % (Qwen3.6-35B-A3B); Qwen3.6 MoE router 83 %; text alone 53 % | Strata-xeno#298, "Detection coverage, 46 traces" |
+| 46 control traces of the 4B (4B bf16 · vLLM · A100, 1.16 M tokens), read by both models (4B bf16 · HF transformers, Qwen3.6-35B-A3B) | 3,176 computation onsets | detectors, 2 tokens ahead, alarms at 1 % of positions | Qwen3.6 MoE router 83 %; text alone 53 % (hidden-state probes dropped 2026-11-25; their last numbers: residual probe 89 % (4B) / 87 % (Qwen3.6-35B-A3B), kept in the note in [detect](detect.md)) | Strata-xeno#298, "Detection coverage, 46 traces" |
 
 ## Sets
 
@@ -198,7 +198,7 @@ model with thinking on, on plain prompts, and are a different protocol. GPQA and
 No MIP benchmark has run on either yet. What is measured:
 - Qwen3.6 on `xeno/q36-nvfp4`, this PC, one session: strata-q36 (5060 + RAM, chunk 2048) prompt 454 / 553 tok/s at 2K / 8K and decode 86.4 /
   55.1, against llama.cpp on both cards with MTP 2 at 2,954-2,986 / 3,445-3,470 and 167-169 / 141-144. With the opt-in prompt expert split
-  `STRATA_Q36_PREFILL_SPLIT=1` the issue reports an 8K prompt at 1,627 tok/s against 552 without it, decode unchanged (another session). Its router and residual probe are in the detection table above.
+  `STRATA_Q36_PREFILL_SPLIT=1` the issue reports an 8K prompt at 1,627 tok/s against 552 without it, decode unchanged (another session). Its router is in the detection table above.
 - Qwen3.5-4B on Strata (`qwen35dense`, Q8_0, stage 3 46209ef5), 5060 Ti alone, high priority, 6 runs per arm: prompt 2,283.6-2,320.6 tok/s at
   2K and 3,388.4-3,405.3 at 8K; decode 82.4-82.5 tok/s after a short prompt. HF gate on a Colab L4: top-1 0.90 / 0.98 / 1.00 and greedy
   48/48 on short code / math / Thai prompts [^port4b].

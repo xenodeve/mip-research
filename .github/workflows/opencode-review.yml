@@ -1,0 +1,145 @@
+# OpenCode pull-request review: a gate every pull request into main passes before it is merged.
+# The rule and what "passed" means: AGENTS.md "A merge into main waits for the OpenCode review" and docs/review-gate.md.
+#
+# Action: dceoy/opencode-action v1.1.0, a third-party wrapper around OpenCode (not the OpenCode team's own
+# anomalyco/opencode/github), pinned by commit SHA (tag v1.1.0 -> cda16d4, checked 2026-11-28).
+#
+# Why this mode (developer, 2026-11-28: the review shows as the OpenCode App's, and the reviewer can use skills):
+# - runtime v1 runs `opencode github run`, OpenCode's own GitHub integration: it exchanges the job's OIDC token for an
+#   OpenCode GitHub App token and comments on the pull request as that App (the App must be installed on the repo).
+# - review-only mode is not used: it disables project config and external skill discovery and allows only its own
+#   pr-review skill. The v2 runtime outside review-only posts nothing on a pull_request event.
+# - agent `reviewer`, defined below in OPENCODE_CONFIG_CONTENT: no file edits (so the review cannot commit to the pull
+#   request), shell limited to read-only git commands, no web, no subagents, skills allowed.
+# - xenodeve/xeno-skills is installed into the runner's ~/.config/opencode/skills (OpenCode's global skill path) at a
+#   pinned commit before the run. Outside the checkout on purpose: `opencode github run` commits what changed in the
+#   working tree, and skill files there would show as changes.
+# - The review skills `code-review`, `scrutinize` and `simplify` (developer, 2026-11-28) come from this repository,
+#   .github/opencode/skills/ (outside OpenCode's project skill paths, so a local OpenCode does not load them), copied to the
+#   same global path. Claude Code's own /code-review and /simplify ship inside Claude Code with no file to copy:
+#   code-review is adapted from Anthropic's Apache-2.0 plugin (third_party/claude-plugins-code-review/), simplify is written
+#   for this review, scrutinize is the developer's own skill.
+#
+# The check this workflow reports is the job key, `opencode-review` (xeno-skills t4 ci-cd-layer: no job-level name,
+# no paths filter, so the context is stable and always reports).
+name: OpenCode review
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions: {}
+
+concurrency:
+  group: opencode-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  opencode-review:
+    # A draft cannot be merged; the review runs when it is marked ready.
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      # The App token from the OIDC exchange posts the comment; the job token only reads.
+      id-token: write
+      contents: read
+      pull-requests: read
+      issues: read
+    steps:
+      # A pull request from a fork gets no secrets, and an untrusted author could spend the model quota.
+      # Fail (never skip: a skipped required check counts as passed) so a maintainer reviews it by hand.
+      - name: Require a same-repository pull request by a trusted author
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+          ASSOCIATION: ${{ github.event.pull_request.author_association }}
+          AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
+        run: |
+          if [ "$HEAD_REPO" != "$BASE_REPO" ]; then
+            echo "::error::Pull request from a fork ($HEAD_REPO): the OpenCode review does not run; a maintainer reviews it."
+            exit 1
+          fi
+          case "$ASSOCIATION" in
+            OWNER|MEMBER|COLLABORATOR) ;;
+            *) echo "::error::Author association $ASSOCIATION is not trusted for the OpenCode review."; exit 1 ;;
+          esac
+          if [ "$AUTHOR_TYPE" = "Bot" ]; then
+            echo "::error::Pull requests opened by a bot are reviewed by a maintainer."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # The checkout is the merge of the pull request into its base; depth 2 brings the base as HEAD^1 for `git diff`.
+          fetch-depth: 2
+          persist-credentials: false
+
+      # xeno-skills at a pinned commit (main on 2026-11-28). Every skill outside skills/vendor/ (the vendored web-design
+      # and 3D libraries) is copied one level deep, the layout OpenCode requires: skills/<name>/SKILL.md.
+      - name: Install xeno-skills for OpenCode
+        env:
+          XENO_SKILLS_SHA: 0d105b3017b5e3d4c315547295ea32144028f6a1
+        run: |
+          src="$(mktemp -d)"
+          dest="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills"
+          curl -fsSL "https://codeload.github.com/xenodeve/xeno-skills/tar.gz/${XENO_SKILLS_SHA}" | tar -xz -C "$src" --strip-components=1
+          mkdir -p "$dest"
+          find "$src/skills" -name SKILL.md -not -path "$src/skills/vendor/*" | while read -r f; do
+            d="$(dirname "$f")"
+            cp -r "$d" "$dest/$(basename "$d")"
+          done
+          for d in .github/opencode/skills/*/; do
+            n="$(basename "$d")"
+            if [ -e "$dest/$n" ]; then echo "::error::skill $n exists twice"; exit 1; fi
+            cp -r "$d" "$dest/$n"
+          done
+          ls "$dest"
+          for n in karpathy-guidelines code-review scrutinize simplify; do test -f "$dest/$n/SKILL.md"; done
+          git diff --stat HEAD^1 HEAD | tail -1
+          test -z "$(git status --porcelain)"
+
+      - name: Run the OpenCode review
+        uses: dceoy/opencode-action@cda16d479232f0998a3046425dc43747f1c4c66e  # v1.1.0
+        env:
+          # Empty unless the developer sets the secret; the free model below needs no key.
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          # The reviewer agent; the action merges this config and makes `reviewer` the default agent.
+          # $HOME is left for OpenCode to expand, as the action's own review config does.
+          OPENCODE_CONFIG_CONTENT: >-
+            {"agent": {"reviewer": {"mode": "primary",
+              "description": "Read-only pull-request review with skills",
+              "permission": {"edit": "deny", "webfetch": "deny", "websearch": "deny", "task": "deny", "skill": "allow",
+                "bash": {"*": "deny", "git diff*": "allow", "git log*": "allow", "git show*": "allow",
+                         "git status*": "allow", "git ls-files*": "allow", "git grep*": "allow"},
+                "external_directory": {"*": "deny", "$HOME/.config/opencode/skills/**": "allow"}}}}}
+        with:
+          # Free on OpenCode Zen for a limited time; "Its provider follows a zero-retention policy and does not use your
+          # data for model training" (opencode.ai/docs/zen, read 2026-11-28).
+          model: opencode/deepseek-v4.1-flash-free
+          runtime: v1
+          agent: reviewer
+          use-github-token: 'false'
+          timeout-minutes: '40'
+          prompt: |
+            Review this pull request. Do not edit, commit or push anything, and do not open issues anywhere.
+            The change is `git diff HEAD^1 HEAD` (the checkout is the merge into the base branch).
+            Load these skills with the skill tool and run each on the change, in this order, keeping their findings apart:
+            code-review (high-signal bugs and breaks of the written rules), scrutinize (intent, a simpler alternative, an
+            end-to-end trace), simplify (reuse, simpler forms, wasted work, altitude; report only). Apply karpathy-guidelines
+            and t4-dev-workflow as further lenses, and any other installed skill that fits the change.
+            This repository's AGENTS.md is the rulebook; check the change against it, and also:
+            1. Intent: say in one sentence what the change is for. Is there a smaller change, or something already in the
+               repository, that does the same? Name it.
+            2. Trace each claimed behaviour through the real code path, not only the changed lines; report what breaks it.
+            3. Surgical changes: flag every changed line or file that does not trace to the stated goal, including files a
+               tool wrote (bytecode, caches, outputs) and unrelated clean-ups.
+            4. Simplicity: flag speculative code, options nobody asked for, and abstractions with one use.
+            5. Verification: is each claim tested by a check that would fail if the claim were false?
+            6. This repository's own rules: a number or threshold in a detector or reader without its source beside it;
+               a result without its build label; answer text, keys or .env content in a committed file; AGENTS.md and
+               CLAUDE.md changed apart; a doc that disagrees with the code it describes.
+            Report only findings you verified against the repository's content, each with its file and line, under one
+            heading per skill, most severe first, and end with one line: the skills you loaded.

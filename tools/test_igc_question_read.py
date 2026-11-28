@@ -18,7 +18,9 @@ class Read(unittest.TestCase):
         self.assertEqual(value('Subtract 3 from 7'), 4)
         self.assertEqual(value('What is 7 take away -3?'), 10)
         self.assertEqual(value('What is the distance between 20412938679033416 and -0.4?'), Fraction('20412938679033416.4'))  # 6634
-        self.assertEqual(value('What is the difference between 1508489756117 and -29.392?'), Fraction('1508489756146.392'))
+        # `the difference between a and b` has two readings (a - b, DeepMind's; |a - b|, the common one): not read (the review of
+        # 2026-11-26, R4; this line held a - b before)
+        self.assertIsNone(value('What is the difference between 1508489756117 and -29.392?'))
         self.assertEqual(value('Product of -3388.02 and 32790'), Fraction('-111093175.8'))
         self.assertEqual(value('Divide 10 by -4'), Fraction(-5, 2))
         self.assertEqual(value('Sum 55839343876742 and -8.'), 55839343876734)

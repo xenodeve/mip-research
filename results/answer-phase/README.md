@@ -3,7 +3,7 @@
 4B NVFP4 W4A8 · llama.cpp · PC layer, stored records only (no model run). Script: `scripts/pc/answer_phase.py`; output:
 `answer-phase.txt`. Rule score by today's scorer (the API reader has refused every call since 2026-11-14); a record scored
 differently on its own day is listed in the output. Answer tokens include the text `--answer-rewind` and `--answer-close` cut out
-(`cut_tokens`), which the records' `tokens` leave out (ERRATA MR-41).
+(`cut_tokens`), which the records' `tokens` leave out (ERRATA MR-53).
 
 **What it answers.** Every early close so far (`--question-close` BC, the candidate steering CS, `--search-bound` sb) moved the work
 into the final answer. Here, for every answer: how the thinking closed (the model's own `</think>`, or software's loop close /
@@ -62,7 +62,7 @@ question close), what the final answer then cost, and how it ended (own stop, re
 
 4B NVFP4 W4A8 · llama.cpp · PC layer วัดจาก records ที่เก็บไว้ ไม่ได้รัน model ใหม่ script `scripts/pc/answer_phase.py` ผลอยู่ใน
 `answer-phase.txt` คะแนนเป็นของกฎตรวจ (ตัวตรวจปัจจุบัน) เพราะ API reader ยังตอบ 403 อยู่ จำนวน token ของคำตอบนับรวมข้อความที่
-`--answer-rewind` กับ `--answer-close` ตัดออกไปด้วย ซึ่ง `tokens` ใน records ไม่ได้นับ (ERRATA MR-41)
+`--answer-rewind` กับ `--answer-close` ตัดออกไปด้วย ซึ่ง `tokens` ใน records ไม่ได้นับ (ERRATA MR-53)
 
 **ผล**
 - ถ้า model ปิด thinking เอง คำตอบสั้น (median 648-843 token) และเกือบทั้งหมดถูก: รอบ 9 General ถูก 161 จาก 166, control 157 จาก 159

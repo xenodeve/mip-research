@@ -19,7 +19,7 @@ def result_of(output):
         return 'mismatch' if re.search(r'MISMATCH: expected .*, got (?!None$)', output, re.M) else 'stub'
     if output.startswith('match:'):
         return 'match'
-    if output.startswith('[it ran and printed nothing'):
+    if output.startswith(('[it ran and printed nothing', '[the run printed nothing')):   # the runner's text before / since 2026-11-26
         return 'nothing'
     if output.startswith('[too long'):
         return 'too long'

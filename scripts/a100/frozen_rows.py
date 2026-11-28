@@ -59,8 +59,9 @@ def main():
     ap.add_argument('--per-module', type=int, default=10)
     ap.add_argument('--math', type=int, default=40)
     ap.add_argument('--out', required=True)
-    ap.add_argument('--single-number', action='store_true',
-                    help='rounds 1-9 only: the numeric modules ask for `a single number` (the cause of P1); frozen10 onward every row has the neutral line')
+    ap.add_argument('--old-suffix', action='store_true',
+                    help="rounds 1-9's 'single number' line on numeric DeepMind rows; from frozen10 every row gets SUFFIX_ANY "
+                         '(docs/benchmarks.md, the DeepMind rows\' prompt line)')
     a = ap.parse_args()
     seen = seen_ids(a.seen)
     print('seen ids', len(seen), dict(Counter(i.rsplit('-', 1)[0] for i in seen)))
@@ -81,7 +82,7 @@ def main():
         pool = [i for i in range(len(pairs)) if i not in used]
         for i in sorted(random.Random(a.seed).sample(pool, a.per_module)):
             rows.append(dict(id=f'{name}-{i}', suite='arith', group=name,
-                             question=pairs[i][0] + (SUFFIX if a.single_number and name in NUMERIC else SUFFIX_ANY),
+                             question=pairs[i][0] + (SUFFIX if a.old_suffix and name in NUMERIC else SUFFIX_ANY),
                              answer=pairs[i][1]))
 
     m5 = [json.loads(line) for line in open(a.math500, encoding='utf-8')]

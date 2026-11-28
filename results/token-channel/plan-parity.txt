@@ -1,0 +1,7 @@
+plan parity (2026-11-25): the existing flags' behaviour before (tools/ at 8225dc0) and after the stream-detector build (b19aca4)
+(4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer; results/token-channel dev1, dev2, miss1, arms a and b; 144 answers; development rows; CPU)
+method: the same script run on HEAD's tools/ (git archive) and on the build's: a Rollout with round 10 CH's put and loop flags per answer,
+the Planner asked at every `=` / `\approx` token of the thinking in order (the echo guard carried), and Rollout.looping_now at every
+1,024th token; each plan's text, kind, after_ban and soft nodes, and each loop check's result, written one line each.
+triggers asked: 51,871 (plans 26,340); loop checks: 2,026 (a loop found 41)
+before vs after: 53,897 lines, byte-identical

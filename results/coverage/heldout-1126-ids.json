@@ -1,0 +1,526 @@
+{
+ "seed": 11262026,
+ "population": 266,
+ "excluded": {
+  "census": 100,
+  "stored": 5,
+  "level5": "all"
+ },
+ "sample": [
+  {
+   "id": "stdmath-96594166",
+   "subject": "Algebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-2bb95410",
+   "subject": "Algebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-22b1b3e3",
+   "subject": "Algebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-5acc6365",
+   "subject": "Algebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-fc0b0712",
+   "subject": "Algebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-de4a1c58",
+   "subject": "Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-24079eb2",
+   "subject": "Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-a0be6631",
+   "subject": "Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-de0c58f0",
+   "subject": "Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-47ce3230",
+   "subject": "Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-d9f531b9",
+   "subject": "Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-150eaf9a",
+   "subject": "Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-ebe9c511",
+   "subject": "Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-98ba12c7",
+   "subject": "Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-8e94732c",
+   "subject": "Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-9546fca3",
+   "subject": "Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-d41930bf",
+   "subject": "Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-fecc51e4",
+   "subject": "Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-20299b97",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-d7d47865",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-2e9a888b",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-b4c65e92",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-f5c172c8",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-a54ef7e3",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-b787f6e0",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-5031411c",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-24416ee0",
+   "subject": "Counting & Probability",
+   "level": 2
+  },
+  {
+   "id": "stdmath-176154b4",
+   "subject": "Counting & Probability",
+   "level": 2
+  },
+  {
+   "id": "stdmath-3808c227",
+   "subject": "Counting & Probability",
+   "level": 3
+  },
+  {
+   "id": "stdmath-3cbf37a6",
+   "subject": "Counting & Probability",
+   "level": 4
+  },
+  {
+   "id": "stdmath-f25c15fb",
+   "subject": "Counting & Probability",
+   "level": 4
+  },
+  {
+   "id": "stdmath-9b85603b",
+   "subject": "Counting & Probability",
+   "level": 4
+  },
+  {
+   "id": "stdmath-756bd921",
+   "subject": "Geometry",
+   "level": 1
+  },
+  {
+   "id": "stdmath-9fb72618",
+   "subject": "Geometry",
+   "level": 2
+  },
+  {
+   "id": "stdmath-e6c63226",
+   "subject": "Geometry",
+   "level": 2
+  },
+  {
+   "id": "stdmath-18d8d614",
+   "subject": "Geometry",
+   "level": 3
+  },
+  {
+   "id": "stdmath-fee7f83b",
+   "subject": "Geometry",
+   "level": 3
+  },
+  {
+   "id": "stdmath-ef342bf2",
+   "subject": "Geometry",
+   "level": 4
+  },
+  {
+   "id": "stdmath-daead83d",
+   "subject": "Geometry",
+   "level": 4
+  },
+  {
+   "id": "stdmath-ede1df68",
+   "subject": "Geometry",
+   "level": 4
+  },
+  {
+   "id": "stdmath-79b7b095",
+   "subject": "Intermediate Algebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-4e655a0d",
+   "subject": "Intermediate Algebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-b4c12113",
+   "subject": "Intermediate Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-bdd65b73",
+   "subject": "Intermediate Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-7fc009d3",
+   "subject": "Intermediate Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-0790911e",
+   "subject": "Intermediate Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-d3610a7a",
+   "subject": "Intermediate Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-594ea12e",
+   "subject": "Intermediate Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-0fe3ffbb",
+   "subject": "Intermediate Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-0c31b4a5",
+   "subject": "Intermediate Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-015c3ca8",
+   "subject": "Intermediate Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-234b3190",
+   "subject": "Intermediate Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-5a3d7305",
+   "subject": "Intermediate Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-0cdb7de4",
+   "subject": "Intermediate Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-897484ab",
+   "subject": "Intermediate Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-2b8fd0ef",
+   "subject": "Intermediate Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-ded0ffd3",
+   "subject": "Number Theory",
+   "level": 1
+  },
+  {
+   "id": "stdmath-ae0a8ba5",
+   "subject": "Number Theory",
+   "level": 1
+  },
+  {
+   "id": "stdmath-a56e179f",
+   "subject": "Number Theory",
+   "level": 2
+  },
+  {
+   "id": "stdmath-f23b3054",
+   "subject": "Number Theory",
+   "level": 2
+  },
+  {
+   "id": "stdmath-dbb13812",
+   "subject": "Number Theory",
+   "level": 2
+  },
+  {
+   "id": "stdmath-b5dc33c4",
+   "subject": "Number Theory",
+   "level": 3
+  },
+  {
+   "id": "stdmath-e8bbc51e",
+   "subject": "Number Theory",
+   "level": 3
+  },
+  {
+   "id": "stdmath-ab7e10c4",
+   "subject": "Number Theory",
+   "level": 3
+  },
+  {
+   "id": "stdmath-116237df",
+   "subject": "Number Theory",
+   "level": 3
+  },
+  {
+   "id": "stdmath-32c3cda4",
+   "subject": "Number Theory",
+   "level": 3
+  },
+  {
+   "id": "stdmath-498bac6c",
+   "subject": "Number Theory",
+   "level": 4
+  },
+  {
+   "id": "stdmath-86dafa42",
+   "subject": "Number Theory",
+   "level": 4
+  },
+  {
+   "id": "stdmath-59321691",
+   "subject": "Number Theory",
+   "level": 4
+  },
+  {
+   "id": "stdmath-5d688c1d",
+   "subject": "Number Theory",
+   "level": 4
+  },
+  {
+   "id": "stdmath-7402b093",
+   "subject": "Number Theory",
+   "level": 4
+  },
+  {
+   "id": "stdmath-308aa700",
+   "subject": "Prealgebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-ecdad8d7",
+   "subject": "Prealgebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-8e0aeeb8",
+   "subject": "Prealgebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-c4f4fd84",
+   "subject": "Prealgebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-ba83e92e",
+   "subject": "Prealgebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-d3e99085",
+   "subject": "Prealgebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-4524aaec",
+   "subject": "Prealgebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-5138a0ae",
+   "subject": "Prealgebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-24cffc73",
+   "subject": "Prealgebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-cf868a55",
+   "subject": "Prealgebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-da107649",
+   "subject": "Prealgebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-bec5ba8f",
+   "subject": "Prealgebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-80883c8d",
+   "subject": "Prealgebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-d871815d",
+   "subject": "Prealgebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-b85cd3a0",
+   "subject": "Prealgebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-0c7d885a",
+   "subject": "Prealgebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-c3a88f8b",
+   "subject": "Prealgebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-3d1f09ed",
+   "subject": "Prealgebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-749e32e3",
+   "subject": "Precalculus",
+   "level": 1
+  },
+  {
+   "id": "stdmath-5a3764c5",
+   "subject": "Precalculus",
+   "level": 2
+  },
+  {
+   "id": "stdmath-5ad83e64",
+   "subject": "Precalculus",
+   "level": 2
+  },
+  {
+   "id": "stdmath-13bb5d32",
+   "subject": "Precalculus",
+   "level": 2
+  },
+  {
+   "id": "stdmath-50a60fb1",
+   "subject": "Precalculus",
+   "level": 3
+  },
+  {
+   "id": "stdmath-dea1a5b0",
+   "subject": "Precalculus",
+   "level": 3
+  },
+  {
+   "id": "stdmath-9ba7f121",
+   "subject": "Precalculus",
+   "level": 3
+  },
+  {
+   "id": "stdmath-44d5098d",
+   "subject": "Precalculus",
+   "level": 3
+  },
+  {
+   "id": "stdmath-e6551a13",
+   "subject": "Precalculus",
+   "level": 4
+  },
+  {
+   "id": "stdmath-659b49f5",
+   "subject": "Precalculus",
+   "level": 4
+  },
+  {
+   "id": "stdmath-d3823d13",
+   "subject": "Precalculus",
+   "level": 4
+  }
+ ],
+ "by_subject": {
+  "Algebra": 26,
+  "Counting & Probability": 6,
+  "Geometry": 8,
+  "Intermediate Algebra": 16,
+  "Number Theory": 15,
+  "Prealgebra": 18,
+  "Precalculus": 11
+ },
+ "by_level": {
+  "1": 13,
+  "2": 24,
+  "3": 29,
+  "4": 34
+ }
+}

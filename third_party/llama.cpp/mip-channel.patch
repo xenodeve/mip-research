@@ -36,21 +36,36 @@ index d8a16897b..ac7110389 100644
      int32_t n_prev             = 64;     // number of previous tokens to remember
 diff --git a/common/mip-channel.cpp b/common/mip-channel.cpp
 new file mode 100644
-index 000000000..64f0f8250
+index 000000000..d28d40be3
 --- /dev/null
 +++ b/common/mip-channel.cpp
-@@ -0,0 +1,533 @@
+@@ -0,0 +1,1020 @@
 +// MIP token channel shim: see mip-channel.h. One loopback connection per server process, one JSON object a line.
 +//   service -> shim: {"t":"hello","triggers":[ids],"think_close":id,"answer":bool}
 +//                    {"t":"plan","slot":k,"seq":n,"dag":{"edges":[[[tok,node],..],..],"end":e}|null,"after_ban":[ids],"mode":"force"|"raise","cand":[top_k,top_p]}
-+//   shim -> service: {"t":"open","mip_id":s,"slot":k,"prompt":[ids]}   {"t":"tok","slot":k,"id":tok}   {"t":"ask","slot":k,"seq":n}
++//   shim -> service: {"t":"open","mip_id":s,"slot":k,"n_prompt":n}   {"t":"tok","slot":k,"id":tok}   {"t":"ask","slot":k,"seq":n}
 +//                    {"t":"did","slot":k,"seq":n,"node":i,"kind":"raise"|"force"|"declined"}
 +// A plan is applied by the shim alone. At each sample the shim finds the model's candidates: the tokens the request's sampler could pick
 +// (top-k by logit, then top-p on their softmax, as llama.cpp's chain does before the temperature). Two kinds of steering (the developer,
 +// 2026-11-15): when a token on an edge out of the current node is a candidate, only those candidates keep their logits ("raise": the model
 +// chooses among its own candidates that spell the value); when none is, a "force" plan keeps every edge token (inserted and forced) and a
 +// "raise" plan is dropped (declined). Each step is reported. At the end the after_ban ids are banned for one sample. "answer": the plans go
-+// on after `</think>` (values in the final answer too).
++// on after `</think>` (values in the final answer too). A soft node or a dag_bias plan (below) is applied as it says, with no `did`.
++// Added 2026-11-25 (mip-research third_party/llama.cpp/README.md, "Protocol"):
++//   open carries "probs":k (MIP_CHANNEL_PROBS, default 8; 0 = off) and "caps":["bias","dag_bias"]. With k > 0, at the sample a plan is
++//   awaited for, the shim first sends {"t":"dist","slot":k,"seq":n,"top":[[id,p],..]} (softmax over the logits it sees, before any
++//   plan), then waits. A plan may carry "bias":[[[id,b],..] per step] (added to the logits from the plan's first sample on) and
++//   "dag_bias":b (> 0: the DAG's allowed tokens get +b and nothing is banned). "back" is not applied: a sampler cannot roll a slot back.
++// The engine's signals (2026-11-25; record only, nothing here acts on them): MIP_CHANNEL_SIGNALS, a comma list, empty by default (then
++// the wire is byte for byte the one above). open then carries "sig":[..] and, per signal:
++//   tokprob  every tok line also carries "p" (the token's probability, softmax over the raw logits at the head of the chain), "h" (the
++//            entropy of that softmax, nats), "top":[[id,p],..] (the MIP_CHANNEL_TOKPROB_K most probable, default 4) and, when the
++//            service sent {"t":"watch","ids":[..]}, "w":[[id,p],..] for every watched id; open carries "tpk":k and caps gains "watch"
++//   cand     at a step where a plan is applied or a dist was awaited: before that step's tok, {"t":"cand","slot","seq","n","drawn":[id,p],
++//            "allowed":[[id,p|null],..]}, read at accept from the candidates the whole chain left (n: those with p > 0; p after the
++//            chain's truncation and temperature); open carries "seed" (the chain's seed, mip_channel_set_seed)
++//   draft    mip_channel_note_draft (a speculative decoding hook; not called by llama-server in this patch) sends
++//            {"t":"draft","slot","at","ids":[..],"acc":n}
 +#include "mip-channel.h"
 +
 +#include "log.h"
@@ -63,7 +78,10 @@ index 000000000..64f0f8250
 +#include <climits>
 +#include <cmath>
 +#include <condition_variable>
++#include <cstdint>
++#include <cstdio>
 +#include <cstdlib>
++#include <cstring>
 +#include <map>
 +#include <mutex>
 +#include <string>
@@ -105,6 +123,8 @@ index 000000000..64f0f8250
 +    int top_k = 20;
 +    float top_p = 0.95f;
 +    int seq = 0;
++    std::unordered_set<int> soft;       // nodes before the value's first character: only other numbers' starts are banned there
++    float dag_bias = 0.0f;              // > 0: the allowed tokens get +dag_bias and nothing is banned (a boost, not a force)
 +};
 +
 +// the tokens the request's sampler could pick here: top-k by logit, then top-p on the softmax of those (llama.cpp's chain: top_k then
@@ -152,6 +172,7 @@ index 000000000..64f0f8250
 +    bool ok = false;
 +    bool hello = false;
 +    std::unordered_set<llama_token> triggers;
++    std::unordered_set<llama_token> number_start;   // the tokens that start a number (soft plans)
 +    llama_token think_close = LLAMA_TOKEN_NULL;
 +    bool answer = false;                // the plans go on after `</think>`
 +    std::map<std::pair<int, int>, json> plans;   // (slot, seq) -> the plan message
@@ -159,17 +180,60 @@ index 000000000..64f0f8250
 +    std::atomic<int> next_slot{0};
 +    std::atomic<long> misses{0};
 +    std::atomic<long> applied{0};
++    std::vector<llama_token> watch;     // tokprob: the ids whose probability goes with every tok (the service's watch message)
++    std::atomic<long> watch_ver{0};
 +    std::thread reader;
 +};
 +
++// the engine's signals the shim sends (MIP_CHANNEL_SIGNALS; none by default)
++struct mip_signals {
++    bool tokprob = false;
++    bool cand = false;
++    bool draft = false;
++    int tpk = 4;                        // tokprob: the top k with every token (MIP_CHANNEL_TOKPROB_K, 0-64)
++    bool any() const { return tokprob || cand || draft; }
++};
++
++mip_signals read_signals() {
++    mip_signals s;
++    const char * e = std::getenv("MIP_CHANNEL_SIGNALS");
++    if (e) {
++        std::string all(e);
++        size_t at = 0;
++        while (at <= all.size()) {
++            size_t comma = all.find(',', at);
++            if (comma == std::string::npos) {
++                comma = all.size();
++            }
++            const std::string one = all.substr(at, comma - at);
++            s.tokprob = s.tokprob || one == "tokprob";
++            s.cand = s.cand || one == "cand";
++            s.draft = s.draft || one == "draft";
++            at = comma + 1;
++        }
++    }
++    const char * k = std::getenv("MIP_CHANNEL_TOKPROB_K");
++    if (k) {
++        s.tpk = std::min(64, std::max(0, atoi(k)));
++    }
++    return s;
++}
++
 +mip_conn & conn() {
-+    static mip_conn c;
++    // never destroyed: a static mip_conn's destructor at exit would destroy a joinable reader thread, which calls std::terminate
++    static mip_conn & c = *new mip_conn;
 +    return c;
 +}
 +
 +int wait_ms() {
 +    const char * e = std::getenv("MIP_CHANNEL_MS");
 +    return e ? std::max(1, atoi(e)) : 50;
++}
++
++// how many of the most probable tokens go to the service with each ask (MIP_CHANNEL_PROBS, default 8; 0 = none)
++int probs_k() {
++    const char * e = std::getenv("MIP_CHANNEL_PROBS");
++    return e ? std::min(64, std::max(0, atoi(e))) : 8;
 +}
 +
 +std::string & last_line() {
@@ -204,12 +268,26 @@ index 000000000..64f0f8250
 +                }
 +                c.think_close = m.value("think_close", LLAMA_TOKEN_NULL);
 +                c.answer = m.value("answer", false);
++                c.number_start.clear();
++                if (m.contains("number_start")) {
++                    for (const auto & t : m["number_start"]) {
++                        c.number_start.insert(t.get<llama_token>());
++                    }
++                }
 +                c.hello = true;
 +            } else if (m.value("t", "") == "plan") {
 +                // the key read first: the right side of `=` is sequenced before the left (C++17), and json's operator= takes its
 +                // argument by value, so `plans[{m["slot"], ...}] = std::move(m)` read a moved-from m
 +                const auto key = std::make_pair(m["slot"].get<int>(), m["seq"].get<int>());
 +                c.plans[key] = std::move(m);
++            } else if (m.value("t", "") == "watch" && m.contains("ids") && m["ids"].is_array()) {
++                c.watch.clear();
++                for (const auto & t : m["ids"]) {
++                    if (c.watch.size() < 256) {
++                        c.watch.push_back(t.get<llama_token>());
++                    }
++                }
++                c.watch_ver++;
 +            }
 +            c.cv.notify_all();
 +        }
@@ -336,9 +414,9 @@ index 000000000..64f0f8250
 +    return true;
 +}
 +
-+void send_line(const json & m) {
++void send_text(const std::string & body) {
 +    auto & c = conn();
-+    std::string line = m.dump() + "\n";
++    std::string line = body + "\n";
 +    std::lock_guard<std::mutex> lk(c.m);
 +    if (!c.ok) {
 +        return;
@@ -354,6 +432,10 @@ index 000000000..64f0f8250
 +    }
 +}
 +
++void send_line(const json & m) {
++    send_text(m.dump());
++}
++
 +struct mip_shim {
 +    std::string mip_id;
 +    int slot = 0;
@@ -367,7 +449,273 @@ index 000000000..64f0f8250
 +    mip_plan plan;
 +    int node = 0;
 +    bool ban_now = false;
++    int probs_k = 0;          // > 0: the step's top k go to the service before each plan is taken (dist)
++    std::vector<std::vector<std::pair<llama_token, float>>> bias;   // per step from the plan's first sample: token -> added logit
++    size_t bias_step = 0;
++    // the engine's signals (record only)
++    mip_signals sig;
++    bool has_seed = false;
++    uint32_t seed = 0;
++    long n_tok = 0;                     // tokens accepted since open
++    int plan_seq = -1;                  // the seq of the plan in effect
++    bool tp_ready = false;              // tokprob: this step's numbers, read at apply, sent at accept
++    float tp_lse = 0.0f;
++    double tp_h = 0.0;
++    std::vector<std::pair<llama_token, float>> tp_top;
++    std::vector<float> raw;             // this step's raw logits by id (the chosen token's p is known only at accept)
++    std::vector<llama_token> watch;
++    long watch_ver = -1;
++    const llama_token_data_array * cand_cur = nullptr;   // cand: the candidates of this step, read at accept (after the whole chain)
++    int cand_seq = -1;
++    std::vector<llama_token> cand_allowed;
 +};
++
++// the entry of `id` in the candidates: at the head of the chain the array is the vocabulary in id order (common_sampler's set_logits),
++// so the index is tried first; otherwise a scan
++llama_token_data * find_tok(llama_token_data_array * cur_p, llama_token id) {
++    if (id >= 0 && (size_t) id < cur_p->size && cur_p->data[id].id == id) {
++        return &cur_p->data[id];
++    }
++    for (size_t i = 0; i < cur_p->size; ++i) {
++        if (cur_p->data[i].id == id) {
++            return &cur_p->data[i];
++        }
++    }
++    return nullptr;
++}
++
++// S1: the k most probable tokens of this step, softmax over the logits as the shim receives them (before any plan of the shim)
++void send_dist(const mip_shim & sh, const llama_token_data_array * cur_p) {
++    const size_t k = std::min((size_t) sh.probs_k, cur_p->size);
++    float mx = -INFINITY;
++    std::vector<size_t> idx;   // a heap of the k largest logits, the smallest on top
++    idx.reserve(k + 1);
++    auto larger = [cur_p](size_t a, size_t b) { return cur_p->data[a].logit > cur_p->data[b].logit; };
++    for (size_t i = 0; i < cur_p->size; ++i) {
++        const float l = cur_p->data[i].logit;
++        if (std::isnan(l)) {
++            continue;
++        }
++        mx = std::max(mx, l);
++        if (idx.size() < k) {
++            idx.push_back(i);
++            std::push_heap(idx.begin(), idx.end(), larger);
++        } else if (k > 0 && l > cur_p->data[idx.front()].logit) {
++            std::pop_heap(idx.begin(), idx.end(), larger);
++            idx.back() = i;
++            std::push_heap(idx.begin(), idx.end(), larger);
++        }
++    }
++    double sum = 0.0;
++    if (std::isfinite(mx)) {
++        for (size_t i = 0; i < cur_p->size; ++i) {
++            const float l = cur_p->data[i].logit;
++            if (!std::isnan(l)) {
++                sum += std::exp((double) l - (double) mx);   // exp(-inf) = 0: a banned token has no mass
++            }
++        }
++    }
++    std::sort(idx.begin(), idx.end(), larger);   // the most probable first
++    json top = json::array();
++    for (const size_t i : idx) {
++        const double p = sum > 0.0 ? std::exp((double) cur_p->data[i].logit - (double) mx) / sum : 0.0;
++        top.push_back(json::array({ cur_p->data[i].id, p }));
++    }
++    send_line({ { "t", "dist" }, { "slot", sh.slot }, { "seq", sh.pending }, { "top", top } });
++}
++
++// e^x for x in [-87, 0], without a library call (so the loop below can be vectorized): 2^(x log2 e) split into 2^k (the float's
++// exponent bits) and 2^f, f in [0, 1), by a degree-7 Taylor polynomial (relative error under 2e-6; a record, not a value MIP puts)
++inline float exp_neg(float x) {
++    const float t = x * 1.44269504f;
++    int k = (int) t;
++    k -= (t < (float) k) ? 1 : 0;   // floor for t < 0
++    const float f = t - (float) k;
++    const float p = 1.0f + f * (0.693147181f + f * (0.240226507f + f * (0.0555041087f + f * (0.00961812911f + f * (0.00133335581f
++                    + f * (0.000154035304f + f * 0.0000152527338f))))));
++    const int32_t bits = (k + 127) << 23;
++    float s;
++    std::memcpy(&s, &bits, sizeof(s));
++    return p * s;
++}
++
++// tokprob, at apply: the softmax over the logits as the shim receives them (before any plan, bias or filter): its log-normaliser, its
++// entropy, the top k, and the raw logits kept by id for the chosen token's p at accept. One pass over the candidates (copy, max, top
++// k), one over the copy (the sums).
++void read_tokprob(mip_shim & sh, const llama_token_data_array * cur_p) {
++    sh.tp_ready = false;
++    const size_t n = cur_p->size;
++    const size_t k = std::min((size_t) sh.sig.tpk, n);
++    // the vocabulary in id order (common_sampler's set_logits) is copied as it is; any other array is scattered by id
++    const bool by_index = n > 0 && cur_p->data[0].id == 0 && cur_p->data[n - 1].id == (llama_token) (n - 1);
++    if (by_index) {
++        sh.raw.resize(n);
++    } else {
++        llama_token max_id = 0;
++        for (size_t i = 0; i < n; ++i) {
++            max_id = std::max(max_id, cur_p->data[i].id);
++        }
++        sh.raw.assign((size_t) max_id + 1, -INFINITY);
++    }
++    float * rw = sh.raw.data();
++    float mx = -INFINITY;
++    std::vector<size_t> idx;
++    idx.reserve(k + 1);
++    auto larger = [cur_p](size_t a, size_t b) { return cur_p->data[a].logit > cur_p->data[b].logit; };
++    float floor_l = -INFINITY;   // the k-th largest so far: most logits fail this one comparison
++    for (size_t i = 0; i < n; ++i) {
++        float l = cur_p->data[i].logit;
++        if (l != l) {   // NaN
++            l = -INFINITY;
++        }
++        rw[by_index ? i : (size_t) cur_p->data[i].id] = l;
++        mx = l > mx ? l : mx;
++        if (k == 0 || (idx.size() == k && !(l > floor_l))) {
++            continue;
++        }
++        if (idx.size() < k) {
++            idx.push_back(i);
++            std::push_heap(idx.begin(), idx.end(), larger);
++        } else {
++            std::pop_heap(idx.begin(), idx.end(), larger);
++            idx.back() = i;
++            std::push_heap(idx.begin(), idx.end(), larger);
++        }
++        if (idx.size() == k) {
++            floor_l = cur_p->data[idx.front()].logit;
++        }
++    }
++    if (!std::isfinite(mx)) {
++        return;   // no finite logit: nothing to say about this step
++    }
++    // the sums in float over 8 lanes, each lane's sum taken to double at the end. A logit more than CUT below the max is left out: its
++    // e^d < 4e-11, so on Qwen3.5's 248,320 ids the mass left out is under 1e-5 of the whole (the max alone counts 1); -inf never enters
++    const float CUT = 24.0f;
++    float se8[8] = { 0 }, sel8[8] = { 0 };
++    const float * rl = sh.raw.data();
++    const size_t m = sh.raw.size();
++    const float lo = mx - CUT;
++    size_t i = 0;
++    for (; i + 8 <= m; i += 8) {
++        for (int j = 0; j < 8; ++j) {
++            if (rl[i + j] > lo) {
++                const float d = rl[i + j] - mx;
++                const float e = exp_neg(d);
++                se8[j] += e;
++                sel8[j] += e * d;
++            }
++        }
++    }
++    double se = 0.0, sel = 0.0;
++    for (; i < m; ++i) {
++        if (rl[i] > lo) {
++            const float d = rl[i] - mx;
++            const float e = exp_neg(d);
++            se += e;
++            sel += (double) e * d;
++        }
++    }
++    for (int j = 0; j < 8; ++j) {
++        se += se8[j];
++        sel += sel8[j];
++    }
++    sh.tp_lse = (float) ((double) mx + std::log(se));
++    sh.tp_h = std::log(se) - sel / se;   // H = log Z - E[l - mx]
++    std::sort(idx.begin(), idx.end(), larger);
++    sh.tp_top.clear();
++    for (const size_t i : idx) {
++        sh.tp_top.emplace_back(cur_p->data[i].id, (float) std::exp((double) cur_p->data[i].logit - (double) sh.tp_lse));
++    }
++    sh.tp_ready = true;
++}
++
++float tokprob_of(const mip_shim & sh, llama_token t) {
++    if (t < 0 || (size_t) t >= sh.raw.size()) {
++        return 0.0f;
++    }
++    const double p = std::exp((double) sh.raw[t] - (double) sh.tp_lse);
++    return std::isfinite(p) ? (float) p : 0.0f;
++}
++
++void append_num(std::string & s, double v) {
++    char b[32];
++    if (!std::isfinite(v)) {
++        s += "null";
++        return;
++    }
++    snprintf(b, sizeof(b), "%.5g", v);
++    s += b;
++}
++
++// the tok line; with tokprob read at this step's apply it carries p, h, top and the watched ids' p (written by hand: one line a token)
++std::string tok_line(mip_shim & sh, llama_token tok) {
++    if (!sh.tp_ready) {
++        return json({ { "t", "tok" }, { "slot", sh.slot }, { "id", tok } }).dump();
++    }
++    sh.tp_ready = false;
++    auto & c = conn();
++    if (sh.watch_ver != c.watch_ver.load()) {
++        std::lock_guard<std::mutex> lk(c.m);
++        sh.watch = c.watch;
++        sh.watch_ver = c.watch_ver.load();
++    }
++    std::string s = "{\"t\":\"tok\",\"slot\":" + std::to_string(sh.slot) + ",\"id\":" + std::to_string(tok) + ",\"p\":";
++    append_num(s, tokprob_of(sh, tok));
++    s += ",\"h\":";
++    append_num(s, sh.tp_h);
++    s += ",\"top\":[";
++    for (size_t i = 0; i < sh.tp_top.size(); ++i) {
++        s += (i ? ",[" : "[") + std::to_string(sh.tp_top[i].first) + ",";
++        append_num(s, sh.tp_top[i].second);
++        s += "]";
++    }
++    s += "]";
++    if (!sh.watch.empty()) {
++        s += ",\"w\":[";
++        for (size_t i = 0; i < sh.watch.size(); ++i) {
++            s += (i ? ",[" : "[") + std::to_string(sh.watch[i]) + ",";
++            append_num(s, tokprob_of(sh, sh.watch[i]));
++            s += "]";
++        }
++        s += "]";
++    }
++    s += "}";
++    return s;
++}
++
++double round6(double p) {
++    return std::isfinite(p) ? std::round(p * 1e6) / 1e6 : 0.0;
++}
++
++// cand, at accept: what the whole chain left at a plan's step, read from the array the chain sampled from (the shim's pointer from
++// apply: common_sampler's cur_p, which the later samplers truncate, scale and draw on in place). Nothing when the array does not hold
++// the accepted token at `selected` (a backend sampler, a resample): no guess.
++void send_cand(mip_shim & sh, llama_token tok) {
++    const llama_token_data_array * a = sh.cand_cur;
++    sh.cand_cur = nullptr;
++    if (!a || a->selected < 0 || (size_t) a->selected >= a->size || a->data[a->selected].id != tok) {
++        return;
++    }
++    long n = 0;
++    std::unordered_map<llama_token, double> got;
++    std::unordered_set<llama_token> want(sh.cand_allowed.begin(), sh.cand_allowed.end());
++    for (size_t i = 0; i < a->size; ++i) {
++        const float p = a->data[i].p;
++        if (p > 0.0f) {
++            n++;
++            if (want.count(a->data[i].id)) {
++                got[a->data[i].id] = p;
++            }
++        }
++    }
++    json allowed = json::array();
++    for (const llama_token t : sh.cand_allowed) {
++        auto it = got.find(t);
++        allowed.push_back(json::array({ t, it == got.end() ? json(nullptr) : json(round6(it->second)) }));
++    }
++    send_line({ { "t", "cand" }, { "slot", sh.slot }, { "seq", sh.cand_seq }, { "n", n },
++                { "drawn", json::array({ tok, round6(a->data[a->selected].p) }) }, { "allowed", allowed } });
++}
 +
 +bool take_plan(mip_shim & sh) {
 +    auto & c = conn();
@@ -382,10 +730,28 @@ index 000000000..64f0f8250
 +    json m = std::move(c.plans[key]);
 +    c.plans.erase(key);
 +    lk.unlock();
++    if (m.contains("bias") && m["bias"].is_array()) {   // a new bias replaces the one before; a plan without the key leaves it
++        sh.bias.clear();
++        sh.bias_step = 0;
++        for (const auto & step : m["bias"]) {
++            std::vector<std::pair<llama_token, float>> one;
++            for (const auto & tb : step) {
++                const float b = tb[1].get<float>();
++                if (std::isfinite(b)) {
++                    one.emplace_back(tb[0].get<llama_token>(), b);
++                }
++            }
++            sh.bias.push_back(std::move(one));
++        }
++    }
 +    if (m["dag"].is_null()) {
 +        return true;
 +    }
 +    sh.plan = mip_plan{};
++    if (m.contains("dag_bias") && m["dag_bias"].is_number()) {
++        const float b = m["dag_bias"].get<float>();
++        sh.plan.dag_bias = std::isfinite(b) && b > 0.0f ? b : 0.0f;
++    }
 +    for (const auto & e : m["dag"]["edges"]) {
 +        std::unordered_map<llama_token, int> out;
 +        for (const auto & tn : e) {
@@ -403,6 +769,11 @@ index 000000000..64f0f8250
 +    for (const auto & t : m["after_ban"]) {
 +        sh.plan.after_ban.push_back(t.get<llama_token>());
 +    }
++    if (m.contains("soft") && m["soft"].is_array()) {
++        for (const auto & n : m["soft"]) {
++            sh.plan.soft.insert(n.get<int>());
++        }
++    }
 +    // every node a step can reach must be a node of the plan, or the end: a bad index is no plan, never an out-of-range read
 +    const int n_nodes = (int) sh.plan.edges.size();
 +    bool sound = sh.plan.end >= 0 && sh.plan.end <= n_nodes;
@@ -415,6 +786,7 @@ index 000000000..64f0f8250
 +    sh.active = sound && !sh.plan.edges.empty() && !sh.plan.edges[0].empty();
 +    if (sh.active) {
 +        c.applied++;
++        sh.plan_seq = sh.pending;
 +    }
 +    return true;
 +}
@@ -432,12 +804,22 @@ index 000000000..64f0f8250
 +        sh.prompt.push_back(tok);
 +        return;
 +    }
-+    send_line({ { "t", "tok" }, { "slot", sh.slot }, { "id", tok } });
++    if (sh.cand_cur) {
++        send_cand(sh, tok);   // before the tok, so the service reads it while the plan's step is still open
++    }
++    send_text(tok_line(sh, tok));   // without tokprob: the same bytes as send_line({t, slot, id})
++    sh.n_tok++;
 +    auto & c = conn();
++    if (sh.bias_step < sh.bias.size() && ++sh.bias_step >= sh.bias.size()) {   // the step the bias applied to is written
++        sh.bias.clear();
++        sh.bias_step = 0;
++    }
 +    if (tok == c.think_close) {
 +        sh.think_closed = true;
 +        if (!c.answer) {
 +            sh.active = false;
++            sh.bias.clear();   // MIP's bias acts only in the thinking; plans go on after `</think>` only when the service said "answer"
++            sh.bias_step = 0;
 +        }
 +    }
 +    if (sh.active) {
@@ -465,12 +847,39 @@ index 000000000..64f0f8250
 +    }
 +    if (!sh.opened) {
 +        sh.opened = true;
-+        send_line({ { "t", "open" }, { "mip_id", sh.mip_id }, { "slot", sh.slot }, { "prompt", sh.prompt } });
++        json open = { { "t", "open" }, { "mip_id", sh.mip_id }, { "slot", sh.slot }, { "n_prompt", sh.prompt.size() }, { "probs", sh.probs_k },
++                      { "caps", json::array({ "bias", "dag_bias" }) } };
++        if (sh.sig.any()) {   // the engine's signals: keys only when one is on, so the wire without them is today's
++            json names = json::array();
++            for (const auto & kv : { std::make_pair("tokprob", sh.sig.tokprob), std::make_pair("cand", sh.sig.cand),
++                                     std::make_pair("draft", sh.sig.draft) }) {
++                if (kv.second) {
++                    names.push_back(kv.first);
++                }
++            }
++            open["sig"] = names;
++            if (sh.sig.tokprob) {
++                open["tpk"] = sh.sig.tpk;
++                open["caps"].push_back("watch");
++            }
++            if (sh.sig.cand && sh.has_seed) {
++                open["seed"] = sh.seed;
++            }
++        }
++        send_line(open);
 +        sh.prompt.clear();
 +        sh.pending = 0;
 +        send_line({ { "t", "ask" }, { "slot", sh.slot }, { "seq", 0 } });
 +    }
++    if (sh.sig.tokprob) {
++        read_tokprob(sh, cur_p);   // the raw logits of this step, before the plan below changes them
++    }
++    const bool awaited = sh.pending >= 0;
++    const int awaited_seq = sh.pending;
 +    if (sh.pending >= 0) {
++        if (sh.probs_k > 0) {
++            send_dist(sh, cur_p);   // the logits of the step the plan acts on, untouched yet; the service answers the ask after it
++        }
 +        take_plan(sh);
 +        sh.pending = -1;
 +    }
@@ -483,25 +892,68 @@ index 000000000..64f0f8250
 +        }
 +        sh.ban_now = false;
 +    }
++    sh.cand_cur = nullptr;
++    if (sh.sig.cand && (sh.active || awaited)) {
++        // read at accept, after the rest of the chain truncated and drew on this same array
++        sh.cand_cur = cur_p;
++        sh.cand_seq = sh.active ? sh.plan_seq : awaited_seq;
++        sh.cand_allowed.clear();
++        if (sh.active) {
++            for (const auto & kv : sh.plan.edges[sh.node]) {
++                if (sh.cand_allowed.size() < 64) {
++                    sh.cand_allowed.push_back(kv.first);
++                }
++            }
++            std::sort(sh.cand_allowed.begin(), sh.cand_allowed.end());
++        }
++    }
 +    if (sh.active) {
 +        const auto & allowed = sh.plan.edges[sh.node];
-+        const auto cand = candidates(cur_p, sh.plan.top_k, sh.plan.top_p);
-+        std::unordered_set<llama_token> keep;
-+        for (const auto & kv : allowed) {
-+            if (cand.count(kv.first)) {
-+                keep.insert(kv.first);
++        if (sh.plan.dag_bias > 0.0f) {
++            // a boost: the value's tokens are raised, nothing is banned; a token off the DAG ends the plan at accept
++            for (const auto & kv : allowed) {
++                if (llama_token_data * d = find_tok(cur_p, kv.first)) {
++                    d->logit += sh.plan.dag_bias;
++                }
++            }
++        } else if (sh.plan.soft.count(sh.node)) {
++            // soft: the model may write a word here (`is incorrect`); a number it starts must be the value's own
++            const auto & starts = conn().number_start;
++            for (size_t i = 0; i < cur_p->size; ++i) {
++                const llama_token id = cur_p->data[i].id;
++                if (starts.count(id) && !allowed.count(id)) {
++                    cur_p->data[i].logit = -INFINITY;
++                }
++            }
++        } else {
++            // two kinds of steering (the developer, 2026-11-15): the model's own candidates that spell the value are raised ("raise");
++            // when none is, a "force" plan inserts and forces the value's tokens and a "raise" plan leaves the model alone (declined)
++            const auto cand = candidates(cur_p, sh.plan.top_k, sh.plan.top_p);
++            std::unordered_set<llama_token> keep;
++            for (const auto & kv : allowed) {
++                if (cand.count(kv.first)) {
++                    keep.insert(kv.first);
++                }
++            }
++            const char * kind = !keep.empty() ? "raise" : sh.plan.raise ? "declined" : "force";
++            send_line({ { "t", "did" }, { "slot", sh.slot }, { "seq", sh.plan.seq }, { "node", sh.node }, { "kind", kind } });
++            if (keep.empty() && sh.plan.raise) {
++                sh.active = false;   // none of the model's candidates spells it: a raise plan leaves the model alone
++            } else {
++                for (size_t i = 0; i < cur_p->size; ++i) {
++                    const llama_token id = cur_p->data[i].id;
++                    if (keep.empty() ? !allowed.count(id) : !keep.count(id)) {
++                        cur_p->data[i].logit = -INFINITY;
++                    }
++                }
 +            }
 +        }
-+        const char * kind = !keep.empty() ? "raise" : sh.plan.raise ? "declined" : "force";
-+        send_line({ { "t", "did" }, { "slot", sh.slot }, { "seq", sh.plan.seq }, { "node", sh.node }, { "kind", kind } });
-+        if (keep.empty() && sh.plan.raise) {
-+            sh.active = false;   // none of the model's candidates spells it: a raise plan leaves the model alone
-+            return;
-+        }
-+        for (size_t i = 0; i < cur_p->size; ++i) {
-+            const llama_token id = cur_p->data[i].id;
-+            if (keep.empty() ? !allowed.count(id) : !keep.count(id)) {
-+                cur_p->data[i].logit = -INFINITY;
++        cur_p->sorted = false;
++    }
++    if (sh.bias_step < sh.bias.size()) {
++        for (const auto & tb : sh.bias[sh.bias_step]) {
++            if (llama_token_data * d = find_tok(cur_p, tb.first)) {
++                d->logit += tb.second;   // -inf stays -inf: a token the plan banned is not brought back
 +            }
 +        }
 +        cur_p->sorted = false;
@@ -532,6 +984,10 @@ index 000000000..64f0f8250
 +    sh.active = false;
 +    sh.ban_now = false;
 +    sh.pending = -1;
++    sh.bias.clear();
++    sh.bias_step = 0;
++    sh.tp_ready = false;
++    sh.cand_cur = nullptr;
 +}
 +
 +llama_sampler * shim_clone(const llama_sampler * smpl);
@@ -570,15 +1026,46 @@ index 000000000..64f0f8250
 +    auto * sh = new mip_shim();
 +    sh->mip_id = mip_id;
 +    sh->live = ensure_connected();
++    sh->probs_k = probs_k();
++    sh->sig = read_signals();
 +    sh->slot = conn().next_slot++;
 +    return llama_sampler_init(&shim_iface, sh);
 +}
++
++void mip_channel_set_seed(llama_sampler * smpl, uint32_t seed) {
++    if (smpl && smpl->iface == &shim_iface) {
++        auto & sh = *(mip_shim *) smpl->ctx;
++        sh.seed = seed;
++        sh.has_seed = true;
++    }
++}
++
++void mip_channel_note_draft(llama_sampler * smpl, const llama_token * draft, size_t n_draft, size_t n_accepted) {
++    if (!smpl || smpl->iface != &shim_iface) {
++        return;
++    }
++    auto & sh = *(mip_shim *) smpl->ctx;
++    if (!sh.live || !sh.opened || !sh.sig.draft) {
++        return;
++    }
++    try {
++        json ids = json::array();
++        for (size_t i = 0; i < n_draft; ++i) {
++            ids.push_back(draft[i]);
++        }
++        // called after the verified tokens were accepted: n_accepted draft tokens and the one the target sampled after them
++        const long at = std::max(0L, sh.n_tok - (long) n_accepted - 1);
++        send_line({ { "t", "draft" }, { "slot", sh.slot }, { "at", at }, { "ids", ids }, { "acc", (long) n_accepted } });
++    } catch (const std::exception & e) {
++        LOG_ERR("mip-channel: draft note failed (%s)\n", e.what());
++    }
++}
 diff --git a/common/mip-channel.h b/common/mip-channel.h
 new file mode 100644
-index 000000000..e655c2823
+index 000000000..0172abe5b
 --- /dev/null
 +++ b/common/mip-channel.h
-@@ -0,0 +1,11 @@
+@@ -0,0 +1,19 @@
 +// MIP token channel: a sampler at the head of the chain that streams every accepted token to the MIP service and applies the plans it
 +// returns (mip-research docs/plans/2026-11-12-mip-token-channel-design.md). Off unless the request carries a `mip_id` and the server's
 +// environment names the service (MIP_CHANNEL=host:port). MIP_CHANNEL_MS (default 50): the longest wait for a plan at a sample.
@@ -590,8 +1077,16 @@ index 000000000..e655c2823
 +
 +// a new shim for one request, or nullptr when MIP_CHANNEL is unset or mip_id is empty
 +struct llama_sampler * mip_channel_init(const std::string & mip_id);
++
++// the chain's seed, sent in `open` when the `cand` signal is on (MIP_CHANNEL_SIGNALS); a no-op on any sampler that is not the shim
++void mip_channel_set_seed(struct llama_sampler * smpl, uint32_t seed);
++
++// the `draft` signal: a speculative step's draft and how many of its tokens the target accepted, called after the accepted tokens went
++// through accept. llama-server does not call it in this patch (designed only: mip-research third_party/llama.cpp/README.md); a no-op on
++// any sampler that is not the shim, or without the signal
++void mip_channel_note_draft(struct llama_sampler * smpl, const llama_token * draft, size_t n_draft, size_t n_accepted);
 diff --git a/common/sampling.cpp b/common/sampling.cpp
-index da8bdc1b1..88f3057dc 100644
+index da8bdc1b1..805b07666 100644
 --- a/common/sampling.cpp
 +++ b/common/sampling.cpp
 @@ -3,6 +3,7 @@
@@ -616,6 +1111,18 @@ index da8bdc1b1..88f3057dc 100644
      const std::string & grammar_str = common_grammar_value(params.grammar);
      if (grammar_str.compare(0, 11, "%llguidance") == 0) {
  #ifdef LLAMA_USE_LLGUIDANCE
+@@ -418,6 +426,11 @@ struct common_sampler * common_sampler_init(
+         llama_sampler_chain_add(chain, smpl);
+     }
+ 
++    // MIP token channel: the chain's seed, for the `cand` signal (a no-op unless the first sampler is the shim)
++    if (!params.mip_id.empty() && !samplers.empty()) {
++        mip_channel_set_seed(samplers[0], llama_sampler_get_seed(chain));
++    }
++
+     if (grmr && params.backend_sampling) {
+         LOG_WRN("%s: backend sampling is not compatible with grammar, disabling\n", __func__);
+ 
 diff --git a/tools/server/server-schema.cpp b/tools/server/server-schema.cpp
 index 5d7fa6ae6..ee6c13d8c 100644
 --- a/tools/server/server-schema.cpp

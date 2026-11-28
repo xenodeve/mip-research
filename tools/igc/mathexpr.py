@@ -76,12 +76,47 @@ _WORDS = {r'\times': MUL, r'\cdot': MUL, r'\ast': MUL, r'\div': DIV, r'\frac': '
           r'\%': '%', r'\lparen': '(', r'\rparen': ')',   # not `\{ \}`: a set (`\{2\} \times \{2\}` got 4 put in, #306)
           r'\bmod': 'mod', r'\mod': 'mod', r'\pmod': 'pmod', r'\lvert': 'abs', r'\rvert': 'abs', r'\vert': 'abs',
           r'\lfloor': 'lfloor', r'\rfloor': 'rfloor', r'\lceil': 'lceil', r'\rceil': 'rceil', r'\binom': 'binom', r'\dbinom': 'binom',
-          r'\tbinom': 'binom'}
+          r'\tbinom': 'binom', r'\choose': 'choose'}
 _SINGLE = {'*': MUL, '×': MUL, '·': MUL, '⋅': MUL, '∙': MUL, '/': DIV, '÷': DIV, '^': POW, '+': '+', '-': '-', '−': '-', '–': '-',
            '(': '(', ')': ')', '[': '(', ']': ')', '{': '{', '}': '}', '!': '!', '%': '%', '|': 'abs', '⌊': 'lfloor', '⌋': 'rfloor',
            '⌈': 'lceil', '⌉': 'rceil', ',': ','}
-_DEGREES = re.compile(r'\^\s*\{?\s*\\circ\s*\}?|°')   # 180^\circ - 30^\circ: a unit, not a power
+# 180^\circ - 30^\circ: a unit, not a power. It takes no space after it: `2^\circ 3` read 23 when it did
+_DEGREES = re.compile(r'\^\s*\{\s*\\circ\s*\}|\^\s*\\circ(?![A-Za-z])|°')
 _NUMBER = re.compile(r'\d{1,3}(?:,\d{3})+(?:\.\d+)?(?!\d)|\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\.\d+')
+# A decimal written with no digit before its point (`.5`) is a number only where an operand may begin: at the start, after an operator,
+# a relation or an opening bracket (`x = .5`, `3 \cdot .5`, `-.5`). Right after what ends an operand (a digit, a closing bracket, brace or
+# bar, `\rfloor`, `\rceil`, a factorial's `!`, a degree sign), with or without a space between, `X.5` has no single reading: a product
+# with 0.5 (`(2+3).5` read 2.5), digits glued to a power (`10^{-5}.71` read 7.1e-6, or 10^{-5.71}), a degree's number run on
+# (`90^\circ.5` read 90.5), or a full stop and a new number. A put must be true under every reading, so every reader refuses it (found
+# 2026-11-28 in bed 4's stack replay at dm_div_big-2783#0, where software's put was joined to the rest of a stored number; recorded
+# in docs/plans/2026-11-27-per-arm-bed-plan.md section 11). mathexpr and exactexpr call this; second_eval keeps its own copy of the rule.
+POINT_AFTER_OPERAND = 'a decimal point right after an operand: no single reading'
+_SPACING_END = re.compile(r'(?:\\[,;:! ]|\\q?quad|~)$')
+_CLOSING_COMMAND = re.compile(r'\\(?:rfloor|rceil|rvert|rVert|rangle|rparen|rbrack|circ)$')
+
+
+def point_after_operand(text, i):
+    """True when a number starts at text[i] with its point (`.5`) and what stands before it, spaces and spacing commands skipped, ends an
+    operand. A plain `|` ends one when it closes a bar: bars pair in order, so an even count up to and including it."""
+    if not text.startswith('.', i) or not text[i + 1:i + 2].isdigit():
+        return False
+    j = i
+    while j:
+        if text[j - 1].isspace():
+            j -= 2 if j >= 2 and text[j - 2] == '\\' else 1   # `\ ` is a space too
+            continue
+        m = _SPACING_END.search(text, max(0, j - 6), j)
+        if m is None:
+            break
+        j = m.start()
+    if not j:
+        return False
+    last = text[j - 1]
+    if last == '|':
+        return text.count('|', 0, j) % 2 == 0
+    return last.isdigit() or last in ')]}!°⟧⌋⌉' or _CLOSING_COMMAND.search(text, max(0, j - 7), j) is not None
+
+
 LIMIT = 10 ** 40   # a numerator past this is no step of a calculation
 DENOMINATOR = 10 ** 40   # 0.7412898 \times 10^{-9} is a step too: 10^15 refused it and the reader took 10^{-9} alone
 
@@ -92,7 +127,9 @@ class _NotExact(Exception):
 
 def _tokens(text):
     s = re.sub(r'(?<=\d)\\,(?=\d{3}(?!\d))', '', text)   # 1\,000: a thin space between digit groups, before it becomes a space
-    s = _SIZES.sub('', _SPACE.sub(' ', _DEGREES.sub('', s)))
+    # `90°3` is no 903, and `90^\circ.5` no 90.5 (point_after_operand then refuses the `.5` after the 90)
+    s = _DEGREES.sub(lambda m: ' ' if re.match(r'\.?\d', m.string[m.end():m.end() + 2]) else '', s)
+    s = _SIZES.sub('', _SPACE.sub(' ', s))
     s = ''.join('^' + _SUPERSCRIPT[c] if c in _SUPERSCRIPT else c for c in s).replace('**', '^')
     out, i, spaced, gap = [], 0, set(), False
     while i < len(s):
@@ -109,6 +146,8 @@ def _tokens(text):
             continue
         m = _NUMBER.match(s, i)
         if m and (c.isdigit() or c == '.'):
+            if point_after_operand(s, i):
+                raise _NotExact(POINT_AFTER_OPERAND)
             raw = m.group().replace(',', '')
             out.append(('num', Fraction(raw) if 'e' not in raw.lower() else Fraction(raw.lower())))
             i = m.end()
@@ -124,6 +163,8 @@ def _tokens(text):
                 raise _NotExact(word)   # \pi, \text, \cdots: not arithmetic
             out.append(('op', _WORDS[word]))
             i += len(word)
+            if _WORDS[word] == 'frac':
+                i = _braceless(s, i, out)
             continue
         if c in _SINGLE:
             out.append(('op', _SINGLE[c]))
@@ -133,10 +174,30 @@ def _tokens(text):
     return out, spaced
 
 
+def _braceless(s, i, out):
+    """`\\frac12`, `\\frac 1 2`, `\\frac1{12}`: LaTeX takes one token as an argument written without braces, and a digit is one token, so
+    `\\frac12` is 1/2 and `\\frac123` is (1/2)3 (refused: a number after a fraction with no sign). The digits right after `\\frac` are
+    split one by one, at most two (its two arguments); each is then read as a one-digit argument. Returns where reading goes on."""
+    for _ in range(2):
+        j = i
+        while j < len(s) and s[j] == ' ':
+            j += 1
+        if j < len(s) and s[j].isdigit():
+            out.append(('num', Fraction(int(s[j]))))
+            i = j + 1
+        else:
+            break
+    return i
+
+
 class _Parser:
-    def __init__(self, tokens, spaced=frozenset()):
+    def __init__(self, tokens, spaced=frozenset(), group=True):
         self.t, self.i, self.spaced = tokens, 0, spaced
         self.loose = None   # the last term had a spaced product or quotient
+        # `a \times 10^k` after a `/` or `mod`: one scientific number (`group`) or a product read left to right; evaluate() reads both
+        self.group = group
+        self.divisor = False     # the operand being read is the right side of `/` or `mod`
+        self.ambiguous = False   # a scientific number stood there: the two readings must agree
 
     def peek(self):
         return self.t[self.i] if self.i < len(self.t) else (None, None)
@@ -169,6 +230,7 @@ class _Parser:
         value = self.unary()
         divided = None   # how the last division in this term was spaced
         loose = None
+        over = None      # (op, value before it, divisor) while the last operator of this term was `/` or `mod`
         while True:
             kind, v = self.peek()
             if v in (MUL, DIV) and (self.i in self.spaced or self.i + 1 in self.spaced):
@@ -182,13 +244,26 @@ class _Parser:
                         raise _NotExact('a/b / c/d: the spacing groups it, the grammar does not')
                     divided = bool(divided) or gap
                 self.take()
+                self.divisor = v != MUL
                 right = self.unary()
+                self.divisor = False
                 if v != MUL and right == 0:
                     raise _NotExact('division by zero')
+                over = (v, value, right) if v != MUL else None
                 if v == 'mod':
                     value = self.mod(value, right)
                 else:
                     value = _arith('*' if v == MUL else '/', value, right)
+            elif over and self.implicit_ahead():
+                # `6/2(1+2)`, `1/2\sqrt{4}`, `10!/5! 5!`: a product with no sign straight after a divisor binds to it by one convention
+                # (a/(bc)) and is read left to right by another ((a/b)c). A value only where both give it: `4!/3!1!` = 4 either way
+                op, before, divisor = over
+                factor = self.unary()
+                tight = self.mod(before, divisor * factor) if op == 'mod' else before / (divisor * factor) if factor else None
+                if tight is None or tight != value * factor:
+                    raise _NotExact('a/bc: a product after a division is read two ways')
+                value = _arith('*', value, factor)
+                over = (op, before, divisor * factor)
             elif kind == 'num' and self.i and self.t[self.i - 1][1] == '!':
                 value = _arith('*', value, self.unary())   # \frac{9!}{4! 3! 2!}
             elif v in ('(', 'frac', 'sqrt', '{', 'binom') and self.i and self.t[self.i - 1][1] in (')', '}', '!', '%') or \
@@ -205,6 +280,16 @@ class _Parser:
                 return value
             self.bound(value)
 
+    def implicit_ahead(self):
+        """The token ahead starts a factor term() multiplies on with no sign (its branches below, the same conditions)."""
+        kind, v = self.peek()
+        prev = self.t[self.i - 1] if self.i else (None, None)
+        return kind == 'num' and prev[1] == '!' or \
+            v in ('(', 'frac', 'sqrt', '{', 'binom') and prev[1] in (')', '}', '!', '%') or \
+            v in ('(', 'sqrt') and prev[0] == 'num' and self.i not in self.spaced or \
+            v == 'binom' and prev[0] == 'num' or \
+            kind == 'num' and prev[1] == ')'
+
     def unary(self):
         if self.peek()[1] in ('-', '+'):
             opened = self.i and self.t[self.i - 1][1] == '('
@@ -215,18 +300,30 @@ class _Parser:
         return self.power()
 
     def power(self):
+        divisor, self.divisor = self.divisor, False   # this operand only: a bracket inside it starts afresh
         literal = self.peek()[0] == 'num'
         base = self.postfix()
-        # a number written 1.8329827 \times 10^7 is one number: 37 / 1.8329827 \times 10^7 means 37 / (1.8329827 \times 10^7) (dm div_big 2289)
-        if literal and self.peek()[1] == MUL and self.i + 2 < len(self.t) and self.t[self.i + 1] == ('num', 10) and self.t[self.i + 2][1] == POW:
+        # `2.4 \times 10^3` is one number. As the right side of `/` or `mod` it reads two ways: one number (`37 / 1.83 \times 10^7` =
+        # 37 / (1.83 \times 10^7)) and left to right (`8/4 \times 10^2` = 200). evaluate() keeps a value only where both readings give it
+        # (C6, 2026-11-25: the rule, written from one row, read `8/4 * 10^2` as 1/50)
+        if literal and self.peek()[1] == MUL and self.i + 2 < len(self.t) and self.t[self.i + 1] == ('num', 10) and self.t[self.i + 2][1] == POW \
+                and (self.group or not divisor):
+            self.ambiguous = self.ambiguous or divisor
             self.i += 3
             exponent = self.unary_exponent()
+            if self.t[self.i - 1][1] in ('!', '%'):
+                # `2 \times 10^2!`: the same two readings as `2^3!` below (C8: the scientific branch took 10^(2!) alone)
+                raise _NotExact('a factorial or percent after a power is read two ways')
             if exponent.denominator != 1 or abs(exponent) > 64:
                 raise _NotExact('a power of ten that is not a small integer one')
             return self.bound(base * Fraction(10) ** int(exponent))
         if self.peek()[1] == POW:
             self.take()
             exponent = self.unary_exponent()
+            if self.t[self.i - 1][1] in ('!', '%'):
+                # `2^3!`, `2^{3}!`: 2^(3!) by one convention, (2^3)! as typeset (the `!` stands outside the superscript); a percent
+                # sign the same (C8: `2^{10^2} % (1+2)` was read 2^(100%) (1+2) = 6)
+                raise _NotExact('a factorial or percent after a power is read two ways')
             if exponent.denominator != 1 or abs(exponent) > 64:
                 raise _NotExact('a power that is not a small integer one')
             if base == 0 and exponent == 0:
@@ -278,6 +375,12 @@ class _Parser:
         if v in ('(', '{'):
             self.take()
             value = self.expr()
+            if v == '{' and self.peek()[1] == 'choose':
+                # `{n \choose k}`: TeX's infix binomial takes the whole brace group it stands in, n before it and k after
+                self.take()
+                k = self.expr()
+                self.take('}')
+                return self.binomial(value, [k])
             self.take(')' if v == '(' else '}')
             return value
         if v == 'frac':
@@ -305,17 +408,7 @@ class _Parser:
                 self.take()
                 ks.append(self.expr())
             self.take('}')
-            if any(x.denominator != 1 or x < 0 for x in [n] + ks) or n > 1000:
-                raise _NotExact('a binomial of a non-integer')
-            if len(ks) == 1:
-                k = int(ks[0])
-                return Fraction(factorial(int(n)) // (factorial(k) * factorial(int(n) - k)) if k <= n else 0)
-            if sum(ks) != n:
-                raise _NotExact('a multinomial whose parts do not add up')
-            out = factorial(int(n))
-            for k in ks:
-                out //= factorial(int(k))
-            return Fraction(out)
+            return self.binomial(n, ks)
         if v == 'sqrt':
             self.take()
             inside = self.argument()
@@ -326,6 +419,20 @@ class _Parser:
                 raise _NotExact('a root that is not exact')
             return Fraction(a, b)
         raise _NotExact('expected a number')
+
+    @staticmethod
+    def binomial(n, ks):
+        if any(x.denominator != 1 or x < 0 for x in [n] + ks) or n > 1000:
+            raise _NotExact('a binomial of a non-integer')
+        if len(ks) == 1:
+            k = int(ks[0])
+            return Fraction(factorial(int(n)) // (factorial(k) * factorial(int(n) - k)) if k <= n else 0)
+        if sum(ks) != n:
+            raise _NotExact('a multinomial whose parts do not add up')
+        out = factorial(int(n))
+        for k in ks:
+            out //= factorial(int(k))
+        return Fraction(out)
 
     def argument(self):
         """\\frac and \\sqrt take a {group} or one digit (\\frac12)."""
@@ -346,7 +453,16 @@ class _Parser:
         return value
 
 
+# `(a/n)` with an odd integer n >= 3 as a standalone parenthesised fraction reads two ways: the fraction a/n and the Legendre/Jacobi symbol
+_LEGENDRE_SYMBOL = re.compile(
+    r'^\s*(?:\\left\s*)?\(\s*\\[dt]?frac\s*\{\s*[-−+]?\s*\d+\s*\}\s*\{\s*(\d+)\s*\}\s*(?:\\right\s*)?\)\s*$'
+)
+
+
 def evaluate(text):
+    m = _LEGENDRE_SYMBOL.match(text)
+    if m and int(m.group(1)) >= 3 and int(m.group(1)) % 2 == 1:
+        return None
     try:
         tokens, spaced = _tokens(text)
         if not tokens:
@@ -355,6 +471,10 @@ def evaluate(text):
         value = p.expr()
         if p.i != len(tokens):
             return None
+        if p.ambiguous:   # a scientific number after `/` or `mod`: the value read left to right must be the same
+            q = _Parser(tokens, spaced, group=False)
+            if q.expr() != value or q.i != len(tokens):
+                return None
         return _Parser.bound(value)
     except (_NotExact, ValueError, ZeroDivisionError, OverflowError, RecursionError):
         return None
@@ -411,11 +531,20 @@ def _symbol_before(head):
 def expression_before(text):
     """(expression, value) for the longest exact arithmetic expression that ends `text` on its last line, or None. Each start is tried from
     the left: the first that reads whole and holds an operator wins, so `12,510,204 \\times 100` is not cut at a comma and `-(25 * 130)`
-    keeps its sign, while `x - 3 \\times 4` gives 3 x 4: the `-` after a symbol is not a sign."""
+    keeps its sign, while `x - 3 \\times 4` gives 3 x 4: the `-` after a symbol is not a sign. At the `=` of an aligned row (`&=` in
+    `align`), the expression is the previous row's right side, read whole (aligned_rhs)."""
     line = text.rsplit('\n', 1)[-1].rstrip()
+    if re.fullmatch(r'(?:.*\\\\)?\s*&\s*', line):   # the row holds only `&` so far: `... \\ &=`
+        rhs = aligned_rhs(text)
+        if rhs is None:
+            return None
+        got = expression_before(rhs)
+        return got if got is not None and got[0] == rhs else None
     for i in range(len(line)):
         if not _START.match(line[i]) or (i and line[i - 1] not in _BOUNDARY):
             continue
+        if point_after_operand(line, i):
+            continue   # `(2+3) .5 + 1`: the `.5` belongs to what stands before it, so its tail has no value of its own
         if line[i] in '-−' and (_symbol_before(line[:i]) or not line[:i].strip() and line[i + 1:i + 2] == ' '):
             continue   # a minus after a symbol is binary; `- ` opening a line is a list's bullet (Qwenputer evals.py says the same)
         if line[i] == '(' and re.search(r'[A-Za-z]\S*\s*$', line[:i]) and _symbol_before(line[:i]):
@@ -431,6 +560,50 @@ def expression_before(text):
         if value is not None:
             return expr, value
     return None
+
+
+_ENV = re.compile(r'\\(begin|end)\s*\{\s*([A-Za-z]+\*?)\s*\}')
+# environments whose rows are links of one chain: `a &= b \\ &= c` is a = b = c. Not `array` or a matrix (`&` separates cells), not
+# `cases` (each row is its own condition)
+_ALIGNED = {'align', 'align*', 'aligned', 'alignat', 'alignat*', 'split', 'eqnarray', 'eqnarray*', 'flalign', 'flalign*'}
+_WRAP = {'equation', 'equation*', 'displaymath', 'math'}   # may hold an aligned environment
+_ROW_END = re.compile(r'\\\\(?:\s*\[[^\]\n]*\])?')
+_ROW_TAGS = re.compile(r'\\(?:nonumber|notag)\b|\\label\s*\{[^{}]*\}')
+_ROW_NOTE = re.compile(r'\\(?:text|textrm|textbf|mbox|tag|quad|qquad|hspace|intertext|shortintertext)\b|%')
+
+
+def aligned_rhs(text):
+    """The left side of the `=` about to be written in an aligned chain, or None. The text ends in a row that holds only `&` (`\\\\
+    &=` as LaTeX writes the next link of `a &= b \\\\ &= c`); the row before it must be one link of the chain, `... &= rhs` with rhs free
+    of `&`, a relation, words or a tag; the chain must stand in an aligned environment (`align`, `aligned`, `split`, ...) still open, with
+    no `cases`, `array` or matrix open around it. That rhs is the previous row's right side, so it is the left side here."""
+    tail = text[-6000:]
+    open_envs = []
+    start = None
+    for m in _ENV.finditer(tail):
+        if m.group(1) == 'begin':
+            open_envs.append((m.group(2), m.end()))
+        elif open_envs and open_envs[-1][0] == m.group(2):
+            open_envs.pop()
+        else:
+            return None   # an `\end` that closes nothing open here: the text before is cut, the nesting cannot be read
+    if not open_envs or open_envs[-1][0] not in _ALIGNED or any(name not in _ALIGNED | _WRAP for name, _ in open_envs):
+        return None
+    name, start = open_envs[-1]
+    body = tail[start:]
+    if name.startswith('alignat'):
+        body = re.sub(r'^\s*\{\s*\d+\s*\}', '', body)
+    rows = _ROW_END.split(body)
+    if len(rows) < 2 or not re.fullmatch(r'\s*&\s*', rows[-1]):
+        return None
+    prev = _ROW_TAGS.sub(' ', rows[-2]).strip()
+    m = re.fullmatch(r'[^&]*&\s*=\s*&?([^&]*)', prev, re.S)
+    if m is None:
+        return None
+    rhs = m.group(1).strip().rstrip(',.;').strip()
+    if not rhs or '\n' in rhs or _ROW_NOTE.search(rhs) or re.search(r'=|\\approx|≈|\\[lg]eq?\b|\\neq?\b|[<>≤≥≠]|\\equiv|≡|\\(?:begin|end)\b', rhs):
+        return None
+    return rhs
 
 
 def spelled(value):
@@ -463,7 +636,10 @@ _SCIENTIFIC = re.compile(r'-?\d+(?:\.(\d+))?\s*(?:\\times|×|\*|\\cdot|x)\s*(?:1
 _ROUGH = re.compile(r'\s*(?:\.\.\.|\\dots|\\ldots|…)')
 _FUNCTIONS = r'log|ln|lg|sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|exp|det|max|min|gcd|lcm|deg|operatorname|pi|mathrm|vec|mathbf|bar|hat'
 _GOES_ON = re.compile(r'\s*(?:[+\-*/^(×÷·⋅−]|\\times|\\cdot|\\div|\\d?t?frac|\\sqrt|\\left|\\binom|\\(?:' + _FUNCTIONS + r')\b)')
-_FUNCTION_BEFORE = re.compile(r'\\(?:' + _FUNCTIONS + r')\b(?:_\{?\w+\}?|\^\{?\w+\}?)*\s*\(?\s*$')
+# a function's name written as text, `\text{lcm}`, `\mathrm{sin}`, `\operatorname{gcd}`: what follows is its argument, as after `\lcm`
+NAMED = r'log|ln|lg|sin|cos|tan|cot|sec|csc|arcsin|arccos|arctan|exp|det|max|min|gcd|lcm|deg'
+_NAMED_TEXT = r'\\(?:text|textrm|mathrm|rm|operatorname\*?)\s*\{\s*(?:' + NAMED + r')\s*\}'
+_FUNCTION_BEFORE = re.compile(r'(?:\\(?:' + _FUNCTIONS + r')\b|' + _NAMED_TEXT + r')(?:_\{?\w+\}?|\^\{?\w+\}?)*\s*\(?\s*$')
 
 
 def _value_after(segment):

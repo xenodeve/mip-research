@@ -135,6 +135,7 @@ class ForcedBlock(unittest.TestCase):
         k = Kernel([(True, '')])
         play(r, 'abcdef\nx = 1\n```on by hand</think>\n\n42<|im_end|>', k)
         self.assertIn(tir4b.NOTHING, r.text())
+        self.assertEqual(tir4b.NOTHING, '[the run printed nothing]')   # one plain statement in every arm (rule of voice, 2026-11-26)
         self.assertIn('on by hand</think>', r.text())
         self.assertEqual(kinds(r), ['forced open', 'output'])
         self.assertFalse(r.events[-1]['fits'])
@@ -356,8 +357,10 @@ class InlineCalc(unittest.TestCase):
         r = tir4b.Rollout(row, 0, [1, 2, 3], tir4b.Arm(loop_close=True, loop_value=True), IDS, TOK, seed=1)
         play(r, 'ab' * 700, Kernel([]))
         self.assertEqual(kinds(r)[:2], ['loop value', 'loop close'])
-        self.assertIn('Computed exactly: $', r.text())
-        self.assertIn('= -6681/10943$\n\n</think>', r.text())
+        # the rule of voice (2026-11-26): plain mathematics in the model's voice, no statement about software
+        self.assertIn('So $', r.text())
+        self.assertNotIn('Computed exactly', r.text())
+        self.assertIn('= -6681/10943$.\n\n</think>', r.text())
 
     def test_loop_value_once_and_only_with_a_computation(self):
         row = dict(ROW, id='w', suite='gsm', answer='3', question='Tom has three apples. How many?')
@@ -510,6 +513,7 @@ class NativeTool(unittest.TestCase):
         r = rollout(native_tool=True)
         play(r, 'x</think>\n\n<tool_call>\n<function=python>\n</function>\n</tool_call>ok</think>\n\n1<|im_end|>', Kernel([]))
         self.assertIn(tir4b.NO_CODE, r.text())
+        self.assertEqual(tir4b.NO_CODE, 'no code parameter')   # the tool's own error, plain, no advice (rule of voice, 2026-11-26)
         self.assertEqual(r.finish, 'stop')
 
     def test_the_prompt_offers_the_tool(self):
@@ -657,14 +661,35 @@ class WholeHint(unittest.TestCase):
         play(r, '793836237 / 78621 =\\boxed{10097}<|im_end|>', Kernel([]))
         self.assertIn('793836237 / 78621 = 10097\n\\boxed{10097}', r.text())
 
-    def whole_arm(self, answer, **more):
-        return tir4b.Rollout(dict(id='a', suite='arith', answer=answer), 0, [1], tir4b.Arm(inline_calc=True, inline_plain=True,
+    def whole_arm(self, answer, question=None, **more):
+        # round 4 (J1): --hand-off's box is a write, so it needs a question in a trusted form (the gate's `write`, then the second
+        # evaluator); each case below runs with its question and, in test_hand_off_writes_nothing_without_a_trusted_question, without
+        row = dict(id='a', suite='arith', answer=answer, **(dict(question=question) if question else {}))
+        return tir4b.Rollout(row, 0, [1], tir4b.Arm(inline_calc=True, inline_plain=True,
                              whole_hint=True, whole_plain=True, hand_off=True, **more), IDS, TOK, seed=1, thinking=False)
+
+    HAND_OFF_CASES = (   # (answer, question, the model's text): the three cases below
+        ('-18', 'What is (360/27)/4*(-5)/((-20)/4)*-1*3*(-12)/180*-27?',
+         '(360/27)/4*(-5)/((-20)/4)*-1*3*(-12)/180*-27 =\n= -18\nSo the answer is 18. \\boxed{18}<|im_end|>'),
+        ('-37/18329827', 'What is 333 / -164968443?',
+         '333 / -164968443 =\n= -0.00000201862999999999999999999999999999999999\\boxed{-37/18329827}<|im_end|>'),
+        ('1539439/2572', 'What is -1539439 / -2572?',
+         '-1539439 / -2572 =\n= 598.5377138413301\n\\boxed{598.5377138413301}<|im_end|>'),
+    )
+
+    def test_hand_off_writes_nothing_without_a_trusted_question(self):
+        # J1 (round 4): with no question, or one in an untrusted form, no box of software's ends the answer
+        for answer, question, text in self.HAND_OFF_CASES:
+            for q in (None, 'Solve $x^2 = 9$ and find the sum of the roots.'):
+                with self.subTest(answer=answer, q=q):
+                    r = self.whole_arm(answer, q)
+                    play(r, text, Kernel([]))
+                    self.assertFalse(any(e['kind'] in ('hand-off close', 'hand-off close exact') for e in r.events), r.events)
 
     def test_a_line_that_only_restates_the_value_closes_the_answer_with_it(self):
         # pc4-whole dm mul_div 1618: `= -18` written again on every line, never boxed; pc6 led it on and it answered 18 (P('-') 0.07).
         # The model's own restated value closes the answer, as it wrote it (developer, 2026-11-04)
-        r = self.whole_arm('-18')
+        r = self.whole_arm('-18', self.HAND_OFF_CASES[0][1])
         play(r, '(360/27)/4*(-5)/((-20)/4)*-1*3*(-12)/180*-27 =\n= -18\nSo the answer is 18. \\boxed{18}<|im_end|>', Kernel([]))
         self.assertTrue(r.text().endswith('= -18\n\\boxed{-18}<|im_end|>'), r.text()[-60:])
         self.assertEqual(r.finish, 'stop')
@@ -673,14 +698,14 @@ class WholeHint(unittest.TestCase):
 
     def test_a_decimal_expansion_of_the_value_is_cut(self):
         # pc4-whole dm div_big 2289: `= -37/18329827` then the model wrote `= -0.0000020186299999...` to the length cap
-        r = self.whole_arm('-37/18329827')
+        r = self.whole_arm('-37/18329827', self.HAND_OFF_CASES[1][1])
         play(r, '333 / -164968443 =\n= -0.00000201862999999999999999999999999999999999\\boxed{-37/18329827}<|im_end|>', Kernel([]))
         self.assertTrue(r.text().endswith('= -37/18329827\n\n\\boxed{-37/18329827}<|im_end|>'), r.text()[-80:])   # closed with the fraction
         self.assertNotIn('0.0000020186299999999', r.text())
 
     def test_a_rounded_decimal_of_a_given_fraction_closes_with_the_fraction(self):
         # pc8 4104: 1539439/2572 given, then `= 598.5377138413301`, boxed and scored wrong against the fraction (developer, 2026-11-04)
-        r = self.whole_arm('1539439/2572')
+        r = self.whole_arm('1539439/2572', self.HAND_OFF_CASES[2][1])
         play(r, '-1539439 / -2572 =\n= 598.5377138413301\n\\boxed{598.5377138413301}<|im_end|>', Kernel([]))
         self.assertTrue(r.text().endswith('\\boxed{1539439/2572}<|im_end|>'), r.text()[-80:])
         self.assertNotIn('598.5377', r.text())
@@ -1117,13 +1142,35 @@ class UnifiedMathBackendAndCandidateClose(unittest.TestCase):
         self.assertNotIn('candidate close', kinds(r))
         self.assertIn('more work</think>', r.text())
 
+    CONFIRMED = PAD + 'so the final answer is 44.\n```python\nprint(40 + 4)\n```\nWait, let me double-check.\n\\boxed{44}<|im_end|>'
+
+    def _gated(self, question, answer='44'):
+        row = dict(id='q1', suite='gsm', answer=answer, question=question)
+        return tir4b.Rollout(row, 0, [1, 2, 3], tir4b.Arm(execute=True, candidate_close=True), IDS, TOK, seed=1)
+
     def test_a_program_that_prints_the_answer_confirms_it(self):
-        r = rollout(execute=True, candidate_close=True)
-        play(r, PAD + 'so the final answer is 44.\n```python\nprint(40 + 4)\n```\nWait, let me double-check.\n\\boxed{44}<|im_end|>', Kernel([(True, '44\n')]))
+        """The developer's ruling of 2026-11-26: the close passes the trust gate's `close` (a trusted form, the value the answer)."""
+        r = self._gated('What is 40 + 4?')
+        play(r, self.CONFIRMED, Kernel([(True, '44\n')]))
         self.assertIn('candidate close', kinds(r))
+        self.assertNotIn('trust gate refused', kinds(r))
         ev = [e for e in r.events if e['kind'] == 'candidate close'][0]
         self.assertEqual((ev['value'], ev['status']), ('44', 'CROSS_METHOD_CONFIRMED'))
         self.assertEqual(r.finish, 'stop')
+
+    def test_the_gate_refuses_the_close_and_the_thinking_goes_on(self):
+        """The same confirmed candidate on a question with no trusted form (no question; a word problem), or a value that is not the
+        answer of a trusted form: no close, the refusal recorded as an event by `candidate close`."""
+        for question in (None, 'Tom has 40 apples and buys 4 more. How many apples does he have?', 'What is 40 + 5?'):
+            with self.subTest(question=question):
+                r = self._gated(question) if question else rollout(execute=True, candidate_close=True)
+                play(r, self.CONFIRMED, Kernel([(True, '44\n')]))
+                self.assertNotIn('candidate close', kinds(r))
+                refused = [e for e in r.events if e['kind'] == 'trust gate refused']
+                self.assertTrue(refused)
+                self.assertEqual({(e['by'], e['act'], e['value']) for e in refused}, {('candidate close', 'close', '44')})
+                self.assertTrue(r.dcount['candidate close'])
+                self.assertIn('Wait, let me double-check.', r.text())   # the thinking was not cut
 
     def test_a_program_that_prints_another_number_falsifies_nothing(self):
         """#303: any printed line was a `search`, so a helper's intermediate value falsified every other answer."""
@@ -1464,9 +1511,24 @@ class ExactAnswer(unittest.TestCase):
     def acts(self, r):
         return [e for e in r.events if e['kind'] == 'exact answer']
 
+    def refused(self, r, box):
+        """The trust gate (the third review of 2026-11-26) refused the write: no act, the model's box kept, the refusal recorded."""
+        self.assertEqual(self.acts(r), [], box)
+        self.assertTrue(any(e['kind'] == 'trust gate refused' and e['by'] == 'exact answer' for e in r.events), r.events)
+        self.assertIn('\\boxed{' + box + '}', r.text())
+
+    # A DeepMind verbal head (`Divide a by b.`) is the untrusted form `route (a) verbal` (H11, round 3): --exact-answer writes nothing
+    # for it. The same computation written in grammar A (`What is a/b?`, the trusted form `fixed arithmetic`) is written as before.
+    @staticmethod
+    def trusted(question):
+        import re
+        m = re.fullmatch(r'Divide (-?\d+) by (\d+)\.', question)
+        return f'What is {m.group(1)}/{m.group(2)}?'
+
     def test_a_rounded_decimal_of_the_questions_value_is_boxed_exact(self):
         # 1395#0: `-73388/36903 \approx -1.9886`, then `I will provide the decimal value rounded to 4 decimal places`, \boxed{-1.9886}
-        r = self.answered(self.arm('Divide -73388 by 36903.', '-73388/36903'), '-1.9886')
+        self.refused(self.answered(self.arm('Divide -73388 by 36903.', '-73388/36903'), '-1.9886'), '-1.9886')   # verbal: untrusted
+        r = self.answered(self.arm('What is -73388/36903?', '-73388/36903'), '-1.9886')   # the same computation in grammar A
         self.assertTrue(r.text().endswith('So the result is $\\boxed{-73388/36903}$.<|im_end|>'), r.text()[-80:])
         self.assertEqual(r.finish, 'stop')
         act, = self.acts(r)
@@ -1482,7 +1544,8 @@ class ExactAnswer(unittest.TestCase):
                  ('Divide 11294 by 2475526.', '5647/1237763', '0.00456226'),        # the model's own digits drift (5070#1)
                  ('Divide 11294 by 2475526.', '5647/1237763', '0.004562376')]       # 5070#0
         for question, gold, box in cases:
-            r = self.answered(self.arm(question, gold), box)
+            self.refused(self.answered(self.arm(question, gold), box), box)   # the verbal head: untrusted, nothing written
+            r = self.answered(self.arm(self.trusted(question), gold), box)    # the same computation in grammar A
             self.assertEqual(len(self.acts(r)), 1, (question, box))
             self.assertIn('\\boxed{' + gold + '}', r.text())
 
@@ -1490,11 +1553,12 @@ class ExactAnswer(unittest.TestCase):
         # widened after round 9's reading: when the question is the computation, its value is the answer (the developer). 1505#0: the
         # model took the precedence of `(-25)/X*1/(-4)` wrongly and boxed -12.375 for -198; a lost sign or another value is rewritten too
         for box in ('-1.5', '1.9886', '-3', '-1.97', '2', '-1.95', '-1.9875', 'undefined'):
-            r = self.answered(self.arm('Divide -73388 by 36903.', '-73388/36903'), box)
+            self.refused(self.answered(self.arm('Divide -73388 by 36903.', '-73388/36903'), box), box)   # verbal: untrusted
+            r = self.answered(self.arm('What is -73388/36903?', '-73388/36903'), box)   # the same computation in grammar A
             act, = self.acts(r)
             self.assertEqual((act['held'], act['copied']), ('other value', box))
             self.assertIn('\\boxed{-73388/36903}', r.text())
-        r = self.answered(self.arm('Divide -73388 by 36903.', '-73388/36903'), '-1.9886')
+        r = self.answered(self.arm('What is -73388/36903?', '-73388/36903'), '-1.9886')
         self.assertEqual(self.acts(r)[0]['held'], 'shortening')
 
     def test_the_value_already_exact_is_left_alone(self):
@@ -1507,7 +1571,8 @@ class ExactAnswer(unittest.TestCase):
 
     def test_an_integer_value_is_rewritten_too(self):
         # 9977#0 boxed 70468 for -70468 after the old cue; 1505#0 boxed -12.375 for the integer -198
-        r = self.answered(self.arm('Divide -418157112 by 5934.', '-70468'), '70468')
+        self.refused(self.answered(self.arm('Divide -418157112 by 5934.', '-70468'), '70468'), '70468')   # verbal: untrusted
+        r = self.answered(self.arm('What is -418157112/5934?', '-70468'), '70468')   # the same computation in grammar A
         act, = self.acts(r)
         self.assertEqual((act['held'], act['value']), ('other value', '-70468'))
         r = self.answered(self.arm('What is (18/4)/(11/(-264)*6)*1/((-25)/((-3025)/(-44))*1/(-4))?', '-198'), '-12.375')
@@ -1529,27 +1594,48 @@ class ExactAnswer(unittest.TestCase):
         play(r, 'x</think>\n\nRoughly $\\boxed{-1.9886}$, exactly $\\boxed{-73388/36903}$.<|im_end|>', Kernel([]))
         self.assertEqual(self.acts(r), [])
 
-    def test_a_surd_question_gets_its_exact_value(self):
-        # round 9 dm_simplify_surd-3480#1: a loop on the parentheses, closed, and `\boxed{2633616 - 103680\sqrt{3}}`
+    def test_a_surd_question_is_written_once_the_second_evaluator_reads_it(self):
+        # round 9 dm_simplify_surd-3480#1: a loop on the parentheses, closed, and `\boxed{2633616 - 103680\sqrt{3}}`. Every value software
+        # writes into a final answer goes through the second evaluator (2026-11-26); it reads surds exactly since 2026-11-26 (before:
+        # `sqrt(...)` was not read and nothing was written), agrees, and the box gets the exact value
         q = 'Simplify (6*(-3*(3 + (sqrt(108) + sqrt(108) + -2*sqrt(108) + sqrt(108))*-5 + 4) + 5))**2.'
         gold = '-103680*sqrt(3) + 884016'
-        r = self.answered(self.arm(q, gold), '2633616 - 103680\\sqrt{3}')
+        # a surd is the untrusted form `fixed surd or power` (H5 H6a, round 3): the trust gate refuses the write, the box is kept
+        self.refused(self.answered(self.arm(q, gold), '2633616 - 103680\\sqrt{3}'), '2633616 - 103680\\sqrt{3}')
+        # the mechanism behind the gate, unchanged: with the gate patched to allow, the second evaluator reads the surd and agrees
+        from unittest import mock
+        with mock.patch('tools.igc.trust_gate.act_allowed', return_value=(True, 'patched for the test')):
+            r = self.answered(self.arm(q, gold), '2633616 - 103680\\sqrt{3}')
         act, = self.acts(r)
-        self.assertEqual((act['held'], act['value']), ('other value', '884016 - 103680\\sqrt{3}'))
-        from tools.igc.select_rows import right
-        self.assertTrue(right(r.row, r.text()))
-        for box in ('884016 - 103680\\sqrt{3}', '-103680\\sqrt{3} + 884016', '884016-103680\\sqrt3'):   # already the value
-            r = self.answered(self.arm(q, gold), box)
-            self.assertEqual(self.acts(r), [], box)
-        r = self.arm(q, gold, answer_close=True)   # the cue carries it too
-        r.take(TOK.encode('x</think>'))
-        r.take(TOK.encode('\n\nso ' + 'ab' * 600))
-        self.assertTrue(r.text().endswith('$\\boxed{884016 - 103680\\sqrt{3}}$.<|im_end|>'), r.text()[-80:])
+        self.assertEqual(act['value'], '884016 - 103680\\sqrt{3}')
+        self.assertEqual([e for e in r.events if e['kind'] == 'two evaluators refused'], [])
+        q = 'Simplify sqrt(2 + sqrt(2))*2.'   # a root of a root that does not denest: not read, not written
+        r = self.answered(self.arm(q, '2*sqrt(sqrt(2) + 2)'), '3')
+        self.assertEqual(self.acts(r), [])
+
+    def test_the_final_write_needs_the_second_evaluator_to_agree(self):
+        q = 'What is 20*(-8)/(-60)*329?'
+        r = self.answered(self.arm(q, '2632/3'), '877')
+        act, = self.acts(r)
+        self.assertEqual(act['value'], '2632/3')   # read by both, agreeing: written
+        r = self.arm(q, '2632/3')
+        from unittest import mock
+        with mock.patch('tools.igc.second_eval.confirm', return_value=('differ', 'x')):
+            self.assertFalse(r.final_write_ok('exact answer', '20*(-8)/(-60)*329', '2632/3'))
+        self.assertEqual(r.events[-1]['kind'], 'two evaluators refused')
 
     def test_the_answer_close_cue_carries_the_exact_value(self):
         # 2783#0: the cue cut `Let's provide the fraction` and the model wrote `{0}`; 5070#0: it wrote `{0.004562376}`. With the question's
         # value known the cue ends with it, and the answer ends there
+        # the verbal head (`Divide a by b.`, untrusted: H11): the trust gate refuses, the cue is as without a question's value
         r = self.arm('Divide -73388 by 36903.', '-73388/36903', answer_close=True)
+        r.take(TOK.encode('x</think>'))
+        r.take(TOK.encode('\n\nso ' + 'ab' * 600))
+        self.assertIsNone(r.finish)
+        self.assertTrue(r.text().endswith('The final answer is $\\boxed'), r.text()[-80:])
+        self.assertEqual(self.acts(r), [])
+        self.assertTrue(any(e['kind'] == 'trust gate refused' for e in r.events), r.events)
+        r = self.arm('What is -73388/36903?', '-73388/36903', answer_close=True)   # the same computation in grammar A
         r.take(TOK.encode('x</think>'))
         r.take(TOK.encode('\n\nso ' + 'ab' * 600))
         self.assertEqual(r.finish, 'stop')
@@ -1599,7 +1685,7 @@ class Round10Fixes(unittest.TestCase):
 
     def test_approx_put_leaves_a_symbol_alone(self):
         r = tir4b.Rollout(ROW, 0, [1, 2, 3], tir4b.Arm(inline_calc=True, inline_plain=True, approx_put=True), AIDS, ATOK, seed=1)
-        r.take(ATOK.encode('So $\\pi \\approx'))
+        r.take(ATOK.encode('So $\\pi r \\approx'))   # a free symbol (pi alone is a closed number now: plan M1)
         self.assertEqual([e for e in r.events if e['kind'] == 'approx value'], [])
         r.take(ATOK.encode('But the word approximately is no stop'))
         self.assertEqual([e for e in r.events if e['kind'] == 'approx value'], [])
@@ -1740,7 +1826,9 @@ class ChannelSteersQuestionWords(unittest.TestCase):
         r.take_pending()
         r.take(TOK.encode('Hmm, the brackets.\n'))
         self.assertEqual(r.phase, 'answer')
-        self.assertTrue(r.text().endswith('Hmm, the brackets.\n\n</think>\n\n'), r.text()[-60:])
+        # 2026-11-25 (I6): the model's own line in the quote's place is cut and the plain close follows, as the arm without the quote
+        self.assertTrue(r.text().endswith('Let me count the brackets again.\n\n</think>\n\n'), r.text()[-60:])
+        self.assertIn('queued line not applied', kinds(r))
 
     def test_the_model_closing_on_the_quote_line_is_not_closed_twice(self):
         r = self.roll(QuestionQuote.Q, question_quote=True, loop_close=True)
@@ -1759,7 +1847,10 @@ class ChannelSteersQuestionWords(unittest.TestCase):
         r.on_loop()
         r.take_pending()
         r.take(TOK.encode('Done.<|im_end|>'))
-        self.assertNotIn('</think>', r.text())
+        # 2026-11-25 (I6): an end written in the quote's place is the model's text where software's line was to be: it is cut and the
+        # plain close follows, as the arm without the quote (which closed before the model could write it)
+        self.assertNotIn('Done.', r.text())
+        self.assertTrue(r.text().endswith('</think>\n\n'))
         self.assertFalse(r.close_after_quote)
 
     def test_the_question_line_is_one_flag_for_both_arms(self):
@@ -1819,6 +1910,23 @@ class ChannelSteersQuestionWords(unittest.TestCase):
         ev = [e for e in r.events if e['kind'] == 'inline value']
         self.assertEqual(len(ev), 1)
         self.assertTrue(ev[0].get('long'))
+
+
+class AlgorithmTrackWithLoopClose(unittest.TestCase):
+    """The 2026-11-25 L4 smoke (exit 1 at ~8 min): --algorithm-track's stream reader set its algorithm_track.Tracker on the rollout as
+    `tracker`, the name the driver keeps for --candidate-close's CandidateAnswerTracker; the first thinking loop under --loop-close read
+    `self.tracker.has_live_candidate()` on it and raised AttributeError in the answer's thread, which ended the run."""
+    def test_a_thinking_loop_closes_with_the_tracker_reader_on(self):
+        from tools.igc.stream_detect import Stream
+        from tools.igc.stream_readers import readers
+        r = rollout(loop_close=True, channel=True, algorithm_track=True)
+        Stream(IDS.lines, IDS.think_close, readers(r, closed=True, track=True), decode=TOK.decode).open([])
+        self.assertIsNone(r.tracker)   # the driver's candidate tracker: --candidate-close is off
+        self.assertIsNotNone(r.algo_tracker)
+        r.take(TOK.encode('Let me check 91 again.\n'))
+        r.on_loop()
+        self.assertIn('loop close', kinds(r))
+        self.assertEqual(r.phase, 'answer')
 
 
 if __name__ == '__main__':

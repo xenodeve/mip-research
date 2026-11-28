@@ -1,0 +1,148 @@
+"""answer_class.py: the three classes of answer, never pooled (AGENTS.md, master plan I7, developer 2026-11-25).
+
+Every arm reports its answers, and its right answers, in three disjoint classes:
+- ``model_own``: software steered or put no value that the final answer states (even if software touched intermediate steps or closed a loop).
+- ``guided_by_software``: the model wrote the final answer itself, and its value equals one software steered or put in the thinking (the
+  fixed-question line, a closing line, a value at an `=`, etc.).
+- ``written_by_software``: software chose or wrote the value in the final answer (`--verified-close`, `--exact-answer`).
+
+A run of the model's own program (an `output` event of tir4b: `--execute`, a forced block, a hinted block, a tool call) counts as
+software's value (the developer, 2026-11-25, master plan G7): the model wrote the program, software computed the value. An answer whose
+final value equals a value the run printed (a whole printed line, or the text after the last `=` or `:` of a printed line) is
+``guided_by_software``; a run that failed prints no value.
+
+`classify_answer(record)` -> one of CLASSES.
+`summarize_classes(records)` -> `{cls: {'answers': n, 'right': r}}` for all three classes.
+"""
+from tools.igc.standard_score import math_answer, math_value, normalize_math
+
+MODEL_OWN = 'model_own'
+GUIDED_BY_SOFTWARE = 'guided_by_software'
+WRITTEN_BY_SOFTWARE = 'written_by_software'
+CLASSES = (MODEL_OWN, GUIDED_BY_SOFTWARE, WRITTEN_BY_SOFTWARE)
+
+# Event kinds where software directly wrote or chose the value inside the final answer.
+WRITTEN_KINDS = frozenset({'verified close', 'exact answer',
+                           'hand-off close exact'})   # --hand-off: software's exact value replaces the model's decimal in the box (R13)
+
+# Event kinds that are never a computed value put/steered into the thinking.
+NON_VALUE_KINDS = frozenset({'loop close', 'answer close', 'answer rewind', 'loop hint', 'loop block',
+                             'question quote', 'output', 'line end', 'letter count',
+                             # --closing-line (I6): the act's own record; the value counts through its `steered value` event
+                             # (what='closing line'), which says whether the channel wrote it (done) or dropped it
+                             'closing line', 'closing line refused',
+                             # B (the developer, 2026-11-26): the close after a verified candidate gives no value: the answer stays
+                             # the model's own, the touch counted
+                             'verified candidate close'})
+# Steered plans that carry no value software computed for the answer: C's lines and lowered tokens (a fact about a false value, the
+# false value itself), A's fence (the developer, 2026-11-26). A value the run printed counts through its `output` event.
+NON_VALUE_WHATS = ('wrong path', 'fence open', 'fence bias')
+
+
+def _values_equal(ans, val):
+    """True when the model's final answer string `ans` equals the software-provided value `val`."""
+    if not ans or not val:
+        return False
+    na, nv = normalize_math(ans), normalize_math(val)
+    if na and nv and na == nv:
+        return True
+    va, vv = math_value(ans), math_value(val)
+    if va is not None and vv is not None and va == vv:
+        return True
+    return False
+
+
+def _active_thinking_values(events):
+    """Yield every value string software actually put or steered into the thinking (not dropped, withheld, refused, or declined)."""
+    for e in events or ():
+        kind = e.get('kind', '')
+        if kind in WRITTEN_KINDS or kind in NON_VALUE_KINDS:
+            continue
+        if e.get('dropped') or e.get('withheld') or e.get('refused') or e.get('declined'):
+            continue
+        if e.get('applied') is False:   # a queued line the shim never applied (no plan in time, 2026-11-25): not software's value
+            continue
+        if str(e.get('what') or '').startswith(NON_VALUE_WHATS):
+            continue
+        val = e.get('value')
+        if isinstance(val, str) and val.strip():
+            yield val.strip()
+
+
+def _printed_values(events):
+    """Yield every value a run of the model's own program printed (G7): each printed line, and the text after its last `=` or `:`."""
+    for e in events or ():
+        if e.get('kind') != 'output' or not e.get('ok'):
+            continue
+        for line in str(e.get('shown') or '').splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            yield line
+            for sep in ('=', ':'):
+                if sep in line:
+                    tail = line.rsplit(sep, 1)[1].strip()
+                    if tail:
+                        yield tail
+
+
+def classify_answer(record):
+    """Classify one answer record into `model_own`, `guided_by_software`, or `written_by_software`."""
+    events = record.get('events') or ()
+    for e in events:
+        if e.get('kind') in WRITTEN_KINDS:
+            return WRITTEN_BY_SOFTWARE
+    text = record.get('text') or ''
+    ans = math_answer(text)
+    if ans:
+        for val in _active_thinking_values(events):
+            if _values_equal(ans, val):
+                return GUIDED_BY_SOFTWARE
+        for val in _printed_values(events):
+            if _values_equal(ans, val):
+                return GUIDED_BY_SOFTWARE
+    return MODEL_OWN
+
+
+def summarize_classes(records):
+    """Count answers and right answers per class, never pooling them."""
+    out = {cls: dict(answers=0, right=0) for cls in CLASSES}
+    for r in records:
+        cls = r.get('answer_class') or classify_answer(r)
+        if cls not in out:
+            cls = MODEL_OWN
+        out[cls]['answers'] += 1
+        if r.get('right'):
+            out[cls]['right'] += 1
+    return out
+
+
+# The system's result (the developer, 2026-11-26: "what software can do at once, software does; who writes the answer is no longer a
+# restriction"): the result reported is the system's (model + MIP); the classes stay a diagnostic of which part did what, and "written
+# by software" is split by where the value came from.
+WRITTEN_SUB = {'exact answer': 'software_computation',     # software's own computation of the question (--exact-answer, route (a))
+               'verified close': 'model_verified_value',
+               'hand-off close exact': 'software_computation'}   # --hand-off's exact value in the box (R13, 2026-11-26)   # the model's value, verified by software and written (--verified-close, (b))
+
+
+def written_sub(record):
+    """The sub-label of an answer written by software, or None for the other classes."""
+    for e in record.get('events') or ():
+        if e.get('kind') in WRITTEN_SUB:
+            return e.get('sub') or WRITTEN_SUB[e['kind']]
+    return None
+
+
+def summarize_system(records):
+    """The system's total (every answer, every right one) and the written answers by sub-label; the classes are summarize_classes'."""
+    subs = sorted(set(WRITTEN_SUB.values()))
+    out = dict(system=dict(answers=0, right=0), written_by_software={s: dict(answers=0, right=0) for s in subs})
+    for r in records:
+        out['system']['answers'] += 1
+        out['system']['right'] += bool(r.get('right'))
+        sub = written_sub(r)
+        if sub is not None:
+            w = out['written_by_software'].setdefault(sub, dict(answers=0, right=0))
+            w['answers'] += 1
+            w['right'] += bool(r.get('right'))
+    return out

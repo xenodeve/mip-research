@@ -19,7 +19,7 @@ decode loop, as token ids, between MTP draft windows.
 | [Echo guard](#echo-guard) | The 3rd value in a row for one expression, each within 64 tokens, is left to the model | tir4b | yes | Echo occurs in 7 of 48 stored answers (replay) | in best config |
 | [Refusals](#refusals) | No put where the literal value is not what `=` means there | tir4b; engine has its own | yes | Truth gate 0 false puts on dev and fresh sets | in best config |
 | [Model profiles](#model-profiles) | A family layer that picks among the General Style's true forms | tir4b `--inline-style qwen` | no | Wrong-row rerun: 67 -> 79 of 104 (control 73 -> 71) | built, measured, kept as option |
-| [Arithmetic mode](#arithmetic-mode) | Asks for the whole step as one expression, reads the question's own computation, hands off to the answer | tir4b (llama-server) | no | DeepMind 160, thinking off: 156 / 160 against 118, 0.05x tokens | built, measured, kept as option |
+| [Arithmetic mode](#arithmetic-mode) | Asks for the whole step as one expression, reads the question's own computation, hands off to the answer | tir4b (llama-server) | no | DeepMind 160, thinking off: 157 / 160 against 120, 0.05x tokens | built, measured, kept as option |
 | [`--exact-answer`](#--exact-answer) | **Withdrawn as a model fix (2026-11-11, ERRATA MR-35 to MR-37):** writes the question's exact value into the answer's box for the model | tir4b | no | its replay and live numbers count answers software wrote; not a result | off, outside every arm (system-answer mode) |
 | [`--check-hand`](#--check-hand) | Checks each hand value at its line end and writes a correction | tir4b | no | DeepMind 160: 116 against base 121 | built, measured, kept as option |
 | [Soft logit override](#soft-logit-override) | No text put; software's next value token gets +8 logit | tir4b (vLLM) | no | 19/48 against 21/48; re-check 37.6 % against 38.5 % | built, measured, kept as option |
@@ -29,7 +29,11 @@ decode loop, as token ids, between MTP draft windows.
 | [Engine token-result bridge](#engine-token-result-bridge) | The executed value is emitted as the answer's own tokens at answer start | Strata engine (xeno/mip-sandbox, not in main) | no | 2-digit + - x: 120/120, 14.0 / 13.1 / 16.4 tokens against 35.4 / 32.9 / 54.8 | engine only |
 | [Engine inline execution](#engine-inline-execution) | `A op B =` in generated tokens runs on the GPU executor; the value goes in as one forced draft window | Strata engine (xeno/mip-sandbox, not in main) | no | 5-digit multiplication: tokens -72 %, time -56 % (ABBA); GSM-Hard 200: tokens -22 %, decode time -18 % | engine only |
 | [Engine notes: sum, repeat, close](#engine-notes---igc-sum-note---igc-repeat-note---igc-close-repeat) | ` (exact)`, ` (already confirmed, ...)`, a stop on sums, a close on the 3rd repeat | Strata engine | no | Sum note 1: delivered-sum events 13 -> 0 (24 runs) | engine only |
-| [Latent output path](#latent-output-path-output-mapper) | A learned mapper adds the result to the head input instead of writing text | Strata engine, diagnostic build | no | functional checks only | engine only |
+| [Latent output path](#latent-output-path-output-mapper) | A learned mapper adds the result to the head input instead of writing text | Strata engine, diagnostic build | no | functional checks only | cut 2026-11-25 (hidden-state group) |
+| [Closed-equation steering (D8) and its policy](#closed-equation-steering-and-the-repeating-decimal-built-2026-11-25-not-wired) | A false closed equation with one fixed number (division algorithm, factor pair, factorization) has one right completion; the policy acts only where the slip changes what follows | tir4b, not wired | no | 144 stored answers: 829 false lines, 2 acts, both values right | built, tested on generated cases and stored answers, not wired; no live result |
+| [Repeating decimal (I2)](#closed-equation-steering-and-the-repeating-decimal-built-2026-11-25-not-wired) | The pre-period, the repetend and the period of a quotient, in four notations, as a value software computes | tir4b, not wired | no | 144 stored answers: 3 acts within the bound | built, tested on generated cases and stored answers, not wired; no live result |
+| [Two evaluators (I9), `--two-evaluators`](#two-evaluators-i9---two-evaluators-built-2026-11-25-off) | Every value MIP is about to put or steer is computed again by a second evaluator written apart, and used only where the two agree; a disagreement is refused and counted | tir4b + planner + stream readers | no | 25,749 stored puts: lenient refuses 11 (all already refused by the first readers), strict 25; no stored value the two agree on is wrong (sympy) | built, replayed, off (queued) |
+| [Probabilities with an ask, the soft bias](#probabilities-with-every-ask-and-the-soft-bias-built-2026-11-25-not-in-a-server) | The shim sends the top tokens and their probabilities with an ask; a plan may boost tokens without banning others | llama.cpp shim + service | no | tested against a fake shim and a native harness of the shim's C++ (5 of 5) | built, tested, never built into llama-server; no live result |
 
 ## Inline put, General Style
 
@@ -106,6 +110,15 @@ modulus, a redefined operator, coins, the tail of a longer expression (`C(9, 3) 
 `\binom`, `comb(`, `perm(` count, mip-research#14), and a function the text defined itself (mip-research#18 audit). Question-shaped ops
 (`disphenoid_inradius`, the n-gon rectangle patterns) were taken off the inline path (mip-research#14, `4dc5e546`).
 
+**A decimal glued after what ends an operand** (2026-11-28): a number written with no digit before its point (`.5`) is read only where
+an operand may begin (`x = .5`, `3 \cdot .5`, `-.5`, `|.5 - 1|`). Right after a digit, a closing bracket, brace or bar, `\rfloor`, `\rceil`,
+a factorial's `!` or a degree sign, with or without a space, `X.5` has no single reading (`(2+3).5`, `10^{-5}.71`, `\sqrt{2}.5`,
+`90^\circ.5`), so every value reader refuses it: the `=` reader and inline calc, `--approx-put`, the exact bridge, the closed-relation
+reader's evaluation (one shared rule, `mathexpr.point_after_operand`, also in the start scans so no shorter tail such as `.5 + 1` is
+read) and the second evaluator (its own copy). Before it, the approx reader put 7.1 x 10^-6 on `10^{-5}.71` and 2.5 on `(2+3).5`, and
+the `=` reader read `(2+3).5 =` as 2.5; seen only in a CPU replay (bed 4, `dm_div_big-2783#0`), 0 of 74,552 stored live value events
+(`tools/test_igc_glued_point.py`; [bed 4 plan](plans/2026-11-27-per-arm-bed-plan.md) section 11).
+
 The engine's parser refuses after any of 1,010 pack tokens that tie the next number to something earlier (`igc_binding_tokens.hpp`,
 generated by [`../tools/igc/binding_tokens.py`](../tools/igc/binding_tokens.py)), a `(` against a word, a letter next to a number, and
 unary minus (Strata-xeno#276, "Ladder rung 1"). Detection detail is on the detect page.
@@ -149,12 +162,12 @@ For questions where the whole question is a calculation, with thinking off. Thre
 
 | Arm | right / 160 | tokens vs base |
 |---|---|---|
-| base | 118 | 1.00 |
+| base | 120 (118 by the run's rule) | 1.00 |
 | `--whole-plain` | 138 | 0.11 |
 | + hand-off close (pc8) | 151 | 0.05 |
-| **+ fraction close + question value (pc9)** | **156** | **0.05** |
+| **+ fraction close + question value (pc9)** | **157** (156 by the run's rule) | **0.05** |
 
-pc9 against pc8: +5, lost 0. The question reader matched gold's exact value on 160 of 160 rows offline and fired on all 4 copy-error rows
+Base and pc9 scored again by the exact scorer (2026-11-25, [ERRATA](ERRATA.md) MR-42: the run's rule scored 3 boxes holding the gold wrong; pc9 against base +38, -1); the other rows are the run's rule, their records not on record here. pc9 against pc8: +5, lost 0. The question reader matched gold's exact value on 160 of 160 rows offline and fired on all 4 copy-error rows
 in pc9. [^arithtuned] [^arithscope]
 
 **What it takes.** `tir4b.py run ... --no-think --greedy --inline-calc --inline-plain --whole-hint --whole-plain --question-value --hand-off`.
@@ -198,8 +211,7 @@ would have made 6 of the 12. With the widened box rule: 19 acts, **13 wrong -> r
 
 **Targeted live run** (2026-11-11, `scripts/pc/pc_target.sh`, code `6c9331e`, round 9's General flags + `--exact-answer`, the 11 rows the replay moved x 2 seeds; `div_big` on the 5060 Ti, the rest on the 4070 SUPER; [#19](https://github.com/xenodeve/mip-research/issues/19#issuecomment-6784674896)): **22 of 22 right** by the rule (API reader 21 same, 1 hedged: `div_big-1395#1` doubts between decimal and fraction, then the cue boxes `-73388/36903`), against 7 of 22 for round 9's stored answers of the same rows and seeds. 13 acts, all 13 values right: 11 at the answer-close cue, 2 on the box (1505#0 `-33` -> `-198`, 1395#0 `-1.98861...` -> `-73388/36903`). All 9 `div_big` answers wrong in round 9 are right, each with an act. 4 other answers moved wrong -> right with no act (9951#0, 9991#1, `simplify_surd-3480` x2): another sample path, not the flag (llama.cpp does not repeat its text, so this is not a paired run). The loops run as long as before (2783#0 70,772 tokens): the flag sets the closing value, not the loop's length.
 
-**Status:** built; targeted live run done. Next: paired live rows (`div_big`, `mixed_longer`, `mul_div_longer`, several seeds), then a
-round on frozen10 with round 9's flags plus `--exact-answer`, rule + API reader.
+**Status:** withdrawn as a model fix; the paired live rows and the round on frozen10 with `--exact-answer` that were listed here are cancelled (ERRATA MR-35 to MR-37). The frozen10 run is `--verified-close` (master plan T1).
 
 ## `--check-hand`
 
@@ -244,16 +256,26 @@ steered, 1 not (the shim missed 4 of 7,944 asks at its 50 ms wait). The one pair
 texts part at character 172, before the first steered value, and the slip is in the final answer, which nothing steers. The
 fixed-question line was steered on all 12 answers whose question has a rational value, all right in both arms. Records:
 [`../results/token-channel/dev2/`](../results/token-channel/dev2/). On 16 rows round 9's General arm missed (x 2 seeds, MATH-500 level 5
-and DeepMind), 5,699 values were steered and none checked wrong (5,697 right by gate 3 or by hand; one, `\sin(45)` read in degrees
-from its text, is true only in that unit); 34 sat in looping text the loop close later cut and are counted apart. Records:
+and DeepMind), 5,699 values were steered: 5,696 right, 2 wrong (`171 / 2221234 * 10^5` steered as 171/222123400000 and `171/2.221234 * 10^-6` as
+85500000000000/1110617, both in `div_big-2783` on answers that finished right, read 2026-11-25; the evaluator that put them read
+`x 10^k` after a division as one scientific number, ERRATA MR-39, MR-40), and one, `\sin(45)` read in degrees from its text, true
+only in that unit; 34 sat in looping text the loop close later cut and are counted apart. Records:
 [`../results/token-channel/miss1/`](../results/token-channel/miss1/). [^channel]
 
 **Round 10, short run** (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, both cards, 2026-11-13; 19 development rows picked for reach x 2 seeds;
 [round 10](plans/2026-11-13-round10.md#short-run-result-2026-11-13-4b-nvfp4-w4a8--llamacppmip--pc-layer-both-cards)): round 9's General
 (A) against the round 9 fixes put as text (B) and steered through the channel (CH), nothing inserted under the channel. API reader
-27 / 35 / 36 of 38 (rule 25 / 34 / 34, MR-39); pairs A vs CH 9 / 0 (p = 0.002), A vs B 10 / 2 (p = 0.019); on the 18 pairs the question line does not reach, no
+27 / 35 / 36 of 38 (rule 25 / 34 / 34, MR-51); pairs A vs CH 9 / 0 (p = 0.002), A vs B 10 / 2 (p = 0.019); on the 18 pairs the question line does not reach, no
 difference beyond noise (A vs CH 2 / 0, A vs B 3 / 2). 5,789 values steered, none wrong (gate 3). An exact value too long to be a step
 (`1.01^{30} =`) is put cut to 10 significant digits with `...` under its own flag, `--long-value` (off in A, so A is round 9's General).
+
+**Beyond `=`: soft plans** (2026-11-23; [design, Phases 2-4](plans/2026-11-12-mip-token-channel-design.md#phases-2-4-2026-11-23-built-replayed-smoke-tested)).
+`--relation-put` steers the residue after `\equiv` (modulo the one modulus named nearby) and the `=` reader's own value after a value
+word (`is`, `equals`, `gives`) that follows an expression; `--suppress-wrong` steers the value at an `=` the echo guard leaves to the
+model. All three are soft: before the value's first character only the tokens that start another number are banned, so the model may
+still write a word there (`is incorrect`), and a number it writes is software's value. Arrows are not read (no equality: a quotient
+digit, a borrow, a consequence). Replay over 144 development answers: 845 soft plans, every value right; what each would have changed
+was read. Live (Colab L4): see the design page.
 
 [^channel]: หมายเหตุ: 20 answers on development rows find bugs; they do not measure, and A was right on all 20, so a gain could not show.
     Tokens: 259,505 through the channel against 291,156; on the 12 answers with a fixed-question line 108,060 against 163,068 (median
@@ -262,7 +284,7 @@ difference beyond noise (A vs CH 2 / 0, A vs B 3 / 2). 5,789 values steered, non
     before the character trie and the request-base fix) missed 73 of 5,544 asks and had the same answer wrong in both arms.
     On the missed rows (`miss1`, development rows, 32 answers an arm) the channel shows no gain beyond noise: API reader 21 / 32
     through the channel against 19 / 32 (pairs right in one arm only 7 to 5, one-sided sign test p = 0.39), rule 18 / 32 against 19 / 32
-    (7 to 8). Eight of the reader's 12 such pairs part before the first steered value. The other 4, all the channel's, part at
+    (7 to 8); the exact scorer (2026-11-25, ERRATA MR-43) gives 17 against 19 (6 to 8) with the 2026-11-11 decimal rule, 17 against 15 (7 to 5) without it. Eight of the reader's 12 such pairs part before the first steered value. The other 4, all the channel's, part at
     character 0 on answers that start with the fixed-question line, which the text arm does not have, so they do not separate the
     question line from the channel. Details: [design, Phase 1 results](plans/2026-11-12-mip-token-channel-design.md#phase-1-results-2026-11-12-4b-nvfp4-w4a8--llamacpp--rtx-5060-ti).
 
@@ -360,6 +382,84 @@ line, `</think>` raised at a line end when it is a candidate) and `--steer-box` 
   steered value the model wrote otherwise.
 - **Found and fixed in it:** a cut decimal of a value under 0.001 showed no digit (`171/2221234 = 0.0000...`); it now shows 4
   significant digits (in every stored PC-layer run this changes one question's puts: `div_big-2783`, 448 puts in 8 runs). The box offer missed a `\boxed` the answer close put; it now follows it.
+
+## Closed-equation steering and the repeating decimal (built 2026-11-25, not wired)
+
+Two readers of the stream built so a plan can steer a value at a line start or mid-line, where the `=` reader does not reach (the channel
+gap audit, [`plans/2026-11-25-channel-gap-audit.md`](plans/2026-11-25-channel-gap-audit.md), gap 2). **Status: built, tested on generated cases and stored answers, not wired; no live result.** The
+development rows (144 answers, **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**) were used to find bugs, never to set a rule.
+
+- **Closed equation (D8)** (`tools/igc/closed_equation.py`; generated cases `tools/igc/reader_cases.py`; policy test
+  `tools/test_closed_equation_policy.py`): the division algorithm (`N = d x q + r`, `0 <= r < d`), a factor pair and a full
+  factorization, read from one finished line as true, false or unknown under every reading; an unasserted line (`?`, a hypothesis word, a
+  rejection) is unknown. Policy (the developer, 2026-11-25): a trial division is read as asserted when its word agrees with the remainder
+  written (`No` beside a nonzero remainder, `Yes` beside zero); every false line is counted, and acted on only where the slip changes what
+  follows (a remainder wrong across zero, a factor pair, a factorization). On the 144 stored answers: 829 false lines, 827 counted only,
+  **2 acts**, both values right (`2160 = 2^5 x 3^3 x 5` -> `2^4`; `230104 = 16 x 28763` -> `8`, on an answer that finished wrong).
+  Generated cases: 0 failures in 3 seeds x 1,000 rounds. Plan items D8, D2.
+- **Repeating decimal (I2)** (`tools/igc/repeating_decimal.py`): the pre-period, the repetend and the period exactly (checked against
+  `numbers.repeating_decimal` for q < 300), four notations, the digits to come and where the repetend closes; nothing is offered past a
+  period of 60. `scripts/reader_sim.py` over the 144 answers: 3 acts within the bound. The loop it answers is a long division written
+  digit by digit in the final answer.
+
+## Probabilities with every ask and the soft bias (built 2026-11-25, not in a server)
+
+**Status: built, tested against a fake shim and a native harness of the shim's C++ (`third_party/llama.cpp/shim-harness.cpp`,
+`tools/test_mip_shim_harness.py`, 5 of 5), never built into llama-server; no live result.** Source: commit `5733a49`,
+`third_party/llama.cpp/README.md`, `tools/igc/mip_channel.py`.
+
+- **S1, probabilities with every ask:** the shim's `open` carries `probs` (the top k, default 8); at the sample a plan is awaited for it
+  first sends `dist` (softmax over the raw logits). The service holds a plan to its `dist` (`Planner.on_dist` may keep, replace or
+  withhold it) and records `dist_rank`, `dist_p`, `dist_p_allowed`, `dist_top` on the event. A shim that declares nothing gets today's wire.
+- **S4, a soft bias:** a plan may carry `bias` per step and `dag_bias` (a boost, no ban); the service refuses them to a shim whose
+  `caps` do not name them. The plan's first experiment (force against `--logit-value` +8 at the same positions) is not run.
+- **S5, rolling a slot back:** in the protocol and refused by the service. Blocked: a sampler cannot reach the slot's tokens, and the 4B
+  is a hybrid model whose state cannot have a suffix removed. The smallest server hook is in `third_party/llama.cpp/README.md`.
+- A crash of the shim at a normal server exit (a static's destructor on a joinable thread, `0xC0000409`) was fixed: the connection is
+  never destroyed.
+
+## Two evaluators (I9, `--two-evaluators`, built 2026-11-25, off)
+
+**What it does.** Every value MIP is about to put or steer is computed again by a second evaluator written apart from the readers
+([`../tools/igc/second_eval.py`](../tools/igc/second_eval.py): standard library only, it imports no code of `mathexpr` or `exactexpr`)
+and is used only where the two agree. Its reading is strict: `^` binds tightest (right to left), then the sign, then `*` and `/`
+strictly left to right (`a / b \times 10^k` is (a/b) x 10^k), then `+` and `-`; it also reads `\binom`, `C(n, k)`, `P(n, k)`, `\gcd`,
+`\operatorname{lcm}`, `X \pmod{m}`, `a mod m` where a and m are each one unit (`-647 mod 7` = 4), a congruence with its modulus,
+surds exactly (roots kept as roots, equality never by a float; since 2026-11-26, [compute](compute.md#second-evaluator-i9-what-it-reads)),
+and `\sin`, `\cos`, `\tan`, `\cot` in radians unless the angle carries a degree sign. What has two readings or is outside it is "not read", never a guess: an implicit product after a
+division, a factorial after a power, `n!!` (double factorial or (n!)!), `\pi(n)` (a product or the prime-counting function), an integer
+before `\frac{p}{q}` (a mixed number or a product), `\left(\frac{p}{q}\right)` with q odd >= 3 (a fraction or the Legendre symbol), `%`,
+`e` notation, `a + b mod m`, a letter. A comma after a decimal point is never a group separator (`0.51,234` is two numbers).
+
+**Two policies, both off by default.** `--two-evaluators` (lenient): a value is refused only where the two evaluators give different
+values. `--two-evaluators strict`: a value is also refused where the second evaluator does not read the notation. A refusal is counted
+under the mechanism (`report.json` `detectors`: `declined: two evaluators differ`, `declined: second evaluator does not read it
+(strict)`) and recorded as an event `two evaluators refused`. With the flag off nothing is read: against `cuda-mathbackend` 816ecd2 the
+stream detectors' and the readers' replays are byte-identical, and the planner's differs in one line, the `\sin(45)` plan below.
+
+**Where it guards.** The `=` reader (text put and channel plan, and through it the relation word put), `--approx-put` (the value must
+be within half a unit of the 10th significant digit), `--question-value` (the question's value against the question's expression),
+the fixed-question line and `--closing-line` (both read through `fixed_line`), `--relation-put`'s `\equiv` residue,
+`--suppress-wrong`'s soft value, `--closed-equation` (the corrected unit must be a true equation; checked where the step back is
+found, before any cut), `--algorithm-track`'s fact and step number (`N = d q + r`, 0 <= r < d), and `--factor-fact` under the
+channel. Not guarded: the repeating notations `--repetend` adds to a guarded value (the second evaluator does not read `\overline`),
+the text-mode-only puts outside the General Style arms (the text-mode question line, `--loop-value`, `--whole-hint`'s line,
+`--check-hand`, `--hand-off`, `--logit-value`), and the withdrawn `--exact-answer` / test-only `--verified-close`.
+
+**A first-reader fault it found.** The `=` reader read an angle with no degree sign and no pi in degrees when the text works in
+degrees, and put `\sin(45)` as `\frac{\sqrt{2}}{2}`; such an angle has two readings, and `--approx-put` already refused it. The `=`
+reader now refuses it too (`\sin 45^\circ` and `\sin(\pi/4)` are still read); on the 144 stored answers 1 plan changes, to refused.
+
+**Replay** (`scripts/pc/two_eval_replay.py`; 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer, every stored put in `results/**/records.json`,
+development rows): of 25,749 stored values the two agree on 25,725, differ on 11, the second does not read 13 (2026-11-26, after
+surds were read: the value spelled with `\approx` below now agrees). Lenient refuses 11:
+10 are `a / b \times 10^k` read as one scientific number, 1 is the `\sin(45)` above; all have two readings, and today's first readers
+refuse all 11 already. Strict refuses 13 more: `1\%` (7), `4.18e9 / 5.93e4` (3), `4!/3!1!`, `10^{0.12963}`, a `vmatrix` (and, before 2026-11-26, a value
+spelled with `\approx`). The 25,724 agreed values were checked a third way (sympy from a plain-text translation, scratch only): 25,708
+right, 16 not read by it and right by hand; no wrong value passes both. Through the planner on the 144 stored answers of
+`results/token-channel` (same build): 25,264 plans, lenient removes 0, strict 13 (14 before surds were read, 2026-11-26), no plan changed otherwise; the readers' replay
+(`reader_wire_replay.py --two-evaluators`: 2 closed-equation acts, 48 tracker facts, 40 step numbers) is unchanged under both. One
+check costs 0.02 ms (mean 0.024, p99 0.09) on this PC's CPU.
 
 ## Re-check hold-down
 
@@ -465,7 +565,7 @@ off, 3-digit 68 against 121 (Strata-xeno#276, "Ladder rung 1"). [^ladder]
 
 **What it takes.** A `STRATA_IGC_NATIVE_DIAGNOSTIC` build of `xeno/mip-sandbox`; `--igc-learned-diagnostic-bundle <file>` (the controller
 exists only when the bundle path is set, generate.cpp:3872-3882); `--igc-inline-exec`; `--batch-groups 1` when batching
-(generate.cpp:12096-12099). The bench drives it with `external_bench.py --bundle <file> --inline`.
+(generate.cpp:12096-12099). The bench drove it with `external_bench.py --bundle <file> --inline`; that arm was removed on 2026-11-26 with the learned controller it needs (cut 2026-11-25, `docs/learned.md`).
 
 ## Engine notes: `--igc-sum-note`, `--igc-repeat-note`, `--igc-close-repeat`
 

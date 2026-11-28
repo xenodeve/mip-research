@@ -1,0 +1,52 @@
+# tools/igc/sim_replay.py --recorded --rows (stand-in tokenizer), every arm whose flags are tir4b.Arm fields, on W (31 misses) + R (13 paired right + 32 f10-a right) = 76 answers of the NVFP4 stack runs; summary per arm (2026-11-27). 'best'/'best-route' here are their PC part less the convention (not an Arm field).
+best: answers 76, vllm_refused 0, followed 1144304/1308474 tokens, values another-value 0
+   stops {'to end': 51, 'loop close': 12, 'queued line not applied': 8, 'answer close': 3, 'line end': 2}
+   events {'loop close': 47, 'queued line not applied': 20, 'line end': 11, 'answer close': 3}
+best-route: answers 76, vllm_refused 0, followed 80740/1308474 tokens, values another-value 0
+   stops {'trust gate refused': 48, 'ended: stop': 24, 'to end': 4}
+   events {'trust gate refused': 48, 'ended: stop': 24, 'loop close': 3}
+bx-route: answers 76, vllm_refused 0, followed 79779/1308474 tokens, values another-value 0
+   stops {'trust gate refused': 48, 'ended: stop': 24, 'to end': 3, 'ended: stuck': 1}
+   events {'trust gate refused': 48, 'ended: stop': 24, 'ended: stuck': 1}
+bx-vcc: answers 76, vllm_refused 0, followed 987951/1308474 tokens, values another-value 0
+   stops {'to end': 53, 'ended: stuck': 23}
+   events {'ended: stuck': 23}
+bx-wp-check: answers 76, vllm_refused 0, followed 987951/1308474 tokens, values another-value 0
+   stops {'to end': 53, 'ended: stuck': 23}
+   events {'ended: stuck': 23}
+bx-wp-fact: answers 76, vllm_refused 0, followed 987951/1308474 tokens, values another-value 0
+   stops {'to end': 53, 'ended: stuck': 23}
+   events {'ended: stuck': 23}
+bx-wp-sentence: answers 76, vllm_refused 0, followed 987951/1308474 tokens, values another-value 0
+   stops {'to end': 53, 'ended: stuck': 23}
+   events {'ended: stuck': 23}
+bx-wp-silent: answers 76, vllm_refused 0, followed 987951/1308474 tokens, values another-value 0
+   stops {'to end': 53, 'ended: stuck': 23}
+   events {'ended: stuck': 23}
+control: answers 76, vllm_refused 0, followed 987951/1308474 tokens, values another-value 0
+   stops {'to end': 53, 'ended: stuck': 23}
+   events {'ended: stuck': 23}
+st-closing-line: answers 76, vllm_refused 0, followed 1076730/1308474 tokens, values another-value 0
+   stops {'closing line': 46, 'to end': 18, 'closing line refused': 5, 'line end': 3, 'loop close': 3, 'answer close': 1}
+   events {'closing line': 46, 'line end': 11, 'closing line refused': 9, 'loop close': 3, 'answer close': 1}
+st-factor-fact: answers 76, vllm_refused 0, followed 810041/1308474 tokens, values another-value 0
+   stops {'to end': 42, 'factor cut': 19, 'loop close': 8, 'queued line not applied': 4, 'answer close': 3}
+   events {'loop close': 34, 'factor cut': 19, 'queued line not applied': 12, 'line end': 6, 'answer close': 3}
+st-loop-trim: answers 76, vllm_refused 0, followed 1056134/1308474 tokens, values another-value 0
+   stops {'line end': 36, 'to end': 21, 'queued line not applied': 15, 'loop close': 3, 'answer close': 1}
+   events {'line end': 50, 'queued line not applied': 16, 'loop close': 6, 'answer close': 1}
+st-relation-put: answers 76, vllm_refused 0, followed 1144304/1308474 tokens, values another-value 0
+   stops {'to end': 51, 'loop close': 12, 'queued line not applied': 8, 'answer close': 3, 'line end': 2}
+   events {'loop close': 47, 'queued line not applied': 20, 'line end': 11, 'answer close': 3}
+st-suppress-wrong: answers 76, vllm_refused 0, followed 1144304/1308474 tokens, values another-value 0
+   stops {'to end': 51, 'loop close': 12, 'queued line not applied': 8, 'answer close': 3, 'line end': 2}
+   events {'loop close': 47, 'queued line not applied': 20, 'line end': 11, 'answer close': 3}
+st-two-eval: answers 76, vllm_refused 0, followed 1144304/1308474 tokens, values another-value 0
+   stops {'to end': 51, 'loop close': 12, 'queued line not applied': 8, 'answer close': 3, 'line end': 2}
+   events {'loop close': 47, 'queued line not applied': 20, 'line end': 11, 'answer close': 3}
+st-verified-close: answers 76, vllm_refused 0, followed 1144304/1308474 tokens, values another-value 0
+   stops {'to end': 51, 'loop close': 12, 'queued line not applied': 8, 'answer close': 3, 'line end': 2}
+   events {'loop close': 47, 'queued line not applied': 20, 'line end': 11, 'answer close': 3}
+stack: answers 76, vllm_refused 0, followed 1144304/1308474 tokens, values another-value 0
+   stops {'to end': 51, 'loop close': 12, 'queued line not applied': 8, 'answer close': 3, 'line end': 2}
+   events {'loop close': 47, 'queued line not applied': 20, 'line end': 11, 'answer close': 3}

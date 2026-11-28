@@ -1,5 +1,5 @@
 """rescore_forms.py: round 9 (240 pairs, 4B NVFP4 W4A8 · llama.cpp · PC layer) by the rule of 2026-11-14: a rounded or cut decimal of a
-gold with no finite decimal is wrong, with a note (the 2026-11-11 rule that counted it right is withdrawn, ERRATA MR-39). Prints totals
+gold with no finite decimal is wrong, with a note (the 2026-11-11 rule that counted it right is withdrawn, ERRATA MR-51). Prints totals
 per arm and every noted answer with what the model boxed and the gold; p is two-sided.
 python results/exact-answer-r9/rescore_forms.py"""
 import json, math, sys

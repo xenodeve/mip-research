@@ -32,7 +32,7 @@ class Values(unittest.TestCase):
                     (r'\frac{6+2\sqrt{5}}{4}', r'\frac{3 + \sqrt{5}}{2}'), (r'308 \frac{3+\sqrt{5}}{2}', r'462 + 154\sqrt{5}'),
                     (r'\frac{1}{1+\sqrt{2}}', r'\sqrt{2} - 1'), (r'\frac{1}{\sqrt{2}+\sqrt{3}}', r'\sqrt{3} - \sqrt{2}'),
                     (r'(\sqrt{2}+\sqrt{3})^2', r'5 + 2\sqrt{6}'), (r'\frac{2+\sqrt{5}-1 - 2\sqrt{5}-2}{2}', r'-\frac{1 + \sqrt{5}}{2}'),
-                    (r'\sqrt[3]{27}', '3'), (r'8^{1/3}', '2'), (r'4^{-1/2}', '0.5'), (r'(-8)^{1/3}', '-2'), ('√2 \\cdot √8', '4'),
+                    (r'\sqrt[3]{27}', '3'), (r'8^{1/3}', '2'), (r'4^{-1/2}', '0.5'), (r'(-8)^{1/3}', None), ('√2 \\cdot √8', '4'),
                     (r'sqrt(12)', r'2\sqrt{3}'), (r'\lfloor \sqrt{50} \rfloor', '7'), (r'\lceil \sqrt{50} \rceil', '8'),
                     (r'|1 - \sqrt{2}|', r'\sqrt{2} - 1')])
 
@@ -45,7 +45,7 @@ class Values(unittest.TestCase):
                     (r'\sin \frac{\pi}{6}', '0.5'), (r'\cos(2\pi/3)', '-0.5'), (r'\tan 45^\circ', '1'),
                     (r'\sin 15^\circ', r'\frac{\sqrt{6} - \sqrt{2}}{4}'), (r'\sin^2 60^\circ', '0.75'), (r'\sin 30^\circ \cos 60^\circ', '0.25'),
                     (r'\cos 36^\circ', r'\frac{1 + \sqrt{5}}{4}'), (r'\sin 18^\circ', r'\frac{\sqrt{5} - 1}{4}'), (r'\cos 144^\circ', r'-\frac{1 + \sqrt{5}}{4}'),
-                    (r'\cos(-60^\circ)', '0.5'), ('sin(60°)', r'\frac{\sqrt{3}}{2}'), (r'180^\circ - 30^\circ', '150')])
+                    (r'\cos(-60^\circ)', '0.5'), ('sin(60°)', r'\frac{\sqrt{3}}{2}'), (r'180^\circ - 30^\circ', None)])   # a degree sign outside a trig function: refused (review round 3, H5)
 
     def test_trig_with_no_exact_value(self):
         # `\sin 30` has no unit (30 radians or 30 degrees); 18 degrees' cosine is a root of a root
@@ -88,12 +88,43 @@ class Values(unittest.TestCase):
         self.assertEqual(x.spell(x.evaluate(r'\tan(45)', degrees=True)), '1')
         self.assertEqual(x.spell(x.evaluate(r'-\cot 135', degrees=True)), '1')
         self.assertIsNone(x.evaluate(r'\tan(45)'))
-        self.assertEqual(ud.evaluate_exact(r'\sin 30', 'the angle is 60^\circ, so '), Fraction(1, 2))
+        # the `=` reader: a bare angle has two readings even where the text works in degrees (I9, 2026-11-25), as --approx-put
+        self.assertIsNone(ud.evaluate_exact(r'\sin 30', 'the angle is 60^\circ, so '))
+        self.assertEqual(ud.evaluate_exact(r'\sin 30^\circ', 'the angle is 60^\circ, so '), Fraction(1, 2))
         self.assertIsNone(ud.evaluate_exact(r'\sin 30', 'in radians, '))
 
     def test_what_reads_two_ways_is_refused(self):
         self.check([(r'2\frac{1}{3}', None), ('3 5', None), ('2 (2)', None), (r'1/2\sqrt{3}', None), ('x + 1', None),
                     (r'|a| |b|', None)])
+        # C6: `a \times 10^k` after `/` or `mod` is one scientific number or a product read left to right; a value only where both agree
+        self.check([('8/4 * 10^2', None), (r'37 / 1.8329827 \times 10^7', None), (r'8 \div 4 \times 10^2', None),
+                    (r'171/2.221234 * 10^-6', None), (r'7 \bmod 3 \times 10^2', None), (r'0 / 4 \times 10^2', '0'),
+                    (r'8 / 4 \times 10^0', '2'), (r'2 \times 10^3 / 4', '500'), (r'\frac{63.5 \times 10^6}{29 \times 10^3}', '63500/29')])
+        self.assertIsNone(x.decimal_value(r'\sqrt{2.5} / 2 \times 10^2'))   # 0.0079 or 79.0569
+        self.assertEqual(x.decimal_value(r'\sqrt{2.5} / (2 \times 10^2)'), r'\frac{\sqrt{10}}{400} \approx 0.0079')
+        # a product with no sign after `mod`, and a factorial after a power
+        self.check([('7 mod 3(2)', None), ('2^3!', None), (r'2^{3}!', None), (r'2^{3!}', '64'), (r'(2^3)!', '40320')])
+
+    def test_percent_after_a_power_is_refused(self):
+        # (2^100)% or 2^(100%): it was read as 2^(100%) = 2 (C8)
+        self.check([(r'2^{10^2}%', None), ('2^{10}%', None)])
+        self.assertEqual(x.evaluate(r'(2^{10})\%').rational(), Fraction(1024, 100))
+
+    def test_power_after_a_degree_sign_is_refused(self):
+        # a double superscript: (sin 30°)^2 = 1/4 or sin((30^2)°) = 0; it was read as 0 (C8)
+        for text in (r'\sin 30^\circ^2', r'\sin 30^\circ^{2}', r'\sin 30^\circ^3%', r'\sin 30^{\circ}^{12}', r'\sin 30°^2'):
+            for d in (False, True):
+                self.assertIsNone(x.evaluate(text, degrees=d), (text, d))
+        for text in (r'\sin^2 30^\circ', r'(\sin 30^\circ)^2'):
+            self.assertEqual(x.evaluate(text, degrees=True).rational(), Fraction(1, 4), text)
+        self.assertEqual(x.evaluate(r'\sin 30^\circ').rational(), Fraction(1, 2))
+
+    def test_bars_that_pair_two_ways(self):
+        # every pairing of the plain bars is read; a value only where they agree (C8): `|2|-3|4|` is -10 or 24
+        self.check([('|2|-3|4|', None), ('|a| |b|', None)])
+        self.check([('|-3|', '3'), ('|2-5| + |3|', '6'), (r'\left| |2-5| - 7 \right|', '4'), (r'\left|2\right| - 3\left|4\right|', '-10'),
+                    ('||2|-3|', '1'), ('|1-|2-5||', '2'), ('|2|+|3|+|4|', '9'), ('|-2|*|3|-|4|', '2'), ('4 |1/4 - 1/2|', '1'),
+                    (r'\lvert -3 \rvert + \lvert 2 \rvert', '5'), ('|3-8|', '5')])
 
     def test_one_value_one_spelling(self):
         a, b = x.evaluate(r'\sqrt{8}'), x.evaluate(r'2\sqrt{2}')

@@ -24,7 +24,12 @@ OPEN_LINE = 'Need a short Python program here.\n\n```python\n'   # kOpenBlock, a
 GATE_OPEN = '\nBefore I answer, let me check each solution in the original equation with a short program.\n\n```python\n'
 _ALL_SOLUTIONS = re.compile(r'\b(?:find|enter|determine|compute|list|give)\b[^.?]{0,40}?\ball\b[^.?]{0,40}?\b(?:solutions?|roots?|values?|'
                             r'real numbers?|numbers?|zeros?)\b|\bseparated by commas\b', re.I)
-NOTHING = '[it ran and printed nothing: call your function and print the result]'   # kNothingPrinted
+# What a finished run that printed nothing shows, in every arm: a plain statement of what happened, no instruction (the rule of voice,
+# 2026-11-26: the runner's reply is the tool's own turn and stays plain; the bracket is the runner's notation inside its own output
+# block, as SPENT and TOO_LONG, not a tag on tokens passed off as the model's). Before 2026-11-26 the runner without
+# --sandbox-available said '[it ran and printed nothing: call your function and print the result]' (the engine's kNothingPrinted,
+# Strata-xeno, still has that text); tools/igc/hypothesis_read.py reads both.
+NOTHING = '[the run printed nothing]'
 SPENT = '[no more runs]'
 TOO_LONG = '[too long, not run]'
 SHOWN = 1024   # kShownOutput, bytes
@@ -39,7 +44,9 @@ LOOP_CLOSE = '\n</think>\n\n'   # {198, kThinkClose, 271}
 # (A100 bf16 and PC NVFP4 alike; dm_div_big-9977 boxed -70468 five times, then wrote 70468 after the cue). Round 9 (2026-11-09)
 ANSWER_CLOSE = '\n\nThe final answer is $\\boxed'
 ANSWER_CLOSE_TOKENS = 64   # the value after the cue; a value still going past this is no value
-LOOP_VALUE = 'Computed exactly: ${expr} = {value}$'   # --loop-value: the question's computation, put before a loop is closed
+# --loop-value: the question's computation, put before a loop is closed. Plain mathematics in the model's voice (the rule of voice,
+# 2026-11-26; before it: 'Computed exactly: ${expr} = {value}$', a statement about software).
+LOOP_VALUE = 'So ${expr} = {value}$.'
 CHUNK = 1024   # thinking tokens between two loop checks; the engine checks every 16, so a close can come up to this much later
 CONTEXT = 262144   # the model card's native context, all of it (developer, 2026-11-03)
 # Qwen's precise set for thinking (model card). Its general set adds presence_penalty 1.5, which vLLM counts per request: every block the runner
@@ -52,8 +59,33 @@ PYTHON_TOOL = dict(type='function', function=dict(
     name='python', description='Runs Python 3 code in a sandbox and returns what it prints. Use it to compute, check or search instead of '
                                'working numbers out by hand. Print every value you need.',
     parameters=dict(type='object', properties=dict(code=dict(type='string', description='The program to run.')), required=['code'])))
+# --sandbox-available (2026-11-26; the developer's agreed direction, proposed, adopted as a rule only after the measurement it serves:
+# docs/plans/2026-11-26-reasoning-guidance-lines.md): the Sandbox is made available and nothing more. The model is told the tool exists
+# and how it is called; nothing says when to use it, which question needs it, or what to compute. PYTHON_TOOL above adds "Use it to
+# compute, check or search instead of working numbers out by hand", which is advice on when to use it, so the availability arm uses
+# this description instead. A block forced open with a sentence (--force-after), a hint (--hint-calc, --loop-hint, --verify-gate), a
+# fence steered (--loop-block) and a close after a run (--close-fit, --close-repeat) are acts or hints, refused with it.
+PYTHON_TOOL_PLAIN = dict(type='function', function=dict(
+    name='python', description='Runs Python 3 code in a sandbox and returns what it prints.',
+    parameters=dict(type='object', properties=dict(code=dict(type='string', description='The program to run.')), required=['code'])))
+AVAILABLE_FENCE = ('A Python 3 sandbox is available. A block written as ```python ... ``` is run when the block is closed, and what '
+                   'it prints is shown after it.')
+# --write-convention (2026-11-26, AGENTS.md "The model may be led to write its mathematics in a form MIP reads" and "An intervention is
+# written as the model's own thinking, not as a voice from outside"): the writing convention MIP's readers read, fixed before any data was
+# read (docs/plans/2026-11-26-colab-session3-plan.md): a relation per line in LaTeX, an unknown introduced as `Let $x$ = ...`, a result
+# stated as `$x = v$`. It names no method and no kind of question (tools/test_write_convention.py holds it to the same fixed word list
+# as --sandbox-available's texts). `think` (the default): one first-person sentence at the start of the thinking, the model's own plan
+# for its writing, steered through the channel under --channel (Planner.at_start) and written as the start of the thinking otherwise
+# (Rollout.__init__); the model goes on from it. `system`: the same convention as a system line, the comparison arm only. Engine
+# points: the chat template (where the thinking opens, read by thinking_opens) and, under --channel, a forced text at seq 0; nothing
+# in the text or the code is written per model.
+WRITE_CONVENTION_THINK = ('I will write each relation on its own line in LaTeX, introduce each unknown with "Let $x$ = ...", and state '
+                          'each result as $x = v$.\n')
+WRITE_CONVENTION_SYSTEM = ('Write each mathematical relation on its own line in LaTeX. Introduce each unknown as `Let $x$ = ...` and '
+                           'state a candidate value as `$x = v$`.')
+AVAILABLE_REFUSED = ('force_after', 'hint_calc', 'loop_hint', 'loop_block', 'verify_gate', 'close_fit', 'close_repeat')
 TOOL_TURN = '<|im_end|>\n<|im_start|>user\n<tool_response>\n{}\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n'
-NO_CODE = '[no code parameter: call python with <parameter=code>]'
+NO_CODE = 'no code parameter'   # the tool's own error, plain, no advice (rule of voice, 2026-11-26; before: a bracket and an instruction)
 _CODE = re.compile(r'<parameter=code>\n?(.*?)\n?</parameter>', re.S)
 # --hint-calc: CoRT's hint-engineering (arXiv 2506.09820) at test time, START's Hint-infer (2503.04625). Where the model begins a tedious hand
 # calculation, its line is taken back and CoRT's own hint opens a program; after a run that printed, CoRT's second hint answers the doubt that
@@ -80,6 +112,8 @@ WHOLE_HINT_PLAIN = ('Let me write the whole calculation as one plain expression,
 # to the places written and a long division's uneven quotient digit are not wrong.
 # The model met 'Correction: X = V, not W.' by redoing the work by hand, and got it wrong again as often as not (dm-check: 116 of 160
 # against base's 121); the correction now says it was computed and is to be used, CoRT's answer to the same distrust.
+# Outside every arm since 2026-11-26 (the rule of voice: a label, a statement about software and an instruction); superseded by the
+# step back on a false line (--wrong-path check: the value steered, no sentence). Kept unchanged so old --check-hand replays match.
 CORRECTION = 'Correction (computed exactly): {expr} = {right}, not {wrote}. Use {right} and go on.\n'
 # --hand-off: the model only restating a value software gave it (`= -18` on every line, or `= -0.0000020186299999...` for -37/18329827)
 # lost 28 of 160 DeepMind rows whose value was right in the text (pc4-whole). The restating line is cut and the model is led on to its
@@ -87,10 +121,16 @@ CORRECTION = 'Correction (computed exactly): {expr} = {right}, not {wrote}. Use 
 HAND_OFF = 'So the answer is '
 _RESTATE = re.compile(r'\s*=?\s*\$?\s*(-?\d[\d,]*(?:\.\d+)?(?:/\d+)?)\s*\$?\s*\.?\s*')
 _EXPANSION = re.compile(r'-?\d*\.\d{30,}')
+# The puts that carry a program's own printed output (the model's program, run by the Sandbox): the only puts that are not an act of
+# the gate (trust_gate.ACT_KINDS) and may still hold `\boxed{` (the program printed it). Rollout.inject.
+_PROGRAM_OUTPUT_KINDS = frozenset({'output', 'tool response'})
 # --loop-hint: 14 of the control's 16 misses on the r1 rows were loops, 13 of them mid-work, several of them searches by hand. A loop in the
 # thinking is cut back to one round and a program opens to test the idea, LOOP_HINTS times; the next loop ends the answer as before.
 LOOP_HINT = 'I keep going around the same idea. Let me test it with python instead.\n```python\n'
 LOOP_HINTS = 3
+ROUTE_RETURNS = 2   # --system-route (c): answers sent back to the thinking, at most; the bound --answer-rewind has in the stack
+                    # (smoke_l4.STACK `--answer-rewind 2`), a bound on cost fixed before any data was read
+LOOP_FENCE = '```python\n'   # --loop-block: the fence steered at a loop, nothing else (token channel phase 4)
 # --candidate-close: a loop in the thinking with no final answer yet is cut back to one round and nudged, at most LOOP_NUDGES times (#304)
 LOOP_NUDGE = '\nWait, let me rethink this derivation carefully.\n'
 LOOP_NUDGES = 3
@@ -107,7 +147,7 @@ def output_block(body):
 
 
 def shown_text(ok, shown):
-    """What the model reads back, cut as the engine cuts it."""
+    """What the model reads back, cut as the engine cuts it; a finished run that printed nothing shows NOTHING (every arm)."""
     body = shown or ''
     if ok and not body.strip():
         body = NOTHING
@@ -121,11 +161,90 @@ RECHECK_WORDS = {'wait', 'hmm', 'hmmm', 'verify', 'verifying', 'check', 'checkin
 SUPPRESS_BIAS = -30.0   # added to those words' logits: -inf in NoWait, a finite number that no sampled logit climbs back from
 
 
+def end_of_turn_id(tokenizer, eos=()):
+    """The token that ends an assistant turn in this tokenizer's chat template (the review of 2026-11-26, R19): the template applied
+    to a one-exchange conversation, the first special token after the assistant's text; else the tokenizer's end-of-sequence id, else
+    the first of `eos`; None when none is known (then a write by software ends with no token of its own: the engine's stop ends it)."""
+    try:
+        text = tokenizer.apply_chat_template([{'role': 'user', 'content': 'q'}, {'role': 'assistant', 'content': 'zqzq'}],
+                                             tokenize=False)
+        after = text[text.rindex('zqzq') + 4:]
+        special = set(getattr(tokenizer, 'all_special_tokens', ()) or ())
+        for tok in sorted(special, key=lambda s: after.find(s) if s in after else 10 ** 9):
+            if tok and tok in after:
+                i = tokenizer.convert_tokens_to_ids(tok)
+                if isinstance(i, int) and i != getattr(tokenizer, 'unk_token_id', None):
+                    return i
+                break
+    except Exception:   # noqa: BLE001 - no chat template, or one this reading does not take
+        pass
+    e = getattr(tokenizer, 'eos_token_id', None)
+    if isinstance(e, int):
+        return e
+    return next(iter(sorted(x for x in eos if isinstance(x, int))), None)
+
+
+def _template_tokens(text, names):
+    """The added tokens of `text` in order, read as a tokenizer splits added tokens out first: at each place the longest name that
+    starts there (so `</think>` is never also counted as a `think>` or a shorter name inside it)."""
+    names = sorted({t for t in names if t}, key=len, reverse=True)
+    out, i = [], 0
+    while i < len(text):
+        hit = next((t for t in names if text.startswith(t, i)), None)
+        if hit is None:
+            i += 1
+            continue
+        out.append(hit)
+        i += len(hit)
+    return out
+
+
+def think_close_id(tokenizer):
+    """The token that closes the thinking, read from this tokenizer's own chat template (G14, finishing R19; the third review of
+    2026-11-26, H10). The generation prompt is rendered twice, with the thinking turned off and turned on. A template with a thinking
+    switch writes an empty thinking when it is off (`<think>\\n\\n</think>`), so the off rendering holds an added token more often than
+    the on one; the close is the last such token in the off rendering. When the two renderings are the same, the template has no
+    thinking switch (it ignores the keyword, as a Llama-3 or a ChatML template without thinking does): None, and no name is looked up,
+    since a token named `</think>` in the vocabulary says nothing about what this template writes. When they differ and no added token
+    accounts for the difference: None. Only a tokenizer with no chat template to render (the call raises) falls back to the token the
+    Qwen templates name, `</think>`, looked up in this tokenizer; None when it is not there."""
+    def valid(i):
+        return i if isinstance(i, int) and not isinstance(i, bool) and i != getattr(tokenizer, 'unk_token_id', None) else None
+
+    msgs = [{'role': 'user', 'content': 'q'}]
+    try:
+        off = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+        on = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=True)
+    except Exception:   # noqa: BLE001
+        # J9 (round 4): a template that renders without the keyword and refuses it (TypeError on `enable_thinking`) has no
+        # thinking switch: None. Only when it does not render at all (no chat template) is the Qwen templates' name looked up
+        try:
+            plain = tokenizer.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+        except Exception:   # noqa: BLE001 - no chat template to render: the name the Qwen templates use, if this tokenizer has it
+            return valid(tokenizer.convert_tokens_to_ids('</think>'))
+        return None if isinstance(plain, str) else valid(tokenizer.convert_tokens_to_ids('</think>'))
+    if not isinstance(off, str) or not isinstance(on, str) or off == on:
+        return None   # no thinking switch in this template
+    names = list(getattr(tokenizer, 'all_special_tokens', ()) or ()) + list(getattr(tokenizer, 'added_tokens_encoder', {}) or {})
+    off_toks, on_toks = _template_tokens(off, names), _template_tokens(on, names)
+    extra = [t for t in set(off_toks) if off_toks.count(t) > on_toks.count(t)]
+    if not extra:
+        return None
+    last = max(extra, key=lambda t: max(j for j, x in enumerate(off_toks) if x == t))
+    try:
+        return valid(tokenizer.convert_tokens_to_ids(last))
+    except Exception:   # noqa: BLE001 - a name the tokenizer cannot look up
+        return None
+
+
 class Ids:
     """The special tokens of the 4B's tokenizer, looked up, never carried over from the Flash-Next pack."""
     def __init__(self, tokenizer, eos):
-        self.think_close = tokenizer.convert_tokens_to_ids('</think>')
-        self.ends = {tokenizer.convert_tokens_to_ids('<|im_end|>'), *eos}
+        self.think_close = think_close_id(tokenizer)          # G14: read from the chat template in hand first
+        self.end_of_turn = end_of_turn_id(tokenizer, eos)   # R19: read from the chat template in hand, not named
+        self.ends = {*eos} - {None}
+        if self.end_of_turn is not None:
+            self.ends.add(self.end_of_turn)
         lines = [tokenizer.encode(s, add_special_tokens=False) for s in ('\n', '\n\n')]
         self.lines = {t[0] for t in lines if len(t) == 1}
         self.fence = {i for i in range(len(tokenizer)) if '```' in tokenizer.decode([i])}
@@ -136,6 +255,10 @@ class Ids:
         self.equals = {i for i in range(len(tokenizer)) if tokenizer.decode([i]).strip() == '='}   # the tokens an inline value follows
         # --approx-put: `\approx` ends in the token `approx` (the 4B writes ` \` + `approx`), or `≈`; ` approx` (a word) is not one
         self.approx = {i for i in range(len(tokenizer)) if tokenizer.decode([i]) in ('approx', '≈', ' ≈')}
+        # --relation-put: the tokens a relation other than `=` ends in (`\equiv`, `≡`, the words `is`, `equals`, ...); arrows are no
+        # equality and are not read (tools/igc/relation_put.py)
+        self.relations = {i for i in range(len(tokenizer)) if tokenizer.decode([i]).strip() in
+                          ('equiv', '\\equiv', '≡', 'is', 'equals', 'gives', 'makes', 'yields', 'becomes')}
         # and after that put, one token may not carry the model's planned scale on: `\approx 4.2 \times 10^{6}` or `4.2 million` would read
         # `4228161 \times 10^{6}` (round 9: 74 scientific values, 1 scale word, after a readable `\approx`)
         self.approx_hold = {i for i in range(len(tokenizer)) if tokenizer.decode([i]).strip() in
@@ -166,8 +289,10 @@ class Arm:
                  trust='cort', logit_value=0.0, suppress_recheck=0, mathbackend=False, candidate_close=False, inline_style='general',
                  no_digit_join=False, guard_progress=False, answer_close=False, loop_value=False, early_cycle=False, shape_cap=0, cover_cap=0,
                  exact_answer=False, approx_put=False, answer_rewind=0, letter_count=False, verify_gate=False, question_quote=False,
-                 channel=False, think_only=False, question_line=False, long_value=False, question_work=False, question_close=False,
-                 steer_close=False, steer_box=False, search_bound=False):
+                 channel=False, think_only=False, question_line=False, long_value=False, factor_fact=False, loop_trim=False, relation_put=False, suppress_wrong=False, loop_block=False,
+                 verified_close=False, closed_equation=False, algorithm_track=False, repetend=False, steer_needed=False, closing_line=False,
+                 two_evaluators=None, verified_candidate_close=False, wrong_path=None, sandbox_open=None, sandbox_available=None,
+                 system_route=False, question_work=False, question_close=False, steer_close=False, steer_box=False, search_bound=False):
         # --search-bound (loop plan, 2026-11-15): a trial division gone past the dividend's square root is over by mathematics; software
         # states the search's result exactly and the phase's close follows (tools/igc/search_bound.py)
         self.search_bound = search_bound
@@ -178,7 +303,30 @@ class Arm:
         # the model writes the final answer (the developer, 2026-11-15); such answers are counted apart
         self.question_close = question_close
         self.question_work = question_work   # --question-work: after the question line, its working, one true `a op b = c` per operation
+        self.two_evaluators = two_evaluators   # --two-evaluators: None (off), 'lenient' or 'strict'; every value a second evaluator agrees with (I9)
+        # the developer's rulings of 2026-11-26 (stream readers on the channel; tools/igc/candidate_check.py, stream_readers, sandbox_gate):
+        self.verified_candidate_close = verified_candidate_close   # B: a stated candidate checked true and whole closes the thinking
+        self.wrong_path = wrong_path   # C: None or 'silent' / 'check' / 'fact' / 'sentence': a candidate or a line proved false is stepped back on
+        self.sandbox_open = sandbox_open   # A: None or 'bias' / 'force': the Sandbox gate's `block would pay` opens a block
+        # --sandbox-available: no act after a run either: a run that printed nothing is stated plainly (NOTHING), and a function
+        # the model defined and did not call is not called for it (with_call is an act; 2026-11-26)
+        self.sandbox_available = sandbox_available
+        # --system-route (the developer, 2026-11-26: "what software can do at once, software does; who writes the answer is no
+        # longer a restriction"): (a) a fixed computation read exactly is answered by software at once; (b) a verified candidate's
+        # value is written as the final answer; (c) a final answer proved false goes back to the thinking with its fact
+        self.system_route = system_route
+        self.closing_line = closing_line   # --closing-line: under --channel + --loop-close, the fixed-question line steered before the loop close (I6)
+        self.closed_equation = closed_equation   # --closed-equation: under --channel, a false closed equation stepped back and steered (D8 + D2)
+        self.algorithm_track = algorithm_track   # --algorithm-track: under --channel, the algorithm tracker's fact and step numbers (S6, L5)
+        self.repetend = repetend   # --repetend: under --channel, `p/q =` also allows the repeating notations of p/q (I2)
+        self.steer_needed = steer_needed   # --steer-needed: under --channel, a value's first step left to the model when it is its top token (S3)
+        self.verified_close = verified_close   # --verified-close (test only): the answer close boxes the model's own value of a fixed-computation question
+        self.loop_block = loop_block   # --loop-block: under --channel with --execute, a thinking loop gets a code block's fence steered (phase 4)
+        self.relation_put = relation_put   # --relation-put: under --channel, a value after `\equiv`, an arrow or `is`/`equals`/`gives` (soft; relation_put.py)
+        self.suppress_wrong = suppress_wrong   # --suppress-wrong: under --channel, an `=` the echo guard leaves to the model: a number there is the value (soft)
         self.long_value = long_value   # --long-value: an exact value too long to be a step, put cut to 10 significant digits (P11)
+        self.factor_fact = factor_fact   # --factor-fact: inject true primality / prime factorization (+ paired gcd) on Class D trial-division loops
+        self.loop_trim = loop_trim       # --loop-trim: cut duplicate repeating rounds before </think> at loop close to stop loop carryover into the answer
         self.channel = channel   # --channel: values reach the model through the token channel (tools/igc/mip_channel.py), not as text
         self.question_line = question_line   # --question-line: the fixed-question line at the start of the thinking (put as text; steered under --channel)
         self.think_only = think_only   # --think-only: values only in the thinking, none in the answer (the General Style, 2026-11-12)
@@ -259,6 +407,18 @@ def loop_start(tokens, longest=4096):
         if len(tokens) - (i + 1) >= 4 * period:
             return i + 1 + period
     return None
+
+
+LOOP_TRIM_KINDS = ('loop close', 'closing line', 'loop trim')
+
+
+def loop_trim_cut(e):
+    """The tokens a --loop-trim cut dropped, read from the event that records it; 0 for any other event. The trim is recorded where
+    the thinking loop's close is made: `cut_tokens` on the plain `loop close`, on the `closing line` steered before a close
+    (--closing-line), or a `loop trim` event when the close waits for the question quote steered under --channel (Rollout.quote_at_loop;
+    records before 2026-11-28 have no record on that path). A `loop close` carries `cut_tokens` only from the trim. Every trim counter
+    reads through this (bed4_read, bed4_rows, integration_gate, detect_report)."""
+    return int(e.get('cut_tokens') or 0) if e.get('kind') in LOOP_TRIM_KINDS else 0
 
 
 def loop_rewind(tokens, longest=4096):
@@ -354,6 +514,12 @@ def true_forms(expr, value, general, before):
     if terminates:
         forms['decimal'] = spelled(value)
     return 'rational', forms
+
+
+def _guard(rollout, mechanism, expr, value, how='value'):
+    """--two-evaluators (I9): tools/igc/second_eval.guard, imported only when the flag is on."""
+    from tools.igc.second_eval import guard
+    return guard(rollout, mechanism, expr, value, how)
 
 
 def inline_found(before, whole=False, use_mathbackend=False, custom_ops=(), style='general'):
@@ -748,13 +914,21 @@ def _eq_means_congruence(text, m):
     return last == 'residue'
 
 
-_LONG_DIVISION = re.compile(r'\brem\b|remainder|bring(?:s|ing)? down|long division|\bquotient\b|\bcarry\b|\bborrow|\bdigit|\bcolumn', re.I)
+# the words of a long division, and its written layout `114)62838630` (divisor, bracket, dividend: the soft replay of 2026-11-23 met it
+# with `60 / 114 is 0`, the step's quotient digit)
+_LONG_DIVISION = re.compile(r'\brem\b|remainder|bring(?:s|ing)? down|long division|\bquotient\b|\bcarry\b|\bborrow|\bdigit|\bcolumn'
+                            r'|(?<![\w(])\d+\s?\)\s?\d{3,}', re.I)
 _MOD_WORK = re.compile(r'\\equiv|≡|\\pmod|\\bmod|\bmod(?:ulo)?\b', re.I)
 _CUT_REPEATING = re.compile(r'(?<![\d.])\d+\.\d*?(?:(\d)\1{2,}|33|66)(?!\d)')
 _COLUMN = re.compile(r'\d{3,}\s*[-+−]\s*\d{3,}\s*\$?\s*[:.]?\s*\n')   # a written sum or difference set out on a line of its own
 _PLACE = re.compile(r'\b(?:units|ones|tens|hundreds|thousands)\s*(?:digit|place|column)?\s*:', re.I)
 _COINS = re.compile(r'\b(?:coins?|notes?|bills?|stamps?|cents?)\b', re.I)
 _AS_COUNT = re.compile(r'\s*\d+\s*(?:\\times|\\cdot|\*|×)\s*\d+(?:\s*\+\s*\d+(?:\s*(?:\\times|\\cdot|\*|×)\s*\d+)?)*\s*')
+
+
+# a verb of belief or report governs the clause: what follows is what someone thought or wrote, true or not
+_REPORTED = re.compile(r'(?i)\b(?:thought|believed|assumed|guessed|supposed|misread|mistook|mistakenly|claimed'
+                       r'|(?:I|we|you)\s+(?:had\s+|have\s+)?(?:wrote|written|calculated|computed|said|got|had|found|interpreted|did))\b')
 
 
 def _meant_otherwise(expr, value, before, general=False):
@@ -787,6 +961,9 @@ def _meant_otherwise(expr, value, before, general=False):
     # 1,152 (seven 4B arms); on the line itself `_mod_residue` gives the residue where the model's `=` means `≡`
     if _COINS.search(recent) and _AS_COUNT.fullmatch(expr.strip(' $')):
         return True   # `$f(25) = 2 \times 10 + 5 \times 1 = 7$` coins: a count, not the value 25
+    if _REPORTED.search(re.split(r'[.!?;](?=\s)', line)[-1]):
+        return True   # `Maybe I thought $2 \times 5 =` 6, `earlier I calculated $X =`: the clause reports what was believed or written,
+        # not an equality; a value put there changes the report (token channel, 2026-11-24)
     if re.fullmatch(r'[^()]*[+\-−][^()]*\s/\s*\d+\s*', expr):
         return True   # `400 - 1500 + 1080 / 27 = -120/27`: the numerators over 27, the brackets left out
     return _CUT_REPEATING.search(expr) is not None
@@ -928,6 +1105,33 @@ def _holds(written, exact):
     return got == exact
 
 
+_OWN_VALUE = re.compile(r'(?<![\d.])[-−]?\s*(?:\\frac\{\d+\}\{\d+\}|\d+(?:\.\d+)?(?:\s*/\s*\d+)?)(?![\d.])')
+
+
+def model_spelling(text, value):
+    """The last place `text` writes a number equal to `value` exactly (an integer, a finite decimal, `a/b`, `\\frac{a}{b}`, signed),
+    returned as written with spaces dropped, or None. A cut decimal is not the value."""
+    found = None
+    for m in _OWN_VALUE.finditer(text):
+        s = m.group(0).replace(' ', '').replace('−', '-')
+        neg = s.startswith('-')
+        body = s.lstrip('-')
+        f = re.fullmatch(r'\\frac\{(\d+)\}\{(\d+)\}', body)
+        try:
+            if f:
+                v = Fraction(int(f.group(1)), int(f.group(2)))
+            elif '/' in body:
+                a, b = body.split('/')
+                v = Fraction(int(a), int(b))
+            else:
+                v = Fraction(body)
+        except (ValueError, ZeroDivisionError):
+            continue
+        if (-v if neg else v) == value:
+            found = s
+    return found
+
+
 def spelled(value):
     """An integer as itself, a value with a terminating decimal as that decimal (the model's own spelling: 9/2 written for 0.9 x 5 broke its
     decimal sum into a loop, dm 6890), and only the rest as a reduced fraction, as Qwenputer's library prints."""
@@ -975,10 +1179,16 @@ class Rollout:
         self.gated = False   # --verify-gate: the check was opened (once per answer)
         self.quoted = False   # --question-quote: once per answer
         self.quote_scan = 0   # --question-quote: model text read for copies up to here
+        self.factored_nums = set()   # --factor-fact: integers already reported once per rollout
+        self.factor_scan = 0         # --factor-fact: token index scanned up to so far
+        self._factor_lines = []      # --factor-fact: recent (end_tok_idx, line) pairs
         self.rewinds = 0   # --answer-rewind: answer loops cut out and resampled so far
         self.reseed = 0    # added to the request seed after a rewind, so the resampled text is not the same draw again
         self.steer_queue = []   # --channel: plans the driver hands the channel, steered at the next request's first sample (take_pending)
         self.close_after_quote = False   # --channel: a loop close waits one line for the question quote steered before it
+        self.queued_line = None   # --channel: that line (text, kind, its act event, where the events stood), checked when it comes back
+        if getattr(arm, 'write_convention', None) == 'think' and not arm.channel:   # under the channel the planner steers it (at_start)
+            self.inject(WRITE_CONVENTION_THINK, 'write convention')
         if arm.question_line and row.get('question') and not arm.channel:   # under the channel the planner steers it (at_start)
             from tools.igc.question_read import read_exact
             got = read_exact(row['question'])
@@ -1032,14 +1242,21 @@ class Rollout:
         self.loop_valued = False   # --loop-value: put once per answer
         self.search_hit = None   # --search-bound: (N, divisor, fact) of the search found past its root, waiting for the close
         self.search_phases = set()   # the phases where it already acted (once in the thinking, once in the answer)
+        self.closing_lined = False   # --closing-line: read once per answer, at the first loop close
         self._question = ()   # question_read's (expression, value) of this row, read once; () = not read yet
         self._exact = ()      # --exact-answer's read_exact of this row, the same way
         self.echo_skips = 0   # values echoing() left to the model
+        self.dcount = {}   # D5: per mechanism, how often its condition was read, held and declined (count(); detect_report.py)
+        self.stream_hook = None   # --stream-act: the channel service's take_action (a stream detector's action, applied in take)
         if arm.candidate_close:
             from tools.igc.unified_detect import CandidateAnswerTracker
             self.tracker = CandidateAnswerTracker()
         else:
             self.tracker = None
+        self.algo_tracker = None   # --algorithm-track: the stream reader's algorithm_track.Tracker (stream_readers.TrackerReader)
+        self.returns = 0   # --system-route (c): answers sent back to the thinking
+        if arm.system_route:
+            self.route_at_start()
 
     def bias(self):
         """{token id: logit added} for the request now asked, or None. --logit-value: software's next token, the model writes the value itself.
@@ -1097,12 +1314,40 @@ class Rollout:
         return self.tok.decode(self.out)
 
     def inject(self, text, kind):
+        """Every put of software's text. The one chokepoint of the acts (round 4, 2026-11-26): a put of an act kind
+        (trust_gate.ACT_KINDS: a value written in the final answer, an answer ended, the thinking closed on a certified candidate, a
+        final answer sent back, a path stepped back on as false) needs the licence Rollout.gate gave for that act just before, with no
+        event in between; any other put may not open a box (`\\boxed{`), except a program's own output. Else GateBypass: a bug."""
+        from tools.igc import trust_gate
+        need = trust_gate.ACT_KINDS.get(kind)
+        if need is not None:
+            lic, self._licence = getattr(self, '_licence', None), None
+            if lic is None or lic[0] not in need or lic[1] != len(self.events):
+                raise trust_gate.GateBypass(f'a put of the act kind {kind!r} without the gate\'s licence for {need} (licence: {lic})')
+        elif '\\boxed{' in text and kind not in _PROGRAM_OUTPUT_KINDS:
+            raise trust_gate.GateBypass(f'a box opened by a put of the kind {kind!r}, which is not an act the gate licenses')
         t = self.tok.encode(text, add_special_tokens=False)
         self.spans.append([len(self.out), len(self.out) + len(t), kind])
         self.out += t
         self.events.append(dict(kind=kind, at=len(self.out) - len(t), model_tokens=self.model_tokens()))
 
+    def gate(self, act, mechanism, value, line_form=None, what=''):
+        """The trust gate (tools/igc/trust_gate.py) at the point of an act: True, and a licence for one put of that act (used by the
+        next inject, void after any other event), when trust_gate.act_allowed allows `act` on `value` for this row's question (or on
+        a line of `line_form`); else False, counted for `mechanism` and recorded as an event `trust gate refused`."""
+        from tools.igc import trust_gate
+        ok, why = trust_gate.act_allowed(act, (self.row or {}).get('question') or '', value, line_form=line_form)
+        if not ok:
+            self._licence = None
+            self.count(mechanism, 'declined: ' + what + 'the trust gate (' + why.split(':')[0] + ')')
+            self.events.append(dict(kind='trust gate refused', by=mechanism, at=len(getattr(self, 'out', ())), act=act,
+                                    value=str(value)[:200], why=why[:200]))
+            return False
+        self._licence = (act, len(self.events))
+        return True
+
     def done(self, finish):
+        self._licence = None
         self.finish = finish
         self.seconds = round(time.monotonic() - self.started, 3)
         if self.kernel:
@@ -1175,13 +1420,22 @@ class Rollout:
         if self.phase != 'answer' and self.phase != 'block':
             self.thought += len(new)
         last = new[-1] if new else None
+        if self.stream_hook is not None and self.take_stream_action():
+            return False
         if self.close_after_quote:   # --channel: the quote's one line is written (or the model went elsewhere): the close it waited for
             self.close_after_quote = False
+            line, self.queued_line = self.queued_line, None
+            if line is not None and not self.queued_line_written(line, new):
+                return False   # not applied: the model's own text in its place is cut and the plain close is put (queued_line_lost)
             if last != self.ids.think_close and last not in self.ids.ends:   # the model's own close or end stands: handled below
                 self.inject(LOOP_CLOSE, 'loop close')   # as the text arm writes it after its quote
                 self.phase = 'answer'
                 return False
         if self.arm.question_quote and not self.quoted and self.phase in self.value_phases() and self.copy_cut():
+            if self.left() <= 0:
+                self.done('length')
+            return False
+        if self.arm.factor_fact and self.phase == 'think' and last != self.ids.think_close and last not in self.ids.ends and self.factor_check():
             if self.left() <= 0:
                 self.done('length')
             return False
@@ -1263,6 +1517,8 @@ class Rollout:
             return True
         if last in self.ids.ends:
             if self.phase == 'answer':
+                if self.arm.system_route and self.return_false_answer():
+                    return False
                 self.exact_box()
                 self.done('stop')
             elif self.runs:   # an end of turn inside thinking would leave no answer after a call (:384)
@@ -1350,15 +1606,21 @@ class Rollout:
         found = inline_found(before, whole=whole, use_mathbackend=self.arm.mathbackend,
                              custom_ops=self.custom_ops(text), style=self.arm.inline_style)
         self.last_put_long = False
+        self.count('= reader', 'read')
         if found is None:
             return None
+        self.count('= reader', 'held')
         expr, value = found
         # a value too long to be a step, put cut (_long_found): its own kind, so it is measured apart from the other inline values
         self.last_put_long = value.endswith('...') and not whole and self.arm.mathbackend and _long_found(before) == found
         if self.last_put_long and not self.arm.long_value:   # off: refused at `=` as round 9 did
             self.last_put_long = False
+            self.count('= reader', 'declined: a long value, --long-value off')
+            return None
+        if self.arm.two_evaluators and not _guard(self, '= reader', expr, value):
             return None
         if self.echoing(re.sub(r'[\s()]', '', expr)):
+            self.count('= reader', 'declined: echo guard')
             return None
         if whole:
             value = self.question_value(value)
@@ -1378,10 +1640,15 @@ class Rollout:
             return None
         from tools.igc.approx_put import approx_found
         found = approx_found(before)
+        self.count('approx reader', 'read')
         if found is None:
             return None
+        self.count('approx reader', 'held')
         expr, value = found
+        if self.arm.two_evaluators and not _guard(self, 'approx reader', expr, value, how='approx'):
+            return None
         if self.echoing(re.sub(r'[\s()]', '', expr) + '~'):
+            self.count('approx reader', 'declined: echo guard')
             return None
         return expr, value, f' {value}'
 
@@ -1403,6 +1670,7 @@ class Rollout:
         In the answer, over the answer alone: an answer restates lines of its thinking, and read with them line_back could end a right
         answer `stuck` (#305)."""
         window = self.out[self.loop_floor:] if self.phase == 'think' else self.out[self.answer_start():] if self.phase == 'answer' else self.out
+        self.count('repeat check', 'read')
         if self.arm.search_bound and self.phase in ('think', 'answer') and self.phase not in self.search_phases:
             from tools.igc.search_bound import past_root_search, search_fact
             got = past_root_search(self.tok.decode(window[-6144:]))
@@ -1413,14 +1681,23 @@ class Rollout:
                     self.search_phases.add(self.phase)
                     return True
         if looping(window, self.arm.guard_progress):
+            self.count('repeat check', 'held')
             return True
+        if self.arm.guard_progress and looping(window, False):
+            self.count('guard progress', 'held')   # the counting check found a cycle; its rounds are nearly all new: let go
+            self.count('repeat check', 'declined: --guard-progress, the rounds are new')
+        if self.arm.shape_cap and self.phase in ('think', 'answer'):
+            self.count('shape cap', 'read')
         if self.arm.shape_cap and self.phase in ('think', 'answer') and shape_rounds(window, self.ids.digits) >= self.arm.shape_cap:
             self.shape_loops += 1
+            self.count('shape cap', 'held')
             return True
         if self.arm.cover_cap and self.phase in ('think', 'answer'):
             start = self.loop_floor if self.phase == 'think' else self.answer_start()
+            self.count('cover cap', 'read')
             if self.cover.feed(self.out, start, self.early_dropped) >= COVER_SHARE:
                 self.cover_loops += 1
+                self.count('cover cap', 'held')
                 self.cover.__init__(self.ids.digits, self.arm.cover_cap)
                 return True
         return False
@@ -1433,7 +1710,10 @@ class Rollout:
             return False
         start = len(self.out) - len(new)
         for i in range(max(start, self.loop_floor), len(self.out)):
+            if self.out[i] in self.ids.lines:
+                self.count('early cycle', 'read')
             if self.out[i] in self.ids.lines and early_cycle(self.out[self.loop_floor:i + 1]):
+                self.count('early cycle', 'held')
                 dropped = len(self.out) - (i + 1)
                 del self.out[i + 1:]
                 self.thought -= dropped
@@ -1457,7 +1737,23 @@ class Rollout:
         With --candidate-close and no final answer yet, a loop with an exact cycle is cut back to one round and nudged (at most LOOP_NUDGES);
         any other loop, or one past the nudges, is closed so the model still answers: a nudge that cut 64 tokens of a line_back loop left the
         loop in place and ended the answer `stuck`, with no answer (#304)."""
-        if self.phase == 'think' and self.arm.loop_hint and self.loop_hints < LOOP_HINTS:
+        self.count('loop handling', 'held')
+        self.count('loop handling', f'in the {self.phase}')
+        if self.phase == 'think' and (self.arm.loop_block or self.arm.sandbox_open == 'force') and self.arm.channel \
+                and self.loop_hints < LOOP_HINTS:   # --sandbox-open force's loop moment (--loop-block, merged 2026-11-26)
+            # --loop-block (token channel phase 4): a loop found is a signal software sees for certain; the block's fence is steered
+            # where the loop began, no words with it (no hint); the code, its hypothesis and the reading of its output stay the model's
+            floor = self.spans[-1][1] if self.spans else 0
+            cut = max(loop_start(self.out) or len(self.out), floor)
+            taken = len(self.out) - cut
+            del self.out[cut:]
+            self.spans = [[s, min(e, cut), k] for s, e, k in self.spans if s < cut]
+            self.loop_hints += 1
+            if self.out and self.out[-1] not in self.ids.lines:
+                self.inject('\n', 'line end')
+            self.queue_steer((LOOP_FENCE, 'fence open', 'loop', LOOP_FENCE.strip()))
+            self.events.append(dict(kind='loop block', at=len(self.out), cut_tokens=taken, model_tokens=self.model_tokens()))
+        elif self.phase == 'think' and self.arm.loop_hint and self.loop_hints < LOOP_HINTS:
             floor = self.spans[-1][1] if self.spans else 0
             cut = max(loop_start(self.out) or len(self.out), floor)
             taken = len(self.out) - cut
@@ -1478,11 +1774,25 @@ class Rollout:
                     self.events[-1].update(cut_tokens=taken, nudge=self.loop_nudges)
                     self.loop_floor = len(self.out)
                     return
-            self.put_search_fact()
+            trim_cut = 0
+            if self.arm.loop_trim:
+                start = loop_start(self.out[self.loop_floor:])
+                if start is not None:
+                    cut_at = self.loop_floor + start
+                    trim_cut = len(self.out) - cut_at
+                    del self.out[cut_at:]
+                    self.spans = [[s, min(e, cut_at), k] for s, e, k in self.spans if s < cut_at]
+                    self.thought = max(0, self.thought - trim_cut)
+                    self.early_dropped += trim_cut
+            self.put_search_fact()   # after the trim: the trim cuts repeats, never the fact put to close them
             self.put_loop_value()
-            if self.quote_at_loop():
+            if self.closing_line_at_loop(trim_cut):
+                return   # --closing-line: the close comes after the steered closing line (take), as after a quote
+            if self.quote_at_loop(trim_cut):
                 return   # --channel: the close comes after the steered quote's line (take)
             self.inject(LOOP_CLOSE, 'loop close')
+            if trim_cut:
+                self.events[-1].update(cut_tokens=trim_cut)
             self.phase = 'answer'
         elif self.phase == 'answer' and self.arm.answer_close and self.answer_closed_at is None:
             if self.search_hit is None and self.rewind_answer():   # a search past its root is over: closed, not resampled
@@ -1562,7 +1872,7 @@ class Rollout:
                 del self.out[i + 1:]
                 self.quoted = True
                 if self.arm.channel:   # the channel steers the model to write it at the next request: nothing inserted
-                    self.steer_queue.append((QUOTE.format(expr=q[0]), 'question quote', q[0], q[0]))
+                    self.queue_steer((QUOTE.format(expr=q[0]), 'question quote', q[0], q[0]))
                     self.events.append(dict(kind='quote cut', at=len(self.out), model_tokens=self.model_tokens(),
                                             copy=line.strip()[:200], cut_tokens=taken))
                 else:
@@ -1573,10 +1883,85 @@ class Rollout:
         self.quote_scan = line_at
         return False
 
-    def quote_at_loop(self):
+    def factor_check(self):
+        """--factor-fact: when finished reasoning lines test at least five distinct divisors (>= 4 primes, >= 3 non-divisors)
+        of an integer in [100, 10**15], drop trailing tokens past that line and put its true primality/factorization in the thinking."""
+        from tools.igc.factor_fact import PAIR_WINDOW, detect
+        from tools.igc.mathbackend import _is_prime_small
+        n_out = len(self.out)
+        self._factor_lines = [(end, ln) for end, ln in self._factor_lines if end <= n_out]
+        if self.factor_scan > n_out:
+            self.factor_scan = self._factor_lines[-1][0] if self._factor_lines else 0
+        span_end = self.spans[-1][1] if self.spans else 0
+        start = max(self.factor_scan, span_end)
+        if start >= n_out:
+            return False
+        stop_at = n_out
+        for k in range(start, n_out):
+            if self.out[k] == self.ids.think_close or self.out[k] in self.ids.ends:
+                stop_at = k
+                break
+        if stop_at <= start or '\n' not in self.tok.decode(self.out[start:stop_at]):
+            self.factor_scan = stop_at
+            return False
+        for i in range(start, stop_at):
+            tok_id = self.out[i]
+            piece_i = '\n' if tok_id in self.ids.lines else self.tok.decode([tok_id])
+            if '\n' not in piece_i:
+                continue
+            prev_nl = -1
+            for k in range(i - 1, -1, -1):
+                tk = self.out[k]
+                if tk in self.ids.lines or '\n' in self.tok.decode([tk]):
+                    prev_nl = k
+                    break
+            if prev_nl >= 0:
+                pk = '\n' if self.out[prev_nl] in self.ids.lines else self.tok.decode([self.out[prev_nl]])
+                if pk.endswith('\n'):
+                    seg = self.tok.decode(self.out[prev_nl + 1:i + 1])
+                else:
+                    seg = self.tok.decode(self.out[prev_nl:i + 1]).split('\n', pk.count('\n'))[-1]
+            else:
+                seg = self.tok.decode(self.out[:i + 1])
+            for ln in seg.rsplit('\n', 1)[0].split('\n'):
+                if ln.strip():
+                    self._factor_lines.append((i + 1, ln))
+            if len(self._factor_lines) > PAIR_WINDOW:
+                self._factor_lines = self._factor_lines[-PAIR_WINDOW:]
+            self.factor_scan = i + 1
+            if not piece_i.endswith('\n'):
+                continue
+            got = detect([ln for _, ln in self._factor_lines], ignore=self.factored_nums)
+            if got is None:
+                continue
+            num, fact, divs, gcd_pair = got
+            taken = len(self.out) - (i + 1)
+            if taken:
+                del self.out[i + 1:]
+                self.thought = max(0, self.thought - taken)
+                self.early_dropped += taken
+            self.factored_nums.add(num)
+            n_primes = sum(1 for d in divs if _is_prime_small(d) is True)
+            info = dict(expr=str(num), value=fact, num=num, divisors=len(divs), primes=n_primes, fact=fact, cut_tokens=taken)
+            if gcd_pair is not None:
+                info['gcd_pair'] = list(gcd_pair)
+            if self.arm.channel:
+                self.queue_steer((f'{fact}\n', 'factor fact', str(num), fact))
+                self.events.append(dict(kind='factor cut', at=len(self.out), model_tokens=self.model_tokens(), **info))
+            else:
+                self.inject(f'{fact}\n', 'factor fact')
+                self.events[-1].update(info)
+            self.factor_scan = len(self.out)
+            return True
+        self.factor_scan = stop_at
+        return False
+
+    def quote_at_loop(self, cut=0):
         """--question-quote at a thinking loop's close (round 9 P5: `simplify_surd` looped counting the question's brackets): the
         question's words go before the close, settle and close at once (the settle probe: 32 of 49 against 31 for the close alone).
-        Under --channel the quote is steered at the next request and the close waits for its line: True, the caller does not close."""
+        Under --channel the quote is steered at the next request and the close waits for its line: True, the caller does not close.
+        `cut`: the tokens --loop-trim dropped just before (on_loop). Under --channel no close is put here, so the trim is recorded as a
+        `loop trim` event of its own (2026-11-28: it left no record before); in the text arm the plain close that follows carries it."""
         if not self.arm.question_quote or self.quoted:
             return False
         q = self.question_expr()
@@ -1586,18 +1971,364 @@ class Rollout:
         self.quoted = True
         lead = '' if self.text().endswith('\n') else '\n'
         if self.arm.channel:
+            if cut:
+                self.events.append(dict(kind='loop trim', before='question quote', at=len(self.out), cut_tokens=cut,
+                                        model_tokens=self.model_tokens()))
             if lead:
                 self.inject(lead, 'line end')
-            self.steer_queue.append((QUOTE.format(expr=q[0]), 'question quote', q[0], q[0]))
+            self.queue_steer((QUOTE.format(expr=q[0]), 'question quote', q[0], q[0]))
             self.close_after_quote = True
+            self.queued_line = (self.steer_queue[-1], None, len(self.events))
             return True
         self.inject(lead + QUOTE.format(expr=q[0]), 'question quote')
         self.events[-1].update(at_loop=True)
         return False
 
+    def closing_line_at_loop(self, cut=0):
+        """--closing-line (I6, the developer 2026-11-25): at a thinking loop's close, when the question is one fixed computation, its line
+        `expr = value` (the fixed-question line, mip_planner.closing_line) is steered as the thinking's last line and the close waits
+        for it (close_after_quote, as a quote's). Only in the thinking; the model writes the final answer itself (class "guided by
+        software" when it states that value). Refused, with an event and a count, when there is no fixed rational computation or two
+        readings of it disagree: the plain close follows. True when the close now waits for the line."""
+        if not (self.arm.closing_line and self.arm.channel) or self.closing_lined:
+            return False
+        self.closing_lined = True
+        from tools.igc.mip_planner import closing_line
+        expr, value, why = closing_line(self.row.get('question'))
+        if why is None and self.arm.two_evaluators and not _guard(self, 'closing line', expr, value):
+            return False   # counted and recorded by the guard (I9); the plain close follows
+        if why is not None:
+            self.count('closing line', f'declined: {why}')
+            self.events.append(dict(kind='closing line refused', why=why, at=len(self.out), model_tokens=self.model_tokens()))
+            return False
+        self.count('closing line', 'held')
+        if not self.text().endswith('\n'):
+            self.inject('\n', 'line end')
+        self.queue_steer((f'{expr} = {value}\n', 'closing line', expr, value))
+        self.events.append(dict(kind='closing line', expr=expr[:200], value=value, at=len(self.out), model_tokens=self.model_tokens(),
+                                **(dict(cut_tokens=cut) if cut else {})))
+        self.close_after_quote = True
+        self.queued_line = (self.steer_queue[-1], self.events[-1], len(self.events))
+        return True
+
+    def route_at_start(self):
+        """--system-route (a): a question that is one fixed computation question_read.read_exact reads exactly, and that the candidate
+        checker reads the same way (no notation with two readings, no word that may change what is asked, the two evaluators agree),
+        is answered by software at once: the thinking is closed empty and the box holds the value (class: written by software,
+        software's own computation). Nothing is done otherwise."""
+        got = self.route_read()
+        if got is None:
+            self.count('system route (a)', 'declined: not one fixed computation read exactly')
+            return False
+        value = got[1]
+        if isinstance(value, Fraction):
+            text = spelled(value)
+        elif hasattr(value, 'has_pi') and not value.has_pi():
+            from tools.igc.exactexpr import spell
+            text = spell(value)
+        else:
+            return False
+        if not self.final_write_ok('system route (a)', got[0], text):
+            return False   # the second evaluator does not agree, or does not read it: the model thinks as usual
+        self.write_final(CLOSE + f'The final answer is $\\boxed{{{text}}}$.', 'exact answer', expr=got[0], value=text,
+                         sub='software_computation', via='route')
+        self.count('system route (a)', 'acted')
+        return True
+
+    def route_read(self):
+        """The one reader of a question that is one fixed computation, for every write of its value (--system-route (a),
+        --exact-answer, --verified-close): question_read.read_exact, kept only when candidate_check reads the question the same way
+        (the fixed route with the same expression: no notation with two readings, the two readings of the evaluators agree, no word
+        that may change what is asked). (expression, value) or None."""
+        q = (self.row or {}).get('question')
+        if not q:
+            return None
+        from tools.igc import candidate_check as cc
+        from tools.igc.question_read import read_exact
+        got = read_exact(q)
+        if got is None:
+            return None
+        qr = cc.read_question(q)
+        if qr.kind != 'fixed' or qr.expr != got[0]:
+            return None
+        return got
+
+    def final_write_ok(self, mechanism, expr, value, how='value', candidate=None):
+        """Every value software writes into a final answer goes through the second evaluator (tools/igc/second_eval.py), always
+        (not only under --two-evaluators): written only when the two agree; a value the second evaluator does not read is not written
+        (the withdrawn-items review, 2026-11-26: --exact-answer and --verified-close were not guarded). And since the review of
+        2026-11-26 (R5) the second evaluator also reads the question's own text by its own path: the value of a fixed computation
+        against second_eval.read_question (how 'value'), a candidate against the question's own equations (how 'equation',
+        `candidate` the value written); a question it does not read refuses the write. A refusal is counted and recorded as an event
+        `two evaluators refused`.
+        Before both (the third review of 2026-11-26): the trust gate (tools/igc/trust_gate.py) at the point of the act: the question
+        and the value written must be in a trusted form, read again by the gate's own parsers; --system-route (a) is the act
+        `answer_now` (the form 'fixed arithmetic' only), every other write the act `write`. A refusal is counted and recorded as an
+        event `trust gate refused`."""
+        written = candidate if candidate is not None else value
+        # the gate, through the chokepoint: Rollout.gate asks trust_gate.act_allowed('write' or 'answer_now', ...) and gives the
+        # licence the write's put needs (J1 of round 4); called unbound so a stub with the row, the events and count() takes the same
+        # path
+        if not Rollout.gate(self, 'answer_now' if mechanism == 'system route (a)' else 'write', mechanism, written,
+                            what='final write, '):
+            return False
+        from tools.igc.second_eval import confirm, confirm_question, confirm_question_equations
+        verdict, detail = confirm(expr, value, how)
+        if verdict == 'agree':
+            q = (self.row or {}).get('question') or ''
+            if how == 'equation':
+                verdict, detail = confirm_question_equations(q, candidate) if candidate is not None else ('not read', 'no candidate')
+            elif how == 'value':
+                verdict, detail = confirm_question(q, value)
+            else:
+                verdict, detail = 'not read', f'the question is not read for `{how}`'
+        if verdict == 'agree':
+            self.count(mechanism, 'final write: the second evaluator agrees')
+            return True
+        self._licence = None   # the gate allowed it, the second evaluator did not: no write
+        self.count(mechanism, 'declined: final write, the second evaluator ' + ('differs' if verdict == 'differ' else 'does not read it'))
+        self.events.append(dict(kind='two evaluators refused', by=mechanism, at=len(getattr(self, 'out', ())), policy='final write', verdict=verdict,
+                                read=str(expr)[:200], refused=str(value)[:200], second=str(detail)[:200]))
+        return False
+
+    def write_final(self, text, kind, expr='', value='', sub='', via='', **more):
+        """The one write of a final answer by software: `text` put, the event of `kind` (answer_class's WRITTEN_KINDS) with its
+        sub-label, the end of turn, done."""
+        self.inject(text, kind)
+        self.events[-1].update(via=via, sub=sub, expr=str(expr)[:200], value=value, **more)
+        ids = getattr(self, 'ids', None)
+        end = getattr(ids, 'end_of_turn', None) if ids is not None else end_of_turn_id(self.tok)
+        if end is not None:   # R19: the end of turn of the template in hand; none known: the answer ends without one
+            self.out.append(end)
+        self.done('stop')
+
+    def verified_write_checks(self, value):
+        """--system-route (b): the equations the second evaluator checks before the verified value is written: the question's
+        computation for a fixed one, each stated equation with the candidate put in for one unknown; None when the second evaluator
+        has nothing it can read (an inequality, a named operation, an identity, vectors): then the value is not written."""
+        from tools.igc import candidate_check as cc
+        q = (self.row or {}).get('question') or ''
+        qr = cc.read_question(q)
+        if qr.kind == 'fixed':
+            return [(qr.expr, value, 'value')]
+        if qr.kind != 'conditions' or len(qr.unknowns) != 1 or qr.asks != 'value':
+            return None
+        out = []
+        for c in qr.conditions:
+            if set(c.rels) != {'='}:
+                return None
+            sides = [cc._put_letter(t, qr.unknowns[0], '(' + value + ')', times=True) for t, _ in c.sides]
+            out.append((' = '.join(sides), None, 'equation'))
+        return out or None
+
+    def return_false_answer(self):
+        """--system-route (c): the final answer the model wrote is checked against the question; when it is proved false (an exact
+        check, never on unknown), the answer is discarded, the text goes back to before the close, and the fact line is put in the
+        thinking (what software computed: the condition that fails with both values, or that the value is not the computation's;
+        never the right value). At most ROUTE_RETURNS times; then the answer stands. True when it sent the answer back."""
+        if self.returns >= ROUTE_RETURNS or not (self.row or {}).get('question'):
+            return False
+        from tools.igc import candidate_check as cc
+        from tools.igc.standard_score import math_answer
+        text = self.text()
+        fin = math_answer(text)
+        if not fin:
+            return False
+        q = self.row['question']
+        v = cc.check(q, fin)
+        if v.status != 'false':
+            return False
+        fact = cc.fact_line(v, fin)
+        if not fact:
+            return False
+        # the third review of 2026-11-26: a false act only in a trusted form. Rollout.gate asks trust_gate.act_allowed('return', ...)
+        # and gives the licence the put below needs (the chokepoint, round 4; tools/test_act_points.py checks it from the source)
+        if not self.gate('return', 'system route (c)', fin):
+            return False
+        start = self.answer_start()
+        if start <= 0:
+            return False
+        cut = start - 1   # the `</think>` itself goes too: the thinking is open again
+        floor = self.spans[-1][1] if self.spans and self.spans[-1][1] <= cut else 0
+        del self.out[max(cut, 0):]
+        self.spans = [[a, min(b, len(self.out)), k] for a, b, k in self.spans if a < len(self.out)]
+        self.returns += 1
+        self.inject(('' if self.text().endswith('\n') else '\n') + fact + '\n', 'answer returned')
+        self.events[-1].update(fact=fact[:300], answer=fin[:200], returns=self.returns, floor=floor)
+        self.count('system route (c)', 'answer returned')
+        self.phase = 'think'
+        self.answer_closed_at = None
+        self.loop_floor = len(self.out)
+        return True
+
+    def queued_line_written(self, line, new):
+        """The reply after a queued line (--closing-line, a question quote at a loop): True when its text is what the request wrote,
+        whether the channel steered it or the model wrote the same (the text is the line either way); the line's act event, and the
+        channel's `steered value` event of it, are marked `applied`. False: not applied, handled by queued_line_lost."""
+        item, act, since = line
+        text, kind = item[0], item[1]
+        written = self.tok.decode(new).strip() == text.strip()
+        steer = next((e for e in self.events[since:] if e.get('kind') == 'steered value' and e.get('what') == kind), None)
+        if written:
+            for e in (act, steer):
+                if e is not None:
+                    e['applied'] = True
+            self.count(kind, 'applied')
+            return True
+        self.queued_line_lost(item, act, steer, new)
+        return False
+
+    def queued_line_lost(self, item, act, steer, new):
+        """A queued line that did not come back as its text (2026-11-25, the L4 look at I6: the shim's 50 ms wait ran out at the
+        request after the close and the model wrote its own line, 2 of 7 closing lines). Nothing is written in its place as text (MIP
+        steers, it does not insert) and it is not asked again: the model's text of that request is cut and the close is the plain one,
+        the close the arm makes without the line, so the answer goes on as the measured baseline does. A retry would add a request
+        whose seq 0 waits on the same service that was just late, and its line would land after a cut the model never saw. The act
+        and the steered-value event are marked `applied: False` with the reason, and answer_class does not count the value."""
+        text, kind = item[0], item[1]
+        if item in self.steer_queue:   # never asked for (no request reached its seq 0): it must not be steered at a later request
+            self.steer_queue.remove(item)
+        if steer is None:
+            why = 'no plan: the service made none at the next request'
+        elif steer.get('refused'):
+            why = 'refused'
+        elif steer.get('withheld'):
+            why = 'withheld'
+        elif steer.get('declined'):
+            why = 'declined'
+        elif steer.get('dropped') and steer.get('dropped_node', 0) == 0 and not steer.get('soft'):
+            why = 'no plan in time: the request\'s first sample went on without it (the shim\'s wait ran out)'
+        elif steer.get('dropped'):
+            why = 'dropped: the text left the plan'
+        else:
+            why = 'not finished when the reply came'
+        for e in (act, steer):
+            if e is not None:
+                e['applied'] = False
+                e['not_applied'] = why
+        self.count(kind, 'not applied: ' + why.split(':')[0])
+        dropped = len(new)
+        if dropped:
+            del self.out[-dropped:]
+            self.spans = [[a, min(b, len(self.out)), k] for a, b, k in self.spans if a < len(self.out)]
+            if self.phase == 'think':
+                self.thought = max(0, self.thought - dropped)
+            self.early_dropped += dropped
+        self.events.append(dict(kind='queued line not applied', what=kind, why=why, cut_tokens=dropped, at=len(self.out),
+                                model_tokens=self.model_tokens()))
+        self.inject(LOOP_CLOSE, 'loop close')   # the plain close, as the arm without the line closes
+        self.phase = 'answer'
+
     def take_pending(self):
         """--channel: the next plan the driver handed the channel, (text, kind, expr, value), or None."""
         return self.steer_queue.pop(0) if self.steer_queue else None
+
+    def count(self, mechanism, what):
+        """D5: one more `what` for `mechanism` (read: its condition was looked at; held: it held; declined: ...: it held and the
+        mechanism did not act, with the reason). Counts only; nothing reads them to decide (tools/igc/detect_report.py)."""
+        m = self.dcount.setdefault(mechanism, {})
+        m[what] = m.get(what, 0) + 1
+
+    def _stream_act_gate(self, act):
+        """The gate's question for a stream action that is an act (Rollout.gate's arguments), or None for one that is not: B's close
+        (the candidate value), C's step back on a candidate (its value) or on a line of the thinking (the line's form, from the
+        registry: `closed line decomposition`)."""
+        info = act.info or {}
+        if act.kind == 'close':
+            return ('close', 'verified candidate close', str(info.get('value') or ''))
+        kind = str(act.steer[1]) if act.steer is not None and len(act.steer) > 1 else ''
+        if kind.startswith('wrong path'):
+            if 'unit' in info:   # ClosedEquationReader._wrong_path: a false line, not a candidate
+                return ('wrong_path', kind, str(info['unit']), 'closed line decomposition')
+            return ('wrong_path', kind, str(info.get('value') or ''))
+        return None
+
+    def queue_steer(self, item):
+        """The one way a plan reaches the channel's queue (steered at the next request's first sample). A plan of an act kind
+        (trust_gate.ACT_KINDS: a wrong-path line or lowered value) needs the gate's licence, as a put does (Rollout.inject)."""
+        from tools.igc import trust_gate
+        need = trust_gate.ACT_KINDS.get(item[1]) if len(item) > 1 else None
+        if need is not None:
+            lic, self._licence = getattr(self, '_licence', None), None
+            if lic is None or lic[0] not in need or lic[1] != len(self.events):
+                raise trust_gate.GateBypass(f'a plan of the act kind {item[1]!r} without the gate\'s licence (licence: {lic})')
+        self.steer_queue.append(item)
+
+    def take_stream_action(self):
+        """--stream-act (token channel S2, S9): the action a stream detector asked for in the channel's service
+        (tools/igc/stream_detect.py), applied here because a cut still needs a request. The text after the finding's position is
+        dropped (as early_cut drops it) and, for a loop, the loop is handled as the driver's own checks would (on_loop); a step back
+        also hands its plan to the channel (steered at the next request's first sample). Refused, with an event, when the text no
+        longer holds the finding (`tail`) or the cut would cross software's text. True when it acted."""
+        act = self.stream_hook(self)
+        if act is None:
+            return False
+        at, tail = act.at, list(act.tail)
+        info = dict(info=act.info) if getattr(act, 'info', None) else {}   # what a reader read (--closed-equation, --algorithm-track)
+        if at is None or at >= len(self.out) or (tail and self.out[at + 1 - len(tail):at + 1] != tail):
+            self.events.append(dict(kind='stream action refused', by=act.by, at=at, why='the text moved', **info))
+            if info:
+                self.count('stream ' + act.by, 'declined: the text moved')
+            return False
+        cut = at + 1 - act.back
+        floor = self.spans[-1][1] if self.spans else 0
+        if cut < floor:
+            self.events.append(dict(kind='stream action refused', by=act.by, at=at, why='the cut would cross software\'s text', **info))
+            if info:
+                self.count('stream ' + act.by, 'declined: the cut would cross software\'s text')
+            return False
+        gated = self._stream_act_gate(act)
+        if gated is not None and not self.gate(*gated):
+            # the chokepoint (round 4): the reader asked the gate when it found the act; the act is asked again here, where it is
+            # applied, before anything is cut (a finding from a service or a reader built elsewhere is not trusted to have asked)
+            self.events.append(dict(kind='stream action refused', by=act.by, at=at, why='the trust gate', **info))
+            return False
+        dropped = len(self.out) - cut
+        del self.out[cut:]
+        self.spans = [[s, min(e, cut), k] for s, e, k in self.spans if s < cut]
+        close = self.ids.think_close
+        if self.phase == 'think' and close in self.out[floor:]:
+            self.phase = 'answer'   # the finding was in the answer this request opened: handled as an answer loop
+        if self.phase == 'think':
+            self.thought = max(0, self.thought - dropped)
+        self.early_dropped += dropped
+        self.join_guard = False
+        self.events.append(dict(kind='stream action', by=act.by, action=act.kind, at=cut, cut_tokens=dropped,
+                                model_tokens=self.model_tokens(), **info))
+        self.count('stream ' + act.by, 'acted')
+        if info and isinstance(act.info.get('n'), int) and act.by == 'algorithm_track':
+            self.factored_nums.add(act.info['n'])   # the tracker's fact for N given: --factor-fact does not give it again
+        if act.steer is not None:
+            if gated is not None and act.kind != 'close':
+                self.gate(*gated)   # allowed above, nothing changed since: the licence of this plan (queue_steer)
+            self.queue_steer(tuple(act.steer))
+        if act.kind == 'loop':
+            self.on_loop()
+        elif act.kind == 'close' and self.phase == 'think':
+            # --verified-candidate-close (B, the developer 2026-11-26): the model's stated candidate was checked true and the whole
+            # answer; the thinking closes after its line and the model answers with its own value (class: the model's own, the
+            # touch counted). Nothing is written but the close.
+            self.gate(*gated)   # allowed above, nothing changed since: the licence of the put
+            self.inject(CLOSE if self.text().endswith('\n') else LOOP_CLOSE, 'verified candidate close')
+            self.events[-1].update(**{k: v for k, v in (act.info or {}).items() if k in ('value', 'route', 'line')})
+            self.count('verified candidate close', 'acted')
+            self.phase = 'answer'
+            if self.arm.system_route and (act.info or {}).get('value'):
+                # --system-route (b): the value the model wrote, checked exactly against the question and certified the whole
+                # answer, is written as the final answer, as the model wrote it (class: written by software, the model's value),
+                # when the second evaluator agrees on every check; otherwise the thinking stays closed and the model answers
+                from tools.igc.trust_gate import written_value
+                value = written_value(act.info['value'])   # the bare value, boxed once (J2 of round 4)
+                checks = self.verified_write_checks(value)
+                if checks is not None and all(self.final_write_ok('system route (b)', e, v, how, candidate=value)
+                                              for e, v, how in checks):
+                    self.write_final(f'The final answer is $\\boxed{{{value}}}$.', 'verified close', value=value,
+                                     sub='model_verified_value', via='route')
+                else:
+                    self.count('system route (b)', 'declined: the second evaluator has no check it reads, or one differs')
+        if not self.finish and self.left() <= 0:
+            self.done('length')
+        return True
 
     def gate_due(self):
         """--verify-gate: once per answer, when the question gives an equation and asks for all its solutions."""
@@ -1640,17 +2371,22 @@ class Rollout:
         self.put_search_fact()
         self.put_loop_value()
         exact = self.exact_value()
+        own = self.own_exact() if exact is None else None
         self.inject(ANSWER_CLOSE, 'answer close')
         self.events[-1].update(cut_tokens=taken)
         self.answer_closed_at = len(self.out)
-        if exact is not None:
+        if own is not None and self.final_write_ok('verified close', own[0], own[1]):
+            # --verified-close: the model wrote the question's exact value itself, then looped on another reading; the box holds the
+            # model's own spelling of it, chosen by software (counted apart). The routing mode's write (route (b)), at the answer close
+            self.write_final('{' + own[1] + '}$.', 'verified close', expr=own[0], value=own[1], sub='model_verified_value', via='cue')
+            return
+        if exact is not None and self.final_write_ok('exact answer', exact[0], spelled(exact[1])):
             # --exact-answer: the question states one computation, so the value after the cue is software's (2783#0: the cue cut `Let's
-            # provide the fraction` and the model wrote `{0}`). Spelled with `{` here; the cue itself still ends before it (0e14ca1)
+            # provide the fraction` and the model wrote `{0}`). Spelled with `{` here; the cue itself still ends before it (0e14ca1).
+            # The routing mode's reader and write (route (a)), at the answer close
             value = spelled(exact[1])
-            self.inject('{' + value + '}$.', 'exact answer')
-            self.events[-1].update(via='cue', expr=exact[0][:200], value=value, copied=None)
-            self.out.append(self.tok.convert_tokens_to_ids('<|im_end|>'))
-            self.done('stop')
+            self.write_final('{' + value + '}$.', 'exact answer', expr=exact[0], value=value, sub='software_computation', via='cue',
+                             copied=None)
 
     def question_computation(self):
         """question_read's (expression, exact value) for this row's question, or None; read once per answer."""
@@ -1661,6 +2397,16 @@ class Rollout:
                 self._question = read(self.row['question'])
         return self._question
 
+    def own_exact(self):
+        """--verified-close: (the question's computation, the model's last spelling of its exact value) when the question states one fixed
+        computation (question_read.read_exact, a rational value) and the model wrote that value itself, else None."""
+        if not self.arm.verified_close or not self.row.get('question'):
+            return None
+        got = self.route_read()
+        if got is None or not isinstance(got[1], Fraction):
+            return None
+        return model_spelling(self.text(), got[1]) and (got[0], model_spelling(self.text(), got[1]))
+
     def exact_value(self):
         """--exact-answer: the question's computation and its exact value when the question states one, else None."""
         if not self.arm.exact_answer:
@@ -1668,8 +2414,7 @@ class Rollout:
         if self._exact == ():
             self._exact = None
             if self.row.get('question'):
-                from tools.igc.question_read import read_exact
-                got = read_exact(self.row['question'])   # a Fraction, or an exactexpr.Value for a surd question (round 9 3480, 9937)
+                got = self.route_read()   # a Fraction, or an exactexpr.Value for a surd question (round 9 3480, 9937)
                 self._exact = got if got is not None and (isinstance(got[1], Fraction) or hasattr(got[1], 'has_pi')) else None
         return self._exact
 
@@ -1682,7 +2427,9 @@ class Rollout:
         question is the computation, its value is the answer (the developer), so any last box whose value is not the exact value gets it,
         integer values included. A box that already holds the exact value, in any spelling read, is left alone. `held` says which it was."""
         exact = self.exact_value()
-        if exact is None:
+        if exact is None or self.arm.system_route:
+            return   # under --system-route a question read exactly is answered at once and a false answer goes back (one act a finding)
+        if not self.final_write_ok('exact answer', exact[0], spelled(exact[1])):
             return
         end = self.out.pop() if self.out and self.out[-1] in self.ids.ends else None
         start = max(self.answer_start(), self.spans[-1][1] if self.spans else 0)
@@ -1701,7 +2448,7 @@ class Rollout:
         held = 'shortening' if isinstance(exact[1], Fraction) and exact[1].denominator != 1 and _shortening(copied, exact[1]) else 'other value'
         del self.out[j:]
         self.inject(tail[:at + 7] + value + tail[inner:], 'exact answer')
-        self.events[-1].update(via='box', held=held, expr=exact[0][:200], value=value, copied=copied[:120])
+        self.events[-1].update(via='box', held=held, expr=exact[0][:200], value=value, copied=copied[:120], sub='software_computation')
         if end is not None:
             self.out.append(end)
 
@@ -1732,6 +2479,8 @@ class Rollout:
         got = self.question_computation()
         if got is None or evaluate(value) == got[1]:
             return value
+        if self.arm.two_evaluators and not _guard(self, 'question value', got[0], spelled(got[1])):
+            return value
         self.events.append(dict(kind='question value', at=len(self.out), model_tokens=self.model_tokens(), copied=value,
                                 expr=got[0][:200], value=spelled(got[1])))
         return spelled(got[1])
@@ -1741,6 +2490,21 @@ class Rollout:
         v = evaluate(value)
         if v is not None:
             self.given.append(v)
+
+    def _hand_off_write(self, value, kind, sub, line, cut_at=None):
+        """--hand-off's box (J1, round 4): `value` written as the final answer only when the question is one fixed computation read
+        exactly (route_read) and final_write_ok passes (the trust gate's `write`: the value is THE answer of a trusted form; then the
+        second evaluator). The model's line is cut at `cut_at` first when given. True when written."""
+        got = self.route_read()
+        if got is None:
+            self.count('hand-off', 'declined: final write, the question is not one fixed computation read exactly')
+            return False
+        if not self.final_write_ok('hand-off', got[0], value):
+            return False
+        if cut_at is not None:
+            del self.out[cut_at:]
+        self.write_final(f'\\boxed{{{value}}}', kind, expr=got[0], value=value, sub=sub, via='hand-off', cut=line[:120])
+        return True
 
     def restated(self, line_ended):
         """--hand-off: the line now being written only restates a value software gave (an ended line that is just that number, or a
@@ -1761,14 +2525,15 @@ class Rollout:
                 hit = any(got == v for v in self.given)
             except (ValueError, ZeroDivisionError):
                 hit = False
+        refused = False
         if hit and self.phase == 'answer' and start >= floor:
             # the model wrote the value itself: its answer is closed with that value as it wrote it. A lead let the model answer from its
             # own belief instead: pc6/pc7 `= -18`, then 18 (P('-') 0.02-0.22 after the lead, HF 4B, probe/sign_drop.py). Developer, 2026-11-04
-            self.inject(f'\\boxed{{{m.group(1)}}}', 'hand-off close')
-            self.events[-1].update(cut=line[:120])
-            self.out.append(self.tok.convert_tokens_to_ids('<|im_end|>'))
-            self.done('stop')
-            return True
+            # J1 (round 4): the box ends the answer, so it is a write: only through final_write_ok (the gate, then the second
+            # evaluator), against the question's own computation; a value software gave is not thereby the answer
+            if self._hand_off_write(m.group(1), 'hand-off close', 'model_verified_value', line):
+                return True
+            refused = True
         if self.phase == 'answer' and start >= floor:
             # a rounded or endless decimal of a fraction software gave (pc8 4104: 1539439/2572, then `= 598.5377138413301`, boxed and
             # scored wrong; 5081 ran an endless one to the guard): closed with software's exact value (developer, 2026-11-04)
@@ -1783,12 +2548,11 @@ class Rollout:
                 exact = next((v for v in self.given if v.denominator != 1 and got is not None and got != v
                               and abs(got - v) <= abs(v) * Fraction(1, 1000)), None)
                 if exact is not None:
-                    del self.out[start:]
-                    self.inject(f'\\boxed{{{spelled(exact)}}}', 'hand-off close exact')
-                    self.events[-1].update(cut=line[:120])
-                    self.out.append(self.tok.convert_tokens_to_ids('<|im_end|>'))
-                    self.done('stop')
-                    return True
+                    if self._hand_off_write(spelled(exact), 'hand-off close exact', 'software_computation', line, cut_at=start):
+                        return True
+                    refused = True
+        if refused:
+            return False   # a write the gate or the second evaluator refused: nothing acts in the answer; the model writes on
         expansion = _EXPANSION.search(line)
         if not hit and expansion:
             got = Fraction(expansion.group())
@@ -1839,6 +2603,11 @@ class Rollout:
         line = text.rstrip('\n').rsplit('\n', 1)[-1].strip()
         dec = detect_candidate_line(self.tracker, line, text, at_token=self.model_tokens())
         if dec is not None and dec.should_close and dec.value is not None:
+            # the developer's ruling of 2026-11-26: a close of the thinking is an act, so --candidate-close passes the trust gate's
+            # `close` on this question and value; refused (an untrusted form, or the value not the answer), nothing closes and the
+            # refusal is an event `trust gate refused` by `candidate close` (Rollout.gate), so its count is visible
+            if not self.gate('close', 'candidate close', spelled(dec.value)):
+                return False
             self.inject(LOOP_CLOSE, 'candidate close')
             self.events[-1].update(value=spelled(dec.value), status=dec.status, methods=list(dec.methods_seen), signatures=dec.unique_signatures)
             self.phase = 'answer'
@@ -1893,7 +2662,7 @@ class Rollout:
                 self.kernel.close()
                 self.kernel = None
             self.kernel = self.kernel or kernel_factory()
-            ran, self.auto_call = with_call(code)
+            ran, self.auto_call = (code, None) if self.arm.sandbox_available else with_call(code)
             ok, shown = self.kernel.run(ran)
         self.runs += 1
         return ok, shown, round(time.monotonic() - began, 3)
@@ -1921,7 +2690,14 @@ class Rollout:
         ok, shown, took = self.execute(code, kernel_factory)
         fits = bool(ok) and bool((shown or '').strip())   # printed(): it finished and said something
         at = len(self.out)
-        self.inject(output_block(shown_text(ok, shown)), 'output')
+        if self.arm.sandbox_open and self.arm.channel and self.phase == 'block':
+            # --sandbox-open (A, G7): the run's output comes back through the channel, steered as the next text of the thinking at
+            # the next request's first sample (as a queued line), not inserted; its `output` event is the run's record (answer_class)
+            text = output_block(shown_text(ok, shown))
+            self.queue_steer((text, 'block output', code[:200], (shown or '').strip()[:400]))
+            self.events.append(dict(kind='output', via='channel', at=at, model_tokens=self.model_tokens()))
+        else:
+            self.inject(output_block(shown_text(ok, shown)), 'output')
         self.events[-1].update(kind='output', by=self.by, code=code[:20000], code_chars=len(code), shown=(shown or '')[:4096],
                                shown_chars=len(shown or ''), ok=ok, seconds=took, fits=fits, run_at=at, auto_call=self.auto_call)
         if fits and self.tracker is not None:
@@ -1941,15 +2717,21 @@ class Rollout:
             self.phase = 'think'
 
     def record(self, right):
+        from tools.igc.answer_class import classify_answer
         text = self.text()
         runs = [e for e in self.events if e['kind'] == 'output']
-        return dict(id=self.row['id'], suite=self.row['suite'], answer=self.row['answer'], sample=self.sample, seed=self.seed, text=text,
-                    right=right(self.row, text if self.thinking else CLOSE + text), finish=self.finish, tokens=self.model_tokens(), injected=len(self.out) - self.model_tokens(),
-                    prompt_tokens=len(self.prompt), thinking_tokens=self.thought, seconds=self.seconds, events=self.events,
-                    runs=len(runs), runs_by_model=sum(e['by'] == 'model' for e in runs), runs_forced=sum(e['by'] == 'forced' for e in runs),
-                    runs_by_tool=sum(e['by'] in ('tool', 'tool in thinking') for e in runs),
-                    inline_values=sum(e['kind'] == 'inline value' for e in self.events), loop_nudges=self.loop_nudges, echo_skips=self.echo_skips, joins_held=self.joins_held, early_cycles=self.early_cycles, shape_loops=self.shape_loops, cover_loops=self.cover_loops,
-                    first_run_at=runs[0]['model_tokens'] if runs else None, tool_seconds=round(sum(e['seconds'] for e in runs), 3))
+        rec = dict(id=self.row['id'], suite=self.row['suite'], answer=self.row['answer'], sample=self.sample, seed=self.seed, text=text,
+                   right=right(self.row, text if self.thinking else CLOSE + text), finish=self.finish, tokens=self.model_tokens(),
+                   injected=len(self.out) - self.model_tokens(), prompt_tokens=len(self.prompt), thinking_tokens=self.thought,
+                   seconds=self.seconds, events=self.events,
+                   runs=len(runs), runs_by_model=sum(e['by'] == 'model' for e in runs), runs_forced=sum(e['by'] == 'forced' for e in runs),
+                   runs_by_tool=sum(e['by'] in ('tool', 'tool in thinking') for e in runs),
+                   inline_values=sum(e['kind'] == 'inline value' for e in self.events), loop_nudges=self.loop_nudges, echo_skips=self.echo_skips,
+                   joins_held=self.joins_held, early_cycles=self.early_cycles, shape_loops=self.shape_loops, cover_loops=self.cover_loops,
+                   detect=self.dcount, first_run_at=runs[0]['model_tokens'] if runs else None, tool_seconds=round(sum(e['seconds'] for e in runs), 3))
+        mark_applied(self.events)
+        rec['answer_class'] = classify_answer(rec)
+        return rec
 
 
 def kv_tokens(llm):
@@ -1959,6 +2741,17 @@ def kv_tokens(llm):
         return int(c.num_gpu_blocks) * int(c.block_size)
     except Exception:  # noqa: BLE001 - an older or newer engine object: the caller keeps the --live it was given
         return None
+
+
+def add_exact(records, thinking=True):
+    """--exact-score (T14): each record of a boxed-answer suite gains `exact`, the exact scorer's verdict and sub-verdict, beside the
+    rule's `right`, which it never changes. A record that already holds one (kept by --resume) keeps it."""
+    from tools.igc import exact_score
+    for r in records:
+        if 'exact' not in r and r.get('suite') in ('stdmath', 'arith', 'contest'):
+            res = exact_score.score(r['text'], r['answer'], thinking=thinking, finish=r.get('finish'))
+            r['exact'] = dict(res, scores=exact_score.scores(res))
+    return records
 
 
 def looping(tokens, progress=False):
@@ -2078,6 +2871,37 @@ def prompt_text(row):
     return text + MATH_TAIL if row['suite'] == 'stdmath' else text
 
 
+def mark_applied(events):
+    """Each act that handed the channel a line to steer at the next request (a closing line, a tracker's fact) says whether the line
+    was applied: the first `steered value` event of its kind after it, finished (`done`), is applied; otherwise not, with the
+    reason. An act the driver already marked (queued_line_written / queued_line_lost) is kept as it is."""
+    for i, e in enumerate(events):
+        if 'applied' in e:
+            continue
+        if e.get('kind') == 'closing line':
+            what, expr = 'closing line', None
+        elif e.get('kind') == 'stream action' and (e.get('info') or {}).get('wrong_path') in ('check', 'fact', 'sentence'):
+            what, expr = f"wrong path ({e['info']['wrong_path']})", None   # C's fact line (the developer, 2026-11-26)
+        elif e.get('kind') == 'stream action' and (e.get('info') or {}).get('mode') == 'force':
+            what, expr = 'fence open', None   # A's forced fence
+        elif e.get('kind') == 'stream action' and (e.get('info') or {}).get('fact'):
+            what, expr = 'tracker fact', str(e['info'].get('n'))
+        else:
+            continue
+        steer = next((x for x in events[i + 1:] if x.get('kind') == 'steered value' and x.get('what') == what
+                      and (expr is None or x.get('expr') == expr)), None)
+        if steer is not None and steer.get('done') and steer.get('applied') is not False:
+            e['applied'] = True
+            continue
+        e['applied'] = False
+        e['not_applied'] = ('no plan: the service made none' if steer is None else
+                            'no plan in time' if steer.get('dropped') and steer.get('dropped_node', 0) == 0 and not steer.get('soft') else
+                            'dropped' if steer.get('dropped') else 'refused' if steer.get('refused') else
+                            'withheld' if steer.get('withheld') else 'declined' if steer.get('declined') else 'not finished')
+        if steer is not None:
+            steer['applied'] = False
+
+
 def seed_of(seed, row_id, sample):
     return int.from_bytes(hashlib.sha256(f'{seed}:{row_id}:{sample}'.encode()).digest()[:4], 'little')
 
@@ -2145,6 +2969,83 @@ def drive(llm, rollouts, kernel_factory, live_most=256, workers=32, on_round=Non
     pool.shutdown()
 
 
+def stream_flags(args):
+    """The stream detectors' flags (token channel S2, D6): each needs the one before it."""
+    if getattr(args, 'stream_detect', False) and not args.channel:
+        raise SystemExit('--stream-detect reads the token stream in the MIP service: it needs --channel')
+    if getattr(args, 'stream_act', False) and not getattr(args, 'stream_detect', False):
+        raise SystemExit('--stream-act acts on the stream detectors\' findings: it needs --stream-detect')
+    if getattr(args, 'unified_detect', False) and not getattr(args, 'stream_detect', False):
+        raise SystemExit('--unified-detect is a stream detector: it needs --stream-detect')
+    if getattr(args, 'glued_equals', False) and not (args.channel and args.inline_calc):
+        raise SystemExit('--glued-equals adds triggers of the token channel\'s `=` reader: it needs --channel and --inline-calc')
+    for flag in ('closed_equation', 'algorithm_track', 'sandbox_gate', 'loop_onset'):
+        if getattr(args, flag, False) and not getattr(args, 'stream_detect', False):
+            raise SystemExit(f'--{flag.replace("_", "-")} is a reader on the token stream: it needs --channel --stream-detect')
+    if getattr(args, 'repetend', False) and not (args.channel and args.inline_calc):
+        raise SystemExit('--repetend adds spellings to the `=` reader\'s channel plan: it needs --channel and --inline-calc')
+    if getattr(args, 'steer_needed', False) and not args.channel:
+        raise SystemExit('--steer-needed reads the distribution the shim sends with an ask: it needs --channel')
+    if getattr(args, 'closing_line', False) and not (args.channel and args.loop_close):
+        raise SystemExit('--closing-line steers a line before the loop close through the token channel: it needs --channel and --loop-close')
+    for flag in ('verified_candidate_close', 'wrong_path', 'sandbox_open', 'system_route'):
+        if getattr(args, flag, None) and not getattr(args, 'stream_detect', False):
+            raise SystemExit(f'--{flag.replace("_", "-")} is a reader on the token stream: it needs --channel --stream-detect')
+    if getattr(args, 'sandbox_open', None) and not getattr(args, 'execute', False):
+        raise SystemExit('--sandbox-open opens a block the model writes and runs it: it needs --execute (a throwaway VM, or --box on this PC)')
+
+
+# --glued-equals: a token that ends in `=` with more before it is the `=` of a relation the model wrote (`(a+b)=`, `\frac{1}{2}=`,
+# `|-3|=`), unless what ends it is a code operator; ids.equals takes only `=` and ` =` (round 10: 116 such places in 144 answers,
+# results/token-channel/trigger-census.txt). The text arm stops on the string `=` and re-encodes, so it meets them as `)=` too and
+# puts nothing there either; the channel registers them here.
+GLUED_CODE = ('==', '<=', '>=', '!=', ':=', '+=', '-=', '*=', '/=', '%=', '&=', '^=', '~=', '<<=', '>>=', '=>=')
+
+
+def glued_equals(tok, equals):
+    out = set()
+    for i in range(len(tok)):
+        s = tok.decode([i]).strip()
+        if i in equals or len(s) < 2 or not s.endswith('=') or s.endswith(GLUED_CODE):
+            continue
+        out.add(i)
+    return out
+
+
+def stream_service(args, service, ids, tok):
+    """--stream-detect: every answer's tokens also feed the ported loop detectors (and, with --unified-detect, UnifiedDetector
+    read-only) in the service; with --stream-act each request's driver takes the service's action (Rollout.take_stream_action)."""
+    if not getattr(args, 'stream_detect', False):
+        return
+    from tools.igc.stream_detect import Stream, UnifiedWatch, loop_detectors
+    from tools.igc.stream_readers import readers
+    closed, track = getattr(args, 'closed_equation', False), getattr(args, 'algorithm_track', False)
+    vcc, wp, so = getattr(args, 'verified_candidate_close', False), getattr(args, 'wrong_path', None), getattr(args, 'sandbox_open', None)
+    vcc = vcc or getattr(args, 'system_route', False)   # --system-route (b) reads the verified candidate
+    acting = {n for n, on in (('closed_equation', closed), ('algorithm_track', track), ('candidate_check', vcc or wp),
+                              ('sandbox_open', so)) if on}
+
+    def make(r):
+        ds = loop_detectors(r.arm)
+        if args.unified_detect:
+            ds.append(UnifiedWatch(ids.equals, mathbackend=r.arm.mathbackend, style=r.arm.inline_style))
+        ds += readers(r, closed=closed, track=track, candidate=vcc, wrong_path=wp)
+        if so:   # A (the developer, 2026-11-26): the gate's `block would pay` opens a block (tools/igc/sandbox_gate.SandboxOpen)
+            from tools.igc.sandbox_gate import SandboxOpen
+            ds.append(SandboxOpen((r.row or {}).get('question') or '', encode=tok.encode, mode=so))
+        if getattr(args, 'sandbox_gate', False):   # G8: count only, never acts (tools/igc/sandbox_gate.py)
+            from tools.igc.sandbox_gate import SandboxGate, fence_open_ids
+            ds.append(SandboxGate((r.row or {}).get('question') or '', encode=tok.encode,
+                                  watch=fence_open_ids(tok, ids.fence)))   # the fence's probability with the signals (record only)
+        if getattr(args, 'loop_onset', False):   # the loop detection study's detectors, count-only (tools/igc/loop_onset.py)
+            from tools.igc.loop_onset import detectors as onset_detectors
+            ds += onset_detectors(r.row.get('question', ''))
+        if args.stream_act or acting:
+            r.stream_hook = service.take_action
+        return Stream(ids.lines, ids.think_close, ds, decode=tok.decode)
+    service.enable_streams(make, act=args.stream_act, acting=acting)
+
+
 def stop_words(stops, ids, tok):
     """The stop token ids of a request as the strings llama-server stops on: it takes words, not ids. The end of turn is its own eos."""
     words = set()
@@ -2199,7 +3100,9 @@ def drive_http(post, tok, ids, rollouts, kernel_factory, live_most=16, on_round=
     drain: when it returns True, no answer starts; the ones in flight end, and the run is continued later with --resume.
     extra(rollout) -> dict: more fields for each request (--channel: its mip_id, registered with the MIP service first)."""
     import threading
-    im_end = tok.convert_tokens_to_ids('<|im_end|>')
+    im_end = end_of_turn_id(tok)   # G14: the end of turn of the template in hand (R19), not a named token
+    if im_end is None:   # no template, no end-of-sequence id: the ids the run stops on (Ids.ends: the template's and the server's eos)
+        im_end = getattr(ids, 'end_of_turn', None) or next(iter(sorted(getattr(ids, 'ends', ()) or ())), None)
     lock = threading.Lock()
     sampling = dict(temperature=SAMPLING['temperature'], top_p=SAMPLING['top_p'], top_k=SAMPLING['top_k'], min_p=SAMPLING['min_p'],
                     presence_penalty=SAMPLING['presence_penalty'], repeat_penalty=SAMPLING['repetition_penalty'])
@@ -2264,26 +3167,101 @@ def drive_http(post, tok, ids, rollouts, kernel_factory, live_most=16, on_round=
         list(pool.map(one, rollouts))
 
 
-def install_seal(llm, args):
-    """--seal: the SEAL vector (tools/igc/seal.py, built by probe/seal_vector.py) added at block --seal-layer to the state at every `\\n\\n` token the model reads or writes.
-    Returns the counter {'steered', 'calls'} of the hook, read at the end of the run: a run that steered 0 positions did not test SEAL."""
-    import numpy as np
-    import torch
-    from transformers import AutoConfig
-    from tools.igc import seal
-    z = np.load(args.seal)
-    key = f'L{args.seal_layer}'
-    if key not in z.files:
-        raise SystemExit(f'--seal-layer {args.seal_layer}: {args.seal} holds {[k for k in z.files if k.startswith("L")]}')
-    vector, delim = torch.tensor(z[key]), int(z['delim'])
-    n_layers = AutoConfig.from_pretrained(args.model).get_text_config().num_hidden_layers
-    results = llm.apply_model(lambda model: seal.install_steering(model, vector, args.seal_layer, args.seal_alpha, delim, n_layers))
-    count = results[0][1]
-    print(f'SEAL on: layer {args.seal_layer}, alpha {args.seal_alpha}, delimiter token {delim}, |S| {float(vector.norm()):.1f}', flush=True)
-    return count
+def sandbox_available(args):
+    """--sandbox-available fence|tool: the Sandbox made available, never forced, with no hint sentence (see AVAILABLE_FENCE). Sets
+    args in place and returns them: `fence` puts AVAILABLE_FENCE as the system turn and needs --execute (a ```python block the model
+    writes in its thinking runs and its output comes back as an output block); `tool` offers PYTHON_TOOL_PLAIN in Qwen3.5's own tool
+    format (--native-tool, the template's own call instructions; the reply comes back as a <tool_response> turn). Off (None): args
+    unchanged. Refused with any flag of AVAILABLE_REFUSED and with --system (the system turn is the availability's alone)."""
+    mode = getattr(args, 'sandbox_available', None)
+    if not mode:
+        return args
+    if mode not in ('fence', 'tool'):
+        raise SystemExit(f'--sandbox-available {mode!r}: fence or tool')
+    on = [f'--{k.replace("_", "-")}' for k in AVAILABLE_REFUSED if getattr(args, k, None)]
+    if on:
+        raise SystemExit(f'--sandbox-available makes the Sandbox available and nothing more: not with {", ".join(on)} '
+                         '(a forced block, a hint, a steered fence or a close after a run)')
+    if getattr(args, 'system', ''):
+        raise SystemExit('--sandbox-available writes the system turn itself: not with --system')
+    if mode == 'fence':
+        if getattr(args, 'native_tool', False):
+            raise SystemExit('--sandbox-available fence offers the ```python fence: not with --native-tool (use --sandbox-available tool)')
+        if not getattr(args, 'execute', False):
+            raise SystemExit('--sandbox-available fence says a block runs: it needs --execute (on a VM, or --box on this PC)')
+        args.system = AVAILABLE_FENCE
+    else:
+        args.native_tool = True
+        args.python_tool = PYTHON_TOOL_PLAIN
+    return args
+
+
+def write_convention(args):
+    """--write-convention think|system (see WRITE_CONVENTION_THINK). Sets args in place and returns them: `system` puts
+    WRITE_CONVENTION_SYSTEM as the system turn; `think` changes no argument (the Rollout and the planner read arm.write_convention).
+    Off (None): args unchanged. Refused with --system; `system` also with --sandbox-available (both write the system turn); `think`
+    with --no-think (there is no thinking to start). `think` with --sandbox-available is allowed since 2026-11-26 (the developer's
+    test plan for session 3: each point is tested alone to pick its variant, then the best variants together, arm `best`, because
+    points can interact); the per-point arms stay one change each by the launcher's arms, not by this refusal."""
+    mode = getattr(args, 'write_convention', None)
+    if not mode:
+        return args
+    if mode not in ('think', 'system'):
+        raise SystemExit(f'--write-convention {mode!r}: think or system')
+    if getattr(args, 'system', ''):
+        raise SystemExit("--write-convention is the arm's only change: not with --system")
+    if mode == 'system' and getattr(args, 'sandbox_available', None):
+        raise SystemExit('--write-convention system writes the system turn, as --sandbox-available does: not with --sandbox-available')
+    if mode == 'think' and getattr(args, 'no_think', False):
+        raise SystemExit('--write-convention think starts the thinking: not with --no-think')
+    if mode == 'system':
+        args.system = WRITE_CONVENTION_SYSTEM
+    return args
+
+
+def flag_checks(args):
+    """The refusals run() makes from the arguments alone (after write_convention and sandbox_available, before any row is read): a
+    caller that builds an arm's flags (scripts/colab/select_best.py, the launcher's tests) checks them here without a model."""
+    if args.loop_block and not (args.channel and args.execute):
+        raise SystemExit('--loop-block steers the fence of a block through the token channel and runs it: it needs --channel and --execute')
+    if (args.relation_put or args.suppress_wrong) and not args.channel:
+        raise SystemExit('--relation-put and --suppress-wrong are soft plans of the token channel: they need --channel')
+    stream_flags(args)
+    if (args.steer_close or args.steer_box) and not (args.channel and args.question_line):
+        raise SystemExit('--steer-close and --steer-box raise candidates after the question line: they need --channel and --question-line')
+    if args.steer_box and args.think_only:
+        raise SystemExit('--steer-box steers in the final answer: not with --think-only')
+    if args.question_work and (args.channel or not args.question_line):
+        raise SystemExit('--question-work follows the question line put as text: it needs --question-line and not --channel')
+    if args.question_close and (args.channel or not args.question_line):
+        raise SystemExit('--question-close follows the question line put as text: it needs --question-line and not --channel')
+    if args.channel and not args.server:
+        raise SystemExit('--channel needs --server: a llama-server built with the MIP channel (build-w4a8-mip), MIP_CHANNEL set to this run')
+    if args.verify_gate and not args.execute:
+        raise SystemExit('--verify-gate opens a program: it needs --execute (and --box on this PC)')
+    if args.answer_rewind and not args.answer_close:
+        raise SystemExit('--answer-rewind acts before the answer close: it needs --answer-close')
+    if args.no_digit_join and not (args.inline_calc and args.inline_plain):
+        raise SystemExit('--no-digit-join holds digits down after a plain inline put: it needs --inline-calc --inline-plain')
+    if args.suppress_recheck and (args.server or not (args.inline_calc or args.logit_value)):
+        raise SystemExit('--suppress-recheck lowers the re-check words after a value software gave: it needs --inline-calc or --logit-value, and vLLM (not --server)')
+    if args.logit_value and (args.inline_calc or args.server or args.whole_hint or args.hand_off):
+        raise SystemExit('--logit-value is the value arriving by the prediction: not with --inline-calc (the value as text), --whole-hint, --hand-off, or --server (vLLM only)')
+    if args.whole_hint and not args.inline_calc:
+        raise SystemExit('--whole-hint asks for a value that only --inline-calc puts in')
+
+
+def thinking_opens(tok, messages):
+    """True when the chat template's generation prompt leaves a thinking open: the prompt with thinking on is a strict prefix of the
+    prompt with thinking off (which closes an empty thinking). Read from the model's own template; no mark is named here."""
+    on = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=True)
+    off = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+    return off.startswith(on) and len(off) > len(on)
 
 
 def run(args):
+    write_convention(args)
+    sandbox_available(args)
     if getattr(args, 'channel', False) and args.whole_hint:
         raise SystemExit('--channel with --whole-hint: the hint waits for a text put to clear it, which the channel never makes, so every '
                          'steered value after it would become the question\'s value')
@@ -2313,30 +3291,19 @@ def run(args):
               exact_answer=args.exact_answer, approx_put=args.approx_put, answer_rewind=args.answer_rewind,
               letter_count=args.letter_count, verify_gate=args.verify_gate, question_quote=args.question_quote,
               channel=args.channel, think_only=args.think_only, question_line=args.question_line,
-              long_value=args.long_value, question_work=args.question_work, question_close=args.question_close,
+              long_value=args.long_value, factor_fact=args.factor_fact, loop_trim=args.loop_trim,
+              relation_put=args.relation_put, suppress_wrong=args.suppress_wrong, loop_block=args.loop_block,
+              verified_close=args.verified_close, closed_equation=args.closed_equation, algorithm_track=args.algorithm_track,
+              repetend=args.repetend, steer_needed=args.steer_needed, closing_line=getattr(args, 'closing_line', False),
+              two_evaluators=args.two_evaluators, verified_candidate_close=getattr(args, 'verified_candidate_close', False),
+              wrong_path=getattr(args, 'wrong_path', None), sandbox_open=getattr(args, 'sandbox_open', None),
+              sandbox_available=getattr(args, 'sandbox_available', None), system_route=getattr(args, 'system_route', False),
+              question_work=args.question_work, question_close=args.question_close,
               steer_close=args.steer_close, steer_box=args.steer_box, search_bound=args.search_bound)
-    if (args.steer_close or args.steer_box) and not (args.channel and args.question_line):
-        raise SystemExit('--steer-close and --steer-box raise candidates after the question line: they need --channel and --question-line')
-    if args.steer_box and args.think_only:
-        raise SystemExit('--steer-box steers in the final answer: not with --think-only')
-    if args.question_work and (args.channel or not args.question_line):
-        raise SystemExit('--question-work follows the question line put as text: it needs --question-line and not --channel')
-    if args.question_close and (args.channel or not args.question_line):
-        raise SystemExit('--question-close follows the question line put as text: it needs --question-line and not --channel')
-    if args.channel and not args.server:
-        raise SystemExit('--channel needs --server: a llama-server built with the MIP channel (build-w4a8-mip), MIP_CHANNEL set to this run')
-    if args.verify_gate and not args.execute:
-        raise SystemExit('--verify-gate opens a program: it needs --execute (and --box on this PC)')
-    if args.answer_rewind and not args.answer_close:
-        raise SystemExit('--answer-rewind acts before the answer close: it needs --answer-close')
-    if args.no_digit_join and not (args.inline_calc and args.inline_plain):
-        raise SystemExit('--no-digit-join holds digits down after a plain inline put: it needs --inline-calc --inline-plain')
-    if args.suppress_recheck and (args.server or not (args.inline_calc or args.logit_value)):
-        raise SystemExit('--suppress-recheck lowers the re-check words after a value software gave: it needs --inline-calc or --logit-value, and vLLM (not --server)')
-    if args.logit_value and (args.inline_calc or args.server or args.whole_hint or args.hand_off):
-        raise SystemExit('--logit-value is the value arriving by the prediction: not with --inline-calc (the value as text), --whole-hint, --hand-off, or --server (vLLM only)')
-    if args.whole_hint and not args.inline_calc:
-        raise SystemExit('--whole-hint asks for a value that only --inline-calc puts in')
+    arm.write_convention = getattr(args, 'write_convention', None)   # --write-convention (see WRITE_CONVENTION_THINK)
+    if arm.write_convention == 'think' and rows and not thinking_opens(tok, [{'role': 'user', 'content': prompt_text(rows[0])}]):
+        raise SystemExit('--write-convention think: the chat template leaves no thinking open to start')
+    flag_checks(args)
     if args.greedy:   # drive() and arm.json read SAMPLING: temperature 0 is vLLM's greedy
         SAMPLING.update(temperature=0.0)
     if args.native_tool and tok.convert_tokens_to_ids('</tool_call>') == tok.unk_token_id:
@@ -2355,7 +3322,8 @@ def run(args):
         # As text, then encoded: transformers 5 returns a dict from tokenize=True, and list() of it gave the keys as the prompt.
         system = [{'role': 'system', 'content': args.system}] if args.system else []
         text = tok.apply_chat_template(system + [{'role': 'user', 'content': prompt_text(row)}], tokenize=False, add_generation_prompt=True,
-                                       enable_thinking=not args.no_think, tools=[PYTHON_TOOL] if args.native_tool else None)
+                                       enable_thinking=not args.no_think,
+                                       tools=[getattr(args, 'python_tool', None) or PYTHON_TOOL] if args.native_tool else None)
         prompt = tok.encode(text, add_special_tokens=False)
         opened = text.rstrip().endswith('</think>') if args.no_think else text.rstrip().endswith('<think>')
         if not opened or not all(isinstance(t, int) for t in prompt):
@@ -2370,26 +3338,18 @@ def run(args):
     if not ids.same_lines:   # the stuck stop and the loop close both read them
         raise SystemExit(f'the line ends are {sorted(ids.lines)}, not the 198 and 271 the loop checks read')
     began = time.monotonic()
-    kwargs, llm, kv, seal_count = dict(server=args.server), None, None, None
-    if args.seal and args.server:
-        raise SystemExit('--seal steers the model inside vLLM: not with --server')
+    kwargs, llm, kv = dict(server=args.server), None, None
     if not args.server:
-        if args.seal:
-            os.environ['VLLM_ENABLE_V1_MULTIPROCESSING'] = '0'   # the engine in this process, so a hook installed here reaches the model
         from vllm import LLM
         kwargs = dict(model=args.model, dtype='bfloat16', max_model_len=CONTEXT, gpu_memory_utilization=args.memory, enable_prefix_caching=True,
                       language_model_only=True, seed=args.seed)
         if args.logit_value:
             kwargs['logprobs_mode'] = 'raw_logprobs'   # the model's own log P of the wanted token, read before the bias is added
-        if args.seal:
-            kwargs['enforce_eager'] = True   # no CUDA graph or compiled graph: a forward hook is part of every step
         try:
             llm = LLM(**kwargs)
         except TypeError:   # a vLLM with no text-only switch loads the vision tower too, which costs memory and changes nothing here
             kwargs.pop('language_model_only')
             llm = LLM(**kwargs)
-        if args.seal:
-            seal_count = install_seal(llm, args)
         # Live answers past what the KV cache holds are run in turns and lose their prefix cache: every chunk reads its whole context again.
         # It stalled three runs (an L4 at 164 and 16 live, an A100 at 32 live on half the memory), so the count follows the cache here.
         kv = kv_tokens(llm)
@@ -2401,24 +3361,76 @@ def run(args):
     (out / 'arm.json').write_text(json.dumps(dict(vars(args), kv_tokens=kv, sampling=SAMPLING, context=CONTEXT, load_seconds=round(time.monotonic() - began, 1),
                                                    llm={k: v for k, v in kwargs.items() if k != 'model'}, think_close=ids.think_close,
                                                    ends=sorted(ids.ends), lines=sorted(ids.lines), fences=len(ids.fence))), encoding='utf-8')
+    import threading
     began = time.monotonic()
     written = [0, 0.]
+    # progressive writing (tools/igc/run_writer.py, 2026-11-26): every write atomic; the finished answers' report, the signals so far
+    # and each unfinished answer's text written every run_writer.SNAPSHOT_S seconds and on SIGTERM, under names of their own
+    from tools.igc import run_writer
+    wlock = threading.RLock()   # save() runs on the driver's threads, the snapshot on its own, the cut handler on the main thread
+    live = dict(service=None, tail=None)
 
     def save(last=False):
-        done = [r for r in rollouts if r.finish]
-        if len(done) == written[0] or (not last and time.monotonic() - written[1] < 30):
+        with wlock:
+            done = [r for r in rollouts if r.finish]
+            if len(done) == written[0] or (not last and time.monotonic() - written[1] < 30):
+                return
+            records = kept + [r.record(right) for r in done]
+            if getattr(args, 'exact_score', False):
+                add_exact(records, not args.no_think)
+            run_writer.write_atomic(out / 'records.json', json.dumps(records, ensure_ascii=False))
+            if args.ids:
+                run_writer.write_atomic(out / 'ids.jsonl', ''.join(
+                    [line + '\n' for line in kept_ids] +
+                    [json.dumps(dict(id=r.row['id'], sample=r.sample, prompt_ids=r.prompt, out_ids=r.out, spans=r.spans)) + '\n'
+                     for r in done]))
+            # the count only after the files are written (the review of 2026-11-26, R15): a SIGTERM inside the writes re-enters
+            # save(last=True) on the same thread (the lock is an RLock) and, seeing the count unchanged, writes them whole itself
+            written[0], written[1] = len(done), time.monotonic()
+            print(f'{len(done)}/{len(rollouts)} done, {sum(x["right"] for x in records)} right, {round(time.monotonic() - began)} s', flush=True)
+
+    def report_body(records, extra_report):
+        """report.json's body: the same function for the final report and the partial one, so the two never part in their keys."""
+        return dict(rows=len(rows), samples=args.samples, answers=len(records), right=sum(r['right'] for r in records),
+                    tokens=sum(r['tokens'] for r in records), seconds=round(time.monotonic() - began, 1),
+                    runs=sum(r['runs'] for r in records), runs_by_model=sum(r['runs_by_model'] for r in records),
+                    length=sum(r['finish'] == 'length' for r in records), **extra_report)
+
+    def snapshot(cut=None):
+        """The partial files (run_writer): what is finished, counted as the final report counts it, and what is in flight."""
+        if live.get('ended'):   # report.json is written: nothing partial to add (a SIGTERM after the end)
             return
-        written[0], written[1] = len(done), time.monotonic()
-        records = kept + [r.record(right) for r in done]
-        (out / 'records.json').write_text(json.dumps(records, ensure_ascii=False), encoding='utf-8')
-        if args.ids:
-            with open(out / 'ids.jsonl', 'w', encoding='utf-8') as f:
-                for line in kept_ids:
-                    f.write(line + '\n')
-                for r in done:
-                    f.write(json.dumps(dict(id=r.row['id'], sample=r.sample, prompt_ids=r.prompt, out_ids=r.out, spans=r.spans)) + '\n')
-        print(f'{len(done)}/{len(rollouts)} done, {sum(x["right"] for x in records)} right, {round(time.monotonic() - began)} s', flush=True)
-    channel_stats = {}
+        save(last=True)
+        # counted outside the lock, so a driver thread's save() is not held while the report is built; the writes take it
+        service = live['service']
+        records = kept + [r.record(right) for r in rollouts if r.finish]
+        ch = service.stats() if service is not None else {}
+        # stream_stats without the wait for each answer's worker: a snapshot must not add `stream sync late` to the final counts
+        ss = service.stream_stats(sync=False) if service is not None and service.stream_factory is not None else {}
+        extra_report = dict(channel=ch) if ch else {}
+        if getattr(args, 'exact_score', False):
+            from tools.igc.exact_score import summary
+            add_exact(records, not args.no_think)
+            extra_report['exact'] = summary([r['exact'] for r in records if 'exact' in r])
+        from tools.igc.answer_class import summarize_classes
+        from tools.igc.detect_report import run_report
+        extra_report['by_class'] = summarize_classes(records)
+        extra_report['detectors'] = run_report(arm, records, ch or None, ss or None, flags=vars(args))
+        fly, waiting = run_writer.inflight_rows(rollouts, live['tail'])
+        body = dict(report_body(records, extra_report), partial=True, in_flight=len(fly), waiting=waiting,
+                    **(dict(cut=cut) if cut else {}))
+        sig = [(r, service.signals_record(r)) for r in rollouts] if service is not None else []
+        with wlock:
+            if live.get('ended'):
+                return
+            run_writer.write_atomic(out / run_writer.PARTIAL_REPORT, json.dumps(body))
+            run_writer.write_atomic(out / run_writer.INFLIGHT, ''.join(json.dumps(x, ensure_ascii=False) + '\n' for x in fly))
+            if any(rec for _, rec in sig):
+                run_writer.write_atomic(out / run_writer.PARTIAL_SIGNALS, ''.join(
+                    json.dumps(dict(id=r.row['id'], sample=r.sample, finished=bool(r.finish), **rec)) + '\n' for r, rec in sig if rec))
+    run_writer.install_cut_handler(snapshot)
+    snapshots = run_writer.Snapshotter(snapshot).start()
+    channel_stats, stream_stats = {}, {}
     if args.server:   # llama-server on this PC's 5060 Ti: vLLM does not run on Windows
         import urllib.request
 
@@ -2439,13 +3451,19 @@ def run(args):
             from tools.igc.mip_planner import Planner
             from tools.igc.token_trie import vocab_pieces
             pieces = vocab_pieces(tok)
-            triggers = set(ids.equals | ids.approx)
+            from tools.igc.relation_put import number_start
+            triggers = ids.equals | ids.approx | (ids.relations if args.relation_put else set())
+            if getattr(args, 'glued_equals', False):
+                triggers |= glued_equals(tok, ids.equals)   # `)=`, `}=`, `|=`: the `=` reader asked there too (registration only)
+            if getattr(args, 'algorithm_track', False):
+                from tools.igc.mip_planner import tracker_triggers
+                triggers |= tracker_triggers(pieces)   # an operator inside a step: the tracker's next number (Planner._tracker_value)
             if args.steer_close:   # every line end: the close is offered there
                 triggers |= {i for i, p in enumerate(pieces) if p.endswith('\n')}
             if args.steer_box:     # `\boxed{` is written `boxed` then a token that starts `{` (`{-`, `{\`), or ends in one that ends `{`
                 triggers |= {i for i, p in enumerate(pieces) if p.endswith('{') or p.endswith('boxed')}
-            service = ChannelService(triggers, ids.think_close, pieces, tok, port=args.channel_port, answer=not args.think_only,
-                                     cand=(SAMPLING['top_k'], SAMPLING['top_p']))
+            service = ChannelService(triggers, ids.think_close, pieces, tok, port=args.channel_port, number_start=number_start(pieces),
+                                     answer=not args.think_only, cand=(SAMPLING['top_k'], SAMPLING['top_p']))
             service.start()
             # warm what the first plan needs before the first request: the readers' imports and, with MIP_EXPR_DEVICE=cuda, the DLL's open
             # (the shim waits MIP_CHANNEL_MS for a plan; the cold first ask missed the fixed-question line in the smoke, 2026-11-12)
@@ -2455,37 +3473,56 @@ def run(args):
             from tools.igc.token_trie import ValueDag
             ValueDag.build(' 1', pieces)   # the vocabulary's index, built at the first DAG: ~0.5 s, over the shim's wait
             planners, sent = {}, {}
+            tag = f'{args.channel_tag}/' if getattr(args, 'channel_tag', '') else ''   # channel_mux.py routes by it
 
             def extra(r):
                 key = id(r)
                 if key not in planners:
                     planners[key] = Planner(r, pieces, close_ids=dict(think_close=ids.think_close))
                 n = sent[key] = sent.get(key, -1) + 1
-                mip_id = f"{r.row['id']}#{r.sample}#{n}"
+                mip_id = f"{tag}{r.row['id']}#{r.sample}#{n}"
                 service.register(mip_id, r, planners[key])
                 return dict(mip_id=mip_id)
+            stream_service(args, service, ids, tok)
+            live['service'] = service
+            # the request in flight's tokens as the shim streamed them (one request can run tens of thousands of tokens)
+            live['tail'] = lambda r: service.live_tail(r) if hasattr(service, 'live_tail') else None
         drive_http(post, tok, ids, rollouts, kernel_factory, live_most=args.live, on_round=save, drain=flag.exists, extra=extra)
+        snapshots.stop()
         if service is not None:
             channel_stats.update(service.stats())
+            sig_recs = [(r, service.signals_record(r)) for r in rollouts]   # the engine's signals (channel_signals.py), when any came
+            if any(rec for _, rec in sig_recs):
+                run_writer.write_atomic(out / 'signals.jsonl', ''.join(
+                    json.dumps(dict(id=r.row['id'], sample=r.sample, **rec)) + '\n' for r, rec in sig_recs if rec))
+            if service.stream_factory is not None:
+                stream_stats.update(service.stream_stats())
             service.stop()
         if flag.exists() and not all(r.finish for r in rollouts):
             save(last=True)
+            snapshot('drained')   # the partial files stay beside records.json: what was finished and what was in flight
             print(f'DRAINED: {sum(bool(r.finish) for r in rollouts)}/{len(rollouts)} answered; go on with --resume', flush=True)
             raise SystemExit(3)
     else:
         drive(llm, rollouts, kernel_factory, live_most=args.live, on_round=save)
+        snapshots.stop()
     save(last=True)
     records = kept + [r.record(right) for r in rollouts]
     extra_report = dict(channel=channel_stats) if channel_stats else {}
-    (out / 'report.json').write_text(json.dumps(dict(rows=len(rows), samples=args.samples, answers=len(records), right=sum(r['right'] for r in records),
-                                                      tokens=sum(r['tokens'] for r in records), seconds=round(time.monotonic() - began, 1),
-                                                      runs=sum(r['runs'] for r in records), runs_by_model=sum(r['runs_by_model'] for r in records),
-                                                      length=sum(r['finish'] == 'length' for r in records), **extra_report,
-                                                      **(dict(seal_steered=seal_count['steered'], seal_calls=seal_count['calls']) if seal_count else {}))), encoding='utf-8')
-    if seal_count:
-        print(f'SEAL steered {seal_count["steered"]} positions in {seal_count["calls"]} forward passes', flush=True)
-        if not seal_count['steered']:
-            print('SEAL STEERED NOTHING: the hook did not see the ids; this run is a control, not a SEAL arm', flush=True)
+    if getattr(args, 'exact_score', False):   # T14: the exact scorer's counts beside the rule's `right`, which it does not change
+        from tools.igc.exact_score import summary
+        add_exact(records, not args.no_think)
+        extra_report['exact'] = summary([r['exact'] for r in records if 'exact' in r])
+    from tools.igc.answer_class import summarize_classes   # I7: three classes of answer, never pooled
+    from tools.igc.detect_report import run_report   # D5: every detector and put / steer mechanism of the arm, counted
+    extra_report['by_class'] = summarize_classes(records)
+    from tools.igc.answer_class import summarize_system   # 2026-11-26: the system's total; the classes stay a diagnostic
+    extra_report['system'] = summarize_system(records)
+    extra_report['detectors'] = run_report(arm, records, channel_stats or None, stream_stats or None, flags=vars(args))
+    with wlock:   # a SIGTERM now waits for the finished report (the cut handler takes the same lock)
+        run_writer.write_atomic(out / 'report.json', json.dumps(report_body(records, extra_report)))
+        run_writer.clear_partials(out)   # the run ended: its folder holds what it held before progressive writing
+        live['ended'] = True
     print('DONE', flush=True)
 
 
@@ -2568,6 +3605,9 @@ def main(argv=None):
     r.add_argument('--execute', action='store_true')
     r.add_argument('--close-fit', action='store_true')
     r.add_argument('--loop-close', action='store_true')
+    r.add_argument('--verified-close', action='store_true', help='test only (developer, 2026-11-24): when the answer close cuts a loop '
+                   'and the question is one fixed computation, the box holds the value the model itself wrote that equals the '
+                   'computation, in its own spelling; counted apart as answers whose box software chose')
     r.add_argument('--exact-answer', action='store_true', help="when the question states one computation, the answer's box holds its exact "
                    'value: the answer-close cue ends with it, and a rounded, cut or integer-part box of it is rewritten')
     r.add_argument('--approx-put', action='store_true', help='after `X \\approx` (or `≈`) where X is arithmetic, put X to 10 significant '
@@ -2593,7 +3633,8 @@ def main(argv=None):
     r.add_argument('--close-repeat', type=int, default=0)
     r.add_argument('--inline-calc', action='store_true')
     r.add_argument('--whole-plain', action='store_true', help="--whole-hint asking for one plain expression in the question's order, not LaTeX")
-    r.add_argument('--check-hand', action='store_true', help='check every hand value at the end of its line; a wrong one gets a correction')
+    r.add_argument('--check-hand', action='store_true', help='check every hand value at the end of its line; a wrong one gets a correction (CORRECTION: outside every arm '
+                   'since 2026-11-26, the rule of voice; superseded by --wrong-path check; kept for old replays)')
     r.add_argument('--whole-hint', action='store_true', help='open the reply asking for the whole step as one expression, computed whole')
     r.add_argument('--inline-plain', action='store_true', help="the value alone, as Qwenputer prints it, without the engine's ' (exact)'")
     r.add_argument('--native-tool', action='store_true', help="offer a python tool in Qwen3.5's own tool format and answer its calls")
@@ -2602,9 +3643,6 @@ def main(argv=None):
                    help="the line after a hinted program that printed: CoRT's \"We don't need to doubt...\" (default, as before), none, or ATTC's positive sentence")
     r.add_argument('--logit-value', type=float, default=0.0,
                    help="MIP's logit override, soft: at an `=` the value is not put in; the model writes it, and the logit of software's next token is raised by this much (vLLM)")
-    r.add_argument('--seal', default='', help='SEAL steering vector (.npz from tools/igc/probe/seal_vector.py): added at every \\n\\n token, the reasoning is held to executing (arXiv 2504.07986)')
-    r.add_argument('--seal-layer', type=int, default=20, help='the block whose output is steered (1-based), a layer saved in the .npz')
-    r.add_argument('--seal-alpha', type=float, default=1.0, help='the strength: the stream gets alpha * S (the paper: 1.0)')
     r.add_argument('--suppress-recheck', type=int, default=0,
                    help="for this many steps after a value software gave (inline or logit), the logits of the re-check words (wait, hmm, verify, check, double, again...) are lowered by 30 (vLLM)")
     r.add_argument('--channel', action='store_true',
@@ -2612,8 +3650,71 @@ def main(argv=None):
                         'streams every token to a MIP service in this process, which steers each value it computes in the thinking '
                         '(docs/plans/2026-11-12-mip-token-channel-design.md); no stop at `=` or `\\approx`')
     r.add_argument('--channel-port', type=int, default=8095, help='the MIP service port the server reaches (its MIP_CHANNEL)')
+    r.add_argument('--channel-tag', default='', help='a harness flag: each request\'s mip_id begins `TAG/`, so several runs can share one '
+                   'server through tools/igc/channel_mux.py, which routes each request to its run\'s service by the tag (Colab session 3, '
+                   'the arms run concurrently, 2026-11-27); empty (the default): the mip_id of before')
     r.add_argument('--long-value', action='store_true', help='an exact value too long to be a step (a decimal to a power) is put cut to 10 '
                    'significant digits with `...`, where it was refused at `=` (P11); off, the arm puts what round 9 put')
+    r.add_argument('--factor-fact', action='store_true', help='on a trial-division loop (>= 5 divisors, >= 4 primes, >= 3 non-divisors of N '
+                   'in [100, 10**15]), state its true primality/factorization (and paired gcd if present) in the thinking')
+    r.add_argument('--loop-trim', action='store_true', help='before injecting </think> at a thinking loop close, trim duplicate repeating rounds '
+                   'past the first round (loop_start) so the loop does not spill into the final answer')
+    r.add_argument('--relation-put', action='store_true', help='under --channel: after `\\equiv` (the residue modulo the one modulus '
+                   'named nearby), an arrow, or `is`/`equals`/`gives`/`makes`/`yields`/`becomes` right after an exact expression, a number '
+                   'the model writes is software\'s value; a word is left free (soft plan, tools/igc/relation_put.py)')
+    r.add_argument('--loop-block', action='store_true', help='the loop moment of --sandbox-open force alone (merged 2026-11-26: one act, '
+                   'one code path; --sandbox-open force also opens at a loop). Under --channel with --execute: at a thinking loop, the loop is cut and '
+                   'the fence of a python block is steered where it began; no words are put with it (the Sandbox, token channel phase 4; '
+                   'runs model code: the VM only, the developer decides on its use)')
+    r.add_argument('--glued-equals', action='store_true', help='under --channel: the `=` reader is also asked after a token that ends in '
+                   '`=` with more before it (`)=`, `}=`, `|=`), not only after `=` and ` =`; a registration, no new reader')
+    r.add_argument('--stream-detect', action='store_true', help='under --channel: the loop detectors also read every token in the MIP '
+                   'service (tools/igc/stream_detect.py: early_cycle, the repeat check, line_back); counted only, the driver acts as before')
+    r.add_argument('--stream-act', action='store_true', help='with --stream-detect: a stream detector\'s finding is acted on by the driver '
+                   'at the end of the request (cut back to the line end, the loop handled as on_loop), through the conflict rule (S9)')
+    r.add_argument('--unified-detect', action='store_true', help='with --stream-detect: UnifiedDetector read-only at every `=` of the '
+                   'thinking (its exact gate against the arm\'s `=` reader; its latent signals counted absent); never acts (D6)')
+    r.add_argument('--loop-onset', action='store_true', help='with --stream-detect: the detectors of the loop detection study, count-only '
+                   '(tools/igc/loop_onset.py: no_new_fact, recheck_true, algorithm_end, token_run); never act, read in the run report')
+    r.add_argument('--closed-equation', action='store_true', help='with --stream-detect: at a line end of the thinking, a closed '
+                   'equation (`N = d x q + r`, `N / d = q rem r`, a factor pair, a factorization) false under every reading, with one '
+                   'number that makes it true and a slip that changes what follows, is stepped back to that number and the right one '
+                   'steered (D8 + D2; tools/igc/stream_readers.py); every false line counted')
+    r.add_argument('--algorithm-track', action='store_true', help='with --stream-detect: the algorithm tracker fed every line of the '
+                   'thinking; a trial division\'s fact (the factorization of N, the question\'s gcd) steered once in --factor-fact\'s '
+                   'form, and the next number of a Euclid or long-division step steered (soft) after its operator (S6, L5)')
+    r.add_argument('--sandbox-gate', action='store_true', help='with --stream-detect: the Sandbox gate reads every line of the '
+                   'thinking and records where software\'s verifier, executor or enumerator would open (and where a block would pay, '
+                   'the profile option); count only, never acts (G8; tools/igc/sandbox_gate.py)')
+    r.add_argument('--repetend', action='store_true', help='under --channel with --inline-calc: where `p/q =` gets a cut decimal, the '
+                   'plan also allows the repeating notations of p/q (overline, parentheses, dots), within repeating_decimal\'s bound (I2)')
+    r.add_argument('--two-evaluators', nargs='?', const='lenient', default=None, choices=('lenient', 'strict'),
+                   help='every value MIP puts or steers is also computed by a second evaluator written apart '
+                   '(tools/igc/second_eval.py) and used only where the two agree (I9). Lenient (the bare flag): refused only on a '
+                   'real disagreement; `strict`: also refused where the second evaluator does not read the notation')
+    r.add_argument('--steer-needed', action='store_true', help='under --channel, with a shim that sends the distribution (S1): a value '
+                   'plan whose first token is already the model\'s top token leaves that step to the model (soft), the rest held (S3)')
+    r.add_argument('--closing-line', action='store_true', help='under --channel with --loop-close: at a thinking loop close, a question that '
+                   'is one fixed computation gets `expr = value` (the fixed-question line) steered as the last line of the thinking, '
+                   'then the close; refused (plain close) when there is none or two readings disagree; the model writes the answer (I6)')
+    r.add_argument('--system-route', action='store_true', help='with --stream-detect (the developer 2026-11-26, "what software can do '
+                   'at once, software does"): (a) a fixed computation read exactly is answered by software at once, no thinking; (b) a '
+                   'candidate verified exactly and whole is written as the final answer as the model wrote it; (c) a final answer proved '
+                   'false goes back to the thinking with its fact, at most ROUTE_RETURNS times')
+    r.add_argument('--verified-candidate-close', action='store_true', help='with --stream-detect (B, the developer 2026-11-26): a '
+                   'candidate the model states in the thinking (a box, `the answer is v`, `x = v`) that the exact candidate check '
+                   '(tools/igc/candidate_check.py) judges true and the whole answer closes the thinking; the model answers itself')
+    r.add_argument('--wrong-path', default=None, choices=('silent', 'check', 'fact', 'sentence'), help='with --stream-detect (C, the developer '
+                   '2026-11-26): a stated candidate or a closed-equation line proved false is stepped back on, in the thinking only: '
+                   'silent (its first tokens lowered for one step), fact (the fact line: the failing condition with both values), '
+                   'sentence (the fact and a fixed sentence in software\'s voice: a comparison arm); check (the General Style\'s '
+                   'candidate, 2026-11-26: the opening of a check in the model\'s own manner and the failing side computed, the model '
+                   'concludes; the false value asserted again is lowered as silent)')
+    r.add_argument('--sandbox-open', default=None, choices=('bias', 'force'), help='with --stream-detect and --execute (A, the '
+                   'developer 2026-11-26): where the Sandbox gate reads that a block would pay, the fence tokens get +ln(H/C) for one '
+                   'step (bias) or the fence alone is steered (force); the run\'s output comes back through the channel')
+    r.add_argument('--suppress-wrong', action='store_true', help='under --channel: at an `=` the echo guard leaves to the model, a number '
+                   'the model writes must be the value (soft plan); nothing is forced')
     r.add_argument('--question-line', action='store_true', help='a question that is one computation gets `expr = value` at the start '
                    'of the thinking: put as text, or steered through --channel (a fixed computation is computed by software, 2026-11-12)')
     r.add_argument('--question-work', action='store_true', help='after the question line, its working: every operation of the '
@@ -2644,8 +3745,21 @@ def main(argv=None):
     r.add_argument('--candidate-close', action='store_true', help='close thinking on a reflection starter only when CandidateAnswerTracker confirms the answer across independent methods (never on same-assumption repeats)')
     r.add_argument('--box', action='store_true', help="blocks run in the OS isolation box (AppContainer) on this PC: D1, the developer's call")
     r.add_argument('--no-think', action='store_true', help='enable_thinking=False: the reply is the answer, as Qwenputer measures arithmetic')
+    r.add_argument('--exact-score', action='store_true',
+                   help="T14: each record gains `exact` (the exact scorer's three-valued verdict, sub-verdict and the four scores) beside the "
+                        "rule's `right`, which is not changed; report.json gains the counts. Off by default")
     r.add_argument('--greedy', action='store_true', help='temperature 0, for a protocol that publishes greedy numbers (Qwenputer)')
     r.add_argument('--system', default='', help='a system turn before the question (with --native-tool it follows the tool list)')
+    r.add_argument('--write-convention', nargs='?', const='think', default=None, choices=('think', 'system'),
+                   help='the writing convention MIP reads (a relation per line in LaTeX, `Let $x$ = ...`, a result as `$x = v$`): '
+                        '`think` (the bare flag) steers one first-person sentence of it at the start of the thinking (through the '
+                        'channel under --channel, else written there); `system` puts it as a system line (the comparison arm). Off by '
+                        'default; refused with --system and --sandbox-available')
+    r.add_argument('--sandbox-available', default=None, choices=('fence', 'tool'),
+                   help='the Sandbox made available, never forced, no hint: `tool` offers python in Qwen3.5\'s tool format with a '
+                        'one-sentence description; `fence` says in the system turn that a ```python block runs (needs --execute). Off by '
+                        'default; refused with --force-after, --hint-calc, --loop-hint, --loop-block, --verify-gate, --close-fit, '
+                        '--close-repeat and --system (docs/plans/2026-11-26-reasoning-guidance-lines.md)')
     r.add_argument('--ids', action='store_true')
     r.add_argument('--memory', type=float, default=0.9)
     r.add_argument('--live', type=int, default=256)

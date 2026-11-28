@@ -15,6 +15,7 @@ This page also lists the offline oracles that check both paths, the audit of eve
 |---|---|---|---|---|---|
 | [MathBackend](#mathbackend) | 387 exact operations in 6 modules, each bounded, refusing rather than guessing | tir4b (vLLM/llama-server), CPU Python | Yes, through the inline bridge (`--mathbackend`) | 387 / 387 operations, 31,064 cases, 0 disagreements with SymPy / mpmath / NetworkX / brute force (re-run 2026-11-08: same totals) | in best config |
 | [Inline bridge: mathexpr + exactexpr](#inline-bridge-mathexpr--exactexpr) | Reads the expression before `=` and computes it exactly: rationals, roots kept as roots, exact trig and logs, sums, `a^b mod m`, named number functions | tir4b, CPU Python | Yes | 0.18 ms per `=`; 3,896 new values agree with the model's next value on 6 arms it was not written from | in best config |
+| [Second evaluator (I9)](#second-evaluator-i9-what-it-reads) | Computes every value software puts, steers or writes a second time, written apart from the inline bridge; exact over surds, reads `mod` and congruences | tir4b, CPU Python | Guards every final write; `--two-evaluators` for puts | 0 disagreements with SymPy on 4,000 surd expressions (7,290 verdicts on written values) and 2,808 residues and congruences; 25,725 of 25,749 stored values agree | in best config (final writes) |
 | [Audit of every value put](#audit-of-every-value-put) | Re-computes every put with an independent evaluator after the run | offline tool | Checks the best config | 0 wrong of 39,046 checked puts (A100, best-config arms); 0 false of 41,176 on the frozen H3 set | in best config (as its gate) |
 | [CUDAMathBackend](#cudamathbackend) | The MathBackend's `numbers.add/sub/mul/div` on the GPU behind a C ABI, byte-identical to Python | mip-research `cuda/mathbackend` (branch `cuda-mathbackend`), any process via the DLL | No (development) | fuzz 4,000 / 4,000, paths 220 / 220 on both cards; 10.3 us a call, 5.8-6.5 us back to back; decode beside it -0.1 to -0.2 % (mode 2) | development |
 | [ABI1: integer `+ - ×` on CUDA](#abi1-integer-----on-cuda) | One CUDA thread per request, up to 62-digit signed integers, no float | Strata engine (xeno/mip-sandbox, not in main) | No | 7 tests pass incl. 256 held-out cases; 0.066 / 0.093 / 0.085 ms median per call on 3 tasks | engine only |
@@ -62,9 +63,19 @@ operations are reachable through the Python API only (for example from a sandbox
 `unified_detect.expression_before_with_mathbackend` first replaces each named function call by its MathBackend value, then hands the text
 to `../tools/igc/exactexpr.py`, which computes in Q(√2, √3, ...): square roots kept as roots (`\sqrt{1674} = 3\sqrt{186}`), trig at multiples
 of 15° and 36°, logs that come out (`\log_8 \frac{1}{4} = -2/3`), `\sum` / `\prod` over a range, `a^b mod m` by squaring, a product with no
-sign (`4(117)`), `\binom`, `!!`, base-b numerals, repeating decimals. A value is exact or there is none: a free symbol, a word, π outside
-an angle, a root of a root, a cube root that does not come out, or a value past `mathexpr.LIMIT` is refused. A function the text defined
+sign (`4(117)`), `\binom`, `!!`, base-b numerals, repeating decimals, linear `π` multiples (`\pi \cdot 5^2 = 25\pi`), and denestable nested
+roots (`\sqrt{3+2\sqrt2} = 1+\sqrt2`). A value is exact or there is none: a free symbol, a word, a non-denestable root of a root, a cube root
+that does not come out, a notation with two readings (`\pi(x)`, standalone `(\frac{a}{n})` with odd `n >= 3`), or a value past
+`mathexpr.LIMIT` is refused. A function the text defined
 (`f(2)` after `f(y) = ...`) is not read. [^fdef]
+
+**Two readings, one value or none.** Where standard notation reads a text two ways, both readers compute both and keep a value only
+where the two agree: `a \times 10^k` after `/` or `mod` (one scientific number, or left to right: `8/4 \times 10^2` is 1/50 or 200, so
+none; `0/4 \times 10^2` is 0 either way); a product with no sign straight after a divisor (`6/2(1+2)` is 1 or 9; `4!/3!1!` is 4 either
+way; exactexpr refuses all of these); a factorial after a power (`2^3!`: 2^(3!) or (2^3)!). Measured on every put recorded under
+`results/` (25,749 events in 8 `records.json`: 25,532 in the token-channel arms, **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, and 217
+in arithmetic-mode pc9, **4B bf16 GGUF · llama.cpp · 5060 Ti**; and 264 in `round10/replay_gate.txt`): 10 puts become refusals, all in
+the token-channel arms, none takes another value; by the text around them 6 of the 10 were the reading the model meant and 4 the other (`171/2.221234 * 10^-6` meant (171/2.221234) x 10^-6 and got 171/(2.221234 x 10^-6)). [^readings]
 
 **Measured** (mip-research#17, stored Qwen3.5-4B traces, all bf16 but pooled across two engines: **4B bf16 · vLLM · A100** arms and
 **4B bf16 GGUF · llama.cpp · 5060 Ti** arms (pc4, pc5); compared with what the model wrote next):
@@ -79,6 +90,45 @@ for the whole host bridge (reading, computing and refusing). [^cpu-time]
 
 **Where it lives / to use it:** `../tools/igc/mathexpr.py`, `../tools/igc/exactexpr.py`, `../tools/igc/unified_detect.py`; on in tir4b with
 `--inline-calc --mathbackend`.
+
+## Second evaluator (I9): what it reads
+
+**How it works.** [`../tools/igc/second_eval.py`](../tools/igc/second_eval.py) computes a value a second time, with its own tokenizer,
+parser and arithmetic (standard library only: `decimal`, `fractions`, `math`, `re`; it imports no code of `mathexpr`, `exactexpr` or
+`ambiguity`). Every value software writes into a final answer passes it, and under `--two-evaluators` every value put or steered
+([inject](inject.md#two-evaluators-i9---two-evaluators-built-2026-11-25-off)). Its precedence is strict: `^` (right to left), the sign,
+`*` and `/` left to right, `+` and `-`.
+
+**Surds, exact (2026-11-26).** A value without pi or a trig function is held in Q(√2, √3, √5, ...): a rational combination of square
+roots of squarefree integers, one form per value (the square roots of distinct squarefree integers are linearly independent over Q,
+Besicovitch 1940), so two values are equal exactly when their forms are; equality is never decided by a float. Read: `\sqrt{}`,
+`\sqrt[n]{}`, `\sqrt2` (one digit), `sqrt(...)`, `√`, `∛`, `∜`, `a^{p/q}`; sums, products, quotients (rationalised one prime at a time),
+integer powers; each side in its simplest radical form (`\sqrt{12}` = `2\sqrt{3}`, `\sqrt{\frac{3}{2}}` = `\frac{\sqrt{6}}{2}`,
+`3 \sqrt{2} \cdot \sqrt{8}` = 12); a root of any index whose value lies in that field (`\sqrt[4]{4}` = √2, `\sqrt[3]{-8}` = -2, the
+real root of an odd index); a nested root that denests (`\sqrt{3+2\sqrt{2}}` = 1 + √2, checked by squaring back). A cut decimal, a
+sign and an `\approx` are decided by rational bounds from integer square roots, refined until they decide. A value spelled
+`E \approx d` (the decimal-root put) is read: E must equal the value and d be within half a unit of its last written place. Not read,
+never guessed: a root outside the field (`\sqrt[3]{2}`), a root of a root that does not denest, a fractional power of a negative (the
+real root or the principal value), `\sqrt 12` (TeX reads sqrt(1) 2), `√2(3)` and `√2√3` (over the number or over the product), and
+values past the cost bounds (64 radicals, a radicand past 10^12, an index past 256; each with its source in the module). Pi and trig
+are still compared in 60-digit decimals.
+
+**`mod` and congruences (2026-11-26).** `a mod m` is the least residue in [0, m) for integers a and m > 0, x - m floor(x/m)
+(Graham, Knuth, Patashnik, *Concrete Mathematics*, section 3.4, whose examples include `-5 mod 3 = 1`): a minus written before the
+first operand belongs to it, so `-647 mod 7` = 4. Read only where one reading exists: each operand one unit (a number, a power of
+numbers, a bracket, a minus before a number or a bracket). Refused as two readings: `a + b mod m` and `7 mod 3 + 1` (the binding of
+`mod`, [^readings]), `-2^{10} \bmod 7` ((-1024) mod 7 = 5 or 1024 mod 7 = 2), a modulus <= 0 (floor: `7 mod -3` = -2; Euclidean: 1);
+`2 * 3 mod 4` stays refused as before. A congruence `a \equiv b \pmod{m}` (`≡`, `\pmod m`, `(mod m)`, `(\mod m)`, `(\text{mod } m)`, a
+chain `a \equiv b \equiv c`) is true when m > 0 divides each difference of integers. A put value `a \equiv b` with no modulus is
+checked on its left side only: the modulus is not in the value the guard is given.
+
+**Measured** (development rows; [`../results/coverage/2026-11-26-second-eval-surds-mod.md`](../results/coverage/2026-11-26-second-eval-surds-mod.md)):
+SymPy as the oracle on generated cases, 0 disagreements: 4,000 surd expressions (3,645 read; 355 not read: 331 roots of roots that do
+not denest, 21 bracketed fractions, 2 mixed numbers, 1 radical sign before a product), each read one with a right and a wrong written
+value (7,290 verdicts, all SymPy's); 2,808 residues and congruences (828 residues and 1,847 congruences as SymPy's, 133 two-reading
+residues refused). On the stored values of `results/**/records.json` (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer** and pc9 **4B bf16
+GGUF · llama.cpp · 5060 Ti**, 25,749): agree 25,724 -> 25,725, not read 14 -> 13, differ 11 unchanged; the 1,981 values with a root that
+agreed in 60-digit decimals now agree exactly. The three refusals of the L4 session of 2026-11-26 (`9 ≡ 2`; `-647 mod 7` twice) agree.
 
 ## Audit of every value put
 
@@ -304,10 +354,20 @@ cannot call it.
     (`algebra.triangle_wave_intersections`, `geometry.polar_triangle_chain`), and the problem-named operations are out of the inline path.
     The defect of mip-research#14 (`P(2, 3) =` and `C(4, 6) =` put 0; a restatement of a dodecagon question put the gold 315) no longer
     reproduces: all three texts return no value on the current code (checked 2026-11-08).
-[^open-bounds]: Still open in mip-research#17: `canon('(x+y+z+w)^200')` takes 15-20 s before it refuses; `count_real_roots`,
-    `sturm_sequence` and `poly_gcd` have no work budget (dense degree 200 at 20 bits, about 3-5 s). Neither is reachable from the model's
-    text. Conventions a model may not share are documented, not changed: `stirling1` unsigned by default, `sigma(n, k)` takes n first,
-    `falling_factorial(5, 7) = 0`.
+[^open-bounds]: Work budgets counted in work, not wall time (mip-research#17, plan item C2): a symbolic operation may form 400,000
+    monomial products in all (`symbolic.MAX_PRODUCTS`), so `canon('(x+y+z+w)^200')` is refused at its square of 969 terms by 969 (0.2 s;
+    it formed 967,527 products in 9-20 s before) while `(x+y+z)^60` (284,337 products) is answered; `count_real_roots`, `sturm_sequence`,
+    `poly_gcd` and `poly_lcm` share `isolate_real_roots`'s budget of 3e12 units over their remainder sequences (`algebra._Work`), so dense
+    degree 200 at 20 bits is refused in about 1.2 s. Neither is reachable from the model's text. Conventions a model may not share are
+    documented, not changed: `stirling1` unsigned by default, `sigma(n, k)` takes n first, `falling_factorial(5, 7) = 0`.
+[^readings]: Plan item C6 (2026-11-25). The bridge table above was measured before this rule. Left as they are, each with two readings
+    the developer may want to decide: a percent after a divisor (`1/2%` is 1/(2%) = 50 here, (1/2)% = 1/200 by another reading); `mod`
+    at the precedence of `\times`, left to right (`7 \bmod 3 \times 2` = 2; 7 mod 6 = 1 by another;
+    the second evaluator refuses it); a minus before the first operand of `mod` belongs to it (`-647 mod 7` = 4, *Concrete
+    Mathematics* 3.4; all three readers read it so), while the first readers differ on a negative modulus (`7 mod -3`: mathexpr
+    -2 by floor, exactexpr 1 by the Euclidean residue; the second evaluator refuses it); `-3^2` = -9 (the standard
+    reading); `2e-3` read as 0.002 (in a math text it can be 2e - 3); a comma between digit groups as a thousands separator (`1,234` =
+    1234; a decimal comma or a pair by other conventions); `3%^2` = (3%)^2.
 [^fdef]: Reading a function the text defined was built and then taken out: a model redefines `f` or defines it by pieces, and reading its
     latest `f(x) = ...` put a wrong value at 11 places of the stored control answers, with no rule that told them apart
     (`exactexpr.py` docstring, Strata-xeno#306 = mip-research#18). Also measured and not built: expanding a product of sums (the model wrote

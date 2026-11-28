@@ -1,0 +1,293 @@
+{
+ "note": "Fork bank of 2026-11-26 for B and C (T11), built, not run. Development rows; sources never pooled. No text: ids, cut positions (tokens of the stored answer kept), the act and its independent checks, token estimates. Only rows whose acts the trust gate allows (fork_probe.row_allowed; round 4 of the outside review, J2). Regated from 20 rows (regate()).",
+ "seed": 20261126,
+ "continuations": {
+  "verified_close": 4,
+  "wrong_path": 6
+ },
+ "arms": {
+  "verified_close": [
+   "base",
+   "treat",
+   "write"
+  ],
+  "wrong_path": [
+   "base",
+   "check",
+   "fact",
+   "sentence"
+  ]
+ },
+ "rows": [
+  {
+   "kind": "verified_close",
+   "key": "frozen10:a:dm_mixed_longer-8538#0",
+   "source": "frozen10",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_mixed_longer-8538",
+   "family": "dm_mixed_longer",
+   "orig_right": true,
+   "line": 1,
+   "cut": 54,
+   "total": 1010,
+   "rel": 0.053,
+   "act": {
+    "value": "-78",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 956,
+    "treat": 958,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "token-channel:miss1/b:dm_mul_div_longer-1505#1",
+   "source": "token-channel",
+   "label": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "qid": "dm_mul_div_longer-1505",
+   "family": "dm_mul_div_longer",
+   "orig_right": true,
+   "line": 456,
+   "cut": 7238,
+   "total": 12895,
+   "rel": 0.561,
+   "act": {
+    "value": "-198",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 5657,
+    "treat": 607,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "l4-smoke-2026-11-25:s2:dm_mul_div_longer-8068#1",
+   "source": "l4-smoke-2026-11-25",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_mul_div_longer-8068",
+   "family": "dm_mul_div_longer",
+   "orig_right": true,
+   "line": 1154,
+   "cut": 14791,
+   "total": 16219,
+   "rel": 0.912,
+   "act": {
+    "value": "34",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 1428,
+    "treat": 592,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "frozen10:a2:dm_mul_div_longer-3391#1",
+   "source": "frozen10",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_mul_div_longer-3391",
+   "family": "dm_mul_div_longer",
+   "orig_right": true,
+   "line": 588,
+   "cut": 7856,
+   "total": 11459,
+   "rel": 0.686,
+   "act": {
+    "value": "-129",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 3603,
+    "treat": 633,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "frozen10:a:dm_mul_div_longer-8572#0",
+   "source": "frozen10",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_mul_div_longer-8572",
+   "family": "dm_mul_div_longer",
+   "orig_right": true,
+   "line": 504,
+   "cut": 8530,
+   "total": 19662,
+   "rel": 0.434,
+   "act": {
+    "value": "$-90$",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 11132,
+    "treat": 649,
+    "write": 0
+   }
+  },
+  {
+   "kind": "verified_close",
+   "key": "frozen10:a:dm_mul_div_longer-5396#0",
+   "source": "frozen10",
+   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4",
+   "qid": "dm_mul_div_longer-5396",
+   "family": "dm_mul_div_longer",
+   "orig_right": true,
+   "line": 676,
+   "cut": 11210,
+   "total": 13990,
+   "rel": 0.801,
+   "act": {
+    "value": "209",
+    "route": "fixed"
+   },
+   "check": {
+    "gold_equal": true,
+    "exact_equal": true
+   },
+   "est": {
+    "base": 2780,
+    "treat": 1577,
+    "write": 0
+   }
+  }
+ ],
+ "left_out": [
+  {
+   "key": "token-channel:dev2/a:dm_simplify_surd-9937#1",
+   "kind": "verified_close",
+   "why": "check {'gold_equal': True, 'exact_equal': None}"
+  },
+  {
+   "key": "token-channel:dev1/b:dm_div_big-2783#1",
+   "kind": "verified_close",
+   "why": "the trust gate: close: untrusted form: route (a) verbal"
+  },
+  {
+   "key": "token-channel:miss1/a:dm_div_big-5070#0",
+   "kind": "verified_close",
+   "why": "the trust gate: close: untrusted form: route (a) verbal"
+  },
+  {
+   "key": "token-channel:miss1/a:dm_div_big-2783#1",
+   "kind": "verified_close",
+   "why": "the trust gate: close: untrusted form: route (a) verbal"
+  },
+  {
+   "key": "token-channel:miss1/a:dm_mixed_longer-9951#1",
+   "kind": "wrong_path",
+   "why": "the trust gate: untrusted form: closed line decomposition"
+  },
+  {
+   "key": "token-channel:miss1/b:dm_div_big-4138#0",
+   "kind": "verified_close",
+   "why": "the trust gate: close: untrusted form: route (a) verbal"
+  },
+  {
+   "key": "frozen10:a:dm_div_big-8575#1",
+   "kind": "wrong_path",
+   "why": "the trust gate: untrusted form: closed line decomposition"
+  },
+  {
+   "key": "frozen10:a3:dm_div_big-565#0",
+   "kind": "verified_close",
+   "why": "the trust gate: close: untrusted form: route (a) verbal"
+  },
+  {
+   "key": "frozen10:a3:dm_div_big-9520#1",
+   "kind": "verified_close",
+   "why": "the trust gate: close: untrusted form: route (a) verbal"
+  },
+  {
+   "key": "l4-smoke-2026-11-25:s2:dm_div_big-9520#1",
+   "kind": "verified_close",
+   "why": "the trust gate: close: untrusted form: route (a) verbal"
+  },
+  {
+   "key": "frozen10:a:dm_simplify_surd-3381#0",
+   "kind": "verified_close",
+   "why": "the trust gate: close: untrusted form: fixed surd or power"
+  },
+  {
+   "key": "frozen10:a2:dm_div_big-535#1",
+   "kind": "verified_close",
+   "why": "the trust gate: close: untrusted form: route (a) verbal"
+  },
+  {
+   "key": "frozen10:a2:dm_div_big-3392#1",
+   "kind": "verified_close",
+   "why": "the trust gate: close: untrusted form: route (a) verbal"
+  },
+  {
+   "key": "token-channel:dev1/b:dm_div_big-9977#0",
+   "kind": "verified_close",
+   "why": "the trust gate: close: untrusted form: route (a) verbal"
+  },
+  {
+   "key": "frozen10:a:dm_div_big-5398#1",
+   "kind": "verified_close",
+   "why": "the trust gate: close: untrusted form: route (a) verbal"
+  }
+ ],
+ "estimates": {
+  "verified_close/base": {
+   "prefixes": 6,
+   "continuations": 24,
+   "median": 3191.5,
+   "worst": 11132,
+   "total": 102224
+  },
+  "verified_close/treat": {
+   "prefixes": 6,
+   "continuations": 24,
+   "median": 641.0,
+   "worst": 1577,
+   "total": 20064
+  },
+  "verified_close/write": {
+   "prefixes": 6,
+   "continuations": 24,
+   "median": 0.0,
+   "worst": 0,
+   "total": 0
+  }
+ },
+ "counts": {
+  "verified_close": {
+   "prefixes": 6,
+   "questions": 6,
+   "wrong": 0,
+   "right": 6
+  },
+  "wrong_path": {
+   "prefixes": 0,
+   "questions": 0,
+   "wrong": 0,
+   "right": 0
+  }
+ }
+}
