@@ -450,6 +450,8 @@ before (the kind is recorded), `--search-bound`'s sentence is a comparison arm o
 `--steer-close` gets an item here (backlog) or stays off. Their records: `docs/inject.md`, `docs/plans/2026-11-15-loop-plan.md`,
 `results/round10/`, `results/search-bound-pc/`.
 
+**The merged tree checked (2026-11-29, run by the master agent):** the unit suite (1,816 tests; 4 fail only on this machine's torch/transformers import state in a full run, or on the remote tree too: `test_card_smoke`) and the integration gate on `e89c888` (46 flag sets, 5,440 s, a2 against llama.cpp `1deefcca3`, b1 with the shim harness built by MSVC; stamp `out/preflight-stamp.json`). The shim built into llama-server (worktree `C:\AI\llama.cpp-mip2`, `mip-work/build-w4a8-mip2.cmd`) ran the session-3 stack live once on the RTX 5060 Ti (`scripts/pc/pc_smoke_stack.sh`, 2 development rows x 1 seed, **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**): 310 plans, 310 steered and finished, 0 dropped, declined or refused, 0 `no plan`; gate 3: 310 of 310 values right; a smoke, no measurement.
+
 **Ruled on 2026-11-26** (`AGENTS.md`, the bullets of that day up to "Rulings of 2026-11-26 on the open questions"; each recorded in
 its row): the Sandbox opened by detection (G11); the verified-candidate close (G12); the wrong-path line and its adoption rule (G13;
 under the rule of voice its General Style form is the check opened in the model's own manner, the fixed sentence a comparison arm
