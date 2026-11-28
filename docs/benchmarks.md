@@ -233,7 +233,8 @@ It runs on this PC only, never on a VM where model code runs. Agree right: done;
 **From 2026-11-29 the reader is OpenCode Go** (the developer: "we switch to opencode go"): `deepseek-v4.1-flash` at
 `https://opencode.ai/inference/go/openai/v1` (Go's model list), from `D:\Github\mip-research\.env` (git-ignored; the key is the
 developer's). The earlier reader (DeepSeek V4 Flash, another provider) answered HTTP 403 on 2026-11-29. A reader's verdicts name its
-model; verdicts of two reader models are not pooled without saying so.
+model; verdicts of two reader models are not pooled without saying so. Go routes a chat request only with `x-opencode-session` (one id per reader run, `answer_check.SESSION`) and a client's own
+User-Agent (`mip-answer-check/1.0`); the developer chose Go for the reader knowing it is meant for coding-agent traffic (2026-11-29).
 On Flash-Next the reader (DeepSeek V4 Flash) agreed with 67 hand-labelled cases. Reading the disagreements found and fixed these scorer
 faults: `r'\boxed'` never read (43e6b2eb), the Minerva closing line demanded (b1ff415d, MATH 45 % -> 92.2 %), the later of the final-answer
 sentence and the box (70b821b4), a root and a set in any order and `±` (bdc0da33, a741a187), a letter hedge before the final `Answer:` (6a29c80d).

@@ -10,6 +10,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
 from tools.igc.external_score import final_number
 from tools.igc.standard_score import form_note
 from tools.igc.select_rows import right
@@ -77,12 +78,22 @@ def parse_verdict(text):
     return verdict if isinstance(verdict, dict) and 'verdict' in verdict else None
 
 
+# OpenCode Go (the reader's provider from 2026-11-29) routes a chat request only with a stable session id in `x-opencode-session`
+# (HTTP 400 MissingSessionID without it) and asks a client to name itself in its User-Agent (opencode.ai/v2/docs/console/go, "Where
+# can I use it?"). One id per reader run; another provider ignores the header.
+SESSION = os.environ.get('ANSWER_CHECK_SESSION') or 'mip-answer-check-' + uuid.uuid4().hex
+
+
+def headers(env):
+    return {'Authorization': 'Bearer ' + env['ANSWER_CHECK_API_KEY'], 'Content-Type': 'application/json',
+            'User-Agent': 'mip-answer-check/1.0',   # its own name; Cloudflare refuses urllib's own (1010)
+            'x-opencode-session': SESSION}
+
+
 def ask(env, text):
     body = dict(model=env['ANSWER_CHECK_MODEL'], temperature=0, messages=[dict(role='user', content=text)])
     request = urllib.request.Request(env['ANSWER_CHECK_BASE_URL'].rstrip('/') + '/chat/completions',
-                                     json.dumps(body).encode('utf-8'),
-                                     {'Authorization': 'Bearer ' + env['ANSWER_CHECK_API_KEY'], 'Content-Type': 'application/json',
-                                      'User-Agent': 'strata-answer-check/1.0'})   # Cloudflare refuses urllib's own (1010)
+                                     json.dumps(body).encode('utf-8'), headers(env))
     with urllib.request.urlopen(request, timeout=180) as reply:
         return json.load(reply)['choices'][0]['message']['content']
 
