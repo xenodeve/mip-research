@@ -19,10 +19,10 @@ The rule is in `AGENTS.md` ("A merge into `main` waits for the OpenCode review",
   web, no subagents; skills allowed). It comments on the pull request with its
   review. It cannot approve or request changes. The action's `review-only` mode is not used: it allows only its own
   `pr-review` skill and turns off every other skill; the `v2` runtime outside `review-only` posts nothing on a pull request.
-- **Model:** `opencode/deepseek-v4.1-flash-free`. The Zen docs (read 2026-11-28): "DeepSeek V4.1 Flash Free is free on OpenCode
-  for a limited time. Its provider follows a zero-retention policy and does not use your data for model training." No key is
-  needed. A paid model needs only `model:` changed and the provider's secret set by the developer
-  (`gh secret set <NAME> --repo xenodeve/mip-research`); no agent handles a key.
+- **Model:** `opencode-go/deepseek-v4.1-flash`, on OpenCode Go (the developer, 2026-11-29: "we switch to opencode go"; provider id
+  `opencode-go`, opencode.ai/docs/go; the model from Go's list, opencode.ai/zen/go/v1/models). It needs the Go key as the secret
+  `OPENCODE_API_KEY`, set by the developer (`gh secret set OPENCODE_API_KEY --repo xenodeve/mip-research`); no agent handles a key.
+  Until 2026-11-29: `opencode/deepseek-v4.1-flash-free` on Zen, no key.
 - **Identity (developer, 2026-11-28):** the review is posted **as the OpenCode GitHub App** (`opencode-agent`). The job's OIDC
   token (`id-token: write`) is exchanged for the App's token, which does the writing; the job's own token only reads. The App is
   installed (developer, 2026-11-28: on every repository; not checkable from here, the user's token cannot list installations).
@@ -120,9 +120,9 @@ locked due to a billing issue" เห็นใน run 45935982580 ของ `xen
   (แก้ไฟล์ไม่ได้ จึง commit เข้า PR ไม่ได้ ใช้ shell ได้เฉพาะคำสั่ง `git` แบบอ่าน ไม่มีเว็บ ไม่มี subagent ใช้ skill ได้) ผล review โพสต์เป็นคอมเมนต์ใน PR approve หรือ request changes ไม่ได้
   ไม่ใช้โหมด `review-only` ของ action เพราะโหมดนั้นอนุญาตแค่ skill `pr-review` ของมันเองและปิด skill อื่นทั้งหมด ส่วน runtime `v2`
   นอกโหมด `review-only` ไม่โพสต์อะไรเลยบน PR
-- **โมเดล:** `opencode/deepseek-v4.1-flash-free` เอกสาร Zen (อ่านเมื่อ 2026-11-28) เขียนว่า "DeepSeek V4.1 Flash Free is free on OpenCode
-  for a limited time. Its provider follows a zero-retention policy and does not use your data for model training." ไม่ต้องใช้ key
-  ถ้าจะใช้โมเดลแบบเสียเงิน แก้แค่ `model:` แล้วผู้พัฒนาตั้ง secret เอง (`gh secret set <NAME> --repo xenodeve/mip-research`) agent ไม่แตะ key
+- **โมเดล:** `opencode-go/deepseek-v4.1-flash` บน OpenCode Go (ผู้พัฒนา 2026-11-29: "เราจะเปลี่ยนไปใช้ opencode go"; provider id `opencode-go`
+  ตาม opencode.ai/docs/go; model จากรายการของ Go ที่ opencode.ai/zen/go/v1/models) ต้องใช้ key ของ Go เป็น secret `OPENCODE_API_KEY` ซึ่งผู้พัฒนาตั้งเอง
+  (`gh secret set OPENCODE_API_KEY --repo xenodeve/mip-research`) agent ไม่แตะ key ก่อน 2026-11-29 ใช้ `opencode/deepseek-v4.1-flash-free` บน Zen ไม่ต้องใช้ key
 - **ตัวตนผู้โพสต์ (ผู้พัฒนา 2026-11-28):** review โพสต์ **ในชื่อ OpenCode GitHub App** (`opencode-agent`) โดยเอา OIDC token ของ job
   (`id-token: write`) ไปแลกเป็น token ของ App ซึ่งเป็นตัวเขียน ส่วน token ของ job ใช้แค่อ่าน App ติดตั้งแล้ว
   (ผู้พัฒนา 2026-11-28: ทุก repo; ตรวจจากที่นี่ไม่ได้ เพราะ token ของผู้ใช้ดูรายการ installation ไม่ได้)

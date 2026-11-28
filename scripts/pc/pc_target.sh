@@ -24,7 +24,7 @@ C="--model $G/q4b-hf --server http://127.0.0.1:$PORT --rows $W/$ROWS --samples 2
 python tools/igc/tir4b.py run $C --out $W/pc/$TAG $F $EXTRA > $W/pc-$TAG.log 2>&1 &
 P1=$!
 python -m tools.igc.answer_check --follow $W/pc/$TAG --rows $W/$ROWS \
-  --env D:/Github/Strata/.worktrees/native-qwenputer-p0/.env > $W/readers-pc-$TAG.log 2>&1 &
+  --env ${READER_ENV:-D:/Github/mip-research/.env} > $W/readers-pc-$TAG.log 2>&1 &
 wait $P1
 kill $SP
 wait

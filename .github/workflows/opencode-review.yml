@@ -104,7 +104,7 @@ jobs:
       - name: Run the OpenCode review
         uses: dceoy/opencode-action@cda16d479232f0998a3046425dc43747f1c4c66e  # v1.1.0
         env:
-          # Empty unless the developer sets the secret; the free model below needs no key.
+          # OpenCode Go's key (the developer sets the secret with `gh secret set`; an agent never does): the model below is Go's.
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           # The reviewer agent; the action merges this config and makes `reviewer` the default agent.
           # $HOME is left for OpenCode to expand, as the action's own review config does.
@@ -116,9 +116,9 @@ jobs:
                          "git status*": "allow", "git ls-files*": "allow", "git grep*": "allow"},
                 "external_directory": {"*": "deny", "$HOME/.config/opencode/skills/**": "allow"}}}}}
         with:
-          # Free on OpenCode Zen for a limited time; "Its provider follows a zero-retention policy and does not use your
-          # data for model training" (opencode.ai/docs/zen, read 2026-11-28).
-          model: opencode/deepseek-v4.1-flash-free
+          # OpenCode Go (the developer, 2026-11-29: "we switch to opencode go"); provider id `opencode-go` (opencode.ai/docs/go),
+          # the model from Go's own list (opencode.ai/zen/go/v1/models, read 2026-11-29). Was opencode/deepseek-v4.1-flash-free (Zen).
+          model: opencode-go/deepseek-v4.1-flash
           runtime: v1
           agent: reviewer
           use-github-token: 'false'

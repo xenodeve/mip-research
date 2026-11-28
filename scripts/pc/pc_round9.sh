@@ -27,7 +27,7 @@ python tools/igc/tir4b.py run $C --out $W/pc/r9$TAG-ctrl > $W/pc-r9$TAG-ctrl.log
 P2=$!
 for arm in r9$TAG-gen r9$TAG-ctrl; do
   python -m tools.igc.answer_check --follow $W/pc/$arm --rows $W/$ROWS \
-    --env D:/Github/Strata/.worktrees/native-qwenputer-p0/.env > $W/readers-pc-$arm.log 2>&1 &
+    --env ${READER_ENV:-D:/Github/mip-research/.env} > $W/readers-pc-$arm.log 2>&1 &
 done
 wait $P1 $P2
 kill $SP

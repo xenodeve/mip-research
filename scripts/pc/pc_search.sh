@@ -42,7 +42,7 @@ wait $P1 $P2 $P3
 kill $SP
 wait
 for arm in b b2 sb; do
-  python -m tools.igc.answer_check $OUT/$arm --rows $ROWS --env D:/Github/Strata/.worktrees/native-qwenputer-p0/.env > $OUT/reader-$arm.log 2>&1
+  python -m tools.igc.answer_check $OUT/$arm --rows $ROWS --env ${READER_ENV:-D:/Github/mip-research/.env} > $OUT/reader-$arm.log 2>&1
 done
 for arm in b b2 sb; do echo "$arm $(cat $OUT/$arm/report.json)"; done
 echo SB PC DONE

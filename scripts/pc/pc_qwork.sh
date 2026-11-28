@@ -45,7 +45,7 @@ wait $P1 $P2 $P3
 kill $SP
 wait
 for arm in b bw bc; do
-  python -m tools.igc.answer_check $OUT/$arm --rows $ROWS --env D:/Github/Strata/.worktrees/native-qwenputer-p0/.env > $OUT/reader-$arm.log 2>&1
+  python -m tools.igc.answer_check $OUT/$arm --rows $ROWS --env ${READER_ENV:-D:/Github/mip-research/.env} > $OUT/reader-$arm.log 2>&1
 done
 for arm in b bw bc; do echo "$arm $(cat $OUT/$arm/report.json)"; tail -2 $OUT/reader-$arm.log; done
 python scripts/pc/qwork_read.py $OUT $ROWS > $OUT/read.txt 2>&1; tail -12 $OUT/read.txt

@@ -39,7 +39,7 @@ kill $SP
 wait
 python scripts/pc/gate3_values.py $OUT/b > $OUT/gate3.log 2>&1
 for arm in a b; do
-  python -m tools.igc.answer_check $OUT/$arm --rows $ROWS --env D:/Github/Strata/.worktrees/native-qwenputer-p0/.env > $OUT/reader-$arm.log 2>&1
+  python -m tools.igc.answer_check $OUT/$arm --rows $ROWS --env ${READER_ENV:-D:/Github/mip-research/.env} > $OUT/reader-$arm.log 2>&1
 done
 for arm in a b; do echo "$arm $(cat $OUT/$arm/report.json)"; tail -2 $OUT/reader-$arm.log; done
 cat $OUT/gate3.log; grep -c "mip-channel: no plan" $OUT/llama.log

@@ -230,6 +230,10 @@ the shape-cap level (right answers reach 805 rounds, wasters 1,874-4,267).
 [`answer_check.py`](../tools/igc/answer_check.py) asks an OpenAI-compatible model (`ANSWER_CHECK_BASE_URL`, `_MODEL`, `_API_KEY` from a
 local `.env`, answer_check.py:73-77) whether a reply settles on the gold. Verdicts are keyed by question id and sample (answer_check.py:34).
 It runs on this PC only, never on a VM where model code runs. Agree right: done; disagree: a person reads the case and says who erred.
+**From 2026-11-29 the reader is OpenCode Go** (the developer: "we switch to opencode go"): `deepseek-v4.1-flash` at
+`https://opencode.ai/inference/go/openai/v1` (Go's model list), from `D:\Github\mip-research\.env` (git-ignored; the key is the
+developer's). The earlier reader (DeepSeek V4 Flash, another provider) answered HTTP 403 on 2026-11-29. A reader's verdicts name its
+model; verdicts of two reader models are not pooled without saying so.
 On Flash-Next the reader (DeepSeek V4 Flash) agreed with 67 hand-labelled cases. Reading the disagreements found and fixed these scorer
 faults: `r'\boxed'` never read (43e6b2eb), the Minerva closing line demanded (b1ff415d, MATH 45 % -> 92.2 %), the later of the final-answer
 sentence and the box (70b821b4), a root and a set in any order and `±` (bdc0da33, a741a187), a letter hedge before the final `Answer:` (6a29c80d).
