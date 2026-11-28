@@ -1,0 +1,37 @@
+{
+ "runs": [
+  "C:/Users/xenod/mip-work/bed4/fp-b-linear1d/control"
+ ],
+ "arms": [
+  "dm_linear_1d-1012",
+  "dm_linear_1d-1697",
+  "dm_linear_1d-2037",
+  "dm_linear_1d-4687",
+  "dm_linear_1d-6534",
+  "dm_linear_1d-9368"
+ ],
+ "final": [
+  "dm_linear_1d-4185",
+  "dm_linear_1d-4555",
+  "dm_linear_1d-8414",
+  "dm_linear_1d-9509"
+ ],
+ "answers": 80,
+ "right": 70,
+ "finishes": {
+  "stop": 70,
+  "stuck": 10
+ },
+ "missed_answers": [
+  "dm_linear_1d-1012#1",
+  "dm_linear_1d-1697#1",
+  "dm_linear_1d-2037#0",
+  "dm_linear_1d-4185#1",
+  "dm_linear_1d-4555#0",
+  "dm_linear_1d-4687#1",
+  "dm_linear_1d-6534#1",
+  "dm_linear_1d-8414#0",
+  "dm_linear_1d-9368#1",
+  "dm_linear_1d-9509#0"
+ ]
+}
