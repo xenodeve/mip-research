@@ -69,19 +69,19 @@ def plan(name, rows_dir, bundle, local):
         merged = Path(local) / f'rows-{stage}.jsonl'
         merged.parent.mkdir(parents=True, exist_ok=True)
         merged.write_text(''.join(json.dumps(r, ensure_ascii=False) + '\n' for r in rows), encoding='utf-8')
-        uploads.append([str(merged), f'/content/rows/{stage}.jsonl'])
+        uploads.append([str(merged), f'/content/rows-{stage}.jsonl'])   # flat: an upload makes no folder
         if first:   # the smoke: the session's first stage's arm on its first row, one seed, one in flight
             smoke = Path(local) / 'rows-smoke.jsonl'
             smoke.write_text(json.dumps(rows[0], ensure_ascii=False) + '\n', encoding='utf-8')
-            uploads.append([str(smoke), '/content/rows/smoke.jsonl'])
+            uploads.append([str(smoke), '/content/rows-smoke.jsonl'])
             stages.append(dict(name='smoke', out='/content/smoke_out', budget_min=12,
-                               cmd=stage_cmd(arm, '/content/rows/smoke.jsonl', '/content/smoke_out', 1, 1)))
+                               cmd=stage_cmd(arm, '/content/rows-smoke.jsonl', '/content/smoke_out', 1, 1)))
             first = False
         tok = tokens(rows, mean_key)
         minutes = tok / L4_TOK_S / 60
         total += tok
         stages.append(dict(name=stage, out=f'/content/{stage}_out', budget_min=int(minutes * 1.5) + 20,
-                           cmd=stage_cmd(arm, f'/content/rows/{stage}.jsonl', f'/content/{stage}_out', SAMPLES, INFLIGHT)))
+                           cmd=stage_cmd(arm, f'/content/rows-{stage}.jsonl', f'/content/{stage}_out', SAMPLES, INFLIGHT)))
         report.append(dict(stage=stage, arm=arm, rows=len(rows), answers=len(rows) * SAMPLES, tokens_m=round(tok / 1e6, 2),
                            minutes=round(minutes), cu=round(minutes / 60 * L4_CU_H, 1)))
     gen_min = total / L4_TOK_S / 60
