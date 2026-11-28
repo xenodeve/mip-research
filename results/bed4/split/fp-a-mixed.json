@@ -1,0 +1,31 @@
+{
+ "runs": [
+  "C:/Users/xenod/mip-work/bed4/fp-a-mixed/control"
+ ],
+ "arms": [
+  "dm_mixed_longer-7300",
+  "dm_mixed_longer-737",
+  "dm_mixed_longer-8280"
+ ],
+ "final": [
+  "dm_mixed_longer-4816",
+  "dm_mixed_longer-7907",
+  "dm_mixed_longer-8864"
+ ],
+ "answers": 120,
+ "right": 112,
+ "finishes": {
+  "stop": 112,
+  "stuck": 8
+ },
+ "missed_answers": [
+  "dm_mixed_longer-737#1",
+  "dm_mixed_longer-4816#0",
+  "dm_mixed_longer-4816#1",
+  "dm_mixed_longer-7300#1",
+  "dm_mixed_longer-7907#0",
+  "dm_mixed_longer-8280#1",
+  "dm_mixed_longer-8864#0",
+  "dm_mixed_longer-8864#1"
+ ]
+}
