@@ -1,8 +1,8 @@
 """mip_channel.py: the MIP service the llama.cpp shim streams every token to (token channel design, 2026-11-12).
 
 One loopback socket per server; one JSON object a line. On connect the service sends
-`{"t":"hello","triggers":[ids],"think_close":id,"number_start":[ids],"answer":bool}` (number_start: the tokens that start a number,
-for soft plans; answer: the shim asks after `</think>` too, for an arm without --think-only). A plan carries its `mode` ("force" or
+`{"t":"hello","triggers":[ids],"think_close":id,"number_start":[ids]}` (number_start: the tokens that start a number, for soft
+plans; nothing is steered after `</think>`, the developer 2026-11-29). A plan carries its `mode` ("force" or
 "raise") and `cand` ([top_k, top_p], the request's sampler, so the shim finds the model's candidates); the shim reports each step it
 steered, `{"t":"did","slot","seq","node","kind"}` (raise, force, declined), recorded on the plan's event as `kinds`.
 The shim sends `open` (mip_id, slot, the request's prompt tokens), `tok` (each token accepted), and `ask` (slot, seq) after a trigger token
@@ -146,10 +146,9 @@ class _AnswerWorker:
 
 
 class ChannelService:
-    def __init__(self, triggers, think_close, pieces, tokenizer, host='127.0.0.1', port=0, number_start=(), answer=False,
-                 cand=(20, 0.95)):
+    def __init__(self, triggers, think_close, pieces, tokenizer, host='127.0.0.1', port=0, number_start=(), cand=(20, 0.95)):
         self.triggers, self.think_close = sorted(set(triggers)), think_close
-        self.answer, self.cand = answer, list(cand)
+        self.cand = list(cand)
         self.by_seq = {}    # (slot, seq) -> the plan's event, for the shim's `did` lines
         self.number_start = sorted(set(number_start))
         self.pieces, self.tok = pieces, tokenizer
@@ -158,7 +157,7 @@ class ChannelService:
         self.ids = {}       # mip_id -> (rollout, planner)
         self.answers = {}   # id(rollout) -> _Answer
         self.counts = dict(asks=0, plans=0, steered=0, dropped=0, declined=0, dists=0, withheld=0, refused=0, raise_steps=0,
-                           force_steps=0, close_offers=0, closes_taken=0, box_offers=0, box_taken=0)
+                           force_steps=0, close_offers=0, closes_taken=0)
         self.server = None
         self.conns = []     # live connections: stop() closes them, as a service that dies does
         self.stream_factory, self.stream_act, self.acting = None, False, set()   # --stream-detect: see enable_streams
@@ -309,7 +308,7 @@ class ChannelService:
                 f.write(json.dumps(m, separators=(',', ':')) + '\n')
                 f.flush()
             writing.ms = getattr(writing, 'ms', 0.0) + (time.perf_counter() - t0) * 1000
-        send(dict(t='hello', triggers=self.triggers, think_close=self.think_close, number_start=self.number_start, answer=self.answer))
+        send(dict(t='hello', triggers=self.triggers, think_close=self.think_close, number_start=self.number_start))
         slots = {}   # slot -> {'mip_id', 'new': [tokens]}
         held = {}    # (slot, seq) -> the plan of an ask, sent at its `dist` (a shim that sends probabilities)
         held_lock = threading.Lock()
@@ -462,13 +461,6 @@ class ChannelService:
                     plan = planner.at_start(rollout.row.get('question'))
                     if plan is not None:
                         self._begin(rollout, a, plan, [], s, 0)
-                if plan is None and rollout.phase == 'answer' and rollout.out:
-                    # text the driver put ends in a trigger the shim never saw as a token (the answer close's `\boxed`): read it here
-                    text = self.tok.decode(rollout.out)
-                    if text.endswith('\\boxed'):
-                        plan = planner.on_trigger(text, 'answer')
-                        if plan is not None:
-                            self._begin(rollout, a, plan, list(rollout.out), s, 0)
                 return plan
             new = s['new'] if n is None else s['new'][:n]
             phase = 'answer' if rollout.phase != 'think' or self.think_close in new else 'think'
@@ -514,7 +506,6 @@ class ChannelService:
         self.by_seq[(s.get('slot'), seq)] = a.event
         self.counts['plans'] += 1
         self.counts['close_offers'] += plan.kind == 'close offer'
-        self.counts['box_offers'] += plan.kind == 'box value'
         if plan.dag is None:   # a bias alone: nothing to follow token by token or resume
             a.event['done'] = None
             a.loose = (plan, a.event)
@@ -598,8 +589,7 @@ class ChannelService:
         # language) and ends the request there; the plan's `python\n` is that language (the smoke of 2026-11-23 lost it and the model
         # wrote `</think>` instead)
         fence = a.plan.kind == 'fence open' and rollout.phase == 'peek'
-        steerable = rollout.phase == 'think' or fence or (rollout.phase == 'answer' and self.answer)
-        if not steerable or len(rollout.out) < a.at or rollout.out[:a.at] != a.prefix:
+        if (rollout.phase != 'think' and not fence) or len(rollout.out) < a.at or rollout.out[:a.at] != a.prefix:
             self._drop(a)   # the driver cut or closed the text since: the value's place is gone, never steer it elsewhere
             return None
         written = self.tok.decode(rollout.out[a.at:])
@@ -664,7 +654,6 @@ class ChannelService:
                 a.event['kind'] = 'steered close'
                 a.rollout.events.append(a.event)
                 self.counts['closes_taken'] += 1
-            self.counts['box_taken'] += a.event.get('what') == 'box value'
         a.plan, a.event = None, None
         self.counts['steered'] += 1
 

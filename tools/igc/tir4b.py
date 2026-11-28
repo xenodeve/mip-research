@@ -292,13 +292,13 @@ class Arm:
                  channel=False, think_only=False, question_line=False, long_value=False, factor_fact=False, loop_trim=False, relation_put=False, suppress_wrong=False, loop_block=False,
                  verified_close=False, closed_equation=False, algorithm_track=False, repetend=False, steer_needed=False, closing_line=False,
                  two_evaluators=None, verified_candidate_close=False, wrong_path=None, sandbox_open=None, sandbox_available=None,
-                 system_route=False, question_work=False, question_close=False, steer_close=False, steer_box=False, search_bound=False):
+                 system_route=False, question_work=False, question_close=False, steer_close=False, search_bound=False):
         # --search-bound (loop plan, 2026-11-15): a trial division gone past the dividend's square root is over by mathematics; software
         # states the search's result exactly and the phase's close follows (tools/igc/search_bound.py)
         self.search_bound = search_bound
-        # --steer-close / --steer-box (the developer, 2026-11-15, under --channel): after a fixed computation's value, `</think>` at a line
-        # end and the exact value in the box, each raised only when the model has it among its candidates
-        self.steer_close, self.steer_box = steer_close, steer_box
+        # --steer-close (the developer, 2026-11-15, under --channel): after a fixed computation's value, `</think>` at a line end, raised
+        # only when the model has it among its candidates (--steer-box, the box's value, withdrawn 2026-11-29)
+        self.steer_close = steer_close
         # --question-close: the thinking is closed right after the question line (and its working): the fixed computation is software's,
         # the model writes the final answer (the developer, 2026-11-15); such answers are counted apart
         self.question_close = question_close
@@ -3227,10 +3227,8 @@ def flag_checks(args):
     if (args.relation_put or args.suppress_wrong) and not args.channel:
         raise SystemExit('--relation-put and --suppress-wrong are soft plans of the token channel: they need --channel')
     stream_flags(args)
-    if (args.steer_close or args.steer_box) and not (args.channel and args.question_line):
-        raise SystemExit('--steer-close and --steer-box raise candidates after the question line: they need --channel and --question-line')
-    if args.steer_box and args.think_only:
-        raise SystemExit('--steer-box steers in the final answer: not with --think-only')
+    if args.steer_close and not (args.channel and args.question_line):
+        raise SystemExit('--steer-close raises a candidate after the question line: it needs --channel and --question-line')
     if args.question_work and (args.channel or not args.question_line):
         raise SystemExit('--question-work follows the question line put as text: it needs --question-line and not --channel')
     if args.question_close and (args.channel or not args.question_line):
@@ -3299,7 +3297,7 @@ def run(args):
               wrong_path=getattr(args, 'wrong_path', None), sandbox_open=getattr(args, 'sandbox_open', None),
               sandbox_available=getattr(args, 'sandbox_available', None), system_route=getattr(args, 'system_route', False),
               question_work=args.question_work, question_close=args.question_close,
-              steer_close=args.steer_close, steer_box=args.steer_box, search_bound=args.search_bound)
+              steer_close=args.steer_close, search_bound=args.search_bound)
     arm.write_convention = getattr(args, 'write_convention', None)   # --write-convention (see WRITE_CONVENTION_THINK)
     if arm.write_convention == 'think' and rows and not thinking_opens(tok, [{'role': 'user', 'content': prompt_text(rows[0])}]):
         raise SystemExit('--write-convention think: the chat template leaves no thinking open to start')
@@ -3460,10 +3458,8 @@ def run(args):
                 triggers |= tracker_triggers(pieces)   # an operator inside a step: the tracker's next number (Planner._tracker_value)
             if args.steer_close:   # every line end: the close is offered there
                 triggers |= {i for i, p in enumerate(pieces) if p.endswith('\n')}
-            if args.steer_box:     # `\boxed{` is written `boxed` then a token that starts `{` (`{-`, `{\`), or ends in one that ends `{`
-                triggers |= {i for i, p in enumerate(pieces) if p.endswith('{') or p.endswith('boxed')}
             service = ChannelService(triggers, ids.think_close, pieces, tok, port=args.channel_port, number_start=number_start(pieces),
-                                     answer=not args.think_only, cand=(SAMPLING['top_k'], SAMPLING['top_p']))
+                                     cand=(SAMPLING['top_k'], SAMPLING['top_p']))
             service.start()
             # warm what the first plan needs before the first request: the readers' imports and, with MIP_EXPR_DEVICE=cuda, the DLL's open
             # (the shim waits MIP_CHANNEL_MS for a plan; the cold first ask missed the fixed-question line in the smoke, 2026-11-12)
@@ -3724,8 +3720,6 @@ def main(argv=None):
                    'working): a fixed computation is software\'s, the model writes the final answer (2026-11-15); counted apart')
     r.add_argument('--steer-close', action='store_true', help='under --channel, after the fixed-question line: `</think>` raised at a '
                    'line end of the thinking when it is among the model\'s candidates (2026-11-15); never forced')
-    r.add_argument('--steer-box', action='store_true', help='under --channel, in the final answer of a fixed computation: the exact '
-                   'value\'s spellings raised after `\\boxed{` when among the model\'s candidates (2026-11-15); never forced')
     r.add_argument('--think-only', action='store_true',
                    help='values only in the thinking, none in the answer (the General Style from 2026-11-12)')
     r.add_argument('--no-digit-join', action='store_true',

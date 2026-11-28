@@ -83,13 +83,11 @@ The rules agents miss most, all in full in `AGENTS.md`:
    **Three classes of answer, never pooled** (2026-11-25): the model's own; guided by software (the model wrote the answer, its value
    was steered or put in the thinking); written by software (software chose the final value). A gain is stated per class. An answer
    whose value came from a run of the model's own program is guided by software (developer, 2026-11-25).
-   **Steer software's values wherever the model decodes them, the final answer included** (2026-11-15, merged 2026-11-28 from a
-   line the 2026-11-25/26 rulings were written without; where they differ the later ruling stands until the developer rules
-   again): in a reasoning question the model uses software as a calculator anywhere; raising one of the tokens the sampler could
-   pick (its top-k / top-p) is the model's own stream, in the box too; inserted text never goes in a box. Two kinds of steering:
-   raise a candidate the model has, or insert one it lacks and force it; each touch records its kind. `--question-close` (the
-   thinking closed right after a fixed computation's value) failed its pass rule on 2026-11-15 (3 right -> wrong), off. A trial
-   division gone past sqrt(N) is closed with its result stated, exact (2026-11-15, `--search-bound`, measured first: off).
+   **The latest rulings stand** (developer, 2026-11-29): the 2026-11-15 rulings, merged on 2026-11-28 from a line the 2026-11-25/26
+   rulings were written without, give way where they differ: nothing is steered after `</think>` (`--steer-box` removed). Kept, as
+   they do not differ: each steered step records its kind (raise a candidate the model has, or insert one it lacks and force it);
+   `--steer-close` (a raise-only `</think>` offer, off); `--question-close` (failed 2026-11-15, off) and `--search-bound` (a
+   sentence in software's voice: a comparison arm only, off).
    **Fix the case the structure allows, never the test set** (2026-11-11): a test set is only a magnifying glass for cases that can
    occur; state the case without the set's wording, build the detector from that statement, test it on wordings and sets it was not
    written from, count distinct questions, and measure on rows it was not built from ([failures](docs/failures.md)).

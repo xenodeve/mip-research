@@ -36,21 +36,21 @@ index d8a16897b..ac7110389 100644
      int32_t n_prev             = 64;     // number of previous tokens to remember
 diff --git a/common/mip-channel.cpp b/common/mip-channel.cpp
 new file mode 100644
-index 000000000..d28d40be3
+index 000000000..1d9ca7db5
 --- /dev/null
 +++ b/common/mip-channel.cpp
-@@ -0,0 +1,1020 @@
+@@ -0,0 +1,1019 @@
 +// MIP token channel shim: see mip-channel.h. One loopback connection per server process, one JSON object a line.
-+//   service -> shim: {"t":"hello","triggers":[ids],"think_close":id,"answer":bool}
++//   service -> shim: {"t":"hello","triggers":[ids],"think_close":id}
 +//                    {"t":"plan","slot":k,"seq":n,"dag":{"edges":[[[tok,node],..],..],"end":e}|null,"after_ban":[ids],"mode":"force"|"raise","cand":[top_k,top_p]}
 +//   shim -> service: {"t":"open","mip_id":s,"slot":k,"n_prompt":n}   {"t":"tok","slot":k,"id":tok}   {"t":"ask","slot":k,"seq":n}
 +//                    {"t":"did","slot":k,"seq":n,"node":i,"kind":"raise"|"force"|"declined"}
 +// A plan is applied by the shim alone. At each sample the shim finds the model's candidates: the tokens the request's sampler could pick
 +// (top-k by logit, then top-p on their softmax, as llama.cpp's chain does before the temperature). Two kinds of steering (the developer,
-+// 2026-11-15): when a token on an edge out of the current node is a candidate, only those candidates keep their logits ("raise": the model
-+// chooses among its own candidates that spell the value); when none is, a "force" plan keeps every edge token (inserted and forced) and a
-+// "raise" plan is dropped (declined). Each step is reported. At the end the after_ban ids are banned for one sample. "answer": the plans go
-+// on after `</think>` (values in the final answer too). A soft node or a dag_bias plan (below) is applied as it says, with no `did`.
++// 2026-11-15): a "force" plan (every value) keeps every token on an edge out of the current node, as before, and its step is reported
++// "raise" when one of them is among the candidates, "force" when none is (inserted and forced); a "raise" plan (the close offer) keeps
++// only the candidates on an edge and is dropped (declined) when there is none. At the end the after_ban ids are banned for one sample. Nothing is
++// steered after `</think>` (the developer, 2026-11-29). A soft node or a dag_bias plan (below) is applied as it says, with no `did`.
 +// Added 2026-11-25 (mip-research third_party/llama.cpp/README.md, "Protocol"):
 +//   open carries "probs":k (MIP_CHANNEL_PROBS, default 8; 0 = off) and "caps":["bias","dag_bias"]. With k > 0, at the sample a plan is
 +//   awaited for, the shim first sends {"t":"dist","slot":k,"seq":n,"top":[[id,p],..]} (softmax over the logits it sees, before any
@@ -174,7 +174,6 @@ index 000000000..d28d40be3
 +    std::unordered_set<llama_token> triggers;
 +    std::unordered_set<llama_token> number_start;   // the tokens that start a number (soft plans)
 +    llama_token think_close = LLAMA_TOKEN_NULL;
-+    bool answer = false;                // the plans go on after `</think>`
 +    std::map<std::pair<int, int>, json> plans;   // (slot, seq) -> the plan message
 +    std::chrono::steady_clock::time_point last_try{};
 +    std::atomic<int> next_slot{0};
@@ -267,7 +266,6 @@ index 000000000..d28d40be3
 +                    c.triggers.insert(t.get<llama_token>());
 +                }
 +                c.think_close = m.value("think_close", LLAMA_TOKEN_NULL);
-+                c.answer = m.value("answer", false);
 +                c.number_start.clear();
 +                if (m.contains("number_start")) {
 +                    for (const auto & t : m["number_start"]) {
@@ -816,11 +814,9 @@ index 000000000..d28d40be3
 +    }
 +    if (tok == c.think_close) {
 +        sh.think_closed = true;
-+        if (!c.answer) {
-+            sh.active = false;
-+            sh.bias.clear();   // MIP's bias acts only in the thinking; plans go on after `</think>` only when the service said "answer"
-+            sh.bias_step = 0;
-+        }
++        sh.active = false;
++        sh.bias.clear();   // MIP steers only in the thinking
++        sh.bias_step = 0;
 +    }
 +    if (sh.active) {
 +        auto it = sh.plan.edges[sh.node].find(tok);
@@ -834,7 +830,7 @@ index 000000000..d28d40be3
 +        }
 +        return;
 +    }
-+    if ((!sh.think_closed || c.answer) && c.triggers.count(tok)) {
++    if (!sh.think_closed && c.triggers.count(tok)) {
 +        sh.pending = ++sh.seq;
 +        send_line({ { "t", "ask" }, { "slot", sh.slot }, { "seq", sh.pending } });
 +    }
@@ -940,9 +936,12 @@ index 000000000..d28d40be3
 +            if (keep.empty() && sh.plan.raise) {
 +                sh.active = false;   // none of the model's candidates spells it: a raise plan leaves the model alone
 +            } else {
++                // a raise plan keeps the model's candidates that spell it; a force plan keeps every token of the value, as before the
++                // two kinds were recorded (its kind says whether a candidate of the model's was among them)
++                const bool only_cand = sh.plan.raise;
 +                for (size_t i = 0; i < cur_p->size; ++i) {
 +                    const llama_token id = cur_p->data[i].id;
-+                    if (keep.empty() ? !allowed.count(id) : !keep.count(id)) {
++                    if (only_cand ? !keep.count(id) : !allowed.count(id)) {
 +                        cur_p->data[i].logit = -INFINITY;
 +                    }
 +                }

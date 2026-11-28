@@ -329,6 +329,8 @@ requested form. Replay gate: 20 of 20 closed at the start, 0 refused (`results/r
 
 ## Values in the final answer (arm BA: B without `--think-only`, 2026-11-15)
 
+**Withdrawn 2026-11-29** (the developer: the latest rulings stand, `AGENTS.md`): nothing is steered after `</think>`; the channel's planner and shim no longer act in the final answer, whatever `--think-only` says. Text puts in the answer (`Rollout.value_phases`) are as before the merge: every arm of record runs `--think-only`. The record below stays as history.
+
 **Status: built (the box guard), off; read on stored text only.** The developer, 2026-11-15: in a question that needs reasoning the
 model uses software as a calculator anywhere in its decoding, the final answer included; the box stays the model's. The guard
 (`tir4b._in_box`): no inline or approximate value is put or steered inside an open `\boxed{`, in any phase (tests in
@@ -350,6 +352,8 @@ model uses software as a calculator anywhere in its decoding, the final answer i
   BA would first act, not what the model would box after it.
 
 ## Steering among the model's candidates (arm CS, 2026-11-15)
+
+**Changed 2026-11-29** (the developer: the latest rulings stand): `--steer-box` is removed (nothing is steered after `</think>`); a force plan keeps every token of the value as before the two kinds were recorded, and only records whether a candidate of the model's was among them; a raise plan (`--steer-close`'s offer) keeps only the model's candidates. The run below used the earlier shim.
 
 **Status: built, off; one preliminary run, which fails the pass rule.** The developer, 2026-11-15: two kinds of steering, raising a
 candidate the model has, or inserting one it lacks and forcing it; choosing among the model's own candidates is the model's stream,

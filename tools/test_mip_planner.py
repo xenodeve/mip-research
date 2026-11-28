@@ -34,12 +34,11 @@ class PlannerTests(unittest.TestCase):
         self.assertEqual(spell(p), ' 12')
         self.assertTrue(set(p.after_ban) >= set(IDS.digit_start))   # today's --no-digit-join, for one step after the value
 
-    def test_the_answer_only_without_think_only(self):
+    def test_nothing_in_the_answer(self):
         r = roll('Let me compute $3 \\times 4 =')
-        r.arm.think_only = True
         self.assertIsNone(Planner(r, PIECES).on_trigger(r.text(), 'answer'))
-        r.arm.think_only = False   # the developer, 2026-11-15: values wherever the model decodes
-        self.assertEqual(spell(Planner(r, PIECES).on_trigger(r.text(), 'answer')), ' 12')
+        r.arm.think_only = False   # with or without --think-only (the developer, 2026-11-29: the 2026-11-26 rulings stand)
+        self.assertIsNone(Planner(r, PIECES).on_trigger(r.text(), 'answer'))
 
     def test_nothing_after_the_thinking_closed(self):
         r = roll('ok</think>So $3 \\times 4 =')

@@ -80,29 +80,17 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   decode gets fast enough for MIP to show (a few hundred tok/s per answer) or the pause itself costs a run's time. The token channel
   is not that step: it moves MIP's interventions to the token for what they can do (act mid-line, lower a wrong value's tokens, steer
   without inserting text); optimising MIP inside the engine for speed stays the next stage.
-- **Steer the values software computes wherever the model decodes them, the final answer included; no hints** (developer, 2026-11-15:
-  "we do not want to let the model get a wrong value when software can compute it, anywhere in the decoding"; it widens the
-  2026-11-12 rule "steer in the thinking, never in the final answer", and `--think-only` is no longer every arm's, measured first,
-  below). (Amended 2026-11-26, "What software can do at once, software does": software may write the final answer; what stays is the
-  label. The 2026-11-15 rulings in this file reached `cuda-mathbackend` by the merge of 2026-11-28, from a line the 2026-11-25/26
-  rulings were written without; where they differ the later ruling stands until the developer rules again.) Inside the final answer
-  the box is still the model's: nothing writes or steers the value in `\boxed{}` (the rule below, 2026-11-11), and an answer whose
-  boxed value is one software put in its final answer is counted apart. The picture (developer,
-  2026-11-15): in a question that needs reasoning, the model is a person using a calculator, at any point of its decoding, since
-  nothing tells whether what it computes now is its final answer; a question written directly in mathematical symbols is a
-  calculator's own work, so software may compute it in the model's place (the question line). **Choosing among the model's own
-  candidates is the model's stream** (developer, 2026-11-15: "it does not conflict, because it is a token stream the model really
-  has"): raising one of the tokens the sampler could pick at that step (within its top-k and top-p) is not writing for the model,
-  in the box too, so after a fixed computation's value the model may be steered to `</think>` and to the exact value's spelling when
-  those are among its candidates, and left alone when they are not. **Two kinds of steering** (developer, 2026-11-15): (1) raise a candidate the model
-  has; (2) insert a token the model does not have as a candidate and force it. Every touch records which kind it was. Text MIP
-  inserts (a put) never goes inside a box. MIP sees the whole token stream but steers only what its computers make (arithmetic, MathBackend ops, letter counts,
+- **Steer in the thinking, never in the final answer; no hints** (developer, 2026-11-12, the next step of the General Style, every arm
+  from now on). (Amended 2026-11-26, "What software can do at once, software does": software may write the final answer; what stays is
+  the label.) **The latest rulings stand** (developer, 2026-11-29: "ยึดตามของใหม่ ล่าสุด"): the rulings of 2026-11-15, merged into
+  this branch on 2026-11-28 from a line the 2026-11-25/26 rulings were written without, give way where they differ. Withdrawn:
+  values steered in the final answer and the box's value raised (`--steer-box`, removed); nothing is steered after `</think>`. Kept
+  from that day, as they do not differ: every steered step records its kind (**two kinds of steering**: a value the model has among
+  its candidates, raised; one it lacks, inserted and forced), and `--steer-close`, a raise-only offer of `</think>` after a fixed
+  computation's value (off). `--search-bound`'s stated fact is a sentence in software's voice, so under the rule of voice
+  (2026-11-26) it is a comparison arm only (off). MIP sees the whole token stream but steers only what its computers make (arithmetic, MathBackend ops, letter counts,
   the question's own words), never the model's reasoning (no pressure on re-check words or the choice of method). Steering makes the
-  tokens that can still spell the right value, in any tokenization, the most probable. No inserted notes or invitations, with two
-  exceptions: **a search past its mathematical end is closed with its result stated** (developer, 2026-11-15: "close it and tell the
-  model", so what the model attends to holds the fact): a trial division of N gone past sqrt(N) gets N's factorization, exact
-  (`$12301$ is prime.`), then the phase's close (`--search-bound`, measured first); and (2026-11-26) the line that names a path
-  proved false, with its computed reason (below). The anti-loop
+  tokens that can still spell the right value, in any tokenization, the most probable. No inserted notes or invitations. (One exception, 2026-11-26: the line that names a path proved false, with its computed reason; below.) The anti-loop
   may take the final answer out of the reasoning when it finds a loop with an answer written: the model's own value, right or wrong;
   a wrong value is fixed upstream or left wrong, never at extraction. A code block forced open with a sentence (`Need a short Python
   program here.`) is a hint under this rule, so it stays outside the General Style arm (developer, 2026-11-25; no longer a profile
@@ -296,7 +284,8 @@ The developer, 2026-11-06 (#19): develop the General Style first, model profiles
   2026-11-15: 3 right -> wrong of 20 pairs, so off): an exception to the 2026-11-02 rule above and to the 2026-11-12 wording "the thinking is not closed for it". Only a
   question the reader reads as one fixed computation with no requested form (`Round to 2 decimal places`, `as a mixed number` read
   nothing); its answers are reported as computed by software, and it passes only with 0 right -> wrong (rule and reader) and fewer
-  tokens in all, the final answer's included.
+  tokens in all, the final answer's included. (Developer, 2026-11-29, the latest rulings stand: a fixed computation answered at once
+  is `--system-route`'s (a), 2026-11-26; `--question-close` stays off.)
 - **Three classes of answer, never pooled** (developer, 2026-11-25). Every arm reports its answers, and its right answers, in three
   classes: **the model's own** (software steered or put no value that the final answer states); **guided by software** (the model
   wrote the final answer itself, and its value is one software steered or put in the thinking: the fixed-question line, a closing

@@ -10,8 +10,8 @@ text, so the model writes it in its own tokenization. `after_ban`: the token ids
 Two kinds of steering (the developer, 2026-11-15): a plan's `mode` is "force" (the values: the shim raises the model's own candidates that
 spell it, and inserts and forces it when none does) or "raise" (only among the model's candidates, else nothing). Under
 --steer-close, after the fixed-question line, every line end in the thinking offers `</think>` as a raise ("the answer is already
-right"); under --steer-box, a `\\boxed{` in the final answer of such a question offers the exact value's spellings as a raise. A put
-is never planned inside a box (tir4b._in_box).
+right"). A put is never planned inside a box (tir4b._in_box), and nothing is steered after `</think>` (the developer, 2026-11-29:
+the rulings of 2026-11-25/26 stand; --steer-box and values steered in the final answer are withdrawn).
 
 Added 2026-11-25, each behind its own flag (off: the planner's output is byte-identical to before):
 - --repetend (I2): where the `=` reader puts a cut decimal of `p/q` and the expansion's period is within repeating_decimal's bound, the
@@ -79,25 +79,6 @@ def closing_line(question):
 
 
 
-def box_spellings(value):
-    """The exact value's spellings a box may hold: the integer; else `\\frac{a}{b}` (and `\\dfrac`) with the sign before it, `a/b`, and the
-    terminating decimal when there is one. Notation, not a set's habit: every one is the value."""
-    from fractions import Fraction
-    v = Fraction(value)
-    if v.denominator == 1:
-        return [str(v.numerator)]
-    sign, a, b = ('-' if v < 0 else ''), abs(v.numerator), v.denominator
-    out = [f'{sign}\\frac{{{a}}}{{{b}}}', f'{sign}\\dfrac{{{a}}}{{{b}}}', f'{sign}{a}/{b}']
-    d = b
-    for p in (2, 5):
-        while d % p == 0:
-            d //= p
-    if d == 1:
-        from tools.igc.mathexpr import spelled
-        out.append(spelled(v))
-    return out
-
-
 class Planner:
     def __init__(self, rollout, pieces, close_ids=None):
         self.rollout, self.pieces = rollout, pieces
@@ -131,27 +112,20 @@ class Planner:
 
     def on_trigger(self, text, phase):
         r, ids = self.rollout, self.rollout.ids
-        if phase not in ('think', 'answer') or phase == 'answer' and r.arm.think_only:
-            return None
-        if phase == 'think' and '</think>' in text:
+        # the channel steers in the thinking only (the developer, 2026-11-29: the rulings of 2026-11-25/26 stand over the 2026-11-15
+        # widening to the final answer; software writing the final answer is --system-route's, not a steered value)
+        if phase != 'think' or '</think>' in text:
             return None
         from tools.igc.tir4b import _in_box
-        # `\boxed{` reaches the model as `boxed` then `{-` or `{\`: the offer starts at `boxed`, with the brace in its spellings
-        if phase == 'answer' and r.arm.steer_box and self.fixed is not None and text.endswith('\\boxed'):
-            return self._union(['{' + s for s in box_spellings(self.fixed[1])], 'box value', self.fixed)
-        if _in_box(text):   # the box is the model's: only its own candidates, raised, under --steer-box
-            if phase == 'answer' and r.arm.steer_box and self.fixed is not None and text.rstrip().endswith('\\boxed{'):
-                return self._union(box_spellings(self.fixed[1]), 'box value', self.fixed)
+        if _in_box(text):   # a box is the model's: no put inside it
             return None
-        if phase == 'think' and r.arm.steer_close and self.fixed is not None and text.endswith('\n') \
+        if r.arm.steer_close and self.fixed is not None and text.endswith('\n') \
                 and self.close_ids.get('think_close') is not None:
             from tools.igc.token_trie import ValueDag
             dag = ValueDag([{self.close_ids['think_close']: 1}], 1)
             return Plan('</think>', dag, 'close offer', [], self.fixed[0], str(self.fixed[1]), mode='raise')
         bare = text.rstrip()
-        # the remote line's readers (tracker, relation, suppress-wrong) were built for the thinking only; the 2026-11-15 widening to
-        # the final answer was measured on the `=` and `pprox` puts alone, so it covers those alone (merge of 2026-11-28)
-        if phase == 'think' and getattr(r.arm, 'algorithm_track', False):
+        if getattr(r.arm, 'algorithm_track', False):
             plan = self._tracker_value(text)
             if plan is not None:
                 return plan
@@ -159,7 +133,7 @@ class Planner:
             skips = r.echo_skips
             got = r.put_value(text)
             if got is None:
-                if phase == 'think' and r.arm.suppress_wrong and r.echo_skips > skips:
+                if r.arm.suppress_wrong and r.echo_skips > skips:
                     return self._soft_echo(text)
                 return None
             expr, value, put, whole = got
@@ -179,7 +153,7 @@ class Planner:
             if r.arm.no_digit_join and r.arm.inline_plain:
                 ban = set(ids.digit_start) | set(ids.slash_start) | set(ids.approx_hold)
             return self._plan(put, 'approx value', ban, expr, value)
-        if phase == 'think' and r.arm.relation_put:
+        if r.arm.relation_put:
             from tools.igc.relation_put import equiv_value, word_before
             got = equiv_value(text)
             if got is not None:
@@ -233,7 +207,7 @@ class Planner:
         got = fixed_line(question) if self.rollout.arm.question_line else None
         if got is not None and self._two_ok('question line', *got):
             exact = read_exact(question)
-            self.fixed = (got[0], exact[1]) if exact is not None else None   # --steer-close / --steer-box: the exact value
+            self.fixed = (got[0], exact[1]) if exact is not None else None   # --steer-close: the exact value
             expr, value = got
             lines.append(f'{expr} = {value}\n')
             kinds.append('question line')
@@ -251,11 +225,6 @@ class Planner:
         if not lines:
             return None
         return self._plan(''.join(lines), ' + '.join(kinds), set(), ' | '.join(exprs), ' | '.join(values))
-
-    def _union(self, texts, kind, fixed):
-        from tools.igc.token_trie import ValueDag
-        dag = ValueDag.union([t for t in texts], self.pieces)
-        return Plan(texts[0], dag, kind, [], fixed[0], str(fixed[1]), mode='raise') if dag is not None else None
 
     @property
     def steer_needed(self):

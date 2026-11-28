@@ -437,18 +437,18 @@ Compute); `docs/ERRATA.md` (rows X276-19, -21, -22, -24 and MS-38 end mid-row); 
 
 ## Waiting on the developer
 
-**Merged 2026-11-28, to rule (the work of 2026-11-13 to 11-20 done on another machine and never pushed; branch
+**Merged 2026-11-28 (the work of 2026-11-13 to 11-20 done on another machine and never pushed; branch
 `local-unpushed-2026-11-20` keeps it as it was, local only).** Built, every one off, measured on **4B NVFP4 W4A8 · llama.cpp(+MIP)
 · PC layer** on development rows only: `--question-work` (B + it: 0 right -> wrong, 2 wrong -> right, p 0.25);
 `--question-close` (3 right -> wrong of 20 pairs: fails its pass rule); values in the final answer (arm BA, B without
 `--think-only`; replay only) and the two kinds of steering with `--steer-close` / `--steer-box` (arm CS, preliminary: CS 15 / 20
 against B 16 / 20); `--search-bound` (13 development rows x 3 seeds: b 38/39, b2 39/39, sb 36/39, no gain shown). None has an item
 above, an entry in session 3's arm table, or a run in the integration gate of `d4efd8b`; the merged tree has not passed that gate.
-The developer's call: (1) the 2026-11-15 rulings in `AGENTS.md` against those of 2026-11-25/26 (steering in the final answer
-against "steer in the thinking, never in the final answer" and its 2026-11-26 amendment; "nothing steers the value in `oxed{}`"
-against "software may write the final answer"; two exceptions to "no inserted notes": the search's fact and the wrong-path line);
-the docs read the later ruling as standing until then; (2) whether any of these mechanisms gets an item here (backlog) or stays
-off. Their records: `docs/inject.md`, `docs/plans/2026-11-15-loop-plan.md`, `results/round10/`, `results/search-bound-pc/`.
+Ruled 2026-11-29 (the developer: the latest rulings stand): where the 2026-11-15 rulings and those of 2026-11-25/26 differ, the
+later stand; nothing is steered after `</think>`, `--steer-box` is removed, the shim's force plans keep every token of the value as
+before (the kind is recorded), `--search-bound`'s sentence is a comparison arm only. Open: whether `--question-work` or
+`--steer-close` gets an item here (backlog) or stays off. Their records: `docs/inject.md`, `docs/plans/2026-11-15-loop-plan.md`,
+`results/round10/`, `results/search-bound-pc/`.
 
 **Ruled on 2026-11-26** (`AGENTS.md`, the bullets of that day up to "Rulings of 2026-11-26 on the open questions"; each recorded in
 its row): the Sandbox opened by detection (G11); the verified-candidate close (G12); the wrong-path line and its adoption rule (G13;
@@ -881,17 +881,17 @@ request (ยังถอย slot ไม่ได้)
 
 ## รอผู้พัฒนา
 
-**merge แล้ว 2026-11-28 รอผู้พัฒนาตัดสิน (งาน 2026-11-13 ถึง 11-20 ที่ทำบนอีกเครื่องและไม่เคย push; branch
+**merge แล้ว 2026-11-28 (งาน 2026-11-13 ถึง 11-20 ที่ทำบนอีกเครื่องและไม่เคย push; branch
 `local-unpushed-2026-11-20` เก็บไว้ตามเดิม อยู่ในเครื่องเท่านั้น)** สร้างแล้วและปิดอยู่ทุกตัว วัดบน **4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer**
 กับ development rows เท่านั้น: `--question-work` (B + ตัวนี้: ถูกเป็นผิด 0 ผิดเป็นถูก 2, p 0.25); `--question-close` (ถูกเป็นผิด 3 จาก
 20 คู่: ไม่ผ่านกฎ); ค่าในคำตอบสุดท้าย (arm BA คือ B ที่ไม่มี `--think-only`; replay เท่านั้น) และการ steer สองแบบกับ `--steer-close` /
 `--steer-box` (arm CS รอบเบื้องต้น: CS 15 / 20 เทียบ B 16 / 20); `--search-bound` (development rows 13 ข้อ x 3 seed: b 38/39, b2 39/39,
 sb 36/39 ไม่เห็นผลได้) ไม่มีตัวไหนมีรายการในแผนนี้ ไม่อยู่ในตาราง arm ของ session 3 และไม่ได้รันใน integration gate ของ `d4efd8b`
-tree ที่ merge แล้วยังไม่ผ่าน gate นั้น ผู้พัฒนาต้องตัดสิน: (1) คำตัดสิน 2026-11-15 ใน `AGENTS.md` เทียบกับของ 2026-11-25/26 (steer ในคำตอบ
-สุดท้าย กับ "steer ในช่วงคิดเท่านั้น" และการแก้ของ 2026-11-26; "ไม่มีอะไร steer ค่าใน `oxed{}`" กับ "software เขียนคำตอบสุดท้ายได้";
-ข้อยกเว้นสองข้อของ "ไม่ใส่ข้อความแนะนำ": ข้อเท็จจริงของการค้น และบรรทัด wrong-path) ระหว่างนี้ docs ถือคำตัดสินที่ใหม่กว่า; (2) กลไกเหล่านี้จะได้
-รายการในแผนนี้ (backlog) หรือปิดไว้ บันทึกอยู่ที่ `docs/inject.md`, `docs/plans/2026-11-15-loop-plan.md`, `results/round10/`,
-`results/search-bound-pc/`
+tree ที่ merge แล้วยังไม่ผ่าน gate นั้น ตัดสินแล้ว 2026-11-29 (ผู้พัฒนา: ยึดตามของใหม่ล่าสุด):
+ตรงไหนที่คำตัดสิน 2026-11-15 ต่างจากของ 2026-11-25/26 ให้ถือของใหม่กว่า ไม่ steer อะไรหลัง `</think>` ลบ `--steer-box` ออก plan แบบ force ของ shim
+เก็บ token ทุกตัวของค่าไว้เหมือนเดิม (บันทึกชนิดไว้) ประโยคของ `--search-bound` เป็นได้แค่ arm เปรียบเทียบ ที่ยังเปิดอยู่: `--question-work` หรือ
+`--steer-close` จะได้รายการในแผนนี้ (backlog) หรือปิดไว้ บันทึกอยู่ที่ `docs/inject.md`, `docs/plans/2026-11-15-loop-plan.md`,
+`results/round10/`, `results/search-bound-pc/`
 
 **ตัดสินแล้ว 2026-11-26** (`AGENTS.md` bullet ของวันนั้นจนถึง "Rulings of 2026-11-26 on the open questions"; บันทึกไว้ในแถวของแต่ละข้อ): การเปิด
 Sandbox จากการตรวจจับ (G11); การปิดเมื่อผู้สมัครตรวจแล้ว (G12); บรรทัด wrong-path และกฎการรับใช้ (G13; ภายใต้กฎของน้ำเสียง รูปของ General Style คือ
