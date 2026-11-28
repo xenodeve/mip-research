@@ -1,0 +1,44 @@
+{
+ "runs": [
+  "C:/Users/xenod/mip-work/bed4/fp-a-muldiv/control"
+ ],
+ "arms": [
+  "dm_mul_div_longer-3240",
+  "dm_mul_div_longer-5554",
+  "dm_mul_div_longer-8196"
+ ],
+ "final": [
+  "dm_mul_div_longer-1039",
+  "dm_mul_div_longer-1740",
+  "dm_mul_div_longer-2084",
+  "dm_mul_div_longer-2116",
+  "dm_mul_div_longer-3262",
+  "dm_mul_div_longer-4710",
+  "dm_mul_div_longer-4882",
+  "dm_mul_div_longer-8101",
+  "dm_mul_div_longer-8722",
+  "dm_mul_div_longer-941"
+ ],
+ "answers": 80,
+ "right": 66,
+ "finishes": {
+  "stop": 66,
+  "stuck": 14
+ },
+ "missed_answers": [
+  "dm_mul_div_longer-941#1",
+  "dm_mul_div_longer-1039#0",
+  "dm_mul_div_longer-1039#1",
+  "dm_mul_div_longer-1740#1",
+  "dm_mul_div_longer-2084#0",
+  "dm_mul_div_longer-2116#0",
+  "dm_mul_div_longer-3240#0",
+  "dm_mul_div_longer-3262#0",
+  "dm_mul_div_longer-4710#0",
+  "dm_mul_div_longer-4882#1",
+  "dm_mul_div_longer-5554#1",
+  "dm_mul_div_longer-8101#0",
+  "dm_mul_div_longer-8196#0",
+  "dm_mul_div_longer-8722#1"
+ ]
+}
