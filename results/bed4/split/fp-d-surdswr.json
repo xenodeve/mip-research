@@ -1,0 +1,23 @@
+{
+ "runs": [
+  "C:/Users/xenod/mip-work/bed4/cmp-fpd-surdswr-5060/stack"
+ ],
+ "arms": [
+  "dm_simplify_surd-5152",
+  "dm_swr_p_sequence-9843"
+ ],
+ "final": [
+  "dm_swr_p_sequence-5405"
+ ],
+ "answers": 60,
+ "right": 56,
+ "finishes": {
+  "stop": 60
+ },
+ "missed_answers": [
+  "dm_simplify_surd-5152#1",
+  "dm_swr_p_sequence-5405#0",
+  "dm_swr_p_sequence-5405#1",
+  "dm_swr_p_sequence-9843#0"
+ ]
+}
