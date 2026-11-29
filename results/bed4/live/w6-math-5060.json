@@ -15,8 +15,8 @@
     "p": 1.0
    },
    "passes": false,
-   "right_rule": 73,
-   "right_corrected": 73,
+   "right_rule": 75,
+   "right_corrected": 75,
    "classes": {
     "model_own": 100
    },
@@ -38,8 +38,8 @@
     "p": 0.0
    },
    "passes": true,
-   "right_rule": 94,
-   "right_corrected": 94,
+   "right_rule": 96,
+   "right_corrected": 96,
    "classes": {
     "guided_by_software": 73,
     "model_own": 27
@@ -61,8 +61,8 @@
     "p": 0.0
    },
    "passes": true,
-   "right_rule": 94,
-   "right_corrected": 94,
+   "right_rule": 96,
+   "right_corrected": 96,
    "classes": {
     "model_own": 38,
     "guided_by_software": 62
@@ -81,5 +81,6 @@
   "stack": 7,
   "bx_best": 2
  },
- "decision": "no VM stage: 6 missed answers on 4 q left by bx-best"
+ "decision": "no VM stage: 4 missed answers on 3 q left by bx-best after the rescore",
+ "rescored": "ERRATA MR-56: golds of stdmath-d308b5bb and stdmath-0d9f1bfd rebuilt with the fixed normalize_math; rule 73/94/94 -> 75/96/96; the reader read the 4 records of each arm again (0 HTTP errors); pairs unchanged"
 }
