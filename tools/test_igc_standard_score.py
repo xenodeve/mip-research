@@ -158,5 +158,98 @@ class Math(unittest.TestCase):
         self.assertFalse(math_right('</think>\n\n\\boxed{3 < \\lambda < 5}', '(3,4]'))
 
 
+class NormalizeFrac(unittest.TestCase):
+    r"""A \frac argument may be one token, not a braced group (`\frac9{19}`, `\frac12`, `\dfrac43`, `\frac{9}5`): TeX reads the next
+    token as the argument. Each spelling normalizes to the braced form. MATH-500 writes them in golds (stdmath-d308b5bb, `\frac9{19}`)."""
+    def n(self, s):
+        from tools.igc.standard_score import normalize_math
+        return normalize_math(s)
+
+    def test_bare_first_argument_braced_second(self):
+        self.assertEqual(self.n(r'\frac9{19}'), r'\frac{9}{19}')
+        self.assertEqual(self.n(r'-\frac3{4}'), r'-\frac{3}{4}')
+        self.assertEqual(self.n(r'\dfrac1{100}'), r'\frac{1}{100}')
+        self.assertEqual(self.n(r'\tfrac7{12}'), r'\frac{7}{12}')
+
+    def test_both_bare(self):
+        self.assertEqual(self.n(r'\frac12'), r'\frac{1}{2}')
+        self.assertEqual(self.n(r'\dfrac43'), r'\frac{4}{3}')
+        self.assertEqual(self.n(r'\tfrac 12'), r'\frac{1}{2}')
+
+    def test_braced_first_bare_second(self):
+        self.assertEqual(self.n(r'\frac{9}5'), r'\frac{9}{5}')
+        self.assertEqual(self.n(r'\dfrac{10}3'), r'\frac{10}{3}')
+
+    def test_braced_both_unchanged(self):
+        self.assertEqual(self.n(r'\frac{9}{19}'), r'\frac{9}{19}')
+        self.assertEqual(self.n(r'\frac{\sqrt{3}}{2}'), r'\frac{\sqrt{3}}{2}')
+
+    def test_inside_an_expression(self):
+        self.assertEqual(self.n(r'2+\frac9{19}'), r'2+\frac{9}{19}')
+        self.assertEqual(self.n(r'\frac12+\frac13'), r'\frac{1}{2}+\frac{1}{3}')
+        self.assertEqual(self.n(r'\frac{\pi}2'), r'\frac{\pi}{2}')
+        self.assertEqual(self.n(r'\frac\pi2'), r'\frac{\pi}{2}')
+
+    def test_nested(self):
+        self.assertEqual(self.n(r'\frac{\frac12}{3}'), r'\frac{\frac{1}{2}}{3}')
+        self.assertEqual(self.n(r'\frac{1}{\frac34}'), r'\frac{1}{\frac{3}{4}}')
+        self.assertEqual(self.n(r'\frac{\dfrac9{19}}2'), r'\frac{\frac{9}{19}}{2}')
+
+    def test_every_spelling_is_one_value(self):
+        from tools.igc.standard_score import math_right, math_value
+        for s in (r'\frac9{19}', r'\dfrac9{19}', r'\frac{9}{19}', '9/19'):
+            self.assertEqual(math_value(self.n(s)), math_value('9/19'), s)
+            self.assertTrue(math_right('</think>\n\n\\boxed{\\frac{9}{19}}', s), s)
+            self.assertTrue(math_right('</think>\n\n\\boxed{' + s + '}', r'\frac9{19}'), s)
+        self.assertFalse(math_right('</think>\n\n\\boxed{\\frac{9}{20}}', r'\frac9{19}'))
+
+
+class NormalizeEquation(unittest.TestCase):
+    """`x = 5` answers 5: a name on the left labels the value on the right, and the label is dropped. An equation among variables is
+    itself the answer (a plane, a line, a curve): reducing `5x - 7y + 11z + 4 = 0` to `0` keeps nothing of it (stdmath-0d9f1bfd)."""
+    def n(self, s):
+        from tools.igc.standard_score import normalize_math
+        return normalize_math(s)
+
+    def test_an_equation_answer_is_kept(self):
+        self.assertEqual(self.n('5x - 7y + 11z + 4 = 0'), '5x-7y+11z+4=0')
+        self.assertEqual(self.n('x^2 + y^2 = 4'), 'x^2+y^2=4')
+        self.assertEqual(self.n('2x - y + 3z = 7'), '2x-y+3z=7')
+        self.assertEqual(self.n(r'\frac{x}{2} + y = 1'), r'\frac{x}{2}+y=1')
+
+    def test_a_label_is_dropped(self):
+        for label, value in (('x', '5'), ('x', r'\frac{3}{4}'), (r'\theta', '30'), ('a_1', '7'), ('k', '-2'), ('f(x)', 'x^2+1'),
+                             ('(x, y)', '(1, 2)'), ('AB', '12'), (r'\mathbf{v}', r'\begin{pmatrix} 1 \\ 2 \end{pmatrix}'),
+                             ("f'(x)", '2x'), ('f^{-1}(x)', r'\frac{x-1}{2}'), ('x_{1}', '3')):
+            self.assertEqual(self.n(f'{label} = {value}'), self.n(value), label)
+
+    def test_a_label_on_a_line_or_curve_is_dropped_on_both_sides(self):
+        # `y = 2x + 3` is a label and its value: gold and answer both lose `y =`, so they still meet
+        self.assertEqual(self.n('y = 2x + 3'), '2x+3')
+        from tools.igc.standard_score import math_right
+        self.assertTrue(math_right('</think>\n\n\\boxed{y = 2x + 3}', 'y=2x+3'))
+
+    def test_a_computation_keeps_its_last_value(self):
+        self.assertEqual(self.n('2 + 3 = 5'), '5')
+        self.assertEqual(self.n(r'\frac{1}{2} = 0.5'), '0.5')
+        self.assertEqual(self.n('x = 2 + 3 = 5'), '5')
+        self.assertEqual(self.n(r'\sqrt{2}\cdot\sqrt{8} = 4'), '4')
+        self.assertEqual(self.n(r'\text{Total} = 12'), '12')
+
+    def test_scoring_an_equation_answer(self):
+        from tools.igc.standard_score import math_right
+        gold = '5x - 7y + 11z + 4 = 0'
+        self.assertTrue(math_right('</think>\n\n\\boxed{5x - 7y + 11z + 4 = 0}', gold))
+        self.assertFalse(math_right('</think>\n\n\\boxed{0}', gold))
+        self.assertFalse(math_right('</think>\n\n\\boxed{x + y + z = 0}', gold))
+
+    def test_an_equation_answered_for_a_value_keeps_its_value(self):
+        # the gold says what kind of answer was asked: against a value, the equation's value side is the answer
+        from tools.igc.standard_score import math_right
+        self.assertTrue(math_right('</think>\n\n\\boxed{a + b = 7}', '7'))
+        self.assertTrue(math_right('</think>\n\n\\boxed{m + n = \\frac{9}{19}}', '\\frac9{19}'))
+        self.assertFalse(math_right('</think>\n\n\\boxed{a + b = 8}', '7'))
+
+
 if __name__ == '__main__':
     unittest.main()

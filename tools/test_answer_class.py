@@ -88,6 +88,14 @@ class AnswerClassTests(unittest.TestCase):
         self.assertEqual(summary[GUIDED_BY_SOFTWARE], dict(answers=1, right=1))
         self.assertEqual(summary[WRITTEN_BY_SOFTWARE], dict(answers=1, right=1))
 
+    def test_an_equation_answer_against_a_value(self):
+        """normalize_math keeps an equation among variables (ERRATA MR-56): against a value, its value side is compared."""
+        from tools.igc.answer_class import _values_equal
+        self.assertTrue(_values_equal('a + b = 7', '7'))
+        self.assertTrue(_values_equal(r'\frac9{19}', r'\frac{9}{19}'))
+        self.assertFalse(_values_equal('5x - 7y + 11z + 4 = 0', '4'))
+        self.assertTrue(_values_equal('5x - 7y + 11z + 4 = 0', '5x-7y+11z+4=0'))
+
 
 if __name__ == '__main__':
     unittest.main()

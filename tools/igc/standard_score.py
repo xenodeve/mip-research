@@ -12,8 +12,82 @@ REMOVED = ['square', 'ways', 'integers', 'dollars', 'mph', 'inches', 'ft', 'hour
            r'\;', r',\!', '{,}', '"', '\\dots']
 
 
+# A name that labels a value: `x`, `\theta`, `AB`, `a_1`, `x_{1}`, `f'`, `\mathbf{v}`, `\text{Total}`, `f(x)`, `f^{-1}(x)`, `(x, y)`.
+_ATOM = r"(?:[A-Za-z]|\\[A-Za-z]+(?:\{[A-Za-z ]+\})?)"
+_NAME = rf"{_ATOM}(?:\s*{_ATOM})*(?:_(?:\{{[^{{}}=]*\}}|\w))?'*(?:\^\{{-1\}})?"
+_LABEL = re.compile(rf"{_NAME}(?:\(\s*{_NAME}(?:\s*,\s*{_NAME})*\s*\))?|\(\s*{_NAME}(?:\s*,\s*{_NAME})*\s*\)")
+
+
+def _has_variable(text):
+    """A letter outside a command's name and outside \\text{...}: `5x - 7y` has one, `\\sqrt{2}\\cdot 3` and `5\\text{ cm}` have none."""
+    text = re.sub(r'\\(?:text|mbox|mathrm|textbf)\{[^{}]*\}', '', text)
+    return bool(re.search(r'[A-Za-z]', re.sub(r'\\[A-Za-z]+', '', text)))
+
+
+def _right_of_label(answer):
+    """The answer with every leading `name =` dropped, then reduced to its last side unless it is an equation among variables.
+
+    `x = 5` answers 5 and `y = 2x + 3` answers 2x + 3: a name on the left labels the value on the right (gold and answer both lose it, so
+    they still meet). `2 + 3 = 5` and `x = 2 + 3 = 5` end in their value. But `5x - 7y + 11z + 4 = 0` (a plane), `x^2 + y^2 = 4`: the
+    left side is an expression in variables, not a name, so the equation itself is the answer and is kept whole; its right side alone
+    says nothing (stdmath-0d9f1bfd was reduced to `0`, ERRATA MR-56). Lewkowycz et al. took the last side of every `=`."""
+    parts = answer.split('=')
+    while len(parts) > 1 and _LABEL.fullmatch(parts[0].replace('$', '').strip()):
+        parts.pop(0)
+    if len(parts) > 1 and any(_has_variable(p) for p in parts[:-1]):
+        return '='.join(parts)
+    return parts[-1]
+
+
+def _tex_argument(s, k):
+    """The argument TeX reads at s[k] (spaces skipped): a braced group's content, a command, or one character; (None, k) if none."""
+    while k < len(s) and s[k] == ' ':
+        k += 1
+    if k >= len(s) or s[k] in '}^_':
+        return None, k
+    if s[k] == '{':
+        depth = 0
+        for j in range(k, len(s)):
+            depth += (s[j] == '{') - (s[j] == '}')
+            if depth == 0:
+                return s[k + 1:j], j + 1
+        return None, k
+    m = re.match(r'\\[A-Za-z]+', s[k:])
+    if m:
+        return m.group(), k + m.end()
+    return s[k], k + 1
+
+
+def _brace_frac(s):
+    """Every `frac` with both arguments braced: TeX reads a bare token as the argument, so `\\frac9{19}`, `\\frac12`, `\\frac{9}5` and
+    `\\frac\\pi2` are `\\frac{9}{19}`, `\\frac{1}{2}`, `\\frac{9}{5}`, `\\frac{\\pi}{2}`. (Lewkowycz et al.'s `frac(.)(.)` rule read only
+    two bare characters, so `\\frac9{19}` became `\\frac{9}{{}19}`, ERRATA MR-56.)"""
+    out, i = [], 0
+    while True:
+        j = s.find('frac', i)
+        if j < 0:
+            return ''.join(out) + s[i:]
+        k = j + len('frac')
+        first, k1 = _tex_argument(s, k)
+        second, k2 = _tex_argument(s, k1) if first is not None else (None, k1)
+        if second is None:
+            out.append(s[i:k])
+            i = k
+            continue
+        out.append(s[i:k] + '{' + _brace_frac(first) + '}{' + _brace_frac(second) + '}')   # a frac inside an argument too
+        i = k2
+
+
+def equation_side(got, want):
+    """`got` reduced to its last side when it is an equation and `want` is not: `a + b = 7` answers a question whose gold is 7 (the
+    gold says what kind of answer was asked), while against an equation gold the whole equation must agree."""
+    if '=' in got and '=' not in want:
+        return got.split('=')[-1]
+    return got
+
+
 def normalize_math(answer):
-    answer = answer.split('=')[-1]
+    answer = _right_of_label(answer)
     # Same value, other spelling: the harness leaves these to sympy, which is not used here.
     for spelling in ('tfrac', 'dfrac', 'cfrac'):
         answer = answer.replace(spelling, 'frac')
@@ -37,7 +111,7 @@ def normalize_math(answer):
     answer = re.sub(r'(\\textbf\{)(.*?)(\})', '\\2', answer)
     answer = re.sub(r'(\\overline\{)(.*?)(\})', '\\2', answer)
     answer = re.sub(r'(\\boxed\{)(.*)(\})', '\\2', answer)
-    answer = re.sub(r'(frac)([^{])(.)', 'frac{\\2}{\\3}', answer)
+    answer = _brace_frac(answer)
     answer = re.sub(r'(sqrt)(\[[^\]]*\])(\w)', '\\1\\2{\\3}', answer)
     answer = re.sub(r'(sqrt)(?!\[)([^{])', 'sqrt{\\2}', answer)
     answer = answer.replace('$', '')
@@ -220,6 +294,8 @@ def _math_right_exact(text, gold):
     if answer is None:
         return False
     got, want = normalize_math(answer), normalize_math(gold)
+    if equation_side(got, want) != got:   # an equation answered for a value: its value side (`a + b = 7` for 7)
+        got, answer = equation_side(got, want), answer.split('=')[-1]
     if got == want:
         return True
     a, b = math_value(got), math_value(want)   # the same number in another spelling: 5/2 and 2.5

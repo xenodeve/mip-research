@@ -14,7 +14,7 @@ final value equals a value the run printed (a whole printed line, or the text af
 `classify_answer(record)` -> one of CLASSES.
 `summarize_classes(records)` -> `{cls: {'answers': n, 'right': r}}` for all three classes.
 """
-from tools.igc.standard_score import math_answer, math_value, normalize_math
+from tools.igc.standard_score import equation_side, math_answer, math_value, normalize_math
 
 MODEL_OWN = 'model_own'
 GUIDED_BY_SOFTWARE = 'guided_by_software'
@@ -44,6 +44,7 @@ def _values_equal(ans, val):
     if not ans or not val:
         return False
     na, nv = normalize_math(ans), normalize_math(val)
+    na = equation_side(na, nv)   # `a + b = 7` against the value 7: its value side (normalize_math keeps an equation among variables)
     if na and nv and na == nv:
         return True
     va, vv = math_value(ans), math_value(val)
