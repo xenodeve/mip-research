@@ -20,6 +20,26 @@ Everything else that was built and measured, including the engine-side mechanism
 
 ## What MIP is, and where it stands
 
+**The principle: software computes, the model reasons, merged at the deepest level.** An LLM can reason but can reason wrongly;
+software cannot think for itself, but what it computes is exact and comes out the same every time. MIP joins the two inside the
+decoding so that each covers the other's weak point: the model analyses the question and forms hypotheses; software computes,
+checks and keeps what is verified, and acts in the token stream while the model thinks (a value steered at `=`, a false line
+stepped back with its reason, a verified candidate that closes the thinking, a loop ended, a block opened at the moment it
+pays). What software can do at once, software does: a question that is one fixed computation it reads exactly may be answered
+by software directly, and a value the model reached and software verified exactly may be written as the answer. The result
+that counts is the merged system's (model + MIP) against the plain model; every answer still records which part did what (the
+model's own, guided by software, written by software). Every intervention reads as the model's own thinking, never as advice
+from outside, and nothing is tuned to a test set: a mechanism is built from the case's mathematical statement and measured on
+rows it was not built from. It works with every model and plugs into an engine through one token channel, with no training and
+no second model.
+
+**How it is tested.** For each point MIP means to fix: a first pass of the plain model finds where it falls short; every
+question is split by a hash fixed before anything is read (one half for the arms, one kept for the final); each mechanism runs
+where its reference still fails at that point, paired with it on the same card, rows and seeds, and one with no room there is
+measured apart on a set chosen for its point; a mechanism that turns right answers wrong is stopped, one that leads beyond
+noise (one-sided sign test p < 0.05, by the rule and by an API reader) is kept; the best configuration is chosen from the arm
+half and confirmed on the final half and on a fresh set nobody has read.
+
 The name echoes MCP on purpose: the two put software beside a model from opposite sides.
 
 | | MCP (Model Context Protocol) | MIP (Model Integrated Protocol) |
@@ -331,6 +351,22 @@ python -m unittest discover -s tools -p "test_*.py" -t .     # 930 tests; 79 ski
 กลไกอื่นทั้งหมดที่สร้างและวัดแล้ว รวมถึงตัวที่อยู่ฝั่ง engine และไม่ได้อยู่ใน best config: **[แคตตาล็อก](docs/INDEX.md#ภาษาไทย)**
 
 ### MIP คืออะไร และตอนนี้อยู่ตรงไหน
+
+**หลักการ: ซอฟต์แวร์คำนวณ โมเดลคิดเหตุผล และผสานสองส่วนเข้าด้วยกันในระดับลึกที่สุด** LLM คิดเหตุผลได้แต่คิดผิดได้ ส่วนซอฟต์แวร์
+คิดเองไม่ได้ แต่สิ่งที่คำนวณออกมาแม่นยำและได้ค่าเดิมทุกครั้ง MIP เชื่อมสองส่วนนี้ไว้ในขั้น decoding ให้แต่ละฝ่ายปิดจุดอ่อนของอีกฝ่าย
+โมเดลวิเคราะห์โจทย์และตั้งสมมติฐาน ซอฟต์แวร์คำนวณ ตรวจ และจำสิ่งที่พิสูจน์แล้ว แล้วลงมือในสายโทเค็นระหว่างที่โมเดลกำลังคิด เช่น
+steer ค่าที่ `=` ถอยกลับจากบรรทัดที่เท็จพร้อมเหตุผล ปิดการคิดเมื่อคำตอบของโมเดลตรวจแล้วว่าถูก ตัดจบ loop หรือเปิด block โค้ดในจังหวะ
+ที่คุ้ม สิ่งที่ซอฟต์แวร์ทำได้ทันที ซอฟต์แวร์ทำเลย โจทย์ที่เป็นการคำนวณตายตัวที่อ่านได้แม่นยำ ซอฟต์แวร์ตอบได้ทันที และค่าที่โมเดล
+หาได้แล้วซอฟต์แวร์ตรวจแล้วว่าถูกแม่นยำ ซอฟต์แวร์เขียนเป็นคำตอบได้ ผลที่นับคือผลของระบบที่ผสานกันแล้ว (model + MIP) เทียบกับโมเดลเปล่า
+และทุกคำตอบยังบันทึกไว้ว่าส่วนไหนทำอะไร (ของโมเดลเอง, ซอฟต์แวร์นำ, ซอฟต์แวร์เขียน) การแทรกแซงทุกครั้งอ่านเหมือนโมเดลคิดเอง
+ไม่ใช่คำแนะนำจากภายนอก และไม่มีการปรับให้เข้ากับชุดทดสอบ กลไกสร้างจากโจทย์ทางคณิตศาสตร์ของกรณีนั้น แล้ววัดบนข้อที่ไม่ได้ใช้สร้าง
+ใช้ได้กับทุกโมเดล และเสียบเข้า engine ผ่าน token channel ช่องเดียว ไม่ต้อง train และไม่ต้องใช้โมเดลตัวที่สอง
+
+**ทดสอบอย่างไร** สำหรับแต่ละจุดที่ MIP ตั้งใจแก้: รันโมเดลเปล่ารอบแรกเพื่อหาว่าพลาดตรงไหน แบ่งทุกข้อด้วย hash ที่ล็อกไว้ก่อนอ่านผล
+(ครึ่งหนึ่งใช้วัดแต่ละกลไก อีกครึ่งเก็บไว้ยืนยันตอนท้าย) วัดแต่ละกลไกตรงที่ตัวเทียบยังพลาดในจุดนั้น จับคู่บนการ์ด ข้อ และ seed
+เดียวกัน กลไกที่ไม่มีที่ให้วัดจะถูกแยกไปวัดบนชุดที่เลือกมาสำหรับจุดของมันเอง กลไกที่ทำให้คำตอบที่ถูกกลายเป็นผิดถูกหยุด ส่วนกลไก
+ที่นำเกินระดับ noise (sign test ด้านเดียว p < 0.05 ทั้งตามกฎและตาม API reader) ได้ไปต่อ แล้วเลือก best config จากครึ่งที่ใช้วัด
+และยืนยันบนครึ่งที่เก็บไว้กับชุดใหม่ที่ยังไม่มีใครอ่าน
 
 ชื่อนี้ตั้งให้ล้อกับ MCP โดยตั้งใจ ทั้งสองแบบเอาซอฟต์แวร์มาช่วยโมเดลเหมือนกัน แต่เข้ามาจากคนละฝั่ง
 
