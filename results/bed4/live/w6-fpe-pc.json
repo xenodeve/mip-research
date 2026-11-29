@@ -1,0 +1,71 @@
+{
+ "control": {
+  "pairs": 120,
+  "rule": {
+   "arm_only": 0,
+   "ref_only": 0,
+   "p": 1.0
+  },
+  "corrected": {
+   "arm_only": 0,
+   "ref_only": 0,
+   "p": 1.0
+  },
+  "passes": false,
+  "right_rule": 110,
+  "right_corrected": 110,
+  "classes": {
+   "model_own": 120
+  },
+  "finishes": {
+   "stop": 110,
+   "stuck": 10
+  }
+ },
+ "stack": {
+  "pairs": 60,
+  "rule": {
+   "arm_only": 4,
+   "ref_only": 0,
+   "p": 0.0625
+  },
+  "corrected": {
+   "arm_only": 4,
+   "ref_only": 0,
+   "p": 0.0625
+  },
+  "passes": false,
+  "right_rule": 60,
+  "right_corrected": 60,
+  "classes": {
+   "guided_by_software": 58,
+   "model_own": 2
+  },
+  "finishes": {
+   "stop": 60
+  }
+ },
+ "bx-best": {
+  "pairs": 60,
+  "rule": {
+   "arm_only": 4,
+   "ref_only": 0,
+   "p": 0.0625
+  },
+  "corrected": {
+   "arm_only": 4,
+   "ref_only": 0,
+   "p": 0.0625
+  },
+  "passes": false,
+  "right_rule": 60,
+  "right_corrected": 60,
+  "classes": {
+   "guided_by_software": 53,
+   "model_own": 7
+  },
+  "finishes": {
+   "stop": 60
+  }
+ }
+}
