@@ -1,0 +1,53 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti)",
+ "stage": "W4b: arm half (0-7) of FP-b linear_1d + FP-a mixed_longer, 46 q x 2 seeds",
+ "reference": "FP-b and FP-a mixed first-pass control (same card, rows, seeds); control counts are the whole first passes' 100 q x 2",
+ "vs_control": {
+  "control": {
+   "pairs": 200,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 182,
+   "right_corrected": 182,
+   "classes": {
+    "model_own": 200
+   },
+   "finishes": {
+    "stop": 182,
+    "stuck": 18
+   }
+  },
+  "stack": {
+   "pairs": 92,
+   "rule": {
+    "arm_only": 9,
+    "ref_only": 0,
+    "p": 0.002
+   },
+   "corrected": {
+    "arm_only": 9,
+    "ref_only": 0,
+    "p": 0.002
+   },
+   "passes": true,
+   "right_rule": 92,
+   "right_corrected": 92,
+   "classes": {
+    "guided_by_software": 73,
+    "model_own": 19
+   },
+   "finishes": {
+    "stop": 92
+   }
+  }
+ }
+}
