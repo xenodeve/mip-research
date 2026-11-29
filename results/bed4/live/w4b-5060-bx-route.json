@@ -1,0 +1,63 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti)",
+ "stage": "W4b bx-route: the 37 q of the FP-b + FP-a mixed arm half where its CPU replay acts, x 2 seeds",
+ "reference": "FP-b and FP-a mixed first-pass control (same card, rows, seeds)",
+ "vs_control": {
+  "control": {
+   "pairs": 200,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 182,
+   "right_corrected": 182,
+   "classes": {
+    "model_own": 200
+   },
+   "finishes": {
+    "stop": 182,
+    "stuck": 18
+   }
+  },
+  "bx-route": {
+   "pairs": 73,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 73,
+   "right_corrected": 73,
+   "classes": {
+    "model_own": 7,
+    "written_by_software": 66
+   },
+   "finishes": {
+    "stop": 73
+   }
+  }
+ },
+ "vs_stack": {
+  "pairs": 73,
+  "arm_only": 0,
+  "ref_only": 0
+ },
+ "unscored": {
+  "answer": "dm_linear_1d-4161#1",
+  "why": "llama-server ended with no error line while it was in flight (connection reset at 360 s); the record says stuck at 6,144 tokens; excluded from the pairs"
+ },
+ "note": "no room: control was right on every paired answer of these rows"
+}
