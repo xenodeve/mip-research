@@ -1,0 +1,49 @@
+{
+ "runs": [
+  "C:/Users/xenod/mip-work/colab-bed4/d/fpc-x/fpc_out/main/control"
+ ],
+ "arms": [
+  "stdmath-1274ec92",
+  "stdmath-17fef4bd",
+  "stdmath-1a7c478b",
+  "stdmath-232c1305",
+  "stdmath-28f0bde5",
+  "stdmath-29b2b39d",
+  "stdmath-2ff342ec",
+  "stdmath-3b3ed529"
+ ],
+ "final": [
+  "stdmath-2c3d89ca",
+  "stdmath-30257ce5",
+  "stdmath-3c77f3ab",
+  "stdmath-4ad5306c",
+  "stdmath-4dc2dc42",
+  "stdmath-71d79388"
+ ],
+ "answers": 107,
+ "right": 89,
+ "finishes": {
+  "stop": 92,
+  "stuck": 15
+ },
+ "missed_answers": [
+  "stdmath-1274ec92#0",
+  "stdmath-17fef4bd#0",
+  "stdmath-1a7c478b#1",
+  "stdmath-232c1305#1",
+  "stdmath-28f0bde5#1",
+  "stdmath-29b2b39d#0",
+  "stdmath-29b2b39d#1",
+  "stdmath-2c3d89ca#0",
+  "stdmath-2c3d89ca#1",
+  "stdmath-2ff342ec#1",
+  "stdmath-30257ce5#0",
+  "stdmath-30257ce5#1",
+  "stdmath-3b3ed529#0",
+  "stdmath-3b3ed529#1",
+  "stdmath-3c77f3ab#1",
+  "stdmath-4ad5306c#1",
+  "stdmath-4dc2dc42#1",
+  "stdmath-71d79388#1"
+ ]
+}
