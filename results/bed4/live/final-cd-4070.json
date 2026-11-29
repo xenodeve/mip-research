@@ -1,6 +1,6 @@
 {
  "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 4070 SUPER)",
- "stage": "final half (sha256(id)[0] 8-f) of FP-c (MATH-500 level 3-4, 47 q) + FP-d (DeepMind swr_p_sequence / simplify_surd and others, 13 q), 60 q x 2 seeds, fresh control on the same card",
+ "stage": "final half (sha256(id)[0] 8-f) of FP-c (MATH-500 level 3-4, 47 q) + FP-d (DeepMind, 13 q: dm_simplify_surd 7, dm_swr_p_sequence 6), 60 q x 2 seeds, fresh control on the same card",
  "reference": "control run in the same comparison (same card, rows, seeds)",
  "note": "final-half result, reported only; best config chosen from arm-half results (plan 12:40). MATH golds rebuilt after ERRATA MR-56: 0 changed. Reader rerun to 0 HTTP errors. dm_swr_p_sequence-5405 is the final-half question the issue #29 subagent saw before hashing (disclosed, unused).",
  "vs_control": {
