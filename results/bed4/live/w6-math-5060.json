@@ -1,0 +1,85 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti)",
+ "stage": "W6-MATH: FP-c arm half (sha256(id)[0] 0-7), 50 MATH-500 L3-L4 q x 2 seeds, fresh control on the same card",
+ "vs_control": {
+  "control": {
+   "pairs": 100,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 73,
+   "right_corrected": 73,
+   "classes": {
+    "model_own": 100
+   },
+   "finishes": {
+    "stop": 75,
+    "stuck": 25
+   }
+  },
+  "stack": {
+   "pairs": 100,
+   "rule": {
+    "arm_only": 21,
+    "ref_only": 0,
+    "p": 0.0
+   },
+   "corrected": {
+    "arm_only": 21,
+    "ref_only": 0,
+    "p": 0.0
+   },
+   "passes": true,
+   "right_rule": 94,
+   "right_corrected": 94,
+   "classes": {
+    "guided_by_software": 73,
+    "model_own": 27
+   },
+   "finishes": {
+    "stop": 100
+   }
+  },
+  "bx-best": {
+   "pairs": 100,
+   "rule": {
+    "arm_only": 22,
+    "ref_only": 1,
+    "p": 0.0
+   },
+   "corrected": {
+    "arm_only": 22,
+    "ref_only": 1,
+    "p": 0.0
+   },
+   "passes": true,
+   "right_rule": 94,
+   "right_corrected": 94,
+   "classes": {
+    "model_own": 38,
+    "guided_by_software": 62
+   },
+   "finishes": {
+    "stop": 100
+   }
+  }
+ },
+ "bx_best_vs_stack": {
+  "arm_only": 2,
+  "ref_only": 2,
+  "p": 0.6875
+ },
+ "sandbox_gate_block_would_pay": {
+  "stack": 7,
+  "bx_best": 2
+ },
+ "decision": "no VM stage: 6 missed answers on 4 q left by bx-best"
+}
