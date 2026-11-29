@@ -24,6 +24,15 @@ The rules agents miss most, all in full in `AGENTS.md`:
    to the backlog; every constant has its source beside it; nothing is built in the engine for a signal the model in hand cannot
    exercise; memory does not limit the number of subagents (the PC pages), but a long job is resumable and a stopped one is
    restarted.
+0e. **The system's result is the aim, and the testing follows the line the 2026-11-26 rulings opened** (developer, 2026-11-29:
+   "do not tell me again that it is not the LLM alone"; full rule in `AGENTS.md`). A gain of the system (model + MIP) over control
+   is the result the work is for: report it as the result, with its label and answer classes as data, never as a caveat or a
+   limitation. The testing, per point MIP means to fix: control's first pass finds where the plain model falls short; every question
+   is hash-split before reading (arm half, final half); each arm runs where its reference (control, or the stack for an arm on the
+   stack) leaves room at that point, paired on one card; an arm or set with no room is measured apart on a set chosen for its
+   point, never dropped; the stop rule and the pass rule (lead >= 2, p < 0.05, rule and reader) decide; the best config is chosen
+   from the arm half and confirmed on the final half and a fresh set. How much each mechanism helps is what is measured; whether the
+   merge helps is not reopened.
 1. **Simulation → PC layer → A100.** A mechanism leaves the simulation only when the replay (`tools/igc/sim_replay.py`) shows zero
    misreads, no act on a right answer (or every one read and understood), every test passing and `vllm_refused` 0. Then the **PC
    layer**: Qwen3.5-4B NVFP4 as W4A8 on the RTX 5060 Ti + RTX 4070 Super, one locked config (sm_89 build,

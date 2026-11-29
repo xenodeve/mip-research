@@ -32,6 +32,12 @@ Status words: **done**, **partly** (what is missing is named), **open** (not sta
 - A mechanism is tested on cases generated from the notation's grammar, with the MathBackend as the oracle; a test set finds bugs
   and gaps, a frozen set measures once (`AGENTS.md`, "The General Style first").
 - A verdict "false" means false under every reading of the `=`; anything else is "unknown" and is left alone.
+- **The line of testing** (developer, 2026-11-29; `AGENTS.md`, "The system's result is the aim" and "The direction of testing"):
+  the system's (model + MIP) gain over control is the result the work is for, never framed as a caveat. Per point MIP means to fix:
+  control's first pass finds the shortfall, a hash split fixed before reading gives an arm half and a final half, each arm runs
+  where its reference leaves room at its point (paired, one card), an arm with no room is measured apart on a set chosen for its
+  point, the stop and pass rules decide, the best config is chosen from the arm half and confirmed on the final half and a fresh
+  set. Bed 4 (T27, "The unattended run of 2026-11-29") is this line's first full run.
 - Decisions of 2026-11-25 (in `AGENTS.md`): a false step in the thinking is stepped back and steered, where the check is exact; a
   repeating decimal's notation is a value software computes.
 - **No hints adopted, ever (the developer, 2026-11-26): "Every intervention is done in MIP's token stream; we use no hints at all,

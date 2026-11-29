@@ -144,12 +144,32 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   thinking and software verified exactly against the question may be written as the final answer by software; an answer the
   model wrote that software proves false may be sent back to the thinking with the reason. This withdraws "nothing writes the
   final answer for the model", "steer never in the final answer" and the ban on `--exact-answer` as restrictions. What stays
-  (kept by the master agent as the record's honesty, for the developer to strike if not wanted): the result reported is the
+  (confirmed by the developer, 2026-11-29, as the aim, next bullet): the result reported is the
   system's (model + MIP), never called the model's; every answer still carries its class (the model's own, guided by software,
   written by software, the last split into "the model's verified value" and "software's own computation") as a diagnostic of
   which part did what, not as a limit; software writes an answer only on an exact reading or an exact check (never on
   "unknown", never on a notation or a question with two readings, never on a check against the model's own setup alone); a
   wrong answer written by software is the one finding that stops the mechanism.
+- **The system's result is the aim, not a caveat** (developer, 2026-11-29: "that is the result of the idea of merging software
+  into the LLM at the deepest level without overfitting the test sets, under the new direction where the two parts support each
+  other; so do not tell me again that it is not the LLM alone"). A gain of the system (model + MIP) over control is the result the
+  work is for. Report it as the result, with its build label and its answer classes as data; never present "not the LLM alone",
+  "mostly guided by software" or "written by software" as a limitation, a footnote or a reason to discount it. The labels and
+  classes stay in every record (they say which part did what); only the framing as a weakness is out.
+- **The direction of testing that the 2026-11-26 rulings opened** (developer, 2026-11-29: "the new idea unlocked the frame and
+  produced the new line of testing"). Lifting "who writes the answer" as a restriction lets every mechanism be measured for what
+  the merged system does at its point. The testing therefore runs, per point MIP means to fix:
+  1. a first pass of control on each set finds where the plain model falls short (its stuck, its slips, its wrong values);
+  2. every question is split by a hash fixed before anything is read: one half for the arms, one half kept for the final;
+  3. each arm runs where control (or, for an arm that sits on the stack, the stack) leaves room at the point the arm fixes,
+     paired on the same card, rows and seeds; an arm or a set with no room is measured apart on a set chosen for that point
+     (more rows of the family where the reference still fails, or a fork test at the act), never dropped;
+  4. an arm that turns more right answers wrong than it fixes is stopped; one that leads beyond noise (a lead of at least 2,
+     one-sided sign test p < 0.05, rule and reader) is kept;
+  5. the best config is chosen from the arm half only, then confirmed on the final half and a fresh set nobody has read.
+  How much each mechanism helps is what this measures; whether the merged system helps is not the open question. An agent on
+  this project keeps to this line: it reports which arms passed, which had no room and were measured apart, and which are not
+  yet measured, and it does not reopen the framing.
 - **The model may be led to write its mathematics in a form MIP reads** (developer, 2026-11-26, to widen coverage without
   training, for every model). Allowed in the General Style: a system line that states only a writing convention (a relation
   per line in LaTeX, an unknown introduced as `Let $x$ = ...`, a candidate stated as `$x = v$`), naming no method and no kind
