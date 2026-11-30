@@ -152,7 +152,8 @@ bed 4 section.
 | Final: FP-e | 4070 SUPER | 30 q | control (first pass) | all three 60 / 60 | +6 / -0 each (p 0.016) | yes |
 | Final: FP-a + FP-b | 5060 Ti | `linear_1d` + `mixed_longer`: 54 q | control (first pass) | `stack` 107; `final` 108; `bx-best` 108 of 108 | `stack` +9 / -1 (p 0.011) | yes |
 | Final: FP-c + FP-d | 4070 SUPER | 47 MATH L3-4 + 13 DeepMind (`simplify_surd`, `swr_p_sequence`) q | fresh control 91 / 97 of 120 | `stack` 111 / 117; `final` 109 / 115; `bx-best` 110 / 116 | `stack` +20 / -0 | yes |
-| Final: fresh-1127 (halves a, b) | 4070 SUPER | 60 q never seen (20 MATH L1-4, 40 DeepMind) | fresh control per half | running (rerun on repaired rows)[^fresh1127fault] | — | — |
+| Final: fresh-1127 half b | 4070 SUPER | 30 q never seen (10 MATH L1-4, 20 DeepMind) | fresh control 55 / 56 of 60 | `stack` 58 / 60; `final` 59 / 60; `bx-best` 58 / 60 | `stack` +4 / -0 by the reader (p 0.06); control leaves 4 missed answers, under the 5 a pass needs[^fresh1127fault] | no room in the half alone |
+| Final: fresh-1127 half a | 4070 SUPER | 30 q never seen (10 MATH L1-4, 20 DeepMind) | fresh control | running (rerun on repaired rows); then the whole 60-q set is read too | — | — |
 
 **The mechanisms on the stack (W5, `div_big`)**, each against a paired `stack` (no `st-*` arm is a best-config candidate; they are
 measured apart). On the first set (42 arm-half q x 2, 5060 Ti) `stack` is right 76 / 84 by the rule and 80 / 84 by the reader. That

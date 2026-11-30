@@ -1,0 +1,185 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 4070 SUPER)",
+ "stage": "fresh set fresh-1127, half b: 30 q never read before (MATH-500 L1-4 10 q, DeepMind 20 q) x 2 seeds, on the repaired rows (the DeepMind neutral line had a backspace in place of the backslash-b of the box command), fresh control on the same card",
+ "reference": "control run in the same comparison (same card, rows, seeds)",
+ "rows": "final-fresh1127-b.fixed.jsonl (outside the repo; ids in results/fresh-1127/ids.json)",
+ "reading": "primary: this half against its own control. Also reported when half a2 is read: the whole 60-q fresh-1127 set (both halves on the 4070 SUPER, every pair against its own control); that reading was fixed after this half was read and after the faulted a run was seen. The faulted a run stays out of every count.",
+ "result": "stack +4 / -0 against control by the reader (p 0.0625), +4 / -1 by the rule (p 0.19). Control leaves 4 missed answers on 4 distinct questions, under the 5 a pass needs: no room for a pass in this half alone.",
+ "control_missed_by_reader": [
+  "dm_linear_1d-7707 s0",
+  "dm_linear_1d-2632 s0",
+  "stdmath-20855ff8 s1",
+  "stdmath-f53987fe s0"
+ ],
+ "rule_minus_one": "stdmath-ea43c5a8: the rule reads 20.0 from the reordered fraction (9a+11)/20; the reader says same as gold (11+9a)/20. A scorer misread, not a lost answer.",
+ "math_golds": "rescore_math_gold.py: 7 of 10 MATH golds rebuilt, 0 changed; 3 not rebuilt by the script (outside levels 3-4)",
+ "reader": "answer_check rerun to 0 HTTP errors on every arm",
+ "gate3": "stack 2, final 7, bx-best 3 values flagged wrong by gate3_values.py; every one read by hand and right (ordered pairs the checker misreads: 1/0.26 = 50/13, 1 - 1.06 = -0.06, 1.44 + 1.2 + 1 = 3.64, ...), all on right answers. No wrong steered value.",
+ "vs_control": {
+  "control": {
+   "pairs": 60,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 55,
+   "right_corrected": 56,
+   "classes": {
+    "model_own": 60
+   },
+   "finishes": {
+    "stuck": 4,
+    "stop": 56
+   }
+  },
+  "stack": {
+   "pairs": 60,
+   "rule": {
+    "arm_only": 4,
+    "ref_only": 1,
+    "p": 0.1875
+   },
+   "corrected": {
+    "arm_only": 4,
+    "ref_only": 0,
+    "p": 0.0625
+   },
+   "passes": false,
+   "right_rule": 58,
+   "right_corrected": 60,
+   "classes": {
+    "guided_by_software": 50,
+    "model_own": 10
+   },
+   "finishes": {
+    "stop": 60
+   }
+  },
+  "final": {
+   "pairs": 60,
+   "rule": {
+    "arm_only": 5,
+    "ref_only": 1,
+    "p": 0.1094
+   },
+   "corrected": {
+    "arm_only": 4,
+    "ref_only": 0,
+    "p": 0.0625
+   },
+   "passes": false,
+   "right_rule": 59,
+   "right_corrected": 60,
+   "classes": {
+    "written_by_software": 40,
+    "guided_by_software": 17,
+    "model_own": 3
+   },
+   "finishes": {
+    "stop": 60
+   }
+  },
+  "bx-best": {
+   "pairs": 60,
+   "rule": {
+    "arm_only": 4,
+    "ref_only": 1,
+    "p": 0.1875
+   },
+   "corrected": {
+    "arm_only": 4,
+    "ref_only": 0,
+    "p": 0.0625
+   },
+   "passes": false,
+   "right_rule": 58,
+   "right_corrected": 60,
+   "classes": {
+    "guided_by_software": 46,
+    "model_own": 14
+   },
+   "finishes": {
+    "stop": 60
+   }
+  }
+ },
+ "vs_stack": {
+  "stack": {
+   "pairs": 60,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 58,
+   "right_corrected": 60,
+   "classes": {
+    "guided_by_software": 50,
+    "model_own": 10
+   },
+   "finishes": {
+    "stop": 60
+   }
+  },
+  "final": {
+   "pairs": 60,
+   "rule": {
+    "arm_only": 1,
+    "ref_only": 0,
+    "p": 0.5
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 59,
+   "right_corrected": 60,
+   "classes": {
+    "written_by_software": 40,
+    "guided_by_software": 17,
+    "model_own": 3
+   },
+   "finishes": {
+    "stop": 60
+   }
+  },
+  "bx-best": {
+   "pairs": 60,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 58,
+   "right_corrected": 60,
+   "classes": {
+    "guided_by_software": 46,
+    "model_own": 14
+   },
+   "finishes": {
+    "stop": 60
+   }
+  }
+ }
+}
