@@ -154,7 +154,7 @@ bed 4 section.
 | Final: FP-c + FP-d | 4070 SUPER | 47 MATH L3-4 + 13 DeepMind (`simplify_surd`, `swr_p_sequence`) q | fresh control 91 / 97 of 120 | `stack` 111 / 117; `final` 109 / 115; `bx-best` 110 / 116 | `stack` +20 / -0 | yes |
 | Final: fresh-1127 half b | 4070 SUPER | 30 q never seen (10 MATH L1-4, 20 DeepMind) | fresh control 55 / 56 of 60 | `stack` 58 / 60; `final` 59 / 60; `bx-best` 58 / 60 | `stack` +4 / -0 by the reader (p 0.06); control leaves 4 missed answers, under the 5 a pass needs[^fresh1127fault] | no room in the half alone |
 | Final: fresh-1127 half a | 4070 SUPER | 30 q (10 MATH L1-4, 20 DeepMind) | fresh control 53 / 53 of 60 | `stack` 60 / 60; `final` 59 / 59; `bx-best` 58 / 58 | `stack` +7 / -0 (p 0.008) | yes |
-| **Final: fresh-1127 whole** | 4070 SUPER | 60 q never seen, each pair against its half's control | fresh control 108 / 109 of 120 | **`stack` 118 / 120**; `final` 118 / 119; `bx-best` 116 / 118 | **`stack` +11 / -0 by the reader (p 0.0005), +11 / -1 by the rule (p 0.003)** | **yes** |
+| **Final: fresh-1127 whole**[^fresh1127fault] | 4070 SUPER | 60 q never seen, each pair against its half's control | fresh control 108 / 109 of 120 | **`stack` 118 / 120**; `final` 118 / 119; `bx-best` 116 / 118 | **`stack` +11 / -0 by the reader (p 0.0005), +11 / -1 by the rule (p 0.003)** | **yes** |
 
 **The mechanisms on the stack (W5, `div_big`)**, each against a paired `stack` (no `st-*` arm is a best-config candidate; they are
 measured apart). On the first set (42 arm-half q x 2, 5060 Ti) `stack` is right 76 / 84 by the rule and 80 / 84 by the reader. That
@@ -173,7 +173,8 @@ Stopped by the stop rule on the arm half: `bx-vcc` (+3 / -10 on `mul_div_longer`
 [^fresh1127fault]: The first run of fresh-1127 used row files whose DeepMind neutral line held a backspace where `\b` of `\boxed`
     was meant (40 of 60 questions; MATH intact). The model copied the broken line and the rule could not see its box, so that run
     is a disclosed record only, not a result: half b was stopped unread; both halves run again on repaired rows (master plan,
-    2026-11-30 08:40).
+    2026-11-30 08:40). Half a was read once under the fault, so its rerun a2 repeats a measurement already seen; half b alone is the one
+    never-read measurement (`stack` +4 / -0). The whole-set reading was fixed after half b was read and before a2 was read.
 
 ### Flash-Next IQ2_XS · Strata-xeno · this PC: Qwen3.8-Flash-Next (Gyro-M), Strata engine, this PC (D2x: RTX 5060 Ti + RTX 4070 SUPER + CPU pool), thinking on
 
