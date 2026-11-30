@@ -16,6 +16,6 @@
   }
  },
  "choice": "stack (smoke_l4.BEST_STACK): wins against control; neither final nor bx-best wins against stack, so nothing is added",
- "confirmation": "final half (8-f): stack passes against control on mul_div, FP-e, FP-a+b, FP-c+d (results/bed4/live/final-*.json); fresh-1127 halves a and b on the 4070 SUPER, running",
+ "confirmation": "final half (8-f): stack passes against control on mul_div, FP-e, FP-a+b, FP-c+d (results/bed4/live/final-*.json); fresh set fresh-1127 (60 q never read before, 4070 SUPER): stack +11 / -0 by the reader (p 0.0005), +11 / -1 by the rule (p 0.0032), passes (half b +4 / -0, no room alone; half a2 +7 / -0, p 0.0078, passes; final-fresh1127-whole-4070.json). Best config stack confirmed.",
  "not_candidates": "the st-* points (W5) are not candidates of this final stage (fixed 12:40); measured apart"
 }

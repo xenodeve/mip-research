@@ -1,0 +1,101 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 4070 SUPER)",
+ "stage": "fresh set fresh-1127 whole: 60 q x 2 seeds = halves b2 and a2, both on the 4070 SUPER, each pair against its own half's fresh control",
+ "reading": "fixed 2026-11-30 11:00 before half a2 was read (master plan), after half b was read and after the faulted a run was seen. Primary remains each half against its own control (records final-fresh1127b-4070.json, final-fresh1127a2-4070.json).",
+ "result": "best config stack: 118 / 120 by the rule, 120 / 120 by the reader, against control 108 / 109: +11 / -0 by the reader (p 0.0005), +11 / -1 by the rule (p 0.0032; the -1 is stdmath-ea43c5a8, a reordered fraction the rule misreads). Passes. Also listed, not used to choose: final +10 / -0 (reader), bx-best +10 / -1 (reader).",
+ "vs_control": {
+  "control": {
+   "pairs": 120,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 108,
+   "right_corrected": 109,
+   "classes": {
+    "model_own": 120
+   },
+   "finishes": {
+    "stop": 109,
+    "stuck": 11
+   }
+  },
+  "stack": {
+   "pairs": 120,
+   "rule": {
+    "arm_only": 11,
+    "ref_only": 1,
+    "p": 0.0032
+   },
+   "corrected": {
+    "arm_only": 11,
+    "ref_only": 0,
+    "p": 0.0005
+   },
+   "passes": true,
+   "right_rule": 118,
+   "right_corrected": 120,
+   "classes": {
+    "guided_by_software": 99,
+    "model_own": 21
+   },
+   "finishes": {
+    "stop": 120
+   }
+  },
+  "final": {
+   "pairs": 120,
+   "rule": {
+    "arm_only": 11,
+    "ref_only": 1,
+    "p": 0.0032
+   },
+   "corrected": {
+    "arm_only": 10,
+    "ref_only": 0,
+    "p": 0.001
+   },
+   "passes": true,
+   "right_rule": 118,
+   "right_corrected": 119,
+   "classes": {
+    "model_own": 11,
+    "written_by_software": 77,
+    "guided_by_software": 32
+   },
+   "finishes": {
+    "stop": 120
+   }
+  },
+  "bx-best": {
+   "pairs": 120,
+   "rule": {
+    "arm_only": 10,
+    "ref_only": 2,
+    "p": 0.0193
+   },
+   "corrected": {
+    "arm_only": 10,
+    "ref_only": 1,
+    "p": 0.0059
+   },
+   "passes": true,
+   "right_rule": 116,
+   "right_corrected": 118,
+   "classes": {
+    "model_own": 33,
+    "guided_by_software": 87
+   },
+   "finishes": {
+    "stop": 120
+   }
+  }
+ }
+}
