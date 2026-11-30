@@ -1,0 +1,21 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti)",
+ "rule": "master plan 'The final stage, fixed 2026-11-29 12:40': the best config among stack, final (= stack + --system-route), bx-best is chosen from arm-half (0-7) results only, by select_best's rule: a variant is adopted over its reference only with a lead k - m >= 2 and one-sided sign test p < 0.05 under the rule AND the reader; a tie adopts nothing, the reference stays",
+ "arm_half_evidence": {
+  "stack_vs_control": {
+   "W6-MATH (50 q x 2)": "+21/-0 rule and reader",
+   "W4b linear_1d + mixed_longer (46 q x 2)": "+9/-0 rule and reader, p 0.002",
+   "W6-FPe": "+4/-0 (p 0.0625)"
+  },
+  "bx-best_vs_stack": {
+   "W6-MATH": "+2/-2 (p 0.69)",
+   "W6-FPe": "both 60/60, 0/0"
+  },
+  "final(route)_vs_stack": {
+   "W4b bx-route rows (37 q x 2)": "0/0, no room (control right on every paired answer)"
+  }
+ },
+ "choice": "stack (smoke_l4.BEST_STACK): wins against control; neither final nor bx-best wins against stack, so nothing is added",
+ "confirmation": "final half (8-f): stack passes against control on mul_div, FP-e, FP-a+b, FP-c+d (results/bed4/live/final-*.json); fresh-1127 halves a and b on the 4070 SUPER, running",
+ "not_candidates": "the st-* points (W5) are not candidates of this final stage (fixed 12:40); measured apart"
+}
