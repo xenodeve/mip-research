@@ -158,17 +158,31 @@ bed 4 section.
 
 **The mechanisms on the stack (W5, `div_big`)**, each against a paired `stack` (no `st-*` arm is a best-config candidate; they are
 measured apart). On the first set (42 arm-half q x 2, 5060 Ti) `stack` is right 76 / 84 by the rule and 80 / 84 by the reader. That
-leaves 4 missed questions, under the 5 a pass needs, so the set was widened once by 42 new unseen `div_big` arm-half questions
-(W5b, running; read pooled with the first set). Gate 3 passes on every arm: every steered value checked is right.
+leaves 4 missed questions, under the 5 a pass needs, so the set was widened by 42 new unseen `div_big` arm-half questions (W5b) and
+once more, as the last extension, by 84 (W5c, running on both cards). Gate 3 passes on every arm: every steered value checked is right.
+On these pairs the same seed does not keep one path across arms: every pair parts at a median of about 100 tokens, before any act of
+the arm's own, so a lead reads the config in aggregate, not a single answer the act changed (arm against arm: 8-10 discordant pairs
+of 168).
 
-| Arm (W5 first set) | What it adds | Rule | Reader | p (reader) | Stopped |
+| Arm (W5 + W5b, 84 q x 2) | What it adds | Rule | Reader | p (reader) | Stopped |
 |---|---|---|---|---|---|
-| `st-closing-line` | the question's computed line before a loop close | +4 / -0 | +4 / -1 | 0.19 | no |
-| `st-relation-put` | the value put on a relation line | +3 / -1 | +4 / -2 | 0.34 | no |
-| `st-suppress-wrong` | a known-wrong value's tokens lowered at an `=` | +2 / -0 | +2 / -1 | 0.5 | no |
-| `st-factor-fact` | — | no room on `div_big` (0 acts on missed answers in the replay) | | | needs its own set |
+| `st-closing-line` | the question's computed line before a loop close | +8 / -1 | +7 / -2 | 0.09 | no |
+| `st-relation-put` | the value put on a relation line | +10 / -3 | +8 / -3 | 0.11 | no |
+| `st-suppress-wrong` | a known-wrong value's tokens lowered at an `=` | +6 / -2 | +6 / -3 | 0.25 | no |
+
+`st-factor-fact` (the factor fact put where the model runs a trial division) acts on 3 of the questions `stack` missed in a replay over
+514 arm-half answers, so it was measured apart by a fork test at the act (4070 SUPER; fork at the act, the stack's flags without the
+channel): 16 prefixes of stored `stack` answers x 4 samples, `treat` (the fact put, sympy-checked) against `base` (the same prefix
+without it). The fact landed in 64 of 64 `treat` continuations and in none of `base`. Rule +3 / -3, reader +3 / -2 (p 0.5), right
+55 vs 54 of 64: not stopped, not shown at this n; `treat` used 13 % fewer tokens after the cut (1.01 M vs 1.16 M), every answer a
+stop finish in both arms.[^fffork]
 
 Stopped by the stop rule on the arm half: `bx-vcc` (+3 / -10 on `mul_div_longer`) and `bx-wp-check` (+2 / -5).
+
+[^fffork]: `base` stopped twice (an HTTP 500 the harness resent with the same seed; then a full KV pool at 8 answers in flight) and
+    was resumed with its finished answers kept (`scripts/pc/fork_resume.py`); the 11 answers in flight at a stop were drawn again.
+    Without them: reader +2 / -2 of 53 pairs. The 2 prefixes from missed answers (8 pairs) are a slice only: right 2 vs 1. Record
+    `results/bed4/live/ff-fork-4070.json`.
 
 [^fresh1127fault]: The first run of fresh-1127 used row files whose DeepMind neutral line held a backspace where `\b` of `\boxed`
     was meant (40 of 60 questions; MATH intact). The model copied the broken line and the rule could not see its box, so that run

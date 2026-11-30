@@ -1,0 +1,175 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 4070 SUPER); fork at the act, stack's flags without the channel",
+ "prefixes": 16,
+ "samples": 4,
+ "all": {
+  "rule": {
+   "treat_only": 3,
+   "base_only": 3,
+   "p": 0.6562,
+   "treat_right": 53,
+   "base_right": 53,
+   "wins": [
+    "ff_ff-w5b-5060-divbig__dm_div_big-2402#0#1",
+    "ff_ff-w5b-5060-divbig__dm_div_big-3812#0#2",
+    "ff_ff-w5b-5060-divbig__dm_div_big-6225#1#2"
+   ],
+   "losses": [
+    "ff_ff-w5-5060-divbig__dm_div_big-7173#0#1",
+    "ff_ff-w5-5060-divbig__dm_div_big-7173#0#2",
+    "ff_ff-w5-5060-divbig__dm_div_big-764#0#2"
+   ]
+  },
+  "reader": {
+   "treat_only": 3,
+   "base_only": 2,
+   "p": 0.5,
+   "treat_right": 55,
+   "base_right": 54,
+   "wins": [
+    "ff_ff-w5-5060-divbig__dm_div_big-764#0#3",
+    "ff_ff-w5b-5060-divbig__dm_div_big-2402#0#1",
+    "ff_ff-w5b-5060-divbig__dm_div_big-3812#0#2"
+   ],
+   "losses": [
+    "ff_ff-w5-5060-divbig__dm_div_big-7173#0#1",
+    "ff_ff-w5-5060-divbig__dm_div_big-7173#0#2"
+   ]
+  },
+  "passes": false,
+  "stopped": false,
+  "pairs": 64
+ },
+ "without_missed_prefixes": {
+  "rule": {
+   "treat_only": 3,
+   "base_only": 2,
+   "p": 0.5,
+   "treat_right": 53,
+   "base_right": 52,
+   "wins": [
+    "ff_ff-w5b-5060-divbig__dm_div_big-2402#0#1",
+    "ff_ff-w5b-5060-divbig__dm_div_big-3812#0#2",
+    "ff_ff-w5b-5060-divbig__dm_div_big-6225#1#2"
+   ],
+   "losses": [
+    "ff_ff-w5-5060-divbig__dm_div_big-7173#0#1",
+    "ff_ff-w5-5060-divbig__dm_div_big-7173#0#2"
+   ]
+  },
+  "reader": {
+   "treat_only": 2,
+   "base_only": 2,
+   "p": 0.6875,
+   "treat_right": 53,
+   "base_right": 53,
+   "wins": [
+    "ff_ff-w5b-5060-divbig__dm_div_big-2402#0#1",
+    "ff_ff-w5b-5060-divbig__dm_div_big-3812#0#2"
+   ],
+   "losses": [
+    "ff_ff-w5-5060-divbig__dm_div_big-7173#0#1",
+    "ff_ff-w5-5060-divbig__dm_div_big-7173#0#2"
+   ]
+  },
+  "passes": false,
+  "stopped": false,
+  "pairs": 56
+ },
+ "missed_prefixes_slice": {
+  "rule": {
+   "treat_only": 0,
+   "base_only": 1,
+   "p": 1.0,
+   "treat_right": 0,
+   "base_right": 1,
+   "wins": [],
+   "losses": [
+    "ff_ff-w5-5060-divbig__dm_div_big-764#0#2"
+   ]
+  },
+  "reader": {
+   "treat_only": 1,
+   "base_only": 0,
+   "p": 0.5,
+   "treat_right": 2,
+   "base_right": 1,
+   "wins": [
+    "ff_ff-w5-5060-divbig__dm_div_big-764#0#3"
+   ],
+   "losses": []
+  },
+  "passes": false,
+  "stopped": false,
+  "pairs": 8,
+  "prefixes": [
+   "ff_ff-w5-5060-divbig__dm_div_big-764#0",
+   "ff_ff-w5b-5060-divbig__dm_div_big-2797#0"
+  ]
+ },
+ "without_redrawn": {
+  "rule": {
+   "treat_only": 2,
+   "base_only": 3,
+   "p": 0.8125,
+   "treat_right": 46,
+   "base_right": 47,
+   "wins": [
+    "ff_ff-w5b-5060-divbig__dm_div_big-3812#0#2",
+    "ff_ff-w5b-5060-divbig__dm_div_big-6225#1#2"
+   ],
+   "losses": [
+    "ff_ff-w5-5060-divbig__dm_div_big-7173#0#1",
+    "ff_ff-w5-5060-divbig__dm_div_big-7173#0#2",
+    "ff_ff-w5-5060-divbig__dm_div_big-764#0#2"
+   ]
+  },
+  "reader": {
+   "treat_only": 2,
+   "base_only": 2,
+   "p": 0.6875,
+   "treat_right": 48,
+   "base_right": 48,
+   "wins": [
+    "ff_ff-w5-5060-divbig__dm_div_big-764#0#3",
+    "ff_ff-w5b-5060-divbig__dm_div_big-3812#0#2"
+   ],
+   "losses": [
+    "ff_ff-w5-5060-divbig__dm_div_big-7173#0#1",
+    "ff_ff-w5-5060-divbig__dm_div_big-7173#0#2"
+   ]
+  },
+  "passes": false,
+  "stopped": false,
+  "pairs": 53,
+  "redrawn": [
+   "ff_ff-w5b-5060-divbig__dm_div_big-2363#0#2",
+   "ff_ff-w5b-5060-divbig__dm_div_big-2363#1#3",
+   "ff_ff-w5b-5060-divbig__dm_div_big-2402#0#0",
+   "ff_ff-w5b-5060-divbig__dm_div_big-2402#0#1",
+   "ff_ff-w5b-5060-divbig__dm_div_big-2402#0#2",
+   "ff_ff-w5b-5060-divbig__dm_div_big-2797#0#0",
+   "ff_ff-w5b-5060-divbig__dm_div_big-2797#0#2",
+   "ff_ff-w5b-5060-divbig__dm_div_big-2797#0#3",
+   "ff_ff-w5b-5060-divbig__dm_div_big-6225#1#0",
+   "ff_ff-w5b-5060-divbig__dm_div_big-6225#1#3",
+   "ff_ff-w5b-5060-divbig__dm_div_big-6654#1#0"
+  ]
+ },
+ "fact_landed": {
+  "treat": 64,
+  "base": 0
+ },
+ "continuation_tokens": {
+  "treat": 1010585,
+  "base": 1157276
+ },
+ "finishes": {
+  "treat": {
+   "stop": 64
+  },
+  "base": {
+   "stop": 64
+  }
+ }
+}
