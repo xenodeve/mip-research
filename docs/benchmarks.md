@@ -126,6 +126,53 @@ little idle time to fill. Untested: one answer at a time, or a run that stops le
 |---|---|---|---|---|
 | frozen9 (8 DeepMind modules x 10 + MATH-500 level 5 x 40, seed 2, excluding the 204 ids seen before), round 9 | 240 pairs | General Style + closers (`--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close --answer-close --early-cycle --shape-cap 1024 --cover-cap 32768`) vs control | rule **215 vs 161**, API reader **216 vs 161**; General alone right 59, control alone 5 (sign test p = 9e-13); 3 of General's boxed a rounded decimal of a gold with no finite decimal, scored wrong with a note (MR-51) (`-1.9886`, `-1.9887` for `-73388/36903`; `0.00456226` for `5647/1237763`); the 8 moved pairs (a3, 4070) 8 vs 4; first count on 232 pairs by the older rule 204 vs 157 (half A 97 vs 78 of 112, half B 107 vs 79 of 120); when control was cut by the loop check, General right 51 of 68; tokens 3.45 M vs 3.42 M [^r9b] | mip-research#19, round 9 on the PC layer |
 
+#### Bed 4: each mechanism at its point, and the best config (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, 2026-11-29/30)
+
+The testing line of 2026-11-29 (`AGENTS.md`, "The direction of testing"): a control first pass per set; every question split by
+sha256(id) before reading (first hex digit 0-7 the arm half, 8-f the final half); each arm paired with its reference (control, or
+`stack` for an arm on the stack) on the same card, rows and seeds; pass = a lead of at least 2 and a one-sided sign test p < 0.05
+under the rule and the API reader both; stop = more right answers turned wrong than fixed. The best config is chosen from the arm
+half only (plan, 12:40 rule) and confirmed on the final half and on fresh-1127. Sampled T 0.6, 2 seeds, full context; reader rerun
+to 0 HTTP errors on every arm; MATH golds rebuilt after MR-56. Counts are answers (questions x 2 seeds). Records in
+[`results/bed4/live/`](../results/bed4/live/); the plan with every decision: [master plan](plans/2026-11-25-math-master-plan.md),
+bed 4 section.
+
+**Best config: `stack`** (`smoke_l4.BEST_STACK`; `results/bed4/live/best-config.json`). On the arm half it beats control; neither
+`bx-best` nor `final` (the stack + `--system-route`) beats it, so nothing is added.
+
+| Stage (half) | Card | Rows | Against | Right (rule / reader) | Arm only / reference only (rule; reader) | Passes |
+|---|---|---|---|---|---|---|
+| W6-MATH (arm) | 5060 Ti | FP-c: 50 MATH-500 L3-4 q | control 75 / 75 of 100 | `stack` 96 / 96; `bx-best` 96 / 96 | `stack` +21 / -0; `bx-best` +22 / -1 | both |
+| W4b (arm) | 5060 Ti | FP-b `linear_1d` + FP-a `mixed_longer`: 46 q | control (first pass) | `stack` 92 / 92 of 92 | +9 / -0 (p 0.002) | yes |
+| W6-FP-e (arm) | 4070 SUPER | FP-e `gcd_composed` + `div_remainder_composed`: 30 q | control (first pass) | `stack` 60 / 60; `bx-best` 60 / 60 | +4 / -0 each (p 0.0625) | no (no room) |
+| Option A (stored misses) | both cards, one half each | 18 q the plain model missed on record | control 14 / 14 of 36 | `stack` 29 / 31 | +16 / -1; +18 / -1 | finds only (development rows) |
+| `bx-best` vs `stack` (arm) | 5060 Ti / 4070 SUPER | W6-MATH; W6-FP-e | `stack` | — | +2 / -2; 0 / 0 | no |
+| `final` (route) vs `stack` (arm) | 5060 Ti | W4b `bx-route` rows: 37 q | control right on every pair | 73 / 73 of 73 | 0 / 0 | no room |
+| Final: `mul_div_longer` | 4070 SUPER | FP-a: 23 q | control (first pass) | `stack` 44; `final` 46; `bx-best` 45 of 46 | `stack` +10 / -1 (p 0.006) | yes |
+| Final: FP-e | 4070 SUPER | 30 q | control (first pass) | all three 60 / 60 | +6 / -0 each (p 0.016) | yes |
+| Final: FP-a + FP-b | 5060 Ti | `linear_1d` + `mixed_longer`: 54 q | control (first pass) | `stack` 107; `final` 108; `bx-best` 108 of 108 | `stack` +9 / -1 (p 0.011) | yes |
+| Final: FP-c + FP-d | 4070 SUPER | 47 MATH L3-4 + 13 DeepMind (`simplify_surd`, `swr_p_sequence`) q | fresh control 91 / 97 of 120 | `stack` 111 / 117; `final` 109 / 115; `bx-best` 110 / 116 | `stack` +20 / -0 | yes |
+| Final: fresh-1127 (halves a, b) | 4070 SUPER | 60 q never seen (20 MATH L1-4, 40 DeepMind) | fresh control per half | running (rerun on repaired rows)[^fresh1127fault] | — | — |
+
+**The mechanisms on the stack (W5, `div_big`)**, each against a paired `stack` (no `st-*` arm is a best-config candidate; they are
+measured apart). On the first set (42 arm-half q x 2, 5060 Ti) `stack` is right 76 / 84 by the rule and 80 / 84 by the reader. That
+leaves 4 missed questions, under the 5 a pass needs, so the set was widened once by 42 new unseen `div_big` arm-half questions
+(W5b, running; read pooled with the first set). Gate 3 passes on every arm: every steered value checked is right.
+
+| Arm (W5 first set) | What it adds | Rule | Reader | p (reader) | Stopped |
+|---|---|---|---|---|---|
+| `st-closing-line` | the question's computed line before a loop close | +4 / -0 | +4 / -1 | 0.19 | no |
+| `st-relation-put` | the value put on a relation line | +3 / -1 | +4 / -2 | 0.34 | no |
+| `st-suppress-wrong` | a known-wrong value's tokens lowered at an `=` | +2 / -0 | +2 / -1 | 0.5 | no |
+| `st-factor-fact` | — | no room on `div_big` (0 acts on missed answers in the replay) | | | needs its own set |
+
+Stopped by the stop rule on the arm half: `bx-vcc` (+3 / -10 on `mul_div_longer`) and `bx-wp-check` (+2 / -5).
+
+[^fresh1127fault]: The first run of fresh-1127 used row files whose DeepMind neutral line held a backspace where `\b` of `\boxed`
+    was meant (40 of 60 questions; MATH intact). The model copied the broken line and the rule could not see its box, so that run
+    is a disclosed record only, not a result: half b was stopped unread; both halves run again on repaired rows (master plan,
+    2026-11-30 08:40).
+
 ### Flash-Next IQ2_XS · Strata-xeno · this PC: Qwen3.8-Flash-Next (Gyro-M), Strata engine, this PC (D2x: RTX 5060 Ti + RTX 4070 SUPER + CPU pool), thinking on
 
 The decoding of each run is as its source states; the 49-question rotation's source does not state it.
