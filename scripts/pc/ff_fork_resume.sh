@@ -2,14 +2,15 @@
 # Finish a fork arm that stopped part way (scripts/pc/fork_resume.py), on ONE card of the PC layer, same server config as
 # scripts/pc/ff_fork_run.sh (MIP_CHANNEL unset; label "fork at the act, stack's flags without the channel"), then the API reader on
 # the whole arm, accepted only with 0 HTTP errors.
-#   GPU=0 SAMPLES=4 LIVE=8 ARM=base sh scripts/pc/ff_fork_resume.sh FORKS TAG
+#   GPU=0 SAMPLES=4 LIVE=4 ARM=base [DONE=dir WHOLE=dir] sh scripts/pc/ff_fork_resume.sh FORKS TAG
+# LIVE: 4 on the 4070 SUPER (262,144 KV pool); 8 long continuations filled the pool and the server re-read 47k-token prompts in turn with no answer ending for 40 min (2026-11-30 19:49-20:28).
 # 4B NVFP4 W4A8 · llama.cpp+MIP (stock path, no channel) · PC layer.
 FORKS=${1:?forks}; TAG=${2:?tag}; ARM=${ARM:?arm}
 W=C:/Users/xenod/mip-work
 cd ${REPO:-/d/Github/mip-research} || exit 1
 export PYTHONPATH=${REPO:-/d/Github/mip-research} PYTHONIOENCODING=utf-8
 git diff --quiet HEAD -- tools scripts third_party || { echo "uncommitted code"; exit 1; }
-OUT=$W/bed4/fork-$TAG
+OUT=$W/bed4/fork-$TAG; DONE=${DONE:-$ARM}; WHOLE=${WHOLE:-$ARM-whole}   # DONE: the stopped dir; WHOLE: where the whole arm goes
 git rev-parse HEAD > $OUT/commit-resume-$ARM
 SRV=${SRV:-C:/AI/llama.cpp-mip2/build-w4a8-mip/bin/llama-server.exe}
 GGUF=$W/gguf/qwen35-4b-nvfp4-axion.gguf
@@ -23,10 +24,10 @@ env -u MIP_CHANNEL CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU $SRV -
 SP=$!
 for i in $(seq 1 90); do curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok && break; sleep 2; done
 curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok || { echo "server did not start"; kill $SP; exit 2; }
-python scripts/pc/fork_resume.py --done $OUT/$ARM --out $OUT/$ARM-whole --model $W/q4b-hf --server http://127.0.0.1:$PORT \
-  --forks $FORKS --arm $ARM --kind factor_fact --samples $SAMPLES --seed 1 --live $LIVE > $OUT/$ARM-resume.log 2>&1
+python scripts/pc/fork_resume.py --done $OUT/$DONE --out $OUT/$WHOLE --model $W/q4b-hf --server http://127.0.0.1:$PORT \
+  --forks $FORKS --arm $ARM --kind factor_fact --samples $SAMPLES --seed 1 --live $LIVE > $OUT/$WHOLE-resume.log 2>&1
 echo "$ARM resume: exit $?" >> $OUT.out
 kill $SP; wait $SP 2>/dev/null
-PYTHONIOENCODING=utf-8 python -m tools.igc.answer_check $OUT/$ARM-whole --rows $FORKS --env D:/Github/mip-research/.env > $OUT/reader-$ARM-whole.log 2>&1
-echo "$ARM-whole: reader exit $? http_errors $(grep -c HTTPError $OUT/reader-$ARM-whole.log)" >> $OUT.out
+PYTHONIOENCODING=utf-8 python -m tools.igc.answer_check $OUT/$WHOLE --rows $FORKS --env D:/Github/mip-research/.env > $OUT/reader-$WHOLE.log 2>&1
+echo "$WHOLE: reader exit $? http_errors $(grep -c HTTPError $OUT/reader-$WHOLE.log)" >> $OUT.out
 echo "RESUME DONE" >> $OUT.out
