@@ -221,12 +221,25 @@
    "loses": "3 on 3 q (2306#0, 6225#1, 6334#0)"
   }
  },
- "shared_keys_note": "764#0 and 7173#1 are wins in all three arms and 2306#0 a loss in all three: these keys move with the stack draw, so the three leads are not three independent pieces of evidence; where each pair first parts is read before W5c is read",
+ "shared_keys_note": "764#0 and 7173#1 are wins in all three arms and 2306#0 a loss in all three: these keys move with the stack draw, so the three leads are not three independent pieces of evidence; read: the stack parts from all three arms at the same token on these keys (plain text, no put near), the arms agree further on",
  "rule_vs_reader": "every rule/reader disagreement read: all are equivalent forms the rule misreads (mixed number, repeating decimal, sign on the denominator), except stack 2797#1 hedged (reader: wrong)",
  "verdict": {
   "stopped": "none (no arm turns more right answers wrong than it fixes)",
   "passes": "none: st-closing-line passes the rule (+8/-1, p 0.0195) but not the reader (+7/-2, p 0.0898); st-relation-put rule +10/-3 p 0.0461, reader +8/-3 p 0.1133; st-suppress-wrong +6/-2 / +6/-3",
   "status": "not shown at this n; widened once more by W5c (84 new questions), fixed before any W5c token as the last extension"
  },
- "classes": "every answer guided by software or the model own; none written by software (classes per arm in pooled_w5_w5b)"
+ "classes": "every answer guided by software or the model own; none written by software (classes per arm in pooled_w5_w5b)",
+ "parting": {
+  "script": "scripts/pc/bed4_parting.py",
+  "arm_vs_stack_median_tokens": {
+   "st-closing-line": 106,
+   "st-relation-put": 97,
+   "st-suppress-wrong": 91
+  },
+  "arm_vs_arm_median_tokens": "90-103",
+  "prompt_ids_equal": "every key",
+  "events_before_parting": "same kinds and counts in arm and stack; none of an arm own kind",
+  "noise_floor": "arm vs arm discordant 8-10 of 168 pairs; arm vs stack 9-11",
+  "reading": "paired by question and seed name only; sign test valid for the configs in aggregate; no single win or loss is the act"
+ }
 }
