@@ -337,6 +337,8 @@ DEER and NoWait (early exit, re-check keywords) compare with the anti-loop and s
   refresh through Search, the utility eviction (the tokprob delta, the counterfactual drop probe, the grace period, the retention
   score), and Phases 1-3. The RFC's own reason: they go on only if Phase 0 passes.
 
+- **Tiered dual-axis KV cache (developer's RFC v2.2, [copy](2026-12-02-tiered-kv-cache-rfc.md)), 2026-12-02: not a MIP module, a separate engine-side research track** (the advisor's call, the RFC's own scope line agrees). It changes the attention kernel and KV memory, not the token channel; it scores pages with `Q` and may prefetch from a previous layer's hidden state, which is engine-internal and never read by MIP (rule 4c); it is lossy by its own statement, so any MIP result on it is a new build label, never pooled, with SE1's thresholds remeasured, and it stays out of the PC layer's locked config. No reach on the work in hand: the RFC puts answers under 8K tokens entirely in sink + recent (F's median 4,096 tokens); its main win is on 14B-32B models, after MIP's scope. Premises to check before repeating: the PC layer runs `-kvu` (one KV pool for every slot, `docs/benchmarks.md`), so "np 13 = 73 GB" may not describe our runs; "21.5 KB/token measured" has no record here yet. What MIP needs from it when built: KV rollback to an earlier position (step back, fork continuation; the RFC has none), a parity gate against full KV or a labelled new environment, the repo's pass and stop rules (not `right->wrong = 0`), and sources for its constants (P = 64, 75/25, <= 8 pages, >= 85 %, delta-PPL 0.05). Where it lives (an issue on Strata-xeno or its own plan) is the developer's call.
+
 ## Waiting on the developer
 
 1. **`max_ssd_gb`** (DK1 = SE4; asked): the disk the store may take. The source is the RFC's frozen plain-text Wikipedia dump
@@ -687,6 +689,8 @@ DEER และ NoWait (ออกเร็ว, คำ re-check) เทียบ�
   domain shard ที่แยกและรวมเอง (Bloom filter, trie, routing vector), ชั้น TTL V0 / V1 / V2 และการ refresh ผ่าน Search,
   utility eviction (tokprob delta, counterfactual drop probe, grace period, retention score) และ Phase 1-3 เหตุผลของ RFC เอง:
   ทำต่อเฉพาะเมื่อผ่าน Phase 0
+
+- **KV cache แบบ tiered dual-axis (RFC v2.2 ของผู้พัฒนา, [สำเนา](2026-12-02-tiered-kv-cache-rfc.md)) 2026-12-02: ไม่ใช่ module ของ MIP เป็นงานวิจัยฝั่ง engine แยกต่างหาก** (advisor ตัดสิน และขอบเขตใน RFC เองก็เขียนไว้แบบนี้) มันเปลี่ยน attention kernel และหน่วยความจำ KV ไม่ได้ผ่าน token channel; ให้คะแนนหน้าด้วย `Q` และอาจ prefetch จาก hidden state ของชั้นก่อนหน้า ซึ่งเป็นเรื่องภายใน engine และ MIP ไม่อ่าน (กฎ 4c); เป็นแบบ lossy ตามที่ RFC บอกเอง ผล MIP บนมันจึงเป็น build label ใหม่ ไม่รวมกับผลอื่น ต้องวัด threshold ของ SE1 ใหม่ และไม่อยู่ใน config ที่ล็อกของ PC layer ยังไม่มีงานในมือที่มันช่วยได้: RFC บอกว่าคำตอบสั้นกว่า 8K token อยู่ใน sink + recent ทั้งหมด (ค่ากลางของ F 4,096 token) ประโยชน์หลักอยู่ที่ model 14B-32B ซึ่งมาหลังครบ scope ของ MIP ต้องตรวจก่อนอ้าง: PC layer ใช้ `-kvu` (KV pool เดียวสำหรับทุก slot, `docs/benchmarks.md`) "np 13 = 73 GB" อาจไม่ตรงกับการรันของเรา และ "21.5 KB/token ที่วัดได้" ยังไม่มี record ที่นี่ สิ่งที่ MIP ต้องการจากมันเมื่อสร้าง: ย้อน KV กลับไปตำแหน่งก่อนหน้าได้ (step back, fork; RFC ยังไม่มี), gate parity เทียบ KV เต็มหรือติด label เป็นสภาพแวดล้อมใหม่, กฎผ่านและหยุดของ repo (ไม่ใช่ `right->wrong = 0`) และที่มาของค่าคงที่ (P = 64, 75/25, <= 8 หน้า, >= 85 %, delta-PPL 0.05) จะไปอยู่ที่ไหน (issue บน Strata-xeno หรือแผนของตัวเอง) ผู้พัฒนาเป็นคนตัดสิน
 
 ## รอผู้พัฒนา
 
