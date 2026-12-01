@@ -24,7 +24,8 @@ config `stack`). The whole-project, multi-language Sandbox is a later phase and 
 Status words: **done**, **partly** (what is missing is named), **open** (not started), **running**, **blocked** (by what),
 **decide** (the developer's decision), **deferred** (with the reason), **cancelled** (with the reason).
 
-**Item ids.** Q = shared procedure and harness, SE = Search, TL = Tools / MCP Adapter, SY = Syntax, PY = the Python mini-sandbox.
+**Item ids.** Q = shared procedure and harness, SE = Search, DK = the Dynamic Knowledge System (under Search), TL = Tools / MCP
+Adapter, SY = Syntax, PY = the Python mini-sandbox.
 Two letters, so no id collides with the math plan's (its S14, T12, T13, G9, G11-G13, X9 are cited here as "math S14" and so on).
 
 **Where each number comes from.** Every number below carries one of these marks:
@@ -39,6 +40,10 @@ Two letters, so no id collides with the math plan's (its S14, T12, T13, G9, G11-
 | [MP] | the math master plan, "Ruled 2026-12-01, for the parallel modules" (the Syntax census and the B1 note) |
 | [SD] | the [Search draft](2026-12-01-mip-search-plan.md)'s head note: the master agent's CPU checks on first pass F, 2026-12-02 |
 | [brief] | the master agent's brief of 2026-12-02; **no record in the repository yet** (to be recorded by Q2) |
+| [SE1] | `results/modules-1201/se1-detect.json` (SE1's read of F's `tokprob`) |
+| [DK] | `results/modules-1201/dk-pathb-reach.json`, written by `scripts/pc/dk_pathb_reach.py` (Path B's reach on record; CPU, 2026-12-02) |
+| [RFC] | the developer's [DKS RFC v2.2](2026-12-02-dks-rfc.md), copied verbatim |
+| [HF] | the Hugging Face listing of `wikimedia/wikipedia`, config `20231101.en`, read 2026-12-02: 41 parquet files, 11,630,929,031 bytes |
 
 Every result here is **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer** unless its line says otherwise; the Search runs on the RTX 5060 Ti,
 the CRUXEval pilot on the RTX 4070 SUPER [R]. Nothing is pooled across builds, engines or cards.
@@ -115,17 +120,18 @@ suite, parity and preflight on the merged tree before any live run.
 ## Next up, in order
 
 An agent with no other instruction takes the first item that is not blocked. **In hand: at most five**; each names its reach or
-the gate it clears. Items 1 and 2 are CPU and run side by side; items 3 to 5 need the developer's yes and a nine-item report, one
-engine at a time.
+the gate it clears. Items 1 and 2 are CPU and run side by side (item 2 once the developer sets `max_ssd_gb` and the dump is
+downloaded); items 3 to 5 need the developer's yes and a nine-item report, one engine at a time.
 
 1. **The gate before any further live run (Q1-Q4; CPU).** The `kqa` rule fixed from a general statement, test first (Q1); the
    record corrected (Q2); the whole unit suite, the PC preflight with each new switch alone and all together, and `gate1_parity.py`
    on the `llama.cpp-mip2` build (Q3); a script that takes the shared `engine.lock` (Q4). **Reach:** it is the gate of items 3, 4
    and 5; Q1 alone can move the rule's score on 13 of the 14 answers (13 questions) where rule and reader differ on F [R].
-2. **Search problem (1): the detector on the stored probabilities (SE1; CPU, no GPU).** `tokprob` of F's 480 answers (240
-   questions, 2 sets). **Reach:** 216 of 240 questions have no right answer in control (PopQA 136 of 160, SimpleQA 80 of 80) [R];
-   an upper bound, since 328 of the 412 stuck tails are a repeated line, the anti-loop's ground [SD]; the 54 questions with a gold
-   alias in a stuck answer (40 + 14) [SD] are where a don't-know loop is told from a re-check loop.
+2. **Search problem (3): retrieval as pure software, on DK's store (SE4 = DK1; CPU, no model).** The frozen atom table from the
+   plain-text English Wikipedia dump, sentence-level BM25 beside a title and alias lookup; gold alias in the top k atoms on the 300
+   Search rows. **Reach:** the ceiling of every retrieval arm (DK2, B3, B4, SE6) on the 216 of 240 questions with no right answer in
+   control [R] and the 60 not run [SR]. **Blocked** by the developer's `max_ssd_gb` (asked) and the download (11.6 GB [HF]). It takes
+   the place of SE1, **done 2026-12-02** ([SE1]; the result is in SE1's row).
 3. **The `stack` first pass on the 300 Search rows, signals on (SE2; GPU).** The 240 questions of F and the 60 not run, x 2 seeds.
    **Reach:** it says how many of the 216 questions remain once the anti-loop acts (the room Search really has), and it fills the
    thin right-answer side of SE1 (36 right answers in 24 questions, 20 answers on the tune side [R]; the draft's gate asks 30
@@ -140,7 +146,7 @@ engine at a time.
    (2 with no right answer on either seed; 5 stuck answers in 4 questions; 6 of 40 answers not right) [R]: too few for a paired arm, so the bed comes first.
 
 **Next, when a place in hand frees, in this order:** SE3 (the fork test of the insertion; needs SE1's point and the developer's
-answer on the step back); SE4 (retrieval as pure software; needs the source); SE5 (extraction, with oracle passages); TL4-TL5
+answer on the step back, now ruled); SE5 (extraction, with oracle passages); DK2 (Path A, after DK1 and SE3); TL4-TL5
 (open the call, the result trusted; order by TL3's counts); TL6 and SY2 together (software fills the fixed parts; the skeleton
 route); PY4 (the question's program as software's fixed computation); the baselines (B-items).
 
@@ -171,7 +177,7 @@ never inherits an earlier stage's errors. SE2 and SE6 to SE8 are procedure.
 | SE1 | **Problem (1): detect the moment.** CPU, on F's stored `tokprob` (per token p, the entropy h and the top 64 of a softmax over the raw logits, before temperature: `common/mip-channel.cpp` in `C:/AI/llama.cpp-mip2`; `cand` records only steps where a plan is applied, so it is empty in control by design) | (a)-(f) **read 2026-12-02** (subagent, Opus; CPU; `results/modules-1201/se1-detect.json`, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer). Rule and analysis committed before any `tokprob` read (2978818); check read once. Reach: a first name in 114 of 145 tune and 107 of 129 check PopQA stuck answers, 66 of 71 and 60 of 67 SimpleQA; tokprob id equals the stored token at all 392 located tokens. **PopQA, answer level** (not right against stopped right, at the first name's first token), tune AUROC p 0.89, margin 0.84, h 0.89, out-of-top-64 0.90; Youden thresholds read once on check: stuck marked 92/107 (p<=0.456), 96 (margin<=0.540), 86 (h>=2.20), 75 (out64>=0.0575) of 107 answers (45-55 of 61 questions); false marks on stopped right 2, 7, 1, 0 of 7 (6 questions; 7 of the 16 check right answers have a located name, 14 of 20 on tune); precision 0.98, 0.93, 0.99, 1.00 against a base rate 0.93 (lift 1.05, 1.00, 1.06, 1.07; tune 1.10-1.12). Lead before the first repeated line, marked stuck answers, check: median about 640-670 tokens (q1 about 360, q3 about 1,100-1,200), 2 negative. Step-back cost (ruling 2026-12-02), marked answers whose first name is gold, check: 5 of 95, 10 of 104, 2 of 88, 0 of 76. **Shape 2** (stopped wrong, no loop), at the 1.3 moment (the committed value's first occurrence, found 59 of 64): PopQA check 4 wrong against 16 right, AUROC p 0.77, margin 0.64, h 0.81, out64 0.94; at the frozen thresholds 2-3 of 4 wrong marked, right marked 4, 11, 1, 0 of 16. SimpleQA has no right answer (0 of 160), so no negative class and no threshold inside the set; with PopQA's thresholds applied post hoc, its stopped-wrong values are mostly confident: 1-5 of 11 (tune) and 1-4 of 7 (check) marked (p median 0.77 and 0.53): the confident stop-wrong shape is largely not seen by these features. **(d) names inside stuck answers** (17 tune / 16 check PopQA and 4 / 3 SimpleQA questions with a gold name, 40 of the 54; the wrong class is every other emphasised span, 663 names on tune): a difference between right and wrong names is not shown (AUROC 0.46-0.58 tune, 0.45-0.55 check); beside it, the first name gold or not over all tune answers with a name: AUROC 0.85-0.90 (16 gold first names, 11 questions). Reading: the softmax at the first name tells an answer that will not settle from one that will (the loop shape), not which name is wrong; the negatives are thin (14 tune, 7 check answers; 11 and 6 questions against the draft's 30 a class), and lift is capped near 1.13 at a 0.885 base rate. Seed disagreement by first name: 130 of 160 PopQA, 71 of 80 SimpleQA questions (the rule's names are noisy). G4 / G5: the direction is consistent on check (p, h, out64; not margin); undecided until SE2 fills the right-answer side. TriviaQA (G6) unread | (a) **the locating rule, written and committed before any `tokprob` field is read:** for an answer with a committed value, the draft's 1.3; for a stuck answer (412 of 480 have no reply), the first name the thinking proposes as the answer, found from the text alone, and the count of answers where none is found; (b) read p, the top-1 minus top-2 margin and h at that name's first token, with the draft's other signals (2.2); (c) four labels, never pooled: stuck, stopped right, stopped wrong, the two seeds disagreeing; (d) on the 54 questions with a gold alias in a stuck answer, p of the right name against p of the wrong names (a don't-know loop against a re-check loop); (e) thresholds on the tune side by a stated cost argument, read once on check; (f) report, **the two shapes apart**: lead in tokens before the first repeated line, false fires on right answers, coverage and precision beside the base rate inside each set. Gate (draft G4-G5): lift over the base rate inside a set on tune, holding on check; no lift is itself the result. TriviaQA, unread, is the transfer set (G6) | 216 of 240 questions, upper bound [R]; shape 2: 28 answers that ended wrong with no loop (21 SimpleQA, 7 PopQA) [R] |
 | SE2 | The `stack` first pass on the 300 Search rows (240 + the 60 not run), signals `tokprob,cand` k 64, 2 seeds, in chunks | open; needs the developer's yes | the nine-item report first (with `stack`'s every flag), after Q1-Q4. Its moments are reported apart from control's, never pooled; a moment after MIP's first act in an answer is marked so. Report tokens against F with the cause | what is left of the 216 after the anti-loop; the right-answer side of SE1 (36 answers, 24 questions now [R]) |
 | SE3 | **Problem (2): insert smoothly.** A fork test at the detector's point, no corpus needed: the call's opening tokens alone, by a bias against by a force, software filling the fixed parts and the model writing the query | blocked by SE1 (the point) and by the developer's answer on the step back (below) | arms: bias, force, none, from the same stored prefix and seed. Read both ways, as m1 warns [M1]: an opening that waits on a gate opened 0 of 9, and blocks the model opened itself ended in stuck answers (4 and 5 lost pairs). Measures: the call opens; the query is well formed and names the question's subject (checked by software against the question's own words); the answer does not loop after it; tokens against the unforked answer. Gate: opens beyond noise against none, and no more stuck answers than none | SE1's flagged moments |
-| SE4 | **Problem (3): is the retrieved data right.** Retrieval measured as pure software, no model: is a gold alias in the top k passages for the questions control missed | blocked by the source (the developer, below) | a BM25 library (ruling 6) over a fixed source; the checks software can run: the passage names the question's subject, passages agree, the source is fixed and dated. On failure the tool replies "not found"; nothing is guessed. Gate: gold in top k reported per set and family; **one wrong answer caused by a wrong passage stops the mechanism**. Passages appear in `results/` as ids and offsets only | the 216 questions [R], then SE2's remainder |
+| SE4 | **Problem (3): is the retrieved data right.** Retrieval measured as pure software, no model: is a gold alias in the top k passages for the questions control missed | blocked by `max_ssd_gb` (the developer, below) and the download; made concrete as **DK1** (section DK) | a BM25 library (ruling 6) over a fixed source; the checks software can run: the passage names the question's subject, passages agree, the source is fixed and dated. On failure the tool replies "not found"; nothing is guessed. Gate: gold in top k reported per set and family; **one wrong answer caused by a wrong passage stops the mechanism**. Passages appear in `results/` as ids and offsets only | the 216 questions [R], then SE2's remainder |
 | SE5 | **Problem (4): extract only the needed part.** A fork test with oracle passages (a passage known to hold the gold), three forms: the whole passage; the sentences that name the subject and the relation; one fact line. No other model summarises | blocked by SE3 and SE4 | paired on PopQA and SimpleQA both: a source shaped as triples fits PopQA too well. Gate: right answers per form by class (proposed class: guided by software, sub-label "retrieved"), right to wrong 0, tokens against the reference at each stage with the cause | SE3's opened calls |
 | SE6 | The paired live run: the detector, the insertion, retrieval and extraction as one arm against its reference (control, or `stack` if SE2 leaves room only there) | blocked by SE1, SE3-SE5 | the pass and stop rules; the three cases counted apart (a wrong answer with no hesitation, a wrong passage, a fact with no exact check); the touch audit per retrieval (the passage held the gold; it held a competing value); then the final half and a fresh set | per SE2 |
 | SE7 | The hedge-word `watch` (the raw p of the re-check and hedge ids at each line start); the top 64 stands in for it today | open, small | a switch in tir4b, in Q3's preflight; only if SE1 shows the top 64 misses those ids | SE1's turn moments |
@@ -182,6 +188,67 @@ Engine points: the tokenizer and chat template (the tool format, the thinking ma
 the finish reason; out: a bias or force on the call's opening tokens and a continuation from a cut text. Model-dependent: the tool
 format and the detector's operating point, each read from the model's own data and its own tune run. Without `tokprob`: MIP never
 opens the call; the tool line remains, so the model may call it itself.
+
+## DK. Dynamic Knowledge System (under MIP-Search)
+
+The developer's RFC "Dynamic Knowledge System (DKS) v2.2" (in Thai), added to the scope on 2026-12-02 [brief] and kept verbatim as
+[the DKS RFC](2026-12-02-dks-rfc.md) [RFC]. **DK is not a new module: it sits under MIP-Search.** Its Phase 0 Path A is SE3 + SE4 +
+SE5 with a store behind them; what DK adds is the store, and with it SE4 made concrete. Where the RFC and this section differ, this
+section governs (the corrections are listed below the table).
+
+| # | Item | Status | Next action and gate | Reach |
+|---|---|---|---|---|
+| DK1 | **SE4 made concrete: the store and the retrieval ceiling.** A frozen, read-only atom table built from the plain-text English Wikipedia dump (Hugging Face `wikimedia/wikipedia`, config `20231101.en`: 41 parquet files, 11.6 GB [HF]); no Wikidata and no triples, as the RFC itself says (a source shaped as triples fits PopQA's questions too well, SE5). An atom is one sentence copied from an article that names the article's subject (deterministic, extractive, no other model, SE5), with the article's id and title, the dump's date and the sentence's character span. Retrieval: sentence-level BM25 from an existing library (ruling 6) beside an exact key lookup on the title and its aliases | **blocked** by the developer's `max_ssd_gb` (asked; Waiting 1) and the download | CPU, no model. Fixed and committed **before any gold is compared**: the extractor's rules, the k values, the BM25 library and its settings, the query built from the question's own words. Measure: a gold alias in the top k atoms, on the 300 Search rows [SR]: the retrieval ceiling of every DKS arm. Reported per set, per split side (arm half and final; tune and check), and on the 216 questions with no right answer in control; the atoms in `results/` as ids and offsets only. The ceiling is a number, not a pass; SE4's stop holds downstream (one wrong answer caused by a wrong atom stops the mechanism) | the ceiling of DK2, B3, B4 and SE6: 216 of 240 questions [R] and the 60 not run [SR] |
+| DK2 | **Path A, the RFC's default path: SE3 + SE5 at SE1's located point.** With the step back of 2026-12-02 (back to before the guessed name); MIP opens the call (its opening tokens alone, no sentence), the model writes the query, DK1's atom returns **as the tool's reply, plain** | blocked by DK1 and SE3 | trigger: the oracle fork first (the RFC's Phase 0: a moment of F where control hesitated or went wrong, under the hash split F uses), SE1's mark after it. Paired with its reference on one card, rows and seeds; the pass and stop rules; class guided by software, sub-label "retrieved" (proposed, the advisor's call); every step back counted with the share whose name was gold (ruling of 2026-12-02); **a sample of right answers at SE1's marks** (needs SE2), since the oracle trigger never touches a right answer and SE1's would (stopped right marked 0-7 of 7 on check [SE1]); tokens and context tokens a turn against the reference, with the cause | Search's questions with no right answer in control: **216 of 240** (PopQA 136, SimpleQA 80), an upper bound [R], capped by DK1's ceiling |
+
+**Path B** (pre-decode, an ephemeral slot after the last user turn) and **the strong small-chunk baseline** are comparison arms:
+section B, B3 and B4. A pass of either is reported to the developer before anything is adopted.
+
+**Corrections to the RFC, in force here:**
+
+- **The RFC's `trust_gate` on atoms is a provenance check** (the source, its date, the character span), not MIP's trust gate. A
+  retrieved fact is evidence, never an exact check: it never licenses a close or a write by software and is never called verified
+  (ruling 8).
+- **The gates are this repository's** pass and stop rules (a lead of at least 2, one-sided sign test p < 0.05, rule and reader
+  both; stop when more right answers turn wrong than are fixed), not the RFC's "right→wrong = 0".
+- **The RFC's constants are proposed values**, not measured ones: `max_inject_tokens` 256, K <= 3 shards, the TTLs (1-24 hours,
+  7-30 days), the 7-day grace, the Bloom filter's ~1 % FPR, Phase 1's <= 1 % and >= 90 %, Phase 2's >= 60 %, 0.5 KB an atom,
+  20 M atoms in 10 GB, 256-dim INT8 vectors, 24 bytes of metadata an atom. Each is fixed before any data is read, and each needs its
+  source beside it (the mathematics, the notation or a cost argument) before it enters code.
+- **"Path A does not touch right answers" holds only with the oracle trigger.** With SE1's mark it can; hence DK2's sample of right
+  answers at SE1's marks.
+- **The rule of voice:** the RFC returns the atom "in the model's voice". A tool's reply is the tool's turn, not an intervention, and
+  stays plain (`AGENTS.md`, ruling 11); only text MIP puts unasked must read as the model's own.
+- **Embeddings** (shard centroids, the routing vectors, the cosine domain gate, the Stage-2 semantic fallback) need an embedding
+  model the RFC does not name: an open design item (the advisor's call, below). Phase 0 needs none.
+- **The custom `.dks` file format:** existing libraries instead (ruling 6): the dump's parquet as read, a BM25 library's index.
+- **V2's automatic refresh needs a live web source:** the developer's decision when Phase 2 comes (live web is under "Not now").
+- **Path B's KV argument** ("only `reply_N` is re-prefilled") is not shown for this model: the RFC's own reference describes
+  Qwen3.5-4B with most layers in linear (Gated DeltaNet) attention, a full softmax-attention layer every fourth. B3 measures the
+  time to first token and the re-prefill instead of assuming them.
+
+**Not now** (the RFC's own condition: only if Phase 0 passes): the LSM tree, the domain shards, the TTL classes, the utility
+eviction and Phases 1-3 (listed under "Not now").
+
+**References** (read 2026-12-02 for this section; a line each, from the page fetched):
+
+- arXiv 2607.07388, *TF-Engram: A Train-Free Engram with SSD-Backed Memory for Large Language Models* (Ma, Huang, Jiang, Shao):
+  phrase-level semantic memory built offline from external corpora, stored across GPU, DRAM and SSD with predictive prefetching;
+  reported on Qwen3-0.6B. The RFC cites it for the phrase-level store and the RAM-SSD hierarchy only.
+- arXiv 2610.08630, *Towards In-Parameter Memory Augmentation for Large Language Models* (Huang et al.): a survey of memory put
+  into the model's parameters at inference (adapters and the like) as an alternative to in-context learning. Landscape only: memory in
+  the parameters needs a trained part per model, which MIP's base does not assume ("every model, easy to plug in"; a LoRA is a
+  profile option).
+- `codespaceDrifter/qwen3.5_interp`, `qwen_architecture.md`, "Qwen3.5-4B architecture — what's different from a vanilla
+  transformer": 32 decoder layers, hidden size 2560, most layers Gated DeltaNet linear attention, full attention every fourth.
+- APXML, "Qwen3.5-4B Size, VRAM & Hardware Requirements": 4B parameters, 262K context, an estimate of about 5.36 GB at INT4 for 8K
+  context and one user. A third-party page, not this build's measurement.
+
+Engine points: DK1 none (CPU, offline). DK2: SE3's (the tokenizer and chat template for the tool format and the thinking marks, the
+logits before the sampler for SE1's mark, a bias or force on the call's opening tokens, a continuation from a cut text). B3: the chat
+template (where the last user turn ends) and a continuation; no new hook. Model-dependent: the tool format and the thinking marks,
+read from the template; the store itself depends on no model. Without `tokprob`: no SE1 mark, so Path A runs as the oracle fork
+only, or the model calls the tool itself; the store is unchanged.
 
 ## TL. MIP-Tools / MCP Adapter
 
@@ -250,6 +317,8 @@ the runner's plain reply.
 |---|---|---|---|---|
 | B1 | A Python tool-integrated-reasoning loop on the untrained model (SimpleTIR's untrained protocol; its prompt is a hint, so a labelled outside-sentence arm) beside PY6 | open; spec in the [baselines draft](2026-12-01-baselines-draft.md), section 3 | after PY3; model code in `--box` | the outside comparison for PY |
 | B2 | Retrieval inside reasoning (Search-o1 kind) beside SE6; tool-trust calibration (ATTC kind) beside TL5; a whole-output grammar and llama.cpp's lazy grammar beside SY5 | open; none of these papers opened in full yet | each rule written from its paper, opened and read, its constants with their source, the preflight, before any run | the outside comparison for SE, TL, SY |
+| B3 | **DKS Path B** [RFC]: DK1's atoms put before decoding, in an ephemeral slot after the last user turn, within `max_inject_tokens` (proposed 256, its source to be stated), removed after the turn; the RFC's Stage 1 key lookup with its fail-closed gate. Text MIP puts unasked into the prompt is not a tool's reply (ruling 11), so a **labelled comparison arm** | blocked by DK1 | paired against control on one card, rows and seeds; the pass and stop rules; right to wrong and wrong to right counted apart; the time to first token and the re-prefill measured (most layers of the 4B are linear attention, so the RFC's KV argument is not assumed), context tokens a turn. **A pass is reported to the developer before any adoption** | the wrong answers that ended on their own which SE1's frozen thresholds do not mark [DK]: PopQA **3-4 of 6 questions** by feature, **3** marked by none of the four (7 answers); SimpleQA **11-17 of 19** by feature, **11** by none (21 answers); never pooled. Method: the marks read at the committed value's first occurrence in the thinking (located with hindsight); the 5 answers with no located moment (2 PopQA, 3 SimpleQA) count as unmarked; SimpleQA under PopQA's thresholds post hoc (it has no right answer to tune on); a question counts when any of its stopped-wrong answers is unmarked; control only, so SE2 changes it |
+| B4 | **The strong small-chunk baseline** [RFC]: the same extractive sentences as DK1, put in as a standard small chunk, so a gain is not the shortness of the text | blocked by DK1 | beside B3 and DK2, same pairing and rules; a pass reported to the developer before any adoption | as B3 and DK2 |
 
 DEER and NoWait (early exit, re-check keywords) compare with the anti-loop and stay in the math plan's backlog.
 
@@ -263,11 +332,17 @@ DEER and NoWait (early exit, re-check keywords) compare with the anti-loop and s
   detector is built from the token probabilities and tried on text that is not the 4B's where a reader is involved.
 - **Live web as a source, tools that write, real MCP servers, tau-bench and ToolBench:** after the local, read-only results.
 - **A mechanism built in the engine:** research stage; every result here comes from `tir4b`, the reference outside the engine.
+- **DKS beyond Phase 0** [RFC]: the quota-bounded LSM tree (the in-RAM delta table with MVCC, the volatile tier, the consolidated
+  shards), the domain shards with their split and merge (Bloom filter, trie, routing vectors), the TTL classes V0 / V1 / V2 and the
+  refresh through Search, the utility eviction (the tokprob delta, the counterfactual drop probe, the grace period, the retention
+  score), and Phases 1-3. The RFC's own reason: they go on only if Phase 0 passes.
 
 ## Waiting on the developer
 
-1. **The retrieval source** (SE4): a Wikipedia dump (the copy on Hugging Face is dated January 2024 on its card, fine for PopQA,
-   SimpleQA and TriviaQA; a current dump of tens of GB for FreshQA), or another source. It blocks SE4 and so SE5 and SE6.
+1. **`max_ssd_gb`** (DK1 = SE4; asked): the disk the store may take. The source is the RFC's frozen plain-text Wikipedia dump
+   [RFC], on Hugging Face the dump of 2023-11-01 (config `20231101.en`; this line earlier gave its card's date, January 2024): 41
+   parquet files, 11.6 GB [HF], before the atom table and the index. Free on 2026-12-02: D: about 32 GB, C: about 36 GB. Fine for
+   PopQA, SimpleQA and TriviaQA; FreshQA needs a current dump (SE8). It blocks DK1, so SE5, DK2, B3, B4 and SE6.
 2. **Ruled 2026-12-02: step back.** Where the lookup opens in Search (SE3): the developer, translated from the Thai: "stepping back is
    probably better, because going on from the guess risks a loop and the decoding of that part is already dirty". So MIP steps back
    to before the guessed name and opens the lookup there. This is a new ruling beside the step-back rule (which needs an exact check):
@@ -278,7 +353,9 @@ DEER and NoWait (early exit, re-check keywords) compare with the anti-loop and s
 **Open, the advisor's call** (research decisions; not questions for the developer): the class of an answer whose value came from
 a retrieved passage (proposed: guided by software, sub-label "retrieved"); the locating rule of SE1 (a); the grammar engine (SY3)
 and whether route (b)'s patch change is worth its second parity gate; the re-check hold-down as a comparison arm or left out; the
-adapter's checks ported here or its three commits cherry-picked from Strata-xeno; the order of TL4-TL7 after TL3.
+adapter's checks ported here or its three commits cherry-picked from Strata-xeno; the order of TL4-TL7 after TL3; the
+embedding model for any embedding part of DK (shard centroids, routing vectors, the cosine gate), which the RFC does not name
+(Phase 0 needs none).
 
 ---
 
@@ -306,7 +383,8 @@ Adapter, MIP-Syntax และ Python mini-sandbox** (phase แรกของ MI
 คำบอกสถานะ: **done**, **partly** (บอกส่วนที่ขาด), **open** (ยังไม่เริ่ม), **running**, **blocked** (ติดอะไร),
 **decide** (รอผู้พัฒนาตัดสิน), **deferred** (พร้อมเหตุผล), **cancelled** (พร้อมเหตุผล)
 
-**รหัสรายการ** Q = ขั้นตอนและ harness ที่ใช้ร่วมกัน, SE = Search, TL = Tools / MCP Adapter, SY = Syntax, PY = Python mini-sandbox
+**รหัสรายการ** Q = ขั้นตอนและ harness ที่ใช้ร่วมกัน, SE = Search, DK = Dynamic Knowledge System (อยู่ใต้ Search), TL = Tools / MCP
+Adapter, SY = Syntax, PY = Python mini-sandbox
 ใช้สองตัวอักษรเพื่อไม่ให้ชนกับรหัสของแผนคณิตศาสตร์ (S14, T12, T13, G9, G11-G13, X9 ของแผนนั้น ในหน้านี้เขียนว่า "math S14" เป็นต้น)
 
 **ตัวเลขแต่ละตัวมาจากไหน** ตัวเลขทุกตัวข้างล่างมีเครื่องหมายอย่างใดอย่างหนึ่งต่อไปนี้
@@ -321,6 +399,10 @@ Adapter, MIP-Syntax และ Python mini-sandbox** (phase แรกของ MI
 | [MP] | แผนแม่บทคณิตศาสตร์ ย่อหน้า "Ruled 2026-12-01, for the parallel modules" (census ของ Syntax และหมายเหตุของ B1) |
 | [SD] | หมายเหตุหัวหน้าของ[ร่าง Search](2026-12-01-mip-search-plan.md): การตรวจด้วย CPU ของ master agent บน first pass F, 2026-12-02 |
 | [brief] | brief ของ master agent วันที่ 2026-12-02 **ยังไม่มี record ใน repo** (Q2 จะบันทึก) |
+| [SE1] | `results/modules-1201/se1-detect.json` (SE1 อ่าน `tokprob` ของ F) |
+| [DK] | `results/modules-1201/dk-pathb-reach.json` เขียนโดย `scripts/pc/dk_pathb_reach.py` (reach ของ Path B ใน record; CPU, 2026-12-02) |
+| [RFC] | [RFC DKS v2.2](2026-12-02-dks-rfc.md) ของผู้พัฒนา คัดลอกตรงตัว |
+| [HF] | รายการไฟล์บน Hugging Face ของ `wikimedia/wikipedia` config `20231101.en` อ่านเมื่อ 2026-12-02: parquet 41 ไฟล์ 11,630,929,031 byte |
 
 ผลทุกตัวในหน้านี้คือ **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer** เว้นแต่บรรทัดนั้นบอกเป็นอย่างอื่น การรันของ Search อยู่บน RTX 5060 Ti
 ส่วน pilot ของ CRUXEval อยู่บน RTX 4070 SUPER [R] ไม่รวมตัวเลขข้าม build, engine หรือการ์ด
@@ -394,16 +476,17 @@ passage ที่ดึงมาแล้วผิดเอง และข้�
 ## งานถัดไป ตามลำดับ
 
 Agent ที่ไม่มีคำสั่งอื่นให้หยิบรายการแรกที่ไม่ติดอะไร **อยู่ในมือไม่เกินห้ารายการ** แต่ละรายการบอก reach หรือ gate ที่มันเปิด
-รายการ 1 และ 2 ใช้ CPU และทำคู่กันได้; รายการ 3 ถึง 5 ต้องได้คำตอบรับจากผู้พัฒนาและมีรายงานเก้าข้อ ทีละ engine
+รายการ 1 และ 2 ใช้ CPU และทำคู่กันได้ (รายการ 2 เมื่อผู้พัฒนากำหนด `max_ssd_gb` และดาวน์โหลด dump แล้ว); รายการ 3 ถึง 5 ต้องได้คำตอบรับจากผู้พัฒนาและมีรายงานเก้าข้อ ทีละ engine
 
 1. **Gate ก่อนการรันจริงครั้งต่อไป (Q1-Q4; CPU)** แก้ rule `kqa` จากคำบรรยายกรณีแบบทั่วไป เขียน test ก่อน (Q1); แก้ record (Q2);
    unit suite ทั้งหมด, preflight ของ PC โดยเปิด switch ใหม่ทีละตัวและทั้งหมดพร้อมกัน และ `gate1_parity.py` บน build
    `llama.cpp-mip2` (Q3); script ที่ถือ `engine.lock` ร่วมกัน (Q4) **Reach:** เป็น gate ของรายการ 3, 4 และ 5; Q1 อย่างเดียว
    ขยับคะแนนของ rule ได้ใน 13 จาก 14 คำตอบ (13 ข้อ) ที่ rule กับ reader ไม่ตรงกันบน F [R]
-2. **ปัญหาข้อ (1) ของ Search: detector บนความน่าจะเป็นที่เก็บไว้ (SE1; CPU ไม่ใช้ GPU)** `tokprob` ของ 480 คำตอบใน F (240 ข้อ
-   2 ชุด) **Reach:** 216 จาก 240 ข้อไม่มีคำตอบถูกเลยใน control (PopQA 136 จาก 160, SimpleQA 80 จาก 80) [R]; เป็นขอบบน
-   เพราะท้ายของคำตอบ stuck 328 จาก 412 เป็นบรรทัดซ้ำ ซึ่งเป็นพื้นที่ของ anti-loop [SD]; 54 ข้อที่มี alias ของ gold
-   ในคำตอบ stuck (40 + 14) [SD] คือที่ที่แยก loop แบบไม่รู้ออกจาก loop แบบ re-check
+2. **ปัญหาข้อ (3) ของ Search: การดึงข้อมูลแบบ software ล้วน บนคลังของ DK (SE4 = DK1; CPU ไม่ใช้ model)** ตาราง atom ที่แช่แข็งจาก
+   Wikipedia dump ภาษาอังกฤษแบบข้อความล้วน BM25 ระดับประโยคคู่กับการค้นด้วยชื่อบทความและ alias; alias ของ gold อยู่ใน atom top k
+   บนแถว Search 300 ข้อหรือไม่ **Reach:** เป็นเพดานของทุก arm ที่ใช้การดึงข้อมูล (DK2, B3, B4, SE6) บน 216 จาก 240 ข้อที่ไม่มีคำตอบถูก
+   ใน control [R] และ 60 ข้อที่ยังไม่ได้รัน [SR] **Blocked** โดย `max_ssd_gb` ของผู้พัฒนา (ถามแล้ว) และการดาวน์โหลด (11.6 GB [HF])
+   รายการนี้เข้าแทนที่ของ SE1 ซึ่ง **done 2026-12-02** ([SE1]; ผลอยู่ในแถวของ SE1)
 3. **First pass ของ `stack` บนแถว Search 300 ข้อ เปิด signal (SE2; GPU)** 240 ข้อของ F และ 60 ข้อที่ยังไม่ได้รัน x 2 seed
    **Reach:** บอกว่าใน 216 ข้อเหลือกี่ข้อเมื่อ anti-loop ทำงานแล้ว (ที่ว่างจริงของ Search) และเติมฝั่งคำตอบถูกของ SE1 ที่บางอยู่
    (คำตอบถูก 36 ใน 24 ข้อ, ฝั่ง tune 20 คำตอบ [R]; gate ของร่างต้องการ 30 ข้อต่อ class บน tune) คาดประมาณ 270 นาที
@@ -416,8 +499,8 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    มากกว่า (PY2) แล้วจึง first pass (PY3) **Reach ใน record:** 4 จาก 20 ข้อของ pilot มีคำตอบพลาด (ไม่มีคำตอบถูกทั้งสอง seed 2 ข้อ;
    stuck 5 คำตอบใน 4 ข้อ; 6 จาก 40 คำตอบไม่ถูก) [R]: น้อยเกินสำหรับ arm แบบจับคู่ จึงต้องมี bed ก่อน
 
-**ถัดจากนั้น เมื่อมีที่ว่างในมือ ตามลำดับนี้:** SE3 (fork test ของการใส่; ต้องมีจุดจาก SE1 และคำตอบของผู้พัฒนาเรื่อง step back);
-SE4 (การดึงข้อมูลแบบ software ล้วน; ต้องมีแหล่งข้อมูล); SE5 (การสกัด ด้วย passage แบบ oracle); TL4-TL5 (เปิด call, เชื่อผล;
+**ถัดจากนั้น เมื่อมีที่ว่างในมือ ตามลำดับนี้:** SE3 (fork test ของการใส่; ต้องมีจุดจาก SE1 และคำตอบของผู้พัฒนาเรื่อง step back ซึ่งตัดสินแล้ว);
+SE5 (การสกัด ด้วย passage แบบ oracle); DK2 (Path A หลัง DK1 และ SE3); TL4-TL5 (เปิด call, เชื่อผล;
 เรียงตามจำนวนจาก TL3); TL6 กับ SY2 พร้อมกัน (software เติมส่วนตายตัว; ทาง skeleton); PY4 (โปรแกรมของโจทย์เป็น fixed computation
 ของ software); baseline (รายการ B)
 
@@ -448,7 +531,7 @@ Syntax [MP] และชุด B1 [B1]; รายการ 3 (S14 parity) **done
 | SE1 | **ปัญหา (1): ตรวจจับจังหวะ** ใช้ CPU บน `tokprob` ที่เก็บไว้ของ F (ต่อ token มี p, entropy h และ top 64 ของ softmax บน logit ดิบ ก่อน temperature: `common/mip-channel.cpp` ใน `C:/AI/llama.cpp-mip2`; `cand` บันทึกเฉพาะ step ที่มี plan ถูกใช้ ใน control จึงว่างโดยการออกแบบ) | (a)-(f) **อ่านแล้ว 2026-12-02** (subagent, Opus; CPU; `results/modules-1201/se1-detect.json`, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer) กติกาและการวิเคราะห์ commit ก่อนอ่าน `tokprob` (2978818); อ่านฝั่ง check ครั้งเดียว ขอบเขต: พบชื่อแรกใน 114 จาก 145 (tune) และ 107 จาก 129 (check) คำตอบ PopQA ที่ติด, SimpleQA 66 จาก 71 และ 60 จาก 67; id ของ tokprob ตรงกับ token ที่เก็บไว้ทั้ง 392 จุด **PopQA ระดับคำตอบ** (ไม่ถูก เทียบ หยุดแล้วถูก ที่ token แรกของชื่อแรก) AUROC ฝั่ง tune: p 0.89, margin 0.84, h 0.89, มวลนอก top-64 0.90; threshold แบบ Youden อ่านบน check ครั้งเดียว: คำตอบที่ติดถูกทำเครื่องหมาย 92, 96, 86, 75 จาก 107 คำตอบ (45-55 จาก 61 ข้อ); ทำเครื่องหมายผิดบนคำตอบที่ถูก 2, 7, 1, 0 จาก 7 (6 ข้อ; คำตอบถูก 7 จาก 16 ฝั่ง check มีชื่อที่หาตำแหน่งได้, tune 14 จาก 20); precision 0.98, 0.93, 0.99, 1.00 เทียบ base rate 0.93 (lift 1.05, 1.00, 1.06, 1.07; tune 1.10-1.12) ระยะนำก่อนบรรทัดซ้ำบรรทัดแรก (check): มัธยฐานราว 640-670 token, ติดลบ 2 ต้นทุนของ step back (คำตัดสิน 2026-12-02) คำตอบที่ถูกทำเครื่องหมายแต่ชื่อแรกเป็น gold (check): 5 จาก 95, 10 จาก 104, 2 จาก 88, 0 จาก 76 **รูปที่ 2** (หยุดแล้วผิด ไม่วน) ที่จังหวะของ 1.3 (ค่าที่ commit ปรากฏครั้งแรก พบ 59 จาก 64): PopQA check ผิด 4 เทียบ ถูก 16 AUROC p 0.77, margin 0.64, h 0.81, out64 0.94; ที่ threshold ที่แช่ไว้ ทำเครื่องหมายคำตอบผิด 2-3 จาก 4 คำตอบถูก 4, 11, 1, 0 จาก 16 SimpleQA ไม่มีคำตอบถูกเลย (0 จาก 160) จึงไม่มี class ลบและไม่มี threshold ภายในชุด; เมื่อใช้ threshold ของ PopQA ย้อนหลัง ค่าที่หยุดแล้วผิดส่วนใหญ่มั่นใจ: ทำเครื่องหมาย 1-5 จาก 11 (tune) และ 1-4 จาก 7 (check) รูปหยุดผิดอย่างมั่นใจจึงแทบไม่ถูกเห็นด้วย feature เหล่านี้ **(d) ชื่อในคำตอบที่ติด** (PopQA 17/16 ข้อ และ SimpleQA 4/3 ข้อที่มีชื่อ gold รวม 40 จาก 54; class ผิดคือ span ตัวหนาอื่นทุกตัว 663 ชื่อบน tune): ยังไม่เห็นความต่างระหว่างชื่อถูกกับชื่อผิด (AUROC 0.46-0.58 tune, 0.45-0.55 check); ควบคู่กัน ชื่อแรกเป็น gold หรือไม่ บนทุกคำตอบ tune ที่มีชื่อ: AUROC 0.85-0.90 (ชื่อแรก gold 16 ตัว 11 ข้อ) อ่านได้ว่า: softmax ที่ชื่อแรกบอกได้ว่าคำตอบจะไม่จบ (รูปวน) แต่ไม่บอกว่าชื่อไหนผิด; class ลบยังบาง (14 tune, 7 check คำตอบ; 11 และ 6 ข้อ เทียบ 30 ต่อ class ใน draft) และ lift ถูกจำกัดราว 1.13 ที่ base rate 0.885 G4 / G5: ทิศทางคงอยู่บน check (p, h, out64; ไม่ใช่ margin); ยังตัดสินไม่ได้จนกว่า SE2 จะเติมฝั่งคำตอบถูก TriviaQA (G6) ยังไม่อ่าน | (a) **กติกาหาตำแหน่ง เขียนและ commit ก่อนอ่าน field ใดของ `tokprob`:** คำตอบที่มีค่าที่ตัดสินใจแล้ว ใช้ข้อ 1.3 ของร่าง; คำตอบที่ stuck (412 จาก 480 ไม่มี reply) ใช้ชื่อแรกที่การคิดเสนอเป็นคำตอบ หาจากข้อความอย่างเดียว และนับจำนวนคำตอบที่หาไม่พบ; (b) อ่าน p, margin ของ top-1 ลบ top-2 และ h ที่ token แรกของชื่อนั้น พร้อม signal อื่นของร่าง (2.2); (c) สี่ label ไม่รวมกัน: stuck, จบแล้วถูก, จบแล้วผิด, สอง seed ไม่ตรงกัน; (d) ใน 54 ข้อที่มี alias ของ gold ในคำตอบ stuck เทียบ p ของชื่อที่ถูกกับ p ของชื่อที่ผิด (loop แบบไม่รู้ เทียบ loop แบบ re-check); (e) threshold ตั้งบนฝั่ง tune ด้วยเหตุผลเชิงต้นทุนที่เขียนไว้ อ่านบน check ครั้งเดียว; (f) รายงาน **แยกสองรูป**: นำหน้ากี่ token ก่อนบรรทัดซ้ำแรก, ยิงผิดบนคำตอบถูก, coverage และ precision คู่กับ base rate ภายในแต่ละชุด Gate (G4-G5 ของร่าง): มี lift เหนือ base rate ภายในชุดบน tune และยังอยู่บน check; ไม่มี lift ก็เป็นผลในตัวมันเอง TriviaQA ที่ยังไม่ได้อ่านเป็นชุด transfer (G6) | 216 จาก 240 ข้อ ขอบบน [R]; รูปที่ 2: 28 คำตอบที่จบแบบผิดโดยไม่มี loop (SimpleQA 21, PopQA 7) [R] |
 | SE2 | First pass ของ `stack` บนแถว Search 300 ข้อ (240 + 60 ที่ยังไม่ได้รัน), signal `tokprob,cand` k 64, 2 seed, เป็น chunk | open; ต้องได้คำตอบรับจากผู้พัฒนา | รายงานเก้าข้อก่อน (พร้อมทุก flag ของ `stack`) หลัง Q1-Q4 จังหวะของมันรายงานแยกจากของ control ไม่รวมกัน; จังหวะที่อยู่หลัง act แรกของ MIP ในคำตอบนั้นต้องทำเครื่องหมายไว้ รายงาน token เทียบ F พร้อมสาเหตุ | สิ่งที่เหลือจาก 216 ข้อหลัง anti-loop; ฝั่งคำตอบถูกของ SE1 (ตอนนี้ 36 คำตอบ 24 ข้อ [R]) |
 | SE3 | **ปัญหา (2): ใส่ให้เนียน** fork test ที่จุดของ detector ไม่ต้องมี corpus: token เปิดของ call อย่างเดียว ด้วย bias เทียบกับ force, software เติมส่วนตายตัว model เขียน query | blocked โดย SE1 (จุด) และคำตอบของผู้พัฒนาเรื่อง step back (ข้างล่าง) | arm: bias, force, ไม่ทำอะไร จาก prefix และ seed ที่เก็บไว้เดียวกัน อ่านทั้งสองทางตามที่ m1 เตือน [M1]: การเปิดที่รอ gate เปิดได้ 0 จาก 9 และ block ที่ model เปิดเองจบเป็นคำตอบ stuck (แพ้ 4 และ 5 คู่) สิ่งที่วัด: call เปิด; query ถูกรูปและเอ่ยถึงประธานของคำถาม (software ตรวจกับถ้อยคำของคำถามเอง); คำตอบไม่ loop หลังจากนั้น; token เทียบคำตอบที่ไม่ fork Gate: เปิดได้เกิน noise เทียบกับไม่ทำอะไร และคำตอบ stuck ไม่มากกว่าไม่ทำอะไร | จังหวะที่ SE1 ชี้ |
-| SE4 | **ปัญหา (3): ข้อมูลที่ดึงมาถูกไหม** วัดการดึงข้อมูลแบบ software ล้วน ไม่มี model: มี alias ของ gold ใน passage top k สำหรับข้อที่ control พลาดหรือไม่ | blocked โดยแหล่งข้อมูล (ผู้พัฒนา, ข้างล่าง) | library ของ BM25 (คำตัดสินข้อ 6) บนแหล่งที่ตายตัว; การตรวจที่ software ทำได้: passage เอ่ยถึงประธานของคำถาม, passage หลายอันตรงกัน, แหล่งตายตัวและมีวันที่ เมื่อไม่ผ่าน tool ตอบว่า "not found"; ไม่เดาอะไร Gate: gold ใน top k รายงานต่อชุดและ family; **คำตอบผิดหนึ่งข้อที่เกิดจาก passage ผิดหยุดกลไก** passage ปรากฏใน `results/` เป็น id และ offset เท่านั้น | 216 ข้อ [R] แล้วจึงส่วนที่เหลือจาก SE2 |
+| SE4 | **ปัญหา (3): ข้อมูลที่ดึงมาถูกไหม** วัดการดึงข้อมูลแบบ software ล้วน ไม่มี model: มี alias ของ gold ใน passage top k สำหรับข้อที่ control พลาดหรือไม่ | blocked โดย `max_ssd_gb` (ผู้พัฒนา, ข้างล่าง) และการดาวน์โหลด; ทำให้เป็นรูปธรรมเป็น **DK1** (หัวข้อ DK) | library ของ BM25 (คำตัดสินข้อ 6) บนแหล่งที่ตายตัว; การตรวจที่ software ทำได้: passage เอ่ยถึงประธานของคำถาม, passage หลายอันตรงกัน, แหล่งตายตัวและมีวันที่ เมื่อไม่ผ่าน tool ตอบว่า "not found"; ไม่เดาอะไร Gate: gold ใน top k รายงานต่อชุดและ family; **คำตอบผิดหนึ่งข้อที่เกิดจาก passage ผิดหยุดกลไก** passage ปรากฏใน `results/` เป็น id และ offset เท่านั้น | 216 ข้อ [R] แล้วจึงส่วนที่เหลือจาก SE2 |
 | SE5 | **ปัญหา (4): สกัดเฉพาะส่วนที่ต้องใช้** fork test ด้วย passage แบบ oracle (passage ที่รู้ว่ามี gold) สามรูปแบบ: ทั้ง passage; ประโยคที่เอ่ยถึงประธานและความสัมพันธ์; บรรทัดข้อเท็จจริงเดียว ไม่มี model อื่นมาสรุป | blocked โดย SE3 และ SE4 | จับคู่ทั้งบน PopQA และ SimpleQA: แหล่งที่มีรูปเป็น triple เข้ากับ PopQA ดีเกินไป Gate: คำตอบถูกต่อรูปแบบแยกตาม class (class ที่เสนอ: guided by software, ป้ายย่อย "retrieved"), ถูกเป็นผิด 0, token เทียบตัวอ้างอิงในทุกขั้นพร้อมสาเหตุ | call ที่ SE3 เปิด |
 | SE6 | การรันจริงแบบจับคู่: detector, การใส่, การดึงข้อมูล และการสกัด เป็น arm เดียวเทียบตัวอ้างอิง (control หรือ `stack` ถ้า SE2 เหลือที่ว่างเฉพาะตรงนั้น) | blocked โดย SE1, SE3-SE5 | pass rule และ stop rule; นับสามกรณีแยกกัน (คำตอบผิดที่ไม่ลังเล, passage ผิด, ข้อเท็จจริงที่ไม่มี exact check); audit ของ touch ต่อการดึงแต่ละครั้ง (passage มี gold; มีค่าที่แข่งกัน); แล้วจึง final half และชุดใหม่ | ตาม SE2 |
 | SE7 | `watch` ของคำ hedge (p ดิบของ id คำ re-check และ hedge ที่ต้นบรรทัด); ตอนนี้ top 64 ใช้แทน | open, เล็ก | switch ใน tir4b อยู่ใน preflight ของ Q3; ทำเฉพาะเมื่อ SE1 แสดงว่า top 64 ไม่ครอบ id เหล่านั้น | จังหวะแบบ turn ของ SE1 |
@@ -459,6 +542,66 @@ Syntax [MP] และชุด B1 [B1]; รายการ 3 (S14 parity) **done
 ขาออก: bias หรือ force บน token เปิดของ call และการต่อจากข้อความที่ตัด ส่วนที่ขึ้นกับ model: รูปแบบ tool และจุดทำงานของ
 detector แต่ละอย่างอ่านจากข้อมูลของ model เองและการรัน tune ของมันเอง เมื่อไม่มี `tokprob`: MIP ไม่เปิด call เลย;
 บรรทัดบอก tool ยังอยู่ model จึงเรียกเองได้
+
+<a id="dk-th"></a>
+## DK. Dynamic Knowledge System (อยู่ใต้ MIP-Search)
+
+RFC "Dynamic Knowledge System (DKS) v2.2" ของผู้พัฒนา เพิ่มเข้าขอบเขตเมื่อ 2026-12-02 [brief] และเก็บไว้ตรงตัวที่
+[RFC ของ DKS](2026-12-02-dks-rfc.md) [RFC] **DK ไม่ใช่ module ใหม่ แต่อยู่ใต้ MIP-Search** Path A ของ Phase 0 คือ SE3 + SE4 + SE5
+ที่มีคลังข้อมูลอยู่ข้างหลัง สิ่งที่ DK เพิ่มคือคลังนั้น และทำให้ SE4 เป็นรูปธรรม ถ้า RFC กับหัวข้อนี้ต่างกัน ให้ยึดหัวข้อนี้
+(ข้อแก้อยู่ใต้ตาราง)
+
+| # | รายการ | สถานะ | สิ่งที่ต้องทำต่อและ gate | Reach |
+|---|---|---|---|---|
+| DK1 | **SE4 ในรูปที่จับต้องได้: คลังและเพดานของการดึงข้อมูล** ตาราง atom แบบอ่านอย่างเดียวที่แช่แข็ง สร้างจาก Wikipedia dump ภาษาอังกฤษแบบข้อความล้วน (Hugging Face `wikimedia/wikipedia` config `20231101.en`: parquet 41 ไฟล์ 11.6 GB [HF]); ไม่ใช้ Wikidata และไม่ใช้ triple ตามที่ RFC เขียนเอง (แหล่งที่เป็นรูป triple เข้ากับคำถามของ PopQA ดีเกินไป, SE5) atom หนึ่งตัวคือประโยคหนึ่งที่คัดลอกจากบทความและเอ่ยถึงประธานของบทความ (deterministic, extractive, ไม่มี model อื่น, SE5) พร้อม id และชื่อบทความ วันที่ของ dump และช่วงตัวอักษรของประโยค การดึง: BM25 ระดับประโยคจาก library ที่มีอยู่แล้ว (คำตัดสินข้อ 6) คู่กับการค้นแบบตรงตัวด้วยชื่อบทความและ alias | **blocked** โดย `max_ssd_gb` ของผู้พัฒนา (ถามแล้ว; รอผู้พัฒนาข้อ 1) และการดาวน์โหลด | CPU ไม่ใช้ model สิ่งที่แช่และ commit **ก่อนเทียบกับ gold ใดๆ**: กติกาของตัวสกัด ค่า k, library ของ BM25 และค่าตั้งของมัน, query ที่สร้างจากถ้อยคำของคำถามเอง วัด: alias ของ gold อยู่ใน atom top k หรือไม่ บนแถว Search 300 ข้อ [SR] ซึ่งเป็นเพดานของการดึงสำหรับทุก arm ของ DKS รายงานแยกต่อชุด ต่อฝั่งของการแบ่ง (arm half และ final; tune และ check) และบน 216 ข้อที่ไม่มีคำตอบถูกใน control; atom ใน `results/` เป็น id และ offset เท่านั้น เพดานเป็นตัวเลข ไม่ใช่การผ่าน; stop ของ SE4 ยังใช้ต่อปลายทาง (คำตอบผิดหนึ่งข้อที่เกิดจาก atom ผิดหยุดกลไก) | เพดานของ DK2, B3, B4 และ SE6: 216 จาก 240 ข้อ [R] และ 60 ข้อที่ยังไม่ได้รัน [SR] |
+| DK2 | **Path A ทางหลักของ RFC: SE3 + SE5 ที่จุดที่ SE1 หาได้** พร้อม step back ของ 2026-12-02 (ถอยไปก่อนชื่อที่เดา); MIP เปิด call (เฉพาะ token เปิด ไม่มีประโยค) model เขียน query แล้ว atom จาก DK1 กลับมา **เป็นคำตอบของ tool แบบธรรมดา** | blocked โดย DK1 และ SE3 | ตัวสั่ง: oracle fork ก่อน (Phase 0 ของ RFC: จังหวะใน F ที่ control ลังเลหรือผิด ภายใต้ hash split เดียวกับที่ F ใช้) แล้วจึงใช้เครื่องหมายของ SE1 จับคู่กับตัวอ้างอิงบนการ์ด แถว และ seed เดียวกัน; pass rule และ stop rule; class guided by software ป้ายย่อย "retrieved" (เสนอ, advisor ตัดสิน); นับทุก step back พร้อมสัดส่วนที่ชื่อนั้นเป็น gold (คำตัดสิน 2026-12-02); **ตัวอย่างคำตอบถูกที่ SE1 ทำเครื่องหมาย** (ต้องมี SE2) เพราะตัวสั่งแบบ oracle ไม่แตะคำตอบถูกเลย แต่ของ SE1 แตะได้ (หยุดแล้วถูกถูกทำเครื่องหมาย 0-7 จาก 7 บน check [SE1]); token และ context token ต่อ turn เทียบตัวอ้างอิง พร้อมสาเหตุ | ข้อของ Search ที่ไม่มีคำตอบถูกใน control: **216 จาก 240** (PopQA 136, SimpleQA 80) เป็นขอบบน [R] ถูกจำกัดด้วยเพดานของ DK1 |
+
+**Path B** (ก่อน decode, slot ชั่วคราวหลัง user turn ล่าสุด) และ **baseline แบบ small chunk ที่แข็งแรง** เป็น comparison arm:
+อยู่ในหัวข้อ B คือ B3 และ B4 ถ้าตัวใดผ่าน ต้องรายงานผู้พัฒนาก่อนนำไปใช้
+
+**ข้อแก้ต่อ RFC ที่ใช้ในหน้านี้:**
+
+- **`trust_gate` ของ atom ใน RFC คือการตรวจที่มา** (แหล่ง วันที่ ช่วงตัวอักษร) ไม่ใช่ trust gate ของ MIP ข้อเท็จจริงที่ดึงมาเป็น
+  หลักฐาน ไม่ใช่ exact check: ไม่อนุญาตให้ software ปิดการคิดหรือเขียนคำตอบ และไม่เรียกว่า verified (คำตัดสินข้อ 8)
+- **Gate เป็นของ repo นี้** คือ pass rule และ stop rule (นำอย่างน้อย 2, one-sided sign test p < 0.05 ทั้ง rule และ reader;
+  หยุดเมื่อคำตอบถูกกลายเป็นผิดมากกว่าที่แก้ได้) ไม่ใช่ "right→wrong = 0" ของ RFC
+- **ค่าคงที่ใน RFC เป็นค่าที่เสนอ** ไม่ใช่ค่าที่วัด: `max_inject_tokens` 256, K <= 3 shard, TTL (1-24 ชั่วโมง, 7-30 วัน), grace
+  7 วัน, FPR ของ Bloom filter ราว 1 %, ≤ 1 % และ ≥ 90 % ของ Phase 1, ≥ 60 % ของ Phase 2, 0.5 KB ต่อ atom, 20 ล้าน atom ใน 10 GB,
+  vector 256 มิติ INT8, metadata 24 byte ต่อ atom ทุกค่าต้องแช่ไว้ก่อนอ่านข้อมูล และมีที่มาอยู่ข้างค่า (คณิตศาสตร์ สัญกรณ์
+  หรือเหตุผลเชิงต้นทุน) ก่อนเข้าโค้ด
+- **"Path A ไม่แตะคำตอบที่ถูก" จริงเฉพาะเมื่อตัวสั่งเป็น oracle** เมื่อใช้เครื่องหมายของ SE1 ก็แตะได้ DK2 จึงมีตัวอย่างคำตอบถูก
+  ที่ SE1 ทำเครื่องหมาย
+- **กติกาเรื่องเสียง:** RFC ส่ง atom กลับ "ในเสียงของโมเดล" แต่คำตอบของ tool คือ turn ของ tool ไม่ใช่การแทรกแซง และคงเป็นข้อความ
+  ธรรมดา (`AGENTS.md`, คำตัดสินข้อ 11) เฉพาะข้อความที่ MIP ใส่เองโดยไม่มีใครเรียกเท่านั้นที่ต้องอ่านเหมือน model เขียนเอง
+- **Embedding** (centroid ของ shard, routing vector, gate ด้วย cosine, semantic fallback ของ Stage 2) ต้องใช้ embedding model
+  ที่ RFC ไม่ได้ระบุ: เป็นรายการออกแบบที่เปิดอยู่ (advisor ตัดสิน ข้างล่าง) Phase 0 ไม่ต้องใช้
+- **รูปแบบไฟล์ `.dks` ที่เขียนเอง:** ใช้ library ที่มีอยู่แทน (คำตัดสินข้อ 6): parquet ของ dump ตามที่อ่านได้ และ index ของ library BM25
+- **การ refresh อัตโนมัติของ V2 ต้องมีแหล่งเว็บสด:** เป็นการตัดสินของผู้พัฒนาเมื่อถึง Phase 2 (เว็บสดอยู่ใน "ยังไม่ทำตอนนี้")
+- **เหตุผลเรื่อง KV ของ Path B** ("re-prefill เฉพาะ `reply_N`") ยังไม่ได้แสดงสำหรับ model นี้: แหล่งอ้างอิงของ RFC เองบอกว่า
+  Qwen3.5-4B ใช้ linear attention (Gated DeltaNet) ในเกือบทุก layer และมี softmax attention เต็มทุก layer ที่สี่ B3 จึงวัด
+  เวลาถึง token แรกและการ re-prefill แทนการสมมติ
+
+**ยังไม่ทำตอนนี้** (เงื่อนไขของ RFC เอง: ทำต่อเฉพาะเมื่อผ่าน Phase 0): LSM tree, domain shard, ชั้น TTL, utility eviction และ
+Phase 1-3 (อยู่ใน "ยังไม่ทำตอนนี้")
+
+**แหล่งอ้างอิง** (อ่านเมื่อ 2026-12-02 สำหรับหัวข้อนี้; หนึ่งบรรทัดต่อรายการ จากหน้าที่ดึงมาจริง):
+
+- arXiv 2607.07388, *TF-Engram: A Train-Free Engram with SSD-Backed Memory for Large Language Models* (Ma, Huang, Jiang, Shao):
+  หน่วยความจำเชิงความหมายระดับ phrase ที่สร้างล่วงหน้าจากคลังภายนอก เก็บข้าม GPU, DRAM และ SSD พร้อม prefetch แบบทำนาย; รายงานผล
+  บน Qwen3-0.6B RFC อ้างเฉพาะแนวคิดคลังระดับ phrase และลำดับชั้น RAM-SSD
+- arXiv 2610.08630, *Towards In-Parameter Memory Augmentation for Large Language Models* (Huang et al.): survey ของหน่วยความจำ
+  ที่ใส่ไว้ใน parameter ของ model ตอน inference (adapter และอื่นๆ) แทน in-context learning ใช้เป็นภาพรวมเท่านั้น: หน่วยความจำ
+  ใน parameter ต้องมีส่วนที่ train ต่อ model ซึ่งฐานของ MIP ไม่สมมติ ("ทุก model และต่อเข้าง่าย"; LoRA เป็นตัวเลือกของ profile)
+- `codespaceDrifter/qwen3.5_interp`, `qwen_architecture.md`, "Qwen3.5-4B architecture — what's different from a vanilla
+  transformer": decoder 32 layer, hidden size 2560, เกือบทุก layer เป็น linear attention แบบ Gated DeltaNet, full attention ทุก layer ที่สี่
+- APXML, "Qwen3.5-4B Size, VRAM & Hardware Requirements": 4B parameter, context 262K, ประมาณราว 5.36 GB ที่ INT4 สำหรับ context 8K
+  และผู้ใช้หนึ่งคน เป็นหน้าของบุคคลที่สาม ไม่ใช่การวัดของ build นี้
+
+จุดของ engine: DK1 ไม่มี (CPU, offline) DK2: แบบเดียวกับ SE3 (tokenizer และ chat template สำหรับรูปแบบ tool และเครื่องหมาย
+การคิด, logit ก่อน sampler สำหรับเครื่องหมายของ SE1, bias หรือ force บน token เปิดของ call, การต่อจากข้อความที่ตัด) B3: chat template
+(ตำแหน่งที่ user turn สุดท้ายจบ) และการต่อข้อความ; ไม่มี hook ใหม่ ส่วนที่ขึ้นกับ model: รูปแบบ tool และเครื่องหมายการคิด อ่านจาก
+template; ตัวคลังไม่ขึ้นกับ model ใด เมื่อไม่มี `tokprob`: ไม่มีเครื่องหมายของ SE1 Path A จึงรันได้แค่แบบ oracle fork หรือ
+model เรียก tool เอง; คลังไม่เปลี่ยน
 
 ## TL. MIP-Tools / MCP Adapter
 
@@ -526,6 +669,8 @@ P4 โปรแกรมที่รันได้แต่ให้ค่า�
 |---|---|---|---|---|
 | B1 | Loop แบบ Python tool-integrated reasoning บน model ที่ไม่ได้ train (protocol แบบ untrained ของ SimpleTIR; prompt ของมันเป็น hint จึงเป็น arm ประโยคจากภายนอกที่ติดป้าย) คู่กับ PY6 | open; spec อยู่ใน[ร่าง baseline](2026-12-01-baselines-draft.md) หัวข้อ 3 | หลัง PY3; โค้ดของ model ใน `--box` | การเปรียบเทียบภายนอกสำหรับ PY |
 | B2 | การดึงข้อมูลภายในการให้เหตุผล (แบบ Search-o1) คู่กับ SE6; การปรับความเชื่อใน tool (แบบ ATTC) คู่กับ TL5; grammar ทั้ง output และ lazy grammar ของ llama.cpp คู่กับ SY5 | open; ยังไม่ได้เปิดอ่าน paper เหล่านี้เต็มฉบับ | กติกาแต่ละตัวเขียนจาก paper ที่เปิดอ่านจริง ค่าคงที่พร้อมที่มา และ preflight ก่อนการรันใด | การเปรียบเทียบภายนอกสำหรับ SE, TL, SY |
+| B3 | **Path B ของ DKS** [RFC]: ใส่ atom จาก DK1 ก่อน decode ใน slot ชั่วคราวหลัง user turn ล่าสุด ไม่เกิน `max_inject_tokens` (เสนอ 256 ต้องระบุที่มา) แล้วลบหลังจบ turn; การค้นด้วย key ใน Stage 1 ของ RFC พร้อม gate แบบ fail-closed ข้อความที่ MIP ใส่เข้า prompt เองโดยไม่มีใครเรียกไม่ใช่คำตอบของ tool (คำตัดสินข้อ 11) จึงเป็น **comparison arm ที่ติดป้าย** | blocked โดย DK1 | จับคู่กับ control บนการ์ด แถว และ seed เดียวกัน; pass rule และ stop rule; นับถูกเป็นผิดและผิดเป็นถูกแยกกัน; วัดเวลาถึง token แรกและการ re-prefill (เกือบทุก layer ของ 4B เป็น linear attention จึงไม่สมมติเหตุผลเรื่อง KV ของ RFC) และ context token ต่อ turn **ถ้าผ่าน ต้องรายงานผู้พัฒนาก่อนนำไปใช้** | คำตอบผิดที่จบเองซึ่ง threshold ที่แช่ไว้ของ SE1 ไม่ทำเครื่องหมาย [DK]: PopQA **3-4 จาก 6 ข้อ** ตาม feature, **3** ข้อที่ไม่มี feature ใดในสี่ตัวทำเครื่องหมาย (7 คำตอบ); SimpleQA **11-17 จาก 19** ตาม feature, **11** ที่ไม่มีตัวใดทำเครื่องหมาย (21 คำตอบ); ไม่รวมกัน วิธี: อ่านเครื่องหมายที่ตำแหน่งแรกที่ค่าที่ commit ปรากฏในการคิด (หาตำแหน่งได้เพราะรู้ผลแล้ว); 5 คำตอบที่หาตำแหน่งไม่ได้ (PopQA 2, SimpleQA 3) นับเป็นไม่ถูกทำเครื่องหมาย; SimpleQA ใช้ threshold ของ PopQA ย้อนหลัง (ไม่มีคำตอบถูกให้ tune); ข้อหนึ่งนับเมื่อมีคำตอบผิดที่จบเองของข้อนั้นอย่างน้อยหนึ่งคำตอบไม่ถูกทำเครื่องหมาย; เป็นของ control เท่านั้น SE2 จะเปลี่ยนตัวเลขนี้ |
+| B4 | **Baseline แบบ small chunk ที่แข็งแรง** [RFC]: ประโยค extractive ชุดเดียวกับ DK1 ใส่เป็น small chunk แบบมาตรฐาน เพื่อไม่ให้ผลที่ได้มาจากความสั้นของข้อความ | blocked โดย DK1 | คู่กับ B3 และ DK2 การจับคู่และกติกาเดียวกัน; ถ้าผ่านต้องรายงานผู้พัฒนาก่อนนำไปใช้ | เหมือน B3 และ DK2 |
 
 DEER และ NoWait (ออกเร็ว, คำ re-check) เทียบกับ anti-loop และยังอยู่ใน backlog ของแผนคณิตศาสตร์
 
@@ -538,11 +683,17 @@ DEER และ NoWait (ออกเร็ว, คำ re-check) เทียบ�
   ความน่าจะเป็นของ token และ reader ที่เกี่ยวข้องลองบนข้อความที่ไม่ใช่ของ 4B
 - **เว็บสดเป็นแหล่งข้อมูล, tool ที่เขียนข้อมูล, MCP server จริง, tau-bench และ ToolBench:** หลังผลแบบ local อ่านอย่างเดียว
 - **กลไกที่สร้างใน engine:** ยังเป็นขั้นวิจัย; ผลทุกตัวในหน้านี้มาจาก `tir4b` ซึ่งเป็นตัวอ้างอิงนอก engine
+- **DKS หลัง Phase 0** [RFC]: LSM tree ที่มีเพดานพื้นที่ (ตาราง delta ใน RAM พร้อม MVCC, ชั้นข้อมูลอายุสั้น, shard ที่รวมแล้ว),
+  domain shard ที่แยกและรวมเอง (Bloom filter, trie, routing vector), ชั้น TTL V0 / V1 / V2 และการ refresh ผ่าน Search,
+  utility eviction (tokprob delta, counterfactual drop probe, grace period, retention score) และ Phase 1-3 เหตุผลของ RFC เอง:
+  ทำต่อเฉพาะเมื่อผ่าน Phase 0
 
 ## รอผู้พัฒนา
 
-1. **แหล่งข้อมูลสำหรับการดึง** (SE4): Wikipedia dump (สำเนาบน Hugging Face ลงวันที่มกราคม 2024 ตาม card ใช้ได้กับ PopQA,
-   SimpleQA และ TriviaQA; dump ปัจจุบันขนาดหลายสิบ GB สำหรับ FreshQA) หรือแหล่งอื่น ข้อนี้ติด SE4 จึงติด SE5 และ SE6 ด้วย
+1. **`max_ssd_gb`** (DK1 = SE4; ถามแล้ว): พื้นที่ดิสก์ที่คลังใช้ได้ แหล่งข้อมูลคือ Wikipedia dump แบบข้อความล้วนที่แช่แข็งตาม RFC
+   [RFC] บน Hugging Face คือ dump วันที่ 2023-11-01 (config `20231101.en`; บรรทัดนี้เดิมบอกวันที่บน card ว่ามกราคม 2024): parquet
+   41 ไฟล์ 11.6 GB [HF] ยังไม่รวมตาราง atom และ index พื้นที่ว่างเมื่อ 2026-12-02: D: ราว 32 GB, C: ราว 36 GB ใช้ได้กับ PopQA,
+   SimpleQA และ TriviaQA; FreshQA ต้องใช้ dump ปัจจุบัน (SE8) ข้อนี้ติด DK1 จึงติด SE5, DK2, B3, B4 และ SE6 ด้วย
 2. **ตัดสินแล้ว 2026-12-02: step back** เปิดการค้นตรงไหนใน Search (SE3): ผู้พัฒนา "ถอยไปน่าจะดีกว่าเพราะถ้าต่อจากการเดาจะมีโอกาส loop
    และ decode ส่วนนั้นมัน dirty ไปแล้ว" MIP จึงถอยไปก่อนชื่อที่เดาแล้วเปิดการค้นตรงนั้น เป็นคำตัดสินใหม่ข้างกติกา step back เดิม (ที่ต้องมี exact check):
    ในกรณีนี้สัญญาณการเดาของ detector อนุญาตให้ถอยได้ แต่ไม่อนุญาตให้ปิดการคิดหรือเขียนคำตอบ นับทุกครั้งที่ถอย และรายงานสัดส่วนที่ชื่อที่ถอยออกนั้น
@@ -552,4 +703,5 @@ DEER และ NoWait (ออกเร็ว, คำ re-check) เทียบ�
 **เปิดอยู่ เป็นการตัดสินของ advisor** (การตัดสินเชิงวิจัย; ไม่ใช่คำถามถึงผู้พัฒนา): class ของคำตอบที่ค่ามาจาก passage ที่ดึงมา
 (เสนอ: guided by software ป้ายย่อย "retrieved"); กติกาหาตำแหน่งของ SE1 (a); grammar engine (SY3) และการเปลี่ยน patch
 ของทาง (b) คุ้มกับ parity gate รอบที่สองหรือไม่; re-check hold-down เป็น comparison arm หรือไม่ใช้; การตรวจของ adapter
-ย้ายมาที่นี่ หรือ cherry-pick สาม commit จาก Strata-xeno; ลำดับของ TL4-TL7 หลัง TL3
+ย้ายมาที่นี่ หรือ cherry-pick สาม commit จาก Strata-xeno; ลำดับของ TL4-TL7 หลัง TL3; embedding model สำหรับส่วนที่ใช้
+embedding ของ DK (centroid ของ shard, routing vector, gate ด้วย cosine) ซึ่ง RFC ไม่ได้ระบุ (Phase 0 ไม่ต้องใช้)
