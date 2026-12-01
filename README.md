@@ -23,6 +23,8 @@ right answers ([Staying out of the way](#staying-out-of-the-way) · [Accuracy au
 
 **From a research bottleneck to an engineering problem.** Most research, nearly all of it, depends heavily on how complete its idea is. MIP turns that dependence, the bottleneck, into an engineering problem that can be built on step by step with no new idea at all, because the LLM can be treated at once as one system inside an architecture: a problem that used to wait for a new discovery in ML (the research bottleneck) becomes an engineering task that keeps improving. Each failure software can fix (a computation, a loop, a grammar, a tool call, a missing fact, a program to run) is a module on the same token channel, built, measured and adopted by the same gates.
 
+**The LLM as one component on a bus.** Most LLM research treats the model as one monolith: a new weakness waits for a new training idea, a new loss function or a bigger model. With the token channel, the arbiter (the decide layer), the trust gate and the rule of voice in place as a central bus, the protocol, the LLM becomes one component of the architecture, its reasoning unit; the other abilities (Math, Antiloop, Syntax, Tools / MCP, Search, Sandbox) become software modules that are plugged in, tested, debugged and upgraded one by one, with no wait for a breakthrough in training and no change to the model.
+
 ## At a glance
 
 | Capability / Benchmark | Key Result | Impact & Guarantee | Section |
@@ -449,6 +451,8 @@ python -m unittest discover -s tools -p "test_*.py" -t .     # some skip without
 **MIP คือ protocol ตามชื่อ: Model Integrated Protocol** ใครก็สามารถแทรกแซง token stream ของ model ผ่าน protocol ของ MIP เพื่อแก้ปัญหาที่ software แก้ได้ ไม่ว่าจะเป็นการคำนวณ loop ไวยากรณ์ การเรียก tool ข้อเท็จจริงที่ model ไม่รู้ หรือโปรแกรมที่ต้องรัน เป้าหมายคือ **MIP Hub** ที่เสร็จสมบูรณ์: module ต่าง ๆ (MIP-Math, MIP-Antiloop, MIP-Syntax, MIP-Tools / MCP Adapter, MIP-Search, MIP-Sandbox) รวมถึง module ของใครก็ได้ เสียบเข้า engine ใดก็ได้ผ่าน token channel เดียวกัน ([module ของ MIP](docs/plans/2026-11-25-math-master-plan.md#module-ของ-mip-ตามที่ผู้พัฒนากำหนด-2026-12-01))
 
 **จากคอขวดของงานวิจัย สู่โจทย์ engineering** (ผู้พัฒนา, 2026-12-01): "งานวิจัยส่วนมากหรือแทบทั้งหมดพึ่งพาความสมบูรณ์ของแนวคิดสูงมาก แต่ของเราเปลี่ยนการพึ่งพาที่เป็นคอขวดนั้นกลายเป็นปัญหาด้าน Engineering ที่สามารถพัฒนาต่อยอดได้เรื่อยๆแบบไม่ต้องมีแนวคิดใหม่เลยเพราะเราสามารถมอง LLM เป็นระบบหนึ่งใน Architecture ได้ทันที (เปลี่ยนปัญหาที่เคยต้องรอ "การค้นพบทาง ML ใหม่ (Research Bottleneck)" → ให้กลายเป็น "โจทย์ Engineering ที่พัฒนาต่อยอดได้เรื่อย ๆ")" ทุกจุดที่ software แก้ได้ (การคำนวณ loop ไวยากรณ์ การเรียก tool ข้อเท็จจริงที่ขาด โปรแกรมที่ต้องรัน) จึงเป็น module บน token channel เดียวกัน สร้าง วัด และรับเข้าด้วย gate ชุดเดียวกัน
+
+**LLM เป็นคอมโพเนนต์หนึ่งบนบัส** (ผู้พัฒนา, 2026-12-01): งานวิจัย LLM ส่วนใหญ่มองโมเดลเป็นก้อนดำก้อนเดียว (monolith) พอเจอจุดอ่อนใหม่ก็ต้องรอไอเดียเทรนใหม่ loss function ใหม่ หรือรอโมเดลใหญ่ขึ้น แต่พอ MIP วาง token channel + arbiter + trust gate + rule of voice เป็น "บัสกลาง (bus / protocol)" เสร็จแล้ว LLM ถูกลดรูปลงมาเป็น 1 คอมโพเนนต์ใน architecture (ทำหน้าที่เป็น reasoning unit อย่างเดียว) ส่วนความสามารถอื่น ๆ (Math, Antiloop, Syntax, Tools/MCP, Search, Sandbox) กลายเป็น software module ที่เสียบเพิ่ม เทสต์ ดีบัก และอัปเกรดแยกกันได้เรื่อย ๆ โดยไม่ต้องรอปาฏิหาริย์ฝั่ง training และไม่ต้องเปลี่ยนตัวโมเดลเลย
 
 ### สรุปสั้น ๆ
 
