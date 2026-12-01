@@ -73,6 +73,8 @@ Status words: **done**, **partly** (what is missing is named), **open** (not sta
 
 ## MIP's modules, as the developer defined them (2026-12-01)
 
+**Moved 2026-12-02 (developer: a master plan of its own for the modules that are not finished):** the open work of MIP-Search, MIP-Tools / MCP Adapter, MIP-Syntax and the Python mini-sandbox now lives in the [modules master plan](2026-12-02-modules-master-plan.md), with its own "Next up". This page keeps MIP-Math and MIP-Antiloop (parked 2026-12-01). What moved, nothing dropped: the five items "In hand from 2026-12-01" below (1 harness: partly, the scorers done, the preflight and the tool dispatcher open; 2 CPU stages: done; 3 S14 parity on the PC build: done, identical 4 of 4; 4 first passes: partly, Search on 240 of 300 questions and the CRUXEval-O pilot done, Tools not run; 5 mechanisms after the first passes: open, it is that page), and the backlog items on hesitation detection, on tools and MCP, and the part of the baselines item that concerns those modules (the Python TIR loop; DEER and NoWait stay here). The table and the paragraphs below are kept as written on 2026-12-01; the current status of the four modules is on that page.
+
 The developer's words, quoted; each module shares the token channel, the trust gate and the decide layer. Status as of 2026-12-01.
 
 | Module | The problem it fixes (the developer) | Status |
@@ -98,6 +100,8 @@ session for every ready module; other models after the whole scope.
 An agent with no other instruction takes the first item in hand that is not blocked. **In hand: at most five** (`AGENTS.md`,
 "Evidence before mechanisms"); each names the wrong answers on record it can reach (T13) or the gate it clears. Everything else
 that is open is the backlog: the rows below, by section.
+
+**Moved 2026-12-02:** the five items below are now tracked in the [modules master plan](2026-12-02-modules-master-plan.md) ("Next up" and "Moved here from the math plan"); the list below is kept as its record of 2026-12-01 and is no longer the list in hand.
 
 **In hand from 2026-12-01: the parallel modules** (mathematics closed for now, ruled 2026-12-01; the mathematics items below are
 parked, kept for when that phase resumes). At most five:
@@ -657,6 +661,8 @@ run time), beyond today's tests.
 
 ## module ของ MIP ตามที่ผู้พัฒนากำหนด (2026-12-01)
 
+**ย้ายเมื่อ 2026-12-02 (ผู้พัฒนา: แผนแม่บทแยกสำหรับ module ที่ยังไม่เสร็จ):** งานที่เปิดอยู่ของ MIP-Search, MIP-Tools / MCP Adapter, MIP-Syntax และ Python mini-sandbox ตอนนี้อยู่ใน[แผนแม่บท module](2026-12-02-modules-master-plan.md) ซึ่งมี "งานถัดไป" ของตัวเอง หน้านี้เก็บ MIP-Math และ MIP-Antiloop (พักไว้ตั้งแต่ 2026-12-01) สิ่งที่ย้าย ไม่มีอะไรตกหล่น: ห้ารายการ "งานในมือตั้งแต่ 2026-12-01" ข้างล่าง (1 harness: partly, scorer เสร็จ, preflight และ dispatcher ของ tool ยังเปิด; 2 ขั้น CPU: done; 3 S14 parity บน build ของ PC: done, เหมือนกัน 4 จาก 4; 4 first pass: partly, Search เสร็จ 240 จาก 300 ข้อ และ pilot ของ CRUXEval-O เสร็จ, Tools ยังไม่ได้รัน; 5 กลไกหลัง first pass: open คือหน้านั้น) และรายการ backlog เรื่องการตรวจจับการลังเล เรื่อง tools และ MCP และส่วนของรายการ baseline ที่เกี่ยวกับ module เหล่านั้น (loop แบบ Python TIR; DEER และ NoWait ยังอยู่ที่นี่) ตารางและย่อหน้าข้างล่างคงไว้ตามที่เขียนเมื่อ 2026-12-01; สถานะปัจจุบันของสี่ module อยู่ในหน้านั้น
+
 ทุก module ใช้ token channel, trust gate และ decide layer ร่วมกัน สถานะ ณ 2026-12-01
 
 | Module | ปัญหาที่แก้ (ผู้พัฒนา) | สถานะ |
@@ -681,6 +687,8 @@ module ที่พร้อม; model อื่นหลังครบ scope
 
 Agent ที่ไม่มีคำสั่งอื่นให้หยิบข้อแรกในมือที่ไม่ติด **งานในมือมีไม่เกินห้าข้อ** (`AGENTS.md` "Evidence before mechanisms")
 แต่ละข้อบอกคำตอบผิดที่มันเข้าถึงได้ (T13) หรือเกณฑ์ที่มันปลดล็อก งานเปิดอื่นทั้งหมดคือคลัง: แถวด้านล่าง แยกตามหัวข้อ
+
+**ย้ายเมื่อ 2026-12-02:** ห้ารายการข้างล่างตอนนี้ติดตามใน[แผนแม่บท module](2026-12-02-modules-master-plan.md) ("งานถัดไป" และ "ย้ายมาจากแผนคณิตศาสตร์"); รายการข้างล่างคงไว้เป็นบันทึกของ 2026-12-01 และไม่ใช่รายการในมืออีกแล้ว
 
 **งานในมือตั้งแต่ 2026-12-01: module ที่ทำคู่ขนาน** (ปิดคณิตศาสตร์ไว้ก่อน ตัดสิน 2026-12-01 รายการคณิตศาสตร์ด้านล่างพักไว้
 สำหรับตอนกลับมาทำ phase นั้น) ไม่เกินห้ารายการ:

@@ -20,7 +20,7 @@ Claims in the issues that were later withdrawn, corrected or never confirmed: [E
 
 Every pattern that made the model wrong, read by hand, with its fix and whether the fix was tested: [failure patterns](failures.md).
 
-The open work on the mathematics side, in order, with a link to every sub-plan: [master plan](plans/2026-11-25-math-master-plan.md).
+The open work on the mathematics side, in order, with a link to every sub-plan: [master plan](plans/2026-11-25-math-master-plan.md). The open work on MIP-Search, MIP-Tools / MCP Adapter, MIP-Syntax and the Python mini-sandbox, since 2026-12-02: [modules master plan](plans/2026-12-02-modules-master-plan.md).
 
 [ภาษาไทย](#ภาษาไทย)
 
@@ -169,7 +169,7 @@ The mechanisms most worth carrying over, with what each needs. Every one has its
 
 ## ภาษาไทย
 
-งานที่ยังเปิดอยู่ฝั่งคณิตศาสตร์ เรียงตามลำดับ พร้อมลิงก์ไปทุกแผนย่อย: [แผนแม่บท](plans/2026-11-25-math-master-plan.md#แผนแม่บท-mip-math-ภาษาไทย)
+งานที่ยังเปิดอยู่ฝั่งคณิตศาสตร์ เรียงตามลำดับ พร้อมลิงก์ไปทุกแผนย่อย: [แผนแม่บท](plans/2026-11-25-math-master-plan.md#แผนแม่บท-mip-math-ภาษาไทย) งานที่ยังเปิดอยู่ของ MIP-Search, MIP-Tools / MCP Adapter, MIP-Syntax และ Python mini-sandbox ตั้งแต่ 2026-12-02: [แผนแม่บท module](plans/2026-12-02-modules-master-plan.md)
 
 แคตตาล็อกนี้รวมทุกอย่างที่สร้างและวัดผลในงานวิจัยนี้ แยกตามหมวด และรวม benchmark ที่ยืนยันได้ไว้ในที่เดียว
 [README](../README.md) เล่าเรื่องของ best config ส่วนแคตตาล็อกนี้ลิสต์**ทุก**กลไก รวมถึงตัวที่สร้างและวัดแล้วแต่ไม่ได้อยู่ใน best config

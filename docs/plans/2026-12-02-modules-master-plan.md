@@ -1,0 +1,550 @@
+# MIP modules: the master plan (Search, Tools / MCP Adapter, Syntax, the Python mini-sandbox)
+
+Set 2026-12-02 by the developer: "write a new master plan that does not involve the modules we already finished (MIP-Math,
+MIP-Antiloop), and for the Sandbox only the mini-python part, the same way as the math master plan". This page is the one list of
+the open work on **MIP-Search, MIP-Tools / MCP Adapter, MIP-Syntax and the Python mini-sandbox** (the first phase of MIP-Sandbox).
+The four drafts stay where they are and are linked from here; this page says what is open in each, in what order, and what the next
+action is. Mathematics and the anti-loop stay in the [math master plan](2026-11-25-math-master-plan.md) (parked 2026-12-01, best
+config `stack`). The whole-project, multi-language Sandbox is a later phase and is not planned here
+([mini-sandbox draft](2026-12-01-python-minisandbox-plan.md), section 7).
+
+**ภาษาไทย:** หน้านี้คือรายการเดียวของงานที่ยังเปิดอยู่ของ MIP-Search, MIP-Tools / MCP Adapter, MIP-Syntax และ Python mini-sandbox
+พร้อมลำดับและสิ่งที่ต้องทำต่อ ฉบับภาษาไทยเต็มอยู่ท้ายหน้า ([แผนแม่บท ภาษาไทย](#แผนแม่บท-module-ของ-mip-ภาษาไทย)).
+
+## How an agent uses this page
+
+1. **Read it at the start of every session on this repository,** with the math master plan. Start from "Next up".
+2. **Update it in the same turn** as the work: a status, a measured number with its build label and its record, a new item.
+3. **No item leaves silently.** An item ends as *done* (with the result and where it is recorded) or *cancelled* (with the measured
+   or stated reason). A plan that is partly built is listed with what is not built.
+4. **A new idea gets an item here before it gets code,** with its case stated without any set's wording, its gate, and its reach
+   (the distinct questions on record whose wrong answers it could have changed).
+5. The rules are `AGENTS.md`; the current state of every mechanism is the catalog (`docs/INDEX.md`); this page is the order of work.
+
+Status words: **done**, **partly** (what is missing is named), **open** (not started), **running**, **blocked** (by what),
+**decide** (the developer's decision), **deferred** (with the reason), **cancelled** (with the reason).
+
+**Item ids.** Q = shared procedure and harness, SE = Search, TL = Tools / MCP Adapter, SY = Syntax, PY = the Python mini-sandbox.
+Two letters, so no id collides with the math plan's (its S14, T12, T13, G9, G11-G13, X9 are cited here as "math S14" and so on).
+
+**Where each number comes from.** Every number below carries one of these marks:
+
+| Mark | Record |
+|---|---|
+| [R] | `results/modules-1201/pc-runs-1201.json` (PC runs of 2026-12-01 / 02, ids and counts only) |
+| [SR] | `results/modules-1201/search-rows.json` (the Search rows' draw and split) |
+| [CR] | `results/modules-1201/cruxeval-rows.json` |
+| [B1] | `results/tools-b1/ids.json` |
+| [M1] | `results/bed4/m1-final.txt` (Colab session 3, stage m1) |
+| [MP] | the math master plan, "Ruled 2026-12-01, for the parallel modules" (the Syntax census and the B1 note) |
+| [SD] | the [Search draft](2026-12-01-mip-search-plan.md)'s head note: the master agent's CPU checks on first pass F, 2026-12-02 |
+| [brief] | the master agent's brief of 2026-12-02; **no record in the repository yet** (to be recorded by Q2) |
+
+Every result here is **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer** unless its line says otherwise; the Search runs on the RTX 5060 Ti,
+the CRUXEval pilot on the RTX 4070 SUPER [R]. Nothing is pooled across builds, engines or cards.
+
+## Where the work stands (2026-12-02)
+
+| What | State | Record |
+|---|---|---|
+| Signals parity on the PC build (math S14): A signals off vs off, B off vs `tokprob,cand` k 64; 4 rows x 1 seed, 1 in flight | token ids identical 4 of 4 in A and in B. Cost of the signals, one run each: 277.9 s against 244.5 and 250.2 s for the same 20,480 tokens, about +12 %; 237.6 B a token in `signals.jsonl` | [R] `parity` |
+| Search probe P: 24 questions (12 PopQA, 12 SimpleQA) x 1 seed, control, signals on | 17 of 24 answers stuck by the repeat check with no reply; PopQA 3 right, 1 hedged; SimpleQA 0 right, 3 wrong | [R] `probe_P` |
+| Search first pass F: control (record only), signals `tokprob,cand` k 64, 240 questions x 2 seeds = 480 answers (160 PopQA, 80 SimpleQA; chunks f-00..f-07) | **412 of 480 answers stuck by the repeat check with no reply** (PopQA 274 of 320, SimpleQA 138 of 160). PopQA: reader 36 answers right in 24 questions (12 on both seeds, 12 on one), 7 wrong, 2 hedged, 1 declined; rule 22 right. SimpleQA: 0 right, 21 wrong and 1 declined of the 22 that ended. 2,095,164 tokens, 160.8 tok/s; mean tokens an answer 4,099 (PopQA), 4,897 (SimpleQA) | [R] `first_pass_F` |
+| First pass F, the part not run | 60 questions (40 PopQA, 20 SimpleQA; chunks f-08, f-09) cut by the 210-minute guard. Counted from [SR] (200 + 100 drawn) less [R]'s ids (160 + 80); [R]'s own `cut` line says "60 PopQA + 30 SimpleQA", which does not fit the drawn sizes and is corrected by Q2 | [SR], [R] |
+| First pass F, CPU checks by the master agent | a gold alias appears somewhere in a stuck answer's text for 40 of 144 PopQA and 14 of 77 SimpleQA questions with a stuck answer (a substring count, an upper bound); PopQA's most popular `s_pop` quartile is stuck on both seeds 21 of 37, against 30-41 of 36-46 in the other three; tails of the 412 stuck answers: 328 a repeated line, 83 other, 1 blank | [SD] |
+| The `kqa` rule against the reader on F's PopQA | 14 answers (13 questions) rule wrong, reader right: 13 state a gold alias in the reply's opening sentence and elaborate after it, so the final line the rule reads holds none; 1 gives the name without the alias's middle part (not fixed). 0 rule right, reader wrong. Until Q1 the corrected score is the reader's | [R] `rule_reader_read` |
+| CRUXEval-O pilot (mini-sandbox, control): 20 questions x 2 seeds | rule 34, reader 34 of 40, agreeing on 40 of 40 after the `code_output` fix (rescored, no rerun; 33 at the run); 16 questions right on both seeds, 2 on one, 2 on none; 5 answers stuck in 4 questions, 1 wrong; 214,634 tokens, mean 5,366 an answer | [R] `cruxeval_pilot` |
+| Syntax census (CPU) over 6,996 stored development answers, 894 questions (mathematics) | 277 blocks in 76 answers (39 questions), 264 inside the thinking; **0 tool calls**; 2 Python parse failures (1 answer). Apart from it, not on this disk: m1's `tool` arm, 2 tool calls (4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4) | [MP]; [M1] |
+| Tools B1 set (generated, seed 20261201) | 240 rows (L 80, M 60, C 50, N 50); arm half 117 (L 27, M 27, C 37, N 26): the lookup family is 13 rows short of its first-pass target of 40, so the pool is drawn at `--scale 2` (480 rows, the first 240 identical; chosen before any row was read). **No first pass run** | [B1]; [MP] |
+| Sandbox arms live, once | 11 MATH-500 L1-4 questions: `tool` and `fence` lost 4 and 5 pairs to control (stuck), `open` (the bias) opened 0 of 9, `open-cr` 0 / 0. 4B NVFP4 W4A8 · llama.cpp+MIP · **Colab L4** | [M1] |
+| Gates around the runs above | P, F and the pilot ran **without** the PC preflight on the merged tree, without `gate1_parity.py` on the `llama.cpp-mip2` build, and without the shared `engine.lock` (no script implements the lock). A skipped step is not passed (`AGENTS.md`). The unit suite shows 4 failures, environmental and present before, at `cff7d51` | [brief] |
+
+## The four modules
+
+The developer's words (2026-12-01), from the math plan's modules table; status as of 2026-12-02.
+
+| Module | The problem it fixes (the developer) | Status |
+|---|---|---|
+| **MIP-Search** | "the knowledge cutoff, stale information and guessing (hallucination), by catching the lack of confidence from the candidate softmax and bringing fresh data back as in-context learning" | first pass F read (above); the detector not built; nothing inserted, nothing retrieved. Section SE; [draft](2026-12-01-mip-search-plan.md), [stage 1](2026-12-01-hesitation-detection-draft.md) |
+| **MIP-Tools / MCP Adapter** | "the knowing-doing gap (above all small models that will not call a tool), tool ignored (not trusting a tool's result), and cutting the tool-schema bloat in the prompt, with no fine-tune; the MCP Adapter is the same as Tools, widened to the MCP ecosystem that already exists" | B1 set and the `tool_call` scorer built; no dispatcher, no first pass; the MCP Adapter's first version is on Strata-xeno branch `xeno/mip-adapter`, never run with an engine. Section TL; [draft](2026-12-01-mip-tools-mcp-plan.md) |
+| **MIP-Syntax** | "the LLM writing code or JSON / tool arguments with a grammar error, by switching the constraint on and off dynamically only inside a code / tool block, never locking the whole answer" | census done: reach 0 on the stored answers; blocked on the tool calls MIP-Tools opens. Section SY; [draft](2026-12-01-mip-syntax-plan.md) |
+| **MIP-Sandbox, first phase: the Python mini-sandbox** | inside one answer, short Python runs where the model reasons about a program (one the question gives, or a block it writes in its thinking); in the box; no project, no files, no other language, no state across turns | CRUXEval-O pilot read: little room on that set; no mechanism run on the PC layer. Section PY; [draft](2026-12-01-python-minisandbox-plan.md). **The whole-project, multi-language form is a later phase, not in this plan** |
+
+**Hallucination, caught while the model decodes, is a goal the modules share** (developer, 2026-12-01): Search covers the fact the
+model does not know, Tools the call it does not make and the result it does not trust, the mini-sandbox the output of a program it
+would predict, Syntax the call or block that would not parse. Counted apart in every Search and Tools result: a wrong answer given
+with no hesitation, a retrieved passage that is itself wrong, and a fact with no exact check.
+
+## Rulings in force for these modules (the developer; recorded, not reopened)
+
+1. **The modules run in parallel; the Sandbox is the Python mini-sandbox only in this phase** (2026-12-01, "changed the same day":
+   it supersedes the order line "mathematics, then coding through the Sandbox, then the other modules" written earlier that day).
+2. **Search's research problems are exactly four** (2026-12-02): (1) detect accurately the moment the model starts to hesitate or
+   guess, in both shapes: a visible doubt loop, and a confident false fact with no loop (common in other model families); (2) insert
+   smoothly: a lookup opened in the thinking under the rule of voice, the model writes the query, the passage returns as the tool's
+   reply; (3) whether the retrieved data is right; (4) extracting only the needed part into the token stream. Everything else in
+   Search is procedure.
+3. **"The model does not trust the tool's result" is decided, not researched** (2026-12-01): it is fixed by intervening in the
+   token stream (the result's value raised or inserted, as MIP-Math steers); only how much it helps is measured.
+4. **Tools / MCP** (2026-12-01): the call not made and the result not trusted are fixed through the token stream; software fills
+   the fixed parts of a call and the model writes only the slots (the MCP Adapter design). Tool calls in the thinking first; the
+   native call after `</think>` is considered only if that falls short.
+5. **Syntax** (2026-12-01): a dynamic grammar constraint only inside a code or tool block, never the whole answer, through an
+   existing grammar engine (permissive licence, recorded in `third_party/`). Its reach comes from the tool calls Tools opens.
+6. **Existing libraries over our own code** (2026-12-01): `jsonschema`, a BM25 library, a grammar engine. Small sets and GitHub may
+   be fetched over the network (PopQA, SimpleQA, CRUXEval, BFCL single-turn); a Wikipedia dump is a separate ask (below).
+7. **Code on this PC only inside `--box`** (2026-12-01): approved for a set's own programs and for model-written code.
+8. **A retrieved fact is evidence, never an exact check** (2026-12-01): it never licenses a close or a write by software and is
+   never called verified.
+9. **Baselines from papers are comparison arms only; no rule of MIP changes after a paper** (2026-12-01).
+10. **The Colab confirmation waits until the NVFP4 work is finished** (2026-12-01): then one session for every ready module, the
+    card by calculation (the L4 measured 3.95 CU against the A100's 9.12 per million tokens,
+    [session 3 plan](2026-11-26-colab-session3-plan.md) 0b). Other models only after MIP's whole scope.
+11. **Settled by the rules** (master agent, 2026-12-01): a passage MIP inserts unasked is not exempt from the rule of voice; only
+    the reply of a tool the model called is. So retrieval goes the Tools route: MIP opens the call (its opening tokens alone, no
+    sentence), the model writes the query, the passage returns as the tool's reply, plain.
+
+What holds for every item below, from `AGENTS.md`: the hash split fixed before reading (arm half, final half; tune and check inside
+the arm half); each arm paired with its reference on one card, rows and seeds; the pass rule (a lead of at least 2, one-sided sign
+test p < 0.05, rule and API reader both) and the stop rule (more right answers turned wrong than fixed); the best config chosen on
+the arm half and confirmed on the final half and a fresh set; the nine-item report before every live run; every result with its
+build label, its three answer classes, its counts by distinct questions and families, and its tokens against the reference with the
+cause (the act, or path noise before the first act); the rule of voice and no hints; every constant with its source; the unit
+suite, parity and preflight on the merged tree before any live run.
+
+## Next up, in order
+
+An agent with no other instruction takes the first item that is not blocked. **In hand: at most five**; each names its reach or
+the gate it clears. Items 1 and 2 are CPU and run side by side; items 3 to 5 need the developer's yes and a nine-item report, one
+engine at a time.
+
+1. **The gate before any further live run (Q1-Q4; CPU).** The `kqa` rule fixed from a general statement, test first (Q1); the
+   record corrected (Q2); the whole unit suite, the PC preflight with each new switch alone and all together, and `gate1_parity.py`
+   on the `llama.cpp-mip2` build (Q3); a script that takes the shared `engine.lock` (Q4). **Reach:** it is the gate of items 3, 4
+   and 5; Q1 alone moves the rule's score on 13 answers in 12 or 13 questions of F toward the reader's [R].
+2. **Search problem (1): the detector on the stored probabilities (SE1; CPU, no GPU).** `tokprob` of F's 480 answers (240
+   questions, 2 sets). **Reach:** 216 of 240 questions have no right answer in control (PopQA 136 of 160, SimpleQA 80 of 80) [R];
+   an upper bound, since 328 of the 412 stuck tails are a repeated line, the anti-loop's ground [SD]; the 54 questions with a gold
+   alias in a stuck answer (40 + 14) [SD] are where a don't-know loop is told from a re-check loop.
+3. **The `stack` first pass on the 300 Search rows, signals on (SE2; GPU).** The 240 questions of F and the 60 not run, x 2 seeds.
+   **Reach:** it says how many of the 216 questions remain once the anti-loop acts (the room Search really has), and it fills the
+   thin right-answer side of SE1 (36 right answers in 24 questions, 20 answers on the tune side [R]; the draft's gate asks 30
+   questions per class on tune). Expected about 270 minutes at F's rate and lengths (600 answers x about 4,400 tokens at 160.8
+   tok/s [R]); the nine-item report states it again with `stack`'s flags.
+4. **The Tools first pass on B1, control (TL1-TL3; CPU build, then GPU).** The dispatcher and the call parser first, then the
+   probe and the pass. **Reach:** none on record for this build (a lead on another build: 0 calls in 9 answers, 4B bf16 · vLLM ·
+   A100, `docs/sandbox.md`); the pass gives F1-F5 by distinct questions and so the reach of TL4-TL7, and the first tool calls on
+   record for Syntax (census: 0 [MP]).
+5. **The mini-sandbox on a set chosen for its point (PY1-PY3; CPU first).** The set's programs run in the box as the oracle
+   (PY1), the bed with more room built (PY2), then its first pass (PY3). **Reach on record:** 4 of 20 pilot questions hold a miss
+   (2 with no right answer on either seed; 5 stuck answers in 4 questions; 6 of 40 answers not right) [R]: too few for a paired arm, so the bed comes first.
+
+**Next, when a place in hand frees, in this order:** SE3 (the fork test of the insertion; needs SE1's point and the developer's
+answer on the step back); SE4 (retrieval as pure software; needs the source); SE5 (extraction, with oracle passages); TL4-TL5
+(open the call, the result trusted; order by TL3's counts); TL6 and SY2 together (software fills the fixed parts; the skeleton
+route); PY4 (the question's program as software's fixed computation); the baselines (B-items).
+
+**Moved here from the math plan on 2026-12-02** (its "In hand from 2026-12-01" five, nothing dropped): item 1 (one harness) is
+**partly**: done `suite_score.py` and its five scorers, open Q3 and TL1; item 2 (CPU stages) is **done**: the Syntax census [MP]
+and the B1 set [B1]; item 3 (S14 parity) is **done** [R]; item 4 (the first passes) is **partly**: Search F done on 240 of 300
+questions and the CRUXEval pilot done [R], Tools not run (item 4 above); item 5 (mechanisms after the first passes) is this page.
+
+## Q. Shared procedure and harness
+
+| # | Item | Status | Next action and gate | Reach |
+|---|---|---|---|---|
+| Q1 | The `kqa` rule reads only the reply's final line. The case, stated without a set: a reply states its answer in one sentence and elaborates after it, so the last line holds no answer | open | restate the rule from the case (where a reply's answer may stand), test first on hand-written replies and on wordings it was not written from, then rescore the stored records with no rerun and say which numbers changed. Gate: 0 answers rule right, reader wrong; the middle-part alias miss stays the reader's (deriving first + last from every 3-word alias makes false aliases [R]). Until then the corrected score is the reader's | 13 answers of F [R] |
+| Q2 | The record: [R]'s `cut` line (60 + 30 against 40 + 20 by [SR]); the unit suite's 4 failures at `cff7d51` and the gates not run, which are in no record | open | correct the line; add a `gates` block to [R] (what ran, what did not, by whom) | the record every later count cites |
+| Q3 | The merged tree checked whole: unit suite, the PC preflight with each new switch alone on the base and all together (`MIP_CHANNEL_SIGNALS`, `MIP_CHANNEL_TOKPROB_K`, `NOEXACT`, the new suites), `gate1_parity.py` pointed at `C:/AI/llama.cpp-mip2` (stock against patched, channel off) | open (not run before P, F or the pilot [brief]) | run them, write the stamp, name the 4 environmental failures by test and make them skip with a reason (math T18's rule). Gate: nothing skipped; a skipped step is not passed | gate of every live run |
+| Q4 | The shared `engine.lock`: `AGENTS.md` asks for it before any engine starts; no script implements it [brief] | open | one helper the PC launchers call (take the lock, check free RAM, check no other engine is alive), with a test against a held lock | gate of every live run |
+| Q5 | The signals' cost: about +12 % in seconds at k 64, from one run each [R]; `signals.jsonl` is written only when tir4b ends, so runs go in chunks | open | an ABBA repeat when a run's time depends on it; progressive writing of signals if a chunk is lost. Not a gate | none (cost only) |
+| Q6 | The API reader on every written-answer test, on this PC only (OpenCode Go, the developer's choice); the rule's, the reader's and the corrected score, every disagreement read | standing | each run's report | every score |
+| Q7 | The catalog: a page per module in `docs/INDEX.md` once a module has a measured arm; first passes are recorded in `results/modules-1201/` and here | open | with the first measured arm | readers of the catalog |
+
+## SE. MIP-Search
+
+The four research problems (ruling 2) are SE1 and SE3 to SE5; each is staged with an oracle between the stages, so a later stage
+never inherits an earlier stage's errors. SE2 and SE6 to SE8 are procedure.
+
+| # | Item | Status | Next action and gate | Reach |
+|---|---|---|---|---|
+| SE1 | **Problem (1): detect the moment.** CPU, on F's stored `tokprob` (per token p, the entropy h and the top 64 of a softmax over the raw logits, before temperature: `common/mip-channel.cpp` in `C:/AI/llama.cpp-mip2`; `cand` records only steps where a plan is applied, so it is empty in control by design) | open | (a) **the locating rule, written and committed before any `tokprob` field is read:** for an answer with a committed value, the draft's 1.3; for a stuck answer (412 of 480 have no reply), the first name the thinking proposes as the answer, found from the text alone, and the count of answers where none is found; (b) read p, the top-1 minus top-2 margin and h at that name's first token, with the draft's other signals (2.2); (c) four labels, never pooled: stuck, stopped right, stopped wrong, the two seeds disagreeing; (d) on the 54 questions with a gold alias in a stuck answer, p of the right name against p of the wrong names (a don't-know loop against a re-check loop); (e) thresholds on the tune side by a stated cost argument, read once on check; (f) report, **the two shapes apart**: lead in tokens before the first repeated line, false fires on right answers, coverage and precision beside the base rate inside each set. Gate (draft G4-G5): lift over the base rate inside a set on tune, holding on check; no lift is itself the result. TriviaQA, unread, is the transfer set (G6) | 216 of 240 questions, upper bound [R]; shape 2: 28 answers that ended wrong with no loop (21 SimpleQA, 7 PopQA) [R] |
+| SE2 | The `stack` first pass on the 300 Search rows (240 + the 60 not run), signals `tokprob,cand` k 64, 2 seeds, in chunks | open; needs the developer's yes | the nine-item report first (with `stack`'s every flag), after Q1-Q4. Its moments are reported apart from control's, never pooled; a moment after MIP's first act in an answer is marked so. Report tokens against F with the cause | what is left of the 216 after the anti-loop; the right-answer side of SE1 (36 answers, 24 questions now [R]) |
+| SE3 | **Problem (2): insert smoothly.** A fork test at the detector's point, no corpus needed: the call's opening tokens alone, by a bias against by a force, software filling the fixed parts and the model writing the query | blocked by SE1 (the point) and by the developer's answer on the step back (below) | arms: bias, force, none, from the same stored prefix and seed. Read both ways, as m1 warns [M1]: the bias opened 0 of 9, and a forced fence led to stuck answers. Measures: the call opens; the query is well formed and names the question's subject (checked by software against the question's own words); the answer does not loop after it; tokens against the unforked answer. Gate: opens beyond noise against none, and no more stuck answers than none | SE1's flagged moments |
+| SE4 | **Problem (3): is the retrieved data right.** Retrieval measured as pure software, no model: is a gold alias in the top k passages for the questions control missed | blocked by the source (the developer, below) | a BM25 library (ruling 6) over a fixed source; the checks software can run: the passage names the question's subject, passages agree, the source is fixed and dated. On failure the tool replies "not found"; nothing is guessed. Gate: gold in top k reported per set and family; **one wrong answer caused by a wrong passage stops the mechanism**. Passages appear in `results/` as ids and offsets only | the 216 questions [R], then SE2's remainder |
+| SE5 | **Problem (4): extract only the needed part.** A fork test with oracle passages (a passage known to hold the gold), three forms: the whole passage; the sentences that name the subject and the relation; one fact line. No other model summarises | blocked by SE3 and SE4 | paired on PopQA and SimpleQA both: a source shaped as triples fits PopQA too well. Gate: right answers per form by class (proposed class: guided by software, sub-label "retrieved"), right to wrong 0, tokens against the reference at each stage with the cause | SE3's opened calls |
+| SE6 | The paired live run: the detector, the insertion, retrieval and extraction as one arm against its reference (control, or `stack` if SE2 leaves room only there) | blocked by SE1, SE3-SE5 | the pass and stop rules; the three cases counted apart (a wrong answer with no hesitation, a wrong passage, a fact with no exact check); the touch audit per retrieval (the passage held the gold; it held a competing value); then the final half and a fresh set | per SE2 |
+| SE7 | The hedge-word `watch` (the raw p of the re-check and hedge ids at each line start); the top 64 stands in for it today | open, small | a switch in tir4b, in Q3's preflight; only if SE1 shows the top 64 misses those ids | SE1's turn moments |
+| SE8 | Stale information: FreshQA, and the 4B's knowledge cutoff (documented nowhere in this repository) | deferred: needs a source newer than its answers | after SE6 | not measured |
+| SE9 | Mathematics as the second source of labelled moments (an exact check labels the value) | deferred (ruled 2026-12-01: knowledge first) | a control with signals on development rows of mathematics; add `eq_strict`'s true side first ([stage 1](2026-12-01-hesitation-detection-draft.md)) | control: 47 false lines in 10 questions (stage 1 draft) |
+
+Engine points: the tokenizer and chat template (the tool format, the thinking marks), the logits before the sampler (`tokprob`),
+the finish reason; out: a bias or force on the call's opening tokens and a continuation from a cut text. Model-dependent: the tool
+format and the detector's operating point, each read from the model's own data and its own tune run. Without `tokprob`: MIP never
+opens the call; the tool line remains, so the model may call it itself.
+
+## TL. MIP-Tools / MCP Adapter
+
+The cases (draft, section 2): F1 the call not made where it was needed, F2 the result ignored or contradicted, F3 a malformed
+call, F4 schema bloat in the prompt, F5 a call made where none was needed (the trade-off of every opening mechanism).
+
+| # | Item | Status | Next action and gate | Reach |
+|---|---|---|---|---|
+| TL1 | The dispatcher that answers a row's tools (`lookup`, `calc`) in the thinking and in the reply, and the parser of the model's call against a tool's schema (`jsonschema`, ruling 6); tir4b refuses rows with tools under `--native-tool` today | open | CPU; unit tests with a fake server; into Q3's preflight. The oracle of `calc` is Python's `fractions`, not the code under test | gate of TL2 and TL3 |
+| TL2 | The B1 pool at `--scale 2` (480 rows), the split applied, F4 counted by the tokenizer on every rendered system turn (the template's fixed tool text is 196 tokens before any tool, draft) | partly: 240 rows generated [B1] | generate, record ids and counts only; CPU | sizes TL3 |
+| TL3 | Control's first pass: a probe of 10 rows x 1 seed (stopped at 30 minutes), then the arm half 120 rows (L 40, M 30, C 25, N 25) x 2 seeds with tools, and C and N with no tools (50 rows x 2); signals on | open; needs the developer's yes | the nine-item report after the probe sizes it. Reported: F1, F2, F3, F5 by distinct questions and family, F4 per row, the three scores, tokens against the no-tool control with the cause | none on record on this build |
+| TL4 | **Open the call** (F1): where the stream shows the model needs what a listed tool returns and no call opens, a bias on, or a force of, the call's opening token alone (`<tool_call>`, one token on the 4B, read from the template); no sentence | blocked by TL3 | the bias's size is not derived yet and is stated with its argument before the build; a fork test first, bias against force (m1's warning [M1]); F5 counted for every opened call; the pass and stop rules. Class: guided by software | F1 from TL3 |
+| TL5 | **The result trusted** (F2; ruling 3): where the model restates a quantity an exact result gave, its value raised (the model has it) or inserted and forced (it does not), the kind recorded; where the result is not exactly checkable, only a copied field is steered, never a claim | blocked by TL3 | every steered value checked again against the record; a wrong value stops it; only the size of the help is measured. The re-check hold-down stays out (it presses on re-check words; a labelled comparison arm at most) | F2 from TL3 |
+| TL6 | **Software fills the call's fixed parts; the model writes only the slots** (the MCP Adapter design): the wrapper, the name when one choice is left, the schema's keys in order, the closes; a value the schema fixes is forced | blocked by TL4 | its own arm: tokens decoded per call and right calls against the model writing the whole call; with SY2 | F3 from TL3 |
+| TL7 | Schemas kept out of the prompt: the name and a short description only, the keys reaching the call through TL6 | blocked by TL6 | F4's tokens against the full-schema arm, no right answer turned wrong beyond noise | F4 from TL2 |
+| TL8 | B2, BFCL single-turn: the converter from the 4B's call to the scorer's form; its sizes and scoring read from the files, not from memory | open (CPU) | after TL3 is read; the arm half by the draft's salt | a public comparison for F1, F3, F5 |
+| TL9 | The MCP path: B1's tools served as a local read-only MCP server (stdio); the adapter's checks (`check_arguments`, the read-only gate, the budgets) ported here as the reference; the adapter's own surface (`mcp.<server>.<tool>(...)` in a block) as its own arm, in `--box` | open | after TL6; real MCP servers and any tool that writes are outside this plan | the same rows through MCP |
+| TL10 | The native call after `</think>` | deferred (ruling 4: only if calls in the thinking fall short) | read TL3's share of calls in the thinking against the reply first | TL3 |
+
+Engine points: the tokenizer and chat template, the logits before the sampler (bias), the sampler chain (force, ban). Model-dependent:
+the call's opening tokens, its grammar and the result marks, parsed from the template, never by model name. Without optional signals:
+TL4's text conditions, TL5 and TL6 run on the token stream alone; the hesitation condition is off.
+
+## SY. MIP-Syntax
+
+The cases (draft, section 2): S1 JSON that does not parse, S2 JSON that breaks its schema, S3 a tool call that breaks its own
+format, S4 Python that does not parse, S5 a block left unclosed (a block left open by MIP's own close is counted against the close).
+
+| # | Item | Status | Next action and gate | Reach |
+|---|---|---|---|---|
+| SY1 | Stage 0, the census of blocks and tool calls in stored answers | **done** 2026-12-01 [MP]: 277 blocks in 76 answers (39 questions), 0 tool calls, 2 Python parse failures (1 answer) | read again on TL3's answers and on PY3's, by distinct question and family, in the thinking and after it | 1 answer; the reach comes with Tools |
+| SY2 | Route (a), the skeleton: the finite parts of a call as plans the channel already has, the slots free; needs only the block's opening tokens added to the triggers. It is TL6 seen from the grammar's side | blocked by TL4 | built once, measured as TL6's arm | F3 / S3 from TL3 |
+| SY3 | The grammar engine chosen from what exists (XGrammar, llguidance, SynCode; each permissive by GitHub's metadata), recorded in `third_party/`; `jsonschema` for S2 | open (CPU reading); the choice is the advisor's | compare on: a viable-prefix check per token inside the channel's 50 ms wait, the 248,320-row logit width, a mask kept in the service or in the shim. No code before SY1 has a count above the noise | none yet |
+| SY4 | v0, count only: the reader marks the first token where a block leaves its language and acts on nothing | blocked by SY3 | simulation gate: 0 valid prefixes read as broken on generated valid texts (oracles `json.loads` and Python's `compile`, not the code under test), `vllm_refused` 0 | S1-S5 counts |
+| SY5 | v1, soft (the General Style's candidate): among the model's own candidates, those that break the grammar are banned for one step; if none of its candidates fits, nothing is forced and the block plan ends, counted declined. v2, hard, is a comparison arm | blocked by SY4 and by a count of failures | route (b) changes the protocol and the patch, so `gate1_parity` again; a fork test at the first broken token, then the paired run: errors fall by distinct question, no right answer turned wrong, every banned step checked again by an independent parser | from SY1's recount |
+| SY6 | The beds: BFCL for tool calls (with TL8), LiveCodeBench rows for Python (parse only on this PC), JSONSchemaBench once its licence is read | deferred until SY1's recount shows a rate | a length probe, then control's first pass, per the draft's section 4 | none yet |
+
+A block plan never holds back a loop close: at any token a loop finding wins, the block plan is dropped and counted. Until the
+developer rules otherwise (ruling 4), only a block inside the thinking is acted on.
+
+## PY. The Python mini-sandbox
+
+The cases (draft, section 2): P1 the stated output of a given program is wrong, P2 a false value written while tracing by hand,
+P3 a written program that does not run, P4 one that runs and returns a wrong value on the question's own examples, P5 a repair
+made without the cause found, P6 the same program re-traced again and again.
+
+| # | Item | Status | Next action and gate | Reach |
+|---|---|---|---|---|
+| PY1 | The set's own programs run in `--box` as the oracle (ruling 7): CPython's output for each row, checked against the set's gold, and the executed steps per row as the difficulty | open (CPU) | the pilot's 20 first, then the arm half; refusal on every program that reads the clock, randomness, the environment, files, the network or unstated stdin, tested on generated cases. Gate: 0 values that differ from the gold, or each read | the replay gate of PY4 |
+| PY2 | **A bed chosen for the point.** CRUXEval-O leaves little room (pilot: 2 of 20 questions with no right answer on either seed, 4 with a stuck answer [R]) | open (CPU) | by PY1's step counts, the arm-half rows with the most executed steps; LiveCodeBench execution rows (its licence variant read first); generated programs from a grammar (loops, lists, dicts, strings, integer arithmetic), the difficulty stated by steps and nesting, the oracle CPython in the box. The split by problem, fixed before reading; rows already read are development rows | sized by math T12's power rule from the pilot's rate |
+| PY3 | Control's first pass on PY2's bed, with the API reader | blocked by PY2; needs the developer's yes | the nine-item report; P1 and P6 counted by distinct questions; where the first false trace line sits (P2) read by hand on a sample until PY5 exists | the reach of PY4-PY8 |
+| PY4 | **The question's program is software's fixed computation**, three arms: (a) the model's stated output checked, a verified candidate closing the thinking; (b) the value steered where the model writes the output; (c) answered at once (class: written by software). Every question of such a bed is one fixed computation, so it measures software answering and is reported as that | blocked by PY1 and PY3 | 0 wrong values on the replay; a fork test at the act; the paired run, pass and stop rules, per class | P1 from PY3; pilot: 6 of 40 answers, 4 questions [R] |
+| PY5 | A trace claim checked: a line that states a variable's value at a point of the program is read as (variable, point), the program run under a tracer to that point; on an exact mismatch a step back and the program's value steered; an ambiguous point is refused | open (after PY3) | the reader's precision on a stratified read sample, tried on wordings it was not written from; 0 fires on right answers, or each read | P2 from PY3 |
+| PY6 | The model's own block run, the Sandbox only made available (math G9: `--sandbox-available tool`, `fence`); and the fence opened alone (math G11: `--sandbox-open bias`, `force`) | open; one live record, on another machine [M1] | on code questions: how often the 4B opens a block unforced; G9's stop rule (a mode that opens a block on at most 2 of 20 answers does not go on); m1's losses read first (a block the model opens can end in a loop of programs) | P1, P3, P4 from PY3 |
+| PY7 | The model's draft run on the question's own examples; on a failing example a step back and the path named false with the failing input and both values; on all passing, nothing closes | open (after PY3); HumanEval+ and HumanEvalFix scored by tests in `--box` | the three arms silent, the fact, the fact with a sentence (the sentence a comparison arm); 0 acts on a draft that passes the hidden tests | P4, P5 |
+| PY8 | A block that does not parse, by `ast.parse` (runs nothing) | open; overlaps SY5 | measured apart from SY5 before either is kept | S4 / P3: 2 failures in 1 stored answer [MP] |
+| PY9 | P6, the re-trace loop: no new mechanism first; the anti-loop's kinds are read on these answers by the record-only set | open | a code-specific kind only if the census shows it (5 stuck answers in 4 pilot questions [R]) | 4 questions [R] |
+
+Hint-carrying strings of the older sandbox (`Need a short Python program here.`, the why, gate, falsify and verify lines) stay out;
+the close after a print is out for coding. Allowed: the fence alone, a line that only states the tool exists and how it is called,
+the runner's plain reply.
+
+## B. Baselines from outside work (comparison arms only, ruling 9)
+
+| # | Item | Status | Next action and gate | Reach |
+|---|---|---|---|---|
+| B1 | A Python tool-integrated-reasoning loop on the untrained model (SimpleTIR's untrained protocol; its prompt is a hint, so a labelled outside-sentence arm) beside PY6 | open; spec in the [baselines draft](2026-12-01-baselines-draft.md), section 3 | after PY3; model code in `--box` | the outside comparison for PY |
+| B2 | Retrieval inside reasoning (Search-o1 kind) beside SE6; tool-trust calibration (ATTC kind) beside TL5; a whole-output grammar and llama.cpp's lazy grammar beside SY5 | open; none of these papers opened in full yet | each rule written from its paper, opened and read, its constants with their source, the preflight, before any run | the outside comparison for SE, TL, SY |
+
+DEER and NoWait (early exit, re-check keywords) compare with the anti-loop and stay in the math plan's backlog.
+
+## Not now, with the reason
+
+- **The whole-project, multi-language Sandbox** (the developer's final goal for MIP-Sandbox): a later phase, after this one is
+  measured ([mini-sandbox draft](2026-12-01-python-minisandbox-plan.md), section 7).
+- **Colab:** the confirmation waits for the NVFP4 work (ruling 10); every stage here that needs no VM-only condition runs on the PC
+  layer first.
+- **Other models** (the second shape of guessing is said to be common in other families): after MIP's whole scope; until then the
+  detector is built from the token probabilities and tried on text that is not the 4B's where a reader is involved.
+- **Live web as a source, tools that write, real MCP servers, tau-bench and ToolBench:** after the local, read-only results.
+- **A mechanism built in the engine:** research stage; every result here comes from `tir4b`, the reference outside the engine.
+
+## Waiting on the developer
+
+1. **The retrieval source** (SE4): a Wikipedia dump (the copy on Hugging Face is dated January 2024 on its card, fine for PopQA,
+   SimpleQA and TriviaQA; a current dump of tens of GB for FreshQA), or another source. It blocks SE4 and so SE5 and SE6.
+2. **Where the lookup opens in Search** (SE3): step back to before the guessed name, or open the lookup from the current point.
+   The step-back rule in force needs an exact check, and a guess has none; so stepping back here would be a new ruling.
+3. **A yes before each GPU run** (items 3 to 5 of "Next up"), on its nine-item report.
+
+**Open, the advisor's call** (research decisions; not questions for the developer): the class of an answer whose value came from
+a retrieved passage (proposed: guided by software, sub-label "retrieved"); the locating rule of SE1 (a); the grammar engine (SY3)
+and whether route (b)'s patch change is worth its second parity gate; the re-check hold-down as a comparison arm or left out; the
+adapter's checks ported here or its three commits cherry-picked from Strata-xeno; the order of TL4-TL7 after TL3.
+
+---
+
+<a id="แผนแม่บท-module-ของ-mip-ภาษาไทย"></a>
+
+# แผนแม่บท module ของ MIP (ภาษาไทย): Search, Tools / MCP Adapter, Syntax และ Python mini-sandbox
+
+ผู้พัฒนาสั่งเมื่อ 2026-12-02: "เขียนแผนแม่บทใหม่ที่ไม่เกี่ยวกับ module ที่เราทำเสร็จแล้ว (MIP-Math, MIP-Antiloop) ส่วน Sandbox
+เอาแค่ mini-python แบบเดียวกับแผนแม่บทคณิตศาสตร์" หน้านี้คือรายการเดียวของงานที่ยังเปิดอยู่ของ **MIP-Search, MIP-Tools / MCP
+Adapter, MIP-Syntax และ Python mini-sandbox** (phase แรกของ MIP-Sandbox) ร่างแผนทั้งสี่ฉบับอยู่ที่เดิมและลิงก์จากหน้านี้
+หน้านี้บอกว่าแต่ละฉบับมีอะไรเปิดอยู่ ทำตามลำดับไหน และต้องทำอะไรต่อ คณิตศาสตร์กับ anti-loop ยังอยู่ใน
+[แผนแม่บทคณิตศาสตร์](2026-11-25-math-master-plan.md) (พักไว้ตั้งแต่ 2026-12-01, best config คือ `stack`) ส่วน Sandbox
+ระดับทั้งโปรเจกต์หลายภาษาเป็น phase ถัดไป ไม่ได้วางแผนในหน้านี้ ([ร่าง mini-sandbox](2026-12-01-python-minisandbox-plan.md) หัวข้อ 7)
+
+## Agent ใช้หน้านี้อย่างไร
+
+1. **อ่านทุกครั้งที่เริ่ม session บน repo นี้** คู่กับแผนแม่บทคณิตศาสตร์ เริ่มจาก "งานถัดไป"
+2. **อัปเดตใน turn เดียวกับงาน**: สถานะ ตัวเลขที่วัดได้พร้อม build label และ record ของมัน หรือรายการใหม่
+3. **ไม่มีรายการไหนหายไปเงียบๆ** รายการจบด้วย *done* (มีผลและที่บันทึก) หรือ *cancelled* (มีเหตุผลที่วัดได้หรือระบุไว้)
+   แผนที่สร้างไปบางส่วนต้องบอกว่าส่วนไหนยังไม่ได้สร้าง
+4. **ความคิดใหม่ต้องมีรายการในหน้านี้ก่อนมีโค้ด** เขียนกรณีโดยไม่ใช้ถ้อยคำของชุดข้อมูลใด มี gate และมี reach
+   (จำนวนข้อที่ไม่ซ้ำกันใน record ซึ่งคำตอบผิดของมันอาจเปลี่ยนได้ด้วยกลไกนั้น)
+5. กติกาอยู่ใน `AGENTS.md` สถานะปัจจุบันของทุกกลไกอยู่ใน catalog (`docs/INDEX.md`) หน้านี้คือลำดับของงาน
+
+คำบอกสถานะ: **done**, **partly** (บอกส่วนที่ขาด), **open** (ยังไม่เริ่ม), **running**, **blocked** (ติดอะไร),
+**decide** (รอผู้พัฒนาตัดสิน), **deferred** (พร้อมเหตุผล), **cancelled** (พร้อมเหตุผล)
+
+**รหัสรายการ** Q = ขั้นตอนและ harness ที่ใช้ร่วมกัน, SE = Search, TL = Tools / MCP Adapter, SY = Syntax, PY = Python mini-sandbox
+ใช้สองตัวอักษรเพื่อไม่ให้ชนกับรหัสของแผนคณิตศาสตร์ (S14, T12, T13, G9, G11-G13, X9 ของแผนนั้น ในหน้านี้เขียนว่า "math S14" เป็นต้น)
+
+**ตัวเลขแต่ละตัวมาจากไหน** ตัวเลขทุกตัวข้างล่างมีเครื่องหมายอย่างใดอย่างหนึ่งต่อไปนี้
+
+| เครื่องหมาย | Record |
+|---|---|
+| [R] | `results/modules-1201/pc-runs-1201.json` (การรันบน PC วันที่ 2026-12-01 / 02 มีแต่ id และจำนวน) |
+| [SR] | `results/modules-1201/search-rows.json` (การสุ่มและการแบ่งของแถว Search) |
+| [CR] | `results/modules-1201/cruxeval-rows.json` |
+| [B1] | `results/tools-b1/ids.json` |
+| [M1] | `results/bed4/m1-final.txt` (Colab session 3 ขั้น m1) |
+| [MP] | แผนแม่บทคณิตศาสตร์ ย่อหน้า "Ruled 2026-12-01, for the parallel modules" (census ของ Syntax และหมายเหตุของ B1) |
+| [SD] | หมายเหตุหัวหน้าของ[ร่าง Search](2026-12-01-mip-search-plan.md): การตรวจด้วย CPU ของ master agent บน first pass F, 2026-12-02 |
+| [brief] | brief ของ master agent วันที่ 2026-12-02 **ยังไม่มี record ใน repo** (Q2 จะบันทึก) |
+
+ผลทุกตัวในหน้านี้คือ **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer** เว้นแต่บรรทัดนั้นบอกเป็นอย่างอื่น การรันของ Search อยู่บน RTX 5060 Ti
+ส่วน pilot ของ CRUXEval อยู่บน RTX 4070 SUPER [R] ไม่รวมตัวเลขข้าม build, engine หรือการ์ด
+
+## งานอยู่ตรงไหน (2026-12-02)
+
+| อะไร | สถานะ | Record |
+|---|---|---|
+| Signals parity บน build ของ PC (math S14): A ปิด signal เทียบปิด, B ปิดเทียบ `tokprob,cand` k 64; 4 แถว x 1 seed, ทีละ 1 คำตอบ | token id เหมือนกัน 4 จาก 4 ทั้ง A และ B ต้นทุนของ signal จากการรันอย่างละครั้ง: 277.9 วินาที เทียบ 244.5 และ 250.2 วินาที สำหรับ 20,480 token เท่ากัน ประมาณ +12 %; 237.6 B ต่อ token ใน `signals.jsonl` | [R] `parity` |
+| Search probe P: 24 ข้อ (PopQA 12, SimpleQA 12) x 1 seed, control, เปิด signal | 17 จาก 24 คำตอบ stuck โดย repeat check ไม่มีคำตอบ; PopQA ถูก 3, hedged 1; SimpleQA ถูก 0, ผิด 3 | [R] `probe_P` |
+| Search first pass F: control (บันทึกอย่างเดียว), signal `tokprob,cand` k 64, 240 ข้อ x 2 seed = 480 คำตอบ (PopQA 160, SimpleQA 80; chunk f-00..f-07) | **412 จาก 480 คำตอบ stuck โดย repeat check ไม่มีคำตอบ** (PopQA 274 จาก 320, SimpleQA 138 จาก 160) PopQA: reader ให้ถูก 36 คำตอบใน 24 ข้อ (ถูกทั้งสอง seed 12 ข้อ, ถูก seed เดียว 12 ข้อ), ผิด 7, hedged 2, declined 1; rule ให้ถูก 22 SimpleQA: ถูก 0, ผิด 21 และ declined 1 จาก 22 คำตอบที่จบเอง รวม 2,095,164 token, 160.8 tok/s; token เฉลี่ยต่อคำตอบ 4,099 (PopQA), 4,897 (SimpleQA) | [R] `first_pass_F` |
+| First pass F ส่วนที่ไม่ได้รัน | 60 ข้อ (PopQA 40, SimpleQA 20; chunk f-08, f-09) ถูกตัดโดยตัวกัน 210 นาที นับจาก [SR] (สุ่มไว้ 200 + 100) ลบ id ใน [R] (160 + 80); บรรทัด `cut` ของ [R] เองเขียนว่า "60 PopQA + 30 SimpleQA" ซึ่งไม่ตรงกับขนาดที่สุ่มไว้ Q2 จะแก้ | [SR], [R] |
+| First pass F, การตรวจด้วย CPU ของ master agent | alias ของ gold ปรากฏที่ใดที่หนึ่งในข้อความของคำตอบที่ stuck ใน 40 จาก 144 ข้อของ PopQA และ 14 จาก 77 ข้อของ SimpleQA ที่มีคำตอบ stuck (นับแบบ substring เป็นขอบบน); quartile ของ `s_pop` ที่นิยมที่สุดใน PopQA stuck ทั้งสอง seed 21 จาก 37 เทียบ 30-41 จาก 36-46 ในอีกสาม quartile; ท้ายของ 412 คำตอบที่ stuck: บรรทัดซ้ำ 328, แบบอื่น 83, ว่าง 1 | [SD] |
+| Rule `kqa` เทียบ reader บน PopQA ของ F | 14 คำตอบ (13 ข้อ) rule ว่าผิด reader ว่าถูก: 13 คำตอบบอก alias ของ gold ในประโยคเปิดของคำตอบแล้วขยายความต่อ บรรทัดสุดท้ายที่ rule อ่านจึงไม่มี; 1 คำตอบให้ชื่อโดยไม่มีส่วนกลางของ alias (ยังไม่แก้) rule ว่าถูก reader ว่าผิด 0 จนกว่า Q1 จะเสร็จ คะแนน corrected คือของ reader | [R] `rule_reader_read` |
+| Pilot ของ CRUXEval-O (mini-sandbox, control): 20 ข้อ x 2 seed | rule 34, reader 34 จาก 40 ตรงกัน 40 จาก 40 หลังแก้ `code_output` (ให้คะแนนใหม่ ไม่ได้รันใหม่; ตอนรันได้ 33); ถูกทั้งสอง seed 16 ข้อ, ถูก seed เดียว 2, ไม่ถูกเลย 2; stuck 5 คำตอบใน 4 ข้อ, ผิด 1; รวม 214,634 token เฉลี่ย 5,366 ต่อคำตอบ | [R] `cruxeval_pilot` |
+| Census ของ Syntax (CPU) บนคำตอบ development ที่เก็บไว้ 6,996 คำตอบ 894 ข้อ (คณิตศาสตร์) | 277 block ใน 76 คำตอบ (39 ข้อ), อยู่ในการคิด 264; **tool call 0**; Python parse ไม่ผ่าน 2 (1 คำตอบ) แยกจากนั้นและไม่อยู่บนดิสก์นี้: arm `tool` ของ m1 มี tool call 2 ครั้ง (4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4) | [MP]; [M1] |
+| ชุด B1 ของ Tools (สร้างเอง, seed 20261201) | 240 แถว (L 80, M 60, C 50, N 50); arm half 117 (L 27, M 27, C 37, N 26): family lookup ขาด 13 แถวจากเป้า 40 ของ first pass จึงสุ่ม pool ที่ `--scale 2` (480 แถว, 240 แถวแรกเหมือนเดิม; เลือกก่อนอ่านแถวใด) **ยังไม่ได้รัน first pass** | [B1]; [MP] |
+| Arm ของ Sandbox ที่รันจริงครั้งเดียว | MATH-500 L1-4 11 ข้อ: `tool` และ `fence` แพ้ control 4 และ 5 คู่ (stuck), `open` (bias) เปิดได้ 0 จาก 9, `open-cr` 0 / 0 เป็น 4B NVFP4 W4A8 · llama.cpp+MIP · **Colab L4** | [M1] |
+| Gate รอบการรันข้างบน | P, F และ pilot รัน**โดยไม่มี** preflight ของ PC บน tree ที่ merge แล้ว ไม่มี `gate1_parity.py` บน build `llama.cpp-mip2` และไม่มี `engine.lock` ที่ใช้ร่วมกัน (ไม่มี script ไหนทำ lock) ขั้นที่ข้ามไม่นับว่าผ่าน (`AGENTS.md`) unit suite มี 4 failure เป็นเรื่องสภาพแวดล้อมและมีอยู่ก่อนแล้วที่ `cff7d51` | [brief] |
+
+## Module ทั้งสี่
+
+คำของผู้พัฒนา (2026-12-01) จากตาราง module ของแผนคณิตศาสตร์ สถานะ ณ 2026-12-02
+
+| Module | ปัญหาที่แก้ (ผู้พัฒนา) | สถานะ |
+|---|---|---|
+| **MIP-Search** | "knowledge cutoff ข้อมูลเก่า และการเดา (hallucination) โดยจับความไม่มั่นใจจาก candidate softmax แล้วนำข้อมูลใหม่กลับเข้ามาเป็น in-context learning" | อ่าน first pass F แล้ว (ข้างบน); ยังไม่ได้สร้าง detector; ยังไม่ได้ใส่อะไร ยังไม่ได้ดึงข้อมูล หัวข้อ SE; [ร่าง](2026-12-01-mip-search-plan.md), [ขั้น 1](2026-12-01-hesitation-detection-draft.md) |
+| **MIP-Tools / MCP Adapter** | "knowing-doing gap (โดยเฉพาะ model เล็กที่ไม่ยอมเรียก tool), tool ignored (ไม่เชื่อผลของ tool) และตัด tool-schema bloat ใน prompt โดยไม่ fine-tune; MCP Adapter คือ Tools ที่ขยายไปยัง ecosystem ของ MCP ที่มีอยู่แล้ว" | สร้างชุด B1 และ scorer `tool_call` แล้ว; ยังไม่มี dispatcher ยังไม่มี first pass; MCP Adapter รุ่นแรกอยู่บน branch `xeno/mip-adapter` ของ Strata-xeno ไม่เคยรันกับ engine หัวข้อ TL; [ร่าง](2026-12-01-mip-tools-mcp-plan.md) |
+| **MIP-Syntax** | "LLM เขียนโค้ดหรือ JSON / tool argument ผิด grammar แก้โดยเปิดปิด constraint แบบ dynamic เฉพาะใน block ของโค้ด / tool ไม่ล็อกทั้งคำตอบ" | census เสร็จ: reach 0 บนคำตอบที่เก็บไว้; ติดอยู่ที่ tool call ที่ MIP-Tools จะเปิด หัวข้อ SY; [ร่าง](2026-12-01-mip-syntax-plan.md) |
+| **MIP-Sandbox phase แรก: Python mini-sandbox** | ภายในคำตอบเดียว รัน Python สั้นๆ ตรงที่ model ให้เหตุผลเรื่องโปรแกรม (โปรแกรมที่โจทย์ให้ หรือ block ที่ model เขียนในการคิด); ใน box; ไม่มีโปรเจกต์ ไม่มีไฟล์ ไม่มีภาษาอื่น ไม่มี state ข้าม turn | อ่าน pilot ของ CRUXEval-O แล้ว: ชุดนั้นเหลือที่ให้ปรับน้อย; ยังไม่มีกลไกใดรันบน PC layer หัวข้อ PY; [ร่าง](2026-12-01-python-minisandbox-plan.md) **รูปแบบทั้งโปรเจกต์หลายภาษาเป็น phase ถัดไป ไม่อยู่ในแผนนี้** |
+
+**Hallucination ที่จับได้ระหว่าง model decode เป็นเป้าที่ module ใช้ร่วมกัน** (ผู้พัฒนา, 2026-12-01): Search ดูแลข้อเท็จจริงที่ model
+ไม่รู้ Tools ดูแลการเรียกที่ model ไม่ทำและผลที่ model ไม่เชื่อ mini-sandbox ดูแล output ของโปรแกรมที่ model จะทายเอง Syntax
+ดูแล call หรือ block ที่ parse ไม่ผ่าน ในผลของ Search และ Tools ทุกครั้งนับแยกกันสามกรณี: คำตอบผิดที่ไม่มีการลังเล
+passage ที่ดึงมาแล้วผิดเอง และข้อเท็จจริงที่ไม่มี exact check
+
+## คำตัดสินที่ใช้กับ module เหล่านี้ (ผู้พัฒนา; บันทึกไว้ ไม่เปิดใหม่)
+
+1. **ทำ module ขนานกัน; Sandbox ใน phase นี้คือ Python mini-sandbox เท่านั้น** (2026-12-01 "เปลี่ยนในวันเดียวกัน":
+   แทนบรรทัดลำดับ "คณิตศาสตร์ แล้ว coding ผ่าน Sandbox แล้ว module อื่น" ที่เขียนไว้ก่อนหน้าในวันนั้น)
+2. **ปัญหาวิจัยของ Search มีสี่ข้อพอดี** (2026-12-02): (1) ตรวจจับให้แม่นว่า model เริ่มลังเลหรือเดาเมื่อไร ทั้งสองรูป:
+   loop ของความสงสัยที่มองเห็น และข้อเท็จจริงผิดที่พูดอย่างมั่นใจโดยไม่มี loop (พบบ่อยใน model ตระกูลอื่น); (2) ใส่ให้เนียน:
+   เปิดการค้นในการคิดตามกติกาเรื่องเสียง model เขียน query เอง passage กลับมาเป็นคำตอบของ tool; (3) ข้อมูลที่ดึงมาถูกไหม;
+   (4) ดึงเฉพาะส่วนที่ต้องใช้เข้า token stream ที่เหลือใน Search ทั้งหมดเป็นขั้นตอน
+3. **"Model ไม่เชื่อผลของ tool" ตัดสินแล้ว ไม่ใช่คำถามวิจัย** (2026-12-01): แก้โดยแทรกใน token stream (ค่าของผลถูก raise หรือ
+   insert แบบที่ MIP-Math steer) วัดเฉพาะว่าช่วยได้เท่าไร
+4. **Tools / MCP** (2026-12-01): การเรียกที่ไม่เกิดและผลที่ไม่ถูกเชื่อ แก้ผ่าน token stream; software เติมส่วนที่ตายตัวของ call
+   และ model เขียนเฉพาะช่อง (แบบของ MCP Adapter) tool call ในการคิดก่อน; native call หลัง `</think>` พิจารณาเฉพาะเมื่อแบบแรกไม่พอ
+5. **Syntax** (2026-12-01): grammar constraint แบบ dynamic เฉพาะใน block ของโค้ดหรือ tool ไม่ใช่ทั้งคำตอบ ผ่าน grammar engine
+   ที่มีอยู่แล้ว (licence แบบ permissive บันทึกใน `third_party/`) reach ของมันมาจาก tool call ที่ Tools เปิด
+6. **ใช้ library ที่มีอยู่แทนการเขียนเอง** (2026-12-01): `jsonschema`, library ของ BM25, grammar engine ชุดข้อมูลเล็กและ GitHub
+   ดึงผ่านเครือข่ายได้ (PopQA, SimpleQA, CRUXEval, BFCL single-turn); Wikipedia dump เป็นคำขอแยก (ข้างล่าง)
+7. **โค้ดบนเครื่องนี้รันได้เฉพาะใน `--box`** (2026-12-01): อนุมัติทั้งโปรแกรมของชุดข้อมูลและโค้ดที่ model เขียน
+8. **ข้อเท็จจริงที่ดึงมาเป็นหลักฐาน ไม่ใช่ exact check** (2026-12-01): ไม่ให้สิทธิ์ software ปิดการคิดหรือเขียนคำตอบ
+   และไม่เรียกว่า verified
+9. **Baseline จาก paper เป็น comparison arm เท่านั้น; ไม่เปลี่ยนกติกาของ MIP ตาม paper** (2026-12-01)
+10. **การยืนยันบน Colab รอจนงาน NVFP4 เสร็จ** (2026-12-01): แล้วใช้ session เดียวสำหรับทุก module ที่พร้อม เลือกการ์ดด้วยการคำนวณ
+    (L4 วัดได้ 3.95 CU เทียบ A100 9.12 ต่อล้าน token, [แผน session 3](2026-11-26-colab-session3-plan.md) 0b)
+    model อื่นหลัง MIP ครบทั้งขอบเขตเท่านั้น
+11. **ตัดสินได้จากกติกา** (master agent, 2026-12-01): passage ที่ MIP ใส่เองโดยไม่มีใครขอ ไม่ได้รับยกเว้นจากกติกาเรื่องเสียง
+    มีแต่คำตอบของ tool ที่ model เรียกเองเท่านั้นที่ได้รับยกเว้น การดึงข้อมูลจึงไปทางเดียวกับ Tools: MIP เปิด call
+    (token เปิดอย่างเดียว ไม่มีประโยค) model เขียน query แล้ว passage กลับมาเป็นคำตอบของ tool แบบธรรมดา
+
+สิ่งที่ใช้กับทุกรายการข้างล่าง จาก `AGENTS.md`: แบ่งด้วย hash ก่อนอ่าน (arm half, final half; tune และ check ภายใน arm half);
+แต่ละ arm จับคู่กับตัวอ้างอิงบนการ์ด แถว และ seed เดียวกัน; pass rule (นำอย่างน้อย 2, sign test ด้านเดียว p < 0.05 ทั้ง rule
+และ API reader) และ stop rule (ทำให้คำตอบถูกกลายเป็นผิดมากกว่าที่แก้ได้); best config เลือกจาก arm half แล้วยืนยันบน final half
+และชุดใหม่; รายงานเก้าข้อก่อนการรันจริงทุกครั้ง; ผลทุกตัวมี build label มีคำตอบสามประเภท มีจำนวนตามข้อที่ไม่ซ้ำและ family
+และมี token เทียบตัวอ้างอิงพร้อมสาเหตุ (จาก act หรือ path noise ก่อน act แรก); กติกาเรื่องเสียงและไม่มี hint;
+ค่าคงที่ทุกตัวมีที่มา; unit suite, parity และ preflight บน tree ที่ merge แล้วก่อนการรันจริง
+
+## งานถัดไป ตามลำดับ
+
+Agent ที่ไม่มีคำสั่งอื่นให้หยิบรายการแรกที่ไม่ติดอะไร **อยู่ในมือไม่เกินห้ารายการ** แต่ละรายการบอก reach หรือ gate ที่มันเปิด
+รายการ 1 และ 2 ใช้ CPU และทำคู่กันได้; รายการ 3 ถึง 5 ต้องได้คำตอบรับจากผู้พัฒนาและมีรายงานเก้าข้อ ทีละ engine
+
+1. **Gate ก่อนการรันจริงครั้งต่อไป (Q1-Q4; CPU)** แก้ rule `kqa` จากคำบรรยายกรณีแบบทั่วไป เขียน test ก่อน (Q1); แก้ record (Q2);
+   unit suite ทั้งหมด, preflight ของ PC โดยเปิด switch ใหม่ทีละตัวและทั้งหมดพร้อมกัน และ `gate1_parity.py` บน build
+   `llama.cpp-mip2` (Q3); script ที่ถือ `engine.lock` ร่วมกัน (Q4) **Reach:** เป็น gate ของรายการ 3, 4 และ 5; Q1 อย่างเดียว
+   ขยับคะแนนของ rule ใน 13 คำตอบ ใน 12 หรือ 13 ข้อของ F เข้าหาคะแนนของ reader [R]
+2. **ปัญหาข้อ (1) ของ Search: detector บนความน่าจะเป็นที่เก็บไว้ (SE1; CPU ไม่ใช้ GPU)** `tokprob` ของ 480 คำตอบใน F (240 ข้อ
+   2 ชุด) **Reach:** 216 จาก 240 ข้อไม่มีคำตอบถูกเลยใน control (PopQA 136 จาก 160, SimpleQA 80 จาก 80) [R]; เป็นขอบบน
+   เพราะท้ายของคำตอบ stuck 328 จาก 412 เป็นบรรทัดซ้ำ ซึ่งเป็นพื้นที่ของ anti-loop [SD]; 54 ข้อที่มี alias ของ gold
+   ในคำตอบ stuck (40 + 14) [SD] คือที่ที่แยก loop แบบไม่รู้ออกจาก loop แบบ re-check
+3. **First pass ของ `stack` บนแถว Search 300 ข้อ เปิด signal (SE2; GPU)** 240 ข้อของ F และ 60 ข้อที่ยังไม่ได้รัน x 2 seed
+   **Reach:** บอกว่าใน 216 ข้อเหลือกี่ข้อเมื่อ anti-loop ทำงานแล้ว (ที่ว่างจริงของ Search) และเติมฝั่งคำตอบถูกของ SE1 ที่บางอยู่
+   (คำตอบถูก 36 ใน 24 ข้อ, ฝั่ง tune 20 คำตอบ [R]; gate ของร่างต้องการ 30 ข้อต่อ class บน tune) คาดประมาณ 270 นาที
+   ที่อัตราและความยาวของ F (600 คำตอบ x ประมาณ 4,400 token ที่ 160.8 tok/s [R]); รายงานเก้าข้อจะบอกอีกครั้งพร้อม flag ของ `stack`
+4. **First pass ของ Tools บน B1, control (TL1-TL3; สร้างด้วย CPU แล้วจึงใช้ GPU)** dispatcher และ parser ของ call ก่อน แล้วจึง
+   probe และ pass **Reach:** ยังไม่มีใน record ของ build นี้ (เบาะแสจาก build อื่น: เรียก 0 ครั้งใน 9 คำตอบ, 4B bf16 · vLLM ·
+   A100, `docs/sandbox.md`); pass นี้ให้ F1-F5 ตามข้อที่ไม่ซ้ำ จึงให้ reach ของ TL4-TL7 และให้ tool call ชุดแรกใน record
+   สำหรับ Syntax (census: 0 [MP])
+5. **Mini-sandbox บนชุดที่เลือกให้ตรงจุด (PY1-PY3; CPU ก่อน)** รันโปรแกรมของชุดใน box เป็น oracle (PY1) สร้าง bed ที่มีที่ว่าง
+   มากกว่า (PY2) แล้วจึง first pass (PY3) **Reach ใน record:** 4 จาก 20 ข้อของ pilot มีคำตอบพลาด (ไม่มีคำตอบถูกทั้งสอง seed 2 ข้อ;
+   stuck 5 คำตอบใน 4 ข้อ; 6 จาก 40 คำตอบไม่ถูก) [R]: น้อยเกินสำหรับ arm แบบจับคู่ จึงต้องมี bed ก่อน
+
+**ถัดจากนั้น เมื่อมีที่ว่างในมือ ตามลำดับนี้:** SE3 (fork test ของการใส่; ต้องมีจุดจาก SE1 และคำตอบของผู้พัฒนาเรื่อง step back);
+SE4 (การดึงข้อมูลแบบ software ล้วน; ต้องมีแหล่งข้อมูล); SE5 (การสกัด ด้วย passage แบบ oracle); TL4-TL5 (เปิด call, เชื่อผล;
+เรียงตามจำนวนจาก TL3); TL6 กับ SY2 พร้อมกัน (software เติมส่วนตายตัว; ทาง skeleton); PY4 (โปรแกรมของโจทย์เป็น fixed computation
+ของ software); baseline (รายการ B)
+
+**ย้ายมาจากแผนคณิตศาสตร์เมื่อ 2026-12-02** (ห้ารายการ "In hand from 2026-12-01" ของแผนนั้น ไม่มีอะไรตกหล่น): รายการ 1 (harness
+เดียว) เป็น **partly**: เสร็จ `suite_score.py` และ scorer ห้าตัว เปิดอยู่ Q3 และ TL1; รายการ 2 (ขั้น CPU) **done**: census ของ
+Syntax [MP] และชุด B1 [B1]; รายการ 3 (S14 parity) **done** [R]; รายการ 4 (first pass) เป็น **partly**: Search F เสร็จ 240
+จาก 300 ข้อ และ pilot ของ CRUXEval เสร็จ [R], Tools ยังไม่ได้รัน (รายการ 4 ข้างบน); รายการ 5 (กลไกหลัง first pass) คือหน้านี้
+
+## Q. ขั้นตอนและ harness ที่ใช้ร่วมกัน
+
+| # | รายการ | สถานะ | สิ่งที่ต้องทำต่อและ gate | Reach |
+|---|---|---|---|---|
+| Q1 | Rule `kqa` อ่านเฉพาะบรรทัดสุดท้ายของคำตอบ กรณีที่เขียนโดยไม่อิงชุดข้อมูล: คำตอบบอกผลในประโยคหนึ่งแล้วขยายความต่อ บรรทัดสุดท้ายจึงไม่มีคำตอบ | open | เขียน rule ใหม่จากกรณี (คำตอบของ reply อยู่ตรงไหนได้บ้าง) เขียน test ก่อนบน reply ที่เขียนด้วยมือและบนถ้อยคำที่ไม่ได้ใช้เขียน rule แล้วให้คะแนน record ที่เก็บไว้ใหม่โดยไม่รันใหม่ และบอกว่าตัวเลขไหนเปลี่ยน Gate: rule ว่าถูก reader ว่าผิด 0 คำตอบ; กรณี alias ขาดส่วนกลางยังเป็นของ reader (การสร้างชื่อแรก + ชื่อท้ายจาก alias สามคำทุกตัวทำให้เกิด alias ปลอม [R]) จนกว่าจะเสร็จ คะแนน corrected คือของ reader | 13 คำตอบของ F [R] |
+| Q2 | Record: บรรทัด `cut` ของ [R] (60 + 30 เทียบ 40 + 20 ตาม [SR]); 4 failure ของ unit suite ที่ `cff7d51` และ gate ที่ไม่ได้รัน ซึ่งไม่อยู่ใน record ใด | open | แก้บรรทัดนั้น; เพิ่ม block `gates` ใน [R] (อะไรรัน อะไรไม่ได้รัน ใครรัน) | record ที่ทุกการนับต่อไปอ้าง |
+| Q3 | ตรวจ tree ที่ merge แล้วทั้งก้อน: unit suite, preflight ของ PC โดยเปิด switch ใหม่ทีละตัวบน base และทั้งหมดพร้อมกัน (`MIP_CHANNEL_SIGNALS`, `MIP_CHANNEL_TOKPROB_K`, `NOEXACT`, suite ใหม่), `gate1_parity.py` ชี้ไปที่ `C:/AI/llama.cpp-mip2` (stock เทียบ patched, ปิด channel) | open (ไม่ได้รันก่อน P, F หรือ pilot [brief]) | รัน เขียน stamp ระบุชื่อ test ของ 4 failure ที่เป็นเรื่องสภาพแวดล้อม และให้มัน skip พร้อมเหตุผล (กติกาของ math T18) Gate: ไม่มีขั้นไหนข้าม; ขั้นที่ข้ามไม่นับว่าผ่าน | gate ของการรันจริงทุกครั้ง |
+| Q4 | `engine.lock` ที่ใช้ร่วมกัน: `AGENTS.md` กำหนดให้ถือก่อนเริ่ม engine ใด; ไม่มี script ไหนทำ [brief] | open | helper ตัวเดียวที่ launcher ของ PC เรียก (ถือ lock, ตรวจ RAM ว่าง, ตรวจว่าไม่มี engine อื่นทำงาน) พร้อม test กับ lock ที่ถูกถืออยู่ | gate ของการรันจริงทุกครั้ง |
+| Q5 | ต้นทุนของ signal: ประมาณ +12 % ของเวลาที่ k 64 จากการรันอย่างละครั้ง [R]; `signals.jsonl` เขียนเมื่อ tir4b จบเท่านั้น จึงรันเป็น chunk | open | ทำ ABBA ซ้ำเมื่อเวลาของการรันขึ้นกับมัน; เขียน signal แบบทยอยถ้ามี chunk หาย ไม่ใช่ gate | ไม่มี (ต้นทุนเท่านั้น) |
+| Q6 | API reader กับทุกการทดสอบที่มีคำตอบเป็นข้อความ บนเครื่องนี้เท่านั้น (OpenCode Go ตามที่ผู้พัฒนาเลือก); คะแนนของ rule ของ reader และ corrected อ่านทุกข้อที่ไม่ตรงกัน | ทำประจำ | รายงานของแต่ละการรัน | ทุกคะแนน |
+| Q7 | Catalog: หน้าต่อ module ใน `docs/INDEX.md` เมื่อ module มี arm ที่วัดแล้ว; first pass บันทึกใน `results/modules-1201/` และในหน้านี้ | open | พร้อมกับ arm แรกที่วัด | ผู้อ่าน catalog |
+
+## SE. MIP-Search
+
+ปัญหาวิจัยสี่ข้อ (คำตัดสินข้อ 2) คือ SE1 และ SE3 ถึง SE5; แต่ละข้อแยกเป็นขั้นโดยมี oracle คั่นระหว่างขั้น ขั้นหลังจึงไม่รับ
+ความผิดพลาดของขั้นก่อน SE2 และ SE6 ถึง SE8 เป็นขั้นตอน
+
+| # | รายการ | สถานะ | สิ่งที่ต้องทำต่อและ gate | Reach |
+|---|---|---|---|---|
+| SE1 | **ปัญหา (1): ตรวจจับจังหวะ** ใช้ CPU บน `tokprob` ที่เก็บไว้ของ F (ต่อ token มี p, entropy h และ top 64 ของ softmax บน logit ดิบ ก่อน temperature: `common/mip-channel.cpp` ใน `C:/AI/llama.cpp-mip2`; `cand` บันทึกเฉพาะ step ที่มี plan ถูกใช้ ใน control จึงว่างโดยการออกแบบ) | open | (a) **กติกาหาตำแหน่ง เขียนและ commit ก่อนอ่าน field ใดของ `tokprob`:** คำตอบที่มีค่าที่ตัดสินใจแล้ว ใช้ข้อ 1.3 ของร่าง; คำตอบที่ stuck (412 จาก 480 ไม่มี reply) ใช้ชื่อแรกที่การคิดเสนอเป็นคำตอบ หาจากข้อความอย่างเดียว และนับจำนวนคำตอบที่หาไม่พบ; (b) อ่าน p, margin ของ top-1 ลบ top-2 และ h ที่ token แรกของชื่อนั้น พร้อม signal อื่นของร่าง (2.2); (c) สี่ label ไม่รวมกัน: stuck, จบแล้วถูก, จบแล้วผิด, สอง seed ไม่ตรงกัน; (d) ใน 54 ข้อที่มี alias ของ gold ในคำตอบ stuck เทียบ p ของชื่อที่ถูกกับ p ของชื่อที่ผิด (loop แบบไม่รู้ เทียบ loop แบบ re-check); (e) threshold ตั้งบนฝั่ง tune ด้วยเหตุผลเชิงต้นทุนที่เขียนไว้ อ่านบน check ครั้งเดียว; (f) รายงาน **แยกสองรูป**: นำหน้ากี่ token ก่อนบรรทัดซ้ำแรก, ยิงผิดบนคำตอบถูก, coverage และ precision คู่กับ base rate ภายในแต่ละชุด Gate (G4-G5 ของร่าง): มี lift เหนือ base rate ภายในชุดบน tune และยังอยู่บน check; ไม่มี lift ก็เป็นผลในตัวมันเอง TriviaQA ที่ยังไม่ได้อ่านเป็นชุด transfer (G6) | 216 จาก 240 ข้อ ขอบบน [R]; รูปที่ 2: 28 คำตอบที่จบแบบผิดโดยไม่มี loop (SimpleQA 21, PopQA 7) [R] |
+| SE2 | First pass ของ `stack` บนแถว Search 300 ข้อ (240 + 60 ที่ยังไม่ได้รัน), signal `tokprob,cand` k 64, 2 seed, เป็น chunk | open; ต้องได้คำตอบรับจากผู้พัฒนา | รายงานเก้าข้อก่อน (พร้อมทุก flag ของ `stack`) หลัง Q1-Q4 จังหวะของมันรายงานแยกจากของ control ไม่รวมกัน; จังหวะที่อยู่หลัง act แรกของ MIP ในคำตอบนั้นต้องทำเครื่องหมายไว้ รายงาน token เทียบ F พร้อมสาเหตุ | สิ่งที่เหลือจาก 216 ข้อหลัง anti-loop; ฝั่งคำตอบถูกของ SE1 (ตอนนี้ 36 คำตอบ 24 ข้อ [R]) |
+| SE3 | **ปัญหา (2): ใส่ให้เนียน** fork test ที่จุดของ detector ไม่ต้องมี corpus: token เปิดของ call อย่างเดียว ด้วย bias เทียบกับ force, software เติมส่วนตายตัว model เขียน query | blocked โดย SE1 (จุด) และคำตอบของผู้พัฒนาเรื่อง step back (ข้างล่าง) | arm: bias, force, ไม่ทำอะไร จาก prefix และ seed ที่เก็บไว้เดียวกัน อ่านทั้งสองทางตามที่ m1 เตือน [M1]: bias เปิดได้ 0 จาก 9 และ fence ที่ force นำไปสู่คำตอบ stuck สิ่งที่วัด: call เปิด; query ถูกรูปและเอ่ยถึงประธานของคำถาม (software ตรวจกับถ้อยคำของคำถามเอง); คำตอบไม่ loop หลังจากนั้น; token เทียบคำตอบที่ไม่ fork Gate: เปิดได้เกิน noise เทียบกับไม่ทำอะไร และคำตอบ stuck ไม่มากกว่าไม่ทำอะไร | จังหวะที่ SE1 ชี้ |
+| SE4 | **ปัญหา (3): ข้อมูลที่ดึงมาถูกไหม** วัดการดึงข้อมูลแบบ software ล้วน ไม่มี model: มี alias ของ gold ใน passage top k สำหรับข้อที่ control พลาดหรือไม่ | blocked โดยแหล่งข้อมูล (ผู้พัฒนา, ข้างล่าง) | library ของ BM25 (คำตัดสินข้อ 6) บนแหล่งที่ตายตัว; การตรวจที่ software ทำได้: passage เอ่ยถึงประธานของคำถาม, passage หลายอันตรงกัน, แหล่งตายตัวและมีวันที่ เมื่อไม่ผ่าน tool ตอบว่า "not found"; ไม่เดาอะไร Gate: gold ใน top k รายงานต่อชุดและ family; **คำตอบผิดหนึ่งข้อที่เกิดจาก passage ผิดหยุดกลไก** passage ปรากฏใน `results/` เป็น id และ offset เท่านั้น | 216 ข้อ [R] แล้วจึงส่วนที่เหลือจาก SE2 |
+| SE5 | **ปัญหา (4): สกัดเฉพาะส่วนที่ต้องใช้** fork test ด้วย passage แบบ oracle (passage ที่รู้ว่ามี gold) สามรูปแบบ: ทั้ง passage; ประโยคที่เอ่ยถึงประธานและความสัมพันธ์; บรรทัดข้อเท็จจริงเดียว ไม่มี model อื่นมาสรุป | blocked โดย SE3 และ SE4 | จับคู่ทั้งบน PopQA และ SimpleQA: แหล่งที่มีรูปเป็น triple เข้ากับ PopQA ดีเกินไป Gate: คำตอบถูกต่อรูปแบบแยกตาม class (class ที่เสนอ: guided by software, ป้ายย่อย "retrieved"), ถูกเป็นผิด 0, token เทียบตัวอ้างอิงในทุกขั้นพร้อมสาเหตุ | call ที่ SE3 เปิด |
+| SE6 | การรันจริงแบบจับคู่: detector, การใส่, การดึงข้อมูล และการสกัด เป็น arm เดียวเทียบตัวอ้างอิง (control หรือ `stack` ถ้า SE2 เหลือที่ว่างเฉพาะตรงนั้น) | blocked โดย SE1, SE3-SE5 | pass rule และ stop rule; นับสามกรณีแยกกัน (คำตอบผิดที่ไม่ลังเล, passage ผิด, ข้อเท็จจริงที่ไม่มี exact check); audit ของ touch ต่อการดึงแต่ละครั้ง (passage มี gold; มีค่าที่แข่งกัน); แล้วจึง final half และชุดใหม่ | ตาม SE2 |
+| SE7 | `watch` ของคำ hedge (p ดิบของ id คำ re-check และ hedge ที่ต้นบรรทัด); ตอนนี้ top 64 ใช้แทน | open, เล็ก | switch ใน tir4b อยู่ใน preflight ของ Q3; ทำเฉพาะเมื่อ SE1 แสดงว่า top 64 ไม่ครอบ id เหล่านั้น | จังหวะแบบ turn ของ SE1 |
+| SE8 | ข้อมูลเก่า: FreshQA และ knowledge cutoff ของ 4B (ไม่มีบันทึกที่ใดใน repo นี้) | deferred: ต้องมีแหล่งที่ใหม่กว่าคำตอบของมัน | หลัง SE6 | ยังไม่ได้วัด |
+| SE9 | คณิตศาสตร์เป็นแหล่งที่สองของจังหวะที่มี label (exact check ให้ label ของค่า) | deferred (ตัดสิน 2026-12-01: ความรู้ก่อน) | control เปิด signal บนแถว development ของคณิตศาสตร์; เพิ่มฝั่ง true ของ `eq_strict` ก่อน ([ขั้น 1](2026-12-01-hesitation-detection-draft.md)) | control: บรรทัดผิด 47 ใน 10 ข้อ (ร่างขั้น 1) |
+
+จุดของ engine: tokenizer และ chat template (รูปแบบ tool, เครื่องหมายการคิด), logit ก่อน sampler (`tokprob`), finish reason;
+ขาออก: bias หรือ force บน token เปิดของ call และการต่อจากข้อความที่ตัด ส่วนที่ขึ้นกับ model: รูปแบบ tool และจุดทำงานของ
+detector แต่ละอย่างอ่านจากข้อมูลของ model เองและการรัน tune ของมันเอง เมื่อไม่มี `tokprob`: MIP ไม่เปิด call เลย;
+บรรทัดบอก tool ยังอยู่ model จึงเรียกเองได้
+
+## TL. MIP-Tools / MCP Adapter
+
+กรณี (ร่าง หัวข้อ 2): F1 ไม่เรียกทั้งที่ต้องเรียก, F2 ผลถูกเมินหรือถูกแย้ง, F3 call ผิดรูป, F4 schema bloat ใน prompt,
+F5 เรียกทั้งที่ไม่ต้องเรียก (trade-off ของทุกกลไกที่เปิด call)
+
+| # | รายการ | สถานะ | สิ่งที่ต้องทำต่อและ gate | Reach |
+|---|---|---|---|---|
+| TL1 | Dispatcher ที่ตอบ tool ของแถว (`lookup`, `calc`) ทั้งในการคิดและใน reply และ parser ของ call ของ model เทียบ schema ของ tool (`jsonschema`, คำตัดสินข้อ 6); ตอนนี้ tir4b ปฏิเสธแถวที่มี tool ภายใต้ `--native-tool` | open | CPU; unit test กับ fake server; เข้า preflight ของ Q3 oracle ของ `calc` คือ `fractions` ของ Python ไม่ใช่โค้ดที่ถูกทดสอบ | gate ของ TL2 และ TL3 |
+| TL2 | Pool ของ B1 ที่ `--scale 2` (480 แถว) ใช้การแบ่งแล้ว นับ F4 ด้วย tokenizer บน system turn ที่ render ทุกแถว (ข้อความ tool ตายตัวของ template คือ 196 token ก่อนมี tool ใด, ร่าง) | partly: สร้างแล้ว 240 แถว [B1] | สร้าง บันทึกเฉพาะ id และจำนวน; CPU | กำหนดขนาด TL3 |
+| TL3 | First pass ของ control: probe 10 แถว x 1 seed (หยุดที่ 30 นาที) แล้ว arm half 120 แถว (L 40, M 30, C 25, N 25) x 2 seed แบบมี tool และ C กับ N แบบไม่มี tool (50 แถว x 2); เปิด signal | open; ต้องได้คำตอบรับจากผู้พัฒนา | รายงานเก้าข้อหลัง probe กำหนดขนาด รายงาน: F1, F2, F3, F5 ตามข้อที่ไม่ซ้ำและ family, F4 ต่อแถว, คะแนนสามตัว, token เทียบ control ที่ไม่มี tool พร้อมสาเหตุ | ยังไม่มีใน record ของ build นี้ |
+| TL4 | **เปิด call** (F1): เมื่อ stream แสดงว่า model ต้องการสิ่งที่ tool ในรายการให้ได้และไม่มี call เปิด ให้ bias หรือ force token เปิดของ call อย่างเดียว (`<tool_call>` เป็นหนึ่ง token บน 4B อ่านจาก template); ไม่มีประโยค | blocked โดย TL3 | ขนาดของ bias ยังไม่ได้ derive และต้องเขียนพร้อมเหตุผลก่อนสร้าง; fork test ก่อน bias เทียบ force (คำเตือนของ m1 [M1]); นับ F5 ทุก call ที่เปิด; pass rule และ stop rule Class: guided by software | F1 จาก TL3 |
+| TL5 | **เชื่อผล** (F2; คำตัดสินข้อ 3): ตรงที่ model กล่าวซ้ำปริมาณที่ผลแบบ exact ให้มา ค่าของมันถูก raise (model มีอยู่) หรือ insert แล้ว force (model ไม่มี) บันทึกชนิด; เมื่อผลตรวจแบบ exact ไม่ได้ steer เฉพาะ field ที่คัดลอกมา ไม่อ้างว่าถูก | blocked โดย TL3 | ค่าที่ steer ทุกตัวตรวจซ้ำกับ record; ค่าผิดหนึ่งตัวหยุดกลไก; วัดเฉพาะขนาดของการช่วย re-check hold-down ยังอยู่นอก (มันกดคำ re-check; อย่างมากเป็น comparison arm ที่ติดป้าย) | F2 จาก TL3 |
+| TL6 | **Software เติมส่วนตายตัวของ call; model เขียนเฉพาะช่อง** (แบบของ MCP Adapter): wrapper, ชื่อเมื่อเหลือทางเลือกเดียว, key ของ schema ตามลำดับ, ตัวปิด; ค่าที่ schema กำหนดตายตัวถูก force | blocked โดย TL4 | เป็น arm ของตัวเอง: token ที่ decode ต่อ call และ call ที่ถูก เทียบกับ model เขียนทั้ง call; ทำพร้อม SY2 | F3 จาก TL3 |
+| TL7 | เอา schema ออกจาก prompt: เหลือชื่อและคำอธิบายสั้น key ไปถึง call ผ่าน TL6 | blocked โดย TL6 | token ของ F4 เทียบ arm ที่มี schema เต็ม ไม่มีคำตอบถูกกลายเป็นผิดเกิน noise | F4 จาก TL2 |
+| TL8 | B2, BFCL single-turn: converter จาก call ของ 4B ไปเป็นรูปของ scorer; ขนาดและวิธีให้คะแนนอ่านจากไฟล์ ไม่ใช่จากความจำ | open (CPU) | หลังอ่าน TL3; arm half ตาม salt ของร่าง | การเปรียบเทียบสาธารณะสำหรับ F1, F3, F5 |
+| TL9 | ทาง MCP: tool ของ B1 ให้บริการเป็น MCP server ในเครื่องแบบอ่านอย่างเดียว (stdio); การตรวจของ adapter (`check_arguments`, gate อ่านอย่างเดียว, งบประมาณ) ย้ายมาที่นี่เป็นตัวอ้างอิง; ผิวของ adapter เอง (`mcp.<server>.<tool>(...)` ใน block) เป็น arm ของตัวเอง ใน `--box` | open | หลัง TL6; MCP server จริงและ tool ที่เขียนข้อมูลอยู่นอกแผนนี้ | แถวเดียวกันผ่าน MCP |
+| TL10 | Native call หลัง `</think>` | deferred (คำตัดสินข้อ 4: เฉพาะเมื่อ call ในการคิดไม่พอ) | อ่านสัดส่วน call ในการคิดเทียบใน reply จาก TL3 ก่อน | TL3 |
+
+จุดของ engine: tokenizer และ chat template, logit ก่อน sampler (bias), sampler chain (force, ban) ส่วนที่ขึ้นกับ model:
+token เปิดของ call, grammar ของมัน และเครื่องหมายของผล parse จาก template ไม่เขียนตามชื่อ model เมื่อไม่มี signal เสริม:
+เงื่อนไขแบบข้อความของ TL4, TL5 และ TL6 ทำงานบน token stream อย่างเดียว; เงื่อนไขจากการลังเลปิดอยู่
+
+## SY. MIP-Syntax
+
+กรณี (ร่าง หัวข้อ 2): S1 JSON ที่ parse ไม่ผ่าน, S2 JSON ที่ผิด schema, S3 tool call ที่ผิดรูปแบบของตัวเอง, S4 Python ที่ parse
+ไม่ผ่าน, S5 block ที่ไม่ถูกปิด (block ที่ค้างเพราะ MIP ปิดการคิดเอง นับเป็นของการปิดนั้น)
+
+| # | รายการ | สถานะ | สิ่งที่ต้องทำต่อและ gate | Reach |
+|---|---|---|---|---|
+| SY1 | ขั้น 0, census ของ block และ tool call ในคำตอบที่เก็บไว้ | **done** 2026-12-01 [MP]: 277 block ใน 76 คำตอบ (39 ข้อ), tool call 0, Python parse ไม่ผ่าน 2 (1 คำตอบ) | อ่านอีกครั้งบนคำตอบของ TL3 และของ PY3 ตามข้อที่ไม่ซ้ำและ family ทั้งในการคิดและหลังการคิด | 1 คำตอบ; reach มากับ Tools |
+| SY2 | ทาง (a), skeleton: ส่วนที่จำกัดของ call เป็น plan ที่ channel มีอยู่แล้ว ช่องปล่อยอิสระ; ต้องการเพียงเพิ่ม token เปิดของ block เข้า trigger เป็น TL6 เมื่อมองจากฝั่ง grammar | blocked โดย TL4 | สร้างครั้งเดียว วัดเป็น arm ของ TL6 | F3 / S3 จาก TL3 |
+| SY3 | เลือก grammar engine จากที่มีอยู่ (XGrammar, llguidance, SynCode; แต่ละตัว permissive ตาม metadata ของ GitHub) บันทึกใน `third_party/`; `jsonschema` สำหรับ S2 | open (อ่านด้วย CPU); การเลือกเป็นของ advisor | เทียบที่: การตรวจ viable prefix ต่อ token ภายในเวลารอ 50 ms ของ channel, ความกว้าง logit 248,320 แถว, mask เก็บใน service หรือใน shim ไม่มีโค้ดก่อน SY1 มีจำนวนที่เกิน noise | ยังไม่มี |
+| SY4 | v0, นับอย่างเดียว: reader ทำเครื่องหมาย token แรกที่ block ออกจากภาษาของมัน และไม่ทำอะไร | blocked โดย SY3 | gate ของ simulation: อ่าน prefix ที่ถูกต้องว่าเสีย 0 บนข้อความถูกต้องที่สร้างขึ้น (oracle คือ `json.loads` และ `compile` ของ Python ไม่ใช่โค้ดที่ถูกทดสอบ), `vllm_refused` 0 | จำนวน S1-S5 |
+| SY5 | v1, soft (ตัวเลือกของ General Style): ในบรรดา candidate ของ model เอง ตัวที่ทำให้ผิด grammar ถูก ban หนึ่ง step; ถ้าไม่มี candidate ไหนเข้า grammar ไม่ force อะไร plan ของ block จบ นับเป็น declined v2, hard เป็น comparison arm | blocked โดย SY4 และโดยจำนวนความล้มเหลว | ทาง (b) เปลี่ยน protocol และ patch จึงต้อง `gate1_parity` อีกครั้ง; fork test ที่ token แรกที่เสีย แล้วรันจับคู่: ข้อผิดพลาดลดลงตามข้อที่ไม่ซ้ำ ไม่มีคำตอบถูกกลายเป็นผิด ทุก step ที่ ban ตรวจซ้ำด้วย parser อิสระ | จากการนับใหม่ของ SY1 |
+| SY6 | Bed: BFCL สำหรับ tool call (กับ TL8), แถว LiveCodeBench สำหรับ Python (parse อย่างเดียวบนเครื่องนี้), JSONSchemaBench เมื่ออ่าน licence แล้ว | deferred จนกว่าการนับใหม่ของ SY1 จะแสดงอัตรา | probe ความยาว แล้ว first pass ของ control ตามหัวข้อ 4 ของร่าง | ยังไม่มี |
+
+Plan ของ block ไม่หน่วงการปิด loop: ที่ token ใดก็ตาม ผลของ loop ชนะ plan ของ block ถูกทิ้งและนับไว้ จนกว่าผู้พัฒนาจะตัดสิน
+เป็นอย่างอื่น (คำตัดสินข้อ 4) จะทำเฉพาะกับ block ที่อยู่ในการคิด
+
+## PY. Python mini-sandbox
+
+กรณี (ร่าง หัวข้อ 2): P1 output ที่บอกของโปรแกรมที่ให้มาผิด, P2 ค่าผิดที่เขียนระหว่าง trace ด้วยมือ, P3 โปรแกรมที่เขียนแล้วรันไม่ได้,
+P4 โปรแกรมที่รันได้แต่ให้ค่าผิดบนตัวอย่างของโจทย์เอง, P5 การแก้โดยไม่พบสาเหตุ, P6 trace โปรแกรมเดิมซ้ำแล้วซ้ำอีก
+
+| # | รายการ | สถานะ | สิ่งที่ต้องทำต่อและ gate | Reach |
+|---|---|---|---|---|
+| PY1 | รันโปรแกรมของชุดเองใน `--box` เป็น oracle (คำตัดสินข้อ 7): output ของ CPython ต่อแถว ตรวจกับ gold ของชุด และจำนวน step ที่รันต่อแถวเป็นความยาก | open (CPU) | 20 ข้อของ pilot ก่อน แล้ว arm half; ปฏิเสธทุกโปรแกรมที่อ่านนาฬิกา ความสุ่ม environment ไฟล์ เครือข่าย หรือ stdin ที่ไม่ได้ระบุ ทดสอบบนกรณีที่สร้างขึ้น Gate: ค่าที่ต่างจาก gold 0 หรืออ่านทุกตัว | gate ของ replay ของ PY4 |
+| PY2 | **Bed ที่เลือกให้ตรงจุด** CRUXEval-O เหลือที่ว่างน้อย (pilot: 2 จาก 20 ข้อไม่มีคำตอบถูกทั้งสอง seed, 4 ข้อมีคำตอบ stuck [R]) | open (CPU) | จากจำนวน step ของ PY1 เลือกแถวใน arm half ที่รัน step มากที่สุด; แถว LiveCodeBench execution (อ่านชนิด licence ก่อน); โปรแกรมที่สร้างจาก grammar (loop, list, dict, string, เลขจำนวนเต็ม) ความยากบอกด้วย step และความลึก oracle คือ CPython ใน box แบ่งตามโจทย์ ตั้งก่อนอ่าน; แถวที่อ่านแล้วเป็นแถว development | ขนาดตามกติกา power ของ math T12 จากอัตราของ pilot |
+| PY3 | First pass ของ control บน bed ของ PY2 พร้อม API reader | blocked โดย PY2; ต้องได้คำตอบรับจากผู้พัฒนา | รายงานเก้าข้อ; นับ P1 และ P6 ตามข้อที่ไม่ซ้ำ; ตำแหน่งบรรทัด trace ผิดแรก (P2) อ่านด้วยมือบนตัวอย่างจนกว่าจะมี PY5 | reach ของ PY4-PY8 |
+| PY4 | **โปรแกรมของโจทย์เป็น fixed computation ของ software** สาม arm: (a) ตรวจ output ที่ model บอก candidate ที่ verified ปิดการคิด; (b) steer ค่าตรงที่ model เขียน output; (c) ตอบทันที (class: written by software) ทุกข้อของ bed แบบนี้เป็น fixed computation เดียว จึงวัด software ตอบ และรายงานเป็นอย่างนั้น | blocked โดย PY1 และ PY3 | ค่าผิด 0 บน replay; fork test ที่ act; รันจับคู่ pass rule และ stop rule ต่อ class | P1 จาก PY3; pilot: 6 จาก 40 คำตอบ 4 ข้อ [R] |
+| PY5 | ตรวจคำกล่าวของ trace: บรรทัดที่บอกค่าของตัวแปร ณ จุดหนึ่งของโปรแกรม อ่านเป็น (ตัวแปร, จุด) รันโปรแกรมด้วย tracer ถึงจุดนั้น; เมื่อไม่ตรงแบบ exact ให้ step back แล้ว steer ค่าของโปรแกรม; จุดที่กำกวมให้ปฏิเสธ | open (หลัง PY3) | precision ของ reader บนตัวอย่างอ่านแบบแบ่งชั้น ลองบนถ้อยคำที่ไม่ได้ใช้เขียน; ยิงบนคำตอบถูก 0 หรืออ่านทุกตัว | P2 จาก PY3 |
+| PY6 | รัน block ของ model เอง โดย Sandbox เพียงมีให้ใช้ (math G9: `--sandbox-available tool`, `fence`); และ fence ที่เปิดอย่างเดียว (math G11: `--sandbox-open bias`, `force`) | open; มี record รันจริงหนึ่งครั้ง บนเครื่องอื่น [M1] | บนคำถามโค้ด: 4B เปิด block เองโดยไม่ถูกบังคับบ่อยแค่ไหน; stop rule ของ G9 (mode ที่เปิด block ไม่เกิน 2 จาก 20 คำตอบไม่ไปต่อ); อ่านความแพ้ของ m1 ก่อน (block ที่ model เปิดอาจจบเป็น loop ของโปรแกรม) | P1, P3, P4 จาก PY3 |
+| PY7 | รันร่างของ model บนตัวอย่างของโจทย์เอง; เมื่อตัวอย่างไม่ผ่าน step back แล้วบอกว่าทางนั้นผิด พร้อม input ที่ไม่ผ่านและค่าทั้งสอง; เมื่อผ่านหมด ไม่ปิดอะไร | open (หลัง PY3); HumanEval+ และ HumanEvalFix ให้คะแนนด้วย test ใน `--box` | สาม arm: เงียบ, ข้อเท็จจริง, ข้อเท็จจริงพร้อมประโยค (ประโยคเป็น comparison arm); act บนร่างที่ผ่าน hidden test 0 | P4, P5 |
+| PY8 | Block ที่ parse ไม่ผ่าน ด้วย `ast.parse` (ไม่รันอะไร) | open; ซ้อนกับ SY5 | วัดแยกจาก SY5 ก่อนเก็บตัวใดตัวหนึ่ง | S4 / P3: ไม่ผ่าน 2 ใน 1 คำตอบที่เก็บไว้ [MP] |
+| PY9 | P6, loop ของการ trace ซ้ำ: ยังไม่มีกลไกใหม่; อ่านชนิดของ anti-loop บนคำตอบเหล่านี้ด้วยชุดบันทึกอย่างเดียว | open | เพิ่มชนิดเฉพาะโค้ดเมื่อ census แสดงเท่านั้น (stuck 5 คำตอบใน 4 ข้อของ pilot [R]) | 4 ข้อ [R] |
+
+ข้อความที่มี hint ของ sandbox รุ่นเก่า (`Need a short Python program here.`, บรรทัด why, gate, falsify และ verify) อยู่นอก;
+การปิดหลัง print ไม่ใช้กับ coding ที่อนุญาต: fence อย่างเดียว, บรรทัดที่บอกเพียงว่ามี tool และเรียกอย่างไร,
+คำตอบธรรมดาของตัวรัน
+
+## B. Baseline จากงานภายนอก (comparison arm เท่านั้น, คำตัดสินข้อ 9)
+
+| # | รายการ | สถานะ | สิ่งที่ต้องทำต่อและ gate | Reach |
+|---|---|---|---|---|
+| B1 | Loop แบบ Python tool-integrated reasoning บน model ที่ไม่ได้ train (protocol แบบ untrained ของ SimpleTIR; prompt ของมันเป็น hint จึงเป็น arm ประโยคจากภายนอกที่ติดป้าย) คู่กับ PY6 | open; spec อยู่ใน[ร่าง baseline](2026-12-01-baselines-draft.md) หัวข้อ 3 | หลัง PY3; โค้ดของ model ใน `--box` | การเปรียบเทียบภายนอกสำหรับ PY |
+| B2 | การดึงข้อมูลภายในการให้เหตุผล (แบบ Search-o1) คู่กับ SE6; การปรับความเชื่อใน tool (แบบ ATTC) คู่กับ TL5; grammar ทั้ง output และ lazy grammar ของ llama.cpp คู่กับ SY5 | open; ยังไม่ได้เปิดอ่าน paper เหล่านี้เต็มฉบับ | กติกาแต่ละตัวเขียนจาก paper ที่เปิดอ่านจริง ค่าคงที่พร้อมที่มา และ preflight ก่อนการรันใด | การเปรียบเทียบภายนอกสำหรับ SE, TL, SY |
+
+DEER และ NoWait (ออกเร็ว, คำ re-check) เทียบกับ anti-loop และยังอยู่ใน backlog ของแผนคณิตศาสตร์
+
+## ยังไม่ทำตอนนี้ พร้อมเหตุผล
+
+- **Sandbox ทั้งโปรเจกต์หลายภาษา** (เป้าสุดท้ายของผู้พัฒนาสำหรับ MIP-Sandbox): phase ถัดไป หลังวัด phase นี้แล้ว
+  ([ร่าง mini-sandbox](2026-12-01-python-minisandbox-plan.md) หัวข้อ 7)
+- **Colab:** การยืนยันรองาน NVFP4 (คำตัดสินข้อ 10); ทุกขั้นในหน้านี้ที่ไม่ต้องใช้เงื่อนไขเฉพาะ VM รันบน PC layer ก่อน
+- **Model อื่น** (รูปที่สองของการเดาว่ากันว่าพบบ่อยในตระกูลอื่น): หลัง MIP ครบทั้งขอบเขต; ระหว่างนี้ detector สร้างจาก
+  ความน่าจะเป็นของ token และ reader ที่เกี่ยวข้องลองบนข้อความที่ไม่ใช่ของ 4B
+- **เว็บสดเป็นแหล่งข้อมูล, tool ที่เขียนข้อมูล, MCP server จริง, tau-bench และ ToolBench:** หลังผลแบบ local อ่านอย่างเดียว
+- **กลไกที่สร้างใน engine:** ยังเป็นขั้นวิจัย; ผลทุกตัวในหน้านี้มาจาก `tir4b` ซึ่งเป็นตัวอ้างอิงนอก engine
+
+## รอผู้พัฒนา
+
+1. **แหล่งข้อมูลสำหรับการดึง** (SE4): Wikipedia dump (สำเนาบน Hugging Face ลงวันที่มกราคม 2024 ตาม card ใช้ได้กับ PopQA,
+   SimpleQA และ TriviaQA; dump ปัจจุบันขนาดหลายสิบ GB สำหรับ FreshQA) หรือแหล่งอื่น ข้อนี้ติด SE4 จึงติด SE5 และ SE6 ด้วย
+2. **เปิดการค้นตรงไหนใน Search** (SE3): step back ไปก่อนชื่อที่เดา หรือเปิดการค้นจากจุดปัจจุบัน กติกา step back ที่ใช้อยู่
+   ต้องมี exact check และการเดาไม่มี; การ step back ตรงนี้จึงต้องเป็นคำตัดสินใหม่
+3. **คำตอบรับก่อนการรัน GPU แต่ละครั้ง** (รายการ 3 ถึง 5 ของ "งานถัดไป") บนรายงานเก้าข้อของมัน
+
+**เปิดอยู่ เป็นการตัดสินของ advisor** (การตัดสินเชิงวิจัย; ไม่ใช่คำถามถึงผู้พัฒนา): class ของคำตอบที่ค่ามาจาก passage ที่ดึงมา
+(เสนอ: guided by software ป้ายย่อย "retrieved"); กติกาหาตำแหน่งของ SE1 (a); grammar engine (SY3) และการเปลี่ยน patch
+ของทาง (b) คุ้มกับ parity gate รอบที่สองหรือไม่; re-check hold-down เป็น comparison arm หรือไม่ใช้; การตรวจของ adapter
+ย้ายมาที่นี่ หรือ cherry-pick สาม commit จาก Strata-xeno; ลำดับของ TL4-TL7 หลัง TL3

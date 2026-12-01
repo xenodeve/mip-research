@@ -12,7 +12,11 @@ The rules agents miss most, all in full in `AGENTS.md`:
 0. **Read the master plan first** (developer, 2026-11-25): [`docs/plans/2026-11-25-math-master-plan.md`](docs/plans/2026-11-25-math-master-plan.md)
    is the one list of the open work on the mathematics side, with its order ("Next up") and a link to every sub-plan. Read it at the
    start of a session, take the first item that is not blocked, and update it in the same turn as the work. No item leaves it silently:
-   done with its result, or cancelled with its reason.
+   done with its result, or cancelled with its reason. **Two master plans since 2026-12-02** (developer): the open work of MIP-Search,
+   MIP-Tools / MCP Adapter, MIP-Syntax and the Python mini-sandbox (the first phase of MIP-Sandbox) is in
+   [`docs/plans/2026-12-02-modules-master-plan.md`](docs/plans/2026-12-02-modules-master-plan.md), with its own "Next up"; MIP-Math and
+   MIP-Antiloop stay in the math master plan (parked 2026-12-01). The same rules hold for both; the first item that is not blocked is
+   taken from the plan of the module in hand (the modules plan while mathematics is parked).
 0b. **A Fable session spawns subagents as Opus or Sonnet only, never as Fable** (developer, 2026-11-25): pass `model: opus` or
    `model: sonnet` on every subagent, never leave it to inherit, never a fork (a fork runs on the parent's model).
 0c. **A Fable session is the master agent** (developer, 2026-11-25: usage runs out fast when Fable works itself): edits, wide

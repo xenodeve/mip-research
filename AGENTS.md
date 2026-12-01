@@ -12,7 +12,12 @@ bare `#N` written before 2026-11-08 means Strata-xeno #N; read it through the ma
 
 "Agents forget what comes next, as with the pipeline that is not finished to its plan." The one list of the open work on the
 mathematics side is [`docs/plans/2026-11-25-math-master-plan.md`](docs/plans/2026-11-25-math-master-plan.md): every open item of every
-sub-plan, its status, its next action and gate, and the order ("Next up").
+sub-plan, its status, its next action and gate, and the order ("Next up"). **Two master plans since 2026-12-02** (developer: a
+master plan of its own for the modules that are not finished): the open work of MIP-Search, MIP-Tools / MCP Adapter, MIP-Syntax and
+the Python mini-sandbox (the first phase of MIP-Sandbox) is in
+[`docs/plans/2026-12-02-modules-master-plan.md`](docs/plans/2026-12-02-modules-master-plan.md), with its own "Next up"; MIP-Math and
+MIP-Antiloop stay in the math master plan (parked 2026-12-01). The four rules below hold for both; "the first item that is not
+blocked" is taken from the plan of the module in hand (the modules plan while mathematics is parked).
 
 - **Read it at the start of every session,** before choosing what to do; with no other instruction, take the first item that is not
   blocked.
