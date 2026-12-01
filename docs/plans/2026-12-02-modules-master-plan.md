@@ -268,9 +268,12 @@ DEER and NoWait (early exit, re-check keywords) compare with the anti-loop and s
 
 1. **The retrieval source** (SE4): a Wikipedia dump (the copy on Hugging Face is dated January 2024 on its card, fine for PopQA,
    SimpleQA and TriviaQA; a current dump of tens of GB for FreshQA), or another source. It blocks SE4 and so SE5 and SE6.
-2. **Where the lookup opens in Search** (SE3): step back to before the guessed name, or open the lookup from the current point.
-   The step-back rule in force needs an exact check, and a guess has none; so stepping back here would be a new ruling.
-3. **A yes before each GPU run** (items 3 to 5 of "Next up"), on its nine-item report.
+2. **Ruled 2026-12-02: step back.** Where the lookup opens in Search (SE3): the developer, translated from the Thai: "stepping back is
+   probably better, because going on from the guess risks a loop and the decoding of that part is already dirty". So MIP steps back
+   to before the guessed name and opens the lookup there. This is a new ruling beside the step-back rule (which needs an exact check):
+   here the detector's mark of a guess licenses the step back, never a close or a write; every step back is counted, and the share
+   whose name was in fact right (gold) is reported, as the cost of the act.
+3. **A yes before each GPU run** (items 3 to 5 of "Next up"), on its nine-item report (confirmed 2026-12-02).
 
 **Open, the advisor's call** (research decisions; not questions for the developer): the class of an answer whose value came from
 a retrieved passage (proposed: guided by software, sub-label "retrieved"); the locating rule of SE1 (a); the grammar engine (SY3)
@@ -540,8 +543,10 @@ DEER และ NoWait (ออกเร็ว, คำ re-check) เทียบ�
 
 1. **แหล่งข้อมูลสำหรับการดึง** (SE4): Wikipedia dump (สำเนาบน Hugging Face ลงวันที่มกราคม 2024 ตาม card ใช้ได้กับ PopQA,
    SimpleQA และ TriviaQA; dump ปัจจุบันขนาดหลายสิบ GB สำหรับ FreshQA) หรือแหล่งอื่น ข้อนี้ติด SE4 จึงติด SE5 และ SE6 ด้วย
-2. **เปิดการค้นตรงไหนใน Search** (SE3): step back ไปก่อนชื่อที่เดา หรือเปิดการค้นจากจุดปัจจุบัน กติกา step back ที่ใช้อยู่
-   ต้องมี exact check และการเดาไม่มี; การ step back ตรงนี้จึงต้องเป็นคำตัดสินใหม่
+2. **ตัดสินแล้ว 2026-12-02: step back** เปิดการค้นตรงไหนใน Search (SE3): ผู้พัฒนา "ถอยไปน่าจะดีกว่าเพราะถ้าต่อจากการเดาจะมีโอกาส loop
+   และ decode ส่วนนั้นมัน dirty ไปแล้ว" MIP จึงถอยไปก่อนชื่อที่เดาแล้วเปิดการค้นตรงนั้น เป็นคำตัดสินใหม่ข้างกติกา step back เดิม (ที่ต้องมี exact check):
+   ในกรณีนี้สัญญาณการเดาของ detector อนุญาตให้ถอยได้ แต่ไม่อนุญาตให้ปิดการคิดหรือเขียนคำตอบ นับทุกครั้งที่ถอย และรายงานสัดส่วนที่ชื่อที่ถอยออกนั้น
+   ถูกอยู่แล้ว (ตรงเฉลย) เป็นต้นทุนของการกระทำ
 3. **คำตอบรับก่อนการรัน GPU แต่ละครั้ง** (รายการ 3 ถึง 5 ของ "งานถัดไป") บนรายงานเก้าข้อของมัน
 
 **เปิดอยู่ เป็นการตัดสินของ advisor** (การตัดสินเชิงวิจัย; ไม่ใช่คำถามถึงผู้พัฒนา): class ของคำตอบที่ค่ามาจาก passage ที่ดึงมา
