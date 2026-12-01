@@ -5,7 +5,7 @@ pre-decode injection (Path B) could. CPU only; reuses se1_detect's reading uncha
 
     python scripts/pc/dk_pathb_reach.py [--work C:/Users/xenod/mip-work] [--out results/modules-1201/dk-pathb-reach.json]
 
-Method, stated before the count was read into the plan:
+Method (not pre-registered: these choices were settled after a first scratch count had been printed):
 - marks are read at the committed value's first occurrence, a moment located with hindsight (the value is known after the stop);
 - an answer with no located moment, or no features there, counts as unmarked;
 - SimpleQA has no right answer, so PopQA's thresholds are applied to it post hoc (not a measured operating point);
@@ -38,7 +38,7 @@ def main():
     a = ap.parse_args()
     rows = [D.read_one(*x) for x in D.answers(a.work) if x[1]['finish'] != 'stuck']
     res = dict(label='4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), first pass F, control, tokprob k 64',
-               thresholds=D.FROZEN, method=__doc__.split('Method, stated before the count was read into the plan:')[1].split('Writes')[0].strip(),
+               thresholds=D.FROZEN, method=__doc__.split('Method (not pre-registered: these choices were settled after a first scratch count had been printed):')[1].split('Writes')[0].strip(),
                sets={})
     for s in ('popqa', 'simpleqa'):
         sw = [r for r in rows if r['set'] == s and r['label'] == 'stopped wrong']
