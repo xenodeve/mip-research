@@ -2,18 +2,28 @@
 
 The stock llama-server (build-w4a8) and the patched one (build-w4a8-mip, MIP_CHANNEL set, no mip_id in the requests) must give the same
 tokens: 3 questions x 400 tokens, greedy, and sampled at T 0.6 with seed 1 (the locked sampling). Each server alone, -np 1, the locked
-config. Writes results/token-channel/gate1.txt.  python scripts/pc/gate1_parity.py
+config. Writes results/token-channel/gate1.txt.  python scripts/pc/gate1_parity.py [LLAMA_DIR]
+LLAMA_DIR: the llama.cpp tree whose build-w4a8-mip is the patched server (default C:/AI/llama.cpp; the Search plan 1.5 reruns it with
+C:/AI/llama.cpp-mip2); the stock build stays C:/AI/llama.cpp/build-w4a8, the only one there is. Another dir writes gate1-<its name>.txt.
 """
 import json
 import os
 import subprocess
+import sys
 import time
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 GGUF = 'C:/Users/xenod/mip-work/gguf/qwen35-4b-nvfp4-axion.gguf'
-BUILDS = {'stock': 'C:/AI/llama.cpp/build-w4a8/bin/llama-server.exe', 'patched': 'C:/AI/llama.cpp/build-w4a8-mip/bin/llama-server.exe'}
+LLAMA = 'C:/AI/llama.cpp'
+
+
+def builds(llama_dir):
+    return {'stock': f'{LLAMA}/build-w4a8/bin/llama-server.exe', 'patched': f'{llama_dir}/build-w4a8-mip/bin/llama-server.exe'}
+
+
+BUILDS = builds(LLAMA)
 PORT = 8099
 QUESTIONS = ['What is 17*23? Think step by step.', 'Simplify (172/(-1))/((15/9*(-4)/((180/5)/18))/(5/(-3))).',
              'How many positive divisors does 360 have?']
@@ -30,12 +40,12 @@ def post(body):
         return json.loads(r.read())
 
 
-def run(build):
+def run(build, paths=BUILDS):
     env = dict(os.environ, CUDA_DEVICE_ORDER='PCI_BUS_ID', CUDA_VISIBLE_DEVICES='1', PATH=f'{CUDA}/x64;{CUDA};' + os.environ['PATH'])
     if build == 'patched':
         env['MIP_CHANNEL'] = '127.0.0.1:8098'   # set, nothing listening: a request without mip_id must not touch it anyway
     log = open(os.path.join(os.environ['TEMP'], f'gate1-{build}.log'), 'w')
-    srv = subprocess.Popen([BUILDS[build], '-m', GGUF, '-ngl', '999', '-c', '262144', '-np', '1', '-kvu', '-fa', 'on', '-ctk', 'q8_0',
+    srv = subprocess.Popen([paths[build], '-m', GGUF, '-ngl', '999', '-c', '262144', '-np', '1', '-kvu', '-fa', 'on', '-ctk', 'q8_0',
                             '-ctv', 'q8_0', '--no-cache-idle-slots', '--host', '127.0.0.1', '--port', str(PORT), '--no-webui'],
                            env=env, stdout=log, stderr=subprocess.STDOUT)
     try:
@@ -60,8 +70,10 @@ def run(build):
 
 
 def main():
-    a, b = run('stock'), run('patched')
-    lines = ['gate 1 (token channel): stock build-w4a8 vs patched build-w4a8-mip with MIP_CHANNEL set and no mip_id; 4B NVFP4 W4A8 · '
+    llama_dir = (sys.argv[1] if len(sys.argv) > 1 else LLAMA).rstrip('/\\')
+    paths = builds(llama_dir)
+    a, b = run('stock', paths), run('patched', paths)
+    lines = [f'gate 1 (token channel): stock {paths["stock"]} vs patched {paths["patched"]} with MIP_CHANNEL set and no mip_id; 4B NVFP4 W4A8 · '
              'llama.cpp · RTX 5060 Ti; 3 questions x 400 tokens, greedy and T 0.6 seed 1']
     ok = True
     for i in a:
@@ -72,7 +84,7 @@ def main():
             first = next((j for j, (p, q) in enumerate(zip(x, y)) if p != q), None)
             lines.append(f'question {i} {name}: {len(x)} vs {len(y)} tokens, {"identical" if same else f"differ at {first}"}')
     lines.append('PASS' if ok else 'DIFFERENCES')
-    path = ROOT / 'results' / 'token-channel' / 'gate1.txt'
+    path = ROOT / 'results' / 'token-channel' / ('gate1.txt' if llama_dir == LLAMA else f'gate1-{Path(llama_dir).name}.txt')
     path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
     print('\n'.join(lines))
 

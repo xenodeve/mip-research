@@ -1,0 +1,96 @@
+"""The PC launcher for a control first pass (scripts/pc/pc_firstpass.sh) and gate 1's llama dir (scripts/pc/gate1_parity.py).
+
+The Search plan (docs/plans/2026-12-01-mip-search-plan.md, 1.4-1.5, item G0): the launcher passes MIP_CHANNEL_SIGNALS and
+MIP_CHANNEL_TOKPROB_K to the server and records them in `setup` when they are set, and nothing changes when they are unset; NOEXACT=1
+drops `--exact-score` from the arm; SAMPLES sets the seeds (default 2). The launcher runs in a throw-away git repository with a fake
+server that writes its environment and exits, so no engine starts (TRIES=1: one health probe).
+"""
+import importlib.util
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SH = shutil.which('sh')
+
+
+def _git(cwd, *args):
+    subprocess.run(['git', *args], cwd=cwd, check=True, capture_output=True)
+
+
+@unittest.skipUnless(SH and shutil.which('git'), 'needs sh and git')
+class FirstPassLauncher(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        repo = self.tmp / 'repo'
+        for rel in ('scripts/pc/pc_firstpass.sh', 'scripts/colab/smoke_l4.py'):
+            (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / rel, repo / rel)
+        _git(repo, 'init', '-q')
+        _git(repo, '-c', 'user.email=t@t', '-c', 'user.name=t', 'add', '-A')
+        _git(repo, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '-m', 'x')
+        self.repo, self.work = repo, self.tmp / 'work'
+        self.envfile = self.tmp / 'server-env.txt'
+        srv = self.tmp / 'fake-server.sh'
+        srv.write_text(f'#!/bin/sh\nenv | grep "^MIP_CHANNEL" > "{self.envfile.as_posix()}"\nexit 0\n', encoding='utf-8')
+        self.srv = srv
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def launch(self, **extra):
+        env = {k: v for k, v in os.environ.items() if not k.startswith('MIP_CHANNEL') and k not in ('NOEXACT', 'SAMPLES')}
+        env.update(REPO=self.repo.as_posix(), W=self.work.as_posix(), SRV=self.srv.as_posix(), TRIES='1', GPU='1', **extra)
+        r = subprocess.run([SH, 'scripts/pc/pc_firstpass.sh', 'rows.jsonl', 't'], cwd=self.repo, env=env, capture_output=True,
+                           text=True, timeout=120)
+        self.assertIn('server did not start', r.stdout + r.stderr)   # the fake server exits at once: the launcher stops there
+        setup = (self.work / 'bed4' / 'fp-t' / 'setup').read_text(encoding='utf-8')
+        served = self.envfile.read_text(encoding='utf-8') if self.envfile.exists() else ''
+        return setup, served
+
+    def test_signals_unset_nothing_passed(self):
+        setup, served = self.launch()
+        self.assertNotIn('MIP_CHANNEL_SIGNALS', served)
+        self.assertNotIn('MIP_CHANNEL_TOKPROB_K', served)
+        self.assertNotIn('signals', setup)
+        self.assertIn('--exact-score', setup)
+
+    def test_signals_set_reach_the_server(self):
+        setup, served = self.launch(MIP_CHANNEL_SIGNALS='tokprob,cand', MIP_CHANNEL_TOKPROB_K='64')
+        self.assertIn('MIP_CHANNEL_SIGNALS=tokprob,cand', served)
+        self.assertIn('MIP_CHANNEL_TOKPROB_K=64', served)
+        self.assertIn('signals tokprob,cand k 64', setup)
+
+    def test_noexact_drops_exact_score(self):
+        setup, _ = self.launch(NOEXACT='1')
+        self.assertNotIn('--exact-score', setup)
+        self.assertIn('--channel', setup)
+
+    def test_samples(self):
+        self.assertIn('samples 2', self.launch()[0])
+        self.assertIn('samples 1', self.launch(SAMPLES='1')[0])
+
+
+class Gate1LlamaDir(unittest.TestCase):
+    def load(self):
+        spec = importlib.util.spec_from_file_location('gate1_parity', ROOT / 'scripts' / 'pc' / 'gate1_parity.py')
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m
+
+    def test_default_unchanged(self):
+        m = self.load()
+        self.assertEqual(m.builds('C:/AI/llama.cpp'), m.BUILDS)
+        self.assertEqual(m.BUILDS['patched'], 'C:/AI/llama.cpp/build-w4a8-mip/bin/llama-server.exe')
+
+    def test_other_dir(self):
+        b = self.load().builds('C:/AI/llama.cpp-mip2')
+        self.assertEqual(b['patched'], 'C:/AI/llama.cpp-mip2/build-w4a8-mip/bin/llama-server.exe')
+        self.assertEqual(b['stock'], 'C:/AI/llama.cpp/build-w4a8/bin/llama-server.exe')   # the stock build stays the one there is
+
+
+if __name__ == '__main__':
+    unittest.main()
