@@ -65,11 +65,34 @@ class CodeOutput(unittest.TestCase):
         self.assertTrue(right(self.row, answered("```\n[1,(2,\"a\"),{\"k\":[3,{4}]}]\n```")))
         self.assertFalse(right(self.row, answered("```python\n[1, [2, 'a'], {'k': [3, {4}]}]\n```")))   # a list is not a tuple
 
-    def test_types_are_strict(self):
+    def test_equal_as_cruxeval_asserts(self):
+        # CRUXEval's own check is `assert {gold} == {prediction}`: Python's `==`, so 1, 1.0 and True are one output there and here
         row = dict(self.row, answer='1')
-        self.assertFalse(right(row, answered('```\nTrue\n```')))
-        self.assertFalse(right(row, answered('```\n1.0\n```')))
+        self.assertTrue(right(row, answered('```\nTrue\n```')))
+        self.assertTrue(right(row, answered('```\n1.0\n```')))
         self.assertTrue(right(row, answered('```\n1\n```')))
+        self.assertFalse(right(row, answered('```\n2\n```')))
+        self.assertFalse(right(row, answered("```\n'1'\n```")))   # a string is not a number under `==` either
+        self.assertTrue(right(dict(self.row, answer='{1: [True]}'), answered('```\n{1.0: [1]}\n```')))
+        self.assertTrue(right(dict(self.row, answer='None'), answered('```\nNone\n```')))
+        self.assertFalse(right(dict(self.row, answer='None'), answered('```\n0\n```')))
+
+    def test_strict_type_equality_is_a_diagnostic(self):
+        row = dict(self.row, answer='1')
+        self.assertEqual(s.diagnostics(row, answered('```\nTrue\n```')), dict(code_output_strict=False))
+        self.assertEqual(s.diagnostics(row, answered('```\n1\n```')), dict(code_output_strict=True))
+        self.assertEqual(s.diagnostics(row, answered('It is two.')), dict(code_output_strict=None))   # nothing read
+        self.assertEqual(s.diagnostics(dict(id='k', suite='kqa', answer=['A']), answered('A')), {})
+        self.assertEqual(s.diagnostics(dict(id='m', suite='stdmath', answer='2'), answered('2')), {})
+
+    def test_answer_tags_of_cruxeval_prompt(self):
+        # the set's prompt asks for `[ANSWER] assert f(x) == v [/ANSWER]`; its own run stops at `[/ANSWER]` (a stop string), so the
+        # tag is no part of the value
+        row = dict(self.row, answer="'x9ja'")
+        self.assertTrue(right(row, answered('[ANSWER]\nassert f("x9j") == "x9ja"\n[/ANSWER]')))
+        self.assertTrue(right(row, answered('[ANSWER]assert f("x9j") == "x9ja"[/ANSWER]')))
+        self.assertTrue(right(row, answered('[ANSWER] assert f("x9j") == "x9ja" [/ANSWER]')))
+        self.assertFalse(right(row, answered('[ANSWER]assert f("x9j") == "x9j"[/ANSWER]')))
 
     def test_boxed(self):
         self.assertTrue(right(dict(self.row, answer="{'a': 1}"), answered("So \\boxed{{'a': 1}}")))
@@ -85,7 +108,8 @@ class CodeOutput(unittest.TestCase):
         self.assertTrue(right(row, answered('So f returns 5.')))
         self.assertTrue(right(row, answered('So f returns `5`.')))
         self.assertTrue(right(row, answered('Hence f(2) == 5.')))
-        self.assertFalse(right(row, answered('```\n5.\n```')))   # in a fence `5.` is the float 5.0
+        self.assertTrue(right(row, answered('```\n5.\n```')))   # in a fence `5.` is the float 5.0, and 5.0 == 5
+        self.assertEqual(s.diagnostics(row, answered('```\n5.\n```')), dict(code_output_strict=False))
         self.assertTrue(right(dict(row, answer='5.0'), answered('```\n5.\n```')))
 
     def test_a_quoted_function_is_no_answer(self):
@@ -233,6 +257,27 @@ class Rows(unittest.TestCase):
         self.assertEqual(rows[0], dict(id='m', suite='stdmath', question='1+1', answer='2'))
         self.assertEqual(rows[1]['answer'], ['Ann'])
 
+    def test_native_tool_refuses_rows_with_tools(self):
+        # --native-tool answers every call by running its text as Python: a row's lookup would be run as a program
+        from tools.igc.tir4b import run_rows, sandbox_available
+        tool = dict(type='function', function=dict(name='lookup'))
+        with tempfile.TemporaryDirectory() as d:
+            plain, with_tools = Path(d) / 'plain.jsonl', Path(d) / 'tools.jsonl'
+            plain.write_text(json.dumps(dict(id='m', suite='stdmath', question='1+1', answer='2')) + '\n', encoding='utf-8')
+            with_tools.write_text(json.dumps(dict(id='m', suite='stdmath', question='1+1', answer='2')) + '\n'
+                                  + json.dumps(dict(id='t', suite='tool_call', question='?', answer=[], tools=[tool])) + '\n',
+                                  encoding='utf-8')
+            with self.assertRaises(SystemExit) as caught:
+                run_rows(with_tools, native_tool=True)
+            self.assertIn('--native-tool', str(caught.exception.code))
+            self.assertEqual([r['id'] for r in run_rows(with_tools, native_tool=False)], ['m', 't'])   # without it: rows as loaded
+            self.assertEqual([r['id'] for r in run_rows(plain, native_tool=True)], ['m'])                # rows with no tools: allowed
+            # --sandbox-available tool turns --native-tool on: the same refusal holds through it
+            import argparse
+            args = sandbox_available(argparse.Namespace(sandbox_available='tool', system='', native_tool=False, execute=False))
+            with self.assertRaises(SystemExit):
+                run_rows(with_tools, native_tool=args.native_tool)
+
     def test_prompt_text_reads_the_new_rows(self):
         from tools.igc.tir4b import prompt_text
         self.assertEqual(prompt_text(s.suite_row(dict(id='k', suite='kqa', prompt='Who?', gold='Ann'))), 'Who?')
@@ -246,7 +291,8 @@ class Record(unittest.TestCase):
     def test_each_gold_shape(self):
         from tools.igc import tir4b
         from tools.test_igc_tir4b import IDS, TOK, Kernel, play
-        cases = [(dict(id='k', suite='kqa', prompt='Who?', gold='Ann'), 'Ann.'),
+        cases = [(dict(id='m', suite='stdmath', question='1+1', answer='2'), 'So $\\boxed{2}$.'),
+                 (dict(id='k', suite='kqa', prompt='Who?', gold='Ann'), 'Ann.'),
                  (dict(id='c', suite='code_output', question='f?', answer='[1]'), 'f returns [1]'),
                  (dict(id='t', suite='tool_call', question='?', answer=dict(name='f', arguments=dict(x='a')),
                        tools=[dict(type='function', function=dict(name='f'))]),
@@ -259,6 +305,9 @@ class Record(unittest.TestCase):
             rec = r.record(right)
             self.assertTrue(rec['right'], row['id'])
             self.assertEqual((rec['suite'], rec['answer']), (row['suite'], row['answer']))
+            self.assertEqual('code_output_strict' in rec, row['suite'] == 'code_output')   # other records keep their keys
+            if row['suite'] == 'code_output':
+                self.assertIs(rec['code_output_strict'], True)
             json.dumps(rec)   # records.json takes it
 
 

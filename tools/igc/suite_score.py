@@ -8,7 +8,8 @@ A row (one JSON object per line, read by tir4b's `--rows` through `load_rows`):
     question  the text the model is asked (or `prompt`; tir4b's `prompt_text` takes either and adds nothing to it)
     answer    the gold (or `gold` / `aliases`, moved into `answer`, which every record and the API reader read):
               kqa           a list of aliases (one string is a list of one)
-              code_output   a Python literal's source text (CRUXEval's `output` column), read by `ast.literal_eval`
+              code_output   a Python literal's source text (CRUXEval's `output` column), read by `ast.literal_eval`;
+                            scored by Python `==` as CRUXEval's own assert (`cruxeval_equal`), type-strict only as a diagnostic
               parse_json, parse_python   none needed (the score is whether the block parses)
               tool_call     a list of calls {name, arguments} in the order expected (one call alone is a list of one; [] = no call)
     tools     optional: tool schemas the chat template renders in the system turn, beside any tool the arm offers
@@ -196,6 +197,9 @@ def literal(source):
 
 UNREAD = object()
 RHS = re.compile(r'(?:==|\breturns\b)\s*(.+?)\s*$')   # `returns`, the plan's word: `return x` in a quoted function is no answer
+# CRUXEval's own prompt asks for `[ANSWER] assert f(x) == v [/ANSWER]`, and its runs stop at `[/ANSWER]` (a stop string), so the
+# closing tag is never part of the value (facebookresearch/cruxeval, prompts.py `make_direct_output_prompt`, commit 190faf16)
+ANSWER_TAG = re.compile(r'\s*\[/ANSWER\]\s*$')
 
 
 def code_expression(text):
@@ -213,7 +217,7 @@ def code_expression(text):
         m = RHS.search(line)
         if m:
             # a sentence's period is not part of the value: `returns 5.` reads 5, not 5.0 (inside a fence or box `1.` stays a float)
-            source = m.group(1).strip()
+            source = ANSWER_TAG.sub('', m.group(1)).strip()
             for s in ([source[:-1]] if source.endswith('.') else []) + [source]:
                 if _value(s) is not UNREAD:
                     return s.strip().strip('`').strip()
@@ -234,7 +238,7 @@ def code_value(text):
 
 def same_value(a, b):
     """Equal by value and by type, all the way down: `1`, `1.0` and `True` are three outputs (their reprs differ). Stricter than
-    CRUXEval's own `assert f(input) == prediction`, which takes them as equal; a labelled deviation, and the reader sees each case."""
+    the score (`cruxeval_equal`): recorded beside it as the diagnostic `code_output_strict`, never the score."""
     if type(a) is not type(b):
         return False
     if isinstance(a, (list, tuple)):
@@ -246,9 +250,27 @@ def same_value(a, b):
     return a == b
 
 
+def cruxeval_equal(gold, got):
+    """The score: CRUXEval's own check, `assert {gold} == {prediction}` run after the function's code (facebookresearch/cruxeval,
+    evaluation/utils_general.py `evaluate_score`, commit 190faf16), i.e. Python's `==` between the two values. So `1`, `1.0` and
+    `True` match as they do there; a list and a tuple do not. Here both sides are literals read by `ast.literal_eval`, so nothing of
+    the model's text runs, where the set's harness evaluates it (its prompt asks for a literal, and a prediction that calls
+    `f(input)` is refused there; a call is no literal here)."""
+    try:
+        return bool(gold == got)
+    except (RecursionError, MemoryError):
+        return False
+
+
 def code_output_right(text, gold):
     got = code_value(text)
-    return got is not UNREAD and same_value(got, _value(gold))
+    return got is not UNREAD and cruxeval_equal(_value(gold), got)
+
+
+def code_output_strict(text, gold):
+    """The diagnostic beside the score: equal by value and by type (`same_value`); None when the reply gave no literal."""
+    got = code_value(text)
+    return None if got is UNREAD else same_value(got, _value(gold))
 
 
 # --- tool_call -----------------------------------------------------------------------------------------------------------------------
@@ -345,6 +367,14 @@ def right(row, text):
         gold = row['answer']
         return tool_call_right(text, [gold] if isinstance(gold, dict) else gold)
     raise ValueError(f'not a suite of this module: {suite}')
+
+
+def diagnostics(row, text):
+    """Fields a record carries beside `right`, never changing it: for code_output, `code_output_strict` (equal by type as well as by
+    `==`; None when nothing was read). Every other suite gets none, so its records keep exactly their keys."""
+    if row.get('suite') == 'code_output':
+        return dict(code_output_strict=code_output_strict(text, row['answer']) if answered(text) else None)
+    return {}
 
 
 def answer_value(row, text):

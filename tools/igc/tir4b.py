@@ -2731,6 +2731,8 @@ class Rollout:
                    detect=self.dcount, first_run_at=runs[0]['model_tokens'] if runs else None, tool_seconds=round(sum(e['seconds'] for e in runs), 3))
         mark_applied(self.events)
         rec['answer_class'] = classify_answer(rec)
+        from tools.igc.suite_score import diagnostics   # code_output's strict-type field; {} for every other suite, mathematics included
+        rec.update(diagnostics(self.row, text if self.thinking else CLOSE + text))
         return rec
 
 
@@ -3264,6 +3266,16 @@ def thinking_opens(tok, messages):
     return off.startswith(on) and len(off) > len(on)
 
 
+def run_rows(path, native_tool):
+    """A run's rows: a mathematics row comes through as it is, the other suites' rows are checked (suite_score.load_rows). Refused:
+    rows that bring their own tools with --native-tool, whose handler runs every call's text as Python (no dispatcher yet)."""
+    from tools.igc.suite_score import load_rows
+    rows = load_rows(path)
+    if native_tool and any(r.get('tools') for r in rows):
+        raise SystemExit("rows that bring their own tools with --native-tool: its handler would run a lookup's call as Python")
+    return rows
+
+
 def run(args):
     write_convention(args)
     sandbox_available(args)
@@ -3284,11 +3296,9 @@ def run(args):
         kernel_factory = lambda: Kernel(box=start())
     elif (args.execute or args.native_tool or args.hint_calc or args.loop_hint or args.verify_gate) and not throwaway():
         raise SystemExit('a block runs only on a throwaway VM, or in the isolation box (--box)')
-    from tools.igc.suite_score import chat_tools, load_rows
-    rows = load_rows(args.rows)   # a mathematics row comes through as it is; the other suites' rows are checked (suite_score)
-    if args.native_tool and any(r.get('tools') for r in rows):   # --native-tool runs every call's text as Python: no dispatcher yet
-        raise SystemExit("rows that bring their own tools with --native-tool: its handler would run a lookup's call as Python")
-    rows = rows[args.offset:args.offset + args.limit] if args.limit else rows[args.offset:]
+    from tools.igc.suite_score import chat_tools
+    rows = run_rows(args.rows, args.native_tool)
+    rows =rows[args.offset:args.offset + args.limit] if args.limit else rows[args.offset:]
     tok = AutoTokenizer.from_pretrained(args.model)
     ids = Ids(tok, eos_ids(args.model, tok, GenerationConfig))
     arm = Arm(args.force_after, args.execute, args.close_fit, args.loop_close, args.close_repeat, args.inline_calc, args.native_tool, args.hint_calc, args.loop_hint, args.inline_plain,
