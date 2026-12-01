@@ -64,7 +64,7 @@ Status words: **done**, **partly** (what is missing is named), **open** (not sta
 
 | What | State | Build · engine · machine |
 |---|---|---|
-| General Style + closers against control, frozen9, 240 pairs | 218 vs 161 by the rule, 216 vs 161 by the API reader, p = 1e-13; control alone right 5 | 4B NVFP4 W4A8 · llama.cpp · PC layer |
+| General Style + closers against control, frozen9, 240 pairs | 215 vs 161 by the rule (ERRATA MR-51), 216 vs 161 by the API reader, p = 9e-13; control alone right 5 | 4B NVFP4 W4A8 · llama.cpp · PC layer |
 | Token channel against text puts | gates 1-3 pass; no gain beyond noise (21 vs 19 of 32, p = 0.39) | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer |
 | Round 10 short run (development rows) | rule 29 / 34 / 36 of 38 (A / B / CH); 5,789 steered values, 0 wrong | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer |
 | frozen10, 48 rows x 2 seeds, arm CH; `--verified-close` by fork at the answer close | **done** (rule score only, no API reader): A 90, B 93 of 96; B alone right 3, A alone right 0, sign test p = 0.125, 0 right to wrong; 5 forced (all `div_big`), gold boxed on all 5; the 3 gains are class "written by software". Now development rows | 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4 |
@@ -594,7 +594,7 @@ run time), beyond today's tests.
 
 | เรื่อง | สถานะ | build · engine · เครื่อง |
 |---|---|---|
-| General Style + ตัวปิด loop เทียบ control, frozen9, 240 คู่ | rule 218 เทียบ 161, API reader 216 เทียบ 161, p = 1e-13; control ถูกฝ่ายเดียว 5 | 4B NVFP4 W4A8 · llama.cpp · PC layer |
+| General Style + ตัวปิด loop เทียบ control, frozen9, 240 คู่ | rule 215 เทียบ 161 (ERRATA MR-51), API reader 216 เทียบ 161, p = 9e-13; control ถูกฝ่ายเดียว 5 | 4B NVFP4 W4A8 · llama.cpp · PC layer |
 | token channel เทียบการใส่เป็นข้อความ | ผ่าน gate 1-3; ไม่มีผลเกิน noise (21 เทียบ 19 จาก 32, p = 0.39) | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer |
 | รอบ 10 ชุดสั้น (แถวพัฒนา) | rule 29 / 34 / 36 จาก 38 (A / B / CH); steer 5,789 ค่า ผิด 0 | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer |
 | frozen10, 48 แถว x 2 seed, arm CH; `--verified-close` แบบ fork ที่ answer close | **เสร็จ** (เฉพาะ rule score ยังไม่มี API reader): A 90, B 93 จาก 96; B ถูกฝ่ายเดียว 3, A ถูกฝ่ายเดียว 0, sign test p = 0.125, ถูกเป็นผิด 0; บังคับตอบ 5 (ทั้งหมด `div_big`) ใส่ค่าถูกทั้ง 5; 3 ข้อที่พลิกเป็นชั้น "software เขียน" กลายเป็นแถวพัฒนาแล้ว | 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4 |
