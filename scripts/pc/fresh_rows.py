@@ -167,7 +167,11 @@ def main(argv=None):
     ap.add_argument('--seen', nargs='+', required=True)
     ap.add_argument('--out', required=True, help='a folder outside the repository: rows-math.jsonl, rows-dm.jsonl')
     ap.add_argument('--ids', required=True, help='the public id list (ids, subject, level, module, the unseen counts)')
+    ap.add_argument('--seed', type=int, default=None, help='a new draw (bed 4 confirmation 2026-12-01: 1201); 1127 is fresh-1127')
     a = ap.parse_args(argv)
+    global SEED
+    if a.seed is not None:
+        SEED = a.seed
     seen, files = seen_ids(a.seen, skip=(a.out, a.ids))
     by = Counter(i.rsplit('-', 1)[0] for i in seen)
     print('seen ids', len(seen), 'in', files, 'files;', dict(sorted(by.items())))
@@ -183,7 +187,7 @@ def main(argv=None):
     (out / 'rows-dm.jsonl').write_text(''.join(json.dumps(r, ensure_ascii=False) + '\n' for r in dm_rows), encoding='utf-8')
     Path(a.ids).parent.mkdir(parents=True, exist_ok=True)
     Path(a.ids).write_text(json.dumps(dict(
-        date='2026-11-27', seed=SEED, seen_ids=len(seen), seen_files=files, seen_by_prefix=dict(sorted(by.items())),
+        date='2026-11-27' if SEED == 1127 else None, seed=SEED, seen_ids=len(seen), seen_files=files, seen_by_prefix=dict(sorted(by.items())),
         math_unseen_by_level={str(k): v for k, v in math_unseen.items()}, dm_unseen_by_module=dm_unseen,
         math=[dict(id=r['id'], subject=r['_subject'], level=r['_level']) for r in math_rows],
         dm=[dict(id=r['id'], module=r['module']) for r in dm_rows]), indent=1) + '\n', encoding='utf-8')
