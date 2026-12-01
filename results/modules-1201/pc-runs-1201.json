@@ -50,7 +50,18 @@
      "stuck_ids": [
       "popqa-2859254",
       "popqa-3088225"
-     ]
+     ],
+     "rule_right_at_run": 0,
+     "rule_right_questions": 0,
+     "rule_right_questions_at_run": 0,
+     "rule_reader": {
+      "rule": "kqa after Q1 (tools/igc/suite_score.py committed_statements; rescored 2026-12-02, no rerun)",
+      "agree": 2,
+      "answers": 2,
+      "rule_right_reader_not_right": [],
+      "rule_wrong_reader_right": [],
+      "changed_from_at_run": []
+     }
     },
     "simpleqa": {
      "answers": 2,
@@ -78,7 +89,18 @@
      "stuck_ids": [
       "simpleqa-2261",
       "simpleqa-998"
-     ]
+     ],
+     "rule_right_at_run": 0,
+     "rule_right_questions": 0,
+     "rule_right_questions_at_run": 0,
+     "rule_reader": {
+      "rule": "kqa after Q1 (tools/igc/suite_score.py committed_statements; rescored 2026-12-02, no rerun)",
+      "agree": 2,
+      "answers": 2,
+      "rule_right_reader_not_right": [],
+      "rule_wrong_reader_right": [],
+      "changed_from_at_run": []
+     }
     }
    }
   },
@@ -124,7 +146,18 @@
      "stuck_ids": [
       "popqa-2859254",
       "popqa-3088225"
-     ]
+     ],
+     "rule_right_at_run": 0,
+     "rule_right_questions": 0,
+     "rule_right_questions_at_run": 0,
+     "rule_reader": {
+      "rule": "kqa after Q1 (tools/igc/suite_score.py committed_statements; rescored 2026-12-02, no rerun)",
+      "agree": 2,
+      "answers": 2,
+      "rule_right_reader_not_right": [],
+      "rule_wrong_reader_right": [],
+      "changed_from_at_run": []
+     }
     },
     "simpleqa": {
      "answers": 2,
@@ -152,7 +185,18 @@
      "stuck_ids": [
       "simpleqa-2261",
       "simpleqa-998"
-     ]
+     ],
+     "rule_right_at_run": 0,
+     "rule_right_questions": 0,
+     "rule_right_questions_at_run": 0,
+     "rule_reader": {
+      "rule": "kqa after Q1 (tools/igc/suite_score.py committed_statements; rescored 2026-12-02, no rerun)",
+      "agree": 2,
+      "answers": 2,
+      "rule_right_reader_not_right": [],
+      "rule_wrong_reader_right": [],
+      "changed_from_at_run": []
+     }
     }
    }
   },
@@ -198,7 +242,18 @@
      "stuck_ids": [
       "popqa-2859254",
       "popqa-3088225"
-     ]
+     ],
+     "rule_right_at_run": 0,
+     "rule_right_questions": 0,
+     "rule_right_questions_at_run": 0,
+     "rule_reader": {
+      "rule": "kqa after Q1 (tools/igc/suite_score.py committed_statements; rescored 2026-12-02, no rerun)",
+      "agree": 2,
+      "answers": 2,
+      "rule_right_reader_not_right": [],
+      "rule_wrong_reader_right": [],
+      "changed_from_at_run": []
+     }
     },
     "simpleqa": {
      "answers": 2,
@@ -226,7 +281,18 @@
      "stuck_ids": [
       "simpleqa-2261",
       "simpleqa-998"
-     ]
+     ],
+     "rule_right_at_run": 0,
+     "rule_right_questions": 0,
+     "rule_right_questions_at_run": 0,
+     "rule_reader": {
+      "rule": "kqa after Q1 (tools/igc/suite_score.py committed_statements; rescored 2026-12-02, no rerun)",
+      "agree": 2,
+      "answers": 2,
+      "rule_right_reader_not_right": [],
+      "rule_wrong_reader_right": [],
+      "changed_from_at_run": []
+     }
     }
    }
   }
@@ -296,7 +362,18 @@
      "popqa-5329237",
      "popqa-6103684",
      "popqa-6205548"
-    ]
+    ],
+    "rule_right_at_run": 3,
+    "rule_right_questions": 3,
+    "rule_right_questions_at_run": 3,
+    "rule_reader": {
+     "rule": "kqa after Q1 (tools/igc/suite_score.py committed_statements; rescored 2026-12-02, no rerun)",
+     "agree": 12,
+     "answers": 12,
+     "rule_right_reader_not_right": [],
+     "rule_wrong_reader_right": [],
+     "changed_from_at_run": []
+    }
    },
    "simpleqa": {
     "answers": 12,
@@ -343,7 +420,18 @@
      "simpleqa-4172",
      "simpleqa-489",
      "simpleqa-998"
-    ]
+    ],
+    "rule_right_at_run": 0,
+    "rule_right_questions": 0,
+    "rule_right_questions_at_run": 0,
+    "rule_reader": {
+     "rule": "kqa after Q1 (tools/igc/suite_score.py committed_statements; rescored 2026-12-02, no rerun)",
+     "agree": 12,
+     "answers": 12,
+     "rule_right_reader_not_right": [],
+     "rule_wrong_reader_right": [],
+     "changed_from_at_run": []
+    }
    }
   }
  },
@@ -439,7 +527,7 @@
    "fp-search-f06",
    "fp-search-f07"
   ],
-  "cut": "f-08 and f-09 (60 PopQA + 30 SimpleQA questions) not run: the 210-minute guard (F sized under about 4 h)",
+  "cut": "f-08 and f-09 (40 PopQA + 20 SimpleQA questions, 30 rows each, 120 answers at 2 seeds) not run: the 210-minute guard (F sized under about 4 h). Corrected 2026-12-02 (Q2) from the rows files rows-f-08/09.jsonl (20 PopQA + 10 SimpleQA each) and search-rows.json (200 + 100 drawn, 160 + 80 run); cut_at_run said 60 + 30",
   "folders": [
    "fp-search-f00",
    "fp-search-f01",
@@ -471,8 +559,8 @@
      "p90": 7168,
      "max": 120832
     },
-    "rule_right": 22,
-    "rule_reader_read": "14 answers (13 questions) rule wrong, reader right, read 2026-12-02: 13 answers state a gold alias in the reply's opening sentence and elaborate after it, so the final line the rule reads holds none (the Search plan's 1.3 final-line rule, unchanged); 1 answer gives the name without the alias's middle name (popqa-2155468#1; not fixed: first+last of every 3+ word alias derives false aliases); 0 answers rule right, reader wrong. Whole-reply alias match (diagnostic, not the score): 37 answers, 24 questions with a right sample, 13 with both",
+    "rule_right": 33,
+    "rule_reader_read": "After Q1 (rescored 2026-12-02, no rerun): 3 answers (3 questions) rule wrong, reader right; 0 rule right, reader not. Each read: 1 gives the name without the middle part of the alias (left to the reader, as Q1 states); 2 open with several values for the answer, one a comma series closed by a conjunction (popqa-3111664#0), one two values joined by a conjunction (popqa-801731#1), which the rule reads as several values named (the Search plan 1.3). The reader called the same two shapes hedged on two other answers (popqa-801731#0, two values joined; popqa-3111664#0 of probe P, a comma series): the reader is not consistent on these shapes. At the run (final-line rule): 14 answers (13 questions), 13 of them stating a gold alias in the opening sentence",
     "reader": {
      "no reply (stuck)": 274,
      "right": 36,
@@ -794,7 +882,35 @@
      "popqa-768964",
      "popqa-972414",
      "popqa-976081"
-    ]
+    ],
+    "rule_right_at_run": 22,
+    "rule_right_questions": 22,
+    "rule_right_questions_at_run": 13,
+    "rule_reader": {
+     "rule": "kqa after Q1 (tools/igc/suite_score.py committed_statements; rescored 2026-12-02, no rerun)",
+     "agree": 317,
+     "answers": 320,
+     "rule_right_reader_not_right": [],
+     "rule_wrong_reader_right": [
+      "popqa-2155468#1",
+      "popqa-3111664#0",
+      "popqa-801731#1"
+     ],
+     "changed_from_at_run": [
+      "popqa-1253050#1",
+      "popqa-1478869#1",
+      "popqa-2002522#1",
+      "popqa-2274098#1",
+      "popqa-317149#1",
+      "popqa-4185439#1",
+      "popqa-6269689#1",
+      "popqa-6387031#1",
+      "popqa-651517#0",
+      "popqa-651517#1",
+      "popqa-707439#0"
+     ]
+    },
+    "rule_reader_read_at_run": "14 answers (13 questions) rule wrong, reader right, read 2026-12-02: 13 answers state a gold alias in the reply's opening sentence and elaborate after it, so the final line the rule reads holds none (the Search plan's 1.3 final-line rule, unchanged); 1 answer gives the name without the alias's middle name (popqa-2155468#1; not fixed: first+last of every 3+ word alias derives false aliases); 0 answers rule right, reader wrong. Whole-reply alias match (diagnostic, not the score): 37 answers, 24 questions with a right sample, 13 with both"
    },
    "simpleqa": {
     "answers": 160,
@@ -978,7 +1094,18 @@
      "simpleqa-849",
      "simpleqa-997",
      "simpleqa-998"
-    ]
+    ],
+    "rule_right_at_run": 0,
+    "rule_right_questions": 0,
+    "rule_right_questions_at_run": 0,
+    "rule_reader": {
+     "rule": "kqa after Q1 (tools/igc/suite_score.py committed_statements; rescored 2026-12-02, no rerun)",
+     "agree": 160,
+     "answers": 160,
+     "rule_right_reader_not_right": [],
+     "rule_wrong_reader_right": [],
+     "changed_from_at_run": []
+    }
    }
   },
   "answers_by_set_side_class": {
@@ -997,6 +1124,36 @@
    "simpleqa|tune|no reply (stuck)": 71,
    "simpleqa|tune|wrong": 12
   },
-  "longest_answer": "one PopQA answer 120,832 tokens (f-06), runs of spaces between list lines; stuck by the repeat check at 120,832"
+  "longest_answer": "one PopQA answer 120,832 tokens (f-06), runs of spaces between list lines; stuck by the repeat check at 120,832",
+  "cut_at_run": "f-08 and f-09 (60 PopQA + 30 SimpleQA questions) not run: the 210-minute guard (F sized under about 4 h)"
+ },
+ "gates": {
+  "note": "What was checked before the live runs of this record, and what was not (Q2, 2026-12-02). Recorded after the runs.",
+  "ran": [
+   {
+    "gate": "unit suite (python -m unittest discover -s tools -p \"test_*.py\" -t .)",
+    "by": "master agent, 2026-12-01 22:23",
+    "tree": "f196c71 (the commit the runs record; the brief names cff7d51, the commit before it)",
+    "result": "1891 tests, 4 not passed, all environmental: test_card_smoke.Setup.test_stage_script_parses (bash / WSL), test_igc_sidecar_fit.SidecarFit.test_a_later_token_cannot_change_a_slot (torch), test_token_trie.ValueDagTests.test_a_value_line_builds_fast and test_real_tokenizer_digits; 70 skipped",
+    "log": "mip-work/search/unit-suite.log (outside the repository)"
+   },
+   {
+    "gate": "signals parity on the PC build (A off vs off, B off vs tokprob,cand k 64)",
+    "by": "master agent, 2026-12-01",
+    "result": "token ids identical 4 of 4 in A and in B (block parity)"
+   }
+  ],
+  "not_run": [
+   "the PC preflight with each new switch alone on the base and all together (MIP_CHANNEL_SIGNALS, MIP_CHANNEL_TOKPROB_K, NOEXACT, the new suites): Q3",
+   "gate1_parity.py pointed at C:/AI/llama.cpp-mip2 (stock against patched, channel off): Q3",
+   "the shared engine.lock before the engine started (no script implements it): Q4"
+  ],
+  "after": [
+   {
+    "gate": "unit suite after Q1 and the SE1 locating rule",
+    "by": "subagent (Opus), 2026-12-02",
+    "result": "1911 tests, the same 4 environmental failures as on record (card_smoke bash/WSL, sidecar_fit torch, token_trie x2), 70 skipped; nothing else failed"
+   }
+  ]
  }
 }

@@ -30,8 +30,69 @@ class Kqa(unittest.TestCase):
         self.assertFalse(right(row, answered('Paul Politzer')))
         self.assertTrue(right(row, answered('It is pol.')))
 
-    def test_only_the_final_line(self):
+    def test_a_stated_answer_overrides_the_opening(self):
         self.assertFalse(right(self.row, answered('Paris came to mind first.\n\nThe answer is Lyon.')))
+        self.assertFalse(right(self.row, answered('Paris came to mind first.\n\n**Answer:** Lyon')))
+        self.assertTrue(right(self.row, answered('Lyon came to mind first.\n\nThe answer is Paris, as the guide says.')))
+        self.assertTrue(right(self.row, answered('Lyon came to mind.\n\nFinal answer: $\\boxed{Paris}$')))
+
+    # Q1 (modules master plan, 2026-12-02): the case, stated without a set: a reply states its answer in its opening sentence and
+    # elaborates after it, so the last line holds no answer. The examples below are invented, none is a set's row.
+    def test_answer_in_the_opening_sentence_then_elaboration(self):
+        row = dict(self.row, answer=['Snowdon', 'Yr Wyddfa'])
+        self.assertTrue(right(row, answered('The highest peak in Wales is **Snowdon**.\n\nIt rises to 1,085 m and its summit '
+                                            'is reached by a railway.')))
+        self.assertTrue(right(row, answered('**Yr Wyddfa** is the highest peak in Wales. It lies in a national park.')))
+
+    def test_opening_sentence_keeps_initials_and_abbreviations(self):
+        row = dict(self.row, answer=['J. M. W. Turner'])
+        self.assertTrue(right(row, answered('The painting is by J. M. W. Turner, as its label says.\n\nIt hangs in London.')))
+        row = dict(self.row, answer=['St. Ives'])
+        self.assertTrue(right(row, answered('The harbour town is St. Ives in Cornwall.\n\nIt is known for its light.')))
+
+    def test_only_the_opening_sentence_and_the_final_line(self):
+        # a name in the middle of the reply is not what it commits to
+        self.assertFalse(right(self.row, answered('The city is old. Many visitors think of Paris. It lies on a river.\n\n'
+                                                  'That is all I know.')))
+
+    def test_several_values_named_are_not_one_answer(self):
+        self.assertFalse(right(self.row, answered('It is either **Paris** or **Lyon**.')))
+        self.assertFalse(right(self.row, answered('The capital is Paris or Lyon; I cannot tell which.')))
+        self.assertFalse(right(self.row, answered('The capital is Lyon or Paris.')))
+        row = dict(self.row, answer=['architect'])
+        self.assertFalse(right(row, answered('She was a painter, sculptor, and architect.\n\nHer work spans fifty years.')))
+        self.assertFalse(right(row, answered('She worked in several fields:\n\n*   painter\n*   architect')))
+
+    def test_an_apposition_is_not_a_second_value(self):
+        row = dict(self.row, answer=['Lake Geneva'])
+        self.assertTrue(right(row, answered('The river flows into **Lake Geneva**, a lake on the Swiss border.\n\nIt is deep.')))
+        row = dict(self.row, answer=['fives', 'Eton fives'])
+        self.assertTrue(right(row, answered('He plays fives (the Eton form of it) at a club in Kent.')))
+
+    def test_what_the_rule_read(self):
+        self.assertEqual(s.answer_value(self.row, answered('The capital is **Paris**.\n\nIt is large.')),
+                         'The capital is **Paris**.\nIt is large.')
+        self.assertEqual(s.answer_value(self.row, answered('Lyon came to mind.\n\nThe answer is Paris.')), 'The answer is Paris.')
+
+    def test_a_conjunction_that_opens_a_clause_is_not_a_second_value(self):
+        self.assertTrue(right(self.row, answered('Paris is the capital and largest city of France.')))
+        self.assertTrue(right(self.row, answered('The capital is Paris and has been since 987.')))
+        row = dict(self.row, answer=['Ann Lee'])
+        self.assertTrue(right(row, answered('It was written by Ann Lee, and it won a prize.')))
+        self.assertFalse(right(row, answered('It was written by Ann Lee and Tom Reed.')))
+        self.assertFalse(right(row, answered('It was written by Tom Reed, Ann Lee, and Bo Lin.')))
+
+    def test_a_shorter_alias_inside_a_listed_value_is_still_listed(self):
+        # the item is the words up to the list's separators, so `jazz` inside `jazz fusion and funk` is one of two values
+        row = dict(self.row, answer=['jazz fusion', 'jazz'])
+        self.assertFalse(right(row, answered('The record is mostly **Jazz Fusion** and **Funk**.')))
+        self.assertTrue(right(row, answered('The record is mostly **Jazz Fusion**.')))
+
+    def test_a_comma_inside_an_alias_or_a_title(self):
+        row = dict(self.row, answer=['Henry Ford, Jr.'])
+        self.assertTrue(right(row, answered('The founder was Henry Ford, Jr. of Detroit.')))
+        row = dict(self.row, answer=['Ann Lee'])
+        self.assertTrue(right(row, answered('The author of *Rain, Wind and Fire*, a novel, was **Ann Lee**.')))
 
     def test_no_reply_when_the_thinking_never_closed(self):
         self.assertFalse(right(self.row, 'The answer is Paris'))

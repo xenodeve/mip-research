@@ -109,20 +109,101 @@ def final_line(text):
 
 LATEX_WRAPPER = re.compile(r'\\(?:boxed|text|textbf|textit|mathrm|mathbf)\s*\{')
 
+# Q1 (modules master plan, 2026-12-02). The case, stated without a set: a reply commits to its answer where it states it, which is
+# not always its last line: a reply that labels its answer (`the answer is`, `Answer:`, `final answer`, a box) commits there; one
+# that does not states it first and elaborates after (answer first), or ends on it (answer last). So the rule reads the last labelled
+# statement when there is one, else the opening sentence and the final line. A reply that names several values for the answer
+# (`X or Y`, `either`, a list `A, B and C`, a closing list of items) has not committed to one: not right (the Search plan's 1.3,
+# "a reply that names two different candidate values is hedged"). The words are English grammar, fixed before any row was read.
+ANSWER_LABEL = re.compile(r'(?i)\b(?:final\s+answer|the\s+answer\s+(?:is|was|would\s+be)|answer\s*\**\s*:)|\\boxed\s*\{')
+LIST_ITEM = re.compile(r'^\s*(?:[-*+•]|\d+[.)])\s+')
+# A sentence ends at . ! ? followed by space and a capital, unless the word before the point is an initial (one letter: `J. M. W.`)
+# or one of English's common title abbreviations written with a point.
+ABBREVIATIONS = frozenset('st mr mrs ms dr jr sr prof mt ft vs no gen col lt sgt rev hon fr'.split())
+SENTENCE_END = re.compile(r'(?<=[.!?])[\s*_"”’)\]]*\s(?=[\s*_"“‘(\[]*[A-Z])')
+COORDINATION = frozenset(('and', 'or', 'either', 'nor'))
 
-def kqa_right(text, aliases):
-    """Right when a gold alias, normalised, occurs in the normalised final line of the reply on word boundaries (a run of whole
-    words: PopQA's short aliases such as `pol` must not match inside another word). The rule of the Search plan, 1.3. A reply that
-    hedges between two values is left to the API reader."""
-    if not answered(text):
-        return False
+
+def opening_sentence(line):
+    start = 0
+    for m in SENTENCE_END.finditer(line):
+        before = re.findall(r'[A-Za-z]+(?=[.!?][^A-Za-z]*$)', line[start:m.start()])
+        if before and (len(before[-1]) == 1 or before[-1].lower() in ABBREVIATIONS):
+            continue
+        return line[:m.start()].strip()
+    return line.strip()
+
+
+def committed_statements(text):
+    """What a kqa reply commits to (Q1): the last labelled statement, from its label on; else the opening sentence and the final line
+    (the final line only when it is not an item of a list: a reply that ends on a list names several values)."""
+    lines = [line.strip() for line in reply(text).splitlines() if line.strip()]
+    if not lines:
+        return []
+    labelled = [line for line in lines if ANSWER_LABEL.search(line)]
+    if labelled:
+        line = labelled[-1]
+        return [line[ANSWER_LABEL.search(line).start():]]
+    out = [opening_sentence(lines[0])]
+    if len(lines) > 1 and not LIST_ITEM.match(lines[-1]):
+        out.append(lines[-1])
+    return out
+
+
+COMMA = '|'   # a comma or semicolon of the statement, kept as a mark between the normalised words
+
+
+# English function words (articles, pronouns, auxiliaries, negation, conjunctions, prepositions), fixed before any row was read: a
+# conjunction followed by one of them opens a clause (`Paris, and it has been since 987`), not a second value.
+FUNCTION_WORDS = frozenset("""a an the this that these those it its he she they them his her their i we you me my our your not no
+yes is are was were be been being am do does did has have had will would can could should may might must and or nor but if then so
+of in on at by for to from with as about into over under than very only also just""".split())
+
+
+def _alias_reading(statement, aliases):
+    """'right' when an alias stands in the statement on word boundaries as one value; 'hedged' when it stands only as one of several
+    values named; None when no alias stands. An occurrence inside a longer alias occurrence is read as the longer one. An
+    occurrence is one of several values when a conjunction (`and` / `or` / `nor`) stands next to it and joins it to another value
+    (the word across the conjunction is not a function word: `Paris and Lyon`, not `Paris and has been`), when a comma next to it
+    belongs to a series whose last item a conjunction opens (`A, B, and C`), or when the statement says `either`. A comma alone is
+    not a series: an apposition (`X, a lake on the border`) names one value. Not caught: the first item of a series written without
+    the comma before its conjunction (`A, B and C` reads A as one value)."""
     # A LaTeX wrapper's name is markup, not a word of the answer: `\boxed{Paris}` reads `Paris`, not `boxedparis`.
-    words = normalize_answer(LATEX_WRAPPER.sub(' ', final_line(text))).split()
+    text = unicodedata.normalize('NFKC', LATEX_WRAPPER.sub(' ', statement))
+    marked = f' {COMMA} '.join(normalize_answer(part) for part in re.split(r'[,;]', text)).split()
+    at = [i for i, w in enumerate(marked) if w != COMMA]     # an alias may hold a comma (`Henry Ford, Jr.`): match without marks
+    words = [marked[i] for i in at]
+
+    def word(i):
+        return marked[i] if 0 <= i < len(marked) else None
+
+    def value_word(w):
+        return w is not None and w != COMMA and w not in FUNCTION_WORDS
+
+    series = any(w == COMMA and word(i + 1) in COORDINATION and value_word(word(i + 2)) for i, w in enumerate(marked))
+    spans = set()
     for alias in aliases:
         want = normalize_answer(alias).split()
-        if want and any(words[i:i + len(want)] == want for i in range(len(words) - len(want) + 1)):
-            return True
-    return False
+        for i in range(len(words) - len(want) + 1) if want else ():
+            if words[i:i + len(want)] == want:
+                spans.add((at[i], at[i + len(want) - 1]))
+    spans = [s for s in spans if not any(o != s and o[0] <= s[0] and s[1] <= o[1] for o in spans)]
+    for lo, hi in sorted(spans):
+        joined = (word(hi + 1) in COORDINATION and value_word(word(hi + 2))) or \
+                 (word(lo - 1) in COORDINATION and (value_word(word(lo - 2)) or word(lo - 2) == COMMA))
+        if joined or (COMMA in (word(lo - 1), word(hi + 1)) and series) or 'either' in words:
+            continue
+        return 'right'
+    return 'hedged' if spans else None
+
+
+def kqa_right(text, aliases):
+    """Right when a gold alias, normalised, occurs on word boundaries (a run of whole words: PopQA's short aliases such as `pol` must
+    not match inside another word) in a statement the reply commits to (`committed_statements`, Q1), and is not one of several
+    values named there. The rule of the Search plan, 1.3."""
+    if not answered(text):
+        return False
+    return any(_alias_reading(st, aliases) == 'right' for st in committed_statements(text))
 
 
 # --- blocks --------------------------------------------------------------------------------------------------------------------------
@@ -390,7 +471,7 @@ def answer_value(row, text):
         return None
     suite = row['suite']
     if suite == 'kqa':
-        return final_line(text) or None
+        return '\n'.join(committed_statements(text)) or None
     if suite == 'code_output':
         return code_expression(text)
     if suite == 'tool_call':
