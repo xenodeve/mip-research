@@ -58,6 +58,8 @@ after".
   `question` as it is; `--native-tool` offers one fixed tool (`PYTHON_TOOL`, or `PYTHON_TOOL_PLAIN` under `--sandbox-available`), not
   the tools a row brings; the scorer is the answer's value against `answer`. Missing, and a prerequisite of stage 1: a row loader for
   each bed, the tools of each row put in the system turn by the template, and a parser score (S1-S5) beside the answer score.
+  Built 2026-12-01: the row loader and the scorers `parse_json`, `parse_python`, `tool_call`, `code_output` in `tools/igc/suite_score.py`
+  (a row's `tools` rendered beside what the arm offers; rows with tools under `--native-tool` are refused, no dispatcher yet).
 - No record counts a grammar error. The one case on record I found is a comment in `tools/igc/external_bench.py` (line 74): "on 3674
   the model wrote `{"name":"run_python","arguments":{"code":...}}`", the JSON form where the template asks for its XML-like form; the
   model of that run is not stated there.
@@ -355,6 +357,8 @@ reasoning for your function call in natural language BEFORE the function call, b
   `--native-tool` เสนอ tool ตายตัวตัวเดียว (`PYTHON_TOOL` หรือ `PYTHON_TOOL_PLAIN` เมื่อมี `--sandbox-available`) ไม่ใช่ tool ที่แต่ละแถวนำมา;
   ตัวให้คะแนนเทียบค่าของคำตอบกับ `answer` ที่ขาดอยู่และเป็นเงื่อนไขก่อนขั้น 1: ตัวโหลดแถวของแต่ละชุด, tool ของแต่ละแถวใส่ใน system turn ผ่าน
   template, และคะแนนจาก parser (S1-S5) ข้างคะแนนคำตอบ
+  สร้างแล้ว 2026-12-01: ตัวโหลดแถวและตัวให้คะแนน `parse_json`, `parse_python`, `tool_call`, `code_output` ใน `tools/igc/suite_score.py`
+  (`tools` ของแถว render ข้าง tool ที่แขนเสนอ; แถวที่มี tool ภายใต้ `--native-tool` ถูกปฏิเสธ เพราะยังไม่มี dispatcher)
 - ไม่มีบันทึกไหนนับความผิดไวยากรณ์ กรณีเดียวที่เจอคือคอมเมนต์ใน `tools/igc/external_bench.py` (บรรทัด 74): "on 3674 the model wrote
   `{"name":"run_python","arguments":{"code":...}}`" คือเขียนรูป JSON ในที่ที่ template ขอรูปคล้าย XML ของตัวเอง ที่นั่นไม่ได้ระบุว่าเป็นโมเดลอะไร
 

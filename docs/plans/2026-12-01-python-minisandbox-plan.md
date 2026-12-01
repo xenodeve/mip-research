@@ -33,8 +33,9 @@ PC layer**, the build the next measurement runs on.
 | Hypothesis-loop rules (draft, expect, why, gate, pass-close), tool route | Strata-xeno xeno/mip-sandbox | LCB hard 10, greedy: 8-9 vs 7 of 10; "a real mismatch, then a pass" 0 in every arm | Flash-Next IQ2_XS · Strata-xeno (Colab A100) |
 | C1 bounded interpreter (Python subset in the engine) | Strata-xeno xeno/mip-sandbox, **not on this disk** | HumanEval held-out half 78 of 82 match CPython, 0 mismatch | engine only |
 
-Not built: a row builder for any coding set in tir4b's row format; a scorer for a program's output (`tools/igc/select_rows.right`
-has no code suite: an unknown suite falls to `final_number`); a checker of a trace claim the model writes in its thinking; any
+Built 2026-12-01: the scorer for a program's output, suite `code_output` in `tools/igc/suite_score.py` (CRUXEval's own `==`), and
+the CRUXEval-O row builder `scripts/pc/cruxeval_rows.py` (ids and counts: `results/modules-1201/cruxeval-rows.json`).
+Not built: a row builder for any other coding set in tir4b's row format; a checker of a trace claim the model writes in its thinking; any
 mechanism that runs **the question's** program (every tir4b path runs only blocks the model wrote); a run of any kind on the PC
 layer on code. From the docs only, not read here (not on this disk): the project workspace and `sandbox_*` tools, the MIP Adapter
 (both Strata-xeno branches). A doc fault found: `docs/sandbox.md` says `--execute` / `--box` need Strata-xeno on `PYTHONPATH`;
@@ -70,7 +71,7 @@ the model's reasoning, so it is reported as such and is never the only bed.
 
 | Set | Cases | Licence | Size | Scoring | Model code to score? | Fixed computations | Split key |
 |---|---|---|---|---|---|---|---|
-| CRUXEval-O (`cruxeval-org/cruxeval`) | P1, P2, P6 | MIT (card tag) | 800 functions, columns `code, input, output, id` | the predicted output parsed as a Python literal (`ast.literal_eval`, executes nothing) against the gold `output`; the set's own harness instead runs `assert f(input) == prediction` (from its paper, **unchecked** against its code), which evaluates the model's text, so the literal compare is a labelled deviation; **plus the API reader** (a written answer, rule 7) | no | 100 % | `id` |
+| CRUXEval-O (`cruxeval-org/cruxeval`) | P1, P2, P6 | MIT (card tag) | 800 functions, columns `code, input, output, id` | the predicted output parsed as a Python literal (`ast.literal_eval`, executes nothing) against the gold `output`; compared by Python `==` as the set's own harness does (`assert {output} == {prediction}`, read in its `evaluation/utils_general.py`, commit 190faf16, 2026-12-01), so `1`, `1.0` and `True` match there and here; the harness evaluates the model's text, the literal read does not; the type-strict compare is recorded beside the score as `code_output_strict`; **plus the API reader** (a written answer, rule 7) | no | 100 % | `id` |
 | LiveCodeBench code execution (`livecodebench/execution-v2`) | P1, P2 (the held-out wording: written from other sources) | "cc", the variant **unchecked** | 479 rows, with `question_id`, `difficulty`, `numsteps` | as CRUXEval-O, plus the reader | no | 100 % | `question_id` (whether several rows share one question is **unchecked**; keyed by it either way) |
 | HumanEval+ (`evalplus/humanevalplus`) | P3, P4, P6 | Apache-2.0 (card tag) | 164 tasks, extended tests | by tests, no reader needed | **yes** (box or VM) | 0 % | the HumanEval task number |
 | HumanEvalFix, Python split (`bigcode/humanevalpack`, columns `buggy_solution`, `bug_type`, `test`) | P5 (and P3, P4) | MIT (card tag) | 164 per language (6 languages, only Python in this phase) | by tests, no reader needed | **yes** | 0 % | the HumanEval task number (shared with HumanEval+, so one task never sits in two halves) |
@@ -79,7 +80,7 @@ the model's reasoning, so it is reported as such and is never the only bed.
 
 **The split, fixed before any row is read:** the rule of `scripts/pc/bed4_split.py`, `half(key)`: the first hex digit of
 `sha256(key)` in 0-7 goes to the arm half, 8-f to the final half. The key is the **problem**, not the row: the HumanEval task number
-across HumanEval+, HumanEvalFix and every language; LiveCodeBench's `question_id`; CRUXEval's `id`. A fresh set nobody has read is
+across HumanEval+, HumanEvalFix and every language; LiveCodeBench's `question_id`; CRUXEval's `id`, salted (`sha256("cruxeval-" + id)`, the row id `cruxeval-<id>`; 2026-12-01, before any row was read). A fresh set nobody has read is
 held back for the confirmation (the testing line, step 5): LiveCodeBench rows dated after every row already used, or the
 generated programs below.
 
@@ -101,7 +102,7 @@ API reader.** Prerequisites (none built by this plan; `tools/` and `scripts/` un
 down with its source; (2) the answer-extraction rule, written before reading: the last fenced or boxed Python expression of the reply
 after the thinking, else the right-hand side of the last `== ...` or `returns ...` line, read by `ast.literal_eval`, anything else
 unread (wrong by the rule, then the reader decides); (3) a row builder (`scripts/pc/cruxeval_rows.py`: the set's rows to tir4b rows,
-suite `cruxeval`, the split applied, the development ids dropped) and the scorer in `select_rows.right` for that suite, with unit
+suite `code_output`, the split applied, the development ids dropped) and the scorer in `select_rows.right` for that suite, with unit
 tests on generated literals (the oracle: CPython's own `repr` round trip); (4) a check that `tools/igc/answer_check.py` handles the
 new suite (a code output is not a number); (5) the whole unit suite and the PC preflight on the changed tree. Stage 0 also gates the
 scorer on real replies: every answer where rule and reader disagree is read before stage 1.
@@ -121,8 +122,8 @@ tasks (about 1,700 a task; another model, engine and task kind). So the run star
 **The nine-item report, draft for stage 0** (to be filled with the real numbers before the start):
 
 1. **How many:** 40 answers = 20 questions x 2 seeds x 1 arm (control).
-2. **From which sets:** CRUXEval-O (`cruxeval-org/cruxeval`, MIT), arm half by `sha256(id)[0]` in 0-7; rows file
-   `C:\Users\xenod\mip-work\minisandbox\cruxeval-arm.jsonl` (outside the repo).
+2. **From which sets:** CRUXEval-O (`cruxeval-org/cruxeval`, MIT), arm half by `sha256("cruxeval-" + id)[0]` in 0-7; rows file
+   `C:\Users\xenod\mip-work\sets-rows\cruxeval\cruxeval-pilot.jsonl` (outside the repo; built by `scripts/pc/cruxeval_rows.py`).
 3. **Difficulty:** as the set states none, the program's executed steps are reported per row (counted after the run, in the box,
    only once the developer allows the set's code to run; else not reported).
 4. **Kind:** output prediction of short Python functions (strings, lists, dicts, integer arithmetic); every question one fixed
@@ -226,8 +227,9 @@ layer** ซึ่งเป็น build ที่การวัดครั้�
 | กฎ hypothesis loop (draft, expect, why, gate, pass-close) และทาง tool | Strata-xeno xeno/mip-sandbox | LCB hard 10 ข้อ greedy: 8-9 เทียบ 7 จาก 10; "ไม่ตรงจริง แล้วผ่าน" เป็น 0 ทุกแขน | Flash-Next IQ2_XS · Strata-xeno (Colab A100) |
 | ตัวแปลภาษาแบบจำกัด C1 (Python subset ใน engine) | Strata-xeno xeno/mip-sandbox **ไม่อยู่บน disk นี้** | ครึ่งที่กันไว้ของ HumanEval ตรงกับ CPython 78 จาก 82 ไม่ตรง 0 | engine เท่านั้น |
 
-ยังไม่ได้สร้าง: ตัวสร้างแถวของชุด coding ใด ๆ ในรูปแถวของ tir4b; ตัวให้คะแนน output ของโปรแกรม (`tools/igc/select_rows.right` ไม่มี suite
-ของ code: suite ที่ไม่รู้จักตกไปที่ `final_number`); ตัวตรวจข้ออ้างเรื่อง trace ที่ model เขียนในช่วงคิด; กลไกใด ๆ ที่รันโปรแกรม**ของโจทย์**
+สร้างแล้ว 2026-12-01: ตัวให้คะแนน output ของโปรแกรม suite `code_output` ใน `tools/igc/suite_score.py` (`==` แบบของ CRUXEval เอง) และ
+ตัวสร้างแถว CRUXEval-O `scripts/pc/cruxeval_rows.py` (id และจำนวน: `results/modules-1201/cruxeval-rows.json`)
+ยังไม่ได้สร้าง: ตัวสร้างแถวของชุด coding อื่นในรูปแถวของ tir4b; ตัวตรวจข้ออ้างเรื่อง trace ที่ model เขียนในช่วงคิด; กลไกใด ๆ ที่รันโปรแกรม**ของโจทย์**
 (ทุกทางของ tir4b รันแค่ block ที่ model เขียน); การรันใด ๆ บน PC layer กับ code จากเอกสารเท่านั้น ไม่ได้อ่านที่นี่ (ไม่อยู่บน disk นี้):
 project workspace กับ tool `sandbox_*` และ MIP Adapter (ทั้งสองอยู่บน branch ของ Strata-xeno) พบความผิดในเอกสาร: `docs/sandbox.md`
 บอกว่า `--execute` / `--box` ต้องมี Strata-xeno บน `PYTHONPATH` แต่ตอนนี้ `serve/sandbox/` อยู่ใน repo นี้แล้ว และ import ของมันเป็นของมันเอง (`serve.sandbox.*` กับ standard library; อ่านที่นี่แล้ว) บรรทัดนั้นจึงเก่า
@@ -262,7 +264,7 @@ model จึงรายงานตามนั้น และไม่เป�
 
 | ชุด | กรณี | Licence | ขนาด | การให้คะแนน | ต้องรัน code ของ model เพื่อให้คะแนนไหม | การคำนวณตายตัว | key ของการแบ่ง |
 |---|---|---|---|---|---|---|---|
-| CRUXEval-O (`cruxeval-org/cruxeval`) | P1, P2, P6 | MIT (ป้ายบนการ์ด) | 800 ฟังก์ชัน คอลัมน์ `code, input, output, id` | อ่าน output ที่ทำนายเป็น literal ของ Python (`ast.literal_eval` ไม่รันอะไร) เทียบกับ `output` ที่เป็นเฉลย; harness ของชุดเองรัน `assert f(input) == prediction` (จาก paper ของมัน **ยังไม่ได้ตรวจ**กับ code) ซึ่ง eval ข้อความของ model การเทียบ literal จึงเป็นความต่างที่ติดป้าย; **บวก API reader** (คำตอบที่เขียน, กฎข้อ 7) | ไม่ | 100 % | `id` |
+| CRUXEval-O (`cruxeval-org/cruxeval`) | P1, P2, P6 | MIT (ป้ายบนการ์ด) | 800 ฟังก์ชัน คอลัมน์ `code, input, output, id` | อ่าน output ที่ทำนายเป็น literal ของ Python (`ast.literal_eval` ไม่รันอะไร) เทียบกับ `output` ที่เป็นเฉลย; เทียบด้วย `==` ของ Python แบบที่ harness ของชุดทำ (`assert {output} == {prediction}` อ่านใน `evaluation/utils_general.py` commit 190faf16 เมื่อ 2026-12-01) `1`, `1.0` และ `True` จึงตรงกันทั้งที่นั่นและที่นี่; harness eval ข้อความของ model แต่การอ่าน literal ไม่ eval; การเทียบแบบเข้มเรื่องชนิดบันทึกไว้ข้างคะแนนเป็น `code_output_strict`; **บวก API reader** (คำตอบที่เขียน, กฎข้อ 7) | ไม่ | 100 % | `id` |
 | LiveCodeBench code execution (`livecodebench/execution-v2`) | P1, P2 (ถ้อยคำที่กันไว้: เขียนจากแหล่งอื่น) | "cc" ยัง**ไม่ได้ตรวจ**ว่าแบบไหน | 479 แถว มี `question_id`, `difficulty`, `numsteps` | แบบ CRUXEval-O บวก reader | ไม่ | 100 % | `question_id` (หลายแถวเป็นโจทย์เดียวกันไหม **ยังไม่ได้ตรวจ**; ใช้ key นี้ทั้งสองกรณี) |
 | HumanEval+ (`evalplus/humanevalplus`) | P3, P4, P6 | Apache-2.0 (ป้ายบนการ์ด) | 164 งาน test ที่ขยายแล้ว | ตาม test ไม่ต้องใช้ reader | **ใช่** (box หรือ VM) | 0 % | หมายเลขงานของ HumanEval |
 | HumanEvalFix ส่วน Python (`bigcode/humanevalpack` คอลัมน์ `buggy_solution`, `bug_type`, `test`) | P5 (และ P3, P4) | MIT (ป้ายบนการ์ด) | ภาษาละ 164 (6 ภาษา phase นี้ใช้แค่ Python) | ตาม test ไม่ต้องใช้ reader | **ใช่** | 0 % | หมายเลขงานของ HumanEval (ใช้ร่วมกับ HumanEval+ งานเดียวจึงไม่อยู่สองครึ่ง) |
@@ -271,7 +273,7 @@ model จึงรายงานตามนั้น และไม่เป�
 
 **การแบ่ง กำหนดก่อนอ่านแถวใด:** กฎของ `scripts/pc/bed4_split.py` คือ `half(key)`: ตัวแรกของ hex ของ `sha256(key)` เป็น 0-7 ไปครึ่งของแขน
 8-f ไปครึ่งสุดท้าย key คือ**โจทย์** ไม่ใช่แถว: หมายเลขงานของ HumanEval ข้าม HumanEval+, HumanEvalFix และทุกภาษา; `question_id` ของ
-LiveCodeBench; `id` ของ CRUXEval ชุดใหม่ที่ยังไม่มีใครอ่านเก็บไว้สำหรับการยืนยัน (แนวการทดสอบ ขั้น 5): แถวของ LiveCodeBench ที่ลงวันที่หลัง
+LiveCodeBench; `id` ของ CRUXEval ใส่ salt (`sha256("cruxeval-" + id)` คือ id ของแถว `cruxeval-<id>`; 2026-12-01 ก่อนอ่านแถวใด) ชุดใหม่ที่ยังไม่มีใครอ่านเก็บไว้สำหรับการยืนยัน (แนวการทดสอบ ขั้น 5): แถวของ LiveCodeBench ที่ลงวันที่หลัง
 ทุกแถวที่เคยใช้ หรือโปรแกรมที่สร้างขึ้นตามข้างล่าง
 
 **แถวที่เคยอ่านแล้วเป็นแถวพัฒนา ไม่อยู่ในครึ่งที่วัด:** งาน 0-39 ของ HumanEval กับครึ่งเลขคู่ของมัน, งานยาว 14 ข้อของ HumanEval, 40 งานของ
@@ -289,7 +291,7 @@ HumanEvalFix ในรอบบังคับเรียก, และทุ�
 ไม่แตะ `tools/` และ `scripts/`) แต่ละอย่างกำหนดก่อนอ่านแถวใด: (1) template ของโจทย์: งานของชุดเอง (ฟังก์ชัน input และการขอ output) ไม่เพิ่ม
 ประโยค เขียนไว้พร้อมที่มา; (2) กฎดึงคำตอบ เขียนก่อนอ่าน: นิพจน์ Python ใน fence หรือ box ตัวสุดท้ายของคำตอบหลังช่วงคิด ถ้าไม่มี ใช้ด้านขวาของ
 บรรทัด `== ...` หรือ `returns ...` บรรทัดสุดท้าย อ่านด้วย `ast.literal_eval` นอกนั้นไม่อ่าน (ผิดตามกฎ แล้วให้ reader ตัดสิน); (3) ตัวสร้างแถว
-(`scripts/pc/cruxeval_rows.py`: แถวของชุดเป็นแถวของ tir4b, suite `cruxeval`, ใช้การแบ่ง, ตัด id ของแถวพัฒนา) และตัวให้คะแนนใน
+(`scripts/pc/cruxeval_rows.py`: แถวของชุดเป็นแถวของ tir4b, suite `code_output`, ใช้การแบ่ง, ตัด id ของแถวพัฒนา) และตัวให้คะแนนใน
 `select_rows.right` สำหรับ suite นั้น พร้อม unit test บน literal ที่สร้างขึ้น (oracle: การวน `repr` ของ CPython เอง); (4) ตรวจว่า
 `tools/igc/answer_check.py` รับ suite ใหม่ได้ (output ของ code ไม่ใช่ตัวเลข); (5) unit suite ทั้งหมดและ preflight ของ PC บน tree ที่เปลี่ยน
 ขั้น 0 ยังเป็นด่านของตัวให้คะแนนบนคำตอบจริงด้วย: ทุกคำตอบที่กฎกับ reader ไม่ตรงกันถูกอ่านก่อนขั้น 1
@@ -308,8 +310,8 @@ HumanEvalFix ในรอบบังคับเรียก, และทุ�
 **รายงานเก้าข้อ ร่างสำหรับขั้น 0** (เติมตัวเลขจริงก่อนเริ่ม):
 
 1. **จำนวน:** 40 คำตอบ = 20 โจทย์ x 2 seed x 1 แขน (control)
-2. **จากชุดไหน:** CRUXEval-O (`cruxeval-org/cruxeval`, MIT) ครึ่งของแขนตาม `sha256(id)[0]` เป็น 0-7; ไฟล์แถว
-   `C:\Users\xenod\mip-work\minisandbox\cruxeval-arm.jsonl` (นอก repo)
+2. **จากชุดไหน:** CRUXEval-O (`cruxeval-org/cruxeval`, MIT) ครึ่งของแขนตาม `sha256("cruxeval-" + id)[0]` เป็น 0-7; ไฟล์แถว
+   `C:\Users\xenod\mip-work\sets-rows\cruxeval\cruxeval-pilot.jsonl` (นอก repo; สร้างด้วย `scripts/pc/cruxeval_rows.py`)
 3. **ความยาก:** ชุดไม่ได้ระบุ จึงรายงานจำนวนขั้นที่โปรแกรมรันต่อแถว (นับหลังรัน ใน box และเฉพาะเมื่อผู้พัฒนาอนุญาตให้รัน code ของชุด; ไม่อย่าง
    นั้นไม่รายงาน)
 4. **ชนิด:** ทำนาย output ของฟังก์ชัน Python สั้น ๆ (string, list, dict, เลขจำนวนเต็ม); ทุกโจทย์เป็นการคำนวณตายตัวหนึ่งอย่าง

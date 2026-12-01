@@ -63,7 +63,8 @@ is 38 tokens, of which 5 are the tool name and the two values.
 
 ### Does not exist
 
-- A tool-use test bed, a scorer for calls, and a harness that answers calls to more than one tool (lookup, calculator, an MCP server).
+- A harness that answers calls to more than one tool (lookup, calculator, an MCP server). (Built 2026-12-01: the B1 bed,
+  `scripts/pc/tools_b1_rows.py`, and the scorer for calls, suite `tool_call` in `tools/igc/suite_score.py`.)
 - A parser of the model's call against a tool's `inputSchema` in this repository (the adapter's `check_arguments` is in Strata).
 - Any count of the four failures below on any build.
 - Any mechanism of section 5, and any rule text for them in `tools/igc/intervention_texts.py`.
@@ -335,7 +336,8 @@ template (ข้อความนำ, `</tools>` และข้อความ
 
 ### ยังไม่มี
 
-- ชุดทดสอบการใช้ tool, ตัวให้คะแนนการเรียก และ harness ที่ตอบการเรียก tool มากกว่าหนึ่งตัว (lookup, calculator, MCP server)
+- harness ที่ตอบการเรียก tool มากกว่าหนึ่งตัว (lookup, calculator, MCP server) (สร้างแล้ว 2026-12-01: ชุด B1
+  `scripts/pc/tools_b1_rows.py` และตัวให้คะแนนการเรียก suite `tool_call` ใน `tools/igc/suite_score.py`)
 - ตัว parse การเรียกของ model เทียบกับ `inputSchema` ใน repository นี้ (`check_arguments` ของ adapter อยู่ใน Strata)
 - การนับความล้มเหลวสี่แบบข้างล่างบน build ใดก็ตาม
 - กลไกใดในหัวข้อ 5 และข้อความกฎของมันใน `tools/igc/intervention_texts.py`
