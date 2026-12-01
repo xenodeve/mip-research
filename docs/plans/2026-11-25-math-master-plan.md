@@ -71,6 +71,22 @@ Status words: **done**, **partly** (what is missing is named), **open** (not sta
 | frozen10 rescored by the exact scorer (T14, ERRATA MR-41) | A 90 / B 94 strict (B alone 4, p = 0.0625); A 91 / B 94 with a hedge of equal values or with the 2026-11-11 decimal rule (p = 0.125); A 94 / B 94 with both (p = 1); 0 right to wrong in each. Arm A holds 2 wrong values in 96; every answer B alone gets right changes a form into one box, class "written by software" | 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4 |
 | Best config against plain on bf16 | not run (compute units) | 4B bf16 · vLLM · A100 |
 
+## MIP's modules, as the developer defined them (2026-12-01)
+
+The developer's words, quoted; each module shares the token channel, the trust gate and the decide layer. Status as of 2026-12-01.
+
+| Module | The problem it fixes (the developer) | Status |
+|---|---|---|
+| **MIP-Math** (MathBackend) | arithmetic and exact values in the reasoning: detection at `=`, the exact value computed, steered into the thinking, a verified close | built; in the best config (`stack`); CUDAMathBackend not at the 387 operations yet |
+| **MIP-Antiloop** | loops by kind, closed without cutting reasoning that still moves | built; 9 of 19 mechanisms in the best config |
+| **MIP-Syntax** | "the LLM writing code or JSON / tool arguments with a grammar error, by switching the constraint on and off dynamically only inside a code / tool block, never locking the whole answer" | not started |
+| **MIP-Tools / MCP Adapter** | "the knowing-doing gap (above all small models that will not call a tool), tool ignored (not trusting a tool's result), and cutting the tool-schema bloat in the prompt, with no fine-tune; the MCP Adapter is the same as Tools, widened to the MCP ecosystem that already exists" | MCP Adapter first version on branch `xeno/mip-adapter`, never run with an engine; the fixes: backlog above |
+| **MIP-Search** | "the knowledge cutoff, stale information and guessing (hallucination), by catching the lack of confidence from the candidate softmax and bringing fresh data back as in-context learning" | the detection measured first (ruled 2026-12-01 (1)); stage 1 done |
+| **MIP-Sandbox** | "(the final goal) a coding agent guessing a program's output wrong, trial and error on the real files, time lost to many turns and context rot: the trial edit, compile, test run and bug hunt at the level of a whole multi-language project moved into the middle of `<think>` before the real edit" | Python sandbox built (section G), not in the best config; the whole-project form not started |
+
+Order (ruled 2026-12-01): mathematics finished on NVFP4, then coding through the Sandbox, then the other modules; one Colab
+session for every ready module; other models after the whole scope.
+
 ## Next up, in order
 
 **What the wrong answers say (T13, 2026-11-25).** Every wrong answer on record was classed by why it is wrong (`scripts/pc/wrong_answers.py`, hand readings `results/wrong-answers/readings.json`, report [`results/wrong-answers/2026-11-25.md`](../../results/wrong-answers/2026-11-25.md); development rows). On 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer (token-channel, 29 wrong of 144, 15 questions): 17 follow a close (9 questions), 13 are `dm_div_big` (5 questions), 11 of them with the exact value in the thinking and a doubt about the form; on frozen10 (Colab L4) 4 of 6 wrong answers hold the gold's value in a mixed number or a hedge of two right forms. No value MIP put in the General Style runs is wrong under the model's reading (14 puts have two readings; none caused a wrong answer). D8 as built would act wrongly on 3 lines (it holds a wrong earlier number as an input; it reads `(approx)` as asserted): fix before wiring. Mechanisms by the distinct questions whose wrong answers they could have changed (all sources; every one but `--verified-close` needs a fork test): `--verified-close` 10 (written by software), I6 closing line 9 (guided), I6 with 'in lowest terms' / the mixed number / the repetend 8, I1 forms 8, L5/G5 6, L3 4, L4 4, I2 3, G1 2, `--letter-count` 2, D2 1, D8 1, `--approx-put` 1; G6, `--two-evaluators` and the stream detectors acting earlier 0.
@@ -601,6 +617,22 @@ run time), beyond today's tests.
 | frozen10, 48 แถว x 2 seed, arm CH; `--verified-close` แบบ fork ที่ answer close | **เสร็จ** (เฉพาะ rule score ยังไม่มี API reader): A 90, B 93 จาก 96; B ถูกฝ่ายเดียว 3, A ถูกฝ่ายเดียว 0, sign test p = 0.125, ถูกเป็นผิด 0; บังคับตอบ 5 (ทั้งหมด `div_big`) ใส่ค่าถูกทั้ง 5; 3 ข้อที่พลิกเป็นชั้น "software เขียน" กลายเป็นแถวพัฒนาแล้ว | 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4 |
 | frozen10 ให้คะแนนใหม่ด้วยตัวให้คะแนน exact (T14, ERRATA MR-41) | A 90 / B 94 แบบเข้ม (B ถูกฝ่ายเดียว 4, p = 0.0625); A 91 / B 94 เมื่อนับสองกล่องที่ค่าเท่ากัน หรือเมื่อใช้กฎทศนิยมของ 2026-11-11 (p = 0.125); A 94 / B 94 เมื่อนับทั้งสอง (p = 1); ไม่มีข้อไหนจากถูกเป็นผิดในทุกแบบ arm A มีค่าผิด 2 ค่าจาก 96; ทุกคำตอบที่ B ถูกฝ่ายเดียวเป็นการเปลี่ยนรูปให้เหลือกล่องเดียว คลาส "เขียนโดย software" | 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4 |
 | best config เทียบ plain บน bf16 | ยังไม่ได้รัน (compute unit) | 4B bf16 · vLLM · A100 |
+
+## module ของ MIP ตามที่ผู้พัฒนากำหนด (2026-12-01)
+
+ทุก module ใช้ token channel, trust gate และ decide layer ร่วมกัน สถานะ ณ 2026-12-01
+
+| Module | ปัญหาที่แก้ (ผู้พัฒนา) | สถานะ |
+|---|---|---|
+| **MIP-Math** (MathBackend) | การคำนวณและค่าแน่นอนในการคิด: ตรวจที่ `=` คำนวณค่าแน่นอน steer เข้าการคิด ปิดเมื่อตรวจแล้ว | สร้างแล้ว อยู่ใน best config (`stack`); CUDAMathBackend ยังไม่ครบ 387 operation |
+| **MIP-Antiloop** | loop แยกตามชนิด ปิดโดยไม่ตัดการคิดที่ยังไปได้ | สร้างแล้ว 9 จาก 19 กลไกอยู่ใน best config |
+| **MIP-Syntax** | "แก้ปัญหา LLM เขียนโค้ดหรือ JSON/Tool arguments ผิดไวยากรณ์ โดยเปิด-ปิด constraint แบบ dynamic เฉพาะช่วง code/tool block ไม่ล็อกทั้งคำตอบ" | ยังไม่เริ่ม |
+| **MIP-Tools / MCP Adapter** | "แก้ปัญหา Knowing-Doing Gap (โดยเฉพาะโมเดลเล็กที่ไม่ยอมเรียก Tool), ปัญหา Tool Ignored (ไม่เชื่อผลจาก Tool) และลด tool-schema bloat ใน prompt โดยไม่ต้อง fine-tune, MCP Adapter ก็เหมือน Tools แค่ขยายให้รองรับ Ecosystem MCP ที่มีอยู่แล้ว" | MCP Adapter รุ่นแรกอยู่บน branch `xeno/mip-adapter` ยังไม่เคยรันกับ engine; การแก้: backlog ข้างบน |
+| **MIP-Search** | "แก้ปัญหา Knowledge Cutoff, ข้อมูลไม่อัปเดต และการเดามั่ว (hallucination) โดยจับความไม่มั่นใจจาก candidate softmax แล้วดึงข้อมูลสดกลับมาเป็น In-Context Learning" | วัดการตรวจจับก่อน (ตัดสิน 2026-12-01 ข้อ (1)); ขั้นที่ 1 เสร็จ |
+| **MIP-Sandbox** | "(เป้าหมายสูงสุด) แก้ปัญหา Coding Agent เดาผลรันโค้ดผิด, ลองผิดลองถูกบนไฟล์จริง, เสียเวลา multi-turn และ context rot — ย้ายการทดลองแก้ คอมไพล์ รันเทสต์ และหาบั๊กระดับทั้งโปรเจกต์หลายภาษาไปทำกลาง <think> ก่อนแก้จริง" | Sandbox Python สร้างแล้ว (หมวด G) ยังไม่อยู่ใน best config; แบบทั้งโปรเจกต์ยังไม่เริ่ม |
+
+ลำดับ (ตัดสิน 2026-12-01): คณิตศาสตร์ให้เสร็จบน NVFP4 แล้ว coding ผ่าน Sandbox แล้ว module อื่น; Colab session เดียวสำหรับทุก
+module ที่พร้อม; model อื่นหลังครบ scope
 
 ## งานถัดไป ตามลำดับ
 
