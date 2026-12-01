@@ -111,16 +111,17 @@ def seen_ids(dirs, skip=()):
     return seen, files
 
 
-def draw_math(math500, seen):
+def draw_math(math500, seen, levels=None):
+    levels = LEVELS if levels is None else levels
     rows, unseen = [], {}
-    by_level = {lv: [] for lv in LEVELS}
+    by_level = {lv: [] for lv in levels}
     for line in open(math500, encoding='utf-8'):
         if not line.strip():
             continue
         r = json.loads(line)
         if r.get('level') in by_level:
             by_level[r['level']].append((question_id('stdmath', r['problem']), r))
-    for lv in LEVELS:
+    for lv in levels:
         free = sorted((i, r) for i, r in by_level[lv] if i not in seen)
         unseen[lv] = dict(total=len(by_level[lv]), unseen=len(free))
         if len(free) < MATH_PER_LEVEL:
@@ -167,6 +168,7 @@ def main(argv=None):
     ap.add_argument('--seen', nargs='+', required=True)
     ap.add_argument('--out', required=True, help='a folder outside the repository: rows-math.jsonl, rows-dm.jsonl')
     ap.add_argument('--ids', required=True, help='the public id list (ids, subject, level, module, the unseen counts)')
+    ap.add_argument('--math-levels', type=int, nargs='*', default=None, help='MATH-500 levels to draw from (default 1-4; level 5 never)')
     ap.add_argument('--seed', type=int, default=None, help='a new draw (bed 4 confirmation 2026-12-01: 1201); 1127 is fresh-1127')
     a = ap.parse_args(argv)
     global SEED
@@ -175,7 +177,8 @@ def main(argv=None):
     seen, files = seen_ids(a.seen, skip=(a.out, a.ids))
     by = Counter(i.rsplit('-', 1)[0] for i in seen)
     print('seen ids', len(seen), 'in', files, 'files;', dict(sorted(by.items())))
-    math_rows, math_unseen = draw_math(a.math500, seen)
+    assert 5 not in (a.math_levels or ()), 'MATH level 5 is never opened'
+    math_rows, math_unseen = draw_math(a.math500, seen, a.math_levels)
     dm_rows, dm_unseen = draw_dm(a.dm_dir, seen)
     ids = [r['id'] for r in math_rows + dm_rows]
     assert len(set(ids)) == len(ids), 'duplicate ids'
