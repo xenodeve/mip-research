@@ -354,7 +354,7 @@
   "seeds": 2,
   "server_signals": "off",
   "scorer": "code_output",
-  "note": "1 rule/reader disagreement read: a code_output scorer miss ([ANSWER] assert ... == v [/ANSWER] after an earlier fenced block of the function; the rule searches the last block only); corrected right = reader same",
+  "note": "1 rule/reader disagreement read: a code_output scorer miss ([ANSWER] assert ... == v [/ANSWER] after an earlier fenced block of the function; the rule searched the last block only). Fixed 2026-12-02 (suite_score ANSWER_SPAN: the [ANSWER] span is a spot like a fence); the stored records rescored, no rerun: 1 answer changed, cruxeval-sample_500#0 wrong -> right; rule 34, reader 34, rule and reader agree on 40 of 40",
   "folders": [
    "fp-crux-pilot"
   ],
@@ -379,7 +379,8 @@
      "p90": 16384,
      "max": 20480
     },
-    "rule_right": 33,
+    "rule_right": 34,
+    "rule_right_at_run": 33,
     "reader": {
      "right": 34,
      "no reply (stuck)": 5,
@@ -471,6 +472,7 @@
      "max": 120832
     },
     "rule_right": 22,
+    "rule_reader_read": "14 answers (13 questions) rule wrong, reader right, read 2026-12-02: 13 answers state a gold alias in the reply's opening sentence and elaborate after it, so the final line the rule reads holds none (the Search plan's 1.3 final-line rule, unchanged); 1 answer gives the name without the alias's middle name (popqa-2155468#1; not fixed: first+last of every 3+ word alias derives false aliases); 0 answers rule right, reader wrong. Whole-reply alias match (diagnostic, not the score): 37 answers, 24 questions with a right sample, 13 with both",
     "reader": {
      "no reply (stuck)": 274,
      "right": 36,
