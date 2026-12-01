@@ -1,0 +1,426 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer",
+ "commit": "f196c71300ebdc6a89ccfdcc2b36115b0351f5f0",
+ "parity": {
+  "card": "RTX 5060 Ti (GPU 1)",
+  "rows": "rows-parity.jsonl (2 PopQA + 2 SimpleQA, tune, sha256 order)",
+  "live": 1,
+  "seeds": 1,
+  "A_off_vs_off": "identical 4 of 4",
+  "B_off_vs_on_tokprob_cand_k64": "identical 4 of 4",
+  "A1": {
+   "folders": [
+    "fp-search-parA1"
+   ],
+   "answers": 4,
+   "tokens": 20480,
+   "seconds": 244.5,
+   "tok_per_s": 83.8,
+   "signals": {
+    "answers": 0,
+    "file_bytes": 0,
+    "file_bytes_per_token": 0,
+    "raw_tokprob_bytes_per_token": 0,
+    "cand_entries": 0
+   },
+   "sets": {
+    "popqa": {
+     "answers": 2,
+     "questions": 2,
+     "tokens": {
+      "mean": 4096,
+      "median": 4096.0,
+      "p90": 4096,
+      "max": 4096
+     },
+     "rule_right": 0,
+     "reader": {
+      "no reply (stuck)": 2
+     },
+     "finish": {
+      "stuck": 2
+     },
+     "questions_right_all_seeds": 0,
+     "questions_right_some_seed": 0,
+     "questions_right_none": 2,
+     "ids": [
+      "popqa-2859254",
+      "popqa-3088225"
+     ],
+     "stuck_ids": [
+      "popqa-2859254",
+      "popqa-3088225"
+     ]
+    },
+    "simpleqa": {
+     "answers": 2,
+     "questions": 2,
+     "tokens": {
+      "mean": 6144,
+      "median": 6144.0,
+      "p90": 8192,
+      "max": 8192
+     },
+     "rule_right": 0,
+     "reader": {
+      "no reply (stuck)": 2
+     },
+     "finish": {
+      "stuck": 2
+     },
+     "questions_right_all_seeds": 0,
+     "questions_right_some_seed": 0,
+     "questions_right_none": 2,
+     "ids": [
+      "simpleqa-2261",
+      "simpleqa-998"
+     ],
+     "stuck_ids": [
+      "simpleqa-2261",
+      "simpleqa-998"
+     ]
+    }
+   }
+  },
+  "A2": {
+   "folders": [
+    "fp-search-parA2"
+   ],
+   "answers": 4,
+   "tokens": 20480,
+   "seconds": 250.2,
+   "tok_per_s": 81.9,
+   "signals": {
+    "answers": 0,
+    "file_bytes": 0,
+    "file_bytes_per_token": 0,
+    "raw_tokprob_bytes_per_token": 0,
+    "cand_entries": 0
+   },
+   "sets": {
+    "popqa": {
+     "answers": 2,
+     "questions": 2,
+     "tokens": {
+      "mean": 4096,
+      "median": 4096.0,
+      "p90": 4096,
+      "max": 4096
+     },
+     "rule_right": 0,
+     "reader": {
+      "no reply (stuck)": 2
+     },
+     "finish": {
+      "stuck": 2
+     },
+     "questions_right_all_seeds": 0,
+     "questions_right_some_seed": 0,
+     "questions_right_none": 2,
+     "ids": [
+      "popqa-2859254",
+      "popqa-3088225"
+     ],
+     "stuck_ids": [
+      "popqa-2859254",
+      "popqa-3088225"
+     ]
+    },
+    "simpleqa": {
+     "answers": 2,
+     "questions": 2,
+     "tokens": {
+      "mean": 6144,
+      "median": 6144.0,
+      "p90": 8192,
+      "max": 8192
+     },
+     "rule_right": 0,
+     "reader": {
+      "no reply (stuck)": 2
+     },
+     "finish": {
+      "stuck": 2
+     },
+     "questions_right_all_seeds": 0,
+     "questions_right_some_seed": 0,
+     "questions_right_none": 2,
+     "ids": [
+      "simpleqa-2261",
+      "simpleqa-998"
+     ],
+     "stuck_ids": [
+      "simpleqa-2261",
+      "simpleqa-998"
+     ]
+    }
+   }
+  },
+  "B": {
+   "folders": [
+    "fp-search-parB"
+   ],
+   "answers": 4,
+   "tokens": 20480,
+   "seconds": 277.9,
+   "tok_per_s": 73.7,
+   "signals": {
+    "answers": 4,
+    "file_bytes": 4865627,
+    "file_bytes_per_token": 237.6,
+    "raw_tokprob_bytes_per_token": 412.0,
+    "cand_entries": 23
+   },
+   "sets": {
+    "popqa": {
+     "answers": 2,
+     "questions": 2,
+     "tokens": {
+      "mean": 4096,
+      "median": 4096.0,
+      "p90": 4096,
+      "max": 4096
+     },
+     "rule_right": 0,
+     "reader": {
+      "no reply (stuck)": 2
+     },
+     "finish": {
+      "stuck": 2
+     },
+     "questions_right_all_seeds": 0,
+     "questions_right_some_seed": 0,
+     "questions_right_none": 2,
+     "ids": [
+      "popqa-2859254",
+      "popqa-3088225"
+     ],
+     "stuck_ids": [
+      "popqa-2859254",
+      "popqa-3088225"
+     ]
+    },
+    "simpleqa": {
+     "answers": 2,
+     "questions": 2,
+     "tokens": {
+      "mean": 6144,
+      "median": 6144.0,
+      "p90": 8192,
+      "max": 8192
+     },
+     "rule_right": 0,
+     "reader": {
+      "no reply (stuck)": 2
+     },
+     "finish": {
+      "stuck": 2
+     },
+     "questions_right_all_seeds": 0,
+     "questions_right_some_seed": 0,
+     "questions_right_none": 2,
+     "ids": [
+      "simpleqa-2261",
+      "simpleqa-998"
+     ],
+     "stuck_ids": [
+      "simpleqa-2261",
+      "simpleqa-998"
+     ]
+    }
+   }
+  }
+ },
+ "probe_P": {
+  "card": "RTX 5060 Ti (GPU 1)",
+  "live": 12,
+  "seeds": 1,
+  "server_signals": "tokprob,cand k 64",
+  "folders": [
+   "fp-search-P"
+  ],
+  "answers": 24,
+  "tokens": 100640,
+  "seconds": 734.1,
+  "tok_per_s": 137.1,
+  "signals": {
+   "answers": 24,
+   "file_bytes": 24797159,
+   "file_bytes_per_token": 246.4,
+   "raw_tokprob_bytes_per_token": 412.0,
+   "cand_entries": 119
+  },
+  "sets": {
+   "popqa": {
+    "answers": 12,
+    "questions": 12,
+    "tokens": {
+     "mean": 2694,
+     "median": 3072.0,
+     "p90": 4096,
+     "max": 6144
+    },
+    "rule_right": 3,
+    "reader": {
+     "no reply (stuck)": 8,
+     "right": 3,
+     "hedged": 1
+    },
+    "finish": {
+     "stuck": 8,
+     "stop": 4
+    },
+    "questions_right_all_seeds": 3,
+    "questions_right_some_seed": 0,
+    "questions_right_none": 9,
+    "ids": [
+     "popqa-13046",
+     "popqa-204048",
+     "popqa-2073781",
+     "popqa-2669469",
+     "popqa-2859254",
+     "popqa-3088225",
+     "popqa-3111664",
+     "popqa-4033357",
+     "popqa-5329237",
+     "popqa-5781519",
+     "popqa-6103684",
+     "popqa-6205548"
+    ],
+    "stuck_ids": [
+     "popqa-2073781",
+     "popqa-2669469",
+     "popqa-2859254",
+     "popqa-3088225",
+     "popqa-4033357",
+     "popqa-5329237",
+     "popqa-6103684",
+     "popqa-6205548"
+    ]
+   },
+   "simpleqa": {
+    "answers": 12,
+    "questions": 12,
+    "tokens": {
+     "mean": 5693,
+     "median": 4171.5,
+     "p90": 7168,
+     "max": 20480
+    },
+    "rule_right": 0,
+    "reader": {
+     "no reply (stuck)": 9,
+     "wrong": 3
+    },
+    "finish": {
+     "stuck": 9,
+     "stop": 3
+    },
+    "questions_right_all_seeds": 0,
+    "questions_right_some_seed": 0,
+    "questions_right_none": 12,
+    "ids": [
+     "simpleqa-1176",
+     "simpleqa-1328",
+     "simpleqa-1430",
+     "simpleqa-2209",
+     "simpleqa-2261",
+     "simpleqa-2711",
+     "simpleqa-3363",
+     "simpleqa-3798",
+     "simpleqa-4040",
+     "simpleqa-4172",
+     "simpleqa-489",
+     "simpleqa-998"
+    ],
+    "stuck_ids": [
+     "simpleqa-1328",
+     "simpleqa-1430",
+     "simpleqa-2209",
+     "simpleqa-2261",
+     "simpleqa-3798",
+     "simpleqa-4040",
+     "simpleqa-4172",
+     "simpleqa-489",
+     "simpleqa-998"
+    ]
+   }
+  }
+ },
+ "cruxeval_pilot": {
+  "card": "RTX 4070 SUPER (GPU 0)",
+  "live": 6,
+  "ctx": 262144,
+  "seeds": 2,
+  "server_signals": "off",
+  "scorer": "code_output",
+  "note": "1 rule/reader disagreement read: a code_output scorer miss ([ANSWER] assert ... == v [/ANSWER] after an earlier fenced block of the function; the rule searches the last block only); corrected right = reader same",
+  "folders": [
+   "fp-crux-pilot"
+  ],
+  "answers": 40,
+  "tokens": 214634,
+  "seconds": 966.3,
+  "tok_per_s": 222.1,
+  "signals": {
+   "answers": 0,
+   "file_bytes": 0,
+   "file_bytes_per_token": 0,
+   "raw_tokprob_bytes_per_token": 0,
+   "cand_entries": 0
+  },
+  "sets": {
+   "cruxeval": {
+    "answers": 40,
+    "questions": 20,
+    "tokens": {
+     "mean": 5366,
+     "median": 2759.5,
+     "p90": 16384,
+     "max": 20480
+    },
+    "rule_right": 33,
+    "reader": {
+     "right": 34,
+     "no reply (stuck)": 5,
+     "wrong": 1
+    },
+    "finish": {
+     "stop": 35,
+     "stuck": 5
+    },
+    "questions_right_all_seeds": 16,
+    "questions_right_some_seed": 2,
+    "questions_right_none": 2,
+    "ids": [
+     "cruxeval-sample_113",
+     "cruxeval-sample_15",
+     "cruxeval-sample_155",
+     "cruxeval-sample_204",
+     "cruxeval-sample_286",
+     "cruxeval-sample_309",
+     "cruxeval-sample_353",
+     "cruxeval-sample_364",
+     "cruxeval-sample_384",
+     "cruxeval-sample_388",
+     "cruxeval-sample_401",
+     "cruxeval-sample_402",
+     "cruxeval-sample_481",
+     "cruxeval-sample_488",
+     "cruxeval-sample_491",
+     "cruxeval-sample_500",
+     "cruxeval-sample_533",
+     "cruxeval-sample_576",
+     "cruxeval-sample_637",
+     "cruxeval-sample_640"
+    ],
+    "stuck_ids": [
+     "cruxeval-sample_113",
+     "cruxeval-sample_155",
+     "cruxeval-sample_491",
+     "cruxeval-sample_640"
+    ]
+   }
+  }
+ }
+}
