@@ -19,6 +19,8 @@ route saves **~30 %** of tokens on hard reasoning sets ([Tool route](#tool-route
 Software puts **0 wrong values** in **41,176** frozen + **39,046** live puts checked, and in replay its loop closers touch **0 of 1,078**
 right answers ([Staying out of the way](#staying-out-of-the-way) · [Accuracy audit](#accuracy-audit) · [Next](#next) · [Repo](#repo) · [ภาษาไทย](#ภาษาไทย)).
 
+**MIP is a protocol, as its name says: Model Integrated Protocol.** Through it anyone can intervene in a model's token stream to fix a problem that software can solve: a computation, a loop, a grammar, a tool call, a fact the model lacks, a program to run. The goal is the finished **MIP Hub**: the modules (MIP-Math, MIP-Antiloop, MIP-Syntax, MIP-Tools / MCP Adapter, MIP-Search, MIP-Sandbox) and anyone's own, plugged into any engine through the same token channel ([the modules](docs/plans/2026-11-25-math-master-plan.md#mips-modules-as-the-developer-defined-them-2026-12-01)).
+
 ## At a glance
 
 | Capability / Benchmark | Key Result | Impact & Guarantee | Section |
@@ -441,6 +443,8 @@ python -m unittest discover -s tools -p "test_*.py" -t .     # some skip without
 เห็นการคำนวณล่วงหน้า **2 token** ได้ **83%** ([เห็นการคำนวณก่อนที่จะมาถึง](#เห็นการคำนวณก่อนที่จะมาถึง)) ซอฟต์แวร์**ใส่ค่าผิด 0 ครั้ง**
 จาก **41,176** ครั้งในชุดแช่แข็ง + **39,046** ครั้งตอนรันจริงที่ตรวจ และใน replay ตัวปิด loop ไม่แตะคำตอบที่ถูกเลย (**0 จาก 1,078**)
 ([ไม่กระทบการทำงานอื่น](#ไม่กระทบการทำงานอื่น) · [ตรวจความแม่นยำ](#ตรวจความแม่นยำ) · [ขั้นต่อไป](#ขั้นต่อไป) · [repo](#repo-1))
+
+**MIP คือ protocol ตามชื่อ: Model Integrated Protocol** ใครก็สามารถแทรกแซง token stream ของ model ผ่าน protocol ของ MIP เพื่อแก้ปัญหาที่ software แก้ได้ ไม่ว่าจะเป็นการคำนวณ loop ไวยากรณ์ การเรียก tool ข้อเท็จจริงที่ model ไม่รู้ หรือโปรแกรมที่ต้องรัน เป้าหมายคือ **MIP Hub** ที่เสร็จสมบูรณ์: module ต่าง ๆ (MIP-Math, MIP-Antiloop, MIP-Syntax, MIP-Tools / MCP Adapter, MIP-Search, MIP-Sandbox) รวมถึง module ของใครก็ได้ เสียบเข้า engine ใดก็ได้ผ่าน token channel เดียวกัน ([module ของ MIP](docs/plans/2026-11-25-math-master-plan.md#module-ของ-mip-ตามที่ผู้พัฒนากำหนด-2026-12-01))
 
 ### สรุปสั้น ๆ
 
