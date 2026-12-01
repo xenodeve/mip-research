@@ -200,13 +200,19 @@ RHS = re.compile(r'(?:==|\breturns\b)\s*(.+?)\s*$')   # `returns`, the plan's wo
 # CRUXEval's own prompt asks for `[ANSWER] assert f(x) == v [/ANSWER]`, and its runs stop at `[/ANSWER]` (a stop string), so the
 # closing tag is never part of the value (facebookresearch/cruxeval, prompts.py `make_direct_output_prompt`, commit 190faf16)
 ANSWER_TAG = re.compile(r'\s*\[/ANSWER\]\s*$')
+# The span of that declared form, a spot like a fence or a box: from `[ANSWER]` to `[/ANSWER]`, or to the end of the reply when the
+# closing tag is missing (the set's run stops at it). Without it a fence quoting the function's source, earlier in the reply, was
+# the last spot and the tag after it was never read.
+ANSWER_SPAN = re.compile(r'\[ANSWER\](.*?)(?:\[/ANSWER\]|\Z)', re.S)
 
 
 def code_expression(text):
     """The source the code_output rule reads, written before any reply was (the mini-sandbox plan, 4 (2)): the last closed fenced or
-    boxed expression of the reply; else, or when it holds no literal, the right side of the last line with `==` or `returns`."""
+    boxed expression or `[ANSWER]` span of the reply; else, or when it holds no literal, the right side of the last line in it
+    with `==` or `returns`."""
     body = reply(text)
     spots, at = [(m.start(), m.group(2)) for m in BLOCK.finditer(body)], 0
+    spots += [(m.start(), m.group(1)) for m in ANSWER_SPAN.finditer(body)]
     for line in body.splitlines(keepends=True):
         spots += [(at + line.find(box), box) for box in _boxes(line)]
         at += len(line)

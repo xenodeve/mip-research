@@ -94,6 +94,16 @@ class CodeOutput(unittest.TestCase):
         self.assertTrue(right(row, answered('[ANSWER] assert f("x9j") == "x9ja" [/ANSWER]')))
         self.assertFalse(right(row, answered('[ANSWER]assert f("x9j") == "x9j"[/ANSWER]')))
 
+    def test_answer_tag_after_a_quoted_function(self):
+        # the set's declared answer form, written after a fence that quotes the function's source, is the answer read: a fence
+        # earlier in the reply never outranks it; the closing tag may be missing (the set's own run stops at it)
+        row = dict(self.row, answer="'q'")
+        quoted = "```python\ndef g(s, c):\n    return s[:s.find(c)]\n```\n\nTracing it, the slice is `'q'`.\n\n"
+        self.assertTrue(right(row, answered(quoted + "[ANSWER]\nassert g('qz', 'z') == 'q'\n[/ANSWER]")))
+        self.assertTrue(right(row, answered(quoted + "[ANSWER]\nassert g('qz', 'z') == 'q'\n")))
+        self.assertFalse(right(row, answered(quoted + "[ANSWER]\nassert g('qz', 'z') == 'qz'\n[/ANSWER]")))
+        self.assertTrue(right(row, answered("[ANSWER] assert g(1) == 'x' [/ANSWER]\nNo, wait:\n[ANSWER] assert g(1) == 'q' [/ANSWER]")))
+
     def test_boxed(self):
         self.assertTrue(right(dict(self.row, answer="{'a': 1}"), answered("So \\boxed{{'a': 1}}")))
 
