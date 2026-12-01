@@ -21,7 +21,9 @@ from tools.igc.suite_score import normalize_answer  # noqa: E402
 FEATURES = ('p', 'margin', 'h', 'out64')
 # Low confidence reads as: low p, low margin, high h, high mass outside the top 64. Score = the feature signed so higher = less sure.
 SIGN = dict(p=-1, margin=-1, h=1, out64=1)
-SHORT_ALIAS = 3   # characters: aliases this short (`de`, `ir`) are read apart in name matching (advisor's note 9)
+# The PopQA tune thresholds as read once on check (commit 1dadd86); a rerun that moves them stops before writing.
+FROZEN = dict(p=0.4558, margin=0.5404, h=2.1992, out64=0.0575)
+SHORT_ALIAS = 3   # characters: gold names matched only through aliases this short (country codes and the like) are counted apart
 
 
 def features(tp):
@@ -94,6 +96,8 @@ def read_one(row, rec, verdict, out_ids, sig, tk, special, read_signals=True):
         value = value or verdict.get('value')
         ch = L.first_occurrence(thinking, value)
         a['commit_tok'] = L.token_at_char(text, ch, starts) if ch is not None else None
+        if ch is not None:
+            _, a['commit_f'], a['commit_miss'] = at_token(ch)
     if a['label'] == 'stuck':
         names, seen = [], set()
         for ch, name in L.proposed_names(thinking, row['question']):
@@ -172,6 +176,7 @@ def main():
                                 same_token_as_first_name=sum(r['commit_tok'] is not None and r.get('name_tok') == r['commit_tok'] for r in st),
                                 first_name_gold_on_stopped_right=sum(bool(r.get('name_gold')) for r in st if r['label'] == 'stopped right'))
     res['sets'] = {}
+    popqa_thr = {}
     for s in ('popqa', 'simpleqa'):
         out = res['sets'][s] = {}
         tune = [r for r in rows if r['set'] == s and r['side'] == 'tune' and r.get('f')]
@@ -199,6 +204,7 @@ def main():
                 o['note'] = 'no stopped-right answer on tune: no negative class, no threshold (lift cannot be read inside this set)'
                 continue
             j, thr = youden(pos, neg)
+            popqa_thr.setdefault(f, SIGN[f] * thr) if s == 'popqa' else None
             o['threshold'] = dict(feature=f, mark_when=('<=' if SIGN[f] < 0 else '>='), value=round(SIGN[f] * thr, 4),
                                   tune_youden_j=round(j, 3))
             for side, data in (('tune', tune), ('check', check))[:len(sides)]:
@@ -213,6 +219,8 @@ def main():
                 rd['precision'] = round(mpos / len(marked), 3) if marked else None
                 rd['base_rate'] = round(npos / len(data), 3) if data else None
                 rd['lift'] = round(rd['precision'] / rd['base_rate'], 3) if marked and npos else None
+                # the step back's cost (ruling 2026-12-02): of the marked answers, those whose first name is in fact gold
+                rd['marked_first_name_gold'] = dict(answers=sum(bool(r['name_gold']) for r in marked), of=len(marked))
                 lead = [r['repeat_at'] - r['name_tok'] for r in marked if r['label'] == 'stuck' and r['repeat_at'] is not None]
                 rd['lead_tokens_marked_stuck'] = quart(lead)
                 rd['lead_negative'] = sum(x < 0 for x in lead)
@@ -243,6 +251,30 @@ def main():
         out['first_name_gold_vs_not_tune'] = {f: auroc([SIGN[f] * r['f'][f] for r in tune if not r['name_gold']],
                                                        [SIGN[f] * r['f'][f] for r in tune if r['name_gold']]) for f in FEATURES}
         out['first_name_gold_tune'] = qcount([r for r in tune if r['name_gold']])
+        # shape 2 at the 1.3 moment (the committed value's first occurrence in the thinking): stopped right against stopped wrong
+        cm = out['commit_moment'] = {}
+        for side in sides:
+            stp = [r for r in rows if r['set'] == s and r['side'] == side and r['label'] in ('stopped right', 'stopped wrong')]
+            rd = cm[side] = {lab: dict(answers=sum(r['label'] == lab for r in stp),
+                                       value_found=sum(r['label'] == lab and r['commit_tok'] is not None for r in stp),
+                                       features_read=sum(r['label'] == lab and bool(r.get('commit_f')) for r in stp))
+                             for lab in ('stopped right', 'stopped wrong')}
+            for f in FEATURES:
+                w = [r['commit_f'][f] for r in stp if r.get('commit_f') and r['label'] == 'stopped wrong']
+                g = [r['commit_f'][f] for r in stp if r.get('commit_f') and r['label'] == 'stopped right']
+                thr = popqa_thr.get(f)
+                rd[f] = dict(auroc_wrong_vs_right=auroc([SIGN[f] * x for x in w], [SIGN[f] * x for x in g]),
+                             median_right=statistics.median(g) if g else None, median_wrong=statistics.median(w) if w else None,
+                             stopped_wrong_beyond_popqa_tune_threshold=None if thr is None else
+                             sum(SIGN[f] * x >= SIGN[f] * thr for x in w),
+                             stopped_right_beyond_popqa_tune_threshold=None if thr is None else
+                             sum(SIGN[f] * x >= SIGN[f] * thr for x in g))
+            if s != 'popqa':
+                rd['note'] = 'PopQA tune thresholds applied post hoc (no right answer in this set to tune on); not a measured operating point'
+    if FROZEN and a.check:
+        got = {f: res['sets']['popqa']['features'][f]['threshold']['value'] for f in FEATURES}
+        if got != FROZEN:
+            raise SystemExit(f'the tune thresholds moved: {got} against {FROZEN} (1dadd86)')
     Path(a.out).write_text(json.dumps(res, indent=1, ensure_ascii=False, default=float) + '\n', encoding='utf-8')
     print(json.dumps(res, indent=1, default=float)[:6000])
 

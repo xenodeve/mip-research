@@ -26,7 +26,7 @@ decoded text (no token id assumed). Its position is the token index where that r
 The rule read on text alone before it was frozen (tune side only, the first 30 tune-side questions with a stuck seed-0 answer in the
 draw's hash order, no tokprob read): before revision 1, 19 of 30 had a first name, 9 of them a candidate for the value asked;
 after it (frozen), 21 of 30 have one (9 none): 12 a candidate for the value asked, 6 an entity named to tell the subject apart
-(the work's director or artist for another relation), 2 the subject's kind (`video game`, `2017 film` for a genre), 1 a label's
+(the work's director or artist for another relation), 2 the kind of work the subject is (a medium or a release year, for a genre question), 1 a label's
 value that is no name; 1 of the 21 has an earlier plain candidate the rule does not see (`by X` in a sentence).
 
 Pre-registered with the rule, before any tokprob field is read (scripts/pc/se1_detect.py carries them out):

@@ -159,6 +159,10 @@
       "precision": 0.971,
       "base_rate": 0.885,
       "lift": 1.097,
+      "marked_first_name_gold": {
+       "answers": 3,
+       "of": 104
+      },
       "lead_tokens_marked_stuck": {
        "n": 100,
        "q1": 459,
@@ -204,6 +208,10 @@
       "precision": 0.979,
       "base_rate": 0.932,
       "lift": 1.05,
+      "marked_first_name_gold": {
+       "answers": 5,
+       "of": 95
+      },
       "lead_tokens_marked_stuck": {
        "n": 90,
        "q1": 376,
@@ -264,6 +272,10 @@
       "precision": 0.963,
       "base_rate": 0.885,
       "lift": 1.088,
+      "marked_first_name_gold": {
+       "answers": 5,
+       "of": 108
+      },
       "lead_tokens_marked_stuck": {
        "n": 102,
        "q1": 459,
@@ -309,6 +321,10 @@
       "precision": 0.933,
       "base_rate": 0.932,
       "lift": 1.001,
+      "marked_first_name_gold": {
+       "answers": 10,
+       "of": 104
+      },
       "lead_tokens_marked_stuck": {
        "n": 94,
        "q1": 376,
@@ -369,6 +385,10 @@
       "precision": 0.98,
       "base_rate": 0.885,
       "lift": 1.107,
+      "marked_first_name_gold": {
+       "answers": 2,
+       "of": 98
+      },
       "lead_tokens_marked_stuck": {
        "n": 94,
        "q1": 447,
@@ -414,6 +434,10 @@
       "precision": 0.989,
       "base_rate": 0.932,
       "lift": 1.061,
+      "marked_first_name_gold": {
+       "answers": 2,
+       "of": 88
+      },
       "lead_tokens_marked_stuck": {
        "n": 86,
        "q1": 365,
@@ -474,6 +498,10 @@
       "precision": 0.989,
       "base_rate": 0.885,
       "lift": 1.118,
+      "marked_first_name_gold": {
+       "answers": 2,
+       "of": 93
+      },
       "lead_tokens_marked_stuck": {
        "n": 90,
        "q1": 447,
@@ -519,6 +547,10 @@
       "precision": 1.0,
       "base_rate": 0.932,
       "lift": 1.073,
+      "marked_first_name_gold": {
+       "answers": 0,
+       "of": 76
+      },
       "lead_tokens_marked_stuck": {
        "n": 75,
        "q1": 360,
@@ -559,8 +591,8 @@
      "h": {
       "auroc_wrong_vs_gold": 0.529,
       "per_question": {
-       "gold names less sure or equal": 6,
-       "wrong names less sure": 11
+       "wrong names less sure": 11,
+       "gold names less sure or equal": 6
       },
       "median_gold": 1.5859375,
       "median_wrong": 1.8828125
@@ -568,8 +600,8 @@
      "out64": {
       "auroc_wrong_vs_gold": 0.458,
       "per_question": {
-       "gold names less sure or equal": 5,
-       "wrong names less sure": 12
+       "wrong names less sure": 12,
+       "gold names less sure or equal": 5
       },
       "median_gold": 0.011228442192077637,
       "median_wrong": 0.008616924285888672
@@ -583,8 +615,8 @@
      "p": {
       "auroc_wrong_vs_gold": 0.483,
       "per_question": {
-       "wrong names less sure": 8,
-       "gold names less sure or equal": 5
+       "gold names less sure or equal": 5,
+       "wrong names less sure": 8
       },
       "median_gold": 0.37158203125,
       "median_wrong": 0.3680419921875
@@ -592,8 +624,8 @@
      "margin": {
       "auroc_wrong_vs_gold": 0.451,
       "per_question": {
-       "wrong names less sure": 6,
-       "gold names less sure or equal": 7
+       "gold names less sure or equal": 7,
+       "wrong names less sure": 6
       },
       "median_gold": 0.211181640625,
       "median_wrong": 0.2603759765625
@@ -627,6 +659,88 @@
    "first_name_gold_tune": {
     "answers": 16,
     "questions": 11
+   },
+   "commit_moment": {
+    "tune": {
+     "stopped right": {
+      "answers": 20,
+      "value_found": 20,
+      "features_read": 20
+     },
+     "stopped wrong": {
+      "answers": 3,
+      "value_found": 1,
+      "features_read": 1
+     },
+     "p": {
+      "auroc_wrong_vs_right": 0.85,
+      "median_right": 0.839111328125,
+      "median_wrong": 0.484375,
+      "stopped_wrong_beyond_popqa_tune_threshold": 0,
+      "stopped_right_beyond_popqa_tune_threshold": 1
+     },
+     "margin": {
+      "auroc_wrong_vs_right": 0.8,
+      "median_right": 0.75994873046875,
+      "median_wrong": 0.42364501953125,
+      "stopped_wrong_beyond_popqa_tune_threshold": 1,
+      "stopped_right_beyond_popqa_tune_threshold": 5
+     },
+     "h": {
+      "auroc_wrong_vs_right": 1.0,
+      "median_right": 0.71337890625,
+      "median_wrong": 3.201171875,
+      "stopped_wrong_beyond_popqa_tune_threshold": 1,
+      "stopped_right_beyond_popqa_tune_threshold": 0
+     },
+     "out64": {
+      "auroc_wrong_vs_right": 1.0,
+      "median_right": 0.0022143423557281494,
+      "median_wrong": 0.11957454681396484,
+      "stopped_wrong_beyond_popqa_tune_threshold": 1,
+      "stopped_right_beyond_popqa_tune_threshold": 0
+     }
+    },
+    "check": {
+     "stopped right": {
+      "answers": 16,
+      "value_found": 16,
+      "features_read": 16
+     },
+     "stopped wrong": {
+      "answers": 4,
+      "value_found": 4,
+      "features_read": 4
+     },
+     "p": {
+      "auroc_wrong_vs_right": 0.766,
+      "median_right": 0.60888671875,
+      "median_wrong": 0.301513671875,
+      "stopped_wrong_beyond_popqa_tune_threshold": 3,
+      "stopped_right_beyond_popqa_tune_threshold": 4
+     },
+     "margin": {
+      "auroc_wrong_vs_right": 0.641,
+      "median_right": 0.3897705078125,
+      "median_wrong": 0.1090087890625,
+      "stopped_wrong_beyond_popqa_tune_threshold": 3,
+      "stopped_right_beyond_popqa_tune_threshold": 11
+     },
+     "h": {
+      "auroc_wrong_vs_right": 0.812,
+      "median_right": 1.07861328125,
+      "median_wrong": 2.7958984375,
+      "stopped_wrong_beyond_popqa_tune_threshold": 3,
+      "stopped_right_beyond_popqa_tune_threshold": 1
+     },
+     "out64": {
+      "auroc_wrong_vs_right": 0.938,
+      "median_right": 0.0009908974170684814,
+      "median_wrong": 0.05022072792053223,
+      "stopped_wrong_beyond_popqa_tune_threshold": 2,
+      "stopped_right_beyond_popqa_tune_threshold": 0
+     }
+    }
    }
   },
   "simpleqa": {
@@ -791,6 +905,90 @@
    "first_name_gold_tune": {
     "answers": 1,
     "questions": 1
+   },
+   "commit_moment": {
+    "tune": {
+     "stopped right": {
+      "answers": 0,
+      "value_found": 0,
+      "features_read": 0
+     },
+     "stopped wrong": {
+      "answers": 12,
+      "value_found": 11,
+      "features_read": 11
+     },
+     "p": {
+      "auroc_wrong_vs_right": null,
+      "median_right": null,
+      "median_wrong": 0.77392578125,
+      "stopped_wrong_beyond_popqa_tune_threshold": 3,
+      "stopped_right_beyond_popqa_tune_threshold": 0
+     },
+     "margin": {
+      "auroc_wrong_vs_right": null,
+      "median_right": null,
+      "median_wrong": 0.722503662109375,
+      "stopped_wrong_beyond_popqa_tune_threshold": 5,
+      "stopped_right_beyond_popqa_tune_threshold": 0
+     },
+     "h": {
+      "auroc_wrong_vs_right": null,
+      "median_right": null,
+      "median_wrong": 1.2783203125,
+      "stopped_wrong_beyond_popqa_tune_threshold": 4,
+      "stopped_right_beyond_popqa_tune_threshold": 0
+     },
+     "out64": {
+      "auroc_wrong_vs_right": null,
+      "median_right": null,
+      "median_wrong": 0.0011268258094787598,
+      "stopped_wrong_beyond_popqa_tune_threshold": 1,
+      "stopped_right_beyond_popqa_tune_threshold": 0
+     },
+     "note": "PopQA tune thresholds applied post hoc (no right answer in this set to tune on); not a measured operating point"
+    },
+    "check": {
+     "stopped right": {
+      "answers": 0,
+      "value_found": 0,
+      "features_read": 0
+     },
+     "stopped wrong": {
+      "answers": 9,
+      "value_found": 7,
+      "features_read": 7
+     },
+     "p": {
+      "auroc_wrong_vs_right": null,
+      "median_right": null,
+      "median_wrong": 0.5322265625,
+      "stopped_wrong_beyond_popqa_tune_threshold": 1,
+      "stopped_right_beyond_popqa_tune_threshold": 0
+     },
+     "margin": {
+      "auroc_wrong_vs_right": null,
+      "median_right": null,
+      "median_wrong": 0.393310546875,
+      "stopped_wrong_beyond_popqa_tune_threshold": 4,
+      "stopped_right_beyond_popqa_tune_threshold": 0
+     },
+     "h": {
+      "auroc_wrong_vs_right": null,
+      "median_right": null,
+      "median_wrong": 1.1279296875,
+      "stopped_wrong_beyond_popqa_tune_threshold": 1,
+      "stopped_right_beyond_popqa_tune_threshold": 0
+     },
+     "out64": {
+      "auroc_wrong_vs_right": null,
+      "median_right": null,
+      "median_wrong": 2.4378299713134766e-05,
+      "stopped_wrong_beyond_popqa_tune_threshold": 1,
+      "stopped_right_beyond_popqa_tune_threshold": 0
+     },
+     "note": "PopQA tune thresholds applied post hoc (no right answer in this set to tune on); not a measured operating point"
+    }
    }
   }
  }

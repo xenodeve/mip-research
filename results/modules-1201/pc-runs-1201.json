@@ -1150,9 +1150,9 @@
   ],
   "after": [
    {
-    "gate": "unit suite after Q1 and the SE1 locating rule",
+    "gate": "unit suite at the final tree of Q1, Q2 and SE1",
     "by": "subagent (Opus), 2026-12-02",
-    "result": "1911 tests, the same 4 environmental failures as on record (card_smoke bash/WSL, sidecar_fit torch, token_trie x2), 70 skipped; nothing else failed"
+    "result": "1913 tests, the same 4 environmental failures as on record (card_smoke bash/WSL, sidecar_fit torch, token_trie x2), 70 skipped; nothing else failed"
    }
   ]
  }

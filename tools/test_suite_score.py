@@ -35,6 +35,8 @@ class Kqa(unittest.TestCase):
         self.assertFalse(right(self.row, answered('Paris came to mind first.\n\n**Answer:** Lyon')))
         self.assertTrue(right(self.row, answered('Lyon came to mind first.\n\nThe answer is Paris, as the guide says.')))
         self.assertTrue(right(self.row, answered('Lyon came to mind.\n\nFinal answer: $\\boxed{Paris}$')))
+        self.assertTrue(right(self.row, answered('Lyon came to mind.\n\n**Answer:**\n\nParis\n\nIt is large.')))
+        self.assertFalse(right(self.row, answered('Paris came to mind.\n\n**Answer:**\n\nLyon\n\nIt is large.')))
 
     # Q1 (modules master plan, 2026-12-02): the case, stated without a set: a reply states its answer in its opening sentence and
     # elaborates after it, so the last line holds no answer. The examples below are invented, none is a set's row.

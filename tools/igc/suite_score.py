@@ -142,8 +142,11 @@ def committed_statements(text):
         return []
     labelled = [line for line in lines if ANSWER_LABEL.search(line)]
     if labelled:
-        line = labelled[-1]
-        return [line[ANSWER_LABEL.search(line).start():]]
+        i = max(k for k, line in enumerate(lines) if ANSWER_LABEL.search(line))
+        line = lines[i][ANSWER_LABEL.search(lines[i]).start():]
+        if not normalize_answer(ANSWER_LABEL.sub(' ', line)) and i + 1 < len(lines):
+            line += ' ' + lines[i + 1]   # a label alone on its line labels the next line (`**Answer:**` then the value)
+        return [line]
     out = [opening_sentence(lines[0])]
     if len(lines) > 1 and not LIST_ITEM.match(lines[-1]):
         out.append(lines[-1])
