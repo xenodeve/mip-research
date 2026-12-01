@@ -233,7 +233,7 @@ detectors see (L), and what the model repeats (LA-LF). Detail: [Anti-loop](antil
 | L4 | Long division digit by digit, numbers changing length (no exact cycle) | `div_big-2208`: 0 right in 28 earlier answers | shape cap: digit runs read as one token, close at 1,024 rounds | A100 round 8: closed at 55k model tokens | in best config |
 | L5 | Long division where zero digits break the cycle | round 8 `div_big` #1: shape rounds never past 46, 196k tokens to the context end | cover cap: 97 % of the last 32,768 tokens repeat a 12-gram seen in the 2,048 before | replay: 0 of 1,078 right touched; 12 of 13 answers past 150k stopped at 40k-114k | in best config |
 | L6 | A loop in the answer after the thinking was closed | 3 of 15 closed thinking loops carried the doubt into the answer (A100 loop-lc) | answer close B: cut to one round, then the final-answer cue | A100: cut answers 3 -> 1; replay 0 of 370 right touched | in best config |
-| L7 | **The close came too early:** loop close, then the answer loops again, and B boxes what is on the page | round 9: 25 answers with this pattern, **3 hurt** (`fbf10ed4#1`, `9991#1`, `9951#0`), 11 both wrong; 0 hurt with the loop close alone (41) | `--exact-answer` at the cue (when the question is one computation); decide layer: the class's settle before the answer close | `--exact-answer`: withdrawn (MR-35 to MR-37); the replacement is `--verified-close` (T1, running). Decide layer: simulation only | open (P12) |
+| L7 | **The close came too early:** loop close, then the answer loops again, and B boxes what is on the page | round 9: 25 answers with this pattern, **3 hurt** (`fbf10ed4#1`, `9991#1`, `9951#0`), 11 both wrong; 0 hurt with the loop close alone (41) | `--exact-answer` at the cue (when the question is one computation); decide layer: the class's settle before the answer close | `--exact-answer`: withdrawn (MR-35 to MR-37); the replacement `--verified-close` was measured on frozen10 (T1, done: 93 vs 90 of 96, p 0.125, the gains class "written by software"; not in `stack`). In `stack`, a loop in the answer is cut out and drawn again (`--answer-rewind 2`, no measurement of its own). Decide layer: simulation only | open (P12) |
 | L8 | Echo: the model checks the same expression again and again after a put | 100 times `-1/2` (`livebench-652451e2`) | echo guard (the 3rd put in a row within 64 tokens skipped) | stored traces: echo in 7 of 48 answers | in best config |
 
 ### By what the model repeats: round 9's 69 closes
@@ -244,8 +244,8 @@ Every General answer with a close in round 9 (232 pairs), read by hand at the cl
 |---|---|---|---|---|---|
 | LA | An equation that is already true | `Wait, $72 - 14 = 58$.` | 7 / 9 / **2** / 3 (21) | confirm line `Checked exactly: <equation>.`, no close while the value is not the question's | simulation; P12 shows the confirm alone may not be enough |
 | LB | How the question's input reads | ``what if the `-2` is `-2`?``, a string's letters, "three quarters" | 14 / 6 / 0 / 3 (23) | quote the question verbatim: `The question writes: <quote>.` | simulation: missed the 2 `swr` rows (the model's misquote shares no term with the question, P7) |
-| LC | The form of a value already found | `I'll write 1/10.` / `I'll write 0.1.` | 5 / 4 / 0 / 2 (11) | the exact value in its exact form, once, then close | open: `--exact-answer` is withdrawn (MR-35 to MR-37); `--verified-close` and the form class (master plan I1) |
-| LD | A common factor by trial division | `$1237763 / 6491 = 190 \text{ rem } 4473$`, ... | 0 / 0 / **1** / 4 (5) | the result of the search: `gcd(a, b) = g`, or the fraction in lowest terms | simulation; the tracker and the gcd fact (master plan L5); `--exact-answer`, once named here, is withdrawn |
+| LC | The form of a value already found | `I'll write 1/10.` / `I'll write 0.1.` | 5 / 4 / 0 / 2 (11) | the exact value in its exact form, once, then close | open: `--exact-answer` is withdrawn (MR-35 to MR-37); `--verified-close` and the form class (master plan I1); on the stack, `--closing-line` passes on `div_big` (bed 4 W5, reader +14 / -3), most wins boxing the exact fraction or mixed number where `stack` boxed a cut decimal; not in `stack`, its confirmation running |
+| LD | A common factor by trial division | `$1237763 / 6491 = 190 \text{ rem } 4473$`, ... | 0 / 0 / **1** / 4 (5) | the result of the search: `gcd(a, b) = g`, or the fraction in lowest terms | the tracker and the gcd fact (master plan L5) are in `stack` (`--algorithm-track`), with no measurement of their own; `--factor-fact` alone, fork test at the act: not shown (reader +3 / -2 of 64 pairs); `--exact-answer`, once named here, is withdrawn |
 | LE | A run of one token | `000...`, `Wait.`, `I'll write the response.` | 1 / 2 / 0 / 0 (3) | close, as today | in best config |
 | LF | A contradiction in a hard problem it cannot resolve | MATH level 5 | 1 / 1 / 0 / 4 (6) | close, as today; Sandbox / oracle (P8-P9) | ceiling of the close |
 
@@ -463,7 +463,7 @@ loop ทำให้ตอบผิดได้สองทาง ถ้าไ�
 | L4 | หารยาวทีละหลัก ตัวเลขยาวไม่เท่ากัน | shape cap 1024 | A100 ปิดได้ที่ 55k token | อยู่ใน best config |
 | L5 | หารยาวที่หลัก 0 ทำให้รอบไม่ซ้ำเป๊ะ | cover cap 32768 | ไม่แตะข้อที่ถูก 0/1,078, หยุดได้ 12/13 | อยู่ใน best config |
 | L6 | วนต่อในคำตอบหลังปิดการคิดแล้ว | answer close B | A100 ข้อที่ถูกตัดลดจาก 3 เหลือ 1 | อยู่ใน best config |
-| L7 | **ปิดเร็วเกินไป:** ปิดการคิดแล้ววนต่อในคำตอบ B เลยเอาค่าที่อยู่บนหน้าไปตอบ | `--exact-answer` (โจทย์คำนวณเดียว); decide layer | รอบ 9: รูปแบบนี้ 25 ข้อ ทำให้ผิด 3; ถ้าปิดการคิดอย่างเดียวไม่ทำให้ผิดเลย (41) | แก้แล้วสำหรับโจทย์คำนวณเดียว ที่เหลือยังเปิด |
+| L7 | **ปิดเร็วเกินไป:** ปิดการคิดแล้ววนต่อในคำตอบ B เลยเอาค่าที่อยู่บนหน้าไปตอบ | `--exact-answer` (โจทย์คำนวณเดียว); decide layer | รอบ 9: รูปแบบนี้ 25 ข้อ ทำให้ผิด 3; ถ้าปิดการคิดอย่างเดียวไม่ทำให้ผิดเลย (41) | ยังเปิด (P12): `--exact-answer` ถูกถอน (MR-35 ถึง MR-37) ตัวแทน `--verified-close` วัดบน frozen10 แล้ว (T1: 93 เทียบ 90 จาก 96, p 0.125, ข้อที่ได้เพิ่มเป็นชั้น "software เขียน"; ไม่อยู่ใน `stack`) ใน `stack` loop ในคำตอบถูกตัดออกแล้วสุ่มใหม่ (`--answer-rewind 2`, ยังไม่มีผลวัดของตัวเอง) decide layer ยังจำลองอย่างเดียว |
 | L8 | echo: ตรวจนิพจน์เดิมซ้ำหลังได้ค่า | echo guard | พบใน 7 จาก 48 คำตอบ | อยู่ใน best config |
 
 **ตามสิ่งที่โมเดลวนซ้ำ** (69 ครั้งที่ปิดในรอบ 9)
@@ -472,8 +472,8 @@ loop ทำให้ตอบผิดได้สองทาง ถ้าไ�
 |---|---|---|---|---|
 | LA | สมการที่ถูกอยู่แล้ว | 7 / 9 / **2** / 3 | บรรทัดยืนยันค่า | จำลองแล้ว อาจไม่พอ (P12) |
 | LB | การอ่านข้อมูลในโจทย์ | 14 / 6 / 0 / 3 | ยกข้อความในโจทย์มาให้ตรงตัว | จำลองแล้ว จับข้อ swr ไม่ได้ (P7) |
-| LC | รูปของค่าที่หาได้แล้ว (เศษส่วนหรือทศนิยม) | 5 / 4 / 0 / 2 | ใส่ค่าเป๊ะครั้งเดียวแล้วปิด | ยังเปิด: `--exact-answer` ถูกถอน (MR-35 ถึง MR-37) ใช้ `--verified-close` และชั้นของรูปที่เท่ากัน (แผนแม่บท I1) |
-| LD | หาตัวประกอบร่วมด้วยการหารลองทีละตัว | 0 / 0 / **1** / 4 | ใส่ผล gcd ให้ | จำลองแล้ว; ตัวตามและ gcd fact (แผนแม่บท L5); `--exact-answer` ที่เคยเขียนไว้ถูกถอนแล้ว |
+| LC | รูปของค่าที่หาได้แล้ว (เศษส่วนหรือทศนิยม) | 5 / 4 / 0 / 2 | ใส่ค่าเป๊ะครั้งเดียวแล้วปิด | ยังเปิด: `--exact-answer` ถูกถอน (MR-35 ถึง MR-37) ใช้ `--verified-close` และชั้นของรูปที่เท่ากัน (แผนแม่บท I1) บน stack `--closing-line` ผ่านบน `div_big` (bed 4 W5, reader +14/-3) ข้อที่ชนะส่วนใหญ่ตอบเศษส่วนหรือจำนวนคละที่แม่นตรงที่ `stack` ตอบทศนิยมที่ตัด ยังไม่อยู่ใน `stack` การยืนยันกำลังรัน |
+| LD | หาตัวประกอบร่วมด้วยการหารลองทีละตัว | 0 / 0 / **1** / 4 | ใส่ผล gcd ให้ | ตัวตามและ gcd fact (แผนแม่บท L5) อยู่ใน `stack` แล้ว (`--algorithm-track`) ยังไม่มีผลวัดของตัวเอง; `--factor-fact` เดี่ยว fork test ที่จุดแทรก: ยังแสดงไม่ได้ (reader +3/-2 จาก 64 คู่); `--exact-answer` ที่เคยเขียนไว้ถูกถอนแล้ว |
 | LE | token เดิมซ้ำ (`000...`, `Wait.`) | 1 / 2 / 0 / 0 | ปิดเหมือนเดิม | อยู่ใน best config |
 | LF | ขัดแย้งในโจทย์ยากที่แก้ไม่ได้ | 1 / 1 / 0 / 4 | ปิดเหมือนเดิม; Sandbox / oracle | เพดานของตัวปิด |
 

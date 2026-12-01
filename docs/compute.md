@@ -2,8 +2,9 @@
 
 What produces the exact value MIP puts after a `=`. There are two separate compute paths, and they share no code:
 
-- **The best config (tir4b, Qwen3.5-4B, on vLLM or llama.cpp alike) computes on the CPU, in Python:** `mathexpr` reads the expression, `exactexpr` and the
-  `mathbackend` registry compute it, all with the standard library's `int`, `Fraction` and `Decimal`. Nothing in this path runs on a GPU.
+- **The reference harness (tir4b, Qwen3.5-4B, on vLLM or llama.cpp alike; the best config `stack` as bed 4 ran it, `scripts/pc/pc_compare.sh`) computes on the CPU, in Python:** `mathexpr` reads the expression, `exactexpr` and the
+  `mathbackend` registry compute it, all with the standard library's `int`, `Fraction` and `Decimal`. Nothing in this path runs on a GPU
+  unless `MIP_EXPR_DEVICE=cuda` sends `numbers.add/sub/mul/div` to the [CUDAMathBackend](#cudamathbackend) (set by some PC-layer scripts, not by bed 4's).
 - **Strata's engine (`xeno/mip-sandbox`, Qwen3.8 Flash-Next / Gyro-M) computes on the GPU, with three typed CUDA executors** (integer
   `+ - ×`; integer power and, at the ABI only, floor division, mod and gcd; rational and decimal `+ - × ÷`). The engine has no MathBackend: of
   its 387 operations, none runs in the engine.
@@ -15,8 +16,8 @@ This page also lists the offline oracles that check both paths, the audit of eve
 |---|---|---|---|---|---|
 | [MathBackend](#mathbackend) | 387 exact operations in 6 modules, each bounded, refusing rather than guessing | tir4b (vLLM/llama-server), CPU Python | Yes, through the inline bridge (`--mathbackend`) | 387 / 387 operations, 31,064 cases, 0 disagreements with SymPy / mpmath / NetworkX / brute force (re-run 2026-11-08: same totals) | in best config |
 | [Inline bridge: mathexpr + exactexpr](#inline-bridge-mathexpr--exactexpr) | Reads the expression before `=` and computes it exactly: rationals, roots kept as roots, exact trig and logs, sums, `a^b mod m`, named number functions | tir4b, CPU Python | Yes | 0.18 ms per `=`; 3,896 new values agree with the model's next value on 6 arms it was not written from | in best config |
-| [Second evaluator (I9)](#second-evaluator-i9-what-it-reads) | Computes every value software puts, steers or writes a second time, written apart from the inline bridge; exact over surds, reads `mod` and congruences | tir4b, CPU Python | Guards every final write; `--two-evaluators` for puts | 0 disagreements with SymPy on 4,000 surd expressions (7,290 verdicts on written values) and 2,808 residues and congruences; 25,725 of 25,749 stored values agree | in best config (final writes) |
-| [Audit of every value put](#audit-of-every-value-put) | Re-computes every put with an independent evaluator after the run | offline tool | Checks the best config | 0 wrong of 39,046 checked puts (A100, best-config arms); 0 false of 41,176 on the frozen H3 set | in best config (as its gate) |
+| [Second evaluator (I9)](#second-evaluator-i9-what-it-reads) | Computes every value software puts, steers or writes a second time, written apart from the inline bridge; exact over surds, reads `mod` and congruences | tir4b, CPU Python | no: it guards every final write, and in `stack` software writes no final answer; `--two-evaluators` (for puts) is not in `stack` | 0 disagreements with SymPy on 4,000 surd expressions (7,290 verdicts on written values) and 2,808 residues and congruences; 25,725 of 25,749 stored values agree | built, measured; guards the write paths (`--system-route`, `--verified-close`), off in `stack` |
+| [Audit of every value put](#audit-of-every-value-put) | Re-computes every put with an independent evaluator after the run | offline tool | Checks the A100 arms of rounds 1-8; `stack`'s steered values are checked by gate 3 (`gate3_values.py`) | 0 wrong of 39,046 checked puts (A100 arms of rounds 1-8, 4B bf16 · vLLM · A100); 0 false of 41,176 on the frozen H3 set | used as a gate |
 | [CUDAMathBackend](#cudamathbackend) | The MathBackend's `numbers.add/sub/mul/div` on the GPU behind a C ABI, byte-identical to Python | mip-research `cuda/mathbackend` (branch `cuda-mathbackend`), any process via the DLL | No (development) | fuzz 4,000 / 4,000, paths 220 / 220 on both cards; 10.3 us a call, 5.8-6.5 us back to back; decode beside it -0.1 to -0.2 % (mode 2) | development |
 | [ABI1: integer `+ - ×` on CUDA](#abi1-integer-----on-cuda) | One CUDA thread per request, up to 62-digit signed integers, no float | Strata engine (xeno/mip-sandbox, not in main) | No | 7 tests pass incl. 256 held-out cases; 0.066 / 0.093 / 0.085 ms median per call on 3 tasks | engine only |
 | [ABI2: floor division, mod, gcd, power on CUDA](#abi2-floor-division-mod-gcd-power-on-cuda) | Integer primitives with explicit domain/overflow statuses | Strata engine (xeno/mip-sandbox, not in main) | No | 1,271 / 1,271 records byte-exact (GPU sanitizers clean) | engine only (only power is reached from text) |
@@ -38,7 +39,7 @@ mpmath and NetworkX are imported only by the `sim_*.py` and test files, as the o
 `NotCovered`; a malformed or out-of-domain input raises `BadInput`. The caller then puts nothing. The contract is
 `Strata-xeno xeno/mip-sandbox: docs/plans/2026-11-05-mip-math-backend-coverage.md`.
 
-**What the best config reaches.** The inline bridge calls the registry by name for 18 operations: gcd, lcm, totient, modular inverse,
+**What the best config `stack` reaches.** The inline bridge calls the registry by name for 18 operations: gcd, lcm, totient, modular inverse,
 binomial, falling factorial, Catalan, derangements, Bell, partition count, Stirling numbers of both kinds, Fibonacci, Lucas, Möbius, number
 and sum of divisors, and one determinant (`algebra.mat_det`) (`../tools/igc/unified_detect.py`, `_CALLS`, `_GATED_OP`). `C(n,k)`, `P(n,k)`,
 `\sigma`, `\tau`, `\phi`, `\mu` are read only when the text before names the function, and never on a line about points. The other
@@ -134,7 +135,7 @@ agreed in 60-digit decimals now agree exactly. The three refusals of the L4 sess
 
 Two checks, each independent of MIP's own reader.
 
-**Live, best config on the A100** (`../scripts/fail_audit.py`). Every `inline value` event in an arm's `records.json` is re-computed by
+**Live, the A100 arms of rounds 1-8 (General Style + closers, 4B bf16 · vLLM · A100)** (`../scripts/fail_audit.py`). Every `inline value` event in an arm's `records.json` is re-computed by
 Python's `eval` over `Fraction` on a normalised copy of the expression (`\times` → `*`, `\frac{a}{b}` → `(a)/(b)`, thousands commas
 dropped), then compared with the value put; a `q rem r` put is checked with `divmod`; a cut decimal `...` is checked to its last digit.
 Expressions that are not plain arithmetic (roots, mod, functions, words) are counted `not plain` and not checked.
@@ -146,7 +147,7 @@ vLLM (loop-lcacv7: the 24 looping questions × 2 samples; loop-shape: 12 answers
 |---|---|---|---|---|
 | loop-lcacv7 (inline + A + B + V7) | 48 | 19,406 | 0 | 1,084 |
 | loop-shape (with the shape cap) | 12 | 19,640 | 0 | 124 |
-| **Best-config arms** | 60 | **39,046** | **0** | 1,208 |
+| **Both A100 closer arms (loop rows on the A100)** | 60 | **39,046** | **0** | 1,208 |
 
 [^four-arms]
 
@@ -379,10 +380,10 @@ cannot call it.
     156 answers) gives 51,015 checked, 0 DIFFER, 2,850 not plain; that sum includes the two arms without V7 and the shape cap. Over the
     General-Style development arms the script flags 7 puts (`fresh-gen` 4, `fresh-qwen` 2, `v2-gen` 1), all of the form
     `1.18 \times 10^9 / 4 \times 10^3 = 295000`: the checker's copy reads the line left to right, the put follows the scientific-notation
-    grouping, and the put equals `(1.18·10^9)/(4·10^3)` exactly in all 7 (checked with `Fraction`). These arms are not the best config.
-    1,208 puts of the best-config arms (roots, mod, functions) are outside what this re-check evaluates.
+    grouping, and the put equals `(1.18·10^9)/(4·10^3)` exactly in all 7 (checked with `Fraction`). These arms are not the A100 General Style + closer arms.
+    1,208 puts of the A100 General Style + closer arms (roots, mod, functions) are outside what this re-check evaluates.
 [^truth-script]: The H3 gate is the issue's `truth_audit.py`, which is in neither mip-research nor xeno/mip-sandbox; the 41,176 is quoted
-    from mip-research#19 and was not re-run here. It covers the General Style replay, not a live best-config run.
+    from mip-research#19 and was not re-run here. It covers the General Style replay, not a live run.
 [^cuda-time]: Four observations per cell; "max" is the sample maximum, not a tail estimate. It is a standalone component measurement:
     operands arrive already typed, so parsing, the language model and the injection are outside the interval. No learned mapper, model or
     MTP took part. Not a CPU-against-GPU comparison with the 0.18 ms of the bridge.

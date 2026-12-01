@@ -13,8 +13,8 @@ Colab A100). A result is only comparable with another one from the same model, m
 
 | Mechanism | What it does (one line) | Runs on | In best config? | Best measured result | Status |
 |---|---|---|---|---|---|
-| `tir4b run` (vLLM) | Runs Qwen3.5-4B with every MIP rule in Python, stopping the request at each `=` to put the value | tir4b (vLLM) | yes, it is the best config's runner | Loop rows 24 x 2: 37/48 with the closers, against 24/48 for the plain model [^loop48] | in best config |
-| `tir4b --server` (llama-server) | The same rules over llama-server's `/completion`, for the 5060 Ti on Windows | tir4b (llama-server) | no | DeepMind 160 arithmetic mode: 157/160 against 120 (ERRATA MR-42) | built, measured, kept as option |
+| `tir4b run` (vLLM) | Runs Qwen3.5-4B with every MIP rule in Python, stopping the request at each `=` to put the value | tir4b (vLLM) | no: the runner of rounds 1-8 and of the loop rows on the A100 (4B bf16 · vLLM · A100) | Loop rows on the A100, 24 x 2: 37/48 with the closers, against 24/48 for the plain model [^loop48] | built, measured, kept as option |
+| `tir4b --server` (llama-server) | The same rules over llama-server's `/completion`, on Windows; with `--channel`, over llama-server built with the MIP token channel | tir4b (llama-server; llama.cpp+MIP on the PC layer) | yes: the best config `stack`'s runner (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer) | `stack` on fresh-1127 (60 q never seen x 2): 118/120 against 108 by the rule, reader +11 / -0 (p 0.0005); DeepMind 160 arithmetic mode: 157/160 against 120 (ERRATA MR-42) | in best config |
 | `external_bench` + `external_score` | Gyro-M through the engine's direct protocol, fixed first-N cases, one scorer for every arm | Strata engine (xeno/mip-sandbox, not in main) | no (engine side) | GSM-Hard 200: 177 vs 178 right at 571 vs 731 tokens | engine only |
 | `sim_replay --recorded` + `sim_gate` / `gate_read` | Replays stored answers through tir4b's state machine with a mechanism added; the gate before any A100 round | offline tool | gate for every best-config part | cover-cap: 0 acts on 1,078 right answers, 12/13 long loops stopped | in best config |
 | `answer_check` (API reader) | A second reader beside the rule; every disagreement is read by hand | offline tool (this PC only) | used on every arm | Agreed with the rule on 48/48 answers of round 7 | in best config |
@@ -255,10 +255,10 @@ cap. Run on this PC through `tir4b --server` because vLLM does not run on Window
 `--whole-hint --whole-plain` (software computes the whole step), `--hand-off` (cut a line that only restates the value and lead into the box),
 `--question-value` (read the computation from the question). The arithmetic-mode command is in the README.
 
-### Fresh 120 (the round-1 rows of the best-config work)
+### Fresh 120 (the round-1 rows of the A100 closer work)
 80 DeepMind rows (8 calculation modules x 10, seed 1) and 40 MATH-500 level 5 rows that no rule was written from; 2 samples per row,
 the same seeds in every arm (`seed_of(1, id, sample)`). Scored by the rule (`math_answer`) beside the API reader, keyed by sample.
-The 24 loop rows are the subset any rerun arm ended `stuck`; they carry the best-config result.
+The 24 loop rows are the subset any rerun arm ended `stuck`; they carry the result of the loop rows on the A100 (4B bf16 · vLLM · A100).
 
 ### `lb1-rows` (LiveBench + contest, 48)
 32 LiveBench math questions and 16 AIME 2024/25 or SMC questions, scored with LiveBench's own rules ported in
@@ -392,7 +392,7 @@ caught / should-catch.
 [^humaneval]: Tasks 32 and 38 use `random` in their tests and cannot be scored in the interpreter. The token difference is one task (39).
 [^hard]: First pass of a suite, not a MIP comparison: the misses decide whether a suite has room. MATH's 3 misses are right values in another form; SuperGPQA's 19 misses were the first real room. Not comparable with Table 11.
 [^toolroute]: Flash-Next on the Strata engine (engine 6a3c527) on two A100s, not Qwen3.5-4B. One seed. The GPQA 13 rows are a greedy control's 7 misses + 6 right rows, the SuperGPQA 29 its 19 misses + 10 right rows (`select_rows.py`); rows picked as misses turn right on any new path by regression to the mean. HLE: the rule gave ON 5/10; the reader and a hand reading give 4/10 (a hedged exact-answer line). No call ever came inside the thinking, so the saving comes from the tool route's prompt and the thinking itself. On the greedy GPQA 13 rows a tool arm first looked like 11 vs 6; a sampled no-tool, MIP-off arm got 6 of the same 7 misses right, so those wins were the path, not the method.
-[^tokens]: Inside Strata's engine the put happens in the decode loop and costs no request (Strata-xeno xeno/mip-sandbox: include/strata/core/igc_inline.hpp); that path has not been timed with the best-config rules. Other results withdrawn and not used anywhere here: 43/48, 0/96 regressions, `inlineclose` 41/48, the sidecar results, the latent (learned) bundle results, the "one-token windows" result (Strata-xeno#276), and the 166 tok/s prompt figure on the A100 (Strata-xeno#283).
+[^tokens]: Inside Strata's engine the put happens in the decode loop and costs no request (Strata-xeno xeno/mip-sandbox: include/strata/core/igc_inline.hpp); that path has not been timed with the rules of `stack`. Other results withdrawn and not used anywhere here: 43/48, 0/96 regressions, `inlineclose` 41/48, the sidecar results, the latent (learned) bundle results, the "one-token windows" result (Strata-xeno#276), and the 166 tok/s prompt figure on the A100 (Strata-xeno#283).
 [^port4b]: Long prompts drift: KL 0.103-0.125 at 2,048 positions on stage 3 (0.239-0.256 on stage 2), far past quantisation noise; being localised.
 [^perq]: Per-question differences between arms on this PC (each arm right alone on 8) are mostly path noise: an A/A of one exe parts before any rule fires (Strata-xeno#276, A/A comment). Only totals carry.
 [^r9b]: หมายเหตุ: the 7 control-only answers: 2 are the answer close's cue (`dm_div_big-9977#0` wrote 70468 for -70468 after a cue ending in `{`, since Qwen writes `{-` as one token; `stdmath-fbf10ed4#1` boxed 58, an unfinished cross-product step), 1 is the rule scorer (`stdmath-2aff3e30#0`, decimals equal to the fraction), 4 are the model's own setup. "51 of 68" is from the interim tally of 214 pairs. Since the rule fixes (`96cf412`, `2fcfbb9`) 2 of the 7 are right on both sides (2aff3e30#0, 9977#0 by its `? No` box), so 5 control-only.

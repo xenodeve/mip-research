@@ -32,6 +32,7 @@ settle line followed by a wait for the loop to come back on 16 ([settle probes](
 | Shape cap (`--shape-cap 1024`) | Exact cycle with each digit run read as one token, 1,024 rounds | tir4b (vLLM) | yes | A100: closed the long division at 55k model tokens | in best config |
 | Cover cap (`--cover-cap 32768`) | 97 % of the last 32,768 tokens repeat a 12-gram of the 2,048 before | tir4b (vLLM) | yes | Replay: 0 of 1,078 right touched, 12 of 13 runs past 150k stopped | in best config |
 | Echo guard | 3rd value in a row for one expression, each within 64 tokens, left to the model | tir4b (vLLM) | yes (part of `--inline-calc`) | Stored traces: an echo in 7 of 48 answers; A100 loop-lcacv7: 55 skips in 6 answers | in best config |
+| Answer rewind (`--answer-rewind 2`) | A loop in the answer (after `</think>`) is cut out whole and drawn again with another seed, up to twice, before the final-answer cue | tir4b | yes (`stack`) | no measurement of its own apart from `stack` [^stage3] | in best config |
 | D: loop value (`--loop-value`) | Puts the question's own exact computation before a close | tir4b (vLLM) | no | A100: value right 12 of 20 times, adopted on none of the 2 division rows | built, measured, kept as option |
 | Loop nudge (`--candidate-close`, no candidate) | Cuts an exact cycle to one round and writes `Wait, let me rethink...` | tir4b (vLLM) | no | Replay: acts on 30 cut and 18 right answers | built, measured, dropped from every arm |
 | CandidateAnswerTracker + candidate close | Closes on a final answer confirmed by a program's output (needs `--execute`) | tir4b (vLLM) | no | Replay: 0 closes, 0 regressions (no program in the traces) | built, not measured yet |
@@ -41,12 +42,13 @@ settle line followed by a wait for the loop to come back on 16 ([settle probes](
 | Engine repeat note (`--igc-repeat-note`) | 2nd sight of an expression gets ` (already confirmed, stop checking)` | Strata engine (xeno/mip-sandbox, not in main) | no | Wording variants built, not compared | engine only |
 | Engine repeated-program close | The same sandbox program N times closes the thinking | Strata engine (xeno/mip-sandbox, not in main) | no | none read | engine only |
 | Sandbox close after a print (`--igc-sandbox-close`) | Thinking closed once a program printed a result | Strata engine (xeno/mip-sandbox, not in main) | no | This PC, 49 math Qs: 0.508x tokens, 77 vs 73 of 98 right | engine only |
-| Stream cycle detectors (S2) | The early-cycle, repeat and line-back checks read every token inside the channel service instead of a chunk in the driver | channel service (`--stream-detect`, `--stream-act`) | no | replay parity on 144 stored answers (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer): 0 differences; all 64 `--early-cycle` closes found at the line end just before | built, replayed; acting tested with a fake shim only, no live result |
-| Closing line (`--closing-line`, I6) | At a thinking loop close on a question that is one fixed computation, steers `expr = value` (the fixed-question line) as the thinking's last line, then closes; the model writes the answer | tir4b `--channel --loop-close` | no | replay, values computed again independently: 144 stored answers (4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer) 46 lines at 82 closes, 46 right, 0 wrong; frozen10 (4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4) 49 at 49, 49 right, 0 wrong | passes on the stack (bed 4 W5, 336 pairs, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer: reader +14 / -3, p 0.006; [benchmarks](benchmarks.md)); not in the best config yet |
+| Stream cycle detectors (S2) | The early-cycle, repeat and line-back checks read every token inside the channel service instead of a chunk in the driver | channel service (`--stream-detect`, `--stream-act`) | records on every arm, `stack` and control included (`--stream-detect`, no act); acting (`--stream-act`) no | replay parity on 144 stored answers (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer): 0 differences; all 64 `--early-cycle` closes found at the line end just before | built, replayed; acting tested with a fake shim only, no live result |
+| Closing line (`--closing-line`, I6) | At a thinking loop close on a question that is one fixed computation, steers `expr = value` (the fixed-question line) as the thinking's last line, then closes; the model writes the answer | tir4b `--channel --loop-close` | no | replay, values computed again independently: 144 stored answers (4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer) 46 lines at 82 closes, 46 right, 0 wrong; frozen10 (4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4) 49 at 49, 49 right, 0 wrong | passes on the stack (bed 4 W5, 336 pairs, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer: reader +14 / -3, p 0.006; [benchmarks](benchmarks.md)); not in the best config; the confirmation of `stack` + `--closing-line` + `--relation-put` is running |
 | Conflict rule (S9) | One action when two detectors find a loop at one step; a close never lands inside a steered value | channel service (`stream_detect.Arbiter`) | no | unit tests | built, tested, not run live |
 
-The best config is `--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close
---answer-close --early-cycle --shape-cap 1024 --cover-cap 32768` (README). The A100 loop rounds below are Qwen3.5-4B bf16 on vLLM 0.33,
+The A100 loop rounds below ran `--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close
+--answer-close --early-cycle --shape-cap 1024 --cover-cap 32768` ("loop rows on the A100" in the README); every one of these flags is part of
+the best config `stack` ([README](../README.md#best-config); 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer). The A100 loop rounds below are Qwen3.5-4B bf16 on vLLM 0.33,
 Colab A100 80 GB, T 0.6, top-p 0.95, top-k 20, full 262,144-token context, on the 24 loop rows x 2 samples (rows where some rerun arm
 ended `stuck`), scored by the rule scorer with the API reader beside it.
 
@@ -288,7 +290,7 @@ Strata-xeno xeno/mip-sandbox: include/strata/core/igc_inline.hpp:107-195. Each p
 
 ## Stream detectors and the conflict rule (built 2026-11-25)
 
-**Status: built, tested on generated cases and stored answers, not wired into a live arm; no live result.** `tools/igc/stream_detect.py`
+**Status (2026-12-01): the detectors record on every live arm (`--stream-detect`, `stack` and control included, bed 4); acting (`--stream-act`) is tested with a fake shim only, no live result.** `tools/igc/stream_detect.py`
 (commit `b19aca4`), the [channel gap audit](plans/2026-11-25-channel-gap-audit.md). Until this build the loop detectors read text by chunk
 in the driver, acted up to 1,024 tokens late, and under the channel the line-repeat check ran at a request's end. Now `EarlyCycle`,
 `RepeatCycle` and `LineBack` read every token (`--stream-detect` counts only; `--stream-act` applies a cut back to the finding and
@@ -325,7 +327,8 @@ only the live fork test shows.
     and 70 % more tokens after the fork. Every pair where one arm alone is right parts at the fork point. Right -> wrong, read: two are
     a decimal cut, not rounded (`-10710884.384615384` for `-139241497/13`), one a 15-place decimal the rule refused against a 4-place one
     it took (`div_big-1395`, the reader's call), one a wrong value (`0.004562374`), one the model's own expansion after 43k more tokens
-    (`2633616 - 103680\sqrt{3}`). Neither flag goes forward.
+    (`2633616 - 103680\sqrt{3}`). Neither flag went forward on this fork test; `--answer-rewind 2` is nevertheless part of the best
+    config `stack` (`smoke_l4.STACK`, chosen as a whole in bed 4), with no measurement of its own; `--loop-trim` is not.
 
 [^pairing]: vLLM on the A100 does not repeat an answer across runs (mip-research#21), so arms are compared as totals, and 1-2 answers
     is within run-to-run variation. The plain model is another run (`fresh-ctrl`), not part of the loop round. `loop-lcacv7` vs
@@ -333,8 +336,9 @@ only the live fork test shows.
 [^tokens]: Totals are not a saving: the closers let more answers finish, and one answer that runs to the context end weighs 210-262k.
     In `loop-lcac` that answer is conversion-4179#1 (a counting loop `--guard-progress` let go); in `loop-lcacv7` div_big-2208#1 (digit
     division whose numbers change length). Neither is a loop V7 can see. Unpaired runs: no token claim.
-[^round9]: The best config with every closer against a plain control, 120 fresh rows x 2 in one round (round 9), is ready but not run:
-    the A100 was refused for lack of compute units (mip-research#19, RESUME.md).
+[^round9]: The General Style with every closer against a plain control on bf16 (4B bf16 · vLLM · A100), 120 fresh rows x 2 in one round,
+    is ready but not run: the A100 was refused for lack of compute units (mip-research#19, RESUME.md). On the PC layer round 9 ran it
+    (frozen9), and bed 4 measured the best config `stack`; `stack` on bf16 is not run yet.
 [^stuckrounds]: In the Strata bench (`external_bench`) the stuck stop wants 20 rounds checked every 64 tokens, which can stop a cycle of
     up to 3 tokens before the engine's own close (64 tokens at least); `math-2ff342ec` ended `stuck` this way twice in the 49-question
     arms of mip-research#3. `--stuck-rounds 40` leaves such loops to the engine (mip-research#6).

@@ -1,5 +1,5 @@
 {
- "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti)",
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti and RTX 4070 SUPER, both arms of a pair on one card: arm half W6-MATH and W4b on the 5060 Ti, W6-FP-e on the 4070 SUPER; fresh-1127 on the 4070 SUPER)",
  "rule": "master plan 'The final stage, fixed 2026-11-29 12:40': the best config among stack, final (= stack + --system-route), bx-best is chosen from arm-half (0-7) results only, by select_best's rule: a variant is adopted over its reference only with a lead k - m >= 2 and one-sided sign test p < 0.05 under the rule AND the reader; a tie adopts nothing, the reference stays",
  "arm_half_evidence": {
   "stack_vs_control": {

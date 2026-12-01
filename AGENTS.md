@@ -63,8 +63,12 @@ did not follow where the wrong answers come from. Each rule names the mistake it
 
 ## The aim
 
-- **The end goal: a module any inference engine plugs in** (developer, 2026-11-09). Its components are MIP Antiloop, MIP MathBackend and
-  MIP Sandbox; the engine that takes them should intervene by the situation, with judgment: the right component at the
+- **The finished MIP Hub** (developer, 2026-12-01, translated from the Thai): "MIP = Model Integrated Protocol, as the name says: anyone can intervene in
+  the token stream to fix a problem software can solve, through MIP's protocol; that is the goal: the finished MIP Hub."
+- **The end goal: a module any inference engine plugs in** (developer, 2026-11-09). Its modules, as the developer defined them
+  (2026-12-01), are MIP-Math (the MathBackend), MIP-Antiloop, MIP-Syntax, MIP-Tools / MCP Adapter, MIP-Search and MIP-Sandbox,
+  each with the problem it fixes and its status in the [master plan's modules table](docs/plans/2026-11-25-math-master-plan.md#mips-modules-as-the-developer-defined-them-2026-12-01);
+  the engine that takes them should intervene by the situation, with judgment: the right component at the
   right moment, nothing when nothing helps. The name echoes MCP: there the model calls
   tools outside the engine; here the engine hands MIP the tokens and MIP puts results into the stream, so the model calls
   nothing. Each engine's developers write the calls into the module. Scope in order: mathematics, then coding (the sandbox: the

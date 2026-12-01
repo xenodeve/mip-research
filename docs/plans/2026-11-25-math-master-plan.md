@@ -78,7 +78,7 @@ The developer's words, quoted; each module shares the token channel, the trust g
 | Module | The problem it fixes (the developer) | Status |
 |---|---|---|
 | **MIP-Math** (MathBackend) | arithmetic and exact values in the reasoning: detection at `=`, the exact value computed, steered into the thinking, a verified close | built; in the best config (`stack`); CUDAMathBackend not at the 387 operations yet |
-| **MIP-Antiloop** | loops by kind, closed without cutting reasoning that still moves | built; 9 of 19 mechanisms in the best config |
+| **MIP-Antiloop** | loops by kind, closed without cutting reasoning that still moves | built; 10 of 22 mechanisms in the best config (recount of `docs/antiloop.md`, 2026-12-01) |
 | **MIP-Syntax** | "the LLM writing code or JSON / tool arguments with a grammar error, by switching the constraint on and off dynamically only inside a code / tool block, never locking the whole answer" | not started |
 | **MIP-Tools / MCP Adapter** | "the knowing-doing gap (above all small models that will not call a tool), tool ignored (not trusting a tool's result), and cutting the tool-schema bloat in the prompt, with no fine-tune; the MCP Adapter is the same as Tools, widened to the MCP ecosystem that already exists" | MCP Adapter first version on branch `xeno/mip-adapter`, never run with an engine; the fixes: backlog above |
 | **MIP-Search** | "the knowledge cutoff, stale information and guessing (hallucination), by catching the lack of confidence from the candidate softmax and bringing fresh data back as in-context learning" | the detection measured first (ruled 2026-12-01 (1)); stage 1 done |
@@ -449,8 +449,15 @@ value during decoding with no training and no hidden state; a measurement of loo
 
 ## Docs that are stale
 
-`README.md` (state of 2026-11-09, no token channel); `docs/INDEX.md` (control alone 7 in one place and 5 in another; the Thai row for
-Compute); `docs/ERRATA.md` (rows X276-19, -21, -22, -24 and MS-38 end mid-row); S11 and I5 above (`docs/failures.md` and `docs/inject.md` no longer list `--exact-answer` as queued, 2026-11-25); `scripts/a100/README.md` describes round 9 only; `docs/detect.md` "Plain-text formulas" (says `$4 +- 1$` is still 'fixed arithmetic' to the gate; fixed in the code by `5f069e2`, ERRATA MR-50).
+Brought up to date on 2026-12-01 (README by the developer; the rest ERRATA MR-58 to MR-60): `docs/INDEX.md` (control alone 5, the
+Thai Compute row, the best config named `stack`, the counts recounted), `docs/ERRATA.md` (the rows that ended mid-row completed from
+the comments they quote), `docs/failures.md` and `docs/inject.md` on `--exact-answer`, `docs/detect.md` "Plain-text formulas" (already
+fixed with MR-50), the status columns of the mechanism pages against `stack`. Still stale: `scripts/a100/README.md` describes round 9
+only (outside the docs pass: `scripts/` is frozen while a live run checks it); I5, the inject page has no section yet for
+`--question-quote`, `--answer-rewind`, `--letter-count`, `--approx-put`, `--long-value`, `--steer-needed`, `--verified-close` (a
+summary row points to the README for the stack's ones); the modules table above says MIP-Antiloop has "9 of 19 mechanisms in the best
+config", the recounted anti-loop page has 10 of 22 (`--answer-rewind 2` added); dated sub-plans in `docs/plans/` keep their own
+present tense and are not rewritten.
 
 ## Not now, with the reason
 
@@ -625,7 +632,7 @@ run time), beyond today's tests.
 | Module | ปัญหาที่แก้ (ผู้พัฒนา) | สถานะ |
 |---|---|---|
 | **MIP-Math** (MathBackend) | การคำนวณและค่าแน่นอนในการคิด: ตรวจที่ `=` คำนวณค่าแน่นอน steer เข้าการคิด ปิดเมื่อตรวจแล้ว | สร้างแล้ว อยู่ใน best config (`stack`); CUDAMathBackend ยังไม่ครบ 387 operation |
-| **MIP-Antiloop** | loop แยกตามชนิด ปิดโดยไม่ตัดการคิดที่ยังไปได้ | สร้างแล้ว 9 จาก 19 กลไกอยู่ใน best config |
+| **MIP-Antiloop** | loop แยกตามชนิด ปิดโดยไม่ตัดการคิดที่ยังไปได้ | สร้างแล้ว 10 จาก 22 กลไกอยู่ใน best config (นับใหม่จาก `docs/antiloop.md` 2026-12-01) |
 | **MIP-Syntax** | "แก้ปัญหา LLM เขียนโค้ดหรือ JSON/Tool arguments ผิดไวยากรณ์ โดยเปิด-ปิด constraint แบบ dynamic เฉพาะช่วง code/tool block ไม่ล็อกทั้งคำตอบ" | ยังไม่เริ่ม |
 | **MIP-Tools / MCP Adapter** | "แก้ปัญหา Knowing-Doing Gap (โดยเฉพาะโมเดลเล็กที่ไม่ยอมเรียก Tool), ปัญหา Tool Ignored (ไม่เชื่อผลจาก Tool) และลด tool-schema bloat ใน prompt โดยไม่ต้อง fine-tune, MCP Adapter ก็เหมือน Tools แค่ขยายให้รองรับ Ecosystem MCP ที่มีอยู่แล้ว" | MCP Adapter รุ่นแรกอยู่บน branch `xeno/mip-adapter` ยังไม่เคยรันกับ engine; การแก้: backlog ข้างบน |
 | **MIP-Search** | "แก้ปัญหา Knowledge Cutoff, ข้อมูลไม่อัปเดต และการเดามั่ว (hallucination) โดยจับความไม่มั่นใจจาก candidate softmax แล้วดึงข้อมูลสดกลับมาเป็น In-Context Learning" | วัดการตรวจจับก่อน (ตัดสิน 2026-12-01 ข้อ (1)); ขั้นที่ 1 เสร็จ |
@@ -957,8 +964,13 @@ request (ยังถอย slot ไม่ได้)
 
 ## เอกสารที่ล้าสมัย
 
-`README.md` (สถานะ 2026-11-09 ไม่มี token channel); `docs/INDEX.md` (control ถูกฝ่ายเดียวเป็น 7 ที่หนึ่งและ 5 อีกที่หนึ่ง แถว Compute
-ภาษาไทย); `docs/ERRATA.md` (แถว X276-19, -21, -22, -24 และ MS-38 ขาดกลางแถว); S11 และ I5 ข้างบน (`docs/failures.md` กับ `docs/inject.md` เลิกเขียนว่า `--exact-answer` รอคิวแล้ว 2026-11-25); `scripts/a100/README.md` อธิบายแค่รอบ 9; `docs/detect.md` "Plain-text formulas" (เขียนว่า `$4 +- 1$` ยังเป็น 'fixed arithmetic' สำหรับประตู; แก้ในโค้ดแล้วโดย `5f069e2`, ERRATA MR-50)
+แก้ให้ตรงแล้วเมื่อ 2026-12-01 (README developer แก้เอง ที่เหลือ ERRATA MR-58 ถึง MR-60): `docs/INDEX.md` (control ถูกฝ่ายเดียว 5 แถว
+Compute ภาษาไทย best config เรียกว่า `stack` นับจำนวนใหม่) `docs/ERRATA.md` (แถวที่ขาดกลางแถวเติมจาก comment ที่อ้างถึง) `docs/failures.md`
+กับ `docs/inject.md` เรื่อง `--exact-answer` `docs/detect.md` "Plain-text formulas" (แก้ไว้แล้วพร้อม MR-50) และคอลัมน์สถานะของหน้ากลไกเทียบกับ `stack`
+ที่ยังล้าสมัย: `scripts/a100/README.md` อธิบายแค่รอบ 9 (อยู่นอกงานเอกสารรอบนี้: `scripts/` ห้ามแตะระหว่างที่ live run ตรวจมันอยู่); I5 หน้า inject
+ยังไม่มีหัวข้อของ `--question-quote`, `--answer-rewind`, `--letter-count`, `--approx-put`, `--long-value`, `--steer-needed`, `--verified-close`
+(มีแถวสรุปชี้ไป README สำหรับตัวที่อยู่ใน stack); ตาราง module ข้างบนเขียนว่า MIP-Antiloop มี "9 จาก 19 กลไกใน best config" แต่หน้า anti-loop
+ที่นับใหม่มี 10 จาก 22 (เพิ่ม `--answer-rewind 2`); แผนย่อยที่ลงวันที่ใน `docs/plans/` คงกาลปัจจุบันของตัวเองไว้ ไม่เขียนใหม่
 
 ## ยังไม่ทำตอนนี้ พร้อมเหตุผล
 

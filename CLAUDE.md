@@ -3,6 +3,10 @@
 The rules for every coding agent on this repository live in `AGENTS.md`, so Claude Code and Codex follow one file. A rule added to one
 file goes into the other in the same commit.
 
+The aim (`AGENTS.md`, "The aim"; developer, 2026-12-01, translated from the Thai): "MIP = Model Integrated Protocol, as the name says: anyone can intervene
+in the token stream to fix a problem software can solve, through MIP's protocol; that is the goal: the finished MIP Hub." Its six
+modules (MIP-Math, MIP-Antiloop, MIP-Syntax, MIP-Tools / MCP Adapter, MIP-Search, MIP-Sandbox) are in the master plan's modules table.
+
 The rules agents miss most, all in full in `AGENTS.md`:
 
 0. **Read the master plan first** (developer, 2026-11-25): [`docs/plans/2026-11-25-math-master-plan.md`](docs/plans/2026-11-25-math-master-plan.md)
