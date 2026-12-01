@@ -106,7 +106,7 @@ parked, kept for when that phase resumes). At most five:
    `tools/igc/suite_score.py` (the row format and checks, `load_rows` on tir4b's `--rows` path, a row's `tools` joined to what the
    arm offers in the chat template, the five scorers `kqa`, `code_output`, `parse_json`, `parse_python`, `tool_call`, wired into
    `select_rows.right`); `answer_check.py` renders an alias list and a call as the reference, and leaves the parse suites to the
-   parser (`rule-only`); 38 unit tests in `tools/igc/test_suite_score.py`. Unit suite before and after: see the commit message. Not
+   parser (`rule-only`); 38 unit tests in `tools/test_suite_score.py`. Unit suite before and after: see the commit message. Not
    done: the integration gate on this tree; a tool dispatcher that answers a row's tools (MIP-Tools B1); the `kqa` hedged outcome
    by rule (left to the reader); `select_rows.reachable` reads calculations only (mathematics); the BFCL converter.
 2. **CPU stages that need no model:** MIP-Syntax stage 0, the census of blocks and tool calls in stored answers (m1:
@@ -686,7 +686,7 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    **2026-12-01: สร้างส่วน harness แล้ว** (CPU ไม่ใช้ model): `tools/igc/suite_score.py` (รูปแบบแถวและการตรวจ, `load_rows` บนทาง
    `--rows` ของ tir4b, `tools` ของแถวต่อท้าย tool ที่ arm เสนอใน chat template, ตัวให้คะแนนห้าตัว `kqa`, `code_output`, `parse_json`,
    `parse_python`, `tool_call` ต่อเข้า `select_rows.right`); `answer_check.py` แสดงรายการ alias และ call เป็นคำตอบอ้างอิง และปล่อย
-   ชุด parse ให้ parser ตัดสิน (`rule-only`); unit test 38 ตัวใน `tools/igc/test_suite_score.py` ผล unit suite ก่อนและหลังอยู่ใน commit
+   ชุด parse ให้ parser ตัดสิน (`rule-only`); unit test 38 ตัวใน `tools/test_suite_score.py` ผล unit suite ก่อนและหลังอยู่ใน commit
    message ยังไม่ทำ: integration gate บน tree นี้; ตัวกระจายการเรียกที่ตอบ tool ของแถว (B1 ของ MIP-Tools); ผล `kqa` แบบ hedged
    ด้วยกฎ (ให้ reader ตัดสิน); `select_rows.reachable` อ่านแค่การคำนวณ (คณิตศาสตร์); ตัวแปลงของ BFCL
 2. **ขั้นบน CPU ที่ไม่ใช้ model:** ขั้น 0 ของ MIP-Syntax นับ block และ tool call ในคำตอบที่เก็บไว้ (m1: `results/bed4/m1-final.txt`

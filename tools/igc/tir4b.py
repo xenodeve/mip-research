@@ -3284,7 +3284,10 @@ def run(args):
         kernel_factory = lambda: Kernel(box=start())
     elif (args.execute or args.native_tool or args.hint_calc or args.loop_hint or args.verify_gate) and not throwaway():
         raise SystemExit('a block runs only on a throwaway VM, or in the isolation box (--box)')
-    rows = [json.loads(l) for l in Path(args.rows).read_text(encoding='utf-8').splitlines() if l.strip()]
+    from tools.igc.suite_score import chat_tools, load_rows
+    rows = load_rows(args.rows)   # a mathematics row comes through as it is; the other suites' rows are checked (suite_score)
+    if args.native_tool and any(r.get('tools') for r in rows):   # --native-tool runs every call's text as Python: no dispatcher yet
+        raise SystemExit("rows that bring their own tools with --native-tool: its handler would run a lookup's call as Python")
     rows = rows[args.offset:args.offset + args.limit] if args.limit else rows[args.offset:]
     tok = AutoTokenizer.from_pretrained(args.model)
     ids = Ids(tok, eos_ids(args.model, tok, GenerationConfig))
@@ -3328,7 +3331,7 @@ def run(args):
         system = [{'role': 'system', 'content': args.system}] if args.system else []
         text = tok.apply_chat_template(system + [{'role': 'user', 'content': prompt_text(row)}], tokenize=False, add_generation_prompt=True,
                                        enable_thinking=not args.no_think,
-                                       tools=[getattr(args, 'python_tool', None) or PYTHON_TOOL] if args.native_tool else None)
+                                       tools=chat_tools(row, [getattr(args, 'python_tool', None) or PYTHON_TOOL] if args.native_tool else None))
         prompt = tok.encode(text, add_special_tokens=False)
         opened = text.rstrip().endswith('</think>') if args.no_think else text.rstrip().endswith('<think>')
         if not opened or not all(isinstance(t, int) for t in prompt):
