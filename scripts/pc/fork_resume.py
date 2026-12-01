@@ -7,8 +7,8 @@ fixed by the key, not by the order of the run), drops the (id, sample) keys DIR 
 the records of both (DIR's as they were, the new ones), so the arm is whole and still pairs with the other arm key by key.
 
 Why it exists (2026-11-30, bed 4 st-factor-fact fork test, arm base): llama-server answered 500 `does not match the expected
-Content-only format` (a reply that ended inside a UTF-8 character) on one request; tir4b.post_waiting sends it again 3 times with
-the same body, and the request's seed is (seed + reseed + len(out)), so the same reply came back each time and the whole arm stopped
+Content-only format` (a reply that ended inside a UTF-8 character) on one request; tir4b.post_waiting then sent it again 3 times
+with the same body (moved since 5894376: each resend now moves the seed too), and the request's seed is (seed + reseed + len(out)), so the same reply came back each time and the whole arm stopped
 at 14 of 64. Here a refused request is sent again at once with the seed moved by one per refusal (the server samples it anew), up to
 8 times; every move is printed and written to DIR2/reseeded.json with the request's seed and token count, so the answers it touched
 are known. Any other error goes on to post_waiting unchanged (the KV pool wait).

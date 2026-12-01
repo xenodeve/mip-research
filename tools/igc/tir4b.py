@@ -3069,13 +3069,15 @@ def post_waiting(send, body, sleep=None, tries=120, wait=30):
     one KV pool, and a full pool frees as other answers end (round 10's short run lost two arms' processes to it on the 4070 SUPER).
     Any other error is raised at once; after `tries` waits (an hour at 30 s) the last one is.
     A 500 `does not match the expected Content-only format` (llama-server's chat parser on a reply that ends inside a UTF-8 character,
-    2026-11-20) is sent again at once, up to 3 times, with the request's seed moved by one per refusal (the same seed gave the same
+    2026-11-20) is sent again at once, up to 3 times (the limit of 2026-11-20; each resend now draws anew), with the request's seed moved by one per refusal (the same seed gave the same
     refused reply 3 times and stopped st-factor-fact's `base` at 14 of 64, 2026-11-30); the caller's body is not changed."""
     import urllib.error
     sleep = sleep or time.sleep
     refused = 0
     for i in range(tries):
         try:
+            # one per refusal: the smallest move that draws anew; mod 2**31 as every request seed tir4b builds (seed_of, drive_http).
+            # A body with no seed is sent as it is.
             sent = body if not refused or 'seed' not in body else dict(body, seed=(body['seed'] + refused) % 2**31)
             return send(sent)
         except urllib.error.HTTPError as e:
@@ -3087,7 +3089,10 @@ def post_waiting(send, body, sleep=None, tries=120, wait=30):
                 said = ''
             if 'expected Content-only format' in said and refused < 3:
                 refused += 1
-                print(f'the server refused the reply\'s format; the request is sent again ({refused})', flush=True)
+                moved = (body['seed'] + refused) % 2**31 if 'seed' in body else None
+                # the run's log names every moved answer (its mip_id) and both seeds, so the answers a move touched are known
+                print(f'the server refused the reply\'s format; the request is sent again ({refused}): seed {body.get("seed")} -> '
+                      f'{moved}, {body.get("mip_id", "no mip_id")}', flush=True)
                 continue
             if 'Context size has been exceeded' not in said:
                 raise
