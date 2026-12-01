@@ -1,5 +1,7 @@
 # MIP-Search: detection first, then retrieval (plan, 2026-12-01)
 
+> **Two shapes of guessing, both in scope (developer, 2026-12-02):** a model that lacks a fact may loop in visible doubt (the 4B on the first pass: 96 of 120 PopQA and 44 of 60 SimpleQA questions stuck on both seeds, chunks 00-05) or state a false fact with no visible doubt, which the developer notes is common in other families (Gemini models before Gemini 4, many older models). The 4B shows the second shape too: of the 19 SimpleQA answers that ended on their own, 18 are wrong by the reader. So the detector is built on the token probabilities, not on loop text, and its report counts the two shapes apart: the stuck answers and the wrong answers that ended with no loop, each with how early `tokprob` / `cand` marked them. A detector that catches only the loop shape is half the module.
+
 > **Settled by the rules (master agent, 2026-12-01; not a question for the developer):** a passage MIP inserts unasked is not exempt from the rule of voice; only the reply of a tool the model called is. So retrieval goes the Tools route: at a moment the detector marks, MIP opens the call (the opening tokens of a block in the thinking, as the MCP Adapter design does, no sentence), the model writes the query, and the passage returns as the tool's reply, plain.
 
 The developer's definition (2026-12-01): **"MIP-Search = fix the knowledge cutoff, stale information and guessing (hallucination), by
