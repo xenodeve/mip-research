@@ -1,5 +1,7 @@
 # MIP-Search: detection first, then retrieval (plan, 2026-12-01)
 
+> **Settled by the rules (master agent, 2026-12-01; not a question for the developer):** a passage MIP inserts unasked is not exempt from the rule of voice; only the reply of a tool the model called is. So retrieval goes the Tools route: at a moment the detector marks, MIP opens the call (the opening tokens of a block in the thinking, as the MCP Adapter design does, no sentence), the model writes the query, and the passage returns as the tool's reply, plain.
+
 The developer's definition (2026-12-01): **"MIP-Search = fix the knowledge cutoff, stale information and guessing (hallucination), by
 catching the lack of confidence from the candidate softmax and bringing fresh data back as in-context learning."** Rulings of the same
 day (master plan, "Ruled 2026-12-01 on the three points"): (1) first measure how exactly the moment the model is about to hesitate or

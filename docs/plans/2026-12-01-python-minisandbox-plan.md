@@ -1,5 +1,7 @@
 # The Python mini-sandbox: draft plan (2026-12-01)
 
+> **Correction (master agent, 2026-12-01):** the Sandbox arms did run live once on this build, on Colab L4: session 3 m1 (`results/bed4/m1-final.txt`, 11 MATH-500 L1-4 q): `tool` and `fence` lost 4 and 5 pairs to control (stuck meta-loops), `open` opened 0 of 9, `open-cr` 0 / 0. Statements below that no Sandbox arm ran live are wrong; the mechanism order starts from these losses (a block the model opens can end in a loop of programs).
+
 Status: **draft**, written by a subagent for the master agent; nothing in it is built or run. Scope ruled by the developer on
 2026-12-01: "Sandbox ให้ทำแค่ minisandbox สำหรับ python ก่อนใน phase แรกเท่านั้น" (in this first phase the Sandbox is only a
 mini-sandbox for Python); the focus of the phase goes to the other modules (Search, Tools, MCP Adapter, Syntax). The aim the

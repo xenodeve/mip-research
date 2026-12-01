@@ -82,7 +82,7 @@ The developer's words, quoted; each module shares the token channel, the trust g
 | **MIP-Syntax** | "the LLM writing code or JSON / tool arguments with a grammar error, by switching the constraint on and off dynamically only inside a code / tool block, never locking the whole answer" | not started; draft plan [`2026-12-01-mip-syntax-plan.md`](2026-12-01-mip-syntax-plan.md) |
 | **MIP-Tools / MCP Adapter** | "the knowing-doing gap (above all small models that will not call a tool), tool ignored (not trusting a tool's result), and cutting the tool-schema bloat in the prompt, with no fine-tune; the MCP Adapter is the same as Tools, widened to the MCP ecosystem that already exists" | MCP Adapter first version on branch `xeno/mip-adapter`, never run with an engine (the branch is in Strata-xeno); the fixes: backlog above; draft plan [`2026-12-01-mip-tools-mcp-plan.md`](2026-12-01-mip-tools-mcp-plan.md) |
 | **MIP-Search** | "the knowledge cutoff, stale information and guessing (hallucination), by catching the lack of confidence from the candidate softmax and bringing fresh data back as in-context learning" | the detection measured first (ruled 2026-12-01 (1)); stage 1 done; draft plan [`2026-12-01-mip-search-plan.md`](2026-12-01-mip-search-plan.md) |
-| **MIP-Sandbox** | "(the final goal) a coding agent guessing a program's output wrong, trial and error on the real files, time lost to many turns and context rot: the trial edit, compile, test run and bug hunt at the level of a whole multi-language project moved into the middle of `<think>` before the real edit" | Python sandbox built (section G), not in the best config, never run live on this build; first phase the Python mini-sandbox only, draft plan [`2026-12-01-python-minisandbox-plan.md`](2026-12-01-python-minisandbox-plan.md); the whole-project form a later phase |
+| **MIP-Sandbox** | "(the final goal) a coding agent guessing a program's output wrong, trial and error on the real files, time lost to many turns and context rot: the trial edit, compile, test run and bug hunt at the level of a whole multi-language project moved into the middle of `<think>` before the real edit" | Python sandbox built (section G), not in the best config; live once on Colab L4 (session 3 m1, same build, 11 MATH L1-4 q: `tool` and `fence` lost 4 and 5 pairs to control, stuck, `open` opened 0 of 9, `open-cr` 0 / 0; `results/bed4/m1-final.txt`); first phase the Python mini-sandbox only, draft plan [`2026-12-01-python-minisandbox-plan.md`](2026-12-01-python-minisandbox-plan.md); the whole-project form a later phase |
 
 Order (ruled 2026-12-01): mathematics finished on NVFP4, then coding through the Sandbox, then the other modules; one Colab
 session for every ready module; other models after the whole scope.
@@ -96,6 +96,23 @@ session for every ready module; other models after the whole scope.
 An agent with no other instruction takes the first item in hand that is not blocked. **In hand: at most five** (`AGENTS.md`,
 "Evidence before mechanisms"); each names the wrong answers on record it can reach (T13) or the gate it clears. Everything else
 that is open is the backlog: the rows below, by section.
+
+**In hand from 2026-12-01: the parallel modules** (mathematics closed for now, ruled 2026-12-01; the mathematics items below are
+parked, kept for when that phase resumes). At most five:
+
+1. **One harness for the non-mathematics suites (CPU):** a row loader and scorers shared by the four drafts (knowledge answers
+   `kqa`, code-output literals, a parser score for JSON / Python, tool calls in the 4B's format), then the unit suite and the
+   integration gate on that tree. Gate: tests pass; no GPU run before it.
+2. **CPU stages that need no model:** MIP-Syntax stage 0, the census of blocks and tool calls in stored answers (m1:
+   `results/bed4/m1-final.txt`, 41-46 blocks per Sandbox arm, 2 tool calls); MIP-Tools' B1 lookup and calculator set built here.
+3. **S14 signals parity (GPU, the developer's yes):** signals off against off first (if two identical runs do not repeat token
+   for token, off against on proves nothing), then off against on; `gate1_parity.py` points at the old build and is updated first.
+4. **The first passes, control only (GPU and network, the developer's yes; one nine-item report):** MIP-Search on PopQA and
+   SimpleQA with `tokprob`; MIP-Tools on B1; the Python mini-sandbox pilot on CRUXEval-O. Each counts its module's failure cases by
+   distinct questions, hash-split before reading.
+5. **Mechanisms after the first passes,** ordered by the cases each reaches, each measured as its own arm against control.
+
+**Mathematics (parked 2026-12-01).**
 
 1. **The integration gate on the final commit, then outside review round 5** (T21, T22, T23). The master agent runs the
    integration gate (`scripts/pc/integration_gate.py`) on the commit it names for the bundle; then the developer runs review round 5
@@ -639,7 +656,7 @@ run time), beyond today's tests.
 | **MIP-Syntax** | "แก้ปัญหา LLM เขียนโค้ดหรือ JSON/Tool arguments ผิดไวยากรณ์ โดยเปิด-ปิด constraint แบบ dynamic เฉพาะช่วง code/tool block ไม่ล็อกทั้งคำตอบ" | ยังไม่เริ่ม; ร่างแผน [`2026-12-01-mip-syntax-plan.md`](2026-12-01-mip-syntax-plan.md) |
 | **MIP-Tools / MCP Adapter** | "แก้ปัญหา Knowing-Doing Gap (โดยเฉพาะโมเดลเล็กที่ไม่ยอมเรียก Tool), ปัญหา Tool Ignored (ไม่เชื่อผลจาก Tool) และลด tool-schema bloat ใน prompt โดยไม่ต้อง fine-tune, MCP Adapter ก็เหมือน Tools แค่ขยายให้รองรับ Ecosystem MCP ที่มีอยู่แล้ว" | MCP Adapter รุ่นแรกอยู่บน branch `xeno/mip-adapter` ยังไม่เคยรันกับ engine (branch อยู่ใน Strata-xeno); การแก้: backlog ข้างบน; ร่างแผน [`2026-12-01-mip-tools-mcp-plan.md`](2026-12-01-mip-tools-mcp-plan.md) |
 | **MIP-Search** | "แก้ปัญหา Knowledge Cutoff, ข้อมูลไม่อัปเดต และการเดามั่ว (hallucination) โดยจับความไม่มั่นใจจาก candidate softmax แล้วดึงข้อมูลสดกลับมาเป็น In-Context Learning" | วัดการตรวจจับก่อน (ตัดสิน 2026-12-01 ข้อ (1)); ขั้นที่ 1 เสร็จ; ร่างแผน [`2026-12-01-mip-search-plan.md`](2026-12-01-mip-search-plan.md) |
-| **MIP-Sandbox** | "(เป้าหมายสูงสุด) แก้ปัญหา Coding Agent เดาผลรันโค้ดผิด, ลองผิดลองถูกบนไฟล์จริง, เสียเวลา multi-turn และ context rot — ย้ายการทดลองแก้ คอมไพล์ รันเทสต์ และหาบั๊กระดับทั้งโปรเจกต์หลายภาษาไปทำกลาง <think> ก่อนแก้จริง" | Sandbox Python สร้างแล้ว (หมวด G) ยังไม่อยู่ใน best config ยังไม่เคยรันจริงบน build นี้; phase แรกทำแค่ mini-sandbox สำหรับ Python ร่างแผน [`2026-12-01-python-minisandbox-plan.md`](2026-12-01-python-minisandbox-plan.md); แบบทั้งโปรเจกต์เป็น phase ถัดไป |
+| **MIP-Sandbox** | "(เป้าหมายสูงสุด) แก้ปัญหา Coding Agent เดาผลรันโค้ดผิด, ลองผิดลองถูกบนไฟล์จริง, เสียเวลา multi-turn และ context rot — ย้ายการทดลองแก้ คอมไพล์ รันเทสต์ และหาบั๊กระดับทั้งโปรเจกต์หลายภาษาไปทำกลาง <think> ก่อนแก้จริง" | Sandbox Python สร้างแล้ว (หมวด G) ยังไม่อยู่ใน best config; รันจริงครั้งเดียวบน Colab L4 (session 3 m1 build เดียวกัน 11 ข้อ MATH L1-4: `tool` และ `fence` เสีย 4 และ 5 คู่ ให้ control แบบ stuck, `open` เปิด 0 จาก 9, `open-cr` 0 / 0; `results/bed4/m1-final.txt`); phase แรกทำแค่ mini-sandbox สำหรับ Python ร่างแผน [`2026-12-01-python-minisandbox-plan.md`](2026-12-01-python-minisandbox-plan.md); แบบทั้งโปรเจกต์เป็น phase ถัดไป |
 
 ลำดับ (ตัดสิน 2026-12-01): คณิตศาสตร์ให้เสร็จบน NVFP4 แล้ว coding ผ่าน Sandbox แล้ว module อื่น; Colab session เดียวสำหรับทุก
 module ที่พร้อม; model อื่นหลังครบ scope
@@ -652,6 +669,21 @@ module ที่พร้อม; model อื่นหลังครบ scope
 
 Agent ที่ไม่มีคำสั่งอื่นให้หยิบข้อแรกในมือที่ไม่ติด **งานในมือมีไม่เกินห้าข้อ** (`AGENTS.md` "Evidence before mechanisms")
 แต่ละข้อบอกคำตอบผิดที่มันเข้าถึงได้ (T13) หรือเกณฑ์ที่มันปลดล็อก งานเปิดอื่นทั้งหมดคือคลัง: แถวด้านล่าง แยกตามหัวข้อ
+
+**งานในมือตั้งแต่ 2026-12-01: module ที่ทำคู่ขนาน** (ปิดคณิตศาสตร์ไว้ก่อน ตัดสิน 2026-12-01 รายการคณิตศาสตร์ด้านล่างพักไว้
+สำหรับตอนกลับมาทำ phase นั้น) ไม่เกินห้ารายการ:
+
+1. **harness เดียวสำหรับชุดที่ไม่ใช่คณิตศาสตร์ (CPU):** ตัวโหลดแถวและตัวให้คะแนนที่ร่างทั้งสี่ใช้ร่วมกัน (คำตอบความรู้ `kqa`, ค่าผลรัน code,
+   คะแนนจาก parser ของ JSON / Python, tool call ในรูปแบบของ 4B) แล้ว unit suite และ integration gate บน tree นั้น gate: test ผ่าน ไม่รัน GPU ก่อน
+2. **ขั้นบน CPU ที่ไม่ใช้ model:** ขั้น 0 ของ MIP-Syntax นับ block และ tool call ในคำตอบที่เก็บไว้ (m1: `results/bed4/m1-final.txt`
+   41-46 block ต่อ arm ของ Sandbox, 2 tool call); ชุด B1 lookup และเครื่องคิดเลขของ MIP-Tools สร้างในเครื่อง
+3. **parity ของสัญญาณ S14 (GPU รอผู้พัฒนาอนุมัติ):** ปิดเทียบปิดก่อน (ถ้าสองรอบที่เหมือนกันไม่ได้ token เดียวกัน การเทียบปิดกับเปิดก็พิสูจน์อะไร
+   ไม่ได้) แล้วปิดเทียบเปิด; แก้ `gate1_parity.py` ที่ยังชี้ build เก่าก่อน
+4. **รอบแรกของ control (GPU และ network รอผู้พัฒนาอนุมัติ รายงาน 9 ข้อฉบับเดียว):** MIP-Search บน PopQA และ SimpleQA พร้อม `tokprob`;
+   MIP-Tools บน B1; pilot ของ mini-sandbox Python บน CRUXEval-O แต่ละตัวนับกรณีที่ module แก้ตามจำนวนข้อ แบ่ง hash ก่อนอ่าน
+5. **กลไกหลังรอบแรก** เรียงตามจำนวนกรณีที่แต่ละตัวแก้ได้ วัดแต่ละตัวเป็น arm ของตัวเองเทียบ control
+
+**คณิตศาสตร์ (พักไว้ 2026-12-01)**
 
 1. **integration gate บน commit สุดท้าย แล้วการตรวจจากภายนอกรอบ 5** (T21, T22, T23) master agent รัน integration gate
    (`scripts/pc/integration_gate.py`) บน commit ที่มันระบุสำหรับ bundle แล้วผู้พัฒนารันการตรวจรอบ 5 จากภายนอก (brief: `C:\Users\top00\mip-work\review-briefs\mip-review-brief-round5-delta.md`; ครอบคลุม
