@@ -135,8 +135,7 @@ every final half and on a fresh set ([Results](#results)).
 
 The flags come from one source, `scripts/colab/smoke_l4.py` (`BEST_STACK`, `PILOT_RECORD_ONLY`); `scripts/pc/pc_compare.sh` runs
 an arm and its reference on one server, the same rows and seeds. In `stack` the model writes every final answer itself.
-**Running now:** a confirmation of `stack` + `--closing-line` + `--relation-put` (the two mechanisms that passed on the stack, below)
-on new final-half `div_big` questions and a fresh mixed set; unread.
+**Confirmed 2026-12-01: `stack` stays the best config.** `stack` + `--closing-line` + `--relation-put` (the two mechanisms that passed on the stack, below) was read once against `stack` on 84 new final-half `div_big` questions x 2 seeds: rule +6 / -6, reader +5 / -5 (149 / 168 and 160 / 168 for both), so it does not pass; tokens x0.945 (95 % 0.78-1.17, the same within noise; `stack` had 8 answers past 50,000 tokens, the candidate 3). On the fresh set fresh-1201 (50 questions never seen, 2 seeds) both are 100 / 100 with no pair apart, so nothing was turned wrong. Record `results/bed4/confirm-1201/confirm-read.json`.
 
 ## Results
 
@@ -373,7 +372,7 @@ a form choice, a factor search, a token run, a contradiction) decides what is pu
 
 | Item | Target |
 |---|---|
-| **Confirmation of `stack` + `--closing-line` + `--relation-put`** | Running on the PC layer: new final-half `div_big` questions and a fresh mixed set, against `stack`, read once; the candidate becomes the best config only if it passes on the `div_big` final half and is not stopped on the fresh set |
+| **Confirmation of `stack` + `--closing-line` + `--relation-put`** | Done 2026-12-01: does not pass on the `div_big` final half (reader +5 / -5), not stopped on fresh-1201 (100 / 100 both); `stack` stays the best config |
 | **Head-to-head baselines** | Published training-free methods as labelled comparison arms beside `stack` and control, on the same rows, seeds and card: an early exit on the model's own confidence, a suppression of re-check words (a comparison arm only), and a Python tool-integrated loop; each rule written from its paper first |
 | **The moment the model hesitates or guesses** | Measure how exactly MIP can detect, from the token stream and the token probabilities alone, the moment the model is about to hesitate or guess for want of a fact, in mathematics first where an exact check labels the moment; any threshold comes out of that research with its source; nothing is put at that moment before the detection is measured |
 | **Other models and builds** | After the 4B is settled (AGENTS.md, order of models): **Qwen3.6-35B-A3B** (with its MoE router live), **Qwen3.8-Flash-Next**, other families and a larger or unquantized Qwen; the best config on bf16 (**4B bf16 · vLLM · A100**) is not run yet |
@@ -557,8 +556,7 @@ token channel, RTX 5060 Ti และ RTX 4070 SUPER โดยทั้งสอ�
 
 flags มาจากแหล่งเดียวคือ `scripts/colab/smoke_l4.py` (`BEST_STACK`, `PILOT_RECORD_ONLY`) และ `scripts/pc/pc_compare.sh` รัน arm กับตัวเทียบ
 บน server เดียวกัน ข้อและ seed เดียวกัน ใน `stack` โมเดลเป็นคนเขียนคำตอบสุดท้ายเองทุกข้อ
-**กำลังรันอยู่:** การยืนยัน `stack` + `--closing-line` + `--relation-put` (สองกลไกที่ผ่านบน stack ด้านล่าง) บนโจทย์ `div_big` ใหม่จากครึ่งสุดท้าย
-และชุดผสมชุดใหม่ ยังไม่ได้อ่านผล
+**ยืนยันแล้ว 2026-12-01: best config ยังเป็น `stack`** `stack` + `--closing-line` + `--relation-put` (สองกลไกที่ผ่านบน stack ด้านล่าง) อ่านครั้งเดียวเทียบ `stack` บนโจทย์ `div_big` ใหม่จากครึ่งสุดท้าย 84 ข้อ x 2 seed: กฎ +6 / -6, reader +5 / -5 (ทั้งสองได้ 149 / 168 และ 160 / 168) จึงไม่ผ่าน; token x0.945 (95 % 0.78-1.17 เท่ากันในระดับ noise; `stack` มีคำตอบเกิน 50,000 token 8 คำตอบ ตัวเลือกนี้ 3) บนชุดใหม่ fresh-1201 (50 ข้อที่ไม่เคยเห็น 2 seed) ทั้งสองได้ 100 / 100 ไม่มีคู่ที่ต่างกัน จึงไม่มีคำตอบถูกที่กลายเป็นผิด บันทึก `results/bed4/confirm-1201/confirm-read.json`
 
 ### ผลการทดสอบ
 
@@ -785,7 +783,7 @@ Qwen3.6-35B-A3B ([detection](docs/detect.md))
 
 | แผนงาน | รายละเอียด |
 |---|---|
-| **ยืนยัน `stack` + `--closing-line` + `--relation-put`** | กำลังรันบน PC layer: โจทย์ `div_big` ใหม่จากครึ่งสุดท้ายและชุดผสมชุดใหม่ เทียบกับ `stack` อ่านครั้งเดียว ตัวเลือกนี้จะเป็น best config ก็ต่อเมื่อผ่านบนครึ่งสุดท้ายของ `div_big` และไม่ถูกหยุดบนชุดใหม่ |
+| **ยืนยัน `stack` + `--closing-line` + `--relation-put`** | เสร็จ 2026-12-01: ไม่ผ่านบนครึ่งสุดท้ายของ `div_big` (reader +5 / -5) ไม่ถูกหยุดบน fresh-1201 (100 / 100 ทั้งคู่) best config ยังเป็น `stack` |
 | **เทียบตัวต่อตัวกับวิธีจากงานอื่น** | วิธีที่ไม่ต้อง train ซึ่งตีพิมพ์แล้ว รันเป็น arm เทียบที่ติดป้ายไว้ข้าง `stack` กับ control บนข้อ seed และการ์ดเดียวกัน: การหยุดคิดก่อนตามความมั่นใจของโมเดลเอง การกดคำที่ชวนตรวจซ้ำ (เป็นแค่ arm เทียบ) และ loop แบบ Python ที่โมเดลเรียก tool โดยเขียนกฎของแต่ละวิธีจาก paper ก่อน |
 | **จังหวะที่โมเดลลังเลหรือเดา** | วัดว่า MIP ตรวจจับจังหวะที่โมเดลกำลังจะลังเลหรือเดาเพราะขาดข้อเท็จจริง ได้แม่นแค่ไหนจากสายโทเค็นและความน่าจะเป็นของโทเค็นอย่างเดียว เริ่มจากคณิตศาสตร์ที่การตรวจแบบแม่นยำติดป้ายจังหวะนั้นได้ เกณฑ์ทุกตัวมาจากงานวิจัยนั้นพร้อมที่มา และยังไม่ใส่อะไรในจังหวะนั้นจนกว่าจะวัดการตรวจจับเสร็จ |
 | **โมเดลและ build อื่น** | หลังจาก 4B นิ่งแล้ว (AGENTS.md ลำดับของโมเดล): **Qwen3.6-35B-A3B** (ใช้ router ของ MoE จริง) **Qwen3.8-Flash-Next** โมเดลตระกูลอื่น และ Qwen ที่ใหญ่ขึ้นหรือไม่ quantize ส่วน best config บน bf16 (**4B bf16 · vLLM · A100**) ยังไม่ได้รัน |

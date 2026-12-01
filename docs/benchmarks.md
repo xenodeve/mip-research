@@ -185,6 +185,8 @@ stop finish in both arms.[^fffork]
 
 Stopped by the stop rule on the arm half: `bx-vcc` (+3 / -10 on `mul_div_longer`) and `bx-wp-check` (+2 / -5).
 
+**The confirmation of `stack` + `--closing-line` + `--relation-put` (2026-12-01, read once as fixed before any row was drawn):** 84 new final-half `div_big` questions x 2 seeds against `stack` on the RTX 5060 Ti: rule +6 / -6 (p 0.61), reader +5 / -5 (p 0.62), 149 / 168 and 160 / 168 for both arms; does not pass. Two questions (207, 6903) win in one seed and lose in the other. Tokens 1,632,172 against 1,727,406 (x0.945, 95 % 0.78-1.17): the answers past 50,000 tokens (`stack` 8, the candidate 3) carry the difference; both-right pairs differ by a median of 19. fresh-1201 (50 unseen questions, 10 MATH-500 L1-2 and 40 DeepMind, x 2; 36 questions on the RTX 4070 SUPER, 14 on the RTX 5060 Ti, pairs within a card): 100 / 100 for both, no pair apart, tokens x0.966 (0.84-1.12). Not stopped. **`stack` stays the best config.** The W5 leads did not hold on new questions: read with the parting point (~100 tokens) and the shared `stack` draw (footnotes), they were the config in aggregate on those rows. Reader 0 HTTP errors and gate 3 PASS on every arm; record `results/bed4/confirm-1201/confirm-read.json`.
+
 [^w5rp]: The three arms share one `stack` draw: 4 reader wins and 1 loss are the same pair in all three. Without those keys the reader
 gives `st-closing-line` +10 / -2, `st-relation-put` +10 / -4 (p 0.09), `st-suppress-wrong` +8 / -5. `st-relation-put`'s rule result
 rests on one pair (+12 / -5 is p 0.07). Arm against arm, `st-closing-line` against `st-relation-put` is +11 / -9 by the reader. This

@@ -1,0 +1,388 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (div_big: RTX 5060 Ti; fresh-1201: RTX 5060 Ti + RTX 4070 SUPER, pairs within a card)",
+ "candidate": "stack + --closing-line + --relation-put (arm `final`, FINAL_FLAGS confirm/candidate-flags.json)",
+ "reference": "stack",
+ "commit": "bc8992d (tools, scripts, third_party identical at every start)",
+ "reading_fixed": "master plan, 2026-12-01 11:30, before any row was drawn: passes on the div_big final half and not stopped on fresh-1201, else stack stays; one look",
+ "verdict": "does not pass on the div_big final half; not stopped on fresh-1201; the best config stays `stack`",
+ "divbig": {
+  "rows": "84 new final-half div_big q (seed bed4-confirm-1201) x 2 seeds = 168 pairs",
+  "read": {
+   "stack": {
+    "pairs": 168,
+    "rule": {
+     "arm_only": 0,
+     "ref_only": 0,
+     "p": 1.0
+    },
+    "corrected": {
+     "arm_only": 0,
+     "ref_only": 0,
+     "p": 1.0
+    },
+    "passes": false,
+    "right_rule": 149,
+    "right_corrected": 160,
+    "classes": {
+     "guided_by_software": 148,
+     "model_own": 20
+    },
+    "finishes": {
+     "stop": 168
+    }
+   },
+   "final": {
+    "pairs": 168,
+    "rule": {
+     "arm_only": 6,
+     "ref_only": 6,
+     "p": 0.6128
+    },
+    "corrected": {
+     "arm_only": 5,
+     "ref_only": 5,
+     "p": 0.623
+    },
+    "passes": false,
+    "right_rule": 149,
+    "right_corrected": 160,
+    "classes": {
+     "guided_by_software": 149,
+     "model_own": 19
+    },
+    "finishes": {
+     "stop": 168
+    }
+   }
+  },
+  "tokens": {
+   "final": {
+    "pairs": 168,
+    "arm_tokens": 1632172,
+    "ref_tokens": 1727406,
+    "ratio": 0.945,
+    "ratio_ci95": [
+     0.776,
+     1.166
+    ],
+    "arm_thinking": 1405730,
+    "ref_thinking": 1411242,
+    "arm_median": 7517.5,
+    "ref_median": 5868.5,
+    "pair_diff_median": 0.0,
+    "pairs_arm_more": 83,
+    "pairs_arm_less": 81,
+    "sign_p_two_sided": 0.9378,
+    "top5_pairs": [
+     {
+      "key": "cmp-confirm-divbig-5060:dm_div_big-1771#0",
+      "arm": 23166,
+      "ref": 88500,
+      "arm_right": true,
+      "ref_right": true
+     },
+     {
+      "key": "cmp-confirm-divbig-5060:dm_div_big-8286#0",
+      "arm": 68963,
+      "ref": 14011,
+      "arm_right": true,
+      "ref_right": true
+     },
+     {
+      "key": "cmp-confirm-divbig-5060:dm_div_big-9389#0",
+      "arm": 13971,
+      "ref": 67893,
+      "arm_right": true,
+      "ref_right": true
+     },
+     {
+      "key": "cmp-confirm-divbig-5060:dm_div_big-2782#1",
+      "arm": 16578,
+      "ref": 69108,
+      "arm_right": true,
+      "ref_right": true
+     },
+     {
+      "key": "cmp-confirm-divbig-5060:dm_div_big-3838#0",
+      "arm": 52633,
+      "ref": 6353,
+      "arm_right": true,
+      "ref_right": true
+     }
+    ],
+    "top5_share_of_diff": 0.741,
+    "diff_without_top5": -24680,
+    "long_answers": {
+     "arm": 3,
+     "ref": 8
+    },
+    "loop_closes": {
+     "arm": 86,
+     "ref": 90
+    },
+    "by_outcome": {
+     "both_right": {
+      "n": 155,
+      "diff_sum": 15479,
+      "diff_median": 19,
+      "arm_sum": 1450389,
+      "ref_sum": 1434910
+     },
+     "both_wrong": {
+      "n": 3,
+      "diff_sum": -28681,
+      "diff_median": -9477,
+      "arm_sum": 36123,
+      "ref_sum": 64804
+     },
+     "arm_only_right": {
+      "n": 5,
+      "diff_sum": -43640,
+      "diff_median": -4046,
+      "arm_sum": 74744,
+      "ref_sum": 118384
+     },
+     "ref_only_right": {
+      "n": 5,
+      "diff_sum": -38392,
+      "diff_median": -1344,
+      "arm_sum": 70916,
+      "ref_sum": 109308
+     }
+    }
+   }
+  },
+  "discordant_rule": {
+   "wins": [
+    "dm_div_big-207#0",
+    "dm_div_big-6903#0",
+    "dm_div_big-8024#0",
+    "dm_div_big-8818#0",
+    "dm_div_big-9189#1",
+    "dm_div_big-9878#1"
+   ],
+   "losses": [
+    "dm_div_big-1061#1",
+    "dm_div_big-207#1",
+    "dm_div_big-277#1",
+    "dm_div_big-5216#0",
+    "dm_div_big-6903#1",
+    "dm_div_big-8739#0"
+   ]
+  },
+  "discordant_reader": {
+   "wins": [
+    "dm_div_big-207#0",
+    "dm_div_big-6903#0",
+    "dm_div_big-8818#0",
+    "dm_div_big-9189#1",
+    "dm_div_big-9878#1"
+   ],
+   "losses": [
+    "dm_div_big-207#1",
+    "dm_div_big-3838#1",
+    "dm_div_big-6903#1",
+    "dm_div_big-8024#1",
+    "dm_div_big-8739#0"
+   ]
+  },
+  "note": "207 and 6903 win in one seed and lose in the other: path noise; reader 0 HTTP errors; gate 3 PASS both arms; every finish a stop"
+ },
+ "fresh1201": {
+  "rows": "50 q (10 MATH-500 L1-2, 40 DeepMind) x 2 seeds = 100 pairs; 36 q on the RTX 4070 SUPER, 14 on the RTX 5060 Ti (results/bed4/confirm-1201/fresh-split.json)",
+  "read": {
+   "stack": {
+    "pairs": 100,
+    "rule": {
+     "arm_only": 0,
+     "ref_only": 0,
+     "p": 1.0
+    },
+    "corrected": {
+     "arm_only": 0,
+     "ref_only": 0,
+     "p": 1.0
+    },
+    "passes": false,
+    "right_rule": 100,
+    "right_corrected": 100,
+    "classes": {
+     "guided_by_software": 83,
+     "model_own": 17
+    },
+    "finishes": {
+     "stop": 100
+    }
+   },
+   "final": {
+    "pairs": 100,
+    "rule": {
+     "arm_only": 0,
+     "ref_only": 0,
+     "p": 1.0
+    },
+    "corrected": {
+     "arm_only": 0,
+     "ref_only": 0,
+     "p": 1.0
+    },
+    "passes": false,
+    "right_rule": 100,
+    "right_corrected": 100,
+    "classes": {
+     "model_own": 16,
+     "guided_by_software": 84
+    },
+    "finishes": {
+     "stop": 100
+    }
+   }
+  },
+  "tokens": {
+   "final": {
+    "pairs": 100,
+    "arm_tokens": 464859,
+    "ref_tokens": 481151,
+    "ratio": 0.966,
+    "ratio_ci95": [
+     0.837,
+     1.123
+    ],
+    "arm_thinking": 405295,
+    "ref_thinking": 432677,
+    "arm_median": 2458.0,
+    "ref_median": 2177.0,
+    "pair_diff_median": 0.0,
+    "pairs_arm_more": 49,
+    "pairs_arm_less": 49,
+    "sign_p_two_sided": 1.0,
+    "top5_pairs": [
+     {
+      "key": "cmp-confirm-fresh-4070:dm_mul_div_longer-6896#0",
+      "arm": 12758,
+      "ref": 827,
+      "arm_right": true,
+      "ref_right": true
+     },
+     {
+      "key": "cmp-confirm-fresh-4070:stdmath-21e3aa0c#1",
+      "arm": 1906,
+      "ref": 12659,
+      "arm_right": true,
+      "ref_right": true
+     },
+     {
+      "key": "cmp-confirm-fresh-4070:dm_linear_1d-602#0",
+      "arm": 4541,
+      "ref": 14452,
+      "arm_right": true,
+      "ref_right": true
+     },
+     {
+      "key": "cmp-confirm-fresh-5060:dm_mul_div_multiple-7131#0",
+      "arm": 557,
+      "ref": 9810,
+      "arm_right": true,
+      "ref_right": true
+     },
+     {
+      "key": "cmp-confirm-fresh-4070:dm_add_sub_longer-1836#1",
+      "arm": 9672,
+      "ref": 562,
+      "arm_right": true,
+      "ref_right": true
+     }
+    ],
+    "top5_share_of_diff": 0.545,
+    "diff_without_top5": -7416,
+    "long_answers": {
+     "arm": 0,
+     "ref": 0
+    },
+    "loop_closes": {
+     "arm": 17,
+     "ref": 18
+    },
+    "by_outcome": {
+     "both_right": {
+      "n": 100,
+      "diff_sum": -16292,
+      "diff_median": 0.0,
+      "arm_sum": 464859,
+      "ref_sum": 481151
+     },
+     "both_wrong": {
+      "n": 0,
+      "diff_sum": 0,
+      "diff_median": 0,
+      "arm_sum": 0,
+      "ref_sum": 0
+     },
+     "arm_only_right": {
+      "n": 0,
+      "diff_sum": 0,
+      "diff_median": 0,
+      "arm_sum": 0,
+      "ref_sum": 0
+     },
+     "ref_only_right": {
+      "n": 0,
+      "diff_sum": 0,
+      "diff_median": 0,
+      "arm_sum": 0,
+      "ref_sum": 0
+     }
+    }
+   }
+  },
+  "note": "both arms 100/100 by the rule and the reader, 0 discordant; gate 3: no FAIL; 8 + 1 + 1 values flagged by gate3_values.py, every one read by hand and right (backlog: its misreads)"
+ },
+ "pooled": {
+  "stack": {
+   "pairs": 268,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 249,
+   "right_corrected": 260,
+   "classes": {
+    "guided_by_software": 231,
+    "model_own": 37
+   },
+   "finishes": {
+    "stop": 268
+   }
+  },
+  "final": {
+   "pairs": 268,
+   "rule": {
+    "arm_only": 6,
+    "ref_only": 6,
+    "p": 0.6128
+   },
+   "corrected": {
+    "arm_only": 5,
+    "ref_only": 5,
+    "p": 0.623
+   },
+   "passes": false,
+   "right_rule": 249,
+   "right_corrected": 260,
+   "classes": {
+    "model_own": 35,
+    "guided_by_software": 233
+   },
+   "finishes": {
+    "stop": 268
+   }
+  }
+ }
+}
