@@ -80,6 +80,19 @@ class CodeOutput(unittest.TestCase):
         self.assertTrue(right(row, answered("So f('x') == 'abc'")))
         self.assertTrue(right(row, answered("```python\nassert f('x') == 'abc'\n```")))
 
+    def test_a_sentence_period_is_not_a_decimal_point(self):
+        row = dict(self.row, answer='5')
+        self.assertTrue(right(row, answered('So f returns 5.')))
+        self.assertTrue(right(row, answered('So f returns `5`.')))
+        self.assertTrue(right(row, answered('Hence f(2) == 5.')))
+        self.assertFalse(right(row, answered('```\n5.\n```')))   # in a fence `5.` is the float 5.0
+        self.assertTrue(right(dict(row, answer='5.0'), answered('```\n5.\n```')))
+
+    def test_a_quoted_function_is_no_answer(self):
+        row = dict(self.row, answer="'ab'")
+        self.assertFalse(right(dict(row, answer='[]'), answered("The output is 'ab'.\n```python\ndef f(x):\n    return []\n```")))
+        self.assertTrue(right(dict(row, answer='[]'), answered('```python\nassert f(1) == []\n```')))
+
     def test_the_last_fence_counts(self):
         row = dict(self.row, answer='2')
         self.assertFalse(right(row, answered('```\n2\n```\nNo, wait:\n```\n3\n```')))
@@ -95,7 +108,7 @@ class CodeOutput(unittest.TestCase):
         self.assertFalse(right(dict(self.row, answer='2'), answered('```\n2')))
 
     def test_value(self):
-        self.assertEqual(s.literal('  [1, 2]. '), [1, 2])
+        self.assertEqual(s.literal('  `[1, 2]` '), [1, 2])
         self.assertIsNone(s.literal('f(1)'))
 
 
@@ -188,7 +201,7 @@ class Rows(unittest.TestCase):
 
     def test_fields(self):
         row = s.suite_row(dict(id='q', suite='kqa', prompt='Who?', aliases=['Ann', 'Bo']))
-        self.assertEqual(row['answer'], ['Ann', 'Bo'])
+        self.assertEqual((row['answer'], row['question']), (['Ann', 'Bo'], 'Who?'))
         self.assertEqual(s.suite_row(dict(id='q', suite='kqa', question='Who?', gold='Ann'))['answer'], ['Ann'])
         self.assertIsNone(s.suite_row(dict(id='p', suite='parse_json', question='JSON'))['answer'])
         call = s.suite_row(dict(id='t', suite='tool_call', question='?', answer=dict(name='f', arguments={})))
@@ -226,6 +239,29 @@ class Rows(unittest.TestCase):
         self.assertEqual(prompt_text(dict(id='k', suite='kqa', question='Who?', answer=['A'])), 'Who?')
 
 
+class Record(unittest.TestCase):
+    """A row of each gold shape (a list, a string literal, a list of calls, none) through tir4b's Rollout to its record, on the fake
+    tokenizer of test_igc_tir4b: nothing in the record path assumes a number."""
+
+    def test_each_gold_shape(self):
+        from tools.igc import tir4b
+        from tools.test_igc_tir4b import IDS, TOK, Kernel, play
+        cases = [(dict(id='k', suite='kqa', prompt='Who?', gold='Ann'), 'Ann.'),
+                 (dict(id='c', suite='code_output', question='f?', answer='[1]'), 'f returns [1]'),
+                 (dict(id='t', suite='tool_call', question='?', answer=dict(name='f', arguments=dict(x='a')),
+                       tools=[dict(type='function', function=dict(name='f'))]),
+                  '<tool_call>\n<function=f>\n<parameter=x>\na\n</parameter>\n</function>\n</tool_call>'),
+                 (dict(id='j', suite='parse_json', question='JSON?'), '{"a": 1}')]
+        for row, reply in cases:
+            row = s.suite_row(row)
+            r = tir4b.Rollout(row, 0, [1, 2, 3], tir4b.Arm(), IDS, TOK, seed=1)
+            play(r, 'thinking\n</think>\n\n' + reply + '<|im_end|>', Kernel([]))
+            rec = r.record(right)
+            self.assertTrue(rec['right'], row['id'])
+            self.assertEqual((rec['suite'], rec['answer']), (row['suite'], row['answer']))
+            json.dumps(rec)   # records.json takes it
+
+
 class Reader(unittest.TestCase):
     def test_prompt_renders_the_gold(self):
         from tools.igc.answer_check import prompt
@@ -235,6 +271,7 @@ class Reader(unittest.TestCase):
         self.assertIn('Reference answer: the call(s) [{"name": "f", "arguments": {"x": 1}}]\n', prompt(call))
         maths = dict(question='Q', gold='17', reply=answered('17'))
         self.assertIn('Reference answer: 17\n', prompt(maths))   # unchanged for the mathematics suites
+        self.assertIn("Reference answer: ['1', '2']\n", prompt(dict(maths, gold=['1', '2'], suite='stdmath')))   # a list gold too
 
     def test_parse_suites_skip_the_reader(self):
         from tools.igc.answer_check import needs_reader, triage

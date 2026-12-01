@@ -45,6 +45,8 @@ def suite_row(row):
     if not isinstance(row.get('question') or row.get('prompt'), str):
         raise ValueError(f'{rid}: no question or prompt')
     row = dict(row)
+    if not row.get('question'):   # tir4b's checks read `question` directly; prompt_text gives the same text either way
+        row['question'] = row['prompt']
     for name in ('gold', 'aliases'):
         if 'answer' not in row and name in row:
             row['answer'] = row.pop(name)
@@ -55,7 +57,7 @@ def suite_row(row):
                 or not any(normalize_answer(a) for a in gold):
             raise ValueError(f'{rid}: kqa needs a list of aliases, one at least not empty once normalised')
     elif suite == 'code_output':
-        if not isinstance(gold, str) or literal(gold, strip_period=False) is None and gold.strip() != 'None':
+        if not isinstance(gold, str) or literal(gold) is None and gold.strip() != 'None':
             raise ValueError(f'{rid}: code_output needs a Python literal as its gold')
     elif suite == 'tool_call':
         gold = [gold] if isinstance(gold, dict) else gold
@@ -183,21 +185,17 @@ def parse_python_right(text):
 
 # --- code_output ---------------------------------------------------------------------------------------------------------------------
 
-def literal(source, strip_period=True):
-    """A Python literal read by `ast.literal_eval` (never eval or exec), or None. One trailing period of a sentence is dropped, and
-    surrounding single backticks. A literal `None` reads as None too; `code_value` keeps the two apart."""
-    source = source.strip().strip('`').strip()
-    tries = [source] + ([source[:-1]] if strip_period and source.endswith('.') else [])
-    for s in tries:
-        try:
-            return ast.literal_eval(s)
-        except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
-            continue
-    return None
+def literal(source):
+    """A Python literal read by `ast.literal_eval` (never eval or exec), or None; surrounding single backticks are dropped. A literal
+    `None` reads as None too; `_value` keeps the two apart."""
+    try:
+        return ast.literal_eval(source.strip().strip('`').strip())
+    except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
+        return None
 
 
 UNREAD = object()
-RHS = re.compile(r'(?:==|\breturns?\b)\s*(.+?)\s*$')
+RHS = re.compile(r'(?:==|\breturns\b)\s*(.+?)\s*$')   # `returns`, the plan's word: `return x` in a quoted function is no answer
 
 
 def code_expression(text):
@@ -213,14 +211,18 @@ def code_expression(text):
         return last.strip()
     for line in reversed((last if last is not None else body).splitlines()):
         m = RHS.search(line)
-        if m and _value(m.group(1)) is not UNREAD:
-            return m.group(1)
+        if m:
+            # a sentence's period is not part of the value: `returns 5.` reads 5, not 5.0 (inside a fence or box `1.` stays a float)
+            source = m.group(1).strip()
+            for s in ([source[:-1]] if source.endswith('.') else []) + [source]:
+                if _value(s) is not UNREAD:
+                    return s.strip().strip('`').strip()
     return None
 
 
 def _value(source):
     value = literal(source)
-    if value is None and source.strip().strip('`').strip().rstrip('.') != 'None':
+    if value is None and source.strip().strip('`').strip() != 'None':
         return UNREAD
     return value
 

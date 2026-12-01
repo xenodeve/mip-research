@@ -33,7 +33,7 @@ def gold_text(gold, suite=None):
     other gold (every mathematics suite) as it always was, `str(gold)`."""
     if suite == 'tool_call':
         return 'the call(s) ' + json.dumps(gold, ensure_ascii=False)
-    if isinstance(gold, list):
+    if suite == 'kqa' and isinstance(gold, list):
         return 'any of: ' + '; '.join(str(g) for g in gold)
     return f'{gold}'
 
