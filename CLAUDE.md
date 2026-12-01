@@ -5,7 +5,7 @@ file goes into the other in the same commit.
 
 The aim (`AGENTS.md`, "The aim"; developer, 2026-12-01, translated from the Thai): "MIP = Model Integrated Protocol, as the name says: anyone can intervene
 in the token stream to fix a problem software can solve, through MIP's protocol; that is the goal: the finished MIP Hub." Its six
-modules (MIP-Math, MIP-Antiloop, MIP-Syntax, MIP-Tools / MCP Adapter, MIP-Search, MIP-Sandbox) are in the master plan's modules table. MIP turns a research bottleneck (waiting for a new ML discovery) into an engineering problem that keeps being built on, the LLM treated as one system in an architecture (developer, 2026-12-01; `AGENTS.md`, "The aim").
+modules (MIP-Math, MIP-Antiloop, MIP-Syntax, MIP-Tools / MCP Adapter, MIP-Search, MIP-Sandbox) are in the master plan's modules table. MIP turns a research bottleneck (waiting for a new ML discovery) into an engineering problem that keeps being built on, the LLM treated as one system in an architecture (developer, 2026-12-01; `AGENTS.md`, "The aim"). Hallucination, caught while the model decodes, is a goal several modules share (Search, Tools / MCP, Math, Sandbox, Syntax; developer, 2026-12-01; `AGENTS.md`, "The aim"); a retrieved fact is evidence, never an exact check.
 
 The rules agents miss most, all in full in `AGENTS.md`:
 
