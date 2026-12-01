@@ -2,7 +2,7 @@
  "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (div_big: RTX 5060 Ti; fresh-1201: RTX 5060 Ti + RTX 4070 SUPER, pairs within a card)",
  "candidate": "stack + --closing-line + --relation-put (arm `final`, FINAL_FLAGS confirm/candidate-flags.json)",
  "reference": "stack",
- "commit": "bc8992d (tools, scripts, third_party identical at every start)",
+ "commit": "div_big at bc8992d, fresh-1201 on the 4070 SUPER at 59a0a31 and on the 5060 Ti at 8b76976; `git diff` over tools, scripts and third_party between them is empty",
  "reading_fixed": "master plan, 2026-12-01 11:30, before any row was drawn: passes on the div_big final half and not stopped on fresh-1201, else stack stays; one look",
  "verdict": "does not pass on the div_big final half; not stopped on fresh-1201; the best config stays `stack`",
  "divbig": {
@@ -186,7 +186,7 @@
     "dm_div_big-8739#0"
    ]
   },
-  "note": "207 and 6903 win in one seed and lose in the other: path noise; reader 0 HTTP errors; gate 3 PASS both arms; every finish a stop"
+  "note": "207 and 6903 win in one seed and lose in the other; reader 0 HTTP errors; gate 3 PASS both arms; every finish a stop; rule vs reader: 11 answers per arm the rule scores wrong and the reader right (6 and 7 questions), each boxing a mixed number, two equal forms, or a decimal cut or ended with \"...\" (the open scoring conventions, T14)"
  },
  "fresh1201": {
   "rows": "50 q (10 MATH-500 L1-2, 40 DeepMind) x 2 seeds = 100 pairs; 36 q on the RTX 4070 SUPER, 14 on the RTX 5060 Ti (results/bed4/confirm-1201/fresh-split.json)",
@@ -335,7 +335,7 @@
     }
    }
   },
-  "note": "both arms 100/100 by the rule and the reader, 0 discordant; gate 3: no FAIL; 8 + 1 + 1 values flagged by gate3_values.py, every one read by hand and right (backlog: its misreads)"
+  "note": "both arms 100/100 by the rule and the reader, 0 discordant; gate 3: see gate3"
  },
  "pooled": {
   "stack": {
@@ -384,5 +384,85 @@
     "stop": 268
    }
   }
- }
+ },
+ "gate3": "div_big: PASS on both arms. fresh-1201: gate3_values.py flags 10 values (4070 SUPER: stack 1, final 8; 5060 Ti: final 1), each recomputed by hand and right: 9 are trigonometric values at degrees (cos 60° = 0.5, sin 60° = cos 30° = √3/2, tan 60° = √3, sin 30° = 0.5, cos 240° = -0.5; the checker does not read the degree sign) and one is 0.5 · √13 · 30√13/13 = 15. No steered value is wrong (backlog: gate3_values.py misreads)",
+ "parting_and_act": {
+  "cmp-confirm-divbig-5060": {
+   "pairs": 168,
+   "fired": 94,
+   "parting_concordant_median": 86.0,
+   "parting_discordant": [
+    30,
+    34,
+    51,
+    87,
+    193,
+    203,
+    298,
+    321,
+    336,
+    344
+   ],
+   "discordant_with_act_at_or_before_parting": [
+    "dm_div_big-9878#1"
+   ],
+   "tokens_by_act": {
+    "fired": {
+     "n": 94,
+     "final": 1494844,
+     "stack": 1562674,
+     "diff": -67830
+    },
+    "not": {
+     "n": 74,
+     "final": 137761,
+     "stack": 165251,
+     "diff": -27490
+    }
+   }
+  },
+  "cmp-confirm-fresh-4070": {
+   "pairs": 72,
+   "fired": 24,
+   "parting_concordant_median": 90.5,
+   "parting_discordant": [],
+   "discordant_with_act_at_or_before_parting": [],
+   "tokens_by_act": {
+    "fired": {
+     "n": 24,
+     "final": 185851,
+     "stack": 175825,
+     "diff": 10026
+    },
+    "not": {
+     "n": 48,
+     "final": 158785,
+     "stack": 178203,
+     "diff": -19418
+    }
+   }
+  },
+  "cmp-confirm-fresh-5060": {
+   "pairs": 28,
+   "fired": 2,
+   "parting_concordant_median": 78.0,
+   "parting_discordant": [],
+   "discordant_with_act_at_or_before_parting": [],
+   "tokens_by_act": {
+    "fired": {
+     "n": 2,
+     "final": 12829,
+     "stack": 26530,
+     "diff": -13701
+    },
+    "not": {
+     "n": 26,
+     "final": 107452,
+     "stack": 100649,
+     "diff": 6803
+    }
+   }
+  }
+ },
+ "parting_and_act_note": "own act = a closing line applied or a relation value steered in the candidate's answer; tokens here are the answers' generated token ids. div_big: the act fired in 94 of 168 answers; of the 10 reader-discordant pairs, the act sits at or before the parting point in 1 (dm_div_big-9878#1, a win); the rest part first (concordant median 86 tokens, discordant 30-344). Token difference: -67,830 where the act fired, -27,490 where it did not"
 }
