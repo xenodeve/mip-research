@@ -3069,13 +3069,15 @@ def post_waiting(send, body, sleep=None, tries=120, wait=30):
     one KV pool, and a full pool frees as other answers end (round 10's short run lost two arms' processes to it on the 4070 SUPER).
     Any other error is raised at once; after `tries` waits (an hour at 30 s) the last one is.
     A 500 `does not match the expected Content-only format` (llama-server's chat parser on a reply that ends inside a UTF-8 character,
-    2026-11-20) is sent again at once, up to 3 times: the server samples that request anew, as a resumed answer would."""
+    2026-11-20) is sent again at once, up to 3 times, with the request's seed moved by one per refusal (the same seed gave the same
+    refused reply 3 times and stopped st-factor-fact's `base` at 14 of 64, 2026-11-30); the caller's body is not changed."""
     import urllib.error
     sleep = sleep or time.sleep
     refused = 0
     for i in range(tries):
         try:
-            return send(body)
+            sent = body if not refused or 'seed' not in body else dict(body, seed=(body['seed'] + refused) % 2**31)
+            return send(sent)
         except urllib.error.HTTPError as e:
             if e.code != 500 or i == tries - 1:
                 raise

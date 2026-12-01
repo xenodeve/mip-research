@@ -820,6 +820,24 @@ class PoolFull(unittest.TestCase):
         self.assertEqual(tir4b.post_waiting(send, {}, sleep=slept.append), {'content': 'ok'})
         self.assertEqual((len(calls), slept), (2, []))
 
+    def test_a_format_refusal_moves_the_seed(self):
+        """The same body and seed gave the same refused reply 3 times (st-factor-fact `base`, 4070 SUPER, 2026-11-30: the arm stopped
+        at 14 of 64), so each resend moves the request's seed by one per refusal; the caller's body is left as it was."""
+        import io
+        import urllib.error
+        calls = []
+
+        def send(body):
+            calls.append(body)
+            if len(calls) < 3:
+                raise urllib.error.HTTPError('u', 500, 'x', {}, io.BytesIO(
+                    b'{"error":{"message":"The model produced output that does not match the expected Content-only format"}}'))
+            return {'content': 'ok'}
+        body = {'seed': 2**31 - 1, 'prompt': [1]}
+        self.assertEqual(tir4b.post_waiting(send, body, sleep=lambda s: None), {'content': 'ok'})
+        self.assertEqual([c['seed'] for c in calls], [2**31 - 1, 0, 1])
+        self.assertEqual(body['seed'], 2**31 - 1)
+
     def test_a_format_refusal_gives_up_after_three(self):
         import io
         import urllib.error
