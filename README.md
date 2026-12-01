@@ -21,6 +21,8 @@ right answers ([Staying out of the way](#staying-out-of-the-way) · [Accuracy au
 
 **MIP is a protocol, as its name says: Model Integrated Protocol.** Through it anyone can intervene in a model's token stream to fix a problem that software can solve: a computation, a loop, a grammar, a tool call, a fact the model lacks, a program to run. The goal is the finished **MIP Hub**: the modules (MIP-Math, MIP-Antiloop, MIP-Syntax, MIP-Tools / MCP Adapter, MIP-Search, MIP-Sandbox) and anyone's own, plugged into any engine through the same token channel ([the modules](docs/plans/2026-11-25-math-master-plan.md#mips-modules-as-the-developer-defined-them-2026-12-01)).
 
+**From a research bottleneck to an engineering problem.** Most research, nearly all of it, depends heavily on how complete its idea is. MIP turns that dependence, the bottleneck, into an engineering problem that can be built on step by step with no new idea at all, because the LLM can be treated at once as one system inside an architecture: a problem that used to wait for a new discovery in ML (the research bottleneck) becomes an engineering task that keeps improving. Each failure software can fix (a computation, a loop, a grammar, a tool call, a missing fact, a program to run) is a module on the same token channel, built, measured and adopted by the same gates.
+
 ## At a glance
 
 | Capability / Benchmark | Key Result | Impact & Guarantee | Section |
@@ -445,6 +447,8 @@ python -m unittest discover -s tools -p "test_*.py" -t .     # some skip without
 ([ไม่กระทบการทำงานอื่น](#ไม่กระทบการทำงานอื่น) · [ตรวจความแม่นยำ](#ตรวจความแม่นยำ) · [ขั้นต่อไป](#ขั้นต่อไป) · [repo](#repo-1))
 
 **MIP คือ protocol ตามชื่อ: Model Integrated Protocol** ใครก็สามารถแทรกแซง token stream ของ model ผ่าน protocol ของ MIP เพื่อแก้ปัญหาที่ software แก้ได้ ไม่ว่าจะเป็นการคำนวณ loop ไวยากรณ์ การเรียก tool ข้อเท็จจริงที่ model ไม่รู้ หรือโปรแกรมที่ต้องรัน เป้าหมายคือ **MIP Hub** ที่เสร็จสมบูรณ์: module ต่าง ๆ (MIP-Math, MIP-Antiloop, MIP-Syntax, MIP-Tools / MCP Adapter, MIP-Search, MIP-Sandbox) รวมถึง module ของใครก็ได้ เสียบเข้า engine ใดก็ได้ผ่าน token channel เดียวกัน ([module ของ MIP](docs/plans/2026-11-25-math-master-plan.md#module-ของ-mip-ตามที่ผู้พัฒนากำหนด-2026-12-01))
+
+**จากคอขวดของงานวิจัย สู่โจทย์ engineering** (ผู้พัฒนา, 2026-12-01): "งานวิจัยส่วนมากหรือแทบทั้งหมดพึ่งพาความสมบูรณ์ของแนวคิดสูงมาก แต่ของเราเปลี่ยนการพึ่งพาที่เป็นคอขวดนั้นกลายเป็นปัญหาด้าน Engineering ที่สามารถพัฒนาต่อยอดได้เรื่อยๆแบบไม่ต้องมีแนวคิดใหม่เลยเพราะเราสามารถมอง LLM เป็นระบบหนึ่งใน Architecture ได้ทันที (เปลี่ยนปัญหาที่เคยต้องรอ "การค้นพบทาง ML ใหม่ (Research Bottleneck)" → ให้กลายเป็น "โจทย์ Engineering ที่พัฒนาต่อยอดได้เรื่อย ๆ")" ทุกจุดที่ software แก้ได้ (การคำนวณ loop ไวยากรณ์ การเรียก tool ข้อเท็จจริงที่ขาด โปรแกรมที่ต้องรัน) จึงเป็น module บน token channel เดียวกัน สร้าง วัด และรับเข้าด้วย gate ชุดเดียวกัน
 
 ### สรุปสั้น ๆ
 

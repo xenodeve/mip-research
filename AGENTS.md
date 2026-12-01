@@ -65,6 +65,7 @@ did not follow where the wrong answers come from. Each rule names the mistake it
 
 - **The finished MIP Hub** (developer, 2026-12-01, translated from the Thai): "MIP = Model Integrated Protocol, as the name says: anyone can intervene in
   the token stream to fix a problem software can solve, through MIP's protocol; that is the goal: the finished MIP Hub."
+- **A research bottleneck turned into an engineering problem** (developer, 2026-12-01, quoted: "งานวิจัยส่วนมากหรือแทบทั้งหมดพึ่งพาความสมบูรณ์ของแนวคิดสูงมาก แต่ของเราเปลี่ยนการพึ่งพาที่เป็นคอขวดนั้นกลายเป็นปัญหาด้าน Engineering ที่สามารถพัฒนาต่อยอดได้เรื่อยๆแบบไม่ต้องมีแนวคิดใหม่เลยเพราะเราสามารถมอง LLM เป็นระบบหนึ่งใน Architecture ได้ทันที (เปลี่ยนปัญหาที่เคยต้องรอ "การค้นพบทาง ML ใหม่ (Research Bottleneck)" → ให้กลายเป็น "โจทย์ Engineering ที่พัฒนาต่อยอดได้เรื่อย ๆ")"). In English: most research depends heavily on how complete its idea is; MIP turns that bottleneck into an engineering problem that keeps being built on with no new idea, since the LLM is treated at once as one system in an architecture.
 - **The end goal: a module any inference engine plugs in** (developer, 2026-11-09). Its modules, as the developer defined them
   (2026-12-01), are MIP-Math (the MathBackend), MIP-Antiloop, MIP-Syntax, MIP-Tools / MCP Adapter, MIP-Search and MIP-Sandbox,
   each with the problem it fixes and its status in the [master plan's modules table](docs/plans/2026-11-25-math-master-plan.md#mips-modules-as-the-developer-defined-them-2026-12-01);
