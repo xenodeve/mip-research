@@ -275,7 +275,7 @@ word (`is`, `equals`, `gives`) that follows an expression; `--suppress-wrong` st
 model. All three are soft: before the value's first character only the tokens that start another number are banned, so the model may
 still write a word there (`is incorrect`), and a number it writes is software's value. Arrows are not read (no equality: a quotient
 digit, a borrow, a consequence). Replay over 144 development answers: 845 soft plans, every value right; what each would have changed
-was read. Live (Colab L4): see the design page.
+was read. Live (Colab L4): see the design page. On the stack (bed 4 W5, 336 pairs, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; [benchmarks](benchmarks.md)): `--relation-put` passes (rule +13 / -5, reader +14 / -5, p 0.032; tokens x1.04 within noise), `--suppress-wrong` is not shown (reader +12 / -6) and spends 22 % more tokens; neither is in the best config yet.
 
 [^channel]: หมายเหตุ: 20 answers on development rows find bugs; they do not measure, and A was right on all 20, so a gain could not show.
     Tokens: 259,505 through the channel against 291,156; on the 12 answers with a fixed-question line 108,060 against 163,068 (median

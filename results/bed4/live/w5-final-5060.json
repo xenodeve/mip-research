@@ -506,5 +506,12 @@
     "fired_tokens_after_first_act_median": 5029.0
    }
   }
+ },
+ "code": "tools/igc, scripts/colab/smoke_l4.py and scripts/pc/pc_compare.sh identical across the four runs' commits (fdc0f67, 5422099, a7ea884, 9c1828f)",
+ "classes_reader": {
+  "stack": "302/309 guided, 12/27 own",
+  "st-closing-line": "wins 9 guided + 5 own",
+  "st-relation-put": "wins 8 guided + 6 own",
+  "st-suppress-wrong": "wins 7 guided + 5 own"
  }
 }
