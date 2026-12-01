@@ -157,18 +157,24 @@ bed 4 section.
 | **Final: fresh-1127 whole**[^fresh1127fault] | 4070 SUPER | 60 q never seen, each pair against its half's control | fresh control 108 / 109 of 120 | **`stack` 118 / 120**; `final` 118 / 119; `bx-best` 116 / 118 | **`stack` +11 / -0 by the reader (p 0.0005), +11 / -1 by the rule (p 0.003)** | **yes** |
 
 **The mechanisms on the stack (W5, `div_big`)**, each against a paired `stack` (no `st-*` arm is a best-config candidate; they are
-measured apart). On the first set (42 arm-half q x 2, 5060 Ti) `stack` is right 76 / 84 by the rule and 80 / 84 by the reader. That
-leaves 4 missed questions, under the 5 a pass needs, so the set was widened by 42 new unseen `div_big` arm-half questions (W5b) and
-once more, as the last extension, by 84 (W5c, running on both cards). Gate 3 passes on every arm: every steered value checked is right.
-On these pairs the same seed does not keep one path across arms: every pair parts at a median of about 100 tokens, before any act of
-the arm's own, so a lead reads the config in aggregate, not a single answer the act changed (arm against arm: 8-10 discordant pairs
-of 168).
+measured apart). 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti): 168 unseen `div_big` arm-half questions x 2 seeds = 336
+pairs in four runs (W5, W5b, W5c in two halves), each arm against its own run's `stack`, read as fixed before W5c's first token.
+`stack` is right 301 / 336 by the rule and 314 by the reader, its 22 answers the reader calls wrong on 18 distinct questions. Gate 3
+passes on every arm of every run (every steered value checked is right), every answer ends in a stop, reader errors 0.
 
-| Arm (W5 + W5b, 84 q x 2) | What it adds | Rule | Reader | p (reader) | Stopped |
-|---|---|---|---|---|---|
-| `st-closing-line` | the question's computed line before a loop close | +8 / -1 | +7 / -2 | 0.09 | no |
-| `st-relation-put` | the value put on a relation line | +10 / -3 | +8 / -3 | 0.11 | no |
-| `st-suppress-wrong` | a known-wrong value's tokens lowered at an `=` | +6 / -2 | +6 / -3 | 0.25 | no |
+| Arm (168 q x 2) | What it adds | Rule | Reader | Distinct q (reader) | Tokens vs `stack` | Result |
+|---|---|---|---|---|---|---|
+| **`st-closing-line`** | the question's computed line before a loop close | **+13 / -2 (p 0.004)** | **+14 / -3 (p 0.006)** | +12 / -3 | x1.05 (95 % 0.91-1.22) | **passes** |
+| **`st-relation-put`** | the value put on a relation line | **+13 / -5 (p 0.048)** | **+14 / -5 (p 0.032)** | +13 / -4 | x1.04 (0.89-1.21) | **passes**[^w5rp] |
+| `st-suppress-wrong` | a known-wrong value's tokens lowered at an `=` | +8 / -6 | +12 / -6 (p 0.12) | +10 / -6 | x1.22 (1.07-1.39) | not shown at n = 168 q; not stopped |
+
+Most of the reader's wins are answers that box the exact fraction or mixed number where `stack` boxed a decimal cut at 9-16 places,
+left open (`...`) or the integer part. The same seed does not keep one path across arms on this server: every pair parts at a median of
+about 90-106 tokens, and in none of the 17-19 discordant pairs per arm did the arm's own act come before that point, so a lead reads the
+config in aggregate, not one answer the act changed.[^w5part] Tokens: `st-closing-line` and `st-relation-put` spend the same as `stack`
+within noise; `st-suppress-wrong` spends 22 % more (183 pairs more, 129 fewer, p 0.003), +226 k of it in the 80 answers where it acted
+and +426 k in answers where it never acted, so the extra is not only its act's (`scripts/pc/bed4_tokens.py`). Record:
+`results/bed4/live/w5-final-5060.json`.
 
 `st-factor-fact` (the factor fact put where the model runs a trial division) acts on 3 of the questions `stack` missed in a replay over
 514 arm-half answers, so it was measured apart by a fork test at the act (4070 SUPER; fork at the act, the stack's flags without the
@@ -178,6 +184,15 @@ without it). The fact landed in 64 of 64 `treat` continuations and in none of `b
 stop finish in both arms.[^fffork]
 
 Stopped by the stop rule on the arm half: `bx-vcc` (+3 / -10 on `mul_div_longer`) and `bx-wp-check` (+2 / -5).
+
+[^w5rp]: The three arms share one `stack` draw: 4 reader wins and 1 loss are the same pair in all three. Without those keys the reader
+gives `st-closing-line` +10 / -2, `st-relation-put` +10 / -4 (p 0.09), `st-suppress-wrong` +8 / -5. `st-relation-put`'s rule result
+rests on one pair (+12 / -5 is p 0.07). Arm against arm, `st-closing-line` against `st-relation-put` is +11 / -9 by the reader. This
+was the third look at these arms (W5, W5 + W5b, then all), each extension fixed before its tokens.
+
+[^w5part]: Counted with each arm's own event (`closing line`; `steered value` with `what` `relation value ...` or `suppress wrong`):
+the act sits at or before the parting point in 0, 1 and 4 of 336 pairs and in none of the discordant ones. The W5 + W5b parting read
+of 2026-11-30 counted by event kind only and could not see the last two arms' acts (ERRATA MR-57).
 
 [^fffork]: `base` stopped twice (an HTTP 500 the harness resent with the same seed; then a full KV pool at 8 answers in flight) and
     was resumed with its finished answers kept (`scripts/pc/fork_resume.py`); the 11 answers in flight at a stop were drawn again.

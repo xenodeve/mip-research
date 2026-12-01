@@ -10,7 +10,7 @@ sys.path.insert(0, 'scripts/pc')
 from ff_fork_bank import reader_right, load_ids  # noqa: E402
 
 B = Path('C:/Users/xenod/mip-work/bed4')
-dirs = [B / 'cmp-w5-5060-divbig', B / 'cmp-w5b-5060-divbig']
+dirs = [B / x for x in sys.argv[1:]] or [B / 'cmp-w5-5060-divbig', B / 'cmp-w5b-5060-divbig']   # run dirs under B as arguments
 arms = ['stack', 'st-closing-line', 'st-relation-put', 'st-suppress-wrong']
 ids, ver, ev = {a: {} for a in arms}, {a: {} for a in arms}, {a: {} for a in arms}
 for d in dirs:
@@ -53,7 +53,7 @@ try:
     tok = AutoTokenizer.from_pretrained('C:/Users/xenod/mip-work/q4b-hf')
 except Exception:
     pass
-for key in (('dm_div_big-764', 0), ('dm_div_big-2306', 0), ('dm_div_big-8230', 1), ('dm_div_big-1510', 0), ('dm_div_big-2797', 0)):
+for key in [] if sys.argv[1:] else (('dm_div_big-764', 0), ('dm_div_big-2306', 0), ('dm_div_big-8230', 1), ('dm_div_big-1510', 0), ('dm_div_big-2797', 0)):
     s = ids['stack'][key]['out_ids']
     pa = {a: part(s, ids[a][key]['out_ids']) for a in arms[1:]}
     aa = {f'{a[3:8]}~{b[3:8]}': part(ids[a][key]['out_ids'], ids[b][key]['out_ids']) for i, a in enumerate(arms[1:]) for b in arms[2 + i:]}
