@@ -37,11 +37,12 @@ The rules agents miss most, all in full in `AGENTS.md`:
    point, never dropped; the stop rule and the pass rule (lead >= 2, p < 0.05, rule and reader) decide; the best config is chosen
    from the arm half and confirmed on the final half and a fresh set. How much each mechanism helps is what is measured; whether the
    merge helps is not reopened.
-1. **Simulation → PC layer → A100.** A mechanism leaves the simulation only when the replay (`tools/igc/sim_replay.py`) shows zero
+1. **Simulation → PC layer → Colab.** A mechanism leaves the simulation only when the replay (`tools/igc/sim_replay.py`) shows zero
    misreads, no act on a right answer (or every one read and understood), every test passing and `vllm_refused` 0. Then the **PC
    layer**: Qwen3.5-4B NVFP4 as W4A8 on the RTX 5060 Ti + RTX 4070 Super, one locked config (sm_89 build,
-   `--no-cache-idle-slots`, a slot for every answer in flight; `-cram 0 --prio 2` proposed, see `AGENTS.md`), both arms on the same card. It tests the concept, confirms before the A100, and records a normal user's environment. **More right answers than control
-   beyond noise (sign test p < 0.05, rule and API reader both): go to the A100; otherwise review the method first.** NVFP4 loops
+   `--no-cache-idle-slots`, a slot for every answer in flight; `-cram 0 --prio 2` proposed, see `AGENTS.md`), both arms on the same card. It tests the concept, confirms before Colab, and records a normal user's environment. **More right answers than control
+   beyond noise (sign test p < 0.05, rule and API reader both): go on to the Colab confirmation; otherwise review the method first.**
+   **The confirmation on Colab waits until the NVFP4 work is finished** (developer, 2026-12-01, translated from the Thai: "hold the confirmation on the A100 for now; we finish NVFP4 completely first, then test for real in one session to save CU (the other MIP modules included); but honestly the A100 is not needed, it is not worth it, as we have proved; the L4 is probably the most worth it in this case? that I don't know"): then one Colab session carries every ready MIP module, on the card chosen by calculation (the L4 measured cheaper: 3.95 against 9.12 CU per million tokens, [session 3 plan](docs/plans/2026-11-26-colab-session3-plan.md) 0b). NVFP4 loops
    more than bf16, so it is the hardest test of the anti-loop software and a normal user's real result; report it per environment,
    A frozen set measures once; once its round is read it becomes development rows and may be studied, and the next
    measurement (PC layer and A100) draws a new frozen set. On the A100: a
@@ -120,7 +121,7 @@ The rules agents miss most, all in full in `AGENTS.md`:
    the question (read, or a restatement proved equivalent, X12), MIP may steer the computed derivation into the thinking as plain
    equations in the model's voice, then a close the trust gate licenses; on the model's own setup the derivation may be steered
    but nothing closes or writes. Full rule in `AGENTS.md`.
-4. **Qwen3.5-4B first,** until the system is settled, then other models.
+4. **Qwen3.5-4B first,** until MIP is finished across its scope (mathematics, then coding through the Sandbox, then other software), then other models (developer, 2026-12-01, translated from the Thai: "we finish MIP across its scope first, then measure on other models").
 4b. **Narrow coverage is still coverage** (2026-11-24): a mechanism that reaches one kind of case is still built, because the
    case occurs in mathematics. Small reach is never the reason to drop it. Build it from the case's statement and report its
    reach per family.

@@ -43,7 +43,7 @@ settle line followed by a wait for the loop to come back on 16 ([settle probes](
 | Engine repeated-program close | The same sandbox program N times closes the thinking | Strata engine (xeno/mip-sandbox, not in main) | no | none read | engine only |
 | Sandbox close after a print (`--igc-sandbox-close`) | Thinking closed once a program printed a result | Strata engine (xeno/mip-sandbox, not in main) | no | This PC, 49 math Qs: 0.508x tokens, 77 vs 73 of 98 right | engine only |
 | Stream cycle detectors (S2) | The early-cycle, repeat and line-back checks read every token inside the channel service instead of a chunk in the driver | channel service (`--stream-detect`, `--stream-act`) | records on every arm, `stack` and control included (`--stream-detect`, no act); acting (`--stream-act`) no | replay parity on 144 stored answers (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer): 0 differences; all 64 `--early-cycle` closes found at the line end just before | built, replayed; acting tested with a fake shim only, no live result |
-| Closing line (`--closing-line`, I6) | At a thinking loop close on a question that is one fixed computation, steers `expr = value` (the fixed-question line) as the thinking's last line, then closes; the model writes the answer | tir4b `--channel --loop-close` | no | replay, values computed again independently: 144 stored answers (4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer) 46 lines at 82 closes, 46 right, 0 wrong; frozen10 (4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4) 49 at 49, 49 right, 0 wrong | passes on the stack (bed 4 W5, 336 pairs, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer: reader +14 / -3, p 0.006; [benchmarks](benchmarks.md)); not in the best config; the confirmation of `stack` + `--closing-line` + `--relation-put` is running |
+| Closing line (`--closing-line`, I6) | At a thinking loop close on a question that is one fixed computation, steers `expr = value` (the fixed-question line) as the thinking's last line, then closes; the model writes the answer | tir4b `--channel --loop-close` | no | replay, values computed again independently: 144 stored answers (4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer) 46 lines at 82 closes, 46 right, 0 wrong; frozen10 (4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4) 49 at 49, 49 right, 0 wrong | built, measured, not in the best config (`stack`)[^w5] |
 | Conflict rule (S9) | One action when two detectors find a loop at one step; a close never lands inside a steered value | channel service (`stream_detect.Arbiter`) | no | unit tests | built, tested, not run live |
 
 The A100 loop rounds below ran `--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close
@@ -305,7 +305,7 @@ the [detect page](detect.md#readers-built-2026-11-25-not-wired-closed-equation-a
 
 ## Closing line (`--closing-line`, built 2026-11-25)
 
-**Status: passes on the stack** (bed 4 W5, 168 `div_big` arm-half questions x 2 against a paired `stack`, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti): rule +13 / -2, reader +14 / -3, p 0.006, tokens x1.05 within noise; [benchmarks](benchmarks.md)); not in the best config until the candidate with it is confirmed on the final half and a fresh set (master plan). Under `--channel --loop-close`, when a thinking loop is closed and the
+**Status: built, measured, not in the best config, which stays `stack`.**[^w5] Under `--channel --loop-close`, when a thinking loop is closed and the
 question is one fixed computation in symbols with a rational value, the line `expr = value` is steered as the last line of the thinking
 and the close follows it (the path of the question quote at a loop, `Rollout.closing_line_at_loop`). The value is the fixed-question
 line's (`mip_planner.closing_line`, `question_read.read_exact`); there is no line, and the plain close follows, when the evaluator
@@ -320,6 +320,12 @@ only the live fork test shows.
 
 ## Notes
 
+[^w5]: หมายเหตุ: not a result. On the bed 4 arm half (W5: 168 unseen `div_big` questions x 2 = 336 pairs against a paired `stack`;
+    4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti), `--closing-line` and `--relation-put` each led `stack`: reader +14 / -3
+    (p 0.006) and +14 / -5 (p 0.032), rule +13 / -2 and +13 / -5, tokens x1.05 and x1.04 (the same within noise). The two together,
+    as one candidate (`stack` + `--closing-line` + `--relation-put`), were read once on 84 new final-half `div_big` questions x 2 and
+    were not confirmed (rule +6 / -6, reader +5 / -5), and were not stopped on fresh-1201 (100 / 100 both); neither flag is in the
+    best config, which stays `stack` (record `results/bed4/confirm-1201/confirm-read.json`; [benchmarks](benchmarks.md#bed-4-each-mechanism-at-its-point-and-the-best-config-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-112930)).
 [^stage3]: หมายเหตุ: no gain beyond noise, not a result. Forks from round 9's General traces at each mechanism's own point (base and
     treat continue the same prefix, 2 seeds; development rows; 4B NVFP4 W4A8 · llama.cpp · Colab L4, rule score, not yet through the API
     reader): `--answer-rewind 2` 16 answers, base 6 against treat 7, pairs 2 / 1, one-sided p = 0.5; `--loop-trim` (a thinking loop's

@@ -255,8 +255,7 @@ did not follow where the wrong answers come from. Each rule names the mistake it
 - **Never lower the model's ability; add to it** (2026-11-02). A change that loses right answers fails, whatever it saves. More
   tokens are accepted where they buy right answers; a rule that saves tokens by cutting reasoning short is out. One exception (developer,
   2026-11-15): a fixed computation, below.
-- **Order of models** (2026-11-08): Qwen3.5-4B first, until the whole system is settled and no assumption changes, then other
-  models. A small model has the most headroom, so it shows fastest whether the software works. On a large model expect tokens and
+- **Order of models** (2026-11-08, amended 2026-12-01): Qwen3.5-4B first, until MIP is finished across its scope (mathematics, then coding through the Sandbox, then other software), then other models (developer, 2026-12-01, translated from the Thai: "we finish MIP across its scope first, then measure on other models"). A small model has the most headroom, so it shows fastest whether the software works. On a large model expect tokens and
   time, not accuracy (2026-11-01).
 - **Loops are of several kinds; each kind gets its own handling** (developer, 2026-11-10). Never one closer applied to every loop
   in the hope it helps all of them. What the model repeats decides the action: a true equation re-checked, a doubt about how the
@@ -392,15 +391,15 @@ A100 can only be used for a limited time." The A100 runs on Colab compute units,
 
 ## The PC layer: between the simulation and the A100 (developer, 2026-11-08)
 
-The order of a test is **simulation → PC layer → A100**. The PC layer is the developer's own RTX 5060 Ti and RTX 4070 Super running
+The order of a test is **simulation → PC layer → Colab**. The PC layer is the developer's own RTX 5060 Ti and RTX 4070 Super running
 **Qwen3.5-4B NVFP4 (AxionML, ModelOpt) as W4A8** on llama-server. It is the first place the model writes after a mechanism acts, and
 what it is for:
 
 - **Test the project's hypothesis and the concept,** as a reference, not as the measured result. The A100 (bf16 on vLLM) stays the
   result.
-- **A confirmation layer before the A100:** a round goes to the A100 only when the PC layer shows the gain. **If the General arm gets
-  more answers right than control, beyond noise, go to the A100. If it does not, or the difference is at noise level, review the
-  method before any A100 time.** Noise level, until an A/A of the PC layer exists: a one-sided sign test over the (row, sample) pairs
+- **A confirmation layer before Colab:** a round goes to Colab only when the PC layer shows the gain. **If the General arm gets
+  more answers right than control, beyond noise, go on to the Colab confirmation. If it does not, or the difference is at noise
+  level, review the method before any Colab time.** **The confirmation on Colab waits until the NVFP4 work is finished** (developer, 2026-12-01, translated from the Thai: "hold the confirmation on the A100 for now; we finish NVFP4 completely first, then test for real in one session to save CU (the other MIP modules included); but honestly the A100 is not needed, it is not worth it, as we have proved; the L4 is probably the most worth it in this case? that I don't know"): then one Colab session carries every ready MIP module, on the card chosen by calculation (the L4 measured cheaper: 3.95 against 9.12 CU per million tokens, [session 3 plan](docs/plans/2026-11-26-colab-session3-plan.md) 0b). Noise level, until an A/A of the PC layer exists: a one-sided sign test over the (row, sample) pairs
   where only one arm is right, p < 0.05, on the rule score and on the API reader's corrected score both; anything weaker is noise.
 - **A record of the system in a normal user's environment:** consumer cards, Windows, a 4-bit model. Each environment is another
   sample, so a result is read per environment and side by side, never pooled into the A100's numbers.
