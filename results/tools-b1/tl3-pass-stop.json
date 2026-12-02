@@ -1,6 +1,6 @@
 {
  "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, frozen 2afd840, arm control, 120 rows x 2 seeds, LIVE 12, -c 393216",
- "tools_arm_stop": "tir4b stopped 2026-12-02 15:41 at 234/240: KV-pool livelock. The 6 answers in flight held 391,545 of the 393,216-token pool (70,767 + 68,117 + 69,611 + 70,033 + 63,653 + 49,364), none had finished since 13:43 (last done at 1952 s) and the server re-read evicted slots (24 pool-full retries). Snapshot bed4/fp-tl3-tools/inflight-at-stop.jsonl (outside the repo).",
+ "tools_arm_stop": "tir4b stopped by hand 2026-12-02 15:41 at 234/240 (advisor's call), not by a rule. The last answer finished at 1952 s (~13:43); the 6 answers in flight then went on growing by repeated tool-call rounds (llama.log: a slot at 55,435 tokens at 14:38; 49,364-70,767 at the stop) until they filled the 393,216-token pool: the server's first 'Context size has been exceeded' at 122 min 42 s after its start (13:11:04), ~15:13:46; from then none could grow and the server re-read evicted slots (24 pool-full retries, 15:14-15:41). At the stop they held 391,545 tokens (70,767 + 68,117 + 69,611 + 70,033 + 63,653 + 49,364). Snapshot bed4/fp-tl3-tools/inflight-at-stop.jsonl (outside the repo). (Corrects this file's first version, which said nothing grew from 13:43.)",
  "unfinished": [
   [
    "B1-L-151",
@@ -28,6 +28,6 @@
   ]
  ],
  "unfinished_kind": "not finished, KV pool full: its own finish kind, not length and not stuck; counted not right of 240",
- "stop_rule": "both arms: stopped only when no answer finished AND the in-flight token sum did not grow for 2700 s (scratchpad stall_kill.sh; 45 min fixed before any arm was read); the tools arm meets it (nothing finished or grew 13:43-15:41), so its count is the same 234 under the rule",
+ "stop_rule": "from 2026-12-02 ~17:00, every run's watcher (scratchpad stall_kill.sh): stopped only when no answer finished for 2700 s counted from the first 'KV pool is full' line after the last finished answer (the server's own signal; 45 min fixed before any arm was read). The no-tools arm ran to its end (100/100) under the earlier watcher version and was never stopped. The tools arm was stopped by hand ~27 min after its pool filled, before this rule would have fired; the 6 would not have finished under it either (none could grow), so the count of 234 stands.",
  "gold_exposure": "the master agent's tail of fp-tl3-tools/reader.log printed the golds of B1-M-022, B1-M-033, B1-N-062 (synthetic B1 rows)"
 }
