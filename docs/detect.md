@@ -560,6 +560,17 @@ all flags off by default. Source: `tools/igc/stream_detect.py`, `tools/igc/detec
 - **Per-detector counts (D5)**, `detect_report.py`: `report.json` gains `detectors`, every mechanism of the arm `on` or `off: <reason>` with
   read / held / acted / declined-by-reason. No live run has produced one yet.
 
+## MIP-Search: the moment of a guessed name (SE1, read offline 2026-12-02)
+
+Where a factual answer starts a name the model does not hold, the token probabilities at the name's first token show it. Read
+offline on control's stored `tokprob` (top 64 before temperature) of Search's first pass F (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer,
+RTX 5060 Ti), by `scripts/pc/se1_locate.py`, the rule and the analysis committed before any read. PopQA, tune side: AUROC (not right
+against stopped right) p 0.887, margin 0.841, entropy 0.893, out-of-top-64 0.900; the Youden thresholds fixed on tune, read once on
+check: 75-96 of 107 stuck answers marked (45-55 of 61 q), 0-7 of 7 stopped-right answers marked (out-of-top-64 0). The mark comes a
+median of about 640-670 tokens before the first repeated line. It reads the hesitating guess; the confident wrong answer is the backlog's SE10.
+Record [`se1-detect.json`](../results/modules-1201/se1-detect.json); it is the trigger of `--search-steer` (built, not measured);
+the rest of Search's stages: [benchmarks](benchmarks.md#modules-on-the-pc-layer-tools-the-python-mini-sandbox-search-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-12-0203).
+
 ## Catch-point map
 
 The plan (Strata-xeno xeno/mip-sandbox: docs/plans/2026-11-04-mip-catch-points.md) lists every point where MIP can notice a

@@ -239,6 +239,46 @@ Training rows: MATH train levels 3-5, with evaluated ids left out.
 - Measured: none. [^ft]
 - To use: an A100 for training and the held-out arms (AIME 2025 30, HMMT Feb 2025 30, MATH long 22, 2 seeds) as laid out in mip-research#12.
 
+## Python mini-sandbox on the 4B: the program's output (PY1-PY4, 2026-12-02/03)
+
+The first phase of MIP-Sandbox under the [modules master plan](plans/2026-12-02-modules-master-plan.md) (section PY): a question that
+gives a program and asks for its output is one fixed computation, so the box (CPython 3.11.9 in the AppContainer box) computes it.
+`tools/igc/code_check.py`: the program cut from the question alone, a static refusal of anything that reads the clock, randomness,
+the environment, files, the network or stdin, two runs that must agree and read back as a literal; three arms, (a) `--code-check`
+(the model's stated output checked; a verified value closes the thinking, a false one is stepped back), (b) `--code-steer` (the box's
+value steered where the model writes the output), (c) `--code-answer` (answered at once, class written by software, sub-label
+`software_computation`). The close of (a) and the write of (c) pass the trust gate's form `program output` (developer, 2026-12-02).
+
+- **Bed (PY2):** 160 arm-half questions, 40 CRUXEval-O rows with the most executed steps and 120 generated programs (nesting 1-3);
+  every question one fixed computation, so the bed measures software answering.
+- **PY1, the oracle (software only):** the box's value equals the gold on 403 of 403 CRUXEval-O arm-half rows, 0 refused
+  ([`py1-oracle.json`](../results/modules-1201/py1-oracle.json)).
+- **PY3, control (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER):** 226 of 320 right (rule; reader 223, 3 unread),
+  70 stuck in 49 q, 59 q with a miss, 2,672,047 tokens ([`py3-pass.json`](../results/modules-1201/py3-pass.json)).
+- **PY4 replay gate (stored answers, no model):** every value right, 0 off the box record, on PY3's 320 answers and on 60 held-out
+  answers no reader rule was written from ([`py4-replay.json`](../results/modules-1201/py4-replay.json) at `a806b8b`).
+- **PY4 (c) live, the same card, rows and seeds:** **320 of 320 right** (rule and reader) against control's 226, written by
+  software on every answer, 0 wrong values, **320 tokens against 2,672,047**
+  ([`py4c-pass.json`](../results/modules-1201/py4c-pass.json); totals, the two on different tir4b commits).
+- Not measured yet: (a) and (b) live (a fork test at the act, then a paired run after a new stamp); PY5-PY9.
+- Full table: [benchmarks](benchmarks.md#modules-on-the-pc-layer-tools-the-python-mini-sandbox-search-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-12-0203).
+
+## MIP-Tools on the 4B: control's first pass with tools (TL3, 2026-12-02)
+
+The tools side under the same plan (section TL): `tools/igc/tool_dispatch.py` answers a row's `lookup` and `calc` calls (the call's
+grammar read from the chat template; `calc` exact in fractions), plain replies. Control's first pass on 120 generated B1 questions x
+2 seeds (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; [`tl3-pass.json`](../results/tools-b1/tl3-pass.json)):
+
+- With tools: **232 of 240 right** (rule = reader); the 8 not right are 6 answers that never finished (repeated call rounds after
+  `</think>` until the KV pool was full), 1 stuck and 1 wrong.
+- C and N with and without tools, paired (100 pairs, 50 q): tools alone right 11 (10 q), no tools alone 1 (1 q), p = 0.0032 (rule
+  and reader); median tokens where both stopped C 456 against 3,785, N 390 against 660.
+- Answer class of the finished tools answers: guided by software (tool) 192, the model's own 42.
+- Every call (449) came after `</think>`, none in the thinking; 1 schema-invalid call, 0 grammar failures.
+- Built, not measured: TL4 (open the call), TL5 (the result trusted), TL6 (the call's fixed parts). `tool_calls.repeat` counts
+  the repeated identical call (it reaches all 6 unfinished answers); a guard arm on it is the next step.
+- Full table: [benchmarks](benchmarks.md#modules-on-the-pc-layer-tools-the-python-mini-sandbox-search-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-12-0203).
+
 ## Offline checkers
 
 - [`tools/igc/sandbox_oracle.py`](../tools/igc/sandbox_oracle.py): runs a program under CPython and under the interpreter binary and requires the same stdout and the same exception class; verdicts match / expected / refused / limit / MISMATCH / CRASH / HANG. Behind the 577-program, 0-mismatch figure.

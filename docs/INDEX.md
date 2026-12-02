@@ -110,6 +110,17 @@ Only solid rows; each links to the page that holds its setup, and the [master ta
 | Replay of stored A100 traces | 4B bf16 · vLLM · A100 | V7 / cover cap gates | **0 of 915** / **0 of 1,078** right answers touched | [anti-loop](antiloop.md) |
 | HumanEval held-out half | C1 interpreter vs CPython 3.11.9 | sandbox | **78 of 82** match, **0 mismatch** | [sandbox](sandbox.md#c1-bounded-python-interpreter) |
 
+### Modules (2026-12-02/03)
+
+MIP-Tools, the Python mini-sandbox and MIP-Search on **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, arm-half rows only, T 0.6, 2
+seeds, full context; the full tables and every record: [benchmarks](benchmarks.md#modules-on-the-pc-layer-tools-the-python-mini-sandbox-search-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-12-0203).
+
+| Set | Card | Arm | Result | Page |
+|---|---|---|---|---|
+| PY2 bed: 160 program-output questions (40 CRUXEval-O, 120 generated), each one fixed computation | RTX 4070 SUPER | PY4 (c) `--code-answer`: the box runs the question's program, the answer written by software | **320 vs 226** of 320 right (rule; reader 320 vs 223); 59 q gained, 0 lost; **320 vs 2,672,047** tokens (totals; the bed measures software answering) | [sandbox](sandbox.md#python-mini-sandbox-on-the-4b-the-programs-output-py1-py4-2026-12-0203) |
+| Tools B1: 120 generated questions (lookup, multi-step, calculation, no tool needed) | RTX 5060 Ti | control with the row's tools (TL3) | **232 of 240** right (rule = reader); on C + N against no tools: tools alone right 11 (10 q), no tools alone 1, p 0.0032; median tokens 456 vs 3,785 (C), 390 vs 660 (N) | [sandbox](sandbox.md#mip-tools-on-the-4b-controls-first-pass-with-tools-tl3-2026-12-02) |
+| Search: 300 PopQA + SimpleQA questions | RTX 5060 Ti | control's first pass F; SE1 (offline); DK1 (software only) | F 00-07: 412 of 480 answers stuck, PopQA 36 right by the reader (24 q), SimpleQA 0; SE1 marks 75-96 of 107 stuck check answers at the guessed name; DK1 ceiling at the live arm's k 1 / 5: PopQA 24 / 52 of 200 (an upper bound); no Search act measured live yet | [benchmarks](benchmarks.md#modules-on-the-pc-layer-tools-the-python-mini-sandbox-search-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-12-0203), [detect](detect.md#mip-search-the-moment-of-a-guessed-name-se1-read-offline-2026-12-02) |
+
 ## Built, measured, not in the best config
 
 The mechanisms most worth carrying over, with what each needs. Every one has its section on its page.
@@ -242,6 +253,10 @@ MIP รันอยู่สองที่ ใช้กฎชุดเดีย
   - GSM-Hard token 571 เทียบ 731
   - บังคับเปิด block แล้วปิดหลังพิมพ์ผล ใช้ token 0.508 เท่า ถูก 77 เทียบ 73 จาก 98
   - tool route ใช้ token 0.71–0.81 เท่า ถูกเท่ากันภายใน 1 ข้อ
+- **Module อื่น (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, 2026-12-02/03; [benchmarks](benchmarks.md#modules-on-the-pc-layer-tools-the-python-mini-sandbox-search-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-12-0203)):**
+  - Python mini-sandbox PY4 (c) (4070 SUPER): กล่องรันโปรแกรมของโจทย์แล้ว software เขียนคำตอบ ถูก 320 จาก 320 เทียบ control 226 (reader 320 เทียบ 223) ได้เพิ่ม 59 ข้อ เสีย 0 ใช้ token 320 เทียบ 2,672,047 ทุกข้อของ bed นี้เป็นการคำนวณตายตัวข้อเดียว จึงวัดการที่ software ตอบ
+  - Tools TL3 (5060 Ti, control ที่มี tool): ถูก 232 จาก 240 บน C + N เทียบไม่มี tool: มี tool ถูกฝ่ายเดียว 11 (10 ข้อ) ไม่มี tool ถูกฝ่ายเดียว 1, p 0.0032
+  - Search (5060 Ti): first pass ของ control ค้าง 412 จาก 480 คำตอบ PopQA ถูก 36 ตาม reader (24 ข้อ) SimpleQA 0; ยังไม่มีผล live ของกลไก Search
 - **ความแม่นของค่า:**
   - ใส่ค่าผิด 0 จาก 41,176 ครั้งบนชุด H3 และ 0 จาก 39,046 ครั้งบน A100 (4B bf16)
   - MathBackend ไม่ขัดกับ SymPy เลยใน 31,064 เคส

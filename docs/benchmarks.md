@@ -207,6 +207,82 @@ of 2026-11-30 counted by event kind only and could not see the last two arms' ac
     2026-11-30 08:40). Half a was read once under the fault, so its rerun a2 repeats a measurement already seen; half b alone is the one
     never-read measurement (`stack` +4 / -0). The whole-set reading was fixed after half b was read and before a2 was read.
 
+### Modules on the PC layer: Tools, the Python mini-sandbox, Search (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, 2026-12-02/03)
+
+The modules other than MIP-Math and MIP-Antiloop, under their own plan
+([modules master plan](plans/2026-12-02-modules-master-plan.md)) and the testing line of 2026-11-29: a control first pass on a bed
+chosen for the module's point, every question hash-split before reading (only arm-half rows below; no final-half row was read), then
+each arm against its reference. Sampled T 0.6, 2 seeds, full context, the rule and the API reader on every written answer. Counts are
+answers (questions x 2 seeds) with their distinct questions. Ids and counts only in `results/`; no gold or answer text.
+
+**MIP-Tools / MCP Adapter: control's first pass (TL3).** RTX 5060 Ti, tir4b at `2afd840`, control (record only), 120 generated B1
+questions (L lookup 40, M multi-step 30, C calculation 25, N no tool needed 25) with the row's tools (`lookup`, `calc`, answered by
+`tools/igc/tool_dispatch.py`), and the same C and N questions with no tools. Record
+[`results/tools-b1/tl3-pass.json`](../results/tools-b1/tl3-pass.json) (+ [`tl3-pass-stop.json`](../results/tools-b1/tl3-pass-stop.json)).
+
+| Arm | Answers (q) | Right: rule / reader / corrected | Finishes | Tokens (model, finished answers) |
+|---|---|---|---|---|
+| Tools offered, all families | 240 (120) | **232 / 232 / 232** (118 q right on a seed, 114 on both) | stop 233, stuck 1, not finished (KV pool full) 6 in 5 q[^tl3stop] | L 17,609, M 41,506, C 61,963, N 25,827 |
+| by family: L / M / C / N | 80 / 60 / 50 / 50 | 79 / 54 / 50 / 49 | | |
+| No tools, C and N | 100 (50) | 89 / 89 / 89 (C 47, N 42) | stop 89, stuck 11 (10 q) | C 256,916, N 86,421 |
+
+- **Paired on C + N** (100 pairs, 50 q): tools alone right 11 (10 q), no tools alone right 1 (1 q);
+  one-sided sign p = 0.0032, rule and reader both. Every tools-only pair is a no-tools answer that stuck; the one no-tools-only pair
+  (`B1-N-014#0`) is a tools answer that never finished, 279 rounds of one identical `calc` call. Median tokens where both stopped:
+  C 456 against 3,785, N 390 against 660.
+- **Answer class** (finished tools-arm answers, TL5's rule: the final value equals a dispatched `ok` result): guided by software
+  (tool) 192, the model's own 42.
+- **Where the calls are:** 449 calls in 212 answers (115 q), **0 in the thinking, 449 after `</think>`**. F1 (a needed call not
+  made) 0; F2 (a wrong final that differs from an exact result) 0; F3 1 schema-invalid call (1 q), 0 grammar failures; 28 `lookup`
+  misses by a miscopied name in 5 answers (5 q). The six unfinished answers are runs of call rounds after `</think>`: five repeat one
+  identical `calc` call 278-882 times, one retries `lookup` on spellings of one name. That is the reach of the repeat guard (next up).
+- Tool text in the prompt: 389 tokens per row with both tools ([`f4-tokens.json`](../results/tools-b1/f4-tokens.json)).
+
+**The Python mini-sandbox (PY1-PY4).** The bed (PY2, [`py2-bed.json`](../results/modules-1201/py2-bed.json)): 160 arm-half
+questions, 40 CRUXEval-O rows with the most executed steps and 120 generated programs (lists, dicts, strings, integer arithmetic,
+nesting 1-3), each asking for the output of a given program. **Every question of this bed is one fixed computation (the question's
+own program), so the bed measures software answering**: the box runs the program; that is what (c) does.
+
+| Stage | Kind | Build, card | Result | Record |
+|---|---|---|---|---|
+| PY1, the oracle | software only (CPython 3.11.9 in the AppContainer box), no model | none | CRUXEval-O arm half: the box's value equals the gold on **403 of 403** rows (pilot 20 of 20), 0 refused, 0 differ; executed steps median 5, p90 24, max 625 | [`py1-oracle.json`](../results/modules-1201/py1-oracle.json) |
+| PY3, control's first pass | the reference | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER, tir4b `2afd840` | 320 answers (160 q): rule **226**, reader 223 (3 stopped answers got no verdict; the rule's strict check agrees on them), corrected 226; stop 250, stuck 70 (49 q); 59 q with a miss, 35 with no right answer on either seed; CRUXEval 60 of 80, generated 166 of 240 (nesting 1 / 2 / 3: 78 / 63 / 25 of 80 / 76 / 84); 2,672,047 tokens, median 7,020 | [`py3-pass.json`](../results/modules-1201/py3-pass.json) |
+| PY4, replay gate | a check of software's values on stored answers, not a gain | PY3's records replayed on CPU | box value equal to the gold on 200 of 200 rows (PY3's 160 and 40 held-out pilot rows). (a) the check: 211 closes and 24 step backs on PY3, 40 closes and 6 step backs on the 60 held-out answers (40 q); (b) the steer: the same step backs plus 17 + 4 past the act; every value right, 0 off the box record, 0 misreads in the acts read; (c) the answer: 200 of 200 allowed by the trust gate, 200 written right by the rule. The reader rules were written from PY3's answers, so the held-out 60 answers are the clean check | [`py4-replay.json`](../results/modules-1201/py4-replay.json) at `a806b8b` |
+| **PY4 (c), live** | the system's result on this bed | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER, tir4b `72569f4` (stamp `q3-stamp-72569f4.json`), the same rows and seeds as PY3 | **320 of 320 right** (rule, reader, corrected) against control's 226 (reader 223); every question right on both seeds, so the 59 q with a miss in control are 59 q gained, 0 lost; class: written by software (`software_computation`) 320; 0 wrong values written; box ok 160 of 160, 0 refused, 0 seeds disagreeing; **320 tokens against 2,672,047** (the thinking closed at token 0); 2.0-2.2 min a chunk of 40 q with the server's start | [`py4c-pass.json`](../results/modules-1201/py4c-pass.json) |
+
+PY4 (c) and PY3 ran on different tir4b commits and are compared as totals, not token-paired (the arm writes at token 0). Arms (a)
+and (b), the ones that act inside the model's own reasoning, wait for a fork test at the act and a paired run after a new stamp.
+
+**MIP-Search: control's first pass and the stages before any act.** Rows ([`search-rows.json`](../results/modules-1201/search-rows.json)):
+300 arm-half questions, PopQA 200 and SimpleQA 100, drawn by a hash fixed before reading, each split into tune and check sides. RTX
+5060 Ti, signals `tokprob,cand` k 64 (record only), 12 answers in flight. Pairing: at 12 in flight control does not repeat its own
+tokens on this build ([`pairing-check.json`](../results/modules-1201/pairing-check.json)), so every comparison here is a total.
+
+| Stage | Kind | Result | Record |
+|---|---|---|---|
+| First pass F, chunks 00-07 | control | 480 answers (240 q), tir4b `f196c71` / `77eebac` / `f6b4a6c` / `782431c`. **412 of 480 stuck by the repeat check with no reply** (PopQA 274 of 320, SimpleQA 138 of 160). PopQA (320 answers, 160 q): rule 33 right (22 q), reader 36 (24 q: 12 on both seeds, 12 on one). SimpleQA (160, 80 q): 0 right (21 wrong, 1 declined of the 22 that ended). 2,095,164 tokens | [`pc-runs-1201.json`](../results/modules-1201/pc-runs-1201.json) `first_pass_F` |
+| First pass F, chunks 08-09 (read apart, never pooled) | control | 120 answers (60 q), tir4b `2afd840`: rule 9 (5 q), reader 9 (all PopQA), stuck 99; 470,412 tokens. Questions with no right answer in F: 270 of 300 (f00-07 216, f08-09 54) | records `mip-work/bed4/fp-search-f08`, `-f09` (outside the repository); counts in [`se1-detect-f0809.json`](../results/modules-1201/se1-detect-f0809.json), [`dk1-ceiling.json`](../results/modules-1201/dk1-ceiling.json) |
+| Control's own change, chunk 00 | the noise floor for SE2's totals | F against a repeat (`2afd840`), 60 answers each: right rule 8 / 10, reader 10 / 11; stuck 44 / 45 | [`se2-noise-f00.json`](../results/modules-1201/se2-noise-f00.json) |
+| SE1, the moment of a guessed name | detection read offline on F's stored token probabilities (rule committed before any read) | PopQA, at the first name's first token: tune AUROC (not right against stopped right) p 0.887, margin 0.841, entropy 0.893, out-of-top-64 0.900; at the Youden thresholds fixed on tune and read once on check, stuck answers marked 92 / 96 / 86 / 75 of 107 (45-55 of 61 q), stopped-right answers marked 2 / 7 / 1 / 0 of 7; the mark comes a median of about 640-670 tokens before the first repeated line | [`se1-detect.json`](../results/modules-1201/se1-detect.json); f08-09 with the thresholds frozen: [`se1-detect-f0809.json`](../results/modules-1201/se1-detect-f0809.json) |
+| DK1, the retrieval ceiling | software only (BM25 over 251,515,053 sentences of English Wikipedia 20231101), no model | **upper bound**: a hit is a gold alias as a whole-token run in a sentence, not that it answers the question. The live arm's retriever (`bm25_question_names_subject`) hit@1 / @5: PopQA 24 / 52 of 200, SimpleQA 8 / 12 of 100; on the 270 q with no right answer in F: PopQA 13 / 32 of 170, SimpleQA 8 / 12 of 100. Key from the question's text (`question_key_bm25`), PopQA @20 / @100: 92 / 131 of 200, near the oracle subject's 97 / 136 | [`dk1-ceiling.json`](../results/modules-1201/dk1-ceiling.json) |
+| SE3, oracle facts for the fork bank | software only | a sentence naming the subject and holding a gold alias found for 68 of 84 tune questions (PopQA 53 of 63, SimpleQA 15 of 21); the bank: 122 forks in 84 q | [`se3-oracle-facts.json`](../results/modules-1201/se3-oracle-facts.json), [`se3-fork-bank.json`](../results/modules-1201/se3-fork-bank.json) |
+
+No Search act has a live result yet: the anti-loop first pass (SE2) is running[^se2run], and the fork test of the steered fact (SE3)
+comes after it.
+
+[^tl3stop]: The six answers in flight after the last finished one went on growing by repeated tool-call rounds until they filled
+    the 393,216-token pool; the run was stopped by hand at 234 of 240 (2026-12-02), and none of the six could have finished under
+    the stall rule fixed afterwards. They count as not right ([`tl3-pass-stop.json`](../results/tools-b1/tl3-pass-stop.json)).
+[^se2run]: หมายเหตุ: in progress, not a result. SE2 (`ARM=antiloop`: the anti-loop closers, no value put; tir4b `72569f4`, RTX 5060
+    Ti), chunks 00-01 read, chunks 02-03 still running; totals against control on other commits, not pairs. Chunk 00 (60 answers, 30 q): right
+    12 by the rule and 12 by the reader (6 q), stuck 0; control 8 / 10 (F) and 10 / 11 (repeat) by rule / reader, stuck 44 and 45;
+    tokens 251,491 against 203,448 and 208,888. Chunk 01: right 7 by the rule and 7 by the reader (5 q by the rule; the two differ on
+    the two answers of one question), stuck 0; control 3 / 3 and 5 / 5, stuck 51 and 41; tokens 228,972 against 230,042 and 213,592.
+    Every arm answer is the model's own (no value put). Records `mip-work/bed4/fp-search-s2al-f00`, `-f01` (outside the repository).
+    Before it, a labelled smoke of the full `stack` on chunk 00 put one wrong value on a Search answer (the `=` reader read a word
+    and a label as arithmetic; [#30](https://github.com/xenodeve/mip-research/issues/30)), which is why SE2 runs the anti-loop
+    alone.
+
 ### Flash-Next IQ2_XS · Strata-xeno · this PC: Qwen3.8-Flash-Next (Gyro-M), Strata engine, this PC (D2x: RTX 5060 Ti + RTX 4070 SUPER + CPU pool), thinking on
 
 The decoding of each run is as its source states; the 49-question rotation's source does not state it.
