@@ -1,0 +1,10 @@
+{
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 4070 SUPER), frozen 2afd840, control (record only), np 7, ctx 262144",
+ "rows": "PY2 bed, first 40 in sha256('py3-first:'+id) order (29 generated, 11 CRUXEval by steps) x 2 seeds",
+ "answers": 80, "rule_right": 53, "reader_right": 50, "rule_reader_agree": 77,
+ "finish": {"stop": 57, "stuck": 23}, "tokens": 687386,
+ "by_question": {"questions": 40, "no_right_on_either_seed": 10, "with_a_miss": 17, "with_stuck_P6": 16, "with_stop_wrong_P1": 4,
+   "with_a_miss_by_part": {"generated": 12, "cruxeval": 5}},
+ "reading": "the bed's room is mostly loops (P6, 16 questions; the anti-loop's and PY9's reach) against 4 questions of a stated wrong output (PY4's reach)",
+ "date": "2026-12-02"
+}
