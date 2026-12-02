@@ -26,7 +26,7 @@ class FirstPassLauncher(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         repo = self.tmp / 'repo'
-        for rel in ('scripts/pc/pc_firstpass.sh', 'scripts/colab/smoke_l4.py'):
+        for rel in ('scripts/pc/pc_firstpass.sh', 'scripts/colab/smoke_l4.py', 'scripts/pc/engine_lock.py'):
             (repo / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / rel, repo / rel)
         _git(repo, 'init', '-q')
@@ -37,19 +37,37 @@ class FirstPassLauncher(unittest.TestCase):
         srv = self.tmp / 'fake-server.sh'
         srv.write_text(f'#!/bin/sh\nenv | grep "^MIP_CHANNEL" > "{self.envfile.as_posix()}"\nexit 0\n', encoding='utf-8')
         self.srv = srv
+        gguf = self.work / 'gguf' / 'qwen35-4b-nvfp4-axion.gguf'   # engine_lock's RAM need is the GGUF's size (Q4)
+        gguf.parent.mkdir(parents=True, exist_ok=True)
+        gguf.write_bytes(b'x')
+        self.lock = self.tmp / 'engine.lock'
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def launch(self, **extra):
         env = {k: v for k, v in os.environ.items() if not k.startswith('MIP_CHANNEL') and k not in ('NOEXACT', 'SAMPLES')}
-        env.update(REPO=self.repo.as_posix(), W=self.work.as_posix(), SRV=self.srv.as_posix(), TRIES='1', GPU='1', **extra)
+        env.update(REPO=self.repo.as_posix(), W=self.work.as_posix(), MIP_ENGINE_LOCK=self.lock.as_posix(), SRV=self.srv.as_posix(), TRIES='1', GPU='1', **extra)
         r = subprocess.run([SH, 'scripts/pc/pc_firstpass.sh', 'rows.jsonl', 't'], cwd=self.repo, env=env, capture_output=True,
                            text=True, timeout=120)
         self.assertIn('server did not start', r.stdout + r.stderr)   # the fake server exits at once: the launcher stops there
         setup = (self.work / 'bed4' / 'fp-t' / 'setup').read_text(encoding='utf-8')
         served = self.envfile.read_text(encoding='utf-8') if self.envfile.exists() else ''
         return setup, served
+
+    def test_lock_released_when_the_launcher_ends(self):
+        self.launch()
+        self.assertFalse(self.lock.exists())
+
+    def test_arm_stack_takes_the_stack(self):
+        setup, _ = self.launch(ARM='stack')
+        self.assertIn('arm stack:', setup)
+        self.assertIn('--loop-close', setup)
+
+    def test_arm_default_is_control(self):
+        setup, _ = self.launch()
+        self.assertIn('arm control:', setup)
+        self.assertNotIn('--loop-close', setup)
 
     def test_signals_unset_nothing_passed(self):
         setup, served = self.launch()
