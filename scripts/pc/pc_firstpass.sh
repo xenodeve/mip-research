@@ -23,10 +23,11 @@ GPU=${GPU:-1}; PORT=${PORT:-$((8093 + 10 * (1 - GPU)))}; MIP_PORT=${MIP_PORT:-$(
 LIVE=${LIVE:-12}; NP=$((LIVE + 1)); CTX=${CTX:-393216}; SAMPLES=${SAMPLES:-2}
 CARD=$([ "$GPU" = 1 ] && echo 'RTX 5060 Ti' || echo 'RTX 4070 SUPER')
 export PATH="/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin/x64:/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin:$PATH"
-# ARM: control (default, the record-only set, as before) or stack (smoke_l4.STACK, the math best config's flags; Search plan SE2:
+# ARM: control (default, the record-only set, as before), stack (smoke_l4.STACK, the math best config's flags) or antiloop
+# (smoke_l4.ANTILOOP: the loop acts alone on the record-only set, no flag that puts a computed value; modules plan SE2, 2026-12-02:
 # the room Search has once the anti-loop acts). The arm's records go to $OUT/$ARM, its log to $OUT/$ARM.log.
 ARM=${ARM:-control}
-case $ARM in control) SET=PILOT_RECORD_ONLY ;; stack) SET=STACK ;; *) echo "ARM must be control or stack"; exit 1 ;; esac
+case $ARM in control) SET=PILOT_RECORD_ONLY ;; stack) SET=STACK ;; antiloop) SET=ANTILOOP ;; *) echo "ARM must be control, stack or antiloop"; exit 1 ;; esac
 FLAGS=$(python -c "import importlib.util as u; s=u.spec_from_file_location('s','scripts/colab/smoke_l4.py'); m=u.module_from_spec(s); s.loader.exec_module(m); print(m.$SET)")
 [ "${NOEXACT:-0}" = 1 ] && FLAGS=$(echo "$FLAGS" | sed 's/ *--exact-score//')
 SIG=""

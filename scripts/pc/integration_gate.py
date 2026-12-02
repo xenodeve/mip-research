@@ -113,6 +113,14 @@ def _glued(records, run_dir, tok_json):
 # It applies to the sets that hold the flag: `system-route` (the stack plus it) and `all-route`; `all` holds no route (smoke_l4.ALL_APART)
 # and keeps every required passage (reviewed 2026-11-26: the exemption is these two passages, nothing else).
 EXEMPT = {'--system-route': ('answer close', 'stream action')}
+# Sets that must steer no value at all (smoke_l4.ANTILOOP, 2026-12-02: the loop acts alone): `steered value` is not required of them, and
+# a steered value (finished or not) or an `inline value` event fails the set: the arm is defined as putting nothing software computed.
+# `stream action` is not required either: on these stored answers the stack's stream actions are a putting reader's (both by
+# algorithm_track in the stored base run, read 2026-12-02), and the stream's loop detectors only count without --stream-act (measured 2026-12-02: the set's first run passed
+# through a loop close and an answer close, and through no stream action). The closes stay required.
+NO_VALUE_SETS = ('antiloop',)
+NO_VALUE_EXEMPT = ('steered value', 'stream action')
+NO_VALUE_KINDS = ('steered value', 'inline value')
 LOOP_DETECTORS = ('early_cycle', 'repeat_cycle', 'line_back')
 
 
@@ -238,6 +246,19 @@ def _first_diff(a, b):
 
 
 # ---- the runs --------------------------------------------------------------------------------------------------------------------
+def no_value_puts(run_dir):
+    """{kind: count} of the events of NO_VALUE_KINDS in a finished run's records (empty when it put nothing)."""
+    path = Path(run_dir) / 'records.json'
+    if not path.exists():
+        return {}
+    seen = {}
+    for r in json.loads(path.read_text(encoding='utf-8')):
+        for e in r.get('events', ()):
+            if e.get('kind') in NO_VALUE_KINDS:
+                seen[e['kind']] = seen.get(e['kind'], 0) + 1
+    return seen
+
+
 def run_set(name, flags, args, commit, out, run_fn=None, signals=None):
     """One flag set end to end (resumable): its result dict, from OUT/<name>/result.json when it is there for this commit and flags.
     `signals`: the engine signals the fake shim sends (session 3's pilot sets); then the run must hold them (preflight.check_signals)
@@ -254,13 +275,17 @@ def run_set(name, flags, args, commit, out, run_fn=None, signals=None):
             return old
     began = time.monotonic()
     run_fn = run_fn or PF.step_end_to_end
-    exempt = {k for f, ks in EXEMPT.items() if f in flags for k in ks}
+    exempt = {k for f, ks in EXEMPT.items() if f in flags for k in ks} | (set(NO_VALUE_EXEMPT) if name in NO_VALUE_SETS else set())
     import inspect
     takes = inspect.signature(run_fn).parameters
     accepts = 'required' in takes or any(p.kind == p.VAR_KEYWORD for p in takes.values())
     more = dict(required=tuple(k for k in PF.REQUIRED if k not in exempt)) if exempt and accepts else {}
     status, detail, _ = run_fn(args.tok, out / name, answers=tuple(args.answers), tir4b=args.tir4b or None, live=args.live,
                                flags=flags, **more, **({'signals': signals} if signals else {}))
+    if status == 'pass' and name in NO_VALUE_SETS:
+        put = no_value_puts(out / name / 'run')
+        if put:
+            status, detail = 'fail', f'{name} puts no value by definition, but the run holds {put}'
     res = dict(key, name=name, flags=list(flags), status=status, detail=detail, seconds=round(time.monotonic() - began))
     if status == 'pass':
         tok_json = str(Path(args.tok) / 'tokenizer.json')
@@ -337,7 +362,8 @@ def main(argv=None, run_fn=None):
         sets = [s for s in sets if s[0] in args.only]
     results = {}
     for name, flags in sets:
-        own = [flag_key(f) for f in flags[len(base_flags):] if f.startswith('--')] if name != 'base' else \
+        own = [flag_key(f) for f in flags[len(base_flags):] if f.startswith('--')] if name not in ('base',) + NO_VALUE_SETS else \
+              [f for f in flags if f in EXERCISE] if name in NO_VALUE_SETS else \
               [f for f in ('--closed-equation', '--algorithm-track', '--repetend', '--steer-needed') if f in flags]
         res = run_set(name, flags, args, commit, out, run_fn)
         results[name] = res

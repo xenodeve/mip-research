@@ -62,13 +62,22 @@ class FlagSets(unittest.TestCase):
         names = [n for n, _ in sets]
         base = GATE.SMOKE.tir4b_flags()
         self.assertEqual(sets[0], ('base', base))
-        self.assertEqual(names[-2:], ['all-route', 'all'])
-        self.assertEqual(len(sets), len(GATE.SMOKE.GATE_FLAGS) + 3)
+        self.assertEqual(names[-3:], ['all-route', 'all', 'antiloop'])
+        self.assertEqual(len(sets), len(GATE.SMOKE.GATE_FLAGS) + 4)
+        # antiloop: the loop acts on the record-only set, a set of its own (not on the stack), with no flag that puts a value
+        anti = dict(sets)['antiloop']
+        self.assertEqual(anti, GATE.SMOKE.PILOT_RECORD_ONLY.split() + GATE.SMOKE.ANTILOOP_ACTS.split())
+        for f in ('--inline-calc', '--mathbackend', '--question-quote', '--approx-put', '--letter-count', '--question-line',
+                  '--long-value', '--closed-equation', '--algorithm-track', '--repetend', '--steer-needed', '--loop-value',
+                  '--closing-line', '--verified-close', '--exact-answer'):
+            self.assertNotIn(f, anti)
+        for f in ('--loop-close', '--answer-close', '--early-cycle', '--guard-progress', '--channel', '--stream-detect'):
+            self.assertIn(f, anti)
         # --system-route answers the stored fixed-computation answers at once, so it runs alone and in an all-together set of its
         # own (where the gate exempts the passages it removes); `all` keeps every required passage and holds no route
         self.assertNotIn('--system-route', dict(sets)['all'])
         self.assertEqual(dict(sets)['all-route'], dict(sets)['all'] + ['--system-route'])
-        for n, f in sets[1:-1]:
+        for n, f in sets[1:-2]:
             self.assertEqual(f[:len(base)], base)
         alone = dict(sets)
         self.assertEqual(alone['two-evaluators-strict'][len(base):], ['--two-evaluators', 'strict'])
@@ -136,6 +145,38 @@ class Determinism(unittest.TestCase):
             diffs = GATE.compare_runs(a, b)
             self.assertEqual(len(diffs), 1)
             self.assertIn('`text`', diffs[0])
+
+
+class NoValueSet(unittest.TestCase):
+    """smoke_l4.ANTILOOP (2026-12-02): the loop acts alone; the gate fails the set when its run steered any value, and does not require one."""
+
+    def run_antiloop(self, events):
+        seen = {}
+
+        def fake_run(tok, out, answers, tir4b, live, flags, signals=None, required=None):
+            seen['required'] = required
+            run = Path(out) / 'run'
+            run.mkdir(parents=True, exist_ok=True)
+            Path(run, 'records.json').write_text(json.dumps([rec(events)]), encoding='utf-8')
+            Path(run, 'report.json').write_text(json.dumps(dict(channel={}, detectors={})), encoding='utf-8')
+            return 'pass', 'ok', flags
+
+        class A:
+            answers, fresh, tir4b, live, tok = ('x',), True, '', 1, '.'
+        with tempfile.TemporaryDirectory() as d:
+            res = GATE.run_set('antiloop', GATE.SMOKE.ANTILOOP.split(), A, 'abc', Path(d), fake_run)
+        return res, seen['required']
+
+    def test_a_steered_value_fails_the_set(self):
+        res, required = self.run_antiloop([dict(kind='loop close'), dict(kind='steered value', what='inline value', done=True)])
+        self.assertEqual(res['status'], 'fail')
+        self.assertIn('steered value', res['detail'])
+        self.assertNotIn('steered value', required)
+
+    def test_loop_acts_alone_pass(self):
+        res, required = self.run_antiloop([dict(kind='loop close'), dict(kind='answer close')])
+        self.assertEqual(res['status'], 'pass')
+        self.assertEqual(set(required), {'loop close', 'answer close'})
 
 
 class GateFails(unittest.TestCase):
