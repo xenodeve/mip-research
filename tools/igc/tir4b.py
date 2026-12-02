@@ -159,7 +159,13 @@ def shown_text(ok, shown):
 JOIN_BIAS = -100.0   # --no-digit-join: a digit cannot follow a put that ends in one
 BIAS_MAX = 1024      # vLLM 0.33's GPU sampler kills the engine on a logit_bias over this many tokens (#307: 1,106 ended all four A100 arms)
 RECHECK_WORDS = {'wait', 'hmm', 'hmmm', 'verify', 'verifying', 'check', 'checking', 'double', 'recheck', 'rechecking', 'recalculate', 'recompute', 'again'}
-SUPPRESS_BIAS = -30.0   # added to those words' logits: -inf in NoWait, a finite number that no sampled logit climbs back from
+# --tool-repeat-ban (MIP-Tools, 2026-12-03): the call's opening token after a call repeated an earlier one exactly with the same
+# reply. Its trigger is the second identical call (N = 2), from the tools themselves, not from a count read in TL3: calc and lookup
+# are pure functions of their arguments (tools/igc/tool_dispatch.py), so the first exact repeat whose reply equals the earlier one
+# is the first call that is shown to bring nothing new, and every later identical call can only return it again (TL3's livelocks:
+# 278-882 such calls). The value is JOIN_BIAS's, the bias this harness already uses for a token that must not come.
+REPEAT_BAN_BIAS = -100.0
+SUPPRESS_BIAS = -30.0  # added to those words' logits: -inf in NoWait, a finite number that no sampled logit climbs back from
 
 
 def end_of_turn_id(tokenizer, eos=()):
@@ -302,7 +308,7 @@ class Arm:
                  two_evaluators=None, verified_candidate_close=False, wrong_path=None, sandbox_open=None, sandbox_available=None,
                  system_route=False, question_work=False, question_close=False, steer_close=False, search_bound=False,
                  search_steer=None, code_check=False, code_steer=False, code_answer=False, block_parse=False,
-                 tool_open=None, tool_trust=False):
+                 tool_open=None, tool_trust=False, tool_repeat_ban=False):
         # the question's program as software's fixed computation (modules plan PY4, 2026-12-02; tools/igc/code_check.py): (a)
         # --code-check, a stated output checked against the box value (equal: the close; unequal: the box value steered), (b)
         # --code-steer, the box value steered where a stated output differs, (c) --code-answer, answered at once by software;
@@ -313,6 +319,9 @@ class Arm:
         # line start where the thinking is about to state a value a listed tool returns); --tool-trust (a tool's exact result steered
         # where the thinking restates its quantity). Rows without tools: neither does anything
         self.tool_open, self.tool_trust = tool_open, tool_trust
+        # --tool-repeat-ban (MIP-Tools, TL3's livelock, 2026-12-03): after a call that repeats an earlier call of the answer exactly
+        # (tool and arguments) and got the same reply, the call's opening token is banned for the rest of the answer (Rollout.bias)
+        self.tool_repeat_ban = tool_repeat_ban
         # --search-steer (modules plan ruling 12, 2026-12-02): None or the retriever ('dk1', 'oracle', 'none'); the act is the stream
         # detector tools/igc/search_steer.SearchSteer (SE1's mark, the step back, the fact steered); recorded here for the reports
         self.search_steer = search_steer
@@ -1243,6 +1252,8 @@ class Rollout:
         # MIP-Tools TL1: a row that brings tools the dispatcher knows (tool_dispatch.KNOWN; run_rows refuses the rest) has its calls
         # answered by name at the call's close, in the thinking and in the reply; None for every other row (its path is as before)
         self.tools, self.tool_log, self.dispatched = None, [], 0
+        # --tool-repeat-ban: None until a call repeats an earlier one with the same reply, then {at, call index, calls opened after}
+        self.repeat_ban = None
         # --call-skeleton (TL6 = SY2) and --syntax-soft (SY5), 2026-12-02: the planner's and the live reader's counts, kept here so a
         # stream rebuild does not lose them; syntax_live is the answer's SoftReader (set by stream_service)
         self.skeleton_counts, self.syntax_soft_counts, self.syntax_soft_log, self.syntax_live = {}, {}, [], None
@@ -1311,6 +1322,8 @@ class Rollout:
                 bias.update({t: JOIN_BIAS for t in self.ids.slash_start})
             if self.join_guard == 'approx':   # --approx-put: no `\times 10^{k}` or scale word carried onto software's decimal
                 bias.update({t: JOIN_BIAS for t in self.ids.approx_hold})
+        if self.repeat_ban is not None and self.tool_open_id is not None:
+            bias[self.tool_open_id] = REPEAT_BAN_BIAS   # --tool-repeat-ban: no further call in this answer; no text put
         return bias or None
 
     def open_window(self):
@@ -2775,8 +2788,13 @@ class Rollout:
         self.tool_reply(got['reply'])
         entry = dict(tool=got['tool'], place=place, kind=got['kind'], arguments=got['arguments'])
         entry['result' if got['kind'] == 'ok' else 'error'] = got['reply']
+        if self.repeat_ban is not None:
+            self.repeat_ban['calls_after'] += 1   # opened although banned (a server that ignores logit_bias; the fake): counted
+        ban = False
         if got['tool'] is not None and any(_same_call(e, entry) for e in self.tool_log):
             entry['repeat'] = True   # the same tool with the same arguments again (F2's shape); still answered, its kind kept
+            ban = (getattr(self.arm, 'tool_repeat_ban', False) and self.repeat_ban is None and self.tool_open_id is not None
+                   and any(_same_call(e, entry) and _same_reply(e, entry) for e in self.tool_log))
         if getattr(self.arm, 'call_skeleton', False):   # TL6: the call's tokens software forced and the tokens the model decoded
             entry['skeleton'] = self.call_tokens()
         self.tool_log.append(entry)
@@ -2785,6 +2803,11 @@ class Rollout:
         if got.get('source'):   # a `search` reply's atom (SE3 arm (b)): its provenance in the record, never in the text
             self.events[-1]['source'] = got['source']
             entry['source'] = got['source']
+        if ban:   # --tool-repeat-ban: from the reply on, the call's opening token is banned for the rest of the answer
+            n = len(self.tool_log) - 1   # the banning call's index in the answer's log (0 the first call)
+            self.repeat_ban = dict(at=len(self.out), call=n, tool=got['tool'], calls_after=0)
+            self.events.append(dict(kind='tool repeat ban', at=len(self.out), model_tokens=self.model_tokens(), tool=got['tool'],
+                                    call=n, token=self.tool_open_id))
 
     def call_tokens(self):
         """TL6, for the call that just closed: its tokens (from the open mark's token to the close), those software forced (the steps
@@ -2815,7 +2838,8 @@ class Rollout:
                     unparsed=sum(e['kind'] == 'malformed' and e['tool'] is None for e in self.tool_log),
                     tool_errors=sum(e['kind'] == 'tool error' for e in self.tool_log),
                     unclosed=max(0, text.count(g.open_mark) - text.count(g.close_mark)), repeat=_repeats(self.tool_log), log=self.tool_log,
-                    restated=restatements(text, self.tools, (self.row or {}).get('question'), self.tool_log))
+                    restated=restatements(text, self.tools, (self.row or {}).get('question'), self.tool_log),
+                    **({'repeat_ban': dict(self.repeat_ban) if self.repeat_ban else None} if getattr(self.arm, 'tool_repeat_ban', False) else {}))
 
     def tool_reply(self, body):
         """The tool's answer in the template's own shape: a user turn of <tool_response>, then a new thinking; or, for a call the model wrote
@@ -2989,6 +3013,20 @@ def _call_key(e):
 def _same_call(a, b):
     k = _call_key(a)
     return k is not None and k == _call_key(b)
+
+
+def _same_reply(a, b):
+    """The same reply (result or error) to two calls: --tool-repeat-ban acts only when the repeat brought nothing new."""
+    return (a.get('kind'), a.get('result'), a.get('error')) == (b.get('kind'), b.get('result'), b.get('error'))
+
+
+def repeat_ban_index(log):
+    """--tool-repeat-ban's trigger over a whole call log (the replay's reading of Rollout.dispatch_call): the index of the first call
+    that repeats an earlier call exactly with the same reply, or None. The ban holds from that call's reply on."""
+    for i, e in enumerate(log or ()):
+        if _call_key(e) is not None and any(_same_call(p, e) and _same_reply(p, e) for p in log[:i]):
+            return i
+    return None
 
 
 def _repeats(log):
@@ -3776,6 +3814,7 @@ def run(args):
               question_work=args.question_work, question_close=args.question_close,
               steer_close=args.steer_close, search_bound=args.search_bound, search_steer=getattr(args, 'search_steer', None),
               tool_open=getattr(args, 'tool_open', None), tool_trust=getattr(args, 'tool_trust', False),
+              tool_repeat_ban=getattr(args, 'tool_repeat_ban', False),
               code_check=getattr(args, 'code_check', False), code_steer=getattr(args, 'code_steer', False),
               code_answer=getattr(args, 'code_answer', False), block_parse=getattr(args, 'block_parse', False))
     if arm.code_check or arm.code_steer or arm.code_answer:
@@ -4203,6 +4242,11 @@ def main(argv=None):
                    'expression it takes) that no call returned yet, step back to the line start and open the call there with its '
                    "opening token alone, read from the chat template: force (steered), or bias (+ln(p_top/p_open) for one step, from "
                    "the engine's tokprob at that step; without tokprob the bias form is off). Once per quantity; no sentence")
+    r.add_argument('--tool-repeat-ban', action='store_true', help="(MIP-Tools, TL3's livelock, 2026-12-03): on a row with tools, "
+                   'after a call that repeats an earlier call of the answer exactly (tool and arguments) and got the same reply, the '
+                   "call's opening token (read from the chat template) is banned for the rest of the answer (logit bias "
+                   f'{REPEAT_BAN_BIAS:g}); no text is put. Off by default. Acts mostly after </think>, where nothing is steered (ruling '
+                   '2026-11-29): a ban, not a steer, measured as its own arm')
     r.add_argument('--tool-trust', action='store_true', help='with --channel (MIP-Tools TL5, F2, ruling 3): where the thinking restates a '
                    "quantity a tool returned exactly (calc's value, lookup's integer field) before a number (`=` or `is`), the result is "
                    'steered there as a value, in any thinking section (the first, or one the template reopened after the tool turn; never '

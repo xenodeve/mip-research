@@ -62,6 +62,9 @@ TOOL_ROWS = [
          tools=PF.TOOLS_SPEC, register='register.json', needs_tool=True),
     dict(id='sy', suite='arith', question='What is 117 + 902? Give the final answer in \\boxed{}.', answer='1019', tools=SY_TOOLS),
 ]
+# the row --tool-repeat-ban acts on, in the fixture only when the flag is on (the other tools sets keep their measured fixture)
+REP_ROW = dict(id='rep', suite='arith', question='What is 117 * 2? Give the final answer in \\boxed{}.', answer='234',
+               tools=PF.TOOLS_SPEC, register='register.json', needs_tool=True)
 TOOL_ANSWERS = {
     'open': 'I need the berths.\nZorvik berths = 117.\n</think>\n\n\\boxed{117}',
     'trust': 'I look it up.\n' + PF._tool_call('lookup', harbour='Zorvik', field='berths') + '\nSo Zorvik berths = 117.\n</think>\n\n'
@@ -70,6 +73,9 @@ TOOL_ANSWERS = {
     'reopen': 'I add them.\n</think>\n\n' + PF._tool_call('calc', expression='113 + 186') + 'The tool gave the sum.\n'
               'So 113 + 186 = 298.\n</think>\n\n\\boxed{299}',
     'sy': 'I add them.\n```json\n{"a": 1,, "b": 2}\n```\n' + SY_CALL + '\nSo 1019.\n</think>\n\nThe sum is \\boxed{1019}.',
+    # --tool-repeat-ban (TL3's livelock): the same calc call three times in the reply, each answered alike
+    'rep': ''.join('Again.\n</think>\n\n' + PF._tool_call('calc', expression='117 * 2') for _ in range(3))
+           + 'So 234.\n</think>\n\n\\boxed{234}',
 }
 # what a tool's value steered at each row must be: the register's / calc's value, computed here from the fixture, not by the code
 TOOL_VALUES = {'trust': str(PF.TOOLS_REGISTER['Zorvik']['berths']), 'reopen': str(113 + 186)}
@@ -102,6 +108,8 @@ EXERCISE = {
     '--tool-trust': ('a `tool result` value steered and finished',
                      lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'steered value' and e.get('what') == 'tool result'
                                                  and e.get('done'))),
+    '--tool-repeat-ban': ("a `tool repeat ban` event (the call's opening token banned after a call repeated with the same reply)",
+                          lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'tool repeat ban')),
     '--call-skeleton': ('a call skeleton step forced or raised (`call skeleton` steered)',
                         lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'steered value'
                                                     and e.get('what') == 'call skeleton' and e.get('kinds'))),
@@ -238,6 +246,15 @@ def value_failures(kind, records, report, flags, sources=()):
             for x in (r.get('syntax_soft') or {}).get('log') or ():
                 if x.get('verdict') == 'ban' and x.get('chosen_recheck') != 'viable':
                     fails.append(f'{r["id"]}: a banned step\'s chosen token re-checked {x.get("chosen_recheck")!r}')
+        if '--tool-repeat-ban' in flags:
+            # the fixture's second call repeats the first exactly with the same reply: the ban starts there (call 1), on that row
+            # only (the fake ignores logit_bias, so the third call is still replayed and counted after the ban)
+            rb = ((by_id.get('rep') or {}).get('tool_calls') or {}).get('repeat_ban')
+            if not rb or (rb.get('call'), rb.get('calls_after')) != (1, 1):
+                fails.append(f'rep: the repeat ban is {rb!r}, not at the second call with one call after it')
+            for rid, r in by_id.items():
+                if rid != 'rep' and [x for x in r.get('events', ()) if x.get('kind') == 'tool repeat ban']:
+                    fails.append(f'{rid}: a tool repeat ban on a row with no repeated call')
         if '--syntax-count' in flags:
             blocks = ((by_id.get('sy') or {}).get('syntax') or {}).get('blocks') or []
             if [(b.get('kind'), b.get('broken_at') is not None) for b in blocks][:2] != [('json', True), ('call', True)] \
@@ -339,7 +356,8 @@ def build_fixture(kind, flags, tok, fix):
         return 1, ['--signals', 'tokprob', '--tokprob-low', str(low), '--did'], sources
     if kind == 'tools':
         (fix / 'register.json').write_text(json.dumps(PF.TOOLS_REGISTER), encoding='utf-8')
-        _write(fix, TOOL_ROWS, [_ids_line(tok, r, TOOL_ANSWERS[r['id']], r.get('tools')) for r in TOOL_ROWS])
+        rows = TOOL_ROWS + ([REP_ROW] if '--tool-repeat-ban' in flags else [])
+        _write(fix, rows, [_ids_line(tok, r, TOOL_ANSWERS[r['id']], r.get('tools')) for r in rows])
         server = ['--did']
         if _flag_value(flags, '--tool-open') == 'bias':
             server += ['--signals', 'tokprob']
@@ -348,7 +366,7 @@ def build_fixture(kind, flags, tok, fix):
             if len(alt) != 1:
                 return '`ession` is not one token in this tokenizer (the fake\'s other candidate for --syntax-soft)'
             server += ['--block', '--alt-ids', str(alt[0])]
-        return len(TOOL_ROWS), server, ()
+        return len(rows), server, ()
     if kind == 'code':
         from scripts.pc.cruxeval_rows import make_direct_output_prompt
         row = dict(id='cx-1', suite='code_output', question=make_direct_output_prompt(CODE, CODE_INPUT), answer=CODE_BOX)

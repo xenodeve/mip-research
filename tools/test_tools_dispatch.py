@@ -332,6 +332,59 @@ class Routing(unittest.TestCase):
         self.assertNotIn('tool_calls', r.record(lambda *_: True))
 
 
+class RepeatBan(unittest.TestCase):
+    """--tool-repeat-ban (TL3's livelock, 2026-12-03): after a call that repeats an earlier one exactly with the same reply, the call's
+    opening token is banned for the rest of the answer; no text is put. `play` ignores the bias, as the fake server does, so a call
+    the stored text still opens is counted (`calls_after`)."""
+    SAME = call('calc', expression='117 * 2')
+
+    def run_script(self, script, **arm):
+        r = rollout(**arm)
+        play(r, script, Kernel([]))
+        return r
+
+    def test_off_by_default_nothing_changes(self):
+        r = self.run_script('a</think>\n\n' + self.SAME * 3 + 'x</think>\n\n\\boxed{234}<|im_end|>')
+        self.assertIsNone(r.repeat_ban)
+        self.assertIsNone(r.bias())
+        self.assertNotIn('repeat_ban', r.record(lambda *_: True)['tool_calls'])
+
+    def test_the_second_identical_call_bans_the_opening_token(self):
+        script = 'a</think>\n\n' + self.SAME + 'b</think>\n\n' + self.SAME + 'c</think>\n\n' + self.SAME + 'd</think>\n\n\\boxed{234}<|im_end|>'
+        on, off = self.run_script(script, tool_repeat_ban=True), self.run_script(script)
+        self.assertEqual(on.text(), off.text())   # a ban, never text: the replayed text is the same with and without it
+        self.assertIsNotNone(on.tool_open_id)
+        self.assertEqual(on.bias(), {on.tool_open_id: tir4b.REPEAT_BAN_BIAS})
+        ev = [e for e in on.events if e['kind'] == 'tool repeat ban']
+        self.assertEqual([(e['call'], e['tool'], e['token']) for e in ev], [(1, 'calc', on.tool_open_id)])
+        rec = on.record(lambda *_: True)['tool_calls']
+        rb = rec['repeat_ban']
+        self.assertEqual((rb['call'], rb['calls_after']), (1, 1))   # the third call came although banned (play ignores the bias)
+        self.assertEqual(tir4b.repeat_ban_index(rec['log']), 1)   # the replay's reading agrees with the live one
+        self.assertIsNone(tir4b.repeat_ban_index(rec['log'][:1]))
+
+    def test_a_repeat_of_an_earlier_call_not_the_last_counts(self):
+        other = call('calc', expression='1 + 1')
+        r = self.run_script('a</think>\n\n' + self.SAME + 'b</think>\n\n' + other + 'c</think>\n\n' + self.SAME + 'd</think>\n\n'
+                            '\\boxed{234}<|im_end|>', tool_repeat_ban=True)
+        self.assertEqual((r.repeat_ban['call'], r.repeat_ban['calls_after']), (2, 0))
+        self.assertEqual(tir4b.repeat_ban_index(r.tool_log), 2)
+
+    def test_different_calls_and_a_different_reply_do_not_ban(self):
+        r = self.run_script('a</think>\n\n' + call('calc', expression='1 + 1') + 'b</think>\n\n' + call('calc', expression='2 + 2')
+                            + 'c</think>\n\n\\boxed{4}<|im_end|>', tool_repeat_ban=True)
+        self.assertIsNone(r.repeat_ban)
+        a = dict(tool='lookup', kind='ok', arguments={'harbour': 'Zorvik', 'field': 'staff'}, result='43')
+        self.assertTrue(tir4b._same_reply(a, dict(a)))
+        self.assertFalse(tir4b._same_reply(a, dict(a, result='44')))
+        self.assertFalse(tir4b._same_reply(a, dict(a, kind='tool error', result=None, error='no entry')))
+
+    def test_a_row_without_tools_is_untouched(self):
+        r = rollout(dict(id='m', suite='arith', question='q', answer='1'), tool_repeat_ban=True)
+        play(r, 'x</think>\n\n1<|im_end|>', Kernel([]))
+        self.assertIsNone(r.bias())
+
+
 TOK_DIR = os.environ.get('MIP_TOK', '')
 HAVE_TOK = bool(TOK_DIR) and (Path(TOK_DIR) / 'tokenizer.json').exists()
 

@@ -351,7 +351,7 @@ class ModuleSets(unittest.TestCase):
     """The modules' flags of 2026-12-02 as gate sets (smoke_l4.MODULE_SETS, scripts/pc/gate_modules.py): each flag alone on its base,
     all of a kind together, the right fixture kind; and the checks that fail a set (no tokenizer needed)."""
     ALONE = {'search': ('--search-steer', '--search-form'),
-             'tools': ('--tool-open', '--tool-trust', '--call-skeleton', '--syntax-soft', '--syntax-count'),
+             'tools': ('--tool-open', '--tool-trust', '--tool-repeat-ban', '--call-skeleton', '--syntax-soft', '--syntax-count'),
              'code': ('--code-check', '--code-steer', '--code-answer', '--block-parse')}
 
     def test_the_sets(self):
