@@ -130,6 +130,13 @@ RUN_ONLY = {
         'nothing is banned (measured 2026-12-02: 3 value steps read on `sy`, 0 bans)',
         'steps of a block read by --syntax-soft',
         lambda rs: sum(int(((r.get('syntax_soft') or {}).get('counts') or {}).get('steps') or 0) for r in rs)),
+    **{('modules-all-code', f): (
+        '--code-answer writes the answer at once from the box value at token 0 and closes the thinking empty (the form `program '
+        'output` trusted, 2026-12-02), so no stated output and no python block are left for ' + f + ' to read (measured on b477e17: '
+        'cx-1 one `exact answer` via code answer at 0, no other event); ' + f + ' is exercised alone in its own set',
+        'an answer written at once by --code-answer',
+        lambda rs: sum(1 for r in rs for e in r.get('events', ()) if e.get('kind') == 'exact answer' and e.get('via') == 'code answer'))
+       for f in ('--code-check', '--code-steer', '--block-parse')},
 }
 
 # the record fields a flag must leave on these rows (beyond preflight.REC_FIELDS): {flag: (field, rows it must be on)}
@@ -247,7 +254,13 @@ def value_failures(kind, records, report, flags, sources=()):
                 if _literal(str(e.get('value'))) != box:
                     fails.append(f'{r["id"]}: code output steered {e.get("value")!r}, the program\'s value is {CODE_BOX}')
             if [e for e in r.get('events', ()) if e.get('kind') == 'exact answer']:
-                m = re.search(r"==\s*(.+?)\s*\n?\[/ANSWER\]", r.get('text', '').rsplit('</think>', 1)[-1])
+                # the value is the right side of the reply's last line, with or without the closing `[/ANSWER]`: software writes the
+                # bare assertion the prompt's own `[ANSWER]` opens (code_check.answer_text: no tag of its own, the rule of voice; the
+                # set's runs stop at `[/ANSWER]`), and the code_output rule reads both forms the same (suite_score.code_expression,
+                # its last `==` line); the fixture's model answer keeps the tags
+                reply = r.get('text', '').rsplit('</think>', 1)[-1].replace('<|im_end|>', '')
+                lines = [x for x in re.sub(r'\[/ANSWER\]\s*$', '', reply.strip()).splitlines() if x.strip()]
+                m = re.search(r"==\s*(.+?)\s*$", lines[-1]) if lines else None
                 if not m or _literal(m.group(1)) != box:
                     fails.append(f'{r["id"]}: the answer written at once is not the program\'s value: {r.get("text", "")[-200:]!r}')
             for e in r.get('events', ()):

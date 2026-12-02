@@ -458,6 +458,24 @@ class ModuleSets(unittest.TestCase):
         self.assertTrue(GM.value_failures('code', written, {}, ['--code-answer']))
         written[0]['text'] = "</think>\n\n[ANSWER]\nassert f('abc', 1) == 'bca'\n[/ANSWER]"
         self.assertEqual(GM.value_failures('code', written, {}, ['--code-answer']), [])
+        # the form software writes (code_check.answer_text): the bare assertion the prompt's `[ANSWER]` opens, no tag of its own
+        # (gate on b477e17, 2026-12-02: a right value failed for the missing `[/ANSWER]`); suite_score reads both forms the same
+        written[0]['text'] = "</think>\n\nassert f('abc', 1) == 'bca'<|im_end|>"
+        self.assertEqual(GM.value_failures('code', written, {}, ['--code-answer']), [])
+        written[0]['text'] = "</think>\n\nassert f('abc', 1) == 'cab'<|im_end|>"
+        self.assertTrue(GM.value_failures('code', written, {}, ['--code-answer']))
+        written[0]['text'] = "</think>\n\nassert f('abc', 1) == 'bca'\nor else 'cab'<|im_end|>"   # the last line states no ==
+        self.assertTrue(GM.value_failures('code', written, {}, ['--code-answer']))
+
+    def test_all_code_flags_run_only_behind_an_answer_written_at_once(self):
+        # with --code-answer on, the answer is written at token 0 and the thinking is empty: (a), (b) and --block-parse have
+        # nothing to read in modules-all-code; allowed only while the answer at once did happen, and never in their own sets
+        ex = {f: (0, 'x') for f in ('--code-check', '--code-steer', '--block-parse')}
+        at_once = [dict(id='cx-1', events=[dict(kind='exact answer', via='code answer')])]
+        self.assertEqual(GM.exercise_failures(ex, 'modules-all-code', at_once), [])
+        self.assertEqual(len(GM.exercise_failures(ex, 'modules-all-code', [dict(id='cx-1', events=[])])), 3)
+        for f in ex:
+            self.assertTrue(GM.exercise_failures({f: (0, 'x')}, f.lstrip('-'), at_once))
 
 
 if __name__ == '__main__':
