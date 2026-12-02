@@ -47,10 +47,13 @@ NON_VALUE_KINDS = frozenset({'loop close', 'answer close', 'answer rewind', 'loo
                              'retrieved', 'search step back',
                              # PY4 (--code-check, --code-steer): the act's own records; the box value counts through its `steered
                              # value` (what='code output')
-                             'code output', 'code output refused'})
+                             'code output', 'code output refused',
+                             # --tool-open (TL4): the act's own record; its plan (`tool open` / `tool bias`) carries no value
+                             'tool open'})
 # Steered plans that carry no value software computed for the answer: C's lines and lowered tokens (a fact about a false value, the
 # false value itself), A's fence (the developer, 2026-11-26). A value the run printed counts through its `output` event.
-NON_VALUE_WHATS = ('wrong path', 'fence open', 'fence bias', 'retrieved')   # a retrieved atom is read by guided_sub, not as a value
+# a retrieved atom is read by guided_sub, not as a value; TL4's `tool open` / `tool bias` are the call's opening
+NON_VALUE_WHATS = ('wrong path', 'fence open', 'fence bias', 'retrieved', 'tool open', 'tool bias')
 RETRIEVED = 'retrieved'
 
 
