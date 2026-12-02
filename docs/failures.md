@@ -88,7 +88,7 @@ PC layer**, General Style + closers), each read by hand (plan:
 | D1-D20 | Detection: a calculation missed, misread, or a false call | see [Detection](#detection) | | | mixed |
 | I1-I17 | Inject: a put form, note or closer that misled the model or was ignored | see [Inject](#inject) | | | mixed |
 | C1-C5 | Compute: a wrong or slow value from the software | see [Compute](#compute) | | | mixed |
-| S1-S17 | Sandbox and tools: blocks not opened, programs that mislead, box faults | see [Sandbox and tools](#sandbox-and-tools) | | | mixed |
+| S1-S18 | Sandbox and tools: blocks not opened, programs that mislead, box faults | see [Sandbox and tools](#sandbox-and-tools) | | | mixed |
 | T1-T9 | Learned / latent heads that did not generalize | see [Learned and latent](#learned-and-latent) | | | cut 2026-11-25 (hidden-state group; measured weakness kept as the record) |
 | M1-M20 | Measurement errors that made a result look better or worse than it was | see [Measurement](#measurement-and-instrument-errors) | | | fixed or withdrawn |
 
@@ -344,6 +344,7 @@ Code run inside the reasoning. Detail: [Sandbox and tools](sandbox.md).
 | S15 | Box bug failed blocks | `_Stays` had no `poll()`: 20 of 45 blocks failed in `pc5` | `3aed1e9b` | — | fixed |
 | S16 | Box isolation gaps | deny ACE does nothing against an AppContainer on 26300; disk limit is a poll (43-143 MiB at a 32 MiB limit); can read `C:\Windows` and HKLM | none | — | open |
 | S17 | Names lost in the served reasoning tool | names do not reach the next round unless the turn moved to the kernel | engine side of Strata-xeno#291 | never run | fix planned |
+| S18 | One list per connection, the last writer wins: a shared channel state each answer sets in full | the shim keeps one `watch` list per connection, each `watch` replaces it (`mip-channel.patch` `c.watch.clear()`); the service sent only the opening answer's own ids, so an answer in flight lost its watched ids and `w` had no entry for them. Integration gate `tool-open-bias` on 2ca1d60: the `plain` row (no tools) replaced the list while `open` ran, `--tool-open bias` offered 0. Reach on stored runs: none. Only `--tool-open bias` watches a list that depends on the row, and no stored run used it; `--sandbox-gate` watches the fence ids read once per run (every recorded `w` = {52451, 71093} across 16 tokprob runs, 1,038 answers; 8 tokens at position 0 of the first wave of fp-tl3-tools have no `w`: a start-up ordering gap, record only); no published number reads `w` | `6e212fe`: the union of every answer's ids, past the shim's cap counted | `OneListPerConnection` red then green; gate `--only tool-open-bias` PASS | fixed ([#31](https://github.com/xenodeve/mip-research/issues/31)) |
 
 ## Learned and latent
 
@@ -487,7 +488,7 @@ settle probe: บรรทัด settle อย่างเดียวหยุ�
 | **Detection** (หาตำแหน่งการคำนวณ) | D1-D20 | ตัวอ่านโจทย์เปิดแล้วเป็น `--question-line` (D1 ปิด 2026-11-26), 621 จุดที่ไม่ได้ใส่ค่ายังไม่ได้แยกสาเหตุ (D2), ไม่หยุดที่ `\approx`/`\equiv` (D3), รูปที่ยังอ่านไม่ได้ 1,052 จุด (D4), ชื่อตัวแปรเป็นตัวถูกดำเนินการแล้วรันค้าง (D14), `--check-hand` ยังเตือนผิดเรื่องตัวทดกับการแยกสาย (D16), สัญญาณแฝงจับค่าผิดได้ไม่ดี (D17) |
 | **Inject** (ใส่ค่าและคำบอก) | I1-I17 | โมเดลเขียน `(exact)` ต่อท้ายค่าผิดของตัวเอง (I3), `stop checking` และการปิดครั้งที่สามตัดงานกลางทาง (I7, I8), โมเดลทำการแก้ไขซ้ำด้วยมือ (I11), คำพูดอย่างเดียวหยุด loop ไม่ได้ (I15), V7 ปิดข้อถูกเร็วเกินไป 2 ข้อ (I17) |
 | **Compute** (คำนวณค่า) | C1-C5 | op ที่ไม่มีงบเวลา (C2), เส้นทางของ engine ยังไม่มีการตรวจค่า (C4) |
-| **Sandbox** | S1-S17 | โมเดลไม่เปิดบล็อกเอง (S1), เรียกเครื่องมือหลังคิดจบแล้ว (S2), `print(` ที่บังคับได้ค่าคงที่ (S4), hypothesis loop ไม่เคยครบวง (S8), เรียกเครื่องมือบนสมมติฐานที่แต่งขึ้น (S10), กล่องแยกยังมีช่องโหว่ (S16) |
+| **Sandbox** | S1-S18 | โมเดลไม่เปิดบล็อกเอง (S1), เรียกเครื่องมือหลังคิดจบแล้ว (S2), `print(` ที่บังคับได้ค่าคงที่ (S4), hypothesis loop ไม่เคยครบวง (S8), เรียกเครื่องมือบนสมมติฐานที่แต่งขึ้น (S10), กล่องแยกยังมีช่องโหว่ (S16); รายการ watch ชุดเดียวต่อ connection ที่คำตอบเปิดล่าสุดเขียนทับ แก้แล้ว `6e212fe` ไม่กระทบ run ที่เก็บไว้ (S18, #31) |
 | **Learned / latent** | T1-T9 | หยุดพักอยู่ หัวที่เรียนแล้วใช้กับรูปแบบโจทย์ใหม่ไม่ได้ |
 | **การวัดผลผิด** | M1-M20 | แก้หรือถอนหมดแล้ว และกลายเป็นกฎ: จับคู่ในรอบเดียวกัน, ใช้บริบทเต็ม, ไม่ปรับกฎให้เข้ากับชุดทดสอบ, ใช้ชุดแช่แข็ง |
 

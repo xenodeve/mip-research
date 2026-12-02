@@ -28,6 +28,6 @@
   ]
  ],
  "unfinished_kind": "not finished, KV pool full: its own finish kind, not length and not stuck; counted not right of 240",
- "stop_rule": "from 2026-12-02 ~17:00, every run's watcher (scratchpad stall_kill.sh): stopped only when no answer finished for 2700 s counted from the first 'KV pool is full' line after the last finished answer (the server's own signal; 45 min fixed before any arm was read). The no-tools arm ran to its end (100/100) under the earlier watcher version and was never stopped. The tools arm was stopped by hand ~27 min after its pool filled, before this rule would have fired; the 6 would not have finished under it either (none could grow), so the count of 234 stands.",
+ "stop_rule": "from 2026-12-02 ~17:00, every run's watcher (scripts/pc/stall_kill.sh, test tools/test_stall_kill.py): stopped only when no answer finished for 2700 s counted from the first 'KV pool is full' line after the last finished answer (the server's own signal; 45 min fixed before any arm was read). The no-tools arm ran to its end (100/100) under the earlier watcher version and was never stopped. The tools arm was stopped by hand ~27 min after its pool filled, before this rule would have fired; the 6 would not have finished under it either (none could grow), so the count of 234 stands.",
  "gold_exposure": "the master agent's tail of fp-tl3-tools/reader.log printed the golds of B1-M-022, B1-M-033, B1-N-062 (synthetic B1 rows)"
 }
