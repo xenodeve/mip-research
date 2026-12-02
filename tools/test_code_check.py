@@ -148,13 +148,18 @@ class Stated(unittest.TestCase):
                 self.assertIsNone(CC.stated(line, INPUT)[0])
         self.assertEqual(CC.stated("So f('abc', 1) == [1, 2]", INPUT)[0], '[1, 2]')
 
-    def test_a_statement_of_the_task_is_no_claim(self):
-        """A first-person statement of what is still to be done names the call and a form, not the output."""
-        for line in ("Next I need to work out f('abc', 1) and give `assert f('abc', 1) == 'xyz'`.",
-                     "First I have to find f('abc', 1) == 'q' by tracing.", "I must report f('abc', 1) == 7 here"):
+    def test_a_pattern_in_the_format_is_no_claim(self):
+        """`in the format `X`` presents X as a pattern of the answer, not a value found. Written from one line of the replay
+        (py2gen-230#0); a first-person `I need to write ...` is a claim of the value to be written and stays read (the wider rule
+        tried first refused 102 lines whose value was the box's on PY3's answers)."""
+        for line in ("Give it in the format `assert f('abc', 1) == 'xyz'`.",
+                     "The answer goes in the form `f('abc', 1) == 0`"):
             with self.subTest(line):
                 self.assertIsNone(CC.stated(line, INPUT)[0])
-        self.assertIsNotNone(CC.stated("The assertion needs to be `assert f('abc', 1) == 'bca'`", INPUT)[0])
+        for line in ("So I need to write `assert f('abc', 1) == 'bca'`.",
+                     "The assertion needs to be `assert f('abc', 1) == 'bca'`", "The format should be `f('abc', 1) == 'bca'`"):
+            with self.subTest(line):
+                self.assertIsNotNone(CC.stated(line, INPUT)[0])
 
     def test_a_word_of_the_question_s_own_text_is_a_placeholder_reading(self):
         """A string whose text is a word of the question's own instructions (`"OUTPUT"`, `'Answer'`) reads two ways: a value, or
@@ -171,6 +176,23 @@ class Stated(unittest.TestCase):
         self.assertIsNone(CC.stated("The output is 'q'", INPUT, last_call=CC.call_key("'xyz', 2"))[0])
         self.assertEqual(CC.stated("The output is 'q'", INPUT, last_call=CC.call_key(INPUT))[0], "'q'")
         self.assertEqual(CC.stated("The output is 'q'", INPUT)[0], "'q'")   # no call named before: the question's
+
+    def test_a_call_on_names_or_an_elision_names_no_input(self):
+        """`def f(s, n):`, `f(text)`, `f(...)` name the function, not an input: they leave the phrase's call as it was."""
+        for named in ('def f(s, n):', 'The function is `f(text)`.', 'It is `assert f(...) == ??`.', 'So f([...]) runs.'):
+            with self.subTest(named):
+                self.assertEqual(CC.calls_in(named), [])
+                self.assertEqual(CC.stated(f"{named} So the output is 'q'", INPUT)[0], "'q'")
+        self.assertEqual(len(CC.calls_in("f('xyz', 2) and f(17) and f(-1.5) and f(None)")), 4)
+
+    def test_a_phrase_under_a_condition_or_a_question_is_not_read(self):
+        """`if ...`, `whether ...` before the phrase: a condition or a question about the output, not a claim of it."""
+        for line in ("If the list is empty then the function returns 0.", "Let me verify whether the output is 'q'.",
+                     "Now to see if the return value is (1, 2)"):
+            with self.subTest(line):
+                self.assertIsNone(CC.stated(line, INPUT)[0])
+        self.assertEqual(CC.stated("So the output is 'q'. If not, recheck", INPUT)[0], None)   # words after: not read anyway
+        self.assertEqual(CC.stated("Since nothing changes, the output is 'q'", INPUT)[0], "'q'")
 
     def test_the_phrase_after_an_example_named_is_not_read(self):
         """A phrase after the word `example` on its line speaks of one of the question's examples, whose call it does not name."""
@@ -299,6 +321,12 @@ class Detect(unittest.TestCase):
         self.assertEqual(push(st, "Compare a side case f('xyz', 2).\nThe output is 'q'.\n"), [])
         self.assertEqual(push(st, "```\nassert f('zz', 0) == ??\n```\nThe output is 'q'.\n"), [])
         f, = push(st, "Back to f('abc', 1) now.\nThe output is 'cab'.\n")
+        self.assertEqual(f.kind, 'step back')
+        det = detector(steer=True)   # a blank line ends the paragraph the other call was named in
+        f, = push(stream(det), "Compare a side case f('xyz', 2).\n\nSo the output is 'cab'.\n")
+        self.assertEqual(f.kind, 'step back')
+        det = detector(steer=True)   # the program quoted: its `def f(s, n):` names no input
+        f, = push(stream(det), "```python\ndef f(s, n):\n    return s[n:] + s[:n]\n```\nSo the output is 'cab'.\n")
         self.assertEqual(f.kind, 'step back')
 
     def test_the_question_s_words_are_read_from_its_text_outside_the_program(self):

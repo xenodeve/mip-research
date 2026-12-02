@@ -49,11 +49,12 @@ def box_vs_gold(record, gold):
     return 'equal' if cruxeval_equal(_value(str(gold)), v) else 'differs'
 
 
-def replay_answer(token_ids, row, record, tok, lines, think_close, mode, spell=None):
+def replay_answer(token_ids, row, record, tok, lines, think_close, mode, spell=None, counts=None):
     """The acts code_check's CodeCheck would offer on one stored answer. mode 'check' (a) or 'steer' (b). A list of dicts: kind
     ('close' | 'step back'), first (the act itself; False: past the act), form, line (the thinking's line number, 0-based), at (token
     index), value_right (the value the act puts or closes on, against the gold), stated_right, steer_ok; `_stated` / `_line` (the
-    model's text) for the hand read only."""
+    model's text) for the hand read only. `counts`: a Counter the reader's own counts (CodeCheck.reader_counts, reasons only)
+    are added to."""
     rollout = SimpleNamespace(row=row, arm=SimpleNamespace(code_box={row['id']: record}))
     det = CC.for_rollout(rollout, check=mode == 'check', steer=mode == 'steer', spell=spell)
     st = Stream(lines, think_close, [det], decode=tok.decode)
@@ -84,7 +85,11 @@ def replay_answer(token_ids, row, record, tok, lines, think_close, mode, spell=N
                 seen.add(key)
             acts.append(act)
             if mode == 'check':
-                return acts   # (a): one act an answer; the answer is cut or closed there
+                break   # (a): one act an answer; the answer is cut or closed there
+        if acts and mode == 'check':
+            break
+    if counts is not None:
+        counts.update(det.reader_counts)
     return acts
 
 
@@ -166,6 +171,7 @@ def main(argv=None):
             stored[(j['id'], j.get('sample', 0))] = j['out_ids']
 
     arms = {'check': [], 'steer': []}
+    reader = Counter()   # (b)'s reader over every whole thinking: what it read and what it refused, by reason
     dump = []
     for n, rec in enumerate(recs):
         key = (rec['id'], rec.get('sample', 0))
@@ -176,7 +182,8 @@ def main(argv=None):
             mismatch += 1
         row = rows[rec['id']]
         for mode in arms:
-            for act in replay_answer(out, row, box[rec['id']], tok, ids.lines, ids.think_close, mode, spell=spell):
+            for act in replay_answer(out, row, box[rec['id']], tok, ids.lines, ids.think_close, mode, spell=spell,
+                                     counts=reader if mode == 'steer' else None):
                 act.update(id=rec['id'], sample=rec.get('sample', 0), right=bool(rec.get('right')), finish=rec.get('finish'))
                 arms[mode].append(act)
                 if act['first'] or mode == 'steer':
@@ -228,6 +235,7 @@ def main(argv=None):
         answers=len(recs), questions=len({r['id'] for r in recs}),
         token_ids=dict(stored=len(recs) - reencoded, reencoded=reencoded, decode_differs_from_text=mismatch),
         box=dict(status=dict(status), vs_gold=dict(vs_gold), differs_ids=differs, strict_type_differs_ids=strict_differs),
+        reader_counts_b=dict(sorted((k, v) for k, v in reader.items() if not k.startswith('box: '))),
         **report)
     a.out.write_text(json.dumps(result, indent=1) + '\n', encoding='utf-8')
     a.dump.write_text('\n'.join(json.dumps(x, ensure_ascii=False) for x in dump) + '\n', encoding='utf-8')

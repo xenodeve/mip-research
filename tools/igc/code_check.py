@@ -22,11 +22,12 @@ What the model states (`stated`, a reader of one finished line of the thinking, 
   `5.` reads 5 before 5.0, as suite_score does) and a Python literal. A line inside a code fence is not read; a value followed by
   words is not read (counted); the question's own `assert f(...) == ??` reads nothing (`??` is no literal). Precision over reach:
   a line the reader does not take is counted by its reason, never guessed. Not read either (the replay gate of PY4, 2026-12-03,
-  docs/failures.md S20): a value holding `...` (an elision: a computed Ellipsis's repr is `Ellipsis`, no literal); a first-person
-  statement of what is still to do (`I need to`, `I have to`, `I must`: the task and a placeholder of the answer's form, not a
-  claim); a string that is one word of the question's own instructions (`"OUTPUT"`: a value or the slot named, two readings); a
-  phrase after `example` on its line, or whose call named last before it (on its line, else on the lines above, fenced ones too)
-  is another call (`the output is v` speaks of that call).
+  docs/failures.md S20): a value holding `...` (an elision: a computed Ellipsis's repr is `Ellipsis`, no literal); a pattern
+  given `in the format `...`` (written from one line of the replay); a string that is one word of the question's own
+  instructions (`"OUTPUT"`: a value or the slot named, two readings); a phrase after `example` or under `if` / `whether` on its
+  line (an example's output, a condition, a question), or whose call named last before it (on its line, else on the lines above
+  in the same paragraph, fenced ones too) is another call (`the output is v` speaks of that call). A call names an input only
+  when its arguments are literals: `def f(s, n):`, `f(text)`, `f(...)` name the function.
 
 The three arms of PY4 (flags of tir4b; the stream ones need --channel --stream-detect):
   (a) `--code-check`: at a stated output, compared with the box value by `suite_score.cruxeval_equal` (the set's own score, `==`):
@@ -298,19 +299,28 @@ def slot_words(question):
 
 
 _EXAMPLE = re.compile(r'(?i)\bexamples?\b')   # a phrase after it speaks of an example, not of the question's call
-_TASK = re.compile(r'(?i)\bI (?:still )?(?:need|have) to\b|\bI must\b')   # a first-person statement of what is still to do
+_CONDITION = re.compile(r'(?i)\b(?:if|whether)\b')   # a phrase after it is a condition or a question, not a claim
+_PATTERN = re.compile(r'(?i)\bin the (?:format|form) (?:of )?`')   # `in the format `...``: what follows is a pattern, not a claim
 
 
 def calls_in(line):
-    """[(start, syntax-tree key)] of every call `f(...)` on the line that parses (a key None when it does not)."""
+    """[(start, syntax-tree key)] of every call `f(...)` on the line that names an input: its arguments are literals with no
+    Ellipsis. A call on names (`def f(s, n):`, `f(text)`: the signature) or with an elision (`f(...)`, `f([...])`) names the
+    function, not an input, and is left out (the replay gate of PY4, 2026-12-03: 157 phrase reads after a quoted `def f(`)."""
     out = []
     for m in _CALL.finditer(line):
         end = _close_paren(line, m.end() - 1)
         if end is None:
             continue
         try:
-            out.append((m.start(), ast.dump(ast.parse(line[m.start():end], mode='eval'))))
-        except (SyntaxError, ValueError, RecursionError, MemoryError):
+            tree = ast.parse(line[m.start():end], mode='eval')
+            args = tree.body.args + [k.value for k in tree.body.keywords]
+            if any(_elides(ast.unparse(a)) for a in args):
+                continue
+            for a in args:
+                ast.literal_eval(a)
+            out.append((m.start(), ast.dump(tree)))
+        except (SyntaxError, ValueError, TypeError, AttributeError, RecursionError, MemoryError):
             continue
     return out
 
@@ -321,8 +331,7 @@ def stated(line, call_input, last_call=None, slot_words=()):
     call before it on its own line speaks of; `slot_words`: the words of the question's own text (slot_words)."""
     want = call_key(call_input)
     why = 'no statement of the output'
-    if _TASK.search(line):
-        return None, 'a statement of the task (what is still to be done)', None
+    found = None
     for m in _CALL.finditer(line):
         end = _close_paren(line, m.end() - 1)
         if end is None:
@@ -339,23 +348,35 @@ def stated(line, call_input, last_call=None, slot_words=()):
             continue
         text, start = _tail_value(line, v.end(), slot_words)
         if text is not None:
-            return text, start, 'call'
+            found = (text, start, 'call')
+            break
         why = start
-    calls = calls_in(line)
-    for m in _PHRASE.finditer(line):
-        before = [k for s, k in calls if s < m.start()]
-        about = before[-1] if before else last_call
-        if about is not None and about != want:
-            why = 'the output of another call (the call named last before the phrase)'
-            continue
-        if _EXAMPLE.search(line, 0, m.start()):
-            why = "the output of an example (the question's examples name other calls)"
-            continue
-        text, start = _tail_value(line, m.end(), slot_words)
-        if text is not None:
-            return text, start, 'phrase'
-        why = start
-    return None, why, None
+    if found is None:
+        calls = calls_in(line)
+        for m in _PHRASE.finditer(line):
+            text, start = _tail_value(line, m.end(), slot_words)
+            if text is None:
+                why = start
+                continue
+            # a value is stated after the phrase: whose output it is comes next (each refusal counted only where a value stood)
+            before = [k for s, k in calls if s < m.start()]
+            about = before[-1] if before else last_call
+            if about is not None and about != want:
+                why = 'the output of another call (the call named last before the phrase)'
+                continue
+            if _EXAMPLE.search(line, 0, m.start()):
+                why = "the output of an example (the question's examples name other calls)"
+                continue
+            if _CONDITION.search(line, 0, m.start()):
+                why = 'under a condition or a question (if, whether)'
+                continue
+            found = (text, start, 'phrase')
+            break
+    if found is None:
+        return None, why, None
+    if _PATTERN.search(line):
+        return None, 'a pattern of the answer (in the format ...)', None
+    return found
 
 
 # ---- the stream readers ---------------------------------------------------------------------------------------------------------
@@ -405,6 +426,8 @@ class CodeCheck(_Lines):
         last, calls = self.last_call, calls_in(text)
         if calls:
             self.last_call = calls[-1][1]
+        if not text.strip() or stream.decode([stream.tokens[i]]).count('\n') > 1:
+            self.last_call = None   # a blank line ends the paragraph: a call named in it is no longer what `the output` speaks of
         if not new:
             return None
         c = self.reader_counts

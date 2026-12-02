@@ -53,6 +53,14 @@ class Replay(unittest.TestCase):
     def test_nothing_in_a_fence_or_after_the_thinking(self):
         self.assertEqual(self._run(f'```\nthe output is {WRONG}\n```\n</think>\n\nthe output is {WRONG}\n', 'steer'), [])
 
+    def test_the_reader_s_counts_are_kept_by_reason(self):
+        from collections import Counter
+        counts = Counter()
+        R.replay_answer(ids(f'Write it in the format `f(\'abc\', 1) == {WRONG}`\nthe output is {WRONG}\n'), row(answer=GOOD), record(),
+                        TOK, LINES, CLOSE, 'steer', counts=counts)
+        self.assertEqual(counts['read: phrase'], 1)
+        self.assertEqual(counts['not read: a pattern of the answer (in the format ...)'], 1)
+
     def test_nothing_without_a_usable_box_value(self):
         self.assertEqual(self._run(f'the output is {WRONG}\n', 'steer', rec=record(status='crash')), [])
 

@@ -1,1714 +1,4281 @@
 {
  "plan": "docs/plans/2026-12-02-modules-master-plan.md PY4 (the replay gate)",
  "build": "4B NVFP4 W4A8 \u00b7 llama.cpp+MIP \u00b7 PC layer (RTX 4070 SUPER), frozen 2afd840, arm control (PY3's records, replayed on CPU)",
- "script": "scripts/pc/py4_replay.py",
- "records": [
-  "C:/Users/xenod/mip-work/bed4/fp-py3-01/control",
-  "C:/Users/xenod/mip-work/bed4/fp-py3-02/control",
-  "C:/Users/xenod/mip-work/bed4/fp-py3-03/control",
-  "C:/Users/xenod/mip-work/bed4/fp-py3-04/control"
- ],
- "answers": 320,
- "questions": 160,
- "token_ids": {
-  "stored": 320,
-  "reencoded": 0,
-  "decode_differs_from_text": 0
- },
- "box": {
-  "status": {
-   "ok": 160
-  },
-  "vs_gold": {
-   "equal": 160
-  },
-  "differs_ids": [],
-  "strict_type_differs_ids": []
- },
- "a_code_check": {
-  "first_act": {
-   "close": {
-    "ended_right": {
-     "answers": 187,
-     "questions": 113,
-     "values_right": {
-      "answers": 187,
-      "questions": 113
-     },
-     "values_wrong": {
-      "answers": 0,
-      "questions": 0
-     },
-     "steer_not_ok": 0,
-     "stated_right": 187
-    },
-    "ended_wrong": {
-     "answers": 10,
-     "questions": 10,
-     "values_right": {
-      "answers": 10,
-      "questions": 10
-     },
-     "values_wrong": {
-      "answers": 0,
-      "questions": 0
-     },
-     "steer_not_ok": 0,
-     "stated_right": 10
-    }
-   },
-   "step back": {
-    "ended_right": {
-     "answers": 1,
-     "questions": 1,
-     "values_right": {
-      "answers": 1,
-      "questions": 1
-     },
-     "values_wrong": {
-      "answers": 0,
-      "questions": 0
-     },
-     "steer_not_ok": 0,
-     "stated_right": 0
-    },
-    "ended_wrong": {
-     "answers": 22,
-     "questions": 19,
-     "values_right": {
-      "answers": 22,
-      "questions": 19
-     },
-     "values_wrong": {
-      "answers": 0,
-      "questions": 0
-     },
-     "steer_not_ok": 0,
-     "stated_right": 0
-    }
-   }
-  },
-  "forms": {
-   "close: call": 125,
-   "close: phrase": 72,
-   "step back: call": 19,
-   "step back: phrase": 4
-  },
-  "acts_on_right_answers": [
-   {
-    "id": "cruxeval-sample_476",
-    "sample": 0,
-    "kind": "close",
-    "line": 187,
-    "at": 2387,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_476",
-    "sample": 1,
-    "kind": "close",
-    "line": 67,
-    "at": 1088,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_284",
-    "sample": 0,
-    "kind": "close",
-    "line": 80,
-    "at": 1065,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-184",
-    "sample": 0,
-    "kind": "close",
-    "line": 123,
-    "at": 1619,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-184",
-    "sample": 1,
-    "kind": "close",
-    "line": 198,
-    "at": 2531,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-230",
-    "sample": 0,
-    "kind": "close",
-    "line": 218,
-    "at": 4508,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-230",
-    "sample": 1,
-    "kind": "close",
-    "line": 205,
-    "at": 3574,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-407",
-    "sample": 0,
-    "kind": "close",
-    "line": 121,
-    "at": 1872,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-407",
-    "sample": 1,
-    "kind": "close",
-    "line": 150,
-    "at": 1951,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-131",
-    "sample": 0,
-    "kind": "close",
-    "line": 84,
-    "at": 1407,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-131",
-    "sample": 1,
-    "kind": "close",
-    "line": 47,
-    "at": 794,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_146",
-    "sample": 1,
-    "kind": "close",
-    "line": 61,
-    "at": 823,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_635",
-    "sample": 1,
-    "kind": "close",
-    "line": 42,
-    "at": 669,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_730",
-    "sample": 0,
-    "kind": "close",
-    "line": 164,
-    "at": 2157,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_730",
-    "sample": 1,
-    "kind": "close",
-    "line": 162,
-    "at": 1832,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_185",
-    "sample": 1,
-    "kind": "close",
-    "line": 591,
-    "at": 9920,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-360",
-    "sample": 0,
-    "kind": "close",
-    "line": 72,
-    "at": 689,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-360",
-    "sample": 1,
-    "kind": "close",
-    "line": 86,
-    "at": 719,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-22",
-    "sample": 0,
-    "kind": "close",
-    "line": 656,
-    "at": 10674,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-460",
-    "sample": 0,
-    "kind": "close",
-    "line": 37,
-    "at": 896,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-460",
-    "sample": 1,
-    "kind": "close",
-    "line": 109,
-    "at": 1465,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-12",
-    "sample": 0,
-    "kind": "close",
-    "line": 266,
-    "at": 4085,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-12",
-    "sample": 1,
-    "kind": "close",
-    "line": 428,
-    "at": 6094,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-403",
-    "sample": 0,
-    "kind": "close",
-    "line": 246,
-    "at": 3082,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-275",
-    "sample": 0,
-    "kind": "close",
-    "line": 93,
-    "at": 1710,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-275",
-    "sample": 1,
-    "kind": "close",
-    "line": 328,
-    "at": 4692,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-138",
-    "sample": 0,
-    "kind": "close",
-    "line": 89,
-    "at": 835,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-138",
-    "sample": 1,
-    "kind": "close",
-    "line": 130,
-    "at": 1401,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-221",
-    "sample": 0,
-    "kind": "close",
-    "line": 207,
-    "at": 3035,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-240",
-    "sample": 1,
-    "kind": "close",
-    "line": 640,
-    "at": 10160,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_443",
-    "sample": 1,
-    "kind": "close",
-    "line": 169,
-    "at": 1765,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-380",
-    "sample": 0,
-    "kind": "close",
-    "line": 164,
-    "at": 2052,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-380",
-    "sample": 1,
-    "kind": "close",
-    "line": 44,
-    "at": 639,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-159",
-    "sample": 0,
-    "kind": "close",
-    "line": 558,
-    "at": 11374,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-387",
-    "sample": 0,
-    "kind": "close",
-    "line": 120,
-    "at": 1912,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-387",
-    "sample": 1,
-    "kind": "close",
-    "line": 87,
-    "at": 1427,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-265",
-    "sample": 0,
-    "kind": "close",
-    "line": 498,
-    "at": 8721,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-265",
-    "sample": 1,
-    "kind": "close",
-    "line": 384,
-    "at": 5545,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-329",
-    "sample": 1,
-    "kind": "close",
-    "line": 734,
-    "at": 13546,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-427",
-    "sample": 1,
-    "kind": "close",
-    "line": 517,
-    "at": 7691,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-63",
-    "sample": 0,
-    "kind": "close",
-    "line": 76,
-    "at": 851,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-63",
-    "sample": 1,
-    "kind": "close",
-    "line": 88,
-    "at": 982,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_521",
-    "sample": 1,
-    "kind": "close",
-    "line": 74,
-    "at": 1061,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_780",
-    "sample": 0,
-    "kind": "close",
-    "line": 48,
-    "at": 698,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_780",
-    "sample": 1,
-    "kind": "close",
-    "line": 151,
-    "at": 1790,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_298",
-    "sample": 0,
-    "kind": "close",
-    "line": 159,
-    "at": 1635,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_298",
-    "sample": 1,
-    "kind": "close",
-    "line": 95,
-    "at": 910,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_151",
-    "sample": 0,
-    "kind": "close",
-    "line": 165,
-    "at": 2279,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_680",
-    "sample": 0,
-    "kind": "close",
-    "line": 111,
-    "at": 1758,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_680",
-    "sample": 1,
-    "kind": "close",
-    "line": 585,
-    "at": 7646,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_427",
-    "sample": 0,
-    "kind": "close",
-    "line": 576,
-    "at": 5779,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_205",
-    "sample": 0,
-    "kind": "close",
-    "line": 592,
-    "at": 6915,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_205",
-    "sample": 1,
-    "kind": "close",
-    "line": 836,
-    "at": 9565,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_201",
-    "sample": 0,
-    "kind": "close",
-    "line": 103,
-    "at": 1193,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_201",
-    "sample": 1,
-    "kind": "close",
-    "line": 96,
-    "at": 1178,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_148",
-    "sample": 0,
-    "kind": "close",
-    "line": 683,
-    "at": 8905,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_119",
-    "sample": 0,
-    "kind": "close",
-    "line": 558,
-    "at": 5729,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_722",
-    "sample": 0,
-    "kind": "close",
-    "line": 360,
-    "at": 3334,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_722",
-    "sample": 1,
-    "kind": "close",
-    "line": 517,
-    "at": 5207,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_31",
-    "sample": 0,
-    "kind": "close",
-    "line": 100,
-    "at": 971,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_31",
-    "sample": 1,
-    "kind": "close",
-    "line": 63,
-    "at": 706,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_137",
-    "sample": 1,
-    "kind": "close",
-    "line": 153,
-    "at": 1954,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_484",
-    "sample": 0,
-    "kind": "close",
-    "line": 424,
-    "at": 5608,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_484",
-    "sample": 1,
-    "kind": "close",
-    "line": 445,
-    "at": 5644,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_326",
-    "sample": 0,
-    "kind": "close",
-    "line": 39,
-    "at": 346,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_326",
-    "sample": 1,
-    "kind": "close",
-    "line": 30,
-    "at": 320,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_169",
-    "sample": 0,
-    "kind": "close",
-    "line": 147,
-    "at": 2102,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_169",
-    "sample": 1,
-    "kind": "close",
-    "line": 323,
-    "at": 5024,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_656",
-    "sample": 0,
-    "kind": "close",
-    "line": 54,
-    "at": 1041,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_656",
-    "sample": 1,
-    "kind": "close",
-    "line": 27,
-    "at": 587,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_769",
-    "sample": 0,
-    "kind": "close",
-    "line": 29,
-    "at": 507,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_769",
-    "sample": 1,
-    "kind": "close",
-    "line": 76,
-    "at": 834,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_110",
-    "sample": 0,
-    "kind": "close",
-    "line": 153,
-    "at": 1574,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_110",
-    "sample": 1,
-    "kind": "close",
-    "line": 210,
-    "at": 2096,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_261",
-    "sample": 0,
-    "kind": "close",
-    "line": 128,
-    "at": 2219,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_128",
-    "sample": 0,
-    "kind": "close",
-    "line": 186,
-    "at": 2054,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_128",
-    "sample": 1,
-    "kind": "close",
-    "line": 221,
-    "at": 2273,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_771",
-    "sample": 0,
-    "kind": "close",
-    "line": 274,
-    "at": 3931,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_771",
-    "sample": 1,
-    "kind": "close",
-    "line": 297,
-    "at": 4326,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_793",
-    "sample": 1,
-    "kind": "close",
-    "line": 93,
-    "at": 1400,
-    "form": "call"
-   },
-   {
-    "id": "cruxeval-sample_688",
-    "sample": 0,
-    "kind": "close",
-    "line": 43,
-    "at": 676,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_688",
-    "sample": 1,
-    "kind": "close",
-    "line": 23,
-    "at": 468,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_457",
-    "sample": 0,
-    "kind": "close",
-    "line": 131,
-    "at": 1827,
-    "form": "phrase"
-   },
-   {
-    "id": "cruxeval-sample_457",
-    "sample": 1,
-    "kind": "close",
-    "line": 56,
-    "at": 852,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-356",
-    "sample": 0,
-    "kind": "close",
-    "line": 218,
-    "at": 2469,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-356",
-    "sample": 1,
-    "kind": "close",
-    "line": 107,
-    "at": 1248,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-144",
-    "sample": 0,
-    "kind": "close",
-    "line": 52,
-    "at": 622,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-437",
-    "sample": 0,
-    "kind": "close",
-    "line": 393,
-    "at": 4707,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-437",
-    "sample": 1,
-    "kind": "close",
-    "line": 415,
-    "at": 4552,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-111",
-    "sample": 0,
-    "kind": "close",
-    "line": 727,
-    "at": 11104,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-111",
-    "sample": 1,
-    "kind": "close",
-    "line": 229,
-    "at": 4183,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-434",
-    "sample": 0,
-    "kind": "close",
-    "line": 385,
-    "at": 6552,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-434",
-    "sample": 1,
-    "kind": "close",
-    "line": 302,
-    "at": 5354,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-168",
-    "sample": 0,
-    "kind": "close",
-    "line": 678,
-    "at": 9252,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-168",
-    "sample": 1,
-    "kind": "step back",
-    "line": 272,
-    "at": 4061,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-233",
-    "sample": 1,
-    "kind": "close",
-    "line": 509,
-    "at": 8884,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-343",
-    "sample": 0,
-    "kind": "close",
-    "line": 147,
-    "at": 2266,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-343",
-    "sample": 1,
-    "kind": "close",
-    "line": 88,
-    "at": 1193,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-96",
-    "sample": 1,
-    "kind": "close",
-    "line": 369,
-    "at": 5203,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-3",
-    "sample": 0,
-    "kind": "close",
-    "line": 272,
-    "at": 3682,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-279",
-    "sample": 0,
-    "kind": "close",
-    "line": 170,
-    "at": 2068,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-279",
-    "sample": 1,
-    "kind": "close",
-    "line": 137,
-    "at": 1745,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-307",
-    "sample": 0,
-    "kind": "close",
-    "line": 80,
-    "at": 886,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-307",
-    "sample": 1,
-    "kind": "close",
-    "line": 43,
-    "at": 583,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-406",
-    "sample": 0,
-    "kind": "close",
-    "line": 173,
-    "at": 2524,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-406",
-    "sample": 1,
-    "kind": "close",
-    "line": 98,
-    "at": 1290,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-10",
-    "sample": 1,
-    "kind": "close",
-    "line": 416,
-    "at": 5872,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-310",
-    "sample": 0,
-    "kind": "close",
-    "line": 483,
-    "at": 8178,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-310",
-    "sample": 1,
-    "kind": "close",
-    "line": 591,
-    "at": 8242,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-324",
-    "sample": 0,
-    "kind": "close",
-    "line": 120,
-    "at": 1150,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-324",
-    "sample": 1,
-    "kind": "close",
-    "line": 103,
-    "at": 1150,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-396",
-    "sample": 0,
-    "kind": "close",
-    "line": 85,
-    "at": 1157,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-396",
-    "sample": 1,
-    "kind": "close",
-    "line": 73,
-    "at": 805,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-397",
-    "sample": 0,
-    "kind": "close",
-    "line": 171,
-    "at": 1786,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-397",
-    "sample": 1,
-    "kind": "close",
-    "line": 208,
-    "at": 2331,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-94",
-    "sample": 1,
-    "kind": "close",
-    "line": 270,
-    "at": 3435,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-291",
-    "sample": 1,
-    "kind": "close",
-    "line": 178,
-    "at": 2996,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-0",
-    "sample": 0,
-    "kind": "close",
-    "line": 92,
-    "at": 778,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-0",
-    "sample": 1,
-    "kind": "close",
-    "line": 156,
-    "at": 1393,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-317",
-    "sample": 0,
-    "kind": "close",
-    "line": 133,
-    "at": 1479,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-317",
-    "sample": 1,
-    "kind": "close",
-    "line": 73,
-    "at": 856,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-297",
-    "sample": 1,
-    "kind": "close",
-    "line": 470,
-    "at": 5210,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-38",
-    "sample": 0,
-    "kind": "close",
-    "line": 65,
-    "at": 916,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-38",
-    "sample": 1,
-    "kind": "close",
-    "line": 61,
-    "at": 898,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-207",
-    "sample": 1,
-    "kind": "close",
-    "line": 133,
-    "at": 1535,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-394",
-    "sample": 0,
-    "kind": "close",
-    "line": 465,
-    "at": 5939,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-394",
-    "sample": 1,
-    "kind": "close",
-    "line": 754,
-    "at": 9260,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-447",
-    "sample": 1,
-    "kind": "close",
-    "line": 434,
-    "at": 5884,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-371",
-    "sample": 1,
-    "kind": "close",
-    "line": 284,
-    "at": 6508,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-181",
-    "sample": 0,
-    "kind": "close",
-    "line": 84,
-    "at": 988,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-181",
-    "sample": 1,
-    "kind": "close",
-    "line": 78,
-    "at": 953,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-2",
-    "sample": 0,
-    "kind": "close",
-    "line": 153,
-    "at": 1658,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-2",
-    "sample": 1,
-    "kind": "close",
-    "line": 85,
-    "at": 726,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-37",
-    "sample": 0,
-    "kind": "close",
-    "line": 100,
-    "at": 1111,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-56",
-    "sample": 0,
-    "kind": "close",
-    "line": 347,
-    "at": 5651,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-56",
-    "sample": 1,
-    "kind": "close",
-    "line": 159,
-    "at": 2211,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-285",
-    "sample": 0,
-    "kind": "close",
-    "line": 372,
-    "at": 5469,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-285",
-    "sample": 1,
-    "kind": "close",
-    "line": 333,
-    "at": 4914,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-274",
-    "sample": 0,
-    "kind": "close",
-    "line": 295,
-    "at": 4302,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-274",
-    "sample": 1,
-    "kind": "close",
-    "line": 221,
-    "at": 4037,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-450",
-    "sample": 0,
-    "kind": "close",
-    "line": 186,
-    "at": 2210,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-450",
-    "sample": 1,
-    "kind": "close",
-    "line": 76,
-    "at": 966,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-21",
-    "sample": 0,
-    "kind": "close",
-    "line": 233,
-    "at": 3765,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-21",
-    "sample": 1,
-    "kind": "close",
-    "line": 129,
-    "at": 1755,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-19",
-    "sample": 0,
-    "kind": "close",
-    "line": 200,
-    "at": 3607,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-19",
-    "sample": 1,
-    "kind": "close",
-    "line": 219,
-    "at": 3727,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-451",
-    "sample": 0,
-    "kind": "close",
-    "line": 395,
-    "at": 4256,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-451",
-    "sample": 1,
-    "kind": "close",
-    "line": 195,
-    "at": 2270,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-411",
-    "sample": 0,
-    "kind": "close",
-    "line": 523,
-    "at": 7788,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-75",
-    "sample": 0,
-    "kind": "close",
-    "line": 405,
-    "at": 6469,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-75",
-    "sample": 1,
-    "kind": "close",
-    "line": 402,
-    "at": 6620,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-478",
-    "sample": 0,
-    "kind": "close",
-    "line": 413,
-    "at": 4231,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-478",
-    "sample": 1,
-    "kind": "close",
-    "line": 225,
-    "at": 2780,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-65",
-    "sample": 0,
-    "kind": "close",
-    "line": 111,
-    "at": 1567,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-65",
-    "sample": 1,
-    "kind": "close",
-    "line": 180,
-    "at": 1946,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-273",
-    "sample": 0,
-    "kind": "close",
-    "line": 147,
-    "at": 2159,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-273",
-    "sample": 1,
-    "kind": "close",
-    "line": 250,
-    "at": 3470,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-469",
-    "sample": 0,
-    "kind": "close",
-    "line": 241,
-    "at": 3112,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-469",
-    "sample": 1,
-    "kind": "close",
-    "line": 94,
-    "at": 1285,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-388",
-    "sample": 0,
-    "kind": "close",
-    "line": 98,
-    "at": 862,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-388",
-    "sample": 1,
-    "kind": "close",
-    "line": 70,
-    "at": 852,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-299",
-    "sample": 1,
-    "kind": "close",
-    "line": 554,
-    "at": 8567,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-312",
-    "sample": 0,
-    "kind": "close",
-    "line": 298,
-    "at": 3906,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-312",
-    "sample": 1,
-    "kind": "close",
-    "line": 249,
-    "at": 3711,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-473",
-    "sample": 0,
-    "kind": "close",
-    "line": 936,
-    "at": 15684,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-345",
-    "sample": 0,
-    "kind": "close",
-    "line": 173,
-    "at": 2080,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-345",
-    "sample": 1,
-    "kind": "close",
-    "line": 458,
-    "at": 4711,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-280",
-    "sample": 0,
-    "kind": "close",
-    "line": 103,
-    "at": 1386,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-280",
-    "sample": 1,
-    "kind": "close",
-    "line": 98,
-    "at": 1082,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-301",
-    "sample": 0,
-    "kind": "close",
-    "line": 464,
-    "at": 6781,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-76",
-    "sample": 0,
-    "kind": "close",
-    "line": 386,
-    "at": 5130,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-76",
-    "sample": 1,
-    "kind": "close",
-    "line": 637,
-    "at": 7912,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-166",
-    "sample": 0,
-    "kind": "close",
-    "line": 149,
-    "at": 1921,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-166",
-    "sample": 1,
-    "kind": "close",
-    "line": 453,
-    "at": 4531,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-348",
-    "sample": 0,
-    "kind": "close",
-    "line": 523,
-    "at": 7443,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-348",
-    "sample": 1,
-    "kind": "close",
-    "line": 553,
-    "at": 7639,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-357",
-    "sample": 0,
-    "kind": "close",
-    "line": 195,
-    "at": 3058,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-357",
-    "sample": 1,
-    "kind": "close",
-    "line": 266,
-    "at": 3834,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-328",
-    "sample": 0,
-    "kind": "close",
-    "line": 526,
-    "at": 8997,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-328",
-    "sample": 1,
-    "kind": "close",
-    "line": 534,
-    "at": 8903,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-219",
-    "sample": 0,
-    "kind": "close",
-    "line": 426,
-    "at": 4895,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-219",
-    "sample": 1,
-    "kind": "close",
-    "line": 200,
-    "at": 2187,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-194",
-    "sample": 0,
-    "kind": "close",
-    "line": 685,
-    "at": 15177,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-164",
-    "sample": 0,
-    "kind": "close",
-    "line": 92,
-    "at": 832,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-164",
-    "sample": 1,
-    "kind": "close",
-    "line": 157,
-    "at": 1653,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-153",
-    "sample": 1,
-    "kind": "close",
-    "line": 120,
-    "at": 2067,
-    "form": "phrase"
-   },
-   {
-    "id": "py2gen-445",
-    "sample": 0,
-    "kind": "close",
-    "line": 241,
-    "at": 2650,
-    "form": "call"
-   },
-   {
-    "id": "py2gen-445",
-    "sample": 1,
-    "kind": "close",
-    "line": 177,
-    "at": 1812,
-    "form": "phrase"
-   }
-  ]
- },
- "b_code_steer": {
-  "first_act": {
-   "close": {
-    "ended_right": {
-     "answers": 0,
-     "questions": 0,
-     "values_right": {
-      "answers": 0,
-      "questions": 0
-     },
-     "values_wrong": {
-      "answers": 0,
-      "questions": 0
-     },
-     "steer_not_ok": 0,
-     "stated_right": 0
-    },
-    "ended_wrong": {
-     "answers": 0,
-     "questions": 0,
-     "values_right": {
-      "answers": 0,
-      "questions": 0
-     },
-     "values_wrong": {
-      "answers": 0,
-      "questions": 0
-     },
-     "steer_not_ok": 0,
-     "stated_right": 0
-    }
-   },
-   "step back": {
-    "ended_right": {
-     "answers": 1,
-     "questions": 1,
-     "values_right": {
-      "answers": 1,
-      "questions": 1
-     },
-     "values_wrong": {
-      "answers": 0,
-      "questions": 0
-     },
-     "steer_not_ok": 0,
-     "stated_right": 0
-    },
-    "ended_wrong": {
-     "answers": 22,
-     "questions": 19,
-     "values_right": {
-      "answers": 22,
-      "questions": 19
-     },
-     "values_wrong": {
-      "answers": 0,
-      "questions": 0
-     },
-     "steer_not_ok": 0,
-     "stated_right": 0
-    }
-   }
-  },
-  "forms": {
-   "step back: call": 19,
-   "step back: phrase": 4
-  },
-  "acts_on_right_answers": [
-   {
-    "id": "py2gen-168",
-    "sample": 1,
-    "kind": "step back",
-    "line": 272,
-    "at": 4061,
-    "form": "call"
-   }
+ "script": "scripts/pc/py4_replay.py (code_check's own readers on tir4b's Stream; no reader of its own)",
+ "date": "2026-12-03",
+ "how": "each answer's stored token ids (ids.jsonl out_ids; decode equal to the record text on every answer) pushed through code_check.for_rollout's CodeCheck on tir4b's Stream with the 4B tokenizer (MIP_TOK) and the channel's spell check; the first finding of an answer is the act, later ones (b only, one per distinct stated value) are the path the act would cut (\"past the act\"); every act checked again: the steered value against the box record (steer_ok) and against the gold, a close's stated value against the gold, split by answers that ended right / wrong (rule score); (c): trust_gate program_act_allowed answer_now, and tir4b.CLOSE + answer_text scored by suite_score.right",
+ "pc3_control": {
+  "records": [
+   "C:/Users/xenod/mip-work/bed4/fp-py3-01/control",
+   "C:/Users/xenod/mip-work/bed4/fp-py3-02/control",
+   "C:/Users/xenod/mip-work/bed4/fp-py3-03/control",
+   "C:/Users/xenod/mip-work/bed4/fp-py3-04/control"
   ],
-  "past_the_act": {
-   "step_backs": 13,
-   "answers": 13,
-   "questions": 10,
-   "values_wrong": 0
+  "answers": 320,
+  "questions": 160,
+  "token_ids": {
+   "stored": 320,
+   "reencoded": 0,
+   "decode_differs_from_text": 0
+  },
+  "box": {
+   "status": {
+    "ok": 160
+   },
+   "vs_gold": {
+    "equal": 160
+   },
+   "differs_ids": [],
+   "strict_type_differs_ids": []
+  },
+  "a_code_check": {
+   "first_act": {
+    "close": {
+     "ended_right": {
+      "answers": 197,
+      "questions": 116,
+      "values_right": {
+       "answers": 197,
+       "questions": 116
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 197
+     },
+     "ended_wrong": {
+      "answers": 14,
+      "questions": 14,
+      "values_right": {
+       "answers": 14,
+       "questions": 14
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 14
+     }
+    },
+    "step back": {
+     "ended_right": {
+      "answers": 1,
+      "questions": 1,
+      "values_right": {
+       "answers": 1,
+       "questions": 1
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     },
+     "ended_wrong": {
+      "answers": 23,
+      "questions": 19,
+      "values_right": {
+       "answers": 23,
+       "questions": 19
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     }
+    }
+   },
+   "forms": {
+    "close: call": 99,
+    "close: phrase": 112,
+    "step back: call": 15,
+    "step back: phrase": 9
+   },
+   "acts_on_right_answers": [
+    {
+     "id": "cruxeval-sample_476",
+     "sample": 0,
+     "kind": "close",
+     "line": 187,
+     "at": 2387,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_476",
+     "sample": 1,
+     "kind": "close",
+     "line": 67,
+     "at": 1088,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_284",
+     "sample": 0,
+     "kind": "close",
+     "line": 80,
+     "at": 1065,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-184",
+     "sample": 0,
+     "kind": "close",
+     "line": 123,
+     "at": 1619,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-184",
+     "sample": 1,
+     "kind": "close",
+     "line": 96,
+     "at": 1492,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-230",
+     "sample": 0,
+     "kind": "close",
+     "line": 161,
+     "at": 3476,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-230",
+     "sample": 1,
+     "kind": "close",
+     "line": 205,
+     "at": 3574,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-407",
+     "sample": 0,
+     "kind": "close",
+     "line": 116,
+     "at": 1830,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-407",
+     "sample": 1,
+     "kind": "close",
+     "line": 150,
+     "at": 1951,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-131",
+     "sample": 0,
+     "kind": "close",
+     "line": 84,
+     "at": 1407,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-131",
+     "sample": 1,
+     "kind": "close",
+     "line": 47,
+     "at": 794,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_146",
+     "sample": 1,
+     "kind": "close",
+     "line": 61,
+     "at": 823,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_635",
+     "sample": 1,
+     "kind": "close",
+     "line": 42,
+     "at": 669,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_730",
+     "sample": 0,
+     "kind": "close",
+     "line": 164,
+     "at": 2157,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_730",
+     "sample": 1,
+     "kind": "close",
+     "line": 162,
+     "at": 1832,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_185",
+     "sample": 1,
+     "kind": "close",
+     "line": 591,
+     "at": 9920,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-360",
+     "sample": 0,
+     "kind": "close",
+     "line": 72,
+     "at": 689,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-360",
+     "sample": 1,
+     "kind": "close",
+     "line": 86,
+     "at": 719,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-22",
+     "sample": 0,
+     "kind": "close",
+     "line": 656,
+     "at": 10674,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-460",
+     "sample": 0,
+     "kind": "close",
+     "line": 37,
+     "at": 896,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-460",
+     "sample": 1,
+     "kind": "close",
+     "line": 109,
+     "at": 1465,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-12",
+     "sample": 0,
+     "kind": "close",
+     "line": 266,
+     "at": 4085,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-12",
+     "sample": 1,
+     "kind": "close",
+     "line": 428,
+     "at": 6094,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-403",
+     "sample": 0,
+     "kind": "close",
+     "line": 246,
+     "at": 3082,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-275",
+     "sample": 0,
+     "kind": "close",
+     "line": 93,
+     "at": 1710,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-275",
+     "sample": 1,
+     "kind": "close",
+     "line": 328,
+     "at": 4692,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-138",
+     "sample": 0,
+     "kind": "close",
+     "line": 89,
+     "at": 835,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-138",
+     "sample": 1,
+     "kind": "close",
+     "line": 47,
+     "at": 478,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-221",
+     "sample": 0,
+     "kind": "close",
+     "line": 161,
+     "at": 2390,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-221",
+     "sample": 1,
+     "kind": "close",
+     "line": 206,
+     "at": 3092,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-240",
+     "sample": 1,
+     "kind": "close",
+     "line": 543,
+     "at": 8429,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_443",
+     "sample": 1,
+     "kind": "close",
+     "line": 169,
+     "at": 1765,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-380",
+     "sample": 0,
+     "kind": "close",
+     "line": 164,
+     "at": 2052,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-380",
+     "sample": 1,
+     "kind": "close",
+     "line": 29,
+     "at": 420,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-159",
+     "sample": 0,
+     "kind": "close",
+     "line": 558,
+     "at": 11374,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-387",
+     "sample": 0,
+     "kind": "close",
+     "line": 120,
+     "at": 1912,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-387",
+     "sample": 1,
+     "kind": "close",
+     "line": 87,
+     "at": 1427,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-265",
+     "sample": 0,
+     "kind": "close",
+     "line": 498,
+     "at": 8721,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-265",
+     "sample": 1,
+     "kind": "close",
+     "line": 384,
+     "at": 5545,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-329",
+     "sample": 1,
+     "kind": "close",
+     "line": 508,
+     "at": 8768,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-427",
+     "sample": 1,
+     "kind": "close",
+     "line": 517,
+     "at": 7691,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-63",
+     "sample": 0,
+     "kind": "close",
+     "line": 51,
+     "at": 518,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-63",
+     "sample": 1,
+     "kind": "close",
+     "line": 88,
+     "at": 982,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_521",
+     "sample": 1,
+     "kind": "close",
+     "line": 34,
+     "at": 565,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_780",
+     "sample": 0,
+     "kind": "close",
+     "line": 48,
+     "at": 698,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_780",
+     "sample": 1,
+     "kind": "close",
+     "line": 151,
+     "at": 1790,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_298",
+     "sample": 0,
+     "kind": "close",
+     "line": 159,
+     "at": 1635,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_298",
+     "sample": 1,
+     "kind": "close",
+     "line": 95,
+     "at": 910,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_151",
+     "sample": 0,
+     "kind": "close",
+     "line": 100,
+     "at": 1376,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_151",
+     "sample": 1,
+     "kind": "close",
+     "line": 66,
+     "at": 854,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_680",
+     "sample": 0,
+     "kind": "close",
+     "line": 111,
+     "at": 1758,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_680",
+     "sample": 1,
+     "kind": "close",
+     "line": 585,
+     "at": 7646,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_427",
+     "sample": 0,
+     "kind": "close",
+     "line": 576,
+     "at": 5779,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_205",
+     "sample": 0,
+     "kind": "close",
+     "line": 130,
+     "at": 1419,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_205",
+     "sample": 1,
+     "kind": "close",
+     "line": 551,
+     "at": 6609,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_201",
+     "sample": 0,
+     "kind": "close",
+     "line": 43,
+     "at": 623,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_201",
+     "sample": 1,
+     "kind": "close",
+     "line": 96,
+     "at": 1178,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_148",
+     "sample": 0,
+     "kind": "close",
+     "line": 683,
+     "at": 8905,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_119",
+     "sample": 0,
+     "kind": "close",
+     "line": 558,
+     "at": 5729,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_722",
+     "sample": 0,
+     "kind": "close",
+     "line": 360,
+     "at": 3334,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_722",
+     "sample": 1,
+     "kind": "close",
+     "line": 517,
+     "at": 5207,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_31",
+     "sample": 0,
+     "kind": "close",
+     "line": 100,
+     "at": 971,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_31",
+     "sample": 1,
+     "kind": "close",
+     "line": 63,
+     "at": 706,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_137",
+     "sample": 1,
+     "kind": "close",
+     "line": 153,
+     "at": 1954,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_484",
+     "sample": 0,
+     "kind": "close",
+     "line": 424,
+     "at": 5608,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_484",
+     "sample": 1,
+     "kind": "close",
+     "line": 445,
+     "at": 5644,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_326",
+     "sample": 0,
+     "kind": "close",
+     "line": 12,
+     "at": 172,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_326",
+     "sample": 1,
+     "kind": "close",
+     "line": 30,
+     "at": 320,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_169",
+     "sample": 0,
+     "kind": "close",
+     "line": 109,
+     "at": 1707,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_169",
+     "sample": 1,
+     "kind": "close",
+     "line": 323,
+     "at": 5024,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_656",
+     "sample": 0,
+     "kind": "close",
+     "line": 54,
+     "at": 1041,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_656",
+     "sample": 1,
+     "kind": "close",
+     "line": 23,
+     "at": 541,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_769",
+     "sample": 0,
+     "kind": "close",
+     "line": 29,
+     "at": 507,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_769",
+     "sample": 1,
+     "kind": "close",
+     "line": 76,
+     "at": 834,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_110",
+     "sample": 0,
+     "kind": "close",
+     "line": 153,
+     "at": 1574,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_110",
+     "sample": 1,
+     "kind": "close",
+     "line": 210,
+     "at": 2096,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_261",
+     "sample": 0,
+     "kind": "close",
+     "line": 128,
+     "at": 2219,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_128",
+     "sample": 0,
+     "kind": "close",
+     "line": 142,
+     "at": 1589,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_128",
+     "sample": 1,
+     "kind": "close",
+     "line": 221,
+     "at": 2273,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_771",
+     "sample": 0,
+     "kind": "close",
+     "line": 255,
+     "at": 3623,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_771",
+     "sample": 1,
+     "kind": "close",
+     "line": 297,
+     "at": 4326,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_793",
+     "sample": 1,
+     "kind": "close",
+     "line": 93,
+     "at": 1400,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_688",
+     "sample": 0,
+     "kind": "close",
+     "line": 43,
+     "at": 676,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_688",
+     "sample": 1,
+     "kind": "close",
+     "line": 23,
+     "at": 468,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_457",
+     "sample": 0,
+     "kind": "close",
+     "line": 131,
+     "at": 1827,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_457",
+     "sample": 1,
+     "kind": "close",
+     "line": 56,
+     "at": 852,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-356",
+     "sample": 0,
+     "kind": "close",
+     "line": 154,
+     "at": 1705,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-356",
+     "sample": 1,
+     "kind": "close",
+     "line": 107,
+     "at": 1248,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-144",
+     "sample": 0,
+     "kind": "close",
+     "line": 40,
+     "at": 540,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-437",
+     "sample": 0,
+     "kind": "close",
+     "line": 287,
+     "at": 3626,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-437",
+     "sample": 1,
+     "kind": "close",
+     "line": 522,
+     "at": 5499,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-111",
+     "sample": 0,
+     "kind": "close",
+     "line": 727,
+     "at": 11104,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-111",
+     "sample": 1,
+     "kind": "close",
+     "line": 229,
+     "at": 4183,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-434",
+     "sample": 0,
+     "kind": "close",
+     "line": 385,
+     "at": 6552,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-434",
+     "sample": 1,
+     "kind": "close",
+     "line": 302,
+     "at": 5354,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-168",
+     "sample": 0,
+     "kind": "close",
+     "line": 304,
+     "at": 4328,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-168",
+     "sample": 1,
+     "kind": "step back",
+     "line": 271,
+     "at": 4044,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-233",
+     "sample": 1,
+     "kind": "close",
+     "line": 509,
+     "at": 8884,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-343",
+     "sample": 0,
+     "kind": "close",
+     "line": 44,
+     "at": 817,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-343",
+     "sample": 1,
+     "kind": "close",
+     "line": 66,
+     "at": 989,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-96",
+     "sample": 1,
+     "kind": "close",
+     "line": 369,
+     "at": 5203,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-3",
+     "sample": 0,
+     "kind": "close",
+     "line": 128,
+     "at": 1522,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-279",
+     "sample": 0,
+     "kind": "close",
+     "line": 170,
+     "at": 2068,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-279",
+     "sample": 1,
+     "kind": "close",
+     "line": 137,
+     "at": 1745,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-307",
+     "sample": 0,
+     "kind": "close",
+     "line": 38,
+     "at": 557,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-307",
+     "sample": 1,
+     "kind": "close",
+     "line": 43,
+     "at": 583,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-406",
+     "sample": 0,
+     "kind": "close",
+     "line": 173,
+     "at": 2524,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-406",
+     "sample": 1,
+     "kind": "close",
+     "line": 98,
+     "at": 1290,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-10",
+     "sample": 1,
+     "kind": "close",
+     "line": 416,
+     "at": 5872,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-310",
+     "sample": 0,
+     "kind": "close",
+     "line": 475,
+     "at": 8073,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-310",
+     "sample": 1,
+     "kind": "close",
+     "line": 521,
+     "at": 7279,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-324",
+     "sample": 0,
+     "kind": "close",
+     "line": 120,
+     "at": 1150,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-324",
+     "sample": 1,
+     "kind": "close",
+     "line": 103,
+     "at": 1150,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-396",
+     "sample": 0,
+     "kind": "close",
+     "line": 85,
+     "at": 1157,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-396",
+     "sample": 1,
+     "kind": "close",
+     "line": 73,
+     "at": 805,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-397",
+     "sample": 0,
+     "kind": "close",
+     "line": 171,
+     "at": 1786,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-397",
+     "sample": 1,
+     "kind": "close",
+     "line": 31,
+     "at": 457,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-94",
+     "sample": 1,
+     "kind": "close",
+     "line": 270,
+     "at": 3435,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-291",
+     "sample": 0,
+     "kind": "close",
+     "line": 225,
+     "at": 3832,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-291",
+     "sample": 1,
+     "kind": "close",
+     "line": 178,
+     "at": 2996,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-0",
+     "sample": 0,
+     "kind": "close",
+     "line": 92,
+     "at": 778,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-0",
+     "sample": 1,
+     "kind": "close",
+     "line": 45,
+     "at": 447,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-317",
+     "sample": 0,
+     "kind": "close",
+     "line": 133,
+     "at": 1479,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-317",
+     "sample": 1,
+     "kind": "close",
+     "line": 73,
+     "at": 856,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-297",
+     "sample": 1,
+     "kind": "close",
+     "line": 470,
+     "at": 5210,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-38",
+     "sample": 0,
+     "kind": "close",
+     "line": 65,
+     "at": 916,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-38",
+     "sample": 1,
+     "kind": "close",
+     "line": 61,
+     "at": 898,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-207",
+     "sample": 1,
+     "kind": "close",
+     "line": 133,
+     "at": 1535,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-394",
+     "sample": 0,
+     "kind": "close",
+     "line": 465,
+     "at": 5939,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-394",
+     "sample": 1,
+     "kind": "close",
+     "line": 298,
+     "at": 3447,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-447",
+     "sample": 1,
+     "kind": "close",
+     "line": 434,
+     "at": 5884,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-371",
+     "sample": 0,
+     "kind": "close",
+     "line": 280,
+     "at": 5201,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-371",
+     "sample": 1,
+     "kind": "close",
+     "line": 284,
+     "at": 6508,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-181",
+     "sample": 0,
+     "kind": "close",
+     "line": 84,
+     "at": 988,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-181",
+     "sample": 1,
+     "kind": "close",
+     "line": 78,
+     "at": 953,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-2",
+     "sample": 0,
+     "kind": "close",
+     "line": 153,
+     "at": 1658,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-2",
+     "sample": 1,
+     "kind": "close",
+     "line": 85,
+     "at": 726,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-37",
+     "sample": 0,
+     "kind": "close",
+     "line": 100,
+     "at": 1111,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-56",
+     "sample": 0,
+     "kind": "close",
+     "line": 129,
+     "at": 1913,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-56",
+     "sample": 1,
+     "kind": "close",
+     "line": 159,
+     "at": 2211,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-285",
+     "sample": 0,
+     "kind": "close",
+     "line": 372,
+     "at": 5469,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-285",
+     "sample": 1,
+     "kind": "close",
+     "line": 333,
+     "at": 4914,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-274",
+     "sample": 0,
+     "kind": "close",
+     "line": 295,
+     "at": 4302,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-274",
+     "sample": 1,
+     "kind": "close",
+     "line": 221,
+     "at": 4037,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-450",
+     "sample": 0,
+     "kind": "close",
+     "line": 71,
+     "at": 828,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-450",
+     "sample": 1,
+     "kind": "close",
+     "line": 76,
+     "at": 966,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-21",
+     "sample": 0,
+     "kind": "close",
+     "line": 233,
+     "at": 3765,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-21",
+     "sample": 1,
+     "kind": "close",
+     "line": 129,
+     "at": 1755,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-19",
+     "sample": 0,
+     "kind": "close",
+     "line": 200,
+     "at": 3607,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-19",
+     "sample": 1,
+     "kind": "close",
+     "line": 219,
+     "at": 3727,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-451",
+     "sample": 0,
+     "kind": "close",
+     "line": 395,
+     "at": 4256,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-451",
+     "sample": 1,
+     "kind": "close",
+     "line": 195,
+     "at": 2270,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-411",
+     "sample": 0,
+     "kind": "close",
+     "line": 523,
+     "at": 7788,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-75",
+     "sample": 0,
+     "kind": "close",
+     "line": 405,
+     "at": 6469,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-75",
+     "sample": 1,
+     "kind": "close",
+     "line": 221,
+     "at": 3844,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-478",
+     "sample": 0,
+     "kind": "close",
+     "line": 413,
+     "at": 4231,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-478",
+     "sample": 1,
+     "kind": "close",
+     "line": 225,
+     "at": 2780,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-65",
+     "sample": 0,
+     "kind": "close",
+     "line": 111,
+     "at": 1567,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-65",
+     "sample": 1,
+     "kind": "close",
+     "line": 180,
+     "at": 1946,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-273",
+     "sample": 0,
+     "kind": "close",
+     "line": 147,
+     "at": 2159,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-273",
+     "sample": 1,
+     "kind": "close",
+     "line": 250,
+     "at": 3470,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-469",
+     "sample": 0,
+     "kind": "close",
+     "line": 66,
+     "at": 1051,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-469",
+     "sample": 1,
+     "kind": "close",
+     "line": 94,
+     "at": 1285,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-388",
+     "sample": 0,
+     "kind": "close",
+     "line": 98,
+     "at": 862,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-388",
+     "sample": 1,
+     "kind": "close",
+     "line": 70,
+     "at": 852,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-299",
+     "sample": 0,
+     "kind": "close",
+     "line": 215,
+     "at": 3279,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-299",
+     "sample": 1,
+     "kind": "close",
+     "line": 554,
+     "at": 8567,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-379",
+     "sample": 1,
+     "kind": "close",
+     "line": 411,
+     "at": 6521,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-312",
+     "sample": 0,
+     "kind": "close",
+     "line": 298,
+     "at": 3906,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-312",
+     "sample": 1,
+     "kind": "close",
+     "line": 249,
+     "at": 3711,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-473",
+     "sample": 0,
+     "kind": "close",
+     "line": 936,
+     "at": 15684,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-349",
+     "sample": 1,
+     "kind": "close",
+     "line": 1314,
+     "at": 15316,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-345",
+     "sample": 0,
+     "kind": "close",
+     "line": 139,
+     "at": 1762,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-345",
+     "sample": 1,
+     "kind": "close",
+     "line": 458,
+     "at": 4711,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-280",
+     "sample": 0,
+     "kind": "close",
+     "line": 103,
+     "at": 1386,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-280",
+     "sample": 1,
+     "kind": "close",
+     "line": 76,
+     "at": 785,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-301",
+     "sample": 0,
+     "kind": "close",
+     "line": 464,
+     "at": 6781,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-76",
+     "sample": 0,
+     "kind": "close",
+     "line": 386,
+     "at": 5130,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-76",
+     "sample": 1,
+     "kind": "close",
+     "line": 637,
+     "at": 7912,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-166",
+     "sample": 0,
+     "kind": "close",
+     "line": 119,
+     "at": 1606,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-166",
+     "sample": 1,
+     "kind": "close",
+     "line": 150,
+     "at": 1352,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-348",
+     "sample": 0,
+     "kind": "close",
+     "line": 159,
+     "at": 2451,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-348",
+     "sample": 1,
+     "kind": "close",
+     "line": 553,
+     "at": 7639,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-357",
+     "sample": 0,
+     "kind": "close",
+     "line": 195,
+     "at": 3058,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-357",
+     "sample": 1,
+     "kind": "close",
+     "line": 266,
+     "at": 3834,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-328",
+     "sample": 0,
+     "kind": "close",
+     "line": 526,
+     "at": 8997,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-328",
+     "sample": 1,
+     "kind": "close",
+     "line": 534,
+     "at": 8903,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-219",
+     "sample": 0,
+     "kind": "close",
+     "line": 426,
+     "at": 4895,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-219",
+     "sample": 1,
+     "kind": "close",
+     "line": 200,
+     "at": 2187,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-373",
+     "sample": 0,
+     "kind": "close",
+     "line": 192,
+     "at": 3830,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-373",
+     "sample": 1,
+     "kind": "close",
+     "line": 136,
+     "at": 2847,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-194",
+     "sample": 0,
+     "kind": "close",
+     "line": 506,
+     "at": 12342,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-164",
+     "sample": 0,
+     "kind": "close",
+     "line": 92,
+     "at": 832,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-164",
+     "sample": 1,
+     "kind": "close",
+     "line": 157,
+     "at": 1653,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-153",
+     "sample": 0,
+     "kind": "close",
+     "line": 190,
+     "at": 2475,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-153",
+     "sample": 1,
+     "kind": "close",
+     "line": 120,
+     "at": 2067,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-445",
+     "sample": 0,
+     "kind": "close",
+     "line": 123,
+     "at": 1310,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-445",
+     "sample": 1,
+     "kind": "close",
+     "line": 103,
+     "at": 1059,
+     "form": "phrase"
+    }
+   ]
+  },
+  "b_code_steer": {
+   "first_act": {
+    "close": {
+     "ended_right": {
+      "answers": 0,
+      "questions": 0,
+      "values_right": {
+       "answers": 0,
+       "questions": 0
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     },
+     "ended_wrong": {
+      "answers": 0,
+      "questions": 0,
+      "values_right": {
+       "answers": 0,
+       "questions": 0
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     }
+    },
+    "step back": {
+     "ended_right": {
+      "answers": 1,
+      "questions": 1,
+      "values_right": {
+       "answers": 1,
+       "questions": 1
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     },
+     "ended_wrong": {
+      "answers": 23,
+      "questions": 19,
+      "values_right": {
+       "answers": 23,
+       "questions": 19
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     }
+    }
+   },
+   "forms": {
+    "step back: call": 15,
+    "step back: phrase": 9
+   },
+   "acts_on_right_answers": [
+    {
+     "id": "py2gen-168",
+     "sample": 1,
+     "kind": "step back",
+     "line": 271,
+     "at": 4044,
+     "form": "phrase"
+    }
+   ],
+   "past_the_act": {
+    "step_backs": 17,
+    "answers": 17,
+    "questions": 13,
+    "values_wrong": 0
+   }
+  },
+  "c_code_answer": {
+   "questions": 160,
+   "allowed": 160,
+   "declined": {},
+   "written_rule_right": 160,
+   "written_rule_wrong": 0,
+   "on_questions_with_a_miss": {
+    "questions": 59,
+    "allowed": 59,
+    "rule_right": 59
+   },
+   "wrong_written_ids": []
+  },
+  "reader_counts_b": {
+   "differs": 92,
+   "equal": 1825,
+   "held: step back and steer": 92,
+   "not read: a call on another input": 2281,
+   "not read: a pattern of the answer (in the format ...)": 1,
+   "not read: a word of the question's own text (a placeholder reading)": 11,
+   "not read: an elision (`...`)": 6,
+   "not read: the output of an example (the question's examples name other calls)": 2,
+   "not read: the output of another call (the call named last before the phrase)": 12,
+   "not read: the rest of the line is no literal": 1161,
+   "not read: under a condition or a question (if, whether)": 30,
+   "offered, not applied: step back and steer": 92,
+   "read: call": 1619,
+   "read: phrase": 298
   }
  },
- "c_code_answer": {
-  "questions": 160,
-  "allowed": 160,
-  "declined": {},
-  "written_rule_right": 160,
-  "written_rule_wrong": 0,
-  "on_questions_with_a_miss": {
-   "questions": 59,
-   "allowed": 59,
-   "rule_right": 59
+ "before_the_fix": {
+  "reader": "tools/igc/code_check.py at f24c404",
+  "a_code_check": {
+   "first_act": {
+    "close": {
+     "ended_right": {
+      "answers": 188,
+      "questions": 113,
+      "values_right": {
+       "answers": 188,
+       "questions": 113
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 188
+     },
+     "ended_wrong": {
+      "answers": 14,
+      "questions": 14,
+      "values_right": {
+       "answers": 14,
+       "questions": 14
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 14
+     }
+    },
+    "step back": {
+     "ended_right": {
+      "answers": 12,
+      "questions": 11,
+      "values_right": {
+       "answers": 12,
+       "questions": 11
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     },
+     "ended_wrong": {
+      "answers": 26,
+      "questions": 21,
+      "values_right": {
+       "answers": 26,
+       "questions": 21
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     }
+    }
+   },
+   "forms": {
+    "close: call": 93,
+    "close: phrase": 109,
+    "step back: call": 28,
+    "step back: phrase": 10
+   },
+   "acts_on_right_answers": [
+    {
+     "id": "cruxeval-sample_476",
+     "sample": 0,
+     "kind": "close",
+     "line": 187,
+     "at": 2387,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_476",
+     "sample": 1,
+     "kind": "close",
+     "line": 67,
+     "at": 1088,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_284",
+     "sample": 0,
+     "kind": "close",
+     "line": 80,
+     "at": 1065,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-184",
+     "sample": 0,
+     "kind": "close",
+     "line": 123,
+     "at": 1619,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-184",
+     "sample": 1,
+     "kind": "close",
+     "line": 96,
+     "at": 1492,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-230",
+     "sample": 0,
+     "kind": "step back",
+     "line": 3,
+     "at": 65,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-230",
+     "sample": 1,
+     "kind": "close",
+     "line": 205,
+     "at": 3574,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-407",
+     "sample": 0,
+     "kind": "close",
+     "line": 116,
+     "at": 1830,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-407",
+     "sample": 1,
+     "kind": "close",
+     "line": 150,
+     "at": 1951,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-131",
+     "sample": 0,
+     "kind": "close",
+     "line": 84,
+     "at": 1407,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-131",
+     "sample": 1,
+     "kind": "close",
+     "line": 47,
+     "at": 794,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_146",
+     "sample": 1,
+     "kind": "close",
+     "line": 61,
+     "at": 823,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_635",
+     "sample": 1,
+     "kind": "close",
+     "line": 42,
+     "at": 669,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_730",
+     "sample": 0,
+     "kind": "close",
+     "line": 164,
+     "at": 2157,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_730",
+     "sample": 1,
+     "kind": "close",
+     "line": 162,
+     "at": 1832,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_185",
+     "sample": 1,
+     "kind": "close",
+     "line": 591,
+     "at": 9920,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-360",
+     "sample": 0,
+     "kind": "close",
+     "line": 72,
+     "at": 689,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-360",
+     "sample": 1,
+     "kind": "close",
+     "line": 86,
+     "at": 719,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-22",
+     "sample": 0,
+     "kind": "close",
+     "line": 656,
+     "at": 10674,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-460",
+     "sample": 0,
+     "kind": "close",
+     "line": 37,
+     "at": 896,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-460",
+     "sample": 1,
+     "kind": "close",
+     "line": 109,
+     "at": 1465,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-12",
+     "sample": 0,
+     "kind": "close",
+     "line": 266,
+     "at": 4085,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-12",
+     "sample": 1,
+     "kind": "close",
+     "line": 428,
+     "at": 6094,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-403",
+     "sample": 0,
+     "kind": "close",
+     "line": 246,
+     "at": 3082,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-275",
+     "sample": 0,
+     "kind": "close",
+     "line": 93,
+     "at": 1710,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-275",
+     "sample": 1,
+     "kind": "close",
+     "line": 328,
+     "at": 4692,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-138",
+     "sample": 0,
+     "kind": "close",
+     "line": 89,
+     "at": 835,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-138",
+     "sample": 1,
+     "kind": "close",
+     "line": 47,
+     "at": 478,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-221",
+     "sample": 0,
+     "kind": "close",
+     "line": 161,
+     "at": 2390,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-221",
+     "sample": 1,
+     "kind": "close",
+     "line": 206,
+     "at": 3092,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-240",
+     "sample": 1,
+     "kind": "close",
+     "line": 543,
+     "at": 8429,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_443",
+     "sample": 1,
+     "kind": "close",
+     "line": 169,
+     "at": 1765,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-380",
+     "sample": 0,
+     "kind": "close",
+     "line": 164,
+     "at": 2052,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-380",
+     "sample": 1,
+     "kind": "close",
+     "line": 29,
+     "at": 420,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-159",
+     "sample": 0,
+     "kind": "close",
+     "line": 558,
+     "at": 11374,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-387",
+     "sample": 0,
+     "kind": "close",
+     "line": 120,
+     "at": 1912,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-387",
+     "sample": 1,
+     "kind": "close",
+     "line": 87,
+     "at": 1427,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-265",
+     "sample": 0,
+     "kind": "close",
+     "line": 498,
+     "at": 8721,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-265",
+     "sample": 1,
+     "kind": "close",
+     "line": 384,
+     "at": 5545,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-329",
+     "sample": 0,
+     "kind": "close",
+     "line": 555,
+     "at": 10635,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-329",
+     "sample": 1,
+     "kind": "close",
+     "line": 508,
+     "at": 8768,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-427",
+     "sample": 1,
+     "kind": "close",
+     "line": 517,
+     "at": 7691,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-63",
+     "sample": 0,
+     "kind": "close",
+     "line": 51,
+     "at": 518,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-63",
+     "sample": 1,
+     "kind": "close",
+     "line": 88,
+     "at": 982,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_521",
+     "sample": 1,
+     "kind": "close",
+     "line": 34,
+     "at": 565,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_780",
+     "sample": 0,
+     "kind": "close",
+     "line": 48,
+     "at": 698,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_780",
+     "sample": 1,
+     "kind": "close",
+     "line": 151,
+     "at": 1790,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_298",
+     "sample": 0,
+     "kind": "close",
+     "line": 159,
+     "at": 1635,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_298",
+     "sample": 1,
+     "kind": "close",
+     "line": 95,
+     "at": 910,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_151",
+     "sample": 0,
+     "kind": "close",
+     "line": 100,
+     "at": 1376,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_151",
+     "sample": 1,
+     "kind": "close",
+     "line": 66,
+     "at": 854,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_680",
+     "sample": 0,
+     "kind": "close",
+     "line": 111,
+     "at": 1758,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_680",
+     "sample": 1,
+     "kind": "close",
+     "line": 585,
+     "at": 7646,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_427",
+     "sample": 0,
+     "kind": "close",
+     "line": 576,
+     "at": 5779,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_205",
+     "sample": 0,
+     "kind": "close",
+     "line": 130,
+     "at": 1419,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_205",
+     "sample": 1,
+     "kind": "step back",
+     "line": 4,
+     "at": 100,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_201",
+     "sample": 0,
+     "kind": "close",
+     "line": 43,
+     "at": 623,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_201",
+     "sample": 1,
+     "kind": "close",
+     "line": 96,
+     "at": 1178,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_148",
+     "sample": 0,
+     "kind": "close",
+     "line": 382,
+     "at": 5725,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_119",
+     "sample": 0,
+     "kind": "step back",
+     "line": 3,
+     "at": 78,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_722",
+     "sample": 0,
+     "kind": "close",
+     "line": 360,
+     "at": 3334,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_722",
+     "sample": 1,
+     "kind": "close",
+     "line": 517,
+     "at": 5207,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_31",
+     "sample": 0,
+     "kind": "close",
+     "line": 100,
+     "at": 971,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_31",
+     "sample": 1,
+     "kind": "close",
+     "line": 63,
+     "at": 706,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_137",
+     "sample": 1,
+     "kind": "close",
+     "line": 153,
+     "at": 1954,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_484",
+     "sample": 0,
+     "kind": "close",
+     "line": 424,
+     "at": 5608,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_484",
+     "sample": 1,
+     "kind": "close",
+     "line": 445,
+     "at": 5644,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_326",
+     "sample": 0,
+     "kind": "close",
+     "line": 12,
+     "at": 172,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_326",
+     "sample": 1,
+     "kind": "close",
+     "line": 30,
+     "at": 320,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_169",
+     "sample": 0,
+     "kind": "close",
+     "line": 109,
+     "at": 1707,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_169",
+     "sample": 1,
+     "kind": "close",
+     "line": 323,
+     "at": 5024,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_656",
+     "sample": 0,
+     "kind": "close",
+     "line": 54,
+     "at": 1041,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_656",
+     "sample": 1,
+     "kind": "close",
+     "line": 23,
+     "at": 541,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_769",
+     "sample": 0,
+     "kind": "step back",
+     "line": 10,
+     "at": 122,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_769",
+     "sample": 1,
+     "kind": "close",
+     "line": 76,
+     "at": 834,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_110",
+     "sample": 0,
+     "kind": "close",
+     "line": 153,
+     "at": 1574,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_110",
+     "sample": 1,
+     "kind": "close",
+     "line": 210,
+     "at": 2096,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_261",
+     "sample": 0,
+     "kind": "close",
+     "line": 128,
+     "at": 2219,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_128",
+     "sample": 0,
+     "kind": "step back",
+     "line": 3,
+     "at": 66,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_128",
+     "sample": 1,
+     "kind": "close",
+     "line": 221,
+     "at": 2273,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_771",
+     "sample": 0,
+     "kind": "close",
+     "line": 255,
+     "at": 3623,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_771",
+     "sample": 1,
+     "kind": "close",
+     "line": 297,
+     "at": 4326,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_793",
+     "sample": 1,
+     "kind": "close",
+     "line": 93,
+     "at": 1400,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_688",
+     "sample": 0,
+     "kind": "close",
+     "line": 43,
+     "at": 676,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_688",
+     "sample": 1,
+     "kind": "close",
+     "line": 23,
+     "at": 468,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_457",
+     "sample": 0,
+     "kind": "close",
+     "line": 131,
+     "at": 1827,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_457",
+     "sample": 1,
+     "kind": "close",
+     "line": 56,
+     "at": 852,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-356",
+     "sample": 0,
+     "kind": "close",
+     "line": 154,
+     "at": 1705,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-356",
+     "sample": 1,
+     "kind": "close",
+     "line": 107,
+     "at": 1248,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-144",
+     "sample": 0,
+     "kind": "close",
+     "line": 40,
+     "at": 540,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-437",
+     "sample": 0,
+     "kind": "close",
+     "line": 287,
+     "at": 3626,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-437",
+     "sample": 1,
+     "kind": "close",
+     "line": 203,
+     "at": 2200,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-111",
+     "sample": 0,
+     "kind": "close",
+     "line": 727,
+     "at": 11104,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-111",
+     "sample": 1,
+     "kind": "close",
+     "line": 229,
+     "at": 4183,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-434",
+     "sample": 0,
+     "kind": "step back",
+     "line": 11,
+     "at": 237,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-434",
+     "sample": 1,
+     "kind": "step back",
+     "line": 12,
+     "at": 156,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-168",
+     "sample": 0,
+     "kind": "close",
+     "line": 304,
+     "at": 4328,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-168",
+     "sample": 1,
+     "kind": "step back",
+     "line": 271,
+     "at": 4044,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-233",
+     "sample": 1,
+     "kind": "close",
+     "line": 509,
+     "at": 8884,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-343",
+     "sample": 0,
+     "kind": "close",
+     "line": 44,
+     "at": 817,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-343",
+     "sample": 1,
+     "kind": "close",
+     "line": 66,
+     "at": 989,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-96",
+     "sample": 1,
+     "kind": "close",
+     "line": 369,
+     "at": 5203,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-3",
+     "sample": 0,
+     "kind": "close",
+     "line": 128,
+     "at": 1522,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-279",
+     "sample": 0,
+     "kind": "close",
+     "line": 170,
+     "at": 2068,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-279",
+     "sample": 1,
+     "kind": "close",
+     "line": 137,
+     "at": 1745,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-307",
+     "sample": 0,
+     "kind": "close",
+     "line": 38,
+     "at": 557,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-307",
+     "sample": 1,
+     "kind": "close",
+     "line": 43,
+     "at": 583,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-406",
+     "sample": 0,
+     "kind": "close",
+     "line": 173,
+     "at": 2524,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-406",
+     "sample": 1,
+     "kind": "close",
+     "line": 98,
+     "at": 1290,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-10",
+     "sample": 1,
+     "kind": "close",
+     "line": 416,
+     "at": 5872,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-310",
+     "sample": 0,
+     "kind": "close",
+     "line": 475,
+     "at": 8073,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-310",
+     "sample": 1,
+     "kind": "close",
+     "line": 521,
+     "at": 7279,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-324",
+     "sample": 0,
+     "kind": "close",
+     "line": 120,
+     "at": 1150,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-324",
+     "sample": 1,
+     "kind": "close",
+     "line": 103,
+     "at": 1150,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-396",
+     "sample": 0,
+     "kind": "close",
+     "line": 85,
+     "at": 1157,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-396",
+     "sample": 1,
+     "kind": "close",
+     "line": 73,
+     "at": 805,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-397",
+     "sample": 0,
+     "kind": "close",
+     "line": 171,
+     "at": 1786,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-397",
+     "sample": 1,
+     "kind": "close",
+     "line": 31,
+     "at": 457,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-94",
+     "sample": 1,
+     "kind": "close",
+     "line": 270,
+     "at": 3435,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-291",
+     "sample": 0,
+     "kind": "close",
+     "line": 225,
+     "at": 3832,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-291",
+     "sample": 1,
+     "kind": "close",
+     "line": 178,
+     "at": 2996,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-0",
+     "sample": 0,
+     "kind": "close",
+     "line": 92,
+     "at": 778,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-0",
+     "sample": 1,
+     "kind": "close",
+     "line": 45,
+     "at": 447,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-317",
+     "sample": 0,
+     "kind": "close",
+     "line": 133,
+     "at": 1479,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-317",
+     "sample": 1,
+     "kind": "close",
+     "line": 73,
+     "at": 856,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-297",
+     "sample": 1,
+     "kind": "close",
+     "line": 470,
+     "at": 5210,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-38",
+     "sample": 0,
+     "kind": "close",
+     "line": 65,
+     "at": 916,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-38",
+     "sample": 1,
+     "kind": "close",
+     "line": 61,
+     "at": 898,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-207",
+     "sample": 1,
+     "kind": "close",
+     "line": 133,
+     "at": 1535,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-394",
+     "sample": 0,
+     "kind": "close",
+     "line": 465,
+     "at": 5939,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-394",
+     "sample": 1,
+     "kind": "close",
+     "line": 298,
+     "at": 3447,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-447",
+     "sample": 1,
+     "kind": "close",
+     "line": 434,
+     "at": 5884,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-371",
+     "sample": 0,
+     "kind": "close",
+     "line": 280,
+     "at": 5201,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-371",
+     "sample": 1,
+     "kind": "close",
+     "line": 284,
+     "at": 6508,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-181",
+     "sample": 0,
+     "kind": "close",
+     "line": 84,
+     "at": 988,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-181",
+     "sample": 1,
+     "kind": "close",
+     "line": 78,
+     "at": 953,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-2",
+     "sample": 0,
+     "kind": "close",
+     "line": 153,
+     "at": 1658,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-2",
+     "sample": 1,
+     "kind": "close",
+     "line": 85,
+     "at": 726,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-37",
+     "sample": 0,
+     "kind": "close",
+     "line": 100,
+     "at": 1111,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-56",
+     "sample": 0,
+     "kind": "close",
+     "line": 129,
+     "at": 1913,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-56",
+     "sample": 1,
+     "kind": "close",
+     "line": 159,
+     "at": 2211,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-285",
+     "sample": 0,
+     "kind": "close",
+     "line": 372,
+     "at": 5469,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-285",
+     "sample": 1,
+     "kind": "close",
+     "line": 333,
+     "at": 4914,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-274",
+     "sample": 0,
+     "kind": "close",
+     "line": 295,
+     "at": 4302,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-274",
+     "sample": 1,
+     "kind": "close",
+     "line": 221,
+     "at": 4037,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-450",
+     "sample": 0,
+     "kind": "close",
+     "line": 71,
+     "at": 828,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-450",
+     "sample": 1,
+     "kind": "close",
+     "line": 76,
+     "at": 966,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-21",
+     "sample": 0,
+     "kind": "close",
+     "line": 233,
+     "at": 3765,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-21",
+     "sample": 1,
+     "kind": "close",
+     "line": 129,
+     "at": 1755,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-19",
+     "sample": 0,
+     "kind": "close",
+     "line": 200,
+     "at": 3607,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-19",
+     "sample": 1,
+     "kind": "close",
+     "line": 219,
+     "at": 3727,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-451",
+     "sample": 0,
+     "kind": "close",
+     "line": 395,
+     "at": 4256,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-451",
+     "sample": 1,
+     "kind": "close",
+     "line": 195,
+     "at": 2270,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-411",
+     "sample": 0,
+     "kind": "close",
+     "line": 523,
+     "at": 7788,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-75",
+     "sample": 0,
+     "kind": "close",
+     "line": 405,
+     "at": 6469,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-75",
+     "sample": 1,
+     "kind": "close",
+     "line": 221,
+     "at": 3844,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-478",
+     "sample": 0,
+     "kind": "step back",
+     "line": 2,
+     "at": 68,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-478",
+     "sample": 1,
+     "kind": "close",
+     "line": 225,
+     "at": 2780,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-65",
+     "sample": 0,
+     "kind": "close",
+     "line": 111,
+     "at": 1567,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-65",
+     "sample": 1,
+     "kind": "close",
+     "line": 180,
+     "at": 1946,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-273",
+     "sample": 0,
+     "kind": "close",
+     "line": 147,
+     "at": 2159,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-273",
+     "sample": 1,
+     "kind": "close",
+     "line": 250,
+     "at": 3470,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-469",
+     "sample": 0,
+     "kind": "close",
+     "line": 66,
+     "at": 1051,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-469",
+     "sample": 1,
+     "kind": "close",
+     "line": 94,
+     "at": 1285,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-388",
+     "sample": 0,
+     "kind": "close",
+     "line": 98,
+     "at": 862,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-388",
+     "sample": 1,
+     "kind": "close",
+     "line": 70,
+     "at": 852,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-299",
+     "sample": 0,
+     "kind": "close",
+     "line": 215,
+     "at": 3279,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-299",
+     "sample": 1,
+     "kind": "close",
+     "line": 554,
+     "at": 8567,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-379",
+     "sample": 1,
+     "kind": "close",
+     "line": 411,
+     "at": 6521,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-312",
+     "sample": 0,
+     "kind": "close",
+     "line": 298,
+     "at": 3906,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-312",
+     "sample": 1,
+     "kind": "close",
+     "line": 249,
+     "at": 3711,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-473",
+     "sample": 0,
+     "kind": "close",
+     "line": 773,
+     "at": 13404,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-349",
+     "sample": 1,
+     "kind": "step back",
+     "line": 3,
+     "at": 70,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-345",
+     "sample": 0,
+     "kind": "step back",
+     "line": 21,
+     "at": 158,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-345",
+     "sample": 1,
+     "kind": "close",
+     "line": 458,
+     "at": 4711,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-280",
+     "sample": 0,
+     "kind": "close",
+     "line": 103,
+     "at": 1386,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-280",
+     "sample": 1,
+     "kind": "close",
+     "line": 76,
+     "at": 785,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-301",
+     "sample": 0,
+     "kind": "close",
+     "line": 464,
+     "at": 6781,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-76",
+     "sample": 0,
+     "kind": "close",
+     "line": 386,
+     "at": 5130,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-76",
+     "sample": 1,
+     "kind": "close",
+     "line": 637,
+     "at": 7912,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-166",
+     "sample": 0,
+     "kind": "close",
+     "line": 119,
+     "at": 1606,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-166",
+     "sample": 1,
+     "kind": "close",
+     "line": 150,
+     "at": 1352,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-348",
+     "sample": 0,
+     "kind": "close",
+     "line": 159,
+     "at": 2451,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-348",
+     "sample": 1,
+     "kind": "close",
+     "line": 553,
+     "at": 7639,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-357",
+     "sample": 0,
+     "kind": "close",
+     "line": 195,
+     "at": 3058,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-357",
+     "sample": 1,
+     "kind": "close",
+     "line": 266,
+     "at": 3834,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-328",
+     "sample": 0,
+     "kind": "close",
+     "line": 526,
+     "at": 8997,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-328",
+     "sample": 1,
+     "kind": "close",
+     "line": 534,
+     "at": 8903,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-243",
+     "sample": 0,
+     "kind": "step back",
+     "line": 59,
+     "at": 1071,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-219",
+     "sample": 0,
+     "kind": "close",
+     "line": 426,
+     "at": 4895,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-219",
+     "sample": 1,
+     "kind": "close",
+     "line": 200,
+     "at": 2187,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-373",
+     "sample": 0,
+     "kind": "close",
+     "line": 192,
+     "at": 3830,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-373",
+     "sample": 1,
+     "kind": "close",
+     "line": 136,
+     "at": 2847,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-194",
+     "sample": 0,
+     "kind": "close",
+     "line": 506,
+     "at": 12342,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-164",
+     "sample": 0,
+     "kind": "close",
+     "line": 92,
+     "at": 832,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-164",
+     "sample": 1,
+     "kind": "close",
+     "line": 157,
+     "at": 1653,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-153",
+     "sample": 0,
+     "kind": "close",
+     "line": 190,
+     "at": 2475,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-153",
+     "sample": 1,
+     "kind": "close",
+     "line": 120,
+     "at": 2067,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-445",
+     "sample": 0,
+     "kind": "close",
+     "line": 123,
+     "at": 1310,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-445",
+     "sample": 1,
+     "kind": "close",
+     "line": 103,
+     "at": 1059,
+     "form": "phrase"
+    }
+   ]
   },
-  "wrong_written_ids": []
+  "b_code_steer": {
+   "first_act": {
+    "close": {
+     "ended_right": {
+      "answers": 0,
+      "questions": 0,
+      "values_right": {
+       "answers": 0,
+       "questions": 0
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     },
+     "ended_wrong": {
+      "answers": 0,
+      "questions": 0,
+      "values_right": {
+       "answers": 0,
+       "questions": 0
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     }
+    },
+    "step back": {
+     "ended_right": {
+      "answers": 21,
+      "questions": 20,
+      "values_right": {
+       "answers": 21,
+       "questions": 20
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     },
+     "ended_wrong": {
+      "answers": 26,
+      "questions": 21,
+      "values_right": {
+       "answers": 26,
+       "questions": 21
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     }
+    }
+   },
+   "forms": {
+    "step back: call": 33,
+    "step back: phrase": 14
+   },
+   "acts_on_right_answers": [
+    {
+     "id": "py2gen-230",
+     "sample": 0,
+     "kind": "step back",
+     "line": 3,
+     "at": 65,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-12",
+     "sample": 1,
+     "kind": "step back",
+     "line": 557,
+     "at": 7745,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-275",
+     "sample": 1,
+     "kind": "step back",
+     "line": 528,
+     "at": 7164,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-221",
+     "sample": 0,
+     "kind": "step back",
+     "line": 288,
+     "at": 3993,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_205",
+     "sample": 1,
+     "kind": "step back",
+     "line": 4,
+     "at": 100,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_119",
+     "sample": 0,
+     "kind": "step back",
+     "line": 3,
+     "at": 78,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_722",
+     "sample": 0,
+     "kind": "step back",
+     "line": 452,
+     "at": 4064,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_769",
+     "sample": 0,
+     "kind": "step back",
+     "line": 10,
+     "at": 122,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_128",
+     "sample": 0,
+     "kind": "step back",
+     "line": 3,
+     "at": 66,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-434",
+     "sample": 0,
+     "kind": "step back",
+     "line": 11,
+     "at": 237,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-434",
+     "sample": 1,
+     "kind": "step back",
+     "line": 12,
+     "at": 156,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-168",
+     "sample": 1,
+     "kind": "step back",
+     "line": 271,
+     "at": 4044,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-397",
+     "sample": 1,
+     "kind": "step back",
+     "line": 115,
+     "at": 1469,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-75",
+     "sample": 1,
+     "kind": "step back",
+     "line": 575,
+     "at": 9271,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-478",
+     "sample": 0,
+     "kind": "step back",
+     "line": 2,
+     "at": 68,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-299",
+     "sample": 0,
+     "kind": "step back",
+     "line": 397,
+     "at": 5231,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-349",
+     "sample": 1,
+     "kind": "step back",
+     "line": 3,
+     "at": 70,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-345",
+     "sample": 0,
+     "kind": "step back",
+     "line": 21,
+     "at": 158,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-243",
+     "sample": 0,
+     "kind": "step back",
+     "line": 59,
+     "at": 1071,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-164",
+     "sample": 0,
+     "kind": "step back",
+     "line": 331,
+     "at": 3966,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-153",
+     "sample": 0,
+     "kind": "step back",
+     "line": 489,
+     "at": 6812,
+     "form": "call"
+    }
+   ],
+   "past_the_act": {
+    "step_backs": 21,
+    "answers": 21,
+    "questions": 14,
+    "values_wrong": 0
+   }
+  },
+  "c_code_answer": {
+   "questions": 160,
+   "allowed": 160,
+   "declined": {},
+   "written_rule_right": 160,
+   "written_rule_wrong": 0,
+   "on_questions_with_a_miss": {
+    "questions": 59,
+    "allowed": 59,
+    "rule_right": 59
+   },
+   "wrong_written_ids": []
+  },
+  "reader_counts_b": {
+   "differs": 119,
+   "equal": 1860,
+   "held: step back and steer": 119,
+   "not read: a call on another input": 2281,
+   "not read: the rest of the line is no literal": 1161,
+   "offered, not applied: step back and steer": 119,
+   "read: call": 1637,
+   "read: phrase": 342
+  }
  },
- "reader": {
-  "version": "tools/igc/code_check.py after the fix of this commit (docs/failures.md S20); every count above is with the fixed reader",
+ "held_out": {
+  "why": "the reader rules of this commit were written from PY3's 320 answers (fitted there); these 60 stored control answers (40 q: the CRUXEval pilot 20 q x 2 seeds, the PY2 pilot 20 q x 1) share no id with PY3 and no rule was written from them",
+  "records": [
+   "C:/Users/xenod/mip-work/bed4/fp-crux-pilot/control",
+   "C:/Users/xenod/mip-work/bed4/fp-py2-pilot-01/control"
+  ],
+  "answers": 60,
+  "questions": 40,
+  "token_ids": {
+   "stored": 60,
+   "reencoded": 0,
+   "decode_differs_from_text": 0
+  },
+  "box": {
+   "status": {
+    "ok": 40
+   },
+   "vs_gold": {
+    "equal": 40
+   },
+   "differs_ids": [],
+   "strict_type_differs_ids": []
+  },
+  "a_code_check": {
+   "first_act": {
+    "close": {
+     "ended_right": {
+      "answers": 39,
+      "questions": 28,
+      "values_right": {
+       "answers": 39,
+       "questions": 28
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 39
+     },
+     "ended_wrong": {
+      "answers": 1,
+      "questions": 1,
+      "values_right": {
+       "answers": 1,
+       "questions": 1
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 1
+     }
+    },
+    "step back": {
+     "ended_right": {
+      "answers": 1,
+      "questions": 1,
+      "values_right": {
+       "answers": 1,
+       "questions": 1
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     },
+     "ended_wrong": {
+      "answers": 5,
+      "questions": 5,
+      "values_right": {
+       "answers": 5,
+       "questions": 5
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     }
+    }
+   },
+   "forms": {
+    "close: call": 14,
+    "close: phrase": 26,
+    "step back: call": 5,
+    "step back: phrase": 1
+   },
+   "acts_on_right_answers": [
+    {
+     "id": "cruxeval-sample_155",
+     "sample": 0,
+     "kind": "close",
+     "line": 880,
+     "at": 10869,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_401",
+     "sample": 0,
+     "kind": "close",
+     "line": 21,
+     "at": 259,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_401",
+     "sample": 1,
+     "kind": "close",
+     "line": 26,
+     "at": 227,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_15",
+     "sample": 0,
+     "kind": "close",
+     "line": 60,
+     "at": 728,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_15",
+     "sample": 1,
+     "kind": "close",
+     "line": 58,
+     "at": 645,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_364",
+     "sample": 0,
+     "kind": "close",
+     "line": 24,
+     "at": 398,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_364",
+     "sample": 1,
+     "kind": "close",
+     "line": 27,
+     "at": 380,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_481",
+     "sample": 0,
+     "kind": "close",
+     "line": 38,
+     "at": 345,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_481",
+     "sample": 1,
+     "kind": "close",
+     "line": 23,
+     "at": 315,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_388",
+     "sample": 0,
+     "kind": "close",
+     "line": 74,
+     "at": 797,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_388",
+     "sample": 1,
+     "kind": "close",
+     "line": 32,
+     "at": 366,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_353",
+     "sample": 0,
+     "kind": "close",
+     "line": 48,
+     "at": 723,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_353",
+     "sample": 1,
+     "kind": "close",
+     "line": 37,
+     "at": 727,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_533",
+     "sample": 0,
+     "kind": "close",
+     "line": 34,
+     "at": 373,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_533",
+     "sample": 1,
+     "kind": "close",
+     "line": 19,
+     "at": 248,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_500",
+     "sample": 1,
+     "kind": "close",
+     "line": 151,
+     "at": 1853,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_488",
+     "sample": 1,
+     "kind": "close",
+     "line": 264,
+     "at": 3211,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_384",
+     "sample": 0,
+     "kind": "close",
+     "line": 106,
+     "at": 1245,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_384",
+     "sample": 1,
+     "kind": "close",
+     "line": 168,
+     "at": 2259,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_286",
+     "sample": 1,
+     "kind": "close",
+     "line": 284,
+     "at": 5120,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_204",
+     "sample": 0,
+     "kind": "close",
+     "line": 43,
+     "at": 451,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_204",
+     "sample": 1,
+     "kind": "close",
+     "line": 64,
+     "at": 777,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_309",
+     "sample": 0,
+     "kind": "close",
+     "line": 30,
+     "at": 387,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_309",
+     "sample": 1,
+     "kind": "close",
+     "line": 102,
+     "at": 1122,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_576",
+     "sample": 1,
+     "kind": "close",
+     "line": 133,
+     "at": 1664,
+     "form": "call"
+    },
+    {
+     "id": "cruxeval-sample_402",
+     "sample": 0,
+     "kind": "close",
+     "line": 37,
+     "at": 330,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_402",
+     "sample": 1,
+     "kind": "close",
+     "line": 35,
+     "at": 327,
+     "form": "phrase"
+    },
+    {
+     "id": "cruxeval-sample_491",
+     "sample": 1,
+     "kind": "step back",
+     "line": 386,
+     "at": 6915,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-234",
+     "sample": 0,
+     "kind": "close",
+     "line": 51,
+     "at": 518,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-200",
+     "sample": 0,
+     "kind": "close",
+     "line": 168,
+     "at": 2189,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-270",
+     "sample": 0,
+     "kind": "close",
+     "line": 57,
+     "at": 524,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-262",
+     "sample": 0,
+     "kind": "close",
+     "line": 66,
+     "at": 774,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-82",
+     "sample": 0,
+     "kind": "close",
+     "line": 37,
+     "at": 577,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-454",
+     "sample": 0,
+     "kind": "close",
+     "line": 201,
+     "at": 2479,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-196",
+     "sample": 0,
+     "kind": "close",
+     "line": 671,
+     "at": 17065,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-206",
+     "sample": 0,
+     "kind": "close",
+     "line": 826,
+     "at": 19366,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-156",
+     "sample": 0,
+     "kind": "close",
+     "line": 203,
+     "at": 3118,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-90",
+     "sample": 0,
+     "kind": "close",
+     "line": 38,
+     "at": 455,
+     "form": "phrase"
+    },
+    {
+     "id": "py2gen-1",
+     "sample": 0,
+     "kind": "close",
+     "line": 200,
+     "at": 2297,
+     "form": "call"
+    },
+    {
+     "id": "py2gen-314",
+     "sample": 0,
+     "kind": "close",
+     "line": 338,
+     "at": 3979,
+     "form": "phrase"
+    }
+   ]
+  },
+  "b_code_steer": {
+   "first_act": {
+    "close": {
+     "ended_right": {
+      "answers": 0,
+      "questions": 0,
+      "values_right": {
+       "answers": 0,
+       "questions": 0
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     },
+     "ended_wrong": {
+      "answers": 0,
+      "questions": 0,
+      "values_right": {
+       "answers": 0,
+       "questions": 0
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     }
+    },
+    "step back": {
+     "ended_right": {
+      "answers": 1,
+      "questions": 1,
+      "values_right": {
+       "answers": 1,
+       "questions": 1
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     },
+     "ended_wrong": {
+      "answers": 5,
+      "questions": 5,
+      "values_right": {
+       "answers": 5,
+       "questions": 5
+      },
+      "values_wrong": {
+       "answers": 0,
+       "questions": 0
+      },
+      "steer_not_ok": 0,
+      "stated_right": 0
+     }
+    }
+   },
+   "forms": {
+    "step back: call": 5,
+    "step back: phrase": 1
+   },
+   "acts_on_right_answers": [
+    {
+     "id": "cruxeval-sample_491",
+     "sample": 1,
+     "kind": "step back",
+     "line": 386,
+     "at": 6915,
+     "form": "call"
+    }
+   ],
+   "past_the_act": {
+    "step_backs": 4,
+    "answers": 4,
+    "questions": 4,
+    "values_wrong": 0
+   }
+  },
+  "c_code_answer": {
+   "questions": 40,
+   "allowed": 40,
+   "declined": {},
+   "written_rule_right": 40,
+   "written_rule_wrong": 0,
+   "on_questions_with_a_miss": {
+    "questions": 13,
+    "allowed": 13,
+    "rule_right": 13
+   },
+   "wrong_written_ids": []
+  },
+  "reader_counts_b": {
+   "differs": 33,
+   "equal": 310,
+   "held: step back and steer": 33,
+   "not read: a call on another input": 393,
+   "not read: a word of the question's own text (a placeholder reading)": 27,
+   "not read: an elision (`...`)": 2,
+   "not read: the output of another call (the call named last before the phrase)": 1,
+   "not read: the rest of the line is no literal": 178,
+   "offered, not applied: step back and steer": 33,
+   "read: call": 294,
+   "read: phrase": 49
+  }
+ },
+ "hand_read": {
+  "read_by": "the subagent (Opus) that ran the replay; the lines were read in its context and are not written here",
   "before_the_fix": {
-   "reader": "code_check.stated at f24c404",
    "b_first_acts_on_right_answers": {
     "answers": 21,
     "questions": 20,
     "read": 21,
     "misreads": 20,
-    "misread_kinds": {
-     "a first-person statement of the task with a placeholder of the answer form": [
+    "kinds": {
+     "a placeholder in the answer's form (a word of the prompt, or a pattern `in the format`)": [
       "py2gen-230#0",
       "cruxeval-sample_205#1",
       "cruxeval-sample_119#0",
@@ -1736,46 +4303,74 @@
      ]
     },
     "genuine": [
-     "py2gen-168#1 (a wrong output stated for the call, corrected later in the same thinking)"
+     "py2gen-168#1"
     ]
    },
    "b_first_acts_on_wrong_answers_misreads": [
-    "cruxeval-sample_568#1 (placeholder)",
-    "cruxeval-sample_718#1 (placeholder)"
+    "cruxeval-sample_568#1",
+    "cruxeval-sample_718#1"
    ],
-   "values_wrong": 0,
-   "note": "every steered value is the box record, equal to the gold on 160 of 160 rows, so no value was wrong; the misreads put the right output at a line that stated no output (a template, an elision, an example): the hand read finds that, the value count cannot"
+   "closes_sample": {
+    "read": 35,
+    "misreads": 2,
+    "ids": [
+     "cruxeval-sample_635#0 (a rule of the program under `If ... then`)",
+     "cruxeval-sample_310#0 (`I need to check if the output is ...`)"
+    ],
+    "note": "read with the first version of the fix; both now refused (the condition rule)"
+   }
   },
-  "after_the_fix": {
+  "pc3_after_the_fix": {
    "b_first_acts": {
-    "answers": 23,
+    "answers": 24,
     "questions": 20,
-    "read": 23,
+    "read": 24,
     "misreads": 0
    },
-   "a_step_backs": "the same 23 lines as (b)'s first acts",
+   "a_step_backs": "the same 24 lines as (b)'s first acts",
    "b_past_the_act": {
-    "read": 13,
+    "read": 17,
     "misreads": 1,
     "ids": [
-     "py2gen-278#0 (a garbled quote of the set's example two lines after 'The example output is:', in the call form with the question's input; past the act: the live arm would have cut before it)"
+     "py2gen-278#0 (a garbled quote of the set's example two lines after a line naming the example, in the call form with the question's input; past the act: the live arm cuts before it)"
     ]
    },
    "a_closes": {
-    "answers": 197,
-    "questions": 117,
-    "read": 32,
+    "answers": 211,
+    "read": 36,
     "misreads": 0,
-    "sample": "all 10 on answers that ended wrong, 12 phrase-form and 10 call-form closes on right answers drawn with random.seed(20261203)"
-   }
+    "sample": "all 14 on answers that ended wrong, 16 phrase-form and 6 call-form on right answers, random.seed(20261204)"
+   },
+   "only_act_on_a_right_answer": "py2gen-168#1: the model states 91 as f's output (phrase, then the assertion), then corrects itself later; the act would step back there and steer the box value"
   },
-  "read_by": "the subagent (Opus) that ran the replay; the lines were read in its context and are not written here"
+  "held_out": {
+   "b_first_acts": {
+    "answers": 6,
+    "questions": 6,
+    "read": 6,
+    "misreads": 0
+   },
+   "b_past_the_act": {
+    "read": 4,
+    "misreads": 0
+   },
+   "a_closes": {
+    "answers": 40,
+    "read": 16,
+    "misreads": 0,
+    "sample": "the 1 on an answer that ended wrong and 15 drawn with random.seed(20261203)"
+   },
+   "only_act_on_a_right_answer": "cruxeval-sample_491#1: a wrong output stated for the call in the assertion form, the final answer right",
+   "reach_lost": "the placeholder rule refused 28 genuine reads of one question (cruxeval-sample_637, both seeds), whose output is a word of the prompt's instructions: a refusal (no act there), a cost of reach"
+  }
  },
- "gold_exposure": "golds compared by code only, never printed or written: the box value against the gold for all 160 rows of PY2's bed (arm half), every act's steered or stated value against its row's gold, and (c)'s written answer scored by suite_score.right on all 160; the hand read showed the model's lines (so its stated values) of the 23 + 13 acts after the fix, the 21 + 2 before it and the 32 closes listed above, and with them the gold of those rows where a stated value was the gold; final-half rows not opened",
+ "rule_costs_pc3": "reads of (b)'s reader over every thinking, before -> after the fix: read call 1637 -> 1619, read phrase 342 -> 298; a value equal to the box's 1860 -> 1825, differing 119 -> 92; refused after the fix: another call named last 12, under a condition 30, a word of the prompt 11, an elision 6, an example 2, a pattern `in the format` 1 (written from one line, py2gen-230#0; a wider first-person rule refused 102 reads whose value was the box's and was dropped)",
+ "gold_exposure": "golds compared by code only, never printed or written: the box value against the gold for the 160 rows of PY2's bed (arm half) and the 40 pilot rows, every act's steered or stated value against its row's gold, and (c)'s written answer scored by suite_score.right on all 200; the hand read showed the model's lines (so its stated values) of every act listed above and the closes sampled, and with them the gold of those rows where a stated value equals it; final-half rows not opened",
  "verdict": {
-  "a_code_check": "pass on the replay with the fixed reader: 0 wrong values (23 step backs, 197 closes), 0 steered values off the box record, 0 misreads in what was read (23 of 23 step backs, 32 of 197 closes); next the fork test at the act",
-  "b_code_steer": "pass on the replay with the fixed reader: 0 wrong values (23 first step backs, 13 past the act), 0 off the record, 0 misreads in the 23 acts; next the fork test at the act",
-  "c_code_answer": "pass on the replay: 160 of 160 allowed by the trust gate, 160 of 160 written answers right by the rule, 0 wrong values; next the paired run",
-  "before_the_fix": "fail for (a) step back and (b): 20 of 21 step backs on right answers were misreads (S20); 0 wrong values"
- }
+  "a_code_check": "pass on the replay: 0 wrong values (PY3: 211 closes, 24 step backs; held out: 40 closes, 6 step backs), 0 steered values off the box record; misreads 0 in every step back read (24 + 6) and in 36 + 16 closes read. The rules were written from PY3's answers, so PY3's 0 is fitted; the held-out 60 answers (40 q) are the clean check. Next: the fork test at the act",
+  "b_code_steer": "pass on the replay: 0 wrong values (PY3: 24 first step backs, 17 past the act; held out: 6 + 4), 0 off the record, misreads 0 in the acts (one past the act, py2gen-278#0); same caveat as (a). Next: the fork test at the act",
+  "c_code_answer": "pass on the replay: 200 of 200 allowed by the trust gate, 200 written answers right by the rule, 0 wrong values; next the paired run",
+  "before_the_fix": "fail for (a) step back and (b): 20 of the 21 step backs on right answers were misreads (S20), with 0 wrong values; the value count could not show it, the hand read did"
+ },
+ "not_rerun": "the full unit suite and the integration gate (its modules-all-code sets drive this reader) were not rerun on this reader; the Q3 stamp of 72569f4 does not cover it"
 }
