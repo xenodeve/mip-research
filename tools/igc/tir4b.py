@@ -1217,6 +1217,14 @@ class Rollout:
         self.code_at = self.fence_at = None
         self.by = None
         self.pending = None
+        # MIP-Tools TL1: a row that brings tools the dispatcher knows (tool_dispatch.KNOWN; run_rows refuses the rest) has its calls
+        # answered by name at the call's close, in the thinking and in the reply; None for every other row (its path is as before)
+        self.tools, self.tool_log, self.dispatched = None, [], 0
+        from tools.igc import tool_dispatch
+        if tool_dispatch.dispatched(row):
+            g = tool_dispatch.grammar_for(tokenizer)
+            if g is not None and tool_dispatch.check_tools(row['tools'], row) is None:
+                self.tools = tool_dispatch.Dispatcher(row['tools'], dict(register=row.get('register')), g)
         self.finish = None
         self.kernel = None
         self.started = time.monotonic()
@@ -1382,7 +1390,7 @@ class Rollout:
             stops |= self.ids.equals
         if self.arm.approx_put and not self.arm.channel and self.phase in self.value_phases():
             stops |= self.ids.approx
-        if self.arm.native_tool and self.phase in ('think', 'answer'):
+        if (self.arm.native_tool or self.tools is not None) and self.phase in ('think', 'answer'):
             stops.add(self.ids.tool_close)
         if self.arm.check_hand and self.phase in ('think', 'answer'):
             stops |= self.ids.lines   # every line is checked as it ends, so a correction follows the line it corrects
@@ -1505,6 +1513,15 @@ class Rollout:
                     self.on_loop()
             return False
         self.checked = len(self.out)
+        if self.tools is not None and last == self.ids.tool_close and self.phase in ('think', 'answer'):
+            text = self.text()
+            at = text.rfind(self.tools.g.open_mark)
+            call = text[at:] if at >= 0 else ''
+            # routed by the call's name: `python` goes to the kernel below only when the arm offers it (--native-tool); every
+            # other call, a row tool's or not, is the dispatcher's and never reaches the kernel
+            if not (self.arm.native_tool and self.tools.name(call) == PYTHON_TOOL['function']['name']):
+                self.dispatch_call(call)
+                return False
         if self.arm.native_tool and last == self.ids.tool_close and self.phase in ('think', 'answer'):
             text = self.text()
             m = _CODE.search(text[text.rfind('<tool_call>'):])
@@ -1521,7 +1538,7 @@ class Rollout:
                     return False
                 self.exact_box()
                 self.done('stop')
-            elif self.runs:   # an end of turn inside thinking would leave no answer after a call (:384)
+            elif self.runs or self.dispatched:   # an end of turn inside thinking would leave no answer after a call (:384)
                 self.out.pop()
                 self.inject(LOOP_CLOSE, 'end of turn in thinking, closed it')
                 self.phase = 'answer'
@@ -2641,6 +2658,36 @@ class Rollout:
     def enter(self, by):
         self.code_at, self.by, self.block, self.phase = len(self.text()), by, 0, 'block'
 
+    def dispatch_call(self, call):
+        """TL1: one call to a row's tool answered by the dispatcher, the reply in the template's shape (tool_reply), counted by tool and
+        by place; a call that does not parse or breaks the schema is F3 (`malformed`), answered with its plain reason."""
+        got = self.tools.answer(call)
+        place = 'reply' if self.phase == 'answer' else 'think'
+        self.by = 'tool' if place == 'reply' else 'tool in thinking'
+        self.dispatched += 1
+        self.events.append(dict(kind='tool call', by=self.by, at=len(self.out), model_tokens=self.model_tokens(), tool=got['tool']))
+        self.tool_reply(got['reply'])
+        entry = dict(tool=got['tool'], place=place, kind=got['kind'], arguments=got['arguments'])
+        entry['result' if got['kind'] == 'ok' else 'error'] = got['reply']
+        self.tool_log.append(entry)
+        # the reply's value under `result`, not `value`: answer_class does not yet class an answer by a dispatched tool's result
+        self.events[-1].update(tool=got['tool'], place=place, call_kind=got['kind'], result=got['reply'][:400])
+
+    def tool_calls_record(self):
+        """TL1's record of an answer with a row's tools: calls, by tool, by place (think / reply), malformed (F3; `unparsed` among
+        them), tool errors, opens never closed, and each call's arguments with its result or error."""
+        by_tool = {}
+        for e in self.tool_log:
+            if e['tool'] is not None:
+                by_tool[e['tool']] = by_tool.get(e['tool'], 0) + 1
+        text, g = self.text(), self.tools.g
+        return dict(calls=len(self.tool_log), by_tool=by_tool,
+                    by_place={p: sum(e['place'] == p for e in self.tool_log) for p in ('think', 'reply')},
+                    malformed=sum(e['kind'] == 'malformed' for e in self.tool_log),
+                    unparsed=sum(e['kind'] == 'malformed' and e['tool'] is None for e in self.tool_log),
+                    tool_errors=sum(e['kind'] == 'tool error' for e in self.tool_log),
+                    unclosed=max(0, text.count(g.open_mark) - text.count(g.close_mark)), log=self.tool_log)
+
     def tool_reply(self, body):
         """The tool's answer in the template's own shape: a user turn of <tool_response>, then a new thinking; or, for a call the model wrote
         inside its thinking (not the template's place), the response inline where it stands."""
@@ -2733,6 +2780,8 @@ class Rollout:
         rec['answer_class'] = classify_answer(rec)
         from tools.igc.suite_score import diagnostics   # code_output's strict-type field; {} for every other suite, mathematics included
         rec.update(diagnostics(self.row, text if self.thinking else CLOSE + text))
+        if self.tools is not None:
+            rec['tool_calls'] = self.tool_calls_record()
         return rec
 
 
@@ -3267,12 +3316,33 @@ def thinking_opens(tok, messages):
 
 
 def run_rows(path, native_tool):
-    """A run's rows: a mathematics row comes through as it is, the other suites' rows are checked (suite_score.load_rows). Refused:
-    rows that bring their own tools with --native-tool, whose handler runs every call's text as Python (no dispatcher yet)."""
+    """A run's rows: a mathematics row comes through as it is, the other suites' rows are checked (suite_score.load_rows). A row that
+    brings tools the dispatcher knows (tool_dispatch.KNOWN: `lookup`, `calc`; MIP-Tools TL1) has them checked here, before any answer:
+    each schema by jsonschema, and for `lookup` a `register` (a mapping, or a JSON file's path relative to the rows file), read into the
+    row. Refused: known tools beside unknown ones (no route for the unknown), and known tools the dispatcher cannot answer. A row the
+    dispatcher does not take (only unknown tools, or suite `tool_call`, whose call is the answer: tool_dispatch.dispatched) keeps the
+    path it had before: refused with --native-tool (its handler would run the call as Python), rendered and not answered without."""
+    from tools.igc import tool_dispatch
     from tools.igc.suite_score import load_rows
     rows = load_rows(path)
-    if native_tool and any(r.get('tools') for r in rows):
-        raise SystemExit("rows that bring their own tools with --native-tool: its handler would run a lookup's call as Python")
+    registers = {}
+    for r in rows:
+        names = tool_dispatch.tool_names(r.get('tools'))
+        if not names:
+            continue
+        if not tool_dispatch.dispatched(r):
+            if native_tool:
+                raise SystemExit(f"{r.get('id')}: rows that bring their own tools with --native-tool: its handler would run the call "
+                                 f"as Python (tools {names}, none the dispatcher's)")
+            continue
+        if isinstance(r.get('register'), str):
+            where = Path(r['register']) if Path(r['register']).is_absolute() else Path(path).parent / r['register']
+            if where not in registers:
+                registers[where] = json.loads(where.read_text(encoding='utf-8'))
+            r['register'] = registers[where]
+        why = tool_dispatch.check_tools(r['tools'], r)
+        if why is not None:
+            raise SystemExit(f"{r.get('id')}: {why}")
     return rows
 
 
@@ -3326,6 +3396,13 @@ def run(args):
         SAMPLING.update(temperature=0.0)
     if args.native_tool and tok.convert_tokens_to_ids('</tool_call>') == tok.unk_token_id:
         raise SystemExit('the tokenizer has no </tool_call> token')
+    from tools.igc import tool_dispatch
+    if any(tool_dispatch.dispatched(r) for r in rows):   # TL1: rows the dispatcher answers
+        g = tool_dispatch.grammar_for(tok)
+        if g is None:
+            raise SystemExit("rows with the dispatcher's tools: the chat template renders no tool call to read the call's grammar from")
+        if tok.decode([ids.tool_close]) != g.close_mark:
+            raise SystemExit(f'the call closes with {g.close_mark!r} in the chat template, the stop token is {tok.decode([ids.tool_close])!r}')
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     # --resume: answers already written are kept and not run again. A restart to fix the live count lost every answer in flight but not these.

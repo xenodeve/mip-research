@@ -21,7 +21,9 @@ Limits (read before trusting a result made with it):
 - `dist` is synthetic: the stored next token (or its id + 1, alternating by seq) first with p 0.6, then ids above it; `needed` and
   `dist_rank` mean nothing;
 - the shim's C++ (real logits, the sampler chain, threads in llama-server) is not exercised: tools/test_mip_shim_harness.py does
-  the shim's own code; only a live run does the server.
+  the shim's own code; only a live run does the server;
+- without a mip_id (tir4b with no --channel), an answer is keyed by the stored prompt its request starts with (or its first 2048
+  tokens' text when none matches), so the samples of one row share one cursor: replay one sample per row that way.
 
 The engine's signals (2026-11-25, `--signals tokprob,cand,draft,router`, none by default; tools/igc/channel_signals.py): every value
 is SYNTHETIC and the `open` says so (`synthetic: true`, recorded in signals.jsonl): tokprob gives the stored token p 0.9 and ids above it
@@ -289,6 +291,8 @@ class Replay:
             # plan for (slot, seq) be taken by the next request on that pool slot)
             head = tok.decode(prompt[:2048])
             key = mip_id.rsplit('#', 1)[0] if mip_id else head
+            if not mip_id:   # a prompt shorter than the head grows with every put (a tool's reply): keyed by the stored prompt it starts with
+                key = next((s['prompt'] for s in self.stored if head.startswith(s['prompt'])), key)
             st = self.state.get(key)
             if st is None:
                 traj = self._trajectory(head, key)
