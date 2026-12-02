@@ -51,9 +51,14 @@ inserts and forces it; the shim's `did` records which, `kinds` on the `steered v
 `calc`'s value and `lookup`'s field, when the result is an integer (a fraction has several true notations and the choice among them
 is the model's; not steered in this build, counted). Every steered value is checked again in the record from the call's logged
 arguments, not from the reply string (calc: the expression evaluated anew with `fractions`; lookup: the register's field), split by
-answers that finished right and wrong; a wrong value is the finding that stops the mechanism. Never a close, never a write, nothing
-after `</think>` (ruling 8; a thinking that a call in the reply reopened follows a `</think>`: not steered, the restatements there are
-counted in the record only, `tool_calls.restated`).
+answers that finished right and wrong; a wrong value is the finding that stops the mechanism. Never a close, never a write, never in
+the final answer (ruling 8). **Every thinking section is thinking** (advisor, 2026-12-02, after TL3: the 4B made all 19 of its calls
+natively in the reply after `</think>`, and after each tool's turn the template opened a new thinking, 2-5 sections an answer, where
+the model restates the result): TL5 acts in the first thinking and in a thinking the template reopened after a tool's turn (the text
+after the last `</think>` holds the tool turn's own tail, `place_at`), never in the reply text between a `</think>` and its call, nor
+in the final answer after the last `</think>`. Every other mechanism of the planner stays in the first thinking.
+`tool_calls.restated` counts restatements by section in every arm: `think` (the first), `reopened think`, `answer` (any text after a
+`</think>` that no tool's turn reopened).
 
 Engine points: the tokenizer and chat template (the opening token, the call's grammar), the token stream, the logits before the
 sampler (bias), the sampler chain (force, raise). Model-dependent: the opening token and the call's grammar, read from the template,
@@ -61,7 +66,7 @@ never by model name. Without optional signals: TL4 force and TL5 run on the toke
 
 read_quantity(clause, q) -> dict | None;  Quantities(dispatcher, question);  ToolOpen(q, open_id, close_id, log, mode);
 result_at(text, dispatcher, question, log) -> (key, value) | None;  recheck(key, log, register) -> bool | None;
-restatements(text, q, log, think_close) -> Counter
+restatements(text, q, log, think_close) -> Counter;  place_at(text, pos) -> 'think' | 'reopened think' | 'answer'
 """
 import ast
 import math
@@ -288,13 +293,35 @@ def recheck(key, log, register):
     return None
 
 
+def _reopen_mark():
+    """The tail of the tool's turn the driver writes (tir4b.TOOL_TURN after its body): the template's close of the tool's turn and its
+    opening of the next assistant turn's thinking. Read from the driver's own string, never written here a second time."""
+    from tools.igc.tir4b import TOOL_TURN
+    return TOOL_TURN[TOOL_TURN.index('{}') + 2:]
+
+
+def place_at(text, pos, think_close='</think>'):
+    """The section `pos` of `text` (the answer's text, the prompt's opening of the thinking not in it) stands in: 'think' (the first
+    thinking: no `</think>` before it), 'reopened think' (a thinking the template opened after a tool's turn: the tool turn's tail
+    stands between the last `</think>` before `pos` and `pos`), 'answer' (any other text after a `</think>`: the reply before its call,
+    the final answer)."""
+    close = text.rfind(think_close, 0, pos)
+    if close < 0:
+        return 'think'
+    return 'reopened think' if text.find(_reopen_mark(), close, pos) >= 0 else 'answer'
+
+
+def in_thinking(text, think_close='</think>'):
+    """True when the end of `text` stands in a thinking section, the first or one reopened after a tool's turn."""
+    return place_at(text, len(text), think_close) != 'answer'
+
+
 def restatements(text, dispatcher, question, log, think_close='</think>'):
-    """The record's count of every place the text restates a returned quantity before a number (F2 read in any arm): by place (the
-    first thinking, where TL5 steers; after a `</think>`: a thinking a reply's call reopened, or the answer, where nothing is
+    """The record's count of every place the text restates a returned quantity before a number (F2 read in any arm): by section
+    (place_at: the first thinking and a thinking reopened after a tool's turn, where TL5 steers; the answer, where nothing is
     steered) and whether the number written there is the result."""
     c = Counter()
     q = Quantities(dispatcher, question)
-    first_close = text.find(think_close)
     for m in re.finditer(r'(?:(?<![<>=!:])=|(?<![A-Za-z])(?:is|equals|gives|makes|yields|becomes))[ \t$]*(-?\d+(?:/\d+)?)', text):
         start = text.rfind('\n', 0, m.start()) + 1
         before = text[:m.start()]
@@ -306,7 +333,7 @@ def restatements(text, dispatcher, question, log, think_close='</think>'):
         got = answered(quantity, q, log)
         if got is None:
             continue
-        place = 'think' if first_close < 0 or m.start() < first_close else 'after </think>'
+        place = place_at(text, m.start(), think_close)
         c[f"{place}: {'same' if m.group(1) == got[1] else 'other'} value"] += 1
     return dict(c)
 

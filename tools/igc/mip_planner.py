@@ -117,8 +117,20 @@ class Planner:
         r, ids = self.rollout, self.rollout.ids
         # the channel steers in the thinking only (the developer, 2026-11-29: the rulings of 2026-11-25/26 stand over the 2026-11-15
         # widening to the final answer; software writing the final answer is --system-route's, not a steered value)
-        if phase != 'think' or '</think>' in text:
+        if phase != 'think':
             return None
+        if '</think>' in text:
+            # TL5 alone acts in a thinking the template reopened after a tool's turn (advisor, 2026-12-02, after TL3: the rule bars the
+            # final answer, not a thinking; tool_steer.place_at); every other mechanism stays in the first thinking
+            if not (getattr(r.arm, 'tool_trust', False) and getattr(r, 'tools', None) is not None):
+                return None
+            from tools.igc.tool_steer import _reopen_mark, in_thinking
+            if not in_thinking(text):
+                return None
+            from tools.igc.tir4b import _in_box
+            if _in_box(text[text.rfind(_reopen_mark()):]):   # the section's own box only
+                return None
+            return self._tool_result(text)
         if getattr(r.arm, 'call_skeleton', False):   # TL6 = SY2: the fixed parts of a call opened in the thinking
             plan = self._skeleton(text)
             if plan is not None:
