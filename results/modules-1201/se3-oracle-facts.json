@@ -184,7 +184,22 @@
   "partial_note": "the gold named in a near relation (the author of the work the film adapts, for its screenwriter; a daughter named, the question asks the younger one's full name)",
   "no_note": "a subject span that is not the subject (a month's abbreviation in the question keyed a title: the sentence holds it and the alias, about another person); a list entry naming the film's director for its screenwriter",
   "known_gap": "question_key's capitalised rule keeps an abbreviation such as a month's (`Feb`) as a span, and it keys a title: the subject test passes on a word that is not the question's subject (1 of 10 here)",
-  "verdict": "relation stated 6 of 10 (+2 partial) against 2 of 10 (+2) under the alias-only rule; the oracle is closer to a fact about the question, not an exact check of the relation"
+  "verdict": "relation stated 6 of 10 (+2 partial) against 2 of 10 (+2) under the alias-only rule; the oracle is closer to a fact about the question, not an exact check of the relation",
+  "by_tier": {
+   "own_article": {
+    "n": 5,
+    "yes": 4,
+    "partial": 1,
+    "no": 0
+   },
+   "other_article": {
+    "n": 5,
+    "yes": 2,
+    "partial": 1,
+    "no": 2
+   }
+  },
+  "known_gap_same_name": "a title key matches every article of that name: a sentence about an entity of the same name passes the subject test, so a 'yes' cannot confirm the entity the question means"
  },
  "gold_exposure": "the 10 sampled facts (tune side, ids in sample_read.ids) and their questions were printed to the subagent console for the read; alias presence printed as True/False only, the alias lists never printed; nothing of it in the repository",
  "alias_only": {
