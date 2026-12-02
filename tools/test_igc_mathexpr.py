@@ -108,7 +108,10 @@ class ExpressionBefore(unittest.TestCase):
         # `x - 3 \times 4 =` goes on as `x - 12`: a value of 12 put in there would be wrong, and `Z / (7/3)` is no value of 7/3
         for text in ('x - 3 \\times 4 ', 'b_2 - 3 + 4 ', 'W = Z / (7/3) '):
             self.assertIsNone(expression_before(text), text)
-        self.assertEqual(expression_before('so the sum - 3 \\times 4 '), ('- 3 \\times 4', -12))   # after a word, the minus is a sign
+        # a minus spaced after a word is binary on a quantity in words (SE2 2026-12-02): `the sum - 3 \times 4 = -12` is false where the
+        # sum is meant, so nothing is read; a minus glued to its number after a word is a sign
+        self.assertIsNone(expression_before('so the sum - 3 \\times 4 '))
+        self.assertEqual(expression_before('so the sum is -3 \\times 4 '), ('-3 \\times 4', -12))
 
     def test_a_bullet_is_no_minus(self):
         # pc-whole dm mul_div 3350: `- (-1)/(-15) =` read as -1/15 put a wrong value into the model's own step list

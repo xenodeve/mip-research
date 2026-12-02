@@ -77,6 +77,19 @@ ALL_APART = ('--system-route',)
 # throwaway VM; the box needs the developer's approval), so they are not gate sets: their argparse and refusals are checked by
 # tools/test_run_sandbox_available.py, their run by the session's smoke stage on the VM.
 PILOT_RECORD_ONLY = '--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score'
+# ANTILOOP (MIP-Antiloop's acts alone, modules plan SE2, 2026-12-02): the loop acts of the best config `stack` (docs/antiloop.md, "In best
+# config? yes") on the record-only set, so the arm differs from control (PILOT_RECORD_ONLY, F's reference) by the loop acts alone and
+# puts no computed value (a Search answer met the stack's inline value as a misread: SE2 chunk 00, docs/failures.md). Kept: the guard
+# that lets moving rounds go on (--guard-progress), the closes (--loop-close: `</think>` on a thinking loop; --answer-close: an answer
+# loop cut to one round and the final-answer cue; --answer-rewind 2: an answer loop resampled up to twice before that cue) and the
+# detectors they act on with the stack's constants (--early-cycle, --shape-cap 1024, --cover-cap 32768; the repeat check and the
+# line-back check are always on). Left out, each puts a value software computed: --inline-calc (and what only shapes its puts:
+# --mathbackend, --inline-plain, --inline-style, --no-digit-join, --think-only, the echo guard), --question-quote, --approx-put,
+# --letter-count, --question-line, --long-value, --closed-equation, --algorithm-track, --repetend, --steer-needed; and the off-by-default
+# acts that put (--loop-value, --closing-line, --verified-close, --exact-answer). The answer close's cue is a fixed string, no value;
+# --loop-value, --verified-close and --exact-answer, the only ways it writes one, are off.
+ANTILOOP_ACTS = '--guard-progress --loop-close --answer-close --answer-rewind 2 --early-cycle --shape-cap 1024 --cover-cap 32768'
+ANTILOOP = f'{PILOT_RECORD_ONLY} {ANTILOOP_ACTS}'
 # p5 `best` (the developer's test plan of 2026-11-26: each point is tested alone to pick its best variant, then the best variants
 # together against control, because points can interact): the stack (STACK less --channel --stream-detect, which the record-only set
 # holds) + the best variant of each point; `best-route` adds --system-route and runs only if outside review round 5 finds no blocker.
@@ -291,7 +304,8 @@ def gate_flag_sets(env=None):
     """[(name, tir4b flags)] the integration gate runs: the stack (tir4b_flags()), the stack plus each GATE_FLAGS entry alone, and the
     stack plus all of them together (a flag with several values once, ONE_OF: `--two-evaluators strict`, the stricter of its two
     policies; `--wrong-path check`, the General Style's candidate). A flag in ALL_APART is left out of `all` and gets an all-together
-    set of its own, `all-route` (`all` plus it), listed before `all`."""
+    set of its own, `all-route` (`all` plus it), listed before `all`. Last, `antiloop` (ANTILOOP, a set of its own, not on the stack:
+    the loop acts alone on the record-only set; the gate requires it to steer no value)."""
     base = tir4b_flags(env)
     sets = [('base', base)]
     for extra in GATE_FLAGS:
@@ -300,6 +314,7 @@ def gate_flag_sets(env=None):
     every = base + [w for f in together if f not in ALL_APART for w in shlex.split(f)]
     sets.append(('all-route', every + [w for f in ALL_APART for w in shlex.split(f)]))
     sets.append(('all', every))
+    sets.append(('antiloop', shlex.split(ANTILOOP)))
     return sets
 
 

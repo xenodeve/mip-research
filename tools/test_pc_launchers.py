@@ -64,6 +64,26 @@ class FirstPassLauncher(unittest.TestCase):
         self.assertIn('arm stack:', setup)
         self.assertIn('--loop-close', setup)
 
+    def test_arm_antiloop_takes_the_loop_acts_alone(self):
+        # SE2 (2026-12-02): the loop acts on the record-only set, no flag that puts a computed value
+        setup, _ = self.launch(ARM='antiloop', NOEXACT='1')
+        self.assertIn('arm antiloop:', setup)
+        flags = setup.split('arm antiloop:', 1)[1].split(';', 1)[0].split()
+        for f in ('--loop-close', '--answer-close', '--answer-rewind', '--early-cycle', '--guard-progress', '--shape-cap', '--cover-cap',
+                  '--channel', '--stream-detect', '--unified-detect'):
+            self.assertIn(f, flags)
+        for f in ('--inline-calc', '--mathbackend', '--question-quote', '--approx-put', '--letter-count', '--question-line',
+                  '--long-value', '--closed-equation', '--algorithm-track', '--repetend', '--steer-needed', '--exact-score'):
+            self.assertNotIn(f, flags)
+
+    def test_an_unknown_arm_is_refused(self):
+        env = {k: v for k, v in os.environ.items() if not k.startswith('MIP_CHANNEL')}
+        env.update(REPO=self.repo.as_posix(), W=self.work.as_posix(), MIP_ENGINE_LOCK=self.lock.as_posix(), ARM='best', SRV=self.srv.as_posix())
+        r = subprocess.run([SH, 'scripts/pc/pc_firstpass.sh', 'rows.jsonl', 't'], cwd=self.repo, env=env, capture_output=True, text=True,
+                           timeout=60)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('ARM must be', r.stdout + r.stderr)
+
     def test_arm_default_is_control(self):
         setup, _ = self.launch()
         self.assertIn('arm control:', setup)

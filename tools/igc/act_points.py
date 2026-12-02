@@ -41,6 +41,8 @@ SITES = {
         ('act', 'the write arm, the live route (b)\'s path: final_write_ok on every check (the gate\'s `write`, the second evaluator)'),
     ('fork_probe', 'build_rollout', 'inject', '<expr>'):
         ('act', 'C\'s check / fact / sentence arms (kind from _WRONG_PATH_KIND): r.gate(\'wrong_path\', ...) first; refused: ValueError'),
+    ('fork_probe', 'build_search_rollout', 'queue_steer', 'call open'):
+        ('no claim', 'SE3 arm (b), a labelled comparison: the opening token of the call alone raised (call-bias) or forced (call-force) at the fork point; the model writes the name and the query; recorded `call open`'),
     # ---- tir4b.Rollout: the chokepoint ------------------------------------------------------------------------------------------
     ('tir4b', 'Rollout.inject', 'out +=', ''):
         ('chokepoint', 'the one put; an act kind needs the gate\'s licence, no other put may open a box'),
