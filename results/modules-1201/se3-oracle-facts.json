@@ -1,17 +1,17 @@
 {
  "label": "DK1 store (20231101.en, the files finished when read), BM25 on the question with the gold alias as a filter; the fork bank of SE3 (first pass F, tune side only)",
- "store_files_done": 14,
- "store_complete": false,
- "frozen": false,
+ "store_files_done": 41,
+ "store_complete": true,
+ "frozen": true,
  "questions": 84,
  "tried_this_run": 84,
- "found": 78,
+ "found": 81,
  "by_set": {
   "popqa|found": 63,
-  "popqa|found, a sentence that names its subject": 58,
-  "simpleqa|found": 15,
-  "simpleqa|found, a sentence that names its subject": 14,
-  "simpleqa|missed": 6
+  "popqa|found, a sentence that names its subject": 63,
+  "simpleqa|found": 18,
+  "simpleqa|found, a sentence that names its subject": 17,
+  "simpleqa|missed": 3
  },
  "found_ids": [
   "popqa-1121512",
@@ -82,9 +82,12 @@
   "simpleqa-1805",
   "simpleqa-1952",
   "simpleqa-2711",
+  "simpleqa-2937",
   "simpleqa-3203",
   "simpleqa-3269",
+  "simpleqa-3610",
   "simpleqa-3661",
+  "simpleqa-369",
   "simpleqa-3891",
   "simpleqa-3918",
   "simpleqa-4040",
@@ -96,11 +99,47 @@
  "missed_ids": [
   "simpleqa-1958",
   "simpleqa-2261",
-  "simpleqa-2937",
-  "simpleqa-3610",
-  "simpleqa-369",
   "simpleqa-764"
  ],
  "fetch": 50,
- "file": "outside the repository (WORK/search), with the sentences"
+ "file": "outside the repository (WORK/search), with the sentences",
+ "vs_14_files": {
+  "same_atom": 32,
+  "changed_atom": 46,
+  "newly_found": 3,
+  "lost": 0,
+  "note": "against the file read on 14 of 41 dump files (kept as WORK/search/se3-oracle-facts.14files.jsonl)"
+ },
+ "sample_read": {
+  "rule": "the found ids ordered by sha256('se3-oracle-sample-1202|' + id), first 10 (WORK/search/dk1/se3_sample.py); read by a subagent (Opus), not the master agent",
+  "ids": [
+   "popqa-2985037",
+   "simpleqa-4264",
+   "popqa-2485821",
+   "popqa-5121665",
+   "popqa-707439",
+   "popqa-3088225",
+   "popqa-1923189",
+   "popqa-4090925",
+   "popqa-4042471",
+   "popqa-3470481"
+  ],
+  "sets": {
+   "popqa": 9,
+   "simpleqa": 1
+  },
+  "subject_only": 10,
+  "alias_held": 10,
+  "plain_fact_sentence": 8,
+  "not_plain": "2: a review sentence that is mostly a quotation; a quotation fragment in the first person plural",
+  "states_the_question_relation_about_its_subject": {
+   "yes": 2,
+   "partial": 2,
+   "no": 6
+  },
+  "partial_note": "the sentence is about an entity of the same or a longer title, the relation near (a song by X for composer; an album's genre for a title that is a prefix)",
+  "no_note": "the alias stands in a sentence of another article (a biography of the gold person that does not name the question's work, a film review, a country's sport article, a quotation): the alias is there, the fact is not",
+  "verdict": "the oracle as built is not a fact about the question in most of the sample; not usable as SE3 arm (a)'s oracle as it stands (the decision stays the master agent's)"
+ },
+ "gold_exposure": "the 10 sampled facts (tune side, ids in sample_read.ids) and their questions were printed to the subagent console for the read; alias presence printed as True/False only, the alias lists never printed; nothing of it in the repository"
 }
