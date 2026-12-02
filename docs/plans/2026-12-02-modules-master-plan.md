@@ -362,7 +362,7 @@ DEER and NoWait (early exit, re-check keywords) compare with the anti-loop and s
 
 ## Waiting on the developer
 
-1. **`max_ssd_gb`** (DK1 = SE4; asked; **revised 2026-12-02** from DK1's scaled estimate: 20 GB does not fit, about 25 GB on D: with the dump fetched, built and deleted one shard at a time, or about 43 GB with the whole dump present): the disk the store may take. The source is the RFC's frozen plain-text Wikipedia dump
+1. **Answered 2026-12-02: the dump may be downloaded** (the developer, translated from the Thai: "download the Wikipedia data now, I have cleared the space"; C: had 95 GB free); downloading to `C:/Users/xenod/mip-work/wiki/dump` (outside the repo), the whole dump kept, then DK1's build. Earlier: **`max_ssd_gb`** (DK1 = SE4; asked; **revised 2026-12-02** from DK1's scaled estimate: 20 GB does not fit, about 25 GB on D: with the dump fetched, built and deleted one shard at a time, or about 43 GB with the whole dump present): the disk the store may take. The source is the RFC's frozen plain-text Wikipedia dump
    [RFC], on Hugging Face the dump of 2023-11-01 (config `20231101.en`; this line earlier gave its card's date, January 2024): 41
    parquet files, 11.6 GB [HF], before the atom table and the index. Free on 2026-12-02: D: about 32 GB, C: about 36 GB. Fine for
    PopQA, SimpleQA and TriviaQA; FreshQA needs a current dump (SE8). It blocks DK1, so SE5, DK2, B3, B4 and SE6.
@@ -737,7 +737,7 @@ DEER และ NoWait (ออกเร็ว, คำ re-check) เทียบ�
 
 ## รอผู้พัฒนา
 
-1. **`max_ssd_gb`** (DK1 = SE4; ถามแล้ว): พื้นที่ดิสก์ที่คลังใช้ได้ แหล่งข้อมูลคือ Wikipedia dump แบบข้อความล้วนที่แช่แข็งตาม RFC **(ปรับ 2026-12-02** จากค่าประมาณของ DK1: 20 GB ไม่พอ ราว 25 GB บน D: ถ้าดึง build และลบ dump ทีละ shard หรือราว 43 GB ถ้าเก็บ dump ทั้งหมดไว้)
+1. **ตอบแล้ว 2026-12-02: ดาวน์โหลด dump ได้** (ผู้พัฒนา: "ทำการ download wikipedia data ได้เลย ผมเคลียร์พื้นที่ให้แล้ว"; C: ว่าง 95 GB) ดาวน์โหลดไปที่ `C:/Users/xenod/mip-work/wiki/dump` (นอก repo) เก็บ dump ทั้งหมดไว้ แล้ว build ของ DK1 ต่อ เดิม: **`max_ssd_gb`** (DK1 = SE4; ถามแล้ว): พื้นที่ดิสก์ที่คลังใช้ได้ แหล่งข้อมูลคือ Wikipedia dump แบบข้อความล้วนที่แช่แข็งตาม RFC **(ปรับ 2026-12-02** จากค่าประมาณของ DK1: 20 GB ไม่พอ ราว 25 GB บน D: ถ้าดึง build และลบ dump ทีละ shard หรือราว 43 GB ถ้าเก็บ dump ทั้งหมดไว้)
    [RFC] บน Hugging Face คือ dump วันที่ 2023-11-01 (config `20231101.en`; บรรทัดนี้เดิมบอกวันที่บน card ว่ามกราคม 2024): parquet
    41 ไฟล์ 11.6 GB [HF] ยังไม่รวมตาราง atom และ index พื้นที่ว่างเมื่อ 2026-12-02: D: ราว 32 GB, C: ราว 36 GB ใช้ได้กับ PopQA,
    SimpleQA และ TriviaQA; FreshQA ต้องใช้ dump ปัจจุบัน (SE8) ข้อนี้ติด DK1 จึงติด SE5, DK2, B3, B4 และ SE6 ด้วย
