@@ -2379,7 +2379,7 @@ class Rollout:
             # and whether its first step was raised or inserted and forced
             si = act.info or {}
             keep = ('search_steer', 'atom_id', 'source_url', 'char_span', 'score', 'atoms', 'name', 'name_token', 'feature', 'threshold',
-                    'top_k')
+                    'top_k', 'form')
             ev = dict(kind='retrieved' if act.steer is not None else 'search step back', at=cut, model_tokens=self.model_tokens(),
                       cut_tokens=dropped, **{k: si[k] for k in keep if k in si})
             if 'value' in si:
@@ -2746,6 +2746,9 @@ class Rollout:
         self.tool_log.append(entry)
         # the reply's value under `result`, not `value`: answer_class does not yet class an answer by a dispatched tool's result
         self.events[-1].update(tool=got['tool'], place=place, call_kind=got['kind'], result=got['reply'][:400])
+        if got.get('source'):   # a `search` reply's atom (SE3 arm (b)): its provenance in the record, never in the text
+            self.events[-1]['source'] = got['source']
+            entry['source'] = got['source']
 
     def tool_calls_record(self):
         """TL1's record of an answer with a row's tools: calls, by tool, by place (think / reply), malformed (F3; `unparsed` among
@@ -3019,13 +3022,15 @@ def mark_applied(events):
             what, expr = 'retrieved', None   # --search-steer's fact line (ruling 12)
         elif e.get('kind') == CODE_KIND:
             what, expr = CODE_KIND, None   # PY4: the box value steered (--code-check unequal, --code-steer)
+        elif e.get('kind') == 'call open':
+            what, expr = 'call open', None   # SE3's arm (b): the call's opening token, raised or forced (fork_probe, kind search)
         else:
             continue
         steer = next((x for x in events[i + 1:] if x.get('kind') == 'steered value' and x.get('what') == what
                       and (expr is None or x.get('expr') == expr)), None)
         if steer is not None and steer.get('done') and steer.get('applied') is not False:
             e['applied'] = True
-            if e.get('kind') in ('retrieved', CODE_KIND):   # the shim's `did` of the first step: raised (a candidate) or forced
+            if e.get('kind') in ('retrieved', CODE_KIND, 'call open'):   # the shim's `did` of the first step: raised (a candidate of the model's) or forced
                 kinds = steer.get('kinds') or []
                 e['kinds'] = kinds
                 e['steer'] = {'raise': 'raised', 'force': 'inserted and forced'}.get(kinds[0]) if kinds else None
@@ -3137,6 +3142,13 @@ def stream_flags(args):
             raise SystemExit('--search-steer oracle reads its fact lines from --search-oracle FILE')
         if args.search_steer == 'dk1' and not getattr(args, 'search_store', None):
             raise SystemExit("--search-steer dk1 retrieves from DK1's store: it needs --search-store DIR")
+        form = getattr(args, 'search_form', None) or 'fact_line'
+        if args.search_steer != 'none':
+            from tools.igc.search_steer import form_needs
+            if 'dump' in form_needs(form) and not getattr(args, 'search_dump', None):
+                raise SystemExit(f'--search-form {form} reads the article from the dump DK1 was built from: it needs --search-dump DIR')
+            if 'store' in form_needs(form) and not getattr(args, 'search_store', None):
+                raise SystemExit(f"--search-form {form} reads DK1's store: it needs --search-store DIR")
     for flag in ('code_check', 'code_steer', 'block_parse'):
         if getattr(args, flag, False) and not getattr(args, 'stream_detect', False):
             raise SystemExit(f'--{flag.replace("_", "-")} is a reader on the token stream: it needs --channel --stream-detect')
@@ -3182,7 +3194,8 @@ def stream_service(args, service, ids, tok):
     retriever = None
     if ss:   # one retriever for every answer (DK1's store is opened once); the detector is given the question and the row id only
         from tools.igc import search_steer
-        retriever = search_steer.make_retriever(ss, store=getattr(args, 'search_store', None), oracle=getattr(args, 'search_oracle', None))
+        retriever = search_steer.make_retriever(ss, store=getattr(args, 'search_store', None), oracle=getattr(args, 'search_oracle', None),
+                                                form=getattr(args, 'search_form', None) or 'fact_line', dump=getattr(args, 'search_dump', None))
 
     def make(r):
         ds = loop_detectors(r.arm)
@@ -3467,6 +3480,48 @@ def run_rows(path, native_tool):
     return rows
 
 
+def open_channel(args, tok, ids, key=None):
+    """--channel: the MIP service the server's shim streams every token to, started, and extra(rollout) -> {mip_id} for each request
+    (a planner per answer, registered with the service first). One function for tir4b's run and the fork runner (fork_probe), so a fork
+    is steered by the same service and planner as a live answer. key(rollout): the answer's name in its mip_id (default `id#sample`)."""
+    from tools.igc.mip_channel import ChannelService
+    from tools.igc.mip_planner import Planner
+    from tools.igc.token_trie import vocab_pieces
+    pieces = vocab_pieces(tok)
+    from tools.igc.relation_put import number_start
+    triggers = ids.equals | ids.approx | (ids.relations if getattr(args, 'relation_put', False) else set())
+    if getattr(args, 'glued_equals', False):
+        triggers |= glued_equals(tok, ids.equals)   # `)=`, `}=`, `|=`: the `=` reader asked there too (registration only)
+    if getattr(args, 'algorithm_track', False):
+        from tools.igc.mip_planner import tracker_triggers
+        triggers |= tracker_triggers(pieces)   # an operator inside a step: the tracker's next number (Planner._tracker_value)
+    if getattr(args, 'steer_close', False):   # every line end: the close is offered there
+        triggers |= {i for i, p in enumerate(pieces) if p.endswith('\n')}
+    service = ChannelService(triggers, ids.think_close, pieces, tok, port=args.channel_port, number_start=number_start(pieces),
+                             cand=(SAMPLING['top_k'], SAMPLING['top_p']))
+    service.start()
+    # warm what the first plan needs before the first request: the readers' imports and, with MIP_EXPR_DEVICE=cuda, the DLL's open
+    # (the shim waits MIP_CHANNEL_MS for a plan; the cold first ask missed the fixed-question line in the smoke, 2026-11-12)
+    from tools.igc import approx_put, mathexpr, question_read  # noqa: F401
+    mathexpr.evaluate('1+1')
+    question_read.read_exact('What is 1+1?')
+    from tools.igc.token_trie import ValueDag
+    ValueDag.build(' 1', pieces)   # the vocabulary's index, built at the first DAG: ~0.5 s, over the shim's wait
+    planners, sent = {}, {}
+    tag = f'{args.channel_tag}/' if getattr(args, 'channel_tag', '') else ''   # channel_mux.py routes by it
+    key = key or (lambda r: f"{r.row['id']}#{r.sample}")
+
+    def extra(r):
+        k = id(r)
+        if k not in planners:
+            planners[k] = Planner(r, pieces, close_ids=dict(think_close=ids.think_close))
+        n = sent[k] = sent.get(k, -1) + 1
+        mip_id = f"{tag}{key(r)}#{n}"
+        service.register(mip_id, r, planners[k])
+        return dict(mip_id=mip_id)
+    return service, extra
+
+
 def run(args):
     write_convention(args)
     sandbox_available(args)
@@ -3674,40 +3729,7 @@ def run(args):
         flag.unlink(missing_ok=True)
         extra, service = None, None
         if args.channel:   # the token channel: the server's shim streams every token here, the planner answers at each trigger
-            from tools.igc.mip_channel import ChannelService
-            from tools.igc.mip_planner import Planner
-            from tools.igc.token_trie import vocab_pieces
-            pieces = vocab_pieces(tok)
-            from tools.igc.relation_put import number_start
-            triggers = ids.equals | ids.approx | (ids.relations if args.relation_put else set())
-            if getattr(args, 'glued_equals', False):
-                triggers |= glued_equals(tok, ids.equals)   # `)=`, `}=`, `|=`: the `=` reader asked there too (registration only)
-            if getattr(args, 'algorithm_track', False):
-                from tools.igc.mip_planner import tracker_triggers
-                triggers |= tracker_triggers(pieces)   # an operator inside a step: the tracker's next number (Planner._tracker_value)
-            if args.steer_close:   # every line end: the close is offered there
-                triggers |= {i for i, p in enumerate(pieces) if p.endswith('\n')}
-            service = ChannelService(triggers, ids.think_close, pieces, tok, port=args.channel_port, number_start=number_start(pieces),
-                                     cand=(SAMPLING['top_k'], SAMPLING['top_p']))
-            service.start()
-            # warm what the first plan needs before the first request: the readers' imports and, with MIP_EXPR_DEVICE=cuda, the DLL's open
-            # (the shim waits MIP_CHANNEL_MS for a plan; the cold first ask missed the fixed-question line in the smoke, 2026-11-12)
-            from tools.igc import approx_put, mathexpr, question_read  # noqa: F401
-            mathexpr.evaluate('1+1')
-            question_read.read_exact('What is 1+1?')
-            from tools.igc.token_trie import ValueDag
-            ValueDag.build(' 1', pieces)   # the vocabulary's index, built at the first DAG: ~0.5 s, over the shim's wait
-            planners, sent = {}, {}
-            tag = f'{args.channel_tag}/' if getattr(args, 'channel_tag', '') else ''   # channel_mux.py routes by it
-
-            def extra(r):
-                key = id(r)
-                if key not in planners:
-                    planners[key] = Planner(r, pieces, close_ids=dict(think_close=ids.think_close))
-                n = sent[key] = sent.get(key, -1) + 1
-                mip_id = f"{tag}{r.row['id']}#{r.sample}#{n}"
-                service.register(mip_id, r, planners[key])
-                return dict(mip_id=mip_id)
+            service, extra = open_channel(args, tok, ids)
             stream_service(args, service, ids, tok)
             live['service'] = service
             # the request in flight's tokens as the shim streamed them (one request can run tens of thousands of tokens)
@@ -3951,6 +3973,12 @@ def main(argv=None):
     r.add_argument('--search-store', default=None, help="--search-steer dk1: the folder of DK1's built store (tools/dk1/store.py)")
     r.add_argument('--search-oracle', default=None, help='--search-steer oracle: JSON lines {id, fact, source_url?, char_span?} '
                    "(SE3's fork test; kept outside the repository)")
+    r.add_argument('--search-form', default=None, choices=('fact_line', 'passage', 'subject_relation'),
+                   help="--search-steer: SE5's extraction form, steered as one line (default fact_line: the top atom's sentence; "
+                        "passage: the article's paragraph around it, read from --search-dump; subject_relation: the article's "
+                        "sentences that name its subject, ranked by BM25 on the question, read from --search-store), each through the "
+                        'same voice filter (tools/igc/search_steer.py, FORMS)')
+    r.add_argument('--search-dump', default=None, help='--search-form passage: the folder of the dump parquet files DK1 was built from')
     r.add_argument('--search-feature', default=None, choices=('p', 'margin', 'h', 'out64'), help='--search-steer: the SE1 feature '
                    'read at the name (default out64, the highest tune-side Youden J of SE1; each with its frozen threshold from '
                    'scripts/pc/se1_detect.FROZEN; out64 needs tokprob k 64)')
