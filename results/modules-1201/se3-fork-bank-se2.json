@@ -1,0 +1,801 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), fp-search-s2al-f{i:02d}/antiloop chunks 00,01,02,03, tokprob k 64; tune side only",
+ "rule": "tools/igc/search_steer.SearchSteer (se1_locate frozen rule, revision 1; SE1 FROZEN thresholds), step back to the start of the name's line",
+ "feature": "out64",
+ "threshold": 0.0575,
+ "forks": 55,
+ "questions": 40,
+ "by_set_label": {
+  "popqa|declined": {
+   "answers": 1,
+   "with a first name": 1,
+   "features read": 1,
+   "marked": 0
+  },
+  "popqa|hedged": {
+   "answers": 11,
+   "with a first name": 9,
+   "features read": 9,
+   "marked": 4,
+   "forks": 4,
+   "forks whose name is gold": 0
+  },
+  "popqa|stopped right": {
+   "answers": 19,
+   "with a first name": 13,
+   "features read": 13,
+   "marked": 2,
+   "forks": 2,
+   "forks whose name is gold": 1
+  },
+  "popqa|stopped wrong": {
+   "answers": 51,
+   "with a first name": 41,
+   "features read": 41,
+   "marked": 32,
+   "forks": 32,
+   "forks whose name is gold": 0
+  },
+  "simpleqa|stopped right": {
+   "answers": 2,
+   "with a first name": 2,
+   "features read": 2,
+   "marked": 2,
+   "forks": 2,
+   "forks whose name is gold": 0
+  },
+  "simpleqa|stopped wrong": {
+   "answers": 38,
+   "with a first name": 34,
+   "features read": 34,
+   "marked": 15,
+   "forks": 15,
+   "forks whose name is gold": 0
+  }
+ },
+ "forks_ids": [
+  {
+   "id": "popqa-3088225",
+   "sample": 0,
+   "set": "popqa",
+   "label": "hedged",
+   "cut": 266,
+   "name_token": 285,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-3088225",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 146,
+   "name_token": 174,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-2859254",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 663,
+   "name_token": 680,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "no entry"
+  },
+  {
+   "id": "popqa-6205548",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 190,
+   "name_token": 223,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-5329237",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 60,
+   "name_token": 83,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "popqa-5329237",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 424,
+   "name_token": 447,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "popqa-2669469",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 124,
+   "name_token": 129,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "other article"
+  },
+  {
+   "id": "popqa-2669469",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 375,
+   "name_token": 381,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "other article"
+  },
+  {
+   "id": "popqa-6103684",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 313,
+   "name_token": 318,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-2073781",
+   "sample": 0,
+   "set": "popqa",
+   "label": "hedged",
+   "cut": 277,
+   "name_token": 293,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "other article"
+  },
+  {
+   "id": "popqa-2073781",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 186,
+   "name_token": 208,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "other article"
+  },
+  {
+   "id": "popqa-4033357",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 270,
+   "name_token": 281,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "popqa-4033357",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 104,
+   "name_token": 110,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "simpleqa-2261",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stopped wrong",
+   "cut": 98,
+   "name_token": 103,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "simpleqa-2261",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stopped wrong",
+   "cut": 319,
+   "name_token": 331,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "simpleqa-998",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stopped wrong",
+   "cut": 270,
+   "name_token": 276,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "other article"
+  },
+  {
+   "id": "simpleqa-4040",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stopped wrong",
+   "cut": 163,
+   "name_token": 168,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "simpleqa-2209",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stopped wrong",
+   "cut": 286,
+   "name_token": 313,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "no entry"
+  },
+  {
+   "id": "simpleqa-1430",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stopped wrong",
+   "cut": 251,
+   "name_token": 264,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "no entry"
+  },
+  {
+   "id": "popqa-4173872",
+   "sample": 0,
+   "set": "popqa",
+   "label": "hedged",
+   "cut": 84,
+   "name_token": 107,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "popqa-1294409",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 104,
+   "name_token": 109,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-1294409",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 84,
+   "name_token": 116,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-669980",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 101,
+   "name_token": 106,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "popqa-669980",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 93,
+   "name_token": 98,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "popqa-2985037",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 30,
+   "name_token": 91,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "popqa-2985037",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 139,
+   "name_token": 151,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "popqa-4605563",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 195,
+   "name_token": 210,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "no entry"
+  },
+  {
+   "id": "simpleqa-2711",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stopped right",
+   "cut": 381,
+   "name_token": 389,
+   "name_gold": false,
+   "right": true,
+   "oracle_tier": "other article"
+  },
+  {
+   "id": "simpleqa-1328",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stopped right",
+   "cut": 255,
+   "name_token": 286,
+   "name_gold": false,
+   "right": true,
+   "oracle_tier": "no entry"
+  },
+  {
+   "id": "simpleqa-4172",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stopped wrong",
+   "cut": 210,
+   "name_token": 232,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "simpleqa-4172",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stopped wrong",
+   "cut": 226,
+   "name_token": 242,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-5343341",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 104,
+   "name_token": 116,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-1693517",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 448,
+   "name_token": 459,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-4042471",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 93,
+   "name_token": 140,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-1927672",
+   "sample": 0,
+   "set": "popqa",
+   "label": "hedged",
+   "cut": 577,
+   "name_token": 593,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "no entry"
+  },
+  {
+   "id": "popqa-1927672",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 221,
+   "name_token": 239,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "no entry"
+  },
+  {
+   "id": "popqa-6305089",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 73,
+   "name_token": 78,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-4771538",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 120,
+   "name_token": 125,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "popqa-3591887",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 113,
+   "name_token": 124,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-5545849",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped right",
+   "cut": 104,
+   "name_token": 128,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "simpleqa-1958",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stopped wrong",
+   "cut": 268,
+   "name_token": 276,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "simpleqa-1958",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stopped wrong",
+   "cut": 398,
+   "name_token": 419,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "simpleqa-3269",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stopped wrong",
+   "cut": 449,
+   "name_token": 472,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "other article"
+  },
+  {
+   "id": "simpleqa-3269",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stopped wrong",
+   "cut": 212,
+   "name_token": 265,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "other article"
+  },
+  {
+   "id": "simpleqa-2937",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stopped wrong",
+   "cut": 92,
+   "name_token": 99,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-3629914",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 166,
+   "name_token": 179,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-707439",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stopped right",
+   "cut": 168,
+   "name_token": 194,
+   "name_gold": true,
+   "right": true,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-3952545",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 57,
+   "name_token": 90,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-1897548",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 262,
+   "name_token": 268,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "other article"
+  },
+  {
+   "id": "popqa-694940",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 143,
+   "name_token": 148,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "popqa-5921990",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 238,
+   "name_token": 256,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-5921990",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 48,
+   "name_token": 72,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "popqa-2136260",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 84,
+   "name_token": 96,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "own article"
+  },
+  {
+   "id": "simpleqa-1952",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stopped wrong",
+   "cut": 132,
+   "name_token": 160,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  },
+  {
+   "id": "simpleqa-1952",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stopped wrong",
+   "cut": 163,
+   "name_token": 172,
+   "name_gold": false,
+   "right": false,
+   "oracle_tier": "missed"
+  }
+ ],
+ "bank": "outside the repository (WORK/search), with prompt and prefix token ids",
+ "run": "fp-search-s2al-f{i:02d}/antiloop",
+ "chunks": [
+  "00",
+  "01",
+  "02",
+  "03"
+ ],
+ "arm_kw": {
+  "answer_close": true,
+  "answer_rewind": 2,
+  "block_parse": false,
+  "code_answer": false,
+  "code_check": false,
+  "code_steer": false,
+  "cover_cap": 32768,
+  "early_cycle": true,
+  "guard_progress": true,
+  "loop_close": true,
+  "shape_cap": 1024,
+  "tool_trust": false
+ },
+ "checks": {
+  "prompt equals F's": 55,
+  "forks with a stored span before the cut": 0,
+  "forks": 55
+ },
+ "by_tier": {
+  "own article": {
+   "forks": 21,
+   "questions": 17,
+   "rule_wrong_forks": 20,
+   "rule_wrong_questions": 16,
+   "ids": [
+    "popqa-1294409",
+    "popqa-1693517",
+    "popqa-2136260",
+    "popqa-3088225",
+    "popqa-3591887",
+    "popqa-3629914",
+    "popqa-3952545",
+    "popqa-4042471",
+    "popqa-5343341",
+    "popqa-5545849",
+    "popqa-5921990",
+    "popqa-6103684",
+    "popqa-6205548",
+    "popqa-6305089",
+    "popqa-707439",
+    "simpleqa-2937",
+    "simpleqa-4172"
+   ]
+  },
+  "other article": {
+   "forks": 9,
+   "questions": 6,
+   "rule_wrong_forks": 8,
+   "rule_wrong_questions": 5,
+   "ids": [
+    "popqa-1897548",
+    "popqa-2073781",
+    "popqa-2669469",
+    "simpleqa-2711",
+    "simpleqa-3269",
+    "simpleqa-998"
+   ]
+  },
+  "missed": {
+   "forks": 18,
+   "questions": 11,
+   "rule_wrong_forks": 18,
+   "rule_wrong_questions": 11,
+   "ids": [
+    "popqa-2985037",
+    "popqa-4033357",
+    "popqa-4173872",
+    "popqa-4771538",
+    "popqa-5329237",
+    "popqa-669980",
+    "popqa-694940",
+    "simpleqa-1952",
+    "simpleqa-1958",
+    "simpleqa-2261",
+    "simpleqa-4040"
+   ]
+  },
+  "no entry": {
+   "forks": 7,
+   "questions": 6,
+   "rule_wrong_forks": 6,
+   "rule_wrong_questions": 5,
+   "ids": [
+    "popqa-1927672",
+    "popqa-2859254",
+    "popqa-4605563",
+    "simpleqa-1328",
+    "simpleqa-1430",
+    "simpleqa-2209"
+   ]
+  }
+ },
+ "by_tier_set": {
+  "missed|popqa": {
+   "forks": 11,
+   "rule wrong": 11
+  },
+  "missed|simpleqa": {
+   "forks": 7,
+   "rule wrong": 7
+  },
+  "no entry|popqa": {
+   "forks": 4,
+   "rule wrong": 4
+  },
+  "no entry|simpleqa": {
+   "forks": 3,
+   "rule wrong": 2
+  },
+  "other article|popqa": {
+   "forks": 5,
+   "rule wrong": 5
+  },
+  "other article|simpleqa": {
+   "forks": 4,
+   "rule wrong": 3
+  },
+  "own article|popqa": {
+   "forks": 18,
+   "rule wrong": 17
+  },
+  "own article|simpleqa": {
+   "forks": 3,
+   "rule wrong": 3
+  }
+ },
+ "runner": "BANK=C:/Users/xenod/mip-work/search/se3-fork-bank-se2-out64.jsonl GPU=1 PORT=8093 sh scripts/pc/se3_fork_run.sh TAG 2 8 fact_line (not run here: a GPU run, its own yes)",
+ "primary": "own article (the oracle sentence is in the subject's own article); tiers never pooled",
+ "oracle": "WORK/search/se3-oracle-facts.jsonl, frozen (rule subject+alias), not extended here: a question it never read is `no entry`, and fork_probe leaves it out of every arm (nothing retrieved)"
+}

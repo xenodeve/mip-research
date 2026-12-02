@@ -420,6 +420,43 @@ class Fork(unittest.TestCase):
             fork_probe.build_rollout(bank_row(), 0, 1, 'none', 'search', IDS, TOK)
         self.assertTrue(fork_probe.build_arm(None, 'search', 'none').channel)
 
+    def test_a_bank_on_the_anti_loop_arm_carries_its_flags_into_every_arm(self):
+        """The bank on SE2's arm (2026-12-03): a fork's `arm_kw` (the stored arm's flags) holds in every arm, so the reference
+        continues under MIP-Antiloop as SE2 ran; the fact arm still adds only its retriever."""
+        kw = dict(loop_close=True, answer_close=True, answer_rewind=2, early_cycle=True, guard_progress=True, shape_cap=1024,
+                  cover_cap=32768)
+        for arm in ('none', 'step', 'fact'):
+            with self.subTest(arm):
+                r, _ = self.build(arm, row=bank_row(arm_kw=kw))
+                self.assertEqual({k: getattr(r.arm, k) for k in kw}, kw)
+                self.assertTrue(r.arm.channel)
+                self.assertEqual(r.arm.search_steer, 'fixed' if arm == 'fact' else None)
+
+    def test_the_bank_builder_clips_spans_reads_the_stored_flags_and_the_oracle_tiers(self):
+        from scripts.pc import se3_fork_bank as B
+        self.assertEqual(B.clip_spans([[3, 6, 'loop close'], [9, 12, 'answer close']], 5), [[3, 5, 'loop close']])
+        self.assertEqual(B.clip_spans([[9, 12, 'answer close']], 9), [])
+        d = Path(tempfile.mkdtemp(prefix='se3-bank-'))
+        try:
+            base = dict(loop_close=False, answer_rewind=0, early_cycle=False, out='x', search_steer=None)
+            for run, extra in (('fp-search-f{i:02d}/control', {}), ('arm-{i:02d}/al', dict(loop_close=True, answer_rewind=2))):
+                for i in (0, 1):
+                    p = d / 'bed4' / run.format(i=i)
+                    p.mkdir(parents=True)
+                    (p / 'arm.json').write_text(json.dumps(dict(base, **extra, out=str(p))), encoding='utf-8')
+            self.assertIsNone(B.arm_kw(d, B.F_RUN, (0, 1)))
+            self.assertEqual(B.arm_kw(d, 'arm-{i:02d}/al', (0, 1)), dict(answer_rewind=2, loop_close=True))
+            (d / 'bed4/arm-01/al/arm.json').write_text(json.dumps(dict(base, loop_close=True)), encoding='utf-8')
+            with self.assertRaises(SystemExit):
+                B.arm_kw(d, 'arm-{i:02d}/al', (0, 1))
+            (d / 'o.jsonl').write_text(''.join(json.dumps(x) + '\n' for x in (
+                dict(id='a', fact='s', own_article=True), dict(id='b', fact='s', own_article=False), dict(id='c', fact=None))),
+                encoding='utf-8')
+            self.assertEqual(B.oracle_tiers(d / 'o.jsonl'), {'a': 'own article', 'b': 'other article', 'c': 'missed'})
+            self.assertEqual(B.oracle_tiers(d / 'none.jsonl'), {})
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+
     def test_cli(self):
         for argv in (['--kind', 'search', '--arm', 'treat'], ['--kind', 'wrong_path', '--arm', 'step'],
                      ['--kind', 'search', '--arm', 'none'], ['--kind', 'search', '--arm', 'fact', '--search-steer', 'oracle'],

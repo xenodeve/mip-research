@@ -9,12 +9,15 @@
 #   call-force  arm (b): the opening token forced; the model writes the query, the oracle answers by row id
 # Which forks run is decided once for every arm (eligible.json). Then the API reader on each. A GPU run: its own yes first.
 #   GPU=1 PORT=8093 sh scripts/pc/se3_fork_run.sh TAG [samples, default 2] [live, default 8] [form, default fact_line]
+# The bank on SE2's anti-loop arm (2026-12-03; each fork carries the stored arm's flags, `arm_kw`, so every arm continues under
+# MIP-Antiloop as SE2 ran; results/modules-1201/se3-fork-bank-se2.json; read by tier, own article first, never pooled):
+#   BANK=C:/Users/xenod/mip-work/search/se3-fork-bank-se2-out64.jsonl GPU=1 PORT=8093 sh scripts/pc/se3_fork_run.sh se2 2 8 fact_line
 TAG=${1:?tag}; SAMPLES=${2:-2}; LIVE=${3:-8}; FORM=${4:-fact_line}
 W=C:/Users/xenod/mip-work
 cd ${REPO:-/d/Github/mip-research} || exit 1
 export PYTHONPATH=${REPO:-/d/Github/mip-research} PYTHONIOENCODING=utf-8
 git diff --quiet HEAD -- tools serve scripts/pc || { echo "uncommitted code"; exit 1; }
-BANK=$W/search/se3-fork-bank-out64.jsonl
+BANK=${BANK:-$W/search/se3-fork-bank-out64.jsonl}
 FACTS=$W/search/se3-oracle-facts.jsonl
 OUT=$W/search/se3-fork-$TAG
 mkdir -p $OUT
