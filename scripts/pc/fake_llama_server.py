@@ -30,6 +30,10 @@ is SYNTHETIC and the `open` says so (`synthetic: true`, recorded in signals.json
 the rest, with the entropy of that list; cand reports the plan's allowed tokens all kept, n = 40; draft reports the next 3 stored tokens
 every 32 tokens with 2 accepted; router (only with `--moe LAYERS,EXPERTS,K`, as a real shim offers it only on a mixture of experts)
 gives expert ids made from the token id. They exercise the wire, the records and the counts, never a finding.
+Two opt-in switches for a test that needs a finding (2026-12-02, --search-steer; off: the wire is the one above): `--tokprob-low IDS`
+sends tokprob with the top 64 (`tpk` 64) and gives the listed token ids p 0.05, the top 64 holding half the mass and h 3.5 (past
+every frozen threshold of SE1), every other token p 0.9 with the top 64 holding 0.9999; `--did` reports each steered step of a hard
+plan as the patch does, `raise` when the stored token is one the plan allows (the replayed model had it), `force` when it is not.
 """
 import base64
 import math
@@ -55,6 +59,7 @@ class Channel:
         self.sock, self.ok, self.plans = None, False, {}
         self.triggers, self.think_close, self.number_start = set(), None, set()
         self.watch = []
+        self.low, self.did = set(), False   # --tokprob-low, --did (opt-in; see the module's docstring)
         self.send_lock = threading.Lock()
         self.connect_lock = threading.Lock()
         self.misses = self.closed = 0
@@ -154,7 +159,7 @@ class Shim:
         if self.sig:   # SYNTHETIC signals: keys only when some are on, so the wire without them is the old one
             op['sig'] = self.sig
             if 'tokprob' in self.sig:
-                op['tpk'] = 4
+                op['tpk'] = 64 if ch.low else 4
                 op['caps'] = op['caps'] + ['watch']
             if 'cand' in self.sig:
                 op['seed'] = 4242
@@ -202,6 +207,9 @@ class Shim:
                     tok = min(allowed)
             elif tok not in allowed:
                 tok = min(allowed)
+            if self.ch.did and self.plan['dag_bias'] <= 0 and self.node not in self.plan['soft']:
+                self.ch.send(dict(t='did', slot=self.slot, seq=self.plan_seq, node=self.node,
+                                  kind='raise' if want in allowed else 'force'))
         return tok
 
     def accept(self, tok, ahead=()):
@@ -211,7 +219,13 @@ class Shim:
                                        for t in self.cand_allowed]))
             self.cand_seq = None
         m = dict(t='tok', slot=self.slot, id=int(tok))
-        if 'tokprob' in self.sig:   # SYNTHETIC: the stored token at 0.9, the ids above it the rest
+        if 'tokprob' in self.sig and self.ch.low:   # SYNTHETIC, --tokprob-low: the top 64; the listed ids unsure
+            p, inside = (0.05, 0.5) if int(tok) in self.ch.low else (0.9, 0.9999)
+            top = [[int(tok), p]] + [[int(tok) + k, round((inside - p) / 63, 8)] for k in range(1, 64)]
+            m.update(p=p, h=3.5 if int(tok) in self.ch.low else 0.4, top=top)
+            if self.ch.watch:
+                m['w'] = [[t, 0.9 if t == tok else 0.001] for t in self.ch.watch]
+        elif 'tokprob' in self.sig:   # SYNTHETIC: the stored token at 0.9, the ids above it the rest
             top = [[int(tok), 0.9], [int(tok) + 1, 0.06], [int(tok) + 2, 0.03], [int(tok) + 3, 0.01]]
             m.update(p=0.9, h=round(-sum(p * math.log(p) for _, p in top), 5), top=top)
             if self.ch.watch:
@@ -387,6 +401,9 @@ def main(argv=None):
     ap.add_argument('--tok-ms', type=float, default=0.0, help='pace each answer\'s tokens this far apart (0: as fast as the CPU goes)')
     ap.add_argument('--timing', default='', help='write every plan wait (seq, ms, in time or not) to this JSON-lines file')
     ap.add_argument('--signals', default='', help='SYNTHETIC engine signals to send: tokprob,cand,draft,router (none by default)')
+    ap.add_argument('--tokprob-low', default='', help='with --signals tokprob: these token ids (a comma list) read unsure, the '
+                    'top 64 sent (a test of a finding, --search-steer); off by default')
+    ap.add_argument('--did', action='store_true', help='report each steered step of a hard plan, raise or force, as the patch does')
     ap.add_argument('--moe', default='', help='LAYERS,EXPERTS,K: act as a mixture-of-experts model (the router is offered only then)')
     args = ap.parse_args(argv)
     tok = load_tokenizer(args.tok)
@@ -394,7 +411,9 @@ def main(argv=None):
     if not stored:
         raise SystemExit('no stored answers')
     moe = tuple(int(x) for x in args.moe.split(',')) if args.moe else None
-    replay = Replay(tok, stored, Channel(args.channel, args.wait_ms, timing=args.timing or None), slots=args.slots, probs=args.probs,
+    channel = Channel(args.channel, args.wait_ms, timing=args.timing or None)
+    channel.low, channel.did = {int(x) for x in args.tokprob_low.split(',') if x.strip()}, args.did
+    replay = Replay(tok, stored, channel, slots=args.slots, probs=args.probs,
                     signals=[x for x in args.signals.split(',') if x], moe=moe, tok_ms=args.tok_ms)
     httpd = serve(replay, args.port)
     print(f'fake llama-server on {args.port}, {len(stored)} stored answers, channel {args.channel}', flush=True)

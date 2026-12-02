@@ -221,7 +221,9 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
             ('wrong_path', '--wrong-path', 'candidate_check', ('wrong path',),
              'a stated candidate (or, with --closed-equation, a closed-equation line) proved false by an exact check'),
             ('sandbox_open', '--sandbox-open', 'sandbox_open', ('fence open', 'fence bias', 'block output'),
-             'the Sandbox gate reads that a block would pay (predicted hand tokens over the smallest block\'s cost)')):
+             'the Sandbox gate reads that a block would pay (predicted hand tokens over the smallest block\'s cost)'),
+            ('search_steer', '--search-steer', 'search_steer', ('retrieved',),
+             'the first name the thinking proposes (se1_locate), its first token past SE1\'s frozen threshold (tokprob)')):
         if not getattr(arm, key, None):
             rep[f'{flag[2:].replace("-", " ")} ({flag})'] = _row(_off(flags, key))
             continue

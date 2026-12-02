@@ -24,7 +24,7 @@ NO_CODE `no code parameter`).
 from collections import namedtuple
 from types import SimpleNamespace
 
-from tools.igc import candidate_check, letters, loop_class, question_quote, sandbox_gate, stream_readers, tir4b
+from tools.igc import candidate_check, letters, loop_class, question_quote, sandbox_gate, search_steer, stream_readers, tir4b
 from tools.igc.algorithm_track import Euclid
 from tools.igc.factor_fact import _format_fact
 
@@ -104,6 +104,12 @@ ENTRIES = (
     Entry('LOOP_VALUE', tir4b.LOOP_VALUE.format(expr='2 \\times 240', value='480'), 'thinking', ('--loop-value',), GENERAL,
           'tir4b.LOOP_VALUE'),
     Entry('HAND_OFF', tir4b.HAND_OFF, 'thinking', ('--hand-off',), GENERAL, 'tir4b.HAND_OFF'),
+    # MIP-Search (ruling 12, 2026-12-02): no fixed string; the atom of the store is steered as it stands, a line of its own, and an
+    # atom that breaks this rule is declined at run time (search_steer.voice_breaks, the same patterns); the sample is invented
+    # (tools/dk1/fixture.py)
+    Entry('retrieved atom (sample)', search_steer.fact_line([search_steer.Atom('a', 'The mayor of Lumen Harbor is Tara Quill.')])[1]
+          + '\n', 'thinking', ('--search-steer', '--channel', '--stream-detect'), GENERAL,
+          'search_steer.fact_line (the top atom\'s sentence, no frame string)'),
     # ---- comparison arms ------------------------------------------------------------------------------------------------------------
     Entry('WRONG_PATH_SENTENCE', candidate_check.WRONG_PATH_SENTENCE, 'thinking', ('--wrong-path sentence',), COMPARISON,
           'candidate_check.WRONG_PATH_SENTENCE'),
@@ -159,12 +165,14 @@ NOT_STREAM_TEXT = {
     'candidate_check._V_POS': 'a regular-expression fragment of the canonical value form (a positive integer), read, never written',
     'candidate_check._DEFS_SENTENCE': 'a regular-expression fragment of the question grammar (a sentence of definitions), read, '
                                       'never written',
+    'search_steer.KIND': "the plan's and the event's kind name (`retrieved`), never written into the stream",
+    'search_steer.DEFAULT_FEATURE': "the name of SE1's feature read by default (`out64`), never written into the stream",
 }
 
 # The modules whose module-level string constants the completeness test scans.
 SCANNED = ('tools/igc/tir4b.py', 'tools/igc/mip_planner.py', 'tools/igc/candidate_check.py', 'tools/igc/stream_readers.py',
            'tools/igc/sandbox_gate.py', 'tools/igc/question_quote.py', 'tools/igc/loop_class.py', 'tools/igc/letters.py',
-           'tools/igc/factor_fact.py', 'tools/igc/algorithm_track.py')
+           'tools/igc/factor_fact.py', 'tools/igc/algorithm_track.py', 'tools/igc/search_steer.py')
 
 # Entries that break the rule as written today, with the proposal (empty since 2026-11-26: see the module's docstring).
 KNOWN_FAILING = {}
