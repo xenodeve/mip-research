@@ -1,0 +1,535 @@
+"""The question's program as software's fixed computation (modules master plan PY4 (a) --code-check, (b) --code-steer, (c)
+--code-answer) and the count of Python blocks that do not parse (PY8, --block-parse): written before the code.
+
+A code_output row (CRUXEval-O's prompt) gives one program and one call; software runs it in the box once per row (two runs, two
+hash seeds), refuses what PY1's static check refuses, and acts only on a value both runs agree on that reads back as a literal.
+(a): a stated output equal to the box value may close the thinking (the trust gate's form `program output`), one that differs is
+stepped back on and the box value steered, one act an answer; (b): every stated output that differs is stepped back on and the box
+value steered, never a close; (c): software answers at once (class written by software, software_computation). Every steered value
+is checked again against the box record; the row's gold is never read.
+
+CPU only; the stand-in tokenizer of test_igc_tir4b (one id a character) and a fake runner for most tests. The AppContainer box (the
+real runner) where it can start; with MIP_TOK (the 4B's tokenizer folder) an end-to-end tir4b run against the fake llama-server."""
+import json
+import os
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import urllib.request
+from pathlib import Path
+from unittest import mock
+
+from scripts.pc.cruxeval_rows import make_direct_output_prompt
+from tools.igc import answer_class, code_check as CC, suite_score, tir4b, trust_gate
+from tools.igc.mip_planner import Planner
+from tools.igc.stream_detect import Arbiter, PlanState, Stream
+from tools.igc.voice_rule import breaks
+from tools.test_igc_tir4b import IDS, SPECIAL, TOK
+from tools.test_mip_channel import PIECES, PROMPT
+
+ROOT = Path(__file__).resolve().parents[1]
+LINES = (198, 271)
+CLOSE = SPECIAL['</think>']
+CODE = 'def f(s, n):\n    return s[n:] + s[:n]'
+INPUT = "'abc', 1"
+QUESTION = make_direct_output_prompt(CODE, INPUT)
+BOX = "'bca'"
+TRUSTED = {'program output': (True, 'the tests: the form moved as the developer would')}
+
+
+class FakeRunner:
+    """py1_oracle.Runner's interface: run(row) -> a result dict; `values` gives the repr of each successive run."""
+
+    def __init__(self, *values, status='ok', cut=False):
+        self.values, self.status, self.cut, self.rows = list(values) or [BOX], status, cut, []
+
+    def run(self, row):
+        self.rows.append(dict(row))
+        v = self.values[min(len(self.rows) - 1, len(self.values) - 1)]
+        if self.status != 'ok':
+            return dict(status=self.status, exception='ValueError')
+        return dict(status='ok', value_repr=v, value_repr_cut=self.cut, value_type='str', steps=3)
+
+
+def record(value=BOX, code=CODE, call_input=INPUT, **kw):
+    q = make_direct_output_prompt(code, call_input)
+    return CC.BoxOracle(FakeRunner(value, **kw)).record(q, 'cx-1')
+
+
+def row(answer=BOX, question=QUESTION):
+    return dict(id='cx-1', suite='code_output', question=question, answer=answer)
+
+
+def stream(det):
+    return Stream(LINES, CLOSE, [det], decode=TOK.decode)
+
+
+def push(st, text):
+    found = []
+    for t in TOK.encode(text):
+        found += st.push(t)
+    return found
+
+
+def detector(rec=None, check=False, steer=False, gate_ok=True):
+    rec = record() if rec is None else rec
+    gate = (lambda v: trust_gate.program_act_allowed('close', QUESTION, v, rec)) if gate_ok else None
+    return CC.CodeCheck(QUESTION, rec, check=check, steer=steer, gate=gate)
+
+
+class Program(unittest.TestCase):
+    def test_the_program_and_the_call_are_cut_from_the_question(self):
+        self.assertEqual(CC.program_of(QUESTION), (CODE, INPUT))
+        self.assertIsNone(CC.program_of('What is 2 + 3?'))
+        self.assertIsNone(CC.program_of(QUESTION + 'extra'))
+
+    def test_the_trust_gate_cuts_the_same_program_by_its_own_pattern(self):
+        m = trust_gate._PY_BLOCK.search(QUESTION)
+        self.assertEqual((m.group(1), m.group(2)), (CODE, INPUT))
+
+
+class Stated(unittest.TestCase):
+    """The reader of a stated output, tried on wordings it was not written from (listed before the code)."""
+    READ = (
+        ("So f('abc', 1) == 'bca'.", "'bca'", 'call'),
+        ("f('abc', 1) returns 'bca'", "'bca'", 'call'),
+        ("f('abc', 1) -> 'bca'", "'bca'", 'call'),
+        ("Thus f('abc',1) = 'bca'", "'bca'", 'call'),
+        ("The output is `'bca'`.", "'bca'", 'phrase'),
+        ("Therefore the final output is **'bca'**", "'bca'", 'phrase'),
+        ('The function returns $\\boxed{[1, 2]}$', '[1, 2]', 'phrase'),
+        ("The return value is {'a': 1}.", "{'a': 1}", 'phrase'),
+        ('So the output should be 5.', '5', 'phrase'),
+        ('so the output: (1, 2)', '(1, 2)', 'phrase'),
+        ("assert f('abc', 1) == 'bca' [/ANSWER]", "'bca'", 'call'),
+        ('The output is None.', 'None', 'phrase'),
+    )
+    NOT_READ = (
+        "f('xyz', 1) == 'yzx'",                         # another input
+        "assert f('abc', 1) == ??",                     # the question's own line
+        "f('abc', 1) returns 'bca', which I check again",   # words after the value
+        'The helper returns 3',                         # not the function's output
+        'return s[n:] + s[:n]',                         # the program quoted
+        "g('abc', 1) == 'bca'",                         # another function
+        'The output is a string of length 3.',          # no literal
+        "Let me compute f('abc', 1).",                  # no statement
+    )
+
+    def test_read(self):
+        for line, value, form in self.READ:
+            with self.subTest(line):
+                got, start, f = CC.stated(line, INPUT)
+                self.assertEqual((got, f), (value, form))
+                self.assertEqual(line[start:start + len(got)], got)
+
+    def test_not_read(self):
+        for line in self.NOT_READ:
+            with self.subTest(line):
+                self.assertIsNone(CC.stated(line, INPUT)[0])
+
+    def test_nothing_is_executed(self):
+        got, _, _ = CC.stated("The output is __import__('os').system('x')", INPUT)
+        self.assertIsNone(got)
+
+
+class Box(unittest.TestCase):
+    def test_two_runs_that_agree(self):
+        runner = FakeRunner(BOX, BOX)
+        rec = CC.BoxOracle(runner).record(QUESTION, 'cx-1')
+        self.assertEqual((rec['status'], rec['value_repr'], rec['runs'], len(runner.rows)), ('ok', BOX, 2, 2))
+        self.assertEqual(runner.rows[0]['output'], 'None')   # the gold never reaches the box
+
+    def test_statuses(self):
+        self.assertEqual(record(BOX, status='raised')['status'], 'raised')
+        self.assertEqual(CC.BoxOracle(FakeRunner("'abc'", "'bac'")).record(QUESTION)['status'], 'unstable')
+        self.assertEqual(record(BOX, cut=True)['status'], 'cut')
+        self.assertEqual(record('<object at 0x1>')['status'], 'not literal')
+        self.assertEqual(record('nan')['status'], 'not literal')
+
+    def test_refused_programs_never_run(self):
+        runner = FakeRunner()
+        q = make_direct_output_prompt('import random\ndef f(x):\n    return random.random()', '1')
+        rec = CC.BoxOracle(runner).record(q)
+        self.assertEqual(rec['status'], 'refused')
+        self.assertEqual(runner.rows, [])
+
+    def test_cached_by_program_and_input(self):
+        runner = FakeRunner()
+        o = CC.BoxOracle(runner)
+        o.prepare([row(), dict(row(), id='cx-2'), dict(id='m', suite='stdmath', question='1+1')])
+        self.assertEqual(len(runner.rows), 2)
+
+    def test_the_gold_is_never_read(self):
+        box = CC.BoxOracle(FakeRunner()).prepare([row(answer="'poisoned'")])
+        self.assertEqual(box['cx-1']['value_repr'], BOX)
+
+    def test_steer_ok(self):
+        rec = record()
+        self.assertTrue(CC.steer_ok(rec, BOX))
+        for v in ("'bcA'", '"bca"', None, ' ' + BOX):
+            self.assertFalse(CC.steer_ok(rec, v), v)
+        self.assertFalse(CC.steer_ok(record(BOX, status='raised'), BOX))
+
+
+class Gate(unittest.TestCase):
+    def test_untrusted_by_default(self):
+        self.assertFalse(trust_gate.FORMS['program output'][0])
+        self.assertEqual(trust_gate.program_act_allowed('close', QUESTION, BOX, record()),
+                         (False, 'untrusted form: program output'))
+
+    def test_when_moved(self):
+        rec = record()
+        with mock.patch.dict(trust_gate.FORMS, TRUSTED):
+            ok = trust_gate.program_act_allowed
+            self.assertEqual(ok('close', QUESTION, BOX, rec), (True, 'program output'))
+            self.assertEqual(ok('close', QUESTION, '"bca"', rec), (True, 'program output'))   # `==`, the set's score
+            self.assertFalse(ok('close', QUESTION, "'abc'", rec)[0])
+            self.assertTrue(ok('answer_now', QUESTION, BOX, rec)[0])
+            self.assertFalse(ok('answer_now', QUESTION, '"bca"', rec)[0])   # a write is the repr itself
+            self.assertFalse(ok('wrong_path', QUESTION, "'abc'", rec)[0])
+            self.assertFalse(ok('close', make_direct_output_prompt(CODE, "'abd', 1"), BOX, rec)[0])   # another program's record
+            self.assertFalse(ok('close', QUESTION, BOX, record(BOX, status='raised'))[0])
+            self.assertFalse(ok('close', QUESTION, "__import__('os')", rec)[0])
+
+
+class Detect(unittest.TestCase):
+    BEFORE = "Rotate by one.\n"
+
+    def test_a_equal_closes(self):
+        text = self.BEFORE + "So f('abc', 1) == 'bca'.\n"
+        with mock.patch.dict(trust_gate.FORMS, TRUSTED):
+            det = detector(check=True)
+            f, = push(stream(det), text)
+        self.assertEqual((f.kind, f.detail['back'], f.detail['info']['value'], f.detail['info']['route']),
+                         ('close', 0, "'bca'", 'program output'))
+
+    def test_a_equal_is_refused_by_the_gate_while_untrusted(self):
+        det = detector(check=True)
+        self.assertEqual(push(stream(det), "So f('abc', 1) == 'bca'.\n"), [])
+        self.assertEqual(det.reader_counts['declined: the trust gate (close)'], 1)
+
+    def test_a_unequal_steps_back_to_the_value_and_steers_the_box_value(self):
+        text = self.BEFORE + "So f('abc', 1) == 'cab'.\n"
+        det = detector(check=True)
+        st = stream(det)
+        f, = push(st, text)
+        cut = f.at + 1 - f.detail['back']
+        # the cut is at the token holding the value's first character; the text of that token before the value goes with the steer
+        self.assertEqual(TOK.decode(st.tokens[:cut]) + f.detail['steer'][0], self.BEFORE + "So f('abc', 1) == " + BOX)
+        self.assertEqual(f.detail['steer'][1:], (CC.KIND, f'f({INPUT})', BOX))
+        self.assertEqual(f.detail['info']['stated'], "'cab'")
+
+    def test_a_one_act_an_answer(self):
+        det = detector(check=True)
+        st = stream(det)
+        f, = push(st, "So f('abc', 1) == 'cab'.\n")
+        det.reset(st)   # the driver's cut came: the act applied
+        self.assertTrue(det.acted)
+        self.assertEqual(push(st, "Again f('abc', 1) == 'acb'.\n"), [])
+
+    def test_b_steers_every_distinct_differing_value_and_never_closes(self):
+        with mock.patch.dict(trust_gate.FORMS, TRUSTED):
+            det = detector(steer=True)
+            st = stream(det)
+            self.assertEqual(push(st, "So f('abc', 1) == 'bca'.\n"), [])   # equal: the model's own, nothing to steer
+            f, = push(st, "So f('abc', 1) == 'cab'.\n")
+            det.reset(st)
+            self.assertEqual(push(st, "So f('abc', 1) == 'cab'.\n"), [])   # never twice on one value
+            g, = push(st, "So f('abc', 1) == 'acb'.\n")
+        self.assertEqual((f.kind, g.kind), ('step back', 'step back'))
+
+    def test_nothing_in_a_fence_or_without_a_box_value(self):
+        det = detector(check=True)
+        self.assertEqual(push(stream(det), "```\nprint(f('abc', 1) == 'cab')\nf('abc', 1) == 'cab'\n```\n"), [])
+        det = detector(rec=record(BOX, status='raised'), check=True)
+        self.assertEqual(push(stream(det), "So f('abc', 1) == 'cab'.\n"), [])
+        self.assertEqual(det.reader_counts['declined: no usable box value'], 1)
+
+    def test_the_steered_text_is_the_record_s_repr(self):
+        """The oracle is the box record: whatever the model states, the steered value is the record's repr (steer_ok holds)."""
+        rec = record("[1, 'b']")
+        for stated in ("[1, 'a']", '[1]', "'x'", '0', '(1, 2)', 'None'):
+            det = CC.CodeCheck(QUESTION, rec, steer=True)
+            f, = push(stream(det), f"f('abc', 1) == {stated}\n")
+            self.assertTrue(CC.steer_ok(rec, f.detail['steer'][3]))
+            self.assertTrue(f.detail['steer'][0].endswith(rec['value_repr']))
+
+
+class Driver(unittest.TestCase):
+    def _rollout(self, rec=None, **kw):
+        arm = tir4b.Arm(channel=True, **kw)
+        arm.code_box = {'cx-1': rec if rec is not None else record()}
+        return tir4b.Rollout(row(), 0, PROMPT, arm, IDS, TOK, seed=1)
+
+    def _act(self, text, det):
+        st = stream(det)
+        f, = push(st, text)
+        arb = Arbiter()
+        arb.decide([f], PlanState('none'), tail=tuple(st.tokens[f.at - 3:f.at + 1]))
+        return arb.take()
+
+    def test_the_step_back_the_queued_value_and_the_event(self):
+        text = "Rotate.\nSo f('abc', 1) == 'cab'.\n"
+        act = self._act(text, detector(steer=True))
+        r = self._rollout(code_steer=True)
+        r.stream_hook = lambda _r: act
+        r.take(TOK.encode(text))
+        self.assertEqual(r.text() + r.steer_queue[0][0], "Rotate.\nSo f('abc', 1) == " + BOX)
+        self.assertEqual(r.steer_queue[0][1], CC.KIND)
+        lead = r.steer_queue[0][0]
+        plan = Planner(r, PIECES).pending()
+        self.assertEqual((plan.text, plan.kind, plan.mode), (lead, CC.KIND, 'force'))
+        ev, = [e for e in r.events if e['kind'] == CC.KIND]
+        self.assertEqual((ev['stated'], ev['box']), ("'cab'", BOX))
+        evs = [dict(e) for e in r.events] + [dict(kind='steered value', what=CC.KIND, value=BOX, done=True, kinds=['force'])]
+        tir4b.mark_applied(evs)
+        got, = [e for e in evs if e['kind'] == CC.KIND]
+        self.assertEqual((got['applied'], got['steer']), (True, 'inserted and forced'))
+
+    def test_a_steered_value_that_is_not_the_box_s_stops_the_mechanism(self):
+        text = "So f('abc', 1) == 'cab'.\n"
+        act = self._act(text, detector(steer=True))
+        bad = act._replace(steer=(' ' + "'bcx'", CC.KIND, '', "'bcx'"))
+        r = self._rollout(code_steer=True)
+        r.stream_hook = lambda _r: bad
+        r.take(TOK.encode(text))
+        self.assertEqual(r.text(), text)   # nothing cut
+        self.assertEqual(r.steer_queue, [])
+        self.assertTrue([e for e in r.events if e['kind'] == 'code output refused'])
+        self.assertTrue(r.code_stopped)
+
+    def test_the_close_asks_the_gate_where_it_is_applied(self):
+        text = "So f('abc', 1) == 'bca'.\n"
+        with mock.patch.dict(trust_gate.FORMS, TRUSTED):
+            act = self._act(text, detector(check=True))
+            r = self._rollout(code_check=True)
+            r.stream_hook = lambda _r: act
+            r.take(TOK.encode(text))
+        self.assertEqual(r.phase, 'answer')
+        ev, = [e for e in r.events if e['kind'] == 'verified candidate close']
+        self.assertEqual((ev['value'], ev['route']), ("'bca'", 'program output'))
+        # the same act, the form untrusted where it is applied: refused, nothing cut
+        r = self._rollout(code_check=True)
+        r.stream_hook = lambda _r: act
+        r.take(TOK.encode(text))
+        self.assertEqual(r.phase, 'think')
+        self.assertTrue([e for e in r.events if e['kind'] == 'stream action refused' and e['why'] == 'the trust gate'])
+
+
+class Answer(unittest.TestCase):
+    def test_c_answered_at_once_in_the_set_s_form(self):
+        with mock.patch.dict(trust_gate.FORMS, TRUSTED):
+            arm = tir4b.Arm(code_answer=True)
+            arm.code_box = {'cx-1': record()}
+            r = tir4b.Rollout(row(), 0, PROMPT, arm, IDS, TOK, seed=1)
+        self.assertEqual(r.finish, 'stop')
+        self.assertTrue(r.text().startswith(tir4b.CLOSE + f'assert f({INPUT}) == {BOX}'))
+        rec = r.record(suite_score.right)
+        self.assertTrue(rec['right'])
+        self.assertEqual(rec['answer_class'], answer_class.WRITTEN_BY_SOFTWARE)
+        self.assertEqual(answer_class.written_sub(rec), 'software_computation')
+
+    def test_c_no_write_while_untrusted_or_without_a_box_value(self):
+        for rec, form in ((record(), {}), (record(BOX, status='raised'), TRUSTED)):
+            with mock.patch.dict(trust_gate.FORMS, form):
+                arm = tir4b.Arm(code_answer=True)
+                arm.code_box = {'cx-1': rec}
+                r = tir4b.Rollout(row(), 0, PROMPT, arm, IDS, TOK, seed=1)
+            self.assertIsNone(r.finish)
+            self.assertEqual(r.text(), '')
+            self.assertTrue(r.dcount['code answer'])
+
+
+class Class(unittest.TestCase):
+    def _rec(self, reply, value=BOX, done=True):
+        events = [dict(kind=CC.KIND, stated="'cab'", box=value), dict(kind='steered value', what=CC.KIND, value=value, done=done)]
+        tir4b.mark_applied(events)   # as Rollout.record does: a steer that did not finish is not applied
+        return dict(suite='code_output', text='thinking\n</think>\n\n' + reply, events=events)
+
+    def test_guided_when_the_answer_is_the_steered_value(self):
+        self.assertEqual(answer_class.classify_answer(self._rec(f"assert f({INPUT}) == 'bca'")), answer_class.GUIDED_BY_SOFTWARE)
+        self.assertEqual(answer_class.classify_answer(self._rec("[ANSWER]\nassert f('abc', 1) == \"bca\"\n[/ANSWER]")),
+                         answer_class.GUIDED_BY_SOFTWARE)
+
+    def test_the_model_s_own_otherwise(self):
+        for rec in (self._rec("assert f('abc', 1) == 'cab'"), self._rec("assert f('abc', 1) == 'bca'", done=False)):
+            self.assertEqual(answer_class.classify_answer(rec), answer_class.MODEL_OWN)
+        close = dict(suite='code_output', text="t\n</think>\n\nassert f('abc', 1) == 'bca'",
+                     events=[dict(kind='verified candidate close', value=BOX, route=CC.FORM)])
+        self.assertEqual(answer_class.classify_answer(close), answer_class.MODEL_OWN)
+
+    def test_audit(self):
+        box = {'cx-1': record()}
+        recs = [dict(self._rec("assert f('abc', 1) == 'bca'"), id='cx-1', right=True),
+                dict(self._rec("assert f('abc', 1) == 'cab'", value="'cab'"), id='cx-1', right=False)]
+        a = CC.audit(recs, box)
+        self.assertEqual((a['right']['steered_right'], a['right']['steered_wrong']), (1, 0))
+        self.assertEqual((a['wrong']['steered_right'], a['wrong']['steered_wrong']), (0, 1))
+
+
+class BlockParse(unittest.TestCase):
+    def test_counts_python_blocks_closed_in_the_thinking(self):
+        det = CC.BlockParse()
+        st = stream(det)
+        push(st, '```python\nx = (1,\n```\nok\n```python\ny = 2\n```\n```\nnot python(\n```\n')
+        self.assertEqual(dict(det.reader_counts), {'blocks': 2, 'parsed': 1, 'does not parse': 1})
+        self.assertFalse(det.acts)
+
+
+class Voice(unittest.TestCase):
+    def test_the_texts_hold_nothing_but_python_notation(self):
+        """The steered value and (c)'s answer: the rule of voice finds nothing once the literal is set aside (a list's brackets
+        are Python notation, read as TAG's anchored bracket only when the value stands alone)."""
+        for v in (BOX, "[1, 'a']", "{'k': [2]}", '(1, 2)', 'True', '-3.5'):
+            for text in (' ' + v, CC.answer_text(INPUT, v)):
+                with self.subTest(text):
+                    self.assertEqual(breaks(text.replace(v, 'X')), [])
+
+
+class Flags(unittest.TestCase):
+    def _args(self, **kw):
+        base = dict(channel=True, stream_detect=True, stream_act=False, code_check=True)
+        base.update(kw)
+        return type('A', (), base)()
+
+    def test_needs_the_stream(self):
+        tir4b.stream_flags(self._args())
+        for kw in (dict(stream_detect=False), dict(no_think=True), dict(code_check=False, code_steer=True, stream_detect=False),
+                   dict(code_check=False, block_parse=True, stream_detect=False), dict(code_check=False, code_answer=True, no_think=True)):
+            with self.subTest(kw):
+                with self.assertRaises(SystemExit):
+                    tir4b.stream_flags(self._args(**kw))
+
+
+def _box_runner():
+    try:
+        from scripts.pc.py1_oracle import Runner
+        return Runner(chunk=10), None
+    except Exception as e:   # noqa: BLE001
+        return None, str(e)
+
+
+class RealBox(unittest.TestCase):
+    """The question's program in the AppContainer box (PY1's runner): skipped where the box cannot start."""
+    @classmethod
+    def setUpClass(cls):
+        cls.runner, cls.skip = _box_runner()
+
+    @classmethod
+    def tearDownClass(cls):
+        if cls.runner is not None:
+            cls.runner.close()
+
+    def setUp(self):
+        if self.runner is None:
+            self.skipTest(f'no isolation box here: {self.skip}')
+
+    def test_values(self):
+        o = CC.BoxOracle(self.runner)
+        rec = o.record(QUESTION, 'cx-1')
+        self.assertEqual((rec['status'], rec['value_repr']), ('ok', BOX))
+        rec = o.record(make_direct_output_prompt('def f(x):\n    return [x, {"k": (x, None)}]', '2'))
+        self.assertEqual((rec['status'], rec['value_repr']), ('ok', "[2, {'k': (2, None)}]"))
+        self.assertEqual(o.record(make_direct_output_prompt('def f(x):\n    return 1 // x', '0'))['status'], 'raised')
+        self.assertEqual(o.record(make_direct_output_prompt("def f(x):\n    return float('inf')", '0'))['status'], 'not literal')
+        # a value whose repr changes between two processes (an object's address) is never used
+        self.assertIn(o.record(make_direct_output_prompt('def f(x):\n    return object()', '0'))['status'], ('unstable', 'not literal'))
+
+
+TOK_DIR = os.environ.get('MIP_TOK', '')
+HAVE_TOK = bool(TOK_DIR) and (Path(TOK_DIR) / 'tokenizer.json').exists()
+
+
+def _free_port():
+    s = socket.socket()
+    s.bind(('127.0.0.1', 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+@unittest.skipUnless(HAVE_TOK, 'MIP_TOK names no tokenizer folder')
+class EndToEnd(unittest.TestCase):
+    """tir4b run --server --channel --stream-detect against the fake llama-server, which replays a stored CRUXEval-O-shaped answer
+    (synthetic: the model states a wrong output, then answers with it); the program runs in the real box. --did makes the fake shim
+    report raise or force per steered step. The replayed text after a steer is the stored one, so the final answer is not asserted."""
+    def test_run(self):
+        runner, why = _box_runner()
+        if runner is None:
+            self.skipTest(f'no isolation box here: {why}')
+        runner.close()
+        from transformers import AutoTokenizer
+        tok = AutoTokenizer.from_pretrained(TOK_DIR)
+        d = Path(tempfile.mkdtemp(prefix='code-check-e2e-'))
+        rw = row()
+        (d / 'rows.jsonl').write_text(json.dumps(rw) + '\n', encoding='utf-8')
+        prompt = tok.apply_chat_template([{'role': 'user', 'content': QUESTION}], tokenize=False, add_generation_prompt=True,
+                                         enable_thinking=True)
+        think = ("s[1:] is 'bc' and s[:1] is 'a'.\n```python\nprint(s[1:]\n```\nSo f('abc', 1) == 'cab'.\nThat is the rotation.\n")
+        model = think + "</think>\n\n[ANSWER]\nassert f('abc', 1) == 'cab'\n[/ANSWER]"
+        out_ids = tok.encode(model, add_special_tokens=False) + [tok.convert_tokens_to_ids('<|im_end|>')]
+        ids = dict(id=rw['id'], sample=0, prompt_ids=tok.encode(prompt, add_special_tokens=False), out_ids=out_ids)
+        (d / 'ids.jsonl').write_text(json.dumps(ids) + '\n', encoding='utf-8')
+        env = dict(os.environ, PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8', PYTHONPATH=str(ROOT))
+
+        def run(name, flags, signals):
+            port, cport = _free_port(), _free_port()
+            srv = subprocess.Popen([sys.executable, str(ROOT / 'scripts' / 'pc' / 'fake_llama_server.py'), '--tok', TOK_DIR,
+                                    '--ids', str(d / 'ids.jsonl'), '--port', str(port), '--channel', f'127.0.0.1:{cport}',
+                                    '--wait-ms', '1000'] + signals, cwd=str(ROOT), env=env, stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.STDOUT)
+            try:
+                for _ in range(120):
+                    try:
+                        urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=2).read()
+                        break
+                    except OSError:
+                        time.sleep(0.5)
+                res = subprocess.run([sys.executable, str(ROOT / 'tools' / 'igc' / 'tir4b.py'), 'run', '--model', TOK_DIR, '--server',
+                                      f'http://127.0.0.1:{port}', '--rows', str(d / 'rows.jsonl'), '--samples', '1', '--seed', '1',
+                                      '--ids', '--out', str(d / name), '--channel-port', str(cport)] + flags,
+                                     cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=600)
+            finally:
+                srv.terminate()
+                srv.wait(30)
+            self.assertEqual(res.returncode, 0, res.stderr[-3000:])
+            rec, = json.loads((d / name / 'records.json').read_text(encoding='utf-8'))
+            self.report = json.loads((d / name / 'report.json').read_text(encoding='utf-8'))
+            return rec, res.stdout
+
+        stream_flags = ['--channel', '--stream-detect']
+        ctl, _ = run('control', [], [])
+        self.assertIn("f('abc', 1) == 'cab'", ctl['text'])
+        # (b): the stated 'cab' is stepped back on and the box's 'bca' steered (inserted and forced: the replay never had it)
+        arm, out = run('steer', stream_flags + ['--code-steer', '--block-parse'], ['--did'])
+        self.assertIn("'ok': 1", out)   # the box ran the program: one usable value
+        ev, = [e for e in arm['events'] if e['kind'] == CC.KIND]
+        self.assertEqual((ev['stated'], ev['box'], ev['applied']), ("'cab'", BOX, True))
+        # the first step (the quote that opens both strings) was the replay's own token, raised; a later step was not, forced
+        self.assertEqual(ev['steer'], 'raised')
+        self.assertIn('force', ev['kinds'])
+        steered = [e for e in arm['events'] if e['kind'] == 'steered value' and e.get('what') == CC.KIND]
+        self.assertTrue(steered and all(CC.steer_ok({'status': 'ok', 'value_repr': BOX}, e['value']) for e in steered))
+        thinking = arm['text'].split('</think>')[0]
+        self.assertIn("So f('abc', 1) == " + BOX, thinking)
+        cc = self.report['code_check']
+        self.assertEqual(cc['box'], {'ok': 1})
+        self.assertEqual(cc['touches']['wrong']['steered_wrong'] + cc['touches']['right']['steered_wrong'], 0)
+        self.assertEqual(cc['touches']['wrong']['steered_right'] + cc['touches']['right']['steered_right'], 1)
+        self.assertIn('does not parse', json.dumps(self.report['detectors']))   # PY8: the unclosed print( block, counted
+        # (a) with the form untrusted: the differing value is still steered (a value), the close never offered
+        chk, _ = run('check', stream_flags + ['--code-check'], ['--did'])
+        self.assertEqual(sum(e['kind'] == CC.KIND for e in chk['events']), 1)
+        self.assertFalse([e for e in chk['events'] if e['kind'] == 'verified candidate close'])
+        # (c) with the form untrusted: refused by the gate, the model answers as control
+        ans, _ = run('answer', ['--code-answer'], [])
+        self.assertFalse([e for e in ans['events'] if e['kind'] == 'exact answer'])
+        self.assertTrue([e for e in ans['events'] if e['kind'] == 'trust gate refused' and e.get('by') == 'code answer'])
+        self.assertEqual(ans['text'], ctl['text'])
+
+
+if __name__ == '__main__':
+    unittest.main()

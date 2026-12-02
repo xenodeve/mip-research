@@ -223,7 +223,13 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
             ('sandbox_open', '--sandbox-open', 'sandbox_open', ('fence open', 'fence bias', 'block output'),
              'the Sandbox gate reads that a block would pay (predicted hand tokens over the smallest block\'s cost)'),
             ('search_steer', '--search-steer', 'search_steer', ('retrieved',),
-             'the first name the thinking proposes (se1_locate), its first token past SE1\'s frozen threshold (tokprob)')):
+             'the first name the thinking proposes (se1_locate), its first token past SE1\'s frozen threshold (tokprob)'),
+            ('code_check', '--code-check', 'code_check', ('code output',),
+             'a stated output of the question\'s own call (PY4 (a)) against the box value: equal closes (form program output), '
+             'unequal steps back and steers the box value; one act an answer'),
+            ('code_steer', '--code-steer', 'code_check', ('code output',),
+             'a stated output of the question\'s own call that differs from the box value (PY4 (b)): stepped back on, the box value '
+             'steered')):
         if not getattr(arm, key, None):
             rep[f'{flag[2:].replace("-", " ")} ({flag})'] = _row(_off(flags, key))
             continue
@@ -245,6 +251,19 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
                                                     'claim a reader judges; a block that would pay (profile option)')
     else:
         rep['sandbox gate (--sandbox-gate)'] = _row('off: built, count only; needs --stream-detect --sandbox-gate')
+    if 'block_parse' in readers:   # PY8: count only (tools/igc/code_check.BlockParse)
+        rep['block parse (--block-parse)'] = _row('on: count only, never acts', Counter(readers['block_parse']),
+                                                  'a fenced Python block closed in the thinking, parsed by ast.parse')
+    else:
+        rep['block parse (--block-parse)'] = _row(_off(flags, 'block_parse'))
+    if getattr(arm, 'code_answer', False):   # PY4 (c): answered at once (tir4b.Rollout.code_answer_at_start)
+        c = Counter()
+        for r in records:
+            for k, v in ((r.get('detect') or {}).get('code answer') or {}).items():
+                c[k] += v
+        rep['code answer (--code-answer)'] = _row('on', c, 'a code_output question whose program has a usable box value')
+    else:
+        rep['code answer (--code-answer)'] = _row(_off(flags, 'code_answer'))
     if getattr(arm, 'repetend', False):
         rep['repetend (--repetend)'] = _row('on', _steered(records, ('(repetend)',)),
                                             '`p/q =` with a cut decimal put, the period within the bound')
