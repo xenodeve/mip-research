@@ -1,0 +1,1312 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), control, llama.cpp-mip2 598a4d9f2 build-w4a8-mip",
+ "runs": {
+  "fp-search-f00": {
+   "live": 12,
+   "seed": 1,
+   "samples": 2,
+   "rows": "rows-f-00.jsonl",
+   "commit": "f196c71",
+   "answers": 60
+  },
+  "fp-search-f01": {
+   "live": 12,
+   "seed": 1,
+   "samples": 2,
+   "rows": "rows-f-01.jsonl",
+   "commit": "77eebac",
+   "answers": 60
+  },
+  "fp-search-f02": {
+   "live": 12,
+   "seed": 1,
+   "samples": 2,
+   "rows": "rows-f-02.jsonl",
+   "commit": "77eebac",
+   "answers": 60
+  },
+  "fp-search-f03": {
+   "live": 12,
+   "seed": 1,
+   "samples": 2,
+   "rows": "rows-f-03.jsonl",
+   "commit": "77eebac",
+   "answers": 60
+  },
+  "fp-search-f04": {
+   "live": 12,
+   "seed": 1,
+   "samples": 2,
+   "rows": "rows-f-04.jsonl",
+   "commit": "f6b4a6c",
+   "answers": 60
+  },
+  "fp-search-f05": {
+   "live": 12,
+   "seed": 1,
+   "samples": 2,
+   "rows": "rows-f-05.jsonl",
+   "commit": "f6b4a6c",
+   "answers": 60
+  },
+  "fp-search-f06": {
+   "live": 12,
+   "seed": 1,
+   "samples": 2,
+   "rows": "rows-f-06.jsonl",
+   "commit": "f6b4a6c",
+   "answers": 60
+  },
+  "fp-search-f07": {
+   "live": 12,
+   "seed": 1,
+   "samples": 2,
+   "rows": "rows-f-07.jsonl",
+   "commit": "782431c",
+   "answers": 60
+  },
+  "fp-search-f08": {
+   "live": 12,
+   "seed": 1,
+   "samples": 2,
+   "rows": "rows-f-08.jsonl",
+   "commit": "2afd840",
+   "answers": 60
+  },
+  "fp-search-f09": {
+   "live": 12,
+   "seed": 1,
+   "samples": 2,
+   "rows": "rows-f-09.jsonl",
+   "commit": "2afd840",
+   "answers": 60
+  },
+  "fp-search-P": {
+   "live": 12,
+   "seed": 1,
+   "samples": 1,
+   "rows": "rows-probe.jsonl",
+   "commit": "f196c71",
+   "answers": 24
+  },
+  "fp-search-parA1": {
+   "live": 1,
+   "seed": 1,
+   "samples": 1,
+   "rows": "rows-parity.jsonl",
+   "commit": "f196c71",
+   "answers": 4
+  },
+  "fp-search-parA2": {
+   "live": 1,
+   "seed": 1,
+   "samples": 1,
+   "rows": "rows-parity.jsonl",
+   "commit": "f196c71",
+   "answers": 4
+  },
+  "fp-search-parB": {
+   "live": 1,
+   "seed": 1,
+   "samples": 1,
+   "rows": "rows-parity.jsonl",
+   "commit": "f196c71",
+   "answers": 4
+  }
+ },
+ "shared_pairs": 60,
+ "summary": {
+  "12 vs 12 in flight": {
+   "pairs": 24,
+   "keys": 24,
+   "identical": 0,
+   "parts_at_token": {
+    "n": 24,
+    "min": 20,
+    "q1": 58,
+    "median": 95,
+    "q3": 141,
+    "max": 246
+   }
+  },
+  "12 vs 1 in flight": {
+   "pairs": 24,
+   "keys": 4,
+   "identical": 0,
+   "parts_at_token": {
+    "n": 24,
+    "min": 48,
+    "q1": 63,
+    "median": 95,
+    "q3": 118,
+    "max": 225
+   }
+  },
+  "1 vs 1 in flight": {
+   "pairs": 12,
+   "keys": 4,
+   "identical": 12,
+   "parts_at_token": null
+  },
+  "12 vs 12, same tir4b commit": {
+   "pairs": 19,
+   "identical": 0,
+   "parts_at_token": {
+    "n": 19,
+    "min": 20,
+    "q1": 48,
+    "median": 94,
+    "q3": 136,
+    "max": 246
+   }
+  }
+ },
+ "reading": {
+  "control_vs_control_token_paired_at_12_in_flight": "no",
+  "why": "every shared key whose two runs had 12 answers in flight parts early (24 of 24 keys; 19 of them in two runs of one tir4b commit, f196c71, F chunk 00 against probe P), with the same prompt ids and the same per-request seeds; at 1 in flight the three parity runs repeat 4 of 4 keys to the last token (12 of 12 pairs, 23 channel asks and 0 plans each, signals off in A1 and A2, on in B). What differs is the batch the answer shares on the server: the forward pass is not batch-invariant.",
+  "asks_made_no_plan_applied": "shown live on llama.cpp-mip2 at 1 in flight only (parA1 = parA2 = parB). channel_parity.py and plan_parity.py are CPU replays of the planner and detectors over stored tokens (round 9 and results/token-channel traces), not runs of the engine: they show the software makes the same plans, not that the engine repeats its tokens.",
+  "what_would_settle": "nothing more for 12 in flight (settled: no). For an arm comparison to be token-paired, both arms run at 1 answer in flight (pairing shown on 4 keys; a short A/A at 1 in flight on ~10 F keys would widen it), or an A/A at 2-4 in flight measures where pairing is lost. Until then arms at 12 in flight are compared as totals with a noise floor."
+ },
+ "pairs": [
+  {
+   "id": "popqa-13046",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    199,
+    216
+   ],
+   "parts_at": 181,
+   "identical": false
+  },
+  {
+   "id": "popqa-204048",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    257,
+    258
+   ],
+   "parts_at": 246,
+   "identical": false
+  },
+  {
+   "id": "popqa-2073781",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    3072
+   ],
+   "parts_at": 203,
+   "identical": false
+  },
+  {
+   "id": "popqa-2669469",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    3072,
+    3072
+   ],
+   "parts_at": 127,
+   "identical": false
+  },
+  {
+   "id": "popqa-2859254",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 95,
+   "identical": false
+  },
+  {
+   "id": "popqa-3088225",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    2048
+   ],
+   "parts_at": 48,
+   "identical": false
+  },
+  {
+   "id": "popqa-3111664",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    1002,
+    480
+   ],
+   "parts_at": 98,
+   "identical": false
+  },
+  {
+   "id": "popqa-4033357",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 75,
+   "identical": false
+  },
+  {
+   "id": "popqa-5329237",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    3072,
+    4096
+   ],
+   "parts_at": 22,
+   "identical": false
+  },
+  {
+   "id": "popqa-5781519",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    475,
+    652
+   ],
+   "parts_at": 20,
+   "identical": false
+  },
+  {
+   "id": "popqa-6103684",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    6144
+   ],
+   "parts_at": 26,
+   "identical": false
+  },
+  {
+   "id": "popqa-6205548",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    2048,
+    4096
+   ],
+   "parts_at": 60,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-1430",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    1755,
+    4096
+   ],
+   "parts_at": 141,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-2209",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    6039,
+    7168
+   ],
+   "parts_at": 136,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-2261",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 112,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-3798",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    3072,
+    5120
+   ],
+   "parts_at": 25,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-4040",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    8192,
+    4096
+   ],
+   "parts_at": 69,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-489",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    5120
+   ],
+   "parts_at": 94,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-998",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    9216,
+    4096
+   ],
+   "parts_at": 52,
+   "identical": false
+  },
+  {
+   "id": "popqa-2859254",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-parA1"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 118,
+   "identical": false
+  },
+  {
+   "id": "popqa-3088225",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-parA1"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 48,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-2261",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-parA1"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 112,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-998",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-parA1"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    9216,
+    8192
+   ],
+   "parts_at": 63,
+   "identical": false
+  },
+  {
+   "id": "popqa-2859254",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-parA2"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 118,
+   "identical": false
+  },
+  {
+   "id": "popqa-3088225",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-parA2"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 48,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-2261",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-parA2"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 112,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-998",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-parA2"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    9216,
+    8192
+   ],
+   "parts_at": 63,
+   "identical": false
+  },
+  {
+   "id": "popqa-2859254",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-parB"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 118,
+   "identical": false
+  },
+  {
+   "id": "popqa-3088225",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-parB"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 48,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-2261",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-parB"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 112,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-998",
+   "sample": 0,
+   "runs": [
+    "fp-search-f00",
+    "fp-search-parB"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    9216,
+    8192
+   ],
+   "parts_at": 63,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-1176",
+   "sample": 0,
+   "runs": [
+    "fp-search-f01",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    7168,
+    4247
+   ],
+   "parts_at": 134,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-1328",
+   "sample": 0,
+   "runs": [
+    "fp-search-f01",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    20480
+   ],
+   "parts_at": 91,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-2711",
+   "sample": 0,
+   "runs": [
+    "fp-search-f01",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    3072,
+    1552
+   ],
+   "parts_at": 179,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-3363",
+   "sample": 0,
+   "runs": [
+    "fp-search-f01",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    3085,
+    3123
+   ],
+   "parts_at": 58,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-4172",
+   "sample": 0,
+   "runs": [
+    "fp-search-f01",
+    "fp-search-P"
+   ],
+   "live": [
+    12,
+    12
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    7168,
+    5120
+   ],
+   "parts_at": 218,
+   "identical": false
+  },
+  {
+   "id": "popqa-2859254",
+   "sample": 0,
+   "runs": [
+    "fp-search-P",
+    "fp-search-parA1"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 95,
+   "identical": false
+  },
+  {
+   "id": "popqa-3088225",
+   "sample": 0,
+   "runs": [
+    "fp-search-P",
+    "fp-search-parA1"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    2048,
+    4096
+   ],
+   "parts_at": 66,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-2261",
+   "sample": 0,
+   "runs": [
+    "fp-search-P",
+    "fp-search-parA1"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 225,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-998",
+   "sample": 0,
+   "runs": [
+    "fp-search-P",
+    "fp-search-parA1"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    8192
+   ],
+   "parts_at": 52,
+   "identical": false
+  },
+  {
+   "id": "popqa-2859254",
+   "sample": 0,
+   "runs": [
+    "fp-search-P",
+    "fp-search-parA2"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 95,
+   "identical": false
+  },
+  {
+   "id": "popqa-3088225",
+   "sample": 0,
+   "runs": [
+    "fp-search-P",
+    "fp-search-parA2"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    2048,
+    4096
+   ],
+   "parts_at": 66,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-2261",
+   "sample": 0,
+   "runs": [
+    "fp-search-P",
+    "fp-search-parA2"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 225,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-998",
+   "sample": 0,
+   "runs": [
+    "fp-search-P",
+    "fp-search-parA2"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    8192
+   ],
+   "parts_at": 52,
+   "identical": false
+  },
+  {
+   "id": "popqa-2859254",
+   "sample": 0,
+   "runs": [
+    "fp-search-P",
+    "fp-search-parB"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 95,
+   "identical": false
+  },
+  {
+   "id": "popqa-3088225",
+   "sample": 0,
+   "runs": [
+    "fp-search-P",
+    "fp-search-parB"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    2048,
+    4096
+   ],
+   "parts_at": 66,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-2261",
+   "sample": 0,
+   "runs": [
+    "fp-search-P",
+    "fp-search-parB"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": 225,
+   "identical": false
+  },
+  {
+   "id": "simpleqa-998",
+   "sample": 0,
+   "runs": [
+    "fp-search-P",
+    "fp-search-parB"
+   ],
+   "live": [
+    12,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    8192
+   ],
+   "parts_at": 52,
+   "identical": false
+  },
+  {
+   "id": "popqa-2859254",
+   "sample": 0,
+   "runs": [
+    "fp-search-parA1",
+    "fp-search-parA2"
+   ],
+   "live": [
+    1,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": null,
+   "identical": true
+  },
+  {
+   "id": "popqa-3088225",
+   "sample": 0,
+   "runs": [
+    "fp-search-parA1",
+    "fp-search-parA2"
+   ],
+   "live": [
+    1,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": null,
+   "identical": true
+  },
+  {
+   "id": "simpleqa-2261",
+   "sample": 0,
+   "runs": [
+    "fp-search-parA1",
+    "fp-search-parA2"
+   ],
+   "live": [
+    1,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": null,
+   "identical": true
+  },
+  {
+   "id": "simpleqa-998",
+   "sample": 0,
+   "runs": [
+    "fp-search-parA1",
+    "fp-search-parA2"
+   ],
+   "live": [
+    1,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    8192,
+    8192
+   ],
+   "parts_at": null,
+   "identical": true
+  },
+  {
+   "id": "popqa-2859254",
+   "sample": 0,
+   "runs": [
+    "fp-search-parA1",
+    "fp-search-parB"
+   ],
+   "live": [
+    1,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": null,
+   "identical": true
+  },
+  {
+   "id": "popqa-3088225",
+   "sample": 0,
+   "runs": [
+    "fp-search-parA1",
+    "fp-search-parB"
+   ],
+   "live": [
+    1,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": null,
+   "identical": true
+  },
+  {
+   "id": "simpleqa-2261",
+   "sample": 0,
+   "runs": [
+    "fp-search-parA1",
+    "fp-search-parB"
+   ],
+   "live": [
+    1,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": null,
+   "identical": true
+  },
+  {
+   "id": "simpleqa-998",
+   "sample": 0,
+   "runs": [
+    "fp-search-parA1",
+    "fp-search-parB"
+   ],
+   "live": [
+    1,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    8192,
+    8192
+   ],
+   "parts_at": null,
+   "identical": true
+  },
+  {
+   "id": "popqa-2859254",
+   "sample": 0,
+   "runs": [
+    "fp-search-parA2",
+    "fp-search-parB"
+   ],
+   "live": [
+    1,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": null,
+   "identical": true
+  },
+  {
+   "id": "popqa-3088225",
+   "sample": 0,
+   "runs": [
+    "fp-search-parA2",
+    "fp-search-parB"
+   ],
+   "live": [
+    1,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": null,
+   "identical": true
+  },
+  {
+   "id": "simpleqa-2261",
+   "sample": 0,
+   "runs": [
+    "fp-search-parA2",
+    "fp-search-parB"
+   ],
+   "live": [
+    1,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    4096,
+    4096
+   ],
+   "parts_at": null,
+   "identical": true
+  },
+  {
+   "id": "simpleqa-998",
+   "sample": 0,
+   "runs": [
+    "fp-search-parA2",
+    "fp-search-parB"
+   ],
+   "live": [
+    1,
+    1
+   ],
+   "prompt_same": true,
+   "out_tokens": [
+    8192,
+    8192
+   ],
+   "parts_at": null,
+   "identical": true
+  }
+ ]
+}
