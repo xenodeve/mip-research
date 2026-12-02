@@ -1,7 +1,8 @@
 """SE3's fork test and SE5's forms (modules master plan SE3, SE5, DK2; ruling 12 of 2026-12-02).
 
-- The oracle fact file (scripts/pc/se3_oracle_facts.py): a sentence of DK1's store that holds a gold alias, BM25 on the question with
-  the alias as a filter; tune side only; written outside the repository; every entry read again when the store has more finished
+- The oracle fact file (scripts/pc/se3_oracle_facts.py): a sentence of DK1's store that holds the question's subject (a question span
+  DK1's title keys match) and a gold alias, the two runs apart, the subject's own article first, BM25 on the question with both as
+  filters; nothing found stays not found (no alias-only fallback); tune side only; written outside the repository; every entry read again when the store has more finished
   files, frozen once read on the finished store. It imports nothing of search_steer (the oracle is not the code under test).
 - SE5's three forms (search_steer.extract): the fact line, the article's paragraph around the atom (from the dump), the sentences that
   name the subject ranked by BM25 on the question; each one line, each through the voice filter.
@@ -113,6 +114,7 @@ class Oracle(unittest.TestCase):
         self.assertEqual(f['popqa-1']['fact'], FACT)
         self.assertEqual(f['popqa-2']['fact'], FACT)
         self.assertTrue(f['popqa-1']['subject_only'])
+        self.assertTrue(f['popqa-1']['own_article'])
         self.assertIsNone(f['popqa-9']['fact'])
         self.assertEqual((res['questions'], res['found'], res['missed_ids']), (3, 2, ['popqa-9']))
         counts = (self.d / 'counts.json').read_text(encoding='utf-8')
@@ -148,9 +150,86 @@ class Oracle(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.O.build(self.bank, self.store, self.out)
 
+    def test_an_entry_of_another_rule_is_read_again_on_the_finished_store(self):
+        self.O.build(self.bank, self.store, self.out)
+        f = self.facts()
+        f['popqa-1']['fact'] = 'A sentence of the alias-only rule.'
+        del f['popqa-1']['rule']   # the alias-only file of 2026-12-02 has no rule field
+        f['popqa-2']['rule'] = 'alias-only'
+        self.out.write_text(''.join(json.dumps(x) + '\n' for x in f.values()), encoding='utf-8')
+        res = self.O.build(self.bank, self.store, self.out)
+        self.assertEqual((res['tried_this_run'], self.facts()['popqa-1']['fact']), (2, FACT))
+        self.assertEqual({x['rule'] for x in self.facts().values()}, {self.O.RULE})
+
     def test_the_oracle_imports_nothing_of_the_mechanism(self):
         src = (ROOT / 'scripts' / 'pc' / 'se3_oracle_facts.py').read_text(encoding='utf-8')
         self.assertNotIn('search_steer', src.replace('tools/igc/search_steer.py', '').replace('search_steer.DK1_FETCH', ''))
+
+
+@unittest.skipUnless(HAVE_DK1, 'pyarrow, tantivy or blingfire not installed')
+class OracleSubject(unittest.TestCase):
+    """The oracle's sentence holds the question's subject and a gold alias (2026-12-02, after a sample read found 6 of 10 alias-only
+    sentences): invented articles of this test's own store, so tools/dk1/fixture.py (DK1's tests) is not touched."""
+    ARTICLES = [('70', 'Gull Tide', 'Gull Tide is a painting by Brindle Moss. It hangs in Corvane.'),
+                ('71', 'Brindle Moss', 'Brindle Moss is a painter born in Corvane. '
+                                       'Brindle Moss painted many harbours, among them Gull Tide. He died in 1950.'),
+                ('72', 'Orrin Gate', 'Orrin Gate is a stone arch.'),
+                ('73', 'Corvane', 'Corvane is a harbour city.'),
+                ('74', 'Brindle Moss Prize', 'The Brindle Moss Prize is given in Corvane.')]
+    tmp = store = None
+
+    @classmethod
+    def setUpClass(cls):
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+        from tools.test_dk1_store import build_in_child
+        cls.tmp = Path(tempfile.mkdtemp(prefix='se3-oracle-subject-'))
+        (cls.tmp / 'dump').mkdir()
+        a = cls.ARTICLES
+        pq.write_table(pa.table(dict(id=[x[0] for x in a], url=[f'https://en.wikipedia.org/wiki?curid={x[0]}' for x in a],
+                                     title=[x[1] for x in a], text=[x[2] for x in a])), cls.tmp / 'dump' / 'train-00000-of-00001.parquet')
+        r = build_in_child(cls.tmp / 'dump', cls.tmp / 'store')
+        assert r.returncode == 0, r.stderr
+        cls.store = cls.tmp / 'store'
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def setUp(self):
+        from scripts.pc import se3_oracle_facts as O
+        from tools.dk1.store import Store
+        self.O, self.S = O, Store(self.store)
+
+    def find(self, question, answer):
+        return self.O.find(self.S, question, answer)
+
+    def test_the_subjects_own_article_first(self):
+        # both sentences hold the subject and the alias; the other article's scores higher on the question (`painted`)
+        got = self.find('Who painted Gull Tide?', ['Brindle Moss'])
+        self.assertEqual((got['text'], got['own_article']), ('Gull Tide is a painting by Brindle Moss.', True))
+
+    def test_another_article_when_the_sentence_names_the_subject(self):
+        got = self.find('Which painter was born in Corvane?', ['Brindle Moss'])
+        self.assertEqual((got['text'], got['own_article']), ('Brindle Moss is a painter born in Corvane.', False))
+
+    def test_an_alias_without_the_subject_is_not_found(self):
+        # the alias-only rule took "Brindle Moss painted many harbours, ..." (it holds the alias and `painted`)
+        self.assertIsNone(self.find('Who painted the Orrin Gate?', ['Brindle Moss']))
+
+    def test_a_sentence_naming_the_subject_by_a_pronoun_is_not_found(self):
+        self.assertIsNone(self.find('In what year did Brindle Moss die?', ['1950']))
+
+    def test_the_alias_inside_the_subjects_name_does_not_count(self):
+        self.assertIsNone(self.find('Who is the Brindle Moss Prize named after?', ['Brindle Moss']))
+
+    def test_a_question_whose_spans_key_no_title_is_not_found(self):
+        self.assertIsNone(self.find('Who painted the ships of zzqx?', ['Brindle Moss']))
+
+    def test_runs_apart(self):
+        self.assertTrue(self.O.runs_apart('The Brindle Moss Prize honours Brindle Moss.', 'Brindle Moss Prize', 'Brindle Moss'))
+        self.assertFalse(self.O.runs_apart('The Brindle Moss Prize is given.', 'Brindle Moss Prize', 'Brindle Moss'))
+        self.assertFalse(self.O.runs_apart('Brindle Mossy painted.', 'Brindle Moss', 'painted'))
 
 
 @unittest.skipUnless(HAVE_DK1, 'pyarrow, tantivy or blingfire not installed')
