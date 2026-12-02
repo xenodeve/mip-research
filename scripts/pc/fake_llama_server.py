@@ -34,6 +34,11 @@ Two opt-in switches for a test that needs a finding (2026-12-02, --search-steer;
 sends tokprob with the top 64 (`tpk` 64) and gives the listed token ids p 0.05, the top 64 holding half the mass and h 3.5 (past
 every frozen threshold of SE1), every other token p 0.9 with the top 64 holding 0.9999; `--did` reports each steered step of a hard
 plan as the patch does, `raise` when the stored token is one the plan allows (the replayed model had it), `force` when it is not.
+`--block` (2026-12-02, --syntax-soft, SY5; off: the wire is the one above) declares the cap `block` and applies a plan's `step_ban` (the
+ids banned at that one step: the stored token, when banned, gives way to the most probable candidate of the `dist` sent there that is
+not banned) and `ask_next` (an ask at the next sample, after a DAG's end or after the one step); `--alt-ids IDS` makes every `dist` the
+stored token at p 0.5 and these ids sharing the other 0.5 (a candidate that keeps a block in its language, for a test). The C++ patch
+does not have `block` yet: it is this fake's alone until the patch and gate1_parity are done.
 """
 import base64
 import math
@@ -60,6 +65,7 @@ class Channel:
         self.triggers, self.think_close, self.number_start = set(), None, set()
         self.watch = []
         self.low, self.did = set(), False   # --tokprob-low, --did (opt-in; see the module's docstring)
+        self.block, self.alt = False, []    # --block, --alt-ids (opt-in, --syntax-soft)
         self.send_lock = threading.Lock()
         self.connect_lock = threading.Lock()
         self.misses = self.closed = 0
@@ -147,11 +153,12 @@ class Shim:
         self.salt = int(hashlib.sha256(mip_id.encode()).hexdigest()[:8], 16)
         self.seq, self.pending, self.active, self.node, self.ban_now = 0, 0, False, 0, False
         self.plan, self.think_closed = None, False
+        self.ask_next, self.step_ban, self.top = False, set(), []   # --block: the plan's ask_next and one-step ban; the dist sent
         self.sig = [x for x in signals if x != 'router' or moe]   # the router only on a mixture of experts
         self.moe, self.n_tok, self.cand_seq, self.plan_seq, self.cand_allowed = moe, 0, None, -1, None
         # the open names the prompt's length, as the patch does since 2026-11-25; FAKE_OPEN_PROMPT=1 sends the prompt itself, as the
         # shim did before (a measurement, channel_timing.py: the long open held back every request's first plan)
-        op = dict(t='open', mip_id=mip_id, slot=slot, probs=probs, caps=['bias', 'dag_bias'])
+        op = dict(t='open', mip_id=mip_id, slot=slot, probs=probs, caps=['bias', 'dag_bias'] + (['block'] if ch.block else []))
         if os.environ.get('FAKE_OPEN_PROMPT'):
             op['prompt'] = prompt
         else:
@@ -176,9 +183,16 @@ class Shim:
             if self.probs > 0:
                 first = want if (self.salt + self.pending) % 2 == 0 else want + 1
                 top = [[int(first), 0.6]] + [[int(want) + k + 1, round(0.4 / 2 ** k, 6)] for k in range(1, self.probs)]
+                if self.ch.alt:   # --alt-ids: the stored token, then the listed ids
+                    alts = [a for a in self.ch.alt if a != want]
+                    top = [[int(want), 0.5]] + [[int(a), round(0.5 / len(alts), 6)] for a in alts]
+                self.top = top
                 self.ch.send(dict(t='dist', slot=self.slot, seq=self.pending, top=top))
             m = self.ch.take(self.slot, self.pending)
             self.pending = -1
+            if m is not None and self.ch.block:
+                self.step_ban = {int(t) for t in m.get('step_ban') or ()}
+                self.ask_next = bool(m.get('ask_next'))
             if m is not None and m.get('dag') is not None:
                 edges = [{int(t): int(n) for t, n in e} for e in m['dag']['edges']]
                 end = m['dag']['end']
@@ -195,6 +209,10 @@ class Shim:
         else:
             self.cand_seq = None
         tok = want
+        if self.step_ban:   # --block: the stored token gives way to the best candidate of the dist that is not banned
+            if tok in self.step_ban:
+                tok = next((int(t) for t, _ in self.top if int(t) not in self.step_ban), tok)
+            self.step_ban = set()
         if self.ban_now and tok in self.plan['after_ban']:
             tok = None
         self.ban_now = False
@@ -249,8 +267,10 @@ class Shim:
                 self.ban_now = bool(self.plan['after_ban'])
             else:
                 self.node = nxt
-            return
-        if not self.think_closed and tok in self.ch.triggers:
+            if self.active or not self.ask_next:
+                return
+        nxt_ask, self.ask_next = self.ask_next, False
+        if not self.think_closed and (tok in self.ch.triggers or nxt_ask):
             self.seq += 1
             self.pending = self.seq
             self.ch.send(dict(t='ask', slot=self.slot, seq=self.pending))
@@ -404,6 +424,8 @@ def main(argv=None):
     ap.add_argument('--tokprob-low', default='', help='with --signals tokprob: these token ids (a comma list) read unsure, the '
                     'top 64 sent (a test of a finding, --search-steer); off by default')
     ap.add_argument('--did', action='store_true', help='report each steered step of a hard plan, raise or force, as the patch does')
+    ap.add_argument('--block', action='store_true', help='declare the cap `block`: apply step_ban and ask_next (--syntax-soft)')
+    ap.add_argument('--alt-ids', default='', help='with --block: every dist is the stored token at 0.5 and these ids (a comma list)')
     ap.add_argument('--moe', default='', help='LAYERS,EXPERTS,K: act as a mixture-of-experts model (the router is offered only then)')
     args = ap.parse_args(argv)
     tok = load_tokenizer(args.tok)
@@ -413,6 +435,7 @@ def main(argv=None):
     moe = tuple(int(x) for x in args.moe.split(',')) if args.moe else None
     channel = Channel(args.channel, args.wait_ms, timing=args.timing or None)
     channel.low, channel.did = {int(x) for x in args.tokprob_low.split(',') if x.strip()}, args.did
+    channel.block, channel.alt = args.block, [int(x) for x in args.alt_ids.split(',') if x.strip()]
     replay = Replay(tok, stored, channel, slots=args.slots, probs=args.probs,
                     signals=[x for x in args.signals.split(',') if x], moe=moe, tok_ms=args.tok_ms)
     httpd = serve(replay, args.port)
