@@ -223,7 +223,16 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
             ('sandbox_open', '--sandbox-open', 'sandbox_open', ('fence open', 'fence bias', 'block output'),
              'the Sandbox gate reads that a block would pay (predicted hand tokens over the smallest block\'s cost)'),
             ('search_steer', '--search-steer', 'search_steer', ('retrieved',),
-             'the first name the thinking proposes (se1_locate), its first token past SE1\'s frozen threshold (tokprob)')):
+             'the first name the thinking proposes (se1_locate), its first token past SE1\'s frozen threshold (tokprob)'),
+            ('code_check', '--code-check', 'code_check', ('code output',),
+             'a stated output of the question\'s own call (PY4 (a)) against the box value: equal closes (form program output), '
+             'unequal steps back and steers the box value; one act an answer'),
+            ('code_steer', '--code-steer', 'code_check', ('code output',),
+             'a stated output of the question\'s own call that differs from the box value (PY4 (b)): stepped back on, the box value '
+             'steered'),
+            ('tool_open', '--tool-open', 'tool_open', ('tool open', 'tool bias'),
+             'on a row with tools, a number about to be stated in the thinking for a quantity a listed tool returns that no call '
+             'returned yet, no call open (TL4; the bias form needs tokprob)')):
         if not getattr(arm, key, None):
             rep[f'{flag[2:].replace("-", " ")} ({flag})'] = _row(_off(flags, key))
             continue
@@ -233,18 +242,50 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
                 c['arbiter ' + k[len(name) + 2:]] = v
         c['acted: cut back'] = _events(records, 'stream action', by=name)
         c['declined: the driver refused the cut'] = _events(records, 'stream action refused', by=name)
+        off = ((stream or {}).get('off') or {}).get(name)
+        if key == 'tool_open' and off and not readers.get(name):   # the bias form with no tokprob from the engine: off, and says so
+            rep[f'{flag[2:].replace("-", " ")} ({flag})'] = _row(
+                f'off: {getattr(arm, key)}: ' + '; '.join(f'{r} ({n} answers)' for r, n in sorted(off.items())), None, cond)
+            continue
         if key == 'verified_candidate_close':
             c['acted: thinking closed'] = sum(1 for r in records for e in r.get('events', ()) if e.get('kind') == 'verified candidate close')
         for k, v in _steered(records, kinds).items():
             c['steered ' + k] = v
         rep[f'{flag[2:].replace("-", " ")} ({flag})'] = _row('on' + (f': {getattr(arm, key)}' if isinstance(getattr(arm, key), str) else ''),
                                                              c, cond)
+    if getattr(arm, 'tool_trust', False):
+        # TL5: a tool's exact result steered where the thinking restates its quantity; held / declined from the planner's counts,
+        # the plans from the events, each value checked again from the call's arguments (Rollout.tool_trust_record)
+        c = _detect(records, 'tool trust')
+        for k, v in _steered(records, ('tool result',)).items():
+            c['steered ' + k] = v
+        for r in records:
+            for k, v in ((r.get('tool_trust') or {}).get('counts') or {}).items():
+                if k.startswith('values ') or k in ('raised', 'inserted and forced'):
+                    c[k] += v
+        rep['tool trust (--tool-trust)'] = _row('on', c, 'a quantity a call returned exactly (calc, lookup\'s integer field), '
+                                                         'restated in the thinking before `=` or a value word')
+    else:
+        rep['tool trust (--tool-trust)'] = _row(_off(flags, 'tool_trust'))
     if 'sandbox_gate' in readers:   # G8: count only (tools/igc/sandbox_gate.py); its findings never reach the arbiter
         rep['sandbox gate (--sandbox-gate)'] = _row('on: count only, never acts', Counter(readers['sandbox_gate']),
                                                     'a fixed or finite question at the first token; a hand algorithm recognised; a '
                                                     'claim a reader judges; a block that would pay (profile option)')
     else:
         rep['sandbox gate (--sandbox-gate)'] = _row('off: built, count only; needs --stream-detect --sandbox-gate')
+    if 'block_parse' in readers:   # PY8: count only (tools/igc/code_check.BlockParse)
+        rep['block parse (--block-parse)'] = _row('on: count only, never acts', Counter(readers['block_parse']),
+                                                  'a fenced Python block closed in the thinking, parsed by ast.parse')
+    else:
+        rep['block parse (--block-parse)'] = _row(_off(flags, 'block_parse'))
+    if getattr(arm, 'code_answer', False):   # PY4 (c): answered at once (tir4b.Rollout.code_answer_at_start)
+        c = Counter()
+        for r in records:
+            for k, v in ((r.get('detect') or {}).get('code answer') or {}).items():
+                c[k] += v
+        rep['code answer (--code-answer)'] = _row('on', c, 'a code_output question whose program has a usable box value')
+    else:
+        rep['code answer (--code-answer)'] = _row(_off(flags, 'code_answer'))
     if getattr(arm, 'repetend', False):
         rep['repetend (--repetend)'] = _row('on', _steered(records, ('(repetend)',)),
                                             '`p/q =` with a cut decimal put, the period within the bound')

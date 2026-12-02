@@ -24,7 +24,9 @@ NO_CODE `no code parameter`).
 from collections import namedtuple
 from types import SimpleNamespace
 
-from tools.igc import candidate_check, letters, loop_class, question_quote, sandbox_gate, search_steer, stream_readers, tir4b
+from tools.igc import candidate_check, code_check, letters, loop_class, question_quote, sandbox_gate, search_steer, stream_readers, tir4b, \
+    tool_dispatch
+from tools.igc import tool_steer  # noqa: F401 - scanned for fixed strings (SCANNED); it puts none
 from tools.igc.algorithm_track import Euclid
 from tools.igc.factor_fact import _format_fact
 
@@ -110,6 +112,18 @@ ENTRIES = (
     Entry('retrieved atom (sample)', search_steer.fact_line([search_steer.Atom('a', 'The mayor of Lumen Harbor is Tara Quill.')])[1]
           + '\n', 'thinking', ('--search-steer', '--channel', '--stream-detect'), GENERAL,
           'search_steer.fact_line (the top atom\'s sentence, no frame string)'),
+    # MIP-Tools (2026-12-02): no fixed string. TL5 steers a tool's exact result as a value (a number, as `inline value`); TL4 puts the
+    # call's opening token alone, the chat template's own mark (tool_dispatch.CallGrammar.open_mark), read from the model's data
+    Entry('tool result value', ' 117', 'thinking', ('--tool-trust', '--channel'), GENERAL,
+          'tool_steer.result_at (the result of a logged call, as a value)'),
+    # the mini-sandbox, PY4 (2026-12-02): the box value steered where the model states the program's output (no frame string: the
+    # value's repr, after the text of its token before it), and (c)'s final answer in the set's own declared form
+    # (the sample is a string value: a list or dict value's own brackets read as the anchored bracket of TAG when the value is read
+    # alone; they are Python notation, checked apart in tools/test_code_check.Voice)
+    Entry('code output (sample)', " 'cab'", 'thinking', ('--code-check', '--code-steer', '--channel', '--stream-detect'), GENERAL,
+          'code_check.CodeCheck (the box value\'s repr, no frame string)'),
+    Entry('code answer (sample)', code_check.answer_text("'abc', 2", "'cab'"), 'answer', ('--code-answer',), GENERAL,
+          'code_check.answer_text'),
     # ---- comparison arms ------------------------------------------------------------------------------------------------------------
     Entry('WRONG_PATH_SENTENCE', candidate_check.WRONG_PATH_SENTENCE, 'thinking', ('--wrong-path sentence',), COMPARISON,
           'candidate_check.WRONG_PATH_SENTENCE'),
@@ -131,6 +145,12 @@ ENTRIES = (
     Entry('PYTHON_TOOL_PLAIN description', tir4b.PYTHON_TOOL_PLAIN['function']['description'], 'system turn',
           ('--sandbox-available tool',), TOOL, 'tir4b.PYTHON_TOOL_PLAIN'),
     Entry('AVAILABLE_FENCE', tir4b.AVAILABLE_FENCE, 'system turn', ('--sandbox-available fence',), TOOL, 'tir4b.AVAILABLE_FENCE'),
+    # SE3's arm (b) (ruling 12: the opened call is a labelled comparison arm; fork_probe --kind search --arm call-bias / call-force):
+    # the tool's line says what it is and how it is called, never when; the call's opening mark is the only token MIP steers
+    Entry('SEARCH_TOOL description', tool_dispatch.SEARCH_TOOL['function']['description'], 'system turn',
+          ('fork_probe --kind search --arm call-bias', 'fork_probe --kind search --arm call-force'), TOOL, 'tool_dispatch.SEARCH_TOOL'),
+    Entry('search call open', '<tool_call>', 'thinking', ('fork_probe --kind search --arm call-bias', 'fork_probe --kind search --arm call-force'),
+          COMPARISON, "fork_probe.build_search_rollout (the call's opening token alone, raised or forced)"),
     Entry('output_block', tir4b.output_block('12'), 'thinking', ('--execute',), TOOL, 'tir4b.output_block'),
     Entry('TOOL_TURN', tir4b.TOOL_TURN.format('12'), 'tool turn', ('--native-tool',), TOOL, 'tir4b.TOOL_TURN'),
     # the runner's reply when a run printed nothing, in every arm (--execute, --sandbox-available fence, the tool's reply under
@@ -165,14 +185,22 @@ NOT_STREAM_TEXT = {
     'candidate_check._V_POS': 'a regular-expression fragment of the canonical value form (a positive integer), read, never written',
     'candidate_check._DEFS_SENTENCE': 'a regular-expression fragment of the question grammar (a sentence of definitions), read, '
                                       'never written',
-    'search_steer.KIND': "the plan's and the event's kind name (`retrieved`), never written into the stream",
+    'tir4b.CODE_KIND': "PY4's plan and event kind name (`code output`), never written into the stream",
+    'code_check.KIND': "PY4's plan and event kind name (`code output`), never written into the stream",
+    'code_check.FORM': "the trust gate's form name (`program output`), never written into the stream",
+    'code_check.MECHANISM': 'a mechanism name for the counts, never written into the stream',
+    'search_steer.KIND':"the plan's and the event's kind name (`retrieved`), never written into the stream",
     'search_steer.DEFAULT_FEATURE': "the name of SE1's feature read by default (`out64`), never written into the stream",
+    'tool_steer.OPEN_KIND': "the plan's kind name (`tool open`), never written into the stream",
+    'tool_steer.BIAS_KIND': "the plan's kind name (`tool bias`), never written into the stream",
+    'tool_steer.RESULT_KIND': "the plan's kind name (`tool result`), never written into the stream",
 }
 
 # The modules whose module-level string constants the completeness test scans.
 SCANNED = ('tools/igc/tir4b.py', 'tools/igc/mip_planner.py', 'tools/igc/candidate_check.py', 'tools/igc/stream_readers.py',
            'tools/igc/sandbox_gate.py', 'tools/igc/question_quote.py', 'tools/igc/loop_class.py', 'tools/igc/letters.py',
-           'tools/igc/factor_fact.py', 'tools/igc/algorithm_track.py', 'tools/igc/search_steer.py')
+           'tools/igc/factor_fact.py', 'tools/igc/algorithm_track.py', 'tools/igc/search_steer.py', 'tools/igc/code_check.py',
+           'tools/igc/tool_steer.py')
 
 # Entries that break the rule as written today, with the proposal (empty since 2026-11-26: see the module's docstring).
 KNOWN_FAILING = {}
