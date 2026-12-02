@@ -171,11 +171,11 @@
  },
  "read": "not token-paired (12 in flight; results/modules-1201/pairing-check.json): totals. Arm 37 rule / 39 reader / 34 corrected of 240 against control draws 19/21/19 and 22/24/22: the arm leads the better draw by 15 (rule), 15 (reader), 12 (corrected); its lowest bound (34) clears the controls' highest (24). The two draws differ by 3 (rule), 3 (reader), 3 (corrected), the only noise floor on these rows. Stuck 0 of 240 against 200 and 191. Tokens equal within 3 %.",
  "rewinds": "f00: 17 answers rewound, 16 still needed an answer close (the resample rarely ends the answer loop; backlog)",
- "missed_plans": "server log `no plan for slot N seq K` (seq 0 / later): arm f00 13/18, f01 5/0, f02 12/2, f03 11/0; controls F f00 3/1, f01 3/0, f02 13/1, f03 10/0; rep f00 10/13, f01(-rep-r) 7/0, f02 1/1, f03 1/0. Arm report.json channel plans 0, steered 0, dropped/declined/withheld/refused 0 in every chunk; no event with applied:false (no event carries an applied key). The arm steers nothing, so no act is lost (#32). f03 ran while a gate and the unit suite shared the CPU.",
+ "missed_plans": "server log `no plan for slot N seq K` (seq 0 / later): arm f00 13/18, f01 5/0, f02 12/2, f03 11/0; controls F f00 3/1, f01 3/0, f02 13/1, f03 10/0; rep f00 10/13, f01(-rep-r) 7/0, f02 1/1, f03 1/0. Arm report.json channel plans 0, steered 0, dropped/declined/withheld/refused 0 in every chunk; no applied:false in records.json events, ids.jsonl or signals.jsonl. The arm steers nothing, so no act is lost (#32). f03 ran while a gate and the unit suite shared the CPU.",
  "class": "every answer the model's own (no value put); the loop acts are touches",
  "open": "the wrong answers given with a stop (203 of 240), by kind (SE1's hesitation mark or none), are Search's room: not counted here yet",
  "gold_exposure": "rule and API reader scored all 240 answers against the golds; a subagent printed the gold aliases and reply of popqa-1551931 (fp-search-s2al-f01 triage.json) while writing the catalog, 2026-12-03; no gold or answer text in this file",
- "scoring": "rule = the current kqa rule (tools/igc/suite_score.py, Q1 cb10b86) re-applied to every side's records; the F control draw (fp-search-f0N, run 2026-12-01) was scored at run time by the rule before cb10b86, so its report.json 'right' (8, 3, 1, 2 = 14) is stale: 5 of its answers read right under the current rule (f00 1, f02 1, f03 3), giving 19. reader = API reader verdict 'same' (no verdict missing in any verdicts.json: no 429 row left, no rerun needed). corrected = right by rule and reader both (agreed-right); bounds = [agreed-right, right by either]. The per-row read of the 12 disagreements was blocked (permission classifier on printing reply and gold), so they were settled by one decision per structural class, the same on every side (below).",
+ "scoring": "rule = the current kqa rule (tools/igc/suite_score.py, Q1 cb10b86) re-applied to every side's records; the F control draw (fp-search-f0N, run 2026-12-01) was scored at run time by the kqa rule as it stood before cb10b86 (suite_score.py has changed since; the checkout used to rescore is byte-identical to run-72569f4), so its report.json 'right' (8, 3, 1, 2 = 14) is stale: 5 of its answers read right under the current rule (f00 1, f02 1, f03 3), giving 19. reader = API reader verdict 'same' (no verdict missing in any verdicts.json: no 429 row left, no rerun needed). corrected = right by rule and reader both (agreed-right); bounds = [agreed-right, right by either]. The per-row read of the 12 disagreements was blocked (permission classifier on printing reply and gold), so they were settled by one decision per structural class, the same on every side (below).",
  "reader_disagreements": {
   "arm": [
    "popqa-2020002#0 rule F reader same B",
@@ -209,9 +209,8 @@
   "lost_q": 2,
   "lost": {
    "simpleqa-1113": "#0 #1 untouched (no act, stop): path noise",
-   "simpleqa-2240": "#0 #1 loop close at the end of the thinking (at 5460 and 2542 = thinking tokens); #0 has an alias read right in its thinking and in a body line of its reply, not in what it commits to; #1 has no alias in its thinking; control_rep right on #0 only: touched, cause not shown (not token-paired)"
+   "simpleqa-2240": "#0 #1 loop close held by the early cycle (an exact cycle in the thinking); #0 has an alias read right in its thinking and in a body line of its reply, not in what it commits to; #1 has no alias in its thinking; control_rep right on #0 only: touched, cause not shown (not token-paired)"
   },
-  "lost_reader_adds": "popqa-3111664 (class C; reader right in both controls #0)",
   "arm_right_answers": {
    "rule": {
     "right": 37,
@@ -236,7 +235,17 @@
    "simpleqa-2711": "#1 right, loop close"
   },
   "gained_controls": "on the 16 (question, sample) pairs of the gained questions the controls finished stuck on 29 of 32 answers",
-  "verdict": "touched losses 1 question (simpleqa-2240, cause not shown) and 1 untouched (path noise); touched gains 7 questions (10 right answers with a loop close), 1 gain untouched; reader: gained 9 q, lost 3; corrected: gained 7, lost 2"
+  "verdict": "rule: touched losses 1 q (simpleqa-2240, cause not shown), untouched 1 (path noise); touched gains 7 q (10 right answers with a loop close), untouched 1. reader: touched losses 2 q (adds popqa-3111664), untouched 1; touched gains 8 q. corrected: lost 2, gained 7",
+  "reader_side": {
+   "lost_q": 3,
+   "lost_added": {
+    "popqa-3111664": "reader right in both controls #0 (class C); arm #0 loop close by the early cycle, alias read right in its thinking, none in its reply; arm #1 untouched: touched, cause not shown"
+   },
+   "gained_q": 9,
+   "gained_added": {
+    "popqa-5545849": "#1 reader same (class A), loop close by the early cycle"
+   }
+  }
  },
  "pass_rule": {
   "note": "not token-paired (12 in flight; results/modules-1201/pairing-check.json): the totals are the headline, these (id, sample) pair counts are context. p = one-sided sign test over pairs where only one side is right.",
