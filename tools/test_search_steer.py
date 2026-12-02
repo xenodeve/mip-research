@@ -280,6 +280,30 @@ class Driver(unittest.TestCase):
         got, = [e for e in evs if e['kind'] == 'retrieved']
         self.assertEqual((got['applied'], got['not_applied']), (False, 'no plan in time'))
 
+    def test_the_step_back_alone_reseeds_and_queues_nothing(self):
+        text = 'Hmm.\nThe mayor is **Tara Quill**.\n'
+        st = stream(detector(SS.NoRetriever()))
+        f, = push(st, text, {at(text, 'Tara')})
+        arb = Arbiter()
+        arb.decide([f], PlanState('none'), tail=tuple(st.tokens[f.at - 3:f.at + 1]))
+        act = arb.take()
+        r = self._rollout()
+        r.stream_hook = lambda _r: act
+        r.take(TOK.encode(text))
+        self.assertEqual((r.text(), r.steer_queue, r.reseed), ('Hmm.\n', [], 7919))
+        ev, = [e for e in r.events if e['kind'] == 'search step back']
+        self.assertEqual(ev['search_steer'], 'none')
+        self.assertFalse([e for e in r.events if e['kind'] == 'retrieved'])
+
+    def test_an_atom_the_channel_cannot_spell_is_declined_before_any_cut(self):
+        text = 'The mayor is **Tara Quill**.\n'
+        from tools.igc.token_trie import ValueDag
+        det = SS.SearchSteer(QUESTION, 'popqa-1', Fixed([atom('The mayor of Lumen Harbor is Tära Quill.')]),
+                             spell=lambda t: ValueDag.build(t, PIECES) is not None)   # the stand-in has no piece for `ä`
+        st = stream(det)
+        self.assertEqual(push(st, text, {at(text, 'Tara')}), [])
+        self.assertEqual(det.reader_counts['declined: the channel cannot spell the atom'], 1)
+
     def test_no_close_no_write(self):
         self.assertNotIn('retrieved', __import__('tools.igc.trust_gate', fromlist=['ACT_KINDS']).ACT_KINDS)
         f, _ = self._finding('The mayor is **Tara Quill**.\n')
@@ -318,7 +342,7 @@ class Flags(unittest.TestCase):
 
     def test_needs_the_stream_and_a_source(self):
         tir4b.stream_flags(self._args())
-        for kw in (dict(stream_detect=False), dict(search_oracle=None), dict(search_steer='dk1')):
+        for kw in (dict(stream_detect=False), dict(search_oracle=None), dict(search_steer='dk1'), dict(no_think=True)):
             with self.subTest(kw):
                 with self.assertRaises(SystemExit):
                     tir4b.stream_flags(self._args(**kw))
@@ -401,6 +425,10 @@ class EndToEnd(unittest.TestCase):
         arm, arm_ids = run('arm', ['--channel', '--stream-detect', '--search-steer', 'oracle', '--search-oracle', str(d / 'facts.jsonl')],
                            sig)
         ctl, ctl_ids = run('control', [], [])
+        # item 6 at tir4b's level: the flag on, the engine sending no tokprob: no mark, no cut, no steer, control's text
+        off, _ = run('off', ['--channel', '--stream-detect', '--search-steer', 'oracle', '--search-oracle', str(d / 'facts.jsonl')], [])
+        self.assertFalse([e for e in off['events'] if e['kind'] in ('retrieved', 'search step back', 'stream action')])
+        self.assertEqual(off['text'], ctl['text'])
         # arm (a) adds no tool line: the prompt tir4b renders with --search-steer is control's, token for token
         self.assertEqual(arm_ids['prompt_ids'], ctl_ids['prompt_ids'])
         self.assertEqual(arm_ids['prompt_ids'], ids['prompt_ids'])

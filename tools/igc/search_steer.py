@@ -114,15 +114,21 @@ class DK1Retriever(Retriever):
     def __init__(self, store_dir, subject_only=True):
         from tools.dk1.store import Store
         self.store, self.subject_only, self.lock = Store(store_dir), subject_only, threading.Lock()
+        self.cache = {}   # question -> atoms: the query is the question alone, so a second sample of a row reads nothing again
 
     def retrieve(self, row_id, question):
-        import pyarrow.dataset as ds
         with self.lock:
-            hits = self.store.bm25(question, DK1_FETCH, subject_only=self.subject_only)
-            if not hits:
-                return []
-            tab = self.store.atoms.to_table(columns=['atom_id', 'text', 'source_url', 'char_span', 'is_heading'],
-                                            filter=ds.field('atom_id').isin([h[0] for h in hits]))
+            if question not in self.cache:
+                self.cache[question] = self._retrieve(question)
+            return list(self.cache[question])
+
+    def _retrieve(self, question):
+        import pyarrow.dataset as ds
+        hits = self.store.bm25(question, DK1_FETCH, subject_only=self.subject_only)
+        if not hits:
+            return []
+        tab = self.store.atoms.to_table(columns=['atom_id', 'text', 'source_url', 'char_span', 'is_heading'],
+                                        filter=ds.field('atom_id').isin([h[0] for h in hits]))
         rows = {r['atom_id']: r for r in tab.to_pylist()}
         out = []
         for aid, score in hits:
@@ -175,7 +181,10 @@ class SearchSteer(Detector):
     condition = ("the first name the thinking proposes as the answer (se1_locate's frozen rule), its first token past SE1's frozen "
                  "threshold of one feature (tokprob)")
 
-    def __init__(self, question, row_id, retriever, feature=DEFAULT_FEATURE):
+    def __init__(self, question, row_id, retriever, feature=DEFAULT_FEATURE, spell=None):
+        # spell(text) -> bool: the channel can spell the line in the model's tokens (ValueDag.build over the service's pieces); a line it
+        # cannot spell would be dropped by the planner after the cut, so it is declined before any cut. None: not checked (tests)
+        self.spell = spell
         if feature not in FEATURES:
             raise ValueError(f'--search-feature: one of {FEATURES}')
         self.question, self.row_id, self.retriever, self.feature = question or '', row_id, retriever, feature
@@ -253,6 +262,9 @@ class SearchSteer(Detector):
                 for kind in sorted({k for k, _ in bad}):
                     self.reader_counts[f'declined: the rule of voice ({kind})'] += 1
                 return None
+            if self.spell is not None and not self.spell(line + '\n'):
+                self.reader_counts['declined: the channel cannot spell the atom'] += 1
+                return None
             info.update(atom_id=atom.atom_id, source_url=atom.source_url, char_span=atom.char_span, score=atom.score, atoms=len(atoms))
         cut = self._token_at(stream, done.rfind('\n', 0, ch) + 1, i) if done.rfind('\n', 0, ch) >= 0 else 0
         info['cut'] = cut
@@ -277,7 +289,7 @@ class SearchSteer(Detector):
         return lo
 
 
-def for_rollout(rollout, retriever, feature=DEFAULT_FEATURE):
+def for_rollout(rollout, retriever, feature=DEFAULT_FEATURE, spell=None):
     """The detector of one answer: the question's text and the row's id, nothing else of the row."""
     row = rollout.row or {}
-    return SearchSteer(row.get('question') or '', row.get('id'), retriever, feature=feature)
+    return SearchSteer(row.get('question') or '', row.get('id'), retriever, feature=feature, spell=spell)

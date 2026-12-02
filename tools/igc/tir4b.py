@@ -3073,6 +3073,8 @@ def stream_flags(args):
     if getattr(args, 'search_steer', None):
         if not getattr(args, 'stream_detect', False):
             raise SystemExit('--search-steer is a reader on the token stream: it needs --channel --stream-detect')
+        if getattr(args, 'no_think', False):
+            raise SystemExit('--search-steer steps back in the thinking: not with --no-think')
         if args.search_steer == 'oracle' and not getattr(args, 'search_oracle', None):
             raise SystemExit('--search-steer oracle reads its fact lines from --search-oracle FILE')
         if args.search_steer == 'dk1' and not getattr(args, 'search_store', None):
@@ -3126,7 +3128,9 @@ def stream_service(args, service, ids, tok):
             ds.append(SandboxOpen((r.row or {}).get('question') or '', encode=tok.encode, mode=so))
         if ss:   # --search-steer (ruling 12): SE1's mark, the step back, the fact steered; off without tokprob (its `needs`)
             from tools.igc import search_steer
-            ds.append(search_steer.for_rollout(r, retriever, feature=getattr(args, 'search_feature', None) or search_steer.DEFAULT_FEATURE))
+            from tools.igc.token_trie import ValueDag
+            ds.append(search_steer.for_rollout(r, retriever, feature=getattr(args, 'search_feature', None) or search_steer.DEFAULT_FEATURE,
+                                               spell=lambda t: ValueDag.build(t, service.pieces) is not None))
         if getattr(args, 'sandbox_gate', False):   # G8: count only, never acts (tools/igc/sandbox_gate.py)
             from tools.igc.sandbox_gate import SandboxGate, fence_open_ids
             ds.append(SandboxGate((r.row or {}).get('question') or '', encode=tok.encode,
