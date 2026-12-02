@@ -264,6 +264,11 @@ class Planner:
             return self._ban_first(value, kind, expr)
         if kind == 'fence bias':
             return self._fence_bias(float(value), expr)
+        if kind == 'call open':
+            # SE3's arm (b), a labelled comparison arm (ruling 12): the call's opening token alone, `expr` the mode ('raise': only among
+            # the model's own candidates, the bias arm; 'force': raised, else inserted), `value` its token id: one id, so the plan never
+            # spells the mark from ordinary pieces (`<`, `tool`, ...), which would be text, not the call
+            return Plan(text, ValueDag([{int(value): 1}], 1), kind, [], expr, value, mode=expr)
         if kind == 'tool bias':
             return self._tool_bias(float(value), expr)
         if kind == 'tool open':

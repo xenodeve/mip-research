@@ -134,6 +134,8 @@ def acquire(lock, owner, pid=None, need=0, probe=None, gpu=None):
     Ti started together), one server per card."""
     probe = probe or Probe()
     lock = Path(lock)
+    if os.environ.get('MIP_ENGINE_LOCK_NO_PROBE') == '1':   # tests of the launchers only: the lock file is still taken and released
+        probe = Probe(engines=lambda: [], free_ram=probe.free_ram, pid_alive=probe.pid_alive, engines_on=lambda g: [])
     alive = probe.engines() if gpu is None else probe.engines_on(gpu)
     if alive:
         where = 'an engine is alive' if gpu is None else f'an engine is alive on GPU {gpu}'

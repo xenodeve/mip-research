@@ -12,13 +12,25 @@ checked with `jsonschema` (ruling 6) against the tool's `parameters`.
 What an answer to a call is (`Dispatcher.answer`): `kind` 'ok' (the tool's value), 'malformed' (F3: the call does not parse in the
 grammar, names a tool the row does not offer, or its arguments break the schema), or 'tool error' (a well-formed call the tool cannot
 answer: a name not in the register, an expression it cannot evaluate). The `reply` is the tool's own plain text (the tool's turn,
-AGENTS.md "the rule of voice": no advice, no second person, nothing about the model or software)."""
+AGENTS.md "the rule of voice": no advice, no second person, nothing about the model or software).
+
+`search` (MIP-Search SE3 arm (b), the opened call, a labelled comparison arm of ruling 12): one string argument `query`, answered by a
+retriever handed in the row's data (`data['retriever']`, the Retriever interface of tools/igc/search_steer.py: retrieve(row id, text)
+and extract(atoms, text), SE5's form), with `data['row_id']`; the reply is the extract as plain text, its atom's provenance on the
+answer (`source`) for the record only. This module imports no retriever: the caller hands one in."""
 import ast
 import json
 from fractions import Fraction
 
 SENTINELS = dict(N='zqnamezq', K1='zqkeyonezq', V1='zqvalueonezq', K2='zqkeytwozq', V2='zqvaluetwozq')
-KNOWN = ('lookup', 'calc')   # the tools this dispatcher answers; a row with any other tool is not its
+KNOWN = ('lookup', 'calc', 'search')   # the tools this dispatcher answers; a row with any other tool is not its
+
+# SE3's arm (b): the tool's line says what the tool is and how it is called, never when or for which question (AGENTS.md, "no hints at
+# all": a line that only states that a tool exists and how it is called is not a hint)
+SEARCH_TOOL = {'type': 'function', 'function': {
+    'name': 'search', 'description': 'Returns text from an encyclopedia that matches the query.',
+    'parameters': {'type': 'object', 'properties': {'query': {'type': 'string', 'description': 'The text to search for.'}},
+                   'required': ['query']}}}
 NOT_ANSWERED = ('tool_call',)   # suites whose tools are rendered and whose call is the answer (suite_score): never dispatched
 
 
@@ -264,6 +276,19 @@ def lookup(args, data, schema):
     return str(register[name][args['field']])
 
 
+def search(args, data):
+    """(reply, source) of one `search` call: the retriever's extract of its top atom for the query the model wrote, as plain text, and
+    the atom's provenance (for the record); ToolError when nothing is found."""
+    r = data.get('retriever')
+    if r is None:
+        raise ToolError('no retriever')
+    query = str(args['query'])
+    atom, text = r.extract(r.retrieve(data.get('row_id'), query), query)
+    if atom is None or not text:
+        raise ToolError('no result')
+    return text, dict(atom_id=atom.atom_id, source_url=atom.source_url, char_span=atom.char_span, form=getattr(r, 'form', None))
+
+
 def _function(tool):
     return tool.get('function', tool)
 
@@ -303,6 +328,11 @@ def check_tools(tools, data):
                 return 'lookup with no register'
         if f['name'] == 'calc' and (params.get('required') or []) != ['expression']:
             return 'calc needs one required argument, `expression`'
+        if f['name'] == 'search':
+            if (params.get('required') or []) != ['query'] or ((params.get('properties') or {}).get('query') or {}).get('type') != 'string':
+                return 'search needs one required string argument, `query`'
+            if (data or {}).get('retriever') is None:
+                return 'search with no retriever'
     return None
 
 
@@ -355,11 +385,17 @@ class Dispatcher:
             args = self.check(name, raw)
         except ToolError as e:
             return dict(kind='malformed', tool=name, arguments=raw, reply='invalid arguments: %s' % e)
+        source = None
         try:
             if name == 'calc':
                 reply = calc(args['expression'])
+            elif name == 'search':
+                reply, source = search(args, self.data)
             else:
                 reply = lookup(args, self.data, self.schemas[name][0])
         except ToolError as e:
             return dict(kind='tool error', tool=name, arguments=args, reply=str(e))
-        return dict(kind='ok', tool=name, arguments=args, reply=reply)
+        out = dict(kind='ok', tool=name, arguments=args, reply=reply)
+        if source is not None:
+            out['source'] = source
+        return out

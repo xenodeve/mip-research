@@ -175,8 +175,12 @@ class Store:
         self.schema = self.idx.schema
         self.analyzer = analyzer()
         self.tie_capped = 0
-        self.atoms = ds.dataset(str(self.out / 'atoms'), format='parquet')
-        self.keys = ds.dataset(str(self.out / 'keys'), format='parquet')
+        # the finished files only, by name: a build in progress keeps a `.parquet.tmp` in the folder, which a dataset opened on the
+        # folder reads as parquet and fails on (2026-12-02, the store read while it was built). A file renamed before its index commit
+        # has no committed document, so no BM25 hit points into it
+        self.files_done = sorted(p.name for p in (self.out / 'atoms').glob('*.parquet'))
+        self.atoms = ds.dataset([str(self.out / 'atoms' / f) for f in self.files_done], format='parquet')
+        self.keys = ds.dataset(sorted(str(p) for p in (self.out / 'keys').glob('*.parquet')), format='parquet')
 
     def num_docs(self):
         return self.searcher.num_docs
@@ -184,7 +188,9 @@ class Store:
     def terms(self, text):
         return sorted(set(self.analyzer.analyze(text)))
 
-    def bm25(self, question, k, subject_only=False, articles=None):
+    def bm25(self, question, k, subject_only=False, articles=None, require=None):
+        """require: a text whose every token the sentence must hold (a filter: a Must clause with score 0 per token, so the score is
+        BM25 of the question alone); the order of the tokens is not checked (the index keeps no positions)."""
         t = self.t
         terms = self.terms(question)
         if not terms or articles == []:
@@ -192,6 +198,11 @@ class Store:
         should = t.Query.boolean_query([(t.Occur.Should, t.Query.term_query(self.schema, 'text', w)) for w in terms])
         must = [(t.Occur.Must, should)]
         zero = lambda q: t.Query.const_score_query(q, 0.0)  # noqa: E731  (a filter adds nothing to the BM25 score)
+        if require is not None:
+            need = self.terms(require)
+            if not need:
+                return []
+            must += [(t.Occur.Must, zero(t.Query.term_query(self.schema, 'text', w))) for w in need]
         if subject_only:
             must.append((t.Occur.Must, zero(t.Query.term_query(self.schema, 'subj', '1'))))
         if articles is not None:

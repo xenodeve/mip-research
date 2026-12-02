@@ -128,6 +128,7 @@ _PROGRAM_OUTPUT_KINDS = frozenset({'output', 'tool response'})
 # thinking is cut back to one round and a program opens to test the idea, LOOP_HINTS times; the next loop ends the answer as before.
 LOOP_HINT = 'I keep going around the same idea. Let me test it with python instead.\n```python\n'
 LOOP_HINTS = 3
+CODE_KIND = 'code output'   # PY4's plan and event kind (tools/igc/code_check.KIND)
 ROUTE_RETURNS = 2   # --system-route (c): answers sent back to the thinking, at most; the bound --answer-rewind has in the stack
                     # (smoke_l4.STACK `--answer-rewind 2`), a bound on cost fixed before any data was read
 LOOP_FENCE = '```python\n'   # --loop-block: the fence steered at a loop, nothing else (token channel phase 4)
@@ -293,7 +294,14 @@ class Arm:
                  verified_close=False, closed_equation=False, algorithm_track=False, repetend=False, steer_needed=False, closing_line=False,
                  two_evaluators=None, verified_candidate_close=False, wrong_path=None, sandbox_open=None, sandbox_available=None,
                  system_route=False, question_work=False, question_close=False, steer_close=False, search_bound=False,
-                 search_steer=None, tool_open=None, tool_trust=False):
+                 search_steer=None, code_check=False, code_steer=False, code_answer=False, block_parse=False,
+                 tool_open=None, tool_trust=False):
+        # the question's program as software's fixed computation (modules plan PY4, 2026-12-02; tools/igc/code_check.py): (a)
+        # --code-check, a stated output checked against the box value (equal: the close; unequal: the box value steered), (b)
+        # --code-steer, the box value steered where a stated output differs, (c) --code-answer, answered at once by software;
+        # PY8 --block-parse counts the Python blocks of the thinking that do not parse. code_box: {row id: the box record}, set by main
+        self.code_check, self.code_steer, self.code_answer, self.block_parse = code_check, code_steer, code_answer, block_parse
+        self.code_box = {}
         # MIP-Tools TL4 / TL5 (2026-12-02; tools/igc/tool_steer.py): --tool-open None, 'bias' or 'force' (the call's opening token at the
         # line start where the thinking is about to state a value a listed tool returns); --tool-trust (a tool's exact result steered
         # where the thinking restates its quantity). Rows without tools: neither does anything
@@ -1278,6 +1286,8 @@ class Rollout:
         self.returns = 0   # --system-route (c): answers sent back to the thinking
         if arm.system_route:
             self.route_at_start()
+        if getattr(arm, 'code_answer', False) and not self.finish:
+            self.code_answer_at_start()
 
     def bias(self):
         """{token id: logit added} for the request now asked, or None. --logit-value: software's next token, the model writes the value itself.
@@ -1352,12 +1362,15 @@ class Rollout:
         self.out += t
         self.events.append(dict(kind=kind, at=len(self.out) - len(t), model_tokens=self.model_tokens()))
 
-    def gate(self, act, mechanism, value, line_form=None, what=''):
+    def gate(self, act, mechanism, value, line_form=None, what='', program=None):
         """The trust gate (tools/igc/trust_gate.py) at the point of an act: True, and a licence for one put of that act (used by the
         next inject, void after any other event), when trust_gate.act_allowed allows `act` on `value` for this row's question (or on
         a line of `line_form`); else False, counted for `mechanism` and recorded as an event `trust gate refused`."""
         from tools.igc import trust_gate
-        ok, why = trust_gate.act_allowed(act, (self.row or {}).get('question') or '', value, line_form=line_form)
+        if program is not None:   # the form `program output` (PY4): the question's program and its box record, re-read by the gate
+            ok, why = trust_gate.program_act_allowed(act, (self.row or {}).get('question') or '', value, program)
+        else:
+            ok, why = trust_gate.act_allowed(act, (self.row or {}).get('question') or '', value, line_form=line_form)
         if not ok:
             self._licence = None
             self.count(mechanism, 'declined: ' + what + 'the trust gate (' + why.split(':')[0] + ')')
@@ -2065,6 +2078,23 @@ class Rollout:
         self.count('system route (a)', 'acted')
         return True
 
+    def code_answer_at_start(self):
+        """--code-answer (PY4 (c)): a code_output question whose program has a usable box value (tools/igc/code_check.py) is answered
+        by software at once: the thinking is closed empty and the final answer is written in the set's own form (class: written by
+        software, software's own computation). The write passes the trust gate's `answer_now` on the form program output."""
+        from tools.igc import code_check
+        rec = (getattr(self.arm, 'code_box', None) or {}).get((self.row or {}).get('id'))
+        if code_check.box_value(rec) is code_check.UNREAD:
+            self.count('code answer', 'declined: no usable box value (' + str((rec or {}).get('status') or 'no record') + ')')
+            return False
+        value = rec['value_repr']
+        if not self.final_write_ok('code answer', f"f({rec['input']})", value, program=rec):
+            return False
+        self.write_final(CLOSE + code_check.answer_text(rec['input'], value), 'exact answer', expr=f"f({rec['input']})"[:200],
+                         value=value, sub='software_computation', via='code answer', program=rec.get('program'))
+        self.count('code answer', 'acted')
+        return True
+
     def route_read(self):
         """The one reader of a question that is one fixed computation, for every write of its value (--system-route (a),
         --exact-answer, --verified-close): question_read.read_exact, kept only when candidate_check reads the question the same way
@@ -2083,7 +2113,7 @@ class Rollout:
             return None
         return got
 
-    def final_write_ok(self, mechanism, expr, value, how='value', candidate=None):
+    def final_write_ok(self, mechanism, expr, value, how='value', candidate=None, program=None):
         """Every value software writes into a final answer goes through the second evaluator (tools/igc/second_eval.py), always
         (not only under --two-evaluators): written only when the two agree; a value the second evaluator does not read is not written
         (the withdrawn-items review, 2026-11-26: --exact-answer and --verified-close were not guarded). And since the review of
@@ -2096,6 +2126,13 @@ class Rollout:
         `answer_now` (the form 'fixed arithmetic' only), every other write the act `write`. A refusal is counted and recorded as an
         event `trust gate refused`."""
         written = candidate if candidate is not None else value
+        if program is not None:
+            # the form program output (PY4 (c)): the gate re-reads the program and its box record; the second evaluator of this form
+            # is the box's second run in another process, which the gate requires to agree (trust_gate.program_act_allowed)
+            if not Rollout.gate(self, 'answer_now', mechanism, written, what='final write, ', program=program):
+                return False
+            self.count(mechanism, 'final write: the box\'s two runs agree')
+            return True
         # the gate, through the chokepoint: Rollout.gate asks trust_gate.act_allowed('write' or 'answer_now', ...) and gives the
         # licence the write's put needs (J1 of round 4); called unbound so a stub with the row, the events and count() takes the same
         # path
@@ -2264,6 +2301,9 @@ class Rollout:
         (the candidate value), C's step back on a candidate (its value) or on a line of the thinking (the line's form, from the
         registry: `closed line decomposition`)."""
         info = act.info or {}
+        if act.kind == 'close' and act.by == 'code_check':   # PY4 (a): the form program output, its box record re-read by the gate
+            return ('close', 'verified candidate close', str(info.get('value') or ''), None, '',
+                    (getattr(self.arm, 'code_box', None) or {}).get((self.row or {}).get('id')) or {})
         if act.kind == 'close':
             return ('close', 'verified candidate close', str(info.get('value') or ''))
         kind = str(act.steer[1]) if act.steer is not None and len(act.steer) > 1 else ''
@@ -2307,6 +2347,17 @@ class Rollout:
             if info:
                 self.count('stream ' + act.by, 'declined: the cut would cross software\'s text')
             return False
+        if act.by == 'code_check' and act.steer is not None:
+            # PY4: the value steered is checked again against the box record before anything is cut; a value that is not the
+            # record's stops the mechanism for this answer (it cannot happen while the value comes from the record: test_code_check)
+            from tools.igc import code_check
+            rec = (getattr(self.arm, 'code_box', None) or {}).get((self.row or {}).get('id'))
+            if getattr(self, 'code_stopped', False) or not code_check.steer_ok(rec, act.steer[3] if len(act.steer) > 3 else None):
+                self.code_stopped = True
+                self.events.append(dict(kind='code output refused', by=act.by, at=at, why="the steered value is not the box record's",
+                                        **info))
+                self.count('code check', "stopped: a steered value that is not the box's")
+                return False
         gated = self._stream_act_gate(act)
         if gated is not None and not self.gate(*gated):
             # the chokepoint (round 4): the reader asked the gate when it found the act; the act is asked again here, where it is
@@ -2344,7 +2395,7 @@ class Rollout:
             # and whether its first step was raised or inserted and forced
             si = act.info or {}
             keep = ('search_steer', 'atom_id', 'source_url', 'char_span', 'score', 'atoms', 'name', 'name_token', 'feature', 'threshold',
-                    'top_k')
+                    'top_k', 'form')
             ev = dict(kind='retrieved' if act.steer is not None else 'search step back', at=cut, model_tokens=self.model_tokens(),
                       cut_tokens=dropped, **{k: si[k] for k in keep if k in si})
             if 'value' in si:
@@ -2358,6 +2409,12 @@ class Rollout:
             si = act.info or {}
             self.events.append(dict(kind='tool open', at=cut, model_tokens=self.model_tokens(), cut_tokens=dropped,
                                     **{k: si[k] for k in ('tool_open', 'tool', 'quantity', 'line', 'bias') if k in si}))
+        if act.by == 'code_check' and act.kind != 'close':
+            # PY4 (a) unequal / (b): the step back to the stated value and the box value queued for the channel (kind `code output`);
+            # mark_applied says whether it was applied and whether its first step was raised or inserted and forced
+            ci = act.info or {}
+            self.events.append(dict(kind=CODE_KIND, at=cut, model_tokens=self.model_tokens(), cut_tokens=dropped,
+                                    **{k: ci[k] for k in ('code_check', 'stated', 'box', 'form', 'line', 'program') if k in ci}))
         if act.kind == 'loop':
             self.on_loop()
         elif act.kind == 'close' and self.phase == 'think':
@@ -2366,7 +2423,7 @@ class Rollout:
             # touch counted). Nothing is written but the close.
             self.gate(*gated)   # allowed above, nothing changed since: the licence of the put
             self.inject(CLOSE if self.text().endswith('\n') else LOOP_CLOSE, 'verified candidate close')
-            self.events[-1].update(**{k: v for k, v in (act.info or {}).items() if k in ('value', 'route', 'line')})
+            self.events[-1].update(**{k: v for k, v in (act.info or {}).items() if k in ('value', 'route', 'line', 'program')})
             self.count('verified candidate close', 'acted')
             self.phase = 'answer'
             if self.arm.system_route and (act.info or {}).get('value'):
@@ -2711,6 +2768,9 @@ class Rollout:
         self.tool_log.append(entry)
         # the reply's value under `result`, not `value`: answer_class does not yet class an answer by a dispatched tool's result
         self.events[-1].update(tool=got['tool'], place=place, call_kind=got['kind'], result=got['reply'][:400])
+        if got.get('source'):   # a `search` reply's atom (SE3 arm (b)): its provenance in the record, never in the text
+            self.events[-1]['source'] = got['source']
+            entry['source'] = got['source']
 
     def tool_calls_record(self):
         """TL1's record of an answer with a row's tools: calls, by tool, by place (think / reply), malformed (F3; `unparsed` among
@@ -3048,13 +3108,17 @@ def mark_applied(events):
                     e['not_applied'] = ('no plan: the service made none' if steer is None else
                                         'refused' if steer.get('refused') else 'withheld' if steer.get('withheld') else 'dropped')
                 continue
+        elif e.get('kind') == CODE_KIND:
+            what, expr = CODE_KIND, None   # PY4: the box value steered (--code-check unequal, --code-steer)
+        elif e.get('kind') == 'call open':
+            what, expr = 'call open', None   # SE3's arm (b): the call's opening token, raised or forced (fork_probe, kind search)
         else:
             continue
         steer = next((x for x in events[i + 1:] if x.get('kind') == 'steered value' and x.get('what') == what
                       and (expr is None or x.get('expr') == expr)), None)
         if steer is not None and steer.get('done') and steer.get('applied') is not False:
             e['applied'] = True
-            if e.get('kind') in ('retrieved', 'tool open'):   # the shim's `did` of the first step: raised (a candidate) or forced
+            if e.get('kind') in ('retrieved', CODE_KIND, 'call open', 'tool open'):   # the shim's `did` of the first step: raised (a candidate) or forced
                 kinds = steer.get('kinds') or []
                 e['kinds'] = kinds
                 e['steer'] = {'raise': 'raised', 'force': 'inserted and forced'}.get(kinds[0]) if kinds else None
@@ -3166,6 +3230,20 @@ def stream_flags(args):
             raise SystemExit('--search-steer oracle reads its fact lines from --search-oracle FILE')
         if args.search_steer == 'dk1' and not getattr(args, 'search_store', None):
             raise SystemExit("--search-steer dk1 retrieves from DK1's store: it needs --search-store DIR")
+        form = getattr(args, 'search_form', None) or 'fact_line'
+        if args.search_steer != 'none':
+            from tools.igc.search_steer import form_needs
+            if 'dump' in form_needs(form) and not getattr(args, 'search_dump', None):
+                raise SystemExit(f'--search-form {form} reads the article from the dump DK1 was built from: it needs --search-dump DIR')
+            if 'store' in form_needs(form) and not getattr(args, 'search_store', None):
+                raise SystemExit(f"--search-form {form} reads DK1's store: it needs --search-store DIR")
+    for flag in ('code_check', 'code_steer', 'block_parse'):
+        if getattr(args, flag, False) and not getattr(args, 'stream_detect', False):
+            raise SystemExit(f'--{flag.replace("_", "-")} is a reader on the token stream: it needs --channel --stream-detect')
+        if flag != 'block_parse' and getattr(args, flag, False) and getattr(args, 'no_think', False):
+            raise SystemExit(f'--{flag.replace("_", "-")} steps back in the thinking: not with --no-think')
+    if getattr(args, 'code_answer', False) and getattr(args, 'no_think', False):
+        raise SystemExit('--code-answer closes the thinking it opens: not with --no-think')
     for flag in ('tool_open', 'tool_trust'):
         if getattr(args, flag, None) and getattr(args, 'no_think', False):
             raise SystemExit(f'--{flag.replace("_", "-")} acts in the thinking: not with --no-think')
@@ -3205,13 +3283,16 @@ def stream_service(args, service, ids, tok):
     vcc, wp, so = getattr(args, 'verified_candidate_close', False), getattr(args, 'wrong_path', None), getattr(args, 'sandbox_open', None)
     vcc = vcc or getattr(args, 'system_route', False)   # --system-route (b) reads the verified candidate
     ss = getattr(args, 'search_steer', None)
+    cc_check, cc_steer = getattr(args, 'code_check', False), getattr(args, 'code_steer', False)
     to = getattr(args, 'tool_open', None)
     acting = {n for n, on in (('closed_equation', closed), ('algorithm_track', track), ('candidate_check', vcc or wp),
-                              ('sandbox_open', so), ('search_steer', ss), ('tool_open', to)) if on}
+                              ('sandbox_open', so), ('search_steer', ss), ('code_check', cc_check or cc_steer),
+                              ('tool_open', to)) if on}
     retriever = None
     if ss:   # one retriever for every answer (DK1's store is opened once); the detector is given the question and the row id only
         from tools.igc import search_steer
-        retriever = search_steer.make_retriever(ss, store=getattr(args, 'search_store', None), oracle=getattr(args, 'search_oracle', None))
+        retriever = search_steer.make_retriever(ss, store=getattr(args, 'search_store', None), oracle=getattr(args, 'search_oracle', None),
+                                                form=getattr(args, 'search_form', None) or 'fact_line', dump=getattr(args, 'search_dump', None))
 
     def make(r):
         ds = loop_detectors(r.arm)
@@ -3235,6 +3316,14 @@ def stream_service(args, service, ids, tok):
                                               ids.tool_close, lambda r=r: r.tool_log, mode=to,
                                               acted=lambda key, r=r: any(e.get('kind') == 'tool open' and e.get('quantity') == key
                                                                          for e in list(r.events))))
+        if cc_check or cc_steer:   # PY4 (a) / (b): a stated output against the box value (tools/igc/code_check.py)
+            from tools.igc import code_check
+            from tools.igc.token_trie import ValueDag
+            ds.append(code_check.for_rollout(r, check=cc_check, steer=cc_steer,
+                                             spell=lambda t: ValueDag.build(t, service.pieces) is not None))
+        if getattr(args, 'block_parse', False):   # PY8: count only, never acts
+            from tools.igc.code_check import BlockParse
+            ds.append(BlockParse())
         if getattr(args, 'sandbox_gate', False):   # G8: count only, never acts (tools/igc/sandbox_gate.py)
             from tools.igc.sandbox_gate import SandboxGate, fence_open_ids
             ds.append(SandboxGate((r.row or {}).get('question') or '', encode=tok.encode,
@@ -3497,6 +3586,49 @@ def run_rows(path, native_tool):
     return rows
 
 
+def open_channel(args, tok, ids, key=None):
+    """--channel: the MIP service the server's shim streams every token to, started, and extra(rollout) -> {mip_id} for each request
+    (a planner per answer, registered with the service first). One function for tir4b's run and the fork runner (fork_probe), so a fork
+    is steered by the same service and planner as a live answer. key(rollout): the answer's name in its mip_id (default `id#sample`)."""
+    from tools.igc.mip_channel import ChannelService
+    from tools.igc.mip_planner import Planner
+    from tools.igc.token_trie import vocab_pieces
+    pieces = vocab_pieces(tok)
+    from tools.igc.relation_put import number_start
+    triggers = ids.equals | ids.approx | (ids.relations if getattr(args, 'relation_put', False) or getattr(args, 'tool_trust', False)
+                                          else set())   # --tool-trust (TL5) reads the value words too
+    if getattr(args, 'glued_equals', False):
+        triggers |= glued_equals(tok, ids.equals)   # `)=`, `}=`, `|=`: the `=` reader asked there too (registration only)
+    if getattr(args, 'algorithm_track', False):
+        from tools.igc.mip_planner import tracker_triggers
+        triggers |= tracker_triggers(pieces)   # an operator inside a step: the tracker's next number (Planner._tracker_value)
+    if getattr(args, 'steer_close', False):   # every line end: the close is offered there
+        triggers |= {i for i, p in enumerate(pieces) if p.endswith('\n')}
+    service = ChannelService(triggers, ids.think_close, pieces, tok, port=args.channel_port, number_start=number_start(pieces),
+                             cand=(SAMPLING['top_k'], SAMPLING['top_p']))
+    service.start()
+    # warm what the first plan needs before the first request: the readers' imports and, with MIP_EXPR_DEVICE=cuda, the DLL's open
+    # (the shim waits MIP_CHANNEL_MS for a plan; the cold first ask missed the fixed-question line in the smoke, 2026-11-12)
+    from tools.igc import approx_put, mathexpr, question_read  # noqa: F401
+    mathexpr.evaluate('1+1')
+    question_read.read_exact('What is 1+1?')
+    from tools.igc.token_trie import ValueDag
+    ValueDag.build(' 1', pieces)   # the vocabulary's index, built at the first DAG: ~0.5 s, over the shim's wait
+    planners, sent = {}, {}
+    tag = f'{args.channel_tag}/' if getattr(args, 'channel_tag', '') else ''   # channel_mux.py routes by it
+    key = key or (lambda r: f"{r.row['id']}#{r.sample}")
+
+    def extra(r):
+        k = id(r)
+        if k not in planners:
+            planners[k] = Planner(r, pieces, close_ids=dict(think_close=ids.think_close))
+        n = sent[k] = sent.get(k, -1) + 1
+        mip_id = f"{tag}{key(r)}#{n}"
+        service.register(mip_id, r, planners[k])
+        return dict(mip_id=mip_id)
+    return service, extra
+
+
 def run(args):
     write_convention(args)
     sandbox_available(args)
@@ -3539,7 +3671,18 @@ def run(args):
               sandbox_available=getattr(args, 'sandbox_available', None), system_route=getattr(args, 'system_route', False),
               question_work=args.question_work, question_close=args.question_close,
               steer_close=args.steer_close, search_bound=args.search_bound, search_steer=getattr(args, 'search_steer', None),
-              tool_open=getattr(args, 'tool_open', None), tool_trust=getattr(args, 'tool_trust', False))
+              tool_open=getattr(args, 'tool_open', None), tool_trust=getattr(args, 'tool_trust', False),
+              code_check=getattr(args, 'code_check', False), code_steer=getattr(args, 'code_steer', False),
+              code_answer=getattr(args, 'code_answer', False), block_parse=getattr(args, 'block_parse', False))
+    if arm.code_check or arm.code_steer or arm.code_answer:
+        # PY4: the question's program runs in the box once per row, before any answer (tools/igc/code_check.BoxOracle; ruling 7)
+        from tools.igc import code_check
+        oracle = code_check.BoxOracle()
+        try:
+            arm.code_box = oracle.prepare(rows)
+        finally:
+            oracle.close()
+        print('code box:', code_check.summary(arm.code_box), flush=True)
     arm.write_convention = getattr(args, 'write_convention', None)   # --write-convention (see WRITE_CONVENTION_THINK)
     if arm.write_convention == 'think' and rows and not thinking_opens(tok, [{'role': 'user', 'content': prompt_text(rows[0])}]):
         raise SystemExit('--write-convention think: the chat template leaves no thinking open to start')
@@ -3694,40 +3837,7 @@ def run(args):
         flag.unlink(missing_ok=True)
         extra, service = None, None
         if args.channel:   # the token channel: the server's shim streams every token here, the planner answers at each trigger
-            from tools.igc.mip_channel import ChannelService
-            from tools.igc.mip_planner import Planner
-            from tools.igc.token_trie import vocab_pieces
-            pieces = vocab_pieces(tok)
-            from tools.igc.relation_put import number_start
-            triggers = ids.equals | ids.approx | (ids.relations if args.relation_put or getattr(args, 'tool_trust', False) else set())
-            if getattr(args, 'glued_equals', False):
-                triggers |= glued_equals(tok, ids.equals)   # `)=`, `}=`, `|=`: the `=` reader asked there too (registration only)
-            if getattr(args, 'algorithm_track', False):
-                from tools.igc.mip_planner import tracker_triggers
-                triggers |= tracker_triggers(pieces)   # an operator inside a step: the tracker's next number (Planner._tracker_value)
-            if args.steer_close:   # every line end: the close is offered there
-                triggers |= {i for i, p in enumerate(pieces) if p.endswith('\n')}
-            service = ChannelService(triggers, ids.think_close, pieces, tok, port=args.channel_port, number_start=number_start(pieces),
-                                     cand=(SAMPLING['top_k'], SAMPLING['top_p']))
-            service.start()
-            # warm what the first plan needs before the first request: the readers' imports and, with MIP_EXPR_DEVICE=cuda, the DLL's open
-            # (the shim waits MIP_CHANNEL_MS for a plan; the cold first ask missed the fixed-question line in the smoke, 2026-11-12)
-            from tools.igc import approx_put, mathexpr, question_read  # noqa: F401
-            mathexpr.evaluate('1+1')
-            question_read.read_exact('What is 1+1?')
-            from tools.igc.token_trie import ValueDag
-            ValueDag.build(' 1', pieces)   # the vocabulary's index, built at the first DAG: ~0.5 s, over the shim's wait
-            planners, sent = {}, {}
-            tag = f'{args.channel_tag}/' if getattr(args, 'channel_tag', '') else ''   # channel_mux.py routes by it
-
-            def extra(r):
-                key = id(r)
-                if key not in planners:
-                    planners[key] = Planner(r, pieces, close_ids=dict(think_close=ids.think_close))
-                n = sent[key] = sent.get(key, -1) + 1
-                mip_id = f"{tag}{r.row['id']}#{r.sample}#{n}"
-                service.register(mip_id, r, planners[key])
-                return dict(mip_id=mip_id)
+            service, extra = open_channel(args, tok, ids)
             stream_service(args, service, ids, tok)
             live['service'] = service
             # the request in flight's tokens as the shim streamed them (one request can run tens of thousands of tokens)
@@ -3763,6 +3873,9 @@ def run(args):
     extra_report['by_class'] = summarize_classes(records)
     from tools.igc.answer_class import summarize_system   # 2026-11-26: the system's total; the classes stay a diagnostic
     extra_report['system'] = summarize_system(records)
+    if getattr(arm, 'code_box', None):   # PY4: the box values by status, and every touch checked again against the box record
+        from tools.igc import code_check
+        extra_report['code_check'] = dict(box=code_check.summary(arm.code_box), touches=code_check.audit(records, arm.code_box))
     extra_report['detectors'] = run_report(arm, records, channel_stats or None, stream_stats or None, flags=vars(args))
     with wlock:   # a SIGTERM now waits for the finished report (the cut handler takes the same lock)
         run_writer.write_atomic(out / 'report.json', json.dumps(report_body(records, extra_report)))
@@ -3978,9 +4091,27 @@ def main(argv=None):
     r.add_argument('--search-store', default=None, help="--search-steer dk1: the folder of DK1's built store (tools/dk1/store.py)")
     r.add_argument('--search-oracle', default=None, help='--search-steer oracle: JSON lines {id, fact, source_url?, char_span?} '
                    "(SE3's fork test; kept outside the repository)")
+    r.add_argument('--search-form', default=None, choices=('fact_line', 'passage', 'subject_relation'),
+                   help="--search-steer: SE5's extraction form, steered as one line (default fact_line: the top atom's sentence; "
+                        "passage: the article's paragraph around it, read from --search-dump; subject_relation: the article's "
+                        "sentences that name its subject, ranked by BM25 on the question, read from --search-store), each through the "
+                        'same voice filter (tools/igc/search_steer.py, FORMS)')
+    r.add_argument('--search-dump', default=None, help='--search-form passage: the folder of the dump parquet files DK1 was built from')
     r.add_argument('--search-feature', default=None, choices=('p', 'margin', 'h', 'out64'), help='--search-steer: the SE1 feature '
                    'read at the name (default out64, the highest tune-side Youden J of SE1; each with its frozen threshold from '
                    'scripts/pc/se1_detect.FROZEN; out64 needs tokprob k 64)')
+    r.add_argument('--code-check', action='store_true', help='with --channel --stream-detect (modules plan PY4 (a), '
+                   'tools/igc/code_check.py): a code_output question\'s program runs in the box once; an output the thinking states '
+                   '(`f(<input>) == v`, `the output is v`) equal to the box value closes the thinking (the trust gate\'s form program '
+                   'output, untrusted until the developer moves it), one that differs is stepped back on and the box value steered; '
+                   'one act an answer')
+    r.add_argument('--code-steer', action='store_true', help='with --channel --stream-detect (PY4 (b)): every stated output that '
+                   'differs from the box value is stepped back on and the box value steered (kind `code output`); never a close')
+    r.add_argument('--code-answer', action='store_true', help='PY4 (c): a code_output question with a usable box value is answered by '
+                   'software at once in the set\'s form (class written by software, software_computation; the trust gate\'s '
+                   'answer_now on the form program output)')
+    r.add_argument('--block-parse', action='store_true', help='with --channel --stream-detect (PY8): a ```python block closed in the '
+                   'thinking is parsed by ast.parse (nothing runs) and counted; acts on nothing')
     r.add_argument('--suppress-wrong', action='store_true', help='under --channel: at an `=` the echo guard leaves to the model, a number '
                    'the model writes must be the value (soft plan); nothing is forced')
     r.add_argument('--question-line', action='store_true', help='a question that is one computation gets `expr = value` at the start '

@@ -70,11 +70,18 @@ Atom = namedtuple('Atom', 'atom_id text source_url char_span score', defaults=(N
 # ---- retrievers: (row id, question) -> [Atom], best first ---------------------------------------------------------------------------
 
 class Retriever:
-    """Software's lookup. It is given the row's id and the question's text and nothing else of the row."""
+    """Software's lookup. It is given the row's id and the question's text and nothing else of the row. `form` is SE5's extraction
+    form (FORMS); `context` (a Context, or None) reads what the forms beyond the fact line need (the store, the dump)."""
     name = ''
+    form = 'fact_line'
+    context = None
 
     def retrieve(self, row_id, question):
         return []
+
+    def extract(self, atoms, question):
+        """(atom, text) of SE5's form on the top atom, or (None, None): one line (sentences joined by a space)."""
+        return extract(atoms, question, self.form, self.context)
 
     def close(self):
         pass
@@ -91,7 +98,8 @@ class OracleRetriever(Retriever):
     the atom)."""
     name = 'oracle'
 
-    def __init__(self, path):
+    def __init__(self, path, form='fact_line', context=None):
+        self.form, self.context = form, context
         self.facts = {}
         for line in Path(path).read_text(encoding='utf-8').splitlines():
             if line.strip():
@@ -111,9 +119,10 @@ class DK1Retriever(Retriever):
     workers ask from several threads."""
     name = 'dk1'
 
-    def __init__(self, store_dir, subject_only=True):
+    def __init__(self, store_dir, subject_only=True, form='fact_line', dump=None):
         from tools.dk1.store import Store
         self.store, self.subject_only, self.lock = Store(store_dir), subject_only, threading.Lock()
+        self.form, self.context = form, Context(store=self.store, dump=dump)
         self.cache = {}   # question -> atoms: the query is the question alone, so a second sample of a row reads nothing again
 
     def retrieve(self, row_id, question):
@@ -121,6 +130,10 @@ class DK1Retriever(Retriever):
             if question not in self.cache:
                 self.cache[question] = self._retrieve(question)
             return list(self.cache[question])
+
+    def extract(self, atoms, question):
+        with self.lock:   # the store and the dump are read under the lock the retrieval takes
+            return extract(atoms, question, self.form, self.context)
 
     def _retrieve(self, question):
         import pyarrow.dataset as ds
@@ -142,26 +155,108 @@ class DK1Retriever(Retriever):
         self.store = None
 
 
-def make_retriever(kind, store=None, oracle=None):
+def make_retriever(kind, store=None, oracle=None, form='fact_line', dump=None):
+    if form not in FORMS:
+        raise ValueError(f'--search-form: one of {FORMS}')
     if kind == 'dk1':
-        return DK1Retriever(store)
+        return DK1Retriever(store, form=form, dump=dump)
     if kind == 'oracle':
-        return OracleRetriever(oracle)
+        ctx = None
+        if form != 'fact_line':
+            from tools.dk1.store import Store
+            ctx = Context(store=Store(store) if store else None, dump=dump)
+        return OracleRetriever(oracle, form=form, context=ctx)
     if kind == 'none':
         return NoRetriever()
     raise ValueError(f'--search-steer: dk1, oracle or none, not {kind!r}')
 
 
-# ---- extraction and the rule of voice ------------------------------------------------------------------------------------------------
+def form_needs(form):
+    """What SE5's form reads beyond the atom: () for the fact line, ('dump',) for the passage, ('store',) for the subject and
+    relation sentences."""
+    return {'fact_line': (), 'passage': ('dump',), 'subject_relation': ('store',)}[form]
+
+
+# ---- extraction (SE5's three forms) and the rule of voice -----------------------------------------------------------------------------
+
+# SE5's three forms (modules master plan SE5; ruling 12): each is software's extract around the top atom, copied as it stands (no other
+# model summarises), steered as one line: its sentences joined by a space, so the rule of voice, the markup check and the channel's
+# spelling read the whole text at once, and no line break inside it opens another line.
+#   fact_line         the top atom's sentence.
+#   passage           the article's paragraph around the atom: the line of the article's text (DK1's dump; in the dump's plain text a
+#                     line is a paragraph, tools/dk1/atoms.py) that holds the atom's char_span.
+#   subject_relation  the sentences of the atom's article that name the article's subject (DK1's names_subject flag), ranked by BM25 on
+#                     the question inside that article (the relation is what the question asks: the question's own words weigh the
+#                     sentences, no list of relation words), the top DK1_FETCH, headings skipped, put back in the article's order.
+FORMS = ('fact_line', 'passage', 'subject_relation')
+
+
+class Context:
+    """What the forms beyond the fact line read: DK1's store (the atom table and its BM25) and the dump the store was built from (the
+    article's text, by article id). Articles read are cached."""
+
+    def __init__(self, store=None, dump=None):
+        self.store, self.dump, self.texts = store, dump, {}
+
+    def article_text(self, article_id):
+        if article_id not in self.texts:
+            import pyarrow.dataset as ds
+            if not self.dump:
+                raise ValueError('--search-form passage reads the article from the dump: --search-dump DIR')
+            files = sorted(str(p) for p in Path(self.dump).glob('*.parquet'))
+            tab = ds.dataset(files, format='parquet').to_table(columns=['id', 'text'], filter=ds.field('id') == str(article_id))
+            self.texts[article_id] = tab.column('text')[0].as_py() if tab.num_rows else None
+        return self.texts[article_id]
+
+
+def article_of(atom):
+    """The article id of a DK1 atom (`<article id>-<sentence index>`), or None for an atom that is not DK1's."""
+    aid, _, n = str(atom.atom_id or '').rpartition('-')
+    return aid if aid and n.isdigit() else None
+
+
+def one_line(text):
+    return ' '.join(str(text or '').split())
+
+
+def extract(atoms, question, form='fact_line', context=None):
+    """(the top atom, SE5's form of it as one line), or (None, None): nothing retrieved, or the form has nothing for this atom (a
+    passage with no article in the dump, an article with no sentence that names its subject)."""
+    top = next(iter(atoms), None)
+    if top is None or not one_line(top.text):
+        return None, None
+    if form == 'fact_line':
+        return top, one_line(top.text)
+    if context is None:
+        raise ValueError(f'--search-form {form} reads the store or the dump: none given')
+    aid = article_of(top)
+    if aid is None:
+        return None, None
+    if form == 'passage':
+        text, span = context.article_text(aid), top.char_span
+        if text is None or not span:
+            return None, None
+        a, b = int(span[0]), int(span[1])
+        start, end = text.rfind('\n', 0, a) + 1, text.find('\n', b)
+        return top, one_line(text[start:end if end >= 0 else len(text)])
+    if form == 'subject_relation':
+        import pyarrow.dataset as ds
+        st = context.store
+        if st is None:
+            raise ValueError('--search-form subject_relation reads the store: --search-store DIR')
+        hits = st.bm25(question, DK1_FETCH, subject_only=True, articles=[aid])
+        if not hits:
+            return None, None
+        tab = st.atoms.to_table(columns=['atom_id', 'sent_idx', 'is_heading', 'text'],
+                                filter=ds.field('atom_id').isin([h[0] for h in hits]))
+        rows = sorted((r for r in tab.to_pylist() if not r['is_heading']), key=lambda r: r['sent_idx'])
+        return (top, one_line(' '.join(r['text'] for r in rows))) if rows else (None, None)
+    raise ValueError(f'--search-form: one of {FORMS}')
+
 
 def fact_line(atoms):
     """SE5's one fact line: (the top atom, its sentence with its whitespace collapsed), or (None, None)."""
-    for a in atoms:
-        text = ' '.join(str(a.text or '').split())
-        if text:
-            return a, text
-        break
-    return None, None
+    return extract(atoms, '', 'fact_line')
 
 
 def voice_breaks(text):
@@ -253,11 +348,12 @@ class SearchSteer(Detector):
                     threshold=FROZEN[self.feature], top_k=k)
         if not isinstance(self.retriever, NoRetriever):
             atoms = self.retriever.retrieve(self.row_id, self.question)
-            atom, line = fact_line(atoms)
+            atom, line = self.retriever.extract(atoms, self.question)
             if atom is None:
                 self.reader_counts['declined: nothing retrieved'] += 1
                 return None
-            bad = voice_breaks(str(atom.text))
+            # the extract as steered, and for the fact line the atom's raw text too (a line break or a list mark inside it)
+            bad = voice_breaks(line) + (voice_breaks(str(atom.text)) if self.retriever.form == 'fact_line' else [])
             if bad:
                 for kind in sorted({k for k, _ in bad}):
                     self.reader_counts[f'declined: the rule of voice ({kind})'] += 1
@@ -265,7 +361,8 @@ class SearchSteer(Detector):
             if self.spell is not None and not self.spell(line + '\n'):
                 self.reader_counts['declined: the channel cannot spell the atom'] += 1
                 return None
-            info.update(atom_id=atom.atom_id, source_url=atom.source_url, char_span=atom.char_span, score=atom.score, atoms=len(atoms))
+            info.update(atom_id=atom.atom_id, source_url=atom.source_url, char_span=atom.char_span, score=atom.score, atoms=len(atoms),
+                        form=self.retriever.form)
         cut = self._token_at(stream, done.rfind('\n', 0, ch) + 1, i) if done.rfind('\n', 0, ch) >= 0 else 0
         info['cut'] = cut
         steer = None

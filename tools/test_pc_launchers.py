@@ -47,7 +47,7 @@ class FirstPassLauncher(unittest.TestCase):
 
     def launch(self, **extra):
         env = {k: v for k, v in os.environ.items() if not k.startswith('MIP_CHANNEL') and k not in ('NOEXACT', 'SAMPLES')}
-        env.update(REPO=self.repo.as_posix(), W=self.work.as_posix(), MIP_ENGINE_LOCK=self.lock.as_posix(), SRV=self.srv.as_posix(), TRIES='1', GPU='1', **extra)
+        env.update(REPO=self.repo.as_posix(), W=self.work.as_posix(), MIP_ENGINE_LOCK=self.lock.as_posix(), MIP_ENGINE_LOCK_NO_PROBE='1', PORT='18093', MIP_PORT='18095', SRV=self.srv.as_posix(), TRIES='1', GPU='1', **extra)
         r = subprocess.run([SH, 'scripts/pc/pc_firstpass.sh', 'rows.jsonl', 't'], cwd=self.repo, env=env, capture_output=True,
                            text=True, timeout=120)
         self.assertIn('server did not start', r.stdout + r.stderr)   # the fake server exits at once: the launcher stops there
