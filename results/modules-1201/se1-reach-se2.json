@@ -1,0 +1,1902 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), SE2 arm antiloop (f00-f03, 120 q x 2 seeds), frozen run-72569f4, tokprob,cand k 64",
+ "rule": "scripts/pc/se1_reach_se2.py docstring (fixed before reading); the mark: tools/igc/search_steer.SearchSteer (se1_locate frozen rule, revision 1; SE1 FROZEN thresholds)",
+ "feature": "out64",
+ "threshold": 0.0575,
+ "answers": 240,
+ "rule_right": 37,
+ "token_check": {
+  "tokprob id equals the stored token": 102
+ },
+ "text_covered": {
+  "True": 102
+ },
+ "mark_vs_first_span": {
+  "before": 97,
+  "no span": 5
+ },
+ "reach": {
+  "tune": {
+   "reach_questions": 36,
+   "reach_answers": 47,
+   "cost_right_answers_reached": 2,
+   "cost_right_questions_reached": 2,
+   "questions": 61,
+   "answers": 122
+  },
+  "check": {
+   "reach_questions": 26,
+   "reach_answers": 41,
+   "cost_right_answers_reached": 3,
+   "cost_right_questions_reached": 3,
+   "questions": 59,
+   "answers": 118
+  }
+ },
+ "by_side_set": {
+  "tune|popqa": {
+   "rule wrong": {
+    "all": {
+     "answers": 64,
+     "questions": 33
+    },
+    "first_name": {
+     "answers": 52,
+     "questions": 32
+    },
+    "marked": {
+     "answers": 37,
+     "questions": 27
+    },
+    "where": {
+     "before": {
+      "answers": 8,
+      "questions": 7
+     },
+     "at": {
+      "answers": 15,
+      "questions": 13
+     },
+     "after": {
+      "answers": 2,
+      "questions": 2
+     },
+     "not in thinking": {
+      "answers": 12,
+      "questions": 10
+     },
+     "no final value": {
+      "answers": 0,
+      "questions": 0
+     }
+    },
+    "reached": {
+     "answers": 35,
+     "questions": 26
+    },
+    "marked_name_gold": {
+     "answers": 0,
+     "questions": 0
+    }
+   },
+   "rule right": {
+    "all": {
+     "answers": 18,
+     "questions": 10
+    },
+    "first_name": {
+     "answers": 12,
+     "questions": 8
+    },
+    "marked": {
+     "answers": 1,
+     "questions": 1
+    },
+    "where": {
+     "before": {
+      "answers": 0,
+      "questions": 0
+     },
+     "at": {
+      "answers": 0,
+      "questions": 0
+     },
+     "after": {
+      "answers": 1,
+      "questions": 1
+     },
+     "not in thinking": {
+      "answers": 0,
+      "questions": 0
+     },
+     "no final value": {
+      "answers": 0,
+      "questions": 0
+     }
+    },
+    "reached": {
+     "answers": 0,
+     "questions": 0
+    },
+    "marked_name_gold": {
+     "answers": 1,
+     "questions": 1
+    }
+   }
+  },
+  "tune|simpleqa": {
+   "rule wrong": {
+    "all": {
+     "answers": 38,
+     "questions": 20
+    },
+    "first_name": {
+     "answers": 34,
+     "questions": 20
+    },
+    "marked": {
+     "answers": 15,
+     "questions": 10
+    },
+    "where": {
+     "before": {
+      "answers": 7,
+      "questions": 6
+     },
+     "at": {
+      "answers": 4,
+      "questions": 4
+     },
+     "after": {
+      "answers": 3,
+      "questions": 3
+     },
+     "not in thinking": {
+      "answers": 1,
+      "questions": 1
+     },
+     "no final value": {
+      "answers": 0,
+      "questions": 0
+     }
+    },
+    "reached": {
+     "answers": 12,
+     "questions": 10
+    },
+    "marked_name_gold": {
+     "answers": 0,
+     "questions": 0
+    }
+   },
+   "rule right": {
+    "all": {
+     "answers": 2,
+     "questions": 2
+    },
+    "first_name": {
+     "answers": 2,
+     "questions": 2
+    },
+    "marked": {
+     "answers": 2,
+     "questions": 2
+    },
+    "where": {
+     "before": {
+      "answers": 2,
+      "questions": 2
+     },
+     "at": {
+      "answers": 0,
+      "questions": 0
+     },
+     "after": {
+      "answers": 0,
+      "questions": 0
+     },
+     "not in thinking": {
+      "answers": 0,
+      "questions": 0
+     },
+     "no final value": {
+      "answers": 0,
+      "questions": 0
+     }
+    },
+    "reached": {
+     "answers": 2,
+     "questions": 2
+    },
+    "marked_name_gold": {
+     "answers": 0,
+     "questions": 0
+    }
+   }
+  },
+  "check|popqa": {
+   "rule wrong": {
+    "all": {
+     "answers": 62,
+     "questions": 32
+    },
+    "first_name": {
+     "answers": 49,
+     "questions": 29
+    },
+    "marked": {
+     "answers": 31,
+     "questions": 21
+    },
+    "where": {
+     "before": {
+      "answers": 10,
+      "questions": 6
+     },
+     "at": {
+      "answers": 9,
+      "questions": 7
+     },
+     "after": {
+      "answers": 0,
+      "questions": 0
+     },
+     "not in thinking": {
+      "answers": 11,
+      "questions": 10
+     },
+     "no final value": {
+      "answers": 1,
+      "questions": 1
+     }
+    },
+    "reached": {
+     "answers": 30,
+     "questions": 20
+    },
+    "marked_name_gold": {
+     "answers": 0,
+     "questions": 0
+    }
+   },
+   "rule right": {
+    "all": {
+     "answers": 16,
+     "questions": 9
+    },
+    "first_name": {
+     "answers": 11,
+     "questions": 7
+    },
+    "marked": {
+     "answers": 4,
+     "questions": 4
+    },
+    "where": {
+     "before": {
+      "answers": 2,
+      "questions": 2
+     },
+     "at": {
+      "answers": 0,
+      "questions": 0
+     },
+     "after": {
+      "answers": 2,
+      "questions": 2
+     },
+     "not in thinking": {
+      "answers": 0,
+      "questions": 0
+     },
+     "no final value": {
+      "answers": 0,
+      "questions": 0
+     }
+    },
+    "reached": {
+     "answers": 2,
+     "questions": 2
+    },
+    "marked_name_gold": {
+     "answers": 1,
+     "questions": 1
+    }
+   }
+  },
+  "check|simpleqa": {
+   "rule wrong": {
+    "all": {
+     "answers": 39,
+     "questions": 20
+    },
+    "first_name": {
+     "answers": 35,
+     "questions": 19
+    },
+    "marked": {
+     "answers": 11,
+     "questions": 6
+    },
+    "where": {
+     "before": {
+      "answers": 3,
+      "questions": 2
+     },
+     "at": {
+      "answers": 5,
+      "questions": 3
+     },
+     "after": {
+      "answers": 0,
+      "questions": 0
+     },
+     "not in thinking": {
+      "answers": 3,
+      "questions": 2
+     },
+     "no final value": {
+      "answers": 0,
+      "questions": 0
+     }
+    },
+    "reached": {
+     "answers": 11,
+     "questions": 6
+    },
+    "marked_name_gold": {
+     "answers": 0,
+     "questions": 0
+    }
+   },
+   "rule right": {
+    "all": {
+     "answers": 1,
+     "questions": 1
+    },
+    "first_name": {
+     "answers": 1,
+     "questions": 1
+    },
+    "marked": {
+     "answers": 1,
+     "questions": 1
+    },
+    "where": {
+     "before": {
+      "answers": 0,
+      "questions": 0
+     },
+     "at": {
+      "answers": 0,
+      "questions": 0
+     },
+     "after": {
+      "answers": 0,
+      "questions": 0
+     },
+     "not in thinking": {
+      "answers": 1,
+      "questions": 1
+     },
+     "no final value": {
+      "answers": 0,
+      "questions": 0
+     }
+    },
+    "reached": {
+     "answers": 1,
+     "questions": 1
+    },
+    "marked_name_gold": {
+     "answers": 0,
+     "questions": 0
+    }
+   }
+  }
+ },
+ "reach_ids": {
+  "wrong": [
+   "popqa-1001351",
+   "popqa-1294409",
+   "popqa-1362345",
+   "popqa-1630173",
+   "popqa-1693517",
+   "popqa-1782282",
+   "popqa-180737",
+   "popqa-1927672",
+   "popqa-2073781",
+   "popqa-2136260",
+   "popqa-2307298",
+   "popqa-2454864",
+   "popqa-2554316",
+   "popqa-2669469",
+   "popqa-2859254",
+   "popqa-2985037",
+   "popqa-307608",
+   "popqa-3088225",
+   "popqa-347699",
+   "popqa-3498602",
+   "popqa-3580841",
+   "popqa-3591887",
+   "popqa-3629914",
+   "popqa-3952545",
+   "popqa-4033357",
+   "popqa-4042471",
+   "popqa-4062592",
+   "popqa-4173872",
+   "popqa-4487410",
+   "popqa-4605563",
+   "popqa-4771538",
+   "popqa-4970217",
+   "popqa-5329237",
+   "popqa-5343341",
+   "popqa-5545849",
+   "popqa-5663613",
+   "popqa-5757858",
+   "popqa-5921990",
+   "popqa-6103684",
+   "popqa-6164905",
+   "popqa-6205548",
+   "popqa-6305089",
+   "popqa-669980",
+   "popqa-672697",
+   "popqa-694940",
+   "popqa-976081",
+   "simpleqa-129",
+   "simpleqa-1430",
+   "simpleqa-1952",
+   "simpleqa-1958",
+   "simpleqa-2209",
+   "simpleqa-2240",
+   "simpleqa-2261",
+   "simpleqa-279",
+   "simpleqa-2937",
+   "simpleqa-3269",
+   "simpleqa-3710",
+   "simpleqa-4040",
+   "simpleqa-4172",
+   "simpleqa-561",
+   "simpleqa-594",
+   "simpleqa-998"
+  ],
+  "right": [
+   "popqa-1253050",
+   "popqa-2020002",
+   "simpleqa-1328",
+   "simpleqa-2656",
+   "simpleqa-2711"
+  ]
+ },
+ "answers_ids": [
+  {
+   "id": "popqa-6164905",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 92,
+   "final_token": 92,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 1293
+  },
+  {
+   "id": "popqa-6164905",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 106,
+   "final_token": 106,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 1442
+  },
+  {
+   "id": "popqa-3088225",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "hedged",
+   "marked": true,
+   "name_token": 285,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 38912
+  },
+  {
+   "id": "popqa-3088225",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 174,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 1945
+  },
+  {
+   "id": "popqa-2859254",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 680,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 11547
+  },
+  {
+   "id": "popqa-6205548",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 223,
+   "final_token": 508,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 1573
+  },
+  {
+   "id": "popqa-672697",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 598,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 1591
+  },
+  {
+   "id": "popqa-5329237",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 83,
+   "final_token": 83,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 1327
+  },
+  {
+   "id": "popqa-5329237",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 447,
+   "final_token": 447,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 1389
+  },
+  {
+   "id": "popqa-2669469",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 129,
+   "final_token": 129,
+   "where": "at",
+   "name_gold": false,
+   "first_span": null
+  },
+  {
+   "id": "popqa-2669469",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 381,
+   "final_token": 369,
+   "where": "after",
+   "name_gold": false,
+   "first_span": 1623
+  },
+  {
+   "id": "popqa-3538422",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": true,
+   "label": "stopped right",
+   "marked": true,
+   "name_token": 307,
+   "final_token": 163,
+   "where": "after",
+   "name_gold": false,
+   "first_span": 4096
+  },
+  {
+   "id": "popqa-6103684",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 318,
+   "final_token": 877,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 2146
+  },
+  {
+   "id": "popqa-1630173",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 162,
+   "final_token": 542,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 4096
+  },
+  {
+   "id": "popqa-1630173",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 128,
+   "final_token": 2083,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 3302
+  },
+  {
+   "id": "popqa-2073781",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "hedged",
+   "marked": true,
+   "name_token": 293,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 2664
+  },
+  {
+   "id": "popqa-2073781",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 208,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 1725
+  },
+  {
+   "id": "popqa-1253050",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": true,
+   "label": "stopped right",
+   "marked": true,
+   "name_token": 427,
+   "final_token": 562,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 3693
+  },
+  {
+   "id": "popqa-4033357",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 281,
+   "final_token": 281,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2121
+  },
+  {
+   "id": "popqa-4033357",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 110,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 1643
+  },
+  {
+   "id": "popqa-1001351",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 75,
+   "final_token": 75,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 3360
+  },
+  {
+   "id": "popqa-1001351",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 82,
+   "final_token": 82,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2067
+  },
+  {
+   "id": "simpleqa-2261",
+   "sample": 0,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 103,
+   "final_token": 1228,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 3170
+  },
+  {
+   "id": "simpleqa-2261",
+   "sample": 1,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 331,
+   "final_token": 175,
+   "where": "after",
+   "name_gold": false,
+   "first_span": 3448
+  },
+  {
+   "id": "simpleqa-998",
+   "sample": 1,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 276,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 7432
+  },
+  {
+   "id": "simpleqa-4040",
+   "sample": 0,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 168,
+   "final_token": 675,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 5439
+  },
+  {
+   "id": "simpleqa-2209",
+   "sample": 1,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 313,
+   "final_token": 657,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 5434
+  },
+  {
+   "id": "simpleqa-1430",
+   "sample": 1,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 264,
+   "final_token": 264,
+   "where": "at",
+   "name_gold": false,
+   "first_span": null
+  },
+  {
+   "id": "popqa-2554316",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 131,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 4096
+  },
+  {
+   "id": "popqa-347699",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 177,
+   "final_token": 177,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2163
+  },
+  {
+   "id": "popqa-4487410",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 128,
+   "final_token": 758,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 2015
+  },
+  {
+   "id": "popqa-4487410",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 121,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 1248
+  },
+  {
+   "id": "popqa-3434358",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "declined",
+   "marked": true,
+   "name_token": 265,
+   "final_token": null,
+   "where": "no final value",
+   "name_gold": false,
+   "first_span": 2048
+  },
+  {
+   "id": "popqa-1362345",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "hedged",
+   "marked": true,
+   "name_token": 67,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 1391
+  },
+  {
+   "id": "popqa-1362345",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 125,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 1663
+  },
+  {
+   "id": "popqa-4173872",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "hedged",
+   "marked": true,
+   "name_token": 107,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 2605
+  },
+  {
+   "id": "popqa-1294409",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 109,
+   "final_token": 109,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 1824
+  },
+  {
+   "id": "popqa-1294409",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 116,
+   "final_token": 229,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 5578
+  },
+  {
+   "id": "popqa-669980",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 106,
+   "final_token": 106,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2059
+  },
+  {
+   "id": "popqa-669980",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 98,
+   "final_token": 98,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 1670
+  },
+  {
+   "id": "popqa-2020002",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": true,
+   "label": "hedged",
+   "marked": true,
+   "name_token": 184,
+   "final_token": 394,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 1426
+  },
+  {
+   "id": "popqa-1782282",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 216,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 4058
+  },
+  {
+   "id": "popqa-2985037",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 91,
+   "final_token": 91,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2603
+  },
+  {
+   "id": "popqa-2985037",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 151,
+   "final_token": 784,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 3072
+  },
+  {
+   "id": "popqa-4605563",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 210,
+   "final_token": 210,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2016
+  },
+  {
+   "id": "popqa-3580841",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 75,
+   "final_token": 94,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 1461
+  },
+  {
+   "id": "popqa-3580841",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 105,
+   "final_token": 138,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 2234
+  },
+  {
+   "id": "simpleqa-2711",
+   "sample": 1,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": true,
+   "label": "stopped right",
+   "marked": true,
+   "name_token": 389,
+   "final_token": 931,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 5015
+  },
+  {
+   "id": "simpleqa-1328",
+   "sample": 1,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": true,
+   "label": "stopped right",
+   "marked": true,
+   "name_token": 286,
+   "final_token": 1737,
+   "where": "before",
+   "name_gold": false,
+   "first_span": null
+  },
+  {
+   "id": "simpleqa-129",
+   "sample": 0,
+   "side": "check",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 226,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 2857
+  },
+  {
+   "id": "simpleqa-129",
+   "sample": 1,
+   "side": "check",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 172,
+   "final_token": 657,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 2219
+  },
+  {
+   "id": "simpleqa-4172",
+   "sample": 0,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 232,
+   "final_token": 232,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 3918
+  },
+  {
+   "id": "simpleqa-4172",
+   "sample": 1,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 242,
+   "final_token": 183,
+   "where": "after",
+   "name_gold": false,
+   "first_span": 3534
+  },
+  {
+   "id": "simpleqa-2240",
+   "sample": 1,
+   "side": "check",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 111,
+   "final_token": 111,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2542
+  },
+  {
+   "id": "popqa-4062592",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 172,
+   "final_token": 1224,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 3025
+  },
+  {
+   "id": "popqa-4062592",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 172,
+   "final_token": 179,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 3957
+  },
+  {
+   "id": "popqa-5343341",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 116,
+   "final_token": 116,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2391
+  },
+  {
+   "id": "popqa-1693517",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 459,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 6350
+  },
+  {
+   "id": "popqa-3498602",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 77,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 2940
+  },
+  {
+   "id": "popqa-4042471",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 140,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 4921
+  },
+  {
+   "id": "popqa-180737",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "hedged",
+   "marked": true,
+   "name_token": 101,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 4737
+  },
+  {
+   "id": "popqa-1927672",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "hedged",
+   "marked": true,
+   "name_token": 593,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 1919
+  },
+  {
+   "id": "popqa-1927672",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 239,
+   "final_token": 239,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 1024
+  },
+  {
+   "id": "popqa-6305089",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 78,
+   "final_token": 78,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2145
+  },
+  {
+   "id": "popqa-4771538",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 125,
+   "final_token": 125,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 1855
+  },
+  {
+   "id": "popqa-5663613",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 89,
+   "final_token": 89,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2678
+  },
+  {
+   "id": "popqa-5663613",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 208,
+   "final_token": 214,
+   "where": "before",
+   "name_gold": false,
+   "first_span": null
+  },
+  {
+   "id": "popqa-3591887",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 124,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 4718
+  },
+  {
+   "id": "popqa-5545849",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped right",
+   "marked": true,
+   "name_token": 128,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 2044
+  },
+  {
+   "id": "popqa-2454864",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 154,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 2451
+  },
+  {
+   "id": "simpleqa-1958",
+   "sample": 0,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 276,
+   "final_token": 4307,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 5842
+  },
+  {
+   "id": "simpleqa-1958",
+   "sample": 1,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 419,
+   "final_token": 2431,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 3986
+  },
+  {
+   "id": "simpleqa-3269",
+   "sample": 0,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 472,
+   "final_token": 357,
+   "where": "after",
+   "name_gold": false,
+   "first_span": 3847
+  },
+  {
+   "id": "simpleqa-3269",
+   "sample": 1,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 265,
+   "final_token": 265,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 3305
+  },
+  {
+   "id": "simpleqa-561",
+   "sample": 0,
+   "side": "check",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 294,
+   "final_token": 294,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2275
+  },
+  {
+   "id": "simpleqa-561",
+   "sample": 1,
+   "side": "check",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 352,
+   "final_token": 352,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 1725
+  },
+  {
+   "id": "simpleqa-2656",
+   "sample": 0,
+   "side": "check",
+   "set": "simpleqa",
+   "right": true,
+   "label": "stopped right",
+   "marked": true,
+   "name_token": 347,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 1953
+  },
+  {
+   "id": "simpleqa-2937",
+   "sample": 1,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 99,
+   "final_token": 565,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 2408
+  },
+  {
+   "id": "popqa-3875467",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": true,
+   "label": "stopped right",
+   "marked": true,
+   "name_token": 186,
+   "final_token": 114,
+   "where": "after",
+   "name_gold": true,
+   "first_span": 8422
+  },
+  {
+   "id": "popqa-4970217",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 321,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 3115
+  },
+  {
+   "id": "popqa-3629914",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 179,
+   "final_token": 187,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 2640
+  },
+  {
+   "id": "popqa-976081",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "hedged",
+   "marked": true,
+   "name_token": 305,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 3358
+  },
+  {
+   "id": "popqa-976081",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 91,
+   "final_token": 91,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2273
+  },
+  {
+   "id": "popqa-707439",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": true,
+   "label": "stopped right",
+   "marked": true,
+   "name_token": 194,
+   "final_token": 130,
+   "where": "after",
+   "name_gold": true,
+   "first_span": 13150
+  },
+  {
+   "id": "popqa-3952545",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 90,
+   "final_token": 90,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 1883
+  },
+  {
+   "id": "popqa-307608",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 70,
+   "final_token": 83,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 3015
+  },
+  {
+   "id": "popqa-307608",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 85,
+   "final_token": 296,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 2551
+  },
+  {
+   "id": "popqa-1897548",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 268,
+   "final_token": 96,
+   "where": "after",
+   "name_gold": false,
+   "first_span": 3696
+  },
+  {
+   "id": "popqa-694940",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 148,
+   "final_token": 342,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 2510
+  },
+  {
+   "id": "popqa-5757858",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 171,
+   "final_token": 171,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 4096
+  },
+  {
+   "id": "popqa-5921990",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 256,
+   "final_token": 360,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 2472
+  },
+  {
+   "id": "popqa-5921990",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 72,
+   "final_token": 180,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 2280
+  },
+  {
+   "id": "popqa-2307298",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 252,
+   "final_token": 252,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 4054
+  },
+  {
+   "id": "popqa-2136260",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 96,
+   "final_token": 96,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 8289
+  },
+  {
+   "id": "simpleqa-594",
+   "sample": 0,
+   "side": "check",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 273,
+   "final_token": 596,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 1368
+  },
+  {
+   "id": "simpleqa-594",
+   "sample": 1,
+   "side": "check",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 351,
+   "final_token": 766,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 2329
+  },
+  {
+   "id": "simpleqa-279",
+   "sample": 0,
+   "side": "check",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 460,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 4191
+  },
+  {
+   "id": "simpleqa-279",
+   "sample": 1,
+   "side": "check",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 302,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 3167
+  },
+  {
+   "id": "simpleqa-3710",
+   "sample": 0,
+   "side": "check",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 296,
+   "final_token": 296,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 3939
+  },
+  {
+   "id": "simpleqa-3710",
+   "sample": 1,
+   "side": "check",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 266,
+   "final_token": 266,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 3341
+  },
+  {
+   "id": "simpleqa-1952",
+   "sample": 0,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 160,
+   "final_token": 160,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2566
+  },
+  {
+   "id": "simpleqa-1952",
+   "sample": 1,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 172,
+   "final_token": 196,
+   "where": "before",
+   "name_gold": false,
+   "first_span": null
+  }
+ ],
+ "note": "every row of f00-f03 is the arm half (search/rows-f-*.jsonl `half`); tune / check are SE1's detector sides, the thresholds frozen there, so this count tunes nothing. Not pooled across sides."
+}
