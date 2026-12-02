@@ -1,0 +1,387 @@
+"""gate_modules.py: the integration gate's sets for the modules' flags of 2026-12-02 (scripts/colab/smoke_l4.MODULE_SETS), run by
+scripts/pc/integration_gate.py. Each set runs tir4b end to end against scripts/pc/fake_llama_server.py (preflight.run_synthetic) on a
+synthetic fixture of the kind its flags act on, written into OUT/<set>/fixture:
+
+ search   one Search row (tools/dk1/fixture.py's invented town: `Who is the mayor of Lumen Harbor?`) whose stored thinking proposes the
+          name; the fake server sends SYNTHETIC tokprob, sure on every token but the name's first (--tokprob-low), and reports raise or
+          force per steered step (--did). Files: the oracle's fact line (facts.jsonl), and for dk1 the fixture dump and DK1's store
+          built from it (needs pyarrow, tantivy, blingfire).
+ tools    the rows of tools/test_tools_mechanisms' end to end (`open`: a quantity a tool returns stated with no call; `trust`: a lookup
+          then its quantity restated; `plain`: no tools; `reopen`: a call in the reply, a reopened thinking restating a wrong sum)
+          and test_syntax_guard's (`sy`: a ```json block that does not parse and a calc call whose key breaks the strict schema).
+          --tool-open bias gets the synthetic tokprob; --syntax-soft the fake's --block with `ession` as the other candidate.
+ code     one code_output row (CRUXEval-O's prompt, test_code_check's program `s[n:] + s[:n]`) whose thinking holds a python block
+          that does not parse and a wrong stated output; the program runs in the AppContainer box (PY1's runner), as code_check does
+          on this PC. Without the box: skipped.
+
+Every set needs MIP_TOK (the 4B's tokenizer folder) and transformers (the tool grammar and the prompts come from its chat template):
+without them a set is SKIPPED with the reason, never passed. A set FAILS on any of preflight.check_run's failure kinds (a nonzero exit,
+a traceback, service errors, a missing record field), on a module record field missing (RECORD_FIELDS), on a wrong value software put
+(value_failures: checked against the fixture, not against the code under test), and when a flag of the set's own is not exercised:
+each fixture is built to trigger its flags, so `run only` is a failure unless RUN_ONLY gives the reason it is expected.
+"""
+import ast
+import importlib.util
+import json
+import re
+import shlex
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _load(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+PF = _load('preflight_for_modules', ROOT / 'scripts' / 'pc' / 'preflight.py')
+SMOKE = _load('smoke_l4_for_modules', ROOT / 'scripts' / 'colab' / 'smoke_l4.py')
+
+# ---- the fixtures' contents (invented; the same shapes as the mechanisms' own end-to-end tests) -----------------------------------
+SEARCH_ROW = dict(id='simpleqa-0', suite='kqa', question='Who is the mayor of Lumen Harbor?', answer=['Tara Quill'])
+SEARCH_ORACLE_FACT = 'Tara Quill was elected mayor of Lumen Harbor in 2010.'
+SEARCH_ANSWER = ('I need the town council.\nThe mayor might be **Tara Quill**.\nThat seems right.\n</think>\n\n'
+                 'The mayor of Lumen Harbor is Tara Quill.')
+
+TOOLS_QUESTION = 'How many berths does Zorvik have? Give the final answer in \\boxed{}.'
+CALC_STRICT = {'type': 'object', 'properties': {'expression': {'type': 'string'}}, 'required': ['expression'],
+               'additionalProperties': False}
+SY_TOOLS = [{'type': 'function', 'function': {'name': 'calc', 'description': 'x', 'parameters': CALC_STRICT}}]
+SY_CALL = '<tool_call>\n<function=calc>\n<parameter=expr>\n117 + 902\n</parameter>\n</function>\n</tool_call>'
+TOOL_ROWS = [
+    dict(id='open', suite='arith', question=TOOLS_QUESTION, answer='117', tools=PF.TOOLS_SPEC, register='register.json',
+         needs_tool=False),
+    dict(id='trust', suite='arith', question=TOOLS_QUESTION.replace('have?', 'have, by the register?'), answer='117',
+         tools=PF.TOOLS_SPEC, register='register.json', needs_tool=True),
+    dict(id='plain', suite='arith', question='What is 117 + 902? Give the final answer in \\boxed{}.', answer='1019'),
+    dict(id='reopen', suite='arith', question='What is 113 + 186? Give the final answer in \\boxed{}.', answer='299',
+         tools=PF.TOOLS_SPEC, register='register.json', needs_tool=True),
+    dict(id='sy', suite='arith', question='What is 117 + 902? Give the final answer in \\boxed{}.', answer='1019', tools=SY_TOOLS),
+]
+TOOL_ANSWERS = {
+    'open': 'I need the berths.\nZorvik berths = 117.\n</think>\n\n\\boxed{117}',
+    'trust': 'I look it up.\n' + PF._tool_call('lookup', harbour='Zorvik', field='berths') + '\nSo Zorvik berths = 117.\n</think>\n\n'
+             '\\boxed{117}',
+    'plain': 'So 117 + 902 = 1019.\n</think>\n\n\\boxed{1019}',
+    'reopen': 'I add them.\n</think>\n\n' + PF._tool_call('calc', expression='113 + 186') + 'The tool gave the sum.\n'
+              'So 113 + 186 = 298.\n</think>\n\n\\boxed{299}',
+    'sy': 'I add them.\n```json\n{"a": 1,, "b": 2}\n```\n' + SY_CALL + '\nSo 1019.\n</think>\n\nThe sum is \\boxed{1019}.',
+}
+# what a tool's value steered at each row must be: the register's / calc's value, computed here from the fixture, not by the code
+TOOL_VALUES = {'trust': str(PF.TOOLS_REGISTER['Zorvik']['berths']), 'reopen': str(113 + 186)}
+SY_ARGS = {'expression': '117 + 902'}   # the call's arguments once the schema's key is right (skeleton or soft)
+
+CODE = 'def f(s, n):\n    return s[n:] + s[:n]'
+CODE_INPUT = "'abc', 1"
+CODE_BOX = repr('abc'[1:] + 'abc'[:1])   # 'bca': the program's value, computed here (the fixture's own oracle)
+CODE_THINK = "s[1:] is 'bc' and s[:1] is 'a'.\n```python\nprint(s[1:]\n```\nSo f('abc', 1) == 'cab'.\nThat is the rotation.\n"
+CODE_ANSWER = CODE_THINK + "</think>\n\n[ANSWER]\nassert f('abc', 1) == 'cab'\n[/ANSWER]"
+
+
+# ---- what each flag's own event is (records, report, flags) -> count --------------------------------------------------------------
+def _events(rs, pred):
+    return sum(1 for r in rs for e in r.get('events', ()) if pred(e))
+
+
+def _flag_value(flags, flag):
+    return flags[flags.index(flag) + 1] if flag in flags and flags.index(flag) + 1 < len(flags) else None
+
+
+EXERCISE = {
+    '--search-steer': ('a `retrieved` event applied (the fact steered into the thinking at the guessed name)',
+                       lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'retrieved' and e.get('applied') is True)),
+    '--search-form': ('a `retrieved` event applied in the set\'s form',
+                      lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'retrieved' and e.get('applied') is True
+                                                  and e.get('form', 'fact_line') == _flag_value(fl, '--search-form'))),
+    '--tool-open': ('a `tool open` event applied (the call opened at the line start)',
+                    lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'tool open' and e.get('applied') is True)),
+    '--tool-trust': ('a `tool result` value steered and finished',
+                     lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'steered value' and e.get('what') == 'tool result'
+                                                 and e.get('done'))),
+    '--call-skeleton': ('a call skeleton step forced or raised (`call skeleton` steered)',
+                        lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'steered value'
+                                                    and e.get('what') == 'call skeleton' and e.get('kinds'))),
+    '--syntax-soft': ('a step of a block where a candidate that breaks the call was banned',
+                      lambda rs, rep, fl: sum(1 for r in rs for x in ((r.get('syntax_soft') or {}).get('log') or ())
+                                              if x.get('verdict') == 'ban')),
+    '--syntax-count': ('a block read in its language (`syntax` blocks)',
+                       lambda rs, rep, fl: sum(len((r.get('syntax') or {}).get('blocks') or ()) for r in rs)),
+    '--code-check': ('a `code output` event applied (the box value steered at a differing stated output) or a close',
+                     lambda rs, rep, fl: _events(rs, lambda e: (e.get('kind') == 'code output' and e.get('applied') is True)
+                                                 or e.get('kind') == 'verified candidate close')),
+    '--code-steer': ('a `code output` event applied (the box value steered at a differing stated output)',
+                     lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'code output' and e.get('applied') is True)),
+    '--code-answer': ('an answer written at once from the box value, or the trust gate\'s refusal of it (`trust gate refused` by '
+                      '`code answer`: the form `program output` is untrusted until the developer moves it)',
+                      lambda rs, rep, fl: _events(rs, lambda e: (e.get('kind') == 'exact answer' and 'f(' in str(e.get('expr')))
+                                                  or (e.get('kind') == 'trust gate refused' and e.get('by') == 'code answer'))),
+    '--block-parse': ('a python block closed in the thinking that does not parse, counted',
+                      lambda rs, rep, fl: sum(n for r in rs for mech, c in (r.get('detect') or {}).items() if 'block' in mech
+                                              for what, n in c.items() if what == 'does not parse')),
+}
+# a flag of a set's own that may pass as `run only`, with the reason (none so far: every fixture is built to trigger its flags)
+RUN_ONLY = {}
+
+# the record fields a flag must leave on these rows (beyond preflight.REC_FIELDS): {flag: (field, rows it must be on)}
+RECORD_FIELDS = {
+    '--tool-open': ('tool_open', ('open',)),
+    '--tool-trust': ('tool_trust', ('trust', 'reopen')),
+    '--call-skeleton': ('call_skeleton', ('sy',)),
+    '--syntax-count': ('syntax', ('sy',)),
+    '--syntax-soft': ('syntax_soft', ('sy',)),
+}
+
+
+def own_flags(name):
+    """The mechanism flags a set adds to its base (EXERCISE's keys among the set's own words)."""
+    own = next(o for n, _, _, o in SMOKE.MODULE_SETS if n == name)
+    return [w for w in shlex.split(own) if w in EXERCISE]
+
+
+def exercise(records, report, flags, own):
+    return {f: (int(EXERCISE[f][1](records, report, flags)), EXERCISE[f][0]) for f in own}
+
+
+def exercise_failures(ex):
+    """A flag of the set's own with no event of its own fails the set (its fixture is built to trigger it), unless RUN_ONLY says why."""
+    return [f'{f} on a fixture built to trigger it, and no {what}' for f, (c, what) in ex.items() if not c and f not in RUN_ONLY]
+
+
+# ---- what software put, checked against the fixture -------------------------------------------------------------------------------
+def _norm(s):
+    return re.sub(r'\s+', ' ', s or '').strip()
+
+
+def _steered(r, what):
+    return [e for e in r.get('events', ()) if e.get('kind') == 'steered value' and e.get('what') == what and e.get('done')]
+
+
+def _literal(text):
+    try:
+        return ast.literal_eval(text.strip())
+    except (ValueError, SyntaxError):
+        return SyntaxError
+
+
+def value_failures(kind, records, report, flags, sources=()):
+    """The wrong values software put and the module fields missing (empty: none). `sources`: for search, the texts a steered line
+    may come from (the oracle's fact, or the fixture's articles)."""
+    fails = []
+    by_id = {r.get('id'): r for r in records}
+    for r in records:
+        for e in r.get('events', ()):
+            if 'recheck' in e and e['recheck'] != 'right':
+                fails.append(f'{r["id"]}: a steered value checked again {e["recheck"]!r}: {json.dumps(e)[:300]}')
+    for flag, (field, rows) in RECORD_FIELDS.items():
+        if flag in flags:
+            for rid in rows:
+                if rid in by_id and field not in by_id[rid]:
+                    fails.append(f'{rid}: record field `{field}` missing ({flag} on)')
+    if kind == 'search':
+        for r in records:
+            reply = r.get('text', '').rsplit('</think>', 1)[-1]
+            lines = [str(e.get('value') or '') for e in _steered(r, 'retrieved')]
+            if len(lines) > 1:
+                fails.append(f'{r["id"]}: {len(lines)} retrieved lines steered (one act an answer)')
+            for line in lines:
+                sents = [s for s in re.split(r'(?<=[.!?])\s+', _norm(line)) if s]
+                bad = [s for s in sents if not any(s in _norm(src) for src in sources)]
+                if not sents or bad:
+                    fails.append(f'{r["id"]}: the steered line {line!r} is not from the source ({bad or "empty"})')
+                if _norm(line) and _norm(line) in _norm(reply):
+                    fails.append(f'{r["id"]}: the steered line is in the final answer')
+    elif kind == 'tools':
+        for rid, want in TOOL_VALUES.items():
+            for e in _steered(by_id.get(rid) or {}, 'tool result'):
+                if str(e.get('value')) != want:
+                    fails.append(f'{rid}: tool result steered {e.get("value")!r}, the fixture\'s value is {want}')
+        plain = by_id.get('plain') or {}
+        if [e for e in plain.get('events', ()) if e.get('kind') in ('tool open',) or e.get('what') in ('tool result', 'call skeleton')]:
+            fails.append('plain (a row with no tools): a tool act')
+        for e in (by_id.get('open') or {}).get('events', ()):
+            if e.get('kind') == 'tool open' and e.get('tool') != 'lookup':
+                fails.append(f'open: the call opened for {e.get("tool")!r}, the quantity is lookup\'s')
+        if '--call-skeleton' in flags or '--syntax-soft' in flags:
+            log = ((by_id.get('sy') or {}).get('tool_calls') or {}).get('log') or []
+            if [x.get('kind') for x in log] != ['ok'] or log[0].get('arguments') != SY_ARGS:
+                fails.append(f'sy: the call is not right with the schema\'s key forced or the breaking token banned: '
+                             f'{json.dumps(log)[:400]}')
+        for r in records:
+            for x in (r.get('syntax_soft') or {}).get('log') or ():
+                if x.get('verdict') == 'ban' and x.get('chosen_recheck') != 'viable':
+                    fails.append(f'{r["id"]}: a banned step\'s chosen token re-checked {x.get("chosen_recheck")!r}')
+        if '--syntax-count' in flags:
+            blocks = ((by_id.get('sy') or {}).get('syntax') or {}).get('blocks') or []
+            if [(b.get('kind'), b.get('broken_at') is not None) for b in blocks][:2] != [('json', True), ('call', True)] \
+                    and '--call-skeleton' not in flags and '--syntax-soft' not in flags:
+                fails.append(f'sy: the blocks read {[(b.get("kind"), b.get("broken_at")) for b in blocks]}, not a broken json and a '
+                             f'broken call')
+    elif kind == 'code':
+        box = _literal(CODE_BOX)
+        for r in records:
+            for e in r.get('events', ()):
+                if e.get('kind') == 'code output' and e.get('box') != CODE_BOX:
+                    fails.append(f'{r["id"]}: code output event with box {e.get("box")!r}, the program\'s value is {CODE_BOX}')
+            for e in _steered(r, 'code output'):
+                if _literal(str(e.get('value'))) != box:
+                    fails.append(f'{r["id"]}: code output steered {e.get("value")!r}, the program\'s value is {CODE_BOX}')
+            if [e for e in r.get('events', ()) if e.get('kind') == 'exact answer']:
+                m = re.search(r"==\s*(.+?)\s*\n?\[/ANSWER\]", r.get('text', '').rsplit('</think>', 1)[-1])
+                if not m or _literal(m.group(1)) != box:
+                    fails.append(f'{r["id"]}: the answer written at once is not the program\'s value: {r.get("text", "")[-200:]!r}')
+            for e in r.get('events', ()):
+                if e.get('kind') == 'verified candidate close' and _literal(str(e.get('value'))) != box:
+                    fails.append(f'{r["id"]}: a close on {e.get("value")!r}, the program\'s value is {CODE_BOX}')
+        if '--code-check' in flags or '--code-steer' in flags:
+            cc = report.get('code_check')
+            if not isinstance(cc, dict):
+                fails.append('report.json has no code_check')
+            else:
+                if cc.get('box') != {'ok': 1}:
+                    fails.append(f'report code_check box {cc.get("box")!r}, not one usable value')
+                t = cc.get('touches') or {}
+                wrong = sum((t.get(k) or {}).get('steered_wrong', 0) + (t.get(k) or {}).get('closes_not_equal', 0)
+                            for k in ('right', 'wrong'))
+                if wrong:
+                    fails.append(f'report code_check: {wrong} steered values or closes wrong against the box')
+    return fails
+
+
+# ---- fixtures ---------------------------------------------------------------------------------------------------------------------
+def requirements(kind, flags, tok_dir):
+    """None when the set can run here, else the reason it is skipped (never a pass)."""
+    if not tok_dir or not (Path(tok_dir) / 'tokenizer.json').exists():
+        return f'no tokenizer.json in {tok_dir} (the prompts and the tool grammar come from the 4B\'s chat template; --tok or MIP_TOK)'
+    if not PF.have_transformers():
+        return 'transformers is not installed (the stand-in tokenizer renders no tools and no chat template)'
+    if kind == 'search' and 'dk1' in flags:
+        for mod in ('pyarrow', 'tantivy', 'blingfire'):
+            if importlib.util.find_spec(mod) is None:
+                return f'{mod} is not installed (DK1\'s store is built from the fixture dump)'
+    if kind == 'code':
+        try:
+            from scripts.pc.py1_oracle import Runner
+            Runner(chunk=1).close()
+        except Exception as e:   # noqa: BLE001
+            return f'the isolation box cannot start here ({e}); the program runs only inside it'
+    return None
+
+
+def _ids_line(tok, row, text, tools=None):
+    prompt = tok.apply_chat_template([{'role': 'user', 'content': row['question']}], tokenize=False, add_generation_prompt=True,
+                                     enable_thinking=True, **({'tools': tools} if tools else {}))
+    return dict(id=row['id'], sample=0, prompt_ids=tok.encode(prompt, add_special_tokens=False),
+                out_ids=tok.encode(text, add_special_tokens=False) + [tok.convert_tokens_to_ids('<|im_end|>')])
+
+
+def _write(fix, rows, ids):
+    (fix / 'rows.jsonl').write_text(''.join(json.dumps(r) + '\n' for r in rows), encoding='utf-8')
+    (fix / 'ids.jsonl').write_text(''.join(json.dumps(x) + '\n' for x in ids), encoding='utf-8')
+
+
+def build_fixture(kind, flags, tok, fix):
+    """Write the fixture; (number of answers, the fake server's args, the sources a steered line may come from) or a skip reason."""
+    fix.mkdir(parents=True, exist_ok=True)
+    if kind == 'search':
+        line = _ids_line(tok, SEARCH_ROW, SEARCH_ANSWER)
+        ch, k = SEARCH_ANSWER.index('Tara'), 0
+        while len(tok.decode(line['out_ids'][:k + 1])) <= ch:
+            k += 1
+        low = line['out_ids'][k]
+        if line['out_ids'].count(low) != 1:
+            raise RuntimeError('the name\'s first token is not the name\'s alone in the search fixture')
+        _write(fix, [SEARCH_ROW], [line])
+        (fix / 'facts.jsonl').write_text(json.dumps(dict(id=SEARCH_ROW['id'], fact=SEARCH_ORACLE_FACT,
+                                                         source_url='https://example.invalid/20',
+                                                         char_span=[0, len(SEARCH_ORACLE_FACT)])) + '\n', encoding='utf-8')
+        from tools.dk1 import fixture as dkfix
+        sources = [SEARCH_ORACLE_FACT] if '--search-oracle' in flags else [a[2] for f in dkfix.FILES for a in f]
+        if '--search-store' in flags and not (fix / 'store').exists():
+            dkfix.write_dump(fix / 'dump')
+            from tools.test_dk1_store import build_in_child
+            r = build_in_child(fix / 'dump', fix / 'store')
+            if r.returncode != 0:
+                raise RuntimeError('DK1\'s store did not build from the fixture dump: ' + r.stderr[-800:])
+        return 1, ['--signals', 'tokprob', '--tokprob-low', str(low), '--did'], sources
+    if kind == 'tools':
+        (fix / 'register.json').write_text(json.dumps(PF.TOOLS_REGISTER), encoding='utf-8')
+        _write(fix, TOOL_ROWS, [_ids_line(tok, r, TOOL_ANSWERS[r['id']], r.get('tools')) for r in TOOL_ROWS])
+        server = ['--did']
+        if _flag_value(flags, '--tool-open') == 'bias':
+            server += ['--signals', 'tokprob']
+        if '--syntax-soft' in flags:
+            alt = tok.encode('ession', add_special_tokens=False)
+            if len(alt) != 1:
+                return '`ession` is not one token in this tokenizer (the fake\'s other candidate for --syntax-soft)'
+            server += ['--block', '--alt-ids', str(alt[0])]
+        return len(TOOL_ROWS), server, ()
+    if kind == 'code':
+        from scripts.pc.cruxeval_rows import make_direct_output_prompt
+        row = dict(id='cx-1', suite='code_output', question=make_direct_output_prompt(CODE, CODE_INPUT), answer=CODE_BOX)
+        _write(fix, [row], [_ids_line(tok, row, CODE_ANSWER)])
+        return 1, ['--did'], ()
+    raise ValueError(kind)
+
+
+# ---- one set ----------------------------------------------------------------------------------------------------------------------
+def run_module_set(name, kind, flags, tok_dir, out, commit, fresh=False, tir4b=None):
+    """One module set end to end (resumable: a pass for the same commit, flags and tokenizer is reused). Its result dict, status
+    'pass', 'fail' or 'skipped'."""
+    from tools.igc.preflight_stamp import flags_hash
+    d = Path(out) / name
+    res_path = d / 'result.json'
+    key = dict(commit=commit, flags_hash=flags_hash(flags), kind=kind, tok=str(tok_dir))
+    if res_path.exists() and not fresh:
+        old = json.loads(res_path.read_text(encoding='utf-8'))
+        if old.get('status') == 'pass' and all(old.get(k) == v for k, v in key.items()):
+            old['resumed'] = True
+            return old
+    began = time.monotonic()
+    own = own_flags(name)
+    res = dict(key, name=name, flags=list(flags), own=own)
+    why = requirements(kind, flags, tok_dir)
+    if why is None:
+        from transformers import AutoTokenizer
+        tok = AutoTokenizer.from_pretrained(str(tok_dir))
+        fix = d / 'fixture'
+        built = build_fixture(kind, flags, tok, fix)
+        if isinstance(built, str):
+            why = built
+    if why is not None:
+        res.update(status='skipped', detail='skipped: ' + why, seconds=round(time.monotonic() - began))
+    else:
+        n, server, sources = built
+        run_flags = [w.replace('{fixture}', str(fix)) for w in flags]
+        fails, _ = PF.run_synthetic(tok_dir, d, run_flags, server, n_answers=n, live=min(n, 4), tir4b=tir4b)
+        ex = {}
+        if (d / 'run' / 'records.json').exists() and (d / 'run' / 'report.json').exists():
+            records = json.loads((d / 'run' / 'records.json').read_text(encoding='utf-8'))
+            report = json.loads((d / 'run' / 'report.json').read_text(encoding='utf-8'))
+            fails += value_failures(kind, records, report, run_flags, sources)
+            ex = exercise(records, report, run_flags, own)
+            fails += exercise_failures(ex)
+        res['exercise'] = {f: dict(count=c, what=w) for f, (c, w) in ex.items()}
+        res['server_args'] = server
+        res.update(status='fail' if fails else 'pass', detail='\n  '.join(fails) if fails else
+                   f'{n} answers, fake server {" ".join(server)}', seconds=round(time.monotonic() - began))
+    d.mkdir(parents=True, exist_ok=True)
+    res_path.write_text(json.dumps(res, indent=1), encoding='utf-8')
+    with open(Path(out) / 'progress.jsonl', 'a', encoding='utf-8') as f:
+        f.write(json.dumps(dict(name=name, status=res['status'], seconds=res['seconds'], time=time.strftime('%H:%M:%S'))) + '\n')
+    return res
+
+
+def describe(res):
+    line = res['status'] + (' (resumed)' if res.get('resumed') else '') + f', {res.get("seconds")} s'
+    if res['status'] == 'skipped':
+        return line + ': ' + res['detail']
+    parts = [f'{f}: ' + (f'exercised ({x["count"]} x {x["what"]})' if x['count'] else
+                         f'run only ({RUN_ONLY.get(f, "no " + x["what"])})') for f, x in (res.get('exercise') or {}).items()]
+    out = line + ('; ' + '; '.join(parts) if parts else '')
+    if res['status'] == 'fail':
+        out += ':\n    ' + str(res.get('detail'))[-2500:].replace('\n', '\n    ')
+    return out

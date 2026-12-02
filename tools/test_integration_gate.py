@@ -300,5 +300,116 @@ class InteractionFaultIsCaught(unittest.TestCase):
             os.environ.update(old)
 
 
+GM = GATE.GM
+
+
+class ModuleSets(unittest.TestCase):
+    """The modules' flags of 2026-12-02 as gate sets (smoke_l4.MODULE_SETS, scripts/pc/gate_modules.py): each flag alone on its base,
+    all of a kind together, the right fixture kind; and the checks that fail a set (no tokenizer needed)."""
+    ALONE = {'search': ('--search-steer', '--search-form'),
+             'tools': ('--tool-open', '--tool-trust', '--call-skeleton', '--syntax-soft', '--syntax-count'),
+             'code': ('--code-check', '--code-steer', '--code-answer', '--block-parse')}
+
+    def test_the_sets(self):
+        mods = GATE.SMOKE.module_flag_sets()
+        names = [n for n, _, _ in mods]
+        self.assertEqual(len(names), len(set(names)))
+        old = {n for n, _ in GATE.SMOKE.gate_flag_sets()} | {n for n, _ in GATE.SMOKE.pilot_flag_sets()}
+        self.assertFalse(old & set(names))
+        record_only, antiloop = GATE.SMOKE.PILOT_RECORD_ONLY.split(), GATE.SMOKE.ANTILOOP.split()
+        by = {n: (k, f) for n, k, f in mods}
+        for kind, flags in self.ALONE.items():
+            for flag in flags:
+                alone = [n for n, (k, f) in by.items() if k == kind and not n.startswith('modules-all')
+                         and flag in GM.own_flags(n) and set(GM.own_flags(n)) <= {flag, '--search-steer'}]   # a form needs the source
+                self.assertTrue(alone, f'{flag} alone')
+            every, = [f for n, (k, f) in by.items() if n == f'modules-all-{kind}']
+            for flag in flags:
+                self.assertIn(flag, every)
+            self.assertEqual(set(GM.own_flags(f'modules-all-{kind}')), set(flags))
+        for n, (k, f) in by.items():
+            base = antiloop if f[:len(antiloop)] == antiloop else record_only
+            self.assertEqual(f[:len(base)], base, n)
+            for w in GM.own_flags(n):
+                self.assertIn(w, GM.EXERCISE)
+        # Search on both bases it is measured against, with each source; the forms once each; tool-open one value in `all`
+        for src in ('oracle', 'dk1'):
+            got = {tuple(f[:len(antiloop)]) == tuple(antiloop) for n, (k, f) in by.items()
+                   if k == 'search' and GM._flag_value(f, '--search-steer') == src and '--search-form' not in f}
+            self.assertEqual(got, {True, False}, src)
+        forms = sorted(GM._flag_value(f, '--search-form') for n, (k, f) in by.items() if '--search-form' in f
+                       and not n.startswith('modules-all'))
+        self.assertEqual(forms, ['passage', 'subject_relation'])
+        self.assertEqual(by['modules-all-tools'][1].count('--tool-open'), 1)
+        # the existing sets are unchanged by the module sets
+        self.assertEqual([n for n, _ in GATE.SMOKE.gate_flag_sets()][-3:], ['all-route', 'all', 'antiloop'])
+
+    def test_skipped_without_the_tokenizer_never_passed(self):
+        with tempfile.TemporaryDirectory() as d:
+            n, k, f = GATE.SMOKE.module_flag_sets()[0]
+            res = GM.run_module_set(n, k, f, str(Path(d) / 'no-tok'), Path(d), 'abc')
+            self.assertEqual(res['status'], 'skipped')
+            self.assertIn('tokenizer.json', res['detail'])
+            self.assertIn('skipped', GM.describe(res))
+
+    def test_a_flag_not_exercised_fails_unless_its_reason_is_listed(self):
+        self.assertEqual(GM.exercise_failures({'--tool-trust': (1, 'x')}), [])
+        self.assertTrue(GM.exercise_failures({'--tool-trust': (0, 'x')}))
+        rs = [dict(id='open', events=[dict(kind='tool open', applied=False)])]
+        ex = GM.exercise(rs, {}, ['--tool-open', 'force'], ['--tool-open'])
+        self.assertEqual(ex['--tool-open'][0], 0)   # an offer not applied is not the act
+        self.assertTrue(GM.exercise_failures(ex))
+
+    def steered(self, what, value, **kw):
+        return dict(kind='steered value', what=what, value=value, done=True, **kw)
+
+    def test_wrong_values_fail(self):
+        good = [dict(id='trust', tool_trust={}, events=[self.steered('tool result', '117', recheck='right')]),
+                dict(id='reopen', tool_trust={}, events=[self.steered('tool result', '299', recheck='right')])]
+        self.assertEqual(GM.value_failures('tools', good, {}, ['--tool-trust']), [])
+        bad = json.loads(json.dumps(good))
+        bad[0]['events'][0]['recheck'] = 'wrong'
+        self.assertTrue(any('checked again' in x for x in GM.value_failures('tools', bad, {}, ['--tool-trust'])))
+        bad = json.loads(json.dumps(good))
+        bad[1]['events'][0]['value'] = '298'
+        self.assertTrue(any('299' in x for x in GM.value_failures('tools', bad, {}, ['--tool-trust'])))
+        bad = json.loads(json.dumps(good))
+        del bad[0]['tool_trust']
+        self.assertTrue(any('`tool_trust` missing' in x for x in GM.value_failures('tools', bad, {}, ['--tool-trust'])))
+        sy = [dict(id='sy', call_skeleton={}, tool_calls=dict(log=[dict(kind='malformed', arguments={'expr': '117 + 902'})]),
+                   events=[])]
+        self.assertTrue(any('sy:' in x for x in GM.value_failures('tools', sy, {}, ['--call-skeleton'])))
+        sy[0]['tool_calls']['log'] = [dict(kind='ok', arguments=dict(GM.SY_ARGS))]
+        self.assertEqual(GM.value_failures('tools', sy, {}, ['--call-skeleton']), [])
+
+    def test_search_line_from_the_source_and_only_in_the_thinking(self):
+        fact = GM.SEARCH_ORACLE_FACT
+        ok = [dict(id='q', text='a\n' + fact + '\n</think>\n\nTara Quill.', events=[self.steered('retrieved', fact)])]
+        self.assertEqual(GM.value_failures('search', ok, {}, [], [fact]), [])
+        other = [dict(ok[0], events=[self.steered('retrieved', 'Tara Quill was mayor of Pellmouth.')])]
+        self.assertTrue(GM.value_failures('search', other, {}, [], [fact]))
+        late = [dict(ok[0], text='a\n</think>\n\n' + fact)]
+        self.assertTrue(any('final answer' in x for x in GM.value_failures('search', late, {}, [], [fact])))
+        twice = [dict(ok[0], events=[self.steered('retrieved', fact)] * 2)]
+        self.assertTrue(GM.value_failures('search', twice, {}, [], [fact]))
+
+    def test_code_values_against_the_program(self):
+        rep = dict(code_check=dict(box={'ok': 1}, touches=dict(right=dict(steered_wrong=0, closes_not_equal=0),
+                                                               wrong=dict(steered_wrong=0, closes_not_equal=0))))
+        ok = [dict(id='cx-1', text='x', events=[dict(kind='code output', box=GM.CODE_BOX), self.steered('code output', "'bca'")])]
+        self.assertEqual(GM.value_failures('code', ok, rep, ['--code-steer']), [])
+        bad = [dict(ok[0], events=[dict(kind='code output', box=GM.CODE_BOX), self.steered('code output', "'cab'")])]
+        self.assertTrue(GM.value_failures('code', bad, rep, ['--code-steer']))
+        wrong_rep = json.loads(json.dumps(rep))
+        wrong_rep['code_check']['touches']['wrong']['steered_wrong'] = 1
+        self.assertTrue(GM.value_failures('code', ok, wrong_rep, ['--code-steer']))
+        self.assertTrue(any('no code_check' in x for x in GM.value_failures('code', ok, {}, ['--code-check'])))
+        written = [dict(id='cx-1', text="</think>\n\n[ANSWER]\nassert f('abc', 1) == 'cab'\n[/ANSWER]",
+                        events=[dict(kind='exact answer')])]
+        self.assertTrue(GM.value_failures('code', written, {}, ['--code-answer']))
+        written[0]['text'] = "</think>\n\n[ANSWER]\nassert f('abc', 1) == 'bca'\n[/ANSWER]"
+        self.assertEqual(GM.value_failures('code', written, {}, ['--code-answer']), [])
+
+
 if __name__ == '__main__':
     unittest.main()
