@@ -43,6 +43,7 @@ Two letters, so no id collides with the math plan's (its S14, T12, T13, G9, G11-
 | [SE1] | `results/modules-1201/se1-detect.json` (SE1's read of F's `tokprob`) |
 | [DK] | `results/modules-1201/dk-pathb-reach.json`, written by `scripts/pc/dk_pathb_reach.py` (Path B's reach on record; CPU, 2026-12-02) |
 | [RFC] | the developer's [DKS RFC v2.2](2026-12-02-dks-rfc.md), copied verbatim |
+| [UB] | the developer's [DKS / DKV update brief](2026-12-02-dks-dkv-update-brief.md) of 2026-12-02, copied verbatim (three names, the Procedural plane, in-think injection) |
 | [HF] | the Hugging Face listing of `wikimedia/wikipedia`, config `20231101.en`, read 2026-12-02: 41 parquet files, 11,630,929,031 bytes |
 
 Every result here is **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer** unless its line says otherwise; the Search runs on the RTX 5060 Ti,
@@ -201,8 +202,9 @@ section governs (the corrections are listed below the table).
 |---|---|---|---|---|
 | DK1 | **SE4 made concrete: the store and the retrieval ceiling.** A frozen, read-only atom table built from the plain-text English Wikipedia dump (Hugging Face `wikimedia/wikipedia`, config `20231101.en`: 41 parquet files, 11.6 GB [HF]); no Wikidata and no triples, as the RFC itself says (a source shaped as triples fits PopQA's questions too well, SE5). An atom is one sentence copied from an article that names the article's subject (deterministic, extractive, no other model, SE5), with the article's id and title, the dump's date and the sentence's character span. Retrieval: sentence-level BM25 from an existing library (ruling 6) beside an exact key lookup on the title and its aliases | **blocked** by the developer's `max_ssd_gb` (asked; Waiting 1) and the download | CPU, no model. Fixed and committed **before any gold is compared**: the extractor's rules, the k values, the BM25 library and its settings, the query built from the question's own words. Measure: a gold alias in the top k atoms, on the 300 Search rows [SR]: the retrieval ceiling of every DKS arm. Reported per set, per split side (arm half and final; tune and check), and on the 216 questions with no right answer in control; the atoms in `results/` as ids and offsets only. The ceiling is a number, not a pass; SE4's stop holds downstream (one wrong answer caused by a wrong atom stops the mechanism) | the ceiling of DK2, B3, B4 and SE6: 216 of 240 questions [R] and the 60 not run [SR] |
 | DK2 | **Path A, the RFC's default path: SE3 + SE5 at SE1's located point.** With the step back of 2026-12-02 (back to before the guessed name); MIP opens the call (its opening tokens alone, no sentence), the model writes the query, DK1's atom returns **as the tool's reply, plain** | blocked by DK1 and SE3 | trigger: the oracle fork first (the RFC's Phase 0: a moment of F where control hesitated or went wrong, under the hash split F uses), SE1's mark after it. Paired with its reference on one card, rows and seeds; the pass and stop rules; class guided by software, sub-label "retrieved" (proposed, the advisor's call); every step back counted with the share whose name was gold (ruling of 2026-12-02); **a sample of right answers at SE1's marks** (needs SE2), since the oracle trigger never touches a right answer and SE1's would (stopped right marked 0-7 of 7 on check [SE1]); tokens and context tokens a turn against the reference, with the cause | Search's questions with no right answer in control: **216 of 240** (PopQA 136, SimpleQA 80), an upper bound [R], capped by DK1's ceiling |
+| DK3 | **The Procedural plane (the update brief's "reasoning playbooks")**: short analysis principles (50-150 tokens, 1-2 a turn) chosen by an intent router and steered at the start of the thinking; written only by a human or a verified post-mortem, never from the web; kept or dropped by outcome (pass rate, thinking tokens, loops) [UB] | **not in hand: outside the rules as they stand.** A principle of how to analyse is a method, whatever its voice; "no hints at all" (rule 3c, 2026-11-26) bans content that names a method or advises, and what may be steered at the start of the thinking is a writing convention only, naming no method and no kind of question. Asked of the developer (Waiting, item 4) | nothing built. If the developer makes it an exception: a bed of its own with a split fixed before reading (mathematics L1-4 only, never MATH L5; F's split belongs to the Search rows and does not carry over), the pass and stop rules, right -> wrong reported apart, re-check rate and loops beside it, thinking tokens reported with their cause and never a pass criterion; a playbook written from a set's failures is measured on rows it was not written from; its constants (50-150 tokens, 1-2 a turn) are proposed, each needing a source; mathematics is parked (2026-12-01) | none on record |
 
-**Path B** (pre-decode, an ephemeral slot after the last user turn) and **the strong small-chunk baseline** are comparison arms:
+**Path B** (pre-decode, an ephemeral slot after the last user turn; since the update brief of 2026-12-02 the fallback for an engine without MIP) and **the strong small-chunk baseline** are comparison arms:
 section B, B3 and B4. A pass of either is reported to the developer before anything is adopted.
 
 **Corrections to the RFC, in force here:**
@@ -227,6 +229,24 @@ section B, B3 and B4. A pass of either is reported to the developer before anyth
 - **Path B's KV argument** ("only `reply_N` is re-prefilled") is not shown for this model: the RFC's own reference describes
   Qwen3.5-4B with most layers in linear (Gated DeltaNet) attention, a full softmax-attention layer every fourth. B3 measures the
   time to first token and the re-prefill instead of assuming them.
+
+
+**The update brief of 2026-12-02** ([UB], [copied verbatim](2026-12-02-dks-dkv-update-brief.md); a proposal the rules correct, not a
+ruling):
+
+- **Three names, one stack:** MIP Hub (the decoding-time co-processor: MathBackend, SE1's hesitation, the anti-loop, the trust gate,
+  steering in the model's voice), DKS (the store on SSD under `max_ssd_gb`), DKV (Dynamic KVCache: Dual-Axis Tiered Paging
+  Architecture, an engine track in its own repository, under "Not now"). DKS stays under MIP-Search, not a module.
+- **Two planes in DKS, never mixed.** The Declarative plane is DK1-DK2 as planned; the brief's own table agrees: the fact arrives
+  mid-thinking as the MIP-Search tool's reply (Path A), the reply plain. Each atom is extracted deterministically with its
+  `source_url` and `char_span` (asked of DK1's builder the same day). The Procedural plane is DK3, not in hand (above).
+- **In-think injection as the main route:** that is Path A (DK2), a tool reply inside the thinking, plus TL5's copied field; a
+  retrieved atom is not steered unasked as the model's own line (the route was settled 2026-12-01: only the reply of a tool the model
+  called is exempt from the rule of voice). **Path B is now the fallback for an engine without MIP**, still comparison arm B3 with its
+  time-to-first-token measurement. The brief's cost claims (a micro-forward of 15-40 tokens "in milliseconds", "zero extra re-prefill
+  across turns") are premises to measure, and they leave out the call's own tokens (the opening, the query, the wrapper).
+- **Corrections kept:** `trust_gate` on atoms is a provenance check; auto-ingest from the web stays under "Not now"; the brief's
+  "right->wrong" gate is the repository's pass and stop rules; its constants are proposed values.
 
 **Not now** (the RFC's own condition: only if Phase 0 passes): the LSM tree, the domain shards, the TTL classes, the utility
 eviction and Phases 1-3 (listed under "Not now").
@@ -352,6 +372,7 @@ DEER and NoWait (early exit, re-check keywords) compare with the anti-loop and s
    here the detector's mark of a guess licenses the step back, never a close or a write; every step back is counted, and the share
    whose name was in fact right (gold) is reported, as the cost of the act.
 3. **A yes before each GPU run** (items 3 to 5 of "Next up"), on its nine-item report (confirmed 2026-12-02).
+4. **The Procedural plane (DK3), asked 2026-12-02:** the update brief steers short analysis principles ("reasoning playbooks") at the start of the thinking. Under "no hints at all" (2026-11-26) a principle of how to analyse is a hint whatever its voice, so it stays out unless the developer makes it an exception to that ruling. Is it one (and then as a labelled arm of its own), or does it stay out?
 
 **Open, the advisor's call** (research decisions; not questions for the developer): the class of an answer whose value came from
 a retrieved passage (proposed: guided by software, sub-label "retrieved"); the locating rule of SE1 (a); the grammar engine (SY3)
@@ -405,6 +426,7 @@ Adapter, SY = Syntax, PY = Python mini-sandbox
 | [SE1] | `results/modules-1201/se1-detect.json` (SE1 อ่าน `tokprob` ของ F) |
 | [DK] | `results/modules-1201/dk-pathb-reach.json` เขียนโดย `scripts/pc/dk_pathb_reach.py` (reach ของ Path B ใน record; CPU, 2026-12-02) |
 | [RFC] | [RFC DKS v2.2](2026-12-02-dks-rfc.md) ของผู้พัฒนา คัดลอกตรงตัว |
+| [UB] | [brief อัปเดต DKS / DKV](2026-12-02-dks-dkv-update-brief.md) ของผู้พัฒนา 2026-12-02 คัดลอกตรงตัว (สามชื่อ, Procedural plane, การใส่ในการคิด) |
 | [HF] | รายการไฟล์บน Hugging Face ของ `wikimedia/wikipedia` config `20231101.en` อ่านเมื่อ 2026-12-02: parquet 41 ไฟล์ 11,630,929,031 byte |
 
 ผลทุกตัวในหน้านี้คือ **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer** เว้นแต่บรรทัดนั้นบอกเป็นอย่างอื่น การรันของ Search อยู่บน RTX 5060 Ti
@@ -559,8 +581,9 @@ RFC "Dynamic Knowledge System (DKS) v2.2" ของผู้พัฒนา เ�
 |---|---|---|---|---|
 | DK1 | **SE4 ในรูปที่จับต้องได้: คลังและเพดานของการดึงข้อมูล** ตาราง atom แบบอ่านอย่างเดียวที่แช่แข็ง สร้างจาก Wikipedia dump ภาษาอังกฤษแบบข้อความล้วน (Hugging Face `wikimedia/wikipedia` config `20231101.en`: parquet 41 ไฟล์ 11.6 GB [HF]); ไม่ใช้ Wikidata และไม่ใช้ triple ตามที่ RFC เขียนเอง (แหล่งที่เป็นรูป triple เข้ากับคำถามของ PopQA ดีเกินไป, SE5) atom หนึ่งตัวคือประโยคหนึ่งที่คัดลอกจากบทความและเอ่ยถึงประธานของบทความ (deterministic, extractive, ไม่มี model อื่น, SE5) พร้อม id และชื่อบทความ วันที่ของ dump และช่วงตัวอักษรของประโยค การดึง: BM25 ระดับประโยคจาก library ที่มีอยู่แล้ว (คำตัดสินข้อ 6) คู่กับการค้นแบบตรงตัวด้วยชื่อบทความและ alias | **blocked** โดย `max_ssd_gb` ของผู้พัฒนา (ถามแล้ว; รอผู้พัฒนาข้อ 1) และการดาวน์โหลด | CPU ไม่ใช้ model สิ่งที่แช่และ commit **ก่อนเทียบกับ gold ใดๆ**: กติกาของตัวสกัด ค่า k, library ของ BM25 และค่าตั้งของมัน, query ที่สร้างจากถ้อยคำของคำถามเอง วัด: alias ของ gold อยู่ใน atom top k หรือไม่ บนแถว Search 300 ข้อ [SR] ซึ่งเป็นเพดานของการดึงสำหรับทุก arm ของ DKS รายงานแยกต่อชุด ต่อฝั่งของการแบ่ง (arm half และ final; tune และ check) และบน 216 ข้อที่ไม่มีคำตอบถูกใน control; atom ใน `results/` เป็น id และ offset เท่านั้น เพดานเป็นตัวเลข ไม่ใช่การผ่าน; stop ของ SE4 ยังใช้ต่อปลายทาง (คำตอบผิดหนึ่งข้อที่เกิดจาก atom ผิดหยุดกลไก) | เพดานของ DK2, B3, B4 และ SE6: 216 จาก 240 ข้อ [R] และ 60 ข้อที่ยังไม่ได้รัน [SR] |
 | DK2 | **Path A ทางหลักของ RFC: SE3 + SE5 ที่จุดที่ SE1 หาได้** พร้อม step back ของ 2026-12-02 (ถอยไปก่อนชื่อที่เดา); MIP เปิด call (เฉพาะ token เปิด ไม่มีประโยค) model เขียน query แล้ว atom จาก DK1 กลับมา **เป็นคำตอบของ tool แบบธรรมดา** | blocked โดย DK1 และ SE3 | ตัวสั่ง: oracle fork ก่อน (Phase 0 ของ RFC: จังหวะใน F ที่ control ลังเลหรือผิด ภายใต้ hash split เดียวกับที่ F ใช้) แล้วจึงใช้เครื่องหมายของ SE1 จับคู่กับตัวอ้างอิงบนการ์ด แถว และ seed เดียวกัน; pass rule และ stop rule; class guided by software ป้ายย่อย "retrieved" (เสนอ, advisor ตัดสิน); นับทุก step back พร้อมสัดส่วนที่ชื่อนั้นเป็น gold (คำตัดสิน 2026-12-02); **ตัวอย่างคำตอบถูกที่ SE1 ทำเครื่องหมาย** (ต้องมี SE2) เพราะตัวสั่งแบบ oracle ไม่แตะคำตอบถูกเลย แต่ของ SE1 แตะได้ (หยุดแล้วถูกถูกทำเครื่องหมาย 0-7 จาก 7 บน check [SE1]); token และ context token ต่อ turn เทียบตัวอ้างอิง พร้อมสาเหตุ | ข้อของ Search ที่ไม่มีคำตอบถูกใน control: **216 จาก 240** (PopQA 136, SimpleQA 80) เป็นขอบบน [R] ถูกจำกัดด้วยเพดานของ DK1 |
+| DK3 | **Procedural plane ("reasoning playbook" ของ brief อัปเดต)**: หลักการวิเคราะห์สั้นๆ (50-150 token, 1-2 ต่อเทิร์น) เลือกด้วย intent router แล้ว steer ที่ต้นการคิด เขียนได้เฉพาะคนหรือ post-mortem ที่ตรวจแล้ว ห้ามมาจากเว็บ เก็บหรือทิ้งตามผลลัพธ์ (pass rate, token การคิด, loop) [UB] | **ยังไม่อยู่ในมือ: อยู่นอกกฎที่ใช้อยู่** หลักการว่าจะวิเคราะห์อย่างไรคือวิธีการ ไม่ว่าจะเขียนด้วยเสียงไหน; "ไม่ใช้ hint เลย" (กฎ 3c, 2026-11-26) ห้ามเนื้อหาที่บอกวิธีหรือแนะนำ และสิ่งที่ steer ได้ที่ต้นการคิดคือรูปแบบการเขียนเท่านั้น ไม่บอกวิธีและไม่บอกชนิดของโจทย์ ถามผู้พัฒนาแล้ว (รอผู้พัฒนา ข้อ 4) | ยังไม่สร้างอะไร ถ้าผู้พัฒนาให้เป็นข้อยกเว้น: ใช้ชุดของตัวเองที่แบ่ง split ก่อนอ่าน (คณิตศาสตร์ L1-4 เท่านั้น ไม่เปิด MATH L5; split ของ F เป็นของแถว Search ใช้ข้ามไม่ได้), กฎ pass และ stop, รายงาน right -> wrong แยก, อัตรา re-check และ loop ประกอบ, token การคิดรายงานพร้อมสาเหตุ ไม่ใช่เกณฑ์ผ่าน; playbook ที่เขียนจากข้อผิดของชุดใด ต้องวัดบนแถวที่ไม่ได้ใช้เขียน; ค่าคงที่ (50-150 token, 1-2 ต่อเทิร์น) เป็นค่าเสนอ ต้องมีที่มาทีละตัว; คณิตศาสตร์พักอยู่ (2026-12-01) | ยังไม่มีบันทึก |
 
-**Path B** (ก่อน decode, slot ชั่วคราวหลัง user turn ล่าสุด) และ **baseline แบบ small chunk ที่แข็งแรง** เป็น comparison arm:
+**Path B** (ก่อน decode, slot ชั่วคราวหลัง user turn ล่าสุด; ตั้งแต่ brief อัปเดต 2026-12-02 เป็นทางสำรองสำหรับ engine ที่ไม่มี MIP) และ **baseline แบบ small chunk ที่แข็งแรง** เป็น comparison arm:
 อยู่ในหัวข้อ B คือ B3 และ B4 ถ้าตัวใดผ่าน ต้องรายงานผู้พัฒนาก่อนนำไปใช้
 
 **ข้อแก้ต่อ RFC ที่ใช้ในหน้านี้:**
@@ -584,6 +607,23 @@ RFC "Dynamic Knowledge System (DKS) v2.2" ของผู้พัฒนา เ�
 - **เหตุผลเรื่อง KV ของ Path B** ("re-prefill เฉพาะ `reply_N`") ยังไม่ได้แสดงสำหรับ model นี้: แหล่งอ้างอิงของ RFC เองบอกว่า
   Qwen3.5-4B ใช้ linear attention (Gated DeltaNet) ในเกือบทุก layer และมี softmax attention เต็มทุก layer ที่สี่ B3 จึงวัด
   เวลาถึง token แรกและการ re-prefill แทนการสมมติ
+
+
+**brief อัปเดตของ 2026-12-02** ([UB], [สำเนาตรงตัว](2026-12-02-dks-dkv-update-brief.md); เป็นข้อเสนอที่กฎแก้ไข ไม่ใช่คำตัดสิน):
+
+- **สามชื่อ หนึ่ง stack:** MIP Hub (co-processor ตอน decode: MathBackend, การลังเลของ SE1, anti-loop, trust gate, การ steer ในเสียงของ
+  model), DKS (คลังบน SSD ภายใต้ `max_ssd_gb`), DKV (Dynamic KVCache: Dual-Axis Tiered Paging Architecture งานฝั่ง engine ใน repo
+  ของตัวเอง อยู่ใต้ "ยังไม่ทำตอนนี้") DKS ยังอยู่ใต้ MIP-Search ไม่ใช่ module
+- **DKS มีสอง plane ไม่ปนกัน** Declarative plane คือ DK1-DK2 ตามแผน ตารางของ brief เองก็ตรงกัน: ข้อเท็จจริงเข้ามากลางการคิดเป็น
+  reply ของ tool MIP-Search (Path A) reply เป็นข้อความธรรมดา atom แต่ละตัวสกัดแบบ deterministic พร้อม `source_url` และ `char_span`
+  (สั่งตัวสร้างของ DK1 วันเดียวกัน) Procedural plane คือ DK3 ยังไม่อยู่ในมือ (ด้านบน)
+- **การใส่ในการคิดเป็นทางหลัก:** คือ Path A (DK2) reply ของ tool ในการคิด บวก field ที่คัดลอกของ TL5; ไม่ steer atom ที่ค้นมาเป็นบรรทัด
+  ของ model เองโดยไม่ได้ถูกเรียก (ตกลงไว้แล้ว 2026-12-01: มีแค่ reply ของ tool ที่ model เรียกเองที่ได้ยกเว้นจากกฎเรื่องเสียง)
+  **Path B เปลี่ยนเป็นทางสำรองสำหรับ engine ที่ไม่มี MIP** ยังเป็น comparison arm B3 พร้อมการวัด time-to-first-token ข้ออ้างเรื่องต้นทุน
+  ของ brief (micro-forward 15-40 token "ระดับ ms", "ไม่มี re-prefill เพิ่มข้ามเทิร์น") เป็นสมมติฐานที่ต้องวัด และยังไม่นับ token ของการเรียก
+  เอง (ส่วนเปิด query และ wrapper)
+- **การแก้ไขที่ยังใช้:** `trust_gate` บน atom คือการตรวจที่มา; การดึงจากเว็บอัตโนมัติยังอยู่ใต้ "ยังไม่ทำตอนนี้"; gate "right->wrong" ของ brief
+  คือกฎ pass และ stop ของ repo; ค่าคงที่ของ brief เป็นค่าเสนอ
 
 **ยังไม่ทำตอนนี้** (เงื่อนไขของ RFC เอง: ทำต่อเฉพาะเมื่อผ่าน Phase 0): LSM tree, domain shard, ชั้น TTL, utility eviction และ
 Phase 1-3 (อยู่ใน "ยังไม่ทำตอนนี้")
@@ -705,6 +745,7 @@ DEER และ NoWait (ออกเร็ว, คำ re-check) เทียบ�
    ในกรณีนี้สัญญาณการเดาของ detector อนุญาตให้ถอยได้ แต่ไม่อนุญาตให้ปิดการคิดหรือเขียนคำตอบ นับทุกครั้งที่ถอย และรายงานสัดส่วนที่ชื่อที่ถอยออกนั้น
    ถูกอยู่แล้ว (ตรงเฉลย) เป็นต้นทุนของการกระทำ
 3. **คำตอบรับก่อนการรัน GPU แต่ละครั้ง** (รายการ 3 ถึง 5 ของ "งานถัดไป") บนรายงานเก้าข้อของมัน
+4. **Procedural plane (DK3) ถาม 2026-12-02:** brief อัปเดต steer หลักการวิเคราะห์สั้นๆ ("reasoning playbook") ที่ต้นการคิด ภายใต้ "ไม่ใช้ hint เลย" (2026-11-26) หลักการว่าจะวิเคราะห์อย่างไรเป็น hint ไม่ว่าจะเขียนด้วยเสียงไหน จึงอยู่นอกขอบเขตเว้นแต่ผู้พัฒนาให้เป็นข้อยกเว้นของคำตัดสินนั้น จะให้เป็นข้อยกเว้นไหม (ถ้าใช่ วัดเป็น arm ของตัวเองที่ติดป้าย) หรือคงไว้นอกขอบเขต?
 
 **เปิดอยู่ เป็นการตัดสินของ advisor** (การตัดสินเชิงวิจัย; ไม่ใช่คำถามถึงผู้พัฒนา): class ของคำตอบที่ค่ามาจาก passage ที่ดึงมา
 (เสนอ: guided by software ป้ายย่อย "retrieved"); กติกาหาตำแหน่งของ SE1 (a); grammar engine (SY3) และการเปลี่ยน patch
