@@ -17,6 +17,9 @@ Steps, in order (the preflight's own steps are scripts/pc/preflight.py's functio
                   (the flag was on and the run passed, but these stored answers did not trigger its act), with what was counted.
  c8               preflight.step_queued_in_flight: 8 stored answers in flight; fails when a line queued for a request's first sample
                   was not applied or the service took over 50 ms on a seq 0 message.
+ t1 tools         preflight.step_tools: TL1's tool dispatcher with the record-only channel stack (smoke_l4.PILOT_RECORD_ONLY) on a
+                  synthetic answer with two lookups in the thinking and one calc in the reply; fails as check_run does and on a wrong
+                  tool_calls record. Without transformers or the tokenizer: skipped (not passed), listed in the stamp's `skipped`.
  determinism      the stack run a second time on the same stored answers: records.json and report.json must be identical apart from
                   the timing fields (TIMING_KEYS: wall-clock seconds, and the server slot a request happened to take).
 
@@ -326,6 +329,7 @@ def main(argv=None, run_fn=None):
             skipped.append('b1 shim harness')
         c8 = PF.step_queued_in_flight(args.tok, out / 'c8-in-flight')   # 8 answers in flight: queued plans applied, seq 0 in time
         record('c8 queued plans, 8 in flight', *c8[:2])
+        record('t1 tools', *PF.step_tools(args.tok, out / 't1-tools', tir4b=args.tir4b or None))   # TL1's dispatcher, record-only stack
 
     sets = SMOKE.gate_flag_sets()
     base_flags = sets[0][1]
