@@ -325,6 +325,10 @@ class ChannelService:
                 out['dag_bias'] = float(plan.dag_bias)
             if plan and plan.back:
                 out['back'] = int(plan.back)
+            if plan and plan.step_ban:   # --syntax-soft (SY5): the ids banned at this one step
+                out['step_ban'] = [int(t) for t in plan.step_ban]
+            if plan and plan.ask_next:   # --syntax-soft: ask again at the next sample (the block is read at every token)
+                out['ask_next'] = True
             send(out)
 
         def on_ask(s, slot, seq, n, ts):
@@ -465,14 +469,32 @@ class ChannelService:
             new = s['new'] if n is None else s['new'][:n]
             phase = 'answer' if rollout.phase != 'think' or self.think_close in new else 'think'
             before = rollout.out[:s['base']]
+        fast = getattr(planner, 'block_ask', None)
+        if fast is not None and phase == 'think' and getattr(rollout.arm, 'syntax_soft', False):
+            # --syntax-soft: inside a block the plan is the reader's, not the text's (no decode of the whole answer at every token)
+            plan = fast(new[-1] if new else None)
+            if plan is not None:
+                return self._syntax_plan(s, plan)
         # the text and the plan are made outside the service's lock: an answer's worker computing a plan held every other answer's
         # reader work (a seq 0, a token's place in its plan) behind it, up to 200 ms with 8 answers in flight (preflight c8, 2026-11-25).
         # Nothing else changes this answer's plan meanwhile: the shim sends no token of this request until the plan comes.
         text = self.tok.decode(before + new)
         plan = planner.on_trigger(text, phase)
+        if plan is not None and plan.kind == 'syntax step':
+            return self._syntax_plan(s, plan)
         if plan is not None:
             with self.lock:
                 self._begin(rollout, a, plan, before + new, s, seq)
+        return plan
+
+    def _syntax_plan(self, s, plan):
+        """--syntax-soft: a block step's plan has no event and no DAG; it needs the step's candidates (`dist`), so a shim that sends no
+        probabilities gets nothing (counted)."""
+        with self.lock:
+            if not s or not s.get('probs'):
+                self.counts['syntax no dist'] = self.counts.get('syntax no dist', 0) + 1
+                return None
+            self.counts['syntax asks'] = self.counts.get('syntax asks', 0) + 1
         return plan
 
     def _did(self, m):
@@ -490,6 +512,8 @@ class ChannelService:
             self._drop(a)   # a new plan replaces one not finished: the old one is counted dropped, not left open
         at = len(prefix)
         a.plan, a.at, a.node, a.prefix = plan, at, 0, list(prefix)
+        if plan.kind == 'call skeleton':   # what a resume needs to spell the call's close by its own token
+            a.skeleton_close = getattr(plan, 'close', None) or getattr(self, 'skeleton_close', (None, None))
         a.event = dict(kind='steered value', expr=plan.expr[:200], value=plan.value, what=plan.kind, at=at, done=False,
                        slot=s.get('slot'), seq=seq, soft=bool(plan.soft), mode=plan.mode)
         for k in ('dag_bias', 'back'):
@@ -516,9 +540,15 @@ class ChannelService:
         if plan is None:
             return None
         caps = s.get('caps', set()) if s is not None else set()
-        need = [c for c, on in (('bias', plan.bias), ('dag_bias', plan.dag_bias), ('back', plan.back)) if on and c not in caps]
+        need = [c for c, on in (('bias', plan.bias), ('dag_bias', plan.dag_bias), ('back', plan.back),
+                                ('block', plan.step_ban or plan.ask_next)) if on and c not in caps]
         if not need:
             return plan
+        if plan.kind == 'syntax step':   # no event of its own: counted, nothing sent
+            with self.lock:
+                self.counts['refused'] += 1
+                self.counts['syntax refused (no block cap)'] = self.counts.get('syntax refused (no block cap)', 0) + 1
+            return None
         with self.lock:
             _, _, a = self._lookup(s)
             if a is not None and a.plan is plan and a.event is not None:
@@ -537,6 +567,9 @@ class ChannelService:
             rollout, planner, a = self._lookup(s)
             if rollout is None or plan is None:
                 return plan
+        if plan.kind == 'syntax step':   # --syntax-soft: the reader decides the step's bans (Planner.on_dist -> SoftReader.decide)
+            return planner.on_dist(plan, [(int(t), float(p)) for t, p in top])
+        with self.lock:
             top = [(int(t), float(p)) for t, p in top]
             ours = a.plan is plan and a.event is not None
             if ours and plan.dag is not None and 'dist_rank' not in a.event:   # the value's first step; a resume keeps the first
@@ -593,6 +626,8 @@ class ChannelService:
             self._drop(a)   # the driver cut or closed the text since: the value's place is gone, never steer it elsewhere
             return None
         written = self.tok.decode(rollout.out[a.at:])
+        if a.plan.kind == 'call skeleton':   # TL6: the rest of every choice, the call's close spelled by its own token (call_skeleton)
+            return self._resume_skeleton(rollout, a, written, s)
         if a.plan.alts:   # several spellings (--repetend, a tracker value): the rest of each one the text so far begins
             return self._resume_alts(rollout, a, written)
         full = a.plan.text
@@ -617,6 +652,24 @@ class ChannelService:
             self.by_seq[(s.get('slot'), 0)] = a.event
         return a.plan
 
+    def _resume_skeleton(self, rollout, a, written, s=None):
+        from tools.igc.call_skeleton import build_plan
+        texts = a.plan.alts or (a.plan.text,)
+        if any(written.startswith(x) for x in texts):
+            self._finish(a)
+            return None
+        rests = [x[len(written):] for x in texts if x.startswith(written)]
+        spec = getattr(a, 'skeleton_close', (None, None))
+        plan = build_plan(rests, self.pieces, *spec) if rests else None
+        if plan is None:
+            self._drop(a)
+            return None
+        a.node, a.plan = 0, plan
+        a.at, a.prefix = len(rollout.out), list(rollout.out)
+        if s is not None and a.event is not None:
+            self.by_seq[(s.get('slot'), 0)] = a.event
+        return a.plan
+
     def _resume_alts(self, rollout, a, written):
         if any(written.startswith(x) for x in a.plan.alts):
             self._finish(a)
@@ -638,6 +691,8 @@ class ChannelService:
             if a is None or a.plan is None:
                 return
             nxt = a.plan.dag.step(a.node, token)
+            if nxt is not None and a.event is not None and a.plan.kind == 'call skeleton':   # TL6: the call's tokens software forced
+                a.event['steps'] = a.event.get('steps', 0) + 1
             if nxt is None and (a.node in a.plan.soft or a.plan.dag_bias):   # a boost (dag_bias) never binds: the model's own path
                 self._decline(a)   # a soft plan: the model wrote a word, not a number; nothing was steered
             elif nxt is None:

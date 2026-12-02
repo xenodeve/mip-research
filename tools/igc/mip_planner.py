@@ -29,8 +29,11 @@ from fractions import Fraction
 
 from tools.igc.token_trie import ValueDag
 
-Plan = namedtuple('Plan', 'text dag kind after_ban expr value soft bias dag_bias back alts free mode',
-                  defaults=((), (), 0.0, 0, (), False, 'force'))
+Plan = namedtuple('Plan', 'text dag kind after_ban expr value soft bias dag_bias back alts free mode step_ban ask_next',
+                  defaults=((), (), 0.0, 0, (), False, 'force', (), False))
+# step_ban, ask_next (--syntax-soft, SY5, 2026-12-02; a protocol addition the shim declares with the cap `block`): step_ban, the ids banned
+# at this plan's one step (dag None); ask_next, the shim asks again at the next sample, so a block is read at every token. Sent only
+# when set: the wire of every other plan is unchanged.
 # mode (the developer, 2026-11-15): "force" (the shim raises the model's candidates that spell the value, else inserts and forces it)
 # or "raise" (only among the model's own candidates, else nothing). Passed by keyword.
 # alts: every spelling the DAG writes (build_many), `text` among them; empty: `text` alone. free: --steer-needed left the plan's first
@@ -116,6 +119,14 @@ class Planner:
         # widening to the final answer; software writing the final answer is --system-route's, not a steered value)
         if phase != 'think' or '</think>' in text:
             return None
+        if getattr(r.arm, 'call_skeleton', False):   # TL6 = SY2: the fixed parts of a call opened in the thinking
+            plan = self._skeleton(text)
+            if plan is not None:
+                return plan
+        if getattr(r.arm, 'syntax_soft', False):   # SY5: a block open in the thinking is read at every token
+            plan = self.block_ask()
+            if plan is not None:
+                return plan
         from tools.igc.tir4b import _in_box
         if _in_box(text):   # a box is the model's: no put inside it
             return None
@@ -232,6 +243,66 @@ class Planner:
             return None
         return self._plan(''.join(lines), ' + '.join(kinds), set(), ' | '.join(exprs), ' | '.join(values))
 
+    # ---- --call-skeleton (TL6 = SY2) and --syntax-soft (SY5), 2026-12-02 ---------------------------------------------------------
+    def skeleton_spec(self):
+        """The CallSpec of this answer's row (its tools' schemas, the template's call grammar), or None."""
+        if not hasattr(self, '_spec'):
+            from tools.igc.syntax_guard import call_spec
+            self._spec = call_spec(self.rollout.tok, (self.rollout.row or {}).get('tools'))
+        return self._spec
+
+    def _skeleton(self, text):
+        spec = self.skeleton_spec()
+        if spec is None:
+            return None
+        g = spec.g
+        at = text.rfind(g.open_mark)
+        if at < 0 or text.rfind(g.close_mark) > at:
+            return None
+        from tools.igc import call_skeleton
+        counts = self.rollout.skeleton_counts
+        got = call_skeleton.due(text[at + len(g.open_mark):], spec)
+        if got is None:
+            key = ('off-template', at)
+            if key not in self._seen():
+                self._seen().add(key)
+                counts['off-template'] = counts.get('off-template', 0) + 1
+            return None
+        if not got:
+            return None
+        plan = call_skeleton.build_plan(got, self.pieces, spec.close_id, g.close_mark)
+        if plan is None:
+            counts['unspellable'] = counts.get('unspellable', 0) + 1
+            return None
+        counts['plans'] = counts.get('plans', 0) + 1
+        return plan
+
+    def _seen(self):
+        if not hasattr(self, '_seen_set'):
+            self._seen_set = set()
+        return self._seen_set
+
+    def block_ask(self, last=None):
+        """--syntax-soft: a plan that reads the open block at the next step (dag None, ask_next), or None. `last`: the token the ask
+        follows; a call-skeleton trigger inside a call goes the slow way (the skeleton comes first there)."""
+        r = self.rollout
+        reader = getattr(r, 'syntax_live', None)
+        if reader is None or not getattr(r.arm, 'syntax_soft', False):
+            return None
+        b = reader.reader.soft_block()
+        if b is None or not reader.acts_on(b):
+            return None
+        if last is not None and getattr(r.arm, 'call_skeleton', False) and b.kind == 'call' and last in reader.skeleton_triggers:
+            return None
+        return Plan('', None, 'syntax step', [], b.kind, '', ask_next=True)
+
+    def _soft_dist(self, plan, top):
+        """SY5 at the step: ban the model's candidates that break the block, if any of them fits; none fits: declined, the chain ends."""
+        reader = getattr(self.rollout, 'syntax_live', None)
+        if reader is None:
+            return None
+        return reader.decide(plan, top)
+
     @property
     def steer_needed(self):
         return bool(getattr(self.rollout.arm, 'steer_needed', False))
@@ -246,6 +317,8 @@ class Planner:
         T = 0.6 leaving step 0 free risks sampling a wrong digit whenever p < 1). Setting `free=True` tells the service to record
         `needed: False` on the event while keeping `soft` untouched. Only value plans: a line software writes (the question line, a quote,
         a fact) is no value the model was about to write; a boost (dag_bias) never binds anyway."""
+        if plan is not None and plan.kind == 'syntax step':
+            return self._soft_dist(plan, top)
         if not self.steer_needed or plan is None or plan.dag is None or not top or plan.dag_bias:
             return plan
         if not any(k in plan.kind for k in VALUE_KINDS):

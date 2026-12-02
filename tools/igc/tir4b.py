@@ -275,6 +275,13 @@ class Ids:
         self.digits = frozenset(i for i in range(len(tokenizer)) if tokenizer.decode([i]) in tuple('0123456789'))   # --shape-cap
         self.point = {i for i in range(len(tokenizer)) if tokenizer.decode([i]) == '.'}   # `0` then `.75` read `0.75`: digits held after it
         self.tool_close = tokenizer.convert_tokens_to_ids('</tool_call>')
+        try:   # TL6: the call's open mark as one token, read from the template's call grammar (None: no call form, or not one token)
+            from tools.igc import tool_dispatch
+            from tools.igc.syntax_guard import single_id
+            g = tool_dispatch.grammar_for(tokenizer)
+            self.tool_open = single_id(tokenizer, g.open_mark) if g is not None else None
+        except Exception:   # noqa: BLE001 - a stand-in tokenizer with no template
+            self.tool_open = None
         held = len(self.recheck | self.digit_start | self.slash_start | self.approx_hold)   # the most bias() ever asks for at once
         if held > BIAS_MAX:
             raise RuntimeError(f'tokenizer: bias() could hold {held} tokens, vLLM refuses more than {BIAS_MAX}')
@@ -1236,6 +1243,9 @@ class Rollout:
         # MIP-Tools TL1: a row that brings tools the dispatcher knows (tool_dispatch.KNOWN; run_rows refuses the rest) has its calls
         # answered by name at the call's close, in the thinking and in the reply; None for every other row (its path is as before)
         self.tools, self.tool_log, self.dispatched = None, [], 0
+        # --call-skeleton (TL6 = SY2) and --syntax-soft (SY5), 2026-12-02: the planner's and the live reader's counts, kept here so a
+        # stream rebuild does not lose them; syntax_live is the answer's SoftReader (set by stream_service)
+        self.skeleton_counts, self.syntax_soft_counts, self.syntax_soft_log, self.syntax_live = {}, {}, [], None
         from tools.igc import tool_dispatch
         if tool_dispatch.dispatched(row):
             g = tool_dispatch.grammar_for(tokenizer)
@@ -2765,12 +2775,27 @@ class Rollout:
         self.tool_reply(got['reply'])
         entry = dict(tool=got['tool'], place=place, kind=got['kind'], arguments=got['arguments'])
         entry['result' if got['kind'] == 'ok' else 'error'] = got['reply']
+        if getattr(self.arm, 'call_skeleton', False):   # TL6: the call's tokens software forced and the tokens the model decoded
+            entry['skeleton'] = self.call_tokens()
         self.tool_log.append(entry)
         # the reply's value under `result`, not `value`: answer_class does not yet class an answer by a dispatched tool's result
         self.events[-1].update(tool=got['tool'], place=place, call_kind=got['kind'], result=got['reply'][:400])
         if got.get('source'):   # a `search` reply's atom (SE3 arm (b)): its provenance in the record, never in the text
             self.events[-1]['source'] = got['source']
             entry['source'] = got['source']
+
+    def call_tokens(self):
+        """TL6, for the call that just closed: its tokens (from the open mark's token to the close), those software forced (the steps
+        of the `call skeleton` plans placed inside it), and the rest, the model's."""
+        open_id = getattr(self.ids, 'tool_open', None)
+        start = next((k for k in range(len(self.out) - 1, -1, -1) if self.out[k] == open_id), None)
+        if start is None:
+            return dict(tokens=None, forced=None, model=None)
+        evs = [e for e in self.events if e.get('kind') == 'steered value' and e.get('what') == 'call skeleton'
+               and start <= (e.get('at') or 0) < len(self.out)]
+        forced = sum(e.get('steps', 0) for e in evs)
+        n = len(self.out) - start
+        return dict(tokens=n, forced=forced, model=n - forced, plans=len(evs))
 
     def tool_calls_record(self):
         """TL1's record of an answer with a row's tools: calls, by tool, by place (think / reply), malformed (F3; `unparsed` among
@@ -2891,6 +2916,13 @@ class Rollout:
                 rec['tool_open'] = self.tool_open_record()
             if self.arm.tool_trust:
                 rec['tool_trust'] = self.tool_trust_record(right=rec['right'])
+        if getattr(self.arm, 'call_skeleton', False):   # TL6: the planner's counts (plans, off-template, unspellable)
+            rec['call_skeleton'] = dict(self.skeleton_counts)
+        if getattr(self.arm, 'syntax_count', False):   # SY4 v0: every block of the answer, its first token out of its language
+            from tools.igc.syntax_guard import answer_record
+            rec['syntax'] = answer_record(self.tok, list(self.out), self.ids.think_close, (self.row or {}).get('tools'))
+        if getattr(self.arm, 'syntax_soft', False):   # SY5: every banned step, its candidates and the independent re-check
+            rec['syntax_soft'] = dict(counts=dict(self.syntax_soft_counts), log=list(self.syntax_soft_log))
         return rec
 
     def tool_open_record(self):
@@ -3216,6 +3248,14 @@ def stream_flags(args):
         raise SystemExit('--repetend adds spellings to the `=` reader\'s channel plan: it needs --channel and --inline-calc')
     if getattr(args, 'steer_needed', False) and not args.channel:
         raise SystemExit('--steer-needed reads the distribution the shim sends with an ask: it needs --channel')
+    if getattr(args, 'call_skeleton', False) and not args.channel:
+        raise SystemExit('--call-skeleton forces a call\'s fixed parts through the token channel: it needs --channel')
+    if getattr(args, 'call_skeleton', False) and getattr(args, 'no_think', False):
+        raise SystemExit('--call-skeleton acts on a call in the thinking (ruling 4): not with --no-think')
+    if getattr(args, 'syntax_soft', False) and not getattr(args, 'stream_detect', False):
+        raise SystemExit('--syntax-soft reads every token of a block in the MIP service: it needs --channel --stream-detect')
+    if getattr(args, 'syntax_soft', False) and getattr(args, 'no_think', False):
+        raise SystemExit('--syntax-soft acts only inside the thinking: not with --no-think')
     if getattr(args, 'closing_line', False) and not (args.channel and args.loop_close):
         raise SystemExit('--closing-line steers a line before the loop close through the token channel: it needs --channel and --loop-close')
     for flag in ('verified_candidate_close', 'wrong_path', 'sandbox_open', 'system_route'):
@@ -3307,6 +3347,16 @@ def stream_service(args, service, ids, tok):
             from tools.igc.token_trie import ValueDag
             ds.append(search_steer.for_rollout(r, retriever, feature=getattr(args, 'search_feature', None) or search_steer.DEFAULT_FEATURE,
                                                spell=lambda t: ValueDag.build(t, service.pieces) is not None))
+        if getattr(args, 'syntax_soft', False):   # SY5: the live block reader; the planner asks it at each step of a block
+            from tools.igc import syntax_guard
+            from tools.igc.token_trie import vocab_pieces
+            pieces = vocab_pieces(tok)
+            spec = syntax_guard.call_spec(tok, (r.row or {}).get('tools')) or syntax_guard.any_call_spec(tok)
+            r.syntax_live = syntax_guard.SoftReader(r, pieces, tok.decode, ids.think_close, spec=spec,
+                                                    grammars=syntax_guard.grammars_for(tok),
+                                                    skeleton_triggers=skeleton_triggers(pieces, spec) if spec else (),
+                                                    run_python=bool(r.arm.execute))
+            ds.append(r.syntax_live)
         if to and r.tools is not None:   # --tool-open (TL4): rows with tools only; off without one opening token, counted
             if r.tool_open_id is None:
                 r.count('tool open', "off: the call's opening is not one token in this tokenizer")
@@ -3335,6 +3385,17 @@ def stream_service(args, service, ids, tok):
             r.stream_hook = service.take_action
         return Stream(ids.lines, ids.think_close, ds, decode=tok.decode)
     service.enable_streams(make, act=args.stream_act, acting=acting)
+
+
+def skeleton_triggers(pieces, spec):
+    """TL6's triggers, read from the template's call grammar: the open mark's token, and every token whose text ends (past spaces and
+    line ends) in the last character of the name's close or the value's close (`>` on the 4B), where the model ends a slot it wrote."""
+    g = spec.g
+    ends = {m.strip()[-1] for m in (g.name_close, g.value_close) if m.strip()}
+    out = {i for i, p in enumerate(pieces) if p.rstrip() and p.rstrip()[-1] in ends}
+    if spec.open_id is not None:
+        out.add(spec.open_id)
+    return out
 
 
 def stop_words(stops, ids, tok):
@@ -3604,8 +3665,21 @@ def open_channel(args, tok, ids, key=None):
         triggers |= tracker_triggers(pieces)   # an operator inside a step: the tracker's next number (Planner._tracker_value)
     if getattr(args, 'steer_close', False):   # every line end: the close is offered there
         triggers |= {i for i, p in enumerate(pieces) if p.endswith('\n')}
+    skel_spec = None
+    if getattr(args, 'call_skeleton', False) or getattr(args, 'syntax_soft', False):
+        from tools.igc import syntax_guard
+        skel_spec = syntax_guard.any_call_spec(tok)
+    if getattr(args, 'call_skeleton', False) and skel_spec is not None:   # TL6: the call's open and each slot's close
+        triggers |= skeleton_triggers(pieces, skel_spec)
+    if getattr(args, 'syntax_soft', False):   # SY5: a block's chain starts at its opening (a call) or at a line end in it
+        triggers |= {i for i, p in enumerate(pieces) if '\n' in p}
+        if skel_spec is not None and skel_spec.open_id is not None:
+            triggers.add(skel_spec.open_id)
+        syntax_guard.grammars_for(tok)   # the llguidance tokenizer, built before the first request (~1.4 s on the 4B)
     service = ChannelService(triggers, ids.think_close, pieces, tok, port=args.channel_port, number_start=number_start(pieces),
                              cand=(SAMPLING['top_k'], SAMPLING['top_p']))
+    if skel_spec is not None:   # a resumed skeleton plan spells the call's close by its own token (mip_channel._resume_skeleton)
+        service.skeleton_close = (skel_spec.close_id, skel_spec.g.close_mark)
     service.start()
     # warm what the first plan needs before the first request: the readers' imports and, with MIP_EXPR_DEVICE=cuda, the DLL's open
     # (the shim waits MIP_CHANNEL_MS for a plan; the cold first ask missed the fixed-question line in the smoke, 2026-11-12)
@@ -3684,6 +3758,10 @@ def run(args):
             oracle.close()
         print('code box:', code_check.summary(arm.code_box), flush=True)
     arm.write_convention = getattr(args, 'write_convention', None)   # --write-convention (see WRITE_CONVENTION_THINK)
+    # TL6 = SY2, SY4, SY5 (2026-12-02): read by the planner, the record and the stream service
+    arm.call_skeleton = getattr(args, 'call_skeleton', False)
+    arm.syntax_count = getattr(args, 'syntax_count', False)
+    arm.syntax_soft = getattr(args, 'syntax_soft', False)
     if arm.write_convention == 'think' and rows and not thinking_opens(tok, [{'role': 'user', 'content': prompt_text(rows[0])}]):
         raise SystemExit('--write-convention think: the chat template leaves no thinking open to start')
     flag_checks(args)
@@ -4078,6 +4156,17 @@ def main(argv=None):
                    "and steer the top atom's sentence into the thinking as a line of the model's own (an atom that breaks the rule "
                    "of voice is declined). Never a close or a write; once an answer. It reads the engine's tokprob signal: without tokprob "
                    "the flag does nothing (no mark, no step back, no steer). The prompt is control's: no tool line is added")
+    r.add_argument('--call-skeleton', action='store_true', help='with --channel (MIP-Tools TL6 = MIP-Syntax SY2, 2026-12-02; '
+                   'tools/igc/call_skeleton.py): when a call opens in the thinking, software forces its fixed parts from the template\'s '
+                   'call grammar and the row\'s schemas (the open, the name when one tool, each required key\'s wrapper in order, a value '
+                   'the schema fixes, the end); the model writes the values; recorded per call: tokens forced, tokens the model decoded')
+    r.add_argument('--syntax-count', action='store_true', help='SY4 v0, count only (tools/igc/syntax_guard.py): every block of an '
+                   'answer (a tool call, a ```json or ```python fence) read in its language; the record names the first token where '
+                   'each left it (llguidance on the token ids for calls and JSON, the stdlib for Python); acts on nothing')
+    r.add_argument('--syntax-soft', action='store_true', help='with --channel --stream-detect (SY5 v1, 2026-12-02): at each step '
+                   'of a block in the thinking (a tool call; a python fence when --execute), the model\'s own candidates that break its '
+                   'language are banned for that step (matcher and independent re-check agreeing); none fits: nothing forced, the block '
+                   'plan ends (declined). Needs a shim with the cap `block` and probabilities (the fake\'s --block; not in the C++ patch yet)')
     r.add_argument('--tool-open', default=None, choices=('bias', 'force'), help='with --channel --stream-detect (MIP-Tools TL4, F1; '
                    'tools/igc/tool_steer.py): on a row with tools, where the thinking is about to state a value (a number after `=` or '
                    '`is`) for a quantity a listed tool returns (lookup: one register name the question writes and one field; calc: an '

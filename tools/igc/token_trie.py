@@ -83,8 +83,9 @@ class ValueDag:
     @classmethod
     def union(cls, texts, pieces):
         """One DAG for several texts (any spelling of one value): the subset construction over their DAGs, so a token shared by two
-        spellings leads to one node that goes on in both. None when no text has a tokenization."""
-        dags = [d for d in (cls.build(t, pieces) for t in texts) if d is not None]
+        spellings leads to one node that goes on in both. None when no text has a tokenization. A ValueDag among `texts` is taken
+        as it is (call_skeleton.close_dag: a call's close spelled by its own token alone)."""
+        dags = [d for d in (t if isinstance(t, ValueDag) else cls.build(t, pieces) for t in texts) if d is not None]
         if not dags:
             return None
         start = frozenset((i, 0) for i in range(len(dags)))
