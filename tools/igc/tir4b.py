@@ -293,7 +293,11 @@ class Arm:
                  verified_close=False, closed_equation=False, algorithm_track=False, repetend=False, steer_needed=False, closing_line=False,
                  two_evaluators=None, verified_candidate_close=False, wrong_path=None, sandbox_open=None, sandbox_available=None,
                  system_route=False, question_work=False, question_close=False, steer_close=False, search_bound=False,
-                 search_steer=None):
+                 search_steer=None, tool_open=None, tool_trust=False):
+        # MIP-Tools TL4 / TL5 (2026-12-02; tools/igc/tool_steer.py): --tool-open None, 'bias' or 'force' (the call's opening token at the
+        # line start where the thinking is about to state a value a listed tool returns); --tool-trust (a tool's exact result steered
+        # where the thinking restates its quantity). Rows without tools: neither does anything
+        self.tool_open, self.tool_trust = tool_open, tool_trust
         # --search-steer (modules plan ruling 12, 2026-12-02): None or the retriever ('dk1', 'oracle', 'none'); the act is the stream
         # detector tools/igc/search_steer.SearchSteer (SE1's mark, the step back, the fact steered); recorded here for the reports
         self.search_steer = search_steer
@@ -1229,6 +1233,11 @@ class Rollout:
             g = tool_dispatch.grammar_for(tokenizer)
             if g is not None and tool_dispatch.check_tools(row['tools'], row) is None:
                 self.tools = tool_dispatch.Dispatcher(row['tools'], dict(register=row.get('register')), g)
+        # TL4: the id of the call's opening mark when the tokenizer writes it as one token (tool_steer.open_token), else None
+        self.tool_open_id = None
+        if self.tools is not None:
+            from tools.igc.tool_steer import open_token
+            self.tool_open_id = open_token(tokenizer, self.tools.g)
         self.finish = None
         self.kernel = None
         self.started = time.monotonic()
@@ -2337,6 +2346,12 @@ class Rollout:
             self.events.append(ev)
             if act.steer is None:   # the step back alone (SE3's arm (c)): the model writes on from the line start with another draw
                 self.reseed += 7919
+        if act.by == 'tool_open':
+            # --tool-open (TL4): the line that was about to state a tool's quantity is cut; the call's opening (forced, or biased for
+            # one step) is queued for the channel. No value: the run of the call is TL1's. mark_applied says whether it was applied
+            si = act.info or {}
+            self.events.append(dict(kind='tool open', at=cut, model_tokens=self.model_tokens(), cut_tokens=dropped,
+                                    **{k: si[k] for k in ('tool_open', 'tool', 'quantity', 'line', 'bias') if k in si}))
         if act.kind == 'loop':
             self.on_loop()
         elif act.kind == 'close' and self.phase == 'think':
@@ -2694,6 +2709,7 @@ class Rollout:
     def tool_calls_record(self):
         """TL1's record of an answer with a row's tools: calls, by tool, by place (think / reply), malformed (F3; `unparsed` among
         them), tool errors, opens never closed, and each call's arguments with its result or error."""
+        from tools.igc.tool_steer import restatements   # F2 read in any arm: a returned quantity restated, its number the result or not
         by_tool = {}
         for e in self.tool_log:
             if e['tool'] is not None:
@@ -2704,7 +2720,8 @@ class Rollout:
                     malformed=sum(e['kind'] == 'malformed' for e in self.tool_log),
                     unparsed=sum(e['kind'] == 'malformed' and e['tool'] is None for e in self.tool_log),
                     tool_errors=sum(e['kind'] == 'tool error' for e in self.tool_log),
-                    unclosed=max(0, text.count(g.open_mark) - text.count(g.close_mark)), log=self.tool_log)
+                    unclosed=max(0, text.count(g.open_mark) - text.count(g.close_mark)), log=self.tool_log,
+                    restated=restatements(text, self.tools, (self.row or {}).get('question'), self.tool_log))
 
     def tool_reply(self, body):
         """The tool's answer in the template's own shape: a user turn of <tool_response>, then a new thinking; or, for a call the model wrote
@@ -2804,7 +2821,60 @@ class Rollout:
         rec.update(diagnostics(self.row, text if self.thinking else CLOSE + text))
         if self.tools is not None:
             rec['tool_calls'] = self.tool_calls_record()
+            if self.arm.tool_open:
+                rec['tool_open'] = self.tool_open_record()
+            if self.arm.tool_trust:
+                rec['tool_trust'] = self.tool_trust_record(right=rec['right'])
         return rec
+
+    def tool_open_record(self):
+        """--tool-open (TL4): every offer (an event `tool open`), applied (mark_applied), the opening taken (the token at the cut is the
+        opening), the call that followed it (ok, malformed, tool error, or none), and F5: an opened call on a row whose `needs_tool` is
+        false (None when the row does not say). The label is read here only, never by the detector."""
+        from collections import Counter
+        acts = [(k, e) for k, e in enumerate(self.events) if e.get('kind') == 'tool open']
+        need = self.row.get('needs_tool')
+        out = dict(mode=self.arm.tool_open, offered=len(acts), applied=0, taken=0, calls=Counter(), f5=None if need is None else 0,
+                   needs_tool=need)
+        for k, e in acts:
+            taken = self.tool_open_id is not None and e['at'] < len(self.out) and self.out[e['at']] == self.tool_open_id
+            e['taken'] = taken
+            out['applied'] += e.get('applied') is True
+            if not taken:
+                continue
+            out['taken'] += 1
+            call = next((x for x in self.events[k + 1:] if 'call_kind' in x), None)   # dispatch_call's (on the reply's event)
+            e['call'] = call.get('call_kind') if call is not None else 'none'
+            out['calls'][e['call']] += 1
+            if need is False:
+                out['f5'] += 1
+        out['calls'] = dict(out['calls'])
+        return out
+
+    def tool_trust_record(self, right=None):
+        """--tool-trust (TL5): every value steered at a restated quantity, its first step raised or inserted and forced (the shim's
+        `did`), and each value checked again from the call's logged arguments (tool_steer.recheck), with the answer's end (right or
+        wrong) beside it. A wrong value is the finding that stops the mechanism."""
+        from collections import Counter
+        from tools.igc.tool_steer import RESULT_KIND, recheck
+        c = Counter()
+        values = []
+        for e in self.events:
+            if e.get('kind') != 'steered value' or e.get('what') != RESULT_KIND:
+                continue
+            c['planned'] += 1
+            state = ('done' if e.get('done') else 'declined: a word at the soft plan' if e.get('declined') else
+                     'dropped' if e.get('dropped') else 'refused' if e.get('refused') else 'withheld' if e.get('withheld') else 'not finished')
+            c[state] += 1
+            kinds = e.get('kinds') or []
+            if e.get('done') and kinds:
+                c['raised' if kinds[0] == 'raise' else 'inserted and forced' if kinds[0] == 'force' else 'first step ' + str(kinds[0])] += 1
+            again = recheck(e.get('expr') or '', self.tool_log, self.row.get('register'))
+            e['recheck'] = 'right' if again is not None and again == e.get('value') else 'wrong' if again is not None else 'not read again'
+            if e.get('done'):
+                c[f"values {e['recheck']} (answer {'right' if right else 'wrong'})"] += 1
+            values.append(dict(quantity=e.get('expr'), value=e.get('value'), state=state, recheck=e['recheck']))
+        return dict(counts=dict(c), values=values)
 
 
 def kv_tokens(llm):
@@ -2961,13 +3031,24 @@ def mark_applied(events):
             what, expr = 'tracker fact', str(e['info'].get('n'))
         elif e.get('kind') == 'retrieved':
             what, expr = 'retrieved', None   # --search-steer's fact line (ruling 12)
+        elif e.get('kind') == 'tool open':   # --tool-open (TL4): the opening forced, or a bias alone (no DAG: never `done`)
+            what, expr = ('tool bias' if e.get('tool_open') == 'bias' else 'tool open'), e.get('quantity')
+            if what == 'tool bias':
+                steer = next((x for x in events[i + 1:] if x.get('kind') == 'steered value' and x.get('what') == what
+                              and x.get('expr') == expr), None)
+                ok = steer is not None and not (steer.get('refused') or steer.get('withheld') or steer.get('dropped'))
+                e['applied'] = ok
+                if not ok:
+                    e['not_applied'] = ('no plan: the service made none' if steer is None else
+                                        'refused' if steer.get('refused') else 'withheld' if steer.get('withheld') else 'dropped')
+                continue
         else:
             continue
         steer = next((x for x in events[i + 1:] if x.get('kind') == 'steered value' and x.get('what') == what
                       and (expr is None or x.get('expr') == expr)), None)
         if steer is not None and steer.get('done') and steer.get('applied') is not False:
             e['applied'] = True
-            if e.get('kind') == 'retrieved':   # the shim's `did` of the first step: raised (a candidate of the model's) or forced
+            if e.get('kind') in ('retrieved', 'tool open'):   # the shim's `did` of the first step: raised (a candidate) or forced
                 kinds = steer.get('kinds') or []
                 e['kinds'] = kinds
                 e['steer'] = {'raise': 'raised', 'force': 'inserted and forced'}.get(kinds[0]) if kinds else None
@@ -3079,6 +3160,13 @@ def stream_flags(args):
             raise SystemExit('--search-steer oracle reads its fact lines from --search-oracle FILE')
         if args.search_steer == 'dk1' and not getattr(args, 'search_store', None):
             raise SystemExit("--search-steer dk1 retrieves from DK1's store: it needs --search-store DIR")
+    for flag in ('tool_open', 'tool_trust'):
+        if getattr(args, flag, None) and getattr(args, 'no_think', False):
+            raise SystemExit(f'--{flag.replace("_", "-")} acts in the thinking: not with --no-think')
+    if getattr(args, 'tool_open', None) and not getattr(args, 'stream_detect', False):
+        raise SystemExit('--tool-open is a reader on the token stream: it needs --channel --stream-detect')
+    if getattr(args, 'tool_trust', False) and not args.channel:
+        raise SystemExit('--tool-trust steers a value through the token channel: it needs --channel')
     if getattr(args, 'sandbox_open', None) and not getattr(args, 'execute', False):
         raise SystemExit('--sandbox-open opens a block the model writes and runs it: it needs --execute (a throwaway VM, or --box on this PC)')
 
@@ -3111,8 +3199,9 @@ def stream_service(args, service, ids, tok):
     vcc, wp, so = getattr(args, 'verified_candidate_close', False), getattr(args, 'wrong_path', None), getattr(args, 'sandbox_open', None)
     vcc = vcc or getattr(args, 'system_route', False)   # --system-route (b) reads the verified candidate
     ss = getattr(args, 'search_steer', None)
+    to = getattr(args, 'tool_open', None)
     acting = {n for n, on in (('closed_equation', closed), ('algorithm_track', track), ('candidate_check', vcc or wp),
-                              ('sandbox_open', so), ('search_steer', ss)) if on}
+                              ('sandbox_open', so), ('search_steer', ss), ('tool_open', to)) if on}
     retriever = None
     if ss:   # one retriever for every answer (DK1's store is opened once); the detector is given the question and the row id only
         from tools.igc import search_steer
@@ -3131,6 +3220,13 @@ def stream_service(args, service, ids, tok):
             from tools.igc.token_trie import ValueDag
             ds.append(search_steer.for_rollout(r, retriever, feature=getattr(args, 'search_feature', None) or search_steer.DEFAULT_FEATURE,
                                                spell=lambda t: ValueDag.build(t, service.pieces) is not None))
+        if to and r.tools is not None:   # --tool-open (TL4): rows with tools only; off without one opening token, counted
+            if r.tool_open_id is None:
+                r.count('tool open', "off: the call's opening is not one token in this tokenizer")
+            else:
+                from tools.igc import tool_steer
+                ds.append(tool_steer.ToolOpen(tool_steer.Quantities(r.tools, (r.row or {}).get('question')), r.tool_open_id,
+                                              ids.tool_close, lambda r=r: r.tool_log, mode=to))
         if getattr(args, 'sandbox_gate', False):   # G8: count only, never acts (tools/igc/sandbox_gate.py)
             from tools.igc.sandbox_gate import SandboxGate, fence_open_ids
             ds.append(SandboxGate((r.row or {}).get('question') or '', encode=tok.encode,
@@ -3434,7 +3530,8 @@ def run(args):
               wrong_path=getattr(args, 'wrong_path', None), sandbox_open=getattr(args, 'sandbox_open', None),
               sandbox_available=getattr(args, 'sandbox_available', None), system_route=getattr(args, 'system_route', False),
               question_work=args.question_work, question_close=args.question_close,
-              steer_close=args.steer_close, search_bound=args.search_bound, search_steer=getattr(args, 'search_steer', None))
+              steer_close=args.steer_close, search_bound=args.search_bound, search_steer=getattr(args, 'search_steer', None),
+              tool_open=getattr(args, 'tool_open', None), tool_trust=getattr(args, 'tool_trust', False))
     arm.write_convention = getattr(args, 'write_convention', None)   # --write-convention (see WRITE_CONVENTION_THINK)
     if arm.write_convention == 'think' and rows and not thinking_opens(tok, [{'role': 'user', 'content': prompt_text(rows[0])}]):
         raise SystemExit('--write-convention think: the chat template leaves no thinking open to start')
@@ -3594,7 +3691,7 @@ def run(args):
             from tools.igc.token_trie import vocab_pieces
             pieces = vocab_pieces(tok)
             from tools.igc.relation_put import number_start
-            triggers = ids.equals | ids.approx | (ids.relations if args.relation_put else set())
+            triggers = ids.equals | ids.approx | (ids.relations if args.relation_put or getattr(args, 'tool_trust', False) else set())
             if getattr(args, 'glued_equals', False):
                 triggers |= glued_equals(tok, ids.equals)   # `)=`, `}=`, `|=`: the `=` reader asked there too (registration only)
             if getattr(args, 'algorithm_track', False):
@@ -3860,6 +3957,16 @@ def main(argv=None):
                    "and steer the top atom's sentence into the thinking as a line of the model's own (an atom that breaks the rule "
                    "of voice is declined). Never a close or a write; once an answer. It reads the engine's tokprob signal: without tokprob "
                    "the flag does nothing (no mark, no step back, no steer). The prompt is control's: no tool line is added")
+    r.add_argument('--tool-open', default=None, choices=('bias', 'force'), help='with --channel --stream-detect (MIP-Tools TL4, F1; '
+                   'tools/igc/tool_steer.py): on a row with tools, where the thinking is about to state a value (a number after `=` or '
+                   '`is`) for a quantity a listed tool returns (lookup: one register name the question writes and one field; calc: an '
+                   'expression it takes) that no call returned yet, step back to the line start and open the call there with its '
+                   "opening token alone, read from the chat template: force (steered), or bias (+ln(p_top/p_open) for one step, from "
+                   "the engine's tokprob at that step; without tokprob the bias form is off). Once per quantity; no sentence")
+    r.add_argument('--tool-trust', action='store_true', help='with --channel (MIP-Tools TL5, F2, ruling 3): where the thinking restates a '
+                   "quantity a tool returned exactly (calc's value, lookup's integer field) before a number (`=` or `is`), the result is "
+                   'steered there as a value (raised when the model has it, else inserted and forced; soft: a word stays the '
+                   "model's). Each value checked again from the call's arguments in the record. Never a close or a write")
     r.add_argument('--search-store', default=None, help="--search-steer dk1: the folder of DK1's built store (tools/dk1/store.py)")
     r.add_argument('--search-oracle', default=None, help='--search-steer oracle: JSON lines {id, fact, source_url?, char_span?} '
                    "(SE3's fork test; kept outside the repository)")

@@ -44,10 +44,12 @@ NON_VALUE_KINDS = frozenset({'loop close', 'answer close', 'answer rewind', 'loo
                              # the model's own, the touch counted
                              'verified candidate close',
                              # --search-steer: the act's own records; the atom counts through its `steered value` (what='retrieved')
-                             'retrieved', 'search step back'})
+                             'retrieved', 'search step back',
+                             # --tool-open (TL4): the act's own record; its plan (`tool open` / `tool bias`) carries no value
+                             'tool open'})
 # Steered plans that carry no value software computed for the answer: C's lines and lowered tokens (a fact about a false value, the
 # false value itself), A's fence (the developer, 2026-11-26). A value the run printed counts through its `output` event.
-NON_VALUE_WHATS = ('wrong path', 'fence open', 'fence bias', 'retrieved')   # a retrieved atom is read by guided_sub, not as a value
+NON_VALUE_WHATS = ('wrong path', 'fence open', 'fence bias', 'retrieved', 'tool open', 'tool bias')   # TL4: the call's opening   # a retrieved atom is read by guided_sub, not as a value
 RETRIEVED = 'retrieved'
 
 

@@ -223,7 +223,10 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
             ('sandbox_open', '--sandbox-open', 'sandbox_open', ('fence open', 'fence bias', 'block output'),
              'the Sandbox gate reads that a block would pay (predicted hand tokens over the smallest block\'s cost)'),
             ('search_steer', '--search-steer', 'search_steer', ('retrieved',),
-             'the first name the thinking proposes (se1_locate), its first token past SE1\'s frozen threshold (tokprob)')):
+             'the first name the thinking proposes (se1_locate), its first token past SE1\'s frozen threshold (tokprob)'),
+            ('tool_open', '--tool-open', 'tool_open', ('tool open', 'tool bias'),
+             'on a row with tools, a number about to be stated in the thinking for a quantity a listed tool returns that no call '
+             'returned yet, no call open (TL4; the bias form needs tokprob)')):
         if not getattr(arm, key, None):
             rep[f'{flag[2:].replace("-", " ")} ({flag})'] = _row(_off(flags, key))
             continue
@@ -239,6 +242,20 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
             c['steered ' + k] = v
         rep[f'{flag[2:].replace("-", " ")} ({flag})'] = _row('on' + (f': {getattr(arm, key)}' if isinstance(getattr(arm, key), str) else ''),
                                                              c, cond)
+    if getattr(arm, 'tool_trust', False):
+        # TL5: a tool's exact result steered where the thinking restates its quantity; held / declined from the planner's counts,
+        # the plans from the events, each value checked again from the call's arguments (Rollout.tool_trust_record)
+        c = _detect(records, 'tool trust')
+        for k, v in _steered(records, ('tool result',)).items():
+            c['steered ' + k] = v
+        for r in records:
+            for k, v in ((r.get('tool_trust') or {}).get('counts') or {}).items():
+                if k.startswith('values ') or k in ('raised', 'inserted and forced'):
+                    c[k] += v
+        rep['tool trust (--tool-trust)'] = _row('on', c, 'a quantity a call returned exactly (calc, lookup\'s integer field), '
+                                                         'restated in the thinking before `=` or a value word')
+    else:
+        rep['tool trust (--tool-trust)'] = _row(_off(flags, 'tool_trust'))
     if 'sandbox_gate' in readers:   # G8: count only (tools/igc/sandbox_gate.py); its findings never reach the arbiter
         rep['sandbox gate (--sandbox-gate)'] = _row('on: count only, never acts', Counter(readers['sandbox_gate']),
                                                     'a fixed or finite question at the first token; a hand algorithm recognised; a '

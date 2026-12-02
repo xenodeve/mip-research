@@ -25,6 +25,7 @@ from collections import namedtuple
 from types import SimpleNamespace
 
 from tools.igc import candidate_check, letters, loop_class, question_quote, sandbox_gate, search_steer, stream_readers, tir4b
+from tools.igc import tool_steer  # noqa: F401 - scanned for fixed strings (SCANNED); it puts none
 from tools.igc.algorithm_track import Euclid
 from tools.igc.factor_fact import _format_fact
 
@@ -110,6 +111,10 @@ ENTRIES = (
     Entry('retrieved atom (sample)', search_steer.fact_line([search_steer.Atom('a', 'The mayor of Lumen Harbor is Tara Quill.')])[1]
           + '\n', 'thinking', ('--search-steer', '--channel', '--stream-detect'), GENERAL,
           'search_steer.fact_line (the top atom\'s sentence, no frame string)'),
+    # MIP-Tools (2026-12-02): no fixed string. TL5 steers a tool's exact result as a value (a number, as `inline value`); TL4 puts the
+    # call's opening token alone, the chat template's own mark (tool_dispatch.CallGrammar.open_mark), read from the model's data
+    Entry('tool result value', ' 117', 'thinking', ('--tool-trust', '--channel'), GENERAL,
+          'tool_steer.result_at (the result of a logged call, as a value)'),
     # ---- comparison arms ------------------------------------------------------------------------------------------------------------
     Entry('WRONG_PATH_SENTENCE', candidate_check.WRONG_PATH_SENTENCE, 'thinking', ('--wrong-path sentence',), COMPARISON,
           'candidate_check.WRONG_PATH_SENTENCE'),
@@ -167,12 +172,16 @@ NOT_STREAM_TEXT = {
                                       'never written',
     'search_steer.KIND': "the plan's and the event's kind name (`retrieved`), never written into the stream",
     'search_steer.DEFAULT_FEATURE': "the name of SE1's feature read by default (`out64`), never written into the stream",
+    'tool_steer.OPEN_KIND': "the plan's kind name (`tool open`), never written into the stream",
+    'tool_steer.BIAS_KIND': "the plan's kind name (`tool bias`), never written into the stream",
+    'tool_steer.RESULT_KIND': "the plan's kind name (`tool result`), never written into the stream",
 }
 
 # The modules whose module-level string constants the completeness test scans.
 SCANNED = ('tools/igc/tir4b.py', 'tools/igc/mip_planner.py', 'tools/igc/candidate_check.py', 'tools/igc/stream_readers.py',
            'tools/igc/sandbox_gate.py', 'tools/igc/question_quote.py', 'tools/igc/loop_class.py', 'tools/igc/letters.py',
-           'tools/igc/factor_fact.py', 'tools/igc/algorithm_track.py', 'tools/igc/search_steer.py')
+           'tools/igc/factor_fact.py', 'tools/igc/algorithm_track.py', 'tools/igc/search_steer.py',
+           'tools/igc/tool_steer.py')
 
 # Entries that break the rule as written today, with the proposal (empty since 2026-11-26: see the module's docstring).
 KNOWN_FAILING = {}

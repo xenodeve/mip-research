@@ -119,6 +119,12 @@ class Planner:
         from tools.igc.tir4b import _in_box
         if _in_box(text):   # a box is the model's: no put inside it
             return None
+        if getattr(r.arm, 'tool_trust', False) and getattr(r, 'tools', None) is not None:
+            # --tool-trust (TL5): a tool's exact result where the thinking restates its quantity; first, so a restated `calc` expression
+            # gets the tool's own result rather than the `=` reader's (the same value when both read it: the result is exact)
+            plan = self._tool_result(text)
+            if plan is not None:
+                return plan
         if r.arm.steer_close and self.fixed is not None and text.endswith('\n') \
                 and self.close_ids.get('think_close') is not None:
             from tools.igc.token_trie import ValueDag
@@ -258,11 +264,48 @@ class Planner:
             return self._ban_first(value, kind, expr)
         if kind == 'fence bias':
             return self._fence_bias(float(value), expr)
+        if kind == 'tool bias':
+            return self._tool_bias(float(value), expr)
+        if kind == 'tool open':
+            return self._tool_open(text, expr)
         # --closed-equation: a value steered where a wrong number was cut back is a value like any `=` put: no digit glued onto it
         ban = self._join_ban(value) if kind == 'closed equation' else set()
         if kind == 'factor fact' and not self._two_ok('factor fact', value, None, how='equation'):
             return None   # the closed equation and the tracker's fact are checked where they are found (stream_readers)
         return self._plan(text, kind, ban, expr, value)
+
+    # ---- MIP-Tools (2026-12-02; tools/igc/tool_steer.py) ----------------------------------------------------------------------------
+    def _tool_result(self, text):
+        """TL5: the result of a logged call whose quantity the last line restates before `=` or a value word, as a soft value plan."""
+        from tools.igc.tool_steer import RESULT_KIND, result_at
+        r = self.rollout
+        from collections import Counter
+        counts = Counter()
+        got = result_at(text, r.tools, (r.row or {}).get('question'), list(r.tool_log), counts=counts)
+        for k, v in counts.items():
+            for _ in range(v):
+                r.count('tool trust', k)
+        if got is None:
+            return None
+        key, value = got
+        plan = self._plan(f' {value}', RESULT_KIND, self._join_ban(value), key, value, soft=True)
+        if plan is None:
+            r.count('tool trust', 'declined: the channel cannot spell the value')
+        return plan
+
+    def _tool_open(self, text, expr):
+        """TL4 force: the call's opening token alone, as one token (a DAG of that id, so no spelling of the mark in other pieces)."""
+        t = getattr(self.rollout, 'tool_open_id', None)
+        if t is None or self.pieces[t] != text:
+            return None
+        return Plan(text, ValueDag([{t: 1}], 1), 'tool open', (), expr, text, ())
+
+    def _tool_bias(self, b, expr):
+        """TL4 bias: +b on the call's opening token for one step (b = ln(p_top / p_open) at that step: tool_steer.bias_size)."""
+        t = getattr(self.rollout, 'tool_open_id', None)
+        if t is None or not b > 0:
+            return None
+        return Plan('', None, 'tool bias', (), expr, f'{b:.6f}', (), [{t: b}])
 
     # ---- --wrong-path silent and --sandbox-open bias (the developer, 2026-11-26): a bias alone, one step ------------------------------
     def _ban_first(self, value, kind, expr):
