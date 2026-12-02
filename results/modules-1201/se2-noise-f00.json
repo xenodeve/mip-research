@@ -1,0 +1,38 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, arm control (PILOT_RECORD_ONLY, NOEXACT, signals tokprob,cand k 64), LIVE 12 np 13 -c 393216, 2 seeds",
+ "what": "control's own change on Search chunk 00 (rows-f-00: popqa 20, simpleqa 10 = 60 answers): F (commit f196c71) against a repeat (frozen 2afd840, record-only set unchanged); the noise floor for SE2's totals (not token-paired at 12 in flight, pairing-check.json)",
+ "runs": {
+  "fp-search-f00": {
+   "answers": 60,
+   "rule_right": 8,
+   "rule_right_q": 4,
+   "reader_right": 10,
+   "reader_right_q": 6,
+   "finish": {
+    "stuck": 44,
+    "stop": 16
+   },
+   "stuck_q": 23,
+   "tokens": 203448,
+   "reader_read": 16
+  },
+  "fp-search-f00-rep": {
+   "answers": 60,
+   "rule_right": 10,
+   "rule_right_q": 6,
+   "reader_right": 11,
+   "reader_right_q": 7,
+   "finish": {
+    "stuck": 45,
+    "stop": 15
+   },
+   "stuck_q": 25,
+   "tokens": 208888,
+   "reader_read": 15
+  }
+ },
+ "stuck_q_both": 23,
+ "stuck_q_only_F": 0,
+ "stuck_q_only_rep": 2,
+ "reader_note": "the reader reads only answers that stopped (stuck answers carry no answer); verdict same/right counted right"
+}
