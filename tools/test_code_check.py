@@ -135,6 +135,50 @@ class Stated(unittest.TestCase):
         got, _, _ = CC.stated("The output is __import__('os').system('x')", INPUT)
         self.assertIsNone(got)
 
+    # The replay gate of PY4 (2026-12-03, scripts/pc/py4_replay.py) read 20 of the 21 step backs on right answers as misreads:
+    # a template of the answer's form, an elision, an example's output. Each case stated from notation, tried on wordings below
+    # that the replay's lines are not (docs/failures.md, the row of 2026-12-03).
+    SLOT = frozenset({'output', 'answer', 'literal', 'assertion'})   # stand-in for the words of a question's own text
+
+    def test_an_elision_is_no_stated_value(self):
+        """`...` in prose elides; a computed Ellipsis has the repr `Ellipsis`, so a value written with `...` states nothing."""
+        for line in ("Then it is `assert f('abc', 1) == ...`", "So f('abc', 1) == [1, ...]", "The output is {...}.",
+                     "f('abc', 1) returns (..., 2)"):
+            with self.subTest(line):
+                self.assertIsNone(CC.stated(line, INPUT)[0])
+        self.assertEqual(CC.stated("So f('abc', 1) == [1, 2]", INPUT)[0], '[1, 2]')
+
+    def test_a_statement_of_the_task_is_no_claim(self):
+        """A first-person statement of what is still to be done names the call and a form, not the output."""
+        for line in ("Next I need to work out f('abc', 1) and give `assert f('abc', 1) == 'xyz'`.",
+                     "First I have to find f('abc', 1) == 'q' by tracing.", "I must report f('abc', 1) == 7 here"):
+            with self.subTest(line):
+                self.assertIsNone(CC.stated(line, INPUT)[0])
+        self.assertIsNotNone(CC.stated("The assertion needs to be `assert f('abc', 1) == 'bca'`", INPUT)[0])
+
+    def test_a_word_of_the_question_s_own_text_is_a_placeholder_reading(self):
+        """A string whose text is a word of the question's own instructions (`"OUTPUT"`, `'Answer'`) reads two ways: a value, or
+        the slot named; two readings, not read. A word the question does not use is read."""
+        for line in ("Then write it as `assert f('abc', 1) == \"Output\"`", "So f('abc', 1) == 'ANSWER'"):
+            with self.subTest(line):
+                self.assertIsNone(CC.stated(line, INPUT, slot_words=self.SLOT)[0])
+        self.assertEqual(CC.stated("So f('abc', 1) == 'RESULT'", INPUT, slot_words=self.SLOT)[0], "'RESULT'")
+
+    def test_the_phrase_belongs_to_the_last_call_named(self):
+        """`the output is v` states the output of the call named last before it (on the line, else on the lines above); of another
+        call it is not this question's output."""
+        self.assertIsNone(CC.stated("For f('xyz', 2) the output is 'q'", INPUT)[0])
+        self.assertIsNone(CC.stated("The output is 'q'", INPUT, last_call=CC.call_key("'xyz', 2"))[0])
+        self.assertEqual(CC.stated("The output is 'q'", INPUT, last_call=CC.call_key(INPUT))[0], "'q'")
+        self.assertEqual(CC.stated("The output is 'q'", INPUT)[0], "'q'")   # no call named before: the question's
+
+    def test_the_phrase_after_an_example_named_is_not_read(self):
+        """A phrase after the word `example` on its line speaks of one of the question's examples, whose call it does not name."""
+        for line in ("For the first example the output is 'q'.", "Compare with the examples: the return value is 3"):
+            with self.subTest(line):
+                self.assertIsNone(CC.stated(line, INPUT, last_call=CC.call_key(INPUT))[0])
+        self.assertEqual(CC.stated("Unlike the example, f('abc', 1) == 'q'", INPUT)[0], "'q'")   # the call named: read
+
 
 class Box(unittest.TestCase):
     def test_two_runs_that_agree(self):
@@ -247,6 +291,21 @@ class Detect(unittest.TestCase):
             self.assertEqual(push(st, "So f('abc', 1) == 'cab'.\n"), [])   # never twice on one value
             g, = push(st, "So f('abc', 1) == 'acb'.\n")
         self.assertEqual((f.kind, g.kind), ('step back', 'step back'))
+
+    def test_the_phrase_after_another_call_on_an_earlier_line_is_not_read(self):
+        """The reader keeps the last call named across lines (fenced lines and context lines too)."""
+        det = detector(steer=True)
+        st = stream(det)
+        self.assertEqual(push(st, "Compare a side case f('xyz', 2).\nThe output is 'q'.\n"), [])
+        self.assertEqual(push(st, "```\nassert f('zz', 0) == ??\n```\nThe output is 'q'.\n"), [])
+        f, = push(st, "Back to f('abc', 1) now.\nThe output is 'cab'.\n")
+        self.assertEqual(f.kind, 'step back')
+
+    def test_the_question_s_words_are_read_from_its_text_outside_the_program(self):
+        det = detector(steer=True)
+        self.assertIn('output', det.slot_words)
+        self.assertNotIn('zebra', CC.slot_words(make_direct_output_prompt('def f(zebra):\n    return zebra', '1')))
+        self.assertEqual(push(stream(det), "So I write `assert f('abc', 1) == \"OUTPUT\"`.\n"), [])
 
     def test_nothing_in_a_fence_or_without_a_box_value(self):
         det = detector(check=True)

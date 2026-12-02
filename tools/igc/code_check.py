@@ -21,7 +21,12 @@ What the model states (`stated`, a reader of one finished line of the thinking, 
   where v is the whole rest of the line (bold, backticks, `$...$`, a box, a closing `[/ANSWER]` and a sentence's period taken off;
   `5.` reads 5 before 5.0, as suite_score does) and a Python literal. A line inside a code fence is not read; a value followed by
   words is not read (counted); the question's own `assert f(...) == ??` reads nothing (`??` is no literal). Precision over reach:
-  a line the reader does not take is counted by its reason, never guessed.
+  a line the reader does not take is counted by its reason, never guessed. Not read either (the replay gate of PY4, 2026-12-03,
+  docs/failures.md S20): a value holding `...` (an elision: a computed Ellipsis's repr is `Ellipsis`, no literal); a first-person
+  statement of what is still to do (`I need to`, `I have to`, `I must`: the task and a placeholder of the answer's form, not a
+  claim); a string that is one word of the question's own instructions (`"OUTPUT"`: a value or the slot named, two readings); a
+  phrase after `example` on its line, or whose call named last before it (on its line, else on the lines above, fenced ones too)
+  is another call (`the output is v` speaks of that call).
 
 The three arms of PY4 (flags of tir4b; the stream ones need --channel --stream-detect):
   (a) `--code-check`: at a stated output, compared with the box value by `suite_score.cruxeval_equal` (the set's own score, `==`):
@@ -228,7 +233,7 @@ def _close_paren(text, at):
     return None
 
 
-def _tail_value(line, at):
+def _tail_value(line, at, slot_words=()):
     """(value text, start) of the literal that is the whole rest of `line` from `at`, or (None, why)."""
     tail = line[at:]
     start = at + len(tail) - len(tail.lstrip())
@@ -248,14 +253,76 @@ def _tail_value(line, at):
         return None, 'nothing stated'
     for cand in ([body[:-1].rstrip()] if body.endswith('.') else []) + [body]:
         if cand and _value(cand) is not UNREAD:
+            if _elides(cand):
+                return None, 'an elision (`...`)'
+            if slot_words and _slot(cand, slot_words):
+                return None, "a word of the question's own text (a placeholder reading)"
             return cand, start
     return None, 'the rest of the line is no literal'
 
 
-def stated(line, call_input):
-    """(value text, start, form) of an output the line states for the question's call, or (None, why, None). Nothing is executed."""
+def _elides(text):
+    """`...` in prose elides: a computed Ellipsis has the repr `Ellipsis`, which is no literal (`ast.literal_eval` refuses the
+    name), so an Ellipsis read from a stated value can only come from a `...` written in it, and it states nothing (Python's
+    notation; the PY4 replay gate, 2026-12-03)."""
+    def has(v):
+        if v is Ellipsis:
+            return True
+        if isinstance(v, dict):
+            return any(has(x) for kv in v.items() for x in kv)
+        if isinstance(v, (list, tuple, set, frozenset)):
+            return any(has(x) for x in v)
+        return False
+    try:
+        return has(_value(text))
+    except RecursionError:
+        return True   # too deep to look through: not read (precision over reach)
+
+
+def _slot(text, words):
+    """A string literal whose text is one word of the question's own instructions (`"OUTPUT"`, `'answer'`): it reads as a value or
+    as the slot named, two readings, so it is not read."""
+    v = _value(text)
+    return isinstance(v, str) and v.strip().casefold() in words
+
+
+_WORD = re.compile(r'[A-Za-z]+')
+
+
+def slot_words(question):
+    """The words of the question's instructions (its prose before the first [PYTHON] block: no program, no example), case-folded;
+    words of one letter left out (in prose an article or a pronoun, `a`, `I`: they name no slot)."""
+    q = str(question or '')
+    at = q.find('[PYTHON]')
+    return frozenset(w.casefold() for w in _WORD.findall(q[:at] if at >= 0 else q) if len(w) > 1)
+
+
+_EXAMPLE = re.compile(r'(?i)\bexamples?\b')   # a phrase after it speaks of an example, not of the question's call
+_TASK = re.compile(r'(?i)\bI (?:still )?(?:need|have) to\b|\bI must\b')   # a first-person statement of what is still to do
+
+
+def calls_in(line):
+    """[(start, syntax-tree key)] of every call `f(...)` on the line that parses (a key None when it does not)."""
+    out = []
+    for m in _CALL.finditer(line):
+        end = _close_paren(line, m.end() - 1)
+        if end is None:
+            continue
+        try:
+            out.append((m.start(), ast.dump(ast.parse(line[m.start():end], mode='eval'))))
+        except (SyntaxError, ValueError, RecursionError, MemoryError):
+            continue
+    return out
+
+
+def stated(line, call_input, last_call=None, slot_words=()):
+    """(value text, start, form) of an output the line states for the question's call, or (None, why, None). Nothing is executed.
+    `last_call`: the key (call_key) of the last call `f(...)` named on the lines before, which a phrase (`the output is v`) with no
+    call before it on its own line speaks of; `slot_words`: the words of the question's own text (slot_words)."""
     want = call_key(call_input)
     why = 'no statement of the output'
+    if _TASK.search(line):
+        return None, 'a statement of the task (what is still to be done)', None
     for m in _CALL.finditer(line):
         end = _close_paren(line, m.end() - 1)
         if end is None:
@@ -270,12 +337,21 @@ def stated(line, call_input):
         v = _CALL_VERB.match(line, end)
         if not v:
             continue
-        text, start = _tail_value(line, v.end())
+        text, start = _tail_value(line, v.end(), slot_words)
         if text is not None:
             return text, start, 'call'
         why = start
+    calls = calls_in(line)
     for m in _PHRASE.finditer(line):
-        text, start = _tail_value(line, m.end())
+        before = [k for s, k in calls if s < m.start()]
+        about = before[-1] if before else last_call
+        if about is not None and about != want:
+            why = 'the output of another call (the call named last before the phrase)'
+            continue
+        if _EXAMPLE.search(line, 0, m.start()):
+            why = "the output of an example (the question's examples name other calls)"
+            continue
+        text, start = _tail_value(line, m.end(), slot_words)
         if text is not None:
             return text, start, 'phrase'
         why = start
@@ -304,10 +380,13 @@ class CodeCheck(_Lines):
         self.offered = None
         self.fence = False
         self.prog = program_of(self.question)
+        self.slot_words = slot_words(self.question)
+        self.last_call = None       # the key of the last call f(...) named in the thinking (fenced and context lines too)
 
     def reset(self, stream):
         super().reset(stream)
         self.fence = False
+        self.last_call = None
         off, self.offered = self.offered, None
         if off is not None:   # the cut came: the offered act was applied
             self.acted = self.acted or off['check']
@@ -323,6 +402,9 @@ class CodeCheck(_Lines):
         fenced = self.fence or text.lstrip().startswith('```')
         if text.count('```') % 2 == 1:
             self.fence = not self.fence
+        last, calls = self.last_call, calls_in(text)
+        if calls:
+            self.last_call = calls[-1][1]
         if not new:
             return None
         c = self.reader_counts
@@ -334,7 +416,7 @@ class CodeCheck(_Lines):
         prog = self.prog
         if prog is None:
             return None
-        value, at, form = stated(text, prog[1])
+        value, at, form = stated(text, prog[1], last_call=last, slot_words=self.slot_words)
         if value is None:
             if at not in ('no statement of the output',):
                 c[f'not read: {at}'] += 1
