@@ -1,6 +1,7 @@
 """dk1_measure.py: gold alias in the top k atoms of DK1's store, for the Search rows (plan docs/plans/2026-12-02-modules-master-plan.md,
 DK1 = SE4; code tools/dk1/measure.py). Counts and ids into the repository (--out-json); the ranked atom ids per row outside it
-(--details-dir). CPU only. Run with `python -I`.
+(--details-dir). CPU only. Run with `python -I`. The two arms keyed by PopQA's `subj` are named `oracle_subject_*` (a live stream has
+no such column); `question_key_bm25` keys on spans of the question's own text (tools/dk1/question_key.py).
 
   python -I scripts/pc/dk1_measure.py --store D:/dk1/store --rows C:/Users/xenod/mip-work/sets-rows/search/first-pass.jsonl \
       --popqa-tsv C:/Users/xenod/mip-work/sets/popqa/test.tsv --out-json results/modules-1201/dk1-ceiling.json \
@@ -38,7 +39,8 @@ def main():
     for arm, v in rep['arms'].items():
         for s, groups in v['sets'].items():
             c = groups['all']
-            print(arm, s, 'questions', c['questions'], 'hit@k', c['hit_at'])
+            print(arm, f"[{v['key_source']}]" if v.get('key_source') else '', s, 'questions', c['questions'], 'hit@k', c['hit_at'],
+                  f"no_key {v['no_key'].get(s, 0)}" if 'no_key' in v else '')
 
 
 if __name__ == '__main__':
