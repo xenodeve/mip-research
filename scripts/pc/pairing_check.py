@@ -13,22 +13,34 @@ Writes ids, counts and token positions only: no text, no gold.
 """
 import argparse
 import json
+import re
 from itertools import combinations
 from pathlib import Path
 
 # Written after the summary was read (2026-12-02); the summary itself is recomputed from the stored ids on every run.
 READING = dict(
-    control_vs_control_token_paired_at_12_in_flight='no',
+    control_vs_control_token_paired_at_12_in_flight='no, when the batch-mates differ; not settled for a rerun of the same rows',
     why='every shared key whose two runs had 12 answers in flight parts early (24 of 24 keys; 19 of them in two runs of one tir4b '
-        'commit, f196c71, F chunk 00 against probe P), with the same prompt ids and the same per-request seeds; at 1 in flight the '
-        'three parity runs repeat 4 of 4 keys to the last token (12 of 12 pairs, 23 channel asks and 0 plans each, signals off in '
-        'A1 and A2, on in B). What differs is the batch the answer shares on the server: the forward pass is not batch-invariant.',
-    asks_made_no_plan_applied='shown live on llama.cpp-mip2 at 1 in flight only (parA1 = parA2 = parB). channel_parity.py and '
-        'plan_parity.py are CPU replays of the planner and detectors over stored tokens (round 9 and results/token-channel traces), '
-        'not runs of the engine: they show the software makes the same plans, not that the engine repeats its tokens.',
-    what_would_settle='nothing more for 12 in flight (settled: no). For an arm comparison to be token-paired, both arms run at 1 '
-        'answer in flight (pairing shown on 4 keys; a short A/A at 1 in flight on ~10 F keys would widen it), or an A/A at 2-4 in '
-        'flight measures where pairing is lost. Until then arms at 12 in flight are compared as totals with a noise floor.')
+        'commit, f196c71, and one server config, F chunk 00 against probe P), with the same prompt ids and the same seeds; every '
+        'parting token (max 246) lies inside the first request of both runs (requests of up to 1,024 tokens, the loop-check '
+        'chunk: answers stop at multiples of 1,024; F chunk 00 made 249 asks for 203,448 tokens), so the per-request reseed '
+        '(seed_of + tokens out) is the same at the split and the harness cannot be the cause: the split is on the engine side. '
+        'At 1 in flight (np 2) the three parity runs repeat 4 of 4 keys to the last token (12 of 12 pairs; 23 channel asks and 0 '
+        'plans in each of A1, A2, B; signals off in A1 and A2, on in B). F and P used different row files, so each answer had '
+        'other batch-mates; the 12 vs 1 pairs also differ in np (13 against 2). Consistent with a forward pass that is not '
+        'batch-invariant (the token-channel design records the same on Colab L4 at 4 in flight: pairs part within 47-1,599 '
+        'characters, identical at one answer per server, docs/plans/2026-11-12-mip-token-channel-design.md "Live run"); the cause '
+        'is not established. Beside it, labelled apart: the SE2 stack smoke on chunk 00 (commit 2afd840, a stack arm) parts from F '
+        'before any act in 60 of 60 (results/modules-1201/se2-chunk00-stack-smoke.json).',
+    asks_made_no_plan_applied='shown live on llama.cpp-mip2 at 1 in flight only (parA1 = parA2 = parB, 23 asks, 0 plans each). '
+        'channel_parity.py and plan_parity.py are CPU replays of the planner and detectors over stored tokens (round 9 and '
+        'results/token-channel traces), not runs of the engine: they show the software makes the same plans, not that the engine '
+        'repeats its tokens.',
+    what_would_settle='a control rerun of F chunk 00 (rows-f-00, 2 seeds, live 12, np 13, the same server config and commit '
+        'f196c71, signals on) against fp-search-f00: same rows, same batch-mates in kind. If it parts as early, arms at 12 in flight '
+        'are never token-paired on this build; if it repeats, pairing holds for the same row file run alike. Until then, SE2 '
+        'against F at 12 in flight is compared as totals with a noise floor; a token-paired arm comparison runs at 1 answer per '
+        'server (shown here on 4 keys, and on Colab L4) or forks at the act.')
 
 RUNS = [f'fp-search-f{i:02d}' for i in range(10)] + ['fp-search-P', 'fp-search-parA1', 'fp-search-parA2', 'fp-search-parB']
 
@@ -40,7 +52,10 @@ def load(d):
         x = json.loads(line)
         ids[(x['id'], x['sample'])] = (x.get('prompt_ids'), x['out_ids'])
     commit = (d / 'commit').read_text(encoding='utf-8').strip()[:7] if (d / 'commit').exists() else None
-    return dict(live=arm['live'], seed=arm['seed'], samples=arm['samples'], rows=Path(arm['rows']).name, commit=commit,
+    setup = (d / 'setup').read_text(encoding='utf-8')
+    np_ = int(re.search(r' np (\d+) ', setup).group(1))
+    return dict(live=arm['live'], np=np_, signals='tokprob,cand k 64' if 'signals tokprob' in setup else 'off',
+                seed=arm['seed'], samples=arm['samples'], rows=Path(arm['rows']).name, commit=commit,
                 answers=len(ids)), ids
 
 

@@ -193,6 +193,9 @@ def apply_frozen(rows, chunks, out, note):
                 rd['precision'] = round(mpos / len(marked), 3) if marked else None
                 rd['base_rate'] = round(npos / len(read), 3) if read else None
                 rd['lift'] = round(rd['precision'] / rd['base_rate'], 3) if marked and npos else None
+                if not any(r['label'] == 'stopped right' for r in read):   # no negative class: precision and lift say nothing
+                    rd['precision'] = rd['lift'] = None
+                    rd['note'] = 'no stopped-right answer with features read: precision and lift not read'
                 rd['marked_first_name_gold'] = dict(answers=sum(bool(r['name_gold']) for r in marked), of=len(marked))
                 lead = [r['repeat_at'] - r['name_tok'] for r in marked if r['label'] == 'stuck' and r['repeat_at'] is not None]
                 rd['lead_tokens_marked_stuck'] = quart(lead)
