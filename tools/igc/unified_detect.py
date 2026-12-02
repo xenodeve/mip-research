@@ -443,6 +443,31 @@ _NOT_A_SYMBOL = {'times', 'cdot', 'div', 'ast', 'pm', 'mp', 'le', 'ge', 'leq', '
                  'Big', 'bigg', 'Bigg', 'colon', 'therefore', 'because', 'in', 'notin', 'subset', 'cup', 'cap', 'land', 'lor', 'mid'}
 
 
+# A number (or a closing bracket), a space, then a bracket of two bare integers joined by `/` or a dash: `150 (2001/2003)`, `40 (2018-2019)`.
+# Besides a product it reads as a mixed number (`12 (3/4)` = 12 3/4), a date or a label (`/`), or a range (a dash from the lower to the
+# higher number, or an abbreviated range whose end keeps only its last digits, `1914-18`); a put must be true under every reading
+# (SE2 2026-12-02, #30; docs/failures.md D20). A dash from higher to lower that no abbreviation explains (`19 (51699 - 3)`) is no range
+# and stays a product; glued (`300(1/2)`), with an operator (`300 \times (1/2)`) or with another operator inside (`2 (3 + 4)`) it has one
+# reading and is read as before.
+_SPACED_PAIR = re.compile(r'(?<=[\d)\]}])\s+\(\s*(\d+)\s*(/|-|−|–|—)\s*(\d+)\s*\)')
+
+
+def _second_reading(a: str, op: str, b: str) -> bool:
+    """The bracketed pair `a op b` reads as something other than its arithmetic: any `/` pair; a dash pair that is a range (a < b, or b
+    the last digits of an end above a: `1914-18` is 1914 to 1918)."""
+    if op == '/' or int(a) < int(b):
+        return True
+    return len(b) < len(a) and int(a[:-len(b)] + b) > int(a)
+
+
+def _unread_marks(line: str):
+    """[(start, end)] of what no value may hold or follow in the same statement (mathexpr.refused_by_marks): a minus spaced after a word
+    (mathexpr.spaced_minus_after_word) and a bracketed pair with a second reading (_SPACED_PAIR)."""
+    marks = mathexpr.word_minus_marks(line)
+    marks += [m.span() for m in _SPACED_PAIR.finditer(line) if _second_reading(*m.groups())]
+    return marks
+
+
 def _lone_number(expr: str) -> bool:
     return re.fullmatch(r'-?\d+(?:\.\d+)?', exactexpr._DEGREE.sub('', expr).replace('°', '').strip('() {}')) is not None
 
@@ -460,12 +485,13 @@ def expression_before_exact(text: str):
     got = mathexpr.expression_before(text)
     if _CONGRUENCE.search(line):
         return None   # `The parity is $1 + 1 = 0$`: a line that works mod m wants the residue (contest-ab7dcc84, sim_replay)
+    marks = _unread_marks(line)   # `2,400 head - 150 (2001/2003)`: a quantity in words on the left, a label read as a factor (#30)
     stop = len(line)
     if got is not None and _lone_number(got[0]):
         return None   # `60^\circ =`: mathexpr drops the degree sign and finds 60, but the model was turning it into pi/3 (contest-4d9e52e5)
     if got is not None:
         at = line.rfind(got[0])
-        if at >= 0 and _start_refused(line, at):
+        if at >= 0 and (_start_refused(line, at) or marks and mathexpr.refused_by_marks(line, at, marks)):
             got = None   # mathexpr's tail of a longer expression: `|x| - 1/2` read as -1/2, `\pm 2\sqrt{12}` (sim_replay, a100 ctrlb)
         else:
             stop = at if at >= 0 else len(line)   # a longer expression than mathexpr's: `\sqrt{2} \cdot 4 + 1` is not 5
@@ -475,6 +501,8 @@ def expression_before_exact(text: str):
     for i in range(stop):
         if not line[i].strip() or line[i] in '$=,;:' or _start_refused(line, i):
             continue
+        if marks and mathexpr.refused_by_marks(line, i, marks):
+            continue   # the start holds a mark or is the tail of its statement (#30)
         cand = line[i:].strip().strip('$').strip()
         if not cand or '$' in cand:
             continue   # `$2$ $\sqrt{8}$` is two values, not a product

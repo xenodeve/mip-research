@@ -528,6 +528,38 @@ def _symbol_before(head):
     return bool(word) and (len(word.group(1)) == 1 or '_' in h[word.start():] or '^' in h[word.start():])
 
 
+def spaced_minus_after_word(line, i):
+    """True when the `-` at line[i] has a space on each side and a word (two letters or more, not a command) before it: `2,400 head - 150`,
+    `the sum - 3 \\times 4`. Such a minus is binary (its left operand is the quantity the words name, which software cannot read) or a
+    dash; a sign is written glued to its number (`is -3`). So the expression from it on is the tail of a longer one, and a value for it is
+    false under the reading the text means (SE2 2026-12-02, #30; docs/failures.md D20)."""
+    if line[i] not in '-−' or not line[i + 1:i + 2].isspace():
+        return False
+    return re.search(r'(?<![A-Za-z\\])[A-Za-z]{2,}\s+$', line[:i]) is not None
+
+
+# what separates two statements on one line, so that a mark on one side says nothing of an expression on the other: a relation (`=`,
+# `\approx`, an order sign, an arrow), a semicolon, a sentence's end. Not `!` (a factorial), `, ` (a function's arguments) or `:` (a ratio)
+RELATION = re.compile(r'(?<![<>!=\\])=(?!=)|[≈≤≥≠→⇒<>]|;|\.\s|\\(?:approx|implies|Rightarrow|iff|le|ge|leq|geq|neq|ne|lt|gt)(?![A-Za-z])')
+
+
+def word_minus_marks(line):
+    """[(start, end)] of every minus spaced after a word on the line (spaced_minus_after_word)."""
+    return [(j, j + 1) for j in range(len(line)) if spaced_minus_after_word(line, j)]
+
+
+def refused_by_marks(line, i, marks):
+    """True when a start at line[i] and a mark (start, end) are not separated by a RELATION: the expression from i would hold the mark, or
+    stand after it as the tail of the same statement (`2,400 head - 3! + 5`: neither `- 3! + 5` nor `3! + 5` is the line's value)."""
+    for s, e in marks:
+        if s <= i < e:
+            return True
+        gap = line[e:i] if i >= e else line[i:s]
+        if not RELATION.search(gap):
+            return True
+    return False
+
+
 def expression_before(text):
     """(expression, value) for the longest exact arithmetic expression that ends `text` on its last line, or None. Each start is tried from
     the left: the first that reads whole and holds an operator wins, so `12,510,204 \\times 100` is not cut at a comma and `-(25 * 130)`
@@ -540,6 +572,7 @@ def expression_before(text):
             return None
         got = expression_before(rhs)
         return got if got is not None and got[0] == rhs else None
+    marks = word_minus_marks(line)
     for i in range(len(line)):
         if not _START.match(line[i]) or (i and line[i - 1] not in _BOUNDARY):
             continue
@@ -547,6 +580,8 @@ def expression_before(text):
             continue   # `(2+3) .5 + 1`: the `.5` belongs to what stands before it, so its tail has no value of its own
         if line[i] in '-−' and (_symbol_before(line[:i]) or not line[:i].strip() and line[i + 1:i + 2] == ' '):
             continue   # a minus after a symbol is binary; `- ` opening a line is a list's bullet (Qwenputer evals.py says the same)
+        if marks and refused_by_marks(line, i, marks):
+            continue   # `2,400 head - 150 + 5`: the minus is binary on a quantity in words; no start of that statement is its value (#30)
         if line[i] == '(' and re.search(r'[A-Za-z]\S*\s*$', line[:i]) and _symbol_before(line[:i]):
             continue   # `u^2 (1 + \frac{169 \times 3}{841})`: a factor of a product on a symbol, no value of its own
         if re.search(r'[\d)}\]]\s+$', line[:i]) or _FUNCTION_BEFORE.search(line[:i]):

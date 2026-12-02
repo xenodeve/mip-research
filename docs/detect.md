@@ -52,6 +52,13 @@ status in the arm being run: [detection coverage plan](plans/2026-11-10-detectio
 - **Rules that skip a start** (each from a case in the traces, `mathexpr.py`:363-370): a minus after a symbol is binary, `- ` opening a
   line is a bullet; a factor beside a number (`3^3 5^1`) or a function's argument (`\sin 84^\circ`) has no value of its own; the tail of
   a longer expression (`Z / (7/3)`, `\sum (1/4 \times 1/4)`) is not a value.
+- **Lines with no value true under every reading** (2026-12-02, #30, [failures D20](failures.md#detection)): a minus spaced on both
+  sides after a word (`2,400 head - 150`: the quantity in words is its left operand; a sign glued to its number, `is -3`, is still a
+  sign), and, in the `--mathbackend` reader, a number, a space and a bracket of two bare integers joined by `/` or by a dash that reads
+  as a range (`150 (2001/2003)`, `40 (2018-2019)`, `40 (1914-18)`: a mixed number, a date, a range or a label besides a product). No
+  start that holds such a mark, or follows it in the same statement (no relation, `;` or sentence end between), gives a value
+  (`mathexpr.refused_by_marks`, `unified_detect._unread_marks`). Replay: F's 480 Search control answers 13 puts, 0 misreads, unchanged;
+  stored math (140 questions) 65,862 puts, none changed.
 - **What is done.** The expression and its exact value go to the put (inject page). If nothing reads, nothing is put and the model
   writes its own value.
 - **Measured** on H3, 1,526 traces of models and sources no rule was written from (Qwen3-235B-A22B OpenThoughts4 math 303, Gemini
