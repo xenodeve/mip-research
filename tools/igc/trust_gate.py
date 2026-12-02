@@ -94,6 +94,9 @@ FORMS = {
     'closed line decomposition': (False, 'a false line of the thinking (`N = a x b`) under --wrong-path (stream_readers.'
                                          'ClosedEquationReader._wrong_path): not reviewed as its own form by an outside round'),
     'setup': (False, 'a check against the model\'s own setup never closes nor writes (developer, 2026-11-26)'),
+    'program output': (False, 'PY4 (2026-12-02): a code_output question\'s own program and call, run twice in the box, the value read '
+                              'by ast.literal_eval and compared by `==` (program_act_allowed); added by the build of 2026-12-02, no '
+                              'outside review round has read it: untrusted until the developer moves it'),
     'not read': (False, 'no reader reads the question'),
 }
 TRUSTED_FORMS = frozenset(n for n, (t, _) in FORMS.items() if t)
@@ -588,3 +591,56 @@ def _safe_form(question):
         return form_of(question)
     except Exception:   # noqa: BLE001
         return 'not read'
+
+
+# ---- the form `program output` (modules master plan PY4, 2026-12-02) ----------------------------------------------------------------
+# A code_output question (CRUXEval-O's prompt) gives one program and one call: its output is one fixed computation, and CPython in the
+# box is its evaluator (tools/igc/code_check.py). The gate re-reads by its own path: the program and the input cut from the question
+# with its own pattern, PY1's static refusal check run again, the box record matched to that program and input and usable (both runs
+# ok, one repr, not cut, a literal that reads back to itself), the candidate read by ast.literal_eval only and compared by `==` (the
+# set's own score). Untrusted in FORMS until an outside round reads it and the developer moves it; until then every act is refused.
+
+_PY_BLOCK = re.compile(r'\[PYTHON\]\n((?:(?!\[PYTHON\]).)*)\nassert f\(([^\n]*)\) == \?\?\n\[/PYTHON\]\n\[ANSWER\]\n?\Z', re.S)
+
+
+def program_act_allowed(act, question, value_text, record):
+    """(True, 'program output') when `act` (close, write, answer_now) on `value_text` is allowed for the code_output `question`
+    whose box record is `record`; else (False, why). False acts (wrong_path, return) are never licensed on this form: a stated value
+    that differs is answered by the box value steered (a value, not an act)."""
+    import ast as _ast
+    if act not in ACTS:
+        raise ValueError(f'unknown act: {act}')
+    if not FORMS['program output'][0]:
+        return False, 'untrusted form: program output'
+    if act in _FALSE_ACTS:
+        return False, 'no false act on the form program output'
+    m = _PY_BLOCK.search(str(question or ''))
+    if not m:
+        return False, 'not read: no program and call in the question'
+    code, call_input = m.group(1), m.group(2)
+    if not record or record.get('code') != code or record.get('input') != call_input:
+        return False, "the box record is not this question's program"
+    from scripts.pc.py1_oracle import refusals
+    if refusals(code, call_input):
+        return False, 'the program is refused (static check)'
+    if record.get('status') != 'ok' or record.get('runs', 0) < 2 or not isinstance(record.get('value_repr'), str):
+        return False, 'no usable box value'
+
+    def lit(text):
+        try:
+            return True, _ast.literal_eval(str(text).strip())
+        except (ValueError, SyntaxError, TypeError, MemoryError, RecursionError):
+            return False, None
+    ok, box = lit(record['value_repr'])
+    if not ok:
+        return False, 'the box value is no literal'
+    if act in ('write', 'answer_now') and str(value_text).strip() != record['value_repr']:
+        return False, "a written value is the box value's repr itself"
+    ok, cand = lit(value_text)
+    if not ok:
+        return False, 'the candidate is no literal'
+    try:
+        same = bool(box == cand)
+    except (RecursionError, MemoryError):
+        same = False
+    return (True, 'program output') if same else (False, 'the candidate is not the box value')

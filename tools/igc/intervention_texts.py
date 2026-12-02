@@ -24,7 +24,7 @@ NO_CODE `no code parameter`).
 from collections import namedtuple
 from types import SimpleNamespace
 
-from tools.igc import candidate_check, letters, loop_class, question_quote, sandbox_gate, search_steer, stream_readers, tir4b
+from tools.igc import candidate_check, code_check, letters, loop_class, question_quote, sandbox_gate, search_steer, stream_readers, tir4b
 from tools.igc.algorithm_track import Euclid
 from tools.igc.factor_fact import _format_fact
 
@@ -110,6 +110,14 @@ ENTRIES = (
     Entry('retrieved atom (sample)', search_steer.fact_line([search_steer.Atom('a', 'The mayor of Lumen Harbor is Tara Quill.')])[1]
           + '\n', 'thinking', ('--search-steer', '--channel', '--stream-detect'), GENERAL,
           'search_steer.fact_line (the top atom\'s sentence, no frame string)'),
+    # the mini-sandbox, PY4 (2026-12-02): the box value steered where the model states the program's output (no frame string: the
+    # value's repr, after the text of its token before it), and (c)'s final answer in the set's own declared form
+    # (the sample is a string value: a list or dict value's own brackets read as the anchored bracket of TAG when the value is read
+    # alone; they are Python notation, checked apart in tools/test_code_check.Voice)
+    Entry('code output (sample)', " 'cab'", 'thinking', ('--code-check', '--code-steer', '--channel', '--stream-detect'), GENERAL,
+          'code_check.CodeCheck (the box value\'s repr, no frame string)'),
+    Entry('code answer (sample)', code_check.answer_text("'abc', 2", "'cab'"), 'answer', ('--code-answer',), GENERAL,
+          'code_check.answer_text'),
     # ---- comparison arms ------------------------------------------------------------------------------------------------------------
     Entry('WRONG_PATH_SENTENCE', candidate_check.WRONG_PATH_SENTENCE, 'thinking', ('--wrong-path sentence',), COMPARISON,
           'candidate_check.WRONG_PATH_SENTENCE'),
@@ -165,14 +173,18 @@ NOT_STREAM_TEXT = {
     'candidate_check._V_POS': 'a regular-expression fragment of the canonical value form (a positive integer), read, never written',
     'candidate_check._DEFS_SENTENCE': 'a regular-expression fragment of the question grammar (a sentence of definitions), read, '
                                       'never written',
-    'search_steer.KIND': "the plan's and the event's kind name (`retrieved`), never written into the stream",
+    'tir4b.CODE_KIND': "PY4's plan and event kind name (`code output`), never written into the stream",
+    'code_check.KIND': "PY4's plan and event kind name (`code output`), never written into the stream",
+    'code_check.FORM': "the trust gate's form name (`program output`), never written into the stream",
+    'code_check.MECHANISM': 'a mechanism name for the counts, never written into the stream',
+    'search_steer.KIND':"the plan's and the event's kind name (`retrieved`), never written into the stream",
     'search_steer.DEFAULT_FEATURE': "the name of SE1's feature read by default (`out64`), never written into the stream",
 }
 
 # The modules whose module-level string constants the completeness test scans.
 SCANNED = ('tools/igc/tir4b.py', 'tools/igc/mip_planner.py', 'tools/igc/candidate_check.py', 'tools/igc/stream_readers.py',
            'tools/igc/sandbox_gate.py', 'tools/igc/question_quote.py', 'tools/igc/loop_class.py', 'tools/igc/letters.py',
-           'tools/igc/factor_fact.py', 'tools/igc/algorithm_track.py', 'tools/igc/search_steer.py')
+           'tools/igc/factor_fact.py', 'tools/igc/algorithm_track.py', 'tools/igc/search_steer.py', 'tools/igc/code_check.py')
 
 # Entries that break the rule as written today, with the proposal (empty since 2026-11-26: see the module's docstring).
 KNOWN_FAILING = {}

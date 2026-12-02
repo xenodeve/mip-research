@@ -44,7 +44,10 @@ NON_VALUE_KINDS = frozenset({'loop close', 'answer close', 'answer rewind', 'loo
                              # the model's own, the touch counted
                              'verified candidate close',
                              # --search-steer: the act's own records; the atom counts through its `steered value` (what='retrieved')
-                             'retrieved', 'search step back'})
+                             'retrieved', 'search step back',
+                             # PY4 (--code-check, --code-steer): the act's own records; the box value counts through its `steered
+                             # value` (what='code output')
+                             'code output', 'code output refused'})
 # Steered plans that carry no value software computed for the answer: C's lines and lowered tokens (a fact about a false value, the
 # false value itself), A's fence (the developer, 2026-11-26). A value the run printed counts through its `output` event.
 NON_VALUE_WHATS = ('wrong path', 'fence open', 'fence bias', 'retrieved')   # a retrieved atom is read by guided_sub, not as a value
@@ -139,6 +142,17 @@ def classify_answer(record, question=None):
         if e.get('kind') in WRITTEN_KINDS:
             return WRITTEN_BY_SOFTWARE
     text = record.get('text') or ''
+    if record.get('suite') == 'code_output':
+        # PY4: a code_output reply's value (suite_score.code_value, ast.literal_eval only) against each value software steered in the
+        # thinking, by the set's own equality (cruxeval_equal); a printed value of the model's own program as for mathematics
+        from tools.igc.suite_score import UNREAD, _value, code_value, cruxeval_equal
+        got = code_value(text)
+        if got is not UNREAD:
+            for val in list(_active_thinking_values(events)) + list(_printed_values(events)):
+                v = _value(val)
+                if v is not UNREAD and cruxeval_equal(v, got):
+                    return GUIDED_BY_SOFTWARE
+        return MODEL_OWN
     ans = math_answer(text)
     if ans:
         for val in _active_thinking_values(events):
