@@ -24,7 +24,8 @@ NO_CODE `no code parameter`).
 from collections import namedtuple
 from types import SimpleNamespace
 
-from tools.igc import candidate_check, letters, loop_class, question_quote, sandbox_gate, search_steer, stream_readers, tir4b
+from tools.igc import candidate_check, letters, loop_class, question_quote, sandbox_gate, search_steer, stream_readers, tir4b, \
+    tool_dispatch
 from tools.igc.algorithm_track import Euclid
 from tools.igc.factor_fact import _format_fact
 
@@ -131,6 +132,12 @@ ENTRIES = (
     Entry('PYTHON_TOOL_PLAIN description', tir4b.PYTHON_TOOL_PLAIN['function']['description'], 'system turn',
           ('--sandbox-available tool',), TOOL, 'tir4b.PYTHON_TOOL_PLAIN'),
     Entry('AVAILABLE_FENCE', tir4b.AVAILABLE_FENCE, 'system turn', ('--sandbox-available fence',), TOOL, 'tir4b.AVAILABLE_FENCE'),
+    # SE3's arm (b) (ruling 12: the opened call is a labelled comparison arm; fork_probe --kind search --arm call-bias / call-force):
+    # the tool's line says what it is and how it is called, never when; the call's opening mark is the only token MIP steers
+    Entry('SEARCH_TOOL description', tool_dispatch.SEARCH_TOOL['function']['description'], 'system turn',
+          ('fork_probe --kind search --arm call-bias', 'fork_probe --kind search --arm call-force'), TOOL, 'tool_dispatch.SEARCH_TOOL'),
+    Entry('search call open', '<tool_call>', 'thinking', ('fork_probe --kind search --arm call-bias', 'fork_probe --kind search --arm call-force'),
+          COMPARISON, "fork_probe.build_search_rollout (the call's opening token alone, raised or forced)"),
     Entry('output_block', tir4b.output_block('12'), 'thinking', ('--execute',), TOOL, 'tir4b.output_block'),
     Entry('TOOL_TURN', tir4b.TOOL_TURN.format('12'), 'tool turn', ('--native-tool',), TOOL, 'tir4b.TOOL_TURN'),
     # the runner's reply when a run printed nothing, in every arm (--execute, --sandbox-available fence, the tool's reply under

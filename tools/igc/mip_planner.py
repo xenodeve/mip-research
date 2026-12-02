@@ -258,6 +258,11 @@ class Planner:
             return self._ban_first(value, kind, expr)
         if kind == 'fence bias':
             return self._fence_bias(float(value), expr)
+        if kind == 'call open':
+            # SE3's arm (b), a labelled comparison arm (ruling 12): the call's opening token alone, `expr` the mode ('raise': only among
+            # the model's own candidates, the bias arm; 'force': raised, else inserted), `value` its token id: one id, so the plan never
+            # spells the mark from ordinary pieces (`<`, `tool`, ...), which would be text, not the call
+            return Plan(text, ValueDag([{int(value): 1}], 1), kind, [], expr, value, mode=expr)
         # --closed-equation: a value steered where a wrong number was cut back is a value like any `=` put: no digit glued onto it
         ban = self._join_ban(value) if kind == 'closed equation' else set()
         if kind == 'factor fact' and not self._two_ok('factor fact', value, None, how='equation'):
