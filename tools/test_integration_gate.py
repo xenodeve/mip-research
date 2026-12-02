@@ -127,6 +127,26 @@ class Exercise(unittest.TestCase):
             self.assertEqual(ex, {'--closing-line': 1, '--relation-put': 1, '--suppress-wrong': 0, '--loop-trim': 0,
                                   '--two-evaluators': 3, '--stream-act': 0, '--closed-equation': 1})
 
+    def test_each_loop_flag_counts_only_its_own_act(self):
+        """The antiloop set's flags (smoke_l4.ANTILOOP_ACTS): the three closes by event kind, the detectors by what they held; a
+        detector's `read` is never an act."""
+        with tempfile.TemporaryDirectory() as d:
+            self.run_dir(d, [rec([dict(kind='loop close'), dict(kind='loop close'), dict(kind='answer rewind'),
+                                  dict(kind='steered value', what='x', done=True)],
+                                 detect={'guard progress': {'held': 3}, 'shape cap': {'read': 9}, 'cover cap': {'read': 9},
+                                         'early cycle': {'read': 40, 'held': 2}},
+                                 early_cycles=2, shape_loops=0, cover_loops=1)])
+            flags = GATE.SMOKE.ANTILOOP_ACTS.split()
+            ex = {f: c for f, (c, _) in GATE.exercise(flags, d, None).items()}
+            self.assertEqual(ex, {'--guard-progress': 3, '--loop-close': 2, '--answer-close': 0, '--answer-rewind': 1,
+                                  '--early-cycle': 2, '--shape-cap': 0, '--cover-cap': 1})
+
+    def test_describe_gives_the_reason_of_an_allowed_run_only(self):
+        res = dict(name='antiloop', status='pass', seconds=3, exercise={'--shape-cap': dict(count=0, what='a shape loop')})
+        line = GATE.describe(res, ['--shape-cap'])
+        self.assertIn('run only (' + GATE.RUN_ONLY[('antiloop', '--shape-cap')][0], line)
+        self.assertNotIn('no a shape loop', line)
+
     def test_describe_says_run_only_when_nothing_fired(self):
         res = dict(status='pass', seconds=3, exercise={'--loop-trim': dict(count=0, what='a trim')})
         self.assertIn('run only', GATE.describe(res, ['--loop-trim']))
@@ -150,14 +170,19 @@ class Determinism(unittest.TestCase):
 class NoValueSet(unittest.TestCase):
     """smoke_l4.ANTILOOP (2026-12-02): the loop acts alone; the gate fails the set when its run steered any value, and does not require one."""
 
-    def run_antiloop(self, events):
+    LOOP_ACTS = [dict(kind='loop close'), dict(kind='answer close'), dict(kind='answer rewind')]
+    DETECT = {'repeat check': {'read': 5}, 'shape cap': {'read': 5}, 'cover cap': {'read': 5}, 'early cycle': {'read': 9, 'held': 1}}
+
+    def run_antiloop(self, events, detect=None, **kw):
         seen = {}
+        kw.setdefault('early_cycles', 1)
 
         def fake_run(tok, out, answers, tir4b, live, flags, signals=None, required=None):
             seen['required'] = required
             run = Path(out) / 'run'
             run.mkdir(parents=True, exist_ok=True)
-            Path(run, 'records.json').write_text(json.dumps([rec(events)]), encoding='utf-8')
+            Path(run, 'records.json').write_text(json.dumps([rec(events, detect=self.DETECT if detect is None else detect, **kw)]),
+                                                 encoding='utf-8')
             Path(run, 'report.json').write_text(json.dumps(dict(channel={}, detectors={})), encoding='utf-8')
             return 'pass', 'ok', flags
 
@@ -174,9 +199,25 @@ class NoValueSet(unittest.TestCase):
         self.assertNotIn('steered value', required)
 
     def test_loop_acts_alone_pass(self):
-        res, required = self.run_antiloop([dict(kind='loop close'), dict(kind='answer close')])
+        res, required = self.run_antiloop(self.LOOP_ACTS)
         self.assertEqual(res['status'], 'pass')
         self.assertEqual(set(required), {'loop close', 'answer close'})
+        self.assertEqual(res['exercise']['--answer-rewind']['count'], 1)
+
+    def test_a_required_loop_act_missing_fails_the_set(self):
+        for missing in ('answer rewind', 'early cycle'):
+            with self.subTest(missing=missing):
+                events = [e for e in self.LOOP_ACTS if e['kind'] != missing]
+                res, _ = self.run_antiloop(events, early_cycles=0 if missing == 'early cycle' else 1)
+                self.assertEqual(res['status'], 'fail')
+                flag = '--answer-rewind' if missing == 'answer rewind' else '--early-cycle'
+                self.assertIn(flag, res['detail'])
+
+    def test_an_allowed_run_only_whose_condition_was_never_read_fails(self):
+        detect = {k: v for k, v in self.DETECT.items() if k != 'cover cap'}
+        res, _ = self.run_antiloop(self.LOOP_ACTS, detect=detect)
+        self.assertEqual(res['status'], 'fail')
+        self.assertIn('--cover-cap', res['detail'])
 
 
 class GateFails(unittest.TestCase):
@@ -189,7 +230,10 @@ class GateFails(unittest.TestCase):
             calls.append(Path(out).name)
             run = Path(out) / 'run'
             run.mkdir(parents=True, exist_ok=True)
-            Path(run, 'records.json').write_text(json.dumps([rec([dict(kind='closing line')])]), encoding='utf-8')
+            loop = Path(out).name == 'antiloop'   # its stored answers trigger the loop acts it requires (EXERCISED_REQUIRED)
+            Path(run, 'records.json').write_text(json.dumps([
+                rec(NoValueSet.LOOP_ACTS, detect=NoValueSet.DETECT, early_cycles=1) if loop else rec([dict(kind='closing line')])]),
+                encoding='utf-8')
             Path(run, 'report.json').write_text(json.dumps(dict(channel={}, detectors={})), encoding='utf-8')
             if '--closing-line' in flags and '--loop-trim' in flags:   # the interaction fault: only the two together
                 return 'fail', 'tir4b exited 1\n  a traceback on tir4b\'s stderr', flags

@@ -15,6 +15,9 @@ Steps, in order (the preflight's own steps are scripts/pc/preflight.py's functio
                   run that never passed through a loop close, an answer close, a finished steered value and a stream action
                   (preflight.check_run). For each flag, whether its own event occurred (EXERCISE below): `exercised` or `run only`
                   (the flag was on and the run passed, but these stored answers did not trigger its act), with what was counted.
+                  The `antiloop` set (smoke_l4.ANTILOOP) fails when a flag of EXERCISED_REQUIRED (the acts its stored answers were
+                  measured to trigger) is run only; its other flags pass as run only with RUN_ONLY's reason, as long as their
+                  condition was read.
  module sets      scripts/colab/smoke_l4.module_flag_sets() (the modules' flags of 2026-12-02: --search-steer and --search-form,
                   --tool-open, --tool-trust, --call-skeleton, --syntax-soft, --syntax-count, --code-check, --code-steer,
                   --code-answer, --block-parse), each alone on its base and all of a kind together (`modules-all-<kind>`), run by
@@ -45,6 +48,7 @@ import argparse
 import importlib.util
 import json
 import os
+import shlex
 import sys
 import time
 from pathlib import Path
@@ -190,7 +194,56 @@ EXERCISE = {
     '--write-convention': ('the convention sentence steered at the start of the thinking (`write convention`)',
                            lambda rs, rep, d, t: _steered(rs, lambda w: w.startswith('write convention'))
                            + _events(rs, lambda e: e.get('kind') == 'write convention')),
+    # MIP-Antiloop's acts (smoke_l4.ANTILOOP_ACTS, the `antiloop` set; also on the stack, where they are not a set's own flags): the
+    # closes by their event kind (tir4b inject / answer_rewind), the detectors by what they held (a `read` is never an act)
+    '--loop-close': ('a `loop close` event (`</think>` put on a thinking loop)',
+                     lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind') == 'loop close')),
+    '--answer-close': ('an `answer close` event (an answer loop cut to one round and the final-answer cue)',
+                       lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind') == 'answer close')),
+    '--answer-rewind': ('an `answer rewind` event (an answer loop cut out whole and resampled)',
+                        lambda rs, rep, d, t: _events(rs, lambda e: e.get('kind') == 'answer rewind')),
+    '--guard-progress': ('a cycle the counting check found let go, its rounds new (`guard progress` held)',
+                         lambda rs, rep, d, t: _detect_count(rs, 'guard progress', 'held')),
+    '--early-cycle': ('an exact cycle at a line end of the thinking handled as a loop (`early_cycles`)',
+                      lambda rs, rep, d, t: sum(int(r.get('early_cycles') or 0) for r in rs)),
+    '--shape-cap': ('a loop held by the shape cap (`shape_loops`)', lambda rs, rep, d, t: sum(int(r.get('shape_loops') or 0) for r in rs)),
+    '--cover-cap': ('a loop held by the cover cap (`cover_loops`)', lambda rs, rep, d, t: sum(int(r.get('cover_loops') or 0) for r in rs)),
 }
+
+
+def _detect_count(records, mech, what):
+    return sum(int(((r.get('detect') or {}).get(mech) or {}).get(what) or 0) for r in records)
+
+
+# The `antiloop` set (smoke_l4.ANTILOOP) runs the loop acts alone on GATE_ANSWERS. Its flags whose act these stored answers trigger
+# must be exercised, else the set fails: measured on 2ca1d60 (2026-12-02, C:/Users/xenod/mip-work/q3-gate-2ca1d60/antiloop): loop close
+# 5, answer close 1, answer rewind 2, early_cycles 4 (loop close and answer close are also preflight.REQUIRED passages).
+EXERCISED_REQUIRED = {'antiloop': ('--loop-close', '--answer-close', '--answer-rewind', '--early-cycle')}
+_AL = shlex.split(SMOKE.ANTILOOP_ACTS)
+# A flag of a set's own that passes as `run only`: {(set, flag): (the reason, what must still hold, (detect mechanism, count) > 0)}.
+# Each has an act; these stored answers (not built for it) never meet its condition. Counts measured on 2ca1d60, 2026-12-02.
+RUN_ONLY = {
+    ('antiloop', '--guard-progress'): (
+        'these stored answers hold no cycle the counting check found with rounds new enough to let go: guard progress held 0 of 77 '
+        'repeat checks read (2ca1d60, 2026-12-02)', 'the repeat check read', ('repeat check', 'read')),
+    ('antiloop', '--shape-cap'): (
+        f'no window of these stored answers reached a cycle of {_AL[_AL.index("--shape-cap") + 1]} rounds: shape cap read 73, held 0 '
+        '(2ca1d60, 2026-12-02)', 'the shape cap read', ('shape cap', 'read')),
+    ('antiloop', '--cover-cap'): (
+        f'no window of these stored answers had 97 % of its last {_AL[_AL.index("--cover-cap") + 1]} tokens repeating: cover cap read '
+        '73, held 0 (2ca1d60, 2026-12-02)', 'the cover cap read', ('cover cap', 'read')),
+}
+
+
+def exercise_failures(name, ex, records):
+    """The failures of a set's exercise counts: a flag in EXERCISED_REQUIRED[name] not exercised; a flag of RUN_ONLY not exercised
+    whose condition was not even read."""
+    fails = [f'{f} on stored answers measured to trigger it, and no {ex[f]["what"]}'
+             for f in EXERCISED_REQUIRED.get(name, ()) if f in ex and not ex[f]['count']]
+    for (n, f), (_, must, (mech, what)) in RUN_ONLY.items():
+        if n == name and f in ex and not ex[f]['count'] and not _detect_count(records, mech, what):
+            fails.append(f'{f}: run only is allowed here, but not even {must}')
+    return fails
 
 
 def _fires(rep, names):
@@ -299,6 +352,10 @@ def run_set(name, flags, args, commit, out, run_fn=None, signals=None):
     if status == 'pass':
         tok_json = str(Path(args.tok) / 'tokenizer.json')
         res['exercise'] = {f: dict(count=c, what=w) for f, (c, w) in exercise(flags, out / name / 'run', tok_json).items()}
+        fails = exercise_failures(name, res['exercise'],
+                                  json.loads((out / name / 'run' / 'records.json').read_text(encoding='utf-8')))
+        if fails:
+            res['status'], res['detail'] = 'fail', '; '.join(fails)
     res_path.parent.mkdir(parents=True, exist_ok=True)
     res_path.write_text(json.dumps(res, indent=1), encoding='utf-8')
     with open(out / 'progress.jsonl', 'a', encoding='utf-8') as f:
@@ -315,7 +372,8 @@ def describe(res, own):
     parts = []
     for f in own:
         c, what = (ex.get(f) or {}).get('count', 0), (ex.get(f) or {}).get('what', '')
-        parts.append(f'{f}: ' + (f'exercised ({c} x {what})' if c else f'run only (no {what})'))
+        why = RUN_ONLY.get((res.get('name'), f), (f'no {what}',))[0]
+        parts.append(f'{f}: ' + (f'exercised ({c} x {what})' if c else f'run only ({why})'))
     return line + ('; ' + '; '.join(parts) if parts else '')
 
 
