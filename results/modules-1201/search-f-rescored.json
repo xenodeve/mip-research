@@ -1,0 +1,670 @@
+{
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti (GPU 1); 2 seeds, T 0.6; control (no MIP act)",
+ "rows": "C:/Users/xenod/mip-work/search/rows-f-00..09.jsonl (30 q per chunk: 20 PopQA + 10 SimpleQA)",
+ "scoring": "rule = tools/igc/suite_score.py kqa_right, file blob bb3f625eb07bdfa551bc7f3c9bb3134ec5d733df (after Q1 cb10b86 and 32f682a); report_right_at_run = report.json right as the run wrote it; reader = API reader verdict same; corrected = rule and reader both (bounds [both, either]); either_q = distinct questions right by rule or reader; reader_no_verdict = answers with no reply (stuck), which the reader does not read and count wrong. f04-rep stopped at 22 of 60 (tir4b exit 1): not counted. f08-09 (tir4b 2afd840) are read apart from f00-07, never pooled (benchmarks.md), so no f00-09 total. Script: scripts/pc/rescore_search_f.py",
+ "F_chunks": {
+  "fp-search-f00": {
+   "folder": "fp-search-f00",
+   "commit": "f196c71300eb",
+   "complete": true,
+   "answers": 60,
+   "questions": 30,
+   "stuck": 44,
+   "tokens": 203448,
+   "report_right_at_run": 8,
+   "records_right_at_run": 8,
+   "rule": 9,
+   "rule_q": 5,
+   "reader": 10,
+   "reader_q": 6,
+   "either_q": 6,
+   "reader_no_verdict": 44,
+   "corrected": 9,
+   "corrected_bounds": [
+    9,
+    10
+   ],
+   "rule_changed_from_run": [
+    "popqa-1253050#1"
+   ],
+   "rule_reader_disagree": [
+    "popqa-3111664#0"
+   ],
+   "by_set": {
+    "popqa": {
+     "answers": 40,
+     "rule": 9,
+     "rule_q": 5
+    },
+    "simpleqa": {
+     "answers": 20,
+     "rule": 0,
+     "rule_q": 0
+    }
+   }
+  },
+  "fp-search-f01": {
+   "folder": "fp-search-f01",
+   "commit": "77eebac2a578",
+   "complete": true,
+   "answers": 60,
+   "questions": 30,
+   "stuck": 51,
+   "tokens": 230042,
+   "report_right_at_run": 3,
+   "records_right_at_run": 3,
+   "rule": 3,
+   "rule_q": 2,
+   "reader": 3,
+   "reader_q": 2,
+   "either_q": 2,
+   "reader_no_verdict": 51,
+   "corrected": 3,
+   "corrected_bounds": [
+    3,
+    3
+   ],
+   "rule_changed_from_run": [],
+   "rule_reader_disagree": [],
+   "by_set": {
+    "popqa": {
+     "answers": 40,
+     "rule": 3,
+     "rule_q": 2
+    },
+    "simpleqa": {
+     "answers": 20,
+     "rule": 0,
+     "rule_q": 0
+    }
+   }
+  },
+  "fp-search-f02": {
+   "folder": "fp-search-f02",
+   "commit": "77eebac2a578",
+   "complete": true,
+   "answers": 60,
+   "questions": 30,
+   "stuck": 55,
+   "tokens": 286172,
+   "report_right_at_run": 1,
+   "records_right_at_run": 1,
+   "rule": 2,
+   "rule_q": 2,
+   "reader": 3,
+   "reader_q": 3,
+   "either_q": 3,
+   "reader_no_verdict": 55,
+   "corrected": 2,
+   "corrected_bounds": [
+    2,
+    3
+   ],
+   "rule_changed_from_run": [
+    "popqa-4185439#1"
+   ],
+   "rule_reader_disagree": [
+    "popqa-801731#1"
+   ],
+   "by_set": {
+    "popqa": {
+     "answers": 40,
+     "rule": 2,
+     "rule_q": 2
+    },
+    "simpleqa": {
+     "answers": 20,
+     "rule": 0,
+     "rule_q": 0
+    }
+   }
+  },
+  "fp-search-f03": {
+   "folder": "fp-search-f03",
+   "commit": "77eebac2a578",
+   "complete": true,
+   "answers": 60,
+   "questions": 30,
+   "stuck": 50,
+   "tokens": 282564,
+   "report_right_at_run": 2,
+   "records_right_at_run": 2,
+   "rule": 5,
+   "rule_q": 4,
+   "reader": 5,
+   "reader_q": 4,
+   "either_q": 4,
+   "reader_no_verdict": 50,
+   "corrected": 5,
+   "corrected_bounds": [
+    5,
+    5
+   ],
+   "rule_changed_from_run": [
+    "popqa-6269689#1",
+    "popqa-6387031#1",
+    "popqa-707439#0"
+   ],
+   "rule_reader_disagree": [],
+   "by_set": {
+    "popqa": {
+     "answers": 40,
+     "rule": 5,
+     "rule_q": 4
+    },
+    "simpleqa": {
+     "answers": 20,
+     "rule": 0,
+     "rule_q": 0
+    }
+   }
+  },
+  "fp-search-f04": {
+   "folder": "fp-search-f04",
+   "commit": "f6b4a6c20630",
+   "complete": true,
+   "answers": 60,
+   "questions": 30,
+   "stuck": 54,
+   "tokens": 265618,
+   "report_right_at_run": 0,
+   "records_right_at_run": 0,
+   "rule": 2,
+   "rule_q": 1,
+   "reader": 2,
+   "reader_q": 1,
+   "either_q": 1,
+   "reader_no_verdict": 54,
+   "corrected": 2,
+   "corrected_bounds": [
+    2,
+    2
+   ],
+   "rule_changed_from_run": [
+    "popqa-651517#0",
+    "popqa-651517#1"
+   ],
+   "rule_reader_disagree": [],
+   "by_set": {
+    "popqa": {
+     "answers": 40,
+     "rule": 2,
+     "rule_q": 1
+    },
+    "simpleqa": {
+     "answers": 20,
+     "rule": 0,
+     "rule_q": 0
+    }
+   }
+  },
+  "fp-search-f05": {
+   "folder": "fp-search-f05",
+   "commit": "f6b4a6c20630",
+   "complete": true,
+   "answers": 60,
+   "questions": 30,
+   "stuck": 51,
+   "tokens": 217173,
+   "report_right_at_run": 2,
+   "records_right_at_run": 2,
+   "rule": 5,
+   "rule_q": 4,
+   "reader": 6,
+   "reader_q": 4,
+   "either_q": 4,
+   "reader_no_verdict": 51,
+   "corrected": 5,
+   "corrected_bounds": [
+    5,
+    6
+   ],
+   "rule_changed_from_run": [
+    "popqa-1478869#1",
+    "popqa-2002522#1",
+    "popqa-2274098#1"
+   ],
+   "rule_reader_disagree": [
+    "popqa-2155468#1"
+   ],
+   "by_set": {
+    "popqa": {
+     "answers": 40,
+     "rule": 5,
+     "rule_q": 4
+    },
+    "simpleqa": {
+     "answers": 20,
+     "rule": 0,
+     "rule_q": 0
+    }
+   }
+  },
+  "fp-search-f06": {
+   "folder": "fp-search-f06",
+   "commit": "f6b4a6c20630",
+   "complete": true,
+   "answers": 60,
+   "questions": 30,
+   "stuck": 55,
+   "tokens": 361555,
+   "report_right_at_run": 2,
+   "records_right_at_run": 2,
+   "rule": 2,
+   "rule_q": 1,
+   "reader": 2,
+   "reader_q": 1,
+   "either_q": 1,
+   "reader_no_verdict": 55,
+   "corrected": 2,
+   "corrected_bounds": [
+    2,
+    2
+   ],
+   "rule_changed_from_run": [],
+   "rule_reader_disagree": [],
+   "by_set": {
+    "popqa": {
+     "answers": 40,
+     "rule": 2,
+     "rule_q": 1
+    },
+    "simpleqa": {
+     "answers": 20,
+     "rule": 0,
+     "rule_q": 0
+    }
+   }
+  },
+  "fp-search-f07": {
+   "folder": "fp-search-f07",
+   "commit": "782431c93cb9",
+   "complete": true,
+   "answers": 60,
+   "questions": 30,
+   "stuck": 52,
+   "tokens": 248592,
+   "report_right_at_run": 4,
+   "records_right_at_run": 4,
+   "rule": 5,
+   "rule_q": 3,
+   "reader": 5,
+   "reader_q": 3,
+   "either_q": 3,
+   "reader_no_verdict": 52,
+   "corrected": 5,
+   "corrected_bounds": [
+    5,
+    5
+   ],
+   "rule_changed_from_run": [
+    "popqa-317149#1"
+   ],
+   "rule_reader_disagree": [],
+   "by_set": {
+    "popqa": {
+     "answers": 40,
+     "rule": 5,
+     "rule_q": 3
+    },
+    "simpleqa": {
+     "answers": 20,
+     "rule": 0,
+     "rule_q": 0
+    }
+   }
+  },
+  "fp-search-f08": {
+   "folder": "fp-search-f08",
+   "commit": "2afd840c76bd",
+   "complete": true,
+   "answers": 60,
+   "questions": 30,
+   "stuck": 53,
+   "tokens": 251284,
+   "report_right_at_run": 2,
+   "records_right_at_run": 2,
+   "rule": 2,
+   "rule_q": 1,
+   "reader": 1,
+   "reader_q": 1,
+   "either_q": 1,
+   "reader_no_verdict": 53,
+   "corrected": 1,
+   "corrected_bounds": [
+    1,
+    2
+   ],
+   "rule_changed_from_run": [],
+   "rule_reader_disagree": [
+    "popqa-3782967#0"
+   ],
+   "by_set": {
+    "popqa": {
+     "answers": 40,
+     "rule": 2,
+     "rule_q": 1
+    },
+    "simpleqa": {
+     "answers": 20,
+     "rule": 0,
+     "rule_q": 0
+    }
+   }
+  },
+  "fp-search-f09": {
+   "folder": "fp-search-f09",
+   "commit": "2afd840c76bd",
+   "complete": true,
+   "answers": 60,
+   "questions": 30,
+   "stuck": 46,
+   "tokens": 219128,
+   "report_right_at_run": 7,
+   "records_right_at_run": 7,
+   "rule": 7,
+   "rule_q": 4,
+   "reader": 8,
+   "reader_q": 5,
+   "either_q": 5,
+   "reader_no_verdict": 46,
+   "corrected": 7,
+   "corrected_bounds": [
+    7,
+    8
+   ],
+   "rule_changed_from_run": [],
+   "rule_reader_disagree": [
+    "popqa-6266131#1"
+   ],
+   "by_set": {
+    "popqa": {
+     "answers": 40,
+     "rule": 7,
+     "rule_q": 4
+    },
+    "simpleqa": {
+     "answers": 20,
+     "rule": 0,
+     "rule_q": 0
+    }
+   }
+  }
+ },
+ "F_total_f00_f03": {
+  "answers": 240,
+  "questions": 120,
+  "stuck": 200,
+  "tokens": 1002226,
+  "report_right_at_run": 14,
+  "records_right_at_run": 14,
+  "rule": 19,
+  "reader": 21,
+  "corrected": 19,
+  "rule_q": 13,
+  "reader_q": 15,
+  "either_q": 15,
+  "corrected_bounds": [
+   19,
+   21
+  ],
+  "by_set": {
+   "popqa": {
+    "answers": 160,
+    "rule": 19,
+    "rule_q": 13
+   },
+   "simpleqa": {
+    "answers": 80,
+    "rule": 0,
+    "rule_q": 0
+   }
+  }
+ },
+ "F_total_f00_f07": {
+  "answers": 480,
+  "questions": 240,
+  "stuck": 412,
+  "tokens": 2095164,
+  "report_right_at_run": 22,
+  "records_right_at_run": 22,
+  "rule": 33,
+  "reader": 36,
+  "corrected": 33,
+  "rule_q": 22,
+  "reader_q": 24,
+  "either_q": 24,
+  "corrected_bounds": [
+   33,
+   36
+  ],
+  "by_set": {
+   "popqa": {
+    "answers": 320,
+    "rule": 33,
+    "rule_q": 22
+   },
+   "simpleqa": {
+    "answers": 160,
+    "rule": 0,
+    "rule_q": 0
+   }
+  }
+ },
+ "F_total_f08_f09": {
+  "answers": 120,
+  "questions": 60,
+  "stuck": 99,
+  "tokens": 470412,
+  "report_right_at_run": 9,
+  "records_right_at_run": 9,
+  "rule": 9,
+  "reader": 9,
+  "corrected": 8,
+  "rule_q": 5,
+  "reader_q": 6,
+  "either_q": 6,
+  "corrected_bounds": [
+   8,
+   10
+  ],
+  "by_set": {
+   "popqa": {
+    "answers": 80,
+    "rule": 9,
+    "rule_q": 5
+   },
+   "simpleqa": {
+    "answers": 40,
+    "rule": 0,
+    "rule_q": 0
+   }
+  }
+ },
+ "repeats": {
+  "fp-search-f00-rep": {
+   "folder": "fp-search-f00-rep",
+   "commit": "2afd840c76bd",
+   "complete": true,
+   "answers": 60,
+   "questions": 30,
+   "stuck": 45,
+   "tokens": 208888,
+   "report_right_at_run": 10,
+   "records_right_at_run": 10,
+   "rule": 10,
+   "rule_q": 6,
+   "reader": 11,
+   "reader_q": 7,
+   "either_q": 7,
+   "reader_no_verdict": 45,
+   "corrected": 10,
+   "corrected_bounds": [
+    10,
+    11
+   ],
+   "rule_changed_from_run": [],
+   "rule_reader_disagree": [
+    "popqa-3111664#0"
+   ],
+   "by_set": {
+    "popqa": {
+     "answers": 40,
+     "rule": 9,
+     "rule_q": 5
+    },
+    "simpleqa": {
+     "answers": 20,
+     "rule": 1,
+     "rule_q": 1
+    }
+   }
+  },
+  "fp-search-f01-rep-r": {
+   "folder": "fp-search-f01-rep-r",
+   "commit": "2afd840c76bd",
+   "complete": true,
+   "answers": 60,
+   "questions": 30,
+   "stuck": 41,
+   "tokens": 213592,
+   "report_right_at_run": 5,
+   "records_right_at_run": 5,
+   "rule": 5,
+   "rule_q": 3,
+   "reader": 5,
+   "reader_q": 3,
+   "either_q": 3,
+   "reader_no_verdict": 41,
+   "corrected": 5,
+   "corrected_bounds": [
+    5,
+    5
+   ],
+   "rule_changed_from_run": [],
+   "rule_reader_disagree": [],
+   "by_set": {
+    "popqa": {
+     "answers": 40,
+     "rule": 4,
+     "rule_q": 2
+    },
+    "simpleqa": {
+     "answers": 20,
+     "rule": 1,
+     "rule_q": 1
+    }
+   }
+  },
+  "fp-search-f02-rep": {
+   "folder": "fp-search-f02-rep",
+   "commit": "2afd840c76bd",
+   "complete": true,
+   "answers": 60,
+   "questions": 30,
+   "stuck": 55,
+   "tokens": 293129,
+   "report_right_at_run": 1,
+   "records_right_at_run": 1,
+   "rule": 1,
+   "rule_q": 1,
+   "reader": 2,
+   "reader_q": 2,
+   "either_q": 2,
+   "reader_no_verdict": 55,
+   "corrected": 1,
+   "corrected_bounds": [
+    1,
+    2
+   ],
+   "rule_changed_from_run": [],
+   "rule_reader_disagree": [
+    "popqa-801731#0"
+   ],
+   "by_set": {
+    "popqa": {
+     "answers": 40,
+     "rule": 1,
+     "rule_q": 1
+    },
+    "simpleqa": {
+     "answers": 20,
+     "rule": 0,
+     "rule_q": 0
+    }
+   }
+  },
+  "fp-search-f03-rep": {
+   "folder": "fp-search-f03-rep",
+   "commit": "2afd840c76bd",
+   "complete": true,
+   "answers": 60,
+   "questions": 30,
+   "stuck": 50,
+   "tokens": 262112,
+   "report_right_at_run": 6,
+   "records_right_at_run": 6,
+   "rule": 6,
+   "rule_q": 4,
+   "reader": 6,
+   "reader_q": 4,
+   "either_q": 4,
+   "reader_no_verdict": 50,
+   "corrected": 6,
+   "corrected_bounds": [
+    6,
+    6
+   ],
+   "rule_changed_from_run": [],
+   "rule_reader_disagree": [],
+   "by_set": {
+    "popqa": {
+     "answers": 40,
+     "rule": 6,
+     "rule_q": 4
+    },
+    "simpleqa": {
+     "answers": 20,
+     "rule": 0,
+     "rule_q": 0
+    }
+   }
+  },
+  "fp-search-f04-rep": {
+   "folder": "fp-search-f04-rep",
+   "commit": "2afd840c76bd",
+   "complete": false,
+   "note": "no report.json (run did not finish): not counted"
+  }
+ },
+ "repeats_total_f00_f03": {
+  "answers": 240,
+  "questions": 120,
+  "stuck": 191,
+  "tokens": 977721,
+  "report_right_at_run": 22,
+  "records_right_at_run": 22,
+  "rule": 22,
+  "reader": 24,
+  "corrected": 22,
+  "rule_q": 14,
+  "reader_q": 16,
+  "either_q": 16,
+  "corrected_bounds": [
+   22,
+   24
+  ],
+  "by_set": {
+   "popqa": {
+    "answers": 160,
+    "rule": 20,
+    "rule_q": 12
+   },
+   "simpleqa": {
+    "answers": 80,
+    "rule": 2,
+    "rule_q": 2
+   }
+  }
+ }
+}

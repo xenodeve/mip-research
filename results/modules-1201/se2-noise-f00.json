@@ -4,8 +4,10 @@
  "runs": {
   "fp-search-f00": {
    "answers": 60,
-   "rule_right": 8,
-   "rule_right_q": 4,
+   "rule_right": 9,
+   "rule_right_at_run": 8,
+   "rule_right_q": 5,
+   "rule_right_q_at_run": 4,
    "reader_right": 10,
    "reader_right_q": 6,
    "finish": {
@@ -34,5 +36,6 @@
  "stuck_q_both": 23,
  "stuck_q_only_F": 0,
  "stuck_q_only_rep": 2,
- "reader_note": "the reader reads only answers that stopped (stuck answers carry no answer); verdict same/right counted right"
+ "reader_note": "the reader reads only answers that stopped (stuck answers carry no answer); verdict same/right counted right",
+ "rescored": "2026-12-03: F (f196c71) was scored at run time by the kqa rule before Q1 (cb10b86); rescored with the current rule (scripts/pc/rescore_search_f.py, results/modules-1201/search-f-rescored.json): rule 8 (4 q) -> 9 (5 q); the repeat (2afd840) ran after Q1, unchanged. ERRATA MR-61"
 }
