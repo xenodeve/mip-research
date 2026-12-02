@@ -94,9 +94,10 @@ FORMS = {
     'closed line decomposition': (False, 'a false line of the thinking (`N = a x b`) under --wrong-path (stream_readers.'
                                          'ClosedEquationReader._wrong_path): not reviewed as its own form by an outside round'),
     'setup': (False, 'a check against the model\'s own setup never closes nor writes (developer, 2026-11-26)'),
-    'program output': (False, 'PY4 (2026-12-02): a code_output question\'s own program and call, run twice in the box, the value read '
-                              'by ast.literal_eval and compared by `==` (program_act_allowed); added by the build of 2026-12-02, no '
-                              'outside review round has read it: untrusted until the developer moves it'),
+    'program output': (True, 'PY4 (2026-12-02): a code_output question\'s own program and call, run twice in the box, the value read '
+                             'by ast.literal_eval and compared by `==` (program_act_allowed). Moved by the developer, 2026-12-02 '
+                             '("ก็ทำเหมือน math กับ antiloop เดิมได้ทุกประการแค่เปลี่ยนมาเป็น sandbox ไง": treat it exactly as math '
+                             'and antiloop, the sandbox the computer); no outside review round has read it'),
     'not read': (False, 'no reader reads the question'),
 }
 TRUSTED_FORMS = frozenset(n for n, (t, _) in FORMS.items() if t)
@@ -598,7 +599,7 @@ def _safe_form(question):
 # box is its evaluator (tools/igc/code_check.py). The gate re-reads by its own path: the program and the input cut from the question
 # with its own pattern, PY1's static refusal check run again, the box record matched to that program and input and usable (both runs
 # ok, one repr, not cut, a literal that reads back to itself), the candidate read by ast.literal_eval only and compared by `==` (the
-# set's own score). Untrusted in FORMS until an outside round reads it and the developer moves it; until then every act is refused.
+# set's own score). Trusted in FORMS since the developer moved it (2026-12-02); while untrusted every act is refused.
 
 _PY_BLOCK = re.compile(r'\[PYTHON\]\n((?:(?!\[PYTHON\]).)*)\nassert f\(([^\n]*)\) == \?\?\n\[/PYTHON\]\n\[ANSWER\]\n?\Z', re.S)
 

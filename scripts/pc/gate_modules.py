@@ -116,7 +116,7 @@ EXERCISE = {
     '--code-steer': ('a `code output` event applied (the box value steered at a differing stated output)',
                      lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'code output' and e.get('applied') is True)),
     '--code-answer': ('an answer written at once from the box value, or the trust gate\'s refusal of it (`trust gate refused` by '
-                      '`code answer`: the form `program output` is untrusted until the developer moves it)',
+                      '`code answer`: the form `program output`, trusted since the developer moved it on 2026-12-02)',
                       lambda rs, rep, fl: _events(rs, lambda e: (e.get('kind') == 'exact answer' and 'f(' in str(e.get('expr')))
                                                   or (e.get('kind') == 'trust gate refused' and e.get('by') == 'code answer'))),
     '--block-parse': ('a python block closed in the thinking that does not parse, counted',

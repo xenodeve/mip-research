@@ -38,9 +38,10 @@ The three arms of PY4 (flags of tir4b; the stream ones need --channel --stream-d
       software_computation, as --system-route (a) does for a fixed computation.
   The close of (a) and the write of (c) are acts: each passes the trust gate (trust_gate.program_act_allowed, the form `program
   output`, which re-reads the program from the question and the box record by its own path). That form was added by this build
-  (2026-12-02) and no outside review round has read it, so it is registered UNTRUSTED: until the developer moves it (FORMS, one
-  line), (a)'s close and (c) are refused by the gate and counted `declined: the trust gate`; (a)'s step back and (b) are steered
-  values in the thinking (act_points class `value`), outside the gate's scope as every computed value is.
+  (2026-12-02) and no outside review round has read it; the developer moved it to trusted the same day ("treat it exactly as math
+  and antiloop, the sandbox the computer"), so (a)'s close and (c)'s write are live acts under the usual gates (with the form
+  untrusted in FORMS they are refused and counted `declined: the trust gate`); (a)'s step back and (b) are steered values in the
+  thinking (act_points class `value`), outside the gate's scope as every computed value is.
 
 Every steered value is checked again against the box record where the driver applies it (tir4b.Rollout.take_stream_action,
 `steer_ok`): the value steered must be the record's repr itself and read back equal to it by type and value; a value that is not

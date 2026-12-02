@@ -59,7 +59,7 @@ SITES = {
         ('act', '--system-route (a): final_write_ok(\'system route (a)\') = the gate\'s `answer_now`, then the second evaluator'),
     ('tir4b', 'Rollout.code_answer_at_start', 'write_final', 'exact answer'):
         ('act', '--code-answer (PY4 (c)): final_write_ok(..., program=record) = the gate\'s answer_now, trust_gate.program_act_allowed on the '
-                'form program output (untrusted until the developer moves it); the box\'s two runs are the second evaluator'),
+                'form program output (trusted: moved by the developer 2026-12-02); the box\'s two runs are the second evaluator'),
     ('tir4b', 'Rollout.return_false_answer', 'inject', 'answer returned'):
         ('act', '--system-route (c): self.gate(\'return\', ...) before the answer is cut and the fact put'),
     ('tir4b', 'Rollout.take_stream_action', 'queue_steer', '<expr>'):

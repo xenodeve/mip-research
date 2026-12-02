@@ -325,7 +325,8 @@ class Extent(unittest.TestCase):
                 self.assertFalse(tg.act_allowed('write', bad, '2')[0])
 
     def test_trusted_forms_unchanged(self):
-        self.assertEqual(tg.TRUSTED_FORMS, frozenset(('fixed arithmetic', 'linear equation')))
+        # the math forms unchanged; 'program output' (moved by the developer 2026-12-02) is a code_output form form_of never names
+        self.assertEqual(tg.TRUSTED_FORMS, frozenset(('fixed arithmetic', 'linear equation', 'program output')))
         for q in ('Solve x^2 = 49 for x.', 'Find the positive value of x such that 3*x = 6.', 'Simplify 3*x + 2*x.',
                   'Expand (x + 2)*(x + 3).', 'What is 2^10 + 1?', 'Solve 2*x + 3*y = 5 for x.', 'Solve 2*x + 1 = 2*x + 3 for x.'):
             with self.subTest(q):

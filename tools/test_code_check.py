@@ -38,6 +38,7 @@ INPUT = "'abc', 1"
 QUESTION = make_direct_output_prompt(CODE, INPUT)
 BOX = "'bca'"
 TRUSTED = {'program output': (True, 'the tests: the form moved as the developer would')}
+UNTRUSTED = {'program output': (False, 'the tests: the form untrusted')}   # the behaviour while untrusted, patched explicitly
 
 
 class FakeRunner:
@@ -175,10 +176,15 @@ class Box(unittest.TestCase):
 
 
 class Gate(unittest.TestCase):
-    def test_untrusted_by_default(self):
-        self.assertFalse(trust_gate.FORMS['program output'][0])
-        self.assertEqual(trust_gate.program_act_allowed('close', QUESTION, BOX, record()),
-                         (False, 'untrusted form: program output'))
+    def test_trusted_since_the_developer_moved_it(self):
+        # developer, 2026-12-02: treat it as math and antiloop, the sandbox the computer
+        self.assertTrue(trust_gate.FORMS['program output'][0])
+        self.assertEqual(trust_gate.program_act_allowed('close', QUESTION, BOX, record()), (True, 'program output'))
+
+    def test_refused_while_untrusted(self):
+        with mock.patch.dict(trust_gate.FORMS, {'program output': (False, 'the tests: untrusted')}):
+            self.assertEqual(trust_gate.program_act_allowed('close', QUESTION, BOX, record()),
+                             (False, 'untrusted form: program output'))
 
     def test_when_moved(self):
         rec = record()
@@ -207,8 +213,9 @@ class Detect(unittest.TestCase):
                          ('close', 0, "'bca'", 'program output'))
 
     def test_a_equal_is_refused_by_the_gate_while_untrusted(self):
-        det = detector(check=True)
-        self.assertEqual(push(stream(det), "So f('abc', 1) == 'bca'.\n"), [])
+        with mock.patch.dict(trust_gate.FORMS, UNTRUSTED):
+            det = detector(check=True)
+            self.assertEqual(push(stream(det), "So f('abc', 1) == 'bca'.\n"), [])
         self.assertEqual(det.reader_counts['declined: the trust gate (close)'], 1)
 
     def test_a_unequal_steps_back_to_the_value_and_steers_the_box_value(self):
@@ -303,23 +310,36 @@ class Driver(unittest.TestCase):
 
     def test_the_close_asks_the_gate_where_it_is_applied(self):
         text = "So f('abc', 1) == 'bca'.\n"
-        with mock.patch.dict(trust_gate.FORMS, TRUSTED):
-            act = self._act(text, detector(check=True))
-            r = self._rollout(code_check=True)
-            r.stream_hook = lambda _r: act
-            r.take(TOK.encode(text))
+        # the default since the developer moved the form (2026-12-02): no patch, the close applied
+        act = self._act(text, detector(check=True))
+        r = self._rollout(code_check=True)
+        r.stream_hook = lambda _r: act
+        r.take(TOK.encode(text))
         self.assertEqual(r.phase, 'answer')
         ev, = [e for e in r.events if e['kind'] == 'verified candidate close']
         self.assertEqual((ev['value'], ev['route']), ("'bca'", 'program output'))
         # the same act, the form untrusted where it is applied: refused, nothing cut
-        r = self._rollout(code_check=True)
-        r.stream_hook = lambda _r: act
-        r.take(TOK.encode(text))
+        with mock.patch.dict(trust_gate.FORMS, UNTRUSTED):
+            r = self._rollout(code_check=True)
+            r.stream_hook = lambda _r: act
+            r.take(TOK.encode(text))
         self.assertEqual(r.phase, 'think')
         self.assertTrue([e for e in r.events if e['kind'] == 'stream action refused' and e['why'] == 'the trust gate'])
 
 
 class Answer(unittest.TestCase):
+    def test_c_written_by_default_since_the_developer_moved_the_form(self):
+        # developer, 2026-12-02: the form program output trusted, so (c) writes with no patch
+        arm = tir4b.Arm(code_answer=True)
+        arm.code_box = {'cx-1': record()}
+        r = tir4b.Rollout(row(), 0, PROMPT, arm, IDS, TOK, seed=1)
+        self.assertEqual(r.finish, 'stop')
+        ev, = [e for e in r.events if e['kind'] == 'exact answer']
+        self.assertEqual(ev['value'], BOX)
+        rec = r.record(suite_score.right)
+        self.assertEqual(rec['answer_class'], answer_class.WRITTEN_BY_SOFTWARE)
+        self.assertEqual(answer_class.written_sub(rec), 'software_computation')
+
     def test_c_answered_at_once_in_the_set_s_form(self):
         with mock.patch.dict(trust_gate.FORMS, TRUSTED):
             arm = tir4b.Arm(code_answer=True)
@@ -333,7 +353,7 @@ class Answer(unittest.TestCase):
         self.assertEqual(answer_class.written_sub(rec), 'software_computation')
 
     def test_c_no_write_while_untrusted_or_without_a_box_value(self):
-        for rec, form in ((record(), {}), (record(BOX, status='raised'), TRUSTED)):
+        for rec, form in ((record(), UNTRUSTED), (record(BOX, status='raised'), TRUSTED)):
             with mock.patch.dict(trust_gate.FORMS, form):
                 arm = tir4b.Arm(code_answer=True)
                 arm.code_box = {'cx-1': rec}
@@ -520,15 +540,20 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(cc['touches']['wrong']['steered_wrong'] + cc['touches']['right']['steered_wrong'], 0)
         self.assertEqual(cc['touches']['wrong']['steered_right'] + cc['touches']['right']['steered_right'], 1)
         self.assertIn('does not parse', json.dumps(self.report['detectors']))   # PY8: the unclosed print( block, counted
-        # (a) with the form untrusted: the differing value is still steered (a value), the close never offered
+        # (a) with the form trusted (developer, 2026-12-02): the stated value differs from the box's, so it is steered (a value),
+        # one act an answer, and no close is offered on it
         chk, _ = run('check', stream_flags + ['--code-check'], ['--did'])
         self.assertEqual(sum(e['kind'] == CC.KIND for e in chk['events']), 1)
         self.assertFalse([e for e in chk['events'] if e['kind'] == 'verified candidate close'])
-        # (c) with the form untrusted: refused by the gate, the model answers as control
+        # (c) with the form trusted (developer, 2026-12-02): software writes the box value at once, written by software
         ans, _ = run('answer', ['--code-answer'], [])
-        self.assertFalse([e for e in ans['events'] if e['kind'] == 'exact answer'])
-        self.assertTrue([e for e in ans['events'] if e['kind'] == 'trust gate refused' and e.get('by') == 'code answer'])
-        self.assertEqual(ans['text'], ctl['text'])
+        ev, = [e for e in ans['events'] if e['kind'] == 'exact answer']
+        self.assertEqual(ev['value'], BOX)
+        self.assertFalse([e for e in ans['events'] if e['kind'] == 'trust gate refused'])
+        self.assertIn(f'assert f({INPUT}) == {BOX}', ans['text'].split('</think>')[-1])
+        self.assertNotEqual(ans['text'], ctl['text'])
+        self.assertEqual(ans.get('answer_class'), answer_class.WRITTEN_BY_SOFTWARE)
+        self.assertEqual(answer_class.written_sub(ans), 'software_computation')
 
 
 if __name__ == '__main__':

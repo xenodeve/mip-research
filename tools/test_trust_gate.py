@@ -65,12 +65,21 @@ def _reader(question):
 
 
 class Registry(unittest.TestCase):
-    def test_every_form_has_a_status_and_only_two_are_trusted(self):
+    def test_every_form_has_a_status_and_only_three_are_trusted(self):
         for name, (trusted, why) in tg.FORMS.items():
             self.assertIsInstance(trusted, bool, name)
             self.assertTrue(why.strip(), name)
-        self.assertEqual(tg.TRUSTED_FORMS, frozenset({'fixed arithmetic', 'linear equation'}))
+        # 'program output' moved by the developer, 2026-12-02 (PY4: the sandbox the computer, as math and antiloop)
+        self.assertEqual(tg.TRUSTED_FORMS, frozenset({'fixed arithmetic', 'linear equation', 'program output'}))
         self.assertEqual(cc_trusted(), tg.TRUSTED_FORMS)
+
+    def test_program_output_is_never_a_math_question_s_form(self):
+        # the form is reached only through program_act_allowed (a code_output question and its box record): form_of never names
+        # it, so act_allowed (every math route) acts on the two math forms only, as before the move
+        for _, q, _, _ in UNTRUSTED_BEST:
+            self.assertNotEqual(tg.form_of(q), 'program output', q)
+        self.assertEqual(tg.form_of('What is 1 + 1?'), 'fixed arithmetic')
+        self.assertFalse(tg.act_allowed('write', 'not a question anyone reads', '2')[0])
 
     def test_form_of_names_only_registered_forms(self):
         for _, q, _, _ in UNTRUSTED_BEST:

@@ -4223,7 +4223,7 @@ def main(argv=None):
     r.add_argument('--code-check', action='store_true', help='with --channel --stream-detect (modules plan PY4 (a), '
                    'tools/igc/code_check.py): a code_output question\'s program runs in the box once; an output the thinking states '
                    '(`f(<input>) == v`, `the output is v`) equal to the box value closes the thinking (the trust gate\'s form program '
-                   'output, untrusted until the developer moves it), one that differs is stepped back on and the box value steered; '
+                   'output, trusted since the developer moved it on 2026-12-02), one that differs is stepped back on and the box value steered; '
                    'one act an answer')
     r.add_argument('--code-steer', action='store_true', help='with --channel --stream-detect (PY4 (b)): every stated output that '
                    'differs from the box value is stepped back on and the box value steered (kind `code output`); never a close')
