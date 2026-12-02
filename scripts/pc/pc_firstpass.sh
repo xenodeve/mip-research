@@ -31,6 +31,8 @@ if [ -n "${MIP_CHANNEL_SIGNALS:-}" ]; then
   [ -n "${MIP_CHANNEL_TOKPROB_K:-}" ] && export MIP_CHANNEL_TOKPROB_K
 fi
 echo "server $SRV $(sha256sum $SRV | cut -c1-16) llama.cpp $(git -C $(dirname $SRV)/../.. rev-parse --short HEAD) gguf $GGUF gpu $GPU ($CARD) np $NP -c $CTX -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2; MIP_CHANNEL 127.0.0.1:$MIP_PORT; arm control: $FLAGS; samples $SAMPLES; rows $ROWS$SIG" > $OUT/setup
+python scripts/pc/engine_lock.py acquire --owner "pc-$TAG" --pid "$(cat /proc/$$/winpid)" --need-bytes-of "$GGUF" || exit 3   # Q4: one engine at a time
+trap 'python scripts/pc/engine_lock.py release --owner "pc-$TAG"' EXIT
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU MIP_CHANNEL=127.0.0.1:$MIP_PORT $SRV -m $GGUF -ngl 999 -c $CTX -np $NP -kvu -fa on \
   -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port $PORT --no-webui > $OUT/llama.log 2>&1 &
 SP=$!
