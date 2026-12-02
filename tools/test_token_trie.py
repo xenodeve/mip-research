@@ -7,6 +7,18 @@ from tools.igc.token_trie import ValueDag, vocab_pieces
 HF = 'C:/Users/xenod/mip-work/q4b-hf'
 
 
+
+def _hf_tokenizer(test):
+    """The HF tokenizer, or a skip with the reason when the full discover run already initialised the `tokenizers` PyO3 module once
+    and a module reload asks for it again (an environment fault of one process, not of this code: the test passes run alone)."""
+    try:
+        from transformers import AutoTokenizer
+        return AutoTokenizer.from_pretrained(HF)
+    except ImportError as e:
+        if 'PyO3' in str(e):
+            test.skipTest(f'environment: {e}')
+        raise
+
 class ValueDagTests(unittest.TestCase):
     def test_dag_spells_every_tokenization(self):
         pieces = ['', ' ', '1', '2', '12', ' 1', '=', 'a']
@@ -62,8 +74,7 @@ class ValueDagTests(unittest.TestCase):
 
     @unittest.skipUnless(os.path.isdir(HF), 'the HF tokenizer is not on disk')
     def test_real_tokenizer_digits(self):
-        from transformers import AutoTokenizer
-        tok = AutoTokenizer.from_pretrained(HF)
+        tok = _hf_tokenizer(self)
         pieces = vocab_pieces(tok)
         d = ValueDag.build(' 480', pieces)
         self.assertIsNotNone(d)
@@ -81,8 +92,7 @@ class ValueDagTests(unittest.TestCase):
     def test_a_value_line_builds_fast(self):
         # the shim waits MIP_CHANNEL_MS (50) for a plan: a DAG over a value line must cost a small part of it
         import time
-        from transformers import AutoTokenizer
-        pieces = vocab_pieces(AutoTokenizer.from_pretrained(HF))
+        pieces = vocab_pieces(_hf_tokenizer(self))
         ValueDag.build(' 1', pieces)   # the index, once
         t = time.perf_counter()
         for _ in range(10):
