@@ -1,0 +1,11 @@
+{
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, frozen commit 2afd840, control (record only), MIP_EXPR_DEVICE=cuda (control now warms the DLL; F chunks 00-07 did not)",
+ "F_completed": {"card": "RTX 5060 Ti", "signals": "tokprob,cand k 64", "NOEXACT": true,
+   "f08": {"answers": 60, "rule_right": 2, "reader_right": 1, "finish": {"stuck": 53, "stop": 7}, "tokens": 251284},
+   "f09": {"answers": 60, "rule_right": 7, "reader_right": 8, "finish": {"stuck": 46, "stop": 14}, "tokens": 219128},
+   "note": "F now covers all 300 Search rows (chunks 00-09)"},
+ "PY2_pilot_01": {"card": "RTX 4070 SUPER", "np": 7, "ctx": 262144, "rows": "20 generated arm-half programs outside the bed, first 20 in hash order, 1 seed",
+   "answers": 20, "rule_right": 12, "reader_right": 12, "finish": {"stop": 17, "stuck": 3}, "tokens": 199310,
+   "rate_not_right_per_answer": "8 of 20 (CRUXEval pilot: 6 of 40)"},
+ "date": "2026-12-02"
+}
