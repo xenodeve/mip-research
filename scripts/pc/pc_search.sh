@@ -23,8 +23,8 @@ NP=$((LIVE * 3 + 1))
 CTX=${CTX:-524288}
 export PATH="/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin/x64:/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin:$PATH"
 echo "server $SRV $(sha256sum $SRV | cut -c1-16) gguf $GGUF gpu $GPU (PCI index; 1 the RTX 5060 Ti, 0 the RTX 4070 SUPER) np $NP args -c $CTX -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2; llama.cpp $(git -C C:/AI/llama.cpp rev-parse --short HEAD)" > $OUT/setup
-python scripts/pc/engine_lock.py acquire --owner "pc-$TAG" --pid "$(cat /proc/$$/winpid)" --need-bytes-of "$GGUF" || exit 3   # Q4: one engine at a time
-trap 'python scripts/pc/engine_lock.py release --owner "pc-$TAG"' EXIT
+python scripts/pc/engine_lock.py acquire --gpu "$GPU" --owner "pc-$TAG" --pid "$(cat /proc/$$/winpid)" --need-bytes-of "$GGUF" || exit 3   # Q4: one engine at a time
+trap 'python scripts/pc/engine_lock.py release --gpu "$GPU" --owner "pc-$TAG"' EXIT
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU $SRV -m $GGUF -ngl 999 -c $CTX -np $NP -kvu -fa on \
   -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port $PORT --no-webui > $OUT/llama.log 2>&1 &
 SP=$!

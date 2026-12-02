@@ -3,6 +3,7 @@
   python scripts/pc/engine_lock.py acquire --owner TAG [--pid WINPID] [--need-bytes-of GGUF | --need-mb N] [--lock PATH]
   python scripts/pc/engine_lock.py release --owner TAG [--lock PATH]
   python scripts/pc/engine_lock.py status [--lock PATH]
+  --gpu N on any of them: one lock per card (engine-gpuN.lock), and the engine check reads only card N (nvidia-smi compute apps).
 
 acquire, in order (each refusal exits 3 and leaves no lock behind):
   1. no engine alive: no process named in ENGINES (tasklist on Windows); another engine on the PC is what "one engine at a time" forbids.
@@ -47,6 +48,29 @@ def _tasklist():
     return engines_in(out.splitlines())
 
 
+def engines_on_rows(rows, uuid):
+    """From `nvidia-smi --query-compute-apps=pid,gpu_uuid,process_name` rows: the engines on the card `uuid`, as 'name pid'. On Windows
+    (WDDM) every program that draws on a card is listed, so the engine names (ENGINES) pick the engines out."""
+    out = []
+    for r in rows:
+        parts = [p.strip() for p in r.split(',', 2)]
+        if len(parts) < 3 or parts[1] != uuid:
+            continue
+        name = parts[2].replace('\\', '/').rsplit('/', 1)[-1]
+        if any(name.lower().startswith(e) for e in ENGINES):
+            out.append(f'{name} {parts[0]}')
+    return out
+
+
+def _engines_on(gpu):
+    q = lambda what: subprocess.run(['nvidia-smi', f'--query-{what}', '--format=csv,noheader'], capture_output=True, text=True).stdout
+    uuids = dict(line.split(', ', 1) for line in q('gpu=index,uuid').splitlines() if ', ' in line)
+    uuid = uuids.get(str(gpu))
+    if uuid is None:
+        return [f'no GPU {gpu} in nvidia-smi']
+    return engines_on_rows(q('compute-apps=pid,gpu_uuid,process_name').splitlines(), uuid.strip())
+
+
 def _free_ram():
     if os.name == 'nt':
         class MS(ctypes.Structure):
@@ -76,6 +100,13 @@ class Probe:
     engines: Callable = _tasklist
     free_ram: Callable = _free_ram
     pid_alive: Callable = _pid_alive
+    engines_on: Callable = _engines_on
+
+
+def lock_path(lock, gpu):
+    """One lock per card (engine-gpuN.lock beside the default) when a launcher names its card; the shared lock otherwise."""
+    lock = Path(lock)
+    return lock if gpu is None else lock.with_name(f'{lock.stem}-gpu{gpu}{lock.suffix}')
 
 
 def need_bytes(path, mb):
@@ -97,12 +128,16 @@ def _create(lock, owner, pid):
         json.dump({'owner': owner, 'pid': pid, 'time': time.strftime('%Y-%m-%dT%H:%M:%S'), 'host': socket.gethostname()}, f)
 
 
-def acquire(lock, owner, pid=None, need=0, probe=None):
+def acquire(lock, owner, pid=None, need=0, probe=None, gpu=None):
+    """`gpu` None: the whole PC is the engine's (no engine alive anywhere). `gpu` N: that card is (no engine on card N); the caller passes
+    lock_path(lock, N). Two runs on two cards were the practice (2026-12-01, the CRUXEval pilot on the 4070 SUPER and probe P on the 5060
+    Ti started together), one server per card."""
     probe = probe or Probe()
     lock = Path(lock)
-    alive = probe.engines()
+    alive = probe.engines() if gpu is None else probe.engines_on(gpu)
     if alive:
-        return False, f'an engine is alive: {"; ".join(a.strip() for a in alive)}'
+        where = 'an engine is alive' if gpu is None else f'an engine is alive on GPU {gpu}'
+        return False, f'{where}: {"; ".join(a.strip() for a in alive)}'
     free = probe.free_ram()
     if free < need:
         return False, f'free RAM {free / (1 << 30):.1f} GB < need {need / (1 << 30):.1f} GB'
@@ -143,14 +178,16 @@ def main(argv=None):
     ap.add_argument('--need-bytes-of')
     ap.add_argument('--need-mb', type=int, default=0)
     ap.add_argument('--lock', default=DEFAULT_LOCK)
+    ap.add_argument('--gpu', type=int, help='the card (nvidia-smi index) this engine runs on: a lock per card')
     a = ap.parse_args(argv)
+    a.lock = lock_path(a.lock, a.gpu)
     if a.cmd == 'status':
         print(json.dumps(read(a.lock)))
         return 0
     if not a.owner:
         ap.error('--owner is required')
     if a.cmd == 'acquire':
-        ok, msg = acquire(a.lock, a.owner, a.pid, need_bytes(a.need_bytes_of, a.need_mb))
+        ok, msg = acquire(a.lock, a.owner, a.pid, need_bytes(a.need_bytes_of, a.need_mb), gpu=a.gpu)
     else:
         ok, msg = release(a.lock, a.owner)
     print(msg, file=sys.stderr if not ok else sys.stdout)

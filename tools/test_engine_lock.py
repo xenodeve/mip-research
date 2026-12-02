@@ -13,8 +13,9 @@ spec.loader.exec_module(el)
 GB = 1 << 30
 
 
-def probe(engines=(), free=64 * GB, alive=()):
-    return el.Probe(engines=lambda: list(engines), free_ram=lambda: free, pid_alive=lambda pid: pid in alive)
+def probe(engines=(), free=64 * GB, alive=(), on_gpu=None):
+    return el.Probe(engines=lambda: list(engines), free_ram=lambda: free, pid_alive=lambda pid: pid in alive,
+                    engines_on=lambda g: list((on_gpu or {}).get(g, ())))
 
 
 class EngineLockTest(unittest.TestCase):
@@ -79,6 +80,31 @@ class EngineLockTest(unittest.TestCase):
     def test_engine_names_matched_case_insensitively(self):
         rows = ['Image Name  PID', 'LLAMA-SERVER.EXE  10', 'python.exe  11', 'strata.exe  12']
         self.assertEqual(el.engines_in(rows), ['LLAMA-SERVER.EXE  10', 'strata.exe  12'])
+
+    def test_per_card_locks_are_apart(self):
+        ok, msg = el.acquire(el.lock_path(self.lock, 0), 'a', pid=1, need=0, gpu=0, probe=probe(alive={1, 2}))
+        self.assertTrue(ok, msg)
+        ok, msg = el.acquire(el.lock_path(self.lock, 1), 'b', pid=2, need=0, gpu=1, probe=probe(alive={1, 2}))
+        self.assertTrue(ok, msg)
+        ok, _ = el.acquire(el.lock_path(self.lock, 1), 'c', pid=3, need=0, gpu=1, probe=probe(alive={1, 2, 3}))
+        self.assertFalse(ok)
+
+    def test_per_card_engine_check_reads_only_that_card(self):
+        busy = {0: ['llama-server.exe 4242']}
+        ok, msg = el.acquire(el.lock_path(self.lock, 1), 'b', pid=2, need=0, gpu=1,
+                             probe=probe(engines=['llama-server.exe 4242'], on_gpu=busy))
+        self.assertTrue(ok, msg)
+        ok, msg = el.acquire(el.lock_path(self.lock, 0), 'a', pid=1, need=0, gpu=0, probe=probe(on_gpu=busy))
+        self.assertFalse(ok)
+        self.assertIn('GPU 0', msg)
+
+    def test_compute_apps_rows_filtered_by_card_and_engine(self):
+        rows = [r'10, GPU-aaa, C:\x\llama-server.exe', r'11, GPU-bbb, C:\x\llama-server.exe', r'12, GPU-aaa, C:\Windows\explorer.exe']
+        self.assertEqual(el.engines_on_rows(rows, 'GPU-aaa'), ['llama-server.exe 10'])
+
+    def test_lock_path_per_card(self):
+        self.assertEqual(el.lock_path(Path('w/engine.lock'), None), Path('w/engine.lock'))
+        self.assertEqual(el.lock_path(Path('w/engine.lock'), 1), Path('w/engine-gpu1.lock'))
 
 
 if __name__ == '__main__':

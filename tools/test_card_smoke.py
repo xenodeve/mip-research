@@ -97,7 +97,7 @@ class Setup(unittest.TestCase):
     @unittest.skipUnless(shutil.which('bash'), 'no bash')
     def test_stage_script_parses(self):
         for name in ('card_smoke.sh', 'setup_l4.sh'):
-            r = subprocess.run(['bash', '-n', str(ROOT / 'scripts' / 'colab' / name)], capture_output=True, text=True)
+            r = subprocess.run([shutil.which('bash'), '-n', str(ROOT / 'scripts' / 'colab' / name)], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
 
 

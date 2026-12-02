@@ -48,7 +48,7 @@ def run(build, paths=BUILDS):
     if build == 'patched':
         env['MIP_CHANNEL'] = '127.0.0.1:8098'   # set, nothing listening: a request without mip_id must not touch it anyway
     log = open(os.path.join(os.environ['TEMP'], f'gate1-{build}.log'), 'w')
-    ok, msg = engine_lock.acquire(engine_lock.DEFAULT_LOCK, f'gate1-{build}', os.getpid(), engine_lock.need_bytes(GGUF, 0))
+    ok, msg = engine_lock.acquire(engine_lock.lock_path(engine_lock.DEFAULT_LOCK, 1), f'gate1-{build}', os.getpid(), engine_lock.need_bytes(GGUF, 0), gpu=1)
     if not ok:
         raise SystemExit(f'engine_lock: {msg}')
     srv = subprocess.Popen([paths[build], '-m', GGUF, '-ngl', '999', '-c', '262144', '-np', '1', '-kvu', '-fa', 'on', '-ctk', 'q8_0',
@@ -73,7 +73,7 @@ def run(build, paths=BUILDS):
     finally:
         srv.terminate()
         srv.wait(60)
-        engine_lock.release(engine_lock.DEFAULT_LOCK, f'gate1-{build}')
+        engine_lock.release(engine_lock.lock_path(engine_lock.DEFAULT_LOCK, 1), f'gate1-{build}')
 
 
 def main():

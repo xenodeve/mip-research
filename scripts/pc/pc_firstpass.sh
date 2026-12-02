@@ -35,13 +35,15 @@ if [ -n "${MIP_CHANNEL_SIGNALS:-}" ]; then
   [ -n "${MIP_CHANNEL_TOKPROB_K:-}" ] && export MIP_CHANNEL_TOKPROB_K
 fi
 echo "server $SRV $(sha256sum $SRV | cut -c1-16) llama.cpp $(git -C $(dirname $SRV)/../.. rev-parse --short HEAD) gguf $GGUF gpu $GPU ($CARD) np $NP -c $CTX -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2; MIP_CHANNEL 127.0.0.1:$MIP_PORT; arm $ARM: $FLAGS; samples $SAMPLES; rows $ROWS$SIG" > $OUT/setup
-python scripts/pc/engine_lock.py acquire --owner "pc-$TAG" --pid "$(cat /proc/$$/winpid)" --need-bytes-of "$GGUF" || exit 3   # Q4: one engine at a time
-trap 'python scripts/pc/engine_lock.py release --owner "pc-$TAG"' EXIT
+python scripts/pc/engine_lock.py acquire --gpu "$GPU" --owner "pc-$TAG" --pid "$(cat /proc/$$/winpid)" --need-bytes-of "$GGUF" || exit 3   # Q4: one engine at a time
+trap 'python scripts/pc/engine_lock.py release --gpu "$GPU" --owner "pc-$TAG"' EXIT
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU MIP_CHANNEL=127.0.0.1:$MIP_PORT $SRV -m $GGUF -ngl 999 -c $CTX -np $NP -kvu -fa on \
   -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port $PORT --no-webui > $OUT/llama.log 2>&1 &
 SP=$!
 for i in $(seq 1 ${TRIES:-90}); do curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok && break; sleep 2; done
 curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok || { echo "server did not start"; kill $SP; exit 2; }
+# the CUDAMathBackend on the arm's own card (CLAUDE.md rule 2: runs set MIP_EXPR_DEVICE=cuda; as pc_search.sh)
+MIP_EXPR_DEVICE=cuda MIP_CUDA_RESIDENT=2 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU MIP_CUDA_DEVICE=0 \
 python tools/igc/tir4b.py run --model $W/q4b-hf --server http://127.0.0.1:$PORT --rows $ROWS --samples $SAMPLES --seed 1 --ids --live $LIVE \
   --out $OUT/$ARM $FLAGS --channel-port $MIP_PORT $MORE > $OUT/$ARM.log 2>&1
 echo "tir4b exit $?" >> $OUT/$ARM.log
