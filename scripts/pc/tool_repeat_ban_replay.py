@@ -56,7 +56,16 @@ def log_from_text(text, g):
 
 def read(log):
     i = tir4b.repeat_ban_index(log)
-    return dict(calls=len(log), fires=i is not None, at_call=i, calls_after=(len(log) - i - 1) if i is not None else 0)
+    if i is None:
+        return dict(calls=len(log), fires=False, at_call=None, calls_after=0, new_after=0)
+    # a call after the ban whose (tool, arguments) the answer had not called before it: the ban also closes these, which the
+    # argument for N (an identical call brings nothing new) does not cover
+    seen, new = {tir4b._call_key(e) for e in log[:i + 1]}, 0
+    for e in log[i + 1:]:
+        k = tir4b._call_key(e)
+        new += k not in seen
+        seen.add(k)
+    return dict(calls=len(log), fires=True, at_call=i, calls_after=len(log) - i - 1, new_after=new)
 
 
 def main():
@@ -87,6 +96,9 @@ def main():
         sel = [x for x in rows if x['cls'] == cls]
         by[cls] = dict(all=qs(sel), fires=qs([x for x in sel if x['fires']]), binds=qs([x for x in sel if x['fires'] and x['calls_after']]),
                        calls_after_ban=sum(x['calls_after'] for x in sel),
+                       new_calls_after_ban=sum(x['new_after'] for x in sel),
+                       binds_with_a_new_call=qs([x for x in sel if x['new_after']]),
+                       ids_new=sorted({f"{x['id']}#{x['sample']}" for x in sel if x['new_after']}),
                        ids_fires=sorted({f"{x['id']}#{x['sample']}" for x in sel if x['fires']}),
                        ids_binds=sorted({f"{x['id']}#{x['sample']}" for x in sel if x['fires'] and x['calls_after']}))
     res = dict(
@@ -96,6 +108,7 @@ def main():
              "comment)", answers=len(rows), by_class=by,
         livelocked_at_call=sorted((f"{x['id']}#{x['sample']}", x['at_call'], x['calls']) for x in rows if x['cls'] == 'livelocked'),
         text_reading_agrees_with_log=dict(Counter(str(x.get('text_agrees')) for x in rows if x['cls'] != 'livelocked')),
+        gold_exposure='none: the rule score (`right`) is read as a boolean; no gold, answer or call text written or printed',
         cannot_show='what the model writes once the opening token is banned (a live paired run); a ban that binds on a right answer '
                     'is a possible harm, not a measured one')
     Path(a.out).write_text(json.dumps(res, indent=1) + '\n', encoding='utf-8')

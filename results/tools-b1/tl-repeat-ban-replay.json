@@ -17,6 +17,17 @@
     "questions": 5
    },
    "calls_after_ban": 3393,
+   "new_calls_after_ban": 32,
+   "binds_with_a_new_call": {
+    "answers": 4,
+    "questions": 3
+   },
+   "ids_new": [
+    "B1-L-151#1",
+    "B1-M-033#0",
+    "B1-M-062#0",
+    "B1-M-062#1"
+   ],
    "ids_fires": [
     "B1-L-151#1",
     "B1-M-023#0",
@@ -48,6 +59,12 @@
     "questions": 6
    },
    "calls_after_ban": 13,
+   "new_calls_after_ban": 0,
+   "binds_with_a_new_call": {
+    "answers": 0,
+    "questions": 0
+   },
+   "ids_new": [],
    "ids_fires": [
     "B1-L-096#0",
     "B1-L-113#0",
@@ -100,6 +117,14 @@
     "questions": 2
    },
    "calls_after_ban": 16,
+   "new_calls_after_ban": 12,
+   "binds_with_a_new_call": {
+    "answers": 1,
+    "questions": 1
+   },
+   "ids_new": [
+    "B1-M-033#1"
+   ],
    "ids_fires": [
     "B1-M-022#0",
     "B1-M-033#1"
@@ -145,5 +170,6 @@
  "text_reading_agrees_with_log": {
   "True": 234
  },
+ "gold_exposure": "none: the rule score (`right`) is read as a boolean; no gold, answer or call text written or printed",
  "cannot_show": "what the model writes once the opening token is banned (a live paired run); a ban that binds on a right answer is a possible harm, not a measured one"
 }
