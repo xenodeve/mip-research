@@ -18,7 +18,13 @@ every content word of a statement it commits to (suite_score.committed_statement
 left out) is a word of the atom. A retrieved fact is evidence, never an exact check: the class says which part supplied the value,
 not that it is right.
 
-`classify_answer(record, question=None)` -> one of CLASSES; `guided_sub(record, question=None)` -> 'retrieved' or None.
+A value a row's tool returned (advisor, 2026-12-02, after TL3: the 4B calls B1's tools natively in the reply): an answer whose final
+value equals the result of a dispatched call that answered `ok` (the record's `tool_calls.log`, compared as a value software steered
+is: normalize_math, then the exact value) is ``guided_by_software`` with the sub-label ``tool``, in every arm, control included (the
+model asked, software computed: the precedent is a run of the model's own program). A `search` reply is a passage, evidence and not an
+exact result: not read here (its steered atom is `retrieved`'s). The sub-label `tool` comes before `retrieved` when both hold.
+
+`classify_answer(record, question=None)` -> one of CLASSES; `guided_sub(record, question=None)` -> 'tool', 'retrieved' or None.
 `summarize_classes(records)` -> `{cls: {'answers': n, 'right': r}}` for all three classes.
 """
 import re
@@ -55,6 +61,8 @@ NON_VALUE_KINDS = frozenset({'loop close', 'answer close', 'answer rewind', 'loo
 # a retrieved atom is read by guided_sub, not as a value; TL4's `tool open` / `tool bias` are the call's opening
 NON_VALUE_WHATS = ('wrong path', 'fence open', 'fence bias', 'retrieved', 'tool open', 'tool bias')
 RETRIEVED = 'retrieved'
+TOOL = 'tool'
+NOT_EXACT_TOOLS = ('search',)   # a retrieved passage: evidence, never an exact result
 
 
 def _values_equal(ans, val):
@@ -132,8 +140,24 @@ def _in_atom(record, atom, question):
     return bool(want) and any(hay[i:i + len(want)] == want for i in range(len(hay) - len(want) + 1))
 
 
+def _tool_results(record):
+    """The results of the dispatched calls that answered `ok` (the record's tool_calls.log), exact tools only."""
+    for e in ((record.get('tool_calls') or {}).get('log') or ()):
+        if e.get('kind') == 'ok' and e.get('tool') not in NOT_EXACT_TOOLS and isinstance(e.get('result'), str) and e['result'].strip():
+            yield e['result'].strip()
+
+
+def _from_tool(record):
+    """True when the final answer's value equals a dispatched tool's `ok` result."""
+    ans = math_answer(record.get('text') or '')
+    return bool(ans) and any(_values_equal(ans, v) for v in _tool_results(record))
+
+
 def guided_sub(record, question=None):
-    """'retrieved' when the final answer's value stands in an atom --search-steer steered (and the channel wrote), else None."""
+    """'tool' when the final answer's value equals a dispatched tool's `ok` result; else 'retrieved' when it stands in an atom
+    --search-steer steered (and the channel wrote); else None."""
+    if _from_tool(record):
+        return TOOL
     return RETRIEVED if any(_in_atom(record, a, question) for a in _steered_atoms(record.get('events'))) else None
 
 
@@ -164,6 +188,8 @@ def classify_answer(record, question=None):
         for val in _printed_values(events):
             if _values_equal(ans, val):
                 return GUIDED_BY_SOFTWARE
+        if _from_tool(record):
+            return GUIDED_BY_SOFTWARE
     if guided_sub(record, question) is not None:
         return GUIDED_BY_SOFTWARE
     return MODEL_OWN

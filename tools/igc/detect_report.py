@@ -264,7 +264,7 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
                 if k.startswith('values ') or k in ('raised', 'inserted and forced'):
                     c[k] += v
         rep['tool trust (--tool-trust)'] = _row('on', c, 'a quantity a call returned exactly (calc, lookup\'s integer field), '
-                                                         'restated in the thinking before `=` or a value word')
+                                                         'restated in a thinking section (the first, or one reopened after the tool turn) before `=` or a value word')
     else:
         rep['tool trust (--tool-trust)'] = _row(_off(flags, 'tool_trust'))
     if 'sandbox_gate' in readers:   # G8: count only (tools/igc/sandbox_gate.py); its findings never reach the arbiter

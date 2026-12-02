@@ -2775,10 +2775,12 @@ class Rollout:
         self.tool_reply(got['reply'])
         entry = dict(tool=got['tool'], place=place, kind=got['kind'], arguments=got['arguments'])
         entry['result' if got['kind'] == 'ok' else 'error'] = got['reply']
+        if got['tool'] is not None and any(_same_call(e, entry) for e in self.tool_log):
+            entry['repeat'] = True   # the same tool with the same arguments again (F2's shape); still answered, its kind kept
         if getattr(self.arm, 'call_skeleton', False):   # TL6: the call's tokens software forced and the tokens the model decoded
             entry['skeleton'] = self.call_tokens()
         self.tool_log.append(entry)
-        # the reply's value under `result`, not `value`: answer_class does not yet class an answer by a dispatched tool's result
+        # the reply's value under `result`, not `value`: answer_class reads it from the record's tool_calls.log (sub-label `tool`)
         self.events[-1].update(tool=got['tool'], place=place, call_kind=got['kind'], result=got['reply'][:400])
         if got.get('source'):   # a `search` reply's atom (SE3 arm (b)): its provenance in the record, never in the text
             self.events[-1]['source'] = got['source']
@@ -2799,7 +2801,8 @@ class Rollout:
 
     def tool_calls_record(self):
         """TL1's record of an answer with a row's tools: calls, by tool, by place (think / reply), malformed (F3; `unparsed` among
-        them), tool errors, opens never closed, and each call's arguments with its result or error."""
+        them), tool errors, opens never closed, repeats (the same tool with the same arguments as an earlier call: F2's shape), and
+        each call's arguments with its result or error."""
         from tools.igc.tool_steer import restatements   # F2 read in any arm: a returned quantity restated, its number the result or not
         by_tool = {}
         for e in self.tool_log:
@@ -2811,7 +2814,7 @@ class Rollout:
                     malformed=sum(e['kind'] == 'malformed' for e in self.tool_log),
                     unparsed=sum(e['kind'] == 'malformed' and e['tool'] is None for e in self.tool_log),
                     tool_errors=sum(e['kind'] == 'tool error' for e in self.tool_log),
-                    unclosed=max(0, text.count(g.open_mark) - text.count(g.close_mark)), log=self.tool_log,
+                    unclosed=max(0, text.count(g.open_mark) - text.count(g.close_mark)), repeat=_repeats(self.tool_log), log=self.tool_log,
                     restated=restatements(text, self.tools, (self.row or {}).get('question'), self.tool_log))
 
     def tool_reply(self, body):
@@ -2903,15 +2906,16 @@ class Rollout:
                    joins_held=self.joins_held, early_cycles=self.early_cycles, shape_loops=self.shape_loops, cover_loops=self.cover_loops,
                    detect=self.dcount, first_run_at=runs[0]['model_tokens'] if runs else None, tool_seconds=round(sum(e['seconds'] for e in runs), 3))
         mark_applied(self.events)
+        if self.tools is not None:   # before the class: an answer whose value a dispatched tool returned is guided (sub-label `tool`)
+            rec['tool_calls'] = self.tool_calls_record()
         rec['answer_class'] = classify_answer(rec, (self.row or {}).get('question'))
         from tools.igc.answer_class import guided_sub
         sub = guided_sub(rec, (self.row or {}).get('question')) if rec['answer_class'] == 'guided_by_software' else None
         if sub is not None:
-            rec['answer_sub'] = sub   # --search-steer: the answer's value stands in the steered atom ('retrieved')
+            rec['answer_sub'] = sub   # 'tool': a dispatched tool's result; 'retrieved': --search-steer's steered atom
         from tools.igc.suite_score import diagnostics   # code_output's strict-type field; {} for every other suite, mathematics included
         rec.update(diagnostics(self.row, text if self.thinking else CLOSE + text))
         if self.tools is not None:
-            rec['tool_calls'] = self.tool_calls_record()
             if self.arm.tool_open:
                 rec['tool_open'] = self.tool_open_record()
             if self.arm.tool_trust:
@@ -2973,6 +2977,32 @@ class Rollout:
                 c[f"values {e['recheck']} (answer {'right' if right else 'wrong'})"] += 1
             values.append(dict(quantity=e.get('expr'), value=e.get('value'), state=state, recheck=e['recheck']))
         return dict(counts=dict(c), values=values)
+
+
+def _call_key(e):
+    """A call's identity: its tool and its arguments (keys in order), or None for a call that named no tool."""
+    if e.get('tool') is None:
+        return None
+    return e['tool'], json.dumps(e.get('arguments'), sort_keys=True, default=str)
+
+
+def _same_call(a, b):
+    k = _call_key(a)
+    return k is not None and k == _call_key(b)
+
+
+def _repeats(log):
+    """How many calls repeat an earlier one of the same answer exactly (tool and arguments); each such entry is marked `repeat`."""
+    seen, n = set(), 0
+    for e in log or ():
+        k = _call_key(e)
+        if k is None:
+            continue
+        if k in seen:
+            n += 1
+            e['repeat'] = True
+        seen.add(k)
+    return n
 
 
 def kv_tokens(llm):
@@ -4175,7 +4205,8 @@ def main(argv=None):
                    "the engine's tokprob at that step; without tokprob the bias form is off). Once per quantity; no sentence")
     r.add_argument('--tool-trust', action='store_true', help='with --channel (MIP-Tools TL5, F2, ruling 3): where the thinking restates a '
                    "quantity a tool returned exactly (calc's value, lookup's integer field) before a number (`=` or `is`), the result is "
-                   'steered there as a value (raised when the model has it, else inserted and forced; soft: a word stays the '
+                   'steered there as a value, in any thinking section (the first, or one the template reopened after the tool turn; never '
+                   'the final answer) (raised when the model has it, else inserted and forced; soft: a word stays the '
                    "model's). Each value checked again from the call's arguments in the record. Never a close or a write")
     r.add_argument('--search-store', default=None, help="--search-steer dk1: the folder of DK1's built store (tools/dk1/store.py)")
     r.add_argument('--search-oracle', default=None, help='--search-steer oracle: JSON lines {id, fact, source_url?, char_span?} '

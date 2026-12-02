@@ -170,7 +170,114 @@ class Trust(unittest.TestCase):
         r.tool_log.extend(self.LOG)
         text = 'Zorvik berths = 117\nso 117 + 902 = 1018\n</think>\n\nZorvik berths is 117.'
         self.assertEqual(TS.restatements(text, r.tools, QUESTION, r.tool_log),
-                         {'think: same value': 1, 'think: other value': 1, 'after </think>: same value': 1})
+                         {'think: same value': 1, 'think: other value': 1, 'answer: same value': 1})
+
+    # ---- a thinking the template reopens after the tool's turn (TL3, 2026-12-02: every call in the reply, the thinking reopened) --
+    REPLY = 'I add them.\n</think>\n\n' + call('calc', expression='113 + 186')
+    SUM = [dict(ok('calc', '299', expression='113 + 186'), place='reply')]
+
+    def test_tl5_steers_in_a_thinking_reopened_after_the_tools_turn(self):
+        r = rollout(tool_trust=True)
+        r.tool_log.extend(self.SUM)
+        p = Planner(r, PIECES)
+        text = self.REPLY + tir4b.TOOL_TURN.format('299') + 'The tool gave the sum.\nSo 113 + 186 ='
+        plan = p.on_trigger(text, 'think')
+        self.assertEqual((plan.text, plan.kind, plan.expr, plan.value), (' 299', 'tool result', 'calc: 113 + 186', '299'))
+        self.assertTrue(plan.soft)
+        # a second reopened thinking (a second call in the reply) is thinking too
+        two = text + ' 299.\n</think>\n\n' + call('calc', expression='113 + 186') + tir4b.TOOL_TURN.format('299') + 'So 113 + 186 ='
+        self.assertEqual(p.on_trigger(two, 'think').value, '299')
+
+    def test_tl5_nothing_in_the_reply_nor_the_final_answer(self):
+        r = rollout(tool_trust=True)
+        r.tool_log.extend(self.SUM)
+        p = Planner(r, PIECES)
+        turn = self.REPLY + tir4b.TOOL_TURN.format('299') + 'So 113 + 186 = 299.\n</think>\n\n'
+        for text, phase in (('I add.\n</think>\n\nSo 113 + 186 =', 'think'),          # the reply before any call
+                            ('I add.\n</think>\n\nSo 113 + 186 =', 'answer'),
+                            (turn + 'So 113 + 186 =', 'answer'),                        # the final answer after the last </think>
+                            (turn + 'So 113 + 186 =', 'think'),                         # even if a caller said `think`
+                            (self.REPLY + tir4b.TOOL_TURN.format('299') + 'So \\boxed{113 + 186 =', 'think')):   # a box is the model's
+            with self.subTest(text=text[-40:], phase=phase):
+                self.assertIsNone(p.on_trigger(text, phase))
+
+    def test_other_mechanisms_stay_in_the_first_thinking(self):
+        r = rollout(inline_calc=True)   # the `=` reader: unchanged, nothing after a `</think>`
+        p = Planner(r, PIECES)
+        self.assertIsNotNone(p.on_trigger('So 113 + 186 =', 'think'))
+        self.assertIsNone(p.on_trigger(self.REPLY + tir4b.TOOL_TURN.format('299') + 'So 113 + 186 =', 'think'))
+
+    def test_place_of_a_position(self):
+        turn = tir4b.TOOL_TURN.format('299')
+        text = 'W</think>\n\nX' + call('calc', expression='1 + 2') + turn + 'Y</think>\n\nZ'
+        self.assertEqual([TS.place_at(text, text.index(c)) for c in 'WXYZ'], ['think', 'answer', 'reopened think', 'answer'])
+        self.assertEqual(TS.place_at('x', 1), 'think')
+        self.assertEqual(TS.place_at(text[:text.index('Y') + 1], text.index('Y') + 1), 'reopened think')
+
+    def test_restatements_counted_by_section(self):
+        r = rollout()
+        r.tool_log.extend(self.SUM)
+        text = (self.REPLY + tir4b.TOOL_TURN.format('299') + 'So 113 + 186 = 298\n</think>\n\n113 + 186 = 299, so \\boxed{299}')
+        self.assertEqual(TS.restatements(text, r.tools, QUESTION, r.tool_log),
+                         {'reopened think: other value': 1, 'answer: same value': 1})
+
+
+# ---- the class of an answer whose value a dispatched tool returned (in every arm, control included) ------------------------------
+class ToolClass(unittest.TestCase):
+    def rec(self, box, log, **kw):
+        return dict(dict(suite='arith', text=f'x</think>\n\n\\boxed{{{box}}}', events=[], tool_calls=dict(log=log)), **kw)
+
+    def test_the_final_value_a_tool_returned_is_guided_tool(self):
+        for box in ('299', '299.0', ' 299 '):
+            with self.subTest(box):
+                rec = self.rec(box, [dict(ok('calc', '299', expression='113 + 186'), place='reply')])
+                self.assertEqual(answer_class.classify_answer(rec), answer_class.GUIDED_BY_SOFTWARE)
+                self.assertEqual(answer_class.guided_sub(rec), 'tool')
+        rec = self.rec('117', [ok('lookup', '117', harbour='Zorvik', field='berths')])
+        self.assertEqual((answer_class.classify_answer(rec), answer_class.guided_sub(rec)), (answer_class.GUIDED_BY_SOFTWARE, 'tool'))
+
+    def test_not_from_an_error_another_value_or_a_search(self):
+        for log in ([dict(tool='calc', place='reply', kind='tool error', arguments=dict(expression='1/0'), error='299')],
+                    [dict(tool='calc', place='reply', kind='malformed', arguments=None, error='299')],
+                    [ok('calc', '298', expression='113 + 185')],
+                    [ok('search', '299', query='x')],   # a retrieved passage is evidence, not an exact result
+                    []):
+            with self.subTest(log):
+                rec = self.rec('299', log)
+                self.assertEqual(answer_class.classify_answer(rec), answer_class.MODEL_OWN)
+                self.assertIsNone(answer_class.guided_sub(rec))
+        self.assertEqual(answer_class.classify_answer(dict(suite='arith', text='x</think>\n\n\\boxed{299}', events=[])),
+                         answer_class.MODEL_OWN)   # no tool_calls at all
+
+    def test_written_stays_written(self):
+        rec = self.rec('299', [ok('calc', '299', expression='113 + 186')], events=[dict(kind='verified close')])
+        self.assertEqual(answer_class.classify_answer(rec), answer_class.WRITTEN_BY_SOFTWARE)
+
+    def test_tool_before_retrieved(self):
+        rec = self.rec('299', [ok('calc', '299', expression='113 + 186')],
+                       events=[dict(kind='steered value', what='retrieved', value='the sum 299', done=True)])
+        self.assertEqual(answer_class.guided_sub(rec), 'tool')
+
+
+# ---- a repeated identical call (F2's shape: the model asks again what it was told) ------------------------------------------------
+class Repeat(unittest.TestCase):
+    def record(self, log):
+        r = rollout()
+        r.tool_log.extend(log)
+        return r.tool_calls_record()
+
+    def test_repeats_counted(self):
+        a, b = ok('calc', '299', expression='113 + 186'), ok('lookup', '117', harbour='Zorvik', field='berths')
+        self.assertEqual(self.record([dict(a), dict(a), dict(a)])['repeat'], 2)
+        self.assertEqual(self.record([dict(a), dict(b), dict(a)])['repeat'], 1)
+        self.assertEqual(self.record([dict(a), dict(b)])['repeat'], 0)
+        self.assertEqual(self.record([dict(a), ok('calc', '299', expression='186 + 113')])['repeat'], 0)   # other arguments
+        self.assertEqual(self.record([dict(b), ok('lookup', '117', field='berths', harbour='Zorvik')])['repeat'], 1)   # key order
+        unparsed = dict(tool=None, place='reply', kind='malformed', arguments=None, error='x')
+        self.assertEqual(self.record([dict(unparsed), dict(unparsed)])['repeat'], 0)
+        got = self.record([dict(a), dict(a)])
+        self.assertEqual([e.get('repeat', False) for e in got['log']], [False, True])
+        self.assertEqual([e['kind'] for e in got['log']], ['ok', 'ok'])   # the kind stays: TL5 reads `ok`
 
 
 # ---- TL4: the call opened -----------------------------------------------------------------------------------------------------
@@ -431,11 +538,17 @@ class EndToEnd(unittest.TestCase):
         rows = [dict(id='open', suite='arith', question=QUESTION, answer='117', tools=TOOLS, register='register.json', needs_tool=False),
                 dict(id='trust', suite='arith', question=QUESTION.replace('have?', 'have, by the register?'), answer='117', tools=TOOLS,
                      register='register.json', needs_tool=True),
-                dict(id='plain', suite='arith', question='What is 117 + 902? Give the final answer in \\boxed{}.', answer='1019')]
+                dict(id='plain', suite='arith', question='What is 117 + 902? Give the final answer in \\boxed{}.', answer='1019'),
+                # TL3's stored shape: the call in the reply after `</think>`, the tool's turn, a thinking the template reopens, where
+                # the model restates the sum with a wrong value
+                dict(id='reopen', suite='arith', question='What is 113 + 186? Give the final answer in \\boxed{}.', answer='299',
+                     tools=TOOLS, register='register.json', needs_tool=True)]
         models = {'open': 'I need the berths.\nZorvik berths = 117.\n</think>\n\n\\boxed{117}',
                   'trust': 'I look it up.\n' + call('lookup', harbour='Zorvik', field='berths') + '\nSo Zorvik berths = 117.\n</think>\n\n'
                            '\\boxed{117}',
-                  'plain': 'So 117 + 902 = 1019.\n</think>\n\n\\boxed{1019}'}
+                  'plain': 'So 117 + 902 = 1019.\n</think>\n\n\\boxed{1019}',
+                  'reopen': 'I add them.\n</think>\n\n' + call('calc', expression='113 + 186') + 'The tool gave the sum.\n'
+                            'So 113 + 186 = 298.\n</think>\n\n\\boxed{299}'}
         end = tok.convert_tokens_to_ids('<|im_end|>')
         with open(d / 'rows.jsonl', 'w', encoding='utf-8') as f, open(d / 'ids.jsonl', 'w', encoding='utf-8') as g:
             for row in rows:
@@ -508,6 +621,21 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(trust['trust']['text'], ctl['trust']['text'])
         self.assertEqual(ctl['trust']['tool_calls']['restated'], {'think: same value': 1})
         self.assertEqual(trust['trust']['answer_class'], answer_class.GUIDED_BY_SOFTWARE)
+        # control: an answer whose value a dispatched tool returned is guided by software, sub-label `tool`; no call repeated
+        self.assertEqual((ctl['trust']['answer_class'], ctl['trust']['answer_sub']), (answer_class.GUIDED_BY_SOFTWARE, 'tool'))
+        self.assertEqual(ctl['trust']['tool_calls']['repeat'], 0)
+        # the reopened thinking: control counts the wrong restatement there; TL5 steers the result there, in that section, and
+        # nothing after the last `</think>`
+        rc = ctl['reopen']
+        self.assertEqual(rc['tool_calls']['by_place'], {'think': 0, 'reply': 1})
+        self.assertEqual(rc['tool_calls']['restated'], {'reopened think: other value': 1})
+        self.assertEqual((rc['answer_class'], rc['answer_sub']), (answer_class.GUIDED_BY_SOFTWARE, 'tool'))
+        steer, = [e for e in trust['reopen']['events'] if e.get('what') == 'tool result']
+        self.assertEqual((steer['value'], steer['expr'], steer['done'], steer['recheck']), ('299', 'calc: 113 + 186', True, 'right'))
+        text = trust['reopen']['text']
+        self.assertIn('So 113 + 186 = 299', text)
+        self.assertEqual(TS.place_at(text, text.index('So 113 + 186 = 299')), 'reopened think')
+        self.assertEqual(trust['reopen']['tool_trust']['counts']['values right (answer right)'], 1)
 
 
 if __name__ == '__main__':
