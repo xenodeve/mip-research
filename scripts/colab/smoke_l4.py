@@ -325,6 +325,46 @@ def pilot_flag_sets():
             + [(f'bed2-{arm}', shlex.split(PILOT_RECORD_ONLY) + shlex.split(own)) for arm, own in BED2_GATE])
 
 
+# The modules' flags of 2026-12-02 (modules master plan: MIP-Search, MIP-Tools / MIP-Syntax, PY4 / PY8), as integration-gate sets
+# (scripts/pc/integration_gate.py, scripts/pc/gate_modules.py). Each runs end to end against the fake server on synthetic answers
+# of the kind the flag acts on (a Search question, rows with tools, a code_output row with a program), never on the stored DeepMind
+# answers, which none of them can reach. `{fixture}` in a flag is the folder the gate writes that set's fixture into (an oracle file,
+# DK1's store and dump built from tools/dk1/fixture.py); the stamp keeps the word as written, so a set's hash does not depend on the
+# folder. Search runs on two bases (the record-only set and ANTILOOP, the arms it is measured against); tools and code on the
+# record-only set. Last of each kind, `modules-all-<kind>`: every flag of that kind together (one value of a one-of flag:
+# --tool-open force, --search-form passage).
+SEARCH_ORACLE = '--search-steer oracle --search-oracle {fixture}/facts.jsonl'
+SEARCH_DK1 = '--search-steer dk1 --search-store {fixture}/store'
+MODULE_SETS = (
+    # (name, kind, base, the set's own flags)
+    ('search-oracle', 'search', PILOT_RECORD_ONLY, SEARCH_ORACLE),
+    ('search-oracle-antiloop', 'search', ANTILOOP, SEARCH_ORACLE),
+    ('search-dk1', 'search', PILOT_RECORD_ONLY, SEARCH_DK1),
+    ('search-dk1-antiloop', 'search', ANTILOOP, SEARCH_DK1),
+    ('search-form-passage', 'search', PILOT_RECORD_ONLY, f'{SEARCH_DK1} --search-form passage --search-dump {{fixture}}/dump'),
+    ('search-form-subject', 'search', PILOT_RECORD_ONLY, f'{SEARCH_DK1} --search-form subject_relation'),
+    ('modules-all-search', 'search', ANTILOOP, f'{SEARCH_DK1} --search-form passage --search-dump {{fixture}}/dump'),
+    ('tool-open-bias', 'tools', PILOT_RECORD_ONLY, '--tool-open bias'),
+    ('tool-open-force', 'tools', PILOT_RECORD_ONLY, '--tool-open force'),
+    ('tool-trust', 'tools', PILOT_RECORD_ONLY, '--tool-trust'),
+    ('call-skeleton', 'tools', PILOT_RECORD_ONLY, '--call-skeleton'),
+    ('syntax-soft', 'tools', PILOT_RECORD_ONLY, '--syntax-soft'),
+    ('syntax-count', 'tools', PILOT_RECORD_ONLY, '--syntax-count'),
+    ('modules-all-tools', 'tools', PILOT_RECORD_ONLY,
+     '--tool-open force --tool-trust --call-skeleton --syntax-soft --syntax-count'),
+    ('code-check', 'code', PILOT_RECORD_ONLY, '--code-check'),
+    ('code-steer', 'code', PILOT_RECORD_ONLY, '--code-steer'),
+    ('code-answer', 'code', PILOT_RECORD_ONLY, '--code-answer'),
+    ('block-parse', 'code', PILOT_RECORD_ONLY, '--block-parse'),
+    ('modules-all-code', 'code', PILOT_RECORD_ONLY, '--code-check --code-steer --code-answer --block-parse'),
+)
+
+
+def module_flag_sets():
+    """[(name, kind, tir4b flags)] of MODULE_SETS: the base's flags, then the set's own."""
+    return [(name, kind, shlex.split(base) + shlex.split(own)) for name, kind, base, own in MODULE_SETS]
+
+
 def preflight_gate(argv):
     """0 when the preflight stamp passes (or the override is given, with a warning); 4 otherwise."""
     sys.path.insert(0, str(REPO))

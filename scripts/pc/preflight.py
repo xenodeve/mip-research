@@ -634,6 +634,55 @@ def step_tools(tok_dir, out, tir4b=None, timeout=600):
                     f'reply), results 117, 902, 1019, right; channel {rep.get("channel")}')
 
 
+def run_synthetic(tok_dir, out, flags, server_args=(), n_answers=1, live=2, tir4b=None, timeout=900):
+    """tir4b end to end against the fake server on a fixture the caller wrote: OUT/fixture/rows.jsonl and OUT/fixture/ids.jsonl (the
+    prompts and answers as token ids). The run goes to OUT/run. Returns (failures, seconds): check_run's failure kinds (a nonzero exit,
+    a traceback on tir4b's stderr or in the fake server's log, service errors, a missing record field), no passage required; the
+    caller adds its own checks (scripts/pc/gate_modules.py). `server_args`: the fake server's own (--signals, --tokprob-low, --did,
+    --block, --alt-ids)."""
+    out = Path(out)
+    fix = out / 'fixture'
+    if (out / 'run').exists():
+        shutil.rmtree(out / 'run')
+    env = dict(os.environ, PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8', PYTHONPATH=str(ROOT))
+    port, cport = free_port(), free_port()
+    srv_log = open(out / 'fake-server.log', 'w', encoding='utf-8')
+    srv = subprocess.Popen([sys.executable, str(ROOT / 'scripts' / 'pc' / 'fake_llama_server.py'), '--tok', str(tok_dir),
+                            '--ids', str(fix / 'ids.jsonl'), '--port', str(port), '--channel', f'127.0.0.1:{cport}',
+                            '--wait-ms', '2000', '--slots', str(live + 1)] + list(server_args),
+                           cwd=str(ROOT), env=env, stdout=srv_log, stderr=subprocess.STDOUT)
+    began = time.monotonic()
+    try:
+        for _ in range(120):
+            if srv.poll() is not None:
+                return ['the fake server exited at start:\n' + (out / 'fake-server.log').read_text(encoding='utf-8')[-1500:]], 0
+            try:
+                urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=2).read()
+                break
+            except OSError:
+                time.sleep(0.5)
+        cmd = [sys.executable, '-X', 'faulthandler', str(tir4b or ROOT / 'tools' / 'igc' / 'tir4b.py'), 'run',
+               '--model', str(tok_dir), '--server', f'http://127.0.0.1:{port}', '--rows', str(fix / 'rows.jsonl'), '--samples', '1',
+               '--seed', '1', '--ids', '--live', str(live), '--out', str(out / 'run'), '--channel-port', str(cport)] + list(flags)
+        (out / 'tir4b.cmd').write_text(subprocess.list2cmdline(cmd) + '\n', encoding='utf-8')
+        with open(out / 'tir4b.out.log', 'w', encoding='utf-8') as so, open(out / 'tir4b.err.log', 'w', encoding='utf-8') as se:
+            try:
+                rc = subprocess.run(cmd, cwd=str(ROOT), env=env, stdout=so, stderr=se, timeout=timeout).returncode
+            except subprocess.TimeoutExpired:
+                rc = 'timeout'
+    finally:
+        srv.terminate()
+        try:
+            srv.wait(30)
+        except subprocess.TimeoutExpired:
+            srv.kill()
+        srv_log.close()
+    stderr = (out / 'tir4b.err.log').read_text(encoding='utf-8', errors='replace')
+    server_log = (out / 'fake-server.log').read_text(encoding='utf-8', errors='replace')
+    fails = check_run(out / 'run', 0 if rc == 0 else rc, stderr, n_answers, required=(), server_log=server_log)
+    return fails, round(time.monotonic() - began)
+
+
 def tree_dirty():
     run = subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=str(ROOT), capture_output=True, text=True)
     return bool(run.stdout.strip()) if run.returncode == 0 else True

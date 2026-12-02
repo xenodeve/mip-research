@@ -15,6 +15,14 @@ Steps, in order (the preflight's own steps are scripts/pc/preflight.py's functio
                   run that never passed through a loop close, an answer close, a finished steered value and a stream action
                   (preflight.check_run). For each flag, whether its own event occurred (EXERCISE below): `exercised` or `run only`
                   (the flag was on and the run passed, but these stored answers did not trigger its act), with what was counted.
+ module sets      scripts/colab/smoke_l4.module_flag_sets() (the modules' flags of 2026-12-02: --search-steer and --search-form,
+                  --tool-open, --tool-trust, --call-skeleton, --syntax-soft, --syntax-count, --code-check, --code-steer,
+                  --code-answer, --block-parse), each alone on its base and all of a kind together (`modules-all-<kind>`), run by
+                  scripts/pc/gate_modules.py on a synthetic fixture of the kind they act on. A set fails as a flag set does, and on a
+                  wrong value software put (checked against the fixture), a module record field missing, or a flag of its own not
+                  exercised on a fixture built to trigger it. Without MIP_TOK, transformers, DK1's libraries or the box: skipped with
+                  the reason (listed in `skipped`, so no stamp passes). The stamp names each set that passed (its flags keep the
+                  word `{fixture}`) and, in `modules`, every set's status and exercise counts.
  c8               preflight.step_queued_in_flight: 8 stored answers in flight; fails when a line queued for a request's first sample
                   was not applied or the service took over 50 ms on a seq 0 message.
  t1 tools         preflight.step_tools: TL1's tool dispatcher with the record-only channel stack (smoke_l4.PILOT_RECORD_ONLY) on a
@@ -54,6 +62,7 @@ def _load(name, path):
 
 PF = _load('preflight_for_gate', ROOT / 'scripts' / 'pc' / 'preflight.py')
 SMOKE = _load('smoke_l4_for_gate', ROOT / 'scripts' / 'colab' / 'smoke_l4.py')
+GM = _load('gate_modules_for_gate', ROOT / 'scripts' / 'pc' / 'gate_modules.py')
 
 # the preflight's three answers, and two more of results/token-channel/miss1/a chosen for the gate's flags (2026-11-25):
 # stdmath-97b18f58#1: `)=` glued equals, `\equiv` / arrows, a loop close and an answer close (--glued-equals, --relation-put);
@@ -393,6 +402,14 @@ def main(argv=None, run_fn=None):
         say('[NOTE   ] pilot arms not run here (model code, VM only; for best and best-route only the fence, the rest ran above): '
             + ', '.join(f'pilot-{a} ({f})' for a, f in SMOKE.PILOT_NOT_ON_PC))
     sets = sets + pilot
+    # the modules' flags of 2026-12-02 (smoke_l4.MODULE_SETS; scripts/pc/gate_modules.py): each on a synthetic fixture of its kind;
+    # a set that cannot run here (no tokenizer, transformers, DK1's libraries, the box) is skipped with its reason, never passed
+    modules = [s for s in SMOKE.module_flag_sets() if args.only is None or s[0] in args.only]
+    for name, kind, flags in modules:
+        res = GM.run_module_set(name, kind, flags, args.tok, out, commit, fresh=args.fresh, tir4b=args.tir4b or None)
+        results[name] = res
+        record(f'flags {name}', res['status'], GM.describe(res))
+    sets = sets + [(n, f) for n, _, f in modules if results[n]['status'] == 'pass']
 
     took = round(time.monotonic() - began)
     summary = dict(commit=commit, seconds=took, failed=failed, skipped=skipped,
@@ -405,7 +422,10 @@ def main(argv=None, run_fn=None):
     partial = args.only is not None or args.skip_steps
     if not args.no_stamp and not partial:
         preflight_stamp.write(args.stamp, commit, base_flags, skipped, dirty=dirty, flag_sets=[(n, f) for n, f in sets],
-                              extra=dict(seconds=took, gate='scripts/pc/integration_gate.py', notes=notes))
+                              extra=dict(seconds=took, gate='scripts/pc/integration_gate.py', notes=notes,
+                                         modules={n: dict(status=results[n]['status'], exercise=results[n].get('exercise'),
+                                                          detail=results[n].get('detail') if results[n]['status'] != 'pass' else None)
+                                                  for n, _, _ in modules}))
     say(f'INTEGRATION GATE PASSED in {took} s on {commit}' + (f'; warnings (not passed): {", ".join(skipped)}' if skipped else '')
         + ('; the tree has uncommitted changes: a launcher refuses this stamp' if dirty else '')
         + ('' if args.no_stamp or partial else f'; stamp {args.stamp} ({len(sets)} flag sets)'))
