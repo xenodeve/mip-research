@@ -17,6 +17,13 @@ ROOT = Path(__file__).resolve().parents[1]
 SH = shutil.which('sh')
 
 
+def _smoke():
+    spec = importlib.util.spec_from_file_location('smoke_l4_launch', ROOT / 'scripts' / 'colab' / 'smoke_l4.py')
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
 def _git(cwd, *args):
     subprocess.run(['git', *args], cwd=cwd, check=True, capture_output=True)
 
@@ -45,16 +52,16 @@ class FirstPassLauncher(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def launch_raw(self, **extra):
+    def launch_raw(self, *more, **extra):
         env = {k: v for k, v in os.environ.items() if not k.startswith('MIP_CHANNEL') and k not in ('NOEXACT', 'SAMPLES')}
         env.update(REPO=self.repo.as_posix(), W=self.work.as_posix(), MIP_ENGINE_LOCK=self.lock.as_posix(), MIP_ENGINE_LOCK_NO_PROBE='1', PORT='18093', MIP_PORT='18095', SRV=self.srv.as_posix(), TRIES='1', GPU='1', **extra)
-        r = subprocess.run([SH, 'scripts/pc/pc_firstpass.sh', 'rows.jsonl', 't'], cwd=self.repo, env=env, capture_output=True,
+        r = subprocess.run([SH, 'scripts/pc/pc_firstpass.sh', 'rows.jsonl', 't', *more], cwd=self.repo, env=env, capture_output=True,
                            text=True, timeout=120)
         self.assertIn('server did not start', r.stdout + r.stderr)   # the fake server exits at once: the launcher stops there
         return r.stdout + r.stderr
 
-    def launch(self, **extra):
-        self.launch_raw(**extra)
+    def launch(self, *more, **extra):
+        self.launch_raw(*more, **extra)
         setup = (self.work / 'bed4' / 'fp-t' / 'setup').read_text(encoding='utf-8')
         served = self.envfile.read_text(encoding='utf-8') if self.envfile.exists() else ''
         return setup, served
@@ -84,6 +91,26 @@ class FirstPassLauncher(unittest.TestCase):
         for f in ('--inline-calc', '--mathbackend', '--question-quote', '--approx-put', '--letter-count', '--question-line',
                   '--long-value', '--closed-equation', '--algorithm-track', '--repetend', '--steer-needed', '--exact-score'):
             self.assertNotIn(f, flags)
+
+    def test_arms_py4_take_the_record_only_set_and_one_flag_each(self):
+        # PY4 (modules plan): (a) --code-check, (b) --code-steer, (c) --code-answer, each alone on the record-only set (smoke_l4.PY4A-C)
+        smoke = _smoke()
+        own = {'py4a': '--code-check', 'py4b': '--code-steer', 'py4c': '--code-answer'}
+        for arm, flag in own.items():
+            with self.subTest(arm):
+                setup, _ = self.launch(ARM=arm)
+                flags = setup.split(f'arm {arm}:', 1)[1].split(';', 1)[0].split()
+                self.assertEqual(flags, smoke.PILOT_RECORD_ONLY.split() + [flag])
+                self.assertEqual(getattr(smoke, arm.upper()).split(), flags)
+                for other in set(own.values()) - {flag}:
+                    self.assertNotIn(other, flags)
+
+    def test_extra_args_are_written_into_setup(self):
+        # trailing tir4b args reach the run and are recorded in `setup` beside the arm's flags
+        setup, _ = self.launch('--code-check', '--live', '3', ARM='control')
+        self.assertIn('extra: --code-check --live 3', setup)
+        setup, _ = self.launch(ARM='control')
+        self.assertIn('extra: ;', setup)
 
     def test_an_unknown_arm_is_refused(self):
         env = {k: v for k, v in os.environ.items() if not k.startswith('MIP_CHANNEL')}

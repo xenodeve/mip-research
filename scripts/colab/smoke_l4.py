@@ -90,6 +90,14 @@ PILOT_RECORD_ONLY = '--channel --stream-detect --unified-detect --loop-onset --s
 # --loop-value, --verified-close and --exact-answer, the only ways it writes one, are off.
 ANTILOOP_ACTS = '--guard-progress --loop-close --answer-close --answer-rewind 2 --early-cycle --shape-cap 1024 --cover-cap 32768'
 ANTILOOP = f'{PILOT_RECORD_ONLY} {ANTILOOP_ACTS}'
+# PY4's three arms (modules plan PY4, tools/igc/code_check.py), each alone on the record-only set so it differs from control
+# (PILOT_RECORD_ONLY) by its own flag: (a) the stated output checked against the box value, a verified one closing the thinking;
+# (b) every differing stated output stepped back on and the box value steered; (c) answered at once by software. (a) and (b) act
+# through the stream service without --stream-act (tir4b: code_check is an acting reader); the integration gate's `code-check`,
+# `code-steer`, `code-answer` sets (MODULE_SETS) are the same flags.
+PY4A = f'{PILOT_RECORD_ONLY} --code-check'
+PY4B = f'{PILOT_RECORD_ONLY} --code-steer'
+PY4C = f'{PILOT_RECORD_ONLY} --code-answer'
 # p5 `best` (the developer's test plan of 2026-11-26: each point is tested alone to pick its best variant, then the best variants
 # together against control, because points can interact): the stack (STACK less --channel --stream-detect, which the record-only set
 # holds) + the best variant of each point; `best-route` adds --system-route and runs only if outside review round 5 finds no blocker.

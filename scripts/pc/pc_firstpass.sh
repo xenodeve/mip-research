@@ -25,9 +25,12 @@ CARD=$([ "$GPU" = 1 ] && echo 'RTX 5060 Ti' || echo 'RTX 4070 SUPER')
 export PATH="/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin/x64:/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin:$PATH"
 # ARM: control (default, the record-only set, as before), stack (smoke_l4.STACK, the math best config's flags) or antiloop
 # (smoke_l4.ANTILOOP: the loop acts alone on the record-only set, no flag that puts a computed value; modules plan SE2, 2026-12-02:
-# the room Search has once the anti-loop acts). The arm's records go to $OUT/$ARM, its log to $OUT/$ARM.log.
+# the room Search has once the anti-loop acts), or py4a / py4b / py4c (smoke_l4.PY4A-C: PY4's --code-check / --code-steer /
+# --code-answer, each alone on the record-only set). The arm's records go to $OUT/$ARM, its log to $OUT/$ARM.log. Extra tir4b args
+# after TAG are passed to the run and written into `setup` (`extra:`).
 ARM=${ARM:-control}
-case $ARM in control) SET=PILOT_RECORD_ONLY ;; stack) SET=STACK ;; antiloop) SET=ANTILOOP ;; *) echo "ARM must be control, stack or antiloop"; exit 1 ;; esac
+case $ARM in control) SET=PILOT_RECORD_ONLY ;; stack) SET=STACK ;; antiloop) SET=ANTILOOP ;; py4a) SET=PY4A ;; py4b) SET=PY4B ;; py4c) SET=PY4C ;;
+  *) echo "ARM must be control, stack, antiloop, py4a, py4b or py4c"; exit 1 ;; esac
 FLAGS=$(python -c "import importlib.util as u; s=u.spec_from_file_location('s','scripts/colab/smoke_l4.py'); m=u.module_from_spec(s); s.loader.exec_module(m); print(m.$SET)")
 [ "${NOEXACT:-0}" = 1 ] && FLAGS=$(echo "$FLAGS" | sed 's/ *--exact-score//')
 SIG=""
@@ -35,7 +38,7 @@ if [ -n "${MIP_CHANNEL_SIGNALS:-}" ]; then
   export MIP_CHANNEL_SIGNALS; SIG="; signals $MIP_CHANNEL_SIGNALS k ${MIP_CHANNEL_TOKPROB_K:-default}"
   [ -n "${MIP_CHANNEL_TOKPROB_K:-}" ] && export MIP_CHANNEL_TOKPROB_K
 fi
-echo "server $SRV $(sha256sum $SRV | cut -c1-16) llama.cpp $(git -C $(dirname $SRV)/../.. rev-parse --short HEAD) gguf $GGUF gpu $GPU ($CARD) np $NP -c $CTX -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2; MIP_CHANNEL 127.0.0.1:$MIP_PORT; arm $ARM: $FLAGS; samples $SAMPLES; rows $ROWS$SIG" > $OUT/setup
+echo "server $SRV $(sha256sum $SRV | cut -c1-16) llama.cpp $(git -C $(dirname $SRV)/../.. rev-parse --short HEAD) gguf $GGUF gpu $GPU ($CARD) np $NP -c $CTX -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2; MIP_CHANNEL 127.0.0.1:$MIP_PORT; arm $ARM: $FLAGS; extra: $MORE; samples $SAMPLES; rows $ROWS$SIG" > $OUT/setup
 python scripts/pc/engine_lock.py acquire --gpu "$GPU" --owner "pc-$TAG" --pid "$(cat /proc/$$/winpid)" --need-bytes-of "$GGUF" || exit 3   # Q4: one engine at a time
 trap 'python scripts/pc/engine_lock.py release --gpu "$GPU" --owner "pc-$TAG"' EXIT
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU MIP_CHANNEL=127.0.0.1:$MIP_PORT $SRV -m $GGUF -ngl 999 -c $CTX -np $NP -kvu -fa on \
