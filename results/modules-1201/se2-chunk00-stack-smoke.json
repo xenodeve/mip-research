@@ -3,7 +3,7 @@
  "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), frozen commit 2afd840, signals tokprob,cand k 64, NOEXACT, MIP_EXPR_DEVICE=cuda",
  "rows": "rows-f-00 (30 questions) x 2 seeds = 60 answers",
  "finish": {"stack": {"stop": 60}, "F control same rows": {"stuck": 44, "stop": 16}},
- "right_totals_not_a_gain": {"rule": [13, 8], "reader": [14, 10], "note": "stack vs F control; totals on 30 questions, no noise floor; not token-paired"},
+ "right_totals_not_a_gain": {"rule": [13, 9], "rule_F_at_run": 8, "reader": [14, 10], "note": "stack vs F control; totals on 30 questions, no noise floor; not token-paired. F rescored 2026-12-03 with the current kqa rule (its run predates Q1 cb10b86): 8 -> 9, ERRATA MR-61; results/modules-1201/search-f-rescored.json"},
  "tokens": {"stack": 225146, "F": 203448},
  "seconds": 2493, "tok_per_s_approx": 118, "load_note": "four unit suites and the DK1 build ran on the CPU during the chunk",
  "channel": {"asks": 22406, "plans": 1, "steered": 1, "dropped": 0, "withheld": 0, "declined": 0, "refused": 0},

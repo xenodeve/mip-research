@@ -256,7 +256,7 @@ value steered where the model writes the output), (c) `--code-answer` (answered 
 - **PY3, control (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER):** 226 of 320 right (rule; reader 223, 3 unread),
   70 stuck in 49 q, 59 q with a miss, 2,672,047 tokens ([`py3-pass.json`](../results/modules-1201/py3-pass.json)).
 - **PY4 replay gate (stored answers, no model):** every value right, 0 off the box record, on PY3's 320 answers and on 60 held-out
-  answers no reader rule was written from ([`py4-replay.json`](../results/modules-1201/py4-replay.json) at `a806b8b`).
+  answers no reader rule was written from ([`py4-replay.json`](../results/modules-1201/py4-replay.json) at `92551db`).
 - **PY4 (c) live, the same card, rows and seeds:** **320 of 320 right** (rule and reader) against control's 226, written by
   software on every answer, 0 wrong values, **320 tokens against 2,672,047**
   ([`py4c-pass.json`](../results/modules-1201/py4c-pass.json); totals, the two on different tir4b commits).
