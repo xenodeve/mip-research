@@ -4372,5 +4372,5 @@
   "c_code_answer": "pass on the replay: 200 of 200 allowed by the trust gate, 200 written answers right by the rule, 0 wrong values; next the paired run",
   "before_the_fix": "fail for (a) step back and (b): 20 of the 21 step backs on right answers were misreads (S20), with 0 wrong values; the value count could not show it, the hand read did"
  },
- "not_rerun": "the full unit suite and the integration gate (its modules-all-code sets drive this reader) were not rerun on this reader; the Q3 stamp of 72569f4 does not cover it"
+ "not_rerun": "the unit suite was rerun on f935dd4: 2261 tests OK (68 skipped); the integration gate (its modules-all-code sets drive this reader) was not rerun on this reader, so the Q3 stamp of 72569f4 does not cover it"
 }
