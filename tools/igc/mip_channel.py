@@ -155,6 +155,7 @@ class ChannelService:
         self.host, self.port = host, port
         self.lock = threading.Lock()
         self.ids = {}       # mip_id -> (rollout, planner)
+        self.bases = {}     # mip_id -> len(rollout.out) at register: the request's base (see _base)
         self.answers = {}   # id(rollout) -> _Answer
         self.counts = dict(asks=0, plans=0, steered=0, dropped=0, declined=0, dists=0, withheld=0, refused=0, raise_steps=0,
                            force_steps=0, close_offers=0, closes_taken=0)
@@ -179,6 +180,7 @@ class ChannelService:
         (2026-11-25: made at the ask, on the reader, a cold first plan or a busy reader cost it the shim's 50 ms)."""
         with self.lock:
             self.ids[mip_id] = (rollout, planner)
+            self.bases[mip_id] = len(rollout.out)   # the request's prompt ends here (drive_http posts prompt + out right after this)
             self.answers.setdefault(id(rollout), _Answer())
         first = self._first_plan(rollout, planner)
         if first is not None:
@@ -431,11 +433,13 @@ class ChannelService:
         return rollout, planner, self.answers.setdefault(id(rollout), _Answer())
 
     def _base(self, mip_id):
-        """How many tokens the answer had when this request opened: the driver may take the reply (and grow rollout.out) before the
-        service reads the request's last ask, so a request's text is the answer up to here plus the tokens the shim sent since."""
+        """How many tokens the answer had when this request was posted: a request's text is the answer up to here plus the tokens the
+        shim sent since. Taken at register, on the driver's thread just before the post, never when the reader reads the `open`: the
+        reader can lag a whole request (open waits of 100-970 ms were measured, _lines; a third of the requests of the stored channel
+        runs took under 0.5 s), and the driver may take the reply and grow rollout.out first; read then, the request was counted twice
+        (2026-12-02, the suite on c553a21 under load: `at` 26 for 13; docs/failures.md S19). A mip_id never registered: 0."""
         with self.lock:
-            hit = self.ids.get(mip_id)
-            return len(hit[0].out) if hit else 0
+            return self.bases.get(mip_id, 0)
 
     def _ask(self, s, seq, n=None):
         with self.lock:

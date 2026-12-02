@@ -158,6 +158,24 @@ class ChannelTests(unittest.TestCase):
         self.shim.open('a#0#1', 0, PROMPT + r.out)
         self.assertEqual(spell(self.shim.ask(0, 0)['dag']), ' 12')   # the next request writes it from its start
 
+    def test_an_open_read_after_the_driver_took_the_reply(self):
+        # 2026-12-02 (suite on c553a21 under load: 26 != 13): the reader may lag a whole request, so it reads the request's `open` only
+        # after the driver took the reply; the request's base must be the answer's length at register, not at that late read. Forced
+        # here with no sleep: the service's lock is held until the driver took the reply, so the reader's `open` cannot finish before it.
+        r = roll()
+        self.svc.register('a#0#0', r, Planner(r, PIECES))
+        with self.svc.lock:
+            self.shim.open('a#0#0', 0, PROMPT)
+            self.shim.toks(0, '$3 \\times 4 =')
+            r.out = TOK.encode('$3 \\times 4 =')               # the driver took the reply before the reader read the open
+        self.assertEqual(spell(self.shim.ask(0, 1)['dag']), ' 12')
+        ev = [e for e in r.events if e['kind'] == 'steered value']
+        self.assertEqual(ev[0]['at'], len(r.out))               # the value's place in the answer, not the request counted twice
+        self.assertEqual(self.svc.live_tail(r), (0, TOK.encode('$3 \\times 4 =')))
+        self.svc.register('a#0#1', r, Planner(r, PIECES))
+        self.shim.open('a#0#1', 0, PROMPT + r.out)
+        self.assertEqual(spell(self.shim.ask(0, 0)['dag']), ' 12')   # placed where the value starts: the next request writes it
+
     def _cut_inside_a_value(self, out_after):
         r = roll()
         self.svc.register('a#0#0', r, Planner(r, PIECES))

@@ -45,19 +45,28 @@ class FirstPassLauncher(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def launch(self, **extra):
+    def launch_raw(self, **extra):
         env = {k: v for k, v in os.environ.items() if not k.startswith('MIP_CHANNEL') and k not in ('NOEXACT', 'SAMPLES')}
         env.update(REPO=self.repo.as_posix(), W=self.work.as_posix(), MIP_ENGINE_LOCK=self.lock.as_posix(), MIP_ENGINE_LOCK_NO_PROBE='1', PORT='18093', MIP_PORT='18095', SRV=self.srv.as_posix(), TRIES='1', GPU='1', **extra)
         r = subprocess.run([SH, 'scripts/pc/pc_firstpass.sh', 'rows.jsonl', 't'], cwd=self.repo, env=env, capture_output=True,
                            text=True, timeout=120)
         self.assertIn('server did not start', r.stdout + r.stderr)   # the fake server exits at once: the launcher stops there
+        return r.stdout + r.stderr
+
+    def launch(self, **extra):
+        self.launch_raw(**extra)
         setup = (self.work / 'bed4' / 'fp-t' / 'setup').read_text(encoding='utf-8')
         served = self.envfile.read_text(encoding='utf-8') if self.envfile.exists() else ''
         return setup, served
 
     def test_lock_released_when_the_launcher_ends(self):
-        self.launch()
-        self.assertFalse(self.lock.exists())
+        # GPU=1: the launcher's lock is the card's, engine-gpu1.lock beside MIP_ENGINE_LOCK (2026-12-02: this asserted on engine.lock,
+        # which the launcher never takes, so it could not fail); taken in the temp folder, never in mip-work, and released at the end
+        out = self.launch_raw()
+        self.assertIn('engine.lock taken by pc-t', out)
+        self.assertIn('engine.lock released by pc-t', out)
+        self.assertFalse((self.tmp / 'engine-gpu1.lock').exists())
+        self.assertEqual(sorted(p.name for p in self.tmp.glob('engine*.lock')), [])
 
     def test_arm_stack_takes_the_stack(self):
         setup, _ = self.launch(ARM='stack')

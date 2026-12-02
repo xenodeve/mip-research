@@ -115,6 +115,21 @@ class EngineLockTest(unittest.TestCase):
         rows = [r'10, GPU-aaa, C:\x\llama-server.exe', r'11, GPU-bbb, C:\x\llama-server.exe', r'12, GPU-aaa, C:\Windows\explorer.exe']
         self.assertEqual(el.engines_on_rows(rows, 'GPU-aaa'), ['llama-server.exe 10'])
 
+    def test_cli_per_card_lock_follows_the_env_lock(self):
+        # the launchers' path: MIP_ENGINE_LOCK names the shared lock and --gpu N takes engine-gpuN.lock beside it, never in mip-work
+        # (2026-12-02: a dead-pid engine-gpu1.lock appeared there while the suite ran; card 7 so a regression cannot meet a live lock)
+        import subprocess
+        import sys
+        env = dict(os.environ, MIP_ENGINE_LOCK=self.lock.as_posix(), MIP_ENGINE_LOCK_NO_PROBE='1')
+        cli = [sys.executable, str(ROOT / 'scripts' / 'pc' / 'engine_lock.py')]
+        r = subprocess.run(cli + ['acquire', '--gpu', '7', '--owner', 'cli-t', '--pid', str(os.getpid())], env=env, capture_output=True,
+                           text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(el.read(self.lock.with_name('engine-gpu7.lock'))['owner'], 'cli-t')
+        r = subprocess.run(cli + ['release', '--gpu', '7', '--owner', 'cli-t'], env=env, capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(list(Path(self.dir.name).glob('engine*.lock')), [])
+
     def test_lock_path_per_card(self):
         self.assertEqual(el.lock_path(Path('w/engine.lock'), None), Path('w/engine.lock'))
         self.assertEqual(el.lock_path(Path('w/engine.lock'), 1), Path('w/engine-gpu1.lock'))
