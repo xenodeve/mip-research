@@ -236,6 +236,11 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
                 c['arbiter ' + k[len(name) + 2:]] = v
         c['acted: cut back'] = _events(records, 'stream action', by=name)
         c['declined: the driver refused the cut'] = _events(records, 'stream action refused', by=name)
+        off = ((stream or {}).get('off') or {}).get(name)
+        if key == 'tool_open' and off and not readers.get(name):   # the bias form with no tokprob from the engine: off, and says so
+            rep[f'{flag[2:].replace("-", " ")} ({flag})'] = _row(
+                f'off: {getattr(arm, key)}: ' + '; '.join(f'{r} ({n} answers)' for r, n in sorted(off.items())), None, cond)
+            continue
         if key == 'verified_candidate_close':
             c['acted: thinking closed'] = sum(1 for r in records for e in r.get('events', ()) if e.get('kind') == 'verified candidate close')
         for k, v in _steered(records, kinds).items():

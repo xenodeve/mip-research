@@ -291,7 +291,7 @@ call, F4 schema bloat in the prompt, F5 a call made where none was needed (the t
 
 Engine points: the tokenizer and chat template, the logits before the sampler (bias), the sampler chain (force, ban). Model-dependent:
 the call's opening tokens, its grammar and the result marks, parsed from the template, never by model name. Without optional signals:
-TL4's text conditions, TL5 and TL6 run on the token stream alone; the hesitation condition is off.
+TL4's text conditions with its force form, TL5 and TL6 run on the token stream alone; TL4's bias form needs tokprob (its size is read there) and is off without it, the report saying so; the hesitation condition is off.
 
 ## SY. MIP-Syntax
 
@@ -668,7 +668,7 @@ F5 เรียกทั้งที่ไม่ต้องเรียก (tra
 
 จุดของ engine: tokenizer และ chat template, logit ก่อน sampler (bias), sampler chain (force, ban) ส่วนที่ขึ้นกับ model:
 token เปิดของ call, grammar ของมัน และเครื่องหมายของผล parse จาก template ไม่เขียนตามชื่อ model เมื่อไม่มี signal เสริม:
-เงื่อนไขแบบข้อความของ TL4, TL5 และ TL6 ทำงานบน token stream อย่างเดียว; เงื่อนไขจากการลังเลปิดอยู่
+เงื่อนไขแบบข้อความของ TL4 พร้อมแบบ force, TL5 และ TL6 ทำงานบน token stream อย่างเดียว; แบบ bias ของ TL4 ต้องใช้ tokprob (ขนาดของมันอ่านจากที่นั่น) และปิดเมื่อไม่มี โดยรายงานบอกไว้; เงื่อนไขจากการลังเลปิดอยู่
 
 ## SY. MIP-Syntax
 

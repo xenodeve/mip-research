@@ -60,7 +60,9 @@ class Read(unittest.TestCase):
     def test_two_quantities_or_a_derived_one_is_none(self):
         q = quantities('Compare Zorvik and Quelmouth.')
         for clause in ('Zorvik and Quelmouth berths ', 'Zorvik berths and staff ', 'twice Zorvik berths ', 'Zorvik berths plus 3 ',
-                       'Zorvik berths + Quelmouth berths ', 'the total of Zorvik berths ', 'Zorvik berths times 2 '):
+                       'Zorvik berths + Quelmouth berths ', 'the total of Zorvik berths ', 'Zorvik berths times 2 ',
+                       'Zorvik berths doubled ', 'Zorvik berths halved ', 'Zorvik berths squared ', 'Zorvik berths rounded ',
+                       'the former Zorvik berths ', 'Zorvik expected berths '):
             with self.subTest(clause):
                 self.assertIsNone(TS.read_quantity(clause, q))
 
@@ -79,6 +81,12 @@ class Read(unittest.TestCase):
         for clause in ('2(3+4) ', '117 ', 'x + 3 ', '2x + 3 ', '1.5 + 2 ', '2^3 '):
             with self.subTest(clause):
                 self.assertIsNone(TS.read_quantity(clause, q))
+
+    def test_a_calc_expression_after_a_preposition_at_a_value_word(self):
+        q = quantities('What is it?')
+        self.assertIsNone(TS.read_quantity('the number of terms in 3 + 4 ', q, word=True))
+        self.assertIsNotNone(TS.read_quantity('the number of terms in 3 + 4 ', q, word=False))   # `=`: the expression's own value
+        self.assertIsNotNone(TS.read_quantity('so 3 + 4 ', q, word=True))
 
     def test_the_structure_not_the_spacing(self):
         self.assertEqual(TS.canon('117+902'), TS.canon(' (117 + 902) '))
@@ -102,7 +110,7 @@ class Trust(unittest.TestCase):
         self.assertEqual(self.result('so 117 + 902 ='), ('calc: 117 + 902', '1019'))
 
     def test_nothing_where_it_is_not_the_quantity(self):
-        for text in ('twice Zorvik berths =', 'Zorvik staff =', 'Zorvik berths', '2 * 117 + 902 =', 'Zorvik berths <=',
+        for text in ('twice Zorvik berths =', 'Zorvik berths doubled is', 'the count of terms in 117 + 902 is', 'Zorvik staff =', 'Zorvik berths', '2 * 117 + 902 =', 'Zorvik berths <=',
                      'Zorvik berths ==', '<tool_call>\n<function=calc>\n<parameter=expression>\n117 + 902 ='):
             with self.subTest(text):
                 self.assertIsNone(self.result(text))
@@ -170,9 +178,9 @@ def sig(top_id=1, p_top=0.6, p_open=0.01):
     return {'tokprob': dict(p=p_top, h=1.0, top=[(top_id, p_top), (top_id + 1, 0.2)], w={OPEN: p_open})}
 
 
-def detector(mode='force', log=None, question=QUESTION):
+def detector(mode='force', log=None, question=QUESTION, acted=None):
     log = [] if log is None else log
-    return TS.ToolOpen(quantities(question), OPEN, SHUT, lambda: log, mode=mode)
+    return TS.ToolOpen(quantities(question), OPEN, SHUT, lambda: log, mode=mode, acted=acted)
 
 
 def stream(det, signals=()):
@@ -223,6 +231,17 @@ class Open(unittest.TestCase):
         self.assertEqual(det.reader_counts['applied'], 1)
         self.assertEqual(push(st, 'Zorvik berths = 117\n'), [])
         self.assertEqual(det.reader_counts['declined: offered before in this answer'], 1)
+
+    def test_an_offer_not_applied_may_come_again(self):
+        det = detector(acted=lambda key: True)    # applied: never again, also when the stream reset before the cut
+        st = stream(det)
+        self.assertEqual(len(push(st, 'Zorvik berths = 1')), 1)
+        self.assertEqual(push(st, '17\nZorvik berths = 1'), [])
+        det = detector(acted=lambda key: False)   # the driver never applied it (no `tool open` event): it may come again
+        st = stream(det)
+        self.assertEqual(len(push(st, 'Zorvik berths = 1')), 1)
+        self.assertEqual(len(push(st, '17\nZorvik berths = 1')), 1)
+        self.assertEqual(det.reader_counts['offered, not applied'], 1)
 
     def test_nothing_in_the_answer(self):
         st = stream(detector())
@@ -308,6 +327,18 @@ class Driver(unittest.TestCase):
                          (1, 1, 1, {'ok': 1}, 1, False))
         self.assertEqual(ev['steer'], 'inserted and forced')
 
+    def test_a_finding_applied_after_the_driver_took_the_close(self):
+        # the service lags the shim: the request that closed the thinking was taken first; the step back takes the `</think>` too
+        before = 'I need the berths.\n'
+        line = 'Zorvik berths = 1'
+        act = self.act('force', before + line)
+        r = rollout(tool_open='force')
+        r.take(TOK.encode(before + line + '17.\n</think>'))
+        self.assertEqual(r.phase, 'answer')
+        r.stream_hook = lambda _r: act
+        r.take(TOK.encode('\n\n\\boxed{117}'))
+        self.assertEqual((r.text(), r.phase, r.steer_queue[0][1]), (before, 'think', 'tool open'))
+
     def test_bias_plan_and_applied(self):
         text = 'Zorvik berths = 1'
         act = self.act('bias', text, sig())
@@ -357,6 +388,9 @@ class Flags(unittest.TestCase):
         self.assertIn('--tool-trust', h)
 
     def test_status_table(self):
+        nosig = detect_report.run_report(tir4b.Arm(tool_open='bias'), [], flags={},
+                                         stream=dict(off={'tool_open': {'signal not available: tokprob': 3}}))
+        self.assertEqual(nosig['tool open (--tool-open)']['status'], 'off: bias: signal not available: tokprob (3 answers)')
         off = detect_report.run_report(tir4b.Arm(), [], flags={})
         self.assertTrue(off['tool open (--tool-open)']['status'].startswith('off'))
         self.assertTrue(off['tool trust (--tool-trust)']['status'].startswith('off'))
@@ -441,7 +475,13 @@ class EndToEnd(unittest.TestCase):
         bias = run('bias', ['--channel', '--stream-detect', '--tool-open', 'bias'], ['--signals', 'tokprob'])
         nosig = run('bias-nosig', ['--channel', '--stream-detect', '--tool-open', 'bias'], [])
         trust = run('trust', ['--channel', '--tool-trust'], [])
-        for name, got in (('force', force), ('bias', bias), ('bias-nosig', nosig), ('trust', trust)):
+        both = run('both', ['--channel', '--stream-detect', '--tool-open', 'force', '--tool-trust'], [])
+        self.assertEqual(both['open']['tool_open']['taken'], 1)
+        self.assertEqual([e['recheck'] for e in both['trust']['events'] if e.get('what') == 'tool result'], ['right'])
+        self.assertFalse([e for e in both['trust']['events'] if e['kind'] == 'tool open'])   # returned already: TL5's, not TL4's
+        rep = json.loads((d / 'bias-nosig' / 'report.json').read_text(encoding='utf-8'))
+        self.assertTrue(rep['detectors']['tool open (--tool-open)']['status'].startswith('off: bias: signal not available: tokprob'))
+        for name, got in (('force', force), ('bias', bias), ('bias-nosig', nosig), ('trust', trust), ('both', both)):
             with self.subTest(name):
                 self.assertEqual(got['plain']['text'], ctl['plain']['text'])   # a row with no tools: as control
                 self.assertNotIn('tool_open', got['plain'])

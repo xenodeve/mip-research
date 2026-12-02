@@ -2314,12 +2314,18 @@ class Rollout:
             self.events.append(dict(kind='stream action refused', by=act.by, at=at, why='the trust gate', **info))
             return False
         dropped = len(self.out) - cut
+        close = self.ids.think_close
+        removed = self.out[cut:]
         del self.out[cut:]
         self.spans = [[s, min(e, cut), k] for s, e, k in self.spans if s < cut]
-        close = self.ids.think_close
-        if self.phase == 'think' and close in self.out[floor:]:
+        if act.by == 'tool_open' and self.phase == 'answer' and close in removed and close not in self.out:
+            # --tool-open: the service read the finding in the thinking after the driver had already taken the request that closed
+            # it (the service lags the shim); the step back removes that `</think>`, so the answer is in its thinking again
+            self.phase = 'think'
+            self.thought = max(0, self.thought - removed.index(close))
+        elif self.phase == 'think' and close in self.out[floor:]:
             self.phase = 'answer'   # the finding was in the answer this request opened: handled as an answer loop
-        if self.phase == 'think':
+        elif self.phase == 'think':
             self.thought = max(0, self.thought - dropped)
         self.early_dropped += dropped
         self.join_guard = False
@@ -3226,7 +3232,9 @@ def stream_service(args, service, ids, tok):
             else:
                 from tools.igc import tool_steer
                 ds.append(tool_steer.ToolOpen(tool_steer.Quantities(r.tools, (r.row or {}).get('question')), r.tool_open_id,
-                                              ids.tool_close, lambda r=r: r.tool_log, mode=to))
+                                              ids.tool_close, lambda r=r: r.tool_log, mode=to,
+                                              acted=lambda key, r=r: any(e.get('kind') == 'tool open' and e.get('quantity') == key
+                                                                         for e in list(r.events))))
         if getattr(args, 'sandbox_gate', False):   # G8: count only, never acts (tools/igc/sandbox_gate.py)
             from tools.igc.sandbox_gate import SandboxGate, fence_open_ids
             ds.append(SandboxGate((r.row or {}).get('question') or '', encode=tok.encode,

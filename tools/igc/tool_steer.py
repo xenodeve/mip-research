@@ -27,13 +27,18 @@ opening is not one token gets no TL4: counted off), no sentence:
   logit scale): b = ln(p_top / p_open), where p_top is the probability of the model's most probable token and p_open that of the
   opening token, both under the raw softmax at that very step (the `tokprob` signal of the line's first token, which was sampled at
   the same position after the same text: the step the bias acts on; the opening token is in the detector's `watch` so its probability
-  comes with every token). A logit bias is added before the sampler chain, so after it the opening token's logit equals the model's
-  first choice: its probability is at least the top candidate's, and no more than that; a larger bias would be a force by another
-  name. The model still decides. Not offered when p_open is not read (no `w`, not in the top), reads 0 (b would be infinite: a force),
+  comes with every token). Where both are read and applied (third_party/llama.cpp/README.md, "Protocol" and "How they are read"):
+  tokprob is the softmax over the logits at the head of the chain, in the shim's `apply` before any plan, at temperature 1; a plan's
+  `bias` (S4) is a finite logit the shim adds in the same `apply`, before penalties, temperature and the filters. So after the bias
+  the opening token's logit equals the model's first choice at that point of the chain: its probability is at least the top
+  candidate's, and no more than that; a larger bias would be a force by another name. The model still decides. (That the live shim
+  reads tokprob and applies the bias at that same point is to be confirmed by TL4's fork test; repeat penalties come after both.) Not offered when p_open is not read (no `w`, not in the top), reads 0 (b would be infinite: a force),
   or already is the first choice (b <= 0: nothing to raise). Without tokprob the bias form is off (`needs`: the stream reports
-  `signal not available: tokprob`), and the force form needs no signal. The seed is not changed: the next draw differs from the
-  first only by the bias.
-Once per quantity an answer (offered once; the model's refusal of a bias stands); no other cap. Counted: every offer, applied, the
+  `signal not available: tokprob`), and the force form needs no signal. The request's seed is not changed by the act.
+  Under `--inline-calc` the `=` reader's plan for a calc expression is hard at that number, so the arbiter declines TL4's step back
+  there (stream_detect.Arbiter rule 4b): the `=` reader's value comes first; TL4's calc reach is where the `=` reader puts nothing.
+Once per quantity an answer (an applied offer is not made again; the model's refusal of a bias stands; an offer the arbiter
+declined may come at the quantity's next statement); no other cap. Counted: every offer, applied, the
 opening taken (the token at the cut is the opening), the call that followed (ok, malformed, tool error), and F5 (an opened call on a
 row whose `needs_tool` is false: the label is read by the record only, never by the detector). Class of the act: no value (the run
 of the tool is TL1's, whose class of an answer that copies a tool's result is still open).
@@ -76,6 +81,11 @@ RESULT_KIND = 'tool result'  # plan kind: a tool's exact result steered where th
 OPERATION_WORDS = ('plus', 'minus', 'times', 'multiplied', 'divided', 'over', 'sum', 'total', 'difference', 'product', 'quotient',
                    'ratio', 'twice', 'double', 'triple', 'half', 'third', 'quarter', 'more', 'less', 'fewer', 'combined', 'together',
                    'altogether', 'average', 'mean', 'per', 'percent', 'remaining', 'left', 'increase', 'decrease')
+# The words a clause naming a field may hold besides the entry and the field: articles, possessives, `of`, connectives that begin a
+# restatement, and the nouns that name a field's value as such (fixed from English grammar before any row was read). Anything else
+# (an inflected operation `doubled`, `rounded`, a qualifier `former`, `expected`) makes the clause not the plain field.
+FRAME_WORDS = frozenset(('a', 'an', 'the', 'of', 's', 'its', 'their', 'so', 'thus', 'hence', 'therefore', 'then', 'now', 'here',
+                         'and', 'that', 'this', 'which', 'value', 'number', 'count', 'field', 'entry', 'register', 'text'))
 _OP_WORD = re.compile(r'(?<![A-Za-z])(?:%s)(?![A-Za-z])' % '|'.join(OPERATION_WORDS), re.I)
 _OP_SYMBOL = re.compile(r'[+\-*/^×÷·−%]|\\(?:times|cdot|div|frac|pm|mp)')
 # the place a value is stated: `=` (not `<=`, `>=`, `==`, `!=`, `:=`) or a word read as `=` (relation_put._WORD), then spaces or `$`
@@ -165,11 +175,12 @@ class Quantities:
         return seen
 
 
-def read_quantity(clause, q, log=()):
+def read_quantity(clause, q, log=(), word=False):
     """The quantity the clause names (module docstring): dict(tool='lookup', entry, field, key) or dict(tool='calc', expression,
-    canon, key); None for none, or for two."""
+    canon, key); None for none, or for two. `word`: the clause ends at a value word (`is`, ...), not at `=`."""
     if q.entry_key and q.fields:
-        tail_at = max((m.end() for m in re.finditer(r'\d', clause)), default=0)
+        # the clause's last part: after its last digit and its last sentence or clause mark
+        tail_at = max([m.end() for m in re.finditer(r'\d|[,;:.!?](?=\s|$)', clause)], default=0)
         tail = clause[tail_at:]
         ents = _mentions(tail, q.entries(log), True)
         fields = _mentions(tail, q.fields, False)
@@ -178,11 +189,24 @@ def read_quantity(clause, q, log=()):
                 return None
             if _OP_SYMBOL.search(tail) or _OP_WORD.search(tail):
                 return None
+            rest = tail
+            for a, b, _ in sorted(ents + fields, reverse=True):
+                rest = rest[:a] + ' ' + rest[b:]
+            # an allow-list, not a deny-list: every other word is one of FRAME_WORDS (an inflected operation, `doubled`, `squared`,
+            # `rounded`, would read as the plain field under any list of operation words)
+            if any(w.lower() not in FRAME_WORDS for w in re.findall(r'[A-Za-z]+', rest)):
+                return None
             entry, field = ents[0][2], fields[0][2]
             return dict(tool='lookup', entry=entry, field=field, key=f'lookup: {entry} / {field}')
     if q.calc:
         got = _calc_suffix(clause)
         if got is not None:
+            if word:   # `the number of terms in 3 + 4 is`: the expression is the object of a preposition, not the subject
+                from tools.igc.relation_put import _OBJECT_OF   # relation_put.subject_of_word's own rule
+                line = _ascii(clause).rstrip()
+                lead = line[:line.rfind(got[0])].rstrip().rstrip('(').rstrip()
+                if _OBJECT_OF.search(lead):
+                    return None
             return dict(tool='calc', expression=got[0], canon=got[1], key=f'calc: {got[0]}')
     return None
 
@@ -223,7 +247,7 @@ def result_at(text, dispatcher, question, log, counts=None):
     if m is None or call_open(text, dispatcher.g):
         return None
     q = Quantities(dispatcher, question)
-    quantity = read_quantity(line[:m.start()], q, log)
+    quantity = read_quantity(line[:m.start()], q, log, word=not m.group(0).startswith('='))
     if quantity is None:
         return None
     got = answered(quantity, q, log)
@@ -276,7 +300,7 @@ def restatements(text, dispatcher, question, log, think_close='</think>'):
         before = text[:m.start()]
         if call_open(before, dispatcher.g):
             continue
-        quantity = read_quantity(text[start:m.start()], q, log)
+        quantity = read_quantity(text[start:m.start()], q, log, word=not m.group(0).startswith('='))
         if quantity is None:
             continue
         got = answered(quantity, q, log)
@@ -296,14 +320,17 @@ class ToolOpen(Detector):
     condition = ('in the thinking, a number about to be stated (after `=` or a value word) for a quantity a listed tool returns that '
                  'no call has returned yet, no call open')
 
-    def __init__(self, q, open_id, close_id, log, mode='force'):
+    def __init__(self, q, open_id, close_id, log, mode='force', acted=None):
+        # acted(key) -> bool: the driver applied an offer of this quantity (an event `tool open` in the answer's record); an offer
+        # the arbiter or the driver did not apply may be made again. None: every offer counts as applied (tests of the detector alone)
         if mode not in ('bias', 'force'):
             raise ValueError('--tool-open: bias or force')
         self.q, self.open_id, self.close_id, self.log, self.mode = q, open_id, close_id, log, mode
         self.needs = ('tokprob',) if mode == 'bias' else ()
         self.watch = (open_id,) if mode == 'bias' else ()
         self.reader_counts = Counter()
-        self.offered = set()     # the quantities offered in this answer: never again (survives a rebuild)
+        self.acted = acted
+        self.offered = set()     # the quantities offered in this answer (survives a rebuild)
         self.pending, self.offer_rebuilds = None, None
         self._line()
 
@@ -349,7 +376,7 @@ class ToolOpen(Detector):
         if m is None:
             return None
         log = self.log()
-        quantity = read_quantity(line[:m.start()], self.q, log)
+        quantity = read_quantity(line[:m.start()], self.q, log, word=not m.group(0).startswith('='))
         if quantity is None:
             return None
         self.reader_counts['read: a quantity before a number'] += 1
@@ -357,7 +384,7 @@ class ToolOpen(Detector):
             self.reader_counts['held: returned already (TL5)'] += 1
             return None
         key = quantity['key']
-        if key in self.offered:
+        if key in self.offered and (self.acted is None or self.acted(key[:200])):
             self.reader_counts['declined: offered before in this answer'] += 1
             return None
         self.offered.add(key)
