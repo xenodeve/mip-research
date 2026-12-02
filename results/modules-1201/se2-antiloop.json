@@ -1,0 +1,139 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SE2 (MIP-Antiloop alone on Search's rows: the room Search has once the anti-loop acts)",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti (GPU 1), frozen run-72569f4 (stamp results/modules-1201/q3-stamp-72569f4.json), llama-server build-w4a8-mip, -c 393216, np 13, LIVE 12, 2 seeds, T 0.6, signals tokprob,cand k 64",
+ "date": "2026-12-03",
+ "rows": "C:/Users/xenod/mip-work/search/rows-f-00..03.jsonl (120 q x 2 seeds = 240 answers; kqa: PopQA + SimpleQA)",
+ "records": "C:/Users/xenod/mip-work/bed4/fp-search-s2al-f00..f03/antiloop; controls fp-search-f0N (F) and fp-search-f0N-rep (f01: -rep-r)",
+ "flags": "--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --guard-progress --loop-close --answer-close --answer-rewind 2 --early-cycle --shape-cap 1024 --cover-cap 32768 (NOEXACT: --exact-score off)",
+ "per_chunk": {
+  "f00": {
+   "arm": {
+    "rule": 12,
+    "stuck": 0,
+    "q_right": 6,
+    "tokens": 251491,
+    "acts": {
+     "loop close": 43,
+     "answer rewind": 33,
+     "answer close": 16
+    }
+   },
+   "control": {
+    "rule": 8,
+    "stuck": 44,
+    "q_right": 4,
+    "tokens": 203448
+   },
+   "control_rep": {
+    "rule": 10,
+    "stuck": 45,
+    "q_right": 6,
+    "tokens": 208888
+   }
+  },
+  "f01": {
+   "arm": {
+    "rule": 7,
+    "stuck": 0,
+    "q_right": 5,
+    "tokens": 228972,
+    "acts": {
+     "loop close": 51,
+     "answer rewind": 31,
+     "answer close": 17
+    }
+   },
+   "control": {
+    "rule": 3,
+    "stuck": 51,
+    "q_right": 2,
+    "tokens": 230042
+   },
+   "control_rep": {
+    "rule": 5,
+    "stuck": 41,
+    "q_right": 3,
+    "tokens": 213592
+   }
+  },
+  "f02": {
+   "arm": {
+    "rule": 6,
+    "stuck": 0,
+    "q_right": 4,
+    "tokens": 270436,
+    "acts": {
+     "loop close": 53,
+     "answer rewind": 31,
+     "answer close": 18
+    }
+   },
+   "control": {
+    "rule": 1,
+    "stuck": 55,
+    "q_right": 1,
+    "tokens": 286172
+   },
+   "control_rep": {
+    "rule": 1,
+    "stuck": 55,
+    "q_right": 1,
+    "tokens": 293129
+   }
+  },
+  "f03": {
+   "arm": {
+    "rule": 12,
+    "stuck": 0,
+    "q_right": 7,
+    "tokens": 252268,
+    "acts": {
+     "loop close": 53,
+     "answer rewind": 20,
+     "answer close": 10
+    }
+   },
+   "control": {
+    "rule": 2,
+    "stuck": 50,
+    "q_right": 1,
+    "tokens": 282564
+   },
+   "control_rep": {
+    "rule": 6,
+    "stuck": 50,
+    "q_right": 4,
+    "tokens": 262112
+   }
+  }
+ },
+ "total": {
+  "arm": {
+   "rule": 37,
+   "reader_corrected": 39,
+   "stuck": 0,
+   "q_right": 22,
+   "tokens": 1003167
+  },
+  "control": {
+   "rule": 14,
+   "reader_corrected": 21,
+   "stuck": 200,
+   "q_right": 8,
+   "tokens": 1002226
+  },
+  "control_rep": {
+   "rule": 22,
+   "reader_corrected": 24,
+   "stuck": 191,
+   "q_right": 14,
+   "tokens": 977721
+  }
+ },
+ "read": "not token-paired (12 in flight; results/modules-1201/pairing-check.json): totals. The arm leads the better control draw by 15 (rule) and 15 (reader) of 240; the two control draws differ by 8 (rule) and 3 (reader), the only noise floor on these rows. Stuck 0 of 240 against 200 and 191. Tokens equal within 3 %.",
+ "rewinds": "f00: 17 answers rewound, 16 still needed an answer close (the resample rarely ends the answer loop; backlog)",
+ "missed_plans": "f00: server log 13 seq 0, 18 later; the arm carries no plan (channel plans 0, nothing not applied), so no act lost (#32); control rep f00 had 10 seq 0",
+ "class": "every answer the model's own (no value put); the loop acts are touches",
+ "open": "the wrong answers given with a stop (203 of 240), by kind (SE1's hesitation mark or none), are Search's room: not counted here yet",
+ "gold_exposure": "rule and API reader scored all 240 answers against the golds; a subagent printed the gold aliases and reply of popqa-1551931 (fp-search-s2al-f01 triage.json) while writing the catalog, 2026-12-03; no gold or answer text in this file"
+}
