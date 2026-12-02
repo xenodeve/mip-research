@@ -11,9 +11,18 @@ software's value (the developer, 2026-11-25, master plan G7): the model wrote th
 final value equals a value the run printed (a whole printed line, or the text after the last `=` or `:` of a printed line) is
 ``guided_by_software``; a run that failed prints no value.
 
-`classify_answer(record)` -> one of CLASSES.
+A fact MIP-Search steered into the thinking (--search-steer, ruling 12 of 2026-12-02: a `steered value` of what `retrieved`, applied)
+makes the answer ``guided_by_software`` with the sub-label ``retrieved`` when the final answer's value stands in the steered atom
+(`guided_sub`): a boxed or stated mathematical answer as a run of whole words of the atom; a knowledge reply (suite kqa, no box) when
+every content word of a statement it commits to (suite_score.committed_statements; the question's own words and function words
+left out) is a word of the atom. A retrieved fact is evidence, never an exact check: the class says which part supplied the value,
+not that it is right.
+
+`classify_answer(record, question=None)` -> one of CLASSES; `guided_sub(record, question=None)` -> 'retrieved' or None.
 `summarize_classes(records)` -> `{cls: {'answers': n, 'right': r}}` for all three classes.
 """
+import re
+
 from tools.igc.standard_score import equation_side, math_answer, math_value, normalize_math
 
 MODEL_OWN = 'model_own'
@@ -33,10 +42,13 @@ NON_VALUE_KINDS = frozenset({'loop close', 'answer close', 'answer rewind', 'loo
                              'closing line', 'closing line refused',
                              # B (the developer, 2026-11-26): the close after a verified candidate gives no value: the answer stays
                              # the model's own, the touch counted
-                             'verified candidate close'})
+                             'verified candidate close',
+                             # --search-steer: the act's own records; the atom counts through its `steered value` (what='retrieved')
+                             'retrieved', 'search step back'})
 # Steered plans that carry no value software computed for the answer: C's lines and lowered tokens (a fact about a false value, the
 # false value itself), A's fence (the developer, 2026-11-26). A value the run printed counts through its `output` event.
-NON_VALUE_WHATS = ('wrong path', 'fence open', 'fence bias')
+NON_VALUE_WHATS = ('wrong path', 'fence open', 'fence bias', 'retrieved')   # a retrieved atom is read by guided_sub, not as a value
+RETRIEVED = 'retrieved'
 
 
 def _values_equal(ans, val):
@@ -87,8 +99,41 @@ def _printed_values(events):
                         yield tail
 
 
-def classify_answer(record):
-    """Classify one answer record into `model_own`, `guided_by_software`, or `written_by_software`."""
+def _steered_atoms(events):
+    """The atoms --search-steer steered into the thinking and the channel wrote (not dropped, withheld, refused or declined)."""
+    for e in events or ():
+        if e.get('kind') != 'steered value' or e.get('what') != RETRIEVED or not e.get('done'):
+            continue
+        if e.get('dropped') or e.get('withheld') or e.get('refused') or e.get('declined') or e.get('applied') is False:
+            continue
+        if isinstance(e.get('value'), str) and e['value'].strip():
+            yield e['value']
+
+
+def _in_atom(record, atom, question):
+    """The final answer's value stands in `atom` (see the module's docstring)."""
+    from tools.igc.suite_score import FUNCTION_WORDS, committed_statements, normalize_answer
+    hay = normalize_answer(atom).split()
+    if record.get('suite') == 'kqa':
+        qwords = set(normalize_answer(re.sub(r"(\w)['’]s\b", r'\1', question or '')).split())
+        for st in committed_statements(record.get('text') or ''):
+            words = [w for w in normalize_answer(st).split() if w not in qwords and w not in FUNCTION_WORDS]
+            if words and all(w in hay for w in words):
+                return True
+        return False
+    ans = math_answer(record.get('text') or '')
+    want = normalize_answer(ans or '').split()
+    return bool(want) and any(hay[i:i + len(want)] == want for i in range(len(hay) - len(want) + 1))
+
+
+def guided_sub(record, question=None):
+    """'retrieved' when the final answer's value stands in an atom --search-steer steered (and the channel wrote), else None."""
+    return RETRIEVED if any(_in_atom(record, a, question) for a in _steered_atoms(record.get('events'))) else None
+
+
+def classify_answer(record, question=None):
+    """Classify one answer record into `model_own`, `guided_by_software`, or `written_by_software`. `question`: the row's question,
+    read only by the retrieved atom's rule (guided_sub)."""
     events = record.get('events') or ()
     for e in events:
         if e.get('kind') in WRITTEN_KINDS:
@@ -102,6 +147,8 @@ def classify_answer(record):
         for val in _printed_values(events):
             if _values_equal(ans, val):
                 return GUIDED_BY_SOFTWARE
+    if guided_sub(record, question) is not None:
+        return GUIDED_BY_SOFTWARE
     return MODEL_OWN
 
 

@@ -292,7 +292,11 @@ class Arm:
                  channel=False, think_only=False, question_line=False, long_value=False, factor_fact=False, loop_trim=False, relation_put=False, suppress_wrong=False, loop_block=False,
                  verified_close=False, closed_equation=False, algorithm_track=False, repetend=False, steer_needed=False, closing_line=False,
                  two_evaluators=None, verified_candidate_close=False, wrong_path=None, sandbox_open=None, sandbox_available=None,
-                 system_route=False, question_work=False, question_close=False, steer_close=False, search_bound=False):
+                 system_route=False, question_work=False, question_close=False, steer_close=False, search_bound=False,
+                 search_steer=None):
+        # --search-steer (modules plan ruling 12, 2026-12-02): None or the retriever ('dk1', 'oracle', 'none'); the act is the stream
+        # detector tools/igc/search_steer.SearchSteer (SE1's mark, the step back, the fact steered); recorded here for the reports
+        self.search_steer = search_steer
         # --search-bound (loop plan, 2026-11-15): a trial division gone past the dividend's square root is over by mathematics; software
         # states the search's result exactly and the phase's close follows (tools/igc/search_bound.py)
         self.search_bound = search_bound
@@ -2319,6 +2323,20 @@ class Rollout:
             if gated is not None and act.kind != 'close':
                 self.gate(*gated)   # allowed above, nothing changed since: the licence of this plan (queue_steer)
             self.queue_steer(tuple(act.steer))
+        if act.by == 'search_steer':
+            # --search-steer (ruling 12): the step back before the guessed name and, with an atom, the fact queued for the channel;
+            # its own kind, provenance in the record only (the text steered carries none). mark_applied says whether it was applied
+            # and whether its first step was raised or inserted and forced
+            si = act.info or {}
+            keep = ('search_steer', 'atom_id', 'source_url', 'char_span', 'score', 'atoms', 'name', 'name_token', 'feature', 'threshold',
+                    'top_k')
+            ev = dict(kind='retrieved' if act.steer is not None else 'search step back', at=cut, model_tokens=self.model_tokens(),
+                      cut_tokens=dropped, **{k: si[k] for k in keep if k in si})
+            if 'value' in si:
+                ev['feature_value'] = si['value']   # not `value`: the event carries no value software put (answer_class)
+            self.events.append(ev)
+            if act.steer is None:   # the step back alone (SE3's arm (c)): the model writes on from the line start with another draw
+                self.reseed += 7919
         if act.kind == 'loop':
             self.on_loop()
         elif act.kind == 'close' and self.phase == 'think':
@@ -2777,7 +2795,11 @@ class Rollout:
                    joins_held=self.joins_held, early_cycles=self.early_cycles, shape_loops=self.shape_loops, cover_loops=self.cover_loops,
                    detect=self.dcount, first_run_at=runs[0]['model_tokens'] if runs else None, tool_seconds=round(sum(e['seconds'] for e in runs), 3))
         mark_applied(self.events)
-        rec['answer_class'] = classify_answer(rec)
+        rec['answer_class'] = classify_answer(rec, (self.row or {}).get('question'))
+        from tools.igc.answer_class import guided_sub
+        sub = guided_sub(rec, (self.row or {}).get('question')) if rec['answer_class'] == 'guided_by_software' else None
+        if sub is not None:
+            rec['answer_sub'] = sub   # --search-steer: the answer's value stands in the steered atom ('retrieved')
         from tools.igc.suite_score import diagnostics   # code_output's strict-type field; {} for every other suite, mathematics included
         rec.update(diagnostics(self.row, text if self.thinking else CLOSE + text))
         if self.tools is not None:
@@ -2937,12 +2959,18 @@ def mark_applied(events):
             what, expr = 'fence open', None   # A's forced fence
         elif e.get('kind') == 'stream action' and (e.get('info') or {}).get('fact'):
             what, expr = 'tracker fact', str(e['info'].get('n'))
+        elif e.get('kind') == 'retrieved':
+            what, expr = 'retrieved', None   # --search-steer's fact line (ruling 12)
         else:
             continue
         steer = next((x for x in events[i + 1:] if x.get('kind') == 'steered value' and x.get('what') == what
                       and (expr is None or x.get('expr') == expr)), None)
         if steer is not None and steer.get('done') and steer.get('applied') is not False:
             e['applied'] = True
+            if e.get('kind') == 'retrieved':   # the shim's `did` of the first step: raised (a candidate of the model's) or forced
+                kinds = steer.get('kinds') or []
+                e['kinds'] = kinds
+                e['steer'] = {'raise': 'raised', 'force': 'inserted and forced'}.get(kinds[0]) if kinds else None
             continue
         e['applied'] = False
         e['not_applied'] = ('no plan: the service made none' if steer is None else
@@ -3042,6 +3070,13 @@ def stream_flags(args):
     for flag in ('verified_candidate_close', 'wrong_path', 'sandbox_open', 'system_route'):
         if getattr(args, flag, None) and not getattr(args, 'stream_detect', False):
             raise SystemExit(f'--{flag.replace("_", "-")} is a reader on the token stream: it needs --channel --stream-detect')
+    if getattr(args, 'search_steer', None):
+        if not getattr(args, 'stream_detect', False):
+            raise SystemExit('--search-steer is a reader on the token stream: it needs --channel --stream-detect')
+        if args.search_steer == 'oracle' and not getattr(args, 'search_oracle', None):
+            raise SystemExit('--search-steer oracle reads its fact lines from --search-oracle FILE')
+        if args.search_steer == 'dk1' and not getattr(args, 'search_store', None):
+            raise SystemExit("--search-steer dk1 retrieves from DK1's store: it needs --search-store DIR")
     if getattr(args, 'sandbox_open', None) and not getattr(args, 'execute', False):
         raise SystemExit('--sandbox-open opens a block the model writes and runs it: it needs --execute (a throwaway VM, or --box on this PC)')
 
@@ -3073,8 +3108,13 @@ def stream_service(args, service, ids, tok):
     closed, track = getattr(args, 'closed_equation', False), getattr(args, 'algorithm_track', False)
     vcc, wp, so = getattr(args, 'verified_candidate_close', False), getattr(args, 'wrong_path', None), getattr(args, 'sandbox_open', None)
     vcc = vcc or getattr(args, 'system_route', False)   # --system-route (b) reads the verified candidate
+    ss = getattr(args, 'search_steer', None)
     acting = {n for n, on in (('closed_equation', closed), ('algorithm_track', track), ('candidate_check', vcc or wp),
-                              ('sandbox_open', so)) if on}
+                              ('sandbox_open', so), ('search_steer', ss)) if on}
+    retriever = None
+    if ss:   # one retriever for every answer (DK1's store is opened once); the detector is given the question and the row id only
+        from tools.igc import search_steer
+        retriever = search_steer.make_retriever(ss, store=getattr(args, 'search_store', None), oracle=getattr(args, 'search_oracle', None))
 
     def make(r):
         ds = loop_detectors(r.arm)
@@ -3084,6 +3124,9 @@ def stream_service(args, service, ids, tok):
         if so:   # A (the developer, 2026-11-26): the gate's `block would pay` opens a block (tools/igc/sandbox_gate.SandboxOpen)
             from tools.igc.sandbox_gate import SandboxOpen
             ds.append(SandboxOpen((r.row or {}).get('question') or '', encode=tok.encode, mode=so))
+        if ss:   # --search-steer (ruling 12): SE1's mark, the step back, the fact steered; off without tokprob (its `needs`)
+            from tools.igc import search_steer
+            ds.append(search_steer.for_rollout(r, retriever, feature=getattr(args, 'search_feature', None) or search_steer.DEFAULT_FEATURE))
         if getattr(args, 'sandbox_gate', False):   # G8: count only, never acts (tools/igc/sandbox_gate.py)
             from tools.igc.sandbox_gate import SandboxGate, fence_open_ids
             ds.append(SandboxGate((r.row or {}).get('question') or '', encode=tok.encode,
@@ -3387,7 +3430,7 @@ def run(args):
               wrong_path=getattr(args, 'wrong_path', None), sandbox_open=getattr(args, 'sandbox_open', None),
               sandbox_available=getattr(args, 'sandbox_available', None), system_route=getattr(args, 'system_route', False),
               question_work=args.question_work, question_close=args.question_close,
-              steer_close=args.steer_close, search_bound=args.search_bound)
+              steer_close=args.steer_close, search_bound=args.search_bound, search_steer=getattr(args, 'search_steer', None))
     arm.write_convention = getattr(args, 'write_convention', None)   # --write-convention (see WRITE_CONVENTION_THINK)
     if arm.write_convention == 'think' and rows and not thinking_opens(tok, [{'role': 'user', 'content': prompt_text(rows[0])}]):
         raise SystemExit('--write-convention think: the chat template leaves no thinking open to start')
@@ -3806,6 +3849,19 @@ def main(argv=None):
     r.add_argument('--sandbox-open', default=None, choices=('bias', 'force'), help='with --stream-detect and --execute (A, the '
                    'developer 2026-11-26): where the Sandbox gate reads that a block would pay, the fence tokens get +ln(H/C) for one '
                    'step (bias) or the fence alone is steered (force); the run\'s output comes back through the channel')
+    r.add_argument('--search-steer', default=None, choices=('dk1', 'oracle', 'none'), help='with --channel --stream-detect (MIP-Search, '
+                   "ruling 12 of 2026-12-02; tools/igc/search_steer.py): at the first name the thinking proposes (SE1's rule), when "
+                   "its first token reads past SE1's frozen threshold, step back to the start of its line, retrieve from the question "
+                   "alone (dk1: DK1's store, --search-store; oracle: a fact line by row id, --search-oracle; none: the step back alone), "
+                   "and steer the top atom's sentence into the thinking as a line of the model's own (an atom that breaks the rule "
+                   "of voice is declined). Never a close or a write; once an answer. It reads the engine's tokprob signal: without tokprob "
+                   "the flag does nothing (no mark, no step back, no steer). The prompt is control's: no tool line is added")
+    r.add_argument('--search-store', default=None, help="--search-steer dk1: the folder of DK1's built store (tools/dk1/store.py)")
+    r.add_argument('--search-oracle', default=None, help='--search-steer oracle: JSON lines {id, fact, source_url?, char_span?} '
+                   "(SE3's fork test; kept outside the repository)")
+    r.add_argument('--search-feature', default=None, choices=('p', 'margin', 'h', 'out64'), help='--search-steer: the SE1 feature '
+                   'read at the name (default out64, the highest tune-side Youden J of SE1; each with its frozen threshold from '
+                   'scripts/pc/se1_detect.FROZEN; out64 needs tokprob k 64)')
     r.add_argument('--suppress-wrong', action='store_true', help='under --channel: at an `=` the echo guard leaves to the model, a number '
                    'the model writes must be the value (soft plan); nothing is forced')
     r.add_argument('--question-line', action='store_true', help='a question that is one computation gets `expr = value` at the start '
