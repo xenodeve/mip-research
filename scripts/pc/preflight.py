@@ -32,6 +32,12 @@ Two Colab sessions were lost on 2026-11-25 to faults this PC finds: CRLF in the 
                    mixture of experts would); it fails unless report.json's channel counts each kind, signals.jsonl holds the answer
                    marked synthetic, and the checks of c pass. The flag stack is the same: the signals are the server's
                    (MIP_CHANNEL_SIGNALS), not tir4b's.
+ t1 tools          TL1's tool dispatcher (tools/igc/tool_dispatch.py) with the record-only channel stack: tir4b against the fake
+                   server on a synthetic answer of an invented row with `lookup` and `calc` (two lookups in the thinking, one calc in
+                   the reply), the control arm's flags (smoke_l4.PILOT_RECORD_ONLY), no engine signals. Fails as c does (check_run)
+                   and on a tool_calls record other than 3 calls (lookup 2 think, calc 1 reply, 0 malformed), results 117, 902,
+                   1019, a right answer finished by stop. Needs transformers and the 4B's tokenizer (the tool grammar is read from
+                   its chat template): without either, "skipped" with the reason, NOT a pass.
 
 The whole-tree check (each flag of the day alone on the stack, then all together, and a flag-off determinism check) is
 scripts/pc/integration_gate.py, which runs these steps and then its flag sets; its stamp names every flag set that passed.
@@ -485,6 +491,149 @@ def step_queued_in_flight(tok_dir, out, answers=IN_FLIGHT_ANSWERS, tok_ms=0.0, t
                     f'applied; {note}; channel {rep.get("channel")}'), flags
 
 
+# ---- t1: TL1's tool dispatcher under the record-only channel stack (Q3, 2026-12-02) -----------------------------------------------
+# A synthetic stored answer of an invented row with two tools (tools/igc/tool_dispatch.py: `lookup` on the row's register, `calc`
+# exact): two lookups in the thinking, one calc in the reply, as tools/test_tools_dispatch.py's end-to-end test, here with the control
+# arm's flags (smoke_l4.PILOT_RECORD_ONLY) so the channel's record-only stack and the dispatcher run in one tir4b. The tool grammar is
+# read from the model's chat template, which the stand-in tokenizer does not render (it ignores `tools`): the step needs transformers
+# and the 4B's tokenizer folder, and is SKIPPED (not passed) without either. The fake server sends no engine signals here (c2 is the
+# signals' step); the pilot's PILOT_SIGNALS are not on.
+TOOLS_SPEC = [
+    {'type': 'function', 'function': {
+        'name': 'lookup', 'description': 'Return one field of one entry of the register.',
+        'parameters': {'type': 'object', 'properties': {
+            'harbour': {'type': 'string'}, 'field': {'type': 'string', 'enum': ['berths', 'staff']}},
+            'required': ['harbour', 'field']}}},
+    {'type': 'function', 'function': {
+        'name': 'calc', 'description': 'Evaluate an arithmetic expression exactly.',
+        'parameters': {'type': 'object', 'properties': {'expression': {'type': 'string'}}, 'required': ['expression']}}},
+]
+TOOLS_REGISTER = {'Zorvik': {'berths': 117, 'staff': 43}, 'Quelmouth': {'berths': 902, 'staff': 7}}   # invented
+# what the record must hold (the dispatcher's own answers: the register's two values, then 117 + 902 computed exactly)
+TOOLS_EXPECT = dict(calls=3, by_tool={'lookup': 2, 'calc': 1}, by_place={'think': 2, 'reply': 1}, malformed=0,
+                    results=['117', '902', '1019'])
+
+
+def _tool_call(name, **args):
+    """A call in the 4B's chat template form (<tool_call><function=...><parameter=...>), as test_tools_dispatch.call writes it."""
+    return '<tool_call>\n<function=%s>\n%s</function>\n</tool_call>' % (
+        name, ''.join('<parameter=%s>\n%s\n</parameter>\n' % (k, v) for k, v in args.items()))
+
+
+TOOLS_ANSWER = ('I look both up.\n' + _tool_call('lookup', harbour='Zorvik', field='berths') + '\nand\n'
+                + _tool_call('lookup', harbour='Quelmouth', field='berths') + '\nNow add.\n</think>\n\n'
+                + _tool_call('calc', expression='117 + 902') + 'The sum is 1019.\n</think>\n\n\\boxed{1019}')
+
+
+def check_tool_calls(records, expect=TOOLS_EXPECT):
+    """The failures (empty: none) of t1's record: one answer, its `tool_calls` as TOOLS_EXPECT, right, finished by `stop`."""
+    if len(records) != 1:
+        return [f'records.json holds {len(records)} answers, not 1']
+    r = records[0]
+    t = r.get('tool_calls')
+    if not isinstance(t, dict):
+        return ['no tool_calls record (the dispatcher did not run)']
+    fails = []
+    for k in ('calls', 'by_tool', 'by_place', 'malformed'):
+        if t.get(k) != expect[k]:
+            fails.append(f'tool_calls {k} {t.get(k)!r}, not {expect[k]!r}')
+    got = [x.get('result') for x in t.get('log') or ()]
+    if got != expect['results']:
+        fails.append(f'tool_calls results {got!r}, not {expect["results"]!r}')
+    if r.get('right') is not True:
+        fails.append(f'the answer is not right ({r.get("right")!r})')
+    if r.get('finish') != 'stop':
+        fails.append(f'finish {r.get("finish")!r}, not stop')
+    return fails
+
+
+def have_transformers():
+    import importlib.util
+    return importlib.util.find_spec('transformers') is not None
+
+
+def record_only_flags():
+    """The control arm's flags (scripts/colab/smoke_l4.PILOT_RECORD_ONLY): the record-only channel stack, one source."""
+    import importlib.util
+    import shlex
+    spec = importlib.util.spec_from_file_location('smoke_l4_t1', ROOT / 'scripts' / 'colab' / 'smoke_l4.py')
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return shlex.split(mod.PILOT_RECORD_ONLY)
+
+
+def step_tools(tok_dir, out, tir4b=None, timeout=600):
+    """('pass' | 'fail' | 'skipped', detail): tir4b end to end against the fake server on TOOLS_ANSWER with the record-only stack;
+    fails on any of check_run's failure kinds and on a wrong tool_calls record (check_tool_calls)."""
+    if not tok_dir or not (Path(tok_dir) / 'tokenizer.json').exists():
+        return 'skipped', (f'skipped: no tokenizer.json in {tok_dir} (the tool grammar is read from the 4B\'s chat template; '
+                           '--tok or MIP_TOK)')
+    if not have_transformers():
+        return 'skipped', 'skipped: transformers is not installed (the stand-in tokenizer renders no tools, so no tool grammar)'
+    from transformers import AutoTokenizer
+    flags = record_only_flags()
+    tok = AutoTokenizer.from_pretrained(str(tok_dir))
+    out = Path(out)
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    row = dict(id='t1-tools-1', suite='arith', question='How many berths do Zorvik and Quelmouth have together? '
+               'Give the final answer as a single number in \\boxed{}.', answer=str(117 + 902), tools=TOOLS_SPEC,
+               register='register.json')
+    (out / 'register.json').write_text(json.dumps(TOOLS_REGISTER), encoding='utf-8')
+    (out / 'rows.jsonl').write_text(json.dumps(row) + '\n', encoding='utf-8')
+    prompt = tok.apply_chat_template([{'role': 'user', 'content': row['question']}], tokenize=False, add_generation_prompt=True,
+                                     enable_thinking=True, tools=TOOLS_SPEC)
+    ids = dict(id=row['id'], sample=0, prompt_ids=tok.encode(prompt, add_special_tokens=False),
+               out_ids=tok.encode(TOOLS_ANSWER, add_special_tokens=False) + [tok.convert_tokens_to_ids('<|im_end|>')])
+    (out / 'ids.jsonl').write_text(json.dumps(ids) + '\n', encoding='utf-8')
+    env = dict(os.environ, PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8', PYTHONPATH=str(ROOT))
+    port, cport = free_port(), free_port()
+    srv_log = open(out / 'fake-server.log', 'w', encoding='utf-8')
+    srv = subprocess.Popen([sys.executable, str(ROOT / 'scripts' / 'pc' / 'fake_llama_server.py'), '--tok', str(tok_dir),
+                            '--ids', str(out / 'ids.jsonl'), '--port', str(port), '--channel', f'127.0.0.1:{cport}',
+                            '--wait-ms', '1000', '--slots', '2'],
+                           cwd=str(ROOT), env=env, stdout=srv_log, stderr=subprocess.STDOUT)
+    began = time.monotonic()
+    try:
+        for _ in range(120):
+            if srv.poll() is not None:
+                return 'fail', 'the fake server exited at start:\n' + (out / 'fake-server.log').read_text(encoding='utf-8')[-1500:]
+            try:
+                urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=2).read()
+                break
+            except OSError:
+                time.sleep(0.5)
+        cmd = [sys.executable, '-X', 'faulthandler', str(tir4b or ROOT / 'tools' / 'igc' / 'tir4b.py'), 'run',
+               '--model', str(tok_dir), '--server', f'http://127.0.0.1:{port}', '--rows', str(out / 'rows.jsonl'), '--samples', '1',
+               '--seed', '1', '--ids', '--live', '1', '--out', str(out / 'run'), '--channel-port', str(cport)] + flags
+        (out / 'tir4b.cmd').write_text(subprocess.list2cmdline(cmd) + '\n', encoding='utf-8')
+        with open(out / 'tir4b.out.log', 'w', encoding='utf-8') as so, open(out / 'tir4b.err.log', 'w', encoding='utf-8') as se:
+            try:
+                rc = subprocess.run(cmd, cwd=str(ROOT), env=env, stdout=so, stderr=se, timeout=timeout).returncode
+            except subprocess.TimeoutExpired:
+                rc = 'timeout'
+    finally:
+        srv.terminate()
+        try:
+            srv.wait(30)
+        except subprocess.TimeoutExpired:
+            srv.kill()
+        srv_log.close()
+    stderr = (out / 'tir4b.err.log').read_text(encoding='utf-8', errors='replace')
+    server_log = (out / 'fake-server.log').read_text(encoding='utf-8', errors='replace')
+    fails = check_run(out / 'run', 0 if rc == 0 else rc, stderr, 1, required=(), server_log=server_log)
+    rec_path = out / 'run' / 'records.json'
+    if rec_path.exists():
+        fails += check_tool_calls(json.loads(rec_path.read_text(encoding='utf-8')))
+    took = round(time.monotonic() - began)
+    if fails:
+        return 'fail', f'{took} s, flags {" ".join(flags)}:\n  ' + '\n  '.join(fails)
+    rep = json.loads((out / 'run' / 'report.json').read_text(encoding='utf-8'))
+    return 'pass', (f'{took} s, flags {" ".join(flags)} (no engine signals); tool_calls 3 (lookup 2 in the thinking, calc 1 in the '
+                    f'reply), results 117, 902, 1019, right; channel {rep.get("channel")}')
+
+
 def tree_dirty():
     run = subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], cwd=str(ROOT), capture_output=True, text=True)
     return bool(run.stdout.strip()) if run.returncode == 0 else True
@@ -525,6 +674,7 @@ def main(argv=None):
     status, detail, _ = step_end_to_end(args.tok, Path(args.out) / 'signals', answers=ANSWERS[:1], tir4b=args.tir4b or None,
                                         live=1, signals=SIGNALS)
     record('c2 signals', status, detail)
+    record('t1 tools', *step_tools(args.tok, Path(str(args.out) + '-tools'), tir4b=args.tir4b or None))
     failed = [n for n, s in results if s == 'fail']
     skipped = [n for n, s in results if s == 'skipped']
     took = round(time.monotonic() - began)
