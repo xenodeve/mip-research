@@ -41,7 +41,7 @@ class B1Tir4bTest(unittest.TestCase):
             if r.get('suite') == 'kqa':
                 self.assertEqual(r['answer'], ['Oslo'])
             else:
-                self.assertNotIn('suite', r)
+                self.assertEqual(r['suite'], 'arith')
 
     def test_short_family_refused(self):
         with self.assertRaises(SystemExit):

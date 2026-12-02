@@ -7,8 +7,8 @@ FIXED BEFORE ANY ROW WAS READ (2026-12-02):
              L 3, M 3, C 2, N 2 (10 split as near the stage-2 shares 40:30:25:25 as whole rows allow, the two larger families rounded up).
   order      within a family, rows in the order of sha256("b1-tl3:" + id); the probe is the first rows of the pass's own order, so the probe's
              rows are a subset of the pass.
-  suites     a row whose answer_kind is `text` is a `kqa` row (its answer the one alias); every other row (integer, fraction) stays a
-             mathematics row (no `suite`): tir4b's boxed-value score reads it as it reads the math beds.
+  suites     a row whose answer_kind is `text` is a `kqa` row (its answer the one alias); every other row (integer, fraction) is a
+             mathematics row with suite `arith` (select_rows.right's boxed-number rule; tir4b reads `suite` on every row; 2026-12-02 fix).
   tools      every row of the `tools` files carries the bed's two tools (tools.json) and `register` = the register file's path relative to
              the rows file (tir4b's run_rows reads it); the `notools` file holds the pass's C and N rows with neither (the plan's control
              without tools, 50 rows), so F5 (a call where none was needed) and the no-tool score are read on the same rows.
@@ -36,6 +36,7 @@ def as_row(r, tools, register):
         out['suite'] = 'kqa'
         out['answer'] = [r['answer']]
     else:
+        out['suite'] = 'arith'   # tir4b reads row['suite'] on the math path; `arith` = boxed numbers, no tail (the question has its own)
         out['answer'] = r['answer']
     if tools is not None:
         out['tools'] = tools
