@@ -359,6 +359,11 @@ class ModuleSets(unittest.TestCase):
         ex = GM.exercise(rs, {}, ['--tool-open', 'force'], ['--tool-open'])
         self.assertEqual(ex['--tool-open'][0], 0)   # an offer not applied is not the act
         self.assertTrue(GM.exercise_failures(ex))
+        # run only with a listed reason, and what must still hold held; else a failure
+        soft = {'--syntax-soft': (0, 'x')}
+        self.assertTrue(GM.exercise_failures(soft, 'syntax-soft', []))
+        self.assertTrue(GM.exercise_failures(soft, 'modules-all-tools', [dict(syntax_soft=dict(counts={}))]))
+        self.assertEqual(GM.exercise_failures(soft, 'modules-all-tools', [dict(syntax_soft=dict(counts={'steps': 3}))]), [])
 
     def steered(self, what, value, **kw):
         return dict(kind='steered value', what=what, value=value, done=True, **kw)

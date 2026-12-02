@@ -45,7 +45,7 @@ SMOKE = _load('smoke_l4_for_modules', ROOT / 'scripts' / 'colab' / 'smoke_l4.py'
 SEARCH_ROW = dict(id='simpleqa-0', suite='kqa', question='Who is the mayor of Lumen Harbor?', answer=['Tara Quill'])
 SEARCH_ORACLE_FACT = 'Tara Quill was elected mayor of Lumen Harbor in 2010.'
 SEARCH_ANSWER = ('I need the town council.\nThe mayor might be **Tara Quill**.\nThat seems right.\n</think>\n\n'
-                 'The mayor of Lumen Harbor is Tara Quill.')
+                 'It is Tara Quill.')   # the reply holds no source sentence, so a steered line found there is software's
 
 TOOLS_QUESTION = 'How many berths does Zorvik have? Give the final answer in \\boxed{}.'
 CALC_STRICT = {'type': 'object', 'properties': {'expression': {'type': 'string'}}, 'required': ['expression'],
@@ -120,11 +120,17 @@ EXERCISE = {
                       lambda rs, rep, fl: _events(rs, lambda e: (e.get('kind') == 'exact answer' and 'f(' in str(e.get('expr')))
                                                   or (e.get('kind') == 'trust gate refused' and e.get('by') == 'code answer'))),
     '--block-parse': ('a python block closed in the thinking that does not parse, counted',
-                      lambda rs, rep, fl: sum(n for r in rs for mech, c in (r.get('detect') or {}).items() if 'block' in mech
-                                              for what, n in c.items() if what == 'does not parse')),
+                      lambda rs, rep, fl: int(((rep.get('detectors') or {}).get('block parse (--block-parse)') or {})
+                                              .get('does not parse') or 0)),
 }
-# a flag of a set's own that may pass as `run only`, with the reason (none so far: every fixture is built to trigger its flags)
-RUN_ONLY = {}
+# a flag of a set's own that may pass as `run only`: {(set, flag): (the reason, what must still hold, a count of it > 0)}
+RUN_ONLY = {
+    ('modules-all-tools', '--syntax-soft'): (
+        '--call-skeleton forces the fixed parts of the call, the key of the schema included, so no step of the model breaks the call and '
+        'nothing is banned (measured 2026-12-02: 3 value steps read on `sy`, 0 bans)',
+        'steps of a block read by --syntax-soft',
+        lambda rs: sum(int(((r.get('syntax_soft') or {}).get('counts') or {}).get('steps') or 0) for r in rs)),
+}
 
 # the record fields a flag must leave on these rows (beyond preflight.REC_FIELDS): {flag: (field, rows it must be on)}
 RECORD_FIELDS = {
@@ -146,9 +152,18 @@ def exercise(records, report, flags, own):
     return {f: (int(EXERCISE[f][1](records, report, flags)), EXERCISE[f][0]) for f in own}
 
 
-def exercise_failures(ex):
-    """A flag of the set's own with no event of its own fails the set (its fixture is built to trigger it), unless RUN_ONLY says why."""
-    return [f'{f} on a fixture built to trigger it, and no {what}' for f, (c, what) in ex.items() if not c and f not in RUN_ONLY]
+def exercise_failures(ex, name='', records=()):
+    """A flag of the set's own with no event of its own fails the set (its fixture is built to trigger it), unless RUN_ONLY gives
+    the reason for this set, and then what RUN_ONLY says must still hold must have a count above 0."""
+    fails = []
+    for f, (c, what) in ex.items():
+        if c:
+            continue
+        if (name, f) not in RUN_ONLY:
+            fails.append(f'{f} on a fixture built to trigger it, and no {what}')
+        elif not RUN_ONLY[(name, f)][2](records):
+            fails.append(f'{f}: run only is allowed here, but not even {RUN_ONLY[(name, f)][1]}')
+    return fails
 
 
 # ---- what software put, checked against the fixture -------------------------------------------------------------------------------
@@ -183,7 +198,7 @@ def value_failures(kind, records, report, flags, sources=()):
                     fails.append(f'{rid}: record field `{field}` missing ({flag} on)')
     if kind == 'search':
         for r in records:
-            reply = r.get('text', '').rsplit('</think>', 1)[-1]
+            think, _, reply = r.get('text', '').rpartition('</think>')
             lines = [str(e.get('value') or '') for e in _steered(r, 'retrieved')]
             if len(lines) > 1:
                 fails.append(f'{r["id"]}: {len(lines)} retrieved lines steered (one act an answer)')
@@ -192,6 +207,8 @@ def value_failures(kind, records, report, flags, sources=()):
                 bad = [s for s in sents if not any(s in _norm(src) for src in sources)]
                 if not sents or bad:
                     fails.append(f'{r["id"]}: the steered line {line!r} is not from the source ({bad or "empty"})')
+                if _norm(line) and _norm(line) not in _norm(think):
+                    fails.append(f'{r["id"]}: the steered line is not in the thinking')
                 if _norm(line) and _norm(line) in _norm(reply):
                     fails.append(f'{r["id"]}: the steered line is in the final answer')
     elif kind == 'tools':
@@ -363,7 +380,7 @@ def run_module_set(name, kind, flags, tok_dir, out, commit, fresh=False, tir4b=N
             report = json.loads((d / 'run' / 'report.json').read_text(encoding='utf-8'))
             fails += value_failures(kind, records, report, run_flags, sources)
             ex = exercise(records, report, run_flags, own)
-            fails += exercise_failures(ex)
+            fails += exercise_failures(ex, name, records)
         res['exercise'] = {f: dict(count=c, what=w) for f, (c, w) in ex.items()}
         res['server_args'] = server
         res.update(status='fail' if fails else 'pass', detail='\n  '.join(fails) if fails else
@@ -380,7 +397,7 @@ def describe(res):
     if res['status'] == 'skipped':
         return line + ': ' + res['detail']
     parts = [f'{f}: ' + (f'exercised ({x["count"]} x {x["what"]})' if x['count'] else
-                         f'run only ({RUN_ONLY.get(f, "no " + x["what"])})') for f, x in (res.get('exercise') or {}).items()]
+                         f'run only ({RUN_ONLY[(res["name"], f)][0] if (res["name"], f) in RUN_ONLY else "no " + x["what"]})') for f, x in (res.get('exercise') or {}).items()]
     out = line + ('; ' + '; '.join(parts) if parts else '')
     if res['status'] == 'fail':
         out += ':\n    ' + str(res.get('detail'))[-2500:].replace('\n', '\n    ')
