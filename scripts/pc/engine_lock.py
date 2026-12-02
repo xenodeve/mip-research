@@ -152,7 +152,7 @@ def acquire(lock, owner, pid=None, need=0, probe=None, gpu=None):
         hp = held.get('pid')
         if hp is None or probe.pid_alive(hp):
             return False, f'engine.lock held by {held.get("owner")} (pid {hp}, since {held.get("time")})'
-        lock.unlink()
+        lock.unlink(missing_ok=True)   # another launcher may have removed the stale file first (2026-12-02); _create below decides
         note = f' (stale lock of {held.get("owner")}, pid {hp} gone, taken over)'
         try:
             _create(lock, owner, pid)

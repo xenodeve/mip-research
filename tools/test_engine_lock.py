@@ -54,6 +54,19 @@ class EngineLockTest(unittest.TestCase):
         self.assertIn('stale', msg)
         self.assertEqual(el.read(self.lock)['owner'], 'run-b')
 
+    def test_stale_lock_removed_by_another_before_reclaim(self):
+        # 2026-12-02: a launcher saw a stale lock, and the file was gone by the time it unlinked it (FileNotFoundError, the run died)
+        el.acquire(self.lock, 'run-a', pid=111, need=0, probe=probe(alive={111}))
+        lock = self.lock
+
+        def gone(pid):
+            lock.unlink()   # the stale file is removed between the read and the unlink
+            return False
+        p = el.Probe(engines=lambda: [], free_ram=lambda: 64 * GB, pid_alive=gone, engines_on=lambda g: [])
+        ok, msg = el.acquire(self.lock, 'run-b', pid=222, need=0, probe=p)
+        self.assertTrue(ok, msg)
+        self.assertEqual(el.read(self.lock)['owner'], 'run-b')
+
     def test_holder_without_pid_is_never_reclaimed(self):
         el.acquire(self.lock, 'run-a', pid=None, need=0, probe=probe())
         ok, _ = el.acquire(self.lock, 'run-b', pid=222, need=0, probe=probe(alive={222}))
