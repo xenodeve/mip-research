@@ -73,9 +73,11 @@ TOOL_ANSWERS = {
     'reopen': 'I add them.\n</think>\n\n' + PF._tool_call('calc', expression='113 + 186') + 'The tool gave the sum.\n'
               'So 113 + 186 = 298.\n</think>\n\n\\boxed{299}',
     'sy': 'I add them.\n```json\n{"a": 1,, "b": 2}\n```\n' + SY_CALL + '\nSo 1019.\n</think>\n\nThe sum is \\boxed{1019}.',
-    # --tool-repeat-ban (TL3's livelock): the same calc call three times in the reply, each answered alike
-    'rep': ''.join('Again.\n</think>\n\n' + PF._tool_call('calc', expression='117 * 2') for _ in range(3))
-           + 'So 234.\n</think>\n\n\\boxed{234}',
+    # --tool-repeat-ban (TL3's livelock): the same calc call twice in the reply, each answered alike; the third round opens it
+    # again, and the stored token after that opening token (the replayed model's second choice at the banned step, the fake's
+    # --ban-bias) goes on to the answer
+    'rep': ''.join('Again.\n</think>\n\n' + PF._tool_call('calc', expression='117 * 2') for _ in range(2))
+           + 'Again.\n</think>\n\n<tool_call>So 234.\n</think>\n\n\\boxed{234}',
 }
 # what a tool's value steered at each row must be: the register's / calc's value, computed here from the fixture, not by the code
 TOOL_VALUES = {'trust': str(PF.TOOLS_REGISTER['Zorvik']['berths']), 'reopen': str(113 + 186)}
@@ -197,9 +199,9 @@ def _literal(text):
         return SyntaxError
 
 
-def value_failures(kind, records, report, flags, sources=()):
+def value_failures(kind, records, report, flags, sources=(), fix=None):
     """The wrong values software put and the module fields missing (empty: none). `sources`: for search, the texts a steered line
-    may come from (the oracle's fact, or the fixture's articles)."""
+    may come from (the oracle's fact, or the fixture's articles). `fix`: the set's fixture folder (the fake's bias log is there)."""
     fails = []
     by_id = {r.get('id'): r for r in records}
     for r in records:
@@ -247,14 +249,7 @@ def value_failures(kind, records, report, flags, sources=()):
                 if x.get('verdict') == 'ban' and x.get('chosen_recheck') != 'viable':
                     fails.append(f'{r["id"]}: a banned step\'s chosen token re-checked {x.get("chosen_recheck")!r}')
         if '--tool-repeat-ban' in flags:
-            # the fixture's second call repeats the first exactly with the same reply: the ban starts there (call 1), on that row
-            # only (the fake ignores logit_bias, so the third call is still replayed and counted after the ban)
-            rb = ((by_id.get('rep') or {}).get('tool_calls') or {}).get('repeat_ban')
-            if not rb or (rb.get('call'), rb.get('calls_after')) != (1, 1):
-                fails.append(f'rep: the repeat ban is {rb!r}, not at the second call with one call after it')
-            for rid, r in by_id.items():
-                if rid != 'rep' and [x for x in r.get('events', ()) if x.get('kind') == 'tool repeat ban']:
-                    fails.append(f'{rid}: a tool repeat ban on a row with no repeated call')
+            fails += repeat_ban_failures(by_id, fix)
         if '--syntax-count' in flags:
             blocks = ((by_id.get('sy') or {}).get('syntax') or {}).get('blocks') or []
             if [(b.get('kind'), b.get('broken_at') is not None) for b in blocks][:2] != [('json', True), ('call', True)] \
@@ -361,6 +356,9 @@ def build_fixture(kind, flags, tok, fix):
         server = ['--did']
         if _flag_value(flags, '--tool-open') == 'bias':
             server += ['--signals', 'tokprob']
+        if '--tool-repeat-ban' in flags:
+            (fix / 'bias.jsonl').unlink(missing_ok=True)
+            server += ['--bias-log', str(fix / 'bias.jsonl'), '--ban-bias']
         if '--syntax-soft' in flags:
             alt = tok.encode('ession', add_special_tokens=False)
             if len(alt) != 1:
@@ -373,6 +371,39 @@ def build_fixture(kind, flags, tok, fix):
         _write(fix, [row], [_ids_line(tok, row, CODE_ANSWER)])
         return 1, ['--did'], ()
     raise ValueError(kind)
+
+
+def repeat_ban_failures(by_id, fix):
+    """--tool-repeat-ban 'step' on the fixture: the second call repeats the first exactly with the same reply (call 1 arms the ban),
+    the third round's opening token is handed back and that one step is asked alone with the token banned; the fake (--ban-bias)
+    writes the stored token after it, so no third call comes and the answer ends at 234. The fake's bias log proves the bias was
+    sent: the opening token's bias on exactly one request per ban, each of one token, and on no other request."""
+    fails = []
+    rec = by_id.get('rep') or {}
+    rb = (rec.get('tool_calls') or {}).get('repeat_ban')
+    got = rb and (rb.get('mode'), rb.get('call'), rb.get('arms'), rb.get('bans'), rb.get('calls_after'))
+    if got != ('step', 1, 1, 1, 0):
+        fails.append(f'rep: the repeat ban is {rb!r}, not (step, armed at call 1, 1 arm, 1 ban, 0 calls after)')
+    bans = [e for e in rec.get('events', ()) if e.get('kind') == 'tool repeat ban']
+    if [(e.get('cut_tokens'), e.get('chosen') is not None) for e in bans] != [(1, True)]:
+        fails.append(f'rep: the ban events are {json.dumps(bans)[:300]}, not one with one token cut and the chosen token recorded')
+    text = rec.get('text') or ''
+    boxed = '\\boxed{234}' in text
+    if text.count('<tool_call>') != 2 or not boxed:
+        fails.append(f'rep: {text.count("<tool_call>")} calls opened (2 wanted), the box at 234: {boxed}')
+    for rid, r in by_id.items():
+        if rid != 'rep' and [x for x in r.get('events', ()) if x.get('kind') in ('tool repeat ban', 'tool repeat armed')]:
+            fails.append(f'{rid}: a tool repeat ban on a row with no repeated call')
+    log = Path(fix) / 'bias.jsonl' if fix else None
+    if log is None or not log.exists():
+        return fails + ['the fake server wrote no bias log: no request carried a logit_bias']
+    reqs = [json.loads(x) for x in log.read_text(encoding='utf-8').splitlines() if x.strip()]
+    open_id = bans[0].get('token') if bans else None
+    with_open = [q for q in reqs if any(int(t) == open_id for t, _ in q.get('logit_bias') or ())]
+    if len(with_open) != len(bans) or any(q.get('n_predict') != 1 or q.get('logit_bias') != [[open_id, -100.0]] for q in with_open):
+        fails.append(f"the opening token's bias went out on {len(with_open)} requests for {len(bans)} bans: "
+                     f'{json.dumps(with_open)[:300]} (wanted one request of one token per ban, the bias -100 on that token alone)')
+    return fails
 
 
 # ---- one set ----------------------------------------------------------------------------------------------------------------------
@@ -409,7 +440,7 @@ def run_module_set(name, kind, flags, tok_dir, out, commit, fresh=False, tir4b=N
         if (d / 'run' / 'records.json').exists() and (d / 'run' / 'report.json').exists():
             records = json.loads((d / 'run' / 'records.json').read_text(encoding='utf-8'))
             report = json.loads((d / 'run' / 'report.json').read_text(encoding='utf-8'))
-            fails += value_failures(kind, records, report, run_flags, sources)
+            fails += value_failures(kind, records, report, run_flags, sources, fix=fix)
             ex = exercise(records, report, run_flags, own)
             fails += exercise_failures(ex, name, records)
         res['exercise'] = {f: dict(count=c, what=w) for f, (c, w) in ex.items()}

@@ -332,47 +332,148 @@ class Routing(unittest.TestCase):
         self.assertNotIn('tool_calls', r.record(lambda *_: True))
 
 
+def play_ban(rollout, script, kernel):
+    """`play` with a model that honours a ban: a request's tokens with a bias at or below tir4b.REPEAT_BAN_BIAS (the value this harness
+    uses for a token that must not come) are not written at that step, the script's next token is (the model's second choice); a token
+    the rollout cut off its text is offered again, as the fake server's cursor goes back when the prompt shrinks. Returns the requests
+    that carried a bias, as (max tokens, bias)."""
+    from tools.test_igc_tir4b import TOK as PTOK
+    stream = PTOK.encode(script)
+    asked = []
+    while True:
+        ask = rollout.request()
+        if not ask:
+            return asked
+        most, stops = ask
+        bias = rollout.bias() or {}
+        if bias:
+            asked.append((most, dict(bias)))
+        banned = {t for t, v in bias.items() if v <= tir4b.REPEAT_BAN_BIAS}
+        new = []
+        while stream and len(new) < most:
+            if stream[0] in banned:
+                stream.pop(0)
+                continue
+            new.append(stream.pop(0))
+            if new[-1] in stops:
+                break
+        if not new:
+            new = [SPECIAL['<|im_end|>']]
+        before = len(rollout.out)
+        if rollout.take(new):
+            rollout.run_pending(lambda: kernel)
+        kept = len(rollout.out) - before
+        if 0 <= kept < len(new) and new[-1] == rollout.tool_open_id:
+            stream[:0] = new[kept:]   # cut by the rollout: offered again
+
+
 class RepeatBan(unittest.TestCase):
-    """--tool-repeat-ban (TL3's livelock, 2026-12-03): after a call that repeats an earlier one exactly with the same reply, the call's
-    opening token is banned for the rest of the answer; no text is put. `play` ignores the bias, as the fake server does, so a call
-    the stored text still opens is counted (`calls_after`)."""
+    """--tool-repeat-ban (TL3's livelock, 2026-12-03; rescoped the same day to L18's one-step ban, ruled 2026-11-26): a call that
+    repeats an earlier call exactly with the same reply arms the ban; the next time the model opens a call, that one step is banned
+    (its opening token taken back and the step drawn again with the token at REPEAT_BAN_BIAS), then nothing is banned: a different
+    call, or the same one, may follow at a later step. `--tool-repeat-ban rest` keeps the first form (banned for the rest of the
+    answer). No text is put."""
     SAME = call('calc', expression='117 * 2')
 
     def run_script(self, script, **arm):
         r = rollout(**arm)
-        play(r, script, Kernel([]))
-        return r
+        asked = play_ban(r, script, Kernel([]))
+        return r, asked
 
     def test_off_by_default_nothing_changes(self):
-        r = self.run_script('a</think>\n\n' + self.SAME * 3 + 'x</think>\n\n\\boxed{234}<|im_end|>')
+        r, asked = self.run_script('a</think>\n\n' + self.SAME * 3 + 'x</think>\n\n\\boxed{234}<|im_end|>')
         self.assertIsNone(r.repeat_ban)
         self.assertIsNone(r.bias())
+        self.assertEqual(asked, [])
         self.assertNotIn('repeat_ban', r.record(lambda *_: True)['tool_calls'])
 
-    def test_the_second_identical_call_bans_the_opening_token(self):
+    def test_the_bare_flag_is_the_one_step_form(self):
+        self.assertEqual(tir4b.Arm(tool_repeat_ban=True).tool_repeat_ban, 'step')
+        self.assertEqual(tir4b.Arm(tool_repeat_ban='rest').tool_repeat_ban, 'rest')
+        self.assertIsNone(tir4b.Arm().tool_repeat_ban)
+        self.assertEqual(tir4b.parser().parse_args(['run', '--model', 'm', '--rows', 'r', '--out', 'o', '--tool-repeat-ban']).tool_repeat_ban, 'step')
+        self.assertEqual(tir4b.parser().parse_args(['run', '--model', 'm', '--rows', 'r', '--out', 'o', '--tool-repeat-ban', 'rest']).tool_repeat_ban, 'rest')
+
+    def test_one_step_at_the_next_opening_then_nothing(self):
+        # the third round would open the same call: that one step is banned, the model's next choice (`d`) is written, no call follows
+        script = ('a</think>\n\n' + self.SAME + 'b</think>\n\n' + self.SAME + 'c</think>\n\n<tool_call>d</think>\n\n'
+                  '\\boxed{234}<|im_end|>')
+        r, asked = self.run_script(script, tool_repeat_ban='step')
+        self.assertEqual(r.text().count('<tool_call>'), 2)
+        self.assertTrue(r.text().endswith('c</think>\n\nd</think>\n\n\\boxed{234}<|im_end|>'))
+        self.assertEqual(asked, [(1, {r.tool_open_id: tir4b.REPEAT_BAN_BIAS})])   # one request, one token, the opening token alone
+        self.assertIsNone(r.bias())   # one step only
+        ev = [e for e in r.events if e['kind'] == 'tool repeat ban']
+        self.assertEqual([(e['call'], e['tool'], e['token'], e['cut_tokens'], e['mode']) for e in ev],
+                         [(1, 'calc', r.tool_open_id, 1, 'step')])
+        self.assertEqual(ev[0]['chosen'], TTOK.encode('d')[0])   # the token the model wrote at the banned step
+        rb = r.record(lambda *_: True)['tool_calls']['repeat_ban']
+        self.assertEqual((rb['mode'], rb['call'], rb['arms'], rb['bans'], rb['calls_after']), ('step', 1, 1, 1, 0))
+        self.assertEqual(tir4b.repeat_arm_indices(r.tool_log), [1])
+        self.assertEqual(tir4b.repeat_ban_index(r.tool_log), 1)
+
+    def test_while_armed_the_opening_token_ends_a_request(self):
+        r = rollout(tool_repeat_ban='step')
+        self.assertNotIn(r.tool_open_id, r.request()[1])
+        r.repeat_ban = dict(mode='step', armed=True, call=1, tool='calc', arms=1, bans=0, calls_after=0, at=0)
+        self.assertIn(r.tool_open_id, r.request()[1])
+        self.assertIsNone(r.bias())   # armed, not yet at the step: nothing banned
+
+    def test_an_opening_software_forced_is_never_handed_back(self):
+        r = rollout(tool_repeat_ban='step')
+        r.repeat_ban = dict(mode='step', armed=True, call=1, tool='calc', arms=1, bans=0, calls_after=0, at=0)
+        r.events.append(dict(kind='tool open', at=len(r.out) + 1))   # --tool-open's opening, forced where the token lands
+        r.take(TTOK.encode('x<tool_call>'))
+        self.assertEqual(r.out[-1], r.tool_open_id)
+        self.assertTrue(r.repeat_ban['armed'])
+        self.assertFalse(r.ban_step)
+
+    def test_a_different_call_after_the_step_goes_through(self):
+        other = call('calc', expression='1 + 1')
+        script = ('a</think>\n\n' + self.SAME + 'b</think>\n\n' + self.SAME + 'c</think>\n\n<tool_call>x</think>\n\n' + other
+                  + 'd</think>\n\n\\boxed{2}<|im_end|>')
+        r, asked = self.run_script(script, tool_repeat_ban='step')
+        self.assertEqual([e['arguments'] for e in r.tool_log], [{'expression': '117 * 2'}] * 2 + [{'expression': '1 + 1'}])
+        self.assertEqual(r.tool_log[2]['kind'], 'ok')
+        self.assertEqual(len(asked), 1)
+        rb = r.repeat_ban
+        self.assertEqual((rb['arms'], rb['bans'], rb['calls_after'], rb['armed']), (1, 1, 1, False))
+
+    def test_each_further_exact_repeat_arms_one_step_again(self):
+        # after the banned step the model writes `\n`, then opens the same call anyway: a third identical call with the same reply,
+        # which arms the next step again
+        script = ('a</think>\n\n' + self.SAME + 'b</think>\n\n' + self.SAME + 'c</think>\n\n<tool_call>\n' + self.SAME
+                  + 'd</think>\n\n<tool_call>e</think>\n\n\\boxed{234}<|im_end|>')
+        r, asked = self.run_script(script, tool_repeat_ban='step')
+        self.assertEqual(len(r.tool_log), 3)
+        self.assertEqual(len(asked), 2)
+        rb = r.repeat_ban
+        self.assertEqual((rb['call'], rb['arms'], rb['bans'], rb['calls_after']), (1, 2, 2, 1))
+        self.assertEqual(tir4b.repeat_arm_indices(r.tool_log), [1, 2])
+
+    def test_rest_form_kept_as_an_option(self):
         script = 'a</think>\n\n' + self.SAME + 'b</think>\n\n' + self.SAME + 'c</think>\n\n' + self.SAME + 'd</think>\n\n\\boxed{234}<|im_end|>'
-        on, off = self.run_script(script, tool_repeat_ban=True), self.run_script(script)
-        self.assertEqual(on.text(), off.text())   # a ban, never text: the replayed text is the same with and without it
-        self.assertIsNotNone(on.tool_open_id)
-        self.assertEqual(on.bias(), {on.tool_open_id: tir4b.REPEAT_BAN_BIAS})
+        on = rollout(tool_repeat_ban='rest')
+        play(on, script, Kernel([]))   # `play` ignores the bias, as a server that ignores logit_bias would
+        off = rollout()
+        play(off, script, Kernel([]))
+        self.assertEqual(on.text(), off.text())   # a ban, never text
+        self.assertEqual(on.bias(), {on.tool_open_id: tir4b.REPEAT_BAN_BIAS})   # still held at the end
         ev = [e for e in on.events if e['kind'] == 'tool repeat ban']
-        self.assertEqual([(e['call'], e['tool'], e['token']) for e in ev], [(1, 'calc', on.tool_open_id)])
-        rec = on.record(lambda *_: True)['tool_calls']
-        rb = rec['repeat_ban']
-        self.assertEqual((rb['call'], rb['calls_after']), (1, 1))   # the third call came although banned (play ignores the bias)
-        self.assertEqual(tir4b.repeat_ban_index(rec['log']), 1)   # the replay's reading agrees with the live one
-        self.assertIsNone(tir4b.repeat_ban_index(rec['log'][:1]))
+        self.assertEqual([(e['call'], e['tool'], e['token'], e['mode']) for e in ev], [(1, 'calc', on.tool_open_id, 'rest')])
+        rb = on.record(lambda *_: True)['tool_calls']['repeat_ban']
+        self.assertEqual((rb['mode'], rb['call'], rb['calls_after']), ('rest', 1, 1))
 
     def test_a_repeat_of_an_earlier_call_not_the_last_counts(self):
         other = call('calc', expression='1 + 1')
-        r = self.run_script('a</think>\n\n' + self.SAME + 'b</think>\n\n' + other + 'c</think>\n\n' + self.SAME + 'd</think>\n\n'
-                            '\\boxed{234}<|im_end|>', tool_repeat_ban=True)
-        self.assertEqual((r.repeat_ban['call'], r.repeat_ban['calls_after']), (2, 0))
+        r, _ = self.run_script('a</think>\n\n' + self.SAME + 'b</think>\n\n' + other + 'c</think>\n\n' + self.SAME + 'd</think>\n\n'
+                               '\\boxed{234}<|im_end|>', tool_repeat_ban='step')
+        self.assertEqual((r.repeat_ban['call'], r.repeat_ban['arms'], r.repeat_ban['bans']), (2, 1, 0))
         self.assertEqual(tir4b.repeat_ban_index(r.tool_log), 2)
 
     def test_different_calls_and_a_different_reply_do_not_ban(self):
-        r = self.run_script('a</think>\n\n' + call('calc', expression='1 + 1') + 'b</think>\n\n' + call('calc', expression='2 + 2')
-                            + 'c</think>\n\n\\boxed{4}<|im_end|>', tool_repeat_ban=True)
+        r, _ = self.run_script('a</think>\n\n' + call('calc', expression='1 + 1') + 'b</think>\n\n' + call('calc', expression='2 + 2')
+                               + 'c</think>\n\n\\boxed{4}<|im_end|>', tool_repeat_ban='step')
         self.assertIsNone(r.repeat_ban)
         a = dict(tool='lookup', kind='ok', arguments={'harbour': 'Zorvik', 'field': 'staff'}, result='43')
         self.assertTrue(tir4b._same_reply(a, dict(a)))
@@ -380,9 +481,15 @@ class RepeatBan(unittest.TestCase):
         self.assertFalse(tir4b._same_reply(a, dict(a, kind='tool error', result=None, error='no entry')))
 
     def test_a_row_without_tools_is_untouched(self):
-        r = rollout(dict(id='m', suite='arith', question='q', answer='1'), tool_repeat_ban=True)
+        r = rollout(dict(id='m', suite='arith', question='q', answer='1'), tool_repeat_ban='step')
         play(r, 'x</think>\n\n1<|im_end|>', Kernel([]))
         self.assertIsNone(r.bias())
+
+    def test_stop_words_carry_the_opening_mark(self):
+        from types import SimpleNamespace
+        ids = SimpleNamespace(equals={1}, approx=set(), lines={198}, fence={8}, think_close=5, tool_close=9, tool_open=10)
+        self.assertIn('<tool_call>', tir4b.stop_words({10}, ids, TTOK))
+        self.assertNotIn('<tool_call>', tir4b.stop_words({9}, ids, TTOK))
 
 
 TOK_DIR = os.environ.get('MIP_TOK', '')

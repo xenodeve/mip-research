@@ -39,6 +39,11 @@ ids banned at that one step: the stored token, when banned, gives way to the mos
 not banned) and `ask_next` (an ask at the next sample, after a DAG's end or after the one step); `--alt-ids IDS` makes every `dist` the
 stored token at p 0.5 and these ids sharing the other 0.5 (a candidate that keeps a block in its language, for a test). The C++ patch
 does not have `block` yet: it is this fake's alone until the patch and gate1_parity are done.
+`--bias-log FILE` (2026-12-03, --tool-repeat-ban; off: nothing written) writes one JSON line per request that carries a `logit_bias`
+(its key, `n_predict`, the bias as sent), so a gate can show the bias reached the server. `--ban-bias` (off: a request's logit_bias is
+accepted and ignored, as before) applies it the one way a replay can: a stored token whose bias is at or below -100 (tir4b's
+JOIN_BIAS / REPEAT_BAN_BIAS, the value the harness sends for a token that must not come) is not written at that step and the stored
+token after it is (the replayed model's second choice), as a plan's after_ban is applied.
 """
 import base64
 import math
@@ -299,8 +304,11 @@ def load_stored(paths, tok, only=()):
 
 
 class Replay:
-    def __init__(self, tok, stored, channel, slots=4, probs=8, signals=(), moe=None, tok_ms=0.0):
+    BAN = -100.0   # --ban-bias: a bias at or below this is a ban (tir4b.JOIN_BIAS / REPEAT_BAN_BIAS)
+
+    def __init__(self, tok, stored, channel, slots=4, probs=8, signals=(), moe=None, tok_ms=0.0, bias_log=None, ban_bias=False):
         self.tok, self.stored, self.ch, self.probs = tok, stored, channel, probs
+        self.bias_log, self.ban_bias, self.bias_lock = bias_log, ban_bias, threading.Lock()
         self.signals, self.moe = tuple(signals), moe
         self.tok_ms = tok_ms   # --tok-ms: each answer's tokens paced this far apart, as a server decoding at 1000 / tok_ms tok/s per slot
         self.im_end = tok.convert_tokens_to_ids('<|im_end|>')
@@ -336,6 +344,12 @@ class Replay:
                 st['cursor'] = max(0, st['cursor'] - (st['last_len'] - len(prompt)))
         stops = list(body.get('stop') or [])
         most = int(body.get('n_predict', -1))
+        bias = body.get('logit_bias') or []
+        if bias and self.bias_log:
+            with self.bias_lock:
+                with open(self.bias_log, 'a', encoding='utf-8') as f:
+                    f.write(json.dumps(dict(key=mip_id or None, n_predict=most, logit_bias=bias)) + '\n')
+        banned = {int(t) for t, v in bias if v is not False and float(v) <= self.BAN} if self.ban_bias else set()
         with self.slot_cv:
             self.slot_cv.wait_for(lambda: self.slots)
             slot = self.slots.pop(0)
@@ -344,6 +358,9 @@ class Replay:
             new, stop_type, word = [], 'limit', ''
             while most < 0 or len(new) < most:
                 want = st['out'][min(st['cursor'], len(st['out']) - 1)]
+                if want in banned and st['cursor'] < len(st['out']) - 1:   # --ban-bias: the stored token after it is written instead
+                    st['cursor'] += 1
+                    continue
                 t = shim.apply(want) if shim else want
                 if t is None:   # after_ban took the stored token: the next one is offered
                     st['cursor'] += 1
@@ -426,6 +443,9 @@ def main(argv=None):
     ap.add_argument('--did', action='store_true', help='report each steered step of a hard plan, raise or force, as the patch does')
     ap.add_argument('--block', action='store_true', help='declare the cap `block`: apply step_ban and ask_next (--syntax-soft)')
     ap.add_argument('--alt-ids', default='', help='with --block: every dist is the stored token at 0.5 and these ids (a comma list)')
+    ap.add_argument('--bias-log', default='', help='write each request that carries a logit_bias (key, n_predict, the bias) to this '
+                    'JSON-lines file')
+    ap.add_argument('--ban-bias', action='store_true', help='apply a logit_bias at or below -100: the stored token is skipped')
     ap.add_argument('--moe', default='', help='LAYERS,EXPERTS,K: act as a mixture-of-experts model (the router is offered only then)')
     args = ap.parse_args(argv)
     tok = load_tokenizer(args.tok)
@@ -437,7 +457,8 @@ def main(argv=None):
     channel.low, channel.did = {int(x) for x in args.tokprob_low.split(',') if x.strip()}, args.did
     channel.block, channel.alt = args.block, [int(x) for x in args.alt_ids.split(',') if x.strip()]
     replay = Replay(tok, stored, channel, slots=args.slots, probs=args.probs,
-                    signals=[x for x in args.signals.split(',') if x], moe=moe, tok_ms=args.tok_ms)
+                    signals=[x for x in args.signals.split(',') if x], moe=moe, tok_ms=args.tok_ms,
+                    bias_log=args.bias_log or None, ban_bias=args.ban_bias)
     httpd = serve(replay, args.port)
     print(f'fake llama-server on {args.port}, {len(stored)} stored answers, channel {args.channel}', flush=True)
     httpd.serve_forever()

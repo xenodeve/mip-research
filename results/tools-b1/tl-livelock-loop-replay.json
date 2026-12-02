@@ -1,0 +1,263 @@
+{
+ "label": "4B NVFP4 W4A8 \u00b7 llama.cpp+MIP \u00b7 PC layer, RTX 5060 Ti, frozen 2afd840, TL3 tools arm (control, record only); the 6 answers in flight at the stop, text only, tokenized with the 4B tokenizer",
+ "tl3_arm": "control: --channel --stream-detect --unified-detect --loop-onset --sandbox-gate (no anti-loop act)",
+ "stack_loop_flags": {
+  "guard_progress": true,
+  "loop_close": true,
+  "answer_close": true,
+  "early_cycle": true,
+  "shape_cap": 1024,
+  "cover_cap": 32768,
+  "answer_rewind": 2
+ },
+ "rule": "scripts/pc/tool_livelock_loop_replay.py docstring",
+ "answers": [
+  {
+   "answer": "B1-L-151#1",
+   "tokens": 70797,
+   "calls": 632,
+   "as_wired_tl3_arm": {
+    "act": null,
+    "finish": null,
+    "followed": 70797,
+    "note": "the stored text ran out with no act",
+    "early_cycles": 0,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "calls_before": 632
+   },
+   "as_wired": {
+    "act": [
+     "loop close"
+    ],
+    "at_token": 1126,
+    "finish": null,
+    "followed": 1127,
+    "early_cycles": 1,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "calls_before": 10
+   },
+   "first_hold_if_read": {
+    "calls_read": 632,
+    "answer_window_looping": null,
+    "whole_looping": {
+     "call": 24,
+     "token": 2723
+    },
+    "whole_early_cycle": {
+     "call": 10,
+     "token": 1155
+    },
+    "whole_shape_1024": null
+   }
+  },
+  {
+   "answer": "B1-M-023#0",
+   "tokens": 68164,
+   "calls": 497,
+   "as_wired_tl3_arm": {
+    "act": [
+     "ended: stuck"
+    ],
+    "at_token": 68164,
+    "finish": "stuck",
+    "followed": 68164,
+    "early_cycles": 0,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "calls_before": 497
+   },
+   "as_wired": {
+    "act": [
+     "loop close"
+    ],
+    "at_token": 2821,
+    "finish": null,
+    "followed": 2886,
+    "early_cycles": 1,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "calls_before": 20
+   },
+   "first_hold_if_read": {
+    "calls_read": 497,
+    "answer_window_looping": null,
+    "whole_looping": {
+     "call": 34,
+     "token": 4838
+    },
+    "whole_early_cycle": {
+     "call": 20,
+     "token": 2920
+    },
+    "whole_shape_1024": null
+   }
+  },
+  {
+   "answer": "B1-M-062#0",
+   "tokens": 69591,
+   "calls": 885,
+   "as_wired_tl3_arm": {
+    "act": null,
+    "finish": null,
+    "followed": 69591,
+    "note": "the stored text ran out with no act",
+    "early_cycles": 0,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "calls_before": 885
+   },
+   "as_wired": {
+    "act": [
+     "loop close"
+    ],
+    "at_token": 2150,
+    "finish": null,
+    "followed": 2151,
+    "early_cycles": 1,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "calls_before": 26
+   },
+   "first_hold_if_read": {
+    "calls_read": 885,
+    "answer_window_looping": null,
+    "whole_looping": {
+     "call": 54,
+     "token": 4381
+    },
+    "whole_early_cycle": {
+     "call": 26,
+     "token": 2183
+    },
+    "whole_shape_1024": null
+   }
+  },
+  {
+   "answer": "B1-M-062#1",
+   "tokens": 70063,
+   "calls": 885,
+   "as_wired_tl3_arm": {
+    "act": null,
+    "finish": null,
+    "followed": 70063,
+    "note": "the stored text ran out with no act",
+    "early_cycles": 0,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "calls_before": 885
+   },
+   "as_wired": {
+    "act": [
+     "loop close"
+    ],
+    "at_token": 1725,
+    "finish": null,
+    "followed": 1726,
+    "early_cycles": 1,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "calls_before": 20
+   },
+   "first_hold_if_read": {
+    "calls_read": 885,
+    "answer_window_looping": null,
+    "whole_looping": {
+     "call": 33,
+     "token": 2785
+    },
+    "whole_early_cycle": {
+     "call": 20,
+     "token": 1758
+    },
+    "whole_shape_1024": null
+   }
+  },
+  {
+   "answer": "B1-M-033#0",
+   "tokens": 63636,
+   "calls": 241,
+   "as_wired_tl3_arm": {
+    "act": [
+     "ended: stuck"
+    ],
+    "at_token": 63636,
+    "finish": "stuck",
+    "followed": 63636,
+    "early_cycles": 0,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "calls_before": 241
+   },
+   "as_wired": {
+    "act": [
+     "loop close"
+    ],
+    "at_token": 15428,
+    "finish": null,
+    "followed": 15681,
+    "early_cycles": 1,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "calls_before": 69
+   },
+   "first_hold_if_read": {
+    "calls_read": 241,
+    "answer_window_looping": null,
+    "whole_looping": {
+     "call": 89,
+     "token": 21311
+    },
+    "whole_early_cycle": {
+     "call": 69,
+     "token": 15721
+    },
+    "whole_shape_1024": null
+   }
+  },
+  {
+   "answer": "B1-N-014#0",
+   "tokens": 49395,
+   "calls": 279,
+   "as_wired_tl3_arm": {
+    "act": [
+     "ended: stuck"
+    ],
+    "at_token": 49395,
+    "finish": "stuck",
+    "followed": 49395,
+    "early_cycles": 0,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "calls_before": 279
+   },
+   "as_wired": {
+    "act": [
+     "loop close"
+    ],
+    "at_token": 2316,
+    "finish": null,
+    "followed": 2317,
+    "early_cycles": 1,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "calls_before": 14
+   },
+   "first_hold_if_read": {
+    "calls_read": 279,
+    "answer_window_looping": null,
+    "whole_looping": {
+     "call": 28,
+     "token": 4834
+    },
+    "whole_early_cycle": {
+     "call": 14,
+     "token": 2342
+    },
+    "whole_shape_1024": null
+   }
+  }
+ ],
+ "cannot_show": "what the model writes after an act (a live run); token indices after the first act are counterfactual"
+}

@@ -43,7 +43,39 @@
     "B1-M-062#0",
     "B1-M-062#1",
     "B1-N-014#0"
-   ]
+   ],
+   "step": {
+    "fires": {
+     "answers": 6,
+     "questions": 5
+    },
+    "binds": {
+     "answers": 6,
+     "questions": 5
+    },
+    "first_bind_identical": {
+     "answers": 5,
+     "questions": 4
+    },
+    "first_bind_new": {
+     "answers": 1,
+     "questions": 1
+    },
+    "arms": 3367,
+    "stored_binds_counterfactual": 3364,
+    "stored_binds_new_counterfactual": 14,
+    "ids_binds": [
+     "B1-L-151#1",
+     "B1-M-023#0",
+     "B1-M-033#0",
+     "B1-M-062#0",
+     "B1-M-062#1",
+     "B1-N-014#0"
+    ],
+    "ids_first_bind_new": [
+     "B1-M-033#0"
+    ]
+   }
   },
   "right": {
    "all": {
@@ -101,7 +133,37 @@
     "B1-M-063#1",
     "B1-N-034#0",
     "B1-N-079#0"
-   ]
+   ],
+   "step": {
+    "fires": {
+     "answers": 27,
+     "questions": 22
+    },
+    "binds": {
+     "answers": 6,
+     "questions": 6
+    },
+    "first_bind_identical": {
+     "answers": 6,
+     "questions": 6
+    },
+    "first_bind_new": {
+     "answers": 0,
+     "questions": 0
+    },
+    "arms": 40,
+    "stored_binds_counterfactual": 13,
+    "stored_binds_new_counterfactual": 0,
+    "ids_binds": [
+     "B1-M-002#1",
+     "B1-M-023#1",
+     "B1-M-058#0",
+     "B1-M-063#1",
+     "B1-N-034#0",
+     "B1-N-079#0"
+    ],
+    "ids_first_bind_new": []
+   }
   },
   "wrong": {
    "all": {
@@ -132,7 +194,35 @@
    "ids_binds": [
     "B1-M-022#0",
     "B1-M-033#1"
-   ]
+   ],
+   "step": {
+    "fires": {
+     "answers": 2,
+     "questions": 2
+    },
+    "binds": {
+     "answers": 2,
+     "questions": 2
+    },
+    "first_bind_identical": {
+     "answers": 1,
+     "questions": 1
+    },
+    "first_bind_new": {
+     "answers": 1,
+     "questions": 1
+    },
+    "arms": 6,
+    "stored_binds_counterfactual": 5,
+    "stored_binds_new_counterfactual": 2,
+    "ids_binds": [
+     "B1-M-022#0",
+     "B1-M-033#1"
+    ],
+    "ids_first_bind_new": [
+     "B1-M-033#1"
+    ]
+   }
   }
  },
  "livelocked_at_call": [

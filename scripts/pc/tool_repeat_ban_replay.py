@@ -13,6 +13,16 @@ THE READING, fixed before the replay was run (2026-12-03), with the mechanism's 
   classes   the livelocked answers (TL3's 6, not finished, KV pool full), finished answers the rule scores right, finished wrong.
 Every count is answers with distinct questions beside it.
 
+THE READING of the one-step form (`--tool-repeat-ban step`, the bare flag since 2026-12-03), fixed before it was run, with the same
+trigger (tools/igc/tir4b.repeat_arm_indices: every call that repeats an earlier call exactly with the same reply arms one step):
+  step_fires   the answer has at least one arming call.
+  step_binds   the stored answer opens a call after its first arming call: that call's opening token is the banned step (one
+               token; the model writes something else there, which only a live run shows). The stored call that would have
+               opened there is `identical` (it repeats an earlier call of the answer: tool and arguments) or `new`.
+  stored_binds every arming call followed by a call in the stored text: the steps the ban would take if the model went on as
+               stored after each one. COUNTERFACTUAL past the first bind (the text after a banned step is not the stored text),
+               so a count, never a finding; the split identical / new as above.
+
     python scripts/pc/tool_repeat_ban_replay.py [--run WORK/bed4/fp-tl3-tools] [--tok WORK/q4b-hf]
            [--out results/tools-b1/tl-repeat-ban-replay.json]
 
@@ -54,10 +64,24 @@ def log_from_text(text, g):
         pos = end
 
 
+def step_read(log):
+    arms = tir4b.repeat_arm_indices(log)
+    keys = [tir4b._call_key(e) for e in log]
+
+    def kind(j):
+        return 'identical' if keys[j] is not None and keys[j] in keys[:j] else 'new'
+    first = arms[0] if arms else None
+    bind = first is not None and first + 1 < len(log)
+    stored = [kind(i + 1) for i in arms if i + 1 < len(log)]
+    return dict(step_fires=bool(arms), step_arms=len(arms), step_binds=bind, step_first_bind=kind(first + 1) if bind else None,
+                stored_binds=len(stored), stored_binds_new=stored.count('new'))
+
+
 def read(log):
+    s = step_read(log)
     i = tir4b.repeat_ban_index(log)
     if i is None:
-        return dict(calls=len(log), fires=False, at_call=None, calls_after=0, new_after=0)
+        return dict(calls=len(log), fires=False, at_call=None, calls_after=0, new_after=0, **s)
     # a call after the ban whose (tool, arguments) the answer had not called before it: the ban also closes these, which the
     # argument for N (an identical call brings nothing new) does not cover
     seen, new = {tir4b._call_key(e) for e in log[:i + 1]}, 0
@@ -65,7 +89,7 @@ def read(log):
         k = tir4b._call_key(e)
         new += k not in seen
         seen.add(k)
-    return dict(calls=len(log), fires=True, at_call=i, calls_after=len(log) - i - 1, new_after=new)
+    return dict(calls=len(log), fires=True, at_call=i, calls_after=len(log) - i - 1, new_after=new, **s)
 
 
 def main():
@@ -100,7 +124,16 @@ def main():
                        binds_with_a_new_call=qs([x for x in sel if x['new_after']]),
                        ids_new=sorted({f"{x['id']}#{x['sample']}" for x in sel if x['new_after']}),
                        ids_fires=sorted({f"{x['id']}#{x['sample']}" for x in sel if x['fires']}),
-                       ids_binds=sorted({f"{x['id']}#{x['sample']}" for x in sel if x['fires'] and x['calls_after']}))
+                       ids_binds=sorted({f"{x['id']}#{x['sample']}" for x in sel if x['fires'] and x['calls_after']}),
+                       step=dict(fires=qs([x for x in sel if x['step_fires']]), binds=qs([x for x in sel if x['step_binds']]),
+                                 first_bind_identical=qs([x for x in sel if x['step_first_bind'] == 'identical']),
+                                 first_bind_new=qs([x for x in sel if x['step_first_bind'] == 'new']),
+                                 arms=sum(x['step_arms'] for x in sel),
+                                 stored_binds_counterfactual=sum(x['stored_binds'] for x in sel),
+                                 stored_binds_new_counterfactual=sum(x['stored_binds_new'] for x in sel),
+                                 ids_binds=sorted({f"{x['id']}#{x['sample']}" for x in sel if x['step_binds']}),
+                                 ids_first_bind_new=sorted({f"{x['id']}#{x['sample']}" for x in sel
+                                                            if x['step_first_bind'] == 'new'})))
     res = dict(
         label='4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, frozen 2afd840, TL3 tools arm (control, record only), '
               '234 finished + 6 in flight at the stop',
@@ -113,7 +146,9 @@ def main():
                     'is a possible harm, not a measured one')
     Path(a.out).write_text(json.dumps(res, indent=1) + '\n', encoding='utf-8')
     print(json.dumps({k: res[k] for k in ('answers', 'livelocked_at_call', 'text_reading_agrees_with_log')}, indent=1))
-    print(json.dumps({k: {kk: vv for kk, vv in v.items() if not kk.startswith('ids')} for k, v in by.items()}, indent=1))
+    print(json.dumps({k: {kk: vv for kk, vv in v.items() if not kk.startswith('ids') and kk != 'step'}
+                      for k, v in by.items()}, indent=1))
+    print(json.dumps({k: {kk: vv for kk, vv in v['step'].items() if not kk.startswith('ids')} for k, v in by.items()}, indent=1))
 
 
 if __name__ == '__main__':
