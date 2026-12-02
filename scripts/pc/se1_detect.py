@@ -2,6 +2,12 @@
 (its docstring, committed before any tokprob field was read). CPU only, one answer's signals in memory at a time.
 
     python scripts/pc/se1_detect.py [--work C:/Users/xenod/mip-work] [--out results/modules-1201/se1-detect.json]
+    python scripts/pc/se1_detect.py --chunks 08,09 --out results/modules-1201/se1-detect-f0809.json
+
+`--chunks` names F's chunks (default 00-07, the chunks SE1 was tuned and checked on). Any other list must not overlap 00-07 and is
+read with the FROZEN thresholds only (`apply_frozen`): nothing is tuned on it, no Youden point is computed, both sides are read at
+once and reported apart, and PopQA's frozen thresholds are applied to SimpleQA too (post hoc, as in the 00-07 report: SimpleQA has
+no threshold of its own).
 
 Writes ids and counts only: no answer text, no name, no gold, no value. Build label: 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer
 (RTX 5060 Ti), first pass F, control (record only), signals `tokprob,cand` k 64.
@@ -32,17 +38,20 @@ def features(tp):
                 out64=max(0.0, 1.0 - sum(top)))
 
 
-def answers(work):
+DEFAULT_CHUNKS = tuple(range(8))
+
+
+def answers(work, chunks=DEFAULT_CHUNKS):
     from tokenizers import Tokenizer
     tk = Tokenizer.from_file(str(Path(work) / 'q4b-hf/tokenizer.json'))
     special = {a['id'] for a in json.loads((Path(work) / 'q4b-hf/tokenizer.json').read_text(encoding='utf-8'))['added_tokens']}
     rows = {}
-    for i in range(8):
+    for i in chunks:
         for line in open(Path(work) / f'search/rows-f-{i:02d}.jsonl', encoding='utf-8'):
             x = json.loads(line)
             rows[x['id']] = x
-    for i in range(8):
-        d = Path(work) / f'bed4/fp-search-f0{i}/control'
+    for i in chunks:
+        d = Path(work) / f'bed4/fp-search-f{i:02d}/control'
         recs = {(r['id'], r['sample']): r for r in json.loads((d / 'records.json').read_text(encoding='utf-8'))}
         verdicts = json.loads((d / 'verdicts.json').read_text(encoding='utf-8'))
         ids = {}
@@ -146,12 +155,72 @@ def quart(xs):
     return dict(n=len(xs), q1=xs[len(xs) // 4], median=statistics.median(xs), q3=xs[(3 * len(xs)) // 4], min=xs[0], max=xs[-1])
 
 
+def apply_frozen(rows, chunks, out, note):
+    """Chunks SE1 never read: the FROZEN thresholds applied as they stand, per set, side and feature; nothing tuned.
+    Precision and base rate over the answers with features read, as in `main` (hedged and declined counted in the denominator)."""
+    lab_all = ('stuck', 'stopped wrong', 'stopped right', 'hedged', 'declined', 'no reply')
+    pos_l = ('stuck', 'stopped wrong')
+    res = dict(label='4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), first pass F, control, tokprob k 64',
+               rule='scripts/pc/se1_locate.py (frozen with revision 1); FROZEN thresholds of se1_detect.py (1dadd86), applied, '
+                    'not tuned', chunks=[f'{i:02d}' for i in chunks], note=note, answers=len(rows), frozen=FROZEN,
+               token_check=dict(Counter(r.get('miss') or 'tokprob id equals the stored token' for r in rows if 'f' in r)),
+               by_set_side_label={}, sets={})
+    for r in rows:
+        c = res['by_set_side_label'].setdefault(f"{r['set']}|{r['side']}|{r['label']}", Counter())
+        c['answers'] += 1
+        c['with a first name'] += 'f' in r
+        c['features read'] += bool(r.get('f'))
+    res['by_set_side_label'] = {k: dict(v) for k, v in sorted(res['by_set_side_label'].items())}
+    for s in sorted({r['set'] for r in rows}):
+        out_s = res['sets'][s] = {}
+        if s != 'popqa':
+            out_s['note'] = 'PopQA frozen thresholds applied post hoc (SE1 has no SimpleQA threshold: no right answer on its tune side)'
+        for side in ('tune', 'check'):
+            data = [r for r in rows if r['set'] == s and r['side'] == side]
+            read = [r for r in data if r.get('f')]
+            sd = out_s[side] = dict(labels={lab: qcount([r for r in data if r['label'] == lab]) for lab in lab_all
+                                            if any(r['label'] == lab for r in data)}, features={})
+            for f in FEATURES:
+                thr = FROZEN[f]
+                marked = [r for r in read if SIGN[f] * r['f'][f] >= SIGN[f] * thr]
+                rd = dict(mark_when=('<= ' if SIGN[f] < 0 else '>= ') + str(thr))
+                for lab in ('stuck', 'stopped wrong', 'stopped right'):
+                    rd[lab] = dict(marked=qcount([r for r in marked if r['label'] == lab]),
+                                   of=qcount([r for r in read if r['label'] == lab]))
+                npos = sum(r['label'] in pos_l for r in read)
+                mpos = sum(r['label'] in pos_l for r in marked)
+                rd['marked_all'] = qcount(marked)
+                rd['precision'] = round(mpos / len(marked), 3) if marked else None
+                rd['base_rate'] = round(npos / len(read), 3) if read else None
+                rd['lift'] = round(rd['precision'] / rd['base_rate'], 3) if marked and npos else None
+                if not any(r['label'] == 'stopped right' for r in read):   # no negative class: precision and lift say nothing
+                    rd['precision'] = rd['lift'] = None
+                    rd['note'] = 'no stopped-right answer with features read: precision and lift not read'
+                rd['marked_first_name_gold'] = dict(answers=sum(bool(r['name_gold']) for r in marked), of=len(marked))
+                lead = [r['repeat_at'] - r['name_tok'] for r in marked if r['label'] == 'stuck' and r['repeat_at'] is not None]
+                rd['lead_tokens_marked_stuck'] = quart(lead)
+                rd['lead_negative'] = sum(x < 0 for x in lead)
+                sd['features'][f] = rd
+    Path(out).write_text(json.dumps(res, indent=1, ensure_ascii=False, default=float) + '\n', encoding='utf-8')
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument('--chunks', default=','.join(f'{i:02d}' for i in DEFAULT_CHUNKS),
+                    help='F chunks, comma separated (default 00-07); any other list is read at the FROZEN thresholds only')
+    ap.add_argument('--note', default='', help='a line written into the --chunks report (how those chunks were run)')
     ap.add_argument('--work', default='C:/Users/xenod/mip-work')
     ap.add_argument('--out', default=str(Path(__file__).resolve().parents[2] / 'results/modules-1201/se1-detect.json'))
     ap.add_argument('--check', action='store_true', help='read the check side (once, after the tune side is final)')
     a = ap.parse_args()
+    chunks = tuple(int(x) for x in a.chunks.split(','))
+    if chunks != DEFAULT_CHUNKS:
+        if set(chunks) & set(DEFAULT_CHUNKS):
+            raise SystemExit("a chunk list other than 00-07 must not include them (its read stays apart from SE1's tune and check)")
+        rows = [read_one(*x) for x in answers(a.work, chunks)]
+        print(json.dumps(apply_frozen(rows, chunks, a.out, a.note), indent=1, default=float)[:9000])
+        return
     sides = ('tune', 'check') if a.check else ('tune',)
     rows = [read_one(*x, read_signals=a.check or x[0]['side'] == 'tune') for x in answers(a.work)]
     res = dict(label='4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), first pass F, control, tokprob k 64',
