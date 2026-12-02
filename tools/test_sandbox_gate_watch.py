@@ -93,5 +93,32 @@ class ChannelSendsThem(unittest.TestCase):
         self.assertEqual(self.shim.recv(), dict(t='watch', ids=[7, 8]))
 
 
+class OneListPerConnection(unittest.TestCase):
+    """The shim keeps one watch list per connection and a `watch` message replaces it (third_party/llama.cpp/mip-channel.patch: the
+    channel's `c.watch.clear()`; the fake server likewise). With several answers in flight on one connection, the list sent at each open
+    is the union of every answer's detectors' ids, so an answer whose detectors watch fewer ids (a row with no tools: no TL4 opening
+    token) does not take another's away. Found by the integration gate's `tool-open-bias` set (2026-12-02): the `plain` row's open
+    replaced the list, and the `open` row's line start read no p of the opening token, so --tool-open bias was never offered."""
+    def setUp(self):
+        self.svc = ChannelService(triggers=IDS.equals, think_close=SPECIAL['</think>'], pieces=PIECES, tokenizer=TOK)
+        self.svc.enable_streams(lambda r: Stream(IDS.lines, IDS.think_close, [SandboxGate('', watch=r.w)], decode=TOK.decode))
+        self.shim = SigShim(self.svc.start())
+        self.shim.recv()
+
+    def tearDown(self):
+        self.shim.s.close()
+        self.svc.stop()
+
+    def test_a_later_open_keeps_the_ids_of_an_answer_in_flight(self):
+        a, b = roll(), roll()
+        a.w, b.w = (7, 8, 99), (7, 8)   # a: the fence ids and an opening token; b: the fence ids only
+        self.svc.register('a', a, FixedPlanner(None))
+        self.svc.register('b', b, FixedPlanner(None))
+        self.shim.open_sig('a', 0, ['tokprob'], caps=['bias', 'dag_bias', 'watch'], tpk=2)
+        self.assertEqual(self.shim.recv(), dict(t='watch', ids=[7, 8, 99]))
+        self.shim.open_sig('b', 1, ['tokprob'], caps=['bias', 'dag_bias', 'watch'], tpk=2)
+        self.assertEqual(self.shim.recv(), dict(t='watch', ids=[7, 8, 99]))
+
+
 if __name__ == '__main__':
     unittest.main()

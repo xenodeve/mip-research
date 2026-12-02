@@ -733,12 +733,14 @@ class ChannelService:
                 self.signals.open(id(rollout), s)
 
     def _watch_for(self, s):
-        """The watched ids to send this shim, or [] (counted refused when the shim cannot take them)."""
+        """The watched ids to send this shim, or [] (counted refused when the shim cannot take them). The shim keeps ONE list per
+        connection and each `watch` replaces it (third_party/llama.cpp/mip-channel.patch, `c.watch.clear()`), so the list sent is the
+        union of every answer's detectors' ids on this service, not this answer's alone: an answer whose detectors watch fewer ids
+        (a row with no tools) must not take away another answer's in flight (integration gate, tool-open-bias, 2026-12-02)."""
+        from tools.igc.channel_signals import WATCH_MOST   # the shim's own cap (256)
         with self.lock:
             ids = set(self.signals.watch)
-            rollout, _, _ = self._lookup(s)
-            stream = self.streams.get(id(rollout)) if rollout is not None else None
-            if stream is not None:
+            for stream in self.streams.values():
                 for d in stream.detectors:
                     ids |= set(getattr(d, 'watch', ()) or ())
             if not ids:
@@ -747,7 +749,9 @@ class ChannelService:
                 self.signals.counts['watch refused (not in caps)'] += 1
                 return []
             self.signals.counts['watch sent'] += 1
-            return sorted(ids)[:256]
+            if len(ids) > WATCH_MOST:
+                self.signals.counts['watch truncated (ids past the shim\'s cap dropped)'] += 1
+            return sorted(ids)[:WATCH_MOST]
 
     def _signals_tok(self, s, m):
         if len(m) <= 3:   # t, slot, id: no signal on this token
