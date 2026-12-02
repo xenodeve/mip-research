@@ -32,18 +32,18 @@
    "first_act": {
     "close": {
      "ended_right": {
-      "answers": 197,
-      "questions": 116,
+      "answers": 195,
+      "questions": 115,
       "values_right": {
-       "answers": 197,
-       "questions": 116
+       "answers": 195,
+       "questions": 115
       },
       "values_wrong": {
        "answers": 0,
        "questions": 0
       },
       "steer_not_ok": 0,
-      "stated_right": 197
+      "stated_right": 195
      },
      "ended_wrong": {
       "answers": 14,
@@ -93,7 +93,7 @@
    },
    "forms": {
     "close: call": 99,
-    "close: phrase": 112,
+    "close: phrase": 110,
     "step back: call": 15,
     "step back: phrase": 9
    },
@@ -1355,22 +1355,6 @@
      "form": "call"
     },
     {
-     "id": "py2gen-65",
-     "sample": 0,
-     "kind": "close",
-     "line": 111,
-     "at": 1567,
-     "form": "phrase"
-    },
-    {
-     "id": "py2gen-65",
-     "sample": 1,
-     "kind": "close",
-     "line": 180,
-     "at": 1946,
-     "form": "phrase"
-    },
-    {
      "id": "py2gen-273",
      "sample": 0,
      "kind": "close",
@@ -1762,8 +1746,8 @@
     }
    ],
    "past_the_act": {
-    "step_backs": 17,
-    "answers": 17,
+    "step_backs": 16,
+    "answers": 16,
     "questions": 13,
     "values_wrong": 0
    }
@@ -1782,20 +1766,21 @@
    "wrong_written_ids": []
   },
   "reader_counts_b": {
-   "differs": 92,
-   "equal": 1825,
-   "held: step back and steer": 92,
+   "differs": 90,
+   "equal": 1817,
+   "held: step back and steer": 90,
    "not read: a call on another input": 2281,
    "not read: a pattern of the answer (in the format ...)": 1,
+   "not read: a value one of the question's examples gives (two readings)": 10,
    "not read: a word of the question's own text (a placeholder reading)": 11,
    "not read: an elision (`...`)": 6,
    "not read: the output of an example (the question's examples name other calls)": 2,
    "not read: the output of another call (the call named last before the phrase)": 12,
    "not read: the rest of the line is no literal": 1161,
    "not read: under a condition or a question (if, whether)": 30,
-   "offered, not applied: step back and steer": 92,
-   "read: call": 1619,
-   "read: phrase": 298
+   "offered, not applied: step back and steer": 90,
+   "read: call": 1611,
+   "read: phrase": 296
   }
  },
  "before_the_fix": {
@@ -4264,7 +4249,8 @@
    "offered, not applied: step back and steer": 33,
    "read: call": 294,
    "read: phrase": 49
-  }
+  },
+  "timing": "the f935dd4 rules (calls on names, the paragraph, conditions, the narrowed `I need to` -> `in the format` pattern) were written 2026-12-02 18:46-18:54 UTC from a diagnosis on PY3's rows (the subagent's transcript: diag.py over bed-py3, 157 `def` / 126 other / 71 example refusals); that subagent first opened the pilot folders at 18:55:41 UTC and replayed them at 18:56; after that only the module's docstring changed in code_check.py. So the 60 answers were held out for f935dd4's rules. Not verified: what earlier sessions (12-01, 12-02 pilot work, 12 transcripts touch the folders) read of these answers; none of them wrote these rules. For the example-output rule (this commit) they are not held out (held_out_note above)"
  },
  "hand_read": {
   "read_by": "the subagent (Opus) that ran the replay; the lines were read in its context and are not written here",
@@ -4362,15 +4348,85 @@
    },
    "only_act_on_a_right_answer": "cruxeval-sample_491#1: a wrong output stated for the call in the assertion form, the final answer right",
    "reach_lost": "the placeholder rule refused 28 genuine reads of one question (cruxeval-sample_637, both seeds), whose output is a word of the prompt's instructions: a refusal (no act there), a cost of reach"
+  },
+  "past_the_act_reread": {
+   "by": "the subagent (Opus) of 2026-12-03 (task: py2gen-278#0); the lines were read from the f935dd4 dumps with context and are not written here",
+   "pc3": {
+    "read": 17,
+    "misreads": 1,
+    "ids": [
+     "py2gen-278#0 (the kind: example_rule.the_kind)"
+    ],
+    "genuine": "16: the model stating its own computed output for the call (call or phrase form)"
+   },
+   "held_out": {
+    "read": 4,
+    "misreads": 0
+   },
+   "earlier_claim": "hand_read.pc3_after_the_fix.b_past_the_act (read 17, 1 misread) and held_out.b_past_the_act (read 4): confirmed"
   }
  },
- "rule_costs_pc3": "reads of (b)'s reader over every thinking, before -> after the fix: read call 1637 -> 1619, read phrase 342 -> 298; a value equal to the box's 1860 -> 1825, differing 119 -> 92; refused after the fix: another call named last 12, under a condition 30, a word of the prompt 11, an elision 6, an example 2, a pattern `in the format` 1 (written from one line, py2gen-230#0; a wider first-person rule refused 102 reads whose value was the box's and was dropped)",
+ "rule_costs_pc3": "reads of (b)'s reader over every thinking, before -> after the fix: read call 1637 -> 1619, read phrase 342 -> 298; a value equal to the box's 1860 -> 1825, differing 119 -> 92; refused after the fix: another call named last 12, under a condition 30, a word of the prompt 11, an elision 6, an example 2, a pattern `in the format` 1 (written from one line, py2gen-230#0; a wider first-person rule refused 102 reads whose value was the box's and was dropped); the example-output rule (after f935dd4): read call 1619 -> 1611, read phrase 298 -> 296, equal 1825 -> 1817, differing 92 -> 90, refused 10 (8 equal to the box, all py2gen-65)",
  "gold_exposure": "golds compared by code only, never printed or written: the box value against the gold for the 160 rows of PY2's bed (arm half) and the 40 pilot rows, every act's steered or stated value against its row's gold, and (c)'s written answer scored by suite_score.right on all 200; the hand read showed the model's lines (so its stated values) of every act listed above and the closes sampled, and with them the gold of those rows where a stated value equals it; final-half rows not opened",
  "verdict": {
-  "a_code_check": "pass on the replay: 0 wrong values (PY3: 211 closes, 24 step backs; held out: 40 closes, 6 step backs), 0 steered values off the box record; misreads 0 in every step back read (24 + 6) and in 36 + 16 closes read. The rules were written from PY3's answers, so PY3's 0 is fitted; the held-out 60 answers (40 q) are the clean check. Next: the fork test at the act",
-  "b_code_steer": "pass on the replay: 0 wrong values (PY3: 24 first step backs, 17 past the act; held out: 6 + 4), 0 off the record, misreads 0 in the acts (one past the act, py2gen-278#0); same caveat as (a). Next: the fork test at the act",
+  "a_code_check": "pass on the replay: 0 wrong values (PY3: 209 closes, 24 step backs; held out: 40 closes, 6 step backs), 0 steered values off the box record; misreads 0 in every step back read (24 + 6) and in 36 + 16 closes read (2 of those PY3 closes, py2gen-65, are now refused by the example rule). PY3's 0 is fitted; the held-out 60 answers are the clean check for f935dd4's rules. Next: the fork test at the act",
+  "b_code_steer": "pass on the replay: 0 wrong values (PY3: 24 first step backs, 16 past the act; held out: 6 + 4), 0 off the record, misreads 0 in the acts and 0 past the act after the example-output rule (PY3's 0 fitted: the rule was written from py2gen-278#0); a live stop condition for misreads past the act (example_rule). Next: the fork test at the act",
   "c_code_answer": "pass on the replay: 200 of 200 allowed by the trust gate, 200 written answers right by the rule, 0 wrong values; next the paired run",
   "before_the_fix": "fail for (a) step back and (b): 20 of the 21 step backs on right answers were misreads (S20), with 0 wrong values; the value count could not show it, the hand read did"
  },
- "not_rerun": "the unit suite was rerun on f935dd4: 2261 tests OK (68 skipped); the integration gate (its modules-all-code sets drive this reader) was not rerun on this reader, so the Q3 stamp of 72569f4 does not cover it"
+ "not_rerun": "the unit suite is rerun on the example-output rule's commit (see the commit message); the integration gate (its modules-all-code sets drive this reader; the fixture's values are 'bca' / 'cab', no example output) was not rerun on this reader, so the Q3 stamp of 72569f4 does not cover it",
+ "at_f935dd4": {
+  "reader": "tools/igc/code_check.py at f935dd4 (before the example-output rule)",
+  "pc3_a_closes": {
+   "ended_right": 197,
+   "ended_wrong": 14
+  },
+  "pc3_b_past_the_act": {
+   "step_backs": 17,
+   "answers": 17,
+   "questions": 13,
+   "values_wrong": 0
+  },
+  "pc3_reader_counts_b": {
+   "read: call": 1619,
+   "read: phrase": 298,
+   "equal": 1825,
+   "differs": 92
+  },
+  "held_out": "unchanged by the example-output rule (it fired 0 times there)"
+ },
+ "example_rule": {
+  "rule": "code_check.stated: a stated value equal (the set's own `==`, suite_score.cruxeval_equal) to the output of one of the question's own examples (example_outputs: every `[ANSWER] assert f(...) == v [/ANSWER]` before the question's program) is not read: it reads as this call's output or as the example quoted with this call's input written in, two readings (as the placeholder rule's word of the prompt). From the question's text, not from the line's wording",
+  "written_from": "one answer, py2gen-278#0 (thinking lines 650 and 680, one act past the first: 680 holds the same stated value): fitted",
+  "the_kind": "past the act in (b): the model re-quotes the prompt's example answer block (`[ANSWER] assert f(<example input>) == <example output> [/ANSWER]`) with this question's input written in place of the example's, after a line naming the example; the call form then reads it as this call's output. Read in the record (thinking lines 625-661) against the question's example block",
+  "reach": {
+   "pc3": {
+    "refused_reads": 10,
+    "refused_reads_equal_to_box": 8,
+    "refused_reads_differing": 2,
+    "misreads_removed": "py2gen-278#0 (1 act past the act)",
+    "first_acts_lost": "2 closes of (a) on answers that ended right, py2gen-65#0 and #1 (1 q)",
+    "b_acts_changed": "none but the misread past the act (b first acts 24, unchanged; past the act 17 -> 16)",
+    "questions_whose_box_value_is_an_example_output": [
+     "py2gen-65"
+    ]
+   },
+   "held_out": {
+    "refused_reads": 0,
+    "questions_whose_box_value_is_an_example_output": []
+   }
+  },
+  "cost": "reach only (a refusal, no act): every read on a question whose output equals an example's output is refused (PY3 1 of 160 q); the cost depends on the set: a prompt whose examples output common values (0, True, '') would refuse far more. Only a quote that keeps the example's exact value is covered; a quote that garbles the value is still read",
+  "held_out_note": "not a held-out check: the 4 held-out past-the-act lines were printed and read in the session that wrote the rule (before it was written); the rule fired 0 times there, so its reach beyond PY3 is unmeasured",
+  "tried_and_dropped": "a wording rule, a line naming an example and ending with a colon announcing the next line or block as the example's: PY3 refused 18 reads (16 equal to the box), moved or dropped 3 first closes (2 q lost), held out refused 4 equal reads; and it missed line 680 (a line naming the example with no colon, then the block); the model also announces its own answer with a line naming an example and a colon",
+  "live_stop_condition": "arm (b) live: every step back past the first act is read (its line in the record) in the first paired run; one misread there (a value that is not the model's claim of this call's output) stops (b)'s acts past the first for the run's remainder (the cap stream_readers.MAX_ACTS taken to 1) until the reader is fixed, and it is reported as a misread act even where the steered value is right; the fork test at the act (fork_probe kind code) applies only the first act, so it does not exercise this kind"
+ },
+ "pattern_rule": {
+  "rule": "`in the format `...`` / `in the form `...``: the line states a pattern, not a value (code_check._PATTERN)",
+  "written_from": "one replay line, py2gen-230#0 (fitted)",
+  "reach": {
+   "pc3_refused_reads": 1,
+   "held_out_refused_reads": 0
+  }
+ }
 }

@@ -194,6 +194,22 @@ class Stated(unittest.TestCase):
         self.assertEqual(CC.stated("So the output is 'q'. If not, recheck", INPUT)[0], None)   # words after: not read anyway
         self.assertEqual(CC.stated("Since nothing changes, the output is 'q'", INPUT)[0], "'q'")
 
+    def test_a_value_one_of_the_question_s_examples_gives_reads_two_ways(self):
+        """A value equal to the output of one of the question's own examples (its [ANSWER] blocks before the question's program)
+        reads as this call's output or as the example's quoted, perhaps with this call's input written in: two readings, not read
+        (the replay gate of PY4, 2026-12-03: one line past the act, py2gen-278#0). A value no example gives is read."""
+        ex = CC.example_outputs(QUESTION)
+        self.assertEqual(ex, (17, 'x9ja'))
+        for line in ("assert f('abc', 1) == 17", "So the output is 'x9ja'.", "f('abc', 1) returns 17.0"):
+            with self.subTest(line):
+                got, why, _ = CC.stated(line, INPUT, examples=ex)
+                self.assertIsNone(got)
+                self.assertEqual(why, "a value one of the question's examples gives (two readings)")
+        self.assertEqual(CC.stated("assert f('abc', 1) == 18", INPUT, examples=ex)[0], '18')
+        self.assertEqual(CC.stated("assert f('abc', 1) == 17", INPUT)[0], '17')   # no examples given: read as before
+        self.assertEqual(CC.example_outputs(make_direct_output_prompt(CODE, INPUT).replace('== 17\n[/ANSWER]', '== ??\n[/ANSWER]')),
+                         ('x9ja',))   # an example whose output is no literal gives none
+
     def test_the_phrase_after_an_example_named_is_not_read(self):
         """A phrase after the word `example` on its line speaks of one of the question's examples, whose call it does not name."""
         for line in ("For the first example the output is 'q'.", "Compare with the examples: the return value is 3"):
@@ -334,6 +350,15 @@ class Detect(unittest.TestCase):
         self.assertIn('output', det.slot_words)
         self.assertNotIn('zebra', CC.slot_words(make_direct_output_prompt('def f(zebra):\n    return zebra', '1')))
         self.assertEqual(push(stream(det), "So I write `assert f('abc', 1) == \"OUTPUT\"`.\n"), [])
+
+    def test_an_example_s_answer_quoted_with_this_call_s_input_is_not_read(self):
+        det = detector(steer=True)
+        self.assertEqual(det.examples, (17, 'x9ja'))
+        st = stream(det)
+        self.assertEqual(push(st, "Recall how the answer looks:\n[ANSWER]\nassert f('abc', 1) == 17\n[/ANSWER]\n"), [])
+        self.assertEqual(det.reader_counts["not read: a value one of the question's examples gives (two readings)"], 1)
+        f, = push(st, "So f('abc', 1) == 'cab'.\n")
+        self.assertEqual(f.kind, 'step back')
 
     def test_nothing_in_a_fence_or_without_a_box_value(self):
         det = detector(check=True)

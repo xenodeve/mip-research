@@ -27,7 +27,10 @@ What the model states (`stated`, a reader of one finished line of the thinking, 
   instructions (`"OUTPUT"`: a value or the slot named, two readings); a phrase after `example` or under `if` / `whether` on its
   line (an example's output, a condition, a question), or whose call named last before it (on its line, else on the lines above
   in the same paragraph, fenced ones too) is another call (`the output is v` speaks of that call). A call names an input only
-  when its arguments are literals: `def f(s, n):`, `f(text)`, `f(...)` name the function.
+  when its arguments are literals: `def f(s, n):`, `f(text)`, `f(...)` name the function. Nor a value equal to the output of
+  one of the question's own examples (`example_outputs`): it reads as this call's output or as the example quoted with this
+  call's input written in, two readings (written from one answer past the act, py2gen-278#0: fitted; a question whose output
+  equals an example's loses its reads, PY3 1 of 160 q).
 
 The three arms of PY4 (flags of tir4b; the stream ones need --channel --stream-detect):
   (a) `--code-check`: at a stated output, compared with the box value by `suite_score.cruxeval_equal` (the set's own score, `==`):
@@ -298,6 +301,29 @@ def slot_words(question):
     return frozenset(w.casefold() for w in _WORD.findall(q[:at] if at >= 0 else q) if len(w) > 1)
 
 
+_EXAMPLE_ANSWER = re.compile(r'\[ANSWER\]\s*\nassert f\([^\n]*?\) == (?P<value>[^\n]*?)\s*\n\[/ANSWER\]')
+
+
+def example_outputs(question):
+    """The outputs of the question's own examples: the literal of every `[ANSWER] assert f(...) == v [/ANSWER]` before the
+    question's program (the last [PYTHON] block), in order; an example whose v is no literal gives none. From the text alone."""
+    q = str(question or '')
+    at = q.rfind('[PYTHON]')
+    out = []
+    for m in _EXAMPLE_ANSWER.finditer(q, 0, at if at >= 0 else len(q)):
+        v = _value(m.group('value'))
+        if v is not UNREAD:
+            out.append(v)
+    return tuple(out)
+
+
+def _example_value(text, examples):
+    """A stated value equal (the set's own `==`) to an example's output reads as this call's output or as the example quoted,
+    perhaps with this call's input written in (`assert f(<this input>) == <the example's output>`): two readings."""
+    v = _value(text)
+    return any(cruxeval_equal(e, v) for e in examples)
+
+
 _EXAMPLE = re.compile(r'(?i)\bexamples?\b')   # a phrase after it speaks of an example, not of the question's call
 _CONDITION = re.compile(r'(?i)\b(?:if|whether)\b')   # a phrase after it is a condition or a question, not a claim
 _PATTERN = re.compile(r'(?i)\bin the (?:format|form) (?:of )?`')   # `in the format `...``: what follows is a pattern, not a claim
@@ -325,10 +351,11 @@ def calls_in(line):
     return out
 
 
-def stated(line, call_input, last_call=None, slot_words=()):
+def stated(line, call_input, last_call=None, slot_words=(), examples=()):
     """(value text, start, form) of an output the line states for the question's call, or (None, why, None). Nothing is executed.
     `last_call`: the key (call_key) of the last call `f(...)` named on the lines before, which a phrase (`the output is v`) with no
-    call before it on its own line speaks of; `slot_words`: the words of the question's own text (slot_words)."""
+    call before it on its own line speaks of; `slot_words`: the words of the question's own text (slot_words); `examples`: the
+    outputs of the question's own examples (example_outputs)."""
     want = call_key(call_input)
     why = 'no statement of the output'
     found = None
@@ -376,6 +403,8 @@ def stated(line, call_input, last_call=None, slot_words=()):
         return None, why, None
     if _PATTERN.search(line):
         return None, 'a pattern of the answer (in the format ...)', None
+    if examples and _example_value(found[0], examples):
+        return None, "a value one of the question's examples gives (two readings)", None
     return found
 
 
@@ -402,6 +431,7 @@ class CodeCheck(_Lines):
         self.fence = False
         self.prog = program_of(self.question)
         self.slot_words = slot_words(self.question)
+        self.examples = example_outputs(self.question)
         self.last_call = None       # the key of the last call f(...) named in the thinking (fenced and context lines too)
 
     def reset(self, stream):
@@ -439,7 +469,7 @@ class CodeCheck(_Lines):
         prog = self.prog
         if prog is None:
             return None
-        value, at, form = stated(text, prog[1], last_call=last, slot_words=self.slot_words)
+        value, at, form = stated(text, prog[1], last_call=last, slot_words=self.slot_words, examples=self.examples)
         if value is None:
             if at not in ('no statement of the output',):
                 c[f'not read: {at}'] += 1
