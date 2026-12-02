@@ -2,7 +2,7 @@
  "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, frozen 2afd840",
  "what": "TL3, control's first pass on B1's arm half (modules master plan): the tools arm 120 rows (L 40, M 30, C 25, N 25) x 2 seeds with the row's tools (lookup, calc; no --native-tool), and the no-tools arm on the same C and N rows (50 x 2); control (record only), signals tokprob,cand k 64, T 0.6, full context. Ids and counts only; no gold or answer text.",
  "rows": "rows-tl3-tools.jsonl / rows-tl3-notools.jsonl (scripts/pc/tools_b1_tir4b.py, results/tools-b1/tl3-ids.json); C and N paired by (id, sample), seeds equal on all 99 common pairs",
- "reader": "tools/igc/answer_check.py (OpenCode Go). The live read missed 4 tools-arm and 1 no-tools stop answers (HTTP 429); they were read after the pass (2026-12-02). Every stop answer is read; the reader agrees with the rule on every answer of both arms. corrected = scripts/pc/bed4_compare_read.py's rule",
+ "reader": "tools/igc/answer_check.py (OpenCode Go). The live read missed 4 tools-arm and 1 no-tools stop answers (HTTP 429); they were read after the pass (2026-12-02). Every stop answer is read; the reader agrees with the rule on every answer of both arms. corrected = scripts/pc/bed4_compare_read.py's rule. The 5 late reads were run by the reading agent (answer_check, output kept off screen), which rewrote verdicts.json and triage.json in mip-work",
  "scores": {
   "tools": {
    "L": {
@@ -133,7 +133,8 @@
      "stop": 119
     }
    },
-   "note": "240 answers: 234 finished + 6 'not finished, KV pool full' (results/tools-b1/tl3-pass-stop.json), counted not right"
+   "note": "240 answers: 234 finished + 6 'not finished, KV pool full' (results/tools-b1/tl3-pass-stop.json), counted not right",
+   "loop_close": "0 answers: no loop close (control, record only)"
   },
   "notools": {
    "C": {
@@ -213,13 +214,13 @@
      "stuck": 10,
      "stop": 49
     }
-   }
+   },
+   "loop_close": "0 answers: no loop close (control, record only)"
   }
  },
  "paired_C_N_tools_vs_notools": {
-  "pairs": 99,
+  "pairs": 100,
   "questions": 50,
-  "unpaired": "B1-N-014#0 (unfinished on the tools side)",
   "C": {
    "pairs": 50,
    "rule_and_corrected": {
@@ -233,19 +234,22 @@
    }
   },
   "N": {
-   "pairs": 49,
+   "pairs": 50,
    "rule_and_corrected": {
     "tools_only": 8,
-    "notools_only": 0,
-    "questions_tools_only": 7
+    "notools_only": 1,
+    "questions_tools_only": 7,
+    "questions_notools_only": 1
    },
    "finish_pairs_tools_notools": {
     "stop/stop": 41,
-    "stop/stuck": 8
-   }
+    "stop/stuck": 8,
+    "not finished, KV pool full/stop": 1
+   },
+   "notools_only": "B1-N-014#0: right without tools; with tools not finished (KV pool full), 279 rounds of one identical calc call"
   },
-  "together": "11 tools-only, 0 no-tools-only, in 10 questions; one-sided sign p = 0.0005 (rule and reader). Every tools-only pair is a no-tools answer that stuck (stop/stuck 3 in C, 8 in N)",
-  "F5_harm": "0 no-tools right answers turned wrong with the tools offered (C and N)"
+  "together": "tools-only 11 (10 q), no-tools-only 1 (1 q) of 100 pairs; one-sided sign p = 0.0032 (11 of 12; scripts/colab/select_best.sign_p), rule and reader. Every tools-only pair is a no-tools answer that stuck (stop/stuck 3 in C, 8 in N); the no-tools-only pair is a tools answer that livelocked on repeated calls",
+  "F5_harm": "1 no-tools right answer turned not right with the tools offered: B1-N-014#0 (1 q, N), lost to 279 identical calc calls (livelocked); 0 among finished answers"
  },
  "F1_call_not_made": {
   "rows": "L and M (needs_tool by construction): 135 finished answers in 69 questions",
@@ -331,7 +335,8 @@
     }
    }
   },
-  "reading": "a result ignored or contradicted in the final answer does not occur in the 234 finished answers; F2's shape here is the repeated identical call (tool_calls / livelocked below)"
+  "reading": "a result ignored or contradicted in the final answer does not occur in the 234 finished answers; F2's shape here is the repeated identical call (tool_calls / livelocked below)",
+  "not_counted": "restatements of a result in the reopened thinking (TL5's reach) are not counted in this pass"
  },
  "F3_malformed": {
   "schema_invalid": {
@@ -345,7 +350,7 @@
   },
   "grammar_failures": {
    "calls": 0,
-   "note": "every finished call parsed in the 4B's grammar; a second parse of the text matched the record's log in 234 of 234 answers by count, 233 by tool and arguments"
+   "note": "every finished call parsed in the 4B's grammar; a second parse of the text matched the record's log in 234 of 234 answers by count and in all by tool and arguments once whitespace is stripped (one argument in B1-M-033#1 ends in a space)"
   },
   "lookup_misses_no_entry": {
    "calls": 28,
@@ -358,7 +363,7 @@
     "B1-M-058#0",
     "B1-M-112#1"
    ],
-   "kind": "schema-valid, a name the register does not hold (spellings near one name); not F3 by the draft's definition, reported apart"
+   "kind": "schema-valid: each question writes its names verbatim and the register holds every one (checked); the model miscopied the name into the call (two names: one in 3 of the 5 questions, the other in 2), then retried spellings. Not F3 by the draft's definition, reported apart; the model's copy, not the bed's"
   },
   "calc_refused": {
    "calls": 2,
@@ -373,16 +378,11 @@
  },
  "F5_call_where_none_needed": {
   "N": {
-   "answers": 34,
+   "answers": 35,
    "questions": 22,
-   "by_family": {
-    "N": {
-     "answers": 34,
-     "questions": 22
-    }
-   },
-   "of_answers": 49,
-   "of_questions": 25
+   "of_answers": 50,
+   "of_questions": 25,
+   "note": "the 34 finished answers that called plus the livelocked B1-N-014#0; right turned not right against no-tools: 1 (B1-N-014#0)"
   },
   "C_call_rate": {
    "answers": 43,
@@ -696,7 +696,8 @@
    }
   ],
   "reading": "all 6 are runs of tool-call rounds after </think>, each round a short reopened thinking (longest section 55-420 tokens) and one call. 5 of 6 repeat one identical calc call 278-882 times (1-4 distinct calls in the answer, every reply ok). B1-M-033#0 retries lookup with spelling variants of one name (37 distinct calls, 236 'no entry' replies, 204 exact repeats). tool_calls.repeat (same tool and arguments) reaches all 6: 204-882 exact repeats each. Its finished sibling B1-M-033#1 has the same shape at 24 calls (19 'no entry'), wrong",
-  "tokens_note": "tokens_in_flight from the snapshot differ from tl3-pass-stop.json by -20 to +47 per answer (read at different moments)"
+  "tokens_note": "tokens_in_flight from the snapshot differ from tl3-pass-stop.json by -20 to +47 per answer (read at different moments)",
+  "note_M062": "B1-M-062#0 and #1 differ from character 19 on and in tokens; the same 886 rounds and 882 exact repeats in both are a coincidence of two samples, not one text twice"
  },
  "class_recount": {
   "how": "final value equal to a dispatched ok result (TL5's rule): guided by software, sub-label tool; the stored answer_class (234 model_own) predates the rule",
@@ -850,7 +851,7 @@
     "tools_injected_mean": 22.7
    }
   },
-  "cause": "fewer model tokens with the tools, from shorter reasoning: without calc the model computes C by hand (both-stop pairs: 1,138 mean with tools vs 4,704 without); the call blocks cost 37 (C) / 33 (N) tokens mean an answer and the tool turns 20-23 injected; the conversation is resent each round as the server's cached prefix (not in model tokens); the prompt carries +389 (F4). Finished answers only: the 6 livelocked (391,545 tokens in flight) are outside these numbers; no-tools' 11 stuck answers are inside them",
+  "cause": "fewer model tokens with the tools, from shorter reasoning: without calc the model computes C by hand (both-stop pairs: 1,138 mean with tools vs 4,704 without); the call blocks cost 37 (C) / 33 (N) tokens mean an answer and the tool turns 20-23 injected; the conversation resent each round is not in model tokens (that it is served from the slot's cached prefix is inferred, not measured); the prompt carries +389 (F4). Finished answers only: the 6 livelocked (391,545 tokens in flight) are outside these numbers; no-tools' 11 stuck answers are inside them",
   "segment_tokens_note": "the think / call-block split re-tokenized from the text with the 4B's tokenizer (q4b-hf)"
  },
  "gold_exposure": "the reading agent's first record dump printed the answer field of B1-L-064 (a synthetic B1 row); the stop file lists B1-M-022, B1-M-033, B1-N-062",
