@@ -53,7 +53,8 @@ def replay_answer(token_ids, row, record, tok, lines, think_close, mode, spell=N
     """The acts code_check's CodeCheck would offer on one stored answer. mode 'check' (a) or 'steer' (b). A list of dicts: kind
     ('close' | 'step back'), first (the act itself; False: past the act), form, line (the thinking's line number, 0-based), at (token
     index), value_right (the value the act puts or closes on, against the gold), stated_right, steer_ok; `_stated` / `_line` (the
-    model's text) for the hand read only. `counts`: a Counter the reader's own counts (CodeCheck.reader_counts, reasons only)
+    model's text) for the hand read only; `_back` / `_steer` / `_info` (the finding as the live driver would apply it) for the fork
+    bank (scripts/pc/py4_fork_bank.py) only. `counts`: a Counter the reader's own counts (CodeCheck.reader_counts, reasons only)
     are added to."""
     rollout = SimpleNamespace(row=row, arm=SimpleNamespace(code_box={row['id']: record}))
     det = CC.for_rollout(rollout, check=mode == 'check', steer=mode == 'steer', spell=spell)
@@ -69,7 +70,8 @@ def replay_answer(token_ids, row, record, tok, lines, think_close, mode, spell=N
             act = dict(kind=f.kind, first=not acts, form=info.get('form'), at=f.at,
                        line=tok.decode(list(st.tokens[:f.at])).count('\n'),
                        stated_right=got is not UNREAD and gold is not UNREAD and cruxeval_equal(gold, got),
-                       _stated=stated, _line=str(info.get('line') or ''))
+                       _stated=stated, _line=str(info.get('line') or ''),
+                       _back=(f.detail or {}).get('back', 0), _steer=(f.detail or {}).get('steer'), _info=info)
             if f.kind == 'close':
                 act.update(value_right=act['stated_right'], steer_ok=None)
             else:

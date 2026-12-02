@@ -3,6 +3,9 @@
 Reuses tools.igc.tir4b (Rollout, drive_http, post_waiting, seed_of, Ids) and tools.igc.select_rows.right,
 emitting records.json, ids.jsonl, and report.json compatible with tools.igc.answer_check.
 
+Kind `code` (PY4, a fork test at the act): the forks of scripts/pc/py4_fork_bank.py, arms CODE_ARMS (`none`, `act`), every one
+through the token channel; see the section `kind code` below.
+
 Kind `search` (SE3, ruling 12 of 2026-12-02): the forks of scripts/pc/se3_fork_bank.py, arms SEARCH_ARMS, every one through the token
 channel (a llama-server built with the MIP channel, MIP_CHANNEL=127.0.0.1:<--channel-port>); see the section `kind search` below.
 """
@@ -415,6 +418,121 @@ def search_record(r, arm_name):
     return rec
 
 
+# ---- kind `code`: PY4's fork test at the act (modules master plan PY4) ---------------------------------------------------------------
+#
+# The bank (scripts/pc/py4_fork_bank.py) holds a control arm's answers cut at the first act of (a) --code-check or (b) --code-steer:
+# the prefix ends at the token where code_check's CodeCheck made the finding; the act is kept as the finding gave it. Arms:
+#   none   the prefix continued, nothing done (the reference of the act: same prompt, same seed).
+#   act    the act applied once at the cut through the live driver (Rollout.take_stream_action): the steered value checked again
+#          against the box record, the close asked of the trust gate (form `program output`), the step back's box value queued for
+#          the channel (kind `code output`). No detector runs on the fork, so (b)'s acts past the first are not exercised.
+# Every arm runs through the token channel (the step back's plan needs it; `none` takes the same path so the two differ by the act).
+CODE_ARMS = ('none', 'act')
+
+
+def build_code_rollout(row, sample, seed, arm_name, ids, tok):
+    """A Rollout at the fork's cut for `arm_name` (CODE_ARMS), the act applied once through the live driver."""
+    from tools.igc.stream_detect import Action
+    if arm_name not in CODE_ARMS:
+        raise ValueError(f'code arm: one of {CODE_ARMS}')
+    arm = tir4b.Arm(channel=True)
+    arm.code_box = {row['id']: row['box']}
+    r = tir4b.Rollout(row, sample, list(row['prompt_ids']), arm, ids, tok, seed, thinking=True)
+    prefix_ids = list(row['prefix_ids'])
+    n_pre = len(prefix_ids)
+    if n_pre == 0:
+        raise ValueError('a code fork is cut after a finished line of the thinking: its prefix is never empty')
+    r.out = prefix_ids
+    r.spans = []
+    r.thought = r.quote_scan = r.checked = r.factor_scan = n_pre
+    if arm_name == 'act':
+        a = row['act']
+        if a['at'] != n_pre - 1:
+            raise ValueError(f"the act's token {a['at']} is not the prefix's last ({n_pre - 1})")
+        act = Action(a['kind'], a['at'], a.get('back', 0), tuple(a['steer']) if a.get('steer') is not None else None, 'code_check', (),
+                     a.get('info'))
+        r.stream_hook = lambda _r: act
+        if not r.take_stream_action():
+            raise ValueError(f'fork act: refused by the live driver: {r.events[-1:]}')
+        r.stream_hook = None
+    r._fork_prefix_len = n_pre
+    r._fork_row = row
+    return r
+
+
+def code_record(r, arm_name):
+    rec = r.record(right)
+    row = r._fork_row
+    n_pre = r._fork_prefix_len
+    rec.update(orig_key=f"{row['id']}#{row['sample']}", fork_kind='code', fork_arm=arm_name, fork_mode=row.get('mode'),
+               fork_act=(row.get('act') or {}).get('kind'), fork_sample=row['sample'], fork_k=getattr(r, '_fork_k', None),
+               fork_prefix_tokens=n_pre, continuation_tokens=len(r.out) - n_pre, orig_right=row.get('orig_right'),
+               orig_finish=row.get('orig_finish'))
+    return rec
+
+
+def run_code_forks(rows, args, tok, ids, post):
+    """PY4's fork test, one arm (args.arm) over the bank's forks of one mode (args.code_mode), through the token channel. Writes
+    arm.json, records.json, ids.jsonl, report.json."""
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    if not ids.same_lines:
+        raise SystemExit(f'line ends {sorted(ids.lines)} do not match expected {{198, 271}}')
+    rollouts = []
+    for row in rows:
+        for k in range(args.samples):
+            n = int(row['sample']) * args.samples + k   # two forks of one row (the stored samples 0 and 1) keyed apart
+            r = build_code_rollout(row, n, tir4b.seed_of(args.seed, row['id'], n), args.arm, ids, tok)
+            r._fork_k = k
+            rollouts.append(r)
+    (out / 'arm.json').write_text(json.dumps(dict(
+        vars(args), context=tir4b.CONTEXT, sampling=tir4b.SAMPLING, think_close=ids.think_close, ends=sorted(ids.ends),
+        lines=sorted(ids.lines), channel=True,
+        note=('`none` continues the prefix with nothing done, `act` applies the first act once through the live driver; same prompt '
+              'and seed. No detector runs on a fork: (b)\'s acts past the first are not exercised.')), default=str), encoding='utf-8')
+    service, extra = tir4b.open_channel(args, tok, ids, key=lambda r: f"{r.row['id']}#{r.sample}")
+    began = time.monotonic()
+    written = [0, 0.0]
+
+    def save(last=False):
+        done = [r for r in rollouts if r.finish]
+        if len(done) == written[0] or (not last and time.monotonic() - written[1] < 30):
+            return
+        written[0], written[1] = len(done), time.monotonic()
+        records = [code_record(r, args.arm) for r in done]
+        (out / 'records.json').write_text(json.dumps(records, ensure_ascii=False), encoding='utf-8')
+        with open(out / 'ids.jsonl', 'w', encoding='utf-8') as f:
+            for r in done:
+                f.write(json.dumps(dict(id=r.row['id'], sample=r.sample, prompt_ids=r.prompt, out_ids=r.out, spans=r.spans)) + '\n')
+        print(f'{len(done)}/{len(rollouts)} done, {sum(x["right"] for x in records)} right, {round(time.monotonic() - began)} s', flush=True)
+
+    try:
+        tir4b.drive_http(post, tok, ids, rollouts, lambda: None, live_most=args.live, on_round=save, extra=extra)
+    finally:
+        stats = service.stats()
+        service.stop()
+    save(last=True)
+    records = [code_record(r, args.arm) for r in rollouts]
+    ev = lambda kind: [e for rec in records for e in rec['events'] if e.get('kind') == kind]  # noqa: E731
+    report = dict(
+        kind='code', mode=args.code_mode, arm=args.arm, forks=len(rows), samples=args.samples, answers=len(records),
+        right=sum(r['right'] for r in records), tokens=sum(r['tokens'] for r in records),
+        continuation_tokens=sum(r['continuation_tokens'] for r in records), seconds=round(time.monotonic() - began, 1),
+        finish={f: sum(r['finish'] == f for r in records) for f in sorted({r['finish'] for r in records}, key=str)},
+        by_orig={e: dict(answers=sum(1 for r in records if bool(r['orig_right']) == (e == 'right')),
+                         right=sum(1 for r in records if bool(r['orig_right']) == (e == 'right') and r['right']))
+                 for e in ('right', 'wrong')},
+        acts=dict(closes=len(ev('verified candidate close')), step_backs=len(ev(tir4b.CODE_KIND)),
+                  applied=sum(bool(e.get('applied')) for e in ev(tir4b.CODE_KIND)) + len(ev('verified candidate close')),
+                  raised=sum(e.get('steer') == 'raised' for e in ev(tir4b.CODE_KIND)),
+                  forced=sum(e.get('steer') == 'inserted and forced' for e in ev(tir4b.CODE_KIND)),
+                  refused=len(ev('code output refused'))),
+        answer_class=dict(Counter(r.get('answer_class') for r in records)),
+        channel=stats)
+    (out / 'report.json').write_text(json.dumps(report, default=str), encoding='utf-8')
+    return records, report
+
+
 def _make_http_post(server_url):
     url = server_url.rstrip('/') + '/completion'
 
@@ -433,8 +551,11 @@ def main(argv=None):
     p.add_argument('--server', required=True)
     p.add_argument('--forks', required=True, help='path to fork_stage3.jsonl')
     p.add_argument('--out', required=True)
-    p.add_argument('--arm', required=True, choices=('base', 'treat', 'write', 'check', 'fact', 'sentence') + SEARCH_ARMS[:2] + SEARCH_ARMS[3:])
-    p.add_argument('--kind', required=True, choices=('factor_fact', 'answer_rewind', 'loop_trim', 'verified_close', 'wrong_path', 'search'))
+    p.add_argument('--arm', required=True,
+                   choices=('base', 'treat', 'write', 'check', 'fact', 'sentence') + SEARCH_ARMS[:2] + SEARCH_ARMS[3:] + ('act',))
+    p.add_argument('--kind', required=True, choices=('factor_fact', 'answer_rewind', 'loop_trim', 'verified_close', 'wrong_path', 'search',
+                                                     'code'))
+    p.add_argument('--code-mode', default=None, choices=('check', 'steer'), help="kind code: the bank's forks of (a) or (b)")
     p.add_argument('--samples', type=int, default=2)
     p.add_argument('--seed', type=int, default=1)
     p.add_argument('--live', type=int, default=4)
@@ -448,7 +569,14 @@ def main(argv=None):
     p.add_argument('--channel-port', type=int, default=8095, help='kind search: the MIP service port the server reaches (its MIP_CHANNEL)')
     p.add_argument('--channel-tag', default='', help='kind search: each request\'s mip_id begins `TAG/`')
     args = p.parse_args(argv)
-    if args.kind == 'search' and args.arm not in SEARCH_ARMS or args.kind != 'search' and args.arm in set(SEARCH_ARMS) - {'fact'}:
+    if args.kind == 'code':
+        if args.arm not in CODE_ARMS:
+            raise SystemExit(f'--kind code takes the arms {CODE_ARMS}')
+        if not args.code_mode:
+            raise SystemExit('--kind code needs --code-mode check|steer: the bank holds the forks of (a) and (b)')
+    elif args.arm == 'act':
+        raise SystemExit("--arm act is --kind code's alone")
+    elif args.kind == 'search' and args.arm not in SEARCH_ARMS or args.kind != 'search' and args.arm in set(SEARCH_ARMS) - {'fact'}:
         raise SystemExit(f'--kind search takes the arms {SEARCH_ARMS}; {set(SEARCH_ARMS) - {"fact"}} are its alone')
     if args.kind == 'search':
         if not args.search_steer:
@@ -463,7 +591,7 @@ def main(argv=None):
 
     from transformers import AutoTokenizer, GenerationConfig
     all_rows = [json.loads(ln) for ln in Path(args.forks).read_text(encoding='utf-8').splitlines() if ln.strip()]
-    rows = [r for r in all_rows if r.get('fork_kind') == args.kind]
+    rows = [r for r in all_rows if r.get('fork_kind') == args.kind and (args.kind != 'code' or r.get('mode') == args.code_mode)]
     if not rows:
         raise SystemExit(f'no rows with fork_kind={args.kind} in {args.forks}')
     tok = AutoTokenizer.from_pretrained(args.model)
@@ -475,6 +603,9 @@ def main(argv=None):
             if g is None or tok.decode([ids.tool_close]) != g.close_mark:
                 raise SystemExit('arm (b): the chat template renders no call, or it closes with another token than the stop token')
         run_search_forks(rows, args, tok, ids, _make_http_post(args.server))
+        return
+    if args.kind == 'code':
+        run_code_forks(rows, args, tok, ids, _make_http_post(args.server))
         return
     run_forks(rows, args, tok, ids, _make_http_post(args.server))
 
