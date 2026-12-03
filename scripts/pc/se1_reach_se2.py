@@ -21,8 +21,11 @@ THE RULE, fixed before any answer was read (2026-12-03):
             pooled. The mark against the first anti-loop span is recorded (the anti-loop acts only after the thinking it closes).
   score     `right` of records.json (the rule's score); the reader's label (se1_detect.label) only as a second column.
 
-    python scripts/pc/se1_reach_se2.py [--work C:/Users/xenod/mip-work] [--feature out64]
+    python scripts/pc/se1_reach_se2.py [--work C:/Users/xenod/mip-work] [--feature out64] [--chunks 00,01,02,03]
            [--out results/modules-1201/se1-reach-se2.json]
+
+--chunks (2026-12-03): SE2's chunks f04-f09 were added; f08-f09's reference F ran on another tir4b commit, so they are read apart
+(their own --out), never pooled with f00-f07.
 
 results/ gets ids and counts only: no question, name, gold or text. Build label of the stored answers: 4B NVFP4 W4A8 ·
 llama.cpp+MIP · PC layer (RTX 5060 Ti), SE2 arm `antiloop`, frozen run-72569f4, tokprob,cand k 64.
@@ -58,9 +61,9 @@ def final_token(text, row, rec, verdict, starts):
     return L.token_at_char(text, ch, starts)
 
 
-def read(work, feature):
+def read(work, feature, chunks=CHUNKS):
     out = []
-    for row, rec, verdict, out_ids, sig, tk, special in D.answers(work, CHUNKS, RUN):
+    for row, rec, verdict, out_ids, sig, tk, special in D.answers(work, chunks, RUN):
         f, det = fork_of(row, out_ids, sig, tk, feature)
         a = dict(id=row['id'], sample=rec['sample'], set=row['set'], side=row['side'], right=bool(rec['right']),
                  label=D.label(rec, verdict), tokens=len(out_ids), name=det.decided, read=det.mark is not None,
@@ -86,10 +89,10 @@ def read(work, feature):
     return out
 
 
-def spans_of(work):
+def spans_of(work, chunks=CHUNKS):
     """{(id, sample): first anti-loop span start} from SE2's ids.jsonl."""
     got = {}
-    for i in CHUNKS:
+    for i in chunks:
         for line in open(Path(work) / 'bed4' / RUN.format(i=i) / 'ids.jsonl', encoding='utf-8'):
             x = json.loads(line)
             got[(x['id'], x['sample'])] = min((s[0] for s in x['spans']), default=None)
@@ -122,10 +125,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--work', default='C:/Users/xenod/mip-work')
     ap.add_argument('--feature', default=SS.DEFAULT_FEATURE, choices=D.FEATURES)
+    ap.add_argument('--chunks', default=','.join(f'{i:02d}' for i in CHUNKS))
     ap.add_argument('--out', default=str(ROOT / 'results/modules-1201/se1-reach-se2.json'))
     a = ap.parse_args()
-    rows = read(a.work, a.feature)
-    first = spans_of(a.work)
+    chunks = tuple(int(x) for x in a.chunks.split(','))
+    names = f'f{chunks[0]:02d}-f{chunks[-1]:02d}'
+    rows = read(a.work, a.feature, chunks)
+    first = spans_of(a.work, chunks)
     for x in rows:
         x['first_span'] = first.get((x['id'], x['sample']))
         if x['marked']:
@@ -143,8 +149,8 @@ def main():
             cost_right_questions_reached=len({x['id'] for x in sel if x['right'] and x.get('where') in REACHED}),
             questions=len({x['id'] for x in sel}), answers=len(sel))
     res = dict(
-        label='4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), SE2 arm antiloop (f00-f03, 120 q x 2 seeds), frozen '
-              'run-72569f4, tokprob,cand k 64',
+        label=f'4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), SE2 arm antiloop ({names}, '
+              f'{len({x["id"] for x in rows})} q x 2 seeds), frozen run-72569f4, tokprob,cand k 64', chunks=[f'{i:02d}' for i in chunks],
         rule='scripts/pc/se1_reach_se2.py docstring (fixed before reading); the mark: tools/igc/search_steer.SearchSteer '
              '(se1_locate frozen rule, revision 1; SE1 FROZEN thresholds)',
         feature=a.feature, threshold=D.FROZEN[a.feature], answers=len(rows), rule_right=sum(x['right'] for x in rows),
@@ -156,7 +162,7 @@ def main():
         reach_ids=dict(wrong=sorted(wrong_reached), right=sorted(right_reached)),
         answers_ids=[{k: x.get(k) for k in ('id', 'sample', 'side', 'set', 'right', 'label', 'marked', 'name_token', 'final_token',
                                             'where', 'name_gold', 'first_span')} for x in rows if x['marked']],
-        note='every row of f00-f03 is the arm half (search/rows-f-*.jsonl `half`); tune / check are SE1\'s detector sides, the '
+        note=f'every row of {names} is the arm half (search/rows-f-*.jsonl `half`); tune / check are SE1\'s detector sides, the '
              'thresholds frozen there, so this count tunes nothing. Not pooled across sides.')
     Path(a.out).write_text(json.dumps(res, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
     print(json.dumps({k: res[k] for k in ('answers', 'rule_right', 'token_check', 'text_covered', 'mark_vs_first_span', 'reach')},
