@@ -513,7 +513,12 @@ def build_code_rollout(row, sample, seed, arm_name, ids, tok, detect=False):
             raise ValueError(f'fork act: refused by the live driver: {r.events[-1:]}')
         r.stream_hook = None
         if flags and a['kind'] != 'close':
-            r.code_seed = dict(stated=(a.get('info') or {}).get('stated'), close_next=arm_name == 'v1')
+            info = a.get('info') or {}
+            r.code_seed = dict(stated=info.get('stated'), close_next=arm_name == 'v1')
+            line, stated = str(info.get('line') or ''), str(info.get('stated') or '')
+            if arm_name == 'v1' and stated in line and len(line) < 300:   # the steered line, as V1's reader expects it (not cut at 300)
+                at = line.rindex(stated)
+                r.code_seed['expect'] = line[:at] + row['box']['value_repr'] + line[at + len(stated):]
     if arm_name == 'v2':
         from tools.igc.code_check import RAISE_KIND, steer_ok
         box = row['box'].get('value_repr')

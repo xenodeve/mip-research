@@ -471,6 +471,8 @@ class CodeCheck(_Lines):
         self.n_steers = 0
         self.wrong = []             # V3: the values proved false and stepped back on (parsed), for the slots after
         self.close_next = False     # V1: the first finished line after an applied steer is read for the close
+        self.expect = None          # V1: that line as the steer writes it (the model's line, the box value in place)
+        self.kept = None            # V1 / V3: a step back offered while the request went on past its line (see line())
         self.offered = None
         self.fence = False
         self.prog = program_of(self.question)
@@ -478,7 +480,7 @@ class CodeCheck(_Lines):
         self.examples = example_outputs(self.question)
         self.last_call = None       # the key of the last call f(...) named in the thinking (fenced and context lines too)
 
-    def seed(self, stated_value, close_next=False):
+    def seed(self, stated_value, close_next=False, expect=None):
         """A fork whose first act was applied outside this reader (tools/igc/fork_probe.py, kind code, --code-detect): the act's stated
         value counted as stepped back on, as reset() commits an offered act."""
         key = str(stated_value).strip()
@@ -488,14 +490,17 @@ class CodeCheck(_Lines):
         if got is not UNREAD:
             self.wrong.append(got)
         self.close_next = bool(close_next and self.close_after)
+        self.expect = expect if self.close_next else None
         self.reader_counts['applied: step back and steer (the fork\'s first act)'] += 1
 
     def reset(self, stream):
         super().reset(stream)
         self.fence = False
         self.last_call = None
-        off, self.offered = self.offered, None
+        off, self.offered = self.offered or self.kept, None
+        self.kept = None
         if off is not None:   # the cut came: the offered act was applied
+            self.expect = off.get('expect')
             self.acted = self.acted or off['check']
             if off.get('key') is not None:
                 self.steered.add(off['key'])
@@ -549,8 +554,17 @@ class CodeCheck(_Lines):
         c = self.reader_counts
         if self.offered is not None:
             c[f'offered, not applied: {self.offered["what"]}'] += 1
+            if (self.close_after or self.repeat) and self.offered.get('key') is not None:
+                # the request can go on past the offered line before the driver takes the action at its end (the fake server's
+                # replay, measured in the gate set code-steer-close): the offer is kept for the next rebuild (reset). V1's close still
+                # needs the steered line itself (`expect`), so an offer the driver did not apply never closes; (b) as measured drops it
+                self.kept = self.offered
             self.offered = None
         close_next, self.close_next = self.close_next, False   # V1: only the first finished line after the applied steer
+        expect, self.expect = self.expect, None
+        if close_next and expect is not None and text.strip() != expect.strip():
+            c['V1 no close: the line after the cut is not the steered line'] += 1
+            close_next = False
         if fenced:
             if close_next:
                 c['V1 no close: the line after the steer is in a fence'] += 1
@@ -624,7 +638,8 @@ class CodeCheck(_Lines):
         if self.spell is not None and not self.spell(steer_text):
             c['declined: the channel cannot spell the box value'] += 1
             return None
-        self.offered = dict(what='step back and steer', check=self.check, key=key)
+        self.offered = dict(what='step back and steer', check=self.check, key=key,
+                            expect=text[:at] + self.record['value_repr'] + text[at + len(value):] if self.close_after else None)
         c['held: step back and steer'] += 1
         steer = (steer_text, KIND, f'f({prog[1]})'[:200], self.record['value_repr'])
         return Finding(self.name, i, 'step back', dict(back=i + 1 - cut, steer=steer, info=info))
@@ -696,7 +711,7 @@ def for_rollout(rollout, check=False, steer=False, spell=None, close_after=False
     det = CodeCheck(question, record, check=check, steer=steer, gate=gate, spell=spell, close_after=close_after, repeat=repeat)
     seed = getattr(rollout, 'code_seed', None)
     if seed is not None:
-        det.seed(seed['stated'], close_next=seed.get('close_next', False))
+        det.seed(seed['stated'], close_next=seed.get('close_next', False), expect=seed.get('expect'))
     try:
         rollout.code_reader = det
     except AttributeError:

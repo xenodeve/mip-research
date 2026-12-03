@@ -575,12 +575,34 @@ class V1SteerClose(unittest.TestCase):
             st.open(list(st.tokens) + [0])   # the close applied: the stream rebuilt again
             self.assertEqual(push(st, "\nSo f('abc', 1) == 'bca'.\n"), [])   # one close, after the steer only
 
+    def test_an_offer_the_request_went_past_is_kept_and_only_the_steered_line_closes(self):
+        """The request goes on past the offered line before the driver takes the action (the gate set code-steer-close, the fake's
+        replay): the offer is kept for the rebuild; the close then needs the steered line itself."""
+        with mock.patch.dict(trust_gate.FORMS, TRUSTED):
+            det = self._det()
+            st = stream(det)
+            f, = push(st, "So f('abc', 1) == 'cab'.\n")
+            push(st, 'That is the rotation.\n')   # the same request, a line past the offer
+            st.open(list(st.tokens[:f.at + 1 - f.detail['back']]))
+            g, = push(st, f.detail['steer'][0])
+            self.assertTrue(g.detail['info']['after_steer'])
+            # another line in the steered line's place (the driver did not apply the plan): no close, even if equal
+            det = self._det()
+            st = stream(det)
+            f, = push(st, "So f('abc', 1) == 'cab'.\n")
+            st.open(list(st.tokens[:f.at + 1 - f.detail['back']]))
+            self.assertEqual(push(st, "'bca' it is, f('abc', 1) == 'bca'\n"), [])
+        self.assertEqual(det.reader_counts['V1 no close: the line after the cut is not the steered line'], 1)
+
     def test_no_close_when_the_line_after_the_steer_is_not_the_box_value(self):
         det = self._det()
         st = stream(det)
         f, = push(st, "So f('abc', 1) == 'cab'.\n")
         st.open(list(st.tokens[:f.at + 1 - f.detail['back']]))
         self.assertEqual(push(st, " 'bca', I think, but let me look again.\n"), [])   # words after the steered value
+        self.assertEqual(det.reader_counts['V1 no close: the line after the cut is not the steered line'], 1)
+        det.seed("'cab'", close_next=True)   # no expected line (a fork's line cut at 300): the reader's own read decides
+        self.assertEqual(push(st, "So f('abc', 1) == 'bca', I think, but let me look again.\n"), [])
         got = [k for k, v in det.reader_counts.items() if k.startswith('V1 no close: the steered line is not read') and v]
         self.assertEqual(got, ['V1 no close: the steered line is not read (the rest of the line is no literal)'])
 
@@ -779,7 +801,7 @@ class ForkArms(unittest.TestCase):
         row = self._row("Rotate.\nSo f('abc', 1) == 'cab'.\n")
         r = fork_probe.build_code_rollout(row, 0, 1, 'v1', IDS, TOK)
         self.assertEqual(r.text() + r.steer_queue[0][0], "Rotate.\nSo f('abc', 1) == " + BOX + '.\n')
-        self.assertEqual(r.code_seed, dict(stated="'cab'", close_next=True))
+        self.assertEqual(r.code_seed, dict(stated="'cab'", close_next=True, expect="So f('abc', 1) == " + BOX + '.'))
         self.assertEqual((r.arm.code_steer, r.arm.code_steer_close), (True, True))
         r = fork_probe.build_code_rollout(row, 0, 1, 'v3', IDS, TOK)
         self.assertEqual(r.text() + r.steer_queue[0][0], "Rotate.\nSo f('abc', 1) == " + BOX)
