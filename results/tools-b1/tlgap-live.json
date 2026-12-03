@@ -1,0 +1,50 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md TL-gap: the tool livelock read across calls and ended by the answer close, live",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti (GPU 1, TL3's card), frozen run-ef162ce (stamp results/modules-1201/q3-stamp-ef162ce.json), -c 393216, LIVE 12, 2 seeds, T 0.6, signals tokprob,cand k 64, NOEXACT (as TL3)",
+ "date": "2026-12-03",
+ "rows": "C:/Users/xenod/mip-work/tools-b1/rows-tlgap.jsonl (25 q: TL3's 5 livelock questions + 22 whose right answers repeat a call, 2 in both; ids results/tools-b1/tlgap-run-ids.json)",
+ "runner": "C:/Users/xenod/mip-work/tools-b1/run-tlgap.sh (pc_firstpass.sh per arm); a first launch without MIP_CUDA_DLL died at import (0 answers; moved to tools-b1/failed-nodll)",
+ "control": {
+  "flags": "--channel --stream-detect --unified-detect --loop-onset --sandbox-gate",
+  "answers": 50,
+  "right_rule": 43,
+  "reader": "43 agreed right, 6 agreed wrong, 1 disagree",
+  "finish": {
+   "stop": 44,
+   "stuck": 6
+  },
+  "tokens": 44599,
+  "events": {
+   "tool livelock": 4
+  },
+  "note": "at ef162ce a tool livelock in control ends stuck (the loop checks read at every call), not a 278-882-call runaway as in TL3"
+ },
+ "antiloop": {
+  "flags": "control + --guard-progress --loop-close --answer-close --answer-rewind 2 --early-cycle --shape-cap 1024 --cover-cap 32768",
+  "answers": 50,
+  "right_rule": 48,
+  "reader": "48 agreed right, 2 agreed wrong",
+  "finish": {
+   "stop": 50
+  },
+  "tokens": 41125,
+  "events": {
+   "tool livelock": 4,
+   "answer close": 5,
+   "loop close": 12,
+   "answer rewind": 2
+  }
+ },
+ "pairs": {
+  "antiloop_only": 5,
+  "control_only": 0,
+  "both": 43,
+  "neither": 2,
+  "sign_test_one_sided_p": 0.03125,
+  "note": "not token-paired (12 in flight): the totals are the headline"
+ },
+ "livelocks": "every control stuck answer stops in the arm; of the 4 tool-livelock acts, 3 answers ended right after the answer close (B1-M-062#0, B1-N-014#0, B1-N-034#1), 1 wrong (B1-M-033#1); B1-M-033#0 ended by the answer close without a livelock read, wrong",
+ "right_to_wrong": 0,
+ "read": "the TL-gap fix with MIP-Antiloop ends every tool livelock live (0 stuck of 50 vs 6), 48 vs 43 right, 5 vs 0 pairs (p 0.031, rule; the reader agrees), tokens -8 %",
+ "gold_exposure": "rule and API reader scored all 100 answers; no gold or reply text read by the master agent"
+}
