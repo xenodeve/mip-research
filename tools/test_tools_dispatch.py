@@ -528,6 +528,70 @@ class Livelock(unittest.TestCase):
         self.assertIsNone(tir4b.call_cycle([k] * 19 + [j], short))   # the last call breaks the cycle
         self.assertEqual((tir4b.LIVELOCK_ROUNDS, tir4b.LIVELOCK_ROUNDS_LONG, tir4b.LIVELOCK_SPAN), (20, 8, 512))
 
+    def test_a_round_software_put_text_in_is_not_read_as_long(self):
+        # L10 (2026-12-03): the long branch (8 rounds) is read only on rounds the model wrote alone; a round that holds a put of
+        # software's (a loop close, a steered value: anything but the tool's reply) has a length software set, so it needs 20
+        k = ('calc', '{}', 'ok', '234')
+        long = list(range(0, 20 * 1088, 1088))   # B1-M-022#0's shape: rounds of 1,088 tokens, each a loop close past CHUNK
+        self.assertEqual(tir4b.call_cycle([k] * 8, long[:8], [False] * 8), (1, 8))   # the model's own rounds: 8 as before
+        self.assertIsNone(tir4b.call_cycle([k] * 8, long[:8], [False] + [True] * 7))
+        self.assertIsNone(tir4b.call_cycle([k] * 19, long[:19], [True] * 19))
+        self.assertEqual(tir4b.call_cycle([k] * 20, long, [True] * 20), (1, 20))
+        one = [False] * 8
+        one[4] = True   # one put in any counted round is enough
+        self.assertIsNone(tir4b.call_cycle([k] * 8, long[:8], one))
+        before = [True] + [False] * 8   # a put before the counted rounds (round 0's span, before the 1st call) does not count
+        self.assertEqual(tir4b.call_cycle([k] * 9, list(range(0, 9 * 1088, 1088)), before), (1, 9))
+        short = list(range(0, 20 * 100, 100))   # short rounds need 20 with or without a put
+        self.assertEqual(tir4b.call_cycle([k] * 20, short, [True] * 20), (1, 20))
+
+    def test_round_put_counts_text_software_put_since_the_last_call(self):
+        r = rollout()
+        r.out, r.call_ats = list(range(300)), [100]
+        r.spans = [[100, 140, 'tool response']]
+        self.assertFalse(r.round_put())   # the tool's own reply is not a put of software's
+        r.spans.append([200, 200, 'logit value'])
+        self.assertFalse(r.round_put())   # a plan the model's token won at once: no tokens put
+        r.spans.append([50, 60, 'loop close'])
+        self.assertFalse(r.round_put())   # before the last call's close: the round before
+        r.spans.append([250, 252, 'loop close'])
+        self.assertTrue(r.round_put())
+
+    FILL = ''.join('w%03d ' % i for i in range(130))   # 650 tokens of the test tokenizer: a round past LIVELOCK_SPAN
+
+    def long_script(self, rounds):
+        return 'a</think>\n\n' + (self.SAME + self.FILL + '</think>\n\n') * rounds + '\\boxed{234}<|im_end|>'
+
+    def test_long_rounds_of_the_model_alone_take_the_8_round_branch(self):
+        self.no_token_loop.start()
+        self.addCleanup(self.no_token_loop.stop)
+        r = rollout(answer_close=True)
+        play(r, self.long_script(30), Kernel([]))
+        ev = next(e for e in r.events if e['kind'] == 'tool livelock')
+        self.assertEqual((ev['call'], ev['rounds']), (tir4b.LIVELOCK_ROUNDS_LONG - 1, tir4b.LIVELOCK_ROUNDS_LONG))
+
+    def test_b1_m_022_0_shape_long_rounds_each_with_a_loop_close_need_20(self):
+        # B1-M-022#0 (whole bed, 2026-12-03): one call repeated with one reply, every round long because a thinking loop close
+        # landed in it; the 8-round branch cut it at call 9. With a put in every round the long branch is not read: no livelock at
+        # 8 or 9 rounds, the 20-round count still ends a cycle that goes on
+        self.no_token_loop.start()
+        self.addCleanup(self.no_token_loop.stop)
+        from unittest import mock
+        reply = tir4b.Rollout.tool_reply
+
+        def reply_then_close(self_, body):
+            reply(self_, body)
+            self_.inject(tir4b.LOOP_CLOSE, 'loop close')   # software's put in the round, as the loop close at CHUNK was
+        with mock.patch.object(tir4b.Rollout, 'tool_reply', reply_then_close):
+            r = rollout(answer_close=True)
+            play(r, self.long_script(10), Kernel([]))
+            self.assertNotIn('tool livelock', [e['kind'] for e in r.events])
+            self.assertEqual(len(r.tool_log), 10)
+            r = rollout(answer_close=True)
+            play(r, self.long_script(30), Kernel([]))
+            ev = next(e for e in r.events if e['kind'] == 'tool livelock')
+            self.assertEqual((ev['call'], ev['rounds']), (tir4b.LIVELOCK_ROUNDS - 1, tir4b.LIVELOCK_ROUNDS))
+
     def test_the_answer_close_ends_the_livelock(self):
         self.no_token_loop.start()
         self.addCleanup(self.no_token_loop.stop)

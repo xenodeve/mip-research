@@ -52,6 +52,9 @@ LOOP_VALUE = 'So ${expr} = {value}$.'
 # Its rounds are external_score.repeating's counts, the bench's exact-cycle check, fixed before TL3's answers were read: a round of at
 # most LIVELOCK_SPAN tokens needs LIVELOCK_ROUNDS rounds, a longer round LIVELOCK_ROUNDS_LONG (repeating(): 20 for a period of 512
 # tokens or less, 8 past it). A round's tokens: from the call one period back to this call's close, software's text included.
+# The 8-round branch is read only on rounds the model wrote alone (L10, 2026-12-03): repeating() counts the length of a unit the
+# model wrote, and a round that holds a put of software's other than the tool's reply (a loop close, a steered value) has a length
+# software set (B1-M-022#0: each round ended by a thinking loop close at CHUNK, 1,088 tokens a round), so it needs LIVELOCK_ROUNDS.
 LIVELOCK_ROUNDS, LIVELOCK_ROUNDS_LONG, LIVELOCK_SPAN = 20, 8, 512
 CHUNK = 1024   # thinking tokens between two loop checks; the engine checks every 16, so a close can come up to this much later
 CONTEXT = 262144   # the model card's native context, all of it (developer, 2026-11-03)
@@ -1270,7 +1273,8 @@ class Rollout:
         # answered by name at the call's close, in the thinking and in the reply; None for every other row (its path is as before)
         self.tools, self.tool_log, self.dispatched = None, [], 0
         # TL-gap: each dispatched call's cycle key (call_key) and len(out) at its close, read by tool_livelock; the livelock once found
-        self.call_keys, self.call_ats, self.livelock = [], [], None
+        # call_puts (L10): per call, whether software put text other than the tool's reply in the round that ends at it (round_put)
+        self.call_keys, self.call_ats, self.call_puts, self.livelock = [], [], [], None
         # --tool-repeat-ban: None until a call repeats an earlier one with the same reply, then {mode, at, call index (the first
         # arming), tool, calls opened after}; 'step' adds arms, bans and armed (waiting for the next opening token)
         self.repeat_ban = None
@@ -2921,7 +2925,7 @@ class Rollout:
         if self.livelock is not None or self.answer_closed_at is not None:
             return False
         self.count('call cycle', 'read')
-        hit = call_cycle(self.call_keys + [call_key(got)], self.call_ats + [len(self.out)])
+        hit = call_cycle(self.call_keys + [call_key(got)], self.call_ats + [len(self.out)], self.call_puts + [self.round_put()])
         if hit is None:
             return False
         self.count('call cycle', 'held')
@@ -2951,11 +2955,19 @@ class Rollout:
         self.close_answer()
         return True
 
+    def round_put(self):
+        """L10: True when software put text other than the tool's reply since the last call's close (the round that ends at the
+        call closing now): that round's length is not the model's alone, so call_cycle does not read it as a long round. A span
+        with no tokens (a `logit value` plan the model's own token won at once) put nothing."""
+        lo = self.call_ats[-1] if self.call_ats else 0
+        return any(k != 'tool response' and e > s and e > lo for s, e, k in self.spans)
+
     def dispatch_call(self, call, got=None):
         """TL1: one call to a row's tool answered by the dispatcher, the reply in the template's shape (tool_reply), counted by tool and
         by place; a call that does not parse or breaks the schema is F3 (`malformed`), answered with its plain reason."""
         got = self.tools.answer(call) if got is None else got
         self.call_keys.append(call_key(got))
+        self.call_puts.append(self.round_put())
         self.call_ats.append(len(self.out))
         place = 'reply' if self.phase == 'answer' else 'think'
         self.by = 'tool' if place == 'reply' else 'tool in thinking'
@@ -3206,15 +3218,17 @@ def call_key(got):
     return (got.get('tool'), json.dumps(got.get('arguments'), sort_keys=True, default=str), got.get('kind'), got.get('reply'))
 
 
-def call_cycle(keys, ats):
+def call_cycle(keys, ats, puts=None):
     """TL-gap: (period, rounds) when the calls `keys` (in order, each with `ats`, len(out) at its close) end in one exact cycle of
-    calls repeated the rounds LIVELOCK_ROUNDS asks for (LIVELOCK_ROUNDS_LONG when a round spans more than LIVELOCK_SPAN tokens); else
-    None. The shortest period that holds."""
+    calls repeated the rounds LIVELOCK_ROUNDS asks for (LIVELOCK_ROUNDS_LONG when a round spans more than LIVELOCK_SPAN tokens and no
+    round it counts holds a put of software's: `puts[k]` True when software put text other than the tool's reply between call k - 1's
+    close and call k's, L10); else None. The shortest period that holds."""
     n = len(keys)
     for p in range(1, n):
         if keys[-1] != keys[-1 - p]:
             continue
-        need = LIVELOCK_ROUNDS if ats[-1] - ats[-1 - p] <= LIVELOCK_SPAN else LIVELOCK_ROUNDS_LONG
+        own = not (puts and any(puts[max(1, n - p * LIVELOCK_ROUNDS_LONG + 1):]))   # the counted rounds: the model's alone
+        need = LIVELOCK_ROUNDS if ats[-1] - ats[-1 - p] <= LIVELOCK_SPAN or not own else LIVELOCK_ROUNDS_LONG
         if n < p * need:
             continue
         j = n - 1

@@ -152,7 +152,8 @@ Shape cap and cover cap are not in these 48: shape cap ran on 3 rows (round 8), 
   thinking since the last nudge, across the calls; before it a request that ended at a call or at the model's `</think>` returned
   before them, so they were never read in a run of calls (modules plan TL-gap).
 - **Check:** the tail of the calls is one exact cycle, `LIVELOCK_ROUNDS` = 20 rounds when a round spans at most `LIVELOCK_SPAN` = 512
-  tokens, `LIVELOCK_ROUNDS_LONG` = 8 past it: the repeat check's counts (`external_score.repeating`), fixed before TL3 was read.
+  tokens, `LIVELOCK_ROUNDS_LONG` = 8 past it: the repeat check's counts (`external_score.repeating`), fixed before TL3 was read. The 8-round branch is read only on rounds the model wrote alone (L10, 2026-12-03): a round holding a put of software's other
+  than the tool's reply (a loop close, a steered value) has a length software set, so it needs the 20 (`call_cycle` `puts`).
 - **Action:** the call is cut before it is answered; with `--answer-close`, `close_answer` (B: the cue `The final answer is $\boxed`,
   one value to a line end, at most 64 tokens), after a plain `</think>` (`livelock close`) when the call stood in the thinking; after the
   cue `Rollout.take` returns before any dispatch, so no call follows. With no `--answer-close` the answer ends `stuck`, as the bench's
