@@ -374,6 +374,16 @@ def sign_p(wins, losses):
     return 1.0 if n == 0 else sum(comb(n, k) for k in range(wins, n + 1)) / 2 ** n
 
 
+def fork_class(rec):
+    """The class of a fork's answer (AGENTS.md "Three classes"): guided by software when a box value was steered and finished in the
+    thinking, before the cut (the bank's prefix_steer_done: the fork record holds no event before the cut) or after it; else the
+    model's own (a return line carries no value). Nothing here writes a final answer."""
+    from tools.igc import code_check as CC
+    steered = rec.get('prefix_steer_done') or any(e.get('kind') == 'steered value' and e.get('what') == CC.KIND and e.get('done')
+                                                  for e in rec.get('events') or ())
+    return 'guided_by_software' if steered else 'model_own'
+
+
 def missing(recs_a, va, cut, vc, recs_d=(), vd=None):
     """Records with a reply (`</think>` and text after it: the API reader reads only those) and no verdict yet."""
     has = lambda x: '</think>' in (x.get('text') or '')   # noqa: E731
@@ -408,6 +418,7 @@ def read(dir_a, dir_d):
     stop['more than ROUTE_RETURNS (2) returns'] = sorted(k for k, (s, n) in segs.items() if n > 2)
     stop['more than one check act between two conclusions'] = sorted(k for k, (s, n) in segs.items() if max(s) > 1)
     out['stop'] = stop
+    out['right_by_class'] = {n: dict(Counter(fork_class(x) for x in R.values() if x.get('right'))) for n, R in (('py4a', A), ('py4d', D))}
     out['first_reply_identical'] = sum(A[k].get('first_reply_sha') == D[k].get('first_reply_sha') for k in set(A) & set(D))
     out['returns'] = dict(Counter(n for _, n in segs.values()))
     out['returned_answers_right'] = dict(rule=sum(bool(D[k]['right']) for k, (s, n) in segs.items() if n),

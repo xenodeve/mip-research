@@ -117,7 +117,7 @@ class Read(unittest.TestCase):
             ret = dict(kind='code answer returned')
             A = [dict(id='q', sample=0, right=False, events=[], first_reply_sha='x'),
                  dict(id='r', sample=0, right=True, events=[], first_reply_sha='y')]
-            D = [dict(id='q', sample=0, right=True, events=[ret], first_reply_sha='x', prefix_acted=True),
+            D = [dict(id='q', sample=0, right=True, events=[ret], first_reply_sha='x', prefix_acted=True, prefix_steer_done=True),
                  dict(id='r', sample=0, right=True, events=[], first_reply_sha='z')]
             cut = [dict(id='q', sample='0r1', right=False, text='</think>w')]
             (a / 'records.json').write_text(json.dumps(A))
@@ -131,6 +131,7 @@ class Read(unittest.TestCase):
             self.assertEqual(out['reader']['py4d_only_ids'], ['q#0'])
             self.assertEqual(out['stop']["a return on a reply the reader calls the gold's (misread)"], ['q#0r1'])
             self.assertEqual(out['first_reply_identical'], 1)
+            self.assertEqual(out['right_by_class'], dict(py4a=dict(model_own=1), py4d=dict(guided_by_software=1, model_own=1)))
             self.assertEqual(out['missing_verdicts'], dict(py4a=0, py4d=0, cut=0))
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
@@ -194,6 +195,79 @@ class EndToEnd(unittest.TestCase):
             out = F.read(tmp / 'py4a', tmp / 'py4d')
             self.assertEqual(out['stop']['more than ROUTE_RETURNS (2) returns'], [])
             self.assertEqual(out['stop']['more than one check act between two conclusions'], [])
+        finally:
+            if srv is not None:
+                srv.kill()
+                srv.wait()
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+TREE = Path(os.environ.get('PY4D_TREE', str(WORK / 'run-859c79c')))
+
+
+@unittest.skipUnless(HAVE_TOK and (STORED / 'ids.jsonl').exists() and (TREE / 'tools' / 'igc' / 'tir4b.py').exists(),
+                     'MIP_TOK, the stored PY4 (a) records or the frozen tree is missing')
+class EndToEndFrozen(unittest.TestCase):
+    """The run as the GPU stage runs it: the frozen tree (--tree run-859c79c, tir4b imported from it), one smoke fork, against the
+    fake llama-server fed only the stored tail after `</think>` (so the replayed reply is the stored one, at the fork's cut). py4a
+    writes exactly that reply and stands; py4d writes the same first reply (same hash), returns it, keeps the cut reply, and puts the
+    return line right after the prefix's thinking. What follows the return is replay, not a model, and is not asserted."""
+    KEY = 'py2gen-44#0'
+
+    def test_frozen_tree_at_the_cut(self):
+        from transformers import AutoTokenizer
+        tok = AutoTokenizer.from_pretrained(TOK_DIR)
+        tmp = Path(tempfile.mkdtemp())
+        port, mport = _free_port(), _free_port()
+        srv = None
+        try:
+            env = dict(os.environ, PYTHONPATH=str(TREE), PYTHONIOENCODING='utf-8')
+            bank = tmp / 'bank.jsonl'
+            subprocess.run([sys.executable, str(ROOT / 'scripts' / 'pc' / 'py4d_fork.py'), 'bank', '--tree', str(TREE), '--model',
+                            TOK_DIR, '--arm-dirs', str(STORED), '--rows', str(WORK / 'modules-cpu' / 'py2' / 'bed-py3-01.jsonl'),
+                            '--box', str(WORK / 'modules-cpu' / 'py4' / 'box.json'), '--bank', str(bank), '--only', self.KEY],
+                           check=True, env=env, cwd=str(tmp), capture_output=True)
+            fork = json.loads(bank.read_text(encoding='utf-8').splitlines()[0])
+            i, s = self.KEY.split('#')
+            stored_ = next(json.loads(x) for x in (STORED / 'ids.jsonl').read_text(encoding='utf-8').splitlines()
+                           if x.strip() and json.loads(x)['id'] == i and int(json.loads(x).get('sample', 0)) == int(s))
+            tail = stored_['out_ids'][len(fork['prefix_ids']):]
+            self.assertEqual(len(tail), fork['reply_tokens'])
+            (tmp / 'tail.jsonl').write_text(json.dumps(dict(id=i, sample=0, prompt_ids=fork['prompt_ids'], out_ids=tail)) + '\n',
+                                            encoding='utf-8')
+            srv = subprocess.Popen([sys.executable, str(ROOT / 'scripts' / 'pc' / 'fake_llama_server.py'), '--tok', TOK_DIR,
+                                    '--ids', str(tmp / 'tail.jsonl'), '--port', str(port), '--channel', f'127.0.0.1:{mport}',
+                                    '--wait-ms', '1000', '--did'], cwd=str(ROOT), env=dict(env, PYTHONPATH=str(ROOT)),
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+            for _ in range(200):
+                try:
+                    urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=1)
+                    break
+                except OSError:
+                    time.sleep(0.2)
+            recs = {}
+            for arm in ('py4a', 'py4d'):
+                res = subprocess.run([sys.executable, str(ROOT / 'scripts' / 'pc' / 'py4d_fork.py'), 'run', '--tree', str(TREE),
+                                      '--model', TOK_DIR, '--server', f'http://127.0.0.1:{port}', '--bank', str(bank),
+                                      '--out', str(tmp / arm), '--arm', arm, '--samples', '1', '--live', '1',
+                                      '--channel-port', str(mport)], env=env, cwd=str(tmp), capture_output=True, text=True,
+                                     timeout=600)
+                self.assertEqual(res.returncode, 0, res.stdout[-2000:] + res.stderr[-3000:])
+                arm_json = json.loads((tmp / arm / 'arm.json').read_text(encoding='utf-8'))
+                self.assertIn(str(TREE.resolve()), arm_json['tir4b'])   # the frozen tree's tir4b ran
+                recs[arm], = json.loads((tmp / arm / 'records.json').read_text(encoding='utf-8'))
+            a, d = recs['py4a'], recs['py4d']
+            self.assertEqual((a['returns'], a['continuation_tokens'], a['finish']), (0, fork['reply_tokens'], 'stop'))
+            self.assertEqual(d['first_reply_sha'], a['first_reply_sha'])
+            self.assertGreaterEqual(d['returns'], 1)
+            cut = json.loads((tmp / 'py4d' / 'cut' / 'records.json').read_text(encoding='utf-8'))
+            self.assertEqual(len(cut), d['returns'])
+            self.assertEqual(cut[0]['text'], '</think>' + tok.decode(tail))   # the cut reply is the stored reply, whole
+            thinking = tok.decode(fork['prefix_ids'][:-1])
+            self.assertTrue(d['text'].startswith(thinking))
+            self.assertTrue(d['text'][len(thinking):].lstrip('\n').startswith('f('))   # the return line on the prefix's thinking
+            ev = [e for e in d['events'] if e.get('kind') == 'code answer returned']
+            self.assertEqual(len(ev), d['returns'])
         finally:
             if srv is not None:
                 srv.kill()
