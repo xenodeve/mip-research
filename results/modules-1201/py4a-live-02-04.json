@@ -21,6 +21,7 @@
   ]
  },
  "control_commit": "2afd840c76bdeafba151413e9bcaf8594c0757c9 (PY3; same card, same rows and seeds; another commit, so tokens are totals, not token-paired)",
+ "trees": "control from tree 2afd840 (PY3), arm from tree ef162ce: two trees, so tokens and finishes are compared as totals only, never token-paired",
  "status": "measurement: chunks 02-04 alone; NOT PASSED (lead 5, p 0.2024, rule and reader); pass rule set before reading: lead >= 2 and one-sided sign test p < 0.05 on rule and reader",
  "reader": "every missing verdict checked before pairs: 0 missing in all eight run dirs (arm and control, chunks 01-04); rule and reader disagree on 0 rows, so corrected = rule = reader",
  "stop_conditions": {

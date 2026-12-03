@@ -1,0 +1,441 @@
+{
+ "plan": "modules master plan PY4d, the fork test at the end of turn (STAGE=main): FAILED",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER (GPU 0), np 7, ctx 262144, T 0.6, 2 seeds a fork",
+ "date": "2026-12-04",
+ "trees": {
+  "frozen_tree": "859c79c36b3151ecc305c4b25ca104e3cdfe84ff (stamp ae87e13: suite 2404 OK, integration gate 73 flag sets)",
+  "runner": "scripts/pc/py4d_fork.py at c828517 (run), read at c4d62e4 (read2.json)",
+  "bank_records": "fp-py4a2-02..04 (py4a, tree ef162ce)"
+ },
+ "arms": {
+  "py4a": "--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score --code-check",
+  "py4d": "the same + --code-return (the false reply cut with its </think>, `f(<input>) != <stated>.` put in the thinking, at most ROUTE_RETURNS 2 times; (a) re-armed for one check act after each return)"
+ },
+ "bank": {
+  "forks": 19,
+  "questions": 17,
+  "orig_right": 0,
+  "by_category": {
+   "never touched by (a)": {
+    "answers": 5,
+    "questions": 5
+   },
+   "reverted after a step back (box value steered)": {
+    "answers": 14,
+    "questions": 12
+   }
+  },
+  "by_chunk": {
+   "fp-py4a2-02": 4,
+   "fp-py4a2-03": 7,
+   "fp-py4a2-04": 8
+  },
+  "ids": [
+   "cruxeval-sample_128#0",
+   "cruxeval-sample_310#1",
+   "cruxeval-sample_568#1",
+   "py2gen-111#1",
+   "py2gen-115#1",
+   "py2gen-133#0",
+   "py2gen-161#1",
+   "py2gen-169#0",
+   "py2gen-260#0",
+   "py2gen-278#1",
+   "py2gen-341#0",
+   "py2gen-35#0",
+   "py2gen-411#1",
+   "py2gen-412#0",
+   "py2gen-412#1",
+   "py2gen-58#0",
+   "py2gen-58#1",
+   "py2gen-7#1",
+   "py2gen-71#0"
+  ],
+  "prefix": "each fork is the stored answer cut at its last </think>: both arms write the reply from the same prefix and seeds"
+ },
+ "pairs": 38,
+ "result": {
+  "rule": {
+   "py4a": 0,
+   "py4d": 1,
+   "py4d_only": 1,
+   "py4a_only": 0,
+   "p": 0.5,
+   "py4d_only_ids": [
+    "py2gen-133#0"
+   ],
+   "py4a_only_ids": []
+  },
+  "reader": {
+   "py4a": 0,
+   "py4d": 1,
+   "py4d_only": 1,
+   "py4a_only": 0,
+   "p": 0.5,
+   "py4d_only_ids": [
+    "py2gen-133#0"
+   ],
+   "py4a_only_ids": []
+  },
+  "missing_verdicts": {
+   "py4a": 0,
+   "py4d": 0,
+   "cut": 0
+  },
+  "right_by_class": {
+   "py4a": {},
+   "py4d": {
+    "guided_by_software": 1
+   }
+  },
+  "verdict": "FAILED: py4a 0/38, py4d 1/38 (py2gen-133#0, guided by software), p 0.5, rule and reader; the pass rule (lead >= 2, p < 0.05) does not hold"
+ },
+ "stop_conditions": {
+  "a return on a reply the reader calls the gold's (misread)": [],
+  "a return on a reply the rule scores right": [],
+  "more than ROUTE_RETURNS (2) returns": [],
+  "more than one check act between two conclusions": [],
+  "a steered value off the box": {
+   "py4a": 0,
+   "py4d": 0
+  }
+ },
+ "fork_point": "py4a is 0/38 over 2 seeds: on these forks the false value is fixed before </think>; a reply written again from the same thinking repeats it (first reply identical in 36 of 38 pairs)",
+ "returns": {
+  "answers_by_returns": {
+   "2": 33,
+   "1": 5
+  },
+  "returned_answers_right": {
+   "rule": 1,
+   "reader": 1,
+   "of": 38
+  },
+  "per_return": {
+   "all": {
+    "returns": 71,
+    "answers": 38,
+    "questions": 17,
+    "stated": {
+     "acted on": {
+      "returns": 39,
+      "questions": 15
+     },
+     "none read": {
+      "returns": 32,
+      "questions": 13
+     }
+    },
+    "check_act": {
+     "none": {
+      "returns": 32,
+      "questions": 13
+     },
+     "step back": {
+      "returns": 39,
+      "questions": 15
+     }
+    },
+    "next_reply": {
+     "another false value": {
+      "returns": 5,
+      "questions": 3
+     },
+     "stuck (no reply)": {
+      "returns": 6,
+      "questions": 5
+     },
+     "the box value": {
+      "returns": 1,
+      "questions": 1
+     },
+     "the same false value": {
+      "returns": 59,
+      "questions": 16
+     }
+    },
+    "more_than_one_act": 0
+   },
+   "by_category": {
+    "never touched by (a)": {
+     "returns": 17,
+     "answers": 10,
+     "questions": 5,
+     "stated": {
+      "acted on": {
+       "returns": 10,
+       "questions": 4
+      },
+      "none read": {
+       "returns": 7,
+       "questions": 4
+      }
+     },
+     "check_act": {
+      "none": {
+       "returns": 7,
+       "questions": 4
+      },
+      "step back": {
+       "returns": 10,
+       "questions": 4
+      }
+     },
+     "next_reply": {
+      "stuck (no reply)": {
+       "returns": 3,
+       "questions": 3
+      },
+      "the box value": {
+       "returns": 1,
+       "questions": 1
+      },
+      "the same false value": {
+       "returns": 13,
+       "questions": 5
+      }
+     },
+     "more_than_one_act": 0
+    },
+    "reverted after a step back (box value steered)": {
+     "returns": 54,
+     "answers": 28,
+     "questions": 12,
+     "stated": {
+      "acted on": {
+       "returns": 29,
+       "questions": 11
+      },
+      "none read": {
+       "returns": 25,
+       "questions": 9
+      }
+     },
+     "check_act": {
+      "none": {
+       "returns": 25,
+       "questions": 9
+      },
+      "step back": {
+       "returns": 29,
+       "questions": 11
+      }
+     },
+     "next_reply": {
+      "another false value": {
+       "returns": 5,
+       "questions": 3
+      },
+      "stuck (no reply)": {
+       "returns": 3,
+       "questions": 2
+      },
+      "the same false value": {
+       "returns": 46,
+       "questions": 11
+      }
+     },
+     "more_than_one_act": 0
+    }
+   }
+  },
+  "check_act_x_next_reply": [
+   {
+    "check_act": "none",
+    "next_reply": "another false value",
+    "returns": 4,
+    "questions": 2
+   },
+   {
+    "check_act": "none",
+    "next_reply": "stuck (no reply)",
+    "returns": 3,
+    "questions": 3
+   },
+   {
+    "check_act": "none",
+    "next_reply": "the same false value",
+    "returns": 25,
+    "questions": 11
+   },
+   {
+    "check_act": "step back, box value steered",
+    "next_reply": "another false value",
+    "returns": 1,
+    "questions": 1
+   },
+   {
+    "check_act": "step back, box value steered",
+    "next_reply": "stuck (no reply)",
+    "returns": 3,
+    "questions": 3
+   },
+   {
+    "check_act": "step back, box value steered",
+    "next_reply": "the box value",
+    "returns": 1,
+    "questions": 1
+   },
+   {
+    "check_act": "step back, box value steered",
+    "next_reply": "the same false value",
+    "returns": 34,
+    "questions": 14
+   }
+  ],
+  "check_act_x_next_reply_by_category": [
+   {
+    "category": "never touched by (a)",
+    "check_act": "none",
+    "next_reply": "stuck (no reply)",
+    "returns": 2,
+    "questions": 2
+   },
+   {
+    "category": "never touched by (a)",
+    "check_act": "none",
+    "next_reply": "the same false value",
+    "returns": 5,
+    "questions": 3
+   },
+   {
+    "category": "never touched by (a)",
+    "check_act": "step back, box value steered",
+    "next_reply": "stuck (no reply)",
+    "returns": 1,
+    "questions": 1
+   },
+   {
+    "category": "never touched by (a)",
+    "check_act": "step back, box value steered",
+    "next_reply": "the box value",
+    "returns": 1,
+    "questions": 1
+   },
+   {
+    "category": "never touched by (a)",
+    "check_act": "step back, box value steered",
+    "next_reply": "the same false value",
+    "returns": 8,
+    "questions": 4
+   },
+   {
+    "category": "reverted after a step back (box value steered)",
+    "check_act": "none",
+    "next_reply": "another false value",
+    "returns": 4,
+    "questions": 2
+   },
+   {
+    "category": "reverted after a step back (box value steered)",
+    "check_act": "none",
+    "next_reply": "stuck (no reply)",
+    "returns": 1,
+    "questions": 1
+   },
+   {
+    "category": "reverted after a step back (box value steered)",
+    "check_act": "none",
+    "next_reply": "the same false value",
+    "returns": 20,
+    "questions": 8
+   },
+   {
+    "category": "reverted after a step back (box value steered)",
+    "check_act": "step back, box value steered",
+    "next_reply": "another false value",
+    "returns": 1,
+    "questions": 1
+   },
+   {
+    "category": "reverted after a step back (box value steered)",
+    "check_act": "step back, box value steered",
+    "next_reply": "stuck (no reply)",
+    "returns": 2,
+    "questions": 2
+   },
+   {
+    "category": "reverted after a step back (box value steered)",
+    "check_act": "step back, box value steered",
+    "next_reply": "the same false value",
+    "returns": 26,
+    "questions": 10
+   }
+  ],
+  "steered_vs_unsteered": "steered (step back, box value steered done) 39 returns (15 q): same false value 34, another false 1, box value 1, stuck 3; unsteered 32 returns (13 q): same false value 25, another false 4, stuck 3. The steered returns revert as often as the unsteered (34/39 against 25/32).",
+  "note": "every step back after a return had its box-value steer done (39 of 39, checked per segment)"
+ },
+ "none_read": {
+  "returns": 32,
+  "questions": 13,
+  "kinds": {
+   "literal equal to the sent false value": 18,
+   "other text, neither literal": 9,
+   "no </think> after it (stuck)": 4,
+   "literal equal to the box value": 1
+  },
+  "tokens_to_next_close": {
+   "n": 28,
+   "zero": 0,
+   "le5": 0,
+   "min": 13,
+   "q25": 146,
+   "median": 454,
+   "q75": 1291,
+   "max": 12904,
+   "total": 34162
+  },
+  "how": "tokens (the model tokenizer on the record text) from the end of the return line to the next </think>; the kinds by a looser check than the frozen reader: any literal in the segment (ast.literal_eval of a whole line or the right side of =, ==, ->, is, :) equal by the set == to the box value or to the value the return sent back; values compared in code only",
+  "reading": "none closed at once (min 13 tokens, median 454); 18 of the 28 that closed again restated the sent false value in a form the frozen reader (code_check.stated) does not read, so (a) had no line to act on; 1 held a literal equal to the box value (may be any literal, e.g. an intermediate), 9 neither; 4 never closed (stuck)"
+ },
+ "first_reply": {
+  "identical": 36,
+  "differs": [
+   "py2gen-58#0",
+   "py2gen-7#2"
+  ],
+  "win": "py2gen-133#0: first reply identical in both arms (both the same false value); py4d returned it once, (a) stepped back with the box value steered, the next reply was the box value: the win came through the return, not path noise; one answer, 1 q"
+ },
+ "cost": {
+  "tokens": {
+   "py4a": 643033,
+   "py4d": 733187,
+   "cont_a": 1909,
+   "cont_d": 94840
+  },
+  "continuation_extra": 92931,
+  "stuck": {
+   "py4a": 0,
+   "py4d": 6,
+   "ids": [
+    "py2gen-111#2",
+    "py2gen-115#2",
+    "py2gen-169#0",
+    "py2gen-260#0",
+    "py2gen-260#1",
+    "py2gen-71#1"
+   ],
+   "note": "6 answers that finished wrong (stop) in py4a ended stuck (no final answer) in py4d after a return"
+  },
+  "reading": "about 93k more continuation tokens for 1 right answer"
+ },
+ "touches": {
+  "py4d_steered_right": 39,
+  "steered_wrong": 0,
+  "returns_false": 71,
+  "returns_not_false": 0
+ },
+ "detect_counts": {
+  "code return: answer returned": 71,
+  "code return: held: the bound": 31,
+  "stream code_check: acted": 39,
+  "code return: stands: equal": 1
+ },
+ "rearmed": {
+  "count": null,
+  "why": "the records hold no CodeCheck reader counts (fork_record does not save them); not inferred"
+ },
+ "development_rows": "chunks 02-04 (fp-py4a2-02..04) are development rows for --code-return from this read; the PY4 (a) measurement on them stands as read",
+ "reader_note": "the smoke (fork-py4d-smoke) sent 48 API reader calls under an old default key path (an old Strata worktree .env), all refused (HTTP 403); fixed in the runner and the repo launchers (ed10141); the main stage read every reply (0 verdicts missing)",
+ "script": "scripts/pc/py4d_fork.py (bank, run, read); the cross-tab, the none-read gaps and the first-reply ids from a read of the same records (scratchpad py4dx/py4d_x.py, importing py4d_fork.per_return on the frozen tree)"
+}
