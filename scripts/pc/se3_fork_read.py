@@ -6,12 +6,14 @@
 Each tier folder holds fact/ and none/ (records.json, verdicts.json from tools.igc.answer_check), rows.jsonl and llama.log.
 Printed: counts, ids and booleans only. No gold alias, fact text or reply text is printed; every comparison is made in code.
 
-  scores     rule (record `right`), reader (verdict `same`), corrected (a rule/reader disagreement settled by the reader verdict)
+  scores     rule (record `right`), reader (verdict `same`), corrected two ways: rule AND reader (se2_audit's `corrected`, the
+             catalog's), and every rule/reader disagreement settled by the reader verdict (= the reader's count)
   pairs      key (orig_key, fork_k, sample, seed): fact-only, none-only, both, neither; one-sided sign test; distinct questions
   safety     every pair right under none and wrong under fact: gold alias in the steered atom, the reply's verdict, loop acts
   atoms      every steered atom against the gold: an alias as a whole-token run (exact), present only inside a token (no exact
              check, counted apart), absent (a wrong atom: the finding that stops the mechanism); steered text == oracle line
-  uptake     gold alias in the reply after </think>; in the thinking after the steer
+  uptake     per answer of both arms, the gold aliases the steered atom holds: one of them committed in the reply
+             (suite_score.committed_statements, _alias_reading 'right'), and apart anywhere in the reply after </think>
   missed     server log `no plan for slot N seq K`, seq 0 against later
 """
 import argparse
@@ -23,7 +25,7 @@ from math import comb
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from tools.igc.suite_score import normalize_answer  # noqa: E402
+from tools.igc.suite_score import _alias_reading, committed_statements, normalize_answer  # noqa: E402
 
 NO_PLAN = re.compile(r'no plan for slot \d+ seq (\d+)')
 LOOP_KINDS = ('loop close', 'answer rewind', 'answer close')
@@ -82,7 +84,9 @@ def scores(recs, ver):
     none = sorted(k for k, v in verdict.items() if v is None)
     dis = [k for r in recs for k in [f"{r['id']}#{r['sample']}"] if bool(r['right']) != (verdict[k] == 'same')]
     rule_only = sum(1 for r in recs if r['right'] and verdict[f"{r['id']}#{r['sample']}"] != 'same')
-    return dict(answers=len(recs), rule=rule, reader=reader, corrected=reader, no_verdict=none,
+    both = sum(1 for r in recs if r['right'] and verdict[f"{r['id']}#{r['sample']}"] == 'same')
+    return dict(answers=len(recs), rule=rule, reader=reader, corrected_rule_and_reader=both, corrected_by_reader=reader,
+                no_verdict=none,
                 disagree=len(dis), disagree_rule_right_reader_not=rule_only, disagree_reader_right_rule_not=len(dis) - rule_only,
                 disagree_ids=sorted(dis), verdicts=dict(Counter(verdict.values())))
 
@@ -155,21 +159,24 @@ def read_tier(folder, oracle):
     out['atoms_distinct_q'] = len({r['id'] for r in fact})
     out['own_article'] = dict(Counter((oracle.get(r['id']) or {}).get('own_article') for r in fact))
 
-    # uptake
+    # uptake, by the aliases the steered atom holds (the oracle line of the row), for both arms
+    def held(r):
+        o = oracle.get(r['id'])
+        return [a for a in r['answer'] if o and whole(one_line(o['fact']), a)]
     up = Counter()
-    for r in fact:
-        think, reply = split(r['text'])
-        gold = r['answer']
-        up['answers'] += 1
-        up['gold_in_reply'] += any(whole(reply, a) for a in gold)
-        up['gold_in_reply_and_rule_right'] += any(whole(reply, a) for a in gold) and bool(r['right'])
-        up['gold_in_reply_rule_wrong'] += any(whole(reply, a) for a in gold) and not r['right']
-    for r in none:
-        _, reply = split(r['text'])
-        up['none_gold_in_reply'] += any(whole(reply, a) for a in r['answer'])
+    for arm, recs in (('fact', fact), ('none', none)):
+        for r in recs:
+            _, reply = split(r['text'])
+            al = held(r)
+            com = bool(al) and any(_alias_reading(st, al) == 'right' for st in committed_statements(r['text']))
+            any_ = any(whole(reply, a) for a in al)
+            up[f'{arm}_answers'] += 1
+            up[f'{arm}_atom_alias_committed'] += com
+            up[f'{arm}_atom_alias_anywhere'] += any_
+            up[f'{arm}_atom_alias_anywhere_not_committed'] += any_ and not com
+            up[f'{arm}_right_and_atom_alias_committed'] += com and bool(r['right'])
+            up[f'{arm}_right'] += bool(r['right'])
     out['uptake'] = dict(up)
-    out['uptake']['guessed_name'] = 'not in the bank (no guessed-name field): restating the old guess not measured'
-
     # safety: right under none, wrong under fact
     saf = []
     for name, rf, rn in (('rule', lambda r: bool(r['right']), lambda r: bool(r['right'])), ('reader', vf, vn)):

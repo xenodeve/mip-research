@@ -12,12 +12,12 @@
  "label": "oracle retrieval (a sentence of DK1's store naming the subject and holding a gold alias; the relation not checked by code), on tune-side forks only; the result of the insertion given a right fact, not of retrieval",
  "pass_criterion": "stated 2026-12-03 before any fork ran: (fork, sample) pairs fact vs none from one prefix and seed; lead >= 2 pairs where one side alone is right, one-sided sign test p < 0.05, rule AND API reader; per tier, never pooled, the own-article tier primary; no more stuck than none; a wrong atom steered stops the mechanism",
  "verdict": {
-  "own": "PASSED (rule 23 vs 1, p 1.49e-06, 13 vs 1 q; reader 22 vs 0, p 2.38e-07, 14 vs 0 q); stuck 0 vs 0; 0 wrong atoms",
-  "other": "NOT PASSED, measured apart (rule 9 vs 4, p 0.133, 5 vs 2 q; reader 9 vs 2, p 0.0327)",
+  "own": "PASSED (rule 23 vs 1, p 1.49e-06, 13 vs 1 q; reader 22 vs 0, p 2.38e-07, 14 vs 0 q); stuck 0 vs 0; 0 wrong atoms; right rule / reader / corrected (rule and reader) 28 / 28 / 24 vs 6 / 6 / 6",
+  "other": "NOT PASSED, measured apart (rule 9 vs 4, p 0.133, 5 vs 2 q; reader 9 vs 2, p 0.0327); 12 / 14 / 12 vs 7 / 7 / 6",
   "smoke": "0 right in both arms; the act applied 3 of 3"
  },
  "reader_rerun": "own fact: popqa-3524273#3 had no verdict (HTTP 429 in reader-fact.log); answer_check rerun on the folder, reader2-fact.log supersedes reader-fact.log for that row (verdict different)",
- "corrected_note": "corrected = every rule/reader disagreement settled by the reader verdict field, so it equals the reader's count here",
+ "corrected_note": "two readings: corrected = right by rule AND reader (scripts/pc/se2_audit.py's `corrected`, the catalog's convention): own fact 24 vs none 6, other 12 vs 6; settled by the reader verdict on each disagreement (the brief's wording): equals the reader, own 28 vs 6, other 14 vs 7",
  "tiers": {
   "own": {
    "folder": "se3-fork-se2-own",
@@ -25,7 +25,8 @@
     "answers": 110,
     "rule": 28,
     "reader": 28,
-    "corrected": 28,
+    "corrected_rule_and_reader": 24,
+    "corrected_by_reader": 28,
     "no_verdict": [],
     "disagree": 8,
     "disagree_rule_right_reader_not": 4,
@@ -77,7 +78,8 @@
     "answers": 110,
     "rule": 6,
     "reader": 6,
-    "corrected": 6,
+    "corrected_rule_and_reader": 6,
+    "corrected_by_reader": 6,
     "no_verdict": [],
     "disagree": 0,
     "disagree_rule_right_reader_not": 0,
@@ -159,12 +161,18 @@
     "true": 110
    },
    "uptake": {
-    "answers": 110,
-    "gold_in_reply": 53,
-    "gold_in_reply_and_rule_right": 28,
-    "gold_in_reply_rule_wrong": 25,
-    "none_gold_in_reply": 9,
-    "guessed_name": "not in the bank (no guessed-name field): restating the old guess not measured"
+    "fact_answers": 110,
+    "fact_atom_alias_committed": 28,
+    "fact_atom_alias_anywhere": 53,
+    "fact_atom_alias_anywhere_not_committed": 25,
+    "fact_right_and_atom_alias_committed": 28,
+    "fact_right": 28,
+    "none_answers": 110,
+    "none_atom_alias_committed": 6,
+    "none_atom_alias_anywhere": 9,
+    "none_atom_alias_anywhere_not_committed": 3,
+    "none_right_and_atom_alias_committed": 6,
+    "none_right": 6
    },
    "right_to_wrong": [
     {
@@ -248,7 +256,8 @@
     "answers": 56,
     "rule": 12,
     "reader": 14,
-    "corrected": 14,
+    "corrected_rule_and_reader": 12,
+    "corrected_by_reader": 14,
     "no_verdict": [],
     "disagree": 2,
     "disagree_rule_right_reader_not": 0,
@@ -292,7 +301,8 @@
     "answers": 56,
     "rule": 7,
     "reader": 7,
-    "corrected": 7,
+    "corrected_rule_and_reader": 6,
+    "corrected_by_reader": 7,
     "no_verdict": [],
     "disagree": 2,
     "disagree_rule_right_reader_not": 1,
@@ -376,12 +386,18 @@
     "false": 56
    },
    "uptake": {
-    "answers": 56,
-    "gold_in_reply": 18,
-    "gold_in_reply_and_rule_right": 12,
-    "gold_in_reply_rule_wrong": 6,
-    "none_gold_in_reply": 9,
-    "guessed_name": "not in the bank (no guessed-name field): restating the old guess not measured"
+    "fact_answers": 56,
+    "fact_atom_alias_committed": 12,
+    "fact_atom_alias_anywhere": 18,
+    "fact_atom_alias_anywhere_not_committed": 6,
+    "fact_right_and_atom_alias_committed": 12,
+    "fact_right": 12,
+    "none_answers": 56,
+    "none_atom_alias_committed": 7,
+    "none_atom_alias_anywhere": 9,
+    "none_atom_alias_anywhere_not_committed": 2,
+    "none_right_and_atom_alias_committed": 7,
+    "none_right": 7
    },
    "right_to_wrong": [
     {
@@ -590,7 +606,8 @@
     "answers": 3,
     "rule": 0,
     "reader": 0,
-    "corrected": 0,
+    "corrected_rule_and_reader": 0,
+    "corrected_by_reader": 0,
     "no_verdict": [],
     "disagree": 0,
     "disagree_rule_right_reader_not": 0,
@@ -625,7 +642,8 @@
     "answers": 3,
     "rule": 0,
     "reader": 0,
-    "corrected": 0,
+    "corrected_rule_and_reader": 0,
+    "corrected_by_reader": 0,
     "no_verdict": [],
     "disagree": 0,
     "disagree_rule_right_reader_not": 0,
@@ -699,12 +717,18 @@
     "false": 3
    },
    "uptake": {
-    "answers": 3,
-    "gold_in_reply": 1,
-    "gold_in_reply_and_rule_right": 0,
-    "gold_in_reply_rule_wrong": 1,
-    "none_gold_in_reply": 0,
-    "guessed_name": "not in the bank (no guessed-name field): restating the old guess not measured"
+    "fact_answers": 3,
+    "fact_atom_alias_committed": 0,
+    "fact_atom_alias_anywhere": 1,
+    "fact_atom_alias_anywhere_not_committed": 1,
+    "fact_right_and_atom_alias_committed": 0,
+    "fact_right": 0,
+    "none_answers": 3,
+    "none_atom_alias_committed": 0,
+    "none_atom_alias_anywhere": 0,
+    "none_atom_alias_anywhere_not_committed": 0,
+    "none_right_and_atom_alias_committed": 0,
+    "none_right": 0
    },
    "right_to_wrong": [],
    "missed_plans": {
@@ -763,16 +787,16 @@
  },
  "atoms": "own 110 of 110 and other 56 of 56 steered atoms hold a gold alias as a whole-token run, steered text equal to the oracle line, atom id equal to the oracle's, applied (forced) and present in the thinking; 0 present only inside a token, 0 without the gold: no wrong atom. The check is the oracle builder's own alias rule: it shows the line holds the gold, not that it states the question's relation (the plan counts a fact in another relation apart; code cannot tell it, and the other-article tier is where the fresh sample read found relation 'not' 2 of 5)",
  "uptake": {
-  "own": "gold alias anywhere in the reply 53 of 110 (28 right, 25 wrong: mentioned and not committed to), none's base 9; committed (the kqa rule) 28 vs 6; gold absent from the reply 57 of 110 (taken in the thinking, dropped)",
-  "other": "anywhere 18 of 56 (12 right), none 9; committed 12 vs 7",
+  "own": "by the gold aliases the steered atom holds: committed in the reply (committed_statements, _alias_reading right) fact 28 of 110 vs none 6; anywhere in the reply 53 vs 9 (25 fact answers name it without committing: mentioned, hedged or rejected); not in the reply 57 of 110 (taken in the thinking, dropped); every right fact answer (28) commits the atom's alias",
+  "other": "committed 12 of 56 vs 7; anywhere 18 vs 9; every right fact answer (12) commits the atom's alias",
   "guessed_name": "the bank has no guessed-name field: whether the old guess is restated after the steer is not measured; the step back's name was gold on 2 of 110 own answers and 4 of 56 other"
  },
  "answer_class": {
-  "own": "records: fact 105 model_own, 5 guided_by_software (all 5 right); right answers 28: 5 guided, 23 model_own by the record. By the gold alias (the reply's right value stands in the steered atom) all 28 right answers of fact are guided by software (retrieved). The record's rule (answer_class._in_atom, kqa: every word of a committed statement outside the question and function words must stand in the atom) is narrower than the plan's class: open item, not relabelled here",
+  "own": "records: fact 105 model_own, 5 guided_by_software (all 5 right); right answers 28: 5 guided, 23 model_own by the record. By the atom's own alias committed in the reply, all 28 right answers of fact are guided by software (retrieved). The record's rule (answer_class._in_atom, kqa: every word of a committed statement outside the question and function words must stand in the atom) is narrower than the plan's class: open item, not relabelled here",
   "other": "records: right 12: 2 guided, 10 model_own; by alias 12 of 12"
  },
  "tokens": {
-  "own": "fact 590,412 vs none 447,541 (+142,871), but the median pair -95 and fact longer in 53 of 110; one pair carries the total: popqa-4090925#0 under fact 153,904 tokens (thinking 2,344, then the answer turn ran on: loop handling held in the answer, finish stop, wrong in both arms; none 2,967): a runaway the anti-loop did not end. Without the 5 longest pairs: -114,477",
+  "own": "fact 590,412 vs none 447,541 (+142,871), but the median pair -95 and fact longer in 53 of 110; one pair carries the total: popqa-4090925#0 under fact 153,904 tokens (none 2,967; wrong in both arms): the loop close ended the thinking at token 2,344, then the answer turn ran 151,555 tokens until the anti-loop's answer close at token 153,899 (finish stop): ended, but late. Without the 5 longest pairs: -114,477",
   "other": "fact 174,889 vs none 220,085 (-45,196), median pair -246, fact longer in 23 of 56",
   "cause": "the steer forces one fact line (tokens injected: own 702 fact vs 598 none, other 260 vs 240); the rest is the path after the act and one runaway, not the act itself"
  },
