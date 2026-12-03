@@ -11,7 +11,9 @@
 #   GPU=1 PORT=8093 sh scripts/pc/se3_fork_run.sh TAG [samples, default 2] [live, default 8] [form, default fact_line]
 # The bank on SE2's anti-loop arm (2026-12-03; each fork carries the stored arm's flags, `arm_kw`, so every arm continues under
 # MIP-Antiloop as SE2 ran; results/modules-1201/se3-fork-bank-se2.json; read by tier, own article first, never pooled):
-#   BANK=C:/Users/xenod/mip-work/search/se3-fork-bank-se2-out64.jsonl GPU=1 PORT=8093 sh scripts/pc/se3_fork_run.sh se2 2 8 fact_line
+#   BANK=C:/Users/xenod/mip-work/search/se3-fork-bank-se2-f00-07-out64.jsonl GPU=1 PORT=8093 sh scripts/pc/se3_fork_run.sh se2 2 8 fact_line
+# (2026-12-03: SE2 f00-f07; fork_probe runs every eligible fork, 83 = own article 55 (the primary tier) + other article 28; the
+#  f00-f03 bank se3-fork-bank-se2-out64.jsonl is kept)
 TAG=${1:?tag}; SAMPLES=${2:-2}; LIVE=${3:-8}; FORM=${4:-fact_line}
 W=C:/Users/xenod/mip-work
 cd ${REPO:-/d/Github/mip-research} || exit 1
