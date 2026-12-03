@@ -27,12 +27,12 @@ export PATH="/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin/x64:/c
 # (smoke_l4.ANTILOOP: the loop acts alone on the record-only set, no flag that puts a computed value; modules plan SE2, 2026-12-02:
 # the room Search has once the anti-loop acts), or py4a / py4b / py4c (smoke_l4.PY4A-C: PY4's --code-check / --code-steer /
 # --code-answer, each alone on the record-only set), or py4b1 / py4b2 / py4b3 (smoke_l4.PY4B1-3: (b) with V1 --code-steer-close,
-# V2 --code-raise or V3 --code-repeat, ruling 13). The arm's records go to $OUT/$ARM, its log to $OUT/$ARM.log. Extra tir4b args
+# V2 --code-raise or V3 --code-repeat, ruling 13), or py4d (smoke_l4.PY4D: py4a with PY4d's --code-return). The arm's records go to $OUT/$ARM, its log to $OUT/$ARM.log. Extra tir4b args
 # after TAG are passed to the run and written into `setup` (`extra:`).
 ARM=${ARM:-control}
 case $ARM in control) SET=PILOT_RECORD_ONLY ;; stack) SET=STACK ;; antiloop) SET=ANTILOOP ;; py4a) SET=PY4A ;; py4b) SET=PY4B ;; py4c) SET=PY4C ;;
-  py4b1) SET=PY4B1 ;; py4b2) SET=PY4B2 ;; py4b3) SET=PY4B3 ;;
-  *) echo "ARM must be control, stack, antiloop, py4a, py4b, py4c, py4b1, py4b2 or py4b3"; exit 1 ;; esac
+  py4b1) SET=PY4B1 ;; py4b2) SET=PY4B2 ;; py4b3) SET=PY4B3 ;; py4d) SET=PY4D ;;
+  *) echo "ARM must be control, stack, antiloop, py4a, py4b, py4c, py4b1, py4b2, py4b3 or py4d"; exit 1 ;; esac
 FLAGS=$(python -c "import importlib.util as u; s=u.spec_from_file_location('s','scripts/colab/smoke_l4.py'); m=u.module_from_spec(s); s.loader.exec_module(m); print(m.$SET)")
 [ "${NOEXACT:-0}" = 1 ] && FLAGS=$(echo "$FLAGS" | sed 's/ *--exact-score//')
 SIG=""

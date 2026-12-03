@@ -2380,6 +2380,9 @@ class Rollout:
                                program=rec.get('program'))
         self.count('code return', 'answer returned')
         self.thinking_reopened()
+        reader = getattr(self, 'code_reader', None)
+        if reader is not None:   # (a)'s one-act latch counts acts between two conclusions: one more check act after a return
+            reader.reopened()
         return True
 
     def queued_line_written(self, line, new):

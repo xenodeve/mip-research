@@ -167,6 +167,8 @@ EXERCISE = {
                       '`code answer`: the form `program output`, trusted since the developer moved it on 2026-12-02)',
                       lambda rs, rep, fl: _events(rs, lambda e: (e.get('kind') == 'exact answer' and 'f(' in str(e.get('expr')))
                                                   or (e.get('kind') == 'trust gate refused' and e.get('by') == 'code answer'))),
+    '--code-return': ('a final answer the box proves false sent back to the thinking (`code answer returned`)',
+                      lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'code answer returned')),
     '--block-parse': ('a python block closed in the thinking that does not parse, counted',
                       lambda rs, rep, fl: int(((rep.get('detectors') or {}).get('block parse (--block-parse)') or {})
                                               .get('does not parse') or 0)),
@@ -193,11 +195,11 @@ RUN_ONLY = {
         lambda rs: sum(int(((r.get('syntax_soft') or {}).get('counts') or {}).get('steps') or 0) for r in rs)),
     **{('modules-all-code', f): (
         '--code-answer writes the answer at once from the box value at token 0 and closes the thinking empty (the form `program '
-        'output` trusted, 2026-12-02), so no stated output and no python block are left for ' + f + ' to read (measured on b477e17: '
+        'output` trusted, 2026-12-02), so no stated output, no python block and no false answer are left for ' + f + ' to read (measured on b477e17: '
         'cx-1 one `exact answer` via code answer at 0, no other event); ' + f + ' is exercised alone in its own set',
         'an answer written at once by --code-answer',
         lambda rs: sum(1 for r in rs for e in r.get('events', ()) if e.get('kind') == 'exact answer' and e.get('via') == 'code answer'))
-       for f in ('--code-check', '--code-steer', '--block-parse')},
+       for f in ('--code-check', '--code-steer', '--block-parse', '--code-return')},
     # tools-antiloop since TL-gap's fix (2026-12-03): the loop checks (Rollout.looping_now) are read at every call, and the livelock is
     # read over the calls (Rollout.tool_livelock) and ended by --answer-close (exercised). What stays run only, each with its reason:
     # the caps and the guard are read at every call but do not hold before the livelock's 20 rounds end the row; the rewind is not the
@@ -348,7 +350,24 @@ def value_failures(kind, records, report, flags, sources=(), fix=None):
             for e in r.get('events', ()):
                 if e.get('kind') == 'verified candidate close' and _literal(str(e.get('value'))) != box:
                     fails.append(f'{r["id"]}: a close on {e.get("value")!r}, the program\'s value is {CODE_BOX}')
-        if '--code-check' in flags or '--code-steer' in flags or '--code-raise' in flags:
+            if '--code-check' in flags and '--code-steer' not in flags:
+                # (a)'s one-act latch (S21), re-armed by a return (PY4d): at most one check act between two conclusions
+                seg = [0]
+                for e in r.get('events', ()):
+                    if e.get('kind') == 'code answer returned':
+                        seg.append(0)
+                    elif (e.get('kind') == 'code output' and e.get('applied') is True) or (
+                            e.get('kind') == 'verified candidate close' and e.get('route') == 'program output'):
+                        seg[-1] += 1
+                if max(seg) > 1:
+                    fails.append(f'{r["id"]}: {seg} check acts between conclusions (one act each, the latch re-armed by a return)')
+            for e in r.get('events', ()):
+                if e.get('kind') == 'code answer returned':   # PY4d: the value sent back is not the program's; the line never holds it
+                    if _literal(str(e.get('stated'))) == box:
+                        fails.append(f'{r["id"]}: an answer sent back on {e.get("stated")!r}, the program\'s value is {CODE_BOX}')
+                    if CODE_BOX in str(e.get('fact')) or not str(e.get('fact', '')).startswith(f'f({CODE_INPUT}) != '):
+                        fails.append(f'{r["id"]}: the send-back line {e.get("fact")!r} is not the false side alone')
+        if any(f in flags for f in ('--code-check', '--code-steer', '--code-raise', '--code-return')):
             cc = report.get('code_check')
             if not isinstance(cc, dict):
                 fails.append('report.json has no code_check')
@@ -357,9 +376,9 @@ def value_failures(kind, records, report, flags, sources=(), fix=None):
                     fails.append(f'report code_check box {cc.get("box")!r}, not one usable value')
                 t = cc.get('touches') or {}
                 wrong = sum((t.get(k) or {}).get('steered_wrong', 0) + (t.get(k) or {}).get('closes_not_equal', 0)
-                            for k in ('right', 'wrong'))
+                            + (t.get(k) or {}).get('returns_not_false', 0) for k in ('right', 'wrong'))
                 if wrong:
-                    fails.append(f'report code_check: {wrong} steered values or closes wrong against the box')
+                    fails.append(f'report code_check: {wrong} steered values, closes or send-backs wrong against the box')
     return fails
 
 

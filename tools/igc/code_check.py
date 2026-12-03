@@ -38,7 +38,8 @@ The three arms of PY4 (flags of tir4b; the stream ones need --channel --stream-d
       does; class: the model's own, the close counted as a touch); unequal: a step back to the start of the stated value and the
       box value steered there (plan kind `code output`, mode force: the shim raises it where the model has it among its
       candidates, else inserts and forces it; class: guided by software). One act an answer (close or step back), in the thinking
-      only.
+      only; with --code-return, one act between two conclusions (the start or a return: `CodeCheck.reopened`), so at most
+      1 + tir4b.ROUTE_RETURNS an answer.
   (b) `--code-steer`: at every stated output that differs from the box value, the same step back and steer (never on a value
       equal to the box's: the model already wrote it; never twice on one stated value; at most stream_readers.MAX_ACTS an answer).
       Never a close.
@@ -53,7 +54,8 @@ is compared with the box value by the set's `==` (`returned_fact`); unequal, an 
 (`return_line`: Python notation, the value as the answer wrote it, never the box value), the trust gate's `return` on the form
 `program output` asked first; the model concludes again; at most tir4b.ROUTE_RETURNS times, then the answer stands. Equal, no
 literal (unknown), no usable box value, a value spanning lines: no act, counted. The line holds `!=`, which `stated` never reads, so
-(a) / (b) do not read software's line; where the model states the output again (b)'s steer puts the box value as before. Engine
+(a) / (b) do not read software's line; where the model states the output again (b)'s steer puts the box value as before, and (a)'s
+latch, re-armed by the return, allows one more check act (its close or its step back; py4d = --code-check --code-return). Engine
 points: the finish (the end-of-turn token in the answer), the text, a continuation from a cut text; model-dependent: the template's
 `</think>` and end tokens (read from the tokenizer); no optional signal (no channel, no stream detector needed).
 
@@ -526,7 +528,8 @@ class CodeCheck(_Lines):
         self.value = box_value(self.record)
         self.reader_counts = Counter()
         self.reader_counts[f'box: {self.record.get("status") or "no record"}'] += 1
-        self.acted = False          # (a): one act an answer, committed when the driver's cut comes
+        self.acted = False          # (a): one act an answer, committed when the driver's cut comes; re-armed by a return (PY4d)
+        self.check_acts = 0         # (a)'s applied acts: at most 1 + the answer's returns (tir4b.ROUTE_RETURNS) with --code-return
         self.steered = set()        # (b): the stated values already stepped back on
         self.n_steers = 0
         self.wrong = []             # V3: the values proved false and stepped back on (parsed), for the slots after
@@ -549,6 +552,7 @@ class CodeCheck(_Lines):
 
     def _commit(self, off, close_next=None):
         self.acted = self.acted or off['check']
+        self.check_acts += bool(off['check'])
         if off.get('key') is not None:   # a step back: its stated value is stepped back on, the steered line is software's
             self.steered.add(off['key'])
             self.n_steers += 1
@@ -558,6 +562,17 @@ class CodeCheck(_Lines):
             self.close_next = bool(self.close_after and not off['check'] if close_next is None else close_next and self.close_after)
             self.expect = off.get('expect') if self.close_next else None
             self.software_line = True
+
+    def reopened(self):
+        """--code-return (PY4d) sent the final answer back to the thinking (tir4b.Rollout.return_false_code): (a)'s one-act latch
+        counts acts between two conclusions (the start of the thinking or a return), so it opens for one more check act. Without it,
+        a return after (a) had acted could only say `f(x) != stated`, and nothing would steer the box value where the model states
+        the output again (the reversion PY4d answers). The bound: returns are at most tir4b.ROUTE_RETURNS (its stated source), so
+        (a)'s acts are at most 1 + ROUTE_RETURNS an answer, one per conclusion. (b) has no latch: its never-twice-on-one stands."""
+        self.reader_counts['returns seen'] += 1
+        if self.check and self.acted:
+            self.acted = False
+            self.reader_counts['re-armed: one check act after a return'] += 1
 
     def applied(self, kind, info):
         """The driver applied one of this reader's acts (tir4b.Rollout.take_stream_action, after the cut): the act is committed here,

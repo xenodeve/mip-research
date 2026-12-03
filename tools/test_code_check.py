@@ -1010,6 +1010,107 @@ class SendBack(unittest.TestCase):
                 self.assertFalse([e for e in r.events if e['kind'] == CC.RETURN_KIND])
         self.assertFalse(tir4b.Arm().code_return)
 
+    def _act(self, st, text):
+        """The service's stream reads `text` (fed as the rollout's next tokens): the finding it makes, as the Arbiter hands it over."""
+        f, = push(st, text)
+        arb = Arbiter()
+        arb.decide([f], PlanState('none'), tail=tuple(st.tokens[f.at - 3:f.at + 1]))
+        return f, arb.take()
+
+    @staticmethod
+    def _once(act):
+        box = [act]
+        return lambda _r: box.pop() if box else None
+
+    def _feed(self, r, st, text, act=None):
+        """The model writes `text`: the rollout takes it (an act, if any, applied by take_stream_action) and the stream reads it."""
+        r.stream_hook = self._once(act) if act is not None else (lambda _r: None)
+        r.take(TOK.encode(text))
+
+    def test_a_return_rearms_the_check_s_one_act_latch(self):
+        """The combined arm `--code-check --code-return` (py4d): (a)'s one-act latch (S21) counts acts between two conclusions, the
+        start or a return. Without the re-arm (the test first: latched) a return after (a) had acted could only say `f(x) != stated`
+        and nothing would steer the box value when the model states the output again (the reversion PY4d is for). So a return opens
+        the latch for one more check act: at most 1 + ROUTE_RETURNS check acts and ROUTE_RETURNS returns an answer. One stream, as the
+        service keeps it: fed the rollout's own tokens, rebuilt on the rollout's text after each cut."""
+        r = self._rollout(code_check=True, channel=True)
+        det = CC.for_rollout(r, check=True)
+        st = stream(det)
+        first = "Rotate.\nSo f('abc', 1) == 'cab'.\n"
+        f, act = self._act(st, first)
+        self._feed(r, st, first, act)                      # (a)'s step back, applied where the driver applies it
+        self.assertTrue(det.acted)
+        st.open(list(r.out))                               # the service rebuilds on the cut text
+        steered = r.steer_queue[0][0] + ".\n"
+        push(st, steered)
+        self._feed(r, st, steered)                         # the steered value written: software's line, not read
+        again = "Hmm, f('abc', 1) == 'cab'.\n"
+        self.assertEqual(push(st, again), [])              # the model states its old value again: latched (one act an answer)
+        self._feed(r, st, again)
+        self.assertEqual(det.reader_counts['re-armed: one check act after a return'], 0)
+        r.stream_hook = lambda _r: None
+        self._answer_only(r, self.REPLY)                   # the model reverts in its reply: the answer goes back
+        self.assertEqual((r.code_returns, r.phase), (1, 'think'))
+        self.assertFalse(det.acted)
+        self.assertEqual(det.reader_counts['re-armed: one check act after a return'], 1)
+        st.open(list(r.out))                               # the service rebuilds on the text the return cut
+        line = "So f('abc', 1) == 'cab'.\n"
+        g, act = self._act(st, line)
+        self.assertEqual((g.kind, g.detail['steer'][3]), ('step back', BOX))
+        self._feed(r, st, line, act)
+        self.assertEqual(det.check_acts, 2)
+        applied = [e for e in r.events if e['kind'] == 'stream action' and e.get('by') == 'code_check']
+        self.assertEqual(len(applied), 2)
+        st.open(list(r.out))
+        push(st, steered)
+        self._feed(r, st, steered)
+        self.assertEqual(push(st, again), [])              # one act again, then latched
+        self._feed(r, st, again)
+        self._answer_only(r, self.REPLY)
+        self._answer_only(r, self.REPLY)                   # at the bound the answer stands: no re-arm past ROUTE_RETURNS returns
+        self.assertEqual((r.code_returns, r.finish), (tir4b.ROUTE_RETURNS, 'stop'))
+        self.assertEqual(det.reader_counts['re-armed: one check act after a return'], tir4b.ROUTE_RETURNS)   # one per return
+        self.assertLessEqual(det.check_acts, 1 + tir4b.ROUTE_RETURNS)
+
+    def test_a_return_after_a_close_rearms_the_close(self):
+        """(a) closed on the box value, the model's reply still states another value: the return re-arms the latch, and a box value
+        stated again in the reopened thinking closes through the trust gate where the driver applies it."""
+        r = self._rollout(code_check=True, channel=True)
+        det = CC.for_rollout(r, check=True)
+        st = stream(det)
+        first = "Rotate.\nSo f('abc', 1) == 'bca'.\n"
+        f, act = self._act(st, first)
+        self.assertEqual(f.kind, 'close')
+        self._feed(r, st, first, act)
+        self.assertEqual((r.phase, det.acted, det.check_acts), ('answer', True, 1))
+        r.stream_hook = lambda _r: None
+        r.take(TOK.encode(self.REPLY) + [sorted(IDS.ends)[0]])   # the reply after the close states 'cab': sent back
+        self.assertEqual((r.code_returns, r.phase, det.acted), (1, 'think', False))
+        st.open(list(r.out))
+        line = "So f('abc', 1) == 'bca'.\n"
+        g, act = self._act(st, line)
+        self.assertEqual(g.kind, 'close')
+        self._feed(r, st, line, act)
+        self.assertEqual((r.phase, det.check_acts), ('answer', 2))
+        closes = [e for e in r.events if e['kind'] == 'verified candidate close']
+        self.assertEqual([e['value'] for e in closes], [BOX, BOX])
+
+    def _answer_only(self, r, reply):
+        r.take([IDS.think_close])
+        r.take(TOK.encode(reply) + [sorted(IDS.ends)[0]])
+
+    def test_no_rearm_without_a_return_or_without_check(self):
+        r = self._rollout(code_check=True, channel=True)
+        det = CC.for_rollout(r, check=True)
+        det.applied('step back', dict(stated="'cab'"))
+        self._answer(r, self.REPLY.replace("'cab'", BOX))   # right: no return, the latch stays
+        self.assertTrue(det.acted)
+        r = self._rollout(code_steer=True, channel=True)   # (b) has no latch: nothing to re-arm, its never-twice stands
+        det = CC.for_rollout(r, steer=True)
+        det.applied('step back', dict(stated="'cab'"))
+        self._answer(r, self.REPLY)
+        self.assertEqual(det.reader_counts['re-armed: one check act after a return'], 0)
+        self.assertEqual(det.steered, {"'cab'"})
     def test_refused_by_the_gate_while_untrusted(self):
         with mock.patch.dict(trust_gate.FORMS, UNTRUSTED):
             r = self._rollout()
@@ -1031,6 +1132,10 @@ class SendBack(unittest.TestCase):
                                     dict(kind='steered value', what=CC.KIND, value=BOX, done=True)])
         tir4b.mark_applied(steered['events'])
         self.assertEqual(answer_class.classify_answer(steered), answer_class.GUIDED_BY_SOFTWARE)
+        before = dict(own, events=[dict(kind=CC.KIND, stated="'cab'", box=BOX),
+                                   dict(kind='steered value', what=CC.KIND, value=BOX, done=True), ret])
+        tir4b.mark_applied(before['events'])   # the box value steered before the return, the thinking not cut there: guided
+        self.assertEqual(answer_class.classify_answer(before), answer_class.GUIDED_BY_SOFTWARE)
 
     def test_voice(self):
         for v in (BOX, "[1, 'a']", "{'k': [2]}", '(1, 2)', 'True', '-3.5'):

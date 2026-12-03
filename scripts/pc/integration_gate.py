@@ -20,7 +20,7 @@ Steps, in order (the preflight's own steps are scripts/pc/preflight.py's functio
                   condition was read.
  module sets      scripts/colab/smoke_l4.module_flag_sets() (the modules' flags of 2026-12-02: --search-steer and --search-form,
                   --tool-open, --tool-trust, --call-skeleton, --syntax-soft, --syntax-count, --code-check, --code-steer,
-                  --code-answer, --block-parse), each alone on its base and all of a kind together (`modules-all-<kind>`), run by
+                  --code-answer, --block-parse, the PY4 (b) variants and PY4d's --code-return), each alone on its base and all of a kind together (`modules-all-<kind>`), run by
                   scripts/pc/gate_modules.py on a synthetic fixture of the kind they act on. A set fails as a flag set does, and on a
                   wrong value software put (checked against the fixture), a module record field missing, or a flag of its own not
                   exercised on a fixture built to trigger it. Without MIP_TOK, transformers, DK1's libraries or the box: skipped with

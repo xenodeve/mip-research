@@ -226,7 +226,7 @@ def run_report(arm, records, channel=None, stream=None, flags=None):
              'the first name the thinking proposes (se1_locate), its first token past SE1\'s frozen threshold (tokprob)'),
             ('code_check', '--code-check', 'code_check', ('code output',),
              'a stated output of the question\'s own call (PY4 (a)) against the box value: equal closes (form program output), '
-             'unequal steps back and steers the box value; one act an answer'),
+             'unequal steps back and steers the box value; one act an answer, one more after each --code-return'),
             ('code_steer', '--code-steer', 'code_check', ('code output',),
              'a stated output of the question\'s own call that differs from the box value (PY4 (b)): stepped back on, the box value '
              'steered'),

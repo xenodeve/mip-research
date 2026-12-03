@@ -104,6 +104,11 @@ PY4C = f'{PILOT_RECORD_ONLY} --code-answer'
 PY4B1 = f'{PY4B} --code-steer-close'
 PY4B2 = f'{PILOT_RECORD_ONLY} --code-raise'   # V2 alone (no step back): the set the integration gate's code-raise checks; never run with --code-steer untested
 PY4B3 = f'{PY4B} --code-repeat'
+# PY4d (ruling 13; 2026-11-26 "an answer software proves false may be sent back with the reason"): (a) with --code-return, a
+# final answer the box proves false sent back to the thinking (`f(<input>) != <stated>.`), at most ROUTE_RETURNS times; each
+# return re-arms (a)'s one-act latch for one more check act (code_check.CodeCheck.reopened), so the arm differs from PY4A by its
+# own flag. The gate's `code-check-return` set is the same flags.
+PY4D = f'{PY4A} --code-return'
 # p5 `best` (the developer's test plan of 2026-11-26: each point is tested alone to pick its best variant, then the best variants
 # together against control, because points can interact): the stack (STACK less --channel --stream-detect, which the record-only set
 # holds) + the best variant of each point; `best-route` adds --system-route and runs only if outside review round 5 finds no blocker.
@@ -379,7 +384,10 @@ MODULE_SETS = (
     ('code-steer-close', 'code', PILOT_RECORD_ONLY, '--code-steer --code-steer-close'),
     ('code-raise', 'code', PILOT_RECORD_ONLY, '--code-raise'),
     ('code-repeat', 'code', PILOT_RECORD_ONLY, '--code-steer --code-repeat'),
-    ('modules-all-code', 'code', PILOT_RECORD_ONLY, '--code-check --code-steer --code-answer --block-parse'),
+    # PY4d: the send-back alone, and with (a) as the arm py4d runs it (PY4D: the latch re-armed by a return)
+    ('code-return', 'code', PILOT_RECORD_ONLY, '--code-return'),
+    ('code-check-return', 'code', PILOT_RECORD_ONLY, '--code-check --code-return'),
+    ('modules-all-code', 'code', PILOT_RECORD_ONLY, '--code-check --code-steer --code-answer --block-parse --code-return'),
 )
 
 
