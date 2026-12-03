@@ -980,7 +980,7 @@
   },
   "sanity": "on the 13 forks (9 q) R1 kept, the fixed-article atom equals the live atom on 13 of 13 (a filter adds 0 to BM25)",
   "own_articles_per_fork": "1 to 127 articles (a span keys every title it matches); 6 forks have one article",
-  "diagnostic_where_the_wrong_atoms_sit": "compared by article id with the frozen oracle file (se3-oracle-facts.jsonl, ids only): of the 41 wrong, 10 forks (7 q) are in the oracle's own article (the extractor picks another sentence) and 31 (22 q) in another article the spans key; the 11 gold and 1 no_exact are all in the oracle's article",
+  "diagnostic_where_the_wrong_atoms_sit": "(computed inline, not by the script: article_of of the steered atom against article_of of the frozen oracle file's atom_id, ids only) compared by article id with the frozen oracle file (se3-oracle-facts.jsonl, ids only): of the 41 wrong, 10 forks (7 q) are in the oracle's own article (the extractor picks another sentence) and 31 (22 q) in another article the spans key; the 11 gold and 1 no_exact are all in the oracle's article",
   "on_rule_wrong_forks": "gold on 10 of the 53 rule-wrong forks (6 q)",
   "read": "with the article fixed the live extractor reaches a gold alias on 7 of 38 q (11 of 55 forks) and steers a wrong atom on 29 q (41 forks): fixing the article by the subject rule adds 2 q of gold and leaves the wrong atoms, which now come mostly from the subject rule keying several articles (22 q) and then from the sentence chosen inside the right one (7 q). Under \"a wrong atom steered stops the mechanism\" the live arm still waits for a sourced rule that reaches 0 wrong. A CPU reach count on a tier the oracle selected with the gold, not a live result",
   "ids": {

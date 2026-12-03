@@ -164,7 +164,7 @@ Shape cap and cover cap are not in these 48: shape cap ran on 3 rows (round 8), 
   `stuck` (4 by the livelock, 2 by the repeat check now read at the calls). Of 210 right answers with a call (114 q; 27 answers of 22 q
   repeat a call) none is touched in either arm; of 2 finished wrong (2 q, both repeat a call) one (B1-M-033#1) is: `stuck` at call 23
   with no flag, 2 thinking closes with the stack flags.
-- **Live, whole TL3 bed** (`results/tools-b1/tlgap-wholebed.json`; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, frozen ef162ce;
+- หมายเหตุ (not passed): live, whole TL3 bed (`results/tools-b1/tlgap-wholebed.json`; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, frozen ef162ce;
   120 q x 2 seeds, with MIP-Antiloop against fresh control): stuck 0 vs 8 (control: 5 tool livelocks, 3 thinking-loop stucks); right 236
   vs 231 rule, 236 vs 232 corrected; pairs 6 vs 1 rule (p 0.0625), 5 vs 1 corrected (p 0.109): not passed. 6 livelock acts (5 q), each
   ended by the answer close (3 right); 3 gains carry the act, 3 are draws that never livelocked; 1 loss carries it (B1-M-022#0, the
