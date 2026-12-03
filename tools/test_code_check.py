@@ -434,6 +434,36 @@ class OneAct(unittest.TestCase):
         self.assertEqual(det.reader_counts['applied: step back and steer'], 1)
 
 
+class SoftwaresLine(unittest.TestCase):
+    """docs/failures.md S22 (live, py2gen-151#1): (a) stepped back and steered the box value, then read that steered line as a stated
+    output and closed on it, a close on a value the model never stated. The line an applied steer is on holds software's tokens and
+    is not read; V1's close on it is its own explicit act (--code-steer-close), and its reply value is reported beside the close."""
+    def test_the_steered_line_is_not_read(self):
+        for kw in (dict(check=True), dict(steer=True)):
+            with self.subTest(kw), mock.patch.dict(trust_gate.FORMS, TRUSTED):
+                det = detector(**kw)
+                det.acted = False
+                st = stream(det)
+                f, = push(st, "So f('abc', 1) == 'cab'.\n")
+                apply_cut(st, det, f)
+                det.acted = False   # even with (a)'s latch open, the steered line gives no close
+                self.assertEqual(push(st, f.detail['steer'][0] + ".\n"), [])
+                self.assertEqual(det.reader_counts['not read: the line holds the value software steered'], 1)
+                # the next line is the model's own again
+                got = push(st, "So f('abc', 1) == 'bca'.\n")
+                self.assertEqual([g.kind for g in got], ['close'] if kw.get('check') else [])
+
+    def test_the_audit_reports_the_reply_value_beside_the_close(self):
+        box = {'cx-1': record()}
+        close = dict(kind='verified candidate close', value=BOX, route=CC.FORM, after_steer=True)
+        recs = [dict(id='cx-1', right=False, text="t\n</think>\n\n[ANSWER]\nassert f('abc', 1) == 'cab'\n[/ANSWER]", events=[close]),
+                dict(id='cx-1', right=True, text="t\n</think>\n\n[ANSWER]\nassert f('abc', 1) == 'bca'\n[/ANSWER]",
+                     events=[dict(close, after_steer=None)])]
+        a = CC.audit(recs, box)
+        self.assertEqual((a['wrong']['closes_reply_differs'], a['wrong']['closes_after_steer'], a['right']['closes_reply_equal']),
+                         (1, 1, 1))
+
+
 class Driver(unittest.TestCase):
     def _rollout(self, rec=None, **kw):
         arm = tir4b.Arm(channel=True, **kw)

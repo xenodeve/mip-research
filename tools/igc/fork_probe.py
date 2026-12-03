@@ -613,6 +613,8 @@ def run_code_forks(rows, args, tok, ids, post):
                   forced=sum(e.get('steer') == 'inserted and forced' for e in ev(tir4b.CODE_KIND)),
                   refused=len(ev('code output refused'))),
         answer_class=dict(Counter(r.get('answer_class') for r in records)),
+        # every touch checked again against the box, and each close's reply value beside its closed value (S22; V1's report)
+        touches=__import__('tools.igc.code_check', fromlist=['audit']).audit(records, {row['id']: row['box'] for row in rows}),
         channel=stats)
     (out / 'report.json').write_text(json.dumps(report, default=str), encoding='utf-8')
     return records, report

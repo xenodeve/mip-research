@@ -94,7 +94,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.igc.stream_detect import Finding  # noqa: E402
 from tools.igc.stream_readers import MAX_ACTS, _Lines  # noqa: E402
-from tools.igc.suite_score import UNREAD, _value, cruxeval_equal, parses_python, same_value  # noqa: E402
+from tools.igc.suite_score import UNREAD, _value, code_value, cruxeval_equal, parses_python, same_value  # noqa: E402
 
 KIND = 'code output'      # the plan's kind and the driver's event: the box value steered (PY4 (a) unequal, (b))
 RAISE_KIND = 'code raise'         # V2: the box value raised at the output slot (a planner plan, mode raise)
@@ -472,6 +472,7 @@ class CodeCheck(_Lines):
         self.wrong = []             # V3: the values proved false and stepped back on (parsed), for the slots after
         self.close_next = False     # V1: the first finished line after an applied steer is read for the close
         self.expect = None          # V1: that line as the steer writes it (the model's line, the box value in place)
+        self.software_line = False  # the line an applied steer is on holds software's tokens: `stated` does not read it (S22)
         self.offered = []           # acts offered to the driver and not yet applied (applied() commits one; a rebuild voids the rest)
         self.fence = False
         self.prog = program_of(self.question)
@@ -496,6 +497,7 @@ class CodeCheck(_Lines):
                 self.wrong.append(got)
             self.close_next = bool(self.close_after and not off['check'] if close_next is None else close_next and self.close_after)
             self.expect = off.get('expect') if self.close_next else None
+            self.software_line = True
 
     def applied(self, kind, info):
         """The driver applied one of this reader's acts (tir4b.Rollout.take_stream_action, after the cut): the act is committed here,
@@ -565,9 +567,15 @@ class CodeCheck(_Lines):
         # the offered line before the driver takes the action at its end (docs/failures.md S21)
         close_next, self.close_next = self.close_next, False   # V1: only the first finished line after the applied steer
         expect, self.expect = self.expect, None
+        own, self.software_line = not self.software_line, False
         if close_next and expect is not None and text.strip() != expect.strip():
             c['V1 no close: the line after the cut is not the steered line'] += 1
             close_next = False
+        if not own and not close_next:
+            # the line the applied steer is on holds software's tokens: no stated value is read from it (docs/failures.md S22: (a)
+            # closed on its own steered value, py2gen-151#1); V1's close on that line is its own explicit act (--code-steer-close)
+            c['not read: the line holds the value software steered'] += 1
+            return None
         if fenced:
             if close_next:
                 c['V1 no close: the line after the steer is in a fence'] += 1
@@ -734,7 +742,8 @@ def for_rollout(rollout, check=False, steer=False, spell=None, close_after=False
 def audit(records, box):
     """Every touch of --code-check / --code-steer, checked again against the box (a fresh read of the record): per answer that
     ended right and wrong, the steered values right / wrong and the closes on a value equal / not equal to the box's."""
-    out = {k: dict(steered_right=0, steered_wrong=0, closes_equal=0, closes_not_equal=0, answers=0) for k in ('right', 'wrong')}
+    out = {k: dict(steered_right=0, steered_wrong=0, closes_equal=0, closes_not_equal=0, answers=0, closes_after_steer=0,
+                   closes_reply_equal=0, closes_reply_differs=0) for k in ('right', 'wrong')}
     for rec in records:
         side = out['right' if rec.get('right') else 'wrong']
         side['answers'] += 1
@@ -749,4 +758,10 @@ def audit(records, box):
                 got = _value(str(e.get('value')))
                 ok = v is not UNREAD and got is not UNREAD and cruxeval_equal(v, got)
                 side['closes_equal' if ok else 'closes_not_equal'] += 1
+                # the reply's value beside the closed value (S22: py2gen-151#1 wrote its pre-steer value after the close)
+                reply = code_value(str(rec.get('text') or ''))
+                side['closes_reply_equal' if reply is not UNREAD and got is not UNREAD and cruxeval_equal(got, reply)
+                     else 'closes_reply_differs'] += 1
+                if e.get('after_steer'):
+                    side['closes_after_steer'] += 1
     return out
