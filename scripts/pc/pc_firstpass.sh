@@ -55,7 +55,7 @@ python tools/igc/tir4b.py run --model $W/q4b-hf --server http://127.0.0.1:$PORT 
 echo "tir4b exit $?" >> $OUT/$ARM.log
 kill $SP
 wait
-python -m tools.igc.answer_check $OUT/$ARM --rows $ROWS --env ${READER_ENV:-D:/Github/Strata/.worktrees/native-qwenputer-p0/.env} > $OUT/reader.log 2>&1
+python -m tools.igc.answer_check $OUT/$ARM --rows $ROWS --env ${READER_ENV:-D:/Github/mip-research/.env} > $OUT/reader.log 2>&1
 echo "reader exit $?" >> $OUT/reader.log
 tail -3 $OUT/$ARM.log; tail -4 $OUT/reader.log
 echo FIRSTPASS DONE

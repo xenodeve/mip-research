@@ -46,7 +46,7 @@ wait
 ROWS=$OUT/rows.jsonl
 python -c "import json,sys; seen=set(); [print(json.dumps(dict(id=x['id'], suite=x['suite'], question=x['question'], answer=x['answer']))) for x in map(json.loads, open(sys.argv[1], encoding='utf-8')) if not (x['id'] in seen or seen.add(x['id']))]" $BANK > $ROWS
 for RUN in check-none check-act steer-none steer-act; do
-  python -m tools.igc.answer_check $OUT/$RUN --rows $ROWS --env ${READER_ENV:-D:/Github/Strata/.worktrees/native-qwenputer-p0/.env} > $OUT/reader-$RUN.log 2>&1
+  python -m tools.igc.answer_check $OUT/$RUN --rows $ROWS --env ${READER_ENV:-D:/Github/mip-research/.env} > $OUT/reader-$RUN.log 2>&1
 done
 for RUN in check-none check-act steer-none steer-act; do echo "$RUN $(cat $OUT/$RUN/report.json)"; done
 echo PY4 FORK DONE
