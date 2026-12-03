@@ -33,7 +33,8 @@
    "both": 18,
    "q_act_only": 7,
    "sign_test_one_sided_p": 0.000977
-  }
+  },
+  "none_note": "none 18 of 28: none continues the stored prefix at the cut with nothing done; 18 of its 28 continuations end right although every stored answer of these 14 forks ended stuck: the continuation's own draw (no act; the forward pass does not repeat across runs, pairing-check.json), so the act's 10 (7 q) is read against none, never against the stored answers"
  },
  "right_group": {
   "act": {
@@ -46,7 +47,13 @@
    "continuation_tokens": 15832
   },
   "none": "not run: no act answer turned wrong (the rule set before the run: none only on a fork whose act answer is wrong)",
-  "right_to_wrong": 0
+  "right_to_wrong": 0,
+  "token_reference": {
+   "stored_tokens_after_cut": 471893,
+   "continuation_tokens": 15832,
+   "rule": "sum over the 195 forks of the stored answer's token count (bed4/fp-py3-0{1..4}/control/ids.jsonl out_ids) minus the fork's prefix (prefix_ids); every fork found once; recomputed 2026-12-03",
+   "read": "the act's 390 continuations (2 seeds a fork) spent 15,832 tokens; the stored answers went on for 471,893 tokens after the cut (one each)"
+  }
  },
  "closes_on_a_value_not_the_box": 0,
  "reader": "the right group's first reader pass left 5 answers with no verdict (HTTP 429); read again: 390 agreed right",

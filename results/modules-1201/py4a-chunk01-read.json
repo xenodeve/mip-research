@@ -403,5 +403,26 @@
   "reader_misreads_of_line": 0,
   "acts_on_a_value_the_model_did_not_state": 1,
   "note": "brief said 46 closes: 45 on right answers + 1 on the wrong answer py2gen-151#1"
+ },
+ "live_totals": {
+  "label": "PRE-FIX: 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER, frozen run-5c8ba36, before S21 (the one-act latch) and S22 (a close on software's own steered line) were fixed (98f5a76, 83ee3b7; docs/failures.md); never pooled with a run on the fixed tree",
+  "arm": {
+   "answers": 80,
+   "questions": 40,
+   "rule": 59,
+   "reader": 59,
+   "corrected": 59,
+   "stuck": 18,
+   "tokens": 587189
+  },
+  "control_py3_chunk01": {
+   "rule": 53,
+   "reader": 50,
+   "corrected": 50,
+   "stuck": 23,
+   "tokens": 687386,
+   "commit": "2afd840"
+  },
+  "note": "totals, other commits, not token-paired; recomputed 2026-12-03 from records.json and verdicts.json (reader = verdict same, corrected = both); PY3 chunk 01 is 53 by the rule and 50 by the reader (py3-01.json), not 53 rule = reader"
  }
 }
