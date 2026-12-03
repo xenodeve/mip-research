@@ -1,0 +1,409 @@
+{
+ "plan": "modules master plan PY5, reach before building (a count, no mechanism)",
+ "build": "records of 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER, (a) live chunks 02-04 (fp-py4a2-02..04, tree ef162ce)",
+ "date": "2026-12-04",
+ "reader": {
+  "ops": [
+   "=",
+   "becomes",
+   "is now",
+   "is"
+  ],
+  "before_name": "line start, space, (, comma, backtick, $",
+  "after_literal": [
+   "",
+   ",",
+   ";",
+   ". ",
+   "(",
+   "->",
+   "→",
+   "—",
+   "and",
+   "so",
+   "which",
+   "then",
+   "since",
+   "because",
+   "for",
+   "at",
+   "after",
+   "in"
+  ],
+  "false": "the stated value == no value the variable takes in the trace",
+  "skip": [
+   "``` fences",
+   "lines verbatim in the program code",
+   "names not traced locals",
+   "the function name, .0"
+  ]
+ },
+ "traces": {
+  "status": {
+   "ok": 120
+  },
+  "cut": 0,
+  "programs": 120
+ },
+ "groups": {
+  "bank (stop, wrong, returned)": {
+   "answers": 19,
+   "questions": 17,
+   "traced_ok": 19,
+   "answers_with_a_claim_read": 19,
+   "questions_with_a_claim_read": 17,
+   "answers_with_a_false_line": 18,
+   "questions_with_a_false_line": 16,
+   "claims": 3942,
+   "claims_false": 1463,
+   "claims_traced_value": 2479,
+   "claims_unknown": 0,
+   "ids_with_a_false_line": [
+    "cruxeval-sample_128#0",
+    "cruxeval-sample_568#1",
+    "py2gen-111#1",
+    "py2gen-115#1",
+    "py2gen-133#0",
+    "py2gen-161#1",
+    "py2gen-169#0",
+    "py2gen-260#0",
+    "py2gen-278#1",
+    "py2gen-341#0",
+    "py2gen-35#0",
+    "py2gen-411#1",
+    "py2gen-412#0",
+    "py2gen-412#1",
+    "py2gen-58#0",
+    "py2gen-58#1",
+    "py2gen-7#1",
+    "py2gen-71#0"
+   ],
+   "by_family": {
+    "cruxeval": {
+     "answers": 3,
+     "questions": 3,
+     "with_false": 2,
+     "questions_with_false": 2
+    },
+    "py2gen": {
+     "answers": 16,
+     "questions": 14,
+     "with_false": 16,
+     "questions_with_false": 14
+    }
+   },
+   "false_claims_diag": {
+    "false: a value another variable takes": 105,
+    "false: a type the variable never has": 153,
+    "false": 1463
+   }
+  },
+  "right (the reader on right answers)": {
+   "answers": 178,
+   "questions": 97,
+   "traced_ok": 178,
+   "answers_with_a_claim_read": 174,
+   "questions_with_a_claim_read": 96,
+   "answers_with_a_false_line": 85,
+   "questions_with_a_false_line": 62,
+   "claims": 9261,
+   "claims_false": 547,
+   "claims_traced_value": 8714,
+   "claims_unknown": 0,
+   "ids_with_a_false_line": [
+    "cruxeval-sample_110#0",
+    "cruxeval-sample_119#1",
+    "cruxeval-sample_128#1",
+    "cruxeval-sample_137#1",
+    "cruxeval-sample_148#0",
+    "cruxeval-sample_151#0",
+    "cruxeval-sample_151#1",
+    "cruxeval-sample_169#0",
+    "cruxeval-sample_169#1",
+    "cruxeval-sample_205#0",
+    "cruxeval-sample_205#1",
+    "cruxeval-sample_261#1",
+    "cruxeval-sample_653#1",
+    "cruxeval-sample_718#0",
+    "cruxeval-sample_718#1",
+    "cruxeval-sample_771#0",
+    "py2gen-0#1",
+    "py2gen-10#0",
+    "py2gen-10#1",
+    "py2gen-111#0",
+    "py2gen-113#0",
+    "py2gen-113#1",
+    "py2gen-133#1",
+    "py2gen-164#1",
+    "py2gen-166#1",
+    "py2gen-168#0",
+    "py2gen-168#1",
+    "py2gen-194#0",
+    "py2gen-21#0",
+    "py2gen-21#1",
+    "py2gen-219#1",
+    "py2gen-233#1",
+    "py2gen-242#1",
+    "py2gen-243#1",
+    "py2gen-247#0",
+    "py2gen-247#1",
+    "py2gen-273#0",
+    "py2gen-274#0",
+    "py2gen-285#0",
+    "py2gen-291#0",
+    "py2gen-291#1",
+    "py2gen-297#0",
+    "py2gen-297#1",
+    "py2gen-299#1",
+    "py2gen-3#1",
+    "py2gen-301#0",
+    "py2gen-301#1",
+    "py2gen-307#0",
+    "py2gen-310#1",
+    "py2gen-312#0",
+    "py2gen-328#0",
+    "py2gen-33#0",
+    "py2gen-33#1",
+    "py2gen-345#0",
+    "py2gen-348#0",
+    "py2gen-349#1",
+    "py2gen-357#1",
+    "py2gen-37#0",
+    "py2gen-371#1",
+    "py2gen-373#0",
+    "py2gen-373#1",
+    "py2gen-377#1",
+    "py2gen-38#0",
+    "py2gen-392#1",
+    "py2gen-394#0",
+    "py2gen-394#1",
+    "py2gen-434#0",
+    "py2gen-434#1",
+    "py2gen-437#0",
+    "py2gen-445#0",
+    "py2gen-447#1",
+    "py2gen-451#0",
+    "py2gen-451#1",
+    "py2gen-473#0",
+    "py2gen-473#1",
+    "py2gen-478#0",
+    "py2gen-478#1",
+    "py2gen-65#0",
+    "py2gen-65#1",
+    "py2gen-75#0",
+    "py2gen-75#1",
+    "py2gen-76#0",
+    "py2gen-76#1",
+    "py2gen-96#0",
+    "py2gen-96#1"
+   ],
+   "by_family": {
+    "cruxeval": {
+     "answers": 47,
+     "questions": 25,
+     "with_false": 16,
+     "questions_with_false": 12
+    },
+    "py2gen": {
+     "answers": 131,
+     "questions": 72,
+     "with_false": 69,
+     "questions_with_false": 50
+    }
+   },
+   "false_claims_diag": {
+    "false": 547,
+    "false: a type the variable never has": 183,
+    "false: a value another variable takes": 96
+   }
+  },
+  "stuck": {
+   "answers": 43,
+   "questions": 33,
+   "traced_ok": 43,
+   "answers_with_a_claim_read": 40,
+   "questions_with_a_claim_read": 31,
+   "answers_with_a_false_line": 36,
+   "questions_with_a_false_line": 28,
+   "claims": 5835,
+   "claims_false": 1424,
+   "claims_traced_value": 4411,
+   "claims_unknown": 0,
+   "ids_with_a_false_line": [
+    "cruxeval-sample_148#1",
+    "cruxeval-sample_427#1",
+    "cruxeval-sample_568#0",
+    "cruxeval-sample_653#0",
+    "py2gen-105#0",
+    "py2gen-105#1",
+    "py2gen-115#0",
+    "py2gen-122#0",
+    "py2gen-122#1",
+    "py2gen-134#0",
+    "py2gen-134#1",
+    "py2gen-161#0",
+    "py2gen-169#1",
+    "py2gen-194#1",
+    "py2gen-242#0",
+    "py2gen-25#0",
+    "py2gen-25#1",
+    "py2gen-260#1",
+    "py2gen-285#1",
+    "py2gen-295#0",
+    "py2gen-295#1",
+    "py2gen-341#1",
+    "py2gen-348#1",
+    "py2gen-349#0",
+    "py2gen-35#1",
+    "py2gen-376#0",
+    "py2gen-376#1",
+    "py2gen-377#0",
+    "py2gen-392#0",
+    "py2gen-421#0",
+    "py2gen-421#1",
+    "py2gen-437#1",
+    "py2gen-447#0",
+    "py2gen-458#0",
+    "py2gen-458#1",
+    "py2gen-71#1"
+   ],
+   "by_family": {
+    "cruxeval": {
+     "answers": 8,
+     "questions": 6,
+     "with_false": 4,
+     "questions_with_false": 4
+    },
+    "py2gen": {
+     "answers": 35,
+     "questions": 27,
+     "with_false": 32,
+     "questions_with_false": 24
+    }
+   },
+   "false_claims_diag": {
+    "false": 1424,
+    "false: a type the variable never has": 221,
+    "false: a value another variable takes": 192
+   },
+   "loop": {
+    "no false line": {
+     "answers": 4,
+     "questions": 3
+    },
+    "first false line before the loop": {
+     "answers": 22,
+     "questions": 18
+    },
+    "no exact cycle at the end": {
+     "answers": 17,
+     "questions": 16
+    }
+   }
+  }
+ },
+ "union_bank_and_stuck": {
+  "answers": 62,
+  "questions": 39,
+  "traced_ok": 62,
+  "answers_with_a_claim_read": 59,
+  "questions_with_a_claim_read": 38,
+  "answers_with_a_false_line": 54,
+  "questions_with_a_false_line": 36,
+  "claims": 9777,
+  "claims_false": 2887,
+  "claims_traced_value": 6890,
+  "claims_unknown": 0,
+  "ids_with_a_false_line": [
+   "cruxeval-sample_128#0",
+   "cruxeval-sample_148#1",
+   "cruxeval-sample_427#1",
+   "cruxeval-sample_568#0",
+   "cruxeval-sample_568#1",
+   "cruxeval-sample_653#0",
+   "py2gen-105#0",
+   "py2gen-105#1",
+   "py2gen-111#1",
+   "py2gen-115#0",
+   "py2gen-115#1",
+   "py2gen-122#0",
+   "py2gen-122#1",
+   "py2gen-133#0",
+   "py2gen-134#0",
+   "py2gen-134#1",
+   "py2gen-161#0",
+   "py2gen-161#1",
+   "py2gen-169#0",
+   "py2gen-169#1",
+   "py2gen-194#1",
+   "py2gen-242#0",
+   "py2gen-25#0",
+   "py2gen-25#1",
+   "py2gen-260#0",
+   "py2gen-260#1",
+   "py2gen-278#1",
+   "py2gen-285#1",
+   "py2gen-295#0",
+   "py2gen-295#1",
+   "py2gen-341#0",
+   "py2gen-341#1",
+   "py2gen-348#1",
+   "py2gen-349#0",
+   "py2gen-35#0",
+   "py2gen-35#1",
+   "py2gen-376#0",
+   "py2gen-376#1",
+   "py2gen-377#0",
+   "py2gen-392#0",
+   "py2gen-411#1",
+   "py2gen-412#0",
+   "py2gen-412#1",
+   "py2gen-421#0",
+   "py2gen-421#1",
+   "py2gen-437#1",
+   "py2gen-447#0",
+   "py2gen-458#0",
+   "py2gen-458#1",
+   "py2gen-58#0",
+   "py2gen-58#1",
+   "py2gen-7#1",
+   "py2gen-71#0",
+   "py2gen-71#1"
+  ],
+  "by_family": {
+   "cruxeval": {
+    "answers": 11,
+    "questions": 7,
+    "with_false": 6,
+    "questions_with_false": 5
+   },
+   "py2gen": {
+    "answers": 51,
+    "questions": 32,
+    "with_false": 48,
+    "questions_with_false": 31
+   }
+  },
+  "false_claims_diag": {
+   "false": 2887,
+   "false: a value another variable takes": 297,
+   "false: a type the variable never has": 374
+  },
+  "loop": {
+   "no false line": {
+    "answers": 4,
+    "questions": 3
+   },
+   "first false line before the loop": {
+    "answers": 22,
+    "questions": 18
+   },
+   "no exact cycle at the end": {
+    "answers": 17,
+    "questions": 16
+   }
+  }
+ },
+ "reading": "reach is an upper bound on what PY5 could change, never a gain; the reader is not read by hand yet (its precision on a stratified read sample is PY5 gate 1), and it fires on 85 of 178 right answers (the group \"right\"), so reader errors and slips the model corrected are not yet told apart; these answers are now development rows for PY5",
+ "script": "scripts/pc/py5_reach.py (programs run only in the AppContainer box; values compared in code, never printed)"
+}
