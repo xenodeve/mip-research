@@ -135,7 +135,7 @@ _PROGRAM_OUTPUT_KINDS = frozenset({'output', 'tool response'})
 LOOP_HINT = 'I keep going around the same idea. Let me test it with python instead.\n```python\n'
 LOOP_HINTS = 3
 CODE_KIND = 'code output'   # PY4's plan and event kind (tools/igc/code_check.KIND)
-ROUTE_RETURNS = 2   # --system-route (c): answers sent back to the thinking, at most; the bound --answer-rewind has in the stack
+ROUTE_RETURNS = 2   # --system-route (c), --code-return: answers sent back to the thinking, at most; the bound --answer-rewind has in the stack
                     # (smoke_l4.STACK `--answer-rewind 2`), a bound on cost fixed before any data was read
 LOOP_FENCE = '```python\n'   # --loop-block: the fence steered at a loop, nothing else (token channel phase 4)
 # --candidate-close: a loop in the thinking with no final answer yet is cut back to one round and nudged, at most LOOP_NUDGES times (#304)
@@ -314,7 +314,7 @@ class Arm:
                  two_evaluators=None, verified_candidate_close=False, wrong_path=None, sandbox_open=None, sandbox_available=None,
                  system_route=False, question_work=False, question_close=False, steer_close=False, search_bound=False,
                  search_steer=None, code_check=False, code_steer=False, code_answer=False, block_parse=False,
-                 code_steer_close=False, code_raise=False, code_repeat=False,
+                 code_steer_close=False, code_raise=False, code_repeat=False, code_return=False,
                  tool_open=None, tool_trust=False, tool_repeat_ban=False):
         # the question's program as software's fixed computation (modules plan PY4, 2026-12-02; tools/igc/code_check.py): (a)
         # --code-check, a stated output checked against the box value (equal: the close; unequal: the box value steered), (b)
@@ -325,6 +325,9 @@ class Arm:
         # its end and is closed through the gate; V2 --code-raise, the box value raised at the call's output slot; V3 --code-repeat,
         # a value proved false stepped back on again (MAX_ACTS bounds it) and lowered at the later slots
         self.code_steer_close, self.code_raise, self.code_repeat = code_steer_close, code_raise, code_repeat
+        # PY4d --code-return (ruling 13; the 2026-11-26 ruling on an answer software proves false): a final answer whose value the box
+        # proves false is sent back to the thinking with the false side as its fact, at most ROUTE_RETURNS times
+        self.code_return = code_return
         self.code_box = {}
         # MIP-Tools TL4 / TL5 (2026-12-02; tools/igc/tool_steer.py): --tool-open None, 'bias' or 'force' (the call's opening token at the
         # line start where the thinking is about to state a value a listed tool returns); --tool-trust (a tool's exact result steered
@@ -1324,6 +1327,7 @@ class Rollout:
             self.tracker = None
         self.algo_tracker = None   # --algorithm-track: the stream reader's algorithm_track.Tracker (stream_readers.TrackerReader)
         self.returns = 0   # --system-route (c): answers sent back to the thinking
+        self.code_returns = 0   # --code-return (PY4d): answers the box proved false sent back to the thinking
         if arm.system_route:
             self.route_at_start()
         if getattr(arm, 'code_answer', False) and not self.finish:
@@ -1647,6 +1651,8 @@ class Rollout:
         if last in self.ids.ends:
             if self.phase == 'answer':
                 if self.arm.system_route and self.return_false_answer():
+                    return False
+                if getattr(self.arm, 'code_return', False) and self.return_false_code():
                     return False
                 self.exact_box()
                 self.done('stop')
@@ -2314,20 +2320,62 @@ class Rollout:
         # and gives the licence the put below needs (the chokepoint, round 4; tools/test_act_points.py checks it from the source)
         if not self.gate('return', 'system route (c)', fin):
             return False
-        start = self.answer_start()
-        if start <= 0:
+        floor = self.reopen_thinking()
+        if floor is None:
             return False
-        cut = start - 1   # the `</think>` itself goes too: the thinking is open again
-        floor = self.spans[-1][1] if self.spans and self.spans[-1][1] <= cut else 0
-        del self.out[max(cut, 0):]
-        self.spans = [[a, min(b, len(self.out)), k] for a, b, k in self.spans if a < len(self.out)]
         self.returns += 1
         self.inject(('' if self.text().endswith('\n') else '\n') + fact + '\n', 'answer returned')
         self.events[-1].update(fact=fact[:300], answer=fin[:200], returns=self.returns, floor=floor)
         self.count('system route (c)', 'answer returned')
+        self.thinking_reopened()
+        return True
+
+    def reopen_thinking(self):
+        """The cut of a send-back (--system-route (c), --code-return): the answer and its `</think>` taken out, so the thinking is
+        open again; the floor (the end of software's last put before the cut, else 0), or None when there is no `</think>`."""
+        start = self.answer_start()
+        if start <= 0:
+            return None
+        cut = start - 1   # the `</think>` itself goes too: the thinking is open again
+        floor = self.spans[-1][1] if self.spans and self.spans[-1][1] <= cut else 0
+        del self.out[max(cut, 0):]
+        self.spans = [[a, min(b, len(self.out)), k] for a, b, k in self.spans if a < len(self.out)]
+        return floor
+
+    def thinking_reopened(self):
         self.phase = 'think'
         self.answer_closed_at = None
         self.loop_floor = len(self.out)
+
+    def return_false_code(self):
+        """--code-return (modules plan PY4d; ruling 13 and the 2026-11-26 ruling "an answer the model wrote that software proves false
+        may be sent back to the thinking with the reason"): the final answer of a code_output row, read by the set's own scorer, against
+        the box value by the set's `==` (code_check.returned_fact); unequal, an exact check, and the trust gate's `return` on the form
+        program output: the answer and its `</think>` are cut and the false side put in the thinking (`f(<input>) != <stated>.`, never
+        the box value), the model concludes again. Equal, unread (unknown), no usable box value: the answer stands. At most
+        ROUTE_RETURNS times; then the answer stands. True when it sent the answer back."""
+        from tools.igc import code_check
+        rec = (getattr(self.arm, 'code_box', None) or {}).get((self.row or {}).get('id'))
+        if rec is None:
+            return False
+        got = code_check.returned_fact(self.text(), rec)
+        if got.fact is None:
+            self.count('code return', f'stands: {got.why}')
+            return False
+        if self.code_returns >= ROUTE_RETURNS:
+            self.count('code return', 'held: the bound')
+            return False
+        if not self.gate('return', 'code return', got.stated, program=rec):
+            return False
+        floor = self.reopen_thinking()
+        if floor is None:
+            return False
+        self.code_returns += 1
+        self.inject(('' if self.text().endswith('\n') else '\n') + got.fact + '\n', 'code answer returned')
+        self.events[-1].update(fact=got.fact[:300], stated=got.stated[:200], path=got.path, returns=self.code_returns, floor=floor,
+                               program=rec.get('program'))
+        self.count('code return', 'answer returned')
+        self.thinking_reopened()
         return True
 
     def queued_line_written(self, line, new):
@@ -3531,6 +3579,8 @@ def stream_flags(args):
             raise SystemExit(f'--{flag.replace("_", "-")} steps back in the thinking: not with --no-think')
     if getattr(args, 'code_answer', False) and getattr(args, 'no_think', False):
         raise SystemExit('--code-answer closes the thinking it opens: not with --no-think')
+    if getattr(args, 'code_return', False) and getattr(args, 'no_think', False):
+        raise SystemExit('--code-return sends a false answer back to the thinking: not with --no-think')
     for flag in ('tool_open', 'tool_trust'):
         if getattr(args, flag, None) and getattr(args, 'no_think', False):
             raise SystemExit(f'--{flag.replace("_", "-")} acts in the thinking: not with --no-think')
@@ -4005,8 +4055,8 @@ def run(args):
               code_check=getattr(args, 'code_check', False), code_steer=getattr(args, 'code_steer', False),
               code_answer=getattr(args, 'code_answer', False), block_parse=getattr(args, 'block_parse', False),
               code_steer_close=getattr(args, 'code_steer_close', False), code_raise=getattr(args, 'code_raise', False),
-              code_repeat=getattr(args, 'code_repeat', False))
-    if arm.code_check or arm.code_steer or arm.code_answer or arm.code_raise:
+              code_repeat=getattr(args, 'code_repeat', False), code_return=getattr(args, 'code_return', False))
+    if arm.code_check or arm.code_steer or arm.code_answer or arm.code_raise or arm.code_return:
         # PY4: the question's program runs in the box once per row, before any answer (tools/igc/code_check.BoxOracle; ruling 7)
         from tools.igc import code_check
         oracle = code_check.BoxOracle()
@@ -4474,6 +4524,10 @@ def parser():
     r.add_argument('--code-repeat', action='store_true', help='with --code-steer (PY4 (b) V3, ruling 13): a value proved false and '
                    'restated is stepped back on again (at most MAX_ACTS step backs an answer), and at each later output slot the box '
                    'value is steered softly with the first tokens of a value proved false lowered (kind `code suppress`)')
+    r.add_argument('--code-return', action='store_true', help='PY4d (ruling 13): a final answer of a code_output row whose value the '
+                   'box proves false (the set\'s own scorer, `==`) is sent back to the thinking with the false side as its fact '
+                   '(`f(<input>) != <stated>.`, never the box value; the trust gate\'s return on the form program output), at most '
+                   'ROUTE_RETURNS times; no stream needed')
     r.add_argument('--code-answer', action='store_true', help='PY4 (c): a code_output question with a usable box value is answered by '
                    'software at once in the set\'s form (class written by software, software_computation; the trust gate\'s '
                    'answer_now on the form program output)')
