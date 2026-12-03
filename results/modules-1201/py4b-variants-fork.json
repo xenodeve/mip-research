@@ -94,7 +94,8 @@
      "node_2": 91,
      "node_3_or_more": 78
     },
-    "box_first_token_rank": {
+    "why": "third_party/llama.cpp/mip-channel.patch (the shim): a raise plan keeps only the model's candidates that spell the value, candidates() = top_k by logit then top_p on their softmax (cand [20, 0.95] from the request's sampler); with none it reports `declined` and leaves the model alone (sh.active = false), and the service drops the plan at the next token off the DAG (mip_channel._advance -> _drop). Checked per plan: the last step of each of the 358 dropped plans is `declined`; of the 67 first-step declines whose first token is ranked 2-8, the mass ranked above it reaches 0.95 in 67 (outside top_p); of the 12 raised at rank > 1 it is below 0.95 in 12. Not a timeout: tir4b's report labels a node-0 drop of a non-soft plan `no plan in time`, but every plan here carries the shim's per-step `kinds`, so the shim held it. Planner refusals (_code_slot: not the box record's, cannot spell) 0",
+    "plan_first_token_rank": {
      "rank_1": 195,
      "rank_2_8": 79,
      "not_in_top_8": 85
@@ -104,9 +105,9 @@
      "rank_2_5": 10,
      "not_in_top_8": 8
     },
-    "why": "mode raise moves a token only when it is among the request's candidates (top_k 20, top_p 0.95, mip_channel.py header); a step whose box token is not a candidate is reported `declined` by the shim and the plan is dropped there (mip_channel._advance -> _drop). Every one of the 358 drops is preceded by a declined step (358 declined steps in all). Planner refusals (_code_slot: not the box record's, cannot spell) 0"
+    "rank_note": "dist_rank is the rank of the plan's first token, the slot's separator with the start of the box value (sep + box); it can be a token many values share, so the node where a plan dropped says more than the rank"
    },
-   "cause": "not a decline of the plan: the planner held every slot (311 + the 48 fork acts). At the slot the box value's first token was already the model's first choice in 195 of 359 plans (30 of 48 fork acts), so the raise added nothing there; 152 plans had their first token outside the candidates (85 not in the top 8) and dropped at once; the rest raised 1-82 tokens and dropped where the box value's next token left the candidates. 1 plan of 359 finished. The raise cannot reach a value the model does not already sample, which is what the slot forks hold (a wrong stated value)"
+   "cause": "the planner held every slot (311 + the 48 fork acts) and the shim applied each plan; a raise moves only tokens inside the model's top_k/top_p candidates. 152 of 359 plans had their first token outside them (85 not in the top 8) and dropped at once; the rest raised 1-82 tokens and dropped where the box value's next token left the candidates (drop node 1: 37, 2: 91, 3 or more: 78). 1 plan of 359 finished. On slots where the stored line states a wrong value the model does not keep the box value among its candidates to the end, so a raise cannot carry it"
   }
  },
  "values_not_box": 0,
