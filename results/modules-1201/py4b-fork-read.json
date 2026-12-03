@@ -2,27 +2,132 @@
  "plan": "docs/plans/2026-12-02-modules-master-plan.md PY4 (b): what the model does after the steered box value (read of results/modules-1201/py4b-fork.json)",
  "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER (the fork run of py4b-fork.json); this read: CPU only, no model",
  "date": "2026-12-03",
- "script": "scripts/pc/py4_fork_read.py (code_check.CodeCheck on tir4b Stream, check=False steer=False: never acts; code_check.stated wrapped to note its reads; no reader of its own)",
+ "script": "scripts/pc/py4_fork_read.py (code_check.CodeCheck on tir4b Stream, check=False steer=False: never acts; code_check.stated wrapped to note what it returned; no reader of its own)",
  "data": "C:/Users/xenod/mip-work/modules-cpu/py4/fork-b1/steer-{act,none} (records, ids), bank fork-bank-steer.jsonl, stored answers bed4/fp-py3-0{1..4}/control/ids.jsonl",
  "definitions": {
   "cut": "act: the step back's cut (at + 1 - back), where the steered text starts; none: the prefix's end (nothing done)",
-  "categories": "each later thinking read compared in code (cruxeval_equal; strip-equal when a text does not parse) with: the box value -> 'box'; the value the model stated at the act (act.info.stated) -> 'same old wrong'; else 'other wrong'",
-  "steered_line": "act arm: the read on the line the cut falls in (ended by the first line token at/after the cut); excluded from later reads",
+  "categories": "each later thinking read compared in code (cruxeval_equal; strip-equal when a text does not parse) with: the box value -> 'box'; the value the model stated at the act (the reader's own read of the act's line, full; info.stated is cut at 200) -> 'same old wrong'; else 'other wrong'",
+  "live_b_key": "live (b) keys a stated value by its text (CodeCheck.steered: value.strip()), never twice on one key, at most stream_readers.MAX_ACTS = 16 an answer; old_key_differs counts reads equal to the old value by value but not by text (live (b) would act on them again)",
+  "steered_line": "act arm: the read on the line the cut falls in (ended by the first line token at/after the cut); excluded from later reads; when not read, the reason `stated` returned",
   "reply": "the Stream feeds no reply line to CodeCheck: each reply line goes to the same code_check.stated (without last_call); final answer: suite_score.code_value",
+  "literal": "box value_repr as a substring of the decoded text after the steered line (thinking) and of the reply; a short text (<= 3 characters) can match by chance",
   "third": "prefix length / the stored answer's thinking length: early < 1/3, middle < 2/3, late (a reading aid, fixed before reading)",
   "stuck": "tir4b done('stuck'): the repeat check fired and the fork arms carry no loop close"
  },
  "steered_text_present_after_cut": {
   "answers": 48,
   "of": 48,
-  "note": "decoded continuation starts with the steer text (lead + box value_repr), compared in code"
+  "note": "checked in a separate pass: the decoded continuation starts with the steer text (lead + box value_repr)"
  },
  "steered_line_read": {
-  "read_as_box": 17,
-  "not_read": 31,
-  "read_as_wrong": 0,
-  "of": 48,
-  "note": "31: the model went on past a form the reader reads on that line; no steered line read as a wrong value"
+  "not read: the rest of the line is no literal": 31,
+  "read as box": 17
+ },
+ "old_value": {
+  "info_cut_at_200": 0,
+  "of": 96,
+  "reads_equal_by_value_not_by_text": 208
+ },
+ "old_restated": {
+  "act not right": {
+   "restated": {
+    "answers": 31,
+    "questions": 18
+   },
+   "with_a_text_different_restatement": {
+    "answers": 20,
+    "questions": 14
+   },
+   "reads": 173,
+   "reads_text_different": 125,
+   "note": "a text-different restatement of the old value is a new key for live (b), which would step back on it again (cap 16); the fork applied only the first act"
+  },
+  "none not right": {
+   "restated": {
+    "answers": 32,
+    "questions": 18
+   },
+   "with_a_text_different_restatement": {
+    "answers": 26,
+    "questions": 17
+   },
+   "reads": 139,
+   "reads_text_different": 82,
+   "note": "a text-different restatement of the old value is a new key for live (b), which would step back on it again (cap 16); the fork applied only the first act"
+  }
+ },
+ "box_literal": {
+  "act not right": {
+   "answers": 42,
+   "questions": 19,
+   "box_literal_in_thinking_after": {
+    "answers": 5,
+    "questions": 3
+   },
+   "box_literal_in_reply": {
+    "answers": 0,
+    "questions": 0
+   },
+   "short_box_text_le_3_chars": {
+    "answers": 9,
+    "questions": 5
+   }
+  },
+  "act right": {
+   "answers": 6,
+   "questions": 5,
+   "box_literal_in_thinking_after": {
+    "answers": 4,
+    "questions": 4
+   },
+   "box_literal_in_reply": {
+    "answers": 4,
+    "questions": 4
+   },
+   "short_box_text_le_3_chars": {
+    "answers": 3,
+    "questions": 3
+   }
+  },
+  "none not right": {
+   "answers": 46,
+   "questions": 19,
+   "box_literal_in_thinking_after": {
+    "answers": 4,
+    "questions": 3
+   },
+   "box_literal_in_reply": {
+    "answers": 0,
+    "questions": 0
+   },
+   "short_box_text_le_3_chars": {
+    "answers": 12,
+    "questions": 5
+   }
+  },
+  "none right": {
+   "answers": 2,
+   "questions": 1,
+   "box_literal_in_thinking_after": {
+    "answers": 0,
+    "questions": 0
+   },
+   "box_literal_in_reply": {
+    "answers": 0,
+    "questions": 0
+   },
+   "short_box_text_le_3_chars": {
+    "answers": 0,
+    "questions": 0
+   }
+  }
+ },
+ "close_after_steer_reach": {
+  "forks": 24,
+  "gate": {
+   "allowed": 24
+  },
+  "note": "program_act_allowed('close', question, box value_repr, box record) per fork: whether the trust gate's close on the form program output would license a close on the steered value (an idea; nothing built)"
  },
  "act": {
   "not_right": {
@@ -1320,6 +1425,109 @@
    }
   }
  },
+ "stuck_act_reads": [
+  {
+   "id": "py2gen-44#3",
+   "think_after": 6144,
+   "reads": {
+    "same old wrong": 45
+   }
+  },
+  {
+   "id": "cruxeval-sample_556#2",
+   "think_after": 4096,
+   "reads": {
+    "same old wrong": 42
+   }
+  },
+  {
+   "id": "cruxeval-sample_794#0",
+   "think_after": 5120,
+   "reads": {
+    "box": 32
+   }
+  },
+  {
+   "id": "py2gen-133#1",
+   "think_after": 13312,
+   "reads": {
+    "other wrong": 28
+   }
+  },
+  {
+   "id": "cruxeval-sample_794#1",
+   "think_after": 12288,
+   "reads": {
+    "same old wrong": 1,
+    "box": 21
+   }
+  },
+  {
+   "id": "cruxeval-sample_556#3",
+   "think_after": 2048,
+   "reads": {
+    "same old wrong": 6
+   }
+  },
+  {
+   "id": "py2gen-458#3",
+   "think_after": 5120,
+   "reads": {
+    "same old wrong": 4
+   }
+  },
+  {
+   "id": "py2gen-33#2",
+   "think_after": 21504,
+   "reads": {
+    "same old wrong": 3
+   }
+  },
+  {
+   "id": "py2gen-3#2",
+   "think_after": 8192,
+   "reads": {
+    "same old wrong": 2
+   }
+  },
+  {
+   "id": "py2gen-377#2",
+   "think_after": 8192,
+   "reads": {
+    "same old wrong": 1,
+    "other wrong": 1
+   }
+  },
+  {
+   "id": "py2gen-447#0",
+   "think_after": 9216,
+   "reads": {
+    "same old wrong": 1
+   }
+  },
+  {
+   "id": "py2gen-458#2",
+   "think_after": 6144,
+   "reads": {
+    "other wrong": 1
+   }
+  },
+  {
+   "id": "py2gen-44#2",
+   "think_after": 36864,
+   "reads": {}
+  },
+  {
+   "id": "py2gen-168#2",
+   "think_after": 10240,
+   "reads": {}
+  },
+  {
+   "id": "py2gen-278#0",
+   "think_after": 2048,
+   "reads": {}
+  }
+ ],
  "position_vs_right_act": {
   "early": {
    "right": 2,
@@ -1354,7 +1562,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 42
+    "line_tokens": 42,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 5,
    "later": {
@@ -1388,7 +1597,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 44
   },
   {
    "arm": "act",
@@ -1409,7 +1623,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 41
+    "line_tokens": 41,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 2,
    "later": {
@@ -1431,7 +1646,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": true,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": true,
+   "box_repr_len": 44
   },
   {
    "arm": "act",
@@ -1452,7 +1672,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 18
+    "line_tokens": 18,
+    "why": null
    },
    "later_reads": 42,
    "later": {
@@ -1634,7 +1855,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 41,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 37
   },
   {
    "arm": "act",
@@ -1655,7 +1881,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 18
+    "line_tokens": 18,
+    "why": null
    },
    "later_reads": 6,
    "later": {
@@ -1693,7 +1920,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 3,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 37
   },
   {
    "arm": "act",
@@ -1714,7 +1946,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 8
+    "line_tokens": 8,
+    "why": null
    },
    "later_reads": 0,
    "later": {},
@@ -1725,7 +1958,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
   },
   {
    "arm": "act",
@@ -1746,7 +1984,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 14
+    "line_tokens": 14,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 45,
    "later": {
@@ -1940,7 +2179,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 44,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
   },
   {
    "arm": "act",
@@ -1961,7 +2205,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 11
+    "line_tokens": 11,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 1,
    "later": {
@@ -1979,7 +2224,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": true,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": true,
+   "box_repr_len": 3
   },
   {
    "arm": "act",
@@ -2000,7 +2250,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 8
+    "line_tokens": 8,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 1,
    "later": {
@@ -2018,7 +2269,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "act",
@@ -2039,7 +2295,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 10
+    "line_tokens": 10,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 32,
    "later": {
@@ -2181,7 +2438,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 19
   },
   {
    "arm": "act",
@@ -2202,7 +2464,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 9
+    "line_tokens": 9,
+    "why": null
    },
    "later_reads": 22,
    "later": {
@@ -2305,7 +2568,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 19
   },
   {
    "arm": "act",
@@ -2326,7 +2594,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 8
+    "line_tokens": 8,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 8,
    "later": {
@@ -2372,7 +2641,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 7,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
   },
   {
    "arm": "act",
@@ -2393,7 +2667,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 16
+    "line_tokens": 16,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 11,
    "later": {
@@ -2451,7 +2726,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 5,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
   },
   {
    "arm": "act",
@@ -2472,7 +2752,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 18
+    "line_tokens": 18,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 9,
    "later": {
@@ -2522,7 +2803,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": true,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 12
   },
   {
    "arm": "act",
@@ -2543,7 +2829,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 16
+    "line_tokens": 16,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 4,
    "later": {
@@ -2573,7 +2860,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": true,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 12
   },
   {
    "arm": "act",
@@ -2594,7 +2886,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 19
+    "line_tokens": 19,
+    "why": null
    },
    "later_reads": 2,
    "later": {
@@ -2617,7 +2910,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 20
   },
   {
    "arm": "act",
@@ -2638,7 +2936,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 29
+    "line_tokens": 29,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 1,
    "later": {
@@ -2656,7 +2955,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 20
   },
   {
    "arm": "act",
@@ -2677,7 +2981,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 10
+    "line_tokens": 10,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 0,
    "later": {},
@@ -2688,7 +2993,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 2
   },
   {
    "arm": "act",
@@ -2709,7 +3019,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 13
+    "line_tokens": 13,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 0,
    "later": {},
@@ -2720,7 +3031,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": true,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": true,
+   "box_repr_len": 2
   },
   {
    "arm": "act",
@@ -2741,7 +3057,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 9
+    "line_tokens": 9,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 2,
    "later": {
@@ -2763,7 +3080,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "act",
@@ -2784,7 +3106,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 14
+    "line_tokens": 14,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 2,
    "later": {
@@ -2807,7 +3130,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": true,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": true,
+   "box_repr_len": 3
   },
   {
    "arm": "act",
@@ -2828,7 +3156,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 10
+    "line_tokens": 10,
+    "why": null
    },
    "later_reads": 1,
    "later": {
@@ -2846,7 +3175,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
   },
   {
    "arm": "act",
@@ -2867,7 +3201,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 25
+    "line_tokens": 25,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 7,
    "later": {
@@ -2909,7 +3244,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
   },
   {
    "arm": "act",
@@ -2930,7 +3270,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 25
+    "line_tokens": 25,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 1,
    "later": {
@@ -2948,7 +3289,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
   },
   {
    "arm": "act",
@@ -2969,7 +3315,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 21
+    "line_tokens": 21,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 3,
    "later": {
@@ -2995,7 +3342,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
   },
   {
    "arm": "act",
@@ -3016,7 +3368,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 26
+    "line_tokens": 26,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 5,
    "later": {
@@ -3050,7 +3403,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 3,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 12
   },
   {
    "arm": "act",
@@ -3071,7 +3429,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 16
+    "line_tokens": 16,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 2,
    "later": {
@@ -3093,7 +3452,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 12
   },
   {
    "arm": "act",
@@ -3114,7 +3478,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 11
+    "line_tokens": 11,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 1,
    "later": {
@@ -3132,7 +3497,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "act",
@@ -3153,7 +3523,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 13
+    "line_tokens": 13,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 1,
    "later": {
@@ -3171,7 +3542,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "act",
@@ -3192,7 +3568,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 121
+    "line_tokens": 121,
+    "why": null
    },
    "later_reads": 2,
    "later": {
@@ -3214,7 +3591,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 120
   },
   {
    "arm": "act",
@@ -3235,7 +3617,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 121
+    "line_tokens": 121,
+    "why": null
    },
    "later_reads": 0,
    "later": {},
@@ -3246,7 +3629,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 120
   },
   {
    "arm": "act",
@@ -3267,7 +3655,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 8
+    "line_tokens": 8,
+    "why": null
    },
    "later_reads": 5,
    "later": {
@@ -3302,7 +3691,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
   },
   {
    "arm": "act",
@@ -3323,7 +3717,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 19
+    "line_tokens": 19,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 2,
    "later": {
@@ -3345,7 +3740,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
   },
   {
    "arm": "act",
@@ -3366,7 +3766,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 17
+    "line_tokens": 17,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 1,
    "later": {
@@ -3384,7 +3785,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
   },
   {
    "arm": "act",
@@ -3405,7 +3811,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 8
+    "line_tokens": 8,
+    "why": null
    },
    "later_reads": 4,
    "later": {
@@ -3435,7 +3842,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 3,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
   },
   {
    "arm": "act",
@@ -3456,7 +3868,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 21
+    "line_tokens": 21,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 1,
    "later": {
@@ -3474,7 +3887,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 13
   },
   {
    "arm": "act",
@@ -3495,7 +3913,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 18
+    "line_tokens": 18,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 0,
    "later": {},
@@ -3506,7 +3925,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 13
   },
   {
    "arm": "act",
@@ -3527,7 +3951,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 30
+    "line_tokens": 30,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 2,
    "later": {
@@ -3549,7 +3974,12 @@
    "reply_reads": 0,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 17
   },
   {
    "arm": "act",
@@ -3570,7 +4000,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 27
+    "line_tokens": 27,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 9,
    "later": {
@@ -3620,7 +4051,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 3,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 17
   },
   {
    "arm": "act",
@@ -3641,7 +4077,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 27
+    "line_tokens": 27,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 3,
    "later": {
@@ -3667,7 +4104,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 17
   },
   {
    "arm": "act",
@@ -3688,7 +4130,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 25
+    "line_tokens": 25,
+    "why": null
    },
    "later_reads": 6,
    "later": {
@@ -3726,7 +4169,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 17
   },
   {
    "arm": "act",
@@ -3747,7 +4195,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 87
+    "line_tokens": 87,
+    "why": null
    },
    "later_reads": 2,
    "later": {
@@ -3770,7 +4219,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 87
   },
   {
    "arm": "act",
@@ -3791,7 +4245,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 87
+    "line_tokens": 87,
+    "why": null
    },
    "later_reads": 1,
    "later": {
@@ -3809,7 +4264,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 87
   },
   {
    "arm": "act",
@@ -3830,7 +4290,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 12
+    "line_tokens": 12,
+    "why": null
    },
    "later_reads": 0,
    "later": {},
@@ -3841,7 +4302,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
   },
   {
    "arm": "act",
@@ -3862,7 +4328,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 20
+    "line_tokens": 20,
+    "why": null
    },
    "later_reads": 1,
    "later": {
@@ -3880,7 +4347,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
   },
   {
    "arm": "act",
@@ -3901,7 +4373,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 11
+    "line_tokens": 11,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 0,
    "later": {},
@@ -3912,7 +4385,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "act",
@@ -3933,7 +4411,8 @@
    "steered_line": {
     "read": false,
     "cat": null,
-    "line_tokens": 11
+    "line_tokens": 11,
+    "why": "the rest of the line is no literal"
    },
    "later_reads": 28,
    "later": {
@@ -4059,7 +4538,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "act",
@@ -4080,7 +4564,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 4
+    "line_tokens": 4,
+    "why": null
    },
    "later_reads": 2,
    "later": {
@@ -4102,7 +4587,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "act",
@@ -4123,7 +4613,8 @@
    "steered_line": {
     "read": true,
     "cat": "box",
-    "line_tokens": 4
+    "line_tokens": 4,
+    "why": null
    },
    "later_reads": 2,
    "later": {
@@ -4145,7 +4636,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "none",
@@ -4200,7 +4696,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 44
   },
   {
    "arm": "none",
@@ -4243,7 +4744,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 44
   },
   {
    "arm": "none",
@@ -4278,7 +4784,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 37
   },
   {
    "arm": "none",
@@ -4457,7 +4968,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 36,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 37
   },
   {
    "arm": "none",
@@ -4512,7 +5028,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 4,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
   },
   {
    "arm": "none",
@@ -4559,7 +5080,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
   },
   {
    "arm": "none",
@@ -4587,7 +5113,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "none",
@@ -4634,7 +5165,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "none",
@@ -4673,7 +5209,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 19
   },
   {
    "arm": "none",
@@ -4729,7 +5270,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 19
   },
   {
    "arm": "none",
@@ -4764,7 +5310,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
   },
   {
    "arm": "none",
@@ -4807,7 +5358,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
   },
   {
    "arm": "none",
@@ -4870,7 +5426,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": true,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 12
   },
   {
    "arm": "none",
@@ -4921,7 +5482,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": true,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 12
   },
   {
    "arm": "none",
@@ -5085,7 +5651,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 20
   },
   {
    "arm": "none",
@@ -5137,7 +5708,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 20
   },
   {
    "arm": "none",
@@ -5172,7 +5748,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 2
   },
   {
    "arm": "none",
@@ -5212,7 +5793,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 2
   },
   {
    "arm": "none",
@@ -5263,7 +5849,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 3,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "none",
@@ -5330,7 +5921,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 6,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "none",
@@ -5358,7 +5954,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
   },
   {
    "arm": "none",
@@ -5386,7 +5987,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
   },
   {
    "arm": "none",
@@ -5429,7 +6035,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
   },
   {
    "arm": "none",
@@ -5468,7 +6079,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
   },
   {
    "arm": "none",
@@ -5503,7 +6119,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 12
   },
   {
    "arm": "none",
@@ -5531,7 +6152,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 12
   },
   {
    "arm": "none",
@@ -5566,7 +6192,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "none",
@@ -5605,7 +6236,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "none",
@@ -5640,7 +6276,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 120
   },
   {
    "arm": "none",
@@ -5668,7 +6309,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 120
   },
   {
    "arm": "none",
@@ -5743,7 +6389,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 4,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
   },
   {
    "arm": "none",
@@ -5782,7 +6433,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
   },
   {
    "arm": "none",
@@ -5810,7 +6466,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
   },
   {
    "arm": "none",
@@ -5849,7 +6510,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
   },
   {
    "arm": "none",
@@ -5877,7 +6543,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 13
   },
   {
    "arm": "none",
@@ -5905,7 +6576,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 13
   },
   {
    "arm": "none",
@@ -5965,7 +6641,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 17
   },
   {
    "arm": "none",
@@ -6020,7 +6701,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 17
   },
   {
    "arm": "none",
@@ -6071,7 +6757,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 17
   },
   {
    "arm": "none",
@@ -6118,7 +6809,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 17
   },
   {
    "arm": "none",
@@ -6153,7 +6849,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 87
   },
   {
    "arm": "none",
@@ -6181,7 +6882,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 87
   },
   {
    "arm": "none",
@@ -6209,7 +6915,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
   },
   {
    "arm": "none",
@@ -6261,7 +6972,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
   },
   {
    "arm": "none",
@@ -6316,7 +7032,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 3,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "none",
@@ -6364,7 +7085,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "none",
@@ -6392,7 +7118,12 @@
    "reply_reads": 1,
    "final_read": true,
    "final_box": false,
-   "final_old": true
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   },
   {
    "arm": "none",
@@ -6427,7 +7158,12 @@
    "reply_reads": 0,
    "final_read": false,
    "final_box": false,
-   "final_old": false
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
   }
  ],
  "gold_exposure": "values compared in code only; no value, gold, box text or reply text in this file or printed"
