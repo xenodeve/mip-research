@@ -433,6 +433,20 @@ class Wire(unittest.TestCase):
 
 # ---- token-level gates on the 4B's tokenizer --------------------------------------------------------------------------------------
 
+class MatcherSchema(unittest.TestCase):
+    def test_objects_lose_their_key_order_and_integers_widen(self):
+        # what the matcher reads: an object sub-schema with declared keys becomes any object (the key order is not JSON's; the
+        # sub-schema binds at the value's close, jsonschema), an integer a number; nothing else changes, the input is not touched
+        cust = {'type': 'object', 'properties': {'a': {'type': 'integer'}, 'b': {'type': 'string'}}, 'required': ['a'],
+                'additionalProperties': False}
+        s = {'type': 'array', 'items': cust}
+        self.assertEqual(SG.matcher_schema(s), {'type': 'array', 'items': {'type': 'object'}})
+        self.assertEqual(SG.matcher_schema({'type': ['integer', 'null']}), {'type': ['number', 'null']})
+        self.assertEqual(SG.matcher_schema({'anyOf': [cust, {'type': 'integer'}]}), {'anyOf': [{'type': 'object'}, {'type': 'number'}]})
+        self.assertEqual(SG.matcher_schema({'type': 'object'}), {'type': 'object'})
+        self.assertEqual(s['items']['properties']['a'], {'type': 'integer'})
+
+
 @unittest.skipUnless(HAVE_TOK, 'MIP_TOK names no tokenizer folder')
 class TokenGate(unittest.TestCase):
     @classmethod
@@ -534,6 +548,29 @@ class TokenGate(unittest.TestCase):
             self.assertIsNotNone(self.call_block(self.call(name, args), TOOLS).get('broken_at'), (name, args))
         # a string-valued key's enum is not held (a string value is any text up to its close): left to the dispatcher's S2
         self.assertIsNone(self.call_block(self.call('scale', [('factor', '2'), ('unit', 'km')]), TOOLS).get('broken_at'))
+
+    def test_an_object_value_takes_its_keys_in_any_order(self):
+        from scripts.pc.bfcl_rows import call_reading
+        # JSON objects have no key order (RFC 8259 section 4), and the dispatcher's jsonschema reads none; llguidance 1.9.1's `%json`
+        # takes the declared properties only in the schema's order (probed 2026-12-04: SY6's 4 false marks, BFCL parallel_142, a valid
+        # nested object written in the other order). The order is free for the matcher; the sub-schema still binds at the value's close
+        cust = {'type': 'object', 'properties': {'p': {'type': 'string'}, 'q': {'type': 'string'}}}
+        tools = [fn('update', {'type': 'object', 'properties': {'id': {'type': 'integer'}, 'obj': cust}, 'required': ['id']}),
+                 fn('strict', {'type': 'object', 'properties': {'obj': dict(cust, additionalProperties=False, required=['q'])}}),
+                 fn('many', {'type': 'object', 'properties': {'rows': {'type': 'array', 'items': cust}}})]
+        for name, args in (('update', [('id', '1'), ('obj', '{"q": "v", "p": "u"}')]),
+                           ('update', [('id', '1'), ('obj', '{"other": 2, "p": "u"}')]),
+                           ('strict', [('obj', '{"q": "v", "p": "u"}')]),
+                           ('many', [('rows', '[{"q": "v", "p": "u"}, {"p": "d"}]')])):
+            t = self.call(name, args)
+            self.assertEqual(call_reading(self.tok, tools, t), 'ok', t)   # the dispatcher's reading (SY6's)
+            self.assertIsNone(self.call_block(t, tools).get('broken_at'), t)
+        for name, args in (('update', [('id', '1'), ('obj', '{"q": 5, "p": "u"}')]),
+                           ('strict', [('obj', '{"p": "u"}')]),
+                           ('strict', [('obj', '{"q": "v", "other": 1}')]),
+                           ('many', [('rows', '[{"p": "a", "q": []}]')])):
+            self.assertEqual(call_reading(self.tok, tools, self.call(name, args)), 'S2', (name, args))
+            self.assertIsNotNone(self.call_block(self.call(name, args), tools).get('broken_at'), (name, args))
 
     def test_a_missing_required_key_is_marked_where_the_end_begins(self):
         # the first token no continuation completes: the one that commits the text to the call's end with a required key unseen

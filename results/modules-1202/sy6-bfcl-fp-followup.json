@@ -1,0 +1,589 @@
+{
+ "what": "SY6 follow-up, items 4-6 (items 1-3: sy6-bfcl-fp.json, commit b99d71f): the grammar fault behind the 4 marks on valid calls, ruling 14 replay, Tools reach on BFCL (TL8), Syntax next set; ids, counts and kinds only (no reply, gold, argument value, call text or reader text)",
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SY4 / SY6 / TL8, ruling 14",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (records of the SY6 first pass, RTX 5060 Ti; PY3 records RTX 4070 SUPER, tir4b 2afd840); this reading CPU only",
+ "script": "scripts/pc/sy6_followup.py (tests tools/test_sy6_followup.py)",
+ "grammar_fix": {
+  "cause": "llguidance 1.9.1 %json takes an object sub-schema's declared properties only in the schema's order, and no extra key before a declared one (probed 2026-12-04 on synthetic values); BFCL parallel_142 writes a valid nested object (a parameter of type object, two string properties, no required, no additionalProperties) in the other order: 4 marks (2 answers x 2 calls, the region a parameter value, the token a quote) on calls the dispatcher reads ok, the re-check (call_prefix) not agreeing",
+  "fix": "syntax_guard.free_key_order / matcher_schema: an object sub-schema that declares keys is read by the matcher as any object; the whole sub-schema is still checked by jsonschema at the value's close (BlockReader._beside), so a wrong nested type, a missing required key or an extra key under additionalProperties false is still marked, at the close",
+  "tests": "tools/test_syntax_guard.py MatcherSchema and TokenGate.test_an_object_value_takes_its_keys_in_any_order (red without the fix: marked at token 36)",
+  "gold_gate_after_the_fix": {
+   "rows": 380,
+   "json_values": {
+    "calls_by_the_dispatcher": {
+     "answer calls": {
+      "count": 527,
+      "questions": 380
+     },
+     "answer ok": {
+      "count": 527,
+      "questions": 380
+     }
+    },
+    "blocks_by_syntax_count": {
+     "answer call blocks": {
+      "count": 527,
+      "questions": 380
+     }
+    }
+   },
+   "template_rendering": {
+    "calls_by_the_dispatcher": {
+     "answer calls": {
+      "count": 527,
+      "questions": 380
+     },
+     "answer ok": {
+      "count": 481,
+      "questions": 350
+     },
+     "answer template literal": {
+      "count": 46,
+      "questions": 33
+     }
+    },
+    "blocks_by_syntax_count": {
+     "answer call blocks": {
+      "count": 527,
+      "questions": 380
+     }
+    }
+   },
+   "reading": "0 broken blocks either way, as before the fix"
+  },
+  "evidence_note": "the replay 0 below is on the rows the fault was found from; the evidence not fitted to them is the gold gate above and the synthetic tests"
+ },
+ "ban_replay": {
+  "answers_read_again": 582,
+  "records_where_blocks_and_calls_do_not_line_up": 0,
+  "by_reading": {
+   "answer S3, marked": {
+    "answers": 2,
+    "questions": 1,
+    "questions_by_set": {
+     "BFCL_v3_parallel": 1
+    }
+   },
+   "answer ok, not marked": {
+    "answers": 515,
+    "questions": 260,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 86,
+     "BFCL_v3_parallel": 81,
+     "BFCL_v4_simple_python": 93
+    }
+   },
+   "answer template literal, not marked": {
+    "answers": 62,
+    "questions": 33,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 12,
+     "BFCL_v3_parallel": 14,
+     "BFCL_v4_simple_python": 7
+    }
+   }
+  },
+  "calls": 873,
+  "calls_by_reading": {
+   "S3": 4,
+   "ok": 769,
+   "template literal": 100
+  },
+  "marks": 4,
+  "marks_on_calls_that_parse_and_fit": 0,
+  "marks_on_broken_calls": 4,
+  "would_ban_on_calls_that_parse_and_fit": 0,
+  "would_ban_on_broken_calls": 4,
+  "mark_list": [
+   {
+    "id": "bfcl-parallel_155",
+    "sample": 0,
+    "place": "answer",
+    "dispatcher": "S3",
+    "reason": "the matcher refused the token",
+    "segment": "a parameter key",
+    "recheck_agrees": true
+   },
+   {
+    "id": "bfcl-parallel_155",
+    "sample": 0,
+    "place": "answer",
+    "dispatcher": "S3",
+    "reason": "the matcher refused the token",
+    "segment": "a parameter key",
+    "recheck_agrees": true
+   },
+   {
+    "id": "bfcl-parallel_155",
+    "sample": 1,
+    "place": "answer",
+    "dispatcher": "S3",
+    "reason": "the matcher refused the token",
+    "segment": "a parameter key",
+    "recheck_agrees": true
+   },
+   {
+    "id": "bfcl-parallel_155",
+    "sample": 1,
+    "place": "answer",
+    "dispatcher": "S3",
+    "reason": "the matcher refused the token",
+    "segment": "a parameter key",
+    "recheck_agrees": true
+   }
+  ]
+ },
+ "tools_reach": {
+  "groups": {
+   "malformed call": {
+    "answers": 2,
+    "questions": 1,
+    "questions_by_set": {
+     "BFCL_v3_parallel": 1
+    }
+   },
+   "no call": {
+    "answers": 3,
+    "questions": 2,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 1,
+     "BFCL_v3_parallel": 1
+    }
+   },
+   "outside the reader-different / hedged answers (reader same)": {
+    "answers": 1,
+    "questions": 1,
+    "questions_by_set": {
+     "BFCL_v3_parallel": 1
+    }
+   },
+   "reader different": {
+    "answers": 55,
+    "questions": 39,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 12,
+     "BFCL_v3_parallel": 16,
+     "BFCL_v4_simple_python": 11
+    }
+   },
+   "reader hedged": {
+    "answers": 2,
+    "questions": 1,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 1
+    }
+   },
+   "union": {
+    "answers": 58,
+    "questions": 40,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 13,
+     "BFCL_v3_parallel": 16,
+     "BFCL_v4_simple_python": 11
+    }
+   }
+  },
+  "acceptance": {
+   "accepted by BFCL's reading": {
+    "answers": 31,
+    "questions": 23,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 8,
+     "BFCL_v3_parallel": 7,
+     "BFCL_v4_simple_python": 8
+    }
+   }
+  },
+  "reader_different_or_hedged_not_accepted": {
+   "not accepted by BFCL's reading": {
+    "answers": 26,
+    "questions": 19,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 7,
+     "BFCL_v3_parallel": 9,
+     "BFCL_v4_simple_python": 3
+    }
+   }
+  },
+  "first_kind": {
+   "malformed call": {
+    "malformed call": {
+     "answers": 2,
+     "questions": 1,
+     "questions_by_set": {
+      "BFCL_v3_parallel": 1
+     }
+    }
+   },
+   "no call": {
+    "no call": {
+     "answers": 3,
+     "questions": 2,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 1,
+      "BFCL_v3_parallel": 1
+     }
+    }
+   },
+   "outside the reader-different / hedged answers (reader same)": {
+    "malformed call": {
+     "answers": 1,
+     "questions": 1,
+     "questions_by_set": {
+      "BFCL_v3_parallel": 1
+     }
+    }
+   },
+   "reader different": {
+    "accepted": {
+     "answers": 31,
+     "questions": 23,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 8,
+      "BFCL_v3_parallel": 7,
+      "BFCL_v4_simple_python": 8
+     }
+    },
+    "extra call": {
+     "answers": 3,
+     "questions": 2,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 2
+     }
+    },
+    "malformed call": {
+     "answers": 1,
+     "questions": 1,
+     "questions_by_set": {
+      "BFCL_v3_parallel": 1
+     }
+    },
+    "missing call": {
+     "answers": 3,
+     "questions": 2,
+     "questions_by_set": {
+      "BFCL_v3_parallel": 2
+     }
+    },
+    "no call": {
+     "answers": 1,
+     "questions": 1,
+     "questions_by_set": {
+      "BFCL_v3_parallel": 1
+     }
+    },
+    "wrong argument value": {
+     "answers": 16,
+     "questions": 12,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 4,
+      "BFCL_v3_parallel": 5,
+      "BFCL_v4_simple_python": 3
+     }
+    }
+   },
+   "reader hedged": {
+    "no call": {
+     "answers": 2,
+     "questions": 1,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 1
+     }
+    }
+   },
+   "union": {
+    "accepted": {
+     "answers": 31,
+     "questions": 23,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 8,
+      "BFCL_v3_parallel": 7,
+      "BFCL_v4_simple_python": 8
+     }
+    },
+    "extra call": {
+     "answers": 3,
+     "questions": 2,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 2
+     }
+    },
+    "malformed call": {
+     "answers": 2,
+     "questions": 1,
+     "questions_by_set": {
+      "BFCL_v3_parallel": 1
+     }
+    },
+    "missing call": {
+     "answers": 3,
+     "questions": 2,
+     "questions_by_set": {
+      "BFCL_v3_parallel": 2
+     }
+    },
+    "no call": {
+     "answers": 3,
+     "questions": 2,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 1,
+      "BFCL_v3_parallel": 1
+     }
+    },
+    "wrong argument value": {
+     "answers": 16,
+     "questions": 12,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 4,
+      "BFCL_v3_parallel": 5,
+      "BFCL_v4_simple_python": 3
+     }
+    }
+   }
+  },
+  "every_kind": {
+   "malformed call": {
+    "malformed call": {
+     "answers": 2,
+     "questions": 1,
+     "questions_by_set": {
+      "BFCL_v3_parallel": 1
+     }
+    }
+   },
+   "no call": {
+    "no call": {
+     "answers": 3,
+     "questions": 2,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 1,
+      "BFCL_v3_parallel": 1
+     }
+    }
+   },
+   "outside the reader-different / hedged answers (reader same)": {
+    "malformed call": {
+     "answers": 1,
+     "questions": 1,
+     "questions_by_set": {
+      "BFCL_v3_parallel": 1
+     }
+    }
+   },
+   "reader different": {
+    "accepted": {
+     "answers": 31,
+     "questions": 23,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 8,
+      "BFCL_v3_parallel": 7,
+      "BFCL_v4_simple_python": 8
+     }
+    },
+    "extra call": {
+     "answers": 3,
+     "questions": 2,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 2
+     }
+    },
+    "malformed call": {
+     "answers": 1,
+     "questions": 1,
+     "questions_by_set": {
+      "BFCL_v3_parallel": 1
+     }
+    },
+    "missing call": {
+     "answers": 3,
+     "questions": 2,
+     "questions_by_set": {
+      "BFCL_v3_parallel": 2
+     }
+    },
+    "no call": {
+     "answers": 1,
+     "questions": 1,
+     "questions_by_set": {
+      "BFCL_v3_parallel": 1
+     }
+    },
+    "wrong argument value": {
+     "answers": 16,
+     "questions": 12,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 4,
+      "BFCL_v3_parallel": 5,
+      "BFCL_v4_simple_python": 3
+     }
+    }
+   },
+   "reader hedged": {
+    "no call": {
+     "answers": 2,
+     "questions": 1,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 1
+     }
+    }
+   },
+   "union": {
+    "accepted": {
+     "answers": 31,
+     "questions": 23,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 8,
+      "BFCL_v3_parallel": 7,
+      "BFCL_v4_simple_python": 8
+     }
+    },
+    "extra call": {
+     "answers": 3,
+     "questions": 2,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 2
+     }
+    },
+    "malformed call": {
+     "answers": 2,
+     "questions": 1,
+     "questions_by_set": {
+      "BFCL_v3_parallel": 1
+     }
+    },
+    "missing call": {
+     "answers": 3,
+     "questions": 2,
+     "questions_by_set": {
+      "BFCL_v3_parallel": 2
+     }
+    },
+    "no call": {
+     "answers": 3,
+     "questions": 2,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 1,
+      "BFCL_v3_parallel": 1
+     }
+    },
+    "wrong argument value": {
+     "answers": 16,
+     "questions": 12,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 4,
+      "BFCL_v3_parallel": 5,
+      "BFCL_v4_simple_python": 3
+     }
+    }
+   }
+  },
+  "priority": [
+   "malformed call",
+   "no call",
+   "missing call",
+   "extra call",
+   "wrong function",
+   "wrong argument name",
+   "missing required argument",
+   "missing argument (schema-optional, the gold has no blank)",
+   "wrong argument value",
+   "other"
+  ],
+  "note": "the reader saw the canonical gold only (answer_check.gold_text); accepted = BFCL's reading (bfcl_accepts: every possible alternative, omittable parameters, any order, BFCL's standardize_string read from BFCL_SOURCE, an integer for a float, a template literal as its value); of the 57 reader-different or hedged answers 31 (23 q) accepted, none only by sy6_gap's wider relaxations; 26 (19 q) not accepted, the model's own call errors; the 3 no-call answers are inside the 57 (1 different, 2 hedged); one more answer, a malformed call the reader called same (BFCL_v3_parallel, 1 q), is a reader miss; wrong function, wrong argument name, missing required argument: 0"
+ },
+ "py3_python_blocks": {
+  "answers": 320,
+  "questions": 160,
+  "blocks": {
+   "answer python blocks": 1,
+   "think python S4": 505,
+   "think python S4, parses, does not compile: 'return' outside function": 2,
+   "think python S4, the whole block does not parse": 503,
+   "think python blocks": 890
+  },
+  "counts": {
+   "answer python blocks": {
+    "answers": 1,
+    "questions": 1,
+    "questions_by_set": {
+     "py2gen": 1
+    }
+   },
+   "think python S4": {
+    "answers": 188,
+    "questions": 123,
+    "questions_by_set": {
+     "cruxeval": 28,
+     "py2gen": 95
+    }
+   },
+   "think python S4, answer finished right": {
+    "answers": 125,
+    "questions": 89,
+    "questions_by_set": {
+     "cruxeval": 20,
+     "py2gen": 69
+    }
+   },
+   "think python S4, answer finished wrong": {
+    "answers": 63,
+    "questions": 47,
+    "questions_by_set": {
+     "cruxeval": 10,
+     "py2gen": 37
+    }
+   },
+   "think python S4, finish stop": {
+    "answers": 144,
+    "questions": 101,
+    "questions_by_set": {
+     "cruxeval": 22,
+     "py2gen": 79
+    }
+   },
+   "think python S4, finish stuck": {
+    "answers": 44,
+    "questions": 36,
+    "questions_by_set": {
+     "cruxeval": 8,
+     "py2gen": 28
+    }
+   },
+   "think python S4, parses, does not compile: 'return' outside function": {
+    "answers": 2,
+    "questions": 2,
+    "questions_by_set": {
+     "py2gen": 2
+    }
+   },
+   "think python S4, reason: a logical line no continuation parses": {
+    "answers": 188,
+    "questions": 123,
+    "questions_by_set": {
+     "cruxeval": 28,
+     "py2gen": 95
+    }
+   },
+   "think python S4, the whole block does not parse": {
+    "answers": 187,
+    "questions": 123,
+    "questions_by_set": {
+     "cruxeval": 28,
+     "py2gen": 95
+    }
+   },
+   "think python blocks": {
+    "answers": 285,
+    "questions": 157,
+    "questions_by_set": {
+     "cruxeval": 39,
+     "py2gen": 118
+    }
+   }
+  },
+  "arm_runs_blocks": [
+   false
+  ],
+  "note": "PY3 records carry no syntax field (run without --syntax-count): all 320 read again from ids.jsonl by this tree; PY3's arm has execute false; 890 python blocks in the thinking (285 answers, 157 q), 505 marked S4 in 188 answers (123 q), every mark confirmed by an oracle that is not the reader (503 do not ast.parse, 2 parse but do not compile: return outside a function), so 0 reader faults; S5 0; 1 python block after </think>, not marked. 123 q by count, not reach: the blocks are notes in the thinking that no arm runs, and SY5 acts on a python block only when the arm runs blocks (syntax_guard, the draft's two readings clause); 89 q of the 123 hold them in answers that finished right"
+ }
+}

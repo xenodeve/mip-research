@@ -15,7 +15,9 @@ Three readers, each an incremental prefix check, and each tested against an orac
   sub-schema, or one of the template's own literals that sub-schema takes, ruling 2026-12-03, tool_dispatch.template_literals). With
   no `additionalProperties: false` a key past the schema's is taken with a string value, but a declared key is never read that way
   (its terminal excludes the declared names), so its type binds either way (an `integer` is read by the matcher as a `number`,
-  widen_integers, and checked by its sub-schema at the value's close beside it). A string value's `enum` is not held (a string value
+  widen_integers, and checked by its sub-schema at the value's close beside it); an object value's keys are taken in any order (the matcher
+  reads any object there, free_key_order: llguidance's `%json` holds the schema's property order, JSON has none) and its sub-schema is
+  checked at the value's close the same way. A string value's `enum` is not held (a string value
   is any text up to its close): the dispatcher's S2. The grammar takes keys in any order, so it cannot hold the
   required keys nor a key written twice (a CFG of every order is not worth it): the required keys are held beside it by
   call_state's walk (the mark lands on the token that commits the call to its end with one missing; SY5's fits refuses it too); a key
@@ -491,6 +493,40 @@ def widen_integers(schema):
     return out
 
 
+def free_key_order(schema):
+    """A copy of a JSON Schema with every object sub-schema that declares keys (`properties`, `required`, `additionalProperties`,
+    ...) read as any object, for llguidance only. A JSON object has no key order (RFC 8259 section 4) and the dispatcher's jsonschema
+    reads none, while llguidance 1.9.1's `%json` takes the declared properties only in the schema's order, and no extra key before a
+    declared one (probed 2026-12-04 on synthetic values: `{"b": .., "a": ..}` refused for properties a, b; SY6's 4 marks on valid
+    calls, BFCL parallel_142). A CFG of every order is not built (as for the call's keys): the matcher reads any object, and the sub-schema is
+    checked at the value's close beside it (call_state, jsonschema), where the mark lands on a key, type or required key it refuses."""
+    if isinstance(schema, list):
+        return [free_key_order(x) for x in schema]
+    if not isinstance(schema, dict):
+        return schema
+    t = schema.get('type')
+    is_obj = t == 'object' or (isinstance(t, list) and 'object' in t) or (t is None and 'properties' in schema)
+    obj_keys = ('properties', 'required', 'additionalProperties', 'patternProperties', 'propertyNames', 'minProperties',
+                'maxProperties', 'dependentRequired', 'dependencies')
+    out = {}
+    for k, v in schema.items():
+        if is_obj and k in obj_keys:
+            continue
+        if k in ('items', 'additionalItems', 'not', 'contains', 'anyOf', 'oneOf', 'allOf', 'prefixItems'):
+            out[k] = free_key_order(v)
+        elif k in ('$defs', 'definitions') and isinstance(v, dict):
+            out[k] = {n: free_key_order(s) for n, s in v.items()}
+        else:
+            out[k] = v
+    return out
+
+
+def matcher_schema(schema):
+    """What the matcher reads for a typed value's sub-schema: integers widened (widen_integers), the key order freed
+    (free_key_order); the whole sub-schema is still checked at the value's close (BlockReader._beside)."""
+    return free_key_order(widen_integers(schema))
+
+
 def _lit(s):
     return json.dumps(s)   # a Lark string literal: JSON's escapes are Lark's
 
@@ -543,7 +579,7 @@ class Grammars:
                     if spec.string_typed(name, key):
                         val = 'sval'
                     else:
-                        sub = widen_integers(props.get(key) or {})
+                        sub = matcher_schema(props.get(key) or {})
                         sub.update(JSON_OPTIONS)
                         val = '%%json %s' % json.dumps(sub)
                         if self.matcher('start: %s' % val) is None:   # a schema llguidance does not take: any JSON
