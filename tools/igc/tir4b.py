@@ -1384,7 +1384,11 @@ class Rollout:
                                              list(getattr(self, 'code_ban_seed', None) or ()) + self.events, rec,
                                              (self.row or {}).get('question') or '')
             self._code_ban = code_check.CodeBan(rec, falses, vocab_pieces(self.tok)) if falses else None
-            self.count('code ban', f'armed: {len(falses)} values proved false' if falses else 'not armed: no value proved false')
+            if self._code_ban is not None and self._code_ban.unordered:   # no one order to spell: the exemption cannot cover it
+                self._code_ban = None
+                self.count('code ban', 'not armed: the box value holds a dict or a set')
+            else:
+                self.count('code ban', f'armed: {len(falses)} values proved false' if falses else 'not armed: no value proved false')
             self._code_ban_key = key
         return getattr(self, '_code_ban', None)
 
@@ -1399,6 +1403,8 @@ class Rollout:
         reply = self.tok.decode(self.out[self.answer_start():])
         ids, targets, why = cb.ban(reply)
         if not ids:
+            if why and (why.startswith('not armed') or why.startswith('a value proved false is written whole')):
+                self.count('code ban', f'declined: {why}')   # the bounds the row states, counted where they hold
             return set()
         self.code_ban_pending = dict(ids=ids, targets=targets, slot=len(reply))
         return ids

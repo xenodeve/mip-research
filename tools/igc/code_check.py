@@ -305,6 +305,7 @@ BAN_KIND = 'code ban'   # PY4e: the event of a reply step whose request carried 
 # runs over [0-9A-Za-z_.]); a spelling that ends in a closing bracket or quote is finished where that character stands
 _RUN_ON = re.compile(r'[0-9A-Za-z_.]')
 _CLOSERS = ')]}\'"'
+_QUOTES = '\'"'
 # where the reply writes the answer value (the set's own scorer's spots, suite_score.code_expression): after `==` or `returns` (its
 # RHS), after `\boxed{`, after `[ANSWER]`, after a fence's opening line. The slot is the text after the last of them in the reply
 _OPENER = re.compile(r'==|\breturns\b|\\boxed\{|\[ANSWER\]|```[^\n`]*\n')
@@ -360,18 +361,34 @@ def spellings(value, source=None):
     return {x for x in out if x}
 
 
-def _walk(text, spelling):
-    """(state, matched) of `text` against one normalized spelling (see spell_state); `matched` the characters of it written."""
+def _walk(text, spelling, loose=False):
+    """(state, matched) of `text` against one normalized spelling (see spell_state); `matched` the characters of it written.
+    `loose` (the box value's side only, where a wider match bans less): either quote stands for the other, a comma before a closing
+    bracket is allowed (`[1, 2,]`), and an integer may carry a `.0...` tail (`1.0` for `1`), all equal by the set's `==`."""
     mask = _strings_mask(spelling)
-    j = 0
+    j, tail = 0, False
     for c in text:
+        if loose and tail:
+            if c == '0':
+                continue
+            tail = False
         if j == len(spelling):
+            if loose and c == '.' and spelling[-1].isdigit() and not mask[j - 1]:
+                tail = True
+                continue
             if spelling[-1] in _CLOSERS:
                 return 'done', j
             return ('off' if _RUN_ON.match(c) else 'done'), j
         if c.isspace() and not mask[j]:
             continue
-        if c != spelling[j]:
+        if loose and not mask[j]:
+            if c == ',' and spelling[j] in ')]}':
+                continue
+            if c == '.' and j > 0 and spelling[j - 1].isdigit() and not spelling[j].isdigit() and spelling[j] not in '.eEjx' \
+                    and not mask[j - 1]:
+                tail = True
+                continue
+        if c != spelling[j] and not (loose and c in _QUOTES and spelling[j] in _QUOTES):
             return 'off', j
         j += 1
     if j == len(spelling) and spelling[-1] in _CLOSERS:
@@ -453,6 +470,15 @@ def false_values(text, events, record, question):
 _BAN_INDEX = {}
 
 
+def unordered(value):
+    """True when a dict, a set or a frozenset stands anywhere in `value` (its items have no one order to spell)."""
+    if isinstance(value, (dict, set, frozenset)):
+        return True
+    if isinstance(value, (list, tuple)):
+        return any(unordered(x) for x in value)
+    return False
+
+
 class CodeBan:
     """PY4e `--code-ban` (ruling 15, developer 2026-12-04: "ban only the value proven false"): after `</think>`, where the reply
     writes the answer value (slot_text), the tokens whose text would carry the slot's text on along a spelling of a value proved
@@ -463,8 +489,13 @@ class CodeBan:
     among the tokens left. `pieces`: the text of every id (token_trie.vocab_pieces, read from the model's own tokenizer)."""
 
     def __init__(self, record, falses, pieces):
-        self.box = sorted(spellings(box_value(record), (record or {}).get('value_repr')))
+        v = box_value(record)
+        self.box = sorted(spellings(v, (record or {}).get('value_repr')))
         self.false = sorted({f for src, val in falses for f in spellings(val, src)} - set(self.box))
+        # a dict or a set in the box value has as many equal spellings as orders of its items, which no prefix test covers: not armed
+        self.unordered = unordered(v)
+        if self.unordered:
+            self.false = []
         self.pieces = pieces
         self._first = None
         self.counts = Counter()
@@ -488,11 +519,13 @@ class CodeBan:
 
     def box_open(self, text):
         """True when `text` still lies on (or has finished) a spelling of the box value."""
-        return any(spell_state(text, b) != 'off' for b in self.box)
+        return any(_walk(text, b, loose=True)[0] != 'off' for b in self.box)
 
     def ban(self, reply_text):
         """(ids, targets, why) at the next step of the reply `reply_text` (the text after the last `</think>`): the token ids to ban,
         the false spellings they would carry on, and the reason when there are none."""
+        if self.unordered:
+            return set(), [], 'not armed: the box value holds a dict or a set'
         if not self.false:
             return set(), [], 'no value proved false'
         s = slot_text(reply_text)

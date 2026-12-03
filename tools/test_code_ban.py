@@ -82,6 +82,49 @@ class NeverTheBox(unittest.TestCase):
                                     self.assertNotIn(t, banned)
 
 
+def respellings(box_repr):
+    """Spellings of one value equal by `==`, made here without code_check (the test's own oracle): the repr; every quote swapped
+    (no quote inside a string here); spaces after commas taken out and doubled; a comma before the last closing bracket; every
+    integer in it written `n.0`."""
+    import re
+    out = {box_repr, box_repr.replace("'", '"'), box_repr.replace(', ', ','), box_repr.replace(', ', ',  ')}
+    if box_repr[-1:] in ')]' and len(box_repr) > 2 and not box_repr.endswith(',)'):
+        out.add(box_repr[:-1] + ',' + box_repr[-1])
+    out.add(re.sub(r"(?<![\w.'\"])(\d+)(?![\w.'\"])", r'\1.0', box_repr))
+    return out
+
+
+class EqualSpellings(unittest.TestCase):
+    """Advisor's check (2026-12-04): the exemption judged against spellings made outside code_check. No character path of any equal
+    spelling of the box value meets a ban, for false values that share its start in another quote, sit inside it, or carry it on."""
+    CASES = [(['a', 'b'], [['a', 'c'], ['a']]), (['a', 'b'], [['a', 'bb']]), ((1, 2), [(1, 3), (1,)]), ([1, 2], [[1, 2, 3], [1, 3]]),
+             ('ab', ['a', 'abc']), ([[1, 'x'], 2], [[[1, 'y'], 2]]), (3, [30, 3.5]), ([True, 'q'], [[True, 'r']])]
+
+    def test_no_equal_spelling_meets_a_ban(self):
+        for box, falses in self.CASES:
+            spells = respellings(repr(box))
+            for f in falses:   # the false values as the model might write them too: the other quote
+                spells_f = {repr(f), repr(f).replace("'", '"')}
+                extra = {s[i:i + k] for s in spells | spells_f for i in range(len(s)) for k in range(1, 5)}
+                words = sorted(extra - set(PIECES))
+                tok = WideTok(WORDS + words)
+                pieces = [tok.decode([i]) for i in range(len(tok))]
+                for fs in spells_f:
+                    cb = CC.CodeBan(dict(status='ok', value_repr=repr(box)), [(fs, f)], pieces)
+                    for sp in spells:
+                        for i in range(len(sp)):
+                            banned, _, _ = cb.ban('== ' + sp[:i])
+                            for t in banned:
+                                p = pieces[t]
+                                with self.subTest(box=box, false=fs, spelling=sp, at=i, piece=p):
+                                    self.assertFalse(sp[i:].startswith(p), 'a piece of an equal spelling banned')
+
+    def test_a_dict_or_a_set_is_not_armed(self):
+        for box in ({'a': 1, 'b': 2}, {1, 2}, [{'a': 1}]):
+            cb = CC.CodeBan(dict(status='ok', value_repr=repr(box)), [("{'a': 3}", {'a': 3})], PIECES)
+            self.assertEqual(cb.ban('== ')[2], 'not armed: the box value holds a dict or a set')
+
+
 class BansTheFalse(unittest.TestCase):
     def test_the_false_value_is_banned_where_it_leaves_the_box(self):
         cb = ban_of('bca', ['cab'])
