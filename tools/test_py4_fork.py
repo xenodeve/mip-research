@@ -132,13 +132,17 @@ class EndToEnd(unittest.TestCase):
         from tools.igc.tir4b import Ids
         ids = Ids(tok, [tok.eos_token_id])
         ans = dict(id='cx-1', sample=0, prompt_ids=prompt, out_ids=out, right=False, finish='stop')
-        forks = B.forks_of(ans, row(), record(), tok, ids.lines, ids.think_close)
+        from tools.igc.code_check import slot_triggers
+        from tools.igc.token_trie import vocab_pieces
+        forks = B.forks_of(ans, row(), record(), tok, ids.lines, ids.think_close, triggers=slot_triggers(vocab_pieces(tok)))
         f, = [x for x in forks if x['mode'] == 'steer']
-        (d / 'bank.jsonl').write_text(json.dumps(f) + '\n', encoding='utf-8')
+        s, = [x for x in forks if x['mode'] == 'slot']   # (b)'s variant V2 runs on the slot fork
+        (d / 'bank.jsonl').write_text(json.dumps(f) + '\n' + json.dumps(s) + '\n', encoding='utf-8')
         (d / 'ids.jsonl').write_text(json.dumps(dict(id='cx-1', sample=0, prompt_ids=prompt, out_ids=out)) + '\n', encoding='utf-8')
         env = dict(os.environ, PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8', PYTHONPATH=str(ROOT))
         got = {}
-        for arm in fork_probe.CODE_ARMS:
+        runs = [(a, 'steer') for a in fork_probe.CODE_ARMS if 'steer' in fork_probe.CODE_ARM_MODES[a]] + [('v2', 'slot')]
+        for arm, mode in runs:
             port, cport = _free_port(), _free_port()
             srv = subprocess.Popen([sys.executable, str(ROOT / 'scripts' / 'pc' / 'fake_llama_server.py'), '--tok', TOK_DIR,
                                     '--ids', str(d / 'ids.jsonl'), '--port', str(port), '--channel', f'127.0.0.1:{cport}',
@@ -153,7 +157,7 @@ class EndToEnd(unittest.TestCase):
                         time.sleep(0.5)
                 res = subprocess.run([sys.executable, '-m', 'tools.igc.fork_probe', '--model', TOK_DIR, '--server',
                                       f'http://127.0.0.1:{port}', '--forks', str(d / 'bank.jsonl'), '--out', str(d / arm),
-                                      '--kind', 'code', '--code-mode', 'steer', '--arm', arm, '--samples', '1',
+                                      '--kind', 'code', '--code-mode', mode, '--arm', arm, '--samples', '1',
                                       '--channel-port', str(cport)], cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=600)
             finally:
                 srv.terminate()
@@ -166,10 +170,15 @@ class EndToEnd(unittest.TestCase):
         ev, = [e for e in got['act'][0]['events'] if e['kind'] == CC.KIND]
         self.assertEqual((ev['stated'], ev['box'], ev['applied']), (WRONG, BOX, True))
         self.assertIn(f"So f({INPUT}) == {BOX}", got['act'][0]['text'].split('</think>')[0])
-        for arm in fork_probe.CODE_ARMS:
-            self.assertEqual((got[arm][0]['fork_kind'], got[arm][0]['fork_mode'], got[arm][0]['fork_act']), ('code', 'steer', 'step back'))
+        for arm, mode in runs:
+            want = ('code', 'steer', 'step back') if mode == 'steer' else ('code', 'slot', None)
+            self.assertEqual((got[arm][0]['fork_kind'], got[arm][0]['fork_mode'], got[arm][0]['fork_act']), want)
             self.assertEqual(got[arm][1]['forks'], 1)
         self.assertEqual(got['act'][1]['acts']['applied'], 1)
+        # V1: the steered line carries its end and the reader running on the fork closes it through the gate
+        self.assertEqual(got['v1'][1]['acts']['closes_after_steer'], 1)
+        # V2: the box value raised at the slot the fork is cut at
+        self.assertGreaterEqual(got['v2'][1]['acts']['slot_plans']['code raise'], 1)
         shutil.rmtree(d, ignore_errors=True)
 
 
