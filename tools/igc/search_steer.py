@@ -159,7 +159,8 @@ class DK1SelectRetriever(DK1Retriever):
     """DK1's store with the article and the sentence selected (tools/dk1/select.py, THE RULE `one-article+relation-1`, 2026-12-03):
     the one article the question's spans key, and in it the subject-naming sentences that hold every relation word of the question,
     best BM25 first; nothing when the spans key no article or several, or no sentence states the relation. Opt-in: `dk1` is unchanged.
-    `last_why` holds the reason of the last empty retrieval (counted by the replay)."""
+    `last_why` holds the reason of the last empty retrieval (counted by the replay). VERDICT 2026-12-03: revision 3 steered 5 wrong
+    atoms on 76 dev questions (gate not met, SE3c); off, in no arm, not wired into tir4b's --search-steer."""
     name = 'dk1-select'
 
     def __init__(self, store_dir, form='fact_line', dump=None):

@@ -38,8 +38,12 @@
    "declined": 4,
    "wrong_causes": {
     "wrong_article_not_keyed_by_any_span": 37,
-    "no_gold_in_keyed_articles": 18,
-    "right_article_wrong_sentence": 9
+    "no_gold_in_keyed_articles": 17,
+    "right_article_wrong_sentence": 8
+   },
+   "no_exact_causes": {
+    "right_article_wrong_sentence": 1,
+    "no_gold_in_keyed_articles": 1
    }
   },
   "fixed_article_R1": {
@@ -49,23 +53,23 @@
    "declined": 12,
    "wrong_causes": {
     "wrong_article_same_span_keys_several": 22,
-    "right_article_wrong_sentence": 17,
+    "right_article_wrong_sentence": 16,
     "no_gold_in_keyed_articles": 14,
     "wrong_article_other_span": 1
+   },
+   "no_exact_causes": {
+    "right_article_wrong_sentence": 1
    }
-  }
+  },
+  "note": "causes counted over kind == wrong from WORK/search/se3-select-diag.dev.jsonl (the script prints a cause for every non-gold steered atom, no_exact included; corrected 2026-12-03 before hand-back)"
  },
  "revisions": {
   "count": 3,
   "rev1": "one article keyed by the maximal spans + a subject sentence holding every stemmed relation word: dev 0 gold, 0 wrong, 76 declined (several articles 50, no sentence 21, no subject span 5): vacuous",
   "rev2": "several keyed articles told apart by which states the relation, uniqueness over the BM25 best 50 pooled: dev 4 gold, 9 wrong, 63 declined (7 of 9 wrong in another candidate than the gold one)",
-  "rev3": "uniqueness over every subject sentence of every candidate: dev 4 gold, 5 wrong, 67 declined (4 of 5 wrong: the gold article is another candidate that does not state the relation word; 1: gold in no candidate)"
+  "rev3": "uniqueness over every subject sentence of every candidate: dev 4 gold, 5 wrong, 67 declined (4 of 5 wrong: a gold alias lies only in another candidate, which has no subject-naming sentence holding the relation word; 1: gold in no candidate)"
  },
- "verdict": "gate NOT met on dev after 3 revisions. One stemmed relation word cannot tell apart things of one name that share the relation, and the right article often states the relation in other words; the held-out half was NOT replayed (it cannot change a dev failure and stays unread for a later rule). The live retriever stays blocked: Search runs on the oracle fact source only.",
- "held_out": {
-  "run": false,
-  "why": "dev gate not met (5 wrong atoms at revision 3); stopped by the rule fixed before revision 3 (no revision 4 on this split)"
- },
+ "verdict": "gate NOT met on dev after 3 revisions: on these 76 dev questions this relation-word rule does not tell apart things of one name, and the right article often has no subject sentence holding the question's word. dk1-select is off, in no arm, not wired into tir4b. The held-out half was NOT replayed (it cannot change a dev failure and stays unread for a later rule). The live retriever stays blocked: Search runs on the oracle fact source only.",
  "dev_revision_1": {
   "code_head": "84f7c22b613522cc685d25ce9959ef98b914a1a2 (dev: diagnosed and built on this half; the tree may hold uncommitted work)",
   "rule": "one-article+relation-1",
@@ -200,7 +204,8 @@
    "rule": "zero wrong and zero no_exact atoms of dk1-select (abstaining allowed)",
    "wrong": 0,
    "no_exact": 0,
-   "passed": true
+   "passed": false,
+   "vacuous": true
   },
   "retrievers": [
    "dk1",
@@ -560,5 +565,9 @@
    },
    "all_9": "several candidate articles, one relation word, PopQA"
   }
+ },
+ "held_out_status": {
+  "run": false,
+  "why": "dev gate not met (5 wrong atoms at revision 3); stopped by the rule fixed before revision 3 (no revision 4 on this split)"
  }
 }

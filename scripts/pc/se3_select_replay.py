@@ -1,5 +1,5 @@
 """SE3 / DK2: what the live retriever with the article and sentence selected (`--search-steer dk1-select`, tools/dk1/select.py, THE
-RULE `one-article+relation-1`) would steer, against the live `dk1` retriever, per question. CPU only, no model, no server.
+RULE `one-article+relation-3`; select.RULE) would steer, against the live `dk1` retriever, per question. CPU only, no model, no server.
 
 THE SPLIT (WORK/search/se3-select-split.json, fixed 2026-12-03 before any row text, gold or atom was read): the 159 tune-side
 questions of the Search first pass; dev when sha256("se3-select-1203:" + row id)[0] is 0-7, else held_out. The rule was diagnosed
@@ -60,7 +60,7 @@ def main():
     res = json.loads(out_path.read_text(encoding='utf-8')) if out_path.exists() else {}
     head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     if a.half == 'held_out':
-        if 'held_out' in res:
+        if 'held_out' in res or (res.get('held_out_status') or {}).get('run'):
             raise SystemExit('the held-out half is replayed once: the result file already holds it')
         dirty = subprocess.run(['git', 'status', '--porcelain', '--', *CODE], cwd=ROOT, capture_output=True, text=True).stdout.strip()
         if dirty:

@@ -37,6 +37,8 @@ holding the gold: the uniqueness was tested on BM25's best 50 over all candidate
 past those 50 was never seen.
 REVISION 3 (2026-12-03): uniqueness is shown over every subject-naming sentence of every candidate article (read from the atom
 table by article id, the stemmed check in Python), not over a BM25 cap. Revisions that touched dev: 3; the last.
+VERDICT (2026-12-03): revision 3 on dev: 4 gold, 5 wrong, 67 declined of 76 questions: the gate (0 wrong) is NOT met; the
+held-out half was not replayed (results/modules-1201/se3-retriever-select-replay.json). Off, in no arm.
 What it does not check: that the sentence's value is the asked one (a sentence holding every relation word may still state it of
 another thing); the replay counts such atoms as wrong and the gate is zero.
 
