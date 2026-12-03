@@ -1,57 +1,63 @@
 {
  "tokenizer": "C:/Users/xenod/mip-work/q4b-hf",
  "width": 248320,
- "llguidance_tokenizer_build_s": 2.073,
+ "llguidance_tokenizer_build_s": 2.071,
  "soft_step_llguidance": {
   "n": 2888,
-  "median_ms": 0.0353,
-  "p99_ms": 0.1467,
-  "max_ms": 3.8209
+  "median_ms": 0.034,
+  "p99_ms": 0.0935,
+  "max_ms": 2.0293
  },
  "soft_step_by_kind": {
   "json": {
    "n": 2336,
-   "median_ms": 0.0363,
-   "p99_ms": 0.1538,
-   "max_ms": 1.8313
+   "median_ms": 0.0349,
+   "p99_ms": 0.0774,
+   "max_ms": 2.0293
   },
   "call": {
    "n": 552,
-   "median_ms": 0.031,
-   "p99_ms": 0.111,
-   "max_ms": 3.8209
+   "median_ms": 0.0299,
+   "p99_ms": 0.1397,
+   "max_ms": 1.6399
   }
  },
  "full_mask_llguidance": {
   "n": 2888,
-  "median_ms": 0.0818,
-  "p99_ms": 5.0801,
-  "max_ms": 10.6607
+  "median_ms": 0.0804,
+  "p99_ms": 4.1444,
+  "max_ms": 6.1891
+ },
+ "soft_step_call_reader": {
+  "n": 552,
+  "median_ms": 0.354,
+  "p99_ms": 2.2962,
+  "max_ms": 4.7409
  },
  "soft_step_python": {
   "n": 19417,
-  "median_ms": 0.1135,
-  "p99_ms": 1.1159,
-  "max_ms": 10.6552
+  "median_ms": 0.1017,
+  "p99_ms": 1.1061,
+  "max_ms": 9.7076
  },
  "soft_step_python_by_block_chars": {
   "<2000": {
    "n": 7455,
-   "median_ms": 0.1706,
-   "p99_ms": 1.2146,
-   "max_ms": 10.6552
+   "median_ms": 0.1545,
+   "p99_ms": 1.1758,
+   "max_ms": 3.325
   },
   "<500": {
    "n": 11141,
-   "median_ms": 0.0758,
-   "p99_ms": 0.7323,
-   "max_ms": 3.4667
+   "median_ms": 0.0667,
+   "p99_ms": 0.7017,
+   "max_ms": 9.7076
   },
   ">=2000": {
    "n": 821,
-   "median_ms": 0.3165,
-   "p99_ms": 1.9972,
-   "max_ms": 9.6678
+   "median_ms": 0.2797,
+   "p99_ms": 1.6667,
+   "max_ms": 2.7569
   }
  },
  "wait_ms": 50,

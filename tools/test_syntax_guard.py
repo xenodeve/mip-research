@@ -176,6 +176,31 @@ class CallPrefixGate(unittest.TestCase):
             self.assertEqual(SG.call_prefix(bad, spec), 'broken', bad)
 
 
+LIT = {'True': True, 'False': False, 'None': None}   # what the 4B's template writes for a top-level bool / null (`| string`), checked
+FLAG = {'type': 'object', 'properties': {'on': {'type': 'boolean'}, 'n': {'type': ['integer', 'null']}}, 'required': ['on']}
+
+
+class TemplateLiterals(unittest.TestCase):
+    """Ruling (advisor, 2026-12-03): a literal the model's own template renders (a top-level bool or null as Python's str()) is the
+    model's format, not a schema break; the literals are read from the template (TokenGate below), never written per model name."""
+    def one(self, args):
+        return '\n<function=flag>\n' + ''.join('<parameter=%s>\n%s\n</parameter>\n' % kv for kv in args) + '</function>\n</tool_call>'
+
+    def test_a_literal_the_template_renders_reads_as_its_value(self):
+        spec = SG.CallSpec(G, {'flag': FLAG}, literals=LIT)
+        for args in ([('on', 'True')], [('on', 'False')], [('on', 'true')], [('on', 'True'), ('n', 'None')], [('on', 'False'), ('n', '3')]):
+            text = self.one(args)
+            self.assertEqual(SG.call_prefix(text, spec), 'complete', text)
+            for k in range(len(text)):
+                self.assertNotEqual(SG.call_prefix(text[:k], spec), 'broken', repr(text[:k]))
+
+    def test_a_literal_outside_the_type_or_not_rendered_is_broken(self):
+        spec = SG.CallSpec(G, {'flag': FLAG}, literals=LIT)
+        for args in ([('on', 'None')], [('on', 'yes')], [('on', 'TRUE')], [('on', 'True'), ('n', 'True')]):
+            self.assertEqual(SG.call_prefix(self.one(args), spec), 'broken', args)
+        self.assertEqual(SG.call_prefix(self.one([('on', 'True')]), SG.CallSpec(G, {'flag': FLAG})), 'broken')   # none read
+
+
 class PythonGate(unittest.TestCase):
     def test_every_character_prefix_of_valid_code_is_viable(self):
         n = 0
@@ -481,6 +506,57 @@ class TokenGate(unittest.TestCase):
                 text = whole
                 n += 1
         self.assertGreater(n, 10000)
+
+    def call_block(self, call, tools):
+        rec = SG.answer_record(self.tok, self.enc('ok</think>\n\n' + call), self.tok.convert_tokens_to_ids('</think>'), tools)
+        self.assertEqual(len(rec['blocks']), 1, call)
+        return rec['blocks'][0]
+
+    @staticmethod
+    def call(name, args):
+        return '<tool_call>\n<function=%s>\n%s</function>\n</tool_call>' % (
+            name, ''.join('<parameter=%s>\n%s\n</parameter>\n' % kv for kv in args))
+
+    def test_types_and_required_bind_without_additional_properties(self):
+        # SCALE and CALC have no additionalProperties: a key past the schema is allowed (a string value), but a declared key's type and
+        # the required keys still bind (the docstring's claim; before 2026-12-03 the open-key alternative took a declared key too)
+        # valid by the dispatcher's jsonschema, so never marked: an integer as `5.0` / `1e2` (a number with a zero fractional part),
+        # an extra key that extends a declared name (the declared literal and the open-key terminal meet in the lexer)
+        for args in ([('factor', '12'), ('unit', 'm')], [('factor', '12'), ('unit', 'm'), ('extra', 'anything at all')],
+                     [('unit', 'm'), ('factor', '-3'), ('tags', '["a"]')], [('factor', '5.0'), ('unit', 'm')],
+                     [('factor', '1e2'), ('unit', 'm')], [('factor', '2'), ('unit', 'm'), ('factors', 'v'), ('note2', 'w')]):
+            t = self.call('scale', args)
+            self.assertEqual(td.Dispatcher(TOOLS, {}, SG.call_spec(self.tok, TOOLS).g).answer(t)['kind'] == 'malformed', False, t)
+            self.assertIsNone(self.call_block(self.call('scale', args), TOOLS).get('broken_at'), args)
+        for name, args in (('scale', [('factor', 'abc'), ('unit', 'm')]), ('scale', [('factor', '1.5'), ('unit', 'm')]),
+                           ('scale', [('tags', '"a"'), ('factor', '2'), ('unit', 'm')]),
+                           ('scale', [('factor', '2')]), ('calc', []), ('lookup', [('harbour', 'Zorvik')])):
+            self.assertIsNotNone(self.call_block(self.call(name, args), TOOLS).get('broken_at'), (name, args))
+        # a string-valued key's enum is not held (a string value is any text up to its close): left to the dispatcher's S2
+        self.assertIsNone(self.call_block(self.call('scale', [('factor', '2'), ('unit', 'km')]), TOOLS).get('broken_at'))
+
+    def test_a_missing_required_key_is_marked_where_the_end_begins(self):
+        # the first token no continuation completes: the one that commits the text to the call's end with a required key unseen
+        spec = SG.call_spec(self.tok, TOOLS)
+        text = self.call('scale', [('factor', '2')])
+        ids = self.enc(text)
+        b = self.call_block(text, TOOLS)
+        k = next(k for k in range(1, len(ids) + 1)
+                 if SG.call_prefix(self.tok.decode(ids[1:k]), spec) == 'broken')   # the stdlib re-check's first broken token
+        self.assertEqual(b['broken_at'] - 3, k - 1)   # `ok`, `</think>`, `\n\n` before the call's open token
+        r = SG.BlockReader(__import__('tools.igc.token_trie', fromlist=['x']).vocab_pieces(self.tok), self.tok.decode,
+                           self.tok.convert_tokens_to_ids('</think>'), call=spec, grammars=self.gr)
+        for t in ids[:k - 1]:
+            r.feed(t)
+        self.assertFalse(r.fits(ids[k - 1]))   # SY5 would ban it too
+
+    def test_template_literals_are_read_from_the_template(self):
+        self.assertEqual(td.template_literals(self.tok), LIT)
+        tools = [fn('flag', FLAG)]
+        for args in ([('on', 'True')], [('on', 'false')], [('on', 'False'), ('n', 'None')]):
+            self.assertIsNone(self.call_block(self.call('flag', args), tools).get('broken_at'), args)
+        for args in ([('on', 'None')], [('on', 'yes')], [('on', 'True'), ('n', 'True')]):
+            self.assertIsNotNone(self.call_block(self.call('flag', args), tools).get('broken_at'), args)
 
     def test_scan_on_real_tokens(self):
         text = ('Let me.\n```json\n{"a": [1, 2]]\n```\n```python\nfor i in range(3):\n    print(i)\n```\n<tool_call>\n<function=calc>\n'

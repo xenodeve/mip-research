@@ -1,0 +1,98 @@
+{
+ "script": "scripts/pc/syntax_counts.py",
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SY4 / SY6",
+ "rows": 380,
+ "template_literals": {
+  "True": true,
+  "False": false,
+  "None": null
+ },
+ "gate_json_values": {
+  "answers": 380,
+  "questions": 380,
+  "records_without_a_row": [],
+  "calls_by_the_dispatcher": {
+   "answer calls": {
+    "count": 527,
+    "answers": 380,
+    "questions": 380,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 98,
+     "BFCL_v3_parallel": 94,
+     "BFCL_v4_simple_python": 188
+    }
+   },
+   "answer ok": {
+    "count": 527,
+    "answers": 380,
+    "questions": 380,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 98,
+     "BFCL_v3_parallel": 94,
+     "BFCL_v4_simple_python": 188
+    }
+   }
+  },
+  "blocks_by_syntax_count": {
+   "answer call blocks": {
+    "count": 527,
+    "answers": 380,
+    "questions": 380,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 98,
+     "BFCL_v3_parallel": 94,
+     "BFCL_v4_simple_python": 188
+    }
+   }
+  }
+ },
+ "gate_template_rendering": {
+  "answers": 380,
+  "questions": 380,
+  "records_without_a_row": [],
+  "calls_by_the_dispatcher": {
+   "answer calls": {
+    "count": 527,
+    "answers": 380,
+    "questions": 380,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 98,
+     "BFCL_v3_parallel": 94,
+     "BFCL_v4_simple_python": 188
+    }
+   },
+   "answer ok": {
+    "count": 481,
+    "answers": 350,
+    "questions": 350,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 91,
+     "BFCL_v3_parallel": 85,
+     "BFCL_v4_simple_python": 174
+    }
+   },
+   "answer template literal": {
+    "count": 46,
+    "answers": 33,
+    "questions": 33,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 7,
+     "BFCL_v3_parallel": 12,
+     "BFCL_v4_simple_python": 14
+    }
+   }
+  },
+  "blocks_by_syntax_count": {
+   "answer call blocks": {
+    "count": 527,
+    "answers": 380,
+    "questions": 380,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 98,
+     "BFCL_v3_parallel": 94,
+     "BFCL_v4_simple_python": 188
+    }
+   }
+  }
+ }
+}

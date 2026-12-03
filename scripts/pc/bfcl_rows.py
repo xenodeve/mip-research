@@ -205,8 +205,8 @@ def first(ranked, n, seen=()):
 
 
 def render_calls(tok, row, json_values=True):
-    """The row's gold calls in the 4B's own call format, by its chat template. The template writes a string value as it is and any
-    other value with Jinja's own str() (a bool as `True`, a dict in Python's repr), while the dispatcher and the suite's rule read a
+    """The row's gold calls in the 4B's own call format, by its chat template. The template writes a string value as it is, a mapping or a
+    list with `tojson`, and any other value with Jinja's `| string` (a bool as `True`, null as `None`), while the dispatcher and the suite's rule read a
     value that is not a string as JSON (suite_score.same_argument), so with json_values every value that is not a string is handed to
     the template as its JSON text; without it the template's own rendering is kept (a diagnostic: what a model copying its
     template's form would write)."""
@@ -236,30 +236,66 @@ def gate_row(tok, row):
     return dict(engine=rec['engine'], blocks=len(blocks), calls=len(row['answer']),
                 broken=sum(b.get('broken_at') is not None for b in blocks), unclosed=sum(b.get('close_at') is None for b in blocks),
                 schema_broken=sum(schema_kind(tok, row['tools'], c) == 'malformed' for c in one), right=right(row, text),
-                template_schema_broken=sum(schema_kind(tok, row['tools'], c) == 'malformed' for c in native))
+                template_schema_broken=sum(schema_kind(tok, row['tools'], c) == 'malformed' for c in native),
+                template_literal=sum(schema_kind(tok, row['tools'], c) == 'template literal' for c in native))
 
 
 _CALL = re.compile(r'<tool_call>.*?</tool_call>', re.S)
 
 
-def schema_kind(tok, tools, call):
-    """S2/S3 by the dispatcher's reading (tool_dispatch.Dispatcher.answer's first three steps, the rule of SY1's recount,
-    scripts/pc/sy_reach_tl3.py), with nothing run: 'malformed' when one call `text` does not parse in the template's grammar, names a
-    tool not offered or breaks its tool's schema (jsonschema); 'ok' when it fits. The count's own grammar (--syntax-count) does not
-    see a schema break when a schema has no additionalProperties, nor a missing required key, so S2 is read this way after the run."""
+_LITERALS = {}
+
+
+def literals_of(tok):
+    """tool_dispatch.template_literals, read once per tokenizer object."""
+    from tools.igc import tool_dispatch as td
+    if id(tok) not in _LITERALS or _LITERALS[id(tok)][0] is not tok:
+        _LITERALS[id(tok)] = (tok, td.template_literals(tok))
+    return _LITERALS[id(tok)][1]
+
+
+def call_reading(tok, tools, call):
+    """One closed call `call` by the dispatcher's reading (tool_dispatch.Dispatcher.answer's first three steps, the rule of SY1's
+    recount, scripts/pc/sy_reach_tl3.py), nothing run: 'S3' when it does not parse in the template's grammar or names a tool not
+    offered; 'S2' when it breaks its tool's schema (jsonschema); 'template literal' when it fits only once a value that is not a
+    string, written as one of the template's own literals (`True`, `False`, `None` on the 4B: tool_dispatch.template_literals, read
+    from the template), is read as that literal's value: the model's format, not a schema break (ruling, advisor 2026-12-03), counted
+    apart; 'ok' when it fits as written. Only a whole value is a literal: `[True]` is not the template's (it writes a list with tojson)."""
     from tools.igc import tool_dispatch as td
     d = td.Dispatcher(tools, {}, td.grammar_for(tok))
     try:
         name, raw = td.parse_call(call, d.g)
     except td.CallError:
-        return 'malformed'
+        return 'S3'
     if name not in d.schemas:
-        return 'malformed'
+        return 'S3'
     try:
         d.check(name, raw)
+        return 'ok'
     except td.ToolError:
-        return 'malformed'
-    return 'ok'
+        pass
+    lits = literals_of(tok)
+    props = d.schemas[name][0].get('properties') or {}
+
+    def typed(k):
+        want = (props.get(k) or {}).get('type', 'string')
+        return not (want == 'string' or isinstance(want, list) and 'string' in want)
+    read = {k: json.dumps(lits[v.strip()]) if typed(k) and v.strip() in lits else v for k, v in raw.items()}
+    if read != raw:
+        try:
+            d.check(name, read)
+            return 'template literal'
+        except td.ToolError:
+            pass
+    return 'S2'
+
+
+def schema_kind(tok, tools, call):
+    """call_reading folded for the gate: 'malformed' for S2 or S3, else 'ok' or 'template literal'. The count's own grammar
+    (--syntax-count) binds types and required keys too since 2026-12-03, but S2 is still read this way after the run: one reading
+    for the count, the dispatcher's (scripts/pc/syntax_counts.py)."""
+    r = call_reading(tok, tools, call)
+    return 'malformed' if r in ('S2', 'S3') else r
 
 
 def dump_jsonl(path, rows):
@@ -333,7 +369,9 @@ def main():
         gate = dict(rows=len(per), engine=sorted({g['engine'] for g in per.values()}), calls=sum(g['calls'] for g in per.values()),
                     schema_broken=sum(g['schema_broken'] for g in per.values()),
                     template_schema_broken_calls=sum(g['template_schema_broken'] for g in per.values()),
-                    template_schema_broken_rows=sum(bool(g['template_schema_broken']) for g in per.values()), blocks=sum(g['blocks'] for g in per.values()), 
+                    template_schema_broken_rows=sum(bool(g['template_schema_broken']) for g in per.values()),
+                    template_literal_calls=sum(g['template_literal'] for g in per.values()),
+                    template_literal_rows=sum(bool(g['template_literal']) for g in per.values()), blocks=sum(g['blocks'] for g in per.values()),
                     broken=sum(g['broken'] for g in per.values()),
                     unclosed=sum(g['unclosed'] for g in per.values()), rows_read_broken=bad,
                     right=sum(g['right'] for g in per.values()),

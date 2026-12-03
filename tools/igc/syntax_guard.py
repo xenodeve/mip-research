@@ -12,8 +12,14 @@ Three readers, each an incremental prefix check, and each tested against an orac
   which leaves the state as it was (the matcher's error state is terminal). The call grammar is written from the template's own marks
   (tool_dispatch.call_grammar) and the row's schemas, never per model name, and it is no narrower than tool_dispatch.parse_call +
   the schema's types (whitespace around every mark, a string value any text up to the first value close, a typed value JSON under its
-  sub-schema); it does not enforce required keys or a key written twice (a CFG of every order is not worth it; those are left to the
-  dispatcher, which counts them as F3). The JSON grammar is JSON (RFC 8259) with llguidance's general `\\u` escapes allowed and
+  sub-schema, or one of the template's own literals that sub-schema takes, ruling 2026-12-03, tool_dispatch.template_literals). With
+  no `additionalProperties: false` a key past the schema's is taken with a string value, but a declared key is never read that way
+  (its terminal excludes the declared names), so its type binds either way (an `integer` is read by the matcher as a `number`,
+  widen_integers, and checked by its sub-schema at the value's close beside it). A string value's `enum` is not held (a string value
+  is any text up to its close): the dispatcher's S2. The grammar takes keys in any order, so it cannot hold the
+  required keys nor a key written twice (a CFG of every order is not worth it): the required keys are held beside it by
+  call_state's walk (the mark lands on the token that commits the call to its end with one missing; SY5's fits refuses it too); a key
+  written twice is left to the dispatcher, which counts it as F3. The JSON grammar is JSON (RFC 8259) with llguidance's general `\\u` escapes allowed and
   flexible whitespace, so every `json.dumps` form reads.
 - **The independent re-check** of each banned step (SY5's gate 4): a byte-level JSON prefix automaton written here from RFC 8259
   (JsonPrefix) and a char-level reading of a call that mirrors tool_dispatch.parse_call (call_prefix). A step is banned only when the
@@ -205,9 +211,10 @@ def json_prefix_ok(text):
 class CallSpec:
     """What a call may hold: the grammar's marks (tool_dispatch.CallGrammar) and the row's tools ({name: parameters schema}; None:
     any name, any key, every value a string)."""
-    def __init__(self, grammar, tools=None, open_id=None, close_id=None):
+    def __init__(self, grammar, tools=None, open_id=None, close_id=None, literals=None):
         self.g, self.tools = grammar, tools
         self.open_id, self.close_id = open_id, close_id
+        self.literals = dict(literals or {})   # {text: value}: the template's own literals (tool_dispatch.template_literals)
 
     def keys(self, name):
         """(allowed keys or None for any, {key: sub-schema}, required) of a tool."""
@@ -222,6 +229,19 @@ class CallSpec:
         _, props, _ = self.keys(name)
         want = (props.get(key) or {}).get('type', 'string')
         return want == 'string' or isinstance(want, list) and 'string' in want
+
+    def literals_for(self, name, key):
+        """The template's literals a typed value of `key` may be written as: those whose value its sub-schema takes (all of them when
+        the key has no sub-schema). The ruling of 2026-12-03: the template's own rendering is the model's format."""
+        if not self.literals:
+            return []
+        _, props, _ = self.keys(name)
+        sub = props.get(key) or {}
+        if not sub:
+            return list(self.literals)
+        import jsonschema
+        v = jsonschema.validators.validator_for(sub)(sub)
+        return [t for t, val in self.literals.items() if v.is_valid(val)]
 
 
 def _word_state(text, pos, words):
@@ -269,14 +289,20 @@ def _ident(text, pos, close, choices):
 
 def call_prefix(text, spec):
     """'viable' | 'broken' | 'complete' for `text`, the call after its open mark (the open token's own text not included)."""
+    return call_state(text, spec)[0]
+
+
+def call_state(text, spec, values=True):
+    """(call_prefix's verdict, the reason when 'broken': 'required' when the text has committed to the call's end with a required key
+    not written, else 'form'). values=False skips the typed values' checks (the required-key walk alone, for the matcher's path)."""
     g = spec.g
     rest_open = g.open[len(g.open_mark):] if g.open.startswith(g.open_mark) else g.open
     st, pos = _word_state(text, 0, rest_open)
     if st != 'done':
-        return 'viable' if st == 'partial' else 'broken'
+        return ('viable', None) if st == 'partial' else ('broken', 'form')
     got = _ident(text, pos, g.name_close.strip(), list(spec.tools) if spec.tools is not None else None)
     if got in ('partial', 'no'):
-        return 'viable' if got == 'partial' else 'broken'
+        return ('viable', None) if got == 'partial' else ('broken', 'form')
     name, pos = got
     allowed, props, required = spec.keys(name)
     seen = []
@@ -288,44 +314,50 @@ def call_prefix(text, spec):
         p, ppos = _word_state(text, pos, g.param_open)
         if e == 'done':
             if text[epos:].strip():
-                return 'broken'
-            return 'complete' if all(k in seen for k in required) else 'broken'
+                return 'broken', 'form'
+            return ('complete', None) if all(k in seen for k in required) else ('broken', 'required')
         if e == 'partial' and p != 'done':
             if p == 'partial':
-                return 'viable'
-            return 'viable' if all(k in seen for k in required) else 'broken'
+                return 'viable', None
+            return ('viable', None) if all(k in seen for k in required) else ('broken', 'required')
         if p != 'done':
-            return 'viable' if p == 'partial' else 'broken'
+            return ('viable', None) if p == 'partial' else ('broken', 'form')
         got = _ident(text, ppos, kc, allowed)
         if got in ('partial', 'no'):
-            return 'viable' if got == 'partial' else 'broken'
+            return ('viable', None) if got == 'partial' else ('broken', 'form')
         key, vstart = got
         if key in seen:
-            return 'broken'
+            return 'broken', 'form'
         seen.append(key)
         v = text.find(vc, vstart)
         raw = text[vstart:] if v < 0 else text[vstart:v]
-        if spec.string_typed(name, key):
+        if spec.string_typed(name, key) or not values:
             if v < 0:
-                return 'viable'
+                return 'viable', None
         else:
-            if v < 0:   # a typed value being written: JSON so far, less any part of the close mark it ends in
+            lits = spec.literals_for(name, key)
+            if v < 0:   # a typed value being written: JSON so far (or a prefix of a template literal), less any part of the close mark
                 for k in range(len(vc) - 1, 0, -1):
                     if raw.endswith(vc[:k]):
                         raw = raw[:-k]
                         break
-                return 'viable' if JsonPrefix().feed(raw.strip(_WS)) or not raw.strip() else 'broken'
+                w = raw.strip(_WS)
+                ok = not w or JsonPrefix().feed(w) or any(t.startswith(w) for t in lits)
+                return ('viable', None) if ok else ('broken', 'form')
             value = raw[len(lead):] if lead and raw.startswith(lead) else raw
             value = value[:-len(trail)] if trail and value.endswith(trail) else value
-            try:
-                parsed = json.loads(value)
-            except ValueError:
-                return 'broken'
+            if value.strip(_WS) in lits:
+                parsed = spec.literals[value.strip(_WS)]   # its sub-schema takes it (literals_for)
+            else:
+                try:
+                    parsed = json.loads(value)
+                except ValueError:
+                    return 'broken', 'form'
             sub = props.get(key) or {}
             if sub:
                 import jsonschema
                 if not jsonschema.validators.validator_for(sub)(sub).is_valid(parsed):
-                    return 'broken'
+                    return 'broken', 'form'
         pos = v + len(vc)
 
 
@@ -434,6 +466,31 @@ def have_llguidance():
         return False
 
 
+def widen_integers(schema):
+    """A copy of a JSON Schema with every `integer` type read as `number`, for llguidance only. JSON Schema's integer is any number
+    with a zero fractional part (`5.0`, `1e2` valid, as the dispatcher's jsonschema reads them), while llguidance 1.9.1's `%json`
+    takes only the integer form (probed 2026-12-03, `multipleOf: 1` too); the language of "zero fractional part" over JSON's number
+    syntax is not the integer form, so the matcher reads the wider `number` and never marks a valid value broken. An integer written
+    as `5.5` is then not marked by the matcher: the independent re-check (call_prefix, jsonschema) and the dispatcher's S2 see it."""
+    if isinstance(schema, list):
+        return [widen_integers(x) for x in schema]
+    if not isinstance(schema, dict):
+        return schema
+    out = {}
+    for k, v in schema.items():
+        if k == 'type':
+            out[k] = 'number' if v == 'integer' else ([('number' if t == 'integer' else t) for t in v] if isinstance(v, list) else v)
+            if isinstance(out[k], list):
+                out[k] = list(dict.fromkeys(out[k]))
+        elif k in ('properties', 'patternProperties', '$defs', 'definitions') and isinstance(v, dict):
+            out[k] = {n: widen_integers(s) for n, s in v.items()}
+        elif k in ('items', 'additionalProperties', 'additionalItems', 'not', 'contains', 'anyOf', 'oneOf', 'allOf', 'prefixItems'):
+            out[k] = widen_integers(v)
+        else:
+            out[k] = v
+    return out
+
+
 def _lit(s):
     return json.dumps(s)   # a Lark string literal: JSON's escapes are Lark's
 
@@ -486,16 +543,24 @@ class Grammars:
                     if spec.string_typed(name, key):
                         val = 'sval'
                     else:
-                        sub = dict(props.get(key) or {})
+                        sub = widen_integers(props.get(key) or {})
                         sub.update(JSON_OPTIONS)
-                        val = '%%json %s %s %s' % (json.dumps(sub), ws, _lit(g.value_close.strip()))
+                        val = '%%json %s' % json.dumps(sub)
                         if self.matcher('start: %s' % val) is None:   # a schema llguidance does not take: any JSON
-                            val = '%%json %s %s %s' % (json.dumps(JSON_OPTIONS), ws, _lit(g.value_close.strip()))
+                            val = '%%json %s' % json.dumps(JSON_OPTIONS)
+                        # the template's own literals the key's sub-schema takes (ruling 2026-12-03), beside its JSON. `%json` takes
+                        # no whitespace before its value (probed 2026-12-03 on llguidance 1.9.1: `>` `\n12` refused, `>` WS? `\n12`
+                        # taken), so the template's line end after the key is WS here: before this, a typed value was never read by
+                        # its sub-schema with no additionalProperties (the open-key alternative took it as a string) and would be refused with `additionalProperties: false`
+                        val = '%s (%s) %s %s' % (ws, ' | '.join([val] + [_lit(t) for t in spec.literals_for(name, key)]),
+                                                 ws, _lit(g.value_close.strip()))
                     alts.append('%s %s %s %s' % (_lit(key), ws, _lit(g.key_close.strip()), val))
-                if allowed is None:   # keys past the schema's: any key, a string value (the schema decides; additionalProperties)
-                    alts.append('KEY %s %s sval' % (ws, _lit(g.key_close.strip())))
-                    if 'KEY: /[^\\s<>]+/' not in rules:
-                        rules.append('KEY: /[^\\s<>]+/')
+                if allowed is None:   # keys past the schema's (no `additionalProperties: false`): any other key, a string value; a
+                    # declared key is never read this way, so its type binds (the terminal excludes the declared names)
+                    term = 'XKEY%d' % i
+                    excl = (' & ~/(%s)/' % '|'.join(re.escape(k).replace('/', '\\/') for k in props)) if props else ''
+                    rules.append('%s: /[^\\s<>]+/%s' % (term, excl))
+                    alts.append('%s %s %s sval' % (term, ws, _lit(g.key_close.strip())))
                 rules.append('p%d: %s %s (%s)' % (i, words(g.param_open), ws, ' | '.join(alts) if alts else 'KEY_NONE'))
                 fns.append('%s %s %s %s p%d* %s %s close %s' % (ws, _lit(name), ws, _lit(g.name_close.strip()), i, end, ws, ws))
         rules.insert(1, 'fn: ' + ' | '.join('(%s)' % f for f in fns))
@@ -676,6 +741,11 @@ class BlockReader:
             b.text += text
             if not ok:
                 self._mark(b, i, 'the matcher refused the token')
+            elif b.kind == 'call':
+                why = self._beside(b.text, text)
+                if why:
+                    ok = False
+                    self._mark(b, i, why)
             return ok
         b.text += text
         if b.kind == 'json':
@@ -687,6 +757,22 @@ class BlockReader:
         if not ok:
             self._mark(b, i, 'the prefix check refused the token')
         return ok
+
+    def _beside(self, text, piece):
+        """What the matcher cannot hold, read beside it by call_state's walk; the reason, or None. (1) The required keys: the grammar
+        takes keys in any order, so it cannot hold them (a CFG of every order is not built); the walk marks the token that commits
+        the call to its end with one unwritten, the first no continuation completes, where call_prefix's mark is. (2) A typed value
+        by its sub-schema (jsonschema), read when a value's close mark ends in this token: the grammar reads an `integer` as a
+        `number` (widen_integers), so `5.5` for an integer is marked here, at the close, the first token no continuation completes
+        (`1.5` may go on to `1.5e1`)."""
+        vc = self.call.g.value_close.strip()
+        closed = vc in text[-(len(piece) + len(vc)):]
+        st, why = call_state(text, self.call, values=closed)
+        if st != 'broken':
+            return None
+        if why == 'required':
+            return 'the call ends with a required key missing'
+        return 'a value its sub-schema refuses' if closed else None
 
     def _mark(self, b, i, reason):
         if b.broken_at is None:
@@ -713,6 +799,8 @@ class BlockReader:
         if b.kind == 'python':
             return b.py.fits(piece.split(FENCE)[0]) if FENCE not in piece else b.py.close_ok(b.text + piece.split(FENCE)[0])
         if b.matcher is not None:
+            if b.kind == 'call' and self._beside(b.text + piece, piece):
+                return False
             return b.matcher.validate_tokens([t]) == 1
         if b.kind == 'json':
             return b.jp.copy().feed(piece.split(FENCE)[0])
@@ -829,7 +917,8 @@ def call_spec(tok, tools):
         for t in tools:
             f = t.get('function', t)
             schemas[f['name']] = f.get('parameters') or {'type': 'object', 'properties': {}}
-        _SPECS[key] = CallSpec(g, schemas, open_id=single_id(tok, g.open_mark), close_id=single_id(tok, g.close_mark))
+        _SPECS[key] = CallSpec(g, schemas, open_id=single_id(tok, g.open_mark), close_id=single_id(tok, g.close_mark),
+                               literals=tool_dispatch.template_literals(tok))
     return _SPECS[key]
 
 
