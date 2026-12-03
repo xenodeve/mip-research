@@ -99,7 +99,8 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   the label.) **The latest rulings stand** (developer, 2026-11-29: "ยึดตามของใหม่ ล่าสุด"): the rulings of 2026-11-15, merged into
   this branch on 2026-11-28 from a line the 2026-11-25/26 rulings were written without, give way where they differ. Withdrawn:
   values steered in the final answer and the box's value raised (`--steer-box`, removed); nothing is steered after `</think>`
-  (one amendment, 2026-12-03, ruling 14 of the modules plan, below: MIP-Syntax may only **ban** tokens after `</think>`). Kept
+  (two amendments, below: 2026-12-03, ruling 14 of the modules plan, MIP-Syntax may only **ban** tokens after `</think>`; 2026-12-04,
+  ruling 15, MIP may only **ban** the tokens of a value proven false after `</think>`). Kept
   from that day, as they do not differ: every steered step records its kind (**two kinds of steering**: a value the model has among
   its candidates, raised; one it lacks, inserted and forced), and `--steer-close`, a raise-only offer of `</think>` after a fixed
   computation's value (off). `--search-bound`'s stated fact is a sentence in software's voice, so under the rule of voice
@@ -129,6 +130,14 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   unparseable or break its schema; nothing is inserted, no value is steered, the final answer's text is untouched; every ban is counted and
   re-checked by an independent parser, and it is measured as its own arm against control under the usual gates. **This amends the
   2026-11-29 "nothing is steered after `</think>`" for this one case only** (modules plan, ruling 14; SY5's ban-only form).
+- **After `</think>`, MIP may ban the tokens of a value proven false, nothing else** (developer, 2026-12-04, a dialog answer: "ได้
+  ห้ามเฉพาะค่าที่พิสูจน์แล้วว่าผิด", translated: "yes, ban only the value proven false"). After `</think>`, where the reply writes the
+  answer value, MIP may ban (never force, never insert) the tokens that would spell a value software's exact check proved false (for
+  the Python mini-sandbox: a program output that is not the box value by the set's `==`); nothing is inserted, no value is steered,
+  the box value is never banned. It extends ruling 14 to values proven false and amends its "no value is steered, the final answer's
+  text is untouched" for this one case only; no close, no write, no steered fact after `</think>` still holds. Measured as its own
+  arm against its reference under the usual gates; a right answer turned wrong by it is the finding that stops it (modules plan,
+  ruling 15; PY4e, `--code-ban`).
 - **A path proved false may be named false, with its reason** (developer, 2026-11-26: "not only telling the model: intervene on
   the next tokens once this path is caught wrong ... better still, insert the reason why it is wrong"). When a candidate or a line
   is proved false by an exact check, MIP may step back and insert, in the thinking only, a line that says the path is wrong, with

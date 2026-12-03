@@ -174,6 +174,9 @@ RECHECK_WORDS = {'wait', 'hmm', 'hmmm', 'verify', 'verifying', 'check', 'checkin
 # is the first call that is shown to bring nothing new, and every later identical call can only return it again (TL3's livelocks:
 # 278-882 such calls). The value is JOIN_BIAS's, the bias this harness already uses for a token that must not come.
 REPEAT_BAN_BIAS = -100.0
+# PY4e --code-ban: JOIN_BIAS's value, the bias this harness uses for a token that must not come (llama.cpp applies the request's
+# logit_bias before top_k / top_p, common/sampling.cpp at 1deefcca3, so a banned token is out before the candidates are cut)
+CODE_BAN_BIAS = JOIN_BIAS
 SUPPRESS_BIAS = -30.0  # added to those words' logits: -inf in NoWait, a finite number that no sampled logit climbs back from
 
 
@@ -318,7 +321,7 @@ class Arm:
                  system_route=False, question_work=False, question_close=False, steer_close=False, search_bound=False,
                  search_steer=None, code_check=False, code_steer=False, code_answer=False, block_parse=False,
                  code_steer_close=False, code_raise=False, code_repeat=False, code_return=False,
-                 tool_open=None, tool_trust=False, tool_repeat_ban=False):
+                 tool_open=None, tool_trust=False, tool_repeat_ban=False, code_ban=False):
         # the question's program as software's fixed computation (modules plan PY4, 2026-12-02; tools/igc/code_check.py): (a)
         # --code-check, a stated output checked against the box value (equal: the close; unequal: the box value steered), (b)
         # --code-steer, the box value steered where a stated output differs, (c) --code-answer, answered at once by software;
@@ -331,6 +334,9 @@ class Arm:
         # PY4d --code-return (ruling 13; the 2026-11-26 ruling on an answer software proves false): a final answer whose value the box
         # proves false is sent back to the thinking with the false side as its fact, at most ROUTE_RETURNS times
         self.code_return = code_return
+        # PY4e --code-ban (ruling 15, developer 2026-12-04: "ban only the value proven false"): after `</think>`, where the reply
+        # writes the answer value, the tokens that would spell a value the box proved false are banned (request logit_bias); nothing put
+        self.code_ban = code_ban
         self.code_box = {}
         # MIP-Tools TL4 / TL5 (2026-12-02; tools/igc/tool_steer.py): --tool-open None, 'bias' or 'force' (the call's opening token at the
         # line start where the thinking is about to state a value a listed tool returns); --tool-trust (a tool's exact result steered
@@ -1351,7 +1357,63 @@ class Rollout:
                 bias.update({t: JOIN_BIAS for t in self.ids.approx_hold})
         if self.repeat_ban is not None and self.tool_open_id is not None and (self.repeat_ban['mode'] == 'rest' or self.ban_step):
             bias[self.tool_open_id] = REPEAT_BAN_BIAS   # --tool-repeat-ban: 'step' this one step only, 'rest' every request on; no text put
+        ban = self.code_ban_step()
+        if ban:
+            if len(bias) + len(ban) > BIAS_MAX:   # vLLM's cap (the request would be refused): no ban at this step, counted
+                self.count('code ban', 'declined: over the logit bias cap')
+                self.code_ban_pending = None
+            else:
+                bias.update({t: CODE_BAN_BIAS for t in ban})
         return bias or None
+
+    def code_ban_state(self):
+        """--code-ban (PY4e, ruling 15): the CodeBan of this answer's reply (code_check.CodeBan), or None (off, not in the reply, no
+        usable box value, or no value proved false). The values proved false are read again whenever the thinking changed (a return
+        of --code-return, a step back): the thinking's stated values, the step backs' and the returns' (code_check.false_values);
+        `code_ban_seed` (a fork's harness: the step backs of the stored thinking before the cut, events the fork row does not carry)."""
+        if not getattr(self.arm, 'code_ban', False) or self.phase != 'answer' or self.finish:
+            return None
+        from tools.igc import code_check
+        rec = (getattr(self.arm, 'code_box', None) or {}).get((self.row or {}).get('id'))
+        if code_check.box_value(rec) is code_check.UNREAD:
+            return None
+        key = (self.answer_start(), self.code_returns)   # a return or a cut back into the thinking moves one of them
+        if getattr(self, '_code_ban_key', None) != key:
+            from tools.igc.token_trie import vocab_pieces
+            falses = code_check.false_values(self.tok.decode(self.out[:self.answer_start()]),
+                                             list(getattr(self, 'code_ban_seed', None) or ()) + self.events, rec,
+                                             (self.row or {}).get('question') or '')
+            self._code_ban = code_check.CodeBan(rec, falses, vocab_pieces(self.tok)) if falses else None
+            self.count('code ban', f'armed: {len(falses)} values proved false' if falses else 'not armed: no value proved false')
+            self._code_ban_key = key
+        return getattr(self, '_code_ban', None)
+
+    def code_ban_step(self):
+        """--code-ban: the ids banned at the next step of the reply (empty: none), kept as `code_ban_pending` for take() to record."""
+        self.code_ban_pending = None
+        if self.phase != 'answer':
+            return set()
+        cb = self.code_ban_state()
+        if cb is None:
+            return set()
+        reply = self.tok.decode(self.out[self.answer_start():])
+        ids, targets, why = cb.ban(reply)
+        if not ids:
+            return set()
+        self.code_ban_pending = dict(ids=ids, targets=targets, slot=len(reply))
+        return ids
+
+    def code_ban_taken(self, new):
+        """--code-ban: the request that carried a ban came back: one event (kind `code ban`, no `value`: the class is untouched) with
+        the false spellings banned, how many ids, where, and the token the model took."""
+        p, self.code_ban_pending = self.code_ban_pending, None
+        if p is None:
+            return
+        from tools.igc.code_check import BAN_KIND
+        chosen = int(new[0]) if new else None
+        self.events.append(dict(kind=BAN_KIND, at=len(self.out), model_tokens=self.model_tokens(), banned=sorted(p['targets'])[:8],
+                                ids=len(p['ids']), chosen=chosen, chosen_banned=chosen in p['ids'], reply_chars=p['slot']))
+        self.count('code ban', 'a step banned')
 
     def repeat_ban_step(self, new):
         """--tool-repeat-ban 'step', at take: the tokens of the banned step's request (the model's own choice there, recorded), or, while
@@ -1468,6 +1530,8 @@ class Rollout:
         """(max_tokens, stop token ids) of the next generation, or None once it is done. In the --suppress-recheck window the request is no
         longer than what is left of it, so one static logit bias covers it."""
         q = self._request()
+        if q and self.phase == 'answer' and self.code_ban_state() is not None:
+            q = 1, q[1]   # --code-ban (PY4e): one token a request in the reply, so each step carries its own ban
         if q and self.ban_step:
             return 1, q[1]   # --tool-repeat-ban 'step': the banned step alone, then the request goes on as before
         if q and self.repeat_ban is not None and self.repeat_ban.get('armed'):
@@ -1527,6 +1591,8 @@ class Rollout:
 
     def take(self, new):
         """The tokens of one generation. True when a block waits to run."""
+        if getattr(self, 'code_ban_pending', None) is not None:
+            self.code_ban_taken(new)
         if self.repeat_ban is not None:
             new = self.repeat_ban_step(new)
             if not new:
@@ -3598,6 +3664,8 @@ def stream_flags(args):
         raise SystemExit('--code-answer closes the thinking it opens: not with --no-think')
     if getattr(args, 'code_return', False) and getattr(args, 'no_think', False):
         raise SystemExit('--code-return sends a false answer back to the thinking: not with --no-think')
+    if getattr(args, 'code_ban', False) and getattr(args, 'no_think', False):
+        raise SystemExit('--code-ban bans the values the thinking proved false: not with --no-think')
     for flag in ('tool_open', 'tool_trust'):
         if getattr(args, flag, None) and getattr(args, 'no_think', False):
             raise SystemExit(f'--{flag.replace("_", "-")} acts in the thinking: not with --no-think')
@@ -4072,8 +4140,9 @@ def run(args):
               code_check=getattr(args, 'code_check', False), code_steer=getattr(args, 'code_steer', False),
               code_answer=getattr(args, 'code_answer', False), block_parse=getattr(args, 'block_parse', False),
               code_steer_close=getattr(args, 'code_steer_close', False), code_raise=getattr(args, 'code_raise', False),
-              code_repeat=getattr(args, 'code_repeat', False), code_return=getattr(args, 'code_return', False))
-    if arm.code_check or arm.code_steer or arm.code_answer or arm.code_raise or arm.code_return:
+              code_repeat=getattr(args, 'code_repeat', False), code_return=getattr(args, 'code_return', False),
+              code_ban=getattr(args, 'code_ban', False))
+    if arm.code_check or arm.code_steer or arm.code_answer or arm.code_raise or arm.code_return or arm.code_ban:
         # PY4: the question's program runs in the box once per row, before any answer (tools/igc/code_check.BoxOracle; ruling 7)
         from tools.igc import code_check
         oracle = code_check.BoxOracle()
@@ -4545,6 +4614,10 @@ def parser():
                    'box proves false (the set\'s own scorer, `==`) is sent back to the thinking with the false side as its fact '
                    '(`f(<input>) != <stated>.`, never the box value; the trust gate\'s return on the form program output), at most '
                    'ROUTE_RETURNS times; no stream needed')
+    r.add_argument('--code-ban', action='store_true', help='PY4e (ruling 15): after </think>, where the reply writes the answer value '
+                   '(after ==, returns, \\boxed{, [ANSWER], a fence), the tokens that would spell a value the box proved false (stated '
+                   'in the thinking, stepped back on, or sent back by --code-return) are banned through the request\'s logit_bias, '
+                   'never a spelling of the box value; nothing is forced or inserted; no stream needed')
     r.add_argument('--code-answer', action='store_true', help='PY4 (c): a code_output question with a usable box value is answered by '
                    'software at once in the set\'s form (class written by software, software_computation; the trust gate\'s '
                    'answer_now on the form program output)')

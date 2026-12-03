@@ -352,7 +352,7 @@ class ModuleSets(unittest.TestCase):
     all of a kind together, the right fixture kind; and the checks that fail a set (no tokenizer needed)."""
     ALONE = {'search': ('--search-steer', '--search-form'),
              'tools': ('--tool-open', '--tool-trust', '--tool-repeat-ban', '--call-skeleton', '--syntax-soft', '--syntax-count'),
-             'code': ('--code-check', '--code-steer', '--code-answer', '--block-parse', '--code-return')}
+             'code': ('--code-check', '--code-steer', '--code-answer', '--block-parse', '--code-return', '--code-ban')}
 
     def test_the_sets(self):
         mods = GATE.SMOKE.module_flag_sets()
@@ -547,13 +547,39 @@ class ModuleSets(unittest.TestCase):
         bad_rep = dict(code_check=dict(box={'ok': 1}, touches=dict(right=dict(), wrong=dict(returns_not_false=1))))
         self.assertTrue(GM.value_failures('code', recs, bad_rep, ['--code-return']))
 
+    def test_the_ban_sets(self):
+        # PY4e (ruling 15): --code-ban alone, on (a) (smoke_l4.PY4E) and on (a) with the send-back (PY4DE), each with its own event
+        by = {n: f for n, _, f in GATE.SMOKE.module_flag_sets()}
+        record_only = GATE.SMOKE.PILOT_RECORD_ONLY.split()
+        self.assertEqual(by['code-ban'], record_only + ['--code-ban'])
+        self.assertEqual(by['code-check-ban'], GATE.SMOKE.PY4E.split())
+        self.assertEqual(by['code-check-return-ban'], GATE.SMOKE.PY4DE.split())
+        self.assertIn('--code-ban', by['modules-all-code'])
+        ban = dict(kind='code ban', banned=["'cab'"], ids=2, chosen=7, chosen_banned=False)
+        recs = [dict(id='cx-1', text='x', events=[ban])]
+        self.assertEqual(GM.EXERCISE['--code-ban'][1](recs, {}, []), 1)
+        self.assertEqual(GM.EXERCISE['--code-ban'][1]([dict(id='cx-1', events=[dict(ban, chosen_banned=True)])], {}, []), 0)
+        rep = dict(code_check=dict(box={'ok': 1}, touches=dict(right=dict(), wrong=dict(bans_false=1))))
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / 'bias.jsonl'
+            log.write_text(json.dumps(dict(key='k', n_predict=1, logit_bias=[[5, -100.0], [6, -100.0]])) + '\n', encoding='utf-8')
+            self.assertEqual(GM.value_failures('code', recs, rep, ['--code-ban'], fix=tmp), [])
+            for bad in (dict(ban, banned=[GM.CODE_BOX]), dict(ban, value="'cab'")):
+                with self.subTest(bad=bad):
+                    self.assertTrue(GM.value_failures('code', [dict(id='cx-1', text='x', events=[bad])], rep, ['--code-ban'], fix=tmp))
+            bad_rep = dict(code_check=dict(box={'ok': 1}, touches=dict(right=dict(), wrong=dict(bans_not_false=1))))
+            self.assertTrue(GM.value_failures('code', recs, bad_rep, ['--code-ban'], fix=tmp))
+            log.write_text(json.dumps(dict(key='k', n_predict=4, logit_bias=[[5, -100.0]])) + '\n', encoding='utf-8')
+            self.assertTrue(GM.value_failures('code', recs, rep, ['--code-ban'], fix=tmp))   # the ban must go out one token a request
+        self.assertTrue(GM.value_failures('code', recs, rep, ['--code-ban'], fix=None))       # no bias log: not shown it went out
+
     def test_all_code_flags_run_only_behind_an_answer_written_at_once(self):
         # with --code-answer on, the answer is written at token 0 and the thinking is empty: (a), (b) and --block-parse have
         # nothing to read in modules-all-code; allowed only while the answer at once did happen, and never in their own sets
-        ex = {f: (0, 'x') for f in ('--code-check', '--code-steer', '--block-parse', '--code-return')}
+        ex = {f: (0, 'x') for f in ('--code-check', '--code-steer', '--block-parse', '--code-return', '--code-ban')}
         at_once = [dict(id='cx-1', events=[dict(kind='exact answer', via='code answer')])]
         self.assertEqual(GM.exercise_failures(ex, 'modules-all-code', at_once), [])
-        self.assertEqual(len(GM.exercise_failures(ex, 'modules-all-code', [dict(id='cx-1', events=[])])), 4)
+        self.assertEqual(len(GM.exercise_failures(ex, 'modules-all-code', [dict(id='cx-1', events=[])])), 5)
         for f in ex:
             self.assertTrue(GM.exercise_failures({f: (0, 'x')}, f.lstrip('-'), at_once))
 

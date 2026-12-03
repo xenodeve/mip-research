@@ -91,6 +91,14 @@ Every steered value is checked again against the box record where the driver app
 stops the mechanism for the answer (event `code output refused`, nothing cut). The value comes from the record only, so with the
 box as the oracle it cannot differ (tools/test_code_check.py).
 
+PY4e `--code-ban` (ruling 15, developer 2026-12-04: "ban only the value proven false"): after `</think>`, where the reply writes the
+answer value (`slot_text`: after the scorer's last opener), the tokens that would carry the slot on along a spelling of a value proved
+false in this answer (`false_values`: the thinking's stated values, the step backs', the returns') and off every spelling of the box
+value are banned through the request's logit bias (`CodeBan`; tir4b.Rollout.code_ban_step, one token a request in the reply while
+armed). Nothing is forced or inserted; the class is untouched (the event `code ban` carries no value). Engine points: the tokenizer's
+pieces (read from the model's tokenizer) and the request's logit bias, which llama.cpp applies before top_k / top_p; no channel, no
+optional signal.
+
 PY8, `--block-parse` (BlockParse): a ```python block the model closes in its thinking is parsed by `suite_score.parses_python`
 (`ast.parse`, nothing runs; SY1's census used the same function); counted, parsed or not. Acts on nothing.
 
@@ -287,6 +295,232 @@ def returned_fact(text, record):
     if cruxeval_equal(v, got):
         return Returned(None, source, 'equal', path)
     return Returned(return_line(record['input'], source), source, 'false', path)
+
+
+# ---- PY4e: a value proved false banned where the reply writes the answer (--code-ban; ruling 15) ----------------------------------
+
+BAN_KIND = 'code ban'   # PY4e: the event of a reply step whose request carried the ban (no `value` key: the class is untouched)
+# a character that carries a spelled value on past its end (`5` then `0`): a digit, a letter, `_` or `.` continue a number or a name
+# (`5.0`, `50`, `Truex`), so a spelling that ends in one is finished only by another character (Python's tokenizer: a NUMBER or NAME
+# runs over [0-9A-Za-z_.]); a spelling that ends in a closing bracket or quote is finished where that character stands
+_RUN_ON = re.compile(r'[0-9A-Za-z_.]')
+_CLOSERS = ')]}\'"'
+# where the reply writes the answer value (the set's own scorer's spots, suite_score.code_expression): after `==` or `returns` (its
+# RHS), after `\boxed{`, after `[ANSWER]`, after a fence's opening line. The slot is the text after the last of them in the reply
+_OPENER = re.compile(r'==|\breturns\b|\\boxed\{|\[ANSWER\]|```[^\n`]*\n')
+
+
+def _strings_mask(text):
+    """mask[i]: True when text[i] is inside a string literal (its closing quote included, its opening quote not): whitespace at a
+    position whose mask is True is part of the value."""
+    out, quote, i = [], None, 0
+    while i < len(text):
+        c = text[i]
+        if quote:
+            out.append(True)
+            if c == '\\' and i + 1 < len(text):
+                out.append(True)
+                i += 2
+                continue
+            if c == quote:
+                quote = None
+        else:
+            out.append(False)
+            if c in '\'"':
+                quote = c
+        i += 1
+    return out
+
+
+def norm_spelling(text):
+    """A literal's text with the whitespace outside its string literals taken out (`[1, 2]` and `[1,2]` are one spelling)."""
+    text = str(text).strip()
+    mask = _strings_mask(text)
+    return ''.join(c for c, m in zip(text, mask) if m or not c.isspace())
+
+
+def spellings(value, source=None):
+    """The normalized spellings of one value the ban knows: the text as written (`source`), its repr, and for a string with no quote
+    or backslash in it both quotes; for an int its float form `n.0`, for a float with an integral value its int form (equal by the
+    set's `==`). Bools are not crossed with ints, and no other equal form is enumerated (an escape the replay counts)."""
+    out = set()
+    if source is not None and str(source).strip():
+        out.add(norm_spelling(source))
+    try:
+        out.add(norm_spelling(repr(value)))
+    except Exception:   # noqa: BLE001 - a value with no repr adds nothing
+        pass
+    if isinstance(value, str) and not any(c in value for c in '\'"\\') and value.isprintable():
+        out.add(f"'{value}'")
+        out.add(f'"{value}"')
+    if type(value) is int:
+        out.add(f'{value}.0')
+    if type(value) is float and value == value and abs(value) != float('inf') and value.is_integer():
+        out.add(str(int(value)))
+    return {x for x in out if x}
+
+
+def _walk(text, spelling):
+    """(state, matched) of `text` against one normalized spelling (see spell_state); `matched` the characters of it written."""
+    mask = _strings_mask(spelling)
+    j = 0
+    for c in text:
+        if j == len(spelling):
+            if spelling[-1] in _CLOSERS:
+                return 'done', j
+            return ('off' if _RUN_ON.match(c) else 'done'), j
+        if c.isspace() and not mask[j]:
+            continue
+        if c != spelling[j]:
+            return 'off', j
+        j += 1
+    if j == len(spelling) and spelling[-1] in _CLOSERS:
+        return 'done', j
+    return 'prefix', j
+
+
+def spell_state(text, spelling):
+    """How `text` (the slot's text, raw) stands to one normalized spelling: 'off' (it left it), 'prefix' (all of `text` lies on it
+    and the value could still be it), or 'done' (written whole and finished: past its end a character that cannot carry it on, or
+    it ended at a closing bracket or quote). Whitespace outside a string literal is skipped, as norm_spelling drops it."""
+    return _walk(text, spelling)[0]
+
+
+def slot_text(reply_text):
+    """The text the reply writes in its answer slot now: everything after the last opener (`_OPENER`), or None when no slot is
+    open (free text before any opener)."""
+    last = None
+    for m in _OPENER.finditer(reply_text):
+        last = m
+    return None if last is None else reply_text[last.end():]
+
+
+def thinking_false(text, record, question):
+    """The values `stated` reads in the thinking of `text` (before its last `</think>`; all of it when there is none) for the
+    question's call that the box proves false (not equal to the box value by the set's `==`): [(source, value)], in order, one per
+    value. The reader's context as CodeCheck.line keeps it (a fence's lines not read, the last call named in the paragraph);
+    nothing executed."""
+    v = box_value(record)
+    prog = program_of(question or '')
+    if v is UNREAD or prog is None:
+        return []
+    text = str(text or '')
+    think = text[:text.rfind('</think>')] if '</think>' in text else text
+    slot_w, examples = slot_words(question), example_outputs(question)
+    out, fence, last_call = [], False, None
+    for line in think.split('\n'):
+        fenced = fence or line.lstrip().startswith('```')
+        if line.count('```') % 2 == 1:
+            fence = not fence
+        last, calls = last_call, calls_in(line)
+        if calls:
+            last_call = calls[-1][1]
+        if not line.strip():
+            last_call = None
+        if fenced:
+            continue
+        value, _at, _form = stated(line, prog[1], last_call=last, slot_words=slot_w, examples=examples)
+        if value is None:
+            continue
+        got = _value(value)
+        if got is UNREAD or cruxeval_equal(v, got) or any(cruxeval_equal(x, got) for _, x in out):
+            continue
+        out.append((value.strip(), got))
+    return out
+
+
+def false_values(text, events, record, question):
+    """PY4e's values proved false in one answer: every value an applied step back of (a) / (b) cut out of the text (its `code
+    output` event's `stated`), every reply --code-return sent back (its event's `stated`), and the thinking's (thinking_false);
+    each read again by ast.literal_eval and kept only when not equal to the box value by the set's `==` (an exact check).
+    [(source, value)], one per value."""
+    v = box_value(record)
+    if v is UNREAD:
+        return []
+    out = []
+    for e in events or ():
+        if e.get('stated') is None or not (e.get('kind') == RETURN_KIND or (e.get('kind') == KIND and e.get('code_check'))):
+            continue
+        got = _value(str(e['stated']))
+        if got is not UNREAD and not cruxeval_equal(v, got) and not any(cruxeval_equal(x, got) for _, x in out):
+            out.append((str(e['stated']).strip(), got))
+    for source, got in thinking_false(text, record, question):
+        if not any(cruxeval_equal(x, got) for _, x in out):
+            out.append((source, got))
+    return out
+
+
+_BAN_INDEX = {}
+
+
+class CodeBan:
+    """PY4e `--code-ban` (ruling 15, developer 2026-12-04: "ban only the value proven false"): after `</think>`, where the reply
+    writes the answer value (slot_text), the tokens whose text would carry the slot's text on along a spelling of a value proved
+    false (spell_state 'prefix' or 'done') and off every spelling of the box value. A slot text off every box spelling can only
+    become a value that is not the box value, so every value such a token leads to is one the box proves false (the bound: the
+    box spellings are those `spellings` knows; an equal value in a form it does not know, `0x5` for `5`, is blocked only where it
+    shares a false value's prefix, which the replay counts). Nothing is forced or inserted: the model takes its own next choice
+    among the tokens left. `pieces`: the text of every id (token_trie.vocab_pieces, read from the model's own tokenizer)."""
+
+    def __init__(self, record, falses, pieces):
+        self.box = sorted(spellings(box_value(record), (record or {}).get('value_repr')))
+        self.false = sorted({f for src, val in falses for f in spellings(val, src)} - set(self.box))
+        self.pieces = pieces
+        self._first = None
+        self.counts = Counter()
+
+    def _index(self):
+        if self._first is None:
+            key = (id(self.pieces), len(self.pieces))
+            if key not in _BAN_INDEX:   # the ids by their first character, and by their first character past leading whitespace
+                first, raw = {}, {}
+                for t, p in enumerate(self.pieces):
+                    if not p:
+                        continue
+                    raw.setdefault(p[0], []).append(t)
+                    q = p.lstrip()
+                    if q:
+                        first.setdefault(q[0], []).append(t)
+                _BAN_INDEX.clear()
+                _BAN_INDEX[key] = (self.pieces, first, raw)   # the pieces kept with it, so the id is never reused while cached
+            self._first = _BAN_INDEX[key][1:]
+        return self._first
+
+    def box_open(self, text):
+        """True when `text` still lies on (or has finished) a spelling of the box value."""
+        return any(spell_state(text, b) != 'off' for b in self.box)
+
+    def ban(self, reply_text):
+        """(ids, targets, why) at the next step of the reply `reply_text` (the text after the last `</think>`): the token ids to ban,
+        the false spellings they would carry on, and the reason when there are none."""
+        if not self.false:
+            return set(), [], 'no value proved false'
+        s = slot_text(reply_text)
+        if s is None:
+            return set(), [], 'no answer slot open'
+        first, raw = self._index()
+        ids, targets, whole, live = set(), set(), False, False
+        for f in self.false:
+            st, j = _walk(s, f)
+            if st != 'prefix':
+                continue
+            live = True
+            if j >= len(f):   # written whole, not finished, on the box value's way (false `1`, box `12`): its end is not banned
+                whole = True
+                continue
+            pool = raw.get(f[j], ()) if _strings_mask(f)[j] else first.get(f[j], ())
+            for t in pool:
+                after = s + self.pieces[t]
+                if spell_state(after, f) != 'off' and not self.box_open(after):
+                    ids.add(t)
+                    targets.add(f)
+        if ids:
+            return ids, sorted(targets), None
+        if not live:
+            return set(), [], 'the slot is off every value proved false'
+        if whole:
+            return set(), [], 'a value proved false is written whole on the box value\'s way (its end is not banned)'
+        return set(), [], 'no token carries a value proved false off the box value here'
 
 
 # ---- what the model states ------------------------------------------------------------------------------------------------------
@@ -818,7 +1052,8 @@ def audit(records, box):
     """Every touch of --code-check / --code-steer, checked again against the box (a fresh read of the record): per answer that
     ended right and wrong, the steered values right / wrong and the closes on a value equal / not equal to the box's."""
     out = {k: dict(steered_right=0, steered_wrong=0, closes_equal=0, closes_not_equal=0, answers=0, closes_after_steer=0,
-                   closes_reply_equal=0, closes_reply_differs=0, returns_false=0, returns_not_false=0)
+                   closes_reply_equal=0, closes_reply_differs=0, returns_false=0, returns_not_false=0,
+                   ban_steps=0, bans_false=0, bans_not_false=0, ban_answers=0, ban_token_taken=0)
            for k in ('right', 'wrong')}
     for rec in records:
         side = out['right' if rec.get('right') else 'wrong']
@@ -844,4 +1079,13 @@ def audit(records, box):
                 got = _value(str(e.get('stated')))
                 ok = v is not UNREAD and got is not UNREAD and not cruxeval_equal(v, got)
                 side['returns_false' if ok else 'returns_not_false'] += 1
+        bans = [e for e in rec.get('events') or () if e.get('kind') == BAN_KIND]
+        side['ban_answers'] += bool(bans)
+        for e in bans:   # PY4e: every spelling banned, read again: a literal not equal to the box value (else the stop finding)
+            side['ban_steps'] += 1
+            side['ban_token_taken'] += bool(e.get('chosen_banned'))
+            for f in e.get('banned') or ():
+                got = _value(str(f))
+                ok = v is not UNREAD and got is not UNREAD and not cruxeval_equal(v, got)
+                side['bans_false' if ok else 'bans_not_false'] += 1
     return out

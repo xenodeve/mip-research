@@ -1,0 +1,201 @@
+{
+ "plan": "modules master plan PY4e (ruling 15): the replay of --code-ban on stored replies; only the first hit of a reply is replayed, what the model writes after a ban is a live question",
+ "script": "scripts/pc/py4e_replay.py",
+ "build": "the records: 4B NVFP4 W4A8 \u00b7 llama.cpp+MIP \u00b7 PC layer, RTX 4070 SUPER; the replay: CPU, no engine",
+ "inputs": {
+  "live": [
+   [
+    "fp-py4a2-02",
+    "C:/Users/xenod/mip-work/bed4/fp-py4a2-02/py4a"
+   ],
+   [
+    "fp-py4a2-03",
+    "C:/Users/xenod/mip-work/bed4/fp-py4a2-03/py4a"
+   ],
+   [
+    "fp-py4a2-04",
+    "C:/Users/xenod/mip-work/bed4/fp-py4a2-04/py4a"
+   ]
+  ],
+  "fork": [
+   [
+    "fork-py4d-main-py4a",
+    "C:/Users/xenod/mip-work/modules-cpu/py4/fork-py4d-main/py4a"
+   ],
+   [
+    "fork-py4d-main-py4d",
+    "C:/Users/xenod/mip-work/modules-cpu/py4/fork-py4d-main/py4d"
+   ]
+  ],
+  "bank": "C:/Users/xenod/mip-work/modules-cpu/py4/fork-bank-py4d.jsonl"
+ },
+ "sets": {
+  "fp-py4a2-02": {
+   "answers": {
+    "armed": 6,
+    "no final reply": 11,
+    "not armed: no value proved false": 63,
+    "replies": 69,
+    "reply box": 2,
+    "reply box: no hit": 2,
+    "reply false": 4,
+    "reply false: hit": 4,
+    "rule right: no hit": 2,
+    "rule wrong: hit": 4,
+    "steps carrying a ban": 10
+   },
+   "questions": {
+    "armed": 5,
+    "no final reply": 9,
+    "not armed: no value proved false": 35,
+    "replies": 38,
+    "reply box": 2,
+    "reply box: no hit": 2,
+    "reply false": 4,
+    "reply false: hit": 4,
+    "rule right: no hit": 2,
+    "rule wrong: hit": 4
+   },
+   "largest_ban": 2
+  },
+  "fp-py4a2-03": {
+   "answers": {
+    "armed": 4,
+    "no final reply": 18,
+    "not armed: no value proved false": 58,
+    "replies": 62,
+    "reply false": 3,
+    "reply false: hit": 3,
+    "reply other": 1,
+    "reply other: no hit": 1,
+    "rule wrong: hit": 3,
+    "rule wrong: no hit": 1,
+    "steps carrying a ban": 7
+   },
+   "questions": {
+    "armed": 3,
+    "no final reply": 13,
+    "not armed: no value proved false": 32,
+    "replies": 35,
+    "reply false": 3,
+    "reply false: hit": 3,
+    "reply other": 1,
+    "reply other: no hit": 1,
+    "rule wrong: hit": 3,
+    "rule wrong: no hit": 1
+   },
+   "largest_ban": 1
+  },
+  "fp-py4a2-04": {
+   "answers": {
+    "armed": 10,
+    "no final reply": 14,
+    "not armed: no value proved false": 56,
+    "replies": 66,
+    "reply box": 4,
+    "reply box: no hit": 4,
+    "reply false": 6,
+    "reply false: hit": 6,
+    "rule right: no hit": 4,
+    "rule wrong: hit": 6,
+    "steps carrying a ban": 22
+   },
+   "questions": {
+    "armed": 9,
+    "no final reply": 11,
+    "not armed: no value proved false": 33,
+    "replies": 37,
+    "reply box": 4,
+    "reply box: no hit": 4,
+    "reply false": 5,
+    "reply false: hit": 5,
+    "rule right: no hit": 4,
+    "rule wrong: hit": 5
+   },
+   "largest_ban": 9
+  },
+  "fork-py4d-main-py4a": {
+   "final": {
+    "answers": {
+     "armed": 28,
+     "not armed: no value proved false": 10,
+     "replies": 38,
+     "reply false": 26,
+     "reply false: hit": 26,
+     "reply other": 2,
+     "reply other: no hit": 2,
+     "rule wrong: hit": 26,
+     "rule wrong: no hit": 2,
+     "steps carrying a ban": 50
+    },
+    "questions": {
+     "armed": 12,
+     "not armed: no value proved false": 5,
+     "replies": 17,
+     "reply false": 12,
+     "reply false: hit": 12,
+     "reply other": 1,
+     "reply other: no hit": 1,
+     "rule wrong: hit": 12,
+     "rule wrong: no hit": 1
+    },
+    "largest_ban": 2
+   },
+   "cut_replies": {
+    "answers": {},
+    "questions": {},
+    "largest_ban": 0
+   }
+  },
+  "fork-py4d-main-py4d": {
+   "final": {
+    "answers": {
+     "armed": 32,
+     "no final reply": 6,
+     "replies": 32,
+     "reply box": 1,
+     "reply box: no hit": 1,
+     "reply false": 31,
+     "reply false: hit": 31,
+     "rule right: no hit": 1,
+     "rule wrong: hit": 31,
+     "steps carrying a ban": 73
+    },
+    "questions": {
+     "armed": 16,
+     "no final reply": 5,
+     "replies": 16,
+     "reply box": 1,
+     "reply box: no hit": 1,
+     "reply false": 16,
+     "reply false: hit": 16,
+     "rule right: no hit": 1,
+     "rule wrong: hit": 16
+    },
+    "largest_ban": 2
+   },
+   "cut_replies": {
+    "answers": {
+     "armed": 61,
+     "not armed: no value proved false": 10,
+     "replies": 71,
+     "reply false": 58,
+     "reply false: hit": 58,
+     "reply other": 3,
+     "reply other: no hit": 3,
+     "steps carrying a ban": 123
+    },
+    "questions": {
+     "armed": 17,
+     "not armed: no value proved false": 5,
+     "replies": 17,
+     "reply false": 17,
+     "reply false: hit": 17,
+     "reply other": 2,
+     "reply other: no hit": 2
+    },
+    "largest_ban": 2
+   }
+  }
+ }
+}

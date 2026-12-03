@@ -27,9 +27,10 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-ARM_SETS = {'py4a': 'PY4A', 'py4d': 'PY4D'}
+# py4e / py4de (PY4e, ruling 15): py4a / py4d with --code-ban, on the same bank (the step backs of the stored thinking seeded)
+ARM_SETS = {'py4a': 'PY4A', 'py4d': 'PY4D', 'py4e': 'PY4E', 'py4de': 'PY4DE'}
 # the flags of tir4b's parser these two arms may set; any other flag smoke_l4 adds stops the runner (the Arm below would not carry it)
-KNOWN = {'channel', 'stream_detect', 'unified_detect', 'loop_onset', 'sandbox_gate', 'exact_score', 'code_check', 'code_return'}
+KNOWN = {'channel', 'stream_detect', 'unified_detect', 'loop_onset', 'sandbox_gate', 'exact_score', 'code_check', 'code_return', 'code_ban'}
 
 
 def use_tree(tree):
@@ -52,6 +53,14 @@ def _events_of(rec):
     steer = any(e.get('kind') == 'steered value' and e.get('what') == CC.KIND and e.get('done') for e in ev)
     close = any(e.get('kind') == 'verified candidate close' and e.get('route') == CC.FORM for e in ev)
     return step, steer, close
+
+
+def step_backs(rec):
+    """The applied step backs of the stored thinking (kind, code_check, stated): the values proved false that the cut text no longer
+    holds, which --code-ban reads from the events (the fork row carries no event before the cut; build_fork seeds them)."""
+    from tools.igc import code_check as CC
+    return [dict(kind=CC.KIND, code_check=e.get('code_check'), stated=e.get('stated')) for e in rec.get('events') or ()
+            if e.get('kind') == CC.KIND and e.get('applied') and e.get('stated') is not None]
 
 
 def category(step, steer, close):
@@ -97,6 +106,7 @@ def fork_of(answer, rec, row, box, think_close, tok=None):
         box=box, orig_right=bool(rec.get('right')), orig_finish=rec.get('finish'), orig_tokens=rec.get('tokens'),
         prefix_tokens=len(prefix), reply_tokens=len(out) - len(prefix), prefix_acted=bool(step or close),
         prefix_steer_done=bool(steer), prefix_closed=bool(close), category=category(step, steer, close),
+        prefix_step_backs=step_backs(rec),
         fork_kind='code_reply'), 'fork'
 
 
@@ -181,7 +191,8 @@ def arm_args(tree, arm, model, server, out, channel_port, live, samples):
     differ = {k for k, v in vars(args).items() if plain.get(k) != v}
     if differ - KNOWN:
         raise SystemExit(f'{ARM_SETS[arm]} sets {sorted(differ - KNOWN)}: not carried by this runner')
-    if arm == 'py4d' and not args.code_return or arm == 'py4a' and args.code_return or not args.code_check:
+    want_return, want_ban = arm in ('py4d', 'py4de'), arm in ('py4e', 'py4de')
+    if bool(args.code_return) != want_return or bool(getattr(args, 'code_ban', False)) != want_ban or not args.code_check:
         raise SystemExit(f'{ARM_SETS[arm]} is not the arm {arm}')
     return args, flags, sorted(differ)
 
@@ -189,7 +200,9 @@ def arm_args(tree, arm, model, server, out, channel_port, live, samples):
 def make_arm(args):
     from tools.igc import tir4b as T
     return T.Arm(trust=args.trust_line, inline_style=args.inline_style, channel=args.channel, code_check=args.code_check,
-                 code_return=args.code_return)
+                 code_return=args.code_return,
+                 # only when set: a frozen tree from before PY4e has no such argument, and its arms never set it
+                 **(dict(code_ban=True) if getattr(args, 'code_ban', False) else {}))
 
 
 def latch_seeded():
@@ -225,6 +238,23 @@ def fork_rollout_class():
     return ForkRollout
 
 
+def seed_step_backs(rows, work):
+    """--code-ban arms on a bank built before `prefix_step_backs` (2026-12-04): each row's step backs read from its original record
+    (`work`/<chunk>/py4a/records.json, the bank's chunk, id and sample). A row with neither stops the run (the ban would miss them)."""
+    missing = [r for r in rows if 'prefix_step_backs' not in r]
+    if not missing:
+        return rows
+    if not work:
+        raise SystemExit(f'{len(missing)} bank rows carry no prefix_step_backs: give --work (the folder of the original records)')
+    cache = {}
+    for r in missing:
+        p = Path(work) / r['chunk'] / 'py4a' / 'records.json'
+        if p not in cache:
+            cache[p] = {(x['id'], int(x.get('sample', 0))): x for x in json.loads(p.read_text(encoding='utf-8'))}
+        r['prefix_step_backs'] = step_backs(cache[p][(r['id'], int(r['sample']))])
+    return rows
+
+
 def build_fork(row, sample, seed, arm, ids, tok, cls):
     r = cls(row, sample, list(row['prompt_ids']), arm, ids, tok, seed, thinking=True)
     prefix = list(row['prefix_ids'])
@@ -238,6 +268,7 @@ def build_fork(row, sample, seed, arm, ids, tok, cls):
     r.loop_floor = n
     r.cut_replies = []
     r._prefix_acted = bool(row.get('prefix_acted'))
+    r.code_ban_seed = list(row.get('prefix_step_backs') or ())   # --code-ban (PY4e): the step backs before the cut, as events
     r._fork_prefix_len = n
     r._fork_row = row
     return r
@@ -281,6 +312,8 @@ def cmd_run(a):
     from tools.igc import code_check as CC, fork_probe, tir4b as T
     rows = [json.loads(ln) for ln in Path(a.bank).read_text(encoding='utf-8').splitlines() if ln.strip()]
     args, flags, differ = arm_args(a.tree, a.arm, a.model, a.server, a.out, a.channel_port, a.live, a.samples)
+    if getattr(args, 'code_ban', False):
+        seed_step_backs(rows, getattr(a, 'work', None))
     plan = dict(arm=a.arm, flags=' '.join(flags), parsed_differ=differ, tree=str(Path(a.tree).resolve()), tir4b=str(where),
                 bank=str(a.bank), forks=len(rows), questions=len({r['id'] for r in rows}), samples=a.samples,
                 answers=len(rows) * a.samples, live=a.live, server=a.server, channel_port=a.channel_port, out=str(a.out))
@@ -633,6 +666,7 @@ def main(argv=None):
     r.add_argument('--live', type=int, default=6)
     r.add_argument('--channel-port', type=int, default=8105)
     r.add_argument('--dry', action='store_true', help='print what would run and stop')
+    r.add_argument('--work', help='--code-ban arms on an older bank: the folder of the original records (<chunk>/py4a/records.json)')
     d = sub.add_parser('read')
     d.add_argument('--tree', required=True)
     d.add_argument('--bank', required=True)

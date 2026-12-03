@@ -169,6 +169,9 @@ EXERCISE = {
                                                   or (e.get('kind') == 'trust gate refused' and e.get('by') == 'code answer'))),
     '--code-return': ('a final answer the box proves false sent back to the thinking (`code answer returned`)',
                       lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'code answer returned')),
+    '--code-ban': ('a `code ban` event (a reply step whose request banned the tokens of a value proved false, the model\'s own next '
+                   'token taken in its place)',
+                   lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'code ban' and e.get('ids') and not e.get('chosen_banned'))),
     '--block-parse': ('a python block closed in the thinking that does not parse, counted',
                       lambda rs, rep, fl: int(((rep.get('detectors') or {}).get('block parse (--block-parse)') or {})
                                               .get('does not parse') or 0)),
@@ -199,7 +202,7 @@ RUN_ONLY = {
         'cx-1 one `exact answer` via code answer at 0, no other event); ' + f + ' is exercised alone in its own set',
         'an answer written at once by --code-answer',
         lambda rs: sum(1 for r in rs for e in r.get('events', ()) if e.get('kind') == 'exact answer' and e.get('via') == 'code answer'))
-       for f in ('--code-check', '--code-steer', '--block-parse', '--code-return')},
+       for f in ('--code-check', '--code-steer', '--block-parse', '--code-return', '--code-ban')},
     # tools-antiloop since TL-gap's fix (2026-12-03): the loop checks (Rollout.looping_now) are read at every call, and the livelock is
     # read over the calls (Rollout.tool_livelock) and ended by --answer-close (exercised). What stays run only, each with its reason:
     # the caps and the guard are read at every call but do not hold before the livelock's 20 rounds end the row; the rewind is not the
@@ -367,7 +370,13 @@ def value_failures(kind, records, report, flags, sources=(), fix=None):
                         fails.append(f'{r["id"]}: an answer sent back on {e.get("stated")!r}, the program\'s value is {CODE_BOX}')
                     if CODE_BOX in str(e.get('fact')) or not str(e.get('fact', '')).startswith(f'f({CODE_INPUT}) != '):
                         fails.append(f'{r["id"]}: the send-back line {e.get("fact")!r} is not the false side alone')
-        if any(f in flags for f in ('--code-check', '--code-steer', '--code-raise', '--code-return')):
+        if '--code-ban' in flags:   # PY4e: every value banned is not the program's; nothing is put (no `value` on the event)
+            for r in records:
+                for e in r.get('events', ()):
+                    if e.get('kind') == 'code ban' and (any(_literal(str(b)) == box for b in e.get('banned') or ()) or 'value' in e):
+                        fails.append(f'{r["id"]}: a ban on {e.get("banned")!r} (the box value is {CODE_BOX}), or a value put')
+            fails += code_ban_bias_failures(records, fix)
+        if any(f in flags for f in ('--code-check', '--code-steer', '--code-raise', '--code-return', '--code-ban')):
             cc = report.get('code_check')
             if not isinstance(cc, dict):
                 fails.append('report.json has no code_check')
@@ -376,7 +385,8 @@ def value_failures(kind, records, report, flags, sources=(), fix=None):
                     fails.append(f'report code_check box {cc.get("box")!r}, not one usable value')
                 t = cc.get('touches') or {}
                 wrong = sum((t.get(k) or {}).get('steered_wrong', 0) + (t.get(k) or {}).get('closes_not_equal', 0)
-                            + (t.get(k) or {}).get('returns_not_false', 0) for k in ('right', 'wrong'))
+                            + (t.get(k) or {}).get('returns_not_false', 0) + (t.get(k) or {}).get('bans_not_false', 0)
+                            for k in ('right', 'wrong'))
                 if wrong:
                     fails.append(f'report code_check: {wrong} steered values, closes or send-backs wrong against the box')
     return fails
@@ -460,6 +470,9 @@ def build_fixture(kind, flags, tok, fix):
         from scripts.pc.cruxeval_rows import make_direct_output_prompt
         row = dict(id='cx-1', suite='code_output', question=make_direct_output_prompt(CODE, CODE_INPUT), answer=CODE_BOX)
         _write(fix, [row], [_ids_line(tok, row, CODE_REPEAT_ANSWER if '--code-repeat' in flags else CODE_ANSWER)])
+        if '--code-ban' in flags:   # PY4e: the fake applies a ban (--ban-bias: the stored token after it written) and logs each bias
+            (fix / 'bias.jsonl').unlink(missing_ok=True)
+            return 1, ['--did', '--bias-log', str(fix / 'bias.jsonl'), '--ban-bias'], ()
         return 1, ['--did'], ()
     raise ValueError(kind)
 
@@ -507,6 +520,21 @@ def loop_failures(by_id, flags=()):
         if acts or int(r.get('early_cycles') or 0):
             fails.append(f'{rid}: a loop act on a row with no repeat ({acts}, early_cycles {r.get("early_cycles")})')
     return fails
+
+
+def code_ban_bias_failures(records, fix):
+    """--code-ban on the code fixture: the fake's bias log shows the ban went out, one request of one token per `code ban` event,
+    every bias at tir4b.CODE_BAN_BIAS (the fake's --ban-bias then writes the stored token after the banned one)."""
+    bans = [e for r in records for e in r.get('events', ()) if e.get('kind') == 'code ban']
+    log = Path(fix) / 'bias.jsonl' if fix else None
+    if not log or not log.exists():
+        # no ban asked, no request with a bias (modules-all-code: --code-answer writes at once, nothing is left to ban; RUN_ONLY)
+        return [] if fix and not bans else ['the fake server wrote no bias log: no request carried the ban']
+    reqs = [json.loads(x) for x in log.read_text(encoding='utf-8').splitlines() if x.strip()]
+    bad = [q for q in reqs if q.get('n_predict') != 1 or any(float(v) != -100.0 for _, v in q.get('logit_bias') or ())]
+    if len(reqs) != len(bans) or bad:
+        return [f'the ban went out on {len(reqs)} requests for {len(bans)} `code ban` events ({len(bad)} not one token at -100)']
+    return []
 
 
 def repeat_ban_failures(by_id, fix):

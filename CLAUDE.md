@@ -106,7 +106,10 @@ The rules agents miss most, all in full in `AGENTS.md`:
    **The latest rulings stand** (developer, 2026-11-29): the 2026-11-15 rulings, merged on 2026-11-28 from a line the 2026-11-25/26
    rulings were written without, give way where they differ: nothing is steered after `</think>` (`--steer-box` removed; one amendment, 2026-12-03: MIP-Syntax may **ban**, never
    force or insert, the tokens that make a tool call or structured block unparseable after `</think>`, developer: "ได้ เฉพาะห้ามโครงสร้างที่ parse ไม่ได้", translated "yes, only banning
-   structure that cannot be parsed"; modules plan ruling 14, full rule in `AGENTS.md`). Kept, as
+   structure that cannot be parsed"; modules plan ruling 14, full rule in `AGENTS.md`; and a second, 2026-12-04: MIP may **ban**,
+   never force or insert, the tokens of a value software's exact check proved false where the reply writes the answer, developer:
+   "ได้ ห้ามเฉพาะค่าที่พิสูจน์แล้วว่าผิด", translated "yes, ban only the value proven false"; a right answer turned wrong by it stops
+   it; modules plan ruling 15, full rule in `AGENTS.md`). Kept, as
    they do not differ: each steered step records its kind (raise a candidate the model has, or insert one it lacks and force it);
    `--steer-close` (a raise-only `</think>` offer, off); `--question-close` (failed 2026-11-15, off) and `--search-bound` (a
    sentence in software's voice: a comparison arm only, off).

@@ -109,6 +109,12 @@ PY4B3 = f'{PY4B} --code-repeat'
 # return re-arms (a)'s one-act latch for one more check act (code_check.CodeCheck.reopened), so the arm differs from PY4A by its
 # own flag. The gate's `code-check-return` set is the same flags.
 PY4D = f'{PY4A} --code-return'
+# PY4e (ruling 15, developer 2026-12-04: "ban only the value proven false"): after `</think>`, where the reply writes the answer
+# value, the tokens that would spell a value the box proved false (stated in the thinking, stepped back on, or sent back by
+# --code-return) are banned through the request's logit_bias; nothing forced or inserted. PY4E differs from PY4A, PY4DE from PY4D,
+# by that flag alone. The gate's `code-ban` and `code-check-ban` / `code-check-return-ban` sets are the same flags.
+PY4E = f'{PY4A} --code-ban'
+PY4DE = f'{PY4D} --code-ban'
 # p5 `best` (the developer's test plan of 2026-11-26: each point is tested alone to pick its best variant, then the best variants
 # together against control, because points can interact): the stack (STACK less --channel --stream-detect, which the record-only set
 # holds) + the best variant of each point; `best-route` adds --system-route and runs only if outside review round 5 finds no blocker.
@@ -387,7 +393,11 @@ MODULE_SETS = (
     # PY4d: the send-back alone, and with (a) as the arm py4d runs it (PY4D: the latch re-armed by a return)
     ('code-return', 'code', PILOT_RECORD_ONLY, '--code-return'),
     ('code-check-return', 'code', PILOT_RECORD_ONLY, '--code-check --code-return'),
-    ('modules-all-code', 'code', PILOT_RECORD_ONLY, '--code-check --code-steer --code-answer --block-parse --code-return'),
+    # PY4e: the ban alone, and on the arms py4e (PY4E) and py4de (PY4DE) run it
+    ('code-ban', 'code', PILOT_RECORD_ONLY, '--code-ban'),
+    ('code-check-ban', 'code', PILOT_RECORD_ONLY, '--code-check --code-ban'),
+    ('code-check-return-ban', 'code', PILOT_RECORD_ONLY, '--code-check --code-return --code-ban'),
+    ('modules-all-code', 'code', PILOT_RECORD_ONLY, '--code-check --code-steer --code-answer --block-parse --code-return --code-ban'),
 )
 
 

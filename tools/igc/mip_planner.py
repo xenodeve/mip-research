@@ -11,7 +11,9 @@ Two kinds of steering (the developer, 2026-11-15): a plan's `mode` is "force" (t
 spell it, and inserts and forces it when none does) or "raise" (only among the model's candidates, else nothing). Under
 --steer-close, after the fixed-question line, every line end in the thinking offers `</think>` as a raise ("the answer is already
 right"). A put is never planned inside a box (tir4b._in_box), and nothing is steered after `</think>` (the developer, 2026-11-29:
-the rulings of 2026-11-25/26 stand; --steer-box and values steered in the final answer are withdrawn).
+the rulings of 2026-11-25/26 stand; --steer-box and values steered in the final answer are withdrawn). Two bans may act after it,
+neither a plan of this planner: SY5's ban of a structure that cannot parse (modules plan ruling 14) and PY4e's ban of a value proven
+false (ruling 15, `--code-ban`: the request's logit bias, tir4b.Rollout.code_ban_step, code_check.CodeBan); neither forces or inserts.
 
 Added 2026-11-25, each behind its own flag (off: the planner's output is byte-identical to before):
 - --repetend (I2): where the `=` reader puts a cut decimal of `p/q` and the expansion's period is within repeating_decimal's bound, the

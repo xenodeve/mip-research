@@ -198,6 +198,8 @@ NOT_STREAM_TEXT = {
     'tir4b.CODE_KIND': "PY4's plan and event kind name (`code output`), never written into the stream",
     'code_check.KIND': "PY4's plan and event kind name (`code output`), never written into the stream",
     'code_check.FORM': "the trust gate's form name (`program output`), never written into the stream",
+    'code_check.BAN_KIND': "PY4e's event kind name (`code ban`), never written into the stream: a ban inserts nothing",
+    'code_check._CLOSERS': 'the characters that close a literal (a bracket or a quote), read by the ban, never written',
     'code_check.MECHANISM': 'a mechanism name for the counts, never written into the stream',
     'code_check.RAISE_KIND': "PY4 (b) V2's plan and event kind name (`code raise`), never written into the stream",
     'code_check.SUPPRESS_KIND': "PY4 (b) V3's plan and event kind name (`code suppress`), never written into the stream",

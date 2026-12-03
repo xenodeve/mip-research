@@ -78,6 +78,33 @@ class Arms(unittest.TestCase):
         arm = F.make_arm(d)
         self.assertTrue(arm.channel and arm.code_check and arm.code_return)
 
+    def test_the_ban_arms(self):
+        # PY4e (ruling 15): py4e = py4a + --code-ban, py4de = py4d + --code-ban, on the same runner
+        F.use_tree(ROOT)
+        a, flags, _ = F.arm_args(ROOT, 'py4a', 'm', 'http://x', 'o', 8105, 6, 2)
+        d, flags_d, _ = F.arm_args(ROOT, 'py4d', 'm', 'http://x', 'o', 8105, 6, 2)
+        e, flags_e, differ_e = F.arm_args(ROOT, 'py4e', 'm', 'http://x', 'o', 8105, 6, 2)
+        de, flags_de, differ_de = F.arm_args(ROOT, 'py4de', 'm', 'http://x', 'o', 8105, 6, 2)
+        self.assertEqual(flags_e, flags + ['--code-ban'])
+        self.assertEqual(flags_de, flags_d + ['--code-ban'])
+        self.assertTrue(F.make_arm(e).code_ban and not F.make_arm(e).code_return and F.make_arm(de).code_return)
+        self.assertFalse(F.make_arm(a).code_ban)
+        self.assertLessEqual(set(differ_de), F.KNOWN)
+
+    def test_the_step_backs_are_seeded(self):
+        # the fork row carries no event before the cut: the applied step backs' stated values go to the rollout as events
+        ev = [dict(kind='code output', applied=True, code_check='check', stated="'cab'"), dict(kind='code output', applied=False,
+              stated="'x'"), dict(kind='steered value', stated="'y'")]
+        self.assertEqual(F.step_backs(dict(events=ev)), [dict(kind='code output', code_check='check', stated="'cab'")])
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / 'fp-1' / 'py4a'
+            p.mkdir(parents=True)
+            (p / 'records.json').write_text(json.dumps([dict(id='q', sample=0, events=ev)]), encoding='utf-8')
+            rows = F.seed_step_backs([dict(id='q', sample=0, chunk='fp-1')], tmp)
+            self.assertEqual(rows[0]['prefix_step_backs'], F.step_backs(dict(events=ev)))
+            with self.assertRaises(SystemExit):
+                F.seed_step_backs([dict(id='q', sample=0, chunk='fp-1')], None)
+
     def test_the_latch_as_at_think_close_then_reopened_as_live(self):
         """A live reader that acted once, then a return (CodeCheck.reopened), allows one check act; the fork's reader, latched by
         latch_seeded, is in that state after the same return; a fork with no act in its thinking starts open, as live."""

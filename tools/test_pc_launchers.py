@@ -129,13 +129,23 @@ class FirstPassLauncher(unittest.TestCase):
         for other in ('--code-steer', '--code-answer', '--code-steer-close', '--code-raise', '--code-repeat'):
             self.assertNotIn(other, flags)
 
+    def test_arms_py4e_py4de_add_the_ban(self):
+        # PY4e (ruling 15): py4e = py4a + --code-ban, py4de = py4d + --code-ban (smoke_l4.PY4E / PY4DE)
+        smoke = _smoke()
+        for arm, base in (('py4e', smoke.PY4A), ('py4de', smoke.PY4D)):
+            with self.subTest(arm):
+                setup, _ = self.launch(ARM=arm)
+                flags = setup.split(f'arm {arm}:', 1)[1].split(';', 1)[0].split()
+                self.assertEqual(flags, base.split() + ['--code-ban'])
+                self.assertEqual(getattr(smoke, arm.upper()).split(), flags)
+
     def test_arms_py4_flags_parse_in_tir4b(self):
         # every PY4 arm's flags are accepted by tir4b's own parser (the exact names of dbf1e2d)
         import shlex, sys as _sys
         _sys.path.insert(0, str(Path(__file__).resolve().parent / 'igc'))
         import tir4b
         smoke = _smoke()
-        for arm in ('PY4A', 'PY4B', 'PY4C', 'PY4B1', 'PY4B2', 'PY4B3', 'PY4D'):
+        for arm in ('PY4A', 'PY4B', 'PY4C', 'PY4B1', 'PY4B2', 'PY4B3', 'PY4D', 'PY4E', 'PY4DE'):
             with self.subTest(arm):
                 tir4b.parser().parse_args(['run', '--model', 'm', '--rows', 'r', '--out', 'o'] + shlex.split(getattr(smoke, arm)))
 
