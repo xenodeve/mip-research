@@ -1,0 +1,564 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SE3c (the live retriever), DK2",
+ "build": "CPU replay, no model, no engine, no GPU",
+ "date": "2026-12-03",
+ "question": "can the live DK1 retriever's article and sentence be selected, from the question alone, so that no wrong atom is steered (gate: 0 wrong and 0 no_exact, at least 1 gold; abstaining allowed)",
+ "split": {
+  "file": "C:/Users/xenod/mip-work/search/se3-select-split.json (ids only, outside the repository)",
+  "rule": "dev when sha256(\"se3-select-1203:\" + row id)[0] is 0-7, else held_out; population: the 159 tune-side questions of the Search first pass (sets-rows/search/first-pass.jsonl, side tune); fixed 2026-12-03 before any row text, gold or atom was read",
+  "dev": 76,
+  "held_out": 83,
+  "dev_fork_bank_questions": 41,
+  "held_out_fork_bank_questions": 42,
+  "dev_own_tier_questions": 22,
+  "held_out_own_tier_questions": 16,
+  "held_out_read": 0,
+  "check_side_read": 0
+ },
+ "unit": "a question (retrieval reads the question alone); the SE3 fork bank (f00-f07) and its own-article tier are subsets by id",
+ "code": {
+  "rule": "tools/dk1/select.py (THE RULE and its three revisions in the docstring)",
+  "retriever": "tools/igc/search_steer.make_retriever('dk1-select') (opt-in; 'dk1' unchanged; not wired into tir4b's --search-steer choices)",
+  "tests": "tools/test_dk1_select.py",
+  "replay": "scripts/pc/se3_select_replay.py",
+  "diagnosis": "scripts/pc/se3_select_diagnose.py",
+  "steer_path": "fork_probe.search_fact: extract fact_line, the rule of voice and markup, the channel spelling check over the 4B tokenizer pieces",
+  "alias_rule": "se3_fork_read.whole (gold) / inside (no_exact) / else wrong"
+ },
+ "diagnosis_dev": {
+  "script": "scripts/pc/se3_select_diagnose.py",
+  "questions": 76,
+  "no_keyed_span": 5,
+  "gold_in_a_keyed_article": 57,
+  "gold_in_a_keyed_subject_atom": 39,
+  "live_dk1": {
+   "gold": 8,
+   "no_exact": 2,
+   "wrong": 62,
+   "declined": 4,
+   "wrong_causes": {
+    "wrong_article_not_keyed_by_any_span": 37,
+    "no_gold_in_keyed_articles": 18,
+    "right_article_wrong_sentence": 9
+   }
+  },
+  "fixed_article_R1": {
+   "gold": 10,
+   "no_exact": 1,
+   "wrong": 53,
+   "declined": 12,
+   "wrong_causes": {
+    "wrong_article_same_span_keys_several": 22,
+    "right_article_wrong_sentence": 17,
+    "no_gold_in_keyed_articles": 14,
+    "wrong_article_other_span": 1
+   }
+  }
+ },
+ "revisions": {
+  "count": 3,
+  "rev1": "one article keyed by the maximal spans + a subject sentence holding every stemmed relation word: dev 0 gold, 0 wrong, 76 declined (several articles 50, no sentence 21, no subject span 5): vacuous",
+  "rev2": "several keyed articles told apart by which states the relation, uniqueness over the BM25 best 50 pooled: dev 4 gold, 9 wrong, 63 declined (7 of 9 wrong in another candidate than the gold one)",
+  "rev3": "uniqueness over every subject sentence of every candidate: dev 4 gold, 5 wrong, 67 declined (4 of 5 wrong: the gold article is another candidate that does not state the relation word; 1: gold in no candidate)"
+ },
+ "verdict": "gate NOT met on dev after 3 revisions. One stemmed relation word cannot tell apart things of one name that share the relation, and the right article often states the relation in other words; the held-out half was NOT replayed (it cannot change a dev failure and stays unread for a later rule). The live retriever stays blocked: Search runs on the oracle fact source only.",
+ "held_out": {
+  "run": false,
+  "why": "dev gate not met (5 wrong atoms at revision 3); stopped by the rule fixed before revision 3 (no revision 4 on this split)"
+ },
+ "dev_revision_1": {
+  "code_head": "84f7c22b613522cc685d25ce9959ef98b914a1a2 (dev: diagnosed and built on this half; the tree may hold uncommitted work)",
+  "rule": "one-article+relation-1",
+  "all": {
+   "questions": 76,
+   "by_set": {
+    "popqa": 56,
+    "simpleqa": 20
+   },
+   "dk1-select": {
+    "gold": {
+     "questions": 0
+    },
+    "no_exact": {
+     "questions": 0
+    },
+    "wrong": {
+     "questions": 0
+    },
+    "declined": {
+     "questions": 76
+    },
+    "declined_by": {
+     "several articles": 50,
+     "no sentence states the relation": 21,
+     "no subject span": 5
+    }
+   },
+   "dk1": {
+    "gold": {
+     "questions": 8
+    },
+    "no_exact": {
+     "questions": 2
+    },
+    "wrong": {
+     "questions": 62
+    },
+    "declined": {
+     "questions": 4
+    },
+    "declined_by": {
+     "nothing retrieved": 2,
+     "the rule of voice (second person)": 2
+    }
+   }
+  },
+  "fork_bank_questions": {
+   "questions": 41,
+   "by_set": {
+    "popqa": 32,
+    "simpleqa": 9
+   },
+   "dk1-select": {
+    "gold": {
+     "questions": 0
+    },
+    "no_exact": {
+     "questions": 0
+    },
+    "wrong": {
+     "questions": 0
+    },
+    "declined": {
+     "questions": 41
+    },
+    "declined_by": {
+     "several articles": 34,
+     "no sentence states the relation": 5,
+     "no subject span": 2
+    }
+   },
+   "dk1": {
+    "gold": {
+     "questions": 2
+    },
+    "no_exact": {
+     "questions": 0
+    },
+    "wrong": {
+     "questions": 38
+    },
+    "declined": {
+     "questions": 1
+    },
+    "declined_by": {
+     "nothing retrieved": 1
+    }
+   }
+  },
+  "own_article_tier_questions": {
+   "questions": 22,
+   "by_set": {
+    "popqa": 21,
+    "simpleqa": 1
+   },
+   "dk1-select": {
+    "gold": {
+     "questions": 0
+    },
+    "no_exact": {
+     "questions": 0
+    },
+    "wrong": {
+     "questions": 0
+    },
+    "declined": {
+     "questions": 22
+    },
+    "declined_by": {
+     "several articles": 19,
+     "no sentence states the relation": 3
+    }
+   },
+   "dk1": {
+    "gold": {
+     "questions": 2
+    },
+    "no_exact": {
+     "questions": 0
+    },
+    "wrong": {
+     "questions": 20
+    },
+    "declined": {
+     "questions": 0
+    },
+    "declined_by": {}
+   }
+  },
+  "gate": {
+   "rule": "zero wrong and zero no_exact atoms of dk1-select (abstaining allowed)",
+   "wrong": 0,
+   "no_exact": 0,
+   "passed": true
+  },
+  "retrievers": [
+   "dk1",
+   "dk1-select"
+  ],
+  "ids": {
+   "gold": [],
+   "no_exact": [],
+   "wrong": []
+  },
+  "errors": [],
+  "seconds": 113.1,
+  "note": "FETCH 50 (revision 1's first value 4096 was stopped for cost before any result was read); gate.passed was computed before the vacuous rule: nothing was steered, so it is vacuous, not a pass"
+ },
+ "dev_revision_2": {
+  "code_head": "84f7c22b613522cc685d25ce9959ef98b914a1a2 (dev: diagnosed and built on this half; the tree may hold uncommitted work)",
+  "rule": "one-article+relation-2",
+  "all": {
+   "questions": 76,
+   "by_set": {
+    "popqa": 56,
+    "simpleqa": 20
+   },
+   "dk1-select": {
+    "gold": {
+     "questions": 4
+    },
+    "no_exact": {
+     "questions": 0
+    },
+    "wrong": {
+     "questions": 9
+    },
+    "declined": {
+     "questions": 63
+    },
+    "declined_by": {
+     "no sentence states the relation": 57,
+     "no subject span": 5,
+     "several articles state the relation": 1
+    }
+   },
+   "dk1": {
+    "gold": {
+     "questions": 8
+    },
+    "no_exact": {
+     "questions": 2
+    },
+    "wrong": {
+     "questions": 62
+    },
+    "declined": {
+     "questions": 4
+    },
+    "declined_by": {
+     "nothing retrieved": 2,
+     "the rule of voice (second person)": 2
+    }
+   }
+  },
+  "fork_bank_questions": {
+   "questions": 41,
+   "by_set": {
+    "popqa": 32,
+    "simpleqa": 9
+   },
+   "dk1-select": {
+    "gold": {
+     "questions": 2
+    },
+    "no_exact": {
+     "questions": 0
+    },
+    "wrong": {
+     "questions": 8
+    },
+    "declined": {
+     "questions": 31
+    },
+    "declined_by": {
+     "no sentence states the relation": 28,
+     "several articles state the relation": 1,
+     "no subject span": 2
+    }
+   },
+   "dk1": {
+    "gold": {
+     "questions": 2
+    },
+    "no_exact": {
+     "questions": 0
+    },
+    "wrong": {
+     "questions": 38
+    },
+    "declined": {
+     "questions": 1
+    },
+    "declined_by": {
+     "nothing retrieved": 1
+    }
+   }
+  },
+  "own_article_tier_questions": {
+   "questions": 22,
+   "by_set": {
+    "popqa": 21,
+    "simpleqa": 1
+   },
+   "dk1-select": {
+    "gold": {
+     "questions": 2
+    },
+    "no_exact": {
+     "questions": 0
+    },
+    "wrong": {
+     "questions": 7
+    },
+    "declined": {
+     "questions": 13
+    },
+    "declined_by": {
+     "no sentence states the relation": 12,
+     "several articles state the relation": 1
+    }
+   },
+   "dk1": {
+    "gold": {
+     "questions": 2
+    },
+    "no_exact": {
+     "questions": 0
+    },
+    "wrong": {
+     "questions": 20
+    },
+    "declined": {
+     "questions": 0
+    },
+    "declined_by": {}
+   }
+  },
+  "gate": {
+   "rule": "zero wrong and zero no_exact atoms of dk1-select (abstaining allowed)",
+   "wrong": 9,
+   "no_exact": 0,
+   "passed": false
+  },
+  "retrievers": [
+   "dk1",
+   "dk1-select"
+  ],
+  "ids": {
+   "gold": [
+    "popqa-1292165",
+    "popqa-204048",
+    "popqa-2126879",
+    "popqa-3952545"
+   ],
+   "no_exact": [],
+   "wrong": [
+    "popqa-1121512",
+    "popqa-1376294",
+    "popqa-1634003",
+    "popqa-3232712",
+    "popqa-3591887",
+    "popqa-4771538",
+    "popqa-5800404",
+    "popqa-5913311",
+    "popqa-6103684"
+   ]
+  },
+  "errors": [],
+  "seconds": 221.5,
+  "cause_split_wrong_and_gold": {
+   "computed": "inline (a one-off command over the dev records; the article holding a gold alias found as scripts/pc/se3_select_diagnose.gold_atoms), not by a committed script",
+   "gold": {
+    "atom_article_holds_gold": 4
+   },
+   "wrong": {
+    "atom_article_holds_gold": 1,
+    "gold_in_another_candidate": 7,
+    "no_gold_in_candidates": 1
+   },
+   "all_13": "several candidate articles, one relation word, PopQA"
+  }
+ },
+ "dev_revision_3": {
+  "code_head": "84f7c22b613522cc685d25ce9959ef98b914a1a2 (dev: diagnosed and built on this half; the tree may hold uncommitted work)",
+  "rule": "one-article+relation-3",
+  "all": {
+   "questions": 76,
+   "by_set": {
+    "popqa": 56,
+    "simpleqa": 20
+   },
+   "dk1-select": {
+    "gold": {
+     "questions": 4
+    },
+    "no_exact": {
+     "questions": 0
+    },
+    "wrong": {
+     "questions": 5
+    },
+    "declined": {
+     "questions": 67
+    },
+    "declined_by": {
+     "several articles state the relation": 7,
+     "no sentence states the relation": 55,
+     "no subject span": 5
+    }
+   },
+   "dk1": {
+    "gold": {
+     "questions": 8
+    },
+    "no_exact": {
+     "questions": 2
+    },
+    "wrong": {
+     "questions": 62
+    },
+    "declined": {
+     "questions": 4
+    },
+    "declined_by": {
+     "nothing retrieved": 2,
+     "the rule of voice (second person)": 2
+    }
+   }
+  },
+  "fork_bank_questions": {
+   "questions": 41,
+   "by_set": {
+    "popqa": 32,
+    "simpleqa": 9
+   },
+   "dk1-select": {
+    "gold": {
+     "questions": 1
+    },
+    "no_exact": {
+     "questions": 0
+    },
+    "wrong": {
+     "questions": 5
+    },
+    "declined": {
+     "questions": 35
+    },
+    "declined_by": {
+     "several articles state the relation": 5,
+     "no sentence states the relation": 28,
+     "no subject span": 2
+    }
+   },
+   "dk1": {
+    "gold": {
+     "questions": 2
+    },
+    "no_exact": {
+     "questions": 0
+    },
+    "wrong": {
+     "questions": 38
+    },
+    "declined": {
+     "questions": 1
+    },
+    "declined_by": {
+     "nothing retrieved": 1
+    }
+   }
+  },
+  "own_article_tier_questions": {
+   "questions": 22,
+   "by_set": {
+    "popqa": 21,
+    "simpleqa": 1
+   },
+   "dk1-select": {
+    "gold": {
+     "questions": 1
+    },
+    "no_exact": {
+     "questions": 0
+    },
+    "wrong": {
+     "questions": 4
+    },
+    "declined": {
+     "questions": 17
+    },
+    "declined_by": {
+     "several articles state the relation": 5,
+     "no sentence states the relation": 12
+    }
+   },
+   "dk1": {
+    "gold": {
+     "questions": 2
+    },
+    "no_exact": {
+     "questions": 0
+    },
+    "wrong": {
+     "questions": 20
+    },
+    "declined": {
+     "questions": 0
+    },
+    "declined_by": {}
+   }
+  },
+  "gate": {
+   "rule": "zero wrong and zero no_exact atoms of dk1-select (abstaining allowed); vacuous when nothing is steered",
+   "vacuous": false,
+   "wrong": 5,
+   "no_exact": 0,
+   "passed": false
+  },
+  "retrievers": [
+   "dk1",
+   "dk1-select"
+  ],
+  "ids": {
+   "gold": [
+    "popqa-1292165",
+    "popqa-204048",
+    "popqa-2126879",
+    "popqa-4565898"
+   ],
+   "no_exact": [],
+   "wrong": [
+    "popqa-1634003",
+    "popqa-3232712",
+    "popqa-3591887",
+    "popqa-4771538",
+    "popqa-5913311"
+   ]
+  },
+  "errors": [],
+  "seconds": 250.1,
+  "cause_split_steered": {
+   "script": "scripts/pc/se3_select_diagnose.py --replay WORK/search/se3-select-replay.dev.jsonl",
+   "gold": {
+    "atom_article_holds_gold": 4
+   },
+   "wrong": {
+    "gold_in_another_candidate_only": 4,
+    "gold_in_no_candidate": 1
+   },
+   "all_9": "several candidate articles, one relation word, PopQA"
+  }
+ }
+}

@@ -155,11 +155,38 @@ class DK1Retriever(Retriever):
         self.store = None
 
 
+class DK1SelectRetriever(DK1Retriever):
+    """DK1's store with the article and the sentence selected (tools/dk1/select.py, THE RULE `one-article+relation-1`, 2026-12-03):
+    the one article the question's spans key, and in it the subject-naming sentences that hold every relation word of the question,
+    best BM25 first; nothing when the spans key no article or several, or no sentence states the relation. Opt-in: `dk1` is unchanged.
+    `last_why` holds the reason of the last empty retrieval (counted by the replay)."""
+    name = 'dk1-select'
+
+    def __init__(self, store_dir, form='fact_line', dump=None):
+        super().__init__(store_dir, subject_only=True, form=form, dump=dump)
+        self.last_why, self.whys = None, {}
+
+    def retrieve(self, row_id, question):
+        with self.lock:
+            if question not in self.cache:
+                self.cache[question] = self._retrieve(question)
+            self.last_why = self.whys.get(question)
+            return list(self.cache[question])
+
+    def _retrieve(self, question):
+        from tools.dk1 import select as SEL
+        _, rows, why = SEL.select(self.store, question, SEL.keyed_spans(self.store, question))
+        self.whys[question] = why
+        return [Atom(*r) for r in rows]
+
+
 def make_retriever(kind, store=None, oracle=None, form='fact_line', dump=None):
     if form not in FORMS:
         raise ValueError(f'--search-form: one of {FORMS}')
     if kind == 'dk1':
         return DK1Retriever(store, form=form, dump=dump)
+    if kind == 'dk1-select':
+        return DK1SelectRetriever(store, form=form, dump=dump)
     if kind == 'oracle':
         ctx = None
         if form != 'fact_line':
@@ -168,7 +195,7 @@ def make_retriever(kind, store=None, oracle=None, form='fact_line', dump=None):
         return OracleRetriever(oracle, form=form, context=ctx)
     if kind == 'none':
         return NoRetriever()
-    raise ValueError(f'--search-steer: dk1, oracle or none, not {kind!r}')
+    raise ValueError(f'--search-steer: dk1, dk1-select, oracle or none, not {kind!r}')
 
 
 def form_needs(form):
