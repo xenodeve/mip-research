@@ -5,7 +5,7 @@
   "arm": "PY4 (a) --code-check live, chunk 01 of PY3 bed (80 answers, 40 q)",
   "build": "4B NVFP4 W4A8 · llama.cpp · PC layer"
  },
- "method": "Lines read with digits, string literals and True/False/None masked and the stated value replaced by a placeholder; values compared in code only (suite_score._value / cruxeval_equal); calls compared by code_check.call_key.",
+ "method": "Lines read with digits, string literals and True/False/None masked and the stated value replaced by a placeholder; values compared in code only (suite_score._value / cruxeval_equal); calls compared by code_check.call_key. For repeated identical lines (py2gen-44#0 at 10626/10776, py2gen-159#1 at 11435-15097) the context shown was the first matching line, not the line at each event; 7 of the 61 occurrences of the 159#1 loop statement were read. All 16 stated texts read as Python literals (no placeholder).",
  "q1_code_output_events": [
   {
    "id": "py2gen-429#0",
@@ -331,7 +331,9 @@
   "reply_equals_gold": false,
   "reply_equals_model_pre_steer_value": true,
   "reply_has_answer_tag": true,
-  "cause": "the reply changed the value after </think>: the thinking ended on the box value software steered (closed 4 tokens later), and the reply wrote the model's own pre-steer value again; the rule score reads the reply correctly (not a scorer issue). The close is not a misread of the line (it states the question's call output), but it acted on the value software had just steered, not on a value the model reached: the second act of (a) in that answer."
+  "cause": "the reply changed the value after </think>: the thinking ended on the box value software steered (closed 4 tokens later), and the reply wrote the model's own pre-steer value again; the rule score reads the reply correctly (not a scorer issue). The close is not a misread of the line (it states the question's call output), but it acted on the value software had just steered, not on a value the model reached: the second act of (a) in that answer.",
+  "close_label": "close on software's steered value, 4 tokens after the step back (not a value the model stated)",
+  "close_counts_under_stop_rule": "yes by the rule's general clause (an act on a value the model did not state); not one of the listed kinds; the line itself is a genuine statement of the call's output"
  },
  "finding_one_act_rule": {
   "rule": "code_check.py docstring, (a): \"One act an answer (close or step back), in the thinking only.\"",
@@ -374,7 +376,19 @@
   ],
   "n_answers": 5,
   "of_touched": 7,
-  "note": "CodeCheck latches `acted` only in reset() when an offer is still pending; a new finished line read before the cut clears the offer as \"offered, not applied\" (CodeCheck.line), so the latch can be lost. Hypothesis from the code, not traced on these answers."
+  "note": "Confirmed by report.json reader counts: every offer (52 closes, 34 step backs) was counted \"offered, not applied\" and no \"applied:\" count exists, so CodeCheck.reset never saw a pending offer and `acted` never latched; the one-act limit of (a) never held in this run. Which path clears the offer before the cut (a new finished line read first, CodeCheck.line) is read from the code, not traced.",
+  "acts_beyond_first": {
+   "step_backs": 9,
+   "closes": 2
+  },
+  "reader_counts_report_json": {
+   "held: close": 52,
+   "offered, not applied: close": 52,
+   "held: step back and steer": 34,
+   "offered, not applied: step back and steer": 34,
+   "applied: *": 0,
+   "declined: the trust gate (close)": 135
+  }
  },
  "counts": {
   "code_output_events": 16,
@@ -385,6 +399,9 @@
   "sample_seed": 20261203,
   "closes_on_right_answers": 45,
   "sample_genuine": 10,
-  "sample_misread": 0
+  "sample_misread": 0,
+  "reader_misreads_of_line": 0,
+  "acts_on_a_value_the_model_did_not_state": 1,
+  "note": "brief said 46 closes: 45 on right answers + 1 on the wrong answer py2gen-151#1"
  }
 }
