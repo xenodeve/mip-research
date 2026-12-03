@@ -241,6 +241,20 @@ questions (L lookup 40, M multi-step 30, C calculation 25, N no tool needed 25) 
   9 tool errors), 3 cut at the stop. No room for Syntax on this set; it is measured on its own beds (SY6)[^tllivelock].
 - Tool text in the prompt: 389 tokens per row with both tools ([`f4-tokens.json`](../results/tools-b1/f4-tokens.json)).
 
+**MIP-Tools: the tool-livelock read + MIP-Antiloop (TL-gap), against a fresh control.** 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer,
+RTX 5060 Ti, tir4b frozen ef162ce, T 0.6, full context, the rule and the API reader on every answer; ids and counts only. The arm: the
+loop checks read at every `</tool_call>`, the livelock cut, `--answer-close`'s cue (modules plan, TL-gap).
+
+| Bed | Answers (q) | Right: rule / reader (corrected) | Pairs, one side alone right | Stuck | Tokens |
+|---|---|---|---|---|---|
+| Whole TL3 bed, 120 q x 2 seeds ([`tlgap-wholebed.json`](../results/tools-b1/tlgap-wholebed.json)) | 240 (120) per arm | arm 236 / 236 vs control 231 / 232 | rule 6 vs 1 (p 0.0625), corrected 5 vs 1 (p 0.109): **not passed** | 0 vs 8 (5 tool livelocks, 3 thinking-loop) | 173,024 vs 160,912 (+7.5 %: the touched loss +10,309, path noise in untouched pairs +8,033) |
+| The misses: the 9 q with a stuck answer in that control or unfinished in TL3, 8 seeds, fresh control ([`tlgap-misses.json`](../results/tools-b1/tlgap-misses.json)) | 72 (9) per arm | arm 57 / 57 vs control 45 / 47 (all 8 samples) | samples 2-7 (stated before the run; 0-1 reuse the whole-bed seeds): **rule 12 vs 0 (p 0.00024), reader 10 vs 0 (p 0.001), 5 q: passed** | **0 vs 25** | 132,958 vs 149,392 (-11 %; 12 in flight, paired by (id, sample) seed, not token-paired) |
+
+- **Where the act is:** of the gains on the misses 6 carry an act, 0 losses carry one. On the whole bed 3 of 6 gains carry it, and the
+  one loss (B1-M-022#0, the 8-round branch, [failures](failures.md) L10) does.
+- **The room:** the act's room is a stuck answer, and over the 120 q only these 9 q left one in control or TL3; the whole-bed
+  read at 2 seeds spreads that room over 120 q. Both rows stand, neither replaces the other. Not yet run: the final half and a fresh set (testing line, step 5).
+
 **The Python mini-sandbox (PY1-PY4).** The bed (PY2, [`py2-bed.json`](../results/modules-1201/py2-bed.json)): 160 arm-half
 questions, 40 CRUXEval-O rows with the most executed steps and 120 generated programs (lists, dicts, strings, integer arithmetic,
 nesting 1-3), each asking for the output of a given program. **Every question of this bed is one fixed computation (the question's
