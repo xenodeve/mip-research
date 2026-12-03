@@ -1,0 +1,1404 @@
+{
+ "plan": "modules master plan PY4 (a)",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer",
+ "date": "2026-12-04",
+ "arm": "--code-check (PY4 (a)), tir4b frozen at ef162ce320cd6449fcd0379cee957de192044c77 (stamp 389ac91), RTX 4070 SUPER (GPU 0), LIVE 6, T 0.6, 2 samples",
+ "records": {
+  "arm": [
+   "C:/Users/xenod/mip-work/bed4/fp-py4a2-02/py4a",
+   "C:/Users/xenod/mip-work/bed4/fp-py4a2-03/py4a",
+   "C:/Users/xenod/mip-work/bed4/fp-py4a2-04/py4a"
+  ],
+  "control": [
+   "C:/Users/xenod/mip-work/bed4/fp-py3-02/control",
+   "C:/Users/xenod/mip-work/bed4/fp-py3-03/control",
+   "C:/Users/xenod/mip-work/bed4/fp-py3-04/control"
+  ],
+  "rows": [
+   "C:/Users/xenod/mip-work/modules-cpu/py2/bed-py3-02.jsonl",
+   "C:/Users/xenod/mip-work/modules-cpu/py2/bed-py3-03.jsonl",
+   "C:/Users/xenod/mip-work/modules-cpu/py2/bed-py3-04.jsonl"
+  ]
+ },
+ "control_commit": "2afd840c76bdeafba151413e9bcaf8594c0757c9 (PY3; same card, same rows and seeds; another commit, so tokens are totals, not token-paired)",
+ "status": "measurement: chunks 02-04 alone; NOT PASSED (lead 5, p 0.2024, rule and reader); pass rule set before reading: lead >= 2 and one-sided sign test p < 0.05 on rule and reader",
+ "reader": "every missing verdict checked before pairs: 0 missing in all eight run dirs (arm and control, chunks 01-04); rule and reader disagree on 0 rows, so corrected = rule = reader",
+ "stop_conditions": {
+  "set_before_reading": [
+   "an answer with more than one (a) act",
+   "a value off the box",
+   "a close whose reply differs from the closed value",
+   "touched losses > touched gains"
+  ],
+  "findings": [],
+  "note": "none hold. A first pass of the read script flagged the 29 step backs as values off the box: the check compared the stated value with the box, which a step back differs from by definition; the corrected check compares the steered value with the box: 29 of 29 equal"
+ },
+ "measurement_02_04": {
+  "n": 240,
+  "questions": 120,
+  "stop": [],
+  "step_back_values": {
+   "answers": 29,
+   "with_steer": 29,
+   "steered_events": 29,
+   "steered_equal_box": 29,
+   "box_equal_gold": 29
+  },
+  "acts_per_answer": {
+   "0": 51,
+   "1": 189
+  },
+  "closes": {
+   "n": 160,
+   "reply_equal_closed": 160,
+   "ended_right": 160,
+   "box_equal_gold": 160,
+   "ended_wrong": []
+  },
+  "step_backs": {
+   "n_events": 29,
+   "answers": 29,
+   "ended_right": [
+    "cruxeval-sample_128#1",
+    "cruxeval-sample_169#1",
+    "py2gen-164#1",
+    "py2gen-33#1",
+    "py2gen-345#0",
+    "py2gen-388#0"
+   ],
+   "ended_wrong_right_value_steered": [
+    "cruxeval-sample_128#0",
+    "cruxeval-sample_148#1",
+    "cruxeval-sample_310#1",
+    "cruxeval-sample_568#1",
+    "py2gen-111#1",
+    "py2gen-122#1",
+    "py2gen-134#1",
+    "py2gen-161#1",
+    "py2gen-242#0",
+    "py2gen-25#0",
+    "py2gen-260#0",
+    "py2gen-278#1",
+    "py2gen-341#0",
+    "py2gen-376#0",
+    "py2gen-411#1",
+    "py2gen-412#0",
+    "py2gen-412#1",
+    "py2gen-421#0",
+    "py2gen-458#0",
+    "py2gen-458#1",
+    "py2gen-58#0",
+    "py2gen-58#1",
+    "py2gen-7#1"
+   ],
+   "ended_wrong_other": [],
+   "ended_wrong_split": {
+    "reply_differs": {
+     "ids": [
+      "cruxeval-sample_128#0",
+      "cruxeval-sample_310#1",
+      "cruxeval-sample_568#1",
+      "py2gen-111#1",
+      "py2gen-161#1",
+      "py2gen-260#0",
+      "py2gen-278#1",
+      "py2gen-341#0",
+      "py2gen-411#1",
+      "py2gen-412#0",
+      "py2gen-412#1",
+      "py2gen-58#0",
+      "py2gen-58#1",
+      "py2gen-7#1"
+     ],
+     "answers": 14,
+     "questions": 12,
+     "finish": {
+      "stop": 14
+     }
+    },
+    "no_reply": {
+     "ids": [
+      "cruxeval-sample_148#1",
+      "py2gen-122#1",
+      "py2gen-134#1",
+      "py2gen-242#0",
+      "py2gen-25#0",
+      "py2gen-376#0",
+      "py2gen-421#0",
+      "py2gen-458#0",
+      "py2gen-458#1"
+     ],
+     "answers": 9,
+     "questions": 8,
+     "finish": {
+      "stuck": 9
+     }
+    },
+    "reply_equal_steered_but_wrong": {
+     "ids": [],
+     "answers": 0,
+     "questions": 0,
+     "finish": {}
+    }
+   },
+   "steer_flags": {
+    "(True, 'force', False)": 29
+   }
+  },
+  "scores": {
+   "arm": {
+    "rule": 178,
+    "reader": 178,
+    "reader_unknown": [],
+    "tokens": 1574686,
+    "finish": {
+     "stop": 197,
+     "stuck": 43
+    },
+    "answer_class": {
+     "model_own": 234,
+     "guided_by_software": 6
+    },
+    "answer_class_right_rule": {
+     "model_own": 172,
+     "guided_by_software": 6
+    }
+   },
+   "control": {
+    "rule": 173,
+    "reader": 173,
+    "reader_unknown": [],
+    "tokens": 1984661,
+    "finish": {
+     "stop": 193,
+     "stuck": 47
+    },
+    "answer_class": {
+     "model_own": 240
+    },
+    "answer_class_right_rule": {
+     "model_own": 173
+    }
+   }
+  },
+  "pairs": {
+   "rule": {
+    "arm_only": [
+     [
+      "cruxeval-sample_119#1",
+      "untouched"
+     ],
+     [
+      "cruxeval-sample_653#1",
+      "closed"
+     ],
+     [
+      "cruxeval-sample_718#1",
+      "closed"
+     ],
+     [
+      "py2gen-113#0",
+      "closed"
+     ],
+     [
+      "py2gen-113#1",
+      "closed"
+     ],
+     [
+      "py2gen-133#1",
+      "untouched"
+     ],
+     [
+      "py2gen-247#1",
+      "closed"
+     ],
+     [
+      "py2gen-3#1",
+      "closed"
+     ],
+     [
+      "py2gen-301#1",
+      "closed"
+     ],
+     [
+      "py2gen-33#0",
+      "closed"
+     ],
+     [
+      "py2gen-33#1",
+      "step back"
+     ],
+     [
+      "py2gen-377#1",
+      "closed"
+     ],
+     [
+      "py2gen-473#1",
+      "closed"
+     ],
+     [
+      "py2gen-96#0",
+      "closed"
+     ]
+    ],
+    "control_only": [
+     [
+      "cruxeval-sample_128#0",
+      "step back"
+     ],
+     [
+      "cruxeval-sample_427#0",
+      "untouched"
+     ],
+     [
+      "py2gen-111#1",
+      "step back"
+     ],
+     [
+      "py2gen-233#0",
+      "untouched"
+     ],
+     [
+      "py2gen-285#1",
+      "untouched"
+     ],
+     [
+      "py2gen-341#1",
+      "untouched"
+     ],
+     [
+      "py2gen-348#1",
+      "untouched"
+     ],
+     [
+      "py2gen-437#1",
+      "untouched"
+     ],
+     [
+      "py2gen-71#0",
+      "untouched"
+     ]
+    ],
+    "lead": 5,
+    "p_one_sided": 0.2024,
+    "arm_only_by_touch": {
+     "untouched": 2,
+     "closed": 11,
+     "step back": 1
+    },
+    "control_only_by_touch": {
+     "step back": 2,
+     "untouched": 7
+    }
+   },
+   "reader": {
+    "arm_only": [
+     [
+      "cruxeval-sample_119#1",
+      "untouched"
+     ],
+     [
+      "cruxeval-sample_653#1",
+      "closed"
+     ],
+     [
+      "cruxeval-sample_718#1",
+      "closed"
+     ],
+     [
+      "py2gen-113#0",
+      "closed"
+     ],
+     [
+      "py2gen-113#1",
+      "closed"
+     ],
+     [
+      "py2gen-133#1",
+      "untouched"
+     ],
+     [
+      "py2gen-247#1",
+      "closed"
+     ],
+     [
+      "py2gen-3#1",
+      "closed"
+     ],
+     [
+      "py2gen-301#1",
+      "closed"
+     ],
+     [
+      "py2gen-33#0",
+      "closed"
+     ],
+     [
+      "py2gen-33#1",
+      "step back"
+     ],
+     [
+      "py2gen-377#1",
+      "closed"
+     ],
+     [
+      "py2gen-473#1",
+      "closed"
+     ],
+     [
+      "py2gen-96#0",
+      "closed"
+     ]
+    ],
+    "control_only": [
+     [
+      "cruxeval-sample_128#0",
+      "step back"
+     ],
+     [
+      "cruxeval-sample_427#0",
+      "untouched"
+     ],
+     [
+      "py2gen-111#1",
+      "step back"
+     ],
+     [
+      "py2gen-233#0",
+      "untouched"
+     ],
+     [
+      "py2gen-285#1",
+      "untouched"
+     ],
+     [
+      "py2gen-341#1",
+      "untouched"
+     ],
+     [
+      "py2gen-348#1",
+      "untouched"
+     ],
+     [
+      "py2gen-437#1",
+      "untouched"
+     ],
+     [
+      "py2gen-71#0",
+      "untouched"
+     ]
+    ],
+    "lead": 5,
+    "p_one_sided": 0.2024,
+    "arm_only_by_touch": {
+     "untouched": 2,
+     "closed": 11,
+     "step back": 1
+    },
+    "control_only_by_touch": {
+     "step back": 2,
+     "untouched": 7
+    }
+   }
+  },
+  "pass": false,
+  "touched_gain_loss": {
+   "rule": {
+    "gains": 12,
+    "losses": 2
+   },
+   "reader": {
+    "gains": 12,
+    "losses": 2
+   }
+  },
+  "tokens_by_touch": {
+   "closed": {
+    "answers": 160,
+    "arm": 562685,
+    "control": 1000761,
+    "diff": -438076
+   },
+   "step back": {
+    "answers": 29,
+    "arm": 440320,
+    "control": 357566,
+    "diff": 82754
+   },
+   "untouched": {
+    "answers": 51,
+    "arm": 571681,
+    "control": 626334,
+    "diff": -54653
+   }
+  }
+ },
+ "per_chunk": {
+  "02": {
+   "stop": [],
+   "scores": {
+    "arm": {
+     "rule": 65,
+     "reader": 65,
+     "reader_unknown": [],
+     "tokens": 322101,
+     "finish": {
+      "stop": 69,
+      "stuck": 11
+     },
+     "answer_class": {
+      "model_own": 78,
+      "guided_by_software": 2
+     },
+     "answer_class_right_rule": {
+      "model_own": 63,
+      "guided_by_software": 2
+     }
+    },
+    "control": {
+     "rule": 64,
+     "reader": 64,
+     "reader_unknown": [],
+     "tokens": 512810,
+     "finish": {
+      "stop": 66,
+      "stuck": 14
+     },
+     "answer_class": {
+      "model_own": 80
+     },
+     "answer_class_right_rule": {
+      "model_own": 64
+     }
+    }
+   },
+   "pairs": {
+    "rule": {
+     "arm_only": [
+      [
+       "cruxeval-sample_119#1",
+       "untouched"
+      ],
+      [
+       "cruxeval-sample_653#1",
+       "closed"
+      ],
+      [
+       "cruxeval-sample_718#1",
+       "closed"
+      ],
+      [
+       "py2gen-247#1",
+       "closed"
+      ],
+      [
+       "py2gen-377#1",
+       "closed"
+      ],
+      [
+       "py2gen-96#0",
+       "closed"
+      ]
+     ],
+     "control_only": [
+      [
+       "cruxeval-sample_128#0",
+       "step back"
+      ],
+      [
+       "cruxeval-sample_427#0",
+       "untouched"
+      ],
+      [
+       "py2gen-111#1",
+       "step back"
+      ],
+      [
+       "py2gen-233#0",
+       "untouched"
+      ],
+      [
+       "py2gen-437#1",
+       "untouched"
+      ]
+     ],
+     "lead": 1,
+     "p_one_sided": 0.5,
+     "arm_only_by_touch": {
+      "untouched": 1,
+      "closed": 5
+     },
+     "control_only_by_touch": {
+      "step back": 2,
+      "untouched": 3
+     }
+    },
+    "reader": {
+     "arm_only": [
+      [
+       "cruxeval-sample_119#1",
+       "untouched"
+      ],
+      [
+       "cruxeval-sample_653#1",
+       "closed"
+      ],
+      [
+       "cruxeval-sample_718#1",
+       "closed"
+      ],
+      [
+       "py2gen-247#1",
+       "closed"
+      ],
+      [
+       "py2gen-377#1",
+       "closed"
+      ],
+      [
+       "py2gen-96#0",
+       "closed"
+      ]
+     ],
+     "control_only": [
+      [
+       "cruxeval-sample_128#0",
+       "step back"
+      ],
+      [
+       "cruxeval-sample_427#0",
+       "untouched"
+      ],
+      [
+       "py2gen-111#1",
+       "step back"
+      ],
+      [
+       "py2gen-233#0",
+       "untouched"
+      ],
+      [
+       "py2gen-437#1",
+       "untouched"
+      ]
+     ],
+     "lead": 1,
+     "p_one_sided": 0.5,
+     "arm_only_by_touch": {
+      "untouched": 1,
+      "closed": 5
+     },
+     "control_only_by_touch": {
+      "step back": 2,
+      "untouched": 3
+     }
+    }
+   },
+   "pass": false
+  },
+  "03": {
+   "stop": [],
+   "scores": {
+    "arm": {
+     "rule": 55,
+     "reader": 55,
+     "reader_unknown": [],
+     "tokens": 574189,
+     "finish": {
+      "stuck": 18,
+      "stop": 62
+     },
+     "answer_class": {
+      "model_own": 80
+     },
+     "answer_class_right_rule": {
+      "model_own": 55
+     }
+    },
+    "control": {
+     "rule": 55,
+     "reader": 55,
+     "reader_unknown": [],
+     "tokens": 714187,
+     "finish": {
+      "stuck": 19,
+      "stop": 61
+     },
+     "answer_class": {
+      "model_own": 80
+     },
+     "answer_class_right_rule": {
+      "model_own": 55
+     }
+    }
+   },
+   "pairs": {
+    "rule": {
+     "arm_only": [
+      [
+       "py2gen-113#0",
+       "closed"
+      ],
+      [
+       "py2gen-113#1",
+       "closed"
+      ],
+      [
+       "py2gen-3#1",
+       "closed"
+      ]
+     ],
+     "control_only": [
+      [
+       "py2gen-285#1",
+       "untouched"
+      ],
+      [
+       "py2gen-341#1",
+       "untouched"
+      ],
+      [
+       "py2gen-71#0",
+       "untouched"
+      ]
+     ],
+     "lead": 0,
+     "p_one_sided": 0.6562,
+     "arm_only_by_touch": {
+      "closed": 3
+     },
+     "control_only_by_touch": {
+      "untouched": 3
+     }
+    },
+    "reader": {
+     "arm_only": [
+      [
+       "py2gen-113#0",
+       "closed"
+      ],
+      [
+       "py2gen-113#1",
+       "closed"
+      ],
+      [
+       "py2gen-3#1",
+       "closed"
+      ]
+     ],
+     "control_only": [
+      [
+       "py2gen-285#1",
+       "untouched"
+      ],
+      [
+       "py2gen-341#1",
+       "untouched"
+      ],
+      [
+       "py2gen-71#0",
+       "untouched"
+      ]
+     ],
+     "lead": 0,
+     "p_one_sided": 0.6562,
+     "arm_only_by_touch": {
+      "closed": 3
+     },
+     "control_only_by_touch": {
+      "untouched": 3
+     }
+    }
+   },
+   "pass": false
+  },
+  "04": {
+   "stop": [],
+   "scores": {
+    "arm": {
+     "rule": 58,
+     "reader": 58,
+     "reader_unknown": [],
+     "tokens": 678396,
+     "finish": {
+      "stuck": 14,
+      "stop": 66
+     },
+     "answer_class": {
+      "model_own": 76,
+      "guided_by_software": 4
+     },
+     "answer_class_right_rule": {
+      "model_own": 54,
+      "guided_by_software": 4
+     }
+    },
+    "control": {
+     "rule": 54,
+     "reader": 54,
+     "reader_unknown": [],
+     "tokens": 757664,
+     "finish": {
+      "stop": 66,
+      "stuck": 14
+     },
+     "answer_class": {
+      "model_own": 80
+     },
+     "answer_class_right_rule": {
+      "model_own": 54
+     }
+    }
+   },
+   "pairs": {
+    "rule": {
+     "arm_only": [
+      [
+       "py2gen-133#1",
+       "untouched"
+      ],
+      [
+       "py2gen-301#1",
+       "closed"
+      ],
+      [
+       "py2gen-33#0",
+       "closed"
+      ],
+      [
+       "py2gen-33#1",
+       "step back"
+      ],
+      [
+       "py2gen-473#1",
+       "closed"
+      ]
+     ],
+     "control_only": [
+      [
+       "py2gen-348#1",
+       "untouched"
+      ]
+     ],
+     "lead": 4,
+     "p_one_sided": 0.1094,
+     "arm_only_by_touch": {
+      "untouched": 1,
+      "closed": 3,
+      "step back": 1
+     },
+     "control_only_by_touch": {
+      "untouched": 1
+     }
+    },
+    "reader": {
+     "arm_only": [
+      [
+       "py2gen-133#1",
+       "untouched"
+      ],
+      [
+       "py2gen-301#1",
+       "closed"
+      ],
+      [
+       "py2gen-33#0",
+       "closed"
+      ],
+      [
+       "py2gen-33#1",
+       "step back"
+      ],
+      [
+       "py2gen-473#1",
+       "closed"
+      ]
+     ],
+     "control_only": [
+      [
+       "py2gen-348#1",
+       "untouched"
+      ]
+     ],
+     "lead": 4,
+     "p_one_sided": 0.1094,
+     "arm_only_by_touch": {
+      "untouched": 1,
+      "closed": 3,
+      "step back": 1
+     },
+     "control_only_by_touch": {
+      "untouched": 1
+     }
+    }
+   },
+   "pass": false
+  }
+ },
+ "pooled_01_04_not_a_measurement": {
+  "note": "chunk 01 is development rows for (a) (S21, S22 found and rerun on it); this pooling is shown beside the measurement, never as the result",
+  "n": 320,
+  "questions": 160,
+  "stop": [],
+  "step_back_values": {
+   "answers": 38,
+   "with_steer": 38,
+   "steered_events": 38,
+   "steered_equal_box": 38,
+   "box_equal_gold": 38
+  },
+  "acts_per_answer": {
+   "0": 75,
+   "1": 245
+  },
+  "closes": {
+   "n": 207,
+   "reply_equal_closed": 207,
+   "ended_right": 207,
+   "box_equal_gold": 207,
+   "ended_wrong": []
+  },
+  "step_backs": {
+   "n_events": 38,
+   "answers": 38,
+   "ended_right": [
+    "cruxeval-sample_128#1",
+    "cruxeval-sample_169#1",
+    "cruxeval-sample_794#1",
+    "py2gen-164#1",
+    "py2gen-185#0",
+    "py2gen-230#0",
+    "py2gen-33#1",
+    "py2gen-345#0",
+    "py2gen-388#0",
+    "py2gen-440#0",
+    "py2gen-457#0"
+   ],
+   "ended_wrong_right_value_steered": [
+    "cruxeval-sample_128#0",
+    "cruxeval-sample_148#1",
+    "cruxeval-sample_310#1",
+    "cruxeval-sample_568#1",
+    "cruxeval-sample_794#0",
+    "py2gen-111#1",
+    "py2gen-122#1",
+    "py2gen-134#1",
+    "py2gen-159#0",
+    "py2gen-161#1",
+    "py2gen-242#0",
+    "py2gen-25#0",
+    "py2gen-260#0",
+    "py2gen-278#1",
+    "py2gen-341#0",
+    "py2gen-376#0",
+    "py2gen-411#1",
+    "py2gen-412#0",
+    "py2gen-412#1",
+    "py2gen-421#0",
+    "py2gen-44#0",
+    "py2gen-44#1",
+    "py2gen-458#0",
+    "py2gen-458#1",
+    "py2gen-58#0",
+    "py2gen-58#1",
+    "py2gen-7#1"
+   ],
+   "ended_wrong_other": [],
+   "ended_wrong_split": {
+    "reply_differs": {
+     "ids": [
+      "cruxeval-sample_128#0",
+      "cruxeval-sample_310#1",
+      "cruxeval-sample_568#1",
+      "py2gen-111#1",
+      "py2gen-159#0",
+      "py2gen-161#1",
+      "py2gen-260#0",
+      "py2gen-278#1",
+      "py2gen-341#0",
+      "py2gen-411#1",
+      "py2gen-412#0",
+      "py2gen-412#1",
+      "py2gen-44#0",
+      "py2gen-44#1",
+      "py2gen-58#0",
+      "py2gen-58#1",
+      "py2gen-7#1"
+     ],
+     "answers": 17,
+     "questions": 14,
+     "finish": {
+      "stop": 17
+     }
+    },
+    "no_reply": {
+     "ids": [
+      "cruxeval-sample_148#1",
+      "cruxeval-sample_794#0",
+      "py2gen-122#1",
+      "py2gen-134#1",
+      "py2gen-242#0",
+      "py2gen-25#0",
+      "py2gen-376#0",
+      "py2gen-421#0",
+      "py2gen-458#0",
+      "py2gen-458#1"
+     ],
+     "answers": 10,
+     "questions": 9,
+     "finish": {
+      "stuck": 10
+     }
+    },
+    "reply_equal_steered_but_wrong": {
+     "ids": [],
+     "answers": 0,
+     "questions": 0,
+     "finish": {}
+    }
+   },
+   "steer_flags": {
+    "(True, 'force', False)": 38
+   }
+  },
+  "scores": {
+   "arm": {
+    "rule": 241,
+    "reader": 241,
+    "reader_unknown": [],
+    "tokens": 2179307,
+    "finish": {
+     "stop": 264,
+     "stuck": 56
+    },
+    "answer_class": {
+     "model_own": 309,
+     "guided_by_software": 11
+    },
+    "answer_class_right_rule": {
+     "model_own": 230,
+     "guided_by_software": 11
+    }
+   },
+   "control": {
+    "rule": 226,
+    "reader": 226,
+    "reader_unknown": [],
+    "tokens": 2672047,
+    "finish": {
+     "stop": 250,
+     "stuck": 70
+    },
+    "answer_class": {
+     "model_own": 320
+    },
+    "answer_class_right_rule": {
+     "model_own": 226
+    }
+   }
+  },
+  "pairs": {
+   "rule": {
+    "arm_only": [
+     [
+      "cruxeval-sample_119#1",
+      "untouched"
+     ],
+     [
+      "cruxeval-sample_443#0",
+      "closed"
+     ],
+     [
+      "cruxeval-sample_635#0",
+      "closed"
+     ],
+     [
+      "cruxeval-sample_653#1",
+      "closed"
+     ],
+     [
+      "cruxeval-sample_718#1",
+      "closed"
+     ],
+     [
+      "cruxeval-sample_794#1",
+      "step back"
+     ],
+     [
+      "py2gen-107#1",
+      "untouched"
+     ],
+     [
+      "py2gen-113#0",
+      "closed"
+     ],
+     [
+      "py2gen-113#1",
+      "closed"
+     ],
+     [
+      "py2gen-133#1",
+      "untouched"
+     ],
+     [
+      "py2gen-179#0",
+      "closed"
+     ],
+     [
+      "py2gen-185#0",
+      "step back"
+     ],
+     [
+      "py2gen-240#0",
+      "closed"
+     ],
+     [
+      "py2gen-247#1",
+      "closed"
+     ],
+     [
+      "py2gen-3#1",
+      "closed"
+     ],
+     [
+      "py2gen-301#1",
+      "closed"
+     ],
+     [
+      "py2gen-33#0",
+      "closed"
+     ],
+     [
+      "py2gen-33#1",
+      "step back"
+     ],
+     [
+      "py2gen-377#1",
+      "closed"
+     ],
+     [
+      "py2gen-403#1",
+      "closed"
+     ],
+     [
+      "py2gen-425#1",
+      "untouched"
+     ],
+     [
+      "py2gen-429#1",
+      "untouched"
+     ],
+     [
+      "py2gen-440#0",
+      "step back"
+     ],
+     [
+      "py2gen-440#1",
+      "closed"
+     ],
+     [
+      "py2gen-457#0",
+      "step back"
+     ],
+     [
+      "py2gen-457#1",
+      "untouched"
+     ],
+     [
+      "py2gen-473#1",
+      "closed"
+     ],
+     [
+      "py2gen-96#0",
+      "closed"
+     ]
+    ],
+    "control_only": [
+     [
+      "cruxeval-sample_128#0",
+      "step back"
+     ],
+     [
+      "cruxeval-sample_427#0",
+      "untouched"
+     ],
+     [
+      "py2gen-111#1",
+      "step back"
+     ],
+     [
+      "py2gen-159#0",
+      "step back"
+     ],
+     [
+      "py2gen-185#1",
+      "untouched"
+     ],
+     [
+      "py2gen-233#0",
+      "untouched"
+     ],
+     [
+      "py2gen-285#1",
+      "untouched"
+     ],
+     [
+      "py2gen-329#0",
+      "untouched"
+     ],
+     [
+      "py2gen-329#1",
+      "untouched"
+     ],
+     [
+      "py2gen-341#1",
+      "untouched"
+     ],
+     [
+      "py2gen-348#1",
+      "untouched"
+     ],
+     [
+      "py2gen-437#1",
+      "untouched"
+     ],
+     [
+      "py2gen-71#0",
+      "untouched"
+     ]
+    ],
+    "lead": 15,
+    "p_one_sided": 0.0138,
+    "arm_only_by_touch": {
+     "untouched": 6,
+     "closed": 17,
+     "step back": 5
+    },
+    "control_only_by_touch": {
+     "step back": 3,
+     "untouched": 10
+    }
+   },
+   "reader": {
+    "arm_only": [
+     [
+      "cruxeval-sample_119#1",
+      "untouched"
+     ],
+     [
+      "cruxeval-sample_443#0",
+      "closed"
+     ],
+     [
+      "cruxeval-sample_635#0",
+      "closed"
+     ],
+     [
+      "cruxeval-sample_653#1",
+      "closed"
+     ],
+     [
+      "cruxeval-sample_718#1",
+      "closed"
+     ],
+     [
+      "cruxeval-sample_794#1",
+      "step back"
+     ],
+     [
+      "py2gen-107#1",
+      "untouched"
+     ],
+     [
+      "py2gen-113#0",
+      "closed"
+     ],
+     [
+      "py2gen-113#1",
+      "closed"
+     ],
+     [
+      "py2gen-133#1",
+      "untouched"
+     ],
+     [
+      "py2gen-179#0",
+      "closed"
+     ],
+     [
+      "py2gen-185#0",
+      "step back"
+     ],
+     [
+      "py2gen-240#0",
+      "closed"
+     ],
+     [
+      "py2gen-247#1",
+      "closed"
+     ],
+     [
+      "py2gen-3#1",
+      "closed"
+     ],
+     [
+      "py2gen-301#1",
+      "closed"
+     ],
+     [
+      "py2gen-33#0",
+      "closed"
+     ],
+     [
+      "py2gen-33#1",
+      "step back"
+     ],
+     [
+      "py2gen-377#1",
+      "closed"
+     ],
+     [
+      "py2gen-403#1",
+      "closed"
+     ],
+     [
+      "py2gen-425#1",
+      "untouched"
+     ],
+     [
+      "py2gen-429#1",
+      "untouched"
+     ],
+     [
+      "py2gen-440#0",
+      "step back"
+     ],
+     [
+      "py2gen-440#1",
+      "closed"
+     ],
+     [
+      "py2gen-457#0",
+      "step back"
+     ],
+     [
+      "py2gen-457#1",
+      "untouched"
+     ],
+     [
+      "py2gen-473#1",
+      "closed"
+     ],
+     [
+      "py2gen-96#0",
+      "closed"
+     ]
+    ],
+    "control_only": [
+     [
+      "cruxeval-sample_128#0",
+      "step back"
+     ],
+     [
+      "cruxeval-sample_427#0",
+      "untouched"
+     ],
+     [
+      "py2gen-111#1",
+      "step back"
+     ],
+     [
+      "py2gen-159#0",
+      "step back"
+     ],
+     [
+      "py2gen-185#1",
+      "untouched"
+     ],
+     [
+      "py2gen-233#0",
+      "untouched"
+     ],
+     [
+      "py2gen-285#1",
+      "untouched"
+     ],
+     [
+      "py2gen-329#0",
+      "untouched"
+     ],
+     [
+      "py2gen-329#1",
+      "untouched"
+     ],
+     [
+      "py2gen-341#1",
+      "untouched"
+     ],
+     [
+      "py2gen-348#1",
+      "untouched"
+     ],
+     [
+      "py2gen-437#1",
+      "untouched"
+     ],
+     [
+      "py2gen-71#0",
+      "untouched"
+     ]
+    ],
+    "lead": 15,
+    "p_one_sided": 0.0138,
+    "arm_only_by_touch": {
+     "untouched": 6,
+     "closed": 17,
+     "step back": 5
+    },
+    "control_only_by_touch": {
+     "step back": 3,
+     "untouched": 10
+    }
+   }
+  },
+  "pass": true,
+  "touched_gain_loss": {
+   "rule": {
+    "gains": 22,
+    "losses": 3
+   },
+   "reader": {
+    "gains": 22,
+    "losses": 3
+   }
+  },
+  "tokens_by_touch": {
+   "closed": {
+    "answers": 207,
+    "arm": 724387,
+    "control": 1286899,
+    "diff": -562512
+   },
+   "step back": {
+    "answers": 38,
+    "arm": 583318,
+    "control": 475857,
+    "diff": 107461
+   },
+   "untouched": {
+    "answers": 75,
+    "arm": 871602,
+    "control": 909291,
+    "diff": -37689
+   }
+  }
+ },
+ "reading": {
+  "closes": "a close fires only on a stated value equal to the box, so 160 of 160 right and 0 closed losses hold by construction; room: control was right on 149 of the 160 closed answers, so 11 had room, and 11 closed answers are arm-only wins",
+  "step_back": "as its own kind: 29 answers (25 q), 1 arm-only win against 2 control-only losses; arm right 6 of 29, control right 7 of 29; 23 (20 q) ended wrong with the box value steered (done, forced): 14 answers (12 q) replied another value (reverted), 9 (8 q) ended stuck with no reply; tokens +82,754 on these answers",
+  "untouched": "51 answers, 2 arm-only vs 7 control-only; untouched is selected on the arm own path, so these are not causes, labelled by touch only",
+  "tokens": "arm 1,574,686 against control 1,984,661 (-409,975; totals, another commit): closed -438,076 (160), step back +82,754 (29), untouched -54,653 (51)"
+ },
+ "script": "C:/Users/xenod/AppData/Local/Temp/claude/f78a948a5e2bc43f/55fab89e-7e00-4f77-be0a-2fdd050bb66a/scratchpad/py4a3_read.py, py4a3_extra.py, py4a3_unk.py",
+ "gold_exposures": []
+}
