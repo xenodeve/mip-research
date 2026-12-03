@@ -14,9 +14,14 @@ final value equals a value the run printed (a whole printed line, or the text af
 A fact MIP-Search steered into the thinking (--search-steer, ruling 12 of 2026-12-02: a `steered value` of what `retrieved`, applied)
 makes the answer ``guided_by_software`` with the sub-label ``retrieved`` when the final answer's value stands in the steered atom
 (`guided_sub`): a boxed or stated mathematical answer as a run of whole words of the atom; a knowledge reply (suite kqa, no box) when
-every content word of a statement it commits to (suite_score.committed_statements; the question's own words and function words
-left out) is a word of the atom. A retrieved fact is evidence, never an exact check: the class says which part supplied the value,
-not that it is right.
+a statement it commits to (suite_score.committed_statements) commits as one value (suite_score._alias_reading 'right', so a hedged
+reply is not guided) to a value run that stands whole in the other text: a value run of the statement standing in the atom, or one
+of the atom standing in the statement. A value run is a maximal run of words that are neither the question's words nor function
+words, a comma, semicolon, colon or bracket ending it (`_value_runs`). The value is read from the reply and the atom alone, never
+from the gold, so a wrong value the atom supplied is guided too. (Before 2026-12-03 every content word of the statement had to be a
+word of the atom: a reply that adds its own words beside the value was the model's own; SE3's own tier labelled 5 of 28 right
+answers guided, all 28 committing an alias the atom holds; docs/failures.md.) A retrieved fact is evidence, never an exact check:
+the class says which part supplied the value, not that it is right.
 
 A value a row's tool returned (advisor, 2026-12-02, after TL3: the 4B calls B1's tools natively in the reply): an answer whose final
 value equals the result of a dispatched call that answered `ok` (the record's `tool_calls.log`, compared as a value software steered
@@ -124,15 +129,44 @@ def _steered_atoms(events):
             yield e['value']
 
 
+def _has_run(words, run):
+    return bool(run) and any(words[i:i + len(run)] == run for i in range(len(words) - len(run) + 1))
+
+
+def _value_runs(text, qwords):
+    """A text's value runs (a kqa reply or an atom): its maximal runs of words that are neither the question's words nor function
+    words, a comma, semicolon, colon or bracket ending a run (a value is a name or a phrase; the question's words name its subject
+    and relation, the function words join)."""
+    from tools.igc.suite_score import FUNCTION_WORDS, normalize_answer
+    out = []
+    for part in re.split(r'[,;:()\[\]]', text or ''):
+        cur = []
+        for w in normalize_answer(part).split():
+            if w in qwords or w in FUNCTION_WORDS:
+                if cur:
+                    out.append(cur)
+                cur = []
+            else:
+                cur.append(w)
+        if cur:
+            out.append(cur)
+    return out
+
+
 def _in_atom(record, atom, question):
     """The final answer's value stands in `atom` (see the module's docstring)."""
-    from tools.igc.suite_score import FUNCTION_WORDS, committed_statements, normalize_answer
+    from tools.igc.suite_score import _alias_reading, committed_statements, normalize_answer
     hay = normalize_answer(atom).split()
     if record.get('suite') == 'kqa':
         qwords = set(normalize_answer(re.sub(r"(\w)['’]s\b", r'\1', question or '')).split())
+        atom_runs = {tuple(r) for r in _value_runs(atom, qwords)}
+        # the alias branch: a gold alias that stands whole in the atom (the scorer's reading of the value; fires on right answers only)
+        held = [a for a in (record.get('answer') or ()) if isinstance(a, str) and _has_run(hay, normalize_answer(a).split())]
         for st in committed_statements(record.get('text') or ''):
-            words = [w for w in normalize_answer(st).split() if w not in qwords and w not in FUNCTION_WORDS]
-            if words and all(w in hay for w in words):
+            if held and _alias_reading(st, held) == 'right':
+                return True
+            # the equal-run branch, gold-free, every answer: one value run of the reply equal to one of the atom, committed as one value
+            if any(tuple(r) in atom_runs and _alias_reading(st, [' '.join(r)]) == 'right' for r in _value_runs(st, qwords)):
                 return True
         return False
     ans = math_answer(record.get('text') or '')

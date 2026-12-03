@@ -51,8 +51,8 @@
     "tokens": 590412,
     "continuation_tokens": 570600,
     "answer_class": {
-     "model_own": 105,
-     "guided_by_software": 5
+     "model_own": 76,
+     "guided_by_software": 34
     },
     "finish": {
      "stop": 110
@@ -276,8 +276,8 @@
     "tokens": 174889,
     "continuation_tokens": 160011,
     "answer_class": {
-     "model_own": 54,
-     "guided_by_software": 2
+     "model_own": 41,
+     "guided_by_software": 15
     },
     "finish": {
      "stop": 56
@@ -817,5 +817,33 @@
  },
  "stuck": "0 vs 0 in every tier (finish stop on every answer; a loop close on 108/110 fact and 106/110 none answers own: SE2's arm)",
  "trade_off": "forks from answers that stopped right: own 6 answers, fact 3 right vs none 4; other 8, fact 4 vs none 3",
- "gold_exposure": "master agent's context: two reply-text fragments from reader-none.log lines of the other tier (popqa-4046450#0, popqa-6417067#0) and the fact reader lines of the own tier. This reading subagent's context: full reader-log lines (gold alias, reply text, reader value) of own fact popqa-3088225#0,#2 and popqa-6205548#2; own none popqa-3088225#0-#2; other fact popqa-2669469#0-#2; other none popqa-2669469#0-#3 (a `cut -f` on space-separated lines). Nothing was written or decided from them; all counts come from code"
+ "gold_exposure": "master agent's context: two reply-text fragments from reader-none.log lines of the other tier (popqa-4046450#0, popqa-6417067#0) and the fact reader lines of the own tier. This reading subagent's context: full reader-log lines (gold alias, reply text, reader value) of own fact popqa-3088225#0,#2 and popqa-6205548#2; own none popqa-3088225#0-#2; other fact popqa-2669469#0-#2; other none popqa-2669469#0-#3 (a `cut -f` on space-separated lines). Nothing was written or decided from them; all counts come from code",
+ "answer_class_relabel": {
+  "date": "2026-12-03",
+  "why": "answer_class._in_atom (kqa) needed every content word of a committed statement in the atom, so a reply that adds its own words beside the value stayed the model's own: 5 of 28 own-tier right answers guided, though all 28 commit a gold alias the atom holds (docs/failures.md M21)",
+  "rule_now": "two branches: (1) alias: a committed statement commits as one value to a gold alias that stands whole in the atom (fires on right answers only); (2) equal run, gold-free, every answer: a maximal value run of the statement equal to one of the atom, committed as one value; containment rejected (a one-word fragment leaked: the none twins were labelled as often as the fact arm)",
+  "own": {
+   "right_guided_before": 5,
+   "right_guided_now": 28,
+   "right_relabelled": 23,
+   "right_relabelled_q": 15,
+   "wrong_relabelled": 6,
+   "wrong_relabelled_q": 5,
+   "right_by_equal_run_branch": 18,
+   "right_by_alias_branch_only": 10,
+   "none_twin_equal_run_labelled": "10 of 110 (6 right, 4 wrong), against the fact arm's 24"
+  },
+  "other": {
+   "right_guided_before": 2,
+   "right_guided_now": 12,
+   "right_relabelled": 10,
+   "right_relabelled_q": 6,
+   "wrong_relabelled": 3,
+   "wrong_relabelled_q": 3,
+   "right_by_equal_run_branch": 7,
+   "right_by_alias_branch_only": 5,
+   "none_twin_equal_run_labelled": "10 of 56 (5 right, 5 wrong), against the fact arm's 10: the branch does not separate the arms on this tier"
+  },
+  "limits": "a wrong answer that elaborates on the atom's value is not labelled (no gold-free reading found which run of an elaborated reply is the value); right and wrong answers are read by different branches, so the guided class's right share is biased upward; the own tier's rows were read for five rule variants before this one (development rows for the rule)"
+ }
 }

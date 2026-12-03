@@ -392,6 +392,7 @@ Errors in how a result was measured; each one changed a number that was quoted. 
 | M18 | Development-set tuning presented as results | pc9 156/160: rules set reading the same rows; base 114-121 | rule: no test tuning, frozen sets |
 | M19 | Wrong gold | GSM-Hard: 20 cases wrong in both arms | noted |
 | M20 | A gate too short | the 73-token numeric gate missed drift at 2,048 positions | corrected |
+| M21 | An answer class that read the whole statement as the value | `answer_class._in_atom` (kqa) needed every content word of a committed statement in the steered atom: SE3 own tier 5 of 28 right answers guided though all 28 commit a gold alias the atom holds; a gold-free overlap rule (containment) labelled the none twins, which never saw the atom, as often as the fact arm | fixed 2026-12-03: an alias branch (a gold alias the atom holds, committed) and a gold-free equal-run branch; own 28 of 28, other 12 of 12; limits in `results/modules-1201/se3-fork-se2.json` `answer_class_relabel` |
 
 ## Patterns MIP itself caused (fixed in the put)
 

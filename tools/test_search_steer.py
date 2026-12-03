@@ -328,6 +328,44 @@ class Class(unittest.TestCase):
             self.assertEqual(answer_class.classify_answer(rec, QUESTION), answer_class.MODEL_OWN)
             self.assertIsNone(answer_class.guided_sub(rec, QUESTION))
 
+    def test_an_elaborated_reply_holding_the_atoms_value_is_guided(self):
+        # the statement adds words of its own beside the value (SE3: 23 of 28 right answers were missed by an all-words rule)
+        for reply in ('Tara Quill, a former harbor pilot, serves as mayor of Lumen Harbor since her election.',
+                      'The current mayor is Tara Quill, who previously chaired the regional fisheries board.'):
+            rec = self._rec(reply, 'Tara Quill was elected mayor of Lumen Harbor in 2010.')
+            with self.subTest(reply):
+                self.assertEqual(answer_class.guided_sub(rec, QUESTION), 'retrieved')
+
+    def test_containment_alone_is_the_models_own_without_the_gold(self):
+        # a run standing inside a longer run of the other text: containment, not an equal value (one-word fragments leaked; SE3's
+        # none twins, which never saw the atom, were labelled as often as the fact arm)
+        for reply, fact in (('The mayor of Lumen Harbor is Quill, by most accounts.', 'Lumen Harbor elected Tara Quill as mayor.'),
+                            ('The mayor of Lumen Harbor is Tara Quill Brennan.', 'The mayor is Tara Quill.')):
+            with self.subTest(reply):
+                self.assertIsNone(answer_class.guided_sub(self._rec(reply, fact), QUESTION))
+
+    def test_the_alias_branch_reads_a_gold_alias_the_atom_holds(self):
+        # the same record guided with its gold, the model's own without: the asymmetry is on record (right answers read by two branches)
+        rec = self._rec('The mayor of Lumen Harbor is Tara Quill Brennan, by most accounts.', 'Lumen Harbor elected Tara Quill as mayor.')
+        self.assertIsNone(answer_class.guided_sub(rec, QUESTION))
+        self.assertEqual(answer_class.guided_sub(dict(rec, answer=['Tara Quill']), QUESTION), 'retrieved')
+        self.assertIsNone(answer_class.guided_sub(dict(rec, answer=['Wren Abbott']), QUESTION))
+
+    def test_a_wrong_value_taken_from_the_atom_is_guided(self):
+        # the class says which part supplied the value, not that it is right
+        rec = dict(self._rec('The mayor of Lumen Harbor is Wren Abbott, elected last spring.',
+                             'Wren Abbott was the harbor master of Lumen Harbor.'), answer=['Tara Quill'])
+        self.assertEqual(answer_class.guided_sub(rec, QUESTION), 'retrieved')
+
+    def test_one_shared_word_inside_longer_runs_is_the_models_own(self):
+        rec = self._rec('The mayor of Lumen Harbor is Wren Abbott, a retired coastal surveyor.',
+                        'Tara Quill was a coastal engineer before she was elected mayor.')
+        self.assertIsNone(answer_class.guided_sub(rec, QUESTION))
+
+    def test_a_hedged_reply_is_not_guided(self):
+        rec = self._rec('The mayor of Lumen Harbor is either Tara Quill or Wren Abbott.', 'Tara Quill was elected mayor of Lumen Harbor in 2010.')
+        self.assertIsNone(answer_class.guided_sub(rec, QUESTION))
+
     def test_a_boxed_value_the_atom_holds(self):
         rec = self._rec('The port opened in $\\boxed{1888}$.', 'Its port opened in 1888.', suite='stdmath')
         self.assertEqual(answer_class.classify_answer(rec, 'When did the port of Lumen Harbor open?'), answer_class.GUIDED_BY_SOFTWARE)
