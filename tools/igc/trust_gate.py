@@ -119,6 +119,7 @@ ACT_KINDS = {
     'candidate close': ('close',),                  # --candidate-close: the thinking closed on a candidate repeated across the
                                                     # model's methods (the developer's ruling of 2026-11-26: it passes `close`)
     'answer returned': ('return',),                 # --system-route (c): a final answer proved false sent back with its fact
+    'code answer returned': ('return',),            # --code-return (PY4d): a final answer the box proves false, sent back
     'wrong path (check)': ('wrong_path',),          # --wrong-path (C): a path proved false, stepped back on
     'wrong path (fact)': ('wrong_path',),
     'wrong path (sentence)': ('wrong_path',),
@@ -605,16 +606,18 @@ _PY_BLOCK = re.compile(r'\[PYTHON\]\n((?:(?!\[PYTHON\]).)*)\nassert f\(([^\n]*)\
 
 
 def program_act_allowed(act, question, value_text, record):
-    """(True, 'program output') when `act` (close, write, answer_now) on `value_text` is allowed for the code_output `question`
-    whose box record is `record`; else (False, why). False acts (wrong_path, return) are never licensed on this form: a stated value
-    that differs is answered by the box value steered (a value, not an act)."""
+    """(True, 'program output') when `act` (close, write, answer_now, return) on `value_text` is allowed for the code_output
+    `question` whose box record is `record`; else (False, why). `return` (PY4d, --code-return: a final answer sent back to the
+    thinking with its fact) is licensed only on a literal that is not the box value by `==` (an exact check: a reply with no literal
+    is unknown, never false); `wrong_path` (a path-false line in the thinking) is never licensed on this form: a stated value that
+    differs in the thinking is answered by the box value steered (a value, not an act)."""
     import ast as _ast
     if act not in ACTS:
         raise ValueError(f'unknown act: {act}')
     if not FORMS['program output'][0]:
         return False, 'untrusted form: program output'
-    if act in _FALSE_ACTS:
-        return False, 'no false act on the form program output'
+    if act == 'wrong_path':
+        return False, 'no path-false act on the form program output'
     m = _PY_BLOCK.search(str(question or ''))
     if not m:
         return False, 'not read: no program and call in the question'
@@ -644,4 +647,6 @@ def program_act_allowed(act, question, value_text, record):
         same = bool(box == cand)
     except (RecursionError, MemoryError):
         same = False
+    if act in _FALSE_ACTS:   # `return`: the answer's value proved not the box value
+        return (True, 'program output') if not same else (False, 'the candidate is the box value')
     return (True, 'program output') if same else (False, 'the candidate is not the box value')

@@ -46,6 +46,17 @@ The three arms of PY4 (flags of tir4b; the stream ones need --channel --stream-d
       empty and the final answer written in the set's own declared form (`answer_text`), class written by software, sub-label
       software_computation, as --system-route (a) does for a fixed computation.
 
+PY4d `--code-return` (ruling 13; the 2026-11-26 ruling "an answer the model wrote that software proves false may be sent back to the
+thinking with the reason"): when the turn ends, the final answer's value, read by the set's own scorer (suite_score.code_expression),
+is compared with the box value by the set's `==` (`returned_fact`); unequal, an exact check: the answer and its `</think>` are cut
+(tir4b.Rollout.return_false_code, the cut of --system-route (c)) and the false side alone put in the thinking, `f(<input>) != v.`
+(`return_line`: Python notation, the value as the answer wrote it, never the box value), the trust gate's `return` on the form
+`program output` asked first; the model concludes again; at most tir4b.ROUTE_RETURNS times, then the answer stands. Equal, no
+literal (unknown), no usable box value, a value spanning lines: no act, counted. The line holds `!=`, which `stated` never reads, so
+(a) / (b) do not read software's line; where the model states the output again (b)'s steer puts the box value as before. Engine
+points: the finish (the end-of-turn token in the answer), the text, a continuation from a cut text; model-dependent: the template's
+`</think>` and end tokens (read from the tokenizer); no optional signal (no channel, no stream detector needed).
+
 (b)'s variants (ruling 13 of the modules plan, developer 2026-12-03: when the model does not take a steered value, MIP keeps
 intervening with the Hub's existing acts), each behind its own flag so each is measured apart:
   V1 `--code-steer-close` (with --code-steer): the step back's plan carries the rest of the model's own line, the stated literal
@@ -88,17 +99,18 @@ import ast
 import hashlib
 import re
 import sys
-from collections import Counter
+from collections import Counter, namedtuple
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.igc.stream_detect import Finding  # noqa: E402
 from tools.igc.stream_readers import MAX_ACTS, _Lines  # noqa: E402
-from tools.igc.suite_score import UNREAD, _value, code_value, cruxeval_equal, parses_python, same_value  # noqa: E402
+from tools.igc.suite_score import UNREAD, _value, answered, code_expression, code_value, cruxeval_equal, parses_python,     same_value  # noqa: E402
 
 KIND = 'code output'      # the plan's kind and the driver's event: the box value steered (PY4 (a) unequal, (b))
 RAISE_KIND = 'code raise'         # V2: the box value raised at the output slot (a planner plan, mode raise)
 SUPPRESS_KIND = 'code suppress'   # V3: the box value steered softly at a later slot, a value proved false lowered
+RETURN_KIND = 'code answer returned'   # PY4d: a final answer the box proves false, sent back to the thinking with its fact
 FORM = 'program output'   # the trust gate's form for the close of (a) and the write of (c)
 MECHANISM = 'code check'
 RUNS = 2                  # two runs in two processes: two string-hash seeds (a cost argument: one more run per row, no data)
@@ -225,6 +237,54 @@ def answer_text(call_input, value_repr):
     suite_score.code_expression reads `== v` of the last line). No tag of software's (the rule of voice reads a bracket at a line's
     end as a tag; a list value's own brackets are Python notation: tools/test_code_check.Voice)."""
     return f'assert f({call_input}) == {value_repr}'
+
+
+# ---- PY4d: a final answer the box proves false, sent back to the thinking (--code-return) ---------------------------------------
+
+Returned = namedtuple('Returned', 'fact stated why path')
+
+
+def return_line(call_input, stated):
+    """PY4d's fact line: the false side alone, in Python notation, `f(<input>) != <stated>.` (the value as the answer wrote it; the
+    period keeps a list's bracket from ending the line, the rule of voice's anchored tag). Never the box value: the ruling of
+    2026-11-26 on a path proved false ("never the right value"); where the right value is known it comes by the steer (--code-steer
+    and its variants) when the model states the output again. No method, no word about software, no tag."""
+    return f'f({call_input}) != {stated}.'
+
+
+def _answer_path(text, source):
+    """Which of the scorer's paths read the final answer (counted, so a misread can be looked for by path): `span` (the last closed
+    fence, box or `[ANSWER]` span) or `line` (the right side of the last `==` / returns line)."""
+    from tools.igc.suite_score import ANSWER_SPAN, BLOCK, _boxes, reply
+    body = reply(text)
+    spans = [m.group(2) for m in BLOCK.finditer(body)] + [m.group(1) for m in ANSWER_SPAN.finditer(body)]
+    spans += [b for line in body.splitlines() for b in _boxes(line)]
+    return 'span' if any(str(x).strip() == source for x in spans) else 'line'
+
+
+def returned_fact(text, record):
+    """PY4d (--code-return): Returned(fact, stated, why, path) of a finished answer `text` (the thinking, `</think>` and the reply).
+    The reply's value is read by the set's own scorer (suite_score.code_expression, ast.literal_eval only, nothing executed) and
+    compared with the box value by the set's `==` (cruxeval_equal): unequal, an exact check, gives the fact line (`return_line`,
+    why 'false'); equal, a reply with no literal (unknown, never false), no `</think>`, no usable box value, or a stated value that
+    spans lines gives fact None with the reason."""
+    v = box_value(record)
+    if v is UNREAD:
+        return Returned(None, None, 'no usable box value', None)
+    text = str(text or '')
+    if not answered(text):
+        return Returned(None, None, 'no final answer', None)
+    source = code_expression(text)
+    got = UNREAD if source is None else _value(source)
+    if got is UNREAD:
+        return Returned(None, None, 'no value read', None)
+    source = source.strip()
+    path = _answer_path(text, source)
+    if '\n' in source:
+        return Returned(None, source, 'the value spans lines', path)
+    if cruxeval_equal(v, got):
+        return Returned(None, source, 'equal', path)
+    return Returned(return_line(record['input'], source), source, 'false', path)
 
 
 # ---- what the model states ------------------------------------------------------------------------------------------------------
@@ -743,7 +803,8 @@ def audit(records, box):
     """Every touch of --code-check / --code-steer, checked again against the box (a fresh read of the record): per answer that
     ended right and wrong, the steered values right / wrong and the closes on a value equal / not equal to the box's."""
     out = {k: dict(steered_right=0, steered_wrong=0, closes_equal=0, closes_not_equal=0, answers=0, closes_after_steer=0,
-                   closes_reply_equal=0, closes_reply_differs=0) for k in ('right', 'wrong')}
+                   closes_reply_equal=0, closes_reply_differs=0, returns_false=0, returns_not_false=0)
+           for k in ('right', 'wrong')}
     for rec in records:
         side = out['right' if rec.get('right') else 'wrong']
         side['answers'] += 1
@@ -764,4 +825,8 @@ def audit(records, box):
                      else 'closes_reply_differs'] += 1
                 if e.get('after_steer'):
                     side['closes_after_steer'] += 1
+            elif e.get('kind') == RETURN_KIND:   # PY4d: the value sent back as false, checked again: not equal to the box's
+                got = _value(str(e.get('stated')))
+                ok = v is not UNREAD and got is not UNREAD and not cruxeval_equal(v, got)
+                side['returns_false' if ok else 'returns_not_false'] += 1
     return out

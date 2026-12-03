@@ -130,6 +130,10 @@ ENTRIES = (
           'mip_planner.Planner._code_slot (the box value\'s repr, no frame string)'),
     Entry('code answer (sample)', code_check.answer_text("'abc', 2", "'cab'"), 'answer', ('--code-answer',), GENERAL,
           'code_check.answer_text'),
+    # PY4d (--code-return): the false side of a final answer the box proves false, put back in the thinking; Python notation, the
+    # value as the answer wrote it, never the box value (tools/test_code_check.SendBack.test_voice checks lists and dicts too)
+    Entry('code return (sample)', code_check.return_line("'abc', 2", "'bca'"), 'thinking', ('--code-return',), GENERAL,
+          'code_check.return_line'),
     # ---- comparison arms ------------------------------------------------------------------------------------------------------------
     Entry('WRONG_PATH_SENTENCE', candidate_check.WRONG_PATH_SENTENCE, 'thinking', ('--wrong-path sentence',), COMPARISON,
           'candidate_check.WRONG_PATH_SENTENCE'),
@@ -197,6 +201,7 @@ NOT_STREAM_TEXT = {
     'code_check.MECHANISM': 'a mechanism name for the counts, never written into the stream',
     'code_check.RAISE_KIND': "PY4 (b) V2's plan and event kind name (`code raise`), never written into the stream",
     'code_check.SUPPRESS_KIND': "PY4 (b) V3's plan and event kind name (`code suppress`), never written into the stream",
+    'code_check.RETURN_KIND': "PY4d's event kind name (`code answer returned`), never written into the stream",
     'search_steer.KIND':"the plan's and the event's kind name (`retrieved`), never written into the stream",
     'search_steer.DEFAULT_FEATURE': "the name of SE1's feature read by default (`out64`), never written into the stream",
     'tool_steer.OPEN_KIND': "the plan's kind name (`tool open`), never written into the stream",

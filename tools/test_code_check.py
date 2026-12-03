@@ -930,6 +930,139 @@ class SlotReplay(unittest.TestCase):
         self.assertEqual((s['slot']['forks'], s['safety']['forks'], s['safety']['ids']), (2, 1, ['cx-1#1']))
 
 
+class SendBack(unittest.TestCase):
+    """PY4d --code-return (ruling 13; the 2026-11-26 ruling "an answer the model wrote that software proves false may be sent back
+    to the thinking with the reason"): the final answer's value, read by the set's own scorer (suite_score.code_expression), against
+    the box value by the set's `==`; unequal: the answer is cut, the `</think>` with it, and the false side alone put in the thinking
+    (`f(<input>) != <stated>.`, never the box value), at most tir4b.ROUTE_RETURNS times; equal, unread or no usable box: no act."""
+    REPLY = "\n\n[ANSWER]\nassert f('abc', 1) == 'cab'\n[/ANSWER]"
+
+    def test_the_fact_of_a_false_answer(self):
+        got = CC.returned_fact('think\n</think>' + self.REPLY, record())
+        self.assertEqual((got.fact, got.stated, got.why), ("f('abc', 1) != 'cab'.", "'cab'", 'false'))
+        for reply in ("\n\nassert f('abc', 1) == 'cab'", "\n\nSo f('abc', 1) returns 'cab'."):   # the scorer's `==` / returns path
+            with self.subTest(reply):
+                self.assertEqual(CC.returned_fact('t\n</think>' + reply, record()).fact, "f('abc', 1) != 'cab'.")
+
+    def test_no_fact_when_equal_unread_or_unusable(self):
+        cases = (('t\n</think>' + self.REPLY.replace("'cab'", BOX), record(), 'equal'),
+                 ('t\n</think>' + self.REPLY.replace("'cab'", '"bca"'), record(), 'equal'),   # the set's `==`
+                 ('t\n</think>\n\nI do not know.', record(), 'no value read'),
+                 ('t\n</think>\n\n[ANSWER]\nassert f(1) == g(2)\n[/ANSWER]', record(), 'no value read'),
+                 ('no close yet ' + self.REPLY, record(), 'no final answer'),
+                 ('t\n</think>' + self.REPLY, record(BOX, status='raised'), 'no usable box value'),
+                 ('t\n</think>' + self.REPLY, None, 'no usable box value'),
+                 ("t\n</think>\n\n[ANSWER]\nassert f('abc', 1) == ['a',\n 'b']\n[/ANSWER]", record(), 'no value read'),
+                 ("t\n</think>\n\n```python\n['a',\n 'b']\n```", record(), 'the value spans lines'))
+        for text, rec, why in cases:
+            with self.subTest(why=why, text=text):
+                got = CC.returned_fact(text, rec)
+                self.assertIsNone(got.fact)
+                self.assertEqual(got.why, why)
+
+    def test_the_gate_licenses_return_on_a_false_literal_only(self):
+        rec, ok = record(), trust_gate.program_act_allowed
+        self.assertEqual(ok('return', QUESTION, "'cab'", rec), (True, 'program output'))
+        self.assertFalse(ok('return', QUESTION, BOX, rec)[0])
+        self.assertFalse(ok('return', QUESTION, '"bca"', rec)[0])            # equal by the set's `==`: not false
+        self.assertFalse(ok('return', QUESTION, 'g(2)', rec)[0])             # no literal: unknown, never false
+        self.assertFalse(ok('return', QUESTION, "'cab'", record(BOX, status='raised'))[0])
+        self.assertFalse(ok('return', make_direct_output_prompt(CODE, "'abd', 1"), "'cab'", rec)[0])
+        self.assertFalse(ok('wrong_path', QUESTION, "'cab'", rec)[0])        # a path-false line stays unlicensed on this form
+        with mock.patch.dict(trust_gate.FORMS, UNTRUSTED):
+            self.assertFalse(ok('return', QUESTION, "'cab'", rec)[0])
+
+    def _rollout(self, rec=None, **kw):
+        arm = tir4b.Arm(code_return=True, **kw)
+        arm.code_box = {'cx-1': rec if rec is not None else record()}
+        return tir4b.Rollout(row(), 0, PROMPT, arm, IDS, TOK, seed=1)
+
+    def _answer(self, r, reply):
+        r.take(TOK.encode('Rotate.\n') + [IDS.think_close])
+        r.take(TOK.encode(reply) + [sorted(IDS.ends)[0]])
+
+    def test_a_false_answer_goes_back_with_its_fact_then_stands_at_the_bound(self):
+        r = self._rollout()
+        self._answer(r, self.REPLY)
+        self.assertIsNone(r.finish)
+        self.assertEqual(r.phase, 'think')
+        self.assertNotIn('</think>', r.text())
+        self.assertTrue(r.text().endswith("Rotate.\nf('abc', 1) != 'cab'.\n"), r.text())
+        ev, = [e for e in r.events if e['kind'] == CC.RETURN_KIND]
+        self.assertEqual((ev['stated'], ev['returns'], ev['fact']), ("'cab'", 1, "f('abc', 1) != 'cab'."))
+        self.assertNotIn('value', ev)   # the false side only: the box value is never in the line
+        self.assertNotIn(BOX, r.text())
+        self._answer(r, self.REPLY)
+        self.assertEqual(r.code_returns, tir4b.ROUTE_RETURNS)
+        self._answer(r, self.REPLY)   # at the bound: the answer stands
+        self.assertEqual(r.finish, 'stop')
+        self.assertEqual(r.dcount['code return']['held: the bound'], 1)
+
+    def test_a_right_unread_or_unusable_answer_stands_and_off_by_default(self):
+        for rec, reply, kw in ((None, self.REPLY.replace("'cab'", BOX), {}), (None, '\n\nNo idea.', {}),
+                               (record(BOX, status='raised'), self.REPLY, {}), (None, self.REPLY, dict(code_return=False))):
+            with self.subTest(reply=reply, kw=kw):
+                arm = tir4b.Arm(**dict(dict(code_return=True), **kw))
+                arm.code_box = {'cx-1': rec if rec is not None else record()}
+                r = tir4b.Rollout(row(), 0, PROMPT, arm, IDS, TOK, seed=1)
+                self._answer(r, reply)
+                self.assertEqual(r.finish, 'stop')
+                self.assertFalse([e for e in r.events if e['kind'] == CC.RETURN_KIND])
+        self.assertFalse(tir4b.Arm().code_return)
+
+    def test_refused_by_the_gate_while_untrusted(self):
+        with mock.patch.dict(trust_gate.FORMS, UNTRUSTED):
+            r = self._rollout()
+            self._answer(r, self.REPLY)
+        self.assertEqual(r.finish, 'stop')
+        self.assertTrue([e for e in r.events if e['kind'] == 'trust gate refused' and e['act'] == 'return'])
+
+    def test_the_reader_of_the_thinking_does_not_read_the_fact_line(self):
+        for check, steer in ((True, False), (False, True)):
+            det = detector(check=check, steer=steer)
+            st = stream(det)
+            self.assertEqual(push(st, "Rotate.\nf('abc', 1) != 'cab'.\nf('abc', 1) != [1, 2].\n"), [])
+
+    def test_class_after_a_send_back(self):
+        ret = dict(kind=CC.RETURN_KIND, stated="'cab'", fact="f('abc', 1) != 'cab'.", returns=1)
+        own = dict(suite='code_output', text=f"t\nf('abc', 1) != 'cab'.\nt\n</think>\n\nassert f({INPUT}) == {BOX}", events=[ret])
+        self.assertEqual(answer_class.classify_answer(own), answer_class.MODEL_OWN)   # the line put no value of the answer
+        steered = dict(own, events=[ret, dict(kind=CC.KIND, stated="'cab'", box=BOX),
+                                    dict(kind='steered value', what=CC.KIND, value=BOX, done=True)])
+        tir4b.mark_applied(steered['events'])
+        self.assertEqual(answer_class.classify_answer(steered), answer_class.GUIDED_BY_SOFTWARE)
+
+    def test_voice(self):
+        for v in (BOX, "[1, 'a']", "{'k': [2]}", '(1, 2)', 'True', '-3.5'):
+            with self.subTest(v):
+                self.assertEqual(breaks(CC.return_line(INPUT, v)), [])
+                self.assertEqual(breaks(CC.return_line(INPUT, v).replace(v, 'X')), [])
+
+    def test_the_replay(self):
+        """scripts/pc/py4d_replay on synthetic records: the act, its second read, a reverted answer met and one stuck not met."""
+        from scripts.pc import py4d_replay as R
+        self.assertEqual(R.second_read('t\n</think>' + self.REPLY), ("'abc', 1", 'cab'))
+        self.assertEqual(R.second_read('t\n</think>\n\nNo idea.'), (None, None))
+        steer = [dict(kind='steered value', what=CC.KIND, value=BOX, done=True)]
+        recs = [dict(id='cx-1', sample=0, finish='stop', right=False, text='t\n</think>' + self.REPLY, events=steer),
+                dict(id='cx-1', sample=1, finish='stuck', right=False, text='t', events=steer),
+                dict(id='cx-1', sample=2, finish='stop', right=True, text='t\n</think>' + self.REPLY.replace("'cab'", BOX), events=[])]
+        out = R.replay(recs, {'cx-1': record()}, {'cx-1': QUESTION}, {})
+        self.assertEqual((out['acts'], out['misreads'], out['claim_holds'], out['acts_on_right_rule']), (1, 0, 1, 0))
+        self.assertEqual((out['reverted']['answers'], out['reverted']['met'], out['reverted']['not_met']), (2, 1, ['cx-1#1']))
+        self.assertEqual(out['second_reader'], {'agree': 1, "the call is the question's input": 1})
+
+    def test_flags(self):
+        args = type('A', (), dict(channel=False, stream_detect=False, stream_act=False, code_return=True))()
+        tir4b.stream_flags(args)   # a read of the finished answer: no stream needed
+        with self.assertRaises(SystemExit):
+            tir4b.stream_flags(type('A', (), dict(channel=False, stream_detect=False, stream_act=False, code_return=True,
+                                                  no_think=True))())
+        a = tir4b.parser().parse_args(['run', '--model', 'm', '--rows', 'r', '--out', 'o'])
+        self.assertFalse(a.code_return)
+        self.assertTrue(tir4b.parser().parse_args(['run', '--model', 'm', '--rows', 'r', '--out', 'o', '--code-return']).code_return)
+
+
 def _box_runner():
     try:
         from scripts.pc.py1_oracle import Runner

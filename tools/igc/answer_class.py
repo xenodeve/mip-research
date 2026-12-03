@@ -59,6 +59,8 @@ NON_VALUE_KINDS = frozenset({'loop close', 'answer close', 'answer rewind', 'loo
                              # PY4 (--code-check, --code-steer): the act's own records; the box value counts through its `steered
                              # value` (what='code output')
                              'code output', 'code output refused',
+                             # PY4d (--code-return): the false side of a final answer, no value of the answer
+                             'code answer returned',
                              # --tool-open (TL4): the act's own record; its plan (`tool open` / `tool bias`) carries no value
                              'tool open'})
 # Steered plans that carry no value software computed for the answer: C's lines and lowered tokens (a fact about a false value, the
