@@ -299,7 +299,8 @@
      "answers": 17,
      "questions": 16
     }
-   }
+   },
+   "loop_offsets": "the onset offset is the decode of the answer tokens up to the onset; decode(out_ids) == text checked on all 43 stuck answers; of the 26 with an exact cycle at the end, the first false line comes before the onset in 22 (18 q), none in 4"
   }
  },
  "union_bank_and_stuck": {

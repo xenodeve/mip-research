@@ -369,24 +369,50 @@
   "returns": 32,
   "questions": 13,
   "kinds": {
-   "literal equal to the sent false value": 18,
-   "other text, neither literal": 9,
-   "no </think> after it (stuck)": 4,
-   "literal equal to the box value": 1
+   "literal equal to the sent false value": 14,
+   "other text, neither literal": 15,
+   "never closed again (stuck)": 3
+  },
+  "by_position": {
+   "first of two returns": {
+    "literal equal to the sent false value": 10,
+    "other text, neither literal": 6
+   },
+   "the last return": {
+    "literal equal to the sent false value": 4,
+    "other text, neither literal": 9,
+    "never closed again (stuck)": 3
+   }
   },
   "tokens_to_next_close": {
-   "n": 28,
+   "n": 29,
    "zero": 0,
    "le5": 0,
-   "min": 13,
-   "q25": 146,
-   "median": 454,
-   "q75": 1291,
-   "max": 12904,
-   "total": 34162
+   "min": 8,
+   "q25": 47,
+   "median": 170,
+   "q75": 389,
+   "max": 6618,
+   "total": 21710
   },
-  "how": "tokens (the model tokenizer on the record text) from the end of the return line to the next </think>; the kinds by a looser check than the frozen reader: any literal in the segment (ast.literal_eval of a whole line or the right side of =, ==, ->, is, :) equal by the set == to the box value or to the value the return sent back; values compared in code only",
-  "reading": "none closed at once (min 13 tokens, median 454); 18 of the 28 that closed again restated the sent false value in a form the frozen reader (code_check.stated) does not read, so (a) had no line to act on; 1 held a literal equal to the box value (may be any literal, e.g. an intermediate), 9 neither; 4 never closed (stuck)"
+  "tokens_first_of_two": {
+   "n": 16,
+   "min": 8,
+   "q25": 58,
+   "median": 251,
+   "q75": 488,
+   "max": 6252
+  },
+  "tokens_last": {
+   "n": 13,
+   "min": 13,
+   "q25": 31,
+   "median": 146,
+   "q75": 269,
+   "max": 6618
+  },
+  "how": "the segment: from the end of the return line to the next return line (a later return cut the reply with its </think>, so the text holds no close there), else to the last </think>, else never closed (stuck); tokens by the model tokenizer on the record text; the kinds by a looser check than the frozen reader: any literal in the segment (ast.literal_eval of a whole line or the right side of =, ==, ->, is, :) equal by the set == to the box value or to the value the return sent back; values compared in code only",
+  "reading": "no segment was empty (min 8 tokens, median 170); 14 of the 29 that closed again hold a literal equal to the sent false value, 0 a literal equal to the box value, 15 neither; 3 never closed (stuck). Corrected 2026-12-04: the first read ended a first-of-two segment at the next </think> in the text, past the second return line (18 / 1 / 9 / 4, median 454); these numbers replace it."
  },
  "first_reply": {
   "identical": 36,
@@ -394,7 +420,22 @@
    "py2gen-58#0",
    "py2gen-7#2"
   ],
-  "win": "py2gen-133#0: first reply identical in both arms (both the same false value); py4d returned it once, (a) stepped back with the box value steered, the next reply was the box value: the win came through the return, not path noise; one answer, 1 q"
+  "win": "py2gen-133#0: first reply identical in both arms (both the same false value); py4d returned it once, (a) stepped back with the box value steered, the next reply was the box value: the win came through the return, not path noise; one answer, 1 q",
+  "differs_orig": [
+   {
+    "pair": "py2gen-58#0",
+    "orig_key": "py2gen-58#0",
+    "fork_k": 0,
+    "fork_sample": 0
+   },
+   {
+    "pair": "py2gen-7#2",
+    "orig_key": "py2gen-7#1",
+    "fork_k": 0,
+    "fork_sample": 1
+   }
+  ],
+  "key_scheme": "a pair key is <id>#<sample of the fork run>; differs_orig gives the bank fork (orig_key) and its seed index (fork_k) for each"
  },
  "cost": {
   "tokens": {
