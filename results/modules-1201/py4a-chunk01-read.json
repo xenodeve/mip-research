@@ -1,0 +1,390 @@
+{
+ "source": {
+  "records": "C:/Users/xenod/mip-work/bed4/fp-py4a-01/py4a/records.json",
+  "rows": "C:/Users/xenod/mip-work/modules-cpu/py2/bed-py3-01.jsonl",
+  "arm": "PY4 (a) --code-check live, chunk 01 of PY3 bed (80 answers, 40 q)",
+  "build": "4B NVFP4 W4A8 · llama.cpp · PC layer"
+ },
+ "method": "Lines read with digits, string literals and True/False/None masked and the stated value replaced by a placeholder; values compared in code only (suite_score._value / cruxeval_equal); calls compared by code_check.call_key.",
+ "q1_code_output_events": [
+  {
+   "id": "py2gen-429#0",
+   "at": 8249,
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "line_names_question_call": true,
+   "calls_in_thinking_question": 4,
+   "calls_in_thinking_other": 0,
+   "stated_equals_box": false,
+   "box_equals_gold": true,
+   "context": "call form after the model checks the return format: \"So the assertion should be `assert f(<question input>) == v`\"",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-44#0",
+   "at": 8492,
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "line_names_question_call": true,
+   "calls_in_thinking_question": 8,
+   "calls_in_thinking_other": 0,
+   "stated_equals_box": false,
+   "box_equals_gold": true,
+   "context": "call form after the final trace of the return tuple: \"So `f(<question input>) == v`\"",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-44#0",
+   "at": 10626,
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "line_names_question_call": true,
+   "calls_in_thinking_question": 8,
+   "calls_in_thinking_other": 0,
+   "stated_equals_box": false,
+   "box_equals_gold": true,
+   "context": "call form, same statement repeated in the loop",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-44#0",
+   "at": 10674,
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "line_names_question_call": true,
+   "calls_in_thinking_question": 8,
+   "calls_in_thinking_other": 0,
+   "stated_equals_box": false,
+   "box_equals_gold": true,
+   "context": "call form: \"So the assertion should be `assert f(<question input>) == v`\"",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-44#0",
+   "at": 10776,
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "line_names_question_call": true,
+   "calls_in_thinking_question": 8,
+   "calls_in_thinking_other": 0,
+   "stated_equals_box": false,
+   "box_equals_gold": true,
+   "context": "call form, same statement repeated in the loop",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-44#1",
+   "at": 8314,
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "line_names_question_call": true,
+   "calls_in_thinking_question": 5,
+   "calls_in_thinking_other": 0,
+   "stated_equals_box": false,
+   "box_equals_gold": true,
+   "context": "call form: \"So the assertion should be `assert f(<question input>) == v`\"",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-44#1",
+   "at": 10406,
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "line_names_question_call": true,
+   "calls_in_thinking_question": 5,
+   "calls_in_thinking_other": 0,
+   "stated_equals_box": false,
+   "box_equals_gold": true,
+   "context": "call form after the trace of a and cnt: \"So `f(<question input>) == v`\"",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-22#0",
+   "at": 13737,
+   "right": true,
+   "finish": "stop",
+   "form": "call",
+   "line_names_question_call": true,
+   "calls_in_thinking_question": 3,
+   "calls_in_thinking_other": 2,
+   "stated_equals_box": false,
+   "box_equals_gold": true,
+   "context": "call form: \"I will format it as `f(<question input>) == v`\"",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-151#1",
+   "at": 15328,
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "line_names_question_call": false,
+   "calls_in_thinking_question": 3,
+   "calls_in_thinking_other": 0,
+   "stated_equals_box": false,
+   "box_equals_gold": true,
+   "context": "phrase \"So the return value is v.\" at the end of the trace of the question's call (only the question's call named in the thinking), the last line before </think>",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-440#0",
+   "at": 11975,
+   "right": true,
+   "finish": "stop",
+   "form": "call",
+   "line_names_question_call": true,
+   "calls_in_thinking_question": 3,
+   "calls_in_thinking_other": 2,
+   "stated_equals_box": false,
+   "box_equals_gold": true,
+   "context": "call form after the question's examples are recalled: \"So I need to output `assert f(<question input>) == v`\" (the call key is the question's, not an example's)",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-159#1",
+   "at": 4412,
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "line_names_question_call": false,
+   "calls_in_thinking_question": 1,
+   "calls_in_thinking_other": 0,
+   "stated_equals_box": false,
+   "box_equals_gold": true,
+   "context": "phrase \"So the output should be v\" after the return statement `return (t, len(d))` is evaluated for the question's input (one call named in the thinking)",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-159#1",
+   "at": 11435,
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "line_names_question_call": false,
+   "calls_in_thinking_question": 1,
+   "calls_in_thinking_other": 0,
+   "stated_equals_box": false,
+   "box_equals_gold": true,
+   "context": "phrase \"So the output is v\" in a re-check loop of the same trace (61 repeats; answer stuck)",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-159#1",
+   "at": 13984,
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "line_names_question_call": false,
+   "calls_in_thinking_question": 1,
+   "calls_in_thinking_other": 0,
+   "stated_equals_box": false,
+   "box_equals_gold": true,
+   "context": "same loop statement",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-159#1",
+   "at": 14803,
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "line_names_question_call": false,
+   "calls_in_thinking_question": 1,
+   "calls_in_thinking_other": 0,
+   "stated_equals_box": false,
+   "box_equals_gold": true,
+   "context": "same loop statement",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-159#1",
+   "at": 14892,
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "line_names_question_call": false,
+   "calls_in_thinking_question": 1,
+   "calls_in_thinking_other": 0,
+   "stated_equals_box": false,
+   "box_equals_gold": true,
+   "context": "same loop statement",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-159#1",
+   "at": 15097,
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "line_names_question_call": false,
+   "calls_in_thinking_question": 1,
+   "calls_in_thinking_other": 0,
+   "stated_equals_box": false,
+   "box_equals_gold": true,
+   "context": "same loop statement",
+   "label": "genuine"
+  }
+ ],
+ "q3_sample_closes_on_right": [
+  {
+   "id": "cruxeval-sample_185#0",
+   "at": 4960,
+   "close_equals_gold": true,
+   "line_names_question_call": false,
+   "context": "phrase \"So the output is v\" after the trace ends (\"Stop. Correct.\")",
+   "label": "genuine"
+  },
+  {
+   "id": "cruxeval-sample_284#1",
+   "at": 1458,
+   "close_equals_gold": true,
+   "line_names_question_call": false,
+   "context": "phrase \"The output is v\" right after the model quotes the question's own `assert f(...) == ??`",
+   "label": "genuine"
+  },
+  {
+   "id": "cruxeval-sample_476#0",
+   "at": 815,
+   "close_equals_gold": true,
+   "line_names_question_call": false,
+   "context": "phrase \"The function returns v\" as the last step of the trace",
+   "label": "genuine"
+  },
+  {
+   "id": "cruxeval-sample_635#0",
+   "at": 2286,
+   "close_equals_gold": true,
+   "line_names_question_call": false,
+   "context": "phrase \"The function returns v\" after \"The output of f(...) is v\", under \"Construct the assertion\"",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-131#0",
+   "at": 890,
+   "close_equals_gold": true,
+   "line_names_question_call": false,
+   "context": "phrase \"So the output should be v\" after the model quotes the question's `assert f(<input>) == ??`",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-138#0",
+   "at": 980,
+   "close_equals_gold": true,
+   "line_names_question_call": false,
+   "context": "phrase \"So the output should be v\" after `return a - b` evaluated",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-184#0",
+   "at": 2341,
+   "close_equals_gold": true,
+   "line_names_question_call": false,
+   "context": "phrase \"The output should be v\" after \"The input is <question input>\"",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-360#0",
+   "at": 949,
+   "close_equals_gold": true,
+   "line_names_question_call": true,
+   "context": "call form inside the [ANSWER] layout written in the thinking: \"assert f(<question input>) == v\"",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-440#0",
+   "at": 14573,
+   "close_equals_gold": true,
+   "line_names_question_call": false,
+   "context": "phrase \"So the return value is v.\" as the last line before </think>, end of the trace on the question's input",
+   "label": "genuine"
+  },
+  {
+   "id": "py2gen-63#1",
+   "at": 429,
+   "close_equals_gold": true,
+   "line_names_question_call": false,
+   "context": "phrase \"So the output is v\" after the return statement evaluated (d empty, returns t)",
+   "label": "genuine"
+  }
+ ],
+ "q2_py2gen_151_1": {
+  "right": false,
+  "finish": "stop",
+  "answer_class": "model_own",
+  "code_output_strict": false,
+  "step_back_at": 15328,
+  "close_at": 15332,
+  "close_tokens_after_steer": 4,
+  "model_stated_equals_box": false,
+  "box_equals_gold": true,
+  "closed_value_equals_box": true,
+  "closed_value_equals_gold": true,
+  "reply_value_read": true,
+  "reply_equals_closed": false,
+  "reply_equals_gold": false,
+  "reply_equals_model_pre_steer_value": true,
+  "reply_has_answer_tag": true,
+  "cause": "the reply changed the value after </think>: the thinking ended on the box value software steered (closed 4 tokens later), and the reply wrote the model's own pre-steer value again; the rule score reads the reply correctly (not a scorer issue). The close is not a misread of the line (it states the question's call output), but it acted on the value software had just steered, not on a value the model reached: the second act of (a) in that answer."
+ },
+ "finding_one_act_rule": {
+  "rule": "code_check.py docstring, (a): \"One act an answer (close or step back), in the thinking only.\"",
+  "answers_with_more_than_one_act": [
+   {
+    "id": "py2gen-44#0",
+    "step_backs": 4,
+    "closes": 0,
+    "right": false,
+    "finish": "stuck"
+   },
+   {
+    "id": "py2gen-44#1",
+    "step_backs": 2,
+    "closes": 0,
+    "right": false,
+    "finish": "stuck"
+   },
+   {
+    "id": "py2gen-151#1",
+    "step_backs": 1,
+    "closes": 1,
+    "right": false,
+    "finish": "stop"
+   },
+   {
+    "id": "py2gen-440#0",
+    "step_backs": 1,
+    "closes": 1,
+    "right": true,
+    "finish": "stop"
+   },
+   {
+    "id": "py2gen-159#1",
+    "step_backs": 6,
+    "closes": 0,
+    "right": false,
+    "finish": "stuck"
+   }
+  ],
+  "n_answers": 5,
+  "of_touched": 7,
+  "note": "CodeCheck latches `acted` only in reset() when an offer is still pending; a new finished line read before the cut clears the offer as \"offered, not applied\" (CodeCheck.line), so the latch can be lost. Hypothesis from the code, not traced on these answers."
+ },
+ "counts": {
+  "code_output_events": 16,
+  "answers": 7,
+  "genuine": 16,
+  "misread": 0,
+  "sample_closes": 10,
+  "sample_seed": 20261203,
+  "closes_on_right_answers": 45,
+  "sample_genuine": 10,
+  "sample_misread": 0
+ }
+}
