@@ -2,16 +2,20 @@
 MIP-Tools TL8 (modules master plan). CPU only; no model is run and no network is used. The set files are untrusted data: run this
 script with `python -I`.
 
-FIXED BEFORE ANY ROW OF THE ARM HALF WAS READ (2026-12-03):
+FIXED BEFORE ANY ROW OF THE ARM HALF WAS READ (2026-12-03): sets, split, seen (the first three), draws, tools, question; the gold
+rules marked "SET AFTER THE GATE" below were written after the CPU gate had printed the schema errors of three arm-half rows.
   sets        BFCL_v4_simple_python (400; the same 400 questions as v3 `simple`, compared field by field, so v3 simple is not taken
               too), BFCL_v3_multiple (200), BFCL_v3_parallel (200): one call to one function, one call chosen among 2-4 functions,
               several calls in one reply. Local copies, each checked against mip-work/sets/manifest.json's sha256 before use.
               Apache-2.0 (HF card and the gorilla repository's GitHub metadata).
   split       the Tools draft's (docs/plans/2026-12-01-mip-tools-mcp-plan.md, section 0): first hex digit of
-              sha256("tools-1201:" + set + ":" + id), 0-7 the arm half, 8-f the final half; the same halves TL8 uses. The final half is
+              sha256("tools-1201:" + set + ":" + id), 0-7 the arm half, 8-f the final half. The draft names no set string for BFCL (B2; B1 used `B1`); the set
+              strings here are the files' names (BFCL_v4_simple_python, BFCL_v3_multiple, BFCL_v3_parallel), and TL8 must adopt
+              them to share these halves (not re-split: arm rows have been read). The final half is
               counted by id only: no row of it is written, no field of it read beyond its id.
   seen        simple_python_0, _1 and _2 (v3 simple_0-2, the same questions) were printed while the set's format was read; they are
-              development rows, left out of every draw (listed in the register).
+              development rows, left out of every draw (listed in the register). SET AFTER THE GATE: simple_python_96, multiple_119
+              and parallel_88, whose schema errors the gate printed, are seen too (the first two are dropped anyway, below).
   draws       the first-pass rows: the first 100 arm-half rows of each set in hash order (ascending split hash), seen rows left out;
               the length probe: the first 10 of each of those (stage 1 of the Syntax draft, section 4).
   tools       BFCL's own conversion for an open model's native call format (bfcl_eval/model_handler/utils.py convert_to_tool and
@@ -21,7 +25,7 @@ FIXED BEFORE ANY ROW OF THE ARM HALF WAS READ (2026-12-03):
               " This is a float type value." on its description), a property with no type or an unknown one `string`; nested
               properties and items mapped the same way. Wrapped as {"type": "function", "function": {...}} for the chat template.
   question    the one user turn's content, verbatim; nothing added (suite_score: tir4b's prompt_text adds nothing to a suite row).
-  gold        `answer` (what suite_score.tool_call_right reads): one canonical call per gold call, in BFCL's order; for each parameter
+  gold        SET AFTER THE GATE (the required-key rule and the drop): `answer` (what suite_score.tool_call_right reads): one canonical call per gold call, in BFCL's order; for each parameter
               the first alternative, a parameter whose alternatives include "" (may be omitted) left out unless the schema requires
               it (then its first other alternative); a nested dict's values the same way. A row whose canonical gold breaks its own
               converted schema (jsonschema) is dropped with that reason: a model writing the gold would be counted S2. BFCL accepts any alternative, any order of parallel calls and normalises strings, so the rule's score on these
@@ -52,7 +56,8 @@ SETS = (('BFCL_v4_simple_python', 'bfcl_v4_simple_python', 'bfcl_v4/BFCL_v4_simp
          'bfcl_v4/possible_answer/BFCL_v4_simple_python.json', 400),
         ('BFCL_v3_multiple', 'bfcl', 'bfcl/BFCL_v3_multiple.json', 'bfcl/possible_answer/BFCL_v3_multiple.json', 200),
         ('BFCL_v3_parallel', 'bfcl', 'bfcl/BFCL_v3_parallel.json', 'bfcl/possible_answer/BFCL_v3_parallel.json', 200))
-SEEN = {'simple_python_0', 'simple_python_1', 'simple_python_2'}
+SEEN = {'simple_python_0', 'simple_python_1', 'simple_python_2',   # printed while the format was read
+        'simple_python_96', 'multiple_119', 'parallel_88'}              # their schema errors printed by the gate, 2026-12-03
 FIRST_PASS, PROBE = 100, 10
 BFCL_SOURCE = 'ShishirPatil/gorilla 6ea57973c7a6097fd7c5915698c54c17c5b1b6c8 bfcl_eval (convert_to_tool, GORILLA_TO_OPENAPI)'
 
@@ -338,7 +343,9 @@ def main():
     report = dict(plan='docs/plans/2026-12-02-modules-master-plan.md SY6 / TL8', script='scripts/pc/bfcl_rows.py', salt=SALT,
                   split="first hex digit of sha256('tools-1201:' + set + ':' + id): 0-7 arm, 8-f final",
                   licence='Apache-2.0 (HF card gorilla-llm/Berkeley-Function-Calling-Leaderboard; ShishirPatil/gorilla GitHub metadata)',
-                  conversion=BFCL_SOURCE, seen_before_split=sorted(SEEN), draws=dict(first_pass=FIRST_PASS, probe=PROBE),
+                  conversion=BFCL_SOURCE, manifest_note='manifest.json says 399 rows for bfcl_v4_simple_python and holds a '
+                  '16-hex prefix of its sha256; the file has 400 rows (all 400 equal to v3 simple field by field) and its sha256 '
+                  'starts with that prefix', seen_before_split=sorted(SEEN), draws=dict(first_pass=FIRST_PASS, probe=PROBE),
                   sets=per_set, source_sha256=source_sha, gate=gate,
                   files_sha256={n: hashlib.sha256((out / n).read_bytes()).hexdigest()
                                 for n in ('bfcl-arm.jsonl', 'rows-fp.jsonl', 'rows-probe.jsonl')})

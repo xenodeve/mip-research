@@ -5,10 +5,14 @@
  "split": "first hex digit of sha256('tools-1201:' + set + ':' + id): 0-7 arm, 8-f final",
  "licence": "Apache-2.0 (HF card gorilla-llm/Berkeley-Function-Calling-Leaderboard; ShishirPatil/gorilla GitHub metadata)",
  "conversion": "ShishirPatil/gorilla 6ea57973c7a6097fd7c5915698c54c17c5b1b6c8 bfcl_eval (convert_to_tool, GORILLA_TO_OPENAPI)",
+ "manifest_note": "manifest.json says 399 rows for bfcl_v4_simple_python and holds a 16-hex prefix of its sha256; the file has 400 rows (all 400 equal to v3 simple field by field) and its sha256 starts with that prefix",
  "seen_before_split": [
+  "multiple_119",
+  "parallel_88",
   "simple_python_0",
   "simple_python_1",
-  "simple_python_2"
+  "simple_python_2",
+  "simple_python_96"
  ],
  "draws": {
   "first_pass": 100,
@@ -579,7 +583,9 @@
    "final": 106,
    "usable": 94,
    "dropped": [],
-   "seen_in_arm": [],
+   "seen_in_arm": [
+    "parallel_88"
+   ],
    "first_pass": [
     "bfcl-parallel_155",
     "bfcl-parallel_95",
@@ -630,7 +636,6 @@
     "bfcl-parallel_108",
     "bfcl-parallel_154",
     "bfcl-parallel_68",
-    "bfcl-parallel_88",
     "bfcl-parallel_81",
     "bfcl-parallel_171",
     "bfcl-parallel_11",
@@ -821,7 +826,7 @@
  },
  "files_sha256": {
   "bfcl-arm.jsonl": "b9117b3569b3e0981b2db30da2a859a81aa2ba3a0a0fe7196a877032899d748c",
-  "rows-fp.jsonl": "3f124a4c1954bec70a031f26c210ab33c5a8de61f339646b4e76e35bf3986027",
+  "rows-fp.jsonl": "93588b2dae59048140ffb36c7918544e67440e5d130b84de9a02338ebcc050dc",
   "rows-probe.jsonl": "8f57d925ea196a6160c74824ab0f97e9f4b6c355fefd449937b61e6144a99a45"
  }
 }

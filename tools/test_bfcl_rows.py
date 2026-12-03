@@ -169,14 +169,14 @@ class TokenGate(unittest.TestCase):
         self.assertIsNone(self.record(self.P + '<parameter=x>\n4\n</parameter>\n').get('close_at'))   # S5: left open
 
     def test_schema_breaks_are_left_to_the_dispatcher(self):
-        # S2: with no additionalProperties (BFCL's schemas have none) the count's grammar takes any key with a string value, and it
-        # never enforces required keys (syntax_guard's docstring); the dispatcher's jsonschema check marks them (F3), as SY1's recount
+        # S2 is read after the run by the dispatcher's jsonschema check (F3), as SY1's recount: the count's grammar does not enforce
+        # required keys (syntax_guard's docstring) and, with no additionalProperties (BFCL's schemas have none), takes any key with a
+        # string value (a gap noted in the plan, not pinned here)
         bad = (self.P + '<parameter=x>\n4\n</parameter>\n' + self.E,                                                   # y required
                self.P + '<parameter=x>\nfour\n</parameter>\n<parameter=y>\n5\n</parameter>\n' + self.E,                # x an integer
                self.P + '<parameter=x>\n4\n</parameter>\n<parameter=y>\n5\n</parameter>\n<parameter=unit>\nkm\n</parameter>\n'
                + self.E)                                                                                               # unit's enum
         for call in bad:
-            self.assertIsNone(self.record(call).get('broken_at'), call)
             self.assertEqual(br.schema_kind(self.tok, self.row['tools'], call), 'malformed', call)
         ok = self.P + '<parameter=x>\n4\n</parameter>\n<parameter=y>\n5\n</parameter>\n' + self.E
         self.assertNotEqual(br.schema_kind(self.tok, self.row['tools'], ok), 'malformed')
