@@ -1,0 +1,50 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md PY4 (c) --code-answer, live on PY3's bed",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER (GPU 0), frozen run-72569f4 (stamp results/modules-1201/q3-stamp-72569f4.json), llama-server build-w4a8-mip, -c 262144, np 7, LIVE 6, 2 seeds, T 0.6",
+ "date": "2026-12-03",
+ "rows": "C:/Users/xenod/mip-work/modules-cpu/py2/bed-py3-01..04.jsonl (160 q: CRUXEval 40, generated 120), the same rows and seeds as PY3",
+ "records": "C:/Users/xenod/mip-work/bed4/fp-py4c-01..04/control (the launcher's folder name; the real arm is PILOT_RECORD_ONLY + --code-answer, appended to each setup)",
+ "flags": "--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score --code-answer",
+ "box": {
+  "ok": 160,
+  "refused": 0,
+  "seeds_disagree": 0,
+  "not_literal": 0
+ },
+ "answers": 320,
+ "class": {
+  "written_by_software (software_computation)": 320
+ },
+ "right": {
+  "rule": 320,
+  "reader": 320,
+  "corrected": 320,
+  "note": "the first reader pass left 4 answers with no verdict (HTTP 429 from the API); chunks 01 and 04 were read again: 80 and 80 agreed right"
+ },
+ "wrong_values_written": 0,
+ "tokens": {
+  "arm": 320,
+  "note": "one token generated per answer: the thinking closed at token 0 and the answer written by software",
+  "reference_PY3_control": 2672047
+ },
+ "reference": {
+  "PY3 control (results/modules-1201/py3-pass.json, frozen 2afd840, same card, rows, seeds)": {
+   "rule": 226,
+   "corrected": 226,
+   "questions_with_a_miss": 59,
+   "questions_no_right_either_seed": 35
+  }
+ },
+ "pairing": "not token-paired (LIVE 6; the arm writes at token 0): totals; every question right on both seeds in the arm, so the 59 q with a miss in control are 59 q gained, 0 lost",
+ "minutes": {
+  "chunks": [
+   2.0,
+   2.2,
+   2.0,
+   2.1
+  ],
+  "note": "wall time per chunk incl. server start"
+ },
+ "what_it_measures": "software answering: every question of this bed is one fixed computation (the question's program), the box computes it; the system's result on this bed",
+ "gold_exposure": "the arm's written values were scored against the rows' golds by the rule and the API reader (all 160 q); no gold or answer text in this file"
+}

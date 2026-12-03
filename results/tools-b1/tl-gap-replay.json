@@ -1,0 +1,591 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, frozen 2afd840, TL3 tools arm (control, record only): 6 answers in flight at the stop + the finished answers with a call; replayed text only, the tool replies put again by the Rollout",
+ "rule": "scripts/pc/tool_livelock_fix_replay.py docstring",
+ "old_commit": "27b19c6",
+ "arms": {
+  "control": {},
+  "stack": {
+   "guard_progress": true,
+   "loop_close": true,
+   "answer_close": true,
+   "early_cycle": true,
+   "shape_cap": 1024,
+   "cover_cap": 32768,
+   "answer_rewind": 2
+  }
+ },
+ "constants": {
+  "LIVELOCK_ROUNDS": 20,
+  "LIVELOCK_ROUNDS_LONG": 8,
+  "LIVELOCK_SPAN": 512,
+  "source": "external_score.repeating (the bench exact-cycle counts)"
+ },
+ "summary": {
+  "livelocks": {
+   "control": {
+    "all": {
+     "answers": 6,
+     "questions": 5
+    },
+    "ended_by_the_livelock_act": {
+     "answers": 4,
+     "questions": 3
+    },
+    "finish": {
+     "stuck": 6
+    },
+    "livelock_call_index": [
+     null,
+     21,
+     21,
+     21,
+     null,
+     19
+    ],
+    "calls_after_livelock": [
+     null,
+     0,
+     0,
+     0,
+     null,
+     0
+    ],
+    "acts_before_livelock": {
+     "B1-L-151#1": null,
+     "B1-M-023#0": [],
+     "B1-M-062#0": [],
+     "B1-M-062#1": [],
+     "B1-M-033#0": null,
+     "B1-N-014#0": []
+    }
+   },
+   "stack": {
+    "all": {
+     "answers": 6,
+     "questions": 5
+    },
+    "ended_by_the_livelock_act": {
+     "answers": 6,
+     "questions": 5
+    },
+    "finish": {
+     "stop": 6
+    },
+    "livelock_call_index": [
+     20,
+     21,
+     21,
+     21,
+     88,
+     19
+    ],
+    "calls_after_livelock": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "acts_before_livelock": {
+     "B1-L-151#1": [
+      "loop close",
+      "loop close",
+      "loop close"
+     ],
+     "B1-M-023#0": [
+      "loop close"
+     ],
+     "B1-M-062#0": [],
+     "B1-M-062#1": [
+      "loop close"
+     ],
+     "B1-M-033#0": [
+      "loop close",
+      "loop close",
+      "loop close",
+      "loop close",
+      "loop close",
+      "loop close",
+      "loop close",
+      "loop close",
+      "loop close",
+      "loop close",
+      "loop close",
+      "loop close"
+     ],
+     "B1-N-014#0": [
+      "loop close"
+     ]
+    }
+   }
+  },
+  "right": {
+   "control": {
+    "all": {
+     "answers": 210,
+     "questions": 114
+    },
+    "with_a_repeated_call": {
+     "answers": 27,
+     "questions": 22
+    },
+    "touched": {
+     "answers": 0,
+     "questions": 0
+    },
+    "touched_with_a_repeated_call": {
+     "answers": 0,
+     "questions": 0
+    },
+    "livelock_acts": {
+     "answers": 0,
+     "questions": 0
+    },
+    "touched_ids": {}
+   },
+   "stack": {
+    "all": {
+     "answers": 210,
+     "questions": 114
+    },
+    "with_a_repeated_call": {
+     "answers": 27,
+     "questions": 22
+    },
+    "touched": {
+     "answers": 0,
+     "questions": 0
+    },
+    "touched_with_a_repeated_call": {
+     "answers": 0,
+     "questions": 0
+    },
+    "livelock_acts": {
+     "answers": 0,
+     "questions": 0
+    },
+    "touched_ids": {}
+   }
+  },
+  "wrong": {
+   "control": {
+    "all": {
+     "answers": 2,
+     "questions": 2
+    },
+    "with_a_repeated_call": {
+     "answers": 2,
+     "questions": 2
+    },
+    "touched": {
+     "answers": 1,
+     "questions": 1
+    },
+    "touched_with_a_repeated_call": {
+     "answers": 1,
+     "questions": 1
+    },
+    "livelock_acts": {
+     "answers": 0,
+     "questions": 0
+    },
+    "touched_ids": {
+     "B1-M-033#1": {
+      "new": [
+       "stuck",
+       []
+      ],
+      "old": [
+       "stop",
+       []
+      ]
+     }
+    }
+   },
+   "stack": {
+    "all": {
+     "answers": 2,
+     "questions": 2
+    },
+    "with_a_repeated_call": {
+     "answers": 2,
+     "questions": 2
+    },
+    "touched": {
+     "answers": 1,
+     "questions": 1
+    },
+    "touched_with_a_repeated_call": {
+     "answers": 1,
+     "questions": 1
+    },
+    "livelock_acts": {
+     "answers": 0,
+     "questions": 0
+    },
+    "touched_ids": {
+     "B1-M-033#1": {
+      "new": [
+       "stop",
+       [
+        "loop close",
+        "loop close"
+       ]
+      ],
+      "old": [
+       "stop",
+       []
+      ]
+     }
+    }
+   }
+  }
+ },
+ "livelocks": [
+  {
+   "answer": "B1-L-151#1",
+   "model_tokens": 58157,
+   "control": {
+    "finish": "stuck",
+    "acts": [],
+    "calls": 20,
+    "early_cycles": 0,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "ran_out": false
+   },
+   "stack": {
+    "finish": "stop",
+    "acts": [
+     "loop close",
+     "loop close",
+     "loop close",
+     "tool livelock",
+     "answer close"
+    ],
+    "calls": 20,
+    "early_cycles": 2,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "ran_out": false,
+    "livelock": {
+     "call": 20,
+     "period": 1,
+     "rounds": 20,
+     "at_token": 2257
+    },
+    "calls_after_livelock": 0,
+    "acts_before_livelock": [
+     "loop close",
+     "loop close",
+     "loop close"
+    ],
+    "tokens_after_livelock": 9
+   }
+  },
+  {
+   "answer": "B1-M-023#0",
+   "model_tokens": 59214,
+   "control": {
+    "finish": "stuck",
+    "acts": [
+     "tool livelock"
+    ],
+    "calls": 21,
+    "early_cycles": 0,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "ran_out": false,
+    "livelock": {
+     "call": 21,
+     "period": 1,
+     "rounds": 20,
+     "at_token": 3024
+    },
+    "calls_after_livelock": 0,
+    "acts_before_livelock": [],
+    "tokens_after_livelock": 0
+   },
+   "stack": {
+    "finish": "stop",
+    "acts": [
+     "loop close",
+     "tool livelock",
+     "answer close"
+    ],
+    "calls": 21,
+    "early_cycles": 1,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "ran_out": false,
+    "livelock": {
+     "call": 21,
+     "period": 1,
+     "rounds": 20,
+     "at_token": 3027
+    },
+    "calls_after_livelock": 0,
+    "acts_before_livelock": [
+     "loop close"
+    ],
+    "tokens_after_livelock": 9
+   }
+  },
+  {
+   "answer": "B1-M-062#0",
+   "model_tokens": 54542,
+   "control": {
+    "finish": "stuck",
+    "acts": [
+     "tool livelock"
+    ],
+    "calls": 21,
+    "early_cycles": 0,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "ran_out": false,
+    "livelock": {
+     "call": 21,
+     "period": 1,
+     "rounds": 20,
+     "at_token": 1759
+    },
+    "calls_after_livelock": 0,
+    "acts_before_livelock": [],
+    "tokens_after_livelock": 0
+   },
+   "stack": {
+    "finish": "stop",
+    "acts": [
+     "tool livelock",
+     "answer close"
+    ],
+    "calls": 21,
+    "early_cycles": 0,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "ran_out": false,
+    "livelock": {
+     "call": 21,
+     "period": 1,
+     "rounds": 20,
+     "at_token": 1759
+    },
+    "calls_after_livelock": 0,
+    "acts_before_livelock": [],
+    "tokens_after_livelock": 9
+   }
+  },
+  {
+   "answer": "B1-M-062#1",
+   "model_tokens": 55014,
+   "control": {
+    "finish": "stuck",
+    "acts": [
+     "tool livelock"
+    ],
+    "calls": 21,
+    "early_cycles": 0,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "ran_out": false,
+    "livelock": {
+     "call": 21,
+     "period": 1,
+     "rounds": 20,
+     "at_token": 1806
+    },
+    "calls_after_livelock": 0,
+    "acts_before_livelock": [],
+    "tokens_after_livelock": 0
+   },
+   "stack": {
+    "finish": "stop",
+    "acts": [
+     "loop close",
+     "tool livelock",
+     "answer close"
+    ],
+    "calls": 21,
+    "early_cycles": 1,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "ran_out": false,
+    "livelock": {
+     "call": 21,
+     "period": 1,
+     "rounds": 20,
+     "at_token": 1809
+    },
+    "calls_after_livelock": 0,
+    "acts_before_livelock": [
+     "loop close"
+    ],
+    "tokens_after_livelock": 9
+   }
+  },
+  {
+   "answer": "B1-M-033#0",
+   "model_tokens": 58588,
+   "control": {
+    "finish": "stuck",
+    "acts": [],
+    "calls": 78,
+    "early_cycles": 0,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "ran_out": false
+   },
+   "stack": {
+    "finish": "stop",
+    "acts": [
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "tool livelock",
+     "answer close"
+    ],
+    "calls": 88,
+    "early_cycles": 1,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "ran_out": false,
+    "livelock": {
+     "call": 88,
+     "period": 4,
+     "rounds": 8,
+     "at_token": 20965
+    },
+    "calls_after_livelock": 0,
+    "acts_before_livelock": [
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close",
+     "loop close"
+    ],
+    "tokens_after_livelock": 9
+   }
+  },
+  {
+   "answer": "B1-N-014#0",
+   "model_tokens": 44652,
+   "control": {
+    "finish": "stuck",
+    "acts": [
+     "tool livelock"
+    ],
+    "calls": 19,
+    "early_cycles": 0,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "ran_out": false,
+    "livelock": {
+     "call": 19,
+     "period": 1,
+     "rounds": 20,
+     "at_token": 3208
+    },
+    "calls_after_livelock": 0,
+    "acts_before_livelock": [],
+    "tokens_after_livelock": 0
+   },
+   "stack": {
+    "finish": "stop",
+    "acts": [
+     "loop close",
+     "tool livelock",
+     "answer close"
+    ],
+    "calls": 19,
+    "early_cycles": 1,
+    "shape_loops": 0,
+    "cover_loops": 0,
+    "ran_out": false,
+    "livelock": {
+     "call": 19,
+     "period": 1,
+     "rounds": 20,
+     "at_token": 3211
+    },
+    "calls_after_livelock": 0,
+    "acts_before_livelock": [
+     "loop close"
+    ],
+    "tokens_after_livelock": 9
+   }
+  }
+ ],
+ "finished_touched": [
+  {
+   "answer": "B1-M-033#1",
+   "cls": "wrong",
+   "stored_finish": "stop",
+   "calls": 24,
+   "repeats": true,
+   "control": {
+    "new": {
+     "finish": "stuck",
+     "acts": [],
+     "calls": 23,
+     "early_cycles": 0,
+     "shape_loops": 0,
+     "cover_loops": 0,
+     "ran_out": false
+    },
+    "old": {
+     "finish": "stop",
+     "acts": [],
+     "calls": 24,
+     "early_cycles": 0,
+     "shape_loops": 0,
+     "cover_loops": 0,
+     "ran_out": false
+    },
+    "touched": true
+   },
+   "stack": {
+    "new": {
+     "finish": "stop",
+     "acts": [
+      "loop close",
+      "loop close"
+     ],
+     "calls": 24,
+     "early_cycles": 0,
+     "shape_loops": 0,
+     "cover_loops": 0,
+     "ran_out": false
+    },
+    "old": {
+     "finish": "stop",
+     "acts": [],
+     "calls": 24,
+     "early_cycles": 0,
+     "shape_loops": 0,
+     "cover_loops": 0,
+     "ran_out": false
+    },
+    "touched": true
+   }
+  }
+ ],
+ "cannot_show": "what the model writes after an act (a live run): the text after an act is the stored text"
+}

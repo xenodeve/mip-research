@@ -1,0 +1,18 @@
+{
+ "what": "SE2 chunk 00 with the full stack (smoke_l4.STACK): a labelled smoke, never pooled; SE2 continues on a no-value-put arm (advisor, 2026-12-02) after the misread below",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), frozen commit 2afd840, signals tokprob,cand k 64, NOEXACT, MIP_EXPR_DEVICE=cuda",
+ "rows": "rows-f-00 (30 questions) x 2 seeds = 60 answers",
+ "finish": {"stack": {"stop": 60}, "F control same rows": {"stuck": 44, "stop": 16}},
+ "right_totals_not_a_gain": {"rule": [13, 9], "rule_F_at_run": 8, "reader": [14, 10], "note": "stack vs F control; totals on 30 questions, no noise floor; not token-paired. F rescored 2026-12-03 with the current kqa rule (its run predates Q1 cb10b86): 8 -> 9, ERRATA MR-61; results/modules-1201/search-f-rescored.json"},
+ "tokens": {"stack": 225146, "F": 203448},
+ "seconds": 2493, "tok_per_s_approx": 118, "load_note": "four unit suites and the DK1 build ran on the CPU during the chunk",
+ "channel": {"asks": 22406, "plans": 1, "steered": 1, "dropped": 0, "withheld": 0, "declined": 0, "refused": 0},
+ "events": {"loop close": 48, "answer rewind": 26, "answer close": 13, "steered value": 1},
+ "answer_close": {"answers": 13, "right_rule": 0, "right_reader": 0, "value_from_software": 0, "note": "the close puts only the final-answer cue; each value is the model's own"},
+ "by_class": {"model_own": 60},
+ "touches": {"steered values": 1, "right": 0, "wrong": 1, "misread": "simpleqa-53 sample 1: a parenthetical year label read as a factor and the left operand dropped; forced; that answer ended by a loop close (stop)"},
+ "pairing": "texts part from F's before any act in 60 of 60 (token index quartiles 8 / 48 / 73 / 113, max 304); not token-paired with F, cause not established",
+ "rule_reader_disagreements": {"popqa-3111664#0": "rule wrong, reader right: a reply committing a series of three values (Q1's hedge rule), known case"},
+ "gold_exposure": "the master agent's tail of reader.log printed simpleqa-489's gold (an F row, development, chunk 00); counts read from verdicts.json from then on",
+ "date": "2026-12-02"
+}

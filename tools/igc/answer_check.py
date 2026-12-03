@@ -4,13 +4,18 @@ import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
 from tools.igc.external_score import final_number
-from tools.igc.select_rows import right
+from tools.igc.standard_score import form_note
+from tools.igc.select_rows import SUITES, right
+
+PARSE_SUITES = ('parse_json', 'parse_python')   # suite_score.PARSE_SUITES: scored by a parser, exact, no gold value to compare
 
 RULES = """You compare a reply with the reference answer of a question. Do not solve the question.
 same: the value the reply settles on as its answer equals the reference, in any wording or unit form.
@@ -23,8 +28,25 @@ def reply_of(text):
     return text.rsplit('</think>', 1)[1].replace('<|im_end|>', '').strip() if '</think>' in text else None
 
 
+def gold_text(gold, suite=None):
+    """The reference as the reader sees it: a kqa list of aliases as `any of: a; b`, a tool_call gold as its calls in JSON; any
+    other gold (every mathematics suite) as it always was, `str(gold)`."""
+    if suite == 'tool_call':
+        return 'the call(s) ' + json.dumps(gold, ensure_ascii=False)
+    if suite == 'kqa' and isinstance(gold, list):
+        return 'any of: ' + '; '.join(str(g) for g in gold)
+    return f'{gold}'
+
+
 def prompt(case):
-    return f"{RULES}\n\nQuestion:\n{case['question']}\n\nReference answer: {case['gold']}\n\nReply:\n{reply_of(case['reply'])}"
+    return (f"{RULES}\n\nQuestion:\n{case['question']}\n\nReference answer: {gold_text(case['gold'], case.get('suite'))}"
+            f"\n\nReply:\n{reply_of(case['reply'])}")
+
+
+def needs_reader(record):
+    """The parse suites are scored by `json` / `ast.parse` alone: exact, with no gold value a reader could compare (as a suite scored
+    by its own tests needs none). Every other suite is read."""
+    return record.get('suite') not in PARSE_SUITES
 
 
 def scored_right(record):
@@ -41,7 +63,9 @@ def triage(records, verdicts):
     for r in records:
         rule = scored_right(r)
         verdict = verdicts.get(key(r))
-        if reply_of(r['text']) is None:
+        if not needs_reader(r):
+            route = 'rule-only'             # a parser's verdict, exact; the reader is not asked
+        elif reply_of(r['text']) is None:
             route = 'agreed-wrong'          # nothing to compare: the limit or a loop took it
         elif verdict is None or verdict['verdict'] not in ('same', 'different', 'hedged'):
             route = 'disagree'
@@ -49,14 +73,27 @@ def triage(records, verdicts):
             judge = verdict['verdict'] == 'same'
             route = 'disagree' if judge != rule else 'agreed-right' if rule else 'agreed-wrong'
         rows.append(dict(id=r['id'], sample=r.get('sample'), route=route, rule=rule, verdict=verdict, finish=r['finish'], tokens=r['tokens'],
-                         gold=r['answer'], rule_value=final_number(r['text'])))
+                         gold=r['answer'], rule_value=rule_value(r),
+                         note=form_note(r['text'], str(r['answer'])) if r.get('suite') in ('stdmath', 'arith') else None))
     return rows
+
+
+def rule_value(record):
+    """What the rule read: the last number for the mathematics suites, the read answer for the suites of suite_score."""
+    if record.get('suite') in SUITES:
+        from tools.igc.suite_score import answer_value
+        return answer_value(record, record['text'])
+    return final_number(record['text'])
 
 
 def load_env(path):
     rows = (line.split('=', 1) for line in path.read_text(encoding='utf-8').splitlines()
             if '=' in line and not line.lstrip().startswith('#'))
-    return {key.strip(): value.strip() for key, value in rows}
+    env = {key.strip(): value.strip() for key, value in rows}
+    # the reader's model may be named in the environment instead (2026-11-15: the provider withdrew the file's model)
+    if os.environ.get('ANSWER_CHECK_MODEL'):
+        env['ANSWER_CHECK_MODEL'] = os.environ['ANSWER_CHECK_MODEL']
+    return env
 
 
 def parse_verdict(text):
@@ -70,12 +107,22 @@ def parse_verdict(text):
     return verdict if isinstance(verdict, dict) and 'verdict' in verdict else None
 
 
+# OpenCode Go (the reader's provider from 2026-11-29) routes a chat request only with a stable session id in `x-opencode-session`
+# (HTTP 400 MissingSessionID without it) and asks a client to name itself in its User-Agent (opencode.ai/v2/docs/console/go, "Where
+# can I use it?"). One id per reader run; another provider ignores the header.
+SESSION = os.environ.get('ANSWER_CHECK_SESSION') or 'mip-answer-check-' + uuid.uuid4().hex
+
+
+def headers(env):
+    return {'Authorization': 'Bearer ' + env['ANSWER_CHECK_API_KEY'], 'Content-Type': 'application/json',
+            'User-Agent': 'mip-answer-check/1.0',   # its own name; Cloudflare refuses urllib's own (1010)
+            'x-opencode-session': SESSION}
+
+
 def ask(env, text):
     body = dict(model=env['ANSWER_CHECK_MODEL'], temperature=0, messages=[dict(role='user', content=text)])
     request = urllib.request.Request(env['ANSWER_CHECK_BASE_URL'].rstrip('/') + '/chat/completions',
-                                     json.dumps(body).encode('utf-8'),
-                                     {'Authorization': 'Bearer ' + env['ANSWER_CHECK_API_KEY'], 'Content-Type': 'application/json',
-                                      'User-Agent': 'strata-answer-check/1.0'})   # Cloudflare refuses urllib's own (1010)
+                                     json.dumps(body).encode('utf-8'), headers(env))
     with urllib.request.urlopen(request, timeout=180) as reply:
         return json.load(reply)['choices'][0]['message']['content']
 
@@ -96,8 +143,8 @@ def read_one(env, case, tries=4, wait=2.):
 def read_all(env, records, questions, path):
     """Asks for what `path` does not hold yet and saves as it goes, so a stopped run goes on where it was."""
     verdicts = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
-    cases = [dict(id=r['id'], key=key(r), question=questions[r['id']], gold=r['answer'], reply=r['text']) for r in records
-             if key(r) not in verdicts and reply_of(r['text']) is not None]
+    cases = [dict(id=r['id'], key=key(r), question=questions[r['id']], gold=r['answer'], reply=r['text'], suite=r.get('suite'))
+             for r in records if key(r) not in verdicts and reply_of(r['text']) is not None and needs_reader(r)]
     with ThreadPoolExecutor(int(env.get('ANSWER_CHECK_WORKERS') or 4)) as pool:
         for case, verdict in zip(cases, pool.map(lambda c: read_one(env, c), cases)):
             if verdict:

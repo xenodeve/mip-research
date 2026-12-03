@@ -1,0 +1,2192 @@
+[
+ {
+  "name": "stack--tc-dev1-b",
+  "arm": "stack",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev1\\b",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "stack--tc-dev2-b",
+  "arm": "stack",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev2\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "stack--tc-miss1-a",
+  "arm": "stack",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\a",
+  "only": [
+   "dm_div_big-5070#0",
+   "dm_simplify_surd-3480#0",
+   "dm_div_big-2783#0",
+   "dm_div_big-2783#1",
+   "dm_div_big-5070#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_mixed_longer-9951#1",
+   "dm_simplify_surd-3480#1",
+   "dm_mixed_longer-9951#0"
+  ]
+ },
+ {
+  "name": "stack--tc-miss1-b",
+  "arm": "stack",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\b",
+  "only": [
+   "dm_div_big-5070#1",
+   "dm_swr_p_sequence-3480#0",
+   "dm_swr_p_sequence-3480#1",
+   "dm_div_big-1395#0",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-9991#0",
+   "dm_div_big-9991#1",
+   "dm_swr_p_sequence-9951#1",
+   "dm_div_big-5070#0",
+   "dm_div_big-1395#1",
+   "dm_swr_p_sequence-9951#0"
+  ]
+ },
+ {
+  "name": "stack--f10-a2",
+  "arm": "stack",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a2",
+  "only": [
+   "dm_mul_div_longer-8068#0",
+   "dm_div_big-535#0",
+   "dm_mul_div_longer-8068#1",
+   "dm_div_big-535#1"
+  ]
+ },
+ {
+  "name": "stack--f10-a3",
+  "arm": "stack",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a3",
+  "only": [
+   "dm_div_big-565#0",
+   "dm_div_big-565#1",
+   "dm_div_big-7616#1",
+   "dm_div_big-9520#1",
+   "dm_div_big-7616#0",
+   "dm_div_big-9520#0"
+  ]
+ },
+ {
+  "name": "stack--p24-a",
+  "arm": "stack",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\a",
+  "only": [
+   "dm_div_big-4138#1",
+   "dm_div_big-4138#0"
+  ]
+ },
+ {
+  "name": "stack--p24-b",
+  "arm": "stack",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "stack--p24-c",
+  "arm": "stack",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\c",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "stack--f10-a-R",
+  "arm": "stack",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a",
+  "only": [
+   "dm_mixed_longer-243#0",
+   "dm_mixed_longer-243#1",
+   "dm_mixed_longer-2628#0",
+   "dm_mixed_longer-2628#1",
+   "dm_mixed_longer-5377#0",
+   "dm_mixed_longer-5377#1",
+   "dm_mixed_longer-7914#0",
+   "dm_mixed_longer-7914#1",
+   "dm_mixed_longer-8538#0",
+   "dm_mixed_longer-8538#1",
+   "dm_mul_div_longer-244#0",
+   "dm_mul_div_longer-244#1",
+   "dm_mul_div_longer-2638#0",
+   "dm_mul_div_longer-2638#1",
+   "dm_mul_div_longer-5396#0",
+   "dm_mul_div_longer-5396#1",
+   "dm_mul_div_longer-7944#0",
+   "dm_mul_div_longer-7944#1",
+   "dm_mul_div_longer-8572#0",
+   "dm_mul_div_longer-8572#1",
+   "dm_div_big-245#0",
+   "dm_div_big-245#1",
+   "dm_div_big-2639#0",
+   "dm_div_big-2639#1",
+   "dm_div_big-5398#0",
+   "dm_div_big-5398#1",
+   "dm_div_big-7947#0",
+   "dm_div_big-7947#1",
+   "dm_div_big-8575#0",
+   "dm_div_big-8575#1",
+   "dm_simplify_surd-3381#0",
+   "dm_simplify_surd-3381#1"
+  ]
+ },
+ {
+  "name": "st-closing-line--tc-dev1-b",
+  "arm": "st-closing-line",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev1\\b",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-closing-line--tc-dev2-b",
+  "arm": "st-closing-line",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev2\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-closing-line--tc-miss1-a",
+  "arm": "st-closing-line",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\a",
+  "only": [
+   "dm_div_big-5070#0",
+   "dm_simplify_surd-3480#0",
+   "dm_div_big-2783#0",
+   "dm_div_big-2783#1",
+   "dm_div_big-5070#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_mixed_longer-9951#1",
+   "dm_simplify_surd-3480#1",
+   "dm_mixed_longer-9951#0"
+  ]
+ },
+ {
+  "name": "st-closing-line--tc-miss1-b",
+  "arm": "st-closing-line",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\b",
+  "only": [
+   "dm_div_big-5070#1",
+   "dm_swr_p_sequence-3480#0",
+   "dm_swr_p_sequence-3480#1",
+   "dm_div_big-1395#0",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-9991#0",
+   "dm_div_big-9991#1",
+   "dm_swr_p_sequence-9951#1",
+   "dm_div_big-5070#0",
+   "dm_div_big-1395#1",
+   "dm_swr_p_sequence-9951#0"
+  ]
+ },
+ {
+  "name": "st-closing-line--f10-a2",
+  "arm": "st-closing-line",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a2",
+  "only": [
+   "dm_mul_div_longer-8068#0",
+   "dm_div_big-535#0",
+   "dm_mul_div_longer-8068#1",
+   "dm_div_big-535#1"
+  ]
+ },
+ {
+  "name": "st-closing-line--f10-a3",
+  "arm": "st-closing-line",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a3",
+  "only": [
+   "dm_div_big-565#0",
+   "dm_div_big-565#1",
+   "dm_div_big-7616#1",
+   "dm_div_big-9520#1",
+   "dm_div_big-7616#0",
+   "dm_div_big-9520#0"
+  ]
+ },
+ {
+  "name": "st-closing-line--p24-a",
+  "arm": "st-closing-line",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\a",
+  "only": [
+   "dm_div_big-4138#1",
+   "dm_div_big-4138#0"
+  ]
+ },
+ {
+  "name": "st-closing-line--p24-b",
+  "arm": "st-closing-line",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-closing-line--p24-c",
+  "arm": "st-closing-line",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\c",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-closing-line--f10-a-R",
+  "arm": "st-closing-line",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a",
+  "only": [
+   "dm_mixed_longer-243#0",
+   "dm_mixed_longer-243#1",
+   "dm_mixed_longer-2628#0",
+   "dm_mixed_longer-2628#1",
+   "dm_mixed_longer-5377#0",
+   "dm_mixed_longer-5377#1",
+   "dm_mixed_longer-7914#0",
+   "dm_mixed_longer-7914#1",
+   "dm_mixed_longer-8538#0",
+   "dm_mixed_longer-8538#1",
+   "dm_mul_div_longer-244#0",
+   "dm_mul_div_longer-244#1",
+   "dm_mul_div_longer-2638#0",
+   "dm_mul_div_longer-2638#1",
+   "dm_mul_div_longer-5396#0",
+   "dm_mul_div_longer-5396#1",
+   "dm_mul_div_longer-7944#0",
+   "dm_mul_div_longer-7944#1",
+   "dm_mul_div_longer-8572#0",
+   "dm_mul_div_longer-8572#1",
+   "dm_div_big-245#0",
+   "dm_div_big-245#1",
+   "dm_div_big-2639#0",
+   "dm_div_big-2639#1",
+   "dm_div_big-5398#0",
+   "dm_div_big-5398#1",
+   "dm_div_big-7947#0",
+   "dm_div_big-7947#1",
+   "dm_div_big-8575#0",
+   "dm_div_big-8575#1",
+   "dm_simplify_surd-3381#0",
+   "dm_simplify_surd-3381#1"
+  ]
+ },
+ {
+  "name": "st-verified-close--tc-dev1-b",
+  "arm": "st-verified-close",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev1\\b",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-verified-close--tc-dev2-b",
+  "arm": "st-verified-close",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev2\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-verified-close--tc-miss1-a",
+  "arm": "st-verified-close",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\a",
+  "only": [
+   "dm_div_big-5070#0",
+   "dm_simplify_surd-3480#0",
+   "dm_div_big-2783#0",
+   "dm_div_big-2783#1",
+   "dm_div_big-5070#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_mixed_longer-9951#1",
+   "dm_simplify_surd-3480#1",
+   "dm_mixed_longer-9951#0"
+  ]
+ },
+ {
+  "name": "st-verified-close--tc-miss1-b",
+  "arm": "st-verified-close",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\b",
+  "only": [
+   "dm_div_big-5070#1",
+   "dm_swr_p_sequence-3480#0",
+   "dm_swr_p_sequence-3480#1",
+   "dm_div_big-1395#0",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-9991#0",
+   "dm_div_big-9991#1",
+   "dm_swr_p_sequence-9951#1",
+   "dm_div_big-5070#0",
+   "dm_div_big-1395#1",
+   "dm_swr_p_sequence-9951#0"
+  ]
+ },
+ {
+  "name": "st-verified-close--f10-a2",
+  "arm": "st-verified-close",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a2",
+  "only": [
+   "dm_mul_div_longer-8068#0",
+   "dm_div_big-535#0",
+   "dm_mul_div_longer-8068#1",
+   "dm_div_big-535#1"
+  ]
+ },
+ {
+  "name": "st-verified-close--f10-a3",
+  "arm": "st-verified-close",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a3",
+  "only": [
+   "dm_div_big-565#0",
+   "dm_div_big-565#1",
+   "dm_div_big-7616#1",
+   "dm_div_big-9520#1",
+   "dm_div_big-7616#0",
+   "dm_div_big-9520#0"
+  ]
+ },
+ {
+  "name": "st-verified-close--p24-a",
+  "arm": "st-verified-close",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\a",
+  "only": [
+   "dm_div_big-4138#1",
+   "dm_div_big-4138#0"
+  ]
+ },
+ {
+  "name": "st-verified-close--p24-b",
+  "arm": "st-verified-close",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-verified-close--p24-c",
+  "arm": "st-verified-close",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\c",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-verified-close--f10-a-R",
+  "arm": "st-verified-close",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a",
+  "only": [
+   "dm_mixed_longer-243#0",
+   "dm_mixed_longer-243#1",
+   "dm_mixed_longer-2628#0",
+   "dm_mixed_longer-2628#1",
+   "dm_mixed_longer-5377#0",
+   "dm_mixed_longer-5377#1",
+   "dm_mixed_longer-7914#0",
+   "dm_mixed_longer-7914#1",
+   "dm_mixed_longer-8538#0",
+   "dm_mixed_longer-8538#1",
+   "dm_mul_div_longer-244#0",
+   "dm_mul_div_longer-244#1",
+   "dm_mul_div_longer-2638#0",
+   "dm_mul_div_longer-2638#1",
+   "dm_mul_div_longer-5396#0",
+   "dm_mul_div_longer-5396#1",
+   "dm_mul_div_longer-7944#0",
+   "dm_mul_div_longer-7944#1",
+   "dm_mul_div_longer-8572#0",
+   "dm_mul_div_longer-8572#1",
+   "dm_div_big-245#0",
+   "dm_div_big-245#1",
+   "dm_div_big-2639#0",
+   "dm_div_big-2639#1",
+   "dm_div_big-5398#0",
+   "dm_div_big-5398#1",
+   "dm_div_big-7947#0",
+   "dm_div_big-7947#1",
+   "dm_div_big-8575#0",
+   "dm_div_big-8575#1",
+   "dm_simplify_surd-3381#0",
+   "dm_simplify_surd-3381#1"
+  ]
+ },
+ {
+  "name": "st-loop-trim--tc-dev1-b",
+  "arm": "st-loop-trim",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev1\\b",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-loop-trim--tc-dev2-b",
+  "arm": "st-loop-trim",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev2\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-loop-trim--tc-miss1-a",
+  "arm": "st-loop-trim",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\a",
+  "only": [
+   "dm_div_big-5070#0",
+   "dm_simplify_surd-3480#0",
+   "dm_div_big-2783#0",
+   "dm_div_big-2783#1",
+   "dm_div_big-5070#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_mixed_longer-9951#1",
+   "dm_simplify_surd-3480#1",
+   "dm_mixed_longer-9951#0"
+  ]
+ },
+ {
+  "name": "st-loop-trim--tc-miss1-b",
+  "arm": "st-loop-trim",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\b",
+  "only": [
+   "dm_div_big-5070#1",
+   "dm_swr_p_sequence-3480#0",
+   "dm_swr_p_sequence-3480#1",
+   "dm_div_big-1395#0",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-9991#0",
+   "dm_div_big-9991#1",
+   "dm_swr_p_sequence-9951#1",
+   "dm_div_big-5070#0",
+   "dm_div_big-1395#1",
+   "dm_swr_p_sequence-9951#0"
+  ]
+ },
+ {
+  "name": "st-loop-trim--f10-a2",
+  "arm": "st-loop-trim",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a2",
+  "only": [
+   "dm_mul_div_longer-8068#0",
+   "dm_div_big-535#0",
+   "dm_mul_div_longer-8068#1",
+   "dm_div_big-535#1"
+  ]
+ },
+ {
+  "name": "st-loop-trim--f10-a3",
+  "arm": "st-loop-trim",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a3",
+  "only": [
+   "dm_div_big-565#0",
+   "dm_div_big-565#1",
+   "dm_div_big-7616#1",
+   "dm_div_big-9520#1",
+   "dm_div_big-7616#0",
+   "dm_div_big-9520#0"
+  ]
+ },
+ {
+  "name": "st-loop-trim--p24-a",
+  "arm": "st-loop-trim",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\a",
+  "only": [
+   "dm_div_big-4138#1",
+   "dm_div_big-4138#0"
+  ]
+ },
+ {
+  "name": "st-loop-trim--p24-b",
+  "arm": "st-loop-trim",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-loop-trim--p24-c",
+  "arm": "st-loop-trim",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\c",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-loop-trim--f10-a-R",
+  "arm": "st-loop-trim",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a",
+  "only": [
+   "dm_mixed_longer-243#0",
+   "dm_mixed_longer-243#1",
+   "dm_mixed_longer-2628#0",
+   "dm_mixed_longer-2628#1",
+   "dm_mixed_longer-5377#0",
+   "dm_mixed_longer-5377#1",
+   "dm_mixed_longer-7914#0",
+   "dm_mixed_longer-7914#1",
+   "dm_mixed_longer-8538#0",
+   "dm_mixed_longer-8538#1",
+   "dm_mul_div_longer-244#0",
+   "dm_mul_div_longer-244#1",
+   "dm_mul_div_longer-2638#0",
+   "dm_mul_div_longer-2638#1",
+   "dm_mul_div_longer-5396#0",
+   "dm_mul_div_longer-5396#1",
+   "dm_mul_div_longer-7944#0",
+   "dm_mul_div_longer-7944#1",
+   "dm_mul_div_longer-8572#0",
+   "dm_mul_div_longer-8572#1",
+   "dm_div_big-245#0",
+   "dm_div_big-245#1",
+   "dm_div_big-2639#0",
+   "dm_div_big-2639#1",
+   "dm_div_big-5398#0",
+   "dm_div_big-5398#1",
+   "dm_div_big-7947#0",
+   "dm_div_big-7947#1",
+   "dm_div_big-8575#0",
+   "dm_div_big-8575#1",
+   "dm_simplify_surd-3381#0",
+   "dm_simplify_surd-3381#1"
+  ]
+ },
+ {
+  "name": "bx-vcc--tc-dev1-b",
+  "arm": "bx-vcc",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev1\\b",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "bx-vcc--tc-dev2-b",
+  "arm": "bx-vcc",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev2\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "bx-vcc--tc-miss1-a",
+  "arm": "bx-vcc",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\a",
+  "only": [
+   "dm_div_big-5070#0",
+   "dm_simplify_surd-3480#0",
+   "dm_div_big-2783#0",
+   "dm_div_big-2783#1",
+   "dm_div_big-5070#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_mixed_longer-9951#1",
+   "dm_simplify_surd-3480#1",
+   "dm_mixed_longer-9951#0"
+  ]
+ },
+ {
+  "name": "bx-vcc--tc-miss1-b",
+  "arm": "bx-vcc",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\b",
+  "only": [
+   "dm_div_big-5070#1",
+   "dm_swr_p_sequence-3480#0",
+   "dm_swr_p_sequence-3480#1",
+   "dm_div_big-1395#0",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-9991#0",
+   "dm_div_big-9991#1",
+   "dm_swr_p_sequence-9951#1",
+   "dm_div_big-5070#0",
+   "dm_div_big-1395#1",
+   "dm_swr_p_sequence-9951#0"
+  ]
+ },
+ {
+  "name": "bx-vcc--f10-a2",
+  "arm": "bx-vcc",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a2",
+  "only": [
+   "dm_mul_div_longer-8068#0",
+   "dm_div_big-535#0",
+   "dm_mul_div_longer-8068#1",
+   "dm_div_big-535#1"
+  ]
+ },
+ {
+  "name": "bx-vcc--f10-a3",
+  "arm": "bx-vcc",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a3",
+  "only": [
+   "dm_div_big-565#0",
+   "dm_div_big-565#1",
+   "dm_div_big-7616#1",
+   "dm_div_big-9520#1",
+   "dm_div_big-7616#0",
+   "dm_div_big-9520#0"
+  ]
+ },
+ {
+  "name": "bx-vcc--p24-a",
+  "arm": "bx-vcc",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\a",
+  "only": [
+   "dm_div_big-4138#1",
+   "dm_div_big-4138#0"
+  ]
+ },
+ {
+  "name": "bx-vcc--p24-b",
+  "arm": "bx-vcc",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "bx-vcc--p24-c",
+  "arm": "bx-vcc",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\c",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "bx-vcc--f10-a-R",
+  "arm": "bx-vcc",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a",
+  "only": [
+   "dm_mixed_longer-243#0",
+   "dm_mixed_longer-243#1",
+   "dm_mixed_longer-2628#0",
+   "dm_mixed_longer-2628#1",
+   "dm_mixed_longer-5377#0",
+   "dm_mixed_longer-5377#1",
+   "dm_mixed_longer-7914#0",
+   "dm_mixed_longer-7914#1",
+   "dm_mixed_longer-8538#0",
+   "dm_mixed_longer-8538#1",
+   "dm_mul_div_longer-244#0",
+   "dm_mul_div_longer-244#1",
+   "dm_mul_div_longer-2638#0",
+   "dm_mul_div_longer-2638#1",
+   "dm_mul_div_longer-5396#0",
+   "dm_mul_div_longer-5396#1",
+   "dm_mul_div_longer-7944#0",
+   "dm_mul_div_longer-7944#1",
+   "dm_mul_div_longer-8572#0",
+   "dm_mul_div_longer-8572#1",
+   "dm_div_big-245#0",
+   "dm_div_big-245#1",
+   "dm_div_big-2639#0",
+   "dm_div_big-2639#1",
+   "dm_div_big-5398#0",
+   "dm_div_big-5398#1",
+   "dm_div_big-7947#0",
+   "dm_div_big-7947#1",
+   "dm_div_big-8575#0",
+   "dm_div_big-8575#1",
+   "dm_simplify_surd-3381#0",
+   "dm_simplify_surd-3381#1"
+  ]
+ },
+ {
+  "name": "bx-wp-check--tc-dev1-b",
+  "arm": "bx-wp-check",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev1\\b",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "bx-wp-check--tc-dev2-b",
+  "arm": "bx-wp-check",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev2\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "bx-wp-check--tc-miss1-a",
+  "arm": "bx-wp-check",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\a",
+  "only": [
+   "dm_div_big-5070#0",
+   "dm_simplify_surd-3480#0",
+   "dm_div_big-2783#0",
+   "dm_div_big-2783#1",
+   "dm_div_big-5070#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_mixed_longer-9951#1",
+   "dm_simplify_surd-3480#1",
+   "dm_mixed_longer-9951#0"
+  ]
+ },
+ {
+  "name": "bx-wp-check--tc-miss1-b",
+  "arm": "bx-wp-check",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\b",
+  "only": [
+   "dm_div_big-5070#1",
+   "dm_swr_p_sequence-3480#0",
+   "dm_swr_p_sequence-3480#1",
+   "dm_div_big-1395#0",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-9991#0",
+   "dm_div_big-9991#1",
+   "dm_swr_p_sequence-9951#1",
+   "dm_div_big-5070#0",
+   "dm_div_big-1395#1",
+   "dm_swr_p_sequence-9951#0"
+  ]
+ },
+ {
+  "name": "bx-wp-check--f10-a2",
+  "arm": "bx-wp-check",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a2",
+  "only": [
+   "dm_mul_div_longer-8068#0",
+   "dm_div_big-535#0",
+   "dm_mul_div_longer-8068#1",
+   "dm_div_big-535#1"
+  ]
+ },
+ {
+  "name": "bx-wp-check--f10-a3",
+  "arm": "bx-wp-check",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a3",
+  "only": [
+   "dm_div_big-565#0",
+   "dm_div_big-565#1",
+   "dm_div_big-7616#1",
+   "dm_div_big-9520#1",
+   "dm_div_big-7616#0",
+   "dm_div_big-9520#0"
+  ]
+ },
+ {
+  "name": "bx-wp-check--p24-a",
+  "arm": "bx-wp-check",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\a",
+  "only": [
+   "dm_div_big-4138#1",
+   "dm_div_big-4138#0"
+  ]
+ },
+ {
+  "name": "bx-wp-check--p24-b",
+  "arm": "bx-wp-check",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "bx-wp-check--p24-c",
+  "arm": "bx-wp-check",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\c",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "bx-wp-check--f10-a-R",
+  "arm": "bx-wp-check",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a",
+  "only": [
+   "dm_mixed_longer-243#0",
+   "dm_mixed_longer-243#1",
+   "dm_mixed_longer-2628#0",
+   "dm_mixed_longer-2628#1",
+   "dm_mixed_longer-5377#0",
+   "dm_mixed_longer-5377#1",
+   "dm_mixed_longer-7914#0",
+   "dm_mixed_longer-7914#1",
+   "dm_mixed_longer-8538#0",
+   "dm_mixed_longer-8538#1",
+   "dm_mul_div_longer-244#0",
+   "dm_mul_div_longer-244#1",
+   "dm_mul_div_longer-2638#0",
+   "dm_mul_div_longer-2638#1",
+   "dm_mul_div_longer-5396#0",
+   "dm_mul_div_longer-5396#1",
+   "dm_mul_div_longer-7944#0",
+   "dm_mul_div_longer-7944#1",
+   "dm_mul_div_longer-8572#0",
+   "dm_mul_div_longer-8572#1",
+   "dm_div_big-245#0",
+   "dm_div_big-245#1",
+   "dm_div_big-2639#0",
+   "dm_div_big-2639#1",
+   "dm_div_big-5398#0",
+   "dm_div_big-5398#1",
+   "dm_div_big-7947#0",
+   "dm_div_big-7947#1",
+   "dm_div_big-8575#0",
+   "dm_div_big-8575#1",
+   "dm_simplify_surd-3381#0",
+   "dm_simplify_surd-3381#1"
+  ]
+ },
+ {
+  "name": "bx-route--tc-dev1-b",
+  "arm": "bx-route",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev1\\b",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "bx-route--tc-dev2-b",
+  "arm": "bx-route",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev2\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "bx-route--tc-miss1-a",
+  "arm": "bx-route",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\a",
+  "only": [
+   "dm_div_big-5070#0",
+   "dm_simplify_surd-3480#0",
+   "dm_div_big-2783#0",
+   "dm_div_big-2783#1",
+   "dm_div_big-5070#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_mixed_longer-9951#1",
+   "dm_simplify_surd-3480#1",
+   "dm_mixed_longer-9951#0"
+  ]
+ },
+ {
+  "name": "bx-route--tc-miss1-b",
+  "arm": "bx-route",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\b",
+  "only": [
+   "dm_div_big-5070#1",
+   "dm_swr_p_sequence-3480#0",
+   "dm_swr_p_sequence-3480#1",
+   "dm_div_big-1395#0",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-9991#0",
+   "dm_div_big-9991#1",
+   "dm_swr_p_sequence-9951#1",
+   "dm_div_big-5070#0",
+   "dm_div_big-1395#1",
+   "dm_swr_p_sequence-9951#0"
+  ]
+ },
+ {
+  "name": "bx-route--f10-a2",
+  "arm": "bx-route",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a2",
+  "only": [
+   "dm_mul_div_longer-8068#0",
+   "dm_div_big-535#0",
+   "dm_mul_div_longer-8068#1",
+   "dm_div_big-535#1"
+  ]
+ },
+ {
+  "name": "bx-route--f10-a3",
+  "arm": "bx-route",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a3",
+  "only": [
+   "dm_div_big-565#0",
+   "dm_div_big-565#1",
+   "dm_div_big-7616#1",
+   "dm_div_big-9520#1",
+   "dm_div_big-7616#0",
+   "dm_div_big-9520#0"
+  ]
+ },
+ {
+  "name": "bx-route--p24-a",
+  "arm": "bx-route",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\a",
+  "only": [
+   "dm_div_big-4138#1",
+   "dm_div_big-4138#0"
+  ]
+ },
+ {
+  "name": "bx-route--p24-b",
+  "arm": "bx-route",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "bx-route--p24-c",
+  "arm": "bx-route",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\c",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "bx-route--f10-a-R",
+  "arm": "bx-route",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a",
+  "only": [
+   "dm_mixed_longer-243#0",
+   "dm_mixed_longer-243#1",
+   "dm_mixed_longer-2628#0",
+   "dm_mixed_longer-2628#1",
+   "dm_mixed_longer-5377#0",
+   "dm_mixed_longer-5377#1",
+   "dm_mixed_longer-7914#0",
+   "dm_mixed_longer-7914#1",
+   "dm_mixed_longer-8538#0",
+   "dm_mixed_longer-8538#1",
+   "dm_mul_div_longer-244#0",
+   "dm_mul_div_longer-244#1",
+   "dm_mul_div_longer-2638#0",
+   "dm_mul_div_longer-2638#1",
+   "dm_mul_div_longer-5396#0",
+   "dm_mul_div_longer-5396#1",
+   "dm_mul_div_longer-7944#0",
+   "dm_mul_div_longer-7944#1",
+   "dm_mul_div_longer-8572#0",
+   "dm_mul_div_longer-8572#1",
+   "dm_div_big-245#0",
+   "dm_div_big-245#1",
+   "dm_div_big-2639#0",
+   "dm_div_big-2639#1",
+   "dm_div_big-5398#0",
+   "dm_div_big-5398#1",
+   "dm_div_big-7947#0",
+   "dm_div_big-7947#1",
+   "dm_div_big-8575#0",
+   "dm_div_big-8575#1",
+   "dm_simplify_surd-3381#0",
+   "dm_simplify_surd-3381#1"
+  ]
+ },
+ {
+  "name": "st-factor-fact--tc-dev1-b",
+  "arm": "st-factor-fact",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev1\\b",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-factor-fact--tc-dev2-b",
+  "arm": "st-factor-fact",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev2\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-factor-fact--tc-miss1-a",
+  "arm": "st-factor-fact",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\a",
+  "only": [
+   "dm_div_big-5070#0",
+   "dm_simplify_surd-3480#0",
+   "dm_div_big-2783#0",
+   "dm_div_big-2783#1",
+   "dm_div_big-5070#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_mixed_longer-9951#1",
+   "dm_simplify_surd-3480#1",
+   "dm_mixed_longer-9951#0"
+  ]
+ },
+ {
+  "name": "st-factor-fact--tc-miss1-b",
+  "arm": "st-factor-fact",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\b",
+  "only": [
+   "dm_div_big-5070#1",
+   "dm_swr_p_sequence-3480#0",
+   "dm_swr_p_sequence-3480#1",
+   "dm_div_big-1395#0",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-9991#0",
+   "dm_div_big-9991#1",
+   "dm_swr_p_sequence-9951#1",
+   "dm_div_big-5070#0",
+   "dm_div_big-1395#1",
+   "dm_swr_p_sequence-9951#0"
+  ]
+ },
+ {
+  "name": "st-factor-fact--f10-a2",
+  "arm": "st-factor-fact",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a2",
+  "only": [
+   "dm_mul_div_longer-8068#0",
+   "dm_div_big-535#0",
+   "dm_mul_div_longer-8068#1",
+   "dm_div_big-535#1"
+  ]
+ },
+ {
+  "name": "st-factor-fact--f10-a3",
+  "arm": "st-factor-fact",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a3",
+  "only": [
+   "dm_div_big-565#0",
+   "dm_div_big-565#1",
+   "dm_div_big-7616#1",
+   "dm_div_big-9520#1",
+   "dm_div_big-7616#0",
+   "dm_div_big-9520#0"
+  ]
+ },
+ {
+  "name": "st-factor-fact--p24-a",
+  "arm": "st-factor-fact",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\a",
+  "only": [
+   "dm_div_big-4138#1",
+   "dm_div_big-4138#0"
+  ]
+ },
+ {
+  "name": "st-factor-fact--p24-b",
+  "arm": "st-factor-fact",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-factor-fact--p24-c",
+  "arm": "st-factor-fact",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\c",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-factor-fact--f10-a-R",
+  "arm": "st-factor-fact",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a",
+  "only": [
+   "dm_mixed_longer-243#0",
+   "dm_mixed_longer-243#1",
+   "dm_mixed_longer-2628#0",
+   "dm_mixed_longer-2628#1",
+   "dm_mixed_longer-5377#0",
+   "dm_mixed_longer-5377#1",
+   "dm_mixed_longer-7914#0",
+   "dm_mixed_longer-7914#1",
+   "dm_mixed_longer-8538#0",
+   "dm_mixed_longer-8538#1",
+   "dm_mul_div_longer-244#0",
+   "dm_mul_div_longer-244#1",
+   "dm_mul_div_longer-2638#0",
+   "dm_mul_div_longer-2638#1",
+   "dm_mul_div_longer-5396#0",
+   "dm_mul_div_longer-5396#1",
+   "dm_mul_div_longer-7944#0",
+   "dm_mul_div_longer-7944#1",
+   "dm_mul_div_longer-8572#0",
+   "dm_mul_div_longer-8572#1",
+   "dm_div_big-245#0",
+   "dm_div_big-245#1",
+   "dm_div_big-2639#0",
+   "dm_div_big-2639#1",
+   "dm_div_big-5398#0",
+   "dm_div_big-5398#1",
+   "dm_div_big-7947#0",
+   "dm_div_big-7947#1",
+   "dm_div_big-8575#0",
+   "dm_div_big-8575#1",
+   "dm_simplify_surd-3381#0",
+   "dm_simplify_surd-3381#1"
+  ]
+ },
+ {
+  "name": "st-suppress-wrong--tc-dev1-b",
+  "arm": "st-suppress-wrong",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev1\\b",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-suppress-wrong--tc-dev2-b",
+  "arm": "st-suppress-wrong",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev2\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-suppress-wrong--tc-miss1-a",
+  "arm": "st-suppress-wrong",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\a",
+  "only": [
+   "dm_div_big-5070#0",
+   "dm_simplify_surd-3480#0",
+   "dm_div_big-2783#0",
+   "dm_div_big-2783#1",
+   "dm_div_big-5070#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_mixed_longer-9951#1",
+   "dm_simplify_surd-3480#1",
+   "dm_mixed_longer-9951#0"
+  ]
+ },
+ {
+  "name": "st-suppress-wrong--tc-miss1-b",
+  "arm": "st-suppress-wrong",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\b",
+  "only": [
+   "dm_div_big-5070#1",
+   "dm_swr_p_sequence-3480#0",
+   "dm_swr_p_sequence-3480#1",
+   "dm_div_big-1395#0",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-9991#0",
+   "dm_div_big-9991#1",
+   "dm_swr_p_sequence-9951#1",
+   "dm_div_big-5070#0",
+   "dm_div_big-1395#1",
+   "dm_swr_p_sequence-9951#0"
+  ]
+ },
+ {
+  "name": "st-suppress-wrong--f10-a2",
+  "arm": "st-suppress-wrong",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a2",
+  "only": [
+   "dm_mul_div_longer-8068#0",
+   "dm_div_big-535#0",
+   "dm_mul_div_longer-8068#1",
+   "dm_div_big-535#1"
+  ]
+ },
+ {
+  "name": "st-suppress-wrong--f10-a3",
+  "arm": "st-suppress-wrong",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a3",
+  "only": [
+   "dm_div_big-565#0",
+   "dm_div_big-565#1",
+   "dm_div_big-7616#1",
+   "dm_div_big-9520#1",
+   "dm_div_big-7616#0",
+   "dm_div_big-9520#0"
+  ]
+ },
+ {
+  "name": "st-suppress-wrong--p24-a",
+  "arm": "st-suppress-wrong",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\a",
+  "only": [
+   "dm_div_big-4138#1",
+   "dm_div_big-4138#0"
+  ]
+ },
+ {
+  "name": "st-suppress-wrong--p24-b",
+  "arm": "st-suppress-wrong",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-suppress-wrong--p24-c",
+  "arm": "st-suppress-wrong",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\c",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-suppress-wrong--f10-a-R",
+  "arm": "st-suppress-wrong",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a",
+  "only": [
+   "dm_mixed_longer-243#0",
+   "dm_mixed_longer-243#1",
+   "dm_mixed_longer-2628#0",
+   "dm_mixed_longer-2628#1",
+   "dm_mixed_longer-5377#0",
+   "dm_mixed_longer-5377#1",
+   "dm_mixed_longer-7914#0",
+   "dm_mixed_longer-7914#1",
+   "dm_mixed_longer-8538#0",
+   "dm_mixed_longer-8538#1",
+   "dm_mul_div_longer-244#0",
+   "dm_mul_div_longer-244#1",
+   "dm_mul_div_longer-2638#0",
+   "dm_mul_div_longer-2638#1",
+   "dm_mul_div_longer-5396#0",
+   "dm_mul_div_longer-5396#1",
+   "dm_mul_div_longer-7944#0",
+   "dm_mul_div_longer-7944#1",
+   "dm_mul_div_longer-8572#0",
+   "dm_mul_div_longer-8572#1",
+   "dm_div_big-245#0",
+   "dm_div_big-245#1",
+   "dm_div_big-2639#0",
+   "dm_div_big-2639#1",
+   "dm_div_big-5398#0",
+   "dm_div_big-5398#1",
+   "dm_div_big-7947#0",
+   "dm_div_big-7947#1",
+   "dm_div_big-8575#0",
+   "dm_div_big-8575#1",
+   "dm_simplify_surd-3381#0",
+   "dm_simplify_surd-3381#1"
+  ]
+ },
+ {
+  "name": "st-relation-put--tc-dev1-b",
+  "arm": "st-relation-put",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev1\\b",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-relation-put--tc-dev2-b",
+  "arm": "st-relation-put",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev2\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-relation-put--tc-miss1-a",
+  "arm": "st-relation-put",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\a",
+  "only": [
+   "dm_div_big-5070#0",
+   "dm_simplify_surd-3480#0",
+   "dm_div_big-2783#0",
+   "dm_div_big-2783#1",
+   "dm_div_big-5070#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_mixed_longer-9951#1",
+   "dm_simplify_surd-3480#1",
+   "dm_mixed_longer-9951#0"
+  ]
+ },
+ {
+  "name": "st-relation-put--tc-miss1-b",
+  "arm": "st-relation-put",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\b",
+  "only": [
+   "dm_div_big-5070#1",
+   "dm_swr_p_sequence-3480#0",
+   "dm_swr_p_sequence-3480#1",
+   "dm_div_big-1395#0",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-9991#0",
+   "dm_div_big-9991#1",
+   "dm_swr_p_sequence-9951#1",
+   "dm_div_big-5070#0",
+   "dm_div_big-1395#1",
+   "dm_swr_p_sequence-9951#0"
+  ]
+ },
+ {
+  "name": "st-relation-put--f10-a2",
+  "arm": "st-relation-put",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a2",
+  "only": [
+   "dm_mul_div_longer-8068#0",
+   "dm_div_big-535#0",
+   "dm_mul_div_longer-8068#1",
+   "dm_div_big-535#1"
+  ]
+ },
+ {
+  "name": "st-relation-put--f10-a3",
+  "arm": "st-relation-put",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a3",
+  "only": [
+   "dm_div_big-565#0",
+   "dm_div_big-565#1",
+   "dm_div_big-7616#1",
+   "dm_div_big-9520#1",
+   "dm_div_big-7616#0",
+   "dm_div_big-9520#0"
+  ]
+ },
+ {
+  "name": "st-relation-put--p24-a",
+  "arm": "st-relation-put",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\a",
+  "only": [
+   "dm_div_big-4138#1",
+   "dm_div_big-4138#0"
+  ]
+ },
+ {
+  "name": "st-relation-put--p24-b",
+  "arm": "st-relation-put",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-relation-put--p24-c",
+  "arm": "st-relation-put",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\c",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-relation-put--f10-a-R",
+  "arm": "st-relation-put",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a",
+  "only": [
+   "dm_mixed_longer-243#0",
+   "dm_mixed_longer-243#1",
+   "dm_mixed_longer-2628#0",
+   "dm_mixed_longer-2628#1",
+   "dm_mixed_longer-5377#0",
+   "dm_mixed_longer-5377#1",
+   "dm_mixed_longer-7914#0",
+   "dm_mixed_longer-7914#1",
+   "dm_mixed_longer-8538#0",
+   "dm_mixed_longer-8538#1",
+   "dm_mul_div_longer-244#0",
+   "dm_mul_div_longer-244#1",
+   "dm_mul_div_longer-2638#0",
+   "dm_mul_div_longer-2638#1",
+   "dm_mul_div_longer-5396#0",
+   "dm_mul_div_longer-5396#1",
+   "dm_mul_div_longer-7944#0",
+   "dm_mul_div_longer-7944#1",
+   "dm_mul_div_longer-8572#0",
+   "dm_mul_div_longer-8572#1",
+   "dm_div_big-245#0",
+   "dm_div_big-245#1",
+   "dm_div_big-2639#0",
+   "dm_div_big-2639#1",
+   "dm_div_big-5398#0",
+   "dm_div_big-5398#1",
+   "dm_div_big-7947#0",
+   "dm_div_big-7947#1",
+   "dm_div_big-8575#0",
+   "dm_div_big-8575#1",
+   "dm_simplify_surd-3381#0",
+   "dm_simplify_surd-3381#1"
+  ]
+ },
+ {
+  "name": "best--tc-dev1-b",
+  "arm": "best",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev1\\b",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "best--tc-dev2-b",
+  "arm": "best",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev2\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "best--tc-miss1-a",
+  "arm": "best",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\a",
+  "only": [
+   "dm_div_big-5070#0",
+   "dm_simplify_surd-3480#0",
+   "dm_div_big-2783#0",
+   "dm_div_big-2783#1",
+   "dm_div_big-5070#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_mixed_longer-9951#1",
+   "dm_simplify_surd-3480#1",
+   "dm_mixed_longer-9951#0"
+  ]
+ },
+ {
+  "name": "best--tc-miss1-b",
+  "arm": "best",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\b",
+  "only": [
+   "dm_div_big-5070#1",
+   "dm_swr_p_sequence-3480#0",
+   "dm_swr_p_sequence-3480#1",
+   "dm_div_big-1395#0",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-9991#0",
+   "dm_div_big-9991#1",
+   "dm_swr_p_sequence-9951#1",
+   "dm_div_big-5070#0",
+   "dm_div_big-1395#1",
+   "dm_swr_p_sequence-9951#0"
+  ]
+ },
+ {
+  "name": "best--f10-a2",
+  "arm": "best",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a2",
+  "only": [
+   "dm_mul_div_longer-8068#0",
+   "dm_div_big-535#0",
+   "dm_mul_div_longer-8068#1",
+   "dm_div_big-535#1"
+  ]
+ },
+ {
+  "name": "best--f10-a3",
+  "arm": "best",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a3",
+  "only": [
+   "dm_div_big-565#0",
+   "dm_div_big-565#1",
+   "dm_div_big-7616#1",
+   "dm_div_big-9520#1",
+   "dm_div_big-7616#0",
+   "dm_div_big-9520#0"
+  ]
+ },
+ {
+  "name": "best--p24-a",
+  "arm": "best",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\a",
+  "only": [
+   "dm_div_big-4138#1",
+   "dm_div_big-4138#0"
+  ]
+ },
+ {
+  "name": "best--p24-b",
+  "arm": "best",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "best--p24-c",
+  "arm": "best",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\c",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "best--f10-a-R",
+  "arm": "best",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a",
+  "only": [
+   "dm_mixed_longer-243#0",
+   "dm_mixed_longer-243#1",
+   "dm_mixed_longer-2628#0",
+   "dm_mixed_longer-2628#1",
+   "dm_mixed_longer-5377#0",
+   "dm_mixed_longer-5377#1",
+   "dm_mixed_longer-7914#0",
+   "dm_mixed_longer-7914#1",
+   "dm_mixed_longer-8538#0",
+   "dm_mixed_longer-8538#1",
+   "dm_mul_div_longer-244#0",
+   "dm_mul_div_longer-244#1",
+   "dm_mul_div_longer-2638#0",
+   "dm_mul_div_longer-2638#1",
+   "dm_mul_div_longer-5396#0",
+   "dm_mul_div_longer-5396#1",
+   "dm_mul_div_longer-7944#0",
+   "dm_mul_div_longer-7944#1",
+   "dm_mul_div_longer-8572#0",
+   "dm_mul_div_longer-8572#1",
+   "dm_div_big-245#0",
+   "dm_div_big-245#1",
+   "dm_div_big-2639#0",
+   "dm_div_big-2639#1",
+   "dm_div_big-5398#0",
+   "dm_div_big-5398#1",
+   "dm_div_big-7947#0",
+   "dm_div_big-7947#1",
+   "dm_div_big-8575#0",
+   "dm_div_big-8575#1",
+   "dm_simplify_surd-3381#0",
+   "dm_simplify_surd-3381#1"
+  ]
+ },
+ {
+  "name": "best-route--tc-dev1-b",
+  "arm": "best-route",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev1\\b",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "best-route--tc-dev2-b",
+  "arm": "best-route",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev2\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "best-route--tc-miss1-a",
+  "arm": "best-route",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\a",
+  "only": [
+   "dm_div_big-5070#0",
+   "dm_simplify_surd-3480#0",
+   "dm_div_big-2783#0",
+   "dm_div_big-2783#1",
+   "dm_div_big-5070#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_mixed_longer-9951#1",
+   "dm_simplify_surd-3480#1",
+   "dm_mixed_longer-9951#0"
+  ]
+ },
+ {
+  "name": "best-route--tc-miss1-b",
+  "arm": "best-route",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\b",
+  "only": [
+   "dm_div_big-5070#1",
+   "dm_swr_p_sequence-3480#0",
+   "dm_swr_p_sequence-3480#1",
+   "dm_div_big-1395#0",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-9991#0",
+   "dm_div_big-9991#1",
+   "dm_swr_p_sequence-9951#1",
+   "dm_div_big-5070#0",
+   "dm_div_big-1395#1",
+   "dm_swr_p_sequence-9951#0"
+  ]
+ },
+ {
+  "name": "best-route--f10-a2",
+  "arm": "best-route",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a2",
+  "only": [
+   "dm_mul_div_longer-8068#0",
+   "dm_div_big-535#0",
+   "dm_mul_div_longer-8068#1",
+   "dm_div_big-535#1"
+  ]
+ },
+ {
+  "name": "best-route--f10-a3",
+  "arm": "best-route",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a3",
+  "only": [
+   "dm_div_big-565#0",
+   "dm_div_big-565#1",
+   "dm_div_big-7616#1",
+   "dm_div_big-9520#1",
+   "dm_div_big-7616#0",
+   "dm_div_big-9520#0"
+  ]
+ },
+ {
+  "name": "best-route--p24-a",
+  "arm": "best-route",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\a",
+  "only": [
+   "dm_div_big-4138#1",
+   "dm_div_big-4138#0"
+  ]
+ },
+ {
+  "name": "best-route--p24-b",
+  "arm": "best-route",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "best-route--p24-c",
+  "arm": "best-route",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\c",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "best-route--f10-a-R",
+  "arm": "best-route",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a",
+  "only": [
+   "dm_mixed_longer-243#0",
+   "dm_mixed_longer-243#1",
+   "dm_mixed_longer-2628#0",
+   "dm_mixed_longer-2628#1",
+   "dm_mixed_longer-5377#0",
+   "dm_mixed_longer-5377#1",
+   "dm_mixed_longer-7914#0",
+   "dm_mixed_longer-7914#1",
+   "dm_mixed_longer-8538#0",
+   "dm_mixed_longer-8538#1",
+   "dm_mul_div_longer-244#0",
+   "dm_mul_div_longer-244#1",
+   "dm_mul_div_longer-2638#0",
+   "dm_mul_div_longer-2638#1",
+   "dm_mul_div_longer-5396#0",
+   "dm_mul_div_longer-5396#1",
+   "dm_mul_div_longer-7944#0",
+   "dm_mul_div_longer-7944#1",
+   "dm_mul_div_longer-8572#0",
+   "dm_mul_div_longer-8572#1",
+   "dm_div_big-245#0",
+   "dm_div_big-245#1",
+   "dm_div_big-2639#0",
+   "dm_div_big-2639#1",
+   "dm_div_big-5398#0",
+   "dm_div_big-5398#1",
+   "dm_div_big-7947#0",
+   "dm_div_big-7947#1",
+   "dm_div_big-8575#0",
+   "dm_div_big-8575#1",
+   "dm_simplify_surd-3381#0",
+   "dm_simplify_surd-3381#1"
+  ]
+ },
+ {
+  "name": "st-stream-act--tc-dev1-b",
+  "arm": "st-stream-act",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev1\\b",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-stream-act--tc-dev2-b",
+  "arm": "st-stream-act",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev2\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-stream-act--tc-miss1-a",
+  "arm": "st-stream-act",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\a",
+  "only": [
+   "dm_div_big-5070#0",
+   "dm_simplify_surd-3480#0",
+   "dm_div_big-2783#0",
+   "dm_div_big-2783#1",
+   "dm_div_big-5070#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_mixed_longer-9951#1",
+   "dm_simplify_surd-3480#1",
+   "dm_mixed_longer-9951#0"
+  ]
+ },
+ {
+  "name": "st-stream-act--tc-miss1-b",
+  "arm": "st-stream-act",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\b",
+  "only": [
+   "dm_div_big-5070#1",
+   "dm_swr_p_sequence-3480#0",
+   "dm_swr_p_sequence-3480#1",
+   "dm_div_big-1395#0",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-9991#0",
+   "dm_div_big-9991#1",
+   "dm_swr_p_sequence-9951#1",
+   "dm_div_big-5070#0",
+   "dm_div_big-1395#1",
+   "dm_swr_p_sequence-9951#0"
+  ]
+ },
+ {
+  "name": "st-stream-act--f10-a2",
+  "arm": "st-stream-act",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a2",
+  "only": [
+   "dm_mul_div_longer-8068#0",
+   "dm_div_big-535#0",
+   "dm_mul_div_longer-8068#1",
+   "dm_div_big-535#1"
+  ]
+ },
+ {
+  "name": "st-stream-act--f10-a3",
+  "arm": "st-stream-act",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a3",
+  "only": [
+   "dm_div_big-565#0",
+   "dm_div_big-565#1",
+   "dm_div_big-7616#1",
+   "dm_div_big-9520#1",
+   "dm_div_big-7616#0",
+   "dm_div_big-9520#0"
+  ]
+ },
+ {
+  "name": "st-stream-act--p24-a",
+  "arm": "st-stream-act",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\a",
+  "only": [
+   "dm_div_big-4138#1",
+   "dm_div_big-4138#0"
+  ]
+ },
+ {
+  "name": "st-stream-act--p24-b",
+  "arm": "st-stream-act",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-stream-act--p24-c",
+  "arm": "st-stream-act",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\c",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-stream-act--f10-a-R",
+  "arm": "st-stream-act",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a",
+  "only": [
+   "dm_mixed_longer-243#0",
+   "dm_mixed_longer-243#1",
+   "dm_mixed_longer-2628#0",
+   "dm_mixed_longer-2628#1",
+   "dm_mixed_longer-5377#0",
+   "dm_mixed_longer-5377#1",
+   "dm_mixed_longer-7914#0",
+   "dm_mixed_longer-7914#1",
+   "dm_mixed_longer-8538#0",
+   "dm_mixed_longer-8538#1",
+   "dm_mul_div_longer-244#0",
+   "dm_mul_div_longer-244#1",
+   "dm_mul_div_longer-2638#0",
+   "dm_mul_div_longer-2638#1",
+   "dm_mul_div_longer-5396#0",
+   "dm_mul_div_longer-5396#1",
+   "dm_mul_div_longer-7944#0",
+   "dm_mul_div_longer-7944#1",
+   "dm_mul_div_longer-8572#0",
+   "dm_mul_div_longer-8572#1",
+   "dm_div_big-245#0",
+   "dm_div_big-245#1",
+   "dm_div_big-2639#0",
+   "dm_div_big-2639#1",
+   "dm_div_big-5398#0",
+   "dm_div_big-5398#1",
+   "dm_div_big-7947#0",
+   "dm_div_big-7947#1",
+   "dm_div_big-8575#0",
+   "dm_div_big-8575#1",
+   "dm_simplify_surd-3381#0",
+   "dm_simplify_surd-3381#1"
+  ]
+ },
+ {
+  "name": "st-glued-equals--tc-dev1-b",
+  "arm": "st-glued-equals",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev1\\b",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-glued-equals--tc-dev2-b",
+  "arm": "st-glued-equals",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev2\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-glued-equals--tc-miss1-a",
+  "arm": "st-glued-equals",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\a",
+  "only": [
+   "dm_div_big-5070#0",
+   "dm_simplify_surd-3480#0",
+   "dm_div_big-2783#0",
+   "dm_div_big-2783#1",
+   "dm_div_big-5070#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_mixed_longer-9951#1",
+   "dm_simplify_surd-3480#1",
+   "dm_mixed_longer-9951#0"
+  ]
+ },
+ {
+  "name": "st-glued-equals--tc-miss1-b",
+  "arm": "st-glued-equals",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\b",
+  "only": [
+   "dm_div_big-5070#1",
+   "dm_swr_p_sequence-3480#0",
+   "dm_swr_p_sequence-3480#1",
+   "dm_div_big-1395#0",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-9991#0",
+   "dm_div_big-9991#1",
+   "dm_swr_p_sequence-9951#1",
+   "dm_div_big-5070#0",
+   "dm_div_big-1395#1",
+   "dm_swr_p_sequence-9951#0"
+  ]
+ },
+ {
+  "name": "st-glued-equals--f10-a2",
+  "arm": "st-glued-equals",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a2",
+  "only": [
+   "dm_mul_div_longer-8068#0",
+   "dm_div_big-535#0",
+   "dm_mul_div_longer-8068#1",
+   "dm_div_big-535#1"
+  ]
+ },
+ {
+  "name": "st-glued-equals--f10-a3",
+  "arm": "st-glued-equals",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a3",
+  "only": [
+   "dm_div_big-565#0",
+   "dm_div_big-565#1",
+   "dm_div_big-7616#1",
+   "dm_div_big-9520#1",
+   "dm_div_big-7616#0",
+   "dm_div_big-9520#0"
+  ]
+ },
+ {
+  "name": "st-glued-equals--p24-a",
+  "arm": "st-glued-equals",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\a",
+  "only": [
+   "dm_div_big-4138#1",
+   "dm_div_big-4138#0"
+  ]
+ },
+ {
+  "name": "st-glued-equals--p24-b",
+  "arm": "st-glued-equals",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-glued-equals--p24-c",
+  "arm": "st-glued-equals",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\c",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-glued-equals--f10-a-R",
+  "arm": "st-glued-equals",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a",
+  "only": [
+   "dm_mixed_longer-243#0",
+   "dm_mixed_longer-243#1",
+   "dm_mixed_longer-2628#0",
+   "dm_mixed_longer-2628#1",
+   "dm_mixed_longer-5377#0",
+   "dm_mixed_longer-5377#1",
+   "dm_mixed_longer-7914#0",
+   "dm_mixed_longer-7914#1",
+   "dm_mixed_longer-8538#0",
+   "dm_mixed_longer-8538#1",
+   "dm_mul_div_longer-244#0",
+   "dm_mul_div_longer-244#1",
+   "dm_mul_div_longer-2638#0",
+   "dm_mul_div_longer-2638#1",
+   "dm_mul_div_longer-5396#0",
+   "dm_mul_div_longer-5396#1",
+   "dm_mul_div_longer-7944#0",
+   "dm_mul_div_longer-7944#1",
+   "dm_mul_div_longer-8572#0",
+   "dm_mul_div_longer-8572#1",
+   "dm_div_big-245#0",
+   "dm_div_big-245#1",
+   "dm_div_big-2639#0",
+   "dm_div_big-2639#1",
+   "dm_div_big-5398#0",
+   "dm_div_big-5398#1",
+   "dm_div_big-7947#0",
+   "dm_div_big-7947#1",
+   "dm_div_big-8575#0",
+   "dm_div_big-8575#1",
+   "dm_simplify_surd-3381#0",
+   "dm_simplify_surd-3381#1"
+  ]
+ },
+ {
+  "name": "st-two-eval--tc-dev1-b",
+  "arm": "st-two-eval",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev1\\b",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-two-eval--tc-dev2-b",
+  "arm": "st-two-eval",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\dev2\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-two-eval--tc-miss1-a",
+  "arm": "st-two-eval",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\a",
+  "only": [
+   "dm_div_big-5070#0",
+   "dm_simplify_surd-3480#0",
+   "dm_div_big-2783#0",
+   "dm_div_big-2783#1",
+   "dm_div_big-5070#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_mixed_longer-9951#1",
+   "dm_simplify_surd-3480#1",
+   "dm_mixed_longer-9951#0"
+  ]
+ },
+ {
+  "name": "st-two-eval--tc-miss1-b",
+  "arm": "st-two-eval",
+  "run": "C:\\Users\\top00\\Desktop\\Xeno Project\\Github\\mip-research\\results\\token-channel\\miss1\\b",
+  "only": [
+   "dm_div_big-5070#1",
+   "dm_swr_p_sequence-3480#0",
+   "dm_swr_p_sequence-3480#1",
+   "dm_div_big-1395#0",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-9991#0",
+   "dm_div_big-9991#1",
+   "dm_swr_p_sequence-9951#1",
+   "dm_div_big-5070#0",
+   "dm_div_big-1395#1",
+   "dm_swr_p_sequence-9951#0"
+  ]
+ },
+ {
+  "name": "st-two-eval--f10-a2",
+  "arm": "st-two-eval",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a2",
+  "only": [
+   "dm_mul_div_longer-8068#0",
+   "dm_div_big-535#0",
+   "dm_mul_div_longer-8068#1",
+   "dm_div_big-535#1"
+  ]
+ },
+ {
+  "name": "st-two-eval--f10-a3",
+  "arm": "st-two-eval",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a3",
+  "only": [
+   "dm_div_big-565#0",
+   "dm_div_big-565#1",
+   "dm_div_big-7616#1",
+   "dm_div_big-9520#1",
+   "dm_div_big-7616#0",
+   "dm_div_big-9520#0"
+  ]
+ },
+ {
+  "name": "st-two-eval--p24-a",
+  "arm": "st-two-eval",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\a",
+  "only": [
+   "dm_div_big-4138#1",
+   "dm_div_big-4138#0"
+  ]
+ },
+ {
+  "name": "st-two-eval--p24-b",
+  "arm": "st-two-eval",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\b",
+  "only": [
+   "dm_simplify_surd-9937#0",
+   "dm_simplify_surd-9937#1"
+  ]
+ },
+ {
+  "name": "st-two-eval--p24-c",
+  "arm": "st-two-eval",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\p24res\\p24_full\\c",
+  "only": [
+   "dm_div_big-2783#1",
+   "dm_div_big-4138#0",
+   "dm_div_big-4138#1",
+   "dm_div_big-2783#0"
+  ]
+ },
+ {
+  "name": "st-two-eval--f10-a-R",
+  "arm": "st-two-eval",
+  "run": "C:\\Users\\top00\\mip-work\\keep-2026-11-25\\f10res\\f10_full\\a",
+  "only": [
+   "dm_mixed_longer-243#0",
+   "dm_mixed_longer-243#1",
+   "dm_mixed_longer-2628#0",
+   "dm_mixed_longer-2628#1",
+   "dm_mixed_longer-5377#0",
+   "dm_mixed_longer-5377#1",
+   "dm_mixed_longer-7914#0",
+   "dm_mixed_longer-7914#1",
+   "dm_mixed_longer-8538#0",
+   "dm_mixed_longer-8538#1",
+   "dm_mul_div_longer-244#0",
+   "dm_mul_div_longer-244#1",
+   "dm_mul_div_longer-2638#0",
+   "dm_mul_div_longer-2638#1",
+   "dm_mul_div_longer-5396#0",
+   "dm_mul_div_longer-5396#1",
+   "dm_mul_div_longer-7944#0",
+   "dm_mul_div_longer-7944#1",
+   "dm_mul_div_longer-8572#0",
+   "dm_mul_div_longer-8572#1",
+   "dm_div_big-245#0",
+   "dm_div_big-245#1",
+   "dm_div_big-2639#0",
+   "dm_div_big-2639#1",
+   "dm_div_big-5398#0",
+   "dm_div_big-5398#1",
+   "dm_div_big-7947#0",
+   "dm_div_big-7947#1",
+   "dm_div_big-8575#0",
+   "dm_div_big-8575#1",
+   "dm_simplify_surd-3381#0",
+   "dm_simplify_surd-3381#1"
+  ]
+ }
+]

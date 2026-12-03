@@ -6,7 +6,7 @@ K=$(cd "$(dirname "$0")" && pwd)
 R=$(cd "$K/../.." && pwd)
 WORK=${WORK:-C:/Users/xenod/mip-work/a100}
 ROWS=${1:-frozen9-rows.jsonl}
-ENV=${ANSWER_CHECK_ENV:-D:/Github/Strata/.worktrees/native-qwenputer-p0/.env}
+ENV=${ANSWER_CHECK_ENV:-D:/Github/mip-research/.env}
 cd "$R" || exit 1
 export PYTHONIOENCODING=utf-8
 for arm in final-gen final-ctrl; do

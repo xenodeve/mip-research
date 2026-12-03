@@ -1,18 +1,43 @@
 # mip-research
 
-**MIP (Model Integrated Protocol): software computes, the model reasons.** While an LLM reasons, MIP intercepts arithmetic expressions at `=` ([Detection points](#detection-points)), injects exact computed values inline ([How a value is put](#how-a-value-is-put)) computed with zero floating point ([MathBackend](#mathbackend): 387 operations on CPU; Strata's engine has its own CUDA executors), and closes repetitive loops that trap smaller models ([Loops it prevents](#loops-it-prevents))—requiring **zero weight changes and no second model** ([No fine-tuning](#no-fine-tuning)). Across benchmarks, MIP cuts tokens by **95%** and boosts accuracy from **118 to 156/160** on single-step calculations ([Arithmetic mode](#arithmetic-mode-95--fewer-tokens)), speeds up 5-digit multiplication by **56% (-72% tokens)** inside [Strata-xeno](https://github.com/xenodeve/Strata-xeno)'s native decode loop on **Qwen3.8-Flash-Next** ([Flash-Next in Strata](#on-the-target-model-qwen38-flash-next-in-strata)), saves **~30% tokens** on hard reasoning sets with a tool route on Flash-Next ([Tool route](#tool-route-hard-reasoning-sets)), raises right answers on loop-prone questions from **24 to 37 of 48** while answers that end with no answer fall from **21 to 1** ([Best config](#best-config) · [Results](#results)), shortens MATH Level 5 solutions by **40%** ([Tokens](#tokens)) and routine CoT math by up to **33%** ([Ordinary math](#ordinary-math)), predicts upcoming calculations **2 tokens ahead** at **83%–89%** recall ([Seeing a calculation coming](#seeing-a-calculation-coming)), and puts **0 wrong values** in **41,176** frozen + **39,046** live insertions checked, while in replay its loop closers touch **0 of 1,078** right answers ([Staying out of the way](#staying-out-of-the-way) · [Accuracy audit](#accuracy-audit) · [Next](#next) · [Repo](#repo) · [ภาษาไทย](#ภาษาไทย)).
+**MIP (Model Integrated Protocol): the LLM reasons; software computes and handles the rest.** The goal is to merge the two at the
+deepest level they can work together: inside the decoding, while the model thinks, software computes exact values, checks the
+model's lines and candidates, keeps what it has verified, ends loops, and acts in the token stream in the model's own voice; what
+software can do at once, software does; the model analyses the question and forms hypotheses ([What MIP is](#what-mip-is-and-where-it-stands)).
+It needs **no weight change and no second model**, and plugs into an engine through one token channel ([No fine-tuning](#no-fine-tuning)).
+The result that counts is the merged system's against the plain model. On **60 questions never seen before**, the best config
+`stack` answers **118 of 120** right by the rule (**120** by the API reader) against **108** (**109**) for the plain model: **+11 / -0**
+pairs by the reader, p = 0.0005, on **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer** ([Best config](#best-config) · [Results](#results)).
+On other builds: on loop-prone questions the closers raise right
+answers from **24 to 37 of 48** and cut answers with no answer from **21 to 1** (4B bf16 · vLLM · A100; [Loop rows on the A100](#loop-rows-on-the-a100)),
+shortening right MATH level 5 answers by **40 %** ([Tokens](#tokens)); a calculation question with thinking off goes from **120 to 157 of 160**
+right at **95 %** fewer tokens ([Arithmetic mode](#arithmetic-mode-95--fewer-tokens)); inside [Strata-xeno](https://github.com/xenodeve/Strata-xeno)'s decode loop on
+**Qwen3.8-Flash-Next**, 5-digit multiplication takes **56 %** less time (**-72 %** tokens) ([Flash-Next in Strata](#on-the-target-model-qwen38-flash-next-in-strata)), and a tool
+route saves **~30 %** of tokens on hard reasoning sets ([Tool route](#tool-route-hard-reasoning-sets)); routine math inside the thinking is up to
+**33 %** shorter ([Ordinary math](#ordinary-math)); the MoE router sees a calculation coming **2 tokens ahead** at **83 %** ([Seeing a calculation coming](#seeing-a-calculation-coming)).
+Software puts **0 wrong values** in **41,176** frozen + **39,046** live puts checked, and in replay its loop closers touch **0 of 1,078**
+right answers ([Staying out of the way](#staying-out-of-the-way) · [Accuracy audit](#accuracy-audit) · [Next](#next) · [Repo](#repo) · [ภาษาไทย](#ภาษาไทย)).
+
+**MIP is a protocol, as its name says: Model Integrated Protocol.** Through it anyone can intervene in a model's token stream to fix a problem that software can solve: a computation, a loop, a grammar, a tool call, a fact the model lacks, a program to run. The goal is the finished **MIP Hub**: the modules (MIP-Math, MIP-Antiloop, MIP-Syntax, MIP-Tools / MCP Adapter, MIP-Search, MIP-Sandbox) and anyone's own, plugged into any engine through the same token channel ([the modules](docs/plans/2026-11-25-math-master-plan.md#mips-modules-as-the-developer-defined-them-2026-12-01)).
+
+**From a research bottleneck to an engineering problem.** Most research, nearly all of it, depends heavily on how complete its idea is. MIP turns that dependence, the bottleneck, into an engineering problem that can be built on step by step with no new idea at all, because the LLM can be treated at once as one system inside an architecture: a problem that used to wait for a new discovery in ML (the research bottleneck) becomes an engineering task that keeps improving. Each failure software can fix (a computation, a loop, a grammar, a tool call, a missing fact, a program to run) is a module on the same token channel, built, measured and adopted by the same gates.
+
+**The LLM as one component on a bus.** Most LLM research treats the model as one monolith: a new weakness waits for a new training idea, a new loss function or a bigger model. With the token channel, the arbiter (the decide layer), the trust gate and the rule of voice in place as a central bus, the protocol, the LLM becomes one component of the architecture, its reasoning unit; the other abilities (Math, Antiloop, Syntax, Tools / MCP, Search, Sandbox) become software modules that are plugged in, tested, debugged and upgraded one by one, with no wait for a breakthrough in training and no change to the model.
+
+**Hallucination, caught while the model decodes: a goal several modules share.** A model guesses where it lacks a fact, a value or a result, and the guess is written token by token; MIP sees every token as it comes, so a guess is met at the moment it starts, in the thinking, not filtered after the answer is written. Each module covers one source of guessing: MIP-Search the fact the model does not know (hesitation read from the token probabilities, `tokprob` and the candidate softmax; a lookup opened in the thinking, the model writes the query, the passage returns as the tool's reply); MIP-Tools / MCP Adapter the call the model does not make and the result it does not trust (the call opened in the token stream, software fills the fixed parts, the model writes only the slots); MIP-Math the value the model would reach by guess (computed exactly and steered, the trust gate before any close); MIP-Sandbox the output of a program the model would predict (the program run in place); MIP-Syntax the call or block that would not parse. Status: the aim; the first passes measure where the plain model falls short (Search on PopQA and SimpleQA, the Python mini-sandbox on CRUXEval-O), and the hesitation detection is measured before anything is inserted. Counted apart in every Search and Tools result: a wrong answer given with no hesitation (nothing for the detector to read), a retrieved passage that is itself wrong, and a fact with no exact check (a retrieved fact is evidence, not a verdict, so it never licenses a close or a write by software). ([master plan](docs/plans/2026-11-25-math-master-plan.md#mips-modules-as-the-developer-defined-them-2026-12-01))
 
 ## At a glance
 
 | Capability / Benchmark | Key Result | Impact & Guarantee | Section |
 |---|---|---|---|
-| **Single-step arithmetic** (DeepMind 160, Qwen3.5-4B) | **156 / 160** correct (vs. 118) | **-95% tokens** (`0.046x`: 261,731 -> 12,062) · **85% faster** (`61s -> 8s`) | [Arithmetic mode](#arithmetic-mode-95--fewer-tokens) |
-| **Native decode-loop execution** (Qwen3.8-Flash-Next in Strata) | **-72% tokens** · **-56% time** on 5-digit mult | GSM-Hard **-22% tokens / -18% time** · MATH **-18% tokens** · long-number word problems **-46% tokens** at matched accuracy | [Flash-Next in Strata](#on-the-target-model-qwen38-flash-next-in-strata) |
-| **Hard reasoning tool route** (MATH long, GPQA, SuperGPQA) | **~30% fewer tokens** (`0.71x–0.81x`) | Same accuracy (within 1 answer per set) on Qwen3.8-Flash-Next (Strata engine, A100) | [Tool route](#tool-route-hard-reasoning-sets) |
-| **Loop recovery on hard problems** (48 loop-prone runs) | **24 -> 37 / 48** right answers | Answers with no answer drop from **21 to 1** · Inline values + closers A, B, V7 [^r7] | [Best config](#best-config) · [Results](#results) |
-| **Runaway thinking & token control** | **-40% tokens** on MATH Level 5 | `15,260 -> 9,090` median tokens of right answers on MATH L5 · in replay, `cover-cap` stops 12 of 13 loops past 150k at **40k–114k** | [Tokens](#tokens) · [Loops it prevents](#loops-it-prevents) |
-| **Routine math inside CoT** (120 ordinary problems) | Up to **-33% tokens** on identical answers | Polynomials **-33%** (`0.67x`) · Surds **-29%** (`0.71x`) · Units & sequences **-11%** (`0.89x`) | [Ordinary math](#ordinary-math) |
-| **Predictive lookahead** (2 tokens before calculation starts) | **89%** (4B) / **87%** (35B) via residual probe | **83%** recall at **zero compute cost** from Qwen3.6's MoE router (vs. 53% from text alone) | [Seeing a calculation coming](#seeing-a-calculation-coming) |
+| **The best config against the plain model** (fresh set, 60 questions never seen, 2 seeds; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer) | **118 / 120** right vs. **108** by the rule (**120 vs. 109** by the API reader) | **+11 / -0** pairs by the reader (p = 0.0005), +11 / -1 by the rule; also passes on every final half it was confirmed on; tokens x1.03 of the plain model's (95 % 0.87-1.21, the same within noise) [^fresh] [^freshtok] | [Best config](#best-config) · [Results](#results) |
+| **Single-step arithmetic** (DeepMind 160, thinking off; 4B bf16 GGUF · llama.cpp · 5060 Ti) | **157 / 160** correct (vs. 120) | **-95% tokens** (`0.046x`: 261,731 -> 12,062) · **85% faster** (`61s -> 8s`) [^cap] | [Arithmetic mode](#arithmetic-mode-95--fewer-tokens) |
+| **Native decode-loop execution** (Flash-Next IQ2_XS · Strata-xeno · this PC) | **-72% tokens** · **-56% time** on 5-digit mult | GSM-Hard **-22% tokens / -18% time** · MATH **-18% tokens** · long-number word problems **-46% tokens** at matched accuracy | [Flash-Next in Strata](#on-the-target-model-qwen38-flash-next-in-strata) |
+| **Hard reasoning tool route** (MATH long, GPQA, SuperGPQA; Flash-Next IQ2_XS · Strata-xeno · A100) | **~30% fewer tokens** (`0.71x–0.81x`) | Same accuracy (within 1 answer per set) | [Tool route](#tool-route-hard-reasoning-sets) |
+| **Loop recovery on hard problems** (48 loop-prone runs; 4B bf16 · vLLM · A100) | **24 -> 37 / 48** right answers | Answers with no answer drop from **21 to 1** · Inline values + closers A, B, V7 [^r7] | [Loop rows on the A100](#loop-rows-on-the-a100) |
+| **Runaway thinking & token control** (4B bf16 · vLLM · A100) | **-40% tokens** on MATH Level 5 | `15,260 -> 9,090` median tokens of right answers on MATH L5 · in replay, `cover-cap` stops 12 of 13 loops past 150k at **40k–114k** | [Tokens](#tokens) · [Loops it prevents](#loops-it-prevents) |
+| **Routine math inside CoT** (120 ordinary problems; 4B bf16 · vLLM · A100) | Up to **-33% tokens** on identical answers | Polynomials **-33%** (`0.67x`) · Surds **-29%** (`0.71x`) · Units & sequences **-11%** (`0.89x`) | [Ordinary math](#ordinary-math) |
+| **Predictive lookahead** (2 tokens before calculation starts) | **83%** recall (3,176 starts) | at **zero compute cost** from Qwen3.6's MoE router (vs. 53% from text alone) | [Seeing a calculation coming](#seeing-a-calculation-coming) |
 | **Exact computation** (MathBackend, 387 operations on CPU) | **0 wrong values** in **41,176** + **39,046** puts checked | `0.18 ms` per `=` on CPU · **0 disagreements** in 31,064 cross-checked cases · Strata's CUDA executors byte-exact on **1,271 + 1,403** cases | [Detection points](#detection-points) · [How a value is put](#how-a-value-is-put) · [MathBackend](#mathbackend) |
 | **Non-intrusive guardrails** (1,526 frozen + A100 traces) | In replay: **0 / 1,078** (`cover-cap`) · **0 / 915** (`V7`) right answers touched [^lost] | Model doubts MIP values only **4.1%** of the time (vs. **15.2%** for its own) · Reads its tokens from the tokenizer | [Staying out of the way](#staying-out-of-the-way) · [No fine-tuning](#no-fine-tuning) · [Accuracy audit](#accuracy-audit) |
 
@@ -20,37 +45,64 @@ Everything else that was built and measured, including the engine-side mechanism
 
 ## What MIP is, and where it stands
 
+**The principle: the LLM reasons; software computes and handles the rest, the two merged at the deepest level they can work
+together.** An LLM can reason but can reason wrongly; software cannot think for itself, but what it computes is exact and comes
+out the same every time. MIP joins the two inside the decoding so that each covers the other's weak point, in both directions:
+the model gives software the question put into symbols, the choice of what to compute, a program, a candidate; software gives
+the model a value, a verdict (true, false with its reason, or unknown), a memory of what was verified that never changes, and the
+moment to act. Software acts in the token stream while the model thinks: a value steered at `=`, a false line stepped back with
+its reason, a verified candidate that closes the thinking, a loop ended, a block opened at the moment it pays. What software can
+do at once, software does: a question that is one fixed computation it reads exactly may be answered by software directly, and a
+value the model reached and software verified exactly may be written as the answer; software acts only on an exact reading or an
+exact check, never on "unknown". The result that counts is the merged system's (model + MIP) against the plain model; every answer
+records which part did what (the model's own, guided by software, written by software), as data on who did what.
+**Every intervention reads as the model's own thinking** (first person or plain mathematics, in the notation of the answer in
+hand), never as advice, an instruction or a tag from outside, and **no hints at all**: they were measured to draw re-checks.
+Nothing is tuned to a test set: a mechanism is built from the case's mathematical statement and measured on rows it was not built
+from. **Deep, and still for every model:** it works on a model with no training of its own, reads what depends on the model
+(tokenizer, chat template, thinking marks) from the model's own data, and plugs into an engine through one token channel (tokens
+in; force, ban and bias out), with no second model.
+
+**How it is tested.** For each point MIP means to fix: a first pass of the plain model finds where it falls short; every
+question is split by a hash fixed before anything is read (one half for the arms, one kept for the final); each mechanism runs
+where its reference still fails at that point, paired with it on the same card, rows and seeds, and one with no room there is
+measured apart on a set chosen for its point; a mechanism that turns right answers wrong is stopped, one that leads beyond
+noise (one-sided sign test p < 0.05, by the rule and by an API reader) is kept; the best configuration is chosen from the arm
+half and confirmed on the final half and on a fresh set nobody has read.
+
 The name echoes MCP on purpose: the two put software beside a model from opposite sides.
 
 | | MCP (Model Context Protocol) | MIP (Model Integrated Protocol) |
 |---|---|---|
 | Where the software sits | outside the engine, behind a tool server | inside the inference engine, beside the decode loop |
 | Who starts it | the model, by writing a tool call | the engine, which hands MIP the tokens as they are written; the model calls nothing |
-| How a result arrives | a tool result added to the context, then the model goes on | written into the token stream while the model writes: a value after `=`, the close of a loop |
+| How a result arrives | a tool result added to the context, then the model goes on | steered into the token stream while the model writes: a value after `=`, the close of a loop |
 
 **How it is built.** MIP sits between the engine and the software connected to it. Its core collects everything that software
 needs to act accurately: the tokens as they are written, the question, the state of the answer (where a calculation is, whether
-it is looping), and, inside an engine, the hidden state and the MoE router. The connected software acts on it, and MIP puts the
+it is looping), and, inside an engine, the MoE router. The connected software acts on it, and MIP puts the
 result back into the stream. An engine that takes MIP becomes an adaptive inference engine: its decoding responds to what the
 model is writing.
 
 | Layer | What it does | Catalog |
 |---|---|---|
-| Collect (MIP's core) | the `=` stop and expression reader, the question reader, the repeat check, and, inside an engine only, the probes and the router | [Detection](docs/detect.md) |
-| Decide (MIP's core) | which connected software acts now, or none: by the situation, and silent when unsure. **Not one layer yet:** each component has its own trigger | the gap; [plan](docs/plans/2026-11-10-decide-layer-design.md) |
-| Connected software | **MIP MathBackend** computes exact values; **MIP Sandbox** runs the coding side's blocks; **MIP Antiloop** ends loops | [Compute](docs/compute.md) · [Sandbox](docs/sandbox.md) · [Anti-loop](docs/antiloop.md) |
-| Put back | the General Style put after `=`, a block's printed output, the close of a loop | [Inject](docs/inject.md) |
+| Collect (MIP's core) | the `=` stop and expression reader, the question reader, the repeat check, and, inside an engine only, the router | [Detection](docs/detect.md) |
+| Decide (MIP's core) | which connected software acts now, or none: by the situation, and silent when unsure. **Built so far:** an arbiter (`tools/igc/stream_detect.py`) takes one act per step, in a fixed order (a verified value written, a step back on a path proved false, a steered value, a loop close); deciding by the situation is the plan | [plan](docs/plans/2026-11-10-decide-layer-design.md) |
+| Connected software | **MIP MathBackend** computes exact values (the CUDAMathBackend is the main computer, the Python MathBackend its reference); **MIP Sandbox** runs the coding side's blocks; **MIP Antiloop** ends loops | [Compute](docs/compute.md) · [Sandbox](docs/sandbox.md) · [Anti-loop](docs/antiloop.md) |
+| Put back | through the token channel: the General Style value after `=` steered as tokens, a block's printed output, the close of a loop | [Inject](docs/inject.md) |
 
-**The aim:** an engine that intervenes by the situation, with judgment: the right component at the right moment, and nothing when nothing helps. It is measured per touch by three questions: was the value right, was the touch needed, did it help. Round 9's misses show the gap: a close that came while the work was unfinished (`stdmath-fbf10ed4#1`).
+**The aim:** an engine that intervenes by the situation, with judgment: the right component at the right moment, and nothing when nothing helps. It is measured per touch by three questions: was the value right, was the touch needed, did it help.
 
 - **The end goal: a module any inference engine can plug in** (llama.cpp, vLLM, Strata-xeno and others). Each engine's own
   developers write the calls into it. The protocol is the contract between the engine and the module: what the engine hands
   over, what MIP may answer (nothing, text to put, a close), how fast it must answer, and the state it keeps per request. Scope,
   in order: mathematics first, then coding, then other kinds of software that act on decoding directly.
-- **Where it stands (2026-11-09): research.** The methods still change from round to round, so there is no protocol spec and no
-  module yet. Every round's numbers come from the reference harness `tools/igc/tir4b.py`, which runs **outside** the engine: it
-  drives llama-server or vLLM through their API and stops and resumes the request at each put. The engine code in Strata-xeno
-  (`include/strata/core/igc_*.hpp`) is the first trial inside an engine and is still tied to that engine.
+- **Where it stands (2026-12-01): research.** The methods still change from round to round, so there is no protocol spec and no
+  module yet. Every round's numbers come from the reference harness `tools/igc/tir4b.py`, which keeps MIP's logic **outside** the
+  engine. On the PC layer it drives llama-server built with the MIP token channel ([design](docs/plans/2026-11-12-mip-token-channel-design.md)):
+  the engine hands MIP every token, and MIP forces, bans or biases the tokens of the values it computes. On vLLM (the A100 rounds)
+  it stops and resumes the request at each put. The engine code in Strata-xeno (`include/strata/core/igc_*.hpp`) is the first trial
+  inside an engine and is still tied to that engine.
 - **Two sides, one rule: the model makes no tool call.** On the mathematics side MIP reads the `=` and puts the exact value, and
   the loop closers end loops. On the coding side is the [sandbox](docs/sandbox.md): the model writes a short program as part of
   its reasoning (or the engine opens the block for it), MIP runs it in an isolation box and puts the printed output back into the
@@ -63,11 +115,56 @@ model is writing.
   (`mcp.<server>.<tool>(...)`, [sandbox](docs/sandbox.md#mip-adapter-mcp-tools-from-a-block)), so the model still decodes the call; a call with no decode needs the decide
   layer above.
 
+## Best config
+
+**The best config is `stack`** (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**: Qwen3.5-4B NVFP4 as W4A8 on llama-server built with the
+token channel, RTX 5060 Ti and RTX 4070 SUPER, both arms of a pair on one card; T 0.6, 2 seeds, 262,144-token context). It was
+chosen on the arm half of every set only: against control it wins (+21 / -0 on 50 MATH-500 level 3-4 questions, +9 / -0 on 46
+DeepMind questions, rule and reader), and neither candidate added to it beat it, so nothing was added. It is then confirmed on
+every final half and on a fresh set ([Results](#results)).
+
+| Part | Flags | What it does in the thinking |
+|---|---|---|
+| **Exact values (General Style)** | `--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --think-only` | The exact value after `=`, in the thinking only; the model's next digit cannot glue onto it; a trial division by prime after prime is let run |
+| **The question's own computation** | `--question-line --question-quote --letter-count` | A question that is one computation gets `expr = value` at the start of the thinking; the question's own words come back once where the model's copy reads to another value; a string's letter counts where the question asks about its letters |
+| **Values no step can hold whole** | `--approx-put --long-value --repetend` | After `\approx`, the value to 10 significant digits; an exact value too long for a step, cut and marked `...`; a repeating decimal in its repeating notation |
+| **Lines checked as they are written** | `--closed-equation --algorithm-track` | A closed equation false under every reading is stepped back to its slip and the right number steered; a trial division's fact (the factorization) steered once, and the next number of a Euclid or long-division step |
+| **Steering only where needed** | `--steer-needed` | A value whose first token is already the model's top choice is left to the model |
+| **Loop closers** | `--loop-close --answer-close --early-cycle --shape-cap 1024 --cover-cap 32768 --answer-rewind 2` | The closers of [Loop rows on the A100](#loop-rows-on-the-a100); a loop in the answer is cut out and drawn again, up to twice |
+| **On every arm, control included** | `--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score` | The token channel and the readers, recording only where no acting flag is set |
+
+The flags come from one source, `scripts/colab/smoke_l4.py` (`BEST_STACK`, `PILOT_RECORD_ONLY`); `scripts/pc/pc_compare.sh` runs
+an arm and its reference on one server, the same rows and seeds. In `stack` the model writes every final answer itself.
+**Confirmed 2026-12-01: `stack` stays the best config.** `stack` + `--closing-line` + `--relation-put` (the two mechanisms that each led `stack` on the arm half[^w5]) was read once against `stack` on 84 new final-half `div_big` questions x 2 seeds: rule +6 / -6, reader +5 / -5 (149 / 168 and 160 / 168 for both), so it does not pass; tokens x0.945 (95 % 0.78-1.17, the same within noise; `stack` had 8 answers past 50,000 tokens, the candidate 3). On the fresh set fresh-1201 (50 questions never seen, 2 seeds) both are 100 / 100 with no pair apart, so nothing was turned wrong. Record `results/bed4/confirm-1201/confirm-read.json`.
+
+## Results
+
+**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer.** Every question was split by sha256 of its id before anything was read: an arm half,
+on which the best config was chosen, and a final half kept for the confirmation. A pair is one question and seed, both arms on
+one card. Pass: a lead of at least 2 and a one-sided sign test p < 0.05 under the rule and the API reader both; stop: more right
+answers turned wrong than fixed. Records: [`results/bed4/live/`](results/bed4/live/); setup: [benchmarks](docs/benchmarks.md#bed-4-each-mechanism-at-its-point-and-the-best-config-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-112930).
+
+| Confirmation of `stack` against control | Card | Questions | Control right (rule / reader) | `stack` right (rule / reader) | `stack` only / control only (reader) | p (reader) |
+|---|---|---|---|---|---|---|
+| **Fresh set fresh-1127** (never seen: 20 MATH-500 L1-4, 40 DeepMind) [^fresh] | RTX 4070 SUPER | 60 | 108 / 109 of 120 | **118 / 120 of 120** | **+11 / -0** (rule +11 / -1) | **0.0005** |
+| Final half: MATH-500 L3-4 + DeepMind surds and sequences [^half] | RTX 4070 SUPER | 60 | 91 / 97 of 120 | **111 / 117 of 120** | **+20 / -0** | < 0.0001 |
+| Final half: DeepMind `mul_div_longer` [^half] | RTX 4070 SUPER | 23 | 35 / 35 of 46 | **44 / 44 of 46** | **+10 / -1** | 0.006 |
+| Final half: DeepMind `gcd_composed` + `div_remainder_composed` [^half] | RTX 4070 SUPER | 30 | 54 / 54 of 60 | **60 / 60 of 60** | **+6 / -0** | 0.016 |
+| Final half: DeepMind `linear_1d` + `mixed_longer` [^half] | RTX 5060 Ti | 54 | 99 / 99 of 108 | **107 / 107 of 108** | **+9 / -1** | 0.011 |
+
+By answer class, `stack` on the fresh set: 99 of 120 answers guided by software (the model wrote the answer, its value was steered
+in the thinking), 21 the model's own, 0 written by software; every answer ends in a stop.[^tok]
+
+
+| Earlier measurement on the PC layer | Build | Result |
+|---|---|---|
+| Frozen set frozen9 (8 DeepMind modules x 10 + MATH-500 level 5 x 40, 2 seeds = 240 pairs): General Style + the closers against control | 4B NVFP4 W4A8 · llama.cpp · PC layer | **215 vs 161** right by the rule (**216 vs 161** by the API reader); General alone right 59, control alone 5, p = 9e-13; tokens 3.45 M vs 3.42 M [^r9] |
+
 ## Arithmetic mode: 95 % fewer tokens
 
-| Metric (DeepMind 160, Qwen3.5-4B, `--no-think`, greedy, RTX 5060 Ti) | Plain model | Arithmetic mode |
+| Metric (DeepMind 160; 4B bf16 GGUF · llama.cpp · 5060 Ti; `--no-think`, greedy) | Plain model | Arithmetic mode |
 |---|---|---|
-| Right | 118 / 160 | **156 / 160 (+39 gained, -1 lost)** |
+| Right | 120 / 160 | **157 / 160 (+38 gained, -1 lost)** |
 | Tokens, all answers | 261,731 | **12,062 (0.046x)** |
 | Median tokens per answer | 1,191 | **38** |
 | Median seconds per answer | 61 | **8 (-85%)** [^time-a] |
@@ -93,7 +190,7 @@ python tools/igc/tir4b.py run --model <Qwen3.5-4B> --server http://127.0.0.1:809
 
 ## On the target model: Qwen3.8-Flash-Next in Strata
 
-| Set (Qwen3.8-Flash-Next, Gyro-M Swift 1.5 IQ2_XS, greedy, thinking on, `--igc-result-bridge --igc-inline-exec`) | Right, MIP on / off | Tokens per answer, on / off | Time per answer, on / off |
+| Set (Flash-Next IQ2_XS · Strata-xeno · this PC: Qwen3.8-Flash-Next, Gyro-M Swift 1.5 IQ2_XS, greedy, thinking on, `--igc-result-bridge --igc-inline-exec`) | Right, MIP on / off | Tokens per answer, on / off | Time per answer, on / off |
 |---|---|---|---|
 | **5-digit multiplication** (40, two rounds each, ABBA) | 39, 39 / 40, 39 | **137, 142 / 491, 522 (-72 %)** | **2.80, 2.82 / 6.25, 6.61 s (-56 %)** |
 | **Word problems with long numbers** (48) | 48 / 48 | **249 / 457 (-46 %)** | **4.21 / 6.58 s (-36 %)** |
@@ -107,7 +204,7 @@ Strata's engine reads `A op B =` as the model writes it and injects the exact va
 
 ## Tool route: hard reasoning sets
 
-| Set (Qwen3.8-Flash-Next, Gyro-M, Strata engine, A100, T 0.6, rule + API reader) | Right, without / with tool | Tokens with / without tool |
+| Set (Flash-Next IQ2_XS · Strata-xeno · A100; T 0.6, rule + API reader) | Right, without / with tool | Tokens with / without tool |
 |---|---|---|
 | **SuperGPQA, calculation questions** (29) | 11 / 10 | **0.71 (-29 %)** |
 | **GPQA** (13) | 12 / 11 | **0.73 (-27 %)** |
@@ -115,7 +212,10 @@ Strata's engine reads `A op B =` as the model writes it and injects the exact va
 
 The tool route (a callable `run_python` and its prompt line) saves **~30% tokens** on hard reasoning sets at the same accuracy (within 1 answer per set). [^tool]
 
-## Best config
+## Loop rows on the A100
+
+The anti-loop closers, measured on the A100 (**4B bf16 · vLLM · A100**) on the 24 questions any arm of the round ended `stuck`.
+They are part of `stack` ([Best config](#best-config)).
 
 | Part (Qwen3.5-4B, bf16, vLLM 0.33, Colab A100 80 GB, T 0.6, top-p 0.95, top-k 20, 262,144-token context) | Flags | Role in CoT Reasoning (`thinking` on) |
 |---|---|---|
@@ -132,18 +232,16 @@ python tools/igc/tir4b.py run --model <Qwen3.5-4B> --rows rows.jsonl --samples 2
   --loop-close --answer-close --early-cycle --shape-cap 1024 --cover-cap 32768
 ```
 
-## Results
-
 | Arm (24 looping questions × 2 samples = 48 answers; rule + API reader + manual review) | Arithmetic (17 Qs / 34 runs) | MATH L5 (7 Qs / 14 runs) | All (48 runs) | No answer |
 |---|---|---|---|---|
 | Plain model | 17 / 34 | 7 / 14 | 24 / 48 | 21 |
 | Inline values only | 17 / 34 | 8 / 14 | 25 / 48 | 23 |
-| **Best config** [^r7] | **27 / 34** | **10 / 14** | **37 / 48 (+13)** | **1 (-20)** |
+| **Inline values + closers A, B, V7** [^r7] | **27 / 34** | **10 / 14** | **37 / 48 (+13)** | **1 (-20)** |
 | **3 hardest questions with `shape-cap`** | — | — | **8 / 12** | **1** ran to the context end [^shape8] [^pairing] |
 
 ## Tokens
 
-| Metric | Plain model / Without closers | With Best config | Impact |
+| Metric (4B bf16 · vLLM · A100, the loop rows above) | Plain model / Without closers | With the closers | Impact |
 |---|---|---|---|
 | **MATH Level 5 median tokens** (right answers) | 15,260 | **9,090** | **40 % shorter** right answers |
 | **Long-division loops** (`shape-cap`) | > 200,000 (to context end) | **55,000** | Stops runaway long division early |
@@ -152,7 +250,7 @@ python tools/igc/tir4b.py run --model <Qwen3.5-4B> --rows rows.jsonl --samples 2
 
 ## Ordinary math
 
-| Kind of question (120 ordinary questions × 2 samples, matched right pairs, same seed) | Pairs | Tokens with MIP / without | Token cut |
+| Kind of question (4B bf16 · vLLM · A100; 120 ordinary questions × 2 samples, matched right pairs, same seed) | Pairs | Tokens with MIP / without | Token cut |
 |---|---|---|---|
 | **Polynomial evaluation** | 17 | **0.67** | **-33 %** |
 | **Surds** | 3 | **0.71** | **-29 %** |
@@ -165,14 +263,12 @@ Only answers right in both arms are counted, isolating pure token savings on the
 
 ## Seeing a calculation coming
 
-| Signal (46 traces, 1.16 M tokens, 3 folds by trace, alarms at 1 % of positions) | Calculation start seen **2 tokens ahead** (3,176 places) | Re-check start seen ahead (4,419 places, next-token mass) |
+| Signal (46 traces of 4B bf16 · vLLM · A100, 1.16 M tokens, read by 4B bf16 · HF transformers and Qwen3.6-35B-A3B; 3 folds by trace, alarms at 1 % of positions) | Calculation start seen **2 tokens ahead** (3,176 places) | Re-check start seen ahead (4,419 places, next-token mass) |
 |---|---|---|
-| **Probe on the residual stream, Qwen3.5-4B** | **89 %** (2,813) | **78 %** |
-| **Probe on the residual stream, Qwen3.6-35B-A3B** | **87 %** (2,769) | **70 %** |
 | **The MoE router of Qwen3.6** *(costs nothing)* | **83 %** (2,639) | — |
 | **The text alone** | 53 % (1,690) | — |
 
-Hidden-state signals let MIP prepare a value before `=` arrives instead of waiting until after it. [^detect]
+The router lets MIP see a calculation coming before `=` arrives. [^detect]
 
 ## Detection points
 
@@ -182,7 +278,7 @@ the move to Qwen3.6-35B-A3B ([detection](docs/detect.md)).
 
 | # | Where MIP reads | When | What it may do |
 |---|---|---|---|
-| **1** | **The token `=`** | Every request stops at `=` (in thinking and in answer) before the model's next token | Put the exact value |
+| **1** | **The token `=`** | At each `=`, before the model's next token (through the token channel; on vLLM the request stops there) | Put or steer the exact value (in `stack`, in the thinking only: nothing after `</think>`) |
 | **2** | **Token after a digit-ending put** (and trailing `.`) | 1 token | Hold digit tokens down so the model's next digit cannot glue onto the put (`--no-digit-join`) |
 | **3** | **Every line end in thinking** | As tokens arrive | **V7:** Close thinking on a short exact cycle |
 | **4** | **Thinking since last close, or whole answer** | Every 1,024 tokens and at each request end | Repeat check, `shape-cap`, and `cover-cap`: close thinking (**A**) or answer (**B**) |
@@ -195,7 +291,7 @@ the move to Qwen3.6-35B-A3B ([detection](docs/detect.md)).
 | **1** | **Read expression** | Cuts text before `=` to the longest arithmetic expression ending there (`tools/igc/mathexpr.py`: ASCII, LaTeX at any depth, Unicode; `unified_detect`: `\gcd(12, 18)`, `\binom{7}{3}`). |
 | **2** | **Compute** | `MathBackend` computes the exact result. |
 | **3** | **Format & check** | Spells the value in **General Style** and checks against refusals ([Staying out of the way](#staying-out-of-the-way)). |
-| **4** | **Append** | Appends ` value` as plain text and resumes decoding; if any step refuses, nothing is put and the model writes its own value. |
+| **4** | **Put** | Through the token channel the value's tokens are steered at that point (only where the model's own top token is not already the value, `--steer-needed`); on vLLM ` value` is appended as plain text and decoding resumes. If any step refuses, nothing is put and the model writes its own value. |
 
 | The model wrote | Put (General Style) | Why this form is true under every reading of `=` |
 |---|---|---|
@@ -238,101 +334,157 @@ a form choice, a factor search, a token run, a contradiction) decides what is pu
 
 | Guardrail | Rule | Measured Behavior |
 |---|---|---|
-| **Strict trigger** | Only after a model-written `=`, only on exact arithmetic (skips symbols, words, mixed numbers `2\frac{1}{3}`, inexact roots, oversized numbers) | Put values at **19,546 of 19,636** readable `=` across 120 questions; no other text touched |
+| **Strict trigger** | Only after a model-written `=`, only on exact arithmetic (skips symbols, words, mixed numbers `2\frac{1}{3}`, inexact roots, oversized numbers) | Put values at **19,546 of 19,636** readable `=` across 120 questions (4B bf16 · vLLM · A100); no other text touched |
 | **Semantic refusals** (when literal value != model intent) | No put on: standalone numbers (`m=4,512=8*64`), no-op repeats, partial operands still being written, subtraction borrowing columns (`0-9 = 1`), coin counts, redefined operators (`a * b = a - b`), congruences without modulus, or 3rd consecutive repeat | Never overwrites non-standard or partial notation |
 | **Loop thresholds above all right answers** | `shape-cap`: right answers reach **805 rounds** (cap is **1,024**) · `cover-cap`: right answers reach **0.92** (cap is **0.97**) | Every closer passed the replay of the stored A100 traces before its A100 run: no act on a right answer, or every act read and understood, and **0 requests refused by vLLM** [^lost] |
-| **The model decides** | A put is plain text on the page (not an instruction); a close only hands `</think>` or the final-answer cue | The model writes the final answer itself |
+| **In the model's own voice, no hints** | A put is plain mathematics on the page, never an instruction, advice or a tag; a close only hands `</think>` or the final-answer cue; software writes a final answer only on an exact reading or an exact check, and every answer records its class | In `stack` the model writes every final answer itself: on the fresh set 99 of 120 answers guided by software, 21 its own, 0 written by software |
 
 ## No fine-tuning
 
 | Feature | Detail |
 |---|---|
-| **Zero weight changes** | Reads the inference text stream and appends tokens; uses the plain checkpoint with its model-card sampling |
-| **Tokenizer-agnostic** | Reads digit tokens, `=`, and line-end tokens directly from the tokenizer, so the mechanisms run on another model's tokenizer; the loop thresholds were set from Qwen3.5-4B traces and are checked again on each new model |
+| **Zero weight changes** | Reads the token stream and steers tokens through the channel (force, ban, bias); uses the plain checkpoint with its model-card sampling; a LoRA would be a profile option, reported apart |
+| **Tokenizer-agnostic** | Reads digit tokens, `=`, line-end tokens and the thinking marks from the model's own tokenizer and chat template, never by model name, so the mechanisms run on another model's tokenizer; the loop thresholds were set from Qwen3.5-4B traces and are checked again on each new model |
 
 ## Accuracy audit
 
 | Check (`scripts/fail_audit.py`, `scripts/put_reject.py`) | Result | How it is counted |
 |---|---|---|
 | **Wrong values put, frozen test set** | **0 of 41,176** puts | 1,526 stored traces set aside before General Style was written; puts at **94.4 %** of readable `=` (30,194 / 31,996), matching the model's next value **31,621 of 32,812** times |
-| **Digits glued onto a put** | **0** *(92 before `--no-digit-join`)* | Model's next token read as a continuation of the number across 17,485 puts |
-| **Wrong values put (live A100)** | **0 of 39,046** puts | Every put re-computed by Python's `Fraction` on a normalized copy, independent of MIP's reader [^recheck] |
+| **Digits glued onto a put** | **0** *(92 before `--no-digit-join`)* | Model's next token read as a continuation of the number across 17,485 puts (4B bf16 · vLLM · A100) |
+| **Wrong values put (live A100)** | **0 of 39,046** puts | Every put re-computed by Python's `Fraction` on a normalized copy, independent of MIP's reader (4B bf16 · vLLM · A100) [^recheck] |
+| **Wrong values steered (live PC layer, bed 4)** | **0**: gate 3 passes on every arm of every run | Every steered value checked is right (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer) |
 | **The model doubting a value** | **4.1 %** (software's) vs. **15.2 %** (model's own) | Doubt words (`wait`, `no,`, `wrong`, `actually`, `let me recheck`) within the next 40 tokens (inspected cases are doubts of a right value) |
-| **Loop close: tokens per right answer** | **-35 %** (30,180 -> 19,570) | Loop rows in the same round, with and without Closer A |
-| **V7 on right answers** | **0 of 915** | Replay; catches **212 of 243** loops sooner, **624k tokens** earlier |
-| **Cover cap on right answers** | **0 of 1,078** | All stored A100 traces replayed; stops **12 of 13** loops past 150k tokens (the 13th at 58k when fed directly) |
-| **Answers turned right** | **14** | Answer-by-answer against the inline-only arm of the same round [^lost] |
+| **Loop close: tokens per right answer** | **-35 %** (30,180 -> 19,570) | Loop rows in the same round, with and without Closer A (4B bf16 · vLLM · A100) |
+| **V7 on right answers (replay)** | **0 of 915** | Replay of stored 4B bf16 · vLLM · A100 traces; catches **212 of 243** loops sooner, **624k tokens** earlier |
+| **Cover cap on right answers (replay)** | **0 of 1,078** | All stored A100 traces replayed; stops **12 of 13** loops past 150k tokens (the 13th at 58k when fed directly) [^cover] |
+| **Answers turned right** | **14** | Answer-by-answer against the inline-only arm of the same round (4B bf16 · vLLM · A100) [^lost] |
 
 ## Next
 
 | Item | Target |
 |---|---|
-| **Round 9 on the PC layer (#19)** | General Style against the plain model on **4B NVFP4 W4A8 · llama.cpp · PC layer**, both arms in one round: **218 vs 161** right by the rule (**216 vs 161** by the API reader) of 240 pairs, General alone right 62, control alone 5 (p = 1e-13); 3 of General's are a correct decimal of a gold with no finite decimal, counted right with a form note (`-1.9886`, `-1.9887` for `-73388/36903`; `0.00456226` for `5647/1237763`). Next: round 10 on development rows (the round 9 fixes that leave the answer to the model, and the Sandbox), then frozen10 ([benchmarks](docs/benchmarks.md#4b-nvfp4-w4a8--llamacpp--pc-layer-rtx-5060-ti--rtx-4070-super)) |
-| **Answer close** | A live paired run of the new cue, which ends before `{` so a negative value keeps its minus |
-| **Target models & decode loop** | After the 4B is settled (AGENTS.md, order of models): thresholds on **Qwen3.8-Flash-Next** and **Qwen3.6-35B-A3B-NVFP4**, and inline put inside Strata's decode loop [^next] |
-| **Plug-in module** | The end goal ([What MIP is](#what-mip-is-and-where-it-stands)): the protocol is written once the methods stop changing |
+| **Confirmation of `stack` + `--closing-line` + `--relation-put`** | Done 2026-12-01: does not pass on the `div_big` final half (reader +5 / -5), not stopped on fresh-1201 (100 / 100 both); `stack` stays the best config |
+| **Head-to-head baselines** | Published training-free methods as labelled comparison arms beside `stack` and control, on the same rows, seeds and card: an early exit on the model's own confidence, a suppression of re-check words (a comparison arm only), and a Python tool-integrated loop; each rule written from its paper first |
+| **The moment the model hesitates or guesses** | Measure how exactly MIP can detect, from the token stream and the token probabilities alone, the moment the model is about to hesitate or guess for want of a fact, in mathematics first where an exact check labels the moment; any threshold comes out of that research with its source; nothing is put at that moment before the detection is measured |
+| **Other models and builds** | After the 4B is settled (AGENTS.md, order of models): **Qwen3.6-35B-A3B** (with its MoE router live), **Qwen3.8-Flash-Next**, other families and a larger or unquantized Qwen; the best config on bf16 (**4B bf16 · vLLM · A100**) is not run yet |
+| **Beyond mathematics** | In the order of [What MIP is](#what-mip-is-and-where-it-stands): coding through the Sandbox, then other software that acts on decoding (constrained code and tool arguments, tool and MCP calls chosen from the stream, retrieval inside the thinking); the protocol and the plug-in module once the methods stop changing |
 
 ## Repo
 
 | Path | What it holds |
 |---|---|
-| `tools/igc/tir4b.py` | Harness, the reference outside the engine: runs the model in vLLM or `llama-server`, inline values, arithmetic mode, and every closer (`--execute/--box` requires Strata-xeno on `PYTHONPATH`) |
+| `tools/igc/tir4b.py` | Harness, the reference outside the engine: runs the model in vLLM or `llama-server` (with the token channel), inline values, arithmetic mode, and every closer (`--execute/--box` requires Strata-xeno on `PYTHONPATH`) |
 | `tools/igc/sim_replay.py` | Replays stored traces with a mechanism added: where it acts, on how many cut answers, whether on a right one, and what vLLM would refuse |
 | `tools/igc/mathbackend/`, `tools/igc/mathexpr.py` | Exact computation engine and expression reader |
 | `tools/igc/question_read.py` | Reads the computation stated in a question |
 | `tools/igc/answer_check.py` | API reader beside the deterministic rule (key stays local) |
 | `tools/qwenputer/` | Native Qwenputer: computation compiled for the engine |
-| `scripts/` | Audits and replay gates behind all reported numbers |
-| [`docs/`](docs/INDEX.md) | The full catalog: every mechanism built or measured, by category (detection, inject, anti-loop, compute, sandbox, learned), engine-only ones included, and every benchmark with its setup |
+| `third_party/llama.cpp/mip-channel.patch` | The token channel for llama.cpp: the engine hands MIP each token, MIP answers with force, ban or bias |
+| `scripts/` | Audits and replay gates behind all reported numbers; `scripts/pc/` runs and reads the PC layer's paired arms |
+| [`docs/`](docs/INDEX.md) | The full catalog: every mechanism built or measured, by category (detection, inject, anti-loop, compute, sandbox; learned is cut and kept as a record), engine-only ones included, and every benchmark with its setup |
 | `results/arithmetic-mode/` | The records behind the arithmetic-mode numbers (base and pc9) |
+| `results/bed4/` | The records behind the best config and the mechanisms on the stack (bed 4) |
+| [`docs/plans/2026-11-25-math-master-plan.md`](docs/plans/2026-11-25-math-master-plan.md) | The one list of the open work on the mathematics side, in order |
 | [`docs/ERRATA.md`](docs/ERRATA.md) | Claims in the issues that were later withdrawn, corrected, unconfirmed or superseded, each with the current reading |
 | [`AGENTS.md`](AGENTS.md) | The research rules: simulate before the A100, the General Style without test tuning, full context, sampled runs, the API reader, how results are reported |
 | [`docs/archive/`](docs/archive/README.md) | The 130 MIP / IGC / Qwenputer / sandbox plans and reports written in Strata-xeno, frozen as the record |
 | [Strata-xeno](https://github.com/xenodeve/Strata-xeno) (`include/strata/core/igc_*.hpp`, `src/kernels/qwenputer.cu`) | The first MIP trial inside an engine, still tied to Strata's engine, not yet the plug-in module (`tools/test_igc_adapter_artifact.py` checks schema headers against `STRATA_ROOT`; pre-split issues mapped in #22) |
 
 ```sh
-python -m unittest discover -s tools -p "test_*.py" -t .     # 930 tests; 79 skip without a GPU, a model or STRATA_ROOT
+python -m unittest discover -s tools -p "test_*.py" -t .     # some skip without a GPU, a model or STRATA_ROOT
 ```
 
+[^freshtok]: Tokens on fresh-1127 (`scripts/pc/bed4_tokens.py`, record `results/bed4/live/fresh1127-tokens-stack-vs-control.json`): `stack` 800,468 against the plain model's 774,364 over 120 pairs (x1.034, 95 % 0.87-1.21; medians 4,123 and 4,211; more in 65 pairs, less in 55, p 0.41). Why: the 11 answers only `stack` got right took 31,180 fewer tokens (the plain model ran long on them before a wrong end); the 109 both got right took 57,284 more (median +296 a pair; `stack` closed 29 loops, the plain model none); one `stack` answer went past 50,000 tokens, none of the plain model's.
+[^fresh]: fresh-1127: 60 questions drawn after every id seen before was excluded (20 MATH-500 levels 1-4, 40 DeepMind), split in two halves, each pair against its own half's fresh control on the RTX 4070 SUPER. A first run used row files whose DeepMind prompt line held a broken `\boxed` (40 of 60 questions); it is a disclosed record, not a result. Both halves ran again on repaired rows: half b had not been read (`stack` +4 / -0 by the reader; control left only 4 missed answers there, under the 5 a pass needs); half a had been read once under the fault, so its rerun repeats a measurement already seen (+7 / -0, p 0.008). The whole-set reading was fixed after half b was read and before the rerun of half a was read. The -1 by the rule is a reordered fraction the rule misreads (`stdmath-ea43c5a8`). The two other candidates also pass here (`stack` + `--system-route` +10 / -0, `stack` + three points +10 / -1, reader); neither beat `stack` on the arm half.
+[^half]: A final half is every question of a first pass whose id falls in the final half (sha256 first hex digit 8-f), right or wrong, never read before the final stage. On the three DeepMind sets each pair is against that first pass's own control answer on the same card (control's right count here is from the pairs); MATH-500 + DeepMind surds and sequences ran with a fresh control on the same card (MATH golds rebuilt after ERRATA MR-56: none changed). No final-half result was used to choose the best config.
+[^tok]: Tokens of `stack` against control on the confirmation sets are not counted in the bed 4 records yet; the token comparison on record is the mechanisms' against `stack`, below.
+[^w5]: Note, not a result. On the bed 4 arm half (W5: 168 unseen `div_big` questions x 2 = 336 pairs; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti), `--closing-line` (the question's computed line as the last line of the thinking before a loop close) and `--relation-put` (software's value where the model writes a number after `\equiv`, an arrow, or `is` / `equals` / `gives` after an exact expression) each led a paired `stack`: reader +14 / -3 (p 0.006) and +14 / -5 (p 0.032), rule +13 / -2 and +13 / -5, tokens x1.05 and x1.04 (the same within noise); `stack` itself 301 / 336 by the rule, 314 by the reader. The two together, as one candidate, were read once on 84 new final-half `div_big` questions x 2 and were not confirmed (rule +6 / -6, reader +5 / -5), and were not stopped on fresh-1201 (100 / 100 both); neither flag is in the best config, which stays `stack` ([Best config](#best-config)). Four runs (168 questions), each arm against its own run's `stack`; the reading was fixed before W5c's first token (W5c is the last two runs), the third look at these arms, each extension fixed before its tokens; reader errors 0, every answer a stop. The three arms share one `stack` draw: 4 reader wins and 1 loss are the same pair in all three; without them `--closing-line` +10 / -2 and `--relation-put` +10 / -4 (p 0.09) by the reader, and `--relation-put`'s rule result rests on one pair (+12 / -5 is p 0.07). The same seed does not keep one path across arms on this server: pairs part at a median of about 90-106 tokens, and in none of the discordant pairs did the arm's own act come before that point, so a lead reads the config in aggregate, not one answer the act changed (ERRATA MR-57). Measured beside them, not shown: a known-wrong value's tokens lowered at an `=` (`--suppress-wrong`) +12 / -6 by the reader (p 0.12), +8 / -6 by the rule, not stopped, and 22 % more tokens (95 % 1.07-1.39), +226 k of it in the 80 answers where it acted and +426 k where it never acted, so the extra is not only its act's; the factor fact at a trial division (`--factor-fact`), measured apart by a fork test at the act, reader +3 / -2 (p 0.5) with 13 % fewer tokens after the cut. Stopped on the arm half by the stop rule: a close on a verified candidate (+3 / -10 on `mul_div_longer`) and the check opening on a path proved false (+2 / -5).
+[^r9]: 3 of General's answers boxed a rounded decimal of a gold with no finite decimal and are scored wrong with a note (`-1.9886`, `-1.9887` for `-73388/36903`; `0.00456226` for `5647/1237763`; ERRATA MR-51). frozen9 has been read, so it is development rows now.
 [^time-a]: Seconds per answer with 16 answers in flight, both arms on the same PC; not an ABBA timing.
-[^cap]: The plain model ran with a 4,096-token cap and 20 of its answers reached it. One answer right without MIP was wrong with it (`add_or_sub_big-5409`). The hand-off rules were set while reading these same 160 questions, and two identical plain runs on this PC gave 114 and 118, so a few rows move between runs. This mode is for calculation questions with thinking off; on LiveBench the question reader finds a stated computation in 0 of 568 questions, so it applies where the question is a calculation.
+[^cap]: The plain model ran with a 4,096-token cap and 20 of its answers reached it; thinking off, greedy. One answer right without MIP was wrong with it (`add_or_sub_big-5409`). The hand-off rules were set while reading these same 160 questions, and two identical plain runs on this PC gave 114 and 118, so a few rows move between runs. This mode is for calculation questions with thinking off; on LiveBench the question reader finds a stated computation in 0 of 568 questions, so it applies where the question is a calculation. Its first step asks for the whole calculation as one expression (`--whole-hint`), a line of the kind the no-hints rule keeps out of the General Style, so the mode stays an option outside `stack`. Scored again on 2026-11-25 by the exact scorer (`tools/igc/exact_score.py`): the run's own rule had scored 3 boxes holding the gold wrong, so the counts are 157 and 120 ([ERRATA](docs/ERRATA.md) MR-42).
 [^flash]: Greedy runs on this PC, which does not repeat itself token for token, so the arms are compared as totals, not per question. These runs used the engine build before two later parser fixes (binding tokens, letter adjacency). On GSM8K the tokens were equal and the time per token was about 5 % higher with MIP on. No accuracy gain was measured on these sets: the model's own arithmetic was already right, and what moves is tokens and time.
 [^tool]: One sampled answer per question, the arm without the tool on one A100 account and the arm with it on another. HLE (10): 4 / 4 right at 1.05x tokens. Almost every call came after the thinking, so most of the saving comes from the tool route's prompt line rather than from the calls themselves.
-[^detect]: These detectors read; they do not act yet. A put still waits for the `=` and an exact parse. The probes need the hidden state, which the engine has and llama-server and vLLM do not expose.
-[^cover]: Cover cap is measured by replaying the stored A100 traces; its own A100 round is the next one (#19).
-[^r7]: Measured with the inline values and closers A, B and V7 (one round). The shape cap then ran on the 3 hardest questions, and the cover cap so far only in replay; the round with every part on is next (#19).
+[^detect]: These detectors read; they do not act yet. A put still waits for the `=` and an exact parse. The router needs an engine that exposes it. The hidden-state probes were dropped on 2026-11-25 (troublesome and not effective enough).
+[^cover]: Cover cap on the A100 is measured only by replaying the stored A100 traces (ERRATA MR-30); live, it runs as part of the closers in frozen9 and in `stack` on the PC layer.
+[^r7]: Measured with the inline values and closers A, B and V7 (one round). The shape cap then ran on the 3 hardest questions, and the cover cap on the A100 only in replay; every closer runs together in `stack` on the PC layer.
 [^shape8]: In one long division every zero quotient digit made a shorter round, so no exact cycle formed and the shape cap never reached its count; the cover cap was built for this case and stops it in replay.
 [^cuda]: Latency was measured on the integer `+ - ×` executor (4 calls per task); the other two executors were checked for exactness, not timed. The model's text reaches 18 of MathBackend's 387 operations; the rest are callable from code.
-[^pairing]: The best config and the inline-only arm ran in one round on the same questions and seeds; the plain model is another run. vLLM does not repeat an answer across runs (#21), so a difference of 1-2 answers is within run-to-run variation.
-[^tokens]: Totals over all answers: plain 631k, inline only 754k, best config 936k, because more answers finish and one answer that runs to the context end weighs 210-262k. On arithmetic the median right answer is 8,371 tokens with the best config against 6,472, since 10 more of them now finish. In this harness the best config runs at 25.7 tokens/s per answer against 37.9: `tir4b` ends a vLLM request at every `=` and starts the next after the put; inside Strata's engine the put happens in the decode loop (`include/strata/core/igc_inline.hpp`), not timed yet.
-[^ordinary]: Other kinds in the same comparison: multiply-divide chains 1.01, long mixed expressions 1.13 (the model checks a value it was given), MATH-500 level 5 0.98; all 170 pairs 0.97 (fewer tokens in 93). Right answers in that round, inline values alone with no closer: 197 of 240 against 209 for the plain model; every miss in both arms was a loop, which is what the closers are for. With thinking on, no mechanism alone has raised accuracy on a broad set yet; what it moves is tokens.
+[^pairing]: The closers arm and the inline-only arm ran in one round on the same questions and seeds; the plain model is another run. vLLM does not repeat an answer across runs (#21), so a difference of 1-2 answers is within run-to-run variation.
+[^tokens]: Totals over all answers: plain 631k, inline only 754k, with the closers 936k, because more answers finish and one answer that runs to the context end weighs 210-262k. On arithmetic the median right answer is 8,371 tokens with the closers against 6,472, since 10 more of them now finish. In this harness the closers arm runs at 25.7 tokens/s per answer against 37.9: `tir4b` ends a vLLM request at every `=` and starts the next after the put; inside Strata's engine the put happens in the decode loop (`include/strata/core/igc_inline.hpp`), not timed yet.
+[^ordinary]: Other kinds in the same comparison: multiply-divide chains 1.01, long mixed expressions 1.13 (the model checks a value it was given), MATH-500 level 5 0.98; all 170 pairs 0.97 (fewer tokens in 93). Right answers in that round, inline values alone with no closer: 197 of 240 against 209 for the plain model; every miss in both arms was a loop, which is what the closers are for.
 [^recheck]: 1,208 more puts (roots, mod, functions) are outside what this re-check can evaluate.
-[^lost]: 2 answers right in the inline-only arm were wrong with the best config, both MATH level-5 problems where V7 closed the thinking at 8,433 and 6,582 tokens and the model had finished right at 42,974 and 31,518 without the closers. Of the closes, these ended in a wrong answer: A 8 of 21, V7 6 of 17, B 6 of 6 (B acts only on an answer already looping).
-[^next]: Also open: a longer V7 span for long MATH derivations, and the answer after a close (the model can go back to dividing).
+[^lost]: 2 answers right in the inline-only arm were wrong with the closers, both MATH level-5 problems where V7 closed the thinking at 8,433 and 6,582 tokens and the model had finished right at 42,974 and 31,518 without the closers. Of the closes, these ended in a wrong answer: A 8 of 21, V7 6 of 17, B 6 of 6 (B acts only on an answer already looping).
 
 ---
 
 ## ภาษาไทย
 
-**MIP (Model Integrated Protocol): ให้ซอฟต์แวร์คิดเลข ให้โมเดลคิดเหตุผล** ระหว่างที่โมเดลกำลังคิด MIP จะดักอ่านสมการหน้าเครื่องหมาย `=` ([จุดที่ตรวจจับ](#จุดที่ตรวจจับ)) แล้วคำนวณค่าที่แม่นยำเป๊ะแบบไร้ floating point ([MathBackend](#mathbackend-1): 387 ฟังก์ชันบน CPU ส่วน engine ของ Strata มีตัวคำนวณ CUDA ของตัวเอง) เพื่อเติมคำตอบต่อท้าย `=` ทันทีในระดับเสี้ยววินาที ([ใส่ค่ายังไง](#ใส่ค่ายังไง)) พร้อมตัดจบ loop ที่โมเดลขนาดเล็กชอบคิดวนจนตัน ([loop ที่ป้องกันได้](#loop-ที่ป้องกันได้)) โดย**ไม่ต้องแก้ weight ไม่ต้อง fine-tune และไม่ต้องใช้โมเดลตัวที่สอง** ([ไม่ต้อง fine-tune](#ไม่ต้อง-fine-tune)) ผลลัพธ์คือ: ลด token ลง **95%** (ตอบเร็วขึ้น **85%**) และเพิ่มความแม่นยำจาก **118 เป็น 156/160** ในงานคิดเลขก้อนเดียวจบ ([โหมดเลขคณิต](#โหมดเลขคณิต-token-ลดลง-95)), ลดเวลาคูณเลข 5 หลักลง **56% (token ลด 72%)** เมื่อรันใน decode loop ของ [Strata-xeno](https://github.com/xenodeve/Strata-xeno) บน **Qwen3.8-Flash-Next** ([บน model เป้าหมาย](#บน-model-เป้าหมาย-qwen38-flash-next-ใน-strata)), ประหยัด token ลง **~30%** บนโจทย์เหตุผลระดับยากด้วย tool route บน Flash-Next ([tool route](#tool-route-โจทย์เหตุผลยาก-ๆ)), เพิ่มคำตอบที่ถูกในโจทย์ที่ชอบติด loop จาก **24 เป็น 37 จาก 48 คำตอบ** และคำตอบที่จบแบบไม่มีคำตอบลดจาก **21 เหลือ 1** ([best config](#best-config-1) · [ผลการทดสอบ](#ผลการทดสอบ)), ย่อคำตอบที่ถูกบน MATH ระดับ 5 ให้**สั้นลง 40%** ([token](#token)) และโจทย์คณิตทั่วไปสั้นลงสูงสุด **33%** ([โจทย์คณิตทั่วไป](#โจทย์คณิตทั่วไป)), พยากรณ์จังหวะเริ่มคิดเลขล่วงหน้าได้ถึง **2 token** ด้วยความแม่นยำ **83%–89%** ([เห็นการคำนวณก่อนที่จะมาถึง](#เห็นการคำนวณก่อนที่จะมาถึง)) และ**เติมเลขผิด 0 ครั้ง** จากการเติมค่า **41,176 + 39,046 ครั้ง**ที่ตรวจ ส่วนตัวปิด loop ใน replay ไม่แตะคำตอบที่ถูกเลย (**0 จาก 1,078**) ([ไม่กระทบการทำงานอื่น](#ไม่กระทบการทำงานอื่น) · [ตรวจความแม่นยำ](#ตรวจความแม่นยำ) · [ขั้นต่อไป](#ขั้นต่อไป) · [repo](#repo-1))
+**MIP (Model Integrated Protocol): LLM คิดเหตุผล ซอฟต์แวร์คำนวณและจัดการส่วนที่เหลือ** เป้าหมายคือผสานสองฝ่ายเข้าด้วยกันให้ลึกที่สุด
+เท่าที่ทั้งคู่ทำงานร่วมกันได้ คือทำงานอยู่ในขั้น decoding ระหว่างที่โมเดลกำลังคิด ซอฟต์แวร์คำนวณค่าที่แม่นยำ ตรวจบรรทัดและคำตอบที่โมเดล
+เสนอ จำสิ่งที่ตรวจแล้ว ตัดจบ loop และลงมือในสายโทเค็นด้วยน้ำเสียงของโมเดลเอง สิ่งที่ซอฟต์แวร์ทำได้ทันที ซอฟต์แวร์ทำเลย ส่วนโมเดล
+วิเคราะห์โจทย์และตั้งสมมติฐาน ([MIP คืออะไร](#mip-คืออะไร-และตอนนี้อยู่ตรงไหน)) **ไม่ต้องแก้ weight และไม่ต้องใช้โมเดลตัวที่สอง**
+เสียบเข้า engine ผ่าน token channel ช่องเดียว ([ไม่ต้อง fine-tune](#ไม่ต้อง-fine-tune)) ผลที่นับคือผลของระบบที่ผสานกันแล้วเทียบกับ
+โมเดลเปล่า บน**โจทย์ 60 ข้อที่ไม่เคยเห็นมาก่อน** best config `stack` ตอบถูก **118 จาก 120** คำตอบตามกฎ (**120** ตาม API reader)
+เทียบกับ **108** (**109**) ของโมเดลเปล่า นำ **+11 / -0** คู่ตาม reader, p = 0.0005 บน **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**
+([best config](#best-config-1) · [ผลการทดสอบ](#ผลการทดสอบ)) ผลบน build อื่น: บนโจทย์ที่ชอบ
+ติด loop ตัวปิด loop เพิ่มคำตอบที่ถูกจาก **24 เป็น 37 จาก 48** และลดคำตอบที่จบแบบไม่มีคำตอบจาก **21 เหลือ 1** (4B bf16 · vLLM · A100;
+[โจทย์ที่วนบน A100](#โจทย์ที่วนบน-a100)) โดยคำตอบที่ถูกบน MATH ระดับ 5 **สั้นลง 40%** ([token](#token)), โจทย์คำนวณตอนปิด thinking ตอบถูก
+จาก **120 เป็น 157 จาก 160** ด้วย token น้อยลง **95%** ([โหมดเลขคณิต](#โหมดเลขคณิต-token-ลดลง-95)), ใน decode loop ของ
+[Strata-xeno](https://github.com/xenodeve/Strata-xeno) บน **Qwen3.8-Flash-Next** คูณเลข 5 หลักใช้เวลาน้อยลง **56%** (token **ลด 72%**)
+([บน model เป้าหมาย](#บน-model-เป้าหมาย-qwen38-flash-next-ใน-strata)) และ tool route ประหยัด token **~30%** บนโจทย์เหตุผลยาก
+([tool route](#tool-route-โจทย์เหตุผลยาก-ๆ)), งานคำนวณทั่วไปในส่วนคิดสั้นลงสูงสุด **33%** ([โจทย์คณิตทั่วไป](#โจทย์คณิตทั่วไป)), router ของ MoE
+เห็นการคำนวณล่วงหน้า **2 token** ได้ **83%** ([เห็นการคำนวณก่อนที่จะมาถึง](#เห็นการคำนวณก่อนที่จะมาถึง)) ซอฟต์แวร์**ใส่ค่าผิด 0 ครั้ง**
+จาก **41,176** ครั้งในชุดแช่แข็ง + **39,046** ครั้งตอนรันจริงที่ตรวจ และใน replay ตัวปิด loop ไม่แตะคำตอบที่ถูกเลย (**0 จาก 1,078**)
+([ไม่กระทบการทำงานอื่น](#ไม่กระทบการทำงานอื่น) · [ตรวจความแม่นยำ](#ตรวจความแม่นยำ) · [ขั้นต่อไป](#ขั้นต่อไป) · [repo](#repo-1))
+
+**MIP คือ protocol ตามชื่อ: Model Integrated Protocol** ใครก็สามารถแทรกแซง token stream ของ model ผ่าน protocol ของ MIP เพื่อแก้ปัญหาที่ software แก้ได้ ไม่ว่าจะเป็นการคำนวณ loop ไวยากรณ์ การเรียก tool ข้อเท็จจริงที่ model ไม่รู้ หรือโปรแกรมที่ต้องรัน เป้าหมายคือ **MIP Hub** ที่เสร็จสมบูรณ์: module ต่าง ๆ (MIP-Math, MIP-Antiloop, MIP-Syntax, MIP-Tools / MCP Adapter, MIP-Search, MIP-Sandbox) รวมถึง module ของใครก็ได้ เสียบเข้า engine ใดก็ได้ผ่าน token channel เดียวกัน ([module ของ MIP](docs/plans/2026-11-25-math-master-plan.md#module-ของ-mip-ตามที่ผู้พัฒนากำหนด-2026-12-01))
+
+**จากคอขวดของงานวิจัย สู่โจทย์ engineering** (ผู้พัฒนา, 2026-12-01): "งานวิจัยส่วนมากหรือแทบทั้งหมดพึ่งพาความสมบูรณ์ของแนวคิดสูงมาก แต่ของเราเปลี่ยนการพึ่งพาที่เป็นคอขวดนั้นกลายเป็นปัญหาด้าน Engineering ที่สามารถพัฒนาต่อยอดได้เรื่อยๆแบบไม่ต้องมีแนวคิดใหม่เลยเพราะเราสามารถมอง LLM เป็นระบบหนึ่งใน Architecture ได้ทันที (เปลี่ยนปัญหาที่เคยต้องรอ "การค้นพบทาง ML ใหม่ (Research Bottleneck)" → ให้กลายเป็น "โจทย์ Engineering ที่พัฒนาต่อยอดได้เรื่อย ๆ")" ทุกจุดที่ software แก้ได้ (การคำนวณ loop ไวยากรณ์ การเรียก tool ข้อเท็จจริงที่ขาด โปรแกรมที่ต้องรัน) จึงเป็น module บน token channel เดียวกัน สร้าง วัด และรับเข้าด้วย gate ชุดเดียวกัน
+
+**LLM เป็นคอมโพเนนต์หนึ่งบนบัส** (ผู้พัฒนา, 2026-12-01): งานวิจัย LLM ส่วนใหญ่มองโมเดลเป็นก้อนดำก้อนเดียว (monolith) พอเจอจุดอ่อนใหม่ก็ต้องรอไอเดียเทรนใหม่ loss function ใหม่ หรือรอโมเดลใหญ่ขึ้น แต่พอ MIP วาง token channel + arbiter + trust gate + rule of voice เป็น "บัสกลาง (bus / protocol)" เสร็จแล้ว LLM ถูกลดรูปลงมาเป็น 1 คอมโพเนนต์ใน architecture (ทำหน้าที่เป็น reasoning unit อย่างเดียว) ส่วนความสามารถอื่น ๆ (Math, Antiloop, Syntax, Tools/MCP, Search, Sandbox) กลายเป็น software module ที่เสียบเพิ่ม เทสต์ ดีบัก และอัปเกรดแยกกันได้เรื่อย ๆ โดยไม่ต้องรอปาฏิหาริย์ฝั่ง training และไม่ต้องเปลี่ยนตัวโมเดลเลย
+
+**ลด hallucination ตั้งแต่ตอน model decode: เป้าหมายที่หลาย module ใช้ร่วมกัน** model จะเดาเมื่อขาดข้อเท็จจริง ค่า หรือผลลัพธ์ และการเดานั้นถูกเขียนออกมาทีละ token MIP เห็นทุก token ตอนที่มันออกมา จึงดักการเดาได้ตั้งแต่จังหวะที่เริ่มเดาในการคิด ไม่ใช่ไปกรองหลังเขียนคำตอบเสร็จ แต่ละ module ดูแลต้นเหตุของการเดาคนละแบบ: MIP-Search ดูแลข้อเท็จจริงที่ model ไม่รู้ (อ่านความลังเลจาก token probability คือ `tokprob` และ candidate softmax แล้วเปิดการค้นในการคิด model เขียน query เอง ข้อความที่ค้นได้กลับมาเป็นคำตอบของ tool); MIP-Tools / MCP Adapter ดูแล tool ที่ model ไม่เรียกและผลของ tool ที่ model ไม่เชื่อ (เปิด call ผ่าน token stream software เติมส่วนที่ตายตัวให้ model เขียนแค่ช่องที่จำเป็น); MIP-Math ดูแลค่าที่ model จะได้มาจากการเดา (คำนวณค่าแน่นอนแล้ว steer มี trust gate ก่อนปิดการคิดทุกครั้ง); MIP-Sandbox ดูแลผลรันโปรแกรมที่ model จะเดาเอา (รันโปรแกรมนั้นจริงตรงจุดนั้น); MIP-Syntax ดูแล call หรือ block ที่ parse ไม่ผ่าน สถานะ: เป็นเป้าหมาย รอบแรกกำลังวัดว่า model เปล่าพลาดตรงไหน (Search บน PopQA และ SimpleQA, mini-sandbox Python บน CRUXEval-O) และวัดการตรวจจับความลังเลก่อนแทรกอะไรเข้าไป ทุกผลของ Search และ Tools นับแยก 3 กรณี: คำตอบผิดที่ model ตอบโดยไม่ลังเลเลย (ตัวตรวจจับไม่มีอะไรให้อ่าน), ข้อความที่ค้นมาแล้วผิดเอง และข้อเท็จจริงที่ไม่มีการตรวจแบบ exact (ข้อเท็จจริงที่ค้นมาเป็นหลักฐาน ไม่ใช่คำตัดสิน จึงไม่อนุญาตให้ software ปิดการคิดหรือเขียนคำตอบ) ([แผนหลัก](docs/plans/2026-11-25-math-master-plan.md#module-ของ-mip-ตามที่ผู้พัฒนากำหนด-2026-12-01))
 
 ### สรุปสั้น ๆ
 
 | จุดเด่น / ชุดทดสอบ | ผลลัพธ์สำคัญ | ประสิทธิภาพและความแม่นยำที่ได้ | หัวข้อ |
 |---|---|---|---|
-| **โหมดเลขคณิตก้อนเดียวจบ** (DeepMind 160 ข้อ, Qwen3.5-4B) | ตอบถูก **156 / 160** (จากเดิม 118) | **token ลดลง 95%** (`0.046x`: 261,731 เหลือ 12,062) · **เร็วขึ้น 85%** (`61s -> 8s`) | [โหมดเลขคณิต](#โหมดเลขคณิต-token-ลดลง-95) |
-| **รันใน Decode Loop ของ Strata** (Qwen3.8-Flash-Next) | คูณเลข 5 หลัก **token ลด 72% · เวลาลด 56%** | GSM-Hard **token ลด 22% / เวลาลด 18%** · MATH **token ลด 18%** · โจทย์เลขยาว **ลด 46%** โดยความแม่นยำเท่าเดิม | [บน model เป้าหมาย](#บน-model-เป้าหมาย-qwen38-flash-next-ใน-strata) |
-| **Tool Route บนโจทย์เหตุผลยาก ๆ** (MATH ข้อยาว, GPQA, SuperGPQA) | **token ลดลง ~30%** (`0.71x–0.81x`) | ความแม่นยำเท่าเดิม (ต่างกันไม่เกิน 1 ข้อต่อชุด) บน Qwen3.8-Flash-Next (engine ของ Strata, A100) | [tool route](#tool-route-โจทย์เหตุผลยาก-ๆ) |
-| **แก้โจทย์ที่โมเดล 4B ชอบคิดวน** (48 รอบที่โมเดลปกติติด loop) | คำตอบที่ถูกเพิ่มจาก **24 เป็น 37 / 48** | คำตอบที่จบแบบไม่มีคำตอบเลยลดจาก **21 เหลือ 1** ด้วยการใส่ค่าและตัวปิด A, B, V7 [^th-r7] | [best config](#best-config-1) · [ผลการทดสอบ](#ผลการทดสอบ) |
-| **หยุดการคิดที่วนไม่จบ & ลด Token** | คำตอบที่ถูกบน MATH ระดับ 5 **สั้นลง 40%** | มัธยฐาน token ของคำตอบที่ถูกบน MATH L5 ลดจาก `15,260 เหลือ 9,090` · ใน replay `cover-cap` หยุด loop ที่เกิน 150k ได้ 12 จาก 13 ที่ **40k–114k** | [token](#token) · [loop ที่ป้องกันได้](#loop-ที่ป้องกันได้) |
-| **ลด Token ในโจทย์คณิตทั่วไป** (เทียบคำตอบที่ถูกเหมือนกัน 120 ข้อ) | สั้นลงสูงสุด **33%** | แทนค่าในพหุนาม **-33%** (`0.67x`) · จัดรูปราก **-29%** (`0.71x`) · แปลงหน่วยกับลำดับ **-11%** (`0.89x`) | [โจทย์คณิตทั่วไป](#โจทย์คณิตทั่วไป) |
-| **เห็นการคำนวณล่วงหน้า 2 Token** (ก่อนโมเดลเริ่มเขียนสมการ) | แม่นยำ **89%** (4B) / **87%** (35B) ด้วย probe | อ่านจาก MoE router ของ Qwen3.6 ได้ฟรีโดยไม่มีต้นทุน แม่นยำ **83%** (ดูข้อความอย่างเดียวได้ 53%) | [เห็นการคำนวณก่อนที่จะมาถึง](#เห็นการคำนวณก่อนที่จะมาถึง) |
+| **best config เทียบกับโมเดลเปล่า** (ชุดใหม่ 60 ข้อที่ไม่เคยเห็น 2 seed; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer) | ถูก **118 / 120** เทียบ **108** ตามกฎ (**120 เทียบ 109** ตาม API reader) | นำ **+11 / -0** คู่ตาม reader (p = 0.0005), +11 / -1 ตามกฎ และผ่านในทุกครึ่งสุดท้ายที่ใช้ยืนยัน; token x1.03 ของ model ปกติ (95 % 0.87-1.21 เท่ากันในระดับ noise) [^th-fresh] [^th-freshtok] | [best config](#best-config-1) · [ผลการทดสอบ](#ผลการทดสอบ) |
+| **โหมดเลขคณิตก้อนเดียวจบ** (DeepMind 160 ข้อ, ปิด thinking; 4B bf16 GGUF · llama.cpp · 5060 Ti) | ตอบถูก **157 / 160** (จากเดิม 120) | **token ลดลง 95%** (`0.046x`: 261,731 เหลือ 12,062) · **เร็วขึ้น 85%** (`61s -> 8s`) [^th-cap] | [โหมดเลขคณิต](#โหมดเลขคณิต-token-ลดลง-95) |
+| **รันใน Decode Loop ของ Strata** (Flash-Next IQ2_XS · Strata-xeno · this PC) | คูณเลข 5 หลัก **token ลด 72% · เวลาลด 56%** | GSM-Hard **token ลด 22% / เวลาลด 18%** · MATH **token ลด 18%** · โจทย์เลขยาว **ลด 46%** โดยความแม่นยำเท่าเดิม | [บน model เป้าหมาย](#บน-model-เป้าหมาย-qwen38-flash-next-ใน-strata) |
+| **Tool Route บนโจทย์เหตุผลยาก ๆ** (MATH ข้อยาว, GPQA, SuperGPQA; Flash-Next IQ2_XS · Strata-xeno · A100) | **token ลดลง ~30%** (`0.71x–0.81x`) | ความแม่นยำเท่าเดิม (ต่างกันไม่เกิน 1 ข้อต่อชุด) | [tool route](#tool-route-โจทย์เหตุผลยาก-ๆ) |
+| **แก้โจทย์ที่โมเดล 4B ชอบคิดวน** (48 รอบที่โมเดลปกติติด loop; 4B bf16 · vLLM · A100) | คำตอบที่ถูกเพิ่มจาก **24 เป็น 37 / 48** | คำตอบที่จบแบบไม่มีคำตอบเลยลดจาก **21 เหลือ 1** ด้วยการใส่ค่าและตัวปิด A, B, V7 [^th-r7] | [โจทย์ที่วนบน A100](#โจทย์ที่วนบน-a100) |
+| **หยุดการคิดที่วนไม่จบ & ลด Token** (4B bf16 · vLLM · A100) | คำตอบที่ถูกบน MATH ระดับ 5 **สั้นลง 40%** | มัธยฐาน token ของคำตอบที่ถูกบน MATH L5 ลดจาก `15,260 เหลือ 9,090` · ใน replay `cover-cap` หยุด loop ที่เกิน 150k ได้ 12 จาก 13 ที่ **40k–114k** | [token](#token) · [loop ที่ป้องกันได้](#loop-ที่ป้องกันได้) |
+| **ลด Token ในโจทย์คณิตทั่วไป** (เทียบคำตอบที่ถูกเหมือนกัน 120 ข้อ; 4B bf16 · vLLM · A100) | สั้นลงสูงสุด **33%** | แทนค่าในพหุนาม **-33%** (`0.67x`) · จัดรูปราก **-29%** (`0.71x`) · แปลงหน่วยกับลำดับ **-11%** (`0.89x`) | [โจทย์คณิตทั่วไป](#โจทย์คณิตทั่วไป) |
+| **เห็นการคำนวณล่วงหน้า 2 Token** (ก่อนโมเดลเริ่มเขียนสมการ) | แม่นยำ **83%** (3,176 จุด) | อ่านจาก MoE router ของ Qwen3.6 ได้ฟรีโดยไม่มีต้นทุน (ดูข้อความอย่างเดียวได้ 53%) | [เห็นการคำนวณก่อนที่จะมาถึง](#เห็นการคำนวณก่อนที่จะมาถึง) |
 | **คำนวณแบบตรงเป๊ะ** (MathBackend 387 ฟังก์ชันบน CPU) | **ใส่เลขผิด 0 ครั้ง** จาก **41,176** และ **39,046** ครั้งที่ตรวจ | `0.18 ms` ต่อ `=` บน CPU · เทียบ 31,064 กรณีกับไลบรารีอิสระ **ไม่ต่างกันเลย** · ตัวคำนวณ CUDA ใน engine ของ Strata ตรงทุก byte **1,271 + 1,403** กรณี | [จุดที่ตรวจจับ](#จุดที่ตรวจจับ) · [ใส่ค่ายังไง](#ใส่ค่ายังไง) · [MathBackend](#mathbackend-1) |
-| **ไม่กระทบงานอื่น & ไม่ต้อง Fine-tune** | ใน replay แตะคำตอบที่ถูก **0 / 1,078** (`cover-cap`) และ **0 / 915** (`V7`) [^th-lost] | โมเดลสงสัยค่าจากซอฟต์แวร์เพียง **4.1%** (เทียบกับคิดเอง **15.2%**) · อ่าน token ที่ใช้จาก tokenizer โดยตรง | [ไม่กระทบการทำงานอื่น](#ไม่กระทบการทำงานอื่น) · [ไม่ต้อง fine-tune](#ไม่ต้อง-fine-tune) · [ตรวจความแม่นยำ](#ตรวจความแม่นยำ) |
+| **ไม่กระทบงานอื่น & ไม่ต้อง Fine-tune** (trace แช่แข็ง 1,526 ชุด + trace จาก A100) | ใน replay แตะคำตอบที่ถูก **0 / 1,078** (`cover-cap`) และ **0 / 915** (`V7`) [^th-lost] | โมเดลสงสัยค่าจากซอฟต์แวร์เพียง **4.1%** (เทียบกับคิดเอง **15.2%**) · อ่าน token ที่ใช้จาก tokenizer โดยตรง | [ไม่กระทบการทำงานอื่น](#ไม่กระทบการทำงานอื่น) · [ไม่ต้อง fine-tune](#ไม่ต้อง-fine-tune) · [ตรวจความแม่นยำ](#ตรวจความแม่นยำ) |
 
 กลไกอื่นทั้งหมดที่สร้างและวัดแล้ว รวมถึงตัวที่อยู่ฝั่ง engine และไม่ได้อยู่ใน best config: **[แคตตาล็อก](docs/INDEX.md#ภาษาไทย)**
 
 ### MIP คืออะไร และตอนนี้อยู่ตรงไหน
+
+**หลักการ: LLM คิดเหตุผล ซอฟต์แวร์คำนวณและจัดการส่วนที่เหลือ โดยผสานสองฝ่ายให้ลึกที่สุดเท่าที่ทำงานร่วมกันได้** LLM คิดเหตุผลได้
+แต่คิดผิดได้ ส่วนซอฟต์แวร์คิดเองไม่ได้ แต่สิ่งที่คำนวณออกมาแม่นยำและได้ค่าเดิมทุกครั้ง MIP เชื่อมสองส่วนนี้ไว้ในขั้น decoding ให้แต่ละฝ่าย
+ปิดจุดอ่อนของอีกฝ่ายทั้งสองทาง: โมเดลส่งให้ซอฟต์แวร์คือโจทย์ที่เขียนเป็นสัญลักษณ์ การเลือกว่าจะคำนวณอะไร โปรแกรม และคำตอบที่เสนอ
+ซอฟต์แวร์ส่งให้โมเดลคือค่า คำตัดสิน (จริง, เท็จพร้อมเหตุผล หรือไม่รู้) ความจำของสิ่งที่ตรวจแล้วซึ่งไม่เปลี่ยน และจังหวะที่ควรลงมือ
+ซอฟต์แวร์ลงมือในสายโทเค็นระหว่างที่โมเดลกำลังคิด เช่น steer ค่าที่ `=` ถอยกลับจากบรรทัดที่เท็จพร้อมเหตุผล ปิดการคิดเมื่อคำตอบของโมเดล
+ตรวจแล้วว่าถูก ตัดจบ loop หรือเปิด block โค้ดในจังหวะที่คุ้ม สิ่งที่ซอฟต์แวร์ทำได้ทันที ซอฟต์แวร์ทำเลย โจทย์ที่เป็นการคำนวณตายตัวที่อ่าน
+ได้แม่นยำ ซอฟต์แวร์ตอบได้ทันที และค่าที่โมเดลหาได้แล้วซอฟต์แวร์ตรวจแล้วว่าถูกแม่นยำ ซอฟต์แวร์เขียนเป็นคำตอบได้ ซอฟต์แวร์ลงมือเฉพาะ
+เมื่ออ่านหรือตรวจได้แม่นยำเท่านั้น ไม่ลงมือเมื่อผลคือ "ไม่รู้" ผลที่นับคือผลของระบบที่ผสานกันแล้ว (model + MIP) เทียบกับโมเดลเปล่า
+และทุกคำตอบบันทึกไว้ว่าส่วนไหนทำอะไร (ของโมเดลเอง, ซอฟต์แวร์นำ, ซอฟต์แวร์เขียน) เป็นข้อมูลว่าใครทำอะไร
+**การแทรกแซงทุกครั้งอ่านเหมือนโมเดลคิดเอง** (บุรุษที่หนึ่งหรือคณิตศาสตร์ล้วน ในรูปการเขียนของคำตอบนั้น) ไม่ใช่คำแนะนำ คำสั่ง หรือป้าย
+จากภายนอก และ**ไม่มี hint เลย** เพราะวัดแล้วว่าทำให้โมเดลตรวจซ้ำมากขึ้น ไม่มีการปรับให้เข้ากับชุดทดสอบ กลไกสร้างจากโจทย์ทางคณิตศาสตร์
+ของกรณีนั้น แล้ววัดบนข้อที่ไม่ได้ใช้สร้าง **ลึก แต่ยังใช้ได้กับทุกโมเดล:** ทำงานกับโมเดลที่ไม่ต้อง train เพิ่ม อ่านส่วนที่ขึ้นกับโมเดล
+(tokenizer, chat template, เครื่องหมายส่วนคิด) จากข้อมูลของโมเดลเอง และเสียบเข้า engine ผ่าน token channel ช่องเดียว (รับโทเค็นเข้า
+ส่งการบังคับ ห้าม และ bias ออก) ไม่ต้องใช้โมเดลตัวที่สอง
+
+**ทดสอบอย่างไร** สำหรับแต่ละจุดที่ MIP ตั้งใจแก้: รันโมเดลเปล่ารอบแรกเพื่อหาว่าพลาดตรงไหน แบ่งทุกข้อด้วย hash ที่ล็อกไว้ก่อนอ่านผล
+(ครึ่งหนึ่งใช้วัดแต่ละกลไก อีกครึ่งเก็บไว้ยืนยันตอนท้าย) วัดแต่ละกลไกตรงที่ตัวเทียบยังพลาดในจุดนั้น จับคู่บนการ์ด ข้อ และ seed
+เดียวกัน กลไกที่ไม่มีที่ให้วัดจะถูกแยกไปวัดบนชุดที่เลือกมาสำหรับจุดของมันเอง กลไกที่ทำให้คำตอบที่ถูกกลายเป็นผิดถูกหยุด ส่วนกลไก
+ที่นำเกินระดับ noise (sign test ด้านเดียว p < 0.05 ทั้งตามกฎและตาม API reader) ได้ไปต่อ แล้วเลือก best config จากครึ่งที่ใช้วัด
+และยืนยันบนครึ่งที่เก็บไว้กับชุดใหม่ที่ยังไม่มีใครอ่าน
 
 ชื่อนี้ตั้งให้ล้อกับ MCP โดยตั้งใจ ทั้งสองแบบเอาซอฟต์แวร์มาช่วยโมเดลเหมือนกัน แต่เข้ามาจากคนละฝั่ง
 
@@ -340,30 +492,31 @@ python -m unittest discover -s tools -p "test_*.py" -t .     # 930 tests; 79 ski
 |---|---|---|
 | ซอฟต์แวร์อยู่ที่ไหน | นอก engine อยู่หลัง tool server | ใน inference engine อยู่ข้าง decode loop |
 | ใครเริ่ม | โมเดล ด้วยการเขียน tool call | engine ส่งโทเค็นให้ MIP ระหว่างที่โมเดลเขียน โมเดลไม่ต้องเรียกอะไรเลย |
-| ผลเข้ามายังไง | ผลของ tool ถูกเพิ่มเข้า context แล้วโมเดลค่อยเขียนต่อ | ถูกเขียนลงในสายโทเค็นระหว่างที่โมเดลกำลังเขียน เช่น ค่าหลัง `=` หรือการปิด loop |
+| ผลเข้ามายังไง | ผลของ tool ถูกเพิ่มเข้า context แล้วโมเดลค่อยเขียนต่อ | ถูก steer ลงในสายโทเค็นระหว่างที่โมเดลกำลังเขียน เช่น ค่าหลัง `=` หรือการปิด loop |
 
 **โครงสร้าง** MIP อยู่ตรงกลางระหว่าง engine กับซอฟต์แวร์ที่ต่อเข้ามา ส่วนแกนของ MIP รวบรวมข้อมูลทั้งหมดที่ซอฟต์แวร์เหล่านั้นต้องใช้
 เพื่อทำงานได้แม่นยำ ได้แก่ โทเค็นที่โมเดลกำลังเขียน ตัวโจทย์ สถานะของคำตอบ (การคำนวณอยู่ตรงไหน กำลังวนอยู่หรือเปล่า) และถ้าอยู่ใน
-engine ก็รวมถึง hidden state กับ router ของ MoE ด้วย ซอฟต์แวร์ที่ต่อเข้ามาทำงานจากข้อมูลนี้ แล้ว MIP ใส่ผลกลับเข้าไปในสายโทเค็น
+engine ก็รวมถึง router ของ MoE ด้วย ซอฟต์แวร์ที่ต่อเข้ามาทำงานจากข้อมูลนี้ แล้ว MIP ใส่ผลกลับเข้าไปในสายโทเค็น
 engine ที่รับ MIP ไปใช้จึงกลายเป็น adaptive inference engine คือ decoding ปรับตามสิ่งที่โมเดลกำลังเขียน
 
 | ชั้น | ทำอะไร | แคตตาล็อก |
 |---|---|---|
-| รวบรวมข้อมูล (แกนของ MIP) | จุดหยุดที่ `=` กับตัวอ่านนิพจน์ ตัวอ่านโจทย์ ตัวตรวจการวนซ้ำ และ probe กับ router ซึ่งใช้ได้เฉพาะใน engine | [Detection](docs/detect.md) |
-| ตัดสินใจ (แกนของ MIP) | เลือกว่าซอฟต์แวร์ตัวไหนควรทำงานตอนนี้ หรือไม่ทำเลย ตามสถานการณ์ และเงียบไว้เมื่อไม่แน่ใจ **ยังไม่ได้รวมเป็นชั้นเดียว** ตอนนี้แต่ละส่วนมีเงื่อนไขเริ่มทำงานของตัวเอง | ส่วนที่ยังขาด [แผน](docs/plans/2026-11-10-decide-layer-design.md) |
-| ซอฟต์แวร์ที่ต่อเข้ามา | **MIP MathBackend** คำนวณค่าที่แม่นยำ **MIP Sandbox** รัน block ฝั่ง coding **MIP Antiloop** หยุดการวน | [Compute](docs/compute.md) · [Sandbox](docs/sandbox.md) · [Anti-loop](docs/antiloop.md) |
-| ใส่ผลกลับ | ค่าหลัง `=` แบบ General Style ผลที่ block พิมพ์ออกมา การปิด loop | [Inject](docs/inject.md) |
+| รวบรวมข้อมูล (แกนของ MIP) | จุดหยุดที่ `=` กับตัวอ่านนิพจน์ ตัวอ่านโจทย์ ตัวตรวจการวนซ้ำ และ router ซึ่งใช้ได้เฉพาะใน engine | [Detection](docs/detect.md) |
+| ตัดสินใจ (แกนของ MIP) | เลือกว่าซอฟต์แวร์ตัวไหนควรทำงานตอนนี้ หรือไม่ทำเลย ตามสถานการณ์ และเงียบไว้เมื่อไม่แน่ใจ **ที่สร้างแล้วตอนนี้:** arbiter (`tools/igc/stream_detect.py`) เลือกลงมือได้ครั้งเดียวต่อขั้น ตามลำดับที่ตายตัว (เขียนค่าที่ตรวจแล้ว, ถอยกลับจากทางที่พิสูจน์ว่าผิด, steer ค่า, ปิด loop) ส่วนการตัดสินใจตามสถานการณ์ยังเป็นแผน | [แผน](docs/plans/2026-11-10-decide-layer-design.md) |
+| ซอฟต์แวร์ที่ต่อเข้ามา | **MIP MathBackend** คำนวณค่าที่แม่นยำ (CUDAMathBackend เป็นตัวคำนวณหลัก MathBackend ของ Python เป็นตัวอ้างอิง) **MIP Sandbox** รัน block ฝั่ง coding **MIP Antiloop** หยุดการวน | [Compute](docs/compute.md) · [Sandbox](docs/sandbox.md) · [Anti-loop](docs/antiloop.md) |
+| ใส่ผลกลับ | ผ่าน token channel: ค่าหลัง `=` แบบ General Style ที่ steer เป็นโทเค็น ผลที่ block พิมพ์ออกมา การปิด loop | [Inject](docs/inject.md) |
 
-**เป้าหมาย** คือ engine ที่แทรกแซงตามสถานการณ์อย่างชาญฉลาด เลือกส่วนที่ถูกในจังหวะที่ถูก และไม่ทำอะไรเลยเมื่อไม่มีอะไรช่วยได้ วัดทุกครั้งที่แตะด้วยสามคำถาม คือ ค่าที่ใส่ถูกไหม จำเป็นไหม และช่วยไหม ข้อที่พลาดในรอบ 9 ชี้ช่องว่างนี้ เช่น การปิดคำตอบตอนงานยังไม่เสร็จ (`stdmath-fbf10ed4#1`)
+**เป้าหมาย** คือ engine ที่แทรกแซงตามสถานการณ์อย่างชาญฉลาด เลือกส่วนที่ถูกในจังหวะที่ถูก และไม่ทำอะไรเลยเมื่อไม่มีอะไรช่วยได้ วัดทุกครั้งที่แตะด้วยสามคำถาม คือ ค่าที่ใส่ถูกไหม จำเป็นไหม และช่วยไหม
 
 - **เป้าหมายปลายทางคือ module ที่ inference engine ไหนก็เสียบใช้ได้** (llama.cpp, vLLM, Strata-xeno และตัวอื่น) dev ของแต่ละ
   engine เขียนโค้ดเรียกใช้เอง protocol คือข้อตกลงระหว่าง engine กับ module ว่า engine ส่งอะไรให้ MIP ได้บ้าง MIP ตอบอะไรกลับได้
   (ไม่ทำอะไร แทรกข้อความ หรือปิดคำตอบ) ต้องตอบภายในเวลาเท่าไร และเก็บ state แยกต่อ request อย่างไร ขอบเขตเริ่มจากคณิตศาสตร์
   ต่อด้วย coding แล้วขยายไปยังซอฟต์แวร์ประเภทอื่นที่แทรกแซง decoding ได้โดยตรง
-- **ตอนนี้ (2026-11-09) ยังเป็นงานวิจัย** วิธีการยังเปลี่ยนทุกรอบ จึงยังไม่มีสเปก protocol และยังไม่ได้แยกเป็น module ตัวเลขทุกรอบ
-  มาจากตัวต้นแบบ `tools/igc/tir4b.py` ซึ่งทำงาน**นอก** engine โดยคุม llama-server หรือ vLLM ผ่าน API แล้วหยุดและต่อ request
-  ทุกครั้งที่ใส่ค่า ส่วนโค้ดใน engine ของ Strata-xeno (`include/strata/core/igc_*.hpp`) เป็นการทดลองฝังใน engine ครั้งแรก และยัง
-  ผูกกับ engine ตัวนั้นอยู่
+- **ตอนนี้ (2026-12-01) ยังเป็นงานวิจัย** วิธีการยังเปลี่ยนทุกรอบ จึงยังไม่มีสเปก protocol และยังไม่ได้แยกเป็น module ตัวเลขทุกรอบ
+  มาจากตัวต้นแบบ `tools/igc/tir4b.py` ซึ่งเก็บตรรกะของ MIP ไว้**นอก** engine บน PC layer มันคุม llama-server ที่ build พร้อม
+  token channel ของ MIP ([design](docs/plans/2026-11-12-mip-token-channel-design.md)): engine ส่งทุกโทเค็นให้ MIP และ MIP บังคับ ห้าม หรือ
+  bias โทเค็นของค่าที่คำนวณได้ ส่วนบน vLLM (รอบ A100) มันหยุดและต่อ request ทุกครั้งที่ใส่ค่า โค้ดใน engine ของ Strata-xeno
+  (`include/strata/core/igc_*.hpp`) เป็นการทดลองฝังใน engine ครั้งแรก และยังผูกกับ engine ตัวนั้นอยู่
 - **มีสองฝั่ง แต่ใช้หลักเดียวกัน คือโมเดลไม่ต้องเรียก tool** ฝั่งคณิตศาสตร์ MIP อ่าน `=` แล้วใส่ค่าที่แม่นยำ และตัวปิด loop
   ช่วยหยุดการวน ฝั่ง coding คือ [sandbox](docs/sandbox.md) โมเดลเขียนโปรแกรมสั้น ๆ เป็นส่วนหนึ่งของการคิด (หรือ engine เปิด block
   ให้) แล้ว MIP รันโปรแกรมนั้นในกล่องที่แยกไว้ และใส่ผลที่พิมพ์ออกมากลับเข้าไปในส่วนคิด การเขียนโค้ดเป็นการคิดของโมเดล ไม่ใช่การเรียก
@@ -375,11 +528,56 @@ engine ที่รับ MIP ไปใช้จึงกลายเป็น a
   *ที่สร้างแล้วตอนนี้* Adapter ยังเรียก MCP server ได้เฉพาะจาก block ที่โมเดลเขียน (`mcp.<server>.<tool>(...)`
   [sandbox](docs/sandbox.md#mip-adapter-mcp-tools-from-a-block)) โมเดลจึงยังต้อง decode คำสั่งเรียกอยู่ การเรียกโดยไม่ต้อง decode ต้องรอชั้นตัดสินใจที่อยู่ในตารางด้านบน
 
+### best config
+
+**best config คือ `stack`** (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**: Qwen3.5-4B NVFP4 แบบ W4A8 บน llama-server ที่ build พร้อม
+token channel, RTX 5060 Ti และ RTX 4070 SUPER โดยทั้งสองฝั่งของคู่อยู่บนการ์ดเดียวกัน; T 0.6, 2 seed, context 262,144 token)
+เลือกจากครึ่งที่ใช้วัดของทุกชุดเท่านั้น: เทียบกับ control มันชนะ (+21 / -0 บน MATH-500 ระดับ 3-4 50 ข้อ, +9 / -0 บน DeepMind 46 ข้อ
+ทั้งตามกฎและ reader) และไม่มีตัวเลือกที่เพิ่มบนมันตัวไหนชนะมัน จึงไม่เพิ่มอะไร จากนั้นยืนยันในทุกครึ่งสุดท้ายและบนชุดใหม่
+([ผลการทดสอบ](#ผลการทดสอบ))
+
+| ส่วนประกอบ | Flags | หน้าที่ในส่วนคิด |
+|---|---|---|
+| **ค่าที่แม่นยำ (General Style)** | `--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --think-only` | ค่าที่ตรงเป๊ะหลัง `=` เฉพาะในส่วนคิด ตัวเลขถัดไปของโมเดลไหลมาติดไม่ได้ และปล่อยให้การไล่หารด้วยจำนวนเฉพาะทีละตัวทำงานต่อ |
+| **การคำนวณของตัวโจทย์เอง** | `--question-line --question-quote --letter-count` | โจทย์ที่เป็นการคำนวณเดียวได้ `expr = value` ตอนเริ่มคิด คำในโจทย์กลับมาครั้งหนึ่งเมื่อสิ่งที่โมเดลลอกมาอ่านได้ค่าอื่น และจำนวนตัวอักษรของสตริงเมื่อโจทย์ถามถึงตัวอักษร |
+| **ค่าที่ขั้นหนึ่งถือไว้ทั้งหมดไม่ได้** | `--approx-put --long-value --repetend` | หลัง `\approx` ใส่ค่า 10 หลักนัยสำคัญ ค่าที่ตรงเป๊ะแต่ยาวเกินขั้นหนึ่งถูกตัดและใส่ `...` และทศนิยมซ้ำในรูปเขียนแบบซ้ำ |
+| **ตรวจบรรทัดระหว่างที่เขียน** | `--closed-equation --algorithm-track` | สมการปิดที่เท็จทุกการอ่านถูกถอยกลับไปที่จุดพลาดแล้ว steer เลขที่ถูก steer ข้อเท็จจริงของการไล่หาร (การแยกตัวประกอบ) ครั้งเดียว และ steer เลขถัดไปของขั้น Euclid หรือการหารยาว |
+| **steer เฉพาะที่จำเป็น** | `--steer-needed` | ค่าที่โทเค็นแรกเป็นตัวเลือกอันดับหนึ่งของโมเดลอยู่แล้ว ปล่อยให้โมเดลเขียนเอง |
+| **ตัวปิด loop** | `--loop-close --answer-close --early-cycle --shape-cap 1024 --cover-cap 32768 --answer-rewind 2` | ตัวปิดใน [โจทย์ที่วนบน A100](#โจทย์ที่วนบน-a100) และ loop ในส่วนคำตอบถูกตัดออกแล้วสุ่มใหม่ได้ไม่เกินสองครั้ง |
+| **อยู่ในทุก arm รวม control** | `--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score` | token channel กับตัวอ่าน ทำแค่บันทึกเมื่อไม่มี flag ที่ลงมือ |
+
+flags มาจากแหล่งเดียวคือ `scripts/colab/smoke_l4.py` (`BEST_STACK`, `PILOT_RECORD_ONLY`) และ `scripts/pc/pc_compare.sh` รัน arm กับตัวเทียบ
+บน server เดียวกัน ข้อและ seed เดียวกัน ใน `stack` โมเดลเป็นคนเขียนคำตอบสุดท้ายเองทุกข้อ
+**ยืนยันแล้ว 2026-12-01: best config ยังเป็น `stack`** `stack` + `--closing-line` + `--relation-put` (สองกลไกที่แต่ละตัวนำ `stack` บนครึ่งที่ใช้วัด[^th-w5]) อ่านครั้งเดียวเทียบ `stack` บนโจทย์ `div_big` ใหม่จากครึ่งสุดท้าย 84 ข้อ x 2 seed: กฎ +6 / -6, reader +5 / -5 (ทั้งสองได้ 149 / 168 และ 160 / 168) จึงไม่ผ่าน; token x0.945 (95 % 0.78-1.17 เท่ากันในระดับ noise; `stack` มีคำตอบเกิน 50,000 token 8 คำตอบ ตัวเลือกนี้ 3) บนชุดใหม่ fresh-1201 (50 ข้อที่ไม่เคยเห็น 2 seed) ทั้งสองได้ 100 / 100 ไม่มีคู่ที่ต่างกัน จึงไม่มีคำตอบถูกที่กลายเป็นผิด บันทึก `results/bed4/confirm-1201/confirm-read.json`
+
+### ผลการทดสอบ
+
+**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer** ทุกข้อถูกแบ่งด้วย sha256 ของ id ก่อนอ่านอะไรทั้งนั้น: ครึ่งที่ใช้วัด ซึ่งใช้เลือก best config
+และครึ่งสุดท้ายที่เก็บไว้ยืนยัน หนึ่งคู่คือหนึ่งข้อกับหนึ่ง seed ทั้งสองฝั่งบนการ์ดเดียวกัน ผ่าน: นำอย่างน้อย 2 และ sign test ด้านเดียว
+p < 0.05 ทั้งตามกฎและตาม API reader หยุด: คำตอบที่ถูกกลายเป็นผิดมากกว่าที่แก้ได้ record: [`results/bed4/live/`](results/bed4/live/)
+setup: [benchmarks](docs/benchmarks.md#bed-4-each-mechanism-at-its-point-and-the-best-config-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-112930)
+
+| การยืนยัน `stack` เทียบกับ control | การ์ด | จำนวนข้อ | control ถูก (กฎ / reader) | `stack` ถูก (กฎ / reader) | `stack` ถูกฝ่ายเดียว / control ถูกฝ่ายเดียว (reader) | p (reader) |
+|---|---|---|---|---|---|---|
+| **ชุดใหม่ fresh-1127** (ไม่เคยเห็น: MATH-500 L1-4 20 ข้อ, DeepMind 40 ข้อ) [^th-fresh] | RTX 4070 SUPER | 60 | 108 / 109 จาก 120 | **118 / 120 จาก 120** | **+11 / -0** (กฎ +11 / -1) | **0.0005** |
+| ครึ่งสุดท้าย: MATH-500 L3-4 + DeepMind จัดรูปรากและลำดับ [^th-half] | RTX 4070 SUPER | 60 | 91 / 97 จาก 120 | **111 / 117 จาก 120** | **+20 / -0** | < 0.0001 |
+| ครึ่งสุดท้าย: DeepMind `mul_div_longer` [^th-half] | RTX 4070 SUPER | 23 | 35 / 35 จาก 46 | **44 / 44 จาก 46** | **+10 / -1** | 0.006 |
+| ครึ่งสุดท้าย: DeepMind `gcd_composed` + `div_remainder_composed` [^th-half] | RTX 4070 SUPER | 30 | 54 / 54 จาก 60 | **60 / 60 จาก 60** | **+6 / -0** | 0.016 |
+| ครึ่งสุดท้าย: DeepMind `linear_1d` + `mixed_longer` [^th-half] | RTX 5060 Ti | 54 | 99 / 99 จาก 108 | **107 / 107 จาก 108** | **+9 / -1** | 0.011 |
+
+แยกตามประเภทคำตอบ `stack` บนชุดใหม่: ซอฟต์แวร์นำ 99 จาก 120 คำตอบ (โมเดลเขียนคำตอบเอง ค่าของมันถูก steer ในส่วนคิด) ของโมเดลเอง 21
+ซอฟต์แวร์เขียน 0 และทุกคำตอบจบด้วย stop[^th-tok]
+
+
+| ผลก่อนหน้าบน PC layer | Build | ผล |
+|---|---|---|
+| ชุดแช่แข็ง frozen9 (DeepMind 8 module x 10 + MATH-500 ระดับ 5 x 40, 2 seed = 240 คู่): General Style + ตัวปิด loop เทียบกับ control | 4B NVFP4 W4A8 · llama.cpp · PC layer | **215 ต่อ 161** ตามกฎ (**216 ต่อ 161** ตาม API reader) General ถูกฝ่ายเดียว 59 control ถูกฝ่ายเดียว 5, p = 9e-13; token 3.45 M ต่อ 3.42 M [^th-r9] |
+
 ### โหมดเลขคณิต: token ลดลง 95%
 
-| ตัวชี้วัด (เลขคณิต DeepMind 160 ข้อ, Qwen3.5-4B, ปิด thinking, greedy, RTX 5060 Ti) | โมเดลปกติ | โหมดเลขคณิต (MIP) |
+| ตัวชี้วัด (เลขคณิต DeepMind 160 ข้อ; 4B bf16 GGUF · llama.cpp · 5060 Ti; ปิด thinking, greedy) | โมเดลปกติ | โหมดเลขคณิต (MIP) |
 |---|---|---|
-| ตอบถูก | 118 / 160 | **156 / 160 (+39 ข้อที่เปลี่ยนจากผิดเป็นถูก, -1 ข้อ)** |
+| ตอบถูก | 120 / 160 | **157 / 160 (+38 ข้อที่เปลี่ยนจากผิดเป็นถูก, -1 ข้อ)** |
 | token รวมทุกคำตอบ | 261,731 | **12,062 (0.046 เท่า)** |
 | มัธยฐาน token ต่อคำตอบ | 1,191 | **38** |
 | มัธยฐานวินาทีต่อคำตอบ | 61 | **8 (เร็วขึ้น 85%)** [^th-time-a] |
@@ -400,7 +598,7 @@ engine ที่รับ MIP ไปใช้จึงกลายเป็น a
 
 ### บน model เป้าหมาย: Qwen3.8-Flash-Next ใน Strata
 
-| ชุดทดสอบ (Qwen3.8-Flash-Next, Gyro-M Swift 1.5 IQ2_XS, greedy, เปิด thinking, `--igc-result-bridge --igc-inline-exec`) | ตอบถูก เปิด / ปิด MIP | token ต่อคำตอบ เปิด / ปิด | เวลาต่อคำตอบ เปิด / ปิด |
+| ชุดทดสอบ (Flash-Next IQ2_XS · Strata-xeno · this PC: Qwen3.8-Flash-Next, Gyro-M Swift 1.5 IQ2_XS, greedy, เปิด thinking, `--igc-result-bridge --igc-inline-exec`) | ตอบถูก เปิด / ปิด MIP | token ต่อคำตอบ เปิด / ปิด | เวลาต่อคำตอบ เปิด / ปิด |
 |---|---|---|---|
 | **คูณเลข 5 หลัก** (40 ข้อ อย่างละ 2 รอบ ABBA) | 39, 39 / 40, 39 | **137, 142 / 491, 522 (ลด 72%)** | **2.80, 2.82 / 6.25, 6.61 วินาที (ลด 56%)** |
 | **โจทย์ประยุกต์ที่มีตัวเลขยาว** (48 ข้อ) | 48 / 48 | **249 / 457 (ลด 46%)** | **4.21 / 6.58 วินาที (ลด 36%)** |
@@ -414,7 +612,7 @@ engine ที่รับ MIP ไปใช้จึงกลายเป็น a
 
 ### tool route: โจทย์เหตุผลยาก ๆ
 
-| ชุดทดสอบ (Qwen3.8-Flash-Next, Gyro-M, engine ของ Strata บน A100, สุ่มที่ T 0.6, ตรวจด้วยกฎคู่กับ API reader) | ตอบถูก ไม่เปิด / เปิด | token เปิด / ไม่เปิด |
+| ชุดทดสอบ (Flash-Next IQ2_XS · Strata-xeno · A100; สุ่มที่ T 0.6, ตรวจด้วยกฎคู่กับ API reader) | ตอบถูก ไม่เปิด / เปิด | token เปิด / ไม่เปิด |
 |---|---|---|
 | **SuperGPQA ข้อคำนวณ** (29 ข้อ) | 11 / 10 | **0.71 (ลด 29%)** |
 | **GPQA** (13 ข้อ) | 12 / 11 | **0.73 (ลด 27%)** |
@@ -422,9 +620,12 @@ engine ที่รับ MIP ไปใช้จึงกลายเป็น a
 
 tool route (ให้โมเดลเรียก `run_python` ได้ พร้อมบรรทัด prompt) ช่วยลด token ลงประมาณ **30%** โดยตอบถูกเท่าเดิม (ต่างกันไม่เกิน 1 คำตอบต่อชุด) [^th-tool]
 
-### best config
+### โจทย์ที่วนบน A100
 
-| ส่วนประกอบ (Qwen3.5-4B, bf16, vLLM 0.33, Colab A100 80 GB, T 0.6, top-p 0.95, top-k 20, context 262,144 token) | Flags (ดูคำสั่งรันในหัวข้อ [Best config](#best-config)) | หน้าที่ในงานคิดเหตุผลยาว ๆ (เปิด `thinking`) |
+ตัวปิด loop วัดบน A100 (**4B bf16 · vLLM · A100**) กับ 24 ข้อที่ arm ใดก็ตามในรอบนั้นจบแบบ `stuck` ตัวปิดเหล่านี้เป็นส่วนหนึ่งของ `stack`
+([best config](#best-config-1))
+
+| ส่วนประกอบ (Qwen3.5-4B, bf16, vLLM 0.33, Colab A100 80 GB, T 0.6, top-p 0.95, top-k 20, context 262,144 token) | Flags (ดูคำสั่งรันในหัวข้อ [Loop rows on the A100](#loop-rows-on-the-a100)) | หน้าที่ในงานคิดเหตุผลยาว ๆ (เปิด `thinking`) |
 |---|---|---|
 | **ตัวเขียนค่า (General Style)** | `--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress` | เติมค่าที่คำนวณตรงเป๊ะหลัง `=` ป้องกันตัวเลขไหลติดกัน และเปิดทางให้การไล่หารด้วยจำนวนเฉพาะทำงานต่อได้ |
 | **A: loop close** | `--loop-close` | ใส่ `</think>` เมื่อคิดวน เพื่อให้โมเดลสรุปคำตอบจากสิ่งที่คิดมาแล้ว |
@@ -433,18 +634,16 @@ tool route (ให้โมเดลเรียก `run_python` ได้ พ�
 | **shape-cap** | `--shape-cap 1024` | มองตัวเลขติดกันทั้งก้อนเป็น token เดียว แล้วปิดเมื่อวนซ้ำครบ 1,024 รอบ |
 | **cover-cap** | `--cover-cap 32768` [^th-cover] | ปิดเมื่อ 97% ของ 32,768 token ล่าสุดซ้ำท่อน 12 token ที่เคยเห็นใน 2,048 token ก่อนหน้า |
 
-### ผลการทดสอบ
-
 | รูปแบบการทดสอบ (โจทย์ที่โมเดลปกติวนติด 24 ข้อ × 2 คำตอบ = 48 รอบ; กฎ + API reader + คนอ่านเช็กข้อที่ไม่ตรง) | เลขคณิต DeepMind (17 ข้อ / 34 รอบ) | MATH L5 (7 ข้อ / 14 รอบ) | รวมทั้งหมด (48 รอบ) | ไม่มีคำตอบ |
 |---|---|---|---|---|
 | โมเดลปกติ | 17 / 34 | 7 / 14 | 24 / 48 | 21 |
 | ใส่ค่าอย่างเดียว | 17 / 34 | 8 / 14 | 25 / 48 | 23 |
-| **best config** [^th-r7] | **27 / 34** | **10 / 14** | **37 / 48 (+13)** | **1 (-20)** |
+| **ใส่ค่า + ตัวปิด A, B, V7** [^th-r7] | **27 / 34** | **10 / 14** | **37 / 48 (+13)** | **1 (-20)** |
 | **3 ข้อที่ยากที่สุดเมื่อเพิ่ม `shape-cap`** | — | — | **8 / 12** | **1** รอบวิ่งจนเต็ม context [^th-shape8] [^th-pairing] |
 
 ### token
 
-| ตัวชี้วัด | โมเดลปกติ / ไม่เปิดใช้ตัวปิด loop | เมื่อใช้ best config | ผลลัพธ์ที่ได้ |
+| ตัวชี้วัด (4B bf16 · vLLM · A100 ชุดโจทย์ที่วนด้านบน) | โมเดลปกติ / ไม่เปิดใช้ตัวปิด loop | เมื่อใช้ตัวปิด loop | ผลลัพธ์ที่ได้ |
 |---|---|---|---|
 | **มัธยฐาน token ของคำตอบที่ถูกบน MATH ระดับ 5** | 15,260 | **9,090** | คำตอบที่ถูก **สั้นลง 40%** |
 | **การตั้งหารยาวที่วนไม่จบ** (`shape-cap`) | เกิน 200,000 (วิ่งจนเต็ม context) | **55,000** | ปิดการหารยาวที่วนซ้ำได้ตั้งแต่เนิ่น ๆ |
@@ -453,7 +652,7 @@ tool route (ให้โมเดลเรียก `run_python` ได้ พ�
 
 ### โจทย์คณิตทั่วไป
 
-| ประเภทโจทย์ (โจทย์คณิตทั่วไป 120 ข้อ × 2 คำตอบ, นับเฉพาะคู่ที่ถูกทั้งสองฝั่งด้วย seed เดียวกัน) | จำนวนคู่ | token มี MIP / ไม่มี | ส่วนที่สั้นลง |
+| ประเภทโจทย์ (4B bf16 · vLLM · A100; โจทย์คณิตทั่วไป 120 ข้อ × 2 คำตอบ, นับเฉพาะคู่ที่ถูกทั้งสองฝั่งด้วย seed เดียวกัน) | จำนวนคู่ | token มี MIP / ไม่มี | ส่วนที่สั้นลง |
 |---|---|---|---|
 | **แทนค่าในพหุนาม** | 17 | **0.67** | **-33%** |
 | **จัดรูปราก** | 3 | **0.71** | **-29%** |
@@ -466,14 +665,12 @@ tool route (ให้โมเดลเรียก `run_python` ได้ พ�
 
 ### เห็นการคำนวณก่อนที่จะมาถึง
 
-| สัญญาณ (จาก trace 46 ชุด, 1.16 ล้าน token, แบ่ง 3 fold ตาม trace, ตั้งเตือนที่ 1% ของตำแหน่ง) | เห็นจุดเริ่มคำนวณ **ล่วงหน้า 2 token** (3,176 จุด) | เห็นจุดเริ่มตรวจซ้ำล่วงหน้า (4,419 จุด ด้วย next-token mass) |
+| สัญญาณ (trace 46 ชุดของ 4B bf16 · vLLM · A100, 1.16 ล้าน token อ่านด้วย 4B bf16 · HF transformers และ Qwen3.6-35B-A3B; แบ่ง 3 fold ตาม trace, ตั้งเตือนที่ 1% ของตำแหน่ง) | เห็นจุดเริ่มคำนวณ **ล่วงหน้า 2 token** (3,176 จุด) | เห็นจุดเริ่มตรวจซ้ำล่วงหน้า (4,419 จุด ด้วย next-token mass) |
 |---|---|---|
-| **probe ที่อ่าน residual stream ของ Qwen3.5-4B** | **89%** (2,813) | **78%** |
-| **probe ที่อ่าน residual stream ของ Qwen3.6-35B-A3B** | **87%** (2,769) | **70%** |
 | **router ของ MoE ใน Qwen3.6** *(ได้มาฟรีไม่มีต้นทุน)* | **83%** (2,639) | — |
 | **ข้อความอย่างเดียว** | 53% (1,690) | — |
 
-สัญญาณจาก hidden state ทำให้ MIP เตรียมค่าไว้ก่อนถึง `=` ได้โดยไม่ต้องรอหลัง `=` [^th-detect]
+router ทำให้ MIP เห็นการคำนวณมาก่อนถึง `=` [^th-detect]
 
 ### จุดที่ตรวจจับ
 
@@ -483,7 +680,7 @@ Qwen3.6-35B-A3B ([detection](docs/detect.md))
 
 | # | จุดที่ MIP อ่านข้อความของโมเดล | จังหวะเวลา | สิ่งที่ MIP ทำ (โดยไม่แตะ prompt, ค่าการสุ่ม หรือน้ำหนักโมเดล) |
 |---|---|---|---|
-| **1** | **token `=`** | ทุก request หยุดที่ `=` ทั้งตอนคิดและตอนตอบ ก่อนโมเดลเขียน token ถัดไป | ใส่ค่าที่คำนวณได้ตรงเป๊ะ |
+| **1** | **token `=`** | ทุก `=` ก่อนโมเดลเขียน token ถัดไป (ผ่าน token channel; บน vLLM request จะหยุดตรงนั้น) | ใส่หรือ steer ค่าที่คำนวณได้ตรงเป๊ะ (ใน `stack` เฉพาะในส่วนคิด ไม่มีอะไรหลัง `</think>`) |
 | **2** | **token ถัดจากค่าที่ใส่ ถ้าลงท้ายด้วยตัวเลข** (รวม `.` ที่ตามมาทันที) | 1 token | กดตัวเลขไว้ 1 จังหวะ (`--no-digit-join`) ไม่ให้ตัวเลขที่โมเดลเขียนต่อไหลไปติดกับค่าที่ใส่ |
 | **3** | **ทุกครั้งที่จบบรรทัดตอนคิด** | ทันทีที่ token มาถึง | **V7:** ปิดการคิดเมื่อเจอ cycle สั้นที่ซ้ำตรงตัว |
 | **4** | **การคิดตั้งแต่ครั้งล่าสุดที่ปิด หรือส่วนคำตอบทั้งหมด** | ทุก 1,024 token และทุกครั้งที่จบ request | ตัวตรวจการวน, `shape-cap` และ `cover-cap`: ปิดการคิด (**A**) หรือปิดคำตอบ (**B**) |
@@ -496,7 +693,7 @@ Qwen3.6-35B-A3B ([detection](docs/detect.md))
 | **1. ตัดนิพจน์** | ตัดข้อความก่อน `=` ให้เหลือนิพจน์เลขที่ยาวที่สุดที่จบตรงนั้น | อ่านได้ทุกรูปแบบที่โมเดลเขียน (`mathexpr.py`: ASCII, LaTeX ซ้อนกี่ชั้นก็ได้, Unicode และ `unified_detect`: `\gcd(12, 18)`, `\binom{7}{3}`) |
 | **2. คำนวณ** | `MathBackend` คำนวณให้ตรงเป๊ะ | ถ้าขั้นไหนไม่เข้าเกณฑ์ก็จะไม่ใส่อะไรเลย แล้วปล่อยให้โมเดลเขียนค่าเอง |
 | **3. จัดรูปแบบ** | เขียนค่าในรูปแบบ **General Style** แล้วเช็กกับเงื่อนไขที่ไม่ให้ใส่ | ดูเงื่อนไขทั้งหมดในหัวข้อ [ไม่กระทบการทำงานอื่น](#ไม่กระทบการทำงานอื่น) |
-| **4. ต่อข้อความ** | ต่อ ` value` ท้ายข้อความของโมเดลเป็นข้อความธรรมดา | request ถัดไปเดินต่อจากตรงนั้นทันที สำหรับโมเดลแล้วค่าที่ใส่ก็คือคำถัดไปบนหน้ากระดาษ |
+| **4. ใส่ค่า** | ผ่าน token channel โทเค็นของค่าถูก steer ตรงจุดนั้น (เฉพาะเมื่อโทเค็นอันดับหนึ่งของโมเดลยังไม่ใช่ค่านั้น, `--steer-needed`) ส่วนบน vLLM ต่อ ` value` ท้ายข้อความเป็นข้อความธรรมดา | ถ้าขั้นไหนไม่เข้าเกณฑ์ก็ไม่ใส่อะไร สำหรับโมเดลแล้วค่าที่ใส่ก็คือคำถัดไปบนหน้ากระดาษ |
 
 | สิ่งที่โมเดลเขียน | ค่าที่ใส่ (General Style) | เหตุผลที่ใช้รูปแบบนี้ (ถูกต้องเสมอไม่ว่าจะอ่าน `=` แบบไหน) |
 |---|---|---|
@@ -540,70 +737,80 @@ Qwen3.6-35B-A3B ([detection](docs/detect.md))
 
 | หลักการป้องกัน | เงื่อนไข / เกณฑ์ที่ใช้ | ผลวัดจากการใช้งานจริง |
 |---|---|---|
-| **ใส่ค่าเฉพาะจุดที่ชัดเจน** | เฉพาะหลัง `=` ที่โมเดลเขียนเอง และเฉพาะเลขคณิตที่คำนวณได้ตรงเป๊ะ (ถ้ามีตัวแปร คำพูด จำนวนคละ `2\frac{1}{3}` รากที่ไม่ลงตัว หรือเลขใหญ่เกินขั้นหนึ่ง จะไม่ใส่) | ใน 120 ข้อ ใส่ค่าไป **19,546 จาก 19,636** จุด `=` ที่อ่านได้ โดยไม่แตะข้อความส่วนอื่นเลย |
+| **ใส่ค่าเฉพาะจุดที่ชัดเจน** | เฉพาะหลัง `=` ที่โมเดลเขียนเอง และเฉพาะเลขคณิตที่คำนวณได้ตรงเป๊ะ (ถ้ามีตัวแปร คำพูด จำนวนคละ `2\frac{1}{3}` รากที่ไม่ลงตัว หรือเลขใหญ่เกินขั้นหนึ่ง จะไม่ใส่) | ใน 120 ข้อ (4B bf16 · vLLM · A100) ใส่ค่าไป **19,546 จาก 19,636** จุด `=` ที่อ่านได้ โดยไม่แตะข้อความส่วนอื่นเลย |
 | **ไม่ใส่ถ้าไม่ใช่สิ่งที่โมเดลหมายถึง** | ไม่ใส่เมื่อเป็น: ตัวเลขเดี่ยว ๆ (`m=4,512=8*64`), ค่าซ้ำนิพจน์เดิมไม่มีอะไรใหม่, ตัวเลขที่เป็นส่วนหนึ่งของนิพจน์ที่ยังเขียนไม่จบ, หลักที่ต้องยืมในการลบแบบตั้งหลัก (`0-9 = 1`), การนับเหรียญ, operator ที่โจทย์นิยามเป็นอย่างอื่น (`a * b = a - b`), congruence ที่ไม่บอก modulus, หรือการใส่ค่าครั้งที่ 3 ติดกันของนิพจน์เดียวกัน | ป้องกันการตีความสมการผิดบริบท |
 | **เกณฑ์ตัวปิด loop สูงกว่าคำตอบที่ถูกทุกตัว** | `shape-cap`: คำตอบที่ถูกได้สูงสุด **805 รอบ** (เกณฑ์อยู่ที่ **1,024**) · `cover-cap`: คำตอบที่ถูกได้สูงสุด **0.92** (เกณฑ์อยู่ที่ **0.97**) | ทุกตัวผ่าน replay ของ trace จาก A100 ก่อนรันจริง: ไม่แตะคำตอบที่ถูก หรือถ้าแตะก็อ่านแล้วเข้าใจทุกครั้ง และไม่มี request ที่ vLLM ปฏิเสธ [^th-lost] |
-| **โมเดลเป็นคนตัดสินใจ** | ค่าที่ใส่เป็นแค่ตัวเลขบนหน้ากระดาษ ไม่ใช่คำสั่ง ส่วนการปิด loop แค่ยื่น `</think>` หรือประโยคบังคับตอบให้ | โมเดลเป็นคนเขียนคำตอบสุดท้ายเองเสมอ |
+| **ด้วยน้ำเสียงของโมเดลเอง ไม่มี hint** | ค่าที่ใส่เป็นคณิตศาสตร์ล้วนบนหน้ากระดาษ ไม่ใช่คำสั่ง คำแนะนำ หรือป้าย การปิด loop แค่ยื่น `</think>` หรือประโยคบังคับตอบให้ ซอฟต์แวร์เขียนคำตอบสุดท้ายได้เฉพาะเมื่ออ่านหรือตรวจได้แม่นยำ และทุกคำตอบบันทึกประเภทของมัน | ใน `stack` โมเดลเขียนคำตอบสุดท้ายเองทุกข้อ: บนชุดใหม่ ซอฟต์แวร์นำ 99 จาก 120 คำตอบ ของโมเดลเอง 21 ซอฟต์แวร์เขียน 0 |
 
 ### ไม่ต้อง fine-tune
 
 | ด้าน | การทำงาน |
 |---|---|
-| **ไม่แก้น้ำหนักโมเดล** | ทำงานกับข้อความตอน inference โดยอ่านสิ่งที่โมเดลเขียนแล้วต่อ token ลงไป ใช้ checkpoint ปกติและค่าการสุ่มตาม model card |
-| **ใช้กับ tokenizer อื่นได้** | ดึงชุดตัวเลข token `=` และ token จบบรรทัดมาจาก tokenizer โดยตรง กลไกเดียวกันจึงรันกับ tokenizer ของโมเดลอื่นได้ ส่วนเกณฑ์ของตัวปิด loop ตั้งจาก trace ของ Qwen3.5-4B และต้องตรวจใหม่กับทุกโมเดล |
+| **ไม่แก้น้ำหนักโมเดล** | อ่านสายโทเค็นแล้ว steer โทเค็นผ่าน channel (บังคับ ห้าม bias) ใช้ checkpoint ปกติและค่าการสุ่มตาม model card ส่วน LoRA ถ้ามีจะเป็นตัวเลือกของ profile และรายงานแยก |
+| **ใช้กับ tokenizer อื่นได้** | ดึงชุดตัวเลข token `=` token จบบรรทัด และเครื่องหมายส่วนคิดมาจาก tokenizer และ chat template ของโมเดลเอง ไม่ใช่ตามชื่อโมเดล กลไกเดียวกันจึงรันกับ tokenizer ของโมเดลอื่นได้ ส่วนเกณฑ์ของตัวปิด loop ตั้งจาก trace ของ Qwen3.5-4B และต้องตรวจใหม่กับทุกโมเดล |
 
 ### ตรวจความแม่นยำ
 
 | ตรวจอะไร (`scripts/fail_audit.py`, `scripts/put_reject.py`) | ผล | นับยังไง |
 |---|---|---|
 | **ใส่ค่าผิด (ชุดทดสอบที่แช่แข็งไว้)** | **0 จาก 41,176** ครั้ง | วัดจาก trace 1,526 ชุดที่กันไว้ก่อนเขียน General Style ใส่ค่าได้ **94.4%** ของ `=` ที่อ่านได้ (30,194 / 31,996) และค่าที่โมเดลเขียนต่อตรงกับค่าที่ใส่ **31,621 จาก 32,812** ครั้ง |
-| **ตัวเลขไปติดกับค่าที่ใส่** | **0** *(ก่อนมี `--no-digit-join` มี 92)* | ตรวจว่า token ถัดไปของโมเดลกลายเป็นตัวเลขต่อกันหรือไม่ นับจาก 17,485 ครั้งที่ใส่ |
-| **ใส่ค่าผิด (บน A100 ของ best config)** | **0 จาก 39,046** ครั้ง | คำนวณซ้ำทุกค่าด้วย `Fraction` ของ Python โดยไม่ได้ใช้ตัวอ่านของ MIP เอง [^th-recheck] |
+| **ตัวเลขไปติดกับค่าที่ใส่** | **0** *(ก่อนมี `--no-digit-join` มี 92)* | ตรวจว่า token ถัดไปของโมเดลกลายเป็นตัวเลขต่อกันหรือไม่ นับจาก 17,485 ครั้งที่ใส่ (4B bf16 · vLLM · A100) |
+| **ใส่ค่าผิด (รันจริงบน A100)** | **0 จาก 39,046** ครั้ง | คำนวณซ้ำทุกค่าด้วย `Fraction` ของ Python โดยไม่ได้ใช้ตัวอ่านของ MIP เอง (4B bf16 · vLLM · A100) [^th-recheck] |
+| **steer ค่าผิด (รันจริงบน PC layer, bed 4)** | **0**: gate 3 ผ่านในทุก arm ของทุกรอบ | ค่าที่ steer ทุกค่าที่ตรวจถูกต้อง (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer) |
 | **โมเดลสงสัยค่าที่ได้** | ค่าจากซอฟต์แวร์ **4.1%** vs. คิดเอง **15.2%** | นับคำอย่าง `wait`, `no,`, `wrong`, `actually`, `let me recheck` ใน 40 token ถัดไป (กรณีที่อ่านดูเป็นการสงสัยค่าที่ถูกอยู่แล้ว) |
-| **loop close: token ต่อคำตอบที่ถูก** | **ลด 35%** (30,180 เหลือ 19,570) | ชุดข้อที่วนในรอบเดียวกัน เทียบระหว่างมีและไม่มีตัวตัดจบ A |
-| **V7 แตะคำตอบที่ถูก** | **0 จาก 915** | วัดด้วย replay; จับ loop ได้เร็วขึ้น **212 จาก 243** เร็วกว่าเดิมรวม **624k token** |
-| **cover-cap แตะคำตอบที่ถูก** | **0 จาก 1,078** | replay trace จาก A100 ทั้งหมด; หยุด loop ที่เกิน 150k ได้ **12 จาก 13** (ส่วนตัวที่ 13 จับได้ที่ 58k เมื่อป้อนเข้าตัวจับตรง ๆ) |
-| **คำตอบที่เปลี่ยนเป็นถูก** | **14** | เทียบทีละคำตอบกับฝั่งใส่ค่าอย่างเดียวในรอบเดียวกัน [^th-lost] |
+| **loop close: token ต่อคำตอบที่ถูก** | **ลด 35%** (30,180 เหลือ 19,570) | ชุดข้อที่วนในรอบเดียวกัน เทียบระหว่างมีและไม่มีตัวตัดจบ A (4B bf16 · vLLM · A100) |
+| **V7 แตะคำตอบที่ถูก (replay)** | **0 จาก 915** | วัดด้วย replay ของ trace 4B bf16 · vLLM · A100; จับ loop ได้เร็วขึ้น **212 จาก 243** เร็วกว่าเดิมรวม **624k token** |
+| **cover-cap แตะคำตอบที่ถูก (replay)** | **0 จาก 1,078** | replay trace จาก A100 ทั้งหมด; หยุด loop ที่เกิน 150k ได้ **12 จาก 13** (ส่วนตัวที่ 13 จับได้ที่ 58k เมื่อป้อนเข้าตัวจับตรง ๆ) [^th-cover] |
+| **คำตอบที่เปลี่ยนเป็นถูก** | **14** | เทียบทีละคำตอบกับฝั่งใส่ค่าอย่างเดียวในรอบเดียวกัน (4B bf16 · vLLM · A100) [^th-lost] |
 
 ### ขั้นต่อไป
 
 | แผนงาน | รายละเอียด |
 |---|---|
-| **รอบ 9 บนชั้น PC (#19)** | General Style เทียบกับโมเดลปกติบน **4B NVFP4 W4A8 · llama.cpp · PC layer** ทั้งสองฝั่งในรอบเดียวกัน ได้ **218 ต่อ 161** ตามกฎตรวจ (**216 ต่อ 161** ตามตัวอ่านคำตอบ API) ครบ 240 คู่ General ถูกฝ่ายเดียว 62 ข้อ control ถูกฝ่ายเดียว 5 ข้อ (p = 1e-13) ในจำนวนนี้ 3 ข้อของ General เป็นทศนิยมที่ถูกของเฉลยที่เขียนเป็นทศนิยมจบไม่ได้ นับถูกพร้อมหมายเหตุว่ารูปไม่ตรง ขั้นต่อไปคือรอบ 10 บนข้อพัฒนา (การแก้ของรอบ 9 ที่ให้โมเดลตัดสินคำตอบเอง และ Sandbox) แล้วจึง frozen10 ([benchmarks](docs/benchmarks.md#4b-nvfp4-w4a8--llamacpp--pc-layer-rtx-5060-ti--rtx-4070-super)) |
-| **ประโยคปิดคำตอบ** | รันจริงแบบจับคู่เพื่อยืนยันประโยคปิดแบบใหม่ ที่จบก่อน `{` เพื่อให้ค่าติดลบไม่เสียเครื่องหมายลบ |
-| **ตั้งเกณฑ์บนโมเดลเป้าหมาย & ผสานเข้า Decode Loop** | หลังจาก 4B นิ่งแล้ว (AGENTS.md ลำดับของโมเดล) ตั้งเกณฑ์บน **Qwen3.8-Flash-Next** และ **Qwen3.6-35B-A3B-NVFP4** พร้อมย้ายการใส่ค่าเข้าไปใน decode loop ของ Strata [^th-next] |
-| **module ที่เสียบเข้า engine** | เป้าหมายปลายทาง ([MIP คืออะไร](#mip-คืออะไร-และตอนนี้อยู่ตรงไหน)) จะเขียนสเปก protocol เมื่อวิธีการนิ่งแล้ว |
+| **ยืนยัน `stack` + `--closing-line` + `--relation-put`** | เสร็จ 2026-12-01: ไม่ผ่านบนครึ่งสุดท้ายของ `div_big` (reader +5 / -5) ไม่ถูกหยุดบน fresh-1201 (100 / 100 ทั้งคู่) best config ยังเป็น `stack` |
+| **เทียบตัวต่อตัวกับวิธีจากงานอื่น** | วิธีที่ไม่ต้อง train ซึ่งตีพิมพ์แล้ว รันเป็น arm เทียบที่ติดป้ายไว้ข้าง `stack` กับ control บนข้อ seed และการ์ดเดียวกัน: การหยุดคิดก่อนตามความมั่นใจของโมเดลเอง การกดคำที่ชวนตรวจซ้ำ (เป็นแค่ arm เทียบ) และ loop แบบ Python ที่โมเดลเรียก tool โดยเขียนกฎของแต่ละวิธีจาก paper ก่อน |
+| **จังหวะที่โมเดลลังเลหรือเดา** | วัดว่า MIP ตรวจจับจังหวะที่โมเดลกำลังจะลังเลหรือเดาเพราะขาดข้อเท็จจริง ได้แม่นแค่ไหนจากสายโทเค็นและความน่าจะเป็นของโทเค็นอย่างเดียว เริ่มจากคณิตศาสตร์ที่การตรวจแบบแม่นยำติดป้ายจังหวะนั้นได้ เกณฑ์ทุกตัวมาจากงานวิจัยนั้นพร้อมที่มา และยังไม่ใส่อะไรในจังหวะนั้นจนกว่าจะวัดการตรวจจับเสร็จ |
+| **โมเดลและ build อื่น** | หลังจาก 4B นิ่งแล้ว (AGENTS.md ลำดับของโมเดล): **Qwen3.6-35B-A3B** (ใช้ router ของ MoE จริง) **Qwen3.8-Flash-Next** โมเดลตระกูลอื่น และ Qwen ที่ใหญ่ขึ้นหรือไม่ quantize ส่วน best config บน bf16 (**4B bf16 · vLLM · A100**) ยังไม่ได้รัน |
+| **นอกเหนือคณิตศาสตร์** | ตามลำดับใน [MIP คืออะไร](#mip-คืออะไร-และตอนนี้อยู่ตรงไหน): coding ผ่าน Sandbox แล้วจึงซอฟต์แวร์อื่นที่แทรกแซง decoding (โค้ดและ argument ของ tool ที่บังคับรูปแบบ การเรียก tool และ MCP ที่เลือกจากสายโทเค็น การค้นข้อมูลระหว่างคิด) ส่วน protocol กับ module ที่เสียบได้ ทำเมื่อวิธีการนิ่งแล้ว |
 
 ### repo
 
 | พาธ | หน้าที่ |
 |---|---|
-| `tools/igc/tir4b.py` | เครื่องมือทดสอบหลัก (harness) เป็นตัวต้นแบบที่อยู่นอก engine: รันโมเดลใน vLLM หรือ `llama-server`, ระบบใส่ค่า, โหมดเลขคณิต และตัวปิด loop ทุกตัว (`--execute/--box` ต้องมี Strata-xeno ใน `PYTHONPATH`) |
+| `tools/igc/tir4b.py` | เครื่องมือทดสอบหลัก (harness) เป็นตัวต้นแบบที่อยู่นอก engine: รันโมเดลใน vLLM หรือ `llama-server` (พร้อม token channel), ระบบใส่ค่า, โหมดเลขคณิต และตัวปิด loop ทุกตัว (`--execute/--box` ต้องมี Strata-xeno ใน `PYTHONPATH`) |
 | `tools/igc/sim_replay.py` | จำลอง replay บน trace ที่เก็บไว้เมื่อเพิ่มกลไกใหม่: ดูจุดที่ทำงาน จำนวนคำตอบที่ตัดจบ การแตะคำตอบที่ถูก และเช็กคำขอที่ vLLM จะปฏิเสธ |
 | `tools/igc/mathbackend/`, `tools/igc/mathexpr.py` | ระบบคำนวณคณิตศาสตร์แบบตรงเป๊ะและตัวอ่านนิพจน์ |
 | `tools/igc/question_read.py` | อ่านการคำนวณที่ตัวโจทย์ระบุไว้ |
 | `tools/igc/answer_check.py` | ตัวตรวจผ่าน API คู่กับกฎตรวจคำตอบ (เก็บ key ไว้บนเครื่องที่รัน) |
 | `tools/qwenputer/` | Native Qwenputer: การคำนวณที่คอมไพล์สำหรับรันใน engine |
-| `scripts/` | สคริปต์ตรวจสอบและ replay gate ที่อยู่เบื้องหลังตัวเลขทั้งหมดในหน้านี้ |
+| `third_party/llama.cpp/mip-channel.patch` | token channel สำหรับ llama.cpp: engine ส่งทุกโทเค็นให้ MIP และ MIP ตอบด้วยการบังคับ ห้าม หรือ bias |
+| `scripts/` | สคริปต์ตรวจสอบและ replay gate ที่อยู่เบื้องหลังตัวเลขทั้งหมดในหน้านี้ ส่วน `scripts/pc/` รันและอ่านผล arm ที่จับคู่บน PC layer |
 | [`docs/`](docs/INDEX.md) | แคตตาล็อกเต็ม: ทุกกลไกที่สร้างหรือวัดแล้ว แยกตามหมวด (detect ใส่ค่า ปิด loop ตัวคำนวณ sandbox learned) รวมตัวที่มีเฉพาะใน engine และ benchmark ทุกชุดพร้อม setup |
 | `results/arithmetic-mode/` | record ที่อยู่เบื้องหลังตัวเลขของโหมดเลขคณิต (base และ pc9) |
+| `results/bed4/` | record ที่อยู่เบื้องหลัง best config และกลไกที่เพิ่มบน stack (bed 4) |
+| [`docs/plans/2026-11-25-math-master-plan.md`](docs/plans/2026-11-25-math-master-plan.md) | รายการเดียวของงานที่ยังเปิดอยู่ฝั่งคณิตศาสตร์ เรียงตามลำดับ |
 | [`docs/ERRATA.md`](docs/ERRATA.md) | ข้ออ้างใน issue ที่ถูกถอน แก้ค่า ยังไม่ยืนยัน หรือถูกแทนที่ พร้อมค่าที่ใช้ได้ตอนนี้ |
 | [`AGENTS.md`](AGENTS.md) | กฎการวิจัย: simulate ก่อนใช้ A100, General Style ที่ไม่จูนตามข้อสอบ, context เต็ม, รันแบบ sampled, ตัวตรวจผ่าน API และวิธีรายงานผล |
 | [`docs/archive/`](docs/archive/README.md) | แผนและรายงาน 130 ฉบับเรื่อง MIP / IGC / Qwenputer / sandbox ที่เขียนไว้ใน Strata-xeno เก็บไว้เป็นบันทึก |
 | [Strata-xeno](https://github.com/xenodeve/Strata-xeno) (`include/strata/core/igc_*.hpp`, `src/kernels/qwenputer.cu`) | การทดลองฝัง MIP ใน engine ครั้งแรก ยังผูกกับ engine ของ Strata ยังไม่ใช่ module ที่เสียบได้ (สคริปต์ test จะเทียบ schema header กับ `STRATA_ROOT` ให้; เลข issue ก่อนแยก repo ดูเทียบได้ที่ #22) |
 
+[^th-freshtok]: หมายเหตุ: token บน fresh-1127 (`scripts/pc/bed4_tokens.py` บันทึก `results/bed4/live/fresh1127-tokens-stack-vs-control.json`): `stack` ใช้ 800,468 เทียบ model ปกติ 774,364 จาก 120 คู่ (x1.034, 95 % 0.87-1.21; ค่ากลาง 4,123 กับ 4,211; มากกว่าใน 65 คู่ น้อยกว่าใน 55 คู่ p 0.41) เพราะ: 11 คำตอบที่ `stack` ถูกฝ่ายเดียวใช้น้อยกว่า 31,180 token (model ปกติคิดยาวก่อนจบผิด) ส่วน 109 คำตอบที่ถูกทั้งคู่ใช้มากกว่า 57,284 token (ค่ากลาง +296 ต่อคู่; `stack` ปิด loop 29 ครั้ง model ปกติไม่มี) คำตอบของ `stack` เกิน 50,000 token หนึ่งคำตอบ ของ model ปกติไม่มี
+[^th-fresh]: หมายเหตุ: fresh-1127 คือโจทย์ 60 ข้อที่สุ่มหลังตัด id ทุกตัวที่เคยเห็นออกแล้ว (MATH-500 ระดับ 1-4 20 ข้อ, DeepMind 40 ข้อ) แบ่งเป็นสองครึ่ง แต่ละคู่เทียบกับ control ใหม่ของครึ่งตัวเองบน RTX 4070 SUPER รอบแรกใช้ไฟล์โจทย์ที่บรรทัด prompt ของ DeepMind มี `\boxed` เสีย (40 จาก 60 ข้อ) จึงเป็นแค่ record ที่เปิดเผยไว้ ไม่ใช่ผล ทั้งสองครึ่งรันใหม่บนไฟล์ที่ซ่อมแล้ว: ครึ่ง b ยังไม่เคยถูกอ่าน (`stack` +4 / -0 ตาม reader; control พลาดแค่ 4 คำตอบ น้อยกว่า 5 ที่การผ่านต้องใช้) ครึ่ง a เคยถูกอ่านครั้งหนึ่งตอนไฟล์เสีย รอบใหม่จึงเป็นการวัดซ้ำสิ่งที่เคยเห็นแล้ว (+7 / -0, p 0.008) วิธีอ่านทั้งชุดล็อกไว้หลังอ่านครึ่ง b และก่อนอ่านรอบใหม่ของครึ่ง a ส่วน -1 ตามกฎคือเศษส่วนที่เขียนสลับลำดับซึ่งกฎอ่านผิด (`stdmath-ea43c5a8`) ตัวเลือกอีกสองตัวก็ผ่านที่นี่ด้วย (`stack` + `--system-route` +10 / -0, `stack` + สามจุด +10 / -1 ตาม reader) แต่ไม่มีตัวไหนชนะ `stack` บนครึ่งที่ใช้วัด
+[^th-half]: หมายเหตุ: ครึ่งสุดท้ายคือทุกข้อของรอบแรกที่ id อยู่ในครึ่งสุดท้าย (เลขฐานสิบหกตัวแรกของ sha256 เป็น 8-f) ทั้งข้อที่ถูกและผิด และไม่ถูกอ่านก่อนขั้นสุดท้าย ในชุด DeepMind ทั้งสามชุด แต่ละคู่เทียบกับคำตอบของ control รอบแรกนั้นเองบนการ์ดเดียวกัน (จำนวนที่ control ถูกในที่นี้นับจากคู่) ส่วนชุด MATH-500 + DeepMind จัดรูปรากและลำดับรันกับ control ใหม่บนการ์ดเดียวกัน (เฉลย MATH สร้างใหม่หลัง ERRATA MR-56: ไม่มีข้อไหนเปลี่ยน) ไม่มีผลของครึ่งสุดท้ายตัวไหนถูกใช้เลือก best config
+[^th-tok]: หมายเหตุ: token ของ `stack` เทียบกับ control บนชุดยืนยันยังไม่ได้นับใน record ของ bed 4 การเทียบ token ที่มีอยู่คือของกลไกที่เพิ่มเทียบกับ `stack` ในตารางถัดไป
+[^th-w5]: หมายเหตุ ไม่ใช่ผลการทดสอบ: บนครึ่งที่ใช้วัดของ bed 4 (W5: `div_big` 168 ข้อที่ไม่เคยเห็น x 2 = 336 คู่; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti) `--closing-line` (บรรทัดการคำนวณของโจทย์เป็นบรรทัดสุดท้ายของส่วนคิดก่อนปิด loop) และ `--relation-put` (ค่าของซอฟต์แวร์ตรงที่โมเดลเขียนตัวเลขหลัง `\equiv` ลูกศร หรือ `is` / `equals` / `gives` ต่อจากนิพจน์ที่ตรงเป๊ะ) แต่ละตัวนำ `stack` ที่จับคู่ไว้: reader +14 / -3 (p 0.006) และ +14 / -5 (p 0.032) ตามกฎ +13 / -2 และ +13 / -5 token x1.05 และ x1.04 (เท่ากันในระดับ noise) `stack` เองถูก 301 / 336 ตามกฎ 314 ตาม reader เมื่อรวมสองตัวเป็นตัวเลือกเดียว อ่านครั้งเดียวบน `div_big` ใหม่จากครึ่งสุดท้าย 84 ข้อ x 2 แล้วไม่ได้รับการยืนยัน (กฎ +6 / -6, reader +5 / -5) และไม่ถูกหยุดบน fresh-1201 (100 / 100 ทั้งคู่) ไม่มี flag ใดในสองตัวนี้อยู่ใน best config ซึ่งยังเป็น `stack` ([best config](#best-config-1)) สี่รอบ (168 ข้อ) แต่ละ arm เทียบกับ `stack` ของรอบตัวเอง วิธีอ่านล็อกไว้ก่อนโทเค็นแรกของ W5c (สองรอบสุดท้าย) และนี่เป็นการดูครั้งที่สามของ arm เหล่านี้ โดยการขยายแต่ละครั้งล็อกไว้ก่อนโทเค็นของมัน reader error 0 และทุกคำตอบจบด้วย stop สาม arm ใช้ `stack` ชุดเดียวกัน: ชนะ 4 และแพ้ 1 ตาม reader เป็นคู่เดียวกันในทั้งสาม ถ้าตัดออก `--closing-line` +10 / -2 และ `--relation-put` +10 / -4 (p 0.09) ตาม reader และผลตามกฎของ `--relation-put` ขึ้นกับคู่เดียว (+12 / -5 คือ p 0.07) seed เดียวกันไม่ได้ทำให้ทางเดินเหมือนกันข้าม arm บน server นี้: คู่แยกทางกันที่มัธยฐานประมาณ 90-106 token และไม่มีคู่ที่ผลต่างกันคู่ไหนที่การลงมือของ arm เกิดก่อนจุดนั้น การนำจึงอ่านเป็นผลของ config โดยรวม ไม่ใช่คำตอบที่การลงมือเปลี่ยน (ERRATA MR-57) วัดไว้ข้างกันแต่ยังไม่เห็นผล: การกดโทเค็นของค่าที่รู้ว่าผิดที่ `=` (`--suppress-wrong`) +12 / -6 ตาม reader (p 0.12) +8 / -6 ตามกฎ ไม่ถูกหยุด และใช้ token มากขึ้น 22% (95% 1.07-1.39) โดย +226 k อยู่ใน 80 คำตอบที่มันลงมือ และ +426 k อยู่ในคำตอบที่มันไม่เคยลงมือ ส่วนที่เพิ่มจึงไม่ได้มาจากการลงมือของมันอย่างเดียว ข้อเท็จจริงเรื่องตัวประกอบตอนไล่หาร (`--factor-fact`) วัดแยกด้วย fork test ที่จุดลงมือ ได้ +3 / -2 ตาม reader (p 0.5) และใช้ token น้อยลง 13% หลังจุดตัด ที่ถูกหยุดด้วยกฎหยุดบนครึ่งที่ใช้วัด: การปิดเมื่อคำตอบที่เสนอตรวจแล้วว่าถูก (+3 / -10 บน `mul_div_longer`) และการเปิดการตรวจบนทางที่พิสูจน์ว่าผิด (+2 / -5)
+[^th-r9]: หมายเหตุ: 3 คำตอบของ General ใส่กล่องเป็นทศนิยมที่ปัดแล้วของเฉลยที่เป็นทศนิยมจบไม่ได้ จึงนับผิดพร้อมหมายเหตุ (`-1.9886`, `-1.9887` สำหรับ `-73388/36903`; `0.00456226` สำหรับ `5647/1237763`; ERRATA MR-51) frozen9 อ่านผลไปแล้ว ตอนนี้จึงเป็นข้อพัฒนา
 [^th-time-a]: หมายเหตุ: วินาทีต่อคำตอบ ตอนที่รันพร้อมกัน 16 คำตอบ ทั้งสองฝั่งรันบนเครื่องเดียวกัน แต่ไม่ได้จับเวลาแบบ ABBA
-[^th-cap]: หมายเหตุ: โมเดลปกติรันโดยมีเพดาน 4,096 token และมี 20 คำตอบที่ชนเพดาน คำตอบที่ถูกตอนไม่มี MIP แต่ผิดตอนมี MIP มี 1 คำตอบ (`add_or_sub_big-5409`) กฎ hand-off ตั้งขึ้นระหว่างอ่าน 160 ข้อชุดเดียวกันนี้ และโมเดลปกติรันซ้ำ 2 รอบบนเครื่องนี้ได้ 114 กับ 118 ผลจึงขยับได้ไม่กี่ข้อระหว่างรอบ โหมดนี้ใช้กับโจทย์คำนวณตอนปิด thinking บน LiveBench ตัวอ่านโจทย์เจอการคำนวณที่โจทย์เขียนไว้ 0 จาก 568 ข้อ จึงใช้ได้เฉพาะเมื่อตัวโจทย์เป็นการคำนวณ
+[^th-cap]: หมายเหตุ: โมเดลปกติรันโดยมีเพดาน 4,096 token และมี 20 คำตอบที่ชนเพดาน ปิด thinking และ greedy คำตอบที่ถูกตอนไม่มี MIP แต่ผิดตอนมี MIP มี 1 คำตอบ (`add_or_sub_big-5409`) กฎ hand-off ตั้งขึ้นระหว่างอ่าน 160 ข้อชุดเดียวกันนี้ และโมเดลปกติรันซ้ำ 2 รอบบนเครื่องนี้ได้ 114 กับ 118 ผลจึงขยับได้ไม่กี่ข้อระหว่างรอบ โหมดนี้ใช้กับโจทย์คำนวณตอนปิด thinking บน LiveBench ตัวอ่านโจทย์เจอการคำนวณที่โจทย์เขียนไว้ 0 จาก 568 ข้อ จึงใช้ได้เฉพาะเมื่อตัวโจทย์เป็นการคำนวณ ขั้นแรกของโหมดนี้ขอให้เขียนการคำนวณทั้งหมดเป็นนิพจน์เดียว (`--whole-hint`) ซึ่งเป็นบรรทัดแบบที่กฎห้าม hint กันไว้นอก General Style โหมดนี้จึงเป็นตัวเลือกที่อยู่นอก `stack` ให้คะแนนใหม่เมื่อ 2026-11-25 ด้วยตัวให้คะแนนแบบแน่นอน (`tools/igc/exact_score.py`): กฎของรอบนั้นนับ 3 คำตอบที่กล่องเป็นค่าเฉลยว่าผิด ตัวเลขจึงเป็น 157 กับ 120 ([ERRATA](docs/ERRATA.md) MR-42)
 [^th-flash]: หมายเหตุ: รันแบบ greedy บนเครื่องนี้ ซึ่งให้ token ซ้ำเดิมทุกตัวไม่ได้ จึงเทียบเป็นยอดรวม ไม่ได้เทียบทีละข้อ รอบนี้ใช้ engine รุ่นก่อนแก้ parser อีก 2 จุด (binding token กับตัวอักษรที่ติดกัน) บน GSM8K token เท่าเดิม แต่เวลาต่อ token สูงขึ้นประมาณ 5% เมื่อเปิด MIP ชุดเหล่านี้ไม่มีความแม่นยำที่เพิ่มขึ้น เพราะโมเดลคิดเลขเองถูกอยู่แล้ว ที่ขยับคือ token กับเวลา
 [^th-tool]: หมายเหตุ: ข้อละ 1 คำตอบแบบสุ่ม ฝั่งไม่เปิดรันบน A100 บัญชีหนึ่ง ฝั่งเปิดรันอีกบัญชีหนึ่ง HLE (10 ข้อ) ได้ 4 / 4 ที่ 1.05 เท่า การเรียก tool เกือบทั้งหมดเกิดหลังการคิดจบแล้ว token ที่ลดได้ส่วนใหญ่จึงมาจากบรรทัด prompt ของ tool route มากกว่าจากการเรียก tool
-[^th-detect]: หมายเหตุ: ตัวตรวจจับเหล่านี้แค่อ่าน ยังไม่ได้ลงมือทำอะไร การใส่ค่ายังรอ `=` และการ parse ที่ตรงเป๊ะ probe ต้องใช้ hidden state ซึ่ง engine มี แต่ `llama-server` กับ vLLM ไม่เปิดให้อ่าน
-[^th-cover]: หมายเหตุ: `cover-cap` วัดจากการ replay trace ที่เก็บจาก A100 ส่วนรอบที่รันบน A100 เองคือรอบถัดไป (#19)
-[^th-r7]: หมายเหตุ: วัดด้วยการใส่ค่ากับตัวปิด A, B และ V7 (รอบเดียว) จากนั้น shape cap รันกับ 3 ข้อที่ยากที่สุด ส่วน cover cap ตอนนี้มีแค่ผล replay รอบที่เปิดครบทุกส่วนคือรอบถัดไป (#19)
+[^th-detect]: หมายเหตุ: ตัวตรวจจับเหล่านี้แค่อ่าน ยังไม่ได้ลงมือทำอะไร การใส่ค่ายังรอ `=` และการ parse ที่ตรงเป๊ะ router ต้องใช้ engine ที่เปิดให้อ่าน ส่วน probe ของ hidden state ยกเลิกแล้วเมื่อ 2026-11-25 (ยุ่งยากและได้ผลไม่พอ)
+[^th-cover]: หมายเหตุ: `cover-cap` บน A100 วัดจากการ replay trace ที่เก็บจาก A100 อย่างเดียว (ERRATA MR-30) ส่วนตอนรันจริง มันทำงานเป็นส่วนหนึ่งของตัวปิด loop ใน frozen9 และใน `stack` บน PC layer
+[^th-r7]: หมายเหตุ: วัดด้วยการใส่ค่ากับตัวปิด A, B และ V7 (รอบเดียว) จากนั้น shape cap รันกับ 3 ข้อที่ยากที่สุด ส่วน cover cap บน A100 มีแค่ผล replay ตัวปิดทุกตัวทำงานพร้อมกันใน `stack` บน PC layer
 [^th-shape8]: หมายเหตุ: ในการหารยาวข้อหนึ่ง ทุกครั้งที่ผลหารได้หลัก 0 รอบนั้นจะสั้นลง cycle แบบตรงตัวจึงไม่เกิด และ shape cap นับไม่ถึงเกณฑ์ cover cap สร้างมาเพื่อเคสนี้และหยุดได้ใน replay
 [^th-cuda]: หมายเหตุ: เวลาวัดจากตัวคำนวณบวก ลบ คูณจำนวนเต็ม (งานละ 4 ครั้ง) อีกสองตัวตรวจแค่ความถูกต้อง ไม่ได้จับเวลา ข้อความของโมเดลเรียกถึงได้ 18 จาก 387 ฟังก์ชันของ MathBackend ที่เหลือเรียกได้จากโค้ด
-[^th-pairing]: หมายเหตุ: best config กับฝั่งใส่ค่าอย่างเดียวรันในรอบเดียวกัน ข้อเดียวกัน seed เดียวกัน ส่วนโมเดลปกติมาจากอีกรอบ เนื่องจาก vLLM ให้คำตอบซ้ำเดิมข้ามรอบไม่ได้ (#21) ต่างกัน 1–2 คำตอบจึงอยู่ในช่วงที่ผลแต่ละรอบแกว่งได้
-[^th-tokens]: หมายเหตุ: token รวมทุกคำตอบ โมเดลปกติ 631k ใส่ค่าอย่างเดียว 754k best config 936k เพราะมีคำตอบที่คิดจนจบมากขึ้น และคำตอบที่วิ่งจนเต็ม context คำตอบเดียวกินไป 210k–262k ส่วนเลขคณิต มัธยฐานของคำตอบที่ถูกอยู่ที่ 8,371 token (best config) เทียบกับ 6,472 token เพราะมีอีก 10 คำตอบที่ตอนนี้คิดจนจบได้ ในเครื่องมือทดสอบ best config ได้ 25.7 token/s ต่อคำตอบ ส่วนโมเดลปกติได้ 37.9 เพราะ `tir4b` ต้องจบ request ทุกครั้งที่เจอ `=` แล้วเริ่ม request ใหม่หลังใส่ค่า ใน engine ของ Strata การใส่ค่าเกิดอยู่ใน decode loop (`include/strata/core/igc_inline.hpp`) และยังไม่ได้จับเวลา
-[^th-ordinary]: หมายเหตุ: ประเภทอื่นในการเทียบชุดเดียวกัน คูณหารต่อกัน 1.01 นิพจน์ผสมยาว 1.13 (โมเดลตรวจค่าที่ได้รับซ้ำ) MATH-500 ระดับ 5 0.98 รวมทั้ง 170 คู่ 0.97 (ใช้ token น้อยลง 93 คู่) คะแนนในรอบนั้น แบบใส่ค่าอย่างเดียวไม่มีตัวปิด loop ได้ 197 จาก 240 ส่วนโมเดลปกติได้ 209 ทุกข้อที่ผิดในทั้งสองฝั่งเกิดจากการวน ซึ่งเป็นสิ่งที่ตัวปิด loop มีไว้แก้ และตอนเปิด thinking ยังไม่มีกลไกไหนที่เพิ่มความแม่นยำบนชุดกว้างได้ด้วยตัวเอง สิ่งที่ขยับคือ token
+[^th-pairing]: หมายเหตุ: ฝั่งตัวปิด loop กับฝั่งใส่ค่าอย่างเดียวรันในรอบเดียวกัน ข้อเดียวกัน seed เดียวกัน ส่วนโมเดลปกติมาจากอีกรอบ เนื่องจาก vLLM ให้คำตอบซ้ำเดิมข้ามรอบไม่ได้ (#21) ต่างกัน 1–2 คำตอบจึงอยู่ในช่วงที่ผลแต่ละรอบแกว่งได้
+[^th-tokens]: หมายเหตุ: token รวมทุกคำตอบ โมเดลปกติ 631k ใส่ค่าอย่างเดียว 754k เมื่อใช้ตัวปิด loop 936k เพราะมีคำตอบที่คิดจนจบมากขึ้น และคำตอบที่วิ่งจนเต็ม context คำตอบเดียวกินไป 210k–262k ส่วนเลขคณิต มัธยฐานของคำตอบที่ถูกอยู่ที่ 8,371 token (เมื่อใช้ตัวปิด loop) เทียบกับ 6,472 token เพราะมีอีก 10 คำตอบที่ตอนนี้คิดจนจบได้ ในเครื่องมือทดสอบ ฝั่งตัวปิด loop ได้ 25.7 token/s ต่อคำตอบ ส่วนโมเดลปกติได้ 37.9 เพราะ `tir4b` ต้องจบ request ทุกครั้งที่เจอ `=` แล้วเริ่ม request ใหม่หลังใส่ค่า ใน engine ของ Strata การใส่ค่าเกิดอยู่ใน decode loop (`include/strata/core/igc_inline.hpp`) และยังไม่ได้จับเวลา
+[^th-ordinary]: หมายเหตุ: ประเภทอื่นในการเทียบชุดเดียวกัน คูณหารต่อกัน 1.01 นิพจน์ผสมยาว 1.13 (โมเดลตรวจค่าที่ได้รับซ้ำ) MATH-500 ระดับ 5 0.98 รวมทั้ง 170 คู่ 0.97 (ใช้ token น้อยลง 93 คู่) คะแนนในรอบนั้น แบบใส่ค่าอย่างเดียวไม่มีตัวปิด loop ได้ 197 จาก 240 ส่วนโมเดลปกติได้ 209 ทุกข้อที่ผิดในทั้งสองฝั่งเกิดจากการวน ซึ่งเป็นสิ่งที่ตัวปิด loop มีไว้แก้
 [^th-recheck]: หมายเหตุ: อีก 1,208 ครั้ง (ราก mod ฟังก์ชัน) อยู่นอกขอบเขตที่วิธีตรวจซ้ำนี้คำนวณได้
-[^th-lost]: หมายเหตุ: มี 2 คำตอบที่ถูกในฝั่งใส่ค่าอย่างเดียว แต่ผิดเมื่อใช้ best config ทั้งสองเป็นโจทย์ MATH ระดับ 5 ที่ V7 ปิดการคิดที่ 8,433 และ 6,582 token ส่วนตอนไม่มีตัวปิด loop โมเดลคิดจนตอบถูกที่ 42,974 และ 31,518 token การปิดที่จบด้วยคำตอบผิด: A 8 จาก 21, V7 6 จาก 17, B 6 จาก 6 (B ทำงานเฉพาะกับคำตอบที่วนอยู่แล้ว)
-[^th-next]: หมายเหตุ: เรื่องที่ยังเปิดอยู่อีก 2 เรื่อง คือ ช่วงของ V7 ที่ยาวขึ้นสำหรับโจทย์ MATH ที่ต้องคิดยาว และคำตอบหลังการปิด loop (โมเดลอาจกลับไปหารต่อ)
+[^th-lost]: หมายเหตุ: มี 2 คำตอบที่ถูกในฝั่งใส่ค่าอย่างเดียว แต่ผิดเมื่อใช้ตัวปิด loop ทั้งสองเป็นโจทย์ MATH ระดับ 5 ที่ V7 ปิดการคิดที่ 8,433 และ 6,582 token ส่วนตอนไม่มีตัวปิด loop โมเดลคิดจนตอบถูกที่ 42,974 และ 31,518 token การปิดที่จบด้วยคำตอบผิด: A 8 จาก 21, V7 6 จาก 17, B 6 จาก 6 (B ทำงานเฉพาะกับคำตอบที่วนอยู่แล้ว)

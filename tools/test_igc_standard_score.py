@@ -94,23 +94,27 @@ class Math(unittest.TestCase):
         self.assertFalse(math_right('</think>\n\n\\boxed{\\{-2, 1+\\sqrt{5}\\}}', gold))           # one value missing
         self.assertFalse(math_right('</think>\n\n\\boxed{\\{2, 1-\\sqrt{5}, 1+\\sqrt{5}\\}}', gold))  # a wrong value
 
-    def test_a_decimal_of_a_value_with_no_finite_decimal_is_right_with_a_form_note(self):
-        """The developer (2026-11-11): a correctly rounded or cut decimal of a gold that has no finite decimal counts as right, with a
-        note that the form is not gold's (round 9 1395#0 boxed `-1.9886` for `-73388/36903`). The integer part, `0`, or a decimal whose
-        digits are wrong is a wrong value, not a form."""
+    def test_a_decimal_of_a_value_with_no_finite_decimal_is_wrong_with_a_form_note(self):
+        """The developer (2026-11-14): a rounded or cut decimal of a gold that has no finite decimal scores wrong, with a note saying it
+        was rounded (round 9 1395#0 boxed `-1.9886` for `-73388/36903`); the 2026-11-11 ruling that counted it right is withdrawn
+        (ERRATA MR-51). The integer part, `0`, or a decimal whose digits are wrong is a wrong value and gets no note."""
         from tools.igc.standard_score import form_note, math_right
         gold = '-73388/36903'   # -1.98867300...
         for box in ('-1.9886', '-1.9887', '-1.98867', '-1.988673008', '-1.9886730...'):
             text = '</think>\n\n\\boxed{' + box + '}'
-            self.assertTrue(math_right(text, gold), box)
+            self.assertFalse(math_right(text, gold), box)
             self.assertEqual(form_note(text, gold), f'decimal for an exact value: answered {box}, gold {gold}', box)
         for box in ('-1', '-2', '0', '-2.0', '-1.9885', '1.9886', '-1.9868'):   # integer part, too few digits, wrong digits, wrong sign
             self.assertFalse(math_right('</think>\n\n\\boxed{' + box + '}', gold), box)
-        self.assertTrue(math_right('</think>\n\n\\boxed{0.3333}', '1/3'))
+            self.assertIsNone(form_note('</think>\n\n\\boxed{' + box + '}', gold), box)
+        self.assertFalse(math_right('</think>\n\n\\boxed{0.3333}', '1/3'))
         self.assertFalse(math_right('</think>\n\n\\boxed{1347.85}', '24000*(101/100)**30/24'))   # a finite decimal exists (2^a 5^b)
-        self.assertTrue(math_right('</think>\n\n\\boxed{1.7320508}', '\\sqrt{3}'))
+        self.assertFalse(math_right('</think>\n\n\\boxed{1.7320508}', '\\sqrt{3}'))
+        self.assertIsNotNone(form_note('</think>\n\n\\boxed{1.7320508}', '\\sqrt{3}'))
         self.assertFalse(math_right('</think>\n\n\\boxed{0.13}', '1/8'))     # 1/8 has the finite decimal 0.125: rounding it is another value
-        self.assertIsNone(form_note('</think>\n\n\\boxed{-73388/36903}', gold))   # the exact form: no note
+        self.assertIsNone(form_note('</think>\n\n\\boxed{0.13}', '1/8'))
+        self.assertTrue(math_right('</think>\n\n\\boxed{0.125}', '1/8'))     # a finite decimal written in full is the same number
+        self.assertIsNone(form_note('</think>\n\n\\boxed{-73388/36903}', gold))   # the exact form: right, no note
         self.assertFalse(math_right('</think>\n\n\\boxed{-10710884}', '-139241497/13'))   # the integer part
 
     def test_a_box_asked_about_and_rejected_is_not_the_answer(self):
@@ -152,6 +156,99 @@ class Math(unittest.TestCase):
         self.assertTrue(math_right('</think>\n\n\\boxed{3 \\leq x < 4}', '[3,4)'))
         self.assertFalse(math_right('</think>\n\n\\boxed{3 \\le \\lambda \\le 4}', '(3,4]'))
         self.assertFalse(math_right('</think>\n\n\\boxed{3 < \\lambda < 5}', '(3,4]'))
+
+
+class NormalizeFrac(unittest.TestCase):
+    r"""A \frac argument may be one token, not a braced group (`\frac9{19}`, `\frac12`, `\dfrac43`, `\frac{9}5`): TeX reads the next
+    token as the argument. Each spelling normalizes to the braced form. MATH-500 writes them in golds (stdmath-d308b5bb, `\frac9{19}`)."""
+    def n(self, s):
+        from tools.igc.standard_score import normalize_math
+        return normalize_math(s)
+
+    def test_bare_first_argument_braced_second(self):
+        self.assertEqual(self.n(r'\frac9{19}'), r'\frac{9}{19}')
+        self.assertEqual(self.n(r'-\frac3{4}'), r'-\frac{3}{4}')
+        self.assertEqual(self.n(r'\dfrac1{100}'), r'\frac{1}{100}')
+        self.assertEqual(self.n(r'\tfrac7{12}'), r'\frac{7}{12}')
+
+    def test_both_bare(self):
+        self.assertEqual(self.n(r'\frac12'), r'\frac{1}{2}')
+        self.assertEqual(self.n(r'\dfrac43'), r'\frac{4}{3}')
+        self.assertEqual(self.n(r'\tfrac 12'), r'\frac{1}{2}')
+
+    def test_braced_first_bare_second(self):
+        self.assertEqual(self.n(r'\frac{9}5'), r'\frac{9}{5}')
+        self.assertEqual(self.n(r'\dfrac{10}3'), r'\frac{10}{3}')
+
+    def test_braced_both_unchanged(self):
+        self.assertEqual(self.n(r'\frac{9}{19}'), r'\frac{9}{19}')
+        self.assertEqual(self.n(r'\frac{\sqrt{3}}{2}'), r'\frac{\sqrt{3}}{2}')
+
+    def test_inside_an_expression(self):
+        self.assertEqual(self.n(r'2+\frac9{19}'), r'2+\frac{9}{19}')
+        self.assertEqual(self.n(r'\frac12+\frac13'), r'\frac{1}{2}+\frac{1}{3}')
+        self.assertEqual(self.n(r'\frac{\pi}2'), r'\frac{\pi}{2}')
+        self.assertEqual(self.n(r'\frac\pi2'), r'\frac{\pi}{2}')
+
+    def test_nested(self):
+        self.assertEqual(self.n(r'\frac{\frac12}{3}'), r'\frac{\frac{1}{2}}{3}')
+        self.assertEqual(self.n(r'\frac{1}{\frac34}'), r'\frac{1}{\frac{3}{4}}')
+        self.assertEqual(self.n(r'\frac{\dfrac9{19}}2'), r'\frac{\frac{9}{19}}{2}')
+
+    def test_every_spelling_is_one_value(self):
+        from tools.igc.standard_score import math_right, math_value
+        for s in (r'\frac9{19}', r'\dfrac9{19}', r'\frac{9}{19}', '9/19'):
+            self.assertEqual(math_value(self.n(s)), math_value('9/19'), s)
+            self.assertTrue(math_right('</think>\n\n\\boxed{\\frac{9}{19}}', s), s)
+            self.assertTrue(math_right('</think>\n\n\\boxed{' + s + '}', r'\frac9{19}'), s)
+        self.assertFalse(math_right('</think>\n\n\\boxed{\\frac{9}{20}}', r'\frac9{19}'))
+
+
+class NormalizeEquation(unittest.TestCase):
+    """`x = 5` answers 5: a name on the left labels the value on the right, and the label is dropped. An equation among variables is
+    itself the answer (a plane, a line, a curve): reducing `5x - 7y + 11z + 4 = 0` to `0` keeps nothing of it (stdmath-0d9f1bfd)."""
+    def n(self, s):
+        from tools.igc.standard_score import normalize_math
+        return normalize_math(s)
+
+    def test_an_equation_answer_is_kept(self):
+        self.assertEqual(self.n('5x - 7y + 11z + 4 = 0'), '5x-7y+11z+4=0')
+        self.assertEqual(self.n('x^2 + y^2 = 4'), 'x^2+y^2=4')
+        self.assertEqual(self.n('2x - y + 3z = 7'), '2x-y+3z=7')
+        self.assertEqual(self.n(r'\frac{x}{2} + y = 1'), r'\frac{x}{2}+y=1')
+
+    def test_a_label_is_dropped(self):
+        for label, value in (('x', '5'), ('x', r'\frac{3}{4}'), (r'\theta', '30'), ('a_1', '7'), ('k', '-2'), ('f(x)', 'x^2+1'),
+                             ('(x, y)', '(1, 2)'), ('AB', '12'), (r'\mathbf{v}', r'\begin{pmatrix} 1 \\ 2 \end{pmatrix}'),
+                             ("f'(x)", '2x'), ('f^{-1}(x)', r'\frac{x-1}{2}'), ('x_{1}', '3')):
+            self.assertEqual(self.n(f'{label} = {value}'), self.n(value), label)
+
+    def test_a_label_on_a_line_or_curve_is_dropped_on_both_sides(self):
+        # `y = 2x + 3` is a label and its value: gold and answer both lose `y =`, so they still meet
+        self.assertEqual(self.n('y = 2x + 3'), '2x+3')
+        from tools.igc.standard_score import math_right
+        self.assertTrue(math_right('</think>\n\n\\boxed{y = 2x + 3}', 'y=2x+3'))
+
+    def test_a_computation_keeps_its_last_value(self):
+        self.assertEqual(self.n('2 + 3 = 5'), '5')
+        self.assertEqual(self.n(r'\frac{1}{2} = 0.5'), '0.5')
+        self.assertEqual(self.n('x = 2 + 3 = 5'), '5')
+        self.assertEqual(self.n(r'\sqrt{2}\cdot\sqrt{8} = 4'), '4')
+        self.assertEqual(self.n(r'\text{Total} = 12'), '12')
+
+    def test_scoring_an_equation_answer(self):
+        from tools.igc.standard_score import math_right
+        gold = '5x - 7y + 11z + 4 = 0'
+        self.assertTrue(math_right('</think>\n\n\\boxed{5x - 7y + 11z + 4 = 0}', gold))
+        self.assertFalse(math_right('</think>\n\n\\boxed{0}', gold))
+        self.assertFalse(math_right('</think>\n\n\\boxed{x + y + z = 0}', gold))
+
+    def test_an_equation_answered_for_a_value_keeps_its_value(self):
+        # the gold says what kind of answer was asked: against a value, the equation's value side is the answer
+        from tools.igc.standard_score import math_right
+        self.assertTrue(math_right('</think>\n\n\\boxed{a + b = 7}', '7'))
+        self.assertTrue(math_right('</think>\n\n\\boxed{m + n = \\frac{9}{19}}', '\\frac9{19}'))
+        self.assertFalse(math_right('</think>\n\n\\boxed{a + b = 8}', '7'))
 
 
 if __name__ == '__main__':

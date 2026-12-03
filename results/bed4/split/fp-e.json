@@ -1,0 +1,36 @@
+{
+ "runs": [
+  "C:/Users/xenod/mip-work/bed4/cmp-fpe-4070/control"
+ ],
+ "arms": [
+  "dm_div_remainder_composed-100",
+  "dm_div_remainder_composed-5144",
+  "dm_div_remainder_composed-6522",
+  "dm_gcd_composed-6295"
+ ],
+ "final": [
+  "dm_div_remainder_composed-3321",
+  "dm_div_remainder_composed-4760",
+  "dm_div_remainder_composed-6926",
+  "dm_div_remainder_composed-9588",
+  "dm_gcd_composed-6581"
+ ],
+ "answers": 120,
+ "right": 110,
+ "finishes": {
+  "stop": 110,
+  "stuck": 10
+ },
+ "missed_answers": [
+  "dm_gcd_composed-6295#1",
+  "dm_gcd_composed-6581#0",
+  "dm_gcd_composed-6581#1",
+  "dm_div_remainder_composed-100#1",
+  "dm_div_remainder_composed-3321#0",
+  "dm_div_remainder_composed-4760#0",
+  "dm_div_remainder_composed-5144#1",
+  "dm_div_remainder_composed-6522#0",
+  "dm_div_remainder_composed-6926#0",
+  "dm_div_remainder_composed-9588#0"
+ ]
+}

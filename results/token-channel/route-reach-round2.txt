@@ -1,0 +1,37 @@
+Route (a) and the candidate checker's reading, per source, before and after the question grammar (the second review of 2026-11-26).
+scripts/pc/route_reach.py over ~/mip-work/review-round2/questions.json (301 distinct questions: the stored answers by source, the
+census, the held-out set; the text stays outside the repository). Route (a) is the real path (tir4b.route_at_start, both
+evaluators and the question's own text). PC only, no model. A replay shows where an act would land, never a gain.
+The held-out set was read before (2026-11-26) and is read again here: it is no longer a fresh measure of reach.
+
+== BEFORE: 1323e69
+token-channel: 25 questions; route (a) writes 16 questions (100 answers on record, 4 families): ['dm_div_big-1395', 'dm_div_big-2783', 'dm_div_big-4138', 'dm_div_big-5070', 'dm_div_big-9977', 'dm_div_big-9991', 'dm_mixed_longer-2773', 'dm_mixed_longer-9937', 'dm_mixed_longer-9951', 'dm_mul_div_longer-1505', 'dm_mul_div_longer-2783', 'dm_mul_div_longer-9977', 'dm_mul_div_longer-9991', 'dm_simplify_surd-2773', 'dm_simplify_surd-3480', 'dm_simplify_surd-9937']
+  candidate_check reads: {'fixed': 16, 'not read': 9}
+frozen10: 48 questions; route (a) writes 48 questions (96 answers on record, 4 families): ['dm_div_big-245', 'dm_div_big-2639', 'dm_div_big-3392', 'dm_div_big-4569', 'dm_div_big-535', 'dm_div_big-5398', 'dm_div_big-565', 'dm_div_big-7062', 'dm_div_big-7616', 'dm_div_big-7947', 'dm_div_big-8071', 'dm_div_big-8091', 'dm_div_big-8575', 'dm_div_big-9410', 'dm_div_big-9520', 'dm_mixed_longer-243', 'dm_mixed_longer-2628', 'dm_mixed_longer-3380', 'dm_mixed_longer-4552', 'dm_mixed_longer-533', 'dm_mixed_longer-5377', 'dm_mixed_longer-563', 'dm_mixed_longer-7034', 'dm_mixed_longer-7586', 'dm_mixed_longer-7914', 'dm_mixed_longer-8037', 'dm_mixed_longer-8057', 'dm_mixed_longer-8538', 'dm_mixed_longer-9370', 'dm_mixed_longer-9480', 'dm_mul_div_longer-244', 'dm_mul_div_longer-2638', 'dm_mul_div_longer-3391', 'dm_mul_div_longer-4567', 'dm_mul_div_longer-534', 'dm_mul_div_longer-5396', 'dm_mul_div_longer-564', 'dm_mul_div_longer-7059', 'dm_mul_div_longer-7613', 'dm_mul_div_longer-7944', 'dm_mul_div_longer-8068', 'dm_mul_div_longer-8088', 'dm_mul_div_longer-8572', 'dm_mul_div_longer-9407', 'dm_mul_div_longer-9517', 'dm_simplify_surd-3381', 'dm_simplify_surd-5378', 'dm_simplify_surd-7915']
+  candidate_check reads: {'fixed': 48}
+stage3-forks: 11 questions; route (a) writes 7 questions (60 answers on record, 3 families): ['dm_div_big-1395', 'dm_div_big-2783', 'dm_div_big-4138', 'dm_div_big-5070', 'dm_div_big-9991', 'dm_mixed_longer-9951', 'dm_simplify_surd-3480']
+  candidate_check reads: {'fixed': 7, 'not read': 4}
+l4-smoke-2026-11-25: 6 questions; route (a) writes 6 questions (10 answers on record, 3 families): ['dm_div_big-245', 'dm_div_big-535', 'dm_div_big-565', 'dm_div_big-9520', 'dm_mixed_longer-243', 'dm_mul_div_longer-8068']
+  candidate_check reads: {'fixed': 6}
+l4-session2: 6 questions; route (a) writes 6 questions (11 answers on record, 3 families): ['dm_div_big-245', 'dm_div_big-535', 'dm_div_big-565', 'dm_div_big-9520', 'dm_mixed_longer-243', 'dm_mul_div_longer-8068']
+  candidate_check reads: {'fixed': 6}
+census: 105 questions; route (a) writes 1 questions (0 answers on record, 1 families): ['stdmath-73f279c3']
+  candidate_check reads: {'not read': 95, 'identity': 1, 'conditions': 7, 'fixed': 1, 'vectors': 1}
+heldout: 100 questions; route (a) writes 1 questions (0 answers on record, 1 families): ['stdmath-de4a1c58']
+  candidate_check reads: {'not read': 90, 'named': 2, 'fixed': 4, 'conditions': 4}
+
+== AFTER: the grammar (this branch)
+token-channel: 25 questions; route (a) writes 16 questions (100 answers on record, 4 families): ['dm_div_big-1395', 'dm_div_big-2783', 'dm_div_big-4138', 'dm_div_big-5070', 'dm_div_big-9977', 'dm_div_big-9991', 'dm_mixed_longer-2773', 'dm_mixed_longer-9937', 'dm_mixed_longer-9951', 'dm_mul_div_longer-1505', 'dm_mul_div_longer-2783', 'dm_mul_div_longer-9977', 'dm_mul_div_longer-9991', 'dm_simplify_surd-2773', 'dm_simplify_surd-3480', 'dm_simplify_surd-9937']
+  candidate_check reads: {'fixed': 16, 'not read': 9}
+frozen10: 48 questions; route (a) writes 48 questions (96 answers on record, 4 families): ['dm_div_big-245', 'dm_div_big-2639', 'dm_div_big-3392', 'dm_div_big-4569', 'dm_div_big-535', 'dm_div_big-5398', 'dm_div_big-565', 'dm_div_big-7062', 'dm_div_big-7616', 'dm_div_big-7947', 'dm_div_big-8071', 'dm_div_big-8091', 'dm_div_big-8575', 'dm_div_big-9410', 'dm_div_big-9520', 'dm_mixed_longer-243', 'dm_mixed_longer-2628', 'dm_mixed_longer-3380', 'dm_mixed_longer-4552', 'dm_mixed_longer-533', 'dm_mixed_longer-5377', 'dm_mixed_longer-563', 'dm_mixed_longer-7034', 'dm_mixed_longer-7586', 'dm_mixed_longer-7914', 'dm_mixed_longer-8037', 'dm_mixed_longer-8057', 'dm_mixed_longer-8538', 'dm_mixed_longer-9370', 'dm_mixed_longer-9480', 'dm_mul_div_longer-244', 'dm_mul_div_longer-2638', 'dm_mul_div_longer-3391', 'dm_mul_div_longer-4567', 'dm_mul_div_longer-534', 'dm_mul_div_longer-5396', 'dm_mul_div_longer-564', 'dm_mul_div_longer-7059', 'dm_mul_div_longer-7613', 'dm_mul_div_longer-7944', 'dm_mul_div_longer-8068', 'dm_mul_div_longer-8088', 'dm_mul_div_longer-8572', 'dm_mul_div_longer-9407', 'dm_mul_div_longer-9517', 'dm_simplify_surd-3381', 'dm_simplify_surd-5378', 'dm_simplify_surd-7915']
+  candidate_check reads: {'fixed': 48}
+stage3-forks: 11 questions; route (a) writes 7 questions (60 answers on record, 3 families): ['dm_div_big-1395', 'dm_div_big-2783', 'dm_div_big-4138', 'dm_div_big-5070', 'dm_div_big-9991', 'dm_mixed_longer-9951', 'dm_simplify_surd-3480']
+  candidate_check reads: {'fixed': 7, 'not read': 4}
+l4-smoke-2026-11-25: 6 questions; route (a) writes 6 questions (10 answers on record, 3 families): ['dm_div_big-245', 'dm_div_big-535', 'dm_div_big-565', 'dm_div_big-9520', 'dm_mixed_longer-243', 'dm_mul_div_longer-8068']
+  candidate_check reads: {'fixed': 6}
+l4-session2: 6 questions; route (a) writes 6 questions (11 answers on record, 3 families): ['dm_div_big-245', 'dm_div_big-535', 'dm_div_big-565', 'dm_div_big-9520', 'dm_mixed_longer-243', 'dm_mul_div_longer-8068']
+  candidate_check reads: {'fixed': 6}
+census: 105 questions; route (a) writes 1 questions (0 answers on record, 1 families): ['stdmath-73f279c3']
+  candidate_check reads: {'not read': 95, 'identity': 1, 'conditions': 7, 'fixed': 1, 'vectors': 1}
+heldout: 100 questions; route (a) writes 1 questions (0 answers on record, 1 families): ['stdmath-de4a1c58']
+  candidate_check reads: {'not read': 90, 'named': 2, 'fixed': 4, 'conditions': 4}

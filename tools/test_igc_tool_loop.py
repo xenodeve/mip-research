@@ -55,12 +55,6 @@ H = dict(A, hinted=True)
 assert not repeated([A, H], 'print(1)'), "m5w 53e605d1: the second hint's rewrite of the last program is not the model's loop"
 assert repeated([A, H, A], 'print(1)'), 'the model-opened calls around it still count'
 
-# --hidpos-from: a labelled window's centre as a token position of the reasoning fed back as a prompt (#288)
-from tools.igc.external_bench import window_positions
-chars = list  # one token per character
-got = window_positions(10, 'abcdefghij', {'r@0.5': dict(at=0.5), 'r@0.0': dict(at=0.0), 'r@1': dict(at=1.0)}, chars)
-assert got == {'r@0.5': 14, 'r@0.0': 10, 'r@1': 19}, got
-
 # One row's engine lines: m5t's loop rule closed the thinking on 2 rows, and nothing in the records said which (#288)
 import tempfile
 from tools.igc.external_bench import read_events
@@ -73,15 +67,15 @@ with tempfile.TemporaryDirectory() as d:
                 'strata serve: request metrics: a\nstrata igc sandbox: ran a block\nstrata IGC learned audit: head_status=3 record=00\n'
                 'strata serve: request metrics: b\n')
     got = read_events(log, mark)
-    assert got == dict(requests=2, rules=['loop: counting, closed the thinking', 'sandbox: ran a block'], heads=['3']), got
+    assert got == dict(requests=2, rules=['loop: counting, closed the thinking', 'sandbox: ran a block']), got
     assert read_events(Path(d) / 'none.log', 0) is None
     assert read_events(log, mark, mark + 60)['rules'] == [], "a row ends at the next row's offset"
 
-    # the report says what ran: the command, the code, the bundle and the tokenizer bytes
+    # the report says what ran: the command, the code and the tokenizer bytes
     from tools.igc.external_bench import provenance
     (Path(d) / 'tokenizer').mkdir()
     (Path(d) / 'tokenizer' / 'vocab.json').write_bytes(b'{}')
-    p = provenance(None, d)
-    assert set(p) == {'argv', 'git', 'bundle_sha256', 'tokenizer_sha256'} and p['bundle_sha256'] is None, p
+    p = provenance(d)
+    assert set(p) == {'argv', 'git', 'tokenizer_sha256'}, p
     assert p['tokenizer_sha256']['vocab.json'] == '44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a', p
 print('ok')

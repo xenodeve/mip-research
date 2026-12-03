@@ -1,0 +1,37 @@
+dm_div_big-9977#0 (0 working lines): b stop None at 349, bw stop None at 349 of 349; bw events not in b: none
+dm_div_big-9977#1 (0 working lines): b stop None at 489, bw stop None at 489 of 489; bw events not in b: none
+dm_div_big-2783#0 (2 working lines): b stop None at 13093, bw stop None at 13093 of 13093; bw events not in b: {'question work': 1}
+    bw question work at 0: 'None' 'None'
+dm_div_big-2783#1 (2 working lines): b stop None at 14197, bw stop None at 14197 of 14197; bw events not in b: {'question work': 1}
+    bw question work at 0: 'None' 'None'
+dm_mixed_longer-926#0 (21 working lines): b stop None at 3701, bw stop None at 3701 of 3701; bw events not in b: {'question work': 1}
+    bw question work at 0: 'None' 'None'
+dm_mixed_longer-926#1 (21 working lines): b stop approx value at 5052, bw stop approx value at 5052 of 11620; bw events not in b: {'question work': 1}
+    bw question work at 0: 'None' 'None'
+dm_mul_div_longer-928#0 (16 working lines): b stop None at 3646, bw stop None at 3646 of 3646; bw events not in b: {'question work': 1}
+    bw question work at 0: 'None' 'None'
+dm_mul_div_longer-928#1 (16 working lines): b stop approx value at 10842, bw stop approx value at 10842 of 13313; bw events not in b: {'question work': 1}
+    bw question work at 0: 'None' 'None'
+dm_div_big-928#0 (0 working lines): b stop None at 363, bw stop None at 363 of 363; bw events not in b: none
+dm_div_big-928#1 (0 working lines): b stop None at 374, bw stop None at 374 of 374; bw events not in b: none
+dm_mul_div_longer-1505#0 (17 working lines): b stop None at 14425, bw stop None at 14425 of 14425; bw events not in b: {'question work': 1}
+    bw question work at 0: 'None' 'None'
+dm_mul_div_longer-1505#1 (17 working lines): b stop None at 952, bw stop None at 952 of 952; bw events not in b: {'question work': 1}
+    bw question work at 0: 'None' 'None'
+dm_mixed_longer-9951#0 (24 working lines): b stop None at 7888, bw stop None at 7888 of 7888; bw events not in b: {'question work': 1}
+    bw question work at 0: 'None' 'None'
+dm_mixed_longer-9951#1 (24 working lines): b stop None at 11618, bw stop None at 11618 of 11618; bw events not in b: {'question work': 1}
+    bw question work at 0: 'None' 'None'
+dm_mul_div_longer-9991#0 (19 working lines): b stop None at 4118, bw stop None at 4118 of 4118; bw events not in b: {'question work': 1}
+    bw question work at 0: 'None' 'None'
+dm_mul_div_longer-9991#1 (19 working lines): b stop None at 755, bw stop None at 755 of 755; bw events not in b: {'question work': 1}
+    bw question work at 0: 'None' 'None'
+dm_div_big-1395#0 (3 working lines): b stop answer close at 15251, bw stop answer close at 15251 of 15251; bw events not in b: {'question work': 1}
+    bw question work at 0: 'None' 'None'
+dm_div_big-1395#1 (3 working lines): b stop None at 23837, bw stop None at 23837 of 23837; bw events not in b: {'question work': 1}
+    bw question work at 0: 'None' 'None'
+dm_div_big-9991#0 (5 working lines): b stop None at 12284, bw stop None at 12284 of 12284; bw events not in b: {'question work': 1}
+    bw question work at 0: 'None' 'None'
+dm_div_big-9991#1 (5 working lines): b stop None at 13620, bw stop None at 13620 of 13620; bw events not in b: {'question work': 1}
+    bw question work at 0: 'None' 'None'
+{'answers': 20, 'with a working': 16, 'bw events not in b': 16, 'refused': 0, 'stops differ': 0, 'b followed': 156854, 'bw followed': 156854, 'tokens': 165893}

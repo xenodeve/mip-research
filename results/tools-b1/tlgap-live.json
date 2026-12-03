@@ -1,0 +1,171 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md TL-gap: the tool livelock read across calls and ended by the answer close, live",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti (GPU 1, TL3's card), frozen run-ef162ce (stamp results/modules-1201/q3-stamp-ef162ce.json), -c 393216, LIVE 12, 2 seeds, T 0.6, signals tokprob,cand k 64, NOEXACT (as TL3)",
+ "date": "2026-12-03",
+ "rows": "C:/Users/xenod/mip-work/tools-b1/rows-tlgap.jsonl (25 q: TL3's 5 livelock questions + 22 whose right answers repeat a call, 2 in both; ids results/tools-b1/tlgap-run-ids.json)",
+ "runner": "C:/Users/xenod/mip-work/tools-b1/run-tlgap.sh (pc_firstpass.sh per arm); a first launch without MIP_CUDA_DLL died at import (0 answers; moved to tools-b1/failed-nodll)",
+ "control": {
+  "flags": "--channel --stream-detect --unified-detect --loop-onset --sandbox-gate",
+  "answers": 50,
+  "right_rule": 43,
+  "reader": "44 same, 6 different (verdicts.json, 50 of 50 with a verdict): 43 agreed right, 6 agreed wrong, 1 disagree: B1-N-034#1, reader same, rule wrong; a verdict, no rerun needed",
+  "finish": {
+   "stop": 44,
+   "stuck": 6
+  },
+  "tokens": 44599,
+  "events": {
+   "tool livelock": 4
+  },
+  "note": "at ef162ce a tool livelock in control ends stuck (the loop checks read at every call), not a 278-882-call runaway as in TL3",
+  "disagree": {
+   "id": "B1-N-034#1",
+   "verdict": "same (reader right, rule wrong)",
+   "read_in_code": "the rule extracts no value (math_answer empty: no box); the text after </think> is 13 characters holding one number, the gold as a whole token, and no other; the reader's value equals the gold: a scorer miss, corrected right"
+  },
+  "right_reader": 44,
+  "right_corrected": 44,
+  "livelock_ids": [
+   "B1-M-062#0",
+   "B1-N-014#0",
+   "B1-N-021#0",
+   "B1-N-079#1"
+  ],
+  "stuck_ids": [
+   "B1-M-033#0",
+   "B1-M-033#1",
+   "B1-M-062#0",
+   "B1-N-014#0",
+   "B1-N-021#0",
+   "B1-N-079#1"
+  ]
+ },
+ "antiloop": {
+  "flags": "control + --guard-progress --loop-close --answer-close --answer-rewind 2 --early-cycle --shape-cap 1024 --cover-cap 32768",
+  "answers": 50,
+  "right_rule": 48,
+  "reader": "48 agreed right, 2 agreed wrong",
+  "finish": {
+   "stop": 50
+  },
+  "tokens": 41125,
+  "events": {
+   "tool livelock": 4,
+   "answer close": 5,
+   "loop close": 12,
+   "answer rewind": 2
+  },
+  "right_reader": 48,
+  "right_corrected": 48,
+  "livelock_ids": [
+   "B1-M-033#1",
+   "B1-M-062#0",
+   "B1-N-014#0",
+   "B1-N-034#1"
+  ],
+  "acts_by_answer": {
+   "B1-M-033#0": {
+    "loop close": 3,
+    "answer rewind": 2,
+    "answer close": 1,
+    "right": false
+   },
+   "B1-M-033#1": {
+    "loop close": 3,
+    "tool livelock": 1,
+    "answer close": 1,
+    "right": false
+   },
+   "B1-M-062#0": {
+    "tool livelock": 1,
+    "answer close": 1,
+    "right": true
+   },
+   "B1-N-014#0": {
+    "tool livelock": 1,
+    "answer close": 1,
+    "right": true
+   },
+   "B1-N-034#1": {
+    "loop close": 6,
+    "tool livelock": 1,
+    "answer close": 1,
+    "right": true
+   },
+   "note": "all 12 loop closes, 2 rewinds, 4 livelocks and 5 answer closes sit on these 5 answers of 4 questions; the other 45 answers carry no act"
+  }
+ },
+ "pairs": {
+  "rule": {
+   "antiloop_only": 5,
+   "control_only": 0,
+   "both": 43,
+   "neither": 2,
+   "sign_test_one_sided_p": 0.03125,
+   "antiloop_only_ids": [
+    "B1-M-062#0",
+    "B1-N-014#0",
+    "B1-N-021#0",
+    "B1-N-034#1",
+    "B1-N-079#1"
+   ]
+  },
+  "reader": {
+   "antiloop_only": 4,
+   "control_only": 0,
+   "both": 44,
+   "neither": 2,
+   "sign_test_one_sided_p": 0.0625,
+   "antiloop_only_ids": [
+    "B1-M-062#0",
+    "B1-N-014#0",
+    "B1-N-021#0",
+    "B1-N-079#1"
+   ]
+  },
+  "corrected": {
+   "antiloop_only": 4,
+   "control_only": 0,
+   "both": 44,
+   "neither": 2,
+   "sign_test_one_sided_p": 0.0625,
+   "note": "B1-N-034#1 is right in both arms once the rule's miss is corrected"
+  },
+  "pass_rule": "not passed: lead 4 >= 2 but p 0.0625 by the reader (and corrected) is not < 0.05; the rule alone passes (p 0.031)",
+  "note": "not token-paired (12 in flight): of the 50 pairs 9 have identical text in both arms, the other 41 part at character 9-1800; the 5 acted answers part before their first act: the totals and the per-answer acts are the read"
+ },
+ "livelocks": "the arm's 4 livelock reads (B1-M-033#1, B1-M-062#0, B1-N-014#0, B1-N-034#1) each end with the answer close, 0 calls after: 3 right, 1 wrong (B1-M-033#1); B1-M-033#0 ended by the answer close after 2 rewinds, no livelock read, wrong. Control's 4 livelocks (B1-M-062#0, B1-N-014#0, B1-N-021#0, B1-N-079#1) and 2 repeat-check cuts end stuck; the arm has 0 stuck of 50",
+ "right_to_wrong": 0,
+ "read": "on this magnifying set the arm ends every livelock it reads (4 of 4, 0 calls after) and has 0 stuck of 50 vs 6; right 48 vs 43 by the rule, 48 vs 44 by the reader and corrected; pairs 5 vs 0 by the rule (p 0.031) but 4 vs 0 by the reader (p 0.0625): the pass rule (rule and reader) is not met. Of the 4 reader gains, 2 carry the act (tool livelock + answer close where control stuck at the same call), 2 are untouched (path noise). 0 right->wrong; tokens -8 %",
+ "gold_exposure": "rule and API reader scored all 100 answers; gold compared in code only. One exposure: while reading the structure of verdicts.json a subagent printed one entry (B1-L-113#0) with its reader value and reason; nothing else",
+ "rows_note": "a magnifying set: the 25 rows were selected on TL3's outcomes (its livelocks and the right answers that repeat a call), so its totals are not a rate on B1 at large",
+ "gains": {
+  "B1-M-062#0": "the act's: control stuck by its livelock at call 21; the arm's tool livelock + answer close at call 21, then right",
+  "B1-N-014#0": "the act's: control stuck by its livelock at call 19; the arm's tool livelock + answer close at call 19, then right",
+  "B1-N-021#0": "path noise: no act in the arm (0 calls; parts from control at character 203); control stuck by a livelock at call 19",
+  "B1-N-079#1": "path noise: no act in the arm (1 call; parts at character 95); control stuck by a livelock at call 19",
+  "B1-N-034#1": "not a gain: right in both by the reader (control's rule miss above); the arm's 6 loop closes + tool livelock + answer close fall on a path that parted from control at character 82, before the first act (token 974)"
+ },
+ "both_right_with_act": {
+  "rule": "0 of 43",
+  "reader_or_corrected": "1 of 44 (B1-N-034#1: 6 loop closes, tool livelock, answer close)"
+ },
+ "calls_after_livelock": {
+  "per_act": {
+   "B1-M-033#1": 0,
+   "B1-M-062#0": 0,
+   "B1-N-014#0": 0,
+   "B1-N-034#1": 0
+  },
+  "every livelock read": "rounds 20, period 1 (LIVELOCK_ROUNDS, tools/igc/tir4b.py:50-55)"
+ },
+ "longest_answer": {
+  "antiloop": "B1-M-033#1, 33 calls (control's longest: 21, B1-M-062#0; control's B1-M-033#1: 11 calls, 7,025 tokens, stuck by the repeat check)",
+  "why": "the arm's path is not control's (parted early); its log holds 33 dispatched calls: 14 of 7 distinct keys (tool, arguments, kind, result), then 19 of one call answered with one tool error; the 34th identical call made the 20th round of the livelock (period 1) and was cut unanswered; its 3 loop closes came at calls 23, 32 and 33 and did not end the cycle (a close of the thinking a tool reply opened, as in TL-gap); the livelock's threshold (LIVELOCK_ROUNDS 20, tir4b.py:50-55), not a missed read, sets the length; 0 calls after the act"
+ },
+ "answer_close_values": {
+  "in_tool_replies": "5 of 5 (answer_class._from_tool: the final value equals an `ok` reply of that answer's call log): 3 right, 2 wrong (B1-M-033#0, #1)",
+  "class": "all 5 guided_by_software, sub-label tool"
+ },
+ "corrections": "the read of 75b4335 (\"the reader agrees\", 5 vs 0 pairs) corrected 2026-12-03: ERRATA MR-65"
+}

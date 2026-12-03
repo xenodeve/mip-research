@@ -1,0 +1,40 @@
+{
+ "runs": [
+  "C:/Users/xenod/mip-work/colab-bed4/a/session-a/fpd-divbig-x/fpd-divbig_out/main/stack"
+ ],
+ "arms": [
+  "dm_div_big-2306",
+  "dm_div_big-7472",
+  "dm_div_big-764",
+  "dm_div_big-8672"
+ ],
+ "final": [
+  "dm_div_big-1956",
+  "dm_div_big-3675",
+  "dm_div_big-6021",
+  "dm_div_big-6537",
+  "dm_div_big-7547",
+  "dm_div_big-7938"
+ ],
+ "answers": 158,
+ "right": 144,
+ "finishes": {
+  "stop": 158
+ },
+ "missed_answers": [
+  "dm_div_big-764#0",
+  "dm_div_big-1956#0",
+  "dm_div_big-1956#1",
+  "dm_div_big-2306#0",
+  "dm_div_big-2306#1",
+  "dm_div_big-3675#0",
+  "dm_div_big-6021#1",
+  "dm_div_big-6537#0",
+  "dm_div_big-6537#1",
+  "dm_div_big-7472#1",
+  "dm_div_big-7547#0",
+  "dm_div_big-7938#0",
+  "dm_div_big-7938#1",
+  "dm_div_big-8672#1"
+ ]
+}

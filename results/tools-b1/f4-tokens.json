@@ -1,0 +1,13 @@
+{
+  "what": "F4 (schema tokens in the prompt) for B1 at --scale 2: every row is offered the same two tools (tools.json), so F4 is one number per row",
+  "how": "Qwen3.5-4B tokenizer and chat_template.jinja (C:/Users/xenod/mip-work/q4b-hf), apply_chat_template(tokenize=False, add_generation_prompt=True) on a one-word user turn, then tokenized without special tokens; differences of rendered lengths",
+  "tools_sha256": "8d347f961e68eee8c381d14857b76d164a750c672b0e173a52380ea0db259599",
+  "no_tools": 11,
+  "both_tools": 400,
+  "f4_per_row": 389,
+  "one_tool_over_none": {"lookup": 318, "calc": 272},
+  "template_fixed_tool_text": 201,
+  "schema_only": {"lookup": 117, "calc": 71},
+  "note": "the draft's 196 for the template's fixed text was measured another way; 201 here includes the tokens where the template's tool block joins the turn",
+  "date": "2026-12-02"
+}

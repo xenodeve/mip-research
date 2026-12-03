@@ -6,6 +6,7 @@ from tools.igc.external_score import final_number
 from tools.igc.standard_score import bbh_right, hle_right, letter_answer, math_right
 
 LETTER_SUITES = ('mmlupro', 'supergpqa', 'gpqa')
+SUITES = ('kqa', 'code_output', 'parse_json', 'parse_python', 'tool_call')   # suite_score.SUITES, named here to import it lazily
 
 
 def right(row, text):
@@ -24,6 +25,9 @@ def right(row, text):
         return hle_right(text, row['answer'])
     if row['suite'] in LETTER_SUITES:
         return letter_answer(text) == row['answer']
+    if row['suite'] in SUITES:   # knowledge answers, code outputs, parsed blocks, tool calls: tools/igc/suite_score.py
+        from tools.igc.suite_score import right as suite_right
+        return suite_right(row, text)
     value = final_number(text)   # GSM8K and the other integer suites
     return value is not None and abs(value - float(row['answer'])) < 1e-6
 

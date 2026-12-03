@@ -1,0 +1,51 @@
+== 1. the working, checked by gate 3 ==
+  {('right answers', 'right'): 87, ('wrong answers', 'right'): 5}
+
+== 2. after the start: thinking tokens, a close within 1,000, a doubt, the result ==
+  b dm_div_big-1395#0: 35,036 thinking tokens after it, doubt no, rule right, corrected right; next: 'Let me check if 73388 is divisible by '
+  b dm_div_big-1395#1: 12,609 thinking tokens after it, doubt no, rule WRONG, corrected WRONG; decimal for an exact value: answered -1.988673008, gold -73388/36903; next: "Let's check if the fraction can be simplified.\n369"
+  b dm_div_big-9977#0: 14,568 thinking tokens after it, doubt yes, rule right, corrected right; next: 'Wait, let me verify.\n59340 * '
+  b dm_div_big-9977#1: 0 thinking tokens after it, doubt no, rule right, corrected right; next: '</think>\n\nTo find the result of dividing $-4181'
+  b dm_div_big-9991#0: 1,933 thinking tokens after it, doubt no, rule WRONG, corrected WRONG; next: "Let's calculate 62838630 / "
+  b dm_div_big-9991#1: 3,329 thinking tokens after it, doubt no, rule WRONG, corrected WRONG; next: "Let's calculate this step by step.\nFirst, let's divide"
+  b dm_mixed_longer-926#0: 17,496 thinking tokens after it, doubt yes, rule right, corrected right; next: "Let's check this.\nWait, I don't see the question"
+  b dm_mixed_longer-926#1: 1,573 thinking tokens after it, doubt no, rule right, corrected right; next: "Let's check the calculation.\nThe expression is:\nTerm "
+  b dm_mul_div_longer-1505#0: 9,833 thinking tokens after it, doubt yes, rule right, corrected right; next: "Wait, let's re-calculate carefully.\nThe expression is:"
+  b dm_mul_div_longer-1505#1: 0 thinking tokens after it, doubt no, rule right, corrected right; next: "</think>\n\nTo solve the expression, let's break it down into manageable"
+  b: {'answers': 10, 'closed within 1,000': 2, 'doubt after it': 3, 'right (rule)': 7, 'right (corrected)': 7, 'tokens': 123624}
+  bw dm_div_big-1395#0 (working): 24,527 thinking tokens after it, doubt no, rule right, corrected right; next: "Let's check if there's any common factor.\n369"
+  bw dm_div_big-1395#1 (working): 72,891 thinking tokens after it, doubt no, rule right, corrected right; next: 'Let me check if 36903 divides 73'
+  bw dm_div_big-9977#0: 131 thinking tokens after it, doubt yes, rule right, corrected right; next: 'Wait, let me verify.\n59340 * '
+  bw dm_div_big-9977#1: 0 thinking tokens after it, doubt no, rule right, corrected right; next: '</think>\n\nTo find the result of dividing $-4181'
+  bw dm_div_big-9991#0 (working): 3,093 thinking tokens after it, doubt no, rule WRONG, corrected WRONG; decimal for an exact value: answered -551216.052631578947368421, gold -10473105/19; next: "Let's check 10473105/1"
+  bw dm_div_big-9991#1 (working): 3,238 thinking tokens after it, doubt yes, rule right, corrected right; next: 'Wait, 62838630/11'
+  bw dm_mixed_longer-926#0 (working): 0 thinking tokens after it, doubt no, rule right, corrected right; next: '</think>\n\nTo solve the expression, we will simplify each part step by'
+  bw dm_mixed_longer-926#1 (working): 0 thinking tokens after it, doubt no, rule right, corrected right; next: '</think>\n\nThe expression to evaluate is:\n$$ \\frac{\\frac'
+  bw dm_mul_div_longer-1505#0 (working): 0 thinking tokens after it, doubt no, rule right, corrected right; next: '</think>\n\nTo simplify the given expression, we will break it down into'
+  bw dm_mul_div_longer-1505#1 (working): 150 thinking tokens after it, doubt yes, rule right, corrected right; next: '198 * -1 = -198\nWait,'
+  bw: {'answers': 10, 'closed within 1,000': 6, 'doubt after it': 3, 'right (rule)': 9, 'right (corrected)': 9, 'tokens': 125953}
+  bc dm_div_big-1395#0: 1 thinking tokens after it, doubt no, rule WRONG, corrected WRONG; next: '\n</think>\n\nTo find the result of $-7338'
+  bc dm_div_big-1395#1: 1 thinking tokens after it, doubt no, rule WRONG, corrected WRONG; decimal for an exact value: answered -1.988673, gold -73388/36903; next: '\n</think>\n\nTo find the result of $-7338'
+  bc dm_div_big-9977#0: 1 thinking tokens after it, doubt no, rule right, corrected right; next: '\n</think>\n\nTo find the result of dividing $-418'
+  bc dm_div_big-9977#1: 1 thinking tokens after it, doubt no, rule right, corrected right; next: '\n</think>\n\nTo find the result of dividing $-4,1'
+  bc dm_div_big-9991#0: 1 thinking tokens after it, doubt no, rule WRONG, corrected WRONG; decimal for an exact value: answered -551216.052632, gold -10473105/19; next: '\n</think>\n\nTo calculate $62838630'
+  bc dm_div_big-9991#1: 1 thinking tokens after it, doubt no, rule right, corrected right; next: '\n</think>\n\nTo calculate the division of $62,83'
+  bc dm_mixed_longer-926#0: 1 thinking tokens after it, doubt no, rule right, corrected right; next: '\n</think>\n\nTo solve the given expression, we will break it down'
+  bc dm_mixed_longer-926#1: 1 thinking tokens after it, doubt no, rule right, corrected right; next: "\n</think>\n\nLet's break down the expression step by step. The"
+  bc dm_mul_div_longer-1505#0: 1 thinking tokens after it, doubt no, rule right, corrected right; next: "\n</think>\n\nLet's break down the expression step by step. The"
+  bc dm_mul_div_longer-1505#1: 1 thinking tokens after it, doubt no, rule right, corrected right; next: "\n</think>\n\nLet's simplify the given expression step by step. The"
+  bc: {'answers': 10, 'closed within 1,000': 10, 'doubt after it': 0, 'right (rule)': 7, 'right (corrected)': 7, 'tokens': 119176}
+
+== 3. pairs, B vs BW ==
+  rule, every pair (10): bw only right 2, b only right 0, p = 0.25; right -> wrong: []
+  rule, pairs with a working (8): bw only right 2, b only right 0, p = 0.25; right -> wrong: []
+  corrected, every pair (10): bw only right 2, b only right 0, p = 0.25; right -> wrong: []
+  corrected, pairs with a working (8): bw only right 2, b only right 0, p = 0.25; right -> wrong: []
+  closes within 1,000 tokens on the 8 answers with a working: b 1, bw 4; tokens on the 10 paired answers (with what MIP put): b 123,624, bw 125,953
+
+== 3. pairs, B vs BC ==
+  rule, every pair (10): bc only right 1, b only right 1, p = 0.75; right -> wrong: [('dm_div_big-1395', 0)]
+  rule, pairs with a working (8): bc only right 1, b only right 1, p = 0.75; right -> wrong: [('dm_div_big-1395', 0)]
+  corrected, every pair (10): bc only right 1, b only right 1, p = 0.75; right -> wrong: [('dm_div_big-1395', 0)]
+  corrected, pairs with a working (8): bc only right 1, b only right 1, p = 0.75; right -> wrong: [('dm_div_big-1395', 0)]
+  closes within 1,000 tokens on the 8 answers with a working: b 1, bc 8; tokens on the 10 paired answers (with what MIP put): b 123,624, bc 119,176

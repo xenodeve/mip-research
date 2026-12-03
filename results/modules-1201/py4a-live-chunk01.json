@@ -1,0 +1,270 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md PY4 (a): the model's stated output checked, a verified candidate closing the thinking (--code-check), live, chunk 01 of the PY3 bed, on the tree fixed for S21 and S22",
+ "build": "4B NVFP4 W4A8 \u00b7 llama.cpp+MIP \u00b7 PC layer; RTX 4070 SUPER (GPU 0), np 7, -c 262144, KV q8_0, -kvu -fa on --no-cache-idle-slots -cram 0 --prio 2; llama.cpp 598a4d9f2 (build-w4a8-mip, server sha256 prefix 94ea6fbdbe0a6912); tir4b frozen at ef162ce (stamp 389ac91: q3-stamp-ef162ce.json); 2 seeds, T 0.6",
+ "date": "2026-12-03",
+ "arm": "py4a: --channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score --code-check (no anti-loop flag)",
+ "status": "DEVELOPMENT ROWS for (a): S21 and S22 were found and fixed on this chunk and it was rerun, so it is not the measurement; chunks 02-04 alone are the measurement (not yet run), all four pooled reported beside it",
+ "records": {
+  "arm": "C:/Users/xenod/mip-work/bed4/fp-py4a2-01/py4a",
+  "control": "C:/Users/xenod/mip-work/bed4/fp-py3-01/control (PY3's control, chunk 01, other tir4b commit; totals, not token-paired)",
+  "pre_fix_arm": "C:/Users/xenod/mip-work/bed4/fp-py4a-01/py4a (before S21/S22; never pooled with this run)",
+  "rows": "C:/Users/xenod/mip-work/modules-cpu/py2/bed-py3-01.jsonl"
+ },
+ "answers": 80,
+ "questions": 40,
+ "samples": 2,
+ "reader_unknown_after_rerun": {
+  "arm": [],
+  "pre": [],
+  "ctl": []
+ },
+ "scores": {
+  "arm": {
+   "rule": 63,
+   "reader": 63,
+   "tokens": 604621,
+   "finish": {
+    "stop": 67,
+    "stuck": 13
+   },
+   "answer_class": {
+    "model_own": 75,
+    "guided_by_software": 5
+   },
+   "answer_class_right": {
+    "model_own": 58,
+    "guided_by_software": 5
+   }
+  },
+  "pre": {
+   "rule": 59,
+   "reader": 59,
+   "tokens": 587189,
+   "finish": {
+    "stop": 62,
+    "stuck": 18
+   },
+   "answer_class": {
+    "model_own": 78,
+    "guided_by_software": 2
+   },
+   "answer_class_right": {
+    "model_own": 57,
+    "guided_by_software": 2
+   }
+  },
+  "ctl": {
+   "rule": 53,
+   "reader": 53,
+   "tokens": 687386,
+   "finish": {
+    "stop": 57,
+    "stuck": 23
+   },
+   "answer_class": {
+    "model_own": 80
+   },
+   "answer_class_right": {
+    "model_own": 53
+   }
+  }
+ },
+ "pairs": {
+  "arm_vs_ctl_rule": {
+   "arm_only": [
+    "cruxeval-sample_443#0",
+    "cruxeval-sample_635#0",
+    "cruxeval-sample_794#1",
+    "py2gen-107#1",
+    "py2gen-179#0",
+    "py2gen-185#0",
+    "py2gen-240#0",
+    "py2gen-403#1",
+    "py2gen-425#1",
+    "py2gen-429#1",
+    "py2gen-440#0",
+    "py2gen-440#1",
+    "py2gen-457#0",
+    "py2gen-457#1"
+   ],
+   "ref_only": [
+    "py2gen-159#0",
+    "py2gen-185#1",
+    "py2gen-329#0",
+    "py2gen-329#1"
+   ],
+   "lead": 10,
+   "p_one_sided": 0.0154
+  },
+  "arm_vs_ctl_reader": {
+   "arm_only": [
+    "cruxeval-sample_443#0",
+    "cruxeval-sample_635#0",
+    "cruxeval-sample_794#1",
+    "py2gen-107#1",
+    "py2gen-179#0",
+    "py2gen-185#0",
+    "py2gen-240#0",
+    "py2gen-403#1",
+    "py2gen-425#1",
+    "py2gen-429#1",
+    "py2gen-440#0",
+    "py2gen-440#1",
+    "py2gen-457#0",
+    "py2gen-457#1"
+   ],
+   "ref_only": [
+    "py2gen-159#0",
+    "py2gen-185#1",
+    "py2gen-329#0",
+    "py2gen-329#1"
+   ],
+   "lead": 10,
+   "p_one_sided": 0.0154
+  },
+  "arm_vs_pre_rule": {
+   "arm_only": [
+    "cruxeval-sample_794#1",
+    "py2gen-107#1",
+    "py2gen-240#0",
+    "py2gen-240#1",
+    "py2gen-425#1",
+    "py2gen-440#1",
+    "py2gen-457#1"
+   ],
+   "ref_only": [
+    "py2gen-159#0",
+    "py2gen-185#1",
+    "py2gen-329#0"
+   ],
+   "lead": 4,
+   "p_one_sided": 0.1719
+  },
+  "arm_vs_pre_reader": {
+   "arm_only": [
+    "cruxeval-sample_794#1",
+    "py2gen-107#1",
+    "py2gen-240#0",
+    "py2gen-240#1",
+    "py2gen-425#1",
+    "py2gen-440#1",
+    "py2gen-457#1"
+   ],
+   "ref_only": [
+    "py2gen-159#0",
+    "py2gen-185#1",
+    "py2gen-329#0"
+   ],
+   "lead": 4,
+   "p_one_sided": 0.1719
+  }
+ },
+ "headline": {
+  "rule": "63 vs control 53",
+  "reader": "63 vs 53",
+  "pairs_vs_control": "14 vs 4 (rule and reader the same), p 0.0154",
+  "pairs_vs_prefix_fix": "7 vs 3 (lead 4), p 0.1719, not a claim: the pre-fix run is a reference for the fix only",
+  "tokens": "604,621 vs 687,386 = -82,765 (totals, other commits, not token-paired; the 47 closes carry about -124k)",
+  "stuck": "13 vs 23 (pre-fix 18)"
+ },
+ "arm_only_by_touch": {
+  "closed": [
+   "cruxeval-sample_443#0",
+   "cruxeval-sample_635#0",
+   "py2gen-179#0",
+   "py2gen-240#0",
+   "py2gen-403#1",
+   "py2gen-440#1"
+  ],
+  "step_back": [
+   "cruxeval-sample_794#1",
+   "py2gen-185#0",
+   "py2gen-440#0",
+   "py2gen-457#0"
+  ],
+  "untouched_path_noise": [
+   "py2gen-107#1",
+   "py2gen-425#1",
+   "py2gen-429#1",
+   "py2gen-457#1"
+  ],
+  "counts": "10 of 14 from an act (6 closed, 4 step back), 4 untouched = path noise"
+ },
+ "control_only_by_touch": {
+  "step_back": [
+   "py2gen-159#0"
+  ],
+  "untouched": [
+   "py2gen-185#1",
+   "py2gen-329#0",
+   "py2gen-329#1"
+  ],
+  "counts": "4, 1 touched"
+ },
+ "acts": {
+  "per_answer": {
+   "0": 24,
+   "1": 56,
+   ">1": 0
+  },
+  "closes": 47,
+  "closes_equal_box": 47,
+  "closes_reply_equal_closed": 47,
+  "closes_ended_right": 47,
+  "closes_after_steer": 0,
+  "step_backs": 9,
+  "steered_values_equal_box": 9,
+  "misreads": 0,
+  "values_off_box": 0,
+  "stop_findings": []
+ },
+ "acts_read": "47 closes, all on the box value (47/47), the reply equals the closed value 47/47, 47 ended right; 9 step backs, every steered value equal to the box value; 5 ended right, 4 ended wrong with the right value steered (the model reverted); misreads 0; values off the box 0; no stop finding",
+ "step_backs_ended_right": [
+  "py2gen-230#0",
+  "py2gen-185#0",
+  "py2gen-440#0",
+  "cruxeval-sample_794#1",
+  "py2gen-457#0"
+ ],
+ "step_backs_ended_wrong_right_value_steered": [
+  "py2gen-44#0",
+  "py2gen-44#1",
+  "py2gen-159#0",
+  "cruxeval-sample_794#0"
+ ],
+ "step_back_reversion": "4 of 9 step backs ended wrong although the box value was steered (same behaviour as PY4 (b)'s fork test, ruling 13)",
+ "gold_exposures": [
+  {
+   "where": "fp-py4a2-01/reader.log tail via cut -f1-3",
+   "ids": [
+    "cruxeval-sample_794",
+    "py2gen-457"
+   ],
+   "what": "gold"
+  },
+  {
+   "where": "fp-py4a-01/reader.log tail via cut -f1-3",
+   "ids": [
+    "cruxeval-sample_794",
+    "py2gen-457"
+   ],
+   "what": "gold"
+  },
+  {
+   "where": "fp-py4a-01/reader.log tail via cut -f1-3",
+   "ids": [
+    "py2gen-457#1"
+   ],
+   "what": "reply value"
+  },
+  {
+   "where": "fp-py3-01/reader.log tail via cut -f1-3",
+   "ids": [
+    "py2gen-179"
+   ],
+   "what": "gold"
+  }
+ ],
+ "note": "ids and counts only; no answer text or gold. The reader log was read by an agent's tail, not by the repository's code path; the exposed ids sit in the chunk that is development rows for (a), so none enters chunks 02-04.",
+ "script": "scratchpad py4a2_read.py, py4a2_write.py (not in the repository); source JSON C:/Users/xenod/mip-work/modules-cpu/py4a2-chunk01-read.json"
+}

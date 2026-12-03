@@ -1,0 +1,33 @@
+trigger census: where the channel asks MIP, against where the thinking writes a relation (the model's own tokens only)
+(4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer; results/token-channel dev1, dev2, miss1, arms a and b; development rows;
+ Planner with round 10 CH's put flags; the echo guard read in order per answer)
+text puts (arms a)
+  = trigger: 25466
+  = trigger: a plan: 14388
+  \approx trigger: 1120
+  \approx trigger: a plan: 702
+  `=` at a token end, no trigger: 161
+  `=` at a token end, no trigger: a plan: 8
+  `=` inside a token (the value begins in it), no trigger: 435
+  answers: 72
+  arrow (read as no equality): 341
+  line ends: 57388
+  operator (mid-line, no reader): 73208
+  relation word / equiv (trigger only under --relation-put): 11053
+  thinking tokens: 1087777
+channel (arms b)
+  = trigger: 24553
+  = trigger: a plan: 11013
+  \approx trigger: 732
+  \approx trigger: a plan: 237
+  `=` at a token end, no trigger: 366
+  `=` at a token end, no trigger: a plan: 10
+  `=` inside a token (the value begins in it), no trigger: 462
+  answers: 72
+  arrow (read as no equality): 93
+  line ends: 48089
+  operator (mid-line, no reader): 62918
+  relation word / equiv (trigger only under --relation-put): 9793
+  thinking tokens: 943890
+`=` at a token end, no trigger, by token: ')= planned' 14, ')= seen' 55, '`= seen' 14, '|= planned' 4, '|= seen' 411, '}= seen' 47
+`=` inside a token, by token: '=-' 422, '=i' 103, '=e' 91, '=x' 56, '=t' 36, '=\\' 36, '=d' 25, '=r' 23, '=h' 20, '=R' 20, '=n' 15, '=q' 11, '=b' 10, '=(' 7, '=y' 6, '=c' 5, '=`' 3, '=B' 2, '=a' 2, '=u' 2

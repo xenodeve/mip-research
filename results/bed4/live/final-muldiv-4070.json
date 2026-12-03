@@ -1,0 +1,99 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 4070 SUPER)",
+ "stage": "final half (sha256(id)[0] 8-f) of FP-a dm_mul_div_longer, 23 q x 2 seeds",
+ "reference": "FP-a mul_div_longer first pass control (same card, rows, seeds); control row counts are its 40 q x 2",
+ "note": "final-half result, reported only; the best config is chosen from arm-half results (plan 12:40)",
+ "vs_control": {
+  "control": {
+   "pairs": 80,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 66,
+   "right_corrected": 66,
+   "classes": {
+    "model_own": 80
+   },
+   "finishes": {
+    "stop": 66,
+    "stuck": 14
+   }
+  },
+  "stack": {
+   "pairs": 46,
+   "rule": {
+    "arm_only": 10,
+    "ref_only": 1,
+    "p": 0.0059
+   },
+   "corrected": {
+    "arm_only": 10,
+    "ref_only": 1,
+    "p": 0.0059
+   },
+   "passes": true,
+   "right_rule": 44,
+   "right_corrected": 44,
+   "classes": {
+    "guided_by_software": 44,
+    "model_own": 2
+   },
+   "finishes": {
+    "stop": 46
+   }
+  },
+  "final": {
+   "pairs": 46,
+   "rule": {
+    "arm_only": 11,
+    "ref_only": 0,
+    "p": 0.0005
+   },
+   "corrected": {
+    "arm_only": 11,
+    "ref_only": 0,
+    "p": 0.0005
+   },
+   "passes": true,
+   "right_rule": 46,
+   "right_corrected": 46,
+   "classes": {
+    "written_by_software": 46
+   },
+   "finishes": {
+    "stop": 46
+   }
+  },
+  "bx-best": {
+   "pairs": 46,
+   "rule": {
+    "arm_only": 10,
+    "ref_only": 0,
+    "p": 0.001
+   },
+   "corrected": {
+    "arm_only": 10,
+    "ref_only": 0,
+    "p": 0.001
+   },
+   "passes": true,
+   "right_rule": 45,
+   "right_corrected": 45,
+   "classes": {
+    "guided_by_software": 45,
+    "model_own": 1
+   },
+   "finishes": {
+    "stop": 46
+   }
+  }
+ }
+}

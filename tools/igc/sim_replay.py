@@ -141,14 +141,20 @@ class Script:
         return k
 
 
-def replay(rec, ids, arm_kw, tok, IDS, recorded=False):
+def replay(rec, ids, arm_kw, tok, IDS, recorded=False, given_start=False):
     """recorded=True: `ids` is a trace the same arm wrote, so a put whose tokens are the next stored tokens is what happened there and
-    is followed whatever the model wrote after it (`18 + 3 = 21`, `0.0714...`); used to see where a mechanism added to the arm acts."""
+    is followed whatever the model wrote after it (`18 + 3 = 21`, `0.0714...`); used to see where a mechanism added to the arm acts.
+    given_start=True: `ids` starts after what the arm puts before the model's first token (the question line, its working), which is
+    recorded as given, not compared: the trace is the model's text after it (`--question-work` on round 10's B, which put the line alone)."""
     row = dict(id=rec['id'], suite=rec.get('suite', ''), answer=rec.get('answer', ''), question=rec.get('question', ''))
     r = tir4b.Rollout(row, 0, [1, 2, 3], tir4b.Arm(**arm_kw), IDS, tok, seed=1)
     s = Script(ids, tok)
     out = dict(id=rec['id'], right=bool(rec.get('right')), finish=rec.get('finish'), tokens=len(ids), events=[], saved=0, stop=None)
     seen = 0
+    if given_start:
+        for e in r.events:
+            out['events'].append(dict(kind=e['kind'], at=0, expr=e.get('expr'), value=e.get('value'), verdict='given'))
+        seen = len(r.events)
     while True:
         ask = r.request()
         if not ask:
@@ -169,7 +175,8 @@ def replay(rec, ids, arm_kw, tok, IDS, recorded=False):
         r.take(new)
         s.pos -= r.early_dropped - dropped   # --early-cycle cut the tokens after a line end: the trace goes on from there
         for e in r.events[seen:]:
-            ev = dict(kind=e['kind'], at=s.pos, expr=e.get('expr'), value=e.get('value'))
+            ev = dict(kind=e['kind'], at=s.pos, expr=e.get('expr'), value=e.get('value'),
+                      **{k: e[k] for k in ('string', 'copy', 'at_loop', 'cut_tokens', 'rewind') if k in e})
             # recorded: any text the runner put (a value, a loop close) whose tokens are the trace's own is what happened there, and is
             # followed; only a put the trace does not hold is where the mechanism under test acts (#307: an answer close comes after a loop close)
             span = r.spans[-1] if e['kind'] == 'inline value' else next((sp for sp in reversed(r.spans) if sp[0] == e.get('at')), None)

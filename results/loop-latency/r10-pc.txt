@@ -1,0 +1,399 @@
+
+######## r10q-a: 38 answers (C:/Users/xenod/mip-work/a100/pc/r10-q-5060/a,C:/Users/xenod/mip-work/a100/pc/r10-q-4070/a)
+
+== 1. latency, onset to loop point (out_ids tokens; General arms include put tokens) ==
+  loops 38; no line unit (no onset): {('answer close', False): 4, ('answer close', True): 4, ('loop close', False): 2}
+  how | kind | finished | n | median P-O1 | median P-O2 | p90 P-O2 | median sights in run
+  answer close | A (cls) | wrong | 3 | 608 | 608 | 691 | 15
+  answer close | B (cls) | right | 1 | 4,614 | 2,889 | 2,889 | 50
+  answer close | C (cls) | wrong | 2 | 3,412 | 578 | 731 | 8
+  answer close | F (cls) | wrong | 1 | 328 | 328 | 328 | 4
+  loop close | A (cls) | wrong | 4 | 1,484 | 1,204 | 1,778 | 25
+  loop close | A (cls) | right | 3 | 1,290 | 1,290 | 2,570 | 42
+  loop close | B (cls) | wrong | 2 | 2,834 | 838 | 957 | 18
+  loop close | B (cls) | right | 6 | 4,618 | 1,526 | 3,281 | 22
+  loop close | C (cls) | wrong | 2 | 3,557 | 1,355 | 1,890 | 18
+  loop close | E (cls) | wrong | 1 | 4,279 | 2,015 | 2,015 | 50
+  loop close | F (cls) | wrong | 2 | 2,774 | 1,162 | 1,413 | 30
+  loop close | F (cls) | right | 1 | 1,412 | 1,412 | 1,412 | 16
+  all loops with an onset: 28, P-O2 total 35,197 tokens, median 1,040
+
+== 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
+  22 answers: before 315,221 | in runs 35,197 | after 39,396 | total 400,295
+  with the cut text counted as run: in runs 52,278 of 417,376 (12.5%; without it 8.8%), cut 17,081
+    before, DeepMind right: 139,474 tokens, of which trial-division lines 0
+    before, DeepMind wrong: 144,088 tokens, of which trial-division lines 39,137
+    before, MATH right: 31,659 tokens, of which trial-division lines 0
+    dm_div_big-2783#1: 47,578 = before 46,823 + runs 731 + after 24 (+ gaps); wrong
+    stdmath-0b7036eb#1: 34,391 = before 31,659 + runs 1,412 + after 1,320 (+ gaps); right
+    dm_simplify_surd-926#1: 33,243 = before 30,227 + runs 1,356 + after 1,660 (+ gaps); right
+    dm_div_big-9977#1: 28,952 = before 25,824 + runs 2,570 + after 558 (+ gaps); right
+    dm_simplify_surd-9937#1: 26,589 = before 14,396 + runs 506 + after 11,687 (+ gaps); right
+    dm_simplify_surd-926#0: 25,072 = before 22,458 + runs 1,695 + after 919 (+ gaps); right
+    dm_div_big-1395#0: 21,769 = before 18,272 + runs 2,314 + after 17 (+ gaps); wrong
+    dm_simplify_surd-3480#1: 21,634 = before 11,299 + runs 6,170 + after 29 (+ gaps); right
+    dm_simplify_surd-9937#0: 17,895 = before 16,455 + runs 510 + after 930 (+ gaps); right
+    dm_mixed_longer-926#1: 17,875 = before 669 + runs 1,290 + after 15,916 (+ gaps); right
+    dm_div_big-1395#1: 17,447 = before 16,412 + runs 820 + after 215 (+ gaps); wrong
+    dm_swr_p_sequence-9951#1: 15,203 = before 12,441 + runs 1,901 + after 861 (+ gaps); right
+
+== 1c. share of tokens repeating an earlier 12-gram (digits masked): before the first onset vs loop-free right answers ==
+  before onset (regions of 4,096+ tokens): n 19, median 0.41, p90 0.55; weighted by tokens 0.46
+  loop-free right thinking (4,096+ tokens): n 15, median 0.23, p90 0.47
+
+== 2. self-escape: answers whose most repeated line (>= L tokens) came back k times ==
+  line >= 12 tokens; k: answers reaching k | finished by itself (stop) | of those right | stuck
+    k  2:  38 |  15 |  15 |   0
+    k  3:  35 |  12 |  12 |   0
+    k  4:  32 |   9 |   9 |   0
+    k  5:  30 |   7 |   7 |   0
+    k  6:  28 |   7 |   7 |   0
+    k  8:  24 |   3 |   3 |   0
+    k 10:  24 |   3 |   3 |   0
+    k 12:  20 |   1 |   1 |   0
+    k 15:  20 |   1 |   1 |   0
+  line >= 6 tokens; k: answers reaching k | finished by itself (stop) | of those right | stuck
+    k  2:  38 |  15 |  15 |   0
+    k  3:  35 |  12 |  12 |   0
+    k  4:  33 |  10 |  10 |   0
+    k  5:  31 |   8 |   8 |   0
+    k  6:  28 |   7 |   7 |   0
+    k  8:  25 |   4 |   4 |   0
+    k 10:  24 |   3 |   3 |   0
+    k 12:  21 |   1 |   1 |   0
+    k 15:  21 |   1 |   1 |   0
+
+== 3. doubt words per 1k tokens: the 2048 before a loop onset (O2) vs every window of loop-free right answers ==
+  before onset: n 21, median 8.30, p90 14.65
+  loop-free right windows: n 89, median 3.42, p90 5.86
+    threshold 5.86: arms before 18 of 21 onsets; on 11 of 89 loop-free right windows
+    threshold 7.32: arms before 13 of 21 onsets; on 6 of 89 loop-free right windows
+    threshold 12.21: arms before 4 of 21 onsets; on 1 of 89 loop-free right windows
+
+######## r10q-b: 38 answers (C:/Users/xenod/mip-work/a100/pc/r10-q-5060/b,C:/Users/xenod/mip-work/a100/pc/r10-q-4070/b)
+
+== 1. latency, onset to loop point (out_ids tokens; General arms include put tokens) ==
+  loops 29; no line unit (no onset): {('answer close', True): 1, ('loop close', False): 1}
+  how | kind | finished | n | median P-O1 | median P-O2 | p90 P-O2 | median sights in run
+  answer close | B (cls) | wrong | 1 | 830 | 830 | 830 | 14
+  answer close | B (cls) | right | 1 | 2,163 | 2,163 | 2,163 | 47
+  answer close | C (cls) | wrong | 1 | 1,158 | 1,158 | 1,158 | 26
+  answer close | C (cls) | right | 4 | 1,569 | 1,306 | 2,079 | 30
+  answer close | E (cls) | right | 1 | 374 | 374 | 374 | 7
+  answer close | F (cls) | wrong | 1 | 996 | 996 | 996 | 3
+  loop close | A (cls) | wrong | 1 | 5,085 | 1,828 | 1,828 | 13
+  loop close | A (cls) | right | 4 | 1,089 | 682 | 1,564 | 26
+  loop close | B (cls) | right | 4 | 6,096 | 881 | 3,471 | 35
+  loop close | C (cls) | wrong | 1 | 2,537 | 2,537 | 2,537 | 30
+  loop close | C (cls) | right | 4 | 1,675 | 1,238 | 1,675 | 23
+  loop close | F (cls) | wrong | 1 | 9,653 | 3,431 | 3,431 | 33
+  loop close | F (cls) | right | 3 | 2,598 | 1,750 | 1,896 | 15
+  all loops with an onset: 27, P-O2 total 37,483 tokens, median 1,059
+
+== 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
+  20 answers: before 197,046 | in runs 37,483 | after 10,412 | total 263,626
+  with the cut text counted as run: in runs 84,959 of 311,102 (27.3%; without it 14.2%), cut 47,476
+    before, DeepMind right: 160,219 tokens, of which trial-division lines 5,176
+    before, DeepMind wrong: 31,978 tokens, of which trial-division lines 1,968
+    before, MATH right: 4,849 tokens, of which trial-division lines 0
+    dm_simplify_surd-926#1: 30,554 = before 26,126 + runs 3,471 + after 957 (+ gaps); right
+    dm_simplify_surd-3480#0: 27,217 = before 21,876 + runs 3,678 + after 29 (+ gaps); right
+    dm_div_big-1395#1: 23,864 = before 21,978 + runs 954 + after 25 (+ gaps); right
+    dm_simplify_surd-3480#1: 18,983 = before 14,740 + runs 3,219 + after 29 (+ gaps); right
+    dm_simplify_surd-9937#0: 18,892 = before 17,240 + runs 706 + after 946 (+ gaps); right
+    dm_div_big-1395#0: 15,278 = before 10,015 + runs 3,695 + after 21 (+ gaps); wrong
+    dm_div_big-2783#1: 14,224 = before 12,869 + runs 877 + after 478 (+ gaps); right
+    dm_div_big-9991#1: 13,649 = before 3,220 + runs 2,072 + after 25 (+ gaps); right
+    dm_div_big-2783#0: 13,120 = before 9,770 + runs 2,442 + after 25 (+ gaps); right
+    dm_simplify_surd-9937#1: 13,116 = before 10,367 + runs 646 + after 2,103 (+ gaps); right
+    dm_div_big-9991#0: 12,313 = before 5,031 + runs 2,824 + after 71 (+ gaps); wrong
+    dm_mixed_longer-9951#1: 11,665 = before 9,831 + runs 614 + after 1,220 (+ gaps); right
+
+== 1c. share of tokens repeating an earlier 12-gram (digits masked): before the first onset vs loop-free right answers ==
+  before onset (regions of 4,096+ tokens): n 15, median 0.39, p90 0.58; weighted by tokens 0.43
+  loop-free right thinking (4,096+ tokens): n 11, median 0.21, p90 0.33
+
+== 2. self-escape: answers whose most repeated line (>= L tokens) came back k times ==
+  line >= 12 tokens; k: answers reaching k | finished by itself (stop) | of those right | stuck
+    k  2:  29 |  10 |  10 |   0
+    k  3:  26 |   7 |   7 |   0
+    k  4:  26 |   7 |   7 |   0
+    k  5:  25 |   6 |   6 |   0
+    k  6:  24 |   5 |   5 |   0
+    k  8:  22 |   3 |   3 |   0
+    k 10:  20 |   1 |   1 |   0
+    k 12:  18 |   0 |   0 |   0
+    k 15:  17 |   0 |   0 |   0
+  line >= 6 tokens; k: answers reaching k | finished by itself (stop) | of those right | stuck
+    k  2:  30 |  11 |  11 |   0
+    k  3:  26 |   7 |   7 |   0
+    k  4:  26 |   7 |   7 |   0
+    k  5:  25 |   6 |   6 |   0
+    k  6:  24 |   5 |   5 |   0
+    k  8:  22 |   3 |   3 |   0
+    k 10:  20 |   1 |   1 |   0
+    k 12:  19 |   0 |   0 |   0
+    k 15:  18 |   0 |   0 |   0
+
+== 3. doubt words per 1k tokens: the 2048 before a loop onset (O2) vs every window of loop-free right answers ==
+  before onset: n 18, median 6.84, p90 21.48
+  loop-free right windows: n 89, median 4.39, p90 7.81
+    threshold 7.81: arms before 5 of 18 onsets; on 11 of 89 loop-free right windows
+    threshold 8.30: arms before 4 of 18 onsets; on 8 of 89 loop-free right windows
+    threshold 9.77: arms before 4 of 18 onsets; on 1 of 89 loop-free right windows
+
+######## r10q-ch: 38 answers (C:/Users/xenod/mip-work/a100/pc/r10-q-5060/ch,C:/Users/xenod/mip-work/a100/pc/r10-q-4070/ch)
+
+== 1. latency, onset to loop point (out_ids tokens; General arms include put tokens) ==
+  loops 33; no line unit (no onset): {('answer close', True): 2, ('loop close', True): 3}
+  how | kind | finished | n | median P-O1 | median P-O2 | p90 P-O2 | median sights in run
+  answer close | B (cls) | right | 1 | 1,062 | 1,062 | 1,062 | 6
+  answer close | C (cls) | wrong | 4 | 2,514 | 452 | 1,166 | 6
+  answer close | C (cls) | right | 2 | 3,648 | 3,384 | 6,699 | 28
+  answer close | E (cls) | right | 1 | 4,523 | 1,038 | 1,038 | 13
+  answer close | F (cls) | right | 1 | 152 | 152 | 152 | 3
+  loop close | A (cls) | wrong | 3 | 889 | 889 | 1,664 | 12
+  loop close | A (cls) | right | 3 | 1,113 | 1,113 | 1,153 | 14
+  loop close | B (cls) | right | 6 | 7,606 | 1,190 | 3,554 | 18
+  loop close | C (cls) | right | 1 | 1,550 | 1,550 | 1,550 | 9
+  loop close | E (cls) | wrong | 1 | 844 | 844 | 844 | 3
+  loop close | F (cls) | right | 5 | 5,783 | 597 | 5,783 | 24
+  all loops with an onset: 28, P-O2 total 36,372 tokens, median 866
+
+== 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
+  20 answers: before 270,643 | in runs 36,372 | after 62,044 | total 411,214
+  with the cut text counted as run: in runs 86,316 of 461,158 (18.7%; without it 8.8%), cut 49,944
+    before, DeepMind right: 209,868 tokens, of which trial-division lines 29,401
+    before, DeepMind wrong: 33,876 tokens, of which trial-division lines 8,776
+    before, MATH right: 26,899 tokens, of which trial-division lines 0
+    dm_mixed_longer-926#0: 52,666 = before 296 + runs 1,153 + after 51,217 (+ gaps); right
+    dm_div_big-1395#0: 39,653 = before 38,590 + runs 1,038 + after 25 (+ gaps); right
+    dm_div_big-1395#1: 33,614 = before 23,251 + runs 8,249 + after 25 (+ gaps); right
+    dm_simplify_surd-926#1: 30,329 = before 28,787 + runs 688 + after 854 (+ gaps); right
+    dm_simplify_surd-926#0: 29,708 = before 25,196 + runs 3,554 + after 958 (+ gaps); right
+    stdmath-0b7036eb#1: 29,165 = before 26,899 + runs 690 + after 1,576 (+ gaps); right
+    dm_simplify_surd-9937#0: 24,684 = before 19,083 + runs 1,638 + after 29 (+ gaps); right
+    dm_simplify_surd-3480#0: 21,436 = before 15,598 + runs 1,068 + after 30 (+ gaps); wrong
+    dm_simplify_surd-3480#1: 21,371 = before 19,103 + runs 1,436 + after 832 (+ gaps); right
+    dm_div_big-2783#1: 18,392 = before 12,039 + runs 2,224 + after 27 (+ gaps); wrong
+    dm_swr_p_sequence-9951#1: 16,695 = before 9,831 + runs 1,564 + after 19 (+ gaps); right
+    dm_swr_p_sequence-9951#0: 15,135 = before 14,125 + runs 211 + after 799 (+ gaps); right
+
+== 1c. share of tokens repeating an earlier 12-gram (digits masked): before the first onset vs loop-free right answers ==
+  before onset (regions of 4,096+ tokens): n 14, median 0.39, p90 0.82; weighted by tokens 0.49
+  loop-free right thinking (4,096+ tokens): n 10, median 0.26, p90 0.50
+
+== 2. self-escape: answers whose most repeated line (>= L tokens) came back k times ==
+  line >= 12 tokens; k: answers reaching k | finished by itself (stop) | of those right | stuck
+    k  2:  31 |  10 |  10 |   0
+    k  3:  30 |   9 |   9 |   0
+    k  4:  29 |   8 |   8 |   0
+    k  5:  27 |   6 |   6 |   0
+    k  6:  27 |   6 |   6 |   0
+    k  8:  26 |   5 |   5 |   0
+    k 10:  25 |   4 |   4 |   0
+    k 12:  21 |   2 |   2 |   0
+    k 15:  18 |   2 |   2 |   0
+  line >= 6 tokens; k: answers reaching k | finished by itself (stop) | of those right | stuck
+    k  2:  31 |  10 |  10 |   0
+    k  3:  30 |   9 |   9 |   0
+    k  4:  29 |   8 |   8 |   0
+    k  5:  27 |   6 |   6 |   0
+    k  6:  27 |   6 |   6 |   0
+    k  8:  26 |   5 |   5 |   0
+    k 10:  25 |   4 |   4 |   0
+    k 12:  21 |   2 |   2 |   0
+    k 15:  18 |   2 |   2 |   0
+
+== 3. doubt words per 1k tokens: the 2048 before a loop onset (O2) vs every window of loop-free right answers ==
+  before onset: n 18, median 6.59, p90 18.07
+  loop-free right windows: n 70, median 4.39, p90 6.84
+    threshold 6.84: arms before 9 of 18 onsets; on 8 of 70 loop-free right windows
+    threshold 8.30: arms before 6 of 18 onsets; on 4 of 70 loop-free right windows
+    threshold 8.79: arms before 6 of 18 onsets; on 1 of 70 loop-free right windows
+
+######## qwst-b: 40 answers (C:/Users/xenod/mip-work/a100/pc/qw-full-5060/b,C:/Users/xenod/mip-work/a100/pc/qw-full-4070/b,C:/Users/xenod/mip-work/a100/pc/st-full-5060/b,C:/Users/xenod/mip-work/a100/pc/st-full-4070/b)
+
+== 1. latency, onset to loop point (out_ids tokens; General arms include put tokens) ==
+  loops 30; no line unit (no onset): {}
+  how | kind | finished | n | median P-O1 | median P-O2 | p90 P-O2 | median sights in run
+  answer close | A (cls) | right | 1 | 1,249 | 1,249 | 1,249 | 7
+  answer close | B (cls) | right | 1 | 521 | 521 | 521 | 5
+  answer close | C (cls) | wrong | 3 | 1,802 | 1,802 | 3,413 | 7
+  answer close | C (cls) | right | 1 | 1,727 | 1,727 | 1,727 | 16
+  answer close | E (cls) | wrong | 1 | 225 | 225 | 225 | 11
+  answer close | F (cls) | wrong | 2 | 919 | 919 | 1,044 | 12
+  loop close | A (cls) | wrong | 1 | 1,805 | 752 | 752 | 7
+  loop close | A (cls) | right | 9 | 1,141 | 922 | 1,573 | 16
+  loop close | B (cls) | right | 1 | 1,535 | 964 | 964 | 15
+  loop close | C (cls) | wrong | 2 | 2,704 | 1,826 | 2,301 | 16
+  loop close | C (cls) | right | 3 | 610 | 610 | 623 | 25
+  loop close | F (cls) | wrong | 4 | 3,138 | 1,618 | 2,749 | 14
+  loop close | F (cls) | right | 1 | 971 | 971 | 971 | 44
+  all loops with an onset: 30, P-O2 total 35,076 tokens, median 968
+
+== 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
+  13 answers: before 94,429 | in runs 35,076 | after 728 | total 170,016
+  with the cut text counted as run: in runs 69,659 of 204,599 (34.0%; without it 20.6%), cut 34,583
+    before, DeepMind right: 45,434 tokens, of which trial-division lines 1,172
+    before, DeepMind wrong: 48,995 tokens, of which trial-division lines 11,653
+    dm_div_big-1395#0: 35,382 = before 34,472 + runs 3,339 + after -4,338 (+ gaps); right
+    dm_div_big-2783#0: 19,137 = before 2,761 + runs 2,440 + after 408 (+ gaps); right
+    dm_div_big-9977#0: 15,319 = before 13,671 + runs 922 + after 726 (+ gaps); right
+    dm_div_big-2783#1: 15,142 = before 5,860 + runs 3,212 + after 588 (+ gaps); right
+    dm_div_big-1395#1: 13,923 = before 10,334 + runs 5,885 + after -7,316 (+ gaps); wrong
+    dm_mixed_longer-9951#1: 13,396 = before 1,382 + runs 2,714 + after 9,114 (+ gaps); right
+    dm_mul_div_longer-1505#0: 11,294 = before 8,904 + runs 1,492 + after 14 (+ gaps); right
+    dm_div_big-9991#0: 11,152 = before 1,428 + runs 6,383 + after 71 (+ gaps); wrong
+    dm_mul_div_longer-928#0: 9,089 = before 7,479 + runs 550 + after 1,060 (+ gaps); right
+    dm_div_big-9991#1: 8,280 = before 1,948 + runs 4,009 + after -5,581 (+ gaps); wrong
+    dm_mixed_longer-926#1: 8,003 = before 796 + runs 1,390 + after 4,217 (+ gaps); right
+    dm_mixed_longer-926#0: 6,477 = before 4,409 + runs 1,249 + after 819 (+ gaps); right
+
+== 1c. share of tokens repeating an earlier 12-gram (digits masked): before the first onset vs loop-free right answers ==
+  before onset (regions of 4,096+ tokens): n 7, median 0.50, p90 0.92; weighted by tokens 0.59
+  loop-free right thinking (4,096+ tokens): n 4, median 0.31, p90 0.54
+
+== 2. self-escape: answers whose most repeated line (>= L tokens) came back k times ==
+  line >= 12 tokens; k: answers reaching k | finished by itself (stop) | of those right | stuck
+    k  2:  25 |   4 |   4 |   0
+    k  3:  25 |   4 |   4 |   0
+    k  4:  25 |   4 |   4 |   0
+    k  5:  24 |   3 |   3 |   0
+    k  6:  24 |   3 |   3 |   0
+    k  8:  22 |   3 |   3 |   0
+    k 10:  20 |   2 |   2 |   0
+    k 12:  19 |   2 |   2 |   0
+    k 15:  15 |   1 |   1 |   0
+  line >= 6 tokens; k: answers reaching k | finished by itself (stop) | of those right | stuck
+    k  2:  25 |   4 |   4 |   0
+    k  3:  25 |   4 |   4 |   0
+    k  4:  25 |   4 |   4 |   0
+    k  5:  24 |   3 |   3 |   0
+    k  6:  24 |   3 |   3 |   0
+    k  8:  23 |   3 |   3 |   0
+    k 10:  22 |   2 |   2 |   0
+    k 12:  21 |   2 |   2 |   0
+    k 15:  18 |   1 |   1 |   0
+
+== 3. doubt words per 1k tokens: the 2048 before a loop onset (O2) vs every window of loop-free right answers ==
+  before onset: n 21, median 3.59, p90 6.35
+  loop-free right windows: n 37, median 3.42, p90 7.32
+    threshold 7.32: arms before 1 of 21 onsets; on 5 of 37 loop-free right windows
+    threshold 9.28: arms before 1 of 21 onsets; on 2 of 37 loop-free right windows
+    threshold 11.72: arms before 1 of 21 onsets; on 1 of 37 loop-free right windows
+
+######## qw-bw: 20 answers (C:/Users/xenod/mip-work/a100/pc/qw-full-5060/bw,C:/Users/xenod/mip-work/a100/pc/qw-full-4070/bw)
+
+== 1. latency, onset to loop point (out_ids tokens; General arms include put tokens) ==
+  loops 11; no line unit (no onset): {('loop close', True): 1, ('answer close', False): 1}
+  how | kind | finished | n | median P-O1 | median P-O2 | p90 P-O2 | median sights in run
+  answer close | C (cls) | right | 2 | 1,480 | 1,005 | 1,006 | 10
+  answer close | E (cls) | right | 1 | 737 | 737 | 737 | 10
+  loop close | A (cls) | wrong | 1 | 2,991 | 2,991 | 2,991 | 6
+  loop close | A (cls) | right | 2 | 1,880 | 1,880 | 3,145 | 18
+  loop close | C (cls) | right | 1 | 937 | 937 | 937 | 13
+  loop close | E (cls) | right | 1 | 740 | 740 | 740 | 57
+  loop close | F (cls) | right | 1 | 4,344 | 4,344 | 4,344 | 16
+  all loops with an onset: 9, P-O2 total 15,520 tokens, median 1,004
+
+== 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
+  6 answers: before 50,312 | in runs 15,520 | after 5,731 | total 80,576
+  with the cut text counted as run: in runs 30,538 of 95,594 (31.9%; without it 19.3%), cut 15,018
+    before, DeepMind right: 50,080 tokens, of which trial-division lines 19,634
+    before, DeepMind wrong: 232 tokens, of which trial-division lines 0
+    dm_div_big-1395#0: 27,748 = before 20,276 + runs 5,348 + after 25 (+ gaps); right
+    dm_div_big-2783#0: 16,014 = before 14,622 + runs 937 + after 455 (+ gaps); right
+    dm_div_big-2783#1: 14,855 = before 12,832 + runs 1,477 + after 25 (+ gaps); right
+    dm_div_big-9991#1: 10,792 = before 223 + runs 4,151 + after 25 (+ gaps); right
+    dm_div_big-9991#0: 7,213 = before 232 + runs 2,991 + after 3,990 (+ gaps); wrong
+    dm_mixed_longer-9951#1: 3,954 = before 2,127 + runs 616 + after 1,211 (+ gaps); right
+
+== 1c. share of tokens repeating an earlier 12-gram (digits masked): before the first onset vs loop-free right answers ==
+
+== 2. self-escape: answers whose most repeated line (>= L tokens) came back k times ==
+  line >= 12 tokens; k: answers reaching k | finished by itself (stop) | of those right | stuck
+    k  2:   8 |   1 |   1 |   0
+    k  3:   7 |   0 |   0 |   0
+    k  4:   7 |   0 |   0 |   0
+    k  5:   7 |   0 |   0 |   0
+    k  6:   6 |   0 |   0 |   0
+    k  8:   4 |   0 |   0 |   0
+    k 10:   4 |   0 |   0 |   0
+    k 12:   4 |   0 |   0 |   0
+    k 15:   2 |   0 |   0 |   0
+  line >= 6 tokens; k: answers reaching k | finished by itself (stop) | of those right | stuck
+    k  2:   9 |   2 |   2 |   0
+    k  3:   7 |   0 |   0 |   0
+    k  4:   7 |   0 |   0 |   0
+    k  5:   7 |   0 |   0 |   0
+    k  6:   6 |   0 |   0 |   0
+    k  8:   5 |   0 |   0 |   0
+    k 10:   5 |   0 |   0 |   0
+    k 12:   5 |   0 |   0 |   0
+    k 15:   4 |   0 |   0 |   0
+
+== 3. doubt words per 1k tokens: the 2048 before a loop onset (O2) vs every window of loop-free right answers ==
+
+######## st-cs: 20 answers (C:/Users/xenod/mip-work/a100/pc/st-full-5060/cs,C:/Users/xenod/mip-work/a100/pc/st-full-4070/cs)
+
+== 1. latency, onset to loop point (out_ids tokens; General arms include put tokens) ==
+  loops 18; no line unit (no onset): {('answer close', True): 2, ('loop close', True): 1, ('loop close', False): 1}
+  how | kind | finished | n | median P-O1 | median P-O2 | p90 P-O2 | median sights in run
+  answer close | A (cls) | wrong | 2 | 2,552 | 2,244 | 2,949 | 14
+  answer close | A (cls) | right | 1 | 164 | 164 | 164 | 3
+  answer close | C (cls) | wrong | 3 | 1,260 | 867 | 1,260 | 17
+  answer close | F (cls) | right | 1 | 352 | 352 | 352 | 4
+  loop close | A (cls) | wrong | 2 | 2,964 | 2,310 | 4,067 | 17
+  loop close | A (cls) | right | 2 | 884 | 884 | 1,112 | 23
+  loop close | B (cls) | right | 1 | 1,157 | 1,157 | 1,157 | 16
+  loop close | C (cls) | wrong | 1 | 629 | 629 | 629 | 13
+  loop close | F (cls) | wrong | 1 | 3,378 | 448 | 448 | 9
+  all loops with an onset: 14, P-O2 total 16,236 tokens, median 762
+
+== 1b. tokens of answers with a loop: before the first onset | in loop runs | after the last loop point ==
+  8 answers: before 109,092 | in runs 16,236 | after 643 | total 134,244
+  with the cut text counted as run: in runs 62,271 of 180,279 (34.5%; without it 12.1%), cut 46,035
+    before, DeepMind right: 1,933 tokens, of which trial-division lines 0
+    before, DeepMind wrong: 107,159 tokens, of which trial-division lines 14,311
+    dm_div_big-1395#1: 54,519 = before 47,847 + runs 5,327 + after 19 (+ gaps); wrong
+    dm_div_big-2783#1: 44,058 = before 43,169 + runs 867 + after 22 (+ gaps); wrong
+    dm_div_big-9991#1: 12,663 = before 10,567 + runs 1,112 + after 52 (+ gaps); wrong
+    dm_div_big-2783#0: 8,921 = before 3,672 + runs 3,397 + after 32 (+ gaps); wrong
+    dm_div_big-9991#0: 4,989 = before 1,904 + runs 2,092 + after 48 (+ gaps); wrong
+    dm_mul_div_longer-9991#0: 4,726 = before 1,065 + runs 820 + after 14 (+ gaps); right
+    dm_mixed_longer-926#0: 2,256 = before 657 + runs 1,157 + after 442 (+ gaps); right
+    dm_mixed_longer-926#1: 2,112 = before 211 + runs 1,464 + after 14 (+ gaps); right
+
+== 1c. share of tokens repeating an earlier 12-gram (digits masked): before the first onset vs loop-free right answers ==
+  before onset (regions of 4,096+ tokens): n 3, median 0.84, p90 0.85; weighted by tokens 0.79
+  loop-free right thinking (4,096+ tokens): n 4, median 0.26, p90 0.38
+
+== 2. self-escape: answers whose most repeated line (>= L tokens) came back k times ==
+  line >= 12 tokens; k: answers reaching k | finished by itself (stop) | of those right | stuck
+    k  2:  13 |   4 |   4 |   0
+    k  3:  13 |   4 |   4 |   0
+    k  4:  13 |   4 |   4 |   0
+    k  5:  13 |   4 |   4 |   0
+    k  6:  12 |   4 |   4 |   0
+    k  8:  10 |   2 |   2 |   0
+    k 10:   8 |   0 |   0 |   0
+    k 12:   8 |   0 |   0 |   0
+    k 15:   5 |   0 |   0 |   0
+  line >= 6 tokens; k: answers reaching k | finished by itself (stop) | of those right | stuck
+    k  2:  13 |   4 |   4 |   0
+    k  3:  13 |   4 |   4 |   0
+    k  4:  13 |   4 |   4 |   0
+    k  5:  13 |   4 |   4 |   0
+    k  6:  12 |   4 |   4 |   0
+    k  8:  10 |   2 |   2 |   0
+    k 10:   8 |   0 |   0 |   0
+    k 12:   8 |   0 |   0 |   0
+    k 15:   5 |   0 |   0 |   0
+
+== 3. doubt words per 1k tokens: the 2048 before a loop onset (O2) vs every window of loop-free right answers ==
+  before onset: n 6, median 5.67, p90 8.30
+  loop-free right windows: n 29, median 3.91, p90 6.84
+    threshold 6.84: arms before 1 of 6 onsets; on 5 of 29 loop-free right windows
+    threshold 10.74: arms before 0 of 6 onsets; on 2 of 29 loop-free right windows
+    threshold 11.72: arms before 0 of 6 onsets; on 1 of 29 loop-free right windows

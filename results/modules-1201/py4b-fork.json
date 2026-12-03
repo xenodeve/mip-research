@@ -1,0 +1,56 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md PY4 (b) --code-steer: the fork test at the act (also (a)'s 24 step backs: the same forks, same prefix)",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER (GPU 0), frozen run-5c8ba36 (stamp results/modules-1201/q3-stamp-5c8ba36.json), -c 262144, np 7, 6 in flight, 2 seeds, T 0.6",
+ "date": "2026-12-03",
+ "bank": "C:/Users/xenod/mip-work/modules-cpu/py4/fork-bank-steer.jsonl (24 forks, 20 q, from results/modules-1201/py4-fork-bank.json; PY3 control's answers cut at (b)'s first act; 23 of 24 stored answers ended wrong)",
+ "runner": "scripts/pc/py4_fork_run.sh with MODES=steer (a scratch copy: the loop over modes made selectable; written into setup); records C:/Users/xenod/mip-work/modules-cpu/py4/fork-b1",
+ "smoke": "fork-smoke-b: 3 forks x 1 seed: act applied 3/3, steered == box 3/3, 0 missed plans, 0 right in both arms",
+ "arms": {
+  "none": {
+   "answers": 48,
+   "right_rule": 2,
+   "right_reader": 2,
+   "q_right": 1,
+   "finish": {
+    "stop": 31,
+    "stuck": 17
+   },
+   "continuation_tokens": 295070
+  },
+  "act": {
+   "answers": 48,
+   "right_rule": 6,
+   "right_reader": 6,
+   "q_right": 5,
+   "finish": {
+    "stop": 33,
+    "stuck": 15
+   },
+   "continuation_tokens": 329911,
+   "step_backs_applied": 48,
+   "raised": 30,
+   "forced": 18,
+   "refused": 0
+  }
+ },
+ "pairs": {
+  "act_only_right": 4,
+  "none_only_right": 0,
+  "both": 2,
+  "neither": 42,
+  "sign_test_one_sided_p": 0.0625,
+  "note": "same fork, prompt and seed per pair; lead 4 (4 q), p 0.0625: under the pass rule at this size"
+ },
+ "values": {
+  "steered_values": "every steered value equal to the box record (literal compare), 0 wrong",
+  "not_applied": 0
+ },
+ "right_to_wrong": "0 of the 2 pairs right under none (denominator 2: not a safety result)",
+ "missed_plans": {
+  "seq0": 0,
+  "later": 6,
+  "note": "server log; every act applied"
+ },
+ "read": "the act works as built (48 of 48 applied, every steered value equal to the box record). act 6 of 48 right (5 q) against none 2 (1 q); pairs 4 vs 0, p 0.0625: NOT passed by the pass rule (p < 0.05). 42 act answers not right: 27 stop, 15 stuck; why (the model restating its own value, another value, or no answer) not read yet beyond the 3 smoke forks (all 3 there: the steered value never in the reply). Safety on right answers is not shown here: only 2 pairs were right under none (both stayed right). Tokens +12 % on the act arm.",
+ "gold_exposure": "rule and API reader scored all 96 continuations; the steered values were compared with the box record without printing; no gold or answer text here"
+}

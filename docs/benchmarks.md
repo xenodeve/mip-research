@@ -13,8 +13,8 @@ Colab A100). A result is only comparable with another one from the same model, m
 
 | Mechanism | What it does (one line) | Runs on | In best config? | Best measured result | Status |
 |---|---|---|---|---|---|
-| `tir4b run` (vLLM) | Runs Qwen3.5-4B with every MIP rule in Python, stopping the request at each `=` to put the value | tir4b (vLLM) | yes, it is the best config's runner | Loop rows 24 x 2: 37/48 with the closers, against 24/48 for the plain model [^loop48] | in best config |
-| `tir4b --server` (llama-server) | The same rules over llama-server's `/completion`, for the 5060 Ti on Windows | tir4b (llama-server) | no | DeepMind 160 arithmetic mode: 156/160 against 118 | built, measured, kept as option |
+| `tir4b run` (vLLM) | Runs Qwen3.5-4B with every MIP rule in Python, stopping the request at each `=` to put the value | tir4b (vLLM) | no: the runner of rounds 1-8 and of the loop rows on the A100 (4B bf16 · vLLM · A100) | Loop rows on the A100, 24 x 2: 37/48 with the closers, against 24/48 for the plain model [^loop48] | built, measured, kept as option |
+| `tir4b --server` (llama-server) | The same rules over llama-server's `/completion`, on Windows; with `--channel`, over llama-server built with the MIP token channel | tir4b (llama-server; llama.cpp+MIP on the PC layer) | yes: the best config `stack`'s runner (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer) | `stack` on fresh-1127 (60 q never seen x 2): 118/120 against 108 by the rule, reader +11 / -0 (p 0.0005); DeepMind 160 arithmetic mode: 157/160 against 120 (ERRATA MR-42) | in best config |
 | `external_bench` + `external_score` | Gyro-M through the engine's direct protocol, fixed first-N cases, one scorer for every arm | Strata engine (xeno/mip-sandbox, not in main) | no (engine side) | GSM-Hard 200: 177 vs 178 right at 571 vs 731 tokens | engine only |
 | `sim_replay --recorded` + `sim_gate` / `gate_read` | Replays stored answers through tir4b's state machine with a mechanism added; the gate before any A100 round | offline tool | gate for every best-config part | cover-cap: 0 acts on 1,078 right answers, 12/13 long loops stopped | in best config |
 | `answer_check` (API reader) | A second reader beside the rule; every disagreement is read by hand | offline tool (this PC only) | used on every arm | Agreed with the rule on 48/48 answers of round 7 | in best config |
@@ -65,7 +65,7 @@ Only the latest state of each line of work. Arms are compared within one round o
 
 | Set | n | Arms | Result | Source |
 |---|---|---|---|---|
-| DeepMind arithmetic (Qwenputer's 160 rows: add_or_sub_big, div_big, mul_big, mul_div_multiple_longer, 40 each, seed 0) | 160, greedy, no thinking, 4,096 cap, system "Do every arithmetic step exactly." | base / arithmetic mode (pc9: `--whole-hint --whole-plain --hand-off --question-value` with the fraction close) / ablation: whole step only, no hand-off or question value | right 118 / **156** / 138; tokens vs base 1.00 / **0.05** / 0.11 [^dm160] | Strata-xeno#298, "pc9: 156/160"; mip-research#12, "PC run: whole-plain vs base" |
+| DeepMind arithmetic (Qwenputer's 160 rows: add_or_sub_big, div_big, mul_big, mul_div_multiple_longer, 40 each, seed 0) | 160, greedy, no thinking, 4,096 cap, system "Do every arithmetic step exactly." | base / arithmetic mode (pc9: `--whole-hint --whole-plain --hand-off --question-value` with the fraction close) / ablation: whole step only, no hand-off or question value | right 120 / **157** / 138 (base and pc9 by the exact scorer, ERRATA MR-42; 118 / 156 by the run's rule); tokens vs base 1.00 / **0.05** / 0.11 [^dm160] | Strata-xeno#298, "pc9: 156/160"; mip-research#12, "PC run: whole-plain vs base" |
 | Same 160, question reader offline | 160 | `question_read.py` | 160/160 equal to gold's exact value | Strata-xeno#298, "Catch point 1" |
 
 
@@ -73,12 +73,234 @@ Only the latest state of each line of work. Arms are compared within one round o
 
 **4B NVFP4 W4A8 · llama.cpp · PC layer** only: AxionML/Qwen3.5-4B-NVFP4 as GGUF, llama.cpp `1deefcca3` built for sm_89 so both cards multiply
 with q8_1 activations (greedy tokens identical on both cards, 3 questions x 400 tokens), `-c 262144 -np 4 -kvu -fa on`, KV q8_0,
-T 0.6, seed 1, 2 samples. Each card runs both arms on its own half of the rows, so a pair is always one card. Runner
+T 0.6, seed 1, 2 samples (round 9; from round 10 `--no-cache-idle-slots` and a slot for every answer in flight, see the speed note below). Each card runs both arms on its own half of the rows, so a pair is always one card. Runner
 `scripts/pc/pc_round9.sh`; the API reader follows each arm. Not comparable with the A100 tables above: NVFP4 loops more.
+
+**Speed of the PC layer** (2026-11-11, `scripts/pc/np_sweep.sh`, 9 DeepMind dev rows x 4 samples, General + control, 10 minutes per
+point, tok/s from the server log): with `--no-cache-idle-slots`, total decode grows with the slots while each answer slows.
+
+| Card | `-np 4` | `-np 6` | `-np 8` |
+|---|---|---|---|
+| RTX 4070 SUPER | 132 tok/s total, 38.5 per slot | 159, 31.3 | not run |
+| RTX 5060 Ti | 124, 37.4 | 144, 28.8 | 154, 22.6 |
+
+A run whose length is set by a few long answers wants fewer slots; one of many short answers wants more. Before the fix the same
+card fell to 6-14 tok/s over a run (llama-server cleared idle slots on every new task under `-kvu`; [round 10 plan](plans/2026-11-10-round9-fixes.md#round-10-as-it-runs-2026-11-11)).
+Round 9's timings ran with that default (2,068 of 2,293 slot picks by LRU in the smoke, 7-17 % in round 9's own logs), so they are
+not a guide to a round's length now.[^np4cpu]
+
+**Under `-kvu`, `-c` is one KV pool for every slot, not a window per answer** (2026-11-13). Every answer in flight has to fit in it
+together; when it fills, the server answers the requests in flight with "Context size has been exceeded" (HTTP 500). tir4b waits 30 s
+and sends the request again, up to an hour (`post_waiting`, `3e4afee`); before that the arm's process ended (round 10's short run lost
+all three arms on the RTX 4070 SUPER, pool 196,608 with 9 answers in flight, and resumed them from their records).
+The token channel's `miss1` run hit it with 12 long answers in flight on 262,144 (one at 84k tokens, minute 47). Each answer keeps its
+full 262,144 tokens either way: tir4b caps an answer there (`CONTEXT`) and the server reports `n_ctx_slot = 262144` with a bigger pool.
+On the RTX 5060 Ti (4B NVFP4 W4A8, KV q8_0, np 13) a pool costs about 21.5 KB a token: 393,216 loads at 12.4 GB, 524,288 at 15.2 GB of
+16.3. Size the pool and the answers in flight together: long answers want a bigger pool or fewer in flight.
+
+**Server flags** (2026-11-11, `scripts/pc/flag_test.sh`, `-np 4`, same rows and arms, 8 minutes each, both cards run at once):
+
+| Config (on top of `--no-cache-idle-slots`) | RTX 4070 SUPER | RTX 5060 Ti |
+|---|---|---|
+| base | 111 tok/s total, 33.7 per slot | 129, 39.1 |
+| `-cram 0 --prio 2` | **139, 40.8** | **146, 42.4** |
+| + `--backend-sampling` | 85, 27.0 | 85, 29.2 |
+| + `--spec-type draft-mtp --spec-draft-n-max 2` | 92, 32.6 | 90, 32.6 |
+| + `--spec-type draft-mtp,ngram-mod` | 88, 31.1 | 88, 30.3 |
+
+`-cram 0 --prio 2` came out faster on both cards and frees the RAM prompt cache (8 GB per server by default); it is in the launchers
+as a proposal. One 8-minute window per config with both cards busy is noisy: the 4070's base here (111) sat 16 % under the same
+config in the sweep (132), so the gain is not confirmed until an ABBA run.[^flagnoise]
+The MTP drafter (Qwen3.5's own head) passes `scripts/pc/spec_probe.py` (24 stopped requests, 0 tokens past a stop) and its drafts are
+accepted 77-84 %, yet it read a third slower here (unconfirmed: whether the log's token count includes accepted drafts is
+not yet checked against the reply's tokens): tir4b stops the server every ~18 tokens, so each request drafts only a few tokens
+(4-8 accepted per request), while every step of a hybrid model pays the recurrent-state checkpoint, and four slots leave the GPU
+little idle time to fill. Untested: one answer at a time, or a run that stops less often.
+
+[^flagnoise]: The 5060 Ti's two windows for base and `-cram 0 --prio 2` held 1,222 and 800 requests: the rows in flight differed.
+
+[^np4cpu]: The `-np 4` points ran partly while an 8-process replay used the CPU (llama-server raised to AboveNormal a few minutes in);
+    they may be a little low.
 
 | Set | n | Arms | Result | Source |
 |---|---|---|---|---|
-| frozen9 (8 DeepMind modules x 10 + MATH-500 level 5 x 40, seed 2, excluding the 204 ids seen before), round 9 | 240 pairs | General Style + closers (`--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close --answer-close --early-cycle --shape-cap 1024 --cover-cap 32768`) vs control | rule **218 vs 161**, API reader **216 vs 161**; General alone right 62, control alone 5 (sign test p = 1e-13); 3 of General's are a correct decimal of a gold with no finite decimal, counted right with a form note (`-1.9886`, `-1.9887` for `-73388/36903`; `0.00456226` for `5647/1237763`); the 8 moved pairs (a3, 4070) 8 vs 4; first count on 232 pairs by the older rule 204 vs 157 (half A 97 vs 78 of 112, half B 107 vs 79 of 120); when control was cut by the loop check, General right 51 of 68; tokens 3.45 M vs 3.42 M [^r9b] | mip-research#19, round 9 on the PC layer |
+| frozen9 (8 DeepMind modules x 10 + MATH-500 level 5 x 40, seed 2, excluding the 204 ids seen before), round 9 | 240 pairs | General Style + closers (`--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close --answer-close --early-cycle --shape-cap 1024 --cover-cap 32768`) vs control | rule **215 vs 161**, API reader **216 vs 161**; General alone right 59, control alone 5 (sign test p = 9e-13); 3 of General's boxed a rounded decimal of a gold with no finite decimal, scored wrong with a note (MR-51) (`-1.9886`, `-1.9887` for `-73388/36903`; `0.00456226` for `5647/1237763`); the 8 moved pairs (a3, 4070) 8 vs 4; first count on 232 pairs by the older rule 204 vs 157 (half A 97 vs 78 of 112, half B 107 vs 79 of 120); when control was cut by the loop check, General right 51 of 68; tokens 3.45 M vs 3.42 M [^r9b] | mip-research#19, round 9 on the PC layer |
+
+#### Bed 4: each mechanism at its point, and the best config (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, 2026-11-29/30)
+
+The testing line of 2026-11-29 (`AGENTS.md`, "The direction of testing"): a control first pass per set; every question split by
+sha256(id) before reading (first hex digit 0-7 the arm half, 8-f the final half); each arm paired with its reference (control, or
+`stack` for an arm on the stack) on the same card, rows and seeds; pass = a lead of at least 2 and a one-sided sign test p < 0.05
+under the rule and the API reader both; stop = more right answers turned wrong than fixed. The best config is chosen from the arm
+half only (plan, 12:40 rule) and confirmed on the final half and on fresh-1127. Sampled T 0.6, 2 seeds, full context; reader rerun
+to 0 HTTP errors on every arm; MATH golds rebuilt after MR-56. Counts are answers (questions x 2 seeds). Records in
+[`results/bed4/live/`](../results/bed4/live/); the plan with every decision: [master plan](plans/2026-11-25-math-master-plan.md),
+bed 4 section.
+
+**Best config: `stack`** (`smoke_l4.BEST_STACK`; `results/bed4/live/best-config.json`). On the arm half it beats control; neither
+`bx-best` nor `final` (the stack + `--system-route`) beats it, so nothing is added.
+
+| Stage (half) | Card | Rows | Against | Right (rule / reader) | Arm only / reference only (rule; reader) | Passes |
+|---|---|---|---|---|---|---|
+| W6-MATH (arm) | 5060 Ti | FP-c: 50 MATH-500 L3-4 q | control 75 / 75 of 100 | `stack` 96 / 96; `bx-best` 96 / 96 | `stack` +21 / -0; `bx-best` +22 / -1 | both |
+| W4b (arm) | 5060 Ti | FP-b `linear_1d` + FP-a `mixed_longer`: 46 q | control (first pass) | `stack` 92 / 92 of 92 | +9 / -0 (p 0.002) | yes |
+| W6-FP-e (arm) | 4070 SUPER | FP-e `gcd_composed` + `div_remainder_composed`: 30 q | control (first pass) | `stack` 60 / 60; `bx-best` 60 / 60 | +4 / -0 each (p 0.0625) | no (no room) |
+| Option A (stored misses) | both cards, one half each | 18 q the plain model missed on record | control 14 / 14 of 36 | `stack` 29 / 31 | +16 / -1; +18 / -1 | finds only (development rows) |
+| `bx-best` vs `stack` (arm) | 5060 Ti / 4070 SUPER | W6-MATH; W6-FP-e | `stack` | — | +2 / -2; 0 / 0 | no |
+| `final` (route) vs `stack` (arm) | 5060 Ti | W4b `bx-route` rows: 37 q | control right on every pair | 73 / 73 of 73 | 0 / 0 | no room |
+| Final: `mul_div_longer` | 4070 SUPER | FP-a: 23 q | control (first pass) | `stack` 44; `final` 46; `bx-best` 45 of 46 | `stack` +10 / -1 (p 0.006) | yes |
+| Final: FP-e | 4070 SUPER | 30 q | control (first pass) | all three 60 / 60 | +6 / -0 each (p 0.016) | yes |
+| Final: FP-a + FP-b | 5060 Ti | `linear_1d` + `mixed_longer`: 54 q | control (first pass) | `stack` 107; `final` 108; `bx-best` 108 of 108 | `stack` +9 / -1 (p 0.011) | yes |
+| Final: FP-c + FP-d | 4070 SUPER | 47 MATH L3-4 + 13 DeepMind (`simplify_surd`, `swr_p_sequence`) q | fresh control 91 / 97 of 120 | `stack` 111 / 117; `final` 109 / 115; `bx-best` 110 / 116 | `stack` +20 / -0 | yes |
+| Final: fresh-1127 half b | 4070 SUPER | 30 q never seen (10 MATH L1-4, 20 DeepMind) | fresh control 55 / 56 of 60 | `stack` 58 / 60; `final` 59 / 60; `bx-best` 58 / 60 | `stack` +4 / -0 by the reader (p 0.06); control leaves 4 missed answers, under the 5 a pass needs[^fresh1127fault] | no room in the half alone |
+| Final: fresh-1127 half a | 4070 SUPER | 30 q (10 MATH L1-4, 20 DeepMind) | fresh control 53 / 53 of 60 | `stack` 60 / 60; `final` 59 / 59; `bx-best` 58 / 58 | `stack` +7 / -0 (p 0.008) | yes |
+| **Final: fresh-1127 whole**[^fresh1127fault] | 4070 SUPER | 60 q never seen, each pair against its half's control | fresh control 108 / 109 of 120 | **`stack` 118 / 120**; `final` 118 / 119; `bx-best` 116 / 118 | **`stack` +11 / -0 by the reader (p 0.0005), +11 / -1 by the rule (p 0.003)** | **yes** |
+
+**The mechanisms on the stack (W5, `div_big`)**, each against a paired `stack` (no `st-*` arm is a best-config candidate; they are
+measured apart). 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti): 168 unseen `div_big` arm-half questions x 2 seeds = 336
+pairs in four runs (W5, W5b, W5c in two halves), each arm against its own run's `stack`, read as fixed before W5c's first token.
+`stack` is right 301 / 336 by the rule and 314 by the reader, its 22 answers the reader calls wrong on 18 distinct questions. Gate 3
+passes on every arm of every run (every steered value checked is right), every answer ends in a stop, reader errors 0.
+
+| Arm (168 q x 2) | What it adds | Rule | Reader | Distinct q (reader) | Tokens vs `stack` | Result |
+|---|---|---|---|---|---|---|
+| **`st-closing-line`** | the question's computed line before a loop close | **+13 / -2 (p 0.004)** | **+14 / -3 (p 0.006)** | +12 / -3 | x1.05 (95 % 0.91-1.22) | **passes** |
+| **`st-relation-put`** | the value put on a relation line | **+13 / -5 (p 0.048)** | **+14 / -5 (p 0.032)** | +13 / -4 | x1.04 (0.89-1.21) | **passes**[^w5rp] |
+| `st-suppress-wrong` | a known-wrong value's tokens lowered at an `=` | +8 / -6 | +12 / -6 (p 0.12) | +10 / -6 | x1.22 (1.07-1.39) | not shown at n = 168 q; not stopped |
+
+By answer class (reader): `stack` right 302 / 309 guided by software and 12 / 27 the model's own; the wins are 9 guided + 5 own (`st-closing-line`), 8 + 6 (`st-relation-put`), 7 + 5 (`st-suppress-wrong`). Most of the reader's wins are answers that box the exact fraction or mixed number where `stack` boxed a decimal cut at 9-16 places,
+left open (`...`) or the integer part. The same seed does not keep one path across arms on this server: every pair parts at a median of
+about 90-106 tokens, and in none of the 17-19 discordant pairs per arm did the arm's own act come before that point, so a lead reads the
+config in aggregate, not one answer the act changed.[^w5part] Tokens: `st-closing-line` and `st-relation-put` spend the same as `stack`
+within noise; `st-suppress-wrong` spends 22 % more (183 pairs more, 129 fewer, p 0.003), +226 k of it in the 80 answers where it acted
+and +426 k in answers where it never acted, so the extra is not only its act's (`scripts/pc/bed4_tokens.py`). Record:
+`results/bed4/live/w5-final-5060.json`.
+
+`st-factor-fact` (the factor fact put where the model runs a trial division) acts on 3 of the questions `stack` missed in a replay over
+514 arm-half answers, so it was measured apart by a fork test at the act (4070 SUPER; fork at the act, the stack's flags without the
+channel): 16 prefixes of stored `stack` answers x 4 samples, `treat` (the fact put, sympy-checked) against `base` (the same prefix
+without it). The fact landed in 64 of 64 `treat` continuations and in none of `base`. Rule +3 / -3, reader +3 / -2 (p 0.5), right
+55 vs 54 of 64: not stopped, not shown at this n; `treat` used 13 % fewer tokens after the cut (1.01 M vs 1.16 M), every answer a
+stop finish in both arms.[^fffork]
+
+Stopped by the stop rule on the arm half: `bx-vcc` (+3 / -10 on `mul_div_longer`) and `bx-wp-check` (+2 / -5).
+
+**The confirmation of `stack` + `--closing-line` + `--relation-put` (2026-12-01, read once as fixed before any row was drawn):** 84 new final-half `div_big` questions x 2 seeds against `stack` on the RTX 5060 Ti: rule +6 / -6 (p 0.61), reader +5 / -5 (p 0.62), 149 / 168 and 160 / 168 for both arms; does not pass. Two questions (207, 6903) win in one seed and lose in the other. Tokens 1,632,172 against 1,727,406 (x0.945, 95 % 0.78-1.17): the answers past 50,000 tokens (`stack` 8, the candidate 3) carry the difference; both-right pairs differ by a median of 19. fresh-1201 (50 unseen questions, 10 MATH-500 L1-2 and 40 DeepMind, x 2; 36 questions on the RTX 4070 SUPER, 14 on the RTX 5060 Ti, pairs within a card): 100 / 100 for both, no pair apart, tokens x0.966 (0.84-1.12). Not stopped. **`stack` stays the best config.** Parting and act (measured): of the 10 reader-discordant pairs on `div_big`, the candidate's own act (a closing line or a relation value) sits at or before the point where the two texts part in 1 (a win); the other 9 part first (30 to 344 tokens; concordant median 86), so the 5 / 5 is path noise. The act fired in 94 of 168 answers; tokens -67,830 where it fired, -27,490 where it did not. Rule against reader: 11 answers per arm the rule scores wrong and the reader right, each boxing a mixed number, two equal forms or a decimal ended with `...` (T14). Reader 0 HTTP errors; gate 3 PASS on `div_big`; on fresh-1201 `gate3_values.py` flagged 10 values, each recomputed by hand and right (9 trigonometric values at degrees the checker misreads, one product); runs at bc8992d, 59a0a31 and 8b76976 with tools, scripts and third_party identical; record `results/bed4/confirm-1201/confirm-read.json`.
+
+[^w5rp]: The three arms share one `stack` draw: 4 reader wins and 1 loss are the same pair in all three. Without those keys the reader
+gives `st-closing-line` +10 / -2, `st-relation-put` +10 / -4 (p 0.09), `st-suppress-wrong` +8 / -5. `st-relation-put`'s rule result
+rests on one pair (+12 / -5 is p 0.07). Arm against arm, `st-closing-line` against `st-relation-put` is +11 / -9 by the reader. This
+was the third look at these arms (W5, W5 + W5b, then all), each extension fixed before its tokens.
+
+[^w5part]: Counted with each arm's own event (`closing line`; `steered value` with `what` `relation value ...` or `suppress wrong`):
+the act sits at or before the parting point in 0, 1 and 4 of 336 pairs and in none of the discordant ones. The W5 + W5b parting read
+of 2026-11-30 counted by event kind only and could not see the last two arms' acts (ERRATA MR-57).
+
+[^fffork]: `base` stopped twice (an HTTP 500 the harness resent with the same seed; then a full KV pool at 8 answers in flight) and
+    was resumed with its finished answers kept (`scripts/pc/fork_resume.py`); the 11 answers in flight at a stop were drawn again.
+    Without them: reader +2 / -2 of 53 pairs. The 2 prefixes from missed answers (8 pairs) are a slice only: right 2 vs 1. Record
+    `results/bed4/live/ff-fork-4070.json`.
+
+[^fresh1127fault]: The first run of fresh-1127 used row files whose DeepMind neutral line held a backspace where `\b` of `\boxed`
+    was meant (40 of 60 questions; MATH intact). The model copied the broken line and the rule could not see its box, so that run
+    is a disclosed record only, not a result: half b was stopped unread; both halves run again on repaired rows (master plan,
+    2026-11-30 08:40). Half a was read once under the fault, so its rerun a2 repeats a measurement already seen; half b alone is the one
+    never-read measurement (`stack` +4 / -0). The whole-set reading was fixed after half b was read and before a2 was read.
+
+### Modules on the PC layer: Tools, the Python mini-sandbox, Search (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, 2026-12-02/03)
+
+The modules other than MIP-Math and MIP-Antiloop, under their own plan
+([modules master plan](plans/2026-12-02-modules-master-plan.md)) and the testing line of 2026-11-29: a control first pass on a bed
+chosen for the module's point, every question hash-split before reading (only arm-half rows below; no final-half row was read), then
+each arm against its reference. Sampled T 0.6, 2 seeds, full context, the rule and the API reader on every written answer. Counts are
+answers (questions x 2 seeds) with their distinct questions. Ids and counts only in `results/`; no gold or answer text.
+
+**MIP-Tools / MCP Adapter: control's first pass (TL3).** RTX 5060 Ti, tir4b at `2afd840`, control (record only), 120 generated B1
+questions (L lookup 40, M multi-step 30, C calculation 25, N no tool needed 25) with the row's tools (`lookup`, `calc`, answered by
+`tools/igc/tool_dispatch.py`), and the same C and N questions with no tools. Record
+[`results/tools-b1/tl3-pass.json`](../results/tools-b1/tl3-pass.json) (+ [`tl3-pass-stop.json`](../results/tools-b1/tl3-pass-stop.json)).
+
+| Arm | Answers (q) | Right: rule / reader / corrected | Finishes | Tokens (model, finished answers) |
+|---|---|---|---|---|
+| Tools offered, all families | 240 (120) | **232 / 232 / 232** (118 q right on a seed, 114 on both) | stop 233, stuck 1, not finished (KV pool full) 6 in 5 q[^tl3stop] | L 17,609, M 41,506, C 61,963, N 25,827 |
+| by family: L / M / C / N | 80 / 60 / 50 / 50 | 79 / 54 / 50 / 49 | | |
+| No tools, C and N | 100 (50) | 89 / 89 / 89 (C 47, N 42) | stop 89, stuck 11 (10 q) | C 256,916, N 86,421 |
+
+- **Paired on C + N** (100 pairs, 50 q): tools alone right 11 (10 q), no tools alone right 1 (1 q);
+  one-sided sign p = 0.0032, rule and reader both. Every tools-only pair is a no-tools answer that stuck; the one no-tools-only pair
+  (`B1-N-014#0`) is a tools answer that never finished, 279 rounds of one identical `calc` call. Median tokens where both stopped:
+  C 456 against 3,785, N 390 against 660.
+- **Answer class** (finished tools-arm answers, TL5's rule: the final value equals a dispatched `ok` result): guided by software
+  (tool) 192, the model's own 42.
+- **Where the calls are:** 449 calls in 212 answers (115 q), **0 in the thinking, 449 after `</think>`**. F1 (a needed call not
+  made) 0; F2 (a wrong final that differs from an exact result) 0; F3 1 schema-invalid call (1 q), 0 grammar failures; 28 `lookup`
+  misses by a miscopied name in 5 answers (5 q). The six unfinished answers are runs of call rounds after `</think>`: five repeat one
+  identical `calc` call 278-882 times, one retries `lookup` on spellings of one name. That is the reach of the repeat guard (next up).
+- **MIP-Syntax's reach on TL3** (all 240 answers, the six unfinished included; [`sy-reach-tl3.json`](../results/tools-b1/sy-reach-tl3.json)):
+  3,871 calls, all after `</think>`: 0 fail the grammar, 1 breaks its schema (1 answer not right, 1 q, M: its 11th of 24 calls, after
+  9 tool errors), 3 cut at the stop. No room for Syntax on this set; it is measured on its own beds (SY6)[^tllivelock].
+- Tool text in the prompt: 389 tokens per row with both tools ([`f4-tokens.json`](../results/tools-b1/f4-tokens.json)).
+
+**MIP-Tools: the tool-livelock read + MIP-Antiloop (TL-gap), against a fresh control.** 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer,
+RTX 5060 Ti, tir4b frozen ef162ce, T 0.6, full context, the rule and the API reader on every answer; ids and counts only. The arm: the
+loop checks read at every `</tool_call>`, the livelock cut, `--answer-close`'s cue (modules plan, TL-gap).
+
+| Bed | Answers (q) | Right: rule / reader (corrected) | Pairs, one side alone right | Stuck | Tokens |
+|---|---|---|---|---|---|
+| Whole TL3 bed, 120 q x 2 seeds ([`tlgap-wholebed.json`](../results/tools-b1/tlgap-wholebed.json)) | 240 (120) per arm | arm 236 / 236 vs control 231 / 232 | rule 6 vs 1 (p 0.0625), corrected 5 vs 1 (p 0.109): **not passed** | 0 vs 8 (5 tool livelocks, 3 thinking-loop) | 173,024 vs 160,912 (+7.5 %: the touched loss +10,309, path noise in untouched pairs +8,033) |
+| The misses: the 9 q with a stuck answer in that control or unfinished in TL3, 8 seeds, fresh control ([`tlgap-misses.json`](../results/tools-b1/tlgap-misses.json)) | 72 (9) per arm | arm 57 / 57 vs control 45 / 47 (all 8 samples) | samples 2-7 (stated before the run; 0-1 reuse the whole-bed seeds): **rule 12 vs 0 (p 0.00024), reader 10 vs 0 (p 0.001), 5 q: passed** | **0 vs 25** | 132,958 vs 149,392 (-11 %; 12 in flight, paired by (id, sample) seed, not token-paired) |
+
+- **Where the act is:** of the gains on the misses 6 carry an act, 0 losses carry one. On the whole bed 3 of 6 gains carry it, and the
+  one loss (B1-M-022#0, the 8-round branch, [failures](failures.md) L10) does.
+- **The room:** the act's room is a stuck answer, and over the 120 q only these 9 q left one in control or TL3; the whole-bed
+  read at 2 seeds spreads that room over 120 q. Both rows stand, neither replaces the other. Not yet run: the final half and a fresh set (testing line, step 5).
+
+**The Python mini-sandbox (PY1-PY4).** The bed (PY2, [`py2-bed.json`](../results/modules-1201/py2-bed.json)): 160 arm-half
+questions, 40 CRUXEval-O rows with the most executed steps and 120 generated programs (lists, dicts, strings, integer arithmetic,
+nesting 1-3), each asking for the output of a given program. **Every question of this bed is one fixed computation (the question's
+own program), so the bed measures software answering**: the box runs the program; that is what (c) does.
+
+| Stage | Kind | Build, card | Result | Record |
+|---|---|---|---|---|
+| PY1, the oracle | software only (CPython 3.11.9 in the AppContainer box), no model | none | CRUXEval-O arm half: the box's value equals the gold on **403 of 403** rows (pilot 20 of 20), 0 refused, 0 differ; executed steps median 5, p90 24, max 625 | [`py1-oracle.json`](../results/modules-1201/py1-oracle.json) |
+| PY3, control's first pass | the reference | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER, tir4b `2afd840` | 320 answers (160 q): rule **226**, reader 223 (3 stopped answers got no verdict; the rule's strict check agrees on them), corrected 226; stop 250, stuck 70 (49 q); 59 q with a miss, 35 with no right answer on either seed; CRUXEval 60 of 80, generated 166 of 240 (nesting 1 / 2 / 3: 78 / 63 / 25 of 80 / 76 / 84); 2,672,047 tokens, median 7,020 | [`py3-pass.json`](../results/modules-1201/py3-pass.json) |
+| PY4, replay gate | a check of software's values on stored answers, not a gain | PY3's records replayed on CPU | box value equal to the gold on 200 of 200 rows (PY3's 160 and 40 held-out pilot rows). (a) the check: 209 closes and 24 step backs on PY3, 40 closes and 6 step backs on the 60 held-out answers (40 q); (b) the steer: the same step backs plus 16 + 4 past the act; every value right, 0 off the box record; the hand read of the 17 lines past the act on PY3 found 1 misread (a value one of the question's examples gives), no longer read (that rule written from that answer); (c) the answer: 200 of 200 allowed by the trust gate, 200 written right by the rule. The reader rules were written from PY3's answers, so the held-out 60 answers are the clean check | [`py4-replay.json`](../results/modules-1201/py4-replay.json) at `92551db` |
+| **PY4 (c), live** | the system's result on this bed | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER, tir4b `72569f4` (stamp `q3-stamp-72569f4.json`), the same rows and seeds as PY3 | **320 of 320 right** (rule, reader, corrected) against control's 226 (reader 223); every question right on both seeds, so the 59 q with a miss in control are 59 q gained, 0 lost; class: written by software (`software_computation`) 320; 0 wrong values written; box ok 160 of 160, 0 refused, 0 seeds disagreeing; **320 tokens against 2,672,047** (the thinking closed at token 0); 2.0-2.2 min a chunk of 40 q with the server's start | [`py4c-pass.json`](../results/modules-1201/py4c-pass.json) |
+| PY4 (a), fork test of the close | the act at its point, from PY3's stored prefixes (a fork test, not a paired run) | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER, frozen run-5c8ba36, 2 seeds a fork | **stuck group** (14 forks, 14 q, 28 answers): the close right 28 (rule = reader) against none's 18; the close alone right 10 (7 q) vs 0, p 0.00098; continuation tokens 1,773 against none's 128,040 (none's 18 are its own draw from prefixes whose stored answers ended stuck). **Right group** (195 forks, 115 q, 390 answers): 390 right, **0 turned wrong**; continuation tokens 15,832 against 471,893 stored tokens after the cut. Class: the model's own (the close a touch)[^py4a01] | [`py4a-fork.json`](../results/modules-1201/py4a-fork.json) |
+| **PY4 (a), live, chunk 01, fixed tree** (read 2026-12-03; **development rows for (a)**: S21 and S22 were found and rerun on it, so not the measurement; chunks 02-04 are, not yet run) | the system's result on this bed: `--code-check` against PY3's control, chunk 01, paired per (question, seed) | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER, tir4b `ef162ce` (stamp `389ac91`), 40 q x 2 seeds, T 0.6 | right by rule and reader **63 / 63 against 53 / 53**; pairs **14 vs 4, p 0.0154** (rule and reader); 10 of the 14 arm wins follow an act (6 closed, 4 step back), 4 untouched (path noise); of control's 4 wins 1 was touched. **47 closes, all on the box value (47 of 47), the reply equal to the closed value 47 of 47, all ended right; 9 step backs, every steered value the box value, 5 ended right, 4 ended wrong with the right value steered (the model reverted)**; misreads 0, values off the box 0. Tokens 604,621 against 687,386 (**-82,765**; totals, another commit, not token-paired; the closes about -124k); stuck 13 against 23. Class: the model's own 75 (58 right), guided by software 5 (5 right) | [`py4a-live-chunk01.json`](../results/modules-1201/py4a-live-chunk01.json) |
+
+PY4 (c) and PY3 ran on different tir4b commits and are compared as totals, not token-paired (the arm writes at token 0). Arms (a)
+and (b), the ones that act inside the model's own reasoning: (a)'s close passed its fork test (above) and led on chunk 01 of the fixed tree (development rows; chunks 02-04 are the measurement, not run); (b)'s fork test is recorded in [`py4b-fork.json`](../results/modules-1201/py4b-fork.json) and its
+variants (PY4b) follow it.
+
+**MIP-Search: control's first pass and the stages before any act.** Rows ([`search-rows.json`](../results/modules-1201/search-rows.json)):
+300 arm-half questions, PopQA 200 and SimpleQA 100, drawn by a hash fixed before reading, each split into tune and check sides. RTX
+5060 Ti, signals `tokprob,cand` k 64 (record only), 12 answers in flight. Pairing: at 12 in flight control does not repeat its own
+tokens on this build ([`pairing-check.json`](../results/modules-1201/pairing-check.json)), so every comparison here is a total.
+
+| Stage | Kind | Result | Record |
+|---|---|---|---|
+| First pass F, chunks 00-07 | control | 480 answers (240 q), tir4b `f196c71` / `77eebac` / `f6b4a6c` / `782431c`. **412 of 480 stuck by the repeat check with no reply** (PopQA 274 of 320, SimpleQA 138 of 160). PopQA (320 answers, 160 q): rule 33 right (22 q), reader 36 (24 q: 12 on both seeds, 12 on one). SimpleQA (160, 80 q): 0 right (21 wrong, 1 declined of the 22 that ended). 2,095,164 tokens | [`pc-runs-1201.json`](../results/modules-1201/pc-runs-1201.json) `first_pass_F` |
+| First pass F, chunks 08-09 (read apart, never pooled) | control | 120 answers (60 q), tir4b `2afd840`: rule 9 (5 q), reader 9 (all PopQA), stuck 99; 470,412 tokens. Questions with no right answer in F: 270 of 300 (f00-07 216, f08-09 54) | records `mip-work/bed4/fp-search-f08`, `-f09` (outside the repository); counts in [`se1-detect-f0809.json`](../results/modules-1201/se1-detect-f0809.json), [`dk1-ceiling.json`](../results/modules-1201/dk1-ceiling.json) |
+| Control's own change, chunk 00 | the noise floor for SE2's totals | F against a repeat (`2afd840`), 60 answers each: right rule 9 / 10 (F rescored with the current `kqa` rule; scored 8 at run time, before Q1: ERRATA MR-61), reader 10 / 11; stuck 44 / 45; on chunks 00-03, 19 / 22 by the rule, A/A pairs where one draw alone is right 5 vs 8, p 0.87 | [`se2-noise-f00.json`](../results/modules-1201/se2-noise-f00.json) |
+| **SE2, chunks 04-09** (audited 2026-12-03, `scripts/pc/se2_audit.py`, which reproduces the 00-03 audit exactly) | the same arm and commit; reference F rescored, the only draw (its repeat of chunk 04 stopped at 22 of 60, not counted) | **chunks 04-07** (120 q): **32 / 30 / 30** of 240 (rule / reader / corrected) against F 14 / 15 / 14; **stuck 0 against 212**; tokens 1,083,785 against 1,092,938 (1,042,432 of F's in its stuck answers); pairs 18 (15 q) vs 0 (rule), 15 (12 q) vs 0 (reader). **Chunks 00-07** (240 q, F only): **69 / 69 / 64** of 480 against 33 / 36 / 33, stuck 0 against 412, tokens 2,086,952 against 2,095,164; pairs 37 (30 q) vs 1, p 1.4e-10 (rule), 35 (29 q) vs 2, p 5.1e-09 (reader). **Chunks 08-09, read apart** (F on `2afd840`): 15 / 12 / 11 of 120 against 9 / 9 / 8, stuck 0 against 99, tokens 394,662 against 470,412[^se2f89]. No control-right question lost on 04-09; every answer the model's own; channel plans 0 | [`se2-antiloop.json`](../results/modules-1201/se2-antiloop.json) `total_f04_f07`, `total_f00_f07`, `total_f08_f09` |
+| **SE2, the anti-loop on Search's rows, chunks 00-03** | the system's result on these rows (arm `antiloop`: the anti-loop closers, no value put; tir4b `72569f4`; read 2026-12-03, audited) | 240 answers (120 q): right by rule / reader / corrected **37 / 39 / 34** (22 q by the rule) against control's two draws 19 / 21 / 19 (F, 13 q) and 22 / 24 / 22 (the repeat, 14 q); **stuck 0 of 240** against 200 and 191; questions gained 8, lost 2 (rule). Every answer the model's own (no value put; 200 of 240 carry a loop close, counted as touches). Tokens 1,003,167 against 1,002,226 and 977,721, equal within 3 %: 922,624 of control F's tokens are in its 200 stuck answers (mean 4,613, cut by the repeat check with no reply), while all 240 arm answers end with a stop (mean 4,180). Totals, not token-paired; the controls ran on other tir4b commits (F `f196c71` / `77eebac`, the repeat `2afd840`). Pairs where one side alone is right, as context: against F 19 (15 q) vs 1, p 2.0e-05; against the repeat 18 (13 q) vs 3, p 7.5e-04 (rule; the reader likewise); the A/A, F against the repeat, 5 vs 8, p 0.87[^se2run] | [`se2-antiloop.json`](../results/modules-1201/se2-antiloop.json); control F per chunk, rescored: [`search-f-rescored.json`](../results/modules-1201/search-f-rescored.json) |
+| SE1, the moment of a guessed name | detection read offline on F's stored token probabilities (rule committed before any read) | PopQA, at the first name's first token: tune AUROC (not right against stopped right) p 0.887, margin 0.841, entropy 0.893, out-of-top-64 0.900; at the Youden thresholds fixed on tune and read once on check, stuck answers marked 92 / 96 / 86 / 75 of 107 (45-55 of 61 q), stopped-right answers marked 2 / 7 / 1 / 0 of 7; the mark comes a median of about 640-670 tokens before the first repeated line | [`se1-detect.json`](../results/modules-1201/se1-detect.json); f08-09 with the thresholds frozen: [`se1-detect-f0809.json`](../results/modules-1201/se1-detect-f0809.json) |
+| DK1, the retrieval ceiling | software only (BM25 over 251,515,053 sentences of English Wikipedia 20231101), no model | **upper bound**: a hit is a gold alias as a whole-token run in a sentence, not that it answers the question. The live arm's retriever (`bm25_question_names_subject`) hit@1 / @5: PopQA 24 / 52 of 200, SimpleQA 8 / 12 of 100; on the 270 q with no right answer in F: PopQA 13 / 32 of 170, SimpleQA 8 / 12 of 100. Key from the question's text (`question_key_bm25`), PopQA @20 / @100: 92 / 131 of 200, near the oracle subject's 97 / 136 | [`dk1-ceiling.json`](../results/modules-1201/dk1-ceiling.json) |
+| SE3, oracle facts for the fork bank | software only | a sentence naming the subject and holding a gold alias found for 68 of 84 tune questions (PopQA 53 of 63, SimpleQA 15 of 21); the bank on F: 122 forks in 84 q. **The bank on SE2's arm** (the reference SE3 now sits on; chunks 00-07, the oracle's reach; tune side only): 119 forks in 83 q; own-article tier (primary) **55 forks in 38 q, all 55 pass the arm's voice and spelling filters** (53 rule-wrong, 36 q); other article 28, missed 25, no entry 11, tiers never pooled; chunks 08-09 hold no oracle entry. Pass criterion stated before the run: (a) against none per (fork, sample), lead >= 2, one-sided sign p < 0.05, rule and reader, per tier | [`se3-oracle-facts.json`](../results/modules-1201/se3-oracle-facts.json), [`se3-fork-bank.json`](../results/modules-1201/se3-fork-bank.json), [`se3-fork-bank-se2.json`](../results/modules-1201/se3-fork-bank-se2.json) | [`se3-oracle-facts.json`](../results/modules-1201/se3-oracle-facts.json), [`se3-fork-bank.json`](../results/modules-1201/se3-fork-bank.json) |
+| **SE3 (a), the steered fact, fork test on SE2's arm** (read 2026-12-03; oracle retrieval on tune-side forks: the insertion given a right fact, not retrieval; frozen run-3fb6734) | fact (SE1's step back, the oracle line steered into the thinking) against none, paired per (fork, sample) from one prefix and seed; tiers never pooled | **own article (primary; RTX 5060 Ti; 55 forks in 38 q x 2): PASSED** — right by rule / reader / corrected **28 / 28 / 24 of 110 against 6 / 6 / 6**; pairs rule 23 vs 1 (13 vs 1 q), p 1.49e-06; reader 22 vs 0 (14 q), p 2.38e-07; stuck 0 vs 0; every steered atom (110) holds a gold alias, none without (the relation not checked by code); the atom's alias committed in the reply 28 vs 6 (anywhere 53 vs 9); tokens 590,412 vs 447,541, median pair -95, one answer turn closed late (153,904 tokens) carries the total. Other article (RTX 4070 SUPER; 28 forks in 20 q x 2), measured apart, not passed: 12 / 14 / 12 of 56 against 7 / 7 / 6, rule 9 vs 4 p 0.133, reader 9 vs 2 p 0.0327; tokens 174,889 vs 220,085. Answer class: the record marks 5 of own's 28 right answers guided by software; by the atom's alias committed in the reply all 28 are (retrieved) | [`se3-fork-se2.json`](../results/modules-1201/se3-fork-se2.json) |
+| **SE3 (a), live paired run, the oracle fact source** (read 2026-12-03; the insertion given a right fact, not retrieval; the live DK1 retriever stays blocked on wrong atoms) | SE2's anti-loop plus `--search-steer oracle` against the stored SE2 anti-loop records f00-f07 (another commit, not token-paired); tiers never pooled | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, tir4b `ef162ce`, 2 seeds, T 0.6 | **own article (primary; 42 q x 2): PASSED** right by rule **17 against 7** of 84 (reader 19 against 8); pairs rule **10 vs 0, p 0.001**, reader **12 vs 1, p 0.0017**. Other article (26 q x 2), measured apart, not passed: rule 9 against 7 of 52, pairs 3 vs 1, p 0.31; reader 2 vs 0, p 0.25. Atoms: 45 of 47 steered events applied in the own tier (2 forced plans at seq 0 never taken, both ended wrong), 28 of 28 in the other; every applied atom holds a gold alias, no wrong atom. Uptake: answers that finished right committed a gold alias the steered atom holds 10 of 10 (own), 5 of 5 (other); wrong 0 of 37 and 0 of 23 (a gold alias; another run of the atom: 5 wrong own, 4 wrong other, below). Tokens: own 354,498 against 518,668 (**-164,170**, -159,416 on the 47 marked answers), answers over 32k tokens 2 against 6; other 163,945 against 261,308. Classes re-read at HEAD 41eeeca (the stored labels predate M21; plan row SE3b resolved): own tier 15 guided by software (retrieved, rule right 10) + 69 model's own, other tier 9 (rule right 5) + 43; the guided wrong answers (own 5 answers / 5 q, other 4 / 3 q) commit a run of the atom that is not a gold alias, none a missed right answer (`wrong_guided_check`, plan SE3c) | [`se3-live-oracle.json`](../results/modules-1201/se3-live-oracle.json) |
+
+SE2 measures the anti-loop alone on Search's rows. SE3 (a) measures the step back with the steered fact at the act, by fork test on
+SE2's arm: passed on the own-article tier, by fork test and by the live oracle run (above); the paired live run of the whole Search arm with the live retriever (SE6) is not run.
+
+[^tl3stop]: The six answers in flight after the last finished one went on growing by repeated tool-call rounds until they filled
+    the 393,216-token pool; the run was stopped by hand at 234 of 240 (2026-12-02), and none of the six could have finished under
+    the stall rule fixed afterwards. They count as not right ([`tl3-pass-stop.json`](../results/tools-b1/tl3-pass-stop.json)).
+[^se2run]: หมายเหตุ: the 12 answers where the rule and the reader disagree (8 arm, 2 and 2 control) were settled by one decision per structural class, the same on every side, not by a per-row read. Control F's own report.json was scored at run time by the `kqa` rule before Q1; rescored with the current rule its chunks 00-03 hold 19, not 14 (ERRATA MR-62). Control's repeat of chunk 04 (`fp-search-f04-rep`) stopped at 22 of 60 (tir4b exit 1) and is not counted, so chunks 04-09 have one control draw and no A/A. Before SE2, a labelled smoke of the full `stack` on chunk 00 put one wrong value on a Search answer (the `=` reader read a word and a label as arithmetic; [#30](https://github.com/xenodeve/mip-research/issues/30)), which is why SE2 runs the anti-loop alone.
+[^se2f89]: หมายเหตุ: chunks 08-09 alone do not meet the pass rule on both scores: pairs where one side alone is right 6 (5 q) vs 0 by the rule (p 0.016) but 4 (4 q) vs 1 by the reader (p 0.19); 4 answers the rule reads right are not right by the reader (3 read as another value, 1 hedged), settled by class in code, the per-row read not done. They are read apart from 00-07 because control F ran on another tir4b commit (`2afd840`).
+[^py4a01]: หมายเหตุ: (a)'s run on the fixed tree is the row above. (a) also ran live on chunk 01 of the bed (80 answers, 40 q; RTX 4070 SUPER, frozen run-5c8ba36): 59 / 59 / 59 against PY3 control's chunk 01 53 / 50 / 50, stuck 18 against 23, tokens 587,189 against 687,386. It ran **before the fixes S21 (the one-act latch never held) and S22 (a close on software's own steered line)** ([failures](failures.md)), so it is labelled PRE-FIX and is never pooled with a run on the fixed tree ([`py4a-chunk01-read.json`](../results/modules-1201/py4a-chunk01-read.json) `live_totals`).
+[^tllivelock]: หมายเหตุ: a commit message (`a2c1513`) said the stack's `--early-cycle` ends all six livelocks at tokens 1,126-15,428. The replay shows only that its loop close fires there, each inside a thinking section a tool reply opened, where it does not stop the next call; an end of the livelock was never shown (ERRATA MR-64; the correction in [`tl-livelock-loop-replay.json`](../results/tools-b1/tl-livelock-loop-replay.json)). The loop checks that could end it are never read in a tool livelock (modules plan TL-gap).
 
 ### Flash-Next IQ2_XS · Strata-xeno · this PC: Qwen3.8-Flash-Next (Gyro-M), Strata engine, this PC (D2x: RTX 5060 Ti + RTX 4070 SUPER + CPU pool), thinking on
 
@@ -120,7 +342,7 @@ The decoding of each run is as its source states; the 49-question rotation's sou
 | H3, the frozen fresh set (Qwen3-235B-A22B OpenThoughts4 math 303, Gemini thinking s1K-1.1 ~1,000, DeepSeek-R1 s1K-1.1 non-math 123, DeepSeek-R1 OpenThoughts science 100) | 1,526 traces | General Style replayed, code 1d573ae3, measured once | `=` caught 94.4 % (30,194 / 31,996); false puts 0 of 41,176; model's next value = the put 31,621 / 32,812 | mip-research#19, "H3, the frozen fresh set" |
 | Stored A100 traces (4B bf16 · vLLM · A100), 16 arms | 1,078 right answers | `--cover-cap 32768` replay gate | 0 acts on right answers; 12 of 13 answers past 150k stopped at 40k-114k; `vllm_refused` 0 | mip-research#19, "`--cover-cap`" |
 | Stored traces (4B bf16 · vLLM · A100), 10 arms with no closer | 915 right, 243 cut | V7 early cycle replay | 0 fires on right answers; 212 / 243 loops caught earlier, 624k tokens earlier | mip-research#19, "Loop round" §6 |
-| 46 control traces of the 4B (4B bf16 · vLLM · A100, 1.16 M tokens), read by both models (4B bf16 · HF transformers, Qwen3.6-35B-A3B) | 3,176 computation onsets | detectors, 2 tokens ahead, alarms at 1 % of positions | residual probe 89 % (4B) / 87 % (Qwen3.6-35B-A3B); Qwen3.6 MoE router 83 %; text alone 53 % | Strata-xeno#298, "Detection coverage, 46 traces" |
+| 46 control traces of the 4B (4B bf16 · vLLM · A100, 1.16 M tokens), read by both models (4B bf16 · HF transformers, Qwen3.6-35B-A3B) | 3,176 computation onsets | detectors, 2 tokens ahead, alarms at 1 % of positions | Qwen3.6 MoE router 83 %; text alone 53 % (hidden-state probes dropped 2026-11-25; their last numbers: residual probe 89 % (4B) / 87 % (Qwen3.6-35B-A3B), kept in the note in [detect](detect.md)) | Strata-xeno#298, "Detection coverage, 46 traces" |
 
 ## Sets
 
@@ -130,10 +352,10 @@ cap. Run on this PC through `tir4b --server` because vLLM does not run on Window
 `--whole-hint --whole-plain` (software computes the whole step), `--hand-off` (cut a line that only restates the value and lead into the box),
 `--question-value` (read the computation from the question). The arithmetic-mode command is in the README.
 
-### Fresh 120 (the round-1 rows of the best-config work)
+### Fresh 120 (the round-1 rows of the A100 closer work)
 80 DeepMind rows (8 calculation modules x 10, seed 1) and 40 MATH-500 level 5 rows that no rule was written from; 2 samples per row,
 the same seeds in every arm (`seed_of(1, id, sample)`). Scored by the rule (`math_answer`) beside the API reader, keyed by sample.
-The 24 loop rows are the subset any rerun arm ended `stuck`; they carry the best-config result.
+The 24 loop rows are the subset any rerun arm ended `stuck`; they carry the result of the loop rows on the A100 (4B bf16 · vLLM · A100).
 
 ### `lb1-rows` (LiveBench + contest, 48)
 32 LiveBench math questions and 16 AIME 2024/25 or SMC questions, scored with LiveBench's own rules ported in
@@ -152,7 +374,7 @@ model with thinking on, on plain prompts, and are a different protocol. GPQA and
 No MIP benchmark has run on either yet. What is measured:
 - Qwen3.6 on `xeno/q36-nvfp4`, this PC, one session: strata-q36 (5060 + RAM, chunk 2048) prompt 454 / 553 tok/s at 2K / 8K and decode 86.4 /
   55.1, against llama.cpp on both cards with MTP 2 at 2,954-2,986 / 3,445-3,470 and 167-169 / 141-144. With the opt-in prompt expert split
-  `STRATA_Q36_PREFILL_SPLIT=1` the issue reports an 8K prompt at 1,627 tok/s against 552 without it, decode unchanged (another session). Its router and residual probe are in the detection table above.
+  `STRATA_Q36_PREFILL_SPLIT=1` the issue reports an 8K prompt at 1,627 tok/s against 552 without it, decode unchanged (another session). Its router is in the detection table above.
 - Qwen3.5-4B on Strata (`qwen35dense`, Q8_0, stage 3 46209ef5), 5060 Ti alone, high priority, 6 runs per arm: prompt 2,283.6-2,320.6 tok/s at
   2K and 3,388.4-3,405.3 at 8K; decode 82.4-82.5 tok/s after a short prompt. HF gate on a Colab L4: top-1 0.90 / 0.98 / 1.00 and greedy
   48/48 on short code / math / Thai prompts [^port4b].
@@ -184,6 +406,11 @@ the shape-cap level (right answers reach 805 rounds, wasters 1,874-4,267).
 [`answer_check.py`](../tools/igc/answer_check.py) asks an OpenAI-compatible model (`ANSWER_CHECK_BASE_URL`, `_MODEL`, `_API_KEY` from a
 local `.env`, answer_check.py:73-77) whether a reply settles on the gold. Verdicts are keyed by question id and sample (answer_check.py:34).
 It runs on this PC only, never on a VM where model code runs. Agree right: done; disagree: a person reads the case and says who erred.
+**From 2026-11-29 the reader is OpenCode Go** (the developer: "we switch to opencode go"): `deepseek-v4.1-flash` at
+`https://opencode.ai/inference/go/openai/v1` (Go's model list), from `D:\Github\mip-research\.env` (git-ignored; the key is the
+developer's). The earlier reader (DeepSeek V4 Flash, another provider) answered HTTP 403 on 2026-11-29. A reader's verdicts name its
+model; verdicts of two reader models are not pooled without saying so. Go routes a chat request only with `x-opencode-session` (one id per reader run, `answer_check.SESSION`) and a client's own
+User-Agent (`mip-answer-check/1.0`); the developer chose Go for the reader knowing it is meant for coding-agent traffic (2026-11-29).
 On Flash-Next the reader (DeepSeek V4 Flash) agreed with 67 hand-labelled cases. Reading the disagreements found and fixed these scorer
 faults: `r'\boxed'` never read (43e6b2eb), the Minerva closing line demanded (b1ff415d, MATH 45 % -> 92.2 %), the later of the final-answer
 sentence and the box (70b821b4), a root and a set in any order and `±` (bdc0da33, a741a187), a letter hedge before the final `Answer:` (6a29c80d).
@@ -262,7 +489,7 @@ caught / should-catch.
 [^humaneval]: Tasks 32 and 38 use `random` in their tests and cannot be scored in the interpreter. The token difference is one task (39).
 [^hard]: First pass of a suite, not a MIP comparison: the misses decide whether a suite has room. MATH's 3 misses are right values in another form; SuperGPQA's 19 misses were the first real room. Not comparable with Table 11.
 [^toolroute]: Flash-Next on the Strata engine (engine 6a3c527) on two A100s, not Qwen3.5-4B. One seed. The GPQA 13 rows are a greedy control's 7 misses + 6 right rows, the SuperGPQA 29 its 19 misses + 10 right rows (`select_rows.py`); rows picked as misses turn right on any new path by regression to the mean. HLE: the rule gave ON 5/10; the reader and a hand reading give 4/10 (a hedged exact-answer line). No call ever came inside the thinking, so the saving comes from the tool route's prompt and the thinking itself. On the greedy GPQA 13 rows a tool arm first looked like 11 vs 6; a sampled no-tool, MIP-off arm got 6 of the same 7 misses right, so those wins were the path, not the method.
-[^tokens]: Inside Strata's engine the put happens in the decode loop and costs no request (Strata-xeno xeno/mip-sandbox: include/strata/core/igc_inline.hpp); that path has not been timed with the best-config rules. Other results withdrawn and not used anywhere here: 43/48, 0/96 regressions, `inlineclose` 41/48, the sidecar results, the latent (learned) bundle results, the "one-token windows" result (Strata-xeno#276), and the 166 tok/s prompt figure on the A100 (Strata-xeno#283).
+[^tokens]: Inside Strata's engine the put happens in the decode loop and costs no request (Strata-xeno xeno/mip-sandbox: include/strata/core/igc_inline.hpp); that path has not been timed with the rules of `stack`. Other results withdrawn and not used anywhere here: 43/48, 0/96 regressions, `inlineclose` 41/48, the sidecar results, the latent (learned) bundle results, the "one-token windows" result (Strata-xeno#276), and the 166 tok/s prompt figure on the A100 (Strata-xeno#283).
 [^port4b]: Long prompts drift: KL 0.103-0.125 at 2,048 positions on stage 3 (0.239-0.256 on stage 2), far past quantisation noise; being localised.
 [^perq]: Per-question differences between arms on this PC (each arm right alone on 8) are mostly path noise: an A/A of one exe parts before any rule fires (Strata-xeno#276, A/A comment). Only totals carry.
 [^r9b]: หมายเหตุ: the 7 control-only answers: 2 are the answer close's cue (`dm_div_big-9977#0` wrote 70468 for -70468 after a cue ending in `{`, since Qwen writes `{-` as one token; `stdmath-fbf10ed4#1` boxed 58, an unfinished cross-product step), 1 is the rule scorer (`stdmath-2aff3e30#0`, decimals equal to the fraction), 4 are the model's own setup. "51 of 68" is from the interim tally of 214 pairs. Since the rule fixes (`96cf412`, `2fcfbb9`) 2 of the 7 are right on both sides (2aff3e30#0, 9977#0 by its `? No` box), so 5 control-only.

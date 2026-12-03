@@ -1,0 +1,56 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md PY4 (b) --code-steer live on the 20 P1 questions with a fresh control (ruling 13's first variant: the detector left running)",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti (GPU 1), frozen run-5c8ba36 (stamp q3-stamp-5c8ba36.json), -c 393216, LIVE 12, 2 seeds, T 0.6",
+ "LABEL": "PRE-S21 and PRE-S22 (docs/failures.md; fixed in 98f5a76, 83ee3b7): in this tree the same wrong value could be stepped back on again with no bound (the offer dropped before the apply; MAX_ACTS never binds). Descriptive only; never pooled with a fixed-tree (b).",
+ "date": "2026-12-03",
+ "rows": "C:/Users/xenod/mip-work/modules-cpu/py4/rows-p1.jsonl (20 q: PY4 (b)'s fork questions, picked on PY3 control's misses)",
+ "records": "C:/Users/xenod/mip-work/bed4/fp-p1-control/control, fp-p1-py4b/py4b",
+ "control": {
+  "answers": 40,
+  "right_rule": 11,
+  "right_reader": 11,
+  "q_right": 9,
+  "finish": {
+   "stop": 24,
+   "stuck": 16
+  },
+  "tokens": 535793
+ },
+ "py4b": {
+  "answers": 40,
+  "right_rule": 11,
+  "right_reader": 11,
+  "q_right": 9,
+  "finish": {
+   "stop": 20,
+   "stuck": 20
+  },
+  "tokens": 602468
+ },
+ "pairs": {
+  "both": 6,
+  "control_only": 5,
+  "py4b_only": 5,
+  "neither": 24,
+  "note": "not token-paired (12 in flight): context only"
+ },
+ "acts": {
+  "answers_touched": 9,
+  "acts_per_touched_answer": [
+   1,
+   2,
+   4,
+   4,
+   6,
+   9,
+   9,
+   11,
+   14
+  ],
+  "steered_values_not_box": 0,
+  "touched_answers_right": 0
+ },
+ "control_only_right_touched": "1 of 5 (py2gen-44#1, finish stop); the other 4 untouched (stuck in the arm): path noise",
+ "read": "repeated step backs (up to 14 on one answer, the box value steered each time, every value right) brought the box value into no touched answer's reply: 0 of 9 touched answers right. Repeating the steer alone does not move the answer; ruling 13's other acts (V1 close after the steered value, V2 raise at the slot, V3 bounded repeat with the old value lowered) are built (dbf1e2d) and wait for the stamp of ef162ce.",
+ "gold_exposure": "rule and API reader scored all 80 answers; steered values compared with the box record in code, none printed"
+}

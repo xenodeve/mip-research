@@ -24,6 +24,8 @@ what it would take to use it.
 | [Reasoning tool in a served request](#reasoning-tool-in-a-served-request) | One run-config key wires `run_python` into `/v1/messages` and `/v1/chat/completions` | Strata server | no | 32 tests | built, not measured yet |
 | [tir4b sandbox port (Qwen3.5-4B)](#tir4b-sandbox-port-qwen35-4b) | The engine's block rules rebuilt in Python for vLLM / llama-server: `--force-after`, `--execute`, `--box`, `--hint-calc`, `--loop-hint`, `--native-tool` | tir4b (vLLM/llama-server) | no | — (see notes) | built, measured, kept as option |
 | [4B fine-tune for block use](#qwen35-4b-fine-tune-with-the-forced-block) | Hint-RFT style LoRA so the 4B opens blocks itself | tir4b + `tir4b_train.py` (A100) | no | — | built, not measured yet |
+| [Sandbox gate (mathematics side)](plans/2026-11-25-sandbox-gate-design.md) | Reads the stream line by line and records where software's verifier, executor or enumerator would open, and where a block would pay (profile option); never acts | tir4b `--sandbox-gate` (with `--stream-detect`) | records on every arm, `stack` and control included; never acts | replay: 144 stored answers, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (master plan G8); live in bed 4 W6-MATH (100 answers each): `block would pay` read twice under `bx-best`, 7 times under `stack` | built, count only |
+| [Sandbox open (A)](plans/2026-11-26-candidate-check-design.md) | Where the gate reads that a block would pay, opens it: the fence tokens +ln(H/C) for one step (`bias`) or the fence alone (`force`), no sentence; the run's output comes back through the channel (G7) | tir4b `--sandbox-open {bias,force}` (with `--stream-detect --execute`) | no | tests with a fake kernel only | built, off; needs a VM or `--box`, and signal 7 recorded |
 | [Offline checkers](#offline-checkers) | Differential runner vs CPython; hypothesis reader; coverage counter | offline tool | no | 577 programs, 0 mismatches vs CPython | built, measured |
 
 ## C1 bounded Python interpreter
@@ -44,11 +46,19 @@ functools, collections, heapq, bisect and sys (`kOnlyModules`). Speed: about 450
 The engine watches the thinking for a ```` ```python ```` fence. At the closing fence it runs the program in the turn's session and
 delivers ```` ```output ```` with what it printed, through the same result bridge as inline values. Delivered output is cut at
 1,024 bytes (one forced token per byte); a block still open after 2,048 tokens is stopped with `[too long, not run]`; a block that
-printed nothing gets `[it ran and printed nothing: call your function and print the result]`; a function returning only `None` is
+printed nothing gets `[it ran and printed nothing: call your function and print the result]` (the engine's `kNothingPrinted`; the
+reference in `tools/igc/tir4b.py` says `[the run printed nothing]` in every arm since 2026-11-26, the rule of voice: a runner's reply
+stays plain, no instruction; the engine's text is to follow); a function returning only `None` is
 told it is unfinished. With `--igc-close-repeat N`, the same program run again closes the thinking (a loop of whole blocks is
 far longer than `in_cycle` reaches). Names persist across blocks of one turn (the session replays finished blocks).
 
 - Flags: `--igc-sandbox` (needs `--igc-inline-exec --igc-result-bridge` and a learned-diagnostic bundle). Strata-xeno xeno/mip-sandbox: src/program/generate.cpp:966 (help), :2822 (parse).
+- **The Strata sandbox arms stay refused** (the developer's ruling, 2026-11-26): the engine's `--igc-sandbox` route lives in its
+  learned-diagnostic object, which exists only with the learned bundle, cut 2026-11-25 ([learned](learned.md)); so
+  `tools/igc/external_bench.py` refuses every `--sandbox*` flag rather than run it as a silent control (since `d077f2c`). Engine
+  side, to be done in Strata-xeno when the engine work resumes: take `--igc-sandbox` off the learned diagnostic object, so the
+  block in the reasoning runs with no bundle. The Sandbox is measured meanwhile on the reference side (`tir4b --execute`,
+  `--sandbox-available`, `--sandbox-open`; [session 3 plan](plans/2026-11-26-colab-session3-plan.md)).
 - Files: Strata-xeno xeno/mip-sandbox: include/strata/core/igc_sandbox_bridge.hpp:24-28 (`kShownOutput`, `kMaxBlockTokens`, `kNothingPrinted`), :462 (`Session`); include/strata/program/igc_learned_diagnostic.hpp:459-530 (run, deliver, repeated-program close, block too long).
 - Measured: the mechanism alone is not an arm; see the arms below. [^block-alone]
 
@@ -115,7 +125,7 @@ writes `<tool_response>` into the thinking, which goes on; another tool is told 
 call in the reply (`--tool-loop`: up to 24 runs, then a line to finish, 4 more turns; a program sent a third time running gets
 `TOOL_SPENT`).
 
-- Flags: engine `--igc-sandbox-tool` (Strata-xeno xeno/mip-sandbox: src/program/generate.cpp:974; include/strata/program/igc_learned_diagnostic.hpp:443-458; include/strata/core/igc_sandbox_bridge.hpp:45-49, :108); bench `--tool-loop --sandbox --sandbox-tool --sandbox-exec` in [`tools/igc/external_bench.py`](../tools/igc/external_bench.py).
+- Flags: engine `--igc-sandbox-tool` (Strata-xeno xeno/mip-sandbox: src/program/generate.cpp:974; include/strata/program/igc_learned_diagnostic.hpp:443-458; include/strata/core/igc_sandbox_bridge.hpp:45-49, :108); bench `--tool-loop --sandbox --sandbox-tool --sandbox-exec` in [`tools/igc/external_bench.py`](../tools/igc/external_bench.py). Since 2026-11-26 the bench has no `--bundle` (the learned controller, cut 2026-11-25, [learned.md](learned.md)), and the engine runs `--igc-sandbox` only with it, so the bench refuses its `--sandbox*` flags; `--tool-loop` (the reply half) still runs.
 - **Measured, greedy (mip-research#8),** Flash-Next, A100, 10 LCB hard rows: `lt2` (bench route) 8 of 10, no row lost against no MIP (7 of 10); on the 7 rows right in both, 148,587 -> **92,418 tokens (0.62x)**. `lt3` (engine route) 8 of 10 at 231,785 tokens, the same as `lt2`'s 217,235. Row 3478 shows the loop the plan wants, unforced: two algorithms run on the examples, set against each other on random inputs, a fine-grid oracle, a timing on 1,000 circles.
 - **Measured, sampled ON vs OFF (mip-research#8),** Flash-Next (Gyro-M) in the Strata engine, two Colab A100 80 GB, T 0.6 seed 1. ON = MIP Native + tool route + sandbox; OFF = MIP off, no tool. Rule and API reader agree on every row:
 
@@ -228,6 +238,47 @@ Training rows: MATH train levels 3-5, with evaluated ids left out.
 
 - Measured: none. [^ft]
 - To use: an A100 for training and the held-out arms (AIME 2025 30, HMMT Feb 2025 30, MATH long 22, 2 seeds) as laid out in mip-research#12.
+
+## Python mini-sandbox on the 4B: the program's output (PY1-PY4, 2026-12-02/03)
+
+The first phase of MIP-Sandbox under the [modules master plan](plans/2026-12-02-modules-master-plan.md) (section PY): a question that
+gives a program and asks for its output is one fixed computation, so the box (CPython 3.11.9 in the AppContainer box) computes it.
+`tools/igc/code_check.py`: the program cut from the question alone, a static refusal of anything that reads the clock, randomness,
+the environment, files, the network or stdin, two runs that must agree and read back as a literal; three arms, (a) `--code-check`
+(the model's stated output checked; a verified value closes the thinking, a false one is stepped back), (b) `--code-steer` (the box's
+value steered where the model writes the output), (c) `--code-answer` (answered at once, class written by software, sub-label
+`software_computation`). The close of (a) and the write of (c) pass the trust gate's form `program output` (developer, 2026-12-02).
+
+- **Bed (PY2):** 160 arm-half questions, 40 CRUXEval-O rows with the most executed steps and 120 generated programs (nesting 1-3);
+  every question one fixed computation, so the bed measures software answering.
+- **PY1, the oracle (software only):** the box's value equals the gold on 403 of 403 CRUXEval-O arm-half rows, 0 refused
+  ([`py1-oracle.json`](../results/modules-1201/py1-oracle.json)).
+- **PY3, control (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER):** 226 of 320 right (rule; reader 223, 3 unread),
+  70 stuck in 49 q, 59 q with a miss, 2,672,047 tokens ([`py3-pass.json`](../results/modules-1201/py3-pass.json)).
+- **PY4 replay gate (stored answers, no model):** every value right, 0 off the box record, on PY3's 320 answers and on 60 held-out
+  answers no reader rule was written from ([`py4-replay.json`](../results/modules-1201/py4-replay.json) at `92551db`).
+- **PY4 (c) live, the same card, rows and seeds:** **320 of 320 right** (rule and reader) against control's 226, written by
+  software on every answer, 0 wrong values, **320 tokens against 2,672,047**
+  ([`py4c-pass.json`](../results/modules-1201/py4c-pass.json); totals, the two on different tir4b commits).
+- (a)'s close passed its fork test at the act (2026-12-03, RTX 4070 SUPER, frozen run-5c8ba36; [`py4a-fork.json`](../results/modules-1201/py4a-fork.json)):
+  10 of 28 stuck answers (7 q) turned right against none, 0 of 390 right answers turned wrong. (a) live on the fixed tree, chunk 01 (development rows; 2026-12-03, [`py4a-live-chunk01.json`](../results/modules-1201/py4a-live-chunk01.json), 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER): 63 / 63 right (rule / reader) against control's 53 / 53 on 40 q x 2, pairs 14 vs 4, p 0.0154; 47 closes all on the box value, 0 wrong; 9 step backs, 4 ended wrong with the right value steered; tokens -82,765; stuck 13 against 23. Not measured yet: (a) on chunks 02-04 (the measurement) and (b) live; PY5-PY9.
+- Full table: [benchmarks](benchmarks.md#modules-on-the-pc-layer-tools-the-python-mini-sandbox-search-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-12-0203).
+
+## MIP-Tools on the 4B: control's first pass with tools (TL3, 2026-12-02)
+
+The tools side under the same plan (section TL): `tools/igc/tool_dispatch.py` answers a row's `lookup` and `calc` calls (the call's
+grammar read from the chat template; `calc` exact in fractions), plain replies. Control's first pass on 120 generated B1 questions x
+2 seeds (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; [`tl3-pass.json`](../results/tools-b1/tl3-pass.json)):
+
+- With tools: **232 of 240 right** (rule = reader); the 8 not right are 6 answers that never finished (repeated call rounds after
+  `</think>` until the KV pool was full), 1 stuck and 1 wrong.
+- C and N with and without tools, paired (100 pairs, 50 q): tools alone right 11 (10 q), no tools alone 1 (1 q), p = 0.0032 (rule
+  and reader); median tokens where both stopped C 456 against 3,785, N 390 against 660.
+- Answer class of the finished tools answers: guided by software (tool) 192, the model's own 42.
+- Every call (449) came after `</think>`, none in the thinking; 1 schema-invalid call, 0 grammar failures.
+- Built, not measured: TL4 (open the call), TL5 (the result trusted), TL6 (the call's fixed parts). `tool_calls.repeat` counts
+  the repeated identical call (it reaches all 6 unfinished answers); a guard arm on it is the next step.
+- Full table: [benchmarks](benchmarks.md#modules-on-the-pc-layer-tools-the-python-mini-sandbox-search-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-12-0203).
 
 ## Offline checkers
 

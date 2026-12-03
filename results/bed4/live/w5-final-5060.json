@@ -1,0 +1,517 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti); every arm against its run's `stack`",
+ "sets": {
+  "runs": [
+   "cmp-w5-5060-divbig",
+   "cmp-w5b-5060-divbig",
+   "cmp-w5c-5060-divbig",
+   "cmp-w5c2-5060-divbig"
+  ],
+  "questions": 168,
+  "seeds": 2,
+  "pairs": 336,
+  "note": "W5c second half (w5c-4070.jsonl, 42 q) ran on the 5060 Ti after the move fixed in the plan 2026-12-01 02:40 (rate only); the 4070 SUPER fallback was stopped unread"
+ },
+ "reading": "fixed 2026-11-30 19:52 (a7ea884): pooled by pair, lead >= 2 and one-sided sign p < 0.05 under the rule and the reader passes; more right answers turned wrong than fixed stops; else not shown at n = 168 questions",
+ "reader_http_errors": 0,
+ "gate3": "PASS on every arm of every run",
+ "finishes": "stop on all 1,344 answers",
+ "read": {
+  "stack": {
+   "pairs": 336,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 301,
+   "right_corrected": 314,
+   "classes": {
+    "guided_by_software": 309,
+    "model_own": 27
+   },
+   "finishes": {
+    "stop": 336
+   }
+  },
+  "st-closing-line": {
+   "pairs": 336,
+   "rule": {
+    "arm_only": 13,
+    "ref_only": 2,
+    "p": 0.0037
+   },
+   "corrected": {
+    "arm_only": 14,
+    "ref_only": 3,
+    "p": 0.0064
+   },
+   "passes": true,
+   "right_rule": 312,
+   "right_corrected": 325,
+   "classes": {
+    "guided_by_software": 314,
+    "model_own": 22
+   },
+   "finishes": {
+    "stop": 336
+   }
+  },
+  "st-relation-put": {
+   "pairs": 336,
+   "rule": {
+    "arm_only": 13,
+    "ref_only": 5,
+    "p": 0.0481
+   },
+   "corrected": {
+    "arm_only": 14,
+    "ref_only": 5,
+    "p": 0.0318
+   },
+   "passes": true,
+   "right_rule": 309,
+   "right_corrected": 323,
+   "classes": {
+    "guided_by_software": 310,
+    "model_own": 26
+   },
+   "finishes": {
+    "stop": 336
+   }
+  },
+  "st-suppress-wrong": {
+   "pairs": 336,
+   "rule": {
+    "arm_only": 8,
+    "ref_only": 6,
+    "p": 0.3953
+   },
+   "corrected": {
+    "arm_only": 12,
+    "ref_only": 6,
+    "p": 0.1189
+   },
+   "passes": false,
+   "right_rule": 303,
+   "right_corrected": 320,
+   "classes": {
+    "guided_by_software": 306,
+    "model_own": 30
+   },
+   "finishes": {
+    "stop": 336
+   }
+  }
+ },
+ "verdict": {
+  "st-closing-line": "passes (rule +13/-2 p 0.0037, reader +14/-3 p 0.0064; 12 distinct questions won, 3 lost by the reader)",
+  "st-relation-put": "passes (rule +13/-5 p 0.048, reader +14/-5 p 0.032; reader 13 distinct questions won, 4 lost); the rule result rests on one pair (+12/-5 is p 0.072)",
+  "st-suppress-wrong": "not shown at n = 168 questions (rule +8/-6, reader +12/-6 p 0.12); not stopped"
+ },
+ "sensitivity": {
+  "shared_stack_draw": "reader wins common to all three arms 4, losses common to all three 1 (the shared stack answer); without them: closing-line +10/-2, relation-put +10/-4, suppress-wrong +8/-5",
+  "arm_vs_arm": {
+   "against st-closing-line": {
+    "st-closing-line": {
+     "arm_only": 0,
+     "ref_only": 0,
+     "p": 1.0
+    },
+    "stack": {
+     "arm_only": 3,
+     "ref_only": 14,
+     "p": 0.9988
+    },
+    "st-relation-put": {
+     "arm_only": 9,
+     "ref_only": 11,
+     "p": 0.7483
+    },
+    "st-suppress-wrong": {
+     "arm_only": 8,
+     "ref_only": 13,
+     "p": 0.9054
+    }
+   },
+   "against st-relation-put": {
+    "st-relation-put": {
+     "arm_only": 0,
+     "ref_only": 0,
+     "p": 1.0
+    },
+    "stack": {
+     "arm_only": 5,
+     "ref_only": 14,
+     "p": 0.9904
+    },
+    "st-closing-line": {
+     "arm_only": 11,
+     "ref_only": 9,
+     "p": 0.4119
+    },
+    "st-suppress-wrong": {
+     "arm_only": 6,
+     "ref_only": 9,
+     "p": 0.8491
+    }
+   }
+  },
+  "rule_reader_rows": "every rule/reader difference read: decimals cut to 9-16 places or left open (`...`, box never closed), mixed numbers and hedges of equal values the rule reads as wrong; 9163#1 (rule: relation-put right, stack wrong, same two boxes) is not a rule fault: the stack's final line hedges with \"or\", relation-put's final line has one box",
+  "wins_by_form": "most reader wins write the exact fraction or mixed number where stack boxed a cut decimal or the integer part"
+ },
+ "parting": {
+  "all_four_runs": "prompt ids equal on every key; pairs part at a median of ~90-106 tokens; own act (bed4_tokens.own_act) at or before the parting point: closing-line 0 / 336, relation-put 1, suppress-wrong 4, and in 0 of the 17 / 19 / 18 reader-discordant pairs"
+ },
+ "tokens": {
+  "st-closing-line": {
+   "pairs": 336,
+   "arm_tokens": 3103208,
+   "ref_tokens": 2944830,
+   "ratio": 1.054,
+   "ratio_ci95": [
+    0.914,
+    1.218
+   ],
+   "arm_thinking": 2434893,
+   "ref_thinking": 2307098,
+   "arm_median": 6158.5,
+   "ref_median": 4263.5,
+   "pair_diff_median": 0.0,
+   "pairs_arm_more": 162,
+   "pairs_arm_less": 151,
+   "sign_p_two_sided": 0.572,
+   "top5_pairs": [
+    {
+     "key": "cmp-w5c-5060-divbig:dm_div_big-16#0",
+     "arm": 105998,
+     "ref": 12086,
+     "arm_right": true,
+     "ref_right": false
+    },
+    {
+     "key": "cmp-w5-5060-divbig:dm_div_big-846#1",
+     "arm": 11573,
+     "ref": 97621,
+     "arm_right": true,
+     "ref_right": true
+    },
+    {
+     "key": "cmp-w5-5060-divbig:dm_div_big-8530#1",
+     "arm": 22469,
+     "ref": 90622,
+     "arm_right": true,
+     "ref_right": true
+    },
+    {
+     "key": "cmp-w5-5060-divbig:dm_div_big-7173#0",
+     "arm": 71528,
+     "ref": 9097,
+     "arm_right": true,
+     "ref_right": true
+    },
+    {
+     "key": "cmp-w5b-5060-divbig:dm_div_big-7378#1",
+     "arm": 6604,
+     "ref": 48636,
+     "arm_right": true,
+     "ref_right": true
+    }
+   ],
+   "top5_share_of_diff": -0.252,
+   "diff_without_top5": 198268,
+   "long_answers": {
+    "arm": 8,
+    "ref": 8
+   },
+   "loop_closes": {
+    "arm": 154,
+    "ref": 155
+   },
+   "by_outcome": {
+    "both_right": {
+     "n": 311,
+     "diff_sum": 59615,
+     "diff_median": 0,
+     "arm_sum": 2528250,
+     "ref_sum": 2468635
+    },
+    "both_wrong": {
+     "n": 8,
+     "diff_sum": 61955,
+     "diff_median": 2838.0,
+     "arm_sum": 214338,
+     "ref_sum": 152383
+    },
+    "arm_only_right": {
+     "n": 14,
+     "diff_sum": 36770,
+     "diff_median": -1794.0,
+     "arm_sum": 315763,
+     "ref_sum": 278993
+    },
+    "ref_only_right": {
+     "n": 3,
+     "diff_sum": 38,
+     "diff_median": 669,
+     "arm_sum": 44857,
+     "ref_sum": 44819
+    }
+   },
+   "by_own_act": {
+    "fired": {
+     "n": 153,
+     "diff_sum": 130020,
+     "diff_median": 1236,
+     "arm_sum": 2547345,
+     "ref_sum": 2417325
+    },
+    "not_fired": {
+     "n": 183,
+     "diff_sum": 28358,
+     "diff_median": 0,
+     "arm_sum": 555863,
+     "ref_sum": 527505
+    },
+    "fired_tokens_after_first_act_median": 850
+   }
+  },
+  "st-relation-put": {
+   "pairs": 336,
+   "arm_tokens": 3050376,
+   "ref_tokens": 2944830,
+   "ratio": 1.036,
+   "ratio_ci95": [
+    0.887,
+    1.212
+   ],
+   "arm_thinking": 2398694,
+   "ref_thinking": 2307098,
+   "arm_median": 4960.0,
+   "ref_median": 4263.5,
+   "pair_diff_median": 9.0,
+   "pairs_arm_more": 173,
+   "pairs_arm_less": 136,
+   "sign_p_two_sided": 0.0404,
+   "top5_pairs": [
+    {
+     "key": "cmp-w5-5060-divbig:dm_div_big-8530#1",
+     "arm": 9893,
+     "ref": 90622,
+     "arm_right": true,
+     "ref_right": true
+    },
+    {
+     "key": "cmp-w5-5060-divbig:dm_div_big-846#1",
+     "arm": 19208,
+     "ref": 97621,
+     "arm_right": true,
+     "ref_right": true
+    },
+    {
+     "key": "cmp-w5c2-5060-divbig:dm_div_big-6437#1",
+     "arm": 56853,
+     "ref": 7789,
+     "arm_right": true,
+     "ref_right": true
+    },
+    {
+     "key": "cmp-w5-5060-divbig:dm_div_big-7472#0",
+     "arm": 8229,
+     "ref": 56584,
+     "arm_right": true,
+     "ref_right": true
+    },
+    {
+     "key": "cmp-w5b-5060-divbig:dm_div_big-2402#0",
+     "arm": 17545,
+     "ref": 62857,
+     "arm_right": true,
+     "ref_right": true
+    }
+   ],
+   "top5_share_of_diff": -1.93,
+   "diff_without_top5": 309291,
+   "long_answers": {
+    "arm": 9,
+    "ref": 8
+   },
+   "loop_closes": {
+    "arm": 150,
+    "ref": 155
+   },
+   "by_outcome": {
+    "both_right": {
+     "n": 309,
+     "diff_sum": 164472,
+     "diff_median": 12,
+     "arm_sum": 2592003,
+     "ref_sum": 2427531
+    },
+    "both_wrong": {
+     "n": 8,
+     "diff_sum": 28640,
+     "diff_median": -225.5,
+     "arm_sum": 162955,
+     "ref_sum": 134315
+    },
+    "arm_only_right": {
+     "n": 14,
+     "diff_sum": -69277,
+     "diff_median": -5631.0,
+     "arm_sum": 227784,
+     "ref_sum": 297061
+    },
+    "ref_only_right": {
+     "n": 5,
+     "diff_sum": -18289,
+     "diff_median": 1903,
+     "arm_sum": 67634,
+     "ref_sum": 85923
+    }
+   },
+   "by_own_act": {
+    "fired": {
+     "n": 83,
+     "diff_sum": 141091,
+     "diff_median": 2190,
+     "arm_sum": 1341600,
+     "ref_sum": 1200509
+    },
+    "not_fired": {
+     "n": 253,
+     "diff_sum": -35545,
+     "diff_median": 0,
+     "arm_sum": 1708776,
+     "ref_sum": 1744321
+    },
+    "fired_tokens_after_first_act_median": 7957
+   }
+  },
+  "st-suppress-wrong": {
+   "pairs": 336,
+   "arm_tokens": 3597292,
+   "ref_tokens": 2944830,
+   "ratio": 1.222,
+   "ratio_ci95": [
+    1.065,
+    1.385
+   ],
+   "arm_thinking": 2830163,
+   "ref_thinking": 2307098,
+   "arm_median": 6480.5,
+   "ref_median": 4263.5,
+   "pair_diff_median": 60.0,
+   "pairs_arm_more": 183,
+   "pairs_arm_less": 129,
+   "sign_p_two_sided": 0.0026,
+   "top5_pairs": [
+    {
+     "key": "cmp-w5-5060-divbig:dm_div_big-846#1",
+     "arm": 28193,
+     "ref": 97621,
+     "arm_right": true,
+     "ref_right": true
+    },
+    {
+     "key": "cmp-w5-5060-divbig:dm_div_big-1384#1",
+     "arm": 90147,
+     "ref": 26967,
+     "arm_right": true,
+     "ref_right": true
+    },
+    {
+     "key": "cmp-w5c-5060-divbig:dm_div_big-2498#1",
+     "arm": 53200,
+     "ref": 867,
+     "arm_right": true,
+     "ref_right": true
+    },
+    {
+     "key": "cmp-w5-5060-divbig:dm_div_big-846#0",
+     "arm": 61729,
+     "ref": 17737,
+     "arm_right": true,
+     "ref_right": true
+    },
+    {
+     "key": "cmp-w5-5060-divbig:dm_div_big-8530#1",
+     "arm": 47608,
+     "ref": 90622,
+     "arm_right": true,
+     "ref_right": true
+    }
+   ],
+   "top5_share_of_diff": 0.072,
+   "diff_without_top5": 605399,
+   "long_answers": {
+    "arm": 11,
+    "ref": 8
+   },
+   "loop_closes": {
+    "arm": 167,
+    "ref": 155
+   },
+   "by_outcome": {
+    "both_right": {
+     "n": 308,
+     "diff_sum": 370192,
+     "diff_median": 36.5,
+     "arm_sum": 2799322,
+     "ref_sum": 2429130
+    },
+    "both_wrong": {
+     "n": 10,
+     "diff_sum": 60578,
+     "diff_median": 3662.0,
+     "arm_sum": 231782,
+     "ref_sum": 171204
+    },
+    "arm_only_right": {
+     "n": 12,
+     "diff_sum": 173433,
+     "diff_median": 12481.5,
+     "arm_sum": 433605,
+     "ref_sum": 260172
+    },
+    "ref_only_right": {
+     "n": 6,
+     "diff_sum": 48259,
+     "diff_median": 7482.5,
+     "arm_sum": 132583,
+     "ref_sum": 84324
+    }
+   },
+   "by_own_act": {
+    "fired": {
+     "n": 80,
+     "diff_sum": 226085,
+     "diff_median": 3910.5,
+     "arm_sum": 1196242,
+     "ref_sum": 970157
+    },
+    "not_fired": {
+     "n": 256,
+     "diff_sum": 426377,
+     "diff_median": 7.0,
+     "arm_sum": 2401050,
+     "ref_sum": 1974673
+    },
+    "fired_tokens_after_first_act_median": 5029.0
+   }
+  }
+ },
+ "code": "tools/igc, scripts/colab/smoke_l4.py and scripts/pc/pc_compare.sh identical across the four runs' commits (fdc0f67, 5422099, a7ea884, 9c1828f)",
+ "classes_reader": {
+  "stack": "302/309 guided, 12/27 own",
+  "st-closing-line": "wins 9 guided + 5 own",
+  "st-relation-put": "wins 8 guided + 6 own",
+  "st-suppress-wrong": "wins 7 guided + 5 own"
+ }
+}

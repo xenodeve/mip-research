@@ -3,3 +3,7 @@ __pycache__/
 .env
 out/
 *.tmp
+build-cuda/
+
+# Dynamic KVCache (DKV) is its own git repo, kept beside this one
+/Dynamic KVCache/

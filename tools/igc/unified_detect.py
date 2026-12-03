@@ -10,7 +10,7 @@ Implements the two core safeguards of `docs/plans/2026-11-05-mip-unified-detecti
      both In-Distribution Cross-Validation traces and Held-Out Unseen OOD problem types never used to fit the detector.
    - Enforces **Non-Destructive Latent Gating**: latent alarms (`probe_L24/L31`, `router`) only *arm* a verification window
      (`COMP_ARMED` / `AUDIT_ARMED`); actual text/token intervention requires an exact symbolic parse (`mathexpr` or the 6-module
-     `mathbackend` with 382 operations), guaranteeing **Destructive False Alarm = 0** on unseen problem types.
+     `mathbackend` with 387 operations), guaranteeing **Destructive False Alarm = 0** on unseen problem types.
 
 2. `CandidateAnswerTracker` (Assumption-Independent Stable Candidate Answer Closer):
    - Prevents the trap where obtaining the same candidate answer twice (`v_1 == v_2`) stems from repeating the **exact same
@@ -63,7 +63,7 @@ from tools.igc import mathbackend
 # ----------------------------------------------------------------------------------------------------------------------------------
 
 _FUNC_CALL = re.compile(
-    r'(?:\\operatorname\{(?P<op>[A-Za-z_][A-Za-z0-9_]*)\}|\\(?P<tex>gcd|lcm|varphi|det)\b|(?P<plain>\b(?:gcd|lcm|totient|modinv|invmod|catalan|derangements|bell|partition|stirling1|stirling2|lucas|fibonacci|comb|perm)\b))\s*\(\s*(?P<args>[^()]+)\s*\)'
+    r'(?:\\(?:operatorname\*?|text|textrm|mathrm|rm)\s*\{\s*(?P<op>[A-Za-z_][A-Za-z0-9_]*)\s*\}|\\(?P<tex>gcd|lcm|varphi|det)\b|(?P<plain>\b(?:gcd|lcm|totient|modinv|invmod|catalan|derangements|bell|partition|stirling1|stirling2|lucas|fibonacci|comb|perm)\b))\s*\(\s*(?P<args>[^()]+)\s*\)'
 )
 # Greek letters name other things as often as number-theory functions: `\sigma(1)` of a permutation got sigma(1) = 1 put in, `\tau(2)` of a
 # step function 2, and `\mu`, `\phi` the same. Only `\varphi` and `totient` stay for Euler's function.
@@ -345,9 +345,10 @@ def evaluate_exact(text: str, context: str = ''):
         val = mathexpr.evaluate(rewritten)
         if val is not None:
             return val
-    # `\tan(45) = 1`, `\cot 135`: a text that works in degrees writes some angles with no sign (livebench-c3cc0058, -41e8ed05)
-    degrees = bool(_DEGREE_TEXT.search(context[-3000:]) or _DEGREE_TEXT.search(s))
-    v = exactexpr.evaluate(rewritten, degrees=degrees)
+    # An angle with no degree sign and no pi has two readings, radians or degrees, even in a text that works in degrees (`\tan(45)`,
+    # `\cot 135`, livebench-c3cc0058, -41e8ed05; `\sin(45)` put as `\frac{\sqrt{2}}{2}`, found by I9): refused, as --approx-put
+    # refuses it. `\sin 45^\circ` and `\sin(\pi/4)` carry their unit and are read.
+    v = exactexpr.evaluate(rewritten, degrees=False, euler=exactexpr.euler_free(context + s))
     if v is None:
         return None
     q = v.rational()
@@ -365,7 +366,7 @@ _TAIL_OF_MORE_BEFORE = re.compile(r'(?:[+\-*/^×÷·⋅−±∓)\]}\d|]|\\times|
 _CONGRUENCE = re.compile(r'(?!)')   # matches nothing now: tir4b._mod_residue gives a mod line its residue (#306, held-out)
 # What exactexpr reads and mathexpr does not: a line with none of these is left to mathexpr alone, so most `=` cost nothing more
 # (`\sum_`, `\log_2`: `_` is a word character, so the command names end at a non-letter, not at \b)
-_EXACT_HINT = re.compile(r'\\sqrt|√|\bsqrt\b|\\(?:sin|cos|tan|cot|sec|csc|log|ln|sum|prod|binom|dbinom|tbinom|pi|bmod|pmod|mod|lfloor|lceil)(?![A-Za-z])'
+_EXACT_HINT = re.compile(r'\\sqrt|√|\bsqrt\b|\\(?:sin|cos|tan|cot|sec|csc|log|ln|sum|prod|binom|dbinom|tbinom|choose|exp|pi|bmod|pmod|mod|lfloor|lceil)(?![A-Za-z])'
                          r'|\b(?:sin|cos|tan|log|ln|mod)(?![A-Za-z])|[πθ°]|\\circ|\d\s*\(|\)\s*\(|[A-Za-z]\(|\b(?:gcd|lcm|comb|perm|totient)\b|\\gcd|\\lcm|\\varphi'
                          r'|\\det|\\begin\{|\^\s*\{\s*-1\s*\}|!!|\\overline|\d_\{?\d'
                          r'|\||\d\s*\[|\)\s*\[|\\lvert|\\vert|[½⅓⅔¼¾⅕⅛∛∜]'
@@ -417,6 +418,8 @@ def _start_refused(line: str, i: int) -> bool:
     c = line[i]
     if i and (head[-1] not in mathexpr._BOUNDARY or head[-1] == '\\'):
         return True   # inside a word, or inside a command's name: `\sqrt` is read from its backslash
+    if mathexpr.point_after_operand(line, i):
+        return True   # `(2+3) .5 + 1`: the `.5` belongs to what stands before it (mathexpr.point_after_operand)
     if c in '-−' and (mathexpr._symbol_before(head) or not head.strip() and line[i + 1:i + 2] == ' '):
         return True   # a minus after a symbol is binary; `- ` opening a line is a bullet
     if c == '(' and re.search(r'[A-Za-z]\S*\s*$', head) and mathexpr._symbol_before(head):
@@ -440,6 +443,31 @@ _NOT_A_SYMBOL = {'times', 'cdot', 'div', 'ast', 'pm', 'mp', 'le', 'ge', 'leq', '
                  'Big', 'bigg', 'Bigg', 'colon', 'therefore', 'because', 'in', 'notin', 'subset', 'cup', 'cap', 'land', 'lor', 'mid'}
 
 
+# A number (or a closing bracket), a space, then a bracket of two bare integers joined by `/` or a dash: `150 (2001/2003)`, `40 (2018-2019)`.
+# Besides a product it reads as a mixed number (`12 (3/4)` = 12 3/4), a date or a label (`/`), or a range (a dash from the lower to the
+# higher number, or an abbreviated range whose end keeps only its last digits, `1914-18`); a put must be true under every reading
+# (SE2 2026-12-02, #30; docs/failures.md D20). A dash from higher to lower that no abbreviation explains (`19 (51699 - 3)`) is no range
+# and stays a product; glued (`300(1/2)`), with an operator (`300 \times (1/2)`) or with another operator inside (`2 (3 + 4)`) it has one
+# reading and is read as before.
+_SPACED_PAIR = re.compile(r'(?<=[\d)\]}])\s+\(\s*(\d+)\s*(/|-|−|–|—)\s*(\d+)\s*\)')
+
+
+def _second_reading(a: str, op: str, b: str) -> bool:
+    """The bracketed pair `a op b` reads as something other than its arithmetic: any `/` pair; a dash pair that is a range (a < b, or b
+    the last digits of an end above a: `1914-18` is 1914 to 1918)."""
+    if op == '/' or int(a) < int(b):
+        return True
+    return len(b) < len(a) and int(a[:-len(b)] + b) > int(a)
+
+
+def _unread_marks(line: str):
+    """[(start, end)] of what no value may hold or follow in the same statement (mathexpr.refused_by_marks): a minus spaced after a word
+    (mathexpr.spaced_minus_after_word) and a bracketed pair with a second reading (_SPACED_PAIR)."""
+    marks = mathexpr.word_minus_marks(line)
+    marks += [m.span() for m in _SPACED_PAIR.finditer(line) if _second_reading(*m.groups())]
+    return marks
+
+
 def _lone_number(expr: str) -> bool:
     return re.fullmatch(r'-?\d+(?:\.\d+)?', exactexpr._DEGREE.sub('', expr).replace('°', '').strip('() {}')) is not None
 
@@ -447,17 +475,23 @@ def _lone_number(expr: str) -> bool:
 def expression_before_exact(text: str):
     """(expression, value) for the longest exact expression that ends `text` on its last line, read by `evaluate_exact`, or None.
     The value is a Fraction, or the spelling of a value with roots in it (`3\\sqrt{186}`, plain `3*sqrt(186)` in a line with no LaTeX).
-    None too when that value is already what the text wrote."""
-    got = mathexpr.expression_before(text)
+    None too when that value is already what the text wrote. At the `=` of an aligned row (`\\\\ &=`), the previous row's right side, read
+    whole (mathexpr.aligned_rhs)."""
     line = text.rsplit('\n', 1)[-1].rstrip()
+    if re.fullmatch(r'(?:.*\\\\)?\s*&\s*', line):
+        rhs = mathexpr.aligned_rhs(text)
+        got = expression_before_exact(rhs) if rhs is not None else None
+        return got if got is not None and got[0] == rhs else None
+    got = mathexpr.expression_before(text)
     if _CONGRUENCE.search(line):
         return None   # `The parity is $1 + 1 = 0$`: a line that works mod m wants the residue (contest-ab7dcc84, sim_replay)
+    marks = _unread_marks(line)   # `2,400 head - 150 (2001/2003)`: a quantity in words on the left, a label read as a factor (#30)
     stop = len(line)
     if got is not None and _lone_number(got[0]):
         return None   # `60^\circ =`: mathexpr drops the degree sign and finds 60, but the model was turning it into pi/3 (contest-4d9e52e5)
     if got is not None:
         at = line.rfind(got[0])
-        if at >= 0 and _start_refused(line, at):
+        if at >= 0 and (_start_refused(line, at) or marks and mathexpr.refused_by_marks(line, at, marks)):
             got = None   # mathexpr's tail of a longer expression: `|x| - 1/2` read as -1/2, `\pm 2\sqrt{12}` (sim_replay, a100 ctrlb)
         else:
             stop = at if at >= 0 else len(line)   # a longer expression than mathexpr's: `\sqrt{2} \cdot 4 + 1` is not 5
@@ -467,6 +501,8 @@ def expression_before_exact(text: str):
     for i in range(stop):
         if not line[i].strip() or line[i] in '$=,;:' or _start_refused(line, i):
             continue
+        if marks and mathexpr.refused_by_marks(line, i, marks):
+            continue   # the start holds a mark or is the tail of its statement (#30)
         cand = line[i:].strip().strip('$').strip()
         if not cand or '$' in cand:
             continue   # `$2$ $\sqrt{8}$` is two values, not a product
@@ -831,13 +867,14 @@ def _auroc(y: Sequence[bool], s: Sequence[float]) -> float:
 
 class UnifiedDetector:
     """Multi-Layer Gated Detector combining:
-      - Stage 1 (Early Latent Lookahead, k=2..8): `probe_L24`, `router` (MoE), `text_lr`
-      - Stage 2 (Immediate Onset, k=1..2): `probe_L31`, `next` token start-mass, `digit_entropy`
+      - Stage 1 (Early Latent Lookahead, k=2..8): `router` (MoE), `text_lr`
+      - Stage 2 (Immediate Onset, k=1..2): `next` token start-mass, `digit_entropy`
+      (hidden-state probe signals `probe_L24` / `probe_L31` were cut 2026-11-25: not weighed; a trace that carries them has them ignored)
       - Stage 3 (Exact Symbolic Verifier, Lead=0): `mathexpr` + 6-module `mathbackend` (`evaluate_with_mathbackend`)
 
     Crucial OOD Guarantee:
       1. Thresholds are calibrated ONLY on the designated training split (`fit_thresholds`) — never re-quantiled on unseen OOD test data.
-      2. Latent stages (`probe_L24`, `probe_L31`, `router`) ONLY set `armed=True` (Non-Destructive Gating).
+      2. Latent stages (`router`) ONLY set `armed=True` (Non-Destructive Gating).
       3. Any actual value injection / replacement requires Stage 3 (`can_intervene_exact(text_before_equals)`), which parses
          the expression with `mathexpr` + `mathbackend`, guaranteeing `destructive_false_alarms == 0` even on hard-negative
          unseen domains (proofs, algebraic identities, general code).
@@ -848,25 +885,19 @@ class UnifiedDetector:
         weights: Optional[Dict[str, Dict[str, float]]] = None,
         target_fa: float = 0.005,
     ) -> None:
-        # Empirically grounded default weights from the 48-trace & 35B-A3B studies (AUROC-weighted log-odds / ECDF fusion)
+        # Default weights; the probe_L24 / probe_L31 entries were removed 2026-11-25 (hidden-state group cut)
         self.weights: Dict[str, Dict[str, float]] = weights or {
             'comp': {
-                'probe_L24': 0.35,
-                'probe_L31': 0.35,
                 'router': 0.20,
                 'text_lr': 0.15,
                 'next': 0.05,
             },
             'reflect': {
-                'probe_L31': 0.40,
-                'probe_L24': 0.25,
                 'next': 0.25,
                 'router': 0.15,
                 'text_lr': 0.05,
             },
             'wrong_value': {
-                'probe_L31': 0.45,
-                'probe_L24': 0.30,
                 'entropy': 0.15,
                 'digit_conf': 0.10,
             },
@@ -961,17 +992,15 @@ class UnifiedDetector:
     def should_suppress_reflect(
         self,
         verified_window_left: int,
-        probe_l31_score: float,
         next_reflect_mass: float,
-        probe_threshold: float = 0.85,
         next_threshold: float = 0.15,
     ) -> bool:
         """Stage 3C Conditional Reflection Gate: only suppress `Wait/Hmm` when BOTH:
           (a) the model is inside a `verified_window_left > 0` right after a software-verified exact value, AND
-          (b) the latent/next-token reflection detector fires (`probe_L31` or `next_reflect_mass`)."""
+          (b) the next-token reflection detector fires (`next_reflect_mass`; the hidden-state probe was cut 2026-11-25)."""
         if verified_window_left <= 0:
             return False
-        return bool(probe_l31_score >= probe_threshold or next_reflect_mass >= next_threshold)
+        return bool(next_reflect_mass >= next_threshold)
 
     def evaluate_split(
         self,

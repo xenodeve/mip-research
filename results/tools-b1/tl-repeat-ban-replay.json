@@ -1,0 +1,265 @@
+{
+ "label": "4B NVFP4 W4A8 \u00b7 llama.cpp+MIP \u00b7 PC layer, RTX 5060 Ti, frozen 2afd840, TL3 tools arm (control, record only), 234 finished + 6 in flight at the stop",
+ "rule": "scripts/pc/tool_repeat_ban_replay.py docstring; the trigger tools/igc/tir4b.repeat_ban_index (N = 2: tir4b.REPEAT_BAN_BIAS comment)",
+ "answers": 240,
+ "by_class": {
+  "livelocked": {
+   "all": {
+    "answers": 6,
+    "questions": 5
+   },
+   "fires": {
+    "answers": 6,
+    "questions": 5
+   },
+   "binds": {
+    "answers": 6,
+    "questions": 5
+   },
+   "calls_after_ban": 3393,
+   "new_calls_after_ban": 32,
+   "binds_with_a_new_call": {
+    "answers": 4,
+    "questions": 3
+   },
+   "ids_new": [
+    "B1-L-151#1",
+    "B1-M-033#0",
+    "B1-M-062#0",
+    "B1-M-062#1"
+   ],
+   "ids_fires": [
+    "B1-L-151#1",
+    "B1-M-023#0",
+    "B1-M-033#0",
+    "B1-M-062#0",
+    "B1-M-062#1",
+    "B1-N-014#0"
+   ],
+   "ids_binds": [
+    "B1-L-151#1",
+    "B1-M-023#0",
+    "B1-M-033#0",
+    "B1-M-062#0",
+    "B1-M-062#1",
+    "B1-N-014#0"
+   ],
+   "step": {
+    "fires": {
+     "answers": 6,
+     "questions": 5
+    },
+    "binds": {
+     "answers": 6,
+     "questions": 5
+    },
+    "first_bind_identical": {
+     "answers": 5,
+     "questions": 4
+    },
+    "first_bind_new": {
+     "answers": 1,
+     "questions": 1
+    },
+    "arms": 3367,
+    "stored_binds_counterfactual": 3364,
+    "stored_binds_new_counterfactual": 14,
+    "ids_binds": [
+     "B1-L-151#1",
+     "B1-M-023#0",
+     "B1-M-033#0",
+     "B1-M-062#0",
+     "B1-M-062#1",
+     "B1-N-014#0"
+    ],
+    "ids_first_bind_new": [
+     "B1-M-033#0"
+    ]
+   }
+  },
+  "right": {
+   "all": {
+    "answers": 232,
+    "questions": 118
+   },
+   "fires": {
+    "answers": 27,
+    "questions": 22
+   },
+   "binds": {
+    "answers": 6,
+    "questions": 6
+   },
+   "calls_after_ban": 13,
+   "new_calls_after_ban": 0,
+   "binds_with_a_new_call": {
+    "answers": 0,
+    "questions": 0
+   },
+   "ids_new": [],
+   "ids_fires": [
+    "B1-L-096#0",
+    "B1-L-113#0",
+    "B1-L-128#1",
+    "B1-L-129#0",
+    "B1-M-002#0",
+    "B1-M-002#1",
+    "B1-M-023#1",
+    "B1-M-025#0",
+    "B1-M-031#0",
+    "B1-M-058#0",
+    "B1-M-061#0",
+    "B1-M-063#0",
+    "B1-M-063#1",
+    "B1-M-090#0",
+    "B1-M-091#1",
+    "B1-M-095#1",
+    "B1-N-011#0",
+    "B1-N-011#1",
+    "B1-N-014#1",
+    "B1-N-021#0",
+    "B1-N-026#0",
+    "B1-N-026#1",
+    "B1-N-034#0",
+    "B1-N-034#1",
+    "B1-N-079#0",
+    "B1-N-084#0",
+    "B1-N-099#0"
+   ],
+   "ids_binds": [
+    "B1-M-002#1",
+    "B1-M-023#1",
+    "B1-M-058#0",
+    "B1-M-063#1",
+    "B1-N-034#0",
+    "B1-N-079#0"
+   ],
+   "step": {
+    "fires": {
+     "answers": 27,
+     "questions": 22
+    },
+    "binds": {
+     "answers": 6,
+     "questions": 6
+    },
+    "first_bind_identical": {
+     "answers": 6,
+     "questions": 6
+    },
+    "first_bind_new": {
+     "answers": 0,
+     "questions": 0
+    },
+    "arms": 40,
+    "stored_binds_counterfactual": 13,
+    "stored_binds_new_counterfactual": 0,
+    "ids_binds": [
+     "B1-M-002#1",
+     "B1-M-023#1",
+     "B1-M-058#0",
+     "B1-M-063#1",
+     "B1-N-034#0",
+     "B1-N-079#0"
+    ],
+    "ids_first_bind_new": []
+   }
+  },
+  "wrong": {
+   "all": {
+    "answers": 2,
+    "questions": 2
+   },
+   "fires": {
+    "answers": 2,
+    "questions": 2
+   },
+   "binds": {
+    "answers": 2,
+    "questions": 2
+   },
+   "calls_after_ban": 16,
+   "new_calls_after_ban": 12,
+   "binds_with_a_new_call": {
+    "answers": 1,
+    "questions": 1
+   },
+   "ids_new": [
+    "B1-M-033#1"
+   ],
+   "ids_fires": [
+    "B1-M-022#0",
+    "B1-M-033#1"
+   ],
+   "ids_binds": [
+    "B1-M-022#0",
+    "B1-M-033#1"
+   ],
+   "step": {
+    "fires": {
+     "answers": 2,
+     "questions": 2
+    },
+    "binds": {
+     "answers": 2,
+     "questions": 2
+    },
+    "first_bind_identical": {
+     "answers": 1,
+     "questions": 1
+    },
+    "first_bind_new": {
+     "answers": 1,
+     "questions": 1
+    },
+    "arms": 6,
+    "stored_binds_counterfactual": 5,
+    "stored_binds_new_counterfactual": 2,
+    "ids_binds": [
+     "B1-M-022#0",
+     "B1-M-033#1"
+    ],
+    "ids_first_bind_new": [
+     "B1-M-033#1"
+    ]
+   }
+  }
+ },
+ "livelocked_at_call": [
+  [
+   "B1-L-151#1",
+   2,
+   633
+  ],
+  [
+   "B1-M-023#0",
+   3,
+   497
+  ],
+  [
+   "B1-M-033#0",
+   11,
+   241
+  ],
+  [
+   "B1-M-062#0",
+   3,
+   886
+  ],
+  [
+   "B1-M-062#1",
+   3,
+   886
+  ],
+  [
+   "B1-N-014#0",
+   1,
+   279
+  ]
+ ],
+ "text_reading_agrees_with_log": {
+  "True": 234
+ },
+ "gold_exposure": "none: the rule score (`right`) is read as a boolean; no gold, answer or call text written or printed",
+ "cannot_show": "what the model writes once the opening token is banned (a live paired run); a ban that binds on a right answer is a possible harm, not a measured one"
+}

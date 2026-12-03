@@ -1,0 +1,7 @@
+Session 3's router stage `rt`, computed on the PC instead (the second review of 2026-11-26, task 4). scripts/pc/router_pc.py on
+frozen10's 48 DeepMind rows (router.jsonl in ~/mip-work/l4-session3, development rows since 2026-11-25). Route (a) reads only the
+question, so the same values are written for every seed: on a VM the stage would write 96 answers with no generation. A replay of
+software's own write, never a gain; and --system-route is not in a measured arm until a review round finds no blocker.
+Tree: the grammar of the second review (this branch). PC only, no model.
+
+rows 48; route (a) writes 48 ({'dm_mixed_longer': 15, 'dm_mul_div_longer': 15, 'dm_div_big': 15, 'dm_simplify_surd': 3}); right by the exact scorer 48; not right []

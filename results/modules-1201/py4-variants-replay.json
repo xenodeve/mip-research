@@ -1,0 +1,180 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md PY4 (b) V2 (ruling 13): the replay of the output slots",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 4070 SUPER), frozen 2afd840, arm control (PY3's records, replayed on CPU)",
+ "script": "scripts/pc/py4_replay.py (slots_of: code_check.CodeCheck.slot_at, the reader the planner asks; no reader of its own)",
+ "tree": "f163db2 + the V1-V3 working tree (the slot reader as committed with this file)",
+ "records": [
+  "C:/Users/xenod/mip-work/bed4/fp-py3-01/control",
+  "C:/Users/xenod/mip-work/bed4/fp-py3-02/control",
+  "C:/Users/xenod/mip-work/bed4/fp-py3-03/control",
+  "C:/Users/xenod/mip-work/bed4/fp-py3-04/control"
+ ],
+ "answers": 320,
+ "questions": 160,
+ "how": "each stored answer's token ids pushed through tir4b's Stream with a CodeCheck that never acts; at every token of the thinking in code_check.slot_triggers the slot reader asked of the unfinished line (stated() of the line with the box value's repr written into the slot); `then`: what the stored line became, read by the same stated() with the same state",
+ "v2_slots": {
+  "slots": 2925,
+  "answers": {
+   "answers": 288,
+   "questions": 155
+  },
+  "forms": {
+   "call": 2179,
+   "phrase": 746
+  },
+  "ended_right": {
+   "slots": 2432,
+   "answers": 222,
+   "questions": 123,
+   "then": {
+    "equal": 1607,
+    "not read: the rest of the line is no literal": 808,
+    "not read: an elision (`...`)": 6,
+    "not read: a word of the question's own text (a placeholder reading)": 8,
+    "differs": 2,
+    "not read: a call on another input": 1
+   },
+   "first_slot_then": {
+    "equal": 90,
+    "not read: the rest of the line is no literal": 124,
+    "not read: a word of the question's own text (a placeholder reading)": 8
+   },
+   "first_slot_differs": {
+    "answers": 0,
+    "questions": 0
+   }
+  },
+  "ended_wrong": {
+   "slots": 493,
+   "answers": 66,
+   "questions": 50,
+   "then": {
+    "not read: the rest of the line is no literal": 207,
+    "equal": 196,
+    "differs": 86,
+    "not read: a word of the question's own text (a placeholder reading)": 2,
+    "not read: a value one of the question's examples gives (two readings)": 2
+   },
+   "first_slot_then": {
+    "not read: the rest of the line is no literal": 51,
+    "equal": 7,
+    "differs": 7,
+    "not read: a word of the question's own text (a placeholder reading)": 1
+   },
+   "first_slot_differs": {
+    "answers": 7,
+    "questions": 7
+   }
+  },
+  "refused_by_the_reader": [
+   {
+    "id": "cruxeval-sample_205",
+    "sample": 1,
+    "line": 4,
+    "at": 95,
+    "then": "not read: a word of the question's own text (a placeholder reading)"
+   },
+   {
+    "id": "cruxeval-sample_568",
+    "sample": 1,
+    "line": 3,
+    "at": 84,
+    "then": "not read: a word of the question's own text (a placeholder reading)"
+   },
+   {
+    "id": "cruxeval-sample_718",
+    "sample": 1,
+    "line": 3,
+    "at": 74,
+    "then": "not read: a word of the question's own text (a placeholder reading)"
+   },
+   {
+    "id": "cruxeval-sample_119",
+    "sample": 0,
+    "line": 3,
+    "at": 73,
+    "then": "not read: a word of the question's own text (a placeholder reading)"
+   },
+   {
+    "id": "cruxeval-sample_769",
+    "sample": 0,
+    "line": 10,
+    "at": 117,
+    "then": "not read: a word of the question's own text (a placeholder reading)"
+   },
+   {
+    "id": "cruxeval-sample_128",
+    "sample": 0,
+    "line": 3,
+    "at": 61,
+    "then": "not read: a word of the question's own text (a placeholder reading)"
+   },
+   {
+    "id": "py2gen-434",
+    "sample": 1,
+    "line": 12,
+    "at": 150,
+    "then": "not read: a word of the question's own text (a placeholder reading)"
+   },
+   {
+    "id": "py2gen-478",
+    "sample": 0,
+    "line": 2,
+    "at": 63,
+    "then": "not read: a word of the question's own text (a placeholder reading)"
+   },
+   {
+    "id": "py2gen-349",
+    "sample": 1,
+    "line": 3,
+    "at": 65,
+    "then": "not read: a word of the question's own text (a placeholder reading)"
+   },
+   {
+    "id": "py2gen-345",
+    "sample": 0,
+    "line": 21,
+    "at": 152,
+    "then": "not read: a word of the question's own text (a placeholder reading)"
+   },
+   {
+    "id": "py2gen-278",
+    "sample": 0,
+    "line": 650,
+    "at": 18858,
+    "then": "not read: a value one of the question's examples gives (two readings)"
+   },
+   {
+    "id": "py2gen-278",
+    "sample": 0,
+    "line": 680,
+    "at": 19431,
+    "then": "not read: a value one of the question's examples gives (two readings)"
+   }
+  ]
+ },
+ "refusal_note": "refused_by_the_reader lists the slots whose stored line the reader refused for a reason it also applies at a slot (with the box value there it read): the model wrote a word of the question (a placeholder) or an example's value where the box value would stand; each listed, not hidden",
+ "v1_line_end": {
+  "source": "C:/Users/xenod/mip-work/modules-cpu/py4/fork-b1/steer-act (PY4 (b) fork test, act arm; 48 continuations)",
+  "after_the_steered_value_on_its_line": {
+   "words follow": 34,
+   "punctuation or wrappers only": 12,
+   "the line ends at once": 2
+  },
+  "words_follow_how": {
+   "a wrapper closed, then words": 24,
+   "a word at once": 10
+  },
+  "steered_line_read": {
+   "not read (words follow)": 31,
+   "read (words follow)": 3,
+   "read (punctuation only)": 12,
+   "read (line ends)": 2
+  },
+  "original_line_after_the_stated_value": {
+   "punctuation or wrappers": 32,
+   "nothing": 16
+  },
+  "note": "V1's plan carries the original line's own text after the stated value (by the reader's construction only wrappers, a period or nothing) through the line-end token, so the steered line is the model's line with the box value in place; counted in code, nothing printed"
+ }
+}

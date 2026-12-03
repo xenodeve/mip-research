@@ -1,0 +1,69 @@
+## r9-gen: search-line tokens 158,110 of 3,638,009 (4.3 %), in 30 answers
+   dm_div_big-5070#0: 51,068 of 60,321
+   dm_div_big-2783#0: 31,854 of 42,182
+   dm_div_big-4138#1: 28,020 of 35,036
+   dm_div_big-1395#1: 11,928 of 27,365
+   dm_div_big-5070#1: 8,458 of 29,807
+   dm_mixed_longer-9951#0: 4,602 of 20,697
+   dm_mixed_longer-5920#0: 3,968 of 14,705
+   dm_mul_div_longer-5070#1: 2,057 of 10,853
+## r9-ctrl: search-line tokens 28,908 of 3,423,285 (0.8 %), in 22 answers
+   dm_div_big-1395#0: 7,366 of 10,240
+   dm_div_big-9991#1: 2,193 of 27,648
+   dm_mixed_longer-1501#1: 2,017 of 21,242
+   dm_mul_div_longer-5070#1: 1,693 of 12,925
+   dm_div_big-1395#1: 1,549 of 16,384
+   dm_mixed_longer-5920#1: 1,373 of 13,959
+   dm_div_big-9991#0: 1,320 of 17,408
+   dm_mul_div_longer-928#1: 1,297 of 8,131
+## r10q-b: search-line tokens 12,121 of 464,909 (2.6 %), in 7 answers
+   dm_div_big-1395#0: 3,506 of 15,278
+   dm_mul_div_longer-928#1: 2,900 of 13,358
+   dm_div_big-1395#1: 2,721 of 23,864
+   dm_div_big-2783#0: 2,113 of 13,120
+   dm_div_big-2783#1: 384 of 14,224
+   dm_mixed_longer-9951#0: 298 of 7,935
+   dm_mixed_longer-9951#1: 199 of 11,665
+## r10q-ch: search-line tokens 83,471 of 595,882 (14.0 %), in 11 answers
+   dm_mixed_longer-926#0: 37,153 of 52,666
+   dm_div_big-1395#0: 24,285 of 39,653
+   dm_div_big-2783#1: 8,776 of 18,392
+   dm_div_big-1395#1: 4,756 of 33,614
+   dm_mul_div_longer-928#0: 3,109 of 18,008
+   dm_div_big-9991#0: 1,616 of 10,520
+   dm_mixed_longer-9951#0: 1,075 of 17,990
+   dm_mixed_longer-926#1: 1,014 of 11,233
+## qwst-b: search-line tokens 55,023 of 383,848 (14.3 %), in 13 answers
+   dm_div_big-1395#0: 24,258 of 35,382
+   dm_div_big-1395#0: 9,742 of 40,284
+   dm_div_big-2783#0: 3,820 of 19,137
+   dm_div_big-9991#1: 3,314 of 13,886
+   dm_div_big-9991#1: 2,649 of 8,280
+   dm_div_big-9991#0: 2,452 of 11,152
+   dm_div_big-1395#1: 2,362 of 21,261
+   dm_mixed_longer-926#0: 1,729 of 18,355
+## st-cs: search-line tokens 26,870 of 245,368 (11.0 %), in 5 answers
+   dm_div_big-1395#1: 13,414 of 54,519
+   dm_div_big-1395#0: 11,706 of 44,015
+   dm_div_big-9991#1: 957 of 12,663
+   dm_mixed_longer-9951#1: 424 of 11,502
+   dm_mixed_longer-9951#0: 369 of 13,471
+## qw-b: search-line tokens 37,385 of 196,324 (19.0 %), in 8 answers
+   dm_div_big-1395#0: 24,258 of 35,382
+   dm_div_big-2783#0: 3,820 of 19,137
+   dm_div_big-9991#1: 2,649 of 8,280
+   dm_div_big-9991#0: 2,452 of 11,152
+   dm_mixed_longer-926#0: 1,729 of 18,355
+   dm_div_big-1395#1: 1,351 of 13,923
+   dm_mixed_longer-9951#1: 667 of 13,396
+   dm_mixed_longer-9951#0: 459 of 8,216
+## qw-bw: search-line tokens 86,025 of 167,421 (51.4 %), in 4 answers
+   dm_div_big-1395#1: 64,521 of 73,419
+   dm_div_big-1395#0: 11,754 of 27,748
+   dm_div_big-2783#0: 5,037 of 16,014
+   dm_div_big-2783#1: 4,713 of 14,855
+## qw-bc: search-line tokens 38,894 of 155,088 (25.1 %), in 4 answers
+   dm_div_big-1395#0: 29,550 of 38,117
+   dm_div_big-1395#1: 7,541 of 14,467
+   dm_div_big-9991#1: 1,102 of 9,545
+   dm_div_big-9991#0: 701 of 9,635

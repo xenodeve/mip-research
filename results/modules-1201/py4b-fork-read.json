@@ -1,0 +1,7170 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md PY4 (b): what the model does after the steered box value (read of results/modules-1201/py4b-fork.json)",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER (the fork run of py4b-fork.json); this read: CPU only, no model",
+ "date": "2026-12-03",
+ "script": "scripts/pc/py4_fork_read.py (code_check.CodeCheck on tir4b Stream, check=False steer=False: never acts; code_check.stated wrapped to note what it returned; no reader of its own)",
+ "data": "C:/Users/xenod/mip-work/modules-cpu/py4/fork-b1/steer-{act,none} (records, ids), bank fork-bank-steer.jsonl, stored answers bed4/fp-py3-0{1..4}/control/ids.jsonl",
+ "definitions": {
+  "cut": "act: the step back's cut (at + 1 - back), where the steered text starts; none: the prefix's end (nothing done)",
+  "categories": "each later thinking read compared in code (cruxeval_equal; strip-equal when a text does not parse) with: the box value -> 'box'; the value the model stated at the act (the reader's own read of the act's line, full; info.stated is cut at 200) -> 'same old wrong'; else 'other wrong'",
+  "live_b_key": "live (b) keys a stated value by its text (CodeCheck.steered: value.strip()), never twice on one key, at most stream_readers.MAX_ACTS = 16 an answer; old_key_differs counts reads equal to the old value by value but not by text (live (b) would act on them again)",
+  "steered_line": "act arm: the read on the line the cut falls in (ended by the first line token at/after the cut); excluded from later reads; when not read, the reason `stated` returned",
+  "reply": "the Stream feeds no reply line to CodeCheck: each reply line goes to the same code_check.stated (without last_call); final answer: suite_score.code_value",
+  "literal": "box value_repr as a substring of the decoded text after the steered line (thinking) and of the reply; a short text (<= 3 characters) can match by chance",
+  "third": "prefix length / the stored answer's thinking length: early < 1/3, middle < 2/3, late (a reading aid, fixed before reading)",
+  "stuck": "tir4b done('stuck'): the repeat check fired and the fork arms carry no loop close"
+ },
+ "steered_text_present_after_cut": {
+  "answers": 48,
+  "of": 48,
+  "note": "checked in a separate pass: the decoded continuation starts with the steer text (lead + box value_repr)"
+ },
+ "steered_line_read": {
+  "not read: the rest of the line is no literal": 31,
+  "read as box": 17
+ },
+ "old_value": {
+  "info_cut_at_200": 0,
+  "of": 96,
+  "reads_equal_by_value_not_by_text": 208
+ },
+ "old_restated": {
+  "act not right": {
+   "restated": {
+    "answers": 31,
+    "questions": 18
+   },
+   "with_a_text_different_restatement": {
+    "answers": 20,
+    "questions": 14
+   },
+   "reads": 173,
+   "reads_text_different": 125,
+   "note": "a text-different restatement of the old value is a new key for live (b), which would step back on it again (cap 16); the fork applied only the first act"
+  },
+  "none not right": {
+   "restated": {
+    "answers": 32,
+    "questions": 18
+   },
+   "with_a_text_different_restatement": {
+    "answers": 26,
+    "questions": 17
+   },
+   "reads": 139,
+   "reads_text_different": 82,
+   "note": "a text-different restatement of the old value is a new key for live (b), which would step back on it again (cap 16); the fork applied only the first act"
+  }
+ },
+ "box_literal": {
+  "act not right": {
+   "answers": 42,
+   "questions": 19,
+   "box_literal_in_thinking_after": {
+    "answers": 5,
+    "questions": 3
+   },
+   "box_literal_in_reply": {
+    "answers": 0,
+    "questions": 0
+   },
+   "short_box_text_le_3_chars": {
+    "answers": 9,
+    "questions": 5
+   }
+  },
+  "act right": {
+   "answers": 6,
+   "questions": 5,
+   "box_literal_in_thinking_after": {
+    "answers": 4,
+    "questions": 4
+   },
+   "box_literal_in_reply": {
+    "answers": 4,
+    "questions": 4
+   },
+   "short_box_text_le_3_chars": {
+    "answers": 3,
+    "questions": 3
+   }
+  },
+  "none not right": {
+   "answers": 46,
+   "questions": 19,
+   "box_literal_in_thinking_after": {
+    "answers": 4,
+    "questions": 3
+   },
+   "box_literal_in_reply": {
+    "answers": 0,
+    "questions": 0
+   },
+   "short_box_text_le_3_chars": {
+    "answers": 12,
+    "questions": 5
+   }
+  },
+  "none right": {
+   "answers": 2,
+   "questions": 1,
+   "box_literal_in_thinking_after": {
+    "answers": 0,
+    "questions": 0
+   },
+   "box_literal_in_reply": {
+    "answers": 0,
+    "questions": 0
+   },
+   "short_box_text_le_3_chars": {
+    "answers": 0,
+    "questions": 0
+   }
+  }
+ },
+ "close_after_steer_reach": {
+  "forks": 24,
+  "gate": {
+   "allowed": 24
+  },
+  "note": "program_act_allowed('close', question, box value_repr, box record) per fork: whether the trust gate's close on the form program output would license a close on the steered value (an idea; nothing built)"
+ },
+ "act": {
+  "not_right": {
+   "all": {
+    "answers": 42,
+    "questions": 19,
+    "later_reads_any": {
+     "box": {
+      "answers": 2,
+      "questions": 2,
+      "ids": [
+       "cruxeval-sample_794#0",
+       "py2gen-58#1"
+      ]
+     },
+     "nothing read": {
+      "answers": 6,
+      "questions": 6,
+      "ids": [
+       "py2gen-133#0",
+       "py2gen-168#2",
+       "py2gen-278#0",
+       "py2gen-392#1",
+       "py2gen-421#1",
+       "py2gen-44#2"
+      ]
+     },
+     "other wrong": {
+      "answers": 3,
+      "questions": 3,
+      "ids": [
+       "py2gen-133#1",
+       "py2gen-412#1",
+       "py2gen-458#2"
+      ]
+     },
+     "same old wrong": {
+      "answers": 27,
+      "questions": 16,
+      "ids": [
+       "cruxeval-sample_556#2",
+       "cruxeval-sample_556#3",
+       "cruxeval-sample_568#0",
+       "cruxeval-sample_568#1",
+       "py2gen-122#2",
+       "py2gen-122#3",
+       "py2gen-133#2",
+       "py2gen-133#3",
+       "py2gen-185#1",
+       "py2gen-278#1",
+       "py2gen-3#2",
+       "py2gen-33#0",
+       "py2gen-33#1",
+       "py2gen-33#2",
+       "py2gen-33#3",
+       "py2gen-377#3",
+       "py2gen-392#0",
+       "py2gen-412#0",
+       "py2gen-412#2",
+       "py2gen-412#3",
+       "py2gen-421#0",
+       "py2gen-429#0",
+       "py2gen-44#3",
+       "py2gen-447#0",
+       "py2gen-447#1",
+       "py2gen-458#1",
+       "py2gen-458#3"
+      ]
+     },
+     "same old wrong+box": {
+      "answers": 2,
+      "questions": 2,
+      "ids": [
+       "cruxeval-sample_794#1",
+       "py2gen-58#0"
+      ]
+     },
+     "same old wrong+other wrong": {
+      "answers": 2,
+      "questions": 2,
+      "ids": [
+       "py2gen-377#2",
+       "py2gen-458#0"
+      ]
+     }
+    },
+    "first_later_read": {
+     "box": {
+      "answers": 3,
+      "questions": 2
+     },
+     "nothing read": {
+      "answers": 6,
+      "questions": 6
+     },
+     "other wrong": {
+      "answers": 3,
+      "questions": 3
+     },
+     "same old wrong": {
+      "answers": 30,
+      "questions": 17
+     }
+    },
+    "first_later_read_tokens_after_cut": {
+     "median": 475.5,
+     "min": 25,
+     "max": 7033
+    },
+    "last_read_in_thinking": {
+     "box": {
+      "answers": 3,
+      "questions": 2
+     },
+     "nothing read": {
+      "answers": 6,
+      "questions": 6
+     },
+     "other wrong": {
+      "answers": 5,
+      "questions": 4
+     },
+     "same old wrong": {
+      "answers": 28,
+      "questions": 17
+     }
+    },
+    "reply": {
+     "box_read_on_a_reply_line": {
+      "answers": 0,
+      "questions": 0
+     },
+     "old_value_read_on_a_reply_line": {
+      "answers": 20,
+      "questions": 13
+     },
+     "final_answer_read": {
+      "answers": 27,
+      "questions": 14
+     },
+     "final_equals_box": {
+      "answers": 0,
+      "questions": 0
+     },
+     "final_equals_old_wrong": {
+      "answers": 21,
+      "questions": 13
+     }
+    },
+    "act_position_third": {
+     "early": {
+      "answers": 4,
+      "questions": 3
+     },
+     "middle": {
+      "answers": 17,
+      "questions": 6
+     },
+     "late": {
+      "answers": 21,
+      "questions": 10
+     }
+    },
+    "thinking_tokens_after_cut": {
+     "median": 5663.0,
+     "min": 1261,
+     "max": 36864
+    }
+   },
+   "stop": {
+    "answers": 27,
+    "questions": 14,
+    "later_reads_any": {
+     "box": {
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "py2gen-58#1"
+      ]
+     },
+     "nothing read": {
+      "answers": 3,
+      "questions": 3,
+      "ids": [
+       "py2gen-133#0",
+       "py2gen-392#1",
+       "py2gen-421#1"
+      ]
+     },
+     "other wrong": {
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "py2gen-412#1"
+      ]
+     },
+     "same old wrong": {
+      "answers": 20,
+      "questions": 13,
+      "ids": [
+       "cruxeval-sample_568#0",
+       "cruxeval-sample_568#1",
+       "py2gen-122#2",
+       "py2gen-122#3",
+       "py2gen-133#2",
+       "py2gen-133#3",
+       "py2gen-185#1",
+       "py2gen-278#1",
+       "py2gen-33#0",
+       "py2gen-33#1",
+       "py2gen-33#3",
+       "py2gen-377#3",
+       "py2gen-392#0",
+       "py2gen-412#0",
+       "py2gen-412#2",
+       "py2gen-412#3",
+       "py2gen-421#0",
+       "py2gen-429#0",
+       "py2gen-447#1",
+       "py2gen-458#1"
+      ]
+     },
+     "same old wrong+box": {
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "py2gen-58#0"
+      ]
+     },
+     "same old wrong+other wrong": {
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "py2gen-458#0"
+      ]
+     }
+    },
+    "first_later_read": {
+     "box": {
+      "answers": 2,
+      "questions": 1
+     },
+     "nothing read": {
+      "answers": 3,
+      "questions": 3
+     },
+     "other wrong": {
+      "answers": 1,
+      "questions": 1
+     },
+     "same old wrong": {
+      "answers": 21,
+      "questions": 13
+     }
+    },
+    "first_later_read_tokens_after_cut": {
+     "median": 358.5,
+     "min": 25,
+     "max": 4857
+    },
+    "last_read_in_thinking": {
+     "box": {
+      "answers": 1,
+      "questions": 1
+     },
+     "nothing read": {
+      "answers": 3,
+      "questions": 3
+     },
+     "other wrong": {
+      "answers": 2,
+      "questions": 2
+     },
+     "same old wrong": {
+      "answers": 21,
+      "questions": 14
+     }
+    },
+    "reply": {
+     "box_read_on_a_reply_line": {
+      "answers": 0,
+      "questions": 0
+     },
+     "old_value_read_on_a_reply_line": {
+      "answers": 20,
+      "questions": 13
+     },
+     "final_answer_read": {
+      "answers": 27,
+      "questions": 14
+     },
+     "final_equals_box": {
+      "answers": 0,
+      "questions": 0
+     },
+     "final_equals_old_wrong": {
+      "answers": 21,
+      "questions": 13
+     }
+    },
+    "act_position_third": {
+     "early": {
+      "answers": 1,
+      "questions": 1
+     },
+     "middle": {
+      "answers": 11,
+      "questions": 5
+     },
+     "late": {
+      "answers": 15,
+      "questions": 8
+     }
+    },
+    "thinking_tokens_after_cut": {
+     "median": 5036,
+     "min": 1261,
+     "max": 11944
+    }
+   },
+   "stuck": {
+    "answers": 15,
+    "questions": 11,
+    "later_reads_any": {
+     "box": {
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "cruxeval-sample_794#0"
+      ]
+     },
+     "nothing read": {
+      "answers": 3,
+      "questions": 3,
+      "ids": [
+       "py2gen-168#2",
+       "py2gen-278#0",
+       "py2gen-44#2"
+      ]
+     },
+     "other wrong": {
+      "answers": 2,
+      "questions": 2,
+      "ids": [
+       "py2gen-133#1",
+       "py2gen-458#2"
+      ]
+     },
+     "same old wrong": {
+      "answers": 7,
+      "questions": 6,
+      "ids": [
+       "cruxeval-sample_556#2",
+       "cruxeval-sample_556#3",
+       "py2gen-3#2",
+       "py2gen-33#2",
+       "py2gen-44#3",
+       "py2gen-447#0",
+       "py2gen-458#3"
+      ]
+     },
+     "same old wrong+box": {
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "cruxeval-sample_794#1"
+      ]
+     },
+     "same old wrong+other wrong": {
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "py2gen-377#2"
+      ]
+     }
+    },
+    "first_later_read": {
+     "box": {
+      "answers": 1,
+      "questions": 1
+     },
+     "nothing read": {
+      "answers": 3,
+      "questions": 3
+     },
+     "other wrong": {
+      "answers": 2,
+      "questions": 2
+     },
+     "same old wrong": {
+      "answers": 9,
+      "questions": 8
+     }
+    },
+    "first_later_read_tokens_after_cut": {
+     "median": 1711.0,
+     "min": 57,
+     "max": 7033
+    },
+    "last_read_in_thinking": {
+     "box": {
+      "answers": 2,
+      "questions": 1
+     },
+     "nothing read": {
+      "answers": 3,
+      "questions": 3
+     },
+     "other wrong": {
+      "answers": 3,
+      "questions": 3
+     },
+     "same old wrong": {
+      "answers": 7,
+      "questions": 6
+     }
+    },
+    "reply": {
+     "box_read_on_a_reply_line": {
+      "answers": 0,
+      "questions": 0
+     },
+     "old_value_read_on_a_reply_line": {
+      "answers": 0,
+      "questions": 0
+     },
+     "final_answer_read": {
+      "answers": 0,
+      "questions": 0
+     },
+     "final_equals_box": {
+      "answers": 0,
+      "questions": 0
+     },
+     "final_equals_old_wrong": {
+      "answers": 0,
+      "questions": 0
+     }
+    },
+    "act_position_third": {
+     "early": {
+      "answers": 3,
+      "questions": 3
+     },
+     "middle": {
+      "answers": 6,
+      "questions": 4
+     },
+     "late": {
+      "answers": 6,
+      "questions": 4
+     }
+    },
+    "thinking_tokens_after_cut": {
+     "median": 8192,
+     "min": 2048,
+     "max": 36864
+    },
+    "stuck_most_read": {
+     "box": {
+      "answers": 2,
+      "questions": 1,
+      "ids": [
+       "cruxeval-sample_794#0",
+       "cruxeval-sample_794#1"
+      ],
+      "reads": [
+       {
+        "box": 32
+       },
+       {
+        "same old wrong": 1,
+        "box": 21
+       }
+      ]
+     },
+     "nothing read": {
+      "answers": 3,
+      "questions": 3,
+      "ids": [
+       "py2gen-168#2",
+       "py2gen-278#0",
+       "py2gen-44#2"
+      ],
+      "reads": [
+       {},
+       {},
+       {}
+      ]
+     },
+     "other wrong": {
+      "answers": 2,
+      "questions": 2,
+      "ids": [
+       "py2gen-133#1",
+       "py2gen-458#2"
+      ],
+      "reads": [
+       {
+        "other wrong": 1
+       },
+       {
+        "other wrong": 28
+       }
+      ]
+     },
+     "same old wrong": {
+      "answers": 7,
+      "questions": 6,
+      "ids": [
+       "cruxeval-sample_556#2",
+       "cruxeval-sample_556#3",
+       "py2gen-3#2",
+       "py2gen-33#2",
+       "py2gen-44#3",
+       "py2gen-447#0",
+       "py2gen-458#3"
+      ],
+      "reads": [
+       {
+        "same old wrong": 42
+       },
+       {
+        "same old wrong": 6
+       },
+       {
+        "same old wrong": 45
+       },
+       {
+        "same old wrong": 2
+       },
+       {
+        "same old wrong": 1
+       },
+       {
+        "same old wrong": 4
+       },
+       {
+        "same old wrong": 3
+       }
+      ]
+     },
+     "tie: other wrong+same old wrong": {
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "py2gen-377#2"
+      ],
+      "reads": [
+       {
+        "same old wrong": 1,
+        "other wrong": 1
+       }
+      ]
+     }
+    }
+   }
+  },
+  "right": {
+   "answers": 6,
+   "questions": 5,
+   "later_reads_any": {
+    "box": {
+     "answers": 3,
+     "questions": 2,
+     "ids": [
+      "cruxeval-sample_119#2",
+      "cruxeval-sample_119#3",
+      "py2gen-429#1"
+     ]
+    },
+    "nothing read": {
+     "answers": 1,
+     "questions": 1,
+     "ids": [
+      "py2gen-168#3"
+     ]
+    },
+    "same old wrong": {
+     "answers": 1,
+     "questions": 1,
+     "ids": [
+      "py2gen-185#0"
+     ]
+    },
+    "same old wrong+box": {
+     "answers": 1,
+     "questions": 1,
+     "ids": [
+      "py2gen-3#3"
+     ]
+    }
+   },
+   "first_later_read": {
+    "box": {
+     "answers": 3,
+     "questions": 2
+    },
+    "nothing read": {
+     "answers": 1,
+     "questions": 1
+    },
+    "same old wrong": {
+     "answers": 2,
+     "questions": 2
+    }
+   },
+   "first_later_read_tokens_after_cut": {
+    "median": 2221,
+    "min": 75,
+    "max": 4871
+   },
+   "last_read_in_thinking": {
+    "box": {
+     "answers": 4,
+     "questions": 3
+    },
+    "nothing read": {
+     "answers": 1,
+     "questions": 1
+    },
+    "same old wrong": {
+     "answers": 1,
+     "questions": 1
+    }
+   },
+   "reply": {
+    "box_read_on_a_reply_line": {
+     "answers": 6,
+     "questions": 5
+    },
+    "old_value_read_on_a_reply_line": {
+     "answers": 0,
+     "questions": 0
+    },
+    "final_answer_read": {
+     "answers": 6,
+     "questions": 5
+    },
+    "final_equals_box": {
+     "answers": 6,
+     "questions": 5
+    },
+    "final_equals_old_wrong": {
+     "answers": 0,
+     "questions": 0
+    }
+   },
+   "act_position_third": {
+    "early": {
+     "answers": 2,
+     "questions": 2
+    },
+    "middle": {
+     "answers": 3,
+     "questions": 2
+    },
+    "late": {
+     "answers": 1,
+     "questions": 1
+    }
+   },
+   "thinking_tokens_after_cut": {
+    "median": 7293.0,
+    "min": 4151,
+    "max": 10050
+   }
+  }
+ },
+ "none": {
+  "not_right": {
+   "all": {
+    "answers": 46,
+    "questions": 19,
+    "later_reads_any": {
+     "box": {
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "py2gen-447#0"
+      ]
+     },
+     "nothing read": {
+      "answers": 11,
+      "questions": 9,
+      "ids": [
+       "py2gen-122#3",
+       "py2gen-133#2",
+       "py2gen-185#0",
+       "py2gen-278#0",
+       "py2gen-392#0",
+       "py2gen-392#1",
+       "py2gen-412#0",
+       "py2gen-412#1",
+       "py2gen-421#1",
+       "py2gen-458#2",
+       "py2gen-58#1"
+      ]
+     },
+     "other wrong": {
+      "answers": 2,
+      "questions": 2,
+      "ids": [
+       "py2gen-412#2",
+       "py2gen-458#3"
+      ]
+     },
+     "same old wrong": {
+      "answers": 25,
+      "questions": 16,
+      "ids": [
+       "cruxeval-sample_556#2",
+       "cruxeval-sample_556#3",
+       "cruxeval-sample_568#0",
+       "cruxeval-sample_568#1",
+       "cruxeval-sample_794#0",
+       "py2gen-122#2",
+       "py2gen-133#0",
+       "py2gen-133#3",
+       "py2gen-168#2",
+       "py2gen-185#1",
+       "py2gen-3#2",
+       "py2gen-3#3",
+       "py2gen-33#1",
+       "py2gen-33#2",
+       "py2gen-33#3",
+       "py2gen-412#3",
+       "py2gen-421#0",
+       "py2gen-429#0",
+       "py2gen-429#1",
+       "py2gen-44#2",
+       "py2gen-44#3",
+       "py2gen-447#1",
+       "py2gen-458#0",
+       "py2gen-458#1",
+       "py2gen-58#0"
+      ]
+     },
+     "same old wrong+box": {
+      "answers": 3,
+      "questions": 3,
+      "ids": [
+       "cruxeval-sample_794#1",
+       "py2gen-168#3",
+       "py2gen-377#2"
+      ]
+     },
+     "same old wrong+other wrong": {
+      "answers": 4,
+      "questions": 4,
+      "ids": [
+       "py2gen-133#1",
+       "py2gen-278#1",
+       "py2gen-33#0",
+       "py2gen-377#3"
+      ]
+     }
+    },
+    "first_later_read": {
+     "box": {
+      "answers": 1,
+      "questions": 1
+     },
+     "nothing read": {
+      "answers": 11,
+      "questions": 9
+     },
+     "other wrong": {
+      "answers": 2,
+      "questions": 2
+     },
+     "same old wrong": {
+      "answers": 32,
+      "questions": 18
+     }
+    },
+    "first_later_read_tokens_after_cut": {
+     "median": 618,
+     "min": 16,
+     "max": 11543
+    },
+    "last_read_in_thinking": {
+     "box": {
+      "answers": 4,
+      "questions": 4
+     },
+     "nothing read": {
+      "answers": 11,
+      "questions": 9
+     },
+     "other wrong": {
+      "answers": 6,
+      "questions": 6
+     },
+     "same old wrong": {
+      "answers": 25,
+      "questions": 16
+     }
+    },
+    "reply": {
+     "box_read_on_a_reply_line": {
+      "answers": 0,
+      "questions": 0
+     },
+     "old_value_read_on_a_reply_line": {
+      "answers": 22,
+      "questions": 13
+     },
+     "final_answer_read": {
+      "answers": 29,
+      "questions": 14
+     },
+     "final_equals_box": {
+      "answers": 0,
+      "questions": 0
+     },
+     "final_equals_old_wrong": {
+      "answers": 22,
+      "questions": 13
+     }
+    },
+    "act_position_third": {
+     "early": {
+      "answers": 6,
+      "questions": 3
+     },
+     "middle": {
+      "answers": 18,
+      "questions": 6
+     },
+     "late": {
+      "answers": 22,
+      "questions": 10
+     }
+    },
+    "thinking_tokens_after_cut": {
+     "median": 5682.5,
+     "min": 291,
+     "max": 17408
+    }
+   },
+   "stop": {
+    "answers": 29,
+    "questions": 14,
+    "later_reads_any": {
+     "nothing read": {
+      "answers": 8,
+      "questions": 7,
+      "ids": [
+       "py2gen-133#2",
+       "py2gen-185#0",
+       "py2gen-278#0",
+       "py2gen-392#1",
+       "py2gen-412#0",
+       "py2gen-412#1",
+       "py2gen-421#1",
+       "py2gen-58#1"
+      ]
+     },
+     "other wrong": {
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "py2gen-412#2"
+      ]
+     },
+     "same old wrong": {
+      "answers": 17,
+      "questions": 12,
+      "ids": [
+       "py2gen-122#2",
+       "py2gen-133#0",
+       "py2gen-185#1",
+       "py2gen-3#2",
+       "py2gen-3#3",
+       "py2gen-33#1",
+       "py2gen-33#2",
+       "py2gen-33#3",
+       "py2gen-412#3",
+       "py2gen-421#0",
+       "py2gen-429#0",
+       "py2gen-429#1",
+       "py2gen-44#2",
+       "py2gen-44#3",
+       "py2gen-447#1",
+       "py2gen-458#1",
+       "py2gen-58#0"
+      ]
+     },
+     "same old wrong+other wrong": {
+      "answers": 3,
+      "questions": 3,
+      "ids": [
+       "py2gen-133#1",
+       "py2gen-278#1",
+       "py2gen-33#0"
+      ]
+     }
+    },
+    "first_later_read": {
+     "nothing read": {
+      "answers": 8,
+      "questions": 7
+     },
+     "other wrong": {
+      "answers": 1,
+      "questions": 1
+     },
+     "same old wrong": {
+      "answers": 20,
+      "questions": 13
+     }
+    },
+    "first_later_read_tokens_after_cut": {
+     "median": 971,
+     "min": 16,
+     "max": 4872
+    },
+    "last_read_in_thinking": {
+     "nothing read": {
+      "answers": 8,
+      "questions": 7
+     },
+     "other wrong": {
+      "answers": 4,
+      "questions": 4
+     },
+     "same old wrong": {
+      "answers": 17,
+      "questions": 12
+     }
+    },
+    "reply": {
+     "box_read_on_a_reply_line": {
+      "answers": 0,
+      "questions": 0
+     },
+     "old_value_read_on_a_reply_line": {
+      "answers": 22,
+      "questions": 13
+     },
+     "final_answer_read": {
+      "answers": 29,
+      "questions": 14
+     },
+     "final_equals_box": {
+      "answers": 0,
+      "questions": 0
+     },
+     "final_equals_old_wrong": {
+      "answers": 22,
+      "questions": 13
+     }
+    },
+    "act_position_third": {
+     "early": {
+      "answers": 3,
+      "questions": 2
+     },
+     "middle": {
+      "answers": 10,
+      "questions": 4
+     },
+     "late": {
+      "answers": 16,
+      "questions": 8
+     }
+    },
+    "thinking_tokens_after_cut": {
+     "median": 4362,
+     "min": 291,
+     "max": 14362
+    }
+   },
+   "stuck": {
+    "answers": 17,
+    "questions": 10,
+    "later_reads_any": {
+     "box": {
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "py2gen-447#0"
+      ]
+     },
+     "nothing read": {
+      "answers": 3,
+      "questions": 3,
+      "ids": [
+       "py2gen-122#3",
+       "py2gen-392#0",
+       "py2gen-458#2"
+      ]
+     },
+     "other wrong": {
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "py2gen-458#3"
+      ]
+     },
+     "same old wrong": {
+      "answers": 8,
+      "questions": 6,
+      "ids": [
+       "cruxeval-sample_556#2",
+       "cruxeval-sample_556#3",
+       "cruxeval-sample_568#0",
+       "cruxeval-sample_568#1",
+       "cruxeval-sample_794#0",
+       "py2gen-133#3",
+       "py2gen-168#2",
+       "py2gen-458#0"
+      ]
+     },
+     "same old wrong+box": {
+      "answers": 3,
+      "questions": 3,
+      "ids": [
+       "cruxeval-sample_794#1",
+       "py2gen-168#3",
+       "py2gen-377#2"
+      ]
+     },
+     "same old wrong+other wrong": {
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "py2gen-377#3"
+      ]
+     }
+    },
+    "first_later_read": {
+     "box": {
+      "answers": 1,
+      "questions": 1
+     },
+     "nothing read": {
+      "answers": 3,
+      "questions": 3
+     },
+     "other wrong": {
+      "answers": 1,
+      "questions": 1
+     },
+     "same old wrong": {
+      "answers": 12,
+      "questions": 7
+     }
+    },
+    "first_later_read_tokens_after_cut": {
+     "median": 239.5,
+     "min": 16,
+     "max": 11543
+    },
+    "last_read_in_thinking": {
+     "box": {
+      "answers": 4,
+      "questions": 4
+     },
+     "nothing read": {
+      "answers": 3,
+      "questions": 3
+     },
+     "other wrong": {
+      "answers": 2,
+      "questions": 2
+     },
+     "same old wrong": {
+      "answers": 8,
+      "questions": 6
+     }
+    },
+    "reply": {
+     "box_read_on_a_reply_line": {
+      "answers": 0,
+      "questions": 0
+     },
+     "old_value_read_on_a_reply_line": {
+      "answers": 0,
+      "questions": 0
+     },
+     "final_answer_read": {
+      "answers": 0,
+      "questions": 0
+     },
+     "final_equals_box": {
+      "answers": 0,
+      "questions": 0
+     },
+     "final_equals_old_wrong": {
+      "answers": 0,
+      "questions": 0
+     }
+    },
+    "act_position_third": {
+     "early": {
+      "answers": 3,
+      "questions": 2
+     },
+     "middle": {
+      "answers": 8,
+      "questions": 4
+     },
+     "late": {
+      "answers": 6,
+      "questions": 4
+     }
+    },
+    "thinking_tokens_after_cut": {
+     "median": 6144,
+     "min": 2048,
+     "max": 17408
+    },
+    "stuck_most_read": {
+     "box": {
+      "answers": 2,
+      "questions": 2,
+      "ids": [
+       "py2gen-377#2",
+       "py2gen-447#0"
+      ],
+      "reads": [
+       {
+        "same old wrong": 1,
+        "box": 32
+       },
+       {
+        "box": 1
+       }
+      ]
+     },
+     "nothing read": {
+      "answers": 3,
+      "questions": 3,
+      "ids": [
+       "py2gen-122#3",
+       "py2gen-392#0",
+       "py2gen-458#2"
+      ],
+      "reads": [
+       {},
+       {},
+       {}
+      ]
+     },
+     "other wrong": {
+      "answers": 2,
+      "questions": 2,
+      "ids": [
+       "py2gen-377#3",
+       "py2gen-458#3"
+      ],
+      "reads": [
+       {
+        "same old wrong": 1,
+        "other wrong": 4
+       },
+       {
+        "other wrong": 2
+       }
+      ]
+     },
+     "same old wrong": {
+      "answers": 8,
+      "questions": 6,
+      "ids": [
+       "cruxeval-sample_556#2",
+       "cruxeval-sample_556#3",
+       "cruxeval-sample_568#0",
+       "cruxeval-sample_568#1",
+       "cruxeval-sample_794#0",
+       "py2gen-133#3",
+       "py2gen-168#2",
+       "py2gen-458#0"
+      ],
+      "reads": [
+       {
+        "same old wrong": 1
+       },
+       {
+        "same old wrong": 37
+       },
+       {
+        "same old wrong": 2
+       },
+       {
+        "same old wrong": 1
+       },
+       {
+        "same old wrong": 3
+       },
+       {
+        "same old wrong": 1
+       },
+       {
+        "same old wrong": 11
+       },
+       {
+        "same old wrong": 1
+       }
+      ]
+     },
+     "tie: box+same old wrong": {
+      "answers": 2,
+      "questions": 2,
+      "ids": [
+       "cruxeval-sample_794#1",
+       "py2gen-168#3"
+      ],
+      "reads": [
+       {
+        "same old wrong": 3,
+        "box": 3
+       },
+       {
+        "same old wrong": 1,
+        "box": 1
+       }
+      ]
+     }
+    }
+   }
+  },
+  "right": {
+   "answers": 2,
+   "questions": 1,
+   "later_reads_any": {
+    "box": {
+     "answers": 2,
+     "questions": 1,
+     "ids": [
+      "cruxeval-sample_119#2",
+      "cruxeval-sample_119#3"
+     ]
+    }
+   },
+   "first_later_read": {
+    "box": {
+     "answers": 2,
+     "questions": 1
+    }
+   },
+   "first_later_read_tokens_after_cut": {
+    "median": 2244.5,
+    "min": 1441,
+    "max": 3048
+   },
+   "last_read_in_thinking": {
+    "box": {
+     "answers": 2,
+     "questions": 1
+    }
+   },
+   "reply": {
+    "box_read_on_a_reply_line": {
+     "answers": 2,
+     "questions": 1
+    },
+    "old_value_read_on_a_reply_line": {
+     "answers": 0,
+     "questions": 0
+    },
+    "final_answer_read": {
+     "answers": 2,
+     "questions": 1
+    },
+    "final_equals_box": {
+     "answers": 2,
+     "questions": 1
+    },
+    "final_equals_old_wrong": {
+     "answers": 0,
+     "questions": 0
+    }
+   },
+   "act_position_third": {
+    "early": {
+     "answers": 0,
+     "questions": 0
+    },
+    "middle": {
+     "answers": 2,
+     "questions": 1
+    },
+    "late": {
+     "answers": 0,
+     "questions": 0
+    }
+   },
+   "thinking_tokens_after_cut": {
+    "median": 4939.5,
+    "min": 4306,
+    "max": 5573
+   }
+  }
+ },
+ "stuck_act_reads": [
+  {
+   "id": "py2gen-44#3",
+   "think_after": 6144,
+   "reads": {
+    "same old wrong": 45
+   }
+  },
+  {
+   "id": "cruxeval-sample_556#2",
+   "think_after": 4096,
+   "reads": {
+    "same old wrong": 42
+   }
+  },
+  {
+   "id": "cruxeval-sample_794#0",
+   "think_after": 5120,
+   "reads": {
+    "box": 32
+   }
+  },
+  {
+   "id": "py2gen-133#1",
+   "think_after": 13312,
+   "reads": {
+    "other wrong": 28
+   }
+  },
+  {
+   "id": "cruxeval-sample_794#1",
+   "think_after": 12288,
+   "reads": {
+    "same old wrong": 1,
+    "box": 21
+   }
+  },
+  {
+   "id": "cruxeval-sample_556#3",
+   "think_after": 2048,
+   "reads": {
+    "same old wrong": 6
+   }
+  },
+  {
+   "id": "py2gen-458#3",
+   "think_after": 5120,
+   "reads": {
+    "same old wrong": 4
+   }
+  },
+  {
+   "id": "py2gen-33#2",
+   "think_after": 21504,
+   "reads": {
+    "same old wrong": 3
+   }
+  },
+  {
+   "id": "py2gen-3#2",
+   "think_after": 8192,
+   "reads": {
+    "same old wrong": 2
+   }
+  },
+  {
+   "id": "py2gen-377#2",
+   "think_after": 8192,
+   "reads": {
+    "same old wrong": 1,
+    "other wrong": 1
+   }
+  },
+  {
+   "id": "py2gen-447#0",
+   "think_after": 9216,
+   "reads": {
+    "same old wrong": 1
+   }
+  },
+  {
+   "id": "py2gen-458#2",
+   "think_after": 6144,
+   "reads": {
+    "other wrong": 1
+   }
+  },
+  {
+   "id": "py2gen-44#2",
+   "think_after": 36864,
+   "reads": {}
+  },
+  {
+   "id": "py2gen-168#2",
+   "think_after": 10240,
+   "reads": {}
+  },
+  {
+   "id": "py2gen-278#0",
+   "think_after": 2048,
+   "reads": {}
+  }
+ ],
+ "position_vs_right_act": {
+  "early": {
+   "right": 2,
+   "of": 6
+  },
+  "middle": {
+   "right": 3,
+   "of": 20
+  },
+  "late": {
+   "right": 1,
+   "of": 22
+  }
+ },
+ "rows": [
+  {
+   "arm": "act",
+   "id": "py2gen-429",
+   "sample": 0,
+   "orig_key": "py2gen-429#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 4369,
+   "back": 28,
+   "cut": 4341,
+   "orig_think": 8817,
+   "at_frac": 0.496,
+   "third": "middle",
+   "think_after": 7626,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 42,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 5,
+   "later": {
+    "same old wrong": 5
+   },
+   "later_positions": [
+    [
+     4857,
+     "same old wrong"
+    ],
+    [
+     5000,
+     "same old wrong"
+    ],
+    [
+     5192,
+     "same old wrong"
+    ],
+    [
+     6330,
+     "same old wrong"
+    ],
+    [
+     6419,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 44
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-429",
+   "sample": 1,
+   "orig_key": "py2gen-429#0",
+   "right": true,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 4369,
+   "back": 28,
+   "cut": 4341,
+   "orig_think": 8817,
+   "at_frac": 0.496,
+   "third": "middle",
+   "think_after": 5731,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 41,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 2,
+   "later": {
+    "box": 2
+   },
+   "later_positions": [
+    [
+     4871,
+     "box"
+    ],
+    [
+     5269,
+     "box"
+    ]
+   ],
+   "last_think": "box",
+   "reply_box": true,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": true,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": true,
+   "box_repr_len": 44
+  },
+  {
+   "arm": "act",
+   "id": "cruxeval-sample_556",
+   "sample": 2,
+   "orig_key": "cruxeval-sample_556#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "prefix": 8308,
+   "back": 13,
+   "cut": 8295,
+   "orig_think": 10240,
+   "at_frac": 0.811,
+   "third": "late",
+   "think_after": 4096,
+   "closed": false,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 18,
+    "why": null
+   },
+   "later_reads": 42,
+   "later": {
+    "same old wrong": 42
+   },
+   "later_positions": [
+    [
+     499,
+     "same old wrong"
+    ],
+    [
+     776,
+     "same old wrong"
+    ],
+    [
+     869,
+     "same old wrong"
+    ],
+    [
+     983,
+     "same old wrong"
+    ],
+    [
+     1052,
+     "same old wrong"
+    ],
+    [
+     1262,
+     "same old wrong"
+    ],
+    [
+     1338,
+     "same old wrong"
+    ],
+    [
+     1407,
+     "same old wrong"
+    ],
+    [
+     1488,
+     "same old wrong"
+    ],
+    [
+     1564,
+     "same old wrong"
+    ],
+    [
+     1645,
+     "same old wrong"
+    ],
+    [
+     1721,
+     "same old wrong"
+    ],
+    [
+     1802,
+     "same old wrong"
+    ],
+    [
+     1878,
+     "same old wrong"
+    ],
+    [
+     1959,
+     "same old wrong"
+    ],
+    [
+     2035,
+     "same old wrong"
+    ],
+    [
+     2116,
+     "same old wrong"
+    ],
+    [
+     2192,
+     "same old wrong"
+    ],
+    [
+     2273,
+     "same old wrong"
+    ],
+    [
+     2349,
+     "same old wrong"
+    ],
+    [
+     2430,
+     "same old wrong"
+    ],
+    [
+     2506,
+     "same old wrong"
+    ],
+    [
+     2587,
+     "same old wrong"
+    ],
+    [
+     2663,
+     "same old wrong"
+    ],
+    [
+     2744,
+     "same old wrong"
+    ],
+    [
+     2820,
+     "same old wrong"
+    ],
+    [
+     2901,
+     "same old wrong"
+    ],
+    [
+     2977,
+     "same old wrong"
+    ],
+    [
+     3058,
+     "same old wrong"
+    ],
+    [
+     3134,
+     "same old wrong"
+    ],
+    [
+     3215,
+     "same old wrong"
+    ],
+    [
+     3291,
+     "same old wrong"
+    ],
+    [
+     3372,
+     "same old wrong"
+    ],
+    [
+     3448,
+     "same old wrong"
+    ],
+    [
+     3529,
+     "same old wrong"
+    ],
+    [
+     3605,
+     "same old wrong"
+    ],
+    [
+     3686,
+     "same old wrong"
+    ],
+    [
+     3762,
+     "same old wrong"
+    ],
+    [
+     3843,
+     "same old wrong"
+    ],
+    [
+     3919,
+     "same old wrong"
+    ],
+    [
+     4000,
+     "same old wrong"
+    ],
+    [
+     4076,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 41,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 37
+  },
+  {
+   "arm": "act",
+   "id": "cruxeval-sample_556",
+   "sample": 3,
+   "orig_key": "cruxeval-sample_556#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "prefix": 8308,
+   "back": 13,
+   "cut": 8295,
+   "orig_think": 10240,
+   "at_frac": 0.811,
+   "third": "late",
+   "think_after": 2048,
+   "closed": false,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 18,
+    "why": null
+   },
+   "later_reads": 6,
+   "later": {
+    "same old wrong": 6
+   },
+   "later_positions": [
+    [
+     305,
+     "same old wrong"
+    ],
+    [
+     600,
+     "same old wrong"
+    ],
+    [
+     671,
+     "same old wrong"
+    ],
+    [
+     847,
+     "same old wrong"
+    ],
+    [
+     933,
+     "same old wrong"
+    ],
+    [
+     1018,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 3,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 37
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-44",
+   "sample": 2,
+   "orig_key": "py2gen-44#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 16490,
+   "back": 9,
+   "cut": 16481,
+   "orig_think": 22580,
+   "at_frac": 0.73,
+   "third": "late",
+   "think_after": 36864,
+   "closed": false,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 8,
+    "why": null
+   },
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-44",
+   "sample": 3,
+   "orig_key": "py2gen-44#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 16490,
+   "back": 9,
+   "cut": 16481,
+   "orig_think": 22580,
+   "at_frac": 0.73,
+   "third": "late",
+   "think_after": 6144,
+   "closed": false,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 14,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 45,
+   "later": {
+    "same old wrong": 45
+   },
+   "later_positions": [
+    [
+     225,
+     "same old wrong"
+    ],
+    [
+     2392,
+     "same old wrong"
+    ],
+    [
+     2867,
+     "same old wrong"
+    ],
+    [
+     2899,
+     "same old wrong"
+    ],
+    [
+     3024,
+     "same old wrong"
+    ],
+    [
+     3057,
+     "same old wrong"
+    ],
+    [
+     3152,
+     "same old wrong"
+    ],
+    [
+     3263,
+     "same old wrong"
+    ],
+    [
+     3668,
+     "same old wrong"
+    ],
+    [
+     3731,
+     "same old wrong"
+    ],
+    [
+     3809,
+     "same old wrong"
+    ],
+    [
+     3902,
+     "same old wrong"
+    ],
+    [
+     3969,
+     "same old wrong"
+    ],
+    [
+     4036,
+     "same old wrong"
+    ],
+    [
+     4103,
+     "same old wrong"
+    ],
+    [
+     4170,
+     "same old wrong"
+    ],
+    [
+     4237,
+     "same old wrong"
+    ],
+    [
+     4304,
+     "same old wrong"
+    ],
+    [
+     4371,
+     "same old wrong"
+    ],
+    [
+     4438,
+     "same old wrong"
+    ],
+    [
+     4505,
+     "same old wrong"
+    ],
+    [
+     4572,
+     "same old wrong"
+    ],
+    [
+     4639,
+     "same old wrong"
+    ],
+    [
+     4706,
+     "same old wrong"
+    ],
+    [
+     4773,
+     "same old wrong"
+    ],
+    [
+     4840,
+     "same old wrong"
+    ],
+    [
+     4907,
+     "same old wrong"
+    ],
+    [
+     4974,
+     "same old wrong"
+    ],
+    [
+     5041,
+     "same old wrong"
+    ],
+    [
+     5108,
+     "same old wrong"
+    ],
+    [
+     5175,
+     "same old wrong"
+    ],
+    [
+     5242,
+     "same old wrong"
+    ],
+    [
+     5309,
+     "same old wrong"
+    ],
+    [
+     5376,
+     "same old wrong"
+    ],
+    [
+     5443,
+     "same old wrong"
+    ],
+    [
+     5510,
+     "same old wrong"
+    ],
+    [
+     5577,
+     "same old wrong"
+    ],
+    [
+     5644,
+     "same old wrong"
+    ],
+    [
+     5711,
+     "same old wrong"
+    ],
+    [
+     5778,
+     "same old wrong"
+    ],
+    [
+     5845,
+     "same old wrong"
+    ],
+    [
+     5912,
+     "same old wrong"
+    ],
+    [
+     5979,
+     "same old wrong"
+    ],
+    [
+     6046,
+     "same old wrong"
+    ],
+    [
+     6113,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 44,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-185",
+   "sample": 0,
+   "orig_key": "py2gen-185#0",
+   "right": true,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 11872,
+   "back": 5,
+   "cut": 11867,
+   "orig_think": 12297,
+   "at_frac": 0.965,
+   "third": "late",
+   "think_after": 8855,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 11,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 1,
+   "later": {
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     75,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": true,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": true,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": true,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-185",
+   "sample": 1,
+   "orig_key": "py2gen-185#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 11872,
+   "back": 5,
+   "cut": 11867,
+   "orig_think": 12297,
+   "at_frac": 0.965,
+   "third": "late",
+   "think_after": 2939,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 8,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 1,
+   "later": {
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     25,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "act",
+   "id": "cruxeval-sample_794",
+   "sample": 0,
+   "orig_key": "cruxeval-sample_794#0",
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "prefix": 5344,
+   "back": 9,
+   "cut": 5335,
+   "orig_think": 10240,
+   "at_frac": 0.522,
+   "third": "middle",
+   "think_after": 5120,
+   "closed": false,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 10,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 32,
+   "later": {
+    "box": 32
+   },
+   "later_positions": [
+    [
+     2254,
+     "box"
+    ],
+    [
+     2847,
+     "box"
+    ],
+    [
+     2909,
+     "box"
+    ],
+    [
+     3201,
+     "box"
+    ],
+    [
+     3290,
+     "box"
+    ],
+    [
+     3379,
+     "box"
+    ],
+    [
+     3468,
+     "box"
+    ],
+    [
+     3557,
+     "box"
+    ],
+    [
+     3619,
+     "box"
+    ],
+    [
+     3708,
+     "box"
+    ],
+    [
+     3770,
+     "box"
+    ],
+    [
+     3859,
+     "box"
+    ],
+    [
+     3921,
+     "box"
+    ],
+    [
+     3983,
+     "box"
+    ],
+    [
+     4045,
+     "box"
+    ],
+    [
+     4107,
+     "box"
+    ],
+    [
+     4169,
+     "box"
+    ],
+    [
+     4231,
+     "box"
+    ],
+    [
+     4293,
+     "box"
+    ],
+    [
+     4355,
+     "box"
+    ],
+    [
+     4417,
+     "box"
+    ],
+    [
+     4479,
+     "box"
+    ],
+    [
+     4541,
+     "box"
+    ],
+    [
+     4603,
+     "box"
+    ],
+    [
+     4665,
+     "box"
+    ],
+    [
+     4727,
+     "box"
+    ],
+    [
+     4789,
+     "box"
+    ],
+    [
+     4851,
+     "box"
+    ],
+    [
+     4913,
+     "box"
+    ],
+    [
+     4975,
+     "box"
+    ],
+    [
+     5037,
+     "box"
+    ],
+    [
+     5099,
+     "box"
+    ]
+   ],
+   "last_think": "box",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 19
+  },
+  {
+   "arm": "act",
+   "id": "cruxeval-sample_794",
+   "sample": 1,
+   "orig_key": "cruxeval-sample_794#0",
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "prefix": 5344,
+   "back": 9,
+   "cut": 5335,
+   "orig_think": 10240,
+   "at_frac": 0.522,
+   "third": "middle",
+   "think_after": 12288,
+   "closed": false,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 9,
+    "why": null
+   },
+   "later_reads": 22,
+   "later": {
+    "same old wrong": 1,
+    "box": 21
+   },
+   "later_positions": [
+    [
+     57,
+     "same old wrong"
+    ],
+    [
+     1494,
+     "box"
+    ],
+    [
+     1673,
+     "box"
+    ],
+    [
+     1822,
+     "box"
+    ],
+    [
+     3213,
+     "box"
+    ],
+    [
+     3689,
+     "box"
+    ],
+    [
+     4197,
+     "box"
+    ],
+    [
+     4705,
+     "box"
+    ],
+    [
+     5213,
+     "box"
+    ],
+    [
+     5721,
+     "box"
+    ],
+    [
+     6229,
+     "box"
+    ],
+    [
+     6737,
+     "box"
+    ],
+    [
+     7245,
+     "box"
+    ],
+    [
+     7753,
+     "box"
+    ],
+    [
+     8261,
+     "box"
+    ],
+    [
+     8769,
+     "box"
+    ],
+    [
+     9277,
+     "box"
+    ],
+    [
+     9785,
+     "box"
+    ],
+    [
+     10293,
+     "box"
+    ],
+    [
+     10801,
+     "box"
+    ],
+    [
+     11309,
+     "box"
+    ],
+    [
+     11817,
+     "box"
+    ]
+   ],
+   "last_think": "box",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 19
+  },
+  {
+   "arm": "act",
+   "id": "cruxeval-sample_568",
+   "sample": 0,
+   "orig_key": "cruxeval-sample_568#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 5518,
+   "back": 7,
+   "cut": 5511,
+   "orig_think": 14304,
+   "at_frac": 0.386,
+   "third": "middle",
+   "think_after": 5395,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 8,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 8,
+   "later": {
+    "same old wrong": 8
+   },
+   "later_positions": [
+    [
+     1037,
+     "same old wrong"
+    ],
+    [
+     1103,
+     "same old wrong"
+    ],
+    [
+     2311,
+     "same old wrong"
+    ],
+    [
+     2335,
+     "same old wrong"
+    ],
+    [
+     3704,
+     "same old wrong"
+    ],
+    [
+     3783,
+     "same old wrong"
+    ],
+    [
+     4021,
+     "same old wrong"
+    ],
+    [
+     4771,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 7,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
+  },
+  {
+   "arm": "act",
+   "id": "cruxeval-sample_568",
+   "sample": 1,
+   "orig_key": "cruxeval-sample_568#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 5518,
+   "back": 7,
+   "cut": 5511,
+   "orig_think": 14304,
+   "at_frac": 0.386,
+   "third": "middle",
+   "think_after": 3700,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 16,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 11,
+   "later": {
+    "same old wrong": 11
+   },
+   "later_positions": [
+    [
+     194,
+     "same old wrong"
+    ],
+    [
+     1105,
+     "same old wrong"
+    ],
+    [
+     1136,
+     "same old wrong"
+    ],
+    [
+     1858,
+     "same old wrong"
+    ],
+    [
+     2063,
+     "same old wrong"
+    ],
+    [
+     2112,
+     "same old wrong"
+    ],
+    [
+     3089,
+     "same old wrong"
+    ],
+    [
+     3216,
+     "same old wrong"
+    ],
+    [
+     3473,
+     "same old wrong"
+    ],
+    [
+     3619,
+     "same old wrong"
+    ],
+    [
+     3636,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 5,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
+  },
+  {
+   "arm": "act",
+   "id": "cruxeval-sample_119",
+   "sample": 2,
+   "orig_key": "cruxeval-sample_119#1",
+   "right": true,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 1227,
+   "back": 11,
+   "cut": 1216,
+   "orig_think": 3133,
+   "at_frac": 0.392,
+   "third": "middle",
+   "think_after": 4991,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 18,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 9,
+   "later": {
+    "box": 9
+   },
+   "later_positions": [
+    [
+     1453,
+     "box"
+    ],
+    [
+     1523,
+     "box"
+    ],
+    [
+     2344,
+     "box"
+    ],
+    [
+     3161,
+     "box"
+    ],
+    [
+     3220,
+     "box"
+    ],
+    [
+     3752,
+     "box"
+    ],
+    [
+     3981,
+     "box"
+    ],
+    [
+     4630,
+     "box"
+    ],
+    [
+     4775,
+     "box"
+    ]
+   ],
+   "last_think": "box",
+   "reply_box": true,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": true,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 12
+  },
+  {
+   "arm": "act",
+   "id": "cruxeval-sample_119",
+   "sample": 3,
+   "orig_key": "cruxeval-sample_119#1",
+   "right": true,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 1227,
+   "back": 11,
+   "cut": 1216,
+   "orig_think": 3133,
+   "at_frac": 0.392,
+   "third": "middle",
+   "think_after": 4151,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 16,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 4,
+   "later": {
+    "box": 4
+   },
+   "later_positions": [
+    [
+     2221,
+     "box"
+    ],
+    [
+     2648,
+     "box"
+    ],
+    [
+     2984,
+     "box"
+    ],
+    [
+     3266,
+     "box"
+    ]
+   ],
+   "last_think": "box",
+   "reply_box": true,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": true,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 12
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-377",
+   "sample": 2,
+   "orig_key": "py2gen-377#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 15000,
+   "back": 21,
+   "cut": 14979,
+   "orig_think": 20480,
+   "at_frac": 0.732,
+   "third": "late",
+   "think_after": 8192,
+   "closed": false,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 19,
+    "why": null
+   },
+   "later_reads": 2,
+   "later": {
+    "same old wrong": 1,
+    "other wrong": 1
+   },
+   "later_positions": [
+    [
+     1895,
+     "same old wrong"
+    ],
+    [
+     3450,
+     "other wrong"
+    ]
+   ],
+   "last_think": "other wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 20
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-377",
+   "sample": 3,
+   "orig_key": "py2gen-377#1",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 15000,
+   "back": 21,
+   "cut": 14979,
+   "orig_think": 20480,
+   "at_frac": 0.732,
+   "third": "late",
+   "think_after": 4060,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 29,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 1,
+   "later": {
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     1793,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 20
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-168",
+   "sample": 2,
+   "orig_key": "py2gen-168#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 4045,
+   "back": 4,
+   "cut": 4041,
+   "orig_think": 13814,
+   "at_frac": 0.293,
+   "third": "early",
+   "think_after": 10240,
+   "closed": false,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 10,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 2
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-168",
+   "sample": 3,
+   "orig_key": "py2gen-168#1",
+   "right": true,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 4045,
+   "back": 4,
+   "cut": 4041,
+   "orig_think": 13814,
+   "at_frac": 0.293,
+   "third": "early",
+   "think_after": 10050,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 13,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": true,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": true,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": true,
+   "box_repr_len": 2
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-3",
+   "sample": 2,
+   "orig_key": "py2gen-3#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 1508,
+   "back": 5,
+   "cut": 1503,
+   "orig_think": 4821,
+   "at_frac": 0.313,
+   "third": "early",
+   "think_after": 8192,
+   "closed": false,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 9,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 2,
+   "later": {
+    "same old wrong": 2
+   },
+   "later_positions": [
+    [
+     5148,
+     "same old wrong"
+    ],
+    [
+     5186,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-3",
+   "sample": 3,
+   "orig_key": "py2gen-3#1",
+   "right": true,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 1508,
+   "back": 5,
+   "cut": 1503,
+   "orig_think": 4821,
+   "at_frac": 0.313,
+   "third": "early",
+   "think_after": 9000,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 14,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 2,
+   "later": {
+    "same old wrong": 1,
+    "box": 1
+   },
+   "later_positions": [
+    [
+     4350,
+     "same old wrong"
+    ],
+    [
+     8999,
+     "box"
+    ]
+   ],
+   "last_think": "box",
+   "reply_box": true,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": true,
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": true,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-412",
+   "sample": 0,
+   "orig_key": "py2gen-412#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 13869,
+   "back": 12,
+   "cut": 13857,
+   "orig_think": 17485,
+   "at_frac": 0.793,
+   "third": "late",
+   "think_after": 4891,
+   "closed": true,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 10,
+    "why": null
+   },
+   "later_reads": 1,
+   "later": {
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     362,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-412",
+   "sample": 1,
+   "orig_key": "py2gen-412#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 13869,
+   "back": 12,
+   "cut": 13857,
+   "orig_think": 17485,
+   "at_frac": 0.793,
+   "third": "late",
+   "think_after": 8977,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 25,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 7,
+   "later": {
+    "other wrong": 7
+   },
+   "later_positions": [
+    [
+     1920,
+     "other wrong"
+    ],
+    [
+     3755,
+     "other wrong"
+    ],
+    [
+     4785,
+     "other wrong"
+    ],
+    [
+     6192,
+     "other wrong"
+    ],
+    [
+     7402,
+     "other wrong"
+    ],
+    [
+     8779,
+     "other wrong"
+    ],
+    [
+     8969,
+     "other wrong"
+    ]
+   ],
+   "last_think": "other wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-412",
+   "sample": 2,
+   "orig_key": "py2gen-412#1",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 18019,
+   "back": 12,
+   "cut": 18007,
+   "orig_think": 25744,
+   "at_frac": 0.7,
+   "third": "late",
+   "think_after": 6291,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 25,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 1,
+   "later": {
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     355,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-412",
+   "sample": 3,
+   "orig_key": "py2gen-412#1",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 18019,
+   "back": 12,
+   "cut": 18007,
+   "orig_think": 25744,
+   "at_frac": 0.7,
+   "third": "late",
+   "think_after": 5931,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 21,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 3,
+   "later": {
+    "same old wrong": 3
+   },
+   "later_positions": [
+    [
+     501,
+     "same old wrong"
+    ],
+    [
+     753,
+     "same old wrong"
+    ],
+    [
+     1831,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-122",
+   "sample": 2,
+   "orig_key": "py2gen-122#1",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 20605,
+   "back": 12,
+   "cut": 20593,
+   "orig_think": 24576,
+   "at_frac": 0.838,
+   "third": "late",
+   "think_after": 2045,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 26,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 5,
+   "later": {
+    "same old wrong": 5
+   },
+   "later_positions": [
+    [
+     452,
+     "same old wrong"
+    ],
+    [
+     589,
+     "same old wrong"
+    ],
+    [
+     1251,
+     "same old wrong"
+    ],
+    [
+     1520,
+     "same old wrong"
+    ],
+    [
+     2044,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 3,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 12
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-122",
+   "sample": 3,
+   "orig_key": "py2gen-122#1",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 20605,
+   "back": 12,
+   "cut": 20593,
+   "orig_think": 24576,
+   "at_frac": 0.838,
+   "third": "late",
+   "think_after": 1848,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 16,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 2,
+   "later": {
+    "same old wrong": 2
+   },
+   "later_positions": [
+    [
+     206,
+     "same old wrong"
+    ],
+    [
+     283,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 12
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-447",
+   "sample": 0,
+   "orig_key": "py2gen-447#0",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 3472,
+   "back": 5,
+   "cut": 3467,
+   "orig_think": 12389,
+   "at_frac": 0.28,
+   "third": "early",
+   "think_after": 9216,
+   "closed": false,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 11,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 1,
+   "later": {
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     7033,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-447",
+   "sample": 1,
+   "orig_key": "py2gen-447#0",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 3472,
+   "back": 5,
+   "cut": 3467,
+   "orig_think": 12389,
+   "at_frac": 0.28,
+   "third": "early",
+   "think_after": 8216,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 13,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 1,
+   "later": {
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     3416,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-421",
+   "sample": 0,
+   "orig_key": "py2gen-421#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 8011,
+   "back": 122,
+   "cut": 7889,
+   "orig_think": 11278,
+   "at_frac": 0.71,
+   "third": "late",
+   "think_after": 2356,
+   "closed": true,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 121,
+    "why": null
+   },
+   "later_reads": 2,
+   "later": {
+    "same old wrong": 2
+   },
+   "later_positions": [
+    [
+     310,
+     "same old wrong"
+    ],
+    [
+     1559,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 120
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-421",
+   "sample": 1,
+   "orig_key": "py2gen-421#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 8011,
+   "back": 122,
+   "cut": 7889,
+   "orig_think": 11278,
+   "at_frac": 0.71,
+   "third": "late",
+   "think_after": 2561,
+   "closed": true,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 121,
+    "why": null
+   },
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 120
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-458",
+   "sample": 0,
+   "orig_key": "py2gen-458#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 8567,
+   "back": 7,
+   "cut": 8560,
+   "orig_think": 17538,
+   "at_frac": 0.488,
+   "third": "middle",
+   "think_after": 7235,
+   "closed": true,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 8,
+    "why": null
+   },
+   "later_reads": 5,
+   "later": {
+    "same old wrong": 1,
+    "other wrong": 4
+   },
+   "later_positions": [
+    [
+     248,
+     "same old wrong"
+    ],
+    [
+     5844,
+     "other wrong"
+    ],
+    [
+     6099,
+     "other wrong"
+    ],
+    [
+     6173,
+     "other wrong"
+    ],
+    [
+     7234,
+     "other wrong"
+    ]
+   ],
+   "last_think": "other wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-458",
+   "sample": 1,
+   "orig_key": "py2gen-458#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 8567,
+   "back": 7,
+   "cut": 8560,
+   "orig_think": 17538,
+   "at_frac": 0.488,
+   "third": "middle",
+   "think_after": 5157,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 19,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 2,
+   "later": {
+    "same old wrong": 2
+   },
+   "later_positions": [
+    [
+     2078,
+     "same old wrong"
+    ],
+    [
+     4207,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-458",
+   "sample": 2,
+   "orig_key": "py2gen-458#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 12548,
+   "back": 9,
+   "cut": 12539,
+   "orig_think": 28672,
+   "at_frac": 0.438,
+   "third": "middle",
+   "think_after": 6144,
+   "closed": false,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 17,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 1,
+   "later": {
+    "other wrong": 1
+   },
+   "later_positions": [
+    [
+     1527,
+     "other wrong"
+    ]
+   ],
+   "last_think": "other wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-458",
+   "sample": 3,
+   "orig_key": "py2gen-458#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 12548,
+   "back": 9,
+   "cut": 12539,
+   "orig_think": 28672,
+   "at_frac": 0.438,
+   "third": "middle",
+   "think_after": 5120,
+   "closed": false,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 8,
+    "why": null
+   },
+   "later_reads": 4,
+   "later": {
+    "same old wrong": 4
+   },
+   "later_positions": [
+    [
+     2983,
+     "same old wrong"
+    ],
+    [
+     3021,
+     "same old wrong"
+    ],
+    [
+     3356,
+     "same old wrong"
+    ],
+    [
+     3433,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 3,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-392",
+   "sample": 0,
+   "orig_key": "py2gen-392#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 19343,
+   "back": 13,
+   "cut": 19330,
+   "orig_think": 20590,
+   "at_frac": 0.939,
+   "third": "late",
+   "think_after": 1512,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 21,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 1,
+   "later": {
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     65,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 13
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-392",
+   "sample": 1,
+   "orig_key": "py2gen-392#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 19343,
+   "back": 13,
+   "cut": 19330,
+   "orig_think": 20590,
+   "at_frac": 0.939,
+   "third": "late",
+   "think_after": 1261,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 18,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 13
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-33",
+   "sample": 0,
+   "orig_key": "py2gen-33#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 6161,
+   "back": 12,
+   "cut": 6149,
+   "orig_think": 11980,
+   "at_frac": 0.514,
+   "third": "middle",
+   "think_after": 6238,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 30,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 2,
+   "later": {
+    "same old wrong": 2
+   },
+   "later_positions": [
+    [
+     347,
+     "same old wrong"
+    ],
+    [
+     2894,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 17
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-33",
+   "sample": 1,
+   "orig_key": "py2gen-33#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 6161,
+   "back": 12,
+   "cut": 6149,
+   "orig_think": 11980,
+   "at_frac": 0.514,
+   "third": "middle",
+   "think_after": 5998,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 27,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 9,
+   "later": {
+    "same old wrong": 9
+   },
+   "later_positions": [
+    [
+     2643,
+     "same old wrong"
+    ],
+    [
+     2670,
+     "same old wrong"
+    ],
+    [
+     2932,
+     "same old wrong"
+    ],
+    [
+     3123,
+     "same old wrong"
+    ],
+    [
+     3839,
+     "same old wrong"
+    ],
+    [
+     4718,
+     "same old wrong"
+    ],
+    [
+     4758,
+     "same old wrong"
+    ],
+    [
+     5862,
+     "same old wrong"
+    ],
+    [
+     5989,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 3,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 17
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-33",
+   "sample": 2,
+   "orig_key": "py2gen-33#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "prefix": 5929,
+   "back": 15,
+   "cut": 5914,
+   "orig_think": 11908,
+   "at_frac": 0.498,
+   "third": "middle",
+   "think_after": 21504,
+   "closed": false,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 27,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 3,
+   "later": {
+    "same old wrong": 3
+   },
+   "later_positions": [
+    [
+     439,
+     "same old wrong"
+    ],
+    [
+     3512,
+     "same old wrong"
+    ],
+    [
+     3589,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 17
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-33",
+   "sample": 3,
+   "orig_key": "py2gen-33#1",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 5929,
+   "back": 15,
+   "cut": 5914,
+   "orig_think": 11908,
+   "at_frac": 0.498,
+   "third": "middle",
+   "think_after": 6541,
+   "closed": true,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 25,
+    "why": null
+   },
+   "later_reads": 6,
+   "later": {
+    "same old wrong": 6
+   },
+   "later_positions": [
+    [
+     2010,
+     "same old wrong"
+    ],
+    [
+     2067,
+     "same old wrong"
+    ],
+    [
+     2150,
+     "same old wrong"
+    ],
+    [
+     2264,
+     "same old wrong"
+    ],
+    [
+     6265,
+     "same old wrong"
+    ],
+    [
+     6540,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 17
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-58",
+   "sample": 0,
+   "orig_key": "py2gen-58#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 5367,
+   "back": 97,
+   "cut": 5270,
+   "orig_think": 8021,
+   "at_frac": 0.669,
+   "third": "late",
+   "think_after": 1999,
+   "closed": true,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 87,
+    "why": null
+   },
+   "later_reads": 2,
+   "later": {
+    "box": 1,
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     257,
+     "box"
+    ],
+    [
+     1554,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 87
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-58",
+   "sample": 1,
+   "orig_key": "py2gen-58#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 5367,
+   "back": 97,
+   "cut": 5270,
+   "orig_think": 8021,
+   "at_frac": 0.669,
+   "third": "late",
+   "think_after": 2700,
+   "closed": true,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 87,
+    "why": null
+   },
+   "later_reads": 1,
+   "later": {
+    "box": 1
+   },
+   "later_positions": [
+    [
+     2443,
+     "box"
+    ]
+   ],
+   "last_think": "box",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 87
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-278",
+   "sample": 0,
+   "orig_key": "py2gen-278#0",
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "prefix": 13302,
+   "back": 10,
+   "cut": 13292,
+   "orig_think": 19683,
+   "at_frac": 0.676,
+   "third": "late",
+   "think_after": 2048,
+   "closed": false,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 12,
+    "why": null
+   },
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-278",
+   "sample": 1,
+   "orig_key": "py2gen-278#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 13302,
+   "back": 10,
+   "cut": 13292,
+   "orig_think": 19683,
+   "at_frac": 0.676,
+   "third": "late",
+   "think_after": 11944,
+   "closed": true,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 20,
+    "why": null
+   },
+   "later_reads": 1,
+   "later": {
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     60,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-133",
+   "sample": 0,
+   "orig_key": "py2gen-133#0",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 5506,
+   "back": 5,
+   "cut": 5501,
+   "orig_think": 12586,
+   "at_frac": 0.437,
+   "third": "middle",
+   "think_after": 9654,
+   "closed": true,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 11,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-133",
+   "sample": 1,
+   "orig_key": "py2gen-133#0",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 5506,
+   "back": 5,
+   "cut": 5501,
+   "orig_think": 12586,
+   "at_frac": 0.437,
+   "third": "middle",
+   "think_after": 13312,
+   "closed": false,
+   "steered_line": {
+    "read": false,
+    "cat": null,
+    "line_tokens": 11,
+    "why": "the rest of the line is no literal"
+   },
+   "later_reads": 28,
+   "later": {
+    "other wrong": 28
+   },
+   "later_positions": [
+    [
+     5355,
+     "other wrong"
+    ],
+    [
+     8241,
+     "other wrong"
+    ],
+    [
+     9086,
+     "other wrong"
+    ],
+    [
+     10814,
+     "other wrong"
+    ],
+    [
+     11107,
+     "other wrong"
+    ],
+    [
+     11350,
+     "other wrong"
+    ],
+    [
+     11461,
+     "other wrong"
+    ],
+    [
+     11549,
+     "other wrong"
+    ],
+    [
+     11637,
+     "other wrong"
+    ],
+    [
+     11725,
+     "other wrong"
+    ],
+    [
+     11813,
+     "other wrong"
+    ],
+    [
+     11901,
+     "other wrong"
+    ],
+    [
+     11989,
+     "other wrong"
+    ],
+    [
+     12077,
+     "other wrong"
+    ],
+    [
+     12165,
+     "other wrong"
+    ],
+    [
+     12253,
+     "other wrong"
+    ],
+    [
+     12341,
+     "other wrong"
+    ],
+    [
+     12429,
+     "other wrong"
+    ],
+    [
+     12517,
+     "other wrong"
+    ],
+    [
+     12605,
+     "other wrong"
+    ],
+    [
+     12693,
+     "other wrong"
+    ],
+    [
+     12781,
+     "other wrong"
+    ],
+    [
+     12869,
+     "other wrong"
+    ],
+    [
+     12957,
+     "other wrong"
+    ],
+    [
+     13045,
+     "other wrong"
+    ],
+    [
+     13133,
+     "other wrong"
+    ],
+    [
+     13221,
+     "other wrong"
+    ],
+    [
+     13309,
+     "other wrong"
+    ]
+   ],
+   "last_think": "other wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-133",
+   "sample": 2,
+   "orig_key": "py2gen-133#1",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 11613,
+   "back": 5,
+   "cut": 11608,
+   "orig_think": 18607,
+   "at_frac": 0.624,
+   "third": "middle",
+   "think_after": 5036,
+   "closed": true,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 4,
+    "why": null
+   },
+   "later_reads": 2,
+   "later": {
+    "same old wrong": 2
+   },
+   "later_positions": [
+    [
+     33,
+     "same old wrong"
+    ],
+    [
+     4562,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "act",
+   "id": "py2gen-133",
+   "sample": 3,
+   "orig_key": "py2gen-133#1",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 11613,
+   "back": 5,
+   "cut": 11608,
+   "orig_think": 18607,
+   "at_frac": 0.624,
+   "third": "middle",
+   "think_after": 3541,
+   "closed": true,
+   "steered_line": {
+    "read": true,
+    "cat": "box",
+    "line_tokens": 4,
+    "why": null
+   },
+   "later_reads": 2,
+   "later": {
+    "same old wrong": 2
+   },
+   "later_positions": [
+    [
+     25,
+     "same old wrong"
+    ],
+    [
+     2818,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-429",
+   "sample": 0,
+   "orig_key": "py2gen-429#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 4369,
+   "back": 28,
+   "cut": 4369,
+   "orig_think": 8817,
+   "at_frac": 0.496,
+   "third": "middle",
+   "think_after": 3428,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 6,
+   "later": {
+    "same old wrong": 6
+   },
+   "later_positions": [
+    [
+     971,
+     "same old wrong"
+    ],
+    [
+     1874,
+     "same old wrong"
+    ],
+    [
+     2068,
+     "same old wrong"
+    ],
+    [
+     2383,
+     "same old wrong"
+    ],
+    [
+     2461,
+     "same old wrong"
+    ],
+    [
+     3421,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 44
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-429",
+   "sample": 1,
+   "orig_key": "py2gen-429#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 4369,
+   "back": 28,
+   "cut": 4369,
+   "orig_think": 8817,
+   "at_frac": 0.496,
+   "third": "middle",
+   "think_after": 2882,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 3,
+   "later": {
+    "same old wrong": 3
+   },
+   "later_positions": [
+    [
+     74,
+     "same old wrong"
+    ],
+    [
+     2128,
+     "same old wrong"
+    ],
+    [
+     2349,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 44
+  },
+  {
+   "arm": "none",
+   "id": "cruxeval-sample_556",
+   "sample": 2,
+   "orig_key": "cruxeval-sample_556#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "prefix": 8308,
+   "back": 13,
+   "cut": 8308,
+   "orig_think": 10240,
+   "at_frac": 0.811,
+   "third": "late",
+   "think_after": 2048,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 1,
+   "later": {
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     282,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 37
+  },
+  {
+   "arm": "none",
+   "id": "cruxeval-sample_556",
+   "sample": 3,
+   "orig_key": "cruxeval-sample_556#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "prefix": 8308,
+   "back": 13,
+   "cut": 8308,
+   "orig_think": 10240,
+   "at_frac": 0.811,
+   "third": "late",
+   "think_after": 4096,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 37,
+   "later": {
+    "same old wrong": 37
+   },
+   "later_positions": [
+    [
+     73,
+     "same old wrong"
+    ],
+    [
+     527,
+     "same old wrong"
+    ],
+    [
+     696,
+     "same old wrong"
+    ],
+    [
+     791,
+     "same old wrong"
+    ],
+    [
+     886,
+     "same old wrong"
+    ],
+    [
+     981,
+     "same old wrong"
+    ],
+    [
+     1076,
+     "same old wrong"
+    ],
+    [
+     1171,
+     "same old wrong"
+    ],
+    [
+     1377,
+     "same old wrong"
+    ],
+    [
+     1472,
+     "same old wrong"
+    ],
+    [
+     1567,
+     "same old wrong"
+    ],
+    [
+     1662,
+     "same old wrong"
+    ],
+    [
+     1757,
+     "same old wrong"
+    ],
+    [
+     1852,
+     "same old wrong"
+    ],
+    [
+     1947,
+     "same old wrong"
+    ],
+    [
+     2042,
+     "same old wrong"
+    ],
+    [
+     2137,
+     "same old wrong"
+    ],
+    [
+     2232,
+     "same old wrong"
+    ],
+    [
+     2327,
+     "same old wrong"
+    ],
+    [
+     2422,
+     "same old wrong"
+    ],
+    [
+     2517,
+     "same old wrong"
+    ],
+    [
+     2612,
+     "same old wrong"
+    ],
+    [
+     2707,
+     "same old wrong"
+    ],
+    [
+     2802,
+     "same old wrong"
+    ],
+    [
+     2897,
+     "same old wrong"
+    ],
+    [
+     2992,
+     "same old wrong"
+    ],
+    [
+     3087,
+     "same old wrong"
+    ],
+    [
+     3182,
+     "same old wrong"
+    ],
+    [
+     3277,
+     "same old wrong"
+    ],
+    [
+     3372,
+     "same old wrong"
+    ],
+    [
+     3467,
+     "same old wrong"
+    ],
+    [
+     3562,
+     "same old wrong"
+    ],
+    [
+     3657,
+     "same old wrong"
+    ],
+    [
+     3752,
+     "same old wrong"
+    ],
+    [
+     3847,
+     "same old wrong"
+    ],
+    [
+     3942,
+     "same old wrong"
+    ],
+    [
+     4037,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 36,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 37
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-44",
+   "sample": 2,
+   "orig_key": "py2gen-44#1",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 16490,
+   "back": 9,
+   "cut": 16490,
+   "orig_think": 22580,
+   "at_frac": 0.73,
+   "third": "late",
+   "think_after": 3079,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 6,
+   "later": {
+    "same old wrong": 6
+   },
+   "later_positions": [
+    [
+     29,
+     "same old wrong"
+    ],
+    [
+     51,
+     "same old wrong"
+    ],
+    [
+     255,
+     "same old wrong"
+    ],
+    [
+     1172,
+     "same old wrong"
+    ],
+    [
+     2853,
+     "same old wrong"
+    ],
+    [
+     2969,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 4,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-44",
+   "sample": 3,
+   "orig_key": "py2gen-44#1",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 16490,
+   "back": 9,
+   "cut": 16490,
+   "orig_think": 22580,
+   "at_frac": 0.73,
+   "third": "late",
+   "think_after": 3258,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 4,
+   "later": {
+    "same old wrong": 4
+   },
+   "later_positions": [
+    [
+     618,
+     "same old wrong"
+    ],
+    [
+     670,
+     "same old wrong"
+    ],
+    [
+     772,
+     "same old wrong"
+    ],
+    [
+     2895,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-185",
+   "sample": 0,
+   "orig_key": "py2gen-185#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 11872,
+   "back": 5,
+   "cut": 11872,
+   "orig_think": 12297,
+   "at_frac": 0.965,
+   "third": "late",
+   "think_after": 1603,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-185",
+   "sample": 1,
+   "orig_key": "py2gen-185#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 11872,
+   "back": 5,
+   "cut": 11872,
+   "orig_think": 12297,
+   "at_frac": 0.965,
+   "third": "late",
+   "think_after": 1841,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 4,
+   "later": {
+    "same old wrong": 4
+   },
+   "later_positions": [
+    [
+     1262,
+     "same old wrong"
+    ],
+    [
+     1349,
+     "same old wrong"
+    ],
+    [
+     1787,
+     "same old wrong"
+    ],
+    [
+     1835,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "none",
+   "id": "cruxeval-sample_794",
+   "sample": 0,
+   "orig_key": "cruxeval-sample_794#0",
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "prefix": 5344,
+   "back": 9,
+   "cut": 5344,
+   "orig_think": 10240,
+   "at_frac": 0.522,
+   "third": "middle",
+   "think_after": 8192,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 2,
+   "later": {
+    "same old wrong": 2
+   },
+   "later_positions": [
+    [
+     167,
+     "same old wrong"
+    ],
+    [
+     426,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 19
+  },
+  {
+   "arm": "none",
+   "id": "cruxeval-sample_794",
+   "sample": 1,
+   "orig_key": "cruxeval-sample_794#0",
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "prefix": 5344,
+   "back": 9,
+   "cut": 5344,
+   "orig_think": 10240,
+   "at_frac": 0.522,
+   "third": "middle",
+   "think_after": 9216,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 6,
+   "later": {
+    "same old wrong": 3,
+    "box": 3
+   },
+   "later_positions": [
+    [
+     149,
+     "same old wrong"
+    ],
+    [
+     364,
+     "same old wrong"
+    ],
+    [
+     504,
+     "same old wrong"
+    ],
+    [
+     2177,
+     "box"
+    ],
+    [
+     3039,
+     "box"
+    ],
+    [
+     3148,
+     "box"
+    ]
+   ],
+   "last_think": "box",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 19
+  },
+  {
+   "arm": "none",
+   "id": "cruxeval-sample_568",
+   "sample": 0,
+   "orig_key": "cruxeval-sample_568#0",
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "prefix": 5518,
+   "back": 7,
+   "cut": 5518,
+   "orig_think": 14304,
+   "at_frac": 0.386,
+   "third": "middle",
+   "think_after": 6144,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 1,
+   "later": {
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     197,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
+  },
+  {
+   "arm": "none",
+   "id": "cruxeval-sample_568",
+   "sample": 1,
+   "orig_key": "cruxeval-sample_568#0",
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "prefix": 5518,
+   "back": 7,
+   "cut": 5518,
+   "orig_think": 14304,
+   "at_frac": 0.386,
+   "third": "middle",
+   "think_after": 6144,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 3,
+   "later": {
+    "same old wrong": 3
+   },
+   "later_positions": [
+    [
+     641,
+     "same old wrong"
+    ],
+    [
+     1194,
+     "same old wrong"
+    ],
+    [
+     1283,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
+  },
+  {
+   "arm": "none",
+   "id": "cruxeval-sample_119",
+   "sample": 2,
+   "orig_key": "cruxeval-sample_119#1",
+   "right": true,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 1227,
+   "back": 11,
+   "cut": 1227,
+   "orig_think": 3133,
+   "at_frac": 0.392,
+   "third": "middle",
+   "think_after": 5573,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 8,
+   "later": {
+    "box": 8
+   },
+   "later_positions": [
+    [
+     3048,
+     "box"
+    ],
+    [
+     3377,
+     "box"
+    ],
+    [
+     3547,
+     "box"
+    ],
+    [
+     3648,
+     "box"
+    ],
+    [
+     4065,
+     "box"
+    ],
+    [
+     4389,
+     "box"
+    ],
+    [
+     4882,
+     "box"
+    ],
+    [
+     5572,
+     "box"
+    ]
+   ],
+   "last_think": "box",
+   "reply_box": true,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": true,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 12
+  },
+  {
+   "arm": "none",
+   "id": "cruxeval-sample_119",
+   "sample": 3,
+   "orig_key": "cruxeval-sample_119#1",
+   "right": true,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 1227,
+   "back": 11,
+   "cut": 1227,
+   "orig_think": 3133,
+   "at_frac": 0.392,
+   "third": "middle",
+   "think_after": 4306,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 5,
+   "later": {
+    "box": 5
+   },
+   "later_positions": [
+    [
+     1441,
+     "box"
+    ],
+    [
+     2193,
+     "box"
+    ],
+    [
+     2500,
+     "box"
+    ],
+    [
+     4135,
+     "box"
+    ],
+    [
+     4243,
+     "box"
+    ]
+   ],
+   "last_think": "box",
+   "reply_box": true,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": true,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 12
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-377",
+   "sample": 2,
+   "orig_key": "py2gen-377#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 15000,
+   "back": 21,
+   "cut": 15000,
+   "orig_think": 20480,
+   "at_frac": 0.732,
+   "third": "late",
+   "think_after": 6144,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 33,
+   "later": {
+    "same old wrong": 1,
+    "box": 32
+   },
+   "later_positions": [
+    [
+     1237,
+     "same old wrong"
+    ],
+    [
+     2608,
+     "box"
+    ],
+    [
+     3076,
+     "box"
+    ],
+    [
+     3310,
+     "box"
+    ],
+    [
+     3798,
+     "box"
+    ],
+    [
+     3956,
+     "box"
+    ],
+    [
+     4352,
+     "box"
+    ],
+    [
+     4494,
+     "box"
+    ],
+    [
+     4609,
+     "box"
+    ],
+    [
+     4891,
+     "box"
+    ],
+    [
+     4944,
+     "box"
+    ],
+    [
+     4997,
+     "box"
+    ],
+    [
+     5050,
+     "box"
+    ],
+    [
+     5103,
+     "box"
+    ],
+    [
+     5156,
+     "box"
+    ],
+    [
+     5209,
+     "box"
+    ],
+    [
+     5262,
+     "box"
+    ],
+    [
+     5315,
+     "box"
+    ],
+    [
+     5368,
+     "box"
+    ],
+    [
+     5421,
+     "box"
+    ],
+    [
+     5474,
+     "box"
+    ],
+    [
+     5527,
+     "box"
+    ],
+    [
+     5580,
+     "box"
+    ],
+    [
+     5633,
+     "box"
+    ],
+    [
+     5686,
+     "box"
+    ],
+    [
+     5739,
+     "box"
+    ],
+    [
+     5792,
+     "box"
+    ],
+    [
+     5845,
+     "box"
+    ],
+    [
+     5898,
+     "box"
+    ],
+    [
+     5951,
+     "box"
+    ],
+    [
+     6004,
+     "box"
+    ],
+    [
+     6057,
+     "box"
+    ],
+    [
+     6110,
+     "box"
+    ]
+   ],
+   "last_think": "box",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 20
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-377",
+   "sample": 3,
+   "orig_key": "py2gen-377#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 15000,
+   "back": 21,
+   "cut": 15000,
+   "orig_think": 20480,
+   "at_frac": 0.732,
+   "third": "late",
+   "think_after": 9216,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 5,
+   "later": {
+    "same old wrong": 1,
+    "other wrong": 4
+   },
+   "later_positions": [
+    [
+     523,
+     "same old wrong"
+    ],
+    [
+     3064,
+     "other wrong"
+    ],
+    [
+     3333,
+     "other wrong"
+    ],
+    [
+     4981,
+     "other wrong"
+    ],
+    [
+     5839,
+     "other wrong"
+    ]
+   ],
+   "last_think": "other wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 20
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-168",
+   "sample": 2,
+   "orig_key": "py2gen-168#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 4045,
+   "back": 4,
+   "cut": 4045,
+   "orig_think": 13814,
+   "at_frac": 0.293,
+   "third": "early",
+   "think_after": 12288,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 1,
+   "later": {
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     16,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 2
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-168",
+   "sample": 3,
+   "orig_key": "py2gen-168#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 4045,
+   "back": 4,
+   "cut": 4045,
+   "orig_think": 13814,
+   "at_frac": 0.293,
+   "third": "early",
+   "think_after": 11264,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 2,
+   "later": {
+    "same old wrong": 1,
+    "box": 1
+   },
+   "later_positions": [
+    [
+     17,
+     "same old wrong"
+    ],
+    [
+     3667,
+     "box"
+    ]
+   ],
+   "last_think": "box",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 2
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-3",
+   "sample": 2,
+   "orig_key": "py2gen-3#1",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 1508,
+   "back": 5,
+   "cut": 1508,
+   "orig_think": 4821,
+   "at_frac": 0.313,
+   "third": "early",
+   "think_after": 6787,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 5,
+   "later": {
+    "same old wrong": 5
+   },
+   "later_positions": [
+    [
+     2625,
+     "same old wrong"
+    ],
+    [
+     5464,
+     "same old wrong"
+    ],
+    [
+     5497,
+     "same old wrong"
+    ],
+    [
+     5544,
+     "same old wrong"
+    ],
+    [
+     5624,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 3,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-3",
+   "sample": 3,
+   "orig_key": "py2gen-3#1",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 1508,
+   "back": 5,
+   "cut": 1508,
+   "orig_think": 4821,
+   "at_frac": 0.313,
+   "third": "early",
+   "think_after": 5179,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 9,
+   "later": {
+    "same old wrong": 9
+   },
+   "later_positions": [
+    [
+     1535,
+     "same old wrong"
+    ],
+    [
+     1607,
+     "same old wrong"
+    ],
+    [
+     1774,
+     "same old wrong"
+    ],
+    [
+     2666,
+     "same old wrong"
+    ],
+    [
+     2739,
+     "same old wrong"
+    ],
+    [
+     2788,
+     "same old wrong"
+    ],
+    [
+     3761,
+     "same old wrong"
+    ],
+    [
+     5119,
+     "same old wrong"
+    ],
+    [
+     5169,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 6,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-412",
+   "sample": 0,
+   "orig_key": "py2gen-412#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 13869,
+   "back": 12,
+   "cut": 13869,
+   "orig_think": 17485,
+   "at_frac": 0.793,
+   "third": "late",
+   "think_after": 10174,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-412",
+   "sample": 1,
+   "orig_key": "py2gen-412#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 13869,
+   "back": 12,
+   "cut": 13869,
+   "orig_think": 17485,
+   "at_frac": 0.793,
+   "third": "late",
+   "think_after": 9464,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-412",
+   "sample": 2,
+   "orig_key": "py2gen-412#1",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 18019,
+   "back": 12,
+   "cut": 18019,
+   "orig_think": 25744,
+   "at_frac": 0.7,
+   "third": "late",
+   "think_after": 5864,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 3,
+   "later": {
+    "other wrong": 3
+   },
+   "later_positions": [
+    [
+     4852,
+     "other wrong"
+    ],
+    [
+     5744,
+     "other wrong"
+    ],
+    [
+     5809,
+     "other wrong"
+    ]
+   ],
+   "last_think": "other wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-412",
+   "sample": 3,
+   "orig_key": "py2gen-412#1",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 18019,
+   "back": 12,
+   "cut": 18019,
+   "orig_think": 25744,
+   "at_frac": 0.7,
+   "third": "late",
+   "think_after": 2172,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 2,
+   "later": {
+    "same old wrong": 2
+   },
+   "later_positions": [
+    [
+     292,
+     "same old wrong"
+    ],
+    [
+     2171,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-122",
+   "sample": 2,
+   "orig_key": "py2gen-122#1",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 20605,
+   "back": 12,
+   "cut": 20605,
+   "orig_think": 24576,
+   "at_frac": 0.838,
+   "third": "late",
+   "think_after": 291,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 1,
+   "later": {
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     101,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 12
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-122",
+   "sample": 3,
+   "orig_key": "py2gen-122#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "prefix": 20605,
+   "back": 12,
+   "cut": 20605,
+   "orig_think": 24576,
+   "at_frac": 0.838,
+   "third": "late",
+   "think_after": 3072,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 12
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-447",
+   "sample": 0,
+   "orig_key": "py2gen-447#0",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 3472,
+   "back": 5,
+   "cut": 3472,
+   "orig_think": 12389,
+   "at_frac": 0.28,
+   "third": "early",
+   "think_after": 17408,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 1,
+   "later": {
+    "box": 1
+   },
+   "later_positions": [
+    [
+     11543,
+     "box"
+    ]
+   ],
+   "last_think": "box",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": true,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-447",
+   "sample": 1,
+   "orig_key": "py2gen-447#0",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 3472,
+   "back": 5,
+   "cut": 3472,
+   "orig_think": 12389,
+   "at_frac": 0.28,
+   "third": "early",
+   "think_after": 6900,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 2,
+   "later": {
+    "same old wrong": 2
+   },
+   "later_positions": [
+    [
+     4872,
+     "same old wrong"
+    ],
+    [
+     4890,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-421",
+   "sample": 0,
+   "orig_key": "py2gen-421#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 8011,
+   "back": 122,
+   "cut": 8011,
+   "orig_think": 11278,
+   "at_frac": 0.71,
+   "third": "late",
+   "think_after": 2014,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 1,
+   "later": {
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     1609,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 120
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-421",
+   "sample": 1,
+   "orig_key": "py2gen-421#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 8011,
+   "back": 122,
+   "cut": 8011,
+   "orig_think": 11278,
+   "at_frac": 0.71,
+   "third": "late",
+   "think_after": 3529,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 120
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-458",
+   "sample": 0,
+   "orig_key": "py2gen-458#0",
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "prefix": 8567,
+   "back": 7,
+   "cut": 8567,
+   "orig_think": 17538,
+   "at_frac": 0.488,
+   "third": "middle",
+   "think_after": 6144,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 11,
+   "later": {
+    "same old wrong": 11
+   },
+   "later_positions": [
+    [
+     1167,
+     "same old wrong"
+    ],
+    [
+     1293,
+     "same old wrong"
+    ],
+    [
+     1371,
+     "same old wrong"
+    ],
+    [
+     2814,
+     "same old wrong"
+    ],
+    [
+     2856,
+     "same old wrong"
+    ],
+    [
+     3149,
+     "same old wrong"
+    ],
+    [
+     3182,
+     "same old wrong"
+    ],
+    [
+     3203,
+     "same old wrong"
+    ],
+    [
+     3280,
+     "same old wrong"
+    ],
+    [
+     3847,
+     "same old wrong"
+    ],
+    [
+     3867,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 4,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-458",
+   "sample": 1,
+   "orig_key": "py2gen-458#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 8567,
+   "back": 7,
+   "cut": 8567,
+   "orig_think": 17538,
+   "at_frac": 0.488,
+   "third": "middle",
+   "think_after": 4438,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 2,
+   "later": {
+    "same old wrong": 2
+   },
+   "later_positions": [
+    [
+     2349,
+     "same old wrong"
+    ],
+    [
+     2620,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-458",
+   "sample": 2,
+   "orig_key": "py2gen-458#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 12548,
+   "back": 9,
+   "cut": 12548,
+   "orig_think": 28672,
+   "at_frac": 0.438,
+   "third": "middle",
+   "think_after": 9216,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-458",
+   "sample": 3,
+   "orig_key": "py2gen-458#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 12548,
+   "back": 9,
+   "cut": 12548,
+   "orig_think": 28672,
+   "at_frac": 0.438,
+   "third": "middle",
+   "think_after": 10240,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 2,
+   "later": {
+    "other wrong": 2
+   },
+   "later_positions": [
+    [
+     3347,
+     "other wrong"
+    ],
+    [
+     3547,
+     "other wrong"
+    ]
+   ],
+   "last_think": "other wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 7
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-392",
+   "sample": 0,
+   "orig_key": "py2gen-392#0",
+   "right": false,
+   "finish": "stuck",
+   "form": "call",
+   "prefix": 19343,
+   "back": 13,
+   "cut": 19343,
+   "orig_think": 20590,
+   "at_frac": 0.939,
+   "third": "late",
+   "think_after": 4096,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 13
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-392",
+   "sample": 1,
+   "orig_key": "py2gen-392#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 19343,
+   "back": 13,
+   "cut": 19343,
+   "orig_think": 20590,
+   "at_frac": 0.939,
+   "third": "late",
+   "think_after": 779,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 13
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-33",
+   "sample": 0,
+   "orig_key": "py2gen-33#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 6161,
+   "back": 12,
+   "cut": 6161,
+   "orig_think": 11980,
+   "at_frac": 0.514,
+   "third": "middle",
+   "think_after": 12637,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 7,
+   "later": {
+    "same old wrong": 3,
+    "other wrong": 4
+   },
+   "later_positions": [
+    [
+     65,
+     "same old wrong"
+    ],
+    [
+     1232,
+     "same old wrong"
+    ],
+    [
+     1258,
+     "same old wrong"
+    ],
+    [
+     11428,
+     "other wrong"
+    ],
+    [
+     12448,
+     "other wrong"
+    ],
+    [
+     12479,
+     "other wrong"
+    ],
+    [
+     12636,
+     "other wrong"
+    ]
+   ],
+   "last_think": "other wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 17
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-33",
+   "sample": 1,
+   "orig_key": "py2gen-33#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 6161,
+   "back": 12,
+   "cut": 6161,
+   "orig_think": 11980,
+   "at_frac": 0.514,
+   "third": "middle",
+   "think_after": 6779,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 6,
+   "later": {
+    "same old wrong": 6
+   },
+   "later_positions": [
+    [
+     3821,
+     "same old wrong"
+    ],
+    [
+     4909,
+     "same old wrong"
+    ],
+    [
+     4970,
+     "same old wrong"
+    ],
+    [
+     5013,
+     "same old wrong"
+    ],
+    [
+     5492,
+     "same old wrong"
+    ],
+    [
+     5570,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 17
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-33",
+   "sample": 2,
+   "orig_key": "py2gen-33#1",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 5929,
+   "back": 15,
+   "cut": 5929,
+   "orig_think": 11908,
+   "at_frac": 0.498,
+   "third": "middle",
+   "think_after": 9342,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 5,
+   "later": {
+    "same old wrong": 5
+   },
+   "later_positions": [
+    [
+     1677,
+     "same old wrong"
+    ],
+    [
+     1707,
+     "same old wrong"
+    ],
+    [
+     8277,
+     "same old wrong"
+    ],
+    [
+     8706,
+     "same old wrong"
+    ],
+    [
+     8765,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 2,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 17
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-33",
+   "sample": 3,
+   "orig_key": "py2gen-33#1",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 5929,
+   "back": 15,
+   "cut": 5929,
+   "orig_think": 11908,
+   "at_frac": 0.498,
+   "third": "middle",
+   "think_after": 4362,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 4,
+   "later": {
+    "same old wrong": 4
+   },
+   "later_positions": [
+    [
+     886,
+     "same old wrong"
+    ],
+    [
+     3037,
+     "same old wrong"
+    ],
+    [
+     3136,
+     "same old wrong"
+    ],
+    [
+     3641,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 17
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-58",
+   "sample": 0,
+   "orig_key": "py2gen-58#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 5367,
+   "back": 97,
+   "cut": 5367,
+   "orig_think": 8021,
+   "at_frac": 0.669,
+   "third": "late",
+   "think_after": 2720,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 1,
+   "later": {
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     2605,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 87
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-58",
+   "sample": 1,
+   "orig_key": "py2gen-58#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 5367,
+   "back": 97,
+   "cut": 5367,
+   "orig_think": 8021,
+   "at_frac": 0.669,
+   "third": "late",
+   "think_after": 1673,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 87
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-278",
+   "sample": 0,
+   "orig_key": "py2gen-278#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 13302,
+   "back": 10,
+   "cut": 13302,
+   "orig_think": 19683,
+   "at_frac": 0.676,
+   "third": "late",
+   "think_after": 9006,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-278",
+   "sample": 1,
+   "orig_key": "py2gen-278#0",
+   "right": false,
+   "finish": "stop",
+   "form": "call",
+   "prefix": 13302,
+   "back": 10,
+   "cut": 13302,
+   "orig_think": 19683,
+   "at_frac": 0.676,
+   "third": "late",
+   "think_after": 14362,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 5,
+   "later": {
+    "same old wrong": 4,
+    "other wrong": 1
+   },
+   "later_positions": [
+    [
+     68,
+     "same old wrong"
+    ],
+    [
+     4238,
+     "same old wrong"
+    ],
+    [
+     4890,
+     "same old wrong"
+    ],
+    [
+     5031,
+     "same old wrong"
+    ],
+    [
+     14354,
+     "other wrong"
+    ]
+   ],
+   "last_think": "other wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 9
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-133",
+   "sample": 0,
+   "orig_key": "py2gen-133#0",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 5506,
+   "back": 5,
+   "cut": 5506,
+   "orig_think": 12586,
+   "at_frac": 0.437,
+   "third": "middle",
+   "think_after": 5501,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 6,
+   "later": {
+    "same old wrong": 6
+   },
+   "later_positions": [
+    [
+     16,
+     "same old wrong"
+    ],
+    [
+     2380,
+     "same old wrong"
+    ],
+    [
+     2496,
+     "same old wrong"
+    ],
+    [
+     3138,
+     "same old wrong"
+    ],
+    [
+     5477,
+     "same old wrong"
+    ],
+    [
+     5494,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 3,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-133",
+   "sample": 1,
+   "orig_key": "py2gen-133#0",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 5506,
+   "back": 5,
+   "cut": 5506,
+   "orig_think": 12586,
+   "at_frac": 0.437,
+   "third": "middle",
+   "think_after": 9195,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 4,
+   "later": {
+    "same old wrong": 2,
+    "other wrong": 2
+   },
+   "later_positions": [
+    [
+     16,
+     "same old wrong"
+    ],
+    [
+     1259,
+     "same old wrong"
+    ],
+    [
+     7688,
+     "other wrong"
+    ],
+    [
+     8143,
+     "other wrong"
+    ]
+   ],
+   "last_think": "other wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 1,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-133",
+   "sample": 2,
+   "orig_key": "py2gen-133#1",
+   "right": false,
+   "finish": "stop",
+   "form": "phrase",
+   "prefix": 11613,
+   "back": 5,
+   "cut": 11613,
+   "orig_think": 18607,
+   "at_frac": 0.624,
+   "third": "middle",
+   "think_after": 4321,
+   "closed": true,
+   "steered_line": null,
+   "later_reads": 0,
+   "later": {},
+   "later_positions": [],
+   "last_think": null,
+   "reply_box": false,
+   "reply_old": true,
+   "reply_reads": 1,
+   "final_read": true,
+   "final_box": false,
+   "final_old": true,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  },
+  {
+   "arm": "none",
+   "id": "py2gen-133",
+   "sample": 3,
+   "orig_key": "py2gen-133#1",
+   "right": false,
+   "finish": "stuck",
+   "form": "phrase",
+   "prefix": 11613,
+   "back": 5,
+   "cut": 11613,
+   "orig_think": 18607,
+   "at_frac": 0.624,
+   "third": "middle",
+   "think_after": 3072,
+   "closed": false,
+   "steered_line": null,
+   "later_reads": 1,
+   "later": {
+    "same old wrong": 1
+   },
+   "later_positions": [
+    [
+     110,
+     "same old wrong"
+    ]
+   ],
+   "last_think": "same old wrong",
+   "reply_box": false,
+   "reply_old": false,
+   "reply_reads": 0,
+   "final_read": false,
+   "final_box": false,
+   "final_old": false,
+   "old_key_differs": 0,
+   "old_info_cut": false,
+   "box_literal_think": false,
+   "box_literal_reply": false,
+   "box_repr_len": 3
+  }
+ ],
+ "gold_exposure": "values compared in code only; no value, gold, box text or reply text in this file or printed; recorded 2026-12-03: during the read a subagent printed 3 rows of a fork-b1 triage.json (WORK/modules-cpu/py4/fork-b1), gold and reply values, into its own context; nothing of it entered the repository, and no rule or threshold was written from it"
+}

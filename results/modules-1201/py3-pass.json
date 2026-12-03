@@ -1,0 +1,830 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md PY3",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 4070 SUPER), frozen 2afd840, arm control (--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score: record only), np 7, ctx 262144, T 0.6, 2 seeds",
+ "rows": "PY2 bed (results/modules-1201/py2-bed.json), all arm half: chunk 01 (py3-01.json) + chunks 02-04 (py3-chunks.json); 40 CRUXEval + 120 generated; read by family over all four chunks",
+ "date": "2026-12-02",
+ "all": {
+  "questions": 160,
+  "answers": 320,
+  "rule_right": 226,
+  "reader_right": 223,
+  "reader_not_read": 3,
+  "corrected_right": 226,
+  "stop": 250,
+  "stuck": 70,
+  "P1_answers": 24,
+  "P1_questions": 20,
+  "P6_answers": 70,
+  "P6_questions": 49,
+  "questions_with_a_miss": 59,
+  "questions_no_right_either_seed": 35,
+  "tokens": 2672047,
+  "tokens_median": 7020
+ },
+ "finish": {
+  "stop": 250,
+  "stuck": 70,
+  "length": 0,
+  "loop close": 0
+ },
+ "reader": {
+  "same": 223,
+  "different": 24,
+  "not read": 3,
+  "of_stops": 250,
+  "note": "the reader gave no verdict on 3 stopped answers of chunk 01 (cruxeval-sample_521 #0 and #1, py2gen-179 #1; verdicts.json has no key for them, triage routes them 'disagree'); the rule reads each as right and its strict check (type as well as value) agrees, so the corrected score keeps the rule there; stuck answers have no reply and are wrong by both. Every other answer: rule and reader agree. py3-01.json's reader_right 50 / agree 77 carries the same 3."
+ },
+ "by_family": {
+  "cruxeval (arm half, most steps)": {
+   "questions": 40,
+   "answers": 80,
+   "rule_right": 60,
+   "reader_right": 58,
+   "reader_not_read": 2,
+   "corrected_right": 60,
+   "stop": 62,
+   "stuck": 18,
+   "P1_answers": 2,
+   "P1_questions": 2,
+   "P6_answers": 18,
+   "P6_questions": 12,
+   "questions_with_a_miss": 13,
+   "questions_no_right_either_seed": 7,
+   "tokens": 457766,
+   "tokens_median": 4541
+  },
+  "generated, all": {
+   "questions": 120,
+   "answers": 240,
+   "rule_right": 166,
+   "reader_right": 165,
+   "reader_not_read": 1,
+   "corrected_right": 166,
+   "stop": 188,
+   "stuck": 52,
+   "P1_answers": 22,
+   "P1_questions": 18,
+   "P6_answers": 52,
+   "P6_questions": 37,
+   "questions_with_a_miss": 46,
+   "questions_no_right_either_seed": 28,
+   "tokens": 2214281,
+   "tokens_median": 8084
+  },
+  "generated arith": {
+   "questions": 26,
+   "answers": 52,
+   "rule_right": 38,
+   "reader_right": 38,
+   "reader_not_read": 0,
+   "corrected_right": 38,
+   "stop": 44,
+   "stuck": 8,
+   "P1_answers": 6,
+   "P1_questions": 5,
+   "P6_answers": 8,
+   "P6_questions": 6,
+   "questions_with_a_miss": 9,
+   "questions_no_right_either_seed": 5,
+   "tokens": 415872,
+   "tokens_median": 5245
+  },
+  "generated lists": {
+   "questions": 23,
+   "answers": 46,
+   "rule_right": 29,
+   "reader_right": 29,
+   "reader_not_read": 0,
+   "corrected_right": 29,
+   "stop": 32,
+   "stuck": 14,
+   "P1_answers": 3,
+   "P1_questions": 3,
+   "P6_answers": 14,
+   "P6_questions": 10,
+   "questions_with_a_miss": 10,
+   "questions_no_right_either_seed": 7,
+   "tokens": 443983,
+   "tokens_median": 8374
+  },
+  "generated dicts": {
+   "questions": 25,
+   "answers": 50,
+   "rule_right": 31,
+   "reader_right": 31,
+   "reader_not_read": 0,
+   "corrected_right": 31,
+   "stop": 33,
+   "stuck": 17,
+   "P1_answers": 2,
+   "P1_questions": 2,
+   "P6_answers": 17,
+   "P6_questions": 12,
+   "questions_with_a_miss": 12,
+   "questions_no_right_either_seed": 7,
+   "tokens": 547552,
+   "tokens_median": 8192
+  },
+  "generated strings": {
+   "questions": 26,
+   "answers": 52,
+   "rule_right": 37,
+   "reader_right": 37,
+   "reader_not_read": 0,
+   "corrected_right": 37,
+   "stop": 43,
+   "stuck": 9,
+   "P1_answers": 6,
+   "P1_questions": 4,
+   "P6_answers": 9,
+   "P6_questions": 5,
+   "questions_with_a_miss": 9,
+   "questions_no_right_either_seed": 6,
+   "tokens": 493686,
+   "tokens_median": 8390
+  },
+  "generated loops": {
+   "questions": 20,
+   "answers": 40,
+   "rule_right": 31,
+   "reader_right": 30,
+   "reader_not_read": 1,
+   "corrected_right": 31,
+   "stop": 36,
+   "stuck": 4,
+   "P1_answers": 5,
+   "P1_questions": 4,
+   "P6_answers": 4,
+   "P6_questions": 4,
+   "questions_with_a_miss": 6,
+   "questions_no_right_either_seed": 3,
+   "tokens": 313188,
+   "tokens_median": 6387
+  }
+ },
+ "generated_by_nesting": {
+  "1": {
+   "questions": 40,
+   "answers": 80,
+   "rule_right": 78,
+   "reader_right": 78,
+   "reader_not_read": 0,
+   "corrected_right": 78,
+   "stop": 78,
+   "stuck": 2,
+   "P1_answers": 0,
+   "P1_questions": 0,
+   "P6_answers": 2,
+   "P6_questions": 1,
+   "questions_with_a_miss": 1,
+   "questions_no_right_either_seed": 1,
+   "tokens": 344700,
+   "tokens_median": 3687
+  },
+  "2": {
+   "questions": 38,
+   "answers": 76,
+   "rule_right": 63,
+   "reader_right": 63,
+   "reader_not_read": 0,
+   "corrected_right": 63,
+   "stop": 67,
+   "stuck": 9,
+   "P1_answers": 4,
+   "P1_questions": 4,
+   "P6_answers": 9,
+   "P6_questions": 7,
+   "questions_with_a_miss": 10,
+   "questions_no_right_either_seed": 3,
+   "tokens": 701626,
+   "tokens_median": 8207
+  },
+  "3": {
+   "questions": 42,
+   "answers": 84,
+   "rule_right": 25,
+   "reader_right": 24,
+   "reader_not_read": 1,
+   "corrected_right": 25,
+   "stop": 43,
+   "stuck": 41,
+   "P1_answers": 18,
+   "P1_questions": 14,
+   "P6_answers": 41,
+   "P6_questions": 29,
+   "questions_with_a_miss": 35,
+   "questions_no_right_either_seed": 24,
+   "tokens": 1167955,
+   "tokens_median": 12288
+  }
+ },
+ "generated_by_size": {
+  "small": {
+   "questions": 36,
+   "answers": 72,
+   "rule_right": 60,
+   "reader_right": 60,
+   "reader_not_read": 0,
+   "corrected_right": 60,
+   "stop": 65,
+   "stuck": 7,
+   "P1_answers": 5,
+   "P1_questions": 4,
+   "P6_answers": 7,
+   "P6_questions": 6,
+   "questions_with_a_miss": 9,
+   "questions_no_right_either_seed": 3,
+   "tokens": 506368,
+   "tokens_median": 5738
+  },
+  "medium": {
+   "questions": 44,
+   "answers": 88,
+   "rule_right": 60,
+   "reader_right": 60,
+   "reader_not_read": 0,
+   "corrected_right": 60,
+   "stop": 68,
+   "stuck": 20,
+   "P1_answers": 8,
+   "P1_questions": 6,
+   "P6_answers": 20,
+   "P6_questions": 13,
+   "questions_with_a_miss": 16,
+   "questions_no_right_either_seed": 12,
+   "tokens": 810010,
+   "tokens_median": 8177
+  },
+  "large": {
+   "questions": 40,
+   "answers": 80,
+   "rule_right": 46,
+   "reader_right": 45,
+   "reader_not_read": 1,
+   "corrected_right": 46,
+   "stop": 55,
+   "stuck": 25,
+   "P1_answers": 9,
+   "P1_questions": 8,
+   "P6_answers": 25,
+   "P6_questions": 18,
+   "questions_with_a_miss": 21,
+   "questions_no_right_either_seed": 13,
+   "tokens": 897903,
+   "tokens_median": 10240
+  }
+ },
+ "generated_by_cell": {
+  "arith/1/small": {
+   "questions": 3,
+   "rule_right": 6,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "arith/1/medium": {
+   "questions": 3,
+   "rule_right": 6,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "arith/1/large": {
+   "questions": 3,
+   "rule_right": 6,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "arith/2/small": {
+   "questions": 3,
+   "rule_right": 5,
+   "stuck": 0,
+   "P1_questions": 1,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "arith/2/medium": {
+   "questions": 3,
+   "rule_right": 6,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "arith/2/large": {
+   "questions": 3,
+   "rule_right": 5,
+   "stuck": 0,
+   "P1_questions": 1,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "arith/3/small": {
+   "questions": 2,
+   "rule_right": 2,
+   "stuck": 2,
+   "P1_questions": 0,
+   "P6_questions": 2,
+   "questions_no_right_either_seed": 0
+  },
+  "arith/3/medium": {
+   "questions": 3,
+   "rule_right": 0,
+   "stuck": 4,
+   "P1_questions": 1,
+   "P6_questions": 2,
+   "questions_no_right_either_seed": 3
+  },
+  "arith/3/large": {
+   "questions": 3,
+   "rule_right": 2,
+   "stuck": 2,
+   "P1_questions": 2,
+   "P6_questions": 2,
+   "questions_no_right_either_seed": 2
+  },
+  "lists/1/small": {
+   "questions": 3,
+   "rule_right": 6,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "lists/1/medium": {
+   "questions": 3,
+   "rule_right": 6,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "lists/1/large": {
+   "questions": 2,
+   "rule_right": 4,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "lists/2/small": {
+   "questions": 1,
+   "rule_right": 2,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "lists/2/medium": {
+   "questions": 3,
+   "rule_right": 4,
+   "stuck": 1,
+   "P1_questions": 1,
+   "P6_questions": 1,
+   "questions_no_right_either_seed": 1
+  },
+  "lists/2/large": {
+   "questions": 2,
+   "rule_right": 3,
+   "stuck": 1,
+   "P1_questions": 0,
+   "P6_questions": 1,
+   "questions_no_right_either_seed": 0
+  },
+  "lists/3/small": {
+   "questions": 3,
+   "rule_right": 3,
+   "stuck": 3,
+   "P1_questions": 0,
+   "P6_questions": 2,
+   "questions_no_right_either_seed": 1
+  },
+  "lists/3/medium": {
+   "questions": 3,
+   "rule_right": 0,
+   "stuck": 5,
+   "P1_questions": 1,
+   "P6_questions": 3,
+   "questions_no_right_either_seed": 3
+  },
+  "lists/3/large": {
+   "questions": 3,
+   "rule_right": 1,
+   "stuck": 4,
+   "P1_questions": 1,
+   "P6_questions": 3,
+   "questions_no_right_either_seed": 2
+  },
+  "dicts/1/small": {
+   "questions": 3,
+   "rule_right": 6,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "dicts/1/medium": {
+   "questions": 3,
+   "rule_right": 6,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "dicts/1/large": {
+   "questions": 3,
+   "rule_right": 4,
+   "stuck": 2,
+   "P1_questions": 0,
+   "P6_questions": 1,
+   "questions_no_right_either_seed": 1
+  },
+  "dicts/2/small": {
+   "questions": 3,
+   "rule_right": 6,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "dicts/2/medium": {
+   "questions": 3,
+   "rule_right": 5,
+   "stuck": 1,
+   "P1_questions": 0,
+   "P6_questions": 1,
+   "questions_no_right_either_seed": 0
+  },
+  "dicts/2/large": {
+   "questions": 2,
+   "rule_right": 1,
+   "stuck": 3,
+   "P1_questions": 0,
+   "P6_questions": 2,
+   "questions_no_right_either_seed": 1
+  },
+  "dicts/3/small": {
+   "questions": 2,
+   "rule_right": 1,
+   "stuck": 2,
+   "P1_questions": 1,
+   "P6_questions": 2,
+   "questions_no_right_either_seed": 1
+  },
+  "dicts/3/medium": {
+   "questions": 3,
+   "rule_right": 0,
+   "stuck": 5,
+   "P1_questions": 1,
+   "P6_questions": 3,
+   "questions_no_right_either_seed": 3
+  },
+  "dicts/3/large": {
+   "questions": 3,
+   "rule_right": 2,
+   "stuck": 4,
+   "P1_questions": 0,
+   "P6_questions": 3,
+   "questions_no_right_either_seed": 1
+  },
+  "strings/1/small": {
+   "questions": 3,
+   "rule_right": 6,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "strings/1/medium": {
+   "questions": 3,
+   "rule_right": 6,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "strings/1/large": {
+   "questions": 3,
+   "rule_right": 6,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "strings/2/small": {
+   "questions": 2,
+   "rule_right": 4,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "strings/2/medium": {
+   "questions": 3,
+   "rule_right": 5,
+   "stuck": 1,
+   "P1_questions": 0,
+   "P6_questions": 1,
+   "questions_no_right_either_seed": 0
+  },
+  "strings/2/large": {
+   "questions": 3,
+   "rule_right": 3,
+   "stuck": 2,
+   "P1_questions": 1,
+   "P6_questions": 1,
+   "questions_no_right_either_seed": 1
+  },
+  "strings/3/small": {
+   "questions": 3,
+   "rule_right": 4,
+   "stuck": 0,
+   "P1_questions": 1,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 1
+  },
+  "strings/3/medium": {
+   "questions": 3,
+   "rule_right": 3,
+   "stuck": 2,
+   "P1_questions": 1,
+   "P6_questions": 1,
+   "questions_no_right_either_seed": 1
+  },
+  "strings/3/large": {
+   "questions": 3,
+   "rule_right": 0,
+   "stuck": 4,
+   "P1_questions": 1,
+   "P6_questions": 2,
+   "questions_no_right_either_seed": 3
+  },
+  "loops/1/small": {
+   "questions": 1,
+   "rule_right": 2,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "loops/1/medium": {
+   "questions": 3,
+   "rule_right": 6,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "loops/1/large": {
+   "questions": 1,
+   "rule_right": 2,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "loops/2/small": {
+   "questions": 1,
+   "rule_right": 2,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "loops/2/medium": {
+   "questions": 3,
+   "rule_right": 6,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "loops/2/large": {
+   "questions": 3,
+   "rule_right": 6,
+   "stuck": 0,
+   "P1_questions": 0,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "loops/3/small": {
+   "questions": 3,
+   "rule_right": 5,
+   "stuck": 0,
+   "P1_questions": 1,
+   "P6_questions": 0,
+   "questions_no_right_either_seed": 0
+  },
+  "loops/3/medium": {
+   "questions": 2,
+   "rule_right": 1,
+   "stuck": 1,
+   "P1_questions": 1,
+   "P6_questions": 1,
+   "questions_no_right_either_seed": 1
+  },
+  "loops/3/large": {
+   "questions": 3,
+   "rule_right": 1,
+   "stuck": 3,
+   "P1_questions": 2,
+   "P6_questions": 3,
+   "questions_no_right_either_seed": 2
+  }
+ },
+ "tokens": {
+  "total": 2672047,
+  "median": 7020,
+  "stop": {
+   "answers": 250,
+   "total": 1765807,
+   "median": 5593
+  },
+  "stuck": {
+   "answers": 70,
+   "total": 906240,
+   "median": 12288
+  },
+  "top10": [
+   [
+    "py2gen-115",
+    1,
+    "stuck",
+    28672
+   ],
+   [
+    "py2gen-458",
+    1,
+    "stuck",
+    28672
+   ],
+   [
+    "py2gen-71",
+    0,
+    "stop",
+    26207
+   ],
+   [
+    "py2gen-412",
+    1,
+    "stop",
+    25774
+   ],
+   [
+    "py2gen-341",
+    1,
+    "stop",
+    25630
+   ],
+   [
+    "py2gen-122",
+    1,
+    "stuck",
+    24576
+   ],
+   [
+    "py2gen-376",
+    0,
+    "stuck",
+    23552
+   ],
+   [
+    "py2gen-44",
+    1,
+    "stop",
+    22607
+   ],
+   [
+    "py2gen-35",
+    0,
+    "stop",
+    21527
+   ],
+   [
+    "py2gen-35",
+    1,
+    "stop",
+    21521
+   ]
+  ],
+  "top10_share": 0.093,
+  "cause": "no reference arm (control is the reference); the stuck answers (22 % of answers) hold 34 % of the tokens, cut by the bench's guard at a chunk boundary (multiples of 1,024); nesting 3 drives both (median 12,288 against 3,687 at nesting 1); no single answer drags the total (top 10 = 9.3 %)"
+ },
+ "blocks": {
+  "census": "```python / py / python3 fences, thinking and after </think>; 'excerpt' = every non-blank line, stripped, is a line of the question's program; parse by suite_score.parses_python (ast.parse), then again after textwrap.dedent. SY1's census script is not in this repo; this reader is stated here",
+  "all": {
+   "blocks": 891,
+   "answers": 285,
+   "questions": 157
+  },
+  "raw_parse_failures": {
+   "blocks": 503,
+   "questions": 123
+  },
+  "by_kind": {
+   "after </think> | own | parses": {
+    "blocks": 1,
+    "answers": 1,
+    "questions": 1
+   },
+   "thinking | excerpt | fails after dedent": {
+    "blocks": 7,
+    "answers": 2,
+    "questions": 2
+   },
+   "thinking | excerpt | parses": {
+    "blocks": 336,
+    "answers": 230,
+    "questions": 144
+   },
+   "thinking | excerpt | parses after dedent": {
+    "blocks": 318,
+    "answers": 143,
+    "questions": 97
+   },
+   "thinking | own | fails after dedent": {
+    "blocks": 126,
+    "answers": 78,
+    "questions": 66
+   },
+   "thinking | own | parses": {
+    "blocks": 51,
+    "answers": 40,
+    "questions": 35
+   },
+   "thinking | own | parses after dedent": {
+    "blocks": 52,
+    "answers": 37,
+    "questions": 32
+   }
+  },
+  "own_fail_after_dedent_by_family_q": {
+   "loops": 12,
+   "strings": 10,
+   "dicts": 7,
+   "cruxeval": 18,
+   "arith": 12,
+   "lists": 7
+  },
+  "own_fail_after_dedent_mostly_not_program_lines": {
+   "blocks": 28,
+   "questions": 12
+  },
+  "reading": "the 4B quotes the question's program in fences while it traces (654 of 891 blocks); most raw parse failures are an indented excerpt (parses after dedent) or a program line annotated with values (invalid syntax, the median such block is 89 % program lines); the 103 own blocks that parse (51 raw, 52 after dedent; in 35 and 32 q) were not read by hand (rewrites of the program or new code, unknown); the record-only arm runs nothing, and the one block after </think> parses"
+ },
+ "reach": {
+  "P1_stop_wrong": {
+   "answers": 24,
+   "questions": 20,
+   "stated_wrong_in_thinking": {
+    "answers": 18,
+    "questions": 15
+   }
+  },
+  "P6_stuck": {
+   "answers": 70,
+   "questions": 49
+  },
+  "P1_and_P6_overlap_questions": 10,
+  "questions_with_a_miss": 59,
+  "PY4_a_step_back_on_wrong_stated": "P1 as (b) below; the step back would also touch right answers: a wrong stated output for the call in the thinking of 21 right answers (20 q)",
+  "PY4_a_close_on_stuck": {
+   "answers": 21,
+   "questions": 21,
+   "how": "stuck answers whose thinking states the right output for the question's call (code_check.stated, value by cruxeval_equal), a verified candidate a close could act on; the close is refused by the trust gate until the developer moves 'program output'"
+  },
+  "PY4_b_steer": {
+   "answers": 24,
+   "questions": 20,
+   "note": "P1; 18 of the 24 state the wrong value in the thinking too"
+  },
+  "PY4_c_answer_at_once": {
+   "questions": 59,
+   "wrong_answers": 94,
+   "questions_no_right_either_seed": 35,
+   "note": "every miss; class written by software; refused by the trust gate until moved"
+  },
+  "PY5_P2": {
+   "status": "not read (no hand sample); upper bound the questions with a miss",
+   "questions_upper_bound": 59
+  },
+  "PY6": "P3 / P4 do not arise on a code-output bed (no question asks for a program); 0 programs written to run; not measurable here, its reach needs a program-writing set",
+  "PY7": "P4 / P5: not measurable on this bed (HumanEval+ / HumanEvalFix not run)",
+  "PY8": {
+   "blocks_failing_raw": 503,
+   "questions": 123,
+   "own_fail_after_dedent_q": 66,
+   "own_mostly_not_program_lines_q": 12,
+   "finding": "BlockParse joins the block's lines with no dedent, so as built it would count the indented excerpts (most of the raw failures) as parse failures; of the 126 own blocks failing after dedent (66 q), the median is 89 % lines of the question's program (annotated excerpts); 28 blocks in 12 q are mostly other lines: P3's upper bound on this bed, not read by hand"
+  },
+  "PY9": {
+   "questions": 49,
+   "answers": 70
+  }
+ },
+ "gold_exposure": "none in this read: golds and values compared by code only (suite_score literals, code_check.stated), never printed; the 3 unread answers' text was not opened; final-half rows not opened"
+}

@@ -417,12 +417,22 @@ class ContractTests(unittest.TestCase):
             with self.assertRaises((NotCovered, BadInput)):
                 run('symbolic.canon', t)
 
+    def test_expansion_has_a_work_budget(self):
+        # C2 (mip-research#17): `(x+y+z+w)^200` formed 967,527 monomial products (9-20 s) before it proved too large; the budget, counted
+        # in products, refuses it at its square of 969 terms by 969, and `(x+y+z)^60` (284,337 products, 1,891 terms) is still answered
+        from tools.igc.mathbackend import symbolic as S
+        with self.assertRaises(NotCovered) as e:
+            run('symbolic.canon', '(x+y+z+w)^200')
+        self.assertIn('work budget', str(e.exception))
+        self.assertEqual(len(run('symbolic.canon', '(x+y+z)^60').split(' + ')), 1891)
+        self.assertEqual((S.parse('x+1') * S.parse('x-1')), S.parse('x^2-1'))   # outside an operation nothing is charged
+
     def test_standard_library_only(self):
         text = (Path(__file__).resolve().parents[1] / 'tools' / 'igc' / 'mathbackend' / 'symbolic.py').read_text(encoding='utf-8')
         for line in text.splitlines():
             if line.startswith('import ') or line.startswith('from '):
                 mod = line.split()[1]
-                self.assertIn(mod.split('.')[0], {'re', 'functools', 'decimal', 'fractions', 'math', 'tools'}, line)
+                self.assertIn(mod.split('.')[0], {'re', 'functools', 'contextvars', 'decimal', 'fractions', 'math', 'tools'}, line)
 
 
 if __name__ == '__main__':

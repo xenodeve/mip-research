@@ -1,0 +1,25 @@
+{
+ "surds": {
+  "expressions": 4000,
+  "latex": 2000,
+  "not read: a bracketed fraction or a Legendre symbol": 21,
+  "not read: a number before a fraction": 2,
+  "not read: a radical sign before a product": 1,
+  "not read: a root of a root that does not denest": 331,
+  "plain": 2000,
+  "read": 3645,
+  "value agree -> agree": 3645,
+  "value differ -> differ": 3645
+ },
+ "surds disagreements": [],
+ "congruences": {
+  "congruence agree -> agree": 1139,
+  "congruence differ -> differ": 708,
+  "congruence line": 986,
+  "congruence value": 861,
+  "residue": 961,
+  "residue agree": 828,
+  "residue two readings, not read: mod precedence": 133
+ },
+ "congruences disagreements": []
+}

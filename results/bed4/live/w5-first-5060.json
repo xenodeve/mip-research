@@ -1,0 +1,102 @@
+{
+ "stage": "W5 first set: 42 div_big arm-half q x 2 seeds, every st-* arm against a paired stack, RTX 5060 Ti",
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti)",
+ "reader": "answer_check rerun to 0 HTTP errors on every arm",
+ "gate3": "PASS on stack, st-closing-line, st-relation-put, st-suppress-wrong (every checked steered value right; unchecked listed in each gate3.txt)",
+ "stop_rule": "no arm stopped (none turned more right answers wrong than it fixed); all three go to W5b",
+ "pass_rule": "none passes at this n (stack leaves 4 missed q by the reader); read pooled with W5b",
+ "vs_stack": {
+  "stack": {
+   "pairs": 84,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 76,
+   "right_corrected": 80,
+   "classes": {
+    "guided_by_software": 76,
+    "model_own": 8
+   },
+   "finishes": {
+    "stop": 84
+   }
+  },
+  "st-closing-line": {
+   "pairs": 84,
+   "rule": {
+    "arm_only": 4,
+    "ref_only": 0,
+    "p": 0.0625
+   },
+   "corrected": {
+    "arm_only": 4,
+    "ref_only": 1,
+    "p": 0.1875
+   },
+   "passes": false,
+   "right_rule": 80,
+   "right_corrected": 83,
+   "classes": {
+    "guided_by_software": 80,
+    "model_own": 4
+   },
+   "finishes": {
+    "stop": 84
+   }
+  },
+  "st-relation-put": {
+   "pairs": 84,
+   "rule": {
+    "arm_only": 3,
+    "ref_only": 1,
+    "p": 0.3125
+   },
+   "corrected": {
+    "arm_only": 4,
+    "ref_only": 2,
+    "p": 0.3438
+   },
+   "passes": false,
+   "right_rule": 78,
+   "right_corrected": 82,
+   "classes": {
+    "guided_by_software": 78,
+    "model_own": 6
+   },
+   "finishes": {
+    "stop": 84
+   }
+  },
+  "st-suppress-wrong": {
+   "pairs": 84,
+   "rule": {
+    "arm_only": 2,
+    "ref_only": 0,
+    "p": 0.25
+   },
+   "corrected": {
+    "arm_only": 2,
+    "ref_only": 1,
+    "p": 0.5
+   },
+   "passes": false,
+   "right_rule": 78,
+   "right_corrected": 81,
+   "classes": {
+    "guided_by_software": 78,
+    "model_own": 6
+   },
+   "finishes": {
+    "stop": 84
+   }
+  }
+ }
+}

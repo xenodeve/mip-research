@@ -1,0 +1,235 @@
+{
+ "source": "bed4_reach.py replay of st-factor-fact over arm-half stack answers (PC layer)",
+ "prefixes": [
+  {
+   "key": "stdmath-17fef4bd#0",
+   "run": "ff-w6-math-5060",
+   "family": "stdmath",
+   "cut": 649,
+   "num": 11111,
+   "fact": "$11111 = 41 \\times 271$.",
+   "fact_checked": "sympy",
+   "stored_right_reader": true,
+   "stored_right_rule": true,
+   "stored_tokens": 17411,
+   "tokens_after_cut": 16762
+  },
+  {
+   "key": "dm_gcd_composed-6530#1",
+   "run": "ff-w6-fpe-4070",
+   "family": "dm_gcd_composed",
+   "cut": 2560,
+   "num": 193,
+   "fact": "$193$ is prime.",
+   "fact_checked": "sympy",
+   "stored_right_reader": true,
+   "stored_right_rule": true,
+   "stored_tokens": 4119,
+   "tokens_after_cut": 1559
+  },
+  {
+   "key": "dm_div_big-2363#0",
+   "run": "ff-w5b-5060-divbig",
+   "family": "dm_div_big",
+   "cut": 231,
+   "num": 457,
+   "fact": "$457$ is prime; $\\gcd(457, 46509) = 1$.",
+   "fact_checked": "sympy",
+   "stored_right_reader": true,
+   "stored_right_rule": true,
+   "stored_tokens": 18924,
+   "tokens_after_cut": 18693
+  },
+  {
+   "key": "dm_div_big-2363#1",
+   "run": "ff-w5b-5060-divbig",
+   "family": "dm_div_big",
+   "cut": 6396,
+   "num": 7751,
+   "fact": "$7751 = 23 \\times 337$.",
+   "fact_checked": "sympy",
+   "stored_right_reader": true,
+   "stored_right_rule": true,
+   "stored_tokens": 12942,
+   "tokens_after_cut": 6546
+  },
+  {
+   "key": "dm_div_big-2402#0",
+   "run": "ff-w5b-5060-divbig",
+   "family": "dm_div_big",
+   "cut": 609,
+   "num": 16631,
+   "fact": "$16631$ is prime.",
+   "fact_checked": "sympy",
+   "stored_right_reader": true,
+   "stored_right_rule": true,
+   "stored_tokens": 62857,
+   "tokens_after_cut": 62248
+  },
+  {
+   "key": "dm_div_big-2797#0",
+   "run": "ff-w5b-5060-divbig",
+   "family": "dm_div_big",
+   "cut": 1654,
+   "num": 301347,
+   "fact": "$301347 = 3^{3} \\times 11161$; $\\gcd(31657, 301347) = 1$.",
+   "fact_checked": "sympy",
+   "stored_right_reader": false,
+   "stored_right_rule": false,
+   "stored_tokens": 11693,
+   "tokens_after_cut": 10039
+  },
+  {
+   "key": "dm_div_big-3812#0",
+   "run": "ff-w5b-5060-divbig",
+   "family": "dm_div_big",
+   "cut": 5960,
+   "num": 2707,
+   "fact": "$2707$ is prime.",
+   "fact_checked": "sympy",
+   "stored_right_reader": true,
+   "stored_right_rule": true,
+   "stored_tokens": 23905,
+   "tokens_after_cut": 17945
+  },
+  {
+   "key": "dm_div_big-6225#1",
+   "run": "ff-w5b-5060-divbig",
+   "family": "dm_div_big",
+   "cut": 6556,
+   "num": 21113,
+   "fact": "$21113 = 43 \\times 491$.",
+   "fact_checked": "sympy",
+   "stored_right_reader": true,
+   "stored_right_rule": true,
+   "stored_tokens": 29329,
+   "tokens_after_cut": 22773
+  },
+  {
+   "key": "dm_div_big-6654#1",
+   "run": "ff-w5b-5060-divbig",
+   "family": "dm_div_big",
+   "cut": 4662,
+   "num": 39941,
+   "fact": "$39941 = 11 \\times 3631$.",
+   "fact_checked": "sympy",
+   "stored_right_reader": true,
+   "stored_right_rule": true,
+   "stored_tokens": 18719,
+   "tokens_after_cut": 14057
+  },
+  {
+   "key": "dm_div_big-7378#0",
+   "run": "ff-w5b-5060-divbig",
+   "family": "dm_div_big",
+   "cut": 1428,
+   "num": 2962667,
+   "fact": "$2962667 = 1453 \\times 2039$.",
+   "fact_checked": "sympy",
+   "stored_right_reader": true,
+   "stored_right_rule": true,
+   "stored_tokens": 15104,
+   "tokens_after_cut": 13676
+  },
+  {
+   "key": "dm_div_big-7378#1",
+   "run": "ff-w5b-5060-divbig",
+   "family": "dm_div_big",
+   "cut": 286,
+   "num": 145170683,
+   "fact": "$145170683 = 7^{2} \\times 1453 \\times 2039$; $\\gcd(135, 145170683) = 1$.",
+   "fact_checked": "sympy",
+   "stored_right_reader": true,
+   "stored_right_rule": true,
+   "stored_tokens": 48636,
+   "tokens_after_cut": 48350
+  },
+  {
+   "key": "dm_div_big-8514#0",
+   "run": "ff-w5b-5060-divbig",
+   "family": "dm_div_big",
+   "cut": 917,
+   "num": 19463,
+   "fact": "$19463$ is prime; $\\gcd(1972, 19463) = 1$.",
+   "fact_checked": "sympy",
+   "stored_right_reader": true,
+   "stored_right_rule": true,
+   "stored_tokens": 18119,
+   "tokens_after_cut": 17202
+  },
+  {
+   "key": "dm_div_big-764#0",
+   "run": "ff-w5-5060-divbig",
+   "family": "dm_div_big",
+   "cut": 1007,
+   "num": 29313901,
+   "fact": "$29313901$ is prime.",
+   "fact_checked": "sympy",
+   "stored_right_reader": false,
+   "stored_right_rule": false,
+   "stored_tokens": 15448,
+   "tokens_after_cut": 14441
+  },
+  {
+   "key": "dm_div_big-1175#0",
+   "run": "ff-w5-5060-divbig",
+   "family": "dm_div_big",
+   "cut": 11403,
+   "num": 1189,
+   "fact": "$1189 = 29 \\times 41$.",
+   "fact_checked": "sympy",
+   "stored_right_reader": true,
+   "stored_right_rule": true,
+   "stored_tokens": 16758,
+   "tokens_after_cut": 5355
+  },
+  {
+   "key": "dm_div_big-4963#1",
+   "run": "ff-w5-5060-divbig",
+   "family": "dm_div_big",
+   "cut": 1144,
+   "num": 1289938,
+   "fact": "$1289938 = 2 \\times 13 \\times 49613$.",
+   "fact_checked": "sympy",
+   "stored_right_reader": true,
+   "stored_right_rule": true,
+   "stored_tokens": 20823,
+   "tokens_after_cut": 19679
+  },
+  {
+   "key": "dm_div_big-7173#0",
+   "run": "ff-w5-5060-divbig",
+   "family": "dm_div_big",
+   "cut": 866,
+   "num": 22283,
+   "fact": "$22283$ is prime.",
+   "fact_checked": "sympy",
+   "stored_right_reader": true,
+   "stored_right_rule": true,
+   "stored_tokens": 9097,
+   "tokens_after_cut": 8231
+  }
+ ],
+ "left_out": [
+  {
+   "key": "dm_linear_1d-9170#1",
+   "run": "ff-w4b-5060-stack",
+   "why": "replay ids up to the cut differ from the stored answer"
+  },
+  {
+   "key": "dm_mixed_longer-844#1",
+   "run": "ff-w4b-5060-stack",
+   "why": "replay ids up to the cut differ from the stored answer"
+  },
+  {
+   "key": "dm_div_big-6978#1",
+   "run": "ff-w5-5060-divbig",
+   "why": "replay ids up to the cut differ from the stored answer"
+  },
+  {
+   "key": "dm_div_big-7472#1",
+   "run": "ff-w5-5060-divbig",
+   "why": "replay ids up to the cut differ from the stored answer"
+  }
+ ]
+}

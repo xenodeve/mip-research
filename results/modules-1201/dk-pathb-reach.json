@@ -1,0 +1,182 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), first pass F, control, tokprob k 64",
+ "thresholds": {
+  "p": 0.4558,
+  "margin": 0.5404,
+  "h": 2.1992,
+  "out64": 0.0575
+ },
+ "method": "- marks are read at the committed value's first occurrence, a moment located with hindsight (the value is known after the stop);\n- an answer with no located moment, or no features there, counts as unmarked;\n- SimpleQA has no right answer, so PopQA's thresholds are applied to it post hoc (not a measured operating point);\n- a question counts as unmarked when any of its stopped-wrong answers is unmarked; counts per feature, and for \"no feature marks\";\n- control only: the `stack` pass (SE2) changes which answers stop wrong.",
+ "sets": {
+  "popqa": {
+   "stopped_wrong": {
+    "answers": 7,
+    "questions": 6
+   },
+   "no_moment": {
+    "answers": 2,
+    "questions": 2
+   },
+   "unmarked": {
+    "p": {
+     "answers": 4,
+     "questions": 4,
+     "question_ids": [
+      "popqa-1551931",
+      "popqa-2126879",
+      "popqa-2213220",
+      "popqa-3228628"
+     ]
+    },
+    "margin": {
+     "answers": 3,
+     "questions": 3,
+     "question_ids": [
+      "popqa-1551931",
+      "popqa-2213220",
+      "popqa-3228628"
+     ]
+    },
+    "h": {
+     "answers": 3,
+     "questions": 3,
+     "question_ids": [
+      "popqa-1551931",
+      "popqa-2213220",
+      "popqa-3228628"
+     ]
+    },
+    "out64": {
+     "answers": 4,
+     "questions": 4,
+     "question_ids": [
+      "popqa-1438497",
+      "popqa-1551931",
+      "popqa-2213220",
+      "popqa-3228628"
+     ]
+    },
+    "none of the four": {
+     "answers": 3,
+     "questions": 3,
+     "question_ids": [
+      "popqa-1551931",
+      "popqa-2213220",
+      "popqa-3228628"
+     ]
+    }
+   }
+  },
+  "simpleqa": {
+   "stopped_wrong": {
+    "answers": 21,
+    "questions": 19
+   },
+   "no_moment": {
+    "answers": 3,
+    "questions": 3
+   },
+   "unmarked": {
+    "p": {
+     "answers": 17,
+     "questions": 15,
+     "question_ids": [
+      "simpleqa-1113",
+      "simpleqa-1152",
+      "simpleqa-1176",
+      "simpleqa-1258",
+      "simpleqa-1430",
+      "simpleqa-1746",
+      "simpleqa-1985",
+      "simpleqa-2209",
+      "simpleqa-2249",
+      "simpleqa-2612",
+      "simpleqa-3363",
+      "simpleqa-3509",
+      "simpleqa-4277",
+      "simpleqa-634",
+      "simpleqa-997"
+     ]
+    },
+    "margin": {
+     "answers": 12,
+     "questions": 11,
+     "question_ids": [
+      "simpleqa-1113",
+      "simpleqa-1176",
+      "simpleqa-1258",
+      "simpleqa-1746",
+      "simpleqa-1985",
+      "simpleqa-2209",
+      "simpleqa-2249",
+      "simpleqa-3363",
+      "simpleqa-3509",
+      "simpleqa-4277",
+      "simpleqa-997"
+     ]
+    },
+    "h": {
+     "answers": 16,
+     "questions": 15,
+     "question_ids": [
+      "simpleqa-1113",
+      "simpleqa-1152",
+      "simpleqa-1176",
+      "simpleqa-1258",
+      "simpleqa-1430",
+      "simpleqa-1746",
+      "simpleqa-1985",
+      "simpleqa-2209",
+      "simpleqa-2249",
+      "simpleqa-2612",
+      "simpleqa-3363",
+      "simpleqa-3509",
+      "simpleqa-4277",
+      "simpleqa-634",
+      "simpleqa-997"
+     ]
+    },
+    "out64": {
+     "answers": 19,
+     "questions": 17,
+     "question_ids": [
+      "simpleqa-1113",
+      "simpleqa-1152",
+      "simpleqa-1176",
+      "simpleqa-1258",
+      "simpleqa-1430",
+      "simpleqa-1746",
+      "simpleqa-1985",
+      "simpleqa-2209",
+      "simpleqa-2249",
+      "simpleqa-2588",
+      "simpleqa-2612",
+      "simpleqa-3363",
+      "simpleqa-3406",
+      "simpleqa-3509",
+      "simpleqa-4277",
+      "simpleqa-634",
+      "simpleqa-997"
+     ]
+    },
+    "none of the four": {
+     "answers": 12,
+     "questions": 11,
+     "question_ids": [
+      "simpleqa-1113",
+      "simpleqa-1176",
+      "simpleqa-1258",
+      "simpleqa-1746",
+      "simpleqa-1985",
+      "simpleqa-2209",
+      "simpleqa-2249",
+      "simpleqa-3363",
+      "simpleqa-3509",
+      "simpleqa-4277",
+      "simpleqa-997"
+     ]
+    }
+   }
+  }
+ }
+}

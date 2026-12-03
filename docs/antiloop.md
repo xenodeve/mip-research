@@ -32,6 +32,8 @@ settle line followed by a wait for the loop to come back on 16 ([settle probes](
 | Shape cap (`--shape-cap 1024`) | Exact cycle with each digit run read as one token, 1,024 rounds | tir4b (vLLM) | yes | A100: closed the long division at 55k model tokens | in best config |
 | Cover cap (`--cover-cap 32768`) | 97 % of the last 32,768 tokens repeat a 12-gram of the 2,048 before | tir4b (vLLM) | yes | Replay: 0 of 1,078 right touched, 12 of 13 runs past 150k stopped | in best config |
 | Echo guard | 3rd value in a row for one expression, each within 64 tokens, left to the model | tir4b (vLLM) | yes (part of `--inline-calc`) | Stored traces: an echo in 7 of 48 answers; A100 loop-lcacv7: 55 skips in 6 answers | in best config |
+| Tool livelock (TL-gap, built 2026-12-03) | A call repeated with the same reply, its cycle over the calls 20 rounds (8 past 512 tokens a round): the call is cut unanswered; with `--answer-close` the answer cue ends it, else `stuck` | tir4b (rows with tools) | yes (always read; its act is `--answer-close`'s) | Replay of TL3 (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer): the `stack` flags end 6 of 6 livelocks (5 q) at call 19-88, 0 calls after; 0 of 210 right answers with a call (114 q) touched | built, replayed; no live run |
+| Answer rewind (`--answer-rewind 2`) | A loop in the answer (after `</think>`) is cut out whole and drawn again with another seed, up to twice, before the final-answer cue | tir4b | yes (`stack`) | no measurement of its own apart from `stack` [^stage3] | in best config |
 | D: loop value (`--loop-value`) | Puts the question's own exact computation before a close | tir4b (vLLM) | no | A100: value right 12 of 20 times, adopted on none of the 2 division rows | built, measured, kept as option |
 | Loop nudge (`--candidate-close`, no candidate) | Cuts an exact cycle to one round and writes `Wait, let me rethink...` | tir4b (vLLM) | no | Replay: acts on 30 cut and 18 right answers | built, measured, dropped from every arm |
 | CandidateAnswerTracker + candidate close | Closes on a final answer confirmed by a program's output (needs `--execute`) | tir4b (vLLM) | no | Replay: 0 closes, 0 regressions (no program in the traces) | built, not measured yet |
@@ -41,9 +43,13 @@ settle line followed by a wait for the loop to come back on 16 ([settle probes](
 | Engine repeat note (`--igc-repeat-note`) | 2nd sight of an expression gets ` (already confirmed, stop checking)` | Strata engine (xeno/mip-sandbox, not in main) | no | Wording variants built, not compared | engine only |
 | Engine repeated-program close | The same sandbox program N times closes the thinking | Strata engine (xeno/mip-sandbox, not in main) | no | none read | engine only |
 | Sandbox close after a print (`--igc-sandbox-close`) | Thinking closed once a program printed a result | Strata engine (xeno/mip-sandbox, not in main) | no | This PC, 49 math Qs: 0.508x tokens, 77 vs 73 of 98 right | engine only |
+| Stream cycle detectors (S2) | The early-cycle, repeat and line-back checks read every token inside the channel service instead of a chunk in the driver | channel service (`--stream-detect`, `--stream-act`) | records on every arm, `stack` and control included (`--stream-detect`, no act); acting (`--stream-act`) no | replay parity on 144 stored answers (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer): 0 differences; all 64 `--early-cycle` closes found at the line end just before | built, replayed; acting tested with a fake shim only, no live result |
+| Closing line (`--closing-line`, I6) | At a thinking loop close on a question that is one fixed computation, steers `expr = value` (the fixed-question line) as the thinking's last line, then closes; the model writes the answer | tir4b `--channel --loop-close` | no | replay, values computed again independently: 144 stored answers (4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer) 46 lines at 82 closes, 46 right, 0 wrong; frozen10 (4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4) 49 at 49, 49 right, 0 wrong | built, measured, not in the best config (`stack`)[^w5] |
+| Conflict rule (S9) | One action when two detectors find a loop at one step; a close never lands inside a steered value | channel service (`stream_detect.Arbiter`) | no | unit tests | built, tested, not run live |
 
-The best config is `--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close
---answer-close --early-cycle --shape-cap 1024 --cover-cap 32768` (README). The A100 loop rounds below are Qwen3.5-4B bf16 on vLLM 0.33,
+The A100 loop rounds below ran `--inline-calc --mathbackend --inline-plain --inline-style general --no-digit-join --guard-progress --loop-close
+--answer-close --early-cycle --shape-cap 1024 --cover-cap 32768` ("loop rows on the A100" in the README); every one of these flags is part of
+the best config `stack` ([README](../README.md#best-config); 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer). The A100 loop rounds below are Qwen3.5-4B bf16 on vLLM 0.33,
 Colab A100 80 GB, T 0.6, top-p 0.95, top-k 20, full 262,144-token context, on the 24 loop rows x 2 samples (rows where some rerun arm
 ended `stuck`), scored by the rule scorer with the API reader beside it.
 
@@ -130,6 +136,39 @@ Shape cap and cover cap are not in these 48: shape cap ran on 3 rows (round 8), 
   gold-negative values **41 -> 100 of 112**; right by the rule 59 -> 64 of 200 (15 new-only, 10 old-only, p = 0.21), by the API
   reader 84 -> 94 (21 vs 11, p = 0.055). The minus is the mechanism; the accuracy change is within one probe's noise, and the
   close still cannot finish unfinished work (`stdmath-fbf10ed4#1` boxed a cross-product step). [^cue]
+- **Where the forced answers come from** (2026-11-23, live fork test on 23 forks of round 9's General traces, 4B NVFP4 W4A8 ·
+  llama.cpp · Colab L4): 86 of 92 forked answers were cut by this close, in both arms of both forks: the loop that decides these answers
+  is in the final answer (a long division written out digit by digit), which nothing in the thinking reaches. [^stage3]
+
+## Tool livelock (TL-gap, built 2026-12-03)
+
+- **The kind:** a run of tool calls where each call is the same tool, arguments and reply as the call one period back (TL3: one calc
+  call repeated 278-882 times with one reply, every call in the reply, 6 answers of 5 questions, results/tools-b1/tl3-pass.json). Its
+  rounds cross turns: each reply opens a new thinking, so a close of the thinking (A, V7) lands in a section the next call leaves, and
+  the answer since the last `</think>` holds one call, not the cycle. So it gets its own read and its own act (each kind its own handling).
+- **Trigger:** every call that closes (`</tool_call>`) on a row with tools, before it is answered: `Rollout.tool_livelock`
+  ([`../tools/igc/tir4b.py`](../tools/igc/tir4b.py)) reads `call_cycle` over the answer's calls (key: tool, arguments, kind, reply).
+  Since the same fix the loop checks above (`looping_now`: repeat, counting, line-back, the caps) are read at every call too, over the
+  thinking since the last nudge, across the calls; before it a request that ended at a call or at the model's `</think>` returned
+  before them, so they were never read in a run of calls (modules plan TL-gap).
+- **Check:** the tail of the calls is one exact cycle, `LIVELOCK_ROUNDS` = 20 rounds when a round spans at most `LIVELOCK_SPAN` = 512
+  tokens, `LIVELOCK_ROUNDS_LONG` = 8 past it: the repeat check's counts (`external_score.repeating`), fixed before TL3 was read.
+- **Action:** the call is cut before it is answered; with `--answer-close`, `close_answer` (B: the cue `The final answer is $\boxed`,
+  one value to a line end, at most 64 tokens), after a plain `</think>` (`livelock close`) when the call stood in the thinking; after the
+  cue `Rollout.take` returns before any dispatch, so no call follows. With no `--answer-close` the answer ends `stuck`, as the bench's
+  guard ends a loop nothing handles. Not A (the thinking close does not end it) and not the rewind (it resamples one call of the cycle).
+- **Replay** (`scripts/pc/tool_livelock_fix_replay.py`, `results/tools-b1/tl-gap-replay.json`; TL3's stored answers, 4B NVFP4 W4A8 ·
+  llama.cpp+MIP · PC layer, RTX 5060 Ti; the text after an act is the stored text, what the model writes there is a live run's): with
+  the `stack` flags the 6 livelocks (5 q) end, each `tool livelock` then `answer close`, finish `stop`, 0 calls after, at call 19-21 (4 q)
+  and 88 (B1-M-033#0, a cycle of 4 calls, 8 rounds), after 0-12 thinking closes; with no anti-loop flag (TL3's own arm) all 6 end
+  `stuck` (4 by the livelock, 2 by the repeat check now read at the calls). Of 210 right answers with a call (114 q; 27 answers of 22 q
+  repeat a call) none is touched in either arm; of 2 finished wrong (2 q, both repeat a call) one (B1-M-033#1) is: `stuck` at call 23
+  with no flag, 2 thinking closes with the stack flags.
+- หมายเหตุ (not passed): live, whole TL3 bed (`results/tools-b1/tlgap-wholebed.json`; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, frozen ef162ce;
+  120 q x 2 seeds, with MIP-Antiloop against fresh control): stuck 0 vs 8 (control: 5 tool livelocks, 3 thinking-loop stucks); right 236
+  vs 231 rule, 236 vs 232 corrected; pairs 6 vs 1 rule (p 0.0625), 5 vs 1 corrected (p 0.109): not passed. 6 livelock acts (5 q), each
+  ended by the answer close (3 right); 3 gains carry the act, 3 are draws that never livelocked; 1 loss carries it (B1-M-022#0, the
+  8-round branch reached through one loop close a round: [failures](failures.md) L10). Livelocks move with the draw.
 
 ## V7: early cycle (`--early-cycle`)
 
@@ -212,6 +251,9 @@ Shape cap and cover cap are not in these 48: shape cap ran on 3 rows (round 8), 
   written. At a line end that starts a re-check (`Wait`, `Hmm`, `Let me double-check`), `CROSS_METHOD_CONFIRMED` closes the thinking
   (tir4b.py:1354 `check_candidate_line`).
 - **So it needs `--execute`:** with no program run nothing can confirm a candidate.
+- **It passes the trust gate** (the developer's ruling, 2026-11-26): the close is an act, so it closes only when
+  `trust_gate.act_allowed('close', question, value)` licenses it (a trusted form and the value the answer); refused, the thinking
+  goes on and the event `trust gate refused` (by `candidate close`) counts it ([detect](detect.md), "Trusted forms").
 - **Replay:** stored 262k arms `inlineclose` and `ctrl` with the live rule: 0 closes, 0 regressions (no program ran in them)
   (mip-research#15, fixed in `4dc5e546`); `--candidate-close --execute` on the A100 rerun arms: 0 acts on cut, 0 on right
   (mip-research#19). **Not measured live.** **To use:** `--loop-close --candidate-close --execute` on an arm whose model writes
@@ -277,7 +319,53 @@ Strata-xeno xeno/mip-sandbox: include/strata/core/igc_inline.hpp:107-195. Each p
   lower on 41 questions, sign-flip p below 0.00001); right 77 against 73 of 98 (p 0.29, no measured gain: the close did not lower
   accuracy); stuck 0 against 2. **Status:** engine only, for math. [^sbclose]
 
+## Stream detectors and the conflict rule (built 2026-11-25)
+
+**Status (2026-12-01): the detectors record on every live arm (`--stream-detect`, `stack` and control included, bed 4); acting (`--stream-act`) is tested with a fake shim only, no live result.** `tools/igc/stream_detect.py`
+(commit `b19aca4`), the [channel gap audit](plans/2026-11-25-channel-gap-audit.md). Until this build the loop detectors read text by chunk
+in the driver, acted up to 1,024 tokens late, and under the channel the line-repeat check ran at a request's end. Now `EarlyCycle`,
+`RepeatCycle` and `LineBack` read every token (`--stream-detect` counts only; `--stream-act` applies a cut back to the finding and
+`on_loop`). Over the 144 stored answers (2,527,896 tokens; **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**): 0 differences from the driver's
+functions; all 64 closes made by `--early-cycle` are found at the line end just before the close; of the 18 thinking closes made by
+another check the stream finds 12 first (38,915 tokens sooner in all; the other 6 were `--shape-cap` / `--cover-cap`, not ported). To read
+before `--stream-act` runs live: the stream reads the repeat check at every line end and the check is not monotone (`miss1/a
+dm_div_big-5070#1`: the stream finds a repeat cycle at token 15,041, the driver closed at 43,694); whether such an earlier finding is the
+same loop or a short repeat the model left by itself is not read. **The conflict rule** (`Arbiter`): findings at one step make one action
+(by `ORDER`), a value being steered or a queued plan defers it to the plan's end. **The algorithm tracker** for the factor search is on
+the [detect page](detect.md#readers-built-2026-11-25-not-wired-closed-equation-algorithm-tracker-repeating-decimal) (master plan L5).
+
+## Closing line (`--closing-line`, built 2026-11-25)
+
+**Status: built, measured, not in the best config, which stays `stack`.**[^w5] Under `--channel --loop-close`, when a thinking loop is closed and the
+question is one fixed computation in symbols with a rational value, the line `expr = value` is steered as the last line of the thinking
+and the close follows it (the path of the question quote at a loop, `Rollout.closing_line_at_loop`). The value is the fixed-question
+line's (`mip_planner.closing_line`, `question_read.read_exact`); there is no line, and the plain close follows, when the evaluator
+refuses, the value is not rational, or exactexpr reads the same expression to another value. Only in the thinking: the model writes
+the final answer itself, and an answer that states the value is class "guided by software" (`answer_class`, through the channel's
+`steered value` event). Every act is a `closing line` event (`expr`, `value`), every refusal a `closing line refused` event and a count.
+Replay (`scripts/pc/closing_line_replay.py`, each value computed again with Python `ast` and `Fraction`): 144 stored answers (**4B NVFP4
+W4A8 · llama.cpp(+MIP) · PC layer**, development rows): 82 loop closes, a line at 46 (33 on answers that finished right, 13 wrong), 46
+values right, 0 wrong, every one the gold; frozen10 (**4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4**, now development rows): 49 of 49,
+49 right, 0 wrong. With the flag off the plan, stream and reader-wire replays show 0 differences. What the model answers after the line
+only the live fork test shows.
+
 ## Notes
+
+[^w5]: หมายเหตุ: not a result. On the bed 4 arm half (W5: 168 unseen `div_big` questions x 2 = 336 pairs against a paired `stack`;
+    4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti), `--closing-line` and `--relation-put` each led `stack`: reader +14 / -3
+    (p 0.006) and +14 / -5 (p 0.032), rule +13 / -2 and +13 / -5, tokens x1.05 and x1.04 (the same within noise). The two together,
+    as one candidate (`stack` + `--closing-line` + `--relation-put`), were read once on 84 new final-half `div_big` questions x 2 and
+    were not confirmed (rule +6 / -6, reader +5 / -5), and were not stopped on fresh-1201 (100 / 100 both); neither flag is in the
+    best config, which stays `stack` (record `results/bed4/confirm-1201/confirm-read.json`; [benchmarks](benchmarks.md#bed-4-each-mechanism-at-its-point-and-the-best-config-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-112930)).
+[^stage3]: หมายเหตุ: no gain beyond noise, not a result. Forks from round 9's General traces at each mechanism's own point (base and
+    treat continue the same prefix, 2 seeds; development rows; 4B NVFP4 W4A8 · llama.cpp · Colab L4, rule score, not yet through the API
+    reader): `--answer-rewind 2` 16 answers, base 6 against treat 7, pairs 2 / 1, one-sided p = 0.5; `--loop-trim` (a thinking loop's
+    repeated rounds cut before the close, every cut verbatim repetition in the replay) 30 answers, 15 against 16, pairs 5 / 4, p = 0.5,
+    and 70 % more tokens after the fork. Every pair where one arm alone is right parts at the fork point. Right -> wrong, read: two are
+    a decimal cut, not rounded (`-10710884.384615384` for `-139241497/13`), one a 15-place decimal the rule refused against a 4-place one
+    it took (`div_big-1395`, the reader's call), one a wrong value (`0.004562374`), one the model's own expansion after 43k more tokens
+    (`2633616 - 103680\sqrt{3}`). Neither flag went forward on this fork test; `--answer-rewind 2` is nevertheless part of the best
+    config `stack` (`smoke_l4.STACK`, chosen as a whole in bed 4), with no measurement of its own; `--loop-trim` is not.
 
 [^pairing]: vLLM on the A100 does not repeat an answer across runs (mip-research#21), so arms are compared as totals, and 1-2 answers
     is within run-to-run variation. The plain model is another run (`fresh-ctrl`), not part of the loop round. `loop-lcacv7` vs
@@ -285,8 +373,9 @@ Strata-xeno xeno/mip-sandbox: include/strata/core/igc_inline.hpp:107-195. Each p
 [^tokens]: Totals are not a saving: the closers let more answers finish, and one answer that runs to the context end weighs 210-262k.
     In `loop-lcac` that answer is conversion-4179#1 (a counting loop `--guard-progress` let go); in `loop-lcacv7` div_big-2208#1 (digit
     division whose numbers change length). Neither is a loop V7 can see. Unpaired runs: no token claim.
-[^round9]: The best config with every closer against a plain control, 120 fresh rows x 2 in one round (round 9), is ready but not run:
-    the A100 was refused for lack of compute units (mip-research#19, RESUME.md).
+[^round9]: The General Style with every closer against a plain control on bf16 (4B bf16 · vLLM · A100), 120 fresh rows x 2 in one round,
+    is ready but not run: the A100 was refused for lack of compute units (mip-research#19, RESUME.md). On the PC layer round 9 ran it
+    (frozen9), and bed 4 measured the best config `stack`; `stack` on bf16 is not run yet.
 [^stuckrounds]: In the Strata bench (`external_bench`) the stuck stop wants 20 rounds checked every 64 tokens, which can stop a cycle of
     up to 3 tokens before the engine's own close (64 tokens at least); `math-2ff342ec` ended `stuck` this way twice in the 49-question
     arms of mip-research#3. `--stuck-rounds 40` leaves such loops to the engine (mip-research#6).

@@ -1,0 +1,662 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SE2 (MIP-Antiloop alone on Search's rows: the room Search has once the anti-loop acts)",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti (GPU 1), frozen run-72569f4 (stamp results/modules-1201/q3-stamp-72569f4.json), llama-server build-w4a8-mip, -c 393216, np 13, LIVE 12, 2 seeds, T 0.6, signals tokprob,cand k 64",
+ "date": "2026-12-03 (f00-f03); f04-f09 audited 2026-12-03",
+ "rows": "C:/Users/xenod/mip-work/search/rows-f-00..09.jsonl (300 q x 2 seeds = 600 answers; kqa: PopQA + SimpleQA; every row the arm half); f00-f03 120 q, f04-f07 120 q, f08-f09 60 q",
+ "records": "C:/Users/xenod/mip-work/bed4/fp-search-s2al-f00..f09/antiloop (tir4b 72569f4 in every chunk); controls fp-search-f0N (F, rescored: search-f-rescored.json) and fp-search-f0N-rep (f00-f03 only; f01: -rep-r; f04-rep incomplete, not counted)",
+ "flags": "--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --guard-progress --loop-close --answer-close --answer-rewind 2 --early-cycle --shape-cap 1024 --cover-cap 32768 (NOEXACT: --exact-score off)",
+ "per_chunk": {
+  "f00": {
+   "arm": {
+    "rule": 12,
+    "stuck": 0,
+    "q_right": 6,
+    "tokens": 251491,
+    "acts": {
+     "loop close": 43,
+     "answer rewind": 33,
+     "answer close": 16
+    },
+    "reader": 12,
+    "corrected": 12
+   },
+   "control": {
+    "rule": 9,
+    "stuck": 44,
+    "q_right": 5,
+    "tokens": 203448,
+    "reader": 10,
+    "corrected": 9
+   },
+   "control_rep": {
+    "rule": 10,
+    "stuck": 45,
+    "q_right": 6,
+    "tokens": 208888,
+    "reader": 11,
+    "corrected": 10
+   }
+  },
+  "f01": {
+   "arm": {
+    "rule": 7,
+    "stuck": 0,
+    "q_right": 5,
+    "tokens": 228972,
+    "acts": {
+     "loop close": 51,
+     "answer rewind": 31,
+     "answer close": 17
+    },
+    "reader": 7,
+    "corrected": 6
+   },
+   "control": {
+    "rule": 3,
+    "stuck": 51,
+    "q_right": 2,
+    "tokens": 230042,
+    "reader": 3,
+    "corrected": 3
+   },
+   "control_rep": {
+    "rule": 5,
+    "stuck": 41,
+    "q_right": 3,
+    "tokens": 213592,
+    "reader": 5,
+    "corrected": 5
+   }
+  },
+  "f02": {
+   "arm": {
+    "rule": 6,
+    "stuck": 0,
+    "q_right": 4,
+    "tokens": 270436,
+    "acts": {
+     "loop close": 53,
+     "answer rewind": 31,
+     "answer close": 18
+    },
+    "reader": 7,
+    "corrected": 5
+   },
+   "control": {
+    "rule": 2,
+    "stuck": 55,
+    "q_right": 2,
+    "tokens": 286172,
+    "reader": 3,
+    "corrected": 2
+   },
+   "control_rep": {
+    "rule": 1,
+    "stuck": 55,
+    "q_right": 1,
+    "tokens": 293129,
+    "reader": 2,
+    "corrected": 1
+   }
+  },
+  "f03": {
+   "arm": {
+    "rule": 12,
+    "stuck": 0,
+    "q_right": 7,
+    "tokens": 252268,
+    "acts": {
+     "loop close": 53,
+     "answer rewind": 20,
+     "answer close": 10
+    },
+    "reader": 13,
+    "corrected": 11
+   },
+   "control": {
+    "rule": 5,
+    "stuck": 50,
+    "q_right": 4,
+    "tokens": 282564,
+    "reader": 5,
+    "corrected": 5
+   },
+   "control_rep": {
+    "rule": 6,
+    "stuck": 50,
+    "q_right": 4,
+    "tokens": 262112,
+    "reader": 6,
+    "corrected": 6
+   }
+  },
+  "f04": {
+   "arm": {
+    "rule": 4,
+    "stuck": 0,
+    "q_right": 3,
+    "tokens": 309675,
+    "acts": {
+     "loop close": 57,
+     "answer rewind": 48,
+     "answer close": 25
+    },
+    "reader": 3,
+    "corrected": 3,
+    "answers_touched": 57,
+    "missed_plans_seq0_later": [
+     35,
+     2
+    ]
+   },
+   "control": {
+    "rule": 2,
+    "stuck": 54,
+    "q_right": 1,
+    "tokens": 265618,
+    "reader": 2,
+    "corrected": 2,
+    "commit": "f6b4a6c20630",
+    "missed_plans_seq0_later": [
+     5,
+     1
+    ]
+   },
+   "control_rep": "f04: fp-search-f04-rep stopped at 22 of 60 (tir4b exit 1), not counted"
+  },
+  "f05": {
+   "arm": {
+    "rule": 11,
+    "stuck": 0,
+    "q_right": 7,
+    "tokens": 292405,
+    "acts": {
+     "loop close": 53,
+     "answer rewind": 31,
+     "answer close": 15
+    },
+    "reader": 11,
+    "corrected": 11,
+    "answers_touched": 53,
+    "missed_plans_seq0_later": [
+     20,
+     0
+    ]
+   },
+   "control": {
+    "rule": 5,
+    "stuck": 51,
+    "q_right": 4,
+    "tokens": 217173,
+    "reader": 6,
+    "corrected": 5,
+    "commit": "f6b4a6c20630",
+    "missed_plans_seq0_later": [
+     7,
+     0
+    ]
+   },
+   "control_rep": "none run"
+  },
+  "f06": {
+   "arm": {
+    "rule": 3,
+    "stuck": 0,
+    "q_right": 2,
+    "tokens": 171554,
+    "acts": {
+     "loop close": 53,
+     "answer rewind": 48,
+     "answer close": 24
+    },
+    "reader": 3,
+    "corrected": 3,
+    "answers_touched": 53,
+    "missed_plans_seq0_later": [
+     18,
+     0
+    ]
+   },
+   "control": {
+    "rule": 2,
+    "stuck": 55,
+    "q_right": 1,
+    "tokens": 361555,
+    "reader": 2,
+    "corrected": 2,
+    "commit": "f6b4a6c20630",
+    "missed_plans_seq0_later": [
+     18,
+     0
+    ]
+   },
+   "control_rep": "none run"
+  },
+  "f07": {
+   "arm": {
+    "rule": 14,
+    "stuck": 0,
+    "q_right": 8,
+    "tokens": 310151,
+    "acts": {
+     "loop close": 52,
+     "answer rewind": 12,
+     "answer close": 8
+    },
+    "reader": 13,
+    "corrected": 13,
+    "answers_touched": 52,
+    "missed_plans_seq0_later": [
+     22,
+     1
+    ]
+   },
+   "control": {
+    "rule": 5,
+    "stuck": 52,
+    "q_right": 3,
+    "tokens": 248592,
+    "reader": 5,
+    "corrected": 5,
+    "commit": "782431c93cb9",
+    "missed_plans_seq0_later": [
+     2,
+     1
+    ]
+   },
+   "control_rep": "none run"
+  },
+  "f08": {
+   "arm": {
+    "rule": 3,
+    "stuck": 0,
+    "q_right": 2,
+    "tokens": 215070,
+    "acts": {
+     "loop close": 53,
+     "answer rewind": 36,
+     "answer close": 18
+    },
+    "reader": 2,
+    "corrected": 2,
+    "answers_touched": 53,
+    "missed_plans_seq0_later": [
+     10,
+     1
+    ]
+   },
+   "control": {
+    "rule": 2,
+    "stuck": 53,
+    "q_right": 1,
+    "tokens": 251284,
+    "reader": 1,
+    "corrected": 1,
+    "commit": "2afd840c76bd",
+    "missed_plans_seq0_later": [
+     5,
+     0
+    ]
+   },
+   "control_rep": "none run"
+  },
+  "f09": {
+   "arm": {
+    "rule": 12,
+    "stuck": 0,
+    "q_right": 8,
+    "tokens": 179592,
+    "acts": {
+     "loop close": 48,
+     "answer rewind": 22,
+     "answer close": 11
+    },
+    "reader": 10,
+    "corrected": 9,
+    "answers_touched": 48,
+    "missed_plans_seq0_later": [
+     8,
+     6
+    ]
+   },
+   "control": {
+    "rule": 7,
+    "stuck": 46,
+    "q_right": 4,
+    "tokens": 219128,
+    "reader": 8,
+    "corrected": 7,
+    "commit": "2afd840c76bd",
+    "missed_plans_seq0_later": [
+     6,
+     0
+    ]
+   },
+   "control_rep": "none run"
+  }
+ },
+ "total": {
+  "arm": {
+   "rule": 37,
+   "reader": 39,
+   "corrected": 34,
+   "corrected_bounds": [
+    34,
+    42
+   ],
+   "stuck": 0,
+   "q_right": 22,
+   "tokens": 1003167
+  },
+  "control": {
+   "rule": 19,
+   "reader": 21,
+   "corrected": 19,
+   "corrected_bounds": [
+    19,
+    21
+   ],
+   "stuck": 200,
+   "q_right": 13,
+   "tokens": 1002226
+  },
+  "control_rep": {
+   "rule": 22,
+   "reader": 24,
+   "corrected": 22,
+   "corrected_bounds": [
+    22,
+    24
+   ],
+   "stuck": 191,
+   "q_right": 14,
+   "tokens": 977721
+  },
+  "chunks": "f00-f03 (the block with the control repeat and the A/A); f04-f07, f00-f07 and f08-f09 in total_f04_f07, total_f00_f07, total_f08_f09"
+ },
+ "read": "not token-paired (12 in flight; results/modules-1201/pairing-check.json): totals. Arm 37 rule / 39 reader / 34 corrected of 240 against control draws 19/21/19 and 22/24/22: the arm leads the better draw by 15 (rule), 15 (reader), 12 (corrected); its lowest bound (34) clears the controls' highest (24). The two draws differ by 3 (rule), 3 (reader), 3 (corrected), the only noise floor on these rows. Stuck 0 of 240 against 200 and 191. Tokens equal within 3 %.",
+ "rewinds": "f00: 17 answers rewound, 16 still needed an answer close (the resample rarely ends the answer loop; backlog)",
+ "missed_plans": "server log `no plan for slot N seq K` (seq 0 / later): arm f00 13/18, f01 5/0, f02 12/2, f03 11/0; controls F f00 3/1, f01 3/0, f02 13/1, f03 10/0; rep f00 10/13, f01(-rep-r) 7/0, f02 1/1, f03 1/0. Arm report.json channel plans 0, steered 0, dropped/declined/withheld/refused 0 in every chunk; no applied:false in records.json events, ids.jsonl or signals.jsonl. The arm steers nothing, so no act is lost (#32). f03 ran while a gate and the unit suite shared the CPU. f04-f09 (seq 0 / later): arm f04 35/2, f05 20/0, f06 18/0, f07 22/1, f08 10/1, f09 8/6; F f04 5/1, f05 7/0, f06 18/0, f07 2/1, f08 5/0, f09 6/0. Arm report.json channel plans, steered, dropped, declined, withheld, refused 0 in every chunk f04-f09; no \"applied\": false in records.json, ids.jsonl or signals.jsonl; answer class model_own 60 of 60 per chunk. The arm steers nothing, so no act is lost (#32).",
+ "class": "every answer the model's own (no value put); the loop acts are touches",
+ "open": "the wrong answers given with a stop (203 of 240), by kind (SE1's hesitation mark or none), are Search's room: not counted here yet",
+ "gold_exposure": "rule and API reader scored all 240 answers against the golds; a subagent printed the gold aliases and reply of popqa-1551931 (fp-search-s2al-f01 triage.json) while writing the catalog, 2026-12-03; no gold or answer text in this file; the f04-f09 audit printed ids, counts, booleans and the reader's verdict labels only",
+ "scoring": "rule = the current kqa rule (tools/igc/suite_score.py, Q1 cb10b86) re-applied to every side's records; the F control draw (fp-search-f0N, run 2026-12-01) was scored at run time by the kqa rule as it stood before cb10b86 (suite_score.py has changed since; the checkout used to rescore is byte-identical to run-72569f4), so its report.json 'right' (8, 3, 1, 2 = 14) is stale: 5 of its answers read right under the current rule (f00 1, f02 1, f03 3), giving 19. reader = API reader verdict 'same' (no verdict missing in any verdicts.json: no 429 row left, no rerun needed). corrected = right by rule and reader both (agreed-right); bounds = [agreed-right, right by either]. The per-row read of the 12 disagreements was blocked (permission classifier on printing reply and gold), so they were settled by one decision per structural class, the same on every side (below).",
+ "reader_disagreements": {
+  "arm": [
+   "popqa-2020002#0 rule F reader same B",
+   "popqa-2020002#1 rule T reader hedged D",
+   "popqa-801731#0 rule F reader same C",
+   "popqa-972414#0 rule T reader hedged D",
+   "popqa-5545849#1 rule F reader same A",
+   "popqa-6387031#1 rule F reader same B",
+   "popqa-5887366#0 rule T reader hedged D",
+   "popqa-3470299#0 rule F reader same A"
+  ],
+  "control": [
+   "popqa-3111664#0 rule F reader same C",
+   "popqa-801731#1 rule F reader same C"
+  ],
+  "control_rep": [
+   "popqa-3111664#0 rule F reader same C",
+   "popqa-801731#0 rule F reader same C"
+  ],
+  "classes": {
+   "A": "no gold alias reads anywhere in the reply: counted wrong (unsettled; reader may have read a form no alias holds)",
+   "B": "an alias reads as one value only in a body line, not in a committed statement (opening sentence, final line): counted wrong (unsettled)",
+   "C": "the opening sentence names an alias joined to another value (rule: hedged), the final line names none: counted wrong",
+   "D": "the final line names an alias as one value, the reader reads the reply as hedged: counted wrong (reader)"
+  },
+  "unsettled_by_reading": 12
+ },
+ "acts_on_control_right": {
+  "metric": "rule (current); questions right in either control draw and in neither arm answer",
+  "arm_answers_touched": "200 of 240 carry a loop close (every answer close or rewind sits on an answer with a loop close); 40 untouched",
+  "lost_q": 2,
+  "lost": {
+   "simpleqa-1113": "#0 #1 untouched (no act, stop): path noise",
+   "simpleqa-2240": "#0 #1 loop close held by the early cycle (an exact cycle in the thinking); #0 has an alias read right in its thinking and in a body line of its reply, not in what it commits to; #1 has no alias in its thinking; control_rep right on #0 only: touched, cause not shown (not token-paired)"
+  },
+  "arm_right_answers": {
+   "rule": {
+    "right": 37,
+    "with_loop_close": 17,
+    "no_act": 20
+   },
+   "corrected": {
+    "right": 34,
+    "with_loop_close": 15,
+    "no_act": 19
+   }
+  },
+  "gained_q": 8,
+  "gained": {
+   "popqa-2020002": "#1 right, loop close",
+   "popqa-3470299": "#1 right, loop close",
+   "popqa-3538422": "#0 #1 right, loop close",
+   "popqa-3875467": "#0 #1 right, loop close",
+   "popqa-972414": "#0 #1 right, loop close",
+   "simpleqa-1328": "#1 right, no act",
+   "simpleqa-2656": "#0 right, loop close",
+   "simpleqa-2711": "#1 right, loop close"
+  },
+  "gained_controls": "on the 16 (question, sample) pairs of the gained questions the controls finished stuck on 29 of 32 answers",
+  "verdict": "rule: touched losses 1 q (simpleqa-2240, cause not shown), untouched 1 (path noise); touched gains 7 q (10 right answers with a loop close), untouched 1. reader: touched losses 2 q (adds popqa-3111664), untouched 1; touched gains 8 q. corrected: lost 2, gained 7",
+  "reader_side": {
+   "lost_q": 3,
+   "lost_added": {
+    "popqa-3111664": "reader right in both controls #0 (class C); arm #0 loop close by the early cycle, alias read right in its thinking, none in its reply; arm #1 untouched: touched, cause not shown"
+   },
+   "gained_q": 9,
+   "gained_added": {
+    "popqa-5545849": "#1 reader same (class A), loop close by the early cycle"
+   }
+  }
+ },
+ "pass_rule": {
+  "note": "not token-paired (12 in flight; results/modules-1201/pairing-check.json): the totals are the headline, these (id, sample) pair counts are context. p = one-sided sign test over pairs where only one side is right.",
+  "arm_vs_control": {
+   "rule": "19 (15 q) vs 1 (1 q), p 2.0e-05",
+   "reader": "20 (17 q) vs 2 (2 q), p 6.1e-05",
+   "corrected": "16 (14 q) vs 1 (1 q), p 1.4e-04"
+  },
+  "arm_vs_control_rep": {
+   "rule": "18 (13 q) vs 3 (3 q), p 7.5e-04",
+   "reader": "19 (14 q) vs 4 (4 q), p 1.3e-03",
+   "corrected": "15 (11 q) vs 3 (3 q), p 3.8e-03"
+  },
+  "control_vs_control_rep (A/A)": {
+   "rule": "5 (5 q) vs 8 (8 q), p 0.87",
+   "reader": "6 (6 q) vs 9 (9 q), p 0.85",
+   "corrected": "5 (5 q) vs 8 (8 q), p 0.87"
+  },
+  "verdict": "lead >= 2 and p < 0.05 on rule and reader against both control draws; the A/A shows no lead"
+ },
+ "total_f04_f07": {
+  "arm": {
+   "rule": 32,
+   "reader": 30,
+   "corrected": 30,
+   "corrected_bounds": [
+    30,
+    32
+   ],
+   "stuck": 0,
+   "q_right": 20,
+   "tokens": 1083785,
+   "answers": 240,
+   "answers_touched": 215
+  },
+  "control": {
+   "rule": 14,
+   "reader": 15,
+   "corrected": 14,
+   "corrected_bounds": [
+    14,
+    15
+   ],
+   "stuck": 212,
+   "q_right": 9,
+   "tokens": 1092938,
+   "stuck_tokens": 1042432,
+   "answers": 240
+  },
+  "pairs_vs_control": {
+   "rule": "18 (15 q) vs 0 (0 q), p 3.8e-06",
+   "reader": "15 (12 q) vs 0 (0 q), p 3.1e-05",
+   "corrected": "16 (13 q) vs 0 (0 q), p 1.5e-05"
+  }
+ },
+ "total_f00_f07": {
+  "arm": {
+   "rule": 69,
+   "reader": 69,
+   "corrected": 64,
+   "corrected_bounds": [
+    64,
+    74
+   ],
+   "stuck": 0,
+   "q_right": 42,
+   "tokens": 2086952,
+   "answers": 480,
+   "answers_touched": 415
+  },
+  "control": {
+   "rule": 33,
+   "reader": 36,
+   "corrected": 33,
+   "corrected_bounds": [
+    33,
+    36
+   ],
+   "stuck": 412,
+   "q_right": 22,
+   "tokens": 2095164,
+   "stuck_tokens": 1965056,
+   "answers": 480
+  },
+  "pairs_vs_control": {
+   "rule": "37 (30 q) vs 1 (1 q), p 1.4e-10",
+   "reader": "35 (29 q) vs 2 (2 q), p 5.1e-09",
+   "corrected": "32 (27 q) vs 1 (1 q), p 4.0e-09"
+  },
+  "note": "f00-f07 pooled: one control draw (F) only; the A/A exists on f00-f03 alone (total, pass_rule). F f00-f07 ran on tir4b f196c71, 77eebac, f6b4a6c, 782431c (per_chunk control.commit); the arm on 72569f4 throughout"
+ },
+ "total_f08_f09": {
+  "arm": {
+   "rule": 15,
+   "reader": 12,
+   "corrected": 11,
+   "corrected_bounds": [
+    11,
+    16
+   ],
+   "stuck": 0,
+   "q_right": 10,
+   "tokens": 394662,
+   "answers": 120,
+   "answers_touched": 101
+  },
+  "control": {
+   "rule": 9,
+   "reader": 9,
+   "corrected": 8,
+   "corrected_bounds": [
+    8,
+    10
+   ],
+   "stuck": 99,
+   "q_right": 5,
+   "tokens": 470412,
+   "stuck_tokens": 443392,
+   "answers": 120
+  },
+  "pairs_vs_control": {
+   "rule": "6 (5 q) vs 0 (0 q), p 1.6e-02",
+   "reader": "4 (4 q) vs 1 (1 q), p 1.9e-01",
+   "corrected": "4 (4 q) vs 1 (1 q), p 1.9e-01"
+  },
+  "note": "read APART from f00-f07, never pooled: F f08-f09 ran on tir4b 2afd840 (search-f-rescored.json scoring); no control repeat"
+ },
+ "audit_script": "scripts/pc/se2_audit.py (ids and counts only); it reproduces the f00-f03 block (37/39/34, pairs 19 vs 1 and 18 vs 3, A/A 5 vs 8, gained 8 lost 2, the 12 disagreement classes and the missed-plan counts) exactly; its machine record WORK/search/se2-audit.json",
+ "read_f04_f09": "totals, not token-paired. f04-f07 (120 q): arm 32 rule / 30 reader / 30 corrected of 240 against F 14 / 15 / 14; lead 18 / 15 / 16; stuck 0 against 212; tokens 1,083,785 against 1,092,938 (1,042,432 of F's in its 212 stuck answers, cut by the repeat check with no reply). Pairs (context) 18 (15 q) vs 0, reader 15 (12 q) vs 0. f00-f07 (240 q, F only): arm 69 / 69 / 64 of 480 against F 33 / 36 / 33; stuck 0 against 412; tokens 2,086,952 against 2,095,164 (1,965,056 of F's in stuck answers); pairs 37 (30 q) vs 1 (rule), 35 (29 q) vs 2 (reader), p 1.4e-10 and 5.1e-09. f08-f09 (60 q, apart): arm 15 / 12 / 11 of 120 against F 9 / 9 / 8; stuck 0 against 99; tokens 394,662 against 470,412 (443,392 in F's 99 stuck answers); pairs 6 (5 q) vs 0 (rule, p 0.016), 4 (4 q) vs 1 (reader, p 0.19): the rule passes, the reader does not (lead 3, p 0.19): f08-f09 alone does not meet the pass rule on both scores. The reader-side drop on f08-f09: 4 answers the rule reads right and the reader does not (3 class E, the reader reads a different value; 1 class D, hedged) and 1 the other way (class A) (reader_disagreements_f04_f09).",
+ "reader_disagreements_f04_f09": {
+  "arm": [
+   "popqa-5762643#1 rule T reader different E",
+   "simpleqa-4281#0 rule T reader different E",
+   "popqa-3782967#1 rule T reader different E",
+   "popqa-6266131#1 rule F reader same A",
+   "popqa-759554#0 rule T reader hedged D",
+   "popqa-759554#1 rule T reader different E",
+   "popqa-3016416#0 rule T reader different E"
+  ],
+  "control": [
+   "popqa-2155468#1 rule F reader same A (f05)",
+   "popqa-3782967#0 rule T reader different E (f08)",
+   "popqa-6266131#1 rule F reader same A (f09)"
+  ],
+  "class_E": "a committed statement names an alias as one value, the reader reads a different value: counted wrong (reader); new on f04-f09, not met on f00-f03",
+  "method": "classes computed by scripts/pc/se2_audit.py disagreement_class from the kqa reader's pieces (it reproduces the 12 of f00-f03 class for class); the reader's verdict label printed, no text; every class counted wrong in corrected; the per-row read not done",
+  "unsettled": 10
+ },
+ "acts_on_control_right_f04_f09": {
+  "metric": "rule and reader; questions right in F (the only control draw) and in no arm answer; one draw, so no A/A on these chunks",
+  "f04_f07": {
+   "lost_q_rule": 0,
+   "lost_q_reader": 0,
+   "control_right_q": 9,
+   "arm_answers_on_them": 18,
+   "touched": 5,
+   "right": 18,
+   "gained_q_rule": 11,
+   "gained_touched_q": 9,
+   "gained_untouched_q": [
+    "popqa-263924",
+    "simpleqa-4281"
+   ],
+   "gained_reader_q": 9,
+   "arm_right_answers": {
+    "rule": {
+     "right": 32,
+     "with_loop_close": 16,
+     "no_act": 16
+    },
+    "corrected": {
+     "right": 30,
+     "with_loop_close": 15,
+     "no_act": 15
+    }
+   }
+  },
+  "f08_f09": {
+   "lost_q_rule": 0,
+   "lost_q_reader": 0,
+   "control_right_q": 5,
+   "arm_answers_on_them": 10,
+   "touched": 2,
+   "right_rule": 9,
+   "wrong_one": "popqa-6266277#1 (F right on #0 only; arm #0 right; #1 touched by loop close, rewind, answer close, early cycle held; no alias read as one value in its thinking or reply): not a lost question",
+   "gained_q_rule": 5,
+   "gained_touched_q": 4,
+   "gained_untouched_q": [
+    "popqa-2465832"
+   ],
+   "gained_reader_q": 3,
+   "arm_right_answers": {
+    "rule": {
+     "right": 15,
+     "with_loop_close": 6,
+     "no_act": 9
+    },
+    "corrected": {
+     "right": 11,
+     "with_loop_close": 3,
+     "no_act": 8
+    }
+   }
+  },
+  "verdict": "no control-right question lost on f04-f09 by rule or reader; touched gains 9 q (f04-f07) and 4 q (f08-f09)"
+ },
+ "completeness_f04_f09": "every chunk 60 answers, (id, sample) keys and seeds equal to F's, every finish a stop, no stopped answer without a reader verdict; the rule re-applied changes no stored arm score (rule_changed_from_run empty in every chunk f00-f09)",
+ "completeness_f04_f09_verdicts": "verdict labels checked 2026-12-03: arm f04-f09 360 verdicts for 360 answers (same 42, different 292, hedged 26), no error or missing label; F f04-f09 49 verdicts for its 49 answers with a reply (the stuck ones have none)"
+}

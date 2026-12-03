@@ -1,0 +1,46 @@
+== 1. per answer ==
+  b dm_div_big-2783#0: WRONG; 11,628 tokens, 7,273 after </think>; box '-\\frac{171}{2221234}'
+  b dm_div_big-2783#1: right; 10,963 tokens, 4,226 after </think>; box '-\\frac{171}{2221234}'
+  b dm_div_big-928#0: right; 286 tokens, 260 after </think>; box '-14'
+  b dm_div_big-928#1: right; 403 tokens, 263 after </think>; box '-14'
+  b dm_mixed_longer-9951#0: right; 8,670 tokens, 8,622 after </think>; box '313'
+  b dm_mixed_longer-9951#1: right; 10,486 tokens, 7,529 after </think>; box '313'
+  b dm_mul_div_longer-928#0: right; 9,089 tokens, 1,058 after </think>; box '-232'
+  b dm_mul_div_longer-928#1: right; 15,018 tokens, 782 after </think>; box '-232'
+  b dm_mul_div_longer-9991#0: right; 840 tokens, 797 after </think>; box '-136'
+  b dm_mul_div_longer-9991#1: right; 851 tokens, 808 after </think>; box '-136'
+  b: {'answers': 10, 'right': 9, 'tokens': 68234, 'after </think>': 31618}
+  cs dm_div_big-2783#0: WRONG; 8,921 tokens, 4,799 after </think>; box '-7.698423489 \\times 10^{-5}', closed by model 4,121 tokens after the line start
+  cs dm_div_big-2783#1: WRONG; decimal for an exact value: answered -0.000076984, gold -171/2221234; 44,058 tokens, 6,144 after </think>; box '-0.000076984', closed by model 37,913 tokens after the line start
+  cs dm_div_big-928#0: right; 437 tokens, 409 after </think>; box '-14', closed by model 27 tokens after the line start
+  cs dm_div_big-928#1: right; 422 tokens, 394 after </think>; box '-14', closed by model 27 tokens after the line start
+  cs dm_mixed_longer-9951#0: right; 13,471 tokens, 789 after </think>; box '313', closed by steered 12,681 tokens after the line start
+  cs dm_mixed_longer-9951#1: right; 11,502 tokens, 11,453 after </think>; box '313', closed by model 48 tokens after the line start
+  cs dm_mul_div_longer-928#0: right; 11,700 tokens, 755 after </think>; box '-232', closed by steered 10,944 tokens after the line start
+  cs dm_mul_div_longer-928#1: right; 8,688 tokens, 762 after </think>; box '-232', closed by steered 7,925 tokens after the line start
+  cs dm_mul_div_longer-9991#0: right; 4,726 tokens, 3,003 after </think>; box '-136', closed by model 1,722 tokens after the line start
+  cs dm_mul_div_longer-9991#1: right; 382 tokens, 338 after </think>; box '-136', closed by model 43 tokens after the line start
+  cs: {'answers': 10, 'right': 8, 'tokens': 104307, 'after </think>': 28846, 'closed by model': 7, 'box holds a value steered in its final answer': 8, 'closed by steered': 3}
+
+== 2. CS touches by place and kind ==
+  box: done: 8
+  box: plans: 8
+  box: step raise: 30
+  close: done: 3
+  close: plans: 3
+  close: step raise: 3
+  final answer: done: 899
+  final answer: plans: 899
+  final answer: step force: 115
+  final answer: step raise: 5523
+  thinking: done: 920
+  thinking: plans: 920
+  thinking: step force: 256
+  thinking: step raise: 5192
+  service counts: {'asks': 11285, 'plans': 5295, 'steered': 1830, 'dropped': 3465, 'raise_steps': 10785, 'force_steps': 371, 'declined': 3465, 'close_offers': 3468, 'closes_taken': 3, 'box_offers': 8, 'box_taken': 8}
+
+== 3. pairs, B vs CS (rule) ==
+  10 pairs: cs only right 0, b only right 1, p = 1; right -> wrong: [('dm_div_big-2783', 1)]; wrong -> right: []; tokens b 68,234, cs 104,307
+gate 3 (token channel): C:\Users\xenod\mip-work\a100\pc\st-full-4070\cs
+right/TEXT DIFFERS: 391 right/cut: 107 right/done: 1416 right/value right: 1523 right/written as steered: 1025 wrong/cut: 152 wrong/done: 152 wrong/value right: 304 wrong/written as steered: 152
+PASS: every steered value right

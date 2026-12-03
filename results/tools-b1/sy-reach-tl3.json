@@ -1,0 +1,139 @@
+{
+ "label": "4B NVFP4 W4A8 \u00b7 llama.cpp+MIP \u00b7 PC layer, RTX 5060 Ti, frozen 2afd840, TL3 tools arm (control, record only)",
+ "what": "MIP-Syntax's reach on TL3: the tool calls that do not parse (the grammar) or break the schema, per answer and distinct question, right / not right",
+ "rule": "scripts/pc/sy_reach_tl3.py docstring",
+ "answers": 240,
+ "questions": 120,
+ "calls_in_text": 3871,
+ "calls_by_set": {
+  "finished": 449,
+  "in flight": 3422
+ },
+ "syntax_counts_recorded": {
+  "answers_with_a_syntax_detector": 0,
+  "note": "TL3's arm carried no --syntax-count / --syntax-soft, so the harness recorded no syntax kind; the count is this re-parse beside the dispatcher's own tool_calls counts"
+ },
+ "by_kind": {
+  "parses": 3867,
+  "schema": 1,
+  "cut at the stop": 3
+ },
+ "by_place": {
+  "after": 3871
+ },
+ "grammar_failures": {
+  "calls": 0,
+  "answers": 0,
+  "questions": 0,
+  "right_answers": 0,
+  "not_right_answers": 0,
+  "families": {}
+ },
+ "schema_invalid": {
+  "calls": 1,
+  "answers": 1,
+  "questions": 1,
+  "right_answers": 0,
+  "not_right_answers": 1,
+  "families": {
+   "M": 1
+  }
+ },
+ "cut_at_the_stop": {
+  "calls": 3,
+  "answers": 3,
+  "questions": 2,
+  "right_answers": 0,
+  "not_right_answers": 3,
+  "families": {
+   "L": 1,
+   "M": 2
+  }
+ },
+ "harness_counts_finished": {
+  "malformed": 1,
+  "unparsed": 0,
+  "unclosed": 0,
+  "log ok": 418,
+  "log tool error": 30,
+  "log malformed": 1
+ },
+ "reading": "no room on TL3 for MIP-Syntax: 0 of 3,871 calls fail the grammar; 1 breaks its schema (an argument outside the tool's enum), in 1 answer that is not right (1 q, M), the 11th of its 24 calls, after 9 tool errors (the first not-ok reply is a lookup miss), so a fixed call is not shown to change it: at most 1 wrong answer (1 q). Extends SY1's recount (234 finished answers) to the 6 in flight; Syntax is measured apart, on a set chosen for its point (plan SY6)",
+ "per_answer": [
+  {
+   "answer": "B1-M-033#1",
+   "family": "M",
+   "right": false,
+   "in_flight": false,
+   "calls": 24,
+   "grammar": 0,
+   "schema": 1,
+   "cut_at_stop": 0,
+   "reasons": {
+    "invalid arguments": 1
+   },
+   "places": {
+    "schema/after": 1
+   },
+   "harness_log_first_not_ok": "tool error",
+   "harness_log_malformed_at": [
+    10
+   ]
+  },
+  {
+   "answer": "B1-L-151#1",
+   "family": "L",
+   "right": false,
+   "in_flight": true,
+   "calls": 633,
+   "grammar": 0,
+   "schema": 0,
+   "cut_at_stop": 1,
+   "reasons": {
+    "not closed": 1
+   },
+   "places": {
+    "cut at the stop/after": 1
+   },
+   "harness_log_first_not_ok": null,
+   "harness_log_malformed_at": []
+  },
+  {
+   "answer": "B1-M-062#0",
+   "family": "M",
+   "right": false,
+   "in_flight": true,
+   "calls": 886,
+   "grammar": 0,
+   "schema": 0,
+   "cut_at_stop": 1,
+   "reasons": {
+    "not closed": 1
+   },
+   "places": {
+    "cut at the stop/after": 1
+   },
+   "harness_log_first_not_ok": null,
+   "harness_log_malformed_at": []
+  },
+  {
+   "answer": "B1-M-062#1",
+   "family": "M",
+   "right": false,
+   "in_flight": true,
+   "calls": 886,
+   "grammar": 0,
+   "schema": 0,
+   "cut_at_stop": 1,
+   "reasons": {
+    "not closed": 1
+   },
+   "places": {
+    "cut at the stop/after": 1
+   },
+   "harness_log_first_not_ok": null,
+   "harness_log_malformed_at": []
+  }
+ ],
+ "date": "2026-12-03"
+}

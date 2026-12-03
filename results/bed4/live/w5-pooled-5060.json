@@ -1,0 +1,245 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti)",
+ "what": "bed 4 W5: the three arms on the stack vs the paired stack, div_big arm half (sha256(id)[0] 0-7), 2 seeds, T 0.6, full context",
+ "sets": {
+  "w5_first": "42 q (results/bed4/live/w5-first-5060.json)",
+  "w5b": "42 new unseen q, same draw (scripts/pc/bed4_w5_widen.py)"
+ },
+ "commits": {
+  "w5": "fdc0f676",
+  "w5b": "5422099a",
+  "tools_igc_changed_between": "no (git diff --stat empty)",
+  "server_sha": "94ea6fbdbe0a6912 both"
+ },
+ "reader": "API reader rerun to 0 HTTP errors on every arm (W5b: stack, st-closing-line, st-relation-put rerun once; st-suppress-wrong 0 at first)",
+ "gate3_w5b": {
+  "stack": "dm_div_big-554#1 right done inline value: '224 / 41' = '5 \\\\text{ rem } 19'; text '4...$\\n$41 \\\\times 225470 = 9244270$.\\n$924'",
+  "st-closing-line": "dm_div_big-1510#0 right done inline value: '69865 * 5' = '349325'; text ' final answer in \\\\boxed{}\". This suggest'",
+  "st-relation-put": "dm_div_big-554#0 right done approx value: '11959 / 73' = '163.8219178'; text '\\n79: $11959 = 79 \\\\times 151 + 40$. No.\\n8'",
+  "st-suppress-wrong": "dm_div_big-554#0 right done inline value: '159-153' = '6'; text ' it divisible by 19?\\n$120175991 / 19$.\\n$'"
+ },
+ "w5b_alone": {
+  "stack": {
+   "pairs": 84,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 71,
+   "right_corrected": 77,
+   "classes": {
+    "guided_by_software": 76,
+    "model_own": 8
+   },
+   "finishes": {
+    "stop": 84
+   }
+  },
+  "st-closing-line": {
+   "pairs": 84,
+   "rule": {
+    "arm_only": 4,
+    "ref_only": 1,
+    "p": 0.1875
+   },
+   "corrected": {
+    "arm_only": 3,
+    "ref_only": 1,
+    "p": 0.3125
+   },
+   "passes": false,
+   "right_rule": 74,
+   "right_corrected": 79,
+   "classes": {
+    "guided_by_software": 76,
+    "model_own": 8
+   },
+   "finishes": {
+    "stop": 84
+   }
+  },
+  "st-relation-put": {
+   "pairs": 84,
+   "rule": {
+    "arm_only": 7,
+    "ref_only": 2,
+    "p": 0.0898
+   },
+   "corrected": {
+    "arm_only": 4,
+    "ref_only": 1,
+    "p": 0.1875
+   },
+   "passes": false,
+   "right_rule": 76,
+   "right_corrected": 80,
+   "classes": {
+    "guided_by_software": 76,
+    "model_own": 8
+   },
+   "finishes": {
+    "stop": 84
+   }
+  },
+  "st-suppress-wrong": {
+   "pairs": 84,
+   "rule": {
+    "arm_only": 4,
+    "ref_only": 2,
+    "p": 0.3438
+   },
+   "corrected": {
+    "arm_only": 4,
+    "ref_only": 2,
+    "p": 0.3438
+   },
+   "passes": false,
+   "right_rule": 73,
+   "right_corrected": 79,
+   "classes": {
+    "guided_by_software": 74,
+    "model_own": 10
+   },
+   "finishes": {
+    "stop": 84
+   }
+  }
+ },
+ "pooled_w5_w5b": {
+  "stack": {
+   "pairs": 168,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 147,
+   "right_corrected": 157,
+   "classes": {
+    "guided_by_software": 152,
+    "model_own": 16
+   },
+   "finishes": {
+    "stop": 168
+   }
+  },
+  "st-closing-line": {
+   "pairs": 168,
+   "rule": {
+    "arm_only": 8,
+    "ref_only": 1,
+    "p": 0.0195
+   },
+   "corrected": {
+    "arm_only": 7,
+    "ref_only": 2,
+    "p": 0.0898
+   },
+   "passes": false,
+   "right_rule": 154,
+   "right_corrected": 162,
+   "classes": {
+    "guided_by_software": 156,
+    "model_own": 12
+   },
+   "finishes": {
+    "stop": 168
+   }
+  },
+  "st-relation-put": {
+   "pairs": 168,
+   "rule": {
+    "arm_only": 10,
+    "ref_only": 3,
+    "p": 0.0461
+   },
+   "corrected": {
+    "arm_only": 8,
+    "ref_only": 3,
+    "p": 0.1133
+   },
+   "passes": false,
+   "right_rule": 154,
+   "right_corrected": 162,
+   "classes": {
+    "guided_by_software": 154,
+    "model_own": 14
+   },
+   "finishes": {
+    "stop": 168
+   }
+  },
+  "st-suppress-wrong": {
+   "pairs": 168,
+   "rule": {
+    "arm_only": 6,
+    "ref_only": 2,
+    "p": 0.1445
+   },
+   "corrected": {
+    "arm_only": 6,
+    "ref_only": 3,
+    "p": 0.2539
+   },
+   "passes": false,
+   "right_rule": 151,
+   "right_corrected": 160,
+   "classes": {
+    "guided_by_software": 152,
+    "model_own": 16
+   },
+   "finishes": {
+    "stop": 168
+   }
+  }
+ },
+ "stack_missed": "11 answers on 10 distinct questions (reader), all div_big: 1510, 2797, 3812, 4483, 6225, 6334, 7173, 7472, 764, 8230",
+ "by_question": {
+  "st_closing_line": {
+   "wins": "7 answers on 7 q (1510#0, 2797#1, 3812#1, 7173#1, 7472#1, 764#0, 8230#1)",
+   "loses": "2 on 2 q (2306#0, 4483#1)"
+  },
+  "st_relation_put": {
+   "wins": "8 on 8 q (1510#0, 2797#0, 4483#0, 6225#0, 7173#1, 7472#1, 764#0, 8230#1)",
+   "loses": "3 on 2 q (2306#0, 2306#1, 9320#1)"
+  },
+  "st_suppress_wrong": {
+   "wins": "6 on 5 q (2797#0, 2797#1, 4483#0, 6225#0, 7173#1, 764#0)",
+   "loses": "3 on 3 q (2306#0, 6225#1, 6334#0)"
+  }
+ },
+ "shared_keys_note": "764#0 and 7173#1 are wins in all three arms and 2306#0 a loss in all three: these keys move with the stack draw, so the three leads are not three independent pieces of evidence; read: the stack parts from all three arms at the same token on these keys (plain text, no put near), the arms agree further on",
+ "rule_vs_reader": "every rule/reader disagreement read: all are equivalent forms the rule misreads (mixed number, repeating decimal, sign on the denominator), except stack 2797#1 hedged (reader: wrong)",
+ "verdict": {
+  "stopped": "none (no arm turns more right answers wrong than it fixes)",
+  "passes": "none: st-closing-line passes the rule (+8/-1, p 0.0195) but not the reader (+7/-2, p 0.0898); st-relation-put rule +10/-3 p 0.0461, reader +8/-3 p 0.1133; st-suppress-wrong +6/-2 / +6/-3",
+  "status": "not shown at this n; widened once more by W5c (84 new questions), fixed before any W5c token as the last extension"
+ },
+ "classes": "every answer guided by software or the model own; none written by software (classes per arm in pooled_w5_w5b)",
+ "parting": {
+  "script": "scripts/pc/bed4_parting.py",
+  "arm_vs_stack_median_tokens": {
+   "st-closing-line": 106,
+   "st-relation-put": 97,
+   "st-suppress-wrong": 91
+  },
+  "arm_vs_arm_median_tokens": "90-103",
+  "prompt_ids_equal": "every key",
+  "events_before_parting": "same kinds and counts in arm and stack; none of an arm own kind",
+  "noise_floor": "arm vs arm discordant 8-10 of 168 pairs; arm vs stack 9-11",
+  "reading": "paired by question and seed name only; sign test valid for the configs in aggregate; no single win or loss is the act"
+ }
+}

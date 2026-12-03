@@ -15,7 +15,7 @@ SRV=${SRV:-/c/AI/llama.cpp/build-w4a8/bin/llama-server.exe}
 export PATH="/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin/x64:/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin:$PATH"   # cudart/cublas for the new build
 echo "server $SRV $(sha256sum $SRV | cut -c1-16) gguf $GGUF gpu $GPU np $N args $*" > $W/pc/r9$TAG.setup
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU $SRV -m $GGUF -ngl 999 \
-  -c 262144 -np $N -kvu -fa on --host 127.0.0.1 --port $PORT --no-webui "$@" > $G/llama-r9$TAG.log 2>&1 &
+  -c 262144 -np $N -kvu -fa on --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port $PORT --no-webui "$@" > $G/llama-r9$TAG.log 2>&1 &
 SP=$!
 for i in $(seq 1 90); do curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok && break; sleep 2; done
 curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok || { echo "server did not start"; exit 2; }
@@ -27,7 +27,7 @@ python tools/igc/tir4b.py run $C --out $W/pc/r9$TAG-ctrl > $W/pc-r9$TAG-ctrl.log
 P2=$!
 for arm in r9$TAG-gen r9$TAG-ctrl; do
   python -m tools.igc.answer_check --follow $W/pc/$arm --rows $W/$ROWS \
-    --env D:/Github/Strata/.worktrees/native-qwenputer-p0/.env > $W/readers-pc-$arm.log 2>&1 &
+    --env ${READER_ENV:-D:/Github/mip-research/.env} > $W/readers-pc-$arm.log 2>&1 &
 done
 wait $P1 $P2
 kill $SP

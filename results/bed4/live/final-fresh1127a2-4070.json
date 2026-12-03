@@ -1,0 +1,179 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 4070 SUPER)",
+ "stage": "fresh set fresh-1127, half a (rerun a2): 30 q never measured before this rerun (MATH-500 L1-4 10 q, DeepMind 20 q) x 2 seeds, on the repaired rows (the DeepMind neutral line had a backspace in place of the backslash-b of the box command), fresh control on the same card",
+ "reference": "control run in the same comparison (same card, rows, seeds)",
+ "rows": "final-fresh1127-a.fixed.jsonl (outside the repo; ids in results/fresh-1127/ids.json)",
+ "disclosure": "half a was read once under the row fault (the faulted run, kept as a disclosed record only, stack +5 / -0 by the reader); this rerun repeats a measurement already seen. It stays out of every count.",
+ "result": "stack +7 / -0 against control under the rule and the reader (p 0.0078): passes. final +6 / -0 (p 0.016): passes. bx-best +6 / -1 (p 0.0625). Control misses 7 answers on 5 distinct questions (MATH 4, dm_mul_div_longer 1), all stuck.",
+ "wrong_answers": "final: stdmath-43e87f6b s0, guided by software (value 3, gold -9); bx-best: stdmath-43e87f6b s0 and dm_linear_1d-7476 s0, the model's own. No answer written by software is wrong.",
+ "math_golds": "rescore_math_gold.py: 3 of 10 MATH golds rebuilt, 0 changed; 7 not rebuilt by the script (outside levels 3-4)",
+ "reader": "answer_check rerun to 0 HTTP errors on every arm",
+ "gate3": "PASS on stack, final, bx-best: every checked steered value right",
+ "vs_control": {
+  "control": {
+   "pairs": 60,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 53,
+   "right_corrected": 53,
+   "classes": {
+    "model_own": 60
+   },
+   "finishes": {
+    "stop": 53,
+    "stuck": 7
+   }
+  },
+  "stack": {
+   "pairs": 60,
+   "rule": {
+    "arm_only": 7,
+    "ref_only": 0,
+    "p": 0.0078
+   },
+   "corrected": {
+    "arm_only": 7,
+    "ref_only": 0,
+    "p": 0.0078
+   },
+   "passes": true,
+   "right_rule": 60,
+   "right_corrected": 60,
+   "classes": {
+    "guided_by_software": 49,
+    "model_own": 11
+   },
+   "finishes": {
+    "stop": 60
+   }
+  },
+  "final": {
+   "pairs": 60,
+   "rule": {
+    "arm_only": 6,
+    "ref_only": 0,
+    "p": 0.0156
+   },
+   "corrected": {
+    "arm_only": 6,
+    "ref_only": 0,
+    "p": 0.0156
+   },
+   "passes": true,
+   "right_rule": 59,
+   "right_corrected": 59,
+   "classes": {
+    "model_own": 8,
+    "written_by_software": 37,
+    "guided_by_software": 15
+   },
+   "finishes": {
+    "stop": 60
+   }
+  },
+  "bx-best": {
+   "pairs": 60,
+   "rule": {
+    "arm_only": 6,
+    "ref_only": 1,
+    "p": 0.0625
+   },
+   "corrected": {
+    "arm_only": 6,
+    "ref_only": 1,
+    "p": 0.0625
+   },
+   "passes": false,
+   "right_rule": 58,
+   "right_corrected": 58,
+   "classes": {
+    "model_own": 19,
+    "guided_by_software": 41
+   },
+   "finishes": {
+    "stop": 60
+   }
+  }
+ },
+ "vs_stack": {
+  "stack": {
+   "pairs": 60,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 60,
+   "right_corrected": 60,
+   "classes": {
+    "guided_by_software": 49,
+    "model_own": 11
+   },
+   "finishes": {
+    "stop": 60
+   }
+  },
+  "final": {
+   "pairs": 60,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 1,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 1,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 59,
+   "right_corrected": 59,
+   "classes": {
+    "model_own": 8,
+    "written_by_software": 37,
+    "guided_by_software": 15
+   },
+   "finishes": {
+    "stop": 60
+   }
+  },
+  "bx-best": {
+   "pairs": 60,
+   "rule": {
+    "arm_only": 0,
+    "ref_only": 2,
+    "p": 1.0
+   },
+   "corrected": {
+    "arm_only": 0,
+    "ref_only": 2,
+    "p": 1.0
+   },
+   "passes": false,
+   "right_rule": 58,
+   "right_corrected": 58,
+   "classes": {
+    "model_own": 19,
+    "guided_by_software": 41
+   },
+   "finishes": {
+    "stop": 60
+   }
+  }
+ }
+}

@@ -1,0 +1,1009 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SE3 (next arm: the live DK1 retriever in place of the oracle), DK2",
+ "build": "CPU replay, no model",
+ "date": "2026-12-03",
+ "inputs": {
+  "bank": "C:/Users/xenod/mip-work/search/se3-fork-bank-se2-f00-07-out64.jsonl (outside the repository)",
+  "store": "C:/Users/xenod/mip-work/wiki/dk1-store",
+  "dump": "C:/Users/xenod/mip-work/wiki/dump/20231101.en",
+  "tokenizer": "C:/Users/xenod/mip-work/q4b-hf (the spelling check only)",
+  "bank_meta": "results/modules-1201/se3-fork-bank-se2.json",
+  "oracle_arm": "results/modules-1201/se3-fork-se2.json",
+  "ceiling": "results/modules-1201/dk1-ceiling.json"
+ },
+ "code": {
+  "path": "tools/igc/fork_probe.search_fact (retrieve, extract, voice_breaks, the channel spelling check), tools/igc/search_steer.make_retriever('dk1', form fact_line)",
+  "spell": "token_trie.ValueDag.build over vocab_pieces of the run tokenizer, as fork_probe.run_search_forks builds it: judged offline",
+  "alias_rule": "scripts/pc/se3_fork_read.whole (gold) / inside (no_exact), the SE3 reader's"
+ },
+ "split": {
+  "function": "scripts/pc/search_rows.side (sha256 of TUNE_SALT + id, first hex digit 0-7: tune)",
+  "bank_lines": 119,
+  "tune": 119,
+  "check_side_read": 0,
+  "stored_side_disagrees": 0,
+  "asserted": "0 check-side forks retrieved or classified"
+ },
+ "unit": "a fork (bank line: one question, one F sample); the oracle arm's counts are fork x 2 seeds",
+ "forks": 119,
+ "questions": 83,
+ "errors": [],
+ "by_tier": {
+  "own article": {
+   "all": {
+    "forks": 55,
+    "questions": 38
+   },
+   "gold": {
+    "forks": 8,
+    "questions": 5
+   },
+   "no_exact": {
+    "forks": 0,
+    "questions": 0
+   },
+   "wrong": {
+    "forks": 47,
+    "questions": 33
+   },
+   "declined": {
+    "forks": 0,
+    "questions": 0
+   },
+   "declined_by": {},
+   "rules": {
+    "R1_own_article": {
+     "gold_kept": {
+      "forks": 8,
+      "questions": 5
+     },
+     "gold_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "wrong_kept": {
+      "forks": 5,
+      "questions": 4
+     },
+     "wrong_declined": {
+      "forks": 42,
+      "questions": 29
+     }
+    },
+    "R2_subject_in_line": {
+     "gold_kept": {
+      "forks": 8,
+      "questions": 5
+     },
+     "gold_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "wrong_kept": {
+      "forks": 25,
+      "questions": 18
+     },
+     "wrong_declined": {
+      "forks": 22,
+      "questions": 15
+     }
+    },
+    "R1_or_R2": {
+     "gold_kept": {
+      "forks": 8,
+      "questions": 5
+     },
+     "gold_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "wrong_kept": {
+      "forks": 25,
+      "questions": 18
+     },
+     "wrong_declined": {
+      "forks": 22,
+      "questions": 15
+     }
+    },
+    "R1_and_R2": {
+     "gold_kept": {
+      "forks": 8,
+      "questions": 5
+     },
+     "gold_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "wrong_kept": {
+      "forks": 5,
+      "questions": 4
+     },
+     "wrong_declined": {
+      "forks": 42,
+      "questions": 29
+     }
+    }
+   },
+   "ids": {
+    "gold": [
+     "popqa-2136260#1",
+     "popqa-3904602#0",
+     "popqa-3904602#1",
+     "popqa-4090043#0",
+     "popqa-4090043#1",
+     "popqa-707439#0",
+     "simpleqa-4172#0",
+     "simpleqa-4172#1"
+    ],
+    "no_exact": [],
+    "wrong": [
+     "popqa-1121512#0",
+     "popqa-1121512#1",
+     "popqa-1294409#0",
+     "popqa-1294409#1",
+     "popqa-1376294#1",
+     "popqa-1634003#0",
+     "popqa-1634003#1",
+     "popqa-1693517#1",
+     "popqa-1787935#1",
+     "popqa-1923189#1",
+     "popqa-192848#1",
+     "popqa-2126879#0",
+     "popqa-2126879#1",
+     "popqa-3088225#0",
+     "popqa-3088225#1",
+     "popqa-3232712#0",
+     "popqa-3232712#1",
+     "popqa-3524273#0",
+     "popqa-3524273#1",
+     "popqa-3591887#1",
+     "popqa-3629914#1",
+     "popqa-3633767#0",
+     "popqa-3633767#1",
+     "popqa-3952545#1",
+     "popqa-4042471#1",
+     "popqa-4090925#0",
+     "popqa-4090925#1",
+     "popqa-4399293#0",
+     "popqa-4399293#1",
+     "popqa-4934000#0",
+     "popqa-4934000#1",
+     "popqa-5146049#0",
+     "popqa-5343341#1",
+     "popqa-5345484#0",
+     "popqa-5345484#1",
+     "popqa-5526254#0",
+     "popqa-5545849#1",
+     "popqa-5913311#0",
+     "popqa-5913311#1",
+     "popqa-5921990#0",
+     "popqa-5921990#1",
+     "popqa-5945781#0",
+     "popqa-6103684#1",
+     "popqa-6205548#1",
+     "popqa-6305089#0",
+     "simpleqa-1258#0",
+     "simpleqa-2937#1"
+    ],
+    "declined": []
+   },
+   "ids_wrong_kept_by_R1_or_R2": [
+    "popqa-1294409#0",
+    "popqa-1294409#1",
+    "popqa-1376294#1",
+    "popqa-1634003#0",
+    "popqa-1634003#1",
+    "popqa-1693517#1",
+    "popqa-1923189#1",
+    "popqa-3952545#1",
+    "popqa-4042471#1",
+    "popqa-4090925#0",
+    "popqa-4090925#1",
+    "popqa-4399293#0",
+    "popqa-4399293#1",
+    "popqa-5146049#0",
+    "popqa-5345484#0",
+    "popqa-5345484#1",
+    "popqa-5526254#0",
+    "popqa-5545849#1",
+    "popqa-5913311#0",
+    "popqa-5913311#1",
+    "popqa-5921990#0",
+    "popqa-5921990#1",
+    "popqa-5945781#0",
+    "simpleqa-1258#0",
+    "simpleqa-2937#1"
+   ],
+   "ids_gold_declined_by": {
+    "R1_own_article": [],
+    "R2_subject_in_line": [],
+    "R1_or_R2": [],
+    "R1_and_R2": []
+   },
+   "rule_wrong_forks": {
+    "forks": 53,
+    "questions": 36
+   },
+   "gold_on_rule_wrong_forks": {
+    "forks": 7,
+    "questions": 4
+   }
+  },
+  "other article": {
+   "all": {
+    "forks": 28,
+    "questions": 20
+   },
+   "gold": {
+    "forks": 2,
+    "questions": 1
+   },
+   "no_exact": {
+    "forks": 0,
+    "questions": 0
+   },
+   "wrong": {
+    "forks": 23,
+    "questions": 17
+   },
+   "declined": {
+    "forks": 3,
+    "questions": 2
+   },
+   "declined_by": {
+    "nothing retrieved": {
+     "forks": 3,
+     "questions": 2
+    }
+   },
+   "rules": {
+    "R1_own_article": {
+     "gold_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "gold_declined": {
+      "forks": 2,
+      "questions": 1
+     },
+     "no_exact_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "wrong_kept": {
+      "forks": 4,
+      "questions": 3
+     },
+     "wrong_declined": {
+      "forks": 19,
+      "questions": 14
+     }
+    },
+    "R2_subject_in_line": {
+     "gold_kept": {
+      "forks": 2,
+      "questions": 1
+     },
+     "gold_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "wrong_kept": {
+      "forks": 16,
+      "questions": 13
+     },
+     "wrong_declined": {
+      "forks": 7,
+      "questions": 4
+     }
+    },
+    "R1_or_R2": {
+     "gold_kept": {
+      "forks": 2,
+      "questions": 1
+     },
+     "gold_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "wrong_kept": {
+      "forks": 16,
+      "questions": 13
+     },
+     "wrong_declined": {
+      "forks": 7,
+      "questions": 4
+     }
+    },
+    "R1_and_R2": {
+     "gold_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "gold_declined": {
+      "forks": 2,
+      "questions": 1
+     },
+     "no_exact_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "wrong_kept": {
+      "forks": 4,
+      "questions": 3
+     },
+     "wrong_declined": {
+      "forks": 19,
+      "questions": 14
+     }
+    }
+   },
+   "ids": {
+    "gold": [
+     "popqa-280474#0",
+     "popqa-280474#1"
+    ],
+    "no_exact": [],
+    "wrong": [
+     "popqa-1638077#0",
+     "popqa-1638077#1",
+     "popqa-1897548#0",
+     "popqa-2073781#0",
+     "popqa-2073781#1",
+     "popqa-2669469#0",
+     "popqa-2669469#1",
+     "popqa-3470481#0",
+     "popqa-3470481#1",
+     "popqa-4046450#0",
+     "popqa-4046450#1",
+     "popqa-5714127#0",
+     "popqa-6417067#0",
+     "simpleqa-1805#1",
+     "simpleqa-2711#1",
+     "simpleqa-3203#0",
+     "simpleqa-3269#0",
+     "simpleqa-3269#1",
+     "simpleqa-369#1",
+     "simpleqa-3891#1",
+     "simpleqa-3918#1",
+     "simpleqa-4247#0",
+     "simpleqa-998#1"
+    ],
+    "declined": [
+     "popqa-1729008#1",
+     "simpleqa-1549#0",
+     "simpleqa-1549#1"
+    ]
+   },
+   "ids_wrong_kept_by_R1_or_R2": [
+    "popqa-1897548#0",
+    "popqa-2073781#0",
+    "popqa-2073781#1",
+    "popqa-2669469#0",
+    "popqa-2669469#1",
+    "popqa-5714127#0",
+    "popqa-6417067#0",
+    "simpleqa-2711#1",
+    "simpleqa-3203#0",
+    "simpleqa-3269#0",
+    "simpleqa-3269#1",
+    "simpleqa-369#1",
+    "simpleqa-3891#1",
+    "simpleqa-3918#1",
+    "simpleqa-4247#0",
+    "simpleqa-998#1"
+   ],
+   "ids_gold_declined_by": {
+    "R1_own_article": [
+     "popqa-280474#0",
+     "popqa-280474#1"
+    ],
+    "R2_subject_in_line": [],
+    "R1_or_R2": [],
+    "R1_and_R2": [
+     "popqa-280474#0",
+     "popqa-280474#1"
+    ]
+   },
+   "rule_wrong_forks": {
+    "forks": 24,
+    "questions": 17
+   },
+   "gold_on_rule_wrong_forks": {
+    "forks": 2,
+    "questions": 1
+   }
+  },
+  "missed": {
+   "all": {
+    "forks": 25,
+    "questions": 16
+   },
+   "gold": {
+    "forks": 0,
+    "questions": 0
+   },
+   "no_exact": {
+    "forks": 0,
+    "questions": 0
+   },
+   "wrong": {
+    "forks": 25,
+    "questions": 16
+   },
+   "declined": {
+    "forks": 0,
+    "questions": 0
+   },
+   "declined_by": {},
+   "rules": {
+    "R1_own_article": {
+     "gold_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "gold_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "wrong_kept": {
+      "forks": 3,
+      "questions": 2
+     },
+     "wrong_declined": {
+      "forks": 22,
+      "questions": 14
+     }
+    },
+    "R2_subject_in_line": {
+     "gold_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "gold_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "wrong_kept": {
+      "forks": 12,
+      "questions": 7
+     },
+     "wrong_declined": {
+      "forks": 13,
+      "questions": 9
+     }
+    },
+    "R1_or_R2": {
+     "gold_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "gold_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "wrong_kept": {
+      "forks": 12,
+      "questions": 7
+     },
+     "wrong_declined": {
+      "forks": 13,
+      "questions": 9
+     }
+    },
+    "R1_and_R2": {
+     "gold_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "gold_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "wrong_kept": {
+      "forks": 3,
+      "questions": 2
+     },
+     "wrong_declined": {
+      "forks": 22,
+      "questions": 14
+     }
+    }
+   },
+   "ids": {
+    "gold": [],
+    "no_exact": [],
+    "wrong": [
+     "popqa-1846199#0",
+     "popqa-2877692#0",
+     "popqa-2985037#0",
+     "popqa-2985037#1",
+     "popqa-3228628#1",
+     "popqa-4033357#0",
+     "popqa-4033357#1",
+     "popqa-4173872#0",
+     "popqa-4771538#1",
+     "popqa-5329237#0",
+     "popqa-5329237#1",
+     "popqa-669980#0",
+     "popqa-669980#1",
+     "popqa-694940#0",
+     "simpleqa-1952#0",
+     "simpleqa-1952#1",
+     "simpleqa-1958#0",
+     "simpleqa-1958#1",
+     "simpleqa-2261#0",
+     "simpleqa-2261#1",
+     "simpleqa-4040#0",
+     "simpleqa-4264#0",
+     "simpleqa-4264#1",
+     "simpleqa-764#0",
+     "simpleqa-764#1"
+    ],
+    "declined": []
+   },
+   "ids_wrong_kept_by_R1_or_R2": [
+    "popqa-2877692#0",
+    "popqa-669980#0",
+    "popqa-669980#1",
+    "popqa-694940#0",
+    "simpleqa-1952#0",
+    "simpleqa-1952#1",
+    "simpleqa-1958#0",
+    "simpleqa-1958#1",
+    "simpleqa-4264#0",
+    "simpleqa-4264#1",
+    "simpleqa-764#0",
+    "simpleqa-764#1"
+   ],
+   "ids_gold_declined_by": {
+    "R1_own_article": [],
+    "R2_subject_in_line": [],
+    "R1_or_R2": [],
+    "R1_and_R2": []
+   },
+   "rule_wrong_forks": {
+    "forks": 25,
+    "questions": 16
+   },
+   "gold_on_rule_wrong_forks": {
+    "forks": 0,
+    "questions": 0
+   }
+  },
+  "no entry": {
+   "all": {
+    "forks": 11,
+    "questions": 9
+   },
+   "gold": {
+    "forks": 0,
+    "questions": 0
+   },
+   "no_exact": {
+    "forks": 0,
+    "questions": 0
+   },
+   "wrong": {
+    "forks": 10,
+    "questions": 8
+   },
+   "declined": {
+    "forks": 1,
+    "questions": 1
+   },
+   "declined_by": {
+    "the rule of voice (second person)": {
+     "forks": 1,
+     "questions": 1
+    }
+   },
+   "rules": {
+    "R1_own_article": {
+     "gold_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "gold_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "wrong_kept": {
+      "forks": 1,
+      "questions": 1
+     },
+     "wrong_declined": {
+      "forks": 9,
+      "questions": 7
+     }
+    },
+    "R2_subject_in_line": {
+     "gold_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "gold_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "wrong_kept": {
+      "forks": 6,
+      "questions": 5
+     },
+     "wrong_declined": {
+      "forks": 4,
+      "questions": 3
+     }
+    },
+    "R1_or_R2": {
+     "gold_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "gold_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "wrong_kept": {
+      "forks": 6,
+      "questions": 5
+     },
+     "wrong_declined": {
+      "forks": 4,
+      "questions": 3
+     }
+    },
+    "R1_and_R2": {
+     "gold_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "gold_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_kept": {
+      "forks": 0,
+      "questions": 0
+     },
+     "no_exact_declined": {
+      "forks": 0,
+      "questions": 0
+     },
+     "wrong_kept": {
+      "forks": 1,
+      "questions": 1
+     },
+     "wrong_declined": {
+      "forks": 9,
+      "questions": 7
+     }
+    }
+   },
+   "ids": {
+    "gold": [],
+    "no_exact": [],
+    "wrong": [
+     "popqa-1927672#0",
+     "popqa-1927672#1",
+     "popqa-2859254#0",
+     "popqa-391808#0",
+     "popqa-4296389#0",
+     "popqa-4296389#1",
+     "popqa-4974898#1",
+     "simpleqa-1328#1",
+     "simpleqa-1430#1",
+     "simpleqa-2209#1"
+    ],
+    "declined": [
+     "popqa-4605563#1"
+    ]
+   },
+   "ids_wrong_kept_by_R1_or_R2": [
+    "popqa-1927672#0",
+    "popqa-1927672#1",
+    "popqa-2859254#0",
+    "popqa-4974898#1",
+    "simpleqa-1328#1",
+    "simpleqa-2209#1"
+   ],
+   "ids_gold_declined_by": {
+    "R1_own_article": [],
+    "R2_subject_in_line": [],
+    "R1_or_R2": [],
+    "R1_and_R2": []
+   },
+   "rule_wrong_forks": {
+    "forks": 10,
+    "questions": 8
+   },
+   "gold_on_rule_wrong_forks": {
+    "forks": 0,
+    "questions": 0
+   }
+  }
+ },
+ "totals": {
+  "gold": {
+   "forks": 10,
+   "questions": 6
+  },
+  "no_exact": {
+   "forks": 0,
+   "questions": 0
+  },
+  "wrong": {
+   "forks": 105,
+   "questions": 74
+  },
+  "declined": {
+   "forks": 4,
+   "questions": 3
+  }
+ },
+ "decline_rules": {
+  "stated": "in the script docstring before the first run (2026-12-03); none reads the gold; none chosen by its result",
+  "R0_names_subject": "already applied by DK1Retriever (subject_only=True): removes nothing here",
+  "R1_own_article": "the atom's article is keyed by a question span (se3_oracle_facts.subjects; THE RULE `subject`, 2026-12-02; the oracle tier 'own article')",
+  "R2_subject_in_line": "the line holds a question span that keys a title, as a whole-token run (the oracle sentence condition)"
+ },
+ "oracle_arm": {
+  "own article": {
+   "unit": "fork x 2 seeds (fact arm answers)",
+   "fact_answers": 110,
+   "forks": 55,
+   "questions": 38,
+   "atoms": {
+    "steers": 110,
+    "exact": 110,
+    "atom_id_matches_oracle": 110,
+    "steered_text_is_oracle_line": 110,
+    "applied": 110,
+    "in_thinking_text": 110,
+    "done": 110,
+    "exact_right_False": 82,
+    "exact_right_True": 28
+   },
+   "pairs_rule": {
+    "pairs": 110,
+    "fact_only": 23,
+    "none_only": 1,
+    "both": 5,
+    "neither": 81,
+    "fact_only_q": 13,
+    "none_only_q": 1,
+    "lead": 22,
+    "sign_p_one_sided": 1.49e-06,
+    "passes": true
+   },
+   "pairs_reader": {
+    "pairs": 110,
+    "fact_only": 22,
+    "none_only": 0,
+    "both": 6,
+    "neither": 82,
+    "fact_only_q": 14,
+    "none_only_q": 0,
+    "lead": 22,
+    "sign_p_one_sided": 2.38e-07,
+    "passes": true
+   }
+  },
+  "other article": {
+   "unit": "fork x 2 seeds (fact arm answers)",
+   "fact_answers": 56,
+   "forks": 28,
+   "questions": 20,
+   "atoms": {
+    "steers": 56,
+    "exact": 56,
+    "atom_id_matches_oracle": 56,
+    "steered_text_is_oracle_line": 56,
+    "applied": 56,
+    "in_thinking_text": 56,
+    "done": 56,
+    "exact_right_False": 44,
+    "exact_right_True": 12
+   },
+   "pairs_rule": {
+    "pairs": 56,
+    "fact_only": 9,
+    "none_only": 4,
+    "both": 3,
+    "neither": 40,
+    "fact_only_q": 5,
+    "none_only_q": 2,
+    "lead": 5,
+    "sign_p_one_sided": 0.133,
+    "passes": false
+   },
+   "pairs_reader": {
+    "pairs": 56,
+    "fact_only": 9,
+    "none_only": 2,
+    "both": 5,
+    "neither": 40,
+    "fact_only_q": 5,
+    "none_only_q": 2,
+    "lead": 7,
+    "sign_p_one_sided": 0.0327,
+    "passes": true
+   }
+  }
+ },
+ "seconds": 252.6,
+ "fixed_article_2026_12_03": {
+  "question": "the live arm's reach with the article fixed: with the article set by the subject rule (R1's own articles), how often does the live DK1 extractor's sentence hold a gold alias",
+  "script": "scripts/pc/se3_fixed_article_replay.py (rule stated in its docstring before the first run); per-fork ids and booleans: WORK/search/se3-fixed-article-replay.jsonl (outside the repository)",
+  "bank": "WORK/search/se3-bank-se2-own.jsonl: the 55 own-article forks (38 q), tune side, asserted",
+  "rule": "own = every article any question span keys (se3_oracle_facts.subjects, pooled; R1's set); store.bm25(question, DK1_FETCH, subject_only=True, articles=own), first non-heading atom; search_steer.extract fact_line; voice / markup and the channel's spelling as fork_probe.search_fact; no gold, no `require`",
+  "classify": "se3_fork_read.whole (gold) / inside (no_exact) / else wrong; declined with its reason",
+  "reach": {
+   "gold": {
+    "forks": 11,
+    "questions": 7
+   },
+   "no_exact": {
+    "forks": 1,
+    "questions": 1
+   },
+   "wrong": {
+    "forks": 41,
+    "questions": 29
+   },
+   "declined": {
+    "forks": 2,
+    "questions": 1,
+    "why": "nothing retrieved in the own articles"
+   }
+  },
+  "against_the_live_retriever": {
+   "gold_stays_gold": "8 forks (5 q)",
+   "wrong_to_gold": "3 forks (2 q)",
+   "wrong_to_no_exact": "1 fork (1 q)",
+   "wrong_stays_wrong": "41 forks (29 q)",
+   "wrong_to_declined": "2 forks (1 q)",
+   "gold_lost": 0
+  },
+  "sanity": "on the 13 forks (9 q) R1 kept, the fixed-article atom equals the live atom on 13 of 13 (a filter adds 0 to BM25)",
+  "own_articles_per_fork": "1 to 127 articles (a span keys every title it matches); 6 forks have one article",
+  "diagnostic_where_the_wrong_atoms_sit": "(computed inline, not by the script: article_of of the steered atom against article_of of the frozen oracle file's atom_id, ids only) compared by article id with the frozen oracle file (se3-oracle-facts.jsonl, ids only): of the 41 wrong, 10 forks (7 q) are in the oracle's own article (the extractor picks another sentence) and 31 (22 q) in another article the spans key; the 11 gold and 1 no_exact are all in the oracle's article",
+  "on_rule_wrong_forks": "gold on 10 of the 53 rule-wrong forks (6 q)",
+  "read": "with the article fixed the live extractor reaches a gold alias on 7 of 38 q (11 of 55 forks) and steers a wrong atom on 29 q (41 forks): fixing the article by the subject rule adds 2 q of gold and leaves the wrong atoms, which now come mostly from the subject rule keying several articles (22 q) and then from the sentence chosen inside the right one (7 q). Under \"a wrong atom steered stops the mechanism\" the live arm still waits for a sourced rule that reaches 0 wrong. A CPU reach count on a tier the oracle selected with the gold, not a live result",
+  "ids": {
+   "gold": [
+    "popqa-2126879#0",
+    "popqa-2126879#1",
+    "popqa-2136260#1",
+    "popqa-3904602#0",
+    "popqa-3904602#1",
+    "popqa-3952545#1",
+    "popqa-4090043#0",
+    "popqa-4090043#1",
+    "popqa-707439#0",
+    "simpleqa-4172#0",
+    "simpleqa-4172#1"
+   ],
+   "no_exact": [
+    "popqa-6305089#0"
+   ],
+   "declined": [
+    "popqa-3232712#0",
+    "popqa-3232712#1"
+   ]
+  }
+ }
+}

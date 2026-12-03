@@ -1,0 +1,11 @@
+{
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), frozen 2afd840, control (record only), signals tokprob,cand k 64, NOEXACT, the row's tools (no --native-tool)",
+ "rows": "rows-tl3-probe.jsonl: 10 arm-half rows (L 3, M 3, C 2, N 2) x 1 seed",
+ "answers": 10, "rule_right": 10, "reader_right": 10, "finish": {"stop": 10}, "tokens": 4596,
+ "calls": {"total": 19, "in_thinking": 0, "in_reply": 19, "malformed_F3": 0, "tool_errors": 0, "unclosed": 0},
+ "by_family": {"L": {"rows": 3, "calls": [2, 1, 1]}, "M": {"rows": 3, "calls": [3, 4, 3], "min_calls": 2}, "C": {"rows": 2, "calls": [1, 2], "needs_tool": false}, "N": {"rows": 2, "calls": [1, 1], "needs_tool": false}},
+ "F1_call_not_made": 0, "F5_call_where_none_needed": "4 of 4 rows (C 2, N 2) by questions",
+ "reading": "B1 leaves no room for F1/F3 at this size; every call is the template's native call after </think> (ruling 4 put that place aside), so TL4-TL6, which act in the thinking only, reach nothing here",
+ "first_launch": "died at start: KeyError 'suite' on numeric rows (fixed, rows regenerated)",
+ "date": "2026-12-02"
+}

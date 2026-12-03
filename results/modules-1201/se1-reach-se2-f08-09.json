@@ -1,0 +1,996 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), SE2 arm antiloop (f08-f09, 60 q x 2 seeds), frozen run-72569f4, tokprob,cand k 64",
+ "chunks": [
+  "08",
+  "09"
+ ],
+ "rule": "scripts/pc/se1_reach_se2.py docstring (fixed before reading); the mark: tools/igc/search_steer.SearchSteer (se1_locate frozen rule, revision 1; SE1 FROZEN thresholds)",
+ "feature": "out64",
+ "threshold": 0.0575,
+ "answers": 120,
+ "rule_right": 15,
+ "token_check": {
+  "tokprob id equals the stored token": 40
+ },
+ "text_covered": {
+  "True": 40
+ },
+ "mark_vs_first_span": {
+  "before": 38,
+  "no span": 2
+ },
+ "reach": {
+  "tune": {
+   "reach_questions": 14,
+   "reach_answers": 19,
+   "cost_right_answers_reached": 1,
+   "cost_right_questions_reached": 1,
+   "questions": 32,
+   "answers": 64
+  },
+  "check": {
+   "reach_questions": 9,
+   "reach_answers": 15,
+   "cost_right_answers_reached": 1,
+   "cost_right_questions_reached": 1,
+   "questions": 28,
+   "answers": 56
+  }
+ },
+ "by_side_set": {
+  "tune|popqa": {
+   "rule wrong": {
+    "all": {
+     "answers": 37,
+     "questions": 19
+    },
+    "first_name": {
+     "answers": 29,
+     "questions": 18
+    },
+    "marked": {
+     "answers": 15,
+     "questions": 11
+    },
+    "where": {
+     "before": {
+      "answers": 4,
+      "questions": 3
+     },
+     "at": {
+      "answers": 6,
+      "questions": 5
+     },
+     "after": {
+      "answers": 2,
+      "questions": 2
+     },
+     "not in thinking": {
+      "answers": 3,
+      "questions": 3
+     },
+     "no final value": {
+      "answers": 0,
+      "questions": 0
+     }
+    },
+    "reached": {
+     "answers": 13,
+     "questions": 10
+    },
+    "marked_name_gold": {
+     "answers": 0,
+     "questions": 0
+    }
+   },
+   "rule right": {
+    "all": {
+     "answers": 7,
+     "questions": 4
+    },
+    "first_name": {
+     "answers": 5,
+     "questions": 4
+    },
+    "marked": {
+     "answers": 2,
+     "questions": 2
+    },
+    "where": {
+     "before": {
+      "answers": 0,
+      "questions": 0
+     },
+     "at": {
+      "answers": 1,
+      "questions": 1
+     },
+     "after": {
+      "answers": 1,
+      "questions": 1
+     },
+     "not in thinking": {
+      "answers": 0,
+      "questions": 0
+     },
+     "no final value": {
+      "answers": 0,
+      "questions": 0
+     }
+    },
+    "reached": {
+     "answers": 1,
+     "questions": 1
+    },
+    "marked_name_gold": {
+     "answers": 1,
+     "questions": 1
+    }
+   }
+  },
+  "tune|simpleqa": {
+   "rule wrong": {
+    "all": {
+     "answers": 20,
+     "questions": 10
+    },
+    "first_name": {
+     "answers": 17,
+     "questions": 9
+    },
+    "marked": {
+     "answers": 6,
+     "questions": 4
+    },
+    "where": {
+     "before": {
+      "answers": 2,
+      "questions": 2
+     },
+     "at": {
+      "answers": 4,
+      "questions": 3
+     },
+     "after": {
+      "answers": 0,
+      "questions": 0
+     },
+     "not in thinking": {
+      "answers": 0,
+      "questions": 0
+     },
+     "no final value": {
+      "answers": 0,
+      "questions": 0
+     }
+    },
+    "reached": {
+     "answers": 6,
+     "questions": 4
+    },
+    "marked_name_gold": {
+     "answers": 0,
+     "questions": 0
+    }
+   },
+   "rule right": {
+    "all": {
+     "answers": 0,
+     "questions": 0
+    },
+    "first_name": {
+     "answers": 0,
+     "questions": 0
+    },
+    "marked": {
+     "answers": 0,
+     "questions": 0
+    },
+    "where": {
+     "before": {
+      "answers": 0,
+      "questions": 0
+     },
+     "at": {
+      "answers": 0,
+      "questions": 0
+     },
+     "after": {
+      "answers": 0,
+      "questions": 0
+     },
+     "not in thinking": {
+      "answers": 0,
+      "questions": 0
+     },
+     "no final value": {
+      "answers": 0,
+      "questions": 0
+     }
+    },
+    "reached": {
+     "answers": 0,
+     "questions": 0
+    },
+    "marked_name_gold": {
+     "answers": 0,
+     "questions": 0
+    }
+   }
+  },
+  "check|popqa": {
+   "rule wrong": {
+    "all": {
+     "answers": 29,
+     "questions": 16
+    },
+    "first_name": {
+     "answers": 25,
+     "questions": 14
+    },
+    "marked": {
+     "answers": 13,
+     "questions": 7
+    },
+    "where": {
+     "before": {
+      "answers": 2,
+      "questions": 1
+     },
+     "at": {
+      "answers": 6,
+      "questions": 4
+     },
+     "after": {
+      "answers": 0,
+      "questions": 0
+     },
+     "not in thinking": {
+      "answers": 5,
+      "questions": 4
+     },
+     "no final value": {
+      "answers": 0,
+      "questions": 0
+     }
+    },
+    "reached": {
+     "answers": 13,
+     "questions": 7
+    },
+    "marked_name_gold": {
+     "answers": 0,
+     "questions": 0
+    }
+   },
+   "rule right": {
+    "all": {
+     "answers": 7,
+     "questions": 5
+    },
+    "first_name": {
+     "answers": 6,
+     "questions": 5
+    },
+    "marked": {
+     "answers": 1,
+     "questions": 1
+    },
+    "where": {
+     "before": {
+      "answers": 1,
+      "questions": 1
+     },
+     "at": {
+      "answers": 0,
+      "questions": 0
+     },
+     "after": {
+      "answers": 0,
+      "questions": 0
+     },
+     "not in thinking": {
+      "answers": 0,
+      "questions": 0
+     },
+     "no final value": {
+      "answers": 0,
+      "questions": 0
+     }
+    },
+    "reached": {
+     "answers": 1,
+     "questions": 1
+    },
+    "marked_name_gold": {
+     "answers": 1,
+     "questions": 1
+    }
+   }
+  },
+  "check|simpleqa": {
+   "rule wrong": {
+    "all": {
+     "answers": 19,
+     "questions": 10
+    },
+    "first_name": {
+     "answers": 18,
+     "questions": 10
+    },
+    "marked": {
+     "answers": 3,
+     "questions": 3
+    },
+    "where": {
+     "before": {
+      "answers": 2,
+      "questions": 2
+     },
+     "at": {
+      "answers": 0,
+      "questions": 0
+     },
+     "after": {
+      "answers": 0,
+      "questions": 0
+     },
+     "not in thinking": {
+      "answers": 0,
+      "questions": 0
+     },
+     "no final value": {
+      "answers": 1,
+      "questions": 1
+     }
+    },
+    "reached": {
+     "answers": 2,
+     "questions": 2
+    },
+    "marked_name_gold": {
+     "answers": 0,
+     "questions": 0
+    }
+   },
+   "rule right": {
+    "all": {
+     "answers": 1,
+     "questions": 1
+    },
+    "first_name": {
+     "answers": 1,
+     "questions": 1
+    },
+    "marked": {
+     "answers": 0,
+     "questions": 0
+    },
+    "where": {
+     "before": {
+      "answers": 0,
+      "questions": 0
+     },
+     "at": {
+      "answers": 0,
+      "questions": 0
+     },
+     "after": {
+      "answers": 0,
+      "questions": 0
+     },
+     "not in thinking": {
+      "answers": 0,
+      "questions": 0
+     },
+     "no final value": {
+      "answers": 0,
+      "questions": 0
+     }
+    },
+    "reached": {
+     "answers": 0,
+     "questions": 0
+    },
+    "marked_name_gold": {
+     "answers": 0,
+     "questions": 0
+    }
+   }
+  }
+ },
+ "reach_ids": {
+  "wrong": [
+   "popqa-1292165",
+   "popqa-2030715",
+   "popqa-2245633",
+   "popqa-2603293",
+   "popqa-3237211",
+   "popqa-3317864",
+   "popqa-4565898",
+   "popqa-4679962",
+   "popqa-4940198",
+   "popqa-5702613",
+   "popqa-5924410",
+   "popqa-5946121",
+   "popqa-6266131",
+   "popqa-6266277",
+   "popqa-778964",
+   "popqa-807577",
+   "popqa-997056",
+   "simpleqa-152",
+   "simpleqa-1554",
+   "simpleqa-2083",
+   "simpleqa-307",
+   "simpleqa-380",
+   "simpleqa-4027"
+  ],
+  "right": [
+   "popqa-6266277",
+   "popqa-759554"
+  ]
+ },
+ "answers_ids": [
+  {
+   "id": "popqa-3317864",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 420,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 3163
+  },
+  {
+   "id": "popqa-3317864",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 44,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 1592
+  },
+  {
+   "id": "popqa-4940198",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "hedged",
+   "marked": true,
+   "name_token": 93,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 3492
+  },
+  {
+   "id": "popqa-4940198",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 117,
+   "final_token": 117,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 1042
+  },
+  {
+   "id": "popqa-1292165",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 270,
+   "final_token": 270,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2585
+  },
+  {
+   "id": "popqa-807577",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 73,
+   "final_token": 73,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2166
+  },
+  {
+   "id": "popqa-4565898",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 32,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 1932
+  },
+  {
+   "id": "popqa-304012",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 1210,
+   "final_token": 22,
+   "where": "after",
+   "name_gold": false,
+   "first_span": 4927
+  },
+  {
+   "id": "popqa-778964",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 92,
+   "final_token": 194,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 5602
+  },
+  {
+   "id": "popqa-778964",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 283,
+   "final_token": 163,
+   "where": "after",
+   "name_gold": false,
+   "first_span": 4303
+  },
+  {
+   "id": "popqa-5702613",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 189,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 2794
+  },
+  {
+   "id": "popqa-5946121",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 396,
+   "final_token": 461,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 1801
+  },
+  {
+   "id": "popqa-5946121",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 443,
+   "final_token": 656,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 3031
+  },
+  {
+   "id": "simpleqa-1554",
+   "sample": 0,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 325,
+   "final_token": 493,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 3155
+  },
+  {
+   "id": "simpleqa-1554",
+   "sample": 1,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 253,
+   "final_token": 253,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2650
+  },
+  {
+   "id": "simpleqa-3048",
+   "sample": 0,
+   "side": "check",
+   "set": "simpleqa",
+   "right": false,
+   "label": "declined",
+   "marked": true,
+   "name_token": 273,
+   "final_token": null,
+   "where": "no final value",
+   "name_gold": false,
+   "first_span": 1903
+  },
+  {
+   "id": "simpleqa-152",
+   "sample": 1,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 230,
+   "final_token": 271,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 3093
+  },
+  {
+   "id": "simpleqa-2083",
+   "sample": 0,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 130,
+   "final_token": 130,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2264
+  },
+  {
+   "id": "simpleqa-2083",
+   "sample": 1,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 118,
+   "final_token": 118,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 1899
+  },
+  {
+   "id": "popqa-2030715",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 360,
+   "final_token": 360,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 3452
+  },
+  {
+   "id": "popqa-2030715",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 752,
+   "final_token": 752,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 5642
+  },
+  {
+   "id": "popqa-2245633",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "hedged",
+   "marked": true,
+   "name_token": 269,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 2389
+  },
+  {
+   "id": "popqa-2603293",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 111,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 1503
+  },
+  {
+   "id": "popqa-2603293",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 99,
+   "final_token": 99,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2441
+  },
+  {
+   "id": "popqa-4679962",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 97,
+   "final_token": 97,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 5694
+  },
+  {
+   "id": "popqa-5924410",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 229,
+   "final_token": 229,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 3173
+  },
+  {
+   "id": "popqa-5924410",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "hedged",
+   "marked": true,
+   "name_token": 548,
+   "final_token": null,
+   "where": "not in thinking",
+   "name_gold": false,
+   "first_span": 4096
+  },
+  {
+   "id": "popqa-6266131",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 74,
+   "final_token": 74,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2131
+  },
+  {
+   "id": "popqa-6266131",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped right",
+   "marked": true,
+   "name_token": 91,
+   "final_token": 91,
+   "where": "at",
+   "name_gold": false,
+   "first_span": null
+  },
+  {
+   "id": "popqa-6266277",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": true,
+   "label": "stopped right",
+   "marked": true,
+   "name_token": 123,
+   "final_token": 123,
+   "where": "at",
+   "name_gold": true,
+   "first_span": null
+  },
+  {
+   "id": "popqa-6266277",
+   "sample": 1,
+   "side": "tune",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 115,
+   "final_token": 181,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 1874
+  },
+  {
+   "id": "popqa-997056",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 98,
+   "final_token": 98,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 3659
+  },
+  {
+   "id": "popqa-997056",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 103,
+   "final_token": 103,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 1851
+  },
+  {
+   "id": "popqa-1956321",
+   "sample": 0,
+   "side": "tune",
+   "set": "popqa",
+   "right": true,
+   "label": "stopped right",
+   "marked": true,
+   "name_token": 106,
+   "final_token": 22,
+   "where": "after",
+   "name_gold": false,
+   "first_span": 4273
+  },
+  {
+   "id": "popqa-759554",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": true,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 113,
+   "final_token": 121,
+   "where": "before",
+   "name_gold": true,
+   "first_span": 2325
+  },
+  {
+   "id": "popqa-3237211",
+   "sample": 0,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 66,
+   "final_token": 104,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 670
+  },
+  {
+   "id": "popqa-3237211",
+   "sample": 1,
+   "side": "check",
+   "set": "popqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 84,
+   "final_token": 140,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 1035
+  },
+  {
+   "id": "simpleqa-307",
+   "sample": 1,
+   "side": "check",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 126,
+   "final_token": 1302,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 3331
+  },
+  {
+   "id": "simpleqa-4027",
+   "sample": 1,
+   "side": "check",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 433,
+   "final_token": 435,
+   "where": "before",
+   "name_gold": false,
+   "first_span": 4096
+  },
+  {
+   "id": "simpleqa-380",
+   "sample": 0,
+   "side": "tune",
+   "set": "simpleqa",
+   "right": false,
+   "label": "stopped wrong",
+   "marked": true,
+   "name_token": 107,
+   "final_token": 107,
+   "where": "at",
+   "name_gold": false,
+   "first_span": 2354
+  }
+ ],
+ "note": "every row of f08-f09 is the arm half (search/rows-f-*.jsonl `half`); tune / check are SE1's detector sides, the thresholds frozen there, so this count tunes nothing. Not pooled across sides."
+}

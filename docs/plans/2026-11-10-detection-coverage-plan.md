@@ -95,19 +95,29 @@ three is the gap that let the question reader drop out unnoticed.
 | Detector | Acts / arms | Condition (its cases) | Runs on | Status in round 9's General arm | Today | Gap and scope | Next |
 |---|---|---|---|---|---|---|---|
 | `=` reader + MathBackend reader | acts | E1 | tir4b | **on** | 98 % of 31,961 points put | `\approx`, `\equiv` and words are not stops | split the 621 misses by cause; stop at `\approx` / `\equiv` (5) |
-| Question reader (`--question-value`) | acts | E4: a question that states one computation | tir4b | **queued, slot 1** (no reason recorded for off) | 30 / 120 frozen9, all gold | 5 DeepMind module forms and LaTeX expressions it does not read | on, on development rows; widen (5) |
+| Question reader (`--question-value`) | acts | E4: a question that states one computation | tir4b | **on** as `--question-line` in the stack (closed 2026-11-26; was queued, slot 1, with no reason recorded for off) | 30 / 120 frozen9, all gold | 5 DeepMind module forms and LaTeX expressions it does not read | on, on development rows; widen (5) |
 | Hand-value check (`--check-hand`) | acts | E5, and E2 after the line | tir4b | **queued, slot 2, after the gate** | 334 flags, 0 corrected; 51 / 64 real | 12 / 64 false: carry notation, chain split | fix both with tests, re-read, then on |
 | Loop shapes (repeat, counting, line-back, V7, shape cap, cover cap) | acts (close) | E6 | tir4b | **on** | replay 0 of 915 / 1,078 right touched | shape only, not kind | with the kind classifier |
+| Question working (`--question-work`) | acts | E4 after the question line: the working of a fixed computation | tir4b (text) | **off: built 2026-11-14**, replay gate passed; live dev run 2026-11-15: 0 right -> wrong, 2 wrong -> right (p 0.25) | 781 / 781 lines right (gate 3); 214 / 214 live | text only; not under `--channel` | the trade-off on a sample of right answers, on rows it was not shaped on |
+| Question close (`--question-close`) | acts | after the question line: `</think>`, the model answers at once | tir4b (text) | **off: failed its pass rule 2026-11-15** (3 right -> wrong of 20 pairs) | 20 / 20 closed at the start | needs `--question-line`; not under `--channel` | none queued: the work moves into the final answer, where MIP does not steer |
+| Candidate steering (CS: `--channel` without `--think-only`, `--steer-close`, `--steer-box`) | acts | values everywhere; after a fixed computation `</think>` and the box value, raised among the model's candidates | shim + tir4b | **off: preliminary run 2026-11-15** 15 / 20 against B 16 / 20, 2 right -> wrong (form loops, not values) | gate 3 every steered value right; close raised 4 / 7,841 offers, box 16 / 135 | needs the patched server | the form loop (fraction or decimal) first: it is where both arms lose |
+| Search bound (`--search-bound`) | acts | a trial division of N past sqrt(N) (3 lines, each a new larger divisor below N): software states N's factorization, exact, then the phase's close | tir4b (text) | **off: PC test 2026-11-20 (neutral line, 13 rows x 3): 6 live acts, 6 values right, all on right answers, no right -> wrong it touched; tokens: sb's gap to B is the size of B's gap to B, its final answers longer; no gain shown** ([search-bound-pc](../../results/search-bound-pc/README.md)) | replay of every stored PC arm: 31 fires (16 on answers that ended right) on 7 distinct questions (`div_big-1395` 18), all read, all real searches past the root; sim_replay round 9 General: 4 acts (1 on a right answer, read), `vllm_refused` 0 | a search written in words with no `N / d` line; a divisor sequence that skips past the root once | a token gain beyond the B / B spread |
 | Loop kind classifier (decide layer v1) | acts (settle) | E6 by kind | tir4b, offline | **queued** (settle probes running) | 55 / 69 | 8 misses fall back to close | per-kind pairing from the probes |
 | ThinkBrake reading (`n_probs`) | arms (close timing) | E9 | llama-server | **queued** (settle probe 2) | none yet | new | the probe's `brake` arm |
 | Engine parser `parse_inline`, interception | acts | E1 inside the decode loop | Strata engine | **off: engine only**; not on llama-server | 48 / 48 word problems (Flash-Next) | not on the 4B | with the move into the engine |
-| Residual probes | arms | E3, E7, E8 | HF / engine | **off: needs the hidden state**, which llama-server and vLLM do not expose | 89 % at k = 2 (4B, offline) | not live | with the move into the engine |
+| Residual probes | arms | E3, E7, E8 | HF / engine | **dropped 2026-11-25** (the developer: troublesome and not effective enough); never live | (was 89 % at k = 2, 4B, offline) | not live | none: not planned |
 | Readiness classifier | arms | E7 | Strata engine | **off: engine only, diagnostic** | 111 / 112 (Gyro-M) | not on the 4B | with the move into the engine |
 | MoE router | arms | E7 | engine | **off: the 4B is dense** | 83 % at k = 2 (Qwen3.6, offline) | not live | with Qwen3.6-35B-A3B |
 | Drafter's draft (MTP) as a reading | arms | E7, E8, E9 | engine | **off: not built** (the engine only drops drafts after a put) | none | new | build with the move into the engine |
 | `UnifiedDetector` fusion | the rule between the two kinds | all | offline | **off: built, not measured** | none | | when two arming signals are live |
 | Sidecar (natural-language firing) | acts | E3 in words | Strata engine | **off: no result** | none | | after the engine-side detectors |
 | NL levels 0 / 1 / 2 | (labelling tool) | E3 labels | offline | n/a: it labels data, it does not detect live | GSM8K 29 / 30 / 41 % | | use it to label E3 for the union matrix |
+
+**From a run (2026-11-25, D5):** every tir4b run's `report.json` now carries `detectors` (`tools/igc/detect_report.py`): each row
+above that tir4b runs, `on` or `off: <reason>`, with read / held / acted / declined by reason, so this table is filled from the run, not
+by hand. `UnifiedDetector` is wired read-only (`--channel --stream-detect --unified-detect`; only its stage-3 exact gate has a signal on
+llama-server), not yet run. The loop shapes can also be read on the token stream (`tools/igc/stream_detect.py`). What each row does
+against the token channel's design: [channel gap audit](2026-11-25-channel-gap-audit.md).
 
 ## 5. Widening the scope
 

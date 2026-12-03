@@ -1,0 +1,93 @@
+{
+ "control": {
+  "pairs": 24,
+  "rule": {
+   "arm_only": 0,
+   "ref_only": 0,
+   "p": 1.0
+  },
+  "corrected": {
+   "arm_only": 0,
+   "ref_only": 0,
+   "p": 1.0
+  },
+  "passes": false,
+  "right_rule": 22,
+  "right_corrected": 22,
+  "classes": {
+   "model_own": 24
+  },
+  "finishes": {
+   "stop": 22,
+   "stuck": 2
+  }
+ },
+ "bx-vcc": {
+  "pairs": 24,
+  "rule": {
+   "arm_only": 1,
+   "ref_only": 0,
+   "p": 0.5
+  },
+  "corrected": {
+   "arm_only": 1,
+   "ref_only": 0,
+   "p": 0.5
+  },
+  "passes": false,
+  "right_rule": 23,
+  "right_corrected": 23,
+  "classes": {
+   "model_own": 24
+  },
+  "finishes": {
+   "stop": 23,
+   "stuck": 1
+  }
+ },
+ "bx-route": {
+  "pairs": 24,
+  "rule": {
+   "arm_only": 2,
+   "ref_only": 0,
+   "p": 0.25
+  },
+  "corrected": {
+   "arm_only": 2,
+   "ref_only": 0,
+   "p": 0.25
+  },
+  "passes": false,
+  "right_rule": 24,
+  "right_corrected": 24,
+  "classes": {
+   "written_by_software": 24
+  },
+  "finishes": {
+   "stop": 24
+  }
+ },
+ "bx-wp-check": {
+  "pairs": 24,
+  "rule": {
+   "arm_only": 1,
+   "ref_only": 1,
+   "p": 0.75
+  },
+  "corrected": {
+   "arm_only": 1,
+   "ref_only": 1,
+   "p": 0.75
+  },
+  "passes": false,
+  "right_rule": 22,
+  "right_corrected": 22,
+  "classes": {
+   "model_own": 24
+  },
+  "finishes": {
+   "stop": 22,
+   "stuck": 2
+  }
+ }
+}

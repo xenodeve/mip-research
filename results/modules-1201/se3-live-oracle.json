@@ -1,0 +1,566 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SE3 (a): the steered fact at SE1's step back, live paired run on SE2's anti-loop arm, ORACLE fact source (--search-steer oracle)",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer; RTX 5060 Ti (GPU 1) both tiers, np 13, -c 393216, KV q8_0, -kvu -fa on --no-cache-idle-slots -cram 0 --prio 2; llama.cpp 598a4d9f2 (build-w4a8-mip, server sha256 prefix 94ea6fbdbe0a6912); tir4b frozen at ef162ce (stamp q3-stamp-ef162ce.json); 2 seeds, T 0.6; signals tokprob,cand k 64",
+ "date": "2026-12-03",
+ "arm": "antiloop + --search-steer oracle (--search-oracle se3-oracle-facts.jsonl): --channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score --guard-progress --loop-close --answer-close --answer-rewind 2 --early-cycle --shape-cap 1024 --cover-cap 32768",
+ "label": "ORACLE fact source: a sentence of DK1's store naming the question's subject and holding a gold alias, the relation not checked by code; the result of the insertion given a right fact, NOT of retrieval. The live DK1 retriever stays blocked (wrong atoms, se3-live-retriever-replay.json); never pooled with it",
+ "rows": "tune-side questions the oracle holds: own-article tier 42 q, other-article tier 26 q (68 q); tiers never pooled",
+ "records": {
+  "own": "C:/Users/xenod/mip-work/bed4/fp-se3live-own/antiloop",
+  "other": "C:/Users/xenod/mip-work/bed4/fp-se3live-other/antiloop",
+  "reference": "stored SE2 antiloop records, chunks f00..f07 (results/modules-1201/se2-antiloop.json; another tir4b commit, totals not token-paired)"
+ },
+ "wall": "own 17:09-18:12 (63 min), other 18:12-18:36 (24 min), both tir4b exit 0",
+ "pass_criterion": "lead >= 2 pairs where one side alone is right, one-sided sign test p < 0.05, rule and API reader both, per tier, own article primary; no more stuck than the reference; a wrong atom steered stops the mechanism",
+ "result": {
+  "own": "PASSED: rule 17 vs 7 of 84 (reader 19 vs 8; rule and reader 16 vs 7); pairs rule 10 vs 0, p 0.001; reader 12 vs 1, p 0.0017",
+  "other": "NOT PASSED: rule 9 vs 7 of 52 (reader 10 vs 8; rule and reader 7 vs 7); pairs rule 3 vs 1, p 0.3125; reader 2 vs 0, p 0.25"
+ },
+ "tiers": {
+  "own": {
+   "questions": 42,
+   "arm_answers": 84,
+   "ref_answers": 84,
+   "missing_ref": [],
+   "arm_ids_not_in_rows": [],
+   "arm": {
+    "rule": 17,
+    "reader": 19,
+    "verdicts": {
+     "different": 54,
+     "same": 19,
+     "hedged": 11
+    },
+    "rule_and_reader": 16
+   },
+   "ref": {
+    "rule": 7,
+    "reader": 8,
+    "verdicts": {
+     "hedged": 8,
+     "different": 68,
+     "same": 8
+    },
+    "rule_and_reader": 7
+   },
+   "pairs": {
+    "rule": {
+     "neither": 67,
+     "arm_only": 10,
+     "both": 7,
+     "lead": 10,
+     "p": 0.001,
+     "passes": true,
+     "arm_only_ids": [
+      "popqa-1294409#1",
+      "popqa-1634003#0",
+      "popqa-1787935#0",
+      "popqa-1787935#1",
+      "popqa-3088225#1",
+      "popqa-3629914#1",
+      "popqa-4090925#1",
+      "popqa-5345484#1",
+      "popqa-6305089#0",
+      "simpleqa-2937#0"
+     ],
+     "ref_only_ids": []
+    },
+    "reader": {
+     "neither": 64,
+     "arm_only": 12,
+     "both": 7,
+     "ref_only": 1,
+     "lead": 11,
+     "p": 0.0017,
+     "passes": true,
+     "arm_only_ids": [
+      "popqa-1294409#1",
+      "popqa-1634003#0",
+      "popqa-1787935#1",
+      "popqa-3088225#1",
+      "popqa-3629914#1",
+      "popqa-4090925#1",
+      "popqa-5345484#1",
+      "popqa-5545849#0",
+      "popqa-5921990#0",
+      "popqa-5921990#1",
+      "popqa-6305089#0",
+      "simpleqa-2937#0"
+     ],
+     "ref_only_ids": [
+      "popqa-5545849#1"
+     ]
+    },
+    "pass_both": true
+   },
+   "atoms": {
+    "retrieved_events": 47,
+    "steered_value_events": 47,
+    "applied": 45,
+    "not_applied": 2,
+    "sv_done": 45,
+    "value_eq_oracle": 47,
+    "exact_appliedTrue": 45,
+    "exact_finished_rightFalse": 37,
+    "in_thinking": 45,
+    "exact_finished_rightTrue": 10,
+    "exact_appliedFalse": 2
+   },
+   "STOP_wrong_atom": [],
+   "no_exact_check_atom": [],
+   "marked_answers": 47,
+   "marked_q": 29,
+   "marked_no_applied": [
+    "popqa-1121512#1",
+    "simpleqa-3661#0"
+   ],
+   "multi_steer_answers": 0,
+   "uptake": {
+    "marked_wrong": 37,
+    "committed_wrong": 0,
+    "alias_in_reply_wrong": 9,
+    "reader_same_wrong": 3,
+    "ref_right_on_marked": 0,
+    "ref_reader_on_marked": 1,
+    "marked_right": 10,
+    "committed_right": 10,
+    "alias_in_reply_right": 10,
+    "reader_same_right": 9
+   },
+   "marked_rule_right_ids": [
+    "popqa-1294409#1",
+    "popqa-1634003#0",
+    "popqa-1787935#0",
+    "popqa-1787935#1",
+    "popqa-3088225#1",
+    "popqa-3629914#1",
+    "popqa-4090925#1",
+    "popqa-5345484#1",
+    "popqa-6305089#0",
+    "simpleqa-2937#0"
+   ],
+   "tokens": {
+    "arm": 354498,
+    "ref": 518668,
+    "diff": -164170,
+    "marked_arm": 156040,
+    "marked_ref": 315456,
+    "marked_diff": -159416,
+    "unmarked_diff": -4754,
+    "arm_cut_tokens": 40449,
+    "largest_pair_diffs": [
+     [
+      -38053,
+      "popqa-5913311#1",
+      true
+     ],
+     [
+      -37323,
+      "popqa-4399293#0",
+      true
+     ],
+     [
+      -37125,
+      "popqa-1121512#1",
+      true
+     ],
+     [
+      36829,
+      "popqa-5526254#0",
+      true
+     ],
+     [
+      -36080,
+      "popqa-3088225#0",
+      true
+     ]
+    ]
+   },
+   "finish_arm": {
+    "stop": 84
+   },
+   "acts_arm": {
+    "loop close": 81,
+    "answer rewind": 61,
+    "answer close": 32
+   },
+   "answers_with_loopclose_arm": 81,
+   "class_arm": {
+    "model_own": {
+     "answers": 69,
+     "rule_right": 7,
+     "rule_wrong": 62,
+     "reader_right": 8,
+     "reader_wrong": 61,
+     "rule_and_reader_right": 7
+    },
+    "guided_by_software": {
+     "answers": 15,
+     "rule_right": 10,
+     "rule_wrong": 5,
+     "reader_right": 11,
+     "reader_wrong": 4,
+     "rule_and_reader_right": 9
+    }
+   },
+   "finish_ref": {
+    "stop": 84
+   },
+   "acts_ref": {
+    "loop close": 82,
+    "answer rewind": 73,
+    "answer close": 38
+   },
+   "answers_with_loopclose_ref": 82,
+   "class_ref": {
+    "model_own": 84
+   },
+   "stored_labels_pre_m21": {
+    "class_arm": {
+     "model_own": 83,
+     "guided_by_software": 1
+    },
+    "tree": "ef162ce"
+   },
+   "class_arm_relabelled_ids": [
+    "popqa-3088225#1",
+    "popqa-1294409#0",
+    "popqa-1294409#1",
+    "popqa-5343341#0",
+    "popqa-5545849#0",
+    "simpleqa-2937#0",
+    "popqa-3629914#1",
+    "popqa-5921990#1",
+    "popqa-1634003#0",
+    "popqa-5345484#1",
+    "popqa-4090925#0",
+    "popqa-4090925#1",
+    "popqa-1787935#0",
+    "popqa-1787935#1"
+   ],
+   "class_arm_sub": {
+    "guided_by_software/retrieved": 15
+   },
+   "class_arm_note": "classes re-read at HEAD 41eeeca classify_answer; stored labels predate M21; right/wrong = the record's rule score and the reader's 'same' verdict; class_ref unchanged (SE2 reference records, model_own only)"
+  },
+  "other": {
+   "questions": 26,
+   "arm_answers": 52,
+   "ref_answers": 52,
+   "missing_ref": [],
+   "arm_ids_not_in_rows": [],
+   "arm": {
+    "rule": 9,
+    "reader": 10,
+    "verdicts": {
+     "different": 38,
+     "hedged": 4,
+     "same": 10
+    },
+    "rule_and_reader": 7
+   },
+   "ref": {
+    "rule": 7,
+    "reader": 8,
+    "verdicts": {
+     "different": 41,
+     "hedged": 3,
+     "same": 8
+    },
+    "rule_and_reader": 7
+   },
+   "pairs": {
+    "rule": {
+     "neither": 42,
+     "both": 6,
+     "ref_only": 1,
+     "arm_only": 3,
+     "lead": 2,
+     "p": 0.3125,
+     "passes": false,
+     "arm_only_ids": [
+      "popqa-1729008#1",
+      "popqa-5121665#0",
+      "simpleqa-1549#0"
+     ],
+     "ref_only_ids": [
+      "popqa-3470299#1"
+     ]
+    },
+    "reader": {
+     "neither": 42,
+     "both": 8,
+     "arm_only": 2,
+     "lead": 2,
+     "p": 0.25,
+     "passes": false,
+     "arm_only_ids": [
+      "popqa-1638077#0",
+      "simpleqa-1549#0"
+     ],
+     "ref_only_ids": []
+    },
+    "pass_both": false
+   },
+   "atoms": {
+    "retrieved_events": 28,
+    "steered_value_events": 28,
+    "applied": 28,
+    "not_applied": 0,
+    "sv_done": 28,
+    "value_eq_oracle": 28,
+    "exact_appliedTrue": 28,
+    "exact_finished_rightFalse": 23,
+    "in_thinking": 28,
+    "exact_finished_rightTrue": 5
+   },
+   "STOP_wrong_atom": [],
+   "no_exact_check_atom": [],
+   "marked_answers": 28,
+   "marked_q": 18,
+   "marked_no_applied": [],
+   "multi_steer_answers": 0,
+   "uptake": {
+    "marked_wrong": 23,
+    "committed_wrong": 0,
+    "alias_in_reply_wrong": 5,
+    "reader_same_wrong": 3,
+    "ref_right_on_marked": 4,
+    "ref_reader_on_marked": 5,
+    "marked_right": 5,
+    "committed_right": 5,
+    "alias_in_reply_right": 5,
+    "reader_same_right": 4
+   },
+   "marked_rule_right_ids": [
+    "popqa-1729008#1",
+    "popqa-6417067#0",
+    "simpleqa-1549#0",
+    "simpleqa-2711#1",
+    "simpleqa-4247#0"
+   ],
+   "tokens": {
+    "arm": 163945,
+    "ref": 261308,
+    "diff": -97363,
+    "marked_arm": 83120,
+    "marked_ref": 104077,
+    "marked_diff": -20957,
+    "unmarked_diff": -76406,
+    "arm_cut_tokens": 23387,
+    "largest_pair_diffs": [
+     [
+      -81553,
+      "popqa-5714127#1",
+      false
+     ],
+     [
+      -4798,
+      "simpleqa-998#1",
+      false
+     ],
+     [
+      -3203,
+      "simpleqa-2711#1",
+      true
+     ],
+     [
+      3037,
+      "simpleqa-1805#1",
+      false
+     ],
+     [
+      -2990,
+      "simpleqa-4247#0",
+      true
+     ]
+    ]
+   },
+   "finish_arm": {
+    "stop": 52
+   },
+   "acts_arm": {
+    "loop close": 48,
+    "answer rewind": 34,
+    "answer close": 17
+   },
+   "answers_with_loopclose_arm": 48,
+   "class_arm": {
+    "model_own": {
+     "answers": 43,
+     "rule_right": 4,
+     "rule_wrong": 39,
+     "reader_right": 5,
+     "reader_wrong": 38,
+     "rule_and_reader_right": 3
+    },
+    "guided_by_software": {
+     "answers": 9,
+     "rule_right": 5,
+     "rule_wrong": 4,
+     "reader_right": 5,
+     "reader_wrong": 4,
+     "rule_and_reader_right": 4
+    }
+   },
+   "finish_ref": {
+    "stop": 52
+   },
+   "acts_ref": {
+    "loop close": 50,
+    "answer rewind": 20,
+    "answer close": 11
+   },
+   "answers_with_loopclose_ref": 50,
+   "class_ref": {
+    "model_own": 52
+   },
+   "stored_labels_pre_m21": {
+    "class_arm": {
+     "model_own": 52
+    },
+    "tree": "ef162ce"
+   },
+   "class_arm_relabelled_ids": [
+    "simpleqa-2711#1",
+    "popqa-3470299#0",
+    "popqa-5714127#0",
+    "popqa-280474#0",
+    "popqa-280474#1",
+    "simpleqa-4247#0",
+    "simpleqa-1549#0",
+    "popqa-1729008#1",
+    "popqa-6417067#0"
+   ],
+   "class_arm_sub": {
+    "guided_by_software/retrieved": 9
+   },
+   "class_arm_note": "classes re-read at HEAD 41eeeca classify_answer; stored labels predate M21; right/wrong = the record's rule score and the reader's 'same' verdict; class_ref unchanged (SE2 reference records, model_own only)"
+  }
+ },
+ "uptake_summary": "answers that finished right committed a gold alias the steered atom holds: own 10 of 10, other 5 of 5; answers that finished wrong committed a gold alias 0 of 37 (own) and 0 of 23 (other). The HEAD class re-read (class_arm) also counts as guided (retrieved) a committed value run of the atom that is not a gold alias: 5 wrong answers in the own tier (5 questions) and 4 in the other (3 questions) commit another run of the atom; no number of this line changes (wrong_guided_check)",
+ "atoms_verified_after": {
+  "applied_own": "45 of 47 steered-value events; the 2 unapplied (popqa-1121512#1, simpleqa-3661#0) were forced plans at seq 0 never taken, both ended wrong",
+  "applied_other": "28 of 28",
+  "note": "the `value` field of each 'steered value' (what=retrieved) event is the forced atom: equal to the oracle line 47 of 47 and 28 of 28; the applied atoms (45 and 28) hold a gold alias as a whole-token run, none without: no wrong atom (the relation is not checked by code). The record's steer_field_* comparisons compared a label and are dropped"
+ },
+ "open": [
+  "resolved 2026-12-03 (plan SE3b): the stored labels predate M21; re-read at HEAD the 10 right committed answers are guided by software (retrieved); 9 wrong answers are also guided by another run of the atom (wrong_guided_check, plan SE3c)",
+  "`injected` count is 0 on 2 of 28 applied answers in the other tier although the steered value is in the thinking (unexplained)"
+ ],
+ "tokens_note": "own tier kept tokens 354,498 vs 518,668 (-164,170; -159,416 on the 47 marked answers, -4,754 on the rest); answers over 32k tokens 2 vs 6; other tier 163,945 vs 261,308 (-97,363; one unmarked pair popqa-5714127#1 -81,553 carries it)",
+ "gold_exposures": [
+  {
+   "where": "fp-se3live-{own,other}/reader.log, an awk printing fields 1 and 3",
+   "ids": [],
+   "what": "reply fragments of both tiers (no ids shown); the live questions are tune-side oracle rows"
+  }
+ ],
+ "note": "ids, counts and p only; no answer text or gold. Source: the scratchpad se3_live_read.json (steer_field_* removed)",
+ "note_classes": "classes re-read at HEAD 41eeeca classify_answer; stored labels predate M21 (tree ef162ce, before 7b65664); the old counts are kept per tier under stored_labels_pre_m21",
+ "stored_labels_pre_m21": {
+  "own": {
+   "model_own": 83,
+   "guided_by_software": 1
+  },
+  "other": {
+   "model_own": 52
+  }
+ },
+ "wrong_guided_check": {
+  "date": "2026-12-03",
+  "tree": "HEAD 84f7c22 (answer_class.py unchanged since 41eeeca)",
+  "question": "rule-wrong answers classed guided_by_software/retrieved at HEAD: does the committed run equal a gold-alias run, or another run of the atom?",
+  "verdict": "all 9 (B): the alias branch fires on none; every equal-run match is a value run of the atom that is not a gold alias (equal to none, holds none, held by none); the scorer missed no right answer (A: 0) and the first read uptake test counted gold aliases as stated (C: 0); no published number changes",
+  "ids": {
+   "own": {
+    "popqa-1294409#0": {
+     "class": "B",
+     "alias_branch": false,
+     "eq_run_is_gold": false,
+     "eq_run_lengths": "3",
+     "twin_commits_same_run_without_atom": false,
+     "reader_same": false,
+     "rule_reads_gold_hedged": false
+    },
+    "popqa-5343341#0": {
+     "class": "B",
+     "alias_branch": false,
+     "eq_run_is_gold": false,
+     "eq_run_lengths": "2",
+     "twin_commits_same_run_without_atom": false,
+     "reader_same": false,
+     "rule_reads_gold_hedged": false
+    },
+    "popqa-5545849#0": {
+     "class": "B",
+     "alias_branch": false,
+     "eq_run_is_gold": false,
+     "eq_run_lengths": "2",
+     "twin_commits_same_run_without_atom": false,
+     "reader_same": true,
+     "rule_reads_gold_hedged": true
+    },
+    "popqa-5921990#1": {
+     "class": "B",
+     "alias_branch": false,
+     "eq_run_is_gold": false,
+     "eq_run_lengths": "1,5",
+     "twin_commits_same_run_without_atom": false,
+     "reader_same": true,
+     "rule_reads_gold_hedged": true
+    },
+    "popqa-4090925#0": {
+     "class": "B",
+     "alias_branch": false,
+     "eq_run_is_gold": false,
+     "eq_run_lengths": "1,1",
+     "twin_commits_same_run_without_atom": false,
+     "reader_same": false,
+     "rule_reads_gold_hedged": false
+    }
+   },
+   "other": {
+    "popqa-3470299#0": {
+     "class": "B",
+     "alias_branch": false,
+     "eq_run_is_gold": false,
+     "eq_run_lengths": "1,2",
+     "twin_commits_same_run_without_atom": true,
+     "reader_same": true,
+     "rule_reads_gold_hedged": true
+    },
+    "popqa-5714127#0": {
+     "class": "B",
+     "alias_branch": false,
+     "eq_run_is_gold": false,
+     "eq_run_lengths": "1",
+     "twin_commits_same_run_without_atom": false,
+     "reader_same": false,
+     "rule_reads_gold_hedged": false
+    },
+    "popqa-280474#0": {
+     "class": "B",
+     "alias_branch": false,
+     "eq_run_is_gold": false,
+     "eq_run_lengths": "2",
+     "twin_commits_same_run_without_atom": true,
+     "reader_same": false,
+     "rule_reads_gold_hedged": false
+    },
+    "popqa-280474#1": {
+     "class": "B",
+     "alias_branch": false,
+     "eq_run_is_gold": false,
+     "eq_run_lengths": "2",
+     "twin_commits_same_run_without_atom": false,
+     "reader_same": false,
+     "rule_reads_gold_hedged": false
+    }
+   }
+  },
+  "twin_check": "the SE2 reference twin (same id#sample, never saw the atom) committing the same run: 2 of 9 (other tier), so for those the match is coincidental (the classifier over-matches); 7 of 9 the twin does not, so the atom supplied the wrong run (guided by design, a wrong value the atom supplied is guided too)",
+  "reader_same_note": "3 of the 9 have the reader verdict same while the rule reads the gold alias only as hedged (one of several values): the rule's fixed design; the reader pairs already count them; neither tier's pass changes",
+  "follow_up": "modules master plan row SE3c (M21 follow-up); answer_class.py not changed"
+ }
+}

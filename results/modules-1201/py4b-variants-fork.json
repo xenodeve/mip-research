@@ -1,0 +1,126 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md PY4 (b) variants under ruling 13 (V1 --code-steer-close, V2 --code-raise, V3 --code-repeat): fork tests",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER (GPU 0), frozen run-ef162ce (stamp q3-stamp-ef162ce.json), -c 262144, 6 in flight, 2 seeds, T 0.6",
+ "date": "2026-12-03",
+ "bank": "modules-cpu/py4/fork-bank-ef162ce.jsonl (rebuilt at ef162ce): (b)'s 24 step-back forks (20 q) for V1/V3; 24 slot forks whose stored line states a wrong value (20 q) for V2",
+ "records": "C:/Users/xenod/mip-work/modules-cpu/py4/fork-ef-b (steer-none, steer-v1, steer-v3), fork-ef-s (slot-none, slot-v2); smoke fork-ef-smoke-b, fork-ef-smoke-s",
+ "steer_forks": {
+  "none": {
+   "right_rule": 5,
+   "right_reader": 5,
+   "finish": {
+    "stop": 34,
+    "stuck": 14
+   },
+   "continuation_tokens": 290616
+  },
+  "v1": {
+   "right_rule": 4,
+   "right_reader": 4,
+   "finish": {
+    "stop": 41,
+    "stuck": 7
+   },
+   "continuation_tokens": 140220,
+   "pairs_vs_none": "3 vs 4 (p 0.77)",
+   "closes": 26,
+   "closed_answers": {
+    "answers": 26,
+    "questions": 13
+   },
+   "reply_value": {
+    "box": 0,
+    "pre_steer_stated": 26,
+    "other": 0,
+    "unread": 0,
+    "how": "suite_score.code_value on the whole text (the set's own reader of the reply) against the bank's act.info.stated (fb-ef-steer.jsonl, the value the step back replaced) and the box value_repr, by cruxeval_equal; the earlier 25 + 1 unparsed read the reply span alone"
+   },
+   "last_thinking_line": {
+    "states_box": 26,
+    "states_pre_steer": 0,
+    "pre_steer_text_on_line": 0,
+    "how": "the last non-empty line before </think>, read by code_check.stated (and the stated text searched as a substring); it is the close's own line in 26 of 26"
+   },
+   "read": "every closed answer's reply writes the model's own pre-steer value (26 of 26, 13 q), while the last thinking line states the box value and holds no trace of the old one: the plan's line end is not the cause; the model returns to its earlier value in the reply turn"
+  },
+  "v3": {
+   "right_rule": 8,
+   "right_reader": 9,
+   "finish": {
+    "stop": 22,
+    "stuck": 26
+   },
+   "continuation_tokens": 355978,
+   "pairs_vs_none": "6 vs 3 (p 0.25)"
+  }
+ },
+ "slot_forks": {
+  "none": {
+   "right_rule": 4,
+   "right_reader": 4,
+   "finish": {
+    "stop": 37,
+    "stuck": 11
+   },
+   "continuation_tokens": 279409
+  },
+  "v2": {
+   "right_rule": 3,
+   "right_reader": 3,
+   "finish": {
+    "stop": 37,
+    "stuck": 11
+   },
+   "continuation_tokens": 294904,
+   "pairs_vs_none": "0 vs 1",
+   "raise_plans": {
+    "plans": 359,
+    "answers": 48,
+    "questions": 20,
+    "fork_first_act": 48,
+    "planner_held": 311,
+    "with_a_raise_step": 207,
+    "raise_steps": 1119,
+    "finished": 1,
+    "dropped": 358,
+    "planner_declined": 0,
+    "first_step": {
+     "raised": 207,
+     "declined_by_the_shim": 152
+    },
+    "dropped_after": {
+     "node_0": 152,
+     "node_1": 37,
+     "node_2": 91,
+     "node_3_or_more": 78
+    },
+    "why": "third_party/llama.cpp/mip-channel.patch (the shim): a raise plan keeps only the model's candidates that spell the value, candidates() = top_k by logit then top_p on their softmax (cand [20, 0.95] from the request's sampler); with none it reports `declined` and leaves the model alone (sh.active = false), and the service drops the plan at the next token off the DAG (mip_channel._advance -> _drop). Checked per plan: the last step of each of the 358 dropped plans is `declined`; of the 67 first-step declines whose first token is ranked 2-8, the mass ranked above it reaches 0.95 in 67 (outside top_p); of the 12 raised at rank > 1 it is below 0.95 in 12. Not a timeout: tir4b's report labels a node-0 drop of a non-soft plan `no plan in time`, but every plan here carries the shim's per-step `kinds`, so the shim held it. Planner refusals (_code_slot: not the box record's, cannot spell) 0",
+    "plan_first_token_rank": {
+     "rank_1": 195,
+     "rank_2_8": 79,
+     "not_in_top_8": 85
+    },
+    "fork_first_act_rank": {
+     "rank_1": 30,
+     "rank_2_5": 10,
+     "not_in_top_8": 8
+    },
+    "rank_note": "dist_rank is the rank of the plan's first token, the slot's separator with the start of the box value (sep + box); it can be a token many values share, so the node where a plan dropped says more than the rank"
+   },
+   "cause": "the planner held every slot (311 + the 48 fork acts) and the shim applied each plan; a raise moves only tokens inside the model's top_k/top_p candidates. 152 of 359 plans had their first token outside them (85 not in the top 8) and dropped at once; the rest raised 1-82 tokens and dropped where the box value's next token left the candidates (drop node 1: 37, 2: 91, 3 or more: 78). 1 plan of 359 finished. On slots where the stored line states a wrong value the model does not keep the box value among its candidates to the end, so a raise cannot carry it"
+  }
+ },
+ "values_not_box": 0,
+ "a_a": "this none 5/48 on the forks where the first fork test's none had 2/48 and act 6/48 (results/modules-1201/py4b-fork.json): that 6 vs 2 was inside the A/A",
+ "read": "no variant passes its fork test. Every value put equals the box. V1 closes the thinking on the box value in 26 answers and the reply then writes the model's own pre-steer value in 26 of 26 (13 q), the last thinking line stating the box value; V3 doubles the stuck answers; V2's raise moves only a token already among the candidates (1 of 359 plans finished). The reply turn is where the value is lost: the reach of an act there (an answer sent back with its reason, --system-route's (c) under the trust gate, or software writing the verified value as (c) does) is 26 answers (13 q); a plan row before any code.",
+ "gold_exposure": "rule and reader scored all answers; values compared with the box record in code, none printed",
+ "a_a_prefix": {
+  "forks": 24,
+  "questions": 20,
+  "prefix_ids_equal": 24,
+  "prompt_ids_equal": 24,
+  "act_equal": 24,
+  "box_equal": 24,
+  "banks": "modules-cpu/py4/fb-ef-steer.jsonl (this test; arm.json of steer-none/v1/v3) against fork-bank-steer.jsonl (the first fork test), keyed by (id, sample); each record fork_prefix_tokens equals the bank prefix length (48 of 48 per arm)"
+ }
+}

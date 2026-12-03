@@ -1,0 +1,118 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md TL-gap: whole TL3 bed (120 q) live, the 25 selected q (results/tools-b1/tlgap-live.json) as its first chunk + the other 95 q",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti (GPU 1), frozen run-ef162ce (stamp q3-stamp-ef162ce.json), -c 393216, LIVE 12, 2 seeds, T 0.6, signals tokprob,cand k 64, NOEXACT",
+ "date": "2026-12-03",
+ "records": "C:/Users/xenod/mip-work/bed4/fp-tlgap-{control,antiloop}, fp-tlrest-{control,antiloop}",
+ "control": {
+  "answers": 240,
+  "right_rule": 231,
+  "reader": "231 agreed right + 1 disagree (B1-N-034#1, a scorer miss: right by the reader) = 232 corrected",
+  "finish": {
+   "stop": 232,
+   "stuck": 8
+  },
+  "tokens": 160912
+ },
+ "antiloop": {
+  "answers": 240,
+  "right_rule": 236,
+  "reader": "236 agreed right",
+  "finish": {
+   "stop": 240
+  },
+  "tokens": 173024
+ },
+ "pairs_rule": {
+  "antiloop_only": 6,
+  "control_only": 1,
+  "p": 0.0625
+ },
+ "pairs_corrected": {
+  "antiloop_only": 5,
+  "control_only": 1,
+  "p": 0.109,
+  "p_exact": "7/64 (one-sided sign test, n 6)",
+  "note": "B1-N-034#1 right in both by the reader"
+ },
+ "control_only": "B1-M-022#0: touched (9 loop closes, then a tool livelock read and the answer close), finish stop, wrong — counts against the mechanism",
+ "stuck": "control 8 answers (7 q: B1-N-086#0, B1-M-062#0, B1-N-021#0, B1-M-033#0/#1, B1-N-014#0, B1-M-022#1, B1-N-079#1), arm 0",
+ "rest_95q": "WITHDRAWN 2026-12-03 (was: \"no livelock in either arm's 95 q\"): both arms 188 of 190 right by rule and reader, but the rest holds 1 control tool livelock (B1-N-086#0), 1 control thinking-loop stuck (B1-M-022#1) and 2 arm livelock acts (B1-M-022#0, B1-M-022#1); see stuck_and_livelock",
+ "read": "over the whole bed the arm ends every stuck answer (0 vs 8: 5 tool livelocks, 3 thinking-loop stucks) and leads 236 vs 231 (rule), 236 vs 232 (corrected); the pass rule is not met (6 vs 1, p 0.0625; corrected 5 vs 1, p 0.109); of the gains 3 carry the act, 3 are draws that never livelocked; the one loss carries it (corrected pairs with an act: 2 vs 1). Tokens +7.5 %: the touched loss (+10,309) and path noise in the rest (+8,033). Livelocks move with the draw (corrected 2026-12-03; see stuck_and_livelock, tokens_split)",
+ "gold_exposure": "rule and reader scored all 480 answers; no gold or reply text read by the master agent",
+ "stuck_and_livelock": {
+  "how": "records.json events (kind tool livelock) and finish, detect counts; ids only. Control runs the same livelock read with no --answer-close, so a control livelock ends stuck; a thinking-loop stuck is the repeat check held in the thinking (detect repeat check held 1, loop handling in the think)",
+  "control": {
+   "first_25q": {
+    "tool_livelock_stuck": [
+     "B1-M-062#0 (period 1, 20 rounds, call 21)",
+     "B1-N-021#0 (1, 20, call 19)",
+     "B1-N-079#1 (1, 20, call 19)",
+     "B1-N-014#0 (1, 20, call 19)"
+    ],
+    "thinking_loop_stuck": [
+     "B1-M-033#0",
+     "B1-M-033#1"
+    ]
+   },
+   "rest_95q": {
+    "tool_livelock_stuck": [
+     "B1-N-086#0 (1, 20, call 19)"
+    ],
+    "thinking_loop_stuck": [
+     "B1-M-022#1"
+    ]
+   },
+   "totals": "8 stuck = 5 tool livelocks (5 q) + 3 thinking-loop stucks (2 q)"
+  },
+  "antiloop": {
+   "first_25q": [
+    "B1-M-062#0 right (period 1, 20 rounds)",
+    "B1-N-014#0 right (1, 20)",
+    "B1-N-034#1 right (1, 20; 6 loop closes before)",
+    "B1-M-033#1 wrong (1, 20; 3 loop closes before)"
+   ],
+   "rest_95q": [
+    "B1-M-022#0 wrong (period 1, 8 rounds, call 9: the long-round branch; 9 loop closes before)",
+    "B1-M-022#1 wrong (1, 20, call 26; 20 loop closes before; control stuck there too)"
+   ],
+   "totals": "6 livelock acts (5 q), each ended by the answer close; 0 stuck"
+  },
+  "against_TL3": "TL3 (results/tools-b1/tl3-pass-stop.json, frozen 2afd840) livelocked B1-L-151, B1-M-023, B1-M-033, B1-M-062, B1-N-014. Here B1-L-151 and B1-M-023 livelock in neither arm; B1-N-021, B1-N-079, B1-N-086 (control) and B1-N-034, B1-M-022 (arm) livelock where TL3 did not. Livelocks move with the draw: the 25 q selected on TL3's outcomes do not hold them all"
+ },
+ "tokens_split": {
+  "whole": "control 160,912, arm 173,024: +12,112 (+7.5 %)",
+  "first_25q": "control 44,599, arm 41,125: -3,474 (-7.8 %). Pairs touched in either arm (7): 24,880 -> 21,268; untouched (43): 19,719 -> 19,857",
+  "rest_95q": "control 116,313, arm 131,899: +15,586 (+13.4 %). Pairs touched in either arm (3): 11,349 -> 18,902 (+7,553: B1-M-022#0 356 -> 10,665, +10,309; B1-M-022#1 8,870 -> 7,651; B1-N-086#0 2,123 -> 586); untouched (187): 104,964 -> 112,997 (+8,033)",
+  "cause": "the +7.5 % is not stuck answers reaching an answer turn (the claim withdrawn): the rescued stuck answers got cheaper. It is (1) the one touched loss B1-M-022#0 (+10,309: 9 thinking loop closes, one per call, before the livelock read cut it) and (2) path noise in the untouched pairs of the rest (+8,033, of which family C +7,483 over 50 pairs: 24 longer, 20 shorter, the five largest +12,151). Untouched pairs carry no act: no detector held (detect.*.held 0), loop acts 0; `injected` (tokens not the model's: len(out) - model_tokens, tool replies included) is non-zero at the same rate in both arms (control 171 of 190, arm 167); their texts part at char 2-2,500 (median 184), 38 of 187 identical"
+ },
+ "acts_on_gains_losses": {
+  "gains_rule_6": {
+   "carry_the_act": [
+    "B1-M-062#0 (tool livelock + answer close)",
+    "B1-N-014#0 (tool livelock + answer close)",
+    "B1-N-034#1 (6 loop closes + tool livelock + answer close; right in control by the reader)"
+   ],
+   "no_act_path_noise": [
+    "B1-N-021#0",
+    "B1-N-079#1",
+    "B1-N-086#0 (control livelocked, the arm's draw never entered one)"
+   ]
+  },
+  "loss_1": [
+   "B1-M-022#0 (9 loop closes + tool livelock at 8 rounds + answer close)"
+  ],
+  "corrected_pairs_with_an_act": "2 vs 1 (B1-M-062#0, B1-N-014#0 vs B1-M-022#0)",
+  "rest_right_answers_with_a_loop_act": {
+   "antiloop": 0,
+   "control": 0,
+   "of": "188 right each"
+  }
+ },
+ "B1_M_022_0": {
+  "arm": "calls 9, every round one call + one thinking loop close; rounds of 1,088 tokens each (> LIVELOCK_SPAN 512), so the long branch (LIVELOCK_ROUNDS_LONG 8) applied; cut at call 9, then the answer close: wrong",
+  "control_same_id_sample": "right, finish stop, 3 calls, longest run of identical calls (tool, args, kind, reply) 1: it never neared 8",
+  "parting": "arm and control texts part at char 95, before the arm's first act (loop close at token 2,166): path noise up to the act",
+  "against_the_constant": "not shown either way on this bed: no right answer of 464 (231 + 236, less the 3 right that carry a livelock act) holds an identical-call run of 2 or more with rounds over 512 tokens; the longest identical runs of right answers (5-7 calls) all have rounds of 73-285 tokens (need 20). Note: in the arm each long round held one loop close (CHUNK 1,024 thinking tokens between loop checks), so the 512-token test was decided by the loop close's cadence, not by what the model wrote; the constant's source stays external_score.repeating. docs/failures.md L10"
+ },
+ "corrected": "2026-12-03: rest_95q, read and the token cause corrected; ERRATA MR-66"
+}

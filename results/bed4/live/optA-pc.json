@@ -1,0 +1,48 @@
+{
+ "control": {
+  "pairs": 36,
+  "rule": {
+   "arm_only": 0,
+   "ref_only": 0,
+   "p": 1.0
+  },
+  "corrected": {
+   "arm_only": 0,
+   "ref_only": 0,
+   "p": 1.0
+  },
+  "passes": false,
+  "right_rule": 14,
+  "right_corrected": 14,
+  "classes": {
+   "model_own": 36
+  },
+  "finishes": {
+   "stuck": 22,
+   "stop": 14
+  }
+ },
+ "stack": {
+  "pairs": 36,
+  "rule": {
+   "arm_only": 16,
+   "ref_only": 1,
+   "p": 0.0001
+  },
+  "corrected": {
+   "arm_only": 18,
+   "ref_only": 1,
+   "p": 0.0
+  },
+  "passes": true,
+  "right_rule": 29,
+  "right_corrected": 31,
+  "classes": {
+   "guided_by_software": 26,
+   "model_own": 10
+  },
+  "finishes": {
+   "stop": 36
+  }
+ }
+}

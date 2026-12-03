@@ -1,0 +1,21 @@
+{
+ "what": "SE10 count: agreement of the two seeds among questions both of whose seeds ended with a reply; tune side of F only",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), first pass F, control",
+ "unit": "distinct questions",
+ "by_set": {
+  "popqa": {
+   "both ended": 8,
+   "both not right | disagree": 1,
+   "both right | agree": 5,
+   "both right | disagree": 1,
+   "one right | disagree": 1,
+   "questions on tune": 85
+  },
+  "simpleqa": {
+   "both ended": 2,
+   "both not right | agree": 1,
+   "both not right | disagree": 1,
+   "questions on tune": 42
+  }
+ }
+}

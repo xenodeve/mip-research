@@ -1,0 +1,998 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), first pass F, control, tokprob k 64",
+ "rule": "scripts/pc/se1_locate.py (frozen with revision 1); FROZEN thresholds of se1_detect.py (1dadd86), applied, not tuned",
+ "chunks": [
+  "08",
+  "09"
+ ],
+ "note": "Chunks 08-09's control ran on tir4b commit 2afd840 with MIP_EXPR_DEVICE=cuda set, so the CUDA MathBackend DLL was warmed in that process (stated by the master agent; the control logs do not print it, not verified here); chunks 00-07 ran on commits f196c71, 77eebac, f6b4a6c and 782431c without it. Control acts on nothing either way (record only). Read apart, never pooled with se1-detect.json.",
+ "answers": 120,
+ "frozen": {
+  "p": 0.4558,
+  "margin": 0.5404,
+  "h": 2.1992,
+  "out64": 0.0575
+ },
+ "token_check": {
+  "tokprob id equals the stored token": 108
+ },
+ "by_set_side_label": {
+  "popqa|check|stopped right": {
+   "answers": 2,
+   "with a first name": 2,
+   "features read": 2
+  },
+  "popqa|check|stopped wrong": {
+   "answers": 3,
+   "with a first name": 2,
+   "features read": 2
+  },
+  "popqa|check|stuck": {
+   "answers": 31,
+   "with a first name": 28,
+   "features read": 28
+  },
+  "popqa|tune|declined": {
+   "answers": 1,
+   "with a first name": 1,
+   "features read": 1
+  },
+  "popqa|tune|stopped right": {
+   "answers": 7,
+   "with a first name": 5,
+   "features read": 5
+  },
+  "popqa|tune|stopped wrong": {
+   "answers": 7,
+   "with a first name": 6,
+   "features read": 6
+  },
+  "popqa|tune|stuck": {
+   "answers": 29,
+   "with a first name": 27,
+   "features read": 27
+  },
+  "simpleqa|check|stopped wrong": {
+   "answers": 1,
+   "with a first name": 1,
+   "features read": 1
+  },
+  "simpleqa|check|stuck": {
+   "answers": 19,
+   "with a first name": 19,
+   "features read": 19
+  },
+  "simpleqa|tune|stuck": {
+   "answers": 20,
+   "with a first name": 17,
+   "features read": 17
+  }
+ },
+ "sets": {
+  "popqa": {
+   "tune": {
+    "labels": {
+     "stuck": {
+      "answers": 29,
+      "questions": 16
+     },
+     "stopped wrong": {
+      "answers": 7,
+      "questions": 5
+     },
+     "stopped right": {
+      "answers": 7,
+      "questions": 5
+     },
+     "declined": {
+      "answers": 1,
+      "questions": 1
+     }
+    },
+    "features": {
+     "p": {
+      "mark_when": "<= 0.4558",
+      "stuck": {
+       "marked": {
+        "answers": 23,
+        "questions": 14
+       },
+       "of": {
+        "answers": 27,
+        "questions": 16
+       }
+      },
+      "stopped wrong": {
+       "marked": {
+        "answers": 3,
+        "questions": 3
+       },
+       "of": {
+        "answers": 6,
+        "questions": 5
+       }
+      },
+      "stopped right": {
+       "marked": {
+        "answers": 4,
+        "questions": 4
+       },
+       "of": {
+        "answers": 5,
+        "questions": 4
+       }
+      },
+      "marked_all": {
+       "answers": 30,
+       "questions": 18
+      },
+      "precision": 0.867,
+      "base_rate": 0.846,
+      "lift": 1.025,
+      "marked_first_name_gold": {
+       "answers": 4,
+       "of": 30
+      },
+      "lead_tokens_marked_stuck": {
+       "n": 23,
+       "q1": 474,
+       "median": 748,
+       "q3": 1091,
+       "min": 97,
+       "max": 2690
+      },
+      "lead_negative": 0
+     },
+     "margin": {
+      "mark_when": "<= 0.5404",
+      "stuck": {
+       "marked": {
+        "answers": 25,
+        "questions": 16
+       },
+       "of": {
+        "answers": 27,
+        "questions": 16
+       }
+      },
+      "stopped wrong": {
+       "marked": {
+        "answers": 4,
+        "questions": 3
+       },
+       "of": {
+        "answers": 6,
+        "questions": 5
+       }
+      },
+      "stopped right": {
+       "marked": {
+        "answers": 5,
+        "questions": 4
+       },
+       "of": {
+        "answers": 5,
+        "questions": 4
+       }
+      },
+      "marked_all": {
+       "answers": 34,
+       "questions": 20
+      },
+      "precision": 0.853,
+      "base_rate": 0.846,
+      "lift": 1.008,
+      "marked_first_name_gold": {
+       "answers": 5,
+       "of": 34
+      },
+      "lead_tokens_marked_stuck": {
+       "n": 25,
+       "q1": 474,
+       "median": 732,
+       "q3": 1042,
+       "min": -201,
+       "max": 2690
+      },
+      "lead_negative": 1
+     },
+     "h": {
+      "mark_when": ">= 2.1992",
+      "stuck": {
+       "marked": {
+        "answers": 23,
+        "questions": 14
+       },
+       "of": {
+        "answers": 27,
+        "questions": 16
+       }
+      },
+      "stopped wrong": {
+       "marked": {
+        "answers": 3,
+        "questions": 3
+       },
+       "of": {
+        "answers": 6,
+        "questions": 5
+       }
+      },
+      "stopped right": {
+       "marked": {
+        "answers": 3,
+        "questions": 3
+       },
+       "of": {
+        "answers": 5,
+        "questions": 4
+       }
+      },
+      "marked_all": {
+       "answers": 29,
+       "questions": 17
+      },
+      "precision": 0.897,
+      "base_rate": 0.846,
+      "lift": 1.06,
+      "marked_first_name_gold": {
+       "answers": 3,
+       "of": 29
+      },
+      "lead_tokens_marked_stuck": {
+       "n": 23,
+       "q1": 474,
+       "median": 732,
+       "q3": 1042,
+       "min": 97,
+       "max": 2690
+      },
+      "lead_negative": 0
+     },
+     "out64": {
+      "mark_when": ">= 0.0575",
+      "stuck": {
+       "marked": {
+        "answers": 19,
+        "questions": 12
+       },
+       "of": {
+        "answers": 27,
+        "questions": 16
+       }
+      },
+      "stopped wrong": {
+       "marked": {
+        "answers": 2,
+        "questions": 2
+       },
+       "of": {
+        "answers": 6,
+        "questions": 5
+       }
+      },
+      "stopped right": {
+       "marked": {
+        "answers": 3,
+        "questions": 3
+       },
+       "of": {
+        "answers": 5,
+        "questions": 4
+       }
+      },
+      "marked_all": {
+       "answers": 24,
+       "questions": 15
+      },
+      "precision": 0.875,
+      "base_rate": 0.846,
+      "lift": 1.034,
+      "marked_first_name_gold": {
+       "answers": 3,
+       "of": 24
+      },
+      "lead_tokens_marked_stuck": {
+       "n": 19,
+       "q1": 434,
+       "median": 637,
+       "q3": 853,
+       "min": 97,
+       "max": 1529
+      },
+      "lead_negative": 0
+     }
+    }
+   },
+   "check": {
+    "labels": {
+     "stuck": {
+      "answers": 31,
+      "questions": 17
+     },
+     "stopped wrong": {
+      "answers": 3,
+      "questions": 3
+     },
+     "stopped right": {
+      "answers": 2,
+      "questions": 1
+     }
+    },
+    "features": {
+     "p": {
+      "mark_when": "<= 0.4558",
+      "stuck": {
+       "marked": {
+        "answers": 21,
+        "questions": 13
+       },
+       "of": {
+        "answers": 28,
+        "questions": 16
+       }
+      },
+      "stopped wrong": {
+       "marked": {
+        "answers": 1,
+        "questions": 1
+       },
+       "of": {
+        "answers": 2,
+        "questions": 2
+       }
+      },
+      "stopped right": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 2,
+        "questions": 1
+       }
+      },
+      "marked_all": {
+       "answers": 22,
+       "questions": 13
+      },
+      "precision": 1.0,
+      "base_rate": 0.938,
+      "lift": 1.066,
+      "marked_first_name_gold": {
+       "answers": 3,
+       "of": 22
+      },
+      "lead_tokens_marked_stuck": {
+       "n": 20,
+       "q1": 332,
+       "median": 592.0,
+       "q3": 894,
+       "min": 97,
+       "max": 2872
+      },
+      "lead_negative": 0
+     },
+     "margin": {
+      "mark_when": "<= 0.5404",
+      "stuck": {
+       "marked": {
+        "answers": 22,
+        "questions": 13
+       },
+       "of": {
+        "answers": 28,
+        "questions": 16
+       }
+      },
+      "stopped wrong": {
+       "marked": {
+        "answers": 2,
+        "questions": 2
+       },
+       "of": {
+        "answers": 2,
+        "questions": 2
+       }
+      },
+      "stopped right": {
+       "marked": {
+        "answers": 1,
+        "questions": 1
+       },
+       "of": {
+        "answers": 2,
+        "questions": 1
+       }
+      },
+      "marked_all": {
+       "answers": 25,
+       "questions": 15
+      },
+      "precision": 0.96,
+      "base_rate": 0.938,
+      "lift": 1.023,
+      "marked_first_name_gold": {
+       "answers": 5,
+       "of": 25
+      },
+      "lead_tokens_marked_stuck": {
+       "n": 21,
+       "q1": 332,
+       "median": 594,
+       "q3": 868,
+       "min": 97,
+       "max": 2872
+      },
+      "lead_negative": 0
+     },
+     "h": {
+      "mark_when": ">= 2.1992",
+      "stuck": {
+       "marked": {
+        "answers": 19,
+        "questions": 11
+       },
+       "of": {
+        "answers": 28,
+        "questions": 16
+       }
+      },
+      "stopped wrong": {
+       "marked": {
+        "answers": 1,
+        "questions": 1
+       },
+       "of": {
+        "answers": 2,
+        "questions": 2
+       }
+      },
+      "stopped right": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 2,
+        "questions": 1
+       }
+      },
+      "marked_all": {
+       "answers": 20,
+       "questions": 12
+      },
+      "precision": 1.0,
+      "base_rate": 0.938,
+      "lift": 1.066,
+      "marked_first_name_gold": {
+       "answers": 2,
+       "of": 20
+      },
+      "lead_tokens_marked_stuck": {
+       "n": 18,
+       "q1": 332,
+       "median": 592.0,
+       "q3": 868,
+       "min": 97,
+       "max": 2872
+      },
+      "lead_negative": 0
+     },
+     "out64": {
+      "mark_when": ">= 0.0575",
+      "stuck": {
+       "marked": {
+        "answers": 16,
+        "questions": 9
+       },
+       "of": {
+        "answers": 28,
+        "questions": 16
+       }
+      },
+      "stopped wrong": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 2,
+        "questions": 2
+       }
+      },
+      "stopped right": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 2,
+        "questions": 1
+       }
+      },
+      "marked_all": {
+       "answers": 16,
+       "questions": 9
+      },
+      "precision": 1.0,
+      "base_rate": 0.938,
+      "lift": 1.066,
+      "marked_first_name_gold": {
+       "answers": 2,
+       "of": 16
+      },
+      "lead_tokens_marked_stuck": {
+       "n": 15,
+       "q1": 289,
+       "median": 512,
+       "q3": 821,
+       "min": 97,
+       "max": 2872
+      },
+      "lead_negative": 0
+     }
+    }
+   }
+  },
+  "simpleqa": {
+   "note": "PopQA frozen thresholds applied post hoc (SE1 has no SimpleQA threshold: no right answer on its tune side)",
+   "tune": {
+    "labels": {
+     "stuck": {
+      "answers": 20,
+      "questions": 10
+     }
+    },
+    "features": {
+     "p": {
+      "mark_when": "<= 0.4558",
+      "stuck": {
+       "marked": {
+        "answers": 8,
+        "questions": 5
+       },
+       "of": {
+        "answers": 17,
+        "questions": 9
+       }
+      },
+      "stopped wrong": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 0,
+        "questions": 0
+       }
+      },
+      "stopped right": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 0,
+        "questions": 0
+       }
+      },
+      "marked_all": {
+       "answers": 8,
+       "questions": 5
+      },
+      "precision": null,
+      "base_rate": 1.0,
+      "lift": null,
+      "note": "no stopped-right answer with features read: precision and lift not read",
+      "marked_first_name_gold": {
+       "answers": 1,
+       "of": 8
+      },
+      "lead_tokens_marked_stuck": {
+       "n": 8,
+       "q1": 1383,
+       "median": 1697.5,
+       "q3": 2667,
+       "min": 600,
+       "max": 2933
+      },
+      "lead_negative": 0
+     },
+     "margin": {
+      "mark_when": "<= 0.5404",
+      "stuck": {
+       "marked": {
+        "answers": 9,
+        "questions": 6
+       },
+       "of": {
+        "answers": 17,
+        "questions": 9
+       }
+      },
+      "stopped wrong": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 0,
+        "questions": 0
+       }
+      },
+      "stopped right": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 0,
+        "questions": 0
+       }
+      },
+      "marked_all": {
+       "answers": 9,
+       "questions": 6
+      },
+      "precision": null,
+      "base_rate": 1.0,
+      "lift": null,
+      "note": "no stopped-right answer with features read: precision and lift not read",
+      "marked_first_name_gold": {
+       "answers": 1,
+       "of": 9
+      },
+      "lead_tokens_marked_stuck": {
+       "n": 9,
+       "q1": 1197,
+       "median": 1573,
+       "q3": 1926,
+       "min": 600,
+       "max": 2933
+      },
+      "lead_negative": 0
+     },
+     "h": {
+      "mark_when": ">= 2.1992",
+      "stuck": {
+       "marked": {
+        "answers": 6,
+        "questions": 4
+       },
+       "of": {
+        "answers": 17,
+        "questions": 9
+       }
+      },
+      "stopped wrong": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 0,
+        "questions": 0
+       }
+      },
+      "stopped right": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 0,
+        "questions": 0
+       }
+      },
+      "marked_all": {
+       "answers": 6,
+       "questions": 4
+      },
+      "precision": null,
+      "base_rate": 1.0,
+      "lift": null,
+      "note": "no stopped-right answer with features read: precision and lift not read",
+      "marked_first_name_gold": {
+       "answers": 0,
+       "of": 6
+      },
+      "lead_tokens_marked_stuck": {
+       "n": 6,
+       "q1": 1197,
+       "median": 1478.0,
+       "q3": 1926,
+       "min": 600,
+       "max": 2667
+      },
+      "lead_negative": 0
+     },
+     "out64": {
+      "mark_when": ">= 0.0575",
+      "stuck": {
+       "marked": {
+        "answers": 3,
+        "questions": 2
+       },
+       "of": {
+        "answers": 17,
+        "questions": 9
+       }
+      },
+      "stopped wrong": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 0,
+        "questions": 0
+       }
+      },
+      "stopped right": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 0,
+        "questions": 0
+       }
+      },
+      "marked_all": {
+       "answers": 3,
+       "questions": 2
+      },
+      "precision": null,
+      "base_rate": 1.0,
+      "lift": null,
+      "note": "no stopped-right answer with features read: precision and lift not read",
+      "marked_first_name_gold": {
+       "answers": 0,
+       "of": 3
+      },
+      "lead_tokens_marked_stuck": {
+       "n": 3,
+       "q1": 600,
+       "median": 1197,
+       "q3": 1573,
+       "min": 600,
+       "max": 1573
+      },
+      "lead_negative": 0
+     }
+    }
+   },
+   "check": {
+    "labels": {
+     "stuck": {
+      "answers": 19,
+      "questions": 10
+     },
+     "stopped wrong": {
+      "answers": 1,
+      "questions": 1
+     }
+    },
+    "features": {
+     "p": {
+      "mark_when": "<= 0.4558",
+      "stuck": {
+       "marked": {
+        "answers": 13,
+        "questions": 9
+       },
+       "of": {
+        "answers": 19,
+        "questions": 10
+       }
+      },
+      "stopped wrong": {
+       "marked": {
+        "answers": 1,
+        "questions": 1
+       },
+       "of": {
+        "answers": 1,
+        "questions": 1
+       }
+      },
+      "stopped right": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 0,
+        "questions": 0
+       }
+      },
+      "marked_all": {
+       "answers": 14,
+       "questions": 9
+      },
+      "precision": null,
+      "base_rate": 1.0,
+      "lift": null,
+      "note": "no stopped-right answer with features read: precision and lift not read",
+      "marked_first_name_gold": {
+       "answers": 0,
+       "of": 14
+      },
+      "lead_tokens_marked_stuck": {
+       "n": 12,
+       "q1": 826,
+       "median": 1370.0,
+       "q3": 2455,
+       "min": 465,
+       "max": 2721
+      },
+      "lead_negative": 0
+     },
+     "margin": {
+      "mark_when": "<= 0.5404",
+      "stuck": {
+       "marked": {
+        "answers": 17,
+        "questions": 10
+       },
+       "of": {
+        "answers": 19,
+        "questions": 10
+       }
+      },
+      "stopped wrong": {
+       "marked": {
+        "answers": 1,
+        "questions": 1
+       },
+       "of": {
+        "answers": 1,
+        "questions": 1
+       }
+      },
+      "stopped right": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 0,
+        "questions": 0
+       }
+      },
+      "marked_all": {
+       "answers": 18,
+       "questions": 10
+      },
+      "precision": null,
+      "base_rate": 1.0,
+      "lift": null,
+      "note": "no stopped-right answer with features read: precision and lift not read",
+      "marked_first_name_gold": {
+       "answers": 0,
+       "of": 18
+      },
+      "lead_tokens_marked_stuck": {
+       "n": 16,
+       "q1": 689,
+       "median": 1370.0,
+       "q3": 2367,
+       "min": 308,
+       "max": 2721
+      },
+      "lead_negative": 0
+     },
+     "h": {
+      "mark_when": ">= 2.1992",
+      "stuck": {
+       "marked": {
+        "answers": 6,
+        "questions": 5
+       },
+       "of": {
+        "answers": 19,
+        "questions": 10
+       }
+      },
+      "stopped wrong": {
+       "marked": {
+        "answers": 1,
+        "questions": 1
+       },
+       "of": {
+        "answers": 1,
+        "questions": 1
+       }
+      },
+      "stopped right": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 0,
+        "questions": 0
+       }
+      },
+      "marked_all": {
+       "answers": 7,
+       "questions": 5
+      },
+      "precision": null,
+      "base_rate": 1.0,
+      "lift": null,
+      "note": "no stopped-right answer with features read: precision and lift not read",
+      "marked_first_name_gold": {
+       "answers": 0,
+       "of": 7
+      },
+      "lead_tokens_marked_stuck": {
+       "n": 6,
+       "q1": 523,
+       "median": 962.5,
+       "q3": 1746,
+       "min": 465,
+       "max": 2185
+      },
+      "lead_negative": 0
+     },
+     "out64": {
+      "mark_when": ">= 0.0575",
+      "stuck": {
+       "marked": {
+        "answers": 3,
+        "questions": 3
+       },
+       "of": {
+        "answers": 19,
+        "questions": 10
+       }
+      },
+      "stopped wrong": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 1,
+        "questions": 1
+       }
+      },
+      "stopped right": {
+       "marked": {
+        "answers": 0,
+        "questions": 0
+       },
+       "of": {
+        "answers": 0,
+        "questions": 0
+       }
+      },
+      "marked_all": {
+       "answers": 3,
+       "questions": 3
+      },
+      "precision": null,
+      "base_rate": 1.0,
+      "lift": null,
+      "note": "no stopped-right answer with features read: precision and lift not read",
+      "marked_first_name_gold": {
+       "answers": 0,
+       "of": 3
+      },
+      "lead_tokens_marked_stuck": {
+       "n": 3,
+       "q1": 465,
+       "median": 523,
+       "q3": 994,
+       "min": 465,
+       "max": 994
+      },
+      "lead_negative": 0
+     }
+    }
+   }
+  }
+ }
+}

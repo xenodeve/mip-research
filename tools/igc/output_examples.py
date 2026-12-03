@@ -1,33 +1,15 @@
-"""Pure output-position planning, also usable by the CUDA training environment."""
+"""The chat wrapper of a reference run's prompts, read from its recorded token prefixes (the external bench's prompt form)."""
 import json
-from tools.igc.observation import _read,load_observation
-
-
-def position_examples(rows,tokenizer,prefix,suffix):
-    examples=[];seen=set()
-    for invocation,row in enumerate(rows,1):
-        if row['id'] in seen:raise ValueError('duplicate output sample')
-        seen.add(row['id'])
-        base=tokenizer.encode((prefix+row['prompt'].encode('utf-8')+suffix).decode('utf-8'))
-        completion=tokenizer.encode(row['completion'])
-        if not 1<=len(completion)<=64 or not 2<=len(base)<=256:raise ValueError('output sequence bounds')
-        anchor=len(base)-1
-        for j,target in enumerate(completion):
-            tokens=base+completion[:j]
-            if len(tokens)>256 or len(examples)>=1024:raise ValueError('output observation bound')
-            piece=tokenizer.decode_bytes([target])
-            numeric=bool(piece) and all(c in b'-0123456789' for c in piece)
-            examples.append(dict(sample=row['id'],split=row['split'],invocation=invocation,
-                                 invocation_position=anchor,position=len(tokens)-1,output_offset=j,
-                                 target=target,numeric_target=numeric,ids=tokens))
-    return examples
+from tools.igc.observation import _read,load_prefix
 
 
 def wrapped_prefix(reference,tokenizer):
+    """The bytes before and after the question in every recorded prompt of `reference`: the same for every row, and the tokenizer
+    must encode the whole back to the recorded ids. Reads the token prefixes only (observation.load_prefix), never a model state."""
     original=json.loads(_read(reference/'corpus.json',limit=1024**2))['rows']
     prefix=suffix=None
     for i,row in enumerate(original):
-        observed=load_observation(reference,i);tokens=observed['prefix_tokens'].tolist()
+        observed=load_prefix(reference,i);tokens=observed['prefix_tokens']
         raw=tokenizer.decode_bytes(tokens);prompt=row['prompt'].encode('utf-8')
         if raw.count(prompt)!=1:raise ValueError('output wrapper occurrence')
         at=raw.index(prompt)

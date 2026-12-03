@@ -2,8 +2,9 @@
 
 What produces the exact value MIP puts after a `=`. There are two separate compute paths, and they share no code:
 
-- **The best config (tir4b, Qwen3.5-4B, on vLLM or llama.cpp alike) computes on the CPU, in Python:** `mathexpr` reads the expression, `exactexpr` and the
-  `mathbackend` registry compute it, all with the standard library's `int`, `Fraction` and `Decimal`. Nothing in this path runs on a GPU.
+- **The reference harness (tir4b, Qwen3.5-4B, on vLLM or llama.cpp alike; the best config `stack` as bed 4 ran it, `scripts/pc/pc_compare.sh`) computes on the CPU, in Python:** `mathexpr` reads the expression, `exactexpr` and the
+  `mathbackend` registry compute it, all with the standard library's `int`, `Fraction` and `Decimal`. Nothing in this path runs on a GPU
+  unless `MIP_EXPR_DEVICE=cuda` sends `numbers.add/sub/mul/div` to the [CUDAMathBackend](#cudamathbackend) (set by some PC-layer scripts, not by bed 4's).
 - **Strata's engine (`xeno/mip-sandbox`, Qwen3.8 Flash-Next / Gyro-M) computes on the GPU, with three typed CUDA executors** (integer
   `+ - ×`; integer power and, at the ABI only, floor division, mod and gcd; rational and decimal `+ - × ÷`). The engine has no MathBackend: of
   its 387 operations, none runs in the engine.
@@ -15,7 +16,9 @@ This page also lists the offline oracles that check both paths, the audit of eve
 |---|---|---|---|---|---|
 | [MathBackend](#mathbackend) | 387 exact operations in 6 modules, each bounded, refusing rather than guessing | tir4b (vLLM/llama-server), CPU Python | Yes, through the inline bridge (`--mathbackend`) | 387 / 387 operations, 31,064 cases, 0 disagreements with SymPy / mpmath / NetworkX / brute force (re-run 2026-11-08: same totals) | in best config |
 | [Inline bridge: mathexpr + exactexpr](#inline-bridge-mathexpr--exactexpr) | Reads the expression before `=` and computes it exactly: rationals, roots kept as roots, exact trig and logs, sums, `a^b mod m`, named number functions | tir4b, CPU Python | Yes | 0.18 ms per `=`; 3,896 new values agree with the model's next value on 6 arms it was not written from | in best config |
-| [Audit of every value put](#audit-of-every-value-put) | Re-computes every put with an independent evaluator after the run | offline tool | Checks the best config | 0 wrong of 39,046 checked puts (A100, best-config arms); 0 false of 41,176 on the frozen H3 set | in best config (as its gate) |
+| [Second evaluator (I9)](#second-evaluator-i9-what-it-reads) | Computes every value software puts, steers or writes a second time, written apart from the inline bridge; exact over surds, reads `mod` and congruences | tir4b, CPU Python | no: it guards every final write, and in `stack` software writes no final answer; `--two-evaluators` (for puts) is not in `stack` | 0 disagreements with SymPy on 4,000 surd expressions (7,290 verdicts on written values) and 2,808 residues and congruences; 25,725 of 25,749 stored values agree | built, measured; guards the write paths (`--system-route`, `--verified-close`), off in `stack` |
+| [Audit of every value put](#audit-of-every-value-put) | Re-computes every put with an independent evaluator after the run | offline tool | Checks the A100 arms of rounds 1-8; `stack`'s steered values are checked by gate 3 (`gate3_values.py`) | 0 wrong of 39,046 checked puts (A100 arms of rounds 1-8, 4B bf16 · vLLM · A100); 0 false of 41,176 on the frozen H3 set | used as a gate |
+| [CUDAMathBackend](#cudamathbackend) | The MathBackend's `numbers.add/sub/mul/div` on the GPU behind a C ABI, byte-identical to Python | mip-research `cuda/mathbackend` (branch `cuda-mathbackend`), any process via the DLL | No (development) | fuzz 4,000 / 4,000, paths 220 / 220 on both cards; 10.3 us a call, 5.8-6.5 us back to back; decode beside it -0.1 to -0.2 % (mode 2) | development |
 | [ABI1: integer `+ - ×` on CUDA](#abi1-integer-----on-cuda) | One CUDA thread per request, up to 62-digit signed integers, no float | Strata engine (xeno/mip-sandbox, not in main) | No | 7 tests pass incl. 256 held-out cases; 0.066 / 0.093 / 0.085 ms median per call on 3 tasks | engine only |
 | [ABI2: floor division, mod, gcd, power on CUDA](#abi2-floor-division-mod-gcd-power-on-cuda) | Integer primitives with explicit domain/overflow statuses | Strata engine (xeno/mip-sandbox, not in main) | No | 1,271 / 1,271 records byte-exact (GPU sanitizers clean) | engine only (only power is reached from text) |
 | [ABI3: rationals and decimals on CUDA](#abi3-rationals-and-decimals-on-cuda) | Exact `+ - × ÷` on fractions and `+ - ×` on decimals, reduced result | Strata engine (xeno/mip-sandbox, not in main) | No | 1,403 / 1,403 records byte-exact (GPU sanitizers clean) | engine only |
@@ -36,7 +39,7 @@ mpmath and NetworkX are imported only by the `sim_*.py` and test files, as the o
 `NotCovered`; a malformed or out-of-domain input raises `BadInput`. The caller then puts nothing. The contract is
 `Strata-xeno xeno/mip-sandbox: docs/plans/2026-11-05-mip-math-backend-coverage.md`.
 
-**What the best config reaches.** The inline bridge calls the registry by name for 18 operations: gcd, lcm, totient, modular inverse,
+**What the best config `stack` reaches.** The inline bridge calls the registry by name for 18 operations: gcd, lcm, totient, modular inverse,
 binomial, falling factorial, Catalan, derangements, Bell, partition count, Stirling numbers of both kinds, Fibonacci, Lucas, Möbius, number
 and sum of divisors, and one determinant (`algebra.mat_det`) (`../tools/igc/unified_detect.py`, `_CALLS`, `_GATED_OP`). `C(n,k)`, `P(n,k)`,
 `\sigma`, `\tau`, `\phi`, `\mu` are read only when the text before names the function, and never on a line about points. The other
@@ -61,9 +64,19 @@ operations are reachable through the Python API only (for example from a sandbox
 `unified_detect.expression_before_with_mathbackend` first replaces each named function call by its MathBackend value, then hands the text
 to `../tools/igc/exactexpr.py`, which computes in Q(√2, √3, ...): square roots kept as roots (`\sqrt{1674} = 3\sqrt{186}`), trig at multiples
 of 15° and 36°, logs that come out (`\log_8 \frac{1}{4} = -2/3`), `\sum` / `\prod` over a range, `a^b mod m` by squaring, a product with no
-sign (`4(117)`), `\binom`, `!!`, base-b numerals, repeating decimals. A value is exact or there is none: a free symbol, a word, π outside
-an angle, a root of a root, a cube root that does not come out, or a value past `mathexpr.LIMIT` is refused. A function the text defined
+sign (`4(117)`), `\binom`, `!!`, base-b numerals, repeating decimals, linear `π` multiples (`\pi \cdot 5^2 = 25\pi`), and denestable nested
+roots (`\sqrt{3+2\sqrt2} = 1+\sqrt2`). A value is exact or there is none: a free symbol, a word, a non-denestable root of a root, a cube root
+that does not come out, a notation with two readings (`\pi(x)`, standalone `(\frac{a}{n})` with odd `n >= 3`), or a value past
+`mathexpr.LIMIT` is refused. A function the text defined
 (`f(2)` after `f(y) = ...`) is not read. [^fdef]
+
+**Two readings, one value or none.** Where standard notation reads a text two ways, both readers compute both and keep a value only
+where the two agree: `a \times 10^k` after `/` or `mod` (one scientific number, or left to right: `8/4 \times 10^2` is 1/50 or 200, so
+none; `0/4 \times 10^2` is 0 either way); a product with no sign straight after a divisor (`6/2(1+2)` is 1 or 9; `4!/3!1!` is 4 either
+way; exactexpr refuses all of these); a factorial after a power (`2^3!`: 2^(3!) or (2^3)!). Measured on every put recorded under
+`results/` (25,749 events in 8 `records.json`: 25,532 in the token-channel arms, **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, and 217
+in arithmetic-mode pc9, **4B bf16 GGUF · llama.cpp · 5060 Ti**; and 264 in `round10/replay_gate.txt`): 10 puts become refusals, all in
+the token-channel arms, none takes another value; by the text around them 6 of the 10 were the reading the model meant and 4 the other (`171/2.221234 * 10^-6` meant (171/2.221234) x 10^-6 and got 171/(2.221234 x 10^-6)). [^readings]
 
 **Measured** (mip-research#17, stored Qwen3.5-4B traces, all bf16 but pooled across two engines: **4B bf16 · vLLM · A100** arms and
 **4B bf16 GGUF · llama.cpp · 5060 Ti** arms (pc4, pc5); compared with what the model wrote next):
@@ -79,11 +92,50 @@ for the whole host bridge (reading, computing and refusing). [^cpu-time]
 **Where it lives / to use it:** `../tools/igc/mathexpr.py`, `../tools/igc/exactexpr.py`, `../tools/igc/unified_detect.py`; on in tir4b with
 `--inline-calc --mathbackend`.
 
+## Second evaluator (I9): what it reads
+
+**How it works.** [`../tools/igc/second_eval.py`](../tools/igc/second_eval.py) computes a value a second time, with its own tokenizer,
+parser and arithmetic (standard library only: `decimal`, `fractions`, `math`, `re`; it imports no code of `mathexpr`, `exactexpr` or
+`ambiguity`). Every value software writes into a final answer passes it, and under `--two-evaluators` every value put or steered
+([inject](inject.md#two-evaluators-i9---two-evaluators-built-2026-11-25-off)). Its precedence is strict: `^` (right to left), the sign,
+`*` and `/` left to right, `+` and `-`.
+
+**Surds, exact (2026-11-26).** A value without pi or a trig function is held in Q(√2, √3, √5, ...): a rational combination of square
+roots of squarefree integers, one form per value (the square roots of distinct squarefree integers are linearly independent over Q,
+Besicovitch 1940), so two values are equal exactly when their forms are; equality is never decided by a float. Read: `\sqrt{}`,
+`\sqrt[n]{}`, `\sqrt2` (one digit), `sqrt(...)`, `√`, `∛`, `∜`, `a^{p/q}`; sums, products, quotients (rationalised one prime at a time),
+integer powers; each side in its simplest radical form (`\sqrt{12}` = `2\sqrt{3}`, `\sqrt{\frac{3}{2}}` = `\frac{\sqrt{6}}{2}`,
+`3 \sqrt{2} \cdot \sqrt{8}` = 12); a root of any index whose value lies in that field (`\sqrt[4]{4}` = √2, `\sqrt[3]{-8}` = -2, the
+real root of an odd index); a nested root that denests (`\sqrt{3+2\sqrt{2}}` = 1 + √2, checked by squaring back). A cut decimal, a
+sign and an `\approx` are decided by rational bounds from integer square roots, refined until they decide. A value spelled
+`E \approx d` (the decimal-root put) is read: E must equal the value and d be within half a unit of its last written place. Not read,
+never guessed: a root outside the field (`\sqrt[3]{2}`), a root of a root that does not denest, a fractional power of a negative (the
+real root or the principal value), `\sqrt 12` (TeX reads sqrt(1) 2), `√2(3)` and `√2√3` (over the number or over the product), and
+values past the cost bounds (64 radicals, a radicand past 10^12, an index past 256; each with its source in the module). Pi and trig
+are still compared in 60-digit decimals.
+
+**`mod` and congruences (2026-11-26).** `a mod m` is the least residue in [0, m) for integers a and m > 0, x - m floor(x/m)
+(Graham, Knuth, Patashnik, *Concrete Mathematics*, section 3.4, whose examples include `-5 mod 3 = 1`): a minus written before the
+first operand belongs to it, so `-647 mod 7` = 4. Read only where one reading exists: each operand one unit (a number, a power of
+numbers, a bracket, a minus before a number or a bracket). Refused as two readings: `a + b mod m` and `7 mod 3 + 1` (the binding of
+`mod`, [^readings]), `-2^{10} \bmod 7` ((-1024) mod 7 = 5 or 1024 mod 7 = 2), a modulus <= 0 (floor: `7 mod -3` = -2; Euclidean: 1);
+`2 * 3 mod 4` stays refused as before. A congruence `a \equiv b \pmod{m}` (`≡`, `\pmod m`, `(mod m)`, `(\mod m)`, `(\text{mod } m)`, a
+chain `a \equiv b \equiv c`) is true when m > 0 divides each difference of integers. A put value `a \equiv b` with no modulus is
+checked on its left side only: the modulus is not in the value the guard is given.
+
+**Measured** (development rows; [`../results/coverage/2026-11-26-second-eval-surds-mod.md`](../results/coverage/2026-11-26-second-eval-surds-mod.md)):
+SymPy as the oracle on generated cases, 0 disagreements: 4,000 surd expressions (3,645 read; 355 not read: 331 roots of roots that do
+not denest, 21 bracketed fractions, 2 mixed numbers, 1 radical sign before a product), each read one with a right and a wrong written
+value (7,290 verdicts, all SymPy's); 2,808 residues and congruences (828 residues and 1,847 congruences as SymPy's, 133 two-reading
+residues refused). On the stored values of `results/**/records.json` (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer** and pc9 **4B bf16
+GGUF · llama.cpp · 5060 Ti**, 25,749): agree 25,724 -> 25,725, not read 14 -> 13, differ 11 unchanged; the 1,981 values with a root that
+agreed in 60-digit decimals now agree exactly. The three refusals of the L4 session of 2026-11-26 (`9 ≡ 2`; `-647 mod 7` twice) agree.
+
 ## Audit of every value put
 
 Two checks, each independent of MIP's own reader.
 
-**Live, best config on the A100** (`../scripts/fail_audit.py`). Every `inline value` event in an arm's `records.json` is re-computed by
+**Live, the A100 arms of rounds 1-8 (General Style + closers, 4B bf16 · vLLM · A100)** (`../scripts/fail_audit.py`). Every `inline value` event in an arm's `records.json` is re-computed by
 Python's `eval` over `Fraction` on a normalised copy of the expression (`\times` → `*`, `\frac{a}{b}` → `(a)/(b)`, thousands commas
 dropped), then compared with the value put; a `q rem r` put is checked with `divmod`; a cut decimal `...` is checked to its last digit.
 Expressions that are not plain arithmetic (roots, mod, functions, words) are counted `not plain` and not checked.
@@ -95,7 +147,7 @@ vLLM (loop-lcacv7: the 24 looping questions × 2 samples; loop-shape: 12 answers
 |---|---|---|---|---|
 | loop-lcacv7 (inline + A + B + V7) | 48 | 19,406 | 0 | 1,084 |
 | loop-shape (with the shape cap) | 12 | 19,640 | 0 | 124 |
-| **Best-config arms** | 60 | **39,046** | **0** | 1,208 |
+| **Both A100 closer arms (loop rows on the A100)** | 60 | **39,046** | **0** | 1,208 |
 
 [^four-arms]
 
@@ -108,6 +160,32 @@ H1+H2. [^truth-script]
 
 **Where it lives / to use it:** `../scripts/fail_audit.py ARM...` over a folder `out/<arm>/records.json` (the A100 records are not in this
 repo).
+
+## CUDAMathBackend
+
+**What it is.** The MathBackend's operations on the GPU, behind a C ABI that takes and returns the canonical bytes of
+`../tools/igc/mathbackend/canon.py`, so equality with Python is a byte comparison. Ported: `numbers.add`, `sub`, `mul`, `div`; the other
+383 return `UNKNOWN_OP`. **How to build, call and configure it, with the measured cost of each mode:
+[`../cuda/mathbackend/README.md`](../cuda/mathbackend/README.md).** Design and every measurement:
+[`plans/2026-11-11-cuda-mathbackend-design.md`](plans/2026-11-11-cuda-mathbackend-design.md).
+
+**Measured** (RTX 5060 Ti and RTX 4070 SUPER, CUDA 13.3, Python 3.11.9 as the reference): `numbers-fuzz-s2` 4,000 / 4,000 and
+`numbers-paths-s3` 220 / 220 byte-identical in every mode on both cards (the paths corpus drives Knuth division and its add-back step);
+`numbers-s1` 1,816 / 1,816 (RTX 5060 Ti; the 4070 SUPER ran it at 1,800 before the 2026-11-12 changes); `numbers-gcd-s4` 101 / 101 and
+`numbers-team-s5` 214 / 214 (RTX 5060 Ti, modes 1 and 2, with and without every case forced through the team); compute-sanitizer 0
+errors (before the team; with it, synccheck and memcheck 0 errors). Big numbers run on a block of 256 threads (multiply, decimal
+conversions, Lehmer's gcd steps): 20,000-digit integers 14 ms a call (one thread: 122 ms), still far slower than Python (11-23 us).
+In a live run (tir4b General flags, 12 answers in flight, 2026-11-12) the pause of an inline put is 218 ms (4B NVFP4 W4A8 · llama.cpp
+· RTX 4070 SUPER) and 273 ms (4B NVFP4 W4A8 · llama.cpp · RTX 5060 Ti) at the median, almost all the engine's stop and resume; MIP's host
+work is 2.5-3.1 ms a put, 0.20-0.25 ms per generated token, and the CUDAMathBackend across processes adds 0.3-0.5 ms a put rather than
+saving any (design, "The pause of an inline put"; [mip-research#25](https://github.com/xenodeve/mip-research/issues/25)). A call costs 10.3 us inside the DLL on an idle card (an empty kernel: 8.7), 5.8-6.5 us back to back with the
+linger; beside llama-server decoding in another process ~175 us (as an empty kernel there), with decode unchanged (-0.1 to -0.2 %).
+
+**Where it lives / to use it:** mode 2 (`MIP_CUDA_RESIDENT=2`) beside an engine in another process; mode 1 only inside the engine's own
+process. **It is MIP's main computer; the Python MathBackend is the reference and the fallback, developed beside it** (the developer,
+2026-11-12). `MIP_EXPR_DEVICE=cuda` sends the text readers' `+ − × ÷` (`../tools/igc/mathexpr.py`, `_arith`) through it, which keeps
+that work off the CPU the developer uses; both arms of the token channel's development run used it, and every value they steered
+checked right ([inject](inject.md#token-channel---channel)).
 
 ## ABI1: integer `+ - ×` on CUDA
 
@@ -277,10 +355,20 @@ cannot call it.
     (`algebra.triangle_wave_intersections`, `geometry.polar_triangle_chain`), and the problem-named operations are out of the inline path.
     The defect of mip-research#14 (`P(2, 3) =` and `C(4, 6) =` put 0; a restatement of a dodecagon question put the gold 315) no longer
     reproduces: all three texts return no value on the current code (checked 2026-11-08).
-[^open-bounds]: Still open in mip-research#17: `canon('(x+y+z+w)^200')` takes 15-20 s before it refuses; `count_real_roots`,
-    `sturm_sequence` and `poly_gcd` have no work budget (dense degree 200 at 20 bits, about 3-5 s). Neither is reachable from the model's
-    text. Conventions a model may not share are documented, not changed: `stirling1` unsigned by default, `sigma(n, k)` takes n first,
-    `falling_factorial(5, 7) = 0`.
+[^open-bounds]: Work budgets counted in work, not wall time (mip-research#17, plan item C2): a symbolic operation may form 400,000
+    monomial products in all (`symbolic.MAX_PRODUCTS`), so `canon('(x+y+z+w)^200')` is refused at its square of 969 terms by 969 (0.2 s;
+    it formed 967,527 products in 9-20 s before) while `(x+y+z)^60` (284,337 products) is answered; `count_real_roots`, `sturm_sequence`,
+    `poly_gcd` and `poly_lcm` share `isolate_real_roots`'s budget of 3e12 units over their remainder sequences (`algebra._Work`), so dense
+    degree 200 at 20 bits is refused in about 1.2 s. Neither is reachable from the model's text. Conventions a model may not share are
+    documented, not changed: `stirling1` unsigned by default, `sigma(n, k)` takes n first, `falling_factorial(5, 7) = 0`.
+[^readings]: Plan item C6 (2026-11-25). The bridge table above was measured before this rule. Left as they are, each with two readings
+    the developer may want to decide: a percent after a divisor (`1/2%` is 1/(2%) = 50 here, (1/2)% = 1/200 by another reading); `mod`
+    at the precedence of `\times`, left to right (`7 \bmod 3 \times 2` = 2; 7 mod 6 = 1 by another;
+    the second evaluator refuses it); a minus before the first operand of `mod` belongs to it (`-647 mod 7` = 4, *Concrete
+    Mathematics* 3.4; all three readers read it so), while the first readers differ on a negative modulus (`7 mod -3`: mathexpr
+    -2 by floor, exactexpr 1 by the Euclidean residue; the second evaluator refuses it); `-3^2` = -9 (the standard
+    reading); `2e-3` read as 0.002 (in a math text it can be 2e - 3); a comma between digit groups as a thousands separator (`1,234` =
+    1234; a decimal comma or a pair by other conventions); `3%^2` = (3%)^2.
 [^fdef]: Reading a function the text defined was built and then taken out: a model redefines `f` or defines it by pieces, and reading its
     latest `f(x) = ...` put a wrong value at 11 places of the stored control answers, with no rule that told them apart
     (`exactexpr.py` docstring, Strata-xeno#306 = mip-research#18). Also measured and not built: expanding a product of sums (the model wrote
@@ -292,10 +380,10 @@ cannot call it.
     156 answers) gives 51,015 checked, 0 DIFFER, 2,850 not plain; that sum includes the two arms without V7 and the shape cap. Over the
     General-Style development arms the script flags 7 puts (`fresh-gen` 4, `fresh-qwen` 2, `v2-gen` 1), all of the form
     `1.18 \times 10^9 / 4 \times 10^3 = 295000`: the checker's copy reads the line left to right, the put follows the scientific-notation
-    grouping, and the put equals `(1.18·10^9)/(4·10^3)` exactly in all 7 (checked with `Fraction`). These arms are not the best config.
-    1,208 puts of the best-config arms (roots, mod, functions) are outside what this re-check evaluates.
+    grouping, and the put equals `(1.18·10^9)/(4·10^3)` exactly in all 7 (checked with `Fraction`). These arms are not the A100 General Style + closer arms.
+    1,208 puts of the A100 General Style + closer arms (roots, mod, functions) are outside what this re-check evaluates.
 [^truth-script]: The H3 gate is the issue's `truth_audit.py`, which is in neither mip-research nor xeno/mip-sandbox; the 41,176 is quoted
-    from mip-research#19 and was not re-run here. It covers the General Style replay, not a live best-config run.
+    from mip-research#19 and was not re-run here. It covers the General Style replay, not a live run.
 [^cuda-time]: Four observations per cell; "max" is the sample maximum, not a tail estimate. It is a standalone component measurement:
     operands arrive already typed, so parsing, the language model and the injection are outside the interval. No learned mapper, model or
     MTP took part. Not a CPU-against-GPU comparison with the 0.18 ms of the bridge.

@@ -1,0 +1,9 @@
+{
+ "label": "CPU replay (bed4_reach.py, fake server) of the Colab L4 stack records, 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4 text",
+ "rows": "FP-d dm_div_big arm half (sha256(id)[0] 0-7): 42 q, 82 scored answers (2 in flight at the cut, unscored, skipped)",
+ "stack_missed_answers_in_arm_half": 5,
+ "acts_on_missed": {"st-closing-line": {"answers": 5, "questions": 4}, "st-relation-put": {"answers": 5, "questions": 4}, "st-suppress-wrong": {"answers": 1, "questions": 1}, "st-factor-fact": {"answers": 0, "questions": 0}},
+ "acts_on_right_answers": {"st-closing-line": 28, "st-relation-put": 14, "st-suppress-wrong": 19, "st-factor-fact": 8},
+ "decision": "W5 on the PC: stack (reference) + st-closing-line, st-relation-put, st-suppress-wrong on the arm half, 2 seeds; st-factor-fact: no room on div_big, needs its own set (a fork test at the act, plan 08:20)",
+ "note": "a replay locates acts; it shows no gain (the text after an act is the stored text)"
+}

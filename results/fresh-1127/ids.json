@@ -1,0 +1,335 @@
+{
+ "date": "2026-11-27",
+ "seed": 1127,
+ "seen_ids": 409,
+ "seen_files": 13563,
+ "seen_by_prefix": {
+  "dm_add_sub_longer": 3,
+  "dm_add_sub_multiple": 3,
+  "dm_conversion": 5,
+  "dm_div_big": 27,
+  "dm_div_remainder": 10,
+  "dm_linear_1d": 20,
+  "dm_mixed": 3,
+  "dm_mixed_longer": 29,
+  "dm_mul_div_longer": 29,
+  "dm_mul_div_multiple": 4,
+  "dm_poly_evaluate": 7,
+  "dm_simplify_surd": 13,
+  "dm_swr_p_sequence": 11,
+  "dm_x": 1,
+  "stdmath": 244
+ },
+ "math_unseen_by_level": {
+  "1": {
+   "total": 43,
+   "unseen": 18
+  },
+  "2": {
+   "total": 90,
+   "unseen": 41
+  },
+  "3": {
+   "total": 105,
+   "unseen": 48
+  },
+  "4": {
+   "total": 128,
+   "unseen": 59
+  }
+ },
+ "dm_unseen_by_module": {
+  "dm_linear_1d": {
+   "total": 10000,
+   "unseen": 9980
+  },
+  "dm_mixed": {
+   "total": 10000,
+   "unseen": 9997
+  },
+  "dm_add_sub_multiple": {
+   "total": 10000,
+   "unseen": 9997
+  },
+  "dm_mul_div_multiple": {
+   "total": 10000,
+   "unseen": 9996
+  },
+  "dm_mixed_longer": {
+   "total": 10000,
+   "unseen": 9971
+  },
+  "dm_add_sub_longer": {
+   "total": 10000,
+   "unseen": 9997
+  },
+  "dm_mul_div_longer": {
+   "total": 10000,
+   "unseen": 9931
+  }
+ },
+ "math": [
+  {
+   "id": "stdmath-58aab227",
+   "subject": "Algebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-607ec7f4",
+   "subject": "Number Theory",
+   "level": 1
+  },
+  {
+   "id": "stdmath-782deeef",
+   "subject": "Algebra",
+   "level": 1
+  },
+  {
+   "id": "stdmath-a9c68bbd",
+   "subject": "Number Theory",
+   "level": 1
+  },
+  {
+   "id": "stdmath-ee02cd5b",
+   "subject": "Counting & Probability",
+   "level": 1
+  },
+  {
+   "id": "stdmath-5d38b315",
+   "subject": "Intermediate Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-707c6d67",
+   "subject": "Counting & Probability",
+   "level": 2
+  },
+  {
+   "id": "stdmath-70cf8bf9",
+   "subject": "Prealgebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-d8224979",
+   "subject": "Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-ea43c5a8",
+   "subject": "Algebra",
+   "level": 2
+  },
+  {
+   "id": "stdmath-21082726",
+   "subject": "Prealgebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-43e87f6b",
+   "subject": "Prealgebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-76bb173b",
+   "subject": "Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-d023edee",
+   "subject": "Geometry",
+   "level": 3
+  },
+  {
+   "id": "stdmath-edc76d80",
+   "subject": "Algebra",
+   "level": 3
+  },
+  {
+   "id": "stdmath-20855ff8",
+   "subject": "Prealgebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-310d3a04",
+   "subject": "Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-8d14c583",
+   "subject": "Prealgebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-d134ecb6",
+   "subject": "Intermediate Algebra",
+   "level": 4
+  },
+  {
+   "id": "stdmath-f53987fe",
+   "subject": "Prealgebra",
+   "level": 4
+  }
+ ],
+ "dm": [
+  {
+   "id": "dm_linear_1d-662",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-1373",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-1733",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-2301",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-2510",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-2632",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-3456",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-4576",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-5012",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-5234",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-5409",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-5722",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-5746",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-5768",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-7279",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-7476",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-7707",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-7854",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-9032",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_linear_1d-9304",
+   "module": "interpolate/algebra__linear_1d"
+  },
+  {
+   "id": "dm_mixed-1485",
+   "module": "interpolate/arithmetic__mixed"
+  },
+  {
+   "id": "dm_mixed-4560",
+   "module": "interpolate/arithmetic__mixed"
+  },
+  {
+   "id": "dm_mixed-6888",
+   "module": "interpolate/arithmetic__mixed"
+  },
+  {
+   "id": "dm_add_sub_multiple-599",
+   "module": "interpolate/arithmetic__add_sub_multiple"
+  },
+  {
+   "id": "dm_add_sub_multiple-7766",
+   "module": "interpolate/arithmetic__add_sub_multiple"
+  },
+  {
+   "id": "dm_add_sub_multiple-9170",
+   "module": "interpolate/arithmetic__add_sub_multiple"
+  },
+  {
+   "id": "dm_mul_div_multiple-113",
+   "module": "interpolate/arithmetic__mul_div_multiple"
+  },
+  {
+   "id": "dm_mul_div_multiple-7162",
+   "module": "interpolate/arithmetic__mul_div_multiple"
+  },
+  {
+   "id": "dm_mul_div_multiple-8826",
+   "module": "interpolate/arithmetic__mul_div_multiple"
+  },
+  {
+   "id": "dm_mul_div_multiple-8974",
+   "module": "interpolate/arithmetic__mul_div_multiple"
+  },
+  {
+   "id": "dm_mixed_longer-1975",
+   "module": "extrapolate/arithmetic__mixed_longer"
+  },
+  {
+   "id": "dm_mixed_longer-4992",
+   "module": "extrapolate/arithmetic__mixed_longer"
+  },
+  {
+   "id": "dm_mixed_longer-6249",
+   "module": "extrapolate/arithmetic__mixed_longer"
+  },
+  {
+   "id": "dm_add_sub_longer-4495",
+   "module": "extrapolate/arithmetic__add_sub_multiple_longer"
+  },
+  {
+   "id": "dm_add_sub_longer-4911",
+   "module": "extrapolate/arithmetic__add_sub_multiple_longer"
+  },
+  {
+   "id": "dm_add_sub_longer-4974",
+   "module": "extrapolate/arithmetic__add_sub_multiple_longer"
+  },
+  {
+   "id": "dm_mul_div_longer-1472",
+   "module": "extrapolate/arithmetic__mul_div_multiple_longer"
+  },
+  {
+   "id": "dm_mul_div_longer-2878",
+   "module": "extrapolate/arithmetic__mul_div_multiple_longer"
+  },
+  {
+   "id": "dm_mul_div_longer-5093",
+   "module": "extrapolate/arithmetic__mul_div_multiple_longer"
+  },
+  {
+   "id": "dm_mul_div_longer-9600",
+   "module": "extrapolate/arithmetic__mul_div_multiple_longer"
+  }
+ ]
+}
