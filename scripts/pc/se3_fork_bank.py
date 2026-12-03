@@ -29,6 +29,12 @@ ids.jsonl; its `prefix_spans` the stored spans that start before the cut, clippe
 (--oracle, scripts/pc/se3_oracle_facts.py's file, frozen, not extended here): `own article` (the fact sentence is in the subject's own
 article), `other article`, `missed` (the oracle has the question and no fact), `no entry` (the oracle never read the question). The
 own-article tier is the primary read; tiers are never pooled.
+
+--side check (2026-12-04, SE3's confirmation on the check side, which nothing had read): the same rule on F's check-side answers, the
+tune side skipped instead; the defaults move to the check side's own files (bank se3-fork-bank-check-<feature>.jsonl, the oracle
+se3-oracle-facts-check.jsonl, the counts se3-fork-bank-check.json), so the tune side's are never touched:
+
+    python scripts/pc/se3_fork_bank.py --side check
 """
 import argparse
 import json
@@ -94,6 +100,13 @@ def oracle_tiers(path):
 TIERS = ('own article', 'other article', 'missed', 'no entry')
 
 
+def default_paths(work, side, feature):
+    """(bank, oracle, counts) of a side: the check side's are its own files, so a check-side build never touches the tune side's."""
+    sfx = '' if side == 'tune' else '-check'
+    return (Path(work) / 'search' / f'se3-fork-bank{sfx}-{feature}.jsonl', Path(work) / 'search' / f'se3-oracle-facts{sfx}.jsonl',
+            ROOT / 'results' / 'modules-1201' / f'se3-fork-bank{sfx}.json')
+
+
 def fork_of(row, out_ids, sig, tk, feature):
     """(finding, detector) of the live detector on one stored answer: the finding is the step back (or None)."""
     tp = read_tokprob(sig)
@@ -113,26 +126,29 @@ def fork_of(row, out_ids, sig, tk, feature):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--work', default='C:/Users/xenod/mip-work')
+    ap.add_argument('--side', default='tune', choices=('tune', 'check'))
     ap.add_argument('--feature', default=SS.DEFAULT_FEATURE, choices=D.FEATURES)
     ap.add_argument('--run', default=F_RUN, help='the stored arm under WORK/bed4, {i} the chunk (default: first pass F, control)')
     ap.add_argument('--chunks', default=None, help='comma separated (default: F 00-07)')
     ap.add_argument('--oracle', default=None, help='default: WORK/search/se3-oracle-facts.jsonl (the tiers; read only)')
     ap.add_argument('--bank', default=None, help='default: WORK/search/se3-fork-bank-<feature>.jsonl')
-    ap.add_argument('--out', default=str(ROOT / 'results/modules-1201/se3-fork-bank.json'))
+    ap.add_argument('--out', default=None, help='default: results/modules-1201/se3-fork-bank.json (check: se3-fork-bank-check.json)')
     a = ap.parse_args()
+    d_bank, d_oracle, d_out = default_paths(a.work, a.side, a.feature)
+    a.out = a.out or str(d_out)
     chunks = tuple(int(x) for x in a.chunks.split(',')) if a.chunks else D.DEFAULT_CHUNKS
-    bank = Path(a.bank or Path(a.work) / 'search' / f'se3-fork-bank-{a.feature}.jsonl')
+    bank = Path(a.bank or d_bank)
     if ROOT in bank.resolve().parents:
         raise SystemExit('the bank holds questions and gold: it is written outside the repository')
     pids = prompts(a.work, a.run, chunks)
     f_pids = pids if a.run == F_RUN else prompts(a.work)
     kw = arm_kw(a.work, a.run, chunks)
-    tiers = oracle_tiers(a.oracle or Path(a.work) / 'search' / 'se3-oracle-facts.jsonl')
+    tiers = oracle_tiers(a.oracle or d_oracle)
     counts, forks, ids = Counter(), [], []
     by, by_tier = {}, {}
     for row, rec, verdict, out_ids, sig, tk, special in D.answers(a.work, chunks, a.run):
-        if row['side'] != 'tune':
-            continue   # the check side is never read here
+        if row['side'] != a.side:
+            continue   # one side a bank: the other is never read here
         label = D.label(rec, verdict)
         f, det = fork_of(row, out_ids, sig, tk, a.feature)
         c = by.setdefault(f"{row['set']}|{label}", Counter())
@@ -168,7 +184,7 @@ def main():
     bank.parent.mkdir(parents=True, exist_ok=True)
     bank.write_text(''.join(json.dumps(x, ensure_ascii=False) + '\n' for x in forks), encoding='utf-8')
     stored = 'first pass F, control' if a.run == F_RUN else f"{a.run} chunks {','.join(f'{i:02d}' for i in chunks)}"
-    res = dict(label=f'4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), {stored}, tokprob k 64; tune side only',
+    res = dict(label=f'4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), {stored}, tokprob k 64; {a.side} side only',
                rule='tools/igc/search_steer.SearchSteer (se1_locate frozen rule, revision 1; SE1 FROZEN thresholds), step back to the '
                     "start of the name's line", feature=a.feature, threshold=D.FROZEN[a.feature],
                forks=len(forks), questions=len({x['id'] for x in ids}),

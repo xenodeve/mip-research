@@ -38,7 +38,11 @@ read on the whole store under this rule is FROZEN. Pairing needs only that the f
 writes the file's sha256 into each arm's `arm.json`.
 
     python -I scripts/pc/se3_oracle_facts.py [--bank WORK/search/se3-fork-bank-out64.jsonl] [--store WORK/wiki/dk1-store]
-           [--out WORK/search/se3-oracle-facts.jsonl] [--counts results/modules-1201/se3-oracle-facts.json]
+           [--out WORK/search/se3-oracle-facts.jsonl] [--counts results/modules-1201/se3-oracle-facts.json] [--side tune]
+
+--side check (2026-12-04, SE3's confirmation on the check side): the same rule on a bank built with se3_fork_bank.py --side check;
+the bank must hold that side alone (a row of the other side stops the build), and the defaults move to the check side's own files
+(se3-fork-bank-check-out64.jsonl, se3-oracle-facts-check.jsonl, se3-oracle-facts-check.json), so the tune side's are never touched.
 
 The fact file ({id, fact, atom_id, source_url, char_span, score, subject_only, own_article, subject_rule, rule, files_done}, one line
 a question; a miss has fact null and `why`) is written outside the repository: it holds sentences that state the gold. results/ gets
@@ -83,15 +87,15 @@ def runs_apart(sentence, subject, alias):
     return any(i + len(s) <= j or j + len(a) <= i for i in _runs(t, s) for j in _runs(t, a))
 
 
-def questions(bank):
-    """{id: dict(id, set, side, question, answer)} of the bank's distinct questions; the check side is refused."""
+def questions(bank, side='tune'):
+    """{id: dict(id, set, side, question, answer)} of the bank's distinct questions; a row of another side is refused."""
     out = {}
     for line in Path(bank).read_text(encoding='utf-8').splitlines():
         if not line.strip():
             continue
         x = json.loads(line)
-        if x.get('side') != 'tune':
-            raise SystemExit(f"{x.get('id')}: the bank is read on the tune side only")
+        if x.get('side') != side:
+            raise SystemExit(f"{x.get('id')}: the bank is read on the {side} side only")
         out.setdefault(x['id'], dict(id=x['id'], set=x.get('set'), side=x['side'], question=x['question'], answer=list(x['answer'])))
     return out
 
@@ -143,12 +147,12 @@ def find(store, question, aliases, why=None):
     return None
 
 
-def build(bank, store_dir, out, counts=None):
+def build(bank, store_dir, out, counts=None, side='tune'):
     from tools.dk1.store import Store
     out = Path(out)
     if ROOT == out.resolve() or ROOT in out.resolve().parents:
         raise SystemExit('the fact file holds sentences that state the gold: it is written outside the repository')
-    qs = questions(bank)
+    qs = questions(bank, side)
     store = Store(store_dir)
     files = len(store.files_done)
     complete = (Path(store_dir) / 'build.json').exists()
@@ -185,7 +189,7 @@ def build(bank, store_dir, out, counts=None):
             by[f"{q['set']}|missed, {x.get('why')}"] += 1
     res = dict(label="DK1 store (20231101.en, the files finished when read); the sentence holds a question span that keys a title "
                      "(the question's subject) and a gold alias, apart, the subject's own article first, BM25 on the question "
-                     "with both as filters; no alias-only fallback; the fork bank of SE3 (first pass F, tune side only)",
+                     f"with both as filters; no alias-only fallback; the fork bank of SE3 (first pass F, {side} side only)",
                rule=RULE, store_files_done=files, store_complete=complete, frozen=complete, questions=len(qs), tried_this_run=tried,
                found=sum(1 for q in qs if have[q].get('fact')), by_set=dict(sorted((k, v) for k, v in by.items() if v)),
                found_ids=sorted(q for q in qs if have[q].get('fact')), missed_ids=sorted(q for q in qs if not have[q].get('fact')),
@@ -201,12 +205,16 @@ def build(bank, store_dir, out, counts=None):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--bank', default=str(WORK / 'search' / 'se3-fork-bank-out64.jsonl'))
+    ap.add_argument('--side', default='tune', choices=('tune', 'check'))
+    ap.add_argument('--bank', default=None, help='default: WORK/search/se3-fork-bank-out64.jsonl (check: -check-out64)')
     ap.add_argument('--store', default=str(WORK / 'wiki' / 'dk1-store'))
-    ap.add_argument('--out', default=str(WORK / 'search' / 'se3-oracle-facts.jsonl'))
-    ap.add_argument('--counts', default=str(ROOT / 'results' / 'modules-1201' / 'se3-oracle-facts.json'))
+    ap.add_argument('--out', default=None, help='default: WORK/search/se3-oracle-facts.jsonl (check: -check)')
+    ap.add_argument('--counts', default=None, help='default: results/modules-1201/se3-oracle-facts.json (check: -check)')
     a = ap.parse_args(argv)
-    res = build(a.bank, a.store, a.out, a.counts)
+    sfx = '' if a.side == 'tune' else '-check'
+    res = build(a.bank or str(WORK / 'search' / f'se3-fork-bank{sfx}-out64.jsonl'), a.store,
+                a.out or str(WORK / 'search' / f'se3-oracle-facts{sfx}.jsonl'),
+                a.counts or str(ROOT / 'results' / 'modules-1201' / f'se3-oracle-facts{sfx}.json'), a.side)
     print(json.dumps({k: v for k, v in res.items() if not k.endswith('_ids')}, indent=1))
 
 

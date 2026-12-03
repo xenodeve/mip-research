@@ -150,6 +150,17 @@ class Oracle(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.O.build(self.bank, self.store, self.out)
 
+    def test_the_check_side_reads_a_check_bank_alone(self):
+        rows = [bank_row(side='check'), bank_row(id='popqa-9', side='check', question='Who designed the Zorvik bridge?',
+                                                 answer=['Nobody Known'])]
+        self.bank.write_text(''.join(json.dumps(r) + '\n' for r in rows), encoding='utf-8')
+        res = self.O.build(self.bank, self.store, self.out, side='check')
+        self.assertEqual((res['questions'], res['found'], res['missed_ids']), (2, 1, ['popqa-9']))
+        self.assertIn('check side only', res['label'])
+        self.bank.write_text(''.join(json.dumps(r) + '\n' for r in rows + [bank_row(id='popqa-2')]), encoding='utf-8')
+        with self.assertRaises(SystemExit):   # a tune row in a check bank stops the build
+            self.O.build(self.bank, self.store, self.out, side='check')
+
     def test_an_entry_of_another_rule_is_read_again_on_the_finished_store(self):
         self.O.build(self.bank, self.store, self.out)
         f = self.facts()
@@ -454,6 +465,10 @@ class Fork(unittest.TestCase):
                 encoding='utf-8')
             self.assertEqual(B.oracle_tiers(d / 'o.jsonl'), {'a': 'own article', 'b': 'other article', 'c': 'missed'})
             self.assertEqual(B.oracle_tiers(d / 'none.jsonl'), {})
+            tune, check = B.default_paths(d, 'tune', 'out64'), B.default_paths(d, 'check', 'out64')
+            self.assertEqual([p.name for p in tune], ['se3-fork-bank-out64.jsonl', 'se3-oracle-facts.jsonl', 'se3-fork-bank.json'])
+            self.assertEqual([p.name for p in check],
+                             ['se3-fork-bank-check-out64.jsonl', 'se3-oracle-facts-check.jsonl', 'se3-fork-bank-check.json'])
         finally:
             shutil.rmtree(d, ignore_errors=True)
 

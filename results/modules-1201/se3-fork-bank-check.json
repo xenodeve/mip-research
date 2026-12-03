@@ -1,0 +1,957 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), first pass F, control, tokprob k 64; check side only",
+ "rule": "tools/igc/search_steer.SearchSteer (se1_locate frozen rule, revision 1; SE1 FROZEN thresholds), step back to the start of the name's line",
+ "feature": "out64",
+ "threshold": 0.0575,
+ "forks": 100,
+ "questions": 60,
+ "by_set_label": {
+  "popqa|hedged": {
+   "answers": 1,
+   "with a first name": 1,
+   "features read": 1,
+   "marked": 0
+  },
+  "popqa|stopped right": {
+   "answers": 16,
+   "with a first name": 7,
+   "features read": 7,
+   "marked": 0
+  },
+  "popqa|stopped wrong": {
+   "answers": 4,
+   "with a first name": 2,
+   "features read": 2,
+   "marked": 1,
+   "forks": 1,
+   "forks whose name is gold": 0
+  },
+  "popqa|stuck": {
+   "answers": 129,
+   "with a first name": 107,
+   "features read": 107,
+   "marked": 75,
+   "forks": 75,
+   "forks whose name is gold": 0
+  },
+  "simpleqa|stopped wrong": {
+   "answers": 9,
+   "with a first name": 6,
+   "features read": 6,
+   "marked": 1,
+   "forks": 1,
+   "forks whose name is gold": 0
+  },
+  "simpleqa|stuck": {
+   "answers": 67,
+   "with a first name": 60,
+   "features read": 60,
+   "marked": 23,
+   "forks": 23,
+   "forks whose name is gold": 0
+  }
+ },
+ "forks_ids": [
+  {
+   "id": "popqa-6164905",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 104,
+   "name_token": 109,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-6164905",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 65,
+   "name_token": 89,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-1630173",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 217,
+   "name_token": 224,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-1630173",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 124,
+   "name_token": 128,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-1253050",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 124,
+   "name_token": 157,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-1001351",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 57,
+   "name_token": 62,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-1001351",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 87,
+   "name_token": 92,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-2554316",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 116,
+   "name_token": 123,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-2342353",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 84,
+   "name_token": 95,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-4487410",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 540,
+   "name_token": 561,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-4487410",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 124,
+   "name_token": 131,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-1362345",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 63,
+   "name_token": 67,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-1362345",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 120,
+   "name_token": 129,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-1782282",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 210,
+   "name_token": 230,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-3580841",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 189,
+   "name_token": 206,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-3580841",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 100,
+   "name_token": 105,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-129",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 208,
+   "name_token": 221,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-129",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 172,
+   "name_token": 177,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-4062592",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 136,
+   "name_token": 141,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-4062592",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 149,
+   "name_token": 154,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-1305275",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 115,
+   "name_token": 165,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-1305275",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 237,
+   "name_token": 260,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-3498602",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 82,
+   "name_token": 97,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-3498602",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 76,
+   "name_token": 91,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-5663613",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 176,
+   "name_token": 181,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-2454864",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 732,
+   "name_token": 753,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-2454864",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 372,
+   "name_token": 403,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-561",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 263,
+   "name_token": 273,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-561",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 244,
+   "name_token": 256,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-4970217",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 185,
+   "name_token": 208,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-4970217",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 286,
+   "name_token": 305,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-976081",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 117,
+   "name_token": 141,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-307608",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 85,
+   "name_token": 95,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-307608",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 70,
+   "name_token": 85,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-594",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 333,
+   "name_token": 341,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-594",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 306,
+   "name_token": 316,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-279",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stopped wrong",
+   "cut": 598,
+   "name_token": 617,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-279",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 603,
+   "name_token": 622,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-769",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 316,
+   "name_token": 334,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-3710",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 268,
+   "name_token": 276,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-3710",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 150,
+   "name_token": 156,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-4725190",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 256,
+   "name_token": 271,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-2734115",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 128,
+   "name_token": 144,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-2734115",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 72,
+   "name_token": 83,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-5762643",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 85,
+   "name_token": 107,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-5762643",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 78,
+   "name_token": 83,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-1046070",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 540,
+   "name_token": 564,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-381112",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 115,
+   "name_token": 122,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-3002429",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 138,
+   "name_token": 144,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-3002429",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 154,
+   "name_token": 167,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-285836",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 268,
+   "name_token": 305,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-285836",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 84,
+   "name_token": 94,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-3461201",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 170,
+   "name_token": 185,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-3713840",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 45,
+   "name_token": 60,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-3713840",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 250,
+   "name_token": 282,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-3306",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 154,
+   "name_token": 162,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-3914",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 475,
+   "name_token": 486,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-6495336",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 337,
+   "name_token": 343,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-546676",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 112,
+   "name_token": 141,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-3424258",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 113,
+   "name_token": 132,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-3424258",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 98,
+   "name_token": 113,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-5988707",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 169,
+   "name_token": 183,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-5988707",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 75,
+   "name_token": 80,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-1438497",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 162,
+   "name_token": 167,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-1438497",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stopped wrong",
+   "cut": 143,
+   "name_token": 148,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-627",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 132,
+   "name_token": 148,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-271",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 183,
+   "name_token": 200,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-271",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 141,
+   "name_token": 146,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-64842",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 84,
+   "name_token": 89,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-2641899",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 476,
+   "name_token": 494,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-2641899",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 1427,
+   "name_token": 1451,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-768964",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 144,
+   "name_token": 162,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-768964",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 79,
+   "name_token": 93,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-189398",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 254,
+   "name_token": 262,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-189398",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 256,
+   "name_token": 277,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-6290826",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 29,
+   "name_token": 81,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-6290826",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 58,
+   "name_token": 67,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-5125563",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 172,
+   "name_token": 183,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-5125563",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 216,
+   "name_token": 226,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-5919593",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 77,
+   "name_token": 94,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-5919593",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 30,
+   "name_token": 51,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-1896",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 187,
+   "name_token": 200,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-1896",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 359,
+   "name_token": 368,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-3768",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 409,
+   "name_token": 431,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-849",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 193,
+   "name_token": 214,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-849",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 97,
+   "name_token": 103,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-2857589",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 300,
+   "name_token": 311,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-2955726",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 285,
+   "name_token": 307,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-2955726",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 107,
+   "name_token": 112,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-3093810",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 130,
+   "name_token": 155,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-3093810",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 105,
+   "name_token": 112,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-5833913",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 64,
+   "name_token": 114,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-5833913",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 111,
+   "name_token": 133,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-4269062",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 94,
+   "name_token": 122,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-4269062",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 312,
+   "name_token": 317,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-619022",
+   "sample": 0,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 32,
+   "name_token": 57,
+   "name_gold": false
+  },
+  {
+   "id": "popqa-619022",
+   "sample": 1,
+   "set": "popqa",
+   "label": "stuck",
+   "cut": 180,
+   "name_token": 186,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-1498",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 188,
+   "name_token": 220,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-1864",
+   "sample": 0,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 172,
+   "name_token": 185,
+   "name_gold": false
+  },
+  {
+   "id": "simpleqa-1864",
+   "sample": 1,
+   "set": "simpleqa",
+   "label": "stuck",
+   "cut": 186,
+   "name_token": 194,
+   "name_gold": false
+  }
+ ],
+ "bank": "outside the repository (WORK/search), with prompt and prefix token ids"
+}
