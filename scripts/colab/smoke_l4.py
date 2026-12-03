@@ -98,6 +98,12 @@ ANTILOOP = f'{PILOT_RECORD_ONLY} {ANTILOOP_ACTS}'
 PY4A = f'{PILOT_RECORD_ONLY} --code-check'
 PY4B = f'{PILOT_RECORD_ONLY} --code-steer'
 PY4C = f'{PILOT_RECORD_ONLY} --code-answer'
+# (b)'s variants of ruling 13 (2026-12-03), each on (b) so it differs from PY4B by its own flag: V1 --code-steer-close (the steered
+# line read whole closes through the trust gate), V2 --code-raise (the box value raised at the call's output slot), V3 --code-repeat
+# (a value proved false and restated stepped back on again, the false value lowered at later slots). (a) stays PY4A (--code-check).
+PY4B1 = f'{PY4B} --code-steer-close'
+PY4B2 = f'{PY4B} --code-raise'
+PY4B3 = f'{PY4B} --code-repeat'
 # p5 `best` (the developer's test plan of 2026-11-26: each point is tested alone to pick its best variant, then the best variants
 # together against control, because points can interact): the stack (STACK less --channel --stream-detect, which the record-only set
 # holds) + the best variant of each point; `best-route` adds --system-route and runs only if outside review round 5 finds no blocker.

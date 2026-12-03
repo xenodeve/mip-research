@@ -105,6 +105,29 @@ class FirstPassLauncher(unittest.TestCase):
                 for other in set(own.values()) - {flag}:
                     self.assertNotIn(other, flags)
 
+    def test_arms_py4b_variants_take_b_and_one_flag_each(self):
+        # ruling 13 (2026-12-03): V1-V3 each on (b) (smoke_l4.PY4B1-3), differing from PY4B by its own flag only
+        smoke = _smoke()
+        own = {'py4b1': '--code-steer-close', 'py4b2': '--code-raise', 'py4b3': '--code-repeat'}
+        for arm, flag in own.items():
+            with self.subTest(arm):
+                setup, _ = self.launch(ARM=arm)
+                flags = setup.split(f'arm {arm}:', 1)[1].split(';', 1)[0].split()
+                self.assertEqual(flags, smoke.PILOT_RECORD_ONLY.split() + ['--code-steer', flag])
+                self.assertEqual(getattr(smoke, arm.upper()).split(), flags)
+                for other in set(own.values()) - {flag} | {'--code-check', '--code-answer'}:
+                    self.assertNotIn(other, flags)
+
+    def test_arms_py4_flags_parse_in_tir4b(self):
+        # every PY4 arm's flags are accepted by tir4b's own parser (the exact names of dbf1e2d)
+        import shlex, sys as _sys
+        _sys.path.insert(0, str(Path(__file__).resolve().parent / 'igc'))
+        import tir4b
+        smoke = _smoke()
+        for arm in ('PY4A', 'PY4B', 'PY4C', 'PY4B1', 'PY4B2', 'PY4B3'):
+            with self.subTest(arm):
+                tir4b.parser().parse_args(['run', '--model', 'm', '--rows', 'r', '--out', 'o'] + shlex.split(getattr(smoke, arm)))
+
     def test_extra_args_are_written_into_setup(self):
         # trailing tir4b args reach the run and are recorded in `setup` beside the arm's flags
         setup, _ = self.launch('--code-check', '--live', '3', ARM='control')
