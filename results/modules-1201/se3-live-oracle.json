@@ -186,8 +186,22 @@
    },
    "answers_with_loopclose_arm": 81,
    "class_arm": {
-    "model_own": 83,
-    "guided_by_software": 1
+    "model_own": {
+     "answers": 69,
+     "rule_right": 7,
+     "rule_wrong": 62,
+     "reader_right": 8,
+     "reader_wrong": 61,
+     "rule_and_reader_right": 7
+    },
+    "guided_by_software": {
+     "answers": 15,
+     "rule_right": 10,
+     "rule_wrong": 5,
+     "reader_right": 11,
+     "reader_wrong": 4,
+     "rule_and_reader_right": 9
+    }
    },
    "finish_ref": {
     "stop": 84
@@ -200,7 +214,34 @@
    "answers_with_loopclose_ref": 82,
    "class_ref": {
     "model_own": 84
-   }
+   },
+   "stored_labels_pre_m21": {
+    "class_arm": {
+     "model_own": 83,
+     "guided_by_software": 1
+    },
+    "tree": "ef162ce"
+   },
+   "class_arm_relabelled_ids": [
+    "popqa-3088225#1",
+    "popqa-1294409#0",
+    "popqa-1294409#1",
+    "popqa-5343341#0",
+    "popqa-5545849#0",
+    "simpleqa-2937#0",
+    "popqa-3629914#1",
+    "popqa-5921990#1",
+    "popqa-1634003#0",
+    "popqa-5345484#1",
+    "popqa-4090925#0",
+    "popqa-4090925#1",
+    "popqa-1787935#0",
+    "popqa-1787935#1"
+   ],
+   "class_arm_sub": {
+    "guided_by_software/retrieved": 15
+   },
+   "class_arm_note": "classes re-read at HEAD 41eeeca classify_answer; stored labels predate M21; right/wrong = the record's rule score and the reader's 'same' verdict; class_ref unchanged (SE2 reference records, model_own only)"
   },
   "other": {
    "questions": 26,
@@ -345,7 +386,22 @@
    },
    "answers_with_loopclose_arm": 48,
    "class_arm": {
-    "model_own": 52
+    "model_own": {
+     "answers": 43,
+     "rule_right": 4,
+     "rule_wrong": 39,
+     "reader_right": 5,
+     "reader_wrong": 38,
+     "rule_and_reader_right": 3
+    },
+    "guided_by_software": {
+     "answers": 9,
+     "rule_right": 5,
+     "rule_wrong": 4,
+     "reader_right": 5,
+     "reader_wrong": 4,
+     "rule_and_reader_right": 4
+    }
    },
    "finish_ref": {
     "stop": 52
@@ -358,7 +414,28 @@
    "answers_with_loopclose_ref": 50,
    "class_ref": {
     "model_own": 52
-   }
+   },
+   "stored_labels_pre_m21": {
+    "class_arm": {
+     "model_own": 52
+    },
+    "tree": "ef162ce"
+   },
+   "class_arm_relabelled_ids": [
+    "simpleqa-2711#1",
+    "popqa-3470299#0",
+    "popqa-5714127#0",
+    "popqa-280474#0",
+    "popqa-280474#1",
+    "simpleqa-4247#0",
+    "simpleqa-1549#0",
+    "popqa-1729008#1",
+    "popqa-6417067#0"
+   ],
+   "class_arm_sub": {
+    "guided_by_software/retrieved": 9
+   },
+   "class_arm_note": "classes re-read at HEAD 41eeeca classify_answer; stored labels predate M21; right/wrong = the record's rule score and the reader's 'same' verdict; class_ref unchanged (SE2 reference records, model_own only)"
   }
  },
  "uptake_summary": "answers that finished right committed the steered alias: own 10 of 10, other 5 of 5; answers that finished wrong committed it 0 of 37 (own) and 0 of 23 (other)",
@@ -379,5 +456,15 @@
    "what": "reply fragments of both tiers (no ids shown); the live questions are tune-side oracle rows"
   }
  ],
- "note": "ids, counts and p only; no answer text or gold. Source: the scratchpad se3_live_read.json (steer_field_* removed)"
+ "note": "ids, counts and p only; no answer text or gold. Source: the scratchpad se3_live_read.json (steer_field_* removed)",
+ "note_classes": "classes re-read at HEAD 41eeeca classify_answer; stored labels predate M21 (tree ef162ce, before 7b65664); the old counts are kept per tier under stored_labels_pre_m21",
+ "stored_labels_pre_m21": {
+  "own": {
+   "model_own": 83,
+   "guided_by_software": 1
+  },
+  "other": {
+   "model_own": 52
+  }
+ }
 }
