@@ -19,11 +19,13 @@ results/ gets ids and counts only (no question, gold or answer text).
 
 CORRECTION, 2026-12-03 (commit 3fb6734's investigation): a2c1513's message said the stack's --early-cycle 'ends all 6 livelocks at
 tokens 1126-15428'. It does not show that. The 6 `loop close` acts fire (after 10-69 calls, at tokens 1,126-15,428 of the stored
-text), but each lands in a thinking section that a tool reply opened (20-135 tokens into it, per 3fb6734), where the close puts
-`</think>` where the model was about to write its own; it does not stop the next call. This replay stops at the first act, so an
-end of the livelock was never shown; in the gate fixture (scripts/pc/gate_modules.py, set tools-antiloop) calls went on after the
-first close (17 of them, per 3fb6734). What the live model does after the close is not measured. The loop checks that could end it
-(Rollout.looping_now: the repeat check, guard, caps, answer close) are never read in a tool livelock (modules plan TL-gap).
+text), but each lands in a thinking section that a tool reply opened (20-135 tokens into it, as relayed from the investigation
+behind 3fb6734), where the close puts `</think>` where the model was about to write its own; it does not stop the next call. This
+replay stops at the first act, so an end of the livelock was never shown; in the gate fixture (scripts/pc/gate_modules.py, set
+tools-antiloop) calls went on after the first close (3fb6734 records 26 calls and 2 loop closes on the livelock row, both in a
+thinking section after a tool turn; 17 calls after the first close is relayed, not recounted here). What the live model does after
+the close is not measured. The loop checks that could end it (Rollout.looping_now: the repeat check, guard, caps, answer close)
+are never read in a tool livelock (modules plan TL-gap).
 
     python scripts/pc/tool_livelock_loop_replay.py [--run WORK/bed4/fp-tl3-tools] [--rows WORK/.../rows-tl3-tools.jsonl] [--tok DIR]
 """
@@ -36,7 +38,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tools.igc import tir4b  # noqa: E402
 
-CORRECTION = ("2026-12-03, correction (commit 3fb6734's investigation): a2c1513's message said the stack's --early-cycle 'ends all 6 livelocks at tokens 1126-15428'. It does not show that. The 6 `loop close` acts fire (after 10-69 calls, at tokens 1,126-15,428 of the stored text), but each lands in a thinking section that a tool reply opened (20-135 tokens into it, per 3fb6734), where the close puts `</think>` where the model was about to write its own; it does not stop the next call. This replay stops at the first act, so an end of the livelock was never shown; in the gate fixture (scripts/pc/gate_modules.py, set tools-antiloop) calls went on after the first close (17 of them, per 3fb6734). What the live model does after the close is not measured. The loop checks that could end it (Rollout.looping_now: the repeat check, guard, caps, answer close) are never read in a tool livelock (modules plan TL-gap).")
+CORRECTION = ("2026-12-03, correction (commit 3fb6734's investigation): a2c1513's message said the stack's --early-cycle 'ends all 6 livelocks at tokens 1126-15428'. It does not show that. The 6 `loop close` acts fire (after 10-69 calls, at tokens 1,126-15,428 of the stored text), but each lands in a thinking section that a tool reply opened (20-135 tokens into it, as relayed from the investigation behind 3fb6734), where the close puts `</think>` where the model was about to write its own; it does not stop the next call. This replay stops at the first act, so an end of the livelock was never shown; in the gate fixture (scripts/pc/gate_modules.py, set tools-antiloop) calls went on after the first close (3fb6734 records 26 calls and 2 loop closes on the livelock row, both in a thinking section after a tool turn; 17 calls after the first close is relayed, not recounted here). What the live model does after the close is not measured. The loop checks that could end it (Rollout.looping_now: the repeat check, guard, caps, answer close) are never read in a tool livelock (modules plan TL-gap).")
 
 STACK_LOOP = dict(guard_progress=True, loop_close=True, answer_close=True, early_cycle=True, shape_cap=1024, cover_cap=32768,
                   answer_rewind=2)   # the anti-loop flags of smoke_l4.STACK, its values
