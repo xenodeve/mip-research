@@ -75,12 +75,17 @@
   "score": {
    "rule_right": 301,
    "rule_answers": 582,
-   "note": "the suite rule is a strict lower bound of BFCL's; template literals score wrong",
    "api_reader": {
     "same": 525,
     "different": 55,
     "hedged": 2
-   }
+   },
+   "corrected_by_the_checker_relaxations_lower_bound": {
+    "rule_right_plus_relaxed": 531,
+    "relaxed_only": 230,
+    "note": "a lower bound of BFCL by the relaxations above; the reader is beside it, not the arbiter"
+   },
+   "note": "recorded for TL8's checker, not a published score: the suite's rule is strict (canonical gold's keys, order, strings as written)"
   },
   "reach_rule": "written before reading (advisor, 2026-12-03): distinct control questions with S1/S2/S3/S5 per set, template literals apart; a pass needs >= 5 discordant pairs, so fewer than 5 questions = no room on BFCL and the next SY6 set",
   "reach": {
@@ -242,5 +247,415 @@
    }
   }
  },
- "run_dir_control": "mip-work/bed4/fp-sy6-fp"
+ "run_dir_control": "mip-work/bed4/fp-sy6-fp",
+ "syntax_read_again_from_ids": 582,
+ "frozen_tree_grammar_note": "the frozen tree run-122a692 predates SY4's fix (types and required keys bound); the blocks in the records are its reading (873 blocks, 4 marked broken in 1 q), the counts file reads all 582 answers again from ids.jsonl with the repository's reader (syntax_read_again_from_ids = 582); S2 comes from the dispatcher's schema check, not from the grammar",
+ "rule_vs_reader_gap": {
+  "answers": 582,
+  "rule_right": 301,
+  "reader_verdicts": {
+   "different": 55,
+   "hedged": 2,
+   "same": 525
+  },
+  "rule_wrong_answers": 281,
+  "rule_wrong_questions": 153,
+  "rule_vs_reader": {
+   "agreed-right | rule right=True | reader=same": 300,
+   "agreed-wrong | rule right=False | reader=different": 54,
+   "agreed-wrong | rule right=False | reader=hedged": 2,
+   "disagree | rule right=False | reader=same": 225,
+   "disagree | rule right=True | reader=different": 1
+  },
+  "disagreements_by_answer_check_triage": 226,
+  "rule_wrong_by_cause": {
+   "alternative": {
+    "answers": 158,
+    "questions": 88,
+    "reader_verdict_of_the_answers": {
+     "different": 27,
+     "same": 131
+    },
+    "questions_by_set": {
+     "BFCL_v3_multiple": 25,
+     "BFCL_v3_parallel": 27,
+     "BFCL_v4_simple_python": 36
+    }
+   },
+   "combination": {
+    "answers": 22,
+    "questions": 12,
+    "reader_verdict_of_the_answers": {
+     "different": 2,
+     "same": 20
+    },
+    "questions_by_set": {
+     "BFCL_v3_multiple": 5,
+     "BFCL_v3_parallel": 6,
+     "BFCL_v4_simple_python": 1
+    }
+   },
+   "literal": {
+    "answers": 34,
+    "questions": 18,
+    "reader_verdict_of_the_answers": {
+     "same": 34
+    },
+    "questions_by_set": {
+     "BFCL_v3_multiple": 7,
+     "BFCL_v3_parallel": 7,
+     "BFCL_v4_simple_python": 4
+    }
+   },
+   "order": {
+    "answers": 6,
+    "questions": 3,
+    "reader_verdict_of_the_answers": {
+     "same": 6
+    },
+    "questions_by_set": {
+     "BFCL_v3_parallel": 3
+    }
+   },
+   "other: argument or value differs": {
+    "answers": 38,
+    "questions": 25,
+    "reader_verdict_of_the_answers": {
+     "different": 16,
+     "same": 22
+    },
+    "questions_by_set": {
+     "BFCL_v3_multiple": 9,
+     "BFCL_v3_parallel": 8,
+     "BFCL_v4_simple_python": 8
+    }
+   },
+   "other: malformed call": {
+    "answers": 2,
+    "questions": 1,
+    "reader_verdict_of_the_answers": {
+     "different": 1,
+     "same": 1
+    },
+    "questions_by_set": {
+     "BFCL_v3_parallel": 1
+    }
+   },
+   "other: no call": {
+    "answers": 3,
+    "questions": 2,
+    "reader_verdict_of_the_answers": {
+     "different": 1,
+     "hedged": 2
+    },
+    "questions_by_set": {
+     "BFCL_v3_multiple": 1,
+     "BFCL_v3_parallel": 1
+    }
+   },
+   "other: number of calls differs": {
+    "answers": 8,
+    "questions": 5,
+    "reader_verdict_of_the_answers": {
+     "different": 6,
+     "same": 2
+    },
+    "questions_by_set": {
+     "BFCL_v3_multiple": 2,
+     "BFCL_v3_parallel": 3
+    }
+   },
+   "string": {
+    "answers": 10,
+    "questions": 6,
+    "reader_verdict_of_the_answers": {
+     "different": 1,
+     "same": 9
+    },
+    "questions_by_set": {
+     "BFCL_v3_multiple": 4,
+     "BFCL_v4_simple_python": 2
+    }
+   }
+  },
+  "rule_wrong_reader_same_by_cause": {
+   "alternative": {
+    "answers": 131,
+    "questions": 75,
+    "reader_verdict_of_the_answers": {
+     "same": 131
+    },
+    "questions_by_set": {
+     "BFCL_v3_multiple": 19,
+     "BFCL_v3_parallel": 23,
+     "BFCL_v4_simple_python": 33
+    }
+   },
+   "combination": {
+    "answers": 20,
+    "questions": 11,
+    "reader_verdict_of_the_answers": {
+     "same": 20
+    },
+    "questions_by_set": {
+     "BFCL_v3_multiple": 5,
+     "BFCL_v3_parallel": 5,
+     "BFCL_v4_simple_python": 1
+    }
+   },
+   "literal": {
+    "answers": 34,
+    "questions": 18,
+    "reader_verdict_of_the_answers": {
+     "same": 34
+    },
+    "questions_by_set": {
+     "BFCL_v3_multiple": 7,
+     "BFCL_v3_parallel": 7,
+     "BFCL_v4_simple_python": 4
+    }
+   },
+   "order": {
+    "answers": 6,
+    "questions": 3,
+    "reader_verdict_of_the_answers": {
+     "same": 6
+    },
+    "questions_by_set": {
+     "BFCL_v3_parallel": 3
+    }
+   },
+   "other: argument or value differs": {
+    "answers": 22,
+    "questions": 15,
+    "reader_verdict_of_the_answers": {
+     "same": 22
+    },
+    "questions_by_set": {
+     "BFCL_v3_multiple": 5,
+     "BFCL_v3_parallel": 4,
+     "BFCL_v4_simple_python": 6
+    }
+   },
+   "other: malformed call": {
+    "answers": 1,
+    "questions": 1,
+    "reader_verdict_of_the_answers": {
+     "same": 1
+    },
+    "questions_by_set": {
+     "BFCL_v3_parallel": 1
+    }
+   },
+   "other: number of calls differs": {
+    "answers": 2,
+    "questions": 1,
+    "reader_verdict_of_the_answers": {
+     "same": 2
+    },
+    "questions_by_set": {
+     "BFCL_v3_parallel": 1
+    }
+   },
+   "string": {
+    "answers": 9,
+    "questions": 5,
+    "reader_verdict_of_the_answers": {
+     "same": 9
+    },
+    "questions_by_set": {
+     "BFCL_v3_multiple": 4,
+     "BFCL_v4_simple_python": 1
+    }
+   }
+  },
+  "alternative_split": {
+   "alternative: another allowed value or key set": {
+    "answers": 60,
+    "questions": 34,
+    "reader_verdict_of_the_answers": {
+     "different": 13,
+     "same": 47
+    },
+    "questions_by_set": {
+     "BFCL_v3_multiple": 11,
+     "BFCL_v3_parallel": 14,
+     "BFCL_v4_simple_python": 9
+    }
+   },
+   "alternative: optional parameter written": {
+    "answers": 98,
+    "questions": 54,
+    "reader_verdict_of_the_answers": {
+     "different": 14,
+     "same": 84
+    },
+    "questions_by_set": {
+     "BFCL_v3_multiple": 14,
+     "BFCL_v3_parallel": 13,
+     "BFCL_v4_simple_python": 27
+    }
+   }
+  },
+  "corrected_by_the_checker_relaxations": {
+   "rule_right_plus_relaxed": 531,
+   "relaxed_only": 230,
+   "note": "a lower bound of BFCL by the relaxations above; the reader is beside it, not the arbiter"
+  }
+ },
+ "s3_blocks_vs_dispatcher": {
+  "blocks_marked_broken": 8,
+  "answers": 4,
+  "questions": 2,
+  "records_where_blocks_and_calls_do_not_line_up": 0,
+  "by_dispatcher_reading": {
+   "S3": 4,
+   "ok": 4
+  },
+  "by_reason_segment_position": [
+   {
+    "dispatcher": "S3",
+    "reason": "the matcher refused the token",
+    "segment": "a parameter key",
+    "position": "inside the block",
+    "rule": "rule right=False",
+    "reader": "reader=different",
+    "blocks": 2
+   },
+   {
+    "dispatcher": "S3",
+    "reason": "the matcher refused the token",
+    "segment": "a parameter key",
+    "position": "inside the block",
+    "rule": "rule right=False",
+    "reader": "reader=same",
+    "blocks": 2
+   },
+   {
+    "dispatcher": "ok",
+    "reason": "the matcher refused the token",
+    "segment": "a parameter value",
+    "position": "inside the block",
+    "rule": "rule right=True",
+    "reader": "reader=same",
+    "blocks": 2
+   },
+   {
+    "dispatcher": "ok",
+    "reason": "the matcher refused the token",
+    "segment": "a parameter value",
+    "position": "inside the block",
+    "rule": "rule right=False",
+    "reader": "reader=same",
+    "blocks": 2
+   }
+  ],
+  "blocks": [
+   {
+    "id": "bfcl-parallel_155",
+    "sample": 0,
+    "set": "BFCL_v3_parallel",
+    "place": "answer",
+    "dispatcher": "S3",
+    "reason": "the matcher refused the token",
+    "segment": "a parameter key",
+    "position": "inside the block",
+    "tokens_into_block": 50,
+    "rule_right": false,
+    "reader": "different"
+   },
+   {
+    "id": "bfcl-parallel_155",
+    "sample": 0,
+    "set": "BFCL_v3_parallel",
+    "place": "answer",
+    "dispatcher": "S3",
+    "reason": "the matcher refused the token",
+    "segment": "a parameter key",
+    "position": "inside the block",
+    "tokens_into_block": 50,
+    "rule_right": false,
+    "reader": "different"
+   },
+   {
+    "id": "bfcl-parallel_155",
+    "sample": 1,
+    "set": "BFCL_v3_parallel",
+    "place": "answer",
+    "dispatcher": "S3",
+    "reason": "the matcher refused the token",
+    "segment": "a parameter key",
+    "position": "inside the block",
+    "tokens_into_block": 50,
+    "rule_right": false,
+    "reader": "same"
+   },
+   {
+    "id": "bfcl-parallel_155",
+    "sample": 1,
+    "set": "BFCL_v3_parallel",
+    "place": "answer",
+    "dispatcher": "S3",
+    "reason": "the matcher refused the token",
+    "segment": "a parameter key",
+    "position": "inside the block",
+    "tokens_into_block": 50,
+    "rule_right": false,
+    "reader": "same"
+   },
+   {
+    "id": "bfcl-parallel_142",
+    "sample": 0,
+    "set": "BFCL_v3_parallel",
+    "place": "answer",
+    "dispatcher": "ok",
+    "reason": "the matcher refused the token",
+    "segment": "a parameter value",
+    "position": "inside the block",
+    "tokens_into_block": 41,
+    "rule_right": true,
+    "reader": "same"
+   },
+   {
+    "id": "bfcl-parallel_142",
+    "sample": 0,
+    "set": "BFCL_v3_parallel",
+    "place": "answer",
+    "dispatcher": "ok",
+    "reason": "the matcher refused the token",
+    "segment": "a parameter value",
+    "position": "inside the block",
+    "tokens_into_block": 41,
+    "rule_right": true,
+    "reader": "same"
+   },
+   {
+    "id": "bfcl-parallel_142",
+    "sample": 1,
+    "set": "BFCL_v3_parallel",
+    "place": "answer",
+    "dispatcher": "ok",
+    "reason": "the matcher refused the token",
+    "segment": "a parameter value",
+    "position": "inside the block",
+    "tokens_into_block": 41,
+    "rule_right": false,
+    "reader": "same"
+   },
+   {
+    "id": "bfcl-parallel_142",
+    "sample": 1,
+    "set": "BFCL_v3_parallel",
+    "place": "answer",
+    "dispatcher": "ok",
+    "reason": "the matcher refused the token",
+    "segment": "a parameter value",
+    "position": "inside the block",
+    "tokens_into_block": 41,
+    "rule_right": false,
+    "reader": "same"
+   }
+  ]
+ },
+ "s3_finding": "--syntax-count (repository reader, re-read) marks 8 call blocks in 4 answers / 2 q; the dispatcher reads 4 of them S3 (parallel_155, both samples, 2 calls each: the parameter opening tag left unfinished, a true form break; the frozen tree marked the same 4) and 4 ok (parallel_142, both samples, 2 calls each: the matcher refuses a token inside a nested-object parameter value that is valid JSON and fits its schema; sample 0 is right by the rule, sample 1 wrong by the rule, reader same on both). Under ruling 14 a mark becomes a ban: the 4 marks on parallel_142 would act on a call that parses and fits, so the grammar's value rule for an object parameter is to be fixed before SY5 acts on the answer; cause of the refusal not yet established."
 }
