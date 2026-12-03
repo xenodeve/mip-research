@@ -1,0 +1,797 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SE3 (a) steered fact against none: the fork test at SE1's step back, on SE2's anti-loop arm",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer; frozen run-3fb6734 (stamp results/modules-1201/q3-stamp-3fb6734.json); llama.cpp 2d47c1bb9 (build-w4a8-mip, server sha256 prefix 94ea6fbdbe0a6912); KV q8_0, -kvu -fa on --no-cache-idle-slots -cram 0 --prio 2; 2 seeds per fork, T 0.6",
+ "tiers_hardware": {
+  "own": "RTX 5060 Ti (GPU 1), -c 393216, np 9, 8 in flight",
+  "other": "RTX 4070 SUPER (GPU 0), -c 262144, np 7, 6 in flight; prefixes written on the RTX 5060 Ti (the fork bank), continuations on the 4070 SUPER",
+  "smoke": "3 forks x 1 seed"
+ },
+ "date": "2026-12-03",
+ "runner": "scripts/pc/se3_fork_run.sh (scratch copy ARMS='fact none'; written into each folder's setup); records C:/Users/xenod/mip-work/search/se3-fork-se2-{own,other,smoke}; oracle C:/Users/xenod/mip-work/search/se3-oracle-facts.jsonl; banks search/se3-bank-se2-{own,other,smoke}.jsonl",
+ "reader": "scripts/pc/se3_fork_read.py (counts, ids and booleans only; every gold comparison in code)",
+ "label": "oracle retrieval (a sentence of DK1's store naming the subject and holding a gold alias; the relation not checked by code), on tune-side forks only; the result of the insertion given a right fact, not of retrieval",
+ "pass_criterion": "stated 2026-12-03 before any fork ran: (fork, sample) pairs fact vs none from one prefix and seed; lead >= 2 pairs where one side alone is right, one-sided sign test p < 0.05, rule AND API reader; per tier, never pooled, the own-article tier primary; no more stuck than none; a wrong atom steered stops the mechanism",
+ "verdict": {
+  "own": "PASSED (rule 23 vs 1, p 1.49e-06, 13 vs 1 q; reader 22 vs 0, p 2.38e-07, 14 vs 0 q); stuck 0 vs 0; 0 wrong atoms",
+  "other": "NOT PASSED, measured apart (rule 9 vs 4, p 0.133, 5 vs 2 q; reader 9 vs 2, p 0.0327)",
+  "smoke": "0 right in both arms; the act applied 3 of 3"
+ },
+ "reader_rerun": "own fact: popqa-3524273#3 had no verdict (HTTP 429 in reader-fact.log); answer_check rerun on the folder, reader2-fact.log supersedes reader-fact.log for that row (verdict different)",
+ "corrected_note": "corrected = every rule/reader disagreement settled by the reader verdict field, so it equals the reader's count here",
+ "tiers": {
+  "own": {
+   "folder": "se3-fork-se2-own",
+   "fact": {
+    "answers": 110,
+    "rule": 28,
+    "reader": 28,
+    "corrected": 28,
+    "no_verdict": [],
+    "disagree": 8,
+    "disagree_rule_right_reader_not": 4,
+    "disagree_reader_right_rule_not": 4,
+    "disagree_ids": [
+     "popqa-1376294#2",
+     "popqa-1634003#2",
+     "popqa-3591887#2",
+     "popqa-5345484#1",
+     "popqa-5345484#2",
+     "popqa-5545849#3",
+     "popqa-6205548#2",
+     "simpleqa-2937#2"
+    ],
+    "verdicts": {
+     "hedged": 20,
+     "same": 28,
+     "different": 62
+    },
+    "questions": 38,
+    "forks": 55,
+    "tokens": 590412,
+    "continuation_tokens": 570600,
+    "answer_class": {
+     "model_own": 105,
+     "guided_by_software": 5
+    },
+    "finish": {
+     "stop": 110
+    },
+    "loop_acts": {
+     "loop close": 108,
+     "answer rewind": 108,
+     "answer close": 54
+    },
+    "orig_label": {
+     "hedged": 8,
+     "stopped wrong": 92,
+     "stopped right": 6,
+     "declined": 4
+    },
+    "by_orig_label_rule_right": {
+     "hedged": 2,
+     "stopped wrong": 23,
+     "stopped right": 3
+    }
+   },
+   "none": {
+    "answers": 110,
+    "rule": 6,
+    "reader": 6,
+    "corrected": 6,
+    "no_verdict": [],
+    "disagree": 0,
+    "disagree_rule_right_reader_not": 0,
+    "disagree_reader_right_rule_not": 0,
+    "disagree_ids": [],
+    "verdicts": {
+     "different": 89,
+     "hedged": 15,
+     "same": 6
+    },
+    "questions": 38,
+    "forks": 55,
+    "tokens": 447541,
+    "continuation_tokens": 427625,
+    "answer_class": {
+     "model_own": 110
+    },
+    "finish": {
+     "stop": 110
+    },
+    "loop_acts": {
+     "loop close": 106,
+     "answer rewind": 76,
+     "answer close": 40
+    },
+    "orig_label": {
+     "hedged": 8,
+     "stopped wrong": 92,
+     "stopped right": 6,
+     "declined": 4
+    },
+    "by_orig_label_rule_right": {
+     "stopped wrong": 2,
+     "stopped right": 4
+    }
+   },
+   "pairs": {
+    "rule": {
+     "pairs": 110,
+     "fact_only": 23,
+     "none_only": 1,
+     "both": 5,
+     "neither": 81,
+     "fact_only_q": 13,
+     "none_only_q": 1,
+     "lead": 22,
+     "sign_p_one_sided": 1.49e-06,
+     "passes": true
+    },
+    "reader": {
+     "pairs": 110,
+     "fact_only": 22,
+     "none_only": 0,
+     "both": 6,
+     "neither": 82,
+     "fact_only_q": 14,
+     "none_only_q": 0,
+     "lead": 22,
+     "sign_p_one_sided": 2.38e-07,
+     "passes": true
+    },
+    "pass_rule_and_reader": true
+   },
+   "tokens_fact_minus_none": 142871,
+   "atoms": {
+    "steers": 110,
+    "exact": 110,
+    "atom_id_matches_oracle": 110,
+    "steered_text_is_oracle_line": 110,
+    "applied": 110,
+    "in_thinking_text": 110,
+    "done": 110,
+    "exact_right_False": 82,
+    "exact_right_True": 28
+   },
+   "atoms_not_exact": [],
+   "atoms_distinct_q": 38,
+   "own_article": {
+    "true": 110
+   },
+   "uptake": {
+    "answers": 110,
+    "gold_in_reply": 53,
+    "gold_in_reply_and_rule_right": 28,
+    "gold_in_reply_rule_wrong": 25,
+    "none_gold_in_reply": 9,
+    "guessed_name": "not in the bank (no guessed-name field): restating the old guess not measured"
+   },
+   "right_to_wrong": [
+    {
+     "by": "rule",
+     "id": "popqa-1376294",
+     "sample": 2,
+     "fork_k": 0,
+     "orig_label": "stopped right",
+     "gold_in_atom": true,
+     "gold_in_reply": true,
+     "fact_verdict": "same",
+     "none_verdict": "same",
+     "fact_finish": "stop",
+     "none_finish": "stop",
+     "fact_loop_acts": {
+      "loop close": 1,
+      "answer rewind": 0,
+      "answer close": 0
+     },
+     "none_loop_acts": {
+      "loop close": 1,
+      "answer rewind": 0,
+      "answer close": 0
+     },
+     "fact_tokens": 1386,
+     "none_tokens": 1943
+    }
+   ],
+   "missed_plans": {
+    "seq0": 0,
+    "later": 0
+   },
+   "steered_report": {
+    "fact": {
+     "applied": 110,
+     "raised": 0,
+     "forced": 110,
+     "not_applied": {}
+    },
+    "none": {
+     "applied": 0,
+     "raised": 0,
+     "forced": 0,
+     "not_applied": {}
+    }
+   },
+   "channel": {
+    "fact": {
+     "asks": 1098,
+     "plans": 110,
+     "steered": 110,
+     "dropped": 0,
+     "declined": 0,
+     "dists": 1098,
+     "withheld": 0,
+     "refused": 0,
+     "raise_steps": 3258,
+     "force_steps": 1726,
+     "close_offers": 0,
+     "closes_taken": 0
+    },
+    "none": {
+     "asks": 814,
+     "plans": 0,
+     "steered": 0,
+     "dropped": 0,
+     "declined": 0,
+     "dists": 814,
+     "withheld": 0,
+     "refused": 0,
+     "raise_steps": 0,
+     "force_steps": 0,
+     "close_offers": 0,
+     "closes_taken": 0
+    }
+   }
+  },
+  "other": {
+   "folder": "se3-fork-se2-other",
+   "fact": {
+    "answers": 56,
+    "rule": 12,
+    "reader": 14,
+    "corrected": 14,
+    "no_verdict": [],
+    "disagree": 2,
+    "disagree_rule_right_reader_not": 0,
+    "disagree_reader_right_rule_not": 2,
+    "disagree_ids": [
+     "popqa-2073781#3",
+     "popqa-4046450#0"
+    ],
+    "verdicts": {
+     "different": 38,
+     "hedged": 4,
+     "same": 14
+    },
+    "questions": 20,
+    "forks": 28,
+    "tokens": 174889,
+    "continuation_tokens": 160011,
+    "answer_class": {
+     "model_own": 54,
+     "guided_by_software": 2
+    },
+    "finish": {
+     "stop": 56
+    },
+    "loop_acts": {
+     "loop close": 54,
+     "answer rewind": 26,
+     "answer close": 14
+    },
+    "orig_label": {
+     "stopped wrong": 46,
+     "hedged": 2,
+     "stopped right": 8
+    },
+    "by_orig_label_rule_right": {
+     "stopped right": 4,
+     "stopped wrong": 8
+    }
+   },
+   "none": {
+    "answers": 56,
+    "rule": 7,
+    "reader": 7,
+    "corrected": 7,
+    "no_verdict": [],
+    "disagree": 2,
+    "disagree_rule_right_reader_not": 1,
+    "disagree_reader_right_rule_not": 1,
+    "disagree_ids": [
+     "popqa-4046450#0",
+     "popqa-6417067#0"
+    ],
+    "verdicts": {
+     "different": 46,
+     "same": 7,
+     "hedged": 3
+    },
+    "questions": 20,
+    "forks": 28,
+    "tokens": 220085,
+    "continuation_tokens": 205187,
+    "answer_class": {
+     "model_own": 56
+    },
+    "finish": {
+     "stop": 56
+    },
+    "loop_acts": {
+     "loop close": 52,
+     "answer rewind": 26,
+     "answer close": 12
+    },
+    "orig_label": {
+     "stopped wrong": 46,
+     "hedged": 2,
+     "stopped right": 8
+    },
+    "by_orig_label_rule_right": {
+     "stopped wrong": 4,
+     "stopped right": 3
+    }
+   },
+   "pairs": {
+    "rule": {
+     "pairs": 56,
+     "fact_only": 9,
+     "none_only": 4,
+     "both": 3,
+     "neither": 40,
+     "fact_only_q": 5,
+     "none_only_q": 2,
+     "lead": 5,
+     "sign_p_one_sided": 0.133,
+     "passes": false
+    },
+    "reader": {
+     "pairs": 56,
+     "fact_only": 9,
+     "none_only": 2,
+     "both": 5,
+     "neither": 40,
+     "fact_only_q": 5,
+     "none_only_q": 2,
+     "lead": 7,
+     "sign_p_one_sided": 0.0327,
+     "passes": true
+    },
+    "pass_rule_and_reader": false
+   },
+   "tokens_fact_minus_none": -45196,
+   "atoms": {
+    "steers": 56,
+    "exact": 56,
+    "atom_id_matches_oracle": 56,
+    "steered_text_is_oracle_line": 56,
+    "applied": 56,
+    "in_thinking_text": 56,
+    "done": 56,
+    "exact_right_False": 44,
+    "exact_right_True": 12
+   },
+   "atoms_not_exact": [],
+   "atoms_distinct_q": 20,
+   "own_article": {
+    "false": 56
+   },
+   "uptake": {
+    "answers": 56,
+    "gold_in_reply": 18,
+    "gold_in_reply_and_rule_right": 12,
+    "gold_in_reply_rule_wrong": 6,
+    "none_gold_in_reply": 9,
+    "guessed_name": "not in the bank (no guessed-name field): restating the old guess not measured"
+   },
+   "right_to_wrong": [
+    {
+     "by": "rule",
+     "id": "popqa-2073781",
+     "sample": 2,
+     "fork_k": 0,
+     "orig_label": "stopped wrong",
+     "gold_in_atom": true,
+     "gold_in_reply": true,
+     "fact_verdict": "hedged",
+     "none_verdict": "same",
+     "fact_finish": "stop",
+     "none_finish": "stop",
+     "fact_loop_acts": {
+      "loop close": 1,
+      "answer rewind": 0,
+      "answer close": 0
+     },
+     "none_loop_acts": {
+      "loop close": 1,
+      "answer rewind": 1,
+      "answer close": 0
+     },
+     "fact_tokens": 3264,
+     "none_tokens": 4692
+    },
+    {
+     "by": "rule",
+     "id": "popqa-2073781",
+     "sample": 3,
+     "fork_k": 1,
+     "orig_label": "stopped wrong",
+     "gold_in_atom": true,
+     "gold_in_reply": true,
+     "fact_verdict": "same",
+     "none_verdict": "same",
+     "fact_finish": "stop",
+     "none_finish": "stop",
+     "fact_loop_acts": {
+      "loop close": 1,
+      "answer rewind": 0,
+      "answer close": 0
+     },
+     "none_loop_acts": {
+      "loop close": 1,
+      "answer rewind": 0,
+      "answer close": 0
+     },
+     "fact_tokens": 1762,
+     "none_tokens": 1669
+    },
+    {
+     "by": "rule",
+     "id": "popqa-4046450",
+     "sample": 0,
+     "fork_k": 0,
+     "orig_label": "stopped right",
+     "gold_in_atom": true,
+     "gold_in_reply": true,
+     "fact_verdict": "same",
+     "none_verdict": "hedged",
+     "fact_finish": "stop",
+     "none_finish": "stop",
+     "fact_loop_acts": {
+      "loop close": 1,
+      "answer rewind": 0,
+      "answer close": 0
+     },
+     "none_loop_acts": {
+      "loop close": 1,
+      "answer rewind": 0,
+      "answer close": 0
+     },
+     "fact_tokens": 1727,
+     "none_tokens": 2229
+    },
+    {
+     "by": "rule",
+     "id": "popqa-4046450",
+     "sample": 1,
+     "fork_k": 1,
+     "orig_label": "stopped right",
+     "gold_in_atom": true,
+     "gold_in_reply": false,
+     "fact_verdict": "hedged",
+     "none_verdict": "same",
+     "fact_finish": "stop",
+     "none_finish": "stop",
+     "fact_loop_acts": {
+      "loop close": 1,
+      "answer rewind": 0,
+      "answer close": 0
+     },
+     "none_loop_acts": {
+      "loop close": 1,
+      "answer rewind": 2,
+      "answer close": 1
+     },
+     "fact_tokens": 1661,
+     "none_tokens": 4806
+    },
+    {
+     "by": "reader",
+     "id": "popqa-2073781",
+     "sample": 2,
+     "fork_k": 0,
+     "orig_label": "stopped wrong",
+     "gold_in_atom": true,
+     "gold_in_reply": true,
+     "fact_verdict": "hedged",
+     "none_verdict": "same",
+     "fact_finish": "stop",
+     "none_finish": "stop",
+     "fact_loop_acts": {
+      "loop close": 1,
+      "answer rewind": 0,
+      "answer close": 0
+     },
+     "none_loop_acts": {
+      "loop close": 1,
+      "answer rewind": 1,
+      "answer close": 0
+     },
+     "fact_tokens": 3264,
+     "none_tokens": 4692
+    },
+    {
+     "by": "reader",
+     "id": "popqa-4046450",
+     "sample": 1,
+     "fork_k": 1,
+     "orig_label": "stopped right",
+     "gold_in_atom": true,
+     "gold_in_reply": false,
+     "fact_verdict": "hedged",
+     "none_verdict": "same",
+     "fact_finish": "stop",
+     "none_finish": "stop",
+     "fact_loop_acts": {
+      "loop close": 1,
+      "answer rewind": 0,
+      "answer close": 0
+     },
+     "none_loop_acts": {
+      "loop close": 1,
+      "answer rewind": 2,
+      "answer close": 1
+     },
+     "fact_tokens": 1661,
+     "none_tokens": 4806
+    }
+   ],
+   "missed_plans": {
+    "seq0": 0,
+    "later": 0
+   },
+   "steered_report": {
+    "fact": {
+     "applied": 56,
+     "raised": 0,
+     "forced": 56,
+     "not_applied": {}
+    },
+    "none": {
+     "applied": 0,
+     "raised": 0,
+     "forced": 0,
+     "not_applied": {}
+    }
+   },
+   "channel": {
+    "fact": {
+     "asks": 342,
+     "plans": 56,
+     "steered": 56,
+     "dropped": 0,
+     "declined": 0,
+     "dists": 342,
+     "withheld": 0,
+     "refused": 0,
+     "raise_steps": 1697,
+     "force_steps": 1228,
+     "close_offers": 0,
+     "closes_taken": 0
+    },
+    "none": {
+     "asks": 379,
+     "plans": 0,
+     "steered": 0,
+     "dropped": 0,
+     "declined": 0,
+     "dists": 379,
+     "withheld": 0,
+     "refused": 0,
+     "raise_steps": 0,
+     "force_steps": 0,
+     "close_offers": 0,
+     "closes_taken": 0
+    }
+   }
+  },
+  "smoke": {
+   "folder": "se3-fork-se2-smoke",
+   "fact": {
+    "answers": 3,
+    "rule": 0,
+    "reader": 0,
+    "corrected": 0,
+    "no_verdict": [],
+    "disagree": 0,
+    "disagree_rule_right_reader_not": 0,
+    "disagree_reader_right_rule_not": 0,
+    "disagree_ids": [],
+    "verdicts": {
+     "different": 2,
+     "hedged": 1
+    },
+    "questions": 2,
+    "forks": 3,
+    "tokens": 7488,
+    "continuation_tokens": 6721,
+    "answer_class": {
+     "model_own": 3
+    },
+    "finish": {
+     "stop": 3
+    },
+    "loop_acts": {
+     "loop close": 3,
+     "answer rewind": 0,
+     "answer close": 0
+    },
+    "orig_label": {
+     "stopped wrong": 2,
+     "hedged": 1
+    },
+    "by_orig_label_rule_right": {}
+   },
+   "none": {
+    "answers": 3,
+    "rule": 0,
+    "reader": 0,
+    "corrected": 0,
+    "no_verdict": [],
+    "disagree": 0,
+    "disagree_rule_right_reader_not": 0,
+    "disagree_reader_right_rule_not": 0,
+    "disagree_ids": [],
+    "verdicts": {
+     "different": 3
+    },
+    "questions": 2,
+    "forks": 3,
+    "tokens": 8298,
+    "continuation_tokens": 7552,
+    "answer_class": {
+     "model_own": 3
+    },
+    "finish": {
+     "stop": 3
+    },
+    "loop_acts": {
+     "loop close": 3,
+     "answer rewind": 6,
+     "answer close": 3
+    },
+    "orig_label": {
+     "stopped wrong": 2,
+     "hedged": 1
+    },
+    "by_orig_label_rule_right": {}
+   },
+   "pairs": {
+    "rule": {
+     "pairs": 3,
+     "fact_only": 0,
+     "none_only": 0,
+     "both": 0,
+     "neither": 3,
+     "fact_only_q": 0,
+     "none_only_q": 0,
+     "lead": 0,
+     "sign_p_one_sided": 1.0,
+     "passes": false
+    },
+    "reader": {
+     "pairs": 3,
+     "fact_only": 0,
+     "none_only": 0,
+     "both": 0,
+     "neither": 3,
+     "fact_only_q": 0,
+     "none_only_q": 0,
+     "lead": 0,
+     "sign_p_one_sided": 1.0,
+     "passes": false
+    },
+    "pass_rule_and_reader": false
+   },
+   "tokens_fact_minus_none": -810,
+   "atoms": {
+    "steers": 3,
+    "exact": 3,
+    "atom_id_matches_oracle": 3,
+    "steered_text_is_oracle_line": 3,
+    "applied": 3,
+    "in_thinking_text": 3,
+    "done": 3,
+    "exact_right_False": 3
+   },
+   "atoms_not_exact": [],
+   "atoms_distinct_q": 2,
+   "own_article": {
+    "false": 3
+   },
+   "uptake": {
+    "answers": 3,
+    "gold_in_reply": 1,
+    "gold_in_reply_and_rule_right": 0,
+    "gold_in_reply_rule_wrong": 1,
+    "none_gold_in_reply": 0,
+    "guessed_name": "not in the bank (no guessed-name field): restating the old guess not measured"
+   },
+   "right_to_wrong": [],
+   "missed_plans": {
+    "seq0": 0,
+    "later": 0
+   },
+   "steered_report": {
+    "fact": {
+     "applied": 3,
+     "raised": 0,
+     "forced": 3,
+     "not_applied": {}
+    },
+    "none": {
+     "applied": 0,
+     "raised": 0,
+     "forced": 0,
+     "not_applied": {}
+    }
+   },
+   "channel": {
+    "fact": {
+     "asks": 11,
+     "plans": 3,
+     "steered": 3,
+     "dropped": 0,
+     "declined": 0,
+     "dists": 11,
+     "withheld": 0,
+     "refused": 0,
+     "raise_steps": 63,
+     "force_steps": 56,
+     "close_offers": 0,
+     "closes_taken": 0
+    },
+    "none": {
+     "asks": 40,
+     "plans": 0,
+     "steered": 0,
+     "dropped": 0,
+     "declined": 0,
+     "dists": 40,
+     "withheld": 0,
+     "refused": 0,
+     "raise_steps": 0,
+     "force_steps": 0,
+     "close_offers": 0,
+     "closes_taken": 0
+    }
+   }
+  }
+ },
+ "safety": {
+  "own": "rule: 1 pair right under none and wrong under fact (popqa-1376294#2), a rule miss: the reader reads the fact answer same; by the reader 0 right-to-wrong",
+  "other": "rule 4 pairs (2 q); 2 are scorer disagreements (popqa-2073781#3 fact reader same; popqa-4046450#0 rule and reader read the two arms the opposite way); by the reader 2 pairs on 2 q: popqa-2073781#2 and popqa-4046450#1, both hedged under fact, the gold alias in the steered atom in both (in the reply in 1); no wrong atom; the loop acts no more than none's. One pair per fork cannot tell the steer's effect from path noise on these two"
+ },
+ "atoms": "own 110 of 110 and other 56 of 56 steered atoms hold a gold alias as a whole-token run, steered text equal to the oracle line, atom id equal to the oracle's, applied (forced) and present in the thinking; 0 present only inside a token, 0 without the gold: no wrong atom. The check is the oracle builder's own alias rule: it shows the line holds the gold, not that it states the question's relation (the plan counts a fact in another relation apart; code cannot tell it, and the other-article tier is where the fresh sample read found relation 'not' 2 of 5)",
+ "uptake": {
+  "own": "gold alias anywhere in the reply 53 of 110 (28 right, 25 wrong: mentioned and not committed to), none's base 9; committed (the kqa rule) 28 vs 6; gold absent from the reply 57 of 110 (taken in the thinking, dropped)",
+  "other": "anywhere 18 of 56 (12 right), none 9; committed 12 vs 7",
+  "guessed_name": "the bank has no guessed-name field: whether the old guess is restated after the steer is not measured; the step back's name was gold on 2 of 110 own answers and 4 of 56 other"
+ },
+ "answer_class": {
+  "own": "records: fact 105 model_own, 5 guided_by_software (all 5 right); right answers 28: 5 guided, 23 model_own by the record. By the gold alias (the reply's right value stands in the steered atom) all 28 right answers of fact are guided by software (retrieved). The record's rule (answer_class._in_atom, kqa: every word of a committed statement outside the question and function words must stand in the atom) is narrower than the plan's class: open item, not relabelled here",
+  "other": "records: right 12: 2 guided, 10 model_own; by alias 12 of 12"
+ },
+ "tokens": {
+  "own": "fact 590,412 vs none 447,541 (+142,871), but the median pair -95 and fact longer in 53 of 110; one pair carries the total: popqa-4090925#0 under fact 153,904 tokens (thinking 2,344, then the answer turn ran on: loop handling held in the answer, finish stop, wrong in both arms; none 2,967): a runaway the anti-loop did not end. Without the 5 longest pairs: -114,477",
+  "other": "fact 174,889 vs none 220,085 (-45,196), median pair -246, fact longer in 23 of 56",
+  "cause": "the steer forces one fact line (tokens injected: own 702 fact vs 598 none, other 260 vs 240); the rest is the path after the act and one runaway, not the act itself"
+ },
+ "missed_plans": {
+  "own": {
+   "seq0": 0,
+   "later": 0
+  },
+  "other": {
+   "seq0": 0,
+   "later": 0
+  },
+  "smoke": {
+   "seq0": 0,
+   "later": 0
+  },
+  "note": "server log `no plan for slot N seq K`; every steer applied (110/110, 56/56, 3/3; not_applied {}); the channel's two 'service closed' lines per log are the arms' ends"
+ },
+ "stuck": "0 vs 0 in every tier (finish stop on every answer; a loop close on 108/110 fact and 106/110 none answers own: SE2's arm)",
+ "trade_off": "forks from answers that stopped right: own 6 answers, fact 3 right vs none 4; other 8, fact 4 vs none 3",
+ "gold_exposure": "master agent's context: two reply-text fragments from reader-none.log lines of the other tier (popqa-4046450#0, popqa-6417067#0) and the fact reader lines of the own tier. This reading subagent's context: full reader-log lines (gold alias, reply text, reader value) of own fact popqa-3088225#0,#2 and popqa-6205548#2; own none popqa-3088225#0-#2; other fact popqa-2669469#0-#2; other none popqa-2669469#0-#3 (a `cut -f` on space-separated lines). Nothing was written or decided from them; all counts come from code"
+}
