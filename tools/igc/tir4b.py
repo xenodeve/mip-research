@@ -1303,6 +1303,7 @@ class Rollout:
         self.shape_loops = 0   # --shape-cap: loops found by the collapsed-number cycle and by no other check
         self.cover_loops = 0   # --cover-cap: loops found by the run of already-seen grams and by no other check
         self.cover = Cover(ids.digits, arm.cover_cap) if arm.cover_cap else None
+        self.line_back_mark = (None, 0)   # (the window's start, its length // LINE_BACK_EVERY) when line_back was last due
         self.echo = (None, 0, 0)   # (expression, its run of back-to-back values, model_tokens at the last): see echoing()
         self.loop_floor = 0   # the loop checks of the thinking read from here: a nudge starts them afresh (#304)
         self.loop_nudges = 0
@@ -1811,6 +1812,9 @@ class Rollout:
         if looping(window, self.arm.guard_progress):
             self.count('repeat check', 'held')
             return True
+        if self.phase in ('think', 'answer') and self.line_back_due(window):
+            self.count('repeat check', 'held')
+            return True
         if self.arm.guard_progress and looping(window, False):
             self.count('guard progress', 'held')   # the counting check found a cycle; its rounds are nearly all new: let go
             self.count('repeat check', 'declined: --guard-progress, the rounds are new')
@@ -1829,6 +1833,19 @@ class Rollout:
                 self.cover.__init__(self.ids.digits, self.arm.cover_cap)
                 return True
         return False
+
+    def line_back_due(self, window):
+        """line_back read every LINE_BACK_EVERY tokens of the window, as docs/antiloop.md states it. repeating() reads it there only when
+        the window's length is a multiple of 4,096, which a request of CHUNK tokens after a runner's close (LOOP_CLOSE, its last token
+        inside the answer) or a nudge never makes; at a line end repeating() reads it already. True when the line came back."""
+        start = self.loop_floor if self.phase == 'think' else self.answer_start()
+        mark = len(window) // LINE_BACK_EVERY
+        base, last = self.line_back_mark
+        self.line_back_mark = (start, mark)
+        if base != start or mark <= last or not window or window[-1] in self.ids.lines:
+            return False
+        from tools.igc.external_score import line_back
+        return line_back(window)
 
     def early_cut(self, new):
         """--early-cycle, read at every line end of the tokens just taken (thinking only, since the last nudge), as the replay read it: a
@@ -3217,6 +3234,9 @@ def add_exact(records, thinking=True):
             res = exact_score.score(r['text'], r['answer'], thinking=thinking, finish=r.get('finish'))
             r['exact'] = dict(res, scores=exact_score.scores(res))
     return records
+
+
+LINE_BACK_EVERY = 4096   # external_score.repeating's cadence for line_back off a line end (docs/antiloop.md "Line-back check")
 
 
 def looping(tokens, progress=False):

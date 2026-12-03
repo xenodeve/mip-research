@@ -1736,6 +1736,33 @@ class Round10Fixes(unittest.TestCase):
         self.assertEqual(plain.text(), '')
 
 
+class LineBackCadence(unittest.TestCase):
+    """docs/antiloop.md "Line-back check": line_back is read at a line end or every 4,096 tokens. repeating() reads the second as the
+    window's length being a multiple of 4,096, which a request of CHUNK tokens after a runner's close (`\\n</think>\\n\\n`: one token
+    of it inside the answer) never makes, so a loop seen only by line_back waited for a request to end on a line by chance
+    (SE3 fork, an answer cycle of 9,623 tokens: the 16th round at 146,754, the close at 153,899)."""
+
+    def test_a_line_back_loop_is_read_within_4096_tokens_when_no_request_ends_on_a_line(self):
+        import random
+        rng = random.Random(11)
+        # 35 distinct lines of 127 tokens (126 letters and a line end): one round is 4,445 tokens, past the exact-cycle check's 4,096,
+        # and 127 is prime, so a request of 1,024 tokens after the one-token offset never ends on a line end in the run below
+        block = ''.join(''.join(rng.choice('qwertyuiopasdfghjklzxcvbnm ') for _ in range(126)) + '\n' for _ in range(35))
+        stream = TOK.encode(block * 20)[:-1]   # the run ends inside a line too
+        r = rollout(answer_close=True)
+        r.take(TOK.encode('x</think>'))
+        r.take([SPECIAL['\n\n']])   # the runner's close puts its last token in the answer: the window is 1 + 1024 k long
+        sixteenth = len(r.out) + 15 * len(TOK.encode(block)) + 127   # where the first line is written the 16th time
+        while stream and r.finish is None and 'answer close' not in kinds(r):
+            most, _ = r.request()
+            new, stream = stream[:min(most, tir4b.CHUNK)], stream[min(most, tir4b.CHUNK):]
+            self.assertNotIn(new[-1], (198, 271))
+            r.take(new)
+        self.assertIn('answer close', kinds(r))
+        close = [e for e in r.events if e['kind'] == 'answer close'][0]
+        self.assertLessEqual(close['at'] - sixteenth, 4096 + tir4b.CHUNK)
+
+
 
 class VerifyGate(unittest.TestCase):
     """--verify-gate (round 9 P8, stdmath-e3263989: roots that fail the arccot convention were kept): when the question gives an equation
