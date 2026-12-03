@@ -1,0 +1,61 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md PY4 (a) --code-check: the fork test of the close (the 24 step backs are (b)'s forks: results/modules-1201/py4b-fork.json)",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER (GPU 0), frozen run-5c8ba36 (stamp results/modules-1201/q3-stamp-5c8ba36.json), -c 262144, np 7, 6 in flight, 2 seeds, T 0.6",
+ "date": "2026-12-03",
+ "runner": "scripts/pc/py4_fork_run.sh via a scratch copy (MODES=check; ARMS selectable, written into setup); records C:/Users/xenod/mip-work/modules-cpu/py4/fork-a-stuck, fork-a-right",
+ "banks": {
+  "stuck": "14 closes on PY3 control answers that ended stuck (14 q): the right output stated, then the loop",
+  "right": "195 closes on answers that ended right (115 q): the risk group"
+ },
+ "stuck_group": {
+  "act": {
+   "answers": 28,
+   "right_rule": 28,
+   "right_reader": 28,
+   "finish": {
+    "stop": 28
+   },
+   "continuation_tokens": 1773
+  },
+  "none": {
+   "answers": 28,
+   "right_rule": 18,
+   "right_reader": 18,
+   "finish": {
+    "stop": 18,
+    "stuck": 10
+   },
+   "continuation_tokens": 128040
+  },
+  "pairs": {
+   "act_only": 10,
+   "none_only": 0,
+   "both": 18,
+   "q_act_only": 7,
+   "sign_test_one_sided_p": 0.000977
+  }
+ },
+ "right_group": {
+  "act": {
+   "answers": 390,
+   "right_rule": 390,
+   "right_reader": 390,
+   "finish": {
+    "stop": 390
+   },
+   "continuation_tokens": 15832
+  },
+  "none": "not run: no act answer turned wrong (the rule set before the run: none only on a fork whose act answer is wrong)",
+  "right_to_wrong": 0
+ },
+ "closes_on_a_value_not_the_box": 0,
+ "reader": "the right group's first reader pass left 5 answers with no verdict (HTTP 429); read again: 390 agreed right",
+ "missed_plans": {
+  "stuck": "0 seq 0, 2 later",
+  "right": "0"
+ },
+ "class": "the model's own value (a close of the thinking after a verified candidate; the model writes the answer): class the model's own, the close a touch",
+ "read": "(a)'s close passes its fork test: 10 of 28 stuck answers turned right (7 q) at 1.4 % of none's tokens, 0 of 390 right answers turned wrong. Opens (a)'s paired run on the whole bed (ARM=py4a, same tree).",
+ "limits": "forks cut at the first verified statement; a close on a value the model states for another call is the reader's to refuse (S20, 92551db); bed: every question one fixed computation",
+ "gold_exposure": "rule and API reader scored all 446 answers; closes compared with the box record in code, no values printed; no gold or answer text here"
+}
