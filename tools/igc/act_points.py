@@ -142,6 +142,8 @@ SITES = {
     ('tir4b', 'Rollout.on_loop', 'inject', 'loop close'): ('no claim', _ANTI_LOOP),
     ('tir4b', 'Rollout.quote_at_loop', 'inject', 'line end'): ('no claim', 'a line end'),
     ('tir4b', 'Rollout.closing_line_at_loop', 'inject', 'line end'): ('no claim', 'a line end'),
+    ('tir4b', 'Rollout.tool_livelock', 'inject', 'livelock close'):
+        ('no claim', 'a tool livelock (TL-gap) on a call in the thinking: `</think>` before the answer cue; the model writes the value'),
     ('tir4b', 'Rollout.queued_line_lost', 'inject', 'loop close'): ('no claim', _ANTI_LOOP + '; the plain close after a lost line'),
     ('tir4b', 'Rollout.close_answer', 'inject', 'answer close'):
         ('no claim', '--answer-close: the cue `The final answer is $\\boxed` with no value; the model writes the value'),
@@ -161,6 +163,8 @@ SITES = {
     ('tir4b', 'Rollout.take', 'done', 'stop'):
         ('finish', 'the model\'s own end of turn, or the model\'s own value after the answer cue (nothing software wrote)'),
     ('tir4b', 'Rollout.on_loop', 'done', 'stuck'): ('finish', 'a loop no mechanism handles: stopped, no answer written'),
+    ('tir4b', 'Rollout.tool_livelock', 'done', 'stuck'):
+        ('finish', 'a tool livelock (TL-gap) with no --answer-close: stopped as the bench guard stops a loop, no answer written'),
     ('tir4b', 'Rollout.take_stream_action', 'done', 'length'): ('finish', 'no room left in the context'),
     ('tir4b', 'drive_http.one', 'done', 'length'): ('finish', 'nothing came back at the limit'),
     # ---- the model's own tokens --------------------------------------------------------------------------------------------------

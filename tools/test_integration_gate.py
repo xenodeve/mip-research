@@ -401,7 +401,7 @@ class ModuleSets(unittest.TestCase):
         for w in loop:
             self.assertIn(w, GM.EXERCISE)
         # gate_modules' rule: an own flag not exercised fails unless RUN_ONLY lists it; the acts the livelock triggers are not listed
-        required = ('--loop-close', '--early-cycle')
+        required = ('--loop-close', '--early-cycle', '--answer-close')   # --answer-close: the livelock's end (TL-gap)
         for w in loop:
             self.assertEqual(('tools-antiloop', w) in GM.RUN_ONLY, w not in required, w)
         self.assertTrue(GM.exercise_failures({'--loop-close': (0, 'x')}, 'tools-antiloop', []))
@@ -420,6 +420,27 @@ class ModuleSets(unittest.TestCase):
                 got = GM.loop_failures({r['id']: r for r in bad})
                 self.assertTrue(any(why in x for x in got), got)
         self.assertTrue(any('loop' in x for x in GM.value_failures('tools', [ok[1]], {}, flags)))   # the row must be there
+
+    def test_with_the_answer_close_the_livelock_ends(self):
+        # TL-gap: with --answer-close the livelock row must end: a `tool livelock` read over the calls, the answer cue after it, the
+        # finish `stop` and no call dispatched after the livelock (the bound: 0)
+        flags = ['--loop-close', '--early-cycle', '--answer-close']
+        call = dict(kind='tool call', at=40)
+        live = dict(kind='tool livelock', at=1900, call=19, period=1, rounds=20)
+        ok = dict(id='loop', early_cycles=1, finish='stop', tool_calls=dict(livelock=dict(act='answer close')),
+                  events=[call, dict(kind='loop close', at=900), dict(call, at=1000), live, dict(kind='answer close', at=1900)])
+        self.assertEqual(GM.loop_failures({'loop': ok}, flags), [])
+        self.assertEqual(GM.loop_failures({'loop': dict(ok, events=ok['events'][:3])}), [])   # without the flag: not asked
+        for bad, why in ((dict(ok, events=ok['events'][:3]), 'no tool livelock'),
+                         (dict(ok, events=ok['events'] + [dict(call, at=2000)]), 'after the livelock'),
+                         (dict(ok, events=ok['events'][:4]), 'no answer close'),
+                         (dict(ok, finish='length'), 'finish'),
+                         (dict(ok, tool_calls={}), 'record')):
+            with self.subTest(why):
+                got = GM.loop_failures({'loop': bad}, flags)
+                self.assertTrue(any(why in x for x in got), got)
+        other = dict(id='open', early_cycles=0, events=[dict(kind='tool livelock', at=5)])
+        self.assertTrue(any('open' in x for x in GM.loop_failures({'loop': ok, 'open': other}, flags)))
 
     def test_skipped_without_the_tokenizer_never_passed(self):
         with tempfile.TemporaryDirectory() as d:

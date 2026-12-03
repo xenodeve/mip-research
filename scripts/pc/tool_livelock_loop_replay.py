@@ -27,6 +27,10 @@ thinking section after a tool turn; 17 calls after the first close is relayed, n
 the close is not measured. The loop checks that could end it (Rollout.looping_now: the repeat check, guard, caps, answer close)
 are never read in a tool livelock (modules plan TL-gap).
 
+AS OF: this replay and results/tools-b1/tl-livelock-loop-replay.json read the wiring before TL-gap's fix (tir4b as of 27b19c6), kept
+as that record. Since the fix the loop checks are read at every call and a livelock is read over the calls, so (A)'s no-flag reading
+now finds an act (`stuck`); the fix's own replay is scripts/pc/tool_livelock_fix_replay.py (results/tools-b1/tl-gap-replay.json).
+
     python scripts/pc/tool_livelock_loop_replay.py [--run WORK/bed4/fp-tl3-tools] [--rows WORK/.../rows-tl3-tools.jsonl] [--tok DIR]
 """
 import argparse

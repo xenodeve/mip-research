@@ -32,6 +32,7 @@ settle line followed by a wait for the loop to come back on 16 ([settle probes](
 | Shape cap (`--shape-cap 1024`) | Exact cycle with each digit run read as one token, 1,024 rounds | tir4b (vLLM) | yes | A100: closed the long division at 55k model tokens | in best config |
 | Cover cap (`--cover-cap 32768`) | 97 % of the last 32,768 tokens repeat a 12-gram of the 2,048 before | tir4b (vLLM) | yes | Replay: 0 of 1,078 right touched, 12 of 13 runs past 150k stopped | in best config |
 | Echo guard | 3rd value in a row for one expression, each within 64 tokens, left to the model | tir4b (vLLM) | yes (part of `--inline-calc`) | Stored traces: an echo in 7 of 48 answers; A100 loop-lcacv7: 55 skips in 6 answers | in best config |
+| Tool livelock (TL-gap, built 2026-12-03) | A call repeated with the same reply, its cycle over the calls 20 rounds (8 past 512 tokens a round): the call is cut unanswered; with `--answer-close` the answer cue ends it, else `stuck` | tir4b (rows with tools) | yes (always read; its act is `--answer-close`'s) | Replay of TL3 (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer): the `stack` flags end 6 of 6 livelocks (5 q) at call 19-88, 0 calls after; 0 of 210 right answers with a call (114 q) touched | built, replayed; no live run |
 | Answer rewind (`--answer-rewind 2`) | A loop in the answer (after `</think>`) is cut out whole and drawn again with another seed, up to twice, before the final-answer cue | tir4b | yes (`stack`) | no measurement of its own apart from `stack` [^stage3] | in best config |
 | D: loop value (`--loop-value`) | Puts the question's own exact computation before a close | tir4b (vLLM) | no | A100: value right 12 of 20 times, adopted on none of the 2 division rows | built, measured, kept as option |
 | Loop nudge (`--candidate-close`, no candidate) | Cuts an exact cycle to one round and writes `Wait, let me rethink...` | tir4b (vLLM) | no | Replay: acts on 30 cut and 18 right answers | built, measured, dropped from every arm |
@@ -138,6 +139,31 @@ Shape cap and cover cap are not in these 48: shape cap ran on 3 rows (round 8), 
 - **Where the forced answers come from** (2026-11-23, live fork test on 23 forks of round 9's General traces, 4B NVFP4 W4A8 ·
   llama.cpp · Colab L4): 86 of 92 forked answers were cut by this close, in both arms of both forks: the loop that decides these answers
   is in the final answer (a long division written out digit by digit), which nothing in the thinking reaches. [^stage3]
+
+## Tool livelock (TL-gap, built 2026-12-03)
+
+- **The kind:** a run of tool calls where each call is the same tool, arguments and reply as the call one period back (TL3: one calc
+  call repeated 278-882 times with one reply, every call in the reply, 6 answers of 5 questions, results/tools-b1/tl3-pass.json). Its
+  rounds cross turns: each reply opens a new thinking, so a close of the thinking (A, V7) lands in a section the next call leaves, and
+  the answer since the last `</think>` holds one call, not the cycle. So it gets its own read and its own act (each kind its own handling).
+- **Trigger:** every call that closes (`</tool_call>`) on a row with tools, before it is answered: `Rollout.tool_livelock`
+  ([`../tools/igc/tir4b.py`](../tools/igc/tir4b.py)) reads `call_cycle` over the answer's calls (key: tool, arguments, kind, reply).
+  Since the same fix the loop checks above (`looping_now`: repeat, counting, line-back, the caps) are read at every call too, over the
+  thinking since the last nudge, across the calls; before it a request that ended at a call or at the model's `</think>` returned
+  before them, so they were never read in a run of calls (modules plan TL-gap).
+- **Check:** the tail of the calls is one exact cycle, `LIVELOCK_ROUNDS` = 20 rounds when a round spans at most `LIVELOCK_SPAN` = 512
+  tokens, `LIVELOCK_ROUNDS_LONG` = 8 past it: the repeat check's counts (`external_score.repeating`), fixed before TL3 was read.
+- **Action:** the call is cut before it is answered; with `--answer-close`, `close_answer` (B: the cue `The final answer is $\boxed`,
+  one value to a line end, at most 64 tokens), after a plain `</think>` (`livelock close`) when the call stood in the thinking; after the
+  cue `Rollout.take` returns before any dispatch, so no call follows. With no `--answer-close` the answer ends `stuck`, as the bench's
+  guard ends a loop nothing handles. Not A (the thinking close does not end it) and not the rewind (it resamples one call of the cycle).
+- **Replay** (`scripts/pc/tool_livelock_fix_replay.py`, `results/tools-b1/tl-gap-replay.json`; TL3's stored answers, 4B NVFP4 W4A8 ·
+  llama.cpp+MIP · PC layer, RTX 5060 Ti; the text after an act is the stored text, what the model writes there is a live run's): with
+  the `stack` flags the 6 livelocks (5 q) end, each `tool livelock` then `answer close`, finish `stop`, 0 calls after, at call 19-21 (4 q)
+  and 88 (B1-M-033#0, a cycle of 4 calls, 8 rounds), after 0-12 thinking closes; with no anti-loop flag (TL3's own arm) all 6 end
+  `stuck` (4 by the livelock, 2 by the repeat check now read at the calls). Of 210 right answers with a call (114 q; 27 answers of 22 q
+  repeat a call) none is touched in either arm; of 2 finished wrong (2 q, both repeat a call) one (B1-M-033#1) is: `stuck` at call 23
+  with no flag, 2 thinking closes with the stack flags.
 
 ## V7: early cycle (`--early-cycle`)
 

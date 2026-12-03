@@ -492,7 +492,113 @@ class RepeatBan(unittest.TestCase):
         self.assertNotIn('<tool_call>', tir4b.stop_words({9}, ids, TTOK))
 
 
-TOK_DIR = os.environ.get('MIP_TOK', '')
+class Livelock(unittest.TestCase):
+    """TL-gap (2026-12-03): a tool livelock (TL3: one call repeated with one reply, every call in the reply) is read at each call over
+    the answer's calls (tir4b.call_cycle, repeating()'s rounds: 20 for a round of at most 512 tokens, 8 past it) and ended: the call
+    that completes the cycle is cut before it is answered, and with --answer-close the answer cue is put, so the answer ends within
+    ANSWER_CLOSE_TOKENS and no call is dispatched after it; with no --answer-close the answer ends `stuck`. The loop checks
+    (looping_now) are read at each call too. The test tokenizer spells a call one character a token, so the call's lines are long
+    enough for line_back (16 rounds of a line of 12 tokens or more) to hold before 20 calls, which the 4B's tokens are not; the tests
+    of the call cycle hold the token checks still (no_token_loop) and test_the_stuck_check_is_reachable_at_a_call shows that path."""
+    SAME = call('calc', expression='117 * 2')
+
+    def setUp(self):
+        from unittest import mock
+        self.no_token_loop = mock.patch.object(tir4b, 'looping', lambda *a, **k: False)
+    ROUND = SAME + 'again</think>\n\n'
+
+    def script(self, rounds, lead='a</think>\n\n'):
+        return lead + self.ROUND * rounds + '\\boxed{234}<|im_end|>'
+
+    def calls_after(self, r):
+        at = next(i for i, e in enumerate(r.events) if e['kind'] == 'tool livelock')
+        return sum(1 for e in r.events[at:] if e['kind'] == 'tool call')
+
+    def test_call_cycle_counts_rounds_by_the_round_length(self):
+        k = ('calc', '{}', 'ok', '234')
+        short = list(range(0, 20 * 100, 100))   # a round of 100 tokens: 20 rounds
+        self.assertIsNone(tir4b.call_cycle([k] * 19, short[:19]))
+        self.assertEqual(tir4b.call_cycle([k] * 20, short), (1, 20))
+        long = list(range(0, 8 * 600, 600))   # a round of 600 tokens: 8 rounds
+        self.assertIsNone(tir4b.call_cycle([k] * 7, long[:7]))
+        self.assertEqual(tir4b.call_cycle([k] * 8, long), (1, 8))
+        j = ('calc', '{}', 'ok', '9')
+        alt = [k, j] * 20
+        self.assertEqual(tir4b.call_cycle(alt, list(range(0, 4000, 100))), (2, 20))
+        self.assertIsNone(tir4b.call_cycle([k] * 19 + [j], short))   # the last call breaks the cycle
+        self.assertEqual((tir4b.LIVELOCK_ROUNDS, tir4b.LIVELOCK_ROUNDS_LONG, tir4b.LIVELOCK_SPAN), (20, 8, 512))
+
+    def test_the_answer_close_ends_the_livelock(self):
+        self.no_token_loop.start()
+        self.addCleanup(self.no_token_loop.stop)
+        r = rollout(answer_close=True)
+        play(r, self.script(40), Kernel([]))
+        self.assertEqual(r.finish, 'stop')
+        self.assertEqual(len(r.tool_log), tir4b.LIVELOCK_ROUNDS - 1)   # the 20th identical call is cut, not answered
+        self.assertEqual(self.calls_after(r), 0)
+        kinds = [e['kind'] for e in r.events if e['kind'] not in ('tool call', 'tool response')]
+        self.assertEqual(kinds, ['tool livelock', 'answer close'])
+        ev = next(e for e in r.events if e['kind'] == 'tool livelock')
+        self.assertEqual((ev['call'], ev['period'], ev['rounds'], ev['tool']), (tir4b.LIVELOCK_ROUNDS - 1, 1, tir4b.LIVELOCK_ROUNDS, 'calc'))
+        text = r.text()
+        self.assertEqual(text.count('<tool_call>'), tir4b.LIVELOCK_ROUNDS - 1)
+        self.assertTrue(text.endswith('again</think>\n\n' + tir4b.ANSWER_CLOSE + 'again</think>\n\n'), text[-120:])
+        self.assertEqual(r.record(lambda *_: True)['tool_calls']['livelock']['act'], 'answer close')
+        self.assertEqual(r.dcount['call cycle'], {'read': tir4b.LIVELOCK_ROUNDS, 'held': 1})
+
+    def test_with_no_answer_close_it_ends_stuck(self):
+        self.no_token_loop.start()
+        self.addCleanup(self.no_token_loop.stop)
+        r = rollout()
+        play(r, self.script(40), Kernel([]))
+        self.assertEqual(r.finish, 'stuck')
+        self.assertEqual(len(r.tool_log), tir4b.LIVELOCK_ROUNDS - 1)
+        self.assertNotIn('answer close', [e['kind'] for e in r.events])
+        self.assertEqual(r.record(lambda *_: True)['tool_calls']['livelock']['act'], 'stuck')
+
+    def test_a_call_in_the_thinking_gets_the_thinking_closed_first(self):
+        self.no_token_loop.start()
+        self.addCleanup(self.no_token_loop.stop)
+        r = rollout(answer_close=True)
+        play(r, 'hm ' + (self.SAME + 'again ') * 40 + '</think>\n\n\\boxed{234}<|im_end|>', Kernel([]))
+        self.assertEqual(r.finish, 'stop')
+        self.assertEqual(self.calls_after(r), 0)
+        self.assertIn(tir4b.LOOP_CLOSE + tir4b.ANSWER_CLOSE, r.text())
+        self.assertEqual([e['kind'] for e in r.events if e['kind'] in ('tool livelock', 'livelock close', 'answer close')],
+                         ['tool livelock', 'livelock close', 'answer close'])
+
+    def test_fewer_rounds_or_a_new_reply_is_no_livelock(self):
+        self.no_token_loop.start()
+        self.addCleanup(self.no_token_loop.stop)
+        for script in (self.script(tir4b.LIVELOCK_ROUNDS - 1),   # 19 identical calls, then the answer
+                       'a</think>\n\n' + ''.join(call('calc', expression='117 * %d' % (2 + i % 2)) + 'x</think>\n\n' for i in range(30))
+                       + '\\boxed{234}<|im_end|>'):   # a cycle of period 2 with 15 rounds: under 20
+            r = rollout(answer_close=True)
+            play(r, script, Kernel([]))
+            self.assertEqual(r.finish, 'stop')
+            self.assertNotIn('tool livelock', [e['kind'] for e in r.events])
+            self.assertNotIn('livelock', r.record(lambda *_: True)['tool_calls'])
+            self.assertTrue(r.text().endswith('\\boxed{234}<|im_end|>'))
+
+    def test_the_stuck_check_is_reachable_at_a_call(self):
+        # no mock: the call's long lines come back 16 times (line_back) and the bench's guard ends the run of calls `stuck`, in the
+        # thinking the 16th reply opened, before the call cycle's 20 rounds
+        r = rollout()
+        play(r, self.script(40), Kernel([]))
+        self.assertEqual(r.finish, 'stuck')
+        self.assertEqual(len(r.tool_log), 16)
+        self.assertEqual(r.dcount['repeat check'].get('held'), 1)
+        self.assertNotIn('tool livelock', [e['kind'] for e in r.events])
+
+    def test_the_loop_checks_are_read_at_each_call(self):
+        r = rollout(shape_cap=1024, cover_cap=32768)
+        play(r, self.script(5), Kernel([]))
+        self.assertEqual(r.finish, 'stop')
+        for m in ('repeat check', 'shape cap', 'cover cap'):
+            self.assertGreaterEqual(r.dcount[m]['read'], 5, m)
+
+
+TOK_DIR =os.environ.get('MIP_TOK', '')
 HAVE_TOK = bool(TOK_DIR) and (Path(TOK_DIR) / 'tokenizer.json').exists()
 
 

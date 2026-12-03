@@ -47,6 +47,12 @@ ANSWER_CLOSE_TOKENS = 64   # the value after the cue; a value still going past t
 # --loop-value: the question's computation, put before a loop is closed. Plain mathematics in the model's voice (the rule of voice,
 # 2026-11-26; before it: 'Computed exactly: ${expr} = {value}$', a statement about software).
 LOOP_VALUE = 'So ${expr} = {value}$.'
+# A tool livelock (modules plan TL-gap, 2026-12-03; TL3: one call repeated with one reply 278-882 times): the answer's call log ends
+# in one exact cycle of calls, each the same tool, arguments and reply as the call one period back, so no round brings anything new.
+# Its rounds are external_score.repeating's counts, the bench's exact-cycle check, fixed before TL3's answers were read: a round of at
+# most LIVELOCK_SPAN tokens needs LIVELOCK_ROUNDS rounds, a longer round LIVELOCK_ROUNDS_LONG (repeating(): 20 for a period of 512
+# tokens or less, 8 past it). A round's tokens: from the call one period back to this call's close, software's text included.
+LIVELOCK_ROUNDS, LIVELOCK_ROUNDS_LONG, LIVELOCK_SPAN = 20, 8, 512
 CHUNK = 1024   # thinking tokens between two loop checks; the engine checks every 16, so a close can come up to this much later
 CONTEXT = 262144   # the model card's native context, all of it (developer, 2026-11-03)
 # Qwen's precise set for thinking (model card). Its general set adds presence_penalty 1.5, which vLLM counts per request: every block the runner
@@ -1260,6 +1266,8 @@ class Rollout:
         # MIP-Tools TL1: a row that brings tools the dispatcher knows (tool_dispatch.KNOWN; run_rows refuses the rest) has its calls
         # answered by name at the call's close, in the thinking and in the reply; None for every other row (its path is as before)
         self.tools, self.tool_log, self.dispatched = None, [], 0
+        # TL-gap: each dispatched call's cycle key (call_key) and len(out) at its close, read by tool_livelock; the livelock once found
+        self.call_keys, self.call_ats, self.livelock = [], [], None
         # --tool-repeat-ban: None until a call repeats an earlier one with the same reply, then {mode, at, call index (the first
         # arming), tool, calls opened after}; 'step' adds arms, bans and armed (waiting for the next opening token)
         self.repeat_ban = None
@@ -1613,7 +1621,17 @@ class Rollout:
             # routed by the call's name: `python` goes to the kernel below only when the arm offers it (--native-tool); every
             # other call, a row tool's or not, is the dispatcher's and never reaches the kernel
             if not (self.arm.native_tool and self.tools.name(call) == PYTHON_TOOL['function']['name']):
-                self.dispatch_call(call)
+                got = self.tools.answer(call)
+                if self.tool_livelock(got):   # TL-gap: read before the reply, over the calls, so the call is not answered again
+                    return False
+                self.dispatch_call(call, got)
+                # TL-gap: a request that ends at a call used to return here, so the loop checks (the stuck check, the guard, the caps)
+                # were never read in a run of calls. Read now at each call; the reply opened a thinking, so they read the thinking since
+                # the last nudge, across the calls
+                if self.left() <= 0:
+                    self.done('length')
+                elif self.looping_now():
+                    self.on_loop()
                 return False
         if self.arm.native_tool and last == self.ids.tool_close and self.phase in ('think', 'answer'):
             text = self.text()
@@ -2826,10 +2844,54 @@ class Rollout:
     def enter(self, by):
         self.code_at, self.by, self.block, self.phase = len(self.text()), by, 0, 'block'
 
-    def dispatch_call(self, call):
+    def tool_livelock(self, got):
+        """TL-gap (2026-12-03): the call that just closed, with the reply `got` the dispatcher gives it, ends a tool livelock
+        (call_cycle over the answer's calls): the call is cut before it is answered, and the livelock is ended. Its own handling (each loop
+        kind its own, docs/antiloop.md): with --answer-close the answer cue (close_answer: `The final answer is $\\boxed`, the model writes
+        one value and the answer ends), after a plain `</think>` when the call stood in the thinking; with no --answer-close the answer
+        ends `stuck`, as the bench's guard ends any loop nothing handles. Not the thinking close (`--loop-close`): the next tool reply
+        opens a new thinking, so it never ended a livelock (TL3, results/tools-b1/tl-livelock-loop-replay.json); not the rewind
+        (`--answer-rewind`): it resamples the answer since the last `</think>`, which holds one call of the cycle, not the cycle. True
+        when it acted."""
+        if self.livelock is not None or self.answer_closed_at is not None:
+            return False
+        self.count('call cycle', 'read')
+        hit = call_cycle(self.call_keys + [call_key(got)], self.call_ats + [len(self.out)])
+        if hit is None:
+            return False
+        self.count('call cycle', 'held')
+        period, rounds = hit
+        open_id = self.tool_open_id
+        start = next((k for k in range(len(self.out) - 1, -1, -1) if self.out[k] == open_id), None) if open_id is not None else None
+        if start is None:   # the opening mark is more than one token: cut at the text's open mark
+            text = self.text()
+            at = text.rfind(self.tools.g.open_mark)
+            start = len(self.tok.encode(text[:at], add_special_tokens=False)) if at >= 0 else len(self.out)
+            start = min(start, len(self.out))
+        cut = len(self.out) - start
+        del self.out[start:]
+        self.spans = [[s, min(e, start), k] for s, e, k in self.spans if s < start]
+        self.livelock = dict(call=len(self.tool_log), period=period, rounds=rounds, tool=got['tool'], at=len(self.out),
+                             act='answer close' if self.arm.answer_close else 'stuck')
+        self.events.append(dict(kind='tool livelock', at=len(self.out), model_tokens=self.model_tokens(), call=len(self.tool_log),
+                                period=period, rounds=rounds, tool=got['tool'], cut_tokens=cut))
+        self.count('loop handling', 'held')
+        self.count('loop handling', 'tool livelock')
+        if not self.arm.answer_close:
+            self.done('stuck')
+            return True
+        if self.phase != 'answer':
+            self.inject(LOOP_CLOSE, 'livelock close')
+            self.phase = 'answer'
+        self.close_answer()
+        return True
+
+    def dispatch_call(self, call, got=None):
         """TL1: one call to a row's tool answered by the dispatcher, the reply in the template's shape (tool_reply), counted by tool and
         by place; a call that does not parse or breaks the schema is F3 (`malformed`), answered with its plain reason."""
-        got = self.tools.answer(call)
+        got = self.tools.answer(call) if got is None else got
+        self.call_keys.append(call_key(got))
+        self.call_ats.append(len(self.out))
         place = 'reply' if self.phase == 'answer' else 'think'
         self.by = 'tool' if place == 'reply' else 'tool in thinking'
         self.dispatched += 1
@@ -2897,6 +2959,7 @@ class Rollout:
                     tool_errors=sum(e['kind'] == 'tool error' for e in self.tool_log),
                     unclosed=max(0, text.count(g.open_mark) - text.count(g.close_mark)), repeat=_repeats(self.tool_log), log=self.tool_log,
                     restated=restatements(text, self.tools, (self.row or {}).get('question'), self.tool_log),
+                    **({'livelock': dict(self.livelock)} if self.livelock else {}),
                     **({'repeat_ban': dict(self.repeat_ban) if self.repeat_ban else None} if getattr(self.arm, 'tool_repeat_ban', False) else {}))
 
     def tool_reply(self, body):
@@ -3071,6 +3134,31 @@ def _call_key(e):
 def _same_call(a, b):
     k = _call_key(a)
     return k is not None and k == _call_key(b)
+
+
+def call_key(got):
+    """A call's key in a tool livelock's cycle: its tool, arguments, kind and reply (the dispatcher's answer to it)."""
+    return (got.get('tool'), json.dumps(got.get('arguments'), sort_keys=True, default=str), got.get('kind'), got.get('reply'))
+
+
+def call_cycle(keys, ats):
+    """TL-gap: (period, rounds) when the calls `keys` (in order, each with `ats`, len(out) at its close) end in one exact cycle of
+    calls repeated the rounds LIVELOCK_ROUNDS asks for (LIVELOCK_ROUNDS_LONG when a round spans more than LIVELOCK_SPAN tokens); else
+    None. The shortest period that holds."""
+    n = len(keys)
+    for p in range(1, n):
+        if keys[-1] != keys[-1 - p]:
+            continue
+        need = LIVELOCK_ROUNDS if ats[-1] - ats[-1 - p] <= LIVELOCK_SPAN else LIVELOCK_ROUNDS_LONG
+        if n < p * need:
+            continue
+        j = n - 1
+        while j - p >= 0 and keys[j] == keys[j - p]:
+            j -= 1
+        rounds = (n - 1 - j) // p + 1
+        if rounds >= need:
+            return p, rounds
+    return None
 
 
 def _same_reply(a, b):
