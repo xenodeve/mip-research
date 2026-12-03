@@ -124,6 +124,41 @@ def call_grammar(tok):
     return grammar_from_render(added(two), added(zero))
 
 
+LITERAL_VALUES = (True, False, None)   # JSON's three literals (RFC 8259 section 3): the only values whose text a template's str() can
+                                       # spell otherwise than JSON while a number reads the same (str(1.5) == '1.5', str(10**20) the same)
+
+
+def template_literals(tok):
+    """{text: value} for each JSON literal (true, false, null) that this tokenizer's chat template writes as a call's argument in a text
+    that is not its JSON (the 4B's writes a value that is not a mapping or a list with Jinja's `| string`: `True`, `False`, `None`).
+    Read by rendering a sentinel call holding each literal (ruling, advisor 2026-12-03: such a literal is the model's own format, not a
+    schema break); {} when the template writes JSON or renders no call this way. Never written per model name."""
+    g = grammar_for(tok)
+    if g is None:
+        return {}
+    S = SENTINELS
+    out = {}
+    for v in LITERAL_VALUES:
+        try:
+            base, two = (tok.apply_chat_template(_turn(a), tokenize=False) for a in (None, {S['K1']: v, S['K2']: S['V2']}))
+        except Exception:   # noqa: BLE001 - a template that takes no such value
+            continue
+        if not all(isinstance(t, str) and t.count(CONTENT) == 1 for t in (base, two)):
+            continue
+        rest = base[base.index(CONTENT) + len(CONTENT):]
+        after = two[two.index(CONTENT) + len(CONTENT):]
+        if not after.endswith(rest):
+            continue
+        try:
+            _, args = parse_call(after[:len(after) - len(rest)].lstrip(), g)
+        except CallError:
+            continue
+        text = args.get(S['K1'], '').strip()
+        if text and text != json.dumps(v):
+            out[text] = v
+    return out
+
+
 _GRAMMARS = {}
 
 

@@ -68,6 +68,24 @@ def main(argv=None):
     for t in call_texts(spec):
         ids = tok.encode(t, add_special_tokens=False)[1:]
         run('call', ids, lambda: gr.call(spec))
+    # the reader's own step on calls (2026-12-03): BlockReader.fits over the same 20 candidates and feed, so the walk beside the matcher
+    # (required keys; a typed value at its close, SY4's fix) is in the cost, not only llguidance's validate_tokens
+    from tools.igc.token_trie import vocab_pieces
+    pieces_all = vocab_pieces(tok)
+    reader_soft = []
+    for t in call_texts(spec):
+        ids = tok.encode(t, add_special_tokens=False)
+        r = SG.BlockReader(pieces_all, tok.decode, tok.convert_tokens_to_ids('</think>'), call=spec, grammars=gr)
+        r.feed(ids[0])
+        for t_ in ids[1:]:
+            cands = [t_] + [rng.randrange(nv) for _ in range(19)]
+            a = time.perf_counter()
+            for c in cands:
+                r.fits(c)
+            r.feed(t_)
+            reader_soft.append((time.perf_counter() - a) * 1000)
+            if r.cur is None:
+                break
     py_soft, by_len = [], {}
     for s in python_snippets(120):
         ids = tok.encode(s, add_special_tokens=False)
@@ -87,7 +105,7 @@ def main(argv=None):
             by_len.setdefault(bucket, []).append(ms)
     out = dict(tokenizer=args.tok, width=width, llguidance_tokenizer_build_s=round(build_s, 3),
                soft_step_llguidance=stats(soft), soft_step_by_kind={k: stats(v) for k, v in per_kind.items()},
-               full_mask_llguidance=stats(mask), soft_step_python=stats(py_soft),
+               full_mask_llguidance=stats(mask), soft_step_call_reader=stats(reader_soft), soft_step_python=stats(py_soft),
                soft_step_python_by_block_chars={k: stats(v) for k, v in sorted(by_len.items())}, wait_ms=50,
                machine='this PC, CPU, one thread, Python 3.11; llguidance %s' % __import__('llguidance').__version__
                if hasattr(__import__('llguidance'), '__version__') else 'this PC, CPU, one thread, Python 3.11; llguidance 1.9.1')

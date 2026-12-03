@@ -149,7 +149,8 @@ class TokenGate(unittest.TestCase):
         self.assertIn('\ntrue\n', br.render_calls(self.tok, row))
         self.assertIn('\nTrue\n', br.render_calls(self.tok, row, json_values=False))   # the template's own str()
         g = br.gate_row(self.tok, row)
-        self.assertEqual((g['schema_broken'], g['right'], g['template_schema_broken']), (0, True, 1))
+        # the template's own `True` is the model's format (ruling 2026-12-03): counted apart as a template literal, not S2
+        self.assertEqual((g['schema_broken'], g['right'], g['template_schema_broken'], g['template_literal']), (0, True, 0, 1))
 
     P = '<tool_call>\n<function=math_hypot>\n'
     E = '</function>\n</tool_call>'
@@ -168,18 +169,36 @@ class TokenGate(unittest.TestCase):
             self.assertIsNotNone(self.record(bad).get('broken_at'), bad)
         self.assertIsNone(self.record(self.P + '<parameter=x>\n4\n</parameter>\n').get('close_at'))   # S5: left open
 
-    def test_schema_breaks_are_left_to_the_dispatcher(self):
-        # S2 is read after the run by the dispatcher's jsonschema check (F3), as SY1's recount: the count's grammar does not enforce
-        # required keys (syntax_guard's docstring) and, with no additionalProperties (BFCL's schemas have none), takes any key with a
-        # string value (a gap noted in the plan, not pinned here)
+    def test_schema_breaks_are_read_by_the_dispatcher(self):
+        # S2 is read after the run by the dispatcher's jsonschema check (F3), as SY1's recount. Since 2026-12-03 the count's grammar
+        # binds a declared key's type and the required keys with no additionalProperties too (BFCL's schemas have none); a string's
+        # enum it does not (a string value is any text to its close), so the dispatcher's reading is the S2 count
         bad = (self.P + '<parameter=x>\n4\n</parameter>\n' + self.E,                                                   # y required
                self.P + '<parameter=x>\nfour\n</parameter>\n<parameter=y>\n5\n</parameter>\n' + self.E,                # x an integer
                self.P + '<parameter=x>\n4\n</parameter>\n<parameter=y>\n5\n</parameter>\n<parameter=unit>\nkm\n</parameter>\n'
                + self.E)                                                                                               # unit's enum
         for call in bad:
-            self.assertEqual(br.schema_kind(self.tok, self.row['tools'], call), 'malformed', call)
-        ok = self.P + '<parameter=x>\n4\n</parameter>\n<parameter=y>\n5\n</parameter>\n' + self.E
-        self.assertNotEqual(br.schema_kind(self.tok, self.row['tools'], ok), 'malformed')
+            self.assertEqual(br.call_reading(self.tok, self.row['tools'], call), 'S2', call)
+        for call in bad[:2]:
+            self.assertIsNotNone(self.record(call).get('broken_at'), call)
+        self.assertIsNone(self.record(bad[2]).get('broken_at'))
+        ok = self.P + '<parameter=x>\n4\n</parameter>\n<parameter=y>\n5\n</parameter>\n<parameter=extra>\nany\n</parameter>\n' + self.E
+        self.assertEqual(br.call_reading(self.tok, self.row['tools'], ok), 'ok')
+        self.assertIsNone(self.record(ok).get('broken_at'))
+        self.assertEqual(br.call_reading(self.tok, self.row['tools'], '<tool_call>\n{"name": "math_hypot"}\n</tool_call>'), 'S3')
+
+    def test_a_template_literal_is_counted_apart(self):
+        fn = {'name': 'f', 'description': 'd.', 'parameters': {'type': 'dict', 'properties': {
+            'b': {'type': 'boolean', 'description': 'b.'}, 'xs': {'type': 'array', 'items': {'type': 'boolean'}, 'description': 'x.'}},
+            'required': ['b']}}
+        tools = [br.convert_function(fn)]
+        one = lambda args: '<tool_call>\n<function=f>\n%s</function>\n</tool_call>' % ''.join(   # noqa: E731
+            '<parameter=%s>\n%s\n</parameter>\n' % kv for kv in args)
+        self.assertEqual(br.literals_of(self.tok), {'True': True, 'False': False, 'None': None})
+        self.assertEqual(br.call_reading(self.tok, tools, one([('b', 'True')])), 'template literal')
+        self.assertEqual(br.call_reading(self.tok, tools, one([('b', 'true')])), 'ok')
+        self.assertEqual(br.call_reading(self.tok, tools, one([('b', 'None')])), 'S2')            # null is no boolean
+        self.assertEqual(br.call_reading(self.tok, tools, one([('b', 'true'), ('xs', '[True]')])), 'S2')   # the template writes [true]
 
 
 if __name__ == '__main__':
