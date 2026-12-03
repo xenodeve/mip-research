@@ -67,7 +67,8 @@ SITES = {
         ('act', '--system-route (c): self.gate(\'return\', ...) before the answer is cut and the fact put'),
     ('tir4b', 'Rollout.return_false_code', 'inject', 'code answer returned'):
         ('act', '--code-return (PY4d): self.gate(\'return\', ..., program=record) = trust_gate.program_act_allowed on the form '
-                'program output (a literal not equal to the box value) before the answer is cut and the false side put'),
+                'program output (a literal not equal to the box value) before the answer is cut and the false side put'
+                "; the return re-arms (a)'s one-act latch for one more check act (CodeCheck.reopened)"),
     ('tir4b', 'Rollout.take_stream_action', 'queue_steer', '<expr>'):
         ('act', 'a stream action\'s plan: a wrong-path plan is gated (self.gate(\'wrong_path\')) before the cut and licensed here; '
                 'any other plan is a computed value (closed equation, quote) and needs no licence'),
