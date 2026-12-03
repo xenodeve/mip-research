@@ -397,7 +397,160 @@ def cmd_missing(a):
     print(missing(recs, _verdicts(a.dir), [], {})['py4a'])
 
 
-def read(dir_a, dir_d):
+RETURNED = 'code answer returned'
+REARMED = 're-armed: one check act after a return'
+
+
+def _is_check_act(e):
+    """The predicates of segments(): (a)'s applied step back, or its close on the form program output."""
+    from tools.igc import code_check as CC
+    if e.get('kind') == CC.KIND and e.get('applied') and e.get('code_check') == 'check':
+        return 'step back'
+    if e.get('kind') == 'verified candidate close' and e.get('route') == CC.FORM:
+        return 'close'
+    return None
+
+
+def _stated_in(text, question):
+    """The output values the frozen tree's own reader (code_check.stated) reads on the lines of `text`, outside fences, with the
+    paragraph's last call as CodeCheck.line keeps it. Nothing is executed."""
+    from tools.igc import code_check as CC
+    prog = CC.program_of(question)
+    if prog is None:
+        return []
+    words, examples = CC.slot_words(question), CC.example_outputs(question)
+    fence, last, out = False, None, []
+    for line in text.split('\n'):
+        fenced = fence or line.lstrip().startswith('```')
+        if line.count('```') % 2 == 1:
+            fence = not fence
+        before, calls = last, CC.calls_in(line)
+        if calls:
+            last = calls[-1][1]
+        if not line.strip():
+            last = None
+        if fenced:
+            continue
+        value = CC.stated(line, prog[1], last_call=before, slot_words=words, examples=examples)[0]
+        if value is not None:
+            out.append(value)
+    return out
+
+
+def _next_reply(text, prev, box):
+    """The value of a reply (`</think>` and the text after it) by the set's own scorer (code_check.returned_fact): the box value,
+    the same false value as `prev` (the value the return sent back, the set's `==`), another false value, or no readable value."""
+    from tools.igc import code_check as CC
+    got = CC.returned_fact(text, box)
+    if got.why == 'equal':
+        return 'the box value'
+    if got.stated is None:
+        return 'no readable value' if got.why != 'no usable box value' else 'no usable box value'
+    v = CC._value(got.stated)
+    if v is CC.UNREAD:
+        return 'no readable value'
+    bv = CC.box_value(box)
+    if bv is not CC.UNREAD and CC.cruxeval_equal(bv, v):
+        return 'the box value'
+    if prev is not CC.UNREAD and CC.cruxeval_equal(prev, v):
+        return 'the same false value'
+    return 'another false value'
+
+
+def per_return(rec, cut, box, question):
+    """One dict per return event of a py4d record: `stated` (the reopened thinking, from after the return line to the next return
+    line or the last `</think>`: a check act on a stated output, else the frozen reader's read of an output, the box value or
+    another, else none), `check_act` (the (a) act between this return and the next: close, step back, none), `next_reply` (the reply
+    after it: cut reply r<j+2>, or the final reply; stuck when the answer did not close again). `cut`: cut records by id#sample."""
+    from tools.igc import code_check as CC
+    ev = list(rec.get('events') or ())
+    at = [n for n, e in enumerate(ev) if e.get('kind') == RETURNED]
+    if not at:
+        return []
+    text = rec.get('text') or ''
+    key = _key(rec)
+    # where each return line stands in the text, in order (the event's fact, as cut to 300 characters)
+    pos, start = [], 0
+    for n in at:
+        fact = str(ev[n].get('fact') or '')
+        p = text.find(fact, start) if fact else -1
+        pos.append(p)
+        if p >= 0:
+            start = p + len(fact)
+    close = text.rfind('</think>')
+    bv = CC.box_value(box)
+    out = []
+    for j, n in enumerate(at):
+        end_ev = at[j + 1] if j + 1 < len(at) else len(ev)
+        acts = [a for a in (_is_check_act(e) for e in ev[n + 1:end_ev]) if a]
+        # (a): the reopened thinking
+        stated = 'none read'
+        if acts:
+            stated = 'acted on'
+        elif pos[j] >= 0:
+            s = text.find('\n', pos[j])
+            s = len(text) if s < 0 else s
+            e = pos[j + 1] if j + 1 < len(pos) and pos[j + 1] >= 0 else (close if close > s else len(text))
+            vals = _stated_in(text[s:e], question)
+            if vals:
+                v = CC._value(vals[-1])
+                stated = 'read: the box value' if bv is not CC.UNREAD and v is not CC.UNREAD and CC.cruxeval_equal(bv, v) \
+                    else 'read: another value'
+        else:
+            stated = 'return line not found in the text'
+        # (c): the value sent back is the reply this return cut (r<j+1>); the next reply is r<j+2> or the final one
+        sent = cut.get(f'{key}r{j + 1}')
+        prev = CC.UNREAD
+        if sent is not None:
+            g = CC.returned_fact(sent.get('text') or '', box)
+            prev = CC._value(g.stated) if g.stated is not None else CC.UNREAD
+        if prev is CC.UNREAD and ev[n].get('stated'):
+            prev = CC._value(str(ev[n]['stated']))
+        nxt = cut.get(f'{key}r{j + 2}')
+        if nxt is not None:
+            reply = _next_reply(nxt.get('text') or '', prev, box)
+        elif j + 1 < len(at):
+            reply = 'cut reply missing'
+        elif rec.get('finish') != 'stop' or close < max(pos[j], 0):
+            reply = 'stuck (no reply)'
+        else:
+            reply = _next_reply(text[close:], prev, box)
+        out.append(dict(key=key, id=rec['id'], category=rec.get('category'), stated=stated,
+                        check_act=acts[0] if acts else 'none', check_acts=len(acts), next_reply=reply))
+    return out
+
+
+def returns_read(recs, cut, box, question):
+    """per_return over the py4d records, counted as returns with their distinct questions, in all and by the record's category
+    (the bank's fork kind: reverted after a step back, never touched by (a), ...). Ids and counts only."""
+    rows = [g for x in recs for g in per_return(x, cut, box.get(x['id']), question.get(x['id']) or '')]
+
+    def agg(sel):
+        def by(field):
+            return {k: dict(returns=sum(g[field] == k for g in sel), questions=len({g['id'] for g in sel if g[field] == k}))
+                    for k in sorted({g[field] for g in sel})}
+        return dict(returns=len(sel), answers=len({g['key'] for g in sel}), questions=len({g['id'] for g in sel}),
+                    stated=by('stated'), check_act=by('check_act'), next_reply=by('next_reply'),
+                    more_than_one_act=sum(g['check_acts'] > 1 for g in sel))
+    return dict(all=agg(rows), by_category={c: agg([g for g in rows if g['category'] == c]) for c in sorted({g['category'] or ''
+                                                                                                             for g in rows})})
+
+
+def rearmed(recs):
+    """The re-armed count as the reader recorded it (CodeCheck.reader_counts, if a record carries them), never inferred."""
+    found, n = 0, 0
+    for x in recs:
+        for c in (x.get('code_reader_counts'), x.get('reader_counts'), *((x.get('detect') or {}).values())):
+            if isinstance(c, dict) and (REARMED in c or 'returns seen' in c):
+                found += 1
+                n += int(c.get(REARMED, 0))
+                break
+    if not found:
+        return dict(count=None, why='the records hold no CodeCheck reader counts (fork_record does not save them); not inferred')
+    return dict(count=n, records_with_counts=found, of=len(recs))
+
+
+def read(dir_a, dir_d, rows=None):
     """The pairs and the stop conditions, ids and counts only."""
     A = {_key(x): x for x in json.loads((Path(dir_a) / 'records.json').read_text(encoding='utf-8'))}
     D = {_key(x): x for x in json.loads((Path(dir_d) / 'records.json').read_text(encoding='utf-8'))}
@@ -424,15 +577,28 @@ def read(dir_a, dir_d):
     out['returned_answers_right'] = dict(rule=sum(bool(D[k]['right']) for k, (s, n) in segs.items() if n),
                                          reader=sum((vd.get(k) or {}).get('verdict') == 'same' for k, (s, n) in segs.items() if n),
                                          of=sum(1 for s, n in segs.values() if n))
+    try:   # an error here must not cost the rest of read.json (the main stage calls this read at its end)
+        rows = rows or []
+        out['per_return'] = returns_read(list(D.values()), {_key(c): c for c in cut}, {r['id']: r['box'] for r in rows},
+                                         {r['id']: r.get('question') or '' for r in rows})
+    except Exception as e:   # noqa: BLE001
+        out['per_return'] = dict(error=f'{type(e).__name__}: {e}'[:300])
+    out['rearmed'] = rearmed(D.values())
+    det = Counter()
+    for x in D.values():
+        for name in ('code return', 'stream code_check'):
+            for k, v in ((x.get('detect') or {}).get(name) or {}).items():
+                det[f'{name}: {k}'] += v
+    out['detect_counts'] = dict(det)
     return out
 
 
 def cmd_read(a):
     use_tree(a.tree)
     from tools.igc import code_check as CC
-    out = read(a.py4a, a.py4d)
-    # a steered value off the box: every touch re-read against the bank's box records (code_check.audit), both arms
     rows = [json.loads(ln) for ln in Path(a.bank).read_text(encoding='utf-8').splitlines() if ln.strip()]
+    out = read(a.py4a, a.py4d, rows)
+    # a steered value off the box: every touch re-read against the bank's box records (code_check.audit), both arms
     box = {r['id']: r['box'] for r in rows}
     aud = {n: CC.audit(json.loads((Path(d) / 'records.json').read_text(encoding='utf-8')), box) for n, d in (('py4a', a.py4a),
                                                                                                           ('py4d', a.py4d))}

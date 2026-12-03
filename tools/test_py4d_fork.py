@@ -18,7 +18,7 @@ from pathlib import Path
 
 from scripts.pc import py4d_fork as F
 from tools.igc import code_check as CC
-from tools.test_code_check import BOX, CLOSE, PROMPT, TOK, record, row
+from tools.test_code_check import BOX, CLOSE, PROMPT, QUESTION, TOK, record, row
 
 ROOT = Path(__file__).resolve().parents[1]
 TOK_DIR = os.environ.get('MIP_TOK', '')
@@ -135,6 +135,55 @@ class Read(unittest.TestCase):
             self.assertEqual(out['missing_verdicts'], dict(py4a=0, py4d=0, cut=0))
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+class PerReturn(unittest.TestCase):
+    """Each return of the py4d arm: (a) the reopened thinking stated an output, (b) the check act after it, (c) the next reply's
+    value against the value sent back and the box value; split by the record's own category; the re-armed count only as recorded."""
+    RET = "\nf('abc', 1) != 'cab'.\n"
+    STEP = dict(kind=CC.KIND, applied=True, code_check='check')
+
+    def rec(self, text, events, sample=0, finish='stop', category='reverted after a step back (box value steered)'):
+        return dict(id='cx-1', sample=sample, text=text, events=events, finish=finish, category=category, right=False)
+
+    def ret(self, n):
+        return dict(kind='code answer returned', fact="f('abc', 1) != 'cab'.", returns=n)
+
+    def test_two_returns_then_the_box_value(self):
+        text = ('Rotate.' + self.RET + "So f('abc', 1) == 'cab'.\n" + "\nf('abc', 1) != 'cab'.\n" +
+                "Then f('abc', 1) == 'bca'.\n</think>\n\n[ANSWER]\nassert f('abc', 1) == 'bca'\n[/ANSWER]")
+        rec = self.rec(text, [self.ret(1), self.ret(2), self.STEP])
+        cut = {'cx-1#0r1': dict(text='</think>' + REPLY), 'cx-1#0r2': dict(text='</think>' + REPLY)}
+        got = F.per_return(rec, cut, record(), QUESTION)
+        self.assertEqual([g['stated'] for g in got], ['read: another value', 'acted on'])
+        self.assertEqual([g['check_act'] for g in got], ['none', 'step back'])
+        self.assertEqual([g['next_reply'] for g in got], ['the same false value', 'the box value'])
+
+    def test_another_false_value_and_stuck(self):
+        text = 'Rotate.' + self.RET + 'Hmm, nothing more.\n</think>' + REPLY.replace("'cab'", "'xyz'")
+        got = F.per_return(self.rec(text, [self.ret(1)]), {'cx-1#0r1': dict(text='</think>' + REPLY)}, record(), QUESTION)
+        self.assertEqual((got[0]['stated'], got[0]['check_act'], got[0]['next_reply']), ('none read', 'none', 'another false value'))
+        stuck = self.rec('Rotate.' + self.RET + 'loop loop loop', [self.ret(1)], finish='stuck')
+        got = F.per_return(stuck, {'cx-1#0r1': dict(text='</think>' + REPLY)}, record(), QUESTION)
+        self.assertEqual(got[0]['next_reply'], 'stuck (no reply)')
+        unread = self.rec('Rotate.' + self.RET + 'Done.\n</think>\n\nI do not know.', [self.ret(1)])
+        got = F.per_return(unread, {}, record(), QUESTION)
+        self.assertEqual(got[0]['next_reply'], 'no readable value')
+        self.assertEqual(F.per_return(self.rec('Rotate.\n</think>' + REPLY, []), {}, record(), QUESTION), [])
+
+    def test_aggregate_by_category_and_the_re_armed_count(self):
+        text = 'Rotate.' + self.RET + 'Hmm.\n</think>' + REPLY.replace("'cab'", BOX)
+        recs = [self.rec(text, [self.ret(1)]), self.rec(text, [self.ret(1)], sample=1, category='never touched by (a)')]
+        cut = {'cx-1#0r1': dict(text='</think>' + REPLY), 'cx-1#1r1': dict(text='</think>' + REPLY)}
+        out = F.returns_read(recs, cut, {'cx-1': record()}, {'cx-1': QUESTION})
+        self.assertEqual(out['all']['returns'], 2)
+        self.assertEqual(out['all']['next_reply'], {'the box value': dict(returns=2, questions=1)})
+        self.assertEqual(out['by_category']['never touched by (a)']['returns'], 1)
+        self.assertEqual(out['by_category']['never touched by (a)']['answers'], 1)
+        self.assertIsNone(F.rearmed(recs)['count'])   # nothing recorded: never inferred
+        recs[0]['code_reader_counts'] = {'re-armed: one check act after a return': 1, 'returns seen': 1}
+        self.assertEqual(F.rearmed(recs)['count'], 1)
+
 
 
 def _free_port():
