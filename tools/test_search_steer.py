@@ -366,6 +366,24 @@ class Class(unittest.TestCase):
         rec = self._rec('The mayor of Lumen Harbor is either Tara Quill or Wren Abbott.', 'Tara Quill was elected mayor of Lumen Harbor in 2010.')
         self.assertIsNone(answer_class.guided_sub(rec, QUESTION))
 
+    def test_the_live_channel_event_shape_is_read(self):
+        # the shape a live --search-steer run records (bed4 fp-se3live, run at ef162ce, labelled before 7b65664: own 14, other 9
+        # steered answers model_own that now read retrieved): `done` True with no `applied` key, the channel's distribution fields
+        # beside it, and a dropped twin of the same atom (applied False) that must not count on its own
+        live = dict(kind='steered value', what='retrieved', value='Tara Quill was elected mayor of Lumen Harbor in 2010.', done=True,
+                    at=812, seq=3, slot=5, mode='insert', soft=False, expr='', kinds=['insert'], cand_n=64, cand_allowed=2,
+                    cand_allowed_kept=1, cand_drawn_p=0.41, dist_p=0.12, dist_p_allowed=0.3, dist_rank=4, dist_top='T')
+        dropped = dict(live, done=False, applied=False, dropped=True, dropped_node=7)
+        for reply, right in (('Tara Quill is the mayor of Lumen Harbor, re-elected twice since then.', True),
+                             ('The mayor of Lumen Harbor is Tara Quill, as far as I recall.', False)):
+            rec = dict(suite='kqa', text='thinking\n</think>\n\n' + reply, right=right,
+                       events=[dict(kind='retrieved', atom_id='a1', at=800), live])
+            with self.subTest(reply):
+                self.assertEqual(answer_class.classify_answer(rec, QUESTION), answer_class.GUIDED_BY_SOFTWARE)
+                self.assertEqual(answer_class.guided_sub(rec, QUESTION), 'retrieved')
+                self.assertEqual(answer_class.classify_answer(dict(rec, events=[rec['events'][0], dropped]), QUESTION),
+                                 answer_class.MODEL_OWN)
+
     def test_a_boxed_value_the_atom_holds(self):
         rec = self._rec('The port opened in $\\boxed{1888}$.', 'Its port opened in 1888.', suite='stdmath')
         self.assertEqual(answer_class.classify_answer(rec, 'When did the port of Lumen Harbor open?'), answer_class.GUIDED_BY_SOFTWARE)
