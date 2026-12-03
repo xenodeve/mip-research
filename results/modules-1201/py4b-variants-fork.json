@@ -1,0 +1,68 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md PY4 (b) variants under ruling 13 (V1 --code-steer-close, V2 --code-raise, V3 --code-repeat): fork tests",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER (GPU 0), frozen run-ef162ce (stamp q3-stamp-ef162ce.json), -c 262144, 6 in flight, 2 seeds, T 0.6",
+ "date": "2026-12-03",
+ "bank": "modules-cpu/py4/fork-bank-ef162ce.jsonl (rebuilt at ef162ce): (b)'s 24 step-back forks (20 q) for V1/V3; 24 slot forks whose stored line states a wrong value (20 q) for V2",
+ "records": "C:/Users/xenod/mip-work/modules-cpu/py4/fork-ef-b (steer-none, steer-v1, steer-v3), fork-ef-s (slot-none, slot-v2); smoke fork-ef-smoke-b, fork-ef-smoke-s",
+ "steer_forks": {
+  "none": {
+   "right_rule": 5,
+   "right_reader": 5,
+   "finish": {
+    "stop": 34,
+    "stuck": 14
+   },
+   "continuation_tokens": 290616
+  },
+  "v1": {
+   "right_rule": 4,
+   "right_reader": 4,
+   "finish": {
+    "stop": 41,
+    "stuck": 7
+   },
+   "continuation_tokens": 140220,
+   "pairs_vs_none": "3 vs 4 (p 0.77)",
+   "closes": 26,
+   "reply_value_equal_closed": 0,
+   "reply_value_differs": 25,
+   "unparsed": 1
+  },
+  "v3": {
+   "right_rule": 8,
+   "right_reader": 9,
+   "finish": {
+    "stop": 22,
+    "stuck": 26
+   },
+   "continuation_tokens": 355978,
+   "pairs_vs_none": "6 vs 3 (p 0.25)"
+  }
+ },
+ "slot_forks": {
+  "none": {
+   "right_rule": 4,
+   "right_reader": 4,
+   "finish": {
+    "stop": 37,
+    "stuck": 11
+   },
+   "continuation_tokens": 279409
+  },
+  "v2": {
+   "right_rule": 3,
+   "right_reader": 3,
+   "finish": {
+    "stop": 37,
+    "stuck": 11
+   },
+   "continuation_tokens": 294904,
+   "pairs_vs_none": "0 vs 1",
+   "note": "every raise declined in the smoke (the model sampled another token); the raise alone does not move the value"
+  }
+ },
+ "values_not_box": 0,
+ "a_a": "this none 5/48 on the forks where the first fork test's none had 2/48 and act 6/48 (results/modules-1201/py4b-fork.json): that 6 vs 2 was inside the A/A",
+ "read": "no variant passes its fork test. Every value put equals the box. V1 closes the thinking on the box value in 26 answers and the reply then writes another value in 25 of 25 (the model's own); V3 doubles the stuck answers; V2's raise is declined. The reply turn is where the value is lost: the reach of an act there (an answer sent back with its reason, --system-route's (c) under the trust gate, or software writing the verified value as (c) does) is 25 answers; a plan row before any code.",
+ "gold_exposure": "rule and reader scored all answers; values compared with the box record in code, none printed"
+}
