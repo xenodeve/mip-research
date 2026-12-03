@@ -44,8 +44,8 @@ class StallKill(unittest.TestCase):
             self.decoy.wait()
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def start(self):
-        env = dict(os.environ, STALL=str(STALL), POLL=str(POLL), STALL_KILL_DRY='1')
+    def start(self, **more):
+        env = dict(os.environ, STALL=str(STALL), POLL=str(POLL), STALL_KILL_DRY='1', **more)
         return subprocess.Popen([SH, SCRIPT, self.run_dir.as_posix(), 'control'], env=env, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True)
 
@@ -86,18 +86,26 @@ class StallKill(unittest.TestCase):
 
     @unittest.skipUnless(os.name == 'nt', 'the pid lookup reads /proc/<pid>/winpid (MSYS / Git Bash)')
     def test_stop_after_pool_full_and_no_finished_answer(self):
-        # a stand-in for the run's tir4b: its command line holds `tir4b.py run` and the run dir, as the live one does
+        self.stop_case('tir4b.py run', {})
+
+    @unittest.skipUnless(os.name == 'nt', 'the pid lookup reads /proc/<pid>/winpid (MSYS / Git Bash)')
+    def test_stop_a_fork_runner_named_by_proc(self):
+        # PROC: the PY4d fork runner (scripts/pc/py4d_fork.py run) is found by its own words, with the same log lines
+        self.stop_case('py4d_fork.py run', dict(PROC='py4d_fork.py run'))
+
+    def stop_case(self, words, more):
+        # a stand-in for the run's process: its command line holds `words` and the run dir, as the live one does
         # started through sh, as the launcher starts tir4b, so the MSYS `ps -ef` shows its arguments; it writes its own Windows pid
         pidfile = self.tmp / 'decoy.pid'
         code = f'import os, time; open({pidfile.as_posix()!r}, "w").write(str(os.getpid())); time.sleep(60)'
-        self.decoy = subprocess.Popen([SH, '-c', '"$0" -c "$1" "tir4b.py run" "$2"', Path(sys.executable).as_posix(), code,
-                                       (self.run_dir / 'control').as_posix()])
+        self.decoy = subprocess.Popen([SH, '-c', '"$0" -c "$1" "$3" "$2"', Path(sys.executable).as_posix(), code,
+                                       (self.run_dir / 'control').as_posix(), words])
         for _ in range(100):
             if pidfile.exists() and pidfile.read_text():
                 break
             time.sleep(0.1)
         self.decoy_pid = int(pidfile.read_text())
-        p = self.start()
+        p = self.start(**more)
         time.sleep(2 * POLL)   # the script counts pool-full lines written after it read the last finished answer (live, tir4b
         self.add(FULL)         # writes one at every 30 s retry, so a watcher started late still sees the next one)
         try:

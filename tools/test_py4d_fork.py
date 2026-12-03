@@ -1,0 +1,205 @@
+"""PY4d's fork test at the end of turn (scripts/pc/py4d_fork.py): the bank cut at the stored answer's last `</think>` (the stored reply
+never in the prefix), only answers --code-return would send back; the arms' flags parsed from smoke_l4 by tir4b's own parser; the
+fork's reader latched as the live reader was at `</think>`; the read's pairs and stop conditions.
+
+CPU only; the stand-in tokenizer and the fake box runner of test_code_check. With MIP_TOK (the 4B's tokenizer folder) and the stored
+records of the PC layer's PY4 (a) chunk 01 (W, default C:/Users/xenod/mip-work): both arms end to end against the fake llama-server."""
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import urllib.request
+from pathlib import Path
+
+from scripts.pc import py4d_fork as F
+from tools.igc import code_check as CC
+from tools.test_code_check import BOX, CLOSE, PROMPT, TOK, record, row
+
+ROOT = Path(__file__).resolve().parents[1]
+TOK_DIR = os.environ.get('MIP_TOK', '')
+HAVE_TOK = bool(TOK_DIR) and (Path(TOK_DIR) / 'tokenizer.json').exists()
+WORK = Path(os.environ.get('W', 'C:/Users/xenod/mip-work'))
+STORED = WORK / 'bed4' / 'fp-py4a2-01' / 'py4a'
+REPLY = "\n\n[ANSWER]\nassert f('abc', 1) == 'cab'\n[/ANSWER]"
+
+
+def stored(text, finish='stop', right=False, events=()):
+    out = TOK.encode(text)
+    return dict(id='cx-1', sample=0, prompt_ids=list(PROMPT), out_ids=out, spans=[]), \
+        dict(id='cx-1', sample=0, text=text, finish=finish, right=right, events=list(events), tokens=len(out))
+
+
+class Bank(unittest.TestCase):
+    def test_a_false_reply_is_a_fork_cut_at_its_think_close(self):
+        a, rec = stored('Rotate.\n</think>' + REPLY)
+        f, why = F.fork_of(a, rec, row(), record(), CLOSE, TOK)
+        self.assertEqual(why, 'fork')
+        self.assertEqual(f['prefix_ids'][-1], CLOSE)
+        self.assertEqual(f['prefix_ids'], a['out_ids'][:len(f['prefix_ids'])])
+        self.assertNotIn("'cab'", TOK.decode(f['prefix_ids']))   # the stored reply is not in the prefix
+        self.assertEqual(f['reply_tokens'], len(a['out_ids']) - len(f['prefix_ids']))
+        self.assertEqual(f['category'], 'never touched by (a)')
+
+    def test_the_last_think_close_and_no_other_answer(self):
+        a, rec = stored('Rotate.\n</think>' + REPLY.replace("'cab'", BOX))
+        self.assertEqual(F.fork_of(a, rec, row(), record(), CLOSE, TOK), (None, 'stands: equal'))
+        a, rec = stored('Rotate.\n</think>\n\nI do not know.')
+        self.assertEqual(F.fork_of(a, rec, row(), record(), CLOSE, TOK), (None, 'stands: no value read'))
+        a, rec = stored('Rotate and rotate', finish='stuck')
+        self.assertEqual(F.fork_of(a, rec, row(), record(), CLOSE, TOK), (None, 'finish stuck'))
+        a, rec = stored('Rotate.\n</think>' + REPLY)
+        self.assertEqual(F.fork_of(a, rec, row(), None, CLOSE, TOK), (None, 'no box record'))
+
+    def test_the_category_from_the_thinking_events(self):
+        step = dict(kind=CC.KIND, applied=True)
+        steer = dict(kind='steered value', what=CC.KIND, done=True)
+        a, rec = stored('Rotate.\n</think>' + REPLY, events=(step, steer))
+        f, _ = F.fork_of(a, rec, row(), record(), CLOSE, TOK)
+        self.assertEqual((f['category'], f['prefix_acted'], f['prefix_steer_done']),
+                         ('reverted after a step back (box value steered)', True, True))
+        self.assertEqual(F.category(True, False, False), 'step back, steer not done')
+        self.assertEqual(F.category(False, False, True), 'closed on the box value')
+
+
+class Arms(unittest.TestCase):
+    def test_flags_parsed_from_smoke_l4(self):
+        F.use_tree(ROOT)
+        a, flags, differ = F.arm_args(ROOT, 'py4a', 'm', 'http://x', 'o', 8105, 6, 2)
+        d, flags_d, differ_d = F.arm_args(ROOT, 'py4d', 'm', 'http://x', 'o', 8105, 6, 2)
+        self.assertTrue(a.code_check and not a.code_return and d.code_check and d.code_return)
+        self.assertEqual(flags_d, flags + ['--code-return'])
+        self.assertEqual(set(differ_d) - set(differ), {'code_return'})
+        self.assertLessEqual(set(differ_d), F.KNOWN)
+        arm = F.make_arm(d)
+        self.assertTrue(arm.channel and arm.code_check and arm.code_return)
+
+    def test_the_latch_as_at_think_close_then_reopened_as_live(self):
+        """A live reader that acted once, then a return (CodeCheck.reopened), allows one check act; the fork's reader, latched by
+        latch_seeded, is in that state after the same return; a fork with no act in its thinking starts open, as live."""
+        F.latch_seeded()
+        from types import SimpleNamespace
+        live = CC.CodeCheck(row()['question'], record(), check=True)
+        live._commit(dict(what='step back and steer', check=True, key="'cab'"))
+        rollout = SimpleNamespace(row=row(), arm=SimpleNamespace(code_box={'cx-1': record()}), _prefix_acted=True)
+        fork = CC.for_rollout(rollout, check=True)
+        self.assertEqual((fork.acted, fork.check_acts), (True, 1))
+        for det in (live, fork):
+            det.reopened()
+        self.assertEqual((fork.acted, fork.check_acts), (live.acted, live.check_acts))
+        rollout._prefix_acted = False
+        self.assertFalse(CC.for_rollout(rollout, check=True).acted)
+
+
+class Read(unittest.TestCase):
+    def test_segments_and_the_sign_test(self):
+        ret = dict(kind='code answer returned')
+        act = dict(kind=CC.KIND, applied=True, code_check='check')
+        self.assertEqual(F.segments(dict(prefix_acted=True, events=[ret, act, ret])), ([1, 1, 0], 2))
+        self.assertEqual(F.segments(dict(prefix_acted=True, events=[act, ret])), ([2, 0], 1))   # two acts before one conclusion
+        self.assertAlmostEqual(F.sign_p(5, 0), 1 / 32)
+        self.assertEqual(F.sign_p(0, 0), 1.0)
+        # the reader reads replies only: a stuck answer (no `</think>`) is never missing a verdict, a reply with none is
+        recs = [dict(id='q', sample=0, text='t</think>r'), dict(id='s', sample=0, text='looping')]
+        self.assertEqual(F.missing(recs, {}, [dict(id='q', sample='0r1')], {}), dict(py4a=1, py4d=0, cut=1))
+        self.assertEqual(F.missing(recs, {'q#0': {}}, [], {}), dict(py4a=0, py4d=0, cut=0))
+
+    def test_read_pairs_and_stops(self):
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            a, d = tmp / 'py4a', tmp / 'py4d'
+            for p in (a, d, d / 'cut'):
+                p.mkdir(parents=True)
+            ret = dict(kind='code answer returned')
+            A = [dict(id='q', sample=0, right=False, events=[], first_reply_sha='x'),
+                 dict(id='r', sample=0, right=True, events=[], first_reply_sha='y')]
+            D = [dict(id='q', sample=0, right=True, events=[ret], first_reply_sha='x', prefix_acted=True),
+                 dict(id='r', sample=0, right=True, events=[], first_reply_sha='z')]
+            cut = [dict(id='q', sample='0r1', right=False, text='</think>w')]
+            (a / 'records.json').write_text(json.dumps(A))
+            (d / 'records.json').write_text(json.dumps(D))
+            (d / 'cut' / 'records.json').write_text(json.dumps(cut))
+            (a / 'verdicts.json').write_text(json.dumps({'q#0': dict(verdict='different'), 'r#0': dict(verdict='same')}))
+            (d / 'verdicts.json').write_text(json.dumps({'q#0': dict(verdict='same'), 'r#0': dict(verdict='same')}))
+            (d / 'cut' / 'verdicts.json').write_text(json.dumps({'q#0r1': dict(verdict='same')}))
+            out = F.read(a, d)
+            self.assertEqual((out['rule']['py4d_only'], out['rule']['py4a_only']), (1, 0))
+            self.assertEqual(out['reader']['py4d_only_ids'], ['q#0'])
+            self.assertEqual(out['stop']["a return on a reply the reader calls the gold's (misread)"], ['q#0r1'])
+            self.assertEqual(out['first_reply_identical'], 1)
+            self.assertEqual(out['missing_verdicts'], dict(py4a=0, py4d=0, cut=0))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+def _free_port():
+    s = socket.socket()
+    s.bind(('127.0.0.1', 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+@unittest.skipUnless(HAVE_TOK and (STORED / 'ids.jsonl').exists(), 'MIP_TOK names no tokenizer folder, or no stored PY4 (a) records')
+class EndToEnd(unittest.TestCase):
+    """Both arms on the smoke forks (chunk 01's reverted answers) against the fake llama-server, which replays the stored text: after
+    a return its cursor goes back by the tokens cut and replays on, so the count of returns is the replay's, not a model's (asserted:
+    at least one, at most ROUTE_RETURNS, every cut reply kept); py4a never returns. What the model writes after a return is a live question: this exercises the harness, not the model."""
+    KEYS = ['py2gen-44#0', 'py2gen-159#0']
+
+    def test_arms(self):
+        tmp = Path(tempfile.mkdtemp())
+        port, mport = _free_port(), _free_port()
+        srv = None
+        try:
+            rows = WORK / 'modules-cpu' / 'py2' / 'bed-py3-01.jsonl'
+            bank = tmp / 'bank.jsonl'
+            env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONIOENCODING='utf-8')
+            subprocess.run([sys.executable, str(ROOT / 'scripts' / 'pc' / 'py4d_fork.py'), 'bank', '--tree', str(ROOT), '--model', TOK_DIR,
+                            '--arm-dirs', str(STORED), '--rows', str(rows), '--box', str(WORK / 'modules-cpu' / 'py4' / 'box.json'),
+                            '--bank', str(bank), '--only', *self.KEYS], check=True, env=env, cwd=str(ROOT), capture_output=True)
+            srv = subprocess.Popen([sys.executable, str(ROOT / 'scripts' / 'pc' / 'fake_llama_server.py'), '--tok', TOK_DIR,
+                                    '--ids', str(STORED / 'ids.jsonl'), '--port', str(port), '--channel', f'127.0.0.1:{mport}',
+                                    '--wait-ms', '1000', '--did'], cwd=str(ROOT), env=env, stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.STDOUT)
+            for _ in range(200):
+                try:
+                    urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=1)
+                    break
+                except OSError:
+                    time.sleep(0.2)
+            reports = {}
+            for arm in ('py4a', 'py4d'):
+                res = subprocess.run([sys.executable, str(ROOT / 'scripts' / 'pc' / 'py4d_fork.py'), 'run', '--tree', str(ROOT),
+                                      '--model', TOK_DIR, '--server', f'http://127.0.0.1:{port}', '--bank', str(bank),
+                                      '--out', str(tmp / arm), '--arm', arm, '--samples', '1', '--live', '2',
+                                      '--channel-port', str(mport)], env=env, cwd=str(ROOT), capture_output=True, text=True,
+                                     timeout=600)
+                self.assertEqual(res.returncode, 0, res.stdout[-2000:] + res.stderr[-3000:])
+                reports[arm] = json.loads((tmp / arm / 'report.json').read_text(encoding='utf-8'))
+            self.assertEqual(reports['py4a']['returns'], {'0': 2})
+            self.assertEqual(reports['py4a']['cut_replies'], 0)
+            returns = {int(k): v for k, v in reports['py4d']['returns'].items()}
+            self.assertEqual(sum(returns.values()), 2)
+            self.assertFalse(set(returns) - {1, 2})   # at least one return each, never past ROUTE_RETURNS
+            self.assertEqual(reports['py4d']['cut_replies'], sum(k * v for k, v in returns.items()))   # every cut reply kept
+            recs = json.loads((tmp / 'py4d' / 'records.json').read_text(encoding='utf-8'))
+            for r in recs:
+                self.assertEqual(r['finish'], 'stop')
+                self.assertTrue(r['prefix_acted'])
+            out = F.read(tmp / 'py4a', tmp / 'py4d')
+            self.assertEqual(out['stop']['more than ROUTE_RETURNS (2) returns'], [])
+            self.assertEqual(out['stop']['more than one check act between two conclusions'], [])
+        finally:
+            if srv is not None:
+                srv.kill()
+                srv.wait()
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == '__main__':
+    unittest.main()
