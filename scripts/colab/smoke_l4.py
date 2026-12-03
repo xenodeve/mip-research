@@ -368,6 +368,11 @@ MODULE_SETS = (
     ('code-steer', 'code', PILOT_RECORD_ONLY, '--code-steer'),
     ('code-answer', 'code', PILOT_RECORD_ONLY, '--code-answer'),
     ('block-parse', 'code', PILOT_RECORD_ONLY, '--block-parse'),
+    # PY4 (b)'s variants (ruling 13, 2026-12-03), each alone on (b): V1 the close after the steered line, V2 the raise at the output
+    # slot (alone: it acts with no step back), V3 the repeat and the lowered false value (its fixture restates the wrong value)
+    ('code-steer-close', 'code', PILOT_RECORD_ONLY, '--code-steer --code-steer-close'),
+    ('code-raise', 'code', PILOT_RECORD_ONLY, '--code-raise'),
+    ('code-repeat', 'code', PILOT_RECORD_ONLY, '--code-steer --code-repeat'),
     ('modules-all-code', 'code', PILOT_RECORD_ONLY, '--code-check --code-steer --code-answer --block-parse'),
 )
 

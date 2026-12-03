@@ -41,6 +41,9 @@ SITES = {
         ('act', 'the write arm, the live route (b)\'s path: final_write_ok on every check (the gate\'s `write`, the second evaluator)'),
     ('fork_probe', 'build_rollout', 'inject', '<expr>'):
         ('act', 'C\'s check / fact / sentence arms (kind from _WRONG_PATH_KIND): r.gate(\'wrong_path\', ...) first; refused: ValueError'),
+    ('fork_probe', 'build_code_rollout', 'queue_steer', 'code raise'):
+        ('value', 'PY4 (b) V2 fork arm (ruling 13): the box value (checked again against its record) raised among the model\'s own '
+                  'candidates at the output slot the fork is cut at, in the thinking; mode raise, never inserted'),
     ('fork_probe', 'build_search_rollout', 'queue_steer', 'call open'):
         ('no claim', 'SE3 arm (b), a labelled comparison: the opening token of the call alone raised (call-bias) or forced (call-force) at the fork point; the model writes the name and the query; recorded `call open`'),
     # ---- tir4b.Rollout: the chokepoint ------------------------------------------------------------------------------------------

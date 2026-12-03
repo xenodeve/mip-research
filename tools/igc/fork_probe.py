@@ -3,8 +3,8 @@
 Reuses tools.igc.tir4b (Rollout, drive_http, post_waiting, seed_of, Ids) and tools.igc.select_rows.right,
 emitting records.json, ids.jsonl, and report.json compatible with tools.igc.answer_check.
 
-Kind `code` (PY4, a fork test at the act): the forks of scripts/pc/py4_fork_bank.py, arms CODE_ARMS (`none`, `act`), every one
-through the token channel; see the section `kind code` below.
+Kind `code` (PY4, a fork test at the act): the forks of scripts/pc/py4_fork_bank.py, arms CODE_ARMS (`none`, `act`, and (b)'s
+variants `v1`, `v2`, `v3` of ruling 13), every one through the token channel; see the section `kind code` below.
 
 Kind `search` (SE3, ruling 12 of 2026-12-02): the forks of scripts/pc/se3_fork_bank.py, arms SEARCH_ARMS, every one through the token
 channel (a llama-server built with the MIP channel, MIP_CHANNEL=127.0.0.1:<--channel-port>); see the section `kind search` below.
@@ -434,17 +434,63 @@ def search_record(r, arm_name):
 #   none   the prefix continued, nothing done (the reference of the act: same prompt, same seed).
 #   act    the act applied once at the cut through the live driver (Rollout.take_stream_action): the steered value checked again
 #          against the box record, the close asked of the trust gate (form `program output`), the step back's box value queued for
-#          the channel (kind `code output`). No detector runs on the fork, so (b)'s acts past the first are not exercised.
+#          the channel (kind `code output`). Without --code-detect no detector runs on the fork, so (b)'s acts past the first are
+#          not exercised (the arm as measured, results/modules-1201/py4b-fork.json).
+#   v1     PY4 (b) V1 (--code-steer-close, ruling 13): the first act found again by V1's reader on the prefix (the step back's plan
+#          carries the rest of the model's line), applied once as `act`; the reader runs on the fork, seeded with the act, and closes
+#          the thinking through the gate when the steered line reads equal to the box value.
+#   v2     V2 (--code-raise), on the bank's `slot` forks (cut at the token that opens the call's output slot): the box value raised at
+#          the fork's first sample (kind `code raise`, mode raise), and at every later slot by the reader running on the fork.
+#   v3     V3 (--code-repeat): `act`'s first act, then (b)'s reader running on the fork, seeded with the act, stepping back again on a
+#          value proved false and lowering it at the later slots.
+# --code-detect: `none` and `act` with (b)'s reader (--code-steer) left running after the cut (`act` seeded with its act), so (b)
+# with every later act is told apart from V3. v1, v2 and v3 always run their reader: their mechanics live in it.
 # Every arm runs through the token channel (the step back's plan needs it; `none` takes the same path so the two differ by the act).
-CODE_ARMS = ('none', 'act')
+CODE_ARMS = ('none', 'act', 'v1', 'v2', 'v3')
+CODE_ARM_MODES = {'none': ('check', 'steer', 'slot'), 'act': ('check', 'steer'), 'v1': ('steer',), 'v2': ('slot',), 'v3': ('steer',)}
 
 
-def build_code_rollout(row, sample, seed, arm_name, ids, tok):
-    """A Rollout at the fork's cut for `arm_name` (CODE_ARMS), the act applied once through the live driver."""
+def code_flags(arm_name, detect=False):
+    """The tir4b flags (as Arm keywords) of a code arm's reader on the fork; {} when no reader runs."""
+    if arm_name == 'v1':
+        return dict(code_steer=True, code_steer_close=True)
+    if arm_name == 'v2':
+        return dict(code_raise=True)
+    if arm_name == 'v3':
+        return dict(code_steer=True, code_repeat=True)
+    return dict(code_steer=True) if detect else {}
+
+
+def _derive_act(row, tok, ids, flags):
+    """The first act of the prefix found again by the arm's own reader (V1's plan carries the line's end): the finding at the
+    prefix's last token, as py4_fork_bank found (b)'s."""
+    from tools.igc import code_check
+    from tools.igc.stream_detect import Stream
+    from types import SimpleNamespace
+    rollout = SimpleNamespace(row=row, arm=SimpleNamespace(code_box={row['id']: row['box']}))
+    det = code_check.for_rollout(rollout, steer=True, close_after=flags.get('code_steer_close', False),
+                                 repeat=flags.get('code_repeat', False))
+    st = Stream(ids.lines, ids.think_close, [det], decode=tok.decode)
+    st.open([])
+    found = [f for t in row['prefix_ids'] for f in st.push(t)]
+    if not found:
+        return None
+    f = found[0]
+    return dict(kind=f.kind, at=f.at, back=f.detail.get('back', 0), steer=list(f.detail['steer']) if f.detail.get('steer') else None,
+                info=f.detail.get('info'))
+
+
+def build_code_rollout(row, sample, seed, arm_name, ids, tok, detect=False):
+    """A Rollout at the fork's cut for `arm_name` (CODE_ARMS), the act applied once through the live driver; with a reader on the
+    fork (code_flags), the rollout's `code_seed` commits that act in the reader tir4b.stream_service makes for it."""
     from tools.igc.stream_detect import Action
     if arm_name not in CODE_ARMS:
         raise ValueError(f'code arm: one of {CODE_ARMS}')
-    arm = tir4b.Arm(channel=True)
+    mode = row.get('mode')
+    if mode not in CODE_ARM_MODES[arm_name]:
+        raise ValueError(f'code arm {arm_name} runs on the forks of {CODE_ARM_MODES[arm_name]}, not {mode}')
+    flags = code_flags(arm_name, detect)
+    arm = tir4b.Arm(channel=True, **flags)
     arm.code_box = {row['id']: row['box']}
     r = tir4b.Rollout(row, sample, list(row['prompt_ids']), arm, ids, tok, seed, thinking=True)
     prefix_ids = list(row['prefix_ids'])
@@ -454,8 +500,10 @@ def build_code_rollout(row, sample, seed, arm_name, ids, tok):
     r.out = prefix_ids
     r.spans = []
     r.thought = r.quote_scan = r.checked = r.factor_scan = n_pre
-    if arm_name == 'act':
-        a = row['act']
+    if arm_name in ('act', 'v1', 'v3'):
+        a = _derive_act(row, tok, ids, flags) if arm_name == 'v1' else row['act']
+        if a is None:
+            raise ValueError(f'{arm_name}: the reader finds no act on the prefix')
         if a['at'] != n_pre - 1:
             raise ValueError(f"the act's token {a['at']} is not the prefix's last ({n_pre - 1})")
         act = Action(a['kind'], a['at'], a.get('back', 0), tuple(a['steer']) if a.get('steer') is not None else None, 'code_check', (),
@@ -464,6 +512,15 @@ def build_code_rollout(row, sample, seed, arm_name, ids, tok):
         if not r.take_stream_action():
             raise ValueError(f'fork act: refused by the live driver: {r.events[-1:]}')
         r.stream_hook = None
+        if flags and a['kind'] != 'close':
+            r.code_seed = dict(stated=(a.get('info') or {}).get('stated'), close_next=arm_name == 'v1')
+    if arm_name == 'v2':
+        from tools.igc.code_check import RAISE_KIND, steer_ok
+        box = row['box'].get('value_repr')
+        if not steer_ok(row['box'], box):
+            raise ValueError("v2: the box value is not the record's")
+        assert RAISE_KIND == 'code raise'   # the literal below is the act_points registry's key
+        r.queue_steer((row['sep'] + box, 'code raise', f"f({row['box'].get('input')})"[:200], box))
     r._fork_prefix_len = n_pre
     r._fork_row = row
     return r
@@ -491,15 +548,23 @@ def run_code_forks(rows, args, tok, ids, post):
     for row in rows:
         for k in range(args.samples):
             n = int(row['sample']) * args.samples + k   # two forks of one row (the stored samples 0 and 1) keyed apart
-            r = build_code_rollout(row, n, tir4b.seed_of(args.seed, row['id'], n), args.arm, ids, tok)
+            r = build_code_rollout(row, n, tir4b.seed_of(args.seed, row['id'], n), args.arm, ids, tok,
+                                   detect=getattr(args, 'code_detect', False))
             r._fork_k = k
             rollouts.append(r)
+    flags = code_flags(args.arm, getattr(args, 'code_detect', False))
     (out / 'arm.json').write_text(json.dumps(dict(
         vars(args), context=tir4b.CONTEXT, sampling=tir4b.SAMPLING, think_close=ids.think_close, ends=sorted(ids.ends),
-        lines=sorted(ids.lines), channel=True,
+        lines=sorted(ids.lines), channel=True, reader_flags=flags,
         note=('`none` continues the prefix with nothing done, `act` applies the first act once through the live driver; same prompt '
-              'and seed. No detector runs on a fork: (b)\'s acts past the first are not exercised.')), default=str), encoding='utf-8')
-    service, extra = tir4b.open_channel(args, tok, ids, key=lambda r: f"{r.row['id']}#{r.sample}")
+              'and seed. The reader runs on the fork only with reader_flags (--code-detect, or the arms v1, v2, v3).')),
+        default=str), encoding='utf-8')
+    # the reader on the fork: tir4b's own stream service with the arm's flags (stream_detect on, stream_act off: the code reader is
+    # an acting reader, every other detector counts only), and the channel's triggers for the slots (V2, V3)
+    run_args = argparse.Namespace(**dict(vars(args), stream_detect=bool(flags), stream_act=False, unified_detect=False, **flags))
+    service, extra = tir4b.open_channel(run_args, tok, ids, key=lambda r: f"{r.row['id']}#{r.sample}")
+    if flags:
+        tir4b.stream_service(run_args, service, ids, tok)
     began = time.monotonic()
     written = [0, 0.0]
 
@@ -531,7 +596,13 @@ def run_code_forks(rows, args, tok, ids, post):
         by_orig={e: dict(answers=sum(1 for r in records if bool(r['orig_right']) == (e == 'right')),
                          right=sum(1 for r in records if bool(r['orig_right']) == (e == 'right') and r['right']))
                  for e in ('right', 'wrong')},
-        acts=dict(closes=len(ev('verified candidate close')), step_backs=len(ev(tir4b.CODE_KIND)),
+        acts=dict(closes=len(ev('verified candidate close')),
+                  closes_after_steer=sum(bool(e.get('after_steer')) for e in ev('verified candidate close')),
+                  slot_plans={w: sum(1 for e in ev('steered value') if e.get('what') == w)
+                              for w in ('code raise', 'code suppress')},
+                  slot_plans_done={w: sum(1 for e in ev('steered value') if e.get('what') == w and e.get('done'))
+                                   for w in ('code raise', 'code suppress')},
+                  step_backs=len(ev(tir4b.CODE_KIND)),
                   applied=sum(bool(e.get('applied')) for e in ev(tir4b.CODE_KIND)) + len(ev('verified candidate close')),
                   raised=sum(e.get('steer') == 'raised' for e in ev(tir4b.CODE_KIND)),
                   forced=sum(e.get('steer') == 'inserted and forced' for e in ev(tir4b.CODE_KIND)),
@@ -561,10 +632,13 @@ def main(argv=None):
     p.add_argument('--forks', required=True, help='path to fork_stage3.jsonl')
     p.add_argument('--out', required=True)
     p.add_argument('--arm', required=True,
-                   choices=('base', 'treat', 'write', 'check', 'fact', 'sentence') + SEARCH_ARMS[:2] + SEARCH_ARMS[3:] + ('act',))
+                   choices=('base', 'treat', 'write', 'check', 'fact', 'sentence') + SEARCH_ARMS[:2] + SEARCH_ARMS[3:] + CODE_ARMS[1:])
     p.add_argument('--kind', required=True, choices=('factor_fact', 'answer_rewind', 'loop_trim', 'verified_close', 'wrong_path', 'search',
                                                      'code'))
-    p.add_argument('--code-mode', default=None, choices=('check', 'steer'), help="kind code: the bank's forks of (a) or (b)")
+    p.add_argument('--code-mode', default=None, choices=('check', 'steer', 'slot'),
+                   help="kind code: the bank's forks of (a), (b), or cut at an output slot (V2 and the safety group)")
+    p.add_argument('--code-detect', action='store_true', help="kind code, arms none and act: (b)'s reader (--code-steer) left running "
+                   'on the fork after the cut (act seeded with its first act); v1, v2, v3 always run their reader')
     p.add_argument('--samples', type=int, default=2)
     p.add_argument('--seed', type=int, default=1)
     p.add_argument('--live', type=int, default=4)
@@ -582,9 +656,11 @@ def main(argv=None):
         if args.arm not in CODE_ARMS:
             raise SystemExit(f'--kind code takes the arms {CODE_ARMS}')
         if not args.code_mode:
-            raise SystemExit('--kind code needs --code-mode check|steer: the bank holds the forks of (a) and (b)')
-    elif args.arm == 'act':
-        raise SystemExit("--arm act is --kind code's alone")
+            raise SystemExit('--kind code needs --code-mode check|steer|slot: the bank holds the forks of (a), (b) and the slots')
+        if args.code_mode not in CODE_ARM_MODES[args.arm]:
+            raise SystemExit(f'--arm {args.arm} runs on --code-mode {"|".join(CODE_ARM_MODES[args.arm])}')
+    elif args.arm in CODE_ARMS[1:]:
+        raise SystemExit(f"--arm {args.arm} is --kind code's alone")
     elif args.kind == 'search' and args.arm not in SEARCH_ARMS or args.kind != 'search' and args.arm in set(SEARCH_ARMS) - {'fact'}:
         raise SystemExit(f'--kind search takes the arms {SEARCH_ARMS}; {set(SEARCH_ARMS) - {"fact"}} are its alone')
     if args.kind == 'search':

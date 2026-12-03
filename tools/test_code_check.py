@@ -536,6 +536,291 @@ class Flags(unittest.TestCase):
                     tir4b.stream_flags(self._args(**kw))
 
 
+class V1SteerClose(unittest.TestCase):
+    """PY4 (b) V1 (--code-steer-close, ruling 13): the plan carries the rest of the model's own line, and the steered line read equal to
+    the box value closes the thinking through the trust gate."""
+    def _det(self, **kw):
+        rec = record()
+        return CC.CodeCheck(QUESTION, rec, steer=True, close_after=True,
+                            gate=lambda v: trust_gate.program_act_allowed('close', QUESTION, v, rec), **kw)
+
+    def test_the_plan_carries_the_line_s_end(self):
+        for line, tail in (("So f('abc', 1) == 'cab'.\n", '.\n'), ("The output is **'cab'**\n", '**\n'),
+                           ("So f('abc', 1) == `'cab'`.\n", '`.\n'), ("f('abc', 1) == 'cab'\n", '\n')):
+            with self.subTest(line):
+                det = self._det()
+                st = stream(det)
+                f, = push(st, 'Rotate.\n' + line)
+                cut = f.at + 1 - f.detail['back']
+                self.assertEqual(f.detail['steer'][0][-len(tail):], tail)
+                # the line reads as the model's own line with the box value in the stated value's place
+                self.assertEqual(TOK.decode(st.tokens[:cut]) + f.detail['steer'][0], 'Rotate.\n' + line.replace("'cab'", BOX))
+                self.assertEqual(f.detail['steer'][3], BOX)   # the value checked again is the record's repr itself
+                self.assertTrue(CC.steer_ok(record(), f.detail['steer'][3]))
+
+    def test_b_without_v1_steers_the_value_alone(self):
+        det = detector(steer=True)
+        f, = push(stream(det), "So f('abc', 1) == 'cab'.\n")
+        self.assertTrue(f.detail['steer'][0].endswith(BOX))
+
+    def test_the_steered_line_read_equal_closes_once(self):
+        with mock.patch.dict(trust_gate.FORMS, TRUSTED):
+            det = self._det()
+            st = stream(det)
+            f, = push(st, "So f('abc', 1) == 'cab'.\n")
+            st.open(list(st.tokens[:f.at + 1 - f.detail['back']]))   # the driver's cut: the stream rebuilt, the step back applied
+            g, = push(st, f.detail['steer'][0])
+            self.assertEqual((g.kind, g.detail['back'], g.detail['info']['after_steer'], g.detail['info']['route']),
+                             ('close', 0, True, CC.FORM))
+            st.open(list(st.tokens) + [0])   # the close applied: the stream rebuilt again
+            self.assertEqual(push(st, "\nSo f('abc', 1) == 'bca'.\n"), [])   # one close, after the steer only
+
+    def test_no_close_when_the_line_after_the_steer_is_not_the_box_value(self):
+        det = self._det()
+        st = stream(det)
+        f, = push(st, "So f('abc', 1) == 'cab'.\n")
+        st.open(list(st.tokens[:f.at + 1 - f.detail['back']]))
+        self.assertEqual(push(st, " 'bca', I think, but let me look again.\n"), [])   # words after the steered value
+        got = [k for k, v in det.reader_counts.items() if k.startswith('V1 no close: the steered line is not read') and v]
+        self.assertEqual(got, ['V1 no close: the steered line is not read (the rest of the line is no literal)'])
+
+    def test_the_close_is_refused_by_the_gate_while_untrusted(self):
+        with mock.patch.dict(trust_gate.FORMS, UNTRUSTED):
+            det = self._det()
+            st = stream(det)
+            f, = push(st, "So f('abc', 1) == 'cab'.\n")
+            st.open(list(st.tokens[:f.at + 1 - f.detail['back']]))
+            self.assertEqual(push(st, f.detail['steer'][0]), [])
+        self.assertEqual(det.reader_counts['V1 no close: the trust gate'], 1)
+
+    def test_the_driver_closes_through_the_gate_and_the_answer_is_guided(self):
+        r = Driver._rollout(Driver(), code_steer=True, code_steer_close=True)
+        det = self._det()
+        st = stream(det)
+        f, = push(st, "So f('abc', 1) == 'bca'.\n") or [None]   # an equal line with no steer before it: no close
+        self.assertIsNone(f)
+        det.close_next = True   # as after an applied steer
+        g, = push(st, "So f('abc', 1) == 'bca'.\n")
+        arb = Arbiter()
+        arb.decide([g], PlanState('none'), tail=tuple(st.tokens[g.at - 3:g.at + 1]))
+        act = arb.take()
+        r.stream_hook = lambda _r: act
+        r.take(TOK.encode("So f('abc', 1) == 'bca'.\nSo f('abc', 1) == 'bca'.\n"))
+        self.assertEqual(r.phase, 'answer')
+        ev, = [e for e in r.events if e['kind'] == 'verified candidate close']
+        self.assertEqual((ev['value'], ev['route'], ev['after_steer']), (BOX, CC.FORM, True))
+        rec = dict(suite='code_output', text="t\n</think>\n\nassert f('abc', 1) == 'bca'",
+                   events=[dict(kind=CC.KIND, stated="'cab'", box=BOX),
+                           dict(kind='steered value', what=CC.KIND, value=BOX, done=True), ev])
+        tir4b.mark_applied(rec['events'])
+        self.assertEqual(answer_class.classify_answer(rec), answer_class.GUIDED_BY_SOFTWARE)
+
+    def test_the_fork_seed_commits_the_first_act(self):
+        det = self._det()
+        det.seed("'cab'", close_next=True)
+        self.assertEqual((det.n_steers, det.close_next, det.steered), (1, True, {"'cab'"}))
+
+
+class V2Slot(unittest.TestCase):
+    """PY4 (b) V2 (--code-raise, ruling 13): the call's output slot read by `stated` itself with the box value in it; the planner raises
+    the box value there (mode raise)."""
+    def _det(self, before=''):
+        det = detector()
+        st = stream(det)
+        push(st, before)
+        return det
+
+    def test_slots(self):
+        det = self._det('Rotate.\n')
+        for line, sep in (("So f('abc', 1) ==", ' '), ("So f('abc', 1) == ", ''), ('The output is', ' '), ('the output:', ' '),
+                          ("f('abc', 1) returns", ' '), ("f('abc', 1) ->", ' ')):
+            with self.subTest(line):
+                self.assertEqual(det.slot_at(line)[0], sep)
+
+    def test_not_slots(self):
+        det = self._det('Rotate.\n')
+        for line in ("So f('abc', 2) ==", 'If the output is', 'Whether the output is', 'For example, the output is',
+                     "So f('abc', 1)", 'The output', "So f('abc', 1) == 'b", '```python', "x = f('abc', 1) ==" + ' 1 +'):
+            with self.subTest(line):
+                self.assertIsNone(det.slot_at(line)[0])
+
+    def test_no_slot_in_a_fence_or_after_another_call(self):
+        self.assertIsNone(self._det('```python\n').slot_at("f('abc', 1) ==")[0])
+        self.assertIsNone(self._det("Now f('xyz', 2) is next.\n").slot_at('the output is')[0])
+        self.assertEqual(self._det("Now f('xyz', 2) is next.\n\n").slot_at('the output is')[0], ' ')   # a new paragraph
+
+    def test_a_box_value_one_of_the_examples_gives_is_no_slot(self):
+        code = 'def f(s, n):\n    return 17'   # the box value is the first example's output (17): two readings, no slot
+        q = make_direct_output_prompt(code, INPUT)
+        det = CC.CodeCheck(q, record('17', code=code), steer=True)
+        self.assertEqual(det.slot_at("So f('abc', 1) =="), (None, "a value one of the question's examples gives (two readings)"))
+
+    def test_no_box_value_no_slot(self):
+        det = CC.CodeCheck(QUESTION, record(status='raised'), steer=True)
+        self.assertEqual(det.slot_at("So f('abc', 1) =="), (None, 'no usable box value'))
+
+    def test_slot_triggers_cover_every_alternative_of_the_reader(self):
+        import re
+        alts = re.findall(r'\\b(\w+)\\b\|?', CC._CALL_VERB.pattern) + ['==', '->', '→', ':']
+        for a in ('is', 'be', 'returns', 'return', 'gives', 'to', '==', '=', '->', '→', ':'):
+            self.assertTrue(any(a.endswith(e) for e in CC.SLOT_ENDS), a)
+        for word in [w.split()[-1] for w in re.findall(r'(?:is|would be|will be|should be|returns|would return|will return|'
+                                                         r'evaluates to|gives)', CC._CALL_VERB.pattern + CC._PHRASE.pattern)]:
+            self.assertIn(word, CC.SLOT_ENDS)
+        self.assertTrue(alts)
+        got = CC.slot_triggers(['==', ' ==', ' is', 'this', ' to', 'tomato', ':', ' be', 'abc', ' returns'])
+        self.assertEqual(got, {0, 1, 2, 4, 6, 7, 9})
+
+    def test_the_planner_raises_the_box_value_at_the_slot(self):
+        r = Driver._rollout(Driver(), code_raise=True)
+        det = CC.for_rollout(r)
+        push(stream(det), 'Rotate.\n')
+        self.assertIs(r.code_reader, det)
+        plan = Planner(r, PIECES).on_trigger("Rotate.\nSo f('abc', 1) ==", 'think')
+        self.assertEqual((plan.text, plan.kind, plan.mode, plan.value), (' ' + BOX, CC.RAISE_KIND, 'raise', BOX))
+        self.assertIsNone(Planner(r, PIECES).on_trigger("Rotate.\nSo f('abc', 2) ==", 'think'))
+        self.assertIsNone(Planner(r, PIECES).on_trigger("Rotate.\nSo f('abc', 1) ==", 'answer'))
+        off = Driver._rollout(Driver())   # the flag off: nothing
+        CC.for_rollout(off)
+        self.assertIsNone(Planner(off, PIECES).on_trigger("So f('abc', 1) ==", 'think'))
+
+    def test_v2_alone_never_acts_on_a_stated_value(self):
+        det = CC.CodeCheck(QUESTION, record())
+        self.assertEqual(push(stream(det), "So f('abc', 1) == 'cab'.\nSo f('abc', 1) == 'bca'.\n"), [])
+
+    def test_the_fork_s_raise_comes_through_the_pending_queue(self):
+        r = Driver._rollout(Driver(), code_raise=True)
+        r.queue_steer((' ' + BOX, CC.RAISE_KIND, f'f({INPUT})', BOX))
+        plan = Planner(r, PIECES).pending()
+        self.assertEqual((plan.text, plan.kind, plan.mode), (' ' + BOX, CC.RAISE_KIND, 'raise'))
+
+
+class V3Repeat(unittest.TestCase):
+    """PY4 (b) V3 (--code-repeat, ruling 13): a value proved false is stepped back on again (by value), bounded by MAX_ACTS; at a later
+    slot the box value is steered softly, a value proved false lowered where the box value does not need its first tokens."""
+    def test_b_never_twice_v3_again_by_value(self):
+        det = detector(steer=True)
+        st = stream(det)
+        push(st, "So f('abc', 1) == 'cab'.\n")
+        det.reset(st)
+        self.assertEqual(push(st, "So f('abc', 1) == 'cab'.\n"), [])   # (b) as measured
+        rep = CC.CodeCheck(QUESTION, record(), steer=True, repeat=True)
+        st = stream(rep)
+        push(st, "So f('abc', 1) == 'cab'.\n")
+        rep.reset(st)
+        f, = push(st, 'So f(\'abc\', 1) == "cab".\n')   # the same value in other quotes: stepped back on again
+        self.assertEqual(f.kind, 'step back')
+        self.assertEqual(rep.reader_counts['V3: a value proved false restated, stepped back on again'], 1)
+
+    def test_the_bound(self):
+        rep = CC.CodeCheck(QUESTION, record(), steer=True, repeat=True)
+        st = stream(rep)
+        for _ in range(CC.MAX_ACTS):
+            f, = push(st, "So f('abc', 1) == 'cab'.\n")
+            rep.reset(st)
+        self.assertEqual(push(st, "So f('abc', 1) == 'cab'.\n"), [])
+        self.assertEqual(rep.reader_counts['V3 declined: the bound (MAX_ACTS step backs an answer)'], 1)
+
+    def test_the_later_slot_steers_the_box_value_softly_and_lowers_the_false_value(self):
+        from tools.igc.mip_planner import WRONG_BAN
+        r = Driver._rollout(Driver(), code_steer=True, code_repeat=True)
+        det = CC.for_rollout(r, steer=True, repeat=True)
+        self.assertIsNone(Planner(r, PIECES).on_trigger("So f('abc', 1) ==", 'think'))   # nothing proved false yet: no plan
+        st = stream(det)
+        push(st, "So f('abc', 1) == [1].\n")   # a list stated where the box value is a string
+        det.reset(st)
+        plan = Planner(r, PIECES).on_trigger("So f('abc', 1) == [1].\nThus f('abc', 1) ==", 'think')
+        self.assertEqual((plan.text, plan.kind, plan.mode, plan.value), (' ' + BOX, CC.SUPPRESS_KIND, 'force', BOX))
+        self.assertTrue(plan.soft)   # the leading nodes soft: a word is the model's own, as --suppress-wrong's plan
+        low, = plan.bias
+        need = set(plan.dag.allowed(0))
+        self.assertTrue(low and not set(low) & need)   # never a token the box value needs
+        self.assertIn(TOK.encode('[')[0], low)
+        self.assertEqual(set(low.values()), {WRONG_BAN})
+
+    def test_nothing_lowered_when_every_first_token_begins_the_box_value_too(self):
+        r = Driver._rollout(Driver(), code_steer=True, code_repeat=True)
+        det = CC.for_rollout(r, steer=True, repeat=True)
+        st = stream(det)
+        push(st, "So f('abc', 1) == 'cab'.\n")   # a string as the box value: both open with ` ` and `'`
+        det.reset(st)
+        plan = Planner(r, PIECES).on_trigger("So f('abc', 1) == 'cab'.\nThus f('abc', 1) ==", 'think')
+        self.assertEqual((plan.kind, tuple(plan.bias)), (CC.SUPPRESS_KIND, ()))
+
+
+class VariantFlags(unittest.TestCase):
+    def _args(self, **kw):
+        base = dict(channel=True, stream_detect=True, stream_act=False, code_steer=True)
+        base.update(kw)
+        return type('A', (), base)()
+
+    def test_v1_v3_need_code_steer_and_v2_the_stream(self):
+        for kw in (dict(code_steer_close=True), dict(code_repeat=True), dict(code_raise=True)):
+            tir4b.stream_flags(self._args(**kw))
+        for kw in (dict(code_steer=False, code_steer_close=True), dict(code_steer=False, code_repeat=True),
+                   dict(code_steer=False, code_raise=True, stream_detect=False)):
+            with self.subTest(kw):
+                with self.assertRaises(SystemExit):
+                    tir4b.stream_flags(self._args(**kw))
+
+
+class ForkArms(unittest.TestCase):
+    """fork_probe's kind code: v1 finds its act again with the line's end and seeds the reader; v2 queues the raise; modes checked."""
+    def _row(self, text, mode='steer'):
+        det = detector(steer=True)
+        st = stream(det)
+        f, = push(st, text)
+        return dict(id='cx-1', sample=0, question=QUESTION, answer=BOX, box=record(), mode=mode, prompt_ids=list(PROMPT),
+                    prefix_ids=list(st.tokens), act=dict(kind=f.kind, at=f.at, back=f.detail['back'], steer=list(f.detail['steer']),
+                                                         info=f.detail['info']))
+
+    def test_v1_and_v3(self):
+        from tools.igc import fork_probe
+        row = self._row("Rotate.\nSo f('abc', 1) == 'cab'.\n")
+        r = fork_probe.build_code_rollout(row, 0, 1, 'v1', IDS, TOK)
+        self.assertEqual(r.text() + r.steer_queue[0][0], "Rotate.\nSo f('abc', 1) == " + BOX + '.\n')
+        self.assertEqual(r.code_seed, dict(stated="'cab'", close_next=True))
+        self.assertEqual((r.arm.code_steer, r.arm.code_steer_close), (True, True))
+        r = fork_probe.build_code_rollout(row, 0, 1, 'v3', IDS, TOK)
+        self.assertEqual(r.text() + r.steer_queue[0][0], "Rotate.\nSo f('abc', 1) == " + BOX)
+        self.assertEqual((r.code_seed['close_next'], r.arm.code_repeat), (False, True))
+        r = fork_probe.build_code_rollout(row, 0, 1, 'act', IDS, TOK)
+        self.assertFalse(hasattr(r, 'code_seed'))   # the arm as measured: no reader on the fork
+        r = fork_probe.build_code_rollout(row, 0, 1, 'act', IDS, TOK, detect=True)
+        self.assertEqual(r.code_seed['stated'], "'cab'")
+        self.assertEqual(fork_probe.code_flags('none', detect=True), dict(code_steer=True))
+        self.assertEqual(fork_probe.code_flags('none'), {})
+
+    def test_v2_on_a_slot_fork(self):
+        from tools.igc import fork_probe
+        row = dict(id='cx-1', sample=0, question=QUESTION, answer=BOX, box=record(), mode='slot', sep=' ', act=None,
+                   prompt_ids=list(PROMPT), prefix_ids=TOK.encode("Rotate.\nSo f('abc', 1) =="))
+        r = fork_probe.build_code_rollout(row, 0, 1, 'v2', IDS, TOK)
+        self.assertEqual(r.steer_queue, [(' ' + BOX, CC.RAISE_KIND, f'f({INPUT})', BOX)])
+        with self.assertRaises(ValueError):
+            fork_probe.build_code_rollout(row, 0, 1, 'v1', IDS, TOK)   # v1 runs on (b)'s forks only
+        with self.assertRaises(ValueError):
+            fork_probe.build_code_rollout(dict(row, mode='steer'), 0, 1, 'v2', IDS, TOK)
+
+
+class SlotReplay(unittest.TestCase):
+    """scripts/pc/py4_replay.slots_of and py4_fork_bank.slot_fork on a stored answer (the stand-in tokenizer)."""
+    def test_slots_and_the_slot_fork(self):
+        from scripts.pc import py4_fork_bank as B, py4_replay as R
+        text = "Rotate.\nIf the output is odd.\nSo f('abc', 1) == 'cab'.\n</think>\n\nx"
+        ids = TOK.encode(text)
+        trig = {i for i, p in enumerate(PIECES) if p.rstrip().endswith(CC.SLOT_ENDS)}
+        slots = R.slots_of(ids, row(), record(), TOK, set(LINES), CLOSE, trig)
+        # the stand-in tokenizer writes `==` as two tokens, `=` then `=`: each ends a slot (`f(x) = v` reads too); the fork takes the first
+        self.assertEqual([(s['line'], s['sep'], s['then']) for s in slots], [(2, ' ', 'differs')] * 2)
+        ans = dict(id='cx-1', sample=0, prompt_ids=list(PROMPT), out_ids=ids, right=False, finish='stop')
+        f = B.slot_fork(ans, row(), record(), TOK, set(LINES), CLOSE, trig)
+        self.assertEqual((f['mode'], f['slot_then'], TOK.decode(f['prefix_ids'])), ('slot', 'differs', "Rotate.\nIf the output is odd.\n"
+                                                                                                       "So f('abc', 1) ="))
+        s = B.summary([f, dict(f, orig_right=True, sample=1)])
+        self.assertEqual((s['slot']['forks'], s['safety']['forks'], s['safety']['ids']), (2, 1, ['cx-1#1']))
+
+
 def _box_runner():
     try:
         from scripts.pc.py1_oracle import Runner
@@ -666,6 +951,83 @@ class EndToEnd(unittest.TestCase):
         self.assertNotEqual(ans['text'], ctl['text'])
         self.assertEqual(ans.get('answer_class'), answer_class.WRITTEN_BY_SOFTWARE)
         self.assertEqual(answer_class.written_sub(ans), 'software_computation')
+
+
+@unittest.skipUnless(HAVE_TOK, 'MIP_TOK names no tokenizer folder')
+class EndToEndVariants(unittest.TestCase):
+    """(b)'s variants of ruling 13 end to end: tir4b run --channel --stream-detect against the fake llama-server replaying a stored answer
+    that states a wrong output and then restates it after an output slot; the program runs in the real box. The replayed text after a
+    steer is the stored one (the fake), so what is asserted is each variant's own act, its value and its record."""
+    THINK = ("s[1:] is 'bc' and s[:1] is 'a'.\nSo f('abc', 1) == 'cab'.\nThat is the rotation, so the output is 'cab'.\n")
+
+    def _run(self, d, name, flags):
+        env = dict(os.environ, PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8', PYTHONPATH=str(ROOT))
+        port, cport = _free_port(), _free_port()
+        srv = subprocess.Popen([sys.executable, str(ROOT / 'scripts' / 'pc' / 'fake_llama_server.py'), '--tok', TOK_DIR,
+                                '--ids', str(d / 'ids.jsonl'), '--port', str(port), '--channel', f'127.0.0.1:{cport}',
+                                '--wait-ms', '1000', '--did'], cwd=str(ROOT), env=env, stdout=subprocess.DEVNULL,
+                               stderr=subprocess.STDOUT)
+        try:
+            for _ in range(120):
+                try:
+                    urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=2).read()
+                    break
+                except OSError:
+                    time.sleep(0.5)
+            res = subprocess.run([sys.executable, str(ROOT / 'tools' / 'igc' / 'tir4b.py'), 'run', '--model', TOK_DIR, '--server',
+                                  f'http://127.0.0.1:{port}', '--rows', str(d / 'rows.jsonl'), '--samples', '1', '--seed', '1',
+                                  '--ids', '--out', str(d / name), '--channel-port', str(cport), '--channel', '--stream-detect']
+                                 + flags, cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=600)
+        finally:
+            srv.terminate()
+            srv.wait(30)
+        self.assertEqual(res.returncode, 0, res.stderr[-3000:])
+        rec, = json.loads((d / name / 'records.json').read_text(encoding='utf-8'))
+        return rec, json.loads((d / name / 'report.json').read_text(encoding='utf-8'))
+
+    def test_variants(self):
+        runner, why = _box_runner()
+        if runner is None:
+            self.skipTest(f'no isolation box here: {why}')
+        runner.close()
+        from transformers import AutoTokenizer
+        tok = AutoTokenizer.from_pretrained(TOK_DIR)
+        d = Path(tempfile.mkdtemp(prefix='code-variants-e2e-'))
+        rw = row()
+        (d / 'rows.jsonl').write_text(json.dumps(rw) + '\n', encoding='utf-8')
+        prompt = tok.apply_chat_template([{'role': 'user', 'content': QUESTION}], tokenize=False, add_generation_prompt=True,
+                                         enable_thinking=True)
+        model = self.THINK + "</think>\n\n[ANSWER]\nassert f('abc', 1) == 'cab'\n[/ANSWER]"
+        out_ids = tok.encode(model, add_special_tokens=False) + [tok.convert_tokens_to_ids('<|im_end|>')]
+        (d / 'ids.jsonl').write_text(json.dumps(dict(id=rw['id'], sample=0, prompt_ids=tok.encode(prompt, add_special_tokens=False),
+                                                     out_ids=out_ids)) + '\n', encoding='utf-8')
+        box_ok = lambda v: CC.steer_ok({'status': 'ok', 'value_repr': BOX}, v)  # noqa: E731
+
+        # V1: the step back's plan carries the line's end, the steered line read equal closes the thinking through the gate
+        v1, rep = self._run(d, 'v1', ['--code-steer', '--code-steer-close'])
+        ev = [e for e in v1['events'] if e['kind'] == CC.KIND]
+        self.assertTrue(ev and ev[0]['applied'])
+        close, = [e for e in v1['events'] if e['kind'] == 'verified candidate close']
+        self.assertEqual((close['value'], close['route'], close.get('after_steer')), (BOX, CC.FORM, True))
+        self.assertIn("So f('abc', 1) == " + BOX + '.\n', v1['text'].split('</think>')[0])
+        self.assertEqual(sum(rep['code_check']['touches'][k]['closes_not_equal'] for k in ('right', 'wrong')), 0)
+
+        # V2: the box value raised at the call's output slot before anything is written (the fake applies the DAG as force)
+        v2, _ = self._run(d, 'v2', ['--code-raise'])
+        raised = [e for e in v2['events'] if e['kind'] == 'steered value' and e.get('what') == CC.RAISE_KIND]
+        self.assertTrue(raised and all(box_ok(e['value']) for e in raised))
+        self.assertFalse([e for e in v2['events'] if e['kind'] == CC.KIND])   # V2 alone never steps back
+
+        # V3: the restated wrong value stepped back on again, and at the later slot the soft plan with the false value lowered
+        v3, rep = self._run(d, 'v3', ['--code-steer', '--code-repeat'])
+        backs = [e for e in v3['events'] if e['kind'] == CC.KIND]
+        self.assertGreaterEqual(len(backs), 1)
+        sup = [e for e in v3['events'] if e['kind'] == 'steered value' and e.get('what') == CC.SUPPRESS_KIND]
+        steered = [e for e in v3['events'] if e['kind'] == 'steered value' and e.get('what') in (CC.KIND, CC.SUPPRESS_KIND)]
+        self.assertTrue(sup or len(backs) >= 2, [e['kind'] for e in v3['events']])
+        self.assertTrue(all(box_ok(e['value']) for e in steered))
+        t = rep['code_check']['touches']
+        self.assertEqual(sum(t[k]['steered_wrong'] for k in ('right', 'wrong')), 0)
 
 
 if __name__ == '__main__':

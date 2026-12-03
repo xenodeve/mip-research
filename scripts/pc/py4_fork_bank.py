@@ -27,11 +27,31 @@ sys.path.insert(0, str(ROOT / 'scripts' / 'pc'))
 from scripts.pc import py4_replay as R  # noqa: E402
 
 MODES = ('check', 'steer')
+SLOT = 'slot'   # PY4 (b) V2 (ruling 13) and the safety group: the answer cut at the first output slot whose stored line states a value
 
 
-def forks_of(answer, row, record, tok, lines, think_close, spell=None):
-    """The fork rows of one stored answer (`answer`: id, sample, prompt_ids, out_ids, right, finish): the first act per mode."""
+def slot_fork(answer, row, record, tok, lines, think_close, triggers):
+    """The `slot` fork of one stored answer, or None: the prefix ends at the token that opens the first output slot of the question's
+    call (py4_replay.slots_of: code_check's own slot reader) whose stored line goes on to state a value (`then` equal or differs, read
+    by `stated`). On an answer that ended right it is the safety group: a right answer cut just before a stated output."""
+    for s in R.slots_of(answer['out_ids'], row, record, tok, lines, think_close, triggers):
+        if s['then'] not in ('equal', 'differs'):
+            continue
+        return dict(id=row['id'], sample=answer['sample'], suite=row.get('suite'), question=row['question'], answer=row['answer'],
+                    prompt_ids=list(answer['prompt_ids']), prefix_ids=list(answer['out_ids'][:s['at'] + 1]), mode=SLOT, act=None,
+                    sep=s['sep'], form=s['form'], slot_then=s['then'], box=record, orig_right=bool(answer.get('right')),
+                    orig_finish=answer.get('finish'), line=s['line'], fork_kind='code')
+    return None
+
+
+def forks_of(answer, row, record, tok, lines, think_close, spell=None, triggers=None):
+    """The fork rows of one stored answer (`answer`: id, sample, prompt_ids, out_ids, right, finish): the first act per mode, and with
+    `triggers` (code_check.slot_triggers) the slot fork."""
     out = []
+    if triggers is not None:
+        f = slot_fork(answer, row, record, tok, lines, think_close, triggers)
+        if f is not None:
+            out.append(f)
     for mode in MODES:
         acts = [a for a in R.replay_answer(answer['out_ids'], row, record, tok, lines, think_close, mode, spell=spell) if a['first']]
         if not acts:
@@ -57,6 +77,17 @@ def summary(forks):
             by_kind_and_end={f'{k}, ended {e}': n for (k, e), n in sorted(Counter(
                 (f['act']['kind'], 'right' if f['orig_right'] else 'wrong') for f in sel).items())},
             ids=sorted(f"{f['id']}#{f['sample']}" for f in sel))
+    sel = [f for f in forks if f['mode'] == SLOT]
+    if sel:
+        out[SLOT] = dict(
+            forks=len(sel), questions=len({f['id'] for f in sel}),
+            by_then_and_end={f'{t}, ended {e}': n for (t, e), n in sorted(Counter(
+                (f['slot_then'], 'right' if f['orig_right'] else 'wrong') for f in sel).items())},
+            ids=sorted(f"{f['id']}#{f['sample']}" for f in sel))
+        safe = [f for f in sel if f['orig_right']]
+        out['safety'] = dict(
+            what='right answers cut just before a stated output (the first output slot whose stored line states a value)',
+            forks=len(safe), questions=len({f['id'] for f in safe}), ids=sorted(f"{f['id']}#{f['sample']}" for f in safe))
     return out
 
 
@@ -76,6 +107,8 @@ def main(argv=None):
     tok = AutoTokenizer.from_pretrained(os.environ['MIP_TOK'])
     ids = Ids(tok, [tok.eos_token_id])
     pieces = vocab_pieces(tok)
+    from tools.igc.code_check import slot_triggers
+    triggers = slot_triggers(pieces)
 
     def spell(t):
         return ValueDag.build(t, pieces) is not None
@@ -96,12 +129,12 @@ def main(argv=None):
             if tok.decode(j['out_ids']) != rec['text']:
                 raise SystemExit(f"{j['id']}#{j.get('sample', 0)}: the stored ids do not decode to the record's text")
             ans = dict(j, sample=j.get('sample', 0), right=rec.get('right'), finish=rec.get('finish'))
-            forks += forks_of(ans, rows[j['id']], box[j['id']], tok, ids.lines, ids.think_close, spell=spell)
+            forks += forks_of(ans, rows[j['id']], box[j['id']], tok, ids.lines, ids.think_close, spell=spell, triggers=triggers)
     a.bank.write_text(''.join(json.dumps(f, ensure_ascii=False) + '\n' for f in forks), encoding='utf-8')
     result = dict(plan='docs/plans/2026-12-02-modules-master-plan.md PY4 (a fork test at the act)', build=a.build,
                   script='scripts/pc/py4_fork_bank.py', records=[str(d) for d in a.arm_dirs], **summary(forks))
     a.out.write_text(json.dumps(result, indent=1) + '\n', encoding='utf-8')
-    print(json.dumps({m: {k: v for k, v in result[m].items() if k != 'ids'} for m in MODES}, indent=1))
+    print(json.dumps({m: {k: v for k, v in result[m].items() if k != 'ids'} for m in MODES + (SLOT, 'safety') if m in result}, indent=1))
     return result
 
 

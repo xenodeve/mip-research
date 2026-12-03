@@ -45,6 +45,27 @@ The three arms of PY4 (flags of tir4b; the stream ones need --channel --stream-d
   (c) `--code-answer`: the question answered by software at once (tir4b.Rollout.code_answer_at_start): the thinking closed
       empty and the final answer written in the set's own declared form (`answer_text`), class written by software, sub-label
       software_computation, as --system-route (a) does for a fixed computation.
+
+(b)'s variants (ruling 13 of the modules plan, developer 2026-12-03: when the model does not take a steered value, MIP keeps
+intervening with the Hub's existing acts), each behind its own flag so each is measured apart:
+  V1 `--code-steer-close` (with --code-steer): the step back's plan carries the rest of the model's own line, the stated literal
+      replaced by the box value's repr (what followed the value on its line, through the line-end token: by the reader's own
+      construction only wrappers, a period or nothing, `_tail_value`), so the steered line reads whole; the first finished line
+      after the applied steer, read by `stated` equal to the box value, is closed as (a) closes (the Finding 'close', the trust
+      gate's form `program output`, asked again where the driver applies it: the 2026-11-26 derivation ruling, a value software
+      computed steered, then a close the gate licenses). A line not read equal: no close, counted by reason. On PY4 (b)'s fork
+      test (results/modules-1201/py4b-fork-read.json) the model wrote words after the steered value on its line in 34 of 48
+      continuations (31 then not read), which is what the line's end in the plan prevents.
+  V2 `--code-raise`: where the line being written opens the call's output slot (`f(<input>) ==`, `the output is`, ...: `slot_at`,
+      `stated` itself asked of the line with the box value written into the slot, so every refusal of the reader holds), the
+      planner raises the box value's tokens among the model's own candidates before anything is written (mode raise: never
+      inserted; Planner._code_slot).
+  V3 `--code-repeat` (with --code-steer): "never twice on one" lifted for a value proved false: a restated value already
+      stepped back on (by value, the set's `==`) is stepped back on again, bounded by stream_readers.MAX_ACTS step backs an
+      answer (its stated source; at the bound the model's text stands, counted); and at every later slot of the call (V2's
+      reader) the box value is steered as --suppress-wrong steers its value (Planner._soft_echo: a soft plan, the value's
+      leading nodes soft) with the first tokens of each value proved false lowered for that step where the box value does not
+      need them (Planner._ban_first's tokens and WRONG_BAN, the box value's own first tokens exempt).
   The close of (a) and the write of (c) are acts: each passes the trust gate (trust_gate.program_act_allowed, the form `program
   output`, which re-reads the program from the question and the box record by its own path). That form was added by this build
   (2026-12-02) and no outside review round has read it; the developer moved it to trusted the same day ("treat it exactly as math
@@ -76,6 +97,8 @@ from tools.igc.stream_readers import MAX_ACTS, _Lines  # noqa: E402
 from tools.igc.suite_score import UNREAD, _value, cruxeval_equal, parses_python, same_value  # noqa: E402
 
 KIND = 'code output'      # the plan's kind and the driver's event: the box value steered (PY4 (a) unequal, (b))
+RAISE_KIND = 'code raise'         # V2: the box value raised at the output slot (a planner plan, mode raise)
+SUPPRESS_KIND = 'code suppress'   # V3: the box value steered softly at a later slot, a value proved false lowered
 FORM = 'program output'   # the trust gate's form for the close of (a) and the write of (c)
 MECHANISM = 'code check'
 RUNS = 2                  # two runs in two processes: two string-hash seeds (a cost argument: one more run per row, no data)
@@ -408,6 +431,23 @@ def stated(line, call_input, last_call=None, slot_words=(), examples=()):
     return found
 
 
+# the last word or sign of every alternative of `_CALL_VERB` and `_PHRASE` (an output slot ends with one of them): the tokens that end
+# so are V2's / V3's triggers (tools/test_code_check checks every alternative is covered); the slot reader decides
+SLOT_ENDS = ('==', '=', '->', '→', ':', 'is', 'be', 'returns', 'return', 'gives', 'to')
+
+
+def slot_triggers(pieces):
+    """The ids of the vocabulary pieces whose text, trailing spaces off, ends in one of SLOT_ENDS (a word as a whole word)."""
+    out = set()
+    for t, p in enumerate(pieces):
+        s = (p or '').rstrip()
+        for e in SLOT_ENDS:
+            if s.endswith(e) and (not e[0].isalpha() or len(s) == len(e) or not s[-len(e) - 1].isalpha()):
+                out.add(t)
+                break
+    return out
+
+
 # ---- the stream readers ---------------------------------------------------------------------------------------------------------
 
 class CodeCheck(_Lines):
@@ -416,9 +456,11 @@ class CodeCheck(_Lines):
     condition = ('a finished line of the thinking states the output of the question\'s own call (`f(<input>) == v`, `the output is v`) '
                  'as a Python literal, and the question\'s program has a usable box value')
 
-    def __init__(self, question, record, check=False, steer=False, gate=None, spell=None):
+    def __init__(self, question, record, check=False, steer=False, gate=None, spell=None, close_after=False, repeat=False):
         self.question, self.record = question or '', record or {}
         self.check, self.steer = check, steer
+        self.close_after = close_after   # V1 --code-steer-close: the plan carries the line's end; the steered line read equal closes
+        self.repeat = repeat             # V3 --code-repeat: a value proved false is stepped back on again (MAX_ACTS bounds it)
         self.gate = gate     # gate(value text) -> (ok, why): the trust gate's `close` on the form program output; None: refused
         self.spell = spell   # spell(text) -> bool: the channel can spell the steered text; None: not checked (tests)
         self.value = box_value(self.record)
@@ -427,12 +469,26 @@ class CodeCheck(_Lines):
         self.acted = False          # (a): one act an answer, committed when the driver's cut comes
         self.steered = set()        # (b): the stated values already stepped back on
         self.n_steers = 0
+        self.wrong = []             # V3: the values proved false and stepped back on (parsed), for the slots after
+        self.close_next = False     # V1: the first finished line after an applied steer is read for the close
         self.offered = None
         self.fence = False
         self.prog = program_of(self.question)
         self.slot_words = slot_words(self.question)
         self.examples = example_outputs(self.question)
         self.last_call = None       # the key of the last call f(...) named in the thinking (fenced and context lines too)
+
+    def seed(self, stated_value, close_next=False):
+        """A fork whose first act was applied outside this reader (tools/igc/fork_probe.py, kind code, --code-detect): the act's stated
+        value counted as stepped back on, as reset() commits an offered act."""
+        key = str(stated_value).strip()
+        self.steered.add(key)
+        self.n_steers += 1
+        got = _value(key)
+        if got is not UNREAD:
+            self.wrong.append(got)
+        self.close_next = bool(close_next and self.close_after)
+        self.reader_counts['applied: step back and steer (the fork\'s first act)'] += 1
 
     def reset(self, stream):
         super().reset(stream)
@@ -444,7 +500,37 @@ class CodeCheck(_Lines):
             if off.get('key') is not None:
                 self.steered.add(off['key'])
                 self.n_steers += 1
+                got = _value(off['key'])
+                if got is not UNREAD:
+                    self.wrong.append(got)
+                self.close_next = self.close_after and not off['check']
             self.reader_counts[f'applied: {off["what"]}'] += 1
+
+    def proved_false(self, got):
+        """True when `got` equals (the set's `==`) a value this answer was already stepped back on."""
+        return any(cruxeval_equal(w, got) for w in self.wrong)
+
+    def slot_at(self, line):
+        """V2 / V3: (sep, form) when the unfinished line `line` (the text of the line being written, no line end) opens the output
+        slot of the question's own call, else (None, why): `stated` itself asked of the line with the box value's repr written into
+        the slot (`sep`, a space, between them unless the line ends in a space), and only a read whose value is the box repr standing
+        after the line's own text counts. So every refusal of the reader holds at the slot (another call, an example, a condition, a
+        pattern, a word of the question, a value an example gives), with the box value as the value. Nothing is executed."""
+        if self.prog is None:
+            return None, 'no program and call'
+        if self.value is UNREAD:
+            return None, 'no usable box value'
+        if self.fence or line.lstrip().startswith('```') or line.count('```') % 2 == 1:
+            return None, 'in a fence'
+        sep = '' if not line or line[-1].isspace() else ' '
+        box = str(self.record.get('value_repr'))
+        value, at, form = stated(line + sep + box, self.prog[1], last_call=self.last_call, slot_words=self.slot_words,
+                                 examples=self.examples)
+        if value is None:
+            return None, at
+        if at < len(line) + len(sep) or value != box:
+            return None, 'the box value would not stand alone in the slot'
+        return sep, form
 
     def prime(self, text):
         self.fence = text.count('```') % 2 == 1
@@ -464,7 +550,10 @@ class CodeCheck(_Lines):
         if self.offered is not None:
             c[f'offered, not applied: {self.offered["what"]}'] += 1
             self.offered = None
+        close_next, self.close_next = self.close_next, False   # V1: only the first finished line after the applied steer
         if fenced:
+            if close_next:
+                c['V1 no close: the line after the steer is in a fence'] += 1
             return None
         prog = self.prog
         if prog is None:
@@ -473,16 +562,28 @@ class CodeCheck(_Lines):
         if value is None:
             if at not in ('no statement of the output',):
                 c[f'not read: {at}'] += 1
+            if close_next:
+                c[f'V1 no close: the steered line is not read ({at})'] += 1
             return None
         c[f'read: {form}'] += 1
         if self.value is UNREAD:
             c['declined: no usable box value'] += 1
             return None
+        if not (self.check or self.steer):
+            return None   # V2 alone (--code-raise): the reader keeps its state for the slot reader and acts on nothing
         got = _value(value)
         info = dict(code_check='check' if self.check else 'steer', line=text.strip()[:300], stated=value[:200],
                     box=str(self.record.get('value_repr'))[:200], form=form, program=self.record.get('program'))
         if cruxeval_equal(self.value, got):
             c['equal'] += 1
+            if close_next:   # V1: the steered line read whole and equal to the box value: the close (a) makes, through the gate
+                ok, why = self.gate(value) if self.gate is not None else (False, 'no gate')
+                if not ok:
+                    c['V1 no close: the trust gate'] += 1
+                    return None
+                self.offered = dict(what='close after the steer', check=False)
+                c['held: close after the steer'] += 1
+                return Finding(self.name, i, 'close', dict(back=0, info=dict(info, value=value, route=FORM, after_steer=True)))
             if not self.check or self.acted:
                 return None
             ok, why = self.gate(value) if self.gate is not None else (False, 'no gate')
@@ -493,18 +594,33 @@ class CodeCheck(_Lines):
             c['held: close'] += 1
             return Finding(self.name, i, 'close', dict(back=0, info=dict(info, value=value, route=FORM)))
         c['differs'] += 1
+        if close_next:
+            c['V1 no close: the line after the steer states another value'] += 1
         key = value.strip()
         if self.check and self.acted:
             return None
-        if not self.check and (key in self.steered or self.n_steers >= MAX_ACTS):
-            c['declined: this value was stepped back on, or the cap'] += 1
+        if not self.check and not self.repeat and (key in self.steered or self.n_steers >= MAX_ACTS):
+            c['declined: this value was stepped back on, or the cap'] += 1   # (b) as measured: keyed by the stated text
             return None
+        if not self.check and self.repeat:
+            if self.n_steers >= MAX_ACTS:   # V3's bound: MAX_ACTS step backs an answer; at the bound the model's text stands
+                c['V3 declined: the bound (MAX_ACTS step backs an answer)'] += 1
+                return None
+            if key in self.steered or (got is not UNREAD and self.proved_false(got)):
+                c['V3: a value proved false restated, stepped back on again'] += 1
         # the step back: to the token holding the value's first character; the text of that token before the value goes back with it
         line_start = len(stream.decode(stream.tokens[:start]))
         ch = line_start + at
         cut = self._token_at(stream, ch, i)
-        lead = stream.decode(stream.tokens[:i + 1])[len(stream.decode(stream.tokens[:cut])):ch]
+        upto = stream.decode(stream.tokens[:i + 1])
+        lead = upto[len(stream.decode(stream.tokens[:cut])):ch]
         steer_text = lead + self.record['value_repr']
+        if self.close_after and not self.check:
+            # V1: the rest of the model's own line after the stated literal, through the line-end token, carried in the plan
+            if text[at:at + len(value)] != value or upto[ch:ch + len(value)] != value:
+                c['declined: V1, the stated literal is not where the reader read it'] += 1
+                return None
+            steer_text += upto[ch + len(value):]
         if self.spell is not None and not self.spell(steer_text):
             c['declined: the channel cannot spell the box value'] += 1
             return None
@@ -565,8 +681,11 @@ class BlockParse(_Lines):
         return None
 
 
-def for_rollout(rollout, check=False, steer=False, spell=None):
-    """The CodeCheck of one answer: the question's text and the row's box record (tir4b's arm.code_box), nothing else of the row."""
+def for_rollout(rollout, check=False, steer=False, spell=None, close_after=False, repeat=False):
+    """The CodeCheck of one answer: the question's text and the row's box record (tir4b's arm.code_box), nothing else of the row.
+    It is kept on the rollout (`code_reader`): the planner asks its slot reader (V2, V3) at a trigger, after the service's stream
+    has read every token before it (mip_channel: an answer's readers and asks run in the order the shim sent them). A fork's first
+    act applied outside the reader (fork_probe, kind code) is committed by `seed` from the rollout's `code_seed`."""
     row = rollout.row or {}
     record = (getattr(rollout.arm, 'code_box', None) or {}).get(row.get('id'))
     question = row.get('question') or ''
@@ -574,7 +693,15 @@ def for_rollout(rollout, check=False, steer=False, spell=None):
     def gate(value):
         from tools.igc.trust_gate import program_act_allowed
         return program_act_allowed('close', question, value, record)
-    return CodeCheck(question, record, check=check, steer=steer, gate=gate, spell=spell)
+    det = CodeCheck(question, record, check=check, steer=steer, gate=gate, spell=spell, close_after=close_after, repeat=repeat)
+    seed = getattr(rollout, 'code_seed', None)
+    if seed is not None:
+        det.seed(seed['stated'], close_next=seed.get('close_next', False))
+    try:
+        rollout.code_reader = det
+    except AttributeError:
+        pass
+    return det
 
 
 def audit(records, box):
@@ -587,7 +714,7 @@ def audit(records, box):
         record = box.get(rec.get('id'))
         v = box_value(record)
         for e in rec.get('events') or ():
-            if e.get('kind') == 'steered value' and e.get('what') == KIND and e.get('done'):
+            if e.get('kind') == 'steered value' and e.get('what') in (KIND, RAISE_KIND, SUPPRESS_KIND) and e.get('done'):
                 got = _value(str(e.get('value')))
                 ok = v is not UNREAD and got is not UNREAD and same_value(got, v)
                 side['steered_right' if ok else 'steered_wrong'] += 1

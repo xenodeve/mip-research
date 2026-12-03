@@ -95,6 +95,65 @@ def replay_answer(token_ids, row, record, tok, lines, think_close, mode, spell=N
     return acts
 
 
+def slots_of(token_ids, row, record, tok, lines, think_close, triggers):
+    """PY4 (b) V2 / V3's slots on one stored answer: every token of the thinking in `triggers` (code_check.slot_triggers) where
+    code_check's own slot reader (CodeCheck.slot_at, the state of the reader that ran over the tokens before) opens the call's output
+    slot, as the planner would ask it there. A list of dicts: at (token), line (0-based), sep, form, and `then`, what the stored line
+    became, read by the same `stated` with the same state: 'equal' (the box value), 'differs' (another literal), or 'not read: why'.
+    `_line` (the model's text) for a hand read only."""
+    rollout = SimpleNamespace(row=row, arm=SimpleNamespace(code_box={row['id']: record}))
+    det = CC.for_rollout(rollout)   # no act: the reader's state (fence, the last call named) only
+    st = Stream(lines, think_close, [det], decode=tok.decode)
+    st.open([])
+    out = []
+    prog = det.prog
+    for k, t in enumerate(token_ids):
+        st.push(t)
+        if st.phase != 'think' or t not in triggers or prog is None:
+            continue
+        start = det.line_at
+        line = tok.decode(list(st.tokens[start:k + 1]))
+        if '\n' in line:
+            continue   # the token ends the line: no slot is open after it
+        sep, form = det.slot_at(line)
+        if sep is None:
+            continue
+        end = next((j for j in range(k, len(token_ids)) if token_ids[j] in lines or token_ids[j] == think_close), len(token_ids))
+        whole = tok.decode(list(token_ids[start:end]))
+        v, why, _ = CC.stated(whole.split('\n')[0], prog[1], last_call=det.last_call, slot_words=det.slot_words,
+                              examples=det.examples)
+        if v is None:
+            then = f'not read: {why}'
+        else:
+            then = 'equal' if cruxeval_equal(det.value, _value(v)) else 'differs'
+        out.append(dict(at=k, line=tok.decode(list(token_ids[:k + 1])).count('\n'), sep=sep, form=form, then=then, _line=whole))
+    return out
+
+
+# what a stored line became that the slot reader's own refusals should have kept from being a slot: the reader refuses these with
+# the box value in the slot, so a slot whose line the model ended this way is listed (the replay gate: 0, or each listed)
+SLOT_REFUSALS = ('the output of another call', "the output of an example", "a word of the question's own text",
+                 "a value one of the question's examples gives", 'under a condition or a question', 'a pattern of the answer')
+
+
+def slot_summary(slots):
+    """Ids and counts only: slots, by form and by what the stored line became, per answer that ended right and wrong; the slots whose
+    stored line the reader refused for a reason of SLOT_REFUSALS, listed."""
+    out = dict(slots=len(slots), answers=tally(set((s['id'], s['sample']) for s in slots)), forms=dict(Counter(s['form'] for s in slots)))
+    for end in ('right', 'wrong'):
+        sel = [s for s in slots if s['right'] == (end == 'right')]
+        first = {}
+        for s in sel:
+            first.setdefault((s['id'], s['sample']), s)
+        out[f'ended_{end}'] = dict(slots=len(sel), **tally(set((s['id'], s['sample']) for s in sel)),
+                                   then=dict(Counter(s['then'] for s in sel)),
+                                   first_slot_then=dict(Counter(s['then'] for s in first.values())),
+                                   first_slot_differs=tally(k for k, s in first.items() if s['then'] == 'differs'))
+    out['refused_by_the_reader'] = [dict(id=s['id'], sample=s['sample'], line=s['line'], at=s['at'], then=s['then']) for s in slots
+                                    if any(s['then'].startswith('not read: ' + r) for r in SLOT_REFUSALS)]
+    return out
+
+
 def answer_now(row, record):
     """(c): the gate's answer_now and the rule's score of what software would write."""
     from tools.igc.tir4b import CLOSE
@@ -219,6 +278,19 @@ def main(argv=None):
             r['past_the_act'] = dict(step_backs=len(past), **tally((x['id'], x['sample']) for x in past),
                                      values_wrong=sum(1 for x in past if not x['value_right']))
         report['a_code_check' if mode == 'check' else 'b_code_steer'] = r
+
+    # V2 / V3's slots (ruling 13): where the planner would ask the slot reader, and what the stored line became
+    from tools.igc.token_trie import vocab_pieces
+    triggers = CC.slot_triggers(vocab_pieces(tok))
+    slots = []
+    for rec in recs:
+        key = (rec['id'], rec.get('sample', 0))
+        out = stored.get(key) or tok.encode(rec['text'], add_special_tokens=False)
+        for s in slots_of(out, rows[rec['id']], box[rec['id']], tok, ids.lines, ids.think_close, triggers):
+            s.update(id=rec['id'], sample=rec.get('sample', 0), right=bool(rec.get('right')))
+            slots.append(s)
+            dump.append(dict(mode='slot', **{k: v for k, v in s.items() if not k.startswith('_')}, context=[s['_line']]))
+    report['v2_slots'] = slot_summary(slots)
 
     c = {i: answer_now(rows[i], box[i]) for i in rows}
     wrong_q = {r['id'] for r in recs if not r.get('right')}

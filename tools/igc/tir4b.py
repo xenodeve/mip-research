@@ -308,12 +308,17 @@ class Arm:
                  two_evaluators=None, verified_candidate_close=False, wrong_path=None, sandbox_open=None, sandbox_available=None,
                  system_route=False, question_work=False, question_close=False, steer_close=False, search_bound=False,
                  search_steer=None, code_check=False, code_steer=False, code_answer=False, block_parse=False,
+                 code_steer_close=False, code_raise=False, code_repeat=False,
                  tool_open=None, tool_trust=False, tool_repeat_ban=False):
         # the question's program as software's fixed computation (modules plan PY4, 2026-12-02; tools/igc/code_check.py): (a)
         # --code-check, a stated output checked against the box value (equal: the close; unequal: the box value steered), (b)
         # --code-steer, the box value steered where a stated output differs, (c) --code-answer, answered at once by software;
         # PY8 --block-parse counts the Python blocks of the thinking that do not parse. code_box: {row id: the box record}, set by main
         self.code_check, self.code_steer, self.code_answer, self.block_parse = code_check, code_steer, code_answer, block_parse
+        # (b)'s variants (ruling 13, developer 2026-12-03; tools/igc/code_check.py): V1 --code-steer-close, the steered line carries
+        # its end and is closed through the gate; V2 --code-raise, the box value raised at the call's output slot; V3 --code-repeat,
+        # a value proved false stepped back on again (MAX_ACTS bounds it) and lowered at the later slots
+        self.code_steer_close, self.code_raise, self.code_repeat = code_steer_close, code_raise, code_repeat
         self.code_box = {}
         # MIP-Tools TL4 / TL5 (2026-12-02; tools/igc/tool_steer.py): --tool-open None, 'bias' or 'force' (the call's opening token at the
         # line start where the thinking is about to state a value a listed tool returns); --tool-trust (a tool's exact result steered
@@ -2485,7 +2490,8 @@ class Rollout:
             # touch counted). Nothing is written but the close.
             self.gate(*gated)   # allowed above, nothing changed since: the licence of the put
             self.inject(CLOSE if self.text().endswith('\n') else LOOP_CLOSE, 'verified candidate close')
-            self.events[-1].update(**{k: v for k, v in (act.info or {}).items() if k in ('value', 'route', 'line', 'program')})
+            self.events[-1].update(**{k: v for k, v in (act.info or {}).items() if k in ('value', 'route', 'line', 'program',
+                                                                                         'after_steer')})
             self.count('verified candidate close', 'acted')
             self.phase = 'answer'
             if self.arm.system_route and (act.info or {}).get('value'):
@@ -3403,7 +3409,10 @@ def stream_flags(args):
                 raise SystemExit(f'--search-form {form} reads the article from the dump DK1 was built from: it needs --search-dump DIR')
             if 'store' in form_needs(form) and not getattr(args, 'search_store', None):
                 raise SystemExit(f"--search-form {form} reads DK1's store: it needs --search-store DIR")
-    for flag in ('code_check', 'code_steer', 'block_parse'):
+    for flag in ('code_steer_close', 'code_repeat'):   # PY4 (b)'s V1 and V3 change what (b) does: they need --code-steer
+        if getattr(args, flag, False) and not getattr(args, 'code_steer', False):
+            raise SystemExit(f'--{flag.replace("_", "-")} is a variant of --code-steer: it needs --code-steer')
+    for flag in ('code_check', 'code_steer', 'block_parse', 'code_raise'):
         if getattr(args, flag, False) and not getattr(args, 'stream_detect', False):
             raise SystemExit(f'--{flag.replace("_", "-")} is a reader on the token stream: it needs --channel --stream-detect')
         if flag != 'block_parse' and getattr(args, flag, False) and getattr(args, 'no_think', False):
@@ -3450,9 +3459,10 @@ def stream_service(args, service, ids, tok):
     vcc = vcc or getattr(args, 'system_route', False)   # --system-route (b) reads the verified candidate
     ss = getattr(args, 'search_steer', None)
     cc_check, cc_steer = getattr(args, 'code_check', False), getattr(args, 'code_steer', False)
+    cc_raise = getattr(args, 'code_raise', False)   # V2: the reader alone (its slot reader for the planner), never a finding
     to = getattr(args, 'tool_open', None)
     acting = {n for n, on in (('closed_equation', closed), ('algorithm_track', track), ('candidate_check', vcc or wp),
-                              ('sandbox_open', so), ('search_steer', ss), ('code_check', cc_check or cc_steer),
+                              ('sandbox_open', so), ('search_steer', ss), ('code_check', cc_check or cc_steer or cc_raise),
                               ('tool_open', to)) if on}
     retriever = None
     if ss:   # one retriever for every answer (DK1's store is opened once); the detector is given the question and the row id only
@@ -3492,11 +3502,13 @@ def stream_service(args, service, ids, tok):
                                               ids.tool_close, lambda r=r: r.tool_log, mode=to,
                                               acted=lambda key, r=r: any(e.get('kind') == 'tool open' and e.get('quantity') == key
                                                                          for e in list(r.events))))
-        if cc_check or cc_steer:   # PY4 (a) / (b): a stated output against the box value (tools/igc/code_check.py)
+        if cc_check or cc_steer or cc_raise:   # PY4 (a) / (b): a stated output against the box value (tools/igc/code_check.py)
             from tools.igc import code_check
             from tools.igc.token_trie import ValueDag
             ds.append(code_check.for_rollout(r, check=cc_check, steer=cc_steer,
-                                             spell=lambda t: ValueDag.build(t, service.pieces) is not None))
+                                             spell=lambda t: ValueDag.build(t, service.pieces) is not None,
+                                             close_after=getattr(args, 'code_steer_close', False),
+                                             repeat=getattr(args, 'code_repeat', False)))
         if getattr(args, 'block_parse', False):   # PY8: count only, never acts
             from tools.igc.code_check import BlockParse
             ds.append(BlockParse())
@@ -3791,6 +3803,9 @@ def open_channel(args, tok, ids, key=None):
     if getattr(args, 'algorithm_track', False):
         from tools.igc.mip_planner import tracker_triggers
         triggers |= tracker_triggers(pieces)   # an operator inside a step: the tracker's next number (Planner._tracker_value)
+    if getattr(args, 'code_raise', False) or getattr(args, 'code_repeat', False):
+        from tools.igc.code_check import slot_triggers
+        triggers |= slot_triggers(pieces)   # PY4 (b) V2 / V3: a token that can end an output slot; the planner asks the slot reader
     if getattr(args, 'steer_close', False):   # every line end: the close is offered there
         triggers |= {i for i, p in enumerate(pieces) if p.endswith('\n')}
     skel_spec = None
@@ -3876,8 +3891,10 @@ def run(args):
               tool_open=getattr(args, 'tool_open', None), tool_trust=getattr(args, 'tool_trust', False),
               tool_repeat_ban=getattr(args, 'tool_repeat_ban', None),
               code_check=getattr(args, 'code_check', False), code_steer=getattr(args, 'code_steer', False),
-              code_answer=getattr(args, 'code_answer', False), block_parse=getattr(args, 'block_parse', False))
-    if arm.code_check or arm.code_steer or arm.code_answer:
+              code_answer=getattr(args, 'code_answer', False), block_parse=getattr(args, 'block_parse', False),
+              code_steer_close=getattr(args, 'code_steer_close', False), code_raise=getattr(args, 'code_raise', False),
+              code_repeat=getattr(args, 'code_repeat', False))
+    if arm.code_check or arm.code_steer or arm.code_answer or arm.code_raise:
         # PY4: the question's program runs in the box once per row, before any answer (tools/igc/code_check.BoxOracle; ruling 7)
         from tools.igc import code_check
         oracle = code_check.BoxOracle()
@@ -4336,6 +4353,15 @@ def parser():
                    'one act an answer')
     r.add_argument('--code-steer', action='store_true', help='with --channel --stream-detect (PY4 (b)): every stated output that '
                    'differs from the box value is stepped back on and the box value steered (kind `code output`); never a close')
+    r.add_argument('--code-steer-close', action='store_true', help='with --code-steer (PY4 (b) V1, ruling 13): the step back\'s plan '
+                   'carries the rest of the model\'s own line after the stated value, so the steered line reads whole; that line, read '
+                   'equal to the box value, closes the thinking through the trust gate (form program output), as --code-check closes')
+    r.add_argument('--code-raise', action='store_true', help='with --channel --stream-detect (PY4 (b) V2, ruling 13): where the line '
+                   'being written opens the call\'s output slot (`f(<input>) ==`, `the output is`), the box value\'s tokens are raised '
+                   'among the model\'s own candidates before anything is written (kind `code raise`, mode raise: never inserted)')
+    r.add_argument('--code-repeat', action='store_true', help='with --code-steer (PY4 (b) V3, ruling 13): a value proved false and '
+                   'restated is stepped back on again (at most MAX_ACTS step backs an answer), and at each later output slot the box '
+                   'value is steered softly with the first tokens of a value proved false lowered (kind `code suppress`)')
     r.add_argument('--code-answer', action='store_true', help='PY4 (c): a code_output question with a usable box value is answered by '
                    'software at once in the set\'s form (class written by software, software_computation; the trust gate\'s '
                    'answer_now on the form program output)')

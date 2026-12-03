@@ -131,6 +131,10 @@ class Planner:
             if _in_box(text[text.rfind(_reopen_mark()):]):   # the section's own box only
                 return None
             return self._tool_result(text)
+        if getattr(r.arm, 'code_raise', False) or getattr(r.arm, 'code_repeat', False):   # PY4 (b) V2 / V3: the call's output slot
+            plan = self._code_slot(text)
+            if plan is not None:
+                return plan
         if getattr(r.arm, 'call_skeleton', False):   # TL6 = SY2: the fixed parts of a call opened in the thinking
             plan = self._skeleton(text)
             if plan is not None:
@@ -347,6 +351,10 @@ class Planner:
         text, kind, expr, value = got
         if kind == 'wrong path (silent)':
             return self._ban_first(value, kind, expr)
+        from tools.igc.code_check import RAISE_KIND
+        if kind == RAISE_KIND:   # V2 on a fork cut at the slot (fork_probe, kind code): the box value raised at the first sample
+            plan = self._plan(text, kind, set(), expr, value)
+            return plan._replace(mode='raise') if plan is not None else None
         if kind == 'fence bias':
             return self._fence_bias(float(value), expr)
         if kind == 'call open':
@@ -398,17 +406,61 @@ class Planner:
         return Plan('', None, 'tool bias', (), expr, f'{b:.6f}', (), [{t: b}])
 
     # ---- --wrong-path silent and --sandbox-open bias (the developer, 2026-11-26): a bias alone, one step ------------------------------
-    def _ban_first(self, value, kind, expr):
-        """C's `silent`: at the place the false value began, the tokens that can begin any spelling of it (with or without the space
-        before it) are lowered for one step (WRONG_BAN), so the model takes its own next choice there. A bias alone, no DAG."""
+    def _first_tokens(self, value):
+        """The tokens that can begin any spelling of `value`, with or without the space before it (C's `silent`, V3)."""
         firsts = set()
         for spelling in (value, ' ' + value):
             dag = ValueDag.build(spelling, self.pieces)
             if dag is not None:
                 firsts |= set(dag.allowed(0))
+        return firsts
+
+    def _ban_first(self, value, kind, expr):
+        """C's `silent`: at the place the false value began, the tokens that can begin any spelling of it (with or without the space
+        before it) are lowered for one step (WRONG_BAN), so the model takes its own next choice there. A bias alone, no DAG."""
+        firsts = self._first_tokens(value)
         if not firsts:
             return None
         return Plan('', None, kind, (), expr, value, (), [{t: WRONG_BAN for t in sorted(firsts)}])
+
+    # ---- PY4 (b)'s variants V2 --code-raise and V3 --code-repeat (ruling 13, developer 2026-12-03; tools/igc/code_check.py) ----------
+    def _code_slot(self, text):
+        """The line being written opens the output slot of the question's call (code_check.CodeCheck.slot_at, the reader the service's
+        stream keeps on the rollout): V2, the box value raised among the model's own candidates (mode raise, never inserted); V3, once
+        a value was proved false in this answer, the box value steered as --suppress-wrong steers its value (a soft plan: the value's
+        leading nodes soft, `_plan(soft=True)` as `_soft_echo`) with the first tokens of every value proved false lowered for that
+        step (`_first_tokens`, WRONG_BAN, as C's `silent`) where the box value does not need them. Both are values steered (the box
+        value), in the thinking only; the box value is checked again against its record first (code_check.steer_ok)."""
+        r = self.rollout
+        reader = getattr(r, 'code_reader', None)
+        if reader is None:
+            return None
+        suppress = bool(getattr(r.arm, 'code_repeat', False) and reader.wrong)
+        if not (getattr(r.arm, 'code_raise', False) or suppress):
+            return None
+        sep, form = reader.slot_at(text[text.rfind('\n') + 1:])
+        if sep is None:
+            return None
+        from tools.igc.code_check import RAISE_KIND, SUPPRESS_KIND, steer_ok
+        box = reader.record.get('value_repr')
+        if not steer_ok(reader.record, box):
+            r.count('code slot', "declined: the value is not the box record's")
+            return None
+        expr = f'f({reader.prog[1]})'[:200]
+        plan = self._plan(sep + box, SUPPRESS_KIND if suppress else RAISE_KIND, set(), expr, box, soft=suppress)
+        if plan is None:
+            r.count('code slot', 'declined: the channel cannot spell the box value')
+            return None
+        r.count('code slot', f'held: {form}')
+        if not suppress:
+            return plan._replace(mode='raise')
+        low = set()
+        for w in sorted(reader.steered) + [repr(v) for v in reader.wrong]:
+            low |= self._first_tokens(w)
+        low -= set(plan.dag.allowed(0)) | self._first_tokens(box)   # never a token the box value needs there, spaced or not
+        r.count('code slot', 'V3 lowered: the first tokens of a value proved false' if low else
+                'V3 nothing to lower: every first token of a value proved false begins the box value too')
+        return plan._replace(bias=[{t: WRONG_BAN for t in sorted(low)}] if low else ())
 
     def _fence_bias(self, b, expr):
         """A's `bias`: at the line start after a point where the Sandbox gate reads that a block would pay, the tokens that open a

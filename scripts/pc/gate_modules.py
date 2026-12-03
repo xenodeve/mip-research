@@ -107,6 +107,8 @@ CODE_INPUT = "'abc', 1"
 CODE_BOX = repr('abc'[1:] + 'abc'[:1])   # 'bca': the program's value, computed here (the fixture's own oracle)
 CODE_THINK = "s[1:] is 'bc' and s[:1] is 'a'.\n```python\nprint(s[1:]\n```\nSo f('abc', 1) == 'cab'.\nThat is the rotation.\n"
 CODE_ANSWER = CODE_THINK + "</think>\n\n[ANSWER]\nassert f('abc', 1) == 'cab'\n[/ANSWER]"
+# --code-repeat (PY4 (b) V3): the wrong value restated after an output slot, so the repeat and the later slot's plan have a place
+CODE_REPEAT_ANSWER = CODE_THINK + "So the output is 'cab'.\n</think>\n\n[ANSWER]\nassert f('abc', 1) == 'cab'\n[/ANSWER]"
 
 
 # ---- what each flag's own event is (records, report, flags) -> count --------------------------------------------------------------
@@ -148,6 +150,17 @@ EXERCISE = {
                                                  or e.get('kind') == 'verified candidate close')),
     '--code-steer': ('a `code output` event applied (the box value steered at a differing stated output)',
                      lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'code output' and e.get('applied') is True)),
+    '--code-steer-close': ('a `verified candidate close` after the steered line (`after_steer`), the form `program output`',
+                           lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'verified candidate close'
+                                                       and e.get('after_steer') is True)),
+    '--code-raise': ('a `code raise` plan steered at the call\'s output slot (the box value raised)',
+                     lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'steered value' and e.get('what') == 'code raise'
+                                                 and e.get('kinds'))),
+    '--code-repeat': ('a value proved false stepped back on again (a second applied `code output` on one answer) or a `code '
+                      'suppress` plan steered at a later slot',
+                      lambda rs, rep, fl: sum(max(0, sum(1 for e in r.get('events', ()) if e.get('kind') == 'code output'
+                                                         and e.get('applied') is True) - 1) for r in rs)
+                      + _events(rs, lambda e: e.get('kind') == 'steered value' and e.get('what') == 'code suppress')),
     '--code-answer': ('an answer written at once from the box value, or the trust gate\'s refusal of it (`trust gate refused` by '
                       '`code answer`: the form `program output`, trusted since the developer moved it on 2026-12-02)',
                       lambda rs, rep, fl: _events(rs, lambda e: (e.get('kind') == 'exact answer' and 'f(' in str(e.get('expr')))
@@ -313,9 +326,10 @@ def value_failures(kind, records, report, flags, sources=(), fix=None):
             for e in r.get('events', ()):
                 if e.get('kind') == 'code output' and e.get('box') != CODE_BOX:
                     fails.append(f'{r["id"]}: code output event with box {e.get("box")!r}, the program\'s value is {CODE_BOX}')
-            for e in _steered(r, 'code output'):
-                if _literal(str(e.get('value'))) != box:
-                    fails.append(f'{r["id"]}: code output steered {e.get("value")!r}, the program\'s value is {CODE_BOX}')
+            for kind in ('code output', 'code raise', 'code suppress'):   # (b) and its variants V2, V3: the box value only
+                for e in _steered(r, kind):
+                    if _literal(str(e.get('value'))) != box:
+                        fails.append(f'{r["id"]}: {kind} steered {e.get("value")!r}, the program\'s value is {CODE_BOX}')
             if [e for e in r.get('events', ()) if e.get('kind') == 'exact answer']:
                 # the value is the right side of the reply's last line, with or without the closing `[/ANSWER]`: software writes the
                 # bare assertion the prompt's own `[ANSWER]` opens (code_check.answer_text: no tag of its own, the rule of voice; the
@@ -329,7 +343,7 @@ def value_failures(kind, records, report, flags, sources=(), fix=None):
             for e in r.get('events', ()):
                 if e.get('kind') == 'verified candidate close' and _literal(str(e.get('value'))) != box:
                     fails.append(f'{r["id"]}: a close on {e.get("value")!r}, the program\'s value is {CODE_BOX}')
-        if '--code-check' in flags or '--code-steer' in flags:
+        if '--code-check' in flags or '--code-steer' in flags or '--code-raise' in flags:
             cc = report.get('code_check')
             if not isinstance(cc, dict):
                 fails.append('report.json has no code_check')
@@ -421,7 +435,7 @@ def build_fixture(kind, flags, tok, fix):
     if kind == 'code':
         from scripts.pc.cruxeval_rows import make_direct_output_prompt
         row = dict(id='cx-1', suite='code_output', question=make_direct_output_prompt(CODE, CODE_INPUT), answer=CODE_BOX)
-        _write(fix, [row], [_ids_line(tok, row, CODE_ANSWER)])
+        _write(fix, [row], [_ids_line(tok, row, CODE_REPEAT_ANSWER if '--code-repeat' in flags else CODE_ANSWER)])
         return 1, ['--did'], ()
     raise ValueError(kind)
 

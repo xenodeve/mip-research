@@ -122,6 +122,12 @@ ENTRIES = (
     # alone; they are Python notation, checked apart in tools/test_code_check.Voice)
     Entry('code output (sample)', " 'cab'", 'thinking', ('--code-check', '--code-steer', '--channel', '--stream-detect'), GENERAL,
           'code_check.CodeCheck (the box value\'s repr, no frame string)'),
+    # V1 (--code-steer-close): the box value's repr and the rest of the model's own line after the value it stated (by the reader's
+    # construction only wrappers, a period or nothing), through the line end; V2 / V3 steer the box value's repr alone
+    Entry('code output with the line\'s end (sample)', " 'cab'`.\n", 'thinking', ('--code-steer-close',), GENERAL,
+          "code_check.CodeCheck (the box value's repr, then the model's own text after its stated value)"),
+    Entry('code raise / suppress (sample)', " 'cab'", 'thinking', ('--code-raise', '--code-repeat'), GENERAL,
+          'mip_planner.Planner._code_slot (the box value\'s repr, no frame string)'),
     Entry('code answer (sample)', code_check.answer_text("'abc', 2", "'cab'"), 'answer', ('--code-answer',), GENERAL,
           'code_check.answer_text'),
     # ---- comparison arms ------------------------------------------------------------------------------------------------------------
@@ -189,6 +195,8 @@ NOT_STREAM_TEXT = {
     'code_check.KIND': "PY4's plan and event kind name (`code output`), never written into the stream",
     'code_check.FORM': "the trust gate's form name (`program output`), never written into the stream",
     'code_check.MECHANISM': 'a mechanism name for the counts, never written into the stream',
+    'code_check.RAISE_KIND': "PY4 (b) V2's plan and event kind name (`code raise`), never written into the stream",
+    'code_check.SUPPRESS_KIND': "PY4 (b) V3's plan and event kind name (`code suppress`), never written into the stream",
     'search_steer.KIND':"the plan's and the event's kind name (`retrieved`), never written into the stream",
     'search_steer.DEFAULT_FEATURE': "the name of SE1's feature read by default (`out64`), never written into the stream",
     'tool_steer.OPEN_KIND': "the plan's kind name (`tool open`), never written into the stream",
