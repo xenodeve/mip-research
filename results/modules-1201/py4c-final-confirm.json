@@ -1,0 +1,44 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md PY4 (c) --code-answer, confirmation on the final half",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER (GPU 0), frozen tree run-859c79c (stamp ae87e13), LIVE 6, -c 262144, 2 samples, T 0.6",
+ "date": "2026-12-04",
+ "label": "py2gen only (CRUXEval final half has no rows yet)",
+ "rows": {
+  "file": "C:/Users/xenod/mip-work/modules-cpu/py2/rows-py4c-final40.jsonl",
+  "questions": 40,
+  "set": "py2gen generated program-output questions, FINAL half (hash 8-f), never read before",
+  "choice": "first 40 by sha256('py4c-final-1204:' + id)"
+ },
+ "runs": {
+  "control": "C:/Users/xenod/mip-work/bed4/fp-py4cf-control",
+  "py4c": "C:/Users/xenod/mip-work/bed4/fp-py4cf-py4c",
+  "runner": "C:/Users/xenod/mip-work/modules-cpu/run-py4c-final.sh",
+  "wall": {"control": "04:50-06:05", "py4c": "06:05-06:07"}
+ },
+ "answers_per_arm": 80,
+ "control": {
+  "right_rule": 54,
+  "right_reader": 54,
+  "rule_reader_different": 11,
+  "no_verdict": 15,
+  "no_verdict_note": "the 15 stuck answers with no reply",
+  "finishes": {"stop": 65, "stuck": 15},
+  "tokens": 745666,
+  "class": {"model_own": 80}
+ },
+ "py4c": {
+  "flags": "--code-answer",
+  "right_rule": 80,
+  "right_reader": 80,
+  "finishes": {"stop": 80},
+  "class": {"written_by_software (software_computation)": 80},
+  "wrong_values_written": 0
+ },
+ "pairs": {
+  "unit": "(id, sample)",
+  "rule": {"arm_only": 26, "control_only": 0, "p_one_sided_sign": 1.5e-8},
+  "reader": {"arm_only": 26, "control_only": 0, "p_one_sided_sign": 1.5e-8}
+ },
+ "pass_rule": "lead >= 2, one-sided sign test p < 0.05, rule and reader",
+ "result": "CONFIRMED on the final half (py2gen)"
+}
