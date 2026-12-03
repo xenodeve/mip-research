@@ -555,5 +555,82 @@ class EndToEnd(unittest.TestCase):
         shutil.rmtree(d, ignore_errors=True)
 
 
+def _fork_through_fake(d, arm, env, extra=()):
+    """fork_probe --kind search, one arm, against a fake llama-server replaying d/ids.jsonl: (exit, stderr, the one record, arm.json)."""
+    port, cport = _free_port(), _free_port()
+    srv = subprocess.Popen([sys.executable, str(ROOT / 'scripts' / 'pc' / 'fake_llama_server.py'), '--tok', TOK_DIR,
+                            '--ids', str(d / 'ids.jsonl'), '--port', str(port), '--channel', f'127.0.0.1:{cport}',
+                            '--wait-ms', '1000', '--did'], cwd=str(ROOT), env=env, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    try:
+        for _ in range(120):
+            try:
+                urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=2).read()
+                break
+            except OSError:
+                time.sleep(0.5)
+        res = subprocess.run([sys.executable, '-m', 'tools.igc.fork_probe', '--model', TOK_DIR, '--server', f'http://127.0.0.1:{port}',
+                              '--forks', str(d / 'bank.jsonl'), '--out', str(d / arm), '--kind', 'search', '--arm', arm,
+                              '--samples', '1', '--search-steer', 'oracle', '--search-oracle', str(d / 'facts.jsonl'),
+                              '--channel-port', str(cport), *extra], cwd=str(ROOT), env=env, capture_output=True, text=True,
+                             timeout=600)
+    finally:
+        srv.terminate()
+        srv.wait(30)
+    if res.returncode != 0:
+        return res.returncode, res.stderr, None, None
+    rec, = json.loads((d / arm / 'records.json').read_text(encoding='utf-8'))
+    return 0, res.stderr, rec, json.loads((d / arm / 'arm.json').read_text(encoding='utf-8'))
+
+
+@unittest.skipUnless(HAVE_TOK, 'MIP_TOK names no tokenizer folder')
+class EndToEndAntiLoop(unittest.TestCase):
+    """The SE3 bank on SE2's arm (results/modules-1201/se3-fork-bank-se2.json, e606266): every fork carries SE2's anti-loop flags
+    (`arm_kw`) into every arm. End to end through fork_probe and the fake llama-server, on a stored continuation whose thinking
+    repeats one line exactly: the flags reach the Arm of the subprocess (arm.json's `arm_flags`), and --early-cycle's loop close fires
+    in the fork's thinking; the same fork with no `arm_kw` (control's bank) runs the same text with no loop act."""
+    def test_the_banks_flags_reach_the_arm_and_a_loop_act_fires(self):
+        from transformers import AutoTokenizer
+        kw = json.loads((ROOT / 'results' / 'modules-1201' / 'se3-fork-bank-se2.json').read_text(encoding='utf-8'))['arm_kw']
+        self.assertTrue(kw['early_cycle'] and kw['loop_close'])   # the bank's own record: the test reads it, not a copy
+        tok = AutoTokenizer.from_pretrained(TOK_DIR)
+        row = dict(id='popqa-1', suite='kqa', question=QUESTION, answer=['politician'])
+        prompt = fork_probe.search_prompt(tok, row)
+        prefix = tok.encode('I need her job.\n', add_special_tokens=False)
+        line = tok.encode('Maybe she is a mayor of a small harbour town, or maybe she is not.\n', add_special_tokens=False)
+        # rounds enough for tir4b.early_cycle at this period (EARLY_ROUNDS, and EARLY_SPAN tokens), and as many again after it holds
+        need = max(tir4b.EARLY_ROUNDS, -(-tir4b.EARLY_SPAN // len(line)))
+        im_end = [tok.convert_tokens_to_ids('<|im_end|>')]
+        loop = line * (2 * need) + tok.encode('</think>\n\nShe is a politician.', add_special_tokens=False) + im_end
+        env = dict(os.environ, PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8', PYTHONPATH=str(ROOT))
+        got = {}
+        for name, arm_kw in (('se2', kw), ('control', None)):
+            d = Path(tempfile.mkdtemp(prefix=f'se3-fork-al-{name}-'))
+            bank = dict(bank_row(), prompt_ids=prompt, prefix_ids=prefix, cut=len(prefix), **({'arm_kw': arm_kw} if arm_kw else {}))
+            (d / 'bank.jsonl').write_text(json.dumps(bank) + '\n', encoding='utf-8')
+            (d / 'facts.jsonl').write_text(json.dumps(dict(id='popqa-1', fact=FACT, atom_id='21-0', source_url='https://example.invalid/21',
+                                                           char_span=[0, len(FACT)])) + '\n', encoding='utf-8')
+            (d / 'ids.jsonl').write_text(json.dumps(dict(id='popqa-1', sample=0, prompt_ids=prompt + prefix, out_ids=loop)) + '\n',
+                                         encoding='utf-8')
+            for arm in ('none', 'fact'):
+                code, err, rec, armj = _fork_through_fake(d, arm, env)
+                self.assertEqual(code, 0, err[-3000:])
+                got[name, arm] = (rec, armj)
+            shutil.rmtree(d, ignore_errors=True)
+        for arm in ('none', 'fact'):
+            with self.subTest(arm):
+                rec, armj = got['se2', arm]
+                self.assertEqual(armj['arm_flags'], [{**{k: v for k, v in kw.items() if v}, 'channel': True,
+                                                      **({'search_steer': 'oracle'} if arm == 'fact' else {})}])
+                self.assertGreaterEqual(rec['early_cycles'], 1)
+                closes = [e for e in rec['events'] if e['kind'] == 'loop close']
+                self.assertTrue(closes, [e['kind'] for e in rec['events']])
+                self.assertGreater(closes[0]['at'], rec['fork_prefix_tokens'])   # in the continuation, past the cut
+                self.assertNotEqual(rec['finish'], 'stuck')
+                c_rec, c_arm = got['control', arm]
+                self.assertEqual(c_arm['arm_flags'], [{'channel': True, **({'search_steer': 'oracle'} if arm == 'fact' else {})}])
+                self.assertEqual((c_rec['early_cycles'], [e for e in c_rec['events'] if e['kind'] in ('loop close', 'answer close')]),
+                                 (0, []))
+
+
 if __name__ == '__main__':
     unittest.main()

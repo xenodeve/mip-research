@@ -361,6 +361,9 @@ MODULE_SETS = (
     ('syntax-count', 'tools', PILOT_RECORD_ONLY, '--syntax-count'),
     ('modules-all-tools', 'tools', PILOT_RECORD_ONLY,
      '--tool-open force --tool-trust --tool-repeat-ban --call-skeleton --syntax-soft --syntax-count'),
+    # a Tools arm on TL3's rows with the anti-loop acts (2026-12-03): TL3's arm (the record-only channel set, results/tools-b1/
+    # tl3-pass.json) plus ANTILOOP_ACTS, on the tools fixture with a row whose reply repeats one call with one reply (TL3's livelock)
+    ('tools-antiloop', 'tools', PILOT_RECORD_ONLY, ANTILOOP_ACTS),
     ('code-check', 'code', PILOT_RECORD_ONLY, '--code-check'),
     ('code-steer', 'code', PILOT_RECORD_ONLY, '--code-steer'),
     ('code-answer', 'code', PILOT_RECORD_ONLY, '--code-answer'),

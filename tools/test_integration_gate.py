@@ -388,6 +388,39 @@ class ModuleSets(unittest.TestCase):
         # the existing sets are unchanged by the module sets
         self.assertEqual([n for n, _ in GATE.SMOKE.gate_flag_sets()][-3:], ['all-route', 'all', 'antiloop'])
 
+    def test_tool_dispatch_with_the_loop_acts(self):
+        """`tools-antiloop`: TL3's arm (the record-only channel set, results/tools-b1/tl3-pass.json) plus MIP-Antiloop's acts
+        (smoke_l4.ANTILOOP_ACTS) on the tools fixture, which then holds a row whose reply repeats one call with one reply (TL3's
+        livelock): every loop flag is the set's own and has its own event in gate_modules.EXERCISE."""
+        by = {n: (k, f) for n, k, f in GATE.SMOKE.module_flag_sets()}
+        kind, flags = by['tools-antiloop']
+        self.assertEqual(kind, 'tools')
+        self.assertEqual(flags, GATE.SMOKE.PILOT_RECORD_ONLY.split() + GATE.SMOKE.ANTILOOP_ACTS.split())
+        loop = [w for w in GATE.SMOKE.ANTILOOP_ACTS.split() if w.startswith('--')]
+        self.assertEqual(GM.own_flags('tools-antiloop'), loop)
+        for w in loop:
+            self.assertIn(w, GM.EXERCISE)
+        # gate_modules' rule: an own flag not exercised fails unless RUN_ONLY lists it; the acts the livelock triggers are not listed
+        required = ('--loop-close', '--early-cycle')
+        for w in loop:
+            self.assertEqual(('tools-antiloop', w) in GM.RUN_ONLY, w not in required, w)
+        self.assertTrue(GM.exercise_failures({'--loop-close': (0, 'x')}, 'tools-antiloop', []))
+
+    def test_the_livelock_row_gets_the_close_after_a_call_and_no_other_row_a_loop_act(self):
+        flags = ['--loop-close', '--early-cycle']
+        call = dict(kind='tool call', at=40)
+        ok = [dict(id='loop', early_cycles=1, events=[call, dict(kind='loop close', at=900)]),
+              dict(id='open', early_cycles=0, events=[])]
+        self.assertEqual(GM.loop_failures({r['id']: r for r in ok}), [])
+        for bad, why in (([dict(ok[0], events=[call])], 'no loop close'),
+                         ([dict(ok[0], events=[dict(kind='loop close', at=10), call])], 'before'),
+                         ([ok[0], dict(ok[1], events=[dict(kind='answer close', at=5)])], 'open'),
+                         ([ok[0], dict(ok[1], early_cycles=1)], 'open')):
+            with self.subTest(why):
+                got = GM.loop_failures({r['id']: r for r in bad})
+                self.assertTrue(any(why in x for x in got), got)
+        self.assertTrue(any('loop' in x for x in GM.value_failures('tools', [ok[1]], {}, flags)))   # the row must be there
+
     def test_skipped_without_the_tokenizer_never_passed(self):
         with tempfile.TemporaryDirectory() as d:
             n, k, f = GATE.SMOKE.module_flag_sets()[0]

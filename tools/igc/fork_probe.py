@@ -62,6 +62,13 @@ def build_arm(base_kw, kind, arm_name, retriever=None):
     return tir4b.Arm(**kw)
 
 
+def arm_flags(arm):
+    """The Arm's settings that differ from a default tir4b.Arm(), read from the built Arm itself (so arm.json shows what reached it,
+    a bank's `arm_kw` included, not what the bank asked for)."""
+    plain = tir4b.Arm()
+    return {k: getattr(arm, k) for k in sorted(_ARM_PARAMS) if getattr(arm, k) != getattr(plain, k)}
+
+
 def row_allowed(row):
     """(True, form) when every act arm of the fork row may act under the trust gate (the same questions build_rollout asks: B's
     `close` and `write` on the bare value, C's `wrong_path` on the line's form or the candidate); (True, '') for a kind with no act
@@ -361,6 +368,8 @@ def run_search_forks(rows, args, tok, ids, post):
     (out / 'arm.json').write_text(json.dumps(dict(
         vars(args), context=tir4b.CONTEXT, sampling=tir4b.SAMPLING, think_close=ids.think_close, ends=sorted(ids.ends),
         lines=sorted(ids.lines), channel=True,
+        # each distinct Arm the forks run under, as built (a bank on SE2's arm carries its anti-loop flags in `arm_kw`, 2026-12-03)
+        arm_flags=[json.loads(s) for s in sorted({json.dumps(arm_flags(r.arm), sort_keys=True, default=str) for r in rollouts})],
         # the oracle file every arm of one fork run must read (the file is rebuilt while DK1's store grows): pairing is checked here
         oracle_sha256=(__import__('hashlib').sha256(Path(args.search_oracle).read_bytes()).hexdigest()
                        if getattr(args, 'search_oracle', None) else None),

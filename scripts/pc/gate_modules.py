@@ -65,6 +65,25 @@ TOOL_ROWS = [
 # the row --tool-repeat-ban acts on, in the fixture only when the flag is on (the other tools sets keep their measured fixture)
 REP_ROW = dict(id='rep', suite='arith', question='What is 117 * 2? Give the final answer in \\boxed{}.', answer='234',
                tools=PF.TOOLS_SPEC, register='register.json', needs_tool=True)
+# the row the loop acts meet on the tools fixture (TL3's livelock, results/tools-b1/tl3-pass.json `livelocked`: one calc call repeated
+# with the same reply, every call in the reply), in the fixture only with --loop-close or --early-cycle; its answer is built in
+# build_fixture (the number of rounds is derived from tir4b's early-cycle constants)
+LOOP_ROW = dict(id='loop', suite='arith', question='What is 117 * 2? Give the final answer in \\boxed{}.', answer='234',
+                tools=PF.TOOLS_SPEC, register='register.json', needs_tool=True)
+LOOP_ROUND = 'I check it with the tool again.\n</think>\n\n' + PF._tool_call('calc', expression='117 * 2')
+LOOP_END = 'So 234.\n</think>\n\n\\boxed{234}'
+LOOP_FLAGS = ('--loop-close', '--early-cycle')
+
+
+def loop_rounds(tok):
+    """Rounds of LOOP_ROUND in the stored answer: twice what tir4b.early_cycle needs to hold (EARLY_ROUNDS rounds spanning EARLY_SPAN
+    tokens). The cycle's period is one round's model tokens plus the tool turn software puts, so the model tokens alone are a lower
+    bound on it and the count below an upper bound on the rounds needed; twice that leaves rounds after the first act."""
+    from tools.igc import tir4b
+    period = len(tok.encode(LOOP_ROUND, add_special_tokens=False))
+    return 2 * max(tir4b.EARLY_ROUNDS, -(-tir4b.EARLY_SPAN // period))
+
+
 TOOL_ANSWERS = {
     'open': 'I need the berths.\nZorvik berths = 117.\n</think>\n\n\\boxed{117}',
     'trust': 'I look it up.\n' + PF._tool_call('lookup', harbour='Zorvik', field='berths') + '\nSo Zorvik berths = 117.\n</think>\n\n'
@@ -93,6 +112,10 @@ CODE_ANSWER = CODE_THINK + "</think>\n\n[ANSWER]\nassert f('abc', 1) == 'cab'\n[
 # ---- what each flag's own event is (records, report, flags) -> count --------------------------------------------------------------
 def _events(rs, pred):
     return sum(1 for r in rs for e in r.get('events', ()) if pred(e))
+
+
+def _detect(rs, mech, what):
+    return sum(int(((r.get('detect') or {}).get(mech) or {}).get(what) or 0) for r in rs)
 
 
 def _flag_value(flags, flag):
@@ -132,6 +155,19 @@ EXERCISE = {
     '--block-parse': ('a python block closed in the thinking that does not parse, counted',
                       lambda rs, rep, fl: int(((rep.get('detectors') or {}).get('block parse (--block-parse)') or {})
                                               .get('does not parse') or 0)),
+    # MIP-Antiloop's acts (smoke_l4.ANTILOOP_ACTS) on the tools fixture (`tools-antiloop`): as integration_gate.EXERCISE counts them
+    '--loop-close': ('a `loop close` event (`</think>` put on a thinking loop)',
+                     lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'loop close')),
+    '--answer-close': ('an `answer close` event (an answer loop cut to one round and the final-answer cue)',
+                       lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'answer close')),
+    '--answer-rewind': ('an `answer rewind` event (an answer loop cut out whole and resampled)',
+                        lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'answer rewind')),
+    '--guard-progress': ('a cycle the counting check found let go, its rounds new (`guard progress` held)',
+                         lambda rs, rep, fl: _detect(rs, 'guard progress', 'held')),
+    '--early-cycle': ('an exact cycle at a line end of the thinking handled as a loop (`early_cycles`)',
+                      lambda rs, rep, fl: sum(int(r.get('early_cycles') or 0) for r in rs)),
+    '--shape-cap': ('a loop held by the shape cap (`shape_loops`)', lambda rs, rep, fl: sum(int(r.get('shape_loops') or 0) for r in rs)),
+    '--cover-cap': ('a loop held by the cover cap (`cover_loops`)', lambda rs, rep, fl: sum(int(r.get('cover_loops') or 0) for r in rs)),
 }
 # a flag of a set's own that may pass as `run only`: {(set, flag): (the reason, what must still hold, a count of it > 0)}
 RUN_ONLY = {
@@ -147,6 +183,19 @@ RUN_ONLY = {
         'an answer written at once by --code-answer',
         lambda rs: sum(1 for r in rs for e in r.get('events', ()) if e.get('kind') == 'exact answer' and e.get('via') == 'code answer'))
        for f in ('--code-check', '--code-steer', '--block-parse')},
+    # tools-antiloop: only --early-cycle reads the livelock. tir4b's other loop checks (Rollout.looping_now: the repeat check, the
+    # guard, the shape and cover caps, and through on_loop in the answer the answer close and its rewind) run only at the end of a
+    # request that stops at neither `</think>` nor `</tool_call>`; every request of these rows stops at one of the two (Rollout.take
+    # returns after dispatch_call, and after the model's own `</think>`), so the check is never read (measured on c7bc299, 2026-12-03:
+    # `repeat check` read 0 times on all 6 rows; early cycle read 27, held 2 on `loop`, 2 loop closes, both in a thinking section
+    # after a tool turn, 26 calls). A harness gap, reported (modules plan): the set passes them as run only while it stands.
+    **{('tools-antiloop', f): (
+        'the loop checks behind ' + f + ' (Rollout.looping_now) are read only at the end of a request that stops at neither '
+        '`</think>` nor `</tool_call>`, and every request of a tool livelock stops at one of them (measured on c7bc299: the repeat '
+        'check read 0 times on every row); the livelock is read by --early-cycle alone',
+        'a loop close on the livelock (by --early-cycle)',
+        lambda rs: sum(1 for r in rs for e in r.get('events', ()) if e.get('kind') == 'loop close'))
+       for f in ('--guard-progress', '--answer-close', '--answer-rewind', '--shape-cap', '--cover-cap')},
 }
 
 # the record fields a flag must leave on these rows (beyond preflight.REC_FIELDS): {flag: (field, rows it must be on)}
@@ -250,6 +299,8 @@ def value_failures(kind, records, report, flags, sources=(), fix=None):
                     fails.append(f'{r["id"]}: a banned step\'s chosen token re-checked {x.get("chosen_recheck")!r}')
         if '--tool-repeat-ban' in flags:
             fails += repeat_ban_failures(by_id, fix)
+        if any(f in flags for f in LOOP_FLAGS):
+            fails += loop_failures(by_id)
         if '--syntax-count' in flags:
             blocks = ((by_id.get('sy') or {}).get('syntax') or {}).get('blocks') or []
             if [(b.get('kind'), b.get('broken_at') is not None) for b in blocks][:2] != [('json', True), ('call', True)] \
@@ -351,8 +402,10 @@ def build_fixture(kind, flags, tok, fix):
         return 1, ['--signals', 'tokprob', '--tokprob-low', str(low), '--did'], sources
     if kind == 'tools':
         (fix / 'register.json').write_text(json.dumps(PF.TOOLS_REGISTER), encoding='utf-8')
-        rows = TOOL_ROWS + ([REP_ROW] if '--tool-repeat-ban' in flags else [])
-        _write(fix, rows, [_ids_line(tok, r, TOOL_ANSWERS[r['id']], r.get('tools')) for r in rows])
+        loop = any(f in flags for f in LOOP_FLAGS)
+        rows = TOOL_ROWS + ([REP_ROW] if '--tool-repeat-ban' in flags else []) + ([LOOP_ROW] if loop else [])
+        answers = dict(TOOL_ANSWERS, loop=LOOP_ROUND * loop_rounds(tok) + LOOP_END)
+        _write(fix, rows, [_ids_line(tok, r, answers[r['id']], r.get('tools')) for r in rows])
         server = ['--did']
         if _flag_value(flags, '--tool-open') == 'bias':
             server += ['--signals', 'tokprob']
@@ -371,6 +424,34 @@ def build_fixture(kind, flags, tok, fix):
         _write(fix, [row], [_ids_line(tok, row, CODE_ANSWER)])
         return 1, ['--did'], ()
     raise ValueError(kind)
+
+
+LOOP_ACT_KINDS = ('loop close', 'answer close', 'answer rewind')
+
+
+def loop_failures(by_id):
+    """The loop acts on the tools fixture: the livelock row (`loop`) is handled as a loop (early_cycles) and gets a loop close after
+    its first call (the cycle runs through the calls and the tool's replies); no other row (none repeats anything) gets a loop act."""
+    fails = []
+    rec = by_id.get('loop')
+    if rec is None:
+        return ['loop: the livelock row is not in the records (the loop flags add it to the fixture)']
+    evs = rec.get('events', ())
+    calls = [e.get('at') for e in evs if e.get('kind') == 'tool call']
+    closes = [e.get('at') for e in evs if e.get('kind') == 'loop close']
+    if not int(rec.get('early_cycles') or 0):
+        fails.append('loop: no exact cycle handled (early_cycles 0) on a reply repeating one call with one reply')
+    if not closes:
+        fails.append(f'loop: no loop close on the livelock ({len(calls)} calls)')
+    elif not calls or closes[0] <= calls[0]:
+        fails.append(f'loop: the first loop close (token {closes[0]}) comes before the first call ({calls[:1]})')
+    for rid, r in by_id.items():
+        if rid == 'loop':
+            continue
+        acts = [e.get('kind') for e in r.get('events', ()) if e.get('kind') in LOOP_ACT_KINDS]
+        if acts or int(r.get('early_cycles') or 0):
+            fails.append(f'{rid}: a loop act on a row with no repeat ({acts}, early_cycles {r.get("early_cycles")})')
+    return fails
 
 
 def repeat_ban_failures(by_id, fix):
