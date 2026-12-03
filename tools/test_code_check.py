@@ -75,6 +75,13 @@ def push(st, text):
     return found
 
 
+def apply_cut(st, det, f):
+    """The driver applied the finding `f` (tir4b.Rollout.take_stream_action tells the reader, then cuts): the reader commits it and
+    the stream is rebuilt on the text up to the cut."""
+    det.applied(f.kind, f.detail.get('info'))
+    st.open(list(st.tokens[:f.at + 1 - f.detail.get('back', 0)]) + ([0] if f.kind == 'close' else []))
+
+
 def detector(rec=None, check=False, steer=False, gate_ok=True):
     rec = record() if rec is None else rec
     gate = (lambda v: trust_gate.program_act_allowed('close', QUESTION, v, rec)) if gate_ok else None
@@ -315,7 +322,7 @@ class Detect(unittest.TestCase):
         det = detector(check=True)
         st = stream(det)
         f, = push(st, "So f('abc', 1) == 'cab'.\n")
-        det.reset(st)   # the driver's cut came: the act applied
+        apply_cut(st, det, f)   # the driver's cut came: the act applied
         self.assertTrue(det.acted)
         self.assertEqual(push(st, "Again f('abc', 1) == 'acb'.\n"), [])
 
@@ -325,8 +332,8 @@ class Detect(unittest.TestCase):
             st = stream(det)
             self.assertEqual(push(st, "So f('abc', 1) == 'bca'.\n"), [])   # equal: the model's own, nothing to steer
             f, = push(st, "So f('abc', 1) == 'cab'.\n")
-            det.reset(st)
-            self.assertEqual(push(st, "So f('abc', 1) == 'cab'.\n"), [])   # never twice on one value
+            apply_cut(st, det, f)
+            self.assertEqual(push(st, "\nSo f('abc', 1) == 'cab'.\n"), [])   # never twice on one value
             g, = push(st, "So f('abc', 1) == 'acb'.\n")
         self.assertEqual((f.kind, g.kind), ('step back', 'step back'))
 
@@ -375,6 +382,56 @@ class Detect(unittest.TestCase):
             f, = push(stream(det), f"f('abc', 1) == {stated}\n")
             self.assertTrue(CC.steer_ok(rec, f.detail['steer'][3]))
             self.assertTrue(f.detail['steer'][0].endswith(rec['value_repr']))
+
+
+class OneAct(unittest.TestCase):
+    """docs/failures.md S21 (live, fp-py4a-01): an offer was dropped as 'offered, not applied' when the request went on past its line
+    before the driver applied it, so (a)'s one-act latch never held (5 of 7 touched answers had more than one act). An act is now
+    committed when the driver applies it (CodeCheck.applied), never at the next line."""
+    def test_a_the_request_goes_past_the_offer_and_the_act_still_latches(self):
+        with mock.patch.dict(trust_gate.FORMS, TRUSTED):
+            det = detector(check=True)
+            st = stream(det)
+            f, = push(st, "So f('abc', 1) == 'cab'.\n")
+            self.assertEqual(push(st, "Again f('abc', 1) == 'acb'.\nSo f('abc', 1) == 'bca'.\n"), [])   # one offer open: no other
+            self.assertEqual(det.reader_counts['declined: an act offered, not yet applied (one act an answer)'], 2)
+            apply_cut(st, det, f)
+            self.assertTrue(det.acted)
+            self.assertEqual(push(st, "\nSo f('abc', 1) == 'bca'.\nSo f('abc', 1) == 'acb'.\n"), [])   # latched
+        self.assertEqual(det.reader_counts['applied: step back and steer'], 1)
+        self.assertEqual(det.reader_counts['offered, not applied: step back and steer'], 0)
+
+    def test_an_offer_the_driver_did_not_apply_is_void_at_the_rebuild(self):
+        det = detector(check=True)
+        st = stream(det)
+        f, = push(st, "So f('abc', 1) == 'cab'.\n")
+        st.open(list(st.tokens[:3]))   # another mechanism cut the text first
+        self.assertFalse(det.acted)
+        self.assertEqual(det.reader_counts['offered, not applied: step back and steer'], 1)
+        g, = push(st, "\nSo f('abc', 1) == 'cab'.\n")   # offered again: nothing was applied
+        self.assertEqual(g.kind, 'step back')
+
+    def test_b_never_twice_counts_applied_acts(self):
+        det = detector(steer=True)
+        st = stream(det)
+        f, = push(st, "So f('abc', 1) == 'cab'.\n")
+        self.assertEqual(push(st, "So f('abc', 1) == 'cab'.\n"), [])   # the same value while its act is open: not offered twice
+        apply_cut(st, det, f)
+        self.assertEqual((det.n_steers, det.steered), (1, {"'cab'"}))
+
+    def test_the_driver_tells_the_reader(self):
+        text = "Rotate.\nSo f('abc', 1) == 'cab'.\n"
+        r = Driver._rollout(Driver(), code_check=True)
+        det = CC.for_rollout(r, check=True)
+        st = stream(det)
+        f, = push(st, text)
+        arb = Arbiter()
+        arb.decide([f], PlanState('none'), tail=tuple(st.tokens[f.at - 3:f.at + 1]))
+        act = arb.take()
+        r.stream_hook = lambda _r: act
+        r.take(TOK.encode(text))
+        self.assertTrue(det.acted)
+        self.assertEqual(det.reader_counts['applied: step back and steer'], 1)
 
 
 class Driver(unittest.TestCase):
@@ -568,11 +625,11 @@ class V1SteerClose(unittest.TestCase):
             det = self._det()
             st = stream(det)
             f, = push(st, "So f('abc', 1) == 'cab'.\n")
-            st.open(list(st.tokens[:f.at + 1 - f.detail['back']]))   # the driver's cut: the stream rebuilt, the step back applied
+            apply_cut(st, det, f)   # the driver's cut: the step back applied, the stream rebuilt
             g, = push(st, f.detail['steer'][0])
             self.assertEqual((g.kind, g.detail['back'], g.detail['info']['after_steer'], g.detail['info']['route']),
                              ('close', 0, True, CC.FORM))
-            st.open(list(st.tokens) + [0])   # the close applied: the stream rebuilt again
+            apply_cut(st, det, g)   # the close applied: the stream rebuilt again
             self.assertEqual(push(st, "\nSo f('abc', 1) == 'bca'.\n"), [])   # one close, after the steer only
 
     def test_an_offer_the_request_went_past_is_kept_and_only_the_steered_line_closes(self):
@@ -583,14 +640,14 @@ class V1SteerClose(unittest.TestCase):
             st = stream(det)
             f, = push(st, "So f('abc', 1) == 'cab'.\n")
             push(st, 'That is the rotation.\n')   # the same request, a line past the offer
-            st.open(list(st.tokens[:f.at + 1 - f.detail['back']]))
+            apply_cut(st, det, f)
             g, = push(st, f.detail['steer'][0])
             self.assertTrue(g.detail['info']['after_steer'])
             # another line in the steered line's place (the driver did not apply the plan): no close, even if equal
             det = self._det()
             st = stream(det)
             f, = push(st, "So f('abc', 1) == 'cab'.\n")
-            st.open(list(st.tokens[:f.at + 1 - f.detail['back']]))
+            apply_cut(st, det, f)
             self.assertEqual(push(st, "'bca' it is, f('abc', 1) == 'bca'\n"), [])
         self.assertEqual(det.reader_counts['V1 no close: the line after the cut is not the steered line'], 1)
 
@@ -598,7 +655,7 @@ class V1SteerClose(unittest.TestCase):
         det = self._det()
         st = stream(det)
         f, = push(st, "So f('abc', 1) == 'cab'.\n")
-        st.open(list(st.tokens[:f.at + 1 - f.detail['back']]))
+        apply_cut(st, det, f)
         self.assertEqual(push(st, " 'bca', I think, but let me look again.\n"), [])   # words after the steered value
         self.assertEqual(det.reader_counts['V1 no close: the line after the cut is not the steered line'], 1)
         det.seed("'cab'", close_next=True)   # no expected line (a fork's line cut at 300): the reader's own read decides
@@ -611,7 +668,7 @@ class V1SteerClose(unittest.TestCase):
             det = self._det()
             st = stream(det)
             f, = push(st, "So f('abc', 1) == 'cab'.\n")
-            st.open(list(st.tokens[:f.at + 1 - f.detail['back']]))
+            apply_cut(st, det, f)
             self.assertEqual(push(st, f.detail['steer'][0]), [])
         self.assertEqual(det.reader_counts['V1 no close: the trust gate'], 1)
 
@@ -723,14 +780,14 @@ class V3Repeat(unittest.TestCase):
     def test_b_never_twice_v3_again_by_value(self):
         det = detector(steer=True)
         st = stream(det)
-        push(st, "So f('abc', 1) == 'cab'.\n")
-        det.reset(st)
-        self.assertEqual(push(st, "So f('abc', 1) == 'cab'.\n"), [])   # (b) as measured
+        f, = push(st, "So f('abc', 1) == 'cab'.\n")
+        apply_cut(st, det, f)
+        self.assertEqual(push(st, "\nSo f('abc', 1) == 'cab'.\n"), [])   # (b) as measured
         rep = CC.CodeCheck(QUESTION, record(), steer=True, repeat=True)
         st = stream(rep)
-        push(st, "So f('abc', 1) == 'cab'.\n")
-        rep.reset(st)
-        f, = push(st, 'So f(\'abc\', 1) == "cab".\n')   # the same value in other quotes: stepped back on again
+        f, = push(st, "So f('abc', 1) == 'cab'.\n")
+        apply_cut(st, rep, f)
+        f, = push(st, '\nSo f(\'abc\', 1) == "cab".\n')   # the same value in other quotes: stepped back on again
         self.assertEqual(f.kind, 'step back')
         self.assertEqual(rep.reader_counts['V3: a value proved false restated, stepped back on again'], 1)
 
@@ -738,9 +795,9 @@ class V3Repeat(unittest.TestCase):
         rep = CC.CodeCheck(QUESTION, record(), steer=True, repeat=True)
         st = stream(rep)
         for _ in range(CC.MAX_ACTS):
-            f, = push(st, "So f('abc', 1) == 'cab'.\n")
-            rep.reset(st)
-        self.assertEqual(push(st, "So f('abc', 1) == 'cab'.\n"), [])
+            f, = push(st, "\nSo f('abc', 1) == 'cab'.\n")
+            apply_cut(st, rep, f)
+        self.assertEqual(push(st, "\nSo f('abc', 1) == 'cab'.\n"), [])
         self.assertEqual(rep.reader_counts['V3 declined: the bound (MAX_ACTS step backs an answer)'], 1)
 
     def test_the_later_slot_steers_the_box_value_softly_and_lowers_the_false_value(self):
@@ -749,8 +806,8 @@ class V3Repeat(unittest.TestCase):
         det = CC.for_rollout(r, steer=True, repeat=True)
         self.assertIsNone(Planner(r, PIECES).on_trigger("So f('abc', 1) ==", 'think'))   # nothing proved false yet: no plan
         st = stream(det)
-        push(st, "So f('abc', 1) == [1].\n")   # a list stated where the box value is a string
-        det.reset(st)
+        f, = push(st, "So f('abc', 1) == [1].\n")   # a list stated where the box value is a string
+        apply_cut(st, det, f)
         plan = Planner(r, PIECES).on_trigger("So f('abc', 1) == [1].\nThus f('abc', 1) ==", 'think')
         self.assertEqual((plan.text, plan.kind, plan.mode, plan.value), (' ' + BOX, CC.SUPPRESS_KIND, 'force', BOX))
         self.assertTrue(plan.soft)   # the leading nodes soft: a word is the model's own, as --suppress-wrong's plan
@@ -764,8 +821,8 @@ class V3Repeat(unittest.TestCase):
         r = Driver._rollout(Driver(), code_steer=True, code_repeat=True)
         det = CC.for_rollout(r, steer=True, repeat=True)
         st = stream(det)
-        push(st, "So f('abc', 1) == 'cab'.\n")   # a string as the box value: both open with ` ` and `'`
-        det.reset(st)
+        f, = push(st, "So f('abc', 1) == 'cab'.\n")   # a string as the box value: both open with ` ` and `'`
+        apply_cut(st, det, f)
         plan = Planner(r, PIECES).on_trigger("So f('abc', 1) == 'cab'.\nThus f('abc', 1) ==", 'think')
         self.assertEqual((plan.kind, tuple(plan.bias)), (CC.SUPPRESS_KIND, ()))
 

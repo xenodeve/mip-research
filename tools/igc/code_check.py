@@ -472,8 +472,7 @@ class CodeCheck(_Lines):
         self.wrong = []             # V3: the values proved false and stepped back on (parsed), for the slots after
         self.close_next = False     # V1: the first finished line after an applied steer is read for the close
         self.expect = None          # V1: that line as the steer writes it (the model's line, the box value in place)
-        self.kept = None            # V1 / V3: a step back offered while the request went on past its line (see line())
-        self.offered = None
+        self.offered = []           # acts offered to the driver and not yet applied (applied() commits one; a rebuild voids the rest)
         self.fence = False
         self.prog = program_of(self.question)
         self.slot_words = slot_words(self.question)
@@ -482,34 +481,44 @@ class CodeCheck(_Lines):
 
     def seed(self, stated_value, close_next=False, expect=None):
         """A fork whose first act was applied outside this reader (tools/igc/fork_probe.py, kind code, --code-detect): the act's stated
-        value counted as stepped back on, as reset() commits an offered act."""
-        key = str(stated_value).strip()
-        self.steered.add(key)
-        self.n_steers += 1
-        got = _value(key)
-        if got is not UNREAD:
-            self.wrong.append(got)
-        self.close_next = bool(close_next and self.close_after)
-        self.expect = expect if self.close_next else None
+        value counted as stepped back on, as applied() commits an act the driver applied."""
+        self._commit(dict(what='step back and steer', check=False, key=str(stated_value).strip(), expect=expect),
+                      close_next=close_next)
         self.reader_counts['applied: step back and steer (the fork\'s first act)'] += 1
+
+    def _commit(self, off, close_next=None):
+        self.acted = self.acted or off['check']
+        if off.get('key') is not None:   # a step back: its stated value is stepped back on, the steered line is software's
+            self.steered.add(off['key'])
+            self.n_steers += 1
+            got = _value(off['key'])
+            if got is not UNREAD:
+                self.wrong.append(got)
+            self.close_next = bool(self.close_after and not off['check'] if close_next is None else close_next and self.close_after)
+            self.expect = off.get('expect') if self.close_next else None
+
+    def applied(self, kind, info):
+        """The driver applied one of this reader's acts (tir4b.Rollout.take_stream_action, after the cut): the act is committed here,
+        never at the next line or the next rebuild (the one-act latch of (a), (b)'s "never twice on one", V3's bound and V1's close
+        all count applied acts only; docs/failures.md S21). `kind` 'close' or 'step back'; `info` the finding's info."""
+        key = str((info or {}).get('stated') or '').strip()
+        want = 'step back and steer' if kind != 'close' else None
+        for n, off in enumerate(self.offered):
+            if (want is None and off.get('key') is None) or (want is not None and off.get('key') == key):
+                del self.offered[n]
+                break
+        else:   # applied with no offer of this reader's on record (an act built elsewhere): committed from its info
+            off = dict(what=want or 'close', check=bool(self.check), key=key if want else None, expect=None)
+        self._commit(off)
+        self.reader_counts[f'applied: {off["what"]}'] += 1
 
     def reset(self, stream):
         super().reset(stream)
         self.fence = False
         self.last_call = None
-        off, self.offered = self.offered or self.kept, None
-        self.kept = None
-        if off is not None:   # the cut came: the offered act was applied
-            self.expect = off.get('expect')
-            self.acted = self.acted or off['check']
-            if off.get('key') is not None:
-                self.steered.add(off['key'])
-                self.n_steers += 1
-                got = _value(off['key'])
-                if got is not UNREAD:
-                    self.wrong.append(got)
-                self.close_next = self.close_after and not off['check']
-            self.reader_counts[f'applied: {off["what"]}'] += 1
+        for off in self.offered:   # the text was rebuilt and the driver did not apply it: void
+            self.reader_counts[f'offered, not applied: {off["what"]}'] += 1
+        self.offered = []
 
     def proved_false(self, got):
         """True when `got` equals (the set's `==`) a value this answer was already stepped back on."""
@@ -552,14 +561,8 @@ class CodeCheck(_Lines):
         if not new:
             return None
         c = self.reader_counts
-        if self.offered is not None:
-            c[f'offered, not applied: {self.offered["what"]}'] += 1
-            if (self.close_after or self.repeat) and self.offered.get('key') is not None:
-                # the request can go on past the offered line before the driver takes the action at its end (the fake server's
-                # replay, measured in the gate set code-steer-close): the offer is kept for the next rebuild (reset). V1's close still
-                # needs the steered line itself (`expect`), so an offer the driver did not apply never closes; (b) as measured drops it
-                self.kept = self.offered
-            self.offered = None
+        # an offer stays open until the driver applies it (applied()) or a rebuild voids it (reset()): the request can go on past
+        # the offered line before the driver takes the action at its end (docs/failures.md S21)
         close_next, self.close_next = self.close_next, False   # V1: only the first finished line after the applied steer
         expect, self.expect = self.expect, None
         if close_next and expect is not None and text.strip() != expect.strip():
@@ -595,16 +598,19 @@ class CodeCheck(_Lines):
                 if not ok:
                     c['V1 no close: the trust gate'] += 1
                     return None
-                self.offered = dict(what='close after the steer', check=False)
+                self.offered.append(dict(what='close after the steer', check=False))
                 c['held: close after the steer'] += 1
                 return Finding(self.name, i, 'close', dict(back=0, info=dict(info, value=value, route=FORM, after_steer=True)))
             if not self.check or self.acted:
+                return None
+            if self.offered:
+                c['declined: an act offered, not yet applied (one act an answer)'] += 1
                 return None
             ok, why = self.gate(value) if self.gate is not None else (False, 'no gate')
             if not ok:
                 c['declined: the trust gate (close)'] += 1
                 return None
-            self.offered = dict(what='close', check=True)
+            self.offered.append(dict(what='close', check=True))
             c['held: close'] += 1
             return Finding(self.name, i, 'close', dict(back=0, info=dict(info, value=value, route=FORM)))
         c['differs'] += 1
@@ -612,6 +618,12 @@ class CodeCheck(_Lines):
             c['V1 no close: the line after the steer states another value'] += 1
         key = value.strip()
         if self.check and self.acted:
+            return None
+        if self.check and self.offered:
+            c['declined: an act offered, not yet applied (one act an answer)'] += 1
+            return None
+        if not self.check and any(o.get('key') == key for o in self.offered):
+            c['declined: this value is offered, not yet applied'] += 1
             return None
         if not self.check and not self.repeat and (key in self.steered or self.n_steers >= MAX_ACTS):
             c['declined: this value was stepped back on, or the cap'] += 1   # (b) as measured: keyed by the stated text
@@ -638,8 +650,8 @@ class CodeCheck(_Lines):
         if self.spell is not None and not self.spell(steer_text):
             c['declined: the channel cannot spell the box value'] += 1
             return None
-        self.offered = dict(what='step back and steer', check=self.check, key=key,
-                            expect=text[:at] + self.record['value_repr'] + text[at + len(value):] if self.close_after else None)
+        self.offered.append(dict(what='step back and steer', check=self.check, key=key,
+                                 expect=text[:at] + self.record['value_repr'] + text[at + len(value):] if self.close_after else None))
         c['held: step back and steer'] += 1
         steer = (steer_text, KIND, f'f({prog[1]})'[:200], self.record['value_repr'])
         return Finding(self.name, i, 'step back', dict(back=i + 1 - cut, steer=steer, info=info))

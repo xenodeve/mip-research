@@ -2450,6 +2450,10 @@ class Rollout:
         self.events.append(dict(kind='stream action', by=act.by, action=act.kind, at=cut, cut_tokens=dropped,
                                 model_tokens=self.model_tokens(), **info))
         self.count('stream ' + act.by, 'acted')
+        if act.by == 'code_check' and getattr(self, 'code_reader', None) is not None:
+            # PY4: the reader commits the act here, where it is applied (its one-act latch, (b)'s never twice, V3's bound; an offer
+            # the request went past is not dropped: docs/failures.md S21)
+            self.code_reader.applied(act.kind, act.info)
         if info and isinstance(act.info.get('n'), int) and act.by == 'algorithm_track':
             self.factored_nums.add(act.info['n'])   # the tracker's fact for N given: --factor-fact does not give it again
         if act.steer is not None:
