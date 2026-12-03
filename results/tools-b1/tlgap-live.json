@@ -132,7 +132,7 @@
    "note": "B1-N-034#1 is right in both arms once the rule's miss is corrected"
   },
   "pass_rule": "not passed: lead 4 >= 2 but p 0.0625 by the reader (and corrected) is not < 0.05; the rule alone passes (p 0.031)",
-  "note": "not token-paired (12 in flight; every pair parts at character 15-1800, before any act): the totals and the per-answer acts are the read"
+  "note": "not token-paired (12 in flight): of the 50 pairs 9 have identical text in both arms, the other 41 part at character 9-1800; the 5 acted answers part before their first act: the totals and the per-answer acts are the read"
  },
  "livelocks": "the arm's 4 livelock reads (B1-M-033#1, B1-M-062#0, B1-N-014#0, B1-N-034#1) each end with the answer close, 0 calls after: 3 right, 1 wrong (B1-M-033#1); B1-M-033#0 ended by the answer close after 2 rewinds, no livelock read, wrong. Control's 4 livelocks (B1-M-062#0, B1-N-014#0, B1-N-021#0, B1-N-079#1) and 2 repeat-check cuts end stuck; the arm has 0 stuck of 50",
  "right_to_wrong": 0,
@@ -161,7 +161,7 @@
  },
  "longest_answer": {
   "antiloop": "B1-M-033#1, 33 calls (control's longest: 21, B1-M-062#0; control's B1-M-033#1: 11 calls, 7,025 tokens, stuck by the repeat check)",
-  "why": "the arm's path is not control's (parted early); its 33 calls are 14 calls of 7 distinct keys (tool errors among them), then one call repeated with one reply up to the livelock's 20 rounds (period 1, read at call 33); its 3 loop closes came at calls 23, 32 and 33 and did not end the cycle (a close of the thinking a tool reply opened, as in TL-gap); the livelock's threshold, not a missed read, sets the length; 0 calls after the act"
+  "why": "the arm's path is not control's (parted early); its log holds 33 dispatched calls: 14 of 7 distinct keys (tool, arguments, kind, result), then 19 of one call answered with one tool error; the 34th identical call made the 20th round of the livelock (period 1) and was cut unanswered; its 3 loop closes came at calls 23, 32 and 33 and did not end the cycle (a close of the thinking a tool reply opened, as in TL-gap); the livelock's threshold (LIVELOCK_ROUNDS 20, tir4b.py:50-55), not a missed read, sets the length; 0 calls after the act"
  },
  "answer_close_values": {
   "in_tool_replies": "5 of 5 (answer_class._from_tool: the final value equals an `ok` reply of that answer's call log): 3 right, 2 wrong (B1-M-033#0, #1)",
