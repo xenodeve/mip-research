@@ -944,5 +944,66 @@
    }
   }
  },
- "seconds": 252.6
+ "seconds": 252.6,
+ "fixed_article_2026_12_03": {
+  "question": "the live arm's reach with the article fixed: with the article set by the subject rule (R1's own articles), how often does the live DK1 extractor's sentence hold a gold alias",
+  "script": "scripts/pc/se3_fixed_article_replay.py (rule stated in its docstring before the first run); per-fork ids and booleans: WORK/search/se3-fixed-article-replay.jsonl (outside the repository)",
+  "bank": "WORK/search/se3-bank-se2-own.jsonl: the 55 own-article forks (38 q), tune side, asserted",
+  "rule": "own = every article any question span keys (se3_oracle_facts.subjects, pooled; R1's set); store.bm25(question, DK1_FETCH, subject_only=True, articles=own), first non-heading atom; search_steer.extract fact_line; voice / markup and the channel's spelling as fork_probe.search_fact; no gold, no `require`",
+  "classify": "se3_fork_read.whole (gold) / inside (no_exact) / else wrong; declined with its reason",
+  "reach": {
+   "gold": {
+    "forks": 11,
+    "questions": 7
+   },
+   "no_exact": {
+    "forks": 1,
+    "questions": 1
+   },
+   "wrong": {
+    "forks": 41,
+    "questions": 29
+   },
+   "declined": {
+    "forks": 2,
+    "questions": 1,
+    "why": "nothing retrieved in the own articles"
+   }
+  },
+  "against_the_live_retriever": {
+   "gold_stays_gold": "8 forks (5 q)",
+   "wrong_to_gold": "3 forks (2 q)",
+   "wrong_to_no_exact": "1 fork (1 q)",
+   "wrong_stays_wrong": "41 forks (29 q)",
+   "wrong_to_declined": "2 forks (1 q)",
+   "gold_lost": 0
+  },
+  "sanity": "on the 13 forks (9 q) R1 kept, the fixed-article atom equals the live atom on 13 of 13 (a filter adds 0 to BM25)",
+  "own_articles_per_fork": "1 to 127 articles (a span keys every title it matches); 6 forks have one article",
+  "diagnostic_where_the_wrong_atoms_sit": "compared by article id with the frozen oracle file (se3-oracle-facts.jsonl, ids only): of the 41 wrong, 10 forks (7 q) are in the oracle's own article (the extractor picks another sentence) and 31 (22 q) in another article the spans key; the 11 gold and 1 no_exact are all in the oracle's article",
+  "on_rule_wrong_forks": "gold on 10 of the 53 rule-wrong forks (6 q)",
+  "read": "with the article fixed the live extractor reaches a gold alias on 7 of 38 q (11 of 55 forks) and steers a wrong atom on 29 q (41 forks): fixing the article by the subject rule adds 2 q of gold and leaves the wrong atoms, which now come mostly from the subject rule keying several articles (22 q) and then from the sentence chosen inside the right one (7 q). Under \"a wrong atom steered stops the mechanism\" the live arm still waits for a sourced rule that reaches 0 wrong. A CPU reach count on a tier the oracle selected with the gold, not a live result",
+  "ids": {
+   "gold": [
+    "popqa-2126879#0",
+    "popqa-2126879#1",
+    "popqa-2136260#1",
+    "popqa-3904602#0",
+    "popqa-3904602#1",
+    "popqa-3952545#1",
+    "popqa-4090043#0",
+    "popqa-4090043#1",
+    "popqa-707439#0",
+    "simpleqa-4172#0",
+    "simpleqa-4172#1"
+   ],
+   "no_exact": [
+    "popqa-6305089#0"
+   ],
+   "declined": [
+    "popqa-3232712#0",
+    "popqa-3232712#1"
+   ]
+  }
+ }
 }
