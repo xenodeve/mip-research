@@ -259,5 +259,6 @@
    }
   }
  ],
- "cannot_show": "what the model writes after an act (a live run); token indices after the first act are counterfactual"
+ "cannot_show": "what the model writes after an act (a live run); token indices after the first act are counterfactual",
+ "correction": "2026-12-03, correction (commit 3fb6734's investigation): a2c1513's message said the stack's --early-cycle 'ends all 6 livelocks at tokens 1126-15428'. It does not show that. The 6 `loop close` acts fire (after 10-69 calls, at tokens 1,126-15,428 of the stored text), but each lands in a thinking section that a tool reply opened (20-135 tokens into it, per 3fb6734), where the close puts `</think>` where the model was about to write its own; it does not stop the next call. This replay stops at the first act, so an end of the livelock was never shown; in the gate fixture (scripts/pc/gate_modules.py, set tools-antiloop) calls went on after the first close (17 of them, per 3fb6734). What the live model does after the close is not measured. The loop checks that could end it (Rollout.looping_now: the repeat check, guard, caps, answer close) are never read in a tool livelock (modules plan TL-gap)."
 }
