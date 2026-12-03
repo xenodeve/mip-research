@@ -104,7 +104,9 @@ The rules agents miss most, all in full in `AGENTS.md`:
    was steered or put in the thinking); written by software (software chose the final value). A gain is stated per class. An answer
    whose value came from a run of the model's own program is guided by software (developer, 2026-11-25).
    **The latest rulings stand** (developer, 2026-11-29): the 2026-11-15 rulings, merged on 2026-11-28 from a line the 2026-11-25/26
-   rulings were written without, give way where they differ: nothing is steered after `</think>` (`--steer-box` removed). Kept, as
+   rulings were written without, give way where they differ: nothing is steered after `</think>` (`--steer-box` removed; one amendment, 2026-12-03: MIP-Syntax may **ban**, never
+   force or insert, the tokens that make a tool call or structured block unparseable after `</think>`, developer: "ได้ เฉพาะห้ามโครงสร้างที่ parse ไม่ได้", translated "yes, only banning
+   structure that cannot be parsed"; modules plan ruling 14, full rule in `AGENTS.md`). Kept, as
    they do not differ: each steered step records its kind (raise a candidate the model has, or insert one it lacks and force it);
    `--steer-close` (a raise-only `</think>` offer, off); `--question-close` (failed 2026-11-15, off) and `--search-bound` (a
    sentence in software's voice: a comparison arm only, off).
@@ -159,7 +161,9 @@ The rules agents miss most, all in full in `AGENTS.md`:
 11b. **A merge into `main` waits for the OpenCode review** (developer, 2026-11-28): check `opencode-review` green on the pull
    request's head commit, every finding checked against the code and fixed or answered with its reason; a failed run is not a
    pass. Not enforced while Actions are locked by billing: a merge then needs the developer's word and says
-   `opencode-review: not-run (Actions locked)`. Full rule in `AGENTS.md`, details in [`docs/review-gate.md`](docs/review-gate.md).
+   `opencode-review: not-run (Actions locked)`. Full rule in `AGENTS.md`, details in [`docs/review-gate.md`](docs/review-gate.md). **Since 2026-12-03 work is pushed straight to `main`**
+   (developer, 2026-12-03: "push เข้า main ตรง ๆ", translated "push straight into main"), no pull request, while Actions stay locked by billing (PR #34 records
+   the locked run); the commit says `opencode-review: not-run (Actions locked)`.
 12. **The docs are the source of truth, updated as information arrives.** The catalog (`docs/INDEX.md` and its pages) is the
    current state, `docs/plans/` the open work, `docs/ERRATA.md` the withdrawn and corrected claims; issues and `docs/archive/` are
    history. A result, correction, decision or bug goes into the docs in the same turn as its issue comment. Never quote a number

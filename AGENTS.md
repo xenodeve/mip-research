@@ -98,7 +98,8 @@ did not follow where the wrong answers come from. Each rule names the mistake it
   from now on). (Amended 2026-11-26, "What software can do at once, software does": software may write the final answer; what stays is
   the label.) **The latest rulings stand** (developer, 2026-11-29: "ยึดตามของใหม่ ล่าสุด"): the rulings of 2026-11-15, merged into
   this branch on 2026-11-28 from a line the 2026-11-25/26 rulings were written without, give way where they differ. Withdrawn:
-  values steered in the final answer and the box's value raised (`--steer-box`, removed); nothing is steered after `</think>`. Kept
+  values steered in the final answer and the box's value raised (`--steer-box`, removed); nothing is steered after `</think>`
+  (one amendment, 2026-12-03, ruling 14 of the modules plan, below: MIP-Syntax may only **ban** tokens after `</think>`). Kept
   from that day, as they do not differ: every steered step records its kind (**two kinds of steering**: a value the model has among
   its candidates, raised; one it lacks, inserted and forced), and `--steer-close`, a raise-only offer of `</think>` after a fixed
   computation's value (off). `--search-bound`'s stated fact is a sentence in software's voice, so under the rule of voice
@@ -122,6 +123,12 @@ did not follow where the wrong answers come from. Each rule names the mistake it
 - **A verified candidate may close the thinking** (developer, 2026-11-26). When software's exact check says the value the model
   reached satisfies the question's conditions, MIP may close the thinking so the model answers with its own value: class the
   model's own, the close counted as a touch.
+- **MIP-Syntax may ban, after `</think>`, the tokens that make a structure unparseable** (developer, 2026-12-03, answering the question the
+  modules plan asked on 2026-12-02 about the native tool call in the reply: "ได้ เฉพาะห้ามโครงสร้างที่ parse ไม่ได้", translated: "yes, only banning structure that cannot
+  be parsed"). After `</think>`, in a tool call or a structured block, MIP may ban (never force, never insert) the tokens that would make it
+  unparseable or break its schema; nothing is inserted, no value is steered, the final answer's text is untouched; every ban is counted and
+  re-checked by an independent parser, and it is measured as its own arm against control under the usual gates. **This amends the
+  2026-11-29 "nothing is steered after `</think>`" for this one case only** (modules plan, ruling 14; SY5's ban-only form).
 - **A path proved false may be named false, with its reason** (developer, 2026-11-26: "not only telling the model: intervene on
   the next tokens once this path is caught wrong ... better still, insert the reason why it is wrong"). When a candidate or a line
   is proved false by an exact check, MIP may step back and insert, in the thinking only, a line that says the path is wrong, with
@@ -579,7 +586,10 @@ The docs in this repo are what agents and the project act on, so they are kept c
   is not a pass. **Not enforced yet:** GitHub Actions on the account are locked by billing (2026-11-27), so the review cannot run;
   until it can, a merge into `main` needs the developer's word for that merge and its message says
   `opencode-review: not-run (Actions locked)`. Details, the ruleset that makes it required, and what it can and cannot check:
-  [`docs/review-gate.md`](docs/review-gate.md).
+  [`docs/review-gate.md`](docs/review-gate.md). **Since 2026-12-03 work is pushed straight to `main`** (developer, 2026-12-03, asked in a
+  dialog which way to land work: "push เข้า main ตรง ๆ", translated: "push straight into main"): no pull request, no branch to merge, while GitHub Actions
+  stay locked by billing so the review gate cannot run (PR #34 records the locked run); a commit to `main` says
+  `opencode-review: not-run (Actions locked)` where the gate would have applied, and the gate in full returns when Actions run again.
 - **Code from other projects:** permissive licences (MIT, BSD, Apache-2.0, ISC, BSL-1.0, zlib, PSF) may be copied with their notice
   kept and recorded in `third_party/`; copyleft is never copied; linking a new dependency needs a conversation first.
 - **The engine reimplements, this repo is the reference** (2026-11-08): rules, forms, refusals and thresholds live here as code,
