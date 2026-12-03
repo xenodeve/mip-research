@@ -1,0 +1,47 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md TL-gap: the misses the fix can reach, repeated with a fresh baseline (AGENTS.md 'repeat only the misses the feature can reach')",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti (GPU 1), frozen run-ef162ce (stamp q3-stamp-ef162ce.json), -c 393216, LIVE 12, 8 seeds, T 0.6, signals tokprob,cand k 64, NOEXACT",
+ "date": "2026-12-03",
+ "rows": "C:/Users/xenod/mip-work/tools-b1/rows-tlmiss.jsonl: 9 q = every question with a stuck answer in the fresh control of the whole bed (7) or unfinished in TL3 (5), deduplicated: B1-L-151, B1-M-022, B1-M-023, B1-M-033, B1-M-062, B1-N-014, B1-N-021, B1-N-079, B1-N-086",
+ "records": "C:/Users/xenod/mip-work/bed4/fp-tlmiss-{control,antiloop}",
+ "control": {
+  "answers": 72,
+  "right_rule": 45,
+  "right_reader": 47,
+  "finish": {
+   "stop": 47,
+   "stuck": 25
+  },
+  "tokens": 149392
+ },
+ "antiloop": {
+  "answers": 72,
+  "right_rule": 57,
+  "right_reader": 57,
+  "finish": {
+   "stop": 72
+  },
+  "tokens": 132958
+ },
+ "pass_rule_samples_2_7": {
+  "note": "samples 0-1 reuse the whole-bed seeds, so the pairs are read on samples 2-7 only (stated before the run)",
+  "rule": {
+   "antiloop_only": 12,
+   "control_only": 0,
+   "q": 5,
+   "p": 0.00024
+  },
+  "reader": {
+   "antiloop_only": 10,
+   "control_only": 0,
+   "q": 5,
+   "p": 0.00098
+  }
+ },
+ "touched": {
+  "gains_with_an_act": 6,
+  "losses_with_an_act": 0
+ },
+ "read": "PASSED on the misses the fix can reach: lead 12 (rule) and 10 (reader), 0 against, p < 0.001 both, 5 q; stuck 0 of 72 against 25; tokens -11 %. Not token-paired (12 in flight): pairs by (id, sample) seed. Over the whole bed the room is these 9 q (the whole-bed read: results/tools-b1/tlgap-wholebed.json, not passed there at 2 seeds).",
+ "gold_exposure": "rule and reader scored all 144 answers; no gold or reply text read by the master agent"
+}
