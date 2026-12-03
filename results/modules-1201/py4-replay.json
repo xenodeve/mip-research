@@ -6988,6 +6988,36 @@
    }
   },
   "v2_slots_note": "V2 (--code-raise) slots: PY3 2925 slots in 288 answers / 155 q, held out 504 in 53 / 36; slots and reads equal to the 09:16 variants replay (modules-cpu/py4/replay-variants.json), which counted slots as answers (fixed since)",
-  "verdict": "(a), (b), (c): acts equal to the 92551db record on both sets, 0 differences to read; 0 wrong values"
+  "verdict": "(a), (b), (c): acts equal to the 92551db record on both sets, 0 differences to read; 0 wrong values",
+  "a_latch_precount": {
+   "date": "2026-12-03",
+   "question": "with the S21 latch a step back uses (a)'s one act: answers whose first (a) act is a step back and whose stored thinking later states the box value (a close (a) would have made, lost)",
+   "how": "py4_replay.replay_answer mode check for the first act; then code_check's reader (steer mode, nothing applied) over the same stored ids, counting lines read `equal` to the box value after the first act's token. Stored text past the act is not the live path (the steer changes it)",
+   "pc3": {
+    "first_close": 209,
+    "first_step_back": 24,
+    "later_state_box": {
+     "answers": 2,
+     "questions": 2,
+     "ended_right": 1,
+     "ids": [
+      "cruxeval-sample_794#0",
+      "py2gen-168#1"
+     ]
+    }
+   },
+   "held_out": {
+    "first_close": 40,
+    "first_step_back": 6,
+    "later_state_box": {
+     "answers": 1,
+     "questions": 1,
+     "ended_right": 1,
+     "ids": [
+      "cruxeval-sample_491#1"
+     ]
+    }
+   }
+  }
  }
 }

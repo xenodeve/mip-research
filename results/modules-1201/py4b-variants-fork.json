@@ -24,9 +24,24 @@
    "continuation_tokens": 140220,
    "pairs_vs_none": "3 vs 4 (p 0.77)",
    "closes": 26,
-   "reply_value_equal_closed": 0,
-   "reply_value_differs": 25,
-   "unparsed": 1
+   "closed_answers": {
+    "answers": 26,
+    "questions": 13
+   },
+   "reply_value": {
+    "box": 0,
+    "pre_steer_stated": 26,
+    "other": 0,
+    "unread": 0,
+    "how": "suite_score.code_value on the whole text (the set's own reader of the reply) against the bank's act.info.stated (fb-ef-steer.jsonl, the value the step back replaced) and the box value_repr, by cruxeval_equal; the earlier 25 + 1 unparsed read the reply span alone"
+   },
+   "last_thinking_line": {
+    "states_box": 26,
+    "states_pre_steer": 0,
+    "pre_steer_text_on_line": 0,
+    "how": "the last non-empty line before </think>, read by code_check.stated (and the stated text searched as a substring); it is the close's own line in 26 of 26"
+   },
+   "read": "every closed answer's reply writes the model's own pre-steer value (26 of 26, 13 q), while the last thinking line states the box value and holds no trace of the old one: the plan's line end is not the cause; the model returns to its earlier value in the reply turn"
   },
   "v3": {
    "right_rule": 8,
@@ -58,11 +73,53 @@
    },
    "continuation_tokens": 294904,
    "pairs_vs_none": "0 vs 1",
-   "note": "every raise declined in the smoke (the model sampled another token); the raise alone does not move the value"
+   "raise_plans": {
+    "plans": 359,
+    "answers": 48,
+    "questions": 20,
+    "fork_first_act": 48,
+    "planner_held": 311,
+    "with_a_raise_step": 207,
+    "raise_steps": 1119,
+    "finished": 1,
+    "dropped": 358,
+    "planner_declined": 0,
+    "first_step": {
+     "raised": 207,
+     "declined_by_the_shim": 152
+    },
+    "dropped_after": {
+     "node_0": 152,
+     "node_1": 37,
+     "node_2": 91,
+     "node_3_or_more": 78
+    },
+    "box_first_token_rank": {
+     "rank_1": 195,
+     "rank_2_8": 79,
+     "not_in_top_8": 85
+    },
+    "fork_first_act_rank": {
+     "rank_1": 30,
+     "rank_2_5": 10,
+     "not_in_top_8": 8
+    },
+    "why": "mode raise moves a token only when it is among the request's candidates (top_k 20, top_p 0.95, mip_channel.py header); a step whose box token is not a candidate is reported `declined` by the shim and the plan is dropped there (mip_channel._advance -> _drop). Every one of the 358 drops is preceded by a declined step (358 declined steps in all). Planner refusals (_code_slot: not the box record's, cannot spell) 0"
+   },
+   "cause": "not a decline of the plan: the planner held every slot (311 + the 48 fork acts). At the slot the box value's first token was already the model's first choice in 195 of 359 plans (30 of 48 fork acts), so the raise added nothing there; 152 plans had their first token outside the candidates (85 not in the top 8) and dropped at once; the rest raised 1-82 tokens and dropped where the box value's next token left the candidates. 1 plan of 359 finished. The raise cannot reach a value the model does not already sample, which is what the slot forks hold (a wrong stated value)"
   }
  },
  "values_not_box": 0,
  "a_a": "this none 5/48 on the forks where the first fork test's none had 2/48 and act 6/48 (results/modules-1201/py4b-fork.json): that 6 vs 2 was inside the A/A",
- "read": "no variant passes its fork test. Every value put equals the box. V1 closes the thinking on the box value in 26 answers and the reply then writes another value in 25 of 25 (the model's own); V3 doubles the stuck answers; V2's raise is declined. The reply turn is where the value is lost: the reach of an act there (an answer sent back with its reason, --system-route's (c) under the trust gate, or software writing the verified value as (c) does) is 25 answers; a plan row before any code.",
- "gold_exposure": "rule and reader scored all answers; values compared with the box record in code, none printed"
+ "read": "no variant passes its fork test. Every value put equals the box. V1 closes the thinking on the box value in 26 answers and the reply then writes the model's own pre-steer value in 26 of 26 (13 q), the last thinking line stating the box value; V3 doubles the stuck answers; V2's raise moves only a token already among the candidates (1 of 359 plans finished). The reply turn is where the value is lost: the reach of an act there (an answer sent back with its reason, --system-route's (c) under the trust gate, or software writing the verified value as (c) does) is 26 answers (13 q); a plan row before any code.",
+ "gold_exposure": "rule and reader scored all answers; values compared with the box record in code, none printed",
+ "a_a_prefix": {
+  "forks": 24,
+  "questions": 20,
+  "prefix_ids_equal": 24,
+  "prompt_ids_equal": 24,
+  "act_equal": 24,
+  "box_equal": 24,
+  "banks": "modules-cpu/py4/fb-ef-steer.jsonl (this test; arm.json of steer-none/v1/v3) against fork-bank-steer.jsonl (the first fork test), keyed by (id, sample); each record fork_prefix_tokens equals the bank prefix length (48 of 48 per arm)"
+ }
 }
