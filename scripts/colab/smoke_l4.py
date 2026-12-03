@@ -102,7 +102,7 @@ PY4C = f'{PILOT_RECORD_ONLY} --code-answer'
 # line read whole closes through the trust gate), V2 --code-raise (the box value raised at the call's output slot), V3 --code-repeat
 # (a value proved false and restated stepped back on again, the false value lowered at later slots). (a) stays PY4A (--code-check).
 PY4B1 = f'{PY4B} --code-steer-close'
-PY4B2 = f'{PY4B} --code-raise'
+PY4B2 = f'{PILOT_RECORD_ONLY} --code-raise'   # V2 alone (no step back): the set the integration gate's code-raise checks; never run with --code-steer untested
 PY4B3 = f'{PY4B} --code-repeat'
 # p5 `best` (the developer's test plan of 2026-11-26: each point is tested alone to pick its best variant, then the best variants
 # together against control, because points can interact): the stack (STACK less --channel --stream-detect, which the record-only set

@@ -106,14 +106,15 @@ class FirstPassLauncher(unittest.TestCase):
                     self.assertNotIn(other, flags)
 
     def test_arms_py4b_variants_take_b_and_one_flag_each(self):
-        # ruling 13 (2026-12-03): V1-V3 each on (b) (smoke_l4.PY4B1-3), differing from PY4B by its own flag only
+        # ruling 13 (2026-12-03): V1, V3 on (b) (smoke_l4.PY4B1, PY4B3) differing from PY4B by their own flag; V2 (PY4B2) the raise alone
         smoke = _smoke()
         own = {'py4b1': '--code-steer-close', 'py4b2': '--code-raise', 'py4b3': '--code-repeat'}
         for arm, flag in own.items():
             with self.subTest(arm):
                 setup, _ = self.launch(ARM=arm)
                 flags = setup.split(f'arm {arm}:', 1)[1].split(';', 1)[0].split()
-                self.assertEqual(flags, smoke.PILOT_RECORD_ONLY.split() + ['--code-steer', flag])
+                base = [] if arm == 'py4b2' else ['--code-steer']   # V2 alone: the raise with no step back, as the gate's code-raise set
+                self.assertEqual(flags, smoke.PILOT_RECORD_ONLY.split() + base + [flag])
                 self.assertEqual(getattr(smoke, arm.upper()).split(), flags)
                 for other in set(own.values()) - {flag} | {'--code-check', '--code-answer'}:
                     self.assertNotIn(other, flags)
