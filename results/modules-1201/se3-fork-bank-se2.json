@@ -1735,7 +1735,8 @@
    "simpleqa-4172#0",
    "simpleqa-4172#1"
   ],
-  "headline": "own article (primary): 55 forks in 38 q survive the voice and spelling filters, 55 of 55 (53 forks in 36 q rule-wrong), f00-f03 21 in 17 q, f04-f07 34 in 21 q; other article 28 of 28 (20 q); missed 0 of 25 (nothing retrieved); no entry 0 of 11. The number that will run on the primary tier: 55 forks"
+  "headline": "own article (primary): 55 forks in 38 q survive the voice and spelling filters, 55 of 55 (53 forks in 36 q rule-wrong), f00-f03 21 in 17 q, f04-f07 34 in 21 q; other article 28 of 28 (20 q); missed 0 of 25 (nothing retrieved); no entry 0 of 11. The number that will run on the primary tier: 55 forks",
+  "will_run": "fork_probe.run_search_forks runs every eligible fork: 83 (own article 55, the primary tier; other article 28), each read apart by tier; missed 25 and no entry 11 are left out of every arm"
  },
  "read_plan": {
   "uptake": "per fork answer of every arm: does the steered fact's name reach the reply: the gold alias the steered atom holds stands as one value in a committed statement of the reply (tools.igc.suite_score.committed_statements and _alias_reading == right on that alias; `uptake`), and, apart, anywhere in the reply (`named`); counted per arm with `none` as the base rate (the same alias read in none's reply), by tier, never pooled; a fact arm answer that takes the fact in its thinking and drops it in the reply is counted apart",

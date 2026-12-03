@@ -255,8 +255,9 @@ own program), so the bed measures software answering**: the box runs the program
 | PY4 (a), fork test of the close | the act at its point, from PY3's stored prefixes (a fork test, not a paired run) | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER, frozen run-5c8ba36, 2 seeds a fork | **stuck group** (14 forks, 14 q, 28 answers): the close right 28 (rule = reader) against none's 18; the close alone right 10 (7 q) vs 0, p 0.00098; continuation tokens 1,773 against none's 128,040 (none's 18 are its own draw from prefixes whose stored answers ended stuck). **Right group** (195 forks, 115 q, 390 answers): 390 right, **0 turned wrong**; continuation tokens 15,832 against 471,893 stored tokens after the cut. Class: the model's own (the close a touch)[^py4a01] | [`py4a-fork.json`](../results/modules-1201/py4a-fork.json) |
 
 PY4 (c) and PY3 ran on different tir4b commits and are compared as totals, not token-paired (the arm writes at token 0). Arms (a)
-and (b), the ones that act inside the model's own reasoning: (a)'s close passed its fork test (above); its paired run and (b)'s fork
-test wait for a new stamp of the fixed tree (S21, S22).
+and (b), the ones that act inside the model's own reasoning: (a)'s close passed its fork test (above), and its paired run waits for a
+new stamp of the fixed tree (S21, S22); (b)'s fork test is recorded in [`py4b-fork.json`](../results/modules-1201/py4b-fork.json) and its
+variants (PY4b) follow it.
 
 **MIP-Search: control's first pass and the stages before any act.** Rows ([`search-rows.json`](../results/modules-1201/search-rows.json)):
 300 arm-half questions, PopQA 200 and SimpleQA 100, drawn by a hash fixed before reading, each split into tune and check sides. RTX

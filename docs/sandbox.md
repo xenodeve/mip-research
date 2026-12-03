@@ -260,7 +260,9 @@ value steered where the model writes the output), (c) `--code-answer` (answered 
 - **PY4 (c) live, the same card, rows and seeds:** **320 of 320 right** (rule and reader) against control's 226, written by
   software on every answer, 0 wrong values, **320 tokens against 2,672,047**
   ([`py4c-pass.json`](../results/modules-1201/py4c-pass.json); totals, the two on different tir4b commits).
-- Not measured yet: (a) and (b) live (a fork test at the act, then a paired run after a new stamp); PY5-PY9.
+- (a)'s close passed its fork test at the act (2026-12-03, RTX 4070 SUPER, frozen run-5c8ba36; [`py4a-fork.json`](../results/modules-1201/py4a-fork.json)):
+  10 of 28 stuck answers (7 q) turned right against none, 0 of 390 right answers turned wrong. Not measured yet: (a)'s paired run on
+  the fixed tree (S21, S22) and (b) live; PY5-PY9.
 - Full table: [benchmarks](benchmarks.md#modules-on-the-pc-layer-tools-the-python-mini-sandbox-search-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-12-0203).
 
 ## MIP-Tools on the 4B: control's first pass with tools (TL3, 2026-12-02)
