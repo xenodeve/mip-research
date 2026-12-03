@@ -1,0 +1,246 @@
+{
+ "what": "SY6 BFCL control first pass (MIP-Syntax, counts only: no reply or gold text)",
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SY6 / SY1",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer",
+ "machine": "RTX 5060 Ti (GPU 1)",
+ "setup": {
+  "live": 12,
+  "ctx": 393216,
+  "frozen_tree": "run-122a692",
+  "stamp": "decd78a",
+  "flags": "record-only set + --exact-score + --syntax-count",
+  "temperature": 0.6,
+  "samples": 2,
+  "wall": "2026-12-03 23:44 to 2026-12-04 00:16, 31.5 min including the API reader"
+ },
+ "scripts": "scripts/pc/syntax_counts.py (counts), counts files read from mip-work/syntax/",
+ "first_pass": {
+  "questions": 291,
+  "questions_by_set": {
+   "BFCL_v4_simple_python": 100,
+   "BFCL_v3_multiple": 98,
+   "BFCL_v3_parallel": 93
+  },
+  "answers": 582,
+  "finish": {
+   "stop": 582
+  },
+  "tokens": 129928,
+  "tokens_per_answer": 223,
+  "answers_with_calls": 579,
+  "calls": 873,
+  "questions_with_calls": 290,
+  "dispatcher": {
+   "ok": {
+    "calls": 769,
+    "questions": 260
+   },
+   "template_literal": {
+    "calls": 100,
+    "answers": 62,
+    "questions": 33,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 12,
+     "BFCL_v3_parallel": 14,
+     "BFCL_v4_simple_python": 7
+    }
+   },
+   "S3": {
+    "calls": 4,
+    "answers": 2,
+    "questions": 1,
+    "questions_by_set": {
+     "BFCL_v3_parallel": 1
+    }
+   },
+   "S1": 0,
+   "S2": 0,
+   "S4": 0,
+   "S5": 0
+  },
+  "syntax_count_blocks": {
+   "S3": {
+    "blocks": 8,
+    "answers": 4,
+    "questions": 2,
+    "questions_by_set": {
+     "BFCL_v3_parallel": 2
+    }
+   },
+   "S1": 0,
+   "S2": 0,
+   "S4": 0,
+   "S5": 0
+  },
+  "score": {
+   "rule_right": 301,
+   "rule_answers": 582,
+   "note": "the suite rule is a strict lower bound of BFCL's; template literals score wrong",
+   "api_reader": {
+    "same": 525,
+    "different": 55,
+    "hedged": 2
+   }
+  },
+  "reach_rule": "written before reading (advisor, 2026-12-03): distinct control questions with S1/S2/S3/S5 per set, template literals apart; a pass needs >= 5 discordant pairs, so fewer than 5 questions = no room on BFCL and the next SY6 set",
+  "reach": {
+   "questions_S1_S2_S3_S5_at_most": 2,
+   "verdict": "no room for Syntax on BFCL with this model"
+  },
+  "template_literal_scoring_gap": {
+   "questions": 33,
+   "for": "TL8's checker (the suite's rule scores them wrong; the reader says same on most)"
+  }
+ },
+ "counts_from_script": {
+  "answers": 582,
+  "questions": 291,
+  "records_without_a_row": [],
+  "calls_by_the_dispatcher": {
+   "answer S3": {
+    "count": 4,
+    "answers": 2,
+    "questions": 1,
+    "questions_by_set": {
+     "BFCL_v3_parallel": 1
+    }
+   },
+   "answer calls": {
+    "count": 873,
+    "answers": 579,
+    "questions": 290,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 97,
+     "BFCL_v3_parallel": 93,
+     "BFCL_v4_simple_python": 100
+    }
+   },
+   "answer ok": {
+    "count": 769,
+    "answers": 515,
+    "questions": 260,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 86,
+     "BFCL_v3_parallel": 81,
+     "BFCL_v4_simple_python": 93
+    }
+   },
+   "answer template literal": {
+    "count": 100,
+    "answers": 62,
+    "questions": 33,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 12,
+     "BFCL_v3_parallel": 14,
+     "BFCL_v4_simple_python": 7
+    }
+   }
+  },
+  "blocks_by_syntax_count": {
+   "answer S3 call": {
+    "count": 8,
+    "answers": 4,
+    "questions": 2,
+    "questions_by_set": {
+     "BFCL_v3_parallel": 2
+    }
+   },
+   "answer call blocks": {
+    "count": 873,
+    "answers": 579,
+    "questions": 290,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 97,
+     "BFCL_v3_parallel": 93,
+     "BFCL_v4_simple_python": 100
+    }
+   }
+  }
+ },
+ "probe": {
+  "answers": 30,
+  "questions": 30,
+  "run_dir": "mip-work/bed4/fp-sy6-probe",
+  "counts": {
+   "answers": 30,
+   "questions": 30,
+   "records_without_a_row": [],
+   "calls_by_the_dispatcher": {
+    "answer S3": {
+     "count": 2,
+     "answers": 1,
+     "questions": 1,
+     "questions_by_set": {
+      "BFCL_v3_parallel": 1
+     }
+    },
+    "answer calls": {
+     "count": 44,
+     "answers": 30,
+     "questions": 30,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 10,
+      "BFCL_v3_parallel": 10,
+      "BFCL_v4_simple_python": 10
+     }
+    },
+    "answer ok": {
+     "count": 36,
+     "answers": 25,
+     "questions": 25,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 8,
+      "BFCL_v3_parallel": 7,
+      "BFCL_v4_simple_python": 10
+     }
+    },
+    "answer template literal": {
+     "count": 6,
+     "answers": 4,
+     "questions": 4,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 2,
+      "BFCL_v3_parallel": 2
+     }
+    }
+   },
+   "blocks_by_syntax_count": {
+    "answer S3 call": {
+     "count": 2,
+     "answers": 1,
+     "questions": 1,
+     "questions_by_set": {
+      "BFCL_v3_parallel": 1
+     }
+    },
+    "answer call blocks": {
+     "count": 44,
+     "answers": 30,
+     "questions": 30,
+     "questions_by_set": {
+      "BFCL_v3_multiple": 10,
+      "BFCL_v3_parallel": 10,
+      "BFCL_v4_simple_python": 10
+     }
+    },
+    "think fence:bare blocks": {
+     "count": 1,
+     "answers": 1,
+     "questions": 1,
+     "questions_by_set": {
+      "BFCL_v4_simple_python": 1
+     }
+    },
+    "think unread fence:bare": {
+     "count": 1,
+     "answers": 1,
+     "questions": 1,
+     "questions_by_set": {
+      "BFCL_v4_simple_python": 1
+     }
+    }
+   }
+  }
+ },
+ "run_dir_control": "mip-work/bed4/fp-sy6-fp"
+}
