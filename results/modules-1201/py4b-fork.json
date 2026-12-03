@@ -39,18 +39,18 @@
   "both": 2,
   "neither": 42,
   "sign_test_one_sided_p": 0.0625,
-  "note": "same fork, prompt and seed per pair; lead 4, p 0.0625: under the pass rule's p < 0.05 at this size"
+  "note": "same fork, prompt and seed per pair; lead 4 (4 q), p 0.0625: under the pass rule at this size"
  },
  "values": {
   "steered_values": "every steered value equal to the box record (literal compare), 0 wrong",
   "not_applied": 0
  },
- "right_to_wrong": 0,
+ "right_to_wrong": "0 of the 2 pairs right under none (denominator 2: not a safety result)",
  "missed_plans": {
   "seq0": 0,
   "later": 6,
   "note": "server log; every act applied"
  },
- "read": "the act works as built (48 of 48 applied, values right, 0 right->wrong); the model kept its own value after the steered one in most forks (42 of 48 still wrong), so the steered value alone moves few answers. Tokens +12 % on the act arm. Opens the whole-bed paired run by its gate (act >= none, rule and reader, every none-right act-wrong read: none).",
+ "read": "the act works as built (48 of 48 applied, every steered value equal to the box record). act 6 of 48 right (5 q) against none 2 (1 q); pairs 4 vs 0, p 0.0625: NOT passed by the pass rule (p < 0.05). 42 act answers not right: 27 stop, 15 stuck; why (the model restating its own value, another value, or no answer) not read yet beyond the 3 smoke forks (all 3 there: the steered value never in the reply). Safety on right answers is not shown here: only 2 pairs were right under none (both stayed right). Tokens +12 % on the act arm.",
  "gold_exposure": "rule and API reader scored all 96 continuations; the steered values were compared with the box record without printing; no gold or answer text here"
 }
