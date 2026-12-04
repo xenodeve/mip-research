@@ -106,7 +106,7 @@ def main():
                 rid = json.loads(line).get('id')
             except ValueError:
                 continue
-            if isinstance(rid, str) and rid.startswith('B1'):
+            if isinstance(rid, str) and rid.startswith('B1-'):
                 run_ids.add(rid.split('#')[0])
     outside = run_ids - seen_ids
     assert not outside, f'{len(outside)} run B1 ids outside the scale-2 pool'
