@@ -553,5 +553,148 @@
    "ban_arm_ban_steps": 0,
    "fork_kind": "reverted after a step back (box value steered)"
   }
- ]
+ ],
+ "right_stage": {
+  "plan": "modules master plan PY4e: the safety stage, the bank of right answers where --code-ban arms (STAGE=right)",
+  "script": "scripts/pc/py4d_fork.py run (arms py4e-ref, py4e) + read-ban",
+  "dir": "C:\\Users\\xenod\\mip-work\\modules-cpu\\py4\\fork-py4e-right",
+  "bank": "C:/Users/xenod/mip-work/modules-cpu/py4/fork-bank-py4e-right.jsonl",
+  "tree": "C:/Users/xenod/mip-work/run-67e0cac (67e0cacb5cba3196f9b41261a35c517d0e98f1fe)",
+  "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER (GPU 0), T 0.6, 2 seeds",
+  "forks": 11,
+  "pairs": 22,
+  "questions": 11,
+  "by_family": {
+   "cruxeval": 3,
+   "py2gen": 8
+  },
+  "rule": {
+   "ref": 22,
+   "ban": 22,
+   "ban_only": 0,
+   "ref_only": 0,
+   "p": 1.0
+  },
+  "reader": {
+   "ref": 22,
+   "ban": 22,
+   "ban_only": 0,
+   "ref_only": 0,
+   "p": 1.0
+  },
+  "missing_verdicts": {
+   "ref": 0,
+   "ban": 0,
+   "cut": 0
+  },
+  "finish": {
+   "ref": {
+    "stop": 22
+   },
+   "ban": {
+    "stop": 22
+   }
+  },
+  "stop_conditions": {
+   "a right answer turned wrong (rule)": 0,
+   "a right answer turned wrong (reader)": 0,
+   "a banned spelling equal to the box value": 0,
+   "a banned token taken (the bias not honoured)": 0,
+   "ref: a return on a reply the reader calls the gold's (misread)": 0,
+   "ref: more than ROUTE_RETURNS (2) returns": 0,
+   "ban: a return on a reply the reader calls the gold's (misread)": 0,
+   "ban: more than ROUTE_RETURNS (2) returns": 0
+  },
+  "right_turned_wrong": 0,
+  "stop_turned_stuck": 0,
+  "bans": {
+   "steps": 53,
+   "answers": {
+    "answers": 22,
+    "questions": 11
+   },
+   "per_answer": {
+    "1": 10,
+    "2": 2,
+    "3": 3,
+    "4": 6,
+    "6": 1
+   },
+   "bans_false": 120,
+   "bans_not_false": 0,
+   "ban_token_taken": 0
+  },
+  "withheld": {
+   "steps": 54,
+   "answers": {
+    "answers": 22,
+    "questions": 11
+   },
+   "token_in_ban": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0
+   }
+  },
+  "after_ban": {
+   "ref": {
+    "the box value": {
+     "replies": 22,
+     "answers": 22,
+     "questions": 11
+    }
+   },
+   "ban": {
+    "the box value": {
+     "replies": 22,
+     "answers": 22,
+     "questions": 11
+    }
+   }
+  },
+  "parting": {
+   "identical first reply": {
+    "answers": 21,
+    "questions": 11
+   },
+   "parted before the first ban (path noise)": {
+    "answers": 1,
+    "questions": 1
+   }
+  },
+  "right_by_class": {
+   "ref": {
+    "guided_by_software": 22
+   },
+   "ban": {
+    "guided_by_software": 22
+   }
+  },
+  "returns": {
+   "ref": {
+    "0": 22
+   },
+   "ban": {
+    "0": 22
+   }
+  },
+  "continuation_tokens": {
+   "ref": 982,
+   "ban": 904
+  },
+  "reading": "no harm where the ban never bound: 0 right turned wrong, 0 stop turned stuck; the reference's own token was in the withheld ban at 0 of its 54 steps (22 answers, 11 q) and the ban arm took no banned token; a safety check, not a gain; 1 answer parted before the first ban (path noise)",
+  "ids": [
+   "cruxeval-sample_128",
+   "cruxeval-sample_169",
+   "cruxeval-sample_794",
+   "py2gen-164",
+   "py2gen-185",
+   "py2gen-230",
+   "py2gen-33",
+   "py2gen-345",
+   "py2gen-388",
+   "py2gen-440",
+   "py2gen-457"
+  ]
+ }
 }
