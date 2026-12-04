@@ -243,9 +243,22 @@
    "run": "C:/Users/xenod/mip-work/bed4/fp-tlfright-antiloop-diskfull",
    "time": "2026-12-04 08:11-08:47",
    "what": "79 of 80 finished right in 221 s; the last answer ran about 30 min, then llama-server died with 'CUDA error: out of memory' (ggml-cuda.cu compute_forward) while C: was full (pagefile growth, 0 MB free); tir4b exit 1, records not written; the unfinished answer's id was not recovered. The rerun did not reproduce a long answer.",
-   "read": "an engine/host event on record, not counted as a result"
+   "read": "first attempt 159 of 160 answers right-and-finished across the two attempts (79/80 then 80/80); in the first attempt 1 answer never finished (~30 min, then llama-server 'CUDA error: out of memory' while C: was full); its id and cause are open (the log did not identify it)"
   },
-  "verdict": "no right answer turned wrong on the sample (0 of 80); the trade-off stage passes on the sample; the OOM is an engine/host event on record",
-  "scope": "the sample's room: control was right on both seeds in all 40 q, so only a right-to-wrong turn can show; acts reached 2 of 80 answers"
+  "verdict": "no right answer turned wrong on the sample (0 of 80); the trade-off stage passes on the sample; the one unfinished answer of the first attempt is open (id and cause not identified)",
+  "scope": "the sample's room: control was right on both seeds in all 40 q, so only a right-to-wrong turn can show; acts reached 2 of 80 answers",
+  "eight_seed": {
+   "stage": "the same 40 q, control and antiloop both fresh x 8 seeds (computed from records and verdicts)",
+   "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti (GPU 1), frozen run-859c79c",
+   "rows": "C:/Users/xenod/mip-work/tools-b1/rows-tlfinal-right40.jsonl",
+   "runs": "fp-tlfright8-control, fp-tlfright8-antiloop",
+   "control": {"answers": 320, "right_rule": "316/320", "right_reader": "317/320 (reader differs from the rule on 2, no verdict on 1)", "finishes": {"stop": 317, "stuck": 3}, "tokens": 148801, "wrong": ["B1-M-039#0", "B1-M-039#3", "B1-M-039#7", "B1-N-013#2"]},
+   "arm": {"answers": 320, "right_rule": "320/320", "right_reader": "320/320", "finishes": {"stop": 320, "stuck": 0}, "tokens": 139014},
+   "pairs_samples_2_7": {"rule": "arm-only 3 vs control-only 0 (p 0.125)", "reader": "arm-only 3 vs control-only 0"},
+   "right_to_wrong": 0,
+   "acts": "tool livelock 1 + answer close 1; no touched answer wrong",
+   "longest_answer": "B1-C-086 in both arms (~5.7k tokens, stop); the ~30-min answer of the first attempt did not recur in the 320 further arm answers",
+   "verdict": "the trade-off on right answers holds: 0 right -> wrong in 400 arm answers (80 + 320) on questions control got right twice"
+  }
  }
 }
