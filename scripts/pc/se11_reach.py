@@ -8,9 +8,13 @@ FIRST CHECK (what the rows carry; read from the files' headers, recorded in the 
   (the relation's name) and `family` (prop|s_pop quartile). SimpleQA carries no Wikidata id, but its `metadata.urls` names the pages
   its answer was taken from: its answer source. So: (a) the retriever never reads any of these fields (the live path takes the
   question's text alone: Retriever.retrieve(row_id, question), select.keyed_spans(store, question)); (b) a Wikidata store keyed
-  (subject, property) is PopQA's own gold source: a statement found there for the right entity is the gold by construction, so 0
-  wrong atoms on PopQA does not show that a live retriever works. What carries evidence is (i) whether the subject is resolved to the
-  right entity from the question's text alone, by name with disambiguation, and (ii) a set NOT built from Wikidata (SimpleQA).
+  (subject, property) is PopQA's own source, so PopQA's COVERAGE is set-favoured; SimpleQA shows coverage off that source.
+  Developer ruling, 2026-12-05 (after this rule was fixed; it changes the framing, not the count): a structured store IS allowed as
+  the knowledge store, having the fact is the point ("where we have no data, nothing intervenes since it is not in the Engram; where
+  we do, it helps. We measure how well the system helps on the questions it CAN help. Questions never seen must work together with
+  MIP-Search."). So coverage (a fact held for the question's subject and relation) is reported apart from correctness on the covered
+  questions; an uncovered question is "no intervention", MIP-Search's live path (SE3d), not a loss. What still holds: the lookup
+  resolves subject and relation from the question text only.
 
 THE RESOLVER (question text only; nothing of the row but `question` reaches it):
   candidates  DK1's maximal keyed spans (tools/dk1/select.keyed_spans + maximal, as SE3d): every enwiki article (dump 20231101.en)
@@ -74,7 +78,7 @@ from scripts.pc.se3_fork_read import inside, whole  # noqa: E402
 from scripts.pc.se3_select_diagnose import load_half  # noqa: E402
 
 WORK = Path('C:/Users/xenod/mip-work')
-UA = 'research-script/0.1 (offline reach count; python urllib)'
+UA = 'research-script/0.1 (reach count)'   # generic, no contact (private); urllib's default UA is refused by Wikimedia
 BATCH = 50          # the APIs' own limit of ids per request (MediaWiki API: 50 for a client without the apihighlimits right)
 PAUSE = 0.5         # seconds between uncached requests: a polite serial client (Wikimedia API etiquette: no parallel requests)
 
@@ -114,10 +118,10 @@ class Api:
         self.cache.mkdir(parents=True, exist_ok=True)
         self.n_net = 0
 
-    def get(self, base, params):
-        url = base + '?' + urllib.parse.urlencode(sorted(params.items()))
+    def get(self, base, params, cache=True):
+        url = base + ('?' + urllib.parse.urlencode(sorted(params.items())) if params else '')
         f = self.cache / (hashlib.sha256(url.encode()).hexdigest()[:32] + '.json')
-        if f.exists():
+        if cache and f.exists():
             return json.loads(f.read_text(encoding='utf-8'))
         for i in range(6):
             try:
@@ -125,16 +129,20 @@ class Api:
                 req = urllib.request.Request(url, headers={'User-Agent': UA})
                 with urllib.request.urlopen(req, timeout=60) as r:
                     data = json.loads(r.read().decode('utf-8'))
-                if 'error' in data and data['error'].get('code') == 'maxlag':
-                    time.sleep(5 * (i + 1))
-                    continue
-                break
             except Exception:   # noqa: BLE001  network: retried, then raised
                 if i == 5:
                     raise
                 time.sleep(2 ** i)
+                continue
+            if 'error' in data:   # an API error is never cached and never read as an answer
+                if i == 5:
+                    raise SystemExit(f'API error {data["error"].get("code")}')
+                time.sleep(5 * (i + 1))
+                continue
+            break
         self.n_net += 1
-        f.write_text(json.dumps(data), encoding='utf-8')
+        if cache:
+            f.write_text(json.dumps(data), encoding='utf-8')
         return data
 
     def items_of_pages(self, pageids):
@@ -142,7 +150,7 @@ class Api:
         ids = sorted(set(pageids), key=int)
         for i in range(0, len(ids), BATCH):
             d = self.get('https://en.wikipedia.org/w/api.php', dict(action='query', prop='pageprops', ppprop='wikibase_item',
-                                                                   pageids='|'.join(ids[i:i + BATCH]), format='json', maxlag='5'))
+                                                                   pageids='|'.join(ids[i:i + BATCH]), format='json'))
             for k, v in d.get('query', {}).get('pages', {}).items():
                 q = v.get('pageprops', {}).get('wikibase_item')
                 if q:
@@ -150,16 +158,24 @@ class Api:
         return out
 
     def entities(self, qids, props, languages='en'):
+        """{id: entity} by Special:EntityData/<id>.json, one request an entity (the API's wbgetentities answers this client 429;
+        EntityData is Wikidata's documented linked-data route, served through its cache). Each entity is cached trimmed to what
+        this script reads: English labels and aliases, and every statement's rank and main-snak datavalue. A redirected id is
+        stored under the id asked."""
         out = {}
-        ids = sorted(set(qids))
-        for i in range(0, len(ids), BATCH):
-            d = self.get('https://www.wikidata.org/w/api.php', dict(action='wbgetentities', ids='|'.join(ids[i:i + BATCH]),
-                                                                    props=props, languages=languages, format='json', maxlag='5'))
-            for k, v in d.get('entities', {}).items():
-                out[k] = v
-            for k, v in d.get('entities', {}).items():
-                if v.get('redirects'):
-                    out[v['redirects']['from']] = v
+        for q in sorted(set(qids)):
+            f = self.cache / f'entity-{q}.json'
+            if not f.exists():
+                d = self.get(f'https://www.wikidata.org/wiki/Special:EntityData/{q}.json', {}, cache=False)
+                ents = d.get('entities', {})
+                e = ents.get(q) or (next(iter(ents.values())) if len(ents) == 1 else {})
+                t = dict(labels={k: v for k, v in e.get('labels', {}).items() if k == 'en'},
+                         aliases={k: v for k, v in e.get('aliases', {}).items() if k == 'en'},
+                         claims={p: [dict(rank=s.get('rank'), mainsnak=dict(snaktype=s.get('mainsnak', {}).get('snaktype'),
+                                                                             datavalue=s.get('mainsnak', {}).get('datavalue', {})))
+                                     for s in sl] for p, sl in e.get('claims', {}).items()})
+                f.write_text(json.dumps(t), encoding='utf-8')
+            out[q] = json.loads(f.read_text(encoding='utf-8'))
         return out
 
 
@@ -274,6 +290,7 @@ def main():
                     dv = s['mainsnak'].get('datavalue', {})
                     if dv.get('type') == 'wikibase-entityid' and 'id' in dv.get('value', {}):
                         objs.add(dv['value']['id'])
+    print('candidate items', len(claims), 'object items to name', len(objs), file=sys.stderr, flush=True)
     ents = api.entities(objs, 'labels|aliases')
     names = {k: [v.get('labels', {}).get('en', {}).get('value', '')] + [y['value'] for y in v.get('aliases', {}).get('en', [])]
              for k, v in ents.items()}
@@ -360,9 +377,12 @@ def main():
             first_pass_row_keys_popqa='answer family half id prop question s_pop s_pop_quartile seed set side suite',
             first_pass_row_keys_simpleqa='answer answer_type family half id question seed set side suite topic',
             simpleqa_metadata_keys='answer_type topic urls (urls: the pages the answer was taken from)',
-            consequence='a Wikidata (subject, property) store is PopQA\'s own gold source; the resolver reads the question text only'),
+            consequence='a Wikidata (subject, property) store is PopQA\'s own source, so PopQA coverage is set-favoured; '
+                        'SimpleQA shows coverage off that source; the resolver reads the question text only',
+            ruling_2026_12_05='a structured store is allowed as the knowledge store; coverage reported apart from '
+                              'correctness on covered q; uncovered q = no intervention (MIP-Search live path)'),
         sources=dict(candidates='DK1 store (enwiki 20231101.en) maximal keyed spans', page_to_item='Wikipedia API pageprops '
-                     'wikibase_item, live 2026-12-05', statements='Wikidata wbgetentities, live 2026-12-05 (Wikidata today against '
+                     'wikibase_item, live 2026-12-05', statements='Wikidata Special:EntityData per item, live 2026-12-05 (Wikidata today against '
                      'a 2023-11 article store)', templates='AlexTMallen/adaptive-retrieval run_model.py q_templates (16)',
                      property_label_check=label_check),
         network_requests_this_run=api.n_net,

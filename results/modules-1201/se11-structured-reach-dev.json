@@ -1,0 +1,1450 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SE11 (backlog; 2026-12-05 reach count)",
+ "script": "scripts/pc/se11_reach.py",
+ "half": "dev (76 q: PopQA 56, SimpleQA 20; read before by select.py revisions 1-3 and the SE3d scripts)",
+ "sides_read": {
+  "dev": 76,
+  "held_out": 0,
+  "check": 0,
+  "final": 0
+ },
+ "first_check": {
+  "popqa_tsv_columns": "id subj prop obj subj_id prop_id obj_id s_aliases o_aliases s_uri o_uri s_wiki_title o_wiki_title s_pop o_pop question possible_answers: the Wikidata triple the question was generated from",
+  "first_pass_row_keys_popqa": "answer family half id prop question s_pop s_pop_quartile seed set side suite",
+  "first_pass_row_keys_simpleqa": "answer answer_type family half id question seed set side suite topic",
+  "simpleqa_metadata_keys": "answer_type topic urls (urls: the pages the answer was taken from)",
+  "consequence": "a Wikidata (subject, property) store is PopQA's own source, so PopQA coverage is set-favoured; SimpleQA shows coverage off that source; the resolver reads the question text only",
+  "ruling_2026_12_05": "a structured store is allowed as the knowledge store; coverage reported apart from correctness on covered q; uncovered q = no intervention (MIP-Search live path)"
+ },
+ "sources": {
+  "candidates": "DK1 store (enwiki 20231101.en) maximal keyed spans",
+  "page_to_item": "Wikipedia API pageprops wikibase_item, live 2026-12-05",
+  "statements": "Wikidata Special:EntityData per item, live 2026-12-05 (Wikidata today against a 2023-11 article store)",
+  "templates": "AlexTMallen/adaptive-retrieval run_model.py q_templates (16)",
+  "property_label_check": {
+   "P106": true,
+   "P19": true,
+   "P136": true,
+   "P22": true,
+   "P17": true,
+   "P162": true,
+   "P57": true,
+   "P1376": true,
+   "P58": true,
+   "P86": true,
+   "P462": true,
+   "P140": false,
+   "P641": true,
+   "P50": true,
+   "P25": true,
+   "P36": true
+  }
+ },
+ "network_requests_this_run": 2440,
+ "counts": {
+  "popqa": {
+   "C 0": 3,
+   "C 1": 17,
+   "C >1": 36,
+   "U_name": 17,
+   "U_name WRONG entity": 2,
+   "U_name atom gold": 13,
+   "U_name atom multi-valued": 1,
+   "U_name atom no_statement": 2,
+   "U_name atom wrong": 2,
+   "U_name right entity": 15,
+   "U_prop": 32,
+   "U_prop WRONG entity": 2,
+   "U_prop atom gold": 28,
+   "U_prop atom gold from a wrong entity": 1,
+   "U_prop atom multi-valued": 5,
+   "U_prop atom wrong": 4,
+   "U_prop right entity": 30,
+   "candidate pages with no Wikidata item": 2,
+   "holders of the property 0": 6,
+   "holders of the property 1": 32,
+   "holders of the property >1": 18,
+   "oracle (s_uri item, scorer only) gold": 52,
+   "oracle (s_uri item, scorer only) no_statement": 1,
+   "oracle (s_uri item, scorer only) wrong": 3,
+   "q": 56,
+   "relation mapped": 56,
+   "right entity among candidates": 47
+  },
+  "popqa | author": {
+   "C 1": 1,
+   "C >1": 5,
+   "U_name": 1,
+   "U_name atom gold": 1,
+   "U_name atom multi-valued": 0,
+   "U_name right entity": 1,
+   "U_prop": 3,
+   "U_prop atom gold": 3,
+   "U_prop atom multi-valued": 0,
+   "U_prop right entity": 3,
+   "candidate pages with no Wikidata item": 1,
+   "holders of the property 1": 3,
+   "holders of the property >1": 3,
+   "oracle (s_uri item, scorer only) gold": 6,
+   "q": 6,
+   "relation mapped": 6,
+   "right entity among candidates": 6
+  },
+  "popqa | capital": {
+   "C 1": 4,
+   "U_name": 4,
+   "U_name atom gold": 4,
+   "U_name atom multi-valued": 1,
+   "U_name right entity": 4,
+   "U_prop": 4,
+   "U_prop atom gold": 4,
+   "U_prop atom multi-valued": 1,
+   "U_prop right entity": 4,
+   "candidate pages with no Wikidata item": 0,
+   "holders of the property 1": 4,
+   "oracle (s_uri item, scorer only) gold": 4,
+   "q": 4,
+   "relation mapped": 4,
+   "right entity among candidates": 4
+  },
+  "popqa | composer": {
+   "C 0": 1,
+   "C >1": 3,
+   "U_prop": 1,
+   "U_prop atom gold": 1,
+   "U_prop atom multi-valued": 0,
+   "U_prop right entity": 1,
+   "candidate pages with no Wikidata item": 0,
+   "holders of the property 0": 1,
+   "holders of the property 1": 1,
+   "holders of the property >1": 2,
+   "oracle (s_uri item, scorer only) gold": 4,
+   "q": 4,
+   "relation mapped": 4,
+   "right entity among candidates": 3
+  },
+  "popqa | country": {
+   "C 1": 3,
+   "C >1": 1,
+   "U_name": 3,
+   "U_name WRONG entity": 1,
+   "U_name atom gold": 2,
+   "U_name atom multi-valued": 0,
+   "U_name atom no_statement": 1,
+   "U_name right entity": 2,
+   "U_prop": 3,
+   "U_prop WRONG entity": 1,
+   "U_prop atom gold": 3,
+   "U_prop atom gold from a wrong entity": 1,
+   "U_prop atom multi-valued": 0,
+   "U_prop right entity": 2,
+   "candidate pages with no Wikidata item": 0,
+   "holders of the property 0": 1,
+   "holders of the property 1": 3,
+   "oracle (s_uri item, scorer only) gold": 4,
+   "q": 4,
+   "relation mapped": 4,
+   "right entity among candidates": 2
+  },
+  "popqa | director": {
+   "C 1": 2,
+   "C >1": 6,
+   "U_name": 2,
+   "U_name atom gold": 2,
+   "U_name atom multi-valued": 0,
+   "U_name right entity": 2,
+   "U_prop": 6,
+   "U_prop atom gold": 5,
+   "U_prop atom multi-valued": 0,
+   "U_prop atom wrong": 1,
+   "U_prop right entity": 6,
+   "candidate pages with no Wikidata item": 0,
+   "holders of the property 1": 6,
+   "holders of the property >1": 2,
+   "oracle (s_uri item, scorer only) gold": 7,
+   "oracle (s_uri item, scorer only) wrong": 1,
+   "q": 8,
+   "relation mapped": 8,
+   "right entity among candidates": 8
+  },
+  "popqa | father": {
+   "C >1": 1,
+   "U_prop": 1,
+   "U_prop atom gold": 1,
+   "U_prop atom multi-valued": 0,
+   "U_prop right entity": 1,
+   "candidate pages with no Wikidata item": 0,
+   "holders of the property 1": 1,
+   "oracle (s_uri item, scorer only) gold": 1,
+   "q": 1,
+   "relation mapped": 1,
+   "right entity among candidates": 1
+  },
+  "popqa | genre": {
+   "C >1": 2,
+   "candidate pages with no Wikidata item": 0,
+   "holders of the property >1": 2,
+   "oracle (s_uri item, scorer only) gold": 2,
+   "q": 2,
+   "relation mapped": 2,
+   "right entity among candidates": 1
+  },
+  "popqa | place of birth": {
+   "C 0": 1,
+   "C 1": 1,
+   "U_name": 1,
+   "U_name atom gold": 1,
+   "U_name atom multi-valued": 0,
+   "U_name right entity": 1,
+   "U_prop": 1,
+   "U_prop atom gold": 1,
+   "U_prop atom multi-valued": 0,
+   "U_prop right entity": 1,
+   "candidate pages with no Wikidata item": 0,
+   "holders of the property 0": 1,
+   "holders of the property 1": 1,
+   "oracle (s_uri item, scorer only) gold": 2,
+   "q": 2,
+   "relation mapped": 2,
+   "right entity among candidates": 1
+  },
+  "popqa | producer": {
+   "C 1": 1,
+   "C >1": 7,
+   "U_name": 1,
+   "U_name WRONG entity": 1,
+   "U_name atom multi-valued": 0,
+   "U_name atom no_statement": 1,
+   "U_prop": 3,
+   "U_prop atom gold": 3,
+   "U_prop atom multi-valued": 1,
+   "U_prop right entity": 3,
+   "candidate pages with no Wikidata item": 1,
+   "holders of the property 0": 1,
+   "holders of the property 1": 3,
+   "holders of the property >1": 4,
+   "oracle (s_uri item, scorer only) gold": 8,
+   "q": 8,
+   "relation mapped": 8,
+   "right entity among candidates": 7
+  },
+  "popqa | religion": {
+   "C 1": 2,
+   "U_name": 2,
+   "U_name atom gold": 1,
+   "U_name atom multi-valued": 0,
+   "U_name atom wrong": 1,
+   "U_name right entity": 2,
+   "U_prop": 2,
+   "U_prop atom gold": 1,
+   "U_prop atom multi-valued": 0,
+   "U_prop atom wrong": 1,
+   "U_prop right entity": 2,
+   "candidate pages with no Wikidata item": 0,
+   "holders of the property 1": 2,
+   "oracle (s_uri item, scorer only) gold": 1,
+   "oracle (s_uri item, scorer only) wrong": 1,
+   "q": 2,
+   "relation mapped": 2,
+   "right entity among candidates": 2
+  },
+  "popqa | screenwriter": {
+   "C 0": 1,
+   "C >1": 10,
+   "U_prop": 5,
+   "U_prop WRONG entity": 1,
+   "U_prop atom gold": 4,
+   "U_prop atom multi-valued": 3,
+   "U_prop atom wrong": 1,
+   "U_prop right entity": 4,
+   "candidate pages with no Wikidata item": 0,
+   "holders of the property 0": 2,
+   "holders of the property 1": 5,
+   "holders of the property >1": 4,
+   "oracle (s_uri item, scorer only) gold": 10,
+   "oracle (s_uri item, scorer only) no_statement": 1,
+   "q": 11,
+   "relation mapped": 11,
+   "right entity among candidates": 8
+  },
+  "popqa | sport": {
+   "C 1": 3,
+   "C >1": 1,
+   "U_name": 3,
+   "U_name atom gold": 2,
+   "U_name atom multi-valued": 0,
+   "U_name atom wrong": 1,
+   "U_name right entity": 3,
+   "U_prop": 3,
+   "U_prop atom gold": 2,
+   "U_prop atom multi-valued": 0,
+   "U_prop atom wrong": 1,
+   "U_prop right entity": 3,
+   "candidate pages with no Wikidata item": 0,
+   "holders of the property 1": 3,
+   "holders of the property >1": 1,
+   "oracle (s_uri item, scorer only) gold": 3,
+   "oracle (s_uri item, scorer only) wrong": 1,
+   "q": 4,
+   "relation mapped": 4,
+   "right entity among candidates": 4
+  },
+  "simpleqa": {
+   "C 0": 2,
+   "C 1": 4,
+   "C >1": 14,
+   "U_name": 4,
+   "candidate pages with no Wikidata item": 3,
+   "map-free: U_name pick holds a statement with the gold": 0,
+   "map-free: a candidate holds a statement with the gold": 2,
+   "q": 20,
+   "relation mapped": 0
+  },
+  "simpleqa | Art": {
+   "C 1": 1,
+   "C >1": 2,
+   "U_name": 1,
+   "candidate pages with no Wikidata item": 0,
+   "map-free: U_name pick holds a statement with the gold": 0,
+   "map-free: a candidate holds a statement with the gold": 0,
+   "q": 3,
+   "relation mapped": 0
+  },
+  "simpleqa | History": {
+   "C >1": 1,
+   "candidate pages with no Wikidata item": 1,
+   "map-free: U_name pick holds a statement with the gold": 0,
+   "map-free: a candidate holds a statement with the gold": 1,
+   "q": 1,
+   "relation mapped": 0
+  },
+  "simpleqa | Music": {
+   "C 1": 1,
+   "C >1": 2,
+   "U_name": 1,
+   "candidate pages with no Wikidata item": 2,
+   "map-free: U_name pick holds a statement with the gold": 0,
+   "map-free: a candidate holds a statement with the gold": 0,
+   "q": 3,
+   "relation mapped": 0
+  },
+  "simpleqa | Other": {
+   "C 0": 1,
+   "C 1": 1,
+   "U_name": 1,
+   "candidate pages with no Wikidata item": 0,
+   "map-free: U_name pick holds a statement with the gold": 0,
+   "map-free: a candidate holds a statement with the gold": 0,
+   "q": 2,
+   "relation mapped": 0
+  },
+  "simpleqa | Politics": {
+   "C >1": 3,
+   "candidate pages with no Wikidata item": 0,
+   "map-free: U_name pick holds a statement with the gold": 0,
+   "map-free: a candidate holds a statement with the gold": 1,
+   "q": 3,
+   "relation mapped": 0
+  },
+  "simpleqa | Science and technology": {
+   "C 1": 1,
+   "C >1": 2,
+   "U_name": 1,
+   "candidate pages with no Wikidata item": 0,
+   "map-free: U_name pick holds a statement with the gold": 0,
+   "map-free: a candidate holds a statement with the gold": 0,
+   "q": 3,
+   "relation mapped": 0
+  },
+  "simpleqa | Sports": {
+   "C >1": 2,
+   "candidate pages with no Wikidata item": 0,
+   "map-free: U_name pick holds a statement with the gold": 0,
+   "map-free: a candidate holds a statement with the gold": 0,
+   "q": 2,
+   "relation mapped": 0
+  },
+  "simpleqa | TV shows": {
+   "C >1": 1,
+   "candidate pages with no Wikidata item": 0,
+   "map-free: U_name pick holds a statement with the gold": 0,
+   "map-free: a candidate holds a statement with the gold": 0,
+   "q": 1,
+   "relation mapped": 0
+  },
+  "simpleqa | Video games": {
+   "C 0": 1,
+   "C >1": 1,
+   "candidate pages with no Wikidata item": 0,
+   "map-free: U_name pick holds a statement with the gold": 0,
+   "map-free: a candidate holds a statement with the gold": 0,
+   "q": 2,
+   "relation mapped": 0
+  }
+ },
+ "per_question": [
+  {
+   "id": "popqa-3952545",
+   "set": "popqa",
+   "family": "author|q1",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-5913311",
+   "set": "popqa",
+   "family": "author|q1",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-4090043",
+   "set": "popqa",
+   "family": "author|q2",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_name": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-4934000",
+   "set": "popqa",
+   "family": "author|q2",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-1262267",
+   "set": "popqa",
+   "family": "author|q3",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-204048",
+   "set": "popqa",
+   "family": "author|q4",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 1,
+   "right_among_candidates": true,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-1956321",
+   "set": "popqa",
+   "family": "capital|q1",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_name": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-1790890",
+   "set": "popqa",
+   "family": "capital|q2",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_name": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-1478869",
+   "set": "popqa",
+   "family": "capital|q3",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_name": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-304012",
+   "set": "popqa",
+   "family": "capital|q3",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_name": {
+    "right": true,
+    "atom": "gold",
+    "multi": true
+   },
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": true
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-2274098",
+   "set": "popqa",
+   "family": "composer|q1",
+   "C": "0",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": false,
+   "holders_of_property": "0",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-4090925",
+   "set": "popqa",
+   "family": "composer|q1",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-1121512",
+   "set": "popqa",
+   "family": "composer|q2",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-1634003",
+   "set": "popqa",
+   "family": "composer|q2",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-4185439",
+   "set": "popqa",
+   "family": "country|q1",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": false,
+   "holders_of_property": "0",
+   "U_name": {
+    "right": false,
+    "atom": "no_statement"
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-2136260",
+   "set": "popqa",
+   "family": "country|q1",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_name": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-5887366",
+   "set": "popqa",
+   "family": "country|q3",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": false,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": false,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-778964",
+   "set": "popqa",
+   "family": "country|q3",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_name": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-5924410",
+   "set": "popqa",
+   "family": "director|q1",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-669980",
+   "set": "popqa",
+   "family": "director|q2",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-694940",
+   "set": "popqa",
+   "family": "director|q2",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_name": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-3088225",
+   "set": "popqa",
+   "family": "director|q3",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-1294409",
+   "set": "popqa",
+   "family": "director|q3",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_name": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-5800404",
+   "set": "popqa",
+   "family": "director|q3",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-1292165",
+   "set": "popqa",
+   "family": "director|q4",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-6266131",
+   "set": "popqa",
+   "family": "director|q4",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": true,
+    "atom": "wrong",
+    "multi": false
+   },
+   "oracle": "wrong"
+  },
+  {
+   "id": "popqa-6417067",
+   "set": "popqa",
+   "family": "father|q3",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-4173872",
+   "set": "popqa",
+   "family": "genre|q1",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": false,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-3591887",
+   "set": "popqa",
+   "family": "genre|q3",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-3046562",
+   "set": "popqa",
+   "family": "place of birth|q1",
+   "C": "0",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": false,
+   "holders_of_property": "0",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-3308605",
+   "set": "popqa",
+   "family": "place of birth|q1",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_name": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-2985037",
+   "set": "popqa",
+   "family": "producer|q1",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-6103684",
+   "set": "popqa",
+   "family": "producer|q2",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 1,
+   "right_among_candidates": true,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-1923189",
+   "set": "popqa",
+   "family": "producer|q2",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-4565898",
+   "set": "popqa",
+   "family": "producer|q2",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-3232712",
+   "set": "popqa",
+   "family": "producer|q3",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": true
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-4771538",
+   "set": "popqa",
+   "family": "producer|q4",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-1729008",
+   "set": "popqa",
+   "family": "producer|q4",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": false,
+   "holders_of_property": "0",
+   "U_name": {
+    "right": false,
+    "atom": "no_statement"
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-1376294",
+   "set": "popqa",
+   "family": "producer|q4",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-1551931",
+   "set": "popqa",
+   "family": "religion|q1",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_name": {
+    "right": true,
+    "atom": "wrong",
+    "multi": false
+   },
+   "U_prop": {
+    "right": true,
+    "atom": "wrong",
+    "multi": false
+   },
+   "oracle": "wrong"
+  },
+  {
+   "id": "popqa-3782967",
+   "set": "popqa",
+   "family": "religion|q4",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_name": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-2859254",
+   "set": "popqa",
+   "family": "screenwriter|q1",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": false,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-5329237",
+   "set": "popqa",
+   "family": "screenwriter|q2",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": true
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-2485821",
+   "set": "popqa",
+   "family": "screenwriter|q2",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-1846199",
+   "set": "popqa",
+   "family": "screenwriter|q2",
+   "C": "0",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": false,
+   "holders_of_property": "0",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-5945781",
+   "set": "popqa",
+   "family": "screenwriter|q2",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": false,
+    "atom": "wrong",
+    "multi": true
+   },
+   "oracle": "no_statement"
+  },
+  {
+   "id": "popqa-5343341",
+   "set": "popqa",
+   "family": "screenwriter|q3",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-3629914",
+   "set": "popqa",
+   "family": "screenwriter|q3",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-1897548",
+   "set": "popqa",
+   "family": "screenwriter|q3",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": false,
+   "holders_of_property": "0",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-5345484",
+   "set": "popqa",
+   "family": "screenwriter|q3",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-5146049",
+   "set": "popqa",
+   "family": "screenwriter|q4",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-2126879",
+   "set": "popqa",
+   "family": "screenwriter|q4",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": true
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-1848515",
+   "set": "popqa",
+   "family": "sport|q1",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_name": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-4679962",
+   "set": "popqa",
+   "family": "sport|q1",
+   "C": ">1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": ">1",
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-5121665",
+   "set": "popqa",
+   "family": "sport|q3",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_name": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "U_prop": {
+    "right": true,
+    "atom": "gold",
+    "multi": false
+   },
+   "oracle": "gold"
+  },
+  {
+   "id": "popqa-1205536",
+   "set": "popqa",
+   "family": "sport|q4",
+   "C": "1",
+   "relation_mapped": true,
+   "pages_without_item": 0,
+   "right_among_candidates": true,
+   "holders_of_property": "1",
+   "U_name": {
+    "right": true,
+    "atom": "wrong",
+    "multi": false
+   },
+   "U_prop": {
+    "right": true,
+    "atom": "wrong",
+    "multi": false
+   },
+   "oracle": "wrong"
+  },
+  {
+   "id": "simpleqa-2711",
+   "set": "simpleqa",
+   "family": "Art",
+   "C": ">1",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-3610",
+   "set": "simpleqa",
+   "family": "Art",
+   "C": "1",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "U_name": {},
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-3918",
+   "set": "simpleqa",
+   "family": "Art",
+   "C": ">1",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-3363",
+   "set": "simpleqa",
+   "family": "History",
+   "C": ">1",
+   "relation_mapped": false,
+   "pages_without_item": 1,
+   "mapfree_any_candidate": true,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-1958",
+   "set": "simpleqa",
+   "family": "Music",
+   "C": ">1",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-2937",
+   "set": "simpleqa",
+   "family": "Music",
+   "C": ">1",
+   "relation_mapped": false,
+   "pages_without_item": 2,
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-3261",
+   "set": "simpleqa",
+   "family": "Music",
+   "C": "1",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "U_name": {},
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-2588",
+   "set": "simpleqa",
+   "family": "Other",
+   "C": "0",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-3509",
+   "set": "simpleqa",
+   "family": "Other",
+   "C": "1",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "U_name": {},
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-2209",
+   "set": "simpleqa",
+   "family": "Politics",
+   "C": ">1",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-1176",
+   "set": "simpleqa",
+   "family": "Politics",
+   "C": ">1",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-4281",
+   "set": "simpleqa",
+   "family": "Politics",
+   "C": ">1",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "mapfree_any_candidate": true,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-489",
+   "set": "simpleqa",
+   "family": "Science and technology",
+   "C": ">1",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-3661",
+   "set": "simpleqa",
+   "family": "Science and technology",
+   "C": "1",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "U_name": {},
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-4264",
+   "set": "simpleqa",
+   "family": "Science and technology",
+   "C": ">1",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-1805",
+   "set": "simpleqa",
+   "family": "Sports",
+   "C": ">1",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-621",
+   "set": "simpleqa",
+   "family": "Sports",
+   "C": ">1",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-4247",
+   "set": "simpleqa",
+   "family": "TV shows",
+   "C": ">1",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-4040",
+   "set": "simpleqa",
+   "family": "Video games",
+   "C": "0",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  },
+  {
+   "id": "simpleqa-4193",
+   "set": "simpleqa",
+   "family": "Video games",
+   "C": ">1",
+   "relation_mapped": false,
+   "pages_without_item": 0,
+   "mapfree_any_candidate": false,
+   "mapfree_U_name": false
+  }
+ ]
+}
