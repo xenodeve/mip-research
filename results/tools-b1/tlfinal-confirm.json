@@ -213,5 +213,39 @@
   "read": "control's stuck answers are cut short at the livelock or the held repeat check; the arm writes on to an answer. The rise sits in a few acted answers: B1-M-042#0 +78,073 (control stuck), B1-L-016#2 +17,083, B1-M-011#4 +14,228 (296 loop closes); by q B1-M-042 +71,294, B1-M-011 +25,632, B1-L-016 +20,969. Untouched pairs where both finished: +4,705 (path noise). Not token-paired (12 in flight)"
  },
  "l10": "no 8-round livelock read in either arm (all 58 at 20 rounds)",
- "gold_exposure": "rule and reader scored all 288 answers; no gold or reply text read. Tool-call arguments and tool results (not reply text) were printed during this read for both arms of B1-N-044#2, B1-N-064#3, B1-M-026#4, B1-N-019#2, and one lookup result of the first record (B1-L-016#0); none was used for any count"
+ "gold_exposure": "rule and reader scored all 288 answers; no gold or reply text read. Tool-call arguments and tool results (not reply text) were printed during this read for both arms of B1-N-044#2, B1-N-064#3, B1-M-026#4, B1-N-019#2, and one lookup result of the first record (B1-L-016#0); none was used for any count",
+ "trade_off_right40": {
+  "stage": "stage 3: the trade-off on right answers (testing line step 4; a gain on misses alone is not a claim)",
+  "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti (GPU 1), frozen run-859c79c (stamp ae87e13), -c 393216, LIVE 12, NOEXACT, signals tokprob,cand k 64",
+  "rows": "C:/Users/xenod/mip-work/tools-b1/rows-tlfinal-right40.jsonl: 40 B1 final-half q that stage 1's control (fp-tlfinal-control) got right on both seeds (of 218 such q), chosen by the first 40 of sha256('tlfinal-right-1204:'+id) (L 14, M 8, C 7, N 11)",
+  "arm": "antiloop (as stage 2), 2 seeds = 80 answers, the same seeds as stage 1's control samples 0-1",
+  "run": "C:/Users/xenod/mip-work/bed4/fp-tlfright-antiloop, 2026-12-04 09:52-09:58",
+  "result": {
+   "answers": 80,
+   "q": 40,
+   "right_rule": "80/80",
+   "right_reader": "80/80",
+   "finishes": {
+    "stop": 80
+   },
+   "right_to_wrong": 0,
+   "tokens": 43664,
+   "longest_answer": "B1-C-086#1 7,040 tokens"
+  },
+  "acts": {
+   "tool_livelock": 1,
+   "answer_close": 1,
+   "answer_close_answer": "B1-M-039#1, right",
+   "loop_close": 2,
+   "loop_close_answer": "B1-N-080#1, right"
+  },
+  "first_attempt": {
+   "run": "C:/Users/xenod/mip-work/bed4/fp-tlfright-antiloop-diskfull",
+   "time": "2026-12-04 08:11-08:47",
+   "what": "79 of 80 finished right in 221 s; the last answer ran about 30 min, then llama-server died with 'CUDA error: out of memory' (ggml-cuda.cu compute_forward) while C: was full (pagefile growth, 0 MB free); tir4b exit 1, records not written; the unfinished answer's id was not recovered. The rerun did not reproduce a long answer.",
+   "read": "an engine/host event on record, not counted as a result"
+  },
+  "verdict": "no right answer turned wrong on the sample (0 of 80); the trade-off stage passes on the sample; the OOM is an engine/host event on record",
+  "scope": "the sample's room: control was right on both seeds in all 40 q, so only a right-to-wrong turn can show; acts reached 2 of 80 answers"
+ }
 }
