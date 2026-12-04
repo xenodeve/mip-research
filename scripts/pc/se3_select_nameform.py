@@ -3,10 +3,11 @@ as E, combined with the clean article predicates (P1, P3, P4) and the sentence r
 
 THE CASE (from the structure of an encyclopedia lead, not from rows): an encyclopedia article opens by naming its subject, often in a
 fuller or other form than the title (a full personal name, a native spelling, a longer official name: Wikipedia's Manual of Style,
-MOS:FIRST, "the first sentence should tell the reader what the subject is", the title restated in bold, MOS:BOLDTITLE), in the form
+MOS:FIRST, the first sentence says what the subject is, the title restated in bold, MOS:BOLDTITLE; cited by section name, the
+text not quoted), in the form
 "NAME (dates, other names) is / was a ...", the English definitional sentence whose verb is a form of BE. Later sentences name E by
-that form, by the title, or (for a person) by the surname alone (MOS:SURNAME, "after the initial mention, a person is generally
-referred to by surname"). DK1's `names_subject` reads only the title's base (tools/dk1/atoms.py), so a sentence naming E by its lead
+that form, by the title, or (for a person) by the surname alone (MOS:SURNAME: after the first mention a person is referred to
+by surname). DK1's `names_subject` reads only the title's base (tools/dk1/atoms.py), so a sentence naming E by its lead
 form is not flagged.
 
 THE FORMS (fixed before this script's first run; each from the store's own atom table, nothing added from outside; the dump has no
@@ -32,10 +33,10 @@ ARTICLE predicates as se3_select_stages.py: P1 (the question's maximal keyed spa
 keyed article), P4 (P1 and P3). The live atom is the 2026-12-03 dev replay's (dev only).
 CEILING (the tie only widens the sentence pool, so no sentence rule with the relation guard can give more gold than this): per
 predicate, the questions whose article holds a sentence with gold and every relation word, in ANY sentence (and, for scale only, not
-a rule, with any one relation word).
-BINS (the 76 dev q, each bin naming the store change it needs): no keyed article; several keyed articles (entity disambiguation);
-one keyed article without gold in any sentence; gold present but in no sentence holding the relation; gold reachable (a sentence
-with gold and the relation).
+a rule, with any one relation word); and POOLED, the same over every keyed article (the store's ceiling with no article stage).
+BINS (the 76 dev q, each bin naming the change it needs): no keyed article; then, for one keyed article and for several apart (several
+needs entity disambiguation), over every keyed article: no gold in any sentence; gold present but in no sentence holding the relation;
+gold reachable (a sentence with gold and the relation).
 GATE as SE3d: 0 wrong and 0 no_exact, at least 10 atoms given on dev before the held-out 83 is read. Printed and written: counts only.
 
     python -I scripts/pc/se3_select_nameform.py
@@ -144,8 +145,6 @@ def main():
         if not arts:
             B['no keyed article'] += 1
             continue
-        if len(arts) > 1:
-            B['several keyed articles (entity disambiguation)'] += 1
         by = {}
         for r in store.atoms.to_table(columns=COLS, filter=ds.field('article_id').isin(arts)).to_pylist():
             by.setdefault(str(r['article_id']), []).append(r)
@@ -169,14 +168,16 @@ def main():
             return any(t in st or any(t.endswith(s) and t[:-len(s)] in st for s in AGENT) for t in terms)
 
         gold = lambda r: any(whole(' '.join(r['text'].split()), al_) for al_ in al)  # noqa: E731
-        if len(arts) == 1:
-            nh = [r for r in by.get(arts[0], []) if not r['is_heading']]
-            if not any(gold(r) for r in nh):
-                B['one keyed article, no gold in any sentence'] += 1
-            elif not any(gold(r) and holds(r['text']) for r in nh):
-                B['one keyed article, gold in no sentence holding the relation'] += 1
-            else:
-                B['one keyed article, gold reachable (gold and relation in one sentence)'] += 1
+        nh = [r for v in by.values() for r in v if not r['is_heading']]   # every keyed article pooled
+        lab = 'one keyed article' if len(arts) == 1 else 'several keyed articles'
+        if not any(gold(r) for r in nh):
+            B[f'{lab}, no gold in any sentence'] += 1
+        elif not any(gold(r) and holds(r['text']) for r in nh):
+            B[f'{lab}, gold in no sentence holding the relation'] += 1
+        else:
+            B[f'{lab}, gold reachable (gold and relation in one sentence)'] += 1
+        C['POOLED every keyed article | ceiling: a sentence with gold and every relation word'] += any(
+            gold(r) and holds(r['text']) for r in nh)
         for p, art in preds.items():
             rs = sorted(by.get(art, []), key=lambda r: r['sent_idx'])
             if not rs:

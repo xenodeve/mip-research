@@ -48,7 +48,8 @@
   "P4 | articles": 11,
   "P4 | ceiling (looser, not a rule): a sentence with gold and any one relation word": 6,
   "P4 | ceiling: a sentence with gold and every relation word": 3,
-  "P4 | lead form kept (L)": 11
+  "P4 | lead form kept (L)": 11,
+  "POOLED every keyed article | ceiling: a sentence with gold and every relation word": 16
  },
  "gold_outside_names_subject": {
   "P1 | TL | of those, gold now in a sentence naming E": 2,
@@ -69,6 +70,8 @@
   "one keyed article, gold in no sentence holding the relation": 15,
   "one keyed article, gold reachable (gold and relation in one sentence)": 4,
   "one keyed article, no gold in any sentence": 2,
-  "several keyed articles (entity disambiguation)": 50
+  "several keyed articles, gold in no sentence holding the relation": 26,
+  "several keyed articles, gold reachable (gold and relation in one sentence)": 12,
+  "several keyed articles, no gold in any sentence": 12
  }
 }
