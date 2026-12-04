@@ -1,0 +1,141 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md TL-gap, testing line step 5 (fresh set B1F, results/tools-b1/fresh-ids.json): stage 1 (control first pass) + stage 1b (antiloop on the same 240 q x 2 seeds), read as a whole bed",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti (GPU 1), frozen run-859c79c (stamp ae87e13), llama.cpp 598a4d9f2 build-w4a8-mip, np 13 -c 393216 -kvu -fa on KV q8_0 --no-cache-idle-slots -cram 0 --prio 2, 2 seeds, T 0.6, signals tokprob,cand k 64, NOEXACT",
+ "date": "2026-12-04",
+ "rows": "C:/Users/xenod/mip-work/tools-b1/rows-fresh-tools.jsonl (240 q: L 80, M 60, C 50, N 50; 26 one fixed computation, all C)",
+ "records": "C:/Users/xenod/mip-work/bed4/fp-tlfresh-{control,antiloop}",
+ "arm_flags": "--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --guard-progress --loop-close --answer-close --answer-rewind 2 --early-cycle --shape-cap 1024 --cover-cap 32768",
+ "control": {
+  "answers": 480,
+  "right_rule": 464,
+  "reader_verdicts": {
+   "same": 464,
+   "different": 16
+  },
+  "rule_reader_disagree": [],
+  "corrected": 464,
+  "finish": {
+   "stop": 466,
+   "stuck": 14
+  },
+  "nonstop_q": 12,
+  "nonstop_ids": [
+   "B1F-L-048#1",
+   "B1F-L-055#1",
+   "B1F-M-002#1",
+   "B1F-M-050#0",
+   "B1F-M-050#1",
+   "B1F-M-060#0",
+   "B1F-N-001#0",
+   "B1F-N-009#0",
+   "B1F-N-014#1",
+   "B1F-N-029#0",
+   "B1F-N-031#1",
+   "B1F-N-044#0",
+   "B1F-N-044#1",
+   "B1F-N-049#1"
+  ],
+  "tokens": 310259,
+  "answer_class": {
+   "guided_by_software": 370,
+   "model_own": 110
+  }
+ },
+ "antiloop": {
+  "answers": 480,
+  "right_rule": 474,
+  "reader_verdicts": {
+   "same": 474,
+   "different": 6
+  },
+  "rule_reader_disagree": [],
+  "corrected": 474,
+  "finish": {
+   "stop": 480
+  },
+  "nonstop_q": 0,
+  "nonstop_ids": [],
+  "tokens": 378873,
+  "answer_class": {
+   "guided_by_software": 383,
+   "model_own": 97
+  }
+ },
+ "pairs_rule": {
+  "antiloop_only": 12,
+  "control_only": 2,
+  "p": 0.00647,
+  "antiloop_only_ids": [
+   "B1F-M-002#1",
+   "B1F-M-050#0",
+   "B1F-M-050#1",
+   "B1F-M-060#0",
+   "B1F-N-001#0",
+   "B1F-N-009#0",
+   "B1F-N-014#1",
+   "B1F-N-029#0",
+   "B1F-N-031#1",
+   "B1F-N-044#0",
+   "B1F-N-044#1",
+   "B1F-N-049#1"
+  ],
+  "control_only_ids": [
+   "B1F-M-060#1",
+   "B1F-N-026#1"
+  ],
+  "antiloop_only_q": 10
+ },
+ "pairs_corrected": {
+  "antiloop_only": 12,
+  "control_only": 2,
+  "p": 0.00647,
+  "antiloop_only_ids": [
+   "B1F-M-002#1",
+   "B1F-M-050#0",
+   "B1F-M-050#1",
+   "B1F-M-060#0",
+   "B1F-N-001#0",
+   "B1F-N-009#0",
+   "B1F-N-014#1",
+   "B1F-N-029#0",
+   "B1F-N-031#1",
+   "B1F-N-044#0",
+   "B1F-N-044#1",
+   "B1F-N-049#1"
+  ],
+  "control_only_ids": [
+   "B1F-M-060#1",
+   "B1F-N-026#1"
+  ],
+  "antiloop_only_q": 10
+ },
+ "read": "whole bed on the fresh set: antiloop 474/480 vs control 464/480 by rule and reader alike (0 rule/reader disagreements); stuck 0 vs 14 (12 q); pairs 12 vs 2 (10 q vs 2 q), one-sided sign test p 0.0065 by rule and by reader: PASS (lead >= 2, p < 0.05, rule and reader). All 12 gains are answers control left stuck; the other 2 stuck control answers (B1F-L-048#1, B1F-L-055#1) the arm finished wrong. Tokens +22.1 % (378,873 vs 310,259); stuck control answers end at the stuck cut, so the total is not a like-for-like cost; B1F-L-048#1 alone is 71,664 arm tokens (below)",
+ "gains_vs_stuck": {
+  "gains_on_control_stuck": [
+   "B1F-M-002#1",
+   "B1F-M-050#0",
+   "B1F-M-050#1",
+   "B1F-M-060#0",
+   "B1F-N-001#0",
+   "B1F-N-009#0",
+   "B1F-N-014#1",
+   "B1F-N-029#0",
+   "B1F-N-031#1",
+   "B1F-N-044#0",
+   "B1F-N-044#1",
+   "B1F-N-049#1"
+  ],
+  "gains_not_stuck": [],
+  "stuck_not_gain": [
+   "B1F-L-048#1",
+   "B1F-L-055#1"
+  ]
+ },
+ "owed": "stage 2 (the 12 q with a stuck control answer x 8 seeds, control and antiloop fresh, read samples 2-7) and stage 3 (40 right-twice q x 8 seeds, pass = 0 right->wrong), each after the developer frees the machine (2026-12-04 all CPU/GPU work paused by the developer) and its nine-item report",
+ "gold_exposure": "computed from records.json (right, finish, tokens, class) and verdicts.json (verdict field only); no gold, value or reply text printed or read by the master agent",
+ "losses": {
+  "B1F-M-060#1": "arm events: tool calls only (4 calls, 1 tool error), no loop close, livelock or answer close: untouched, path noise",
+  "B1F-N-026#1": "arm events: 1 tool call, no act: untouched, path noise"
+ },
+ "observation_B1F-L-048#1": "arm: 528 lookup calls, all tool errors (424 repeats), 500 loop closes before the tool livelock read and the answer close; finish stop, wrong; 71,664 tokens. The calls vary their arguments, so the livelock read (exact period) came late; a plan item for a near-repeat livelock read is owed (backlog, reach: 1 q here)"
+}
