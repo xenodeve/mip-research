@@ -646,6 +646,6 @@
    "cause_all8": "+3,807 in the 7 acted answers (control-stop pairs M-026#1, #3, N-034#3, #5 +4,048; control-stuck pairs N-034#0, #6, N-046#4 -241) and +621 in the 313 unacted pairs (path noise); the acted rise is the arm's own draw running into a livelock or loop (texts part before every act), so act cost and draw are not separable here (no fork at the act)"
   },
   "verdict": "PASSED: 0 touched right -> wrong over 320 arm answers on 40 q control got right twice; arm 320/320 (rule and reader), all stop; 7 touched answers all right",
-  "exposure": "2026-12-05: while counting event kinds, the agent writing this block ran a command that printed the verdicts.json entries (value and reason) of both arms of this stage (40 q); the tool's full output was persisted to that session's tool-results file bvmwdmwpt.txt, and a preview of control's entries entered the agent's context; written nowhere else. No reply text or tool log was printed"
+  "exposure": "2026-12-05: while counting event kinds, the agent writing this block ran a command that printed the verdicts.json entries (value and reason) of both arms of this stage (40 q); the tool's full output was persisted to that session's tool-results file bvmwdmwpt.txt (deleted 2026-12-05 with the developer's approval; nothing referenced it), and a preview of control's entries entered the agent's context; written nowhere else. No reply text or tool log was printed"
  }
 }
