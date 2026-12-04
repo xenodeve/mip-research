@@ -1,0 +1,837 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SE11 (second step, set-free relation map, store pinned)",
+ "script": "scripts/pc/se11_setfree.py",
+ "half": "dev",
+ "sides_read": {
+  "dev": 76,
+  "held_out": 0,
+  "check": 0,
+  "final": 0
+ },
+ "store": "Wikidata as of 2023-11-01T00:00:00Z (API revisions, rvstart, one title a request); page->item map live 2026-12-05",
+ "network_requests_this_run": 1011,
+ "of_which_429_waits": 92,
+ "summary": {
+  "popqa": {
+   "covered": 26,
+   "gold_right": 24,
+   "gold_wrong_entity": 0,
+   "gold_not_judged": 0,
+   "no_exact": 0,
+   "wrong": 2,
+   "several_values_gold_cost": 4
+  },
+  "simpleqa": {
+   "covered": 3,
+   "gold_right": 0,
+   "gold_wrong_entity": 0,
+   "gold_not_judged": 0,
+   "no_exact": 0,
+   "wrong": 3,
+   "several_values_gold_cost": 0
+  }
+ },
+ "total": {
+  "covered": 29,
+  "gold_right": 24,
+  "gold_wrong_entity": 0,
+  "gold_not_judged": 0,
+  "no_exact": 0,
+  "wrong": 5,
+  "several_values_gold_cost": 4
+ },
+ "gate": {
+  "rule": "over covered q: 0 wrong, 0 no_exact, >= 10 gold of the right entity",
+  "wrong": 5,
+  "no_exact": 0,
+  "gold_right": 24,
+  "passed": false
+ },
+ "counts": {
+  "popqa": {
+   "C 0": 3,
+   "C 1": 17,
+   "C >1": 36,
+   "covered | gold | entity right": 24,
+   "covered | wrong | entity right": 2,
+   "q": 56,
+   "several values (uncovered) | gold | entity right": 4,
+   "several values (uncovered) | wrong | entity wrong": 1,
+   "status covered": 26,
+   "status no property name matches": 6,
+   "status several pairs: several items": 19,
+   "status several values": 5
+  },
+  "popqa | relation author": {
+   "covered | gold | entity right": 3,
+   "q": 3,
+   "status covered": 3
+  },
+  "popqa | relation capital": {
+   "covered | gold | entity right": 3,
+   "q": 4,
+   "several values (uncovered) | gold | entity right": 1,
+   "status covered": 3,
+   "status several values": 1
+  },
+  "popqa | relation composer": {
+   "covered | gold | entity right": 1,
+   "q": 1,
+   "status covered": 1
+  },
+  "popqa | relation country": {
+   "covered | gold | entity right": 2,
+   "q": 2,
+   "status covered": 2
+  },
+  "popqa | relation director": {
+   "covered | gold | entity right": 6,
+   "q": 6,
+   "status covered": 6
+  },
+  "popqa | relation father": {
+   "covered | gold | entity right": 1,
+   "q": 1,
+   "status covered": 1
+  },
+  "popqa | relation place of birth": {
+   "covered | gold | entity right": 1,
+   "q": 1,
+   "status covered": 1
+  },
+  "popqa | relation producer": {
+   "covered | gold | entity right": 2,
+   "q": 3,
+   "several values (uncovered) | gold | entity right": 1,
+   "status covered": 2,
+   "status several values": 1
+  },
+  "popqa | relation religion or worldview": {
+   "covered | gold | entity right": 1,
+   "covered | wrong | entity right": 1,
+   "q": 2,
+   "status covered": 2
+  },
+  "popqa | relation screenwriter": {
+   "covered | gold | entity right": 2,
+   "q": 5,
+   "several values (uncovered) | gold | entity right": 2,
+   "several values (uncovered) | wrong | entity wrong": 1,
+   "status covered": 2,
+   "status several values": 3
+  },
+  "popqa | relation sport": {
+   "covered | gold | entity right": 2,
+   "covered | wrong | entity right": 1,
+   "q": 3,
+   "status covered": 3
+  },
+  "simpleqa": {
+   "C 0": 2,
+   "C 1": 4,
+   "C >1": 14,
+   "covered | wrong | entity right": 1,
+   "covered | wrong | entity wrong": 2,
+   "q": 20,
+   "several values (uncovered) | wrong | entity wrong": 1,
+   "status covered": 3,
+   "status no property name matches": 14,
+   "status several pairs: several items": 2,
+   "status several values": 1
+  },
+  "simpleqa | relation based on": {
+   "covered | wrong | entity wrong": 1,
+   "q": 1,
+   "status covered": 1
+  },
+  "simpleqa | relation given name": {
+   "covered | wrong | entity right": 1,
+   "q": 1,
+   "status covered": 1
+  },
+  "simpleqa | relation sibling": {
+   "covered | wrong | entity wrong": 1,
+   "q": 1,
+   "status covered": 1
+  },
+  "simpleqa | relation winner": {
+   "q": 1,
+   "several values (uncovered) | wrong | entity wrong": 1,
+   "status several values": 1
+  }
+ },
+ "per_question": [
+  {
+   "id": "popqa-3952545",
+   "set": "popqa",
+   "family": "author|q1",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-5913311",
+   "set": "popqa",
+   "family": "author|q1",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-4090043",
+   "set": "popqa",
+   "family": "author|q2",
+   "status": "covered",
+   "C": "1",
+   "relation": "author",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-4934000",
+   "set": "popqa",
+   "family": "author|q2",
+   "status": "covered",
+   "C": ">1",
+   "relation": "author",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-1262267",
+   "set": "popqa",
+   "family": "author|q3",
+   "status": "covered",
+   "C": ">1",
+   "relation": "author",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-204048",
+   "set": "popqa",
+   "family": "author|q4",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-1956321",
+   "set": "popqa",
+   "family": "capital|q1",
+   "status": "covered",
+   "C": "1",
+   "relation": "capital",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-1790890",
+   "set": "popqa",
+   "family": "capital|q2",
+   "status": "covered",
+   "C": "1",
+   "relation": "capital",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-1478869",
+   "set": "popqa",
+   "family": "capital|q3",
+   "status": "covered",
+   "C": "1",
+   "relation": "capital",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-304012",
+   "set": "popqa",
+   "family": "capital|q3",
+   "status": "several values",
+   "C": "1",
+   "relation": "capital",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-2274098",
+   "set": "popqa",
+   "family": "composer|q1",
+   "status": "no property name matches",
+   "C": "0"
+  },
+  {
+   "id": "popqa-4090925",
+   "set": "popqa",
+   "family": "composer|q1",
+   "status": "covered",
+   "C": ">1",
+   "relation": "composer",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-1121512",
+   "set": "popqa",
+   "family": "composer|q2",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-1634003",
+   "set": "popqa",
+   "family": "composer|q2",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-4185439",
+   "set": "popqa",
+   "family": "country|q1",
+   "status": "no property name matches",
+   "C": "1"
+  },
+  {
+   "id": "popqa-2136260",
+   "set": "popqa",
+   "family": "country|q1",
+   "status": "covered",
+   "C": "1",
+   "relation": "country",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-5887366",
+   "set": "popqa",
+   "family": "country|q3",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-778964",
+   "set": "popqa",
+   "family": "country|q3",
+   "status": "covered",
+   "C": "1",
+   "relation": "country",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-5924410",
+   "set": "popqa",
+   "family": "director|q1",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-669980",
+   "set": "popqa",
+   "family": "director|q2",
+   "status": "covered",
+   "C": ">1",
+   "relation": "director",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-694940",
+   "set": "popqa",
+   "family": "director|q2",
+   "status": "covered",
+   "C": "1",
+   "relation": "director",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-3088225",
+   "set": "popqa",
+   "family": "director|q3",
+   "status": "covered",
+   "C": ">1",
+   "relation": "director",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-1294409",
+   "set": "popqa",
+   "family": "director|q3",
+   "status": "covered",
+   "C": "1",
+   "relation": "director",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-5800404",
+   "set": "popqa",
+   "family": "director|q3",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-1292165",
+   "set": "popqa",
+   "family": "director|q4",
+   "status": "covered",
+   "C": ">1",
+   "relation": "director",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-6266131",
+   "set": "popqa",
+   "family": "director|q4",
+   "status": "covered",
+   "C": ">1",
+   "relation": "director",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-6417067",
+   "set": "popqa",
+   "family": "father|q3",
+   "status": "covered",
+   "C": ">1",
+   "relation": "father",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-4173872",
+   "set": "popqa",
+   "family": "genre|q1",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-3591887",
+   "set": "popqa",
+   "family": "genre|q3",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-3046562",
+   "set": "popqa",
+   "family": "place of birth|q1",
+   "status": "no property name matches",
+   "C": "0"
+  },
+  {
+   "id": "popqa-3308605",
+   "set": "popqa",
+   "family": "place of birth|q1",
+   "status": "covered",
+   "C": "1",
+   "relation": "place of birth",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-2985037",
+   "set": "popqa",
+   "family": "producer|q1",
+   "status": "covered",
+   "C": ">1",
+   "relation": "producer",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-6103684",
+   "set": "popqa",
+   "family": "producer|q2",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-1923189",
+   "set": "popqa",
+   "family": "producer|q2",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-4565898",
+   "set": "popqa",
+   "family": "producer|q2",
+   "status": "covered",
+   "C": ">1",
+   "relation": "producer",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-3232712",
+   "set": "popqa",
+   "family": "producer|q3",
+   "status": "several values",
+   "C": ">1",
+   "relation": "producer",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-4771538",
+   "set": "popqa",
+   "family": "producer|q4",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-1729008",
+   "set": "popqa",
+   "family": "producer|q4",
+   "status": "no property name matches",
+   "C": "1"
+  },
+  {
+   "id": "popqa-1376294",
+   "set": "popqa",
+   "family": "producer|q4",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-1551931",
+   "set": "popqa",
+   "family": "religion|q1",
+   "status": "covered",
+   "C": "1",
+   "relation": "religion or worldview",
+   "atom": "wrong",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-3782967",
+   "set": "popqa",
+   "family": "religion|q4",
+   "status": "covered",
+   "C": "1",
+   "relation": "religion or worldview",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-2859254",
+   "set": "popqa",
+   "family": "screenwriter|q1",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-5329237",
+   "set": "popqa",
+   "family": "screenwriter|q2",
+   "status": "several values",
+   "C": ">1",
+   "relation": "screenwriter",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-2485821",
+   "set": "popqa",
+   "family": "screenwriter|q2",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-1846199",
+   "set": "popqa",
+   "family": "screenwriter|q2",
+   "status": "no property name matches",
+   "C": "0"
+  },
+  {
+   "id": "popqa-5945781",
+   "set": "popqa",
+   "family": "screenwriter|q2",
+   "status": "several values",
+   "C": ">1",
+   "relation": "screenwriter",
+   "atom": "wrong",
+   "gold_by_set_object_only": false,
+   "entity": "wrong"
+  },
+  {
+   "id": "popqa-5343341",
+   "set": "popqa",
+   "family": "screenwriter|q3",
+   "status": "covered",
+   "C": ">1",
+   "relation": "screenwriter",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-3629914",
+   "set": "popqa",
+   "family": "screenwriter|q3",
+   "status": "covered",
+   "C": ">1",
+   "relation": "screenwriter",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-1897548",
+   "set": "popqa",
+   "family": "screenwriter|q3",
+   "status": "no property name matches",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-5345484",
+   "set": "popqa",
+   "family": "screenwriter|q3",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-5146049",
+   "set": "popqa",
+   "family": "screenwriter|q4",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-2126879",
+   "set": "popqa",
+   "family": "screenwriter|q4",
+   "status": "several values",
+   "C": ">1",
+   "relation": "screenwriter",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-1848515",
+   "set": "popqa",
+   "family": "sport|q1",
+   "status": "covered",
+   "C": "1",
+   "relation": "sport",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-4679962",
+   "set": "popqa",
+   "family": "sport|q1",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "popqa-5121665",
+   "set": "popqa",
+   "family": "sport|q3",
+   "status": "covered",
+   "C": "1",
+   "relation": "sport",
+   "atom": "gold",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "popqa-1205536",
+   "set": "popqa",
+   "family": "sport|q4",
+   "status": "covered",
+   "C": "1",
+   "relation": "sport",
+   "atom": "wrong",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "simpleqa-2711",
+   "set": "simpleqa",
+   "family": "Art",
+   "status": "no property name matches",
+   "C": ">1"
+  },
+  {
+   "id": "simpleqa-3610",
+   "set": "simpleqa",
+   "family": "Art",
+   "status": "covered",
+   "C": "1",
+   "relation": "given name",
+   "atom": "wrong",
+   "gold_by_set_object_only": false,
+   "entity": "right"
+  },
+  {
+   "id": "simpleqa-3918",
+   "set": "simpleqa",
+   "family": "Art",
+   "status": "no property name matches",
+   "C": ">1"
+  },
+  {
+   "id": "simpleqa-3363",
+   "set": "simpleqa",
+   "family": "History",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "simpleqa-1958",
+   "set": "simpleqa",
+   "family": "Music",
+   "status": "covered",
+   "C": ">1",
+   "relation": "based on",
+   "atom": "wrong",
+   "gold_by_set_object_only": false,
+   "entity": "wrong"
+  },
+  {
+   "id": "simpleqa-2937",
+   "set": "simpleqa",
+   "family": "Music",
+   "status": "no property name matches",
+   "C": ">1"
+  },
+  {
+   "id": "simpleqa-3261",
+   "set": "simpleqa",
+   "family": "Music",
+   "status": "no property name matches",
+   "C": "1"
+  },
+  {
+   "id": "simpleqa-2588",
+   "set": "simpleqa",
+   "family": "Other",
+   "status": "no property name matches",
+   "C": "0"
+  },
+  {
+   "id": "simpleqa-3509",
+   "set": "simpleqa",
+   "family": "Other",
+   "status": "no property name matches",
+   "C": "1"
+  },
+  {
+   "id": "simpleqa-2209",
+   "set": "simpleqa",
+   "family": "Politics",
+   "status": "no property name matches",
+   "C": ">1"
+  },
+  {
+   "id": "simpleqa-1176",
+   "set": "simpleqa",
+   "family": "Politics",
+   "status": "no property name matches",
+   "C": ">1"
+  },
+  {
+   "id": "simpleqa-4281",
+   "set": "simpleqa",
+   "family": "Politics",
+   "status": "no property name matches",
+   "C": ">1"
+  },
+  {
+   "id": "simpleqa-489",
+   "set": "simpleqa",
+   "family": "Science and technology",
+   "status": "no property name matches",
+   "C": ">1"
+  },
+  {
+   "id": "simpleqa-3661",
+   "set": "simpleqa",
+   "family": "Science and technology",
+   "status": "no property name matches",
+   "C": "1"
+  },
+  {
+   "id": "simpleqa-4264",
+   "set": "simpleqa",
+   "family": "Science and technology",
+   "status": "several values",
+   "C": ">1",
+   "relation": "winner",
+   "atom": "wrong",
+   "gold_by_set_object_only": false,
+   "entity": "wrong"
+  },
+  {
+   "id": "simpleqa-1805",
+   "set": "simpleqa",
+   "family": "Sports",
+   "status": "several pairs: several items",
+   "C": ">1"
+  },
+  {
+   "id": "simpleqa-621",
+   "set": "simpleqa",
+   "family": "Sports",
+   "status": "no property name matches",
+   "C": ">1"
+  },
+  {
+   "id": "simpleqa-4247",
+   "set": "simpleqa",
+   "family": "TV shows",
+   "status": "covered",
+   "C": ">1",
+   "relation": "sibling",
+   "atom": "wrong",
+   "gold_by_set_object_only": false,
+   "entity": "wrong"
+  },
+  {
+   "id": "simpleqa-4040",
+   "set": "simpleqa",
+   "family": "Video games",
+   "status": "no property name matches",
+   "C": "0"
+  },
+  {
+   "id": "simpleqa-4193",
+   "set": "simpleqa",
+   "family": "Video games",
+   "status": "no property name matches",
+   "C": ">1"
+  }
+ ]
+}
