@@ -60,28 +60,32 @@
   },
   "fp-py4a2-03": {
    "answers": {
-    "armed": 4,
+    "armed": 3,
     "no final reply": 18,
+    "not armed: a reply equal to a value proved false, left": 1,
     "not armed: no value proved false": 58,
+    "not armed: the box value holds a dict or a set": 1,
     "replies": 62,
-    "reply false": 3,
-    "reply false: hit": 3,
+    "reply false": 2,
+    "reply false: hit": 2,
     "reply other": 1,
     "reply other: no hit": 1,
-    "rule wrong: hit": 3,
+    "rule wrong: hit": 2,
     "rule wrong: no hit": 1,
-    "steps carrying a ban": 7
+    "steps carrying a ban": 6
    },
    "questions": {
-    "armed": 3,
+    "armed": 2,
     "no final reply": 13,
+    "not armed: a reply equal to a value proved false, left": 1,
     "not armed: no value proved false": 32,
+    "not armed: the box value holds a dict or a set": 1,
     "replies": 35,
-    "reply false": 3,
-    "reply false: hit": 3,
+    "reply false": 2,
+    "reply false: hit": 2,
     "reply other": 1,
     "reply other: no hit": 1,
-    "rule wrong: hit": 3,
+    "rule wrong: hit": 2,
     "rule wrong: no hit": 1
    },
    "largest_ban": 1
@@ -117,26 +121,30 @@
   "fork-py4d-main-py4a": {
    "final": {
     "answers": {
-     "armed": 28,
+     "armed": 26,
+     "not armed: a reply equal to a value proved false, left": 2,
      "not armed: no value proved false": 10,
+     "not armed: the box value holds a dict or a set": 2,
      "replies": 38,
-     "reply false": 26,
-     "reply false: hit": 26,
+     "reply false": 24,
+     "reply false: hit": 24,
      "reply other": 2,
      "reply other: no hit": 2,
-     "rule wrong: hit": 26,
+     "rule wrong: hit": 24,
      "rule wrong: no hit": 2,
-     "steps carrying a ban": 50
+     "steps carrying a ban": 48
     },
     "questions": {
-     "armed": 12,
+     "armed": 11,
+     "not armed: a reply equal to a value proved false, left": 1,
      "not armed: no value proved false": 5,
+     "not armed: the box value holds a dict or a set": 1,
      "replies": 17,
-     "reply false": 12,
-     "reply false: hit": 12,
+     "reply false": 11,
+     "reply false: hit": 11,
      "reply other": 1,
      "reply other: no hit": 1,
-     "rule wrong: hit": 12,
+     "rule wrong: hit": 11,
      "rule wrong: no hit": 1
     },
     "largest_ban": 2
@@ -150,49 +158,57 @@
   "fork-py4d-main-py4d": {
    "final": {
     "answers": {
-     "armed": 32,
+     "armed": 30,
      "no final reply": 6,
+     "not armed: a reply equal to a value proved false, left": 2,
+     "not armed: the box value holds a dict or a set": 2,
      "replies": 32,
      "reply box": 1,
      "reply box: no hit": 1,
-     "reply false": 31,
-     "reply false: hit": 31,
+     "reply false": 29,
+     "reply false: hit": 29,
      "rule right: no hit": 1,
-     "rule wrong: hit": 31,
-     "steps carrying a ban": 73
+     "rule wrong: hit": 29,
+     "steps carrying a ban": 71
     },
     "questions": {
-     "armed": 16,
+     "armed": 15,
      "no final reply": 5,
+     "not armed: a reply equal to a value proved false, left": 1,
+     "not armed: the box value holds a dict or a set": 1,
      "replies": 16,
      "reply box": 1,
      "reply box: no hit": 1,
-     "reply false": 16,
-     "reply false: hit": 16,
+     "reply false": 15,
+     "reply false: hit": 15,
      "rule right: no hit": 1,
-     "rule wrong: hit": 16
+     "rule wrong: hit": 15
     },
     "largest_ban": 2
    },
    "cut_replies": {
     "answers": {
-     "armed": 61,
+     "armed": 57,
+     "not armed: a reply equal to a value proved false, left": 3,
      "not armed: no value proved false": 10,
+     "not armed: the box value holds a dict or a set": 4,
      "replies": 71,
-     "reply false": 58,
-     "reply false: hit": 58,
-     "reply other": 3,
-     "reply other: no hit": 3,
-     "steps carrying a ban": 123
+     "reply false": 55,
+     "reply false: hit": 55,
+     "reply other": 2,
+     "reply other: no hit": 2,
+     "steps carrying a ban": 119
     },
     "questions": {
-     "armed": 17,
+     "armed": 16,
+     "not armed: a reply equal to a value proved false, left": 1,
      "not armed: no value proved false": 5,
+     "not armed: the box value holds a dict or a set": 1,
      "replies": 17,
-     "reply false": 17,
-     "reply false: hit": 17,
-     "reply other": 2,
-     "reply other: no hit": 2
+     "reply false": 16,
+     "reply false: hit": 16,
+     "reply other": 1,
+     "reply other: no hit": 1
     },
     "largest_ban": 2
    }

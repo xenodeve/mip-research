@@ -70,6 +70,8 @@ def escape_reason(text, cb):
     if src is None:
         return 'the scorer read no source'
     sp = CC.norm_spelling(src)
+    if cb.box_open(sp[:-1]) or cb.box_open(sp):
+        return 'the value as written lies on the box value\'s way under the widened exemption (either quote, n.0, a trailing comma)'
     if sp in cb.false:
         if any(CC.spell_state(sp, b) != 'off' for b in cb.box):
             return 'written whole on the box value\'s way (its end is not banned)'
@@ -101,8 +103,13 @@ def one(t, tok, pieces, qid, text, reply_ids, record, question, events, right):
     if not falses:
         t.add('not armed: no value proved false', qid)
         return
-    t.add('armed', qid)
     cb = CC.CodeBan(record, falses, pieces)
+    if cb.unordered:   # as the driver: a dict or a set has no one order to spell, the ban is not armed
+        t.add('not armed: the box value holds a dict or a set', qid)
+        if reply_class(text, record, falses) == 'false':
+            t.add('not armed: a reply equal to a value proved false, left', qid)
+        return
+    t.add('armed', qid)
     cls = reply_class(text, record, falses)
     hit, steps, most = walk(cb, tok, reply_ids)
     t.most = max(t.most, most)
