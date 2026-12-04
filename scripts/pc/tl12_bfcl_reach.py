@@ -84,6 +84,21 @@ def checks(question, props, key, value, lits):
     w = value.strip()
     if ts == {'integer'} and w not in lits and re.fullmatch(r'-?\d+(\.\d*)?([eE][-+]?\d+)?', w) and re.search(r'[.eE]', w):
         fired.add('A-int')
+    if not ts & {'string'} and w not in lits:   # nested values: an array's items, an object's properties
+        try:
+            parsed = json.loads(w)
+        except (ValueError, RecursionError):
+            parsed = None
+        if isinstance(parsed, (list, dict)):
+            fired |= _strict(parsed, spec)
+    elif ts == {'string'} and isinstance(spec.get('format'), str):
+        fired |= _strict(value, spec)
+    if ts & set(NUMERIC) and not ts & {'string'} and _written_number(value, lits) is not None:
+        fired.add('met B-loose')
+        if sum(1 for s in props.values() if _types(s) & set(NUMERIC)) == 1:
+            fired.add('met B-num (one numeric parameter)')
+    if ts == {'string'} and sum(1 for s in props.values() if _types(s) == {'string'}) == 1:
+        fired.add('met B-str (one string parameter)')
     if ts & set(NUMERIC) and not ts & {'string'}:
         x = _written_number(value, lits)
         nums = numbers_in(question)
@@ -99,6 +114,28 @@ def checks(question, props, key, value, lits):
         if n_string == 1 and len(spans) == 1 and bfcl_std(value) != bfcl_std(spans[0]):
             fired.add('B-str')
     return fired
+
+
+def _strict(v, spec):
+    """A-int inside a nested value (a float where the schema says integer; jsonschema takes an integral float) and A-fmt (a string
+    a declared `format` jsonschema's FormatChecker knows refuses; the dispatcher's validator has no format checker)."""
+    import jsonschema
+    out = set()
+    ts = _types(spec)
+    if ts == {'integer'} and isinstance(v, float):
+        out.add('A-int')
+    fmt = spec.get('format')
+    if isinstance(v, str) and isinstance(fmt, str) and fmt in jsonschema.FormatChecker.checkers             and not jsonschema.FormatChecker().conforms(v, fmt):
+        out.add('A-fmt')
+    if isinstance(v, list) and isinstance(spec.get('items'), dict):
+        for x in v:
+            out |= _strict(x, spec['items'])
+    if isinstance(v, dict):
+        props = spec.get('properties') or {}
+        for k, x in v.items():
+            if isinstance(props.get(k), dict):
+                out |= _strict(x, props[k])
+    return out
 
 
 def _in_question(value, question):
@@ -185,7 +222,8 @@ def reach(records, rows, verdicts, tok):
     wrong_args = defaultdict(Tally)     # wrong arguments in the 26 by parameter type
     dup = defaultdict(Tally)
     per_answer = []
-    s2_calls = 0
+    checked = Counter()
+    banned_calls = defaultdict(set)     # check -> {(id, sample, call index)} holding a right argument it fires on
     for rec in records:
         row = rows.get(rec['id'])
         if row is None:
@@ -218,7 +256,7 @@ def reach(records, rows, verdicts, tok):
             continue
         accepted = ks == ['accepted']
         seen = []
-        for c, lab in zip(calls, labels):
+        for ci, (c, lab) in enumerate(zip(calls, labels)):
             sig = (c['name'], tuple(sorted(c['arguments'].items())))
             is_dup = sig in seen
             seen.append(sig)
@@ -228,17 +266,23 @@ def reach(records, rows, verdicts, tok):
                     sel[(rec['id'], sample)]['duplicate_call'] = True
             props = _props(row, c['name'])
             if props is None:
+                checked['calls naming no offered tool'] += 1
                 continue
+            checked['calls checked'] += 1
+            checked['calls checked, in an answer BFCL accepts' if accepted else 'calls checked, in a refused answer'] += 1
             for k, val in c['arguments'].items():
                 try:
                     f = checks(row['question'], props, k, val, lits)
                 except Exception as e:   # noqa: BLE001
                     errors['checks ' + type(e).__name__] += 1
                     continue
+                checked['arguments checked'] += 1
                 right = True if accepted else lab.get(k)
                 label = 'right' if right else ('wrong' if right is False else 'unpaired')
                 where = 'in the 26' if in26 else ('answer BFCL accepts' if accepted else 'another refused answer')
                 for name in sorted(f):
+                    if right and not name.startswith('met '):
+                        banned_calls[name].add((rec['id'], sample, ci))
                     fires['%s | %s argument | %s' % (name, label, where)].add(row, sample)
                 if in26 and right is False:
                     t = '/'.join(sorted(_types(props.get(k)))) if k in props else 'not in the schema'
@@ -261,7 +305,8 @@ def reach(records, rows, verdicts, tok):
         check_fires={k: v.out() for k, v in sorted(fires.items())},
         reach_questions_by_check={k: sorted(v) for k, v in sorted(reach_q.items())},
         duplicate_calls={k: v.out('calls') for k, v in sorted(dup.items())},
-        errors=dict(errors),
+        errors=dict(errors), checked=dict(sorted(checked.items())),
+        calls_holding_a_right_argument_a_check_fires_on={k: len(v) for k, v in sorted(banned_calls.items())},
         per_answer=sorted(per_answer, key=lambda d: (d['id'], d['sample'])))
 
 
@@ -270,43 +315,67 @@ def summary(out):
     argument, the act is licensed, and the check bans no right argument anywhere in the run."""
     fires = out['check_fires']
 
-    def n(check, label):
-        return sum(v['arguments'] for k, v in fires.items() if k.startswith('%s | %s' % (check, label)))
-    fp = {c: n(c, 'right') for c in ('A-int', 'B-num', 'B-str', 'B-loose')}
-    hit = {c: n(c, 'wrong') for c in fp}
-    exact_ok = [c for c in ('A-int', 'B-num', 'B-str') if hit[c] and not fp[c]]
+    def n(check, label, where=''):
+        return sum(v['arguments'] for k, v in fires.items() if k.startswith('%s | %s argument | %s' % (check, label, where)))
+    names = ('A-int', 'A-fmt', 'B-num', 'B-str', 'B-loose')
+    fp = {c: n(c, 'right') for c in names}
+    hit = {c: n(c, 'wrong', 'in the 26') for c in names}
+    met = {k.split(' | ')[0]: v['arguments'] for k, v in fires.items() if k.startswith('met ') and k.endswith('wrong argument | in the 26')}
+    exact_ok = [c for c in ('A-int', 'A-fmt', 'B-num', 'B-str') if hit[c] and not fp[c]]
     reach_q = sorted({q for c in exact_ok for q in out['reach_questions_by_check'].get(c, [])})
+    cls = defaultdict(lambda: defaultdict(set))
+    for d in out['per_answer']:
+        ch = {c for w in d['wrong_arguments'] for c in w['checks']}
+        if d['first_kind'] == 'malformed call':
+            c = 'a: malformed (S3), SY6 ruling-14 reach already'
+        elif ch & {'A-int', 'A-fmt'} and not any(fp[x] for x in ch & {'A-int', 'A-fmt'}):
+            c = 'a: schema break'
+        elif ch & set(exact_ok):
+            c = 'b: stated literal contradicted (exact, 0 right banned)'
+        elif d['duplicate_call']:
+            c = 'c: duplicate call'
+        else:
+            c = 'd: nothing exact (%s)' % d['first_kind']
+        cls[c]['answers'].add((d['id'], d['sample']))
+        cls[c][d['set']].add(d['id'])
+        cls[c]['all'].add(d['id'])
+    by_class = {c: dict(answers=len(v['answers']), questions=len(v['all']),
+                        questions_by_set={k: len(x) for k, x in sorted(v.items()) if k not in ('answers', 'all')})
+                for c, v in sorted(cls.items())}
     return dict(
         what='TL12 reach study: a reply-side argument check under rulings 14 / 15 on the SY6 BFCL first pass (control); ids, kinds, '
              'counts only (no reply, gold, argument value, argument name or question text)',
         plan='docs/plans/2026-12-02-modules-master-plan.md TL12 (TL9 is the MCP path), TL8, TL10, rulings 14 / 15',
         build='4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (records of the SY6 first pass, RTX 5060 Ti); this reading CPU only',
         script='scripts/pc/tl12_bfcl_reach.py (tests tools/test_tl12_bfcl_reach.py)',
+        answers_by_class=by_class,
         classes={
             'a_schema_ruling_14': dict(
-                jsonschema_S2_calls=out['calls_by_reading'].get('S2', 0), strict_A_int_on_wrong=hit['A-int'], strict_A_int_on_right=fp['A-int'],
-                reach_questions=0,
+                jsonschema_S2_calls=out['calls_by_reading'].get('S2', 0),
+                strict_on_wrong_arguments={c: hit[c] for c in ('A-int', 'A-fmt')},
+                strict_on_right_arguments={c: fp[c] for c in ('A-int', 'A-fmt')},
                 note='no call of the run breaks its schema by the dispatcher (0 S2 of 873 answer calls), so no wrong argument value is a '
-                     'schema break; the strict reading (a float written for an integer) fires nowhere. The one malformed answer '
-                     '(bfcl-parallel_155#0, S3) is SY6\'s ruling-14 reach already (ban_replay, 4 marks, re-check agrees), not counted again'),
+                     'schema break; the strict reading (a float for an integer, top level and inside arrays and objects; a declared '
+                     'format jsonschema knows, which the dispatcher does not check) is counted above. The malformed answer '
+                     '(bfcl-parallel_155#0, S3) is SY6’s ruling-14 reach already (ban_replay, 4 marks, re-check agrees), not counted again'),
             'b_stated_literal_ruling_15': dict(
-                on_wrong_arguments=dict((c, hit[c]) for c in ('B-num', 'B-str', 'B-loose')),
-                on_right_arguments=dict((c, fp[c]) for c in ('B-num', 'B-str', 'B-loose')),
-                reach_questions=0,
-                note='B-num and B-str fire on no wrong argument and on right arguments (5 and 38): the one-literal pairing is not an exact '
-                     'check (a question\'s one number or quoted span may belong to another parameter or be read in another unit or form). '
-                     'B-loose (value absent from the question) reaches 1 wrong argument (bfcl-multiple_173#1) at the cost of 80 right '
-                     'ones: absence is not proof. Of the 33 wrong arguments, 18 are a span copied from the question '
-                     '(written_in_question, gold-free): the error is the choice or form of a stated literal, not a value the question '
-                     'contradicts. Banning every value but the question\'s literal would be forcing a value, which ruling 15 does not allow'),
+                precondition_met_on_wrong_arguments=met,
+                on_wrong_arguments={c: hit[c] for c in ('B-num', 'B-str', 'B-loose')},
+                on_right_arguments={c: fp[c] for c in ('B-num', 'B-str', 'B-loose')},
+                note='the one-literal pairing is not an exact check (a question’s one number or quoted span may belong to another '
+                     'parameter or be read in another unit or form): it bans right arguments. B-loose (value absent from the question) '
+                     'is not proof (a unit converted, a value derived, a default). Most wrong arguments are a span copied from the '
+                     'question (per_answer written_in_question, gold-free): the error is the choice or form of a stated literal, not a '
+                     'value the question contradicts. Banning every value but the question’s literal would be forcing a value, which '
+                     'ruling 15 does not allow'),
             'c_call_count': dict(
-                duplicate_calls=out['duplicate_calls'], reach_questions=0,
-                note='missing call 3 (2 q) and no call 3 (2 q) would need a ban on the end of the turn: no ruling licenses it, and the '
-                     'number of calls a question wants is not read exactly from prose; extra call 3 (2 q): none is a byte-identical '
-                     'duplicate, so the one exact check (C-dup) reaches nothing'),
-            'd_nothing_exact': 'the 16 wrong-value answers (12 q), 3 missing (2 q), 3 extra (2 q), 3 no call (2 q): 25 answers, 18 q'},
+                duplicate_calls=out['duplicate_calls'],
+                note='a missing call or no call would need a ban on the end of the turn: no ruling licenses it, and the number of calls '
+                     'a question wants is not read exactly from prose; an extra call is exact only as a byte-identical duplicate (C-dup)'),
+        },
         reach_N_questions=len(reach_q), reach_ids=reach_q,
         false_positive_on_right_arguments=fp,
+        right_calls_a_check_fires_on=out['calls_holding_a_right_argument_a_check_fires_on'],
         tools_thinking_side='TL4 (open the call), TL5 (the result trusted), TL6 (fill the fixed parts), TL7 (schemas out) act in the '
                             'thinking; all 873 calls of this run (and 449 of 449 on TL3) are after </think>, so they reach nothing with this '
                             'model unless a call is moved into the thinking (ruling 4), which would be a new arm with its own gate. Their '

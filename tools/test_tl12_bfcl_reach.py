@@ -23,6 +23,18 @@ class Checks(unittest.TestCase):
         self.assertNotIn('A-int', checks('q 4', NUM1, 'n', '4', LITS))
         self.assertNotIn('A-int', checks('q 4', NUM1, 'n', 'None', LITS))
 
+    def test_nested_float_for_integer(self):
+        arr = {'xs': {'type': 'array', 'items': {'type': 'integer'}}}
+        self.assertIn('A-int', checks('q', arr, 'xs', '[1, 2.0]', LITS))
+        self.assertNotIn('A-int', checks('q', arr, 'xs', '[1, 2]', LITS))
+        obj = {'o': {'type': 'object', 'properties': {'k': {'type': 'integer'}}}}
+        self.assertIn('A-int', checks('q', obj, 'o', '{"k": 3.5}', LITS))
+
+    def test_format(self):
+        d = {'day': {'type': 'string', 'format': 'date'}}
+        self.assertIn('A-fmt', checks('q', d, 'day', '2026-13-40', LITS))
+        self.assertNotIn('A-fmt', checks('q', d, 'day', '2026-12-04', LITS))
+
     def test_bnum_one_number_one_param(self):
         self.assertIn('B-num', checks('a value of 7', NUM1, 'n', '8', LITS))
         self.assertNotIn('B-num', checks('a value of 7', NUM1, 'n', '7', LITS))

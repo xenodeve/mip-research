@@ -3,15 +3,65 @@
  "plan": "docs/plans/2026-12-02-modules-master-plan.md TL12 (TL9 is the MCP path), TL8, TL10, rulings 14 / 15",
  "build": "4B NVFP4 W4A8 \u00b7 llama.cpp+MIP \u00b7 PC layer (records of the SY6 first pass, RTX 5060 Ti); this reading CPU only",
  "script": "scripts/pc/tl12_bfcl_reach.py (tests tools/test_tl12_bfcl_reach.py)",
+ "answers_by_class": {
+  "a: malformed (S3), SY6 ruling-14 reach already": {
+   "answers": 1,
+   "questions": 1,
+   "questions_by_set": {
+    "BFCL_v3_parallel": 1
+   }
+  },
+  "d: nothing exact (extra call)": {
+   "answers": 3,
+   "questions": 2,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 2
+   }
+  },
+  "d: nothing exact (missing call)": {
+   "answers": 3,
+   "questions": 2,
+   "questions_by_set": {
+    "BFCL_v3_parallel": 2
+   }
+  },
+  "d: nothing exact (no call)": {
+   "answers": 3,
+   "questions": 2,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 1,
+    "BFCL_v3_parallel": 1
+   }
+  },
+  "d: nothing exact (wrong argument value)": {
+   "answers": 16,
+   "questions": 12,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 4,
+    "BFCL_v3_parallel": 5,
+    "BFCL_v4_simple_python": 3
+   }
+  }
+ },
  "classes": {
   "a_schema_ruling_14": {
    "jsonschema_S2_calls": 0,
-   "strict_A_int_on_wrong": 0,
-   "strict_A_int_on_right": 0,
-   "reach_questions": 0,
-   "note": "no call of the run breaks its schema by the dispatcher (0 S2 of 873 answer calls), so no wrong argument value is a schema break; the strict reading (a float written for an integer) fires nowhere. The one malformed answer (bfcl-parallel_155#0, S3) is SY6's ruling-14 reach already (ban_replay, 4 marks, re-check agrees), not counted again"
+   "strict_on_wrong_arguments": {
+    "A-int": 0,
+    "A-fmt": 0
+   },
+   "strict_on_right_arguments": {
+    "A-int": 0,
+    "A-fmt": 0
+   },
+   "note": "no call of the run breaks its schema by the dispatcher (0 S2 of 873 answer calls), so no wrong argument value is a schema break; the strict reading (a float for an integer, top level and inside arrays and objects; a declared format jsonschema knows, which the dispatcher does not check) is counted above. The malformed answer (bfcl-parallel_155#0, S3) is SY6\u2019s ruling-14 reach already (ban_replay, 4 marks, re-check agrees), not counted again"
   },
   "b_stated_literal_ruling_15": {
+   "precondition_met_on_wrong_arguments": {
+    "met B-loose": 7,
+    "met B-num (one numeric parameter)": 3,
+    "met B-str (one string parameter)": 1
+   },
    "on_wrong_arguments": {
     "B-num": 0,
     "B-str": 0,
@@ -22,23 +72,26 @@
     "B-str": 38,
     "B-loose": 80
    },
-   "reach_questions": 0,
-   "note": "B-num and B-str fire on no wrong argument and on right arguments (5 and 38): the one-literal pairing is not an exact check (a question's one number or quoted span may belong to another parameter or be read in another unit or form). B-loose (value absent from the question) reaches 1 wrong argument (bfcl-multiple_173#1) at the cost of 80 right ones: absence is not proof. Of the 33 wrong arguments, 18 are a span copied from the question (written_in_question, gold-free): the error is the choice or form of a stated literal, not a value the question contradicts. Banning every value but the question's literal would be forcing a value, which ruling 15 does not allow"
+   "note": "the one-literal pairing is not an exact check (a question\u2019s one number or quoted span may belong to another parameter or be read in another unit or form): it bans right arguments. B-loose (value absent from the question) is not proof (a unit converted, a value derived, a default). Most wrong arguments are a span copied from the question (per_answer written_in_question, gold-free): the error is the choice or form of a stated literal, not a value the question contradicts. Banning every value but the question\u2019s literal would be forcing a value, which ruling 15 does not allow"
   },
   "c_call_count": {
    "duplicate_calls": {},
-   "reach_questions": 0,
-   "note": "missing call 3 (2 q) and no call 3 (2 q) would need a ban on the end of the turn: no ruling licenses it, and the number of calls a question wants is not read exactly from prose; extra call 3 (2 q): none is a byte-identical duplicate, so the one exact check (C-dup) reaches nothing"
-  },
-  "d_nothing_exact": "the 16 wrong-value answers (12 q), 3 missing (2 q), 3 extra (2 q), 3 no call (2 q): 25 answers, 18 q"
+   "note": "a missing call or no call would need a ban on the end of the turn: no ruling licenses it, and the number of calls a question wants is not read exactly from prose; an extra call is exact only as a byte-identical duplicate (C-dup)"
+  }
  },
  "reach_N_questions": 0,
  "reach_ids": [],
  "false_positive_on_right_arguments": {
   "A-int": 0,
+  "A-fmt": 0,
   "B-num": 5,
   "B-str": 38,
   "B-loose": 80
+ },
+ "right_calls_a_check_fires_on": {
+  "B-loose": 65,
+  "B-num": 5,
+  "B-str": 38
  },
  "tools_thinking_side": "TL4 (open the call), TL5 (the result trusted), TL6 (fill the fixed parts), TL7 (schemas out) act in the thinking; all 873 calls of this run (and 449 of 449 on TL3) are after </think>, so they reach nothing with this model unless a call is moved into the thinking (ruling 4), which would be a new arm with its own gate. Their reply-side forms: TL4 (open) and TL6 (fill, force) are inserts and stay outside rulings 14 / 15; TL5's copied field could become a ruling-15 ban only where a tool reply is an exact result and the restated value is not it (BFCL single-turn has no tool replies); TL7 needs TL6. A ban on a schema break in the reply is ruling 14 (SY6's reach, 1 q here).",
  "selection": {
@@ -243,15 +296,245 @@
    "questions_by_half": {
     "arm": 6
    }
+  },
+  "met B-loose | right argument | another refused answer": {
+   "arguments": 20,
+   "answers": 11,
+   "questions": 7,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 5,
+    "BFCL_v3_parallel": 2
+   },
+   "questions_by_half": {
+    "arm": 7
+   }
+  },
+  "met B-loose | right argument | answer BFCL accepts": {
+   "arguments": 936,
+   "answers": 327,
+   "questions": 168,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 52,
+    "BFCL_v3_parallel": 61,
+    "BFCL_v4_simple_python": 55
+   },
+   "questions_by_half": {
+    "arm": 168
+   }
+  },
+  "met B-loose | right argument | in the 26": {
+   "arguments": 22,
+   "answers": 10,
+   "questions": 7,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 3,
+    "BFCL_v3_parallel": 3,
+    "BFCL_v4_simple_python": 1
+   },
+   "questions_by_half": {
+    "arm": 7
+   }
+  },
+  "met B-loose | unpaired argument | in the 26": {
+   "arguments": 2,
+   "answers": 2,
+   "questions": 1,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 1
+   },
+   "questions_by_half": {
+    "arm": 1
+   }
+  },
+  "met B-loose | wrong argument | another refused answer": {
+   "arguments": 6,
+   "answers": 3,
+   "questions": 3,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 1,
+    "BFCL_v3_parallel": 2
+   },
+   "questions_by_half": {
+    "arm": 3
+   }
+  },
+  "met B-loose | wrong argument | in the 26": {
+   "arguments": 7,
+   "answers": 5,
+   "questions": 4,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 2,
+    "BFCL_v3_parallel": 2
+   },
+   "questions_by_half": {
+    "arm": 4
+   }
+  },
+  "met B-num (one numeric parameter) | right argument | another refused answer": {
+   "arguments": 8,
+   "answers": 8,
+   "questions": 4,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 4
+   },
+   "questions_by_half": {
+    "arm": 4
+   }
+  },
+  "met B-num (one numeric parameter) | right argument | answer BFCL accepts": {
+   "arguments": 220,
+   "answers": 150,
+   "questions": 77,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 26,
+    "BFCL_v3_parallel": 23,
+    "BFCL_v4_simple_python": 28
+   },
+   "questions_by_half": {
+    "arm": 77
+   }
+  },
+  "met B-num (one numeric parameter) | right argument | in the 26": {
+   "arguments": 11,
+   "answers": 7,
+   "questions": 4,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 2,
+    "BFCL_v3_parallel": 1,
+    "BFCL_v4_simple_python": 1
+   },
+   "questions_by_half": {
+    "arm": 4
+   }
+  },
+  "met B-num (one numeric parameter) | unpaired argument | in the 26": {
+   "arguments": 2,
+   "answers": 2,
+   "questions": 1,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 1
+   },
+   "questions_by_half": {
+    "arm": 1
+   }
+  },
+  "met B-num (one numeric parameter) | wrong argument | in the 26": {
+   "arguments": 3,
+   "answers": 3,
+   "questions": 2,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 1,
+    "BFCL_v3_parallel": 1
+   },
+   "questions_by_half": {
+    "arm": 2
+   }
+  },
+  "met B-str (one string parameter) | right argument | another refused answer": {
+   "arguments": 5,
+   "answers": 4,
+   "questions": 3,
+   "questions_by_set": {
+    "BFCL_v3_parallel": 2,
+    "BFCL_v4_simple_python": 1
+   },
+   "questions_by_half": {
+    "arm": 3
+   }
+  },
+  "met B-str (one string parameter) | right argument | answer BFCL accepts": {
+   "arguments": 280,
+   "answers": 178,
+   "questions": 93,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 32,
+    "BFCL_v3_parallel": 33,
+    "BFCL_v4_simple_python": 28
+   },
+   "questions_by_half": {
+    "arm": 93
+   }
+  },
+  "met B-str (one string parameter) | right argument | in the 26": {
+   "arguments": 14,
+   "answers": 7,
+   "questions": 5,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 1,
+    "BFCL_v3_parallel": 3,
+    "BFCL_v4_simple_python": 1
+   },
+   "questions_by_half": {
+    "arm": 5
+   }
+  },
+  "met B-str (one string parameter) | unpaired argument | in the 26": {
+   "arguments": 1,
+   "answers": 1,
+   "questions": 1,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 1
+   },
+   "questions_by_half": {
+    "arm": 1
+   }
+  },
+  "met B-str (one string parameter) | wrong argument | another refused answer": {
+   "arguments": 7,
+   "answers": 7,
+   "questions": 5,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 1,
+    "BFCL_v3_parallel": 2,
+    "BFCL_v4_simple_python": 2
+   },
+   "questions_by_half": {
+    "arm": 5
+   }
+  },
+  "met B-str (one string parameter) | wrong argument | in the 26": {
+   "arguments": 1,
+   "answers": 1,
+   "questions": 1,
+   "questions_by_set": {
+    "BFCL_v4_simple_python": 1
+   },
+   "questions_by_half": {
+    "arm": 1
+   }
   }
  },
  "reach_questions_by_check": {
   "B-loose": [
    "bfcl-multiple_173"
+  ],
+  "met B-loose": [
+   "bfcl-multiple_173",
+   "bfcl-multiple_91",
+   "bfcl-parallel_185",
+   "bfcl-parallel_19"
+  ],
+  "met B-num (one numeric parameter)": [
+   "bfcl-multiple_91",
+   "bfcl-parallel_185"
+  ],
+  "met B-str (one string parameter)": [
+   "bfcl-simple_python_55"
   ]
  },
  "duplicate_calls": {},
  "errors": {},
+ "checked": {
+  "arguments checked": 2317,
+  "calls checked": 869,
+  "calls checked, in a refused answer": 77,
+  "calls checked, in an answer BFCL accepts": 792
+ },
+ "calls_holding_a_right_argument_a_check_fires_on": {
+  "B-loose": 65,
+  "B-num": 5,
+  "B-str": 38
+ },
  "per_answer": [
   {
    "id": "bfcl-multiple_173",
@@ -267,7 +550,8 @@
     {
      "type": "integer",
      "checks": [
-      "B-loose"
+      "B-loose",
+      "met B-loose"
      ],
      "written_in_question": false
     }
@@ -390,7 +674,10 @@
    "wrong_arguments": [
     {
      "type": "integer",
-     "checks": [],
+     "checks": [
+      "met B-loose",
+      "met B-num (one numeric parameter)"
+     ],
      "written_in_question": true
     }
    ],
@@ -540,7 +827,10 @@
     },
     {
      "type": "integer",
-     "checks": [],
+     "checks": [
+      "met B-loose",
+      "met B-num (one numeric parameter)"
+     ],
      "written_in_question": true
     },
     {
@@ -569,7 +859,10 @@
     },
     {
      "type": "integer",
-     "checks": [],
+     "checks": [
+      "met B-loose",
+      "met B-num (one numeric parameter)"
+     ],
      "written_in_question": true
     },
     {
@@ -593,17 +886,23 @@
    "wrong_arguments": [
     {
      "type": "number",
-     "checks": [],
+     "checks": [
+      "met B-loose"
+     ],
      "written_in_question": true
     },
     {
      "type": "number",
-     "checks": [],
+     "checks": [
+      "met B-loose"
+     ],
      "written_in_question": true
     },
     {
      "type": "number",
-     "checks": [],
+     "checks": [
+      "met B-loose"
+     ],
      "written_in_question": true
     }
    ],
@@ -770,7 +1069,9 @@
    "wrong_arguments": [
     {
      "type": "string",
-     "checks": [],
+     "checks": [
+      "met B-str (one string parameter)"
+     ],
      "written_in_question": true
     }
    ],
