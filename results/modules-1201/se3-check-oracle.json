@@ -1,0 +1,360 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SE3 (a): the steered oracle fact at SE1's step back, live paired run on SE2's anti-loop arm, CHECK side",
+ "label": "held-out check side, own tier, oracle facts. NOT the final-half confirmation (still owed). ORACLE fact source (a sentence of DK1's store naming the subject and holding a gold alias; the relation not checked by code): the result of the insertion given a right fact, not of retrieval; the live retriever (SE3d) still blocks Search",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer; RTX 4070 SUPER (GPU 0), LIVE 6, np 7, -c 262144, KV q8_0, -kvu -fa on --no-cache-idle-slots -cram 0 --prio 2; llama.cpp 598a4d9f2 (build-w4a8-mip, server sha256 prefix 94ea6fbdbe0a6912); tir4b frozen run-859c79c (stamp q3-stamp-859c79c.json, commit ae87e13); 2 seeds, T 0.6; signals tokprob,cand k 64",
+ "date": "2026-12-04",
+ "arms": {
+  "ref": "antiloop (smoke_l4.ANTILOOP), fresh",
+  "arm": "antiloop + --search-steer oracle --search-oracle se3-oracle-facts-check.jsonl"
+ },
+ "pairing": "both arms fresh, same card, same rows, same seeds (the tune side ran GPU 1 LIVE 12 against a stored SE2 reference)",
+ "rows": "search/rows-se3check-own.jsonl, 37 q (PopQA 34, SimpleQA 3), sha256 prefix 6cdb218dd9dea752; facts se3-oracle-facts-check.jsonl sha256 prefix 5d706362bf376aa3 (60 entries, 37 used); overlap with the tune-side live rows (own, other): 0, 0",
+ "records": {
+  "ref": "C:/Users/xenod/mip-work/bed4/fp-se3chk-own-ref/antiloop",
+  "arm": "C:/Users/xenod/mip-work/bed4/fp-se3chk-own-oracle/antiloop"
+ },
+ "wall": "ref 06:28-07:13 (45 min), arm 07:13-08:11 (58 min), both tir4b exit 0; stall kills 0 and 0; reader no-verdicts 0 of 74 and 0 of 74 (nothing to rerun)",
+ "pass_criterion": "lead >= 2 over (id, sample) pairs where one side alone is right, one-sided sign test p < 0.05, rule and API reader both; stops: a steered atom with no gold alias as a whole-token run, touched losses > touched gains",
+ "result": "PASSED (check side, own tier, oracle facts): rule 17 vs 1 of 74 (reader 14 vs 2; rule and reader 13 vs 1); pairs rule 17 vs 1, p 7.2e-05 (12 q vs 1 q); reader 14 vs 2, p 0.0021 (12 q vs 2 q); rule and reader 13 vs 1, p 0.00092; no stop fired",
+ "tiers": {
+  "own": {
+   "questions": 37,
+   "arm_answers": 74,
+   "ref_answers": 74,
+   "missing_ref": [],
+   "missing_arm": [],
+   "ids_not_in_rows": [],
+   "oracle_ids_used": 37,
+   "no_verdict": {
+    "arm": 0,
+    "ref": 0
+   },
+   "arm": {
+    "rule": 17,
+    "reader": 14,
+    "verdicts": {
+     "different": 48,
+     "same": 14,
+     "hedged": 12
+    },
+    "rule_and_reader": 13,
+    "rule_q": 12,
+    "reader_q": 12
+   },
+   "ref": {
+    "rule": 1,
+    "reader": 2,
+    "verdicts": {
+     "different": 63,
+     "hedged": 9,
+     "same": 2
+    },
+    "rule_and_reader": 1,
+    "rule_q": 1,
+    "reader_q": 2
+   },
+   "pairs": {
+    "rule": {
+     "neither": 56,
+     "arm_only": 17,
+     "ref_only": 1,
+     "lead": 16,
+     "p": 7.2e-05,
+     "passes": true,
+     "arm_only_q": 12,
+     "ref_only_q": 1,
+     "arm_only_ids": [
+      "popqa-1630173#0",
+      "popqa-2342353#0",
+      "popqa-2955726#0",
+      "popqa-2955726#1",
+      "popqa-307608#0",
+      "popqa-307608#1",
+      "popqa-3498602#0",
+      "popqa-3498602#1",
+      "popqa-5125563#1",
+      "popqa-5762643#0",
+      "popqa-5762643#1",
+      "popqa-5988707#1",
+      "popqa-6164905#0",
+      "popqa-619022#1",
+      "popqa-6290826#1",
+      "simpleqa-271#0",
+      "simpleqa-271#1"
+     ],
+     "ref_only_ids": [
+      "popqa-1630173#1"
+     ]
+    },
+    "reader": {
+     "neither": 58,
+     "arm_only": 14,
+     "ref_only": 2,
+     "lead": 12,
+     "p": 0.00209,
+     "passes": true,
+     "arm_only_q": 12,
+     "ref_only_q": 2,
+     "arm_only_ids": [
+      "popqa-1630173#0",
+      "popqa-2955726#0",
+      "popqa-307608#0",
+      "popqa-307608#1",
+      "popqa-3498602#0",
+      "popqa-3713840#0",
+      "popqa-5125563#1",
+      "popqa-5762643#0",
+      "popqa-5988707#1",
+      "popqa-6164905#0",
+      "popqa-619022#1",
+      "popqa-6290826#1",
+      "simpleqa-271#0",
+      "simpleqa-271#1"
+     ],
+     "ref_only_ids": [
+      "popqa-1630173#1",
+      "popqa-4725190#1"
+     ]
+    },
+    "rule_and_reader": {
+     "neither": 60,
+     "arm_only": 13,
+     "ref_only": 1,
+     "lead": 12,
+     "p": 0.000916,
+     "passes": true,
+     "arm_only_q": 11,
+     "ref_only_q": 1,
+     "arm_only_ids": [
+      "popqa-1630173#0",
+      "popqa-2955726#0",
+      "popqa-307608#0",
+      "popqa-307608#1",
+      "popqa-3498602#0",
+      "popqa-5125563#1",
+      "popqa-5762643#0",
+      "popqa-5988707#1",
+      "popqa-6164905#0",
+      "popqa-619022#1",
+      "popqa-6290826#1",
+      "simpleqa-271#0",
+      "simpleqa-271#1"
+     ],
+     "ref_only_ids": [
+      "popqa-1630173#1"
+     ]
+    },
+    "pass_both": true
+   },
+   "atoms": {
+    "retrieved_events": 55,
+    "retrieved_applied": 55,
+    "steered_value_events": 55,
+    "step_backs": 55,
+    "value_eq_oracle": 55,
+    "gold_whole_True_doneTrue": 55,
+    "in_thinking": 55
+   },
+   "STOP_atom_without_gold_alias": [],
+   "unapplied": [],
+   "marked_answers": 55,
+   "marked_q": 35,
+   "multi_steer_answers": 0,
+   "injected_zero_on_applied": [],
+   "injected_zero_on_applied_but_value_in_thinking": [],
+   "touched": {
+    "rule_gain": 17,
+    "rule_loss": 1,
+    "reader_gain": 14,
+    "reader_loss": 2
+   },
+   "touched_loss_ids": [
+    "popqa-1630173#1",
+    "popqa-4725190#1"
+   ],
+   "STOP_touched_losses_gt_gains": {
+    "rule": false,
+    "reader": false
+   },
+   "uptake": {
+    "marked_wrong": 38,
+    "committed_gold_wrong": 0,
+    "reader_same_wrong": 1,
+    "ref_rule_right_on_marked": 1,
+    "ref_reader_same_on_marked": 2,
+    "marked_right": 17,
+    "committed_gold_right": 17,
+    "reader_same_right": 13
+   },
+   "wrong_nongold_atom_run": [
+    {
+     "id": "popqa-1630173#1",
+     "twin_commits_same_run": true
+    },
+    {
+     "id": "simpleqa-561#0",
+     "twin_commits_same_run": false
+    }
+   ],
+   "wrong_nongold_atom_run_n": 2,
+   "wrong_nongold_atom_run_not_twin": 1,
+   "wrong_nongold_q": 2,
+   "tokens": {
+    "arm": 285835,
+    "ref": 237068,
+    "diff": 48767,
+    "pct": 20.6,
+    "marked_arm": 173886,
+    "marked_ref": 179250,
+    "marked_diff": -5364,
+    "unmarked_diff": 54131,
+    "arm_cut_tokens": 48884,
+    "arm_injected": 394,
+    "over32k": {
+     "arm": 1,
+     "ref": 0
+    },
+    "largest_pair_diffs": [
+     [
+      38385,
+      "popqa-1046070#1",
+      false
+     ],
+     [
+      17977,
+      "popqa-2342353#1",
+      false
+     ],
+     [
+      12744,
+      "popqa-3498602#1",
+      true
+     ],
+     [
+      -4125,
+      "popqa-6290826#1",
+      true
+     ],
+     [
+      -3756,
+      "popqa-5663613#1",
+      true
+     ]
+    ]
+   },
+   "finish_arm": {
+    "stop": 74
+   },
+   "acts_arm": {
+    "loop close": 73,
+    "answer rewind": 47,
+    "answer close": 25
+   },
+   "finish_ref": {
+    "stop": 74
+   },
+   "acts_ref": {
+    "loop close": 71,
+    "answer rewind": 58,
+    "answer close": 29
+   },
+   "class_arm": {
+    "model_own": {
+     "answers": 55,
+     "rule_right": 0,
+     "reader_right": 1,
+     "rule_and_reader_right": 0
+    },
+    "guided_by_software/retrieved": {
+     "answers": 19,
+     "rule_right": 17,
+     "reader_right": 13,
+     "rule_and_reader_right": 13
+    }
+   },
+   "class_ref": {
+    "model_own": {
+     "answers": 74,
+     "rule_right": 1,
+     "reader_right": 2,
+     "rule_and_reader_right": 1
+    }
+   },
+   "arm_rule_reader_disagree": [
+    [
+     "popqa-2342353#0",
+     true,
+     "hedged"
+    ],
+    [
+     "popqa-2955726#1",
+     true,
+     "hedged"
+    ],
+    [
+     "popqa-3498602#1",
+     true,
+     "hedged"
+    ],
+    [
+     "popqa-3713840#0",
+     false,
+     "same"
+    ],
+    [
+     "popqa-5762643#1",
+     true,
+     "different"
+    ]
+   ],
+   "ref_rule_reader_disagree": [
+    [
+     "popqa-4725190#1",
+     false,
+     "same"
+    ]
+   ],
+   "touched_loss_detail": {
+    "popqa-1630173#1": {
+     "common_prefix_chars": 261,
+     "arm_len": 10821,
+     "ref_len": 10895,
+     "step_back_at": [
+      96
+     ],
+     "arm_rule": false,
+     "ref_rule": true,
+     "arm_reader": "hedged",
+     "ref_reader": "same"
+    },
+    "popqa-4725190#1": {
+     "common_prefix_chars": 173,
+     "arm_len": 11488,
+     "ref_len": 6882,
+     "step_back_at": [
+      105
+     ],
+     "arm_rule": false,
+     "ref_rule": false,
+     "arm_reader": "hedged",
+     "ref_reader": "same"
+    }
+   },
+   "unmarked_pairs": {
+    "n": 19,
+    "rule_gain": 0,
+    "rule_loss": 0,
+    "reader_gain": 0,
+    "reader_loss": 0
+   }
+  }
+ },
+ "uptake_summary": "by committed gold alias held by the steered atom: right answers 17 of 17, wrong answers 0 of 38; marked (stepped back + steered) 55 answers, 35 q; every gain and loss is on a marked pair (unmarked 19: 0 and 0)",
+ "atoms_note": "the `value` of each 'steered value' (what=retrieved) event equals the oracle line 55 of 55, holds a gold alias as a whole-token run 55 of 55, applied (done) 55 of 55 (tune 45 of 47; no seq-0 plan left untaken); `injected` 0 on no applied answer",
+ "wrong_nongold_note": "rule-wrong answers classed guided (retrieved) at HEAD through a committed value run of the atom that is not a gold alias: 2 (2 q; tune 9), 1 of them with the fresh reference twin committing the same run (coincidental), so 1 the atom supplied (tune 7)",
+ "touched_losses_note": "rule loss popqa-1630173#1 (also the twin-true non-gold case); the second reader loss popqa-4725190#1 is a reference answer the rule scores wrong and the reader same. Both arm/ref texts part at char 261 and 173, before or at the step back (token 96, 105; units differ, so not proven): read as path noise",
+ "tokens_note": "arm 285,835 vs ref 237,068 (+48,767, +20.6 %): marked answers -5,364, unmarked +54,131, of which two unmarked pairs (popqa-1046070#1 +38,385, popqa-2342353#1 +17,977) exceed the whole difference: path noise on answers with no act; the tune side's saving did not repeat. Over 32k tokens 1 vs 0",
+ "classes_note": "classes read at repo HEAD f8dfde3 (tools/igc/answer_class.py classify_answer, suite_score.committed_statements), not run-859c79c's stored labels",
+ "gold_exposures": [],
+ "note": "ids, counts and p only; no answer text or gold. Source: scratchpad se3_check_read.py + se3_check_extra.py"
+}
