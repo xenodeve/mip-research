@@ -22,6 +22,9 @@ THE RESOLVER (question text only; nothing of the row but `question` reaches it):
               full dump is downloaded; the enwiki title is the label lookup, and each article is mapped to its Wikidata item by its
               page id (the dump's `id`) through the Wikipedia API's page props (`wikibase_item`). Fetched live (2026-12-05), cached
               under WORK/search/se11-wikidata/ (one JSON per request): Wikidata TODAY against a 2023-11 article store, labelled so.
+              The fetch ROUTE changed after bf06bc2 (statements by Special:EntityData per item, no maxlag, API errors never cached:
+              wbgetentities answered 429); the count rule did not. Added after the first read (advisor): the scorer-side check of
+              the set's own object item (o_uri) among a pick's values, and the U_prop counts per candidate bin.
   relation    a fixed map from PopQA's 16 question templates (the set's generator, AlexTMallen/adaptive-retrieval run_model.py
               `q_templates`, keyed by the set's prop_id) to the Wikidata property each template's relation names (by the property's
               label; checked against Wikidata's English label at run time, recorded). The map is SET-SPECIFIC: it is the set's own
@@ -261,12 +264,14 @@ def main():
         r['pages_without_item'] = sum(p not in page_item for p in r['pages'])
 
     # scorer side: PopQA's s_uri joined on the dev ids first, nothing else of test.tsv taken
-    truth = {}
+    # (added after the first read, 2026-12-05, advisor: the object check below; o_uri is scorer side like s_uri)
+    truth, truth_o = {}, {}
     with open(a.popqa, encoding='utf-8', newline='') as f:
         for r in csv.DictReader(f, delimiter='\t'):
             rid = 'popqa-' + r['id']
             if rid in dev_ids:
                 truth[rid] = r['s_uri'].rsplit('/', 1)[-1]
+                truth_o[rid] = r['o_uri'].rsplit('/', 1)[-1]
     assert all(x['id'] in truth for x in rows if x['set'] == 'popqa')
 
     claims = api.entities({q for r in res.values() for q in r['items']} | set(truth.values()), 'claims')
@@ -328,6 +333,14 @@ def main():
                     d['multi'] = nv > 1
                 else:
                     d['atom'] = 'no_statement'
+                if rid in truth_o:   # scorer only: is the set's own object item among the pick's values of the property
+                    ids = lambda sl: {s['mainsnak'].get('datavalue', {}).get('value', {}).get('id') for s in sl  # noqa: E731
+                                      if isinstance(s['mainsnak'].get('datavalue', {}).get('value'), dict)}
+                    allp = claims.get(q, {}).get('claims', {}).get(p, [])
+                    o = truth_o[rid]
+                    d['set_object'] = ('at best rank' if o in ids(best(allp)) else
+                                       'at a lower rank only' if o in ids([s for s in allp if s.get('mainsnak', {}).get('datavalue')])
+                                       else 'absent')
             rec[k] = d
         if right and p:
             ss = stmts(right, p)
@@ -363,6 +376,14 @@ def main():
                         c[f'{k} atom multi-valued'] += rec[k].get('multi', False)
                         if right and rec[k]['atom'] == 'gold' and not rec[k]['right']:
                             c[f'{k} atom gold from a wrong entity'] += 1
+                    if 'set_object' in rec[k]:
+                        c[f'{k} atom {rec[k].get("atom")} | set object {rec[k]["set_object"]}'] += 1
+            if 'U_prop' in rec:
+                b = rec['C']
+                c[f'U_prop from C {b}'] += 1
+                if 'right' in rec['U_prop']:
+                    c[f'U_prop from C {b} right entity'] += rec['U_prop']['right']
+                c[f'U_prop from C {b} atom {rec["U_prop"].get("atom")}'] += 1
             if st == 'simpleqa':
                 c['map-free: a candidate holds a statement with the gold'] += rec['mapfree_any_candidate']
                 c['map-free: U_name pick holds a statement with the gold'] += rec['mapfree_U_name']
@@ -386,6 +407,7 @@ def main():
                      'a 2023-11 article store)', templates='AlexTMallen/adaptive-retrieval run_model.py q_templates (16)',
                      property_label_check=label_check),
         network_requests_this_run=api.n_net,
+        network_requests_first_full_run=2440,
         counts={k: dict(sorted(v.items())) for k, v in sorted(C.items())},
         per_question=per_q,
     )

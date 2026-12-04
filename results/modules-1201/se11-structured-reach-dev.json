@@ -40,7 +40,8 @@
    "P36": true
   }
  },
- "network_requests_this_run": 2440,
+ "network_requests_this_run": 0,
+ "network_requests_first_full_run": 2440,
  "counts": {
   "popqa": {
    "C 0": 3,
@@ -49,16 +50,30 @@
    "U_name": 17,
    "U_name WRONG entity": 2,
    "U_name atom gold": 13,
+   "U_name atom gold | set object at best rank": 13,
    "U_name atom multi-valued": 1,
    "U_name atom no_statement": 2,
+   "U_name atom no_statement | set object absent": 2,
    "U_name atom wrong": 2,
+   "U_name atom wrong | set object absent": 2,
    "U_name right entity": 15,
    "U_prop": 32,
    "U_prop WRONG entity": 2,
    "U_prop atom gold": 28,
    "U_prop atom gold from a wrong entity": 1,
+   "U_prop atom gold | set object at best rank": 28,
    "U_prop atom multi-valued": 5,
    "U_prop atom wrong": 4,
+   "U_prop atom wrong | set object absent": 3,
+   "U_prop atom wrong | set object at best rank": 1,
+   "U_prop from C 1": 15,
+   "U_prop from C 1 atom gold": 13,
+   "U_prop from C 1 atom wrong": 2,
+   "U_prop from C 1 right entity": 15,
+   "U_prop from C >1": 17,
+   "U_prop from C >1 atom gold": 15,
+   "U_prop from C >1 atom wrong": 2,
+   "U_prop from C >1 right entity": 15,
    "U_prop right entity": 30,
    "candidate pages with no Wikidata item": 2,
    "holders of the property 0": 6,
@@ -76,11 +91,19 @@
    "C >1": 5,
    "U_name": 1,
    "U_name atom gold": 1,
+   "U_name atom gold | set object at best rank": 1,
    "U_name atom multi-valued": 0,
    "U_name right entity": 1,
    "U_prop": 3,
    "U_prop atom gold": 3,
+   "U_prop atom gold | set object at best rank": 3,
    "U_prop atom multi-valued": 0,
+   "U_prop from C 1": 1,
+   "U_prop from C 1 atom gold": 1,
+   "U_prop from C 1 right entity": 1,
+   "U_prop from C >1": 2,
+   "U_prop from C >1 atom gold": 2,
+   "U_prop from C >1 right entity": 2,
    "U_prop right entity": 3,
    "candidate pages with no Wikidata item": 1,
    "holders of the property 1": 3,
@@ -94,11 +117,16 @@
    "C 1": 4,
    "U_name": 4,
    "U_name atom gold": 4,
+   "U_name atom gold | set object at best rank": 4,
    "U_name atom multi-valued": 1,
    "U_name right entity": 4,
    "U_prop": 4,
    "U_prop atom gold": 4,
+   "U_prop atom gold | set object at best rank": 4,
    "U_prop atom multi-valued": 1,
+   "U_prop from C 1": 4,
+   "U_prop from C 1 atom gold": 4,
+   "U_prop from C 1 right entity": 4,
    "U_prop right entity": 4,
    "candidate pages with no Wikidata item": 0,
    "holders of the property 1": 4,
@@ -112,7 +140,11 @@
    "C >1": 3,
    "U_prop": 1,
    "U_prop atom gold": 1,
+   "U_prop atom gold | set object at best rank": 1,
    "U_prop atom multi-valued": 0,
+   "U_prop from C >1": 1,
+   "U_prop from C >1 atom gold": 1,
+   "U_prop from C >1 right entity": 1,
    "U_prop right entity": 1,
    "candidate pages with no Wikidata item": 0,
    "holders of the property 0": 1,
@@ -129,14 +161,23 @@
    "U_name": 3,
    "U_name WRONG entity": 1,
    "U_name atom gold": 2,
+   "U_name atom gold | set object at best rank": 2,
    "U_name atom multi-valued": 0,
    "U_name atom no_statement": 1,
+   "U_name atom no_statement | set object absent": 1,
    "U_name right entity": 2,
    "U_prop": 3,
    "U_prop WRONG entity": 1,
    "U_prop atom gold": 3,
    "U_prop atom gold from a wrong entity": 1,
+   "U_prop atom gold | set object at best rank": 3,
    "U_prop atom multi-valued": 0,
+   "U_prop from C 1": 2,
+   "U_prop from C 1 atom gold": 2,
+   "U_prop from C 1 right entity": 2,
+   "U_prop from C >1": 1,
+   "U_prop from C >1 atom gold": 1,
+   "U_prop from C >1 right entity": 0,
    "U_prop right entity": 2,
    "candidate pages with no Wikidata item": 0,
    "holders of the property 0": 1,
@@ -151,12 +192,22 @@
    "C >1": 6,
    "U_name": 2,
    "U_name atom gold": 2,
+   "U_name atom gold | set object at best rank": 2,
    "U_name atom multi-valued": 0,
    "U_name right entity": 2,
    "U_prop": 6,
    "U_prop atom gold": 5,
+   "U_prop atom gold | set object at best rank": 5,
    "U_prop atom multi-valued": 0,
    "U_prop atom wrong": 1,
+   "U_prop atom wrong | set object at best rank": 1,
+   "U_prop from C 1": 2,
+   "U_prop from C 1 atom gold": 2,
+   "U_prop from C 1 right entity": 2,
+   "U_prop from C >1": 4,
+   "U_prop from C >1 atom gold": 3,
+   "U_prop from C >1 atom wrong": 1,
+   "U_prop from C >1 right entity": 4,
    "U_prop right entity": 6,
    "candidate pages with no Wikidata item": 0,
    "holders of the property 1": 6,
@@ -171,7 +222,11 @@
    "C >1": 1,
    "U_prop": 1,
    "U_prop atom gold": 1,
+   "U_prop atom gold | set object at best rank": 1,
    "U_prop atom multi-valued": 0,
+   "U_prop from C >1": 1,
+   "U_prop from C >1 atom gold": 1,
+   "U_prop from C >1 right entity": 1,
    "U_prop right entity": 1,
    "candidate pages with no Wikidata item": 0,
    "holders of the property 1": 1,
@@ -194,11 +249,16 @@
    "C 1": 1,
    "U_name": 1,
    "U_name atom gold": 1,
+   "U_name atom gold | set object at best rank": 1,
    "U_name atom multi-valued": 0,
    "U_name right entity": 1,
    "U_prop": 1,
    "U_prop atom gold": 1,
+   "U_prop atom gold | set object at best rank": 1,
    "U_prop atom multi-valued": 0,
+   "U_prop from C 1": 1,
+   "U_prop from C 1 atom gold": 1,
+   "U_prop from C 1 right entity": 1,
    "U_prop right entity": 1,
    "candidate pages with no Wikidata item": 0,
    "holders of the property 0": 1,
@@ -215,9 +275,14 @@
    "U_name WRONG entity": 1,
    "U_name atom multi-valued": 0,
    "U_name atom no_statement": 1,
+   "U_name atom no_statement | set object absent": 1,
    "U_prop": 3,
    "U_prop atom gold": 3,
+   "U_prop atom gold | set object at best rank": 3,
    "U_prop atom multi-valued": 1,
+   "U_prop from C >1": 3,
+   "U_prop from C >1 atom gold": 3,
+   "U_prop from C >1 right entity": 3,
    "U_prop right entity": 3,
    "candidate pages with no Wikidata item": 1,
    "holders of the property 0": 1,
@@ -232,13 +297,21 @@
    "C 1": 2,
    "U_name": 2,
    "U_name atom gold": 1,
+   "U_name atom gold | set object at best rank": 1,
    "U_name atom multi-valued": 0,
    "U_name atom wrong": 1,
+   "U_name atom wrong | set object absent": 1,
    "U_name right entity": 2,
    "U_prop": 2,
    "U_prop atom gold": 1,
+   "U_prop atom gold | set object at best rank": 1,
    "U_prop atom multi-valued": 0,
    "U_prop atom wrong": 1,
+   "U_prop atom wrong | set object absent": 1,
+   "U_prop from C 1": 2,
+   "U_prop from C 1 atom gold": 1,
+   "U_prop from C 1 atom wrong": 1,
+   "U_prop from C 1 right entity": 2,
    "U_prop right entity": 2,
    "candidate pages with no Wikidata item": 0,
    "holders of the property 1": 2,
@@ -254,8 +327,14 @@
    "U_prop": 5,
    "U_prop WRONG entity": 1,
    "U_prop atom gold": 4,
+   "U_prop atom gold | set object at best rank": 4,
    "U_prop atom multi-valued": 3,
    "U_prop atom wrong": 1,
+   "U_prop atom wrong | set object absent": 1,
+   "U_prop from C >1": 5,
+   "U_prop from C >1 atom gold": 4,
+   "U_prop from C >1 atom wrong": 1,
+   "U_prop from C >1 right entity": 4,
    "U_prop right entity": 4,
    "candidate pages with no Wikidata item": 0,
    "holders of the property 0": 2,
@@ -272,13 +351,21 @@
    "C >1": 1,
    "U_name": 3,
    "U_name atom gold": 2,
+   "U_name atom gold | set object at best rank": 2,
    "U_name atom multi-valued": 0,
    "U_name atom wrong": 1,
+   "U_name atom wrong | set object absent": 1,
    "U_name right entity": 3,
    "U_prop": 3,
    "U_prop atom gold": 2,
+   "U_prop atom gold | set object at best rank": 2,
    "U_prop atom multi-valued": 0,
    "U_prop atom wrong": 1,
+   "U_prop atom wrong | set object absent": 1,
+   "U_prop from C 1": 3,
+   "U_prop from C 1 atom gold": 2,
+   "U_prop from C 1 atom wrong": 1,
+   "U_prop from C 1 right entity": 3,
    "U_prop right entity": 3,
    "candidate pages with no Wikidata item": 0,
    "holders of the property 1": 3,
@@ -417,12 +504,14 @@
    "U_name": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -438,7 +527,8 @@
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -454,7 +544,8 @@
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -481,12 +572,14 @@
    "U_name": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -502,12 +595,14 @@
    "U_name": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -523,12 +618,14 @@
    "U_name": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -544,12 +641,14 @@
    "U_name": {
     "right": true,
     "atom": "gold",
-    "multi": true
+    "multi": true,
+    "set_object": "at best rank"
    },
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": true
+    "multi": true,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -576,7 +675,8 @@
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -613,7 +713,8 @@
    "holders_of_property": "0",
    "U_name": {
     "right": false,
-    "atom": "no_statement"
+    "atom": "no_statement",
+    "set_object": "absent"
    },
    "oracle": "gold"
   },
@@ -629,12 +730,14 @@
    "U_name": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -650,7 +753,8 @@
    "U_prop": {
     "right": false,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -666,12 +770,14 @@
    "U_name": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -698,7 +804,8 @@
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -714,12 +821,14 @@
    "U_name": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -735,7 +844,8 @@
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -751,12 +861,14 @@
    "U_name": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -783,7 +895,8 @@
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -799,7 +912,8 @@
    "U_prop": {
     "right": true,
     "atom": "wrong",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "wrong"
   },
@@ -815,7 +929,8 @@
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -864,12 +979,14 @@
    "U_name": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -885,7 +1002,8 @@
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -923,7 +1041,8 @@
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -939,7 +1058,8 @@
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": true
+    "multi": true,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -965,7 +1085,8 @@
    "holders_of_property": "0",
    "U_name": {
     "right": false,
-    "atom": "no_statement"
+    "atom": "no_statement",
+    "set_object": "absent"
    },
    "oracle": "gold"
   },
@@ -992,12 +1113,14 @@
    "U_name": {
     "right": true,
     "atom": "wrong",
-    "multi": false
+    "multi": false,
+    "set_object": "absent"
    },
    "U_prop": {
     "right": true,
     "atom": "wrong",
-    "multi": false
+    "multi": false,
+    "set_object": "absent"
    },
    "oracle": "wrong"
   },
@@ -1013,12 +1136,14 @@
    "U_name": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -1045,7 +1170,8 @@
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": true
+    "multi": true,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -1083,7 +1209,8 @@
    "U_prop": {
     "right": false,
     "atom": "wrong",
-    "multi": true
+    "multi": true,
+    "set_object": "absent"
    },
    "oracle": "no_statement"
   },
@@ -1099,7 +1226,8 @@
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -1115,7 +1243,8 @@
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -1164,7 +1293,8 @@
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": true
+    "multi": true,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -1180,12 +1310,14 @@
    "U_name": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -1212,12 +1344,14 @@
    "U_name": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "U_prop": {
     "right": true,
     "atom": "gold",
-    "multi": false
+    "multi": false,
+    "set_object": "at best rank"
    },
    "oracle": "gold"
   },
@@ -1233,12 +1367,14 @@
    "U_name": {
     "right": true,
     "atom": "wrong",
-    "multi": false
+    "multi": false,
+    "set_object": "absent"
    },
    "U_prop": {
     "right": true,
     "atom": "wrong",
-    "multi": false
+    "multi": false,
+    "set_object": "absent"
    },
    "oracle": "wrong"
   },
