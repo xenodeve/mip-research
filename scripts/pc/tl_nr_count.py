@@ -3,7 +3,7 @@ read come, and what could a read in calls (a long-period cycle, or a run of fail
 (AGENTS.md): this counts; it builds nothing in tools/igc/tir4b.py. CPU only, no model, no network.
 
 THE RECORDS (every stored live Tools answer, found 2026-12-05 by searching mip-work for records.json with a non-empty `by_tool`):
-  included  C:/Users/xenod/mip-work/bed4/fp-tl*/<arm>/records.json, 22 runs (RUNS below, each with its group, its arm and its frozen
+  included  C:/Users/xenod/mip-work/bed4/fp-tl*/<arm>/records.json, 21 runs (RUNS below, each with its group, its arm and its frozen
             tree); the half of each answer from its id (results/tools-b1/ids-scale2.json arm_ids / final_ids; B1F- the fresh set).
   TL3 6     the six TL3 answers in flight at the stop (fp-tl3-tools/inflight-at-stop.jsonl, no tool log stored) are taken from
             results/tools-b1/tl-gap-replay.json (a replay of today's read over their text), labelled so.
@@ -21,7 +21,9 @@ PER ANSWER (ids, counts, indices only; no question, gold, argument, reply or ans
   (consecutive calls with kind != ok, one tool), the longest exact cycle at any point of the log (period p, rounds, calls in it:
   keys as tir4b.call_key, the tool, arguments, kind and reply), the stored `tool livelock` event (its `call` = the calls dispatched
   before it; the call that set it off is cut before dispatch, so it is not in the log), today's call_cycle recomputed over the log's
-  prefixes (a check of the reconstruction: on runs whose tree has the read, it must not fire inside the log), the finish, right by
+  prefixes (a check of the reconstruction: on runs whose tree has the read, it must not fire inside the log; and the positive side,
+  each stored read of period p and r rounds after n calls has a log whose last (r - 1) p - 1 calls each equal the call p before, the
+  read's own key, cut before dispatch, being the one missing), the finish, right by
   rule and by the reader (verdicts.json `verdict` == same; no other field read), stuck split by whether the read set it off.
 
 THE CANDIDATE RULES, fixed in this docstring before the table was computed (the fresh cases the idea was written from, B1F-L-048#1,
@@ -37,8 +39,8 @@ B1F-L-048#2, B1F-M-060#4, are in the records, so every count is in-sample):
               the TL-nr row named for "a late read" (written 2026-12-04, before this count). The whole table is reported, no value
               chosen from it.
   touched     the rule fires at log call k (1-based) with k < the stored read's call (or no stored read): it acts before today's.
-              Its saving: calls after k (len(log) - k) and the model's tokens after it (the record's tokens minus the model_tokens
-              of call k's event). A replay stops at the touch: what the model writes after an earlier close is not shown here.
+              Its saving: calls after k (len(log) - k) and the model's tokens after it (the record's `tokens`, the model's tokens
+              (checked: the last call event's model_tokens never exceeds it), minus the model_tokens of call k's event). A replay stops at the touch: what the model writes after an earlier close is not shown here.
   precision   fires on answers that finished right (rule and reader), and fires followed by a later `ok` call whose reply had not
               been seen before in the answer (the answer got something new after the read would have cut it).
   what a read buys  in the antiloop arm, every answer with a stored read: right or wrong after the answer close, by the read's call
@@ -80,7 +82,6 @@ EXCLUDED = {
     'mip-work/gate-*, q3-gate-*, q5-gate-* (110 records.json)': 'integration-gate fixtures answered by scripts/pc/fake_llama_server.py '
                                                                  '(fake-server.log in every dir): not the model',
 }
-READ_TREES = ('ef162ce', '859c79c')   # trees with the TL-gap read (3fb6734 on); 2afd840 is before it
 
 
 def key(e):
@@ -159,7 +160,7 @@ def later_new_ok(log, k):
     return False
 
 
-def read_answer(rec, verdict, tree):
+def read_answer(rec, verdict):
     log = (rec.get('tool_calls') or {}).get('log') or []
     keys = [key(e) for e in log]
     ev = rec.get('events') or []
@@ -177,6 +178,10 @@ def read_answer(rec, verdict, tree):
              longest_failing_run=longest_streak(log), longest_cycle=best, tokens=rec.get('tokens'),
              read=dict(call=ll['call'], period=ll['period'], rounds=ll['rounds']) if ll else None)
     x['stuck_by'] = None if x['finish'] != 'stuck' else ('livelock read' if ll else 'another guard')
+    if ll:   # the positive side of the reconstruction: the log's tail is p-periodic over (rounds - 1) p - 1 calls
+        p_, r_, n_ = ll['period'], ll['rounds'], ll['call']
+        need = (r_ - 1) * p_ - 1
+        x['read_tail_periodic'] = n_ == len(log) and all(keys[i] == keys[i - p_] for i in range(n_ - need, n_)) if need <= n_ - p_ else False
     if len(ats) == len(log):
         tr = today_read(keys, ats, puts)
         x['today_read_in_log'] = dict(call=tr[0], period=tr[1][0], rounds=tr[1][1]) if tr else None
@@ -223,8 +228,11 @@ def cell(sel):
         no_read_calls_over_100=dict(qfam([s for s in withc if not s['read'] and s['calls'] > LATE_READ]),
                                     ids=[s['answer'] for s in withc if not s['read'] and s['calls'] > LATE_READ]),
         reconstruction=dict(today_read_fires_inside_log=sum(isinstance(s['today_read_in_log'], dict) for s in withc),
+                            stored_reads_tail_periodic=[sum(bool(s.get('read_tail_periodic')) for s in reads), len(reads)],
                             events_misaligned=sum(isinstance(s['today_read_in_log'], str) for s in withc)),
         tokens=sum(s['tokens'] or 0 for s in sel),
+        failing_run_20_or_more={o: qfam([s for s in withc if s['longest_failing_run'] >= 20 and outcome(s) == o])
+                                for o in ('right', 'wrong', 'stuck', 'disagree')},
         right_margin=dict(longest_failing_run=max([s['longest_failing_run'] for s in withc if outcome(s) == 'right'], default=0),
                           longest_cycle_calls=max([s['longest_cycle']['calls'] for s in withc if outcome(s) == 'right'], default=0),
                           stored_reads_on_right=sorted(s['answer'] for s in reads if outcome(s) == 'right')),
@@ -265,7 +273,7 @@ def main():
         sel = []
         for rec in recs:
             v = (ver.get(f"{rec['id']}#{rec['sample']}") or {}).get('verdict')
-            x = read_answer(rec, v, tree)
+            x = read_answer(rec, v)
             x.update(run=d, arm=arm, group=group, tree=tree, half=half(rec['id']))
             sel.append(x)
         every += sel
@@ -280,20 +288,22 @@ def main():
                 if sel:
                     cells[f'{group}/{arm}/{h}'] = cell(sel)
 
-    # the whole bed per arm, each rule: touched answers by outcome, and the tokens after the fire point against the arm's tokens
+    # the whole bed per arm and half (never pooled: two halves ran on two frozen trees), each rule: touched answers by outcome, and the tokens after the fire point against the arm's tokens
     summary = {}
-    for arm in ('control', 'antiloop'):
-        sel = [s for s in every if s['group'] == 'whole' and s['arm'] == arm]
+    for arm, h in [(a_, h_) for a_ in ('control', 'antiloop') for h_ in ('arm', 'final', 'fresh')]:
+        sel = [s for s in every if s['group'] == 'whole' and s['arm'] == arm and s['half'] == h]
+        if not sel:
+            continue
         tot = sum(s['tokens'] or 0 for s in sel)
-        summary[arm] = dict(answers=len(sel), tokens=tot, rules={})
+        summary[f'{arm}/{h}'] = dict(answers=len(sel), tokens=tot, rules={})
         for name in [f'{r}{g}' for r in ('streak', 'cycle') for g in GRID]:
             t = [s for s in sel if name in s['rules']]
             saved = sum(s['rules'][name]['tokens_after'] or 0 for s in t)
-            summary[arm]['rules'][name] = dict(
+            summary[f'{arm}/{h}']['rules'][name] = dict(
                 touched={o: qfam([s for s in t if outcome(s) == o]) for o in ('right', 'wrong', 'stuck', 'disagree')},
                 calls_after=sum(s['rules'][name]['calls_after'] for s in t), tokens_after=saved,
                 tokens_after_share=round(saved / tot, 4) if tot else None,
-                ids=sorted(s['answer'] for s in t))
+                ids=sorted(s['answer'] for s in t), later_new_ok=sorted(s['answer'] for s in t if s['rules'][name]['later_new_ok']))
 
     # what a read buys: the antiloop arm's stored reads, outcome by the read's call
     reads = [s for s in every if s['arm'] == 'antiloop' and s['read']]
@@ -308,6 +318,15 @@ def main():
         per_q[q] = dict(early_reads=len(early), right=sum(outcome(s) == 'right' for s in early),
                         all_answers=sum(1 for s in every if s['id'] == q),
                         right_any_arm=sum(outcome(s) == 'right' for s in every if s['id'] == q))
+
+    long_runs = [s for s in every if s['longest_failing_run'] >= 20]
+    failing20 = dict(by_outcome={o: qfam([s for s in long_runs if outcome(s) == o]) for o in ('right', 'wrong', 'stuck', 'disagree')},
+                     by_group={f"{g}/{a_}": qfam([s for s in long_runs if s['group'] == g and s['arm'] == a_])
+                               for g in ('whole', 'magnified', 'right40', 'l10', 'tl3') for a_ in ('control', 'antiloop')
+                               if any(s['group'] == g and s['arm'] == a_ for s in long_runs)},
+                     right_answers_longest_failing_run=max([s['longest_failing_run'] for s in every if outcome(s) == 'right'], default=0))
+    for q in per_q:
+        per_q[q]['early_read_ids'] = sorted(s['answer'] + '@' + s['run'] for s in reads if s['id'] == q and s['read']['call'] <= EARLY_READ)
 
     tl3 = json.loads((ROOT / 'results/tools-b1/tl-gap-replay.json').read_text(encoding='utf-8'))
     tl3_inflight = {x['answer']: dict(control=x['control'].get('livelock'), control_calls=x['control']['calls'],
@@ -327,6 +346,7 @@ def main():
         tl3_inflight=dict(source='results/tools-b1/tl-gap-replay.json (today\'s read replayed over the stored text; no tool log stored)',
                           answers=tl3_inflight),
         whole_bed_summary=summary, cells=cells,
+        failing_runs_of_20=failing20,
         what_a_read_buys=dict(antiloop_reads_by_call=buys, touched_wrong_or_stuck_questions=per_q),
         cannot_show='what the model writes after an earlier close: a replay stops at the touch; only a live paired run shows it',
         answers={s['answer'] + '@' + s['run']: dict(calls=s['calls'], failing=s['failing'], distinct_args=s['distinct_args'],
