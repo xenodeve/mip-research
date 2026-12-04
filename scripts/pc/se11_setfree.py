@@ -21,11 +21,17 @@ name holds exactly one value of a property whose name the question's words state
    Not pinned, stated: the enwiki page -> item map (Wikipedia page props, live 2026-12-05; the page ids are the dump's), and the
    scorer's truth (PopQA's s_uri / o_uri as the set gives them; SimpleQA's metadata urls mapped by live page props).
    No dump is downloaded.
+   AMENDED 2026-12-05 after the first start, which read nothing (it stopped inside the first item request: no statement, no
+   count was read; the cache held only page-prop answers): Wikidata's api.php answers this client 429 after ~10 quick requests
+   (Retry-After 15 s), so (a) a 429 is waited for as told, up to MAX_429 times a request, never cached; (b) the PROPERTY NAMES
+   (English label, aliases, datatype: the matcher's vocabulary, not a stored fact) come from ONE query of the public SPARQL
+   endpoint, CURRENT (2026-12-05), not as of the date: per-property revisions would cost one rate-limited request each. The
+   statements (the store's facts) and the object items' names stay pinned to 2023-11-01. Nothing else changed.
 2. CANDIDATES (as se11_reach.py, question text only): DK1's maximal keyed spans (tools/dk1/select.keyed_spans + maximal) ->
    enwiki page ids -> Wikidata items; an item absent at the date is no candidate.
 3. RELATION MAP, SET-FREE (rule 1). The property list: every property of which a candidate item holds a statement at the date
    (the candidates' own claims; no list of properties is written by hand, no PopQA template, no row's prop or family is read).
-   Each property's English label and English aliases at the date are its NAMES. Words: tools/dk1/select.words (lower case, the
+   Each property's English label and English aliases (current, see the amendment of rule 1) are its NAMES. Words: tools/dk1/select.words (lower case, the
    Snowball English stemmer) less select.closed() (the closed classes of English grammar), both UNCHANGED, no new stop word.
      R            = select.relation_terms(question, the maximal keyed spans): the question's open-class words that are not words of
                     a subject span.
@@ -102,6 +108,13 @@ AS_OF = '2023-11-01T00:00:00Z'   # DK1's store: enwiki dump 20231101.en
 TIME_NOUNS = frozenset('year years date day month decade century'.split())   # English nouns naming a time point or span
 WD_API = 'https://www.wikidata.org/w/api.php'
 WP_API = 'https://en.wikipedia.org/w/api.php'
+SPARQL = 'https://query.wikidata.org/sparql'
+MAX_429 = 200       # waits on 429 for one request before giving up (each Retry-After, ~15 s): a slow server is waited for
+PROPS_QUERY = ('SELECT ?p ?type ?label (GROUP_CONCAT(?alias; separator="\u001f") AS ?aliases) WHERE { ?p a wikibase:Property; '
+               'wikibase:propertyType ?type. OPTIONAL { ?p rdfs:label ?label FILTER(lang(?label) = "en") } '
+               'OPTIONAL { ?p skos:altLabel ?alias FILTER(lang(?alias) = "en") } } GROUP BY ?p ?type ?label')
+DATATYPES = {'WikibaseItem': 'wikibase-item', 'Time': 'time', 'Quantity': 'quantity', 'String': 'string',
+             'ExternalId': 'external-id', 'Url': 'url', 'Monolingualtext': 'monolingualtext'}
 
 
 # ---------------------------------------------------------------- the rule (pure, unit-tested)
@@ -236,34 +249,65 @@ class Api:
         self.cache = Path(cache)
         self.cache.mkdir(parents=True, exist_ok=True)
         self.n_net = 0
+        self.n_429 = 0
 
-    def fetch(self, base, params):
+    def fetch(self, base, params, accept=None):
         url = base + '?' + urllib.parse.urlencode(sorted(params.items()))
-        for i in range(8):
+        i = n429 = 0
+        while True:
             time.sleep(PAUSE)
             try:
-                req = urllib.request.Request(url, headers={'User-Agent': UA})
+                h = {'User-Agent': UA}
+                if accept:
+                    h['Accept'] = accept
+                req = urllib.request.Request(url, headers=h)
                 self.n_net += 1
-                with urllib.request.urlopen(req, timeout=60) as r:
+                with urllib.request.urlopen(req, timeout=120) as r:
                     data = json.loads(r.read().decode('utf-8'))
             except urllib.error.HTTPError as ex:
-                if i == 7:
-                    raise
-                ra = ex.headers.get('Retry-After') if ex.headers else None
-                time.sleep(int(ra) if ra and ra.isdigit() else 2 ** i)
-                continue
-            except Exception:   # noqa: BLE001  network: retried, then raised
-                if i == 7:
+                if ex.code == 429 and n429 < MAX_429:   # the server's rate limit: wait as told, never cached
+                    n429 += 1
+                    self.n_429 += 1
+                    ra = ex.headers.get('Retry-After') if ex.headers else None
+                    time.sleep(int(ra) if ra and ra.isdigit() else 15)
+                    continue
+                i += 1
+                if i >= 8:
                     raise
                 time.sleep(2 ** i)
                 continue
-            if 'error' in data:   # never cached, never read as an answer
-                if i == 7:
+            except Exception:   # noqa: BLE001  network: retried, then raised
+                i += 1
+                if i >= 8:
+                    raise
+                time.sleep(2 ** i)
+                continue
+            if isinstance(data, dict) and 'error' in data:   # never cached, never read as an answer
+                i += 1
+                if i >= 8:
                     raise SystemExit(f'API error {data["error"].get("code")}')
-                time.sleep(5 * (i + 1))
+                time.sleep(5 * i)
                 continue
             return data
-        raise SystemExit('unreachable')
+
+    def property_names(self):
+        """{property id: trimmed entity (English label, aliases, datatype)} of every Wikidata property, by one query of the
+        public SPARQL endpoint (current, 2026-12-05; cached as one success answer)."""
+        f = self.cache / 'property-names-sparql.json'
+        if f.exists():
+            d = json.loads(f.read_text(encoding='utf-8'))
+        else:
+            d = self.fetch(SPARQL, dict(query=PROPS_QUERY, format='json'), accept='application/sparql-results+json')
+            f.write_text(json.dumps(d), encoding='utf-8')
+        out = {}
+        for b in d['results']['bindings']:
+            pid = b['p']['value'].rsplit('/', 1)[-1]
+            dt = b['type']['value'].rsplit('#', 1)[-1]
+            dt = DATATYPES.get(dt, dt.lower())
+            al = [x for x in b.get('aliases', {}).get('value', '').split('\x1f') if x]
+            out[pid] = dict(labels={'en': {'value': b['label']['value']}} if 'label' in b else {},
+                            aliases={'en': [{'value': x} for x in al]}, datatype=dt, claims={})
+        return out
 
     def cached(self, key, base, params):
         f = self.cache / (key + '.json')
@@ -400,7 +444,8 @@ def main():
     cand_ents = api.snapshots({q for r in res.values() for q in r['items']})
     props = {p for e in cand_ents.values() if e for p in e.get('claims', {})}
     print('candidate items', len(cand_ents), 'properties', len(props), 'net', api.n_net, file=sys.stderr, flush=True)
-    prop_ents = api.snapshots(props)
+    pn = api.property_names()
+    prop_ents = {p: pn.get(p) for p in props}
     ents = {**cand_ents, **prop_ents}
     for r in res.values():
         r['status'], r['pick'] = decide(r['R'], r['at'], r['items'], ents)
@@ -476,7 +521,7 @@ def main():
         script='scripts/pc/se11_setfree.py', half=a.half,
         sides_read=dict(dev=76, held_out=83 if a.half == 'held_out' else 0, check=0, final=0),
         store=f'Wikidata as of {AS_OF} (API revisions, rvstart, one title a request); page->item map live 2026-12-05',
-        network_requests_this_run=api.n_net,
+        network_requests_this_run=api.n_net, of_which_429_waits=api.n_429,
         summary=cov, total=tot, gate=gate,
         counts={k: dict(sorted(v.items())) for k, v in sorted(C.items())},
         per_question=per_q)
