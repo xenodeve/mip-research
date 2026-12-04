@@ -114,6 +114,11 @@ class Parse(unittest.TestCase):
         ok = {'query': {'pages': [{'revisions': [{'slots': {'main': {'content': json.dumps({'id': 'Q1', 'claims': {}})}}}]}]}}
         self.assertEqual(parse_revision(ok)[0], 'ok')
 
+    def test_trim_empty_maps_as_lists(self):
+        from scripts.pc.se11_setfree import trim
+        t = trim({'labels': [], 'aliases': [], 'claims': []})
+        self.assertEqual((t['labels'], t['aliases'], t['claims']), ({}, {}, {}))
+
 
 if __name__ == '__main__':
     unittest.main()

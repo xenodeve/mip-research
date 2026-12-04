@@ -219,7 +219,12 @@ def classify(ss, aliases, names, set_object=None):
     return k, False
 
 
+def _d(x):
+    return x if isinstance(x, dict) else {}   # a revision's raw JSON writes an empty map as [] (PHP's empty array)
+
+
 def trim(e):
+    e = {k: _d(e.get(k)) for k in ('labels', 'aliases', 'claims')} | dict(datatype=e.get('datatype'))
     return dict(labels={k: v for k, v in e.get('labels', {}).items() if k == 'en'},
                 aliases={k: v for k, v in e.get('aliases', {}).items() if k == 'en'},
                 datatype=e.get('datatype'),
