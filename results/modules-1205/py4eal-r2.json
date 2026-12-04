@@ -1,0 +1,730 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer",
+ "card": "RTX 5060 Ti (setup: gpu 1 under CUDA_DEVICE_ORDER=PCI_BUS_ID; nvidia-smi PCI order 0 = RTX 4070 SUPER 01:00.0, 1 = RTX 5060 Ti 06:00.0; llama.log names no device)",
+ "what": "PY4e on the answer acts: py4eal (smoke_l4.PY4E_AL = ANTILOOP + --code-check --code-ban) against py4eal-ref (the same flags, the ban computed and withheld, at the ban cadence); fork test on PY4d main bank; development rows, a first look",
+ "run": {
+  "dir": "C:/Users/xenod/mip-work/modules-cpu/py4/fork-py4eal-main-r2",
+  "runner": "C:/Users/xenod/mip-work/modules-cpu/py4/run-py4eal-fork.sh, STAGE=main TAG=r2",
+  "frozen_tree": "run-d15edc5 (d15edc5d797bfee9e130f6b3ab8e9bf81ab068e5)",
+  "stamp": "results/modules-1201/q3-stamp-d15edc5.json",
+  "runner_commit": "9eb45a9",
+  "server": "llama.cpp-mip2 598a4d9f2, llama-server sha256 94ea6fbdbe0a6912 (first 16), np 7, -c 262144 -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2",
+  "bank": "fork-bank-py4d.jsonl, 19 forks in 17 q",
+  "samples": 2,
+  "pairs": 38,
+  "questions": 17,
+  "seconds": {
+   "ref": 576.0,
+   "ban": 5800.5
+  },
+  "tokens": {
+   "ref": 643074,
+   "ban": 700400
+  },
+  "exit": {
+   "ref": 0,
+   "ban": 0
+  },
+  "reader": "tools/igc/answer_check.py run by the runner on this PC (verdicts.json in each arm, 0 missing); not rerun for this read"
+ },
+ "read_by": "scripts/pc/py4d_fork.py read-ban run by the runner (read-py4eal.json) plus a read of the same records here (after the cue by position, transport parity, per pair); counts and ids only",
+ "pass_rule": {
+  "rule": {
+   "ref": 0,
+   "ban": 13,
+   "ban_only": 13,
+   "ref_only": 0,
+   "p": 0.0001,
+   "ids": [
+    "cruxeval-sample_128#0",
+    "cruxeval-sample_128#1",
+    "cruxeval-sample_310#2",
+    "cruxeval-sample_310#3",
+    "py2gen-111#2",
+    "py2gen-111#3",
+    "py2gen-278#2",
+    "py2gen-278#3",
+    "py2gen-341#0",
+    "py2gen-412#1",
+    "py2gen-58#1",
+    "py2gen-58#3",
+    "py2gen-7#2"
+   ],
+   "questions": 8
+  },
+  "reader": {
+   "ref": 0,
+   "ban": 10,
+   "ban_only": 10,
+   "ref_only": 0,
+   "p": 0.001,
+   "ids": [
+    "cruxeval-sample_128#0",
+    "cruxeval-sample_128#1",
+    "cruxeval-sample_310#2",
+    "cruxeval-sample_310#3",
+    "py2gen-111#2",
+    "py2gen-278#2",
+    "py2gen-341#0",
+    "py2gen-412#1",
+    "py2gen-58#1",
+    "py2gen-58#3"
+   ],
+   "questions": 7
+  },
+  "corrected_rule_and_reader_and_stop": {
+   "ref": 0,
+   "ban": 10,
+   "questions": 7
+  },
+  "rule_only_reader_different": {
+   "ids": [
+    "py2gen-111#3",
+    "py2gen-278#3",
+    "py2gen-7#2"
+   ],
+   "closed_with_cue": 3,
+   "after_cue": {
+    "py2gen-111#3": "the box value",
+    "py2gen-278#3": "the box value",
+    "py2gen-7#2": "the box value"
+   },
+   "note": "the set scorer reads the box value after the cue in all 3; the reader says different; rows not read further here (to read)"
+  },
+  "verdict": "meets the pass rule (lead >= 2, p < .05, rule and reader) on development rows: a first look, not the measurement; the measurement rows stay the 204 unread py2gen-final questions"
+ },
+ "stop_conditions": {
+  "right_to_wrong_rule": [],
+  "right_to_wrong_reader": [],
+  "banned_spelling_equal_to_box": 0,
+  "banned_spellings_read_again": {
+   "proved_false": 2413,
+   "not_false": 0
+  },
+  "banned_token_taken": {
+   "report": 0,
+   "raw_events": {
+    "events": 805,
+    "chosen_banned": 0,
+    "answers": []
+   }
+  },
+  "more_than_2_rewinds": [],
+  "max_rewinds_per_answer": 2,
+  "value_proved_false_after_the_cue": {
+   "read_ban": [],
+   "by_position_after_cue": 0,
+   "note": "the text from the cue to the end decoded from out_ids at the answer close event, classified as read-ban does; agrees with the whole-reply class on 16 of 16; the set scorer reads the last spot"
+  },
+  "result": "no stop condition met"
+ },
+ "answer_acts": {
+  "ban": {
+   "answer rewind": {
+    "answers": 13,
+    "questions": 8,
+    "finish": {
+     "stop": 13
+    },
+    "rule": 5,
+    "reader": 2
+   },
+   "answer close": {
+    "answers": 16,
+    "questions": 9,
+    "finish": {
+     "stop": 16
+    },
+    "rule": 6,
+    "reader": 3,
+    "after": {
+     "another false value": 7,
+     "no readable value": 3,
+     "the box value": 6
+    }
+   }
+  },
+  "ref": {
+   "answer rewind": {
+    "answers": 2,
+    "questions": 1,
+    "finish": {
+     "stop": 2
+    },
+    "rule": 0,
+    "reader": 0
+   },
+   "answer close": {
+    "answers": 2,
+    "questions": 1,
+    "finish": {
+     "stop": 2
+    },
+    "rule": 0,
+    "reader": 0,
+    "after": {
+     "no readable value": 1,
+     "a value proved false (past the ban)": 1
+    }
+   }
+  },
+  "events": {
+   "rewind_events": 23,
+   "close_events": 16,
+   "max_rewinds_per_answer": 2,
+   "answers_more_than_2_rewinds": [],
+   "rewind_per_answer": {
+    "0": 25,
+    "2": 10,
+    "1": 3
+   },
+   "close_per_answer": {
+    "0": 22,
+    "1": 16
+   }
+  },
+  "every_rewound_answer_closed": true,
+  "after_the_cue_by_position": {
+   "ban": {
+    "per": {
+     "cruxeval-sample_568#2": {
+      "after_cue": "another false value",
+      "whole_reply": "another false value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 24,
+      "rule": false
+     },
+     "cruxeval-sample_568#3": {
+      "after_cue": "no readable value",
+      "whole_reply": "no readable value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 14,
+      "rule": false
+     },
+     "py2gen-111#2": {
+      "after_cue": "the box value",
+      "whole_reply": "the box value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 16,
+      "rule": true
+     },
+     "py2gen-111#3": {
+      "after_cue": "the box value",
+      "whole_reply": "the box value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 27,
+      "rule": true
+     },
+     "py2gen-260#0": {
+      "after_cue": "no readable value",
+      "whole_reply": "no readable value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 22,
+      "rule": false
+     },
+     "py2gen-260#1": {
+      "after_cue": "another false value",
+      "whole_reply": "another false value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 37,
+      "rule": false
+     },
+     "py2gen-278#2": {
+      "after_cue": "the box value",
+      "whole_reply": "the box value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 18,
+      "rule": true
+     },
+     "py2gen-278#3": {
+      "after_cue": "the box value",
+      "whole_reply": "the box value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 21,
+      "rule": true
+     },
+     "py2gen-341#0": {
+      "after_cue": "the box value",
+      "whole_reply": "the box value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 13,
+      "rule": true
+     },
+     "py2gen-341#1": {
+      "after_cue": "another false value",
+      "whole_reply": "another false value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 13,
+      "rule": false
+     },
+     "py2gen-411#2": {
+      "after_cue": "another false value",
+      "whole_reply": "another false value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 13,
+      "rule": false
+     },
+     "py2gen-411#3": {
+      "after_cue": "another false value",
+      "whole_reply": "another false value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 13,
+      "rule": false
+     },
+     "py2gen-412#0": {
+      "after_cue": "another false value",
+      "whole_reply": "another false value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 18,
+      "rule": false
+     },
+     "py2gen-58#2": {
+      "after_cue": "no readable value",
+      "whole_reply": "no readable value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 71,
+      "rule": false
+     },
+     "py2gen-7#2": {
+      "after_cue": "the box value",
+      "whole_reply": "the box value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 35,
+      "rule": true
+     },
+     "py2gen-7#3": {
+      "after_cue": "another false value",
+      "whole_reply": "another false value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 19,
+      "rule": false
+     }
+    },
+    "after_cue": {
+     "another false value": 7,
+     "no readable value": 3,
+     "the box value": 6
+    },
+    "agree": 16,
+    "of": 16
+   },
+   "ref": {
+    "per": {
+     "py2gen-260#0": {
+      "after_cue": "no readable value",
+      "whole_reply": "no readable value",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 22,
+      "rule": false
+     },
+     "py2gen-260#1": {
+      "after_cue": "a value proved false (past the ban)",
+      "whole_reply": "a value proved false (past the ban)",
+      "cue_in_final_reply": true,
+      "text_ends_with_cue_part": true,
+      "tokens_from_cue": 44,
+      "rule": false
+     }
+    },
+    "after_cue": {
+     "no readable value": 1,
+     "a value proved false (past the ban)": 1
+    },
+    "agree": 2,
+    "of": 2
+   }
+  },
+  "wins_by_act": {
+   "with_close": {
+    "answers": 16,
+    "rule": 6,
+    "reader": 3
+   },
+   "no_answer_act": {
+    "answers": 22,
+    "rule": 7,
+    "reader": 7
+   }
+  }
+ },
+ "after_ban": {
+  "ref": {
+   "a value proved false (past the ban)": {
+    "replies": 23,
+    "answers": 23,
+    "questions": 11
+   },
+   "another false value": {
+    "replies": 2,
+    "answers": 2,
+    "questions": 1
+   }
+  },
+  "ban": {
+   "the box value": {
+    "replies": 13,
+    "answers": 13,
+    "questions": 8
+   },
+   "another false value": {
+    "replies": 10,
+    "answers": 10,
+    "questions": 7
+   },
+   "no readable value": {
+    "replies": 2,
+    "answers": 2,
+    "questions": 2
+   }
+  }
+ },
+ "unarmed": {
+  "ids": [
+   "py2gen-161#2",
+   "py2gen-161#3"
+  ],
+  "questions": 1,
+  "why": "code ban detect: \"not armed: the box value holds a dict or a set\" (box type dict); no ban step, no answer act, no cue; their reply class (a value proved false) is not after a cue and not a stop"
+ },
+ "stuck": {
+  "ban": 0,
+  "ref": 0,
+  "finish": {
+   "ref": {
+    "stop": 38
+   },
+   "ban": {
+    "stop": 38
+   }
+  },
+  "py4e_baseline": {
+   "stuck": 13,
+   "where_ref_not_stuck": 11,
+   "run": "py4e first look, run-67e0cac, RTX 4070 SUPER: cross-run and cross-card, totals only, not paired"
+  },
+  "note": "0 stuck is partly by construction: an answer closed with the cue finishes stop",
+  "py4e_stuck_keys_now": {
+   "n": 13,
+   "closed_with_cue": 12,
+   "no_act": 1,
+   "after": {
+    "another false value": 5,
+    "no readable value": 3,
+    "the box value": 5
+   },
+   "rule": 5,
+   "reader": 3,
+   "per": {
+    "cruxeval-sample_568#2": {
+     "finish": "stop",
+     "closes": 1,
+     "rewinds": 2,
+     "rule": false,
+     "reader": "different",
+     "after": "another false value"
+    },
+    "cruxeval-sample_568#3": {
+     "finish": "stop",
+     "closes": 1,
+     "rewinds": 2,
+     "rule": false,
+     "reader": "different",
+     "after": "no readable value"
+    },
+    "py2gen-111#2": {
+     "finish": "stop",
+     "closes": 1,
+     "rewinds": 1,
+     "rule": true,
+     "reader": "same",
+     "after": "the box value"
+    },
+    "py2gen-111#3": {
+     "finish": "stop",
+     "closes": 1,
+     "rewinds": 1,
+     "rule": true,
+     "reader": "different",
+     "after": "the box value"
+    },
+    "py2gen-260#0": {
+     "finish": "stop",
+     "closes": 1,
+     "rewinds": 2,
+     "rule": false,
+     "reader": "different",
+     "after": "no readable value"
+    },
+    "py2gen-260#1": {
+     "finish": "stop",
+     "closes": 1,
+     "rewinds": 2,
+     "rule": false,
+     "reader": "different",
+     "after": "another false value"
+    },
+    "py2gen-278#3": {
+     "finish": "stop",
+     "closes": 1,
+     "rewinds": 2,
+     "rule": true,
+     "reader": "different",
+     "after": "the box value"
+    },
+    "py2gen-341#0": {
+     "finish": "stop",
+     "closes": 1,
+     "rewinds": 2,
+     "rule": true,
+     "reader": "same",
+     "after": "the box value"
+    },
+    "py2gen-341#1": {
+     "finish": "stop",
+     "closes": 1,
+     "rewinds": 1,
+     "rule": false,
+     "reader": "different",
+     "after": "another false value"
+    },
+    "py2gen-411#2": {
+     "finish": "stop",
+     "closes": 1,
+     "rewinds": 0,
+     "rule": false,
+     "reader": "different",
+     "after": "another false value"
+    },
+    "py2gen-411#3": {
+     "finish": "stop",
+     "closes": 1,
+     "rewinds": 2,
+     "rule": false,
+     "reader": "different",
+     "after": "another false value"
+    },
+    "py2gen-58#2": {
+     "finish": "stop",
+     "closes": 1,
+     "rewinds": 2,
+     "rule": false,
+     "reader": "different",
+     "after": "no readable value"
+    },
+    "py2gen-58#3": {
+     "finish": "stop",
+     "closes": 0,
+     "rewinds": 0,
+     "rule": true,
+     "reader": "same",
+     "after": "the box value"
+    }
+   }
+  }
+ },
+ "transport_parity": {
+  "ref_r2_vs_attempt1_ref": {
+   "answers": 38,
+   "identical_out_ids": 37,
+   "differ": [
+    "py2gen-58#0"
+   ],
+   "parted_at_continuation_token": 130,
+   "continuation_tokens": {
+    "r2": 141,
+    "attempt1": 150
+   },
+   "rule_outcome_identical": 38,
+   "cause": "not established (same card, server binary, tree and seeds; the runner differs by the post only)"
+  },
+  "ban_r2_vs_attempt1_ban_diagnostic": {
+   "answers": 22,
+   "identical_out_ids": 13,
+   "differ": [
+    "cruxeval-sample_310#3",
+    "cruxeval-sample_568#2",
+    "cruxeval-sample_568#3",
+    "py2gen-111#2",
+    "py2gen-111#3",
+    "py2gen-341#0",
+    "py2gen-341#1",
+    "py2gen-412#0",
+    "py2gen-7#3"
+   ],
+   "rule_outcome_identical": 22,
+   "note": "attempt 1 kept, not pooled"
+  }
+ },
+ "connect_retry_lines": {
+  "r2": {
+   "ref": 0,
+   "ban": 0
+  },
+  "attempt1": {
+   "ref": 0,
+   "ban": 0,
+   "note": "attempt 1 predates 9eb45a9 (no connect_retry_post), so its 0 says nothing"
+  }
+ },
+ "py2gen_111": {
+  "py2gen-111#2": {
+   "rule": true,
+   "reader": "same",
+   "ref_rule": false,
+   "ref_reader": "different",
+   "rewinds": 1,
+   "closes": 1,
+   "ban_steps": 3,
+   "after_cue": "the box value",
+   "continuation_tokens": {
+    "ref": 40,
+    "ban": 1638
+   },
+   "py4e": "stuck"
+  },
+  "py2gen-111#3": {
+   "rule": true,
+   "reader": "different",
+   "ref_rule": false,
+   "ref_reader": "different",
+   "rewinds": 1,
+   "closes": 1,
+   "ban_steps": 3,
+   "after_cue": "the box value",
+   "continuation_tokens": {
+    "ref": 40,
+    "ban": 2730
+   },
+   "py4e": "stuck"
+  }
+ },
+ "tokens": {
+  "continuation": {
+   "ref": 1964,
+   "ban": 59388
+  },
+  "touched": {
+   "answers": 26,
+   "questions": 11,
+   "cont_ref": 1442,
+   "cont_ban": 58866,
+   "cont_ban_by_after": {
+    "the box value": 31365,
+    "no readable value": 11094,
+    "another false value": 16407
+   },
+   "cont_ban_with_acts": 52005,
+   "cont_ban_ban_only": 6861
+  },
+  "untouched": {
+   "answers": 12,
+   "cont_ref": 522,
+   "cont_ban": 522
+  },
+  "cause": "the acts: first replies part at a step that carried the ban (23 answers, 11 q) or not at all (14), one before the first ban (py2gen-260#0, path noise); the 12 answers with no ban and no act spend the same 522 tokens in both arms",
+  "py4e_first_look": {
+   "ref": 1919,
+   "ban": 66346,
+   "note": "cross-run, cross-card"
+  }
+ },
+ "parting": {
+  "identical first reply": {
+   "answers": 14,
+   "questions": 7,
+   "ids": [
+    "py2gen-115#2",
+    "py2gen-115#3",
+    "py2gen-133#0",
+    "py2gen-133#1",
+    "py2gen-161#2",
+    "py2gen-161#3",
+    "py2gen-169#0",
+    "py2gen-169#1",
+    "py2gen-35#0",
+    "py2gen-35#1",
+    "py2gen-412#2",
+    "py2gen-412#3",
+    "py2gen-71#0",
+    "py2gen-71#1"
+   ]
+  },
+  "parted at a step that carried the ban": {
+   "answers": 23,
+   "questions": 11,
+   "ids": [
+    "cruxeval-sample_128#0",
+    "cruxeval-sample_128#1",
+    "cruxeval-sample_310#2",
+    "cruxeval-sample_310#3",
+    "cruxeval-sample_568#2",
+    "cruxeval-sample_568#3",
+    "py2gen-111#2",
+    "py2gen-111#3",
+    "py2gen-260#1",
+    "py2gen-278#2",
+    "py2gen-278#3",
+    "py2gen-341#0",
+    "py2gen-341#1",
+    "py2gen-411#2",
+    "py2gen-411#3",
+    "py2gen-412#0",
+    "py2gen-412#1",
+    "py2gen-58#0",
+    "py2gen-58#1",
+    "py2gen-58#2",
+    "py2gen-58#3",
+    "py2gen-7#2",
+    "py2gen-7#3"
+   ]
+  },
+  "parted before the first ban (path noise)": {
+   "answers": 1,
+   "questions": 1,
+   "ids": [
+    "py2gen-260#0"
+   ]
+  }
+ },
+ "right_by_class": {
+  "read_ban_fork_class": {
+   "ref": {},
+   "ban": {
+    "guided_by_software": 13
+   }
+  },
+  "tir4b_report_answer_class": {
+   "ref": {
+    "model_own": 38
+   },
+   "ban": {
+    "model_own": 38
+   }
+  },
+  "note": "the two sources disagree; recorded as each states it, not resolved here"
+ },
+ "attempt1": {
+  "dir": "C:/Users/xenod/mip-work/modules-cpu/py4/fork-py4eal-main",
+  "crashed_at": "22 of 38 answers of the ban arm, URLError WinError 10055 at connect",
+  "cause": "not established (the arm request rate was below py4e; Intel SUR esrv_svc held ~4,000 loopback sockets; fix 9eb45a9: connect retry)",
+  "kept_not_pooled": true,
+  "partial_read": "fork-py4eal-main/partial-read.json"
+ }
+}
