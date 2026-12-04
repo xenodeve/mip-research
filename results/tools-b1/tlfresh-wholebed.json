@@ -537,5 +537,115 @@
   "gold_exposure": "computed from records.json (right, finish, tokens, seed, class, event kinds, at, call, period, rounds, counters, tool-call kinds and argument hashes), ids.jsonl (out_ids compared index by index, never decoded) and verdicts.json (verdict field; reason only its length). EXPOSURE 2026-12-04: while finding the structure the stage-2 agent printed one arm record's tool-call log and first tool-response event (B1F-L-048#0: lookup arguments and result, calc argument and result) into its own context; and, for the 6 disagreement rows, the gold's length and type (1 character, a number) were printed. Nothing written elsewhere; no reply text read; B1F-L-048#0 in the arm is right and guided by a tool reply, so the tool result printed for it is very likely that answer's value (and so the gold of B1F-L-048)",
   "stage3": "running 2026-12-04 (TAGP tlfresh-r8): 40 right-twice q x 8 seeds, control and antiloop; pass = 0 touched right->wrong over all 8 samples; an untouched arm-only wrong is read for its part point",
   "tl_nr_scope": "reads after call 100 counted on the fresh set's arm runs only (stage 1 and stage 2): 3 answers in 2 q (L-048#1 stage 1, L-048#2 and M-060#4 stage 2); the CPU count over all stored Tools records owed by TL-nr is not done"
+ },
+ "stage3": {
+  "stage": "stage 3 of the fresh set (testing line step 5): the trade-off on right answers; 40 q control got right twice in stage 1, control and antiloop both fresh x 8 seeds (computed from records and verdicts)",
+  "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti (GPU 1), frozen run-859c79c (stamp ae87e13), -c 393216, LIVE 12, 8 seeds, T 0.6, signals tokprob,cand k 64, NOEXACT",
+  "date": "2026-12-04 23:37 - 2026-12-05 00:18",
+  "rows": "C:/Users/xenod/mip-work/tools-b1/rows-tlfresh-right40.jsonl (40 q chosen by hash 'tlfresh-right-1204:'+id from the 227 q control got right on both samples of stage 1; L 12, M 10, C 10, N 8)",
+  "runs": "C:/Users/xenod/mip-work/bed4/fp-tlfresh-r8-control/control, C:/Users/xenod/mip-work/bed4/fp-tlfresh-r8-antiloop/antiloop",
+  "arms": "control and antiloop as in stage 1 (arm_flags above)",
+  "seeds": "paired by (id, sample) across arms 320 of 320; samples 0-1 reuse stage 1's seeds (80 of 80 per arm checked against fp-tlfresh-control and fp-tlfresh-antiloop), so pairs are read on samples 2-7, all 8 beside",
+  "rule_preset": "PASS = 0 touched right -> wrong over all 8 samples; every untouched arm-only wrong read for its part point; pairs on samples 2-7 reported beside",
+  "control": {
+   "answers": 320,
+   "right_rule": "315/320",
+   "right_reader": "316/320",
+   "corrected": 316,
+   "finishes": {
+    "stop": 316,
+    "stuck": 4
+   },
+   "stuck_by": {
+    "tool_livelock": 2,
+    "thinking_loop": 2
+   },
+   "stuck_ids": "tool livelock B1F-N-034#0, #6 (period 1, 20 rounds; no --answer-close in control); thinking loop B1F-N-046#4, #5",
+   "wrong_rule": [
+    "B1F-N-034#0",
+    "B1F-N-034#1",
+    "B1F-N-034#6",
+    "B1F-N-046#4",
+    "B1F-N-046#5"
+   ],
+   "wrong_q": "2 q (family N); every wrong answer of control is stuck except N-034#1 (a scorer row, below)",
+   "tokens": 187540,
+   "answer_class": {
+    "guided_by_software": 256,
+    "model_own": 64
+   },
+   "right_class_rule": {
+    "guided_by_software": 256,
+    "model_own": 59
+   },
+   "right_class_corrected": {
+    "guided_by_software": 256,
+    "model_own": 60
+   },
+   "longest_answer": "B1F-C-038#5 8,930 tokens"
+  },
+  "arm": {
+   "answers": 320,
+   "right_rule": "320/320",
+   "right_reader": "320/320",
+   "corrected": 320,
+   "finishes": {
+    "stop": 320,
+    "stuck": 0
+   },
+   "tokens": 191968,
+   "answer_class": {
+    "guided_by_software": 259,
+    "model_own": 61
+   },
+   "right_class_corrected": {
+    "guided_by_software": 259,
+    "model_own": 61
+   },
+   "guided_sub": "every guided_by_software answer of either arm is answer_sub tool (arm 259, control 256)",
+   "longest_answer": "B1F-C-038#1 7,585 tokens (stop, no act)"
+  },
+  "reader": {
+   "verdict_keys": "control 320 (same 316, different 4), antiloop 320 (same 320); no other verdict, no missing key",
+   "rule_reader_disagree": [
+    "control B1F-N-034#1 (sample 1): rule wrong, reader same"
+   ],
+   "resolved": "scorer wrong, reader right (checked by booleans on the record, no value printed): the reply after </think> has no box and holds exactly one number, equal to the gold; standard_score.math_answer returns None on it, so the arith rule scores it wrong. Same category as stage 2's unboxed scorer rows",
+   "corrected": "corrected = reader on every row"
+  },
+  "pairs_s2_7": {
+   "rule": "arm-only 3 vs control-only 0 (p 0.125; 2 q: N-034, N-046)",
+   "reader": "arm-only 3 vs control-only 0 (p 0.125)",
+   "ids": [
+    "B1F-N-034#6",
+    "B1F-N-046#4",
+    "B1F-N-046#5"
+   ]
+  },
+  "pairs_all8_info": {
+   "rule": "5 vs 0 (adds N-034#0 and the scorer row N-034#1)",
+   "reader": "4 vs 0 (adds N-034#0)"
+  },
+  "right_to_wrong": "0 over all 8 samples, rule and reader (control-only 0); touched right -> wrong 0",
+  "acts": {
+   "definition": "as stage 2: the arm's answer carries an act event (tool livelock, answer close, loop close, answer rewind); equals the set with a detect 'held' > 0 (7 of 7)",
+   "touched_answers": "7 arm answers on 3 q (M-026, N-034, N-046; families M 1, N 2): B1F-M-026#1, #3, B1F-N-034#0, #3, #5, #6, B1F-N-046#4; all 7 right by rule and reader",
+   "tool_livelock": "6 answers (M-026#1, #3, N-034#0, #3, #5, #6), all period 1 at 20 rounds (calls 19-22), all ended by answer close, 0 calls after",
+   "answer_close": "6, all after a tool livelock",
+   "loop_close": "7 events in 4 answers (M-026#1 2, M-026#3 1, N-034#3 1, N-046#4 3)",
+   "answer_rewind": 0,
+   "counters": "early_cycles non-zero on 4 arm records (6 in all), all inside the acted set; loop_nudges, shape_loops, cover_loops, runs, inline_values 0 on all 640 records",
+   "acted_where_control_right": "4 (M-026#1, #3, N-034#3, #5): arm right on all 4",
+   "acted_where_control_wrong": "3 (N-034#0, #6 control stuck at its tool livelock; N-046#4 control stuck in a thinking loop): arm right on all 3 (touched gains; N-034#0 is sample 0)",
+   "part_points": "control's and arm's out_ids (ids.jsonl, same prompt ids, same seed) part before the arm's first act in all 7: M-026#1 at 667 (first act loop close, model token 1,141), M-026#3 at 2 (1,177), N-034#3 at 2 (1,385), N-034#5 at 167 (tool livelock, 1,164), N-034#0 at 217 (1,271), N-034#6 at 519 (1,170), N-046#4 at 10 (loop close, 922)"
+  },
+  "untouched_arm_only_wrong": "none: the arm is wrong on 0 of 320, so there is no untouched arm-only wrong to read; the one untouched arm-only right is B1F-N-046#5 (control stuck in a thinking loop; arm 5 calls, no act, parts from control at out token 213)",
+  "tokens": {
+   "all8": "191,968 vs 187,540 (+2.4 %, +4,428)",
+   "s2_7": "142,209 vs 144,194 (-1.4 %)",
+   "cause_all8": "+3,807 in the 7 acted answers (control-stop pairs M-026#1, #3, N-034#3, #5 +4,048; control-stuck pairs N-034#0, #6, N-046#4 -241) and +621 in the 313 unacted pairs (path noise); the acted rise is the arm's own draw running into a livelock or loop (texts part before every act), so act cost and draw are not separable here (no fork at the act)"
+  },
+  "verdict": "PASSED: 0 touched right -> wrong over 320 arm answers on 40 q control got right twice; arm 320/320 (rule and reader), all stop; 7 touched answers all right",
+  "exposure": "2026-12-05: while counting event kinds, the agent writing this block printed control's verdicts.json values and reasons for this stage (40 q) into its own context (persisted in that session's tool-results file bvmwdmwpt.txt); written nowhere else. No text, reply or tool log was printed"
  }
 }
