@@ -131,11 +131,408 @@
    "B1F-L-055#1"
   ]
  },
- "owed": "stage 2 (the 12 q with a stuck control answer x 8 seeds, control and antiloop fresh, read samples 2-7) and stage 3 (40 right-twice q x 8 seeds, pass = 0 right->wrong), each after the developer frees the machine (2026-12-04 all CPU/GPU work paused by the developer) and its nine-item report",
+ "owed": "stage 2 read 2026-12-04 (key stage2, PASSED); stage 3 (40 right-twice q x 8 seeds, control and antiloop, TAGP tlfresh-r8) running 2026-12-04, pass = 0 touched right->wrong over all 8 samples, an untouched arm-only wrong read for its part point",
  "gold_exposure": "computed from records.json (right, finish, tokens, class, event kinds and counters) and verdicts.json (verdict field only). EXPOSURE 2026-12-04: while finding the structure, the master agent printed one verdicts.json entry (B1F-L-001#0: its value and the reader's reason) and one arm record's tool-call log (B1F-L-048#1: harbour arguments and error strings) into its own context; written nowhere else",
  "losses": {
   "B1F-M-060#1": "arm events: tool calls only (4 calls, 1 tool error), no loop close, livelock or answer close: untouched, path noise",
   "B1F-N-026#1": "arm events: 1 tool call, no act: untouched, path noise"
  },
- "observation_B1F-L-048#1": "arm, counted by ids and counters only: 528 lookup calls, all tool errors; the first 50 calls all distinct, the last 100 hold 22 distinct (104 distinct of 528); no two consecutive calls identical. A loop close fired at every call from call 29 on (500) without ending the calls. The tool livelock read fired at call 528 with period 22, rounds 20: the exact read needs 20 rounds of the period, so a long cycle (22 calls) needs about 440 calls of it; then the answer close, finish stop, wrong. So the late read comes from the rounds bound counted in rounds, not calls, on a long period (corrected 2026-12-04: an earlier note said the arguments change every round; they cycle). TL-nr in the plan's backlog"
+ "observation_B1F-L-048#1": "arm, counted by ids and counters only: 528 lookup calls, all tool errors; the first 50 calls all distinct, the last 100 hold 22 distinct (104 distinct of 528); no two consecutive calls identical. A loop close fired at every call from call 29 on (500) without ending the calls. The tool livelock read fired at call 528 with period 22, rounds 20: the exact read needs 20 rounds of the period, so a long cycle (22 calls) needs about 440 calls of it; then the answer close, finish stop, wrong. So the late read comes from the rounds bound counted in rounds, not calls, on a long period (corrected 2026-12-04: an earlier note said the arguments change every round; they cycle). TL-nr in the plan's backlog",
+ "stage2": {
+  "stage": "stage 2 of the fresh set (testing line step 5): the 12 q where stage 1's control had a stuck answer, control and antiloop both fresh x 8 seeds",
+  "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti (GPU 1), frozen run-859c79c (stamp ae87e13), -c 393216, LIVE 12, 8 seeds, T 0.6, signals tokprob,cand k 64, NOEXACT",
+  "date": "2026-12-04 22:32-23:34",
+  "rows": "C:/Users/xenod/mip-work/tools-b1/rows-tlfresh-miss.jsonl (12 q; ids in C:/Users/xenod/mip-work/tools-b1/tlfresh-stage-ids.json): B1F-L-048, L-055, M-002, M-050, M-060, N-001, N-009, N-014, N-029, N-031, N-044, N-049",
+  "records": "C:/Users/xenod/mip-work/bed4/fp-tlfmiss2-control/control, C:/Users/xenod/mip-work/bed4/fp-tlfmiss2-antiloop/antiloop",
+  "arms": "control and antiloop as in stage 1 (arm_flags above)",
+  "seeds": "paired by (id, sample) across arms 96 of 96; samples 0-1 reuse stage 1's seeds (24 of 24 checked against fp-tlfresh-control), so pairs are read on samples 2-7 only (rule set before the run)",
+  "rule_preset": "pairs (id, sample) on samples 2-7, rule and reader; pass = lead >= 2 and one-sided sign p < 0.05 on both, distinct q beside; STOP if touched losses > touched gains",
+  "reader": {
+   "verdict_keys": "control 96 (same 61, different 35), antiloop 96 (same 74, different 22); no other verdict, no missing key",
+   "rule_reader_disagree": {
+    "control": [
+     "B1F-N-009#6",
+     "B1F-N-029#5",
+     "B1F-N-049#4",
+     "B1F-N-049#6"
+    ],
+    "antiloop": [
+     "B1F-N-029#3",
+     "B1F-N-029#5"
+    ],
+    "all_samples": "all 6 rows lie in samples 2-7; every one is rule wrong, reader same"
+   },
+   "resolved": "scorer wrong, reader right on all 6 (checked by booleans on the record, no value printed): 5 (control N-009#6, N-049#4, N-049#6; arm N-029#3, N-029#5) are a reply of one bare number with no box, that number equal to the gold; the arith rule reads a boxed answer (standard_score.math_answer None) and scores them wrong. Control N-029#5 finished stuck after writing a reply: one tool call block (opened and closed) and, outside it, one number, equal to the gold; the reader's same holds",
+   "corrected": "corrected = reader on every row"
+  },
+  "control": {
+   "s2_7": {
+    "answers": 72,
+    "right_rule": 41,
+    "right_reader": 45,
+    "corrected": 45,
+    "stuck": 22,
+    "stuck_q": 9,
+    "stuck_by": {
+     "tool_livelock": 10,
+     "thinking_loop": 12
+    },
+    "tokens": 133294,
+    "answer_class": {
+     "guided_by_software": 31,
+     "model_own": 41
+    },
+    "right_class_rule": {
+     "guided_by_software": 29,
+     "model_own": 12
+    },
+    "right_class_corrected": {
+     "guided_by_software": 29,
+     "model_own": 16
+    },
+    "longest_answer": "B1F-L-055#5 12,078 tokens (all 8)"
+   },
+   "all8": {
+    "answers": 96,
+    "right_rule": 57,
+    "right_reader": 61,
+    "corrected": 61,
+    "stuck": 28,
+    "stuck_q": 9,
+    "stuck_by": {
+     "tool_livelock": 13,
+     "thinking_loop": 15
+    },
+    "tokens": 163183,
+    "answer_class": {
+     "guided_by_software": 42,
+     "model_own": 54
+    },
+    "right_class_rule": {
+     "guided_by_software": 40,
+     "model_own": 17
+    },
+    "right_class_corrected": {
+     "guided_by_software": 40,
+     "model_own": 21
+    }
+   }
+  },
+  "antiloop": {
+   "s2_7": {
+    "answers": 72,
+    "right_rule": 53,
+    "right_reader": 55,
+    "corrected": 55,
+    "stuck": 0,
+    "tokens": 181930,
+    "answer_class": {
+     "guided_by_software": 41,
+     "model_own": 31
+    },
+    "right_class_rule": {
+     "guided_by_software": 40,
+     "model_own": 13
+    },
+    "right_class_corrected": {
+     "guided_by_software": 40,
+     "model_own": 15
+    },
+    "guided_sub": "every guided_by_software answer is answer_sub tool (the value came from a tool reply)"
+   },
+   "all8": {
+    "answers": 96,
+    "right_rule": 72,
+    "right_reader": 74,
+    "corrected": 74,
+    "stuck": 0,
+    "tokens": 239571,
+    "answer_class": {
+     "guided_by_software": 56,
+     "model_own": 40
+    },
+    "right_class_rule": {
+     "guided_by_software": 54,
+     "model_own": 18
+    },
+    "right_class_corrected": {
+     "guided_by_software": 54,
+     "model_own": 20
+    },
+    "longest_answer": "B1F-L-055#7 16,973 tokens (stop; loop close 3, answer rewind 2, answer close 1)"
+   }
+  },
+  "pairs_s2_7": {
+   "rule": {
+    "antiloop_only": 12,
+    "control_only": 0,
+    "p": 0.000244,
+    "p_exact": "1/2^12",
+    "q_gain": 6,
+    "q_loss": 0,
+    "gain_ids": [
+     "B1F-M-002#2",
+     "B1F-M-002#7",
+     "B1F-N-009#6",
+     "B1F-N-009#7",
+     "B1F-N-014#3",
+     "B1F-N-014#5",
+     "B1F-N-029#6",
+     "B1F-N-029#7",
+     "B1F-N-044#5",
+     "B1F-N-049#2",
+     "B1F-N-049#4",
+     "B1F-N-049#6"
+    ]
+   },
+   "reader": {
+    "antiloop_only": 10,
+    "control_only": 0,
+    "p": 0.000977,
+    "p_exact": "1/2^10",
+    "q_gain": 6,
+    "q_loss": 0,
+    "gain_ids": [
+     "B1F-M-002#2",
+     "B1F-M-002#7",
+     "B1F-N-009#7",
+     "B1F-N-014#3",
+     "B1F-N-014#5",
+     "B1F-N-029#3",
+     "B1F-N-029#6",
+     "B1F-N-029#7",
+     "B1F-N-044#5",
+     "B1F-N-049#2"
+    ]
+   },
+   "corrected": "as reader: 10 vs 0, p 0.000977, 6 q (M-002, N-009, N-014, N-029, N-044, N-049)",
+   "rule_gains_that_are_scorer_rows": "3 of the 12 rule gains (N-009#6, N-049#4, N-049#6) are control's bare unboxed right numbers (reader same in both arms), not gains"
+  },
+  "pairs_all8_info": {
+   "rule": "16 vs 1 (7 q vs 1 q; p 0.000137)",
+   "reader": "14 vs 1 (7 q vs 1 q; p 0.000488)",
+   "loss": "B1F-M-060#1 (sample 1, outside the read window)"
+  },
+  "verdict": "PASSED: lead 12 (rule) and 10 (reader), p 0.00024 and 0.00098, 6 q; 0 losses on samples 2-7",
+  "gains_vs_stuck": "reader: all 10 gains are pairs where control's draw ended stuck at a tool livelock (20 rounds, no answer close in control); rule: 9 of 12 are, the other 3 are the scorer rows above. Of the 10 reader gains 2 carry an arm act, 8 the arm drew no livelock (2-8 calls)",
+  "touched": {
+   "definition": "as tlfinal-confirm: the arm's answer of the pair carries an act (tool livelock, answer close, loop close, answer rewind); equals the set with a detect 'held' > 0 (96 of 96). The counters loop_nudges, early_cycles, shape_loops, cover_loops are 0 on every record of both arms and do not mark acts",
+   "s2_7": {
+    "rule": {
+     "gains_with_act": 2,
+     "losses_with_act": 0
+    },
+    "reader": {
+     "gains_with_act": 2,
+     "losses_with_act": 0
+    },
+    "touched_gains": "B1F-N-009#7, B1F-N-049#2: tool livelock (period 1, 20 rounds, call 19) then answer close, right; control stuck at its own livelock"
+   },
+   "all8_info": {
+    "rule": {
+     "gains_with_act": 3,
+     "losses_with_act": 1
+    },
+    "reader": {
+     "gains_with_act": 3,
+     "losses_with_act": 1
+    },
+    "added": "gain B1F-M-002#0 (livelock at call 21 + answer close); loss B1F-M-060#1 (below)"
+   },
+   "stop": "not triggered (s2_7: losses 0 <= gains 2, rule and reader; all 8: 1 <= 3)",
+   "acted_on_control_right_pairs_s2_7": "14 acted arm answers where control was right; arm right on all 14 (0 touched right->wrong on samples 2-7)"
+  },
+  "untouched_pairs": {
+   "s2_7": {
+    "pairs": 42,
+    "rule": "10 vs 0",
+    "reader": "8 vs 0"
+   },
+   "all8": {
+    "pairs": 53,
+    "rule": "13 vs 0",
+    "reader": "11 vs 0"
+   },
+   "note": "conditioned on the arm's own draw (an arm draw that livelocks is acted on and leaves this set); not symmetric path noise"
+  },
+  "loss_B1F-M-060#1": {
+   "pair": "sample 1 (seed reused from stage 1), control right (stop, 642 tokens, 5 calls), arm wrong (stop, 7,499 tokens, 21 calls)",
+   "part_point": "out token 12: control's and arm's out_ids (ids.jsonl, same prompt ids, same seed) first differ at index 12; the first tool call is at token 145 in the arm, 173 in control",
+   "acts_before_part": "none (no event of any kind before token 145 in either arm)",
+   "arm_acts": "loop close 4 (first at token 7,156, after 18 tool calls), answer rewind 2 (token 7,678), answer close 1 (7,921); detect held 14",
+   "reading": "touched in stage 2 by the definition (the arm's answer carries acts), but every act comes about 7,100 tokens after the texts part, so the loss is fixed by the draw before any act: path noise in origin, touched in record; counted as a touched loss in all8_info. Outside the read window (sample 1)",
+   "same_id_other_runs": "at the same seed control's two runs (stage 1, stage 2) agree to token 119, the arm's two to 251, and control and arm part at token 12 in both stages; the stage-1 arm answer carries no act (stage 1's 'untouched' stands). Early parting is general: control-vs-arm part points in this stage run from 2 upward (10 pairs at 2), 5 of 96 pairs identical"
+  },
+  "acts": {
+   "s2_7": {
+    "tool_livelock": {
+     "answers": 22,
+     "q": 10,
+     "right": 16,
+     "ended_by_answer_close": 22,
+     "calls_after": 0
+    },
+    "answer_close": {
+     "answers": 29,
+     "q": 11,
+     "after_livelock": 22,
+     "other": 7,
+     "right": 16
+    },
+    "loop_close": {
+     "events": 492,
+     "answers": 17,
+     "q": 8,
+     "right": 5,
+     "most": "B1F-L-048#2 175, B1F-M-060#4 160, B1F-M-060#6 38, B1F-M-060#2 25 (all wrong)"
+    },
+    "answer_rewind": {
+     "events": 12,
+     "answers": 6,
+     "q": 2,
+     "right": 0
+    },
+    "any_act": {
+     "answers": 30,
+     "right_rule": 16,
+     "right_reader": 16
+    }
+   },
+   "all8": {
+    "tool_livelock": {
+     "answers": 32,
+     "q": 10,
+     "right": 24,
+     "ended_by_answer_close": 32,
+     "calls_after": 0
+    },
+    "answer_close": {
+     "answers": 42,
+     "q": 11,
+     "after_livelock": 32,
+     "other": 10,
+     "right": 24
+    },
+    "loop_close": {
+     "events": 560,
+     "answers": 26,
+     "q": 9,
+     "right": 9
+    },
+    "answer_rewind": {
+     "events": 18,
+     "answers": 9,
+     "q": 3,
+     "right": 0
+    },
+    "any_act": {
+     "answers": 43,
+     "right_rule": 24,
+     "right_reader": 24
+    }
+   },
+   "control": "13 tool livelocks read (all 8), all period 1 at 20 rounds, all end stuck (no --answer-close)",
+   "l10": "30 of 32 arm livelock reads at 20 rounds; 2 under 20 (B1F-L-048#4 at 11 rounds, B1F-M-060#7 at 9 rounds); periods: 31 at period 1, 1 at period 8 (B1F-M-060#4, call 170)"
+  },
+  "tokens": {
+   "s2_7": "181,930 vs 133,294 (+36.5 %)",
+   "all8": "239,571 vs 163,183 (+46.8 %)",
+   "cause_s2_7": {
+    "act_ctl_stuck": [
+     12,
+     6077
+    ],
+    "noact_ctl_stuck": [
+     10,
+     -15628
+    ],
+    "act_ctl_stop": [
+     18,
+     56951
+    ],
+    "noact_ctl_stop": [
+     32,
+     1236
+    ]
+   },
+   "cause_all8": {
+    "act_ctl_stuck": [
+     15,
+     10836
+    ],
+    "noact_ctl_stuck": [
+     13,
+     -25039
+    ],
+    "act_ctl_stop": [
+     28,
+     88896
+    ],
+    "noact_ctl_stop": [
+     40,
+     1695
+    ]
+   },
+   "by_q_s2_7": "L-055 +27,958, M-060 +15,695, M-050 +4,234, N-014 +2,813, ... L-048 -1,275, N-029 -5,228",
+   "read": "not from control's stuck answers (those 22 pairs net -9,551 on samples 2-7: control's livelocks run on to the stall, the arm's draws mostly end in a few calls). The rise is +56,951 in 18 acted arm answers where control finished (stop), mostly the two q no arm answers: L-055 (arm long thinking ended by loop close / answer rewind / answer close, wrong) and M-060 (loop closes 160 and 38 in #4 and #6); untouched pairs both finished +1,236 (path noise). Whether the acted answers' length is the act's cost or the draw's is not separable here (no fork at the act); the [count, token difference] pairs are arm minus control"
+  },
+  "hard_q": {
+   "B1F-L-048": {
+    "right": "control 0/8, arm 1/8 (sample 0, 2 calls, untouched)",
+    "s2_7": "0/6 both arms",
+    "arm_calls_by_sample": [
+     2,
+     31,
+     205,
+     30,
+     16,
+     16,
+     20,
+     19
+    ],
+    "arm_tokens_by_sample": [
+     348,
+     4992,
+     11032,
+     5324,
+     4465,
+     4956,
+     7152,
+     8222
+    ],
+    "control_calls_by_sample": [
+     26,
+     24,
+     13,
+     15,
+     7,
+     14,
+     29,
+     3
+    ],
+    "control": "stuck 8/8 (thinking-loop hold, no livelock read)",
+    "arm_longest": "B1F-L-048#2 11,032 tokens",
+    "arm_call_shape": "arguments hashed per call, distinct counts only: #2 205 calls, 169 distinct, 18 pairs of consecutive identical calls (read period 1, 20 rounds at call 205, after 175 loop closes); #1 31/12, #3 30/10, #4 16/2 (read at 11 rounds), #5-#7 16-20 calls with 9-19 distinct, no livelock read, ended by answer rewind + answer close",
+    "period_22_recurred": "no: no read with a period > 1 on L-048 in 8 arm samples; most calls 205 (#2), against 528 in stage 1's B1F-L-048#1"
+   },
+   "B1F-L-055": {
+    "right": "0/8 both arms",
+    "control_finish": "stop 6, stuck 2",
+    "arm_tokens_by_sample": [
+     8444,
+     9646,
+     438,
+     9832,
+     11662,
+     11293,
+     589,
+     16973
+    ],
+    "arm_longest": "B1F-L-055#7 16,973 tokens (the arm's longest)"
+   },
+   "B1F-M-060#4": "arm 170 calls, 11 distinct argument hashes (7 in the last 100), no two consecutive identical; read at call 170 with period 8, 20 rounds, after 160 loop closes; wrong"
+  },
+  "gold_exposure": "computed from records.json (right, finish, tokens, seed, class, event kinds, at, call, period, rounds, counters, tool-call kinds and argument hashes), ids.jsonl (out_ids compared index by index, never decoded) and verdicts.json (verdict field; reason only its length). EXPOSURE 2026-12-04: while finding the structure the stage-2 agent printed one arm record's tool-call log and first tool-response event (B1F-L-048#0: lookup arguments and result, calc argument and result) into its own context; and, for the 6 disagreement rows, the gold's length and type (1 character, a number) were printed. Nothing written elsewhere; no reply text or answer value read",
+  "stage3": "running 2026-12-04 (TAGP tlfresh-r8): 40 right-twice q x 8 seeds, control and antiloop; pass = 0 touched right->wrong over all 8 samples; an untouched arm-only wrong is read for its part point"
+ }
 }
