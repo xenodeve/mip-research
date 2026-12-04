@@ -1,0 +1,780 @@
+{
+ "what": "TL12 reach study: a reply-side argument check under rulings 14 / 15 on the SY6 BFCL first pass (control); ids, kinds, counts only (no reply, gold, argument value, argument name or question text)",
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md TL12 (TL9 is the MCP path), TL8, TL10, rulings 14 / 15",
+ "build": "4B NVFP4 W4A8 \u00b7 llama.cpp+MIP \u00b7 PC layer (records of the SY6 first pass, RTX 5060 Ti); this reading CPU only",
+ "script": "scripts/pc/tl12_bfcl_reach.py (tests tools/test_tl12_bfcl_reach.py)",
+ "classes": {
+  "a_schema_ruling_14": {
+   "jsonschema_S2_calls": 0,
+   "strict_A_int_on_wrong": 0,
+   "strict_A_int_on_right": 0,
+   "reach_questions": 0,
+   "note": "no call of the run breaks its schema by the dispatcher (0 S2 of 873 answer calls), so no wrong argument value is a schema break; the strict reading (a float written for an integer) fires nowhere. The one malformed answer (bfcl-parallel_155#0, S3) is SY6's ruling-14 reach already (ban_replay, 4 marks, re-check agrees), not counted again"
+  },
+  "b_stated_literal_ruling_15": {
+   "on_wrong_arguments": {
+    "B-num": 0,
+    "B-str": 0,
+    "B-loose": 1
+   },
+   "on_right_arguments": {
+    "B-num": 5,
+    "B-str": 38,
+    "B-loose": 80
+   },
+   "reach_questions": 0,
+   "note": "B-num and B-str fire on no wrong argument and on right arguments (5 and 38): the one-literal pairing is not an exact check (a question's one number or quoted span may belong to another parameter or be read in another unit or form). B-loose (value absent from the question) reaches 1 wrong argument (bfcl-multiple_173#1) at the cost of 80 right ones: absence is not proof. Of the 33 wrong arguments, 18 are a span copied from the question (written_in_question, gold-free): the error is the choice or form of a stated literal, not a value the question contradicts. Banning every value but the question's literal would be forcing a value, which ruling 15 does not allow"
+  },
+  "c_call_count": {
+   "duplicate_calls": {},
+   "reach_questions": 0,
+   "note": "missing call 3 (2 q) and no call 3 (2 q) would need a ban on the end of the turn: no ruling licenses it, and the number of calls a question wants is not read exactly from prose; extra call 3 (2 q): none is a byte-identical duplicate, so the one exact check (C-dup) reaches nothing"
+  },
+  "d_nothing_exact": "the 16 wrong-value answers (12 q), 3 missing (2 q), 3 extra (2 q), 3 no call (2 q): 25 answers, 18 q"
+ },
+ "reach_N_questions": 0,
+ "reach_ids": [],
+ "false_positive_on_right_arguments": {
+  "A-int": 0,
+  "B-num": 5,
+  "B-str": 38,
+  "B-loose": 80
+ },
+ "tools_thinking_side": "TL4 (open the call), TL5 (the result trusted), TL6 (fill the fixed parts), TL7 (schemas out) act in the thinking; all 873 calls of this run (and 449 of 449 on TL3) are after </think>, so they reach nothing with this model unless a call is moved into the thinking (ruling 4), which would be a new arm with its own gate. Their reply-side forms: TL4 (open) and TL6 (fill, force) are inserts and stay outside rulings 14 / 15; TL5's copied field could become a ruling-15 ban only where a tool reply is an exact result and the restated value is not it (BFCL single-turn has no tool replies); TL7 needs TL6. A ban on a schema break in the reply is ruling 14 (SY6's reach, 1 q here).",
+ "selection": {
+  "answers": 26,
+  "questions": 19,
+  "questions_by_set": {
+   "BFCL_v3_multiple": 7,
+   "BFCL_v3_parallel": 9,
+   "BFCL_v4_simple_python": 3
+  },
+  "first_kind": {
+   "extra call": {
+    "answers": 3,
+    "questions": 2,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 2
+    },
+    "questions_by_half": {
+     "arm": 2
+    }
+   },
+   "malformed call": {
+    "answers": 1,
+    "questions": 1,
+    "questions_by_set": {
+     "BFCL_v3_parallel": 1
+    },
+    "questions_by_half": {
+     "arm": 1
+    }
+   },
+   "missing call": {
+    "answers": 3,
+    "questions": 2,
+    "questions_by_set": {
+     "BFCL_v3_parallel": 2
+    },
+    "questions_by_half": {
+     "arm": 2
+    }
+   },
+   "no call": {
+    "answers": 3,
+    "questions": 2,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 1,
+     "BFCL_v3_parallel": 1
+    },
+    "questions_by_half": {
+     "arm": 2
+    }
+   },
+   "wrong argument value": {
+    "answers": 16,
+    "questions": 12,
+    "questions_by_set": {
+     "BFCL_v3_multiple": 4,
+     "BFCL_v3_parallel": 5,
+     "BFCL_v4_simple_python": 3
+    },
+    "questions_by_half": {
+     "arm": 12
+    }
+   }
+  }
+ },
+ "calls_by_reading": {
+  "S3": 4,
+  "ok": 769,
+  "template literal": 100
+ },
+ "calls_by_place": {
+  "answer": 873
+ },
+ "wrong_arguments_in_the_26_by_type": {
+  "array": {
+   "arguments": 13,
+   "answers": 5,
+   "questions": 3,
+   "questions_by_set": {
+    "BFCL_v3_parallel": 2,
+    "BFCL_v4_simple_python": 1
+   },
+   "questions_by_half": {
+    "arm": 3
+   }
+  },
+  "integer": {
+   "arguments": 4,
+   "answers": 4,
+   "questions": 3,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 2,
+    "BFCL_v3_parallel": 1
+   },
+   "questions_by_half": {
+    "arm": 3
+   }
+  },
+  "number": {
+   "arguments": 3,
+   "answers": 1,
+   "questions": 1,
+   "questions_by_set": {
+    "BFCL_v3_parallel": 1
+   },
+   "questions_by_half": {
+    "arm": 1
+   }
+  },
+  "object": {
+   "arguments": 1,
+   "answers": 1,
+   "questions": 1,
+   "questions_by_set": {
+    "BFCL_v3_parallel": 1
+   },
+   "questions_by_half": {
+    "arm": 1
+   }
+  },
+  "string": {
+   "arguments": 12,
+   "answers": 9,
+   "questions": 6,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 2,
+    "BFCL_v3_parallel": 2,
+    "BFCL_v4_simple_python": 2
+   },
+   "questions_by_half": {
+    "arm": 6
+   }
+  }
+ },
+ "check_fires": {
+  "B-loose | right argument | another refused answer": {
+   "arguments": 2,
+   "answers": 2,
+   "questions": 1,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 1
+   },
+   "questions_by_half": {
+    "arm": 1
+   }
+  },
+  "B-loose | right argument | answer BFCL accepts": {
+   "arguments": 78,
+   "answers": 49,
+   "questions": 27,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 7,
+    "BFCL_v3_parallel": 10,
+    "BFCL_v4_simple_python": 10
+   },
+   "questions_by_half": {
+    "arm": 27
+   }
+  },
+  "B-loose | wrong argument | in the 26": {
+   "arguments": 1,
+   "answers": 1,
+   "questions": 1,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 1
+   },
+   "questions_by_half": {
+    "arm": 1
+   }
+  },
+  "B-num | right argument | another refused answer": {
+   "arguments": 2,
+   "answers": 2,
+   "questions": 1,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 1
+   },
+   "questions_by_half": {
+    "arm": 1
+   }
+  },
+  "B-num | right argument | answer BFCL accepts": {
+   "arguments": 3,
+   "answers": 3,
+   "questions": 2,
+   "questions_by_set": {
+    "BFCL_v3_multiple": 1,
+    "BFCL_v4_simple_python": 1
+   },
+   "questions_by_half": {
+    "arm": 2
+   }
+  },
+  "B-str | right argument | answer BFCL accepts": {
+   "arguments": 38,
+   "answers": 12,
+   "questions": 6,
+   "questions_by_set": {
+    "BFCL_v3_parallel": 6
+   },
+   "questions_by_half": {
+    "arm": 6
+   }
+  }
+ },
+ "reach_questions_by_check": {
+  "B-loose": [
+   "bfcl-multiple_173"
+  ]
+ },
+ "duplicate_calls": {},
+ "errors": {},
+ "per_answer": [
+  {
+   "id": "bfcl-multiple_173",
+   "sample": 1,
+   "set": "BFCL_v3_multiple",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "wrong argument value",
+   "kinds": [
+    "wrong argument value"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "integer",
+     "checks": [
+      "B-loose"
+     ],
+     "written_in_question": false
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-multiple_26",
+   "sample": 1,
+   "set": "BFCL_v3_multiple",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "extra call",
+   "kinds": [
+    "extra call"
+   ],
+   "wrong_arguments": [],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-multiple_58",
+   "sample": 0,
+   "set": "BFCL_v3_multiple",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "wrong argument value",
+   "kinds": [
+    "wrong argument value"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "string",
+     "checks": [],
+     "written_in_question": false
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-multiple_58",
+   "sample": 1,
+   "set": "BFCL_v3_multiple",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "wrong argument value",
+   "kinds": [
+    "wrong argument value"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "string",
+     "checks": [],
+     "written_in_question": false
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-multiple_7",
+   "sample": 0,
+   "set": "BFCL_v3_multiple",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "extra call",
+   "kinds": [
+    "extra call"
+   ],
+   "wrong_arguments": [],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-multiple_7",
+   "sample": 1,
+   "set": "BFCL_v3_multiple",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "extra call",
+   "kinds": [
+    "extra call"
+   ],
+   "wrong_arguments": [],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-multiple_76",
+   "sample": 0,
+   "set": "BFCL_v3_multiple",
+   "half": "arm",
+   "reader": "hedged",
+   "first_kind": "no call",
+   "kinds": [
+    "no call"
+   ],
+   "wrong_arguments": [],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-multiple_76",
+   "sample": 1,
+   "set": "BFCL_v3_multiple",
+   "half": "arm",
+   "reader": "hedged",
+   "first_kind": "no call",
+   "kinds": [
+    "no call"
+   ],
+   "wrong_arguments": [],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-multiple_91",
+   "sample": 0,
+   "set": "BFCL_v3_multiple",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "wrong argument value",
+   "kinds": [
+    "wrong argument value"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "integer",
+     "checks": [],
+     "written_in_question": true
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-multiple_94",
+   "sample": 0,
+   "set": "BFCL_v3_multiple",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "wrong argument value",
+   "kinds": [
+    "wrong argument value"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "string",
+     "checks": [],
+     "written_in_question": true
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-parallel_103",
+   "sample": 1,
+   "set": "BFCL_v3_parallel",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "no call",
+   "kinds": [
+    "no call"
+   ],
+   "wrong_arguments": [],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-parallel_155",
+   "sample": 0,
+   "set": "BFCL_v3_parallel",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "malformed call",
+   "kinds": [
+    "malformed call"
+   ],
+   "wrong_arguments": [],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-parallel_170",
+   "sample": 1,
+   "set": "BFCL_v3_parallel",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "missing call",
+   "kinds": [
+    "missing call"
+   ],
+   "wrong_arguments": [],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-parallel_181",
+   "sample": 0,
+   "set": "BFCL_v3_parallel",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "wrong argument value",
+   "kinds": [
+    "wrong argument value"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "array",
+     "checks": [],
+     "written_in_question": false
+    },
+    {
+     "type": "array",
+     "checks": [],
+     "written_in_question": false
+    },
+    {
+     "type": "array",
+     "checks": [],
+     "written_in_question": false
+    },
+    {
+     "type": "array",
+     "checks": [],
+     "written_in_question": false
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-parallel_181",
+   "sample": 1,
+   "set": "BFCL_v3_parallel",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "wrong argument value",
+   "kinds": [
+    "wrong argument value"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "array",
+     "checks": [],
+     "written_in_question": false
+    },
+    {
+     "type": "array",
+     "checks": [],
+     "written_in_question": false
+    },
+    {
+     "type": "array",
+     "checks": [],
+     "written_in_question": false
+    },
+    {
+     "type": "array",
+     "checks": [],
+     "written_in_question": false
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-parallel_185",
+   "sample": 0,
+   "set": "BFCL_v3_parallel",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "wrong argument value",
+   "kinds": [
+    "wrong argument value"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "string",
+     "checks": [],
+     "written_in_question": true
+    },
+    {
+     "type": "integer",
+     "checks": [],
+     "written_in_question": true
+    },
+    {
+     "type": "string",
+     "checks": [],
+     "written_in_question": true
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-parallel_185",
+   "sample": 1,
+   "set": "BFCL_v3_parallel",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "wrong argument value",
+   "kinds": [
+    "wrong argument value"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "string",
+     "checks": [],
+     "written_in_question": true
+    },
+    {
+     "type": "integer",
+     "checks": [],
+     "written_in_question": true
+    },
+    {
+     "type": "string",
+     "checks": [],
+     "written_in_question": true
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-parallel_19",
+   "sample": 1,
+   "set": "BFCL_v3_parallel",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "wrong argument value",
+   "kinds": [
+    "wrong argument value"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "number",
+     "checks": [],
+     "written_in_question": true
+    },
+    {
+     "type": "number",
+     "checks": [],
+     "written_in_question": true
+    },
+    {
+     "type": "number",
+     "checks": [],
+     "written_in_question": true
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-parallel_29",
+   "sample": 1,
+   "set": "BFCL_v3_parallel",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "wrong argument value",
+   "kinds": [
+    "wrong argument value"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "object",
+     "checks": [],
+     "written_in_question": null
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-parallel_47",
+   "sample": 0,
+   "set": "BFCL_v3_parallel",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "wrong argument value",
+   "kinds": [
+    "wrong argument value"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "string",
+     "checks": [],
+     "written_in_question": true
+    },
+    {
+     "type": "string",
+     "checks": [],
+     "written_in_question": true
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-parallel_9",
+   "sample": 0,
+   "set": "BFCL_v3_parallel",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "missing call",
+   "kinds": [
+    "missing call"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "array",
+     "checks": [],
+     "written_in_question": true
+    },
+    {
+     "type": "array",
+     "checks": [],
+     "written_in_question": true
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-parallel_9",
+   "sample": 1,
+   "set": "BFCL_v3_parallel",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "missing call",
+   "kinds": [
+    "missing call"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "array",
+     "checks": [],
+     "written_in_question": true
+    },
+    {
+     "type": "array",
+     "checks": [],
+     "written_in_question": true
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-simple_python_202",
+   "sample": 0,
+   "set": "BFCL_v4_simple_python",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "wrong argument value",
+   "kinds": [
+    "wrong argument value"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "string",
+     "checks": [],
+     "written_in_question": false
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-simple_python_202",
+   "sample": 1,
+   "set": "BFCL_v4_simple_python",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "wrong argument value",
+   "kinds": [
+    "wrong argument value"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "string",
+     "checks": [],
+     "written_in_question": false
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-simple_python_370",
+   "sample": 1,
+   "set": "BFCL_v4_simple_python",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "wrong argument value",
+   "kinds": [
+    "wrong argument value"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "array",
+     "checks": [],
+     "written_in_question": false
+    }
+   ],
+   "duplicate_call": false
+  },
+  {
+   "id": "bfcl-simple_python_55",
+   "sample": 0,
+   "set": "BFCL_v4_simple_python",
+   "half": "arm",
+   "reader": "different",
+   "first_kind": "wrong argument value",
+   "kinds": [
+    "wrong argument value"
+   ],
+   "wrong_arguments": [
+    {
+     "type": "string",
+     "checks": [],
+     "written_in_question": true
+    }
+   ],
+   "duplicate_call": false
+  }
+ ]
+}
