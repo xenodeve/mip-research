@@ -109,7 +109,7 @@
   ],
   "antiloop_only_q": 10
  },
- "read": "whole bed on the fresh set: antiloop 474/480 vs control 464/480 by rule and reader alike (0 rule/reader disagreements); stuck 0 vs 14 (12 q); pairs 12 vs 2 (10 q vs 2 q), one-sided sign test p 0.0065 by rule and by reader: PASS (lead >= 2, p < 0.05, rule and reader). All 12 gains are answers control left stuck; the other 2 stuck control answers (B1F-L-048#1, B1F-L-055#1) the arm finished wrong. Tokens +22.1 % (378,873 vs 310,259); stuck control answers end at the stuck cut, so the total is not a like-for-like cost; B1F-L-048#1 alone is 71,664 arm tokens (below)",
+ "read": "whole bed on the fresh set: antiloop 474/480 vs control 464/480 by rule and reader alike (0 rule/reader disagreements); stuck 0 vs 14 (12 q); pairs 12 vs 2 (10 q vs 2 q), one-sided sign test p 0.0065 by rule and by reader: PASS (lead >= 2, p < 0.05, rule and reader). All 12 gains are answers control left stuck; the other 2 stuck control answers (B1F-L-048#1, B1F-L-055#1) the arm finished wrong. Tokens +22.1 % (378,873 vs 310,259), almost all one answer: B1F-L-048#1 is 71,664 arm tokens against 4,194 in control (stuck); without it 307,209 vs 306,065 (+0.4 %)",
  "gains_vs_stuck": {
   "gains_on_control_stuck": [
    "B1F-M-002#1",
@@ -132,10 +132,10 @@
   ]
  },
  "owed": "stage 2 (the 12 q with a stuck control answer x 8 seeds, control and antiloop fresh, read samples 2-7) and stage 3 (40 right-twice q x 8 seeds, pass = 0 right->wrong), each after the developer frees the machine (2026-12-04 all CPU/GPU work paused by the developer) and its nine-item report",
- "gold_exposure": "computed from records.json (right, finish, tokens, class) and verdicts.json (verdict field only); no gold, value or reply text printed or read by the master agent",
+ "gold_exposure": "computed from records.json (right, finish, tokens, class, event kinds and counters) and verdicts.json (verdict field only). EXPOSURE 2026-12-04: while finding the structure, the master agent printed one verdicts.json entry (B1F-L-001#0: its value and the reader's reason) and one arm record's tool-call log (B1F-L-048#1: harbour arguments and error strings) into its own context; written nowhere else",
  "losses": {
   "B1F-M-060#1": "arm events: tool calls only (4 calls, 1 tool error), no loop close, livelock or answer close: untouched, path noise",
   "B1F-N-026#1": "arm events: 1 tool call, no act: untouched, path noise"
  },
- "observation_B1F-L-048#1": "arm: 528 lookup calls, all tool errors (424 repeats), 500 loop closes before the tool livelock read and the answer close; finish stop, wrong; 71,664 tokens. The calls vary their arguments, so the livelock read (exact period) came late; a plan item for a near-repeat livelock read is owed (backlog, reach: 1 q here)"
+ "observation_B1F-L-048#1": "arm, counted by ids and counters only: 528 lookup calls, all tool errors; the first 50 calls all distinct, the last 100 hold 22 distinct (104 distinct of 528); no two consecutive calls identical. A loop close fired at every call from call 29 on (500) without ending the calls. The tool livelock read fired at call 528 with period 22, rounds 20: the exact read needs 20 rounds of the period, so a long cycle (22 calls) needs about 440 calls of it; then the answer close, finish stop, wrong. So the late read comes from the rounds bound counted in rounds, not calls, on a long period (corrected 2026-12-04: an earlier note said the arguments change every round; they cycle). TL-nr in the plan's backlog"
 }
