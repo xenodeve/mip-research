@@ -1,0 +1,49 @@
+{
+ "plan": "modules master plan PY4e: the safety bank of right answers where --code-ban would arm (built, not run)",
+ "script": "scripts/pc/py4e_followup.py bank-right",
+ "records": [
+  "C:/Users/xenod/mip-work/bed4/fp-py4a2-01/py4a",
+  "C:/Users/xenod/mip-work/bed4/fp-py4a2-02/py4a",
+  "C:/Users/xenod/mip-work/bed4/fp-py4a2-03/py4a",
+  "C:/Users/xenod/mip-work/bed4/fp-py4a2-04/py4a"
+ ],
+ "bank": "C:/Users/xenod/mip-work/modules-cpu/py4/fork-bank-py4e-right.jsonl",
+ "forks": 11,
+ "questions": 11,
+ "every_answer": {
+  "right, not armed: no value proved false": 219,
+  "right, armed: fork": 11,
+  "ended wrong": 79,
+  "right, not armed: box value holds a dict or a set": 11
+ },
+ "by_chunk": {
+  "fp-py4a2-01": 5,
+  "fp-py4a2-02": 2,
+  "fp-py4a2-04": 4
+ },
+ "by_category": {
+  "reverted after a step back (box value steered) (stored answer ended right)": {
+   "answers": 11,
+   "questions": 11
+  }
+ },
+ "falses_per_answer": {
+  "1": 10,
+  "2": 1
+ },
+ "reply_tokens": 310,
+ "prefix_tokens": 132356,
+ "ids": [
+  "cruxeval-sample_128#1",
+  "cruxeval-sample_169#1",
+  "cruxeval-sample_794#1",
+  "py2gen-164#1",
+  "py2gen-185#0",
+  "py2gen-230#0",
+  "py2gen-33#1",
+  "py2gen-345#0",
+  "py2gen-388#0",
+  "py2gen-440#0",
+  "py2gen-457#0"
+ ]
+}

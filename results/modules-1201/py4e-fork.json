@@ -1,0 +1,557 @@
+{
+ "plan": "modules master plan PY4e, the fork test (first look, development rows): follow-up read",
+ "script": "scripts/pc/py4e_followup.py read",
+ "dir": "C:\\Users\\xenod\\mip-work\\modules-cpu\\py4\\fork-py4e-main",
+ "pairs": 38,
+ "questions": 17,
+ "corrected": {
+  "definition": "rule AND reader (verdict same) AND finish stop",
+  "by_finish_and_after_ban": {
+   "ref": {
+    "stop | a value proved false (past the ban)": {
+     "answers": 22,
+     "questions": 10,
+     "rule": 0,
+     "reader": 0,
+     "corrected": 0,
+     "continuation_tokens": 1200
+    },
+    "stop | another false value": {
+     "answers": 2,
+     "questions": 1,
+     "rule": 0,
+     "reader": 0,
+     "corrected": 0,
+     "continuation_tokens": 58
+    },
+    "stop | no ban": {
+     "answers": 12,
+     "questions": 6,
+     "rule": 0,
+     "reader": 0,
+     "corrected": 0,
+     "continuation_tokens": 522
+    },
+    "stuck | no ban": {
+     "answers": 2,
+     "questions": 1,
+     "rule": 0,
+     "reader": 0,
+     "corrected": 0,
+     "continuation_tokens": 139
+    }
+   },
+   "ban": {
+    "stop | another false value": {
+     "answers": 5,
+     "questions": 4,
+     "rule": 0,
+     "reader": 0,
+     "corrected": 0,
+     "continuation_tokens": 9448
+    },
+    "stop | no ban": {
+     "answers": 12,
+     "questions": 6,
+     "rule": 0,
+     "reader": 0,
+     "corrected": 0,
+     "continuation_tokens": 522
+    },
+    "stop | the box value": {
+     "answers": 8,
+     "questions": 5,
+     "rule": 8,
+     "reader": 8,
+     "corrected": 8,
+     "continuation_tokens": 20497
+    },
+    "stuck | no ban": {
+     "answers": 2,
+     "questions": 1,
+     "rule": 0,
+     "reader": 0,
+     "corrected": 0,
+     "continuation_tokens": 139
+    },
+    "stuck | stuck (no reply)": {
+     "answers": 11,
+     "questions": 6,
+     "rule": 4,
+     "reader": 2,
+     "corrected": 0,
+     "continuation_tokens": 35740
+    }
+   }
+  },
+  "pairs": {
+   "rule": {
+    "ref": 0,
+    "ban": 12,
+    "ban_only": 12,
+    "ban_only_q": 8,
+    "ref_only": 0,
+    "ref_only_q": 0,
+    "p": 0.0002,
+    "ban_only_ids": [
+     "cruxeval-sample_128#0",
+     "cruxeval-sample_128#1",
+     "cruxeval-sample_310#2",
+     "cruxeval-sample_310#3",
+     "py2gen-111#2",
+     "py2gen-111#3",
+     "py2gen-278#3",
+     "py2gen-411#2",
+     "py2gen-412#0",
+     "py2gen-412#1",
+     "py2gen-58#1",
+     "py2gen-7#2"
+    ],
+    "ref_only_ids": []
+   },
+   "reader": {
+    "ref": 0,
+    "ban": 10,
+    "ban_only": 10,
+    "ban_only_q": 7,
+    "ref_only": 0,
+    "ref_only_q": 0,
+    "p": 0.001,
+    "ban_only_ids": [
+     "cruxeval-sample_128#0",
+     "cruxeval-sample_128#1",
+     "cruxeval-sample_310#2",
+     "cruxeval-sample_310#3",
+     "py2gen-111#2",
+     "py2gen-278#3",
+     "py2gen-412#0",
+     "py2gen-412#1",
+     "py2gen-58#1",
+     "py2gen-7#2"
+    ],
+    "ref_only_ids": []
+   },
+   "corrected": {
+    "ref": 0,
+    "ban": 8,
+    "ban_only": 8,
+    "ban_only_q": 5,
+    "ref_only": 0,
+    "ref_only_q": 0,
+    "p": 0.0039,
+    "ban_only_ids": [
+     "cruxeval-sample_128#0",
+     "cruxeval-sample_128#1",
+     "cruxeval-sample_310#2",
+     "cruxeval-sample_310#3",
+     "py2gen-412#0",
+     "py2gen-412#1",
+     "py2gen-58#1",
+     "py2gen-7#2"
+    ],
+    "ref_only_ids": []
+   }
+  },
+  "ban_rule_right_not_corrected": {
+   "ids": [
+    "py2gen-111#2",
+    "py2gen-111#3",
+    "py2gen-278#3",
+    "py2gen-411#2"
+   ],
+   "why": {
+    "py2gen-111#2": {
+     "reader": true,
+     "finish": "stuck"
+    },
+    "py2gen-111#3": {
+     "reader": false,
+     "finish": "stuck"
+    },
+    "py2gen-278#3": {
+     "reader": true,
+     "finish": "stuck"
+    },
+    "py2gen-411#2": {
+     "reader": false,
+     "finish": "stuck"
+    }
+   }
+  }
+ },
+ "stuck_after_ban": {
+  "answers": 11,
+  "questions": 6,
+  "note": "slot = the text after one of the ban's openers (code_check._OPENER; a closing fence excluded); first_opener_scorer_reads_value: the set's scorer on the reply cut after its first opener; first_literal_slot: the first slot whose text reads a literal (slot_value, this script), validated against after_class on the stop answers with a ban (slot_value_check)",
+  "first_opener_scorer_reads_value": 0,
+  "first_literal_slot_is_box_value": 4,
+  "first_literal_slot_is_box_value_q": 3,
+  "first_literal_slot_class": {
+   "another value": 7,
+   "the box value": 4
+  },
+  "any_slot_box_value": 4,
+  "any_slot_box_value_q": 3,
+  "exact_cycle_at_end": 10,
+  "answers_detail": [
+   {
+    "id": "cruxeval-sample_568#2",
+    "ban_steps": 74,
+    "first_opener_scorer_reads_value": false,
+    "first_literal_slot_is_box_value": false,
+    "first_literal_slot_class": "another value",
+    "slots": {
+     "no value": 33,
+     "another value": 5
+    },
+    "reply_tokens": 2505,
+    "tokens_after_last_ban": 8,
+    "openers_in_reply": 38,
+    "slots_reading_box_value": 0,
+    "loop": {
+     "exact_cycle_at_end": true,
+     "period": 22,
+     "onset": 2151,
+     "ban_steps_in_cycle": 32,
+     "cycle_holds_opener": true,
+     "cycle_rounds": 16
+    }
+   },
+   {
+    "id": "cruxeval-sample_568#3",
+    "ban_steps": 82,
+    "first_opener_scorer_reads_value": false,
+    "first_literal_slot_is_box_value": false,
+    "first_literal_slot_class": "another value",
+    "slots": {
+     "no value": 12,
+     "another value": 29
+    },
+    "reply_tokens": 1755,
+    "tokens_after_last_ban": 7,
+    "openers_in_reply": 41,
+    "slots_reading_box_value": 0,
+    "loop": {
+     "exact_cycle_at_end": true,
+     "period": 24,
+     "onset": 1540,
+     "ban_steps_in_cycle": 18,
+     "cycle_holds_opener": true,
+     "cycle_rounds": 8
+    }
+   },
+   {
+    "id": "py2gen-111#2",
+    "ban_steps": 4,
+    "first_opener_scorer_reads_value": false,
+    "first_literal_slot_is_box_value": true,
+    "first_literal_slot_class": "the box value",
+    "slots": {
+     "no value": 4,
+     "the box value": 3,
+     "another value": 1
+    },
+    "reply_tokens": 3843,
+    "tokens_after_last_ban": 1609,
+    "openers_in_reply": 8,
+    "slots_reading_box_value": 3,
+    "loop": {
+     "exact_cycle_at_end": true,
+     "period": 95,
+     "onset": 2604,
+     "ban_steps_in_cycle": 0,
+     "cycle_holds_opener": false,
+     "cycle_rounds": 13
+    }
+   },
+   {
+    "id": "py2gen-111#3",
+    "ban_steps": 1,
+    "first_opener_scorer_reads_value": false,
+    "first_literal_slot_is_box_value": true,
+    "first_literal_slot_class": "the box value",
+    "slots": {
+     "no value": 1,
+     "the box value": 1,
+     "another value": 14
+    },
+    "reply_tokens": 2389,
+    "tokens_after_last_ban": 2360,
+    "openers_in_reply": 16,
+    "slots_reading_box_value": 1,
+    "loop": {
+     "exact_cycle_at_end": true,
+     "period": 86,
+     "onset": 1321,
+     "ban_steps_in_cycle": 0,
+     "cycle_holds_opener": true,
+     "cycle_rounds": 12
+    }
+   },
+   {
+    "id": "py2gen-278#3",
+    "ban_steps": 22,
+    "first_opener_scorer_reads_value": false,
+    "first_literal_slot_is_box_value": true,
+    "first_literal_slot_class": "the box value",
+    "slots": {
+     "no value": 20,
+     "the box value": 16
+    },
+    "reply_tokens": 3916,
+    "tokens_after_last_ban": 9,
+    "openers_in_reply": 36,
+    "slots_reading_box_value": 16,
+    "loop": {
+     "exact_cycle_at_end": false,
+     "period": null,
+     "onset": null,
+     "ban_steps_in_cycle": 0,
+     "cycle_holds_opener": false,
+     "cycle_rounds": null
+    }
+   },
+   {
+    "id": "py2gen-341#0",
+    "ban_steps": 4,
+    "first_opener_scorer_reads_value": false,
+    "first_literal_slot_is_box_value": false,
+    "first_literal_slot_class": "another value",
+    "slots": {
+     "no value": 1,
+     "another value": 1
+    },
+    "reply_tokens": 4669,
+    "tokens_after_last_ban": 4610,
+    "openers_in_reply": 2,
+    "slots_reading_box_value": 0,
+    "loop": {
+     "exact_cycle_at_end": true,
+     "period": 269,
+     "onset": 1183,
+     "ban_steps_in_cycle": 0,
+     "cycle_holds_opener": false,
+     "cycle_rounds": 12
+    }
+   },
+   {
+    "id": "py2gen-341#1",
+    "ban_steps": 4,
+    "first_opener_scorer_reads_value": false,
+    "first_literal_slot_is_box_value": false,
+    "first_literal_slot_class": "another value",
+    "slots": {
+     "no value": 1,
+     "another value": 1
+    },
+    "reply_tokens": 1313,
+    "tokens_after_last_ban": 1254,
+    "openers_in_reply": 2,
+    "slots_reading_box_value": 0,
+    "loop": {
+     "exact_cycle_at_end": true,
+     "period": 29,
+     "onset": 971,
+     "ban_steps_in_cycle": 0,
+     "cycle_holds_opener": false,
+     "cycle_rounds": 11
+    }
+   },
+   {
+    "id": "py2gen-411#2",
+    "ban_steps": 12,
+    "first_opener_scorer_reads_value": false,
+    "first_literal_slot_is_box_value": true,
+    "first_literal_slot_class": "the box value",
+    "slots": {
+     "no value": 4,
+     "the box value": 1,
+     "another value": 2
+    },
+    "reply_tokens": 3676,
+    "tokens_after_last_ban": 2476,
+    "openers_in_reply": 7,
+    "slots_reading_box_value": 1,
+    "loop": {
+     "exact_cycle_at_end": true,
+     "period": 105,
+     "onset": 2693,
+     "ban_steps_in_cycle": 0,
+     "cycle_holds_opener": false,
+     "cycle_rounds": 9
+    }
+   },
+   {
+    "id": "py2gen-411#3",
+    "ban_steps": 84,
+    "first_opener_scorer_reads_value": false,
+    "first_literal_slot_is_box_value": false,
+    "first_literal_slot_class": "another value",
+    "slots": {
+     "no value": 37,
+     "another value": 6
+    },
+    "reply_tokens": 941,
+    "tokens_after_last_ban": 7,
+    "openers_in_reply": 43,
+    "slots_reading_box_value": 0,
+    "loop": {
+     "exact_cycle_at_end": true,
+     "period": 18,
+     "onset": 816,
+     "ban_steps_in_cycle": 14,
+     "cycle_holds_opener": true,
+     "cycle_rounds": 6
+    }
+   },
+   {
+    "id": "py2gen-58#2",
+    "ban_steps": 8,
+    "first_opener_scorer_reads_value": false,
+    "first_literal_slot_is_box_value": false,
+    "first_literal_slot_class": "another value",
+    "slots": {
+     "no value": 3,
+     "another value": 3
+    },
+    "reply_tokens": 5359,
+    "tokens_after_last_ban": 2628,
+    "openers_in_reply": 6,
+    "slots_reading_box_value": 0,
+    "loop": {
+     "exact_cycle_at_end": true,
+     "period": 113,
+     "onset": 3546,
+     "ban_steps_in_cycle": 0,
+     "cycle_holds_opener": false,
+     "cycle_rounds": 16
+    }
+   },
+   {
+    "id": "py2gen-58#3",
+    "ban_steps": 14,
+    "first_opener_scorer_reads_value": false,
+    "first_literal_slot_is_box_value": false,
+    "first_literal_slot_class": "another value",
+    "slots": {
+     "no value": 1,
+     "another value": 1
+    },
+    "reply_tokens": 5374,
+    "tokens_after_last_ban": 641,
+    "openers_in_reply": 2,
+    "slots_reading_box_value": 0,
+    "loop": {
+     "exact_cycle_at_end": true,
+     "period": 3,
+     "onset": 5314,
+     "ban_steps_in_cycle": 0,
+     "cycle_holds_opener": false,
+     "cycle_rounds": 20
+    }
+   }
+  ],
+  "slot_value_check": {
+   "stop_answers_with_a_ban": 13,
+   "agree": 13,
+   "differ": []
+  }
+ },
+ "no_ban": {
+  "answers": 14,
+  "questions": 7,
+  "by_fork_kind": {
+   "never touched by (a)": {
+    "answers": 10,
+    "questions": 5
+   },
+   "reverted after a step back (box value steered)": {
+    "answers": 4,
+    "questions": 2
+   }
+  },
+  "why": {
+   "no value proved false": 10,
+   "box value holds a dict or a set": 2,
+   "armed, no step carried a ban": 2
+  },
+  "why_q": {
+   "no value proved false": 5,
+   "box value holds a dict or a set": 1,
+   "armed, no step carried a ban": 1
+  },
+  "why_ids": {
+   "py2gen-115#2": "no value proved false",
+   "py2gen-115#3": "no value proved false",
+   "py2gen-133#0": "no value proved false",
+   "py2gen-133#1": "no value proved false",
+   "py2gen-161#2": "box value holds a dict or a set",
+   "py2gen-161#3": "box value holds a dict or a set",
+   "py2gen-169#0": "no value proved false",
+   "py2gen-169#1": "no value proved false",
+   "py2gen-260#0": "armed, no step carried a ban",
+   "py2gen-260#1": "armed, no step carried a ban",
+   "py2gen-35#0": "no value proved false",
+   "py2gen-35#1": "no value proved false",
+   "py2gen-71#0": "no value proved false",
+   "py2gen-71#1": "no value proved false"
+  },
+  "right": {
+   "rule": 0,
+   "corrected": 0
+  }
+ },
+ "armed_by_state": {
+  "answers": 26,
+  "questions": 11,
+  "note": "the record's code ban counter: armed"
+ },
+ "has_ban_step": {
+  "answers": 24,
+  "questions": 10,
+  "rule": {
+   "ban_only": 12,
+   "ref_only": 0,
+   "ban_right": 12,
+   "ban_right_q": 8
+  },
+  "reader": {
+   "ban_only": 10,
+   "ref_only": 0,
+   "ban_right": 10,
+   "ban_right_q": 7
+  },
+  "corrected": {
+   "ban_only": 8,
+   "ref_only": 0,
+   "ban_right": 8,
+   "ban_right_q": 5
+  }
+ },
+ "ref_stuck": [
+  {
+   "id": "py2gen-260#0",
+   "withheld_ban_steps": 0,
+   "withheld_token_in_ban": 0,
+   "armed_by_state": true,
+   "code_ban_counter": {
+    "armed: 1 values proved false": 1
+   },
+   "ban_arm_finish": "stuck",
+   "ban_arm_ban_steps": 0,
+   "fork_kind": "reverted after a step back (box value steered)"
+  },
+  {
+   "id": "py2gen-260#1",
+   "withheld_ban_steps": 0,
+   "withheld_token_in_ban": 0,
+   "armed_by_state": true,
+   "code_ban_counter": {
+    "armed: 1 values proved false": 1
+   },
+   "ban_arm_finish": "stuck",
+   "ban_arm_ban_steps": 0,
+   "fork_kind": "reverted after a step back (box value steered)"
+  }
+ ]
+}
