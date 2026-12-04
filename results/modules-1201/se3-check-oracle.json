@@ -351,10 +351,28 @@
  },
  "uptake_summary": "by committed gold alias held by the steered atom: right answers 17 of 17, wrong answers 0 of 38; marked (stepped back + steered) 55 answers, 35 q; every gain and loss is on a marked pair (unmarked 19: 0 and 0)",
  "atoms_note": "the `value` of each 'steered value' (what=retrieved) event equals the oracle line 55 of 55, holds a gold alias as a whole-token run 55 of 55, applied (done) 55 of 55 (tune 45 of 47; no seq-0 plan left untaken); `injected` 0 on no applied answer",
- "wrong_nongold_note": "rule-wrong answers classed guided (retrieved) at HEAD through a committed value run of the atom that is not a gold alias: 2 (2 q; tune 9), 1 of them with the fresh reference twin committing the same run (coincidental), so 1 the atom supplied (tune 7)",
- "touched_losses_note": "rule loss popqa-1630173#1 (also the twin-true non-gold case); the second reader loss popqa-4725190#1 is a reference answer the rule scores wrong and the reader same. Both arm/ref texts part at char 261 and 173, before or at the step back (token 96, 105; units differ, so not proven): read as path noise",
- "tokens_note": "arm 285,835 vs ref 237,068 (+48,767, +20.6 %): marked answers -5,364, unmarked +54,131, of which two unmarked pairs (popqa-1046070#1 +38,385, popqa-2342353#1 +17,977) exceed the whole difference: path noise on answers with no act; the tune side's saving did not repeat. Over 32k tokens 1 vs 0",
+ "wrong_nongold_note": "rule-wrong answers classed guided (retrieved) at HEAD through a committed value run of the atom that is not a gold alias: 2 (2 q), 1 with the fresh reference twin committing the same run (coincidental), 1 the atom supplied; tune own tier alone: 5, none twin-shared (tune 9 / 7 pooled both tiers)",
+ "touched_losses_note": "rule loss popqa-1630173#1 (also the twin-true non-gold case); the second reader loss popqa-4725190#1 is a reference answer the rule scores wrong and the reader same. Counted as touched losses: path noise cannot be told from the act per pair, since the runs do not repeat across arms (the 19 unmarked pairs part at a median char 250, max 644, none identical; 44 of 55 marked pairs part before the steered value's first character; the two losses part at char 261 and 173, the value at 314 and 396)",
+ "tokens_note": "`tokens` are kept tokens (tir4b model_tokens: cut tokens dropped). Kept: arm 285,835 vs ref 237,068 (+48,767, +20.6 %); marked -5,364, unmarked +54,131. Generated (kept + every cut: the step back 48,884, answer rewind 100,474 vs 114,722, answer close 50,624 vs 58,578): 485,817 vs 410,368 (+75,449, +18.4 %); marked +28,260 (the step back's cut re-generated), unmarked +47,189 with no act (two unmarked pairs, popqa-1046070#1 and popqa-2342353#1, carry most: runs do not repeat, path noise). The tune side's kept-token saving did not repeat. Over 32k kept tokens 1 vs 0",
  "classes_note": "classes read at repo HEAD f8dfde3 (tools/igc/answer_class.py classify_answer, suite_score.committed_statements), not run-859c79c's stored labels",
  "gold_exposures": [],
- "note": "ids, counts and p only; no answer text or gold. Source: scratchpad se3_check_read.py + se3_check_extra.py"
+ "note": "ids, counts and p only; no answer text or gold. Source: scratchpad se3_check_read.py + se3_check_extra.py",
+ "path_check": {
+  "unmarked_pairs": 19,
+  "unmarked_identical": 0,
+  "unmarked_part_char_median": 250,
+  "unmarked_part_char_max": 644,
+  "marked_pairs": 55,
+  "marked_part_before_value": 44,
+  "marked_part_char_median": 208,
+  "marked_value_char_median": 396
+ },
+ "tokens_generated": {
+  "arm": 485817,
+  "ref": 410368,
+  "diff": 75449,
+  "marked_diff": 28260,
+  "unmarked_diff": 47189
+ },
+ "rule_reader_disagree_note": "5 arm answers where rule and reader differ (3 rule right / reader hedged, 1 rule right / reader different, 1 rule wrong / reader same), 1 in the ref; listed by id, not read (no-print rule)"
 }
