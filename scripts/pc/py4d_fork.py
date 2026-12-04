@@ -47,6 +47,72 @@ def is_reference(arm):
     return arm in REFERENCE.values()
 
 
+# The waits between connects that failed before a byte was sent (s): doubling from 1 s, capped at 60 s, 9 waits (10 connects, ~4 min
+# in all). A cost argument: WinError 10055 (WSAENOBUFS) clears as the client's closed sockets leave TIME_WAIT, 120 s by Windows'
+# default TcpTimedWaitDelay, so ~4 min spans two of those; past that the run stops as it did before.
+CONNECT_WAITS = (1, 2, 4, 8, 16, 32, 60, 60, 60)
+
+
+def connect_retry_post(server_url, post_waiting, sleep=time.sleep, log=None):
+    """The post drive_http calls (harness, not MIP): fork_probe._make_http_post's request (the same URL, method, headers in urllib's
+    order, Connection: close, body, timeout 3600 s, JSON reply, a non-2xx raised as urllib.error.HTTPError through post_waiting) sent
+    with http.client so connect() runs apart from the send. A ban arm asks once per reply token, a new socket each, and a live fork run
+    died at 22 of 38 answers on URLError WinError 10055 at connect (2026-12-05). A connect() that fails has sent nothing, so it is
+    retried after CONNECT_WAITS, each retry logged with the request's mip_id and seed; ConnectionRefusedError only once the server has
+    answered a request in this run (on Windows a full accept backlog refuses too; before any answer a refusal is a server that is not
+    up, raised at once). Once the request bytes went out, nothing is sent again (the channel's planner may have taken tokens): an
+    OSError while sending is raised as urllib.error.URLError, one while reading the reply raw, as urlopen did. No keep-alive: a reused
+    socket that went stale fails at send, where whether the server took the request cannot be told. No proxy (urllib reads the
+    system's; the server is local). post_waiting: the frozen tree's tir4b.post_waiting."""
+    import http.client
+    import io
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+    url = server_url.rstrip('/') + '/completion'
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != 'http':
+        raise SystemExit(f'--server {server_url}: http only')
+    selector = parts.path + (f'?{parts.query}' if parts.query else '')
+    agent = f'Python-urllib/{urllib.request.__version__}'
+    log = log or (lambda m: print(m, file=sys.stderr, flush=True))
+    answered = [False]
+
+    def send(body):
+        data = json.dumps(body).encode('utf-8')
+        # urllib's headers as AbstractHTTPHandler.do_open builds them (http.client puts Accept-Encoding: identity first)
+        headers = {'Content-Length': str(len(data)), 'Host': parts.netloc, 'User-Agent': agent,
+                   'Content-Type': 'application/json', 'Connection': 'close'}
+        for i in range(len(CONNECT_WAITS) + 1):
+            conn = http.client.HTTPConnection(parts.hostname, parts.port or 80, timeout=3600)
+            try:
+                conn.connect()
+            except OSError as e:
+                conn.close()
+                if i == len(CONNECT_WAITS) or (isinstance(e, ConnectionRefusedError) and not answered[0]):
+                    raise urllib.error.URLError(e)
+                log(f'connect to {parts.netloc} failed before the request was sent ({e!r}, winerror {getattr(e, "winerror", None)}); '
+                    f'connect again in {CONNECT_WAITS[i]} s ({i + 1} of {len(CONNECT_WAITS)}), mip_id {body.get("mip_id", "no mip_id")} '
+                    f'seed {body.get("seed")}')
+                sleep(CONNECT_WAITS[i])
+                continue
+            try:
+                try:
+                    conn.request('POST', selector, data, headers)
+                except OSError as e:
+                    raise urllib.error.URLError(e)
+                reply = conn.getresponse()
+                payload = reply.read()
+            finally:
+                conn.close()
+            if not 200 <= reply.status < 300:
+                raise urllib.error.HTTPError(url, reply.status, reply.reason, reply.headers, io.BytesIO(payload))
+            answered[0] = True
+            return json.loads(payload.decode('utf-8'))
+
+    return lambda body: post_waiting(send, body)
+
+
 # the flags of tir4b's parser these two arms may set; any other flag smoke_l4 adds stops the runner (the Arm below would not carry it)
 KNOWN = {'channel', 'stream_detect', 'unified_detect', 'loop_onset', 'sandbox_gate', 'exact_score', 'code_check', 'code_return',
          'code_ban', *ANSWER_ACTS}
@@ -425,7 +491,7 @@ def cmd_run(a):
         print(f'{len(done)}/{len(rollouts)} done, {sum(x["right"] for x in records)} right, {round(time.monotonic() - began)} s', flush=True)
 
     try:
-        T.drive_http(fork_probe._make_http_post(a.server), tok, ids, rollouts, lambda: None, live_most=a.live, on_round=save,
+        T.drive_http(connect_retry_post(a.server, T.post_waiting), tok, ids, rollouts, lambda: None, live_most=a.live, on_round=save,
                      extra=extra)
     finally:
         stats = service.stats()
