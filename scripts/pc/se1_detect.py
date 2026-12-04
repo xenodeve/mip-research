@@ -41,14 +41,15 @@ def features(tp):
 DEFAULT_CHUNKS = tuple(range(8))
 
 
-def answers(work, chunks=DEFAULT_CHUNKS, run='fp-search-f{i:02d}/control'):
-    """Every stored answer of `run` (a folder under WORK/bed4, `{i}` the chunk; default F's control) with its row and signals."""
+def answers(work, chunks=DEFAULT_CHUNKS, run='fp-search-f{i:02d}/control', rows_file='search/rows-f-{i:02d}.jsonl'):
+    """Every stored answer of `run` (a folder under WORK/bed4, `{i}` the chunk; default F's control) with its row and signals;
+    `rows_file` the chunk's rows under WORK (default F's)."""
     from tokenizers import Tokenizer
     tk = Tokenizer.from_file(str(Path(work) / 'q4b-hf/tokenizer.json'))
     special = {a['id'] for a in json.loads((Path(work) / 'q4b-hf/tokenizer.json').read_text(encoding='utf-8'))['added_tokens']}
     rows = {}
     for i in chunks:
-        for line in open(Path(work) / f'search/rows-f-{i:02d}.jsonl', encoding='utf-8'):
+        for line in open(Path(work) / rows_file.format(i=i), encoding='utf-8'):
             x = json.loads(line)
             rows[x['id']] = x
     for i in chunks:

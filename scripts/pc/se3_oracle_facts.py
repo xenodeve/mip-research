@@ -44,6 +44,12 @@ writes the file's sha256 into each arm's `arm.json`.
 the bank must hold that side alone (a row of the other side stops the build), and the defaults move to the check side's own files
 (se3-fork-bank-check-out64.jsonl, se3-oracle-facts-check.jsonl, se3-oracle-facts-check.json), so the tune side's are never touched.
 
+--side final (2026-12-05, SE3's final-half confirmation): the same rule, read on the final half's drawn rows themselves
+(search_rows.py --half final, every row side 'final'), not on a fork bank: a fact needs only the question, its gold and the store, no
+answer of the model, so it is built before the first pass and the fork bank's own-article tier is read from it afterwards (the two
+filters commute). Defaults: --bank WORK/search/rows-se3final.jsonl, --out WORK/search/se3-oracle-facts-final.jsonl, --counts
+results/modules-1201/se3-oracle-facts-final.json.
+
 The fact file ({id, fact, atom_id, source_url, char_span, score, subject_only, own_article, subject_rule, rule, files_done}, one line
 a question; a miss has fact null and `why`) is written outside the repository: it holds sentences that state the gold. results/ gets
 ids and counts only; keys of the counts file this script does not write (a sample read) are kept while the rule is the same.
@@ -189,7 +195,9 @@ def build(bank, store_dir, out, counts=None, side='tune'):
             by[f"{q['set']}|missed, {x.get('why')}"] += 1
     res = dict(label="DK1 store (20231101.en, the files finished when read); the sentence holds a question span that keys a title "
                      "(the question's subject) and a gold alias, apart, the subject's own article first, BM25 on the question "
-                     f"with both as filters; no alias-only fallback; the fork bank of SE3 (first pass F, {side} side only)",
+                     "with both as filters; no alias-only fallback; " + (
+                         f"the fork bank of SE3 (first pass F, {side} side only)" if side != 'final' else
+                         "the final half's drawn rows of Search (search_rows.py --half final; questions and gold only, no answer read)"),
                rule=RULE, store_files_done=files, store_complete=complete, frozen=complete, questions=len(qs), tried_this_run=tried,
                found=sum(1 for q in qs if have[q].get('fact')), by_set=dict(sorted((k, v) for k, v in by.items() if v)),
                found_ids=sorted(q for q in qs if have[q].get('fact')), missed_ids=sorted(q for q in qs if not have[q].get('fact')),
@@ -205,14 +213,15 @@ def build(bank, store_dir, out, counts=None, side='tune'):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    ap.add_argument('--side', default='tune', choices=('tune', 'check'))
+    ap.add_argument('--side', default='tune', choices=('tune', 'check', 'final'))
     ap.add_argument('--bank', default=None, help='default: WORK/search/se3-fork-bank-out64.jsonl (check: -check-out64)')
     ap.add_argument('--store', default=str(WORK / 'wiki' / 'dk1-store'))
     ap.add_argument('--out', default=None, help='default: WORK/search/se3-oracle-facts.jsonl (check: -check)')
     ap.add_argument('--counts', default=None, help='default: results/modules-1201/se3-oracle-facts.json (check: -check)')
     a = ap.parse_args(argv)
-    sfx = '' if a.side == 'tune' else '-check'
-    res = build(a.bank or str(WORK / 'search' / f'se3-fork-bank{sfx}-out64.jsonl'), a.store,
+    sfx = '' if a.side == 'tune' else '-' + a.side
+    bank = str(WORK / 'search' / ('rows-se3final.jsonl' if a.side == 'final' else f'se3-fork-bank{sfx}-out64.jsonl'))
+    res = build(a.bank or bank, a.store,
                 a.out or str(WORK / 'search' / f'se3-oracle-facts{sfx}.jsonl'),
                 a.counts or str(ROOT / 'results' / 'modules-1201' / f'se3-oracle-facts{sfx}.json'), a.side)
     print(json.dumps({k: v for k, v in res.items() if not k.endswith('_ids')}, indent=1))

@@ -31,6 +31,16 @@ a row's text is printed.
 
   python -I scripts/pc/search_rows.py --sets C:/Users/xenod/mip-work/sets --out C:/Users/xenod/mip-work/sets-rows/search \
       --ids results/modules-1201/search-rows.json
+
+--half final (2026-12-05, SE3's final-half confirmation, modules master plan SE3; AGENTS.md, the testing line's step 5): the FINAL half
+drawn by the same rule, nothing of the rule changed: the split above (8-f), the same sizes (200 PopQA + 100 SimpleQA), strata,
+allocation, draw salt and seed; PopQA's s_pop quartile cut points are the arm half's (computed exactly as above, from the arm half's
+usable rows, so a final row's stratum is never set by the final half's own data). Every final row carries half 'final', side 'final'
+(no tune/check inside the final half). Writes only the drawn rows (--out/final-draw.jsonl; the arm half's files are not written in
+this mode) and, into the repository (--ids), the counts, the drawn ids and the file's sha256. Nothing of a row's text is printed.
+
+  python -I scripts/pc/search_rows.py --half final --sets C:/Users/xenod/mip-work/sets --out C:/Users/xenod/mip-work/sets-rows/search \
+      --ids results/modules-1201/search-rows-final.json
 """
 import argparse
 import ast
@@ -123,43 +133,48 @@ def read_simpleqa(path):
         return list(csv.DictReader(f))
 
 
-def build_popqa(raw):
+def build_popqa(raw, want='arm', cuts=None):
+    """The usable rows of half `want`; `cuts` (the arm half's) are required for the final half and computed for the arm half."""
     rows, dropped, final = [], [], 0
     for r in raw:
         rid = 'popqa-' + r['id']
-        if half(rid) == 'final':
-            final += 1
+        if half(rid) != want:
+            final += 1   # the other half's count (the final half's when want is 'arm', as before)
             continue
         try:
             s_pop = int(float(r['s_pop']))
         except (ValueError, TypeError):
             dropped.append(dict(id=rid, reason='s_pop does not read as a number'))
             continue
-        row, reason = kqa_row(rid, r['question'], popqa_aliases(r['possible_answers']), set='popqa', half='arm', side=side(rid),
-                              seed=SEED, prop=r['prop'], s_pop=s_pop)
+        row, reason = kqa_row(rid, r['question'], popqa_aliases(r['possible_answers']), set='popqa', half=want,
+                              side=side(rid) if want == 'arm' else 'final', seed=SEED, prop=r['prop'], s_pop=s_pop)
         if reason:
             dropped.append(dict(id=rid, reason=reason))
         else:
             rows.append(row)
-    cuts = statistics.quantiles([r['s_pop'] for r in rows], n=4, method='exclusive')
+    if want == 'arm':
+        cuts = statistics.quantiles([r['s_pop'] for r in rows], n=4, method='exclusive')
+    elif cuts is None:
+        raise ValueError("the final half's strata use the arm half's cut points")
     for r in rows:
         r['s_pop_quartile'] = 1 + sum(r['s_pop'] > c for c in cuts)
         r['family'] = f"{r['prop']}|q{r['s_pop_quartile']}"
     return rows, dropped, final, cuts
 
 
-def build_simpleqa(raw):
+def build_simpleqa(raw, want='arm'):
     rows, dropped, final = [], [], 0
     for i, r in enumerate(raw):
         rid = f'simpleqa-{i}'
-        if half(rid) == 'final':
-            final += 1
+        if half(rid) != want:
+            final += 1   # the other half's count
             continue
         meta = simpleqa_meta(r['metadata'])
         topic = meta.get('topic') if isinstance(meta.get('topic'), str) else '(none)'
         answer_type = meta.get('answer_type') if isinstance(meta.get('answer_type'), str) else '(none)'
         row, reason = kqa_row(rid, r['problem'], [r['answer']] if isinstance(r['answer'], str) else None, set='simpleqa',
-                              half='arm', side=side(rid), seed=SEED, topic=topic, answer_type=answer_type, family=topic)
+                              half=want, side=side(rid) if want == 'arm' else 'final', seed=SEED, topic=topic,
+                              answer_type=answer_type, family=topic)
         if reason:
             dropped.append(dict(id=rid, reason=reason))
         else:
@@ -200,9 +215,12 @@ def main():
     ap.add_argument('--sets', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--ids', required=True)
+    ap.add_argument('--half', default='arm', choices=('arm', 'final'))
     a = ap.parse_args()
     sets, out = Path(a.sets), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
+    if a.half == 'final':
+        return main_final(sets, out, Path(a.ids))
     report, drawn_all = dict(plan='docs/plans/2026-12-01-mip-search-plan.md', seed=SEED, salts=SALT, tune_salt=TUNE_SALT,
                              draw_salt=DRAW_SALT, split='first hex digit of sha256(salt + the set\'s own id): 0-7 arm, 8-f final',
                              sizes=SIZES, sets={}), []
@@ -233,6 +251,43 @@ def main():
     for key, s in report['sets'].items():
         print(key, 'rows', s['source_rows'], 'arm', s['arm'], 'final', s['final'], 'usable', s['arm_usable'],
               'dropped', s['dropped_by_reason'], 'drawn', s['drawn'], s['drawn_by_side'], 'cells', s['cells_drawn'], 'of', s['cells'])
+
+
+def main_final(sets, out, ids):
+    """--half final: the final half drawn by the arm half's rule (see the module's doc)."""
+    report, drawn_all = dict(plan='docs/plans/2026-12-02-modules-master-plan.md SE3 (final-half confirmation); rule of '
+                                  'docs/plans/2026-12-01-mip-search-plan.md 1.2 and 1.4, unchanged', half='final', seed=SEED,
+                             salts=SALT, draw_salt=DRAW_SALT,
+                             split="first hex digit of sha256(salt + the set's own id): 0-7 arm, 8-f final; this file: the final half",
+                             strata='PopQA prop x s_pop quartile with the ARM half\'s cut points; SimpleQA topic', sizes=SIZES,
+                             sets={}), []
+    for key, reader in (('popqa', read_popqa), ('simpleqa', read_simpleqa)):
+        path, want = check_file(sets, key)
+        raw = reader(path)
+        if len(raw) != want:
+            raise SystemExit(f'{path}: {len(raw)} rows read, the manifest says {want}')
+        if key == 'popqa':
+            arm_cuts = build_popqa(raw)[3]
+            rows, dropped, other, _ = build_popqa(raw, 'final', arm_cuts)
+        else:
+            rows, dropped, other = build_simpleqa(raw, 'final')
+        assert all(half(r['id']) == 'final' for r in rows)
+        drawn, quota = draw(rows, SIZES[key])
+        drawn_all += drawn
+        report['sets'][key] = dict(
+            source_rows=len(raw), final=len(rows) + len(dropped), arm=other, final_usable=len(rows), dropped=dropped,
+            dropped_by_reason=dict(Counter(d['reason'] for d in dropped)), drawn=len(drawn), cells=len(quota),
+            cells_drawn=sum(q > 0 for q in quota.values()), quota=dict(sorted(quota.items())), drawn_ids=[r['id'] for r in drawn])
+        if key == 'popqa':
+            report['sets'][key]['s_pop_cuts_arm'] = arm_cuts
+            report['sets'][key]['drawn_by_quartile'] = dict(sorted(Counter(r['s_pop_quartile'] for r in drawn).items()))
+    dump_jsonl(out / 'final-draw.jsonl', drawn_all)
+    report['files_sha256'] = {'final-draw.jsonl': hashlib.sha256((out / 'final-draw.jsonl').read_bytes()).hexdigest()}
+    ids.parent.mkdir(parents=True, exist_ok=True)
+    ids.write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding='utf-8', newline='\n')
+    for key, s in report['sets'].items():
+        print(key, 'rows', s['source_rows'], 'final', s['final'], 'arm', s['arm'], 'usable', s['final_usable'],
+              'dropped', s['dropped_by_reason'], 'drawn', s['drawn'], 'cells', s['cells_drawn'], 'of', s['cells'])
 
 
 if __name__ == '__main__':

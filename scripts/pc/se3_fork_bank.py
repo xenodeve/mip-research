@@ -35,6 +35,13 @@ tune side skipped instead; the defaults move to the check side's own files (bank
 se3-oracle-facts-check.jsonl, the counts se3-fork-bank-check.json), so the tune side's are never touched:
 
     python scripts/pc/se3_fork_bank.py --side check
+
+--side final (2026-12-05, SE3's final-half confirmation): the same rule on the final half's first pass (control, the record-only set
+as F, NOEXACT, tokprob k 64, frozen run-859c79c), chunks under WORK/bed4/fp-se3final-c{i:02d}/control and rows
+WORK/search/rows-se3final-c{i:02d}.jsonl (--rows); the oracle is the final half's fact file (se3_oracle_facts.py --side final); the
+defaults move to the final side's own files (bank se3-fork-bank-final-<feature>.jsonl, counts se3-fork-bank-final.json):
+
+    python scripts/pc/se3_fork_bank.py --side final --chunks 00,01,02,03,04,05,06,07,08,09
 """
 import argparse
 import json
@@ -52,6 +59,7 @@ from tools.igc.stream_detect import Stream  # noqa: E402
 
 
 F_RUN = 'fp-search-f{i:02d}/control'   # first pass F (se1_detect.answers' default)
+FINAL_RUN = 'fp-se3final-c{i:02d}/control'   # the final half's first pass (control as F; --side final)
 
 
 def prompts(work, run=F_RUN, chunks=D.DEFAULT_CHUNKS):
@@ -102,7 +110,7 @@ TIERS = ('own article', 'other article', 'missed', 'no entry')
 
 def default_paths(work, side, feature):
     """(bank, oracle, counts) of a side: the check side's are its own files, so a check-side build never touches the tune side's."""
-    sfx = '' if side == 'tune' else '-check'
+    sfx = '' if side == 'tune' else '-' + side
     return (Path(work) / 'search' / f'se3-fork-bank{sfx}-{feature}.jsonl', Path(work) / 'search' / f'se3-oracle-facts{sfx}.jsonl',
             ROOT / 'results' / 'modules-1201' / f'se3-fork-bank{sfx}.json')
 
@@ -126,27 +134,31 @@ def fork_of(row, out_ids, sig, tk, feature):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--work', default='C:/Users/xenod/mip-work')
-    ap.add_argument('--side', default='tune', choices=('tune', 'check'))
+    ap.add_argument('--side', default='tune', choices=('tune', 'check', 'final'))
+    ap.add_argument('--rows', default=None, help="a chunk's rows under WORK, {i} the chunk (default: F's; final: search/rows-se3final-c{i:02d}.jsonl)")
     ap.add_argument('--feature', default=SS.DEFAULT_FEATURE, choices=D.FEATURES)
-    ap.add_argument('--run', default=F_RUN, help='the stored arm under WORK/bed4, {i} the chunk (default: first pass F, control)')
+    ap.add_argument('--run', default=None, help='the stored arm under WORK/bed4, {i} the chunk (default: first pass F, control; '
+                                              'final: the first pass of the final half)')
     ap.add_argument('--chunks', default=None, help='comma separated (default: F 00-07)')
     ap.add_argument('--oracle', default=None, help='default: WORK/search/se3-oracle-facts.jsonl (the tiers; read only)')
     ap.add_argument('--bank', default=None, help='default: WORK/search/se3-fork-bank-<feature>.jsonl')
     ap.add_argument('--out', default=None, help='default: results/modules-1201/se3-fork-bank.json (check: se3-fork-bank-check.json)')
     a = ap.parse_args()
     d_bank, d_oracle, d_out = default_paths(a.work, a.side, a.feature)
+    a.run = a.run or (FINAL_RUN if a.side == 'final' else F_RUN)   # F never read the final half
+    rows_file = a.rows or ('search/rows-se3final-c{i:02d}.jsonl' if a.side == 'final' else 'search/rows-f-{i:02d}.jsonl')
     a.out = a.out or str(d_out)
     chunks = tuple(int(x) for x in a.chunks.split(',')) if a.chunks else D.DEFAULT_CHUNKS
     bank = Path(a.bank or d_bank)
     if ROOT in bank.resolve().parents:
         raise SystemExit('the bank holds questions and gold: it is written outside the repository')
     pids = prompts(a.work, a.run, chunks)
-    f_pids = pids if a.run == F_RUN else prompts(a.work)
-    kw = arm_kw(a.work, a.run, chunks)
+    f_pids = pids if a.run in (F_RUN, FINAL_RUN) else prompts(a.work)
+    kw = None if a.run == FINAL_RUN else arm_kw(a.work, a.run, chunks)
     tiers = oracle_tiers(a.oracle or d_oracle)
     counts, forks, ids = Counter(), [], []
     by, by_tier = {}, {}
-    for row, rec, verdict, out_ids, sig, tk, special in D.answers(a.work, chunks, a.run):
+    for row, rec, verdict, out_ids, sig, tk, special in D.answers(a.work, chunks, a.run, rows_file):
         if row['side'] != a.side:
             continue   # one side a bank: the other is never read here
         label = D.label(rec, verdict)
@@ -184,7 +196,11 @@ def main():
     bank.parent.mkdir(parents=True, exist_ok=True)
     bank.write_text(''.join(json.dumps(x, ensure_ascii=False) + '\n' for x in forks), encoding='utf-8')
     stored = 'first pass F, control' if a.run == F_RUN else f"{a.run} chunks {','.join(f'{i:02d}' for i in chunks)}"
-    res = dict(label=f'4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), {stored}, tokprob k 64; {a.side} side only',
+    card = 'RTX 5060 Ti'
+    if a.run == FINAL_RUN:   # the final first pass may run on either card: read it from the run's own setup
+        setup = Path(a.work) / 'bed4' / a.run.split('/')[0].format(i=chunks[0]) / 'setup'
+        card = 'RTX 4070 SUPER' if setup.exists() and '(RTX 4070 SUPER)' in setup.read_text(encoding='utf-8') else card
+    res = dict(label=f'4B NVFP4 W4A8 · llama.cpp+MIP · PC layer ({card}), {stored}, tokprob k 64; {a.side} side only',
                rule='tools/igc/search_steer.SearchSteer (se1_locate frozen rule, revision 1; SE1 FROZEN thresholds), step back to the '
                     "start of the name's line", feature=a.feature, threshold=D.FROZEN[a.feature],
                forks=len(forks), questions=len({x['id'] for x in ids}),
@@ -201,7 +217,7 @@ def main():
                    runner=f'BANK={bank.as_posix()} GPU=1 PORT=8093 sh scripts/pc/se3_fork_run.sh TAG 2 8 fact_line (not run here: '
                           'a GPU run, its own yes)',
                    primary="own article (the oracle sentence is in the subject's own article); tiers never pooled",
-                   oracle='WORK/search/se3-oracle-facts.jsonl, frozen (rule subject+alias), not extended here: a question it never '
+                   oracle=f'{Path(a.oracle or d_oracle).name}, frozen (rule subject+alias), not extended here: a question it never '
                           'read is `no entry`, and fork_probe leaves it out of every arm (nothing retrieved)')
     Path(a.out).write_text(json.dumps(res, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
     print(json.dumps({k: v for k, v in res.items() if k != 'forks_ids'}, indent=1, ensure_ascii=False))
