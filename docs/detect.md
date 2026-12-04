@@ -571,7 +571,7 @@ against stopped right) p 0.887, margin 0.841, entropy 0.893, out-of-top-64 0.900
 check: 75-96 of 107 stuck answers marked (45-55 of 61 q), 0-7 of 7 stopped-right answers marked (out-of-top-64 0). The mark comes a
 median of about 640-670 tokens before the first repeated line. It reads the hesitating guess; the confident wrong answer is the backlog's SE10.
 Record [`se1-detect.json`](../results/modules-1201/se1-detect.json); it is the trigger of `--search-steer` (built, not measured);
-the rest of Search's stages: [benchmarks](benchmarks.md#modules-on-the-pc-layer-tools-the-python-mini-sandbox-search-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-12-0203).
+the rest of Search's stages: [benchmarks](benchmarks.md#modules-on-the-pc-layer-tools-the-python-mini-sandbox-search-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-12-0205).
 
 ## Catch-point map
 
