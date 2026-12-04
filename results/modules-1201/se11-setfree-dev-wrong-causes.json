@@ -1,0 +1,69 @@
+{
+ "script": "scripts/pc/se11_wrong_causes.py",
+ "of": "results/modules-1201/se11-setfree-dev.json",
+ "note": "scorer side, after the count; no rule changed; held-out not read",
+ "network_requests": 8,
+ "rows": [
+  {
+   "id": "popqa-1551931",
+   "set": "popqa",
+   "relation": "religion or worldview",
+   "set_object_on_subject_at_date": "absent",
+   "entity": "right",
+   "gold_under_another_property_of_pick": [],
+   "matched_value_equal_by_set_normalisation": false,
+   "failing_step": "value"
+  },
+  {
+   "id": "popqa-1205536",
+   "set": "popqa",
+   "relation": "sport",
+   "set_object_on_subject_at_date": [
+    {
+     "property": "participant in",
+     "rank": "normal"
+    }
+   ],
+   "entity": "right",
+   "gold_under_another_property_of_pick": [],
+   "matched_value_equal_by_set_normalisation": false,
+   "failing_step": "value"
+  },
+  {
+   "id": "simpleqa-3610",
+   "set": "simpleqa",
+   "relation": "given name",
+   "source_page_items": 1,
+   "source_item_among_candidates": true,
+   "source_item_holds_gold_under_matched_property": false,
+   "entity": "right",
+   "gold_under_another_property_of_pick": [],
+   "matched_value_equal_by_set_normalisation": false,
+   "failing_step": "value"
+  },
+  {
+   "id": "simpleqa-1958",
+   "set": "simpleqa",
+   "relation": "based on",
+   "source_page_items": 1,
+   "source_item_among_candidates": false,
+   "source_item_holds_gold_under_matched_property": false,
+   "entity": "wrong",
+   "gold_under_another_property_of_pick": [],
+   "matched_value_equal_by_set_normalisation": false,
+   "failing_step": "entity"
+  },
+  {
+   "id": "simpleqa-4247",
+   "set": "simpleqa",
+   "relation": "sibling",
+   "source_page_items": 2,
+   "source_item_among_candidates": false,
+   "source_item_holds_gold_under_matched_property": false,
+   "entity": "wrong",
+   "gold_under_another_property_of_pick": [],
+   "matched_value_equal_by_set_normalisation": false,
+   "failing_step": "entity"
+  }
+ ]
+}
