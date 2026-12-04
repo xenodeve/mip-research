@@ -19,6 +19,8 @@ from pathlib import Path
 from scripts.pc import py4d_fork as F
 from tools.igc import code_check as CC
 from tools.test_code_check import BOX, CLOSE, PROMPT, QUESTION, TOK, record, row
+from tools.test_igc_tir4b import IDS as T_IDS, TOK as T_TOK
+from tools.test_mip_channel import PROMPT as CH_PROMPT
 
 ROOT = Path(__file__).resolve().parents[1]
 TOK_DIR = os.environ.get('MIP_TOK', '')
@@ -91,6 +93,17 @@ class Arms(unittest.TestCase):
         self.assertFalse(F.make_arm(a).code_ban)
         self.assertLessEqual(set(differ_de), F.KNOWN)
 
+    def test_the_reference_arms_parse_the_ban_arms_flags(self):
+        # the reference of each ban arm runs the ban arm's own flags (so its arming and its cadence are the ban arm's code), the
+        # ban's ids withheld by the rollout class, not by the flags
+        F.use_tree(ROOT)
+        for ban, ref in F.REFERENCE.items():
+            b, flags_b, _ = F.arm_args(ROOT, ban, 'm', 'http://x', 'o', 8105, 6, 2)
+            r, flags_r, _ = F.arm_args(ROOT, ref, 'm', 'http://x', 'o', 8105, 6, 2)
+            self.assertEqual(flags_r, flags_b)
+            self.assertTrue(F.make_arm(r).code_ban)
+            self.assertTrue(F.is_reference(ref) and not F.is_reference(ban))
+
     def test_the_step_backs_are_seeded(self):
         # the fork row carries no event before the cut: the applied step backs' stated values go to the rollout as events
         ev = [dict(kind='code output', applied=True, code_check='check', stated="'cab'"), dict(kind='code output', applied=False,
@@ -120,6 +133,153 @@ class Arms(unittest.TestCase):
         self.assertEqual((fork.acted, fork.check_acts), (live.acted, live.check_acts))
         rollout._prefix_acted = False
         self.assertFalse(CC.for_rollout(rollout, check=True).acted)
+
+
+class Cadence(unittest.TestCase):
+    """The reference of a ban arm (`py4e-ref`, `py4de-ref`) goes through the ban arm's own code: the same requests (one token a
+    request in the reply exactly where the ban arm is armed) and the same seed path (seed + reseed + len(out)), with the ban's ids
+    withheld: no CODE_BAN_BIAS id in its bias, no `code ban` event; each step that would have carried a ban kept apart."""
+    REPLY = "\n\n[ANSWER]\nassert f('abc', 1) == 'bca'\n[/ANSWER]"
+
+    def pair(self, think, rec=None):
+        from tools.igc import tir4b
+        out = []
+        for cadence in (False, True):
+            arm = tir4b.Arm(code_ban=True)
+            arm.code_box = {'cx-1': rec if rec is not None else record()}
+            r = F.fork_rollout_class(cadence)(row(), 0, CH_PROMPT, arm, T_IDS, T_TOK, seed=1)
+            r.take(T_TOK.encode(think) + [T_IDS.think_close])
+            out.append(r)
+        return out
+
+    def drive(self, ban, ref, text, after=None):
+        """Both rollouts over the same tokens; per step (max_tokens, seed) of each and whether the ban arm's bias carried a ban."""
+        from tools.igc import tir4b
+        steps = []
+        for n, ch in enumerate(text):
+            if after is not None and n == after[0]:
+                after[1](ban)
+                after[1](ref)
+            qb, qr = ban.request(), ref.request()
+            sb, sr = (ban.seed + ban.reseed + len(ban.out)), (ref.seed + ref.reseed + len(ref.out))
+            bb, br = ban.bias() or {}, ref.bias() or {}
+            self.assertNotIn(tir4b.CODE_BAN_BIAS, br.values())
+            steps.append(((qb[0], sb), (qr[0], sr), bool(bb)))
+            tok = T_TOK.encode(ch)
+            ban.take(tok)
+            ref.take(tok)
+        return steps
+
+    def check_same(self, steps):
+        for b, r, _ in steps:
+            self.assertEqual(b, r)
+
+    def test_armed_one_token_a_request_and_the_ban_withheld(self):
+        ban, ref = self.pair("So f('abc', 1) == 'cab'.\n")
+        steps = self.drive(ban, ref, self.REPLY)
+        self.check_same(steps)
+        self.assertTrue(all(b[0] == 1 for b, _, _ in steps))
+        banned = sum(x for _, _, x in steps)
+        self.assertGreater(banned, 0)
+        self.assertEqual(len([e for e in ban.events if e['kind'] == CC.BAN_KIND]), banned)
+        self.assertEqual([e for e in ref.events if e['kind'] == CC.BAN_KIND], [])
+        self.assertEqual(len(ref.shadow_bans), banned)
+        self.assertEqual({s['kind'] for s in ref.shadow_bans}, {F.SHADOW_KIND})
+        self.assertFalse(any(s['chosen_in_ban'] for s in ref.shadow_bans))   # the box value's reply: no banned token taken
+        self.assertEqual([s['at'] for s in ref.shadow_bans], [e['at'] for e in ban.events if e['kind'] == CC.BAN_KIND])
+        self.assertEqual(ban.out, ref.out)
+
+    def test_the_withheld_step_records_a_token_the_ban_would_have_removed(self):
+        ban, ref = self.pair("So f('abc', 1) == 'cab'.\n")
+        self.drive(ban, ref, "\n\n[ANSWER]\nassert f('abc', 1) == 'cab'")   # the false value: the ban arm's own token, as a replay
+        self.assertTrue(any(s['chosen_in_ban'] for s in ref.shadow_bans))
+        self.assertTrue(any(e['chosen_banned'] for e in ban.events if e['kind'] == CC.BAN_KIND))
+
+    def test_not_armed_the_same_long_requests(self):
+        for think, rec in (("So f('abc', 1) == 'bca'.\n", None),                    # nothing proved false
+                           ("So f('abc', 1) == 'cab'.\n", record("{'a': 1}"))):     # a dict box: not armed
+            with self.subTest(think=think):
+                ban, ref = self.pair(think, rec)
+                steps = self.drive(ban, ref, self.REPLY)
+                self.check_same(steps)
+                self.assertGreater(steps[0][0][0], 1)
+                self.assertEqual(ref.shadow_bans, [])
+
+    def test_armed_only_after_a_return(self):
+        # the thinking proved nothing false; a return's value proved false then arms both at the same step (key: code_returns)
+        ban, ref = self.pair("So f('abc', 1) == 'bca'.\n")
+
+        def ret(r):
+            r.events.append(dict(kind=CC.RETURN_KIND, stated="'cab'"))
+            r.code_returns += 1
+        steps = self.drive(ban, ref, self.REPLY, after=(5, ret))
+        self.check_same(steps)
+        self.assertGreater(steps[0][0][0], 1)
+        self.assertEqual(steps[5][0][0], 1)
+        self.assertTrue(ref.shadow_bans and all(s['reply'] == 1 for s in ref.shadow_bans))
+
+
+class ReadBan(unittest.TestCase):
+    """read_ban: a ban arm against its reference, pairs (rule, reader), the stops, the bans per answer, the banned spellings read
+    again against the box, what the reply wrote after a ban, where the first replies part."""
+
+    def write(self, d, recs, verdicts, cut=(), cut_verdicts=None):
+        d.mkdir(parents=True)
+        (d / 'records.json').write_text(json.dumps(recs))
+        (d / 'verdicts.json').write_text(json.dumps(verdicts))
+        (d / 'cut').mkdir()
+        (d / 'cut' / 'records.json').write_text(json.dumps(list(cut)))
+        (d / 'cut' / 'verdicts.json').write_text(json.dumps(cut_verdicts or {}))
+
+    def test_pairs_stops_and_after_a_ban(self):
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            think = "So f('abc', 1) == 'cab'.\n</think>"   # the thinking proved a value false
+            box_reply, false_reply = REPLY.replace("'cab'", BOX), REPLY
+
+            def ban_ev(at, taken=False, banned=("'cab'",)):
+                return dict(kind=CC.BAN_KIND, at=at, banned=list(banned), ids=1, chosen_banned=taken)
+            # q: the ban arm writes the box value (a ban at step 3), the reference the false value (withheld at 3, its token taken)
+            # r: both right, the ban arm's reply parts at step 1 where no ban stood (path noise); s: a ban on the box's spelling
+            ref = [dict(id='q', sample=0, fork_arm='py4e-ref', right=False, finish='stop', text=think + false_reply, events=[],
+                        shadow_bans=[dict(kind=F.SHADOW_KIND, at=13, reply=0, ids=1, spellings=1, chosen_in_ban=True)],
+                        first_reply_ids=[1, 2, 3, 9, 9], fork_prefix_tokens=10),
+                   dict(id='r', sample=0, fork_arm='py4e-ref', right=True, finish='stop', text=think + box_reply, events=[],
+                        shadow_bans=[], first_reply_ids=[1, 2, 3], fork_prefix_tokens=10),
+                   dict(id='s', sample=0, fork_arm='py4e-ref', right=False, finish='stop', text=think + false_reply, events=[],
+                        shadow_bans=[], first_reply_ids=[1], fork_prefix_tokens=10)]
+            ban = [dict(id='q', sample=0, fork_arm='py4e', right=True, finish='stop', text=think + box_reply,
+                        events=[ban_ev(13)], first_reply_ids=[1, 2, 3, 4, 4], fork_prefix_tokens=10),
+                   dict(id='r', sample=0, fork_arm='py4e', right=False, finish='stop', text=think + false_reply, events=[],
+                        first_reply_ids=[1, 5, 3], fork_prefix_tokens=10),
+                   dict(id='s', sample=0, fork_arm='py4e', right=False, finish='stop', text=think + false_reply,
+                        events=[ban_ev(10, banned=(BOX,))], first_reply_ids=[1], fork_prefix_tokens=10)]
+            self.write(tmp / 'ref', ref, {'q#0': dict(verdict='different'), 'r#0': dict(verdict='same'),
+                                          's#0': dict(verdict='different')})
+            self.write(tmp / 'ban', ban, {'q#0': dict(verdict='same'), 'r#0': dict(verdict='different'),
+                                          's#0': dict(verdict='different')})
+            rows = [dict(id=i, question=QUESTION, box=record(), prefix_step_backs=[]) for i in 'qrs']
+            out = F.read_ban(tmp / 'ref', tmp / 'ban', rows)
+            self.assertEqual(out['pairs'], 3)
+            self.assertEqual((out['rule']['ban_only'], out['rule']['ref_only']), (1, 1))
+            self.assertEqual(out['reader']['ban_only_ids'], ['q#0'])
+            self.assertEqual(out['stop']['a right answer turned wrong (rule)'], ['r#0'])
+            self.assertEqual(out['stop']['a right answer turned wrong (reader)'], ['r#0'])
+            self.assertEqual(out['stop']['a banned spelling equal to the box value'], ['s#0'])
+            self.assertEqual(out['stop']['a banned token taken (the bias not honoured)'], [])
+            self.assertEqual(out['bans']['per_answer'], {'0': 1, '1': 2})
+            self.assertEqual(out['bans']['answers'], dict(answers=2, questions=2))
+            self.assertEqual(out['after_ban']['ban']['the box value'], dict(replies=1, answers=1, questions=1))
+            self.assertEqual(out['after_ban']['ref']['a value proved false (past the ban)'], dict(replies=1, answers=1, questions=1))
+            self.assertEqual(out['withheld']['token_in_ban'], dict(steps=1, answers=1, questions=1))
+            p = out['parting']
+            self.assertEqual(p['parted at a step that carried the ban']['ids'], ['q#0'])
+            self.assertEqual(p['parted before the first ban (path noise)']['ids'], ['r#0'])
+            self.assertEqual(p['identical first reply']['ids'], ['s#0'])
+            self.assertEqual(out['arming_differs_before_parting'], ['s#0'])   # the ban stood where the reference withheld none
+            self.assertNotIn("'cab'", json.dumps(out))   # ids and counts only, never a value
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 class Read(unittest.TestCase):
@@ -346,6 +506,73 @@ class EndToEndFrozen(unittest.TestCase):
             self.assertEqual(len(ev), d['returns'])
         finally:
             if srv is not None:
+                srv.kill()
+                srv.wait()
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+@unittest.skipUnless(HAVE_TOK and (STORED / 'ids.jsonl').exists(), 'MIP_TOK names no tokenizer folder, or no stored PY4 (a) records')
+class EndToEndBan(unittest.TestCase):
+    """py4e-ref then py4e on one smoke fork (this repository's tree: the frozen 859c79c has no --code-ban), each against its own fake
+    llama-server fed the stored tail after `</think>` (its false reply), with --ban-bias (a banned stored token is skipped) and a bias
+    log. The reference sends no ban and records its withheld steps; the ban arm sends one; both are armed at the same first step;
+    read-ban runs with no banned spelling equal to the box value. What follows is replay, not a model."""
+    KEY = 'py2gen-44#0'
+
+    def test_reference_and_ban(self):
+        tmp = Path(tempfile.mkdtemp())
+        srvs = []
+        try:
+            env = dict(os.environ, PYTHONPATH=str(ROOT), PYTHONIOENCODING='utf-8')
+            bank = tmp / 'bank.jsonl'
+            subprocess.run([sys.executable, str(ROOT / 'scripts' / 'pc' / 'py4d_fork.py'), 'bank', '--tree', str(ROOT), '--model',
+                            TOK_DIR, '--arm-dirs', str(STORED), '--rows', str(WORK / 'modules-cpu' / 'py2' / 'bed-py3-01.jsonl'),
+                            '--box', str(WORK / 'modules-cpu' / 'py4' / 'box.json'), '--bank', str(bank), '--only', self.KEY],
+                           check=True, env=env, cwd=str(tmp), capture_output=True)
+            fork = json.loads(bank.read_text(encoding='utf-8').splitlines()[0])
+            self.assertIn('prefix_step_backs', fork)
+            i, s = self.KEY.split('#')
+            stored_ = next(json.loads(x) for x in (STORED / 'ids.jsonl').read_text(encoding='utf-8').splitlines()
+                           if x.strip() and json.loads(x)['id'] == i and int(json.loads(x).get('sample', 0)) == int(s))
+            tail = stored_['out_ids'][len(fork['prefix_ids']):]
+            (tmp / 'tail.jsonl').write_text(json.dumps(dict(id=i, sample=0, prompt_ids=fork['prompt_ids'], out_ids=tail)) + '\n',
+                                            encoding='utf-8')
+            recs, bans = {}, {}
+            for arm in ('py4e-ref', 'py4e'):
+                port, mport = _free_port(), _free_port()
+                log = tmp / f'bias-{arm}.jsonl'
+                srv = subprocess.Popen([sys.executable, str(ROOT / 'scripts' / 'pc' / 'fake_llama_server.py'), '--tok', TOK_DIR,
+                                        '--ids', str(tmp / 'tail.jsonl'), '--port', str(port), '--channel', f'127.0.0.1:{mport}',
+                                        '--wait-ms', '1000', '--did', '--bias-log', str(log), '--ban-bias'], cwd=str(ROOT), env=env,
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+                srvs.append(srv)
+                for _ in range(200):
+                    try:
+                        urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=1)
+                        break
+                    except OSError:
+                        time.sleep(0.2)
+                res = subprocess.run([sys.executable, str(ROOT / 'scripts' / 'pc' / 'py4d_fork.py'), 'run', '--tree', str(ROOT),
+                                      '--model', TOK_DIR, '--server', f'http://127.0.0.1:{port}', '--bank', str(bank),
+                                      '--out', str(tmp / arm), '--arm', arm, '--samples', '1', '--live', '1',
+                                      '--channel-port', str(mport)], env=env, cwd=str(tmp), capture_output=True, text=True,
+                                     timeout=600)
+                self.assertEqual(res.returncode, 0, res.stdout[-2000:] + res.stderr[-3000:])
+                recs[arm], = json.loads((tmp / arm / 'records.json').read_text(encoding='utf-8'))
+                lines = [json.loads(x) for x in log.read_text(encoding='utf-8').splitlines() if x.strip()] if log.exists() else []
+                bans[arm] = sum(any(float(v) <= -100 for _, v in (x.get('logit_bias') or [])) for x in lines)
+            ref, ban = recs['py4e-ref'], recs['py4e']
+            ban_ev = [e for e in ban['events'] if e.get('kind') == CC.BAN_KIND]
+            self.assertEqual(bans['py4e-ref'], 0)                        # the reference sent no ban
+            self.assertEqual([e for e in ref['events'] if e.get('kind') == CC.BAN_KIND], [])
+            self.assertTrue(ref['shadow_bans'] and ban_ev and bans['py4e'] >= 1)
+            self.assertEqual(ref['shadow_bans'][0]['at'], ban_ev[0]['at'])   # armed at the same first step
+            self.assertTrue(ref['reference'] and not ban['reference'])
+            out = F.read_ban(tmp / 'py4e-ref', tmp / 'py4e', [fork])
+            self.assertEqual(out['stop']['a banned spelling equal to the box value'], [])
+            self.assertEqual(out['arming_differs_before_parting'], [])
+        finally:
+            for srv in srvs:
                 srv.kill()
                 srv.wait()
             shutil.rmtree(tmp, ignore_errors=True)

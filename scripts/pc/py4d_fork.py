@@ -27,8 +27,20 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-# py4e / py4de (PY4e, ruling 15): py4a / py4d with --code-ban, on the same bank (the step backs of the stored thinking seeded)
-ARM_SETS = {'py4a': 'PY4A', 'py4d': 'PY4D', 'py4e': 'PY4E', 'py4de': 'PY4DE'}
+# py4e / py4de (PY4e, ruling 15): py4a / py4d with --code-ban, on the same bank (the step backs of the stored thinking seeded).
+# py4e-ref / py4de-ref: the reference of each ban arm at the ban's cadence. While --code-ban is armed every reply token is a request
+# of its own with its own seed (seed + reseed + len(out)), so plain py4a / py4d would part from the ban arm at the reply's second
+# token even where nothing is banned. The reference runs the ban arm's own flags and code (its arming, its one-token requests, its
+# seeds), the ban's ids computed and withheld (CadenceRollout): py4a (py4d) at the ban's cadence, never called plain py4a (py4d).
+ARM_SETS = {'py4a': 'PY4A', 'py4d': 'PY4D', 'py4e': 'PY4E', 'py4de': 'PY4DE', 'py4e-ref': 'PY4E', 'py4de-ref': 'PY4DE'}
+REFERENCE = {'py4e': 'py4e-ref', 'py4de': 'py4de-ref'}   # each ban arm and the reference read-ban pairs it with
+SHADOW_KIND = 'code ban withheld'   # a reference's step that would have carried the ban (kept apart from the events: no touch)
+
+
+def is_reference(arm):
+    return arm in REFERENCE.values()
+
+
 # the flags of tir4b's parser these two arms may set; any other flag smoke_l4 adds stops the runner (the Arm below would not carry it)
 KNOWN = {'channel', 'stream_detect', 'unified_detect', 'loop_onset', 'sandbox_gate', 'exact_score', 'code_check', 'code_return', 'code_ban'}
 
@@ -191,7 +203,7 @@ def arm_args(tree, arm, model, server, out, channel_port, live, samples):
     differ = {k for k, v in vars(args).items() if plain.get(k) != v}
     if differ - KNOWN:
         raise SystemExit(f'{ARM_SETS[arm]} sets {sorted(differ - KNOWN)}: not carried by this runner')
-    want_return, want_ban = arm in ('py4d', 'py4de'), arm in ('py4e', 'py4de')
+    want_return, want_ban = arm in ('py4d', 'py4de', 'py4de-ref'), arm in ('py4e', 'py4de', 'py4e-ref', 'py4de-ref')
     if bool(args.code_return) != want_return or bool(getattr(args, 'code_ban', False)) != want_ban or not args.code_check:
         raise SystemExit(f'{ARM_SETS[arm]} is not the arm {arm}')
     return args, flags, sorted(differ)
@@ -224,18 +236,45 @@ def latch_seeded():
     CC.for_rollout = for_rollout
 
 
-def fork_rollout_class():
+def fork_rollout_class(cadence=False):
+    """The fork's Rollout class; `cadence`: the reference of a ban arm (CadenceRollout)."""
     from tools.igc import tir4b as T
 
     class ForkRollout(T.Rollout):
-        """A Rollout that keeps each reply a return cuts (instrumentation; the return itself is tir4b's)."""
+        """A Rollout that keeps each reply a return cuts, its text and its token ids (instrumentation; the return is tir4b's)."""
+        def __init__(self, *a, **kw):
+            super().__init__(*a, **kw)
+            self.cut_replies, self.reply_ids, self.shadow_bans = [], [], []
+
         def return_false_code(self):
             before = self.text()
+            ids = list(self.out[self.answer_start():])
             sent = super().return_false_code()
             if sent:
                 self.cut_replies.append('</think>' + before.rsplit('</think>', 1)[1])
+                self.reply_ids.append(ids)
             return sent
-    return ForkRollout
+    if not cadence:
+        return ForkRollout
+
+    class CadenceRollout(ForkRollout):
+        """The reference at the ban's cadence: the ban arm's own code path (arm.code_ban, so code_ban_state arms it and request()
+        goes one token a request exactly where the ban arm does, with the same seeds), the ban's ids computed and withheld: bias()
+        carries none of them and take() writes no `code ban` event. Each step that would have carried the ban is kept apart
+        (shadow_bans: where, which reply, how many ids, whether the reference's own token was one of them; counts only)."""
+        def code_ban_step(self):
+            super().code_ban_step()
+            self._withheld, self.code_ban_pending = self.code_ban_pending, None
+            return set()
+
+        def take(self, new):
+            p, self._withheld = getattr(self, '_withheld', None), None
+            if p is not None:
+                chosen = int(new[0]) if new else None
+                self.shadow_bans.append(dict(kind=SHADOW_KIND, at=len(self.out), reply=getattr(self, 'code_returns', 0),
+                                             ids=len(p['ids']), spellings=len(p['targets']), chosen_in_ban=chosen in p['ids']))
+            return super().take(new)
+    return CadenceRollout
 
 
 def seed_step_backs(rows, work):
@@ -266,7 +305,6 @@ def build_fork(row, sample, seed, arm, ids, tok, cls):
     r.thought = r.quote_scan = r.checked = r.factor_scan = n
     r.phase = 'answer'
     r.loop_floor = n
-    r.cut_replies = []
     r._prefix_acted = bool(row.get('prefix_acted'))
     r.code_ban_seed = list(row.get('prefix_step_backs') or ())   # --code-ban (PY4e): the step backs before the cut, as events
     r._fork_prefix_len = n
@@ -288,7 +326,10 @@ def fork_record(r, arm_name):
                fork_k=getattr(r, '_fork_k', None), fork_prefix_tokens=r._fork_prefix_len,
                continuation_tokens=len(r.out) - r._fork_prefix_len, orig_right=row.get('orig_right'), category=row.get('category'),
                prefix_acted=row.get('prefix_acted'), prefix_steer_done=row.get('prefix_steer_done'), returns=len(r.cut_replies),
-               first_reply_sha=_sha(reply(first)))
+               first_reply_sha=_sha(reply(first)),
+               # the first reply's token ids (the cut r1, else the reply after the prefix): read-ban finds where two arms part
+               first_reply_ids=list(r.reply_ids[0] if r.reply_ids else r.out[r._fork_prefix_len:]),
+               shadow_bans=list(r.shadow_bans), reference=is_reference(arm_name))
     return rec
 
 
@@ -314,7 +355,9 @@ def cmd_run(a):
     args, flags, differ = arm_args(a.tree, a.arm, a.model, a.server, a.out, a.channel_port, a.live, a.samples)
     if getattr(args, 'code_ban', False):
         seed_step_backs(rows, getattr(a, 'work', None))
-    plan = dict(arm=a.arm, flags=' '.join(flags), parsed_differ=differ, tree=str(Path(a.tree).resolve()), tir4b=str(where),
+    label = (f'{a.arm}: the reference of {[k for k, v in REFERENCE.items() if v == a.arm][0]} ({ARM_SETS[a.arm]} flags, the ban '
+             'computed and withheld: py4a / py4d at the ban cadence, never plain)') if is_reference(a.arm) else a.arm
+    plan = dict(arm=a.arm, label=label, flags=' '.join(flags), parsed_differ=differ, tree=str(Path(a.tree).resolve()), tir4b=str(where),
                 bank=str(a.bank), forks=len(rows), questions=len({r['id'] for r in rows}), samples=a.samples,
                 answers=len(rows) * a.samples, live=a.live, server=a.server, channel_port=a.channel_port, out=str(a.out))
     if a.dry:
@@ -329,7 +372,7 @@ def cmd_run(a):
     arm = make_arm(args)
     arm.code_box = {r['id']: r['box'] for r in rows}
     latch_seeded()
-    cls = fork_rollout_class()
+    cls = fork_rollout_class(cadence=is_reference(a.arm))
     rollouts = []
     for row in rows:
         for k in range(a.samples):
@@ -383,7 +426,9 @@ def cmd_run(a):
         returns=dict(Counter(n for _, n in segs)), cut_replies=len(cut),
         check_acts_per_conclusion=dict(Counter(max(s) for s, _ in segs)),
         answer_class=dict(Counter(x.get('answer_class') for x in records)),
-        touches=CC.audit(records, box), channel=stats)
+        touches=CC.audit(records, box), channel=stats,
+        withheld=dict(answers=sum(bool(x['shadow_bans']) for x in records), steps=sum(len(x['shadow_bans']) for x in records),
+                      token_in_ban=sum(s['chosen_in_ban'] for x in records for s in x['shadow_bans'])))
     (out / 'report.json').write_text(json.dumps(report, default=str), encoding='utf-8')
     print('REPORT', json.dumps({k: v for k, v in report.items() if k != 'channel'}, default=str), flush=True)
     return report
@@ -641,6 +686,202 @@ def cmd_read(a):
     print(json.dumps({k: v for k, v in out.items() if k not in ('touches',)}, indent=1))
 
 
+# ---- read-ban: a ban arm against its reference at the ban's cadence ------------------------------------------------------------------
+
+AFTER = ('the box value', 'a value proved false (past the ban)', 'another false value', 'no readable value', 'no usable box value',
+         'stuck (no reply)', 'cut reply missing')
+
+
+def ban_steps(rec):
+    """The steps of one record that carried the ban (a ban arm: its `code ban` events) or would have (a reference: its withheld
+    steps), each with the reply it stands in (0 the first reply, j after j returns), its place in the out ids and whether the token
+    taken was one of the ban's."""
+    if rec.get('reference') or is_reference(rec.get('fork_arm') or ''):
+        return [dict(reply=int(s.get('reply', 0)), at=int(s['at']), taken=bool(s.get('chosen_in_ban')), banned=[])
+                for s in rec.get('shadow_bans') or ()]
+    from tools.igc import code_check as CC
+    out, n = [], 0
+    for e in rec.get('events') or ():
+        if e.get('kind') == RETURNED:
+            n += 1
+        elif e.get('kind') == CC.BAN_KIND:
+            out.append(dict(reply=n, at=int(e['at']), taken=bool(e.get('chosen_banned')), banned=list(e.get('banned') or ())))
+    return out
+
+
+def _replies(rec, cut):
+    """The record's replies in order: (thinking text before it, events before it, reply text or None). The cut replies (r1, r2, ...)
+    then the final reply (None when the answer ended without one: stuck)."""
+    text, ev = rec.get('text') or '', list(rec.get('events') or ())
+    at = [n for n, e in enumerate(ev) if e.get('kind') == RETURNED]
+    key = _key(rec)
+    out, start = [], 0
+    for j, n in enumerate(at):
+        fact = str(ev[n].get('fact') or '')
+        p = text.find(fact, start) if fact else -1
+        if p >= 0:
+            start = p + len(fact)
+        c = cut.get(f'{key}r{j + 1}')
+        out.append((text[:p] if p >= 0 else None, ev[:n], None if c is None else (c.get('text') or ''), c is None))
+    close = text.rfind('</think>')
+    final = text[close:] if rec.get('finish') == 'stop' and close >= start and close >= 0 else None
+    out.append((text[:close] if close >= 0 else text, ev, final, False))
+    return out
+
+
+def after_class(reply, box, falses, missing_cut=False):
+    """What a reply wrote, by the set's own scorer (code_check.returned_fact) against the box value and the values proved false."""
+    from tools.igc import code_check as CC
+    if reply is None:
+        return 'cut reply missing' if missing_cut else 'stuck (no reply)'
+    got = CC.returned_fact(reply, box)
+    if got.why == 'equal':
+        return 'the box value'
+    if got.why == 'no usable box value':
+        return 'no usable box value'
+    if got.stated is None:
+        return 'no readable value'
+    v = CC._value(got.stated)
+    if v is CC.UNREAD:
+        return 'no readable value'
+    bv = CC.box_value(box)
+    if bv is not CC.UNREAD and CC.cruxeval_equal(bv, v):
+        return 'the box value'
+    if any(CC.cruxeval_equal(f, v) for f in falses):
+        return 'a value proved false (past the ban)'
+    return 'another false value'
+
+
+def _falses(thinking, events, steps, box, question, seed):
+    """The values proved false before a reply: code_check.false_values on the thinking before it, the seeded step backs and the
+    events before it; with the spellings its ban steps banned (each read again, kept only when not the box value)."""
+    from tools.igc import code_check as CC
+    vals = [v for _, v in CC.false_values(thinking or '', list(seed) + list(events), box, question)]
+    bv = CC.box_value(box)
+    for s in steps:
+        for f in s['banned']:
+            v = CC._value(str(f))
+            if v is not CC.UNREAD and bv is not CC.UNREAD and not CC.cruxeval_equal(bv, v):
+                vals.append(v)
+    return vals
+
+
+def _parting(ref, ban):
+    """Where the first replies of a pair part, against the ban arm's steps that carried the ban in that reply."""
+    a, b = list(ref.get('first_reply_ids') or ()), list(ban.get('first_reply_ids') or ())
+    n = int(ban.get('fork_prefix_tokens') or 0)
+    at_b = sorted(s['at'] - n for s in ban_steps(ban) if s['reply'] == 0)
+    at_r = sorted(s['at'] - int(ref.get('fork_prefix_tokens') or 0) for s in ban_steps(ref) if s['reply'] == 0)
+    p = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), None)
+    if p is None and len(a) != len(b):
+        p = min(len(a), len(b))
+    end = len(a) if p is None else p + 1   # up to and with the parting step, both arms took the same tokens: the same arming
+    same_arming = [i for i in at_b if i < end] == [i for i in at_r if i < end]
+    if p is None:
+        where = 'identical first reply'
+    elif p in at_b:
+        where = 'parted at a step that carried the ban'
+    elif not at_b or p < at_b[0]:
+        where = 'parted before the first ban (path noise)'
+    else:
+        where = 'parted after a ban, at a step without one (path noise)'
+    return where, same_arming
+
+
+def read_ban(dir_ref, dir_ban, rows):
+    """A ban arm against its reference at the ban's cadence: ids and counts only (never a value, a gold or a reply's text)."""
+    from tools.igc import code_check as CC
+    R = {_key(x): x for x in json.loads((Path(dir_ref) / 'records.json').read_text(encoding='utf-8'))}
+    B = {_key(x): x for x in json.loads((Path(dir_ban) / 'records.json').read_text(encoding='utf-8'))}
+    vr, vb = _verdicts(dir_ref), _verdicts(dir_ban)
+    cuts, cutv = {}, {}
+    for n, d in (('ref', dir_ref), ('ban', dir_ban)):
+        p = Path(d) / 'cut' / 'records.json'
+        cuts[n] = {_key(c): c for c in (json.loads(p.read_text(encoding='utf-8')) if p.exists() else [])}
+        cutv[n] = _verdicts(Path(d) / 'cut')
+    rows = {r['id']: r for r in rows}
+    keys = sorted(set(R) & set(B))
+    q = lambda ks: len({k.split('#')[0] for k in ks})   # noqa: E731
+    out = dict(pairs=len(keys), questions=q(keys), only_one_arm=sorted(set(R) ^ set(B)),
+               missing_verdicts=dict(ref=sum('</think>' in (x.get('text') or '') and _key(x) not in vr for x in R.values()),
+                                     ban=sum('</think>' in (x.get('text') or '') and _key(x) not in vb for x in B.values()),
+                                     cut=sum(k not in cutv[n] for n in cuts for k in cuts[n])))
+    stop = {}
+    for name, ok in (('rule', lambda x, v: bool(x['right'])), ('reader', lambda x, v: (v.get(_key(x)) or {}).get('verdict') == 'same')):
+        w = [k for k in keys if ok(B[k], vb) and not ok(R[k], vr)]
+        l_ = [k for k in keys if ok(R[k], vr) and not ok(B[k], vb)]
+        out[name] = dict(ref=sum(ok(R[k], vr) for k in keys), ban=sum(ok(B[k], vb) for k in keys), ban_only=len(w), ref_only=len(l_),
+                         p=round(sign_p(len(w), len(l_)), 4), ban_only_ids=w, ref_only_ids=l_)
+        stop[f'a right answer turned wrong ({name})'] = l_
+    # the banned spellings read again against the box (code_check.audit's test, per answer); the event keeps 8 spellings at most
+    bad, taken, trunc = [], [], 0
+    for k in keys:
+        box = (rows.get(B[k]['id']) or {}).get('box')
+        bv = CC.box_value(box)
+        for s in ban_steps(B[k]):
+            trunc += len(s['banned']) >= 8
+            if s['taken']:
+                taken.append(k)
+            for f in s['banned']:
+                v = CC._value(str(f))
+                if v is CC.UNREAD or bv is CC.UNREAD or CC.cruxeval_equal(bv, v):
+                    bad.append(k)
+    stop['a banned spelling equal to the box value'] = sorted(set(bad))
+    stop['a banned token taken (the bias not honoured)'] = sorted(set(taken))
+    for n, X in (('ref', R), ('ban', B)):
+        stop[f'{n}: a return on a reply the reader calls the gold\'s (misread)'] = sorted(
+            k for k in cuts[n] if (cutv[n].get(k) or {}).get('verdict') == 'same')
+        stop[f'{n}: more than ROUTE_RETURNS (2) returns'] = sorted(k for k, x in X.items() if segments(x)[1] > 2)
+    out['stop'] = stop
+    out['audit'] = dict(CC.audit([B[k] for k in keys], {i: r.get('box') for i, r in rows.items()}),
+                        ban_steps_with_8_spellings_recorded=trunc)
+    per = Counter(len(ban_steps(B[k])) for k in keys)
+    with_ban = [k for k in keys if ban_steps(B[k])]
+    out['bans'] = dict(per_answer={str(n): c for n, c in sorted(per.items())}, answers=dict(answers=len(with_ban), questions=q(with_ban)),
+                       steps=sum(per[n] * n for n in per))
+    wh = [(k, s) for k in keys for s in ban_steps(R[k])]
+    out['withheld'] = dict(steps=len(wh), answers=dict(answers=len({k for k, _ in wh}), questions=q({k for k, _ in wh})),
+                           token_in_ban=dict(steps=sum(s['taken'] for _, s in wh), answers=len({k for k, s in wh if s['taken']}),
+                                             questions=q({k for k, s in wh if s['taken']})))
+    # what each reply that held a ban step (a withheld one, for the reference) wrote
+    after = {}
+    for n, X in (('ref', R), ('ban', B)):
+        got = {c: [] for c in AFTER}
+        for k in keys:
+            x, row = X[k], rows.get(X[k]['id']) or {}
+            steps = ban_steps(x)
+            for j, (thinking, ev, reply, miss) in enumerate(_replies(x, cuts[n])):
+                mine = [s for s in steps if s['reply'] == j]
+                if not mine:
+                    continue
+                falses = _falses(thinking, ev, mine, row.get('box'), row.get('question') or '', row.get('prefix_step_backs') or ())
+                got[after_class(reply, row.get('box'), falses, miss)].append((k, j))
+        after[n] = {c: dict(replies=len(v), answers=len({k for k, _ in v}), questions=q({k for k, _ in v})) for c, v in got.items() if v}
+    out['after_ban'] = after
+    part, differs = {}, []
+    for k in keys:
+        where, same = _parting(R[k], B[k])
+        part.setdefault(where, []).append(k)
+        if not same:
+            differs.append(k)
+    out['parting'] = {w: dict(answers=len(v), questions=q(v), ids=v) for w, v in sorted(part.items())}
+    out['arming_differs_before_parting'] = differs
+    out['right_by_class'] = {n: dict(Counter(fork_class(X[k]) for k in keys if X[k].get('right'))) for n, X in (('ref', R), ('ban', B))}
+    out['returns'] = {n: dict(Counter(segments(X[k])[1] for k in keys)) for n, X in (('ref', R), ('ban', B))}
+    out['continuation_tokens'] = {n: sum(int(X[k].get('continuation_tokens') or 0) for k in keys) for n, X in (('ref', R), ('ban', B))}
+    out['finish'] = {n: dict(Counter(X[k].get('finish') for k in keys)) for n, X in (('ref', R), ('ban', B))}
+    return out
+
+
+def cmd_read_ban(a):
+    use_tree(a.tree)
+    rows = [json.loads(ln) for ln in Path(a.bank).read_text(encoding='utf-8').splitlines() if ln.strip()]
+    seed_step_backs(rows, a.work)
+    out = dict(ref=str(a.ref), ban=str(a.ban), **read_ban(a.ref, a.ban, rows))
+    Path(a.out).write_text(json.dumps(out, indent=1) + '\n', encoding='utf-8')
+    print(json.dumps({k: v for k, v in out.items() if k not in ('audit', 'parting')}, indent=1))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest='cmd', required=True)
@@ -673,10 +914,17 @@ def main(argv=None):
     d.add_argument('--py4a', required=True)
     d.add_argument('--py4d', required=True)
     d.add_argument('--out', required=True)
+    e = sub.add_parser('read-ban', help='a ban arm (py4e, py4de) against its reference at the ban cadence (py4e-ref, py4de-ref)')
+    e.add_argument('--tree', required=True)
+    e.add_argument('--bank', required=True)
+    e.add_argument('--work', help='the folder of the original records, for a bank built before prefix_step_backs')
+    e.add_argument('--ref', required=True)
+    e.add_argument('--ban', required=True)
+    e.add_argument('--out', required=True)
     m = sub.add_parser('missing')
     m.add_argument('dir')
     a = p.parse_args(argv)
-    return dict(bank=cmd_bank, run=cmd_run, read=cmd_read, missing=cmd_missing)[a.cmd](a)
+    return {'bank': cmd_bank, 'run': cmd_run, 'read': cmd_read, 'read-ban': cmd_read_ban, 'missing': cmd_missing}[a.cmd](a)
 
 
 if __name__ == '__main__':
