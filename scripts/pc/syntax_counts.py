@@ -16,7 +16,9 @@ only; no model is run. Two readings, never merged:
 
 **Reach** (the rule written before SY6's and SY7's reads): per set, the distinct questions with S1, S2, S3 or S5 in any reading
 (the dispatcher's S2 / S3 / S5, --syntax-count's S1 / S3 / S5, a JSON reply's S1 / S2 hold / S5; a template literal and `S2 other`
-apart); fewer than 5 = no room on that set.
+apart); fewer than 5 = no room on that set. Amended 2026-12-05, before any SY7 answer existed (advisor): a ```json or ```python
+block counts only at place `answer` (one in the thinking is a sketch nothing acts on, syntax_guard), calls at any place; every set of
+the records is listed, a set with no break as 0 questions.
 
 A call is placed by where it opens (scripts/pc/sy_reach_tl3.py's rule): in a thinking section (no `</think>` before it, or a `<think>`
 after the last one, as a tool turn opens a new one) the thinking, else
@@ -88,7 +90,7 @@ def count(records, rows, tok):
     if g is None:
         raise SystemExit('the tokenizer\'s template has no call form')
     calls, blocks, replies, keywords = Tally(), Tally(), Tally(), Tally()
-    answers, questions, no_syntax, no_row = 0, set(), Tally(), set()
+    answers, questions, no_syntax, no_row, sets_seen = 0, set(), Tally(), set(), set()
     for rec in records:
         rid, sample = rec.get('id'), rec.get('sample', 0)
         if rid is None or not isinstance(rec.get('text'), str):
@@ -100,6 +102,8 @@ def count(records, rows, tok):
         answers += 1
         questions.add(rid)
         st = row.get('set')
+        if st:
+            sets_seen.add(st)
         if row.get('suite') == 'parse_json' and 'schema' in row:
             from scripts.pc.sy7_rows import json_reading
             reading, kws = json_reading(row, rec['text'])
@@ -123,13 +127,15 @@ def count(records, rows, tok):
                 blocks.add('%s S5 %s' % (b.get('place'), kind), rid, sample, st)
             if b.get('unread'):
                 blocks.add('%s unread %s' % (b.get('place'), kind), rid, sample, st)
-    reach = defaultdict(set)
+    reach = {st: set() for st in sets_seen}
     for tally, wanted in ((calls, ('S2', 'S3', 'S5')), (blocks, ('S1', 'S3', 'S5')), (replies, ('S1', 'S2 hold', 'S5'))):
         for key, by_set in tally.qset.items():
-            words = key.split(' ', 1)[1] if ' ' in key else key
+            place, words = key.split(' ', 1) if ' ' in key else ('', key)
+            if tally is blocks and not key.endswith(' call') and place != 'answer':
+                continue   # a fenced block in the thinking is counted, never acted on: not reach
             if any(words == w or words.startswith(w + ' ') for w in wanted) and not words.startswith('S2 other'):
                 for set_name, qs in by_set.items():
-                    reach[set_name] |= qs
+                    reach.setdefault(set_name, set()).update(qs)
     return dict(answers=answers, questions=len(questions), records_without_a_row=sorted(no_row),
                 calls_by_the_dispatcher=calls.out(), blocks_by_syntax_count=blocks.out(), json_replies=replies.out(),
                 s2_keywords=keywords.out(), reach={s: dict(questions=len(q), room=len(q) >= 5) for s, q in sorted(reach.items())},

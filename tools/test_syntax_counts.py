@@ -107,6 +107,15 @@ class Counts(unittest.TestCase):
         self.assertEqual(c['s2_keywords']['S2 keyword pattern']['questions'], 1)
         self.assertEqual(c['reach'], {'J': dict(questions=4, room=False)})   # S1, S5 and two S2 hold; S2 other apart
 
+    def test_reach_lists_every_set_and_skips_thinking_blocks(self):
+        rows = dict(self.rows)
+        rows['jsb-t'] = s.suite_row(dict(id='jsb-t', suite='parse_json', question='q', schema={'type': 'integer'}, set='K'))
+        recs = [self.rec_any(rows, 'jsb-t', 0, 'x\n```json\n{"a": 1,}\n```\n</think>\n\n```json\n3\n```'),   # S1 sketch in the thinking
+                self.rec_any(rows, 'bfcl-a', 0, 'x</think>\n\n' + call([('n', '3')]))]                       # an ok call, set S
+        c = sc.count(recs, rows, self.tok)
+        self.assertIn('think S1 json', c['blocks_by_syntax_count'])          # still counted
+        self.assertEqual(c['reach'], {'K': dict(questions=0, room=False), 'S': dict(questions=0, room=False)})
+
     def rec_any(self, rows, rid, sample, text):
         from tools.igc.syntax_guard import answer_record
         return dict(id=rid, sample=sample, text=text, syntax=answer_record(
