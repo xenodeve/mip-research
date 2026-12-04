@@ -87,6 +87,31 @@ class Counts(unittest.TestCase):
             lit = d.get('answer template literal', {}).get('count', 0)
             self.assertEqual(lit, 0 if json_values else 1, d)    # row a's `b: True` as the template writes it
 
+    def test_json_schema_rows_and_reach(self):
+        schema = {'type': 'object', 'required': ['a'], 'properties': {'a': {'type': 'integer'}, 'c': {'type': 'string',
+                                                                                                    'pattern': '^x$'}}}
+        rows = dict(self.rows)
+        for i in range(6):
+            rows['jsb-%d' % i] = s.suite_row(dict(id='jsb-%d' % i, suite='parse_json', question='q', schema=schema, set='J'))
+        head = 'x</think>\n\n```json\n'
+        texts = [head + '{"c": "x"}\n```',            # S2 hold (required)
+                 head + '{"a": 1,}\n```',              # S1
+                 head + '{"a": 1',                     # S5
+                 head + '{"a": "1"}\n```',             # S2 hold (type)
+                 head + '{"a": 1, "c": "y"}\n```',     # S2 other (pattern): not reach
+                 head + '{"a": 1}\n```']               # ok
+        recs = [self.rec_any(rows, 'jsb-%d' % i, 0, t) for i, t in enumerate(texts)]
+        c = sc.count(recs, rows, self.tok)
+        self.assertEqual({k: v['questions'] for k, v in c['json_replies'].items()},
+                         {'reply S2 hold': 2, 'reply S1': 1, 'reply S5': 1, 'reply S2 other': 1, 'reply ok': 1})
+        self.assertEqual(c['s2_keywords']['S2 keyword pattern']['questions'], 1)
+        self.assertEqual(c['reach'], {'J': dict(questions=4, room=False)})   # S1, S5 and two S2 hold; S2 other apart
+
+    def rec_any(self, rows, rid, sample, text):
+        from tools.igc.syntax_guard import answer_record
+        return dict(id=rid, sample=sample, text=text, syntax=answer_record(
+            self.tok, self.tok.encode(text, add_special_tokens=False), self.tok.convert_tokens_to_ids('</think>'), rows[rid].get('tools')))
+
 
 if __name__ == '__main__':
     unittest.main()

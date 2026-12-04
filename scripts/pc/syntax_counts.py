@@ -10,6 +10,14 @@ only; no model is run. Two readings, never merged:
   block, S1 a ```json block, S3 a call (the grammar's reading), S4 a ```python block; S5 a block not closed. A record with no `syntax`
   (a run without the flag) is counted as such, never as 0 breaks.
 
+- **On a JSON-schema row** (suite `parse_json` with a `schema`, SY7's JSONSchemaBench rows; scripts/pc/sy7_rows.json_reading): the
+  reply's block read by json.loads then jsonschema (offline), `S1` / `S2 hold` (a keyword a grammar holds) / `S2 other` / `S5` /
+  `no block` / `no answer` / `ok`, with the failing keywords counted apart.
+
+**Reach** (the rule written before SY6's and SY7's reads): per set, the distinct questions with S1, S2, S3 or S5 in any reading
+(the dispatcher's S2 / S3 / S5, --syntax-count's S1 / S3 / S5, a JSON reply's S1 / S2 hold / S5; a template literal and `S2 other`
+apart); fewer than 5 = no room on that set.
+
 A call is placed by where it opens (scripts/pc/sy_reach_tl3.py's rule): in a thinking section (no `</think>` before it, or a `<think>`
 after the last one, as a tool turn opens a new one) the thinking, else
 the answer. Every count names its answers and distinct questions; questions also by set (the row's `set`).
@@ -79,7 +87,7 @@ def count(records, rows, tok):
     g = td.grammar_for(tok)
     if g is None:
         raise SystemExit('the tokenizer\'s template has no call form')
-    calls, blocks = Tally(), Tally()
+    calls, blocks, replies, keywords = Tally(), Tally(), Tally(), Tally()
     answers, questions, no_syntax, no_row = 0, set(), Tally(), set()
     for rec in records:
         rid, sample = rec.get('id'), rec.get('sample', 0)
@@ -92,6 +100,12 @@ def count(records, rows, tok):
         answers += 1
         questions.add(rid)
         st = row.get('set')
+        if row.get('suite') == 'parse_json' and 'schema' in row:
+            from scripts.pc.sy7_rows import json_reading
+            reading, kws = json_reading(row, rec['text'])
+            replies.add('reply %s' % reading, rid, sample, st)
+            for k in kws:
+                keywords.add('S2 keyword %s' % k, rid, sample, st)
         for place, call in calls_in(rec['text'], g):
             reading = 'S5' if call is None else call_reading(tok, row.get('tools') or [], call)
             calls.add('%s calls' % place, rid, sample, st)
@@ -109,8 +123,17 @@ def count(records, rows, tok):
                 blocks.add('%s S5 %s' % (b.get('place'), kind), rid, sample, st)
             if b.get('unread'):
                 blocks.add('%s unread %s' % (b.get('place'), kind), rid, sample, st)
+    reach = defaultdict(set)
+    for tally, wanted in ((calls, ('S2', 'S3', 'S5')), (blocks, ('S1', 'S3', 'S5')), (replies, ('S1', 'S2 hold', 'S5'))):
+        for key, by_set in tally.qset.items():
+            words = key.split(' ', 1)[1] if ' ' in key else key
+            if any(words == w or words.startswith(w + ' ') for w in wanted) and not words.startswith('S2 other'):
+                for set_name, qs in by_set.items():
+                    reach[set_name] |= qs
     return dict(answers=answers, questions=len(questions), records_without_a_row=sorted(no_row),
-                calls_by_the_dispatcher=calls.out(), blocks_by_syntax_count=blocks.out(), **no_syntax.out())
+                calls_by_the_dispatcher=calls.out(), blocks_by_syntax_count=blocks.out(), json_replies=replies.out(),
+                s2_keywords=keywords.out(), reach={s: dict(questions=len(q), room=len(q) >= 5) for s, q in sorted(reach.items())},
+                **no_syntax.out())
 
 
 def gold_records(tok, rows, json_values=True):
