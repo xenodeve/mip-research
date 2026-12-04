@@ -115,6 +115,14 @@ PY4D = f'{PY4A} --code-return'
 # by that flag alone. The gate's `code-ban` and `code-check-ban` / `code-check-return-ban` sets are the same flags.
 PY4E = f'{PY4A} --code-ban'
 PY4DE = f'{PY4D} --code-ban'
+# PY4e on the answer acts (2026-12-04; py4e's fork left 11 answers stuck after a ban, 3 of them looping at the answer slot): (a) and
+# the ban on MIP-Antiloop's arm (ANTILOOP: the loop acts, --answer-close and --answer-rewind among them, no flag that puts a computed
+# value), so it differs from ANTILOOP by PY4E's own flags. The order at one step of the reply: the request carries the ban
+# (Rollout.bias), the token is taken, then the loop checks read it and an answer loop is rewound or closed with the cue; the next
+# request carries the ban again (its key, the answer's start and the returns, unchanged by a rewind or a close), and the close writes
+# no value here, so the value after the cue is the model's own under the same ban (tools/test_code_ban.AnswerActs). The gate's
+# `code-check-ban-antiloop` set is the same flags.
+PY4E_AL = f'{ANTILOOP} --code-check --code-ban'
 # p5 `best` (the developer's test plan of 2026-11-26: each point is tested alone to pick its best variant, then the best variants
 # together against control, because points can interact): the stack (STACK less --channel --stream-detect, which the record-only set
 # holds) + the best variant of each point; `best-route` adds --system-route and runs only if outside review round 5 finds no blocker.
@@ -397,7 +405,12 @@ MODULE_SETS = (
     ('code-ban', 'code', PILOT_RECORD_ONLY, '--code-ban'),
     ('code-check-ban', 'code', PILOT_RECORD_ONLY, '--code-check --code-ban'),
     ('code-check-return-ban', 'code', PILOT_RECORD_ONLY, '--code-check --code-return --code-ban'),
-    ('modules-all-code', 'code', PILOT_RECORD_ONLY, '--code-check --code-steer --code-answer --block-parse --code-return --code-ban'),
+    # PY4e on the answer acts (PY4E_AL): (a) and the ban on MIP-Antiloop's arm; the fixture's reply loops with no slot open, so the
+    # answer acts rewind and close it, and the gate reads the ban after the cue (gate_modules.code_close_failures)
+    ('code-check-ban-antiloop', 'code', ANTILOOP, '--code-check --code-ban'),
+    # every code flag together, on MIP-Antiloop's arm since 2026-12-04 (as modules-all-search): --code-answer answers at token 0,
+    # so nothing loops there (the loop fixture is built for code-check-ban-antiloop alone)
+    ('modules-all-code', 'code', ANTILOOP, '--code-check --code-steer --code-answer --block-parse --code-return --code-ban'),
 )
 
 

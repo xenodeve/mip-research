@@ -32,8 +32,14 @@ ROOT = Path(__file__).resolve().parents[2]
 # of its own with its own seed (seed + reseed + len(out)), so plain py4a / py4d would part from the ban arm at the reply's second
 # token even where nothing is banned. The reference runs the ban arm's own flags and code (its arming, its one-token requests, its
 # seeds), the ban's ids computed and withheld (CadenceRollout): py4a (py4d) at the ban's cadence, never called plain py4a (py4d).
-ARM_SETS = {'py4a': 'PY4A', 'py4d': 'PY4D', 'py4e': 'PY4E', 'py4de': 'PY4DE', 'py4e-ref': 'PY4E', 'py4de-ref': 'PY4DE'}
-REFERENCE = {'py4e': 'py4e-ref', 'py4de': 'py4de-ref'}   # each ban arm and the reference read-ban pairs it with
+# py4eal / py4eal-ref (PY4e on the answer acts, 2026-12-04): py4e with MIP-Antiloop's acts (smoke_l4.PY4E_AL = ANTILOOP +
+# --code-check --code-ban), so a reply that loops at the answer slot after a ban is rewound and then closed with the cue, the ban
+# still armed after it (the order at one step: tir4b.Rollout.bias carries the ban, take() reads the loop, the next request bans
+# again); its reference at the ban's cadence as py4e-ref.
+ARM_SETS = {'py4a': 'PY4A', 'py4d': 'PY4D', 'py4e': 'PY4E', 'py4de': 'PY4DE', 'py4e-ref': 'PY4E', 'py4de-ref': 'PY4DE',
+            'py4eal': 'PY4E_AL', 'py4eal-ref': 'PY4E_AL'}
+REFERENCE = {'py4e': 'py4e-ref', 'py4de': 'py4de-ref', 'py4eal': 'py4eal-ref'}   # each ban arm and the reference read-ban pairs it with
+ANSWER_ACTS = ('guard_progress', 'loop_close', 'answer_close', 'answer_rewind', 'early_cycle', 'shape_cap', 'cover_cap')
 SHADOW_KIND = 'code ban withheld'   # a reference's step that would have carried the ban (kept apart from the events: no touch)
 
 
@@ -42,7 +48,8 @@ def is_reference(arm):
 
 
 # the flags of tir4b's parser these two arms may set; any other flag smoke_l4 adds stops the runner (the Arm below would not carry it)
-KNOWN = {'channel', 'stream_detect', 'unified_detect', 'loop_onset', 'sandbox_gate', 'exact_score', 'code_check', 'code_return', 'code_ban'}
+KNOWN = {'channel', 'stream_detect', 'unified_detect', 'loop_onset', 'sandbox_gate', 'exact_score', 'code_check', 'code_return',
+         'code_ban', *ANSWER_ACTS}
 
 
 def use_tree(tree):
@@ -188,13 +195,31 @@ def cmd_bank(a):
 
 # ---- run ----------------------------------------------------------------------------------------------------------------------------
 
-def arm_args(tree, arm, model, server, out, channel_port, live, samples):
-    """tir4b's own parse of the arm's flags (smoke_l4 of the frozen tree), and the flags themselves."""
+def smoke_module(tree):
+    """The frozen tree's scripts/colab/smoke_l4.py, loaded as a module."""
     import importlib.util
-    from tools.igc import tir4b as T
     spec = importlib.util.spec_from_file_location('smoke_l4_frozen', str(Path(tree) / 'scripts' / 'colab' / 'smoke_l4.py'))
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
+    return m
+
+
+def check_identity(arm, args):
+    """The parsed flags are the arm's own: --code-check always; --code-return on the py4d arms, --code-ban on the ban arms and
+    their references, the answer acts on py4eal and its reference only."""
+    want_return = arm in ('py4d', 'py4de', 'py4de-ref')
+    want_ban = arm in ('py4e', 'py4de', 'py4e-ref', 'py4de-ref', 'py4eal', 'py4eal-ref')
+    want_acts = arm in ('py4eal', 'py4eal-ref')
+    if bool(args.code_return) != want_return or bool(getattr(args, 'code_ban', False)) != want_ban or not args.code_check             or bool(getattr(args, 'answer_close', False)) != want_acts:
+        raise SystemExit(f'{ARM_SETS.get(arm, arm)} is not the arm {arm}')
+
+
+def arm_args(tree, arm, model, server, out, channel_port, live, samples):
+    """tir4b's own parse of the arm's flags (smoke_l4 of the frozen tree), and the flags themselves."""
+    from tools.igc import tir4b as T
+    m = smoke_module(tree)
+    if not hasattr(m, ARM_SETS[arm]):
+        raise SystemExit(f'the tree {tree} has no smoke_l4.{ARM_SETS[arm]} (the arm {arm} needs a tree frozen after it)')
     flags = getattr(m, ARM_SETS[arm]).split()
     base = ['run', '--model', str(model), '--server', str(server), '--rows', 'bank', '--out', str(out), '--samples', str(samples),
             '--seed', '1', '--live', str(live), '--channel-port', str(channel_port)]
@@ -203,9 +228,7 @@ def arm_args(tree, arm, model, server, out, channel_port, live, samples):
     differ = {k for k, v in vars(args).items() if plain.get(k) != v}
     if differ - KNOWN:
         raise SystemExit(f'{ARM_SETS[arm]} sets {sorted(differ - KNOWN)}: not carried by this runner')
-    want_return, want_ban = arm in ('py4d', 'py4de', 'py4de-ref'), arm in ('py4e', 'py4de', 'py4e-ref', 'py4de-ref')
-    if bool(args.code_return) != want_return or bool(getattr(args, 'code_ban', False)) != want_ban or not args.code_check:
-        raise SystemExit(f'{ARM_SETS[arm]} is not the arm {arm}')
+    check_identity(arm, args)
     return args, flags, sorted(differ)
 
 
@@ -214,7 +237,9 @@ def make_arm(args):
     return T.Arm(trust=args.trust_line, inline_style=args.inline_style, channel=args.channel, code_check=args.code_check,
                  code_return=args.code_return,
                  # only when set: a frozen tree from before PY4e has no such argument, and its arms never set it
-                 **(dict(code_ban=True) if getattr(args, 'code_ban', False) else {}))
+                 **(dict(code_ban=True) if getattr(args, 'code_ban', False) else {}),
+                 # MIP-Antiloop's acts (py4eal), as tir4b.run gives them to its Arm
+                 **{k: getattr(args, k) for k in ANSWER_ACTS})
 
 
 def latch_seeded():
@@ -870,6 +895,34 @@ def read_ban(dir_ref, dir_ban, rows):
     out['returns'] = {n: dict(Counter(segments(X[k])[1] for k in keys)) for n, X in (('ref', R), ('ban', B))}
     out['continuation_tokens'] = {n: sum(int(X[k].get('continuation_tokens') or 0) for k in keys) for n, X in (('ref', R), ('ban', B))}
     out['finish'] = {n: dict(Counter(X[k].get('finish') for k in keys)) for n, X in (('ref', R), ('ban', B))}
+    # py4eal (the answer acts): the answers an answer act touched, apart (a cue-ended answer finishes `stop`, so it would sit inside
+    # "corrected"); what the reply after an answer close wrote; and the stop condition set before reading: the ban arm's answer
+    # close never ends on a value proved false (the ban stays armed after the cue; a close on one means the order broke)
+    acts, closed_false = {}, []
+    for n, X, V in (('ref', R, vr), ('ban', B, vb)):
+        acts[n] = {}
+        for kind in ('answer rewind', 'answer close'):
+            ks = [k for k in keys if any(e.get('kind') == kind for e in X[k].get('events') or ())]
+            if not ks:
+                continue
+            a = dict(answers=len(ks), questions=q(ks), finish=dict(Counter(X[k].get('finish') for k in ks)),
+                     rule=sum(bool(X[k].get('right')) for k in ks), reader=sum((V.get(k) or {}).get('verdict') == 'same' for k in ks))
+            if kind == 'answer close':
+                after_close = Counter()
+                for k in ks:
+                    x, row = X[k], rows.get(X[k]['id']) or {}
+                    replies = _replies(x, cuts[n])
+                    thinking, ev, reply, miss = replies[-1]
+                    mine = [s for s in ban_steps(x) if s['reply'] == len(replies) - 1]
+                    c = after_class(reply, row.get('box'), _falses(thinking, ev, mine, row.get('box'), row.get('question') or '',
+                                                                   row.get('prefix_step_backs') or ()), miss)
+                    after_close[c] += 1
+                    if n == 'ban' and c == 'a value proved false (past the ban)':
+                        closed_false.append(k)
+                a['after'] = dict(after_close)
+            acts[n][kind] = a
+    out['answer_acts'] = acts
+    out['stop']['ban: an answer close that ended on a value proved false'] = sorted(closed_false)
     return out
 
 

@@ -555,6 +555,10 @@ class ModuleSets(unittest.TestCase):
         self.assertEqual(by['code-check-ban'], GATE.SMOKE.PY4E.split())
         self.assertEqual(by['code-check-return-ban'], GATE.SMOKE.PY4DE.split())
         self.assertIn('--code-ban', by['modules-all-code'])
+        # PY4e on the answer acts: the ban and (a) on ANTILOOP (smoke_l4.PY4E_AL), and every code flag on ANTILOOP all together
+        self.assertEqual(by['code-check-ban-antiloop'], GATE.SMOKE.PY4E_AL.split())
+        self.assertEqual(GM.own_flags('code-check-ban-antiloop'), ['--code-check', '--code-ban'])
+        self.assertEqual(by['modules-all-code'][:len(GATE.SMOKE.ANTILOOP.split())], GATE.SMOKE.ANTILOOP.split())
         ban = dict(kind='code ban', banned=["'cab'"], ids=2, chosen=7, chosen_banned=False)
         recs = [dict(id='cx-1', text='x', events=[ban])]
         self.assertEqual(GM.EXERCISE['--code-ban'][1](recs, {}, []), 1)
@@ -572,6 +576,27 @@ class ModuleSets(unittest.TestCase):
             log.write_text(json.dumps(dict(key='k', n_predict=4, logit_bias=[[5, -100.0]])) + '\n', encoding='utf-8')
             self.assertTrue(GM.value_failures('code', recs, rep, ['--code-ban'], fix=tmp))   # the ban must go out one token a request
         self.assertTrue(GM.value_failures('code', recs, rep, ['--code-ban'], fix=None))       # no bias log: not shown it went out
+
+    def test_the_ban_after_the_answer_close(self):
+        # code-check-ban-antiloop: the fixture's reply loops with no slot open (the code fixture's loop answer), so the answer acts
+        # rewind it and close it; the check: an answer close, a `code ban` after it (the ban armed after the cue), the finish
+        # `stop`, and the value after the cue not the value the thinking stated false
+        from tools.igc import tir4b
+        flags = GATE.SMOKE.PY4E_AL.split()
+        self.assertEqual(GM.code_answer(flags), GM.CODE_LOOP_ANSWER)
+        self.assertEqual(GM.code_answer(GATE.SMOKE.PY4E.split()), GM.CODE_ANSWER)
+        all_code = next(f for n, _, f in GATE.SMOKE.module_flag_sets() if n == 'modules-all-code')
+        self.assertEqual(GM.code_answer(all_code), GM.CODE_ANSWER)   # --code-answer answers at once: nothing loops
+        self.assertGreaterEqual(GM.CODE_LOOP_ANSWER.count(GM.CODE_LOOP_ROUND), 20)   # past repeating()'s 20 rounds
+        head = GM.CODE_THINK + '</think>\n\n' + GM.CODE_LOOP_ROUND + tir4b.ANSWER_CLOSE
+        close, ban = dict(kind='answer close', at=50), dict(kind='code ban', at=52, banned=["'cab'"], ids=1, chosen_banned=False)
+        good = dict(id='cx-1', finish='stop', text=head + "{''}$\n", events=[close, ban])
+        self.assertEqual(GM.code_close_failures([good], flags), [])
+        self.assertEqual(GM.code_close_failures([good], GATE.SMOKE.PY4E.split()), [])   # no answer close in the set: not read
+        for bad in (dict(good, events=[ban]), dict(good, events=[close]), dict(good, events=[dict(ban, at=40), close]),
+                    dict(good, finish='length'), dict(good, text=head + "{'cab'}$\n"), dict(good, text=head + 'x\n')):
+            with self.subTest(bad=bad):
+                self.assertTrue(GM.code_close_failures([bad], flags))
 
     def test_all_code_flags_run_only_behind_an_answer_written_at_once(self):
         # with --code-answer on, the answer is written at token 0 and the thinking is empty: (a), (b) and --block-parse have

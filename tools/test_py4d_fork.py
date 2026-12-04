@@ -93,6 +93,36 @@ class Arms(unittest.TestCase):
         self.assertFalse(F.make_arm(a).code_ban)
         self.assertLessEqual(set(differ_de), F.KNOWN)
 
+    def test_the_answer_act_arms(self):
+        # PY4e on the answer acts: py4eal = ANTILOOP + --code-check --code-ban (smoke_l4.PY4E_AL), and its reference py4eal-ref at
+        # the ban's cadence; make_arm carries every antiloop act (a dropped field would run an arm with no --answer-close)
+        from tools.igc import tir4b
+        F.use_tree(ROOT)
+        smoke = F.smoke_module(ROOT)
+        e, flags_e, _ = F.arm_args(ROOT, 'py4e', 'm', 'http://x', 'o', 8105, 6, 2)
+        al, flags_al, differ_al = F.arm_args(ROOT, 'py4eal', 'm', 'http://x', 'o', 8105, 6, 2)
+        self.assertEqual(flags_al, smoke.PY4E_AL.split())
+        self.assertEqual(sorted(flags_al), sorted(flags_e + smoke.ANTILOOP_ACTS.split()))
+        self.assertLessEqual(set(differ_al), F.KNOWN)
+        arm = F.make_arm(al)
+        want = dict(code_check=True, code_ban=True, code_return=False, answer_close=True, answer_rewind=2, guard_progress=True,
+                    loop_close=True, early_cycle=True, shape_cap=1024, cover_cap=32768)
+        self.assertEqual({k: getattr(arm, k) for k in want}, want)
+        plain = F.make_arm(e)
+        self.assertFalse(plain.answer_close or plain.loop_close or plain.answer_rewind or plain.early_cycle)
+        # every flag the arm sets that is a field of tir4b's Arm reaches the Arm the runner builds (none dropped)
+        fields = [k for k in differ_al if hasattr(tir4b.Arm(), k)]
+        self.assertIn('answer_close', fields)
+        self.assertEqual({k: getattr(arm, k) for k in fields}, {k: getattr(al, k) for k in fields})
+        self.assertEqual(F.REFERENCE['py4eal'], 'py4eal-ref')
+        F.check_identity('py4eal', al)
+        F.check_identity('py4eal-ref', al)
+        F.check_identity('py4e', e)
+        for name, args in (('py4eal', e), ('py4eal-ref', e), ('py4e', al), ('py4e-ref', al)):
+            with self.subTest(name):
+                with self.assertRaises(SystemExit):   # the identity check: an arm's flags must be its own
+                    F.check_identity(name, args)
+
     def test_the_reference_arms_parse_the_ban_arms_flags(self):
         # the reference of each ban arm runs the ban arm's own flags (so its arming and its cadence are the ban arm's code), the
         # ban's ids withheld by the rollout class, not by the flags
@@ -205,6 +235,41 @@ class Cadence(unittest.TestCase):
                 self.assertGreater(steps[0][0][0], 1)
                 self.assertEqual(ref.shadow_bans, [])
 
+    def test_the_answer_acts_at_the_fork(self):
+        # py4eal and py4eal-ref from build_fork (which sets out, loop_floor and the phase after __init__): an answer loop in the
+        # reply is rewound twice then closed in both, at the same steps; after the cue the ban arm bans the false value's next
+        # token, the reference withholds the same step
+        F.use_tree(ROOT)
+        al, _, _ = F.arm_args(ROOT, 'py4eal', 'm', 'http://x', 'o', 8105, 6, 2)
+        think = "So f('abc', 1) == 'cab'.\n"
+        fork = dict(row(), sample=0, prompt_ids=list(CH_PROMPT), prefix_ids=T_TOK.encode(think) + [T_IDS.think_close],
+                    prefix_spans=[], prefix_acted=False, prefix_step_backs=[])
+        rs = []
+        for cadence in (False, True):
+            arm = F.make_arm(al)
+            arm.code_box = {'cx-1': record()}
+            rs.append(F.build_fork(fork, 0, 1, arm, T_IDS, T_TOK, F.fork_rollout_class(cadence)))
+        ban, ref = rs
+        text = "\n\n" + "{'cab'}\n" * 200
+        for n, ch in enumerate(text):
+            if any(e['kind'] == 'answer close' for e in ban.events):
+                break
+            for r in rs:
+                self.assertEqual(r.request()[0], 1)
+                r.bias()
+                r.take(T_TOK.encode(ch))
+        for r in rs:
+            self.assertEqual([e['kind'] for e in r.events if e['kind'].startswith('answer')],
+                             ['answer rewind', 'answer rewind', 'answer close'])
+        self.assertEqual(ban.out, ref.out)
+        steps = self.drive(ban, ref, "{'bca'}$\n")
+        self.check_same(steps)
+        self.assertTrue(any(x for _, _, x in steps))
+        close = next(e['at'] for e in ban.events if e['kind'] == 'answer close')
+        self.assertTrue(all(e['at'] >= close for e in ban.events if e['kind'] == CC.BAN_KIND))
+        self.assertEqual(len(ref.shadow_bans), sum(x for _, _, x in steps))
+        self.assertEqual((ban.finish, ref.finish), ('stop', 'stop'))
+
     def test_armed_only_after_a_return(self):
         # the thinking proved nothing false; a return's value proved false then arms both at the same step (key: code_returns)
         ban, ref = self.pair("So f('abc', 1) == 'bca'.\n")
@@ -278,6 +343,42 @@ class ReadBan(unittest.TestCase):
             self.assertEqual(p['identical first reply']['ids'], ['s#0'])
             self.assertEqual(out['arming_differs_before_parting'], ['s#0'])   # the ban stood where the reference withheld none
             self.assertNotIn("'cab'", json.dumps(out))   # ids and counts only, never a value
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_the_answer_acts_apart_and_a_close_on_a_value_proved_false(self):
+        # py4eal: the answers an answer close ended are reported apart (they finish `stop`); an answer close whose value is one
+        # proved false is a stop condition of the ban arm (the ban must hold after the cue); the reference's is data
+        from tools.igc import tir4b
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            think = "So f('abc', 1) == 'cab'.\n</think>\n\n{'cab'}\n" + tir4b.ANSWER_CLOSE
+            box_reply, false_reply = "{" + BOX + "}$\n", "{'cab'}$\n"
+            close, rew = dict(kind='answer close', at=20), dict(kind='answer rewind', at=15)
+
+            def rec(i, arm, reply, right, events):
+                return dict(id=i, sample=0, fork_arm=arm, right=right, finish='stop', text=think + reply, events=events,
+                            first_reply_ids=[1], fork_prefix_tokens=10, shadow_bans=[])
+            ref = [rec('q', 'py4eal-ref', false_reply, False, [rew, close]), rec('r', 'py4eal-ref', box_reply, True, [close]),
+                   rec('s', 'py4eal-ref', box_reply, True, [])]
+            ban = [rec('q', 'py4eal', box_reply, True, [rew, close]), rec('r', 'py4eal', false_reply, False, [close]),
+                   rec('s', 'py4eal', box_reply, True, [])]
+            v = lambda recs: {f'{x["id"]}#0': dict(verdict='same' if x['right'] else 'different') for x in recs}   # noqa: E731
+            self.write(tmp / 'ref', ref, v(ref))
+            self.write(tmp / 'ban', ban, v(ban))
+            rows = [dict(id=i, question=QUESTION, box=record(), prefix_step_backs=[]) for i in 'qrs']
+            out = F.read_ban(tmp / 'ref', tmp / 'ban', rows)
+            self.assertEqual(out['stop']['ban: an answer close that ended on a value proved false'], ['r#0'])
+            acts = out['answer_acts']
+            self.assertEqual(acts['ban']['answer close']['answers'], 2)
+            self.assertEqual(acts['ban']['answer close']['questions'], 2)
+            self.assertEqual(acts['ban']['answer close']['rule'], 1)
+            self.assertEqual(acts['ban']['answer close']['reader'], 1)
+            self.assertEqual(acts['ban']['answer close']['after'], {'the box value': 1, 'a value proved false (past the ban)': 1})
+            self.assertEqual(acts['ban']['answer rewind']['answers'], 1)
+            self.assertEqual(acts['ref']['answer close']['after'], {'the box value': 1, 'a value proved false (past the ban)': 1})
+            self.assertEqual(acts['ref']['answer close']['finish'], {'stop': 2})
+            self.assertNotIn("'cab'", json.dumps(out))
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

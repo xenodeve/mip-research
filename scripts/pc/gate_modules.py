@@ -111,6 +111,52 @@ CODE_THINK = "s[1:] is 'bc' and s[:1] is 'a'.\n```python\nprint(s[1:]\n```\nSo f
 CODE_ANSWER = CODE_THINK + "</think>\n\n[ANSWER]\nassert f('abc', 1) == 'cab'\n[/ANSWER]"
 # --code-repeat (PY4 (b) V3): the wrong value restated after an output slot, so the repeat and the later slot's plan have a place
 CODE_REPEAT_ANSWER = CODE_THINK + "So the output is 'cab'.\n</think>\n\n[ANSWER]\nassert f('abc', 1) == 'cab'\n[/ANSWER]"
+# PY4e on the answer acts (code-check-ban-antiloop): the reply loops with no answer slot open (no scorer opener in the round, so
+# nothing is banned while it loops), so the answer acts rewind it twice (--answer-rewind 2) and then close it with the cue. The
+# round is seven tokens in the 4B's tokenizer, as many as the cue (`\n\n`, `The`, ` final`, ` answer`, ` is`, ` $\`, `boxed`): the
+# fake server's cursor moves back by what the driver cut less what it put, so after the cue the stored text goes on at a round's
+# start (`{'` `cab` ...): the slot opens and the ban meets the false value; build_fixture checks both counts. 20 rounds are
+# repeating()'s exact cycle (period <= 512), so 40 leave rounds for the two rewinds and the close.
+CODE_FALSE = "'cab'"   # the value CODE_THINK states, which the box proves false
+CODE_LOOP_ROUND = "{'cab'} is it.\n"
+CODE_LOOP_ANSWER = CODE_THINK + "</think>\n\n" + CODE_LOOP_ROUND * 40 + "[ANSWER]\nassert f('abc', 1) == 'cab'\n[/ANSWER]"
+
+
+def code_answer(flags):
+    """The code fixture's stored answer for a set: the loop answer where the answer acts meet the ban (and --code-answer, which
+    answers at token 0, is not in the set), the repeat answer for --code-repeat, else the plain one."""
+    if '--answer-close' in flags and '--code-ban' in flags and '--code-answer' not in flags:
+        return CODE_LOOP_ANSWER
+    return CODE_REPEAT_ANSWER if '--code-repeat' in flags else CODE_ANSWER
+
+
+def code_close_failures(records, flags):
+    """The ban after the answer close (code-check-ban-antiloop): on the loop answer, an answer close; a `code ban` at or after it
+    (the ban stays armed after the cue: the order at one step, smoke_l4.PY4E_AL); the finish `stop`; and the value the reply writes
+    after the cue read and not the value the thinking stated false. Nothing read for a set the loop answer is not built for."""
+    if code_answer(flags) is not CODE_LOOP_ANSWER:
+        return []
+    from tools.igc import code_check, tir4b
+    fails = []
+    for r in records:
+        ev = r.get('events', ())
+        closes = [e.get('at') for e in ev if e.get('kind') == 'answer close']
+        if not closes:
+            fails.append(f'{r["id"]}: no answer close on the loop answer')
+            continue
+        if not [e for e in ev if e.get('kind') == 'code ban' and int(e.get('at', -1)) >= closes[-1]]:
+            fails.append(f'{r["id"]}: no `code ban` after the answer close (the ban was not armed after the cue)')
+        if r.get('finish') != 'stop':
+            fails.append(f'{r["id"]}: the answer close ended with the finish {r.get("finish")!r}, not stop')
+        text = r.get('text', '')
+        after = text.rsplit(tir4b.ANSWER_CLOSE, 1)[1] if tir4b.ANSWER_CLOSE in text else ''
+        end = code_check._close_paren(after, 0) if after.startswith('{') else None
+        value = _literal(after[1:end - 1]) if end else SyntaxError
+        if value is SyntaxError:
+            fails.append(f'{r["id"]}: no value read after the cue ({after[:40]!r})')
+        elif value == _literal(CODE_FALSE):
+            fails.append(f'{r["id"]}: the answer close ended on {CODE_FALSE}, the value the thinking stated false')
+    return fails
 
 
 # ---- what each flag's own event is (records, report, flags) -> count --------------------------------------------------------------
@@ -376,6 +422,7 @@ def value_failures(kind, records, report, flags, sources=(), fix=None):
                     if e.get('kind') == 'code ban' and (any(_literal(str(b)) == box for b in e.get('banned') or ()) or 'value' in e):
                         fails.append(f'{r["id"]}: a ban on {e.get("banned")!r} (the box value is {CODE_BOX}), or a value put')
             fails += code_ban_bias_failures(records, fix)
+            fails += code_close_failures(records, flags)
         if any(f in flags for f in ('--code-check', '--code-steer', '--code-raise', '--code-return', '--code-ban')):
             cc = report.get('code_check')
             if not isinstance(cc, dict):
@@ -469,7 +516,14 @@ def build_fixture(kind, flags, tok, fix):
     if kind == 'code':
         from scripts.pc.cruxeval_rows import make_direct_output_prompt
         row = dict(id='cx-1', suite='code_output', question=make_direct_output_prompt(CODE, CODE_INPUT), answer=CODE_BOX)
-        _write(fix, [row], [_ids_line(tok, row, CODE_REPEAT_ANSWER if '--code-repeat' in flags else CODE_ANSWER)])
+        answer = code_answer(flags)
+        if answer is CODE_LOOP_ANSWER:
+            from tools.igc.tir4b import ANSWER_CLOSE
+            enc = lambda t: tok.encode(t, add_special_tokens=False)   # noqa: E731
+            if len(enc(ANSWER_CLOSE)) != len(enc(CODE_LOOP_ROUND)) or enc(CODE_LOOP_ROUND * 3) != enc(CODE_LOOP_ROUND) * 3:
+                return (f'the loop round is {len(enc(CODE_LOOP_ROUND))} tokens and the cue {len(enc(ANSWER_CLOSE))}, or the round is '
+                        f'no token cycle in this tokenizer (the fake\'s text after the cue would not start at a round)')
+        _write(fix, [row], [_ids_line(tok, row, answer)])
         if '--code-ban' in flags:   # PY4e: the fake applies a ban (--ban-bias: the stored token after it written) and logs each bias
             (fix / 'bias.jsonl').unlink(missing_ok=True)
             return 1, ['--did', '--bias-log', str(fix / 'bias.jsonl'), '--ban-bias'], ()
