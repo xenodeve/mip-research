@@ -1,0 +1,217 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md TL-gap: confirmation stage 2 on B1's final half (testing line, step 5): the final-half misses, fresh control, rule pre-set before reading",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti (GPU 1), frozen run-859c79c (stamp ae87e13; includes the L10 fix), -c 393216, LIVE 12 (np 13), 8 seeds, T 0.6, signals tokprob,cand k 64, NOEXACT (exact-score scorer-only)",
+ "date": "2026-12-04",
+ "stage1": {
+  "run": "C:/Users/xenod/mip-work/bed4/fp-tlfinal-control (control only)",
+  "answers": 480,
+  "q": 240,
+  "seeds": 2,
+  "right_rule": 451,
+  "right_reader": 453,
+  "stuck_answers": 24,
+  "stuck_q": 18
+ },
+ "rows": "C:/Users/xenod/mip-work/tools-b1/rows-tlfinal-miss.jsonl: the 18 final-half q where stage 1's control had a stuck answer",
+ "records": "C:/Users/xenod/mip-work/bed4/fp-tlfmiss-{control,antiloop}",
+ "arms": {
+  "control": "--channel --stream-detect --unified-detect --loop-onset --sandbox-gate",
+  "antiloop": "control + --guard-progress --loop-close --answer-close --answer-rewind 2 --early-cycle --shape-cap 1024 --cover-cap 32768"
+ },
+ "seeds": "seed paired by (id, sample) across arms (144 of 144); samples 0-1 reuse stage 1's seeds (36 of 36), so pairs are read on samples 2-7 only (rule set before the run)",
+ "reader": "0 no-verdicts and 0 reader errors in either arm (nothing to rerun); corrected = reader, disagreements unread (control B1-N-019#7, arm B1-N-009#2, B1-N-064#2: rule wrong, reader right)",
+ "rule_preset": "pairs (id, sample) on samples 2-7, rule and reader; pass = lead >= 2 and one-sided sign p < 0.05 on both, distinct q beside; STOP if touched losses > touched gains",
+ "control": {
+  "all8": {
+   "answers": 144,
+   "right_rule": 78,
+   "right_reader": 79,
+   "corrected": 79,
+   "stuck": 55,
+   "stuck_q": 16,
+   "stuck_by": {
+    "tool_livelock": 25,
+    "thinking_loop": 30
+   },
+   "tokens": 333793
+  },
+  "s2_7": {
+   "answers": 108,
+   "right_rule": 57,
+   "right_reader": 58,
+   "corrected": 58,
+   "stuck": 43,
+   "stuck_q": 15,
+   "stuck_by": {
+    "tool_livelock": 21,
+    "thinking_loop": 22
+   },
+   "tokens": 229580
+  }
+ },
+ "antiloop": {
+  "all8": {
+   "answers": 144,
+   "right_rule": 102,
+   "right_reader": 104,
+   "corrected": 104,
+   "stuck": 0,
+   "tokens": 418053
+  },
+  "s2_7": {
+   "answers": 108,
+   "right_rule": 75,
+   "right_reader": 77,
+   "corrected": 77,
+   "stuck": 0,
+   "tokens": 261071
+  }
+ },
+ "pairs_s2_7": {
+  "rule": {
+   "antiloop_only": 20,
+   "control_only": 2,
+   "p": 6.06e-05,
+   "p_exact": "254/2^22",
+   "q_gain": 9,
+   "q_loss": 2,
+   "loss_ids": [
+    "B1-M-042#7",
+    "B1-N-009#2"
+   ]
+  },
+  "reader": {
+   "antiloop_only": 20,
+   "control_only": 1,
+   "p": 1.05e-05,
+   "p_exact": "22/2^21",
+   "q_gain": 9,
+   "q_loss": 1,
+   "loss_ids": [
+    "B1-M-042#7"
+   ]
+  },
+  "gain_q": [
+   "B1-M-026",
+   "B1-M-074",
+   "B1-M-086",
+   "B1-N-009",
+   "B1-N-019",
+   "B1-N-044",
+   "B1-N-064",
+   "B1-N-071",
+   "B1-N-074"
+  ]
+ },
+ "pairs_all8_info": {
+  "rule": "26 vs 2",
+  "reader": "26 vs 1"
+ },
+ "verdict": "PASSED: lead 18 (rule) and 19 (reader), p < 1e-4 both, 9 q",
+ "touched": {
+  "definition": "as tlgap-misses: the arm's answer of the pair carries an act (tool livelock, answer close, loop close, answer rewind); equals the set with a detect 'held' > 0 (48 of 48)",
+  "rule": {
+   "gains_with_act": 4,
+   "losses_with_act": 1
+  },
+  "reader": {
+   "gains_with_act": 5,
+   "losses_with_act": 1
+  },
+  "stop": "not triggered (losses 1 <= gains 4 rule, 5 reader)",
+  "touched_loss": "B1-M-042#7: livelock at call 24 (period 1, 20 rounds), answer close, wrong; control's answer stop, right",
+  "split_added_after_reading": "gains by control's finish, samples 2-7: rule 18 of 20 control tool-livelock stuck (4 with an arm act, 14 the arm drew no livelock), 1 control thinking-loop stuck, 1 control stop; reader 19 tool-livelock (5 with act), 1 thinking-loop"
+ },
+ "untouched_pairs_s2_7": {
+  "pairs": 71,
+  "rule": "16 vs 1",
+  "reader": "15 vs 0",
+  "note": "conditioned on the arm's own draw: an arm draw that livelocks is acted on and so leaves this set, a control draw that livelocks stays (livelocks move with the draw); not symmetric path noise"
+ },
+ "acts_all8": {
+  "tool_livelock": {
+   "answers": 33,
+   "q": 12,
+   "rounds_20": 33,
+   "rounds_8": 0,
+   "ended_by": "answer close 33",
+   "calls_after": 0,
+   "right": 15,
+   "wrong": 18
+  },
+  "answer_close": {
+   "answers": 44,
+   "q": 14,
+   "after_livelock": 33,
+   "other": 11,
+   "right": 15,
+   "wrong": 29
+  },
+  "loop_close": {
+   "events": 1064,
+   "answers": 40,
+   "q": 10,
+   "right_rule": 8,
+   "wrong_rule": 32,
+   "right_reader": 9,
+   "wrong_reader": 31,
+   "most": "B1-M-011#4 296, B1-M-011#1 125, B1-M-011#6 99, B1-M-041#5 95 (all wrong)"
+  },
+  "answer_rewind": {
+   "events": 22,
+   "answers": 11,
+   "q": 5,
+   "right": 0,
+   "wrong": 11
+  },
+  "any_act": {
+   "answers": 48,
+   "right_rule": 16,
+   "right_reader": 17
+  },
+  "control": "25 tool livelocks read, all 20 rounds, all end stuck (no --answer-close)"
+ },
+ "tokens": {
+  "all8": "418,053 vs 333,793 (+25.2 %)",
+  "s2_7": "261,071 vs 229,580 (+13.7 %)",
+  "cause_all8": {
+   "act_ctl_stuck": [
+    35,
+    89983
+   ],
+   "act_ctl_stop": [
+    13,
+    37888
+   ],
+   "noact_ctl_stuck": [
+    20,
+    -48316
+   ],
+   "noact_ctl_stop": [
+    76,
+    4705
+   ]
+  },
+  "cause_s2_7": {
+   "act_ctl_stuck": [
+    26,
+    26244
+   ],
+   "act_ctl_stop": [
+    11,
+    28978
+   ],
+   "noact_ctl_stuck": [
+    17,
+    -31208
+   ],
+   "noact_ctl_stop": [
+    54,
+    7477
+   ]
+  },
+  "read": "control's stuck answers are cut short at the livelock or the held repeat check; the arm writes on to an answer. The rise sits in a few acted answers: B1-M-042#0 +78,073 (control stuck), B1-L-016#2 +17,083, B1-M-011#4 +14,228 (296 loop closes); by q B1-M-042 +71,294, B1-M-011 +25,632, B1-L-016 +20,969. Untouched pairs where both finished: +4,705 (path noise). Not token-paired (12 in flight)"
+ },
+ "l10": "no 8-round livelock read in either arm (all 58 at 20 rounds)",
+ "gold_exposure": "rule and reader scored all 288 answers; no gold or reply text read. Tool-call arguments and tool results (not reply text) were printed during this read for both arms of B1-N-044#2, B1-N-064#3, B1-M-026#4, B1-N-019#2, and one lookup result of the first record (B1-L-016#0); none was used for any count"
+}

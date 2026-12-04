@@ -249,11 +249,18 @@ loop checks read at every `</tool_call>`, the livelock cut, `--answer-close`'s c
 |---|---|---|---|---|---|
 | Whole TL3 bed, 120 q x 2 seeds ([`tlgap-wholebed.json`](../results/tools-b1/tlgap-wholebed.json)) | 240 (120) per arm | arm 236 / 236 vs control 231 / 232 | rule 6 vs 1 (p 0.0625), corrected 5 vs 1 (p 0.109): **not passed** | 0 vs 8 (5 tool livelocks, 3 thinking-loop) | 173,024 vs 160,912 (+7.5 %: the touched loss +10,309, path noise in untouched pairs +8,033) |
 | The misses: the 9 q with a stuck answer in that control or unfinished in TL3, 8 seeds, fresh control ([`tlgap-misses.json`](../results/tools-b1/tlgap-misses.json)) | 72 (9) per arm | arm 57 / 57 vs control 45 / 47 (all 8 samples) | samples 2-7 (stated before the run; 0-1 reuse the whole-bed seeds): **rule 12 vs 0 (p 0.00024), reader 10 vs 0 (p 0.001), 5 q: passed** | **0 vs 25** | 132,958 vs 149,392 (-11 %; 12 in flight, paired by (id, sample) seed, not token-paired) |
+| Final half (confirmation): the 18 q where a control of B1's final half (240 q x 2 seeds, 480 answers, 451 / 453 right) left a stuck answer (24), 8 seeds, fresh control, frozen 859c79c with the L10 fix ([`tlfinal-confirm.json`](../results/tools-b1/tlfinal-confirm.json)) | 144 (18) per arm | arm 102 / 104 vs control 78 / 79 (all 8 samples); 75 / 77 vs 57 / 58 (samples 2-7) | samples 2-7 (stated before the run; 0-1 reuse stage 1's seeds): **rule 20 vs 2 (p 6.1e-5), reader and corrected 20 vs 1 (p 1.0e-5), 9 q: passed** | **0 vs 55** (25 tool livelocks, 30 thinking-loop; 16 q) | 418,053 vs 333,793 (+25 %; samples 2-7 +13.7 %: control's stuck answers cut short, the arm writes on; B1-M-042#0 alone +78,073) |
 
 - **Where the act is:** of the gains on the misses 6 carry an act, 0 losses carry one. On the whole bed 3 of 6 gains carry it, and the
   one loss (B1-M-022#0, the 8-round branch, [failures](failures.md) L10) does.
 - **The room:** the act's room is a stuck answer, and over the 120 q only these 9 q left one in control or TL3; the whole-bed
-  read at 2 seeds spreads that room over 120 q. Both rows stand, neither replaces the other. Not yet run: the final half and a fresh set (testing line, step 5).
+  read at 2 seeds spreads that room over 120 q. Both rows stand, neither replaces the other.
+- **The final half (testing line, step 5):** confirmed on its misses. Touched pairs (the arm's answer carries an act) 4 gains (rule) / 5
+  (reader) against 1 loss (B1-M-042#7, livelock then answer close, wrong): the stop rule is not met. Of the 20 gains 18 / 19 are
+  pairs where control's draw livelocked and ended stuck, 14 of them with no livelock in the arm's draw (livelocks move with the draw).
+  Every act over the 8 samples: 33 livelock reads, all at 20 rounds, all ended by the answer close with 0 calls after (15 right, 18
+  wrong); 1,064 loop closes in 40 answers (8 right, 32 wrong); 22 answer rewinds in 11 answers (0 right). Not yet run: a fresh set,
+  and the trade-off on a sample of right answers.
 
 **The Python mini-sandbox (PY1-PY4).** The bed (PY2, [`py2-bed.json`](../results/modules-1201/py2-bed.json)): 160 arm-half
 questions, 40 CRUXEval-O rows with the most executed steps and 120 generated programs (lists, dicts, strings, integer arithmetic,
