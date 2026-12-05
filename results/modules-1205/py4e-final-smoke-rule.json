@@ -1,0 +1,28 @@
+{
+ "plan": "modules master plan PY4e: the smoke of the final-half runner (sh scripts/pc/py4e_final.sh --go all smoke), its read rule",
+ "written": "2026-12-05, before the smoke ran: no smoke answer exists (no fp-py4ef-smoke* folder in mip-work/bed4; mip-work/modules-cpu/py4e-final/smoke holds rows-smoke.jsonl only)",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti), frozen tree run-d15edc5",
+ "rows": "6 development rows of PY3's bed, read already: py2gen-58, py2gen-111, py2gen-7, cruxeval-sample_128 (r2's wins), py2gen-388, py2gen-345 (the py4e safety bank); no final row",
+ "answers": "12 first-pass answers (6 rows x 2 seeds, ARM=antiloop + --code-check), then py4eal-ref and py4eal on each non-empty bank x 2 seeds",
+ "pass_when_all_hold": [
+  {"item": "all 12 answers finish",
+   "observable": "fp-py4ef-smoke*/antiloop/records.json holds 12 records (6 ids x 2 seeds), each with a finish reason; antiloop.log has '^tir4b exit 0'. A stuck or loop-closed answer is finished (its finish reported by kind); a missing record or an error record fails"},
+  {"item": "--code-check events present",
+   "observable": "at least one event of kind 'code output' or a 'verified candidate close' on the code_check route in the smoke's first-pass records (count reported)"},
+  {"item": "anti-loop events present",
+   "observable": "at least one event of a kind the anti-loop flags write ('loop close', 'loop trim', 'closing line', 'answer close', 'answer rewind') in the smoke's records, the first pass and both fork arms, counted per stage and arm",
+   "caution": "read before the rule was fixed, counts only: on these 6 rows the stored records hold anti-loop events only in r2's py4eal fork after a ban (answer rewind 8, answer close 5 on 10 answers, 4 q); py4eal-ref (the same flags, the ban withheld) wrote none, and no first pass on them ran the anti-loop flags. The clause can fail because no loop occurred, not because the mechanism broke; the read says which"},
+  {"item": "at least one bank non-empty",
+   "observable": "wc -l of bank-room.jsonl + bank-right.jsonl > 0 (the runner stops the smoke when both are empty); a bank's not_banked list and outside.json's armed_outside_not_banked reported"},
+  {"item": "both fork arms, the reader and read-ban complete",
+   "observable": "for each non-empty bank: fork-<bank>/py4eal-ref.log and py4eal.log hold 'tir4b exit 0'; py4d_fork.py missing gives 0 for each arm folder and its cut folder; read-py4eal.json written (read-ban exit 0); the DONE marker present"},
+  {"item": "no connect retry runs out",
+   "observable": "in each fork arm log, no connect failure raised after the last of CONNECT_WAITS (no line '(9 of 9)' followed by a URLError, and the arm's exit 0); retry lines counted and reported. The first pass runs the frozen tree's tir4b, which has no connect retry: a connect failure there shows as a missing record or tir4b exit not 0 (item 1)"}
+ ],
+ "fails_when": "any item does not hold; the read names which and stops the final stages until it is read",
+ "not_part_of_the_rule": [
+  "control has not run on the 204 final rows: not needed for the pass rule (the comparison is py4eal against py4eal-ref at the fork, paired on the same prefix, card and seeds), recorded as not run",
+  "the reference flag set (smoke_l4.ANTILOOP + --code-check) is in no gate set of the stamp results/modules-1201/q3-stamp-d15edc5.json (commit 1cbba34, 77 flag sets): it is PY4E_AL less --code-ban; the smoke is its first live first-pass run",
+  "answer classes at the fork are read by read-ban's fork_class (prefix_steer_done or a steered value after the cut); tools/igc/answer_class.classify_answer reads only the record's events, and a fork record holds no event before the cut, so it says the model's own for a fork whose box value was steered before the cut"
+ ]
+}
