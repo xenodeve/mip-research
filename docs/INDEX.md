@@ -112,7 +112,7 @@ Only solid rows; each links to the page that holds its setup, and the [master ta
 
 ### Modules (2026-12-02/05)
 
-MIP-Tools, the Python mini-sandbox, MIP-Search and MIP-Syntax on **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, arm-half rows except where a row says otherwise (Tools TL-gap on its final half and on a fresh set; PY4 (c) on the final half, 40 py2gen questions; SE3 (a) on the final half's and a fresh set's own-article tier; the PY4e final half is prepared or running, not read), T 0.6, 2
+MIP-Tools, the Python mini-sandbox, MIP-Search and MIP-Syntax on **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, arm-half rows except where a row says otherwise (Tools TL-gap on its final half and on a fresh set; PY4 (c) on the final half, 40 py2gen questions; SE3 (a) on the final half's and a fresh set's own-article tier; the PY4e final half's fork stage, where a stop condition fired: an answer close ended on a value proved false in a form the ban's spellings lack, 2 answers, so not a pass), T 0.6, 2
 seeds, full context; the full tables and every record: [benchmarks](benchmarks.md#modules-on-the-pc-layer-tools-the-python-mini-sandbox-search-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-12-0205).
 
 | Set | Card | Arm | Result | Page |

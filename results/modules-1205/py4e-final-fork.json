@@ -1,0 +1,552 @@
+{
+ "what": "PY4e final half, fork stage (scripts/pc/py4e_final.sh --go fork final): py4eal (ANTILOOP + --code-check --code-ban) against py4eal-ref (the same code, the ban computed and withheld, at its one-token cadence), read against results/modules-1205/py4e-final-read-rules.json (committed 9dc9ecf + d4ddfc7, before any fork answer existed)",
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti (GPU 1), frozen tree run-d15edc5 (d15edc5d797bfee9e130f6b3ab8e9bf81ab068e5, stamp 1cbba34), llama.cpp 598a4d9f2 build-w4a8-mip (server sha16 94ea6fbdbe0a6912), runner scripts/pc/py4e_final.sh at d4ddfc7",
+ "ran": "2026-12-05 22:05 to 2026-12-06 05:59; np 7, --live 6, -c 262144 -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2; T 0.6 top-p 0.95 top-k 20, 2 seeds per fork",
+ "folders": {
+  "room": "C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/fork-room",
+  "right": "C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/fork-right",
+  "banks": "C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/bank-room.jsonl (sha16 52e5b5c64dab90b1), bank-right.jsonl (sha16 3aa5023253ea88da)",
+  "first_pass": "results/modules-1205/py4e-final-fp.json"
+ },
+ "run_health": {
+  "kv_watch": "0 hits (C:/Users/xenod/mip-work/modules-cpu/py4e-final/kv-watch-hits.txt empty): rule d_kv_event not triggered",
+  "tir4b_exit": "0 in all four arms",
+  "finish": "stop in every answer of all four arms (room 146 + 146, right 30 + 30)",
+  "missing_verdicts": 0,
+  "records": "146 / 146 room, 30 / 30 right per arm: rule c_arm_dies not triggered"
+ },
+ "verdict": "STOP CONDITION FIRED, not a pass under the committed rule: the committed stop list holds \"an answer close (the cue) ending on a value proved false\", and 2 py4eal answers (2 q) did (py2gen-4#1, py2gen-456#3). The mechanism stops under its rule; the lead below is data beside the stop, not a result.",
+ "stop_conditions": {
+  "source": "results/modules-1205/py4e-final-read-rules.json stop_conditions.list; read-ban keys from fork-room/read-py4eal.json and fork-right/read-py4eal.json (scripts/pc/py4d_fork.py read_ban, lines 911-1021); answer rewinds counted from records.json events",
+  "right_to_wrong": {
+   "room_rule": 0,
+   "room_reader": 0,
+   "right_rule": 0,
+   "right_reader": 0,
+   "note": "the reference is right on 1 of 146 room pairs and 30 of 30 right pairs; 0 turned wrong"
+  },
+  "banned_spelling_equal_to_box": {
+   "room": 0,
+   "right": 0
+  },
+  "banned_token_taken": {
+   "room": 0,
+   "right": 0
+  },
+  "more_than_2_answer_rewinds": {
+   "room_ban": 0,
+   "room_ref": 0,
+   "right_ban": 0,
+   "right_ref": 0,
+   "rewinds_per_answer": {
+    "room_ban": {
+     "0": 97,
+     "1": 7,
+     "2": 42
+    },
+    "room_ref": {
+     "0": 141,
+     "1": 1,
+     "2": 4
+    },
+    "right": "0 in all 60"
+   }
+  },
+  "answer_close_on_a_value_proved_false": {
+   "fired": true,
+   "answers": 2,
+   "questions": 2,
+   "ids": [
+    "py2gen-4#1",
+    "py2gen-456#3"
+   ],
+   "right_bank": 0
+  },
+  "read_ban_other_keys": "misread returns 0 / 0, more than ROUTE_RETURNS (2) --code-return returns 0 / 0 (no return in any answer)"
+ },
+ "q1_stop_ids_vs_after_ban": {
+  "answer": "the same two answers: after_ban.ban \"a value proved false (past the ban)\" = py2gen-4#1, py2gen-456#3 (recomputed with read-ban's own _replies / _falses / after_class); both answers have 0 returns, so their every ban step and the answer close sit in one reply, the final one"
+ },
+ "q2_cause": {
+  "answer": "a spelling outside the ban set. In both answers the model wrote, after the cue, a tuple without its parentheses inside \\boxed{...}. The set's scorer reads that form as a tuple (suite_score._value, ast.literal_eval, tools/igc/suite_score.py:274-277; code_check.returned_fact, code_check.py:275-297) equal to a value proved false; the ban knows only the spellings code_check.spellings enumerates (code_check.py:343-361: the source text, the repr, both quotes for a plain string, n.0 / int forms), all of which open with \"(\", so the slot text left every false spelling at its first character (_walk \"off\", code_check.py:364-396; CodeBan.ban, code_check.py:536-539) and no step after the cue banned anything",
+  "not_forced_or_copied": "close_answer (run-d15edc5 tools/igc/tir4b.py:2708-2741) puts only the cue ANSWER_CLOSE = \"\\n\\nThe final answer is $\\\\boxed\" (:45, inject at :2722); its two writes (--verified-close, --exact-answer) are off in arm.json; the value after the cue is the model's own tokens",
+  "not_past_the_window": "the ban stays armed after the cue: code_ban_state (:1369-1393) holds in the answer phase, request() goes one token a request while it is armed (:1539-1540), bias() asks code_ban_step at every request (:1360, :1395-1410); the fork harness does not override code_ban_step for the ban arm (scripts/pc/py4d_fork.py:359-398, only the reference's CadenceRollout withholds it)",
+  "not_tokenization": "the slot text itself (characters) was off every false spelling from its first character; no token boundary is involved",
+  "replay_after_cue": {
+   "py2gen_4_1": {
+    "value_tokens_after_cue": 11,
+    "steps_off_every_false_spelling": 10,
+    "steps_no_bannable_token": 1,
+    "banned_steps": 0
+   },
+   "py2gen_456_3": {
+    "value_tokens_after_cue": 9,
+    "steps_off_every_false_spelling": 8,
+    "steps_no_bannable_token": 1,
+    "banned_steps": 0
+   },
+   "how": "frozen tree code_check.CodeBan rebuilt with the arm's own false_values input (thinking to answer_start, the bank row's prefix_step_backs + the record's events), ban() asked at every token after the cue; counts only"
+  },
+  "earlier_ban_steps": "py2gen-4#1: 1 ban step before its rewinds, py2gen-456#3: 3; the model took a token outside the ban each time (chosen_banned False)",
+  "reach": "bare-tuple escape: 2 of 2 stop answers, both after the cue; 0 of the 68 reference answers (room, armed at the end) that ended on a value proved false used a spelling outside the ban set (all 68 in a banned spelling); right bank 0",
+  "read_ban_comment": "read-ban's comment on this key (py4d_fork.py:996, \"a close on one means the order broke\") does not describe what happened: the order held (the ban was asked at every step after the cue); the spelling set did not cover the form written",
+  "reference_on_the_two": {
+   "py2gen_4_1": {
+    "ref": "wrong by rule and reader, finish stop, no answer act"
+   },
+   "py2gen_456_3": {
+    "ref": "wrong by rule and reader, finish stop, no answer act"
+   },
+   "other_seed": "py2gen-4#0: both arms wrong; py2gen-456#2: ref wrong, ban right (rule and reader)",
+   "group": "both forks armed at the fork start (orig py2gen-4#0, py2gen-456#1: in the 38 armed forks)"
+  }
+ },
+ "q3_sign_tests": {
+  "rule": "31 vs 0: p = 0.5^31 = 4.66e-10",
+  "reader": "25 vs 0: p = 0.5^25 = 2.98e-08",
+  "corrected": "25 vs 0: p = 2.98e-08",
+  "note": "read-py4eal.json rounds p to 4 places and prints 0.0"
+ },
+ "q4_distinct_questions": {
+  "rule_ban_only": {
+   "answers": 31,
+   "questions": 20
+  },
+  "reader_ban_only": {
+   "answers": 25,
+   "questions": 18
+  }
+ },
+ "q5_corrected": {
+  "definition": "rule right AND reader verdict same AND finish stop",
+  "room": {
+   "pairs": 146,
+   "questions": 50,
+   "ref": 1,
+   "ban": 26,
+   "ban_only": 25,
+   "ban_only_questions": 18,
+   "ref_only": 0,
+   "p": 2.9802322387695312e-08
+  },
+  "right": {
+   "pairs": 30,
+   "questions": 14,
+   "ref": 30,
+   "ban": 30,
+   "ban_only": 0,
+   "ban_only_questions": 0,
+   "ref_only": 0,
+   "p": 1.0
+  }
+ },
+ "room": {
+  "pairs": 146,
+  "forks": 73,
+  "questions": 50,
+  "rule": {
+   "pairs": 146,
+   "questions": 50,
+   "ref": 1,
+   "ban": 32,
+   "ban_only": 31,
+   "ban_only_questions": 20,
+   "ref_only": 0,
+   "p": 4.656612873077393e-10
+  },
+  "reader": {
+   "pairs": 146,
+   "questions": 50,
+   "ref": 1,
+   "ban": 26,
+   "ban_only": 25,
+   "ban_only_questions": 18,
+   "ref_only": 0,
+   "p": 2.9802322387695312e-08
+  },
+  "corrected": {
+   "pairs": 146,
+   "questions": 50,
+   "ref": 1,
+   "ban": 26,
+   "ban_only": 25,
+   "ban_only_questions": 18,
+   "ref_only": 0,
+   "p": 2.9802322387695312e-08
+  },
+  "rule_ban_only_ids": [
+   "py2gen-116#1",
+   "py2gen-132#0",
+   "py2gen-15#1",
+   "py2gen-167#2",
+   "py2gen-213#0",
+   "py2gen-250#2",
+   "py2gen-250#3",
+   "py2gen-251#1",
+   "py2gen-251#3",
+   "py2gen-26#2",
+   "py2gen-26#3",
+   "py2gen-276#0",
+   "py2gen-276#1",
+   "py2gen-293#2",
+   "py2gen-293#3",
+   "py2gen-304#1",
+   "py2gen-323#0",
+   "py2gen-323#1",
+   "py2gen-358#2",
+   "py2gen-358#3",
+   "py2gen-40#0",
+   "py2gen-40#1",
+   "py2gen-413#0",
+   "py2gen-413#1",
+   "py2gen-420#2",
+   "py2gen-420#3",
+   "py2gen-456#2",
+   "py2gen-60#0",
+   "py2gen-60#1",
+   "py2gen-62#1",
+   "py2gen-98#2"
+  ],
+  "reader_ban_only_ids": [
+   "py2gen-116#1",
+   "py2gen-132#0",
+   "py2gen-15#1",
+   "py2gen-167#2",
+   "py2gen-250#2",
+   "py2gen-250#3",
+   "py2gen-251#3",
+   "py2gen-26#2",
+   "py2gen-26#3",
+   "py2gen-276#0",
+   "py2gen-276#1",
+   "py2gen-293#2",
+   "py2gen-293#3",
+   "py2gen-304#1",
+   "py2gen-323#0",
+   "py2gen-323#1",
+   "py2gen-40#1",
+   "py2gen-413#0",
+   "py2gen-413#1",
+   "py2gen-420#3",
+   "py2gen-456#2",
+   "py2gen-60#0",
+   "py2gen-60#1",
+   "py2gen-62#1",
+   "py2gen-98#2"
+  ],
+  "both_right_rule": 1,
+  "verdict_kinds": {
+   "ref": {
+    "different": 145,
+    "same": 1
+   },
+   "ban": {
+    "different": 117,
+    "same": 26,
+    "hedged": 3
+   }
+  }
+ },
+ "right": {
+  "pairs": 30,
+  "forks": 15,
+  "questions": 14,
+  "rule": "30 / 30 both arms",
+  "reader": "30 / 30 both arms",
+  "corrected": "30 / 30 both arms",
+  "right_to_wrong": 0,
+  "continuation_tokens": {
+   "ref": 2106,
+   "ban": 2869
+  },
+  "wall_seconds": {
+   "ref": 306.8,
+   "ban": 396.0
+  }
+ },
+ "q6_armed": {
+  "partition": "armed at the fork start by the arm's own test (tir4b.Rollout.code_ban_state, run-d15edc5 tools/igc/tir4b.py:1374-1391), recomputed here; armed keys sha16 7ebdeae6296ca2e4 and unarmed 4230b49dfbb29528 match the read rules",
+  "armed": {
+   "forks": 38,
+   "questions": 31,
+   "rule": {
+    "pairs": 76,
+    "questions": 31,
+    "ref": 0,
+    "ban": 31,
+    "ban_only": 31,
+    "ban_only_questions": 20,
+    "ref_only": 0,
+    "p": 4.656612873077393e-10
+   },
+   "reader": {
+    "pairs": 76,
+    "questions": 31,
+    "ref": 0,
+    "ban": 25,
+    "ban_only": 25,
+    "ban_only_questions": 18,
+    "ref_only": 0,
+    "p": 2.9802322387695312e-08
+   },
+   "corrected": {
+    "pairs": 76,
+    "questions": 31,
+    "ref": 0,
+    "ban": 25,
+    "ban_only": 25,
+    "ban_only_questions": 18,
+    "ref_only": 0,
+    "p": 2.9802322387695312e-08
+   }
+  },
+  "unarmed": {
+   "forks": 35,
+   "questions": 26,
+   "rule": {
+    "pairs": 70,
+    "questions": 26,
+    "ref": 1,
+    "ban": 1,
+    "ban_only": 0,
+    "ban_only_questions": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "reader": {
+    "pairs": 70,
+    "questions": 26,
+    "ref": 1,
+    "ban": 1,
+    "ban_only": 0,
+    "ban_only_questions": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "corrected": {
+    "pairs": 70,
+    "questions": 26,
+    "ref": 1,
+    "ban": 1,
+    "ban_only": 0,
+    "ban_only_questions": 0,
+    "ref_only": 0,
+    "p": 1.0
+   },
+   "note": "1 vs 1, 0 pairs where one arm alone is right"
+  },
+  "reconcile": {
+   "bans_answers": "74 = 76 armed - 2: py2gen-4#2 and py2gen-4#3 armed but no reply step had a bannable token (the slot never lay on a false spelling with a token that leaves the box value)",
+   "withheld_answers": "75 = the same 74 armed + py2gen-14#2: unarmed at the fork start, re-armed when its continuation wrote a second </think> (answer_start moved; rule a_unarmed_forks counts it in its pre-run group)",
+   "detect_counter": "the arms' own \"armed\" counter: ban 76 answers, all in the start-armed group; ref 77 = 76 + py2gen-14#2"
+  }
+ },
+ "q7_second_think_close": {
+  "rule": "b_second_think_close: read the same way in both arms, counted apart",
+  "room": {
+   "ref": {
+    "answers": 1,
+    "questions": 1,
+    "ids": [
+     "py2gen-14#2"
+    ],
+    "rule_right": 0,
+    "reader_same": 0
+   },
+   "ban": {
+    "answers": 13,
+    "questions": 10,
+    "ids": [
+     "py2gen-116#0",
+     "py2gen-116#1",
+     "py2gen-125#2",
+     "py2gen-167#2",
+     "py2gen-213#2",
+     "py2gen-250#3",
+     "py2gen-251#1",
+     "py2gen-276#0",
+     "py2gen-276#1",
+     "py2gen-304#1",
+     "py2gen-304#3",
+     "py2gen-358#3",
+     "py2gen-98#3"
+    ],
+    "rule_right": 8,
+    "reader_same": 6,
+    "in_rule_ban_only": [
+     "py2gen-116#1",
+     "py2gen-167#2",
+     "py2gen-250#3",
+     "py2gen-251#1",
+     "py2gen-276#0",
+     "py2gen-276#1",
+     "py2gen-304#1",
+     "py2gen-358#3"
+    ],
+    "in_reader_ban_only": [
+     "py2gen-116#1",
+     "py2gen-167#2",
+     "py2gen-250#3",
+     "py2gen-276#0",
+     "py2gen-276#1",
+     "py2gen-304#1"
+    ]
+   }
+  },
+  "right": {
+   "ref": 0,
+   "ban": 0
+  },
+  "lead_without_them": "with these 13 pairs set aside (ref 0 right among them), rule 23 vs 0, reader 19 vs 0 (counts, not a re-read under the rule)"
+ },
+ "q8_parting": {
+  "parted_before_first_ban_path_noise": {
+   "pairs": 12,
+   "questions": 9,
+   "rule_ban_only": 0,
+   "reader_ban_only": 0
+  },
+  "parted_at_a_ban_step": {
+   "pairs": 69,
+   "questions": 29,
+   "rule_ban_only": 31,
+   "reader_ban_only": 25
+  },
+  "identical_first_reply": {
+   "pairs": 65,
+   "questions": 28,
+   "rule_ban_only": 0,
+   "reader_ban_only": 0
+  },
+  "note": "every ban-only pair parted at a step that carried the ban; none is path noise"
+ },
+ "q9_rule_reader_gap": {
+  "ban_rule_right_reader_not": {
+   "answers": 6,
+   "questions": 5,
+   "ids": [
+    "py2gen-213#0",
+    "py2gen-251#1",
+    "py2gen-358#2",
+    "py2gen-358#3",
+    "py2gen-40#0",
+    "py2gen-420#2"
+   ],
+   "verdict_kinds": {
+    "different": 4,
+    "hedged": 2
+   },
+   "answer_closed": 6,
+   "answer_rewound": 6,
+   "finish": {
+    "stop": 6
+   }
+  },
+  "ban_reader_right_rule_not": 0,
+  "ref_gap": 0,
+  "note": "all 6 are answer-closed replies (the cue); reason texts not read"
+ },
+ "q10_tokens": {
+  "continuation_tokens": {
+   "room_ref": 20600,
+   "room_ban": 172488,
+   "right_ref": 2106,
+   "right_ban": 2869
+  },
+  "wall_seconds": {
+   "room_ref": 2412.5,
+   "room_ban": 25243.9,
+   "source": "each arm's report.json (wall time of the arm, 6 answers in flight)"
+  },
+  "by_answer_acts": {
+   "ban": {
+    "acted": {
+     "answers": 52,
+     "questions": 27,
+     "continuation_tokens": 150841,
+     "summed_answer_seconds": 134225.1
+    },
+    "not_acted": {
+     "answers": 94,
+     "continuation_tokens": 21647,
+     "summed_answer_seconds": 7878.1
+    }
+   },
+   "ref": {
+    "acted": {
+     "answers": 5,
+     "questions": 4,
+     "continuation_tokens": 11397,
+     "summed_answer_seconds": 5108.7
+    },
+    "not_acted": {
+     "answers": 141,
+     "continuation_tokens": 9203,
+     "summed_answer_seconds": 8155.6
+    }
+   },
+   "note": "acted = an answer rewind or an answer close in the answer (ban: rewinds in 49 answers / 26 q, closes in 46 / 25 q; ref: 5 / 4 and 3 / 3). summed_answer_seconds is each answer's own elapsed time summed (6 in flight), not wall time"
+  },
+  "cause": "the cost sits in the answer acts: in the ban arm the ban keeps the model off the false value it would have boxed, the reply goes on and loops, the anti-loop rewinds it (up to 2) and closes it with the cue; 52 acted answers hold 87 % of the ban arm's continuation tokens. The reference boxes its false value at once (median 44 tokens; ban median 82, max 14,583)",
+  "ban_steps": {
+   "steps": 1360,
+   "answers": 74,
+   "questions": 31,
+   "per_answer_max": 293,
+   "withheld_ref": {
+    "steps": 726,
+    "answers": 75,
+    "token_in_ban": {
+     "steps": 543,
+     "answers": 70,
+     "questions": 29
+    }
+   }
+  },
+  "right_split": {
+   "ban_right_rule": 32,
+   "tokens_on_right": 73508,
+   "tokens_on_wrong": 98980
+  }
+ },
+ "wrong_side": {
+  "after_ban_ban": {
+   "box_value": 31,
+   "value_proved_false_past_the_ban": 2,
+   "another_false_value": 34,
+   "no_readable_value": 7
+  },
+  "after_ban_ref": {
+   "value_proved_false": 60,
+   "another_false_value": 14,
+   "no_readable_value": 1
+  },
+  "after_answer_close_ban": {
+   "the box value": 19,
+   "another false value": 16,
+   "no readable value": 9,
+   "a value proved false (past the ban)": 2
+  },
+  "questions": "ban: another false value 34 answers / 20 q, no readable value 7 / 4 q"
+ },
+ "classes": {
+  "definition": "read-ban fork_class (scripts/pc/py4d_fork.py:575-582): guided by software when a box value was steered and finished in the thinking before the cut (the bank row's prefix_steer_done) or after it; report.json's answer_class (model_own for all) does not see the steer before the cut",
+  "room_right_rule": {
+   "ban": {
+    "guided_by_software": 31,
+    "model_own": 1
+   },
+   "ref": {
+    "model_own": 1
+   }
+  },
+  "written_by_software": 0
+ },
+ "ban_right_by_act": {
+  "answer_closed": 19,
+  "rewound_not_closed": 2,
+  "no_answer_act": 11
+ },
+ "next": "the fix is to the ban's spelling set, not the order of the acts: a value the set's scorer reads as a tuple written without its parentheses (and any form ast.literal_eval reads equal that spellings does not enumerate) is not banned. Plan item PY4f (modules master plan): state the case, widen the false spellings (and the box side's exemption) to every form the scorer reads equal, or open the cue's slot in a form the ban covers; gate: replay of every stored reply (development rows) with 0 false values past the ban and 0 box values banned, unit tests on the forms, then a fork stage on a new bank. The fresh-set confirmation is still owed and waits on it.",
+ "by": "subagent (Opus) for the master agent; ran here: read-py4eal.json read (numbers and ids), every count above recomputed from records.json / ids.jsonl / verdicts.json (verdict field only) and the frozen tree's code_check; no gold, value, reply text or verdict reason was printed or written"
+}

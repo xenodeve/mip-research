@@ -67,7 +67,7 @@ Python mini-sandbox) and [math master plan](docs/plans/2026-11-25-math-master-pl
 | **MIP-Antiloop** | loops, by kind, closed so the model answers | in `stack`; the reference arm Search is measured on (in Tools its acts are the arm) | on the 240 Search questions x 2: **69 vs 33** of 480 right by the rule (69 vs 36 reader), stuck **0 vs 412**, against control's first pass on the same rows and seeds; tokens 2,086,952 vs 2,095,164 (RTX 5060 Ti) [^antiloopsearch] |
 | **MIP-Tools / MCP Adapter** | the call the model does not make, the result it does not trust, the call it repeats without end | the tool-livelock read with MIP-Antiloop: passed on the arm half's misses, confirmed on the final half's misses and on a fresh set; opening the call and the call's fixed parts built, not measured | fresh set B1F, 240 q x 2: **474 vs 464** of 480 (rule and reader), +12 / -2, p 0.0065, stuck 0 vs 14 (RTX 5060 Ti) [^tools] |
 | **MIP-Search** | the fact the model does not know | the steered fact at the hesitation mark: passed on the arm half and the held-out check side, confirmed on the final half and on a fresh set nobody had read, measured with an **oracle fact source**; the live retriever is still in development | fresh set, 100 q x 2: **28 vs 9** of 200 by the rule against MIP-Antiloop alone, +24 / -5, p 2.7e-04; reader 32 vs 10, +26 / -4, p 3.0e-05 (RTX 4070 SUPER) [^search] |
-| **MIP-Sandbox**, first phase: the Python mini-sandbox | the output of a program the model would predict | the question's program run in the box, the answer written by software: confirmed on the final half; **the value-proven-false ban in the reply (PY4e): its runner's smoke passed on development rows; the reference first pass on the 204 unread final-half questions and its banks are done; the paired fork stage is about to run, no measurement yet** | final half, 40 q x 2: **80 vs 54** of 80 (rule and reader), +26 / -0, p 1.5e-08 (RTX 4070 SUPER) [^py4] |
+| **MIP-Sandbox**, first phase: the Python mini-sandbox | the output of a program the model would predict | the question's program run in the box, the answer written by software: confirmed on the final half; **the value-proven-false ban in the reply (PY4e): on the final half's fork stage a stop condition fired (2 answers closed on a value proved false, written in a form the ban's spellings lack), so not a pass; the spellings are being widened (PY4f) before a fork stage on a fresh set** | final half, 40 q x 2: **80 vs 54** of 80 (rule and reader), +26 / -0, p 1.5e-08 (RTX 4070 SUPER) [^py4] |
 | **MIP-Syntax** | a tool call or JSON block that would not parse | beds built and control's first pass read: **no room** on any of the 15 sets measured (fewer than the 5 questions with a parse break the reach rule asks), so no arm is run yet | BFCL 291 q x 2 and SY7's 12 sets (BFCL live and parallel, JSONSchemaBench) 332 q x 2: at most 3 q with a break on any set (RTX 5060 Ti) [^syntax] |
 
 **What the results say, per module.**
@@ -101,10 +101,12 @@ Python mini-sandbox) and [math master plan](docs/plans/2026-11-25-math-master-pl
   server only, and the JSON side needs a schema-bound grammar first; it waits for a bed where the model breaks structure often
   enough to measure.
 
-**About to run:** the mini-sandbox's PY4e (after `</think>`, the tokens of a value the box
-proved false are banned where the reply writes the answer; never forced, never inserted; ruling 15): its runner's smoke passed on
-development rows, and the reference first pass on the 204 unread final-half questions and its banks are done; the paired fork stage comes
-next; no ban answer on them yet.
+**The mini-sandbox's PY4e** (after `</think>`, the tokens of a value the box proved false are banned where the reply writes the
+answer; never forced, never inserted; ruling 15) **stopped under its rule on the final half's fork stage** (4B NVFP4 W4A8 ·
+llama.cpp+MIP · PC layer, RTX 5060 Ti): 2 answers closed with the answer cue on a value proved false, the model writing a tuple
+without its parentheses, a form the ban's spellings do not hold. Every other stop condition held. The fix is to the ban's spellings
+(PY4f), then a fork stage on a fresh set; until then PY4e has no result. The paired counts are kept as data in
+`results/modules-1205/py4e-final-fork.json`.
 
 ## What MIP is, and where it stands
 
@@ -431,7 +433,7 @@ a form choice, a factor search, a token run, a contradiction) decides what is pu
 | Item | Target |
 |---|---|
 | **Search's live retriever** | The steered fact at the hesitation mark is confirmed on the final half and on a fresh set with oracle facts; next the live retriever, which must select the subject's article and sentence with no wrong fact before it replaces the oracle |
-| **PY4e, the value proven false banned in the reply** (smoke passed; the reference first pass and banks on the 204 done; the fork stage next) | Measured on unread final-half questions of the mini-sandbox bed, under ruling 15 (ban only, never force or insert; a right answer turned wrong stops it) |
+| **PY4e, the value proven false banned in the reply** (the final half's fork stage stopped under its rule: 2 answer closes on a value proved false, a form the ban's spellings lack; PY4f widens them, then a fork stage on a fresh set) | Measured on unread final-half questions of the mini-sandbox bed, under ruling 15 (ban only, never force or insert; a right answer turned wrong stops it) |
 | **Tools: open the call, trust the result** | Built, not measured: opening the call in the token stream, the call's fixed parts filled by software; measured where control leaves room for them |
 | **Syntax on a bed with room** | Ruling 14's ban after `</think>` waits for a set where the model breaks a call or JSON structure in at least 5 questions |
 | **One Colab session for every ready module** | Once the NVFP4 work is finished: every ready module in one session, on the card chosen by calculation |
@@ -564,7 +566,7 @@ token channel) สุ่มที่ T 0.6 context เต็ม และทุ�
 | **MIP-Antiloop** | loop แต่ละแบบ ปิดให้ model ตอบได้ | อยู่ใน `stack` และเป็น arm อ้างอิงที่ใช้วัด Search (ใน Tools การลงมือของมันคือตัว arm) | บนโจทย์ Search 240 ข้อ x 2: ถูก **69 ต่อ 33** จาก 480 ตามกฎ (69 ต่อ 36 ตาม reader) ค้าง **0 ต่อ 412** เทียบ first pass ของ control บนข้อและ seed เดียวกัน token 2,086,952 ต่อ 2,095,164 (RTX 5060 Ti) [^th-antiloopsearch] |
 | **MIP-Tools / MCP Adapter** | call ที่ model ไม่เรียก ผลที่ model ไม่เชื่อ และ call ที่เรียกซ้ำไม่จบ | ตัวอ่าน tool livelock คู่กับ MIP-Antiloop: ผ่านบนข้อที่พลาดของครึ่งที่ใช้วัด ยืนยันแล้วบนข้อที่พลาดของครึ่งสุดท้ายและบนชุดใหม่ ส่วนการเปิด call และการเติมส่วนที่ตายตัวของ call สร้างแล้วแต่ยังไม่ได้วัด | ชุดใหม่ B1F 240 ข้อ x 2: **474 ต่อ 464** จาก 480 (กฎและ reader) +12 / -2 p 0.0065 ค้าง 0 ต่อ 14 (RTX 5060 Ti) [^th-tools] |
 | **MIP-Search** | ข้อเท็จจริงที่ model ไม่รู้ | steer ข้อเท็จจริงตรงจุดที่จับความลังเลได้: ผ่านบนครึ่งที่ใช้วัดและฝั่ง check ที่กันไว้ ยืนยันบนครึ่งสุดท้ายและบนชุดใหม่ที่ไม่มีใครเคยอ่าน โดยวัดกับ**แหล่ง fact แบบ oracle** ส่วน retriever ตัวจริงยังพัฒนาอยู่ | ชุดใหม่ 100 ข้อ x 2: **28 ต่อ 9** จาก 200 ตามกฎ เทียบ MIP-Antiloop อย่างเดียว +24 / -5 p 2.7e-04; reader 32 ต่อ 10, +26 / -4 p 3.0e-05 (RTX 4070 SUPER) [^th-search] |
-| **MIP-Sandbox** ระยะแรก: Python mini-sandbox | ผลของโปรแกรมที่ model จะเดาเอา | box รันโปรแกรมของโจทย์แล้ว software เขียนคำตอบ: ยืนยันแล้วบนครึ่งสุดท้าย **การ ban ค่าที่พิสูจน์แล้วว่าผิดในส่วนคำตอบ (PY4e): smoke ของ runner ผ่านบนแถว development แล้ว first pass ของ reference บน 204 ข้อของครึ่งสุดท้ายที่ยังไม่มีใครอ่านและ bank ของมันเสร็จแล้ว ต่อไปคือขั้น fork แบบจับคู่ ยังไม่มีผลวัด** | ครึ่งสุดท้าย 40 ข้อ x 2: **80 ต่อ 54** จาก 80 (กฎและ reader) +26 / -0 p 1.5e-08 (RTX 4070 SUPER) [^th-py4] |
+| **MIP-Sandbox** ระยะแรก: Python mini-sandbox | ผลของโปรแกรมที่ model จะเดาเอา | box รันโปรแกรมของโจทย์แล้ว software เขียนคำตอบ: ยืนยันแล้วบนครึ่งสุดท้าย **การ ban ค่าที่พิสูจน์แล้วว่าผิดในส่วนคำตอบ (PY4e): ขั้น fork บนครึ่งสุดท้ายเจอเงื่อนไขหยุด (2 คำตอบปิดบนค่าที่พิสูจน์แล้วว่าผิด ซึ่งเขียนในรูปที่รูปสะกดของ ban ไม่มี) จึงไม่ผ่าน กำลังขยายรูปสะกด (PY4f) ก่อนรันขั้น fork บนชุดใหม่** | ครึ่งสุดท้าย 40 ข้อ x 2: **80 ต่อ 54** จาก 80 (กฎและ reader) +26 / -0 p 1.5e-08 (RTX 4070 SUPER) [^th-py4] |
 | **MIP-Syntax** | tool call หรือ block JSON ที่ parse ไม่ผ่าน | สร้าง bed แล้ว อ่าน first pass ของ control แล้ว: **ไม่มีที่ให้วัด** ในทั้ง 15 ชุด (ข้อที่โครงสร้างพังน้อยกว่า 5 ข้อที่กฎ reach กำหนด) จึงยังไม่รัน arm | BFCL 291 ข้อ x 2 และ 12 ชุดของ SY7 (BFCL live และ parallel, JSONSchemaBench) 332 ข้อ x 2: ชุดไหนก็มีข้อที่พังไม่เกิน 3 ข้อ (RTX 5060 Ti) [^th-syntax] |
 
 **ผลแต่ละ module บอกอะไร**
@@ -593,9 +595,11 @@ token channel) สุ่มที่ T 0.6 context เต็ม และทุ�
   คำตัดสินข้อ 14 (หลัง `</think>` ban ได้เฉพาะ token ที่จะทำให้โครงสร้าง parse ไม่ได้) อนุญาตแล้วแต่ยังไม่ได้รันจริง ตัว ban สร้างไว้กับ
   server ทดสอบเท่านั้น และฝั่ง JSON ต้องมี grammar ที่ผูกกับ schema ก่อน รอ bed ที่ model ทำโครงสร้างพังบ่อยพอให้วัดได้
 
-**กำลังจะรัน:** PY4e ของ mini-sandbox (หลัง `</think>` ban token ของค่าที่ box พิสูจน์แล้วว่าผิดตรงที่คำตอบเขียนค่าลงไป
-ไม่บังคับ ไม่แทรก ตามคำตัดสินข้อ 15): smoke ของ runner ผ่านบนแถว development แล้ว first pass ของ reference บน 204 ข้อ
-ของครึ่งสุดท้ายที่ยังไม่มีใครอ่านและ bank ของมันเสร็จแล้ว ต่อไปคือขั้น fork แบบจับคู่ ยังไม่มีคำตอบของ arm ที่ ban บนชุดนี้
+**PY4e ของ mini-sandbox** (หลัง `</think>` ban token ของค่าที่ box พิสูจน์แล้วว่าผิดตรงที่คำตอบเขียนค่าลงไป ไม่บังคับ ไม่แทรก
+ตามคำตัดสินข้อ 15) **หยุดตามกฎของมันในขั้น fork บนครึ่งสุดท้าย** (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti):
+มี 2 คำตอบที่ปิดด้วย cue ของคำตอบแล้วจบบนค่าที่พิสูจน์แล้วว่าผิด โมเดลเขียน tuple แบบไม่มีวงเล็บ ซึ่งเป็นรูปที่รูปสะกดของ ban ไม่มี
+เงื่อนไขหยุดข้ออื่นผ่านหมด จุดที่ต้องแก้คือรูปสะกดของ ban (PY4f) แล้วรันขั้น fork บนชุดใหม่ ระหว่างนี้ PY4e ยังไม่มีผล
+ตัวเลขของคู่เก็บไว้เป็นข้อมูลใน `results/modules-1205/py4e-final-fork.json`
 
 ### MIP คืออะไร และตอนนี้อยู่ตรงไหน
 
@@ -905,7 +909,7 @@ Qwen3.6-35B-A3B ([detection](docs/detect.md))
 | แผนงาน | รายละเอียด |
 |---|---|
 | **retriever ตัวจริงของ Search** | การ steer ข้อเท็จจริงตรงจุดที่ลังเลยืนยันแล้วบนครึ่งสุดท้ายและบนชุดใหม่ ด้วย fact แบบ oracle ต่อไปคือ retriever ตัวจริง ซึ่งต้องเลือกบทความและประโยคของหัวเรื่องได้โดยไม่มีข้อเท็จจริงผิดเลยก่อนจะใช้แทน oracle |
-| **PY4e: ban ค่าที่พิสูจน์แล้วว่าผิดในส่วนคำตอบ** (smoke ผ่านแล้ว first pass ของ reference และ bank บน 204 ข้อเสร็จแล้ว ต่อไปคือขั้น fork) | วัดบนข้อของครึ่งสุดท้ายใน bed ของ mini-sandbox ที่ยังไม่มีใครอ่าน ตามคำตัดสินข้อ 15 (ban อย่างเดียว ไม่บังคับ ไม่แทรก ถ้าทำให้คำตอบถูกกลายเป็นผิดก็หยุด) |
+| **PY4e: ban ค่าที่พิสูจน์แล้วว่าผิดในส่วนคำตอบ** (ขั้น fork บนครึ่งสุดท้ายหยุดตามกฎ: answer close 2 ครั้งจบบนค่าที่พิสูจน์แล้วว่าผิด ในรูปที่รูปสะกดของ ban ไม่มี; PY4f ขยายรูปสะกด แล้วรันขั้น fork บนชุดใหม่) | วัดบนข้อของครึ่งสุดท้ายใน bed ของ mini-sandbox ที่ยังไม่มีใครอ่าน ตามคำตัดสินข้อ 15 (ban อย่างเดียว ไม่บังคับ ไม่แทรก ถ้าทำให้คำตอบถูกกลายเป็นผิดก็หยุด) |
 | **Tools: เปิด call และให้เชื่อผลของ tool** | สร้างแล้วแต่ยังไม่ได้วัด: เปิด call ผ่านสายโทเค็น และ software เติมส่วนที่ตายตัวของ call จะวัดตรงที่ control ยังเหลือที่ให้กลไกนี้ |
 | **Syntax บน bed ที่มีที่ให้วัด** | การ ban หลัง `</think>` ตามคำตัดสินข้อ 14 รอชุดที่ model ทำ call หรือโครงสร้าง JSON พังอย่างน้อย 5 ข้อ |
 | **Colab session เดียวสำหรับทุก module ที่พร้อม** | เมื่องาน NVFP4 เสร็จ: ทุก module ที่พร้อมรันใน session เดียว บนการ์ดที่เลือกด้วยการคำนวณ |
