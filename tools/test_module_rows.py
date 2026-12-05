@@ -87,6 +87,25 @@ class SearchRows(unittest.TestCase):
             self.assertGreaterEqual(len(seen), 600)
 
 
+class Se3OwnRows(unittest.TestCase):
+    def test_chunk_sizes_larger_first(self):
+        from scripts.pc import se3_own_rows as o
+        self.assertEqual(o.chunk_sizes(138, 5), [28, 28, 28, 27, 27])
+        self.assertEqual([len(p) for p in o.cut(list(range(11)), 5)], [3, 2, 2, 2, 2])
+
+    def test_block_order_interleaves_the_sets_by_salted_hash(self):
+        import json
+        from scripts.pc import se3_own_rows as o
+        lines = [json.dumps(dict(id=f'popqa-{i}', set='popqa')) for i in range(20)] + \
+                [json.dumps(dict(id=f'simpleqa-{i}', set='simpleqa')) for i in range(10)]
+        got = [json.loads(l) for l in o.block_order(lines, 'salt|')]
+        self.assertEqual([r['set'] for r in got[:3]], ['popqa', 'popqa', 'simpleqa'])
+        key = lambda i: hashlib.sha256(('salt|' + i).encode()).hexdigest()
+        self.assertEqual([r['id'] for r in got if r['set'] == 'popqa'], sorted((f'popqa-{i}' for i in range(20)), key=key))
+        self.assertEqual(o.own_ids([json.dumps(dict(id='a', fact='x', own_article=True)),
+                                    json.dumps(dict(id='b', fact='x', own_article=False)), json.dumps(dict(id='c', fact=None))]), {'a'})
+
+
 class CruxevalRows(unittest.TestCase):
     def test_prompt_holds_the_function_and_the_call(self):
         q = cr.make_direct_output_prompt('def f(x):\n    return x', '[1, 2]')
