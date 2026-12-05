@@ -60,6 +60,32 @@ class SearchRows(unittest.TestCase):
         self.assertEqual([r['id'] for r in a], [r['id'] for r in b])   # independent of the input order
         self.assertEqual(len(a), 9)
 
+    def test_fresh_salt_is_new_and_draws_another_order(self):
+        self.assertNotEqual(sr.FRESH_SALT, sr.DRAW_SALT)
+        rows = [dict(id=f'popqa-{i}', family='f') for i in range(40)]
+        a, _ = sr.draw(rows, 10)
+        b, _ = sr.draw(rows, 10, sr.FRESH_SALT)
+        self.assertNotEqual([r['id'] for r in a], [r['id'] for r in b])
+        self.assertEqual(b, sorted(rows, key=lambda r: hashlib.sha256((sr.FRESH_SALT + r['id']).encode()).hexdigest())[:10])
+
+    def test_fresh_pool_excludes_by_id_and_by_question_text(self):
+        seen = {'popqa-1': 'x', 'popqa-2': 'x'}
+        old = [dict(id='popqa-1', question='Who wrote X?'), dict(id='popqa-2', question='What is Y?')]
+        rows = [dict(id='popqa-2', question='What is Y?'), dict(id='popqa-3', question='who wrote  X'),
+                dict(id='popqa-4', question='Who wrote Z?')]
+        pool, by_id, by_text = sr.fresh_pool(rows, old + rows, seen)
+        self.assertEqual([r['id'] for r in pool], ['popqa-4'])
+        self.assertEqual(by_id, ['popqa-2'])
+        self.assertEqual(by_text, ['popqa-3'])   # same question after normalisation, another id
+
+    def test_seen_ids_hold_both_draws_and_the_strays(self):
+        from pathlib import Path
+        root = Path(sr.__file__).resolve().parents[2]
+        seen = sr.seen_ids(root)
+        self.assertTrue(set(sr.SEEN_ELSEWHERE) <= set(seen))
+        if (root / sr.SEEN_RECORDS[1]).exists():
+            self.assertGreaterEqual(len(seen), 600)
+
 
 class CruxevalRows(unittest.TestCase):
     def test_prompt_holds_the_function_and_the_call(self):
