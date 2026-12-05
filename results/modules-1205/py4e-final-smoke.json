@@ -6,13 +6,110 @@
  "ended": "2026-12-05 ~14:45",
  "checks": {
   "fp_answers_finished": "12 of 12, finish stop 12 (bed4/fp-py4ef-smoke/antiloop/records.json); tir4b exit 0, reader exit 0",
-  "code_check_events": "present: code output 8, steered value 8",
-  "antiloop_events": "present in the first pass: loop close 3, verified candidate close 2, stream action 10",
+  "code_check_events": "present in the first pass (12 answers, 6 q): code output 8, steered value 8 (what 'code output', all 8 done), verified candidate close 2 (route 'program output'), stream action 10 (by code_check: step back 8, close 2). All written by --code-check, see event_source",
+  "antiloop_events": "present: the first pass loop close 3 (in 3 answers, 2 q); fork-room py4eal answer rewind 3 events in 2 answers (1 q), answer close 2 in 2 answers (1 q); fork-room py4eal-ref 0; fork-right both arms 0. The clause holds on these alone",
   "bank_nonempty": "room 6 forks, right 3 forks; outside 0, not_banked 0",
   "forks_reader_readban": "room and right banks: both arms tir4b exit 0, 0 replies with no verdict, read-ban exit 0 on each bank",
   "connect_retry": "0 retry lines in the fork arm logs"
  },
  "verdict": "SMOKE PASSED: every clause of the committed rule holds",
  "first_look_only": "development rows, not a measurement: room bank py4eal-ref 0 of 12 right, py4eal 2 of 12 (rule, harness REPORT); right bank 6 of 6 both arms",
- "overlap": "ran beside the Search fresh-set first pass and pair (GPU 0); no error"
+ "overlap": "ran beside the Search fresh-set first pass and pair (GPU 0); no error",
+ "correction": "2026-12-05, after the first read: 'verified candidate close' 2 and 'stream action' 10 were listed under antiloop_events; the code writes them for --code-check (event_source), so they moved to code_check_events. The verdict does not change: the anti-loop clause holds on loop close 3 (first pass) and the py4eal arm's answer acts",
+ "event_source": {
+  "tree": "frozen run-d15edc5 (d15edc5d797bfee9e130f6b3ab8e9bf81ab068e5); line numbers are that tree's",
+  "flags": "first pass ARM=antiloop + --code-check (scripts/pc/py4e_final.sh:72, :122/:132); ANTILOOP = PILOT_RECORD_ONLY + --guard-progress --loop-close --answer-close --answer-rewind 2 --early-cycle --shape-cap 1024 --cover-cap 32768 (scripts/colab/smoke_l4.py:79, :91-92); arm.json: code_check true, verified_candidate_close false, verified_close false, code_steer false, stream_act false, code_ban false",
+  "what --code-check does": "tools/igc/code_check.py:36-40 (docstring) and tir4b.py:4603-4607 (help): the question's program runs in the box once; a finished line of the thinking that states the call's output is compared with the box value by the set's ==; equal: a Finding 'close' on route 'program output' (code_check.py:965), which tir4b closes the thinking with as a verified candidate (tir4b.py:2533-2535 gate, :2658 inject 'verified candidate close'); unequal: a Finding 'step back' with the box value as the steer (code_check.py:1003-1007), which tir4b applies (tir4b.py:2612 'stream action' by code_check, :2645-2650 'code output' event) and queues for the channel, whose plan is recorded as 'steered value' what 'code output' (mip_channel.py:521). One act an answer. So yes: it steers the box value into the thinking and closes the thinking on a verified candidate; reader wired at tir4b.py:3758-3761",
+  "loop close": "tir4b.py:1621, :2020, :2515 (inject 'loop close'), from --loop-close (ANTILOOP)",
+  "answer_class": "by the code (code_check.py:37-40, answer_class.py:55-61): the close gives no value, class the model's own (touch counted); a steered box value makes the answer guided by software when the final answer states it. First pass, tools/igc/answer_class run on its records: steered and the final states the value 3 answers (2 q) guided by software, all right; steered but the final reverted 5 answers (3 q) the model's own, all wrong (touch counted); verified candidate close 2 answers (2 q) the model's own, right",
+  "touches": "report.json code_check.touches: steered values right 8 (3 on answers that ended right, 5 on wrong), wrong 0; closes equal 2, not equal 0"
+ },
+ "stop_conditions": {
+  "source": "read-py4eal.json of each bank (scripts/pc/py4d_fork.py read-ban, lines 911-1021), rewinds per answer from the ban arm's records.json",
+  "fired": "none",
+  "room": {
+   "pairs": 12,
+   "questions": 3,
+   "right_to_wrong": {
+    "rule": 0,
+    "reader": 0,
+    "note": "py4eal-ref is right on 0 of 12 pairs (rule and reader), so no right answer could turn wrong here"
+   },
+   "banned_spelling_equal_to_box": 0,
+   "ban_token_taken": 0,
+   "answers_with_more_than_2_answer_rewinds": 0,
+   "answer_rewinds_per_answer": {
+    "1": 1,
+    "2": 1
+   },
+   "returns_over_ROUTE_RETURNS": {
+    "ref": 0,
+    "ban": 0,
+    "note": "--code-return returns, 0 in every answer of both arms"
+   },
+   "misread_returns": {
+    "ref": 0,
+    "ban": 0
+   },
+   "answer_close_on_a_value_proved_false": 0,
+   "after_answer_close": {
+    "another false value": 1,
+    "no readable value": 1
+   },
+   "ban_events": {
+    "py4eal": "69 steps (code ban) in 10 answers, 3 q",
+    "py4eal-ref": "65 steps withheld in 10 answers, 3 q (46 steps in 9 answers took a token the ban would have removed; this is the withheld reference, not the stop)"
+   },
+   "answer_acts": {
+    "py4eal": "answer rewind 3 events in 2 answers (1 q), answer close 2 in 2 answers (1 q); both answers finish stop, rule 0, reader 1",
+    "py4eal-ref": "none"
+   },
+   "first_look": "rule py4eal 2 vs ref 0 (p 0.25), reader 3 vs 0 (p 0.125)"
+  },
+  "right": {
+   "pairs": 6,
+   "questions": 2,
+   "right_to_wrong": {
+    "rule": 0,
+    "reader": 0,
+    "of": "6 ref-right pairs in 2 q"
+   },
+   "banned_spelling_equal_to_box": 0,
+   "ban_token_taken": 0,
+   "answers_with_more_than_2_answer_rewinds": 0,
+   "returns_over_ROUTE_RETURNS": {
+    "ref": 0,
+    "ban": 0
+   },
+   "misread_returns": {
+    "ref": 0,
+    "ban": 0
+   },
+   "answer_close_on_a_value_proved_false": 0,
+   "ban_events": {
+    "py4eal": "24 steps in 6 answers, 2 q",
+    "py4eal-ref": "24 withheld in 6 answers, 0 took a banned token"
+   },
+   "answer_acts": {
+    "py4eal": "none",
+    "py4eal-ref": "none"
+   },
+   "first_look": "6 of 6 both arms; first replies identical on all 6"
+  }
+ },
+ "tokens": {
+  "continuation": {
+   "room": {
+    "py4eal-ref": 11282,
+    "py4eal": 15318
+   },
+   "right": {
+    "py4eal-ref": 166,
+    "py4eal": 166
+   }
+  },
+  "against_r2": "r2's py4eal-ref: 1,964 over 38 answers, median 29, max 141 (results/modules-1205/py4eal-r2.json; records in modules-cpu/py4/fork-py4eal-main-r2)",
+  "cause": "one answer: py4eal-ref py2gen-7#3 (bank fork py2gen-7#1, prefix 12,352) holds 10,509 of the 11,282; the other 11 sum 773 (median 29, max 150), r2's range. That answer has 0 events (no answer act, no ban: the reference) and finishes stop: the reply after the fork's </think> is a second reasoning, closed by a second </think> at 99.6 % of the continuation's characters, then a 56-character final. Not a repeat beyond the model's ordinary thinking: 693 non-empty lines, 449 distinct, zlib ratio 0.215, within the range of the 12 prefix thinkings of this bank (0.173-0.329). The same fork is long in py4eal too (8,054, 2 code ban steps, no answer act), so the length follows the fork, not the mechanism. A plain long reply, not answer acts",
+  "py4eal": "15,318 = 8,054 (py2gen-7#3, no answer act) + 2,561 and 4,001 (the 2 cruxeval-sample_128 answers with the answer acts) + 702 over the other 9"
+ }
 }
