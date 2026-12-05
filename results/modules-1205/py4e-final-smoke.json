@@ -1,0 +1,18 @@
+{
+ "what": "PY4e final runner smoke, read against results/modules-1205/py4e-final-smoke-rule.json (written before the run)",
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti (GPU 1), frozen run-d15edc5, llama.cpp 598a4d9f2 build-w4a8-mip",
+ "rows": "6 development rows (rows-smoke.jsonl), not from the 204",
+ "started": "2026-12-05 13:54",
+ "ended": "2026-12-05 ~14:45",
+ "checks": {
+  "fp_answers_finished": "12 of 12, finish stop 12 (bed4/fp-py4ef-smoke/antiloop/records.json); tir4b exit 0, reader exit 0",
+  "code_check_events": "present: code output 8, steered value 8",
+  "antiloop_events": "present in the first pass: loop close 3, verified candidate close 2, stream action 10",
+  "bank_nonempty": "room 6 forks, right 3 forks; outside 0, not_banked 0",
+  "forks_reader_readban": "room and right banks: both arms tir4b exit 0, 0 replies with no verdict, read-ban exit 0 on each bank",
+  "connect_retry": "0 retry lines in the fork arm logs"
+ },
+ "verdict": "SMOKE PASSED: every clause of the committed rule holds",
+ "first_look_only": "development rows, not a measurement: room bank py4eal-ref 0 of 12 right, py4eal 2 of 12 (rule, harness REPORT); right bank 6 of 6 both arms",
+ "overlap": "ran beside the Search fresh-set first pass and pair (GPU 0); no error"
+}
