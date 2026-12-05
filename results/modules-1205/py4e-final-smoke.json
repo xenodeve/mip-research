@@ -17,10 +17,10 @@
  "overlap": "ran beside the Search fresh-set first pass and pair (GPU 0); no error",
  "correction": "2026-12-05, after the first read: 'verified candidate close' 2 and 'stream action' 10 were listed under antiloop_events; the code writes them for --code-check (event_source), so they moved to code_check_events. The verdict does not change: the anti-loop clause holds on loop close 3 (first pass) and the py4eal arm's answer acts",
  "event_source": {
-  "tree": "frozen run-d15edc5 (d15edc5d797bfee9e130f6b3ab8e9bf81ab068e5); line numbers are that tree's",
+  "tree": "frozen run-d15edc5 (d15edc5d797bfee9e130f6b3ab8e9bf81ab068e5); tools/igc and scripts/colab line numbers are that tree's; scripts/pc/py4e_final.sh lines are the repository's (main)",
   "flags": "first pass ARM=antiloop + --code-check (scripts/pc/py4e_final.sh:72, :122/:132); ANTILOOP = PILOT_RECORD_ONLY + --guard-progress --loop-close --answer-close --answer-rewind 2 --early-cycle --shape-cap 1024 --cover-cap 32768 (scripts/colab/smoke_l4.py:79, :91-92); arm.json: code_check true, verified_candidate_close false, verified_close false, code_steer false, stream_act false, code_ban false",
   "what --code-check does": "tools/igc/code_check.py:36-40 (docstring) and tir4b.py:4603-4607 (help): the question's program runs in the box once; a finished line of the thinking that states the call's output is compared with the box value by the set's ==; equal: a Finding 'close' on route 'program output' (code_check.py:965), which tir4b closes the thinking with as a verified candidate (tir4b.py:2533-2535 gate, :2658 inject 'verified candidate close'); unequal: a Finding 'step back' with the box value as the steer (code_check.py:1003-1007), which tir4b applies (tir4b.py:2612 'stream action' by code_check, :2645-2650 'code output' event) and queues for the channel, whose plan is recorded as 'steered value' what 'code output' (mip_channel.py:521). One act an answer. So yes: it steers the box value into the thinking and closes the thinking on a verified candidate; reader wired at tir4b.py:3758-3761",
-  "loop close": "tir4b.py:1621, :2020, :2515 (inject 'loop close'), from --loop-close (ANTILOOP)",
+  "loop close": "ANTILOOP's loop acts: tir4b.py:2020 (the loop handler's plain close), with :1621 and :2515 the close after a quote / a queued line not applied",
   "answer_class": "by the code (code_check.py:37-40, answer_class.py:55-61): the close gives no value, class the model's own (touch counted); a steered box value makes the answer guided by software when the final answer states it. First pass, tools/igc/answer_class run on its records: steered and the final states the value 3 answers (2 q) guided by software, all right; steered but the final reverted 5 answers (3 q) the model's own, all wrong (touch counted); verified candidate close 2 answers (2 q) the model's own, right",
   "touches": "report.json code_check.touches: steered values right 8 (3 on answers that ended right, 5 on wrong), wrong 0; closes equal 2, not equal 0"
  },
@@ -95,7 +95,9 @@
     "py4eal-ref": "none"
    },
    "first_look": "6 of 6 both arms; first replies identical on all 6"
-  }
+  },
+  "plan_list": "the plan's PY4e reading rule (right -> wrong, a banned box value, more than 2 rewinds, a wrong value after the cue) and read-ban's nine stop keys were each counted above. 'A wrong value after the cue' is read as read-ban reads it (a close ending on a value proved false), as r2 did (r2: 7 'another false value' after the cue, no stop); here 1 close ended on another false value (not among the values proved false) and 1 on no readable value",
+  "observation": "the long reference reply (py2gen-7#3) holds a second </think> inside the fork's continuation; the bank excludes a second </think> at the first pass, nothing shown excludes it at the fork read; an observation for the 204's fork stage, not a stop"
  },
  "tokens": {
   "continuation": {
@@ -109,7 +111,7 @@
    }
   },
   "against_r2": "r2's py4eal-ref: 1,964 over 38 answers, median 29, max 141 (results/modules-1205/py4eal-r2.json; records in modules-cpu/py4/fork-py4eal-main-r2)",
-  "cause": "one answer: py4eal-ref py2gen-7#3 (bank fork py2gen-7#1, prefix 12,352) holds 10,509 of the 11,282; the other 11 sum 773 (median 29, max 150), r2's range. That answer has 0 events (no answer act, no ban: the reference) and finishes stop: the reply after the fork's </think> is a second reasoning, closed by a second </think> at 99.6 % of the continuation's characters, then a 56-character final. Not a repeat beyond the model's ordinary thinking: 693 non-empty lines, 449 distinct, zlib ratio 0.215, within the range of the 12 prefix thinkings of this bank (0.173-0.329). The same fork is long in py4eal too (8,054, 2 code ban steps, no answer act), so the length follows the fork, not the mechanism. A plain long reply, not answer acts",
+  "cause": "one seed of one fork: py4eal-ref py2gen-7#3 (bank fork py2gen-7#1, prefix 12,352; the other seed of that fork, py2gen-7#2, is 29 tokens in both arms) holds 10,509 of the 11,282; the other 11 sum 773 (median 29, max 150), r2's range. That answer has 0 events (no answer act, no ban: the reference) and finishes stop: the reply after the fork's </think> is a second reasoning, closed by a second </think> at 99.6 % of the continuation's characters, then a 56-character final. Not a repeat beyond the model's ordinary thinking: 693 non-empty lines, 449 distinct, zlib ratio 0.215, within the range of the 12 prefix thinkings of this bank (0.173-0.329). The same fork and seed is long in py4eal too (8,054, 2 code ban steps, no answer act), so the length follows the fork, not the mechanism. A plain long reply, not answer acts",
   "py4eal": "15,318 = 8,054 (py2gen-7#3, no answer act) + 2,561 and 4,001 (the 2 cruxeval-sample_128 answers with the answer acts) + 702 over the other 9"
  }
 }
