@@ -87,10 +87,10 @@ Python mini-sandbox) and [math master plan](docs/plans/2026-11-25-math-master-pl
   the insertion given a right fact; the questions are those where control hesitated and the subject's own article holds the
   fact. Every step run so far passed: on the arm half live, 17 vs 7 of 84 by the rule (+10 / -0, p 0.001; reader
   +12 / -1, p 0.0017; RTX 5060 Ti); on the held-out check side, 17 vs 1 pairs of 74 answers by the rule (p 7.2e-05; reader
-  14 vs 2, p 0.0021; RTX 4070 SUPER); on the final half, the table's row. On the final half 101 facts were steered (61 q),
-  every one holding the gold, 99 of them (60 q) applied; the arm's answers are 21 guided by software (retrieved) and 145 the model's own, none written by
-  software; tokens kept 702,059 against 827,079 (most of the difference is on pairs with no act, path noise), tokens generated
-  1,330,200 against 1,250,477 (+6.4 %: the step back's cut is written again).
+  14 vs 2, p 0.0021; RTX 4070 SUPER); on the final half, 27 vs 9 of 166 (+19 / -1, p 2.0e-05); on a fresh set nobody had read, the table's row. On the fresh set 123 facts were steered (71 q),
+  every one holding the gold, 115 of them (69 q) applied; the arm's answers are 30 guided by software (retrieved) and 170 the model's own, none written by
+  software; tokens kept 925,197 against 945,840 (-2.2 %, most of the difference on pairs with no act, path noise), tokens generated
+  1,503,515 against 1,406,185 (+6.9 %: the step back's cut is written again).
 - **Python mini-sandbox.** Every question of this bed is one fixed computation (what a given program prints), so it measures
   software answering: the box runs the question's program twice under two hash seeds, and the answer is written by software
   when they agree. On the final half the model alone stuck on 15 of 80 answers; the box wrote 80 right answers, 0 wrong.
@@ -581,10 +581,10 @@ token channel) สุ่มที่ T 0.6 context เต็ม และทุ�
   ภาษาอังกฤษที่แช่แข็งไว้ ซึ่งเอ่ยถึงหัวเรื่องของโจทย์และมีคำตอบอยู่) จึงวัดผลของการแทรกเมื่อได้ข้อเท็จจริงที่ถูก โจทย์ที่ใช้คือข้อที่
   control ลังเลและบทความของหัวเรื่องเองมีข้อเท็จจริงนั้น ผ่านทุกขั้นที่รันไปแล้ว: ครึ่งที่ใช้วัดแบบ live ถูก 17 ต่อ 7 จาก 84
   ตามกฎ (+10 / -0 p 0.001; reader +12 / -1 p 0.0017; RTX 5060 Ti) ฝั่ง check ที่กันไว้ได้คู่ 17 ต่อ 1 จาก 74 คำตอบตามกฎ (p 7.2e-05;
-  reader 14 ต่อ 2 p 0.0021; RTX 4070 SUPER) และครึ่งสุดท้ายตามแถวในตาราง บนครึ่งสุดท้าย steer ข้อเท็จจริง 101 ครั้ง (61 ข้อ)
-  มีเฉลยอยู่ครบทุกตัว ลงไปจริง 99 ครั้ง (60 ข้อ) คำตอบของ arm เป็นแบบ software นำ (retrieved) 21 และของ model เอง 145 ไม่มีคำตอบที่ software เขียน token ที่เก็บ
-  702,059 ต่อ 827,079 (ส่วนต่างส่วนใหญ่อยู่ในคู่ที่ไม่มีการลงมือ จึงเป็น path noise) ส่วน token ที่ generate จริง 1,330,200 ต่อ
-  1,250,477 (+6.4% เพราะส่วนที่ถอยกลับถูกเขียนใหม่)
+  reader 14 ต่อ 2 p 0.0021; RTX 4070 SUPER) ครึ่งสุดท้ายถูก 27 ต่อ 9 จาก 166 (+19 / -1 p 2.0e-05) และชุดใหม่ที่ไม่มีใครเคยอ่านตามแถวในตาราง บนชุดใหม่ steer ข้อเท็จจริง 123 ครั้ง (71 ข้อ)
+  มีเฉลยอยู่ครบทุกตัว ลงไปจริง 115 ครั้ง (69 ข้อ) คำตอบของ arm เป็นแบบ software นำ (retrieved) 30 และของ model เอง 170 ไม่มีคำตอบที่ software เขียน token ที่เก็บ
+  925,197 ต่อ 945,840 (-2.2% ส่วนต่างส่วนใหญ่อยู่ในคู่ที่ไม่มีการลงมือ จึงเป็น path noise) ส่วน token ที่ generate จริง 1,503,515 ต่อ
+  1,406,185 (+6.9% เพราะส่วนที่ถอยกลับถูกเขียนใหม่)
 - **Python mini-sandbox** ทุกข้อของ bed นี้เป็นการคำนวณตายตัวข้อเดียว (โปรแกรมที่ให้มาพิมพ์อะไร) จึงวัดการที่ software ตอบ box
   รันโปรแกรมของโจทย์สองรอบด้วย hash seed สองค่า และ software เขียนคำตอบเมื่อสองรอบตรงกัน บนครึ่งสุดท้าย model อย่างเดียวค้าง 15
   จาก 80 คำตอบ ส่วน box เขียนคำตอบถูก 80 ผิด 0
