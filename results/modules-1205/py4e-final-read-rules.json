@@ -33,6 +33,13 @@
   "c_arm_dies": {
    "rule": "if an arm's run dies (tir4b exit not 0, or records short of 146 room / 30 right answers), nothing partial is read as a result: the fork stage is run again in a new folder (the runner's pick: fork-<bank>-r2, -r3, ...), which regenerates both arms; the pair is that folder's own py4eal-ref with its own py4eal. The dead attempt is kept, not pooled; a read of it is a diagnostic only, as r2's attempt 1 (fork-py4eal-main, kept_not_pooled)",
    "differs_from_r2": "r2 kept attempt 1's partial read as a diagnostic (partial-read.json); the same is allowed here, labelled so, never in the pass rule"
+  },
+  "d_kv_event": {
+   "rule": "a KV event in either arm's server is read as a dead arm under c_arm_dies (the stage run again in a new folder, the attempt kept, not pooled): a context shift, a slot released with truncated = 1, a request refused as larger than the available context, the KV cache with no free space or no memory slot, or any answer whose finish is length",
+   "watch": "llama.log of each fork server, for the strings of llama.cpp 598a4d9f2 (C:/AI/llama.cpp-mip2): 'slot context shift' (tools/server/server-context.cpp:2857), 'truncated = 1' in the slot release line (:506; the out-of-context stop at :1821-1827 sets truncated and logs only at debug), 'exceeds the available context size' (:3120), 'failed to find free space in the KV cache' (:3644), 'failed to find a memory slot' (src/llama-context.cpp:1766); a background watcher greps for them beside FAIL|Traceback while the stage runs",
+   "rerun": "a rerun after a KV event runs fewer answers in flight (a smaller --live), not the same config",
+   "why": "kv_check's seven-slot spare is 5,703 tokens and assumes the first pass's lengths; a fork is a new sampled continuation whose length the first pass does not bound, and --no-cache-idle-slots keeps an idle slot's cells, so a KV event could damage an answer while the arm stays alive",
+   "written": "2026-12-05, after the Search pair ended and before the fork stage started; no fork answer exists"
   }
  },
  "pass_rule": {
