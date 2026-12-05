@@ -88,7 +88,7 @@
    "how": "frozen tree code_check.CodeBan rebuilt with the arm's own false_values input (thinking to answer_start, the bank row's prefix_step_backs + the record's events), ban() asked at every token after the cue; counts only"
   },
   "earlier_ban_steps": "py2gen-4#1: 1 ban step before its rewinds, py2gen-456#3: 3; the model took a token outside the ban each time (chosen_banned False)",
-  "reach": "bare-tuple escape: 2 of 2 stop answers, both after the cue; 0 of the 68 reference answers (room, armed at the end) that ended on a value proved false used a spelling outside the ban set (all 68 in a banned spelling); right bank 0",
+  "reach": "bare-tuple escape: 2 of 2 stop answers, both after the cue; 0 of the 68 reference answers (room, armed at the end) that ended on a value proved false used a spelling outside the ban set (all 68 in a banned spelling); right bank 0 (the 68 counted with the rows keyed per fork)",
   "read_ban_comment": "read-ban's comment on this key (py4d_fork.py:996, \"a close on one means the order broke\") does not describe what happened: the order held (the ban was asked at every step after the cue); the spelling set did not cover the form written",
   "reference_on_the_two": {
    "py2gen_4_1": {
@@ -517,9 +517,17 @@
    "no_readable_value": 7
   },
   "after_ban_ref": {
-   "value_proved_false": 60,
-   "another_false_value": 14,
-   "no_readable_value": 1
+   "per_fork": {
+    "value_proved_false": 68,
+    "another_false_value": 6,
+    "no_readable_value": 1
+   },
+   "read_ban_as_written": {
+    "value_proved_false": 60,
+    "another_false_value": 14,
+    "no_readable_value": 1
+   },
+   "note": "read_ban (scripts/pc/py4d_fork.py:925, rows = {r[\"id\"]: r}) keys the bank rows by question, so every fork of a question with more than one fork (23 q, 46 forks in the room bank) is read with the last fork's prefix_step_backs; recomputed with the rows keyed per fork (orig_key) the reference gives 68 / 6 / 1. The ban arm's after_ban (31 / 2 / 34 / 7) and the stop list (2) are the same under either keying, so the verdict does not change"
   },
   "after_answer_close_ban": {
    "the box value": 19,
@@ -548,5 +556,11 @@
   "no_answer_act": 11
  },
  "next": "the fix is to the ban's spelling set, not the order of the acts: a value the set's scorer reads as a tuple written without its parentheses (and any form ast.literal_eval reads equal that spellings does not enumerate) is not banned. Plan item PY4f (modules master plan): state the case, widen the false spellings (and the box side's exemption) to every form the scorer reads equal, or open the cue's slot in a form the ban covers; gate: replay of every stored reply (development rows) with 0 false values past the ban and 0 box values banned, unit tests on the forms, then a fork stage on a new bank. The fresh-set confirmation is still owed and waits on it.",
- "by": "subagent (Opus) for the master agent; ran here: read-py4eal.json read (numbers and ids), every count above recomputed from records.json / ids.jsonl / verdicts.json (verdict field only) and the frozen tree's code_check; no gold, value, reply text or verdict reason was printed or written"
+ "by": "subagent (Opus) for the master agent; ran here: read-py4eal.json read (numbers and ids), every count above recomputed from records.json / ids.jsonl / verdicts.json (verdict field only) and the frozen tree's code_check. Exposure, stated exactly: no gold, no answer or box value, no reply text and no verdict reason was printed or written; beyond counts and ids this session printed the chosen token ids at the four ban steps of the 2 stop answers (from their events), the Python type (tuple) of the box value and of the values proved false for py2gen-4 and py2gen-456, and booleans on the reply's form (a tuple written without its parentheses); the record and the docs state that form",
+ "read_ban_keying_defect": {
+  "where": "scripts/pc/py4d_fork.py read_ban: rows = {r[\"id\"]: r for r in rows} (line 925), then rows.get(X[k][\"id\"]) for the box, the question and prefix_step_backs",
+  "effect": "a fork whose question has more than one fork is read with another fork's step backs: the values proved false before the reply can be wrong for it, so after_ban and the stop \"an answer close that ended on a value proved false\" can be miscounted (here only the reference's after_ban moved: 60 -> 68)",
+  "scope": "the same reader read r2 (py4eal-r2.json) and the smoke (py4e-final-smoke.json); not re-read here",
+  "status": "reported, no code change in this read"
+ }
 }
