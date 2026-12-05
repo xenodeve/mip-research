@@ -99,6 +99,14 @@ armed). Nothing is forced or inserted; the class is untouched (the event `code b
 pieces (read from the model's tokenizer) and the request's logit bias, which llama.cpp applies before top_k / top_p; no channel, no
 optional signal.
 
+PY4f `--code-ban-read` (ruling 15, as PY4e): the same ban with its membership test the scorer's own reading (`reach`, `CodeBanRead`)
+in place of `spellings`: a token is banned when the slot's text after it can still read as a value proved false and can no longer
+read as the box value (proved; a form the walk does not decide counts as open). Engine points and model-dependent parts as PY4e;
+without its optional signals (none) it is the same. Bounds: a value proved false written whole on the box value's way keeps its end
+(as PY4e); a token that opens the slot and writes in it at once (`{3` after the cue's `\\boxed`) is not read at that step (the slot is
+not open yet; the next step reads it); numbers are exact, so a digit that can still read as the box value by rounding
+(`5` before `.99999999999999999999` reads 6) is never banned.
+
 PY8, `--block-parse` (BlockParse): a ```python block the model closes in its thinking is parsed by `suite_score.parses_python`
 (`ast.parse`, nothing runs; SY1's census used the same function); counted, parsed or not. Acts on nothing.
 
@@ -961,7 +969,9 @@ def reach(text, value, kind='line'):
     t = str(text)
     box = kind == 'box'
     n = len(t)
-    i = _skip(t, 0, _WS_TOP)
+    # a span (`[ANSWER]` ... `[/ANSWER]`) and a fence are read whole and stripped (suite_score.literal), so their leading new lines
+    # are free; a box is cut on one line and a line's right side is one line, so there a new line is not decided
+    i = _skip(t, 0, _WS_ALL if kind in ('span', 'fence') else _WS_TOP)
     if i < n and t[i] == '`':   # suite_score.literal strips the backticks around a value
         while i < n and t[i] == '`':
             i += 1
