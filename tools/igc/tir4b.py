@@ -321,7 +321,7 @@ class Arm:
                  system_route=False, question_work=False, question_close=False, steer_close=False, search_bound=False,
                  search_steer=None, code_check=False, code_steer=False, code_answer=False, block_parse=False,
                  code_steer_close=False, code_raise=False, code_repeat=False, code_return=False,
-                 tool_open=None, tool_trust=False, tool_repeat_ban=False, code_ban=False):
+                 tool_open=None, tool_trust=False, tool_repeat_ban=False, code_ban=False, code_ban_read=False):
         # the question's program as software's fixed computation (modules plan PY4, 2026-12-02; tools/igc/code_check.py): (a)
         # --code-check, a stated output checked against the box value (equal: the close; unequal: the box value steered), (b)
         # --code-steer, the box value steered where a stated output differs, (c) --code-answer, answered at once by software;
@@ -337,6 +337,9 @@ class Arm:
         # PY4e --code-ban (ruling 15, developer 2026-12-04: "ban only the value proven false"): after `</think>`, where the reply
         # writes the answer value, the tokens that would spell a value the box proved false are banned (request logit_bias); nothing put
         self.code_ban = code_ban
+        # PY4f --code-ban-read (ruling 15, as PY4e; modules plan PY4f): the same ban, its membership test the scorer's own reading
+        # (code_check.CodeBanRead, code_check.reach) in place of PY4e's list of spellings; on alone or beside --code-ban (it wins)
+        self.code_ban_read = code_ban_read
         self.code_box = {}
         # MIP-Tools TL4 / TL5 (2026-12-02; tools/igc/tool_steer.py): --tool-open None, 'bias' or 'force' (the call's opening token at the
         # line start where the thinking is about to state a value a listed tool returns); --tool-trust (a tool's exact result steered
@@ -1371,7 +1374,8 @@ class Rollout:
         usable box value, or no value proved false). The values proved false are read again whenever the thinking changed (a return
         of --code-return, a step back): the thinking's stated values, the step backs' and the returns' (code_check.false_values);
         `code_ban_seed` (a fork's harness: the step backs of the stored thinking before the cut, events the fork row does not carry)."""
-        if not getattr(self.arm, 'code_ban', False) or self.phase != 'answer' or self.finish:
+        armed = getattr(self.arm, 'code_ban', False) or getattr(self.arm, 'code_ban_read', False)
+        if not armed or self.phase != 'answer' or self.finish:
             return None
         from tools.igc import code_check
         rec = (getattr(self.arm, 'code_box', None) or {}).get((self.row or {}).get('id'))
@@ -1383,7 +1387,8 @@ class Rollout:
             falses = code_check.false_values(self.tok.decode(self.out[:self.answer_start()]),
                                              list(getattr(self, 'code_ban_seed', None) or ()) + self.events, rec,
                                              (self.row or {}).get('question') or '')
-            self._code_ban = code_check.CodeBan(rec, falses, vocab_pieces(self.tok)) if falses else None
+            cls = code_check.CodeBanRead if getattr(self.arm, 'code_ban_read', False) else code_check.CodeBan   # PY4f / PY4e
+            self._code_ban = cls(rec, falses, vocab_pieces(self.tok)) if falses else None
             if self._code_ban is not None and self._code_ban.unordered:   # no one order to spell: the exemption cannot cover it
                 self._code_ban = None
                 self.count('code ban', 'not armed: the box value holds a dict or a set')
@@ -3672,6 +3677,8 @@ def stream_flags(args):
         raise SystemExit('--code-return sends a false answer back to the thinking: not with --no-think')
     if getattr(args, 'code_ban', False) and getattr(args, 'no_think', False):
         raise SystemExit('--code-ban bans the values the thinking proved false: not with --no-think')
+    if getattr(args, 'code_ban_read', False) and getattr(args, 'no_think', False):
+        raise SystemExit('--code-ban-read bans the values the thinking proved false: not with --no-think')
     for flag in ('tool_open', 'tool_trust'):
         if getattr(args, flag, None) and getattr(args, 'no_think', False):
             raise SystemExit(f'--{flag.replace("_", "-")} acts in the thinking: not with --no-think')
@@ -4147,8 +4154,8 @@ def run(args):
               code_answer=getattr(args, 'code_answer', False), block_parse=getattr(args, 'block_parse', False),
               code_steer_close=getattr(args, 'code_steer_close', False), code_raise=getattr(args, 'code_raise', False),
               code_repeat=getattr(args, 'code_repeat', False), code_return=getattr(args, 'code_return', False),
-              code_ban=getattr(args, 'code_ban', False))
-    if arm.code_check or arm.code_steer or arm.code_answer or arm.code_raise or arm.code_return or arm.code_ban:
+              code_ban=getattr(args, 'code_ban', False), code_ban_read=getattr(args, 'code_ban_read', False))
+    if arm.code_check or arm.code_steer or arm.code_answer or arm.code_raise or arm.code_return or arm.code_ban or arm.code_ban_read:
         # PY4: the question's program runs in the box once per row, before any answer (tools/igc/code_check.BoxOracle; ruling 7)
         from tools.igc import code_check
         oracle = code_check.BoxOracle()
@@ -4624,6 +4631,11 @@ def parser():
                    '(after ==, returns, \\boxed{, [ANSWER], a fence), the tokens that would spell a value the box proved false (stated '
                    'in the thinking, stepped back on, or sent back by --code-return) are banned through the request\'s logit_bias, '
                    'never a spelling of the box value; nothing is forced or inserted; no stream needed')
+    r.add_argument('--code-ban-read', action='store_true', help='PY4f (ruling 15): --code-ban with its membership test the scorer\'s '
+                   'own reading (code_check.reach: ast.literal_eval\'s grammar and the set\'s ==) in place of the list of spellings: a '
+                   'token is banned when the slot\'s text after it can still read as a value proved false and can no longer read as '
+                   'the box value (proved; a form not decided counts as open); a tuple without its parentheses, 5.0 for 5, joined '
+                   'strings are reached; nothing is forced or inserted; no stream needed')
     r.add_argument('--code-answer', action='store_true', help='PY4 (c): a code_output question with a usable box value is answered by '
                    'software at once in the set\'s form (class written by software, software_computation; the trust gate\'s '
                    'answer_now on the form program output)')
