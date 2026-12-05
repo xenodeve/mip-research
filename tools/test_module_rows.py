@@ -60,6 +60,51 @@ class SearchRows(unittest.TestCase):
         self.assertEqual([r['id'] for r in a], [r['id'] for r in b])   # independent of the input order
         self.assertEqual(len(a), 9)
 
+    def test_fresh_salt_is_new_and_draws_another_order(self):
+        self.assertNotEqual(sr.FRESH_SALT, sr.DRAW_SALT)
+        rows = [dict(id=f'popqa-{i}', family='f') for i in range(40)]
+        a, _ = sr.draw(rows, 10)
+        b, _ = sr.draw(rows, 10, sr.FRESH_SALT)
+        self.assertNotEqual([r['id'] for r in a], [r['id'] for r in b])
+        self.assertEqual(b, sorted(rows, key=lambda r: hashlib.sha256((sr.FRESH_SALT + r['id']).encode()).hexdigest())[:10])
+
+    def test_fresh_pool_excludes_by_id_and_by_question_text(self):
+        seen = {'popqa-1': 'x', 'popqa-2': 'x'}
+        old = [dict(id='popqa-1', question='Who wrote X?'), dict(id='popqa-2', question='What is Y?')]
+        rows = [dict(id='popqa-2', question='What is Y?'), dict(id='popqa-3', question='who wrote  X'),
+                dict(id='popqa-4', question='Who wrote Z?')]
+        pool, by_id, by_text = sr.fresh_pool(rows, old + rows, seen)
+        self.assertEqual([r['id'] for r in pool], ['popqa-4'])
+        self.assertEqual(by_id, ['popqa-2'])
+        self.assertEqual(by_text, ['popqa-3'])   # same question after normalisation, another id
+
+    def test_seen_ids_hold_both_draws_and_the_strays(self):
+        from pathlib import Path
+        root = Path(sr.__file__).resolve().parents[2]
+        seen = sr.seen_ids(root)
+        self.assertTrue(set(sr.SEEN_ELSEWHERE) <= set(seen))
+        if (root / sr.SEEN_RECORDS[1]).exists():
+            self.assertGreaterEqual(len(seen), 600)
+
+
+class Se3OwnRows(unittest.TestCase):
+    def test_chunk_sizes_larger_first(self):
+        from scripts.pc import se3_own_rows as o
+        self.assertEqual(o.chunk_sizes(138, 5), [28, 28, 28, 27, 27])
+        self.assertEqual([len(p) for p in o.cut(list(range(11)), 5)], [3, 2, 2, 2, 2])
+
+    def test_block_order_interleaves_the_sets_by_salted_hash(self):
+        import json
+        from scripts.pc import se3_own_rows as o
+        lines = [json.dumps(dict(id=f'popqa-{i}', set='popqa')) for i in range(20)] + \
+                [json.dumps(dict(id=f'simpleqa-{i}', set='simpleqa')) for i in range(10)]
+        got = [json.loads(l) for l in o.block_order(lines, 'salt|')]
+        self.assertEqual([r['set'] for r in got[:3]], ['popqa', 'popqa', 'simpleqa'])
+        key = lambda i: hashlib.sha256(('salt|' + i).encode()).hexdigest()
+        self.assertEqual([r['id'] for r in got if r['set'] == 'popqa'], sorted((f'popqa-{i}' for i in range(20)), key=key))
+        self.assertEqual(o.own_ids([json.dumps(dict(id='a', fact='x', own_article=True)),
+                                    json.dumps(dict(id='b', fact='x', own_article=False)), json.dumps(dict(id='c', fact=None))]), {'a'})
+
 
 class CruxevalRows(unittest.TestCase):
     def test_prompt_holds_the_function_and_the_call(self):

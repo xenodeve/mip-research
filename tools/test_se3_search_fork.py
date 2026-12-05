@@ -469,6 +469,12 @@ class Fork(unittest.TestCase):
             self.assertEqual([p.name for p in tune], ['se3-fork-bank-out64.jsonl', 'se3-oracle-facts.jsonl', 'se3-fork-bank.json'])
             self.assertEqual([p.name for p in check],
                              ['se3-fork-bank-check-out64.jsonl', 'se3-oracle-facts-check.jsonl', 'se3-fork-bank-check.json'])
+            fresh = B.default_paths(d, 'fresh', 'out64')   # the fresh set's own files, its counts beside the fresh draw's record
+            self.assertEqual([p.name for p in fresh],
+                             ['se3-fork-bank-fresh-out64.jsonl', 'se3-oracle-facts-fresh.jsonl', 'se3-fork-bank-fresh.json'])
+            self.assertEqual(fresh[2].parent.name, 'modules-1205')
+            self.assertIn(B.FRESH_RUN, B.OWN_RUNS)   # takes the final side's path: own prompts, no arm_kw, card from setup
+            self.assertIn(B.FINAL_RUN, B.OWN_RUNS)
         finally:
             shutil.rmtree(d, ignore_errors=True)
 

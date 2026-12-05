@@ -42,6 +42,12 @@ WORK/search/rows-se3final-c{i:02d}.jsonl (--rows); the oracle is the final half'
 defaults move to the final side's own files (bank se3-fork-bank-final-<feature>.jsonl, counts se3-fork-bank-final.json):
 
     python scripts/pc/se3_fork_bank.py --side final --chunks 00,01,02,03,04,05,06,07,08,09
+
+--side fresh (2026-12-05, SE3's fresh-set confirmation): the same rule on the fresh set's first pass (control as the final half's,
+chunks under WORK/bed4/fp-se3fresh-c{i:02d}/control, rows WORK/search/rows-se3fresh-own-c{i:02d}.jsonl by default); the oracle is the
+fresh set's fact file (se3_oracle_facts.py --side fresh); defaults bank se3-fork-bank-fresh-<feature>.jsonl, counts
+results/modules-1205/se3-fork-bank-fresh.json. It takes the final side's path in every branch (its own prompts, no arm_kw, the card
+from the run's setup).
 """
 import argparse
 import json
@@ -60,6 +66,8 @@ from tools.igc.stream_detect import Stream  # noqa: E402
 
 F_RUN = 'fp-search-f{i:02d}/control'   # first pass F (se1_detect.answers' default)
 FINAL_RUN = 'fp-se3final-c{i:02d}/control'   # the final half's first pass (control as F; --side final)
+FRESH_RUN = 'fp-se3fresh-c{i:02d}/control'   # the fresh set's first pass (control as the final half's; --side fresh)
+OWN_RUNS = (FINAL_RUN, FRESH_RUN)   # first passes of control on their own rows: own prompts, no arm_kw, card from the setup
 
 
 def prompts(work, run=F_RUN, chunks=D.DEFAULT_CHUNKS):
@@ -112,7 +120,7 @@ def default_paths(work, side, feature):
     """(bank, oracle, counts) of a side: the check side's are its own files, so a check-side build never touches the tune side's."""
     sfx = '' if side == 'tune' else '-' + side
     return (Path(work) / 'search' / f'se3-fork-bank{sfx}-{feature}.jsonl', Path(work) / 'search' / f'se3-oracle-facts{sfx}.jsonl',
-            ROOT / 'results' / 'modules-1201' / f'se3-fork-bank{sfx}.json')
+            ROOT / 'results' / ('modules-1205' if side == 'fresh' else 'modules-1201') / f'se3-fork-bank{sfx}.json')
 
 
 def fork_of(row, out_ids, sig, tk, feature):
@@ -134,7 +142,7 @@ def fork_of(row, out_ids, sig, tk, feature):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--work', default='C:/Users/xenod/mip-work')
-    ap.add_argument('--side', default='tune', choices=('tune', 'check', 'final'))
+    ap.add_argument('--side', default='tune', choices=('tune', 'check', 'final', 'fresh'))
     ap.add_argument('--rows', default=None, help="a chunk's rows under WORK, {i} the chunk (default: F's; final: search/rows-se3final-c{i:02d}.jsonl)")
     ap.add_argument('--feature', default=SS.DEFAULT_FEATURE, choices=D.FEATURES)
     ap.add_argument('--run', default=None, help='the stored arm under WORK/bed4, {i} the chunk (default: first pass F, control; '
@@ -145,16 +153,17 @@ def main():
     ap.add_argument('--out', default=None, help='default: results/modules-1201/se3-fork-bank.json (check: se3-fork-bank-check.json)')
     a = ap.parse_args()
     d_bank, d_oracle, d_out = default_paths(a.work, a.side, a.feature)
-    a.run = a.run or (FINAL_RUN if a.side == 'final' else F_RUN)   # F never read the final half
-    rows_file = a.rows or ('search/rows-se3final-c{i:02d}.jsonl' if a.side == 'final' else 'search/rows-f-{i:02d}.jsonl')
+    a.run = a.run or {'final': FINAL_RUN, 'fresh': FRESH_RUN}.get(a.side, F_RUN)   # F never read the final half nor the fresh set
+    rows_file = a.rows or {'final': 'search/rows-se3final-c{i:02d}.jsonl',
+                           'fresh': 'search/rows-se3fresh-own-c{i:02d}.jsonl'}.get(a.side, 'search/rows-f-{i:02d}.jsonl')
     a.out = a.out or str(d_out)
     chunks = tuple(int(x) for x in a.chunks.split(',')) if a.chunks else D.DEFAULT_CHUNKS
     bank = Path(a.bank or d_bank)
     if ROOT in bank.resolve().parents:
         raise SystemExit('the bank holds questions and gold: it is written outside the repository')
     pids = prompts(a.work, a.run, chunks)
-    f_pids = pids if a.run in (F_RUN, FINAL_RUN) else prompts(a.work)
-    kw = None if a.run == FINAL_RUN else arm_kw(a.work, a.run, chunks)
+    f_pids = pids if a.run in (F_RUN,) + OWN_RUNS else prompts(a.work)
+    kw = None if a.run in OWN_RUNS else arm_kw(a.work, a.run, chunks)
     tiers = oracle_tiers(a.oracle or d_oracle)
     counts, forks, ids = Counter(), [], []
     by, by_tier = {}, {}
@@ -197,7 +206,7 @@ def main():
     bank.write_text(''.join(json.dumps(x, ensure_ascii=False) + '\n' for x in forks), encoding='utf-8')
     stored = 'first pass F, control' if a.run == F_RUN else f"{a.run} chunks {','.join(f'{i:02d}' for i in chunks)}"
     card = 'RTX 5060 Ti'
-    if a.run == FINAL_RUN:   # the final first pass may run on either card: read it from the run's own setup
+    if a.run in OWN_RUNS:   # the final / fresh first pass may run on either card: read it from the run's own setup
         setup = Path(a.work) / 'bed4' / a.run.split('/')[0].format(i=chunks[0]) / 'setup'
         card = 'RTX 4070 SUPER' if setup.exists() and '(RTX 4070 SUPER)' in setup.read_text(encoding='utf-8') else card
     res = dict(label=f'4B NVFP4 W4A8 · llama.cpp+MIP · PC layer ({card}), {stored}, tokprob k 64; {a.side} side only',

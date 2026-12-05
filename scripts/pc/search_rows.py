@@ -41,6 +41,32 @@ this mode) and, into the repository (--ids), the counts, the drawn ids and the f
 
   python -I scripts/pc/search_rows.py --half final --sets C:/Users/xenod/mip-work/sets --out C:/Users/xenod/mip-work/sets-rows/search \
       --ids results/modules-1201/search-rows-final.json
+
+--half fresh (2026-12-05, SE3's fresh-set confirmation, modules master plan SE3; AGENTS.md, the testing line's step 5: "confirmed on
+the final half and a fresh set nobody has read"). FIXED BEFORE ANY ROW OF IT WAS READ, committed before the draw was run:
+  pool        the FINAL half's usable rows (split above, 8-f) less every excluded row. Not the arm half: it is the development
+              half, its usable rows were written in full (popqa-arm.jsonl, simpleqa-arm.jsonl) and its unread rows are kept for
+              development (modules plan SE12); before final-draw.jsonl no final-half row had been written anywhere.
+  excluded    (1) the drawn ids of results/modules-1201/search-rows.json (first pass F, the arm half's 300; every id the later
+              records name, the SE3d dev 76 and held-out 83 included, is among the 600 or the 8 below, by the scan in (2)) and of results/modules-1201/search-rows-final.json (the final half's
+              300); (2) SEEN_ELSEWHERE, the ids the repository's tests and docs name outside those draws (a scan of results/, docs/,
+              scripts/, tools/ and of WORK on 2026-12-05 found 608 distinct ids: the 600 drawn and these 8); (3) a pool row whose
+              question, normalised (suite_score.normalize_answer), equals the normalised question of an excluded row of the same
+              set: an id alone does not make a question unread when the set repeats its text under another id.
+  sizes       200 PopQA + 100 SimpleQA, the final half's, fixed from its own-article rates (126 of 200 PopQA, 12 of 100 SimpleQA,
+              results/modules-1201/se3-oracle-facts-final.json), so the own-article tier is expected near the final half's 138;
+              never resized or redrawn after the tier is counted.
+  strata      as the final half: PopQA prop x s_pop quartile with the ARM half's cut points; SimpleQA topic; allocation by largest
+              remainder over the cells of the pool (after the exclusions).
+  draw        inside a cell, rows in ascending sha256(FRESH_SALT + row id), FRESH_SALT = "search-fresh-1205|20261205|", a new salt
+              (the arm and final halves' was "search-1201|20261201|"); the first `quota` taken.
+  rows        half 'final' (the split's half), side 'fresh', seed 20261205 (row metadata only: tir4b's sampling seeds are its
+              --seed/--samples, never a row field).
+Writes only the drawn rows (--out/fresh-draw.jsonl) and, into the repository (--ids), the rule, the counts, the excluded ids by
+source, the drawn ids and the file's sha256. Nothing of a row's text is printed.
+
+  python -I scripts/pc/search_rows.py --half fresh --sets C:/Users/xenod/mip-work/sets --out C:/Users/xenod/mip-work/sets-rows/search \
+      --ids results/modules-1205/search-rows-fresh.json
 """
 import argparse
 import ast
@@ -60,6 +86,11 @@ SIZES = {'popqa': 200, 'simpleqa': 100}
 SALT = {'popqa': 'popqa-', 'simpleqa': 'simpleqa-'}
 TUNE_SALT = 'hesitate-1201:'
 DRAW_SALT = f'search-1201|{SEED}|'
+FRESH_SEED = 20261205
+FRESH_SALT = f'search-fresh-1205|{FRESH_SEED}|'
+FRESH_SIZES = {'popqa': 200, 'simpleqa': 100}
+SEEN_RECORDS = ('results/modules-1201/search-rows.json', 'results/modules-1201/search-rows-final.json')
+SEEN_ELSEWHERE = ('popqa-0', 'popqa-1', 'popqa-2', 'popqa-3', 'popqa-9', 'popqa-4222', 'simpleqa-0', 'simpleqa-17')
 FILES = {'popqa': ('popqa', 'popqa/test.tsv', 14267), 'simpleqa': ('simpleqa_openai', 'simpleqa_openai/simple_qa_test_set.csv', 4326)}
 
 
@@ -195,15 +226,43 @@ def allocate(sizes, n):
     return quota
 
 
-def draw(rows, n):
+def draw(rows, n, salt=DRAW_SALT):
     cells = defaultdict(list)
     for r in rows:
         cells[r['family']].append(r)
     quota = allocate({k: len(v) for k, v in cells.items()}, n)
     out = []
     for k in sorted(cells):
-        out += sorted(cells[k], key=lambda r: hexdigest(DRAW_SALT + r['id']))[:quota[k]]
+        out += sorted(cells[k], key=lambda r: hexdigest(salt + r['id']))[:quota[k]]
     return out, quota
+
+
+def seen_ids(root):
+    """{id: source} of every row excluded from the fresh draw by id (--half fresh, excluded (1) and (2))."""
+    out = {}
+    for rel in SEEN_RECORDS:
+        d = json.loads((Path(root) / rel).read_text(encoding='utf-8'))
+        for s in d['sets'].values():
+            for i in s['drawn_ids']:
+                out.setdefault(i, rel)
+    for i in SEEN_ELSEWHERE:
+        out.setdefault(i, 'named in the repository outside the draws')
+    return out
+
+
+def fresh_pool(rows, all_rows, seen):
+    """(pool, by_id, by_text): `rows` (the final half's usable rows of one set) less the rows excluded by id and the rows whose
+    normalised question equals an excluded row's; `all_rows` holds every row of the set that an excluded id may name (either half)."""
+    seen_text = {normalize_answer(r['question']) for r in all_rows if r['id'] in seen}
+    pool, by_id, by_text = [], [], []
+    for r in rows:
+        if r['id'] in seen:
+            by_id.append(r['id'])
+        elif normalize_answer(r['question']) in seen_text:
+            by_text.append(r['id'])
+        else:
+            pool.append(r)
+    return pool, by_id, by_text
 
 
 def dump_jsonl(path, rows):
@@ -215,12 +274,14 @@ def main():
     ap.add_argument('--sets', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--ids', required=True)
-    ap.add_argument('--half', default='arm', choices=('arm', 'final'))
+    ap.add_argument('--half', default='arm', choices=('arm', 'final', 'fresh'))
     a = ap.parse_args()
     sets, out = Path(a.sets), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     if a.half == 'final':
         return main_final(sets, out, Path(a.ids))
+    if a.half == 'fresh':
+        return main_fresh(sets, out, Path(a.ids))
     report, drawn_all = dict(plan='docs/plans/2026-12-01-mip-search-plan.md', seed=SEED, salts=SALT, tune_salt=TUNE_SALT,
                              draw_salt=DRAW_SALT, split='first hex digit of sha256(salt + the set\'s own id): 0-7 arm, 8-f final',
                              sizes=SIZES, sets={}), []
@@ -288,6 +349,54 @@ def main_final(sets, out, ids):
     for key, s in report['sets'].items():
         print(key, 'rows', s['source_rows'], 'final', s['final'], 'arm', s['arm'], 'usable', s['final_usable'],
               'dropped', s['dropped_by_reason'], 'drawn', s['drawn'], 'cells', s['cells_drawn'], 'of', s['cells'])
+
+
+def main_fresh(sets, out, ids):
+    """--half fresh: a fresh set from the final half's rows nobody has read (see the module's doc)."""
+    root = Path(__file__).resolve().parents[2]
+    seen = seen_ids(root)
+    report, drawn_all = dict(plan='docs/plans/2026-12-02-modules-master-plan.md SE3 (fresh-set confirmation); AGENTS.md, the testing '
+                                  "line's step 5", half='fresh (pool: the final half less every excluded row)', seed=FRESH_SEED,
+                             salts=SALT, draw_salt=FRESH_SALT, arm_and_final_draw_salt=DRAW_SALT,
+                             split="first hex digit of sha256(salt + the set's own id): 0-7 arm, 8-f final; the pool is the final half",
+                             strata="PopQA prop x s_pop quartile with the ARM half's cut points; SimpleQA topic", sizes=FRESH_SIZES,
+                             excluded_rule='ids drawn in ' + ', '.join(SEEN_RECORDS) + '; SEEN_ELSEWHERE; a row whose normalised question '
+                                           "equals an excluded row's of the same set",
+                             excluded_ids=sorted(seen), excluded_by_source=dict(Counter(seen.values())), sets={}), []
+    for key, reader in (('popqa', read_popqa), ('simpleqa', read_simpleqa)):
+        path, want = check_file(sets, key)
+        raw = reader(path)
+        if len(raw) != want:
+            raise SystemExit(f'{path}: {len(raw)} rows read, the manifest says {want}')
+        if key == 'popqa':
+            arm_rows, _, _, arm_cuts = build_popqa(raw)
+            rows, dropped, other, _ = build_popqa(raw, 'final', arm_cuts)
+        else:
+            arm_rows = build_simpleqa(raw)[0]
+            rows, dropped, other = build_simpleqa(raw, 'final')
+        assert all(half(r['id']) == 'final' for r in rows)
+        pool, by_id, by_text = fresh_pool(rows, arm_rows + rows, seen)
+        for r in pool:
+            r['side'], r['seed'] = 'fresh', FRESH_SEED
+        drawn, quota = draw(pool, FRESH_SIZES[key], FRESH_SALT)
+        assert not {r['id'] for r in drawn} & set(seen)
+        drawn_all += drawn
+        report['sets'][key] = dict(
+            source_rows=len(raw), final=len(rows) + len(dropped), arm=other, final_usable=len(rows), dropped=dropped,
+            excluded_by_id=len(by_id), excluded_by_question_text=len(by_text), excluded_by_question_text_ids=sorted(by_text),
+            seen_ids_with_text_read=sum(1 for r in arm_rows + rows if r['id'] in seen), pool=len(pool), drawn=len(drawn),
+            cells=len(quota), cells_drawn=sum(q > 0 for q in quota.values()), quota=dict(sorted(quota.items())),
+            drawn_ids=[r['id'] for r in drawn])
+        if key == 'popqa':
+            report['sets'][key]['s_pop_cuts_arm'] = arm_cuts
+            report['sets'][key]['drawn_by_quartile'] = dict(sorted(Counter(r['s_pop_quartile'] for r in drawn).items()))
+    dump_jsonl(out / 'fresh-draw.jsonl', drawn_all)
+    report['files_sha256'] = {'fresh-draw.jsonl': hashlib.sha256((out / 'fresh-draw.jsonl').read_bytes()).hexdigest()}
+    ids.parent.mkdir(parents=True, exist_ok=True)
+    ids.write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding='utf-8', newline='\n')
+    for key, s in report['sets'].items():
+        print(key, 'final usable', s['final_usable'], 'excluded by id', s['excluded_by_id'], 'by question text',
+              s['excluded_by_question_text'], 'pool', s['pool'], 'drawn', s['drawn'], 'cells', s['cells_drawn'], 'of', s['cells'])
 
 
 if __name__ == '__main__':
