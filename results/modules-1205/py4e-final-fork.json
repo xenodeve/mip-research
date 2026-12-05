@@ -561,6 +561,50 @@
   "where": "scripts/pc/py4d_fork.py read_ban: rows = {r[\"id\"]: r for r in rows} (line 922), then rows.get(X[k][\"id\"]) for the box, the question and prefix_step_backs",
   "effect": "a fork whose question has more than one fork is read with another fork's step backs: the values proved false before the reply can be wrong for it, so after_ban and the stop \"an answer close that ended on a value proved false\" can be miscounted (here only the reference's after_ban moved: 60 -> 68)",
   "scope": "the same reader read r2 (py4eal-r2.json) and the smoke (py4e-final-smoke.json); not re-read here",
-  "status": "reported, no code change in this read"
+  "status": "reported, no code change in this read",
+  "status_2026_12_06": "fixed: read_ban keys each record to its own fork (the record's orig_key, else id#fork_sample; a record with neither on a question with more than one fork raises), scripts/pc/py4d_fork.py read_ban; test tools/test_py4d_fork.py ReadBan.test_two_forks_of_one_question_each_read_with_its_own_step_backs (red before the fix, green after)"
+ },
+ "read_ban_per_fork_reread": {
+  "when": "2026-12-06",
+  "how": "the fixed read-ban, same args as scripts/pc/py4e_final.sh (tree run-d15edc5, the set's bank, --work bed4 for r2), CPU only; new files read-py4eal-perfork.json / .log beside each old read-py4eal.json (old kept)",
+  "final_room": {
+   "folder": "modules-cpu/py4e-final/final/fork-room",
+   "changed": [
+    "after_ban.ref"
+   ],
+   "after_ban_ref_old": "60 / 14 / 1 (value proved false / another false value / no readable value; 28 / 7 / 1 q)",
+   "after_ban_ref_new": "68 / 6 / 1 (29 / 3 / 1 q)",
+   "ban_arm": "unchanged (31 box value, 2 proved false, 34 another, 7 none)",
+   "stops": "unchanged: ban: an answer close that ended on a value proved false = py2gen-4#1, py2gen-456#3; every other stop empty",
+   "bans_not_false": 0
+  },
+  "final_right": {
+   "folder": "modules-cpu/py4e-final/final/fork-right",
+   "changed": [],
+   "bans_not_false": 0,
+   "stops": "none"
+  },
+  "smoke_room": {
+   "folder": "modules-cpu/py4e-final/smoke/fork-room",
+   "changed": [],
+   "bans_not_false": 0,
+   "stops": "none",
+   "note": "3 q, all 3 with two forks; per-fork read identical to the recorded one"
+  },
+  "smoke_right": {
+   "folder": "modules-cpu/py4e-final/smoke/fork-right",
+   "changed": [],
+   "bans_not_false": 0,
+   "stops": "none"
+  },
+  "r2": {
+   "folder": "modules-cpu/py4/fork-py4eal-main-r2",
+   "bank": "fork-bank-py4d.jsonl (19 forks, 17 q, 2 q with two forks)",
+   "changed": [],
+   "bans_not_false": 0,
+   "stops": "none",
+   "note": "the recorded reading stands: the ban arm's answer close 7 another false value, no stop"
+  },
+  "verdict": "only the final room reference after_ban moved (to the per-fork numbers this record already states); no recorded number or stop reading of r2 or the smoke changes, so no errata row"
  }
 }

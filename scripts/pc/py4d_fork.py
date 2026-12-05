@@ -919,7 +919,21 @@ def read_ban(dir_ref, dir_ban, rows):
         p = Path(d) / 'cut' / 'records.json'
         cuts[n] = {_key(c): c for c in (json.loads(p.read_text(encoding='utf-8')) if p.exists() else [])}
         cutv[n] = _verdicts(Path(d) / 'cut')
-    rows = {r['id']: r for r in rows}
+    # the bank row of each record is its fork's (id and bank sample: the record's orig_key, or id and fork_sample), never the last
+    # row of its question: two forks of one question carry different step backs (prefix_step_backs) before the cut
+    by_fork, by_id = {}, {}
+    for r in rows:
+        by_fork[f"{r['id']}#{int(r.get('sample', 0))}"] = r
+        by_id.setdefault(r['id'], []).append(r)
+
+    def row_of(x):
+        k = x.get('orig_key') or (f"{x['id']}#{int(x['fork_sample'])}" if x.get('fork_sample') is not None else None)
+        if k is not None:
+            return by_fork.get(k) or {}
+        got = by_id.get(x['id']) or [{}]
+        if len(got) > 1:
+            raise ValueError(f"{_key(x)}: no orig_key or fork_sample, and the bank holds {len(got)} forks of {x['id']}")
+        return got[0]
     keys = sorted(set(R) & set(B))
     q = lambda ks: len({k.split('#')[0] for k in ks})   # noqa: E731
     out = dict(pairs=len(keys), questions=q(keys), only_one_arm=sorted(set(R) ^ set(B)),
@@ -936,7 +950,7 @@ def read_ban(dir_ref, dir_ban, rows):
     # the banned spellings read again against the box (code_check.audit's test, per answer); the event keeps 8 spellings at most
     bad, taken, trunc = [], [], 0
     for k in keys:
-        box = (rows.get(B[k]['id']) or {}).get('box')
+        box = row_of(B[k]).get('box')
         bv = CC.box_value(box)
         for s in ban_steps(B[k]):
             trunc += len(s['banned']) >= 8
@@ -953,7 +967,7 @@ def read_ban(dir_ref, dir_ban, rows):
             k for k in cuts[n] if (cutv[n].get(k) or {}).get('verdict') == 'same')
         stop[f'{n}: more than ROUTE_RETURNS (2) returns'] = sorted(k for k, x in X.items() if segments(x)[1] > 2)
     out['stop'] = stop
-    out['audit'] = dict(CC.audit([B[k] for k in keys], {i: r.get('box') for i, r in rows.items()}),
+    out['audit'] = dict(CC.audit([B[k] for k in keys], {i: rs[-1].get('box') for i, rs in by_id.items()}),
                         ban_steps_with_8_spellings_recorded=trunc)
     per = Counter(len(ban_steps(B[k])) for k in keys)
     with_ban = [k for k in keys if ban_steps(B[k])]
@@ -968,7 +982,7 @@ def read_ban(dir_ref, dir_ban, rows):
     for n, X in (('ref', R), ('ban', B)):
         got = {c: [] for c in AFTER}
         for k in keys:
-            x, row = X[k], rows.get(X[k]['id']) or {}
+            x, row = X[k], row_of(X[k])
             steps = ban_steps(x)
             for j, (thinking, ev, reply, miss) in enumerate(_replies(x, cuts[n])):
                 mine = [s for s in steps if s['reply'] == j]
@@ -1005,7 +1019,7 @@ def read_ban(dir_ref, dir_ban, rows):
             if kind == 'answer close':
                 after_close = Counter()
                 for k in ks:
-                    x, row = X[k], rows.get(X[k]['id']) or {}
+                    x, row = X[k], row_of(X[k])
                     replies = _replies(x, cuts[n])
                     thinking, ev, reply, miss = replies[-1]
                     mine = [s for s in ban_steps(x) if s['reply'] == len(replies) - 1]

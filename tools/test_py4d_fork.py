@@ -434,6 +434,33 @@ class ReadBan(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_two_forks_of_one_question_each_read_with_its_own_step_backs(self):
+        # a bank with two forks of one question (samples 0 and 1); only fork 0's thinking before the cut stepped back on 'cab'. Each
+        # fork's answers are read with its own prefix_step_backs (the record's orig_key), never with the last bank row of the question
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            think = 'Rotate.\n</think>'   # the thinking itself proves nothing false: only the seeded step back does
+            shadow = [dict(kind=F.SHADOW_KIND, at=13, reply=0, ids=1, spellings=1, chosen_in_ban=False)]
+
+            def rec(sample, fork, arm, sb):
+                return dict(id='q', sample=sample, orig_key=f'q#{fork}', fork_sample=fork, fork_arm=arm, right=False, finish='stop',
+                            text=think + REPLY, events=[], shadow_bans=sb, first_reply_ids=[1], fork_prefix_tokens=10)
+            ref = [rec(0, 0, 'py4eal-ref', shadow), rec(2, 1, 'py4eal-ref', shadow)]
+            ban = [rec(0, 0, 'py4eal', []), rec(2, 1, 'py4eal', [])]
+            v = {'q#0': dict(verdict='different'), 'q#2': dict(verdict='different')}
+            self.write(tmp / 'ref', ref, v)
+            self.write(tmp / 'ban', ban, v)
+            step = dict(kind=CC.KIND, code_check='check', stated="'cab'")
+            rows = [dict(id='q', sample=0, question=QUESTION, box=record(), prefix_step_backs=[step]),
+                    dict(id='q', sample=1, question=QUESTION, box=record(), prefix_step_backs=[])]
+            out = F.read_ban(tmp / 'ref', tmp / 'ban', rows)
+            self.assertEqual(out['after_ban']['ref'], {
+                'a value proved false (past the ban)': dict(replies=1, answers=1, questions=1),
+                'another false value': dict(replies=1, answers=1, questions=1)})
+            self.assertNotIn("'cab'", json.dumps(out))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
     def test_the_answer_acts_apart_and_a_close_on_a_value_proved_false(self):
         # py4eal: the answers an answer close ended are reported apart (they finish `stop`); an answer close whose value is one
         # proved false is a stop condition of the ban arm (the ban must hold after the cue); the reference's is data
