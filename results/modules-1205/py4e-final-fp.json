@@ -5,38 +5,160 @@
  "tree": "frozen run-d15edc5 (d15edc5d797bfee9e130f6b3ab8e9bf81ab068e5, stamp results/modules-1201/q3-stamp-d15edc5.json)",
  "arm": "ARM=antiloop + --code-check (smoke_l4.ANTILOOP + --code-check = PY4E_AL less --code-ban), 2 seeds, np 13 / live 12, -c 393216",
  "rows": "C:/Users/xenod/mip-work/modules-cpu/py2/rows-py4e-final204.jsonl, 204 questions (py2gen), 4 chunks of 51",
- "dirs": ["C:/Users/xenod/mip-work/bed4/fp-py4ef-c00/antiloop", "C:/Users/xenod/mip-work/bed4/fp-py4ef-c01/antiloop", "C:/Users/xenod/mip-work/bed4/fp-py4ef-c02/antiloop", "C:/Users/xenod/mip-work/bed4/fp-py4ef-c03/antiloop"],
+ "dirs": [
+  "C:/Users/xenod/mip-work/bed4/fp-py4ef-c00/antiloop",
+  "C:/Users/xenod/mip-work/bed4/fp-py4ef-c01/antiloop",
+  "C:/Users/xenod/mip-work/bed4/fp-py4ef-c02/antiloop",
+  "C:/Users/xenod/mip-work/bed4/fp-py4ef-c03/antiloop"
+ ],
  "answers": 408,
  "answers_with_record": 408,
- "tir4b_exit": {"c00": 0, "c01": 0, "c02": 0, "c03": 0},
+ "tir4b_exit": {
+  "c00": 0,
+  "c01": 0,
+  "c02": 0,
+  "c03": 0
+ },
  "right": {
-  "rule": {"answers": 333, "questions": 179},
-  "reader": {"answers": 334, "questions": 180, "verdicts": {"same": 334, "different": 74}, "no_verdict": 0},
-  "corrected": {"answers": 333, "questions": 179, "definition": "rule AND reader verdict same AND finish stop (the py4e convention, scripts/pc/py4e_followup.py:142)"},
-  "rule_reader_differ": {"answers": 1, "ids": ["py2gen-476#0"], "rule": "wrong", "reader": "same", "in_a_bank": false, "status": "to read"}
+  "rule": {
+   "answers": 333,
+   "questions": 179
+  },
+  "reader": {
+   "answers": 334,
+   "questions": 180,
+   "verdicts": {
+    "same": 334,
+    "different": 74
+   },
+   "no_verdict": 0
+  },
+  "corrected": {
+   "answers": 333,
+   "questions": 179,
+   "definition": "rule AND reader verdict same AND finish stop (the py4e convention, scripts/pc/py4e_followup.py:142)"
+  },
+  "rule_reader_differ": {
+   "answers": 1,
+   "ids": [
+    "py2gen-476#0"
+   ],
+   "rule": "wrong",
+   "reader": "same",
+   "in_a_bank": false,
+   "status": "to read"
+  }
  },
  "by_chunk": {
-  "c00": {"answers": 102, "rule": 81, "reader": 81, "corrected": 81, "tokens": 870325},
-  "c01": {"answers": 102, "rule": 82, "reader": 82, "corrected": 82, "tokens": 806690},
-  "c02": {"answers": 102, "rule": 87, "reader": 87, "corrected": 87, "tokens": 714083},
-  "c03": {"answers": 102, "rule": 83, "reader": 84, "corrected": 83, "tokens": 811416}
+  "c00": {
+   "answers": 102,
+   "rule": 81,
+   "reader": 81,
+   "corrected": 81,
+   "tokens": 870325
+  },
+  "c01": {
+   "answers": 102,
+   "rule": 82,
+   "reader": 82,
+   "corrected": 82,
+   "tokens": 806690
+  },
+  "c02": {
+   "answers": 102,
+   "rule": 87,
+   "reader": 87,
+   "corrected": 87,
+   "tokens": 714083
+  },
+  "c03": {
+   "answers": 102,
+   "rule": 83,
+   "reader": 84,
+   "corrected": 83,
+   "tokens": 811416
+  }
  },
- "finish": {"stop": 408, "loop close": 0, "stuck": 0, "length": 0},
+ "finish": {
+  "stop": 408,
+  "loop close": 0,
+  "stuck": 0,
+  "length": 0
+ },
  "answer_class": {
   "source": "tools/igc/answer_class.classify_answer of the frozen tree, on every record (agrees with each record's own answer_class field on all 408)",
-  "all": {"model_own": 394, "guided_by_software": 14, "written_by_software": 0},
-  "right_rule": {"model_own": 319, "guided_by_software": 14},
-  "right_corrected": {"model_own": 319, "guided_by_software": 14}
+  "all": {
+   "model_own": 394,
+   "guided_by_software": 14,
+   "written_by_software": 0
+  },
+  "right_rule": {
+   "model_own": 319,
+   "guided_by_software": 14
+  },
+  "right_corrected": {
+   "model_own": 319,
+   "guided_by_software": 14
+  }
  },
- "tokens": {"total": 3202514, "per_chunk": {"c00": 870325, "c01": 806690, "c02": 714083, "c03": 811416}, "source": "the records' tokens field"},
- "reader_retries": {"c00": 4, "c01": 4, "c02": 1, "c03": 0, "what": "replies retried once by the runner's fp_reader, all resolved", "source": "the master agent's brief (the runner's output); the reader logs are not opened here. Checked here: 0 replies with no verdict in all four verdicts.json"},
+ "tokens": {
+  "total": 3202514,
+  "per_chunk": {
+   "c00": 870325,
+   "c01": 806690,
+   "c02": 714083,
+   "c03": 811416
+  },
+  "source": "the records' tokens field"
+ },
+ "reader_retries": {
+  "c00": 4,
+  "c01": 4,
+  "c02": 1,
+  "c03": 0,
+  "what": "replies retried once by the runner's fp_reader, all resolved",
+  "source": "the master agent's brief (the runner's output); the reader logs are not opened here. Checked here: 0 replies with no verdict in all four verdicts.json"
+ },
  "banks": {
-  "room": {"file": "C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/bank-room.jsonl", "sha16": "52e5b5c64dab90b1", "forks": 73, "questions": 50, "category": {"reverted after a step back (box value steered)": 40, "never touched by (a)": 33}, "prefix_tokens": 1138889, "armed_at_fork_start": 38, "not_armed": 35},
-  "right": {"file": "C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/bank-right.jsonl", "sha16": "3aa5023253ea88da", "forks": 15, "questions": 14, "prefix_tokens": 157155, "armed_at_fork_start": 15},
-  "every_answer_room": {"stands: equal, ended right": 333, "fork, ended wrong": 73, "stands: no value read, ended wrong": 2},
-  "outside": {"armed_outside": 0, "not_banked": 0, "by": {"not armed: no value proved false": 333, "in a bank, finish stop, wrong": 38, "not armed: box value holds a dict or a set": 22, "in a bank, finish stop, right": 15}},
+  "room": {
+   "file": "C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/bank-room.jsonl",
+   "sha16": "52e5b5c64dab90b1",
+   "forks": 73,
+   "questions": 50,
+   "category": {
+    "reverted after a step back (box value steered)": 40,
+    "never touched by (a)": 33
+   },
+   "prefix_tokens": 1138889,
+   "armed_at_fork_start": 38,
+   "not_armed": 35
+  },
+  "right": {
+   "file": "C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/bank-right.jsonl",
+   "sha16": "3aa5023253ea88da",
+   "forks": 15,
+   "questions": 14,
+   "prefix_tokens": 157155,
+   "armed_at_fork_start": 15
+  },
+  "every_answer_room": {
+   "stands: equal, ended right": 333,
+   "fork, ended wrong": 73,
+   "stands: no value read, ended wrong": 2
+  },
+  "outside": {
+   "armed_outside": 0,
+   "not_banked": 0,
+   "by": {
+    "not armed: no value proved false": 333,
+    "in a bank, finish stop, wrong": 38,
+    "not armed: box value holds a dict or a set": 22,
+    "in a bank, finish stop, right": 15
+   }
+  },
   "reconcile": "results/modules-1205/py4e-final-read-rules.json 'reconcile' (38 armed + 35 not armed = 73)"
  },
  "next": "the fork stage (py4eal-ref then py4eal on each bank x 2 seeds, one llama-server, np 7, live 6, -c 262144), read by results/modules-1205/py4e-final-read-rules.json",
- "by": "subagent (Opus): counts read here from records.json and verdicts.json (the verdict field only) and the bank files; no gold, value or reply text"
+ "by": "subagent (Opus): counts read here from records.json and verdicts.json (the verdict field only) and the bank files; no gold, value or reply text",
+ "gold_exposure": "2026-12-05 ~20:45, after the bank was fixed (bank-room sha16 52e5b5c64dab90b1, bank-right 3aa5023253ea88da) and before any fork answer: the subagent that wrote this record printed, in one structure probe of fp-py4ef-c00 verdicts.json, one verdict entry in full (value and reason) for a single answer; printed to the subagent's own context only, in no committed file and not to the master agent; the banks and read rules were already fixed, so no selection or rule depended on it"
 }
