@@ -14,7 +14,11 @@
 #   fork   GPU  py4eal-ref then py4eal on each bank x 2 seeds, one llama-server; the reader; read-ban on each pair
 # The ban acts only after </think> on an armed answer, so an answer where it cannot arm is the same in both arms by construction (a
 # tie). An armed answer can still be in neither bank (a stop-wrong reply with no literal, or one the gate refuses; an armed answer that
-# ended stuck): the bank stage counts those (py4e_final_prep.py outside) and the report states them, never as ties.
+# ended stuck): the bank stage counts those (py4e_final_prep.py outside) and the report states them, never as ties. An answer whose ids
+# cannot be cut at its last </think> (an empty reply, a second </think>, ids that do not decode to the text) is not banked: each bank
+# lists it with its reason in its summary (<bank>.json, not_banked), the bank goes on, and outside counts the armed ones by reason
+# (armed_outside_not_banked). Rule written 2026-12-05 before any first-pass answer of the 204 existed; until then such an answer
+# aborted the whole bank (an empty reply, a decode mismatch) or was banked cut at its last </think> (a second </think>).
 #
 #   sh scripts/pc/py4e_final.sh --dry|--go STAGE [final|smoke]       STAGE: rows box fp bank fork all
 # The mode is the first argument and nothing else: a DRY (or GO) set in the environment stops the script (2026-12-05: a run started

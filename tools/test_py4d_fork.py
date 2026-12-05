@@ -23,6 +23,7 @@ from tools.test_igc_tir4b import IDS as T_IDS, TOK as T_TOK
 from tools.test_mip_channel import PROMPT as CH_PROMPT
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts' / 'pc'))   # py4e_followup and py4e_final_prep import their siblings by name
 TOK_DIR = os.environ.get('MIP_TOK', '')
 HAVE_TOK = bool(TOK_DIR) and (Path(TOK_DIR) / 'tokenizer.json').exists()
 WORK = Path(os.environ.get('W', 'C:/Users/xenod/mip-work'))
@@ -66,6 +67,86 @@ class Bank(unittest.TestCase):
                          ('reverted after a step back (box value steered)', True, True))
         self.assertEqual(F.category(True, False, False), 'step back, steer not done')
         self.assertEqual(F.category(False, False, True), 'closed on the box value')
+
+
+def _write_dir(d, pairs):
+    """An arm folder (records.json, ids.jsonl) from (ids line, record) pairs, as tir4b writes them."""
+    d.mkdir(parents=True)
+    (d / 'records.json').write_text(json.dumps([r for _, r in pairs]), encoding='utf-8')
+    (d / 'ids.jsonl').write_text(''.join(json.dumps(a) + '\n' for a, _ in pairs), encoding='utf-8')
+
+
+def _keyed(a, rec, key):
+    a, rec = dict(a, id=key), dict(rec, id=key)
+    return a, rec
+
+
+class NotBanked(unittest.TestCase):
+    """An answer whose stored ids cannot be cut into a fork (an empty reply, a second `</think>`, ids that do not decode to the stored
+    text) is not banked and is listed with its reason; the rest of the bank goes on (the bank never aborts on one answer)."""
+
+    def test_an_empty_reply_is_not_banked(self):
+        a, rec = stored('Rotate.\n</think>' + REPLY)
+        a['out_ids'] = TOK.encode('Rotate.\n</think>')          # the ids end at </think>: nothing after it
+        self.assertEqual(F.fork_of(a, rec, row(), record(), CLOSE, None), (None, 'not banked: empty_reply'))
+
+    def test_a_second_think_close_is_not_banked(self):
+        a, rec = stored('Rotate.\n</think>\n\nmaybe\n</think>' + REPLY)
+        self.assertEqual(a['out_ids'].count(CLOSE), 2)
+        self.assertEqual(F.fork_of(a, rec, row(), record(), CLOSE, TOK), (None, 'not banked: second_think_close'))
+
+    def test_ids_that_do_not_decode_to_the_text_are_not_banked(self):
+        a, rec = stored('Rotate.\n</think>' + REPLY)
+        a['out_ids'] = TOK.encode('Rotate again.\n</think>' + REPLY)
+        self.assertEqual(F.fork_of(a, rec, row(), record(), CLOSE, TOK), (None, 'not banked: ids_text_mismatch'))
+
+    def test_the_bank_goes_on_and_lists_what_it_did_not_bank(self):
+        good = _keyed(*stored('Rotate.\n</think>' + REPLY), 'cx-1')
+        empty = _keyed(*stored('Rotate.\n</think>' + REPLY), 'cx-2')
+        empty[0]['out_ids'] = TOK.encode('Rotate.\n</think>')
+        two = _keyed(*stored('Rotate.\n</think>\n\nmaybe\n</think>' + REPLY), 'cx-3')
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t) / 'fp-x' / 'py4a'
+            _write_dir(d, [good, empty, two])
+            rows = {k: dict(row(), id=k) for k in ('cx-1', 'cx-2', 'cx-3')}
+            box = {k: record() for k in rows}
+            forks, why, nb = F.build_bank([d], rows, box, CLOSE, None)
+        self.assertEqual([f['id'] for f in forks], ['cx-1'])
+        self.assertEqual(nb, [dict(key='cx-2#0', reason='empty_reply'), dict(key='cx-3#0', reason='second_think_close')])
+        self.assertEqual(why['not banked: empty_reply, ended wrong'], 1)
+        s = F.bank_summary(forks, why, nb)
+        self.assertEqual(s['not_banked'], nb)
+        self.assertEqual(s['not_banked_by_reason'], {'empty_reply': 1, 'second_think_close': 1})
+        self.assertNotIn('not_banked', F.bank_summary(forks, why, []))   # a bank with none writes the summary as before
+
+    def test_the_right_bank_goes_on_and_lists_what_it_did_not_bank(self):
+        import py4e_followup as FU
+        ev = [dict(kind=CC.KIND, applied=True, code_check={'program': 'f'}, stated="'cab'")]   # a value proved false: armed
+        ok = stored('Rotate.\n</think>' + REPLY.replace("'cab'", BOX), right=True, events=ev)
+        f, why = FU.right_fork_of(*ok, row(), record(), CLOSE, TOK, 'fp-x')
+        self.assertEqual((why, f['id'], f['prefix_ids'][-1]), ('right, armed: fork', 'cx-1', CLOSE))
+        a, rec = stored('Rotate.\n</think>' + REPLY.replace("'cab'", BOX), right=True, events=ev)
+        a['out_ids'] = TOK.encode('Rotate.\n</think>')
+        self.assertEqual(FU.right_fork_of(a, rec, row(), record(), CLOSE, None, 'fp-x'),
+                         (None, 'right, armed, not banked: empty_reply'))
+        a, rec = stored('Rotate.\n</think>\n\nmaybe\n</think>' + REPLY.replace("'cab'", BOX), right=True, events=ev)
+        self.assertEqual(FU.right_fork_of(a, rec, row(), record(), CLOSE, TOK, 'fp-x'),
+                         (None, 'right, armed, not banked: second_think_close'))
+        a, rec = stored('Rotate.\n</think>' + REPLY.replace("'cab'", BOX), right=True, events=ev)
+        a['out_ids'] = TOK.encode('Rotate again.\n</think>' + REPLY.replace("'cab'", BOX))
+        self.assertEqual(FU.right_fork_of(a, rec, row(), record(), CLOSE, TOK, 'fp-x'),
+                         (None, 'right, armed, not banked: ids_text_mismatch'))
+
+    def test_outside_reads_the_reasons_beside_each_bank(self):
+        import py4e_final_prep as P
+        with tempfile.TemporaryDirectory() as t:
+            room, right = Path(t) / 'bank-room.jsonl', Path(t) / 'bank-right.jsonl'
+            room.write_text('', encoding='utf-8')
+            right.write_text('', encoding='utf-8')
+            room.with_suffix('.json').write_text(json.dumps(dict(forks=0, not_banked=[dict(key='cx-2#0', reason='empty_reply')])),
+                                                 encoding='utf-8')
+            right.with_suffix('.json').write_text(json.dumps(dict(forks=0)), encoding='utf-8')   # a summary with none
+            self.assertEqual(P.not_banked_of([room, right, Path(t) / 'absent.jsonl']), {('cx-2', 0): 'empty_reply'})
 
 
 class Arms(unittest.TestCase):

@@ -7,8 +7,11 @@ run from a frozen tree (--tree, a clean checkout of the commit the integration g
          unequal; then the trust gate's `return` on the form program output) is a fork. The prefix is the answer's tokens through its
          last `</think>` (Rollout.answer_start), so the stored reply is not in it and both arms write the reply, and anything after,
          with the same seeds. Each fork carries what its thinking already had: an applied (a) step back, its steered value done, a close
-         (the fork record has no event before the cut, so the class and the stop rule read these).
-  run    one arm over a bank, through the token channel and tir4b's own stream service with the arm's flags parsed from the frozen
+         (the fork record has no event before the cut, so the class and the stop rule read these). An answer whose ids cannot be cut
+         there (an empty reply, a second `</think>`, ids that do not decode to the stored text) is not banked and is listed in the
+         summary's `not_banked` with its reason (cut_refusal); the bank goes on (until 2026-12-05 the empty reply and the decode
+         check aborted the whole bank, and the second-`</think>` check could never fire: an answer with two was banked, cut at its last).
+  run   one arm over a bank, through the token channel and tir4b's own stream service with the arm's flags parsed from the frozen
          tree's scripts/colab/smoke_l4.py by tir4b's own parser (so the flags run are the flags reported). Harness instrumentation, not
          MIP: a fork whose thinking had an applied (a) act gets its reader's latch set as the live reader's was at `</think>`
          (`acted`, one check act), so a return re-arms it exactly as live; and every reply a return cuts is kept (`cut/records.json`),
@@ -158,6 +161,24 @@ def category(step, steer, close):
     return 'never touched by (a)'
 
 
+NOT_BANKED = 'not banked: '
+
+
+def cut_refusal(out, cut, prefix, rec, think_close, tok):
+    """Why the stored ids of one answer cannot be cut into a fork at its last `</think>`, or None. An answer refused here is not banked
+    and is listed with its reason (the bank never aborts on one answer; written 2026-12-05, before any answer of PY4e's final half
+    existed): `empty_reply` (no token after the last `</think>`), `second_think_close` (more than one `</think>` in the answer: the
+    prefix would hold an earlier reply), `ids_text_mismatch` (the prefix does not decode to text ending at `</think>`, or the ids do not
+    decode to the stored text)."""
+    if not out[cut + 1:]:
+        return 'empty_reply'
+    if out.count(think_close) > 1:
+        return 'second_think_close'
+    if tok is not None and (not tok.decode(prefix).endswith('</think>') or tok.decode(out) != rec['text']):
+        return 'ids_text_mismatch'
+    return None
+
+
 def fork_of(answer, rec, row, box, think_close, tok=None):
     """The fork row of one stored answer, or (None, why). `answer`: ids.jsonl's line (prompt_ids, out_ids, spans); `rec` its record."""
     from tools.igc import code_check as CC
@@ -177,12 +198,9 @@ def fork_of(answer, rec, row, box, think_close, tok=None):
     if cut < 0:
         return None, 'no </think>'
     prefix = out[:cut + 1]
-    if think_close in out[cut + 1:] or not out[cut + 1:]:
-        raise ValueError(f"{rec['id']}#{rec.get('sample', 0)}: the reply is empty or holds another </think>")
-    if tok is not None:
-        text = tok.decode(prefix)
-        if not text.endswith('</think>') or tok.decode(out) != rec['text']:
-            raise ValueError(f"{rec['id']}#{rec.get('sample', 0)}: the prefix does not end at </think>, or the ids do not decode to the text")
+    why = cut_refusal(out, cut, prefix, rec, think_close, tok)
+    if why:
+        return None, NOT_BANKED + why
     step, steer, close = _events_of(rec)
     return dict(
         id=row['id'], sample=int(rec.get('sample', 0)), suite=row.get('suite'), question=row['question'], answer=row['answer'],
@@ -196,7 +214,8 @@ def fork_of(answer, rec, row, box, think_close, tok=None):
 
 
 def build_bank(arm_dirs, rows, box, think_close, tok=None):
-    forks, why = [], Counter()
+    """(forks, why, not_banked): not_banked lists each answer refused at the cut ({key: 'id#sample', reason}), in the records' order."""
+    forks, why, not_banked = [], Counter(), []
     for d in arm_dirs:
         recs = {(x['id'], int(x.get('sample', 0))): x for x in json.loads((Path(d) / 'records.json').read_text(encoding='utf-8'))}
         for line in (Path(d) / 'ids.jsonl').read_text(encoding='utf-8').splitlines():
@@ -206,13 +225,23 @@ def build_bank(arm_dirs, rows, box, think_close, tok=None):
             rec = recs[(a['id'], int(a.get('sample', 0)))]
             f, w = fork_of(a, rec, rows[a['id']], box.get(a['id']), think_close, tok)
             why[w + (', ended right' if rec.get('right') else ', ended wrong')] += 1
+            if w.startswith(NOT_BANKED) or w == 'no </think>':   # a reply the box proves false that the cut cannot reach
+                not_banked.append(dict(key=f"{a['id']}#{int(a.get('sample', 0))}",
+                                       reason=w[len(NOT_BANKED):] if w.startswith(NOT_BANKED) else 'no_think_close'))
             if f is not None:
                 f['chunk'] = Path(d).parent.name
                 forks.append(f)
-    return forks, why
+    return forks, why, not_banked
 
 
-def bank_summary(forks, why):
+def not_banked_summary(not_banked):
+    """The summary keys of the answers refused at the cut; none when the list is empty, so a bank with none writes as before."""
+    if not not_banked:
+        return {}
+    return dict(not_banked=list(not_banked), not_banked_by_reason=dict(Counter(x['reason'] for x in not_banked)))
+
+
+def bank_summary(forks, why, not_banked=()):
     q = lambda sel: len({f['id'] for f in sel})   # noqa: E731
     cats = sorted({f['category'] for f in forks})
     return dict(
@@ -221,7 +250,7 @@ def bank_summary(forks, why):
                      for c in cats},
         by_chunk=dict(Counter(f['chunk'] for f in forks)), every_answer=dict(why),
         reply_tokens=sum(f['reply_tokens'] for f in forks), prefix_tokens=sum(f['prefix_tokens'] for f in forks),
-        ids=sorted(f"{f['id']}#{f['sample']}" for f in forks))
+        ids=sorted(f"{f['id']}#{f['sample']}" for f in forks), **not_banked_summary(not_banked))
 
 
 def cmd_bank(a):
@@ -237,7 +266,7 @@ def cmd_bank(a):
                 r = json.loads(line)
                 rows[r['id']] = r
     box = json.loads(Path(a.box).read_text(encoding='utf-8'))
-    forks, why = build_bank(a.arm_dirs, rows, box, ids.think_close, tok)
+    forks, why, not_banked = build_bank(a.arm_dirs, rows, box, ids.think_close, tok)
     if a.only:
         keep = set(a.only)
         forks = [f for f in forks if f"{f['id']}#{f['sample']}" in keep]
@@ -251,7 +280,7 @@ def cmd_bank(a):
         if k in {f"{f['id']}#{f['sample']}" for f in forks}:
             raise SystemExit(f'--must-not: {k} is in the bank')
     Path(a.bank).write_text(''.join(json.dumps(f, ensure_ascii=False) + '\n' for f in forks), encoding='utf-8')
-    s = bank_summary(forks, why)
+    s = bank_summary(forks, why, not_banked)
     if a.out:
         Path(a.out).write_text(json.dumps(dict(plan='modules master plan PY4d, the fork test at the end of turn: the bank',
                                                script='scripts/pc/py4d_fork.py bank', records=[str(d) for d in a.arm_dirs], **s),

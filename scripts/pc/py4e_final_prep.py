@@ -100,6 +100,22 @@ def use_tree(tree):
     return CC
 
 
+def not_banked_of(banks):
+    """{(id, sample): reason} of the answers a bank refused at the cut, read from the summary written beside each bank (`<bank>.json`,
+    its `not_banked` list: py4d_fork.bank and py4e_followup.bank-right write it); a missing summary or a bank with none adds nothing.
+    Two banks refusing the same answer for different reasons give both, joined by ' + '."""
+    got = {}
+    for b in banks:
+        s = Path(b).with_suffix('.json')
+        if not s.exists():
+            continue
+        for x in json.loads(s.read_text(encoding='utf-8')).get('not_banked') or ():
+            i, n = x['key'].rsplit('#', 1)
+            k = (i, int(n))
+            got[k] = x['reason'] if got.get(k) in (None, x['reason']) else got[k] + ' + ' + x['reason']
+    return got
+
+
 def cmd_outside(a):
     """Armed answers of the reference's first pass that neither bank holds (the brief's "a tie by construction" holds only for the
     answers where the ban cannot arm): counts by finish and rule outcome, ids only."""
@@ -113,7 +129,8 @@ def cmd_outside(a):
     for b in a.banks:
         if Path(b).exists():
             banked |= {(r['id'], int(r['sample'])) for r in read_rows(b)}
-    tally, outside = Counter(), []
+    refused = not_banked_of(a.banks)   # the answers a bank did not bank, with the reason (an empty reply, a second </think>, ...)
+    tally, outside, reasons = Counter(), [], Counter()
     for d in a.arm_dirs:
         for rec in json.loads((Path(d) / 'records.json').read_text(encoding='utf-8')):
             key, b = (rec['id'], int(rec.get('sample', 0))), box.get(rec['id'])
@@ -133,8 +150,12 @@ def cmd_outside(a):
             tally[f"{where}, finish {rec.get('finish')}, {'right' if rec.get('right') else 'wrong'}"] += 1
             if key not in banked:
                 outside.append(f'{key[0]}#{key[1]}')
+                if key in refused:
+                    reasons[refused[key]] += 1
     s = dict(answers=sum(tally.values()), by=dict(tally), armed_outside=len(outside),
-             armed_outside_questions=len({k.split('#')[0] for k in outside}), armed_outside_ids=sorted(outside))
+             armed_outside_questions=len({k.split('#')[0] for k in outside}),
+             armed_outside_not_banked=dict(reasons),   # of armed_outside: refused by a bank at the cut, by reason (the rest: finish, ...)
+             armed_outside_ids=sorted(outside))
     if a.out:
         Path(a.out).write_text(json.dumps(s, indent=1) + '\n', encoding='utf-8')
     print(json.dumps({k: v for k, v in s.items() if k != 'armed_outside_ids'}, indent=1))

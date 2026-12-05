@@ -6,7 +6,8 @@
               answers with no ban by fork kind, wins per armed answer; (4) the reference's stuck answers and their withheld bans.
   bank-right  the safety bank: every answer of (a)'s live chunks that ended right (rule), finished `stop`, and where --code-ban would
               arm (a value proved false on record in its thinking: code_check.false_values, a box value with no dict or set), forked
-              at its last `</think>` (the prefix ends before the reply), as py4d_fork's bank rows. Built only, not run.
+              at its last `</think>` (the prefix ends before the reply), as py4d_fork's bank rows. Built only, not run. An armed
+              answer the cut cannot reach (py4d_fork.cut_refusal) is not banked, listed in the summary's `not_banked` with its reason.
 
 Values are compared in code only; the outputs hold ids, counts and booleans. 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer."""
 import argparse
@@ -302,9 +303,50 @@ def _thinking_of(rec):
     return t.rsplit('</think>', 1)[0] if '</think>' in t else t
 
 
+NB = 'armed, ' + F.NOT_BANKED
+
+
+def right_fork_of(ans, rec, row, b, tc, tok, chunk, why=None):
+    """The safety bank's fork of one stored answer, or None, and the `why` key it is counted under. An armed right answer whose ids
+    cannot be cut at its last `</think>` (py4d_fork.cut_refusal: empty_reply, second_think_close, ids_text_mismatch; no_think_close)
+    is not banked, its key 'right, armed, not banked: <reason>'; the bank goes on. `why`, when given, also counts the side tally."""
+    from tools.igc import code_check as CC
+    if not rec.get('right'):
+        return None, 'ended wrong'
+    if rec.get('finish') != 'stop':
+        return None, f"right, finish {rec.get('finish')}"
+    if CC.box_value(b) is CC.UNREAD:
+        return None, 'right, no usable box value'
+    if CC.unordered(CC.box_value(b)):
+        return None, 'right, not armed: box value holds a dict or a set'
+    sb = F.step_backs(rec)
+    falses = CC.false_values(_thinking_of(rec), sb, b, row.get('question') or '')   # as the fork sees them (code_ban_seed)
+    full = CC.false_values(_thinking_of(rec), sb + list(rec.get('events') or ()), b, row.get('question') or '')
+    if bool(falses) != bool(full) and why is not None:
+        why['right, arming differs between prefix+step backs and full events'] += 1
+    if not falses:
+        return None, 'right, not armed: no value proved false'
+    out = list(ans['out_ids'])
+    cut = max((j for j, t in enumerate(out) if t == tc), default=-1)
+    if cut < 0:
+        return None, 'right, ' + NB + 'no_think_close'
+    prefix = out[:cut + 1]
+    refused = F.cut_refusal(out, cut, prefix, rec, tc, tok)
+    if refused:
+        return None, 'right, ' + NB + refused
+    step, steer, close = F._events_of(rec)
+    return dict(
+        id=row['id'], sample=int(rec.get('sample', 0)), suite=row.get('suite'), question=row['question'], answer=row['answer'],
+        prompt_ids=list(ans['prompt_ids']), prefix_ids=prefix,
+        prefix_spans=[list(sp) for sp in (ans.get('spans') or []) if sp[1] <= len(prefix)],
+        box=b, orig_right=True, orig_finish='stop', orig_tokens=rec.get('tokens'), prefix_tokens=len(prefix),
+        reply_tokens=len(out) - len(prefix), prefix_acted=bool(step or close), prefix_steer_done=bool(steer),
+        prefix_closed=bool(close), category=F.category(step, steer, close) + ' (stored answer ended right)', prefix_step_backs=sb,
+        fork_kind='code_reply', bank='right answers where --code-ban arms', falses=len(falses), chunk=chunk), 'right, armed: fork'
+
+
 def cmd_bank_right(a):
     F.use_tree(a.tree)
-    from tools.igc import code_check as CC
     from tools.igc.tir4b import Ids
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained(a.model)
@@ -316,7 +358,7 @@ def cmd_bank_right(a):
                 r = json.loads(ln)
                 rows[r['id']] = r
     box = json.loads(Path(a.box).read_text(encoding='utf-8'))
-    forks, why = [], Counter()
+    forks, why, not_banked = [], Counter(), []
     for dd in a.arm_dirs:
         recs = {(x['id'], int(x.get('sample', 0))): x for x in json.loads((Path(dd) / 'records.json').read_text(encoding='utf-8'))}
         for ln in (Path(dd) / 'ids.jsonl').read_text(encoding='utf-8').splitlines():
@@ -324,45 +366,12 @@ def cmd_bank_right(a):
                 continue
             ans = json.loads(ln)
             rec = recs[(ans['id'], int(ans.get('sample', 0)))]
-            if not rec.get('right'):
-                why['ended wrong'] += 1
-                continue
-            if rec.get('finish') != 'stop':
-                why[f"right, finish {rec.get('finish')}"] += 1
-                continue
-            b, row = box.get(ans['id']), rows[ans['id']]
-            if CC.box_value(b) is CC.UNREAD:
-                why['right, no usable box value'] += 1
-                continue
-            if CC.unordered(CC.box_value(b)):
-                why['right, not armed: box value holds a dict or a set'] += 1
-                continue
-            sb = F.step_backs(rec)
-            falses = CC.false_values(_thinking_of(rec), sb, b, row.get('question') or '')   # as the fork sees them (code_ban_seed)
-            full = CC.false_values(_thinking_of(rec), sb + list(rec.get('events') or ()), b, row.get('question') or '')
-            if bool(falses) != bool(full):
-                why['right, arming differs between prefix+step backs and full events'] += 1
-            if not falses:
-                why['right, not armed: no value proved false'] += 1
-                continue
-            out = list(ans['out_ids'])
-            cut = max((j for j, t in enumerate(out) if t == tc), default=-1)
-            if cut < 0 or not out[cut + 1:]:
-                why['right, armed, no </think> or empty reply'] += 1
-                continue
-            prefix = out[:cut + 1]
-            if not tok.decode(prefix).endswith('</think>') or tok.decode(out) != rec['text']:
-                raise ValueError(f"{rec['id']}#{rec.get('sample', 0)}: prefix or ids do not match the text")
-            step, steer, close = F._events_of(rec)
-            forks.append(dict(
-                id=row['id'], sample=int(rec.get('sample', 0)), suite=row.get('suite'), question=row['question'], answer=row['answer'],
-                prompt_ids=list(ans['prompt_ids']), prefix_ids=prefix,
-                prefix_spans=[list(sp) for sp in (ans.get('spans') or []) if sp[1] <= len(prefix)],
-                box=b, orig_right=True, orig_finish='stop', orig_tokens=rec.get('tokens'), prefix_tokens=len(prefix),
-                reply_tokens=len(out) - len(prefix), prefix_acted=bool(step or close), prefix_steer_done=bool(steer),
-                prefix_closed=bool(close), category=F.category(step, steer, close) + ' (stored answer ended right)', prefix_step_backs=sb,
-                fork_kind='code_reply', bank='right answers where --code-ban arms', falses=len(falses), chunk=Path(dd).parent.name))
-            why['right, armed: fork'] += 1
+            f, w = right_fork_of(ans, rec, rows.get(ans['id']), box.get(ans['id']), tc, tok, Path(dd).parent.name, why)
+            why[w] += 1
+            if NB in w:
+                not_banked.append(dict(key=f"{ans['id']}#{int(ans.get('sample', 0))}", reason=w.split(NB, 1)[1]))
+            if f is not None:
+                forks.append(f)
     Path(a.bank).write_text(''.join(json.dumps(f, ensure_ascii=False) + '\n' for f in forks), encoding='utf-8')
     q = lambda sel: len({f['id'] for f in sel})   # noqa: E731
     s = dict(plan='modules master plan PY4e: the safety bank of right answers where --code-ban would arm (built, not run)',
@@ -373,7 +382,7 @@ def cmd_bank_right(a):
                           for c in sorted({f['category'] for f in forks})},
              falses_per_answer=dict(Counter(f['falses'] for f in forks)),
              reply_tokens=sum(f['reply_tokens'] for f in forks), prefix_tokens=sum(f['prefix_tokens'] for f in forks),
-             ids=sorted(f"{f['id']}#{f['sample']}" for f in forks))
+             ids=sorted(f"{f['id']}#{f['sample']}" for f in forks), **F.not_banked_summary(not_banked))
     if a.out:
         Path(a.out).write_text(json.dumps(s, indent=1) + '\n', encoding='utf-8')
     print(json.dumps({k: v for k, v in s.items() if k != 'ids'}, indent=1))
