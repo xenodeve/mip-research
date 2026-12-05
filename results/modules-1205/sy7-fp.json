@@ -776,11 +776,22 @@
      "JSONSchemaBench_WashingtonPost": 13
     }
    },
-   "think other fences (not json, not call; collapsed, their labels are reply text)": {
-    "count": 1935,
+   "think, fences of other labels: blocks": {
+    "count": 920,
     "answers": 157,
-    "labels": 62
-   }
+    "labels": 28
+   },
+   "think, fences of other labels: unclosed (S5)": {
+    "count": 95,
+    "answers": 95,
+    "labels": 6
+   },
+   "think, fences of other labels: unread": {
+    "count": 920,
+    "answers": 157,
+    "labels": 28
+   },
+   "_note_think_other": "fences in the thinking whose label is not exactly json (bare, or the model's words after the fence, which are reply text and so not kept); the unclosed and unread counts are parts of the blocks count, not added to it; thinking-place blocks are not reach"
   },
   "json_replies": {
    "reply S2 hold": {
@@ -877,8 +888,8 @@
  },
  "stuck_cut_by": "the repeat check (every arm) held all 41 stuck answers in the thinking (detect: repeat check held 1, loop handling held in the think 1); the stall watcher cut none",
  "verdict": {
-  "per_set": "no room on every set (largest: BFCL live_multiple 3 q, JSB Github_ultra 3 q)",
-  "arms": "no arm can act: SY5 (--syntax-soft) is built in the fake server only (no C++ patch, no gate1_parity) and counts ```json only, no schema-bound grammar; the tool-call reach (4 q) is under 5 on every set"
+  "per_set": "no room on every set by the rule (finished answers); two JSON sets reach 5 only at their upper bound with the q that have no finished answer: Github_hard 1 + 4 unmeasured, Github_ultra 3 + 2 unmeasured",
+  "arms": "every call was written after </think> (no thinking-place call), so thinking-only arms (--call-skeleton, --syntax-soft in the thinking) reach 0 q; the only candidate for tool calls is the ban after </think> (ruling 14, SY5 ban-only form): 4 q by the rule, of which --syntax-count marks 3 (bfcl-live_multiple_190-84-0 is S2 in both seeds with no mark); SY5 is built in the fake server only (no C++ patch, no gate1_parity) and counts ```json replies only, so JSON (8 q S2 hold pooled) needs a schema-bound grammar built first"
  },
  "tool_call_answers_without_a_call": {
   "finished": 405,
