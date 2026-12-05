@@ -211,7 +211,9 @@ of 2026-11-30 counted by event kind only and could not see the last two arms' ac
 
 The modules other than MIP-Math and MIP-Antiloop, under their own plan
 ([modules master plan](plans/2026-12-02-modules-master-plan.md)) and the testing line of 2026-11-29: a control first pass on a bed
-chosen for the module's point, every question hash-split before reading (only arm-half rows below; no final-half row was read), then
+chosen for the module's point, every question hash-split before reading (the rows below are arm-half rows, except where a row names a
+final half or a fresh set: Tools TL-gap on B1's final half and on a fresh set, PY4 (c) on 40 final-half py2gen questions, SE3 (a) on the
+final half's own-article tier; every other row is the arm half, and the PY4e final half and the SE3 fresh set are prepared or running, not read), then
 each arm against its reference. Sampled T 0.6, 2 seeds, full context, the rule and the API reader on every written answer. Counts are
 answers (questions x 2 seeds) with their distinct questions. Ids and counts only in `results/`; no gold or answer text.
 

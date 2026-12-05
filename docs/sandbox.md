@@ -278,7 +278,16 @@ grammar read from the chat template; `calc` exact in fractions), plain replies. 
 - Answer class of the finished tools answers: guided by software (tool) 192, the model's own 42.
 - Every call (449) came after `</think>`, none in the thinking; 1 schema-invalid call, 0 grammar failures.
 - Built, not measured: TL4 (open the call), TL5 (the result trusted), TL6 (the call's fixed parts). `tool_calls.repeat` counts
-  the repeated identical call (it reaches all 6 unfinished answers); a guard arm on it is the next step.
+  the repeated identical call (it reaches all 6 unfinished answers).
+- **The guard on that repeated call was run after this first pass, as TL-gap** (the tool-livelock read + MIP-Antiloop, `--answer-close`
+  after the livelock cut; modules plan, TL-gap row; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti): passed on the arm half's
+  misses (9 q with a stuck answer, 8 seeds; samples 2-7 pairs rule 12 vs 0, p 0.00024, reader 10 vs 0, p 0.001; stuck 0 of 72 against 25),
+  confirmed on the final half's misses (18 q; rule 20 vs 2, p 6.1e-5, reader 20 vs 1, p 1.0e-5) and on a fresh set (240 new q: 474 against
+  464 of 480, pairs 12 vs 2, p 0.0065, stuck 0 against 14; 0 right -> wrong on the right-answer trade-offs). The whole arm-half bed alone
+  (120 q x 2) did not pass (pairs 6 vs 1, p 0.0625): the room is the 9 q. Records: [`tlgap-misses.json`](../results/tools-b1/tlgap-misses.json),
+  [`tlgap-wholebed.json`](../results/tools-b1/tlgap-wholebed.json), [`tlfinal-confirm.json`](../results/tools-b1/tlfinal-confirm.json),
+  [`tlfresh-wholebed.json`](../results/tools-b1/tlfresh-wholebed.json); the full rows are on the benchmarks page (link below). TL11's one-step
+  repeat ban (`--tool-repeat-ban`) is built and not adopted.
 - Full table: [benchmarks](benchmarks.md#modules-on-the-pc-layer-tools-the-python-mini-sandbox-search-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-12-0205).
 
 ## Offline checkers
