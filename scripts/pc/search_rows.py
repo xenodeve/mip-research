@@ -47,8 +47,8 @@ the final half and a fresh set nobody has read"). FIXED BEFORE ANY ROW OF IT WAS
   pool        the FINAL half's usable rows (split above, 8-f) less every excluded row. Not the arm half: it is the development
               half, its usable rows were written in full (popqa-arm.jsonl, simpleqa-arm.jsonl) and its unread rows are kept for
               development (modules plan SE12); before final-draw.jsonl no final-half row had been written anywhere.
-  excluded    (1) the drawn ids of results/modules-1201/search-rows.json (first pass F, the arm half's 300; the SE3d dev 76 and
-              held-out 83 and F's f-08/f-09 are among them) and of results/modules-1201/search-rows-final.json (the final half's
+  excluded    (1) the drawn ids of results/modules-1201/search-rows.json (first pass F, the arm half's 300; every id the later
+              records name, the SE3d dev 76 and held-out 83 included, is among the 600 or the 8 below, by the scan in (2)) and of results/modules-1201/search-rows-final.json (the final half's
               300); (2) SEEN_ELSEWHERE, the ids the repository's tests and docs name outside those draws (a scan of results/, docs/,
               scripts/, tools/ and of WORK on 2026-12-05 found 608 distinct ids: the 600 drawn and these 8); (3) a pool row whose
               question, normalised (suite_score.normalize_answer), equals the normalised question of an excluded row of the same

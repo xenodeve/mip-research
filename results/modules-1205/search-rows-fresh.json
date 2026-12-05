@@ -1126,10 +1126,9 @@
  "pass_stop_rule": {
   "fixed": "2026-12-05, before any answer on the fresh set (the final half's item 8, search/se3final-nine-item-th.md, unchanged)",
   "unit": "(question, seed) pairs of the pair stage: ref = antiloop (smoke_l4.ANTILOOP) fresh, arm = antiloop + --search-steer oracle --search-oracle se3-oracle-facts-fresh.jsonl, both fresh on one card, same rows and seeds, one after the other",
-  "pass_": "pooled over the paired rows: among pairs where one side alone is right, the arm leads by >= 2 and a one-sided sign test gives p < 0.05, on the rule score AND on the API reader (verdict same) both; reported per set as well (PopQA the main read; SimpleQA own-article rows expected too few to pass alone: the final half had 12 in the tier and 3 paired, and the smallest passing split is 5 vs 0)",
   "stop": [
    "a steered atom whose text does not hold a gold alias as a whole-token run (one is enough)",
-   "touched losses > touched gains (touch = the steer applied), rule or reader",
+   "touched losses > touched gains (touch = the steer applied); clarified 2026-12-05 before any answer: on the rule or on the reader, each counted as the final half's read counted both",
    "stuck answers of the arm > the reference's"
   ],
   "apart": [
@@ -1138,6 +1137,7 @@
   ],
   "tokens": "kept and generated tokens against the reference, with the cause split (applied / unmarked = path noise / declined)",
   "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer; ORACLE facts (the insertion given a right fact), not live retrieval (SE3d blocked)",
-  "if_fails": "review the method before anything else; the final-half pass stands as read"
+  "if_fails": "review the method before anything else; the final-half pass stands as read",
+  "pass": "pooled over the paired rows: among pairs where one side alone is right, the arm leads by >= 2 and a one-sided sign test gives p < 0.05, on the rule score AND on the API reader (verdict same) both; reported per set as well (PopQA the main read; SimpleQA own-article rows expected too few to pass alone: the final half had 12 in the tier and 3 paired, and the smallest passing split is 5 vs 0)"
  }
 }
