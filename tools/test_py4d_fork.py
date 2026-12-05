@@ -148,6 +148,13 @@ class NotBanked(unittest.TestCase):
             right.with_suffix('.json').write_text(json.dumps(dict(forks=0)), encoding='utf-8')   # a summary with none
             self.assertEqual(P.not_banked_of([room, right, Path(t) / 'absent.jsonl']), {('cx-2', 0): 'empty_reply'})
 
+    def test_outside_counts_every_refused_answer_armed_or_not(self):
+        import py4e_final_prep as P
+        recs = [dict(id='a', sample=0), dict(id='a', sample=1), dict(id='b', sample=0), dict(id='c', sample=0)]
+        refused = {('a', 0): 'empty_reply', ('b', 0): 'second_think_close', ('c', 0): 'empty_reply'}
+        banked = {('c', 0)}                                  # a key in a bank is not outside, whatever another bank said
+        self.assertEqual(P.refused_outside(recs, banked, refused), {'empty_reply': 1, 'second_think_close': 1})
+
 
 class Arms(unittest.TestCase):
     def test_flags_parsed_from_smoke_l4(self):

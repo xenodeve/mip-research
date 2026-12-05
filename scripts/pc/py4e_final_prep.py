@@ -116,6 +116,16 @@ def not_banked_of(banks):
     return got
 
 
+def refused_outside(recs, banked, refused):
+    """Every answer of `recs` that a bank refused at the cut and that no bank holds, armed or not, counted by reason."""
+    got = Counter()
+    for rec in recs:
+        key = (rec['id'], int(rec.get('sample', 0)))
+        if key in refused and key not in banked:
+            got[refused[key]] += 1
+    return got
+
+
 def cmd_outside(a):
     """Armed answers of the reference's first pass that neither bank holds (the brief's "a tie by construction" holds only for the
     answers where the ban cannot arm): counts by finish and rule outcome, ids only."""
@@ -130,9 +140,11 @@ def cmd_outside(a):
         if Path(b).exists():
             banked |= {(r['id'], int(r['sample'])) for r in read_rows(b)}
     refused = not_banked_of(a.banks)   # the answers a bank did not bank, with the reason (an empty reply, a second </think>, ...)
-    tally, outside, reasons = Counter(), [], Counter()
+    tally, outside, reasons, refused_all = Counter(), [], Counter(), Counter()
     for d in a.arm_dirs:
-        for rec in json.loads((Path(d) / 'records.json').read_text(encoding='utf-8')):
+        recs = json.loads((Path(d) / 'records.json').read_text(encoding='utf-8'))
+        refused_all += refused_outside(recs, banked, refused)
+        for rec in recs:
             key, b = (rec['id'], int(rec.get('sample', 0))), box.get(rec['id'])
             v = CC.box_value(b) if b else CC.UNREAD
             if v is CC.UNREAD:
@@ -155,6 +167,7 @@ def cmd_outside(a):
     s = dict(answers=sum(tally.values()), by=dict(tally), armed_outside=len(outside),
              armed_outside_questions=len({k.split('#')[0] for k in outside}),
              armed_outside_not_banked=dict(reasons),   # of armed_outside: refused by a bank at the cut, by reason (the rest: finish, ...)
+             not_banked_outside=dict(refused_all),   # every answer a bank refused at the cut and no bank holds, armed or not, by reason
              armed_outside_ids=sorted(outside))
     if a.out:
         Path(a.out).write_text(json.dumps(s, indent=1) + '\n', encoding='utf-8')
