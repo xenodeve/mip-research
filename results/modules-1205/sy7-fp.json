@@ -1,0 +1,889 @@
+{
+ "what": "SY7 control first pass (MIP-Syntax, counts and ids only: no reply, gold or value text)",
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SY6 / SY7",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer",
+ "machine": "RTX 5060 Ti (GPU 1)",
+ "setup": {
+  "live": 12,
+  "np": 13,
+  "ctx": 393216,
+  "frozen_tree": "run-d15edc5",
+  "runner": "mip-work/syntax/run-sy7.sh STAGE=fp",
+  "flags": "control (--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score) + --syntax-count, record-only",
+  "temperature": 0.6,
+  "samples": 2,
+  "rows": "mip-work/syntax/rows-sy7-fp.jsonl",
+  "rows_sha256": "b42bb97c002f8c88a38e5a3bea9122d4ab7dfec71d355dda9342dd73fdb74d99",
+  "wall": "2026-12-05 04:50 to 09:08 generation (15,426 s), then the API reader on the tool-call answers",
+  "tokens": 1692752
+ },
+ "scripts": "scripts/pc/syntax_counts.py (counts; blocks read again from ids.jsonl by this tree's reader, 318dc35), scripts/pc/sy7_rows.json_reading (the schema rule); per-set split by a reading script outside the repo",
+ "syntax_read_again_from_ids": 664,
+ "reach_rule": "written before reading (SY6/SY7 row): per set, distinct control questions with S1/S2/S3/S5 (calls: the dispatcher S2/S3/S5 and --syntax-count S1/S3/S5 at any place; JSON reply: S1 / S2 hold / S5, S2 other apart; a ```json block counts only at place answer); fewer than 5 = no room. Stuck answers (the repeat check held the thinking; control has no closer) counted apart; their unclosed blocks are not Syntax reach (Antiloop's point). Reach counted on finished answers; on all answers it is the same (stuck answers add 0 q).",
+ "reach_stuck_answers_add": {},
+ "s3_marks_vs_dispatcher": {
+  "marks": 5,
+  "answers": 5,
+  "questions": 3,
+  "on_dispatcher_S2_calls": 5,
+  "on_ok_calls": 0,
+  "note": "every --syntax-count S3 mark lies on a call the dispatcher reads S2 (aligned call by call), so marks and S2 are one break, not two; the dispatcher has 7 S2 calls (7 answers, 4 q), 2 unmarked by --syntax-count (cause not read in this pass)",
+  "answers_marked": [
+   "bfcl-live_multiple_860-181-1#1",
+   "bfcl-live_multiple_342-133-6#0",
+   "bfcl-live_multiple_342-133-6#1",
+   "bfcl-live_parallel_multiple_21-18-0#0",
+   "bfcl-live_parallel_multiple_21-18-0#1"
+  ]
+ },
+ "sets": {
+  "BFCL_v3_live_multiple": {
+   "questions": 60,
+   "answers": 120,
+   "finish": {
+    "stop": 120
+   },
+   "finish_note": "stop or stuck only: control has no closer (loop close 0) and no cap (length 0)",
+   "tokens_all": {
+    "total": 31943,
+    "median": 229.0,
+    "p90": 457,
+    "max": 780
+   },
+   "tokens_finished": {
+    "total": 31943,
+    "median": 229.0,
+    "p90": 457,
+    "max": 780
+   },
+   "stuck": {
+    "answers": 0,
+    "questions": 0,
+    "questions_with_no_finished_answer": []
+   },
+   "score": {
+    "rule_right": 65,
+    "reader_read": 120,
+    "reader": {
+     "different, rule wrong": 21,
+     "same, rule right": 65,
+     "same, rule wrong": 34
+    },
+    "corrected_rule_plus_reader": 99,
+    "note": "the suite's rule (one canonical gold, strict) is a lower bound of BFCL's; corrected = rule right, plus rule-wrong answers the reader reads as the reference, minus rule-right ones it reads as different"
+   },
+   "reach": {
+    "questions": 3,
+    "ids": [
+     "bfcl-live_multiple_190-84-0",
+     "bfcl-live_multiple_342-133-6",
+     "bfcl-live_multiple_860-181-1"
+    ],
+    "room": false,
+    "unmeasured_questions": 0
+   }
+  },
+  "BFCL_v3_live_parallel": {
+   "questions": 9,
+   "answers": 18,
+   "finish": {
+    "stop": 18
+   },
+   "finish_note": "stop or stuck only: control has no closer (loop close 0) and no cap (length 0)",
+   "tokens_all": {
+    "total": 7288,
+    "median": 251.5,
+    "p90": 1027,
+    "max": 1081
+   },
+   "tokens_finished": {
+    "total": 7288,
+    "median": 251.5,
+    "p90": 1027,
+    "max": 1081
+   },
+   "stuck": {
+    "answers": 0,
+    "questions": 0,
+    "questions_with_no_finished_answer": []
+   },
+   "score": {
+    "rule_right": 10,
+    "reader_read": 18,
+    "reader": {
+     "different, rule wrong": 2,
+     "same, rule right": 10,
+     "same, rule wrong": 6
+    },
+    "corrected_rule_plus_reader": 16,
+    "note": "the suite's rule (one canonical gold, strict) is a lower bound of BFCL's; corrected = rule right, plus rule-wrong answers the reader reads as the reference, minus rule-right ones it reads as different"
+   },
+   "reach": {
+    "questions": 0,
+    "ids": [],
+    "room": false,
+    "unmeasured_questions": 0
+   }
+  },
+  "BFCL_v3_live_parallel_multiple": {
+   "questions": 14,
+   "answers": 28,
+   "finish": {
+    "stop": 28
+   },
+   "finish_note": "stop or stuck only: control has no closer (loop close 0) and no cap (length 0)",
+   "tokens_all": {
+    "total": 8411,
+    "median": 290.5,
+    "p90": 442,
+    "max": 483
+   },
+   "tokens_finished": {
+    "total": 8411,
+    "median": 290.5,
+    "p90": 442,
+    "max": 483
+   },
+   "stuck": {
+    "answers": 0,
+    "questions": 0,
+    "questions_with_no_finished_answer": []
+   },
+   "score": {
+    "rule_right": 5,
+    "reader_read": 28,
+    "reader": {
+     "different, rule wrong": 4,
+     "same, rule right": 5,
+     "same, rule wrong": 19
+    },
+    "corrected_rule_plus_reader": 24,
+    "note": "the suite's rule (one canonical gold, strict) is a lower bound of BFCL's; corrected = rule right, plus rule-wrong answers the reader reads as the reference, minus rule-right ones it reads as different"
+   },
+   "reach": {
+    "questions": 1,
+    "ids": [
+     "bfcl-live_parallel_multiple_21-18-0"
+    ],
+    "room": false,
+    "unmeasured_questions": 0
+   }
+  },
+  "BFCL_v3_live_simple": {
+   "questions": 60,
+   "answers": 120,
+   "finish": {
+    "stop": 119,
+    "stuck": 1
+   },
+   "finish_note": "stop or stuck only: control has no closer (loop close 0) and no cap (length 0)",
+   "tokens_all": {
+    "total": 36345,
+    "median": 187.0,
+    "p90": 376,
+    "max": 8192
+   },
+   "tokens_finished": {
+    "total": 28153,
+    "median": 185,
+    "p90": 376,
+    "max": 2601
+   },
+   "stuck": {
+    "answers": 1,
+    "questions": 1,
+    "questions_with_no_finished_answer": []
+   },
+   "score": {
+    "rule_right": 66,
+    "reader_read": 119,
+    "reader": {
+     "different, rule wrong": 21,
+     "same, rule right": 66,
+     "same, rule wrong": 32
+    },
+    "corrected_rule_plus_reader": 98,
+    "note": "the suite's rule (one canonical gold, strict) is a lower bound of BFCL's; corrected = rule right, plus rule-wrong answers the reader reads as the reference, minus rule-right ones it reads as different"
+   },
+   "reach": {
+    "questions": 0,
+    "ids": [],
+    "room": false,
+    "unmeasured_questions": 0
+   }
+  },
+  "BFCL_v3_parallel_multiple": {
+   "questions": 60,
+   "answers": 120,
+   "finish": {
+    "stop": 120
+   },
+   "finish_note": "stop or stuck only: control has no closer (loop close 0) and no cap (length 0)",
+   "tokens_all": {
+    "total": 50621,
+    "median": 401.0,
+    "p90": 632,
+    "max": 702
+   },
+   "tokens_finished": {
+    "total": 50621,
+    "median": 401.0,
+    "p90": 632,
+    "max": 702
+   },
+   "stuck": {
+    "answers": 0,
+    "questions": 0,
+    "questions_with_no_finished_answer": []
+   },
+   "score": {
+    "rule_right": 36,
+    "reader_read": 120,
+    "reader": {
+     "different, rule wrong": 21,
+     "same, rule right": 36,
+     "same, rule wrong": 63
+    },
+    "corrected_rule_plus_reader": 99,
+    "note": "the suite's rule (one canonical gold, strict) is a lower bound of BFCL's; corrected = rule right, plus rule-wrong answers the reader reads as the reference, minus rule-right ones it reads as different"
+   },
+   "reach": {
+    "questions": 0,
+    "ids": [],
+    "room": false,
+    "unmeasured_questions": 0
+   }
+  },
+  "JSONSchemaBench_Github_hard": {
+   "questions": 20,
+   "answers": 40,
+   "finish": {
+    "stuck": 10,
+    "stop": 30
+   },
+   "finish_note": "stop or stuck only: control has no closer (loop close 0) and no cap (length 0)",
+   "tokens_all": {
+    "total": 359229,
+    "median": 8150.5,
+    "p90": 13729,
+    "max": 25600
+   },
+   "tokens_finished": {
+    "total": 232253,
+    "median": 7569.5,
+    "p90": 13407,
+    "max": 16970
+   },
+   "stuck": {
+    "answers": 10,
+    "questions": 6,
+    "questions_with_no_finished_answer": [
+     "jsb-Github_hard-o17944",
+     "jsb-Github_hard-o21160",
+     "jsb-Github_hard-o59215",
+     "jsb-Github_hard-o82914"
+    ]
+   },
+   "score": {
+    "schema_rule_right": 25,
+    "parse_only_right": 30,
+    "json_reading": {
+     "S2 hold": 1,
+     "S2 other": 4,
+     "no answer": 10,
+     "ok": 25
+    },
+    "note": "scored by the schema rule only (sy7_rows.json_reading: json.loads then jsonschema; `ok` is right); the frozen tree's suite rule for parse_json is whether the block parses (parse_only_right), not the schema; the API reader reads no parse suite (answer_check.PARSE_SUITES), so it read 0 JSON answers: the exception"
+   },
+   "reach": {
+    "questions": 1,
+    "ids": [
+     "jsb-Github_hard-o47090"
+    ],
+    "room": false,
+    "unmeasured_questions": 4
+   }
+  },
+  "JSONSchemaBench_Github_medium": {
+   "questions": 20,
+   "answers": 40,
+   "finish": {
+    "stop": 35,
+    "stuck": 5
+   },
+   "finish_note": "stop or stuck only: control has no closer (loop close 0) and no cap (length 0)",
+   "tokens_all": {
+    "total": 212799,
+    "median": 5085.5,
+    "p90": 10174,
+    "max": 15360
+   },
+   "tokens_finished": {
+    "total": 166719,
+    "median": 5002,
+    "p90": 7377,
+    "max": 11036
+   },
+   "stuck": {
+    "answers": 5,
+    "questions": 5,
+    "questions_with_no_finished_answer": []
+   },
+   "score": {
+    "schema_rule_right": 33,
+    "parse_only_right": 35,
+    "json_reading": {
+     "S2 other": 2,
+     "no answer": 5,
+     "ok": 33
+    },
+    "note": "scored by the schema rule only (sy7_rows.json_reading: json.loads then jsonschema; `ok` is right); the frozen tree's suite rule for parse_json is whether the block parses (parse_only_right), not the schema; the API reader reads no parse suite (answer_check.PARSE_SUITES), so it read 0 JSON answers: the exception"
+   },
+   "reach": {
+    "questions": 0,
+    "ids": [],
+    "room": false,
+    "unmeasured_questions": 0
+   }
+  },
+  "JSONSchemaBench_Github_ultra": {
+   "questions": 13,
+   "answers": 26,
+   "finish": {
+    "stop": 18,
+    "stuck": 8
+   },
+   "finish_note": "stop or stuck only: control has no closer (loop close 0) and no cap (length 0)",
+   "tokens_all": {
+    "total": 247445,
+    "median": 8853.5,
+    "p90": 15360,
+    "max": 17779
+   },
+   "tokens_finished": {
+    "total": 146069,
+    "median": 7443.0,
+    "p90": 13976,
+    "max": 17779
+   },
+   "stuck": {
+    "answers": 8,
+    "questions": 6,
+    "questions_with_no_finished_answer": [
+     "jsb-Github_ultra-o21220",
+     "jsb-Github_ultra-o78463"
+    ]
+   },
+   "score": {
+    "schema_rule_right": 15,
+    "parse_only_right": 18,
+    "json_reading": {
+     "S2 hold": 3,
+     "no answer": 8,
+     "ok": 15
+    },
+    "note": "scored by the schema rule only (sy7_rows.json_reading: json.loads then jsonschema; `ok` is right); the frozen tree's suite rule for parse_json is whether the block parses (parse_only_right), not the schema; the API reader reads no parse suite (answer_check.PARSE_SUITES), so it read 0 JSON answers: the exception"
+   },
+   "reach": {
+    "questions": 3,
+    "ids": [
+     "jsb-Github_ultra-o21135",
+     "jsb-Github_ultra-o21137",
+     "jsb-Github_ultra-o68411"
+    ],
+    "room": false,
+    "unmeasured_questions": 2
+   }
+  },
+  "JSONSchemaBench_JsonSchemaStore": {
+   "questions": 20,
+   "answers": 40,
+   "finish": {
+    "stuck": 5,
+    "stop": 35
+   },
+   "finish_note": "stop or stuck only: control has no closer (loop close 0) and no cap (length 0)",
+   "tokens_all": {
+    "total": 235919,
+    "median": 5118.0,
+    "p90": 12288,
+    "max": 16384
+   },
+   "tokens_finished": {
+    "total": 170383,
+    "median": 4912,
+    "p90": 7421,
+    "max": 8143
+   },
+   "stuck": {
+    "answers": 5,
+    "questions": 4,
+    "questions_with_no_finished_answer": [
+     "jsb-JsonSchemaStore-cargo-make"
+    ]
+   },
+   "score": {
+    "schema_rule_right": 32,
+    "parse_only_right": 35,
+    "json_reading": {
+     "S2 hold": 2,
+     "S2 other": 1,
+     "no answer": 5,
+     "ok": 32
+    },
+    "note": "scored by the schema rule only (sy7_rows.json_reading: json.loads then jsonschema; `ok` is right); the frozen tree's suite rule for parse_json is whether the block parses (parse_only_right), not the schema; the API reader reads no parse suite (answer_check.PARSE_SUITES), so it read 0 JSON answers: the exception"
+   },
+   "reach": {
+    "questions": 2,
+    "ids": [
+     "jsb-JsonSchemaStore-codeship-services",
+     "jsb-JsonSchemaStore-typo3"
+    ],
+    "room": false,
+    "unmeasured_questions": 1
+   }
+  },
+  "JSONSchemaBench_Kubernetes": {
+   "questions": 20,
+   "answers": 40,
+   "finish": {
+    "stop": 39,
+    "stuck": 1
+   },
+   "finish_note": "stop or stuck only: control has no closer (loop close 0) and no cap (length 0)",
+   "tokens_all": {
+    "total": 162766,
+    "median": 3653.0,
+    "p90": 7120,
+    "max": 10718
+   },
+   "tokens_finished": {
+    "total": 159694,
+    "median": 3779,
+    "p90": 7275,
+    "max": 10718
+   },
+   "stuck": {
+    "answers": 1,
+    "questions": 1,
+    "questions_with_no_finished_answer": []
+   },
+   "score": {
+    "schema_rule_right": 39,
+    "parse_only_right": 39,
+    "json_reading": {
+     "no answer": 1,
+     "ok": 39
+    },
+    "note": "scored by the schema rule only (sy7_rows.json_reading: json.loads then jsonschema; `ok` is right); the frozen tree's suite rule for parse_json is whether the block parses (parse_only_right), not the schema; the API reader reads no parse suite (answer_check.PARSE_SUITES), so it read 0 JSON answers: the exception"
+   },
+   "reach": {
+    "questions": 0,
+    "ids": [],
+    "room": false,
+    "unmeasured_questions": 0
+   }
+  },
+  "JSONSchemaBench_Snowplow": {
+   "questions": 20,
+   "answers": 40,
+   "finish": {
+    "stop": 35,
+    "stuck": 5
+   },
+   "finish_note": "stop or stuck only: control has no closer (loop close 0) and no cap (length 0)",
+   "tokens_all": {
+    "total": 194154,
+    "median": 4088.0,
+    "p90": 8046,
+    "max": 15360
+   },
+   "tokens_finished": {
+    "total": 136810,
+    "median": 3864,
+    "p90": 6315,
+    "max": 8046
+   },
+   "stuck": {
+    "answers": 5,
+    "questions": 4,
+    "questions_with_no_finished_answer": [
+     "jsb-Snowplow-sp_129_Normalized"
+    ]
+   },
+   "score": {
+    "schema_rule_right": 35,
+    "parse_only_right": 35,
+    "json_reading": {
+     "no answer": 5,
+     "ok": 35
+    },
+    "note": "scored by the schema rule only (sy7_rows.json_reading: json.loads then jsonschema; `ok` is right); the frozen tree's suite rule for parse_json is whether the block parses (parse_only_right), not the schema; the API reader reads no parse suite (answer_check.PARSE_SUITES), so it read 0 JSON answers: the exception"
+   },
+   "reach": {
+    "questions": 0,
+    "ids": [],
+    "room": false,
+    "unmeasured_questions": 1
+   }
+  },
+  "JSONSchemaBench_WashingtonPost": {
+   "questions": 16,
+   "answers": 32,
+   "finish": {
+    "stop": 26,
+    "stuck": 6
+   },
+   "finish_note": "stop or stuck only: control has no closer (loop close 0) and no cap (length 0)",
+   "tokens_all": {
+    "total": 145832,
+    "median": 4997.0,
+    "p90": 8192,
+    "max": 9175
+   },
+   "tokens_finished": {
+    "total": 103848,
+    "median": 4480.0,
+    "p90": 6768,
+    "max": 9175
+   },
+   "stuck": {
+    "answers": 6,
+    "questions": 4,
+    "questions_with_no_finished_answer": [
+     "jsb-WashingtonPost-wp_42_Normalized",
+     "jsb-WashingtonPost-wp_43_Normalized"
+    ]
+   },
+   "score": {
+    "schema_rule_right": 23,
+    "parse_only_right": 26,
+    "json_reading": {
+     "S2 hold": 3,
+     "no answer": 6,
+     "ok": 23
+    },
+    "note": "scored by the schema rule only (sy7_rows.json_reading: json.loads then jsonschema; `ok` is right); the frozen tree's suite rule for parse_json is whether the block parses (parse_only_right), not the schema; the API reader reads no parse suite (answer_check.PARSE_SUITES), so it read 0 JSON answers: the exception"
+   },
+   "reach": {
+    "questions": 2,
+    "ids": [
+     "jsb-WashingtonPost-wp_61_Normalized",
+     "jsb-WashingtonPost-wp_67_Normalized"
+    ],
+    "room": false,
+    "unmeasured_questions": 2
+   }
+  },
+  "pooled parse_json": {
+   "questions": 129,
+   "answers": 258,
+   "finish": {
+    "stop": 218,
+    "stuck": 40
+   },
+   "finish_note": "stop or stuck only: control has no closer (loop close 0) and no cap (length 0)",
+   "tokens_all": {
+    "total": 1558144,
+    "median": 5324.5,
+    "p90": 12288,
+    "max": 25600
+   },
+   "tokens_finished": {
+    "total": 1115776,
+    "median": 4875.0,
+    "p90": 8321,
+    "max": 17779
+   },
+   "stuck": {
+    "answers": 40,
+    "questions": 30,
+    "questions_with_no_finished_answer": [
+     "jsb-Github_hard-o17944",
+     "jsb-Github_hard-o21160",
+     "jsb-Github_hard-o59215",
+     "jsb-Github_hard-o82914",
+     "jsb-Github_ultra-o21220",
+     "jsb-Github_ultra-o78463",
+     "jsb-JsonSchemaStore-cargo-make",
+     "jsb-Snowplow-sp_129_Normalized",
+     "jsb-WashingtonPost-wp_42_Normalized",
+     "jsb-WashingtonPost-wp_43_Normalized"
+    ]
+   },
+   "score": {
+    "schema_rule_right": 202,
+    "parse_only_right": 218,
+    "json_reading": {
+     "S2 hold": 9,
+     "S2 other": 7,
+     "no answer": 40,
+     "ok": 202
+    },
+    "note": "scored by the schema rule only (sy7_rows.json_reading: json.loads then jsonschema; `ok` is right); the frozen tree's suite rule for parse_json is whether the block parses (parse_only_right), not the schema; the API reader reads no parse suite (answer_check.PARSE_SUITES), so it read 0 JSON answers: the exception"
+   },
+   "reach_questions_pooled": 8,
+   "reach_note": "a pooled count for the master agent; the verdict is per set by the rule"
+  },
+  "pooled tool_call": {
+   "questions": 203,
+   "answers": 406,
+   "finish": {
+    "stop": 405,
+    "stuck": 1
+   },
+   "finish_note": "stop or stuck only: control has no closer (loop close 0) and no cap (length 0)",
+   "tokens_all": {
+    "total": 134608,
+    "median": 254.5,
+    "p90": 557,
+    "max": 8192
+   },
+   "tokens_finished": {
+    "total": 126416,
+    "median": 254,
+    "p90": 555,
+    "max": 2601
+   },
+   "stuck": {
+    "answers": 1,
+    "questions": 1,
+    "questions_with_no_finished_answer": []
+   },
+   "score": {
+    "rule_right": 182,
+    "reader_read": 405,
+    "reader": {
+     "different, rule wrong": 69,
+     "same, rule right": 182,
+     "same, rule wrong": 154
+    },
+    "corrected_rule_plus_reader": 336,
+    "note": "the suite's rule (one canonical gold, strict) is a lower bound of BFCL's; corrected = rule right, plus rule-wrong answers the reader reads as the reference, minus rule-right ones it reads as different"
+   },
+   "reach_questions_pooled": 4,
+   "reach_note": "a pooled count for the master agent; the verdict is per set by the rule"
+  }
+ },
+ "counts_finished": {
+  "calls_by_the_dispatcher": {
+   "answer S2": {
+    "count": 7,
+    "answers": 7,
+    "questions": 4,
+    "questions_by_set": {
+     "BFCL_v3_live_multiple": 3,
+     "BFCL_v3_live_parallel_multiple": 1
+    }
+   },
+   "answer calls": {
+    "count": 710,
+    "answers": 397,
+    "questions": 200,
+    "questions_by_set": {
+     "BFCL_v3_live_multiple": 60,
+     "BFCL_v3_live_parallel": 9,
+     "BFCL_v3_live_parallel_multiple": 14,
+     "BFCL_v3_live_simple": 57,
+     "BFCL_v3_parallel_multiple": 60
+    }
+   },
+   "answer ok": {
+    "count": 644,
+    "answers": 363,
+    "questions": 185,
+    "questions_by_set": {
+     "BFCL_v3_live_multiple": 51,
+     "BFCL_v3_live_parallel": 9,
+     "BFCL_v3_live_parallel_multiple": 12,
+     "BFCL_v3_live_simple": 54,
+     "BFCL_v3_parallel_multiple": 59
+    }
+   },
+   "answer template literal": {
+    "count": 59,
+    "answers": 47,
+    "questions": 25,
+    "questions_by_set": {
+     "BFCL_v3_live_multiple": 8,
+     "BFCL_v3_live_parallel_multiple": 5,
+     "BFCL_v3_live_simple": 3,
+     "BFCL_v3_parallel_multiple": 9
+    }
+   }
+  },
+  "blocks_by_syntax_count": {
+   "answer S3 call": {
+    "count": 5,
+    "answers": 5,
+    "questions": 3,
+    "questions_by_set": {
+     "BFCL_v3_live_multiple": 2,
+     "BFCL_v3_live_parallel_multiple": 1
+    }
+   },
+   "answer call blocks": {
+    "count": 710,
+    "answers": 397,
+    "questions": 200,
+    "questions_by_set": {
+     "BFCL_v3_live_multiple": 60,
+     "BFCL_v3_live_parallel": 9,
+     "BFCL_v3_live_parallel_multiple": 14,
+     "BFCL_v3_live_simple": 57,
+     "BFCL_v3_parallel_multiple": 60
+    }
+   },
+   "answer json blocks": {
+    "count": 218,
+    "answers": 218,
+    "questions": 119,
+    "questions_by_set": {
+     "JSONSchemaBench_Github_hard": 16,
+     "JSONSchemaBench_Github_medium": 20,
+     "JSONSchemaBench_Github_ultra": 11,
+     "JSONSchemaBench_JsonSchemaStore": 19,
+     "JSONSchemaBench_Kubernetes": 20,
+     "JSONSchemaBench_Snowplow": 19,
+     "JSONSchemaBench_WashingtonPost": 14
+    }
+   },
+   "think S1 json": {
+    "count": 759,
+    "answers": 130,
+    "questions": 90,
+    "questions_by_set": {
+     "JSONSchemaBench_Github_hard": 10,
+     "JSONSchemaBench_Github_medium": 12,
+     "JSONSchemaBench_Github_ultra": 9,
+     "JSONSchemaBench_JsonSchemaStore": 15,
+     "JSONSchemaBench_Kubernetes": 19,
+     "JSONSchemaBench_Snowplow": 13,
+     "JSONSchemaBench_WashingtonPost": 12
+    }
+   },
+   "think json blocks": {
+    "count": 1038,
+    "answers": 157,
+    "questions": 103,
+    "questions_by_set": {
+     "JSONSchemaBench_Github_hard": 13,
+     "JSONSchemaBench_Github_medium": 15,
+     "JSONSchemaBench_Github_ultra": 9,
+     "JSONSchemaBench_JsonSchemaStore": 18,
+     "JSONSchemaBench_Kubernetes": 20,
+     "JSONSchemaBench_Snowplow": 15,
+     "JSONSchemaBench_WashingtonPost": 13
+    }
+   },
+   "think other fences (not json, not call; collapsed, their labels are reply text)": {
+    "count": 1935,
+    "answers": 157,
+    "labels": 62
+   }
+  },
+  "json_replies": {
+   "reply S2 hold": {
+    "count": 9,
+    "answers": 9,
+    "questions": 8,
+    "questions_by_set": {
+     "JSONSchemaBench_Github_hard": 1,
+     "JSONSchemaBench_Github_ultra": 3,
+     "JSONSchemaBench_JsonSchemaStore": 2,
+     "JSONSchemaBench_WashingtonPost": 2
+    }
+   },
+   "reply S2 other": {
+    "count": 7,
+    "answers": 7,
+    "questions": 6,
+    "questions_by_set": {
+     "JSONSchemaBench_Github_hard": 3,
+     "JSONSchemaBench_Github_medium": 2,
+     "JSONSchemaBench_JsonSchemaStore": 1
+    }
+   },
+   "reply ok": {
+    "count": 202,
+    "answers": 202,
+    "questions": 112,
+    "questions_by_set": {
+     "JSONSchemaBench_Github_hard": 14,
+     "JSONSchemaBench_Github_medium": 19,
+     "JSONSchemaBench_Github_ultra": 9,
+     "JSONSchemaBench_JsonSchemaStore": 18,
+     "JSONSchemaBench_Kubernetes": 20,
+     "JSONSchemaBench_Snowplow": 19,
+     "JSONSchemaBench_WashingtonPost": 13
+    }
+   }
+  },
+  "s2_keywords": {
+   "S2 keyword additionalProperties": {
+    "count": 3,
+    "answers": 3,
+    "questions": 3,
+    "questions_by_set": {
+     "JSONSchemaBench_Github_hard": 1,
+     "JSONSchemaBench_JsonSchemaStore": 2
+    }
+   },
+   "S2 keyword anyOf": {
+    "count": 1,
+    "answers": 1,
+    "questions": 1,
+    "questions_by_set": {
+     "JSONSchemaBench_JsonSchemaStore": 1
+    }
+   },
+   "S2 keyword enum": {
+    "count": 1,
+    "answers": 1,
+    "questions": 1,
+    "questions_by_set": {
+     "JSONSchemaBench_Github_ultra": 1
+    }
+   },
+   "S2 keyword oneOf": {
+    "count": 2,
+    "answers": 2,
+    "questions": 2,
+    "questions_by_set": {
+     "JSONSchemaBench_Github_medium": 1,
+     "JSONSchemaBench_JsonSchemaStore": 1
+    }
+   },
+   "S2 keyword pattern": {
+    "count": 5,
+    "answers": 5,
+    "questions": 4,
+    "questions_by_set": {
+     "JSONSchemaBench_Github_hard": 3,
+     "JSONSchemaBench_Github_medium": 1
+    }
+   },
+   "S2 keyword type": {
+    "count": 6,
+    "answers": 6,
+    "questions": 5,
+    "questions_by_set": {
+     "JSONSchemaBench_Github_ultra": 2,
+     "JSONSchemaBench_JsonSchemaStore": 1,
+     "JSONSchemaBench_WashingtonPost": 2
+    }
+   }
+  }
+ },
+ "stuck_cut_by": "the repeat check (every arm) held all 41 stuck answers in the thinking (detect: repeat check held 1, loop handling held in the think 1); the stall watcher cut none",
+ "verdict": {
+  "per_set": "no room on every set (largest: BFCL live_multiple 3 q, JSB Github_ultra 3 q)",
+  "arms": "no arm can act: SY5 (--syntax-soft) is built in the fake server only (no C++ patch, no gate1_parity) and counts ```json only, no schema-bound grammar; the tool-call reach (4 q) is under 5 on every set"
+ },
+ "tool_call_answers_without_a_call": {
+  "finished": 405,
+  "with_calls": 397,
+  "without": 8,
+  "note": "finished BFCL answers that wrote no call (not read in this pass)"
+ }
+}
