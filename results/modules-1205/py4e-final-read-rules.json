@@ -1,0 +1,64 @@
+{
+ "plan": "modules master plan PY4e: the final half's fork stage (scripts/pc/py4e_final.sh --go fork final), its read rules, pinned before any fork answer exists",
+ "written": "2026-12-05, after the bank stage, before the fork stage: C:/Users/xenod/mip-work/modules-cpu/py4e-final/final holds bank-room.json(l), bank-right.json(l) and outside.json only; no fork-room* or fork-right* folder exists, so no fork answer exists",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti, gpu 1 under PCI_BUS_ID), frozen tree run-d15edc5 (d15edc5d797bfee9e130f6b3ab8e9bf81ab068e5)",
+ "arms": "py4eal (smoke_l4.PY4E_AL = ANTILOOP + --code-check --code-ban) against py4eal-ref (the same flags and code, the ban computed and withheld, at the ban's one-token cadence); scripts/pc/py4d_fork.py run, 2 seeds per fork, read by py4d_fork.py read-ban and the API reader",
+ "banks": {
+  "room": {"file": "C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/bank-room.jsonl", "sha16": "52e5b5c64dab90b1", "forks": 73, "questions": 50, "pairs": 146},
+  "right": {"file": "C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/bank-right.jsonl", "sha16": "3aa5023253ea88da", "forks": 15, "questions": 14, "pairs": 30}
+ },
+ "reconcile": {
+  "question": "outside.json counts 38 wrong answers 'in a bank' (armed) but the room bank holds 73 forks",
+  "answer": "the room bank was built by r2's selection (py4d_fork.py bank: every stop answer whose reply states a value the box proves false, forked at its last </think>), which does not ask whether --code-ban arms; outside.json counts only armed answers. Of the 73: armed 38, not armed 35 (33 + 2): 38 + 35 = 73",
+  "test": "the fork arm's own arming test at the fork's start, tir4b.Rollout.code_ban_state of run-d15edc5: tools/igc/tir4b.py:1374 (off unless --code-ban, in the answer phase), :1378 (no usable box value: not armed), :1383-1385 (code_check.false_values on the decoded thinking up to answer_start() with code_ban_seed + events), :1387-1389 (a box value holding a dict or a set: not armed), :1391 (the counter: armed / not armed: no value proved false); the seed: scripts/pc/py4d_fork.py:429 (r.code_ban_seed = the row's prefix_step_backs); the box: scripts/pc/py4d_fork.py:493 (arm.code_box = each bank row's own box). Recomputed here on the bank rows (prefix_ids decoded by the model's tokenizer; prefix ends at </think>, so answer_start() is the whole prefix; events empty at the fork start); the rows' box equals box-final204.json for all 88 rows",
+  "room": {
+   "armed": {"forks": 38, "questions": 31, "pairs": 76, "category": {"reverted after a step back (box value steered)": 38}, "keys_sha16": "7ebdeae6296ca2e4"},
+   "not_armed": {"forks": 35, "questions": 26, "pairs": 70, "by_reason": {"no value proved false": 33, "box value holds a dict or a set": 2}, "category": {"never touched by (a)": 33, "reverted after a step back (box value steered)": 2}, "keys_sha16": "4230b49dfbb29528"},
+   "questions_in_both_groups": 7,
+   "keys_sha16_note": "sha256 of the sorted 'id#sample' keys joined by a newline, first 16 hex"
+  },
+  "right": {"armed": {"forks": 15, "questions": 14, "pairs": 30, "keys_sha16": "b19a605427f3d679"}, "not_armed": 0},
+  "order_note": "the 33 + 2 split follows the arm's order (false values first, then the dict / set check, tir4b.py:1383-1389); outside.json checks the dict / set first (scripts/pc/py4e_final_prep.py cmd_outside), so its sub-labels of the not-armed answers are not comparable with these; the armed count (38 room, 15 right) agrees"
+ },
+ "rules": {
+  "a_unarmed_forks": {
+   "rule": "the room bank's unarmed forks (35 forks, 26 q, 70 pairs) stay in the pooled pairs: the bank was the unit set before the run. The pass rule is read on all 146 room pairs; the same counts on the 76 armed pairs (31 q) alone are reported beside, never in place of the pooled read",
+   "partition": "armed / unarmed is the state at the fork's start, pinned above by keys_sha16. The arm reads the false values again when answer_start() moves (the key at tir4b.py:1380), so a continuation with a second </think> can arm a fork listed unarmed: such a fork stays in its pre-run group and is counted apart, per arm",
+   "r2": "follows r2's read (results/modules-1205/py4eal-r2.json): r2 read the pass rule on all 38 pairs (pass_rule), unarmed included: by the ban arm's detect counter 12 answers not armed (no value proved false 10, a dict in the box value 2 = py2gen-161#2/#3, the one its 'unarmed' block names) and 26 armed. What differs: r2 gave no count without the unarmed pairs; here that count is reported beside"
+  },
+  "b_second_think_close": {
+   "rule": "a continuation that writes a second </think> is not excluded at the fork read: it is read the same way in both arms (rule, reader, finish), and the number of such continuations is counted apart per arm",
+   "note": "the bank stage already refuses an answer whose stored ids hold a second </think> (not_banked, commits 9250a5f, 9b46361; 0 refused on the 204); this rule is about the fork's own continuation"
+  },
+  "c_arm_dies": {
+   "rule": "if an arm's run dies (tir4b exit not 0, or records short of 146 room / 30 right answers), nothing partial is read as a result: the fork stage is run again in a new folder (the runner's pick: fork-<bank>-r2, -r3, ...), which regenerates both arms; the pair is that folder's own py4eal-ref with its own py4eal. The dead attempt is kept, not pooled; a read of it is a diagnostic only, as r2's attempt 1 (fork-py4eal-main, kept_not_pooled)",
+   "differs_from_r2": "r2 kept attempt 1's partial read as a diagnostic (partial-read.json); the same is allowed here, labelled so, never in the pass rule"
+  }
+ },
+ "pass_rule": {
+  "where": "the room bank (146 pairs, 50 q)",
+  "rule": "py4eal against py4eal-ref: a lead of at least 2 and a one-sided sign test p < 0.05 over the pairs where only one arm is right, on the rule score AND on the API reader's score; the corrected score (rule AND reader verdict same AND finish stop) reported beside",
+  "source": "modules master plan PY4e row ('the paired run on them under the pass rule (lead >= 2, p < 0.05, rule and reader)'); AGENTS.md 'The direction of testing' step 4"
+ },
+ "stop_conditions": {
+  "source": "the PY4e plan row ('one right answer turned wrong, or a banned spelling equal to the box value, stops it'), the py4eal r2 reading rule ('it stops on a right -> wrong against the reference, a banned box value, more than 2 rewinds, or a wrong value after the cue') and the smoke record (results/modules-1205/py4e-final-smoke.json stop_conditions)",
+  "list": [
+   "a right answer of py4eal-ref turned wrong in py4eal (rule or reader); in practice it can fire only where the reference is right: the right bank (30 pairs, 14 q) and any room pair the reference gets right",
+   "a banned spelling equal to the box value (code_check.audit bans_not_false > 0)",
+   "a banned token taken (chosen_banned)",
+   "an answer with more than 2 answer rewinds",
+   "an answer close (the cue) ending on a value proved false"
+  ]
+ },
+ "kv_check": {
+  "server": "py4e_final.sh fork_one: -np 7 (FK_LIVE 6 + 1), --live 6 answers in flight, -c 262144 -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots",
+  "pool": "unified KV (-kvu): one pool of 262,144 cells shared by every slot; each slot may grow to 262,144 (r2's and the smoke's fork llama.log: n_slots = 7, n_ctx_slot = 262144, kv_unified = 'true')",
+  "method": "per answer prompt_ids + prefix_ids of the bank row (each fork runs 2 seeds, so the longest forks count twice), plus 10,509 tokens of continuation headroom per answer (the smoke's longest continuation, py2gen-7#3 in py4eal-ref)",
+  "room": {"six_longest_answers": [26901, 26901, 26485, 26485, 25531, 25531], "six_sum": 157834, "six_with_headroom": 220888, "six_spare": 41256,
+           "seven_longest_answers": [26901, 26901, 26485, 26485, 25531, 25531, 25044], "seven_sum": 182878, "seven_with_headroom": 256441, "seven_spare": 5703},
+  "right": {"six_with_headroom": 175548, "six_spare": 86596, "seven_with_headroom": 200339, "seven_spare": 61805},
+  "verdict": "fits at the stated headroom: six live answers leave 41,256 cells on the room bank; if the idle seventh slot keeps its cells under --no-cache-idle-slots (not confirmed here), seven slots leave 5,703, thin. The right bank fits with room either way",
+  "anchor": "r2 (19 forks, longest answer 30,383 tokens, prefix up to 27,436) and the smoke's two fork servers: 0 lines of context shift / KV cache full / failed to find a slot in their llama.log"
+ },
+ "by": "subagent (Opus), for the master agent; counts and ids only, no gold, value or reply text read into this record"
+}
