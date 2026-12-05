@@ -1,0 +1,1199 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SE3 (a): the steered oracle fact at SE1's step back, live paired run on SE2's anti-loop arm, FINAL half (the confirmation, step 5 of the testing line)",
+ "label": "final half, own-article tier, oracle facts: the first and only read of the final half. ORACLE fact source (a sentence of DK1's store naming the subject and holding a gold alias; the relation not checked by code): the result of the insertion given a right fact, not of retrieval; the live retriever (SE3d) still blocks Search; the fresh set still owed",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer; RTX 4070 SUPER (GPU 0), LIVE 6, np 7, -c 262144, KV q8_0, -kvu -fa on --no-cache-idle-slots -cram 0 --prio 2; llama.cpp 598a4d9f2 (build-w4a8-mip, server sha256 prefix 94ea6fbdbe0a6912); tir4b frozen run-859c79c (stamp q3-stamp-859c79c.json, commit ae87e13); 2 seeds, T 0.6; signals tokprob,cand k 64",
+ "date": "2026-12-05",
+ "arms": {
+  "ref": "antiloop (smoke_l4.ANTILOOP), fresh (SE2's arm)",
+  "arm": "antiloop + --search-steer oracle --search-oracle se3-oracle-facts-final.jsonl"
+ },
+ "pairing": "both arms fresh, same card, same rows, same seeds, run one after the other",
+ "selection": "final half 300 q (search_rows.py --half final) -> oracle facts own-article tier 138 q (PopQA 126, SimpleQA 12; fixed from questions, gold and the frozen store before any answer) -> control first pass 276 answers (fp-se3final-c00..04) -> fork bank (se3_fork_bank.py --side final, out64): 135 forks in 83 q, all own article -> 83 paired q (PopQA 80, SimpleQA 3); the other 162 q of the final half unread",
+ "rows": "search/rows-se3final-pair.jsonl, 83 q (PopQA 80, SimpleQA 3), sha256 prefix a9851cb85d08f705; facts se3-oracle-facts-final.jsonl sha256 prefix f542f4207503018a (300 entries, 83 used; the arm's arm.json names this file)",
+ "records": {
+  "ref": "C:/Users/xenod/mip-work/bed4/fp-se3fin-own-ref/antiloop",
+  "arm": "C:/Users/xenod/mip-work/bed4/fp-se3fin-own-oracle/antiloop"
+ },
+ "wall": "ref 04:44:48-07:49:23 (185 min), arm 07:49:24-10:53:21 (184 min), both tir4b exit 0; finishes stop 166 / 166 in both; the API reader rerun once per arm after HTTP errors, no-verdicts left 0 of 166 and 0 of 166; integrity: 166 unique (id, sample) per arm, the same keys, ids equal the 83 rows",
+ "aborted_start": "bed4/aborted-se3fin-own-ref-0440: a first start of the ref at 04:40, stopped at 04:42 with 0 answers (report.partial.json answers 0); not pooled, nothing read from it",
+ "pass_criterion": "set before the run (search/se3final-nine-item-th.md item 8, as the check side): unit (q, seed) pairs, lead >= 2 where one side alone is right, one-sided sign test p < 0.05, rule and API reader (verdict same) both, pooled; per set reported; stops: (a) a steered atom without a gold alias as a whole-token run, (b) touched losses > touched gains, (c) stuck above the reference",
+ "result": "PASSED (final half, own tier, oracle facts): right by rule / reader / both 27 / 29 / 24 of 166 against 9 / 11 / 9; pairs rule 19 vs 1 (15 q vs 1 q), p 2e-05; reader 21 vs 3 (16 q vs 2 q), p 0.000139; rule and reader 17 vs 2, p 0.000364; no stop fired",
+ "per_set_note": "PopQA (the main read, 80 q) passes alone: rule 16 vs 1 (13 vs 1 q) p 0.000137, reader 18 vs 3 (14 vs 2 q) p 0.000745. SimpleQA 3 q: 3 vs 0 pairs (2 q) by rule and by reader, p 0.125: too few rows to pass (the smallest passing split is 5 vs 0), neither a pass nor a fail on that set",
+ "voice_declines_note": "channel `declined` 0 is right for this run: the rule of voice is applied by the search_steer detector before any plan is queued (tools/igc/search_steer.py SearchSteer, `declined: the rule of voice (...)` in its reader_counts), so the channel never sees those atoms. The detector's counts (report.json): first name read 140, marked 107 = 101 step back and steer + 6 declined by the rule of voice (second person). The frozen tree's voice_breaks on the 83 rows' facts flags 4 PopQA q (popqa-3617852, popqa-5781867, popqa-6001424, popqa-804952), as the selection log said; their 8 answers carry no step back, retrieved or steered-value event (6 declined after a mark, 2 never marked; records do not say which). Kept in the pooled pairs (the unit set before the run): 0 gains and 0 losses by rule and by reader; without them, 79 q, the pairs are the same 19 vs 1 and 21 vs 3",
+ "atoms_note": "101 steered-value (what=retrieved) events in 101 answers (61 q), one per answer: the value equals the oracle line 101 of 101 and holds a gold alias as a whole-token run 101 of 101 (an independent token-run check); applied 99 (60 q), present in the thinking 99; the 2 unapplied are popqa-2013686#0 and #1 (seq-0 plans dropped: the text went elsewhere; wrong in both arms); `injected` 0 on no applied answer",
+ "touched_note": "touch = the steer applied (99 answers, 60 q): gains vs losses rule 17 vs 0, reader 20 vs 2 (popqa-2308777#1: the arm rule-right, the reader hedged; popqa-2918829#0: the ref rule-wrong, the reader same). Unmarked pairs (65, the 8 voice-q answers included): rule 2 vs 1, reader 1 vs 1 (loss popqa-2308777#0), path noise with no act. Dropped (2): 0 vs 0. Stuck 0 vs 0",
+ "hedged_note": "reader verdicts: arm same 29 / hedged 30 / different 107, ref 11 / 30 / 125; the pass counts only `same`; sensitivity with hedged counted right: pairs 31 vs 13 (25 vs 13 q), p 0.0048, still a lead",
+ "uptake_summary": "by the committed gold alias the steered atom holds, on the 99 applied answers: right (rule) 18 of 18, wrong 0 of 81; the alias anywhere in the reply on 14 of the 81 wrong",
+ "wrong_nongold_note": "rule-wrong answers classed guided (retrieved) at HEAD through a committed value run of the atom that is not a gold alias: 3 (3 q: popqa-2448767#0, popqa-906463#0, popqa-3241907#0), 1 with the fresh reference twin committing the same run",
+ "classes_note": "classes read at repo HEAD 4d2a5d3 (tools/igc/answer_class.py classify_answer, guided_sub), equal to the stored labels: arm guided_by_software/retrieved 21 (rule right 18, reader 16, both 16), model_own 145 (rule 9, reader 13, both 8); ref model_own 166 (rule 9, reader 11, both 9); written by software 0 in both",
+ "tokens_note": "kept tokens (tir4b `tokens`, cuts dropped): arm 702,059 vs ref 827,079 (-125,020, -15.1 %); by group: applied 99 -41,247, unmarked 57 (no act) -84,613, dropped 2 -1,528, voice-declined q 8 +2,368. Median pair -183; the arm longer in 69 of 166; the 5 largest pairs carry -49,969 (2 unmarked, 3 applied, both signs). Generated (kept + every cut: the step back 86,088, answer rewind 349,754 vs 278,969, answer close 192,299 vs 144,429): 1,330,200 vs 1,250,477 (+79,723, +6.4 %); applied +120,017 (the step back's cut written again, and more answer turns rewound), unmarked -66,119 with no act (path noise; popqa-3903443#1 alone -46,382 kept). Over 32k kept tokens 3 vs 4. Most of the kept-token saving sits on unmarked pairs: path noise, not the act; the act itself costs generated tokens",
+ "control_first_pass_cross_run": {
+  "label": "cross-run, totals only, not paired: control first pass (pilot-control, no anti-loop), same card GPU 0, same 83 q x 2 seeds, an earlier run; these 83 q are the ones control hesitated on (SE1 mark before the first name), the selection itself",
+  "records": "C:/Users/xenod/mip-work/bed4/fp-se3final-c00..c04/control, filtered to rows-se3final-pair ids",
+  "answers": 166,
+  "rule_right": 2,
+  "reader_same": 1,
+  "reader_no_verdict": 160,
+  "finish": {
+   "stuck": 160,
+   "stop": 6
+  },
+  "tokens_kept": 859388,
+  "beside": {
+   "control": [
+    2,
+    1,
+    859388
+   ],
+   "ref_antiloop": [
+    9,
+    11,
+    827079
+   ],
+   "arm_oracle": [
+    27,
+    29,
+    702059
+   ],
+   "columns": [
+    "rule",
+    "reader",
+    "tokens_kept"
+   ]
+  },
+  "note": "the reader gives no verdict on the 160 stuck answers (no reply); counted not same"
+ },
+ "path_check": {
+  "applied_pairs": 99,
+  "applied_part_before_value": 75,
+  "applied_value_found": 99,
+  "applied_part_char_median": 198,
+  "applied_value_char_median": 441,
+  "unmarked_pairs": 65,
+  "unmarked_identical": 0,
+  "unmarked_part_char_median": 232,
+  "unmarked_part_char_max": 1000
+ },
+ "rule_reader_disagree_note": "8 arm answers where rule and reader differ (2 rule right / reader hedged, 1 rule right / reader different, 5 rule wrong / reader same), 2 in the ref; listed by id, not read (no-print rule)",
+ "gold_exposures": [
+  "2026-12-05, the subagent reading this run: a debug print of the first retrieved and stream-action events of the arm's records showed one event's `name` (the model's guessed name, thinking text) and `source_url` (the subject's own Wikipedia article); no gold alias, fact text or reply was printed; keys were whitelisted after it"
+ ],
+ "note": "ids, counts and p only; no answer text or gold. Source: scratchpad se3_final_read.py (adapted from the check side's se3_check_read.py / _extra.py / _paths.py; voice_breaks from the frozen tree run-859c79c, classes at HEAD)",
+ "read": {
+  "questions": 83,
+  "arm_answers": 166,
+  "ref_answers": 166,
+  "same_keys": true,
+  "ids_equal_rows": true,
+  "missing_ref": [],
+  "missing_arm": [],
+  "oracle_ids_used": 83,
+  "no_verdict": {
+   "arm": 0,
+   "ref": 0
+  },
+  "voice_break_q": {
+   "popqa-3617852": {
+    "set": "popqa",
+    "kinds": [
+     "second person"
+    ]
+   },
+   "popqa-5781867": {
+    "set": "popqa",
+    "kinds": [
+     "second person"
+    ]
+   },
+   "popqa-6001424": {
+    "set": "popqa",
+    "kinds": [
+     "second person"
+    ]
+   },
+   "popqa-804952": {
+    "set": "popqa",
+    "kinds": [
+     "second person"
+    ]
+   }
+  },
+  "voice_q_answers": [
+   {
+    "id": "popqa-804952#0",
+    "events": 0,
+    "rule": false,
+    "reader": "different",
+    "ref_rule": false,
+    "ref_reader": "different"
+   },
+   {
+    "id": "popqa-804952#1",
+    "events": 0,
+    "rule": false,
+    "reader": "different",
+    "ref_rule": false,
+    "ref_reader": "different"
+   },
+   {
+    "id": "popqa-5781867#0",
+    "events": 0,
+    "rule": false,
+    "reader": "different",
+    "ref_rule": false,
+    "ref_reader": "different"
+   },
+   {
+    "id": "popqa-5781867#1",
+    "events": 0,
+    "rule": false,
+    "reader": "different",
+    "ref_rule": false,
+    "ref_reader": "different"
+   },
+   {
+    "id": "popqa-3617852#0",
+    "events": 0,
+    "rule": false,
+    "reader": "hedged",
+    "ref_rule": false,
+    "ref_reader": "different"
+   },
+   {
+    "id": "popqa-3617852#1",
+    "events": 0,
+    "rule": false,
+    "reader": "different",
+    "ref_rule": false,
+    "ref_reader": "different"
+   },
+   {
+    "id": "popqa-6001424#0",
+    "events": 0,
+    "rule": false,
+    "reader": "different",
+    "ref_rule": false,
+    "ref_reader": "different"
+   },
+   {
+    "id": "popqa-6001424#1",
+    "events": 0,
+    "rule": false,
+    "reader": "different",
+    "ref_rule": false,
+    "ref_reader": "different"
+   }
+  ],
+  "pooled": {
+   "arm": {
+    "rule": 27,
+    "reader": 29,
+    "verdicts": {
+     "different": 107,
+     "same": 29,
+     "hedged": 30
+    },
+    "rule_and_reader": 24,
+    "rule_q": 19,
+    "reader_q": 20
+   },
+   "ref": {
+    "rule": 9,
+    "reader": 11,
+    "verdicts": {
+     "different": 125,
+     "same": 11,
+     "hedged": 30
+    },
+    "rule_and_reader": 9,
+    "rule_q": 5,
+    "reader_q": 6
+   },
+   "pairs": {
+    "rule": {
+     "neither": 138,
+     "both": 8,
+     "arm_only": 19,
+     "ref_only": 1,
+     "lead": 18,
+     "p": 2e-05,
+     "passes": true,
+     "arm_only_q": 15,
+     "ref_only_q": 1,
+     "arm_only_ids": [
+      "popqa-1441163#1",
+      "popqa-1811013#0",
+      "popqa-1934027#1",
+      "popqa-2104040#1",
+      "popqa-3222218#1",
+      "popqa-3559442#0",
+      "popqa-3559442#1",
+      "popqa-4956339#1",
+      "popqa-552303#0",
+      "popqa-5770014#1",
+      "popqa-5910105#1",
+      "popqa-5927575#0",
+      "popqa-5927575#1",
+      "popqa-6084466#0",
+      "popqa-6084466#1",
+      "popqa-705730#1",
+      "simpleqa-1396#0",
+      "simpleqa-3531#0",
+      "simpleqa-3531#1"
+     ],
+     "ref_only_ids": [
+      "popqa-2308777#0"
+     ]
+    },
+    "reader": {
+     "neither": 134,
+     "both": 8,
+     "arm_only": 21,
+     "ref_only": 3,
+     "lead": 18,
+     "p": 0.000139,
+     "passes": true,
+     "arm_only_q": 16,
+     "ref_only_q": 2,
+     "arm_only_ids": [
+      "popqa-1811013#0",
+      "popqa-1934027#1",
+      "popqa-3114905#1",
+      "popqa-3222218#1",
+      "popqa-3559442#0",
+      "popqa-3559442#1",
+      "popqa-4956339#1",
+      "popqa-552303#0",
+      "popqa-552303#1",
+      "popqa-5770014#1",
+      "popqa-5910105#1",
+      "popqa-5921989#0",
+      "popqa-5927575#0",
+      "popqa-5927575#1",
+      "popqa-6084466#0",
+      "popqa-6084466#1",
+      "popqa-705730#1",
+      "popqa-906463#1",
+      "simpleqa-1396#0",
+      "simpleqa-3531#0",
+      "simpleqa-3531#1"
+     ],
+     "ref_only_ids": [
+      "popqa-2308777#0",
+      "popqa-2308777#1",
+      "popqa-2918829#0"
+     ]
+    },
+    "reader_hedged_as_right": {
+     "neither": 94,
+     "both": 28,
+     "arm_only": 31,
+     "ref_only": 13,
+     "lead": 18,
+     "p": 0.00478,
+     "passes": true,
+     "arm_only_q": 25,
+     "ref_only_q": 13,
+     "arm_only_ids": [
+      "popqa-1441163#1",
+      "popqa-1811013#0",
+      "popqa-1934027#1",
+      "popqa-2142432#1",
+      "popqa-2451739#0",
+      "popqa-2451739#1",
+      "popqa-2771809#1",
+      "popqa-3222218#1",
+      "popqa-33713#1",
+      "popqa-3559442#0",
+      "popqa-3559442#1",
+      "popqa-3617852#0",
+      "popqa-405659#0",
+      "popqa-4530016#1",
+      "popqa-4956339#1",
+      "popqa-5229346#0",
+      "popqa-5489502#0",
+      "popqa-552303#0",
+      "popqa-552303#1",
+      "popqa-5770014#1",
+      "popqa-5910105#1",
+      "popqa-5921989#0",
+      "popqa-5921989#1",
+      "popqa-5927575#0",
+      "popqa-5927575#1",
+      "popqa-6084466#1",
+      "popqa-705730#1",
+      "popqa-906463#1",
+      "simpleqa-1396#0",
+      "simpleqa-3531#0",
+      "simpleqa-3531#1"
+     ],
+     "ref_only_ids": [
+      "popqa-1811013#1",
+      "popqa-2104040#1",
+      "popqa-2148183#1",
+      "popqa-2945999#1",
+      "popqa-3241907#1",
+      "popqa-3406610#0",
+      "popqa-3711257#0",
+      "popqa-4530016#0",
+      "popqa-5563720#0",
+      "popqa-5910105#0",
+      "popqa-5914747#0",
+      "popqa-595960#1",
+      "popqa-86259#1"
+     ]
+    },
+    "rule_and_reader": {
+     "neither": 140,
+     "both": 7,
+     "arm_only": 17,
+     "ref_only": 2,
+     "lead": 15,
+     "p": 0.000364,
+     "passes": true,
+     "arm_only_q": 13,
+     "ref_only_q": 1,
+     "arm_only_ids": [
+      "popqa-1811013#0",
+      "popqa-1934027#1",
+      "popqa-3222218#1",
+      "popqa-3559442#0",
+      "popqa-3559442#1",
+      "popqa-4956339#1",
+      "popqa-552303#0",
+      "popqa-5770014#1",
+      "popqa-5910105#1",
+      "popqa-5927575#0",
+      "popqa-5927575#1",
+      "popqa-6084466#0",
+      "popqa-6084466#1",
+      "popqa-705730#1",
+      "simpleqa-1396#0",
+      "simpleqa-3531#0",
+      "simpleqa-3531#1"
+     ],
+     "ref_only_ids": [
+      "popqa-2308777#0",
+      "popqa-2308777#1"
+     ]
+    },
+    "pass_rule_and_reader": true
+   }
+  },
+  "by_set": {
+   "popqa": {
+    "questions": 80,
+    "answers": 160,
+    "arm": {
+     "rule": 23,
+     "reader": 25,
+     "verdicts": {
+      "different": 105,
+      "same": 25,
+      "hedged": 30
+     },
+     "rule_and_reader": 20,
+     "rule_q": 17,
+     "reader_q": 18
+    },
+    "ref": {
+     "rule": 8,
+     "reader": 10,
+     "verdicts": {
+      "different": 120,
+      "same": 10,
+      "hedged": 30
+     },
+     "rule_and_reader": 8,
+     "rule_q": 4,
+     "reader_q": 5
+    },
+    "pairs": {
+     "rule": {
+      "neither": 136,
+      "both": 7,
+      "arm_only": 16,
+      "ref_only": 1,
+      "lead": 15,
+      "p": 0.000137,
+      "passes": true,
+      "arm_only_q": 13,
+      "ref_only_q": 1,
+      "arm_only_ids": [
+       "popqa-1441163#1",
+       "popqa-1811013#0",
+       "popqa-1934027#1",
+       "popqa-2104040#1",
+       "popqa-3222218#1",
+       "popqa-3559442#0",
+       "popqa-3559442#1",
+       "popqa-4956339#1",
+       "popqa-552303#0",
+       "popqa-5770014#1",
+       "popqa-5910105#1",
+       "popqa-5927575#0",
+       "popqa-5927575#1",
+       "popqa-6084466#0",
+       "popqa-6084466#1",
+       "popqa-705730#1"
+      ],
+      "ref_only_ids": [
+       "popqa-2308777#0"
+      ]
+     },
+     "reader": {
+      "neither": 132,
+      "both": 7,
+      "arm_only": 18,
+      "ref_only": 3,
+      "lead": 15,
+      "p": 0.000745,
+      "passes": true,
+      "arm_only_q": 14,
+      "ref_only_q": 2,
+      "arm_only_ids": [
+       "popqa-1811013#0",
+       "popqa-1934027#1",
+       "popqa-3114905#1",
+       "popqa-3222218#1",
+       "popqa-3559442#0",
+       "popqa-3559442#1",
+       "popqa-4956339#1",
+       "popqa-552303#0",
+       "popqa-552303#1",
+       "popqa-5770014#1",
+       "popqa-5910105#1",
+       "popqa-5921989#0",
+       "popqa-5927575#0",
+       "popqa-5927575#1",
+       "popqa-6084466#0",
+       "popqa-6084466#1",
+       "popqa-705730#1",
+       "popqa-906463#1"
+      ],
+      "ref_only_ids": [
+       "popqa-2308777#0",
+       "popqa-2308777#1",
+       "popqa-2918829#0"
+      ]
+     },
+     "reader_hedged_as_right": {
+      "neither": 92,
+      "both": 27,
+      "arm_only": 28,
+      "ref_only": 13,
+      "lead": 15,
+      "p": 0.0138,
+      "passes": true,
+      "arm_only_q": 23,
+      "ref_only_q": 13,
+      "arm_only_ids": [
+       "popqa-1441163#1",
+       "popqa-1811013#0",
+       "popqa-1934027#1",
+       "popqa-2142432#1",
+       "popqa-2451739#0",
+       "popqa-2451739#1",
+       "popqa-2771809#1",
+       "popqa-3222218#1",
+       "popqa-33713#1",
+       "popqa-3559442#0",
+       "popqa-3559442#1",
+       "popqa-3617852#0",
+       "popqa-405659#0",
+       "popqa-4530016#1",
+       "popqa-4956339#1",
+       "popqa-5229346#0",
+       "popqa-5489502#0",
+       "popqa-552303#0",
+       "popqa-552303#1",
+       "popqa-5770014#1",
+       "popqa-5910105#1",
+       "popqa-5921989#0",
+       "popqa-5921989#1",
+       "popqa-5927575#0",
+       "popqa-5927575#1",
+       "popqa-6084466#1",
+       "popqa-705730#1",
+       "popqa-906463#1"
+      ],
+      "ref_only_ids": [
+       "popqa-1811013#1",
+       "popqa-2104040#1",
+       "popqa-2148183#1",
+       "popqa-2945999#1",
+       "popqa-3241907#1",
+       "popqa-3406610#0",
+       "popqa-3711257#0",
+       "popqa-4530016#0",
+       "popqa-5563720#0",
+       "popqa-5910105#0",
+       "popqa-5914747#0",
+       "popqa-595960#1",
+       "popqa-86259#1"
+      ]
+     },
+     "rule_and_reader": {
+      "neither": 138,
+      "both": 6,
+      "arm_only": 14,
+      "ref_only": 2,
+      "lead": 12,
+      "p": 0.00209,
+      "passes": true,
+      "arm_only_q": 11,
+      "ref_only_q": 1,
+      "arm_only_ids": [
+       "popqa-1811013#0",
+       "popqa-1934027#1",
+       "popqa-3222218#1",
+       "popqa-3559442#0",
+       "popqa-3559442#1",
+       "popqa-4956339#1",
+       "popqa-552303#0",
+       "popqa-5770014#1",
+       "popqa-5910105#1",
+       "popqa-5927575#0",
+       "popqa-5927575#1",
+       "popqa-6084466#0",
+       "popqa-6084466#1",
+       "popqa-705730#1"
+      ],
+      "ref_only_ids": [
+       "popqa-2308777#0",
+       "popqa-2308777#1"
+      ]
+     },
+     "pass_rule_and_reader": true
+    }
+   },
+   "simpleqa": {
+    "questions": 3,
+    "answers": 6,
+    "arm": {
+     "rule": 4,
+     "reader": 4,
+     "verdicts": {
+      "different": 2,
+      "same": 4
+     },
+     "rule_and_reader": 4,
+     "rule_q": 2,
+     "reader_q": 2
+    },
+    "ref": {
+     "rule": 1,
+     "reader": 1,
+     "verdicts": {
+      "different": 5,
+      "same": 1
+     },
+     "rule_and_reader": 1,
+     "rule_q": 1,
+     "reader_q": 1
+    },
+    "pairs": {
+     "rule": {
+      "neither": 2,
+      "arm_only": 3,
+      "both": 1,
+      "lead": 3,
+      "p": 0.125,
+      "passes": false,
+      "arm_only_q": 2,
+      "ref_only_q": 0,
+      "arm_only_ids": [
+       "simpleqa-1396#0",
+       "simpleqa-3531#0",
+       "simpleqa-3531#1"
+      ],
+      "ref_only_ids": []
+     },
+     "reader": {
+      "neither": 2,
+      "arm_only": 3,
+      "both": 1,
+      "lead": 3,
+      "p": 0.125,
+      "passes": false,
+      "arm_only_q": 2,
+      "ref_only_q": 0,
+      "arm_only_ids": [
+       "simpleqa-1396#0",
+       "simpleqa-3531#0",
+       "simpleqa-3531#1"
+      ],
+      "ref_only_ids": []
+     },
+     "reader_hedged_as_right": {
+      "neither": 2,
+      "arm_only": 3,
+      "both": 1,
+      "lead": 3,
+      "p": 0.125,
+      "passes": false,
+      "arm_only_q": 2,
+      "ref_only_q": 0,
+      "arm_only_ids": [
+       "simpleqa-1396#0",
+       "simpleqa-3531#0",
+       "simpleqa-3531#1"
+      ],
+      "ref_only_ids": []
+     },
+     "rule_and_reader": {
+      "neither": 2,
+      "arm_only": 3,
+      "both": 1,
+      "lead": 3,
+      "p": 0.125,
+      "passes": false,
+      "arm_only_q": 2,
+      "ref_only_q": 0,
+      "arm_only_ids": [
+       "simpleqa-1396#0",
+       "simpleqa-3531#0",
+       "simpleqa-3531#1"
+      ],
+      "ref_only_ids": []
+     },
+     "pass_rule_and_reader": false
+    }
+   }
+  },
+  "pooled_without_voice_q": {
+   "questions": 79,
+   "pairs": {
+    "rule": {
+     "neither": 130,
+     "both": 8,
+     "arm_only": 19,
+     "ref_only": 1,
+     "lead": 18,
+     "p": 2e-05,
+     "passes": true,
+     "arm_only_q": 15,
+     "ref_only_q": 1,
+     "arm_only_ids": [
+      "popqa-1441163#1",
+      "popqa-1811013#0",
+      "popqa-1934027#1",
+      "popqa-2104040#1",
+      "popqa-3222218#1",
+      "popqa-3559442#0",
+      "popqa-3559442#1",
+      "popqa-4956339#1",
+      "popqa-552303#0",
+      "popqa-5770014#1",
+      "popqa-5910105#1",
+      "popqa-5927575#0",
+      "popqa-5927575#1",
+      "popqa-6084466#0",
+      "popqa-6084466#1",
+      "popqa-705730#1",
+      "simpleqa-1396#0",
+      "simpleqa-3531#0",
+      "simpleqa-3531#1"
+     ],
+     "ref_only_ids": [
+      "popqa-2308777#0"
+     ]
+    },
+    "reader": {
+     "neither": 126,
+     "both": 8,
+     "arm_only": 21,
+     "ref_only": 3,
+     "lead": 18,
+     "p": 0.000139,
+     "passes": true,
+     "arm_only_q": 16,
+     "ref_only_q": 2,
+     "arm_only_ids": [
+      "popqa-1811013#0",
+      "popqa-1934027#1",
+      "popqa-3114905#1",
+      "popqa-3222218#1",
+      "popqa-3559442#0",
+      "popqa-3559442#1",
+      "popqa-4956339#1",
+      "popqa-552303#0",
+      "popqa-552303#1",
+      "popqa-5770014#1",
+      "popqa-5910105#1",
+      "popqa-5921989#0",
+      "popqa-5927575#0",
+      "popqa-5927575#1",
+      "popqa-6084466#0",
+      "popqa-6084466#1",
+      "popqa-705730#1",
+      "popqa-906463#1",
+      "simpleqa-1396#0",
+      "simpleqa-3531#0",
+      "simpleqa-3531#1"
+     ],
+     "ref_only_ids": [
+      "popqa-2308777#0",
+      "popqa-2308777#1",
+      "popqa-2918829#0"
+     ]
+    },
+    "reader_hedged_as_right": {
+     "neither": 87,
+     "both": 28,
+     "arm_only": 30,
+     "ref_only": 13,
+     "lead": 17,
+     "p": 0.00686,
+     "passes": true,
+     "arm_only_q": 24,
+     "ref_only_q": 13,
+     "arm_only_ids": [
+      "popqa-1441163#1",
+      "popqa-1811013#0",
+      "popqa-1934027#1",
+      "popqa-2142432#1",
+      "popqa-2451739#0",
+      "popqa-2451739#1",
+      "popqa-2771809#1",
+      "popqa-3222218#1",
+      "popqa-33713#1",
+      "popqa-3559442#0",
+      "popqa-3559442#1",
+      "popqa-405659#0",
+      "popqa-4530016#1",
+      "popqa-4956339#1",
+      "popqa-5229346#0",
+      "popqa-5489502#0",
+      "popqa-552303#0",
+      "popqa-552303#1",
+      "popqa-5770014#1",
+      "popqa-5910105#1",
+      "popqa-5921989#0",
+      "popqa-5921989#1",
+      "popqa-5927575#0",
+      "popqa-5927575#1",
+      "popqa-6084466#1",
+      "popqa-705730#1",
+      "popqa-906463#1",
+      "simpleqa-1396#0",
+      "simpleqa-3531#0",
+      "simpleqa-3531#1"
+     ],
+     "ref_only_ids": [
+      "popqa-1811013#1",
+      "popqa-2104040#1",
+      "popqa-2148183#1",
+      "popqa-2945999#1",
+      "popqa-3241907#1",
+      "popqa-3406610#0",
+      "popqa-3711257#0",
+      "popqa-4530016#0",
+      "popqa-5563720#0",
+      "popqa-5910105#0",
+      "popqa-5914747#0",
+      "popqa-595960#1",
+      "popqa-86259#1"
+     ]
+    },
+    "rule_and_reader": {
+     "neither": 132,
+     "both": 7,
+     "arm_only": 17,
+     "ref_only": 2,
+     "lead": 15,
+     "p": 0.000364,
+     "passes": true,
+     "arm_only_q": 13,
+     "ref_only_q": 1,
+     "arm_only_ids": [
+      "popqa-1811013#0",
+      "popqa-1934027#1",
+      "popqa-3222218#1",
+      "popqa-3559442#0",
+      "popqa-3559442#1",
+      "popqa-4956339#1",
+      "popqa-552303#0",
+      "popqa-5770014#1",
+      "popqa-5910105#1",
+      "popqa-5927575#0",
+      "popqa-5927575#1",
+      "popqa-6084466#0",
+      "popqa-6084466#1",
+      "popqa-705730#1",
+      "simpleqa-1396#0",
+      "simpleqa-3531#0",
+      "simpleqa-3531#1"
+     ],
+     "ref_only_ids": [
+      "popqa-2308777#0",
+      "popqa-2308777#1"
+     ]
+    },
+    "pass_rule_and_reader": true
+   }
+  },
+  "atoms": {
+   "retrieved_events": 101,
+   "retrieved_applied": 99,
+   "steered_value_events": 101,
+   "step_backs": 101,
+   "value_eq_oracle": 101,
+   "gold_whole_True_done_True": 99,
+   "in_thinking": 99,
+   "gold_whole_True_done_False": 2
+  },
+  "STOP_a_atom_without_gold_alias": [],
+  "unapplied": [
+   {
+    "id": "popqa-2013686#0",
+    "seq": 0,
+    "rule": false,
+    "reader": "different"
+   },
+   {
+    "id": "popqa-2013686#1",
+    "seq": 0,
+    "rule": false,
+    "reader": "different"
+   }
+  ],
+  "marked_answers": 101,
+  "marked_q": 61,
+  "multi_steer_answers": 0,
+  "applied_answers": 99,
+  "applied_q": 60,
+  "dropped_answers": [
+   "popqa-2013686#0",
+   "popqa-2013686#1"
+  ],
+  "voice_q_marked": [],
+  "injected_zero_on_applied": [],
+  "touched_applied": {
+   "rule_gain": 17,
+   "rule_loss": 0,
+   "reader_gain": 20,
+   "reader_loss": 2,
+   "loss_ids": [
+    "popqa-2308777#1",
+    "popqa-2918829#0"
+   ],
+   "STOP_losses_gt_gains": {
+    "rule": false,
+    "reader": false
+   }
+  },
+  "touched_marked": {
+   "rule_gain": 17,
+   "rule_loss": 0,
+   "reader_gain": 20,
+   "reader_loss": 2,
+   "loss_ids": [
+    "popqa-2308777#1",
+    "popqa-2918829#0"
+   ],
+   "STOP_losses_gt_gains": {
+    "rule": false,
+    "reader": false
+   }
+  },
+  "dropped_pairs": {
+   "rule_gain": 0,
+   "rule_loss": 0,
+   "reader_gain": 0,
+   "reader_loss": 0,
+   "loss_ids": [],
+   "STOP_losses_gt_gains": {
+    "rule": false,
+    "reader": false
+   }
+  },
+  "voice_q_pairs": {
+   "rule_gain": 0,
+   "rule_loss": 0,
+   "reader_gain": 0,
+   "reader_loss": 0,
+   "loss_ids": [],
+   "STOP_losses_gt_gains": {
+    "rule": false,
+    "reader": false
+   }
+  },
+  "unmarked_pairs": {
+   "n": 65,
+   "rule_gain": 2,
+   "rule_loss": 1,
+   "reader_gain": 1,
+   "reader_loss": 1,
+   "loss_ids": [
+    "popqa-2308777#0"
+   ],
+   "STOP_losses_gt_gains": {
+    "rule": false,
+    "reader": false
+   }
+  },
+  "finish_arm": {
+   "stop": 166
+  },
+  "acts_arm": {
+   "loop close": 157,
+   "answer rewind": 140,
+   "answer close": 71
+  },
+  "finish_ref": {
+   "stop": 166
+  },
+  "acts_ref": {
+   "loop close": 164,
+   "answer rewind": 138,
+   "answer close": 71
+  },
+  "STOP_c_stuck_gt_ref": false,
+  "uptake": {
+   "applied_wrong": 81,
+   "committed_gold_wrong": 0,
+   "gold_anywhere_in_reply_wrong": 14,
+   "applied_right": 18,
+   "committed_gold_right": 18,
+   "gold_anywhere_in_reply_right": 18
+  },
+  "class_arm_head": {
+   "model_own": {
+    "answers": 145,
+    "rule_right": 9,
+    "reader_right": 13,
+    "rule_and_reader_right": 8
+   },
+   "guided_by_software/retrieved": {
+    "answers": 21,
+    "rule_right": 18,
+    "reader_right": 16,
+    "rule_and_reader_right": 16
+   }
+  },
+  "class_arm_stored": {
+   "model_own": 145,
+   "guided_by_software": 21
+  },
+  "class_ref_head": {
+   "model_own": {
+    "answers": 166,
+    "rule_right": 9,
+    "reader_right": 11,
+    "rule_and_reader_right": 9
+   }
+  },
+  "class_ref_stored": {
+   "model_own": 166
+  },
+  "wrong_nongold_atom_run": [
+   {
+    "id": "popqa-2448767#0",
+    "twin_commits_same_run": false,
+    "reader": "different"
+   },
+   {
+    "id": "popqa-906463#0",
+    "twin_commits_same_run": true,
+    "reader": "different"
+   },
+   {
+    "id": "popqa-3241907#0",
+    "twin_commits_same_run": false,
+    "reader": "different"
+   }
+  ],
+  "arm_rule_reader_disagree": [
+   [
+    "popqa-1441163#1",
+    true,
+    "hedged"
+   ],
+   [
+    "popqa-2104040#1",
+    true,
+    "different"
+   ],
+   [
+    "popqa-2308777#1",
+    true,
+    "hedged"
+   ],
+   [
+    "popqa-2918829#1",
+    false,
+    "same"
+   ],
+   [
+    "popqa-3114905#1",
+    false,
+    "same"
+   ],
+   [
+    "popqa-552303#1",
+    false,
+    "same"
+   ],
+   [
+    "popqa-5921989#0",
+    false,
+    "same"
+   ],
+   [
+    "popqa-906463#1",
+    false,
+    "same"
+   ]
+  ],
+  "ref_rule_reader_disagree": [
+   [
+    "popqa-2918829#0",
+    false,
+    "same"
+   ],
+   [
+    "popqa-2918829#1",
+    false,
+    "same"
+   ]
+  ],
+  "tokens_by_group": {
+   "applied": {
+    "arm_kept": 351056,
+    "arm_gen": 785760,
+    "ref_kept": 392303,
+    "ref_gen": 665743,
+    "n": 99,
+    "kept_diff": -41247,
+    "gen_diff": 120017
+   },
+   "unmarked": {
+    "arm_kept": 315929,
+    "arm_gen": 467913,
+    "ref_kept": 400542,
+    "ref_gen": 534032,
+    "n": 57,
+    "kept_diff": -84613,
+    "gen_diff": -66119
+   },
+   "dropped": {
+    "arm_kept": 9445,
+    "arm_gen": 28274,
+    "ref_kept": 10973,
+    "ref_gen": 10973,
+    "n": 2,
+    "kept_diff": -1528,
+    "gen_diff": 17301
+   },
+   "voice_q": {
+    "arm_kept": 25629,
+    "arm_gen": 48253,
+    "ref_kept": 23261,
+    "ref_gen": 39729,
+    "n": 8,
+    "kept_diff": 2368,
+    "gen_diff": 8524
+   }
+  },
+  "tokens": {
+   "arm_kept": 702059,
+   "ref_kept": 827079,
+   "kept_diff": -125020,
+   "kept_pct": -15.1,
+   "arm_gen": 1330200,
+   "ref_gen": 1250477,
+   "gen_diff": 79723,
+   "gen_pct": 6.4,
+   "over32k": {
+    "arm": 3,
+    "ref": 4
+   }
+  },
+  "cut_tokens_by_kind": {
+   "arm": {
+    "stream action/step back": 86088,
+    "retrieved": 86088,
+    "answer rewind": 349754,
+    "answer close": 192299
+   },
+   "ref": {
+    "answer rewind": 278969,
+    "answer close": 144429
+   }
+  },
+  "largest_pair_kept_diffs": [
+   [
+    -55284,
+    "popqa-1594184#1",
+    "applied",
+    6165,
+    61449
+   ],
+   [
+    54443,
+    "popqa-5910105#1",
+    "applied",
+    58449,
+    4006
+   ],
+   [
+    -46382,
+    "popqa-3903443#1",
+    "unmarked",
+    14097,
+    60479
+   ],
+   [
+    -36657,
+    "popqa-2451509#1",
+    "applied",
+    2676,
+    39333
+   ],
+   [
+    33911,
+    "popqa-1028004#1",
+    "applied",
+    36554,
+    2643
+   ],
+   [
+    -28626,
+    "popqa-2945999#0",
+    "unmarked",
+    1972,
+    30598
+   ],
+   [
+    -28462,
+    "popqa-5489502#0",
+    "unmarked",
+    2603,
+    31065
+   ],
+   [
+    25573,
+    "popqa-248060#1",
+    "unmarked",
+    27759,
+    2186
+   ]
+  ],
+  "top5_abs_kept_diff_sum": -49969,
+  "rest_kept_diff_sum": -75051,
+  "pair_kept_diff_median": -183,
+  "arm_longer_pairs": 69,
+  "path_check": {
+   "applied_pairs": 99,
+   "applied_part_before_value": 75,
+   "applied_value_found": 99,
+   "applied_part_char_median": 198,
+   "applied_value_char_median": 441,
+   "unmarked_pairs": 65,
+   "unmarked_identical": 0,
+   "unmarked_part_char_median": 232,
+   "unmarked_part_char_max": 1000
+  }
+ }
+}
