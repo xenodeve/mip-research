@@ -12,7 +12,9 @@
 #               (py4d_fork.py bank, r2's selection); the safety group: every right stop answer where --code-ban arms (py4e_followup.py
 #               bank-right), all of them, so no draw
 #   fork   GPU  py4eal-ref then py4eal on each bank x 2 seeds, one llama-server; the reader; read-ban on each pair
-# The ban acts only after </think> on an armed answer, so an answer in neither bank is the same in both arms by construction (a tie).
+# The ban acts only after </think> on an armed answer, so an answer where it cannot arm is the same in both arms by construction (a
+# tie). An armed answer can still be in neither bank (a stop-wrong reply with no literal, or one the gate refuses; an armed answer that
+# ended stuck): the bank stage counts those (py4e_final_prep.py outside) and the report states them, never as ties.
 #
 #   sh scripts/pc/py4e_final.sh --dry|--go STAGE [final|smoke]       STAGE: rows box fp bank fork all
 # The mode is the first argument and nothing else: a DRY (or GO) set in the environment stops the script (2026-12-05: a run started
@@ -48,7 +50,8 @@ if [ $SETN = final ]; then
 else
   ROWS=$P/rows-smoke.jsonl; BOX=$W/modules-cpu/py4/box.json     # PY3's bed: its box records exist
   CHUNKS="smoke"; TAGBASE=py4ef
-  SMOKE_IDS="py2gen-58 py2gen-111 py2gen-7 cruxeval-sample_128"
+  # r2's wins (room) and two right answers of the py4e safety bank (fork-bank-py4e-right.jsonl), all development rows already read
+  SMOKE_IDS="py2gen-58 py2gen-111 py2gen-7 cruxeval-sample_128 py2gen-388 py2gen-345"
 fi
 chunk_rows() { [ $SETN = final ] && echo ${ROWS%.jsonl}-$1.jsonl || echo $ROWS; }
 FLAGS_OF() { python -c "import importlib.util as u,sys; s=u.spec_from_file_location('s',sys.argv[1]); m=u.module_from_spec(s); s.loader.exec_module(m); print(getattr(m,sys.argv[2]))" $TREE/scripts/colab/smoke_l4.py $1; }
@@ -75,8 +78,18 @@ pick() {  # $1 base path, $2 completeness test function
   while [ -e $d ]; do $2 $d && { echo "$d"; return; }; n=$((n + 1)); d=$1-r$n; done
   echo "$d"
 }
-fp_done() { grep -q "tir4b exit 0" $1/antiloop.log 2>/dev/null && grep -q "reader exit 0" $1/reader.log 2>/dev/null; }
+fp_done() { grep -q "^tir4b exit 0" $1/antiloop.log 2>/dev/null; }      # the generation; the reader is retried apart (fp_reader)
 fk_done() { [ -f $1/DONE ]; }
+fk_gen() { grep -q "^tir4b exit 0" $1/py4eal-ref.log 2>/dev/null && grep -q "^tir4b exit 0" $1/py4eal.log 2>/dev/null; }   # both arms generated
+left_of() { (cd $TREE && PYTHONPATH=$TREE python $REPO/scripts/pc/py4d_fork.py missing $1 2>/dev/null) || echo unknown; }
+fp_reader() {  # $1 the chunk folder, $2 its rows: the API reader again while a reply has no verdict, 3 tries; no GPU
+  for k in 1 2 3; do
+    [ "$(left_of $1/antiloop)" = 0 ] && grep -q "^reader exit 0" $1/reader.log 2>/dev/null && return 0
+    say "reader of $1: $(left_of $1/antiloop) replies with no verdict, run again ($k)"
+    (cd $TREE && PYTHONPATH=$TREE python -m tools.igc.answer_check $1/antiloop --rows $2 --env $READER_ENV > $1/reader.log 2>&1; echo "reader exit $?" >> $1/reader.log)
+  done
+  [ "$(left_of $1/antiloop)" = 0 ] || { say "reader of $1: still $(left_of $1/antiloop) with no verdict: stop (the generation is kept)"; return 4; }
+}
 
 st_rows() {
   if [ $SETN = final ]; then
@@ -90,7 +103,7 @@ st_rows() {
 }
 
 st_box() {
-  C="python $REPO/scripts/pc/py4e_final_prep.py box --rows $ROWS --cache $BOX"
+  C="python $REPO/scripts/pc/py4e_final_prep.py box --rows $ROWS --cache $BOX --tree $TREE"
   if [ $DRYRUN = 1 ]; then say "box (CPU, the AppContainer box, counts only): $C"; return 0; fi
   (cd $TREE && PYTHONPATH=$TREE $C)
 }
@@ -98,7 +111,10 @@ st_box() {
 st_fp() {
   for c in $CHUNKS; do
     D=$(pick $W/bed4/fp-$TAGBASE-$c fp_done); T=$(basename $D | sed 's/^fp-//'); R=$(chunk_rows $c)
-    if fp_done $D; then say "fp $c: $D complete, skipped"; continue; fi
+    if fp_done $D; then
+      [ $DRYRUN = 1 ] && { say "fp $c: $D generated, skipped (reader checked at --go)"; continue; }
+      say "fp $c: $D generated, skipped"; fp_reader $D $R || return 4; continue
+    fi
     C="cd $TREE && REPO=$TREE W=$W ARM=antiloop GPU=$GPU LIVE=$FP_LIVE CTX=$FP_CTX SAMPLES=$SAMPLES READER_ENV=$READER_ENV sh scripts/pc/pc_firstpass.sh $R $T --code-check"
     if [ $DRYRUN = 1 ]; then
       say "fp $c -> $D: $C"
@@ -112,8 +128,9 @@ st_fp() {
     (cd $TREE && REPO=$TREE W=$W ARM=antiloop GPU=$GPU LIVE=$FP_LIVE CTX=$FP_CTX SAMPLES=$SAMPLES READER_ENV=$READER_ENV \
       sh scripts/pc/pc_firstpass.sh $R $T --code-check > $W/modules-cpu/py4e-final/$T.log 2>&1)
     wait $WP
-    fp_done $D || { say "fp $c: not complete ($(grep -h 'exit' $D/antiloop.log $D/reader.log 2>/dev/null | tr '\n' ' ')): stop"; return 4; }
-    say "fp $c end $(date +%T): $(grep -h 'tir4b exit' $D/antiloop.log)"
+    fp_done $D || { say "fp $c: not complete ($(grep -h '^tir4b exit' $D/antiloop.log 2>/dev/null | tr '\n' ' ')): stop"; return 4; }
+    say "fp $c end $(date +%T): $(grep -h '^tir4b exit' $D/antiloop.log) $(grep -h '^reader exit' $D/reader.log 2>/dev/null)"
+    fp_reader $D $R || return 4
   done
 }
 
@@ -123,18 +140,31 @@ st_bank() {
   DIRS=$(fp_dirs); N=$(echo $DIRS | wc -w); NC=$(echo $CHUNKS | wc -w)
   C1="python $REPO/scripts/pc/py4d_fork.py bank --tree $TREE --model $MODEL --arm-dirs <fp dirs> --rows $ROWS --box $BOX --bank $P/bank-room.jsonl --out $P/bank-room.json"
   C2="python $REPO/scripts/pc/py4e_followup.py bank-right --tree $TREE --model $MODEL --arm-dirs <fp dirs> --rows $ROWS --box $BOX --bank $P/bank-right.jsonl --out $P/bank-right.json"
-  if [ $DRYRUN = 1 ]; then say "bank ($N of $NC chunks complete): $C1"; say "  $C2"; return 0; fi
+  C3="python $REPO/scripts/pc/py4e_final_prep.py outside --tree $TREE --arm-dirs <fp dirs> --rows $ROWS --box $BOX --banks $P/bank-room.jsonl $P/bank-right.jsonl --out $P/outside.json"
+  if [ $DRYRUN = 1 ]; then say "bank ($N of $NC chunks complete): $C1"; say "  $C2"; say "  $C3"; return 0; fi
   [ $N = $NC ] || { say "bank: $N of $NC first-pass chunks complete: stop"; return 4; }
-  [ -f $P/bank-room.jsonl ] && { say "bank: $P/bank-room.jsonl exists, kept"; return 0; }
-  (cd $TREE && PYTHONPATH=$TREE python $REPO/scripts/pc/py4d_fork.py bank --tree $TREE --model $MODEL --arm-dirs $DIRS --rows $ROWS \
-     --box $BOX --bank $P/bank-room.jsonl --out $P/bank-room.json) || return 4
-  (cd $TREE && PYTHONPATH=$TREE python $REPO/scripts/pc/py4e_followup.py bank-right --tree $TREE --model $MODEL --arm-dirs $DIRS \
-     --rows $ROWS --box $BOX --bank $P/bank-right.jsonl --out $P/bank-right.json) || return 4
+  for D in $DIRS; do [ "$(left_of $D)" = 0 ] || { say "bank: $D has replies with no verdict: stop"; return 4; }; done
+  if [ -f $P/bank-room.json ]; then say "bank: room exists, kept"; else
+    (cd $TREE && PYTHONPATH=$TREE python $REPO/scripts/pc/py4d_fork.py bank --tree $TREE --model $MODEL --arm-dirs $DIRS --rows $ROWS \
+       --box $BOX --bank $P/bank-room.jsonl --out $P/bank-room.json) || { rm -f $P/bank-room.json; return 4; }
+  fi
+  if [ -f $P/bank-right.json ]; then say "bank: right exists, kept"; else
+    (cd $TREE && PYTHONPATH=$TREE python $REPO/scripts/pc/py4e_followup.py bank-right --tree $TREE --model $MODEL --arm-dirs $DIRS \
+       --rows $ROWS --box $BOX --bank $P/bank-right.jsonl --out $P/bank-right.json) || { rm -f $P/bank-right.json; return 4; }
+  fi
+  (cd $TREE && PYTHONPATH=$TREE python $REPO/scripts/pc/py4e_final_prep.py outside --tree $TREE --arm-dirs $DIRS --rows $ROWS --box $BOX \
+     --banks $P/bank-room.jsonl $P/bank-right.jsonl --out $P/outside.json) || return 4
+  NR=$(wc -l < $P/bank-room.jsonl); NS=$(wc -l < $P/bank-right.jsonl)
+  say "bank: room $NR forks, right $NS forks"
+  if [ $SETN = smoke ]; then
+    [ $((NR + NS)) -gt 0 ] || { say "smoke: both banks empty, the fork stage would not be exercised: the smoke fails"; return 4; }
+    [ $NR -gt 0 ] && [ $NS -gt 0 ] || say "smoke: one bank is empty (room $NR, right $NS): its fork is not exercised; say so in the smoke's read"
+  fi
 }
 
 fork_one() {  # $1 room|right
   BANK=$P/bank-$1.jsonl; ARMS="py4eal-ref py4eal"; F="python $REPO/scripts/pc/py4d_fork.py"
-  OUT=$(pick $P/fork-$1 fk_done)
+  OUT=$(pick $P/fork-$1 fk_gen)   # a folder whose two arms generated is kept (its reader and read can be run again); else a new one
   if [ $DRYRUN = 1 ]; then
     say "fork $1 -> $OUT (GPU $GPU, np $((FK_LIVE + 1)), -c $FK_CTX, live $FK_LIVE)"
     if [ -s $BANK ]; then
@@ -151,6 +181,7 @@ fork_one() {  # $1 room|right
   fi
   fk_done $OUT && { say "fork $1: $OUT complete, skipped"; return 0; }
   [ -s $BANK ] || { say "fork $1: the bank is empty or missing, nothing to run"; return 0; }
+  if fk_gen $OUT; then say "fork $1: $OUT generated, reader and read only"; else
   mkdir -p $OUT
   echo "server $SRV $(sha256sum $SRV | cut -c1-16) gpu $GPU np $((FK_LIVE + 1)) -c $FK_CTX -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2; tree $TREE $FROZEN; runner $(git -C $REPO rev-parse --short HEAD); bank $BANK ($(wc -l < $BANK) forks); samples $SAMPLES; live $FK_LIVE; arms $ARMS" > $OUT/setup
   export PATH="/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin/x64:/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin:$PATH"
@@ -158,6 +189,7 @@ fork_one() {  # $1 room|right
   CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU MIP_CHANNEL=127.0.0.1:$MIP_PORT $SRV -m $GGUF -ngl 999 -c $FK_CTX -np $((FK_LIVE + 1)) -kvu -fa on \
     -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port $PORT --no-webui > $OUT/llama.log 2>&1 &
   SP=$!
+  trap "kill $SP 2>/dev/null; python $REPO/scripts/pc/engine_lock.py release --gpu $GPU --owner py4e-final-$SETN-$1" EXIT INT TERM
   for i in $(seq 1 90); do curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok && break; sleep 2; done
   RC=0
   curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok || { say "server did not start"; RC=2; }
@@ -175,7 +207,9 @@ fork_one() {  # $1 room|right
   done
   kill $SP; wait $SP 2>/dev/null
   python $REPO/scripts/pc/engine_lock.py release --gpu "$GPU" --owner "py4e-final-$SETN-$1"
+  trap - EXIT INT TERM
   [ $RC = 0 ] || return 4
+  fi
   python -c "import json,sys; seen=set(); [print(json.dumps(dict(id=x['id'], suite=x['suite'], question=x['question'], answer=x['answer']))) for x in map(json.loads, open(sys.argv[1], encoding='utf-8')) if not (x['id'] in seen or seen.add(x['id']))]" $BANK > $OUT/rows.jsonl
   for ARM in $ARMS; do
     for D in $OUT/$ARM $OUT/$ARM/cut; do
@@ -194,6 +228,10 @@ fork_one() {  # $1 room|right
   (cd $TREE && PYTHONPATH=$TREE $F read-ban --tree $TREE --bank $BANK --ref $OUT/py4eal-ref --ban $OUT/py4eal --out $OUT/read-py4eal.json > $OUT/read-py4eal.log 2>&1)
   say "read-ban $1 exit $?"
   for ARM in $ARMS; do grep -h "^REPORT" $OUT/$ARM.log | cut -c1-400; cat $OUT/stall-$ARM.log; done
+  for D in $OUT/py4eal-ref $OUT/py4eal $OUT/py4eal-ref/cut $OUT/py4eal/cut; do
+    [ -f $D/records.json ] || continue
+    [ "$(left_of $D)" = 0 ] || { say "fork $1: $D has replies with no verdict: not DONE (rerun the reader on this folder; the generation is kept)"; return 4; }
+  done
   date +%FT%T > $OUT/DONE
 }
 

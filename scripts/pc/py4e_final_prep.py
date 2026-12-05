@@ -19,7 +19,6 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
 
 # Fixed before any final row was read (2026-12-05, the master agent's brief for this run): the salt that orders the 204 rows, and the
 # number of chunks. 4 chunks of 51 rows: the first pass of a chunk (51 q x 2 seeds = 102 answers) is about 1.0-1.5 h on the RTX 5060 Ti
@@ -89,9 +88,61 @@ def cmd_smoke_rows(a):
     print(json.dumps(dict(file=a.out, rows=len(a.ids), ids=a.ids)))
 
 
-def cmd_box(a):
-    sys.path.insert(0, str(ROOT))
+def use_tree(tree):
+    """tools.igc from the frozen tree (as py4d_fork.use_tree): the box records feed the fork arms' code_box, so they come from the
+    code under test, never from the runner's repository. Returns the code_check module's file."""
+    sys.path.insert(0, str(Path(tree).resolve()))
+    for m in [m for m in sys.modules if m == 'tools' or m.startswith('tools.')]:
+        del sys.modules[m]
     from tools.igc import code_check as CC
+    if Path(tree).resolve() not in Path(CC.__file__).resolve().parents:
+        raise SystemExit(f'code_check loaded from {CC.__file__}, not from the tree {tree}')
+    return CC
+
+
+def cmd_outside(a):
+    """Armed answers of the reference's first pass that neither bank holds (the brief's "a tie by construction" holds only for the
+    answers where the ban cannot arm): counts by finish and rule outcome, ids only."""
+    CC = use_tree(a.tree)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import py4d_fork as F
+    from py4e_followup import _thinking_of
+    rows = {r['id']: r for r in read_rows(a.rows)}
+    box = json.loads(Path(a.box).read_text(encoding='utf-8'))
+    banked = set()
+    for b in a.banks:
+        if Path(b).exists():
+            banked |= {(r['id'], int(r['sample'])) for r in read_rows(b)}
+    tally, outside = Counter(), []
+    for d in a.arm_dirs:
+        for rec in json.loads((Path(d) / 'records.json').read_text(encoding='utf-8')):
+            key, b = (rec['id'], int(rec.get('sample', 0))), box.get(rec['id'])
+            v = CC.box_value(b) if b else CC.UNREAD
+            if v is CC.UNREAD:
+                tally['no usable box value'] += 1
+                continue
+            if CC.unordered(v):
+                tally['not armed: box value holds a dict or a set'] += 1
+                continue
+            falses = CC.false_values(_thinking_of(rec), F.step_backs(rec) + list(rec.get('events') or ()), b,
+                                     rows[rec['id']].get('question') or '')
+            if not falses:
+                tally['not armed: no value proved false'] += 1
+                continue
+            where = 'in a bank' if key in banked else 'armed, in no bank'
+            tally[f"{where}, finish {rec.get('finish')}, {'right' if rec.get('right') else 'wrong'}"] += 1
+            if key not in banked:
+                outside.append(f'{key[0]}#{key[1]}')
+    s = dict(answers=sum(tally.values()), by=dict(tally), armed_outside=len(outside),
+             armed_outside_questions=len({k.split('#')[0] for k in outside}), armed_outside_ids=sorted(outside))
+    if a.out:
+        Path(a.out).write_text(json.dumps(s, indent=1) + '\n', encoding='utf-8')
+    print(json.dumps({k: v for k, v in s.items() if k != 'armed_outside_ids'}, indent=1))
+
+
+def cmd_box(a):
+    CC = use_tree(a.tree)
+    print(f'code_check from {CC.__file__}', flush=True)
     rows = read_rows(a.rows)
     cache = Path(a.cache)
     box = json.loads(cache.read_text(encoding='utf-8')) if cache.exists() else {}
@@ -127,8 +178,16 @@ def main(argv=None):
     b = sub.add_parser('box')
     b.add_argument('--rows', required=True)
     b.add_argument('--cache', required=True)
+    b.add_argument('--tree', required=True, help='the frozen tree whose code_check makes the records')
+    o = sub.add_parser('outside')
+    o.add_argument('--tree', required=True)
+    o.add_argument('--arm-dirs', nargs='+', required=True)
+    o.add_argument('--rows', required=True)
+    o.add_argument('--box', required=True)
+    o.add_argument('--banks', nargs='+', required=True)
+    o.add_argument('--out')
     a = p.parse_args(argv)
-    return {'rows': cmd_rows, 'smoke-rows': cmd_smoke_rows, 'box': cmd_box}[a.cmd](a)
+    return {'rows': cmd_rows, 'smoke-rows': cmd_smoke_rows, 'box': cmd_box, 'outside': cmd_outside}[a.cmd](a)
 
 
 if __name__ == '__main__':
