@@ -168,6 +168,25 @@ Support already in the literature for (1) and (2), cited, not ours:
 - Hallucination snowballing (2305.13534) and Answer Engineering (2606.21121): models return to an earlier commitment.
 - 2611.13107 reports +6-7 % tokens for its feedback, and it keeps the wrong step in the context.
 
+### Questions a reviewer will ask, and our first answers (2026-12-06)
+
+Each answer names its source. Where a number is quoted, it is checked against its record before it goes into the paper (O5).
+
+| # | Question | First answer | Source / status |
+|---|---|---|---|
+| Q1 | Why not let the model call a calculator or run code itself (Toolformer, PAL, ToRA)? | The model does not know when it is wrong. It calls a tool where it is unsure, not where it slips, and a call costs a turn and its context. MIP acts at the slot the model writes, with no call. | The knowing-doing gap (2605.14038: 26.5-54.0 % mismatch on arithmetic); our Tools records are held for the Tools paper, so the lesson appears without numbers |
+| Q2 | Why not fine-tune or train with RL (ToRA, ReTool, ToRL)? | No training, so any model and any engine can take it. What depends on the model is read from its own files (tokenizer, chat template, thinking marks). A LoRA stays a profile option. | Design rule (`AGENTS.md`, "Deep, and still for every model") |
+| Q3 | Isn't putting the right value in the thinking leaking the answer? | Software puts only what its exact check computes, never on "unknown" and never on a notation with two readings. Every answer carries its class (the model's own / guided by software / written by software), so a reader sees which part did what. | Answer classes (`AGENTS.md`); IV entries |
+| Q4 | How do you know the software's value is right? | An exact check only, and every steered value is checked again independently. One replay audit found 0 wrong of 41,176. The errata record the cases where an audit found wrong values (MR-39/40), so the claim is not "never wrong". | H3 replay, R (catalog only, O5); `docs/ERRATA.md` MR-39/40 |
+| Q5 | Is this prompt engineering or hinting in disguise? | No. The rule of voice forbids hints, and the measured hints cost re-checks: ` (exact)` +22-24 points, a fixed sentence +27-35. | C1, D (records to move into `results/`, O5) |
+| Q6 | Does it turn right answers wrong? | Every arm counts right -> wrong, and it is a stop condition. fresh-1127: +11 / -0 by the reader (p 0.0005). Across the bed 4 stages, `stack` turned 3 answers right -> wrong (3 q). | C5, F; `results/modules-1205/stack-study-bed4-crosstab.json` |
+| Q7 | Was it tuned to the test set? | Every question is hash-split before anything is read, and read rules are committed before any answer exists. The best config is chosen on the arm half and confirmed on the final half and on a fresh set nobody had read. A rule is built from the case's statement, never the set's wording. | Testing line (`AGENTS.md`, "The direction of testing"; "Fix the case the structure allows") |
+| Q8 | One 4-bit 4B model: does it generalise? | The 4-bit model loops and slips more, so it is the hardest test and a normal user's setup. Cross-model and bf16 runs are the next phase (LANTA). | Future work (O6) |
+| Q9 | What does it cost in time? | MIP's host work is 0.20-0.25 ms per generated token, against 60-69 ms per token of decoding. A put's pause (218-277 ms) is the engine's stop and resume over HTTP, which an in-engine build removes. | `AGENTS.md`, "Integrating and optimising"; record to check (O5) |
+| Q10 | The model can ignore or revert a steered value. Then what? | Recorded as PB-01, with independent support. The steer at the slot is built so that a wrong value never stands in the context. Feedback after the error leaves it there (the O2 hypothesis above). | PB-01 (D); O2 |
+| Q11 | Can the model tell the inserted tokens are not its own? | The literature is split: style mismatch is noticed (2606.12747), but edits to the chain of thought are rarely detected (2606.22085). MIP writes in the model's own manner and plain values, and leaves no tag. | R20 in references; O3 measures voice directly |
+| Q12 | Why a step back rather than a correction line after the wrong step? | The wrong value is removed from the context before the right one is steered, so the model does not reason over both. 2611.13107 keeps the wrong step. | Design (IV entries); O2 |
+
 ## 4. Held back for later papers
 
 - **MIP-Search and DKS** (the next paper, "MIP Search + DKS"): SE1-SE3 results, the step back before a guessed name, the retrieved
