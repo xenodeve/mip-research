@@ -1,0 +1,1213 @@
+{
+ "question": "paper 1 Q11 (developer: the stack does not hold down re-check words, yet the model doubts little; that absence of suppression is itself a point)",
+ "no_suppression_in_stack": {
+  "code": "tools/igc/tir4b.py: RECHECK_WORDS (line 170) feed the token set self.recheck (line 286), which is used only by --suppress-recheck: bias SUPPRESS_BIAS -30 at line 1354 while self.window > 0, and window = arm.suppress_recheck (line 1456). No other code reads self.recheck. LOOP_NUDGE (line 145, 'Wait, ...') is the only fixed text with a list word; it is put only by the loop nudge, and loop_nudges is 0 in every stack record here.",
+  "config": "scripts/colab/smoke_l4.py STACK (lines 51-54) holds no --suppress-recheck, no --logit-value, no --suppress-wrong. Every bed 4 stack arm.json (the seven cross-tab stages and the other stack folders, optA included) has suppress_recheck 0, logit_value 0.0, suppress_wrong false; it also carries unified_detect, loop_onset, sandbox_gate and exact_score true, which the STACK string does not list (control's arm.json carries the same four, so they are not a stack-control difference). The fixed texts the stack can put (LOOP_CLOSE, ANSWER_CLOSE, question_quote.QUOTE, the question line `expr = value`) hold no list word; list words inside the steered spans that line up: 0.",
+  "verdict": "the stack carries no suppression of re-check words and no other bias on them",
+  "other_biases": "tools/igc/tir4b.py references the re-check token set (ids.recheck) only in bias() under --suppress-recheck (window 0 in every stack arm). The other sets that bias() builds (the join guard: tokens starting with a digit, a division `/`, the approx hold; the tool repeat ban; the code ban) hold no list word; --early-cycle drops a cycle's tokens and closes the loop (early_cut), it biases nothing; the answer rewind cuts tokens. What the engine side does under --channel was not read beyond this: the channel is handed the values software computed.",
+  "stream_actions": "the 50 `stream action` events of the cross-tab stack records are all step backs (algorithm tracker 42, closed equation 8; 1 refused): a cut and a steered value, no ban"
+ },
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (bed 4 comparison stages; control on the same card, rows and seeds); CPU re-read",
+ "limit": "descriptive: stack differs from control in far more than the steering (the closers end loops control does not end, the question line opens the thinking, the readers act), so neither a difference nor its absence is an effect of steering alone; the steered slots (an `=` the reader reads) are not a random sample of the `= number` slots the own-value side counts. Per 1,000 thinking tokens is not neutral either: software's values replace long-hand working, so stack's thinking is shorter (7,848 against 9,052 tokens per answer over all pairs); per answer and per 1,000 are both given in every stratum. Strata: 'both finished' conditions on control not looping, but stack's own looped answers (closed by the closers) stay in it; 'neither looped' (control stop and no loop close, answer close, answer rewind or stream action in the stack record) is the symmetric one.",
+ "reading": "All 586 pairs (293 q): re-check words per answer stack 63.3, control 63.7 (paired difference -0.3, 95 % interval by question -6.6 to +5.9); per 1,000 thinking tokens 8.07 against 7.03 (pooled; paired mean of rates +0.88, interval +0.38 to +1.37; stack higher on 349 pairs, lower on 236, two-sided sign test p 3e-6). Neither looped (345 pairs, 219 q): per answer 35.6 against 40.2 (-4.6, interval -10.2 to +0.7), per 1,000 tokens 6.16 against 5.66 pooled but a paired mean of -0.35 (interval -0.73 to +0.02); stack higher on 185, lower on 159 (p 0.18): level. Control stuck, stack right (79 pairs, 65 q): per answer 96.9 against 163.9, per 1,000 8.39 against 10.30 (stack lower on 49, higher on 30, p 0.042). Both finished (499 pairs, 276 q): per answer 56.5 against 45.6 (+10.9, interval +5.4 to +16.7), per 1,000 7.88 against 5.81. A rejection word in the 40 tokens after a value, one slot rule in both arms (a closed numeric left side the second evaluator reads, then `= number`): after a value MIP steered there 22.3 % (41,166 slots), after stack's own 28.1 % (9,282), after control's own 13.0 % (56,268); neither looped: 16.5 % (14,614), 12.6 % (3,675), 9.9 % (26,533); steered minus control's own +4.7 to +8.3 points (by question). So the stack carries no suppression of re-check words, and its re-check rate is not below control's: about level where neither arm looped, higher where control finished and stack's closers ended a loop, lower only where control stayed stuck.",
+ "window_note": "put_reject.py read the control side's next 160 characters; here both sides read the next 40 tokens (out_ids), one window. The steered spans come from the events (`at` .. `at + len(kinds)`), kept only where the decoded span spells the event's value: 49,583 of 53,177 events line up (the rest were cut later by a step back, a stream action or a rewind).",
+ "script": "scripts/pc/stack_recheck_rate.py",
+ "by": "a subagent of 2026-12-06 (Opus); I ran it",
+ "thinking_length_check": "the thinking counted here (tokens before the first `</think>` in ids.jsonl) against each record's thinking_tokens: control 108 equal, 712 one more in the record (it counts the `</think>`); stack 401 +1, 160 -1, 19 -2, 6 further off (answers whose tokens a step back or rewind cut); no larger gap",
+ "what": "paper 1 Q11: re-check words in the thinking, stack vs control, paired on the same (stage, id, sample); and doubt words after a value (put_reject.py measure, 40-token window both sides)",
+ "recheck_words": [
+  "again",
+  "check",
+  "checking",
+  "double",
+  "hmm",
+  "hmmm",
+  "recalculate",
+  "recheck",
+  "rechecking",
+  "recompute",
+  "verify",
+  "verifying",
+  "wait"
+ ],
+ "recheck_token_ids": 45,
+ "list_words_inside_steered_spans": 0,
+ "steered_events_lined_up": [
+  49583,
+  53177
+ ],
+ "loop_nudges_in_stack_records": 0,
+ "all": {
+  "pairs": 586,
+  "questions": 293,
+  "words_per_answer": {
+   "stack": 63.33,
+   "control": 63.65,
+   "mean_diff": -0.31,
+   "ci95_by_question": [
+    -6.597,
+    5.942
+   ]
+  },
+  "per_1k_thinking_pooled": {
+   "stack": 8.07,
+   "control": 7.031,
+   "diff_ci95_by_question": [
+    0.509,
+    1.579
+   ]
+  },
+  "per_1k_thinking_mean_of_pairs": {
+   "stack": 6.877,
+   "control": 6.0,
+   "mean_diff": 0.877,
+   "ci95_by_question": [
+    0.375,
+    1.367
+   ]
+  },
+  "sign_test_rate": {
+   "stack_lower": 236,
+   "stack_higher": 349,
+   "ties": 1,
+   "p_two_sided": 3.4123677429048665e-06,
+   "direction": "stack higher"
+  },
+  "thinking_tokens_per_answer": {
+   "stack": 7848,
+   "control": 9052
+  }
+ },
+ "by_control_to_stack_state": {
+  "right->right": {
+   "pairs": 488,
+   "questions": 271,
+   "words_per_answer": {
+    "stack": 56.41,
+    "control": 45.51,
+    "mean_diff": 10.9,
+    "ci95_by_question": [
+     5.045,
+     16.774
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 7.895,
+    "control": 5.834,
+    "diff_ci95_by_question": [
+     1.571,
+     2.585
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 6.627,
+    "control": 5.19,
+    "mean_diff": 1.437,
+    "ci95_by_question": [
+     0.937,
+     1.942
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 180,
+    "stack_higher": 307,
+    "ties": 1,
+    "p_two_sided": 9.397995993890419e-09,
+    "direction": "stack higher"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 7145,
+    "control": 7801
+   }
+  },
+  "right->stopwrong": {
+   "pairs": 3,
+   "questions": 3,
+   "words_per_answer": {
+    "stack": 3.0,
+    "control": 39.33,
+    "mean_diff": -36.33,
+    "ci95_by_question": [
+     -81.0,
+     -5.0
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 4.518,
+    "control": 4.951,
+    "diff_ci95_by_question": [
+     -5.487,
+     0.69
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 1.58,
+    "control": 4.851,
+    "mean_diff": -3.272,
+    "ci95_by_question": [
+     -5.487,
+     -0.818
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 3,
+    "stack_higher": 0,
+    "ties": 0,
+    "p_two_sided": 0.25,
+    "direction": "stack lower"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 664,
+    "control": 7945
+   }
+  },
+  "stopwrong->right": {
+   "pairs": 1,
+   "questions": 1,
+   "words_per_answer": {
+    "stack": 192.0,
+    "control": 130.0,
+    "mean_diff": 62.0,
+    "ci95_by_question": [
+     62.0,
+     62.0
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 9.536,
+    "control": 5.12,
+    "diff_ci95_by_question": [
+     4.416,
+     4.416
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 9.536,
+    "control": 5.12,
+    "mean_diff": 4.416,
+    "ci95_by_question": [
+     4.416,
+     4.416
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 0,
+    "stack_higher": 1,
+    "ties": 0,
+    "p_two_sided": 1.0,
+    "direction": "stack higher"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 20134,
+    "control": 25389
+   }
+  },
+  "stopwrong->stopwrong": {
+   "pairs": 7,
+   "questions": 4,
+   "words_per_answer": {
+    "stack": 64.29,
+    "control": 39.43,
+    "mean_diff": 24.86,
+    "ci95_by_question": [
+     7.0,
+     73.6
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 6.886,
+    "control": 4.778,
+    "diff_ci95_by_question": [
+     0.736,
+     8.127
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 6.846,
+    "control": 4.38,
+    "mean_diff": 2.465,
+    "ci95_by_question": [
+     0.819,
+     7.235
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 0,
+    "stack_higher": 7,
+    "ties": 0,
+    "p_two_sided": 0.015625,
+    "direction": "stack higher"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 9336,
+    "control": 8252
+   }
+  },
+  "stuck->right": {
+   "pairs": 79,
+   "questions": 65,
+   "words_per_answer": {
+    "stack": 96.85,
+    "control": 163.9,
+    "mean_diff": -67.05,
+    "ci95_by_question": [
+     -90.256,
+     -45.797
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 8.385,
+    "control": 10.297,
+    "diff_ci95_by_question": [
+     -3.295,
+     -0.491
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 8.134,
+    "control": 10.541,
+    "mean_diff": -2.407,
+    "ci95_by_question": [
+     -4.151,
+     -0.797
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 49,
+    "stack_higher": 30,
+    "ties": 0,
+    "p_two_sided": 0.042165443994951105,
+    "direction": "stack lower"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 11550,
+    "control": 15917
+   }
+  },
+  "stuck->stopwrong": {
+   "pairs": 8,
+   "questions": 6,
+   "words_per_answer": {
+    "stack": 160.5,
+    "control": 202.12,
+    "mean_diff": -41.62,
+    "ci95_by_question": [
+     -165.286,
+     74.571
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 11.423,
+    "control": 12.147,
+    "diff_ci95_by_question": [
+     -2.392,
+     1.271
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 11.372,
+    "control": 12.548,
+    "mean_diff": -1.176,
+    "ci95_by_question": [
+     -5.277,
+     1.064
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 4,
+    "stack_higher": 4,
+    "ties": 0,
+    "p_two_sided": 1.0,
+    "direction": "tie"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 14050,
+    "control": 16640
+   }
+  }
+ },
+ "neither_looped": {
+  "pairs": 345,
+  "questions": 219,
+  "words_per_answer": {
+   "stack": 35.59,
+   "control": 40.21,
+   "mean_diff": -4.62,
+   "ci95_by_question": [
+    -10.152,
+    0.659
+   ]
+  },
+  "per_1k_thinking_pooled": {
+   "stack": 6.16,
+   "control": 5.655,
+   "diff_ci95_by_question": [
+    0.124,
+    0.928
+   ]
+  },
+  "per_1k_thinking_mean_of_pairs": {
+   "stack": 4.648,
+   "control": 5.001,
+   "mean_diff": -0.353,
+   "ci95_by_question": [
+    -0.733,
+    0.019
+   ]
+  },
+  "sign_test_rate": {
+   "stack_lower": 159,
+   "stack_higher": 185,
+   "ties": 1,
+   "p_two_sided": 0.1776018600472979,
+   "direction": "stack higher"
+  },
+  "thinking_tokens_per_answer": {
+   "stack": 5778,
+   "control": 7110
+  }
+ },
+ "neither_looped_note": "control finished (stop) and the stack record holds no loop close, answer close, answer rewind or stream action",
+ "both_finished_stop": {
+  "pairs": 499,
+  "questions": 276,
+  "words_per_answer": {
+   "stack": 56.47,
+   "control": 45.56,
+   "mean_diff": 10.91,
+   "ci95_by_question": [
+    5.392,
+    16.672
+   ]
+  },
+  "per_1k_thinking_pooled": {
+   "stack": 7.884,
+   "control": 5.808,
+   "diff_ci95_by_question": [
+    1.583,
+    2.602
+   ]
+  },
+  "per_1k_thinking_mean_of_pairs": {
+   "stack": 6.605,
+   "control": 5.176,
+   "mean_diff": 1.429,
+   "ci95_by_question": [
+    0.938,
+    1.924
+   ]
+  },
+  "sign_test_rate": {
+   "stack_lower": 183,
+   "stack_higher": 315,
+   "ties": 1,
+   "p_two_sided": 3.5485840162016477e-09,
+   "direction": "stack higher"
+  },
+  "thinking_tokens_per_answer": {
+   "stack": 7162,
+   "control": 7844
+  }
+ },
+ "by_stage": {
+  "W6-MATH (arm)": {
+   "pairs": 100,
+   "questions": 50,
+   "words_per_answer": {
+    "stack": 80.67,
+    "control": 76.36,
+    "mean_diff": 4.31,
+    "ci95_by_question": [
+     -8.65,
+     15.96
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 6.604,
+    "control": 7.023,
+    "diff_ci95_by_question": [
+     -1.491,
+     0.641
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 6.379,
+    "control": 6.151,
+    "mean_diff": 0.228,
+    "ci95_by_question": [
+     -0.73,
+     1.116
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 44,
+    "stack_higher": 56,
+    "ties": 0,
+    "p_two_sided": 0.2712530240738347,
+    "direction": "stack higher"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 12215,
+    "control": 10873
+   }
+  },
+  "final CD": {
+   "pairs": 120,
+   "questions": 60,
+   "words_per_answer": {
+    "stack": 79.29,
+    "control": 68.53,
+    "mean_diff": 10.77,
+    "ci95_by_question": [
+     0.1,
+     23.35
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 7.557,
+    "control": 6.565,
+    "diff_ci95_by_question": [
+     0.252,
+     1.87
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 7.158,
+    "control": 6.017,
+    "mean_diff": 1.141,
+    "ci95_by_question": [
+     0.394,
+     1.997
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 48,
+    "stack_higher": 72,
+    "ties": 0,
+    "p_two_sided": 0.035323682537769574,
+    "direction": "stack higher"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 10493,
+    "control": 10438
+   }
+  },
+  "fresh1127 a2": {
+   "pairs": 60,
+   "questions": 30,
+   "words_per_answer": {
+    "stack": 51.47,
+    "control": 42.93,
+    "mean_diff": 8.53,
+    "ci95_by_question": [
+     -10.45,
+     25.25
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 7.708,
+    "control": 7.272,
+    "diff_ci95_by_question": [
+     -1.458,
+     3.178
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 7.225,
+    "control": 5.512,
+    "mean_diff": 1.713,
+    "ci95_by_question": [
+     0.386,
+     3.125
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 20,
+    "stack_higher": 40,
+    "ties": 0,
+    "p_two_sided": 0.01348929373119186,
+    "direction": "stack higher"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 6677,
+    "control": 5904
+   }
+  },
+  "fresh1127 b2": {
+   "pairs": 60,
+   "questions": 30,
+   "words_per_answer": {
+    "stack": 46.8,
+    "control": 37.72,
+    "mean_diff": 9.08,
+    "ci95_by_question": [
+     -1.0,
+     19.95
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 8.429,
+    "control": 6.27,
+    "diff_ci95_by_question": [
+     1.085,
+     3.626
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 6.282,
+    "control": 5.224,
+    "mean_diff": 1.058,
+    "ci95_by_question": [
+     -0.06,
+     2.238
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 24,
+    "stack_higher": 36,
+    "ties": 0,
+    "p_two_sided": 0.1550019040032606,
+    "direction": "stack higher"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 5553,
+    "control": 6015
+   }
+  },
+  "final FPab": {
+   "pairs": 108,
+   "questions": 54,
+   "words_per_answer": {
+    "stack": 39.91,
+    "control": 55.56,
+    "mean_diff": -15.66,
+    "ci95_by_question": [
+     -31.63,
+     -0.759
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 8.608,
+    "control": 7.028,
+    "diff_ci95_by_question": [
+     0.347,
+     2.754
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 6.198,
+    "control": 5.953,
+    "mean_diff": 0.245,
+    "ci95_by_question": [
+     -1.103,
+     1.589
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 45,
+    "stack_higher": 62,
+    "ties": 1,
+    "p_two_sided": 0.1215124218762441,
+    "direction": "stack higher"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 4636,
+    "control": 7906
+   }
+  },
+  "W4b FPab (arm)": {
+   "pairs": 92,
+   "questions": 46,
+   "words_per_answer": {
+    "stack": 47.86,
+    "control": 49.1,
+    "mean_diff": -1.24,
+    "ci95_by_question": [
+     -18.989,
+     16.652
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 9.967,
+    "control": 6.774,
+    "diff_ci95_by_question": [
+     1.406,
+     5.044
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 7.245,
+    "control": 5.794,
+    "mean_diff": 1.451,
+    "ci95_by_question": [
+     -0.015,
+     2.952
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 37,
+    "stack_higher": 55,
+    "ties": 0,
+    "p_two_sided": 0.07576023576406506,
+    "direction": "stack higher"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 4802,
+    "control": 7248
+   }
+  },
+  "final muldiv": {
+   "pairs": 46,
+   "questions": 23,
+   "words_per_answer": {
+    "stack": 107.02,
+    "control": 132.22,
+    "mean_diff": -25.2,
+    "ci95_by_question": [
+     -64.304,
+     10.37
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 11.136,
+    "control": 8.344,
+    "diff_ci95_by_question": [
+     1.438,
+     4.28
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 8.402,
+    "control": 7.798,
+    "mean_diff": 0.604,
+    "ci95_by_question": [
+     -1.8,
+     3.114
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 18,
+    "stack_higher": 28,
+    "ties": 0,
+    "p_two_sided": 0.18392482137699062,
+    "direction": "stack higher"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 9610,
+    "control": 15846
+   }
+  }
+ },
+ "by_question_line_in_stack_answer": {
+  "with": {
+   "pairs": 208,
+   "questions": 104,
+   "words_per_answer": {
+    "stack": 68.9,
+    "control": 78.49,
+    "mean_diff": -9.58,
+    "ci95_by_question": [
+     -23.663,
+     4.481
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 10.241,
+    "control": 7.202,
+    "diff_ci95_by_question": [
+     2.268,
+     3.848
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 7.306,
+    "control": 6.396,
+    "mean_diff": 0.91,
+    "ci95_by_question": [
+     -0.192,
+     1.981
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 88,
+    "stack_higher": 120,
+    "ties": 0,
+    "p_two_sided": 0.0313499456740341,
+    "direction": "stack higher"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 6728,
+    "control": 10897
+   }
+  },
+  "without": {
+   "pairs": 378,
+   "questions": 189,
+   "words_per_answer": {
+    "stack": 60.27,
+    "control": 55.48,
+    "mean_diff": 4.79,
+    "ci95_by_question": [
+     -1.392,
+     10.563
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 7.12,
+    "control": 6.904,
+    "diff_ci95_by_question": [
+     -0.391,
+     0.854
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 6.64,
+    "control": 5.782,
+    "mean_diff": 0.858,
+    "ci95_by_question": [
+     0.37,
+     1.351
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 148,
+    "stack_higher": 229,
+    "ties": 1,
+    "p_two_sided": 3.549518264394996e-05,
+    "direction": "stack higher"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 8464,
+    "control": 8037
+   }
+  }
+ },
+ "both_stop_by_question_line": {
+  "with": {
+   "pairs": 188,
+   "questions": 101,
+   "words_per_answer": {
+    "stack": 65.78,
+    "control": 63.8,
+    "mean_diff": 1.98,
+    "ci95_by_question": [
+     -10.481,
+     13.888
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 10.053,
+    "control": 6.36,
+    "diff_ci95_by_question": [
+     2.94,
+     4.483
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 7.284,
+    "control": 5.862,
+    "mean_diff": 1.422,
+    "ci95_by_question": [
+     0.415,
+     2.452
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 76,
+    "stack_higher": 112,
+    "ties": 0,
+    "p_two_sided": 0.010498774606726869,
+    "direction": "stack higher"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 6543,
+    "control": 10030
+   }
+  },
+  "without": {
+   "pairs": 311,
+   "questions": 175,
+   "words_per_answer": {
+    "stack": 50.85,
+    "control": 34.53,
+    "mean_diff": 16.32,
+    "ci95_by_question": [
+     11.074,
+     22.01
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 6.746,
+    "control": 5.295,
+    "diff_ci95_by_question": [
+     0.945,
+     2.036
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 6.195,
+    "control": 4.762,
+    "mean_diff": 1.434,
+    "ci95_by_question": [
+     1.001,
+     1.912
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 107,
+    "stack_higher": 203,
+    "ties": 1,
+    "p_two_sided": 5.392228382025664e-08,
+    "direction": "stack higher"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 7537,
+    "control": 6522
+   }
+  }
+ },
+ "by_stack_answer_class": {
+  "guided_by_software": {
+   "pairs": 471,
+   "questions": 250,
+   "words_per_answer": {
+    "stack": 67.7,
+    "control": 67.12,
+    "mean_diff": 0.58,
+    "ci95_by_question": [
+     -6.852,
+     7.647
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 8.219,
+    "control": 7.02,
+    "diff_ci95_by_question": [
+     0.598,
+     1.792
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 6.993,
+    "control": 5.993,
+    "mean_diff": 1.0,
+    "ci95_by_question": [
+     0.415,
+     1.569
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 186,
+    "stack_higher": 284,
+    "ties": 1,
+    "p_two_sided": 7.135645612403832e-06,
+    "direction": "stack higher"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 8236,
+    "control": 9561
+   }
+  },
+  "model_own": {
+   "pairs": 115,
+   "questions": 72,
+   "words_per_answer": {
+    "stack": 45.46,
+    "control": 49.44,
+    "mean_diff": -3.98,
+    "ci95_by_question": [
+     -15.957,
+     6.521
+    ]
+   },
+   "per_1k_thinking_pooled": {
+    "stack": 7.266,
+    "control": 7.096,
+    "diff_ci95_by_question": [
+     -0.878,
+     1.178
+    ]
+   },
+   "per_1k_thinking_mean_of_pairs": {
+    "stack": 6.4,
+    "control": 6.028,
+    "mean_diff": 0.372,
+    "ci95_by_question": [
+     -0.463,
+     1.169
+    ]
+   },
+   "sign_test_rate": {
+    "stack_lower": 50,
+    "stack_higher": 65,
+    "ties": 0,
+    "p_two_sided": 0.19149593512028196,
+    "direction": "stack higher"
+   },
+   "thinking_tokens_per_answer": {
+    "stack": 6257,
+    "control": 6967
+   }
+  }
+ },
+ "doubt_after_value": {
+  "all": {
+   "stack_after_steered": {
+    "rejections": 10808,
+    "slots": 47055,
+    "pct": 22.97
+   },
+   "stack_after_steered_needed": {
+    "rejections": 843,
+    "slots": 3145,
+    "pct": 26.8
+   },
+   "stack_after_steered_not_needed": {
+    "rejections": 9965,
+    "slots": 43910,
+    "pct": 22.69
+   },
+   "stack_after_steered_every_token_raised": {
+    "rejections": 8961,
+    "slots": 40722,
+    "pct": 22.01
+   },
+   "stack_after_steered_some_token_forced": {
+    "rejections": 1847,
+    "slots": 6333,
+    "pct": 29.16
+   },
+   "same_slot_rule_stack_steered": {
+    "rejections": 9182,
+    "slots": 41166,
+    "pct": 22.3
+   },
+   "same_slot_rule_stack_own": {
+    "rejections": 2612,
+    "slots": 9282,
+    "pct": 28.14
+   },
+   "same_slot_rule_control_own": {
+    "rejections": 7340,
+    "slots": 56268,
+    "pct": 13.04
+   },
+   "stack_after_own": {
+    "rejections": 8049,
+    "slots": 46958,
+    "pct": 17.14
+   },
+   "control_after_own": {
+    "rejections": 12910,
+    "slots": 99466,
+    "pct": 12.98
+   },
+   "diff_pct_points_ci95_by_question": {
+    "stack_steered_minus_control_own": [
+     7.753,
+     12.294
+    ],
+    "stack_steered_minus_stack_own": [
+     3.851,
+     7.816
+    ],
+    "stack_own_minus_control_own": [
+     2.09,
+     6.448
+    ],
+    "stack_steered_not_needed_minus_stack_own": [
+     3.587,
+     7.636
+    ],
+    "stack_steered_needed_minus_not_needed": [
+     1.137,
+     7.159
+    ],
+    "same_slot_stack_steered_minus_control_own": [
+     6.816,
+     11.728
+    ],
+    "same_slot_stack_steered_minus_stack_own": [
+     -9.583,
+     -1.977
+    ],
+    "same_slot_stack_own_minus_control_own": [
+     11.146,
+     18.986
+    ]
+   }
+  },
+  "neither_looped": {
+   "stack_after_steered": {
+    "rejections": 2934,
+    "slots": 17221,
+    "pct": 17.04
+   },
+   "stack_after_steered_needed": {
+    "rejections": 290,
+    "slots": 1321,
+    "pct": 21.95
+   },
+   "stack_after_steered_not_needed": {
+    "rejections": 2644,
+    "slots": 15900,
+    "pct": 16.63
+   },
+   "stack_after_steered_every_token_raised": {
+    "rejections": 2354,
+    "slots": 14693,
+    "pct": 16.02
+   },
+   "stack_after_steered_some_token_forced": {
+    "rejections": 580,
+    "slots": 2528,
+    "pct": 22.94
+   },
+   "same_slot_rule_stack_steered": {
+    "rejections": 2417,
+    "slots": 14614,
+    "pct": 16.54
+   },
+   "same_slot_rule_stack_own": {
+    "rejections": 463,
+    "slots": 3675,
+    "pct": 12.6
+   },
+   "same_slot_rule_control_own": {
+    "rejections": 2640,
+    "slots": 26533,
+    "pct": 9.95
+   },
+   "stack_after_own": {
+    "rejections": 2672,
+    "slots": 22685,
+    "pct": 11.78
+   },
+   "control_after_own": {
+    "rejections": 5069,
+    "slots": 49011,
+    "pct": 10.34
+   },
+   "diff_pct_points_ci95_by_question": {
+    "stack_steered_minus_control_own": [
+     4.615,
+     8.745
+    ],
+    "stack_steered_minus_stack_own": [
+     3.655,
+     6.839
+    ],
+    "stack_own_minus_control_own": [
+     0.122,
+     2.841
+    ],
+    "stack_steered_not_needed_minus_stack_own": [
+     3.22,
+     6.473
+    ],
+    "stack_steered_needed_minus_not_needed": [
+     2.197,
+     8.709
+    ],
+    "same_slot_stack_steered_minus_control_own": [
+     4.733,
+     8.336
+    ],
+    "same_slot_stack_steered_minus_stack_own": [
+     1.178,
+     6.421
+    ],
+    "same_slot_stack_own_minus_control_own": [
+     0.434,
+     5.026
+    ]
+   }
+  },
+  "right_to_right": {
+   "stack_after_steered": {
+    "rejections": 8943,
+    "slots": 39450,
+    "pct": 22.67
+   },
+   "stack_after_steered_needed": {
+    "rejections": 719,
+    "slots": 2720,
+    "pct": 26.43
+   },
+   "stack_after_steered_not_needed": {
+    "rejections": 8224,
+    "slots": 36730,
+    "pct": 22.39
+   },
+   "stack_after_steered_every_token_raised": {
+    "rejections": 7416,
+    "slots": 34057,
+    "pct": 21.78
+   },
+   "stack_after_steered_some_token_forced": {
+    "rejections": 1527,
+    "slots": 5393,
+    "pct": 28.31
+   },
+   "same_slot_rule_stack_steered": {
+    "rejections": 7689,
+    "slots": 34624,
+    "pct": 22.21
+   },
+   "same_slot_rule_stack_own": {
+    "rejections": 2223,
+    "slots": 8065,
+    "pct": 27.56
+   },
+   "same_slot_rule_control_own": {
+    "rejections": 4966,
+    "slots": 46397,
+    "pct": 10.7
+   },
+   "stack_after_own": {
+    "rejections": 6356,
+    "slots": 37608,
+    "pct": 16.9
+   },
+   "control_after_own": {
+    "rejections": 8300,
+    "slots": 78818,
+    "pct": 10.53
+   },
+   "diff_pct_points_ci95_by_question": {
+    "stack_steered_minus_control_own": [
+     9.903,
+     14.475
+    ],
+    "stack_steered_minus_stack_own": [
+     3.898,
+     7.659
+    ],
+    "stack_own_minus_control_own": [
+     4.343,
+     8.457
+    ],
+    "stack_steered_not_needed_minus_stack_own": [
+     3.504,
+     7.503
+    ],
+    "stack_steered_needed_minus_not_needed": [
+     0.878,
+     7.234
+    ],
+    "same_slot_stack_steered_minus_control_own": [
+     9.067,
+     13.99
+    ],
+    "same_slot_stack_steered_minus_stack_own": [
+     -9.27,
+     -1.222
+    ],
+    "same_slot_stack_own_minus_control_own": [
+     12.677,
+     21.041
+    ]
+   }
+  }
+ }
+}

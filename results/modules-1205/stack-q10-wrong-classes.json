@@ -1,7 +1,7 @@
 {
  "what": "Paper 1, Q10: where each `stack` answer that finished wrong or stuck first goes wrong, by re-reading the stored texts (thinking + reply). This file is committed first with the class list and its rules only, BEFORE any answer is read; the counts are added in a later commit.",
  "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (bed 4 comparison stages); CPU re-read of stored records, no model run",
- "status": "definitions only; no answer read yet",
+ "status": "definitions committed first (d4f4c99, before any answer was read); results added after the read, definitions unchanged",
  "classes_source": "T13's classes (results/wrong-answers/2026-11-25.md, 'Classes'), kept with the same numbers so the counts compare; 6 and 7 split into sub-classes the developer's question names (the sum is T13's class); 8 is new (T13 put a right value the rule does not read into 4).",
  "classes": {
   "1": "a value MIP put or steered is wrong (in the thinking or anywhere in the stream); sub-field: which mechanism (event 'what')",
@@ -22,5 +22,569 @@
   "answer_class": "the record's own answer class (model's own, guided by software, written by software)"
  },
  "counting": "answers and distinct questions, per stage and per set (MATH-500, DeepMind family), never pooled across builds; optA stages are development rows, counted apart; fresh-1127 is the stages fresh1127 a2 + b2.",
- "rules": "no gold value, no reply or thinking text is written to this file: ids, classes and counts only, and evidence described in words without values."
+ "rules": "no gold value, no reply or thinking text is written to this file: ids, classes and counts only, and evidence described in words without values.",
+ "results": {
+  "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (bed 4 comparison stages, RTX 5060 Ti and RTX 4070 SUPER; each stage on one card); CPU re-read of the stored records, no model run",
+  "scope": "the seven stages of results/modules-1205/stack-study-bed4-crosstab.json (W6-MATH arm, final CD, fresh1127 a2, fresh1127 b2, final FPab, W4b FPab arm, final muldiv): 586 stack answers, 293 distinct questions. fresh-1127 (results/bed4/live/final-fresh1127-whole-4070.json) is a2 + b2 inside it.",
+  "records": "C:/Users/xenod/mip-work/bed4/<stage>/stack/records.json (thinking + reply text, events) and ids.jsonl (tokens), outside the repository; every stage of the cross-tab has its texts (none missing)",
+  "stack_answers_stuck": 0,
+  "rule_wrong": {
+   "answers": 18,
+   "questions": 12
+  },
+  "reader_note": "class 8 was read from each box against the key (the reader verdicts were not opened); it agrees with the stage summaries in results/bed4/live: final CD stack 111 by the rule, 117 by the reader (+6: the six class-8 answers), fresh1127 b2 58 -> 60 (+2: stdmath-ea43c5a8 both seeds, the reordered fraction named there), every other stage rule = reader",
+  "classes_all": {
+   "2": {
+    "answers": 2,
+    "questions": 1
+   },
+   "3": {
+    "answers": 4,
+    "questions": 3
+   },
+   "4": {
+    "answers": 3,
+    "questions": 3
+   },
+   "5": {
+    "answers": 1,
+    "questions": 1
+   },
+   "8": {
+    "answers": 8,
+    "questions": 4
+   }
+  },
+  "classes_without_scorer_errors": {
+   "answers": 10,
+   "questions": 8
+  },
+  "by_set": {
+   "MATH-500": {
+    "3": {
+     "answers": 3,
+     "questions": 2
+    },
+    "5": {
+     "answers": 1,
+     "questions": 1
+    },
+    "8": {
+     "answers": 8,
+     "questions": 4
+    }
+   },
+   "DeepMind": {
+    "2": {
+     "answers": 2,
+     "questions": 1
+    },
+    "3": {
+     "answers": 1,
+     "questions": 1
+    },
+    "4": {
+     "answers": 3,
+     "questions": 3
+    }
+   }
+  },
+  "by_stage": {
+   "W6-MATH (arm)": {
+    "3": {
+     "answers": 3,
+     "questions": 2
+    },
+    "5": {
+     "answers": 1,
+     "questions": 1
+    }
+   },
+   "final CD": {
+    "2": {
+     "answers": 2,
+     "questions": 1
+    },
+    "3": {
+     "answers": 1,
+     "questions": 1
+    },
+    "8": {
+     "answers": 6,
+     "questions": 3
+    }
+   },
+   "fresh1127 a2": {},
+   "fresh1127 b2": {
+    "8": {
+     "answers": 2,
+     "questions": 1
+    }
+   },
+   "final FPab": {
+    "4": {
+     "answers": 1,
+     "questions": 1
+    }
+   },
+   "W4b FPab (arm)": {},
+   "final muldiv": {
+    "4": {
+     "answers": 2,
+     "questions": 2
+    }
+   }
+  },
+  "fresh_1127": {
+   "rule_wrong": {
+    "answers": 2,
+    "questions": 1
+   },
+   "classes": {
+    "8": {
+     "answers": 2,
+     "questions": 1
+    }
+   },
+   "note": "both rule-wrong answers are class 8: by the reader stack is 120 of 120 on fresh-1127"
+  },
+  "steered_values_checked_again": {
+   "how": "every value of every stack answer (right or wrong) that MIP steered or put (events kind steered value: inline, question line, approx, letter count, closed equation, algorithm tracker, repetend, long value, question quote), checked by the second evaluator (tools/igc/second_eval.py, written apart from the computers that made the value), via scripts/pc/wrong_answers.puts_checked; an irrational `\\approx` value by second_eval.check_approx; a numeral with a base subscript (`n_b`) turned into its value first",
+   "crosstab_stages": {
+    "agree": 52721,
+    "differ": 0,
+    "not_read": 456
+   },
+   "all_bed4_stack_folders": {
+    "agree": 163478,
+    "differ": 0,
+    "not_read": 2766
+   },
+   "note": "before the base subscript was read, 91 values on right answers came out 'differ' (W6-MATH 87, final CD 4) and 6 more in folders outside the cross-tab; every one was a numeral with a base subscript (digits, `_`, the base) that neither evaluator reads (plain Python drops the `_` and reads the digits run together); the 31 distinct (expression, value) pairs were listed and read; each is right once the numeral is read in base b, and with the numeral read the second evaluator agrees on all. Wrong values MIP steered or put into the context of these answers: 0.",
+   "wrong_answers_only": {
+    "note": "the 18 rule-wrong answers hold no differing value; the model-written wrong values in them (classes 3, 6b and the reply slips of class 4) are the model's, at places no MIP act reached"
+   }
+  },
+  "t13_comparison": {
+   "t13": "token-channel development runs (an earlier stack, 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer): 29 wrong (15 q): class 5 17 (9 q), 2 6 (5 q), 6 4 (2 q), 3 1 (1 q), 4 1 (1 q), 1 0",
+   "here": "stack, bed 4 cross-tab, 10 wrong beyond the scorer (8 q), committed rule as amended: 3 4 (3 q), 4 3 (3 q), 2 2 (1 q), 5 1 (1 q), 1 0, 6 0; by T13's practice (the reply's first false line for the class-4 shape): 3 5 (4 q), 2 4 (3 q), 5 1 (1 q); plus 8 scorer errors (4 q)",
+   "class_4_reading": "the three class-4 answers have software's question line as the whole thinking and go wrong in the reply. The committed rule puts them in 4 (the thinking held the key with no false line, no close). T13 put the same shape in frozen10 (`a3:dm_div_big-7616#1`) in class 2 by the first false line in the reply; read that way they are 2, 6b, 2 (secondary field here)."
+  },
+  "findings": [
+   "No value MIP steered or put is wrong in any stack answer of bed 4 (0 differ of 52,721 checked in the cross-tab stages, 0 of 163,478 in every bed 4 stack folder).",
+   "Beyond the scorer (10 answers, 8 q), the first consequential false line is the model's own in every one: the question read, restated or copied differently 4 (3 q: a restated nesting, a figure, a miscopied string twice); a step no reader reads 2 (1 q); software's right line held the key and the reply lost it 3 (3 q: two sign slips, one factor read twice); the key reached and lost after a loop close 1 (1 q). Class 1 (a wrong MIP value) 0; class 6 (a method with no false line) 0.",
+   "A right value in the context did not hold in 5 of the 10 (4 q): MIP's letter count overridden by the model's own copy of the string (2), software's question line lost in the model's own reply (3).",
+   "Wrong values of the model's own stay in the context where no reader acts (classes 2 and 3): 'no wrong value in the context' holds for MIP's values only.",
+   "Seen in one answer (dm_simplify_surd-8328#0), not counted elsewhere: two values MIP steered were right for the expression read, and the model then wrote the tail it had planned after the slot, so those lines read false as a whole."
+  ],
+  "outside_the_crosstab": {
+   "note": "73 rule-wrong stack answers (49 q) in bed 4 stack folders outside the cross-tab (development rows and stages measured against another reference): NOT read, so no class is given; never pooled with the cross-tab. The script proposal matched the reading on only 1 of the 18 read answers, so its classes are not reported as counts.",
+   "wrong_by_folder": {
+    "optA 4070 (dev rows)": 5,
+    "optA 5060 (dev rows)": 2,
+    "W4b 4070 stack": 1,
+    "FP-d surd+swr 5060": 4,
+    "W5 divbig 5060": 8,
+    "W5b divbig 5060": 13,
+    "W5c divbig 4070 (partial run)": 7,
+    "W5c divbig 5060": 5,
+    "W5c2 divbig 5060": 9,
+    "confirm divbig 5060": 19,
+    "confirm fresh 4070": 0,
+    "confirm fresh 5060": 0,
+    "final FPE 4070": 0,
+    "W6 FPE 4070": 0
+   },
+   "reader_on_record": "results/bed4/live/w5-final-5060.json: the four W5 5060 runs, stack 301 by the rule, 314 by the reader of 336 (13 scorer errors; w5-pooled-5060.json: every rule/reader disagreement read, equivalent forms the rule misreads); optA-pc.json: stack 29 -> 31 of 36; final-fpe-4070.json and the W6 FPE stack 60 of 60; the other folders have no stack reader count in the repository",
+   "ids": {
+    "optA 4070 (dev rows)": [
+     "dm_div_big-1395#1",
+     "dm_div_big-4138#0",
+     "dm_div_big-4138#1",
+     "dm_simplify_surd-9937#1",
+     "dm_swr_p_sequence-9951#1"
+    ],
+    "optA 5060 (dev rows)": [
+     "dm_div_big-2783#1",
+     "dm_div_big-5070#1"
+    ],
+    "W4b 4070 stack": [
+     "dm_mul_div_longer-8196#0"
+    ],
+    "FP-d surd+swr 5060": [
+     "dm_simplify_surd-5152#1",
+     "dm_swr_p_sequence-5405#0",
+     "dm_swr_p_sequence-5405#1",
+     "dm_swr_p_sequence-9843#0"
+    ],
+    "W5 divbig 5060": [
+     "dm_div_big-764#0",
+     "dm_div_big-2306#0",
+     "dm_div_big-2306#1",
+     "dm_div_big-7173#1",
+     "dm_div_big-7472#1",
+     "dm_div_big-8230#1",
+     "dm_div_big-8672#0",
+     "dm_div_big-8672#1"
+    ],
+    "W5b divbig 5060": [
+     "dm_div_big-424#0",
+     "dm_div_big-424#1",
+     "dm_div_big-1131#0",
+     "dm_div_big-1131#1",
+     "dm_div_big-1510#0",
+     "dm_div_big-2797#0",
+     "dm_div_big-3812#1",
+     "dm_div_big-4483#0",
+     "dm_div_big-6225#0",
+     "dm_div_big-6334#0",
+     "dm_div_big-6334#1",
+     "dm_div_big-7630#0",
+     "dm_div_big-7630#1"
+    ],
+    "W5c divbig 4070 (partial)": [
+     "dm_div_big-6446#0",
+     "dm_div_big-6762#1",
+     "dm_div_big-7464#0",
+     "dm_div_big-7464#1",
+     "dm_div_big-7623#0",
+     "dm_div_big-7623#1",
+     "dm_div_big-8258#1"
+    ],
+    "W5c divbig 5060": [
+     "dm_div_big-16#0",
+     "dm_div_big-427#0",
+     "dm_div_big-427#1",
+     "dm_div_big-4336#0",
+     "dm_div_big-4336#1"
+    ],
+    "W5c2 divbig 5060": [
+     "dm_div_big-6446#0",
+     "dm_div_big-7464#0",
+     "dm_div_big-7464#1",
+     "dm_div_big-7623#0",
+     "dm_div_big-7623#1",
+     "dm_div_big-9075#0",
+     "dm_div_big-9163#0",
+     "dm_div_big-9163#1",
+     "dm_div_big-9300#1"
+    ],
+    "confirm divbig 5060": [
+     "dm_div_big-207#0",
+     "dm_div_big-277#0",
+     "dm_div_big-650#0",
+     "dm_div_big-650#1",
+     "dm_div_big-2799#0",
+     "dm_div_big-2799#1",
+     "dm_div_big-3838#0",
+     "dm_div_big-3838#1",
+     "dm_div_big-5012#0",
+     "dm_div_big-5012#1",
+     "dm_div_big-5216#1",
+     "dm_div_big-6903#0",
+     "dm_div_big-6919#0",
+     "dm_div_big-8024#0",
+     "dm_div_big-8024#1",
+     "dm_div_big-8818#0",
+     "dm_div_big-9189#1",
+     "dm_div_big-9878#0",
+     "dm_div_big-9878#1"
+    ]
+   },
+   "excluded": "cmp-final-4070-fresh1127a (rows with a broken box command, superseded by a2) and the stopped fresh1127b run; fp-search-* folders (MIP-Search, not the math stack)"
+  },
+  "answers": [
+   {
+    "stage": "W6-MATH (arm)",
+    "answer": "stdmath-1a7c478b#0",
+    "set": "MATH-500",
+    "cls": "5",
+    "secondary": [
+     "6a"
+    ],
+    "record_answer_class": "guided_by_software",
+    "confirmed_by_reading": true,
+    "nature": "reached the key's value itself, doubted it, loop close; the reply lost it",
+    "t13_practice_cls": "5"
+   },
+   {
+    "stage": "W6-MATH (arm)",
+    "answer": "stdmath-29b2b39d#0",
+    "set": "MATH-500",
+    "cls": "3",
+    "secondary": [
+     "5"
+    ],
+    "record_answer_class": "model_own",
+    "confirmed_by_reading": true,
+    "nature": "a step no reader reads (a grouping of the question's digits)",
+    "t13_practice_cls": "3"
+   },
+   {
+    "stage": "W6-MATH (arm)",
+    "answer": "stdmath-29b2b39d#1",
+    "set": "MATH-500",
+    "cls": "3",
+    "secondary": [
+     "5"
+    ],
+    "record_answer_class": "model_own",
+    "confirmed_by_reading": true,
+    "nature": "a step no reader reads (a grouping of the question's digits)",
+    "t13_practice_cls": "3"
+   },
+   {
+    "stage": "W6-MATH (arm)",
+    "answer": "stdmath-3b3ed529#0",
+    "set": "MATH-500",
+    "cls": "3",
+    "secondary": [
+     "5"
+    ],
+    "record_answer_class": "guided_by_software",
+    "confirmed_by_reading": true,
+    "first_read_cls": "6b",
+    "nature": "the question (its figure) read differently",
+    "t13_practice_cls": "3"
+   },
+   {
+    "stage": "final CD",
+    "answer": "stdmath-30257ce5#0",
+    "set": "MATH-500",
+    "cls": "8",
+    "secondary": [],
+    "record_answer_class": "model_own",
+    "confirmed_by_reading": true,
+    "nature": "scorer: the box is the key's value in another form",
+    "t13_practice_cls": "8 (T13: 4)"
+   },
+   {
+    "stage": "final CD",
+    "answer": "stdmath-30257ce5#1",
+    "set": "MATH-500",
+    "cls": "8",
+    "secondary": [],
+    "record_answer_class": "model_own",
+    "confirmed_by_reading": true,
+    "nature": "scorer: the box is the key's value in another form",
+    "t13_practice_cls": "8 (T13: 4)"
+   },
+   {
+    "stage": "final CD",
+    "answer": "stdmath-84e6ea46#0",
+    "set": "MATH-500",
+    "cls": "8",
+    "secondary": [],
+    "record_answer_class": "model_own",
+    "confirmed_by_reading": true,
+    "nature": "scorer: the box is the key's value in another form",
+    "t13_practice_cls": "8 (T13: 4)"
+   },
+   {
+    "stage": "final CD",
+    "answer": "stdmath-84e6ea46#1",
+    "set": "MATH-500",
+    "cls": "8",
+    "secondary": [],
+    "record_answer_class": "model_own",
+    "confirmed_by_reading": true,
+    "nature": "scorer: the box is the key's value in another form",
+    "t13_practice_cls": "8 (T13: 4)"
+   },
+   {
+    "stage": "final CD",
+    "answer": "stdmath-e5bac6a9#0",
+    "set": "MATH-500",
+    "cls": "8",
+    "secondary": [],
+    "record_answer_class": "model_own",
+    "confirmed_by_reading": true,
+    "nature": "scorer: the box is the key's value in another form",
+    "t13_practice_cls": "8 (T13: 4)"
+   },
+   {
+    "stage": "final CD",
+    "answer": "stdmath-e5bac6a9#1",
+    "set": "MATH-500",
+    "cls": "8",
+    "secondary": [],
+    "record_answer_class": "model_own",
+    "confirmed_by_reading": true,
+    "nature": "scorer: the box is the key's value in another form",
+    "t13_practice_cls": "8 (T13: 4)"
+   },
+   {
+    "stage": "final CD",
+    "answer": "dm_simplify_surd-8328#0",
+    "set": "DeepMind simplify_surd",
+    "cls": "3",
+    "secondary": [
+     "5"
+    ],
+    "record_answer_class": "model_own",
+    "confirmed_by_reading": true,
+    "evidence": "the model's first restatement of the question drops a closing parenthesis (a different nesting); everything after computes that other expression; loop close, two answer rewinds, answer close. Two values MIP steered on that restatement are right for the expression read, but the model then wrote the tail it had planned after the slot, so those two lines read false as a whole (the value at the slot right, the line false; seen in this answer, not counted elsewhere)",
+    "first_read_cls": "6b",
+    "nature": "the question restated with another nesting",
+    "t13_practice_cls": "3"
+   },
+   {
+    "stage": "final CD",
+    "answer": "dm_swr_p_sequence-5405#0",
+    "set": "DeepMind swr_p_sequence",
+    "cls": "2",
+    "secondary": [
+     "5"
+    ],
+    "record_answer_class": "guided_by_software",
+    "confirmed_by_reading": true,
+    "evidence": "MIP's letter count of the question's string, right (checked again), was steered as the thinking's first line; the model then copied the string with one letter too many and counted from its copy, so the count in its context contradicts MIP's; the sums MIP steered afterwards are right sums of the model's wrong counts; loop close",
+    "first_read_cls": "6b",
+    "nature": "the question's string copied differently, over MIP's right letter count",
+    "t13_practice_cls": "2"
+   },
+   {
+    "stage": "final CD",
+    "answer": "dm_swr_p_sequence-5405#1",
+    "set": "DeepMind swr_p_sequence",
+    "cls": "2",
+    "secondary": [
+     "5"
+    ],
+    "record_answer_class": "model_own",
+    "confirmed_by_reading": true,
+    "evidence": "as #0: MIP's right letter count first, then the model's own copy of the string with a letter missing and a recount loop; loop close, two answer rewinds, answer close",
+    "first_read_cls": "6b",
+    "nature": "the question's string copied differently, over MIP's right letter count",
+    "t13_practice_cls": "2"
+   },
+   {
+    "stage": "fresh1127 b2",
+    "answer": "stdmath-ea43c5a8#0",
+    "set": "MATH-500",
+    "cls": "8",
+    "secondary": [],
+    "record_answer_class": "model_own",
+    "confirmed_by_reading": true,
+    "nature": "scorer: the box is the key's value in another form",
+    "t13_practice_cls": "8 (T13: 4)"
+   },
+   {
+    "stage": "fresh1127 b2",
+    "answer": "stdmath-ea43c5a8#1",
+    "set": "MATH-500",
+    "cls": "8",
+    "secondary": [],
+    "record_answer_class": "model_own",
+    "confirmed_by_reading": true,
+    "nature": "scorer: the box is the key's value in another form",
+    "t13_practice_cls": "8 (T13: 4)"
+   },
+   {
+    "stage": "final FPab",
+    "answer": "dm_mixed_longer-1068#0",
+    "set": "DeepMind mixed_longer",
+    "cls": "4",
+    "secondary": [
+     "2"
+    ],
+    "record_answer_class": "model_own",
+    "confirmed_by_reading": true,
+    "evidence": "the thinking is software's question line only (its value is the key's); the model closed the thinking at once and redid the computation in the reply, where it dropped a sign at an `=` (a place the inline reader reads; MIP steers nothing after `</think>` by the rulings, bans only)",
+    "nature": "software's right line held the key; a sign slip in the reply",
+    "t13_practice_cls": "2"
+   },
+   {
+    "stage": "final muldiv",
+    "answer": "dm_mul_div_longer-941#1",
+    "set": "DeepMind mul_div_longer",
+    "cls": "4",
+    "secondary": [
+     "6b"
+    ],
+    "record_answer_class": "model_own",
+    "confirmed_by_reading": true,
+    "evidence": "the thinking is software's question line only (the key's value); in the reply the model split the question's last factors so that one factor is used twice (a reading of the question)",
+    "nature": "software's right line held the key; the question's factors read differently in the reply",
+    "t13_practice_cls": "3"
+   },
+   {
+    "stage": "final muldiv",
+    "answer": "dm_mul_div_longer-8302#0",
+    "set": "DeepMind mul_div_longer",
+    "cls": "4",
+    "secondary": [
+     "2"
+    ],
+    "record_answer_class": "model_own",
+    "confirmed_by_reading": true,
+    "evidence": "the thinking is software's question line only (the key's value); in the reply a sign is dropped at an `=` (a place the inline reader reads; nothing is steered after `</think>`)",
+    "nature": "software's right line held the key; a sign slip in the reply",
+    "t13_practice_cls": "2"
+   }
+  ],
+  "limits": [
+   "18 rule-wrong answers on 12 questions: few; development rows of several stages; descriptive, not a measurement of a mechanism",
+   "MATH-500 rows give id and class only; DeepMind rows give the evidence in words, without values"
+  ],
+  "script": "scripts/pc/stack_wrong_reread.py (runs T13's reader, scripts/pc/wrong_answers.py, over the stored records; the full per-answer analysis, which holds text and keys, stays outside the repository in ~/mip-work/stack-q10/analysis.jsonl); classes confirmed by reading the texts in the terminal, nothing written",
+  "by": "a subagent of 2026-12-06 (Opus); I ran both scripts and read every one of the 18 cross-tab answers myself; the 73 outside it were not read",
+  "classes_t13_practice_without_scorer": {
+   "2": {
+    "answers": 4,
+    "questions": 3
+   },
+   "3": {
+    "answers": 5,
+    "questions": 4
+   },
+   "5": {
+    "answers": 1,
+    "questions": 1
+   }
+  },
+  "by_nature_without_scorer": {
+   "a step no reader reads (a grouping of the question's digits)": {
+    "answers": 2,
+    "questions": 1
+   },
+   "reached the key's value itself, doubted it, loop close; the reply lost it": {
+    "answers": 1,
+    "questions": 1
+   },
+   "software's right line held the key; a sign slip in the reply": {
+    "answers": 2,
+    "questions": 2
+   },
+   "software's right line held the key; the question's factors read differently in the reply": {
+    "answers": 1,
+    "questions": 1
+   },
+   "the question (its figure) read differently": {
+    "answers": 1,
+    "questions": 1
+   },
+   "the question restated with another nesting": {
+    "answers": 1,
+    "questions": 1
+   },
+   "the question's string copied differently, over MIP's right letter count": {
+    "answers": 2,
+    "questions": 1
+   }
+  },
+  "revert_count": {
+   "answers": 5,
+   "questions": 4,
+   "ids": [
+    "dm_swr_p_sequence-5405#0",
+    "dm_swr_p_sequence-5405#1",
+    "dm_mixed_longer-1068#0",
+    "dm_mul_div_longer-941#1",
+    "dm_mul_div_longer-8302#0"
+   ],
+   "what": "answers where MIP's right deciding value stood in the context and the model overrode it (the letter count, both seeds) or lost it in its own reply after software's question line (three); a sixth, stdmath-1a7c478b#0, held the key's value the model reached itself and lost it after the loop close"
+  }
+ },
+ "amendment_2026-12-06": "Written after the read, before the doc rows (the classes above are unchanged). The committed list overlaps: class 3 names 'a restated question, a figure', class 6b names 'a nesting ... read differently'. Resolved by the first CONSEQUENTIAL false line (T13's rule, used for stdmath-1a7c478b): a restatement of the question whose value differs, or a figure read so that the computed quantity differs, is a false line at a place no reader reads, class 3 (T13: dm_mul_div_longer-8068#0); a miscopied string at the place the letter-count reader reads is class 2 (T13: dm_swr_p_sequence-3480); 6a / 6b are kept for a wrong method or reading with no false line to point at (none here). The first read had put dm_simplify_surd-8328#0 and stdmath-3b3ed529#0 in 6b and dm_swr_p_sequence-5405 #0 #1 in 6b; they are 3, 3, 2, 2 under the amendment. The developer's own words for the place are kept beside the class in `nature`."
 }
