@@ -1,0 +1,509 @@
+# Problems met, and how not to meet them again
+
+One entry per problem, across all modules and the harness. Each gives: **the case**, stated without a set's wording or a row id (as
+[failures.md](../failures.md#how-a-pattern-is-fixed-the-situation-not-the-test-set) asks); **evidence**, with distinct questions and the
+build label; **cause**; **fix or status**; and **how not to repeat it**. The rows of [failures.md](../failures.md) (ids P, L, D, I, C, S,
+T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries cite them. PB-01 is the lesson that made this folder.
+
+[ภาษาไทย](#ภาษาไทย)
+
+### PB-01 A value steered after the model's own wrong chain is written is reverted (the lead lesson)
+- **Case:** the model works a computation out step by step on its own and reaches a wrong value; software then puts or steers the right
+  value at the end (the output line, a close, the reply), or names the old value false. The wrong chain stays in the context above the
+  act, and the model goes back to the value the chain leads to.
+- **Evidence (the Python mini-sandbox, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer):** PY4 (a) live, 23 of 29 step backs (20 q) ended
+  wrong with the box value steered; PY4 (b) fork, 31 of 42 act answers not right (18 q) restated the old value, **against 32 of 46 (18 q)
+  with no act**; PY4b V1, the reply wrote the pre-steer value in 26 of 26 closed answers (13 q) while the thinking's last line held the
+  box value; PY4d, after a return then the box value steered, the same false value 34 of 39, **against 25 of 32 with no act**; PY4 (b)
+  live on the 20 P1 questions, 0 of 9 touched answers right after up to 14 step backs (a PRE-S21/S22 tree, descriptive only).
+  Records: [interventions](interventions.md) IV-P2 to IV-P5.
+- **Evidence (MIP-Math, the same shape weeks earlier):** `--check-hand`, a correction after the line: the model redid the work after each
+  of 22 corrections, 116 against base 121 (failures I11, "4B · L4" as the source gives it); `--loop-value`, the exact value before a
+  close: right 12 of 20 times, adopted on 0 of 2 division rows, the model restarted its long division (**4B bf16 · vLLM · A100**, P14);
+  a settle line `Checked exactly: ... holds.` followed by `Let me re-check ...` (I15); a printed value re-checked for 12,000 tokens (S12).
+- **What Math kept, by contrast:** the value at its slot, steered as the model writes each `=`, before a wrong value exists
+  (IV-M1, IV-M2). What its records show is narrower than "the put is believed": on fresh traces (an offline replay) software's value
+  is right (0 false of 41,176) and agrees with what those models wrote next (31,621 of 32,812), which shows the value right, not taken
+  (PB-11); live, the General Style with the closers won (215 vs 161 of 240, **4B NVFP4 W4A8 · llama.cpp · PC layer**) and alone it lost
+  (197 vs 209, **4B bf16 · vLLM · A100**, I10), so the put at the slot has no live measurement of its own as a fix. A close right after a
+  steered value already failed in Math too: `--question-close`, 3 right -> wrong of 20 pairs, the work moved into the reply (IV-M15). On the stored
+  round 9 traces the right value's first token was already the model's first choice at 92.3 % of 300 puts (a rank probe; AGENTS.md
+  reads the same number as low reach for widening the readers: both readings stand). In Search the passing act has the same shape:
+  the step back comes before the guessed name is written (IV-S1; a reading).
+- **Cause (as far as measured):** the reverts are measured; the contrast is measured in both modules. That steering at the first wrong
+  value fixes it **in the sandbox** is not measured yet: PY4b V2 (a raise at the output slot) never got to test it because of an engine
+  limit (PB-05), and PY5 (a trace line checked where it is written, IV-P7) is not built; its reader fires on 85 of 178 right answers.
+- **Status:** PY4 (c) (software answers) is confirmed; (a) and (b) not passed; PY4d failed; PY4e/PY4f open (modules plan).
+- **How not to repeat it:** reuse first (CM-00): Math's answer to this problem was on record before PY4 was designed. Before designing
+  an act, ask where the model's first wrong value is written, and act there, before the model builds on it (CM-01). An act after the chain is finished (a correction, a value before a close, a false-side line, a return) is
+  measured against the same act's reference with no act, not against nothing: on record it reverts about as often as no act at all.
+
+### PB-02 Text in software's voice draws the check it was meant to prevent
+- **Case:** a note on a value, a sentence that a value is exact, a system line that guides, a block forced open with a sentence.
+- **Evidence:** ` (exact)`: re-check words 41 -> 65 % and 35 -> 57 % (**4B bf16 · vLLM · A100**, I1); a fixed sentence +27-35 points; a
+  system hint copied into new loops (290 -> 333 re-check sentences, Gyro-M, I6); a line hint lost 5 rows on MMLU-Pro (S11).
+- **Cause:** the model reads an outside claim as something to verify.
+- **Fix:** the plain value (`--inline-plain`); the rule of voice and "no hints at all" (rules 3b, 3c, developer 2026-11-26).
+- **How not to repeat it:** every fixed string a mechanism can put is listed with a test against the rule of voice; first person or plain
+  mathematics only (CM-04).
+
+### PB-03 Wording does not end a doubt loop
+- **Case:** the model re-checks a value it has already found; a line saying the value holds is put.
+- **Evidence:** settle line alone 7 of 49, settle then close 32, close alone 31 (**4B NVFP4 W4A8 · llama.cpp · PC layer**, settle probe);
+  first sample 6 vs 26 of 38; the nudge `Wait, let me rethink...` acted on 18 right answers and was dropped; ThinkBrake never fired (I16).
+- **Fix:** the line goes with the close, never in its place (math plan L9, L10 cancelled).
+- **How not to repeat it:** end a loop with an act (a close, a cut, a ban), not with words.
+
+### PB-04 One closer for every loop, and the close that comes too early
+- **Case:** loops differ by what the model repeats (a true equation, the question's reading, a form choice, a factor search, a token
+  run, a contradiction); one closer applied to all closes some too early and boxes an unfinished step.
+- **Evidence:** round 9's 69 closes by kind (LA-LF, failures); the close too early (L7): 25 answers, 3 hurt; P12, a cross-product
+  component boxed. A tool livelock crosses turns, so the thinking close does not end it (IV-A7).
+- **Fix:** each kind its own handling (developer, 2026-11-10); the answer rewind for a loop in the answer; the livelock read for calls.
+- **How not to repeat it:** a new loop rule names the kind it handles and is measured per kind.
+
+### PB-05 A raise can move only a token the sampler already keeps
+- **Case:** a raise plan keeps the model's candidates that spell the value (top_k then top_p); where the value's token is outside them,
+  the plan is declined and the model is left alone.
+- **Evidence:** Math arm CS (2026-11-15): the box's raise taken 16 of 135, `</think>` raised at 4 of 7,841 offers; PY4b V2 (2026-12-03):
+  1 of 359 raise plans finished, 152 declined at the first step, every one of the 67 rank 2-8 declines outside top_p 0.95
+  (both **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**; [`py4b-variants-fork.json`](../../results/modules-1201/py4b-variants-fork.json)).
+- **Cause:** the shim's raise acts inside the sampler's cut (`mip-channel.patch`); an engine limit, not a model property. The request's
+  `logit_bias` is applied before top_k / top_p in llama.cpp, so a ban (or bias) there has no such limit (PY4e).
+- **How not to repeat it:** the same miss happened twice, 18 days apart (2026-11-15 and 2026-12-03), in two modules (CM-05). Before a raise is the arm, read its
+  rank and top_p mass at the slot from `tokprob`, or use force or a logit bias.
+
+### PB-06 A ban's (or a reader's) membership narrower than the scorer's reading
+- **Case:** the act enumerates the spellings of a value; the scorer reads equal values from more forms than the act knows.
+- **Evidence:** PY4e's final fork stage: 2 answers (2 q) closed on a value proved false written as a tuple without parentheses inside
+  `\boxed{}`, which the scorer reads by `ast.literal_eval`; the ban's list lacked it; a stop condition (**4B NVFP4 W4A8 · llama.cpp+MIP ·
+  PC layer**, [`py4e-final-fork.json`](../../results/modules-1205/py4e-final-fork.json)). Earlier, the box side's exemption had failed 65
+  equal spellings made outside `code_check` before any run (an outside review, fixed).
+- **Fix / status:** PY4f, open (modules plan): the false spellings widened to every form the scorer's reader reads equal, from the grammar.
+- **How not to repeat it:** generate the act's membership from the same reader the scorer uses, and test both sides against spellings
+  made outside the code under test (CM-08).
+
+### PB-07 A record keyed by question where it should be keyed by fork
+- **Case:** a question with more than one fork (or seed) read with the last fork's data.
+- **Evidence:** `read_ban` keyed the bank by question, so the 46 forks of the 23 questions with more than one fork were read with the last
+  fork's step backs; the ban's counts and stop list were the same under either keying (`py4e-final-fork.json`
+  `read_ban_keying_defect`). Fixed in `13b1fd2` with the test first.
+- **How not to repeat it:** key every record by its own unit (id, sample, fork); a lookup that can find two rows for one key raises.
+
+### PB-08 Shared harness state, last writer wins
+- **Case:** one state per connection or per reader that every answer in flight sets in full; a request's base read when the reader got
+  it, not when the driver posted it.
+- **Evidence:** S18: the shim kept one watch list per connection; under `--tool-open bias` the last answer opened replaced the others,
+  so the bias offered 0 (gate `tool-open-bias`, #31); S19: a late `open` counted a request twice (26 != 13 under load).
+- **Fix:** the union of every answer's ids (`6e212fe`); the base taken at `register` on the driver's thread.
+- **How not to repeat it:** the integration gate runs two rows at once with different watched ids; a test holds the lock until the
+  driver took the reply.
+
+### PB-09 Rules fitted on rows many agents replay
+- **Case:** several pieces of work each fixed until they pass on the same stored answers; the answers have been fitted.
+- **Evidence:** pc9 156/160 with rules set while reading the same rows, base 114-121 (M18); arithmetic mode's 156 is a development
+  result (ERRATA MR-42); PY4's reader `stated` was fitted on PY3 and one refusal written from one answer (S20).
+- **Fix:** the hash split fixed before reading (arm half, final half), a fresh set nobody has read, held-out wordings; a rule written from
+  rows is measured on rows it was not built from.
+- **How not to repeat it:** say which rows are development rows in every report; a lead on the arm half is a candidate until the final
+  half and a fresh set confirm it (bed 4: `--closing-line` + `--relation-put` led on the arm half and were not confirmed, +6 / -6).
+
+### PB-10 Branches that pass alone fail together
+- **Case:** merged flags or code paths meet for the first time in a live run.
+- **Evidence:** the L4 smoke's exit 1 was two flags meeting (`AGENTS.md`, "Evidence before mechanisms"); a preflight step that was skipped
+  is not passed and blocks the run (`AGENTS.md`; guarded by `tools/test_preflight.py`).
+- **Fix:** the merged tree checked whole before any live run: the unit suite, parity, the preflight with each new flag alone and all
+  together; a stamped frozen tree per run (`results/modules-1201/q3-stamp-*.json`).
+
+### PB-11 "0 wrong values in a replay" reported as a gain
+- **Case:** a replay shows the software computed right; it cannot show what the model writes after the act.
+- **Evidence:** `--exact-answer`'s replay "16 wrong -> right, 0 right -> wrong" and its targeted run were withdrawn (ERRATA MR-35, MR-36);
+  the channel's gates pass while its live comparison shows no gain beyond noise (IV-M2).
+- **How not to repeat it:** three questions, never merged: did the software work (value right), was the act needed, did it help (a fork
+  test or a paired live run only).
+
+### PB-12 A bed of fixed computations cannot show guidance
+- **Case:** every question of a bed is one computation software can do; the bed measures software answering.
+- **Evidence:** PY2 (every question a program's output): PY4 (c) 320 of 320 and 80 of 80; DeepMind arithmetic rows.
+- **How not to repeat it:** every set's report states the share of its questions that are one fixed computation; a claim about guiding
+  the model's reasoning needs questions that are not (CM-10).
+
+### PB-13 Engine and tokenizer limits the simulation cannot see
+- **Case:** a request the engine refuses, a server setting that clears state, a token that joins two characters, a pool or a wait.
+- **Evidence:** a logit bias of 1,106 tokens (vLLM's cap 1,024) killed all four arms of a round (2026-11-07; now `vllm_refused` in the
+  replay); `--cache-idle-slots` cleared idle slots: 6-9 tok/s, 107 once fixed (2026-11-11, MR-38); the cue ending in `{` lost minus signs
+  because Qwen writes `{-` as one token (P6); the shim's 50 ms wait missed 73 of 5,544 asks before the request-base fix, 4 of 7,944 after;
+  a full KV pool left 6 TL3 answers unfinished.
+- **How not to repeat it:** every limit met is added to the replay's checks first; the cap per step (`BIAS_MAX` 1,024) is stated where a
+  ban is built; a fixed string ends where any spelling of the next value can follow.
+
+### PB-14 A detector bound to the test's wording
+- **Evidence:** the question reader read "one computation" 80 of 80 in DeepMind's wording and 0 of 80 for `{e} = ?` and three other
+  wordings (D19). Widened from the case's statement: 8 new wordings 80/80, meaning-changing wordings 0/80, GSM8K 0 of 1,319.
+- **How not to repeat it:** state the case without the set, build from the statement, test on wordings fixed before the run.
+
+### PB-15 Our own prompt line steering the form
+- **Evidence:** the DeepMind rows' `as a single number` line (ours, not the dataset's): answers citing it while choosing a decimal or an
+  integer quotient, General 7 wrong, control 14 wrong (round 9; failures, "The DeepMind rows' prompt line").
+- **Fix:** from frozen10 the neutral line of the MATH rows. **How not to repeat it:** read every line the harness adds as a possible cause.
+
+### PB-16 Software reading its own act as the model's, and an act latch that never held
+- **Evidence:** S22, PY4 (a) closed on the line the step back had just steered, a value the model never stated; S21, the one-act latch
+  committed at the next rebuild, so every applied act was dropped first (5 of 7 touched answers with more than one act).
+- **Fix:** the line an applied steer is on is not read (`software_line`); the driver commits an act where it applies it.
+- **How not to repeat it:** every reader skips software's tokens (known from the record, never from the text); a test drives the request
+  past the offered act before the driver takes it.
+
+### PB-17 Path noise read as an act's effect
+- **Evidence:** vLLM's control was token-identical on 2 of 104 (M3); a PC result reversed when paired (M4); on bed 4 every pair parts at a
+  median of about 90-106 tokens and no discordant pair's act came before that point (MR-57); PY4e's one-token cadence parts from a
+  plain reference at the first token, so its reference runs at the same cadence.
+- **How not to repeat it:** read where arm and reference first part; a parting before the act is path noise.
+
+### PB-18 Greedy, unpaired or single-seed results
+- **Evidence:** "the engine repeats 27/27" while 48 of 49 text pairs diverge (M2); greedy wins matched by sampled controls (M5); rows
+  picked as misses turn right on any new path (M6); the engine's 49/49 repeat was greedy only (MR-32).
+- **How not to repeat it:** T 0.6 with two or more seeds, a fresh paired baseline on the same rows, the sign test on pairs.
+
+### PB-19 A scorer or labeller that reads otherwise than meant
+- **Evidence:** scorer faults (M7: `I hope it is correct.`, roots); round 9's six (P16); the answer class that needed every word of a
+  statement in the atom (M21); a rule miss on an unboxed final line, so "the reader agrees" was false (MR-65); a rounded decimal counted
+  right, then ruled wrong with a note (MR-51).
+- **How not to repeat it:** the API reader beside the rule on every written answer; read every row where they differ; records keep the
+  raw reply so a scorer fix rescoring costs no run.
+
+### PB-20 Token caps that cut answers
+- **Evidence:** a 20,000-token cap cut 24 of 48 control answers (M14). **Rule:** full context every test; a runaway answer is handled by
+  the loop kinds, not a cap.
+
+### PB-21 Software's answer reported as the model's
+- **Evidence:** `--exact-answer` wrote the answer for the model and was counted as a model fix (withdrawn, ERRATA MR-35 to MR-37).
+- **Now:** software may write (2026-11-26), the result is the system's, and every answer carries its class: the model's own, guided by
+  software, written by software. Never present the class as a caveat (developer, 2026-11-29).
+
+### PB-22 The hidden-state path
+- **Evidence:** input heads 0/12 on new templates (T1), bundle v2 0/120 in scope (T7), a residual write rewrote right values at up to
+  59/60 control points (T8); none passed its gate. **Cut 2026-11-25** ([learned](../learned.md)): a head per model and an engine that
+  exposes activations cannot be assumed by a module any engine plugs in.
+- **How not to repeat it:** signals come from the token stream, the token probabilities, the drafter and the MoE router on MoE models.
+
+### PB-23 A wrong value from software itself
+- **Evidence:** an evaluator read `x 10^k` after a division as one scientific number: 2 wrong steered values of 5,699 (MR-39, MR-40);
+  ops behind an earlier "0 disagreements" claim were wrong (C1); a word before a spaced minus read as arithmetic (D20); point names read
+  as functions (D5).
+- **Fix:** each misread a test; two evaluators written apart (I9, built, off); gate 3 re-checks every steered value. **A wrong value
+  software puts is the one finding that stops a mechanism.**
+
+### PB-24 A ban with no exit
+- **Case:** the tokens of the value the model would write are banned, and it has nothing else it believes.
+- **Evidence:** PY4e's first look: finished-wrong turned into stuck, 13 against 2; 3 answers looped at the slot, reopening it and being
+  banned again (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, development rows; [`py4e-fork.json`](../../results/modules-1201/py4e-fork.json)).
+- **How not to repeat it:** a ban is paired with what the model can write instead (a steered value at an earlier slot, the answer
+  acts); count stop -> stuck as a cost beside the gains.
+
+### PB-25 More retrieved atoms, more wrong atoms; and a stale store
+- **Evidence:** in the live retriever's selection study, every cell that gave 2 or more atoms held a wrong or unchecked atom; the clean
+  cells gave 1 (modules plan SE3d). An atom steered faithfully from a store whose value is old is the data's fault, not the mechanism's
+  (ruling 17, 2026-12-06), counted with a note; an atom that drifts in meaning is wrong.
+- **How not to repeat it:** steer the smallest unit that answers; check each atom against the gold (an alias match) and count the stale
+  ones apart.
+
+### PB-26 Built before the room was counted
+- **Case:** a mechanism built before the first pass shows where the model falls short at its point.
+- **Evidence:** SY1's census (2026-12-01) found 0 tool calls and 2 Python parse failures (1 answer) in stored answers; Syntax's count and
+  soft ban were built after it (2026-12-02/03), and the BFCL bed built to measure them apart then showed reach under 5 q on every set
+  (SY6 / SY7). TL4-TL6 were built on 2026-12-02, the day TL3's first pass was read; that pass shows F1 0, F2 0 and every call after
+  `</think>`, so they stay unmeasured.
+- **Rule:** "a mechanism's place in the order comes from the wrong answers it can reach" (AGENTS.md); the first pass comes first.
+
+### PB-27 A harness path never exercised
+- **Evidence:** in `tir4b` a request ending at `</tool_call>` or `</think>` returned before the loop checks, so no loop check ever ran
+  during a run of tool calls (TL-gap, found 2026-12-03); the line-back read only when the window was a multiple of 4,096 (L9).
+- **How not to repeat it:** a gate fixture per path a request can end on; prove from a log that the path ran.
+
+### PB-28 A stale number or label read as current
+- **Evidence:** control F's chunk scores written before a rule change (MR-62); "rule 22 right" for 33 answers (MR-63); SE3's live records
+  labelled before the class fix, to be read through the current `classify_answer` (M21); the math plan's round 10 row kept the pre-MR-51
+  rule count 29 / 34 / 36 after the catalog moved to 25 / 34 / 34 (MR-67, fixed 2026-12-06).
+- **How not to repeat it:** never quote a number without checking the catalog and the errata; rescore stored records with the current
+  rule before reading them.
+
+### PB-29 The small model does not open blocks or calls in its thinking
+- **Evidence:** the 4B opened a block itself 2 times in 82 rows (S1); spontaneous calls after the thinking, 203 of 205 (S2); TL3, 449 of
+  449 calls after `</think>`; forced blocks too long, 40 of 82 (S7).
+- **How not to repeat it:** do not build on a behaviour the model in hand cannot exercise; count it on a first pass (G9's stop rule: a
+  mode that opens a block on at most 2 of 20 answers does not go on).
+
+### PB-30 Acting on every false line, though most change nothing
+- **Evidence:** of 939 false lines after the readings, 870 are `N = p x q + r` whose conclusion stands (math plan, D section); D8 on 144
+  answers: 829 false lines, 2 acts; the factor search's cost is the search, not its slips (L5). 92.3 % of steered values were already the
+  model's first choice (AGENTS.md).
+- **How not to repeat it:** before acting on false lines, count those that change the conclusion; act only there.
+
+### PB-31 A count of events quoted without its distinct questions
+- **Evidence:** `25,749 events` came from 25 questions in 6 families (AGENTS.md, "Evidence before mechanisms").
+- **How not to repeat it:** every event or answer count is written with the distinct questions and families behind it.
+
+### PB-32 A subagent's report taken as verified
+- **Evidence:** a rule written after the review of 2026-11-25 (AGENTS.md: "A subagent's report is a claim until the master agent has run
+  or read the thing"); a recent instance: a commit message cited `scripts/pc/py4d_fork.py:925` for `read_ban`'s keying, which is at `:922`
+  (`087c21b` records the correction).
+- **How not to repeat it:** every report separates "I ran it" from "the subagent reports"; a merge message never says "reviewed" for a
+  spot check.
+
+### PB-33 Plan sprawl: work ordered by ideas, not by the wrong answers
+- **Evidence:** one day (2026-11-25): 39 commits, about 25 new plan items, two Colab sessions lost, and an order that did not follow
+  where the wrong answers came from (AGENTS.md).
+- **How not to repeat it:** "Next up" holds at most five items, each with its reach number; a new idea goes to the backlog first.
+
+### PB-34 A constant with no source
+- **Case:** a number in a detector or reader (a repeat count, a length, a bound) set by hand from the rows in view.
+- **How not to repeat it:** every constant is derived from the mathematics, the notation or a cost argument, written where the number is,
+  or listed as fixed before any data was read (AGENTS.md); a bound on repeated acts (ruling 13) states its source too.
+
+### PB-35 A long job stopped by memory and dropped
+- **Evidence:** two censuses and two parity runs were stopped by the harness when memory ran low (2026-11-25, AGENTS.md).
+- **How not to repeat it:** a long replay, census or build writes its progress as it goes and can restart from where it stopped; a
+  stopped job is restarted, not dropped. Memory does not limit the number of subagents (the PC pages).
+
+---
+
+## ภาษาไทย
+
+# ปัญหาที่เจอ และวิธีไม่ให้เจอซ้ำ
+
+หนึ่ง entry ต่อหนึ่งปัญหา ครบทุก module และ harness แต่ละ entry บอก: **กรณี** เขียนโดยไม่อ้างถ้อยคำของชุดหรือ id ของแถว (ตามที่
+[failures.md](../failures.md#how-a-pattern-is-fixed-the-situation-not-the-test-set) กำหนด); **หลักฐาน** พร้อมจำนวนโจทย์และ build label;
+**สาเหตุ**; **การแก้หรือสถานะ**; และ**วิธีไม่ให้ซ้ำ** รายละเอียดอยู่ในแถวของ [failures.md](../failures.md) (id P, L, D, I, C, S, T, M) และ
+[ERRATA](../ERRATA.md) (id MR, MS, XS) ซึ่ง entry เหล่านี้อ้างถึง PB-01 คือบทเรียนที่ทำให้มีโฟลเดอร์นี้
+
+### PB-01 ค่าที่ steer หลังจาก model เขียนห่วงโซ่ผิดของตัวเองจบแล้ว ถูก model ย้อนกลับ (บทเรียนหลัก)
+- **กรณี:** model คิดทีละขั้นเองจนได้ค่าผิด แล้ว software ค่อยใส่หรือ steer ค่าที่ถูกตอนท้าย (บรรทัด output การปิด ช่วงตอบ) หรือบอกว่าค่าเดิมผิด
+  ห่วงโซ่ที่ผิดยังอยู่ใน context เหนือจุดแทรกแซง และ model กลับไปหาค่าที่ห่วงโซ่นั้นพาไป
+- **หลักฐาน (Python mini-sandbox, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer):** PY4 (a) live, step back 23 จาก 29 (20 โจทย์) จบผิดทั้งที่ steer
+  ค่าจาก box แล้ว; PY4 (b) fork, 31 จาก 42 คำตอบที่ไม่ถูก (18 โจทย์) กลับไปพูดค่าเดิม **เทียบ 32 จาก 46 (18 โจทย์) เมื่อไม่แทรกแซง**; PY4b V1
+  คำตอบเขียนค่าเดิมก่อน steer 26 จาก 26 (13 โจทย์) ทั้งที่บรรทัดสุดท้ายของ thinking เป็นค่าจาก box; PY4d ส่งกลับแล้ว steer ค่าจาก box ได้ค่าผิดเดิม
+  34 จาก 39 **เทียบ 25 จาก 32 เมื่อไม่แทรกแซง**; PY4 (b) live บน 20 โจทย์ P1 ถูก 0 จาก 9 คำตอบที่ถูกแตะ หลัง step back สูงสุด 14 ครั้ง (tree PRE-S21/S22
+  ใช้บรรยายเท่านั้น) record: [interventions](interventions.md) IV-P2 ถึง IV-P5
+- **หลักฐาน (MIP-Math รูปเดียวกัน หลายสัปดาห์ก่อน):** `--check-hand` แก้หลังบรรทัด: model ทำงานซ้ำหลังการแก้ทั้ง 22 ครั้ง ได้ 116 ต่อ base 121
+  (failures I11, label "4B · L4" ตามต้นทาง); `--loop-value` ใส่ค่าแน่นอนก่อนปิด: ค่าถูก 12 จาก 20 ครั้ง แต่ถูกรับ 0 จาก 2 แถวการหาร model เริ่มหารยาวใหม่
+  (**4B bf16 · vLLM · A100**, P14); settle line `Checked exactly: ... holds.` ตามด้วย `Let me re-check ...` (I15); ค่าที่ print ออกมาถูกตรวจซ้ำ
+  12,000 token (S12)
+- **สิ่งที่ Math เก็บไว้ เทียบกัน:** ค่าตรงตำแหน่ง steer ตอนที่ model เขียน `=` แต่ละตัว ก่อนที่ค่าผิดจะเกิด (IV-M1, IV-M2) แต่ record แสดงได้แคบกว่า
+  "model เชื่อค่าที่ใส่": บน trace ใหม่ (replay offline) ค่าของ software ถูก (ผิด 0 จาก 41,176) และตรงกับที่ model เหล่านั้นเขียนถัดไป (31,621 จาก 32,812)
+  ซึ่งแสดงว่าค่าถูก ไม่ได้แสดงว่าถูกรับ (PB-11); แบบ live General Style รวมกับ closer ชนะ (215 ต่อ 161 จาก 240, **4B NVFP4 W4A8 · llama.cpp · PC layer**)
+  อย่างเดียวแพ้ (197 ต่อ 209, **4B bf16 · vLLM · A100**, I10) การใส่ตรงตำแหน่งจึงยังไม่มีการวัด live แยกของตัวเองว่าแก้ได้ การปิดทันทีหลังค่าที่ steer ก็เคยล้มใน
+  Math มาแล้ว: `--question-close` ถูกกลายเป็นผิด 3 จาก 20 คู่ งานย้ายไปอยู่ในคำตอบ (IV-M15) บน trace รอบ 9 token แรกของค่าที่ถูกเป็นตัวเลือกแรกของ model อยู่แล้ว 92.3 % ของ 300
+  จุด (rank probe; AGENTS.md อ่านตัวเลขเดียวกันว่าการขยายตัวอ่านมี reach ต่ำ ทั้งสองการอ่านใช้ได้) ใน Search การแทรกแซงที่ผ่านก็มีรูปเดียวกัน คือ step
+  back ก่อนที่ชื่อที่เดาจะถูกเขียน (IV-S1; เป็นการอ่าน)
+- **สาเหตุ (เท่าที่วัดได้):** การย้อนกลับวัดแล้ว และการเทียบกันวัดแล้วทั้งสอง module แต่การ steer ที่ค่าผิดตัวแรกจะแก้ได้**ใน sandbox**หรือไม่ ยังไม่ได้วัด:
+  PY4b V2 (raise ที่ตำแหน่ง output) ไม่เคยได้ทดสอบเพราะข้อจำกัดของ engine (PB-05) และ PY5 (ตรวจบรรทัด trace ตรงที่เขียน, IV-P7) ยังไม่สร้าง
+  ตัวอ่านของมันทำงานบนคำตอบถูก 85 จาก 178
+- **สถานะ:** PY4 (c) (software ตอบ) ยืนยันแล้ว; (a) และ (b) ไม่ผ่าน; PY4d ไม่ผ่าน; PY4e/PY4f เปิดอยู่ (แผน module)
+- **วิธีไม่ให้ซ้ำ:** ใช้ของเดิมก่อน (CM-00): คำตอบของ Math ต่อปัญหานี้มีบันทึกอยู่แล้วก่อนออกแบบ PY4 ก่อนออกแบบการแทรกแซง ถามว่าค่าผิดตัวแรกของ model
+  ถูกเขียนตรงไหน แล้วแทรกแซงตรงนั้น ก่อนที่ model จะต่อยอดจากมัน (CM-01)
+  การแทรกแซงหลังห่วงโซ่จบ (การแก้ ค่าก่อนปิด บรรทัดบอกด้านที่ผิด การส่งกลับ) ต้องวัดเทียบกับ reference ที่ไม่แทรกแซงในจุดเดียวกัน ไม่ใช่เทียบกับความว่าง
+  ตามบันทึก มันย้อนกลับบ่อยพอ ๆ กับไม่แทรกแซงเลย
+
+### PB-02 ข้อความในเสียงของ software เรียกการตรวจที่มันตั้งใจจะกัน
+- **กรณี:** หมายเหตุบนค่า ประโยคว่าค่านี้แน่นอน system line ที่ชี้นำ block ที่บังคับเปิดด้วยประโยค
+- **หลักฐาน:** ` (exact)`: คำ re-check 41 -> 65 % และ 35 -> 57 % (**4B bf16 · vLLM · A100**, I1); ประโยคตายตัว +27-35 จุด; system hint ถูกลอกไปใน
+  loop ใหม่ (ประโยค re-check 290 -> 333, Gyro-M, I6); line hint ทำให้เสีย 5 แถวบน MMLU-Pro (S11)
+- **สาเหตุ:** model อ่านข้อกล่าวอ้างจากภายนอกเป็นสิ่งที่ต้องตรวจ
+- **การแก้:** ค่าอย่างเดียว (`--inline-plain`); กฎเรื่องเสียงและ "ไม่มี hint เลย" (กฎ 3b, 3c, ผู้พัฒนา 2026-11-26)
+- **วิธีไม่ให้ซ้ำ:** ข้อความตายตัวทุกอันที่กลไกใส่ได้ ต้องอยู่ในรายการพร้อม test ตามกฎเรื่องเสียง ใช้บุรุษที่หนึ่งหรือคณิตศาสตร์ล้วนเท่านั้น (CM-04)
+
+### PB-03 ถ้อยคำไม่ทำให้ loop สงสัยจบ
+- **กรณี:** model ตรวจค่าที่หาได้แล้วซ้ำ แล้วมีบรรทัดบอกว่าค่านั้นถูก
+- **หลักฐาน:** settle line อย่างเดียว 7 จาก 49, settle แล้วปิด 32, ปิดอย่างเดียว 31 (**4B NVFP4 W4A8 · llama.cpp · PC layer**, settle probe);
+  ตัวอย่างแรก 6 ต่อ 26 จาก 38; nudge `Wait, let me rethink...` ทำงานบนคำตอบถูก 18 ข้อ จึงทิ้งไป; ThinkBrake ไม่เคยทำงาน (I16)
+- **การแก้:** บรรทัดต้องไปพร้อมการปิด ไม่ใช่แทนที่ (แผน math L9, L10 ยกเลิก)
+- **วิธีไม่ให้ซ้ำ:** จบ loop ด้วยการกระทำ (ปิด ตัด ban) ไม่ใช่ด้วยคำพูด
+
+### PB-04 closer ตัวเดียวสำหรับทุก loop และการปิดที่เร็วเกินไป
+- **กรณี:** loop ต่างกันตามสิ่งที่ model ทำซ้ำ (สมการที่จริงอยู่แล้ว การอ่านโจทย์ การเลือกรูปแบบ การหาตัวประกอบ token ซ้ำ ความขัดแย้ง) ใช้ closer
+  ตัวเดียวกับทุกแบบจะปิดบางอันเร็วไปและใส่ box เป็นขั้นที่ยังไม่จบ
+- **หลักฐาน:** การปิด 69 ครั้งของรอบ 9 แยกชนิด (LA-LF, failures); ปิดเร็วไป (L7): 25 คำตอบ เสีย 3; P12 ใส่ box เป็นองค์ประกอบของ cross product
+  tool livelock ข้าม turn การปิด thinking จึงไม่จบมัน (IV-A7)
+- **การแก้:** loop แต่ละชนิดจัดการของมันเอง (ผู้พัฒนา 2026-11-10); answer rewind สำหรับ loop ในคำตอบ; ตัวอ่าน livelock สำหรับ call
+- **วิธีไม่ให้ซ้ำ:** กฎ loop ใหม่ต้องบอกชนิดที่มันจัดการ และวัดแยกตามชนิด
+
+### PB-05 raise ขยับได้เฉพาะ token ที่ sampler เก็บไว้แล้ว
+- **กรณี:** raise plan เก็บตัวเลือกของ model ที่สะกดค่าได้ (top_k แล้ว top_p) ถ้า token ของค่าอยู่นอกนั้น plan ถูกปฏิเสธและปล่อย model ไป
+- **หลักฐาน:** Math arm CS (2026-11-15): raise ที่ box ได้ 16 จาก 135, raise `</think>` ได้ 4 จาก 7,841; PY4b V2 (2026-12-03): raise plan สำเร็จ 1 จาก
+  359 ถูกปฏิเสธตั้งแต่ขั้นแรก 152 การปฏิเสธที่อันดับ 2-8 ทั้ง 67 ครั้งอยู่นอก top_p 0.95 (ทั้งคู่ **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**;
+  [`py4b-variants-fork.json`](../../results/modules-1201/py4b-variants-fork.json))
+- **สาเหตุ:** raise ของ shim ทำงานภายในการตัดของ sampler (`mip-channel.patch`) เป็นข้อจำกัดของ engine ไม่ใช่คุณสมบัติของ model `logit_bias` ของ request
+  ถูกใช้ก่อน top_k / top_p ใน llama.cpp ดังนั้น ban (หรือ bias) ตรงนั้นไม่มีข้อจำกัดนี้ (PY4e)
+- **วิธีไม่ให้ซ้ำ:** พลาดแบบเดียวกันสองครั้ง ห่างกัน 18 วัน (2026-11-15 และ 2026-12-03) ในสอง module (CM-05) ก่อนใช้ raise เป็น arm ให้อ่านอันดับและมวล top_p ที่ตำแหน่งนั้นจาก
+  `tokprob` ก่อน หรือใช้ force หรือ logit bias
+
+### PB-06 ขอบเขตของ ban (หรือตัวอ่าน) แคบกว่าที่ scorer อ่าน
+- **กรณี:** การแทรกแซงไล่วิธีสะกดของค่า แต่ scorer อ่านค่าที่เท่ากันได้จากรูปมากกว่าที่การแทรกแซงรู้จัก
+- **หลักฐาน:** fork stage ของ final half ใน PY4e: 2 คำตอบ (2 โจทย์) ปิดบนค่าที่พิสูจน์แล้วว่าผิด เขียนเป็น tuple ไม่มีวงเล็บใน `\boxed{}` ซึ่ง scorer อ่าน
+  ด้วย `ast.literal_eval` แต่รายการของ ban ไม่มี เงื่อนไขหยุดทำงาน (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**,
+  [`py4e-final-fork.json`](../../results/modules-1205/py4e-final-fork.json)) ก่อนหน้านั้น การยกเว้นฝั่งค่าจาก box พลาด 65 วิธีสะกดที่สร้างนอก
+  `code_check` ก่อนรันใด ๆ (review จากภายนอก แก้แล้ว)
+- **การแก้ / สถานะ:** PY4f เปิดอยู่ (แผน module): ขยายวิธีสะกดของค่าผิดให้ครบทุกรูปที่ตัวอ่านของ scorer อ่านว่าเท่ากัน โดยอิงไวยากรณ์
+- **วิธีไม่ให้ซ้ำ:** สร้างขอบเขตของการแทรกแซงจากตัวอ่านเดียวกับที่ scorer ใช้ และทดสอบทั้งสองฝั่งกับวิธีสะกดที่สร้างนอกโค้ดที่กำลังทดสอบ (CM-08)
+
+### PB-07 record ที่ใช้โจทย์เป็น key ทั้งที่ควรใช้ fork
+- **กรณี:** โจทย์ที่มีมากกว่าหนึ่ง fork (หรือ seed) ถูกอ่านด้วยข้อมูลของ fork สุดท้าย
+- **หลักฐาน:** `read_ban` ใช้โจทย์เป็น key ของ bank จึงอ่าน 46 fork ของ 23 โจทย์ที่มีหลาย fork ด้วย step back ของ fork สุดท้าย; ยอดและรายการหยุดของ ban
+  ออกมาเท่ากันทั้งสองแบบ (`py4e-final-fork.json` `read_ban_keying_defect`) แก้ใน `13b1fd2` โดยเขียน test ก่อน
+- **วิธีไม่ให้ซ้ำ:** ใช้หน่วยของ record เองเป็น key (id, sample, fork) การค้นที่เจอสองแถวต่อหนึ่ง key ต้อง raise
+
+### PB-08 state ที่ใช้ร่วมกันใน harness ผู้เขียนคนสุดท้ายชนะ
+- **กรณี:** state หนึ่งชุดต่อ connection หรือต่อตัวอ่าน ที่ทุกคำตอบที่กำลังรันเขียนทับทั้งชุด; base ของ request อ่านตอนที่ตัวอ่านได้รับ ไม่ใช่ตอนที่ driver ส่ง
+- **หลักฐาน:** S18: shim มี watch list เดียวต่อ connection; ภายใต้ `--tool-open bias` คำตอบล่าสุดเขียนทับของคนอื่น bias จึงเสนอ 0 (gate
+  `tool-open-bias`, #31); S19: `open` ที่มาช้านับ request ซ้ำสองครั้ง (26 != 13 ตอนเครื่องหนัก)
+- **การแก้:** ใช้ union ของ id ของทุกคำตอบ (`6e212fe`); เก็บ base ตอน `register` บน thread ของ driver
+- **วิธีไม่ให้ซ้ำ:** integration gate รันสองแถวพร้อมกันที่ watch id ต่างกัน; test ถือ lock ไว้จนกว่า driver จะได้ reply
+
+### PB-09 กฎที่ fit กับแถวที่หลาย agent replay ซ้ำ
+- **กรณี:** งานหลายชิ้นแก้กันจนผ่านบนคำตอบที่เก็บไว้ชุดเดียวกัน คำตอบชุดนั้นจึงถูก fit ไปแล้ว
+- **หลักฐาน:** pc9 156/160 ด้วยกฎที่ตั้งตอนอ่านแถวเดียวกัน base 114-121 (M18); 156 ของ arithmetic mode เป็นผลของแถวพัฒนา (ERRATA MR-42);
+  ตัวอ่าน `stated` ของ PY4 fit บน PY3 และมีการปฏิเสธข้อหนึ่งที่เขียนจากคำตอบเดียว (S20)
+- **การแก้:** hash split ที่กำหนดก่อนอ่าน (arm half, final half) ชุดใหม่ที่ไม่มีใครอ่าน ถ้อยคำที่กันไว้ กฎที่เขียนจากแถวไหนต้องวัดบนแถวที่ไม่ได้ใช้สร้าง
+- **วิธีไม่ให้ซ้ำ:** ทุกรายงานต้องบอกว่าแถวไหนเป็นแถวพัฒนา การนำบน arm half เป็นแค่ตัวเลือกจนกว่า final half และชุดใหม่จะยืนยัน (bed 4:
+  `--closing-line` + `--relation-put` นำบน arm half แต่ไม่ยืนยัน +6 / -6)
+
+### PB-10 branch ที่ผ่านแยกกัน พังเมื่อรวมกัน
+- **กรณี:** flag หรือเส้นทางโค้ดที่ merge แล้วเจอกันครั้งแรกใน live run
+- **หลักฐาน:** smoke บน L4 exit 1 เพราะสอง flag มาเจอกัน (`AGENTS.md` หัวข้อ "Evidence before mechanisms"); ขั้น preflight ที่ถูกข้ามไม่นับว่าผ่าน
+  และ block การรัน (`AGENTS.md`; มี `tools/test_preflight.py` เฝ้าไว้)
+- **การแก้:** ตรวจ tree ที่ merge แล้วทั้งก้อนก่อน live run: unit suite ทั้งหมด parity และ preflight ทีละ flag ใหม่และทุกตัวพร้อมกัน; ใช้ tree ที่ freeze
+  พร้อม stamp ต่อการรัน (`results/modules-1201/q3-stamp-*.json`)
+
+### PB-11 "replay ผิด 0 ค่า" ถูกรายงานเป็นผลดี
+- **กรณี:** replay บอกว่า software คำนวณถูก แต่บอกไม่ได้ว่า model จะเขียนอะไรหลังการแทรกแซง
+- **หลักฐาน:** replay ของ `--exact-answer` "ผิด -> ถูก 16, ถูก -> ผิด 0" และการรันเฉพาะจุดของมันถูกถอน (ERRATA MR-35, MR-36); gate ของ channel ผ่าน
+  แต่การเทียบแบบ live ไม่นำเกิน noise (IV-M2)
+- **วิธีไม่ให้ซ้ำ:** สามคำถาม ห้ามรวมกัน: software ทำงานถูกไหม (ค่าถูก) จำเป็นต้องแทรกแซงไหม ช่วยไหม (fork test หรือ paired live run เท่านั้น)
+
+### PB-12 bed ที่เป็นการคำนวณตายตัวทั้งหมด แสดงการชี้นำไม่ได้
+- **กรณี:** ทุกโจทย์ใน bed เป็นการคำนวณหนึ่งอย่างที่ software ทำได้ bed จึงวัด software ตอบ
+- **หลักฐาน:** PY2 (ทุกข้อเป็น output ของโปรแกรม): PY4 (c) 320 จาก 320 และ 80 จาก 80; แถวเลขคณิตของ DeepMind
+- **วิธีไม่ให้ซ้ำ:** รายงานของทุกชุดต้องบอกสัดส่วนโจทย์ที่เป็นการคำนวณตายตัว ข้อกล่าวอ้างเรื่องการชี้นำการคิดของ model ต้องใช้โจทย์ที่ไม่ใช่แบบนั้น (CM-10)
+
+### PB-13 ข้อจำกัดของ engine และ tokenizer ที่ simulation มองไม่เห็น
+- **กรณี:** request ที่ engine ปฏิเสธ การตั้งค่า server ที่ล้าง state token ที่รวมสองตัวอักษร pool หรือการรอ
+- **หลักฐาน:** logit bias 1,106 token (cap ของ vLLM คือ 1,024) ทำให้ทั้งสี่ arm ของรอบหนึ่งตาย (2026-11-07; ตอนนี้เป็น `vllm_refused` ใน replay);
+  `--cache-idle-slots` ล้าง slot ที่ว่าง: 6-9 tok/s, 107 เมื่อแก้ (2026-11-11, MR-38); cue ที่จบด้วย `{` ทำเครื่องหมายลบหายเพราะ Qwen เขียน `{-` เป็น
+  token เดียว (P6); การรอ 50 ms ของ shim พลาด 73 จาก 5,544 ครั้งก่อนแก้ base ของ request, 4 จาก 7,944 หลังแก้; KV pool เต็มทำให้คำตอบ TL3 ไม่จบ 6 ข้อ
+- **วิธีไม่ให้ซ้ำ:** ข้อจำกัดที่เจอทุกข้อต้องเพิ่มเข้าการตรวจของ replay ก่อน; cap ต่อขั้น (`BIAS_MAX` 1,024) ต้องเขียนไว้ตรงที่สร้าง ban; ข้อความตายตัวต้อง
+  จบตรงที่วิธีสะกดใดก็ได้ของค่าถัดไปตามมาได้
+
+### PB-14 ตัวตรวจที่ผูกกับถ้อยคำของชุดทดสอบ
+- **หลักฐาน:** ตัวอ่านโจทย์อ่าน "การคำนวณหนึ่งอย่าง" ได้ 80 จาก 80 ในถ้อยคำของ DeepMind และ 0 จาก 80 สำหรับ `{e} = ?` กับอีกสามถ้อยคำ (D19)
+  ขยายจากคำอธิบายกรณี: ถ้อยคำใหม่ 8 แบบ 80/80, ถ้อยคำที่เปลี่ยนความหมาย 0/80, GSM8K 0 จาก 1,319
+- **วิธีไม่ให้ซ้ำ:** เขียนกรณีโดยไม่อ้างชุด สร้างจากคำอธิบาย ทดสอบกับถ้อยคำที่กำหนดก่อนรัน
+
+### PB-15 บรรทัด prompt ของเราเองชี้นำรูปแบบคำตอบ
+- **หลักฐาน:** บรรทัด `as a single number` ของแถว DeepMind (ของเรา ไม่ใช่ของ dataset): คำตอบที่อ้างบรรทัดนี้ตอนเลือกทศนิยมหรือผลหารจำนวนเต็ม General
+  ผิด 7 control ผิด 14 (รอบ 9; failures หัวข้อ "The DeepMind rows' prompt line")
+- **การแก้:** ตั้งแต่ frozen10 ใช้บรรทัดกลางแบบเดียวกับแถว MATH **วิธีไม่ให้ซ้ำ:** อ่านทุกบรรทัดที่ harness เติมว่าอาจเป็นสาเหตุ
+
+### PB-16 software อ่านการแทรกแซงของตัวเองเป็นของ model และ latch ที่ไม่เคยล็อก
+- **หลักฐาน:** S22, PY4 (a) ปิดบนบรรทัดที่ step back เพิ่ง steer ไป เป็นค่าที่ model ไม่เคยบอก; S21 latch หนึ่งครั้งต่อคำตอบ commit ตอน rebuild ถัดไป
+  การแทรกแซงที่ใช้แล้วทุกครั้งจึงถูกทิ้งก่อน (5 จาก 7 คำตอบที่ถูกแตะมีการแทรกแซงมากกว่าหนึ่งครั้ง)
+- **การแก้:** ไม่อ่านบรรทัดที่มี steer ที่ใช้แล้ว (`software_line`); driver commit การแทรกแซงตรงที่มันใช้
+- **วิธีไม่ให้ซ้ำ:** ตัวอ่านทุกตัวข้าม token ของ software (รู้จาก record ไม่ใช่จากข้อความ); test ต้องให้ request วิ่งเลยจุดที่เสนอการแทรกแซงก่อนที่ driver จะรับ
+
+### PB-17 path noise ถูกอ่านเป็นผลของการแทรกแซง
+- **หลักฐาน:** control ของ vLLM ได้ token ตรงกันแค่ 2 จาก 104 (M3); ผลบน PC กลับทิศเมื่อจับคู่ (M4); บน bed 4 ทุกคู่แยกทางที่ค่ากลางราว 90-106 token
+  และไม่มีคู่ที่ผลต่างกันคู่ไหนที่การแทรกแซงมาก่อนจุดนั้น (MR-57); จังหวะทีละ token ของ PY4e แยกจาก reference ธรรมดาตั้งแต่ token แรก reference จึงต้องรัน
+  ที่จังหวะเดียวกัน
+- **วิธีไม่ให้ซ้ำ:** ดูว่า arm กับ reference แยกกันครั้งแรกตรงไหน การแยกก่อนจุดแทรกแซงคือ path noise
+
+### PB-18 ผลแบบ greedy ไม่จับคู่ หรือ seed เดียว
+- **หลักฐาน:** "engine ซ้ำได้ 27/27" ขณะที่คู่ข้อความ 48 จาก 49 แยกกัน (M2); ชัยชนะแบบ greedy ถูกตามทันด้วย control แบบสุ่ม (M5); แถวที่เลือกเพราะพลาด
+  กลายเป็นถูกบนทางใหม่ใดก็ได้ (M6); การซ้ำ 49/49 ของ engine วัดแบบ greedy เท่านั้น (MR-32)
+- **วิธีไม่ให้ซ้ำ:** T 0.6 อย่างน้อยสอง seed baseline ใหม่ที่จับคู่บนแถวเดียวกัน และ sign test บนคู่
+
+### PB-19 scorer หรือตัวติดป้ายที่อ่านไม่ตรงกับที่ตั้งใจ
+- **หลักฐาน:** scorer ผิด (M7: `I hope it is correct.`, ราก); หกข้อของรอบ 9 (P16); answer class ที่ต้องการทุกคำของประโยคอยู่ใน atom (M21); rule พลาด
+  บรรทัดสุดท้ายที่ไม่มี box ทำให้ "reader เห็นด้วย" ไม่จริง (MR-65); ทศนิยมปัดเคยนับถูก แล้วตัดสินให้ผิดพร้อมหมายเหตุ (MR-51)
+- **วิธีไม่ให้ซ้ำ:** API reader คู่กับ rule ทุกคำตอบที่เขียนออกมา; อ่านทุกแถวที่สองตัวไม่ตรงกัน; record เก็บคำตอบดิบ การแก้ scorer จึงให้คะแนนใหม่ได้โดยไม่ต้องรันใหม่
+
+### PB-20 cap ของ token ที่ตัดคำตอบ
+- **หลักฐาน:** cap 20,000 token ตัดคำตอบของ control 24 จาก 48 (M14) **กฎ:** context เต็มทุกการทดสอบ คำตอบที่ยาวไม่หยุดจัดการด้วยชนิดของ loop ไม่ใช่ cap
+
+### PB-21 คำตอบของ software ถูกรายงานเป็นของ model
+- **หลักฐาน:** `--exact-answer` เขียนคำตอบแทน model และถูกนับเป็นการแก้ model (ถอนแล้ว ERRATA MR-35 ถึง MR-37)
+- **ตอนนี้:** software เขียนได้ (2026-11-26) ผลเป็นของระบบ และทุกคำตอบมี class: ของ model เอง, guided by software, written by software ห้ามนำเสนอ class
+  เป็นข้อแม้ (ผู้พัฒนา 2026-11-29)
+
+### PB-22 เส้นทาง hidden state
+- **หลักฐาน:** input head 0/12 บน template ใหม่ (T1), bundle v2 0/120 ในขอบเขต (T7), การเขียน residual เขียนทับค่าที่ถูกได้ถึง 59/60 จุดของ control (T8);
+  ไม่มีตัวไหนผ่าน gate **ตัด 2026-11-25** ([learned](../learned.md)): head ต่อ model และ engine ที่เปิด activation ให้ เป็นสิ่งที่ module ที่ engine ไหนก็เสียบได้
+  สมมติไม่ได้
+- **วิธีไม่ให้ซ้ำ:** สัญญาณมาจาก token stream ความน่าจะเป็นของ token drafter และ MoE router บน model ที่เป็น MoE
+
+### PB-23 ค่าผิดจาก software เอง
+- **หลักฐาน:** ตัวประเมินอ่าน `x 10^k` หลังการหารเป็นเลขวิทยาศาสตร์ตัวเดียว: steer ผิด 2 จาก 5,699 (MR-39, MR-40); op ที่เคยอ้างว่า "ไม่ขัดกัน 0"
+  กลับผิด (C1); คำก่อนเครื่องหมายลบที่เว้นวรรคถูกอ่านเป็นเลขคณิต (D20); ชื่อจุดถูกอ่านเป็นฟังก์ชัน (D5)
+- **การแก้:** การอ่านผิดทุกครั้งกลายเป็น test; ตัวประเมินสองตัวที่เขียนแยกกัน (I9, สร้างแล้ว ปิดอยู่); gate 3 ตรวจค่าที่ steer ทุกค่าใหม่ **ค่าผิดที่ software
+  ใส่ คือสิ่งเดียวที่หยุดกลไก**
+
+### PB-24 ban ที่ไม่มีทางออก
+- **กรณี:** token ของค่าที่ model จะเขียนถูก ban และ model ไม่มีค่าอื่นที่มันเชื่อ
+- **หลักฐาน:** ดูครั้งแรกของ PY4e: จบผิดกลายเป็น stuck 13 ต่อ 2; 3 คำตอบวน loop ที่ตำแหน่งคำตอบ เปิดตำแหน่งใหม่แล้วโดน ban ซ้ำ (**4B NVFP4 W4A8 ·
+  llama.cpp+MIP · PC layer**, แถวพัฒนา; [`py4e-fork.json`](../../results/modules-1201/py4e-fork.json))
+- **วิธีไม่ให้ซ้ำ:** ban ต้องจับคู่กับสิ่งที่ model เขียนแทนได้ (ค่าที่ steer ไว้ที่ตำแหน่งก่อนหน้า การแทรกแซงช่วงตอบ); นับ stop -> stuck เป็นต้นทุนคู่กับข้อที่ได้
+
+### PB-25 atom ที่ค้นมามากขึ้น atom ผิดก็มากขึ้น และ store ที่ค้าง
+- **หลักฐาน:** ในการศึกษาการเลือกของตัวค้นจริง ทุกช่องที่ให้ atom ตั้งแต่ 2 ตัวมี atom ที่ผิดหรือตรวจไม่ได้ ช่องที่สะอาดให้ 1 ตัว (แผน module SE3d)
+  atom ที่ steer ตรงตาม store ซึ่งค่าเก่า เป็นความผิดของข้อมูล ไม่ใช่กลไก (คำตัดสิน 17, 2026-12-06) นับพร้อมหมายเหตุ ส่วน atom ที่ความหมายคลาดเคลื่อนนับผิด
+- **วิธีไม่ให้ซ้ำ:** steer หน่วยที่เล็กที่สุดที่ตอบได้; ตรวจ atom ทุกตัวกับ gold (alias match) และนับตัวที่ค้างแยกไว้
+
+### PB-26 สร้างก่อนนับช่อง
+- **กรณี:** สร้างกลไกก่อนที่ first pass จะบอกว่า model พลาดตรงไหนที่จุดของมัน
+- **หลักฐาน:** census ของ SY1 (2026-12-01) พบ tool call 0 และ Python parse ไม่ผ่าน 2 (1 คำตอบ) ในคำตอบที่เก็บไว้; ตัวนับและ soft ban ของ Syntax สร้างหลังจากนั้น
+  (2026-12-02/03) และ bed BFCL ที่สร้างมาวัดแยกก็แสดง reach ต่ำกว่า 5 โจทย์ทุกชุด (SY6 / SY7) TL4-TL6 สร้างวันที่ 2026-12-02 วันเดียวกับที่อ่าน first pass ของ TL3
+  ซึ่งแสดง F1 0, F2 0 และ call ทุกตัวอยู่หลัง `</think>` จึงยังไม่ได้วัด
+- **กฎ:** "ลำดับของกลไกมาจากคำตอบผิดที่มันเข้าถึงได้" (AGENTS.md); first pass มาก่อน
+
+### PB-27 เส้นทางของ harness ที่ไม่เคยถูกใช้
+- **หลักฐาน:** ใน `tir4b` request ที่จบที่ `</tool_call>` หรือ `</think>` return ก่อน loop check จึงไม่มี loop check ทำงานเลยระหว่าง tool call ต่อเนื่อง
+  (TL-gap, พบ 2026-12-03); line-back อ่านเฉพาะตอนที่ความยาว window หารด้วย 4,096 ลงตัว (L9)
+- **วิธีไม่ให้ซ้ำ:** gate fixture ต่อทุกเส้นทางที่ request จบได้; พิสูจน์จาก log ว่าเส้นทางนั้นทำงานจริง
+
+### PB-28 ตัวเลขหรือป้ายที่ค้าง ถูกอ่านเป็นของปัจจุบัน
+- **หลักฐาน:** คะแนน chunk ของ control F เขียนก่อนเปลี่ยนกฎ (MR-62); "rule 22 right" ทั้งที่เป็น 33 คำตอบ (MR-63); record live ของ SE3 ติดป้ายก่อนแก้ class
+  ต้องอ่านผ่าน `classify_answer` ปัจจุบัน (M21); แถวรอบ 10 ในแผน math ยังเป็นยอด rule ก่อน MR-51 คือ 29 / 34 / 36 ทั้งที่ catalog เปลี่ยนเป็น
+  25 / 34 / 34 แล้ว (MR-67 แก้ 2026-12-06)
+- **วิธีไม่ให้ซ้ำ:** ห้ามยกตัวเลขโดยไม่ตรวจ catalog และ errata; ให้คะแนน record เก่าใหม่ด้วยกฎปัจจุบันก่อนอ่าน
+
+### PB-29 model เล็กไม่เปิด block หรือ call ใน thinking
+- **หลักฐาน:** 4B เปิด block เอง 2 ครั้งใน 82 แถว (S1); call ที่ทำเองอยู่หลัง thinking 203 จาก 205 (S2); TL3 call 449 จาก 449 อยู่หลัง `</think>`;
+  block บังคับยาวเกิน 40 จาก 82 (S7)
+- **วิธีไม่ให้ซ้ำ:** อย่าสร้างบนพฤติกรรมที่ model ที่ใช้อยู่ทำไม่ได้; นับใน first pass ก่อน (stop rule ของ G9: โหมดที่เปิด block ได้ไม่เกิน 2 จาก 20 คำตอบไม่ไปต่อ)
+
+### PB-30 แทรกแซงทุกบรรทัดที่ผิด ทั้งที่ส่วนใหญ่ไม่เปลี่ยนอะไร
+- **หลักฐาน:** จากบรรทัดเท็จ 939 หลังอ่านทุกการตีความ 870 เป็น `N = p x q + r` ที่ข้อสรุปไม่เปลี่ยน (แผน math หมวด D); D8 บน 144 คำตอบ: บรรทัดเท็จ 829
+  แทรกแซง 2; ต้นทุนของการหาตัวประกอบคือการค้น ไม่ใช่ความผิดในนั้น (L5) ค่าที่ steer 92.3 % เป็นตัวเลือกแรกของ model อยู่แล้ว (AGENTS.md)
+- **วิธีไม่ให้ซ้ำ:** ก่อนแทรกแซงบรรทัดเท็จ นับก่อนว่ากี่บรรทัดเปลี่ยนข้อสรุป แล้วทำเฉพาะตรงนั้น
+
+### PB-31 ยกจำนวน event โดยไม่บอกจำนวนโจทย์ที่ไม่ซ้ำ
+- **หลักฐาน:** `25,749 events` มาจาก 25 โจทย์ใน 6 family (AGENTS.md หัวข้อ "Evidence before mechanisms")
+- **วิธีไม่ให้ซ้ำ:** จำนวน event หรือคำตอบทุกตัวต้องเขียนพร้อมจำนวนโจทย์ที่ไม่ซ้ำและ family ที่อยู่เบื้องหลัง
+
+### PB-32 รายงานของ subagent ถูกถือว่าตรวจแล้ว
+- **หลักฐาน:** กฎที่เขียนหลังการทบทวนงานวันที่ 2026-11-25 (AGENTS.md: "A subagent's report is a claim until the master agent has run or read the
+  thing"); ตัวอย่างล่าสุด: ข้อความ commit หนึ่งอ้าง `scripts/pc/py4d_fork.py:925` ว่าเป็นที่ key ของ `read_ban` แต่จริงอยู่ที่ `:922` (`087c21b` บันทึกการแก้)
+- **วิธีไม่ให้ซ้ำ:** รายงานทุกฉบับแยก "ฉันรันเอง" กับ "subagent รายงาน"; ข้อความ merge ไม่เขียนว่า "reviewed" สำหรับการตรวจแบบสุ่มดู
+
+### PB-33 แผนบวม: เรียงงานตามไอเดีย ไม่ใช่ตามคำตอบที่ผิด
+- **หลักฐาน:** วันเดียว (2026-11-25): 39 commit, item ใหม่ในแผนราว 25, เสีย Colab session ไปสอง และลำดับงานไม่ได้ตามแหล่งของคำตอบผิด (AGENTS.md)
+- **วิธีไม่ให้ซ้ำ:** "Next up" มีไม่เกินห้า item แต่ละ item มีตัวเลข reach; ไอเดียใหม่เข้า backlog ก่อน
+
+### PB-34 ค่าคงที่ที่ไม่มีที่มา
+- **กรณี:** ตัวเลขในตัวตรวจหรือตัวอ่าน (จำนวนการซ้ำ ความยาว ขอบเขต) ตั้งด้วยมือจากแถวที่เห็นอยู่
+- **วิธีไม่ให้ซ้ำ:** ค่าคงที่ทุกตัวต้องได้มาจากคณิตศาสตร์ สัญกรณ์ หรือเหตุผลเรื่องต้นทุน เขียนไว้ตรงที่ตัวเลขอยู่ หรือระบุว่าตั้งไว้ก่อนอ่านข้อมูลใด ๆ (AGENTS.md);
+  ขอบเขตของการแทรกแซงซ้ำ (คำตัดสิน 13) ก็ต้องบอกที่มาเช่นกัน
+
+### PB-35 งานยาวที่ถูกหยุดเพราะหน่วยความจำ แล้วถูกทิ้ง
+- **หลักฐาน:** census สองครั้งและ parity run สองครั้งถูก harness หยุดตอนหน่วยความจำเหลือน้อย (2026-11-25, AGENTS.md)
+- **วิธีไม่ให้ซ้ำ:** replay census หรือ build ที่ยาวต้องเขียนความคืบหน้าไปเรื่อย ๆ และเริ่มต่อจากจุดที่หยุดได้; งานที่ถูกหยุดต้องเริ่มใหม่ ไม่ใช่ทิ้ง
+  หน่วยความจำไม่ได้จำกัดจำนวน subagent (เครื่องใช้ page)

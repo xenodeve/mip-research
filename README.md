@@ -212,7 +212,7 @@ an arm and its reference on one server, the same rows and seeds. In `stack` the 
 **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer.** Every question was split by sha256 of its id before anything was read: an arm half,
 on which the best config was chosen, and a final half kept for the confirmation. A pair is one question and seed, both arms on
 one card. Pass: a lead of at least 2 and a one-sided sign test p < 0.05 under the rule and the API reader both; stop: more right
-answers turned wrong than fixed. Records: [`results/bed4/live/`](results/bed4/live/); setup: [benchmarks](docs/benchmarks.md#bed-4-each-mechanism-at-its-point-and-the-best-config-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-112930).
+answers turned wrong than fixed. Records: [`results/bed4/live/`](results/bed4/live/); setup: [benchmarks](docs/benchmarks.md#bed-4-each-mechanism-at-its-point-and-the-best-config-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-11-2930).
 
 | Confirmation of `stack` against control | Card | Questions | Control right (rule / reader) | `stack` right (rule / reader) | `stack` only / control only (reader) | p (reader) |
 |---|---|---|---|---|---|---|
@@ -700,7 +700,7 @@ flags มาจากแหล่งเดียวคือ `scripts/colab/smok
 **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer** ทุกข้อถูกแบ่งด้วย sha256 ของ id ก่อนอ่านอะไรทั้งนั้น: ครึ่งที่ใช้วัด ซึ่งใช้เลือก best config
 และครึ่งสุดท้ายที่เก็บไว้ยืนยัน หนึ่งคู่คือหนึ่งข้อกับหนึ่ง seed ทั้งสองฝั่งบนการ์ดเดียวกัน ผ่าน: นำอย่างน้อย 2 และ sign test ด้านเดียว
 p < 0.05 ทั้งตามกฎและตาม API reader หยุด: คำตอบที่ถูกกลายเป็นผิดมากกว่าที่แก้ได้ record: [`results/bed4/live/`](results/bed4/live/)
-setup: [benchmarks](docs/benchmarks.md#bed-4-each-mechanism-at-its-point-and-the-best-config-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-112930)
+setup: [benchmarks](docs/benchmarks.md#bed-4-each-mechanism-at-its-point-and-the-best-config-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-11-2930)
 
 | การยืนยัน `stack` เทียบกับ control | การ์ด | จำนวนข้อ | control ถูก (กฎ / reader) | `stack` ถูก (กฎ / reader) | `stack` ถูกฝ่ายเดียว / control ถูกฝ่ายเดียว (reader) | p (reader) |
 |---|---|---|---|---|---|---|

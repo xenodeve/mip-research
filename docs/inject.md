@@ -285,7 +285,7 @@ was read. Live (Colab L4): see the design page. Neither is in the best config, w
     (p 0.006) and +14 / -5 (p 0.032), rule +13 / -2 and +13 / -5, tokens x1.05 and x1.04 (the same within noise). The two together,
     as one candidate (`stack` + `--closing-line` + `--relation-put`), were read once on 84 new final-half `div_big` questions x 2 and
     were not confirmed (rule +6 / -6, reader +5 / -5), and were not stopped on fresh-1201 (100 / 100 both); neither flag is in the
-    best config, which stays `stack` (record `results/bed4/confirm-1201/confirm-read.json`; [benchmarks](benchmarks.md#bed-4-each-mechanism-at-its-point-and-the-best-config-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-112930)).
+    best config, which stays `stack` (record `results/bed4/confirm-1201/confirm-read.json`; [benchmarks](benchmarks.md#bed-4-each-mechanism-at-its-point-and-the-best-config-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-11-2930)).
     Measured beside them, not shown: `--suppress-wrong` (reader +12 / -6, not stopped) with 22 % more tokens (x1.22).
 [^channel]: หมายเหตุ: 20 answers on development rows find bugs; they do not measure, and A was right on all 20, so a gain could not show.
     Tokens: 259,505 through the channel against 291,156; on the 12 answers with a fixed-question line 108,060 against 163,068 (median

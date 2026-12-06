@@ -26,6 +26,28 @@ blocked" is taken from the plan of the module in hand (the modules plan while ma
   plan that is partly built is listed with what is not built.
 - **A new idea gets an item there before it gets code,** stated in mathematics, with its gate.
 
+## Read the knowledge folder first (developer, 2026-12-06)
+
+"ให้ทำการเขียนเป็น knowledge folder ขึ้นมาใน docs เลยโดยเก็บการแทรกแซงและปัญหาที่เจอไว้พร้อมเหตุผลทั้งหมด จะได้ไม่พลาดแบบนี้อีก"
+(translated: "write a knowledge folder in docs that keeps the interventions and the problems met, with all the reasons, so this
+mistake is not made again"). Written after the Python mini-sandbox steered the box value at the end of the model's own wrong walk
+through a program and the model reverted, a problem MIP-Math had already met and solved by steering each value at its slot as the
+model writes it ([`docs/knowledge/problems.md`](docs/knowledge/problems.md) PB-01).
+
+- **Before designing or measuring a mechanism in any module, read [`docs/knowledge/`](docs/knowledge/README.md)** and run its
+  [cross-module checklist](docs/knowledge/cross-module.md). The plan row, the brief and the nine-item report name the entries that
+  apply (`IV-...`, `PB-...`, `CM-...`) and say what the mechanism does differently where an entry records a failure.
+- **A new intervention, a measured result or a problem met goes into `docs/knowledge/` in the same turn as its record** (its plan
+  row, its catalog page and `results/`). Every number there is copied from its source with its build label; the source wins on a
+  disagreement, and the page is fixed.
+- **Reuse first** (developer, 2026-12-06: "บอกแล้วว่ามีวิธีแก้ที่เราทดสอบมาก่อนแล้วแค่ใช้ knowledge ที่เราสะสมไว้ตรงนั้นมาใช้หรอต่อยอดก็จบแล้ว | บันทึกไว้ใน md ของ claude + agent ด้วย", translated: "I said there is a fix we already tested; just use the knowledge we
+  accumulated there, or build on it, and it is done; record it in Claude's and the agents' md"). When a module meets a problem, the
+  first step is to apply the solution another module already tested (from `docs/knowledge/` and the catalog), or to extend it; a new
+  mechanism or a new reader is built only when the existing one is shown not to reach the case, and the plan item says how that was
+  shown. The lead example: belief in a steered value was met in MIP-Math and handled by steering each value at its slot as the model
+  writes it (the MathBackend's puts at `=`); the Python mini-sandbox should have reused that before building new readers
+  ([`docs/knowledge/cross-module.md`](docs/knowledge/cross-module.md) CM-00, PB-01).
+
 ## Evidence before mechanisms (developer, 2026-11-25)
 
 Written after a review of one day's work: 39 commits and about 25 new plan items, two Colab sessions lost, and a plan whose order

@@ -32,6 +32,16 @@ The rules agents miss most, all in full in `AGENTS.md`:
    to the backlog; every constant has its source beside it; nothing is built in the engine for a signal the model in hand cannot
    exercise; memory does not limit the number of subagents (the PC pages), but a long job is resumable and a stopped one is
    restarted.
+0d2. **Read the knowledge folder first** (developer, 2026-12-06: "ให้ทำการเขียนเป็น knowledge folder ขึ้นมาใน docs เลยโดยเก็บการแทรกแซงและปัญหาที่เจอไว้พร้อมเหตุผลทั้งหมด
+   จะได้ไม่พลาดแบบนี้อีก", translated "write a knowledge folder in docs that keeps the interventions and the problems met, with all
+   the reasons, so this mistake is not made again"): before designing or measuring a mechanism, read [`docs/knowledge/`](docs/knowledge/README.md),
+   run its cross-module checklist and state which entries apply; a new intervention, a measured result or a problem met goes into
+   `docs/knowledge/` in the same turn as its record. Full rule in `AGENTS.md`.
+0d3. **Reuse first** (developer, 2026-12-06: "บอกแล้วว่ามีวิธีแก้ที่เราทดสอบมาก่อนแล้วแค่ใช้ knowledge ที่เราสะสมไว้ตรงนั้นมาใช้หรอต่อยอดก็จบแล้ว | บันทึกไว้ใน md ของ claude + agent ด้วย", translated "I said there is a fix we already tested; just use the knowledge we
+   accumulated there, or build on it, and it is done; record it in Claude's and the agents' md"): when a module meets a problem, first
+   apply or extend the fix another module already tested (`docs/knowledge/`, the catalog); a new mechanism or reader only when the
+   existing one is shown not to reach the case, shown in the plan item. Lead example: belief in a steered value, solved in MIP-Math by
+   steering each value at its slot (the MathBackend's puts at `=`), which PY4 should have reused before new readers. Full rule in `AGENTS.md`.
 0e. **The system's result is the aim, and the testing follows the line the 2026-11-26 rulings opened** (developer, 2026-11-29:
    "do not tell me again that it is not the LLM alone"; full rule in `AGENTS.md`). A gain of the system (model + MIP) over control
    is the result the work is for: report it as the result, with its label and answer classes as data, never as a caveat or a

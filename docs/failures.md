@@ -83,14 +83,14 @@ PC layer**, General Style + closers), each read by hand (plan:
 | P15 | Patterns MIP caused itself (put forms that started loops) | see the section below | each fixed in the put | replay gates | fixed |
 | P16 | The rule scorer read a right answer as wrong (or a hedge as right) | round 9: 6 | the scorer rules | re-score of round 9 | fixed |
 | P17 | A search in the final answer, after `</think>`: each round tries a new number (trial division by every prime from 2417 to 6967), so nothing repeats and the answer rewind never sees a loop | round 10 short run: 1 (`mixed_longer-926#0` CH, 51,216 tokens after `</think>`, boxed right) | none yet: every measured arm ran `--think-only`; arm BA (values in the final answer too, 2026-11-15) gives the search's quotients but does not end it; a search kind for the answer belongs to the loop kinds (decide layer) | - | open |
-| L1-L8 | Loops, by the shape the detectors see | A100 rounds, round 9 | [Anti-loop](antiloop.md) detectors + closes | see [Loops](#loops) | mostly in best config |
+| L1-L10 | Loops, by the shape the detectors see | A100 rounds, round 9 | [Anti-loop](antiloop.md) detectors + closes | see [Loops](#loops) | mostly in best config |
 | LA-LF | Loops, by what the model repeats (round 9's 69 closes) | round 9 | decide layer: one pairing per kind | simulation + settle probe | fix planned |
 | D1-D20 | Detection: a calculation missed, misread, or a false call | see [Detection](#detection) | | | mixed |
 | I1-I17 | Inject: a put form, note or closer that misled the model or was ignored | see [Inject](#inject) | | | mixed |
 | C1-C5 | Compute: a wrong or slow value from the software | see [Compute](#compute) | | | mixed |
-| S1-S19 | Sandbox and tools: blocks not opened, programs that mislead, box faults | see [Sandbox and tools](#sandbox-and-tools) | | | mixed |
+| S1-S22 | Sandbox and tools: blocks not opened, programs that mislead, box faults | see [Sandbox and tools](#sandbox-and-tools) | | | mixed |
 | T1-T9 | Learned / latent heads that did not generalize | see [Learned and latent](#learned-and-latent) | | | cut 2026-11-25 (hidden-state group; measured weakness kept as the record) |
-| M1-M20 | Measurement errors that made a result look better or worse than it was | see [Measurement](#measurement-and-instrument-errors) | | | fixed or withdrawn |
+| M1-M21 | Measurement errors that made a result look better or worse than it was | see [Measurement](#measurement-and-instrument-errors) | | | fixed or withdrawn |
 
 ## Round 9, one by one
 
@@ -497,9 +497,9 @@ settle probe: บรรทัด settle อย่างเดียวหยุ�
 | **Detection** (หาตำแหน่งการคำนวณ) | D1-D20 | ตัวอ่านโจทย์เปิดแล้วเป็น `--question-line` (D1 ปิด 2026-11-26), 621 จุดที่ไม่ได้ใส่ค่ายังไม่ได้แยกสาเหตุ (D2), ไม่หยุดที่ `\approx`/`\equiv` (D3), รูปที่ยังอ่านไม่ได้ 1,052 จุด (D4), ชื่อตัวแปรเป็นตัวถูกดำเนินการแล้วรันค้าง (D14), `--check-hand` ยังเตือนผิดเรื่องตัวทดกับการแยกสาย (D16), สัญญาณแฝงจับค่าผิดได้ไม่ดี (D17) |
 | **Inject** (ใส่ค่าและคำบอก) | I1-I17 | โมเดลเขียน `(exact)` ต่อท้ายค่าผิดของตัวเอง (I3), `stop checking` และการปิดครั้งที่สามตัดงานกลางทาง (I7, I8), โมเดลทำการแก้ไขซ้ำด้วยมือ (I11), คำพูดอย่างเดียวหยุด loop ไม่ได้ (I15), V7 ปิดข้อถูกเร็วเกินไป 2 ข้อ (I17) |
 | **Compute** (คำนวณค่า) | C1-C5 | op ที่ไม่มีงบเวลา (C2), เส้นทางของ engine ยังไม่มีการตรวจค่า (C4) |
-| **Sandbox** | S1-S20 | โมเดลไม่เปิดบล็อกเอง (S1), เรียกเครื่องมือหลังคิดจบแล้ว (S2), `print(` ที่บังคับได้ค่าคงที่ (S4), hypothesis loop ไม่เคยครบวง (S8), เรียกเครื่องมือบนสมมติฐานที่แต่งขึ้น (S10), กล่องแยกยังมีช่องโหว่ (S16); รายการ watch ชุดเดียวต่อ connection ที่คำตอบเปิดล่าสุดเขียนทับ แก้แล้ว `6e212fe` ไม่กระทบ run ที่เก็บไว้ (S18, #31); ฐานของ request อ่านตอนที่ reader อ่าน `open` ช้ากว่าที่ driver รับคำตอบไปแล้ว จึงนับ request ซ้ำสองรอบ (`at` 26 แทน 13) แก้แล้วโดยเก็บฐานตอน register ค่าที่ steer ไม่เคยถูกวางผิดที่ เพราะ ask ทุกอันของ request นั้นพลาดไปแล้ว (S19); ตัวอ่าน output ที่ model บอกของ PY4 อ่านประโยคบอกงานที่มี placeholder, `...` และ output ของตัวอย่างในโจทย์เป็นค่า: replay gate พบ 20 จาก 21 step back บนคำตอบถูกเป็นการอ่านผิด แก้แล้ว 2026-12-03 อ่านซ้ำ 0 บน PY3 และบนชุดกันไว้ 60 คำตอบ; หลัง act ของ (b) อ่านครบ 17 + 4 ผิด 1 (py2gen-278#0 ยกคำตอบตัวอย่างมาใส่ input ของโจทย์) ตอนนี้ไม่อ่านค่าที่เท่ากับ output ของตัวอย่าง (สองความหมาย; เขียนจากคำตอบเดียว จึง fitted) (S20) |
+| **Sandbox** | S1-S22 | โมเดลไม่เปิดบล็อกเอง (S1), เรียกเครื่องมือหลังคิดจบแล้ว (S2), `print(` ที่บังคับได้ค่าคงที่ (S4), hypothesis loop ไม่เคยครบวง (S8), เรียกเครื่องมือบนสมมติฐานที่แต่งขึ้น (S10), กล่องแยกยังมีช่องโหว่ (S16); รายการ watch ชุดเดียวต่อ connection ที่คำตอบเปิดล่าสุดเขียนทับ แก้แล้ว `6e212fe` ไม่กระทบ run ที่เก็บไว้ (S18, #31); ฐานของ request อ่านตอนที่ reader อ่าน `open` ช้ากว่าที่ driver รับคำตอบไปแล้ว จึงนับ request ซ้ำสองรอบ (`at` 26 แทน 13) แก้แล้วโดยเก็บฐานตอน register ค่าที่ steer ไม่เคยถูกวางผิดที่ เพราะ ask ทุกอันของ request นั้นพลาดไปแล้ว (S19); ตัวอ่าน output ที่ model บอกของ PY4 อ่านประโยคบอกงานที่มี placeholder, `...` และ output ของตัวอย่างในโจทย์เป็นค่า: replay gate พบ 20 จาก 21 step back บนคำตอบถูกเป็นการอ่านผิด แก้แล้ว 2026-12-03 อ่านซ้ำ 0 บน PY3 และบนชุดกันไว้ 60 คำตอบ; หลัง act ของ (b) อ่านครบ 17 + 4 ผิด 1 (py2gen-278#0 ยกคำตอบตัวอย่างมาใส่ input ของโจทย์) ตอนนี้ไม่อ่านค่าที่เท่ากับ output ของตัวอย่าง (สองความหมาย; เขียนจากคำตอบเดียว จึง fitted) (S20) |
 | **Learned / latent** | T1-T9 | หยุดพักอยู่ หัวที่เรียนแล้วใช้กับรูปแบบโจทย์ใหม่ไม่ได้ |
-| **การวัดผลผิด** | M1-M20 | แก้หรือถอนหมดแล้ว และกลายเป็นกฎ: จับคู่ในรอบเดียวกัน, ใช้บริบทเต็ม, ไม่ปรับกฎให้เข้ากับชุดทดสอบ, ใช้ชุดแช่แข็ง |
+| **การวัดผลผิด** | M1-M21 | แก้หรือถอนหมดแล้ว และกลายเป็นกฎ: จับคู่ในรอบเดียวกัน, ใช้บริบทเต็ม, ไม่ปรับกฎให้เข้ากับชุดทดสอบ, ใช้ชุดแช่แข็ง |
 
 ### คำสั่งรูปคำตอบของข้อ DeepMind (ตัดสิน 2026-11-11)
 

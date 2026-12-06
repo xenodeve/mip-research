@@ -357,7 +357,7 @@ only the live fork test shows.
     (p 0.006) and +14 / -5 (p 0.032), rule +13 / -2 and +13 / -5, tokens x1.05 and x1.04 (the same within noise). The two together,
     as one candidate (`stack` + `--closing-line` + `--relation-put`), were read once on 84 new final-half `div_big` questions x 2 and
     were not confirmed (rule +6 / -6, reader +5 / -5), and were not stopped on fresh-1201 (100 / 100 both); neither flag is in the
-    best config, which stays `stack` (record `results/bed4/confirm-1201/confirm-read.json`; [benchmarks](benchmarks.md#bed-4-each-mechanism-at-its-point-and-the-best-config-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-112930)).
+    best config, which stays `stack` (record `results/bed4/confirm-1201/confirm-read.json`; [benchmarks](benchmarks.md#bed-4-each-mechanism-at-its-point-and-the-best-config-4b-nvfp4-w4a8--llamacppmip--pc-layer-2026-11-2930)).
 [^stage3]: หมายเหตุ: no gain beyond noise, not a result. Forks from round 9's General traces at each mechanism's own point (base and
     treat continue the same prefix, 2 seeds; development rows; 4B NVFP4 W4A8 · llama.cpp · Colab L4, rule score, not yet through the API
     reader): `--answer-rewind 2` 16 answers, base 6 against treat 7, pairs 2 / 1, one-sided p = 0.5; `--loop-trim` (a thinking loop's

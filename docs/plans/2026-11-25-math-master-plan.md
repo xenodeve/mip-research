@@ -66,7 +66,7 @@ Status words: **done**, **partly** (what is missing is named), **open** (not sta
 |---|---|---|
 | General Style + closers against control, frozen9, 240 pairs | 215 vs 161 by the rule (ERRATA MR-51), 216 vs 161 by the API reader, p = 9e-13; control alone right 5 | 4B NVFP4 W4A8 · llama.cpp · PC layer |
 | Token channel against text puts | gates 1-3 pass; no gain beyond noise (21 vs 19 of 32, p = 0.39) | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer |
-| Round 10 short run (development rows) | rule 29 / 34 / 36 of 38 (A / B / CH); 5,789 steered values, 0 wrong | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer |
+| Round 10 short run (development rows) | rule 25 / 34 / 34 of 38 (A / B / CH), API reader 27 / 35 / 36 (corrected 2026-12-06, ERRATA MR-67: 29 / 34 / 36 was the count before the MR-51 ruling); 5,789 steered values, 0 wrong | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer |
 | frozen10, 48 rows x 2 seeds, arm CH; `--verified-close` by fork at the answer close | **done** (rule score only, no API reader): A 90, B 93 of 96; B alone right 3, A alone right 0, sign test p = 0.125, 0 right to wrong; 5 forced (all `div_big`), gold boxed on all 5; the 3 gains are class "written by software". Now development rows | 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4 |
 | frozen10 rescored by the exact scorer (T14, ERRATA MR-41) | A 90 / B 94 strict (B alone 4, p = 0.0625); A 91 / B 94 with a hedge of equal values or with the 2026-11-11 decimal rule (p = 0.125); A 94 / B 94 with both (p = 1); 0 right to wrong in each. Arm A holds 2 wrong values in 96; every answer B alone gets right changes a form into one box, class "written by software" | 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4 |
 | Best config against plain on bf16 | not run (compute units) | 4B bf16 · vLLM · A100 |
@@ -655,7 +655,7 @@ run time), beyond today's tests.
 |---|---|---|
 | General Style + ตัวปิด loop เทียบ control, frozen9, 240 คู่ | rule 215 เทียบ 161 (ERRATA MR-51), API reader 216 เทียบ 161, p = 9e-13; control ถูกฝ่ายเดียว 5 | 4B NVFP4 W4A8 · llama.cpp · PC layer |
 | token channel เทียบการใส่เป็นข้อความ | ผ่าน gate 1-3; ไม่มีผลเกิน noise (21 เทียบ 19 จาก 32, p = 0.39) | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer |
-| รอบ 10 ชุดสั้น (แถวพัฒนา) | rule 29 / 34 / 36 จาก 38 (A / B / CH); steer 5,789 ค่า ผิด 0 | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer |
+| รอบ 10 ชุดสั้น (แถวพัฒนา) | rule 25 / 34 / 34 จาก 38 (A / B / CH), API reader 27 / 35 / 36 (แก้ 2026-12-06, ERRATA MR-67: 29 / 34 / 36 เป็นยอดก่อนคำตัดสิน MR-51); steer 5,789 ค่า ผิด 0 | 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer |
 | frozen10, 48 แถว x 2 seed, arm CH; `--verified-close` แบบ fork ที่ answer close | **เสร็จ** (เฉพาะ rule score ยังไม่มี API reader): A 90, B 93 จาก 96; B ถูกฝ่ายเดียว 3, A ถูกฝ่ายเดียว 0, sign test p = 0.125, ถูกเป็นผิด 0; บังคับตอบ 5 (ทั้งหมด `div_big`) ใส่ค่าถูกทั้ง 5; 3 ข้อที่พลิกเป็นชั้น "software เขียน" กลายเป็นแถวพัฒนาแล้ว | 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4 |
 | frozen10 ให้คะแนนใหม่ด้วยตัวให้คะแนน exact (T14, ERRATA MR-41) | A 90 / B 94 แบบเข้ม (B ถูกฝ่ายเดียว 4, p = 0.0625); A 91 / B 94 เมื่อนับสองกล่องที่ค่าเท่ากัน หรือเมื่อใช้กฎทศนิยมของ 2026-11-11 (p = 0.125); A 94 / B 94 เมื่อนับทั้งสอง (p = 1); ไม่มีข้อไหนจากถูกเป็นผิดในทุกแบบ arm A มีค่าผิด 2 ค่าจาก 96; ทุกคำตอบที่ B ถูกฝ่ายเดียวเป็นการเปลี่ยนรูปให้เหลือกล่องเดียว คลาส "เขียนโดย software" | 4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4 |
 | best config เทียบ plain บน bf16 | ยังไม่ได้รัน (compute unit) | 4B bf16 · vLLM · A100 |
