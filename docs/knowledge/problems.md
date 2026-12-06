@@ -30,9 +30,22 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   round 9 traces the right value's first token was already the model's first choice at 92.3 % of 300 puts (a rank probe; AGENTS.md
   reads the same number as low reach for widening the readers: both readings stand). In Search the passing act has the same shape:
   the step back comes before the guessed name is written (IV-S1; a reading).
+- **The stack study (2026-12-06; CPU, descriptive, not an ablation):** on bed 4 (586 pairs, 293 q, rule score; **4B NVFP4 W4A8 ·
+  llama.cpp+MIP · PC layer**) `stack` was right where control was not on 80 answers: 79 (65 q) where control ended stuck, 1 (1 q) of
+  the 8 (5 q) where control finished wrong; `stack` never ended stuck, and turned 3 right answers (3 q) into finished-wrong ones. The
+  events of those 80 do not separate the parts: a closer or step back in 40 (34 q), a needed steer (its first token not the model's
+  top-1) in 64 (56 q), neither in 7 (6 q). So the gain on record is on answers control left stuck; that the closers made it is the
+  reading the ablations support (the puts alone lost, I10, another build), not something this cross-tab shows; whether the value at its
+  slot fixes a finished-wrong answer has no evidence either way (8 answers, 5 q). PY4e already runs the closers (stuck 0 of 408), so
+  its room is finished-wrong answers only (73 answers, 50 q). The General Style `=` puts ported to PY4's program text as they are fail
+  the simulation gate: the first act lands at a value the model did not write on 34 right answers (29 q) and 21 wrong (19 q); the
+  study subagent reports, under the program trace oracle, at least 11 misread answers (11 q), `^` read as power in 1 q (17 puts), and
+  reach at or before the first false trace line of 3 answers (3 q). Not built. PY5, the sandbox's form of the value at its slot,
+  fails gate 1 as its reader reads today (PB-36). Records: [`stack-study-bed4-crosstab.json`](../../results/modules-1205/stack-study-bed4-crosstab.json),
+  [`stack-study-py4-replay-backtick.json`](../../results/modules-1205/stack-study-py4-replay-backtick.json) (modules plan PY4s).
 - **Cause (as far as measured):** the reverts are measured; the contrast is measured in both modules. That steering at the first wrong
   value fixes it **in the sandbox** is not measured yet: PY4b V2 (a raise at the output slot) never got to test it because of an engine
-  limit (PB-05), and PY5 (a trace line checked where it is written, IV-P7) is not built; its reader fires on 85 of 178 right answers.
+  limit (PB-05), and PY5 (a trace line checked where it is written, IV-P7) is not built; its reader fires on 85 of 178 right answers, and read by hand on 2026-12-06 it fails gate 1: 0 real false claims in 51 fires (PB-36).
 - **Status:** PY4 (c) (software answers) is confirmed; (a) and (b) not passed; PY4d failed; PY4e/PY4f open (modules plan).
 - **How not to repeat it:** reuse first (CM-00): Math's answer to this problem was on record before PY4 was designed. Before designing
   an act, ask where the model's first wrong value is written, and act there, before the model builds on it (CM-01). An act after the chain is finished (a correction, a value before a close, a false-side line, a return) is
@@ -267,6 +280,31 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **How not to repeat it:** a long replay, census or build writes its progress as it goes and can restart from where it stopped; a
   stopped job is restarted, not dropped. Memory does not limit the number of subagents (the PC pages).
 
+### PB-36 A reader that binds a name to a value reads a length, a what-if or a prose word as the variable's value
+- **Case:** a reader of the model's thinking binds a program variable's name to the literal written beside it (`NAME =`, `is`,
+  `becomes`, `is now`) and calls the line false when the literal is no value the variable takes in the run. The same name also stands
+  in other roles: after "the length of" or "the number of" (the literal is a size, not the variable's value); in a what-if (the name
+  set to a value the run never gives, or a branch the run never takes); as a plain word in a count; with an element of the variable as
+  the true subject; as the last operand of an expression whose value is the one stated.
+- **Evidence (PY5's reader, gate 1, 2026-12-06; records of 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, the PY4e final first pass,
+  development rows):** on the reader's exact subset (a false claim on a variable whose trace holds one value) the count was 28
+  answers (22 q) of the room bank, 24 (18 q) at or before the first false line, and it fired on 75 right answers (58 q). A hand read by
+  a subagent in its own context (the developer's ruling of 2026-12-06: counts and ids only), with the categories and a seeded sample
+  fixed before reading: **0 real false claims in 51 fires read** (all 31 of right (b), a seeded 10 of the 44 of right (a), a seeded 10
+  of the 24 room answers at or before the first false line), every one a misread. By pattern: length / number of 44, what-if 4, a prose
+  word 1, an element as subject 1, the last operand of an expression 1 ([`py5-gate1.json`](../../results/modules-1205/py5-gate1.json),
+  [`py5-gate1-rules.json`](../../results/modules-1205/py5-gate1-rules.json), [`py5-exact-reach.json`](../../results/modules-1205/py5-exact-reach.json)).
+- **Cause:** the reader keys on the name and the literal, not on what the sentence says of the name, so any mismatch reads as a slip.
+  The exact subset (one value in the whole trace) gathers these misreads, since a size or a supposed value is almost never the
+  variable's one value.
+- **Status:** PY5 not built. Its reach numbers on record (2026-12-04 and 2026-12-06) are reader counts, not reach (ERRATA MR-68). Next:
+  the reader fixed from the patterns' statements, reach recounted, gate 1 again on a fresh seeded sample (modules plan PY5). Side
+  finding: in 4 of the 44 length fires the stated length is itself false against `len()` of the single-valued variable, a candidate
+  exact reader of its own (IV-P9).
+- **How not to repeat it:** a reader that binds a name to a value refuses the name after "length of", "number of" or "size of", in a
+  conditional or what-if clause, and in prose that states no assignment or state of that name; its precision is read by hand on a
+  seeded sample fixed before reading, and reported, before any of its counts is quoted as reach (CM-09, CM-16; PB-11).
+
 ---
 
 ## ภาษาไทย
@@ -297,9 +335,21 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   Math มาแล้ว: `--question-close` ถูกกลายเป็นผิด 3 จาก 20 คู่ งานย้ายไปอยู่ในคำตอบ (IV-M15) บน trace รอบ 9 token แรกของค่าที่ถูกเป็นตัวเลือกแรกของ model อยู่แล้ว 92.3 % ของ 300
   จุด (rank probe; AGENTS.md อ่านตัวเลขเดียวกันว่าการขยายตัวอ่านมี reach ต่ำ ทั้งสองการอ่านใช้ได้) ใน Search การแทรกแซงที่ผ่านก็มีรูปเดียวกัน คือ step
   back ก่อนที่ชื่อที่เดาจะถูกเขียน (IV-S1; เป็นการอ่าน)
+- **การศึกษา stack (2026-12-06; CPU ใช้บรรยาย ไม่ใช่ ablation):** บน bed 4 (586 คู่ 293 โจทย์ คะแนน rule; **4B NVFP4 W4A8 ·
+  llama.cpp+MIP · PC layer**) `stack` ถูกในจุดที่ control ไม่ถูก 80 คำตอบ: 79 (65 โจทย์) เป็นจุดที่ control ค้าง (stuck) และ 1 (1 โจทย์)
+  จาก 8 (5 โจทย์) ที่ control ตอบจบแต่ผิด; `stack` ไม่เคยค้าง และทำให้คำตอบถูก 3 ตัว (3 โจทย์) กลายเป็นตอบจบแต่ผิด event ของ 80 ตัวนั้น
+  แยกส่วนกันไม่ออก: มี closer หรือ step back 40 (34 โจทย์) มี steer ที่จำเป็น (token แรกไม่ใช่ top-1 ของ model) 64 (56 โจทย์) ไม่มีทั้งสองอย่าง
+  7 (6 โจทย์) ผลดีที่มีบันทึกจึงอยู่ที่คำตอบที่ control ค้าง ส่วนที่ว่า closer เป็นตัวทำนั้นเป็นการอ่านที่ ablation สนับสนุน (การใส่ค่าอย่างเดียวแพ้,
+  I10, build อื่น) ไม่ใช่สิ่งที่ตารางนี้แสดง; ค่าตรงตำแหน่งแก้คำตอบที่ตอบจบแต่ผิดได้หรือไม่ ยังไม่มีหลักฐานทั้งสองทาง (8 คำตอบ 5 โจทย์) PY4e เปิด
+  closer อยู่แล้ว (ค้าง 0 จาก 408) ช่องของมันจึงเป็นคำตอบที่ตอบจบแต่ผิดเท่านั้น (73 คำตอบ 50 โจทย์) การยกการใส่ `=` ของ General Style
+  มาใช้กับข้อความโปรแกรมของ PY4 ตามที่เป็นอยู่ ไม่ผ่าน gate ของ simulation: การแทรกแซงครั้งแรกตกที่ค่าที่ model ไม่ได้เขียน ในคำตอบถูก 34 ตัว
+  (29 โจทย์) และคำตอบผิด 21 ตัว (19 โจทย์); subagent ที่ศึกษารายงานว่า เมื่อเทียบกับ trace ของโปรแกรม อ่านผิดอย่างน้อย 11 คำตอบ (11 โจทย์)
+  อ่าน `^` เป็นยกกำลังใน 1 โจทย์ (17 ครั้ง) และ reach ที่หรือก่อนบรรทัด trace ผิดบรรทัดแรก 3 คำตอบ (3 โจทย์) ไม่สร้าง PY5 ซึ่งเป็นรูปของ
+  ค่าตรงตำแหน่งใน sandbox ไม่ผ่าน gate 1 ตามที่ตัวอ่านอ่านอยู่ตอนนี้ (PB-36) record: [`stack-study-bed4-crosstab.json`](../../results/modules-1205/stack-study-bed4-crosstab.json),
+  [`stack-study-py4-replay-backtick.json`](../../results/modules-1205/stack-study-py4-replay-backtick.json) (แผน module PY4s)
 - **สาเหตุ (เท่าที่วัดได้):** การย้อนกลับวัดแล้ว และการเทียบกันวัดแล้วทั้งสอง module แต่การ steer ที่ค่าผิดตัวแรกจะแก้ได้**ใน sandbox**หรือไม่ ยังไม่ได้วัด:
   PY4b V2 (raise ที่ตำแหน่ง output) ไม่เคยได้ทดสอบเพราะข้อจำกัดของ engine (PB-05) และ PY5 (ตรวจบรรทัด trace ตรงที่เขียน, IV-P7) ยังไม่สร้าง
-  ตัวอ่านของมันทำงานบนคำตอบถูก 85 จาก 178
+  ตัวอ่านของมันทำงานบนคำตอบถูก 85 จาก 178 และเมื่ออ่านด้วยมือวันที่ 2026-12-06 ก็ไม่ผ่าน gate 1: ไม่มี claim ที่ผิดจริงเลยใน 51 ครั้งที่อ่าน (PB-36)
 - **สถานะ:** PY4 (c) (software ตอบ) ยืนยันแล้ว; (a) และ (b) ไม่ผ่าน; PY4d ไม่ผ่าน; PY4e/PY4f เปิดอยู่ (แผน module)
 - **วิธีไม่ให้ซ้ำ:** ใช้ของเดิมก่อน (CM-00): คำตอบของ Math ต่อปัญหานี้มีบันทึกอยู่แล้วก่อนออกแบบ PY4 ก่อนออกแบบการแทรกแซง ถามว่าค่าผิดตัวแรกของ model
   ถูกเขียนตรงไหน แล้วแทรกแซงตรงนั้น ก่อนที่ model จะต่อยอดจากมัน (CM-01)
@@ -509,3 +559,24 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **หลักฐาน:** census สองครั้งและ parity run สองครั้งถูก harness หยุดตอนหน่วยความจำเหลือน้อย (2026-11-25, AGENTS.md)
 - **วิธีไม่ให้ซ้ำ:** replay census หรือ build ที่ยาวต้องเขียนความคืบหน้าไปเรื่อย ๆ และเริ่มต่อจากจุดที่หยุดได้; งานที่ถูกหยุดต้องเริ่มใหม่ ไม่ใช่ทิ้ง
   หน่วยความจำไม่ได้จำกัดจำนวน subagent (เครื่องใช้ page)
+
+### PB-36 ตัวอ่านที่ผูกชื่อกับค่า อ่านความยาว สมมติฐาน หรือคำในประโยคธรรมดา เป็นค่าของตัวแปร
+- **กรณี:** ตัวอ่าน thinking ผูกชื่อตัวแปรของโปรแกรมกับ literal ที่เขียนอยู่ข้าง ๆ (`NAME =`, `is`, `becomes`, `is now`) แล้วถือว่าบรรทัดนั้นผิด
+  เมื่อ literal ไม่ใช่ค่าใดเลยที่ตัวแปรมีตอนรัน แต่ชื่อเดียวกันยังใช้ในบทบาทอื่นด้วย: ตามหลัง "the length of" หรือ "the number of" (literal เป็น
+  ขนาด ไม่ใช่ค่าของตัวแปร); ในประโยคสมมติ (ตั้งชื่อนั้นเป็นค่าที่การรันไม่เคยให้ หรือ branch ที่ไม่เคยเข้า); เป็นคำธรรมดาในการนับ; มีสมาชิกตัวหนึ่ง
+  ของตัวแปรเป็นประธานจริง; หรือเป็น operand ตัวสุดท้ายของนิพจน์ที่ค่าที่บอกเป็นค่าของทั้งนิพจน์
+- **หลักฐาน (ตัวอ่านของ PY5, gate 1, 2026-12-06; record ของ 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, first pass สุดท้ายของ PY4e, แถว
+  development):** บนส่วน exact ของตัวอ่าน (claim ผิดบนตัวแปรที่ trace มีค่าเดียว) นับได้ 28 คำตอบ (22 โจทย์) ใน room bank, 24 (18 โจทย์)
+  ที่หรือก่อนบรรทัดผิดบรรทัดแรก และยิงบนคำตอบถูก 75 ตัว (58 โจทย์) subagent อ่านด้วยมือใน context ของตัวเอง (คำตัดสินของผู้พัฒนา 2026-12-06:
+  รายงานเฉพาะจำนวนและ id) โดยกำหนดหมวดและตัวอย่างแบบ seed ไว้ก่อนอ่าน: **ไม่มี claim ที่ผิดจริงเลยใน 51 ครั้งที่อ่าน** (right (b) ทั้ง 31,
+  right (a) แบบ seed 10 จาก 44, room แบบ seed 10 จาก 24 ตัวที่อยู่ที่หรือก่อนบรรทัดผิดบรรทัดแรก) ทุกตัวเป็นการอ่านผิด แยกตามรูปแบบ: ความยาว /
+  จำนวนของ 44, สมมติ 4, คำธรรมดา 1, สมาชิกเป็นประธาน 1, operand ตัวสุดท้ายของนิพจน์ 1 ([`py5-gate1.json`](../../results/modules-1205/py5-gate1.json),
+  [`py5-gate1-rules.json`](../../results/modules-1205/py5-gate1-rules.json), [`py5-exact-reach.json`](../../results/modules-1205/py5-exact-reach.json))
+- **สาเหตุ:** ตัวอ่านจับที่ชื่อกับ literal ไม่ได้ดูว่าประโยคพูดอะไรเกี่ยวกับชื่อนั้น ค่าที่ไม่ตรงทุกตัวจึงถูกอ่านเป็น slip ส่วน exact (ค่าเดียวทั้ง trace)
+  รวมการอ่านผิดพวกนี้ไว้ เพราะขนาดหรือค่าสมมติแทบไม่เคยเป็นค่าเดียวของตัวแปร
+- **สถานะ:** PY5 ยังไม่สร้าง ตัวเลข reach ของมันที่มีบันทึก (2026-12-04 และ 2026-12-06) เป็นจำนวนของตัวอ่าน ไม่ใช่ reach (ERRATA MR-68)
+  ขั้นต่อไป: แก้ตัวอ่านจากข้อความของรูปแบบ นับ reach ใหม่ แล้วทำ gate 1 อีกครั้งบนตัวอย่าง seed ชุดใหม่ (แผน module PY5) สิ่งที่พบข้างทาง:
+  ใน 4 จาก 44 ครั้งที่เป็นความยาว ความยาวที่บอกเองก็ผิดเมื่อเทียบกับ `len()` ของตัวแปรค่าเดียว เป็นตัวเลือกของตัวอ่าน exact อีกตัว (IV-P9)
+- **วิธีไม่ให้ซ้ำ:** ตัวอ่านที่ผูกชื่อกับค่าต้องปฏิเสธชื่อที่ตามหลัง "length of", "number of" หรือ "size of" ชื่อในประโยคเงื่อนไขหรือประโยคสมมติ
+  และชื่อในประโยคธรรมดาที่ไม่ได้บอกการกำหนดค่าหรือสถานะของชื่อนั้น ความแม่นของมันต้องอ่านด้วยมือบนตัวอย่าง seed ที่กำหนดก่อนอ่าน และรายงาน
+  ก่อนจะยกจำนวนใดของมันเป็น reach (CM-09, CM-16; PB-11)

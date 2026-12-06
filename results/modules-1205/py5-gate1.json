@@ -1,0 +1,165 @@
+{
+ "by": "study subagent for the master agent, 2026-12-06; CPU only, no model run; counts, ids, labels and pattern descriptions only, no gold, value, program or reply text",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, records of the PY4e final first pass (bed4/fp-py4ef-c00..c03/antiloop); CPU only, no model run",
+ "read": "2026-12-06T10:14:32.620523+07:00",
+ "ruling": "read under the developer ruling of 2026-12-06 (dialog answer via coordinator): the subagent read these PY4e first-pass answers in its own context; counts and ids only here",
+ "rules_file": "py5_gate1_rules.json (written before any text was read)",
+ "groups": {
+  "right (b) all": {
+   "n": 31,
+   "categories": {
+    "M1": {
+     "answers": 31,
+     "questions": 27,
+     "ids": [
+      "py2gen-104#0",
+      "py2gen-104#1",
+      "py2gen-139#1",
+      "py2gen-149#1",
+      "py2gen-20#0",
+      "py2gen-20#1",
+      "py2gen-208#1",
+      "py2gen-237#1",
+      "py2gen-256#1",
+      "py2gen-281#0",
+      "py2gen-281#1",
+      "py2gen-282#0",
+      "py2gen-283#1",
+      "py2gen-287#1",
+      "py2gen-300#0",
+      "py2gen-333#1",
+      "py2gen-344#0",
+      "py2gen-374#0",
+      "py2gen-375#0",
+      "py2gen-383#1",
+      "py2gen-389#1",
+      "py2gen-391#0",
+      "py2gen-391#1",
+      "py2gen-398#0",
+      "py2gen-417#0",
+      "py2gen-433#0",
+      "py2gen-436#1",
+      "py2gen-464#1",
+      "py2gen-479#0",
+      "py2gen-61#0",
+      "py2gen-73#0"
+     ]
+    },
+    "M2": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "M3": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "M4": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   },
+   "precision": "0/31",
+   "M1_patterns": {
+    "the name follows \"length of\" / \"number of\": the claim states len(name), not the variable": 27,
+    "a what-if: the name set to a value the run never gives (\"If n = ...\", a branch the run never takes)": 1,
+    "the name used as a plain English word in a count (\"N nums\")": 1,
+    "an element of the variable stated with the variable as subject (\"x in s is x\")": 1,
+    "the name is the last operand of an expression and the stated value is the expression's (\"cnt * N - a = N\")": 1
+   },
+   "len_claims_whose_length_is_itself_false": [
+    "py2gen-389#1"
+   ]
+  },
+  "right (a) seeded 10 of 44 (random.Random(20261206).sample(sorted ids,10))": {
+   "n": 10,
+   "categories": {
+    "M1": {
+     "answers": 10,
+     "questions": 10,
+     "ids": [
+      "py2gen-117#0",
+      "py2gen-124#1",
+      "py2gen-238#1",
+      "py2gen-28#1",
+      "py2gen-298#1",
+      "py2gen-318#0",
+      "py2gen-339#0",
+      "py2gen-366#1",
+      "py2gen-435#0",
+      "py2gen-68#1"
+     ]
+    },
+    "M2": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "M3": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "M4": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   },
+   "precision": "0/10",
+   "M1_patterns": {
+    "the name follows \"length of\" / \"number of\": the claim states len(name), not the variable": 7,
+    "a what-if: the name set to a value the run never gives (\"If n = ...\", a branch the run never takes)": 3
+   },
+   "len_claims_whose_length_is_itself_false": []
+  },
+  "room at/before first false, seeded 10 of 24 (random.Random(20261207).sample(sorted ids,10))": {
+   "n": 10,
+   "categories": {
+    "M1": {
+     "answers": 10,
+     "questions": 9,
+     "ids": [
+      "py2gen-102#1",
+      "py2gen-121#0",
+      "py2gen-13#1",
+      "py2gen-213#0",
+      "py2gen-215#0",
+      "py2gen-251#0",
+      "py2gen-251#1",
+      "py2gen-395#1",
+      "py2gen-472#1",
+      "py2gen-68#0"
+     ]
+    },
+    "M2": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "M3": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "M4": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   },
+   "precision": "0/10",
+   "M1_patterns": {
+    "the name follows \"length of\" / \"number of\": the claim states len(name), not the variable": 10
+   },
+   "len_claims_whose_length_is_itself_false": [
+    "py2gen-215#0",
+    "py2gen-251#0",
+    "py2gen-251#1"
+   ]
+  }
+ },
+ "stripped": "example quotes in two pattern descriptions had their digits replaced by N when copied into the repo (the numbers could be reply values)"
+}

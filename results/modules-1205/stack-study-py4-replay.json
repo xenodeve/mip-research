@@ -1,0 +1,255 @@
+{
+ "by": "study subagent for the master agent, 2026-12-06; CPU only, no model run; counts, ids, labels and pattern descriptions only, no gold, value, program or reply text",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, records of the PY4e final first pass (bed4/fp-py4ef-c00..c03/antiloop); CPU only, no model run",
+ "answers": 408,
+ "right_rule": 333,
+ "room_keys": 73,
+ "right_bank_keys": 15,
+ "arms": {
+  "general": {
+   "spec": "inline_calc,mathbackend,inline_plain,no_digit_join,think_only",
+   "counts": {
+    "refused": 0,
+    "right: answers": 333,
+    "right: answers with any event": 251,
+    "right: event ended: stuck": 1,
+    "right: put another form | python agrees": 3,
+    "right: put another value | python DIFFERS": 1,
+    "right: put another value | python agrees": 6,
+    "right: put events": 875,
+    "right: put same | python agrees": 654,
+    "right: put same | python agrees (true division)": 4,
+    "right: put shortcut | python agrees": 11,
+    "right: put unread | python DIFFERS": 3,
+    "right: put unread | python agrees": 193,
+    "right: replay to end": 126,
+    "right: stop ended: stuck": 1,
+    "right: stop value: another form": 3,
+    "right: stop value: another value": 7,
+    "right: stop value: unread": 196,
+    "room bank: any event": 69,
+    "room bank: stop another value": 5,
+    "wrong: answers": 75,
+    "wrong: answers with any event": 71,
+    "wrong: put another value | python agrees": 5,
+    "wrong: put events": 249,
+    "wrong: put same | python agrees": 180,
+    "wrong: put same | unknown (python reading not literal arithmetic)": 5,
+    "wrong: put shortcut | python agrees": 1,
+    "wrong: put unread | python agrees": 57,
+    "wrong: put unread | python agrees (true division)": 1,
+    "wrong: replay to end": 12,
+    "wrong: stop value: another value": 5,
+    "wrong: stop value: unread": 58
+   },
+   "distinct_q": {
+    "right: answers with any event": 148,
+    "right: stop ended: stuck": 1,
+    "right: stop value: another form": 3,
+    "right: stop value: another value": 7,
+    "right: stop value: unread": 130,
+    "room bank: any event": 49,
+    "room bank: stop another value": 4,
+    "wrong: answers with any event": 49,
+    "wrong: stop value: another value": 4,
+    "wrong: stop value: unread": 42
+   },
+   "stop_another_value_ids": {
+    "wrong": [
+     "py2gen-420#1",
+     "py2gen-53#0",
+     "py2gen-17#0",
+     "py2gen-463#0",
+     "py2gen-463#1"
+    ],
+    "right": [
+     "py2gen-27#1",
+     "py2gen-286#0",
+     "py2gen-257#0",
+     "py2gen-89#1",
+     "py2gen-210#0",
+     "py2gen-80#1",
+     "py2gen-287#0"
+    ]
+   }
+  },
+  "question_quote": {
+   "spec": "question_quote,think_only",
+   "counts": {
+    "refused": 0,
+    "right: answers": 333,
+    "right: answers with any event": 4,
+    "right: event ended: stuck": 4,
+    "right: put events": 0,
+    "right: replay to end": 329,
+    "right: stop ended: stuck": 4,
+    "room bank: any event": 12,
+    "wrong: answers": 75,
+    "wrong: answers with any event": 13,
+    "wrong: event ended: stuck": 13,
+    "wrong: put events": 0,
+    "wrong: replay to end": 62,
+    "wrong: stop ended: stuck": 13
+   },
+   "distinct_q": {
+    "right: answers with any event": 4,
+    "right: stop ended: stuck": 4,
+    "room bank: any event": 12,
+    "wrong: answers with any event": 12,
+    "wrong: stop ended: stuck": 12
+   },
+   "stop_another_value_ids": {}
+  },
+  "approx_put": {
+   "spec": "approx_put,think_only",
+   "counts": {
+    "refused": 0,
+    "right: answers": 333,
+    "right: answers with any event": 7,
+    "right: event approx value": 3,
+    "right: event ended: stuck": 4,
+    "right: put events": 0,
+    "right: replay to end": 326,
+    "right: stop approx value": 3,
+    "right: stop ended: stuck": 4,
+    "room bank: any event": 12,
+    "wrong: answers": 75,
+    "wrong: answers with any event": 13,
+    "wrong: event ended: stuck": 13,
+    "wrong: put events": 0,
+    "wrong: replay to end": 62,
+    "wrong: stop ended: stuck": 13
+   },
+   "distinct_q": {
+    "right: answers with any event": 6,
+    "right: stop approx value": 2,
+    "right: stop ended: stuck": 4,
+    "room bank: any event": 12,
+    "wrong: answers with any event": 12,
+    "wrong: stop ended: stuck": 12
+   },
+   "stop_another_value_ids": {}
+  },
+  "letter_count": {
+   "spec": "letter_count,think_only",
+   "counts": {
+    "refused": 0,
+    "right: answers": 333,
+    "right: answers with any event": 4,
+    "right: event ended: stuck": 4,
+    "right: put events": 0,
+    "right: replay to end": 329,
+    "right: stop ended: stuck": 4,
+    "room bank: any event": 12,
+    "wrong: answers": 75,
+    "wrong: answers with any event": 13,
+    "wrong: event ended: stuck": 13,
+    "wrong: put events": 0,
+    "wrong: replay to end": 62,
+    "wrong: stop ended: stuck": 13
+   },
+   "distinct_q": {
+    "right: answers with any event": 4,
+    "right: stop ended: stuck": 4,
+    "room bank: any event": 12,
+    "wrong: answers with any event": 12,
+    "wrong: stop ended: stuck": 12
+   },
+   "stop_another_value_ids": {}
+  },
+  "question_line": {
+   "spec": "question_line,think_only",
+   "counts": {
+    "refused": 0,
+    "right: answers": 333,
+    "right: answers with any event": 4,
+    "right: event ended: stuck": 4,
+    "right: put events": 0,
+    "right: replay to end": 329,
+    "right: stop ended: stuck": 4,
+    "room bank: any event": 12,
+    "wrong: answers": 75,
+    "wrong: answers with any event": 13,
+    "wrong: event ended: stuck": 13,
+    "wrong: put events": 0,
+    "wrong: replay to end": 62,
+    "wrong: stop ended: stuck": 13
+   },
+   "distinct_q": {
+    "right: answers with any event": 4,
+    "right: stop ended: stuck": 4,
+    "room bank: any event": 12,
+    "wrong: answers with any event": 12,
+    "wrong: stop ended: stuck": 12
+   },
+   "stop_another_value_ids": {}
+  },
+  "long_value": {
+   "spec": "inline_calc,mathbackend,inline_plain,no_digit_join,think_only,long_value",
+   "counts": {
+    "refused": 0,
+    "right: answers": 333,
+    "right: answers with any event": 251,
+    "right: event ended: stuck": 1,
+    "right: put another form | python agrees": 3,
+    "right: put another value | python DIFFERS": 1,
+    "right: put another value | python agrees": 6,
+    "right: put events": 875,
+    "right: put same | python agrees": 654,
+    "right: put same | python agrees (true division)": 4,
+    "right: put shortcut | python agrees": 11,
+    "right: put unread | python DIFFERS": 3,
+    "right: put unread | python agrees": 193,
+    "right: replay to end": 126,
+    "right: stop ended: stuck": 1,
+    "right: stop value: another form": 3,
+    "right: stop value: another value": 7,
+    "right: stop value: unread": 196,
+    "room bank: any event": 69,
+    "room bank: stop another value": 5,
+    "wrong: answers": 75,
+    "wrong: answers with any event": 71,
+    "wrong: put another value | python agrees": 5,
+    "wrong: put events": 249,
+    "wrong: put same | python agrees": 180,
+    "wrong: put same | unknown (python reading not literal arithmetic)": 5,
+    "wrong: put shortcut | python agrees": 1,
+    "wrong: put unread | python agrees": 57,
+    "wrong: put unread | python agrees (true division)": 1,
+    "wrong: replay to end": 12,
+    "wrong: stop value: another value": 5,
+    "wrong: stop value: unread": 58
+   },
+   "distinct_q": {
+    "right: answers with any event": 148,
+    "right: stop ended: stuck": 1,
+    "right: stop value: another form": 3,
+    "right: stop value: another value": 7,
+    "right: stop value: unread": 130,
+    "room bank: any event": 49,
+    "room bank: stop another value": 4,
+    "wrong: answers with any event": 49,
+    "wrong: stop value: another value": 4,
+    "wrong: stop value: unread": 42
+   },
+   "stop_another_value_ids": {
+    "wrong": [
+     "py2gen-420#1",
+     "py2gen-53#0",
+     "py2gen-17#0",
+     "py2gen-463#0",
+     "py2gen-463#1"
+    ],
+    "right": [
+     "py2gen-27#1",
+     "py2gen-286#0",
+     "py2gen-257#0",
+     "py2gen-89#1",
+     "py2gen-210#0",
+     "py2gen-80#1",
+     "py2gen-287#0"
+    ]
+   }
+  }
+ }
+}

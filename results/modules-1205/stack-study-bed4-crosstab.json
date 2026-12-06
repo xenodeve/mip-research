@@ -1,0 +1,118 @@
+{
+ "by": "master agent of 2026-12-06, rerun of the study subagent's decomp_q.py on the stored bed 4 records (CPU only, counts only, no gold, value or reply text)",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (bed 4 comparison stages, RTX 5060 Ti and RTX 4070 SUPER, both arms of a stage on one card); CPU only, no model run",
+ "what": "which part of stack helps: a descriptive cross-tab of control -> stack per (id, sample) pair, by the rule score; not an ablation. A pair key is control state -> stack state, a state being right, stopwrong (finished wrong) or stuck (finish not stop). A win is control not right -> stack right; the win rows say which events the stack answer holds (one answer can hold several).",
+ "stages": [
+  "W6-MATH (arm)",
+  "final CD",
+  "fresh1127 a2",
+  "fresh1127 b2",
+  "final FPab",
+  "W4b FPab (arm)",
+  "final muldiv"
+ ],
+ "stages_development_rows_apart": [
+  "optA 4070",
+  "optA 5060"
+ ],
+ "stack_stuck_answers": 0,
+ "excluding_optA": {
+  "all pairs": {
+   "answers": 586,
+   "questions": 293
+  },
+  "right->right": {
+   "answers": 488,
+   "questions": 271
+  },
+  "right->stopwrong": {
+   "answers": 3,
+   "questions": 3
+  },
+  "stopwrong->right": {
+   "answers": 1,
+   "questions": 1
+  },
+  "stopwrong->stopwrong": {
+   "answers": 7,
+   "questions": 4
+  },
+  "stuck->right": {
+   "answers": 79,
+   "questions": 65
+  },
+  "stuck->stopwrong": {
+   "answers": 8,
+   "questions": 6
+  },
+  "win with closer or step back (loop close, answer close, answer rewind or stream action event)": {
+   "answers": 40,
+   "questions": 34
+  },
+  "win with a needed steer (a steered value whose first token was not the model's top-1)": {
+   "answers": 64,
+   "questions": 56
+  },
+  "win with neither": {
+   "answers": 7,
+   "questions": 6
+  },
+  "win with the question line": {
+   "answers": 22,
+   "questions": 19
+  }
+ },
+ "including_optA_development_rows": {
+  "all pairs": {
+   "answers": 622,
+   "questions": 311
+  },
+  "right->right": {
+   "answers": 501,
+   "questions": 279
+  },
+  "right->stopwrong": {
+   "answers": 4,
+   "questions": 4
+  },
+  "stopwrong->right": {
+   "answers": 1,
+   "questions": 1
+  },
+  "stopwrong->stopwrong": {
+   "answers": 7,
+   "questions": 4
+  },
+  "stuck->right": {
+   "answers": 95,
+   "questions": 77
+  },
+  "stuck->stopwrong": {
+   "answers": 14,
+   "questions": 11
+  },
+  "win with closer or step back (loop close, answer close, answer rewind or stream action event)": {
+   "answers": 54,
+   "questions": 44
+  },
+  "win with a needed steer (a steered value whose first token was not the model's top-1)": {
+   "answers": 79,
+   "questions": 67
+  },
+  "win with neither": {
+   "answers": 8,
+   "questions": 7
+  },
+  "win with the question line": {
+   "answers": 34,
+   "questions": 28
+  }
+ },
+ "stack_answers_with_event_excluding_optA": {
+  "closer or step back": 200,
+  "needed steer": 490,
+  "question line": 218
+ },
+ "reading": "the gain on record is on answers control left stuck (79 of 80 wins); stack never ends stuck. The events cannot separate the closers from the steered values: 40 of the 80 wins (34 q) hold a closer or step back event, 64 (56 q) a needed steer, 7 (6 q) neither. Ablations on record: the General Style puts alone lost (197 vs 209, 4B bf16 · vLLM · A100), the General Style with the closers won (215 vs 161 of 240, 4B NVFP4 W4A8 · llama.cpp · PC layer). Finished-wrong answers: 1 of 8 (5 q) turned right. Costs: right -> finished wrong 3 (3 q).",
+ "script": "decomp.py / decomp_q.py (the study subagent's scratch scripts; not in the repo)"
+}

@@ -363,6 +363,11 @@ cause. "Not shown" means no lead beyond noise; it is not a measured harm.
   llama.cpp+MIP · PC layer**): a false trace line in 54 of 62 stuck or wrong answers (36 q); in 22 of 26 exact cycles (18 q) the first
   false line comes before the loop's onset. **But the reader also fires on 85 of 178 right answers (62 q)**, so the reach is an upper
   bound until a stratified read.
+- **Gate 1 (2026-12-06): failed.** On the PY4e final first pass (development rows, same build label) the reader's exact subset (a
+  false claim on a variable whose trace holds one value) counted 28 answers (22 q) of the room bank and fired on 75 right answers
+  (58 q); a hand read of 51 of its fires, sample and categories fixed before reading, found 0 real false claims: the name after
+  "length of" / "number of" read as the variable's value (44), what-ifs (4), and three single cases (PB-36;
+  [`py5-gate1.json`](../../results/modules-1205/py5-gate1.json)). **The reach above and these counts are reader counts, not reach** (ERRATA MR-68).
 - **Why it is the candidate:** it acts at the first wrong value, before the model builds its output on it, as IV-M1 does. Not shown
   yet; its gate is the reader's precision first.
 
@@ -374,6 +379,18 @@ cause. "Not shown" means no lead beyond noise; it is not a measured harm.
   print lost on coding (LCB hard 20: 17 vs 13-15, S6). `--sandbox-open`: tests with a fake kernel only.
 - **Why:** the sentence is a hint (rule 3c); a small model rarely opens a block on its own, and calls it makes come after the thinking
   (S2: 203 of 205).
+
+### IV-P9 A stated length checked against `len()` (an idea, not built)
+- **What:** where the model writes the size of a program variable ("the length of NAME is N", "NAME has N items") at a point where
+  the variable takes one value in the whole trace, the claim read as `len(NAME)` and checked against the trace, which is exact there;
+  on a mismatch the sandbox's act at its slot (a step back and the computed length steered, in the model's voice).
+- **Evidence:** found inside PY5's gate 1 (2026-12-06; records of **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, development rows): of
+  the 44 length claims PY5's reader misread as the variable's value, in 4 the stated length is itself false against `len()` (ids in
+  [`py5-gate1.json`](../../results/modules-1205/py5-gate1.json)). Reach not counted (no first false line, no distinct-question count), so it is an idea
+  (modules plan PY5b).
+- **Gate before it is built:** reach on the room counted first (distinct q, at or before the first false line) with its fires on right
+  answers; precision by a hand read on a seeded sample fixed before reading; PB-36's refusals (what-if, prose) kept.
+- **Transfers:** a size claim is a value at its slot too (IV-M1's form); the binding of PY5's reader is not reused as it is (PB-36).
 
 ## MIP-Search
 
@@ -751,6 +768,11 @@ cut + put: ตัดข้อความแล้วใส่การปิด
 - **นับ reach แล้ว ยังไม่มีกลไก** ([`py5-reach.json`](../../results/modules-1201/py5-reach.json), record ของ **4B NVFP4 W4A8 ·
   llama.cpp+MIP · PC layer**): มีบรรทัด trace ผิดใน 54 จาก 62 คำตอบที่ stuck หรือผิด (36 โจทย์); ใน 22 จาก 26 วงซ้ำตรงตัว (18 โจทย์)
   บรรทัดผิดบรรทัดแรกมาก่อนจุดเริ่ม loop **แต่ตัวอ่านก็ทำงานบนคำตอบถูก 85 จาก 178 (62 โจทย์)** reach จึงเป็นขอบบน จนกว่าจะอ่านแบบแบ่งชั้น
+- **Gate 1 (2026-12-06): ไม่ผ่าน** บน first pass สุดท้ายของ PY4e (แถว development, build label เดียวกัน) ส่วน exact ของตัวอ่าน (claim ผิดบน
+  ตัวแปรที่ trace มีค่าเดียว) นับได้ 28 คำตอบ (22 โจทย์) ใน room bank และยิงบนคำตอบถูก 75 ตัว (58 โจทย์) การอ่านด้วยมือ 51 ครั้งที่มันยิง
+  โดยกำหนดตัวอย่างและหมวดไว้ก่อนอ่าน ไม่พบ claim ที่ผิดจริงเลย: ชื่อที่ตามหลัง "length of" / "number of" ถูกอ่านเป็นค่าของตัวแปร (44),
+  ประโยคสมมติ (4) และกรณีเดี่ยวอีกสาม (PB-36; [`py5-gate1.json`](../../results/modules-1205/py5-gate1.json)) **reach ข้างบนและจำนวนเหล่านี้เป็นจำนวนของ
+  ตัวอ่าน ไม่ใช่ reach** (ERRATA MR-68)
 - **ทำไมเป็นตัวเลือก:** มันทำที่ค่าผิดตัวแรก ก่อนที่ model จะสร้าง output บนค่านั้น เหมือน IV-M1 ยังไม่เห็นผล gate แรกคือความแม่นของตัวอ่าน
 
 ### IV-P8 sandbox รุ่นเก่า: block บังคับ, ปิดหลัง print, เปิด fence, ทำให้ Sandbox พร้อมใช้
@@ -760,6 +782,17 @@ cut + put: ตัดข้อความแล้วใส่การปิด
   ให้ไว้ "4B"): 56 ต่อ 58 จาก 82, block บังคับยาวเกิน 40 จาก 82; 4B เปิด block เอง 2 ครั้งใน 82 แถว (failures S1, S7); ปิดหลัง print แพ้ในงาน coding (LCB hard 20: 17 ต่อ
   13-15, S6) `--sandbox-open`: ทดสอบกับ kernel ปลอมเท่านั้น
 - **ทำไม:** ประโยคคือ hint (กฎ 3c) model เล็กแทบไม่เปิด block เอง และ call ที่ทำมักอยู่หลัง thinking (S2: 203 จาก 205)
+
+### IV-P9 ตรวจความยาวที่บอกไว้กับ `len()` (ไอเดีย ยังไม่สร้าง)
+- **ทำอะไร:** ตรงที่ model เขียนขนาดของตัวแปรในโปรแกรม ("the length of NAME is N", "NAME has N items") ณ จุดที่ตัวแปรมีค่าเดียวทั้ง trace
+  อ่าน claim เป็น `len(NAME)` แล้วตรวจกับ trace ซึ่งตรงนั้นเป็น exact ถ้าไม่ตรง ใช้การแทรกแซงตรงตำแหน่งของ sandbox (step back แล้ว steer
+  ความยาวที่คำนวณ ในเสียงของ model)
+- **หลักฐาน:** พบระหว่าง gate 1 ของ PY5 (2026-12-06; record ของ **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, แถว development): ใน 44 claim
+  ความยาวที่ตัวอ่านของ PY5 อ่านผิดเป็นค่าของตัวแปร มี 4 ตัวที่ความยาวที่บอกเองก็ผิดเมื่อเทียบกับ `len()` (id ใน
+  [`py5-gate1.json`](../../results/modules-1205/py5-gate1.json)) ยังไม่ได้นับ reach (ไม่มีบรรทัดผิดบรรทัดแรก ไม่มีจำนวนโจทย์ไม่ซ้ำ) จึงเป็นไอเดีย (แผน module PY5b)
+- **gate ก่อนสร้าง:** นับ reach บนช่องก่อน (โจทย์ไม่ซ้ำ ที่หรือก่อนบรรทัดผิดบรรทัดแรก) พร้อมจำนวนที่ยิงบนคำตอบถูก; ความแม่นจากการอ่านด้วยมือบน
+  ตัวอย่าง seed ที่กำหนดก่อนอ่าน; คงการปฏิเสธของ PB-36 (ประโยคสมมติ ประโยคธรรมดา)
+- **ใช้ต่อ:** claim ขนาดก็เป็นค่าตรงตำแหน่งเหมือนกัน (รูปของ IV-M1); ไม่ใช้การผูกชื่อของตัวอ่าน PY5 ตามที่เป็นอยู่ (PB-36)
 
 ## MIP-Search
 
