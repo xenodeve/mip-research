@@ -193,9 +193,13 @@ class NeverOffTheBox(unittest.TestCase):
         self.assertEqual(r('5', 6)[0], 'on')                    # `5.99999999999999999999` reads 6: the price of exactness
 
     def test_a_walk_that_cannot_finish_is_unknown(self):
-        # a digit run past Python's int limit, a nest past the stack: never 'off' (the box side stays open)
-        for text, v in (('9' * 5000, 5), ('[' + '1, ' * 3000, [1] * 3000), ('(' * 200, (1,))):
-            self.assertEqual(CC.reach(text, v)[0], 'unknown')
+        # a digit run past Python's int limit, a nest past the stack: never 'off' (the box side stays open). 'unknown'
+        # under Python's default limits; 'on' where another module lifted them for the process (sim_numbers.py
+        # sets set_int_max_str_digits(0) on import, test_coverage_matrix raises the recursion limit), so the full
+        # suite reads the digit run exactly. Either is open; 'off' is the one answer that would ban the box value.
+        # The digit run's box value is one it can still reach (`9.99...9` rounds to 10.0); against 5 it is truly 'off'.
+        for text, v in (('9' * 5000, 10), ('[' + '1, ' * 3000, [1] * 3000), ('(' * 200, (1,))):
+            self.assertIn(CC.reach(text, v)[0], ('unknown', 'on'), text[:8])
 
     def test_where_a_new_line_is_free(self):
         # a span and a fence are stripped whole by the scorer; a box is cut on its line, a line's right side is one line
