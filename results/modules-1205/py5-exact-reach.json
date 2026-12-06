@@ -1,4 +1,5 @@
 {
+ "gate1": "2026-12-06: gate 1 (py5-gate1.json) read 51 fires of the exact subset by hand and found 0 real false claims; the counts here are reader counts, not reach (docs/ERRATA.md MR-68, docs/knowledge/problems.md PB-36)",
  "by": "study subagent for the master agent, 2026-12-06; CPU only, no model run; counts, ids, labels and pattern descriptions only, no gold, value, program or reply text",
  "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, records of the PY4e final first pass (bed4/fp-py4ef-c00..c03/antiloop); CPU only, no model run",
  "room bank": {

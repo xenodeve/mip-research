@@ -64,10 +64,10 @@
    "precision": "0/31",
    "M1_patterns": {
     "the name follows \"length of\" / \"number of\": the claim states len(name), not the variable": 27,
-    "a what-if: the name set to a value the run never gives (\"If n = ...\", a branch the run never takes)": 1,
-    "the name used as a plain English word in a count (\"N nums\")": 1,
-    "an element of the variable stated with the variable as subject (\"x in s is x\")": 1,
-    "the name is the last operand of an expression and the stated value is the expression's (\"cnt * N - a = N\")": 1
+    "a what-if: the name set to a value the run never gives": 1,
+    "the name used as a plain English word in a count": 1,
+    "an element of the variable stated with the variable as subject": 1,
+    "the name is the last operand of an expression and the stated value is the expression's": 1
    },
    "len_claims_whose_length_is_itself_false": [
     "py2gen-389#1"
@@ -111,7 +111,7 @@
    "precision": "0/10",
    "M1_patterns": {
     "the name follows \"length of\" / \"number of\": the claim states len(name), not the variable": 7,
-    "a what-if: the name set to a value the run never gives (\"If n = ...\", a branch the run never takes)": 3
+    "a what-if: the name set to a value the run never gives": 3
    },
    "len_claims_whose_length_is_itself_false": []
   },
@@ -161,5 +161,5 @@
    ]
   }
  },
- "stripped": "example quotes in two pattern descriptions had their digits replaced by N when copied into the repo (the numbers could be reply values)"
+ "stripped": "the quoted examples in four pattern descriptions (program identifiers and numbers) were removed when copied into the repo; the descriptions keep the pattern in words"
 }

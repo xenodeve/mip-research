@@ -1,6 +1,6 @@
 {
- "by": "master agent of 2026-12-06, rerun of the study subagent's decomp_q.py on the stored bed 4 records (CPU only, counts only, no gold, value or reply text)",
- "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (bed 4 comparison stages, RTX 5060 Ti and RTX 4070 SUPER, both arms of a stage on one card); CPU only, no model run",
+ "by": "the recording subagent of 2026-12-06, a rerun of the study subagent's decomp_q.py on the stored bed 4 records (CPU only, counts only, no gold, value or reply text)",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (bed 4 comparison stages); CPU only, no model run",
  "what": "which part of stack helps: a descriptive cross-tab of control -> stack per (id, sample) pair, by the rule score; not an ablation. A pair key is control state -> stack state, a state being right, stopwrong (finished wrong) or stuck (finish not stop). A win is control not right -> stack right; the win rows say which events the stack answer holds (one answer can hold several).",
  "stages": [
   "W6-MATH (arm)",

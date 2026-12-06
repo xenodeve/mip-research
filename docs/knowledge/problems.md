@@ -33,10 +33,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **The stack study (2026-12-06; CPU, descriptive, not an ablation):** on bed 4 (586 pairs, 293 q, rule score; **4B NVFP4 W4A8 ·
   llama.cpp+MIP · PC layer**) `stack` was right where control was not on 80 answers: 79 (65 q) where control ended stuck, 1 (1 q) of
   the 8 (5 q) where control finished wrong; `stack` never ended stuck, and turned 3 right answers (3 q) into finished-wrong ones. The
-  events of those 80 do not separate the parts: a closer or step back in 40 (34 q), a needed steer (its first token not the model's
-  top-1) in 64 (56 q), neither in 7 (6 q). So the gain on record is on answers control left stuck; that the closers made it is the
+  events of those 80 do not separate the parts: a closer or step back in 40 (34 q; in 200 of all 586 `stack` answers), a needed steer
+  (its first token not the model's top-1) in 64 (56 q; in 490 of 586), neither in 7 (6 q). So the gain on record is on answers control left stuck; that the closers made it is the
   reading the ablations support (the puts alone lost, I10, another build), not something this cross-tab shows; whether the value at its
-  slot fixes a finished-wrong answer has no evidence either way (8 answers, 5 q). PY4e already runs the closers (stuck 0 of 408), so
+  slot fixes a finished-wrong answer has no evidence either way (8 answers, 5 q). PY4e already runs the closers (stuck 0 of 408, `py4e-final-fp.json`), so
   its room is finished-wrong answers only (73 answers, 50 q). The General Style `=` puts ported to PY4's program text as they are fail
   the simulation gate: the first act lands at a value the model did not write on 34 right answers (29 q) and 21 wrong (19 q); the
   study subagent reports, under the program trace oracle, at least 11 misread answers (11 q), `^` read as power in 1 q (17 puts), and
@@ -338,10 +338,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **การศึกษา stack (2026-12-06; CPU ใช้บรรยาย ไม่ใช่ ablation):** บน bed 4 (586 คู่ 293 โจทย์ คะแนน rule; **4B NVFP4 W4A8 ·
   llama.cpp+MIP · PC layer**) `stack` ถูกในจุดที่ control ไม่ถูก 80 คำตอบ: 79 (65 โจทย์) เป็นจุดที่ control ค้าง (stuck) และ 1 (1 โจทย์)
   จาก 8 (5 โจทย์) ที่ control ตอบจบแต่ผิด; `stack` ไม่เคยค้าง และทำให้คำตอบถูก 3 ตัว (3 โจทย์) กลายเป็นตอบจบแต่ผิด event ของ 80 ตัวนั้น
-  แยกส่วนกันไม่ออก: มี closer หรือ step back 40 (34 โจทย์) มี steer ที่จำเป็น (token แรกไม่ใช่ top-1 ของ model) 64 (56 โจทย์) ไม่มีทั้งสองอย่าง
+  แยกส่วนกันไม่ออก: มี closer หรือ step back 40 (34 โจทย์; มีใน 200 จากคำตอบ `stack` ทั้งหมด 586) มี steer ที่จำเป็น (token แรกไม่ใช่ top-1 ของ model) 64 (56 โจทย์; มีใน 490 จาก 586) ไม่มีทั้งสองอย่าง
   7 (6 โจทย์) ผลดีที่มีบันทึกจึงอยู่ที่คำตอบที่ control ค้าง ส่วนที่ว่า closer เป็นตัวทำนั้นเป็นการอ่านที่ ablation สนับสนุน (การใส่ค่าอย่างเดียวแพ้,
   I10, build อื่น) ไม่ใช่สิ่งที่ตารางนี้แสดง; ค่าตรงตำแหน่งแก้คำตอบที่ตอบจบแต่ผิดได้หรือไม่ ยังไม่มีหลักฐานทั้งสองทาง (8 คำตอบ 5 โจทย์) PY4e เปิด
-  closer อยู่แล้ว (ค้าง 0 จาก 408) ช่องของมันจึงเป็นคำตอบที่ตอบจบแต่ผิดเท่านั้น (73 คำตอบ 50 โจทย์) การยกการใส่ `=` ของ General Style
+  closer อยู่แล้ว (ค้าง 0 จาก 408, `py4e-final-fp.json`) ช่องของมันจึงเป็นคำตอบที่ตอบจบแต่ผิดเท่านั้น (73 คำตอบ 50 โจทย์) การยกการใส่ `=` ของ General Style
   มาใช้กับข้อความโปรแกรมของ PY4 ตามที่เป็นอยู่ ไม่ผ่าน gate ของ simulation: การแทรกแซงครั้งแรกตกที่ค่าที่ model ไม่ได้เขียน ในคำตอบถูก 34 ตัว
   (29 โจทย์) และคำตอบผิด 21 ตัว (19 โจทย์); subagent ที่ศึกษารายงานว่า เมื่อเทียบกับ trace ของโปรแกรม อ่านผิดอย่างน้อย 11 คำตอบ (11 โจทย์)
   อ่าน `^` เป็นยกกำลังใน 1 โจทย์ (17 ครั้ง) และ reach ที่หรือก่อนบรรทัด trace ผิดบรรทัดแรก 3 คำตอบ (3 โจทย์) ไม่สร้าง PY5 ซึ่งเป็นรูปของ
