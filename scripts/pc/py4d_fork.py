@@ -39,9 +39,15 @@ ROOT = Path(__file__).resolve().parents[2]
 # --code-check --code-ban), so a reply that loops at the answer slot after a ban is rewound and then closed with the cue, the ban
 # still armed after it (the order at one step: tir4b.Rollout.bias carries the ban, take() reads the loop, the next request bans
 # again); its reference at the ban's cadence as py4e-ref.
+# py4fal / py4fal-ref (PY4f, ruling 15 as PY4e; modules plan PY4f): smoke_l4.PY4F_AL = PY4E_AL with --code-ban-read in place of
+# --code-ban (code_check.CodeBanRead: the ban's membership test the scorer's own reading); its reference the same flags and code, the
+# CodeBanRead ban computed and withheld at the same one-token cadence (CadenceRollout, unchanged: tir4b.Rollout.code_ban_step picks
+# the class from the arm).
 ARM_SETS = {'py4a': 'PY4A', 'py4d': 'PY4D', 'py4e': 'PY4E', 'py4de': 'PY4DE', 'py4e-ref': 'PY4E', 'py4de-ref': 'PY4DE',
-            'py4eal': 'PY4E_AL', 'py4eal-ref': 'PY4E_AL'}
-REFERENCE = {'py4e': 'py4e-ref', 'py4de': 'py4de-ref', 'py4eal': 'py4eal-ref'}   # each ban arm and the reference read-ban pairs it with
+            'py4eal': 'PY4E_AL', 'py4eal-ref': 'PY4E_AL', 'py4fal': 'PY4F_AL', 'py4fal-ref': 'PY4F_AL'}
+REFERENCE = {'py4e': 'py4e-ref', 'py4de': 'py4de-ref', 'py4eal': 'py4eal-ref',
+             'py4fal': 'py4fal-ref'}   # each ban arm and the reference read-ban pairs it with
+READ_ARMS = ('py4fal', 'py4fal-ref')   # the arms whose ban is --code-ban-read (CodeBanRead), not --code-ban
 ANSWER_ACTS = ('guard_progress', 'loop_close', 'answer_close', 'answer_rewind', 'early_cycle', 'shape_cap', 'cover_cap')
 SHADOW_KIND = 'code ban withheld'   # a reference's step that would have carried the ban (kept apart from the events: no touch)
 
@@ -118,7 +124,12 @@ def connect_retry_post(server_url, post_waiting, sleep=time.sleep, log=None):
 
 # the flags of tir4b's parser these two arms may set; any other flag smoke_l4 adds stops the runner (the Arm below would not carry it)
 KNOWN = {'channel', 'stream_detect', 'unified_detect', 'loop_onset', 'sandbox_gate', 'exact_score', 'code_check', 'code_return',
-         'code_ban', *ANSWER_ACTS}
+         'code_ban', 'code_ban_read', *ANSWER_ACTS}
+
+
+def ban_armed(args):
+    """True when the parsed flags arm a ban after `</think>`: --code-ban (PY4e) or --code-ban-read (PY4f)."""
+    return bool(getattr(args, 'code_ban', False) or getattr(args, 'code_ban_read', False))
 
 
 def use_tree(tree):
@@ -300,12 +311,16 @@ def smoke_module(tree):
 
 
 def check_identity(arm, args):
-    """The parsed flags are the arm's own: --code-check always; --code-return on the py4d arms, --code-ban on the ban arms and
-    their references, the answer acts on py4eal and its reference only."""
+    """The parsed flags are the arm's own: --code-check always; --code-return on the py4d arms, --code-ban on the PY4e ban arms
+    and their references, --code-ban-read (never with --code-ban) on py4fal and its reference, the answer acts on py4eal, py4fal
+    and their references only."""
     want_return = arm in ('py4d', 'py4de', 'py4de-ref')
     want_ban = arm in ('py4e', 'py4de', 'py4e-ref', 'py4de-ref', 'py4eal', 'py4eal-ref')
-    want_acts = arm in ('py4eal', 'py4eal-ref')
-    if bool(args.code_return) != want_return or bool(getattr(args, 'code_ban', False)) != want_ban or not args.code_check             or bool(getattr(args, 'answer_close', False)) != want_acts:
+    want_read = arm in READ_ARMS
+    want_acts = arm in ('py4eal', 'py4eal-ref') + READ_ARMS
+    if (bool(args.code_return) != want_return or bool(getattr(args, 'code_ban', False)) != want_ban or not args.code_check
+            or bool(getattr(args, 'code_ban_read', False)) != want_read
+            or bool(getattr(args, 'answer_close', False)) != want_acts):
         raise SystemExit(f'{ARM_SETS.get(arm, arm)} is not the arm {arm}')
 
 
@@ -333,6 +348,7 @@ def make_arm(args):
                  code_return=args.code_return,
                  # only when set: a frozen tree from before PY4e has no such argument, and its arms never set it
                  **(dict(code_ban=True) if getattr(args, 'code_ban', False) else {}),
+                 **(dict(code_ban_read=True) if getattr(args, 'code_ban_read', False) else {}),   # PY4f, as code_ban
                  # MIP-Antiloop's acts (py4eal), as tir4b.run gives them to its Arm
                  **{k: getattr(args, k) for k in ANSWER_ACTS})
 
@@ -361,10 +377,34 @@ def fork_rollout_class(cadence=False):
     from tools.igc import tir4b as T
 
     class ForkRollout(T.Rollout):
-        """A Rollout that keeps each reply a return cuts, its text and its token ids (instrumentation; the return is tir4b's)."""
+        """A Rollout that keeps each reply a return cuts, its text and its token ids (instrumentation; the return is tir4b's).
+        On a ban arm and its reference, two harness counters, neither fed back into a request: `ban_step_ms`, the time of each
+        armed step's ban (tir4b's code_ban_step, the CodeBan or CodeBanRead state read included), and on --code-ban-read
+        `ban_read_unknown`, each step where the open slot is 'unknown' (code_check.reach) on a value proved false, so that value
+        brought no ban there (its place, its reply, how many values). None where the arm carries no such ban."""
         def __init__(self, *a, **kw):
             super().__init__(*a, **kw)
             self.cut_replies, self.reply_ids, self.shadow_bans = [], [], []
+            ban = getattr(self.arm, 'code_ban', False) or getattr(self.arm, 'code_ban_read', False)
+            self.ban_step_ms = [] if ban else None
+            self.ban_read_unknown = [] if getattr(self.arm, 'code_ban_read', False) else None
+
+        def code_ban_step(self):
+            t0 = time.perf_counter()
+            ids = super().code_ban_step()
+            ms = (time.perf_counter() - t0) * 1000.0
+            cb = self.code_ban_state() if self.phase == 'answer' else None   # cached by its key: no new read, no new count
+            if cb is None:
+                return ids
+            self.ban_step_ms.append(round(ms, 3))
+            if self.ban_read_unknown is not None and getattr(cb, 'false_v', None):
+                from tools.igc import code_check as CC
+                slot = CC.slot_of(self.tok.decode(self.out[self.answer_start():]))
+                if slot is not None:
+                    n = sum(CC.reach(slot[1], v, slot[0])[0] == 'unknown' for v in cb.false_v)
+                    if n:
+                        self.ban_read_unknown.append(dict(at=len(self.out), reply=getattr(self, 'code_returns', 0), values=n))
+            return ids
 
         def return_false_code(self):
             before = self.text()
@@ -386,6 +426,15 @@ def fork_rollout_class(cadence=False):
             super().code_ban_step()
             self._withheld, self.code_ban_pending = self.code_ban_pending, None
             return set()
+
+        def bias(self):
+            # the ban arm declines a ban that would take its bias past BIAS_MAX (tir4b.Rollout.bias: no event); the withheld step
+            # there is dropped too, so the reference records a step exactly where the ban arm carries one
+            b = super().bias()
+            w = getattr(self, '_withheld', None)
+            if w is not None and len(b or {}) + len(w['ids']) > T.BIAS_MAX:
+                self._withheld = None
+            return b
 
         def take(self, new):
             p, self._withheld = getattr(self, '_withheld', None), None
@@ -449,7 +498,9 @@ def fork_record(r, arm_name):
                first_reply_sha=_sha(reply(first)),
                # the first reply's token ids (the cut r1, else the reply after the prefix): read-ban finds where two arms part
                first_reply_ids=list(r.reply_ids[0] if r.reply_ids else r.out[r._fork_prefix_len:]),
-               shadow_bans=list(r.shadow_bans), reference=is_reference(arm_name))
+               shadow_bans=list(r.shadow_bans), reference=is_reference(arm_name),
+               # harness counters (ForkRollout): None where the arm carries no such ban
+               ban_step_ms=getattr(r, 'ban_step_ms', None), ban_read_unknown=getattr(r, 'ban_read_unknown', None))
     return rec
 
 
@@ -473,7 +524,7 @@ def cmd_run(a):
     from tools.igc import code_check as CC, fork_probe, tir4b as T
     rows = [json.loads(ln) for ln in Path(a.bank).read_text(encoding='utf-8').splitlines() if ln.strip()]
     args, flags, differ = arm_args(a.tree, a.arm, a.model, a.server, a.out, a.channel_port, a.live, a.samples)
-    if getattr(args, 'code_ban', False):
+    if ban_armed(args):   # PY4e and PY4f: the step backs before the cut, read by the ban
         seed_step_backs(rows, getattr(a, 'work', None))
     label = (f'{a.arm}: the reference of {[k for k, v in REFERENCE.items() if v == a.arm][0]} ({ARM_SETS[a.arm]} flags, the ban '
              'computed and withheld: py4a / py4d at the ban cadence, never plain)') if is_reference(a.arm) else a.arm
@@ -548,7 +599,8 @@ def cmd_run(a):
         answer_class=dict(Counter(x.get('answer_class') for x in records)),
         touches=CC.audit(records, box), channel=stats,
         withheld=dict(answers=sum(bool(x['shadow_bans']) for x in records), steps=sum(len(x['shadow_bans']) for x in records),
-                      token_in_ban=sum(s['chosen_in_ban'] for x in records for s in x['shadow_bans'])))
+                      token_in_ban=sum(s['chosen_in_ban'] for x in records for s in x['shadow_bans'])),
+        ban_read_unknown=unknown_summary(records), ban_step_ms=time_summary(records))
     (out / 'report.json').write_text(json.dumps(report, default=str), encoding='utf-8')
     print('REPORT', json.dumps({k: v for k, v in report.items() if k != 'channel'}, default=str), flush=True)
     return report
@@ -908,6 +960,36 @@ def _parting(ref, ban):
     return where, same_arming
 
 
+def unknown_summary(recs, keys=None):
+    """The --code-ban-read steps whose open slot was 'unknown' on a value proved false (ForkRollout.ban_read_unknown): steps,
+    (step, value) pairs, answers and questions with one, per answer. None when a record carries no such counter (a PY4e arm, or a
+    tree before it): absent is never 0."""
+    recs = list(recs)
+    if not recs or any(x.get('ban_read_unknown') is None for x in recs):
+        return None
+    keys = keys or [_key(x) for x in recs]
+    got = {k: x['ban_read_unknown'] for k, x in zip(keys, recs)}
+    with_ = sorted(k for k, u in got.items() if u)
+    return dict(steps=sum(len(u) for u in got.values()), values=sum(int(s['values']) for u in got.values() for s in u),
+                answers=len(with_), questions=len({k.split('#')[0] for k in with_}),
+                per_answer={str(n): c for n, c in sorted(Counter(len(u) for u in got.values()).items())}, ids=with_)
+
+
+def time_summary(recs):
+    """The ban's time per armed step (ForkRollout.ban_step_ms, harness-measured, ms): steps, median, p95, max, total s. None when a
+    record carries no such counter."""
+    recs = list(recs)
+    if not recs or any(x.get('ban_step_ms') is None for x in recs):
+        return None
+    t = sorted(float(v) for x in recs for v in x['ban_step_ms'])
+    if not t:
+        return dict(steps=0)
+    mid = len(t) // 2
+    med = t[mid] if len(t) % 2 else (t[mid - 1] + t[mid]) / 2
+    return dict(steps=len(t), median=round(med, 3), p95=round(t[min(len(t) - 1, int(0.95 * len(t)))], 3), max=round(t[-1], 3),
+                total_s=round(sum(t) / 1000.0, 3))
+
+
 def read_ban(dir_ref, dir_ban, rows):
     """A ban arm against its reference at the ban's cadence: ids and counts only (never a value, a gold or a reply's text)."""
     from tools.igc import code_check as CC
@@ -936,7 +1018,16 @@ def read_ban(dir_ref, dir_ban, rows):
         return got[0]
     keys = sorted(set(R) & set(B))
     q = lambda ks: len({k.split('#')[0] for k in ks})   # noqa: E731
-    out = dict(pairs=len(keys), questions=q(keys), only_one_arm=sorted(set(R) ^ set(B)),
+    # the two folders are one pair of REFERENCE (a PY4e reference never read against the PY4f arm): the arm each record names
+    arms = {}
+    for n, X in (('ref', R), ('ban', B)):
+        names = sorted({x.get('fork_arm') for x in X.values() if x.get('fork_arm')})
+        if len(names) > 1:
+            raise ValueError(f'{n}: records of {len(names)} arms ({names}) in one folder')
+        arms[n] = names[0] if names else None
+    if arms['ref'] and arms['ban'] and REFERENCE.get(arms['ban']) != arms['ref']:
+        raise ValueError(f"{arms['ref']} is not the reference of {arms['ban']} (REFERENCE: {REFERENCE.get(arms['ban'])})")
+    out = dict(arms=arms, pairs=len(keys), questions=q(keys), only_one_arm=sorted(set(R) ^ set(B)),
                missing_verdicts=dict(ref=sum('</think>' in (x.get('text') or '') and _key(x) not in vr for x in R.values()),
                                      ban=sum('</think>' in (x.get('text') or '') and _key(x) not in vb for x in B.values()),
                                      cut=sum(k not in cutv[n] for n in cuts for k in cuts[n])))
@@ -1031,6 +1122,10 @@ def read_ban(dir_ref, dir_ban, rows):
                 a['after'] = dict(after_close)
             acts[n][kind] = a
     out['answer_acts'] = acts
+    # PY4f (--code-ban-read): the steps where the false side was 'unknown' (no ban from that value there), and the ban's time per
+    # step; None for a folder whose records carry no such counter (a PY4e arm, or a tree before them)
+    out['ban_read_unknown'] = {n: unknown_summary([X[k] for k in keys], keys) for n, X in (('ref', R), ('ban', B))}
+    out['ban_step_ms'] = {n: time_summary([X[k] for k in keys]) for n, X in (('ref', R), ('ban', B))}
     out['stop']['ban: an answer close that ended on a value proved false'] = sorted(closed_false)
     return out
 
@@ -1076,7 +1171,8 @@ def main(argv=None):
     d.add_argument('--py4a', required=True)
     d.add_argument('--py4d', required=True)
     d.add_argument('--out', required=True)
-    e = sub.add_parser('read-ban', help='a ban arm (py4e, py4de) against its reference at the ban cadence (py4e-ref, py4de-ref)')
+    e = sub.add_parser('read-ban', help='a ban arm (py4e, py4de, py4eal, py4fal) against its reference at the ban cadence '
+                                        '(py4e-ref, py4de-ref, py4eal-ref, py4fal-ref)')
     e.add_argument('--tree', required=True)
     e.add_argument('--bank', required=True)
     e.add_argument('--work', help='the folder of the original records, for a bank built before prefix_step_backs')
