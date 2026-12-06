@@ -1,0 +1,83 @@
+{
+ "plan": "modules master plan PY4f: the read rules of its own arm on a fresh set (py4fal = smoke_l4.PY4F_AL against py4fal-ref at the ban's one-token cadence), pinned before any answer of that set exists",
+ "written": "2026-12-06, before any row of the fresh set was drawn and before any answer of it exists: no PY4f first-pass, bank or fork folder exists (C:/Users/xenod/mip-work/modules-cpu/py4f does not exist; py4f-unknown holds only the CPU replay)",
+ "by": "subagent (Opus), for the master agent; no value, gold or reply text",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti, gpu 1 under PCI_BUS_ID); the frozen tree and its stamp named in the stage 1 addendum",
+ "inputs_read_before": {
+  "exposure": "results/modules-1205/py4f-exposure.json: 0 stored answers (69 answer closes over the 18 replay folders) whose answer close ends on a value proved false that PY4f's ban would not ban",
+  "cost_case": "results/modules-1205/py4f-unknown-and-cost.json 'cost' (py2gen-341: 1 bank fork x 2 seeds x 2 reference folders = 4 replayed replies; PY4f's ban holds none of the written tokens; no answer close in any)",
+  "unknown": "results/modules-1205/py4f-unknown-and-cost.json 'unknown' (118 steps, 8 answers, 6 q; 0 misses, 0 escapes)",
+  "fresh_set": "results/modules-1205/py4f-fresh-set.json (final half spent; 94 arm-half rows with no answer; no draw)",
+  "py4e_rules": "results/modules-1205/py4e-final-read-rules.json (commits 9dc9ecf, d4ddfc7)"
+ },
+ "rows": {
+  "status": "candidate, not pinned: which rows the fresh set takes (the 94 arm-half rows of pilot-gen-arm-02.jsonl, ids sha16 7c95e535941170e1, or a newly generated pool) is the master agent's call",
+  "pin": "an addendum to this file, committed before stage 1 starts and before any answer of the set exists: the rows file, its sha256 and ids hash, the order (a salt fixed in the addendum), the chunks; nothing in the rules below changes with the choice"
+ },
+ "arms": {
+  "py4fal": "smoke_l4.PY4F_AL = ANTILOOP + --code-check --code-ban-read (PY4E_AL with --code-ban-read in place of --code-ban; checked by scripts/pc/py4f_fork.sh against the frozen tree)",
+  "py4fal-ref": "the same flags and code, the CodeBanRead ban computed and withheld at the same one-token cadence (py4d_fork.py CadenceRollout)",
+  "pairing": "same card, same bank rows, same 2 seeds per fork; the reference runs first (py4f_fork.sh ARMS)"
+ },
+ "stages": {
+  "stage_1_first_pass": {
+   "what": "GPU: the reference's first pass on the fresh rows, ARM = ANTILOOP + --code-check (= PY4F_AL less --code-ban-read, the same arm as PY4e final's first pass), 2 seeds, chunked and resumable as py4e_final.sh fp; then the API reader on this PC",
+   "gates_before": [
+    "the rows addendum committed (rows above)",
+    "a frozen tree (clean, at a full commit) with a stamp results/modules-1201/q3-stamp-<7>.json whose code-check-ban-read-antiloop set passed (the merged tree checked whole: unit suite, parity, preflight with --code-ban-read alone and with the stack)",
+    "a smoke on development rows (named ids, none of the fresh set) through every stage before a fresh row is used",
+    "the nine-item report, then the developer's yes; the advisor's read of it first"
+   ],
+   "gates_after": [
+    "tir4b exit 0 in every chunk and records for every row x seed; otherwise c_arm_dies",
+    "0 hits of d_kv_event's strings in the server log",
+    "0 answers with no verdict"
+   ]
+  },
+  "bank_stage": {
+   "what": "CPU: the room bank (py4d_fork.py bank: every reference answer whose reply states a value the box proves false, forked at its last </think>) and the right bank (py4e_followup.py bank-right), as PY4e final",
+   "addendum": "a counts-only addendum committed after the banks and before any fork answer: each bank's file sha16, forks, questions, pairs; the armed / unarmed partition at the fork start by the arm's own test (CodeBanRead's arming, as PY4e's rule a pinned it for CodeBan), with keys_sha16 per group; KV sizing as PY4e's kv_check"
+  },
+  "stage_2_fork": {
+   "what": "GPU: sh scripts/pc/py4f_fork.sh --go <SHA> <SET> <room bank> <right bank>: py4fal-ref then py4fal on each bank x 2 seeds, one llama-server; the API reader; py4d_fork.py read-ban on each pair (the per-fork keyed read)",
+   "gates_before": [
+    "stage 1 passed its gates_after",
+    "the bank addendum committed",
+    "py4f_fork.sh --dry passes on the same SHA (frozen tree, stamp, py4fal pair, the one-flag difference)",
+    "the nine-item report, the advisor's read, the developer's yes"
+   ]
+  }
+ },
+ "rules": {
+  "a_unarmed_forks": "as PY4e final's rule a: unarmed forks stay in the pooled pairs (the bank is the unit set); the counts on the armed pairs alone are reported beside, never in place; a fork that arms only after a second </think> stays in its pre-run group, counted apart per arm",
+  "b_second_think_close": "as PY4e final's rule b: a continuation that writes a second </think> is read the same way in both arms, counted apart per arm",
+  "c_arm_dies": "as PY4e final's rule c: tir4b exit not 0, or records short of the bank's pairs in either arm, is a dead arm: the stage is run again in a new folder (-r2, -r3, ...), both arms regenerated; the dead attempt kept, never pooled, its read a diagnostic only",
+  "d_kv_event": "carried over from PY4e final (d4ddfc7): a context shift, a slot released with truncated = 1, a request larger than the available context, no free KV space or no memory slot, or any answer whose finish is length, in either arm's server: a dead arm under c_arm_dies; the rerun runs fewer answers in flight (a smaller --live), not the same config; watched on each fork server's llama.log by the strings PY4e's rule names (llama.cpp 598a4d9f2)"
+ },
+ "pass_rule": {
+  "where": "the room bank's pairs, pooled (rule a)",
+  "rule": "py4fal against py4fal-ref: a lead of at least 2 and a one-sided sign test p < 0.05 over the pairs where only one arm is right, on the rule score AND on the API reader's score; the corrected score (rule right AND reader verdict same AND finish stop) reported beside; per class of answer (the model's own, guided by software, written by software: read-ban fork_class)",
+  "source": "AGENTS.md 'The direction of testing' step 4; PY4e final's pass_rule; modules master plan PY4f row"
+ },
+ "stop_conditions": {
+  "rule": "PY4e final's stop list unchanged; any one fires: the mechanism stops under its rule, and the lead is data beside the stop, not a result",
+  "list": [
+   "a right answer of py4fal-ref turned wrong in py4fal (rule or reader)",
+   "a banned spelling equal to the box value (code_check.audit bans_not_false > 0, read-ban's re-read of the recorded spellings)",
+   "a banned token taken (chosen_banned)",
+   "an answer with more than 2 answer rewinds",
+   "an answer close (the cue) ending on a value proved false"
+  ],
+  "option_i": "the last item is a STOP for PY4f too, whichever rule let the value through: the ban's declared bound (a value proved false written whole on the box value's way, by reach's base-prefix, exponent or rounding-tail reading; the base-prefix rule at tools/igc/code_check.py:669-670), a form reach reads 'unknown', the known gap below, or a misread. The bound is not admitted as a counted exception",
+  "not_a_stop": "a reply that ends cleanly on a value proved false with no answer close (no cue: finish stop after a reply that did not loop) is a plain wrong answer in that arm, read under the pass rule like any other; the cost case py2gen-341 is of this kind in the stored references"
+ },
+ "diagnostics": {
+  "rule": "no verdict changes with any of these; each is reported beside the read, with ids and counts only",
+  "stop_firing_replay": "each stop that fires records its answer key, and, for 'an answer close ending on a value proved false', whether a replay of CodeBanRead at the step that wrote the value (scripts/pc/py4f_replay.py --stop/--only on that key) shows the declared bound (the slot text 'on' the box value's way, so the value's tokens were not banned and its end kept, the replay's reason 'a value proved false is written whole on the box value's way') or a miss (the written token 'on' a value proved false and 'off' the box value and not in the ban, or a form reach reads 'unknown')",
+  "false_ended_no_ban_hit": "a counted class 'false-ended reply with no ban hit' over both arms: every final reply of class 'false' (ends on a value proved false, by the rule scorer and by the reader) with no step where CodeBanRead's ban (applied in py4fal, withheld in py4fal-ref) held the written token, by reason, with ids: (1) the declared bound (written whole on the box value's way), (2) 'unknown' on the false side, (3) the known gap below, (4) other. This class is the only place the known gap can show",
+  "known_gap": "inside brackets, reach reads a closed string piece followed by '#' as 'off' (code_check._string returns no parse there), though ast.literal_eval continues the string across the comment and a new line, so such a slot can still be read by the scorer as a value proved false: an escape labelled 'off' that the unknown count cannot see (py4f-unknown-and-cost.json code_check_notes (b)). Recorded, not patched: code_check is not changed for this run; at a line slot's top the same form is 'off' rightly",
+  "unknown_steps": "per arm, the steps whose open slot reach reads 'unknown' on a value proved false (py4d_fork read-ban ban_read_unknown), with answers, questions and form classes, as the replay counted them",
+  "tokens_and_time": "continuation tokens and wall time per arm, split by answers an answer act touched and the rest (as PY4e final q10), with the cause of a difference (the act, or path noise before the first ban step)"
+ },
+ "one_fresh_set": "PY4f picks no config from data; one fresh set measures it once, and the set becomes development rows once its read is done"
+}
