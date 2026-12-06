@@ -22,13 +22,14 @@ looked for topics, never for this project. The section "Where MIP stands" comes 
 - **bg**: background, a survey or a benchmark with no closer relation.
 
 **MIP entries**: the ids of [interventions](interventions.md) (`IV-...`), [problems](problems.md) (`PB-...`) and the
-[cross-module checklist](cross-module.md) (`CM-...`) that the row bears on, then the modules named. An id is given only where a search
-named it, and only if the entry exists. No MIP run value appears on this page; the numbers in it are the papers' own, each in its
+[cross-module checklist](cross-module.md) (`CM-...`) that the row bears on, then the modules named. An id is given where a search named it,
+or, for a row added during the merge, where the entry was read; every id was checked to exist. No MIP run value appears on this page; the numbers in it are the papers' own, each in its
 paper's row.
 
 **Read level** (the `Read` column): what was read to write the gist.
 
 - **full**: the full text was read for the point in the gist;
+- **full (2nd pass)**: a separate verification pass read the full text; the merge confirmed only the id, title and first author;
 - **abs+**: the abstract was read again during the merge and the gist's numbers were checked against it (the spot-check below);
 - **abs**: the searcher read the abstract page;
 - **meta**: title, authors, arXiv id and year were checked against arXiv's own metadata, but the gist comes from the title and known
@@ -88,17 +89,13 @@ These are statements about four searches, not proofs of novelty; a later search 
   to write, and Wang et al. 2024 (2407.18248) do the same through a LogitsProcessor, again on a format the model was trained on.
   Toolformer and Calc-X train the calls; IGC builds the calculator into the model. Not found: the same act on a model's natural
   notation, with no annotation format and no training, inside the thinking, joined to the rest of MIP's acts.
-- **Not new: a decoding-time step back with a correction line in the first person.** Catch It Where It Happens (2611.13107) checks
-  each identity with SymPy as the solution streams, rolls back past the failed step and appends "Wait, the line above is not correct:
-  the left-hand side is ..., but the right-hand side is ...", the model's own voice with both sides' numbers and no right value.
-  interwhen (2602.11202) forks the model to extract states, runs verifiers and injects "Wait, ..." feedback into the thinking after a
-  rollback. So MIP's distinct points here are narrower, and still only "not found in our search": (1) the check is exact, where
-  2611.13107's is numerical at sampled substitutions on each identity alone, not tied to the question; (2) MIP's main route steers
-  the value at its slot as the model writes it, before a wrong value stands, rather than feedback after the error (PB-01); (3) no
-  extra model call, where interwhen forks the model and other rollback methods decide "wrong" with a model: a guard model (CARE,
-  2509.06982), probing heads (DSVD, 2503.03149), a model-based monitor (Monitoring Decoding, 2503.03106), latent-space scoring
-  (Token-Guard, 2601.21969), the residual stream (LPSR, 2604.18567), a checker LLM per paragraph (2612.00779), or the model's own
-  localisation (Thought-ICS, 2602.02416); (4) the set of modules working in one stream. Exact checks inside the decode loop also
+- **A step back licensed by an exact check, joined to a value steered at its slot.** A decoding-time step back with a correction line
+  in the first person already exists (2611.13107 and interwhen, 2602.11202; next section), so MIP's distinct points here are
+  narrower: (1) the check is exact and tied to the question, where 2611.13107 checks each identity alone, numerically at sampled
+  substitutions; (2) MIP's main route steers the value at its slot as the model writes it, before a wrong value stands (PB-01),
+  rather than feedback after the error, and its step back returns to before the wrong value, where 2611.13107 keeps the wrong step in
+  the context and discards only what follows; (3) no extra model call, where interwhen forks the model and the other rollback methods
+  decide "wrong" with a model (next section); (4) the set of modules working in one stream. Exact checks inside the decode loop also
   exist as constraints rather than steps back: static analysis in monitor-guided decoding (2306.10763), grammar masks, and entity
   tries (GENRE, 2010.00904; graph-constrained reasoning, 2410.13080).
 - **A ban, after `</think>`, of a value an exact check proved false.** Grammar masks ban what cannot parse; no ban of a proven-false
@@ -120,18 +117,30 @@ These are statements about four searches, not proofs of novelty; a later search 
 - **Retrieval triggered by token probabilities or entropy**: FLARE (2305.06983), DRAGIN (2403.10081), DRAD at the entity level
   (2407.09417), TARG (2511.09803) and ETC (2511.09980). A 35-method comparison finds that cheap uncertainty estimators often match
   complex pipelines (2501.12835). MIP-Search's trigger belongs to this family; its act differs.
-- **Rollback and resample with a model-based monitor**: CARE, DSVD, Monitoring Decoding, Token-Guard, LPSR, Thought-ICS, the
-  Antislop backtracking sampler (2510.15061), sentence-level verify-and-refine with two extra LLMs (Streaming-VR, 2501.07824) and a
-  paragraph-level rewind in the serving engine (2612.00779).
-- **Rollback with a correction line in the first person**: 2611.13107 and interwhen (2602.11202), above.
+- **Rollback and resample with a model-based monitor**: a guard model (CARE, 2509.06982), a parallel self-verification architecture
+  (DSVD, 2503.03149), a model-based monitor of the partial response (Monitoring Decoding, 2503.03106), latent-space scoring
+  (Token-Guard, 2601.21969), the residual stream (LPSR, 2604.18567), the model's own localisation of its first error (Thought-ICS,
+  2602.02416), the Antislop backtracking sampler (2510.15061), sentence-level verify-and-refine with two extra LLMs (Streaming-VR,
+  2501.07824) and a paragraph-level rewind with a checker LLM in the serving engine (2612.00779).
+- **Rollback with a correction line in the first person.** Catch It Where It Happens (2611.13107) checks each identity with SymPy as
+  the solution streams; on a failure it keeps the wrong step, discards what follows and appends "Wait, the line above is not correct:
+  the left-hand side is ..., but the right-hand side is ...", with both sides' numbers and no right value (instruct models, no
+  thinking block). interwhen (2602.11202) forks the model to extract states, runs verifiers and, after a rollback, injects "Wait, ..."
+  feedback into the thinking. Both write their lines as the model's own "Wait"; both are the nearest prior art for MIP's line that
+  names a path false with its computed reason (IV-M12).
+- **Acting only where the model is uncertain**: Minimal Test-Time Intervention (2510.13940) applies classifier-free guidance only at
+  high-entropy tokens, training-free. It steers by a contrast between distributions, not by a computed value.
 - **Writing tokens into the thinking**: Thinking Intervention (2503.24370) inserts or revises thinking tokens; s1's budget forcing
-  appends "Wait" or ends the thinking (2501.19393); START's Hint-infer (2503.04625), CoRT (2506.09820) and ThoughtTerminator
-  (2504.13367) insert hints or reminders. All of them write in an outside voice, the form MIP's rule of voice excludes (PB-02,
-  IV-M14). 2611.13107 is the exception: its line is written in the model's own voice.
+  appends "Wait" or ends the thinking (2501.19393); START's Hint-infer (2503.04625) inserts hints such as "Wait, maybe using Python
+  here is a good idea." Apart from the first-person correction lines above, these texts are instructions or hints, the form MIP's
+  rule of voice excludes (IV-M14).
 - **Closing or shortening the thinking on a signal**: DEER (2504.15895, a confident trial answer), ThinkBrake (2510.00546, a
   log-probability margin), answer convergence (2506.02536), and the Qwen3 thinking budget (2505.09388). Logit penalties on re-check
   words: NoWait (2506.08343), CALM (2610.25908), the thought-switching penalty (2501.18585) and the marker penalty for quantized
   models (2606.00206). Repeat bans at sampling: DRY (2608.22761).
+- **Contrast routes to the same ends**: ROM (2603.22016) closes the thinking when a head trained on hidden states detects
+  overthinking; COMPASS (2511.14776) biases selected attention heads toward the prompt context, gated by a trained classifier. Both
+  read internal state, the route MIP cut (PB-22).
 - **Detecting a loop and committing to an earlier answer**: loop rescue on 2-bit Qwen3 (2606.02011; MATH-500 on Qwen3-8B from 17.2%
   to 74.2%).
 - **Splitting computation from reasoning**: PAL (2211.10435), Program of Thoughts (2211.12588), Faithful CoT (2301.13379),
@@ -142,7 +151,7 @@ These are statements about four searches, not proofs of novelty; a later search 
 | Module | Closest found | How MIP differs |
 |---|---|---|
 | MIP-Math | Cobbe et al. 2021 (2110.14168) and Wang et al. 2024 (2407.18248), the calculator after `=`; Catch It Where It Happens (2611.13107) for naming a false line with both sides' values; Thought-ICS (2602.02416); Tyen et al. (2311.08516): models correct well once told where the error is | No trained annotation format; the value goes in at the model's own `=`, inside the thinking; a step back only on an exact check tied to the question |
-| MIP-Antiloop | Loop rescue (2606.02011); MGT-B (2607.20129, a logit-only loop monitor with KV rollback on a 4-bit 1.5B model); LoopBench's numerical and statement loops (2601.05693); why reasoning models loop (2512.12895); DRY (2608.22761); s1, DEER, ThinkBrake | Closes by loop kind, licensed by a loop read or an exact check rather than model confidence |
+| MIP-Antiloop | Loop rescue (2606.02011); ROM (2603.22016, contrast: a hidden-state head that closes the thinking); MGT-B (2607.20129, a logit-only loop monitor with KV rollback on a 4-bit 1.5B model); LoopBench's numerical and statement loops (2601.05693); why reasoning models loop (2512.12895); DRY (2608.22761); s1, DEER, ThinkBrake | Closes by loop kind, licensed by a loop read or an exact check rather than model confidence |
 | MIP-Syntax | PICARD, ToolDec, XGrammar; CRANE for constraining only the output block | Same mechanism; MIP's question is right answers turned wrong on a 4B model |
 | MIP-Tools / MCP Adapter | MemTR (Findings of ACL 2026: uncertainty on tool names and arguments triggers evidence mixed into the FFN); PruneTIR (2605.09931, training-free pruning and suspension of failed calls); the knowing-doing gap measured per model (2605.14038); DeLoop's definition of a tool-call loop (2610.19376) | Reads token probabilities and the stream, not FFN or activations; steers in the model's voice |
 | MIP-Search | FLARE, DRAGIN, DRAD; Search-o1 (2501.05366, a search inside the thinking); Verify-and-Edit (2305.03268); kNN-LM and NEST (1911.00172, 2405.19325); GENRE's entity trie | A step back before the guessed name, then the fact steered in the model's voice; the retrieved fact is evidence, never a licence to close |
@@ -162,13 +171,14 @@ These are statements about four searches, not proofs of novelty; a later search 
   Feedback must be external and reliable (2406.01297). Models cannot find their own errors but can correct them once given the
   location (2311.08516). Small models need strong verifiers (2404.17140). Prompted self-correction scored 19.8% on MATH-500 against
   28.8% for plain decoding in LPSR's 8B setting (2604.18567).
-- **PB-02, a voice from outside.** The published thinking interventions write instructions or hints (2503.24370, 2503.04625,
-  2506.09820, 2504.13367). Self-Correction Bench (2507.02778) finds models fix an error attributed to a user but miss the same error
-  attributed to themselves, a 64.5% blind spot. It bears on the rule of voice, but its direction has to be checked before it is
-  cited as support.
-- **PB-03, PB-04, loops of several kinds.** Repetition reinforces itself (2206.02369). Reasoning models loop in numerical and
-  statement loops with distinct onsets (2601.05693). Distilled students loop more than their teachers, and temperature is only a
-  stopgap (2512.12895). A first-impression bias drives re-checking (2505.16448).
+- **PB-02, a voice from outside.** No independent support was found. The published thinking interventions that write instructions or
+  hints report gains (item 8 below), and the first-person correction lines of 2611.13107 and interwhen report gains too; none
+  compares the two voices. Self-Correction Bench (2507.02778) finds models fix an error attributed to a user but miss the same error
+  attributed to themselves (a 64.5% blind spot); it bears on the voice question, but its direction has to be checked before it is
+  cited either way.
+- **PB-03, PB-04, loops of several kinds.** Repetition reinforces itself (2206.02369). Reasoning models fall into numerical and
+  statement loops, with semantic repetition coming before textual repetition (2601.05693). Distilled students loop more than their teachers, and temperature is only a
+  stopgap (2512.12895). An internal bias toward a first guess triggers overthinking (2505.16448).
 - **PB-24, CM-06, a ban changes what the model writes instead.** Grammar-constrained decoding distorts the model's distribution
   (2405.21047), and masking adds a bias that later work tries to remove (2606.01926). On small models, hard constraints give valid
   output with lower accuracy (2605.26128; 2609.23742, models of 0.6B to 4B).
@@ -182,8 +192,8 @@ These are measurements the literature makes necessary, stated so that a MIP resu
 
 1. **Token probabilities as a detector.** For hallucinated tool calls, token log-probabilities and 5-sample consensus reached AUC
    0.51 to 0.62 across seven models from 1B to 14B, near chance, while attention and hidden-state probes did better (Noel et al., ICML
-   2026 workshop). Token-probability methods over-predict hallucinated entities (HalluEntity, 2502.11948). Entropy has a low dynamic
-   range on instruction-tuned models (TARG, 2511.09803). A hidden-state probe reached AUC 0.90 against 0.71 for semantic entropy on
+   2026 workshop). Token-probability methods over-predict hallucinated entities (HalluEntity, 2502.11948). On instruction-tuned models entropy
+   compresses as backbones sharpen, which makes the top-1/top-2 margin the more robust signal (TARG, 2511.09803). A hidden-state probe reached AUC 0.90 against 0.71 for semantic entropy on
    Llama-3.3-70B (2509.03531). MIP-Search and MIP-Tools therefore report the precision of their hesitation mark and its false alarms
    per kind of call or name, against these bars.
 2. **Accuracy and reasoning can part.** With a code interpreter, final-answer accuracy rose by up to 19.3 pp while the reasoning was
@@ -204,6 +214,10 @@ These are measurements the literature makes necessary, stated so that a MIP resu
    atom, a store that is stale against the set's key (ruling 17).
 7. **Whether the model uses what is in its thinking.** CoT faithfulness varies by task and falls with size (2307.13702). A value
    steered into the thinking is measured by what the model writes next, not assumed to be used.
+8. **Outside-voice interventions report gains.** Thinking Intervention reports up to +6.7% in instruction following, +15.4% in
+   instruction-hierarchy reasoning and +40.0% in refusals of unsafe prompts (2503.24370), and START's hints make a model use its tools
+   (2503.04625). MIP's finding that text in software's voice draws re-checks (PB-02) is its own measurement; where it matters, the
+   comparison arm with an outside sentence is the test against these results.
 
 ## The papers, by module
 
@@ -240,7 +254,7 @@ Once a model has written a wrong value, its later text tends to defend it, and i
 
 ### R2. Decoding-time intervention: rollback, step back, writing into the thinking, entropy-triggered acts
 
-Methods that act inside one decode: roll back and resample, write into the thinking, or act only at uncertain tokens. They are the nearest relatives of MIP's step back. They differ in what licenses the act (a guard model, a probe or the model's own judgment, where MIP uses an exact check) and in voice.
+Methods that act inside one decode: roll back and resample, write into the thinking, or act only at uncertain tokens. They are the nearest relatives of MIP's step back. Most decide "wrong" with a model (a guard model, a verifier or checker LLM, a probe, or the model's own judgment) and write in an outside voice; 2611.13107 checks with SymPy, with no model call, and writes its correction line in the model's own voice, and interwhen also writes "Wait, ..." lines. What remains different in MIP is narrower (see "Where MIP stands").
 
 | ID / venue | Title | Authors | Year | Gist | Rel. | MIP entries | Read |
 |---|---|---|---|---|---|---|---|
@@ -259,10 +273,10 @@ Methods that act inside one decode: roll back and resample, write into the think
 | [2512.19134](https://arxiv.org/abs/2512.19134); ACL Findings 2026 | QuCo-RAG: Quantifying Uncertainty from the Pre-training Corpus for Dynamic RAG | Min et al. | 2025 | Triggers retrieval from corpus entity frequency, not model confidence; the paper's example shows DRAGIN low-uncertain on a wrong name. | b | Search | abs |
 | [2306.10763](https://arxiv.org/abs/2306.10763); NeurIPS 2023 | Guiding Language Models of Code with Global Context using Monitors (published as "Monitor-Guided Decoding of Code LMs with Static Analysis of Repository Context") | Agrawal et al. | 2023 | A static-analysis monitor steers code-LM decoding toward type-consistent completions, inside the decode loop. | a | Sandbox, Syntax | abs |
 | [2507.12379](https://arxiv.org/abs/2507.12379) | Probing for Arithmetic Errors in Language Models | Sun et al. | 2025 | Probes on hidden states recover the model's answer and the correct one for 3-digit addition; detectors above 90% accuracy; used to re-prompt only the erroneous step. | a,c | IV-M1, IV-M6 | abs |
-| [2611.13107](https://arxiv.org/abs/2611.13107) | Catch It Where It Happens: Real-Time Error Correction During LLM Reasoning | Elimelech et al. | 2026 | A deterministic checker (regex extraction, SymPy on CPU, no model call) tests each identity as the solution streams; the check is numerical at sampled substitutions, each identity checked alone, not against the question. On a failure it keeps the wrong step, discards what follows and appends a first-person line such as "Wait, the line above is not correct: the left-hand side is ..., but the right-hand side is .... Let me redo that step." with both sides' numbers and no right value; at most 3 rollbacks. Instruct models, no thinking block; ASyMOB accuracy +1.4 to +5.6 points (Qwen3-4B-Instruct 23.4 to 24.8, Qwen3-30B-A3B-Instruct 62.4 to 68.0). | a,d | IV-M12, IV-M6, PB-01; Math | full |
-| [2602.11202](https://arxiv.org/abs/2602.11202) | interwhen: A Generalizable Framework for Steering Reasoning Models with Test-time Verification | Bhat et al. | 2026 | Polls the reasoning trace, forks the same model to extract intermediate states, runs verifiers asynchronously (some synthesised from policy documents; Lean and z3), and on a violation discards the tokens after the fork point and resumes with feedback injected into the thinking as "Wait, ..." lines; up to 5 retries. Qwen3-30B-A3B-Thinking on vLLM; tau2-bench telecom task completion 32% to 87%. | a,c,d | IV-M12, IV-T1; Math, Tools | full |
-| [2501.07824](https://arxiv.org/abs/2501.07824); EMNLP 2025 | Efficient Real-time Refinement of Language Model Text Generation (Streaming-VR) | Ko et al. | 2025 | A verifier LLM judges each new sentence as it streams and a refiner LLM rewrites a false one; factual long-form QA (ASQA, QuoteSum); refinement about 1.95x faster than verifying and rewriting the whole answer, quality comparable. | c | Search | full |
-| [2612.00779](https://arxiv.org/abs/2612.00779) | Dynamic Processing During Generation: Quality Checking and Rewind in the LLM Inference Server | Zhang et al. | 2026 | A Quality Checker in the serving engine (SGLang): a checker LLM judges each paragraph of the thinking (loops, stutter, ungrounded ids or URLs); the server rewinds to a paragraph boundary with no snapshot and may add a hint note in an outside voice; only thinking is retracted. Severe loops 5.2% to 0.3% when the thinking is ended on budget. | b,c | IV-A1, PB-02; Antiloop | full |
+| [2611.13107](https://arxiv.org/abs/2611.13107) | Catch It Where It Happens: Real-Time Error Correction During LLM Reasoning | Elimelech et al. | 2026 | A deterministic checker (regex extraction, SymPy on CPU, no model call) tests each identity as the solution streams; the check is numerical at sampled substitutions, each identity checked alone, not against the question. On a failure it keeps the wrong step, discards what follows and appends a first-person line such as "Wait, the line above is not correct: the left-hand side is ..., but the right-hand side is .... Let me redo that step." with both sides' numbers and no right value; at most 3 rollbacks. Instruct models, no thinking block; ASyMOB accuracy +1.4 to +5.6 points (Qwen3-4B-Instruct 23.4 to 24.8, Qwen3-30B-A3B-Instruct 62.4 to 68.0). | a,d | IV-M12, IV-M6, PB-01; Math | full (2nd pass) |
+| [2602.11202](https://arxiv.org/abs/2602.11202) | interwhen: A Generalizable Framework for Steering Reasoning Models with Test-time Verification | Bhat et al. | 2026 | Polls the reasoning trace, forks the same model to extract intermediate states, runs verifiers asynchronously (some synthesised from policy documents; Lean and z3), and on a violation discards the tokens after the fork point and resumes with feedback injected into the thinking as "Wait, ..." lines; up to 5 retries. Qwen3-30B-A3B-Thinking on vLLM; tau2-bench telecom task completion 32% to 87%. | a,c,d | IV-M12; Math, Tools | full (2nd pass) |
+| [2501.07824](https://arxiv.org/abs/2501.07824); EMNLP 2025 | Efficient Real-time Refinement of Language Model Text Generation (Streaming-VR) | Ko et al. | 2025 | A verifier LLM judges each new sentence as it streams and a refiner LLM rewrites a false one; factual long-form QA (ASQA, QuoteSum); refinement about 1.95x faster than verifying and rewriting the whole answer, quality comparable. | c | Search | full (2nd pass) |
+| [2612.00779](https://arxiv.org/abs/2612.00779) | Dynamic Processing During Generation: Quality Checking and Rewind in the LLM Inference Server | Zhang et al. | 2026 | A Quality Checker in the serving engine (SGLang): a checker LLM judges each paragraph of the thinking (loops, stutter, ungrounded ids or URLs); the server rewinds to a paragraph boundary with no snapshot and may add a hint note in an outside voice; only thinking is retracted. Severe loops 5.2% to 0.3% when the thinking is ended on budget. | b,c | IV-A1, PB-02; Antiloop | full (2nd pass) |
 
 ### R3. Logit-level and controlled decoding (stream edits with no weight change)
 
@@ -567,7 +581,7 @@ Repetition and loops, from the origin of the degeneration problem to the loops o
 | [2610.24715](https://arxiv.org/abs/2610.24715) | When Do Repetition Loops Lock? Truncation Sampling, Bounded Penalties, and a Blind Spot in DRY | Chen et al. | 2026 | Analyses when loops become locked and shows a DRY blind spot via its sequence breakers. | b,d | - | meta |
 | [2504.20131](https://arxiv.org/abs/2504.20131) | LZ Penalty: An information-theoretic repetition penalty for autoregressive language models | Ginart et al. | 2025 | LZ-compression-based penalty; claims standard frequency/repetition penalties leave degenerate repetition. | d | - | meta |
 | [2510.15061](https://arxiv.org/abs/2510.15061) | Antislop: A Comprehensive Framework for Identifying and Eliminating Repetitive Patterns in Language Models | Paech et al. | 2025 | Backtracking sampler that bans phrase patterns after the fact. | a | - | meta |
-| [2607.20129](https://arxiv.org/abs/2607.20129) | CUSUM-Shaped Inference-Time Monitoring and Targeted Re-Decoding for Quantized Small Language Model Reasoning (MGT-B) | Ettifouri et al. | 2026 | A fixed external controller reads logits and sampled tokens in 64-token windows (entropy, log-prob, repeated n-grams), raises a CUSUM-shaped alarm, rolls the KV cache back and re-decodes with n-gram blocking; no text inserted, no weight change. One model, DeepSeek-R1-Distill-Qwen-1.5B in bitsandbytes 4-bit FP4: MATH-500 54.73% to 56.40% (53 fixed, 28 broken, McNemar p = 0.0073); no gain on Omni-MATH. | b,d | IV-A3; Antiloop | full |
+| [2607.20129](https://arxiv.org/abs/2607.20129) | CUSUM-Shaped Inference-Time Monitoring and Targeted Re-Decoding for Quantized Small Language Model Reasoning (MGT-B) | Ettifouri et al. | 2026 | A fixed external controller reads logits and sampled tokens in 64-token windows (entropy, log-prob, repeated n-grams), raises a CUSUM-shaped alarm, rolls the KV cache back and re-decodes with n-gram blocking; no text inserted, no weight change. One model, DeepSeek-R1-Distill-Qwen-1.5B in bitsandbytes 4-bit FP4: MATH-500 54.73% to 56.40% (53 fixed, 28 broken, McNemar p = 0.0073); no gain on Omni-MATH. | b,d | IV-A3; Antiloop | full (2nd pass) |
 
 ### R14. MIP-Antiloop: overthinking, thinking budgets, early exit
 
@@ -601,7 +615,7 @@ Overthinking and when to stop: budget forcing, early exit, logit penalties on re
 | [2505.17813](https://arxiv.org/abs/2505.17813) | Don't Overthink it. Preferring Shorter Thinking Chains for Improved LLM Reasoning | Hassid et al. | 2025 | Among parallel samples the shortest chains are more often right; majority vote over the shortest. | b,d | - | meta |
 | [2501.12948](https://arxiv.org/abs/2501.12948); Nature 645:633 | DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning | DeepSeek-AI | 2025 | The reasoning-RL recipe; reports endless repetition and language mixing as known failure modes. | b | - | meta |
 | [2501.12599](https://arxiv.org/abs/2501.12599) | Kimi k1.5: Scaling Reinforcement Learning with LLMs | Kimi Team | 2025 | Long-CoT RL with length penalty and long2short. | c | - | meta |
-| [2603.22016](https://arxiv.org/abs/2603.22016) | ROM: Real-time Overthinking Mitigation via Streaming Detection and Intervention | Wang et al. | 2026 | A small streaming head (0.07-0.25% of backbone parameters) trained per backbone on late-layer hidden states detects overthinking and closes the thinking with a fixed answer cue; response length -28% to -77% (45% mean) over 25 settings, accuracy matching or above vanilla in 22. | c | PB-22; Antiloop | full |
+| [2603.22016](https://arxiv.org/abs/2603.22016) | ROM: Real-time Overthinking Mitigation via Streaming Detection and Intervention | Wang et al. | 2026 | A small streaming head (0.07-0.25% of backbone parameters) trained per backbone on late-layer hidden states detects overthinking and closes the thinking with a fixed answer cue; response length -28% to -77% (45% mean) over 25 settings, accuracy matching or above vanilla in 22. | c | PB-22; Antiloop | full (2nd pass) |
 
 ### R15. MIP-Syntax: constrained decoding and its cost
 

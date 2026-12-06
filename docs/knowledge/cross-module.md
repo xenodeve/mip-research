@@ -28,7 +28,7 @@ A question that does not apply is answered "n/a" with its reason. The entries: [
 | CM-16 | **Is what software puts checked again independently, and does a wrong one stop the mechanism?** | Math (gate 3; the `x 10^k` misread, MR-39), Search (every steered atom against the gold; a stale store counted apart) | Two evaluators written apart where possible; every touch checked, split by answers that ended right and wrong; a wrong value put stops the mechanism. | PB-23, PB-25, PB-11 |
 
 
-Literature for the checklist ([references](references.md)): CM-01, acting before the first wrong value: 2305.13534, 2608.14588, 2511.09980. CM-04, text that reads as an outside voice: 2503.24370, 2507.02778. CM-06, what a ban makes the model write instead: 2405.21047, 2605.26128.
+Literature for the checklist ([references](references.md)): CM-01, acting before the first wrong value: 2305.13534, 2608.14588, 2511.09980. CM-06, what a ban makes the model write instead: 2405.21047, 2605.26128.
 
 ---
 
@@ -60,5 +60,4 @@ Literature for the checklist ([references](references.md)): CM-01, acting before
 | CM-15 | **การเทียบจับคู่ สุ่ม และอ่านที่จุดแยกแล้วไหม** | Math (การอ่านจุดแยกของ bed 4, MR-57), Sandbox (จังหวะทีละ token ของ PY4e), ทุก module (ผลแบบ greedy และไม่จับคู่) | T 0.6 อย่างน้อยสอง seed การ์ด แถว และ seed เดียวกัน; reference รันที่จังหวะเดียวกับ arm; แยกก่อนจุดแทรกแซงคือ path noise; arm half, final half, ชุดใหม่ | PB-17, PB-18, PB-09 |
 | CM-16 | **สิ่งที่ software ใส่ถูกตรวจซ้ำแบบอิสระไหม และค่าผิดหยุดกลไกไหม** | Math (gate 3; อ่าน `x 10^k` ผิด, MR-39), Search (atom ที่ steer ทุกตัวเทียบ gold; store ที่ค้างนับแยก) | ใช้ตัวประเมินสองตัวที่เขียนแยกกันเมื่อทำได้; ตรวจทุกครั้งที่แตะ แยกตามคำตอบที่จบถูกและผิด; ค่าผิดที่ใส่เข้าไปหยุดกลไก | PB-23, PB-25, PB-11 |
 
-
-งานตีพิมพ์ที่เกี่ยวกับ checklist ([references](references.th.md)): CM-01 แทรกแซงก่อนค่าผิดตัวแรก: 2305.13534, 2608.14588, 2511.09980 CM-04 ข้อความที่อ่านเหมือนเสียงจากภายนอก: 2503.24370, 2507.02778 CM-06 ban แล้ว model เขียนอะไรแทน: 2405.21047, 2605.26128
+งานตีพิมพ์ที่เกี่ยวกับ checklist ([references](references.th.md)): CM-01 แทรกแซงก่อนค่าผิดตัวแรก: 2305.13534, 2608.14588, 2511.09980 CM-06 ban แล้ว model เขียนอะไรแทน: 2405.21047, 2605.26128

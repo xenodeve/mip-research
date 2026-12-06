@@ -47,7 +47,6 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **Fix:** the plain value (`--inline-plain`); the rule of voice and "no hints at all" (rules 3b, 3c, developer 2026-11-26).
 - **How not to repeat it:** every fixed string a mechanism can put is listed with a test against the rule of voice; first person or plain
   mathematics only (CM-04).
-- **Literature:** 2503.24370, 2503.04625, 2506.09820, 2504.13367 (thinking interventions in an outside voice) ([references](references.md)).
 
 ### PB-03 Wording does not end a doubt loop
 - **Case:** the model re-checks a value it has already found; a line saying the value holds is put.
@@ -188,7 +187,6 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   59/60 control points (T8); none passed its gate. **Cut 2026-11-25** ([learned](../learned.md)): a head per model and an engine that
   exposes activations cannot be assumed by a module any engine plugs in.
 - **How not to repeat it:** signals come from the token stream, the token probabilities, the drafter and the MoE router on MoE models.
-- **Literature:** 2501.17148; for detection the other way: 2509.03531 ([references](references.md)).
 
 ### PB-23 A wrong value from software itself
 - **Evidence:** an evaluator read `x 10^k` after a division as one scientific number: 2 wrong steered values of 5,699 (MR-39, MR-40);
@@ -203,7 +201,6 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   banned again (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, development rows; [`py4e-fork.json`](../../results/modules-1201/py4e-fork.json)).
 - **How not to repeat it:** a ban is paired with what the model can write instead (a steered value at an earlier slot, the answer
   acts); count stop -> stuck as a cost beside the gains.
-- **Literature:** 2405.21047, 2606.01926, 2605.26128, 2609.23742 ([references](references.md)).
 
 ### PB-25 More retrieved atoms, more wrong atoms; and a stale store
 - **Evidence:** in the live retriever's selection study, every cell that gave 2 or more atoms held a wrong or unchecked atom; the clean
@@ -317,7 +314,6 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **สาเหตุ:** model อ่านข้อกล่าวอ้างจากภายนอกเป็นสิ่งที่ต้องตรวจ
 - **การแก้:** ค่าอย่างเดียว (`--inline-plain`); กฎเรื่องเสียงและ "ไม่มี hint เลย" (กฎ 3b, 3c, ผู้พัฒนา 2026-11-26)
 - **วิธีไม่ให้ซ้ำ:** ข้อความตายตัวทุกอันที่กลไกใส่ได้ ต้องอยู่ในรายการพร้อม test ตามกฎเรื่องเสียง ใช้บุรุษที่หนึ่งหรือคณิตศาสตร์ล้วนเท่านั้น (CM-04)
-- **งานตีพิมพ์ที่เกี่ยวข้อง:** 2503.24370, 2503.04625, 2506.09820, 2504.13367 (thinking intervention ที่เขียนด้วยเสียงจากภายนอก) ([references](references.th.md))
 
 ### PB-03 ถ้อยคำไม่ทำให้ loop สงสัยจบ
 - **กรณี:** model ตรวจค่าที่หาได้แล้วซ้ำ แล้วมีบรรทัดบอกว่าค่านั้นถูก
@@ -445,7 +441,6 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   ไม่มีตัวไหนผ่าน gate **ตัด 2026-11-25** ([learned](../learned.md)): head ต่อ model และ engine ที่เปิด activation ให้ เป็นสิ่งที่ module ที่ engine ไหนก็เสียบได้
   สมมติไม่ได้
 - **วิธีไม่ให้ซ้ำ:** สัญญาณมาจาก token stream ความน่าจะเป็นของ token drafter และ MoE router บน model ที่เป็น MoE
-- **งานตีพิมพ์ที่เกี่ยวข้อง:** 2501.17148; ด้าน detection ที่ชี้อีกทาง: 2509.03531 ([references](references.th.md))
 
 ### PB-23 ค่าผิดจาก software เอง
 - **หลักฐาน:** ตัวประเมินอ่าน `x 10^k` หลังการหารเป็นเลขวิทยาศาสตร์ตัวเดียว: steer ผิด 2 จาก 5,699 (MR-39, MR-40); op ที่เคยอ้างว่า "ไม่ขัดกัน 0"
@@ -458,7 +453,6 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **หลักฐาน:** ดูครั้งแรกของ PY4e: จบผิดกลายเป็น stuck 13 ต่อ 2; 3 คำตอบวน loop ที่ตำแหน่งคำตอบ เปิดตำแหน่งใหม่แล้วโดน ban ซ้ำ (**4B NVFP4 W4A8 ·
   llama.cpp+MIP · PC layer**, แถวพัฒนา; [`py4e-fork.json`](../../results/modules-1201/py4e-fork.json))
 - **วิธีไม่ให้ซ้ำ:** ban ต้องจับคู่กับสิ่งที่ model เขียนแทนได้ (ค่าที่ steer ไว้ที่ตำแหน่งก่อนหน้า การแทรกแซงช่วงตอบ); นับ stop -> stuck เป็นต้นทุนคู่กับข้อที่ได้
-- **งานตีพิมพ์ที่เกี่ยวข้อง:** 2405.21047, 2606.01926, 2605.26128, 2609.23742 ([references](references.th.md))
 
 ### PB-25 atom ที่ค้นมามากขึ้น atom ผิดก็มากขึ้น และ store ที่ค้าง
 - **หลักฐาน:** ในการศึกษาการเลือกของตัวค้นจริง ทุกช่องที่ให้ atom ตั้งแต่ 2 ตัวมี atom ที่ผิดหรือตรวจไม่ได้ ช่องที่สะอาดให้ 1 ตัว (แผน module SE3d)
