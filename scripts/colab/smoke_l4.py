@@ -123,6 +123,10 @@ PY4DE = f'{PY4D} --code-ban'
 # no value here, so the value after the cue is the model's own under the same ban (tools/test_code_ban.AnswerActs). The gate's
 # `code-check-ban-antiloop` set is the same flags.
 PY4E_AL = f'{ANTILOOP} --code-check --code-ban'
+# PY4f (modules master plan PY4f; ruling 15 as PY4e): PY4E_AL with the ban's membership test the scorer's own reading
+# (--code-ban-read, code_check.CodeBanRead) in place of PY4e's list of spellings; it differs from PY4E_AL by that flag alone. The
+# gate's `code-check-ban-read-antiloop` set is the same flags.
+PY4F_AL = f'{ANTILOOP} --code-check --code-ban-read'
 # p5 `best` (the developer's test plan of 2026-11-26: each point is tested alone to pick its best variant, then the best variants
 # together against control, because points can interact): the stack (STACK less --channel --stream-detect, which the record-only set
 # holds) + the best variant of each point; `best-route` adds --system-route and runs only if outside review round 5 finds no blocker.
@@ -408,9 +412,13 @@ MODULE_SETS = (
     # PY4e on the answer acts (PY4E_AL): (a) and the ban on MIP-Antiloop's arm; the fixture's reply loops with no slot open, so the
     # answer acts rewind and close it, and the gate reads the ban after the cue (gate_modules.code_close_failures)
     ('code-check-ban-antiloop', 'code', ANTILOOP, '--code-check --code-ban'),
+    # PY4f: the reading ban alone, and on the arm it would run (PY4F_AL: PY4E_AL with --code-ban-read in place of --code-ban)
+    ('code-ban-read', 'code', PILOT_RECORD_ONLY, '--code-ban-read'),
+    ('code-check-ban-read-antiloop', 'code', ANTILOOP, '--code-check --code-ban-read'),
     # every code flag together, on MIP-Antiloop's arm since 2026-12-04 (as modules-all-search): --code-answer answers at token 0,
     # so nothing loops there (the loop fixture is built for code-check-ban-antiloop alone)
-    ('modules-all-code', 'code', ANTILOOP, '--code-check --code-steer --code-answer --block-parse --code-return --code-ban'),
+    ('modules-all-code', 'code', ANTILOOP,
+     '--code-check --code-steer --code-answer --block-parse --code-return --code-ban --code-ban-read'),
 )
 
 

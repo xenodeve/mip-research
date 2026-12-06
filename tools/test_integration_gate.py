@@ -352,7 +352,8 @@ class ModuleSets(unittest.TestCase):
     all of a kind together, the right fixture kind; and the checks that fail a set (no tokenizer needed)."""
     ALONE = {'search': ('--search-steer', '--search-form'),
              'tools': ('--tool-open', '--tool-trust', '--tool-repeat-ban', '--call-skeleton', '--syntax-soft', '--syntax-count'),
-             'code': ('--code-check', '--code-steer', '--code-answer', '--block-parse', '--code-return', '--code-ban')}
+             'code': ('--code-check', '--code-steer', '--code-answer', '--block-parse', '--code-return', '--code-ban',
+                      '--code-ban-read')}
 
     def test_the_sets(self):
         mods = GATE.SMOKE.module_flag_sets()
@@ -576,6 +577,20 @@ class ModuleSets(unittest.TestCase):
             log.write_text(json.dumps(dict(key='k', n_predict=4, logit_bias=[[5, -100.0]])) + '\n', encoding='utf-8')
             self.assertTrue(GM.value_failures('code', recs, rep, ['--code-ban'], fix=tmp))   # the ban must go out one token a request
         self.assertTrue(GM.value_failures('code', recs, rep, ['--code-ban'], fix=None))       # no bias log: not shown it went out
+
+    def test_the_reading_ban_sets(self):
+        # PY4f: --code-ban-read alone, and on PY4E_AL's arm in place of --code-ban (smoke_l4.PY4F_AL), with its own event
+        by = {n: f for n, _, f in GATE.SMOKE.module_flag_sets()}
+        self.assertEqual(by['code-ban-read'], GATE.SMOKE.PILOT_RECORD_ONLY.split() + ['--code-ban-read'])
+        self.assertEqual(by['code-check-ban-read-antiloop'], GATE.SMOKE.PY4F_AL.split())
+        self.assertEqual(GATE.SMOKE.PY4F_AL.replace('--code-ban-read', '--code-ban'), GATE.SMOKE.PY4E_AL)
+        self.assertIn('--code-ban-read', by['modules-all-code'])
+        self.assertEqual(GM.code_answer(GATE.SMOKE.PY4F_AL.split()), GM.CODE_LOOP_ANSWER)
+        ban = dict(kind='code ban', banned=["'cab'"], ids=2, chosen=7, chosen_banned=False)
+        self.assertEqual(GM.EXERCISE['--code-ban-read'][1]([dict(id='cx-1', events=[ban])], {}, []), 1)
+        bad = [dict(id='cx-1', text='x', events=[dict(ban, banned=[GM.CODE_BOX])])]
+        rep = dict(code_check=dict(box={'ok': 1}, touches=dict(right=dict(), wrong=dict(bans_false=1))))
+        self.assertTrue(GM.value_failures('code', bad, rep, ['--code-ban-read'], fix=None))
 
     def test_the_ban_after_the_answer_close(self):
         # code-check-ban-antiloop: the fixture's reply loops with no slot open (the code fixture's loop answer), so the answer acts

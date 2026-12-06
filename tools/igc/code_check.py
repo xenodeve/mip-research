@@ -99,6 +99,14 @@ armed). Nothing is forced or inserted; the class is untouched (the event `code b
 pieces (read from the model's tokenizer) and the request's logit bias, which llama.cpp applies before top_k / top_p; no channel, no
 optional signal.
 
+PY4f `--code-ban-read` (ruling 15, as PY4e): the same ban with its membership test the scorer's own reading (`reach`, `CodeBanRead`)
+in place of `spellings`: a token is banned when the slot's text after it can still read as a value proved false and can no longer
+read as the box value (proved; a form the walk does not decide counts as open). Engine points and model-dependent parts as PY4e;
+without its optional signals (none) it is the same. Bounds: a value proved false written whole on the box value's way keeps its end
+(as PY4e); a token that opens the slot and writes in it at once (`{3` after the cue's `\\boxed`) is not read at that step (the slot is
+not open yet; the next step reads it); numbers are exact, so a digit that can still read as the box value by rounding
+(`5` before `.99999999999999999999` reads 6) is never banned.
+
 PY8, `--block-parse` (BlockParse): a ```python block the model closes in its thinking is parsed by `suite_score.parses_python`
 (`ast.parse`, nothing runs; SY1's census used the same function); counted, parsed or not. Acts on nothing.
 
@@ -547,6 +555,557 @@ class CodeBan:
                 if spell_state(after, f) != 'off' and not self.box_open(after):
                     ids.add(t)
                     targets.add(f)
+        if ids:
+            return ids, sorted(targets), None
+        if not live:
+            return set(), [], 'the slot is off every value proved false'
+        if whole:
+            return set(), [], 'a value proved false is written whole on the box value\'s way (its end is not banned)'
+        return set(), [], 'no token carries a value proved false off the box value here'
+
+
+# ---- PY4f: the ban's membership test is the scorer's own reading (--code-ban-read) ---------------------------------------------------
+#
+# The case (modules master plan PY4f, stated without rows): where the reply states the answer, it writes a form that the scorer's own
+# reading (suite_score.code_expression's spot, `literal`'s ast.literal_eval, the set's `==`) takes as equal to a value software
+# proved false, and the ban's list of false spellings (`spellings`) does not hold that form. So the list is replaced by the reading:
+# `reach(text, value, kind)` asks of a slot's text whether some completion of it, read as the scorer reads that spot, equals `value`
+# by the set's `==`. It walks Python's literal grammar as ast.literal_eval accepts it (numbers with an exact rational test, strings
+# with every prefix, quote, escape and implicit concatenation, names, parentheses, tuples with and without their parentheses at the
+# top of the slot, lists; dicts and sets 'unknown'), and closed pieces (a finished number, string or name) are read by
+# ast.literal_eval itself. Three answers: 'on' (some completion reads equal), 'off' (proved: none can), 'unknown' (a form the walk
+# does not decide: a comment, a line continuation, a complex tail `1+0j`, `-(5)`, a dict or set, a brace inside a string in a box,
+# a new line at the top of a box). The ban (CodeBanRead) takes a token only when the text after it is 'on' a value proved false and
+# 'off' the box value: 'unknown' counts as open on the box side and as not on on the false side, so a form the walk does not
+# decide never brings a ban on the box value's way (the hard line of ruling 15).
+
+_WS_ALL = ' \t\n\r\f\v'   # inside brackets every white space is free
+_WS_TOP = ' \t'           # at the top of a slot a new line ends the value (a fence's or a line's), so only spaces and tabs are free
+_NAMES = {'True': True, 'False': False, 'None': None}
+_STR_PREFIXES = ('', 'r', 'u', 'b', 'br', 'rb')   # the prefixes ast.literal_eval reads (an f-string is a JoinedStr: refused)
+_NUM_CH = re.compile(r'[0-9A-Za-z_.]')
+_DEC = re.compile(r'(\d*)(?:(\.)(\d*))?(?:([eE])([+-]?)(\d*))?\Z')
+_UNK = ('unk',)
+
+
+# what a reading that fails raises (not a literal, an escape, the int digit limit); a deep nest (RecursionError, MemoryError) is not
+# caught here: reach() turns it into 'unknown', so it never reads as 'off'
+_NOT_READ = (ValueError, SyntaxError, TypeError, OverflowError, AttributeError, KeyError, IndexError, ZeroDivisionError)
+
+
+def _lit(text):
+    """ast.literal_eval (the scorer's own reader), its warnings on an escape it does not know kept quiet (the value is the same)."""
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore')
+        return ast.literal_eval(text)
+
+
+def _skip(t, i, ws):
+    while i < len(t) and t[i] in ws:
+        i += 1
+    return i
+
+
+def _eq(a, b):
+    """The set's `==` (cruxeval_equal) between two literal values."""
+    try:
+        return bool(a == b)
+    except _NOT_READ:   # noqa: BLE001 - a comparison that raises is no match
+        return False
+
+
+def _numeric(v):
+    return isinstance(v, (int, float, complex))   # bool is an int: True == 1 by the set's `==`
+
+
+def _round_box(x):
+    """(lo, hi) as Fractions: every decimal r with float(r) == x lies in it (the half-way points to x's neighbours, closed: a superset
+    by at most the two ties). None for an infinite x (`1e999` reads as inf: not decided here)."""
+    import math
+    from fractions import Fraction
+    if math.isinf(x) or math.isnan(x):
+        return None
+    lo, hi = math.nextafter(x, -math.inf), math.nextafter(x, math.inf)
+    if math.isinf(lo) or math.isinf(hi):
+        return None
+    f = Fraction(x)
+    return (f + Fraction(lo)) / 2, (f + Fraction(hi)) / 2
+
+
+def _dec_reach(tok, x):
+    """Can the unfinished decimal token `tok` (no sign) still be finished into a literal whose value equals x (a real number, a
+    Python int, bool or float) by the set's `==`? True / False / None (not decided). Exact, by rationals: digits may still be added
+    to the mantissa and an exponent may still come, so a mantissa prefix D (its leading zeros dropped) reaches the values in
+    [D·10^m, (D+1)·10^m) for every integer m, and a float literal equals x when its exact decimal lies in x's rounding interval;
+    an int literal (no `.` nor `e` yet) equals x exactly. `10e-1 == 1`, `4.99999999999999999999 == 5`, `1e-400 == 0`, `05.0 == 5`
+    and `0x5 == 5` are all reached."""
+    import math
+    from fractions import Fraction
+    m = _DEC.match(tok)
+    if not m:
+        return None
+    I, dot, F, e, esign, E = m.group(1), m.group(2), m.group(3) or '', m.group(4), m.group(5), m.group(6)
+    if isinstance(x, float) and (math.isnan(x) or math.isinf(x)):
+        return None if math.isinf(x) else False
+    X = Fraction(x)
+    if X < 0:
+        return False
+    is_int = isinstance(x, int)
+    if is_int:
+        try:
+            xf = float(x)
+            rb = _round_box(xf) if Fraction(xf) == X else None   # a float literal equals an int only when the int is a float
+        except OverflowError:
+            rb = None
+    else:
+        rb = _round_box(x)
+        if rb is None:
+            return None
+    if not e:
+        D = I + F
+        if X == 0:
+            return True                     # `0`, or any mantissa with `e-999` (it rounds to 0.0 == 0)
+        if not dot and I == '0' and X.denominator == 1:
+            return True                     # `0x`, `0o`, `0b` reach every non-negative integer (and a float equal to one)
+        reach_int = (not dot and is_int and X.denominator == 1 and I[:1] != '0' and str(X.numerator).startswith(I))
+        if reach_int:
+            return True
+        if rb is None:
+            return False
+        Dp = D.lstrip('0')
+        if not Dp:
+            return True                     # `0.` / `.` / `00`: any positive value is still ahead
+        d = int(Dp)
+        lo, hi = rb
+        m0 = math.floor(math.log10(float(X))) - (len(Dp) - 1)
+        for mm in range(m0 - 2, m0 + 3):
+            scale = Fraction(10) ** mm
+            if d * scale <= hi and (d + 1) * scale > lo:
+                return True
+        return False
+    # an exponent has begun: the mantissa is fixed, the exponent's digits may still grow
+    if not (I or F) or rb is None:
+        return False
+    M = Fraction(int(I + F), 10 ** len(F))
+    if M == 0:
+        return X == 0
+    neg_ok = esign == '-' or (esign == '' and E == '')
+    pos_ok = esign in ('', '+')
+    Ep = E.lstrip('0')
+    if X == 0:
+        return neg_ok                       # a large enough negative exponent rounds to 0.0
+    lo, hi = rb
+    k0 = math.floor(math.log10(float(X)) - math.log10(float(M)))
+    for k in range(k0 - 2, k0 + 3):
+        v = M * Fraction(10) ** k
+        if not (lo <= v <= hi):
+            continue
+        if (k < 0 and not neg_ok) or (k > 0 and not pos_ok):
+            continue
+        if not Ep or str(abs(k)).startswith(Ep):
+            return True
+    return False
+
+
+def _number(t, i, V, ws, sign):
+    """A number token at t[i] (after an optional sign) against V."""
+    n, j = len(t), i
+    while j < n and (_NUM_CH.match(t[j]) or (t[j] in '+-' and j > i and t[j - 1] in 'eE' and not re.search(r'[xXjJ]', t[i:j]))):
+        j += 1
+    tok = t[i:j]
+    if not _numeric(V):
+        return []
+    if j < n:   # the token is finished: the scorer's own reading
+        try:
+            val = _lit(tok)
+        except _NOT_READ:   # noqa: BLE001 - not a literal
+            return []
+        if isinstance(val, bool) or not _numeric(val):
+            return []
+        val = -val if sign < 0 else val
+        k = _skip(t, j, ws)
+        if k < n and t[k] in '+-':   # a complex tail `5+0j`: equal to a real when its imaginary part is 0; not decided
+            return [_UNK] if (_eq(val, V) or isinstance(V, complex)) else []
+        return [('at', j)] if _eq(val, V) else []
+    # the text ends inside the token
+    if isinstance(V, complex):
+        return [_UNK]
+    if re.search(r'[^0-9.eE+-]', tok):   # hex, octal, binary, `_`, `j`, a letter: not decided
+        return [_UNK]
+    target = -V if sign < 0 else V
+    got = _dec_reach(tok, target)
+    if got is None:
+        return [_UNK]
+    if not got:
+        return []
+    try:
+        whole = _eq((-1 if sign < 0 else 1) * _lit(tok), V)
+    except _NOT_READ:   # noqa: BLE001
+        whole = False
+    return [('end', whole)]
+
+
+def _decode_partial(prefix, q, content):
+    """The decoded text of an unfinished string literal's content (as far as it is fixed: an escape at its end that could still grow
+    is cut, a triple string's trailing quotes too), or None."""
+    c = content
+    if len(q) == 3:
+        c = c.rstrip(q[0])   # a trailing quote may be the start of the closing three
+    for _ in range(4):
+        b = c.rfind('\\')
+        if b >= 0 and (len(c) - b <= 12 or (c[b + 1:b + 3] == 'N{' and '}' not in c[b:])):
+            c = c[:b]
+        try:
+            return _lit(prefix + q + c + q)
+        except _NOT_READ:   # noqa: BLE001
+            if '\\' not in c:
+                return None
+            c = c[:c.rfind('\\')]
+    return None
+
+
+def _string(t, i, V, ws, box):
+    """A string literal at t[i] (its prefix letters included) and the pieces implicitly joined to it, against V."""
+    n = len(t)
+    if not isinstance(V, (str, bytes)):
+        return []
+    acc = b'' if isinstance(V, bytes) else ''
+    pos = i
+    while True:
+        m = re.match(r'[A-Za-z]*', t[pos:])
+        letters = m.group(0)
+        if pos + len(letters) >= n:   # the text ends in the prefix letters
+            ok = letters.lower() in _STR_PREFIXES and (('b' in letters.lower()) == isinstance(V, bytes))
+            return [('end', False)] if ok else []
+        if letters.lower() not in _STR_PREFIXES or t[pos + len(letters)] not in '\'"':
+            return []
+        if ('b' in letters.lower()) != isinstance(V, bytes):
+            return []
+        qs = pos + len(letters)
+        qc = t[qs]
+        rest = t[qs:]
+        if len(rest) < 3 and rest == qc * len(rest) and len(rest) == 2:   # `''` at the end: an empty string, or a triple's opening
+            return [('end', acc == V)]
+        q = qc * 3 if t.startswith(qc * 3, qs) else qc
+        cs = qs + len(q)
+        j, close = cs, None
+        while j < n:
+            ch = t[j]
+            if ch == '\\':
+                j += 2
+                continue
+            if len(q) == 1 and ch == '\n':
+                return []
+            if t.startswith(q, j):
+                close = j
+                break
+            j += 1
+        content = t[cs:close] if close is not None else t[cs:]
+        if box and ('{' in content or '}' in content):   # _boxes matches braces without knowing strings: not decided
+            return [_UNK]
+        if close is None:
+            d = _decode_partial(letters, q, content)
+            if d is None:
+                return [_UNK]
+            return [('end', False)] if V[:len(acc) + len(d)] == acc + d else []
+        try:
+            piece = _lit(t[pos:close + len(q)])
+        except _NOT_READ:   # noqa: BLE001
+            return []
+        acc = acc + piece
+        if V[:len(acc)] != acc:
+            return []
+        end = close + len(q)
+        k = _skip(t, end, ws)
+        if k >= n:
+            return [('end', acc == V)]
+        lt = re.match(r'[A-Za-z]{0,2}', t[k:]).group(0)
+        if lt.lower() in _STR_PREFIXES and (k + len(lt) >= n or t[k + len(lt)] in '\'"'):
+            pos = k   # another piece joined to it (`'ab' 'c'` reads 'abc'), or its prefix letters at the text's end
+            continue
+        return [('at', end)] if acc == V else []   # anything else ends the value (an f-string joined to it is no literal)
+
+
+def _name(t, i, V, ws, box):
+    n, j = len(t), i
+    while j < n and (t[j].isalnum() or t[j] == '_'):
+        j += 1
+    run = t[i:j]
+    if j >= n:   # the text ends in the name
+        out = []
+        if any(k.startswith(run) and _eq(v, V) for k, v in _NAMES.items()):
+            out.append(('end', run in _NAMES and _eq(_NAMES[run], V)))
+        if run.lower() in _STR_PREFIXES and isinstance(V, (str, bytes)):
+            out.append(('end', False))
+        if 'set'.startswith(run) and isinstance(V, (set, frozenset)):
+            out.append(_UNK)
+        return out
+    if t[j] in '\'"':
+        return _string(t, i, V, ws, box) if run.lower() in _STR_PREFIXES else []
+    if run == 'set' and t[j] == '(':
+        return [_UNK] if isinstance(V, (set, frozenset)) else []
+    if run in _NAMES and _eq(_NAMES[run], V):
+        return [('at', j)]
+    return []
+
+
+def _value_start(c):
+    return c.isalnum() or c in '([{\'"_.+-'
+
+
+def _elem(t, i, V, ws, depth, box):
+    """The parses of one value against V from t[i]: ('end', whole) the text ends inside it (or right after it; `whole`: it reads
+    equal to V as written), ('at', j) it is finished and equal to V with t[j] the next character, ('unk',) not decided. An empty
+    list: no completion reads equal to V."""
+    n = len(t)
+    if depth > 60:
+        return [_UNK]
+    if i >= n:
+        return [('end', False)]
+    c = t[i]
+    if c == '(':
+        out = []
+        j = _skip(t, i + 1, _WS_ALL)
+        if j >= n:
+            out.append(('end', False))
+        else:
+            for r in _elem(t, j, V, _WS_ALL, depth + 1, box):   # a value in parentheses: `(5)` reads 5
+                if r[0] != 'at':
+                    out.append(r if r[0] == 'unk' else ('end', False))
+                    continue
+                k = _skip(t, r[1], _WS_ALL)
+                if k >= n:
+                    out.append(('end', False))
+                elif t[k] == ')':
+                    out.append(('at', k + 1))
+                elif t[k] in '#\\':
+                    out.append(_UNK)
+        if isinstance(V, tuple):
+            out += _seq(t, i + 1, list(V), ')', depth + 1, box)
+        return out
+    if c == '[':
+        return _seq(t, i + 1, list(V), ']', depth + 1, box) if isinstance(V, list) else []
+    if c == '{':
+        return [_UNK] if isinstance(V, (dict, set, frozenset)) else []
+    if c in '\'"':
+        return _string(t, i, V, ws, box)
+    if c.isalpha() or c == '_':
+        return _name(t, i, V, ws, box)
+    if c.isdigit() or c == '.':
+        return _number(t, i, V, ws, 1)
+    if c in '+-':
+        if not _numeric(V):
+            return []
+        j = _skip(t, i + 1, ws)
+        if j >= n:
+            return [('end', False)]
+        if t[j].isdigit() or t[j] == '.':
+            return _number(t, j, V, ws, -1 if c == '-' else 1)
+        if t[j] in '(#\\':
+            return [_UNK]
+        return []
+    if c in '#\\':
+        return [_UNK]
+    return []
+
+
+def _seq(t, i, items, closer, depth, box):
+    """A list's or a tuple's items against `items` from t[i] (just past the opening bracket); `closer` None: a tuple without its
+    parentheses at the top of the slot (`1, 2` reads (1, 2); one item needs its comma: `1,`)."""
+    n, out = len(t), []
+    bare = closer is None
+    ws = _WS_TOP if bare else _WS_ALL
+    one_tuple = closer == ')' and len(items) == 1
+
+    def ender(at):   # what may follow a bare tuple's trailing comma: a character that starts no value, `[/ANSWER]` (the line's tag,
+        c = t[at]    # stripped by the scorer) or a sentence's period (`returns 1, 2,.` is stripped to `1, 2,`)
+        nxt = t[at + 1] if at + 1 < n else ''
+        return not _value_start(c) or (c == '[' and nxt in ('', '/')) or (c == '.' and not nxt.isdigit())
+
+    def go(pos, k):   # pos: just past the opening bracket or a comma; k items read
+        pos = _skip(t, pos, ws)
+        if pos >= n:
+            out.append(('end', bare and k == len(items) and k >= 1))
+            return
+        c = t[pos]
+        if c in '#\\' or (bare and box and c == '\n'):
+            out.append(_UNK)
+            return
+        if not bare and c == closer:
+            if k == len(items):
+                out.append(('at', pos + 1))
+            return
+        if k == len(items):
+            if bare and k >= 1 and ender(pos):
+                out.append(('at', pos))
+            return
+        for r in _elem(t, pos, items[k], ws, depth + 1, box):
+            if r[0] == 'unk':
+                out.append(r)
+                continue
+            if r[0] == 'end':
+                out.append(('end', bare and r[1] and k + 1 == len(items) and k + 1 >= 2))
+                continue
+            j = _skip(t, r[1], ws)
+            if j >= n:
+                out.append(('end', bare and k + 1 == len(items) and k + 1 >= 2))
+                continue
+            c2 = t[j]
+            if c2 == ',':
+                go(j + 1, k + 1)
+            elif c2 in '#\\' or (bare and box and c2 == '\n'):
+                out.append(_UNK)
+            elif not bare and c2 == closer:
+                if k + 1 == len(items) and not one_tuple:
+                    out.append(('at', j + 1))
+            elif bare and k + 1 == len(items) and len(items) >= 2:
+                out.append(('at', j))   # past the last item with no comma: the value ends (read as written, or not a literal)
+
+    go(i, 0)
+    return out
+
+
+def reach(text, value, kind='line'):
+    """(state, whole) of a slot's text against one value, as the scorer reads the slot: state 'on' (some completion of `text` reads
+    equal to `value` by the set's `==`), 'off' (none can: proved by the walk), 'unknown' (not decided); `whole`: the text as written
+    already reads equal to it. `kind` 'box' (after `\\boxed{`: the scorer cuts the box by matching braces on one line, so a brace
+    inside a string or a new line at the top is 'unknown'), 'line' (after `==` / `returns`), 'span' (`[ANSWER]`), 'fence'. A walk
+    that cannot finish (a nest past the stack, a digit run past Python's int limit, a float overflow) is 'unknown', never 'off'."""
+    try:
+        return _reach(text, value, kind)
+    except (RecursionError, MemoryError, ValueError, OverflowError):
+        return 'unknown', False
+
+
+def _reach(text, value, kind):
+    t = str(text)
+    box = kind == 'box'
+    n = len(t)
+    # a span (`[ANSWER]` ... `[/ANSWER]`) and a fence are read whole and stripped (suite_score.literal), so their leading new lines
+    # are free; a box is cut on one line and a line's right side is one line, so there a new line is not decided
+    i = _skip(t, 0, _WS_ALL if kind in ('span', 'fence') else _WS_TOP)
+    if i < n and t[i] == '`':   # suite_score.literal strips the backticks around a value
+        while i < n and t[i] == '`':
+            i += 1
+        i = _skip(t, i, _WS_TOP)
+    if i >= n:
+        return 'on', False
+    if t[i] in '\n\r':
+        return 'unknown', False
+    res = _elem(t, i, value, _WS_TOP, 0, box)
+    if isinstance(value, tuple) and len(value) >= 1:
+        res = res + _seq(t, i, list(value), None, 0, box)
+    on, whole, unk = False, False, False
+    for r in res:
+        if r[0] == 'unk':
+            unk = True
+        elif r[0] == 'end':
+            on, whole = True, whole or r[1]
+        else:
+            k = _skip(t, r[1], _WS_TOP)
+            if k >= n:
+                on, whole = True, True
+                continue
+            c = t[k]
+            if c == ',':   # the value goes on as a tuple: the bare parse reads that
+                continue
+            if c in '#\\' or (box and c in '\n\r'):
+                unk = True
+                continue
+            on, whole = True, True   # a character that ends the value (`}`, a new line, a word): read as written
+    if on:
+        return 'on', whole
+    return ('unknown' if unk else 'off'), False
+
+
+_SLOT_KIND = {'==': 'line', 'returns': 'line', '\\boxed{': 'box', '[ANSWER]': 'span'}
+
+
+def slot_of(reply_text):
+    """(kind, text) of the answer slot open in the reply now (slot_text's slot, with the kind of its opener), or None."""
+    last = None
+    for m in _OPENER.finditer(reply_text):
+        last = m
+    if last is None:
+        return None
+    return _SLOT_KIND.get(last.group(0), 'fence'), reply_text[last.end():]
+
+
+class CodeBanRead(CodeBan):
+    """PY4f `--code-ban-read` (ruling 15, as PY4e; modules master plan PY4f): CodeBan with its membership test replaced by the
+    scorer's own reading (`reach`). At the next step of the reply, a token is banned when the slot's text after it is 'on' a value
+    proved false (some completion reads equal to it) and 'off' the box value (no completion can read equal to the box value: proved,
+    'unknown' counts as open). So the ban and the score cannot disagree on a form: a form the scorer reads equal to a value proved
+    false is reached by the walk whatever its spelling (a tuple without its parentheses, `5.0` for 5, `'a' 'b'`, `(5)`), and no
+    token on the box value's way is ever taken. As PY4e: a value proved false already written whole on the box value's way has its
+    end not banned (false `(1, 2)`, box `(1, 2, 3)`: `1, 2` stays open, and the `}` after it is not banned), a dict or a set in
+    the box value is not armed. The candidates are found by walking the vocabulary's character trie (token_trie._index, the model's
+    own pieces) along the texts still 'on' a value proved false; a piece that opens a new slot (`==`, `\\boxed{`) is left to the
+    next step. Engine points: the tokenizer's pieces and the request's logit bias, as PY4e; no channel, no optional signal."""
+
+    def __init__(self, record, falses, pieces):
+        super().__init__(record, falses, pieces)
+        v = box_value(record)
+        self.box_v = v
+        vals = []
+        for _src, val in falses:
+            if v is not UNREAD and _eq(v, val):
+                continue
+            if not any(_eq(x, val) for x in vals):
+                vals.append(val)
+        self.false_v = [] if self.unordered else vals
+        self.false = sorted({norm_spelling(repr(x)) for x in self.false_v})   # the event's `banned`: each read again by audit
+
+    def box_open(self, text, kind='line'):
+        if self.box_v is UNREAD:
+            return True
+        return reach(text, self.box_v, kind)[0] != 'off'
+
+    def _cands(self, s, F, kind):
+        """The ids whose piece keeps the slot 'on' F, walked down the vocabulary's trie (a text 'off' F stays off whatever follows)."""
+        from tools.igc.token_trie import _END, _index
+        root = _index(self.pieces)
+        out = []
+        stack = [(root, '')]
+        while stack:
+            node, path = stack.pop()
+            for ch, child in node.items():
+                if ch is _END:
+                    continue
+                p = path + ch
+                if reach(s + p, F, kind)[0] != 'on':
+                    continue
+                for t in child.get(_END, ()):
+                    out.append((t, p))
+                stack.append((child, p))
+        return out
+
+    def ban(self, reply_text):
+        if self.unordered:
+            return set(), [], 'not armed: the box value holds a dict or a set'
+        if not self.false_v:
+            return set(), [], 'no value proved false'
+        slot = slot_of(reply_text)
+        if slot is None:
+            return set(), [], 'no answer slot open'
+        kind, s = slot
+        ids, targets, whole, live = set(), set(), False, False
+        for F in self.false_v:
+            st, wh = reach(s, F, kind)
+            if st != 'on':
+                continue
+            live = True
+            if wh:   # written whole, not finished, on the box value's way: its end is not banned (as PY4e)
+                whole = True
+                continue
+            for t, p in self._cands(s, F, kind):
+                after = s + p
+                if _OPENER.search(after):
+                    continue
+                if not self.box_open(after, kind):
+                    ids.add(t)
+                    targets.add(norm_spelling(repr(F)))
         if ids:
             return ids, sorted(targets), None
         if not live:

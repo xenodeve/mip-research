@@ -125,7 +125,7 @@ CODE_LOOP_ANSWER = CODE_THINK + "</think>\n\n" + CODE_LOOP_ROUND * 40 + "[ANSWER
 def code_answer(flags):
     """The code fixture's stored answer for a set: the loop answer where the answer acts meet the ban (and --code-answer, which
     answers at token 0, is not in the set), the repeat answer for --code-repeat, else the plain one."""
-    if '--answer-close' in flags and '--code-ban' in flags and '--code-answer' not in flags:
+    if '--answer-close' in flags and ('--code-ban' in flags or '--code-ban-read' in flags) and '--code-answer' not in flags:
         return CODE_LOOP_ANSWER
     return CODE_REPEAT_ANSWER if '--code-repeat' in flags else CODE_ANSWER
 
@@ -218,6 +218,10 @@ EXERCISE = {
     '--code-ban': ('a `code ban` event (a reply step whose request banned the tokens of a value proved false, the model\'s own next '
                    'token taken in its place)',
                    lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'code ban' and e.get('ids') and not e.get('chosen_banned'))),
+    '--code-ban-read': ('a `code ban` event of the PY4f ban (its membership test the scorer\'s own reading, code_check.reach), the '
+                        'model\'s own next token taken in its place',
+                        lambda rs, rep, fl: _events(rs, lambda e: e.get('kind') == 'code ban' and e.get('ids')
+                                                    and not e.get('chosen_banned'))),
     '--block-parse': ('a python block closed in the thinking that does not parse, counted',
                       lambda rs, rep, fl: int(((rep.get('detectors') or {}).get('block parse (--block-parse)') or {})
                                               .get('does not parse') or 0)),
@@ -248,7 +252,7 @@ RUN_ONLY = {
         'cx-1 one `exact answer` via code answer at 0, no other event); ' + f + ' is exercised alone in its own set',
         'an answer written at once by --code-answer',
         lambda rs: sum(1 for r in rs for e in r.get('events', ()) if e.get('kind') == 'exact answer' and e.get('via') == 'code answer'))
-       for f in ('--code-check', '--code-steer', '--block-parse', '--code-return', '--code-ban')},
+       for f in ('--code-check', '--code-steer', '--block-parse', '--code-return', '--code-ban', '--code-ban-read')},
     # tools-antiloop since TL-gap's fix (2026-12-03): the loop checks (Rollout.looping_now) are read at every call, and the livelock is
     # read over the calls (Rollout.tool_livelock) and ended by --answer-close (exercised). What stays run only, each with its reason:
     # the caps and the guard are read at every call but do not hold before the livelock's 20 rounds end the row; the rewind is not the
@@ -416,14 +420,14 @@ def value_failures(kind, records, report, flags, sources=(), fix=None):
                         fails.append(f'{r["id"]}: an answer sent back on {e.get("stated")!r}, the program\'s value is {CODE_BOX}')
                     if CODE_BOX in str(e.get('fact')) or not str(e.get('fact', '')).startswith(f'f({CODE_INPUT}) != '):
                         fails.append(f'{r["id"]}: the send-back line {e.get("fact")!r} is not the false side alone')
-        if '--code-ban' in flags:   # PY4e: every value banned is not the program's; nothing is put (no `value` on the event)
+        if '--code-ban' in flags or '--code-ban-read' in flags:   # PY4e / PY4f: every value banned is not the program's; nothing put
             for r in records:
                 for e in r.get('events', ()):
                     if e.get('kind') == 'code ban' and (any(_literal(str(b)) == box for b in e.get('banned') or ()) or 'value' in e):
                         fails.append(f'{r["id"]}: a ban on {e.get("banned")!r} (the box value is {CODE_BOX}), or a value put')
             fails += code_ban_bias_failures(records, fix)
             fails += code_close_failures(records, flags)
-        if any(f in flags for f in ('--code-check', '--code-steer', '--code-raise', '--code-return', '--code-ban')):
+        if any(f in flags for f in ('--code-check', '--code-steer', '--code-raise', '--code-return', '--code-ban', '--code-ban-read')):
             cc = report.get('code_check')
             if not isinstance(cc, dict):
                 fails.append('report.json has no code_check')
@@ -524,7 +528,7 @@ def build_fixture(kind, flags, tok, fix):
                 return (f'the loop round is {len(enc(CODE_LOOP_ROUND))} tokens and the cue {len(enc(ANSWER_CLOSE))}, or the round is '
                         f'no token cycle in this tokenizer (the fake\'s text after the cue would not start at a round)')
         _write(fix, [row], [_ids_line(tok, row, answer)])
-        if '--code-ban' in flags:   # PY4e: the fake applies a ban (--ban-bias: the stored token after it written) and logs each bias
+        if '--code-ban' in flags or '--code-ban-read' in flags:   # PY4e / PY4f: the fake applies a ban (--ban-bias) and logs each bias
             (fix / 'bias.jsonl').unlink(missing_ok=True)
             return 1, ['--did', '--bias-log', str(fix / 'bias.jsonl'), '--ban-bias'], ()
         return 1, ['--did'], ()
