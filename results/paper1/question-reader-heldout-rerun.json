@@ -1,0 +1,14 @@
+{
+ "what": "E80, the question reader on wordings it was not written from (outline C7), re-run 2026-12-06 on today's tree (edce710) by the subagent itself, CPU; the lines that would print an expression or a gold value were dropped from the output",
+ "script": "results/exact-answer-r9/heldout_wordings.py (list fixed 2026-11-11 before its first run)",
+ "label": "offline: generated question wordings over the 80 DeepMind questions the reader reads in their own wording; reach over the stored rows of C:/Users/xenod/mip-work/a100/*-rows.jsonl",
+ "today": {
+  "should_read_8_new_wordings": "3 read 80/80 with the same value (`Would you work out {e} please?`, `I want to know what {e} is.`, `Determine the value of {e}.`); 5 read 0/80 (`Help me compute {e}.`, `Give me the result of {e}, thanks.`, `OK so what does {e} equal?`, `Calculate the following expression: {e}`, `Solve: {e}`)",
+  "latex_compute": "80/80, same value 80",
+  "should_read_nothing_10_wordings": "0/80 each",
+  "reach": "dm_div_big, dm_mixed_longer, dm_mul_div_longer, dm_simplify_surd 20 of 20 read each, all equal to gold; MATH-500 rows 6 reads (math500 5, stdmath 1), all equal to gold; contest, livebench and the other DeepMind families 0 reads"
+ },
+ "as_recorded": "docs/failures.md D19 (reader of d79267d, 2026-11-11): 8 new wordings 80/80, LaTeX 80/80, 10 meaning-changing wordings 0/80, MATH-500 6 reads all gold, GSM8K 0 of 1,319",
+ "why_they_differ": "The reader was narrowed after D19 by the 2026-11-26 grammar changes to tools/igc/question_read.py (760c5aa \"question readers accept a question only when a grammar consumes all of it\", 485cc99, 11fd04c, 5f069e2); which commit dropped the five wordings was not bisected. Nothing reads wrong today: every read equals gold and the meaning-changing wordings still read nothing. D19's numbers stand for the reader they measured (d79267d); docs/failures.md D19 does not yet say the reader was narrowed since",
+ "path": "offline replay of generated text; strength R"
+}

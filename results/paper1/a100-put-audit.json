@@ -1,0 +1,29 @@
+{
+ "what": "E71, the live audit of every inline value of the A100 closer arms on the loop rows (outline C8, Q4), re-run 2026-12-06 on the stored records",
+ "label": "4B bf16 · vLLM · A100 (mip-research#19 arms loop-lcacv7, 24 q x 2; loop-shape, 12 answers)",
+ "how": "scripts/fail_audit.py, unchanged except its folder pointed at C:/Users/xenod/mip-work/a100 (a scratch copy); Python Fraction over a normalised copy of each expression, independent of mathexpr; run by the subagent itself, CPU",
+ "path": "text puts at request stops (the retired path); an audit of live records, strength R",
+ "arms": {
+  "loop-lcacv7": {
+   "answers": 48,
+   "puts": 20490,
+   "agree": 19406,
+   "differ": 0,
+   "not_plain": 1084
+  },
+  "loop-shape": {
+   "answers": 12,
+   "puts": 19764,
+   "agree": 19640,
+   "differ": 0,
+   "not_plain": 124
+  }
+ },
+ "total": {
+  "agree": 39046,
+  "differ": 0,
+  "not_plain": 1208
+ },
+ "matches": "docs/compute.md \"Audit of every value put\" (39,046, 0, 1,208)",
+ "errata": "docs/ERRATA.md list near the top, line 22: \"0 wrong of 51,015\" corrected to 0 of 39,046 (MR-58 for the framing); MR-40 concerns gate 3's own evaluator, not this independent one"
+}

@@ -1,0 +1,15 @@
+{
+ "what": "E83's work-folder trace: the first summary line of C:/Users/xenod/mip-work/a100/approx_gate_r9.txt, an `--approx-put` gate over round 9's stored `\u0007pprox` (counts only; the rest of that file holds model text and is not copied)",
+ "label": "4B NVFP4 W4A8 · llama.cpp · PC layer, round 9 stored answers (replay)",
+ "summary_line": {
+  "seen": 6091,
+  "read": 3242,
+  "agree": 2665,
+  "sci": 34,
+  "estimate": 39,
+  "off": 487,
+  "no number after": 17
+ },
+ "against_the_catalog": "docs/failures.md P11 gives, for the same 3,242 read: model's own value agrees 2,648, a slip 336 (12 %), an expression next 167, 0 misreads in 34 read by hand. The categories of this earlier gate file differ (agree 2,665, off 487), so P11's split stays catalog only; its source run is not found in the work folder",
+ "path": "replay; strength R"
+}

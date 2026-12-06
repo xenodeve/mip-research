@@ -1,0 +1,201 @@
+{
+ "what": "Paper 1, O5 (a): count-level numbers transcribed from issue comments whose raw runs are not in the work folder. Read with `gh api` on 2026-12-06 by a subagent (Opus); every number copied as the comment gives it. No gold, value or reply text. Status of each: transcribed from the comment named, raw runs not found, unless said otherwise.",
+ "items": {
+  "E01_guideline_arms": {
+   "supports": "outline C1, Q5: a note or sentence vouching for a correct value draws re-checks",
+   "source": "https://github.com/xenodeve/Strata-xeno/issues/298#issuecomment-6629560608 (2026-11-04); the noise band and arm B from 6628946779",
+   "label": "4B bf16 · HF transformers · A100: the comment says \"4B, A100\"; tools/igc/probe/htab.py, htab2.py and htab3.py load Qwen3.5-4B with transformers (AutoModelForCausalLM, bfloat16), not vLLM. The catalog (docs/inject.md) and the paper 1 outline labelled it 4B bf16 · vLLM · A100",
+   "path": "text inserted at stored points (the retired stop-and-insert path), a fork probe; strength D; answers not scored",
+   "design": "42 points of 7 failing `pc5-full` items (0 of 7 right); groups low (P < 0.5, 21 points) and high (P >= 0.9, 21 points); 3 samples per arm and point (63 per group, 126 per arm); T 0.6, top-p 0.95, top-k 20; 240 new tokens",
+   "recheck_word_within_300_chars": {
+    "low": {
+     "A_value_same_line": "19/63",
+     "N_value_new_line": "26/63",
+     "G_exact_note_new_line": "41/63",
+     "E_sentence_new_line": "43/63",
+     "C_recheck_starters_out_60_steps": "13/63",
+     "B_model_own_value": "19/49"
+    },
+    "high": {
+     "A_value_same_line": "32/63",
+     "N_value_new_line": "22/63",
+     "G_exact_note_new_line": "36/63",
+     "E_sentence_new_line": "44/63",
+     "C_recheck_starters_out_60_steps": "25/63",
+     "B_model_own_value": "22/63"
+    }
+   },
+   "against_N_points": {
+    "G": "+24 (low), +22 (high)",
+    "E": "+27 (low), +35 (high)",
+    "C_against_A": "-9 (low), -11 (high), inside the noise band"
+   },
+   "first_word_wait_after_new_line": {
+    "G": "42 of 126",
+    "E": "41 of 126",
+    "N": "12 of 126"
+   },
+   "noise_band": "about +-15 points: in `high`, where A and B are the same context (software's value written 63 of 63), they differ by 16 (51 % against 35 %)",
+   "errata": "none touches these numbers. The comment's own line that the value alone (A, B, N) \"is re-checked at the model's usual rate\" holds at these points only; at arm level a value put as text raised re-checks (E02). XS-16 (unconfirmed) is about the companion comment 6628946779's claim that a software value is not re-checked more than the model's own wrong value"
+  },
+  "E16_force_vs_insert": {
+   "supports": "outline Q11: forcing a value's tokens through the sampler gives the same continuation as inserting them",
+   "source": "https://github.com/xenodeve/Strata-xeno/issues/298#issuecomment-6628946779",
+   "label": "4B bf16 · HF transformers · A100 (probe/htab.py part 1 and probe/numnoise.py; the comment says \"4B, A100\")",
+   "counts": "greedy 48-token continuation identical at 25 of 30 points (forced vs inserted); 25 of 30 also for the same insertion run as 1 row and as 3 rows (bf16 noise)"
+  },
+  "E02_arm_level_recheck_lb1": {
+   "supports": "outline C1 (arm level), Q11: a value put as text raised re-checks; the logit route did not",
+   "source": "https://github.com/xenodeve/Strata-xeno/issues/298#issuecomment-6641871195, -6642296070, -6642765684",
+   "label": "4B bf16 · vLLM · A100 (Qwen3.5-4B, vLLM 0.33, Colab A100 40 GB, thinking, T 0.6, seed 2, 20,000-token cap)",
+   "path": "text put at a request stop (`inline`), the retired stop-and-insert path; `logit8` a soft bias; strength D",
+   "rows": "48 `lb1-rows` (32 LiveBench math, 16 AIME/SMC), one seed",
+   "recheck_word_within_300_chars_after_a_computed_value": {
+    "ctrlb": "34.5 % [26.8, 43.3]",
+    "ctrl": "38.5 % [31.4, 45.8]",
+    "inline": "47.2 % [39.0, 55.5]",
+    "logit8": "37.6 % [32.3, 43.6]",
+    "inline_plus_hold_down": "16.1 % [11.7, 21.0] (by construction)"
+   },
+   "differences_row_bootstrap": {
+    "ctrl - ctrlb": "+4.0 [-1.1, +9.3]",
+    "inline - ctrlb": "+12.7 [+7.6, +17.0]",
+    "inline - ctrl": "+8.7 [+3.1, +13.8]",
+    "logit8 - ctrlb": "+3.0 [-3.7, +9.8]",
+    "logit8 - ctrl": "-0.9 [-6.0, +4.9]",
+    "logit8 - inline": "-9.6 [-16.1, -2.3]"
+   },
+   "computations_counted": {
+    "ctrl": 3094,
+    "logit8": 3323,
+    "inline": 3454
+   },
+   "right_of_48": {
+    "ctrlb": 25,
+    "ctrl": 21,
+    "inline": 21,
+    "logit8": 19,
+    "inline_plus_hold_down": 19
+   },
+   "errata": "XS-20, XS-21 (the first standard error was too small; row bootstrap above), XS-22 (answer counts unconfirmed at the 20k cap; only the re-check rate is the result), XS-23 (hold-down superseded), XS-16"
+  },
+  "E04_htrust_stored_traces": {
+   "supports": "outline C1 (arm level, observational), Q11",
+   "source": "https://github.com/xenodeve/Strata-xeno/issues/298#issuecomment-6627686266 (\"H-trust test 1\") and -6627745301 (the split by probability)",
+   "label": "4B (the comment's words), stored `pc5-full` / `pc5-ctrl` traces read on an A100",
+   "path": "replay of stored text-insert traces (observational, nothing changed); strength D",
+   "recheck_marker_within_80_tokens": {
+    "after_software_injected_values": "152 of 520 (29 %)",
+    "after_model_written_values": "1,358 of 5,743 (24 %)"
+   },
+   "auroc_value_probability_predicts_recheck": {
+    "injected": 0.475,
+    "written": 0.52
+   },
+   "injected_values_by_model_probability_recheck_within_80": {
+    "P<0.1": "17/64",
+    "0.1<=P<0.5": "8/24",
+    "0.5<=P<0.9": "11/37",
+    "P>=0.9": "116/395"
+   },
+   "errata": "XS-15 (the line \"little room to see an effect\" withdrawn in 6627745301)"
+  },
+  "E09_system_line_marked_values": {
+   "supports": "outline Q5: a system-line hint drew more re-check sentences",
+   "source": "https://github.com/xenodeve/Strata-xeno/issues/276#issuecomment-6550898980 (igc:hint-result-20261101)",
+   "label": "Gyro-M · Strata-xeno engine `3e85ce835fd800a1` (docs/inject.md names Gyro-M; the paper 1 evidence inventory had Flash-Next IQ2_XS)",
+   "counts": {
+    "cases": "60 selected, one run per arm",
+    "right_after_reading": "52 without, 49 with",
+    "right_scorer": "50 without, 48 with",
+    "tokens": "148,171 without, 149,112 with",
+    "recheck_sentences": "290 without, 333 with",
+    "new_loop": "1 answer copied the note `(already confirmed)` until the guard closed the thinking"
+   }
+  },
+  "E40_check_hand": {
+   "supports": "outline C3a, Q10: a correction after the model's hand value was redone by hand",
+   "source": "https://github.com/xenodeve/mip-research/issues/12#issuecomment-6716591456 (2026-11-03)",
+   "label": "4B · L4 (the comment: \"Qwenputer's 160 rows, its protocol, L4\"); docs/inject.md: 4B bf16 · vLLM · L4, thinking off",
+   "path": "text put at a request stop (retired path); strength D",
+   "counts": {
+    "base": "121 of 160",
+    "check_hand": "116 of 160, 0.99x tokens",
+    "corrections": "22 hand values on 17 rows; the model met each by redoing the work by hand",
+    "false_correction_kinds": 5
+   },
+   "errata": "MR-13, MR-14, XS-26 (no caught / should-catch number holds for --check-hand)"
+  },
+  "E81_check_hand_reader": {
+   "supports": "outline C7: a reader's corrections were false before its precision was read",
+   "source": "https://github.com/xenodeve/mip-research/issues/18 (body: \"6 of 6 corrections in the replay were false\"); https://github.com/xenodeve/mip-research/issues/20 (body: 432 corrections over 466,444 ended H3 lines) and comments 6716593747 (432 -> 347 after the first fixes) and 6716593800 (H3 432 -> 303 after round 2)",
+   "label": "replay of stored traces (mip-research#18: a100_262k control answers through tir4b; mip-research#20: H3, four other models' traces)",
+   "path": "replay; strength R",
+   "counts": {
+    "replay_false_corrections": "6 of 6",
+    "H3_corrections": "432 -> 347 -> 303 after two rounds of fixes"
+   },
+   "not_found_in_issues": "D16's precision 51 / 64 (12 of 64 sampled flags not errors): catalog only, docs/failures.md D16"
+  },
+  "E41_loop_value": {
+   "supports": "outline C3a, Q10: the exact value put before a close was not adopted",
+   "source": "https://github.com/xenodeve/mip-research/issues/19#issuecomment-6716594073 (A100 round 5); the raw counts are in a100-arms-counts.json (loop-lcabd)",
+   "label": "4B bf16 · vLLM · A100 (vLLM 0.33, T 0.6, full 262k context)",
+   "path": "text put at a request stop (retired path); strength D",
+   "hand_read_counts": {
+    "loop_value_put": "12 of 20 answers, every value right (the comment's own check)",
+    "adopted": "0 of 2 division rows (8 answers): the model restarted the division in the answer",
+    "stuck": "0 of 20 (loop-gen 7 of 10)",
+    "samples_0_1": "5 of 10 against loop-lc 6 of 10 (not paired run to run)"
+   }
+  },
+  "E70_H3": {
+   "supports": "outline C8, Q4: the readers' puts on four other models' traces",
+   "source": "https://github.com/xenodeve/mip-research/issues/19#issuecomment-6716593394 (2026-11-06, code 1d573ae3, measured once before H3 was read)",
+   "label": "replay of 1,526 traces of other models (Qwen3-235B-A22B 303, Gemini thinking about 1,000, DeepSeek-R1 123 + 100)",
+   "path": "replay; strength R",
+   "counts": {
+    "plain_arithmetic_equals_caught": "30,194 / 31,996 (94.4 %)",
+    "false_puts": "0 of 41,176 (289 unchecked)",
+    "next_value_equals_put": "31,621 / 32,812",
+    "dev_sets": "seven 4B arms 0 of 39,253 false; H1+H2 0 of 47,955"
+   },
+   "errata": "MR-40: right by the evaluator that put them, until redone with a second evaluator"
+  },
+  "E100_hidden_state": {
+   "supports": "outline C9: the probes and writes built did not pass their gates",
+   "T1": {
+    "source": "https://github.com/xenodeve/Strata-xeno/issues/276#issuecomment-6490125963 (igc:attention-outcome:75790e4a:stop-rule)",
+    "label": "Strata-xeno engine, frozen Gyro with input heads (the comment's words)",
+    "counts": "final-vector MLP and activation attention: train 48/48 operator, 36/36 exact tuples; known diagnostic 14/16 and 12/16 operator, 0/12 exact positive tuples each; the predeclared stop rule fired"
+   },
+   "T7": {
+    "source": "https://github.com/xenodeve/Strata-xeno/issues/276#issuecomment-6529259104",
+    "label": "Strata-xeno engine `34885aa6...`, bundle v2, greedy",
+    "counts": "0/120 learned calls on in-scope two-digit arithmetic; 16/40 false calls on GSM8K",
+    "errata": "X276-4 (withdrawn)"
+   },
+   "T8": {
+    "source": "https://github.com/xenodeve/Strata-xeno/issues/298#issuecomment-6644405239",
+    "label": "Qwen3.5-4B bf16, A100 (`tools/igc/probe/steer_lb.py`, f674ad38)",
+    "counts": "fix points caught 4-7 of 9 (model alone 0 of 9); control points rewritten 1/60 to 59/60 (59/60 at layer 31, alpha 10)",
+    "errata": "XS-18 (corrected upward from 0/178), XS-19 (unconfirmed)"
+   }
+  },
+  "E101_detection_read": {
+   "supports": "outline C9: the hidden-state read did detect computation onsets; the route was cut for portability and for failing as an act",
+   "source": "https://github.com/xenodeve/Strata-xeno/issues/298#issuecomment-6630033188 (replaces the 10-trace table)",
+   "label": "46 control traces written by the 4B (10 `pc5-ctrl`, 36 `r1-ctrl`), read by Qwen3.5-4B and Qwen3.6-35B-A3B on an A100 (`probe/detect_cov2.py`)",
+   "path": "hidden-state read only, offline; strength D",
+   "computation_onsets_caught_2_tokens_ahead_of_3176": {
+    "residual_probe_4B": "2,813 (89 %)",
+    "residual_probe_Qwen3.6": "2,769 (87 %)",
+    "MoE_router_Qwen3.6": "2,639 (83 %)",
+    "text_only": "1,690 (53 %)",
+    "random_at_that_alarm_rate": 64
+   },
+   "wrong_value_auroc": "0.705 (4B digit confidence), 0.668 (Qwen3.6); 115 wrong of 2,965",
+   "errata": "XS-13 (first read 97-98 % on 124 onsets corrected to these), XS-11, XS-12, XS-14"
+  }
+ }
+}

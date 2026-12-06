@@ -1,0 +1,314 @@
+{
+ "label": "4B bf16 · vLLM · A100 (Qwen3.5-4B, tir4b on vLLM 0.33, Colab A100, T 0.6, full 262,144 context, max_tokens 0 in every arm.json)",
+ "source": "C:/Users/xenod/mip-work/a100/out/<arm>/{arm.json,records.json,report.json}; the issue is mip-research#19",
+ "rule_note": "right_rule_now = tools.igc.select_rows.right on the stored reply (the rule today); right_rule_stored = the record's own `right` at run time (before the scorer fixes of mip-research#19, \"The API reader on the finished General-arm rows: two scorer bugs\"). The catalog's fresh-120 row (control 209, General 197) is the current rule; its loop-row plain column (24) is the stored rule of the same control arm, which the current rule scores 27 (three dm_simplify_surd answers that finished with a stop); see README.",
+ "arms": {
+  "fresh-ctrl": {
+   "answers": 240,
+   "questions": 120,
+   "right_rule_now": 209,
+   "right_rule_stored": 192,
+   "right_rule_now_by_family": {
+    "DeepMind": 138,
+    "MATH-500": 71
+   },
+   "right_rule_stored_by_family": {
+    "DeepMind": 125,
+    "MATH-500": 67
+   },
+   "finishes": {
+    "stop": 209,
+    "stuck": 31
+   },
+   "tokens": 2348804,
+   "event_kinds": {},
+   "answers_with_event": {},
+   "config": {
+    "rows": "fresh-rows.jsonl",
+    "samples": 2,
+    "seed": 1,
+    "max_tokens": 0,
+    "greedy": false,
+    "inline_calc": false,
+    "inline_style": "general",
+    "loop_close": false
+   }
+  },
+  "fresh-gen": {
+   "answers": 240,
+   "questions": 120,
+   "right_rule_now": 197,
+   "right_rule_stored": 181,
+   "right_rule_now_by_family": {
+    "DeepMind": 132,
+    "MATH-500": 65
+   },
+   "right_rule_stored_by_family": {
+    "DeepMind": 119,
+    "MATH-500": 62
+   },
+   "finishes": {
+    "stop": 197,
+    "stuck": 43
+   },
+   "tokens": 2440893,
+   "event_kinds": {
+    "inline value": 23885
+   },
+   "answers_with_event": {
+    "inline value": 239
+   },
+   "config": {
+    "rows": "fresh-rows.jsonl",
+    "samples": 2,
+    "seed": 1,
+    "max_tokens": 0,
+    "greedy": false,
+    "inline_calc": true,
+    "inline_style": "general",
+    "loop_close": false
+   }
+  },
+  "loop-gen": {
+   "answers": 48,
+   "questions": 24,
+   "right_rule_now": 25,
+   "right_rule_stored": 25,
+   "right_rule_now_by_family": {
+    "DeepMind": 17,
+    "MATH-500": 8
+   },
+   "right_rule_stored_by_family": {
+    "DeepMind": 17,
+    "MATH-500": 8
+   },
+   "finishes": {
+    "stuck": 23,
+    "stop": 25
+   },
+   "tokens": 754496,
+   "event_kinds": {
+    "inline value": 11022
+   },
+   "answers_with_event": {
+    "inline value": 48
+   },
+   "config": {
+    "rows": "loop-rows.jsonl",
+    "samples": 2,
+    "seed": 1,
+    "max_tokens": 0,
+    "greedy": false,
+    "inline_calc": true,
+    "inline_style": "general",
+    "loop_close": false
+   }
+  },
+  "loop-lc": {
+   "answers": 48,
+   "questions": 24,
+   "right_rule_now": 37,
+   "right_rule_stored": 37,
+   "right_rule_now_by_family": {
+    "DeepMind": 26,
+    "MATH-500": 11
+   },
+   "right_rule_stored_by_family": {
+    "DeepMind": 26,
+    "MATH-500": 11
+   },
+   "finishes": {
+    "stop": 45,
+    "stuck": 3
+   },
+   "tokens": 724110,
+   "event_kinds": {
+    "inline value": 8387,
+    "loop close": 19
+   },
+   "answers_with_event": {
+    "inline value": 48,
+    "loop close": 19
+   },
+   "config": {
+    "rows": "loop-rows.jsonl",
+    "samples": 2,
+    "seed": 1,
+    "max_tokens": 0,
+    "greedy": false,
+    "inline_calc": true,
+    "inline_style": "general",
+    "loop_close": true
+   }
+  },
+  "loop-lcac": {
+   "answers": 48,
+   "questions": 24,
+   "right_rule_now": 37,
+   "right_rule_stored": 37,
+   "right_rule_now_by_family": {
+    "DeepMind": 26,
+    "MATH-500": 11
+   },
+   "right_rule_stored_by_family": {
+    "DeepMind": 26,
+    "MATH-500": 11
+   },
+   "finishes": {
+    "stop": 47,
+    "length": 1
+   },
+   "tokens": 861272,
+   "event_kinds": {
+    "inline value": 5224,
+    "loop close": 21,
+    "answer close": 7
+   },
+   "answers_with_event": {
+    "answer close": 7,
+    "inline value": 48,
+    "loop close": 21
+   },
+   "config": {
+    "rows": "loop-rows.jsonl",
+    "samples": 2,
+    "seed": 1,
+    "max_tokens": 0,
+    "greedy": false,
+    "inline_calc": true,
+    "inline_style": "general",
+    "loop_close": true
+   }
+  },
+  "loop-lcacv7": {
+   "answers": 48,
+   "questions": 24,
+   "right_rule_now": 37,
+   "right_rule_stored": 37,
+   "right_rule_now_by_family": {
+    "DeepMind": 27,
+    "MATH-500": 10
+   },
+   "right_rule_stored_by_family": {
+    "DeepMind": 27,
+    "MATH-500": 10
+   },
+   "finishes": {
+    "stop": 47,
+    "length": 1
+   },
+   "tokens": 936996,
+   "event_kinds": {
+    "inline value": 20490,
+    "loop close": 21,
+    "answer close": 6
+   },
+   "answers_with_event": {
+    "answer close": 6,
+    "inline value": 47,
+    "loop close": 21
+   },
+   "config": {
+    "rows": "loop-rows.jsonl",
+    "samples": 2,
+    "seed": 1,
+    "max_tokens": 0,
+    "greedy": false,
+    "inline_calc": true,
+    "inline_style": "general",
+    "loop_close": true
+   }
+  },
+  "loop-lcabd": {
+   "answers": 20,
+   "questions": 5,
+   "right_rule_now": 11,
+   "right_rule_stored": 11,
+   "right_rule_now_by_family": {
+    "DeepMind": 11
+   },
+   "right_rule_stored_by_family": {
+    "DeepMind": 11
+   },
+   "finishes": {
+    "stop": 20
+   },
+   "tokens": 587570,
+   "event_kinds": {
+    "inline value": 24124,
+    "loop value": 12,
+    "loop close": 12,
+    "answer close": 6
+   },
+   "answers_with_event": {
+    "answer close": 6,
+    "inline value": 20,
+    "loop close": 12,
+    "loop value": 12
+   },
+   "config": {
+    "rows": "d-rows.jsonl",
+    "samples": 4,
+    "seed": 1,
+    "max_tokens": 0,
+    "greedy": false,
+    "inline_calc": true,
+    "inline_style": "general",
+    "loop_close": true
+   }
+  },
+  "plain-on-loop-rows": {
+   "answers": 48,
+   "questions": 24,
+   "right_rule_now": 27,
+   "right_rule_stored": 24,
+   "right_rule_now_by_family": {
+    "DeepMind": 20,
+    "MATH-500": 7
+   },
+   "right_rule_stored_by_family": {
+    "DeepMind": 17,
+    "MATH-500": 7
+   },
+   "finishes": {
+    "stop": 27,
+    "stuck": 21
+   },
+   "tokens": 631522,
+   "event_kinds": {},
+   "answers_with_event": {},
+   "note": "fresh-ctrl (round 1 control, another run) restricted to the 24 loop rows: the \"plain\" of the loop-row ladder"
+  }
+ },
+ "pairs": {
+  "loop-lc vs loop-gen (current rule)": {
+   "pairs": 48,
+   "questions": 24,
+   "arm_only": 13,
+   "ref_only": 1,
+   "p_one_sided": 0.0009
+  },
+  "loop-lcacv7 vs plain-on-loop-rows (current rule)": {
+   "pairs": 48,
+   "questions": 24,
+   "arm_only": 12,
+   "ref_only": 2,
+   "p_one_sided": 0.0065
+  },
+  "fresh-gen vs fresh-ctrl (current rule; arms part at the first put, ERRATA MR-22)": {
+   "pairs": 240,
+   "questions": 120,
+   "arm_only": 12,
+   "ref_only": 24,
+   "p_one_sided": 0.9856
+  }
+ },
+ "loop_value": {
+  "arm": "loop-lcabd (A+B+D: loop close, answer close, `--loop-value`), 5 q x 4 samples",
+  "right_samples_0_1": 5,
+  "right_samples_2_3": 6,
+  "answers_with_loop_value_event": 12,
+  "tokens_samples_0_1": 316966,
+  "not_counted_here": "whether each loop value was right (12 of 20 answers, \"always right\") and whether the model adopted it (0 of 2 division rows): read by hand in mip-research#19 comment 6716594073; transcribed in transcribed-from-issues.json"
+ }
+}

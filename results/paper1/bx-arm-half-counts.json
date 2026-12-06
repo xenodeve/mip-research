@@ -1,0 +1,37 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 4070 SUPER; server sha 94ea6fbdbe0a6912 in bed4/cmp-w4b-4070-bx/setup)",
+ "source": "C:/Users/xenod/mip-work/bed4/pair-w4b-4070/{control,bx-vcc,bx-wp-check}/records.json (the pairing folder), built from cmp-w4b-4070-bx (W4b, commit 68bd62ae) and cmp-w4-4070 (W4, commit 8fc97f43)",
+ "rule_note": "the record's own `right` (bed 4 runs date from after the 2026-11-14 rounding ruling, MR-51); no reader score here (the reader logs are not opened; bx-wp-check's reader run had 8 HTTP errors)",
+ "reference": "the first-pass control on the same card, rows and seeds",
+ "arms": {
+  "bx-vcc": {
+   "pairs": 34,
+   "questions": 17,
+   "arm_only": 3,
+   "ref_only": 10,
+   "p_one_sided": 0.9888,
+   "families": [
+    "dm_mul_div_longer"
+   ],
+   "right_arm": 24,
+   "right_control": 31,
+   "answers_from_w4b_run": 28,
+   "answers_from_w4_4070_run": 6
+  },
+  "bx-wp-check": {
+   "pairs": 34,
+   "questions": 17,
+   "arm_only": 2,
+   "ref_only": 5,
+   "p_one_sided": 0.9375,
+   "families": [
+    "dm_mul_div_longer"
+   ],
+   "right_arm": 28,
+   "right_control": 31,
+   "answers_from_w4b_run": 28,
+   "answers_from_w4_4070_run": 6
+  }
+ },
+ "not_the_w4_stage": "results/bed4/live/w4-pc.json holds the W4 stage alone on both cards (24 pairs: 6 on the RTX 4070 SUPER, 18 on the RTX 5060 Ti; bx-vcc +1 / -0, bx-wp-check +1 / -1); the 34 pairs here share its 6 RTX 4070 SUPER answers and add the 28 of the W4b run: two stages, not one number disagreeing"
+}
