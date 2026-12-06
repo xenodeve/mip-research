@@ -19,6 +19,7 @@ docs are the source of truth").
 **The ones agents quote most**
 - inlineclose 41/48, 43/48, "0 regressions on 96 traces", "0 destructive false alarms": withdrawn (XS-28 to XS-36, MR-7, MR-8).
 - Sidecar results and the latent controller-bundle results, the one-token-window claim: withdrawn (X276 rows; `learned.md`, `detect.md`).
+- Loop rows on the A100 "37 vs 24", "24 -> 37 of 48": corrected to 37 vs 27, the plain arm scored by today's rule (MR-69).
 - "0 wrong of 51,015": corrected to 0 of 39,046 for the A100 closer arms of the loop rows (`compute.md`; the best config is now `stack`, MR-58).
 - Third-repeat close (+43.7 % tokens without it) and the Gyro-M `(exact)` note (+26.6 %): unconfirmed, different exes / one unpaired run;
   the note is replaced by the plain value (plan D3).
@@ -28,7 +29,7 @@ docs are the source of truth").
 - `--hint-calc` 5 vs 3: withdrawn, the programs never ran (MS rows).
 - `--exact-answer` 16 wrong -> right and 22 of 22: withdrawn as a model fix, software wrote the box (MR-35 to MR-37).
 
-168 rows in all.
+197 rows in all.
 
 ภาษาไทย: หน้านี้รวมข้ออ้างใน issue เก่าที่ถูกถอน แก้ค่า ยังไม่ยืนยัน หรือถูกการตัดสินใจใหม่แทนที่ แต่ละแถวบอกค่าที่ใช้ได้ตอนนี้และแหล่งที่มา
 ก่อนยกตัวเลขหรือการตัดสินใจจาก issue ไปใช้ ให้เทียบกับหน้านี้และแคตตาล็อกก่อนเสมอ issue ที่อยู่ในหน้านี้มีแบนเนอร์บนสุดของ body และ label `has-errata`
