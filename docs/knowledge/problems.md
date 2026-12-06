@@ -58,7 +58,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 
 ### PB-02 Text in software's voice draws the check it was meant to prevent
 - **Case:** a note on a value, a sentence that a value is exact, a system line that guides, a block forced open with a sentence.
-- **Evidence:** ` (exact)`: re-check words 41 -> 65 % and 35 -> 57 % (**4B bf16 · vLLM · A100**, I1); a fixed sentence +27-35 points; a
+- **Evidence:** ` (exact)`: re-check words 41 -> 65 % and 35 -> 57 % (**4B bf16 · HF transformers · A100**, I1); a fixed sentence +27-35 points; a
   system hint copied into new loops (290 -> 333 re-check sentences, Gyro-M, I6); a line hint lost 5 rows on MMLU-Pro (S11).
 - **Cause:** the model reads an outside claim as something to verify.
 - **Fix:** the plain value (`--inline-plain`); the rule of voice and "no hints at all" (rules 3b, 3c, developer 2026-11-26).
@@ -164,7 +164,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 
 ### PB-14 A detector bound to the test's wording
 - **Evidence:** the question reader read "one computation" 80 of 80 in DeepMind's wording and 0 of 80 for `{e} = ?` and three other
-  wordings (D19). Widened from the case's statement: 8 new wordings 80/80, meaning-changing wordings 0/80, GSM8K 0 of 1,319.
+  wordings (D19). Widened from the case's statement: 8 new wordings 80/80 (the reader of 2026-11-11; today's tree reads 3 of the 8, narrowed by `760c5aa`, ERRATA MR-70), meaning-changing wordings 0/80, GSM8K 0 of 1,319.
 - **How not to repeat it:** state the case without the set, build from the statement, test on wordings fixed before the run.
 
 ### PB-15 Our own prompt line steering the form
@@ -375,7 +375,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 
 ### PB-02 ข้อความในเสียงของ software เรียกการตรวจที่มันตั้งใจจะกัน
 - **กรณี:** หมายเหตุบนค่า ประโยคว่าค่านี้แน่นอน system line ที่ชี้นำ block ที่บังคับเปิดด้วยประโยค
-- **หลักฐาน:** ` (exact)`: คำ re-check 41 -> 65 % และ 35 -> 57 % (**4B bf16 · vLLM · A100**, I1); ประโยคตายตัว +27-35 จุด; system hint ถูกลอกไปใน
+- **หลักฐาน:** ` (exact)`: คำ re-check 41 -> 65 % และ 35 -> 57 % (**4B bf16 · HF transformers · A100**, I1); ประโยคตายตัว +27-35 จุด; system hint ถูกลอกไปใน
   loop ใหม่ (ประโยค re-check 290 -> 333, Gyro-M, I6); line hint ทำให้เสีย 5 แถวบน MMLU-Pro (S11)
 - **สาเหตุ:** model อ่านข้อกล่าวอ้างจากภายนอกเป็นสิ่งที่ต้องตรวจ
 - **การแก้:** ค่าอย่างเดียว (`--inline-plain`); กฎเรื่องเสียงและ "ไม่มี hint เลย" (กฎ 3b, 3c, ผู้พัฒนา 2026-11-26)
@@ -470,7 +470,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 
 ### PB-14 ตัวตรวจที่ผูกกับถ้อยคำของชุดทดสอบ
 - **หลักฐาน:** ตัวอ่านโจทย์อ่าน "การคำนวณหนึ่งอย่าง" ได้ 80 จาก 80 ในถ้อยคำของ DeepMind และ 0 จาก 80 สำหรับ `{e} = ?` กับอีกสามถ้อยคำ (D19)
-  ขยายจากคำอธิบายกรณี: ถ้อยคำใหม่ 8 แบบ 80/80, ถ้อยคำที่เปลี่ยนความหมาย 0/80, GSM8K 0 จาก 1,319
+  ขยายจากคำอธิบายกรณี: ถ้อยคำใหม่ 8 แบบ 80/80 (ตัวอ่านของ 2026-11-11 ส่วน tree วันนี้อ่านได้ 3 จาก 8 แบบ เพราะ `760c5aa` ดู ERRATA MR-70), ถ้อยคำที่เปลี่ยนความหมาย 0/80, GSM8K 0 จาก 1,319
 - **วิธีไม่ให้ซ้ำ:** เขียนกรณีโดยไม่อ้างชุด สร้างจากคำอธิบาย ทดสอบกับถ้อยคำที่กำหนดก่อนรัน
 
 ### PB-15 บรรทัด prompt ของเราเองชี้นำรูปแบบคำตอบ

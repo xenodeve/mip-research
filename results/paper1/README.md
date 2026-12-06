@@ -40,12 +40,14 @@ comment with the number was found).
    catalog's fresh-120 row for the same arm (control 209 of 240) is today's rule (stored: 192), so `docs/benchmarks.md` (loop rows,
    24 / 25 / 37 / 37 / 37), `docs/INDEX.md` ("37 vs 24") and ERRATA MR-58 mix two rules in one comparison. By today's rule
    `loop-lcacv7` against the plain arm is +12 / -2 on 48 pairs (24 q). The 25 of the inline-only arm and the closers' 37 do not change.
-   `AGENTS.md` asks for an ERRATA row, the page fixes (with the Thai mirrors) and a banner on mip-research#19; none is done here.
+   **Fixed 2026-12-06:** ERRATA MR-69, the pages (INDEX, benchmarks, antiloop, README, with the Thai mirrors) and a banner on
+   mip-research#19.
 2. **`docs/failures.md` D19 describes the question reader of 2026-11-11.** Today's reader reads 3 of the 8 held-out request
    wordings (80 / 80 each), not 8; LaTeX 80 / 80, the 10 meaning-changing wordings 0 / 80 and MATH-500's 6 reads (all gold) hold.
-   The reader was narrowed by the 2026-11-26 grammar changes (not bisected); nothing reads wrong.
+   The reader was narrowed by `760c5aa` (2026-11-26, the whole-question grammar; bisected 2026-12-06); nothing reads wrong.
+   **Fixed 2026-12-06:** D19 and the pages that quote it say so, ERRATA MR-70.
 3. **E01's engine.** The #298 guideline-arm probes ran on HF transformers (`tools/igc/probe/htab*.py`), not vLLM, as
-   `docs/inject.md` and the outline had it.
+   `docs/inject.md` and the outline had it. **Fixed 2026-12-06:** the label is 4B bf16 · HF transformers · A100 in every page, ERRATA MR-71.
 4. **E09's model.** `docs/inject.md` says Gyro-M (the issue comment names only the engine, `3e85ce835fd800a1`); the paper 1 evidence
    inventory had Flash-Next.
 5. **No live record of the other wrong-path variants.** `bx-wp-silent`, `bx-wp-fact` and `bx-wp-sentence` appear in `results/` only as

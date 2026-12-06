@@ -177,7 +177,7 @@ cause. "Not shown" means no lead beyond noise; it is not a measured harm.
 - **What:** the ` (exact)` note; a fixed sentence (`This value is exact and final.`); a system hint ("marked values come from a
   calculator"); a trust line; a block forced open with a sentence; the soft logit override (+8); the re-check hold-down (-30 on
   re-check words).
-- **Best measured:** ` (exact)`: re-check words within 300 characters 41 -> 65 % and 35 -> 57 % (**4B bf16 · vLLM · A100**, failures I1);
+- **Best measured:** ` (exact)`: re-check words within 300 characters 41 -> 65 % and 35 -> 57 % (**4B bf16 · HF transformers · A100**, failures I1);
   a fixed sentence +27-35 points (`AGENTS.md`, no build label given there); the system hint copied into new loops, re-check sentences 290 -> 333 (Gyro-M, I6); trust
   line ignored, a printed -530 re-checked for 12,000 tokens (S12); logit +8: 19/48 vs 21/48 at 2.8x wall time (I13); hold-down: cut
   answers 3 -> 9, tokens per right answer +43 % (I14).
@@ -601,7 +601,7 @@ cut + put: ตัดข้อความแล้วใส่การปิด
 ### IV-M14 หมายเหตุ hint และ soft override (สิ่งที่ไม่ได้ผล)
 - **ทำอะไร:** หมายเหตุ ` (exact)`; ประโยคตายตัว (`This value is exact and final.`); system hint ("marked values come from a calculator");
   trust line; block ที่บังคับเปิดด้วยประโยค; soft logit override (+8); re-check hold-down (-30 ที่คำ re-check)
-- **ผลที่ดีที่สุด:** ` (exact)`: คำ re-check ภายใน 300 ตัวอักษร 41 -> 65 % และ 35 -> 57 % (**4B bf16 · vLLM · A100**, failures I1);
+- **ผลที่ดีที่สุด:** ` (exact)`: คำ re-check ภายใน 300 ตัวอักษร 41 -> 65 % และ 35 -> 57 % (**4B bf16 · HF transformers · A100**, failures I1);
   ประโยคตายตัว +27-35 จุด (`AGENTS.md` ไม่ได้ให้ build label ไว้); system hint ถูกลอกไปใน loop ใหม่ ประโยค re-check 290 -> 333 (Gyro-M, I6); trust line ถูกเมิน
   -530 ที่ print ออกมาถูกตรวจซ้ำ 12,000 token (S12); logit +8: 19/48 ต่อ 21/48 ใช้เวลา 2.8 เท่า (I13); hold-down: คำตอบที่ถูกตัด 3 -> 9,
   token ต่อคำตอบถูก +43 % (I14)

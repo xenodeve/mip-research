@@ -57,7 +57,7 @@ ended `stuck`), scored by the rule scorer with the API reader beside it.
 
 | Arm | Closers | Right | No answer (`stuck` / `length`) | Tokens |
 |---|---|---|---|---|
-| Plain model (`fresh-ctrl`, another run) | none | 24 | 21 | not compared |
+| Plain model (`fresh-ctrl`, another run) | none | 27 | 21 | not compared |
 | Inline values only (`loop-gen`) | none | 25 | 23 | 754k |
 | `loop-lc` | A | 37 | 3 | 724k |
 | `loop-lcac` | A + B | 37 | 1 | 861k |
@@ -369,7 +369,7 @@ only the live fork test shows.
     config `stack` (`smoke_l4.STACK`, chosen as a whole in bed 4), with no measurement of its own; `--loop-trim` is not.
 
 [^pairing]: vLLM on the A100 does not repeat an answer across runs (mip-research#21), so arms are compared as totals, and 1-2 answers
-    is within run-to-run variation. The plain model is another run (`fresh-ctrl`), not part of the loop round. `loop-lcacv7` vs
+    is within run-to-run variation. The plain model is another run (`fresh-ctrl`), not part of the loop round; its 27 is today's rule on the stored replies (24 by the rule stored at its run, ERRATA MR-69). `loop-lcacv7` vs
     `loop-lcac`: answers changed both ways (2 gained, 2 lost).
 [^tokens]: Totals are not a saving: the closers let more answers finish, and one answer that runs to the context end weighs 210-262k.
     In `loop-lcac` that answer is conversion-4179#1 (a counting loop `--guard-progress` let go); in `loop-lcacv7` div_big-2208#1 (digit

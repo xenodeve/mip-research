@@ -216,7 +216,7 @@ None of them answers before the thinking, and none reads the answer the model wr
   a question whose asked form software does not read is not answered at once. Class: written by software, "software's own
   computation".
 - **The reader today and its reach (D19):** "one computation" in 80 of 80 DeepMind questions and in 0 of 80 asked `{e} = ?` or `Can you
-  calculate {e} for me?`; widened from the case's statement, 8 new wordings and LaTeX 80 of 80, 10 meaning-changing wordings 0 of 80,
+  calculate {e} for me?`; widened from the case's statement, 8 new wordings (the reader of 2026-11-11; since `760c5aa` it reads 3 of the 8, ERRATA MR-70) and LaTeX 80 of 80, 10 meaning-changing wordings 0 of 80,
   MATH-500 6 reads all gold, GSM8K 0 of 1,319. On the census (100 MATH-500, levels 1-4) it reads 1 of 100 (value = the gold). The
   closing line uses the same computation: 46 of 46 (144 stored answers) and 49 of 49 (frozen10) values were the gold.
 - **The saving, on record (computed here, from `results/loop-study/census.json`; 4 fixed-computation families, all read by
@@ -725,7 +725,7 @@ software" แยกเป็น "ค่าของ model ที่ตรวจ�
   เครื่องหมายของ chat template เอง หรือไม่ส่ง request เลย) รูป: ค่าแม่นตรงในรูปที่โจทย์ขอเมื่อโจทย์ระบุ มิฉะนั้นรูปของ `question_read.as_answer`; โจทย์ที่ software อ่าน
   รูปที่ขอไม่ได้ ไม่ตอบทันที คลาส: written by software "การคำนวณของ software เอง"
 - **ตัวอ่านวันนี้และขอบเขต (D19):** "การคำนวณเดียว" ใน 80 จาก 80 โจทย์ DeepMind และ 0 จาก 80 ที่ถามว่า `{e} = ?` หรือ `Can you calculate {e} for me?`; ขยายจาก
-  ข้อความของกรณีแล้ว อ่านถ้อยคำใหม่ 8 แบบและ LaTeX 80 จาก 80, ถ้อยคำที่เปลี่ยนความหมาย 10 แบบ 0 จาก 80, MATH-500 อ่าน 6 ข้อ เป็น gold ทั้งหมด, GSM8K 0 จาก 1,319
+  ข้อความของกรณีแล้ว อ่านถ้อยคำใหม่ 8 แบบ (ตัวอ่านของ 2026-11-11 ตั้งแต่ `760c5aa` อ่านได้ 3 จาก 8 แบบ ดู ERRATA MR-70) และ LaTeX 80 จาก 80, ถ้อยคำที่เปลี่ยนความหมาย 10 แบบ 0 จาก 80, MATH-500 อ่าน 6 ข้อ เป็น gold ทั้งหมด, GSM8K 0 จาก 1,319
   บน census (MATH-500 100 ข้อ ระดับ 1-4) อ่านได้ 1 จาก 100 (ค่าเท่ากับ gold) บรรทัดปิดใช้การคำนวณเดียวกัน: ค่า 46 จาก 46 (คำตอบที่เก็บ 144) และ 49 จาก 49 (frozen10)
   เป็น gold
 - **การประหยัดที่มีบันทึก (คำนวณที่นี่ จาก `results/loop-study/census.json`; 4 ตระกูลการคำนวณตายตัว ทั้งหมด `read_exact` อ่านได้บนแถว miss1):** token-channel (PC

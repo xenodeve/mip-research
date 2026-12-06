@@ -80,7 +80,7 @@ developer's ruling; **n/a** = not withdrawn (listed because a source lists it as
 
 | # | Item | What it does | Why taken out (source) | Holds today? | Verdict |
 |---|---|---|---|---|---|
-| 25 | The source note ` (exact)` (`--igc-sum-note`, the note in general) | ` value (exact)` after a put | on the 4B it raised the re-check word within 300 characters by +24 and +22 points; first word `wait` in 42 of 126 samples against 12 of 126 (42 points from 7 questions, 3 samples; 4B bf16 · vLLM · A100; Strata-xeno#298); plan D3 | **yes** | **out** |
+| 25 | The source note ` (exact)` (`--igc-sum-note`, the note in general) | ` value (exact)` after a put | on the 4B it raised the re-check word within 300 characters by +24 and +22 points; first word `wait` in 42 of 126 samples against 12 of 126 (42 points from 7 questions, 3 samples; 4B bf16 · HF transformers · A100; Strata-xeno#298); plan D3 | **yes** | **out** |
 | 26 | Repeat note (`--igc-repeat-note`) | ` (already confirmed, stop checking)` on a second sight | says what to think; 10 of 294 runs ended on it, 5 with a step to go (Flash-Next · Strata-xeno; failures I7) | yes | **out** |
 | 27 | Third-repeat close (`--igc-close-repeat`) | the 3rd sight of one expression closes the thinking | engine only; unconfirmed (MR-3); cuts work: 61 of 294 runs ended on it, 6 wrong on answerable questions (I8) | yes; tir4b's echo guard covers the case without a close | **out** |
 | 28 | Close after a print (`--igc-sandbox-close`) | `</think>` once a program printed | as #12 | yes | **out**: superseded by `--verified-candidate-close` |
@@ -136,7 +136,7 @@ text or against a token-level act.
 
 | Text put in | Compared with | Result | Build · n · distinct questions | Source |
 |---|---|---|---|---|
-| ` (exact)` after a value | a bare new line | re-check word within 300 characters +24 and +22 points (41 -> 65 %, 35 -> 57 %); first word `wait` 42 of 126 against 12 of 126 | 4B bf16 · vLLM · A100; 42 points from 7 questions, 3 samples per arm and point | Strata-xeno#298; `docs/inject.md` |
+| ` (exact)` after a value | a bare new line | re-check word within 300 characters +24 and +22 points (41 -> 65 %, 35 -> 57 %); first word `wait` 42 of 126 against 12 of 126 | 4B bf16 · HF transformers · A100; 42 points from 7 questions, 3 samples per arm and point | Strata-xeno#298; `docs/inject.md` |
 | `This value is exact and final.` | a bare new line | re-check +27 and +35 points | same | same |
 | ` (exact)` removed | with the note | +26.6 % tokens without it, p 0.0385, one of four comparisons, median unchanged, one run per arm, not paired (the opposite sign) | Flash-Next IQ2_XS · Strata-xeno; 49 questions | X276-34 (unconfirmed) |
 | a put value (plain), doubt words within 40 tokens | the model's own values | 4.1 % against 15.2 % | build not named on the README row (the A100 best-config arms by context); distinct questions not stated | README "Accuracy audit", `scripts/put_reject.py` |
@@ -383,7 +383,7 @@ Stages for the next Colab session (names only; the plan file may not exist yet):
 
 | # | รายการ | ทำอะไร | ถอดเพราะ | ยังใช้อยู่ไหม | คำตัดสิน |
 |---|---|---|---|---|---|
-| 25 | note ` (exact)` | ` value (exact)` หลังค่า | บน 4B คำ re-check ใน 300 ตัวอักษรเพิ่ม +24 และ +22 จุด คำแรก `wait` 42 จาก 126 ต่อ 12 จาก 126 (42 จุดจาก 7 ข้อ 3 sample; 4B bf16 · vLLM · A100); แผน D3 | **ใช่** | **out** |
+| 25 | note ` (exact)` | ` value (exact)` หลังค่า | บน 4B คำ re-check ใน 300 ตัวอักษรเพิ่ม +24 และ +22 จุด คำแรก `wait` 42 จาก 126 ต่อ 12 จาก 126 (42 จุดจาก 7 ข้อ 3 sample; 4B bf16 · HF transformers · A100); แผน D3 | **ใช่** | **out** |
 | 26 | repeat note | ` (already confirmed, stop checking)` | บอกให้คิดอะไร; 10 จาก 294 run จบที่ note นี้ 5 ยังเหลือขั้น (Flash-Next · Strata-xeno) | ใช่ | **out** |
 | 27 | การปิดเมื่อเห็นครั้งที่ 3 | นิพจน์เดิมครั้งที่ 3 ปิดการคิด | engine เท่านั้น ไม่ยืนยัน; ตัดงานกลางทาง 61 จาก 294 ผิด 6 | ใช่; echo guard ของ tir4b ดูแลกรณีนี้โดยไม่ปิด | **out** |
 | 28 | ปิดหลัง print (`--igc-sandbox-close`) | `</think>` เมื่อโปรแกรม print | เหมือน #12 | ใช่ | **out**: แทนด้วย `--verified-candidate-close` |
@@ -437,7 +437,7 @@ Stages for the next Colab session (names only; the plan file may not exist yet):
 
 | ข้อความที่แทรก | เทียบกับ | ผล | build · n · โจทย์ที่ต่างกัน | แหล่ง |
 |---|---|---|---|---|
-| ` (exact)` หลังค่า | ขึ้นบรรทัดเปล่า | คำ re-check ใน 300 ตัวอักษร +24 และ +22 จุด; คำแรก `wait` 42 จาก 126 ต่อ 12 จาก 126 | 4B bf16 · vLLM · A100; 42 จุดจาก 7 ข้อ 3 sample | Strata-xeno#298 |
+| ` (exact)` หลังค่า | ขึ้นบรรทัดเปล่า | คำ re-check ใน 300 ตัวอักษร +24 และ +22 จุด; คำแรก `wait` 42 จาก 126 ต่อ 12 จาก 126 | 4B bf16 · HF transformers · A100; 42 จุดจาก 7 ข้อ 3 sample | Strata-xeno#298 |
 | `This value is exact and final.` | ขึ้นบรรทัดเปล่า | re-check +27 และ +35 จุด | เดียวกัน | เดียวกัน |
 | เอา ` (exact)` ออก | มี note | ไม่มี note token +26.6 %, p 0.0385 หนึ่งในสี่การเทียบ ไม่จับคู่ (ทิศตรงข้าม) | Flash-Next · Strata-xeno; 49 ข้อ | X276-34 (ไม่ยืนยัน) |
 | ค่าที่ใส่ (ตัวเปล่า) คำสงสัยใน 40 token | ค่าที่ model คิดเอง | 4.1 % ต่อ 15.2 % | แถวใน README ไม่ระบุ build (ตามบริบทคือ arm best config บน A100); ไม่ระบุจำนวนโจทย์ | README, `scripts/put_reject.py` |

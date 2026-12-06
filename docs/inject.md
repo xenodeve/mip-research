@@ -78,7 +78,7 @@ the inline put cut the median tokens to the first right value from 1,068 to 985 
 
 **What it does.** Without `--inline-plain`, tir4b writes ` value (exact)`, the engine's form; with it, the value alone.
 
-**Measured** on **4B bf16 · vLLM · A100** (Strata-xeno#298, "Guideline arms at the same points": 42 points from 7 failing items, A100, 3 samples per arm and
+**Measured** on **4B bf16 · HF transformers · A100** (the probes `tools/igc/probe/htab.py`, `htab2.py`, `htab3.py`; Strata-xeno#298, "Guideline arms at the same points": 42 points from 7 failing items, A100, 3 samples per arm and
 point): against a value followed by a bare new line, the ` (exact)` mark raised the re-check word within 300 characters by +24 and +22 points
 (41 -> 65 %, 35 -> 57 %), and the sentence `This value is exact and final.` by +27 and +35 points. The model's first word after the mark was
 `wait` in 42 of 126 samples, against 12 of 126 without it. The best config therefore writes plain values. [^notemodel]

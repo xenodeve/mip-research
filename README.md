@@ -15,7 +15,7 @@ against 14); **MIP-Search**, a fact steered into the thinking where the model he
 source); the **Python mini-sandbox**, its box running the question's program, confirmed on its final half: **80 of 80** against
 **54 of 80** (**+26 / -0**, p = 1.5e-08).
 On other builds: on loop-prone questions the closers raise right
-answers from **24 to 37 of 48** and cut answers with no answer from **21 to 1** (4B bf16 · vLLM · A100; [Loop rows on the A100](#loop-rows-on-the-a100)),
+answers from **27 to 37 of 48** and cut answers with no answer from **21 to 1** (4B bf16 · vLLM · A100; [Loop rows on the A100](#loop-rows-on-the-a100)),
 shortening right MATH level 5 answers by **40 %** ([Tokens](#tokens)); a calculation question with thinking off goes from **120 to 157 of 160**
 right at **95 %** fewer tokens ([Arithmetic mode](#arithmetic-mode-95--fewer-tokens)); inside [Strata-xeno](https://github.com/xenodeve/Strata-xeno)'s decode loop on
 **Qwen3.8-Flash-Next**, 5-digit multiplication takes **56 %** less time (**-72 %** tokens) ([Flash-Next in Strata](#on-the-target-model-qwen38-flash-next-in-strata)), and a tool
@@ -43,7 +43,7 @@ right answers ([Staying out of the way](#staying-out-of-the-way) · [Accuracy au
 | **Single-step arithmetic** (DeepMind 160, thinking off; 4B bf16 GGUF · llama.cpp · 5060 Ti) | **157 / 160** correct (vs. 120) | **-95% tokens** (`0.046x`: 261,731 -> 12,062) · **85% faster** (`61s -> 8s`) [^cap] | [Arithmetic mode](#arithmetic-mode-95--fewer-tokens) |
 | **Native decode-loop execution** (Flash-Next IQ2_XS · Strata-xeno · this PC) | **-72% tokens** · **-56% time** on 5-digit mult | GSM-Hard **-22% tokens / -18% time** · MATH **-18% tokens** · long-number word problems **-46% tokens** at matched accuracy | [Flash-Next in Strata](#on-the-target-model-qwen38-flash-next-in-strata) |
 | **Hard reasoning tool route** (MATH long, GPQA, SuperGPQA; Flash-Next IQ2_XS · Strata-xeno · A100) | **~30% fewer tokens** (`0.71x–0.81x`) | Same accuracy (within 1 answer per set) | [Tool route](#tool-route-hard-reasoning-sets) |
-| **Loop recovery on hard problems** (48 loop-prone runs; 4B bf16 · vLLM · A100) | **24 -> 37 / 48** right answers | Answers with no answer drop from **21 to 1** · Inline values + closers A, B, V7 [^r7] | [Loop rows on the A100](#loop-rows-on-the-a100) |
+| **Loop recovery on hard problems** (48 loop-prone runs; 4B bf16 · vLLM · A100) | **27 -> 37 / 48** right answers | Answers with no answer drop from **21 to 1** · Inline values + closers A, B, V7 [^r7] | [Loop rows on the A100](#loop-rows-on-the-a100) |
 | **Runaway thinking & token control** (4B bf16 · vLLM · A100) | **-40% tokens** on MATH Level 5 | `15,260 -> 9,090` median tokens of right answers on MATH L5 · in replay, `cover-cap` stops 12 of 13 loops past 150k at **40k–114k** | [Tokens](#tokens) · [Loops it prevents](#loops-it-prevents) |
 | **Routine math inside CoT** (120 ordinary problems; 4B bf16 · vLLM · A100) | Up to **-33% tokens** on identical answers | Polynomials **-33%** (`0.67x`) · Surds **-29%** (`0.71x`) · Units & sequences **-11%** (`0.89x`) | [Ordinary math](#ordinary-math) |
 | **Predictive lookahead** (2 tokens before calculation starts) | **83%** recall (3,176 starts) | at **zero compute cost** from Qwen3.6's MoE router (vs. 53% from text alone) | [Seeing a calculation coming](#seeing-a-calculation-coming) |
@@ -304,9 +304,9 @@ python tools/igc/tir4b.py run --model <Qwen3.5-4B> --rows rows.jsonl --samples 2
 
 | Arm (24 looping questions × 2 samples = 48 answers; rule + API reader + manual review) | Arithmetic (17 Qs / 34 runs) | MATH L5 (7 Qs / 14 runs) | All (48 runs) | No answer |
 |---|---|---|---|---|
-| Plain model | 17 / 34 | 7 / 14 | 24 / 48 | 21 |
+| Plain model | 20 / 34 | 7 / 14 | 27 / 48 | 21 |
 | Inline values only | 17 / 34 | 8 / 14 | 25 / 48 | 23 |
-| **Inline values + closers A, B, V7** [^r7] | **27 / 34** | **10 / 14** | **37 / 48 (+13)** | **1 (-20)** |
+| **Inline values + closers A, B, V7** [^r7] | **27 / 34** | **10 / 14** | **37 / 48 (+10)** | **1 (-20)** |
 | **3 hardest questions with `shape-cap`** | — | — | **8 / 12** | **1** ran to the context end [^shape8] [^pairing] |
 
 ## Tokens
@@ -492,8 +492,8 @@ python -m unittest discover -s tools -p "test_*.py" -t .     # some skip without
 [^r7]: Measured with the inline values and closers A, B and V7 (one round). The shape cap then ran on the 3 hardest questions, and the cover cap on the A100 only in replay; every closer runs together in `stack` on the PC layer.
 [^shape8]: In one long division every zero quotient digit made a shorter round, so no exact cycle formed and the shape cap never reached its count; the cover cap was built for this case and stops it in replay.
 [^cuda]: Latency was measured on the integer `+ - ×` executor (4 calls per task); the other two executors were checked for exactness, not timed. The model's text reaches 18 of MathBackend's 387 operations; the rest are callable from code.
-[^pairing]: The closers arm and the inline-only arm ran in one round on the same questions and seeds; the plain model is another run. vLLM does not repeat an answer across runs (#21), so a difference of 1-2 answers is within run-to-run variation.
-[^tokens]: Totals over all answers: plain 631k, inline only 754k, with the closers 936k, because more answers finish and one answer that runs to the context end weighs 210-262k. On arithmetic the median right answer is 8,371 tokens with the closers against 6,472, since 10 more of them now finish. In this harness the closers arm runs at 25.7 tokens/s per answer against 37.9: `tir4b` ends a vLLM request at every `=` and starts the next after the put; inside Strata's engine the put happens in the decode loop (`include/strata/core/igc_inline.hpp`), not timed yet.
+[^pairing]: The closers arm and the inline-only arm ran in one round on the same questions and seeds; the plain model is another run. vLLM does not repeat an answer across runs (#21), so a difference of 1-2 answers is within run-to-run variation. The plain model's answers are scored by today's rule (27 of 48; the rule stored at its run gave 24, ERRATA MR-69).
+[^tokens]: Totals over all answers: plain 631k, inline only 754k, with the closers 936k, because more answers finish and one answer that runs to the context end weighs 210-262k. On arithmetic the median right answer is 8,371 tokens with the closers against 7,191, since 7 more of them now finish. In this harness the closers arm runs at 25.7 tokens/s per answer against 37.9: `tir4b` ends a vLLM request at every `=` and starts the next after the put; inside Strata's engine the put happens in the decode loop (`include/strata/core/igc_inline.hpp`), not timed yet.
 [^ordinary]: Other kinds in the same comparison: multiply-divide chains 1.01, long mixed expressions 1.13 (the model checks a value it was given), MATH-500 level 5 0.98; all 170 pairs 0.97 (fewer tokens in 93). Right answers in that round, inline values alone with no closer: 197 of 240 against 209 for the plain model; every miss in both arms was a loop, which is what the closers are for.
 [^recheck]: 1,208 more puts (roots, mod, functions) are outside what this re-check can evaluate.
 [^lost]: 2 answers right in the inline-only arm were wrong with the closers, both MATH level-5 problems where V7 closed the thinking at 8,433 and 6,582 tokens and the model had finished right at 42,974 and 31,518 without the closers. Of the closes, these ended in a wrong answer: A 8 of 21, V7 6 of 17, B 6 of 6 (B acts only on an answer already looping).
@@ -515,7 +515,7 @@ python -m unittest discover -s tools -p "test_*.py" -t .     # some skip without
 ตรงจังหวะที่ model ลังเลก่อนเดาชื่อ ยืนยันแล้วทั้งบนครึ่งสุดท้ายและบนชุดใหม่ที่ไม่มีใครเคยอ่าน: บนชุดใหม่ถูก **28 ต่อ 9 จาก 200** เทียบ MIP-Antiloop อย่างเดียว
 (นำ **+24 / -5** คู่ p = 2.7e-04; reader +26 / -4 p = 3.0e-05; แหล่ง fact แบบ oracle) และ **Python mini-sandbox** ที่ให้ box รันโปรแกรมของโจทย์ ยืนยัน
 บนครึ่งสุดท้ายแล้ว: ถูก **80 จาก 80** เทียบ **54 จาก 80** (**+26 / -0** p = 1.5e-08) ผลบน build อื่น: บนโจทย์ที่ชอบ
-ติด loop ตัวปิด loop เพิ่มคำตอบที่ถูกจาก **24 เป็น 37 จาก 48** และลดคำตอบที่จบแบบไม่มีคำตอบจาก **21 เหลือ 1** (4B bf16 · vLLM · A100;
+ติด loop ตัวปิด loop เพิ่มคำตอบที่ถูกจาก **27 เป็น 37 จาก 48** และลดคำตอบที่จบแบบไม่มีคำตอบจาก **21 เหลือ 1** (4B bf16 · vLLM · A100;
 [โจทย์ที่วนบน A100](#โจทย์ที่วนบน-a100)) โดยคำตอบที่ถูกบน MATH ระดับ 5 **สั้นลง 40%** ([token](#token)), โจทย์คำนวณตอนปิด thinking ตอบถูก
 จาก **120 เป็น 157 จาก 160** ด้วย token น้อยลง **95%** ([โหมดเลขคณิต](#โหมดเลขคณิต-token-ลดลง-95)), ใน decode loop ของ
 [Strata-xeno](https://github.com/xenodeve/Strata-xeno) บน **Qwen3.8-Flash-Next** คูณเลข 5 หลักใช้เวลาน้อยลง **56%** (token **ลด 72%**)
@@ -544,7 +544,7 @@ python -m unittest discover -s tools -p "test_*.py" -t .     # some skip without
 | **โหมดเลขคณิตก้อนเดียวจบ** (DeepMind 160 ข้อ, ปิด thinking; 4B bf16 GGUF · llama.cpp · 5060 Ti) | ตอบถูก **157 / 160** (จากเดิม 120) | **token ลดลง 95%** (`0.046x`: 261,731 เหลือ 12,062) · **เร็วขึ้น 85%** (`61s -> 8s`) [^th-cap] | [โหมดเลขคณิต](#โหมดเลขคณิต-token-ลดลง-95) |
 | **รันใน Decode Loop ของ Strata** (Flash-Next IQ2_XS · Strata-xeno · this PC) | คูณเลข 5 หลัก **token ลด 72% · เวลาลด 56%** | GSM-Hard **token ลด 22% / เวลาลด 18%** · MATH **token ลด 18%** · โจทย์เลขยาว **ลด 46%** โดยความแม่นยำเท่าเดิม | [บน model เป้าหมาย](#บน-model-เป้าหมาย-qwen38-flash-next-ใน-strata) |
 | **Tool Route บนโจทย์เหตุผลยาก ๆ** (MATH ข้อยาว, GPQA, SuperGPQA; Flash-Next IQ2_XS · Strata-xeno · A100) | **token ลดลง ~30%** (`0.71x–0.81x`) | ความแม่นยำเท่าเดิม (ต่างกันไม่เกิน 1 ข้อต่อชุด) | [tool route](#tool-route-โจทย์เหตุผลยาก-ๆ) |
-| **แก้โจทย์ที่โมเดล 4B ชอบคิดวน** (48 รอบที่โมเดลปกติติด loop; 4B bf16 · vLLM · A100) | คำตอบที่ถูกเพิ่มจาก **24 เป็น 37 / 48** | คำตอบที่จบแบบไม่มีคำตอบเลยลดจาก **21 เหลือ 1** ด้วยการใส่ค่าและตัวปิด A, B, V7 [^th-r7] | [โจทย์ที่วนบน A100](#โจทย์ที่วนบน-a100) |
+| **แก้โจทย์ที่โมเดล 4B ชอบคิดวน** (48 รอบที่โมเดลปกติติด loop; 4B bf16 · vLLM · A100) | คำตอบที่ถูกเพิ่มจาก **27 เป็น 37 / 48** | คำตอบที่จบแบบไม่มีคำตอบเลยลดจาก **21 เหลือ 1** ด้วยการใส่ค่าและตัวปิด A, B, V7 [^th-r7] | [โจทย์ที่วนบน A100](#โจทย์ที่วนบน-a100) |
 | **หยุดการคิดที่วนไม่จบ & ลด Token** (4B bf16 · vLLM · A100) | คำตอบที่ถูกบน MATH ระดับ 5 **สั้นลง 40%** | มัธยฐาน token ของคำตอบที่ถูกบน MATH L5 ลดจาก `15,260 เหลือ 9,090` · ใน replay `cover-cap` หยุด loop ที่เกิน 150k ได้ 12 จาก 13 ที่ **40k–114k** | [token](#token) · [loop ที่ป้องกันได้](#loop-ที่ป้องกันได้) |
 | **ลด Token ในโจทย์คณิตทั่วไป** (เทียบคำตอบที่ถูกเหมือนกัน 120 ข้อ; 4B bf16 · vLLM · A100) | สั้นลงสูงสุด **33%** | แทนค่าในพหุนาม **-33%** (`0.67x`) · จัดรูปราก **-29%** (`0.71x`) · แปลงหน่วยกับลำดับ **-11%** (`0.89x`) | [โจทย์คณิตทั่วไป](#โจทย์คณิตทั่วไป) |
 | **เห็นการคำนวณล่วงหน้า 2 Token** (ก่อนโมเดลเริ่มเขียนสมการ) | แม่นยำ **83%** (3,176 จุด) | อ่านจาก MoE router ของ Qwen3.6 ได้ฟรีโดยไม่มีต้นทุน (ดูข้อความอย่างเดียวได้ 53%) | [เห็นการคำนวณก่อนที่จะมาถึง](#เห็นการคำนวณก่อนที่จะมาถึง) |
@@ -781,9 +781,9 @@ tool route (ให้โมเดลเรียก `run_python` ได้ พ�
 
 | รูปแบบการทดสอบ (โจทย์ที่โมเดลปกติวนติด 24 ข้อ × 2 คำตอบ = 48 รอบ; กฎ + API reader + คนอ่านเช็กข้อที่ไม่ตรง) | เลขคณิต DeepMind (17 ข้อ / 34 รอบ) | MATH L5 (7 ข้อ / 14 รอบ) | รวมทั้งหมด (48 รอบ) | ไม่มีคำตอบ |
 |---|---|---|---|---|
-| โมเดลปกติ | 17 / 34 | 7 / 14 | 24 / 48 | 21 |
+| โมเดลปกติ | 20 / 34 | 7 / 14 | 27 / 48 | 21 |
 | ใส่ค่าอย่างเดียว | 17 / 34 | 8 / 14 | 25 / 48 | 23 |
-| **ใส่ค่า + ตัวปิด A, B, V7** [^th-r7] | **27 / 34** | **10 / 14** | **37 / 48 (+13)** | **1 (-20)** |
+| **ใส่ค่า + ตัวปิด A, B, V7** [^th-r7] | **27 / 34** | **10 / 14** | **37 / 48 (+10)** | **1 (-20)** |
 | **3 ข้อที่ยากที่สุดเมื่อเพิ่ม `shape-cap`** | — | — | **8 / 12** | **1** รอบวิ่งจนเต็ม context [^th-shape8] [^th-pairing] |
 
 ### token
@@ -966,8 +966,8 @@ Qwen3.6-35B-A3B ([detection](docs/detect.md))
 [^th-r7]: หมายเหตุ: วัดด้วยการใส่ค่ากับตัวปิด A, B และ V7 (รอบเดียว) จากนั้น shape cap รันกับ 3 ข้อที่ยากที่สุด ส่วน cover cap บน A100 มีแค่ผล replay ตัวปิดทุกตัวทำงานพร้อมกันใน `stack` บน PC layer
 [^th-shape8]: หมายเหตุ: ในการหารยาวข้อหนึ่ง ทุกครั้งที่ผลหารได้หลัก 0 รอบนั้นจะสั้นลง cycle แบบตรงตัวจึงไม่เกิด และ shape cap นับไม่ถึงเกณฑ์ cover cap สร้างมาเพื่อเคสนี้และหยุดได้ใน replay
 [^th-cuda]: หมายเหตุ: เวลาวัดจากตัวคำนวณบวก ลบ คูณจำนวนเต็ม (งานละ 4 ครั้ง) อีกสองตัวตรวจแค่ความถูกต้อง ไม่ได้จับเวลา ข้อความของโมเดลเรียกถึงได้ 18 จาก 387 ฟังก์ชันของ MathBackend ที่เหลือเรียกได้จากโค้ด
-[^th-pairing]: หมายเหตุ: ฝั่งตัวปิด loop กับฝั่งใส่ค่าอย่างเดียวรันในรอบเดียวกัน ข้อเดียวกัน seed เดียวกัน ส่วนโมเดลปกติมาจากอีกรอบ เนื่องจาก vLLM ให้คำตอบซ้ำเดิมข้ามรอบไม่ได้ (#21) ต่างกัน 1–2 คำตอบจึงอยู่ในช่วงที่ผลแต่ละรอบแกว่งได้
-[^th-tokens]: หมายเหตุ: token รวมทุกคำตอบ โมเดลปกติ 631k ใส่ค่าอย่างเดียว 754k เมื่อใช้ตัวปิด loop 936k เพราะมีคำตอบที่คิดจนจบมากขึ้น และคำตอบที่วิ่งจนเต็ม context คำตอบเดียวกินไป 210k–262k ส่วนเลขคณิต มัธยฐานของคำตอบที่ถูกอยู่ที่ 8,371 token (เมื่อใช้ตัวปิด loop) เทียบกับ 6,472 token เพราะมีอีก 10 คำตอบที่ตอนนี้คิดจนจบได้ ในเครื่องมือทดสอบ ฝั่งตัวปิด loop ได้ 25.7 token/s ต่อคำตอบ ส่วนโมเดลปกติได้ 37.9 เพราะ `tir4b` ต้องจบ request ทุกครั้งที่เจอ `=` แล้วเริ่ม request ใหม่หลังใส่ค่า ใน engine ของ Strata การใส่ค่าเกิดอยู่ใน decode loop (`include/strata/core/igc_inline.hpp`) และยังไม่ได้จับเวลา
+[^th-pairing]: หมายเหตุ: ฝั่งตัวปิด loop กับฝั่งใส่ค่าอย่างเดียวรันในรอบเดียวกัน ข้อเดียวกัน seed เดียวกัน ส่วนโมเดลปกติมาจากอีกรอบ เนื่องจาก vLLM ให้คำตอบซ้ำเดิมข้ามรอบไม่ได้ (#21) ต่างกัน 1–2 คำตอบจึงอยู่ในช่วงที่ผลแต่ละรอบแกว่งได้ คำตอบของโมเดลปกติให้คะแนนด้วยกฎปัจจุบัน (27 จาก 48 ส่วนกฎที่เก็บไว้ตอนรันให้ 24 ดู ERRATA MR-69)
+[^th-tokens]: หมายเหตุ: token รวมทุกคำตอบ โมเดลปกติ 631k ใส่ค่าอย่างเดียว 754k เมื่อใช้ตัวปิด loop 936k เพราะมีคำตอบที่คิดจนจบมากขึ้น และคำตอบที่วิ่งจนเต็ม context คำตอบเดียวกินไป 210k–262k ส่วนเลขคณิต มัธยฐานของคำตอบที่ถูกอยู่ที่ 8,371 token (เมื่อใช้ตัวปิด loop) เทียบกับ 7,191 token เพราะมีอีก 7 คำตอบที่ตอนนี้คิดจนจบได้ ในเครื่องมือทดสอบ ฝั่งตัวปิด loop ได้ 25.7 token/s ต่อคำตอบ ส่วนโมเดลปกติได้ 37.9 เพราะ `tir4b` ต้องจบ request ทุกครั้งที่เจอ `=` แล้วเริ่ม request ใหม่หลังใส่ค่า ใน engine ของ Strata การใส่ค่าเกิดอยู่ใน decode loop (`include/strata/core/igc_inline.hpp`) และยังไม่ได้จับเวลา
 [^th-ordinary]: หมายเหตุ: ประเภทอื่นในการเทียบชุดเดียวกัน คูณหารต่อกัน 1.01 นิพจน์ผสมยาว 1.13 (โมเดลตรวจค่าที่ได้รับซ้ำ) MATH-500 ระดับ 5 0.98 รวมทั้ง 170 คู่ 0.97 (ใช้ token น้อยลง 93 คู่) คะแนนในรอบนั้น แบบใส่ค่าอย่างเดียวไม่มีตัวปิด loop ได้ 197 จาก 240 ส่วนโมเดลปกติได้ 209 ทุกข้อที่ผิดในทั้งสองฝั่งเกิดจากการวน ซึ่งเป็นสิ่งที่ตัวปิด loop มีไว้แก้
 [^th-recheck]: หมายเหตุ: อีก 1,208 ครั้ง (ราก mod ฟังก์ชัน) อยู่นอกขอบเขตที่วิธีตรวจซ้ำนี้คำนวณได้
 [^th-lost]: หมายเหตุ: มี 2 คำตอบที่ถูกในฝั่งใส่ค่าอย่างเดียว แต่ผิดเมื่อใช้ตัวปิด loop ทั้งสองเป็นโจทย์ MATH ระดับ 5 ที่ V7 ปิดการคิดที่ 8,433 และ 6,582 token ส่วนตอนไม่มีตัวปิด loop โมเดลคิดจนตอบถูกที่ 42,974 และ 31,518 token การปิดที่จบด้วยคำตอบผิด: A 8 จาก 21, V7 6 จาก 17, B 6 จาก 6 (B ทำงานเฉพาะกับคำตอบที่วนอยู่แล้ว)

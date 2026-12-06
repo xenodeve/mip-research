@@ -84,8 +84,8 @@ def a100(work):
            'rule_note': 'right_rule_now = tools.igc.select_rows.right on the stored reply (the rule today); right_rule_stored = '
                         'the record\'s own `right` at run time (before the scorer fixes of mip-research#19, "The API reader on the '
                         'finished General-arm rows: two scorer bugs"). The catalog\'s fresh-120 row (control 209, General 197) is the current '
-                        'rule; its loop-row plain column (24) is the stored rule of the same control arm, which the current rule scores '
-                        '27 (three dm_simplify_surd answers that finished with a stop); see README.',
+                        'rule; so is its loop-row plain column since 2026-12-06 (27; it printed 24, the stored rule of the same control arm, '
+                        'until ERRATA MR-69: three dm_simplify_surd answers that finished with a stop); see README.',
            'arms': {}, 'pairs': {}}
     now = {}
     for arm in ('fresh-ctrl', 'fresh-gen', 'loop-gen', 'loop-lc', 'loop-lcac', 'loop-lcacv7', 'loop-lcabd'):
