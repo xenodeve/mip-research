@@ -46,6 +46,7 @@ SRC=$W/modules-cpu/py2/pilot-gen-arm-02.jsonl
 SRC_SHA256=3055ac47010bac771c5309c3a98ffcfaff3ba7ea46bf9caf393deba432692ae6
 IDS_SHA16=7c95e535941170e1
 SALT=py4f-fresh-1206:
+ROWS_SHA16=66e43620966ed24e; C00_SHA16=15bdcb19b73f362a; C01_SHA16=d08008ef63f526ce   # the rows file and its chunks as A2 pinned them
 NCHUNK=2   # 2 chunks of 47 rows = 94 answers each, the size of PY4e's chunk (51 q x 2 = 102 answers, about 1.0-1.5 h): a stop loses at most one
 export MIP_CUDA_DLL=D:/Github/mip-research/build-cuda/mipmath.dll PYTHONIOENCODING=utf-8
 P=$W/modules-cpu/py4f/$SETN; TAGBASE=py4ff
@@ -106,9 +107,14 @@ st_rows() {
   fi
   if [ $DRYRUN = 1 ]; then say "rows: $C"; [ -f $ROWS ] && say "  $ROWS exists ($(wc -l < $ROWS) rows)"; return 0; fi
   if [ -f $ROWS ]; then
-    # a rows file already written is kept only when it holds the pinned ids (any order change would show in the chunk hashes)
-    [ $SETN = smoke ] || python -c "import json,sys,hashlib; ids=sorted(json.loads(l)['id'] for l in open(sys.argv[1],encoding='utf-8') if l.strip()); sys.exit(0 if hashlib.sha256('\n'.join(ids).encode()).hexdigest()[:16]==sys.argv[2] else 1)" \
-      $ROWS $IDS_SHA16 || { say "rows: $ROWS does not hold the pinned ids: stop"; return 4; }
+    # a rows file already written is kept only when it and its chunk files are byte for byte the pinned ones (addendum A2's
+    # file_sha256_16: the ids, their order and the chunk cut all checked)
+    if [ $SETN = fresh94 ]; then
+      for X in "$ROWS $ROWS_SHA16" "${ROWS%.jsonl}-c00.jsonl $C00_SHA16" "${ROWS%.jsonl}-c01.jsonl $C01_SHA16"; do
+        set -- $X
+        [ "$(sha256sum $1 2>/dev/null | cut -c1-16)" = $2 ] || { say "rows: $1 is not the pinned file (sha16 $2): stop"; return 4; }
+      done
+    fi
     say "rows: $ROWS exists, kept"; return 0
   fi
   $C

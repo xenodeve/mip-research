@@ -164,6 +164,9 @@ class Py4fStage1Script(unittest.TestCase):
         self.assertIn(f"IDS_SHA16={pin['ids_sha256_16']}", text)
         self.assertIn(f"SALT={pin['salt']}", text)
         self.assertIn(f"NCHUNK={len(pin['chunks'])}", text)
+        self.assertIn(f"ROWS_SHA16={pin['rows_file']['file_sha256_16']}", text)
+        for k, c in enumerate(pin['chunks']):
+            self.assertIn(f"C{k:02d}_SHA16={c['file_sha256_16']}", text)
         self.assertIn('TAGBASE=py4ff', text)   # never PY4e's py4ef: its complete first-pass folders would be picked and skipped
 
 

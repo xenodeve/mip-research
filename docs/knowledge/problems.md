@@ -47,7 +47,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **Cause (as far as measured):** the reverts are measured; the contrast is measured in both modules. That steering at the first wrong
   value fixes it **in the sandbox** is not measured yet: PY4b V2 (a raise at the output slot) never got to test it because of an engine
   limit (PB-05), and PY5 (a trace line checked where it is written, IV-P7) is not built; its reader fires on 85 of 178 right answers, and read by hand on 2026-12-06 it fails gate 1: 0 real false claims in 51 fires (PB-36).
-- **Status:** PY4 (c) (software answers) is confirmed; (a) and (b) not passed; PY4d failed; PY4e/PY4f open (modules plan).
+- **Status:** PY4 (c) (software answers) is confirmed; (a) and (b) not passed; PY4d failed; PY4e stopped on the final half; PY4f built, replay gates met, read rules committed, not measured live (modules plan).
 - **How not to repeat it:** reuse first (CM-00): Math's answer to this problem was on record before PY4 was designed. Before designing
   an act, ask where the model's first wrong value is written, and act there, before the model builds on it (CM-01). An act after the chain is finished (a correction, a value before a close, a false-side line, a return) is
   measured against the same act's reference with no act, not against nothing: on record it reverts about as often as no act at all.
@@ -372,7 +372,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **สาเหตุ (เท่าที่วัดได้):** การย้อนกลับวัดแล้ว และการเทียบกันวัดแล้วทั้งสอง module แต่การ steer ที่ค่าผิดตัวแรกจะแก้ได้**ใน sandbox**หรือไม่ ยังไม่ได้วัด:
   PY4b V2 (raise ที่ตำแหน่ง output) ไม่เคยได้ทดสอบเพราะข้อจำกัดของ engine (PB-05) และ PY5 (ตรวจบรรทัด trace ตรงที่เขียน, IV-P7) ยังไม่สร้าง
   ตัวอ่านของมันทำงานบนคำตอบถูก 85 จาก 178 และเมื่ออ่านด้วยมือวันที่ 2026-12-06 ก็ไม่ผ่าน gate 1: ไม่มี claim ที่ผิดจริงเลยใน 51 ครั้งที่อ่าน (PB-36)
-- **สถานะ:** PY4 (c) (software ตอบ) ยืนยันแล้ว; (a) และ (b) ไม่ผ่าน; PY4d ไม่ผ่าน; PY4e/PY4f เปิดอยู่ (แผน module)
+- **สถานะ:** PY4 (c) (software ตอบ) ยืนยันแล้ว; (a) และ (b) ไม่ผ่าน; PY4d ไม่ผ่าน; PY4e หยุดที่ final half; PY4f สร้างแล้ว ผ่านเกณฑ์ replay แล้ว commit กฎการอ่านแล้ว ยังไม่ได้วัดจริง (แผน module)
 - **วิธีไม่ให้ซ้ำ:** ใช้ของเดิมก่อน (CM-00): คำตอบของ Math ต่อปัญหานี้มีบันทึกอยู่แล้วก่อนออกแบบ PY4 ก่อนออกแบบการแทรกแซง ถามว่าค่าผิดตัวแรกของ model
   ถูกเขียนตรงไหน แล้วแทรกแซงตรงนั้น ก่อนที่ model จะต่อยอดจากมัน (CM-01)
   การแทรกแซงหลังห่วงโซ่จบ (การแก้ ค่าก่อนปิด บรรทัดบอกด้านที่ผิด การส่งกลับ) ต้องวัดเทียบกับ reference ที่ไม่แทรกแซงในจุดเดียวกัน ไม่ใช่เทียบกับความว่าง
