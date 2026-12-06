@@ -137,6 +137,37 @@ backs, `py4a-live-02-04.json`; PY4 (b) fork read, 31 of 42 against 32 of 46, `py
 the request that relayed the ruling named the three above, and the numbers of these two were not re-read for it. Whether they
 belong is for the developer to say.
 
+### The value at its slot against feedback after the error: the developer's hypothesis (2026-12-06), written before any O2 answer
+
+This is the argument C3 is built on, and what O2 ([plan](../plans/2026-12-06-paper1-plan.md)) measures. It is stated here as a
+hypothesis, not a result.
+
+1. **Context** (developer: "ใส่ค่าแบบแม่นยำก่อนเขียนนั้นดีกว่าแบบ feedback แน่นอนเพราะธรรมชาติของ Context การที่มีข้อมูลผิดมาทั้งการคิดแล้วโดน feedback ตัว model ขนาดเล็กน่าจะติด loop หรือ overthinking ในสิ่งที่โดน feedback ไป ผมคาดว่างี้นะ แถมกิน context windows เพิ่มซึ่งลดความแม่นยำของ KVCache อีกตาม context ที่ยาวขึ้น").
+   Translated: putting the exact value in before it is written is better than feedback, by the nature of context. With wrong
+   information through the thinking and then feedback, a small model will likely loop or overthink on what the feedback named.
+   Feedback also takes more of the context window, which lowers the KV cache's accuracy as the context grows.
+2. **The division of labour** (developer: "ก็มีเขียนอยู่หนิว่า model เป็นคน reasoning ส่วน software รับหน้าที่คำนวน การที่ใส่ค่าที่ถูกตั้งแต่การคิดแรกจะมีโอกาสประคอง llm ให้คิดถูกได้มากกว่าและถ้ามันคิดผิดมันอาจจะรู้ตัวเพราะค่าที่ใส่ไปจะไม่ผิด ที่ผิดคือวิธีคิดดังนั้น model อาจสามารถแก้ไขการคิดแล้วตอบถูกได้ไง นั่นคือเป้าหมายของเราใน math").
+   Translated: the model reasons and software computes. Right values from the first thinking have a better chance of holding the
+   LLM on a right line. If the method is wrong, the model may notice, because the values put in are not wrong; only the method
+   is, so the model may fix its thinking and answer right. That is MIP-Math's goal. This answers the objection that a right
+   value does not fix a wrong method: when every value is right, a wrong conclusion can only come from the method, and the
+   contradiction is clean enough for the model to see. Feedback leaves wrong values and the wrong method mixed in the context.
+
+**Predictions** (the same five as plan row O2; each counted per arm against the value-at-slot arm, on the same rows):
+1. more loops (loop close or stuck) and more re-check words after the act;
+2. more tokens from the act to `</think>`, and in all;
+3. fewer right answers;
+4. the effect larger the longer the context at the act;
+5. on answers whose first false line is a method step, the value-at-slot arm more often revises the method and ends right.
+
+A result against a prediction is reported as it falls. The record so far cannot tell (5) either way: control finished wrong and
+`stack` right on 1 of 8 answers (5 q) on bed 4 (`results/modules-1205/stack-study-bed4-crosstab.json`). O2's first CPU step looks
+for a set with more answers that finish wrong through the method.
+
+Support already in the literature for (1) and (2), cited, not ours:
+- Hallucination snowballing (2305.13534) and Answer Engineering (2606.21121): models return to an earlier commitment.
+- 2611.13107 reports +6-7 % tokens for its feedback, and it keeps the wrong step in the context.
+
 ## 4. Held back for later papers
 
 - **MIP-Search and DKS** (the next paper, "MIP Search + DKS"): SE1-SE3 results, the step back before a guessed name, the retrieved
