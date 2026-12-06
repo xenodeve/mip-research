@@ -224,12 +224,12 @@
      "py2gen-456#2"
     ],
     "form_steps": {
-     "a backslash after a value (a line continuation)": 7,
+     "a backslash after other text (a line continuation or a LaTeX command)": 7,
      "a backslash before any value (a LaTeX command or a line continuation)": 34,
      "a new line at the top of the slot": 38
     },
     "form_answers": {
-     "a backslash after a value (a line continuation)": 1,
+     "a backslash after other text (a line continuation or a LaTeX command)": 1,
      "a backslash before any value (a LaTeX command or a line continuation)": 3,
      "a new line at the top of the slot": 3
     },

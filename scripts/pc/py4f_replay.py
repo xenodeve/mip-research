@@ -139,7 +139,7 @@ def unknown_form(s, kind, value):
             return 'a comment after a value that reads as the false value'
         return 'a comment after other text'
     if '\\' in outside:
-        return 'a backslash after a value (a line continuation)'
+        return 'a backslash after other text (a line continuation or a LaTeX command)'
     if kind == 'box' and any(m and c in '{}' for c, m in zip(body, mask)):
         return 'a brace inside a string in a box'
     if kind == 'box' and '\n' in outside:
