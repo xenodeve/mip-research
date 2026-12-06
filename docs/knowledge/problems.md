@@ -43,6 +43,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   reach at or before the first false trace line of 3 answers (3 q). Not built. PY5, the sandbox's form of the value at its slot,
   fails gate 1 as its reader reads today (PB-36). Records: [`stack-study-bed4-crosstab.json`](../../results/modules-1205/stack-study-bed4-crosstab.json),
   [`stack-study-py4-replay-backtick.json`](../../results/modules-1205/stack-study-py4-replay-backtick.json) (modules plan PY4s).
+- **The stack's own wrong answers (2026-12-06; a CPU re-read of the stored texts, descriptive):** of the 18 `stack` answers the rule scores wrong in bed 4's cross-tab (12 q; **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**), 8 (4 q) are scorer errors; in 5 of the other 10 (4 q) a right value of software's was in the context and the model did not keep it: it recopied the question's string over MIP's right letter count (2 answers, 1 q), or closed after software's question line and lost the value in its own reply (3 answers, 3 q). The value at its slot does not stop a revert where the model's own copy of the question or its reply comes after it. Record: [`stack-q10-wrong-classes.json`](../../results/modules-1205/stack-q10-wrong-classes.json) (paper 1, Q10).
 - **Cause (as far as measured):** the reverts are measured; the contrast is measured in both modules. That steering at the first wrong
   value fixes it **in the sandbox** is not measured yet: PY4b V2 (a raise at the output slot) never got to test it because of an engine
   limit (PB-05), and PY5 (a trace line checked where it is written, IV-P7) is not built; its reader fires on 85 of 178 right answers, and read by hand on 2026-12-06 it fails gate 1: 0 real false claims in 51 fires (PB-36).
@@ -217,6 +218,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   as functions (D5).
 - **Fix:** each misread a test; two evaluators written apart (I9, built, off); gate 3 re-checks every steered value. **A wrong value
   software puts is the one finding that stops a mechanism.**
+- **Checked again on the stack (2026-12-06):** every value MIP steered or put in bed 4's `stack` records, checked again by the second evaluator: 0 wrong of 163,478 (2,766 not read); in the cross-tab 0 of 52,721 (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**; [`stack-q10-wrong-classes.json`](../../results/modules-1205/stack-q10-wrong-classes.json)). The 91 first read as differing were numerals with a base subscript (`n_b`) the evaluator does not read; turned into their value first, all agree.
 
 ### PB-24 A ban with no exit
 - **Case:** the tokens of the value the model would write are banned, and it has nothing else it believes.
@@ -357,6 +359,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   อ่าน `^` เป็นยกกำลังใน 1 โจทย์ (17 ครั้ง) และ reach ที่หรือก่อนบรรทัด trace ผิดบรรทัดแรก 3 คำตอบ (3 โจทย์) ไม่สร้าง PY5 ซึ่งเป็นรูปของ
   ค่าตรงตำแหน่งใน sandbox ไม่ผ่าน gate 1 ตามที่ตัวอ่านอ่านอยู่ตอนนี้ (PB-36) record: [`stack-study-bed4-crosstab.json`](../../results/modules-1205/stack-study-bed4-crosstab.json),
   [`stack-study-py4-replay-backtick.json`](../../results/modules-1205/stack-study-py4-replay-backtick.json) (แผน module PY4s)
+- **คำตอบผิดของ stack เอง (2026-12-06 อ่านข้อความที่เก็บไว้ซ้ำบน CPU เป็นการบรรยาย):** คำตอบ `stack` ที่ rule ให้ผิดใน cross-tab ของ bed 4 มี 18 คำตอบ (12 ข้อ; **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**) ในนี้ 8 คำตอบ (4 ข้อ) scorer ผิดเอง ส่วนอีก 10 คำตอบ มี 5 คำตอบ (4 ข้อ) ที่ค่าถูกของ software อยู่ใน context แล้วแต่โมเดลไม่ได้ใช้ต่อ คือคัดสตริงของโจทย์ใหม่ทับจำนวนตัวอักษรที่ MIP steer ไว้ถูก (2 คำตอบ 1 ข้อ) หรือปิด thinking หลังบรรทัดโจทย์ของ software แล้วทำค่าหายในคำตอบของตัวเอง (3 คำตอบ 3 ข้อ) ค่าตรงตำแหน่งจึงกันการย้อนกลับไม่ได้ ถ้าการคัดโจทย์ของโมเดลเองหรือคำตอบมาทีหลัง record: [`stack-q10-wrong-classes.json`](../../results/modules-1205/stack-q10-wrong-classes.json) (paper 1 Q10)
 - **สาเหตุ (เท่าที่วัดได้):** การย้อนกลับวัดแล้ว และการเทียบกันวัดแล้วทั้งสอง module แต่การ steer ที่ค่าผิดตัวแรกจะแก้ได้**ใน sandbox**หรือไม่ ยังไม่ได้วัด:
   PY4b V2 (raise ที่ตำแหน่ง output) ไม่เคยได้ทดสอบเพราะข้อจำกัดของ engine (PB-05) และ PY5 (ตรวจบรรทัด trace ตรงที่เขียน, IV-P7) ยังไม่สร้าง
   ตัวอ่านของมันทำงานบนคำตอบถูก 85 จาก 178 และเมื่ออ่านด้วยมือวันที่ 2026-12-06 ก็ไม่ผ่าน gate 1: ไม่มี claim ที่ผิดจริงเลยใน 51 ครั้งที่อ่าน (PB-36)
@@ -516,6 +519,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   กลับผิด (C1); คำก่อนเครื่องหมายลบที่เว้นวรรคถูกอ่านเป็นเลขคณิต (D20); ชื่อจุดถูกอ่านเป็นฟังก์ชัน (D5)
 - **การแก้:** การอ่านผิดทุกครั้งกลายเป็น test; ตัวประเมินสองตัวที่เขียนแยกกัน (I9, สร้างแล้ว ปิดอยู่); gate 3 ตรวจค่าที่ steer ทุกค่าใหม่ **ค่าผิดที่ software
   ใส่ คือสิ่งเดียวที่หยุดกลไก**
+- **ตรวจซ้ำบน stack (2026-12-06):** ทุกค่าที่ MIP steer หรือใส่ใน record `stack` ของ bed 4 เมื่อให้ตัวประเมินที่สองตรวจใหม่ ผิด 0 จาก 163,478 (อ่านไม่ได้ 2,766) ใน cross-tab ผิด 0 จาก 52,721 (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**; [`stack-q10-wrong-classes.json`](../../results/modules-1205/stack-q10-wrong-classes.json)) ส่วน 91 ค่าที่ตอนแรกขึ้นว่าไม่ตรง เป็นเลขที่มีฐานห้อยท้าย (`n_b`) ซึ่งตัวประเมินอ่านไม่ได้ พอแปลงเป็นค่าก่อนก็ตรงทั้งหมด
 
 ### PB-24 ban ที่ไม่มีทางออก
 - **กรณี:** token ของค่าที่ model จะเขียนถูก ban และ model ไม่มีค่าอื่นที่มันเชื่อ

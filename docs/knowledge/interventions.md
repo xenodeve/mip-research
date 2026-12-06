@@ -33,6 +33,7 @@ cause. "Not shown" means no lead beyond noise; it is not a measured harm.
 - **Why it was not enough alone:** the General Style alone raised re-check words +14 % and lost to control, 197 vs 209 of 240, every
   wrong answer a loop (**4B bf16 · vLLM · A100**, [failures](../failures.md) I10): the gain came with the loop closers (IV-A1, IV-A2).
   A put form true but not in the model's own spelling (`9/2` for `0.9 \times 5`) started a loop ([failures](../failures.md#patterns-mip-itself-caused-fixed-in-the-put)).
+- **Re-check words on the current stack (2026-12-06; a paired CPU re-read, descriptive; **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, bed 4, 586 pairs, 293 q; [`stack-q11-recheck.json`](../../results/modules-1205/stack-q11-recheck.json)):** the stack carries no suppression of re-check words. With tir4b's list, per answer 63.3 against control's 63.7 (paired -0.3, 95 % interval by question -6.6 to +5.9); per 1,000 thinking tokens 8.07 against 7.03 (the stack's thinking is shorter). Where neither arm looped (345 pairs, 219 q) level; higher where both finished (56.5 against 45.6 per answer); lower only where control stayed stuck (96.9 against 163.9). A rejection word within 40 tokens after a value at the same kind of slot: 22.3 % after a value MIP steered, 13.0 % after control's own. So the +14 % of the General Style alone (A100) is not reversed on this build: the rate is not below control's.
 - **Transfers:** steer each value at its slot as the model writes it, in the model's own spelling, no note; pair it with a loop closer.
 
 ### IV-M2 The token channel: force and raise (the two kinds of steering)
@@ -65,6 +66,7 @@ cause. "Not shown" means no lead beyond noise; it is not a measured harm.
   (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**; [inject](../inject.md#token-channel---channel)).
 - **Why:** the value is in the context before any chain of the model's exists. The detector was first bound to the test's wording
   (PB-14).
+- **A limit seen on the stack (2026-12-06; descriptive):** in 3 of the 10 wrong `stack` answers beyond the scorer in bed 4's cross-tab (3 q; **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**), the line held the key's value, the thinking closed at once, and the model lost the value in its own reply (two sign slips, one factor read twice). The line puts the value first; it does not hold it through the reply. Record: [`stack-q10-wrong-classes.json`](../../results/modules-1205/stack-q10-wrong-classes.json).
 - **Transfers:** where software knows the answer's value before the model starts (a program's output, PY4), put it first, not after
   the model has worked its own.
 
@@ -469,6 +471,7 @@ cut + put: ตัดข้อความแล้วใส่การปิด
 - **ทำไมลำพังยังไม่พอ:** General Style อย่างเดียวทำให้คำ re-check เพิ่ม +14 % และแพ้ control 197 ต่อ 209 จาก 240 คำตอบผิดทุกข้อเป็น loop
   (**4B bf16 · vLLM · A100**, [failures](../failures.md) I10) ผลดีมาพร้อม loop closer (IV-A1, IV-A2) ค่าที่จริงแต่ไม่ใช่วิธีสะกดของ model เอง
   (`9/2` แทน `0.9 \times 5`) ทำให้เกิด loop ([failures](../failures.md#patterns-mip-itself-caused-fixed-in-the-put))
+- **คำเช็คซ้ำบน stack ปัจจุบัน (2026-12-06 อ่านซ้ำแบบจับคู่บน CPU เป็นการบรรยาย; **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer** bed 4, 586 คู่ 293 ข้อ; [`stack-q11-recheck.json`](../../results/modules-1205/stack-q11-recheck.json)):** stack ไม่ได้กดคำเช็คซ้ำเลย ใช้รายการของ tir4b ได้ต่อคำตอบ 63.3 เทียบ control 63.7 (จับคู่ -0.3 ช่วง 95% ตามข้อ -6.6 ถึง +5.9) ต่อ thinking 1,000 token 8.07 เทียบ 7.03 (thinking ของ stack สั้นกว่า) ตรงที่ไม่มี arm ไหนวน (345 คู่ 219 ข้อ) พอ ๆ กัน ตรงที่จบทั้งคู่ stack สูงกว่า (56.5 เทียบ 45.6 ต่อคำตอบ) ต่ำกว่าแค่ตรงที่ control ค้าง (96.9 เทียบ 163.9) คำปฏิเสธภายใน 40 token หลังค่าที่ตำแหน่งแบบเดียวกัน: 22.3% หลังค่าที่ MIP steer 13.0% หลังค่าที่ control เขียนเอง ตัวเลข +14% ของ General Style ล้วน (A100) จึงไม่ได้กลับทิศบน build นี้ อัตราไม่ได้ต่ำกว่าของ control
 - **ใช้ต่อ:** steer ค่าแต่ละค่าตรงตำแหน่งตอนที่ model กำลังเขียน ในวิธีสะกดของ model ไม่มีหมายเหตุ และจับคู่กับ loop closer
 
 ### IV-M2 Token channel: force และ raise (การ steer สองแบบ)
@@ -499,6 +502,7 @@ cut + put: ตัดข้อความแล้วใส่การปิด
   การคำนวณตายตัว อีก 18 คู่ที่บรรทัดนี้ไปไม่ถึง ไม่ต่างเกิน noise (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**;
   [inject](../inject.md#token-channel---channel))
 - **ทำไม:** ค่าอยู่ใน context ก่อนที่ model จะมีห่วงโซ่ของตัวเอง ตัวตรวจรุ่นแรกผูกกับถ้อยคำของชุดทดสอบ (PB-14)
+- **ข้อจำกัดที่เห็นบน stack (2026-12-06 เป็นการบรรยาย):** ใน 3 จาก 10 คำตอบ `stack` ที่ผิดจริงใน cross-tab ของ bed 4 (3 ข้อ; **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**) บรรทัดนี้ถือค่าเฉลยไว้แล้ว thinking ปิดทันที แต่โมเดลไปทำค่าหายในคำตอบของตัวเอง (เครื่องหมายหลุดสองครั้ง อ่านตัวคูณซ้ำหนึ่งครั้ง) บรรทัดนี้ใส่ค่าไว้ก่อนได้ แต่ไม่ได้ยึดค่าไว้จนจบคำตอบ record: [`stack-q10-wrong-classes.json`](../../results/modules-1205/stack-q10-wrong-classes.json)
 - **ใช้ต่อ:** ถ้า software รู้ค่าคำตอบก่อน model เริ่ม (output ของโปรแกรม PY4) ให้ใส่ก่อน ไม่ใช่หลังจาก model ทำเองไปแล้ว
 
 ### IV-M4 ใส่ถ้อยคำของโจทย์กลับ (`--question-quote`)
