@@ -39,7 +39,7 @@ The contribution is a **study, a set of design rules and a catalog**, not an int
      record (PB-01; its counts are in section 3, "PB-01 evidence for C3"); the value steered as the model writes it is the design MIP-Math kept.
 3. **The catalog:** 41 kinds of intervention and 36 problems with their causes, the failures kept
    ([interventions](../knowledge/interventions.md), [problems](../knowledge/problems.md)); in paper 1 the entries of MIP-Math,
-   MIP-Antiloop and the cross-module lessons, with the other modules' numbers held back (section 4).
+   MIP-Antiloop and the cross-module lessons, with the other modules' numbers held back (section 4), except the three PB-01 revert counts (section 3, "PB-01 evidence for C3").
 
 **Not claimed as new:** the hook interface (AICI / llguidance, ATLAS-RTC 2603.27905); rollback with a first-person correction line
 (2611.13107, interwhen 2602.11202, Answer Engineering 2606.21121); exact checks during decoding as such (2611.13107, SAGE); writing
@@ -111,7 +111,7 @@ neither, and many hold both. That the closers made the gain is what the earlier 
 lost, I10), not what this cross-tab shows. Whether the value at its slot fixes a finished-wrong answer has no evidence either way (8
 answers, 5 q). The ablation that would separate them is owed (O1).
 
-## PB-01 evidence for C3 (developer's ruling, 2026-12-06)
+### PB-01 evidence for C3 (developer's ruling, 2026-12-06)
 
 The ruling, a dialog answer (as relayed to the agent that wrote this section, in English; the original wording is not in this
 record): "The Sandbox revert counts go into paper 1 as PB-01 evidence: a lesson of the intervention, not a Sandbox result. Sandbox
@@ -124,16 +124,18 @@ W4A8 · llama.cpp+MIP · PC layer**.
 |---|---|---|---|---|---|
 | PY4d, a return (the false reply cut, the false side put in the thinking) followed by the step back with the box value steered: the next reply held the same false value on **34 of 39** | returns; 15 q (the file reads the steer done on 39 of 39) | **25 of 32** returns (13 q) where no step back was acted on | RTX 4070 SUPER, np 7, 2 seeds a fork, T 0.6; bank of 19 forks (17 q) from PY4a's live chunks; 2026-12-04 | D | **Found:** `results/modules-1201/py4d-fork.json` |
 | PY4b V1, the thinking closed on the box value, the reply written next: the reply wrote the pre-steer value in **26 of 26** closed answers, the last thinking line stating the box value in all 26 | answers; 13 q | not recorded in the file (the arm with no act has no close to compare) | RTX 4070 SUPER, frozen run `ef162ce`, 6 in flight, 2 seeds, T 0.6; bank of 24 step-back forks (20 q); 2026-12-03 | D | **Found:** `results/modules-1201/py4b-variants-fork.json` |
-| PY4b P1-live, repeated step backs on one answer (up to 14, every steered value the box value): **0 of 9** touched answers right | answers; the number of distinct q among the 9 is not in the record (80 answers = 20 q x 2 seeds x 2 arms) | none of the same measure; context only: the control arm on the same rows was right on 11 of 40 answers, not token-paired | RTX 5060 Ti, frozen run `5c8ba36`, 12 in flight, T 0.6; tree labelled PRE-S21 and PRE-S22 (the same wrong value could be stepped back on again with no bound), **descriptive only**; rows picked on PY3 control's misses; 2026-12-03 | D | **Found:** `results/modules-1201/py4b-p1-live.json` (the answer records it reads are in the work folder, not in `results/`) |
+| PY4b P1-live, repeated step backs on one answer (up to 14, every steered value the box value): **0 of 9** touched answers right | answers; the number of distinct q among the 9 is not in the record (80 answers = 20 q x 2 seeds x 2 arms) | none of the same measure | RTX 5060 Ti, frozen run `5c8ba36`, 12 in flight, T 0.6; tree labelled PRE-S21 and PRE-S22 (the same wrong value could be stepped back on again with no bound), **descriptive only**; rows picked on PY3 control's misses; 2026-12-03 | D | **Found:** `results/modules-1201/py4b-p1-live.json` (the answer records it reads are in the work folder, not in `results/`) |
 
 **How the three are read.** An act after the model's own chain is finished did not move the value: with the step back and the box
 value steered, 34 of 39 returns restated the false value, and the returns with no step back restated it on 25 of 32 (87 % against
 78 %, the split made by what the reader found in the thinking, not at random). So paper 1 says "the act did not change what the model
 wrote" and does not say "the act made the model go back". V1 and P1-live have no same-measure reference in their files. What the
 three do **not** show: that steering at the first wrong value fixes the same chain in the sandbox (not measured, PB-01 "Cause"); the
-value at its slot rests on Math's records (C5), not on these. Other revert counts of this kind are in PB-01 (PY4 (a) 23 of 29 step
-backs, `py4a-live-02-04.json`; PY4 (b) fork read, 31 of 42 against 32 of 46, `py4b-fork-read.json`); this section does not add them,
-since the ruling's list named the three above, and their numbers were not re-read for it.
+value at its slot has no live measurement of its own as a fix (PB-01; C5 holds the stack's gain, not the value alone), which is
+what owed items O1 and O2 are for. Other revert counts of this kind are in PB-01 (PY4 (a) 23 of 29 step
+backs, `py4a-live-02-04.json`; PY4 (b) fork read, 31 of 42 against 32 of 46, `py4b-fork-read.json`); this section does not add them:
+the request that relayed the ruling named the three above, and the numbers of these two were not re-read for it. Whether they
+belong is for the developer to say.
 
 ## 4. Held back for later papers
 
