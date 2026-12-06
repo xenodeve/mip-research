@@ -430,7 +430,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **การแก้ / สถานะ:** PY4f สร้างแล้ว 2026-12-06 ยังไม่ได้วัดแบบ live (`--code-ban-read`, IV-P10, แผน module): ขอบเขตของ ban มาจากการอ่านของ
   scorer เอง (`code_check.reach` เดินตามไวยากรณ์ของ `ast.literal_eval` และ `==` ของชุด) ไม่ใช่รายการวิธีสะกดอีกต่อไป replay บน reply ที่เก็บไว้จาก fork
   ของ PY4e: คำตอบที่ทำให้หยุดทั้งสองถูก ban ตั้งแต่ token แรกของช่องสุดท้าย ไม่มี ban ค่าจาก box เลยใน 18 โฟลเดอร์ ฝั่งค่าผิดอ่านได้ 'unknown' 118 step
-  ใน 8 คำตอบ (6 ข้อ) ไม่มี miss และไม่มีคำตอบหลุด ส่วน answer close ที่เก็บไว้ 69 ครั้ง ไม่มีครั้งไหนจบบนค่าผิดที่มันไม่ ban
+  ใน 8 คำตอบ (6 ข้อ) ไม่มี miss และไม่มีคำตอบหลุด ส่วน answer close ที่เก็บไว้ 69 ครั้ง ไม่มีครั้งไหนจบบนค่าผิดที่ ban นี้ปล่อยผ่าน
   ([`py4f-unknown-and-cost.json`](../../results/modules-1205/py4f-unknown-and-cost.json), [`py4f-exposure.json`](../../results/modules-1205/py4f-exposure.json); record
   **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, replay บน CPU) ขอบเขตที่ประกาศไว้ซึ่งเป็นราคาของความแม่นตรง: ค่าผิดที่ยังอ่านไปทางค่าจาก box ได้
   (prefix ของฐาน, exponent, หางปัดเศษ) จะไม่ถูก ban และพอเขียนครบแล้วตัวจบก็ไม่ถูก ban ด้วย (1 ข้อใน bank ที่เก็บไว้ คือ py2gen-341 ไม่มี answer close)
