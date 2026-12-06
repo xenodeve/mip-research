@@ -1,0 +1,47 @@
+{
+ "plan": "modules master plan PY4f (ruling 15): the exposure count owed before the fresh-draw read rules: of the stored answers of PY4e's fork folders, how many carry an answer close (the cue after an answer loop) and end on a value proved false that PY4f's ban (--code-ban-read) would not have banned",
+ "by": "subagent (Opus), for the master agent; ran here (CPU, no engine); counts and ids only: no value, gold or reply text in this record",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer records; CPU replay, no engine",
+ "script": "scripts/pc/py4f_exposure.py on results/modules-1205/py4f-replay-unknown.json (the 18 arm folders of the PY4f replay; per folder the false-ended replies with a new-ban hit, hit_keys.false, and those with none, escape_ids) and each folder's records.json (its 'answer close' and 'answer rewind' events)",
+ "exposure": {
+  "answers": 0,
+  "rule": "an answer with an 'answer close' event whose final reply is of class 'false' (ends on a value proved false, by the replay's rule-scorer reading, py4f_replay.reply_class) and with no step where CodeBanRead's ban held the token the reply wrote",
+  "qualifier": "the class is the rule scorer's: a reply the rule scorer reads no value from (class 'unread') is not counted as false-ended here, as in py4f-unknown-and-cost.json"
+ },
+ "denominators": {
+  "answer_closes": {"all_18_folders": 69, "py4eal_arm_folders": 64, "py4eal_ref_folders": 5, "py4e_py4de_folders": 0},
+  "per_folder_answers_closes_rewinds": {
+   "final-room/fork-room/py4eal": [146, 46, 49],
+   "final-room/fork-room/py4eal-ref": [146, 3, 5],
+   "final-right/fork-right/py4eal": [30, 0, 0],
+   "final-right/fork-right/py4eal-ref": [30, 0, 0],
+   "smoke-room/fork-room/py4eal": [12, 2, 2],
+   "smoke-room/fork-room/py4eal-ref": [12, 0, 0],
+   "smoke-right/fork-right/py4eal": [6, 0, 0],
+   "smoke-right/fork-right/py4eal-ref": [6, 0, 0],
+   "py4eal-r2/fork-py4eal-main-r2/py4eal": [38, 16, 13],
+   "py4eal-r2/fork-py4eal-main-r2/py4eal-ref": [38, 2, 2],
+   "py4e-main, py4e-right, py4e-smoke (py4e, py4e-ref, py4de, py4de-ref)": "0 closes, 0 rewinds in each of the 8 folders"
+  }
+ },
+ "closes_ending_on_a_value_proved_false": {
+  "answers": 3,
+  "questions": 3,
+  "ids": {
+   "final-room/fork-room/py4eal": ["py2gen-4#1", "py2gen-456#3"],
+   "py4eal-r2/fork-py4eal-main-r2/py4eal-ref": ["py2gen-260#1"]
+  },
+  "new_ban_hit_in_the_last_slot": {
+   "py2gen-4#1, py2gen-456#3": "PY4e's two stop answers: the replay's gate 1 (py4f-replay-unknown.json sets.final-room/fork-room/py4eal.gate1): CodeBanRead held the written token from 0 characters into the final slot (7 and 5 hit steps), PY4e's ban 0 ids there",
+   "py2gen-260#1": "a reference reply (no ban applied live): replayed alone here (py4f_replay.py --stop/--only on that key, the r2 reference folder, --work bed4; scratch output, not committed): reply class 'false', the final slot open, CodeBanRead held the written token at 12 steps in that last slot (the first at 44 characters into the slot, earlier characters on the box value's way); PY4e's ban also had ids there"
+  }
+ },
+ "false_ended_with_no_new_ban_hit": {
+  "answers": 4,
+  "questions": 1,
+  "ids": {"py4eal-r2/fork-py4eal-main-r2/py4eal-ref": ["py2gen-341#0", "py2gen-341#1"], "py4e-main/fork-py4e-main/py4e-ref": ["py2gen-341#0", "py2gen-341#1"]},
+  "answer_close": 0,
+  "note": "the cost case of py4f-unknown-and-cost.json (1 bank fork x 2 seeds x 2 reference folders): no answer close and no answer rewind event in any of the 4; a clean wrong ending, not a stop"
+ },
+ "verdict": "exposure 0: no stored answer of the 18 folders ends an answer close on a value proved false that PY4f's ban would not have banned; the only false endings PY4f does not ban are the 4 py2gen-341 reference replies (1 q), none with an answer close. The fresh-draw read rules can be written (step 3)"
+}
