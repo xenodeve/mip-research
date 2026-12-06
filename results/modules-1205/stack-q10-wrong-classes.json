@@ -1,0 +1,26 @@
+{
+ "what": "Paper 1, Q10: where each `stack` answer that finished wrong or stuck first goes wrong, by re-reading the stored texts (thinking + reply). This file is committed first with the class list and its rules only, BEFORE any answer is read; the counts are added in a later commit.",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (bed 4 comparison stages); CPU re-read of stored records, no model run",
+ "status": "definitions only; no answer read yet",
+ "classes_source": "T13's classes (results/wrong-answers/2026-11-25.md, 'Classes'), kept with the same numbers so the counts compare; 6 and 7 split into sub-classes the developer's question names (the sum is T13's class); 8 is new (T13 put a right value the rule does not read into 4).",
+ "classes": {
+  "1": "a value MIP put or steered is wrong (in the thinking or anywhere in the stream); sub-field: which mechanism (event 'what')",
+  "2": "first false line is a value the model computed itself, at a place a MIP reader reads (an `=` the inline reader or the closed-equation reader reads, an `\\approx`, a letter count, the question's computation), not acted on",
+  "3": "first false line is a value the model computed itself, at a place no MIP reader reads (a column step in prose, a restated question, a figure, a value inside words)",
+  "4": "no false line in the thinking; the thinking reached the key's value and the answer turn differs from it (transcription or form) with no close, rewind or loop close before it",
+  "5": "no false line in the thinking before a close; the answer follows a loop close, an answer close or an answer rewind, and the value is lost or never reached after it (right value reached then lost after a close / in the answer turn when a close came first)",
+  "6a": "no false computed line comes first; the method or the setup is wrong (a wrong formula, a wrong case split, a wrong model of the problem)",
+  "6b": "no false computed line comes first; the question is misread (a number, a sign, a nesting or a word of the question copied or read differently)",
+  "7a": "stuck or unfinished with no false line (no final answer, or a finish that is not `stop`)",
+  "7b": "cannot tell from the text",
+  "8": "scorer wrong: the final answer's value equals the key's value under the set's notation (my reading of the box against the key; the reader's verdicts are not opened). Not a wrong answer of the system; counted apart"
+ },
+ "precedence": "8 is checked first (a box whose value is the key's is not a wrong answer). Otherwise the class is the FIRST place in text order where the thinking goes wrong: the first false line decides 1, 2 or 3 (1 if that value was put or steered by MIP); a wrong method or reading that comes before any false computed line decides 6a or 6b. If the thinking holds no false line before a loop close, answer close or rewind, the class is 5; with no close at all and the key's value reached, 4; no final answer, 7a. A secondary class is recorded where a later place also goes wrong.",
+ "also_recorded": {
+  "steered_wrong_in_context": "per answer: every value MIP steered or put (events of kind 'steered value') checked again by the second evaluator (tools/igc/second_eval.py, written apart from the computers that made the value): agree, differ, or not read. Expected 0 differ; any differ is a finding.",
+  "who_wrote_first_false_value": "for classes 1-3: MIP or the model",
+  "answer_class": "the record's own answer class (model's own, guided by software, written by software)"
+ },
+ "counting": "answers and distinct questions, per stage and per set (MATH-500, DeepMind family), never pooled across builds; optA stages are development rows, counted apart; fresh-1127 is the stages fresh1127 a2 + b2.",
+ "rules": "no gold value, no reply or thinking text is written to this file: ids, classes and counts only, and evidence described in words without values."
+}
