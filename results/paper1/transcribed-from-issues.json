@@ -103,7 +103,7 @@
   "E09_system_line_marked_values": {
    "supports": "outline Q5: a system-line hint drew more re-check sentences",
    "source": "https://github.com/xenodeve/Strata-xeno/issues/276#issuecomment-6550898980 (igc:hint-result-20261101)",
-   "label": "Gyro-M · Strata-xeno engine `3e85ce835fd800a1` (docs/inject.md names Gyro-M; the paper 1 evidence inventory had Flash-Next IQ2_XS)",
+   "label": "Gyro-M · Strata-xeno engine `3e85ce835fd800a1` (the comment names only the engine; docs/inject.md names Gyro-M; the paper 1 evidence inventory had Flash-Next IQ2_XS)",
    "counts": {
     "cases": "60 selected, one run per arm",
     "right_after_reading": "52 without, 49 with",

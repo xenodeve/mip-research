@@ -46,5 +46,8 @@ comment with the number was found).
    The reader was narrowed by the 2026-11-26 grammar changes (not bisected); nothing reads wrong.
 3. **E01's engine.** The #298 guideline-arm probes ran on HF transformers (`tools/igc/probe/htab*.py`), not vLLM, as
    `docs/inject.md` and the outline had it.
-4. **E09's model.** `docs/inject.md` and the issue say Gyro-M on the Strata-xeno engine; the paper 1 evidence inventory had
-   Flash-Next.
+4. **E09's model.** `docs/inject.md` says Gyro-M (the issue comment names only the engine, `3e85ce835fd800a1`); the paper 1 evidence
+   inventory had Flash-Next.
+5. **No live record of the other wrong-path variants.** `bx-wp-silent`, `bx-wp-fact` and `bx-wp-sentence` appear in `results/` only as
+   replays (`bed4/sim-replay.txt`) and as flag-set stamps (`modules-1201/q3-stamp-*.json`); the work folder's bed 4 runs hold only
+   `bx-wp-check`.
