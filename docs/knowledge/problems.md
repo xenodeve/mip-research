@@ -104,9 +104,18 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   `\boxed{}`, which the scorer reads by `ast.literal_eval`; the ban's list lacked it; a stop condition (**4B NVFP4 W4A8 · llama.cpp+MIP ·
   PC layer**, [`py4e-final-fork.json`](../../results/modules-1205/py4e-final-fork.json)). Earlier, the box side's exemption had failed 65
   equal spellings made outside `code_check` before any run (an outside review, fixed).
-- **Fix / status:** PY4f, open (modules plan): the false spellings widened to every form the scorer's reader reads equal, from the grammar.
+- **Fix / status:** PY4f, built 2026-12-06, not measured live (`--code-ban-read`, IV-P10, modules plan): the ban's membership is the
+  scorer's own reading (`code_check.reach` walks `ast.literal_eval`'s grammar, the set's `==`), not a list of spellings. Replay on PY4e's
+  stored fork replies: both stop answers banned at the first token of the final slot, 0 box-value bans in 18 folders, 'unknown' on the
+  false side 118 steps in 8 answers (6 q) with 0 misses and 0 escapes, 0 of 69 stored answer closes ending on a value proved false it
+  would not ban ([`py4f-unknown-and-cost.json`](../../results/modules-1205/py4f-unknown-and-cost.json), [`py4f-exposure.json`](../../results/modules-1205/py4f-exposure.json); records
+  **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, CPU replay). The declared bound, the price of exactness: a value proved false that can
+  still be read on the box value's way (a base prefix, an exponent, a rounding tail) is not banned, and once written whole its end is
+  kept (1 q in the stored banks, py2gen-341, no answer close). A known gap, recorded and not patched: inside brackets a closed string
+  piece followed by a comment is read 'off', though `ast.literal_eval` can carry the string across the comment and a new line; no stored
+  reply used it; the fresh-set read rules ([`py4f-fresh-read-rules.json`](../../results/modules-1205/py4f-fresh-read-rules.json)) count such replies apart.
 - **How not to repeat it:** generate the act's membership from the same reader the scorer uses, and test both sides against spellings
-  made outside the code under test (CM-08).
+  made outside the code under test (CM-08); name the bound the exact reading leaves, and any known gap, in the read rules before the run.
 
 ### PB-07 A record keyed by question where it should be keyed by fork
 - **Case:** a question with more than one fork (or seed) read with the last fork's data.
@@ -418,8 +427,17 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   ด้วย `ast.literal_eval` แต่รายการของ ban ไม่มี เงื่อนไขหยุดทำงาน (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**,
   [`py4e-final-fork.json`](../../results/modules-1205/py4e-final-fork.json)) ก่อนหน้านั้น การยกเว้นฝั่งค่าจาก box พลาด 65 วิธีสะกดที่สร้างนอก
   `code_check` ก่อนรันใด ๆ (review จากภายนอก แก้แล้ว)
-- **การแก้ / สถานะ:** PY4f เปิดอยู่ (แผน module): ขยายวิธีสะกดของค่าผิดให้ครบทุกรูปที่ตัวอ่านของ scorer อ่านว่าเท่ากัน โดยอิงไวยากรณ์
+- **การแก้ / สถานะ:** PY4f สร้างแล้ว 2026-12-06 ยังไม่ได้วัดแบบ live (`--code-ban-read`, IV-P10, แผน module): ขอบเขตของ ban มาจากการอ่านของ
+  scorer เอง (`code_check.reach` เดินตามไวยากรณ์ของ `ast.literal_eval` และ `==` ของชุด) ไม่ใช่รายการวิธีสะกดอีกต่อไป replay บน reply ที่เก็บไว้จาก fork
+  ของ PY4e: คำตอบที่ทำให้หยุดทั้งสองถูก ban ตั้งแต่ token แรกของช่องสุดท้าย ไม่มี ban ค่าจาก box เลยใน 18 โฟลเดอร์ ฝั่งค่าผิดอ่านได้ 'unknown' 118 step
+  ใน 8 คำตอบ (6 ข้อ) ไม่มี miss และไม่มีคำตอบหลุด ส่วน answer close ที่เก็บไว้ 69 ครั้ง ไม่มีครั้งไหนจบบนค่าผิดที่มันไม่ ban
+  ([`py4f-unknown-and-cost.json`](../../results/modules-1205/py4f-unknown-and-cost.json), [`py4f-exposure.json`](../../results/modules-1205/py4f-exposure.json); record
+  **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, replay บน CPU) ขอบเขตที่ประกาศไว้ซึ่งเป็นราคาของความแม่นตรง: ค่าผิดที่ยังอ่านไปทางค่าจาก box ได้
+  (prefix ของฐาน, exponent, หางปัดเศษ) จะไม่ถูก ban และพอเขียนครบแล้วตัวจบก็ไม่ถูก ban ด้วย (1 ข้อใน bank ที่เก็บไว้ คือ py2gen-341 ไม่มี answer close)
+  ช่องโหว่ที่รู้แล้ว บันทึกไว้แต่ไม่แก้: ในวงเล็บ ชิ้น string ที่ปิดแล้วตามด้วย comment ถูกอ่านเป็น 'off' ทั้งที่ `ast.literal_eval` ต่อ string ข้าม comment
+  กับบรรทัดใหม่ได้ ยังไม่มี reply ที่เก็บไว้ใช้รูปนี้ กฎอ่านของชุดใหม่ ([`py4f-fresh-read-rules.json`](../../results/modules-1205/py4f-fresh-read-rules.json)) นับ reply แบบนี้แยกไว้
 - **วิธีไม่ให้ซ้ำ:** สร้างขอบเขตของการแทรกแซงจากตัวอ่านเดียวกับที่ scorer ใช้ และทดสอบทั้งสองฝั่งกับวิธีสะกดที่สร้างนอกโค้ดที่กำลังทดสอบ (CM-08)
+  ขอบเขตที่การอ่านแบบแม่นตรงเหลือไว้ และช่องโหว่ที่รู้แล้ว ต้องเขียนลงกฎอ่านก่อนรัน
 
 ### PB-07 record ที่ใช้โจทย์เป็น key ทั้งที่ควรใช้ fork
 - **กรณี:** โจทย์ที่มีมากกว่าหนึ่ง fork (หรือ seed) ถูกอ่านด้วยข้อมูลของ fork สุดท้าย

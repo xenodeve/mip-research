@@ -358,6 +358,24 @@ cause. "Not shown" means no lead beyond noise; it is not a measured harm.
   spelling list was narrower than the scorer's reading (PB-06).
 - **Transfers:** a ban needs an exit (what the model writes instead) and a membership equal to the reader's.
 
+### IV-P10 PY4f: the ban's membership is the scorer's own reading (`--code-ban-read`, `py4fal`)
+- **What:** as IV-P6 (after `</think>`, at the reply's answer slot, ban only), but a token is banned when the slot's text after it can
+  still be read by the scorer's reading (`ast.literal_eval`, the set's `==`, per slot kind) as a value proved false and cannot be read as
+  the box value (`code_check.reach`: 'on', 'off' or 'unknown'; 'unknown' never brings a ban). **Kind:** ban. **Allowed by:** ruling 15
+  (2026-12-04).
+- **Best measured:** not measured live. Replay on PY4e's stored fork replies (development rows): PY4e's two stop answers banned at the
+  first token of the final slot, 0 box-value bans over 18 arm folders, 'unknown' on the false side 118 steps in 8 answers (6 q) with
+  0 misses and 0 escapes, 0 of 69 stored answer closes ending on a value proved false it would not ban
+  ([`py4f-unknown-and-cost.json`](../../results/modules-1205/py4f-unknown-and-cost.json), [`py4f-exposure.json`](../../results/modules-1205/py4f-exposure.json); records **4B NVFP4 W4A8 ·
+  llama.cpp+MIP · PC layer**, CPU replay). Its fresh set's read rules are committed before any row is drawn
+  ([`py4f-fresh-read-rules.json`](../../results/modules-1205/py4f-fresh-read-rules.json)); status: the [modules plan](../plans/2026-12-02-modules-master-plan.md) row PY4f.
+- **Why:** reuse of PB-06's lesson: the membership comes from the scorer's own reader, so a form a list of spellings misses (a tuple
+  without its parentheses) is covered. The declared bound: exactness bans a value proved false only off the box value's way; one stored
+  question (py2gen-341) writes such a value whole and is not banned, with no answer close. The known gap (a string piece followed by a
+  comment inside brackets read 'off') is recorded, not patched (PB-06).
+- **Transfers:** a membership test built from the scorer's grammar, three-valued ('unknown' never acts), with its bound and known gaps
+  named in the read rules before the run.
+
 ### IV-P7 PY5: a trace claim checked at its line (open, not built)
 - **What:** a line stating a variable's value at a point of the program read as (variable, point), the program run under a tracer, an
   exact mismatch stepped back and the program's value steered: the sandbox's form of "the value at its slot".
@@ -765,6 +783,20 @@ cut + put: ตัดข้อความแล้วใส่การปิด
   สถานะและขั้นต่อไป: แถว PY4e และ PY4f ใน[แผน module](../plans/2026-12-02-modules-master-plan.md)
 - **ทำไม:** ban เอาค่าที่ model กลับไปหาออก แต่ไม่ได้ให้ทางไปต่อ: จบผิดกลายเป็น stuck (PB-24); รายการวิธีสะกดของ ban แคบกว่าที่ scorer อ่าน (PB-06)
 - **ใช้ต่อ:** ban ต้องมีทางออก (สิ่งที่ model จะเขียนแทน) และขอบเขตต้องเท่ากับที่ตัวอ่านอ่าน
+
+### IV-P10 PY4f: ขอบเขตของ ban คือการอ่านของ scorer เอง (`--code-ban-read`, `py4fal`)
+- **ทำอะไร:** เหมือน IV-P6 (หลัง `</think>` ที่ตำแหน่งคำตอบ ban อย่างเดียว) แต่ ban token เมื่อข้อความในช่องหลัง token นั้นยังอ่านแบบ scorer
+  (`ast.literal_eval` และ `==` ของชุด ตามชนิดของช่อง) ได้เป็นค่าที่พิสูจน์แล้วว่าผิด และอ่านเป็นค่าจาก box ไม่ได้แล้ว (`code_check.reach` ตอบ 'on',
+  'off' หรือ 'unknown' และ 'unknown' ไม่ทำให้เกิด ban) **ชนิด:** ban **อนุญาตโดย:** คำตัดสิน 15 (2026-12-04)
+- **ผลที่ดีที่สุด:** ยังไม่ได้วัดแบบ live replay บน reply ที่เก็บไว้จาก fork ของ PY4e (แถว development): คำตอบที่ทำให้ PY4e หยุดทั้งสองถูก ban
+  ตั้งแต่ token แรกของช่องสุดท้าย ไม่มี ban ค่าจาก box เลยใน 18 โฟลเดอร์ arm ฝั่งค่าผิดอ่านได้ 'unknown' 118 step ใน 8 คำตอบ (6 ข้อ) ไม่มี miss
+  และไม่มีคำตอบหลุด answer close ที่เก็บไว้ 69 ครั้งไม่มีครั้งไหนจบบนค่าผิดที่มันไม่ ban ([`py4f-unknown-and-cost.json`](../../results/modules-1205/py4f-unknown-and-cost.json),
+  [`py4f-exposure.json`](../../results/modules-1205/py4f-exposure.json); record **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, replay บน CPU) กฎอ่านของชุดใหม่ commit
+  ไว้ก่อนสุ่มแถวใด ๆ ([`py4f-fresh-read-rules.json`](../../results/modules-1205/py4f-fresh-read-rules.json)) สถานะดูที่แถว PY4f ใน[แผน module](../plans/2026-12-02-modules-master-plan.md)
+- **ทำไม:** เอาบทเรียนของ PB-06 มาใช้: ขอบเขตมาจากตัวอ่านของ scorer เอง รูปที่รายการวิธีสะกดพลาด (tuple ไม่มีวงเล็บ) จึงครอบคลุมด้วย ขอบเขตที่ประกาศไว้:
+  ความแม่นตรงทำให้ ban ค่าผิดได้เฉพาะตอนที่มันออกนอกทางของค่าจาก box แล้ว ใน bank ที่เก็บไว้มี 1 ข้อ (py2gen-341) ที่เขียนค่าแบบนี้ครบโดยไม่ถูก ban
+  และไม่มี answer close ส่วนช่องโหว่ที่รู้แล้ว (ชิ้น string ตามด้วย comment ในวงเล็บถูกอ่านเป็น 'off') บันทึกไว้แต่ไม่แก้ (PB-06)
+- **ใช้ต่อ:** ตัวทดสอบขอบเขตที่สร้างจากไวยากรณ์ของ scorer ให้คำตอบสามค่า ('unknown' ไม่ลงมือ) และเขียนขอบเขตกับช่องโหว่ที่รู้แล้วลงกฎอ่านก่อนรัน
 
 ### IV-P7 PY5: ตรวจข้อความ trace ที่บรรทัดของมัน (เปิดอยู่ ยังไม่สร้าง)
 - **ทำอะไร:** บรรทัดที่บอกค่าของตัวแปร ณ จุดหนึ่งของโปรแกรม อ่านเป็น (ตัวแปร, จุด) รันโปรแกรมใต้ tracer ถ้าไม่ตรงแบบแน่นอน step back แล้ว steer
