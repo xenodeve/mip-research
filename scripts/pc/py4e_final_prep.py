@@ -11,6 +11,8 @@ or a path: no program, input, gold or box value is printed (the files written ho
 
   python scripts/pc/py4e_final_prep.py rows --gen-final G --used U --bed-json results/modules-1201/py2-bed.json --out O
   python scripts/pc/py4e_final_prep.py box --rows R --cache C
+  python scripts/pc/py4e_final_prep.py rows-pinned --source F --sha256 FULL --salt S --chunks N [--ids-sha16 H] --out O
+              (PY4f, scripts/pc/py4f_stage1.sh: a rows file the read rules' addendum pinned, in its own salt's order)
 """
 import argparse
 import hashlib
@@ -32,23 +34,23 @@ def read_rows(path):
     return [json.loads(ln) for ln in Path(path).read_text(encoding='utf-8').splitlines() if ln.strip()]
 
 
-def order_key(i):
-    return hashlib.sha256((SALT + i).encode('utf-8')).hexdigest()
+def order_key(i, salt=SALT):
+    return hashlib.sha256((salt + i).encode('utf-8')).hexdigest()
 
 
 def ids_hash(ids):
     return hashlib.sha256('\n'.join(sorted(ids)).encode('utf-8')).hexdigest()[:16]
 
 
-def split_rows(final, used_ids, chunks=CHUNKS):
-    """The final half less the used ids, in SALT order, and its chunks (sizes differ by at most one)."""
+def split_rows(final, used_ids, chunks=CHUNKS, salt=SALT):
+    """The final half less the used ids, in `salt` order (PY4e's SALT by default), and its chunks (sizes differ by at most one)."""
     ids = [r['id'] for r in final]
     if len(set(ids)) != len(ids):
         raise ValueError('the final half holds a repeated id')
     missing = set(used_ids) - set(ids)
     if missing:
         raise ValueError(f'{len(missing)} used ids are not in the final half')
-    rest = sorted((r for r in final if r['id'] not in set(used_ids)), key=lambda r: order_key(r['id']))
+    rest = sorted((r for r in final if r['id'] not in set(used_ids)), key=lambda r: order_key(r['id'], salt))
     n = len(rest)
     bounds = [round(k * n / chunks) for k in range(chunks + 1)]
     return rest, [rest[bounds[k]:bounds[k + 1]] for k in range(chunks)]
@@ -77,6 +79,33 @@ def cmd_rows(a):
                           rows_ids_sha256_16=ids_hash([r['id'] for r in rest]), salt=SALT, file=str(out), chunks=names,
                           by_suite=dict(Counter(r.get('suite') for r in rest)), by_family=dict(Counter(r.get('family') for r in rest))),
                      indent=1))
+
+
+def cmd_rows_pinned(a):
+    """PY4f's rows (scripts/pc/py4f_stage1.sh): a rows file whose full sha256 the read rules' addendum pinned, checked before anything
+    is read, in sha256(salt + id) order, in `chunks` chunks; the ids hash must be the pinned one. PY4e's `rows` (its salt, gen-final's
+    check, the 40 used) is unchanged."""
+    src = Path(a.source)
+    got = hashlib.sha256(src.read_bytes()).hexdigest()
+    if got != a.sha256.lower():
+        raise SystemExit(f'{src.name} sha256 {got[:16]} is not the pinned {a.sha256[:16]}: stop')
+    rest, parts = split_rows(read_rows(src), [], chunks=a.chunks, salt=a.salt)
+    h = ids_hash([r['id'] for r in rest])
+    if a.ids_sha16 and h != a.ids_sha16:
+        raise SystemExit(f'the ids hash {h} is not the pinned {a.ids_sha16}: stop')
+    out = Path(a.out)
+    dump(out, rest)
+    names = []
+    for k, part in enumerate(parts):
+        p = out.with_name(f'{out.stem}-c{k:02d}{out.suffix}')
+        dump(p, part)
+        names.append(dict(file=str(p), questions=len(part), ids_sha256_16=ids_hash([r['id'] for r in part]),
+                          file_sha256_16=hashlib.sha256(p.read_bytes()).hexdigest()[:16]))
+    s = dict(source_sha256_16=got[:16], rows=len(rest), rows_ids_sha256_16=h, salt=a.salt, file=str(out),
+             file_sha256_16=hashlib.sha256(out.read_bytes()).hexdigest()[:16], chunks=names,
+             by_suite=dict(Counter(r.get('suite') for r in rest)), by_family=dict(Counter(r.get('family') for r in rest)))
+    print(json.dumps(s, indent=1))
+    return s
 
 
 def cmd_smoke_rows(a):
@@ -205,6 +234,13 @@ def main(argv=None):
     r.add_argument('--used', required=True, help='rows already spent on the final half (rows-py4c-final40.jsonl)')
     r.add_argument('--bed-json', required=True, help='results/modules-1201/py2-bed.json (the files_sha256 of gen-final.jsonl)')
     r.add_argument('--out', required=True)
+    q = sub.add_parser('rows-pinned', help='a rows file pinned by its full sha256, in sha256(salt + id) order, in chunks (PY4f)')
+    q.add_argument('--source', required=True)
+    q.add_argument('--sha256', required=True, help='the full sha256 the read rules pinned')
+    q.add_argument('--salt', required=True)
+    q.add_argument('--chunks', type=int, required=True)
+    q.add_argument('--ids-sha16', default='', help='the pinned ids hash (sha256 of the sorted ids joined by a newline, 16 hex)')
+    q.add_argument('--out', required=True)
     s = sub.add_parser('smoke-rows')
     s.add_argument('--rows', required=True)
     s.add_argument('--ids', nargs='+', required=True)
@@ -221,7 +257,7 @@ def main(argv=None):
     o.add_argument('--banks', nargs='+', required=True)
     o.add_argument('--out')
     a = p.parse_args(argv)
-    return {'rows': cmd_rows, 'smoke-rows': cmd_smoke_rows, 'box': cmd_box, 'outside': cmd_outside}[a.cmd](a)
+    return {'rows': cmd_rows, 'rows-pinned': cmd_rows_pinned, 'smoke-rows': cmd_smoke_rows, 'box': cmd_box, 'outside': cmd_outside}[a.cmd](a)
 
 
 if __name__ == '__main__':

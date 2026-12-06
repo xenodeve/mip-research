@@ -11,7 +11,9 @@
 # SHA the frozen tree's full commit ($W/run-<7>, clean, at SHA), with a stamp results/modules-1201/q3-stamp-<7>.json whose
 # code-check-ban-read-antiloop set passed; SET a name for the outputs ($W/modules-cpu/py4f/SET/fork-<bank name>); BANK one or more
 # bank files (.jsonl). The mode is the first argument and nothing else: a DRY (or GO) set in the environment stops the script.
-# A --go stage needs the nine-item report and the developer's yes. Resumable as py4e_final.sh: a fork folder whose two arms generated
+# A --go stage needs its nine-item report posted and the advisor's go (read rules addendum A4: the standing grant, the developer,
+# 2026-12-02: "คุณมีสิทธิในการใช้งาน 2 GPU นี้ได้อิสระเต็มที่โดยทำการถาม advisor ก่อน run ด้วย"). The same script runs the development look
+# (addendum A1) on PY4e final's stored banks: SET devlook-py4e-final, BANK .../py4e-final/final/bank-room.jsonl .../bank-right.jsonl. Resumable as py4e_final.sh: a fork folder whose two arms generated
 # is kept (its reader and read run again); a complete one (DONE) is skipped; a folder that holds neither is never reused (-r2, -r3).
 [ -n "${DRY+x}${GO+x}" ] && { echo "DRY or GO is set in the environment: unset it; the mode is the first argument (--dry or --go)"; exit 1; }
 MODE=${1:-}; SHA=${2:-}; SETN=${3:-}

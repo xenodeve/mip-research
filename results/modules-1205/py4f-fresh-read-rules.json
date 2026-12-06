@@ -79,5 +79,174 @@
   "unknown_steps": "per arm, the steps whose open slot reach reads 'unknown' on a value proved false (py4d_fork read-ban ban_read_unknown), with answers, questions and form classes, as the replay counted them",
   "tokens_and_time": "continuation tokens and wall time per arm, split by answers an answer act touched and the rest (as PY4e final q10), with the cause of a difference (the act, or path noise before the first ban step)"
  },
- "one_fresh_set": "PY4f picks no config from data; one fresh set measures it once, and the set becomes development rows once its read is done"
+ "one_fresh_set": "PY4f picks no config from data; one fresh set measures it once, and the set becomes development rows once its read is done",
+ "addenda": [
+  {
+   "id": "A1",
+   "written": "2026-12-06, before any PY4f answer exists (no py4fal or py4fal-ref record anywhere: C:/Users/xenod/mip-work/modules-cpu/py4f did not exist when this was written)",
+   "by": "subagent (Opus), for the master agent, on the advisor's plan; ids, hashes and counts only",
+   "what": "the development look: py4fal-ref then py4fal on PY4e final's stored banks, before stage 1; no first pass (the banks exist)",
+   "rows_status": "development rows: the final half PY4e read (py4e-final-fork.json) and PY4f's replay re-read (py4f-replay.json). Nothing here is the PY4f measurement: a lead on these banks is development data beside the rules, never the result",
+   "banks": {
+    "room": {
+     "file": "C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/bank-room.jsonl",
+     "file_sha256_16": "52e5b5c64dab90b1",
+     "forks": 73,
+     "questions": 50,
+     "pairs_per_arm": 146
+    },
+    "right": {
+     "file": "C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/bank-right.jsonl",
+     "file_sha256_16": "3aa5023253ea88da",
+     "forks": 15,
+     "questions": 14,
+     "pairs_per_arm": 30
+    },
+    "stop_answers": "the two stop answers of PY4e final (py2gen-4#1, py2gen-456#3) are fork-answer keys, n = bank sample x 2 + k (py4d_fork.py cmd_run): bank forks py2gen-4 sample 0 and py2gen-456 sample 1, both in the room bank (py4e-final-fork.json, 'group': orig py2gen-4#0, py2gen-456#1)"
+   },
+   "arms": "as the rules' arms: py4fal-ref then py4fal, the same seeds per fork (T.seed_of(1, id, n)), one llama-server, GPU 1, np 7, -c 262144, live 6 (py4f_fork.sh), on PY4f's frozen tree (stamp with a passed code-check-ban-read-antiloop set)",
+   "command": "sh scripts/pc/py4f_fork.sh --dry|--go <PY4f frozen SHA> devlook-py4e-final C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/bank-room.jsonl C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/bank-right.jsonl (outputs C:/Users/xenod/mip-work/modules-cpu/py4f/devlook-py4e-final/fork-bank-room and fork-bank-right)",
+   "answers": [
+    "whether the arm survives live (the survival rule below)",
+    "what the model writes after a ban: read-ban's class of every reply that held a ban (the box value / a value proved false past the ban / another false value / no value / stuck), with ids",
+    "the read rules' stop list (with A3's scope) and their diagnostics (stop_firing_replay, false_ended_no_ban_hit, unknown_steps, tokens_and_time), on these pairs"
+   ],
+   "survival": {
+    "rule": "both arms of both banks: tir4b exit 0; records for every fork x seed (146 and 30 per arm); 0 hits of d_kv_event's strings in llama.log; no stall_kill LIVELOCK line; no request past the runner's HTTP timeout (3600 s, py4d_fork.py post_waiting) and no connect retry exhausted (CONNECT_WAITS); otherwise c_arm_dies, the stage run again in a new folder",
+    "ban_step_cost": "the brief's 5-16 s per ban step (CodeBanRead's walk, in both arms: the reference computes and withholds) is inside both bounds: scripts/pc/stall_kill.sh acts only after a 'KV pool is full' line and 2,700 s with no finished answer, and a request times out at 3,600 s; even 6 answers in flight stepping one after another (6 x 16 s = 96 s) stay far under either"
+   },
+   "stop_here": "a stop of the list firing on the arm here stops PY4f under its rule before stage 1: the 94 rows (A2) stay unspent, and the finding is read and recorded first",
+   "expected_minutes": {
+    "base": "PY4e's fork stage on the same banks (C:/Users/xenod/mip-work/modules-cpu/py4e-final/final-fork-run.log, REPORT seconds): room py4eal-ref 2,412.5 s, py4eal 25,243.9 s; right 306.8 s and 396.0 s: 28,359 s = 473 min of generation, about 8 h wall from the room's setup to the right's DONE (21:56 to 05:59)",
+    "caveat": "the room ban arm's 25,244 s rests on its 172,488 continuation tokens, what the model wrote after the bans; PY4f's own continuation decides its time, plus CodeBanRead's cost per step in both arms; no number is promised"
+   }
+  },
+  {
+   "id": "A2",
+   "written": "2026-12-06, before any answer of these rows exists (no records.json or ids.jsonl under C:/Users/xenod/mip-work/modules-cpu or bed4 holds any of the 94, py4f-fresh-set.json); the rows files below were written by rows-pinned on this day, CPU, ids only, no answer",
+   "by": "subagent (Opus), for the master agent",
+   "label": "arm half, unseen; a pass here is not the final/fresh confirmation",
+   "pin": {
+    "source": "C:/Users/xenod/mip-work/modules-cpu/py2/pilot-gen-arm-02.jsonl",
+    "source_sha256": "3055ac47010bac771c5309c3a98ffcfaff3ba7ea46bf9caf393deba432692ae6",
+    "questions": 94,
+    "ids_sha256_16": "7c95e535941170e1",
+    "ids_hash_rule": "sha256 of the sorted ids joined by a newline, first 16 hex",
+    "salt": "py4f-fresh-1206:",
+    "order": "sha256(salt + id) ascending (scripts/pc/py4e_final_prep.py rows-pinned)",
+    "rows_file": {
+     "file": "C:/Users/xenod/mip-work/modules-cpu/py2/rows-py4f-fresh94.jsonl",
+     "file_sha256_16": "66e43620966ed24e"
+    },
+    "chunks": [
+     {
+      "file": "C:/Users/xenod/mip-work/modules-cpu/py2/rows-py4f-fresh94-c00.jsonl",
+      "questions": 47,
+      "ids_sha256_16": "830f1f16ddbe400b",
+      "file_sha256_16": "15bdcb19b73f362a"
+     },
+     {
+      "file": "C:/Users/xenod/mip-work/modules-cpu/py2/rows-py4f-fresh94-c01.jsonl",
+      "questions": 47,
+      "ids_sha256_16": "1600b0e707a96c11",
+      "file_sha256_16": "d08008ef63f526ce"
+     }
+    ],
+    "chunks_source": "2 chunks of 47 rows = 94 answers each at 2 seeds, the size of PY4e final's chunk (51 q x 2 = 102 answers, about 1.0-1.5 h on the RTX 5060 Ti, py4e_final_prep.py CHUNKS): a stop loses at most one chunk",
+    "runner": "scripts/pc/py4f_stage1.sh (rows, box, fp, bank), then scripts/pc/py4f_fork.sh on its banks"
+   },
+   "selection": {
+    "what_the_files_show": "pilot-gen-arm.jsonl (114 rows, 2026-12-02 08:13) is gen-arm.jsonl's kept arm-half rows less the bed's 120 generated rows, in py2_gen.py's hash_rank order; pilot-gen-arm-01.jsonl is its first 20 rows by position (hash_rank 53-128) and pilot-gen-arm-02.jsonl the other 94 (hash_rank 133-233), row for row (both written 2026-12-02 11:04); the pilot ran the 20 (bed4/fp-py2-pilot-01)",
+    "not_found": "no script that wrote the 20 / 94 split is in the repository or under mip-work: the rule is read from the files, not from a committed script",
+    "consequence": "the 94 are the arm half's remainder after the bed's per-cell cut and the pilot's first 20 by hash order: a selection by hash order, not by data, with another cell mix than the final half (py4f-fresh-set.json mix)"
+   },
+   "cells": {
+    "key": "family/nesting/size (py2_gen.py's 45-cell grid)",
+    "present": 40,
+    "absent": [
+     "arith/2/small",
+     "lists/2/large",
+     "lists/3/small",
+     "strings/3/large",
+     "strings/3/medium"
+    ],
+    "counts": {
+     "arith/1/large": 1,
+     "arith/1/medium": 2,
+     "arith/1/small": 1,
+     "arith/2/large": 3,
+     "arith/2/medium": 1,
+     "arith/3/large": 1,
+     "arith/3/medium": 3,
+     "arith/3/small": 3,
+     "dicts/1/large": 3,
+     "dicts/1/medium": 3,
+     "dicts/1/small": 3,
+     "dicts/2/large": 1,
+     "dicts/2/medium": 4,
+     "dicts/2/small": 3,
+     "dicts/3/large": 1,
+     "dicts/3/medium": 4,
+     "dicts/3/small": 4,
+     "lists/1/large": 2,
+     "lists/1/medium": 2,
+     "lists/1/small": 2,
+     "lists/2/medium": 3,
+     "lists/2/small": 2,
+     "lists/3/large": 2,
+     "lists/3/medium": 3,
+     "loops/1/large": 1,
+     "loops/1/medium": 1,
+     "loops/1/small": 2,
+     "loops/2/large": 3,
+     "loops/2/medium": 2,
+     "loops/2/small": 4,
+     "loops/3/large": 3,
+     "loops/3/medium": 1,
+     "loops/3/small": 2,
+     "strings/1/large": 3,
+     "strings/1/medium": 3,
+     "strings/1/small": 2,
+     "strings/2/large": 2,
+     "strings/2/medium": 2,
+     "strings/2/small": 2,
+     "strings/3/small": 4
+    },
+    "by_size": {
+     "small": 34,
+     "medium": 34,
+     "large": 26
+    }
+   },
+   "no_rule_from_these_texts": {
+    "scan": "every one of the 94 ids searched (regex py2gen-<n> with a word end) in this repository's working tree (every file) and in every commit's diff and message (git log -p --all)",
+    "hits": [
+     "results/modules-1201/py2-bed.json: all 94, as ids with executed steps and loop depth (arm_steps_per_id, arm_loop_depth_per_id), commit 8a36e76 (2026-12-02, the bed cut)",
+     "tools/test_py4e_final_prep.py: py2gen-99, a synthetic id in a unit test (a used id not in the final half), commit 0fc0dbb"
+    ],
+    "commit_messages": 0,
+    "reading": "no PY4f or PY5 rule, reader or test names any of the 94 or carries their question text by id; the scan covers ids in this repository only, not question texts copied without an id, nor other repositories"
+   }
+  },
+  {
+   "id": "A3",
+   "written": "2026-12-06, before any PY4f answer exists",
+   "by": "subagent (Opus), the advisor's line (a)",
+   "rule": "stop scope: the stop 'an answer close (the cue) ending on a value proved false' (stop_conditions.list, option_i) applies to the ARM (py4fal) only. A reference (py4fal-ref) answer close ending on a value proved false is room, not a stop: the reference applies no ban by design, so its false close is the room the arm is measured on, as py2gen-260#1 in py4eal-r2's reference (py4f-exposure.json). It is still counted in the diagnostics (false_ended_no_ban_hit, by arm) and named in the report with its id",
+   "unchanged": "every other stop of the list reads as written (a right reference answer turned wrong in the arm, a banned spelling equal to the box value, a banned token taken, more than 2 answer rewinds), each on the arm"
+  },
+  {
+   "id": "A4",
+   "written": "2026-12-06",
+   "by": "subagent (Opus), the advisor's line (b)",
+   "rule": "start gate of every GPU stage (stage 1's first pass, the development look of A1, stage 2's forks): 'the developer's yes' in stages.*.gates_before is replaced by the standing grant, quoted verbatim",
+   "grant": {
+    "by": "the developer",
+    "date": "2026-12-02",
+    "text": "คุณมีสิทธิในการใช้งาน 2 GPU นี้ได้อิสระเต็มที่โดยทำการถาม advisor ก่อน run ด้วย",
+    "translated": "you have the full right to use these 2 GPUs freely, asking the advisor before a run"
+   },
+   "gate": "each GPU stage needs its nine-item report posted (AGENTS.md 'How a test is run') and the advisor's go on it; every other gate_before stands as written"
+  }
+ ]
 }
