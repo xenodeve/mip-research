@@ -36,7 +36,7 @@ the earlier ones learned. The full entry is [problems.md](problems.md) PB-01.
 | [interventions.md](interventions.md) | Every kind of act MIP has (all modules): what it does, where in the stream, its kind, the ruling that allows it, the best measured result with its build label and record, **why it worked or failed**, and what transfers | 41 (IV-M1..M18, IV-A1..A9, IV-P1..P9, IV-S1..S2, IV-T1..T2, IV-Y1; ids by module) |
 | [problems.md](problems.md) | Problems met and their lessons: the case stated without a set's wording, the evidence, the cause, the fix or status, and how not to repeat it | 36 (PB-01..PB-36) |
 | [cross-module.md](cross-module.md) | The checklist to run when designing a mechanism in a new module: which module met this problem, what solved it there | 17 (CM-00..CM-16; CM-00 is reuse first) |
-| [references.md](references.md) ([ไทย](references.th.md)) | Other people's published work: where MIP stands in the field, the closest prior art per module, independent evidence for the problems recorded here, the cautions MIP's numbers must answer, and every paper with its relation and read level | 365 papers in 18 sections; 10 works not yet verified |
+| [references.md](references.md) ([ไทย](references.th.md)) | Other people's published work: where MIP stands in the field, the closest prior art per module, independent evidence for the problems recorded here, the cautions MIP's numbers must answer, and every paper with its relation and read level | 419 papers in 20 sections (412 with an arXiv id); 13 works not yet verified; two software or informal sources noted apart |
 
 The id prefixes: IV-M MIP-Math, IV-A MIP-Antiloop, IV-P MIP-Sandbox (the Python mini-sandbox and the older sandbox), IV-S MIP-Search,
 IV-T MIP-Tools / MCP Adapter, IV-Y MIP-Syntax.
@@ -85,7 +85,7 @@ gives it and says so.
 | [interventions.md](interventions.md) | การแทรกแซงทุกแบบที่ MIP มี (ทุก module): ทำอะไร อยู่ตรงไหนของ stream เป็นชนิดไหน คำตัดสินที่อนุญาต ผลที่ดีที่สุดพร้อม build label และ record **ทำไมได้ผลหรือไม่ได้ผล** และอะไรที่ใช้ต่อได้ | 41 (IV-M1..M18, IV-A1..A9, IV-P1..P9, IV-S1..S2, IV-T1..T2, IV-Y1; id แยกตาม module) |
 | [problems.md](problems.md) | ปัญหาที่เจอและบทเรียน: กรณีที่เขียนโดยไม่อ้างถ้อยคำของชุด หลักฐาน สาเหตุ การแก้หรือสถานะ และวิธีไม่ให้ซ้ำ | 36 (PB-01..PB-36) |
 | [cross-module.md](cross-module.md) | checklist ที่ต้องไล่ตอนออกแบบกลไกใน module ใหม่: module ไหนเจอปัญหานี้ และที่นั่นแก้ด้วยอะไร | 17 (CM-00..CM-16; CM-00 คือใช้ของเดิมก่อน) |
-| [references.th.md](references.th.md) ([English](references.md)) | งานตีพิมพ์ของคนอื่น: MIP อยู่ตรงไหนในวงการ งานก่อนหน้าที่ใกล้ที่สุดของแต่ละ module หลักฐานจากภายนอกของปัญหาที่บันทึกไว้ที่นี่ สิ่งที่ตัวเลขของ MIP ต้องตอบ และ paper ทุกชิ้นพร้อมความสัมพันธ์และระดับการอ่าน | 365 paper ใน 18 หมวด; 10 งานที่ยังไม่ได้ตรวจ |
+| [references.th.md](references.th.md) ([English](references.md)) | งานตีพิมพ์ของคนอื่น: MIP อยู่ตรงไหนในวงการ งานก่อนหน้าที่ใกล้ที่สุดของแต่ละ module หลักฐานจากภายนอกของปัญหาที่บันทึกไว้ที่นี่ สิ่งที่ตัวเลขของ MIP ต้องตอบ และ paper ทุกชิ้นพร้อมความสัมพันธ์และระดับการอ่าน | 419 paper ใน 20 หมวด (412 ตัวมี arXiv id); 13 งานที่ยังไม่ได้ตรวจ; software หรือแหล่งไม่เป็นทางการอีกสองแหล่งบันทึกแยกไว้ |
 
 prefix ของ id: IV-M คือ MIP-Math, IV-A คือ MIP-Antiloop, IV-P คือ MIP-Sandbox (Python mini-sandbox และ sandbox รุ่นเก่า), IV-S คือ
 MIP-Search, IV-T คือ MIP-Tools / MCP Adapter, IV-Y คือ MIP-Syntax

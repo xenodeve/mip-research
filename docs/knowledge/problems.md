@@ -50,7 +50,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **How not to repeat it:** reuse first (CM-00): Math's answer to this problem was on record before PY4 was designed. Before designing
   an act, ask where the model's first wrong value is written, and act there, before the model builds on it (CM-01). An act after the chain is finished (a correction, a value before a close, a false-side line, a return) is
   measured against the same act's reference with no act, not against nothing: on record it reverts about as often as no act at all.
-- **Literature:** 2305.13534, 2604.08281, 2505.13143, 2608.14588, 2511.09980 (counter-position: 2508.05282) ([references](references.md)).
+- **Literature:** 2305.13534, 2604.08281, 2505.13143, 2608.14588, 2511.09980 (counter-position: 2508.05282); Answer Engineering
+  (2606.21121), independent and outside mathematics: "the model repeatedly returns to premature SSNHL commitment despite successive
+  rewrites". Adopted or reverted is split: tampered result tokens given in the prompt are adopted (2503.19326), inserted arithmetic
+  errors are overridden at the answer (2603.16331, 2506.15894); none inserts a correct value ([references](references.md), R20).
 
 ### PB-02 Text in software's voice draws the check it was meant to prevent
 - **Case:** a note on a value, a sentence that a value is exact, a system line that guides, a block forced open with a sentence.
@@ -60,6 +63,13 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **Fix:** the plain value (`--inline-plain`); the rule of voice and "no hints at all" (rules 3b, 3c, developer 2026-11-26).
 - **How not to repeat it:** every fixed string a mechanism can put is listed with a test against the rule of voice; first person or plain
   mathematics only (CM-04).
+- **Literature:** partial support, each with a caveat ([references](references.md), "PB-02" and R20): 2611.08811 (text in the
+  target's own reasoning style succeeds where user voice never does; input-side injection, compliance rather than re-checks, effects
+  specific to the model), 2606.12747 (a style mismatch drives flagging inserted text as foreign; assistant turns, frontier models),
+  2510.27484 (off-policy edits have small, unstable effects), 2603.04582 (one's own framing judged more leniently; monitoring). Against
+  or beside it: 2602.07470 (doubt triggered by an intervention aids recovery there; in MIP the inserted value is correct, so doubt is a
+  cost), 2606.22085 (models rarely detect edits to their chain of thought, so a voice effect cannot act through detection). No paper
+  found compares the two voices on the same correct content inside the thinking.
 
 ### PB-03 Wording does not end a doubt loop
 - **Case:** the model re-checks a value it has already found; a line saying the value holds is put.
@@ -355,7 +365,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   ถูกเขียนตรงไหน แล้วแทรกแซงตรงนั้น ก่อนที่ model จะต่อยอดจากมัน (CM-01)
   การแทรกแซงหลังห่วงโซ่จบ (การแก้ ค่าก่อนปิด บรรทัดบอกด้านที่ผิด การส่งกลับ) ต้องวัดเทียบกับ reference ที่ไม่แทรกแซงในจุดเดียวกัน ไม่ใช่เทียบกับความว่าง
   ตามบันทึก มันย้อนกลับบ่อยพอ ๆ กับไม่แทรกแซงเลย
-- **งานตีพิมพ์ที่เกี่ยวข้อง:** 2305.13534, 2604.08281, 2505.13143, 2608.14588, 2511.09980 (งานที่แย้ง: 2508.05282) ([references](references.th.md))
+- **งานตีพิมพ์ที่เกี่ยวข้อง:** 2305.13534, 2604.08281, 2505.13143, 2608.14588, 2511.09980 (งานที่แย้ง: 2508.05282) และ Answer Engineering
+  (2606.21121) ซึ่งเป็นหลักฐานอิสระนอกคณิตศาสตร์: "the model repeatedly returns to premature SSNHL commitment despite successive rewrites"
+  ส่วนเรื่องว่า model รับค่าที่ใส่หรือย้อนกลับ งานยังแบ่งเป็นสองฝั่ง ผลคำนวณที่ถูกแก้แล้วยื่นให้ใน prompt ถูกรับไปใช้ (2503.19326) แต่ความผิดเลขคณิตที่แทรกใน
+  thinking ถูกแก้กลับตอนตอบ (2603.16331, 2506.15894) และไม่มีงานไหนใส่ค่าที่ถูก ([references](references.th.md))
 
 ### PB-02 ข้อความในเสียงของ software เรียกการตรวจที่มันตั้งใจจะกัน
 - **กรณี:** หมายเหตุบนค่า ประโยคว่าค่านี้แน่นอน system line ที่ชี้นำ block ที่บังคับเปิดด้วยประโยค
@@ -364,6 +377,12 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **สาเหตุ:** model อ่านข้อกล่าวอ้างจากภายนอกเป็นสิ่งที่ต้องตรวจ
 - **การแก้:** ค่าอย่างเดียว (`--inline-plain`); กฎเรื่องเสียงและ "ไม่มี hint เลย" (กฎ 3b, 3c, ผู้พัฒนา 2026-11-26)
 - **วิธีไม่ให้ซ้ำ:** ข้อความตายตัวทุกอันที่กลไกใส่ได้ ต้องอยู่ในรายการพร้อม test ตามกฎเรื่องเสียง ใช้บุรุษที่หนึ่งหรือคณิตศาสตร์ล้วนเท่านั้น (CM-04)
+- **งานตีพิมพ์ที่เกี่ยวข้อง:** มีหลักฐานสนับสนุนบางส่วน แต่ละชิ้นมีข้อแม้ ([references](references.th.md)) 2611.08811 พบว่าข้อความในสไตล์การคิดของ
+  model เป้าหมายได้ผล ขณะที่เสียงของผู้ใช้ไม่เคยได้ผลเลย แต่ใส่ทาง input ไม่ได้ใส่ใน thinking วัดการทำตาม ไม่ได้วัดการตรวจซ้ำ และผลขึ้นกับ model;
+  2606.12747 พบว่าสไตล์ที่ไม่เข้ากันทำให้ model ชี้ว่าข้อความถูกแทรก (ใน turn ของ assistant บน frontier model); 2510.27484 พบว่าการแก้แบบ
+  off-policy ให้ผลน้อยและไม่นิ่ง; 2603.04582 พบว่าสิ่งที่บอกว่าเป็นของตัวเองถูกตัดสินเบามือกว่า (งาน monitoring) ส่วนงานที่ชี้อีกทางคือ
+  2602.07470 ที่ความสงสัยซึ่งการแทรกแซงกระตุ้นช่วยให้ model ฟื้น แต่ใน MIP ค่าที่ใส่ถูกอยู่แล้ว ความสงสัยจึงเป็นต้นทุน และ 2606.22085 ที่
+  model แทบจับไม่ได้ว่า chain of thought ถูกแก้ ผลของเสียงจึงไม่ได้มาทางการจับได้ ยังไม่เจองานที่เทียบสองเสียงด้วยเนื้อหาที่ถูกชุดเดียวกันใน thinking
 
 ### PB-03 ถ้อยคำไม่ทำให้ loop สงสัยจบ
 - **กรณี:** model ตรวจค่าที่หาได้แล้วซ้ำ แล้วมีบรรทัดบอกว่าค่านั้นถูก

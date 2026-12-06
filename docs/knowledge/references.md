@@ -8,11 +8,13 @@ cite. Find as many more papers as possible, to be as complete as possible, so we
 ## What this page is and how to read it
 
 It is the list of published work to cite beside MIP and to measure MIP against, merged from four topic searches made on
-2026-12-06: decoding-time intervention, tools and code, retrieval and uncertainty, and loops, syntax and quantization. Each paper has
+2026-12-06 (decoding-time intervention, tools and code, retrieval and uncertainty, and loops, syntax and quantization) and a fifth
+the same day, an adversarial search for the work closest to paper 1's claims (runtime control layers, text inserted into the
+reasoning, forced closes, exact checks during decoding; sections R19 and R20 and rows added to R3, R8, R14, R17 and R18). Each paper has
 one row, under the section where it matters most, and a paper found by more than one search has its relations merged. The searches
 looked for topics, never for this project. The section "Where MIP stands" comes first; the tables follow by module.
 
-**Relation tags** (the `Rel.` column), as the four searches used them:
+**Relation tags** (the `Rel.` column), as the searches used them:
 
 - **a**: prior art for the same mechanism (the same act, or the same trigger, somewhere else);
 - **b**: the same phenomenon seen another way (evidence for or against a problem MIP has recorded);
@@ -36,7 +38,7 @@ paper's row.
   content and was not checked against the abstract (all of the retrieval search's rows, and the rows of the loops-syntax-quantization
   search not marked as read). Quote a number from a `meta` row only after reading the paper.
 
-**What was checked, and how.** Every arXiv id in the tables (359 of them) was looked up in the arXiv API on 2026-12-06: its title, its
+**What was checked, and how.** Every arXiv id in the tables (412 of them; 359 from the first four searches, 53 from the fifth) was looked up in the arXiv API on 2026-12-06: its title, its
 first author and the year of its first version agree with the row. One title differs from the published one, and the row gives both
 (2306.10763). Venues were taken from the paper's own page where a search opened it. A venue that came only from Semantic Scholar's
 metadata is marked "(S2, unconfirmed)", and four such venues that looked wrong were dropped (CRAG, Rowen, LM-Polygraph, "Generating
@@ -72,6 +74,23 @@ overwrites the value after `=` during decoding; added by the merge). What the sp
   The same pass corrected COMPASS (2511.14776): its attention bias moves toward the prompt context, and its risk gate is a trained
   XGBoost classifier, so it is not training-free in the strict sense.
 
+**The fifth search (paper 1's closest work), merged 2026-12-06.** Every one of its 53 arXiv ids was looked up again in the arXiv
+API here (title, first author, year of the first version, comment and journal-ref): all agree with the rows. Abstracts read again and
+the gists checked (read level `abs+`): 2603.27905, 2611.08811, 2606.12747, 2602.07470, 2606.22085, 2609.03633, 2510.11713, 2603.20620,
+2406.16838, 2308.03188, 2603.16331, 2506.15894, 2603.11495, 2503.16779, 2506.04611, 2508.03500, 2505.15276, 2605.14746, 2607.22837,
+2506.04592. Full text read for the point in the gist: 2606.21121 (Answer Engineering: its Table 8 and the repeated-repair passage)
+and 2503.19326 (the tampered reasoning is given in the prompt). SAGE, which has no arXiv id, was checked on its ACL Anthology page
+(title, authors, venue, pages, abstract). The other rows of this search are at read level `abs` (the searcher read the abstract).
+What the spot-check changed:
+
+- 2606.22085: the arXiv record gives the first author as Sathvik Napa; the venue and pages the search gave are not on the record and
+  moved to the unconfirmed details.
+- 2603.20620 (ACL 2026), 2505.24863 (EMNLP 2025) and 2406.16838 (TMLR): venues not on the arXiv record, moved to the unconfirmed
+  details.
+- 2606.21121: the inserted-text example and the verbosity under dense fallback edits are quoted from the full text; the verbosity is
+  tied there to a high density of fallback edits, not to the model's size.
+- 2602.04246 (CoLT), which the search listed as verified late, is already in R6.
+
 ## Where MIP stands
 
 MIP edits the token stream while the model decodes and changes no weights. It steers values that software computed or checked exactly
@@ -81,7 +100,8 @@ step back before a guessed name. Against the papers found, it stands as follows.
 
 ### What we did not find anywhere else
 
-These are statements about four searches, not proofs of novelty; a later search may find the paper that does it.
+These are statements about five searches (the fifth looked for the closest work on purpose), not proofs of novelty; a later search
+may find the paper that does it.
 
 - **An exactly computed value steered into a reasoning model's thinking at its slot, in the model's own notation and voice, on a
   model with no training for it.** The act of overwriting a value is not new: since GSM8K (Cobbe et al. 2021, 2110.14168), a
@@ -103,9 +123,16 @@ These are statements about four searches, not proofs of novelty; a later search 
 - **The build.** No paper measures Qwen3.5-4B as NVFP4 weights with 8-bit activations (W4A8) on llama.cpp on consumer cards. ReSET
   (2606.13233) studies NVFP4 reasoning on another stack; the other quantization papers use other formats and bit-widths. That NVFP4
   loops more than bf16 on this stack remains MIP's own measurement.
-- **One protocol through which anyone can intervene in the stream.** The nearest general frameworks are sequential Monte Carlo
-  steering with probabilistic programs (2306.03081; 2504.13139), LMQL (2212.06094) and SGLang (2312.07104). They host constraints and
-  scoring, not exact values steered at a slot.
+- **One protocol through which anyone can intervene in the stream: the study, not the hooks.** The hook set itself is not new. Closest
+  on the hooks are AICI (software, not a paper: controllers in WebAssembly that run during token-by-token decoding, integrated with
+  llama.cpp, whose interface lists constraining decoding to a set of tokens, backtracking the KV cache to a previous state and
+  fast-forwarding known tokens, which are MIP's ban, continuation from a cut point and force, item by item; its README names
+  llguidance its maintained successor for constrained decoding) and ATLAS-RTC (2603.27905: biasing, masking and rollback at each
+  decoding step, argued as "a distinct layer in LLM systems"). Further off are sequential Monte Carlo steering with probabilistic
+  programs (2306.03081; 2504.13139), LMQL (2212.06094) and SGLang (2312.07104), which host constraints and scoring. MIP cannot claim
+  the hook interface; what it can claim, as far as these searches found, is the study of what such hooks do when aimed at a reasoning
+  model's thinking with exact checks only, and the catalog of interventions and problems with the failures kept
+  ([interventions](interventions.md), [problems](problems.md)). None of these hosts exact values steered at a slot.
 
 ### What is not new, and is cited as prior art
 
@@ -127,15 +154,28 @@ These are statements about four searches, not proofs of novelty; a later search 
   the left-hand side is ..., but the right-hand side is ...", with both sides' numbers and no right value (instruct models, no
   thinking block). interwhen (2602.11202) forks the model to extract states, runs verifiers and, after a rollback, injects "Wait, ..."
   feedback into the thinking. Both write their lines as the model's own "Wait"; both are the nearest prior art for MIP's line that
-  names a path false with its computed reason (IV-M12).
+  names a path false with its computed reason (IV-M12). SAGE (Findings of EMNLP 2026) is the third exact check in decoding for
+  mathematics with no training: each new claim is checked for satisfiability against the symbolic state of the earlier steps, and
+  continuations are resampled at math-span boundaries until one is satisfiable (rejection and resampling, not a steered value).
+  Answer Engineering (2606.21121) is a deterministic runtime layer outside mathematics that edits the reasoning trajectory by
+  hand-authored rules (replace a span, roll back and probe, append a forced statement), with its degradations reported.
 - **Acting only where the model is uncertain**: Minimal Test-Time Intervention (2510.13940) applies classifier-free guidance only at
   high-entropy tokens, training-free. It steers by a contrast between distributions, not by a computed value.
 - **Writing tokens into the thinking**: Thinking Intervention (2503.24370) inserts or revises thinking tokens; s1's budget forcing
   appends "Wait" or ends the thinking (2501.19393); START's Hint-infer (2503.04625) inserts hints such as "Wait, maybe using Python
   here is a good idea." Apart from the first-person correction lines above, these texts are instructions or hints, the form MIP's
-  rule of voice excludes (IV-M14).
+  rule of voice excludes (IV-M14). That text injected into the thinking changes the output is established (Thought Injection,
+  2603.20620), and so is a catalog of how models react to it: recovery that improves with size and fails for early interventions,
+  doubt that aids recovery and inflates length (2602.07470), and leakage, panic and self-doubt when a model is interrupted or given new
+  context mid-thought (2510.11713). MIP's catalog maps onto these names rather than coining new ones; what differs is that MIP's
+  inserted content is correct by an exact check.
+- **The hook set as a runtime layer**: AICI and its successor llguidance (software), ATLAS-RTC (2603.27905) and Answer Engineering
+  (2606.21121). See "One protocol" above.
 - **Closing or shortening the thinking on a signal**: DEER (2504.15895, a confident trial answer), ThinkBrake (2510.00546, a
-  log-probability margin), answer convergence (2506.02536), and the Qwen3 thinking budget (2505.09388). Logit penalties on re-check
+  log-probability margin), answer convergence (2506.02536), AlphaOne (2505.24863, scheduled "wait" then a forced `</think>`), and the
+  Qwen3 thinking budget (2505.09388). An injected `</think>` does not reliably end the reasoning: it can continue into the answer
+  until a second `</think>`, the more so the more tokens the early exit saved (2609.03633); a "save-thinking" prompt often fails to
+  stop the thinking too (2505.15276). Both bear on MIP's loop close (IV-A1). Logit penalties on re-check
   words: NoWait (2506.08343), CALM (2610.25908), the thought-switching penalty (2501.18585) and the marker penalty for quantized
   models (2606.00206). Repeat bans at sampling: DRY (2608.22761).
 - **Contrast routes to the same ends**: ROM (2603.22016) closes the thinking when a head trained on hidden states detects
@@ -150,7 +190,8 @@ These are statements about four searches, not proofs of novelty; a later search 
 
 | Module | Closest found | How MIP differs |
 |---|---|---|
-| MIP-Math | Cobbe et al. 2021 (2110.14168) and Wang et al. 2024 (2407.18248), the calculator after `=`; Catch It Where It Happens (2611.13107) for naming a false line with both sides' values; Thought-ICS (2602.02416); Tyen et al. (2311.08516): models correct well once told where the error is | No trained annotation format; the value goes in at the model's own `=`, inside the thinking; a step back only on an exact check tied to the question |
+| All modules (the runtime layer) | Answer Engineering (2606.21121: rule-triggered local edits of the reasoning trajectory during decoding, span replacement, roll back and probe, an appended forced statement, the KV cache rebuilt from the earliest edit; degradations reported); ATLAS-RTC (2603.27905: bias, mask and rollback per step against an output contract); AICI / llguidance (software) | Exact checks instead of hand-authored rules or contracts; values steered at a slot through force, ban and bias instead of span text; acts aimed at the thinking of a reasoning model; the rule of voice; answers classed by who wrote the value |
+| MIP-Math | Cobbe et al. 2021 (2110.14168) and Wang et al. 2024 (2407.18248), the calculator after `=`; Catch It Where It Happens (2611.13107) for naming a false line with both sides' values; SAGE (Findings of EMNLP 2026, satisfiability-checked resampling at math spans); Thought-ICS (2602.02416); Tyen et al. (2311.08516): models correct well once told where the error is | No trained annotation format; the value goes in at the model's own `=`, inside the thinking; a step back only on an exact check tied to the question; no resampling |
 | MIP-Antiloop | Loop rescue (2606.02011); ROM (2603.22016, contrast: a hidden-state head that closes the thinking); MGT-B (2607.20129, a logit-only loop monitor with KV rollback on a 4-bit 1.5B model); LoopBench's numerical and statement loops (2601.05693); why reasoning models loop (2512.12895); DRY (2608.22761); s1, DEER, ThinkBrake | Closes by loop kind, licensed by a loop read or an exact check rather than model confidence |
 | MIP-Syntax | PICARD, ToolDec, XGrammar; CRANE for constraining only the output block | Same mechanism; MIP's question is right answers turned wrong on a 4B model |
 | MIP-Tools / MCP Adapter | MemTR (Findings of ACL 2026: uncertainty on tool names and arguments triggers evidence mixed into the FFN); PruneTIR (2605.09931, training-free pruning and suspension of failed calls); the knowing-doing gap measured per model (2605.14038); DeLoop's definition of a tool-call loop (2610.19376) | Reads token probabilities and the stream, not FFN or activations; steers in the model's voice |
@@ -166,16 +207,33 @@ These are statements about four searches, not proofs of novelty; a later search 
   chain. The multi-agent form (2608.14588): checking at each boundary cut hallucination survival from 58.4% to 16.2% compared with
   checking at the end of the pipeline, and checking at the end alone gained 2.3 pp over no checking. ETC (2511.09980) argues that
   single-token triggers fire late, after the error has propagated. The counter-position is ASCoT (2508.05282): in its injection
-  setup, late errors hurt more than early ones.
+  setup, late errors hurt more than early ones. Answer Engineering (2606.21121, full text) reports the same shape outside mathematics:
+  in difficult cases "the model repeatedly returns to premature SSNHL commitment despite successive rewrites" (its Table 9), the
+  runtime repairing the trajectory again and again while the generation kept returning to its early diagnosis. Whether a value put
+  into the reasoning is adopted or reverted is split in the literature, which frames PB-01's conditions: tampered result tokens given
+  in the prompt as "your previous thought" are adopted over the model's correct steps (2503.19326), while arithmetic errors inserted
+  into the model's own thinking are often overridden at the answer, silently (2603.16331) or within one utterance (2506.15894).
+  Injected unhelpful thoughts are recognised but recovered from poorly (2506.10979). None of these inserts a correct value, as MIP does.
 - **A correction needs an exact external check.** Intrinsic self-correction does not help reasoning and sometimes hurts (2310.01798).
   Feedback must be external and reliable (2406.01297). Models cannot find their own errors but can correct them once given the
   location (2311.08516). Small models need strong verifiers (2404.17140). Prompted self-correction scored 19.8% on MATH-500 against
   28.8% for plain decoding in LPSR's 8B setting (2604.18567).
-- **PB-02, a voice from outside.** No independent support was found. The published thinking interventions that write instructions or
-  hints report gains (item 8 below), and the first-person correction lines of 2611.13107 and interwhen report gains too; none
-  compares the two voices. Self-Correction Bench (2507.02778) finds models fix an error attributed to a user but miss the same error
-  attributed to themselves (a 64.5% blind spot); it bears on the voice question, but its direction has to be checked before it is
-  cited either way.
+- **PB-02, a voice from outside.** Partial support, each piece with a caveat. Thought injection attacks (2611.08811): payloads
+  written in the target model's own reasoning style reached up to 50% attack success where "the same malicious objective in
+  standard prompt injection user voice never succeeds"; but the injection is on the input side (indirect injection), not decoded into
+  the thinking, it measures compliance, not re-checks, and the effects of style and thinking tags were specific to the target model.
+  Prefill awareness (2606.12747): a stylistic mismatch mainly drives a model to flag inserted assistant-side text as foreign, while a
+  preference mismatch mainly drives it to revert; frontier models, assistant turns rather than the thinking, and detection rather
+  than re-checks. Thought Branches (2510.27484): off-policy edits to the reasoning have small and unstable effects next to resampling.
+  Self-attribution bias (2603.04582): an action framed as the model's own is judged more leniently, in monitoring, not reasoning. Two
+  results point elsewhere and must be cited with them. 2602.07470 finds that interventions which trigger doubt help the model recover
+  from bad text: there doubt is the recovery, while MIP inserts correct values, so the doubt PB-02 records is a cost. 2606.22085
+  finds that reasoning models detect edits to their chains of thought only modestly, their own about as well as others', so a voice
+  effect cannot act through explicit detection; it would act on uptake and re-checking. No paper found compares first-person and
+  outside-voice text of the same correct content inside the thinking, measured by the re-checks drawn. The published thinking
+  interventions that write instructions or hints report gains (item 8 below), and so do the first-person correction lines of
+  2611.13107 and interwhen. Self-Correction Bench (2507.02778) finds models fix an error attributed to a user but miss the same error
+  attributed to themselves (a 64.5% blind spot); its direction still has to be checked before it is cited either way.
 - **PB-03, PB-04, loops of several kinds.** Repetition reinforces itself (2206.02369). Reasoning models fall into numerical and
   statement loops, with semantic repetition coming before textual repetition (2601.05693). Distilled students loop more than their teachers, and temperature is only a
   stopgap (2512.12895). An internal bias toward a first guess triggers overthinking (2505.16448).
@@ -218,6 +276,13 @@ These are measurements the literature makes necessary, stated so that a MIP resu
    instruction-hierarchy reasoning and +40.0% in refusals of unsafe prompts (2503.24370), and START's hints make a model use its tools
    (2503.04625). MIP's finding that text in software's voice draws re-checks (PB-02) is its own measurement; where it matters, the
    comparison arm with an outside sentence is the test against these results.
+9. **What happens after a forced close.** An injected `</think>` can leave reasoning running into the answer until a second
+   `</think>` (2609.03633), and interrupted models fold their reasoning into the answer ("reasoning leakage", 2510.11713). MIP's loop
+   close and answer close are measured with what follows them: reasoning written after the close, a second `</think>`, and the
+   answer's tokens, not only the right answers.
+10. **Adopted or reverted.** A value put into the reasoning is adopted in one setup (2503.19326, prompt side) and overridden in others
+   (2603.16331, 2506.15894). A MIP result on a steered value states the slot (mid-chain or at the end), whether the model's own chain
+   above contradicts it, and reports reverts at the answer per answer class, not only in the text of the thinking.
 
 ## The papers, by module
 
@@ -291,6 +356,7 @@ Edits to the next-token distribution with no change to the weights: contrastive 
 | [2310.17022](https://arxiv.org/abs/2310.17022); ICML 2024 | Controlled Decoding from Language Models | Mudgal et al. | 2023 | A separately trained prefix scorer steers a frozen LM; blockwise. | a,c | - | abs |
 | [2104.05218](https://arxiv.org/abs/2104.05218); NAACL 2021 | FUDGE: Controlled Text Generation With Future Discriminators | Yang, Klein | 2021 | Reweights next-token probabilities using a predictor of the attribute on partial outputs. | a,c | - | abs |
 | [2306.03081](https://arxiv.org/abs/2306.03081) | Sequential Monte Carlo Steering of Large Language Models using Probabilistic Programs | Lew et al. | 2023 | LLM generation as probabilistic inference with user-written constraints, about beam-search compute (LLaMPPL). | a,d | - | abs |
+| [2510.02919](https://arxiv.org/abs/2510.02919) | Self-Reflective Generation at Test Time (SRGen) | Mu et al. | 2025 | At tokens whose entropy passes a threshold, a corrective vector is trained at test time to reshape that token's distribution. A logit-side act at the slot, with no exact value. | c | IV-M2 | abs |
 
 ### R4. MIP-Math and MIP-Sandbox: computation and programs inside generation
 
@@ -410,6 +476,8 @@ The tool side of an agent: schemas, tool selection at scale, harness practice an
 | [2610.19376](https://arxiv.org/abs/2610.19376) | DeLoop: Repeated Actions as Self-Supervision for Long-Horizon Agents | Chen et al. | 2026 | Defines an agent loop as a repeated tool call with identical arguments and observation; reports loop rate. | a,d | - | meta |
 | [2607.01641](https://arxiv.org/abs/2607.01641) | When Agents Do Not Stop: Uncovering Infinite Agentic Loops in LLM Agents | Hou et al. | 2026 | Static analysis (IAL-Scan) finds unbounded agent loops in real projects. | b | - | meta |
 | [2611.19275](https://arxiv.org/abs/2611.19275) | Beyond Clumsy Agentic Tool Calling: How Cueing and Spotting Make the Difference | Yang et al. | 2026 | Prompts that spot a repeated action and cue another strategy. | c,d | - | meta |
+| [2603.11495](https://arxiv.org/abs/2603.11495) | Try, Check and Retry: A Divide-and-Conquer Framework for Boosting Long-context Tool-Calling Performance of LLMs (Tool-DC) | Chen et al. | 2026 | A "Try-Check-Retry" divide-and-conquer over many noisy candidate tools, using the model's self-reflection; the training-free variant reports up to +25.10% average on BFCL and ACEBench. | c | Tools | abs+ |
+| [2503.16779](https://arxiv.org/abs/2503.16779) | Chain-of-Tools: Utilizing Massive Unseen Tools in the CoT Reasoning of Frozen Language Models | Wu et al. | 2025 | A frozen LLM calls tools inside its CoT from a large pool of unseen tools, selected through the model's semantic representations. | c | PB-22; Tools | abs+ |
 | [2605.08477](https://arxiv.org/abs/2605.08477); CAIS 2026 | Do Agents Need to Plan Step-by-Step? Rethinking Planning Horizon in Data-Centric Tool Calling | Otani et al. | 2026 | Step-by-step agents repeat calls far more often under low-robustness retrieval. | b | - | meta |
 
 ### R9. MIP-Search: retrieval triggered during generation
@@ -615,6 +683,12 @@ Overthinking and when to stop: budget forcing, early exit, logit penalties on re
 | [2505.17813](https://arxiv.org/abs/2505.17813) | Don't Overthink it. Preferring Shorter Thinking Chains for Improved LLM Reasoning | Hassid et al. | 2025 | Among parallel samples the shortest chains are more often right; majority vote over the shortest. | b,d | - | meta |
 | [2501.12948](https://arxiv.org/abs/2501.12948); Nature 645:633 | DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning | DeepSeek-AI | 2025 | The reasoning-RL recipe; reports endless repetition and language mixing as known failure modes. | b | - | meta |
 | [2501.12599](https://arxiv.org/abs/2501.12599) | Kimi k1.5: Scaling Reinforcement Learning with LLMs | Kimi Team | 2025 | Long-CoT RL with length penalty and long2short. | c | - | meta |
+| [2609.03633](https://arxiv.org/abs/2609.03633); EMNLP 2026 Main | `</think>` Doesn't Stop Reasoning: Analysis of Spurious CoT Termination | Koh et al. | 2026 | An end-of-think token injected for early exit "does not always induce a clean answering phase": reasoning-like text continues into the answer until the model writes another `</think>`, and that span grows with the reasoning tokens the early exit saved ("spurious CoT termination"); raising attention to the injected token reduces it (four LRMs, five benchmarks, two early-exit methods). | b,d | IV-A1, IV-M15, PB-04; Antiloop | abs+ |
+| [2505.24863](https://arxiv.org/abs/2505.24863) | AlphaOne: Reasoning Models Thinking Slow and Fast at Test Time | Zhang et al. | 2025 | Schedules "wait" insertions as a Bernoulli process up to an alpha moment, then forces `</think>`; generalises s1's budget forcing. | a,d | IV-A1 | abs |
+| [2506.04210](https://arxiv.org/abs/2506.04210); NeurIPS 2025 | Does Thinking More always Help? Mirage of Test-Time Scaling in Reasoning Models | Ghosal et al. | 2025 | Extending the thinking with "Wait" or "Let me rethink" first helps, then hurts; the gain is explained as a variance effect. | b | PB-03, IV-A6 | abs |
+| [2604.10739](https://arxiv.org/abs/2604.10739) | When More Thinking Hurts: Overthinking in LLM Test-Time Compute Scaling | Zhou et al. | 2026 | Extended reasoning is associated with abandoning answers that were already correct. | b | - | abs |
+| [2505.15276](https://arxiv.org/abs/2505.15276); Findings of EMNLP 2026 | When Can Large Reasoning Models Save Thinking? Mechanistic Analysis of Behavioral Divergence in Reasoning | Zhu et al. | 2025 | "Save-thinking" prompts often fail: the model still enters a "Still-thinking" mode, especially on hard queries; linked to perplexity at the termination boundary and attention to the question; an attention intervention is proposed. | b | IV-A1 | abs+ |
+| [2608.03401](https://arxiv.org/abs/2608.03401) | Shorter Reasoning, Earlier Answers? An Evaluation of Reasoning Interfaces | Carlon et al. | 2026 | Paired runs of the same question at matched reasoning horizons (198 GPQA Diamond, 500 MMLU-Pro questions) to compare reasoning-control interfaces: a shorter trace may only show that the model stopped sooner. | d | IV-A1 | abs |
 | [2603.22016](https://arxiv.org/abs/2603.22016) | ROM: Real-time Overthinking Mitigation via Streaming Detection and Intervention | Wang et al. | 2026 | A small streaming head (0.07-0.25% of backbone parameters) trained per backbone on late-layer hidden states detects overthinking and closes the thinking with a fixed answer cue; response length -28% to -77% (45% mean) over 25 settings, accuracy matching or above vanilla in 22. | c | PB-22; Antiloop | full (2nd pass) |
 
 ### R15. MIP-Syntax: constrained decoding and its cost
@@ -695,6 +769,14 @@ Verifiers and search at inference time, and symbolic solvers next to the model. 
 | [2510.08049](https://arxiv.org/abs/2510.08049) | A Survey of Process Reward Models: From Outcome Signals to Process Supervisions for Large Language Models | Zheng et al. | 2025 | Survey of PRMs and their test-time use. | bg | - | meta |
 | [2009.06367](https://arxiv.org/abs/2009.06367) | GeDi: Generative Discriminator Guided Sequence Generation | Krause et al. | 2020 | Small class-conditional LM reweights the main model's next-token distribution. | a | - | meta |
 | [2010.12884](https://arxiv.org/abs/2010.12884); NAACL 2021 | NeuroLogic Decoding: (Un)supervised Neural Text Generation with Predicate Logic Constraints | Lu et al. | 2020 | Lexical constraints as logic predicates in beam search. | a | - | meta |
+| [link](https://aclanthology.org/2026.findings-emnlp.2313/); Findings of EMNLP 2026, pp. 49649-49665; no arXiv id found | SAGE: Satisfiability Guided Decoding for Mathematical Reasoning | Hossain et al. | 2026 | Training-free decoding that conditions each new mathematical claim on the symbolic state of the earlier steps: candidate continuations are parsed into formal claims at math-span boundaries and kept by satisfiability (resampling); MATH-500 up to +6.3% and +3.1% on average over four models (LLaMA, DeepSeek, Qwen). | a,d | IV-M6, IV-M12, PB-01; Math | abs+ |
+| [2605.24613](https://arxiv.org/abs/2605.24613) | Guarded Repair for Harm-Aware Post-hoc Replacement of LLM Mathematical Reasoning | Xia et al. | 2026 | Post-hoc repair risks breaking a correct trace; a replacement is accepted only where deterministic verification guards support it. The same principle as MIP's exact-check-only rule and its right-to-wrong gate, applied after the fact. | b,c | PB-23 | abs |
+| [2609.21492](https://arxiv.org/abs/2609.21492) | LogicTrack: Auditing Reasoning Trajectories of Large Language Models with Formal Logic Solvers | Hu et al. | 2026 | Each step auto-formalised and checked with theorem provers; a solver-based reward guides a backtracking tree search at inference time. | c,d | - | abs |
+| [2510.25975](https://arxiv.org/abs/2510.25975); EACL 2026 Findings | SymCode: A Neurosymbolic Approach to Mathematical Reasoning via Verifiable Code Generation | Bagheri Nezhad et al. | 2025 | Whole-program SymPy generation as the reasoning, checked by execution; not inside the decode loop. | c | Math | abs |
+| [2511.04662](https://arxiv.org/abs/2511.04662) | VeriCoT: Neuro-symbolic Chain-of-Thought Validation via Logical Consistency Checks | Feng et al. | 2025 | Validates a finished CoT in first-order logic, after the fact. | c | - | abs |
+| [2506.04592](https://arxiv.org/abs/2506.04592); ACL 2025 | Safe: Enhancing Mathematical Reasoning in Large Language Models via Retrospective Step-aware Formal Verification | Liu et al. | 2025 | Each reasoning step's claim stated in Lean 4 with a formal proof to find hallucinations, retrospectively. | c | - | abs+ |
+| [2508.03500](https://arxiv.org/abs/2508.03500) | Error Detection and Correction for Interpretable Mathematics in Large Language Models (EDCIM) | Yang et al. | 2025 | LLMs generate a system of equations for a problem, then a symbolic error-detection step finds and corrects errors. | c | - | abs+ |
+| [2402.01817](https://arxiv.org/abs/2402.01817); ICML 2024 (PMLR 235) | LLMs Can't Plan, But Can Help Planning in LLM-Modulo Frameworks | Kambhampati et al. | 2024 | Position paper: the LLM proposes and sound external verifiers check, in a tight two-way loop. The best-known framing of an LLM as one component beside exact verifiers; MIP moves that loop inside one decode. | b | - | abs |
 | [2504.13139](https://arxiv.org/abs/2504.13139); ICLR 2025 oral | Syntactic and Semantic Control of Large Language Models via Sequential Monte Carlo | Loula et al. | 2025 | SMC architecture for syntactic/semantic constraints at inference; small models can beat larger ones. | a,d | - | meta |
 
 ### R18. Activation and hidden-state steering (contrast only)
@@ -711,13 +793,78 @@ Steering through activations or attention. MIP cut every read or write of hidden
 | [2504.07986](https://arxiv.org/abs/2504.07986) | SEAL: Steerable Reasoning Calibration of Large Language Models for Free | Chen et al. | 2025 | Steering vector from latent space trims redundant reasoning steps. | c | - | abs |
 | [2511.14776](https://arxiv.org/abs/2511.14776) | COMPASS: Context-Modulated PID Attention Steering System for Hallucination Mitigation | Sahay et al. | 2025 | A PID controller adds a pre-softmax bias on selected attention heads so attention shifts toward the prompt context; a risk gate (an XGBoost classifier trained on attention features) decides when; the LLM is not retrained. Contextual hallucination -2.8 to -5.8 points absolute (HotpotQA, XSum, HaluEval, RAGTruth; LLaMA-2 7B/13B). | c | - | abs+ |
 | [2602.01897](https://arxiv.org/abs/2602.01897) | Internal Flow Signatures for Self-Checking and Refinement in LLMs | Jeong et al. | 2026 | Tracks activations across depth to detect unfaithful answers; lightweight validator pinpoints the layer, targeted correction. | c | - | abs |
+| [2406.06576](https://arxiv.org/abs/2406.06576) | OccamLLM: Fast and Exact Language Model Arithmetic in a Single Step | Dugan et al. | 2024 | Hidden states drive a symbolic arithmetic model, giving exact arithmetic in one step with the LLM frozen. Exact arithmetic with no weight change, through the hidden state. | c | IV-M1, PB-22 | abs |
+| [2606.03645](https://arxiv.org/abs/2606.03645); ICML 2026 | The Shape of Addition: Geometric Structures of Arithmetic in Large Language Models | Wen et al. | 2026 | The residual geometry of addition, and a consistency check that detects and corrects arithmetic failures during inference from the hidden state. | c | PB-22 | abs |
+| [2601.22484](https://arxiv.org/abs/2601.22484) | Mitigating Cognitive Inertia in Large Reasoning Models via Latent Spike Steering (STARS) | Lee et al. | 2026 | Training-free: hidden-state spikes trigger injected "state-aware language cues" that break loops or validate shifts. Text insertion to break loops, triggered from the hidden state. | c | IV-A1, PB-22 | abs |
+| [2611.17958](https://arxiv.org/abs/2611.17958) | Reasoning Models Confabulate to Defend Injected Beliefs About Their Own Requests | Ou et al. | 2026 | Beliefs injected by an activation edit; reasoning models confabulate to defend them. | c,b | PB-01 | abs |
+| [2604.05655](https://arxiv.org/abs/2604.05655); ACL 2026 Main | LLM Reasoning as Trajectories: Step-Specific Representation Geometry and Correctness Signals | Sun et al. | 2026 | Step-specific geometry of reasoning in the hidden state gives correctness signals; hidden-state steering. | c | PB-22 | abs |
+
+### R19. Runtime control layers and programmable decoding (all modules; paper 1)
+
+Systems that put a control layer between the model and its decoding, and the taxonomies that name what such a layer does. The hook
+set MIP uses (tokens in; force, ban or bias out; a continuation from a cut point) is already a known interface here, so MIP's claim is
+the study and the catalog, not the hooks (see "Where MIP stands").
+
+| ID / venue | Title | Authors | Year | Gist | Rel. | MIP entries | Read |
+|---|---|---|---|---|---|---|---|
+| [2603.27905](https://arxiv.org/abs/2603.27905) | ATLAS-RTC: Closing the Loop on LLM Agent Output with Token-Level Runtime Control | Cruz et al. | 2026 | Watches each decoding step for drift from an output contract and applies biasing, masking and rollback, closed loop; first-attempt success +20 to +37.8 pp on structured generation and tool calls; argues runtime control is "a distinct layer in LLM systems". It acts on output contracts, not on reasoning content. | a,d | IV-M2, IV-Y1, PB-05 | abs+ |
+| [2606.21121](https://arxiv.org/abs/2606.21121) | Answer Engineering: Local Trajectory Editing for Protocol-Constrained Decision Making in Large Language Models | Lavrenko | 2026 | A deterministic runtime and authoring layer applies rule-triggered local edits to the visible reasoning trajectory during ordinary generation (replace a span, roll back and probe, append a forced statement; the KV cache rebuilt from the earliest edit), no retraining. Clinical protocol benchmark, Meditron3-8B, deterministic decoding: balanced accuracy 42.0% to 80.7%; trajectory editing on SSNHL 610 improved against 26 degraded (Table 8). In difficult cases "the model repeatedly returns to premature SSNHL commitment despite successive rewrites" (Table 9); where fallback edits were dense, replies showed excessive verbosity and repetition. Its inserted text is impersonal ("Tuning fork findings should be interpreted carefully."). | a,b,d | PB-01, PB-02, IV-M12, CM-01, CM-07 | full |
+| [2406.16838](https://arxiv.org/abs/2406.16838) | From Decoding to Meta-Generation: Inference-time Algorithms for Large Language Models | Welleck et al. | 2024 | Survey under one formalism: token-level generation, meta-generation (partial or full sequences, backtracking, external information) and efficient generation. MIP's acts are token-level acts that use external information, with partial-sequence rollback, inside one generation; not meta-generation over many samples. | bg | - | abs+ |
+| [2308.03188](https://arxiv.org/abs/2308.03188) | Automatically Correcting Large Language Models: Surveying the landscape of diverse self-correction strategies | Pan et al. | 2023 | Taxonomy of correction by when it happens: training time, generation time, post hoc. MIP's contrast "value at the slot" against "feedback after the error" is generation-time against post-hoc correction in these terms. | bg | PB-01, CM-01 | abs+ |
+| [2408.12599](https://arxiv.org/abs/2408.12599) | Controllable Text Generation for Large Language Models: A Survey | Liang et al. | 2024 | Survey of controllable generation by method, including "decoding-time intervention" (there, attribute control); the term needs defining where MIP uses it. | bg | - | abs |
+| [2503.24235](https://arxiv.org/abs/2503.24235) | A Survey on Test-Time Scaling in Large Language Models: What, How, Where, and How Well? | Zhang et al. | 2025 | A four-axis taxonomy of test-time scaling. MIP is not test-time scaling in this sense (no extra samples, no extra model call). | bg | - | abs |
+| [2504.13828](https://arxiv.org/abs/2504.13828); TMLR | A Survey of Test Time Scaling for Reasoning | Xia et al. | 2025 | Test-time scaling surveyed as parallel sampling, tree search, multi-turn correction and long CoT. | bg | - | abs |
+| [2506.04611](https://arxiv.org/abs/2506.04611) | Revisiting Test-Time Scaling: A Survey and a Diversity-Aware Method for Efficient Reasoning | Chung et al. | 2025 | Survey of test-time scaling (sampling, search, trajectory optimisation) and a prefix-tuning method for output diversity. | bg | - | abs+ |
+| [2604.08224](https://arxiv.org/abs/2604.08224) | Externalization in LLM Agents: A Unified Review of Memory, Skills, Protocols and Harness Engineering | Zhou et al. | 2026 | Agents built "less by changing model weights than by reorganizing the runtime around them"; agent level, not decode level. | bg | - | abs |
+| [2601.23223](https://arxiv.org/abs/2601.23223) | Are you going to finish that? A Practical Study of the Partial Token Problem | Xu et al. | 2026 | Prompts that end mid-token distort next-token predictions; evaluates inference-time mitigations and exact solutions. Bears on forcing a value's tokens at a slot and on continuing from a cut point. | b | IV-M2, PB-13, CM-13 | abs |
+| [2412.03719](https://arxiv.org/abs/2412.03719); ICML 2025 | From Language Models over Tokens to Language Models over Characters | Vieira et al. | 2024 | Converts a token-level model into a character-level one; the prompt boundary problem. | b | IV-M2, PB-13 | abs |
+| [2607.22837](https://arxiv.org/abs/2607.22837) | Frustratingly Simple Black-Box Adaptation of Language Models via Logit Bias | Cohen et al. | 2026 | One learned, context-independent logit-bias vector added at every decoding step, with no weight change or gradients. | c | PB-05 | abs+ |
+| [2605.14746](https://arxiv.org/abs/2605.14746) | Selective Safety Steering via Value-Filtered Decoding | Einbinder et al. | 2026 | Argues that decoding-time steering methods "often intervene unnecessarily"; filters tokens by a value-based safety criterion with an explicit bound on the probability of false interventions. In line with MIP's gate of no right answer turned wrong. | b,c | PB-30 | abs+ |
+
+Software and informal sources, read but not papers and not counted: **AICI** (Microsoft Research,
+[README](https://github.com/microsoft/aici), read 2026-12-06): controllers that "incorporate custom logic during the token-by-token
+decoding", integrated with llama.cpp, HuggingFace Transformers and rLLM, aiming at "abstracting away implementation details of the
+underlying LLM inference and serving engine"; its low-level interface lists "constraining decoding to a set of tokens",
+"backtracking KV-cache to a previous state", "fast-forwarding several tokens at a time (if they are known)" and "forking generation
+into multiple branches" (no logit bias is listed); the README calls itself a prototype and names **llguidance** "an actively
+maintained evolution and specialization of AICI, recommended if all you want is constrained decoding". **Thought Editing** (a blog
+post on LessWrong, 2026-02-03, no paper): edits a CoT mid-generation by substitution, random insertion or on-policy resampling across
+five safety settings; cite only as informal.
+
+### R20. Text inserted into the reasoning: voice, detection, reversion (PB-01, PB-02; paper 1)
+
+What models do with text that was put into their reasoning: whether they take it up, detect it, revert from it or doubt it, and
+whether its voice matters. This is the evidence base for PB-01, PB-02 and the rule of voice. Note where the text goes: several of these
+insert it on the input side or in an assistant turn, not into decoded thinking tokens.
+
+| ID / venue | Title | Authors | Year | Gist | Rel. | MIP entries | Read |
+|---|---|---|---|---|---|---|---|
+| [2611.08811](https://arxiv.org/abs/2611.08811) | I Think, Therefore I Attack: Evaluating Thought Injection Attacks on Reasoning Agents | Illendula et al. | 2026 | Untrusted text resembling the model's own deliberation fed back to it, on large production open-weight models; the effects of thinking tags and payload style are properties of the target model. Indirect injections styled as the target's own reasoning reached up to 50% attack success; "the same malicious objective in standard prompt injection user voice never succeeds". Input-side injection, measured by compliance. | b | PB-02, CM-04 | abs+ |
+| [2606.12747](https://arxiv.org/abs/2606.12747) | Prefill Awareness in Large Language Models | Wang et al. | 2026 | Frontier models sometimes detect tampered assistant-side context, and "often revert towards baseline behavior without explicitly reporting that the prefill was foreign"; stylistic mismatch mainly drives flagging a prefill as foreign, preference mismatch mainly drives reverting. | b | PB-01, PB-02 | abs+ |
+| [2602.07470](https://arxiv.org/abs/2602.07470); ICLR 2026 | Are Reasoning LLMs Robust to Interventions on Their Chain-of-Thought? | von Recum et al. | 2026 | Seven interventions (benign, neutral, adversarial) on the model's own CoT at fixed points: models mostly recover, better with size, worse for early interventions; "robustness is not style-invariant": paraphrasing suppresses doubt and lowers accuracy, other interventions trigger doubt, which supports recovery; neutral and adversarial noise can inflate CoT length by more than 200%. There doubt is the recovery from bad text; MIP inserts correct values, where doubt is a cost (PB-02). | b | PB-02, IV-M14 | abs+ |
+| [2603.20620](https://arxiv.org/abs/2603.20620) | Reasoning Traces Shape Outputs but Models Won't Say So | Hao et al. | 2026 | "Thought Injection": synthetic reasoning snippets injected into `<think>`; across 45,000 samples from three LRMs, injected hints reliably change outputs, and models do not disclose the influence (over 90% non-disclosure for extreme hints). | b | IV-M14 | abs+ |
+| [2503.19326](https://arxiv.org/abs/2503.19326) | Process or Result? Manipulated Ending Tokens Can Mislead Reasoning LLMs to Ignore the Correct Reasoning Steps | Cui et al. | 2025 | "Compromising Thought": given reasoning tokens with a tampered calculation result, models adopt the wrong result and ignore their own correct steps; local ending-token edits matter more than structural ones. The tampered reasoning is given in the prompt ("Below is your previous thought."), not decoded; models: DeepSeek-R1, o3-mini, o1, Kimi k1.5, Doubao. | b | PB-01 | full |
+| [2603.16331](https://arxiv.org/abs/2603.16331) | Decoding the Critique Mechanism in Large Reasoning Models | Phan et al. | 2026 | Arithmetic mistakes inserted into intermediate steps propagate through the CoT with no verbalised correction, yet the model often still reaches the right final answer ("hidden critique ability"); a steering vector strengthens it. | b | PB-01 | abs+ |
+| [2506.15894](https://arxiv.org/abs/2506.15894) | Language Models can perform Single-Utterance Self-Correction of Perturbed Reasoning | Silver et al. | 2025 | Synthetic perturbations placed in a model's own CoT are often corrected within the same utterance, across open-weight models and datasets. | b | PB-01 | abs+ |
+| [2510.11713](https://arxiv.org/abs/2510.11713); ICML 2026 | Are Large Reasoning Models Interruptible? | Wu et al. | 2025 | Interrupting LRMs or updating their context mid-reasoning: accuracy drops by up to 60% when the update comes late; failure modes "reasoning leakage" (reasoning folded into the answer), "panic" and "self-doubt". | b | IV-A1, IV-M15, PB-02 | abs+ |
+| [2506.10979](https://arxiv.org/abs/2506.10979); Findings of EMNLP 2025 | How Well Can Reasoning Models Identify and Recover from Unhelpful Thoughts? | Yang et al. | 2025 | Four kinds of unhelpful thoughts injected into the thinking: models identify most but recover poorly; larger models recover less well from short irrelevant thoughts. | b | PB-01 | abs |
+| [2510.27484](https://arxiv.org/abs/2510.27484) | Thought Branches: Interpreting LLM Reasoning Requires Resampling | Macar et al. | 2025 | Off-policy edits to the CoT "yield small and unstable effects compared to resampling"; critical planning statements resist removal and removed content tends to reappear. | b | PB-02, CM-04 | abs |
+| [2606.22085](https://arxiv.org/abs/2606.22085) | Can Reasoning Models Detect Changes to their Chains of Thought? | Napa et al. | 2026 | Reasoning models detect edits to their CoT only modestly, struggle to say how it was changed, and detect changes to their own CoTs about as well as to other models'. A voice effect therefore cannot act through explicit detection. | b | PB-02 | abs+ |
+| [2603.04582](https://arxiv.org/abs/2603.04582) | Self-Attribution Bias: When AI Monitors Go Easy on Themselves | Khullar et al. | 2026 | Models judge an action as more correct or less risky when it is framed as their own than when attributed elsewhere; monitoring, not reasoning traces. | b | PB-02 | abs |
+| [2510.10013](https://arxiv.org/abs/2510.10013) | Path Drift in Large Reasoning Models: How First-Person Commitments Override Safety | Huang et al. | 2025 | Long-CoT trajectories drift from aligned paths; one of three triggers is first-person commitments. First-person text in the thinking has outsized pull, here as a harm. | b | PB-02, CM-04 | abs |
+| [2510.12063](https://arxiv.org/abs/2510.12063) | ThinkPilot: Steering Reasoning Models via Automated Think-prefixes Optimization | Li et al. | 2025 | Training-free: think-prefixes (in instruction form) are evolved to steer reasoning, with accuracy, length and safety gains. A prefix in the thinking that helps. | a,d | IV-M16, IV-M14 | abs |
+| [2601.00514](https://arxiv.org/abs/2601.00514) | The Illusion of Insight in Reasoning Models | d'Aliberti et al. | 2026 | Intrinsic mid-trace shifts are rare and seldom help; extrinsic shifts triggered artificially under high entropy reliably improve accuracy. | a | IV-S1 | abs |
+| [2510.00938](https://arxiv.org/abs/2510.00938) | Large Reasoning Models Learn Better Alignment from Flawed Thinking (RECAP) | Peng et al. | 2025 | Models are easily biased when a flawed premise is injected into their thought process; RL on counter-aligned prefills fixes it (training-based). | b,c | PB-01 | abs |
+| [2505.16170](https://arxiv.org/abs/2505.16170); CoLM 2026 | When Do LLMs Admit Their Mistakes? Understanding The Role Of Model Belief In Retraction | Yang et al. | 2025 | Models rarely retract wrong answers; they retract when they "believe" the answer is wrong, belief read by a probe. A mechanism behind PB-01. | b | PB-01 | abs |
+| [2606.25013](https://arxiv.org/abs/2606.25013) | Do Thinking Tokens Help with Safety? | Ri et al. | 2026 | Refusal or compliance is predictable before any thinking and rarely changes after about the first 20% of it; inference-time safety interventions mostly push toward over-refusal. Bears on when an act must come. | b | CM-01 | abs |
+| [2601.23163](https://arxiv.org/abs/2601.23163); NeurIPS'26 E&D | Probing the Trajectories of Reasoning Traces in Large Language Models | Ballon et al. | 2026 | Truncates reasoning traces and re-injects them (Qwen3 4B, 8B, 14B and others) to measure how the answer distribution changes; a continuation-from-a-cut-point protocol used as a measurement tool. | d | PB-17 | abs |
 
 ## Not yet verified, do not cite
 
 Nothing below is in the tables, and nothing below may be cited or quoted until its page has been read. Each item says what is
 missing.
 
-### Works not verified (10)
+### Works not verified (13)
 
 | Work | Where it was seen | What is missing |
 |---|---|---|
@@ -731,6 +878,9 @@ missing.
 | arXiv 2602.10748, a fact-checking benchmark for knowledge graphs | A search snippet | The id resolves to "Benchmarking Large Language Models for Knowledge Graph Validation" (Shami et al., 2026); the abstract is not read |
 | HALT-CoT, an entropy-threshold early stop | Cited in REFRAIN's related work (2510.10103) | No id found |
 | "Wait, Do We Need to Wait? Revisiting Budget Forcing for Sequential Test-Time Scaling" | An ICLR 2026 poster, in a search result | No arXiv id confirmed |
+| "Chain-of-Thought Injection as an Inference-Time Safety Intervention" (Smith et al.) | The iclr.cc virtual page, a poster at an ICLR 2026 workshop on logical reasoning; the fifth search | The OpenReview forum was blocked and no arXiv id was found. As paraphrased from that page, injections the model finds less surprising tend to work better, and earlier positions work better: the nearest surprisal-of-injection result to PB-02, so worth verifying first |
+| "Detecting and Correcting Reasoning Failures: A Controlled Negative Result for a Residual-Stream Monitor" | A NeurIPS 2026 virtual page (neurips.cc/virtual/2026/168538); the fifth search | No arXiv or OpenReview page found. As seen there: two 7B models, arithmetic, a rollback-and-recheck at the monitor's point no better than at a random point; a precedent for a random-position control |
+| Ji et al., a test-time compute survey in Computational Linguistics 2026 | aclanthology 2026.cl-3.10, in a search result | Not opened |
 
 Practitioner material seen in search results is not a paper and is not cited: a reported tool-selection drop from 95% to 71% with
 42,000 tokens of MCP tools, loop-detection defaults in an agent framework, and loop-guard modules in open-source agents.
@@ -758,3 +908,7 @@ The papers are in the tables; these particular claims are not, and may not be qu
 - The results of three 2026 retrieval-in-reasoning papers (2604.26649, 2601.03908, 2601.06551): their metadata is verified, but the
   results were not read.
 - Rows at read level `meta`: their gists were not checked against the abstract. Quote a number from them only after reading.
+- From the fifth search, not on the arXiv records: 2606.22085 at EMNLP 2026 (Main), pp. 35784-35801, with the first author given as
+  "Napa Ugandhar"; 2603.20620 at ACL 2026 (Long), pp. 42852-42878; 2505.24863 at EMNLP 2025, pp. 11329-11354; 2406.16838 in TMLR.
+- 2604.05655: "26 of 90 flagged errors fixed, 14 correct broken" came from a search snippet and is not in its abstract.
+- The SIGPLAN blog post "AI models need a virtual machine" (2025-08-29, on AICI and llguidance) returned an empty page.
