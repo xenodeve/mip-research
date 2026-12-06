@@ -1,0 +1,62 @@
+{
+ "plan": "modules master plan PY4f: the rows a fresh draw for its own arm (PY4F_AL against py4fal-ref) could take, and the room to expect, before any read rule or draw",
+ "by": "subagent (Opus), for the master agent; ran here (CPU); ids, hashes and counts only: no question, gold, value or reply text in this record",
+ "pool": {
+  "source": "py2_gen.py's 478 kept programs (results/modules-1201/py2-bed.json: pool 480, kept 478, split by the first hex digit of sha256('py2-gen-1201:' + id): arm half 234, final half 244); files C:/Users/xenod/mip-work/modules-cpu/py2/gen-arm.jsonl and gen-final.jsonl (ids read only)",
+  "seen_test": "an id counts as answered when it appears in any records.json or ids.jsonl under C:/Users/xenod/mip-work/modules-cpu or C:/Users/xenod/mip-work/bed4; as listed when it appears in any rows, bank, bed or pilot .jsonl there (every verdict, triage and reader file skipped)"
+ },
+ "final_half": {
+  "questions": 244,
+  "answered": 244,
+  "unread": 0,
+  "spent_by": {"PY4 (c) final (rows-py4c-final40.jsonl)": 40, "PY4e final (rows-py4e-final204.jsonl)": 204}
+ },
+ "arm_half": {
+  "questions": 234,
+  "answered": 140,
+  "listed_in_a_rows_file": 234,
+  "never_answered": {
+   "questions": 94,
+   "equals": "pilot-gen-arm-02.jsonl exactly (id sets equal): the 114 generated arm-half rows the bed left out (PY2 row: 'control's pilot on the 114 generated arm-half rows left out'), less the 20 of pilot-gen-arm-01.jsonl that the pilot ran (bed4/fp-py2-pilot-01)",
+   "file_sha256_16": "3055ac47010bac77",
+   "ids_sha256_16": "7c95e535941170e1",
+   "ids_hash_rule": "sha256 of the sorted ids joined by a newline, first 16 hex",
+   "what_was_seen": "no answer of any arm; each id's executed step count and loop depth were published in results/modules-1201/py2-bed.json (arm_steps_per_id, arm_loop_depth_per_id) when the bed was cut",
+   "mix": {
+    "family": {"arith": 15, "dicts": 26, "lists": 16, "loops": 19, "strings": 18},
+    "nesting": {"1": 31, "2": 32, "3": 31},
+    "cells": "40 of 45",
+    "steps_median": 59,
+    "steps_p75": 125,
+    "against_the_final_half": "final half 244: arith 53, dicts 44, lists 56, loops 48, strings 43; nesting 82 / 86 / 76; 45 cells; steps median 68, p75 145. The 94 are the arm half's remainder after the bed's per-cell cut, so the cell mix differs (dicts heavier, lists lighter, 5 cells absent)"
+   }
+  }
+ },
+ "readings": {
+  "unread_by_'appears in no rows file'": 0,
+  "unread_by_'no answer exists'": 94,
+  "note": "the 94 are arm-half rows, not final-half; a set 'nobody has read' in the strict sense needs new programs (py2_gen.py past its pool of 480, new ids, the same seed and split), which is a generation stage of its own (CPython in the box for the gold), not a draw"
+ },
+ "draw": {
+  "done": false,
+  "why": "no PY4f draw script exists: scripts/pc/py4e_final_prep.py rows hard-codes PY4e's salt ('py4e-final-1205:') and checks gen-final.jsonl's hash, and its source is the final half, which is spent. The brief allows a draw only from a script that exists and is deterministic with a committed seed; none does for PY4f, so nothing was drawn and no row file was written. Which rows PY4f uses (the 94, or a new generated pool) is the master agent's call, pinned in an addendum to the read rules before stage 1"
+ },
+ "expected_room": {
+  "source": "PY4e final, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer: results/modules-1205/py4e-final-fp.json (first pass, ANTILOOP + --code-check, 204 q x 2 seeds = 408 answers) and py4e-final-fork.json (fork stage, room bank 73 forks x 2 seeds = 146 pairs)",
+  "py4e_final_on_204_q": {
+   "first_pass_wrong_answers_forked": {"answers": 73, "of": 408, "questions": 50},
+   "armed_at_fork_start": {"forks": 38, "questions": 31},
+   "reference_fork_replies_ending_on_a_value_proved_false": {"answers": 68, "questions": 29, "of_pairs": 146, "source": "py4e-final-fork.json wrong_side.after_ban_ref.per_fork (the per-fork re-read)"},
+   "lead_not_room": "rule 31 ban-only pairs (20 q) vs 0, reader 25 (18 q) vs 0: the lead PY4e realised, not the room"
+  },
+  "scaled_to_94_q_x_2_seeds": {
+   "rule": "PY4e final's per-question rates x 94 / 204 (0.461); the 94 are arm-half rows with another cell mix, so this is an estimate, not a bound",
+   "forked_wrong_answers": 33.6,
+   "forked_questions": 23.0,
+   "armed_forks": 17.5,
+   "reference_replies_ending_false": {"pairs": 31.3, "questions": 13.4},
+   "lead_if_PY4f_did_as_PY4e": {"rule_pairs": 14.3, "rule_questions": 9.2, "reader_pairs": 11.5, "reader_questions": 8.3},
+   "power": "math T12's rule (a one-sided sign test needs at least 5 discordant pairs with none against, p = 1/32): the scaled lead (about 11-14 pairs) clears it; PY4f's known cost (a value proved false written whole on the box value's way: py2gen-341, 1 q of the stored fork banks, none of the final half's) is not scaled in"
+  }
+ }
+}
