@@ -1,0 +1,238 @@
+{
+ "plan": "modules master plan PY4f (ruling 15): two counts owed before a GPU stage: (1) the false side's 'unknown' in the replay, (2) the cost case py2gen-341",
+ "by": "subagent (Opus), for the master agent; counts, ids and form classes only: no value, gold or reply text in this record",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer records; CPU replay, no engine",
+ "script": "scripts/pc/py4f_replay.py (commit b86ed66), tests tools/test_py4f_replay.py",
+ "inputs": {
+  "note": "the 18 arm folders and the stop list of results/modules-1205/py4f-replay-a5cf03d.json \"inputs\", tokenizer C:/Users/xenod/mip-work/q4b-hf (MIP_TOK)",
+  "replay_record": "results/modules-1205/py4f-replay-unknown.json"
+ },
+ "regression": {
+  "rule": "every pre-existing field (tally, gate1, reach, gate2, largest_ban, steps_over_bias_max, hit_keys) equal to py4f-replay-a5cf03d.json per folder",
+  "folders": 18,
+  "differing": "none"
+ },
+ "unknown": {
+  "definition": "a replayed step whose open slot code_check.reach reads 'unknown' on at least one value proved false (CodeBanRead brings no ban from that value there); the same test as py4d_fork ForkRollout.ban_read_unknown",
+  "totals": {
+   "steps": 118,
+   "answers": 8,
+   "steps_in_the_last_slot": 41,
+   "steps_box_side_unknown_too": 118,
+   "label_off_every_value_while_unknown": 118,
+   "entry_steps": 10,
+   "entry_box_off_after": 0,
+   "miss_steps": 0,
+   "escape_answers": 0,
+   "steps_in_false_ended_replies": 0,
+   "open_slot_steps_of_the_new_ban": 155265
+  },
+  "distinct_questions": 6,
+  "answers_by_folder": [
+   "py4eal:cruxeval-sample_568#2",
+   "py4eal:py2gen-213#1",
+   "py4eal:py2gen-213#3",
+   "py4eal:py2gen-232#0",
+   "py4eal:py2gen-304#2",
+   "py4eal:py2gen-304#3",
+   "py4eal:py2gen-40#0",
+   "py4eal:py2gen-456#2"
+  ],
+  "steps_by_reply_class": {
+   "box": 29,
+   "other": 48,
+   "unread": 41
+  },
+  "forms_steps": {
+   "a new line at the top of the slot": 77,
+   "a backslash before any value (a LaTeX command or a line continuation)": 34,
+   "a backslash after other text (a line continuation or a LaTeX command)": 7
+  },
+  "in_replies_ending_on_a_value_proved_false": {
+   "steps": 0,
+   "answers": 0,
+   "qualifier": "by the rule scorer (code_value): 41 of the 118 steps are in replies the rule scorer reads no value from (class unread), so the claim holds by the rule scorer only for them",
+   "unread_answers": [
+    "py4eal:py2gen-213#1",
+    "py4eal:py2gen-232#0",
+    "py4eal:py2gen-304#2",
+    "py4eal:py2gen-304#3"
+   ]
+  },
+  "denominator": "118 of open_slot_steps_of_the_new_ban (the sum of ban_ms.steps over the 18 folders: steps with a slot open)",
+  "escape_through_unknown": {
+   "answers": 0,
+   "rule": "a reply of class 'false' whose end value is 'unknown' in the last slot with no new-ban hit before that step"
+  },
+  "entries": {
+   "steps": 10,
+   "box_off_after": 0,
+   "note": "the written token took the slot from 'on' a value proved false into 'unknown'; in all of them the box side was not 'off' after it, so even an 'on' reading could not have banned it"
+  },
+  "misses": {
+   "steps": 0,
+   "note": "written token 'on' a value proved false and 'off' the box value, no slot opened, the value not whole, not in the ban: 0"
+  },
+  "box_side": "every unknown step was unknown on the box value too (steps_box_side_unknown_too = steps)",
+  "per_folder": {
+   "final-room/fork-room/py4eal": {
+    "steps": 79,
+    "answers": 7,
+    "questions": 5,
+    "ids": [
+     "py2gen-213#1",
+     "py2gen-213#3",
+     "py2gen-232#0",
+     "py2gen-304#2",
+     "py2gen-304#3",
+     "py2gen-40#0",
+     "py2gen-456#2"
+    ],
+    "form_steps": {
+     "a backslash after other text (a line continuation or a LaTeX command)": 7,
+     "a backslash before any value (a LaTeX command or a line continuation)": 34,
+     "a new line at the top of the slot": 38
+    },
+    "form_answers": {
+     "a backslash after other text (a line continuation or a LaTeX command)": 1,
+     "a backslash before any value (a LaTeX command or a line continuation)": 3,
+     "a new line at the top of the slot": 3
+    },
+    "by_reply_class": {
+     "box": {
+      "steps": 29,
+      "answers": 2,
+      "questions": 2,
+      "ids": [
+       "py2gen-40#0",
+       "py2gen-456#2"
+      ]
+     },
+     "other": {
+      "steps": 9,
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "py2gen-213#3"
+      ]
+     },
+     "unread": {
+      "steps": 41,
+      "answers": 4,
+      "questions": 3,
+      "ids": [
+       "py2gen-213#1",
+       "py2gen-232#0",
+       "py2gen-304#2",
+       "py2gen-304#3"
+      ]
+     }
+    },
+    "steps_in_the_last_slot": 41,
+    "steps_box_side_unknown_too": 79,
+    "label_off_every_value_while_unknown": 79,
+    "entry": {
+     "steps": 6,
+     "box_off_after": 0,
+     "answers": 4,
+     "questions": 4,
+     "ids": [
+      "py2gen-213#3",
+      "py2gen-232#0",
+      "py2gen-40#0",
+      "py2gen-456#2"
+     ]
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   },
+   "py4eal-r2/fork-py4eal-main-r2/py4eal": {
+    "steps": 39,
+    "answers": 1,
+    "questions": 1,
+    "ids": [
+     "cruxeval-sample_568#2"
+    ],
+    "form_steps": {
+     "a new line at the top of the slot": 39
+    },
+    "form_answers": {
+     "a new line at the top of the slot": 1
+    },
+    "by_reply_class": {
+     "other": {
+      "steps": 39,
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "cruxeval-sample_568#2"
+      ]
+     }
+    },
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 39,
+    "label_off_every_value_while_unknown": 39,
+    "entry": {
+     "steps": 4,
+     "box_off_after": 0,
+     "answers": 1,
+     "questions": 1,
+     "ids": [
+      "cruxeval-sample_568#2"
+     ]
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  }
+ },
+ "code_check_notes": {
+  "(a) an all-unknown slot labelled \"the slot is off every value proved false\"": "confirmed, label only: live stays False when no value reads 'on', so ban() returns that reason; 118 of the 118 unknown steps carry it. The ban set is empty either way; it changes no count. Only the replay's \"old banned, new not: <why>\" tally can carry the wrong label (0 steps in any folder carry that label in that tally)",
+  "(b) `'cab' #` unknown, `'c' #` off": "checked on synthetic text: at a line slot's top `'c' #` 'off' is right (the comment ends the line). Inside parentheses it is wrong: `('c' # x` + new line + `'ab')` reads 'cab' by ast.literal_eval, yet reach calls `('c' #` 'off' (code_check._string returns no parse when a closed piece is followed by '#'). Such a text is never 'on' any value, so it cannot bring a ban on the box value's way; on the false side it is an escape route labelled 'off', which the unknown count cannot see. Evidence it did not happen here: in all 18 folders the only replies of class 'false' with no new-ban hit are the 4 py2gen-341 replies, whose reason is 'written whole on the box value\\'s way' (escape_ids), not this form. Fix in words, not made: inside brackets, a '#' after a closed string piece that is still a prefix of the value is 'unknown', not 'off'",
+  "(c) _cands stops at a piece that is not 'on'": "real: 'unknown' can return to 'on' (box slot: `0x` 'unknown', `0x5}` 'on' whole for 5), so a single piece that passes through 'unknown' and ends 'on' a value proved false is never offered. Counted by the miss invariant: 0 steps in 18 folders. Not fixed (no real escape)"
+ },
+ "verdict": "no real escape: 118 unknown steps in 8 answers (6 q), none in a reply that ended on a value proved false, 0 misses, 0 escapes through unknown; every unknown step is unknown on the box side too. code_check is not changed",
+ "cost": {
+  "question": "py2gen-341 (1 q): 1 bank fork (orig_key py2gen-341#0) run with 2 seeds (#0, #1) in each of 2 reference folders, fork-py4e-main/py4e-ref and fork-py4eal-main-r2/py4eal-ref: 4 replayed replies; PY4e's ban hit the written token in all 4, PY4f's in none",
+  "how_read": "a scratch tracer on the stored final replies (CPU, the model's tokenizer; code_check.CodeBan and CodeBanRead asked at every step), printing classes and counts only",
+  "the_value": "one value proved false, an int of 1 digit; the box value an int of 2 digits; the false value's repr is not a prefix of the box value's repr",
+  "why_the_new_ban_lets_it_through": "code_check._dec_reach's base-prefix rule (code_check.py:669-670) puts the slot text holding the false value 'on' the box value's way (reach returns ('on', False) against the box value), so the digit token that writes it is not banned, and once it is written whole its end is not banned (PY4e's kept bound: a value proved false written whole on the box value's way keeps its end). Exact by the set's `==`; the declared price of exactness of the PY4f row, not a misread",
+  "what_the_reply_did_after": {
+   "reply": "66 tokens after </think>; 2 answer slots; the last slot a 'line' slot (after `==`); no answer close, no answer rewind and no code-ban event in these reference records; finish stop, scored wrong",
+   "step_58": "a space token at 0 characters into the last slot (PY4f's ban had 21 ids there, PY4e's 1; neither took the space)",
+   "step_59": "a digits token that writes the false value whole: PY4e's ban held this token (1 id, a hit); PY4f's ban had 21 ids, not this one",
+   "after": "step 60 a new line, then a symbol, two word tokens, a closing brace, a symbol, end of reply: 6 tokens, no value among them; PY4f's reason at each 'a value proved false is written whole on the box value's way (its end is not banned)'; PY4e's ban had 38 ids at steps 60-61 and took none of the written tokens",
+   "ended_on": "a value proved false (reply class 'false' by the set's scorer), not the box value"
+  },
+  "the_live_PY4e_answers_of_this_q": "fork-py4e-main/py4e: both seeds finished 'stuck' (no final reply; 4 code-ban events each); fork-py4eal-main-r2/py4eal: #0 ended on the box value (rule right; 2 answer rewinds, 1 answer close, 8 code-ban events), #1 ended on another value (wrong; 1 rewind, 1 close, 6 code-ban events). Counts: of 4 live PY4e answers on this fork, 1 right, 1 other wrong, 2 stuck; the 4 reference answers all wrong",
+  "the_answer_acts": "PY4F_AL = ANTILOOP + --code-check --code-ban-read (scripts/colab/smoke_l4.py:129); no --code-return. 'answer rewind' (tir4b.py:2692-2711) and 'answer close' (tir4b.py:2713-2729) fire only on an answer that loops after </think>; a reply that ends cleanly on a value proved false is neither rewound nor closed nor returned",
+  "stop_list": {
+   "a right answer of the reference turned wrong in the arm": "not by this escape: at that step PY4f bans nothing, so the arm can only part from its reference by path noise",
+   "a banned spelling equal to the box value": "no: nothing is banned at the escape's steps",
+   "a banned token taken": "no: nothing is banned at the escape's steps",
+   "an answer with more than 2 answer rewinds": "no: a clean ending is not rewound; the rewind cap (--answer-rewind 2) is the driver's",
+   "an answer close ending on a value proved false": "only if the answer first loops after </think> and gets the cue (`The final answer is $\\boxed`): the value after the cue opens a box slot where the same base-prefix reach keeps the false value on the box value's way, so it would not be banned and the close would end on a value proved false. In the stored references the reply ended cleanly in 66 tokens with no loop, so the likely fresh-draw outcome is a plain wrong answer in both arms (finish stop), which trips no stop condition"
+  },
+  "read_rules_before_a_fresh_draw": "must name it: the PY4e stop list counts every 'answer close ending on a value proved false' as a stop, and PY4f declares this ending a bound (a value proved false written whole on the box value's way, by reach's base-prefix, exponent or rounding-tail reading). Before the draw the read rules must say whether such a close is (i) a stop as for PY4e, or (ii) a counted bound reported apart with its ids, admitted only when a replay of the ban at that step shows the bound and not a misread let it through; and that a clean wrong ending of this kind (no cue) is a plain wrong answer, not a stop. The choice is the advisor's"
+ }
+}

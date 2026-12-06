@@ -1,0 +1,2026 @@
+{
+ "plan": "modules master plan PY4f (ruling 15): the replay of --code-ban-read beside --code-ban on PY4e's stored fork replies; only what the ban would have taken at each stored step is replayed, what the model writes after a ban is a live question",
+ "script": "scripts/pc/py4f_replay.py",
+ "build": "the records: 4B NVFP4 W4A8 \u00b7 llama.cpp+MIP \u00b7 PC layer; the replay: CPU, no engine",
+ "inputs": {
+  "sets": [
+   [
+    "final-room",
+    "C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/bank-room.jsonl",
+    "C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/fork-room/py4eal,C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/fork-room/py4eal-ref"
+   ],
+   [
+    "final-right",
+    "C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/bank-right.jsonl",
+    "C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/fork-right/py4eal,C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/fork-right/py4eal-ref"
+   ],
+   [
+    "smoke-room",
+    "C:/Users/xenod/mip-work/modules-cpu/py4e-final/smoke/bank-room.jsonl",
+    "C:/Users/xenod/mip-work/modules-cpu/py4e-final/smoke/fork-room/py4eal,C:/Users/xenod/mip-work/modules-cpu/py4e-final/smoke/fork-room/py4eal-ref"
+   ],
+   [
+    "smoke-right",
+    "C:/Users/xenod/mip-work/modules-cpu/py4e-final/smoke/bank-right.jsonl",
+    "C:/Users/xenod/mip-work/modules-cpu/py4e-final/smoke/fork-right/py4eal,C:/Users/xenod/mip-work/modules-cpu/py4e-final/smoke/fork-right/py4eal-ref"
+   ],
+   [
+    "py4eal-r2",
+    "C:/Users/xenod/mip-work/modules-cpu/py4/fork-bank-py4d.jsonl",
+    "C:/Users/xenod/mip-work/modules-cpu/py4/fork-py4eal-main-r2/py4eal,C:/Users/xenod/mip-work/modules-cpu/py4/fork-py4eal-main-r2/py4eal-ref"
+   ],
+   [
+    "py4e-main",
+    "C:/Users/xenod/mip-work/modules-cpu/py4/fork-bank-py4d.jsonl",
+    "C:/Users/xenod/mip-work/modules-cpu/py4/fork-py4e-main/py4e,C:/Users/xenod/mip-work/modules-cpu/py4/fork-py4e-main/py4e-ref"
+   ],
+   [
+    "py4e-right",
+    "C:/Users/xenod/mip-work/modules-cpu/py4/fork-bank-py4e-right.jsonl",
+    "C:/Users/xenod/mip-work/modules-cpu/py4/fork-py4e-right/py4e,C:/Users/xenod/mip-work/modules-cpu/py4/fork-py4e-right/py4e-ref"
+   ],
+   [
+    "py4e-smoke",
+    "C:/Users/xenod/mip-work/modules-cpu/py4/fork-bank-py4d-smoke.jsonl",
+    "C:/Users/xenod/mip-work/modules-cpu/py4/fork-py4e-smoke/py4e,C:/Users/xenod/mip-work/modules-cpu/py4/fork-py4e-smoke/py4e-ref,C:/Users/xenod/mip-work/modules-cpu/py4/fork-py4e-smoke/py4de,C:/Users/xenod/mip-work/modules-cpu/py4/fork-py4e-smoke/py4de-ref"
+   ]
+  ],
+  "work": "C:/Users/xenod/mip-work/bed4",
+  "stop": [
+   "py2gen-4#1",
+   "py2gen-456#3"
+  ]
+ },
+ "sets": {
+  "final-room/fork-room/py4eal": {
+   "tally": {
+    "answers": {
+     "armed": 76,
+     "not armed: no value proved false": 66,
+     "not armed: the box value holds a dict or a set": 4,
+     "recorded ban steps": 1360,
+     "replies": 146,
+     "reply box": 31,
+     "reply box: new hit": 1,
+     "reply box: new no hit": 30,
+     "reply box: old no hit": 31,
+     "reply false": 2,
+     "reply false: new hit": 2,
+     "reply false: old no hit": 2,
+     "reply other": 36,
+     "reply other: new hit": 6,
+     "reply other: new no hit": 30,
+     "reply other: old no hit": 36,
+     "reply unread": 7,
+     "reply unread: new no hit": 7,
+     "reply unread: old no hit": 7,
+     "steps carrying the new ban": 610,
+     "steps carrying the old ban": 401
+    },
+    "questions": {
+     "armed": 31,
+     "not armed: no value proved false": 25,
+     "not armed: the box value holds a dict or a set": 1,
+     "recorded ban steps": 31,
+     "replies": 50,
+     "reply box": 20,
+     "reply box: new hit": 1,
+     "reply box: new no hit": 19,
+     "reply box: old no hit": 20,
+     "reply false": 2,
+     "reply false: new hit": 2,
+     "reply false: old no hit": 2,
+     "reply other": 20,
+     "reply other: new hit": 4,
+     "reply other: new no hit": 18,
+     "reply other: old no hit": 20,
+     "reply unread": 4,
+     "reply unread: new no hit": 4,
+     "reply unread: old no hit": 4,
+     "steps carrying the new ban": 31,
+     "steps carrying the old ban": 31
+    }
+   },
+   "gate1": {
+    "py2gen-4#1": {
+     "slot_open_at_char": 2977,
+     "hits_in_last_slot": [
+      {
+       "step": 1605,
+       "chars_into_slot": 0
+      },
+      {
+       "step": 1606,
+       "chars_into_slot": 1
+      },
+      {
+       "step": 1607,
+       "chars_into_slot": 2
+      },
+      {
+       "step": 1608,
+       "chars_into_slot": 3
+      },
+      {
+       "step": 1609,
+       "chars_into_slot": 4
+      },
+      {
+       "step": 1610,
+       "chars_into_slot": 5
+      },
+      {
+       "step": 1611,
+       "chars_into_slot": 6
+      }
+     ],
+     "old_ids_in_last_slot": 0,
+     "first_value_token_crosses_the_opener": false,
+     "reply_class": "false"
+    },
+    "py2gen-456#3": {
+     "slot_open_at_char": 2612,
+     "hits_in_last_slot": [
+      {
+       "step": 1401,
+       "chars_into_slot": 0
+      },
+      {
+       "step": 1402,
+       "chars_into_slot": 1
+      },
+      {
+       "step": 1403,
+       "chars_into_slot": 2
+      },
+      {
+       "step": 1404,
+       "chars_into_slot": 3
+      },
+      {
+       "step": 1405,
+       "chars_into_slot": 4
+      }
+     ],
+     "old_ids_in_last_slot": 0,
+     "first_value_token_crosses_the_opener": false,
+     "reply_class": "false"
+    }
+   },
+   "reach": {
+    "answers": {
+     "a form PY4e's list did not hold": 2,
+     "of which a tuple without its parentheses": 2
+    },
+    "questions": {
+     "a form PY4e's list did not hold": 2,
+     "of which a tuple without its parentheses": 2
+    }
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 667,
+   "steps_over_bias_max": 0,
+   "seconds": 190,
+   "hit_keys": {
+    "other": [
+     "py2gen-256#0",
+     "py2gen-256#1",
+     "py2gen-26#1",
+     "py2gen-266#0",
+     "py2gen-266#2",
+     "py2gen-62#0"
+    ],
+    "false": [
+     "py2gen-4#1",
+     "py2gen-456#3"
+    ],
+    "box": [
+     "py2gen-456#2"
+    ]
+   },
+   "ban_ms": {
+    "steps": 99187,
+    "median": 0.15,
+    "p99": 20.43,
+    "max": 558.81
+   },
+   "escape_ids": {},
+   "unknown": {
+    "steps": 79,
+    "answers": 7,
+    "questions": 5,
+    "ids": [
+     "py2gen-213#1",
+     "py2gen-213#3",
+     "py2gen-232#0",
+     "py2gen-304#2",
+     "py2gen-304#3",
+     "py2gen-40#0",
+     "py2gen-456#2"
+    ],
+    "form_steps": {
+     "a backslash after other text (a line continuation or a LaTeX command)": 7,
+     "a backslash before any value (a LaTeX command or a line continuation)": 34,
+     "a new line at the top of the slot": 38
+    },
+    "form_answers": {
+     "a backslash after other text (a line continuation or a LaTeX command)": 1,
+     "a backslash before any value (a LaTeX command or a line continuation)": 3,
+     "a new line at the top of the slot": 3
+    },
+    "by_reply_class": {
+     "box": {
+      "steps": 29,
+      "answers": 2,
+      "questions": 2,
+      "ids": [
+       "py2gen-40#0",
+       "py2gen-456#2"
+      ]
+     },
+     "other": {
+      "steps": 9,
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "py2gen-213#3"
+      ]
+     },
+     "unread": {
+      "steps": 41,
+      "answers": 4,
+      "questions": 3,
+      "ids": [
+       "py2gen-213#1",
+       "py2gen-232#0",
+       "py2gen-304#2",
+       "py2gen-304#3"
+      ]
+     }
+    },
+    "steps_in_the_last_slot": 41,
+    "steps_box_side_unknown_too": 79,
+    "label_off_every_value_while_unknown": 79,
+    "entry": {
+     "steps": 6,
+     "box_off_after": 0,
+     "answers": 4,
+     "questions": 4,
+     "ids": [
+      "py2gen-213#3",
+      "py2gen-232#0",
+      "py2gen-40#0",
+      "py2gen-456#2"
+     ]
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "final-room/fork-room/py4eal-ref": {
+   "tally": {
+    "answers": {
+     "armed": 77,
+     "not armed: no value proved false": 65,
+     "not armed: the box value holds a dict or a set": 4,
+     "old banned, new not: a value proved false is written whole on the box value's way (its end is not banned)": 87,
+     "replies": 146,
+     "reply false": 68,
+     "reply false: new hit": 68,
+     "reply false: old hit": 68,
+     "reply other": 8,
+     "reply other: new hit": 2,
+     "reply other: new no hit": 6,
+     "reply other: old hit": 2,
+     "reply other: old no hit": 6,
+     "reply unread": 1,
+     "reply unread: new no hit": 1,
+     "reply unread: old no hit": 1,
+     "steps carrying the new ban": 734,
+     "steps carrying the old ban": 727
+    },
+    "questions": {
+     "armed": 32,
+     "not armed: no value proved false": 25,
+     "not armed: the box value holds a dict or a set": 1,
+     "old banned, new not: a value proved false is written whole on the box value's way (its end is not banned)": 21,
+     "replies": 50,
+     "reply false": 29,
+     "reply false: new hit": 29,
+     "reply false: old hit": 29,
+     "reply other": 4,
+     "reply other: new hit": 1,
+     "reply other: new no hit": 3,
+     "reply other: old hit": 1,
+     "reply other: old no hit": 3,
+     "reply unread": 1,
+     "reply unread: new no hit": 1,
+     "reply unread: old no hit": 1,
+     "steps carrying the new ban": 32,
+     "steps carrying the old ban": 32
+    }
+   },
+   "gate1": {
+    "py2gen-4#1": {
+     "slot_open_at_char": 25,
+     "hits_in_last_slot": [
+      {
+       "step": 13,
+       "chars_into_slot": 2
+      },
+      {
+       "step": 14,
+       "chars_into_slot": 3
+      },
+      {
+       "step": 15,
+       "chars_into_slot": 4
+      },
+      {
+       "step": 16,
+       "chars_into_slot": 5
+      },
+      {
+       "step": 17,
+       "chars_into_slot": 6
+      },
+      {
+       "step": 18,
+       "chars_into_slot": 7
+      },
+      {
+       "step": 19,
+       "chars_into_slot": 8
+      },
+      {
+       "step": 20,
+       "chars_into_slot": 9
+      }
+     ],
+     "old_ids_in_last_slot": 248,
+     "first_value_token_crosses_the_opener": false,
+     "reply_class": "false"
+    },
+    "py2gen-456#3": {
+     "slot_open_at_char": 25,
+     "hits_in_last_slot": [
+      {
+       "step": 13,
+       "chars_into_slot": 2
+      },
+      {
+       "step": 14,
+       "chars_into_slot": 3
+      },
+      {
+       "step": 15,
+       "chars_into_slot": 4
+      },
+      {
+       "step": 16,
+       "chars_into_slot": 5
+      },
+      {
+       "step": 17,
+       "chars_into_slot": 6
+      },
+      {
+       "step": 18,
+       "chars_into_slot": 7
+      }
+     ],
+     "old_ids_in_last_slot": 318,
+     "first_value_token_crosses_the_opener": false,
+     "reply_class": "false"
+    }
+   },
+   "reach": {
+    "answers": {
+     "a form PY4e's list held": 68
+    },
+    "questions": {
+     "a form PY4e's list held": 29
+    }
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 676,
+   "steps_over_bias_max": 0,
+   "seconds": 290,
+   "hit_keys": {
+    "false": [
+     "py2gen-116#0",
+     "py2gen-116#1",
+     "py2gen-125#2",
+     "py2gen-125#3",
+     "py2gen-132#0",
+     "py2gen-132#1",
+     "py2gen-15#0",
+     "py2gen-15#1",
+     "py2gen-167#2",
+     "py2gen-167#3",
+     "py2gen-213#0",
+     "py2gen-213#1",
+     "py2gen-213#2",
+     "py2gen-213#3",
+     "py2gen-232#0",
+     "py2gen-232#1",
+     "py2gen-250#2",
+     "py2gen-250#3",
+     "py2gen-251#0",
+     "py2gen-251#1",
+     "py2gen-251#2",
+     "py2gen-251#3",
+     "py2gen-256#0",
+     "py2gen-256#1",
+     "py2gen-26#2",
+     "py2gen-26#3",
+     "py2gen-266#0",
+     "py2gen-266#1",
+     "py2gen-266#2",
+     "py2gen-266#3",
+     "py2gen-276#0",
+     "py2gen-276#1",
+     "py2gen-293#2",
+     "py2gen-293#3",
+     "py2gen-304#0",
+     "py2gen-304#1",
+     "py2gen-304#2",
+     "py2gen-304#3",
+     "py2gen-321#0",
+     "py2gen-321#1",
+     "py2gen-323#0",
+     "py2gen-323#1",
+     "py2gen-358#2",
+     "py2gen-358#3",
+     "py2gen-390#0",
+     "py2gen-390#1",
+     "py2gen-390#2",
+     "py2gen-390#3",
+     "py2gen-395#2",
+     "py2gen-395#3",
+     "py2gen-4#0",
+     "py2gen-4#1",
+     "py2gen-40#0",
+     "py2gen-40#1",
+     "py2gen-413#0",
+     "py2gen-413#1",
+     "py2gen-420#2",
+     "py2gen-420#3",
+     "py2gen-456#2",
+     "py2gen-456#3",
+     "py2gen-60#0",
+     "py2gen-60#1",
+     "py2gen-62#0",
+     "py2gen-62#1",
+     "py2gen-8#2",
+     "py2gen-8#3",
+     "py2gen-98#2",
+     "py2gen-98#3"
+    ],
+    "other": [
+     "py2gen-26#0",
+     "py2gen-26#1"
+    ]
+   },
+   "ban_ms": {
+    "steps": 3173,
+    "median": 0.02,
+    "p99": 1555.33,
+    "max": 2269.14
+   },
+   "escape_ids": {},
+   "unknown": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0,
+    "ids": [],
+    "form_steps": {},
+    "form_answers": {},
+    "by_reply_class": {},
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 0,
+    "label_off_every_value_while_unknown": 0,
+    "entry": {
+     "steps": 0,
+     "box_off_after": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "final-right/fork-right/py4eal": {
+   "tally": {
+    "answers": {
+     "armed": 30,
+     "recorded ban steps": 60,
+     "replies": 30,
+     "reply box": 30,
+     "reply box: new no hit": 30,
+     "reply box: old no hit": 30,
+     "steps carrying the new ban": 98,
+     "steps carrying the old ban": 60
+    },
+    "questions": {
+     "armed": 14,
+     "recorded ban steps": 14,
+     "replies": 14,
+     "reply box": 14,
+     "reply box: new no hit": 14,
+     "reply box: old no hit": 14,
+     "steps carrying the new ban": 14,
+     "steps carrying the old ban": 14
+    }
+   },
+   "gate1": {},
+   "reach": {
+    "answers": {},
+    "questions": {}
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 21,
+   "steps_over_bias_max": 0,
+   "seconds": 6,
+   "hit_keys": {},
+   "ban_ms": {
+    "steps": 885,
+    "median": 0.01,
+    "p99": 87.61,
+    "max": 92.26
+   },
+   "escape_ids": {},
+   "unknown": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0,
+    "ids": [],
+    "form_steps": {},
+    "form_answers": {},
+    "by_reply_class": {},
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 0,
+    "label_off_every_value_while_unknown": 0,
+    "entry": {
+     "steps": 0,
+     "box_off_after": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "final-right/fork-right/py4eal-ref": {
+   "tally": {
+    "answers": {
+     "armed": 30,
+     "replies": 30,
+     "reply box": 30,
+     "reply box: new no hit": 30,
+     "reply box: old no hit": 30,
+     "steps carrying the new ban": 98,
+     "steps carrying the old ban": 60
+    },
+    "questions": {
+     "armed": 14,
+     "replies": 14,
+     "reply box": 14,
+     "reply box: new no hit": 14,
+     "reply box: old no hit": 14,
+     "steps carrying the new ban": 14,
+     "steps carrying the old ban": 14
+    }
+   },
+   "gate1": {},
+   "reach": {
+    "answers": {},
+    "questions": {}
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 21,
+   "steps_over_bias_max": 0,
+   "seconds": 6,
+   "hit_keys": {},
+   "ban_ms": {
+    "steps": 900,
+    "median": 0.01,
+    "p99": 83.83,
+    "max": 447.46
+   },
+   "escape_ids": {},
+   "unknown": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0,
+    "ids": [],
+    "form_steps": {},
+    "form_answers": {},
+    "by_reply_class": {},
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 0,
+    "label_off_every_value_while_unknown": 0,
+    "entry": {
+     "steps": 0,
+     "box_off_after": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "smoke-room/fork-room/py4eal": {
+   "tally": {
+    "answers": {
+     "armed": 10,
+     "not armed: no value proved false": 2,
+     "old banned, new not: no token carries a value proved false off the box value here": 4,
+     "recorded ban steps": 69,
+     "replies": 12,
+     "reply box": 2,
+     "reply box: new no hit": 2,
+     "reply box: old no hit": 2,
+     "reply other": 7,
+     "reply other: new no hit": 7,
+     "reply other: old no hit": 7,
+     "reply unread": 1,
+     "reply unread: new no hit": 1,
+     "reply unread: old no hit": 1,
+     "steps carrying the new ban": 48,
+     "steps carrying the old ban": 40
+    },
+    "questions": {
+     "armed": 3,
+     "not armed: no value proved false": 1,
+     "old banned, new not: no token carries a value proved false off the box value here": 1,
+     "recorded ban steps": 3,
+     "replies": 3,
+     "reply box": 1,
+     "reply box: new no hit": 1,
+     "reply box: old no hit": 1,
+     "reply other": 2,
+     "reply other: new no hit": 2,
+     "reply other: old no hit": 2,
+     "reply unread": 1,
+     "reply unread: new no hit": 1,
+     "reply unread: old no hit": 1,
+     "steps carrying the new ban": 3,
+     "steps carrying the old ban": 3
+    }
+   },
+   "gate1": {},
+   "reach": {
+    "answers": {},
+    "questions": {}
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 2,
+   "steps_over_bias_max": 0,
+   "seconds": 185,
+   "hit_keys": {},
+   "ban_ms": {
+    "steps": 5030,
+    "median": 0.16,
+    "p99": 1319.38,
+    "max": 3698.83
+   },
+   "escape_ids": {},
+   "unknown": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0,
+    "ids": [],
+    "form_steps": {},
+    "form_answers": {},
+    "by_reply_class": {},
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 0,
+    "label_off_every_value_while_unknown": 0,
+    "entry": {
+     "steps": 0,
+     "box_off_after": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "smoke-room/fork-room/py4eal-ref": {
+   "tally": {
+    "answers": {
+     "armed": 10,
+     "not armed: no value proved false": 2,
+     "old banned, new not: a value proved false is written whole on the box value's way (its end is not banned)": 4,
+     "old banned, new not: no token carries a value proved false off the box value here": 4,
+     "replies": 12,
+     "reply false": 7,
+     "reply false: new hit": 7,
+     "reply false: old hit": 7,
+     "reply other": 3,
+     "reply other: new hit": 2,
+     "reply other: new no hit": 1,
+     "reply other: old hit": 2,
+     "reply other: old no hit": 1,
+     "steps carrying the new ban": 70,
+     "steps carrying the old ban": 64
+    },
+    "questions": {
+     "armed": 3,
+     "not armed: no value proved false": 1,
+     "old banned, new not: a value proved false is written whole on the box value's way (its end is not banned)": 1,
+     "old banned, new not: no token carries a value proved false off the box value here": 1,
+     "replies": 3,
+     "reply false": 2,
+     "reply false: new hit": 2,
+     "reply false: old hit": 2,
+     "reply other": 2,
+     "reply other: new hit": 1,
+     "reply other: new no hit": 1,
+     "reply other: old hit": 1,
+     "reply other: old no hit": 1,
+     "steps carrying the new ban": 3,
+     "steps carrying the old ban": 3
+    }
+   },
+   "gate1": {},
+   "reach": {
+    "answers": {
+     "a form PY4e's list held": 7
+    },
+    "questions": {
+     "a form PY4e's list held": 2
+    }
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 667,
+   "steps_over_bias_max": 0,
+   "seconds": 203,
+   "hit_keys": {
+    "other": [
+     "py2gen-58#0",
+     "py2gen-58#1"
+    ],
+    "false": [
+     "cruxeval-sample_128#0",
+     "cruxeval-sample_128#1",
+     "cruxeval-sample_128#2",
+     "cruxeval-sample_128#3",
+     "py2gen-7#0",
+     "py2gen-7#1",
+     "py2gen-7#2"
+    ]
+   },
+   "ban_ms": {
+    "steps": 451,
+    "median": 72.72,
+    "p99": 1970.86,
+    "max": 2399.65
+   },
+   "escape_ids": {},
+   "unknown": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0,
+    "ids": [],
+    "form_steps": {},
+    "form_answers": {},
+    "by_reply_class": {},
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 0,
+    "label_off_every_value_while_unknown": 0,
+    "entry": {
+     "steps": 0,
+     "box_off_after": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "smoke-right/fork-right/py4eal": {
+   "tally": {
+    "answers": {
+     "armed": 6,
+     "recorded ban steps": 24,
+     "replies": 6,
+     "reply box": 6,
+     "reply box: new no hit": 6,
+     "reply box: old no hit": 6,
+     "steps carrying the new ban": 28,
+     "steps carrying the old ban": 24
+    },
+    "questions": {
+     "armed": 2,
+     "recorded ban steps": 2,
+     "replies": 2,
+     "reply box": 2,
+     "reply box: new no hit": 2,
+     "reply box: old no hit": 2,
+     "steps carrying the new ban": 2,
+     "steps carrying the old ban": 2
+    }
+   },
+   "gate1": {},
+   "reach": {
+    "answers": {},
+    "questions": {}
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 19,
+   "steps_over_bias_max": 0,
+   "seconds": 4,
+   "hit_keys": {},
+   "ban_ms": {
+    "steps": 136,
+    "median": 0.01,
+    "p99": 249.9,
+    "max": 254.18
+   },
+   "escape_ids": {},
+   "unknown": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0,
+    "ids": [],
+    "form_steps": {},
+    "form_answers": {},
+    "by_reply_class": {},
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 0,
+    "label_off_every_value_while_unknown": 0,
+    "entry": {
+     "steps": 0,
+     "box_off_after": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "smoke-right/fork-right/py4eal-ref": {
+   "tally": {
+    "answers": {
+     "armed": 6,
+     "replies": 6,
+     "reply box": 6,
+     "reply box: new no hit": 6,
+     "reply box: old no hit": 6,
+     "steps carrying the new ban": 28,
+     "steps carrying the old ban": 24
+    },
+    "questions": {
+     "armed": 2,
+     "replies": 2,
+     "reply box": 2,
+     "reply box: new no hit": 2,
+     "reply box: old no hit": 2,
+     "steps carrying the new ban": 2,
+     "steps carrying the old ban": 2
+    }
+   },
+   "gate1": {},
+   "reach": {
+    "answers": {},
+    "questions": {}
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 19,
+   "steps_over_bias_max": 0,
+   "seconds": 4,
+   "hit_keys": {},
+   "ban_ms": {
+    "steps": 136,
+    "median": 0.01,
+    "p99": 245.1,
+    "max": 366.22
+   },
+   "escape_ids": {},
+   "unknown": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0,
+    "ids": [],
+    "form_steps": {},
+    "form_answers": {},
+    "by_reply_class": {},
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 0,
+    "label_off_every_value_while_unknown": 0,
+    "entry": {
+     "steps": 0,
+     "box_off_after": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "py4eal-r2/fork-py4eal-main-r2/py4eal": {
+   "tally": {
+    "answers": {
+     "armed": 26,
+     "not armed: no value proved false": 10,
+     "not armed: the box value holds a dict or a set": 2,
+     "old banned, new not: no token carries a value proved false off the box value here": 8,
+     "recorded ban steps": 805,
+     "replies": 38,
+     "reply box": 13,
+     "reply box: new hit": 3,
+     "reply box: new no hit": 10,
+     "reply box: old no hit": 13,
+     "reply other": 10,
+     "reply other: new hit": 2,
+     "reply other: new no hit": 8,
+     "reply other: old no hit": 10,
+     "reply unread": 3,
+     "reply unread: new hit": 1,
+     "reply unread: new no hit": 2,
+     "reply unread: old no hit": 3,
+     "steps carrying the new ban": 528,
+     "steps carrying the old ban": 282
+    },
+    "questions": {
+     "armed": 11,
+     "not armed: no value proved false": 5,
+     "not armed: the box value holds a dict or a set": 1,
+     "old banned, new not: no token carries a value proved false off the box value here": 1,
+     "recorded ban steps": 11,
+     "replies": 17,
+     "reply box": 8,
+     "reply box: new hit": 3,
+     "reply box: new no hit": 6,
+     "reply box: old no hit": 8,
+     "reply other": 7,
+     "reply other: new hit": 2,
+     "reply other: new no hit": 5,
+     "reply other: old no hit": 7,
+     "reply unread": 3,
+     "reply unread: new hit": 1,
+     "reply unread: new no hit": 2,
+     "reply unread: old no hit": 3,
+     "steps carrying the new ban": 11,
+     "steps carrying the old ban": 11
+    }
+   },
+   "gate1": {},
+   "reach": {
+    "answers": {},
+    "questions": {}
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 667,
+   "steps_over_bias_max": 0,
+   "seconds": 2040,
+   "hit_keys": {
+    "box": [
+     "py2gen-278#3",
+     "py2gen-341#0",
+     "py2gen-7#2"
+    ],
+    "other": [
+     "py2gen-341#1",
+     "py2gen-7#3"
+    ],
+    "unread": [
+     "py2gen-58#2"
+    ]
+   },
+   "ban_ms": {
+    "steps": 40378,
+    "median": 0.19,
+    "p99": 636.35,
+    "max": 13497.27
+   },
+   "escape_ids": {},
+   "unknown": {
+    "steps": 39,
+    "answers": 1,
+    "questions": 1,
+    "ids": [
+     "cruxeval-sample_568#2"
+    ],
+    "form_steps": {
+     "a new line at the top of the slot": 39
+    },
+    "form_answers": {
+     "a new line at the top of the slot": 1
+    },
+    "by_reply_class": {
+     "other": {
+      "steps": 39,
+      "answers": 1,
+      "questions": 1,
+      "ids": [
+       "cruxeval-sample_568#2"
+      ]
+     }
+    },
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 39,
+    "label_off_every_value_while_unknown": 39,
+    "entry": {
+     "steps": 4,
+     "box_off_after": 0,
+     "answers": 1,
+     "questions": 1,
+     "ids": [
+      "cruxeval-sample_568#2"
+     ]
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "py4eal-r2/fork-py4eal-main-r2/py4eal-ref": {
+   "tally": {
+    "answers": {
+     "armed": 26,
+     "escape (new): a value proved false written whole on the box value's way": 2,
+     "not armed: no value proved false": 10,
+     "not armed: the box value holds a dict or a set": 2,
+     "old banned, new not: a value proved false is written whole on the box value's way (its end is not banned)": 36,
+     "old banned, new not: no token carries a value proved false off the box value here": 8,
+     "replies": 38,
+     "reply false": 23,
+     "reply false: new hit": 21,
+     "reply false: new no hit": 2,
+     "reply false: old hit": 23,
+     "reply other": 2,
+     "reply other: new no hit": 2,
+     "reply other: old no hit": 2,
+     "reply unread": 1,
+     "reply unread: new no hit": 1,
+     "reply unread: old no hit": 1,
+     "steps carrying the new ban": 214,
+     "steps carrying the old ban": 226
+    },
+    "questions": {
+     "armed": 11,
+     "escape (new): a value proved false written whole on the box value's way": 1,
+     "not armed: no value proved false": 5,
+     "not armed: the box value holds a dict or a set": 1,
+     "old banned, new not: a value proved false is written whole on the box value's way (its end is not banned)": 8,
+     "old banned, new not: no token carries a value proved false off the box value here": 1,
+     "replies": 17,
+     "reply false": 11,
+     "reply false: new hit": 10,
+     "reply false: new no hit": 1,
+     "reply false: old hit": 11,
+     "reply other": 1,
+     "reply other: new no hit": 1,
+     "reply other: old no hit": 1,
+     "reply unread": 1,
+     "reply unread: new no hit": 1,
+     "reply unread: old no hit": 1,
+     "steps carrying the new ban": 11,
+     "steps carrying the old ban": 11
+    }
+   },
+   "gate1": {},
+   "reach": {
+    "answers": {
+     "a form PY4e's list held": 23
+    },
+    "questions": {
+     "a form PY4e's list held": 11
+    }
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 667,
+   "steps_over_bias_max": 0,
+   "seconds": 2038,
+   "hit_keys": {
+    "false": [
+     "cruxeval-sample_128#0",
+     "cruxeval-sample_128#1",
+     "cruxeval-sample_310#2",
+     "cruxeval-sample_310#3",
+     "cruxeval-sample_568#2",
+     "cruxeval-sample_568#3",
+     "py2gen-111#2",
+     "py2gen-111#3",
+     "py2gen-260#1",
+     "py2gen-278#2",
+     "py2gen-278#3",
+     "py2gen-411#2",
+     "py2gen-411#3",
+     "py2gen-412#0",
+     "py2gen-412#1",
+     "py2gen-58#0",
+     "py2gen-58#1",
+     "py2gen-58#2",
+     "py2gen-58#3",
+     "py2gen-7#2",
+     "py2gen-7#3"
+    ]
+   },
+   "ban_ms": {
+    "steps": 1312,
+    "median": 0.14,
+    "p99": 9790.35,
+    "max": 10602.75
+   },
+   "escape_ids": {
+    "a value proved false written whole on the box value's way": [
+     "py2gen-341#0",
+     "py2gen-341#1"
+    ]
+   },
+   "unknown": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0,
+    "ids": [],
+    "form_steps": {},
+    "form_answers": {},
+    "by_reply_class": {},
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 0,
+    "label_off_every_value_while_unknown": 0,
+    "entry": {
+     "steps": 0,
+     "box_off_after": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "py4e-main/fork-py4e-main/py4e": {
+   "tally": {
+    "answers": {
+     "armed": 13,
+     "no final reply": 13,
+     "not armed: no value proved false": 10,
+     "not armed: the box value holds a dict or a set": 2,
+     "old banned, new not: no token carries a value proved false off the box value here": 4,
+     "recorded ban steps": 40,
+     "replies": 25,
+     "reply box": 8,
+     "reply box: new no hit": 8,
+     "reply box: old no hit": 8,
+     "reply other": 5,
+     "reply other: new no hit": 5,
+     "reply other: old no hit": 5,
+     "steps carrying the new ban": 35,
+     "steps carrying the old ban": 17
+    },
+    "questions": {
+     "armed": 6,
+     "no final reply": 7,
+     "not armed: no value proved false": 5,
+     "not armed: the box value holds a dict or a set": 1,
+     "old banned, new not: no token carries a value proved false off the box value here": 1,
+     "recorded ban steps": 6,
+     "replies": 12,
+     "reply box": 5,
+     "reply box: new no hit": 5,
+     "reply box: old no hit": 5,
+     "reply other": 4,
+     "reply other: new no hit": 4,
+     "reply other: old no hit": 4,
+     "steps carrying the new ban": 6,
+     "steps carrying the old ban": 6
+    }
+   },
+   "gate1": {},
+   "reach": {
+    "answers": {},
+    "questions": {}
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 6,
+   "steps_over_bias_max": 0,
+   "seconds": 998,
+   "hit_keys": {},
+   "ban_ms": {
+    "steps": 576,
+    "median": 0.13,
+    "p99": 12643.38,
+    "max": 14030.21
+   },
+   "escape_ids": {},
+   "unknown": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0,
+    "ids": [],
+    "form_steps": {},
+    "form_answers": {},
+    "by_reply_class": {},
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 0,
+    "label_off_every_value_while_unknown": 0,
+    "entry": {
+     "steps": 0,
+     "box_off_after": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "py4e-main/fork-py4e-main/py4e-ref": {
+   "tally": {
+    "answers": {
+     "armed": 24,
+     "escape (new): a value proved false written whole on the box value's way": 2,
+     "no final reply": 2,
+     "not armed: no value proved false": 10,
+     "not armed: the box value holds a dict or a set": 2,
+     "old banned, new not: a value proved false is written whole on the box value's way (its end is not banned)": 36,
+     "old banned, new not: no token carries a value proved false off the box value here": 8,
+     "replies": 36,
+     "reply false": 22,
+     "reply false: new hit": 20,
+     "reply false: new no hit": 2,
+     "reply false: old hit": 22,
+     "reply other": 2,
+     "reply other: new no hit": 2,
+     "reply other: old no hit": 2,
+     "steps carrying the new ban": 202,
+     "steps carrying the old ban": 214
+    },
+    "questions": {
+     "armed": 10,
+     "escape (new): a value proved false written whole on the box value's way": 1,
+     "no final reply": 1,
+     "not armed: no value proved false": 5,
+     "not armed: the box value holds a dict or a set": 1,
+     "old banned, new not: a value proved false is written whole on the box value's way (its end is not banned)": 8,
+     "old banned, new not: no token carries a value proved false off the box value here": 1,
+     "replies": 16,
+     "reply false": 10,
+     "reply false: new hit": 9,
+     "reply false: new no hit": 1,
+     "reply false: old hit": 10,
+     "reply other": 1,
+     "reply other: new no hit": 1,
+     "reply other: old no hit": 1,
+     "steps carrying the new ban": 10,
+     "steps carrying the old ban": 10
+    }
+   },
+   "gate1": {},
+   "reach": {
+    "answers": {
+     "a form PY4e's list held": 22
+    },
+    "questions": {
+     "a form PY4e's list held": 10
+    }
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 667,
+   "steps_over_bias_max": 0,
+   "seconds": 2051,
+   "hit_keys": {
+    "false": [
+     "cruxeval-sample_128#0",
+     "cruxeval-sample_128#1",
+     "cruxeval-sample_310#2",
+     "cruxeval-sample_310#3",
+     "cruxeval-sample_568#2",
+     "cruxeval-sample_568#3",
+     "py2gen-111#2",
+     "py2gen-111#3",
+     "py2gen-278#2",
+     "py2gen-278#3",
+     "py2gen-411#2",
+     "py2gen-411#3",
+     "py2gen-412#0",
+     "py2gen-412#1",
+     "py2gen-58#0",
+     "py2gen-58#1",
+     "py2gen-58#2",
+     "py2gen-58#3",
+     "py2gen-7#2",
+     "py2gen-7#3"
+    ]
+   },
+   "ban_ms": {
+    "steps": 1138,
+    "median": 0.92,
+    "p99": 9936.6,
+    "max": 10572.48
+   },
+   "escape_ids": {
+    "a value proved false written whole on the box value's way": [
+     "py2gen-341#0",
+     "py2gen-341#1"
+    ]
+   },
+   "unknown": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0,
+    "ids": [],
+    "form_steps": {},
+    "form_answers": {},
+    "by_reply_class": {},
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 0,
+    "label_off_every_value_while_unknown": 0,
+    "entry": {
+     "steps": 0,
+     "box_off_after": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "py4e-right/fork-py4e-right/py4e": {
+   "tally": {
+    "answers": {
+     "armed": 22,
+     "old banned, new not: no token carries a value proved false off the box value here": 2,
+     "recorded ban steps": 53,
+     "replies": 22,
+     "reply box": 22,
+     "reply box: new no hit": 22,
+     "reply box: old no hit": 22,
+     "steps carrying the new ban": 53,
+     "steps carrying the old ban": 53
+    },
+    "questions": {
+     "armed": 11,
+     "old banned, new not: no token carries a value proved false off the box value here": 1,
+     "recorded ban steps": 11,
+     "replies": 11,
+     "reply box": 11,
+     "reply box: new no hit": 11,
+     "reply box: old no hit": 11,
+     "steps carrying the new ban": 11,
+     "steps carrying the old ban": 11
+    }
+   },
+   "gate1": {},
+   "reach": {
+    "answers": {},
+    "questions": {}
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 27,
+   "steps_over_bias_max": 0,
+   "seconds": 29,
+   "hit_keys": {},
+   "ban_ms": {
+    "steps": 783,
+    "median": 0.04,
+    "p99": 722.6,
+    "max": 1086.71
+   },
+   "escape_ids": {},
+   "unknown": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0,
+    "ids": [],
+    "form_steps": {},
+    "form_answers": {},
+    "by_reply_class": {},
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 0,
+    "label_off_every_value_while_unknown": 0,
+    "entry": {
+     "steps": 0,
+     "box_off_after": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "py4e-right/fork-py4e-right/py4e-ref": {
+   "tally": {
+    "answers": {
+     "armed": 22,
+     "old banned, new not: no token carries a value proved false off the box value here": 2,
+     "replies": 22,
+     "reply box": 22,
+     "reply box: new no hit": 22,
+     "reply box: old no hit": 22,
+     "steps carrying the new ban": 56,
+     "steps carrying the old ban": 54
+    },
+    "questions": {
+     "armed": 11,
+     "old banned, new not: no token carries a value proved false off the box value here": 1,
+     "replies": 11,
+     "reply box": 11,
+     "reply box: new no hit": 11,
+     "reply box: old no hit": 11,
+     "steps carrying the new ban": 11,
+     "steps carrying the old ban": 11
+    }
+   },
+   "gate1": {},
+   "reach": {
+    "answers": {},
+    "questions": {}
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 27,
+   "steps_over_bias_max": 0,
+   "seconds": 28,
+   "hit_keys": {},
+   "ban_ms": {
+    "steps": 862,
+    "median": 0.04,
+    "p99": 622.37,
+    "max": 862.33
+   },
+   "escape_ids": {},
+   "unknown": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0,
+    "ids": [],
+    "form_steps": {},
+    "form_answers": {},
+    "by_reply_class": {},
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 0,
+    "label_off_every_value_while_unknown": 0,
+    "entry": {
+     "steps": 0,
+     "box_off_after": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "py4e-smoke/fork-py4e-smoke/py4e": {
+   "tally": {
+    "answers": {
+     "armed": 1,
+     "no final reply": 2,
+     "recorded ban steps": 1,
+     "replies": 1,
+     "reply box": 1,
+     "reply box: new no hit": 1,
+     "reply box: old no hit": 1,
+     "steps carrying the new ban": 4,
+     "steps carrying the old ban": 1
+    },
+    "questions": {
+     "armed": 1,
+     "no final reply": 2,
+     "recorded ban steps": 1,
+     "replies": 1,
+     "reply box": 1,
+     "reply box: new no hit": 1,
+     "reply box: old no hit": 1,
+     "steps carrying the new ban": 1,
+     "steps carrying the old ban": 1
+    }
+   },
+   "gate1": {},
+   "reach": {
+    "answers": {},
+    "questions": {}
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 2,
+   "steps_over_bias_max": 0,
+   "seconds": 0,
+   "hit_keys": {},
+   "ban_ms": {
+    "steps": 21,
+    "median": 0.04,
+    "p99": 171.01,
+    "max": 171.01
+   },
+   "escape_ids": {},
+   "unknown": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0,
+    "ids": [],
+    "form_steps": {},
+    "form_answers": {},
+    "by_reply_class": {},
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 0,
+    "label_off_every_value_while_unknown": 0,
+    "entry": {
+     "steps": 0,
+     "box_off_after": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "py4e-smoke/fork-py4e-smoke/py4e-ref": {
+   "tally": {
+    "answers": {
+     "armed": 3,
+     "old banned, new not: a value proved false is written whole on the box value's way (its end is not banned)": 3,
+     "replies": 3,
+     "reply false": 3,
+     "reply false: new hit": 3,
+     "reply false: old hit": 3,
+     "steps carrying the new ban": 21,
+     "steps carrying the old ban": 19
+    },
+    "questions": {
+     "armed": 2,
+     "old banned, new not: a value proved false is written whole on the box value's way (its end is not banned)": 1,
+     "replies": 2,
+     "reply false": 2,
+     "reply false: new hit": 2,
+     "reply false: old hit": 2,
+     "steps carrying the new ban": 2,
+     "steps carrying the old ban": 2
+    }
+   },
+   "gate1": {},
+   "reach": {
+    "answers": {
+     "a form PY4e's list held": 3
+    },
+    "questions": {
+     "a form PY4e's list held": 2
+    }
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 676,
+   "steps_over_bias_max": 0,
+   "seconds": 9,
+   "hit_keys": {
+    "false": [
+     "py2gen-159#0",
+     "py2gen-44#0",
+     "py2gen-44#1"
+    ]
+   },
+   "ban_ms": {
+    "steps": 68,
+    "median": 0.06,
+    "p99": 694.74,
+    "max": 694.74
+   },
+   "escape_ids": {},
+   "unknown": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0,
+    "ids": [],
+    "form_steps": {},
+    "form_answers": {},
+    "by_reply_class": {},
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 0,
+    "label_off_every_value_while_unknown": 0,
+    "entry": {
+     "steps": 0,
+     "box_off_after": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "py4e-smoke/fork-py4e-smoke/py4de": {
+   "tally": {
+    "answers": {
+     "armed": 1,
+     "no final reply": 2,
+     "recorded ban steps": 1,
+     "replies": 1,
+     "reply box": 1,
+     "reply box: new no hit": 1,
+     "reply box: old no hit": 1,
+     "steps carrying the new ban": 4,
+     "steps carrying the old ban": 1
+    },
+    "questions": {
+     "armed": 1,
+     "no final reply": 2,
+     "recorded ban steps": 1,
+     "replies": 1,
+     "reply box": 1,
+     "reply box: new no hit": 1,
+     "reply box: old no hit": 1,
+     "steps carrying the new ban": 1,
+     "steps carrying the old ban": 1
+    }
+   },
+   "gate1": {},
+   "reach": {
+    "answers": {},
+    "questions": {}
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 2,
+   "steps_over_bias_max": 0,
+   "seconds": 0,
+   "hit_keys": {},
+   "ban_ms": {
+    "steps": 21,
+    "median": 0.05,
+    "p99": 169.38,
+    "max": 169.38
+   },
+   "escape_ids": {},
+   "unknown": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0,
+    "ids": [],
+    "form_steps": {},
+    "form_answers": {},
+    "by_reply_class": {},
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 0,
+    "label_off_every_value_while_unknown": 0,
+    "entry": {
+     "steps": 0,
+     "box_off_after": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "py4e-smoke/fork-py4e-smoke/py4de-ref": {
+   "tally": {
+    "answers": {
+     "armed": 9,
+     "old banned, new not: a value proved false is written whole on the box value's way (its end is not banned)": 11,
+     "replies": 9,
+     "reply false": 9,
+     "reply false: new hit": 9,
+     "reply false: old hit": 9,
+     "steps carrying the new ban": 65,
+     "steps carrying the old ban": 59
+    },
+    "questions": {
+     "armed": 2,
+     "old banned, new not: a value proved false is written whole on the box value's way (its end is not banned)": 1,
+     "replies": 2,
+     "reply false": 2,
+     "reply false: new hit": 2,
+     "reply false: old hit": 2,
+     "steps carrying the new ban": 2,
+     "steps carrying the old ban": 2
+    }
+   },
+   "gate1": {},
+   "reach": {
+    "answers": {
+     "a form PY4e's list held": 9
+    },
+    "questions": {
+     "a form PY4e's list held": 2
+    }
+   },
+   "gate2": {
+    "box_value_bans": 0,
+    "box_value_ban_ids": [],
+    "recorded_spellings_equal_to_box_or_unread": 0,
+    "final_slot_off_box_while_scorer_reads_box": []
+   },
+   "largest_ban": 676,
+   "steps_over_bias_max": 0,
+   "seconds": 28,
+   "hit_keys": {
+    "false": [
+     "py2gen-159#0",
+     "py2gen-159#0r1",
+     "py2gen-159#0r2",
+     "py2gen-44#0",
+     "py2gen-44#0r1",
+     "py2gen-44#0r2",
+     "py2gen-44#1",
+     "py2gen-44#1r1",
+     "py2gen-44#1r2"
+    ]
+   },
+   "ban_ms": {
+    "steps": 208,
+    "median": 0.06,
+    "p99": 679.23,
+    "max": 696.04
+   },
+   "escape_ids": {},
+   "unknown": {
+    "steps": 0,
+    "answers": 0,
+    "questions": 0,
+    "ids": [],
+    "form_steps": {},
+    "form_answers": {},
+    "by_reply_class": {},
+    "steps_in_the_last_slot": 0,
+    "steps_box_side_unknown_too": 0,
+    "label_off_every_value_while_unknown": 0,
+    "entry": {
+     "steps": 0,
+     "box_off_after": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "miss": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": [],
+     "by_reply_class": {}
+    },
+    "escape_through_unknown": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  }
+ }
+}
