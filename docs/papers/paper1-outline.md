@@ -1,0 +1,137 @@
+# Paper 1 outline: intervening in a reasoning model's token stream, what worked and what did not
+
+[ภาษาไทย](paper1-outline.th.md)
+
+Status: outline, 2026-12-06. Nothing here is a result that is not already in the catalog; every MIP number below carries its record
+status (found with its path, catalog only, or record not found), its build label, its distinct questions where the source gives them,
+and its evidence strength. The literature is [references.md](../knowledge/references.md) (sections R19 and R20 hold the closest work).
+
+## Scope, in the developer's words
+
+- "paper แรกเราจะเอาแค่การแทรกแซง token พร้อมข้อที่ได้ผลและข้อที่ไม่ได้ผลที่เราสะสมไว้ ส่วน MIP Math กับ MIP Antiloop เอาไว้แสดงเฉยๆว่าการแทรกแซงนี้ทำอะไรได้บ้าง"
+  (translated: paper 1 covers only the token intervention, with what worked and what did not that we accumulated; MIP-Math and
+  MIP-Antiloop only show what the intervention can do).
+- "มันคือ paper แรกก่อนจะนำ Module อื่นๆออกไปเป็น paper ถัดๆไปเช่น MIP Search + DKS" (translated: it is the first paper, before other
+  modules go out as later papers, e.g. MIP-Search + DKS).
+- Cross-model and bf16 scaling is the next phase, on the LANTA supercomputer (access pending): future work, not a blocker.
+- On the outside-voice evidence: "งานที่จะ breakthrough ได้นั้นต้องมีหลักฐานมาหักล้างอยู่แล้ว" (translated: breakthrough work must bring
+  evidence that refutes). The recorded failures, with their reasons, are presented as evidence against prior approaches, not as
+  weaknesses.
+
+## 1. Claims
+
+The contribution is a **study, a set of design rules and a catalog**, not an interface.
+
+1. **The study.** What token-level acts (force, ban, bias, a cut and a continuation) do when aimed at a reasoning model's thinking and
+   licensed only by exact checks, measured with paired, sampled runs, an arm half and a final half split before reading, and a
+   fresh set. Demonstrated on MIP-Math and MIP-Antiloop.
+2. **The design rules**, each stated with the evidence that led to it:
+   - **Voice.** Every token software puts reads as the model's own thinking (first person or plain mathematics); no note, hint,
+     instruction or tag. Evidence: notes and sentences on a correct value drew re-checks (row C1 below). What is not yet shown: a
+     same-content comparison of the two voices (row C2; owed item O3).
+   - **Exact checks only.** Software acts or writes only where its check is exact (true or false, never "unknown"); a wrong value
+     software puts stops the mechanism.
+   - **Answer classes by who wrote the value:** the model's own; guided by software (software steered or put the value the answer
+     states); written by software. Reported as data, never pooled.
+   - **The step back goes before the wrong value**, not after it, so no wrong value stands in the context.
+   - **The value at its slot rather than feedback after the error.** Acts after the model's own chain is finished were reverted on
+     record (PB-01); the value steered as the model writes it is the design MIP-Math kept.
+3. **The catalog:** 41 kinds of intervention and 36 problems with their causes, the failures kept
+   ([interventions](../knowledge/interventions.md), [problems](../knowledge/problems.md)); in paper 1 the entries of MIP-Math,
+   MIP-Antiloop and the cross-module lessons, with the other modules' numbers held back (section 4).
+
+**Not claimed as new:** the hook interface (AICI / llguidance, ATLAS-RTC 2603.27905); rollback with a first-person correction line
+(2611.13107, interwhen 2602.11202, Answer Engineering 2606.21121); exact checks during decoding as such (2611.13107, SAGE); writing
+into the thinking and its effects as such (2503.24370, 2603.20620, 2602.07470).
+
+**Every novelty sentence in the paper says "not found in our search"** (five searches, 2026-12-06; references.md, "What we did not
+find anywhere else"). The candidate sentences: an exactly computed value steered into a reasoning model's thinking at its slot, in its
+own notation, with no training for it; the step back licensed by an exact check tied to the question, joined to the value at its
+slot; a ban after `</think>` of a value proved false; a catalog of decoding-time interventions on the thinking with the negative
+results kept; answers classed by who wrote the value.
+
+## 2. Section plan
+
+1. **Introduction.** The LLM as one system in an architecture; a research bottleneck turned into an engineering problem (AGENTS.md,
+   "The aim"). Software computes, the model reasons; the intervention happens in the token stream while the model decodes. The
+   contribution as in section 1.
+2. **Background and related work** (from references.md):
+   - runtime control layers and programmable decoding (R19, R3; AICI, ATLAS-RTC, Answer Engineering, LMQL, SGLang, SMC steering);
+     placed in the taxonomy of 2406.16838 (token-level acts using external information, with partial-sequence rollback, inside one
+     generation; not meta-generation) and 2308.03188 (generation-time against post-hoc correction);
+   - exact checks during decoding (2611.13107, interwhen, SAGE, monitor-guided decoding, the GSM8K calculator);
+   - text inserted into the reasoning (R20): causal effect, robustness, adoption against reversion, detection, voice;
+   - closing the thinking and loops (R13, R14; s1, ThinkBrake, AlphaOne, 2609.03633, MGT-B, loop rescue);
+   - bans and constrained decoding (R15; PICARD, XGrammar, CRANE);
+   - the hidden-state route not taken (R18).
+   **The threats to novelty answered** (each a paragraph): (T1) the hook set is a known interface: agreed; the claim is the study
+   and the catalog, and each intervention reduces to the hooks; (T2) exact checks with a first-person correction exist: the
+   difference (at the slot against after the error, step back before the wrong value, no extra model call, answer classes) must be
+   measured, owed item O2; (T3) writing into the thinking is studied: MIP's inserted content is correct by exact check, and MIP's
+   problem names are mapped onto the existing ones (leakage = spurious termination, 2609.03633; self-doubt = re-checks; revert =
+   Answer Engineering's repeated return); (T4) the voice effect is known or contradicted: no paper found compares the two voices on
+   the same correct content inside the thinking; single model stated as scope; (T5) inserted values are adopted, not reverted: the
+   literature is split (2503.19326 against 2603.16331, 2506.15894); PB-01's conditions stated.
+3. **Method.** The token channel (tokens in; force, raise, ban, bias out; a continuation from a cut point) and its engine points;
+   the readers and checks; the rule of voice and the list of fixed strings with their test; answer classes; the testing line (first
+   pass of control, hash split, paired arms on one card, the stop and pass rules, arm half, final half, fresh set); build labels.
+4. **The catalog of interventions and problems.** Each entry: the act, where, kind, ruling, best measured result with its build label,
+   why it worked or failed, what transfers. Problems with their cases stated without a set's wording.
+5. **Demonstrations.** MIP-Math (the value at `=`, the question line, the closing line, the step back) and MIP-Antiloop (the loop
+   close by kind, the answer close, the answer rewind): what the intervention can do, with the core table's contrasts.
+6. **Discussion.** The core table read as evidence against prior approaches (section 3), each contrast with its strength label;
+   what the stack study shows and does not show; transfers across modules (the lessons only).
+7. **Limitations and future work.** One model and one build (Qwen3.5-4B NVFP4 W4A8 on llama.cpp; an A100 bf16 arm for part of the
+   history); cross-model and bf16 scaling on LANTA (access pending) as the next phase; the owed items not done by submission.
+
+## 3. The core table: published approach against our evidence
+
+Evidence strength: **F** frozen or final measurement (a frozen set, the final half or a fresh set nobody had read); **D** development
+rows (rows already read, a fork test at stored points, or a probe on selected rows); **R** replay only (stored text, no new
+generation). Record status: **found** (path given), **catalog only** (the catalog page states it and cites an issue; no file in
+`results/`), **record not found**. "Numbers held" means the evidence is in a module held for a later paper (section 4); only the lesson
+appears.
+
+| # | Published approach | Our evidence | MIP numbers, with build label, distinct q, strength and record status |
+|---|---|---|---|
+| C1 | Notes, hints and instructions in the thinking report gains: Thinking Intervention (2503.24370), START's hints (2503.04625), ThinkPilot (2510.12063); doubt triggered by an intervention aids recovery (2602.07470) | A note or sentence vouching for a **correct** value draws the check it meant to prevent; the plain value is re-checked at the model's usual rate (PB-02, IV-M14). This compares a note or sentence against the plain value, not one voice against another | Re-check word within 300 characters, against the value plus a new line: ` (exact)` +24 and +22 points (41 -> 65 %, 35 -> 57 %); `This value is exact and final.` +27 and +35 points. **4B bf16 · vLLM · A100**, 42 points from 7 failing items, 3 samples per point (126 per arm), answers not scored, noise band about ±15 points as that comment states. **D.** **Catalog only:** [inject.md](../inject.md#--inline-plain-and-the-exact-note) citing the Strata-xeno#298 comment "Guideline arms at the same points" (read 2026-12-06, numbers agree); no file in `results/`. inject.md's footnote: the note's effect is model-specific (opposite on Gyro-M) |
+| C2 | No paper found compares first-person and outside-voice text of the same correct content inside the thinking; nearest: 2611.08811 (own-style payload succeeds, user voice never; input side), 2606.12747 (style mismatch drives flagging) | **The two voices are not separated by our records.** Same-content settle lines in an outside voice and in the first person ended about as many doubt loops, and neither ends a loop alone; a system-line hint against its first-person token-stream twin was not beyond noise, in the hint's favour | Settle probe, 49 round-9 doubt loops (34 q), one seed, rule score: outside-voice settle 7 (6 q), first-person voice 6 (5 q), voice without re-check words 8 (6 q), plain 2 (2 q). **4B NVFP4 W4A8 · llama.cpp · PC layer.** **D.** **Found:** `results/settle-probe-r9/outcomes.json` (recounted 2026-12-06; its reader field holds labels such as "same" and "different", to be read before a reader score is quoted). Session 3 m1: `convsys` (system-line hint) 8 of 10 right, `convention` (first-person steered line) 5 of 14, on control's base with no closer; paired 5 to 1 on 10 pairs (6 q), not beyond noise. **4B NVFP4 W4A8 · llama.cpp+MIP · Colab L4.** **D.** Counts **found** in `results/bed4/m1-final.txt`; the pairing **catalog only** ([per-arm bed plan](../plans/2026-11-27-per-arm-bed-plan.md)). Owed: O3 |
+| C3 | Feedback after the error: 2611.13107 keeps the wrong step and appends a first-person "Wait, the line above is not correct ..."; interwhen injects "Wait, ..." after a rollback; SAGE rejects and resamples; Answer Engineering rewrites spans by rule and reports the model "repeatedly returns to premature ... commitment despite successive rewrites" | After the model's own chain is finished, a correction or a value is reverted: the model redoes its work (PB-01, IV-M13, IV-A5). MIP-Math kept the value steered at its slot instead. **No head-to-head on the same rows yet** (owed O2). The sandbox's reverts are the strongest evidence on record; numbers held | `--check-hand` (a correction after each hand value): 116 against base 121 on DeepMind 160; 22 values corrected on 17 rows, the model redid the work after each. **4B bf16 · vLLM · L4, thinking off** (inject.md; failures I11 gives only "4B · L4"). **D.** **Catalog only** (inject.md citing mip-research#12); record not found in `results/`. `--loop-value` (the exact value before a close): value right 12 of 20 times, adopted on 0 of 2 division rows. **4B bf16 · vLLM · A100.** **D.** **Catalog only** ([antiloop.md](../antiloop.md), failures P14); record not found. MIP's own feedback-style line, `bx-wp-check` (`--wrong-path` check variant): +2 / -5, stopped on the bed 4 arm half. **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer.** **D.** **Catalog only** ([benchmarks.md](../benchmarks.md), bed 4); `results/bed4/live/w4-pc.json` holds a smaller stage with other counts (+1 / -1 of 24 pairs), so the +2 / -5 record is **not found**. The value at the slot: right value's first token already the model's rank 1 at 277 of 300 puts (92.3 %). **4B NVFP4 W4A8 · llama.cpp · RTX 5060 Ti**, round 9 General traces. **R.** **Found:** `results/token-channel/rank_probe.txt` |
+| C4 | Closing the thinking on a signal: s1 budget forcing (2501.19393), ThinkBrake (2510.00546), AlphaOne (2505.24863), DEER; an injected `</think>` does not reliably end reasoning (2609.03633); interrupted models leak reasoning into the answer (2510.11713) | Wording does not end a doubt loop; the close does (PB-03, IV-A6). ThinkBrake's margin never fired in doubt loops. A close right after a steered value let the work move into the reply, the failure 2609.03633 names (IV-M15). A close too early boxes an unfinished step (PB-04, L7) | Settle probe as in C2: close 31 (24 q) of 49, settle then close 32 (25 q), plain 2; ThinkBrake arm 0 right. **D.** **Found:** `results/settle-probe-r9/outcomes.json`; "`</think>` never within 1.0 nat in 47 loops" **catalog only** ([settle plan](../plans/2026-11-10-settle-adoption-plan.md)). Loop close on loop rows: 37 of 48 against 25, +13 / -1, cut answers 23 -> 3. **4B bf16 · vLLM · A100.** **D** (rows selected as loops). **Catalog only** (antiloop.md citing mip-research#19); record not found. `--question-close`: 3 right -> wrong of 20 pairs, the work moved into the reply. **4B NVFP4 W4A8 · llama.cpp · PC layer**, 10 rows x 2 seeds, rule score. **D.** **Found:** `results/answer-phase/README.md`. Close too early: 25 answers with the pattern, 3 hurt (round 9). **Catalog only** (failures L7); record not found |
+| C5 | Loop rollback and re-decode: MGT-B (2607.20129), one 1.5B 4-bit model, MATH-500 54.73 % -> 56.40 %, 53 fixed and 28 broken (McNemar p = 0.0073), no gain on Omni-MATH; loop rescue at 2 bits (2606.02011) | Close by loop kind, licensed by a loop read; nothing re-decoded but the answer rewind. On sets nobody had read, the stack broke almost nothing; its gain is on answers control left stuck, and the cross-tab does not separate the closers from the steered values (PB-01, CM-00) | `stack` on fresh-1127 (60 q never seen x 2 seeds): 118 / 120 by the rule, 120 / 120 by the reader, against control 108 / 109; +11 / -0 by the reader (p 0.0005), +11 / -1 by the rule (p 0.003). **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer** (RTX 4070 SUPER). **F.** **Found:** `results/bed4/live/final-fresh1127-whole-4070.json`. Round 9 frozen set, General Style with the closers against control: 215 vs 161 of 240 by the rule, 216 vs 161 by the reader, p 9e-13. **4B NVFP4 W4A8 · llama.cpp · PC layer.** **F.** **Catalog only** ([benchmarks.md](../benchmarks.md) citing mip-research#19); record not found in `results/`. Stack study cross-tab, bed 4 (586 pairs, 293 q, rule score): `stack` right where control was not on 80 answers, 79 (65 q) where control ended stuck, 1 (1 q) of the 8 (5 q) finished wrong; `stack` never stuck; 3 right answers (3 q) turned finished wrong; of the 80 wins a closer or step back in 40 (34 q), a needed steer in 64 (56 q), neither in 7 (6 q). **Pooled across arm-half and final stages** (W6-MATH and W4b FPab are arm-half stages), descriptive, not an ablation. **Found:** `results/modules-1205/stack-study-bed4-crosstab.json`. The puts alone lost (197 vs 209 of 240; **4B bf16 · vLLM · A100**, failures I10): **catalog only** (benchmarks.md citing mip-research#19). Owed: O1 |
+| C6 | Bans for structure: PICARD (2109.05093), XGrammar (2411.15100), CRANE (2502.09061, the reasoning left free); bans cost accuracy on small models (2605.26128, 2609.23742) | MIP's bans after `</think>` (rulings 14, 15) are this mechanism; the open question is cost on a 4B model. The Syntax ban had no room: every call was written after `</think>`, calls parse and fit. A ban with no exit turns finished-wrong into stuck (PB-24): a lesson, numbers held (sandbox) | SY6 BFCL control first pass: 291 q, 582 answers, every finish a stop; SY7 (12 sets): no room on every set by the rule written before reading (reach under 5 q). **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer.** **D** (first passes, reach counts). **Found:** `results/modules-1202/sy6-bfcl-fp.json`, `results/modules-1205/sy7-fp.json`. The ban with no exit: numbers held |
+| C7 | Readers of the model's text: 2611.13107 extracts identities by regex; interwhen forks the model to extract states; SAGE parses claims at math spans | A reader that binds a name to a value misreads natural language (a size, a what-if, a prose word) as the variable's value; its precision is read by hand on a seeded sample fixed before reading, before any count is quoted as reach (PB-36). The lesson transfers to every reader of the thinking | Numbers held (sandbox). Lesson only |
+| C8 | Exact checks against model-judged ones: guard models and verifiers that decide "wrong" with a model (CARE, DSVD, Streaming-VR, interwhen's extraction); guarded repair accepts a replacement only under deterministic guards (2605.24613) | Software acts only on an exact check; a wrong value software puts is the one finding that stops a mechanism (PB-23). The check is exact, but not infallible: two misreads are on record | H3 (1,526 fresh traces of four other models): 0 false of 41,176 puts. **R.** **Catalog only** ([inject.md](../inject.md), "Inline put"). Token channel on 16 missed rows: 2 wrong of 5,699 steered values (an evaluator read `x 10^k` after a division as one number; ERRATA MR-39, MR-40). **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer.** **D.** **Catalog only** (interventions IV-M2, ERRATA) |
+| C9 | The hidden-state route: OccamLLM (2406.06576), STARS (2601.22484), ROM (2603.22016), LPSR (2604.18567) read or write activations | MIP cut every read or write of hidden state (PB-22): the probes and writes it built did not pass their gates, and a module any engine plugs in cannot assume a head per model | Input heads 0 of 12 exact operand tuples on template-held-out cases (T1); a residual write rewrote right values at up to 59 of 60 control points (T8). **Catalog only** ([failures.md](../failures.md) T1, T8; [learned.md](../learned.md) for T1); results/ records not checked. **D** |
+
+**The stack study's honest reading (C5).** The gain on record on bed 4 is on answers control left stuck (79 of 80 wins). The events
+in those answers do not separate the closers from the steered values: 40 of the 80 hold a closer or step back, 64 a needed steer, 7
+neither, and many hold both. That the closers made the gain is what the earlier ablation on another build supports (the puts alone
+lost, I10), not what this cross-tab shows. Whether the value at its slot fixes a finished-wrong answer has no evidence either way (8
+answers, 5 q). The ablation that would separate them is owed (O1).
+
+## 4. Held back for later papers
+
+- **MIP-Search and DKS** (the next paper, "MIP Search + DKS"): SE1-SE3 results, the step back before a guessed name, the retrieved
+  fact steered in. Lesson that may appear without numbers: ruling 17, an atom steered faithfully from a stale store is the data's
+  fault, not the mechanism's, counted with a note (PB-25).
+- **MIP-Sandbox (the Python mini-sandbox):** PY4 (a)-(c), PY4b variants, PY4d, PY4e/PY4f, PY5. Lessons that may appear without
+  numbers: the value steered after the model's own finished chain is reverted (PB-01, its strongest evidence); a raise moves only a
+  token the sampler keeps (PB-05, also met in Math, whose numbers may appear); a ban needs an exit (PB-24); a ban's membership must
+  equal the scorer's reading (PB-06); a reader binding a name to a value misreads prose (PB-36).
+- **MIP-Tools / MCP Adapter:** TL3-TL12, the tool livelock (IV-A7). Lesson: a loop that crosses turns is a kind of its own (PB-04,
+  PB-27).
+- **Decision for the developer or the advisor:** the sandbox's revert counts are the strongest evidence for PB-01 and for contrast
+  C3. Under the scope above they are held; if paper 1 should carry them as evidence for the contrast (not as a sandbox result), that
+  is a scope call to make before drafting C3.
+
+## 5. Owed before submission
+
+| # | Item | Needs the GPU? |
+|---|---|---|
+| O1 | **The ablation of the closers against the steered values on bed 4**, on the room where control ends stuck and where it finishes wrong: `stack` against `stack` without the puts (closers only) and against the puts without the closers, paired on one card, arm half then final half. A CPU replay cannot show it: a replay stops at the act and cannot show what the model writes after one part is removed (PB-11); the CPU can only fix the rows and count where each part would act | **Yes** (PC layer); row selection on CPU |
+| O2 | **The arm in 2611.13107's style against the value at its slot, on the same rows**: feedback after the error built from MIP's existing `--wrong-path` line (the wrong step kept, the first-person line with both sides' values, no right value), against the value steered at its slot, against control. First the simulation gate on stored traces (CPU), then paired live | Simulation on CPU; the comparison **yes** |
+| O3 | **The voice twin**: the same correct content put as a first-person line and as an outside sentence at the same points, measured by the re-checks drawn and by right answers turned wrong, on the 4B (fork tests at stored points). Without it the paper says "a note on a correct value draws re-checks" (C1), not "the outside voice draws re-checks" | **Yes** |
+| O4 | **What follows a close** (2609.03633, 2510.11713): on stored `stack` records, count reasoning written after an injected `</think>`, a second `</think>`, and the answer's tokens, per close kind | No (CPU, stored records) |
+| O5 | **A check of every number in the table**: move the catalog-only records into `results/` from their issues or from the work folder (the #298 guideline arms, round 9's frozen set, I10, the A100 loop rows, `--check-hand`, `--loop-value`, L7, H3, T1/T8); resolve `bx-wp-check` +2 / -5 and `bx-vcc` +3 / -10 against `results/bed4/live/w4-pc.json` (+1 / -1 and +1 / -0 of 24 pairs); read the settle record's reader field before quoting a reader score | No (CPU) |
+| O6 | Cross-model and bf16 scaling (LANTA, access pending) | Future work, not a blocker |
