@@ -20,7 +20,7 @@ Claims in the issues that were later withdrawn, corrected or never confirmed: [E
 
 Every pattern that made the model wrong, read by hand, with its fix and whether the fix was tested: [failure patterns](failures.md).
 
-What every kind of intervention did and why, the problems met with their lessons, and the checklist to run before designing or measuring a mechanism in any module (developer, 2026-12-06): [knowledge](knowledge/README.md). Where MIP stands among other people's published work, with every paper to cite: [references](knowledge/references.md). The outline of paper 1 (the token intervention, with what worked and what did not; MIP-Math and MIP-Antiloop as demonstrations): [paper 1 outline](papers/paper1-outline.md).
+What every kind of intervention did and why, the problems met with their lessons, and the checklist to run before designing or measuring a mechanism in any module (developer, 2026-12-06): [knowledge](knowledge/README.md). Where MIP stands among other people's published work, with every paper to cite: [references](knowledge/references.md). The outline of paper 1 (the token intervention, with what worked and what did not; MIP-Math and MIP-Antiloop as demonstrations): [paper 1 outline](papers/paper1-outline.md). Its open work, gates and order: [paper 1 plan](plans/2026-12-06-paper1-plan.md).
 
 The open work on the mathematics side, in order, with a link to every sub-plan: [master plan](plans/2026-11-25-math-master-plan.md). The open work on MIP-Search, MIP-Tools / MCP Adapter, MIP-Syntax and the Python mini-sandbox, since 2026-12-02: [modules master plan](plans/2026-12-02-modules-master-plan.md). The developer's Dynamic Knowledge System RFC sits under MIP-Search: [DKS RFC](plans/2026-12-02-dks-rfc.md), its items in the plan's [section DK](plans/2026-12-02-modules-master-plan.md#dk-dynamic-knowledge-system-under-mip-search).
 
@@ -202,7 +202,7 @@ MIP-Tools / MCP Adapter, MIP-Search, MIP-Sandbox) พร้อมปัญหา
 ทุกหน้าที่เขียนว่า "in best config" หมายถึงอยู่ใน `stack` ส่วนผลของตัวปิด loop บน bf16 คือ "loop rows บน A100"
 (**4B bf16 · vLLM · A100**) ซึ่งตัวปิดทั้งหมดของมันรันอยู่ใน `stack`
 
-การแทรกแซงแต่ละแบบทำอะไรและทำไม ปัญหาที่เจอพร้อมบทเรียน และ checklist ที่ต้องไล่ก่อนออกแบบหรือวัดกลไกใน module ใดก็ตาม (ผู้พัฒนา 2026-12-06): [knowledge](knowledge/README.md) MIP อยู่ตรงไหนเมื่อเทียบกับงานตีพิมพ์ของคนอื่น พร้อม paper ทุกชิ้นที่ต้องอ้าง: [references](knowledge/references.th.md) โครงของ paper แรก (การแทรกแซง token พร้อมสิ่งที่ได้ผลและไม่ได้ผล โดยมี MIP-Math กับ MIP-Antiloop เป็นตัวอย่าง): [โครง paper แรก](papers/paper1-outline.th.md)
+การแทรกแซงแต่ละแบบทำอะไรและทำไม ปัญหาที่เจอพร้อมบทเรียน และ checklist ที่ต้องไล่ก่อนออกแบบหรือวัดกลไกใน module ใดก็ตาม (ผู้พัฒนา 2026-12-06): [knowledge](knowledge/README.md) MIP อยู่ตรงไหนเมื่อเทียบกับงานตีพิมพ์ของคนอื่น พร้อม paper ทุกชิ้นที่ต้องอ้าง: [references](knowledge/references.th.md) โครงของ paper แรก (การแทรกแซง token พร้อมสิ่งที่ได้ผลและไม่ได้ผล โดยมี MIP-Math กับ MIP-Antiloop เป็นตัวอย่าง): [โครง paper แรก](papers/paper1-outline.th.md) งานที่ยังเปิดอยู่ เกณฑ์ผ่านและลำดับของ paper แรก: [แผน paper แรก](plans/2026-12-06-paper1-plan.md#แผน-paper-แรก-ภาษาไทย)
 
 ### หมวด
 
