@@ -192,6 +192,11 @@ class NeverOffTheBox(unittest.TestCase):
             self.assertEqual(r(text, v)[0], 'unknown', text)
         self.assertEqual(r('5', 6)[0], 'on')                    # `5.99999999999999999999` reads 6: the price of exactness
 
+    def test_a_walk_that_cannot_finish_is_unknown(self):
+        # a digit run past Python's int limit, a nest past the stack: never 'off' (the box side stays open)
+        for text, v in (('9' * 5000, 5), ('[' + '1, ' * 3000, [1] * 3000), ('(' * 200, (1,))):
+            self.assertEqual(CC.reach(text, v)[0], 'unknown')
+
     def test_where_a_new_line_is_free(self):
         # a span and a fence are stripped whole by the scorer; a box is cut on its line, a line's right side is one line
         self.assertEqual(CC.reach('\n(1, 2', (1, 2), 'span'), ('on', False))

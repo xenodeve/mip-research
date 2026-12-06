@@ -95,6 +95,8 @@ class Replay:
         self.t = Tally()
         self.box_bans, self.recorded_bad, self.slot_disagree = [], [], []
         self.most, self.over_cap = 0, 0
+        self.hit_keys = defaultdict(list)   # reply class -> the answer keys with a step the new ban took
+        self.ms = []                        # the new ban's time per step where a slot is open (ms)
         self.gate1 = {}
         self.reach4 = Tally()
         from tools.igc.tir4b import BIAS_MAX
@@ -148,7 +150,10 @@ class Replay:
         whole_seen = False
         for k in range(len(reply_ids)):
             prefix = self.tok.decode(reply_ids[:k])
+            t0 = time.perf_counter()
             ids_n, _tg, why_n = new.ban(prefix)
+            if CC.slot_of(prefix) is not None:
+                self.ms.append((time.perf_counter() - t0) * 1000)
             ids_o, _to, _wo = old.ban(prefix)
             if why_n and why_n.startswith('a value proved false is written whole'):
                 whole_seen = True
@@ -186,10 +191,20 @@ class Replay:
         t.add('steps carrying the old ban', qid, steps_old)
         t.add(f'reply {cls}', qid)
         t.add(f'reply {cls}: new {"hit" if hit_new is not None else "no hit"}', qid)
+        if hit_new is not None:
+            self.hit_keys[cls].append(key)
         t.add(f'reply {cls}: old {"hit" if hit_old is not None else "no hit"}', qid)
         if cls == 'false' and hit_new is None:
             t.add('escape (new): ' + ('a value proved false written whole on the box value\'s way' if whole_seen else 'other'),
                   qid)
+
+
+def ms_summary(ms):
+    if not ms:
+        return None
+    ms = sorted(ms)
+    return dict(steps=len(ms), median=round(ms[len(ms) // 2], 2), p99=round(ms[min(len(ms) - 1, int(len(ms) * 0.99))], 2),
+                max=round(ms[-1], 2))
 
 
 def load_jsonl(p):
@@ -285,7 +300,8 @@ def main(argv=None):
                 gate2=dict(box_value_bans=len(rp.box_bans), box_value_ban_ids=sorted({k for k, _ in rp.box_bans}),
                            recorded_spellings_equal_to_box_or_unread=len(rp.recorded_bad),
                            final_slot_off_box_while_scorer_reads_box=sorted(rp.slot_disagree)),
-                largest_ban=rp.most, steps_over_bias_max=rp.over_cap, seconds=round(time.time() - t0))
+                largest_ban=rp.most, steps_over_bias_max=rp.over_cap, seconds=round(time.time() - t0),
+                hit_keys={c: sorted(v) for c, v in rp.hit_keys.items()}, ban_ms=ms_summary(rp.ms))
             print(name, d, json.dumps(sets[f'{name}/{Path(d).parent.name}/{Path(d).name}']), flush=True)
     Path(a.out).write_text(json.dumps(dict(
         plan='modules master plan PY4f (ruling 15): the replay of --code-ban-read beside --code-ban on PY4e\'s stored fork replies; '

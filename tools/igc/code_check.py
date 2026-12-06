@@ -588,6 +588,11 @@ _DEC = re.compile(r'(\d*)(?:(\.)(\d*))?(?:([eE])([+-]?)(\d*))?\Z')
 _UNK = ('unk',)
 
 
+# what a reading that fails raises (not a literal, an escape, the int digit limit); a deep nest (RecursionError, MemoryError) is not
+# caught here: reach() turns it into 'unknown', so it never reads as 'off'
+_NOT_READ = (ValueError, SyntaxError, TypeError, OverflowError, AttributeError, KeyError, IndexError, ZeroDivisionError)
+
+
 def _lit(text):
     """ast.literal_eval (the scorer's own reader), its warnings on an escape it does not know kept quiet (the value is the same)."""
     import warnings
@@ -606,7 +611,7 @@ def _eq(a, b):
     """The set's `==` (cruxeval_equal) between two literal values."""
     try:
         return bool(a == b)
-    except Exception:   # noqa: BLE001 - a comparison that raises is no match
+    except _NOT_READ:   # noqa: BLE001 - a comparison that raises is no match
         return False
 
 
@@ -714,7 +719,7 @@ def _number(t, i, V, ws, sign):
     if j < n:   # the token is finished: the scorer's own reading
         try:
             val = _lit(tok)
-        except Exception:   # noqa: BLE001 - not a literal
+        except _NOT_READ:   # noqa: BLE001 - not a literal
             return []
         if isinstance(val, bool) or not _numeric(val):
             return []
@@ -736,7 +741,7 @@ def _number(t, i, V, ws, sign):
         return []
     try:
         whole = _eq((-1 if sign < 0 else 1) * _lit(tok), V)
-    except Exception:   # noqa: BLE001
+    except _NOT_READ:   # noqa: BLE001
         whole = False
     return [('end', whole)]
 
@@ -753,7 +758,7 @@ def _decode_partial(prefix, q, content):
             c = c[:b]
         try:
             return _lit(prefix + q + c + q)
-        except Exception:   # noqa: BLE001
+        except _NOT_READ:   # noqa: BLE001
             if '\\' not in c:
                 return None
             c = c[:c.rfind('\\')]
@@ -806,7 +811,7 @@ def _string(t, i, V, ws, box):
             return [('end', False)] if V[:len(acc) + len(d)] == acc + d else []
         try:
             piece = _lit(t[pos:close + len(q)])
-        except Exception:   # noqa: BLE001
+        except _NOT_READ:   # noqa: BLE001
             return []
         acc = acc + piece
         if V[:len(acc)] != acc:
@@ -965,7 +970,15 @@ def reach(text, value, kind='line'):
     """(state, whole) of a slot's text against one value, as the scorer reads the slot: state 'on' (some completion of `text` reads
     equal to `value` by the set's `==`), 'off' (none can: proved by the walk), 'unknown' (not decided); `whole`: the text as written
     already reads equal to it. `kind` 'box' (after `\\boxed{`: the scorer cuts the box by matching braces on one line, so a brace
-    inside a string or a new line at the top is 'unknown'), 'line' (after `==` / `returns`), 'span' (`[ANSWER]`), 'fence'."""
+    inside a string or a new line at the top is 'unknown'), 'line' (after `==` / `returns`), 'span' (`[ANSWER]`), 'fence'. A walk
+    that cannot finish (a nest past the stack, a digit run past Python's int limit, a float overflow) is 'unknown', never 'off'."""
+    try:
+        return _reach(text, value, kind)
+    except (RecursionError, MemoryError, ValueError, OverflowError):
+        return 'unknown', False
+
+
+def _reach(text, value, kind):
     t = str(text)
     box = kind == 'box'
     n = len(t)
