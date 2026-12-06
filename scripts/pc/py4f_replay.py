@@ -19,6 +19,7 @@ The record (--out) holds ids and counts only: never a value, a gold, a box value
 import argparse
 import json
 import random
+import re
 import sys
 import time
 from collections import Counter, defaultdict
@@ -81,6 +82,85 @@ def reply_class(text, box, falses):
     return 'other'
 
 
+def _open_quote(t):
+    """The quote of a string literal still open at the end of `t` (its prefix letters ignored), or None."""
+    quote, i = None, 0
+    while i < len(t):
+        c = t[i]
+        if quote:
+            if c == '\\':
+                i += 2
+                continue
+            if t.startswith(quote, i):
+                i += len(quote)
+                quote = None
+                continue
+        elif c in '\'"':
+            quote = c * 3 if t.startswith(c * 3, i) else c
+            i += len(quote)
+            continue
+        i += 1
+    return quote
+
+
+def unknown_form(s, kind, value):
+    """The form class of a slot text `s` whose reading against `value` (code_check.reach) is 'unknown', classified mechanically from
+    the text by the walk's own 'unknown' sources, first match wins. A class only: the text is never returned."""
+    t = str(s)
+    try:
+        CC._reach(t, value, kind)
+    except (RecursionError, MemoryError, ValueError, OverflowError):
+        return 'a walk that cannot finish (a nest past the stack or a number past the limit)'
+    n = len(t)
+    i = CC._skip(t, 0, CC._WS_ALL if kind in ('span', 'fence') else CC._WS_TOP)
+    if i < n and t[i] == '`':
+        while i < n and t[i] == '`':
+            i += 1
+        i = CC._skip(t, i, CC._WS_TOP)
+    if i < n and t[i] in '\n\r':
+        return 'a new line at the top of the slot'
+    body = t[i:]
+    mask = CC._strings_mask(body)
+    outside = ''.join(' ' if m else c for c, m in zip(body, mask))
+    depth = most = 0
+    for c in outside:
+        depth += c in '(['
+        depth -= c in ')]'
+        most = max(most, depth)
+    if most > 60:
+        return 'deep nesting'
+    if body[:1] == '#':
+        return 'a comment before any value'
+    if body[:1] == '\\':
+        return 'a backslash before any value (a LaTeX command or a line continuation)'
+    if '#' in outside:
+        before = body[:outside.index('#')].rstrip()
+        if before and CC.reach(before, value, kind) == ('on', True):
+            return 'a comment after a value that reads as the false value'
+        return 'a comment after other text'
+    if '\\' in outside:
+        return 'a backslash after a value (a line continuation)'
+    if kind == 'box' and any(m and c in '{}' for c, m in zip(body, mask)):
+        return 'a brace inside a string in a box'
+    if kind == 'box' and '\n' in outside:
+        return 'a new line inside a box'
+    if re.search(r'[+-]\s*\(', outside):
+        return 'a sign before a parenthesis'
+    if re.search(r'(?<![0-9A-Za-z_.])0[xXoObB]|\d_|\d[jJ]', outside):
+        return 'a number in another base, with an underscore or a j'
+    if re.search(r'[0-9.]\s*[+-]', outside):
+        return 'a complex tail (a number, then a sign)'
+    if '{' in outside or re.search(r'\bset\b', outside) or CC.unordered(value):
+        return 'a dict or a set'
+    if _open_quote(body) is not None:
+        return 'an unfinished string the walk does not decode'
+    if isinstance(value, complex):
+        return 'a complex value'
+    if isinstance(value, float) and value in (float('inf'), float('-inf')):
+        return 'an infinite float'
+    return 'other'
+
+
 def last_slot_start(reply):
     """The character offset where the reply's last slot opens (after its opener), or None."""
     last = None
@@ -99,6 +179,15 @@ class Replay:
         self.ms = []                        # the new ban's time per step where a slot is open (ms)
         self.gate1 = {}
         self.reach4 = Tally()
+        self.escape_new = defaultdict(list)   # the escape reason -> the answer keys (gate 4's 'escape (new)' tally, with its ids)
+        # the false side's 'unknown' (no ban from that value at that step): steps, form classes, entries, misses, escapes
+        self.u_steps, self.u_keys = 0, {}
+        self.u_form_steps, self.u_form_keys = Counter(), defaultdict(set)
+        self.u_cls_steps, self.u_cls_keys = Counter(), defaultdict(dict)
+        self.u_last, self.u_box_unk, self.u_label = 0, 0, 0
+        self.u_entry, self.u_entry_keys, self.u_entry_box_off = 0, {}, 0
+        self.u_miss, self.u_miss_keys = 0, defaultdict(dict)
+        self.u_escape = {}
         from tools.igc.tir4b import BIAS_MAX
         self.cap = BIAS_MAX
 
@@ -148,6 +237,10 @@ class Replay:
         steps_new = steps_old = 0
         g1 = dict(slot_open_at_char=start, hits_in_last_slot=[], old_ids_in_last_slot=0) if key in self.stop else None
         whole_seen = False
+        f_end = None   # the value proved false the scorer reads at the reply's end (a reply of class 'false')
+        if cls == 'false':
+            got = CC.code_value(text)
+            f_end = next((j for j, F in enumerate(new.false_v) if cruxeval_equal(F, got)), None)
         for k in range(len(reply_ids)):
             prefix = self.tok.decode(reply_ids[:k])
             t0 = time.perf_counter()
@@ -174,6 +267,7 @@ class Replay:
                     hit_old = k
                 if not ids_n:
                     t.add(f'old banned, new not: {why_n}', qid)
+            self.unknown_step(key, qid, k, prefix, reply_ids[k], new, box, cls, start, ids_n, why_n, hit_new, f_end)
             if g1 is not None and start is not None and len(prefix) >= start:
                 if reply_ids[k] in ids_n:
                     g1['hits_in_last_slot'].append(dict(step=k, chars_into_slot=len(prefix) - start))
@@ -195,8 +289,69 @@ class Replay:
             self.hit_keys[cls].append(key)
         t.add(f'reply {cls}: old {"hit" if hit_old is not None else "no hit"}', qid)
         if cls == 'false' and hit_new is None:
-            t.add('escape (new): ' + ('a value proved false written whole on the box value\'s way' if whole_seen else 'other'),
-                  qid)
+            why = 'a value proved false written whole on the box value\'s way' if whole_seen else 'other'
+            t.add('escape (new): ' + why, qid)
+            self.escape_new[why].append(key)
+
+    def unknown_step(self, key, qid, k, prefix, tid, new, box, cls, start, ids_n, why_n, hit_new, f_end):
+        """One step's false side: the values proved false whose reading of the open slot is 'unknown' (no ban from them here), the
+        form class of the slot there, and what the written token did (an entry into 'unknown'; a miss: 'on' a value proved false,
+        'off' the box value, no slot opened, that value not already whole, and still not in the ban). Outside the ban's timing."""
+        sl = CC.slot_of(prefix)
+        if sl is None or not new.false_v:
+            return
+        kind, s = sl
+        st = [CC.reach(s, F, kind) for F in new.false_v]
+        unk = [j for j, (a, _w) in enumerate(st) if a == 'unknown']
+        last = start is not None and len(prefix) >= start
+        if unk:
+            self.u_steps += 1
+            self.u_keys[key] = qid
+            for f in {unknown_form(s, kind, new.false_v[j]) for j in unk}:
+                self.u_form_steps[f] += 1
+                self.u_form_keys[f].add(key)
+            self.u_cls_steps[cls] += 1
+            self.u_cls_keys[cls][key] = qid
+            self.u_last += last
+            self.u_box_unk += CC.reach(s, box, kind)[0] == 'unknown'
+            self.u_label += why_n == 'the slot is off every value proved false'
+            if f_end in unk and last and (hit_new is None or hit_new >= k):
+                self.u_escape[key] = qid
+        after = s + self.pieces[tid]
+        if CC._OPENER.search(after):
+            return
+        entry = miss = False
+        for j, F in enumerate(new.false_v):
+            a0, w0 = st[j]
+            if a0 != 'on':
+                continue
+            a1 = CC.reach(after, F, kind)[0]
+            if a1 == 'unknown':
+                entry = True
+            elif a1 == 'on' and not w0 and tid not in ids_n and not new.box_open(after, kind):
+                miss = True
+        if entry:
+            self.u_entry += 1
+            self.u_entry_keys[key] = qid
+            self.u_entry_box_off += not new.box_open(after, kind)
+        if miss:
+            self.u_miss += 1
+            self.u_miss_keys[cls][key] = qid
+
+    def unk_out(self):
+        def ids(d):
+            return dict(answers=len(d), questions=len(set(d.values())), ids=sorted(d))
+        miss_all = {k: q for d in self.u_miss_keys.values() for k, q in d.items()}
+        return dict(
+            steps=self.u_steps, **ids(self.u_keys),
+            form_steps=dict(sorted(self.u_form_steps.items())),
+            form_answers={f: len(v) for f, v in sorted(self.u_form_keys.items())},
+            by_reply_class={c: dict(steps=self.u_cls_steps[c], **ids(d)) for c, d in sorted(self.u_cls_keys.items())},
+            steps_in_the_last_slot=self.u_last, steps_box_side_unknown_too=self.u_box_unk,
+            label_off_every_value_while_unknown=self.u_label,
+            entry=dict(steps=self.u_entry, box_off_after=self.u_entry_box_off, **ids(self.u_entry_keys)),
+            miss=dict(steps=self.u_miss, **ids(miss_all), by_reply_class={c: len(d) for c, d in sorted(self.u_miss_keys.items())}),
+            escape_through_unknown=ids(self.u_escape))
 
 
 def ms_summary(ms):
@@ -283,31 +438,43 @@ def main(argv=None):
     p.add_argument('--stop', nargs='*', default=[], help='the stop list\'s answer keys (gate 1), read in the first set')
     p.add_argument('--only', nargs='*', default=[], help='replay these answer keys alone (a quick look)')
     p.add_argument('--out', required=True)
+    p.add_argument('--resume', action='store_true', help='keep the folders --out already holds and replay only the rest')
     a = p.parse_args(argv)
     from transformers import AutoTokenizer
     from tools.igc.token_trie import vocab_pieces
     tok = AutoTokenizer.from_pretrained(a.tok)
     pieces = vocab_pieces(tok)
     sets = {}
+    if a.resume and Path(a.out).exists():
+        sets = json.loads(Path(a.out).read_text(encoding='utf-8')).get('sets') or {}
+
+    def write():   # after every folder, so a stopped run resumes from the folders it finished
+        Path(a.out).write_text(json.dumps(dict(
+            plan='modules master plan PY4f (ruling 15): the replay of --code-ban-read beside --code-ban on PY4e\'s stored fork replies; '
+                 'only what the ban would have taken at each stored step is replayed, what the model writes after a ban is a live '
+                 'question',
+            script='scripts/pc/py4f_replay.py', build='the records: 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer; the replay: CPU, no engine',
+            inputs=dict(sets=a.set, work=a.work, stop=a.stop), sets=sets), indent=1) + '\n', encoding='utf-8')
     for i, (name, bank_p, dirs) in enumerate(a.set):
         bank = seeded(load_jsonl(bank_p), a.work)
         for d in dirs.split(','):
+            label = f'{name}/{Path(d).parent.name}/{Path(d).name}'
+            if label in sets:
+                continue
             t0 = time.time()
             rp = Replay(tok, pieces, a.stop if i == 0 else (), a.only)
             arm_dir(rp, d, bank)
-            sets[f'{name}/{Path(d).parent.name}/{Path(d).name}'] = dict(
+            sets[label] = dict(
                 tally=rp.t.out(), gate1=rp.gate1, reach=rp.reach4.out(),
                 gate2=dict(box_value_bans=len(rp.box_bans), box_value_ban_ids=sorted({k for k, _ in rp.box_bans}),
                            recorded_spellings_equal_to_box_or_unread=len(rp.recorded_bad),
                            final_slot_off_box_while_scorer_reads_box=sorted(rp.slot_disagree)),
                 largest_ban=rp.most, steps_over_bias_max=rp.over_cap, seconds=round(time.time() - t0),
-                hit_keys={c: sorted(v) for c, v in rp.hit_keys.items()}, ban_ms=ms_summary(rp.ms))
-            print(name, d, json.dumps(sets[f'{name}/{Path(d).parent.name}/{Path(d).name}']), flush=True)
-    Path(a.out).write_text(json.dumps(dict(
-        plan='modules master plan PY4f (ruling 15): the replay of --code-ban-read beside --code-ban on PY4e\'s stored fork replies; '
-             'only what the ban would have taken at each stored step is replayed, what the model writes after a ban is a live question',
-        script='scripts/pc/py4f_replay.py', build='the records: 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer; the replay: CPU, no engine',
-        inputs=dict(sets=a.set, work=a.work, stop=a.stop), sets=sets), indent=1) + '\n', encoding='utf-8')
+                hit_keys={c: sorted(v) for c, v in rp.hit_keys.items()}, ban_ms=ms_summary(rp.ms),
+                escape_ids={w: sorted(v) for w, v in sorted(rp.escape_new.items())}, unknown=rp.unk_out())
+            print(name, d, json.dumps(sets[label]), flush=True)
+            write()
+    write()
 
 
 if __name__ == '__main__':
