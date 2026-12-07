@@ -326,6 +326,31 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   conditional or what-if clause, and in prose that states no assignment or state of that name; its precision is read by hand on a
   seeded sample fixed before reading, and reported, before any of its counts is quoted as reach (CM-09, CM-16; PB-11).
 
+### PB-37 Non-exact drifting / paraphrasing answer-turn loop escapes `--early-cycle`, `--shape-cap` and `--cover-cap 32768`
+- **Case:** in the answer turn (after `</think>`), especially after a post-`</think>` ban blocks the model's preferred false value, the
+  model enters a long non-exact loop (paraphrasing, re-explaining, or cycling through varied text whose 12-gram overlap stays below
+  `--cover-cap 32768`'s 97 % threshold and which forms no exact token cycle). `--answer-close` never fires, and with `--max-tokens 0`
+  the answer grows past 100k-190k+ tokens toward the 262,144 context ceiling. Under 1-token HTTP polling (`--code-ban-read` before Q9),
+  each step re-decodes and re-scans the growing reply on CPU while GPU utilization drops to ~8-30 % (~4 tok/s wall).
+- **Evidence (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, frozen `run-d4d5820`, stamp `b86bf53`; 2026-12-07):**
+  - `PY4f` development look attempt 1 on `bank-room` (`C:/Users/xenod/mip-work/modules-cpu/py4f/devlook-py4e-final/fork-bank-room`, dead
+    arm under `c_arm_dies`, diagnostic only, never pooled): `py4fal` finished 145 of 146 answers in 21,625 s (all 145 `stop`, 31 right by
+    rule against `py4fal-ref`'s 1 of 146, 1,862 ban events, 0 `chosen_banned`, 0 rewinds > 2; both PY4e stop answers `py2gen-4#1` and
+    `py2gen-456#3` banned and ended right). The single remaining answer `py2gen-40#1` ran alone for > 8.5 hours past `191,007` tokens
+    (`truncated = 0`) without triggering `--answer-close`, and was stopped by the developer as a loop (2026-12-07: "จดไว้ก่อนเลยว่า Loop
+    แบบนี้เรายังจับไม่ได้แล้วจะมาพัฒนา antiloop ต่อจากข้อมูลนี้ | ทำการหยุดไปเลยเพราะมันวนแล้ว ตีเป็น loop ซะ").
+  - Prior related instance: SE3 fresh set (`simpleqa-468#0`, unmarked, `141,634` kept tokens, a whitespace run in the answer turn before
+    the answer close; `results/modules-1205/se3-fresh-pair.json`).
+- **Cause:** MIP-Antiloop's current answer-turn detectors rely on exact token cycles (`--early-cycle`), fixed-shape repeats
+  (`--shape-cap 1024`), or >= 97 % 12-gram overlap over a 32,768-token window (`--cover-cap 32768`). A drifting or paraphrasing loop
+  in the reply stays below 97 % 12-gram cover and never trips `--answer-close`.
+- **Status:** open (recorded 2026-12-07 for future MIP-Antiloop development). Meanwhile, Q9 (ruling 18, PR #35) moves post-`</think>`
+  ban-only onto the async MIP Token Channel to remove the 1-token HTTP bottleneck; the next `PY4f` dev look runs on Q9's build in a fresh
+  folder (`-r2`, never pooled with dead attempt 1).
+- **How not to repeat it:** (1) treat any answer-turn loop that escapes `--cover-cap 32768` as an Antiloop detection gap to measure and
+  close with a lower-overlap / semantic-or-progress-based answer-turn guard (with a stated bound and zero right-turned-wrong safety gate);
+  (2) never run post-`</think>` bans over 1-token HTTP polling (ruling 18, Q9).
+
 ---
 
 ## ภาษาไทย
@@ -621,3 +646,23 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **วิธีไม่ให้ซ้ำ:** ตัวอ่านที่ผูกชื่อกับค่าต้องปฏิเสธชื่อที่ตามหลัง "length of", "number of" หรือ "size of" ชื่อในประโยคเงื่อนไขหรือประโยคสมมติ
   และชื่อในประโยคธรรมดาที่ไม่ได้บอกการกำหนดค่าหรือสถานะของชื่อนั้น ความแม่นของมันต้องอ่านด้วยมือบนตัวอย่าง seed ที่กำหนดก่อนอ่าน และรายงาน
   ก่อนจะยกจำนวนใดของมันเป็น reach (CM-09, CM-16; PB-11)
+
+### PB-37 ลูปแบบวนเปลี่ยนคำ/เลื่อนไปเรื่อย ๆ ในช่องคำตอบหลุดรอด `--early-cycle`, `--shape-cap` และ `--cover-cap 32768`
+- **กรณี:** ในช่วงคำตอบ (หลัง `</think>`) โดยเฉพาะหลังตัวห้ามหลัง `</think>` บล็อกค่าผิดที่ model อยากตอบ model อาจเข้าสู่ลูปที่ไม่ซ้ำเป๊ะ
+  (เปลี่ยนถ้อยคำ อธิบายวนซ้ำ หรือไล่ลองค่าไปเรื่อย ๆ จน 12-gram overlap ต่ำกว่าเกณฑ์ 97 % ของ `--cover-cap 32768` และไม่เป็น exact token cycle)
+  `--answer-close` จึงไม่ทำงาน และเมื่อ `--max-tokens 0` คำตอบจะยาวทะลุ 100k-190k+ token มุ่งหน้าสู่เพดาน context 262,144 ยิ่งเมื่อรันผ่าน
+  HTTP ทีละ 1 token (`--code-ban-read` ก่อน Q9) CPU ต้อง decode และ scan คำตอบยาวซ้ำทุก token ทำให้ GPU utilization ตกเหลือ ~8-30 % (~4 tok/s wall)
+- **หลักฐาน (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, frozen `run-d4d5820`, stamp `b86bf53`; 2026-12-07):**
+  - `PY4f` dev look รอบที่ 1 บน `bank-room` (`C:/Users/xenod/mip-work/modules-cpu/py4f/devlook-py4e-final/fork-bank-room`, arm ตายตามกฎ
+    `c_arm_dies`, ใช้เป็น diagnostic เท่านั้น ไม่นำไปรวมผล): `py4fal` จบ 145 จาก 146 คำตอบใน 21,625 วินาที (จบ `stop` ทั้ง 145, ถูก 31 ตาม rule
+    เทียบ `py4fal-ref` 1 จาก 146, มี `code ban` 1,862 ครั้ง, `chosen_banned` 0, rewind เกิน 2 เท่ากับ 0; เคสหยุดของ PY4e ทั้งสองตัวคือ
+    `py2gen-4#1` และ `py2gen-456#3` โดนห้ามและจบถูกทั้งคู่) เหลือคำตอบสุดท้ายตัวเดียวคือ `py2gen-40#1` ที่วิ่งลำพังนานกว่า 8.5 ชม. ทะลุ `191,007`
+    token (`truncated = 0`) โดย `--answer-close` ไม่ตัด ผู้พัฒนาจึงสั่งหยุดและนับเป็นลูป (2026-12-07: "จดไว้ก่อนเลยว่า Loop แบบนี้เรายังจับไม่ได้แล้วจะมาพัฒนา antiloop ต่อจากข้อมูลนี้ | ทำการหยุดไปเลยเพราะมันวนแล้ว ตีเป็น loop ซะ")
+  - กรณีก่อนหน้าที่คล้ายกัน: ชุด fresh ของ SE3 (`simpleqa-468#0`, unmarked, `141,634` kept tokens, วนช่องว่างในช่องคำตอบก่อนโดนปิด;
+    `results/modules-1205/se3-fresh-pair.json`)
+- **สาเหตุ:** ตัวจับลูปช่วงคำตอบของ MIP-Antiloop ปัจจุบันพึ่ง exact token cycle (`--early-cycle`), ซ้ำรูปเดิม (`--shape-cap 1024`), หรือ 12-gram
+  ซ้ำ >= 97 % ในหน้าต่าง 32,768 token (`--cover-cap 32768`) ลูปที่เปลี่ยนถ้อยคำหรือเลื่อนไปเรื่อย ๆ จึงไม่ถึงเกณฑ์ 97 % และไม่สั่ง `--answer-close`
+- **สถานะ:** เปิดไว้สำหรับพัฒนา MIP-Antiloop ต่อจากข้อมูลนี้ (บันทึก 2026-12-07) ระหว่างนี้ Q9 (คำตัดสินข้อ 18, PR #35) ย้ายการห้ามหลัง `</think>`
+  ไปวิ่งบน Async MIP Token Channel เพื่อตัดคอขวด HTTP 1-token แล้วค่อยรัน `PY4f` dev look รอบใหม่บน build ของ Q9 ในโฟลเดอร์ใหม่ (`-r2`, ไม่รวมกับรอบที่ 1)
+- **วิธีไม่ให้ซ้ำ:** (1) นับลูปช่วงคำตอบที่หลุด `--cover-cap 32768` เป็นช่องว่างของ Antiloop เพื่อออกแบบตัวตรวจจับช่วงคำตอบที่ไม่ต้องพึ่ง overlap 97 %
+  (พร้อมที่มาของเพดานและ safety gate 0 คำตอบถูกกลายเป็นผิด); (2) ห้ามรันการห้ามหลัง `</think>` ผ่าน HTTP ทีละ 1 token (คำตัดสินข้อ 18, Q9)
