@@ -71,6 +71,7 @@ class Channel:
         self.watch = []
         self.low, self.did = set(), False   # --tokprob-low, --did (opt-in; see the module's docstring)
         self.block, self.alt = False, []    # --block, --alt-ids (opt-in, --syntax-soft)
+        self.post_think_ban, self.post_think_ban_ms = False, 30000
         self.send_lock = threading.Lock()
         self.connect_lock = threading.Lock()
         self.misses = self.closed = 0
@@ -112,6 +113,8 @@ class Channel:
                     if m.get('t') == 'hello':
                         self.triggers, self.think_close = set(m['triggers']), m['think_close']
                         self.number_start = set(m.get('number_start') or ())
+                        self.post_think_ban = bool(m.get('post_think_ban', False))
+                        self.post_think_ban_ms = max(1, min(120000, int(m.get('post_think_ban_ms', 30000))))
                     elif m.get('t') == 'plan':
                         self.plans[(m['slot'], m['seq'])] = m
                     elif m.get('t') == 'watch':
@@ -134,10 +137,11 @@ class Channel:
                 with self.cv:
                     self.ok = False
 
-    def take(self, slot, seq):
+    def take(self, slot, seq, timeout_ms=None):
+        wait_ms = self.wait_ms if timeout_ms is None else timeout_ms
         began = time.perf_counter()
         with self.cv:
-            self.cv.wait_for(lambda: (slot, seq) in self.plans or not self.ok, timeout=self.wait_ms / 1000)
+            self.cv.wait_for(lambda: (slot, seq) in self.plans or not self.ok, timeout=wait_ms / 1000)
             m = self.plans.pop((slot, seq), None)
         if self.timing is not None:
             with self.timing_lock:
@@ -147,7 +151,7 @@ class Channel:
         with self.cv:
             if m is None:
                 self.misses += 1
-                print(f'mip-channel: no plan for slot {slot} seq {seq} in {self.wait_ms} ms ({self.misses} missed)', flush=True)
+                print(f'mip-channel: no plan for slot {slot} seq {seq} in {wait_ms} ms ({self.misses} missed)', flush=True)
             return m
 
 
@@ -158,12 +162,15 @@ class Shim:
         self.salt = int(hashlib.sha256(mip_id.encode()).hexdigest()[:8], 16)
         self.seq, self.pending, self.active, self.node, self.ban_now = 0, 0, False, 0, False
         self.plan, self.think_closed = None, False
+        self.post_think_ban, self.bias, self.bias_step = False, [], 0
+        if self.ch.post_think_ban and self.ch.think_close is not None and self.ch.think_close in prompt:
+            self.think_closed = True
         self.ask_next, self.step_ban, self.top = False, set(), []   # --block: the plan's ask_next and one-step ban; the dist sent
         self.sig = [x for x in signals if x != 'router' or moe]   # the router only on a mixture of experts
         self.moe, self.n_tok, self.cand_seq, self.plan_seq, self.cand_allowed = moe, 0, None, -1, None
         # the open names the prompt's length, as the patch does since 2026-11-25; FAKE_OPEN_PROMPT=1 sends the prompt itself, as the
         # shim did before (a measurement, channel_timing.py: the long open held back every request's first plan)
-        op = dict(t='open', mip_id=mip_id, slot=slot, probs=probs, caps=['bias', 'dag_bias'] + (['block'] if ch.block else []))
+        op = dict(t='open', mip_id=mip_id, slot=slot, probs=probs, caps=['bias', 'dag_bias', 'post_think_ban'] + (['block'] if ch.block else []))
         if os.environ.get('FAKE_OPEN_PROMPT'):
             op['prompt'] = prompt
         else:
@@ -179,7 +186,10 @@ class Shim:
                 op['moe'] = dict(layers=moe[0], n_expert=moe[1], k=moe[2])
             op['synthetic'] = True
         ch.send(op)
-        ch.send(dict(t='ask', slot=slot, seq=0))
+        ask0 = dict(t='ask', slot=slot, seq=0)
+        if self.think_closed:
+            ask0['post_think'] = True
+        ch.send(ask0)
 
     def apply(self, want):
         """The token of this step: `want` (the stored answer's next) unless the plan forbids it. None: after_ban took it."""
@@ -193,12 +203,30 @@ class Shim:
                     top = [[int(want), 0.5]] + [[int(a), round(0.5 / len(alts), 6)] for a in alts]
                 self.top = top
                 self.ch.send(dict(t='dist', slot=self.slot, seq=self.pending, top=top))
-            m = self.ch.take(self.slot, self.pending)
+            timeout_ms = self.ch.post_think_ban_ms if (self.think_closed and self.ch.post_think_ban) else self.ch.wait_ms
+            m = self.ch.take(self.slot, self.pending, timeout_ms=timeout_ms)
             self.pending = -1
             if m is not None and self.ch.block:
                 self.step_ban = {int(t) for t in m.get('step_ban') or ()}
                 self.ask_next = bool(m.get('ask_next'))
-            if m is not None and m.get('dag') is not None:
+            if m is not None:
+                if isinstance(m.get('post_think_ban'), bool):
+                    self.post_think_ban = m['post_think_ban']
+                if isinstance(m.get('bias'), list):
+                    steps = []
+                    for step in m['bias']:
+                        one = []
+                        for t, b in step:
+                            bf = float(b)
+                            if self.think_closed:
+                                if bf < 0.0:
+                                    one.append((int(t), bf))
+                            elif bf == bf and bf not in (float('inf'), float('-inf')):
+                                one.append((int(t), bf))
+                        steps.append(one)
+                    self.bias = steps
+                    self.bias_step = 0
+            if m is not None and not self.think_closed and m.get('dag') is not None:
                 edges = [{int(t): int(n) for t, n in e} for e in m['dag']['edges']]
                 end = m['dag']['end']
                 sound = 0 <= end <= len(edges) and all(0 <= n < len(edges) or n == end for e in edges for n in e.values())
@@ -218,6 +246,10 @@ class Shim:
             if tok in self.step_ban:
                 tok = next((int(t) for t, _ in self.top if int(t) not in self.step_ban), tok)
             self.step_ban = set()
+        if self.bias_step < len(self.bias):
+            banned = {t for t, b in self.bias[self.bias_step] if b <= -50.0}
+            if tok in banned:
+                tok = next((int(t) for t, _ in self.top if int(t) not in banned), tok)
         if self.ban_now and tok in self.plan['after_ban']:
             tok = None
         self.ban_now = False
@@ -261,8 +293,18 @@ class Shim:
         self.n_tok += 1
         if 'draft' in self.sig and self.n_tok % 32 == 0 and len(ahead) >= 3:   # SYNTHETIC: 3 drafted, 2 accepted
             self.ch.send(dict(t='draft', slot=self.slot, at=self.n_tok, ids=[int(x) for x in ahead[:3]], acc=2))
+        if self.bias:
+            self.bias_step += 1
+            if self.bias_step >= len(self.bias):
+                self.bias, self.bias_step = [], 0
         if tok == self.ch.think_close:
             self.think_closed, self.active = True, False
+            self.bias, self.bias_step = [], 0
+            if self.ch.post_think_ban:
+                self.seq += 1
+                self.pending = self.seq
+                self.ch.send(dict(t='ask', slot=self.slot, seq=self.pending, post_think=True))
+                return
         if self.active:
             nxt = self.plan['edges'][self.node].get(tok)
             if nxt is None:
@@ -279,6 +321,10 @@ class Shim:
             self.seq += 1
             self.pending = self.seq
             self.ch.send(dict(t='ask', slot=self.slot, seq=self.pending))
+        elif self.think_closed and self.ch.post_think_ban and self.post_think_ban:
+            self.seq += 1
+            self.pending = self.seq
+            self.ch.send(dict(t='ask', slot=self.slot, seq=self.pending, post_think=True))
 
 
 def load_tokenizer(path):
