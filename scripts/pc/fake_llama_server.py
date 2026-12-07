@@ -250,7 +250,8 @@ class Shim:
         if self.bias_step < len(self.bias):
             banned = {t for t, b in self.bias[self.bias_step] if b <= Replay.BAN}
             if tok in banned:
-                tok = next((int(t) for t, _ in self.top if int(t) not in banned), tok)
+                alt = next((int(t) for t, _ in self.top if int(t) not in banned), None)
+                tok = alt   # None -> Replay.generate skips this banned stored token (like --ban-bias)
         if self.ban_now and tok in self.plan['after_ban']:
             tok = None
         self.ban_now = False
@@ -409,7 +410,13 @@ class Replay:
                     st['cursor'] += 1
                     continue
                 t = shim.apply(want) if shim else want
-                if t is None:   # after_ban took the stored token: the next one is offered
+                if shim and self.bias_log and shim.bias_step < len(shim.bias) and shim.bias[shim.bias_step]:
+                    with self.bias_lock:
+                        with open(self.bias_log, 'a', encoding='utf-8') as f:
+                            f.write(json.dumps(dict(key=mip_id or None, n_predict=most,
+                                                    logit_bias=[[tid, bv] for tid, bv in shim.bias[shim.bias_step]],
+                                                    channel=True)) + '\n')
+                if t is None:   # after_ban or channel ban took the stored token: the next one is offered
                     st['cursor'] += 1
                     continue
                 if t == want:
