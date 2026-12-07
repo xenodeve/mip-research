@@ -1,0 +1,2546 @@
+{
+ "commit": "88553860400ca68260361b1ea26576c94044acbb",
+ "flags_hash": "1a7814caf61ae25d81728dcb7748dddc53a1985ac31a72a111f4747dc5455d79",
+ "flags": [
+  "--inline-calc",
+  "--mathbackend",
+  "--inline-plain",
+  "--inline-style",
+  "general",
+  "--no-digit-join",
+  "--guard-progress",
+  "--loop-close",
+  "--answer-close",
+  "--early-cycle",
+  "--shape-cap",
+  "1024",
+  "--cover-cap",
+  "32768",
+  "--think-only",
+  "--question-quote",
+  "--approx-put",
+  "--answer-rewind",
+  "2",
+  "--letter-count",
+  "--question-line",
+  "--long-value",
+  "--channel",
+  "--stream-detect",
+  "--closed-equation",
+  "--algorithm-track",
+  "--repetend",
+  "--steer-needed"
+ ],
+ "time": "2026-12-07T14:28:54+0700",
+ "skipped": [
+  "b1 shim harness"
+ ],
+ "dirty": false,
+ "seconds": 4982,
+ "gate": "scripts/pc/integration_gate.py",
+ "notes": [
+  "a2: applies to 1deefcca3 (4 files changed, 2 created)"
+ ],
+ "modules": {
+  "search-oracle": {
+   "status": "pass",
+   "exercise": {
+    "--search-steer": {
+     "count": 1,
+     "what": "a `retrieved` event applied (the fact steered into the thinking at the guessed name)"
+    }
+   },
+   "detail": null
+  },
+  "search-oracle-antiloop": {
+   "status": "pass",
+   "exercise": {
+    "--search-steer": {
+     "count": 1,
+     "what": "a `retrieved` event applied (the fact steered into the thinking at the guessed name)"
+    }
+   },
+   "detail": null
+  },
+  "search-dk1": {
+   "status": "pass",
+   "exercise": {
+    "--search-steer": {
+     "count": 1,
+     "what": "a `retrieved` event applied (the fact steered into the thinking at the guessed name)"
+    }
+   },
+   "detail": null
+  },
+  "search-dk1-antiloop": {
+   "status": "pass",
+   "exercise": {
+    "--search-steer": {
+     "count": 1,
+     "what": "a `retrieved` event applied (the fact steered into the thinking at the guessed name)"
+    }
+   },
+   "detail": null
+  },
+  "search-form-passage": {
+   "status": "pass",
+   "exercise": {
+    "--search-steer": {
+     "count": 1,
+     "what": "a `retrieved` event applied (the fact steered into the thinking at the guessed name)"
+    },
+    "--search-form": {
+     "count": 1,
+     "what": "a `retrieved` event applied in the set's form"
+    }
+   },
+   "detail": null
+  },
+  "search-form-subject": {
+   "status": "pass",
+   "exercise": {
+    "--search-steer": {
+     "count": 1,
+     "what": "a `retrieved` event applied (the fact steered into the thinking at the guessed name)"
+    },
+    "--search-form": {
+     "count": 1,
+     "what": "a `retrieved` event applied in the set's form"
+    }
+   },
+   "detail": null
+  },
+  "modules-all-search": {
+   "status": "pass",
+   "exercise": {
+    "--search-steer": {
+     "count": 1,
+     "what": "a `retrieved` event applied (the fact steered into the thinking at the guessed name)"
+    },
+    "--search-form": {
+     "count": 1,
+     "what": "a `retrieved` event applied in the set's form"
+    }
+   },
+   "detail": null
+  },
+  "tool-open-bias": {
+   "status": "pass",
+   "exercise": {
+    "--tool-open": {
+     "count": 1,
+     "what": "a `tool open` event applied (the call opened at the line start)"
+    }
+   },
+   "detail": null
+  },
+  "tool-open-force": {
+   "status": "pass",
+   "exercise": {
+    "--tool-open": {
+     "count": 1,
+     "what": "a `tool open` event applied (the call opened at the line start)"
+    }
+   },
+   "detail": null
+  },
+  "tool-trust": {
+   "status": "pass",
+   "exercise": {
+    "--tool-trust": {
+     "count": 2,
+     "what": "a `tool result` value steered and finished"
+    }
+   },
+   "detail": null
+  },
+  "tool-repeat-ban": {
+   "status": "pass",
+   "exercise": {
+    "--tool-repeat-ban": {
+     "count": 1,
+     "what": "a `tool repeat ban` event (the call's opening token banned after a call repeated with the same reply)"
+    }
+   },
+   "detail": null
+  },
+  "call-skeleton": {
+   "status": "pass",
+   "exercise": {
+    "--call-skeleton": {
+     "count": 6,
+     "what": "a call skeleton step forced or raised (`call skeleton` steered)"
+    }
+   },
+   "detail": null
+  },
+  "syntax-soft": {
+   "status": "pass",
+   "exercise": {
+    "--syntax-soft": {
+     "count": 39,
+     "what": "a step of a block where a candidate that breaks the call was banned"
+    }
+   },
+   "detail": null
+  },
+  "syntax-count": {
+   "status": "pass",
+   "exercise": {
+    "--syntax-count": {
+     "count": 4,
+     "what": "a block read in its language (`syntax` blocks)"
+    }
+   },
+   "detail": null
+  },
+  "modules-all-tools": {
+   "status": "pass",
+   "exercise": {
+    "--tool-open": {
+     "count": 1,
+     "what": "a `tool open` event applied (the call opened at the line start)"
+    },
+    "--tool-trust": {
+     "count": 2,
+     "what": "a `tool result` value steered and finished"
+    },
+    "--tool-repeat-ban": {
+     "count": 1,
+     "what": "a `tool repeat ban` event (the call's opening token banned after a call repeated with the same reply)"
+    },
+    "--call-skeleton": {
+     "count": 6,
+     "what": "a call skeleton step forced or raised (`call skeleton` steered)"
+    },
+    "--syntax-soft": {
+     "count": 0,
+     "what": "a step of a block where a candidate that breaks the call was banned"
+    },
+    "--syntax-count": {
+     "count": 7,
+     "what": "a block read in its language (`syntax` blocks)"
+    }
+   },
+   "detail": null
+  },
+  "tools-antiloop": {
+   "status": "pass",
+   "exercise": {
+    "--guard-progress": {
+     "count": 0,
+     "what": "a cycle the counting check found let go, its rounds new (`guard progress` held)"
+    },
+    "--loop-close": {
+     "count": 2,
+     "what": "a `loop close` event (`</think>` put on a thinking loop)"
+    },
+    "--answer-close": {
+     "count": 1,
+     "what": "an `answer close` event (an answer loop cut to one round and the final-answer cue)"
+    },
+    "--answer-rewind": {
+     "count": 0,
+     "what": "an `answer rewind` event (an answer loop cut out whole and resampled)"
+    },
+    "--early-cycle": {
+     "count": 2,
+     "what": "an exact cycle at a line end of the thinking handled as a loop (`early_cycles`)"
+    },
+    "--shape-cap": {
+     "count": 0,
+     "what": "a loop held by the shape cap (`shape_loops`)"
+    },
+    "--cover-cap": {
+     "count": 0,
+     "what": "a loop held by the cover cap (`cover_loops`)"
+    }
+   },
+   "detail": null
+  },
+  "code-check": {
+   "status": "pass",
+   "exercise": {
+    "--code-check": {
+     "count": 1,
+     "what": "a `code output` event applied (the box value steered at a differing stated output) or a close"
+    }
+   },
+   "detail": null
+  },
+  "code-steer": {
+   "status": "pass",
+   "exercise": {
+    "--code-steer": {
+     "count": 1,
+     "what": "a `code output` event applied (the box value steered at a differing stated output)"
+    }
+   },
+   "detail": null
+  },
+  "code-answer": {
+   "status": "pass",
+   "exercise": {
+    "--code-answer": {
+     "count": 1,
+     "what": "an answer written at once from the box value, or the trust gate's refusal of it (`trust gate refused` by `code answer`: the form `program output`, trusted since the developer moved it on 2026-12-02)"
+    }
+   },
+   "detail": null
+  },
+  "block-parse": {
+   "status": "pass",
+   "exercise": {
+    "--block-parse": {
+     "count": 1,
+     "what": "a python block closed in the thinking that does not parse, counted"
+    }
+   },
+   "detail": null
+  },
+  "code-steer-close": {
+   "status": "pass",
+   "exercise": {
+    "--code-steer": {
+     "count": 1,
+     "what": "a `code output` event applied (the box value steered at a differing stated output)"
+    },
+    "--code-steer-close": {
+     "count": 1,
+     "what": "a `verified candidate close` after the steered line (`after_steer`), the form `program output`"
+    }
+   },
+   "detail": null
+  },
+  "code-raise": {
+   "status": "pass",
+   "exercise": {
+    "--code-raise": {
+     "count": 1,
+     "what": "a `code raise` plan steered at the call's output slot (the box value raised)"
+    }
+   },
+   "detail": null
+  },
+  "code-repeat": {
+   "status": "pass",
+   "exercise": {
+    "--code-steer": {
+     "count": 1,
+     "what": "a `code output` event applied (the box value steered at a differing stated output)"
+    },
+    "--code-repeat": {
+     "count": 1,
+     "what": "a value proved false stepped back on again (a second applied `code output` on one answer) or a `code suppress` plan steered at a later slot"
+    }
+   },
+   "detail": null
+  },
+  "code-return": {
+   "status": "pass",
+   "exercise": {
+    "--code-return": {
+     "count": 1,
+     "what": "a final answer the box proves false sent back to the thinking (`code answer returned`)"
+    }
+   },
+   "detail": null
+  },
+  "code-check-return": {
+   "status": "pass",
+   "exercise": {
+    "--code-check": {
+     "count": 1,
+     "what": "a `code output` event applied (the box value steered at a differing stated output) or a close"
+    },
+    "--code-return": {
+     "count": 1,
+     "what": "a final answer the box proves false sent back to the thinking (`code answer returned`)"
+    }
+   },
+   "detail": null
+  },
+  "code-ban": {
+   "status": "pass",
+   "exercise": {
+    "--code-ban": {
+     "count": 4,
+     "what": "a `code ban` event (a reply step whose request banned the tokens of a value proved false, the model's own next token taken in its place)"
+    }
+   },
+   "detail": null
+  },
+  "code-check-ban": {
+   "status": "pass",
+   "exercise": {
+    "--code-check": {
+     "count": 1,
+     "what": "a `code output` event applied (the box value steered at a differing stated output) or a close"
+    },
+    "--code-ban": {
+     "count": 4,
+     "what": "a `code ban` event (a reply step whose request banned the tokens of a value proved false, the model's own next token taken in its place)"
+    }
+   },
+   "detail": null
+  },
+  "code-check-return-ban": {
+   "status": "pass",
+   "exercise": {
+    "--code-check": {
+     "count": 1,
+     "what": "a `code output` event applied (the box value steered at a differing stated output) or a close"
+    },
+    "--code-return": {
+     "count": 1,
+     "what": "a final answer the box proves false sent back to the thinking (`code answer returned`)"
+    },
+    "--code-ban": {
+     "count": 4,
+     "what": "a `code ban` event (a reply step whose request banned the tokens of a value proved false, the model's own next token taken in its place)"
+    }
+   },
+   "detail": null
+  },
+  "code-check-ban-antiloop": {
+   "status": "pass",
+   "exercise": {
+    "--code-check": {
+     "count": 1,
+     "what": "a `code output` event applied (the box value steered at a differing stated output) or a close"
+    },
+    "--code-ban": {
+     "count": 1,
+     "what": "a `code ban` event (a reply step whose request banned the tokens of a value proved false, the model's own next token taken in its place)"
+    }
+   },
+   "detail": null
+  },
+  "code-ban-read": {
+   "status": "pass",
+   "exercise": {
+    "--code-ban-read": {
+     "count": 4,
+     "what": "a `code ban` event of the PY4f ban (its membership test the scorer's own reading, code_check.reach), the model's own next token taken in its place"
+    }
+   },
+   "detail": null
+  },
+  "code-check-ban-read-antiloop": {
+   "status": "pass",
+   "exercise": {
+    "--code-check": {
+     "count": 1,
+     "what": "a `code output` event applied (the box value steered at a differing stated output) or a close"
+    },
+    "--code-ban-read": {
+     "count": 1,
+     "what": "a `code ban` event of the PY4f ban (its membership test the scorer's own reading, code_check.reach), the model's own next token taken in its place"
+    }
+   },
+   "detail": null
+  },
+  "modules-all-code": {
+   "status": "pass",
+   "exercise": {
+    "--code-check": {
+     "count": 0,
+     "what": "a `code output` event applied (the box value steered at a differing stated output) or a close"
+    },
+    "--code-steer": {
+     "count": 0,
+     "what": "a `code output` event applied (the box value steered at a differing stated output)"
+    },
+    "--code-answer": {
+     "count": 1,
+     "what": "an answer written at once from the box value, or the trust gate's refusal of it (`trust gate refused` by `code answer`: the form `program output`, trusted since the developer moved it on 2026-12-02)"
+    },
+    "--block-parse": {
+     "count": 0,
+     "what": "a python block closed in the thinking that does not parse, counted"
+    },
+    "--code-return": {
+     "count": 0,
+     "what": "a final answer the box proves false sent back to the thinking (`code answer returned`)"
+    },
+    "--code-ban": {
+     "count": 0,
+     "what": "a `code ban` event (a reply step whose request banned the tokens of a value proved false, the model's own next token taken in its place)"
+    },
+    "--code-ban-read": {
+     "count": 0,
+     "what": "a `code ban` event of the PY4f ban (its membership test the scorer's own reading, code_check.reach), the model's own next token taken in its place"
+    }
+   },
+   "detail": null
+  }
+ },
+ "flag_sets": [
+  {
+   "name": "base",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed"
+   ],
+   "flags_hash": "1a7814caf61ae25d81728dcb7748dddc53a1985ac31a72a111f4747dc5455d79"
+  },
+  {
+   "name": "stream-act",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--stream-act"
+   ],
+   "flags_hash": "3514e718289385df6ad439ad8020a94a9ac5306defda2b7335e89fb007ca2640"
+  },
+  {
+   "name": "unified-detect",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--unified-detect"
+   ],
+   "flags_hash": "d87f7fe3ebfd1150fe381dc4273a713cf407d38d5496abebf06f1c93b54694d3"
+  },
+  {
+   "name": "glued-equals",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--glued-equals"
+   ],
+   "flags_hash": "48c15c7e28a6a8ed235fc147d6a612a5e8684c60831214767cab6ee794fcc29f"
+  },
+  {
+   "name": "closing-line",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--closing-line"
+   ],
+   "flags_hash": "9ecb1dba3d02ca3dfb85773120aa91339b6034680eb465a7ef701f76f74d99af"
+  },
+  {
+   "name": "two-evaluators",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--two-evaluators"
+   ],
+   "flags_hash": "84d94c29cf5581f707f6fe6832522e1e7f0157e187b07b247a40c0c5beaf3995"
+  },
+  {
+   "name": "two-evaluators-strict",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--two-evaluators",
+    "strict"
+   ],
+   "flags_hash": "1984b94514f6b8cf04c233d3484ce050d2bc35ac2b360007a46e433232a9f3e6"
+  },
+  {
+   "name": "relation-put",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--relation-put"
+   ],
+   "flags_hash": "ffb988ad61a7935a4b99311a63522ac05557eeeef5e7e7ec5f4a4158d437a0aa"
+  },
+  {
+   "name": "suppress-wrong",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--suppress-wrong"
+   ],
+   "flags_hash": "952ba7a8078209131c4d9d064589a8b50436ca7d1359aaccb022a1645caed194"
+  },
+  {
+   "name": "factor-fact",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--factor-fact"
+   ],
+   "flags_hash": "5115d91049abda4e0d1cff2346dc943fbd6643509c5e41625330d02fcff7e01a"
+  },
+  {
+   "name": "loop-trim",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--loop-trim"
+   ],
+   "flags_hash": "2cc3bfb6c475bfbe0a173c4fd0403a74e8fa8409b1d31c9510ecdcbc4db42f8c"
+  },
+  {
+   "name": "verified-close",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--verified-close"
+   ],
+   "flags_hash": "74428c2d094608f14a673cd784e57f39ccd8b559a5c43c8b039b88af65e7ede6"
+  },
+  {
+   "name": "loop-onset",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--loop-onset"
+   ],
+   "flags_hash": "029fdf4deeafd133534d0fe6731fd3d1446476c796743f6994ee6e2056f167b2"
+  },
+  {
+   "name": "sandbox-gate",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--sandbox-gate"
+   ],
+   "flags_hash": "7cec6b2b8177ae0aa7017c29759dd367a07e41ede0437637dd47bbd29d682f03"
+  },
+  {
+   "name": "exact-score",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--exact-score"
+   ],
+   "flags_hash": "f7a969dda4f7c7413643103034b93c655cfc95284dcc1b11b872192c4d746e8d"
+  },
+  {
+   "name": "verified-candidate-close",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--verified-candidate-close"
+   ],
+   "flags_hash": "b6362c46ac72ed17edc4ad0d7335853a209534c629b31afd07b3379a746ad1d9"
+  },
+  {
+   "name": "wrong-path-silent",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--wrong-path",
+    "silent"
+   ],
+   "flags_hash": "8ce0cea6643cd06247d43f1a5151e530eab965dd2e27009f892665c3505fcf18"
+  },
+  {
+   "name": "wrong-path-check",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--wrong-path",
+    "check"
+   ],
+   "flags_hash": "bf94e5c1b7b6ffa1368c4ed2cde8d1bc50fbecee8f27b13643fb1c99d9508615"
+  },
+  {
+   "name": "wrong-path-fact",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--wrong-path",
+    "fact"
+   ],
+   "flags_hash": "2444bf2d1f9f62cbb2b73590310696424cf807ef343ba2b7091d0ba41a18d786"
+  },
+  {
+   "name": "wrong-path-sentence",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--wrong-path",
+    "sentence"
+   ],
+   "flags_hash": "76433f4afb59b0a02f85bab4dff930d1af3b661d6c367d5abad51736c9534c47"
+  },
+  {
+   "name": "system-route",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--system-route"
+   ],
+   "flags_hash": "a9a2a4af7c985e0fe449d2dffddbb64beb20b10f31de86448d79a16d19a0228e"
+  },
+  {
+   "name": "all-route",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--stream-act",
+    "--unified-detect",
+    "--glued-equals",
+    "--closing-line",
+    "--two-evaluators",
+    "strict",
+    "--relation-put",
+    "--suppress-wrong",
+    "--factor-fact",
+    "--loop-trim",
+    "--verified-close",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--verified-candidate-close",
+    "--wrong-path",
+    "check",
+    "--system-route"
+   ],
+   "flags_hash": "725a4d5ebcd083206422bd5a4a96cf10782541544a7d3f9a7bb7a4a06edd0a1c"
+  },
+  {
+   "name": "all",
+   "flags": [
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--channel",
+    "--stream-detect",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--stream-act",
+    "--unified-detect",
+    "--glued-equals",
+    "--closing-line",
+    "--two-evaluators",
+    "strict",
+    "--relation-put",
+    "--suppress-wrong",
+    "--factor-fact",
+    "--loop-trim",
+    "--verified-close",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--verified-candidate-close",
+    "--wrong-path",
+    "check"
+   ],
+   "flags_hash": "6af13604c6e6dafb431f585e03cbff569ad75a0a856b8d30807935d72096e74d"
+  },
+  {
+   "name": "antiloop",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--answer-rewind",
+    "2",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768"
+   ],
+   "flags_hash": "e48666b33e7c663fc2e7ec90d511a265b91c5da60ce5488d1a0616e4b738293e"
+  },
+  {
+   "name": "pilot-control",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score"
+   ],
+   "flags_hash": "ba547c854f10652cb69ffe92d1cd327836e89ed841be38932ea76f18dd7e5a15"
+  },
+  {
+   "name": "pilot-convention",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--write-convention",
+    "think"
+   ],
+   "flags_hash": "837c8a87464c0f82ddb429b872ce4acef9705180e3dcbe4ac387299dad4c3806"
+  },
+  {
+   "name": "pilot-convsys",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--write-convention",
+    "system"
+   ],
+   "flags_hash": "e4ca0a13889dc76e2acc71377508e6808f58c76e7d73e3d73419c7dd5f9e19a8"
+  },
+  {
+   "name": "pilot-stack",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed"
+   ],
+   "flags_hash": "2aba21efd4560f2f18e78cbe54d011e52cade69960ac9e1697aa92232ef366f5"
+  },
+  {
+   "name": "pilot-st-stream-act",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--stream-act"
+   ],
+   "flags_hash": "3fc99345701140ca352b9e1a51c9a4cdea3c12fe16505fdc8abf2378cafb1c9c"
+  },
+  {
+   "name": "pilot-st-glued-equals",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--glued-equals"
+   ],
+   "flags_hash": "c3b7ec022512bcbc7ad1bbc733a38e3d4bd729a8d112fee5e0edc04e586363b5"
+  },
+  {
+   "name": "pilot-st-closing-line",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--closing-line"
+   ],
+   "flags_hash": "c664e5a82acf2107bbb95f04d0d9b57cdaafb528fb2dd5ee94b5065d6ad905bf"
+  },
+  {
+   "name": "pilot-st-two-eval",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--two-evaluators",
+    "strict"
+   ],
+   "flags_hash": "7049f4ed93e87fe70c298b1f018e5d3a14a3324391faeb81fb4f5a96f6a0556f"
+  },
+  {
+   "name": "pilot-st-relation-put",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--relation-put"
+   ],
+   "flags_hash": "f5a73d8812b10d17ab71f808c54e0b695ab95e665b81b21a08ba15ad5ca95983"
+  },
+  {
+   "name": "pilot-st-suppress-wrong",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--suppress-wrong"
+   ],
+   "flags_hash": "50cd738aaaa80142dbcbf94bd79c383a5d060ecb3f28dcb1049dd99685552bb5"
+  },
+  {
+   "name": "pilot-st-factor-fact",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--factor-fact"
+   ],
+   "flags_hash": "abdce1baebc73876f697a00df2104e291b588ed8938b880b2cf73013f95e3c93"
+  },
+  {
+   "name": "pilot-st-loop-trim",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--loop-trim"
+   ],
+   "flags_hash": "8ee278181e48e09422ba4cd906b0fcc9ae16b10bcc13b5e200a6963b961486dc"
+  },
+  {
+   "name": "pilot-st-verified-close",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--verified-close"
+   ],
+   "flags_hash": "4105d991e1e486626846e6cf61c27ec40e9f594fe2cbf0199fa483ea009b9372"
+  },
+  {
+   "name": "pilot-best",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--write-convention",
+    "think",
+    "--verified-candidate-close",
+    "--wrong-path",
+    "check"
+   ],
+   "flags_hash": "61bdb515a85f76c0ec0b7f3fa69d1839745ca05c9efd87c990b93f19f2fae7fd"
+  },
+  {
+   "name": "pilot-best-route",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--write-convention",
+    "think",
+    "--verified-candidate-close",
+    "--wrong-path",
+    "check",
+    "--system-route"
+   ],
+   "flags_hash": "91c371aada370ee53ef16f7831919efd6edcfb85b654b17873a832d0456b3e21"
+  },
+  {
+   "name": "bed2-bx-vcc",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--verified-candidate-close"
+   ],
+   "flags_hash": "87a7adc891ba99308edf25068085011b8b11b32a51375f7d99e912c6f4cc4a90"
+  },
+  {
+   "name": "bed2-bx-wp-check",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--wrong-path",
+    "check"
+   ],
+   "flags_hash": "58385ad01a0e09e7209d16837661cfe6a1b69c2aa0f268eae1da90c75219d55e"
+  },
+  {
+   "name": "bed2-bx-wp-sentence",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--wrong-path",
+    "sentence"
+   ],
+   "flags_hash": "fa5aac98e7ccf3a25e0d05bd18fb5faeb145fc46283a3d652883ca32f6abaefc"
+  },
+  {
+   "name": "bed2-bx-conv",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--write-convention",
+    "think",
+    "--verified-candidate-close",
+    "--wrong-path",
+    "check"
+   ],
+   "flags_hash": "63c09fd2b9d0b7481fc784e1f702c985e325277aa2921703f33522a0e706428c"
+  },
+  {
+   "name": "bed2-bx-wp-silent",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--wrong-path",
+    "silent"
+   ],
+   "flags_hash": "d0e80dd068e8a3c585e6ab445e63b93b791dc62b67e223fa97d3da7d23cef25a"
+  },
+  {
+   "name": "bed2-bx-wp-fact",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--wrong-path",
+    "fact"
+   ],
+   "flags_hash": "31b6eb3b0b710321d702bc08b5e79ce5c1b04e6f1b555e8645a54bb8d25e6a04"
+  },
+  {
+   "name": "bed2-bx-route",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--system-route"
+   ],
+   "flags_hash": "520147acf1a374d891261ff4eee41ff32c398975617e1871a8914d8eb4168dc7"
+  },
+  {
+   "name": "bed2-bx-stack-all",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--inline-calc",
+    "--mathbackend",
+    "--inline-plain",
+    "--inline-style",
+    "general",
+    "--no-digit-join",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--think-only",
+    "--question-quote",
+    "--approx-put",
+    "--answer-rewind",
+    "2",
+    "--letter-count",
+    "--question-line",
+    "--long-value",
+    "--closed-equation",
+    "--algorithm-track",
+    "--repetend",
+    "--steer-needed",
+    "--stream-act",
+    "--glued-equals",
+    "--closing-line",
+    "--two-evaluators",
+    "strict",
+    "--relation-put",
+    "--suppress-wrong",
+    "--factor-fact",
+    "--loop-trim",
+    "--verified-close"
+   ],
+   "flags_hash": "dd2df97059c469b525ac3119d255b59ae6ee1e50b22066c68e92ec3b734fcba3"
+  },
+  {
+   "name": "search-oracle",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--search-steer",
+    "oracle",
+    "--search-oracle",
+    "{fixture}/facts.jsonl"
+   ],
+   "flags_hash": "68c81b3b58c23ea9968901630a9ef7ef6afd04ec2deb13ace419c24a623b1d19"
+  },
+  {
+   "name": "search-oracle-antiloop",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--answer-rewind",
+    "2",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--search-steer",
+    "oracle",
+    "--search-oracle",
+    "{fixture}/facts.jsonl"
+   ],
+   "flags_hash": "0bb44a77b3ff49d07e092c9876ee78b6867591257be8ccd47b4512882ca0a273"
+  },
+  {
+   "name": "search-dk1",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--search-steer",
+    "dk1",
+    "--search-store",
+    "{fixture}/store"
+   ],
+   "flags_hash": "8d9865b4b844342946a2916b1d4f381d9d0c4005f2baf016e01d32e04e9e93ae"
+  },
+  {
+   "name": "search-dk1-antiloop",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--answer-rewind",
+    "2",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--search-steer",
+    "dk1",
+    "--search-store",
+    "{fixture}/store"
+   ],
+   "flags_hash": "d568281785a353257502a8eb1c821955b74fc05478d919d0d542477dc2533e67"
+  },
+  {
+   "name": "search-form-passage",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--search-steer",
+    "dk1",
+    "--search-store",
+    "{fixture}/store",
+    "--search-form",
+    "passage",
+    "--search-dump",
+    "{fixture}/dump"
+   ],
+   "flags_hash": "410929b33befa8acf6369f8a05e946631115fd3172d63897a1cc2994a76b3e1c"
+  },
+  {
+   "name": "search-form-subject",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--search-steer",
+    "dk1",
+    "--search-store",
+    "{fixture}/store",
+    "--search-form",
+    "subject_relation"
+   ],
+   "flags_hash": "ab1ed339b62046f092888660fe99f5f7471e0b98d5914461158b7b6850dbf70b"
+  },
+  {
+   "name": "modules-all-search",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--answer-rewind",
+    "2",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--search-steer",
+    "dk1",
+    "--search-store",
+    "{fixture}/store",
+    "--search-form",
+    "passage",
+    "--search-dump",
+    "{fixture}/dump"
+   ],
+   "flags_hash": "e7debd7cb21146c6eee3513b64a34c04d0c4886f8d89b0874e56be2838bb0746"
+  },
+  {
+   "name": "tool-open-bias",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--tool-open",
+    "bias"
+   ],
+   "flags_hash": "5d79118fbf78fbffa0dbbeff2702275e21e65b945e8d8ca436c41e9bbc577b07"
+  },
+  {
+   "name": "tool-open-force",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--tool-open",
+    "force"
+   ],
+   "flags_hash": "45d0de7d129ef3209ae35e3f2c864acf97cc41263d22caaffa2fbafd3ad5d3b1"
+  },
+  {
+   "name": "tool-trust",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--tool-trust"
+   ],
+   "flags_hash": "3178e1772f9eb63ceea3b352804708c7defee816a8d4443373f351678053809d"
+  },
+  {
+   "name": "tool-repeat-ban",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--tool-repeat-ban"
+   ],
+   "flags_hash": "923a652e0e8f26dee1059838fa69647edad3c0eca20b7d3f76a1e9c0b12cb9fa"
+  },
+  {
+   "name": "call-skeleton",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--call-skeleton"
+   ],
+   "flags_hash": "fd611c2c4bd7bfda6e05cc150ead2291451eb473805efe9e0693241f79a58d6c"
+  },
+  {
+   "name": "syntax-soft",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--syntax-soft"
+   ],
+   "flags_hash": "d488d4ab0f408d83bff0402550be1ab150bae0f4d7e2459a7f1b6a9a17300411"
+  },
+  {
+   "name": "syntax-count",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--syntax-count"
+   ],
+   "flags_hash": "e66b18c660dbcf1825d9667df09eff6333b4a5cd6a037c4eb72a88403255d737"
+  },
+  {
+   "name": "modules-all-tools",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--tool-open",
+    "force",
+    "--tool-trust",
+    "--tool-repeat-ban",
+    "--call-skeleton",
+    "--syntax-soft",
+    "--syntax-count"
+   ],
+   "flags_hash": "a9ed6cd095a1a798a69893347d29d9cf4a521fafa679c3cf0864164525be320b"
+  },
+  {
+   "name": "tools-antiloop",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--answer-rewind",
+    "2",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768"
+   ],
+   "flags_hash": "e48666b33e7c663fc2e7ec90d511a265b91c5da60ce5488d1a0616e4b738293e"
+  },
+  {
+   "name": "code-check",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--code-check"
+   ],
+   "flags_hash": "ea1703709383e87ecf551e028ee571f2ade2c2b4c4dff14972725f721560bfb3"
+  },
+  {
+   "name": "code-steer",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--code-steer"
+   ],
+   "flags_hash": "95f678d3d40d89932ccd1ffa6b4071372398c1e918002d0433876f7e2fe662bd"
+  },
+  {
+   "name": "code-answer",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--code-answer"
+   ],
+   "flags_hash": "45b48d328c8affdb9d682a1d80924f490501bf64a6cce9da14396d011d6c5a88"
+  },
+  {
+   "name": "block-parse",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--block-parse"
+   ],
+   "flags_hash": "9f69486450c5261c8ef9183d57773184afa8d3fb5ebec3dabb03bbb2c771dbb6"
+  },
+  {
+   "name": "code-steer-close",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--code-steer",
+    "--code-steer-close"
+   ],
+   "flags_hash": "000f663fa85b3ee9fcb9b743f83f24fdf9313ad0788a58ec29c133434f4fcbf5"
+  },
+  {
+   "name": "code-raise",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--code-raise"
+   ],
+   "flags_hash": "c0706ee3a5cef39e61250d2cd20af4f13778f9eb3e2cdb36a63ca93f0bcd6845"
+  },
+  {
+   "name": "code-repeat",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--code-steer",
+    "--code-repeat"
+   ],
+   "flags_hash": "783aee797fdd9e116532188be3b8ace4b604581597cb3d73c959ef13846a1252"
+  },
+  {
+   "name": "code-return",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--code-return"
+   ],
+   "flags_hash": "949a9f37f3b5138a86f70781a903adfbc4ff171df8f63bb6213f874645fc4c92"
+  },
+  {
+   "name": "code-check-return",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--code-check",
+    "--code-return"
+   ],
+   "flags_hash": "266c7ad3c992b987e25ef271abc5b01de59ced49892162cc44a17ecda924e7be"
+  },
+  {
+   "name": "code-ban",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--code-ban"
+   ],
+   "flags_hash": "2a0d672464c91e803e354cf90676d6d352bdffc40cd09ceb25714b3c05a9dede"
+  },
+  {
+   "name": "code-check-ban",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--code-check",
+    "--code-ban"
+   ],
+   "flags_hash": "ac7f403261654c3377ec462b58d0e2a0a6e10221c49adfeed50503bec51d761e"
+  },
+  {
+   "name": "code-check-return-ban",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--code-check",
+    "--code-return",
+    "--code-ban"
+   ],
+   "flags_hash": "c048466d251f399f2f8569e78aa536d3244a32dd6abbdcdbe4feee3fd78abf89"
+  },
+  {
+   "name": "code-check-ban-antiloop",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--answer-rewind",
+    "2",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--code-check",
+    "--code-ban"
+   ],
+   "flags_hash": "e5aa6bc50e65cd389a6646bc7f6d6a5219ed932427a150830f0ab1a42b9149fd"
+  },
+  {
+   "name": "code-ban-read",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--code-ban-read"
+   ],
+   "flags_hash": "d73fc51f940753455af46a77cbac7bd997cef5c4fd57a79736017ee027707e55"
+  },
+  {
+   "name": "code-check-ban-read-antiloop",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--answer-rewind",
+    "2",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--code-check",
+    "--code-ban-read"
+   ],
+   "flags_hash": "14b10128e6441e949a710bafd058170d07159ab3e289a9854ac5bd640b0fa579"
+  },
+  {
+   "name": "modules-all-code",
+   "flags": [
+    "--channel",
+    "--stream-detect",
+    "--unified-detect",
+    "--loop-onset",
+    "--sandbox-gate",
+    "--exact-score",
+    "--guard-progress",
+    "--loop-close",
+    "--answer-close",
+    "--answer-rewind",
+    "2",
+    "--early-cycle",
+    "--shape-cap",
+    "1024",
+    "--cover-cap",
+    "32768",
+    "--code-check",
+    "--code-steer",
+    "--code-answer",
+    "--block-parse",
+    "--code-return",
+    "--code-ban",
+    "--code-ban-read"
+   ],
+   "flags_hash": "aa14a45db9ec5b4061ea61cfc24de5bbd4e084291b0313f2eb9ae1901a042150"
+  }
+ ]
+}
