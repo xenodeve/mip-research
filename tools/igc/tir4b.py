@@ -321,7 +321,8 @@ class Arm:
                  system_route=False, question_work=False, question_close=False, steer_close=False, search_bound=False,
                  search_steer=None, code_check=False, code_steer=False, code_answer=False, block_parse=False,
                  code_steer_close=False, code_raise=False, code_repeat=False, code_return=False,
-                 tool_open=None, tool_trust=False, tool_repeat_ban=False, code_ban=False, code_ban_read=False):
+                 tool_open=None, tool_trust=False, tool_repeat_ban=False, code_ban=False, code_ban_read=False,
+                 first_person_python=None):
         # the question's program as software's fixed computation (modules plan PY4, 2026-12-02; tools/igc/code_check.py): (a)
         # --code-check, a stated output checked against the box value (equal: the close; unequal: the box value steered), (b)
         # --code-steer, the box value steered where a stated output differs, (c) --code-answer, answered at once by software;
@@ -369,6 +370,9 @@ class Arm:
         self.verified_candidate_close = verified_candidate_close   # B: a stated candidate checked true and whole closes the thinking
         self.wrong_path = wrong_path   # C: None or 'silent' / 'check' / 'fact' / 'sentence': a candidate or a line proved false is stepped back on
         self.sandbox_open = sandbox_open   # A: None or 'bias' / 'force': the Sandbox gate's `block would pay` opens a block
+        # PY6b --first-person-python (developer, 2026-12-07): None or 'start' / 'onset' / 'loop': first-person voice token-stream
+        # steering to open a Python block in thinking (Mode A: at start; Mode B: on loop_onset; Mode C: on manual trace loop)
+        self.first_person_python = first_person_python
         # --sandbox-available: no act after a run either: a run that printed nothing is stated plainly (NOTHING), and a function
         # the model defined and did not call is not called for it (with_call is an act; 2026-11-26)
         self.sandbox_available = sandbox_available
@@ -3217,9 +3221,9 @@ class Rollout:
         ok, shown, took = self.execute(code, kernel_factory)
         fits = bool(ok) and bool((shown or '').strip())   # printed(): it finished and said something
         at = len(self.out)
-        if self.arm.sandbox_open and self.arm.channel and self.phase == 'block':
-            # --sandbox-open (A, G7): the run's output comes back through the channel, steered as the next text of the thinking at
-            # the next request's first sample (as a queued line), not inserted; its `output` event is the run's record (answer_class)
+        if (self.arm.sandbox_open or self.arm.first_person_python) and self.arm.channel and self.phase == 'block':
+            # --sandbox-open (A, G7) / --first-person-python (PY6b): the run's output comes back through the channel, steered as the
+            # next text of the thinking at the next request's first sample (as a queued line), not inserted; its `output` event is the run's record (answer_class)
             text = output_block(shown_text(ok, shown))
             self.queue_steer((text, 'block output', code[:200], (shown or '').strip()[:400]))
             self.events.append(dict(kind='output', via='channel', at=at, model_tokens=self.model_tokens()))
@@ -3737,6 +3741,18 @@ def stream_flags(args):
         raise SystemExit('--tool-trust steers a value through the token channel: it needs --channel')
     if getattr(args, 'sandbox_open', None) and not getattr(args, 'execute', False):
         raise SystemExit('--sandbox-open opens a block the model writes and runs it: it needs --execute (a throwaway VM, or --box on this PC)')
+    fpp = getattr(args, 'first_person_python', None)
+    if fpp:
+        if not args.channel:
+            raise SystemExit('--first-person-python steers through the token channel: it needs --channel')
+        if not getattr(args, 'execute', False):
+            raise SystemExit('--first-person-python opens a block the model writes and runs it: it needs --execute (a throwaway VM, or --box on this PC)')
+        if getattr(args, 'no_think', False):
+            raise SystemExit('--first-person-python steers in the thinking: not with --no-think')
+        if fpp in ('onset', 'loop') and not getattr(args, 'stream_detect', False):
+            raise SystemExit(f'--first-person-python {fpp} is a reader on the token stream: it needs --channel --stream-detect')
+        if getattr(args, 'sandbox_open', None):
+            raise SystemExit('--first-person-python cannot be combined with --sandbox-open (both steer Python fences in thinking)')
 
 
 # --glued-equals: a token that ends in `=` with more before it is the `=` of a relation the model wrote (`(a+b)=`, `\frac{1}{2}=`,
@@ -3770,9 +3786,10 @@ def stream_service(args, service, ids, tok):
     cc_check, cc_steer = getattr(args, 'code_check', False), getattr(args, 'code_steer', False)
     cc_raise = getattr(args, 'code_raise', False)   # V2: the reader alone (its slot reader for the planner), never a finding
     to = getattr(args, 'tool_open', None)
+    fpp = getattr(args, 'first_person_python', None)
     acting = {n for n, on in (('closed_equation', closed), ('algorithm_track', track), ('candidate_check', vcc or wp),
                               ('sandbox_open', so), ('search_steer', ss), ('code_check', cc_check or cc_steer or cc_raise),
-                              ('tool_open', to)) if on}
+                              ('tool_open', to), ('first_person_python', fpp in ('onset', 'loop'))) if on}
     retriever = None
     if ss:   # one retriever for every answer (DK1's store is opened once); the detector is given the question and the row id only
         from tools.igc import search_steer
@@ -3787,6 +3804,12 @@ def stream_service(args, service, ids, tok):
         if so:   # A (the developer, 2026-11-26): the gate's `block would pay` opens a block (tools/igc/sandbox_gate.SandboxOpen)
             from tools.igc.sandbox_gate import SandboxOpen
             ds.append(SandboxOpen((r.row or {}).get('question') or '', encode=tok.encode, mode=so))
+        if fpp == 'onset':   # PY6b Mode B: first-person Python open when loop_onset fires in thinking
+            from tools.igc.sandbox_gate import FirstPersonOnset
+            ds.append(FirstPersonOnset((r.row or {}).get('question') or ''))
+        elif fpp == 'loop':   # PY6b Mode C: first-person Python open on structural manual trace loop
+            from tools.igc.sandbox_gate import FirstPersonManualLoop
+            ds.append(FirstPersonManualLoop())
         if ss:   # --search-steer (ruling 12): SE1's mark, the step back, the fact steered; off without tokprob (its `needs`)
             from tools.igc import search_steer
             from tools.igc.token_trie import ValueDag
@@ -4212,7 +4235,8 @@ def run(args):
               code_answer=getattr(args, 'code_answer', False), block_parse=getattr(args, 'block_parse', False),
               code_steer_close=getattr(args, 'code_steer_close', False), code_raise=getattr(args, 'code_raise', False),
               code_repeat=getattr(args, 'code_repeat', False), code_return=getattr(args, 'code_return', False),
-              code_ban=getattr(args, 'code_ban', False), code_ban_read=getattr(args, 'code_ban_read', False))
+              code_ban=getattr(args, 'code_ban', False), code_ban_read=getattr(args, 'code_ban_read', False),
+              first_person_python=getattr(args, 'first_person_python', None))
     if arm.code_check or arm.code_steer or arm.code_answer or arm.code_raise or arm.code_return or arm.code_ban or arm.code_ban_read:
         # PY4: the question's program runs in the box once per row, before any answer (tools/igc/code_check.BoxOracle; ruling 7)
         from tools.igc import code_check
@@ -4615,6 +4639,10 @@ def parser():
     r.add_argument('--sandbox-open', default=None, choices=('bias', 'force'), help='with --stream-detect and --execute (A, the '
                    'developer 2026-11-26): where the Sandbox gate reads that a block would pay, the fence tokens get +ln(H/C) for one '
                    'step (bias) or the fence alone is steered (force); the run\'s output comes back through the channel')
+    r.add_argument('--first-person-python', default=None, choices=('start', 'onset', 'loop'),
+                   help='with --channel and --execute (PY6b, developer 2026-12-07): first-person voice steering in the thinking '
+                   'to open a Python block naturally (start: at the start of thinking; onset: when loop_onset fires, needs --stream-detect; '
+                   'loop: on 3 consecutive non-blank manual-trace lines, needs --stream-detect); run output returns through the channel')
     r.add_argument('--search-steer', default=None, choices=('dk1', 'oracle', 'none'), help='with --channel --stream-detect (MIP-Search, '
                    "ruling 12 of 2026-12-02; tools/igc/search_steer.py): at the first name the thinking proposes (SE1's rule), when "
                    "its first token reads past SE1's frozen threshold, step back to the start of its line, retrieve from the question "
