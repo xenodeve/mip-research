@@ -566,3 +566,146 @@ class SandboxOpen(SandboxGate):
             from tools.igc.stream_detect import Finding
             return Finding(self.name, i, 'step back', dict(back=0, steer=steer, info=info))
         return None
+
+
+# ---- PY6b: first-person MIP token stream steering to open a Python block in thinking (developer, 2026-12-07) ---------------------
+# First-person declarative voice (2026-12-02 DK3 ruling: steered through the token channel in the model's own voice, not a hint;
+# registered in tools/igc/intervention_texts.py as GENERAL and checked by tools/test_rule_of_voice.py).
+FIRST_PERSON_FENCE = "I'll run this in Python to check.\n```python\n"
+FIRST_PERSON_MAX_OPENS = 1  # fixed before data: at most one first-person Python open per answer, so an ignored block is not repeated
+MANUAL_TRACE_LINES = 3      # fixed before data: 3 consecutive structural trace lines (`=` or `->`/`→`/`=>`) establish a manual loop
+
+_TRACE_EQ = re.compile(r'[A-Za-z_0-9\]\)]\s*=\s*[^=\s]')
+_TRACE_ARROW = re.compile(r'(?:->|→|=>)\s*\S')
+
+
+def is_manual_trace_line(line):
+    """Model-agnostic structural check for a manual execution/trace step outside code fences: a non-empty line containing an
+    assignment/evaluation (`x = ...`, `f(1) = ...`) or state-transition arrow (`->`, `→`, `=>`). No language-specific prose rules."""
+    s = (line or '').strip()
+    if not s or s.startswith('```'):
+        return False
+    return bool(_TRACE_EQ.search(s) or _TRACE_ARROW.search(s))
+
+
+class FirstPersonOnset:
+    """--first-person-python onset (PY6b Mode B): wraps tools/igc/loop_onset.detectors(question) in thinking. When any onset
+    detector fires outside a code fence (and before the model has opened a block on its own), steers FIRST_PERSON_FENCE through
+    the token channel at that point (at most FIRST_PERSON_MAX_OPENS per answer)."""
+    name = 'first_person_python'
+    acts = True
+    latch = False
+    phases = ('think',)
+    condition = 'a loop_onset detector fires in thinking before any Python block is opened'
+    needs = ()
+    watch = ()
+
+    def __init__(self, question=''):
+        from tools.igc.loop_onset import detectors as onset_detectors
+        self.question = question
+        self._detectors = onset_detectors(question)
+        self.opens = 0
+        self.pending_open = False
+        self.in_fence = False
+        self.seen_fence = False
+        self._line_buf = ''
+        self.reader_counts = Counter()
+
+    def reset(self, stream):
+        if self.pending_open:
+            self.opens += 1
+            self.reader_counts['applied: open (onset)'] += 1
+        self.pending_open = False
+        self.in_fence = False
+        self.seen_fence = False
+        self._line_buf = ''
+        for d in self._detectors:
+            d.reset(stream)
+
+    def feed(self, stream, i, new):
+        piece = stream.decode([stream.tokens[i]]) if stream.decode is not None else ''
+        is_line = stream.tokens[i] in stream.lines
+        self._line_buf += piece
+        if is_line:
+            if self._line_buf.lstrip().startswith('```'):
+                self.in_fence = not self.in_fence
+                self.seen_fence = True
+            self._line_buf = ''
+        elif '```' in piece:
+            self.seen_fence = True
+        hit = None
+        for d in self._detectors:
+            f = d.feed(stream, i, new)
+            if f is not None and hit is None:
+                hit = f
+        if not new or hit is None or self.in_fence or self.seen_fence or self.pending_open:
+            return None
+        if self.opens >= FIRST_PERSON_MAX_OPENS:
+            self.reader_counts['declined: the answer\'s opens are at the cap'] += 1
+            return None
+        self.pending_open = True
+        self.reader_counts['held: open (onset)'] += 1
+        text = FIRST_PERSON_FENCE if is_line else '\n' + FIRST_PERSON_FENCE
+        steer = (text, 'first person python', f'onset: {hit.detector}', FIRST_PERSON_FENCE.strip())
+        from tools.igc.stream_detect import Finding
+        return Finding(self.name, i, 'step back', dict(back=0, steer=steer, info=dict(mode='onset', trigger=hit.detector)))
+
+
+class FirstPersonManualLoop(_Lines):
+    """--first-person-python loop (PY6b Mode C): model-agnostic structural manual-trace detector. When MANUAL_TRACE_LINES
+    consecutive non-blank lines outside code fences carry state updates (`=`) or transitions (`->`/`→`/`=>`) before any code
+    block is opened, steers FIRST_PERSON_FENCE through the token channel (at most FIRST_PERSON_MAX_OPENS per answer)."""
+    name = 'first_person_python'
+    acts = True
+    phases = ('think',)
+    condition = f'{MANUAL_TRACE_LINES} consecutive structural trace lines (`=` or `->`/`→`/`=>`) in thinking outside code fences'
+
+    def __init__(self):
+        super().__init__()
+        self.opens = 0
+        self.pending_open = False
+        self.in_fence = False
+        self.seen_fence = False
+        self.streak = 0
+        self.reader_counts = Counter()
+
+    def reset(self, stream):
+        if self.pending_open:
+            self.opens += 1
+            self.reader_counts['applied: open (loop)'] += 1
+        self.pending_open = False
+        self.in_fence = False
+        self.seen_fence = False
+        self.streak = 0
+        super().reset(stream)
+
+    def line(self, stream, start, i, text, new):
+        stripped = text.strip()
+        if stripped.startswith('```'):
+            self.in_fence = not self.in_fence
+            self.seen_fence = True
+            self.streak = 0
+            return None
+        if self.in_fence:
+            self.streak = 0
+            return None
+        if not stripped:
+            return None
+        if is_manual_trace_line(stripped):
+            self.streak += 1
+        else:
+            self.streak = 0
+            return None
+        if not new or self.seen_fence or self.pending_open:
+            return None
+        if self.opens >= FIRST_PERSON_MAX_OPENS:
+            self.reader_counts['declined: the answer\'s opens are at the cap'] += 1
+            return None
+        if self.streak < MANUAL_TRACE_LINES:
+            return None
+        self.pending_open = True
+        self.reader_counts['held: open (loop)'] += 1
+        steer = (FIRST_PERSON_FENCE, 'first person python', f'manual trace: {self.streak} lines', FIRST_PERSON_FENCE.strip())
+        info = dict(mode='loop', streak=self.streak, line=stripped[:240])
+        from tools.igc.stream_detect import Finding
+        return Finding(self.name, i, 'step back', dict(back=0, steer=steer, info=info))
