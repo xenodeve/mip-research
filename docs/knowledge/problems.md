@@ -351,6 +351,16 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   close with a lower-overlap / semantic-or-progress-based answer-turn guard (with a stated bound and zero right-turned-wrong safety gate);
   (2) never run post-`</think>` bans over 1-token HTTP polling (ruling 18, Q9).
 
+### PB-38 Channel-steered `output_block` collides with `stops |= ids.fence` and drops printed Python output; quoted code snippets in `code_output` yield `fits = 0`
+- **Case:** (a) When `--execute` runs a model-written Python block in thinking and returns `output_block` (`\n```output\n...\n```\n`) via `Rollout.queue_steer` instead of plain TOOL-turn `Rollout.inject`, `Rollout.request()` has `stops |= self.ids.fence`, so the opening backticks of `output_block` immediately terminate the request and drop the steered `block output` plan (`done=False, dropped=True`); the model never sees the computed output and reverts to manual tracing. (b) On `code_output` rows under plain `--execute --box` (without steering), the model opens markdown ```` ```python ```` fences to quote the problem's function definition or indented loop snippets without calling `print(...)`, producing `fits = 0` (empty stdout or `IndentationError`); a permanent `seen_fence` guard then disables mid-trace triggers.
+- **Evidence (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, `dev20` = 20 distinct `code_output` dev q x 2 seeds = 40 answers/arm; 2026-12-07; [`py6b-dev20.json`](../../results/modules-1205/py6b-dev20.json)):**
+  - `run-ccc10c2` `mode-a-start` (before PR #37): `0/12` right; on `py2gen-322#0`, AppContainer executed `f(7)` and computed gold `1401`, then `steered value block output` was dropped (`done=False, dropped=True`) and the model traced by hand to `235`.
+  - `run-ccc10c2` `control` (`--execute --box`): `21/40` right (14/20 q), `34/40` opened fences (165 runs), **`fits = 0/40`** (0 printed outputs).
+  - After PR #37 (`run-56575ca`, TOOL-turn inject + `in_fence`-only guard): `mode-c-loop` reached `24/40` right (16/20 q, rule = API reader 40/40), `fits = 11/40`, **`10/11 (91 %)` of printed-output answers ended right**.
+- **Cause:** `output_block` contains triple backticks, which are in `ids.fence` when `--execute` is active; steering it through the channel hits `stops |= ids.fence`. In `code_output`, quoting the question's code uses ```` ```python ```` without executing a call.
+- **Status:** fixed for `--first-person-python` in PR #37 (`56575ca`, 55/55 unit tests OK).
+- **How not to repeat it:** (1) return `output_block` via plain TOOL-turn `inject` (status `TOOL` in `intervention_texts.py`), never via `queue_steer` while `stops |= ids.fence` is active; (2) never permanently disable a mid-trace trigger on `seen_fence` — use `in_fence` + `FIRST_PERSON_MAX_OPENS` so quoted snippets do not block later intervention.
+
 ---
 
 ## ภาษาไทย
@@ -666,3 +676,13 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   ไปวิ่งบน Async MIP Token Channel เพื่อตัดคอขวด HTTP 1-token แล้วค่อยรัน `PY4f` dev look รอบใหม่บน build ของ Q9 ในโฟลเดอร์ใหม่ (`-r2`, ไม่รวมกับรอบที่ 1)
 - **วิธีไม่ให้ซ้ำ:** (1) นับลูปช่วงคำตอบที่หลุด `--cover-cap 32768` เป็นช่องว่างของ Antiloop เพื่อออกแบบตัวตรวจจับช่วงคำตอบที่ไม่ต้องพึ่ง overlap 97 %
   (พร้อมที่มาของเพดานและ safety gate 0 คำตอบถูกกลายเป็นผิด); (2) ห้ามรันการห้ามหลัง `</think>` ผ่าน HTTP ทีละ 1 token (คำตัดสินข้อ 18, Q9)
+
+### PB-38 การ steer `output_block` ผ่าน channel ชน `stops |= ids.fence` จน output หาย และการ quote โค้ดโจทย์ใน `code_output` ได้ `fits = 0`
+- **กรณี:** (a) เมื่อ `--execute` รันบล็อก Python แล้วส่ง `output_block` (`\n```output\n...\n```\n`) กลับผ่าน `queue_steer` แทน `inject` ของ TOOL turn ตัว `Rollout.request()` ที่มี `stops |= self.ids.fence` จะตัดคำขอทันทีที่ backtick เปิดของ `output_block` ทำให้แผน `block output` ถูก drop (`done=False, dropped=True`) โมเดลไม่เคยเห็นผลรันแล้วกลับไปไล่มือผิดเอง (b) บนโจทย์ `code_output` ภายใต้ `--execute --box` เปล่า โมเดลเปิด ```` ```python ```` เพื่อ quote โค้ดโจทย์โดยไม่เรียก `print(...)` ได้ `fits = 0` ทำให้ guard `seen_fence` แบบถาวรปิดการทำงานของโหมด B/C โดยไม่จำเป็น
+- **หลักฐาน (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, `dev20` = 20 ข้อ `code_output` x 2 seed = 40 คำตอบ/arm; 2026-12-07; [`py6b-dev20.json`](../../results/modules-1205/py6b-dev20.json)):**
+  - `run-ccc10c2` `mode-a-start` (ก่อน PR #37): ถูก `0/12`; บน `py2gen-322#0` AppContainer รัน `f(7)` ได้ `1401` ตรง gold แล้วถูก drop โมเดลเลยไล่มือตอบผิดเป็น `235`
+  - `run-ccc10c2` `control`: ถูก `21/40` (14/20 ข้อ), เปิดบล็อก `34/40` (165 runs), **`fits = 0/40`**
+  - หลัง PR #37 (`run-56575ca`): `mode-c-loop` ถูก `24/40` (16/20 ข้อ, rule = API reader 40/40), `fits = 11/40`, **ถูก `10/11 (91 %)` ในข้อที่ print ผลออกมาจริง**
+- **สาเหตุ:** `output_block` มี backtick สามตัวที่อยู่ใน `ids.fence` เมื่อเปิด `--execute`
+- **สถานะ:** แก้แล้วสำหรับ `--first-person-python` ใน PR #37 (`56575ca`, 55/55 unit tests OK)
+- **วิธีไม่ให้ซ้ำ:** (1) ส่ง `output_block` ผ่าน TOOL-turn `inject` (status `TOOL` ใน `intervention_texts.py`) ไม่ใช้ `queue_steer` ขณะมี `stops |= ids.fence`; (2) ใช้ `in_fence` + `FIRST_PERSON_MAX_OPENS` แทน `seen_fence` แบบถาวรเพื่อไม่ให้ snippet ที่ quote ปิดตัวจับ mid-trace

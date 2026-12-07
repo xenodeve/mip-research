@@ -1,0 +1,262 @@
+{
+ "ref": "C:/Users/xenod/mip-work/modules-cpu/py4f/q9-smoke-right/fork-bank-right/py4fal-ref",
+ "ban": "C:/Users/xenod/mip-work/modules-cpu/py4f/q9-smoke-right/fork-bank-right/py4fal",
+ "arms": {
+  "ref": "py4fal-ref",
+  "ban": "py4fal"
+ },
+ "pairs": 30,
+ "questions": 14,
+ "only_one_arm": [],
+ "missing_verdicts": {
+  "ref": 0,
+  "ban": 0,
+  "cut": 0
+ },
+ "rule": {
+  "ref": 30,
+  "ban": 30,
+  "ban_only": 0,
+  "ref_only": 0,
+  "p": 1.0,
+  "ban_only_ids": [],
+  "ref_only_ids": []
+ },
+ "reader": {
+  "ref": 30,
+  "ban": 30,
+  "ban_only": 0,
+  "ref_only": 0,
+  "p": 1.0,
+  "ban_only_ids": [],
+  "ref_only_ids": []
+ },
+ "stop": {
+  "a right answer turned wrong (rule)": [],
+  "a right answer turned wrong (reader)": [],
+  "a banned spelling equal to the box value": [],
+  "a banned token taken (the bias not honoured)": [],
+  "ref: a return on a reply the reader calls the gold's (misread)": [],
+  "ref: more than ROUTE_RETURNS (2) returns": [],
+  "ban: a return on a reply the reader calls the gold's (misread)": [],
+  "ban: more than ROUTE_RETURNS (2) returns": [],
+  "ban: an answer close that ended on a value proved false": []
+ },
+ "audit": {
+  "right": {
+   "steered_right": 0,
+   "steered_wrong": 0,
+   "closes_equal": 0,
+   "closes_not_equal": 0,
+   "answers": 30,
+   "closes_after_steer": 0,
+   "closes_reply_equal": 0,
+   "closes_reply_differs": 0,
+   "returns_false": 0,
+   "returns_not_false": 0,
+   "ban_steps": 566,
+   "bans_false": 566,
+   "bans_not_false": 0,
+   "ban_answers": 30,
+   "ban_token_taken": 0
+  },
+  "wrong": {
+   "steered_right": 0,
+   "steered_wrong": 0,
+   "closes_equal": 0,
+   "closes_not_equal": 0,
+   "answers": 0,
+   "closes_after_steer": 0,
+   "closes_reply_equal": 0,
+   "closes_reply_differs": 0,
+   "returns_false": 0,
+   "returns_not_false": 0,
+   "ban_steps": 0,
+   "bans_false": 0,
+   "bans_not_false": 0,
+   "ban_answers": 0,
+   "ban_token_taken": 0
+  },
+  "ban_steps_with_8_spellings_recorded": 0
+ },
+ "bans": {
+  "per_answer": {
+   "1": 10,
+   "4": 16,
+   "7": 3,
+   "471": 1
+  },
+  "answers": {
+   "answers": 30,
+   "questions": 14
+  },
+  "steps": 566
+ },
+ "withheld": {
+  "steps": 99,
+  "answers": {
+   "answers": 30,
+   "questions": 14
+  },
+  "token_in_ban": {
+   "steps": 0,
+   "answers": 0,
+   "questions": 0
+  }
+ },
+ "after_ban": {
+  "ref": {
+   "the box value": {
+    "replies": 30,
+    "answers": 30,
+    "questions": 14
+   }
+  },
+  "ban": {
+   "the box value": {
+    "replies": 30,
+    "answers": 30,
+    "questions": 14
+   }
+  }
+ },
+ "parting": {
+  "identical first reply": {
+   "answers": 28,
+   "questions": 14,
+   "ids": [
+    "py2gen-132#2",
+    "py2gen-132#3",
+    "py2gen-139#2",
+    "py2gen-182#2",
+    "py2gen-182#3",
+    "py2gen-311#0",
+    "py2gen-311#1",
+    "py2gen-311#2",
+    "py2gen-311#3",
+    "py2gen-346#1",
+    "py2gen-362#0",
+    "py2gen-362#1",
+    "py2gen-381#2",
+    "py2gen-381#3",
+    "py2gen-40#2",
+    "py2gen-40#3",
+    "py2gen-419#2",
+    "py2gen-419#3",
+    "py2gen-428#2",
+    "py2gen-428#3",
+    "py2gen-452#2",
+    "py2gen-452#3",
+    "py2gen-49#2",
+    "py2gen-49#3",
+    "py2gen-77#2",
+    "py2gen-77#3",
+    "py2gen-80#0",
+    "py2gen-80#1"
+   ]
+  },
+  "parted before the first ban (path noise)": {
+   "answers": 2,
+   "questions": 2,
+   "ids": [
+    "py2gen-139#3",
+    "py2gen-346#0"
+   ]
+  }
+ },
+ "arming_differs_before_parting": [],
+ "right_by_class": {
+  "ref": {
+   "guided_by_software": 28,
+   "model_own": 2
+  },
+  "ban": {
+   "guided_by_software": 28,
+   "model_own": 2
+  }
+ },
+ "returns": {
+  "ref": {
+   "0": 30
+  },
+  "ban": {
+   "0": 30
+  }
+ },
+ "continuation_tokens": {
+  "ref": 2337,
+  "ban": 2026
+ },
+ "finish": {
+  "ref": {
+   "stop": 30
+  },
+  "ban": {
+   "stop": 30
+  }
+ },
+ "answer_acts": {
+  "ref": {},
+  "ban": {
+   "answer rewind": {
+    "answers": 1,
+    "questions": 1,
+    "finish": {
+     "stop": 1
+    },
+    "rule": 1,
+    "reader": 1
+   },
+   "answer close": {
+    "answers": 1,
+    "questions": 1,
+    "finish": {
+     "stop": 1
+    },
+    "rule": 1,
+    "reader": 1,
+    "after": {
+     "the box value": 1
+    }
+   }
+  }
+ },
+ "ban_read_unknown": {
+  "ref": {
+   "steps": 0,
+   "values": 0,
+   "answers": 0,
+   "questions": 0,
+   "per_answer": {
+    "0": 30
+   },
+   "ids": []
+  },
+  "ban": {
+   "steps": 0,
+   "values": 0,
+   "answers": 0,
+   "questions": 0,
+   "per_answer": {
+    "0": 30
+   },
+   "ids": []
+  }
+ },
+ "ban_step_ms": {
+  "ref": {
+   "steps": 2367,
+   "median": 0.191,
+   "p95": 26.099,
+   "max": 170.417,
+   "total_s": 9.775
+  },
+  "ban": {
+   "steps": 4582,
+   "median": 0.427,
+   "p95": 50.036,
+   "max": 359.535,
+   "total_s": 27.431
+  }
+ }
+}

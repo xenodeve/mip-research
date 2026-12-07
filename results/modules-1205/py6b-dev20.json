@@ -1,0 +1,106 @@
+{
+  "control": {
+    "n": 40,
+    "right": 21,
+    "distinct_q_right": 14,
+    "room_right": "12/30",
+    "right_bank_right": "9/10",
+    "opened": 34,
+    "total_runs": 165,
+    "fits": 0,
+    "fits_right": 0,
+    "fpp_steered": 0,
+    "fpp_applied": 0,
+    "stream_acted": 0,
+    "avg_tok": 12794,
+    "finish": {
+      "stop": 40
+    },
+    "answer_class": {
+      "model_own": 40
+    }
+  },
+  "mode-a-start": {
+    "n": 40,
+    "right": 8,
+    "distinct_q_right": 7,
+    "room_right": "4/30",
+    "right_bank_right": "4/10",
+    "opened": 40,
+    "total_runs": 222,
+    "fits": 3,
+    "fits_right": 1,
+    "fpp_steered": 40,
+    "fpp_applied": 0,
+    "stream_acted": 0,
+    "avg_tok": 5560,
+    "finish": {
+      "stop": 35,
+      "stuck": 5
+    },
+    "answer_class": {
+      "model_own": 39,
+      "guided_by_software": 1
+    },
+    "paired_vs_control": {
+      "wrong_to_right": 2,
+      "right_to_wrong": 15,
+      "net": -13
+    }
+  },
+  "mode-b-onset": {
+    "n": 40,
+    "right": 18,
+    "distinct_q_right": 12,
+    "room_right": "10/30",
+    "right_bank_right": "8/10",
+    "opened": 39,
+    "total_runs": 202,
+    "fits": 9,
+    "fits_right": 4,
+    "fpp_steered": 40,
+    "fpp_applied": 13,
+    "stream_acted": 40,
+    "avg_tok": 11538,
+    "finish": {
+      "stop": 39,
+      "stuck": 1
+    },
+    "answer_class": {
+      "model_own": 36,
+      "guided_by_software": 4
+    },
+    "paired_vs_control": {
+      "wrong_to_right": 5,
+      "right_to_wrong": 8,
+      "net": -3
+    }
+  },
+  "mode-c-loop": {
+    "n": 40,
+    "right": 24,
+    "distinct_q_right": 16,
+    "room_right": "16/30",
+    "right_bank_right": "8/10",
+    "opened": 37,
+    "total_runs": 167,
+    "fits": 11,
+    "fits_right": 10,
+    "fpp_steered": 38,
+    "fpp_applied": 16,
+    "stream_acted": 38,
+    "avg_tok": 11081,
+    "finish": {
+      "stop": 40
+    },
+    "answer_class": {
+      "guided_by_software": 10,
+      "model_own": 30
+    },
+    "paired_vs_control": {
+      "wrong_to_right": 6,
+      "right_to_wrong": 3,
+      "net": 3
+    }
+  }
+}

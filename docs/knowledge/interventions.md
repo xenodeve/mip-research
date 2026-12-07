@@ -412,6 +412,16 @@ cause. "Not shown" means no lead beyond noise; it is not a measured harm.
   answers; precision by a hand read on a seeded sample fixed before reading; PB-36's refusals (what-if, prose) kept.
 - **Transfers:** a size claim is a value at its slot too (IV-M1's form); the binding of PY5's reader is not reused as it is (PB-36).
 
+### IV-P11 First-person MIP token-stream steering to open a Python block in thinking (`--first-person-python {start,onset,loop}`, PY6b)
+- **What:** steers `FIRST_PERSON_FENCE` (`"I'll run this in Python to check.\n```python\n"`, registered `GENERAL` in `intervention_texts.py` under the 2026-12-02 DK3 first-person voice ruling) through the token channel in thinking (capped at `FIRST_PERSON_MAX_OPENS = 1`), executing the model's closed block in AppContainer `--box` and returning `output_block` via TOOL-turn `inject` (PB-38). Three trigger modes measured apart: Mode A `start` (start of thinking), Mode B `onset` (`loop_onset.detectors` outside fences), Mode C `loop` (3 consecutive non-blank model-agnostic structural trace lines with repeated LHS variable, index/dotted/augmented assignment, or transition arrow `->`/`→`/`=>`).
+- **Best measured (dev look, not a final-half confirmation; 2026-12-07; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, `dev20` = 20 distinct `code_output` dev q x 2 seeds = 40 answers/arm; rule = API reader 160/160; [`py6b-dev20.json`](../../results/modules-1205/py6b-dev20.json)):**
+  - `control` (`--execute --box`, `run-ccc10c2`): `21/40` (14/20 q; room `12/30`, right-bank `9/10`), `opened=34`, **`fits=0/40`**, avg `12,794` tok.
+  - `mode-a-start` (`run-56575ca`): `8/40` (7/20 q; paired vs control `+2/-15`, **net `-13`**), `fits=3/40` (`1/3` right), `5` stuck, avg `5,560` tok.
+  - `mode-b-onset` (`run-56575ca`): `18/40` (12/20 q; paired `+5/-8`, **net `-3`**), `fits=9/40` (`4/9` right), `1` stuck, avg `11,538` tok.
+  - **`mode-c-loop`** (`run-56575ca`): **`24/40` (16/20 q; room `16/30`, right-bank `8/10`; paired `+6/-3`, net `+3`)**, `fits=11/40` (**`10/11` = 91 % right when a block printed!**), `0` stuck (`stop: 40`), avg `11,081` tok (`-13.4 %`).
+- **Why Mode C worked and Mode A failed:** opening Python at token 0 (Mode A) before the model reads the problem causes it to copy `assert f(...) == ??` verbatim (SyntaxError) and derail; waiting until the model has understood the problem and started tracing 3 state updates by hand (Mode C) lets it write a runnable `print(...)` script, and it trusts the printed output (`10/11` right).
+- **Transfers:** mid-trace structural trigger + first-person voice open + TOOL-turn output inject (PB-38); never force a code block at token 0.
+
 ## MIP-Search
 
 ### IV-S1 SE3 (a): a step back at SE1's mark and a fact steered in the model's voice
@@ -829,6 +839,16 @@ cut + put: ตัดข้อความแล้วใส่การปิด
 - **gate ก่อนสร้าง:** นับ reach บนช่องก่อน (โจทย์ไม่ซ้ำ ที่หรือก่อนบรรทัดผิดบรรทัดแรก) พร้อมจำนวนที่ยิงบนคำตอบถูก; ความแม่นจากการอ่านด้วยมือบน
   ตัวอย่าง seed ที่กำหนดก่อนอ่าน; คงการปฏิเสธของ PB-36 (ประโยคสมมติ ประโยคธรรมดา)
 - **ใช้ต่อ:** claim ขนาดก็เป็นค่าตรงตำแหน่งเหมือนกัน (รูปของ IV-M1); ไม่ใช้การผูกชื่อของตัวอ่าน PY5 ตามที่เป็นอยู่ (PB-36)
+
+### IV-P11 การ steer เสียงบุคคลที่ 1 ผ่าน token stream เพื่อเปิดบล็อก Python ใน thinking (`--first-person-python {start,onset,loop}`, PY6b)
+- **ทำอะไร:** steer `FIRST_PERSON_FENCE` (`"I'll run this in Python to check.\n```python\n"`, สถานะ `GENERAL` ภายใต้คำตัดสิน DK3 2026-12-02) ผ่าน token channel ใน thinking (จำกัด `FIRST_PERSON_MAX_OPENS = 1`) แล้วรันโค้ดใน AppContainer `--box` คืนผลผ่าน TOOL-turn `inject` (PB-38) วัดแยก 3 โหมด: A `start` (ต้น thinking), B `onset` (`loop_onset.detectors` นอก fence), C `loop` (manual trace เชิงโครงสร้าง 3 บรรทัดติดกันที่มีตัวแปรซ้ำ/index/dotted/augmented assignment หรือ arrow `->`/`→`/`=>`)
+- **ผลที่ดีที่สุด (dev look, ยังไม่ใช่การยืนยันบน final half; 2026-12-07; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, `dev20` = 20 ข้อ `code_output` x 2 seed = 40 คำตอบ/arm; rule = API reader 160/160; [`py6b-dev20.json`](../../results/modules-1205/py6b-dev20.json)):**
+  - `control` (`--execute --box`, `run-ccc10c2`): `21/40` (14/20 ข้อ; room `12/30`, right-bank `9/10`), `fits=0/40`, เฉลี่ย `12,794` tok
+  - `mode-a-start` (`run-56575ca`): `8/40` (7/20 ข้อ; paired `+2/-15`, **net `-13`**), `fits=3/40` (ถูก `1/3`), `stuck=5`
+  - `mode-b-onset` (`run-56575ca`): `18/40` (12/20 ข้อ; paired `+5/-8`, **net `-3`**), `fits=9/40` (ถูก `4/9`), `stuck=1`
+  - **`mode-c-loop`** (`run-56575ca`): **`24/40` (16/20 ข้อ; room `16/30`, right-bank `8/10`; paired `+6/-3`, net `+3`)**, `fits=11/40` (**ถูก `10/11` = 91 % เมื่อมีผล print ออกมาจริง**), `stop: 40/40` (`stuck=0`), เฉลี่ย `11,081` tok (`-13.4 %`)
+- **ทำไมโหมด C ได้ผลและโหมด A แพ้:** การเปิดบล็อกที่ token 0 (โหมด A) ก่อนโมเดลอ่านโจทย์ทำให้โมเดล copy `assert f(...) == ??` ลงบล็อกแล้วหลุดจังหวะคิด ส่วนโหมด C รอจนโมเดลเข้าใจโจทย์และเริ่มไล่มือ 3 บรรทัดแล้วค่อยเปิดด้วยเสียงบุคคลที่ 1 โมเดลจึงเขียนสคริปต์ที่รันได้และเชื่อผลลัพธ์ (`10/11` ถูก)
+- **ใช้ต่อ:** ตัวจับ manual-trace เชิงโครงสร้าง + เสียงบุคคลที่ 1 + TOOL-turn inject (PB-38); ห้ามบังคับเปิดบล็อกที่ token 0
 
 ## MIP-Search
 
