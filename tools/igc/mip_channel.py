@@ -60,6 +60,9 @@ class _Answer:
 
 
 STREAM_SYNC_S = 30.0   # the longest a driver waits for an answer's worker to read the tokens before its call (take_action, stream_stats):
+# 2.6x CodeBanRead's measured max step (11,430 ms on fork-bank-room py4fal-ref.log); prevents a slow post-</think> ban step timing out
+POST_THINK_BAN_MS = 30000
+POST_THINK_BAN_BIAS = -100.0   # same source as tir4b.CODE_BAN_BIAS = JOIN_BIAS (a token that must not come)
 # a cost bound, not a threshold: past it the driver goes on with what was read, counted `stream sync late`; the measured worst lag of
 # the old single thread was 1.0 s on the PC under an unpaced replay (channel_timing.py), so 30 s is reached only by a worker that hangs
 
@@ -146,7 +149,8 @@ class _AnswerWorker:
 
 
 class ChannelService:
-    def __init__(self, triggers, think_close, pieces, tokenizer, host='127.0.0.1', port=0, number_start=(), cand=(20, 0.95)):
+    def __init__(self, triggers, think_close, pieces, tokenizer, host='127.0.0.1', port=0, number_start=(), cand=(20, 0.95),
+                 post_think_ban=False, post_think_ban_ms=POST_THINK_BAN_MS, ban_bias=POST_THINK_BAN_BIAS):
         self.triggers, self.think_close = sorted(set(triggers)), think_close
         self.cand = list(cand)
         self.by_seq = {}    # (slot, seq) -> the plan's event, for the shim's `did` lines
@@ -172,6 +176,10 @@ class ChannelService:
         from tools.igc.channel_signals import SignalDesk     # the engine's signals (2026-11-25): stored and counted, never acted on
         self.signals = SignalDesk()
         self.live = {}                                       # id(rollout) -> its latest request's slot state (live_tail)
+        self.post_think_ban = post_think_ban                 # the shim may ask after `</think>` (a `post_think` ask): the ban step answers it
+        self.post_think_ban_ms = post_think_ban_ms
+        self.ban_bias = float(ban_bias)
+        self.post_think_cap_missing = False                  # fail-fast flag if post_think_ban is on but engine shim lacks the cap
 
     # ---- the driver's side ----------------------------------------------------------------------------------------------------------
     def register(self, mip_id, rollout, planner):
@@ -200,6 +208,15 @@ class ChannelService:
         if not n:
             return planner.at_start(rollout.row.get('question')), None, n, rollout.phase
         return None
+
+    def sync_rollout(self, rollout):
+        """Drain this rollout's _AnswerWorker before drive_http calls r.take(new), and fail fast if post_think_ban cap was missing."""
+        if self.post_think_cap_missing:
+            raise RuntimeError('mip-channel: post_think_ban requested but engine shim lacks post_think_ban cap')
+        with self.lock:
+            w = self.workers.get(id(rollout))
+        if w is not None:
+            w.sync()
 
     def stats(self):
         with self.lock:
@@ -310,7 +327,11 @@ class ChannelService:
                 f.write(json.dumps(m, separators=(',', ':')) + '\n')
                 f.flush()
             writing.ms = getattr(writing, 'ms', 0.0) + (time.perf_counter() - t0) * 1000
-        send(dict(t='hello', triggers=self.triggers, think_close=self.think_close, number_start=self.number_start))
+        hello = dict(t='hello', triggers=self.triggers, think_close=self.think_close, number_start=self.number_start)
+        if self.post_think_ban:
+            hello['post_think_ban'] = True
+            hello['post_think_ban_ms'] = int(self.post_think_ban_ms)
+        send(hello)
         slots = {}   # slot -> {'mip_id', 'new': [tokens]}
         held = {}    # (slot, seq) -> the plan of an ask, sent at its `dist` (a shim that sends probabilities)
         held_lock = threading.Lock()
@@ -359,11 +380,17 @@ class ChannelService:
                 m = json.loads(line)
                 t, ts = m.get('t'), m.get('ts')
                 if t == 'open':
+                    caps = set(m.get('caps') or ())
+                    if self.post_think_ban and 'post_think_ban' not in caps:
+                        self.post_think_cap_missing = True
+                        print('mip-channel: post_think_ban requested but engine shim lacks post_think_ban cap', flush=True)
                     slots[m['slot']] = dict(mip_id=m['mip_id'], slot=m['slot'], new=[], base=self._base(m['mip_id']),
-                                            probs=int(m.get('probs') or 0), caps=set(m.get('caps') or ()))
+                                            probs=int(m.get('probs') or 0), caps=caps, post_think=False, req_tokens=[],
+                                            reply_tokens=[])
                     with self.lock:   # the snapshot's view of this request (live_tail); the slot's `new` grows as tokens come
                         hit = self.ids.get(m['mip_id'])
                         if hit is not None:
+                            slots[m['slot']]['rollout'] = hit[0]
                             self.live[id(hit[0])] = slots[m['slot']]
                     if m.get('sig'):   # the engine's signals (channel_signals.py); none: the slot is as before
                         slots[m['slot']].update(sig=set(m['sig']), tpk=m.get('tpk'), seed=m.get('seed'), moe=m.get('moe'),
@@ -381,6 +408,16 @@ class ChannelService:
                     s = slots.get(m['slot'])
                     if s is not None:
                         s['new'].append(m['id'])
+                        s['req_tokens'].append(m['id'])
+                        if s.get('post_think'):
+                            rollout = s.get('rollout')
+                            if hasattr(rollout, 'channel_code_ban_taken'):
+                                w = self._worker_of(s)
+                                if w is None:
+                                    rollout.channel_code_ban_taken(m['id'])
+                                else:
+                                    w.put(('call', (rollout.channel_code_ban_taken, m['id'])))
+                            s['reply_tokens'].append(m['id'])
                         sig = self._signals_tok(s, m) if s.get('sig') else None
                         self._advance(s, m['id'])
                         if self.stream_factory is not None:
@@ -393,15 +430,28 @@ class ChannelService:
                         self._signals_other(s, m)
                 elif t in ('ask', 'dist'):
                     s = slots.get(m['slot'])
-                    worker = self._worker_of(s) if m['seq'] != 0 else None
-                    if t == 'ask':
+                    is_post_think = t == 'ask' and s is not None and bool(m.get('post_think'))
+                    worker = self._worker_of(s) if (m['seq'] != 0 or is_post_think) else None
+                    call = None
+                    if is_post_think:   # Q9 (rulings 14/15/18): run CodeBanRead on the answer's worker, never blocking the reader thread
+                        s['post_think'] = True
+                        rollout = s.get('rollout')
+                        r_snap, q_snap = list(s['reply_tokens']), list(s['req_tokens'])
+                        def _do_post_think(ro, sl, sq, rt, qt):
+                            armed, ban_ids = (ro.channel_code_ban_step(rt, qt)
+                                              if hasattr(ro, 'channel_code_ban_step') else (False, set()))
+                            bias = [[[int(tid), self.ban_bias] for tid in sorted(ban_ids)]] if ban_ids else []
+                            send(dict(t='plan', slot=sl, seq=sq, dag=None, post_think_ban=bool(armed), bias=bias))
+                        call = (_do_post_think, rollout, m['slot'], m['seq'], r_snap, q_snap)
+                    elif t == 'ask':
                         call = (on_ask, s, m['slot'], m['seq'], len(s['new']) if s is not None else 0, ts)
                     else:
                         call = (on_dist, s, m['slot'], m['seq'], m.get('top') or [], ts)
-                    if worker is None:
-                        call[0](*call[1:])
-                    else:
-                        worker.put(('call', call))
+                    if call is not None:
+                        if worker is None:
+                            call[0](*call[1:])
+                        else:
+                            worker.put(('call', call))
                 if timing is not None:   # (kind, seq, the wait before this thread read it, the time it took here less its writes), in ms
                     took = (time.perf_counter() - t_in) * 1000
                     lag = round((time.time() - ts) * 1000 - took, 3) if ts else None

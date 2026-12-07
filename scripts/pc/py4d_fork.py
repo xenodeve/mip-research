@@ -406,6 +406,24 @@ def fork_rollout_class(cadence=False):
                         self.ban_read_unknown.append(dict(at=len(self.out), reply=getattr(self, 'code_returns', 0), values=n))
             return ids
 
+        def channel_code_ban_step(self, reply_tokens, req_tokens):
+            t0 = time.perf_counter()
+            armed, ids = super().channel_code_ban_step(reply_tokens, req_tokens)
+            ms = (time.perf_counter() - t0) * 1000.0
+            if not armed:
+                return armed, ids
+            self.ban_step_ms.append(round(ms, 3))
+            cb = getattr(self, '_code_ban', None)
+            if self.ban_read_unknown is not None and cb is not None and getattr(cb, 'false_v', None):
+                from tools.igc import code_check as CC
+                reply_ids = (self.out[self.answer_start():] + list(reply_tokens)) if self.phase == 'answer' else list(reply_tokens)
+                slot = CC.slot_of(self.tok.decode(reply_ids))
+                if slot is not None:
+                    n = sum(CC.reach(slot[1], v, slot[0])[0] == 'unknown' for v in cb.false_v)
+                    if n:
+                        self.ban_read_unknown.append(dict(at=len(self.out) + len(req_tokens), reply=getattr(self, 'code_returns', 0), values=n))
+            return armed, ids
+
         def return_false_code(self):
             before = self.text()
             ids = list(self.out[self.answer_start():])
@@ -435,6 +453,18 @@ def fork_rollout_class(cadence=False):
             if w is not None and len(b or {}) + len(w['ids']) > T.BIAS_MAX:
                 self._withheld = None
             return b
+
+        def channel_code_ban_step(self, reply_tokens, req_tokens):
+            armed, _ = super().channel_code_ban_step(reply_tokens, req_tokens)
+            self._channel_withheld, self._channel_ban_pending = getattr(self, '_channel_ban_pending', None), None
+            return armed, set()
+
+        def channel_code_ban_taken(self, tid):
+            p, self._channel_withheld = getattr(self, '_channel_withheld', None), None
+            if p is not None:
+                chosen = int(tid)
+                self.shadow_bans.append(dict(kind=SHADOW_KIND, at=p['at'], reply=getattr(self, 'code_returns', 0),
+                                             ids=len(p['ids']), spellings=len(p['targets']), chosen_in_ban=chosen in p['ids']))
 
         def take(self, new):
             p, self._withheld = getattr(self, '_withheld', None), None

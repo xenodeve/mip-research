@@ -1360,7 +1360,7 @@ class Rollout:
                 bias.update({t: JOIN_BIAS for t in self.ids.approx_hold})
         if self.repeat_ban is not None and self.tool_open_id is not None and (self.repeat_ban['mode'] == 'rest' or self.ban_step):
             bias[self.tool_open_id] = REPEAT_BAN_BIAS   # --tool-repeat-ban: 'step' this one step only, 'rest' every request on; no text put
-        ban = self.code_ban_step()
+        ban = set() if self.code_ban_via_channel() else self.code_ban_step()
         if ban:
             if len(bias) + len(ban) > BIAS_MAX:   # vLLM's cap (the request would be refused): no ban at this step, counted
                 self.count('code ban', 'declined: over the logit bias cap')
@@ -1369,22 +1369,20 @@ class Rollout:
                 bias.update({t: CODE_BAN_BIAS for t in ban})
         return bias or None
 
-    def code_ban_state(self):
-        """--code-ban (PY4e, ruling 15): the CodeBan of this answer's reply (code_check.CodeBan), or None (off, not in the reply, no
-        usable box value, or no value proved false). The values proved false are read again whenever the thinking changed (a return
-        of --code-return, a step back): the thinking's stated values, the step backs' and the returns' (code_check.false_values);
-        `code_ban_seed` (a fork's harness: the step backs of the stored thinking before the cut, events the fork row does not carry)."""
-        armed = getattr(self.arm, 'code_ban', False) or getattr(self.arm, 'code_ban_read', False)
-        if not armed or self.phase != 'answer' or self.finish:
-            return None
+    def code_ban_via_channel(self):
+        """Q9 (ruling 18): post-</think> ban-only runs over the async MIP Token Channel instead of 1-token HTTP polling."""
+        return bool(getattr(self, '_channel_post_think_ban', False)) and bool(
+            getattr(self.arm, 'code_ban', False) or getattr(self.arm, 'code_ban_read', False)
+        )
+
+    def _code_ban_build(self, thinking_ids, key):
         from tools.igc import code_check
         rec = (getattr(self.arm, 'code_box', None) or {}).get((self.row or {}).get('id'))
         if code_check.box_value(rec) is code_check.UNREAD:
             return None
-        key = (self.answer_start(), self.code_returns)   # a return or a cut back into the thinking moves one of them
         if getattr(self, '_code_ban_key', None) != key:
             from tools.igc.token_trie import vocab_pieces
-            falses = code_check.false_values(self.tok.decode(self.out[:self.answer_start()]),
+            falses = code_check.false_values(self.tok.decode(thinking_ids),
                                              list(getattr(self, 'code_ban_seed', None) or ()) + self.events, rec,
                                              (self.row or {}).get('question') or '')
             cls = code_check.CodeBanRead if getattr(self.arm, 'code_ban_read', False) else code_check.CodeBan   # PY4f / PY4e
@@ -1396,6 +1394,57 @@ class Rollout:
                 self.count('code ban', f'armed: {len(falses)} values proved false' if falses else 'not armed: no value proved false')
             self._code_ban_key = key
         return getattr(self, '_code_ban', None)
+
+    def code_ban_state(self):
+        """--code-ban (PY4e, ruling 15): the CodeBan of this answer's reply (code_check.CodeBan), or None (off, not in the reply, no
+        usable box value, or no value proved false). The values proved false are read again whenever the thinking changed (a return
+        of --code-return, a step back): the thinking's stated values, the step backs' and the returns' (code_check.false_values);
+        `code_ban_seed` (a fork's harness: the step backs of the stored thinking before the cut, events the fork row does not carry)."""
+        armed = getattr(self.arm, 'code_ban', False) or getattr(self.arm, 'code_ban_read', False)
+        if not armed or self.phase != 'answer' or self.finish:
+            return None
+        return self._code_ban_build(self.out[:self.answer_start()], (self.answer_start(), self.code_returns))
+
+    def channel_code_ban_step(self, reply_tokens, req_tokens):
+        """Q9: compute ban-only ids for one post-</think> channel ask; returns (armed, ban_ids)."""
+        self._channel_ban_pending = None
+        if not self.code_ban_via_channel() or self.finish:
+            return False, set()
+        if self.phase == 'answer':
+            thinking_ids = self.out[:self.answer_start()]
+            reply_ids = self.out[self.answer_start():] + list(reply_tokens)
+            key = (self.answer_start(), self.code_returns)
+        else:
+            think_end = len(self.out) + len(req_tokens) - len(reply_tokens)
+            thinking_ids = (self.out + list(req_tokens))[:think_end]
+            reply_ids = list(reply_tokens)
+            key = (think_end, self.code_returns)
+        cb = self._code_ban_build(thinking_ids, key)
+        if cb is None:
+            return False, set()
+        reply = self.tok.decode(reply_ids)
+        ids, targets, why = cb.ban(reply)
+        if not ids:
+            if why and (why.startswith('not armed') or why.startswith('a value proved false is written whole')):
+                self.count('code ban', f'declined: {why}')
+            return True, set()
+        if len(ids) > BIAS_MAX:
+            self.count('code ban', 'declined: over the logit bias cap')
+            return True, set()
+        self._channel_ban_pending = dict(ids=ids, targets=targets, slot=len(reply), at=len(self.out) + len(req_tokens),
+                                         model_tokens=self.model_tokens() + len(req_tokens))
+        return True, ids
+
+    def channel_code_ban_taken(self, tid):
+        """Q9: record the token accepted on the post-</think> channel step that carried a ban."""
+        p, self._channel_ban_pending = getattr(self, '_channel_ban_pending', None), None
+        if p is None:
+            return
+        from tools.igc.code_check import BAN_KIND
+        chosen = int(tid)
+        self.events.append(dict(kind=BAN_KIND, at=p['at'], model_tokens=p['model_tokens'], banned=sorted(p['targets'])[:8],
+                                ids=len(p['ids']), chosen=chosen, chosen_banned=chosen in p['ids'], reply_chars=p['slot']))
+        self.count('code ban', 'a step banned')
 
     def code_ban_step(self):
         """--code-ban: the ids banned at the next step of the reply (empty: none), kept as `code_ban_pending` for take() to record."""
@@ -1541,8 +1590,8 @@ class Rollout:
         """(max_tokens, stop token ids) of the next generation, or None once it is done. In the --suppress-recheck window the request is no
         longer than what is left of it, so one static logit bias covers it."""
         q = self._request()
-        if q and self.phase == 'answer' and self.code_ban_state() is not None:
-            q = 1, q[1]   # --code-ban (PY4e): one token a request in the reply, so each step carries its own ban
+        if q and self.phase == 'answer' and not self.code_ban_via_channel() and self.code_ban_state() is not None:
+            q = 1, q[1]   # --code-ban (PY4e): one token a request in the reply when channel post_think_ban is off
         if q and self.ban_step:
             return 1, q[1]   # --tool-repeat-ban 'step': the banned step alone, then the request goes on as before
         if q and self.repeat_ban is not None and self.repeat_ban.get('armed'):
@@ -3874,6 +3923,8 @@ def drive_http(post, tok, ids, rollouts, kernel_factory, live_most=16, on_round=
         if drain and drain():
             return
         r.started = time.monotonic()
+        if extra and getattr(extra, '_post_think_ban', False):
+            r._channel_post_think_ban = True
         back = None   # when the previous reply came back (perf_counter)
         while True:
             ask = r.request()
@@ -3886,6 +3937,8 @@ def drive_http(post, tok, ids, rollouts, kernel_factory, live_most=16, on_round=
                               seed=(r.seed + r.reseed + len(r.out)) % 2**31, return_tokens=True, **sampling,
                               **(dict(logit_bias=[[int(t), float(v)] for t, v in bias.items()]) if bias else {}),
                               **(extra(r) if extra else {})))
+            if extra and getattr(extra, '_sync', None):
+                extra._sync(r)   # Q9: drain _AnswerWorker so final channel_code_ban_taken runs before r.take(new)
             if reply.get('tokens') is not None:
                 # the ids the model generated, its stop token among them: a stop on '\n' inside the token '\n\n' put back as '\n' fed the
                 # model a text it never wrote, every line (pc-check: 21 of 48 answers ran to the cap against base's 7)
@@ -4079,8 +4132,9 @@ def open_channel(args, tok, ids, key=None):
         if skel_spec is not None and skel_spec.open_id is not None:
             triggers.add(skel_spec.open_id)
         syntax_guard.grammars_for(tok)   # the llguidance tokenizer, built before the first request (~1.4 s on the 4B)
+    post_think_ban = bool(getattr(args, 'code_ban', False) or getattr(args, 'code_ban_read', False))
     service = ChannelService(triggers, ids.think_close, pieces, tok, port=args.channel_port, number_start=number_start(pieces),
-                             cand=(SAMPLING['top_k'], SAMPLING['top_p']))
+                             cand=(SAMPLING['top_k'], SAMPLING['top_p']), post_think_ban=post_think_ban, ban_bias=CODE_BAN_BIAS)
     if skel_spec is not None:   # a resumed skeleton plan spells the call's close by its own token (mip_channel._resume_skeleton)
         service.skeleton_close = (skel_spec.close_id, skel_spec.g.close_mark)
     service.start()
@@ -4101,8 +4155,12 @@ def open_channel(args, tok, ids, key=None):
             planners[k] = Planner(r, pieces, close_ids=dict(think_close=ids.think_close))
         n = sent[k] = sent.get(k, -1) + 1
         mip_id = f"{tag}{key(r)}#{n}"
+        if post_think_ban:
+            r._channel_post_think_ban = True
         service.register(mip_id, r, planners[k])
         return dict(mip_id=mip_id)
+    extra._post_think_ban = post_think_ban
+    extra._sync = service.sync_rollout if post_think_ban else None
     return service, extra
 
 

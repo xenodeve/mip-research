@@ -36,10 +36,10 @@ index d8a16897b..ac7110389 100644
      int32_t n_prev             = 64;     // number of previous tokens to remember
 diff --git a/common/mip-channel.cpp b/common/mip-channel.cpp
 new file mode 100644
-index 000000000..1d9ca7db5
+index 000000000..edb5380e2
 --- /dev/null
 +++ b/common/mip-channel.cpp
-@@ -0,0 +1,1019 @@
+@@ -0,0 +1,1056 @@
 +// MIP token channel shim: see mip-channel.h. One loopback connection per server process, one JSON object a line.
 +//   service -> shim: {"t":"hello","triggers":[ids],"think_close":id}
 +//                    {"t":"plan","slot":k,"seq":n,"dag":{"edges":[[[tok,node],..],..],"end":e}|null,"after_ban":[ids],"mode":"force"|"raise","cand":[top_k,top_p]}
@@ -174,6 +174,8 @@ index 000000000..1d9ca7db5
 +    std::unordered_set<llama_token> triggers;
 +    std::unordered_set<llama_token> number_start;   // the tokens that start a number (soft plans)
 +    llama_token think_close = LLAMA_TOKEN_NULL;
++    bool post_think_ban = false;        // Q9 (rulings 14/15/18): ban-only negative bias allowed after </think>
++    int post_think_ban_ms = 30000;      // wait timeout for post-</think> ban-only plans (CodeBanRead max measured 11.4 s)
 +    std::map<std::pair<int, int>, json> plans;   // (slot, seq) -> the plan message
 +    std::chrono::steady_clock::time_point last_try{};
 +    std::atomic<int> next_slot{0};
@@ -266,6 +268,8 @@ index 000000000..1d9ca7db5
 +                    c.triggers.insert(t.get<llama_token>());
 +                }
 +                c.think_close = m.value("think_close", LLAMA_TOKEN_NULL);
++                c.post_think_ban = m.value("post_think_ban", false);
++                c.post_think_ban_ms = std::min(120000, std::max(1, m.value("post_think_ban_ms", 30000)));
 +                c.number_start.clear();
 +                if (m.contains("number_start")) {
 +                    for (const auto & t : m["number_start"]) {
@@ -440,6 +444,7 @@ index 000000000..1d9ca7db5
 +    bool live = false;        // connected and streaming (a clone or an offline shim is passive)
 +    bool opened = false;
 +    bool think_closed = false;
++    bool post_think_ban = false;        // per-slot opt-in: ask on every token after </think> for ban-only bias
 +    int seq = 0;
 +    int pending = -1;         // the seq of the plan this shim waits for at the next sample
 +    std::vector<llama_token> prompt;
@@ -719,15 +724,19 @@ index 000000000..1d9ca7db5
 +    auto & c = conn();
 +    std::unique_lock<std::mutex> lk(c.m);
 +    const auto key = std::make_pair(sh.slot, sh.pending);
-+    const bool got = c.cv.wait_for(lk, std::chrono::milliseconds(wait_ms()), [&] { return c.plans.count(key) || !c.ok; });
++    const int ms = (sh.think_closed && c.post_think_ban) ? c.post_think_ban_ms : wait_ms();
++    const bool got = c.cv.wait_for(lk, std::chrono::milliseconds(ms), [&] { return c.plans.count(key) || !c.ok; });
 +    if (!got || !c.plans.count(key)) {
 +        c.misses++;
-+        LOG_WRN("mip-channel: no plan for slot %d seq %d in %d ms (%ld missed)\n", sh.slot, sh.pending, wait_ms(), c.misses.load());
++        LOG_WRN("mip-channel: no plan for slot %d seq %d in %d ms (%ld missed)\n", sh.slot, sh.pending, ms, c.misses.load());
 +        return false;
 +    }
 +    json m = std::move(c.plans[key]);
 +    c.plans.erase(key);
 +    lk.unlock();
++    if (m.contains("post_think_ban") && m["post_think_ban"].is_boolean()) {
++        sh.post_think_ban = m["post_think_ban"].get<bool>();
++    }
 +    if (m.contains("bias") && m["bias"].is_array()) {   // a new bias replaces the one before; a plan without the key leaves it
 +        sh.bias.clear();
 +        sh.bias_step = 0;
@@ -735,12 +744,19 @@ index 000000000..1d9ca7db5
 +            std::vector<std::pair<llama_token, float>> one;
 +            for (const auto & tb : step) {
 +                const float b = tb[1].get<float>();
-+                if (std::isfinite(b)) {
++                // after </think> (rulings 14/15/18): strictly ban-only (negative bias or -inf); never raise or force
++                const bool keep = sh.think_closed
++                    ? (b < 0.0f && (std::isfinite(b) || std::isinf(b)))
++                    : std::isfinite(b);
++                if (keep) {
 +                    one.emplace_back(tb[0].get<llama_token>(), b);
 +                }
 +            }
 +            sh.bias.push_back(std::move(one));
 +        }
++    }
++    if (sh.think_closed) {
++        return true;   // after </think>: no dag, dag_bias, after_ban, soft or sh.active = true
 +    }
 +    if (m["dag"].is_null()) {
 +        return true;
@@ -817,6 +833,11 @@ index 000000000..1d9ca7db5
 +        sh.active = false;
 +        sh.bias.clear();   // MIP steers only in the thinking
 +        sh.bias_step = 0;
++        if (c.post_think_ban) {
++            sh.pending = ++sh.seq;
++            send_line({ { "t", "ask" }, { "slot", sh.slot }, { "seq", sh.pending }, { "post_think", true } });
++            return;
++        }
 +    }
 +    if (sh.active) {
 +        auto it = sh.plan.edges[sh.node].find(tok);
@@ -833,6 +854,9 @@ index 000000000..1d9ca7db5
 +    if (!sh.think_closed && c.triggers.count(tok)) {
 +        sh.pending = ++sh.seq;
 +        send_line({ { "t", "ask" }, { "slot", sh.slot }, { "seq", sh.pending } });
++    } else if (sh.think_closed && c.post_think_ban && sh.post_think_ban) {
++        sh.pending = ++sh.seq;
++        send_line({ { "t", "ask" }, { "slot", sh.slot }, { "seq", sh.pending }, { "post_think", true } });
 +    }
 +}
 +
@@ -843,8 +867,17 @@ index 000000000..1d9ca7db5
 +    }
 +    if (!sh.opened) {
 +        sh.opened = true;
++        auto & c = conn();
++        if (c.post_think_ban && c.think_close != LLAMA_TOKEN_NULL) {
++            for (const llama_token pt : sh.prompt) {
++                if (pt == c.think_close) {
++                    sh.think_closed = true;
++                    break;
++                }
++            }
++        }
 +        json open = { { "t", "open" }, { "mip_id", sh.mip_id }, { "slot", sh.slot }, { "n_prompt", sh.prompt.size() }, { "probs", sh.probs_k },
-+                      { "caps", json::array({ "bias", "dag_bias" }) } };
++                      { "caps", json::array({ "bias", "dag_bias", "post_think_ban" }) } };
 +        if (sh.sig.any()) {   // the engine's signals: keys only when one is on, so the wire without them is today's
 +            json names = json::array();
 +            for (const auto & kv : { std::make_pair("tokprob", sh.sig.tokprob), std::make_pair("cand", sh.sig.cand),
@@ -865,7 +898,11 @@ index 000000000..1d9ca7db5
 +        send_line(open);
 +        sh.prompt.clear();
 +        sh.pending = 0;
-+        send_line({ { "t", "ask" }, { "slot", sh.slot }, { "seq", 0 } });
++        json ask0 = { { "t", "ask" }, { "slot", sh.slot }, { "seq", 0 } };
++        if (sh.think_closed) {
++            ask0["post_think"] = true;
++        }
++        send_line(ask0);
 +    }
 +    if (sh.sig.tokprob) {
 +        read_tokprob(sh, cur_p);   // the raw logits of this step, before the plan below changes them

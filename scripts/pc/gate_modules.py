@@ -119,7 +119,7 @@ CODE_REPEAT_ANSWER = CODE_THINK + "So the output is 'cab'.\n</think>\n\n[ANSWER]
 # repeating()'s exact cycle (period <= 512), so 40 leave rounds for the two rewinds and the close.
 CODE_FALSE = "'cab'"   # the value CODE_THINK states, which the box proves false
 CODE_LOOP_ROUND = "{'cab'} is it.\n"
-CODE_LOOP_ANSWER = CODE_THINK + "</think>\n\n" + CODE_LOOP_ROUND * 40 + "[ANSWER]\nassert f('abc', 1) == 'cab'\n[/ANSWER]"
+CODE_LOOP_ANSWER = CODE_THINK + "</think>\n\n" + CODE_LOOP_ROUND * 200 + "[ANSWER]\nassert f('abc', 1) == 'cab'\n[/ANSWER]"
 
 
 def code_answer(flags):
@@ -589,7 +589,7 @@ def code_ban_bias_failures(records, fix):
         # no ban asked, no request with a bias (modules-all-code: --code-answer writes at once, nothing is left to ban; RUN_ONLY)
         return [] if fix and not bans else ['the fake server wrote no bias log: no request carried the ban']
     reqs = [json.loads(x) for x in log.read_text(encoding='utf-8').splitlines() if x.strip()]
-    bad = [q for q in reqs if q.get('n_predict') != 1 or any(float(v) != -100.0 for _, v in q.get('logit_bias') or ())]
+    bad = [q for q in reqs if (not q.get('channel') and q.get('n_predict') != 1) or any(float(v) != -100.0 for _, v in q.get('logit_bias') or ())]
     if len(reqs) != len(bans) or bad:
         return [f'the ban went out on {len(reqs)} requests for {len(bans)} `code ban` events ({len(bad)} not one token at -100)']
     return []
