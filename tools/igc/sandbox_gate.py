@@ -575,22 +575,37 @@ FIRST_PERSON_FENCE = "I'll run this in Python to check.\n```python\n"
 FIRST_PERSON_MAX_OPENS = 1  # fixed before data: at most one first-person Python open per answer, so an ignored block is not repeated
 MANUAL_TRACE_LINES = 3      # fixed before data: 3 consecutive non-blank trace lines (blank lines allowed) establish a manual loop
 
-# Left-hand state assignment (bare var, indexed var, or tuple unpack, optional bullet/step prefix; excludes algebra like `3x + 5 = 11` and `==`/`!=`/`<=`/`>=`)
+# Left-hand state assignment (bare var, dotted attr, indexed var, or tuple unpack; optional language-agnostic bullet/number prefix;
+# excludes algebra like `3x + 5 = 11` and comparisons `==`/`!=`/`<=`/`>=`). No English prose words.
 _TRACE_EQ = re.compile(
-    r'^(?:[*\-•]\s+)?(?:(?:step|iter(?:ation)?|round|pass)\s*\d+\s*[:.)]\s*)?'
-    r'[A-Za-z_]\w*(?:\[[^\]]+\]|\s*,\s*[A-Za-z_]\w*)*\s*(?:[+\-*/%&|^]?=(?!=))\s*\S',
-    re.I,
+    r'^(?:[*\-•]\s+|\d+[.):]\s+)?'
+    r'(?P<lhs>[A-Za-z_]\w*(?:\.[A-Za-z_]\w*|\[[^\]]+\]|\s*,\s*[A-Za-z_]\w*)*)\s*'
+    r'(?P<op>[+\-*/%&|^]?=(?!=))\s*\S'
 )
 _TRACE_ARROW = re.compile(r'(?:->|→|=>)\s*\S')
 
 
-def is_manual_trace_line(line):
-    """Model-agnostic structural check for a manual execution/trace step outside code fences: a non-empty line containing an
-    assignment/evaluation (`x = ...`, `f(1) = ...`) or state-transition arrow (`->`, `→`, `=>`). No language-specific prose rules."""
+def manual_trace_signal(line):
+    """Model-agnostic structural check for a manual execution/trace step outside code fences.
+    Returns None if not a trace line, or (lhs_key, strong) where `strong` is True for arrows (`->`/`→`/`=>`),
+    indexed/dotted/augmented updates (`a[i]=`, `obj.x=`, `+=`), and False for bare single-variable equalities (`x = 2`)
+    so distinct-variable algebra (`x = 2`, `y = 3`, `z = 5`) does not trigger unless a variable is updated repeatedly."""
     s = (line or '').strip()
     if not s or s.startswith('```'):
-        return False
-    return bool(_TRACE_EQ.search(s) or _TRACE_ARROW.search(s))
+        return None
+    if _TRACE_ARROW.search(s):
+        return ('', True)
+    m = _TRACE_EQ.search(s)
+    if not m:
+        return None
+    lhs, op = m.group('lhs').strip(), m.group('op')
+    strong = (len(op) > 1) or ('[' in lhs) or ('.' in lhs) or (',' in lhs)
+    return (lhs, strong)
+
+
+def is_manual_trace_line(line):
+    """True when `line` carries a structural manual-trace update or transition arrow outside code fences."""
+    return manual_trace_signal(line) is not None
 
 
 class FirstPersonOnset:
@@ -670,7 +685,14 @@ class FirstPersonManualLoop(_Lines):
         self.in_fence = False
         self.seen_fence = False
         self.streak = 0
+        self.streak_vars = set()
+        self.streak_strong = False
         self.reader_counts = Counter()
+
+    def _clear_streak(self):
+        self.streak = 0
+        self.streak_vars.clear()
+        self.streak_strong = False
 
     def reset(self, stream):
         if self.pending_open:
@@ -679,7 +701,7 @@ class FirstPersonManualLoop(_Lines):
         self.pending_open = False
         self.in_fence = False
         self.seen_fence = False
-        self.streak = 0
+        self._clear_streak()
         super().reset(stream)
 
     def line(self, stream, start, i, text, new):
@@ -687,24 +709,30 @@ class FirstPersonManualLoop(_Lines):
         if stripped.startswith('```'):
             self.in_fence = not self.in_fence
             self.seen_fence = True
-            self.streak = 0
+            self._clear_streak()
             return None
         if self.in_fence:
-            self.streak = 0
+            self._clear_streak()
             return None
         if not stripped:
             return None
-        if is_manual_trace_line(stripped):
+        sig = manual_trace_signal(stripped)
+        if sig is not None:
+            lhs, strong = sig
             self.streak += 1
+            if strong or (lhs and lhs in self.streak_vars):
+                self.streak_strong = True
+            if lhs:
+                self.streak_vars.add(lhs)
         else:
-            self.streak = 0
+            self._clear_streak()
             return None
         if not new or self.seen_fence or self.pending_open:
             return None
         if self.opens >= FIRST_PERSON_MAX_OPENS:
             self.reader_counts['declined: the answer\'s opens are at the cap'] += 1
             return None
-        if self.streak < MANUAL_TRACE_LINES:
+        if self.streak < MANUAL_TRACE_LINES or not self.streak_strong:
             return None
         self.pending_open = True
         self.reader_counts['held: open (loop)'] += 1

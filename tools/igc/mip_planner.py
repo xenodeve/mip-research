@@ -238,12 +238,12 @@ class Planner:
             from tools.igc.tir4b import WRITE_CONVENTION_THINK
             lines.append(WRITE_CONVENTION_THINK)
             kinds.append('write convention')
-        if getattr(self.rollout.arm, 'first_person_python', None) == 'start':   # PY6b Mode A: first-person Python open at start
-            from tools.igc.sandbox_gate import FIRST_PERSON_FENCE
-            lines.append(FIRST_PERSON_FENCE)
-            kinds.append('first person python')
-            exprs.append('at start')
-            values.append(FIRST_PERSON_FENCE.strip())
+        if getattr(self.rollout.arm, 'first_person_python', None) == 'start':   # PY6b Mode A: first-person Python open at start (capped)
+            from tools.igc.sandbox_gate import FIRST_PERSON_FENCE, FIRST_PERSON_MAX_OPENS
+            if getattr(self, '_fpp_opened', 0) < FIRST_PERSON_MAX_OPENS:
+                self._fpp_opened = getattr(self, '_fpp_opened', 0) + 1
+                lines.append(FIRST_PERSON_FENCE)
+                kinds.append('first person python')
         from tools.igc.question_read import read_exact
         got = fixed_line(question) if self.rollout.arm.question_line else None
         if got is not None and self._two_ok('question line', *got):

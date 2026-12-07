@@ -63,8 +63,10 @@ class TestPY6bFirstPerson(unittest.TestCase):
     def test_is_manual_trace_line(self):
         self.assertTrue(is_manual_trace_line('x = 5'))
         self.assertTrue(is_manual_trace_line('x += 1'))
+        self.assertTrue(is_manual_trace_line('self.x = 5'))
         self.assertTrue(is_manual_trace_line('a, b = 1, 2'))
-        self.assertTrue(is_manual_trace_line('- step 1: a[0] = 12'))
+        self.assertTrue(is_manual_trace_line('- a[0] = 12'))
+        self.assertTrue(is_manual_trace_line('1. a[0] = 12'))
         self.assertTrue(is_manual_trace_line('i = 0 -> x = 3'))
         self.assertTrue(is_manual_trace_line('state → 42'))
         self.assertTrue(is_manual_trace_line('f(3) => 7'))
@@ -90,6 +92,8 @@ class TestPY6bFirstPerson(unittest.TestCase):
         self.assertEqual(plan.text, FIRST_PERSON_FENCE)
         self.assertEqual(plan.kind, 'first person python')
         self.assertIsNotNone(plan.dag)
+        # Mode A is capped at FIRST_PERSON_MAX_OPENS (idempotent on repeated at_start)
+        self.assertIsNone(planner.at_start('Compute f(10).'))
 
     def test_mode_b_onset_fires_and_caps(self):
         tok = _CharTok()
@@ -162,8 +166,14 @@ class TestPY6bFirstPerson(unittest.TestCase):
         det = FirstPersonManualLoop()
         stream = Stream({198}, 999, [det], decode=tok.decode)
         stream.open([])
-        f = _feed_text(stream, tok, '3x + 5 = 11\n3x = 6\nx = 2\n')
-        self.assertEqual(f, [])
+        self.assertEqual(_feed_text(stream, tok, '3x + 5 = 11\n3x = 6\nx = 2\n'), [])
+        self.assertEqual(_feed_text(stream, tok, 'Now solve the next system.\n'), [])
+        # Distinct bare variable equalities (system of equations) must NOT fire without mutation/repeat/arrow
+        self.assertEqual(_feed_text(stream, tok, 'x = 2\ny = 3\nz = 5\n'), [])
+        # Repeated update to the same variable DOES fire
+        f = _feed_text(stream, tok, 'x = 4\n')
+        self.assertEqual(len(f), 1)
+        self.assertEqual(f[0].detail['info']['mode'], 'loop')
 
     def test_mode_c_ignores_inside_and_after_fence(self):
         tok = _CharTok()
