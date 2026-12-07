@@ -71,6 +71,7 @@ class Channel:
         self.watch = []
         self.low, self.did = set(), False   # --tokprob-low, --did (opt-in; see the module's docstring)
         self.block, self.alt = False, []    # --block, --alt-ids (opt-in, --syntax-soft)
+        # Q9 post-</think> ban-only timeout: 30,000 ms (~2.6x CodeBanRead max 11.4 s on py4fal-ref.log), clamped to 120,000 ms
         self.post_think_ban, self.post_think_ban_ms = False, 30000
         self.send_lock = threading.Lock()
         self.connect_lock = threading.Lock()
@@ -206,7 +207,7 @@ class Shim:
             timeout_ms = self.ch.post_think_ban_ms if (self.think_closed and self.ch.post_think_ban) else self.ch.wait_ms
             m = self.ch.take(self.slot, self.pending, timeout_ms=timeout_ms)
             self.pending = -1
-            if m is not None and self.ch.block:
+            if m is not None and self.ch.block and not self.think_closed:
                 self.step_ban = {int(t) for t in m.get('step_ban') or ()}
                 self.ask_next = bool(m.get('ask_next'))
             if m is not None:
@@ -247,7 +248,7 @@ class Shim:
                 tok = next((int(t) for t, _ in self.top if int(t) not in self.step_ban), tok)
             self.step_ban = set()
         if self.bias_step < len(self.bias):
-            banned = {t for t, b in self.bias[self.bias_step] if b <= -50.0}
+            banned = {t for t, b in self.bias[self.bias_step] if b <= Replay.BAN}
             if tok in banned:
                 tok = next((int(t) for t, _ in self.top if int(t) not in banned), tok)
         if self.ban_now and tok in self.plan['after_ban']:

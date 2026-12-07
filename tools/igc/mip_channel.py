@@ -60,6 +60,9 @@ class _Answer:
 
 
 STREAM_SYNC_S = 30.0   # the longest a driver waits for an answer's worker to read the tokens before its call (take_action, stream_stats):
+# 2.6x CodeBanRead's measured max step (11,430 ms on fork-bank-room py4fal-ref.log); prevents a slow post-</think> ban step timing out
+POST_THINK_BAN_MS = 30000
+POST_THINK_BAN_BIAS = -100.0   # same source as tir4b.CODE_BAN_BIAS = JOIN_BIAS (a token that must not come)
 # a cost bound, not a threshold: past it the driver goes on with what was read, counted `stream sync late`; the measured worst lag of
 # the old single thread was 1.0 s on the PC under an unpaced replay (channel_timing.py), so 30 s is reached only by a worker that hangs
 
@@ -147,7 +150,7 @@ class _AnswerWorker:
 
 class ChannelService:
     def __init__(self, triggers, think_close, pieces, tokenizer, host='127.0.0.1', port=0, number_start=(), cand=(20, 0.95),
-                 post_think_ban=False, post_think_ban_ms=30000):
+                 post_think_ban=False, post_think_ban_ms=POST_THINK_BAN_MS, ban_bias=POST_THINK_BAN_BIAS):
         self.triggers, self.think_close = sorted(set(triggers)), think_close
         self.cand = list(cand)
         self.by_seq = {}    # (slot, seq) -> the plan's event, for the shim's `did` lines
@@ -175,6 +178,8 @@ class ChannelService:
         self.live = {}                                       # id(rollout) -> its latest request's slot state (live_tail)
         self.post_think_ban = post_think_ban                 # the shim may ask after `</think>` (a `post_think` ask): the ban step answers it
         self.post_think_ban_ms = post_think_ban_ms
+        self.ban_bias = float(ban_bias)
+        self.post_think_cap_missing = False                  # fail-fast flag if post_think_ban is on but engine shim lacks the cap
 
     # ---- the driver's side ----------------------------------------------------------------------------------------------------------
     def register(self, mip_id, rollout, planner):
@@ -203,6 +208,15 @@ class ChannelService:
         if not n:
             return planner.at_start(rollout.row.get('question')), None, n, rollout.phase
         return None
+
+    def sync_rollout(self, rollout):
+        """Drain this rollout's _AnswerWorker before drive_http calls r.take(new), and fail fast if post_think_ban cap was missing."""
+        if self.post_think_cap_missing:
+            raise RuntimeError('mip-channel: post_think_ban requested but engine shim lacks post_think_ban cap')
+        with self.lock:
+            w = self.workers.get(id(rollout))
+        if w is not None:
+            w.sync()
 
     def stats(self):
         with self.lock:
@@ -367,9 +381,12 @@ class ChannelService:
                 t, ts = m.get('t'), m.get('ts')
                 if t == 'open':
                     caps = set(m.get('caps') or ())
+                    if self.post_think_ban and 'post_think_ban' not in caps:
+                        self.post_think_cap_missing = True
+                        print('mip-channel: post_think_ban requested but engine shim lacks post_think_ban cap', flush=True)
                     slots[m['slot']] = dict(mip_id=m['mip_id'], slot=m['slot'], new=[], base=self._base(m['mip_id']),
                                             probs=int(m.get('probs') or 0), caps=caps, post_think=False, req_tokens=[],
-                                            reply_tokens=[], has_post_think_ban_cap='post_think_ban' in caps)
+                                            reply_tokens=[])
                     with self.lock:   # the snapshot's view of this request (live_tail); the slot's `new` grows as tokens come
                         hit = self.ids.get(m['mip_id'])
                         if hit is not None:
@@ -423,7 +440,7 @@ class ChannelService:
                         def _do_post_think(ro, sl, sq, rt, qt):
                             armed, ban_ids = (ro.channel_code_ban_step(rt, qt)
                                               if hasattr(ro, 'channel_code_ban_step') else (False, set()))
-                            bias = [[[int(tid), -100.0] for tid in sorted(ban_ids)]] if ban_ids else []
+                            bias = [[[int(tid), self.ban_bias] for tid in sorted(ban_ids)]] if ban_ids else []
                             send(dict(t='plan', slot=sl, seq=sq, dag=None, post_think_ban=bool(armed), bias=bias))
                         call = (_do_post_think, rollout, m['slot'], m['seq'], r_snap, q_snap)
                     elif t == 'ask':

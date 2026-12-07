@@ -59,17 +59,20 @@ class Q9ChannelBan(unittest.TestCase):
         ask0 = [m for m in ch.sent if m.get('t') == 'ask'][0]
         self.assertTrue(ask0.get('post_think'))
 
-        # Plan with non-null dag, positive bias (+50.0) and negative bias (-100.0)
+        # Plan with non-null dag, dag_bias, positive bias (+50.0), zero (0.0), negative (-100.0) and -inf
         ch.next_plan = dict(
             t='plan', slot=1, seq=0, post_think_ban=True,
-            dag={'edges': [[(10, 1)]], 'end': 1},
-            bias=[[[10, 50.0], [20, -100.0], [30, 0.0]]],
+            dag={'edges': [[(10, 1)]], 'end': 1}, dag_bias=25.0,
+            bias=[[[10, 50.0], [20, -100.0], [21, float('-inf')], [30, 0.0]]],
         )
-        shim.apply(want=5)
+        shim.probs = 2
+        ch.alt = [7]   # unbanned alternative candidate in top
+        picked = shim.apply(want=20)
         self.assertEqual(ch.last_timeout_ms, 12345)
         self.assertTrue(shim.post_think_ban)
         self.assertFalse(shim.active)
-        self.assertEqual(shim.bias, [[(20, -100.0)]])
+        self.assertEqual(shim.bias, [[(20, -100.0), (21, float('-inf'))]])
+        self.assertEqual(picked, 7)   # banned token 20 excluded in favor of unbanned 7
 
         # Accepting a token after </think> clears 1-step bias and sends next post_think ask
         ch.sent.clear()
@@ -101,6 +104,14 @@ class Q9ChannelBan(unittest.TestCase):
         self.assertEqual(len(ban_events), 1)
         self.assertFalse(ban_events[0]['chosen_banned'])
         self.assertEqual(ban_events[0]['chosen'], b_id)
+        self.assertEqual(ban_events[0]['model_tokens'], r.model_tokens() + len(reply_toks))
+
+    def test_missing_cap_fails_fast(self):
+        from tools.igc.mip_channel import ChannelService
+        svc = ChannelService([], IDS.think_close, [TOK.decode([i]) for i in range(len(TOK))], TOK, post_think_ban=True)
+        svc.post_think_cap_missing = True
+        with self.assertRaises(RuntimeError):
+            svc.sync_rollout(object())
 
     def test_cadence_rollout_channel_withheld(self):
         Cadence = PF.fork_rollout_class(cadence=True)

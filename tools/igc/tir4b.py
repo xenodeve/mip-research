@@ -1431,7 +1431,8 @@ class Rollout:
         if len(ids) > BIAS_MAX:
             self.count('code ban', 'declined: over the logit bias cap')
             return True, set()
-        self._channel_ban_pending = dict(ids=ids, targets=targets, slot=len(reply), at=len(self.out) + len(req_tokens))
+        self._channel_ban_pending = dict(ids=ids, targets=targets, slot=len(reply), at=len(self.out) + len(req_tokens),
+                                         model_tokens=self.model_tokens() + len(req_tokens))
         return True, ids
 
     def channel_code_ban_taken(self, tid):
@@ -1441,7 +1442,7 @@ class Rollout:
             return
         from tools.igc.code_check import BAN_KIND
         chosen = int(tid)
-        self.events.append(dict(kind=BAN_KIND, at=p['at'], model_tokens=self.model_tokens(), banned=sorted(p['targets'])[:8],
+        self.events.append(dict(kind=BAN_KIND, at=p['at'], model_tokens=p['model_tokens'], banned=sorted(p['targets'])[:8],
                                 ids=len(p['ids']), chosen=chosen, chosen_banned=chosen in p['ids'], reply_chars=p['slot']))
         self.count('code ban', 'a step banned')
 
@@ -3936,6 +3937,8 @@ def drive_http(post, tok, ids, rollouts, kernel_factory, live_most=16, on_round=
                               seed=(r.seed + r.reseed + len(r.out)) % 2**31, return_tokens=True, **sampling,
                               **(dict(logit_bias=[[int(t), float(v)] for t, v in bias.items()]) if bias else {}),
                               **(extra(r) if extra else {})))
+            if extra and getattr(extra, '_sync', None):
+                extra._sync(r)   # Q9: drain _AnswerWorker so final channel_code_ban_taken runs before r.take(new)
             if reply.get('tokens') is not None:
                 # the ids the model generated, its stop token among them: a stop on '\n' inside the token '\n\n' put back as '\n' fed the
                 # model a text it never wrote, every line (pc-check: 21 of 48 answers ran to the cap against base's 7)
@@ -4131,7 +4134,7 @@ def open_channel(args, tok, ids, key=None):
         syntax_guard.grammars_for(tok)   # the llguidance tokenizer, built before the first request (~1.4 s on the 4B)
     post_think_ban = bool(getattr(args, 'code_ban', False) or getattr(args, 'code_ban_read', False))
     service = ChannelService(triggers, ids.think_close, pieces, tok, port=args.channel_port, number_start=number_start(pieces),
-                             cand=(SAMPLING['top_k'], SAMPLING['top_p']), post_think_ban=post_think_ban)
+                             cand=(SAMPLING['top_k'], SAMPLING['top_p']), post_think_ban=post_think_ban, ban_bias=CODE_BAN_BIAS)
     if skel_spec is not None:   # a resumed skeleton plan spells the call's close by its own token (mip_channel._resume_skeleton)
         service.skeleton_close = (skel_spec.close_id, skel_spec.g.close_mark)
     service.start()
@@ -4157,6 +4160,7 @@ def open_channel(args, tok, ids, key=None):
         service.register(mip_id, r, planners[k])
         return dict(mip_id=mip_id)
     extra._post_think_ban = post_think_ban
+    extra._sync = service.sync_rollout if post_think_ban else None
     return service, extra
 
 
