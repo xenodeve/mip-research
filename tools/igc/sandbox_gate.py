@@ -627,7 +627,6 @@ class FirstPersonOnset:
         self.opens = 0
         self.pending_open = False
         self.in_fence = False
-        self.seen_fence = False
         self._line_buf = ''
         self.reader_counts = Counter()
 
@@ -637,7 +636,6 @@ class FirstPersonOnset:
             self.reader_counts['applied: open (onset)'] += 1
         self.pending_open = False
         self.in_fence = False
-        self.seen_fence = False
         self._line_buf = ''
         for d in self._detectors:
             d.reset(stream)
@@ -649,14 +647,17 @@ class FirstPersonOnset:
         if is_line:
             if self._line_buf.lstrip().startswith('```'):
                 self.in_fence = not self.in_fence
-                self.seen_fence = True
+                self._line_buf = ''
+                return None
             self._line_buf = ''
+        if self.in_fence:
+            return None
         hit = None
         for d in self._detectors:
             f = d.feed(stream, i, new)
             if f is not None and hit is None:
                 hit = f
-        if not new or hit is None or self.in_fence or self.seen_fence or self.pending_open:
+        if not new or hit is None or self.pending_open:
             return None
         if self.opens >= FIRST_PERSON_MAX_OPENS:
             self.reader_counts['declined: the answer\'s opens are at the cap'] += 1
@@ -683,7 +684,6 @@ class FirstPersonManualLoop(_Lines):
         self.opens = 0
         self.pending_open = False
         self.in_fence = False
-        self.seen_fence = False
         self.streak = 0
         self.streak_vars = set()
         self.streak_strong = False
@@ -700,7 +700,6 @@ class FirstPersonManualLoop(_Lines):
             self.reader_counts['applied: open (loop)'] += 1
         self.pending_open = False
         self.in_fence = False
-        self.seen_fence = False
         self._clear_streak()
         super().reset(stream)
 
@@ -708,7 +707,6 @@ class FirstPersonManualLoop(_Lines):
         stripped = text.strip()
         if stripped.startswith('```'):
             self.in_fence = not self.in_fence
-            self.seen_fence = True
             self._clear_streak()
             return None
         if self.in_fence:
@@ -727,7 +725,7 @@ class FirstPersonManualLoop(_Lines):
         else:
             self._clear_streak()
             return None
-        if not new or self.seen_fence or self.pending_open:
+        if not new or self.pending_open:
             return None
         if self.opens >= FIRST_PERSON_MAX_OPENS:
             self.reader_counts['declined: the answer\'s opens are at the cap'] += 1

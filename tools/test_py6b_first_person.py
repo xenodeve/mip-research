@@ -121,20 +121,21 @@ class TestPY6bFirstPerson(unittest.TestCase):
         f4 = _feed_text(stream, tok, line * 4)
         self.assertEqual(f4, [])
 
-    def test_mode_b_skips_inside_and_after_fence(self):
+    def test_mode_b_skips_inside_fence_but_fires_after_quoted_snippet(self):
         tok = _CharTok()
         det = FirstPersonOnset('What is f(10)?')
         stream = Stream({198}, 999, [det], decode=tok.decode)
         stream.open([])
         line = 'Still checking the same reasoning carefully.\n'
-        # Inside an open fence (before closing)
+        # Inside an open fence (before closing): must NOT fire
         _feed_text(stream, tok, '```python\n')
         self.assertTrue(det.in_fence)
         self.assertEqual(_feed_text(stream, tok, line * 4), [])
-        # After closing the fence
+        # After closing a quoted snippet: CAN still fire once (capped by FIRST_PERSON_MAX_OPENS)
         _feed_text(stream, tok, '```\n')
         self.assertFalse(det.in_fence)
-        self.assertEqual(_feed_text(stream, tok, line * 4), [])
+        f = _feed_text(stream, tok, line * 4)
+        self.assertEqual(len(f), 1)
 
     def test_mode_c_manual_loop_fires_at_k_and_resets(self):
         tok = _CharTok()
@@ -175,13 +176,16 @@ class TestPY6bFirstPerson(unittest.TestCase):
         self.assertEqual(len(f), 1)
         self.assertEqual(f[0].detail['info']['mode'], 'loop')
 
-    def test_mode_c_ignores_inside_and_after_fence(self):
+    def test_mode_c_ignores_inside_fence_but_fires_after_quoted_snippet(self):
         tok = _CharTok()
         det = FirstPersonManualLoop()
         stream = Stream({198}, 999, [det], decode=tok.decode)
         stream.open([])
-        f = _feed_text(stream, tok, '```python\nx = 1\ny = 2\nz = 3\n```\na = 1\nb = 2\nc = 3\n')
-        self.assertEqual(f, [])
+        # Inside a fence: never fires
+        self.assertEqual(_feed_text(stream, tok, '```python\nx = 1\nx = 2\nx = 3\n```\n'), [])
+        # After closing a quoted snippet, manual trace DOES fire once (capped by FIRST_PERSON_MAX_OPENS)
+        f = _feed_text(stream, tok, 'x = 1\nx = 2\nx = 3\n')
+        self.assertEqual(len(f), 1)
 
     def test_flag_checks(self):
         def _args(**kw):
@@ -215,7 +219,7 @@ class TestPY6bFirstPerson(unittest.TestCase):
         with self.assertRaises(SystemExit):
             tir4b.stream_flags(_args(first_person_python='start', sandbox_open='force'))
 
-    def test_run_pending_returns_output_via_channel(self):
+    def test_run_pending_injects_tool_output_block(self):
         tok = _CharTok()
         ids = types.SimpleNamespace(
             ends=set(), lines={198}, think_close=999, fence=set(), equals=set(), approx=set(),
@@ -236,12 +240,11 @@ class TestPY6bFirstPerson(unittest.TestCase):
 
         r.run_pending(_FakeKernel)
         self.assertEqual(r.phase, 'think')
-        self.assertEqual(len(r.steer_queue), 1)
-        self.assertEqual(r.steer_queue[0][1], 'block output')
-        self.assertIn('42', r.steer_queue[0][0])
+        self.assertEqual(r.steer_queue, [])
+        self.assertIn('42', r.text())
         out_ev = [e for e in r.events if e.get('kind') == 'output']
         self.assertEqual(len(out_ev), 1)
-        self.assertEqual(out_ev[0].get('via'), 'channel')
+        self.assertTrue(out_ev[0].get('fits'))
 
 
 if __name__ == '__main__':

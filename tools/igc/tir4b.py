@@ -3221,9 +3221,11 @@ class Rollout:
         ok, shown, took = self.execute(code, kernel_factory)
         fits = bool(ok) and bool((shown or '').strip())   # printed(): it finished and said something
         at = len(self.out)
-        if (self.arm.sandbox_open or self.arm.first_person_python) and self.arm.channel and self.phase == 'block':
-            # --sandbox-open (A, G7) / --first-person-python (PY6b): the run's output comes back through the channel, steered as the
-            # next text of the thinking at the next request's first sample (as a queued line), not inserted; its `output` event is the run's record (answer_class)
+        if self.arm.sandbox_open and self.arm.channel and self.phase == 'block':
+            # --sandbox-open (A, G7): the run's output comes back through the channel, steered as the next text of the thinking at
+            # the next request's first sample (as a queued line), not inserted; its `output` event is the run's record (answer_class).
+            # Note: --first-person-python (PY6b) uses the plain TOOL-turn inject below so `stops |= ids.fence` never truncates
+            # `output_block`'s opening backticks and drops the run's printed output (discovered live on py2gen-322#0, 2026-12-07).
             text = output_block(shown_text(ok, shown))
             self.queue_steer((text, 'block output', code[:200], (shown or '').strip()[:400]))
             self.events.append(dict(kind='output', via='channel', at=at, model_tokens=self.model_tokens()))
