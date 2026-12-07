@@ -3751,6 +3751,8 @@ def stream_flags(args):
             raise SystemExit('--first-person-python steers in the thinking: not with --no-think')
         if fpp in ('onset', 'loop') and not getattr(args, 'stream_detect', False):
             raise SystemExit(f'--first-person-python {fpp} is a reader on the token stream: it needs --channel --stream-detect')
+        if getattr(args, 'sandbox_open', None):
+            raise SystemExit('--first-person-python cannot be combined with --sandbox-open (both steer Python fences in thinking)')
 
 
 # --glued-equals: a token that ends in `=` with more before it is the `=` of a relation the model wrote (`(a+b)=`, `\frac{1}{2}=`,
@@ -4639,8 +4641,8 @@ def parser():
                    'step (bias) or the fence alone is steered (force); the run\'s output comes back through the channel')
     r.add_argument('--first-person-python', default=None, choices=('start', 'onset', 'loop'),
                    help='with --channel and --execute (PY6b, developer 2026-12-07): first-person voice steering in the thinking '
-                   'to open a Python block naturally (start: at token 0 of thinking; onset: when loop_onset fires, needs --stream-detect; '
-                   'loop: on 3 consecutive structural manual-trace lines, needs --stream-detect); run output returns through the channel')
+                   'to open a Python block naturally (start: at the start of thinking; onset: when loop_onset fires, needs --stream-detect; '
+                   'loop: on 3 consecutive non-blank manual-trace lines, needs --stream-detect); run output returns through the channel')
     r.add_argument('--search-steer', default=None, choices=('dk1', 'oracle', 'none'), help='with --channel --stream-detect (MIP-Search, '
                    "ruling 12 of 2026-12-02; tools/igc/search_steer.py): at the first name the thinking proposes (SE1's rule), when "
                    "its first token reads past SE1's frozen threshold, step back to the start of its line, retrieve from the question "

@@ -62,6 +62,8 @@ class TestPY6bFirstPerson(unittest.TestCase):
 
     def test_is_manual_trace_line(self):
         self.assertTrue(is_manual_trace_line('x = 5'))
+        self.assertTrue(is_manual_trace_line('x += 1'))
+        self.assertTrue(is_manual_trace_line('a, b = 1, 2'))
         self.assertTrue(is_manual_trace_line('- step 1: a[0] = 12'))
         self.assertTrue(is_manual_trace_line('i = 0 -> x = 3'))
         self.assertTrue(is_manual_trace_line('state → 42'))
@@ -70,6 +72,11 @@ class TestPY6bFirstPerson(unittest.TestCase):
         self.assertFalse(is_manual_trace_line('```python'))
         self.assertFalse(is_manual_trace_line('Let us think carefully about this function.'))
         self.assertFalse(is_manual_trace_line('if x == 5:'))
+        self.assertFalse(is_manual_trace_line('x <= 5'))
+        self.assertFalse(is_manual_trace_line('x >= 5'))
+        self.assertFalse(is_manual_trace_line('x != 5'))
+        self.assertFalse(is_manual_trace_line('3x + 5 = 11'))
+        self.assertFalse(is_manual_trace_line('3x = 6'))
 
     def test_mode_a_at_start(self):
         tok = _CharTok()
@@ -110,15 +117,20 @@ class TestPY6bFirstPerson(unittest.TestCase):
         f4 = _feed_text(stream, tok, line * 4)
         self.assertEqual(f4, [])
 
-    def test_mode_b_skips_after_fence(self):
+    def test_mode_b_skips_inside_and_after_fence(self):
         tok = _CharTok()
         det = FirstPersonOnset('What is f(10)?')
         stream = Stream({198}, 999, [det], decode=tok.decode)
         stream.open([])
-        _feed_text(stream, tok, '```python\nprint(1)\n```\n')
         line = 'Still checking the same reasoning carefully.\n'
-        findings = _feed_text(stream, tok, line * 4)
-        self.assertEqual(findings, [])
+        # Inside an open fence (before closing)
+        _feed_text(stream, tok, '```python\n')
+        self.assertTrue(det.in_fence)
+        self.assertEqual(_feed_text(stream, tok, line * 4), [])
+        # After closing the fence
+        _feed_text(stream, tok, '```\n')
+        self.assertFalse(det.in_fence)
+        self.assertEqual(_feed_text(stream, tok, line * 4), [])
 
     def test_mode_c_manual_loop_fires_at_k_and_resets(self):
         tok = _CharTok()
@@ -144,6 +156,14 @@ class TestPY6bFirstPerson(unittest.TestCase):
         stream.open(cut_tokens)
         self.assertEqual(det.opens, FIRST_PERSON_MAX_OPENS)
         self.assertEqual(_feed_text(stream, tok, 'i = 3 -> x = 15\ni = 4 -> x = 31\ni = 5 -> x = 63\n'), [])
+
+    def test_mode_c_ignores_algebra_derivation(self):
+        tok = _CharTok()
+        det = FirstPersonManualLoop()
+        stream = Stream({198}, 999, [det], decode=tok.decode)
+        stream.open([])
+        f = _feed_text(stream, tok, '3x + 5 = 11\n3x = 6\nx = 2\n')
+        self.assertEqual(f, [])
 
     def test_mode_c_ignores_inside_and_after_fence(self):
         tok = _CharTok()
@@ -182,6 +202,8 @@ class TestPY6bFirstPerson(unittest.TestCase):
             tir4b.stream_flags(_args(first_person_python='onset', stream_detect=False))
         with self.assertRaises(SystemExit):
             tir4b.stream_flags(_args(first_person_python='loop', stream_detect=False))
+        with self.assertRaises(SystemExit):
+            tir4b.stream_flags(_args(first_person_python='start', sandbox_open='force'))
 
     def test_run_pending_returns_output_via_channel(self):
         tok = _CharTok()

@@ -573,9 +573,14 @@ class SandboxOpen(SandboxGate):
 # registered in tools/igc/intervention_texts.py as GENERAL and checked by tools/test_rule_of_voice.py).
 FIRST_PERSON_FENCE = "I'll run this in Python to check.\n```python\n"
 FIRST_PERSON_MAX_OPENS = 1  # fixed before data: at most one first-person Python open per answer, so an ignored block is not repeated
-MANUAL_TRACE_LINES = 3      # fixed before data: 3 consecutive structural trace lines (`=` or `->`/`→`/`=>`) establish a manual loop
+MANUAL_TRACE_LINES = 3      # fixed before data: 3 consecutive non-blank trace lines (blank lines allowed) establish a manual loop
 
-_TRACE_EQ = re.compile(r'[A-Za-z_0-9\]\)]\s*=\s*[^=\s]')
+# Left-hand state assignment (bare var, indexed var, or tuple unpack, optional bullet/step prefix; excludes algebra like `3x + 5 = 11` and `==`/`!=`/`<=`/`>=`)
+_TRACE_EQ = re.compile(
+    r'^(?:[*\-•]\s+)?(?:(?:step|iter(?:ation)?|round|pass)\s*\d+\s*[:.)]\s*)?'
+    r'[A-Za-z_]\w*(?:\[[^\]]+\]|\s*,\s*[A-Za-z_]\w*)*\s*(?:[+\-*/%&|^]?=(?!=))\s*\S',
+    re.I,
+)
 _TRACE_ARROW = re.compile(r'(?:->|→|=>)\s*\S')
 
 
@@ -631,8 +636,6 @@ class FirstPersonOnset:
                 self.in_fence = not self.in_fence
                 self.seen_fence = True
             self._line_buf = ''
-        elif '```' in piece:
-            self.seen_fence = True
         hit = None
         for d in self._detectors:
             f = d.feed(stream, i, new)
