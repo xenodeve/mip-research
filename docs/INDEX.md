@@ -61,7 +61,7 @@ number, and a run that mixes them (one build's text continued by another) says s
 | **4B Q8_0 GGUF · llama.cpp · 5060 Ti** | Qwen3.5-4B GGUF, Q8_0 | llama-server, RTX 5060 Ti | speed sweeps only (slots, context); no accuracy result |
 | **4B Q8_0 · Strata-xeno · 5060 Ti** | Qwen3.5-4B as `qwen35dense` (Q8_0) | Strata engine, RTX 5060 Ti | the engine port's decode speed only; no MIP run |
 | **4B bf16 · HF transformers** | Qwen3.5-4B official weights, bf16 | Hugging Face transformers (A100, or this PC) | the probes, SEAL, residual read/write |
-| **Flash-Next IQ2_XS · Strata-xeno** | Qwen3.8-Flash-Next, Gyro-M Swift 1.5 IQ2_XS | Strata engine (D2x on this PC, or one Colab A100) | the engine pipeline's results |
+| **Flash-Next IQ2_XS · Strata-xeno** | Qwen3.8-Flash-Next, Gyro-M Swift 1.5 IQ2_XS | Strata engine (D2x on this PC, or one Colab A100) | the engine pipeline's results; they predate the current interventions (token channel, steering at the slot, rewinds, bans) and are not a baseline for the cross-model phase (developer, 2026-12-11; modules plan Q10) |
 
 NVFP4 loops more often than bf16, so the PC layer is the harder test of the anti-loop software and the result a user with one
 consumer card gets; a PC-layer number is not an A100 number, and the other way round.
@@ -228,7 +228,7 @@ MIP-Tools / MCP Adapter, MIP-Search, MIP-Sandbox) พร้อมปัญหา
 - **4B NVFP4 W4A8 · llama.cpp · PC layer:** AxionML NVFP4 แปลงเป็น GGUF รันบน 5060 Ti + 4070 SUPER ด้วย build สำหรับ sm_89 เพื่อให้ทั้งสองการ์ดเป็น W4A8 เหมือนกัน เริ่มที่รอบ 9
 - **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer:** น้ำหนักเดียวกัน บน llama.cpp ที่ patch token channel แล้ว (`build-w4a8-mip`) ใช้กับ channel และรอบ 10
 - **4B Q8_0:** บน llama.cpp และบน Strata-xeno (port `qwen35dense`) ใช้วัดความเร็วอย่างเดียว ไม่มีผลความแม่น
-- **Flash-Next IQ2_XS · Strata-xeno:** ผลทั้งหมดของฝั่ง engine
+- **Flash-Next IQ2_XS · Strata-xeno:** ผลทั้งหมดของฝั่ง engine วัดก่อนการแทรกแซงชุดปัจจุบัน (token channel, steer ที่ช่องของค่า, rewind, ban) จึงไม่ใช่ baseline ของ phase ข้าม model (ผู้พัฒนา, 2026-12-11; แผน modules Q10)
 
 NVFP4 วนบ่อยกว่า bf16 จึงเป็นบททดสอบที่หนักกว่าสำหรับระบบกันวน และเป็นผลที่ผู้ใช้การ์ดทั่วไปได้จริง ตัวเลขของชั้น PC จึงเอาไปแทนตัวเลขของ A100 ไม่ได้ และกลับกันก็ไม่ได้
 
