@@ -220,20 +220,7 @@ def cmd_check(a):
     return result
 
 
-def _acts(rec):
-    """Every answer-turn act of a record (rewind, close, livelock), with where its window started, in order; the read that fired is
-    the `held` counter that grew since the act before (reads_held is cumulative)."""
-    out, prev = [], Counter()
-    for e in rec.get('events') or ():
-        if e.get('kind') not in ('answer rewind', 'answer close', 'tool livelock'):
-            continue
-        held = Counter(e.get('reads_held') or {})
-        grew = sorted(k for k in held if held[k] > prev.get(k, 0))
-        prev = held
-        out.append(dict(kind=e['kind'], at=e.get('at'), cut_tokens=e.get('cut_tokens'), rewind=e.get('rewind'),
-                        anchor=e.get('anchor'), answer_start=e.get('answer_start'), before_last_mark=e.get('before_last_mark'),
-                        read=grew or None))
-    return out
+_acts = F.turn_acts   # every answer-turn act with its window's start (py4d_fork.turn_acts, shared with read-pair)
 
 
 def cmd_read(a):

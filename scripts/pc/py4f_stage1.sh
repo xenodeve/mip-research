@@ -15,7 +15,11 @@
 #               equal to the box value by the set's ==)
 #   then   GPU  sh scripts/pc/py4f_fork.sh --go SHA SET <P>/bank-room.jsonl <P>/bank-right.jsonl (printed at the bank stage)
 #
-#   sh scripts/pc/py4f_stage1.sh --dry|--go STAGE SHA [fresh94|smoke]       STAGE: rows box fp bank all
+#   sh scripts/pc/py4f_stage1.sh --dry|--go STAGE SHA [fresh94|fresh-1211|smoke]       STAGE: rows box fp bank all
+# fresh-1211 (read rules addendum A5, 2026-12-12): the ARM half of the set generated for PY4f on 2026-12-11 (228 kept rows,
+# fresh-1211/gen-arm.jsonl, pinned by its full sha256 and ids hash from results/modules-1205/py4f-fresh1211-ids.json), in
+# sha256('py4f-fresh-1211:'+id) order, 5 chunks, first passes under fp-py4fg-<chunk> (never fresh94's py4ff, whose complete folders
+# `pick` would take and skip). Its final half (gen-final.jsonl) has no path in this script: it stays unread for the confirmation.
 # The mode is the first argument and nothing else: a DRY (or GO) set in the environment stops the script. `smoke` runs every stage on
 # 6 development rows of PY3's bed (PY4e's smoke ids, read already, none of the 94: checked) before a fresh row is used.
 # Start gate of a GPU stage (addendum of 2026-12-06, the standing grant, the developer, 2026-12-02: "คุณมีสิทธิในการใช้งาน 2 GPU นี้ได้อิสระเต็มที่โดยทำการถาม advisor ก่อน run ด้วย"):
@@ -23,11 +27,11 @@
 # (its reader retried); a folder that holds neither is never reused, the chunk runs again under the next free name (-r2, -r3, ...).
 [ -n "${DRY+x}${GO+x}" ] && { echo "DRY or GO is set in the environment: unset it; the mode is the first argument (--dry or --go)"; exit 1; }
 MODE=${1:-}; STAGE=${2:-}; SHA=${3:-}; SETN=${4:-fresh94}
-USAGE="usage: sh py4f_stage1.sh --dry|--go rows|box|fp|bank|all SHA [fresh94|smoke]"
+USAGE="usage: sh py4f_stage1.sh --dry|--go rows|box|fp|bank|all SHA [fresh94|fresh-1211|smoke]"
 case $MODE in --dry|--go) ;; *) echo "$USAGE"; exit 1 ;; esac
 case $STAGE in rows|box|fp|bank|all) ;; *) echo "STAGE must be rows, box, fp, bank or all: $USAGE"; exit 1 ;; esac
 echo "$SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "SHA must be the frozen tree's full commit (40 hex): $USAGE"; exit 1; }
-case $SETN in fresh94|smoke) ;; *) echo "the set must be fresh94 or smoke"; exit 1 ;; esac
+case $SETN in fresh94|fresh-1211|smoke) ;; *) echo "the set must be fresh-1211, fresh94 or smoke"; exit 1 ;; esac
 
 FROZEN=$SHA; SHORT=$(echo $SHA | cut -c1-7)
 W=C:/Users/xenod/mip-work
@@ -48,17 +52,34 @@ IDS_SHA16=7c95e535941170e1
 SALT=py4f-fresh-1206:
 ROWS_SHA16=66e43620966ed24e; C00_SHA16=15bdcb19b73f362a; C01_SHA16=d08008ef63f526ce   # the rows file and its chunks as A2 pinned them
 NCHUNK=2   # 2 chunks of 47 rows = 94 answers each, the size of PY4e's chunk (51 q x 2 = 102 answers, about 1.0-1.5 h): a stop loses at most one
+CHUNK_PINS="c00=$C00_SHA16 c01=$C01_SHA16"
+if [ $SETN = fresh-1211 ]; then
+  # the pin of read rules addendum A5 (2026-12-12): the arm half of fresh-1211 (gen-arm.jsonl as py4f_fresh_gen.py gen wrote it, the
+  # ids record's full sha256 and ids hash of the 228 kept rows; the manifest's arm_ids_sha16 is the 233 before the drops, not this)
+  SRC=$W/modules-cpu/py4f/fresh-1211/gen-arm.jsonl
+  SRC_SHA256=dc2d046fa79ee0eecda67e2ad0e43b8ff58839c4bfc900f2590eae24db9682b0
+  IDS_SHA16=e6befee9fc2bb653
+  SALT=py4f-fresh-1211:
+  ROWS_SHA16=dc2d046fa79ee0ee; C00_SHA16=aaaa889e186fe08b; C01_SHA16=09a66e0d699f72b1; C02_SHA16=52a2d67340633123; C03_SHA16=14bf0f62e539e953; C04_SHA16=0234a4475f043e7c
+  NCHUNK=5   # 46/45 rows = 90-92 answers a chunk, at most PY4e's 51 q x 2 = 102 (228 / 51 = 4.5, so 5): a stop loses at most one
+  CHUNK_PINS="c00=$C00_SHA16 c01=$C01_SHA16 c02=$C02_SHA16 c03=$C03_SHA16 c04=$C04_SHA16"
+fi
 export MIP_CUDA_DLL=D:/Github/mip-research/build-cuda/mipmath.dll PYTHONIOENCODING=utf-8
 P=$W/modules-cpu/py4f/$SETN; TAGBASE=py4ff
+PAIR_HINT=
 if [ $SETN = fresh94 ]; then
   ROWS=$W/modules-cpu/py2/rows-py4f-fresh94.jsonl; BOX=$W/modules-cpu/py4f/box-fresh94.json
   CHUNKS="c00 c01"
+elif [ $SETN = fresh-1211 ]; then
+  ROWS=$P/rows-py4f-fresh1211.jsonl; BOX=$W/modules-cpu/py4f/box-fresh1211.json
+  CHUNKS="c00 c01 c02 c03 c04"; TAGBASE=py4fg
+  PAIR_HINT=" (the pair by --pair after SET: py4fal as pinned by A5; py4fta only after its own addendum)"
 else
   ROWS=$P/rows-smoke.jsonl; BOX=$W/modules-cpu/py4/box.json     # PY3's bed: its box records exist
   CHUNKS="smoke"
   SMOKE_IDS="py2gen-58 py2gen-111 py2gen-7 cruxeval-sample_128 py2gen-388 py2gen-345"   # PY4e final's smoke ids (development rows)
 fi
-chunk_rows() { [ $SETN = fresh94 ] && echo ${ROWS%.jsonl}-$1.jsonl || echo $ROWS; }
+chunk_rows() { [ $SETN = smoke ] && echo $ROWS || echo ${ROWS%.jsonl}-$1.jsonl; }
 FLAGS_OF() { python -c "import importlib.util as u,sys; s=u.spec_from_file_location('s',sys.argv[1]); m=u.module_from_spec(s); s.loader.exec_module(m); print(getattr(m,sys.argv[2]))" $1/scripts/colab/smoke_l4.py $2; }
 
 # ---- checks, both modes -------------------------------------------------------------------------------------------------------------
@@ -78,6 +99,9 @@ python -c "import sys; sys.exit(0 if sorted(sys.argv[1].split())==sorted(sys.arg
 if [ $SETN = smoke ]; then
   python -c "import json,sys; ids={json.loads(l)['id'] for l in open(sys.argv[1],encoding='utf-8') if l.strip()}; sys.exit(1 if ids & set(sys.argv[2:]) else 0)" \
     $SRC $SMOKE_IDS || { echo "a smoke id is one of the 94 fresh rows"; exit 1; }
+  F1211=$W/modules-cpu/py4f/fresh-1211/gen-arm.jsonl
+  [ -f $F1211 ] && { python -c "import json,sys; ids={json.loads(l)['id'] for l in open(sys.argv[1],encoding='utf-8') if l.strip()}; sys.exit(1 if ids & set(sys.argv[2:]) else 0)" \
+    $F1211 $SMOKE_IDS || { echo "a smoke id is one of fresh-1211's arm rows"; exit 1; }; }
 fi
 DRYRUN=0; [ $MODE = --dry ] && DRYRUN=1
 say() { echo "$*"; }
@@ -100,18 +124,18 @@ fp_reader() {  # $1 the chunk folder, $2 its rows: the API reader again while a 
 }
 
 st_rows() {
-  if [ $SETN = fresh94 ]; then
+  if [ $SETN != smoke ]; then
     C="python $REPO/scripts/pc/py4e_final_prep.py rows-pinned --source $SRC --sha256 $SRC_SHA256 --salt $SALT --chunks $NCHUNK --ids-sha16 $IDS_SHA16 --out $ROWS"
   else
     C="python $REPO/scripts/pc/py4e_final_prep.py smoke-rows --rows $W/modules-cpu/py2/bed-py3.jsonl --ids $SMOKE_IDS --out $ROWS"
   fi
   if [ $DRYRUN = 1 ]; then say "rows: $C"; [ -f $ROWS ] && say "  $ROWS exists ($(wc -l < $ROWS) rows)"; return 0; fi
   if [ -f $ROWS ]; then
-    # a rows file already written is kept only when it and its chunk files are byte for byte the pinned ones (addendum A2's
-    # file_sha256_16: the ids, their order and the chunk cut all checked)
-    if [ $SETN = fresh94 ]; then
-      for X in "$ROWS $ROWS_SHA16" "${ROWS%.jsonl}-c00.jsonl $C00_SHA16" "${ROWS%.jsonl}-c01.jsonl $C01_SHA16"; do
-        set -- $X
+    # a rows file already written is kept only when it and its chunk files are byte for byte the pinned ones (addendum A2's, or
+    # A5's, file_sha256_16: the ids, their order and the chunk cut all checked)
+    if [ $SETN != smoke ]; then
+      for X in "$ROWS=$ROWS_SHA16" $(for c in $CHUNK_PINS; do echo "${ROWS%.jsonl}-${c%%=*}.jsonl=${c#*=}"; done); do
+        set -- "${X%=*}" "${X##*=}"   # 'file=sha16' (a path holds ':', never '=')
         [ "$(sha256sum $1 2>/dev/null | cut -c1-16)" = $2 ] || { say "rows: $1 is not the pinned file (sha16 $2): stop"; return 4; }
       done
     fi
@@ -159,7 +183,7 @@ st_bank() {
   C1="python $REPO/scripts/pc/py4d_fork.py bank --tree $TREE --model $MODEL --arm-dirs <fp dirs> --rows $ROWS --box $BOX --bank $P/bank-room.jsonl --out $P/bank-room.json"
   C2="python $REPO/scripts/pc/py4e_followup.py bank-right --tree $TREE --model $MODEL --arm-dirs <fp dirs> --rows $ROWS --box $BOX --bank $P/bank-right.jsonl --out $P/bank-right.json"
   C3="python $REPO/scripts/pc/py4e_final_prep.py outside --tree $TREE --arm-dirs <fp dirs> --rows $ROWS --box $BOX --banks $P/bank-room.jsonl $P/bank-right.jsonl --out $P/outside.json"
-  C4="sh $REPO/scripts/pc/py4f_fork.sh --dry|--go $FROZEN $SETN $P/bank-room.jsonl $P/bank-right.jsonl"
+  C4="sh $REPO/scripts/pc/py4f_fork.sh --dry|--go $FROZEN $SETN $P/bank-room.jsonl $P/bank-right.jsonl$PAIR_HINT"
   if [ $DRYRUN = 1 ]; then say "bank ($N of $NC chunks complete): $C1"; say "  $C2"; say "  $C3"; say "  then the bank addendum, then: $C4"; return 0; fi
   [ $N = $NC ] || { say "bank: $N of $NC first-pass chunks complete: stop"; return 4; }
   for D in $DIRS; do [ "$(left_of $D)" = 0 ] || { say "bank: $D has replies with no verdict: stop"; return 4; }; done

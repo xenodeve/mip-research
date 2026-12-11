@@ -1103,8 +1103,10 @@ def time_summary(recs):
                 total_s=round(sum(t) / 1000.0, 3))
 
 
-def read_ban(dir_ref, dir_ban, rows):
-    """A ban arm against its reference at the ban's cadence: ids and counts only (never a value, a gold or a reply's text)."""
+def read_ban(dir_ref, dir_ban, rows, pairs=None):
+    """A ban arm against its reference at the ban's cadence: ids and counts only (never a value, a gold or a reply's text). `pairs`
+    is the map of the arm in `dir_ban` to the arm `dir_ref` must hold (REFERENCE by default; read_pair passes TWO_BANS)."""
+    pairs = REFERENCE if pairs is None else pairs
     from tools.igc import code_check as CC
     R = {_key(x): x for x in json.loads((Path(dir_ref) / 'records.json').read_text(encoding='utf-8'))}
     B = {_key(x): x for x in json.loads((Path(dir_ban) / 'records.json').read_text(encoding='utf-8'))}
@@ -1138,8 +1140,10 @@ def read_ban(dir_ref, dir_ban, rows):
         if len(names) > 1:
             raise ValueError(f'{n}: records of {len(names)} arms ({names}) in one folder')
         arms[n] = names[0] if names else None
-    if arms['ref'] and arms['ban'] and REFERENCE.get(arms['ban']) != arms['ref']:
-        raise ValueError(f"{arms['ref']} is not the reference of {arms['ban']} (REFERENCE: {REFERENCE.get(arms['ban'])})")
+    if arms['ref'] and arms['ban'] and pairs.get(arms['ban']) != arms['ref']:
+        if pairs is REFERENCE:
+            raise ValueError(f"{arms['ref']} is not the reference of {arms['ban']} (REFERENCE: {REFERENCE.get(arms['ban'])})")
+        raise ValueError(f"{arms['ref']} is not the arm {arms['ban']} is read against (TWO_BANS: {pairs.get(arms['ban'])})")
     out = dict(arms=arms, pairs=len(keys), questions=q(keys), only_one_arm=sorted(set(R) ^ set(B)),
                missing_verdicts=dict(ref=sum('</think>' in (x.get('text') or '') and _key(x) not in vr for x in R.values()),
                                      ban=sum('</think>' in (x.get('text') or '') and _key(x) not in vb for x in B.values()),
@@ -1240,7 +1244,148 @@ def read_ban(dir_ref, dir_ban, rows):
     out['ban_read_unknown'] = {n: unknown_summary([X[k] for k in keys], keys) for n, X in (('ref', R), ('ban', B))}
     out['ban_step_ms'] = {n: time_summary([X[k] for k in keys]) for n, X in (('ref', R), ('ban', B))}
     out['stop']['ban: an answer close that ended on a value proved false'] = sorted(closed_false)
+    out.update(read_extras(R, B, vr, vb, keys, cuts, row_of))
     return out
+
+
+TOUCH_KINDS = ('answer rewind', 'answer close')   # the answer acts whose answers the tokens-and-time split keeps apart
+
+
+def read_extras(R, B, vr, vb, keys, cuts, row_of):
+    """What PY4f's read rules ask beside the pass rule and the fresh94 audit found absent (py4f-fresh94-audit.json
+    diagnostics_missing), added to read_ban's output without changing any key it had: the corrected score; the pair counts with an
+    answer that finished `length` read as wrong on rule and reader (fresh-1211's rule d amendment, read rules addendum A5); continuation
+    tokens and seconds split by answers an answer act touched and the rest; and the replies that end on a value proved false with no
+    ban step that held the written token (false_ended_no_ban_hit; its reason, the declared bound, 'unknown', the bracket-comment gap or
+    other, is the replay's: scripts/pc/py4f_replay.py --only <key>). Ids and counts only."""
+    q = lambda ks: len({k.split('#')[0] for k in ks})   # noqa: E731
+    same = lambda V, k: (V.get(k) or {}).get('verdict') == 'same'   # noqa: E731
+    out = {}
+    corr = {n: [k for k in keys if X[k].get('right') and same(V, k) and X[k].get('finish') == 'stop']
+            for n, X, V in (('ref', R, vr), ('ban', B, vb))}
+    w, l_ = sorted(set(corr['ban']) - set(corr['ref'])), sorted(set(corr['ref']) - set(corr['ban']))
+    out['corrected'] = dict(rule='right by rule AND reader verdict same AND finish stop', ref=len(corr['ref']), ban=len(corr['ban']),
+                            ban_only=len(w), ref_only=len(l_), p=round(sign_p(len(w), len(l_)), 4), ban_only_ids=w, ref_only_ids=l_)
+    length = {n: sorted(k for k in keys if X[k].get('finish') == 'length') for n, X in (('ref', R), ('ban', B))}
+    lw = dict(length_answers={n: dict(answers=len(v), questions=q(v), ids=v) for n, v in length.items()})
+    for name, ok in (('rule', lambda x, V, k: bool(x['right'])), ('reader', lambda x, V, k: same(V, k))):
+        okl = lambda X, V, k: ok(X[k], V, k) and X[k].get('finish') != 'length'   # noqa: E731
+        w = [k for k in keys if okl(B, vb, k) and not okl(R, vr, k)]
+        l_ = [k for k in keys if okl(R, vr, k) and not okl(B, vb, k)]
+        lw[name] = dict(ref=sum(okl(R, vr, k) for k in keys), ban=sum(okl(B, vb, k) for k in keys), ban_only=len(w), ref_only=len(l_),
+                        p=round(sign_p(len(w), len(l_)), 4), ban_only_ids=w, ref_only_ids=l_)
+    out['length_wrong'] = lw
+    tt = {}
+    for n, X in (('ref', R), ('ban', B)):
+        touched = [k for k in keys if any(e.get('kind') in TOUCH_KINDS for e in X[k].get('events') or ())]
+        rest = [k for k in keys if k not in set(touched)]
+        tt[n] = {g: dict(answers=len(ks), questions=q(ks), continuation_tokens=sum(int(X[k].get('continuation_tokens') or 0) for k in ks),
+                         seconds=round(sum(float(X[k].get('seconds') or 0) for k in ks), 1))
+                 for g, ks in (('touched_by_an_answer_act', touched), ('rest', rest))}
+    out['tokens_and_time'] = tt
+    # the stop 'more than 2 answer rewinds' counted from the events (the stop key above counts returns, not answer rewinds: the
+    # fresh94 audit's note)
+    rw = {}
+    for n, X in (('ref', R), ('ban', B)):
+        per = {k: sum(e.get('kind') == 'answer rewind' for e in X[k].get('events') or ()) for k in keys}
+        rw[n] = dict(per_answer={str(c): v for c, v in sorted(Counter(per.values()).items())},
+                     over_two=sorted(k for k, c in per.items() if c > 2))
+    out['answer_rewinds'] = rw
+    fe = {}
+    for n, X in (('ref', R), ('ban', B)):
+        got = []
+        for k in keys:
+            x, row = X[k], row_of(X[k])
+            replies = _replies(x, cuts[n])
+            thinking, ev, reply, miss = replies[-1]
+            mine = [s for s in ban_steps(x) if s['reply'] == len(replies) - 1]
+            if after_class(reply, row.get('box'), _falses(thinking, ev, mine, row.get('box'), row.get('question') or '',
+                                                          row.get('prefix_step_backs') or ()), miss) != AFTER[1]:
+                continue
+            # a ban arm: no ban step in that reply; a reference: no withheld step whose taken token was in the ban
+            hit = any(s['taken'] for s in mine) if (x.get('reference') or is_reference(x.get('fork_arm') or '')) else bool(mine)
+            if not hit:
+                got.append(k)
+        fe[n] = dict(answers=len(got), questions=q(got), ids=got)
+    out['false_ended_no_ban_hit'] = fe
+    return out
+
+
+# ---- read-pair: two ban arms on the same bank, seeds and forks (PY4f: py4fta read against py4fal) ------------------------------------
+
+TWO_BANS = {'py4fta': 'py4fal'}   # the new ban arm and the ban arm it is read against (both apply the ban; neither is a reference)
+
+
+def turn_acts(rec):
+    """Every answer-turn act of a record (rewind, close, livelock), with where its window started, in order; the read that fired is
+    the `held` counter that grew since the act before (reads_held is cumulative). Shared with py4f_cut.py's read."""
+    out, prev = [], Counter()
+    for e in rec.get('events') or ():
+        if e.get('kind') not in ('answer rewind', 'answer close', 'tool livelock'):
+            continue
+        held = Counter(e.get('reads_held') or {})
+        grew = sorted(k for k in held if held[k] > prev.get(k, 0))
+        prev = held
+        out.append(dict(kind=e['kind'], at=e.get('at'), cut_tokens=e.get('cut_tokens'), rewind=e.get('rewind'),
+                        anchor=e.get('anchor'), answer_start=e.get('answer_start'), before_last_mark=e.get('before_last_mark'),
+                        read=grew or None))
+    return out
+
+
+def read_pair(dir_base, dir_new, rows):
+    """Two ban arms against each other (TWO_BANS: py4fta, the anchor added, against py4fal), on the same bank, forks and seeds: the
+    pairs by rule and reader (with the corrected and the length-wrong counts), each arm's own stop list (read_ban run both ways, so
+    the stops of a ban arm, a banned box spelling, a banned token taken, an answer close ending on a value proved false, are read on
+    each), a right answer of the base turned wrong in the new arm, and every answer-turn act of the new arm with whether its window
+    started before the reply's last mark. Ids and counts only."""
+    fwd = read_ban(dir_base, dir_new, rows, pairs=TWO_BANS)
+    back = read_ban(dir_new, dir_base, rows, pairs={v: k for k, v in TWO_BANS.items()})
+    if not (fwd['arms']['ref'] and fwd['arms']['ban']):
+        raise ValueError(f"read-pair needs records that name their arm (fork_arm): {fwd['arms']}")
+    ren = lambda d: {('base' if k == 'ref' else 'new' if k == 'ban' else k): v for k, v in d.items()}   # noqa: E731
+
+    def pair_block(b):
+        return dict(base=b['ref'], new=b['ban'], new_only=b['ban_only'], base_only=b['ref_only'], p=b['p'],
+                    new_only_ids=b['ban_only_ids'], base_only_ids=b['ref_only_ids'])
+    ban_side = ('a banned spelling equal to the box value', 'a banned token taken (the bias not honoured)',
+                'ban: an answer close that ended on a value proved false')
+    stop = {'new': {k: fwd['stop'][k] for k in ban_side}, 'base': {k: back['stop'][k] for k in ban_side}}
+    for name in ('rule', 'reader'):
+        stop['new'][f'a right answer of the base turned wrong in the new arm ({name})'] = fwd[name]['ref_only_ids']
+    for side, b in (('base', 'ref'), ('new', 'ban')):
+        stop[side]['more than 2 answer rewinds'] = fwd['answer_rewinds'][b]['over_two']
+        for k, v in fwd['stop'].items():
+            if k.startswith(f'{b}: '):
+                stop[side][k[len(b) + 2:]] = v
+    B = {_key(x): x for x in json.loads((Path(dir_new) / 'records.json').read_text(encoding='utf-8'))}
+    keys = sorted(B)
+    acts = {k: turn_acts(B[k]) for k in keys}
+    acted = [k for k in keys if acts[k]]
+    return dict(arms=dict(base=fwd['arms']['ref'], new=fwd['arms']['ban']), pairs=fwd['pairs'], questions=fwd['questions'],
+                only_one_arm=fwd['only_one_arm'], missing_verdicts=ren(fwd['missing_verdicts']),
+                rule=pair_block(fwd['rule']), reader=pair_block(fwd['reader']),
+                corrected=pair_block(fwd['corrected']),
+                length_wrong=dict(length_answers=ren(fwd['length_wrong']['length_answers']),
+                                  rule=pair_block(fwd['length_wrong']['rule']), reader=pair_block(fwd['length_wrong']['reader'])),
+                stop=stop, bans=dict(base=back['bans'], new=fwd['bans']),
+                after_ban=ren(fwd['after_ban']), answer_acts=ren(fwd['answer_acts']), finish=ren(fwd['finish']),
+                continuation_tokens=ren(fwd['continuation_tokens']), tokens_and_time=ren(fwd['tokens_and_time']),
+                answer_rewinds=ren(fwd['answer_rewinds']),
+                returns=ren(fwd['returns']), right_by_class=ren(fwd['right_by_class']),
+                false_ended_no_ban_hit=ren(fwd['false_ended_no_ban_hit']), ban_read_unknown=ren(fwd['ban_read_unknown']),
+                parting=fwd['parting'],
+                new_turn_acts=dict(answers=len(acted), questions=len({k.split('#')[0] for k in acted}),
+                                   window_before_last_mark=sorted(k for k in acted if any(a.get('before_last_mark') for a in acts[k])),
+                                   by_key={k: acts[k] for k in acted}))
+
+
+def cmd_read_pair(a):
+    use_tree(a.tree)
+    rows = [json.loads(ln) for ln in Path(a.bank).read_text(encoding='utf-8').splitlines() if ln.strip()]
+    seed_step_backs(rows, a.work)
+    out = dict(base=str(a.base), new=str(a.new), **read_pair(a.base, a.new, rows))
+    Path(a.out).write_text(json.dumps(out, indent=1) + '\n', encoding='utf-8')
+    print(json.dumps({k: v for k, v in out.items() if k not in ('parting', 'new_turn_acts')}, indent=1))
 
 
 def cmd_read_ban(a):
@@ -1292,10 +1437,19 @@ def main(argv=None):
     e.add_argument('--ref', required=True)
     e.add_argument('--ban', required=True)
     e.add_argument('--out', required=True)
+    t = sub.add_parser('read-pair', help='two ban arms against each other on the same bank and seeds (TWO_BANS: py4fta against '
+                                         'py4fal)')
+    t.add_argument('--tree', required=True)
+    t.add_argument('--bank', required=True)
+    t.add_argument('--work', help='the folder of the original records, for a bank built before prefix_step_backs')
+    t.add_argument('--base', required=True, help='the base ban arm folder (py4fal)')
+    t.add_argument('--new', required=True, help='the new ban arm folder (py4fta)')
+    t.add_argument('--out', required=True)
     m = sub.add_parser('missing')
     m.add_argument('dir')
     a = p.parse_args(argv)
-    return {'bank': cmd_bank, 'run': cmd_run, 'read': cmd_read, 'read-ban': cmd_read_ban, 'missing': cmd_missing}[a.cmd](a)
+    return {'bank': cmd_bank, 'run': cmd_run, 'read': cmd_read, 'read-ban': cmd_read_ban, 'read-pair': cmd_read_pair,
+            'missing': cmd_missing}[a.cmd](a)
 
 
 if __name__ == '__main__':

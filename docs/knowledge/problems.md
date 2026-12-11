@@ -396,6 +396,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   loads a cut prefix holding reply-side marks sets the phase while the text ends at the turn's `</think>` and only then appends the
   reply: set the other way round, the phase setter keeps the last mark and `--turn-anchor` silently does nothing (`py4d_fork.check_cut_anchor`
   refuses it; `tools/test_py4f_cut.py`).
+  (5) a read rule that makes an answer running to the context a dead arm, with the whole bank rerun, lets a rerun-until-clean drop
+  the very loops the arm misses (selection on the arm's own outcome): pin before the run that such an answer is wrong for its arm on
+  rule and reader and stays in the pairs, that only infrastructure failures kill an attempt, and how many reruns are allowed
+  (`fresh-1211`'s rule d amendment, read rules addendum A5, 2026-12-12).
 
 ### PB-38 Channel-steered `output_block` collides with `stops |= ids.fence` and drops printed Python output; quoted code snippets in `code_output` yield `fits = 0`
 - **Case:** (a) When `--execute` runs a model-written Python block in thinking and returns `output_block` (`\n```output\n...\n```\n`) via `Rollout.queue_steer` instead of plain TOOL-turn `Rollout.inject`, `Rollout.request()` has `stops |= self.ids.fence`, so the opening backticks of `output_block` immediately terminate the request and drop the steered `block output` plan (`done=False, dropped=True`); the model never sees the computed output and reverts to manual tracing. (b) On `code_output` rows under plain `--execute --box` (without steering), the model opens markdown ```` ```python ```` fences to quote the problem's function definition or indented loop snippets without calling `print(...)`, producing `fits = 0` (empty stdout or `IndentationError`); a permanent `seen_fence` guard then disables mid-trace triggers.
@@ -763,6 +767,9 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   (3) ตัวอ่านที่ตั้งต้นที่ "เครื่องหมายตัวสุดท้าย" พังเมื่อ model เขียนเครื่องหมายนั้นเอง ให้ตัวอ่านช่วงคำตอบตั้งต้นที่จุดเริ่มของ turn และทุกเส้นทางแบบนี้ต้องมี gate fixture (PB-27); (4) harness ที่โหลด prefix ที่ตัดแล้วซึ่งมี
   เครื่องหมายฝั่งคำตอบ ต้องตั้ง phase ตอนที่ข้อความจบที่ `</think>` ของ turn แล้วค่อยต่อคำตอบ ถ้าทำกลับลำดับ setter ของ phase จะเก็บเครื่องหมายสุดท้ายไว้และ
   `--turn-anchor` ไม่ทำอะไรเลยโดยไม่มีสัญญาณ (`py4d_fork.check_cut_anchor` ปฏิเสธกรณีนี้; `tools/test_py4f_cut.py`)
+  (5) กติกาที่ให้คำตอบที่วิ่งจนเต็ม context เป็น dead arm แล้วรันทั้ง bank ใหม่ ทำให้การรันซ้ำจนสะอาดตัดลูปที่ arm จับไม่ได้ทิ้งไปเอง (เลือกจากผลของ arm เอง)
+  ให้ปักไว้ก่อนรันว่าคำตอบแบบนั้นนับว่าผิดใน arm ของมันทั้ง rule และ reader และอยู่ในคู่ต่อไป attempt ตายได้เฉพาะจากความล้มเหลวของโครงสร้าง และรันซ้ำได้กี่ครั้ง
+  (การแก้กติกา d ของ `fresh-1211`, addendum A5 ของ read rules, 2026-12-12)
 
 ### PB-38 การ steer `output_block` ผ่าน channel ชน `stops |= ids.fence` จน output หาย และการ quote โค้ดโจทย์ใน `code_output` ได้ `fits = 0`
 - **กรณี:** (a) เมื่อ `--execute` รันบล็อก Python แล้วส่ง `output_block` (`\n```output\n...\n```\n`) กลับผ่าน `queue_steer` แทน `inject` ของ TOOL turn ตัว `Rollout.request()` ที่มี `stops |= self.ids.fence` จะตัดคำขอทันทีที่ backtick เปิดของ `output_block` ทำให้แผน `block output` ถูก drop (`done=False, dropped=True`) โมเดลไม่เคยเห็นผลรันแล้วกลับไปไล่มือผิดเอง (b) บนโจทย์ `code_output` ภายใต้ `--execute --box` เปล่า โมเดลเปิด ```` ```python ```` เพื่อ quote โค้ดโจทย์โดยไม่เรียก `print(...)` ได้ `fits = 0` ทำให้ guard `seen_fence` แบบถาวรปิดการทำงานของโหมด B/C โดยไม่จำเป็น

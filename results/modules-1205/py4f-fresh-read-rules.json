@@ -247,6 +247,242 @@
     "translated": "you have the full right to use these 2 GPUs freely, asking the advisor before a run"
    },
    "gate": "each GPU stage needs its nine-item report posted (AGENTS.md 'How a test is run') and the advisor's go on it; every other gate_before stands as written"
+  },
+  {
+   "id": "A5",
+   "written": "2026-12-12, before any answer of fresh-1211 exists: no record, ids.jsonl or fork folder holds a py4fgen id (the set was generated on 2026-12-11 through the box only; py4f-fresh1211-ids.json 'label': unseen), and before stage A of PY4f-tc (the --turn-anchor fork test at the act) is run or read",
+   "by": "subagent (Opus), for the master agent, on the advisor's plan; CPU only; ids, hashes and counts only (no program, input, gold or step count of the set read out)",
+   "what": "PY4f's measurement moves to fresh-1211 (modules master plan Next up item 1; fresh94 is development rows since --turn-anchor was built from its case answer). This addendum pins the rows, halves, arms, stages and rules for it. Every rule of this file (rules a-c, pass_rule, stop_conditions with A3's scope, diagnostics, A4's start gate) holds as written unless a line below amends it for fresh-1211, and each amendment names the rule it amends",
+   "label": "arm half, unseen; a pass here is the arm half's result, confirmed only on the final half and a fresh set (AGENTS.md 'The direction of testing' step 5)",
+   "pin": {
+    "manifest": "results/modules-1205/py4f-fresh1211-manifest.json (commit a6902cd, pre-registered before any program existed: seed 20261211, ids py4fgen-0..479, split by the first hex digit of sha256('py4f-fresh-1211:' + id), 0-7 arm, 8-f final)",
+    "ids_record": "results/modules-1205/py4f-fresh1211-ids.json (commit a08cd71): 470 kept of 480, 10 dropped by py2_gen.oracle's reasons (repeated code (PY2 pool) 6, gold too long 3, repeated code 1)",
+    "hash_note": "the manifest's arm_ids_sha16 ce5f1037bdb420e6 and final_ids_sha16 3d723e1bc92fcff0 are the halves BEFORE the 10 drops (233 / 247); the pins below are the kept rows' (228 / 242) from the ids record. A check against the manifest's half hashes would fail and is not the check",
+    "source": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211/gen-arm.jsonl",
+    "source_sha256": "dc2d046fa79ee0eecda67e2ad0e43b8ff58839c4bfc900f2590eae24db9682b0",
+    "questions": 228,
+    "ids_sha256_16": "e6befee9fc2bb653",
+    "ids_hash_rule": "sha256 of the sorted ids joined by a newline, first 16 hex (py4e_final_prep.ids_hash = py4f_fresh_gen.ids_sha16, checked equal on both halves 2026-12-12)",
+    "salt": "py4f-fresh-1211:",
+    "order": "sha256(salt + id) ascending (py4e_final_prep.py rows-pinned); gen-arm.jsonl is already in that order (the manifest's 'within a half, that hash ascending'), so the rows file is byte for byte the source (the same sha256)",
+    "rows_file": {
+     "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211/rows-py4f-fresh1211.jsonl",
+     "file_sha256_16": "dc2d046fa79ee0ee"
+    },
+    "chunks": [
+     {
+      "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211/rows-py4f-fresh1211-c00.jsonl",
+      "questions": 46,
+      "ids_sha256_16": "e14dd45eb21c68e0",
+      "file_sha256_16": "aaaa889e186fe08b"
+     },
+     {
+      "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211/rows-py4f-fresh1211-c01.jsonl",
+      "questions": 45,
+      "ids_sha256_16": "eba090d125a05fce",
+      "file_sha256_16": "09a66e0d699f72b1"
+     },
+     {
+      "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211/rows-py4f-fresh1211-c02.jsonl",
+      "questions": 46,
+      "ids_sha256_16": "53284dc6088fefbe",
+      "file_sha256_16": "52a2d67340633123"
+     },
+     {
+      "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211/rows-py4f-fresh1211-c03.jsonl",
+      "questions": 45,
+      "ids_sha256_16": "e1f3c04cc80a9d79",
+      "file_sha256_16": "14bf0f62e539e953"
+     },
+     {
+      "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211/rows-py4f-fresh1211-c04.jsonl",
+      "questions": 46,
+      "ids_sha256_16": "d986b59f3d4a84ab",
+      "file_sha256_16": "0234a4475f043e7c"
+     }
+    ],
+    "chunks_source": "5 chunks of 45-46 rows = 90-92 answers at 2 seeds, at most PY4e final's chunk (51 q x 2 = 102 answers, about 1.0-1.5 h on the RTX 5060 Ti, py4e_final_prep.py CHUNKS): 228 / 51 = 4.5, so 5; a stop loses at most one chunk. The rows and chunk files were written by rows-pinned on 2026-12-12 (CPU, before this commit), hashed, not read",
+    "cells": {
+     "family": {
+      "dicts": 52,
+      "loops": 35,
+      "strings": 45,
+      "arith": 46,
+      "lists": 50
+     },
+     "nesting": {
+      "2": 88,
+      "3": 70,
+      "1": 70
+     },
+     "cells_present": 45,
+     "of": 45
+    },
+    "runner": "sh scripts/pc/py4f_stage1.sh --dry|--go rows|box|fp|bank|all <SHA> fresh-1211 (first passes under bed4/fp-py4fg-<chunk>, never fresh94's py4ff; box cache modules-cpu/py4f/box-fresh1211.json), then sh scripts/pc/py4f_fork.sh --dry|--go <SHA> fresh-1211 <P>/bank-room.jsonl <P>/bank-right.jsonl (P = modules-cpu/py4f/fresh-1211; the default pair py4fal)"
+   },
+   "halves": {
+    "arm": {
+     "questions": 228,
+     "ids_sha256_16": "e6befee9fc2bb653",
+     "file_sha256": "dc2d046fa79ee0eecda67e2ad0e43b8ff58839c4bfc900f2590eae24db9682b0",
+     "use": "this measurement"
+    },
+    "final": {
+     "questions": 242,
+     "ids_sha256_16": "6c292f2f7d01f305",
+     "file_sha256": "7bec5b5f06cfe9d3a135ec151ee8aad35700c36c2021c77402249948991b624d",
+     "use": "unread: no runner path to gen-final.jsonl (tools/test_py4f_runner_sets.py); it is run only for the confirmation of a config chosen on the arm half, under its own addendum written before it runs"
+    }
+   },
+   "arms": {
+    "primary": "py4fal against py4fal-ref, as this file's arms (smoke_l4.PY4F_AL; the reference the same flags with the CodeBanRead ban computed and withheld), on the room bank pooled (rule a); the right bank is the trade-off read (below)",
+    "turn_anchor": "NOT in this measurement as pinned here. --turn-anchor (the py4fta / py4fta-ref pair, smoke_l4.PY4F_AL_TA = PY4F_AL + --turn-anchor) is added only by a further addendum (A6), written and committed after PY4f-tc's stage A (py4fta from the cut of py2gen-186#2, frozen run-62a2258) is read and before any fork answer of fresh-1211 exists",
+    "a6_must_hold": [
+     "stage A's read (scripts/pc/py4f_cut.py read on the cut bank): per seed the finish, the rule and reader verdicts, every act with its position, the read that fired and whether its window started before the last mark, the stops (more than 2 rewinds, a banned token taken), and whether stage A passed its own gate as the plan row PY4f-tc states it",
+     "the decision, one of: (i) py4fta replaces py4fal as the arm on fresh-1211; (ii) py4fta runs as its own arm beside py4fal; (iii) py4fta is not carried. Under (i) or (ii) A6 names ONE primary comparison before any fork answer (the pass rule is read on that one only); every other comparison (py4fta against py4fta-ref, py4fta against py4fal by py4d_fork.py read-pair) is reported beside, never in its place, and no config is chosen from them on this half",
+     "under (ii): 'a right answer of py4fal turned wrong in py4fta' (read-pair, rule or reader) is a stop for adopting the anchor, and the anchor stays out of stack whatever the read (its replay moved first fires on 6 math wrong answers, 4 q: plan row PY4f-tc)",
+     "the frozen tree and its Q3 stamp, nothing skipped, with code-check-ban-read-antiloop AND code-check-ban-read-antiloop-turn-anchor passed (py4f_fork.sh --pair py4fta checks both); the --dry log of py4f_fork.sh --pair py4fta on that SHA",
+     "the KV sizing and --live of the py4fta pair by this addendum's kv method on the bank addendum's lengths, and the expected minutes",
+     "whether py4fal-ref and py4fta-ref differ on the reference side (both withhold the ban; py4fta-ref also anchors its answer-turn reads, so the two references can part): which reference each comparison uses"
+    ],
+    "seeds": "2 per fork, T.seed_of(1, id, n), n = bank sample x 2 + k (py4d_fork.py cmd_run), the same in both arms of a pair; stage 1's first pass SAMPLES=2 (py4f_stage1.sh)",
+    "channel": "fresh94's departure (the Q9 async MIP Token Channel ran with no addendum saying so) is pinned here: both arms of every pair run on the frozen tree's own channel path (ruling 18, the async MIP Token Channel; py4d_fork.py run --channel-port), the reference's ban computed and withheld at the same steps the channel gives the arm (CadenceRollout); each fork folder's setup and arm.json name the tree, so the cadence is the tree's, the same for both arms"
+   },
+   "stages": {
+    "stage_1_first_pass": {
+     "what": "as this file's stage_1_first_pass, on the 228 rows in 5 chunks: 456 answers (228 q x 2 seeds), ARM = ANTILOOP + --code-check (py4f_stage1.sh checks it equals PY4e final's first pass and PY4F_AL less --code-ban-read), FP_LIVE 12, -c 393216, GPU 1; the API reader per chunk",
+     "gates_before": [
+      "this addendum committed (it is the rows addendum the rules ask)",
+      "a frozen tree, clean at a full commit, whose Q3 stamp (results/modules-1201/q3-stamp-<7>.json) passed code-check-ban-read-antiloop with NOTHING skipped (fresh94's departure: run-8855386's stamp skipped b1 shim harness); named with its SHA in the nine-item report",
+      "the runner repo at a commit that holds this addendum's runners (py4f_stage1.sh fresh-1211, py4f_fork.sh --pair, py4d_fork.py read-pair and read_ban's added counters), committed (the runners refuse uncommitted runner files)",
+      "py4f_stage1.sh --dry all <SHA> fresh-1211 run on that SHA, its output kept in modules-cpu/py4f/fresh-1211/ (fresh94's departure: no --dry log was found)",
+      "the smoke on development rows (py4f_stage1.sh ... smoke, then py4f_fork.sh on its banks) through every stage on the same SHA, before a fresh-1211 row is used",
+      "the nine-item report posted and the advisor's go (A4)"
+     ],
+     "gates_after": "as this file's, per chunk: tir4b exit 0 and records for every row x seed, 0 KV strings in the server log (rule d as amended below), 0 answers with no verdict",
+     "expected_minutes": "456 answers at PY4e final's first-pass chunk rate (102 answers in about 1.0-1.5 h) = about 4.5-6.7 h of generation; fresh-1211's cell mix (all 45 cells, nesting 3 on 70 of 228) may lengthen it; no number is promised"
+    },
+    "bank_stage": {
+     "what": "as this file's bank_stage (py4d_fork.py bank, py4e_followup.py bank-right, py4e_final_prep.py outside), CPU",
+     "addendum": "a counts-only bank addendum (A5b), committed after the banks and BEFORE any fork answer (fresh94's departure: none was committed then): each bank's file sha16, forks, questions, pairs, fork_keys_sha16; the armed / not-armed partition at the fork start by CodeBanRead's arming with keys_sha16 per group (the form of py4f-fresh94-bank-addendum.json, scripts/pc/py4f_bank_addendum.py); the KV sizing by the method below on the bank's own prompt + prefix lengths and the --live it fixes",
+     "expected": "room forks about 56-86 (at fresh94's or PY4e final's rates, modules master plan Next up item 1), so about 112-172 pairs per arm"
+    },
+    "stage_2_fork": {
+     "what": "sh scripts/pc/py4f_fork.sh --go <SHA> fresh-1211 <P>/bank-room.jsonl <P>/bank-right.jsonl (the default pair py4fal): py4fal-ref then py4fal on each bank x 2 seeds, one llama-server per bank, the API reader, py4d_fork.py read-ban per bank",
+     "gates_before": [
+      "stage 1 passed its gates_after",
+      "the bank addendum A5b committed",
+      "py4f_fork.sh --dry on the same SHA, its output kept in the set folder",
+      "the nine-item report and the advisor's go (A4)"
+     ]
+    }
+   },
+   "kv": {
+    "method": "py4f-fresh94-bank-addendum.json 'method' = PY4e final's kv_check: per answer prompt_ids + prefix_ids of the bank row, each fork counted twice (2 seeds), the live longest plus a continuation headroom each, against one pool of 262,144 cells (-kvu, np = live + 1)",
+    "assumption": "fresh-1211's banks do not exist yet. The expected lengths are fresh94's room bank's prompt + prefix (the six longest answers 33,569 / 33,569 / 30,431 / 30,431 / 28,031 / 28,031; py4f-fresh94-bank-addendum.json kv.room): the same grammar (py2_gen.program) and the same first-pass arm, another cell mix (fresh-1211's arm half holds all 45 cells, fresh94 40) and 2.4 times the rows, so its longest prefix may be longer. The headroom is PY4e's 10,509 (its smoke's longest continuation). The bank addendum A5b recomputes all of it on the real bank before any fork answer",
+    "expected_sizing_headroom_10509": {
+     "live_1": {
+      "longest": [
+       33569
+      ],
+      "sum": 33569,
+      "with_headroom": 44078,
+      "spare": 218066
+     },
+     "live_2": {
+      "longest": [
+       33569,
+       33569
+      ],
+      "sum": 67138,
+      "with_headroom": 88156,
+      "spare": 173988
+     },
+     "live_3": {
+      "longest": [
+       33569,
+       33569,
+       30431
+      ],
+      "sum": 97569,
+      "with_headroom": 129096,
+      "spare": 133048
+     },
+     "live_4": {
+      "longest": [
+       33569,
+       33569,
+       30431,
+       30431
+      ],
+      "sum": 128000,
+      "with_headroom": 170036,
+      "spare": 92108
+     },
+     "live_5": {
+      "longest": [
+       33569,
+       33569,
+       30431,
+       30431,
+       28031
+      ],
+      "sum": 156031,
+      "with_headroom": 208576,
+      "spare": 53568
+     },
+     "live_6": {
+      "longest": [
+       33569,
+       33569,
+       30431,
+       30431,
+       28031,
+       28031
+      ],
+      "sum": 184062,
+      "with_headroom": 247116,
+      "spare": 15028
+     }
+    },
+    "expected_reading": "on these lengths live 6 fits with 15,028 cells spare (thin), live 5 with 53,568, live 4 with 92,108",
+    "live_rule": "the fork stage runs at --live = the largest n <= 6 (FK_LIVE, PY4e's fork config) whose n longest answers of the bank plus n x 10,509 fit the 262,144 pool (spare >= 0), read in A5b from the bank's own lengths; no margin beyond the method's (no new constant)",
+    "what_live_cannot_bound": "an answer that runs to the context fills the pool alone (fresh94: 243,573 continuation tokens; at that headroom no live fits, py4f-fresh94-bank-addendum.json reading), so no --live bounds it; it is read under rule d as amended below, not by sizing"
+   },
+   "rule_d_amended_for_fresh_1211": {
+    "amends": "rules.d_kv_event (carried from PY4e final) and rules.c_arm_dies, for fresh-1211 only; the other sets' reads are unchanged",
+    "why": "on fresh94 one answer of the ban arm (py2gen-186#2) ran to the context; under d as written its 'length' finish and the 6 KV-slot lines it caused made the arm dead, and a rerun re-rolls the whole bank, so a rerun-until-clean would select on the arm's own outcome (an answer-turn loop the arm did not catch would vanish from the read by rerunning). The bank addendum showed no --live bounds such an answer",
+    "length": "an answer that finishes 'length' (it ran to the context) is WRONG in its arm on both the rule score and the API reader's score, whatever the rule or the reader would say of its truncated text; it stays in the pairs, named by id and counted per arm (read_ban's length_wrong block; the developer, 2026-12-07, on such an answer: 'ตีเป็น loop ซะ', count it as a loop). The pass rule and the stops are read on these length-wrong counts; read_ban's plain rule / reader blocks are reported beside",
+    "dead_attempt": "an attempt is dead (c_arm_dies) when: tir4b exit is not 0; or records are short of the bank's pairs in either arm; or the server log holds a d_kv_event string (context shift, truncated = 1, a request larger than the available context, failed to find free space in the KV cache, failed to find a memory slot) at a time when an answer that did NOT finish 'length' was still generating. KV lines that fall while the only answers generating are ones that finished 'length' are that answer's, recorded with their count and time, and do not kill the attempt (the fresh94 audit's reading of its 6 lines: from 70 min of the log only slot 6, the length answer, generated; each line purged an idle slot and the retry went on). The check is the audit's: the log's KV lines against the records' per-answer start and end and the server's per-slot timing lines",
+    "reruns": "at most 2 reruns of a fork stage (-r2, -r3), each regenerating both arms of the whole bank in a new folder, the dead attempts kept and never pooled; if the third attempt is dead too, the stage is reported 'not measured' with every attempt's diagnostic read, and nothing is re-rolled further",
+    "stage_1": "the same reading for a first-pass chunk: a 'length' answer of the reference's first pass is wrong in it (it can still enter the room bank as any wrong answer would, by the bank's own test)"
+   },
+   "pass_rule": "as this file's pass_rule, on the room bank's pooled pairs, py4fal against py4fal-ref, read on the length-wrong counts (rule d amended): a lead of at least 2 and a one-sided sign test p < 0.05 over the pairs where only one arm is right, on the rule score AND on the API reader's score; the corrected score (rule right AND reader verdict same AND finish stop; read_ban's corrected block) beside; per class of answer (read_ban right_by_class)",
+   "stop_rule": "this file's stop_conditions with A3's scope (the close-on-false stop on the arm only), each on the arm: a right answer of py4fal-ref turned wrong in py4fal (rule or reader, on the length-wrong counts); a banned spelling equal to the box value; a banned token taken; an answer with more than 2 answer REWINDS, counted from the events (read_ban answer_rewinds; the fresh94 audit found the pipeline's key counted returns); an answer close ending on a value proved false (option i). Any one fires: the mechanism stops under its rule, the lead is data beside the stop",
+   "trade_off": "the right bank (the reference's right answers forked at their last </think>, py4e_followup.py bank-right), py4fal-ref then py4fal, the same seeds: every right answer turned wrong (rule or reader) is a stop as above; the counts per arm reported with ids",
+   "read": {
+    "tool": "py4d_fork.py read-ban per bank (py4f_fork.sh runs it), whose output since this addendum also holds: corrected, length_wrong (per arm the length answers with ids, and the pair counts with them wrong), tokens_and_time (continuation tokens and seconds split by answers an answer act touched and the rest), answer_rewinds (per answer, with the ids over 2), false_ended_no_ban_hit (per arm, ids)",
+    "still_by_hand": [
+     "false_ended_no_ban_hit's reason per id (the declared bound, 'unknown' on the false side, the bracket-comment gap, other): scripts/pc/py4f_replay.py --stop/--only on each key, as the diagnostics ask",
+     "the per-cell report (family/nesting/size of each pair's row, joined from the rows file by id): not in read-ban; written in the read",
+     "the cause of a token or time difference (the act, or path noise before the first ban step): read-ban's parting block, read per id"
+    ],
+    "two_ban_read": "py4d_fork.py read-pair --base <py4fal folder> --new <py4fta folder> (TWO_BANS): py4fta against py4fal on the same bank and seeds, each arm's own stops, the new arm's answer-turn acts with their window's start; used only under A6"
+   },
+   "one_fresh_set": "as this file's: PY4f picks no config from fresh-1211's arm half beyond what A6 names before any fork answer; once its read is done, the arm half becomes development rows; the final half stays unread until the confirmation",
+   "th": {
+    "what": "การวัดของ PY4f ย้ายไปที่ fresh-1211 (แผน modules ข้อ Next up 1; fresh94 เป็น development rows แล้วเพราะ --turn-anchor สร้างจากคำตอบของมัน) addendum นี้ปักหมุดแถว ครึ่งชุด arm ลำดับขั้น และกติกาสำหรับชุดนี้ ทุกกติกาในไฟล์นี้ (rules a-c, pass_rule, stop_conditions ตามขอบเขตของ A3, diagnostics, ประตูเริ่มของ A4) ใช้ตามที่เขียนไว้ เว้นแต่บรรทัดด้านล่างแก้สำหรับ fresh-1211 และทุกข้อที่แก้บอกว่าแก้กติกาข้อไหน",
+    "label": "ครึ่ง arm ที่ยังไม่มีใครเห็น ผ่านที่นี่คือผลของครึ่ง arm ยืนยันได้บนครึ่ง final และชุด fresh ใหม่เท่านั้น",
+    "pin": "แถวคือ gen-arm.jsonl ของ fresh-1211 (228 ข้อที่เก็บไว้) ปักด้วย sha256 เต็มและ ids hash จาก py4f-fresh1211-ids.json ไม่ใช่ arm_ids_sha16 ของ manifest ซึ่งเป็น 233 ข้อก่อนตัด 10 ข้อ เรียงตาม sha256('py4f-fresh-1211:' + id) (ไฟล์ต้นทางเรียงแบบนี้อยู่แล้ว ไฟล์ rows จึงตรงกับต้นทางทุก byte) แบ่ง 5 chunk ละ 45-46 ข้อ (ไม่เกิน chunk ของ PY4e final 51 ข้อ) runner ใช้โฟลเดอร์ fp-py4fg ไม่ใช่ py4ff ของ fresh94",
+    "halves": "ครึ่ง arm 228 ข้อใช้วัดครั้งนี้ ครึ่ง final 242 ข้อยังไม่อ่าน runner ไม่มีทางไปถึง gen-final.jsonl และจะรันเพื่อยืนยัน config ที่เลือกจากครึ่ง arm เท่านั้น ภายใต้ addendum ของมันเองที่เขียนก่อนรัน",
+    "arms": "การเทียบหลักคือ py4fal กับ py4fal-ref บน room bank รวมกัน right bank คือการอ่าน trade-off ส่วน --turn-anchor (คู่ py4fta) ไม่อยู่ในการวัดนี้ เพิ่มได้ด้วย addendum A6 ที่เขียนหลังอ่าน stage A ของ PY4f-tc และก่อนมีคำตอบ fork ใดๆ ของ fresh-1211 A6 ต้องมี: ผลอ่าน stage A ทุก seed; การตัดสินใจ (แทน py4fal, รันคู่กัน, หรือไม่ใช้); ถ้ารันคู่กันต้องระบุการเทียบหลักเพียงคู่เดียวก่อนมีคำตอบ fork การเทียบอื่นรายงานข้างๆ เท่านั้น และไม่เลือก config จากมันบนครึ่งนี้; คำตอบที่ py4fal ถูกแต่ py4fta ผิดเป็น stop ของการรับ anchor และ flag อยู่นอก stack; frozen tree ที่ stamp ผ่านทั้งชุด code-check-ban-read-antiloop และ -turn-anchor โดยไม่ข้ามขั้น; KV/--live และเวลาที่คาด; reference คู่ไหนใช้กับการเทียบไหน",
+    "seeds_channel": "2 seed ต่อ fork ตาม T.seed_of(1, id, n) เหมือนกันทั้งสอง arm; ทั้งสอง arm ของคู่วิ่งบน channel ของ frozen tree เอง (Async MIP Token Channel ตามคำตัดสินข้อ 18) reference คำนวณ ban แล้วไม่ใช้ ณ step เดียวกับ arm (ปิดช่องที่ fresh94 ไม่ได้ปักไว้)",
+    "gates": "ก่อน stage 1: addendum นี้ commit แล้ว; frozen tree สะอาดที่ commit เต็ม มี Q3 stamp ที่ผ่าน code-check-ban-read-antiloop โดยไม่ข้ามขั้นใดเลย; runner repo ที่ commit แล้วและมี runner ของ addendum นี้; log ของ py4f_stage1.sh --dry บน SHA นั้นเก็บไว้ในโฟลเดอร์ชุด; smoke บน development rows ผ่านทุกขั้นบน SHA เดียวกัน; รายงานเก้าข้อและ go ของ advisor (A4) ก่อน stage 2: stage 1 ผ่าน gates_after; bank addendum A5b (นับอย่างเดียว: sha16, fork, ข้อ, คู่, การแบ่ง armed/not armed, KV sizing และ --live ที่เลือก) commit ก่อนคำตอบ fork แรก; log ของ py4f_fork.sh --dry; รายงานเก้าข้อและ go ของ advisor",
+    "kv": "วิธีเดียวกับ bank addendum ของ fresh94 (prompt + prefix ของแถว bank นับ 2 ครั้งต่อ fork บวก headroom 10,509 ต่อคำตอบ เทียบ pool 262,144) bank ยังไม่มี จึงสมมติความยาวเท่ากับ room bank ของ fresh94 (grammar เดียวกัน คนละ cell mix และแถวมากกว่า 2.4 เท่า ยาวสุดอาจยาวกว่า): live 6 เหลือ 15,028 (บาง) live 5 เหลือ 53,568 live 4 เหลือ 92,108 กติกา: --live คือ n มากสุดไม่เกิน 6 ที่ n คำตอบยาวสุดของ bank จริงบวก n x 10,509 ยังพอดี pool อ่านใน A5b ไม่มี margin เพิ่ม คำตอบที่วิ่งจนเต็ม context ไม่มี --live ใดกันได้ จึงอ่านตามกติกา d ที่แก้",
+    "rule_d": "แก้ rules.d_kv_event และ c_arm_dies สำหรับ fresh-1211 เท่านั้น: คำตอบที่จบ 'length' นับว่าผิดใน arm ของมันทั้ง rule และ reader ไม่ว่าข้อความที่ถูกตัดจะอ่านได้ว่าอะไร อยู่ในคู่ต่อไป ระบุ id และนับแยกต่อ arm (ผู้พัฒนา 2026-12-07: 'ตีเป็น loop ซะ') pass rule และ stop อ่านบนตัวเลขนี้ attempt ตายเมื่อ tir4b exit ไม่ใช่ 0, records ไม่ครบ, หรือ log ของ server มีข้อความ KV ในช่วงที่คำตอบที่ไม่ได้จบ 'length' ยังสร้างอยู่ ข้อความ KV ในช่วงที่มีแต่คำตอบที่จบ 'length' สร้างอยู่เป็นของคำตอบนั้น บันทึกจำนวนและเวลา ไม่ทำให้ attempt ตาย รันซ้ำได้ไม่เกิน 2 ครั้ง (-r2, -r3) แต่ละครั้งสร้างทั้งสอง arm ใหม่ทั้ง bank ถ้าครั้งที่สามตายอีก stage นี้รายงานว่า 'ยังไม่ได้วัด' เหตุผล: การรันซ้ำจนสะอาดจะเลือกจากผลของ arm เอง (ลูปที่ arm จับไม่ได้จะหายไปจากการอ่านด้วยการรันซ้ำ)",
+    "pass_stop": "pass rule: py4fal กับ py4fal-ref บน room bank รวมกัน นำ >= 2 และ sign test ด้านเดียว p < 0.05 ทั้ง rule และ reader บนตัวเลขที่นับ length เป็นผิด คะแนน corrected (rule ถูก และ reader same และจบ stop) รายงานข้างๆ แยกตาม class ของคำตอบ stop: รายการของไฟล์นี้ตามขอบเขตของ A3 บน arm: คำตอบถูกของ reference กลายเป็นผิด, spelling ที่ ban เท่ากับค่าใน box, token ที่ ban ถูกเลือก, คำตอบที่ answer rewind เกิน 2 ครั้ง (นับจาก events ไม่ใช่ returns), answer close ที่จบบนค่าที่พิสูจน์แล้วว่าผิด trade-off: right bank ทุกคำตอบถูกที่กลายเป็นผิดคือ stop",
+    "read": "read-ban ต่อ bank ตอนนี้มี corrected, length_wrong, tokens_and_time, answer_rewinds, false_ended_no_ban_hit (ids) ด้วย ที่ยังต้องทำในการอ่าน: เหตุผลของ false_ended_no_ban_hit ต่อ id (py4f_replay.py --only), รายงานต่อ cell, และสาเหตุของความต่างของ token/เวลา read-pair (py4fta เทียบ py4fal) ใช้ภายใต้ A6 เท่านั้น"
+   }
   }
  ]
 }
