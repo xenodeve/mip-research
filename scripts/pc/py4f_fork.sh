@@ -22,6 +22,13 @@
 # 2026-12-02: "คุณมีสิทธิในการใช้งาน 2 GPU นี้ได้อิสระเต็มที่โดยทำการถาม advisor ก่อน run ด้วย"). The same script runs the development look
 # (addendum A1) on PY4e final's stored banks: SET devlook-py4e-final, BANK .../py4e-final/final/bank-room.jsonl .../bank-right.jsonl. Resumable as py4e_final.sh: a fork folder whose two arms generated
 # is kept (its reader and read run again); a complete one (DONE) is skipped; a folder that holds neither is never reused (-r2, -r3).
+# Dead attempts (read rules addendum A5, rule d as corrected 2026-12-12): after both arms generate (or stop), scripts/pc/py4f_dead.py
+# judges the folder from the server log's own strings and the records' wall times (server-wall is the launcher's clock at the server's
+# start) and writes dead.json, and DEAD with rerun-keys-<arm>.json when an answer other than the runaway was in flight at a dead line
+# (or an arm exited non-zero, or records are short). Nothing sets DEAD by hand. The next --go reruns ONLY those answers (-r2, then
+# -r3: py4d_fork.py run --keys; an arm with none writes an empty record list), never the runaway (sticky: it stays wrong / `length`);
+# after -r3 no further rerun: the stage is read over its attempts with the answers still hit reported unmeasured. read-ban (and
+# read-pair) read over the attempts (--attempts: the first attempt's record stands unless a later one replaced a hit answer).
 [ -n "${DRY+x}${GO+x}" ] && { echo "DRY or GO is set in the environment: unset it; the mode is the first argument (--dry or --go)"; exit 1; }
 MODE=${1:-}; SHA=${2:-}; SETN=${3:-}
 USAGE="usage: sh py4f_fork.sh --dry|--go SHA SET [--pair py4fal|py4fta] [--live N] BANK..."
@@ -89,21 +96,42 @@ pick() {  # $1 base path, $2 completeness test function: base, base-r2, ... (a c
   echo "$d"
 }
 fk_done() { [ -f $1/DONE ]; }
-# a folder judged a dead arm under c_arm_dies after its arms exited 0 (a KV string, short records) gets a DEAD file by hand, holding
-# the reason: it is then neither taken as generated nor read as a base, and the next free name (-r2, -r3) runs the stage again
+# a folder py4f_dead.py judged dead holds DEAD (written by the script, with dead.json): it is then neither taken as generated nor read
+# as a base, and the next free name (-r2, -r3) reruns its hit answers
 fk_gen() { [ ! -f $1/DEAD ] && grep -q "^tir4b exit 0" $1/$PAIR-ref.log 2>/dev/null && grep -q "^tir4b exit 0" $1/$PAIR.log 2>/dev/null; }   # both arms generated
 base_gen() { [ ! -f $1/DEAD ] && grep -q "^tir4b exit 0" $1/py4fal-ref.log 2>/dev/null && grep -q "^tir4b exit 0" $1/py4fal.log 2>/dev/null; }   # the py4fal pair's
 left_of() { (cd $TREE && PYTHONPATH=$TREE python $REPO/scripts/pc/py4d_fork.py missing $1 2>/dev/null) || echo unknown; }
+chain_to() {  # $1 base path, $2 an attempt folder: the attempts base, base-r2, ... through $2, in order
+  n=1; d=$1; c=$d
+  while [ "$d" != "$2" ]; do n=$((n + 1)); d=$1-r$n; c="$c $d"; [ $n -gt 9 ] && { echo "$1"; return; }; done
+  echo "$c"
+}
+prev_of() {  # $1 base path, $2 an attempt folder: the attempt before it, or nothing
+  case $2 in $1-r2) echo $1 ;; $1-r*) n=${2##*-r}; echo $1-r$((n - 1)) ;; esac
+}
+dead_of() { python $REPO/scripts/pc/py4f_dead.py $1 --arms $ARMS --write; }
 
 fork_one() {  # $1 the bank file
   BANK=$1; NAME=$(basename $BANK .jsonl); F="python $REPO/scripts/pc/py4d_fork.py"
-  OUT=$(pick $P/fork-$NAME$SUFFIX fk_gen); OWNER=py4f-$SETN-$NAME$SUFFIX
+  BASEF=$P/fork-$NAME$SUFFIX
+  OUT=$(pick $BASEF fk_gen); OWNER=py4f-$SETN-$NAME$SUFFIX
+  PREV=$(prev_of $BASEF $OUT)
+  if [ $OUT = $BASEF-r4 ]; then   # the rerun cap: 2 reruns (-r2, -r3); the stage is read over its three attempts
+    say "fork $NAME: $BASEF-r3 is dead too: no further rerun (A5 rule d, at most 2); read over the attempts, its hit answers unmeasured"
+    [ $DRYRUN = 1 ] && return 0
+    (cd $TREE && PYTHONPATH=$TREE $F read-ban --tree $TREE --bank $BANK --ref $BASEF-r3/$PAIR-ref --ban $BASEF-r3/$PAIR \
+      --attempts $(chain_to $BASEF $BASEF-r3) --out $BASEF-r3/read-$PAIR.json > $BASEF-r3/read-$PAIR.log 2>&1)
+    say "read-ban $NAME over the attempts exit $? (not DONE: the unmeasured pairs are in its attempts block)"
+    return 4
+  fi
   if [ $DRYRUN = 1 ]; then
     say "fork $NAME -> $OUT (GPU $GPU, np $((FK_LIVE + 1)), -c $FK_CTX, live $FK_LIVE)"
+    [ -n "$PREV" ] && say "  a rerun of the dead attempt $PREV: only its hit answers (rerun-keys-<arm>.json), the runaway kept wrong"
     if [ -s $BANK ]; then
       for ARM in $ARMS; do
+        KEYS=; if [ -n "$PREV" ]; then [ -f $PREV/rerun-keys-$ARM.json ] || { say "  $ARM: no hit answer in $PREV, not rerun"; continue; }; KEYS="--keys $PREV/rerun-keys-$ARM.json"; fi
         (cd $TREE && PYTHONPATH=$TREE $F run --tree $TREE --model $MODEL --server http://127.0.0.1:$PORT --bank $BANK --out $OUT/$ARM \
-          --arm $ARM --samples $SAMPLES --live $FK_LIVE --channel-port $MIP_PORT --dry) || return 1
+          --arm $ARM --samples $SAMPLES --live $FK_LIVE --channel-port $MIP_PORT $KEYS --dry) || return 1
       done
     else
       say "  bank $BANK not built yet: for ARM in $ARMS: py4d_fork.py run --arm \$ARM --bank $BANK --samples $SAMPLES --live $FK_LIVE"
@@ -115,11 +143,15 @@ fork_one() {  # $1 the bank file
   fi
   fk_done $OUT && { say "fork $NAME: $OUT complete, skipped"; return 0; }
   [ -s $BANK ] || { say "fork $NAME: the bank is empty or missing, nothing to run"; return 0; }
+  if [ -n "$PREV" ]; then
+    [ -f $PREV/DEAD ] && [ -f $PREV/dead.json ] || { say "fork $NAME: $PREV is neither generated nor judged dead by py4f_dead.py: judge it first"; return 4; }
+  fi
   if fk_gen $OUT; then say "fork $NAME: $OUT generated, reader and read only"; else
   mkdir -p $OUT
   echo "server $SRV $(sha256sum $SRV | cut -c1-16) gpu $GPU np $((FK_LIVE + 1)) -c $FK_CTX -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2; tree $TREE $FROZEN; runner $(git -C $REPO rev-parse --short HEAD); bank $BANK ($(wc -l < $BANK) forks); samples $SAMPLES; live $FK_LIVE; arms $ARMS" > $OUT/setup
   export PATH="/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin/x64:/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin:$PATH"
   python $REPO/scripts/pc/engine_lock.py acquire --gpu "$GPU" --owner "$OWNER" --pid "$(cat /proc/$$/winpid)" --need-bytes-of "$GGUF" || return 3
+  date +%s.%N > $OUT/server-wall   # the wall clock at the server's start: py4f_dead.py places the log's lines against the records
   CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU MIP_CHANNEL=127.0.0.1:$MIP_PORT $SRV -m $GGUF -ngl 999 -c $FK_CTX -np $((FK_LIVE + 1)) -kvu -fa on \
     -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port $PORT --no-webui > $OUT/llama.log 2>&1 &
   SP=$!
@@ -129,11 +161,19 @@ fork_one() {  # $1 the bank file
   curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok || { say "server did not start"; RC=2; }
   for ARM in $ARMS; do
     [ $RC = 0 ] || break
+    KEYS=
+    if [ -n "$PREV" ]; then
+      if [ ! -f $PREV/rerun-keys-$ARM.json ]; then   # no hit answer of this arm: nothing rerun, an empty record list for the read
+        mkdir -p $OUT/$ARM; echo '[]' > $OUT/$ARM/records.json
+        printf 'no hit answer in %s: not rerun\ntir4b exit 0\n' $PREV > $OUT/$ARM.log; continue
+      fi
+      KEYS="--keys $PREV/rerun-keys-$ARM.json"
+    fi
     PROC='py4d_fork.py run' sh $REPO/scripts/pc/stall_kill.sh $OUT $ARM > $OUT/stall-$ARM.log 2>&1 &
     WP=$!
     (cd $TREE && PYTHONPATH=$TREE MIP_EXPR_DEVICE=cuda MIP_CUDA_RESIDENT=2 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU MIP_CUDA_DEVICE=0 \
       $F run --tree $TREE --model $MODEL --server http://127.0.0.1:$PORT --bank $BANK --out $OUT/$ARM --arm $ARM --samples $SAMPLES \
-      --live $FK_LIVE --channel-port $MIP_PORT > $OUT/$ARM.log 2>&1)
+      --live $FK_LIVE --channel-port $MIP_PORT $KEYS > $OUT/$ARM.log 2>&1)
     RC=$?
     echo "tir4b exit $RC" >> $OUT/$ARM.log
     wait $WP
@@ -142,8 +182,9 @@ fork_one() {  # $1 the bank file
   kill $SP; wait $SP 2>/dev/null
   python $REPO/scripts/pc/engine_lock.py release --gpu "$GPU" --owner "$OWNER"
   trap - EXIT INT TERM
-  [ $RC = 0 ] || return 4
   fi
+  dead_of $OUT > $OUT/dead.log 2>&1 || { say "fork $NAME: py4f_dead.py failed on $OUT: stop"; return 4; }
+  say "fork $NAME: $(tail -n 1 $OUT/dead.log | cut -c1-300)"
   python -c "import json,sys; seen=set(); [print(json.dumps(dict(id=x['id'], suite=x['suite'], question=x['question'], answer=x['answer']))) for x in map(json.loads, open(sys.argv[1], encoding='utf-8')) if not (x['id'] in seen or seen.add(x['id']))]" $BANK > $OUT/rows.jsonl
   for ARM in $ARMS; do
     for D in $OUT/$ARM $OUT/$ARM/cut; do
@@ -159,13 +200,18 @@ fork_one() {  # $1 the bank file
       say "$D: $(cd $TREE && PYTHONPATH=$TREE $F missing $D) replies with no verdict"
     done
   done
-  # read-ban runs from the runner repo (py4d_fork.py's py4fal counters), on the frozen tree's code_check
-  (cd $TREE && PYTHONPATH=$TREE $F read-ban --tree $TREE --bank $BANK --ref $OUT/$PAIR-ref --ban $OUT/$PAIR --out $OUT/read-$PAIR.json > $OUT/read-$PAIR.log 2>&1)
+  if [ -f $OUT/DEAD ]; then   # the reader ran (its kept answers are read over the attempts); the hit answers rerun next
+    say "fork $NAME: $OUT is dead ($(cat $OUT/DEAD | cut -c1-200)); the next --go reruns its hit answers only"
+    return 4
+  fi
+  # read-ban runs from the runner repo (py4d_fork.py's py4fal counters), on the frozen tree's code_check, over the attempts
+  (cd $TREE && PYTHONPATH=$TREE $F read-ban --tree $TREE --bank $BANK --ref $OUT/$PAIR-ref --ban $OUT/$PAIR --attempts $(chain_to $BASEF $OUT) --out $OUT/read-$PAIR.json > $OUT/read-$PAIR.log 2>&1)
   say "read-ban $NAME exit $?"
   if [ $PAIR = py4fta ]; then
     BASE=$(pick $P/fork-$NAME base_gen)
     if [ -f $BASE/DONE ]; then
-      (cd $TREE && PYTHONPATH=$TREE $F read-pair --tree $TREE --bank $BANK --base $BASE/py4fal --new $OUT/py4fta --out $OUT/read-py4fta-vs-py4fal.json > $OUT/read-py4fta-vs-py4fal.log 2>&1)
+      (cd $TREE && PYTHONPATH=$TREE $F read-pair --tree $TREE --bank $BANK --base $BASE/py4fal --new $OUT/py4fta --base-attempts $(chain_to $P/fork-$NAME $BASE) \
+        --new-attempts $(chain_to $BASEF $OUT) --out $OUT/read-py4fta-vs-py4fal.json > $OUT/read-py4fta-vs-py4fal.log 2>&1)
       say "read-pair $NAME (py4fta against $BASE/py4fal) exit $?"
     else
       say "read-pair $NAME: no complete py4fal folder of this bank ($BASE): not read"

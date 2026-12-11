@@ -56,6 +56,17 @@ READ_ARMS = ('py4fal', 'py4fal-ref', 'py4fta', 'py4fta-ref')   # the arms whose 
 ANCHOR_ARMS = ('py4fta', 'py4fta-ref')   # the arms with --turn-anchor (PY4f-tc); no other arm may set it
 ANSWER_ACTS = ('guard_progress', 'loop_close', 'answer_close', 'answer_rewind', 'early_cycle', 'shape_cap', 'cover_cap')
 SHADOW_KIND = 'code ban withheld'   # a reference's step that would have carried the ban (kept apart from the events: no touch)
+# PY4f-tc stage A's runaway stop (read rules addendum A5, corrected 2026-12-12, item 7; py4f-r2-plan.md): a cut answer that has written
+# RUNAWAY_TOKENS since its last answer act with no finish is stopped and recorded `loop uncaught` (wrong in the read, its ids kept for a
+# replay). Source of the constant: two full `--cover-cap 32768` windows (2 x 32,768), so every read the arm carries (the repeat check
+# at CHUNK cadence, the shape cap, the cover cap over its whole window) has had its chance on text written after the act. A stop, not
+# a token cap: it counts from the last act, never from the answer's start, and only on rollouts cmd_run builds from cut rows.
+RUNAWAY_TOKENS = 2 * 32768
+RUNAWAY_FINISH = 'loop uncaught'
+RUNAWAY_ACTS = ('answer rewind', 'answer close')   # the acts the count restarts from (the answer-turn acts fire_cut and turn_acts read)
+# The finishes the read counts wrong on rule and reader, whatever the rule says of the text (A5's rule d: `length`, an answer that ran
+# to the context; and the runaway stop's `loop uncaught`); the stored rule verdict stays as a diagnostic column.
+WRONG_FINISHES = ('length', RUNAWAY_FINISH)
 
 
 def is_reference(arm):
@@ -396,6 +407,34 @@ def fork_rollout_class(cadence=False):
             ban = getattr(self.arm, 'code_ban', False) or getattr(self.arm, 'code_ban_read', False)
             self.ban_step_ms = [] if ban else None
             self.ban_read_unknown = [] if getattr(self.arm, 'code_ban_read', False) else None
+            self.runaway_cap, self.runaway, self._since_act, self.wall = None, None, 0, None
+
+        def done(self, finish):
+            # the answer's wall-clock start and end (harness, not MIP): py4f_dead.py places the server log's lines against them, so a
+            # line is attributed to the answers in flight at it (records hold 'seconds' only, A5's note); time.time() at the end, the
+            # start from the monotonic 'started' drive_http set
+            super().done(finish)
+            now, mono = time.time(), time.monotonic()
+            self.wall = dict(start=round(now - (mono - self.started), 3), end=round(now, 3))
+
+        def take(self, new):
+            if self.runaway_cap is None:
+                return super().take(new)
+            acts = sum(e.get('kind') in RUNAWAY_ACTS for e in self.events)
+            got = super().take(new)
+            # tokens written since the last act: reset when an act lands in this request (a rewind shortens out, so out's length is
+            # not the count)
+            self._since_act = 0 if sum(e.get('kind') in RUNAWAY_ACTS for e in self.events) > acts else self._since_act + len(new)
+            return got
+
+        def request(self):
+            if self.runaway_cap is not None and not self.finish and self._since_act >= self.runaway_cap:
+                acts = [e for e in self.events if e.get('kind') in RUNAWAY_ACTS]
+                self.runaway = dict(at=len(self.out), since_last_act=self._since_act, cap=self.runaway_cap,
+                                    last_act=dict(kind=acts[-1]['kind'], at=acts[-1].get('at')) if acts else None)
+                self.done(RUNAWAY_FINISH)
+                return None
+            return super().request()
 
         def code_ban_step(self):
             t0 = time.perf_counter()
@@ -605,6 +644,10 @@ def fork_record(r, arm_name):
                ban_step_ms=getattr(r, 'ban_step_ms', None), ban_read_unknown=getattr(r, 'ban_read_unknown', None))
     if getattr(r, '_cut', None) is not None:   # the cut at the act: where it was cut, the acts at the fire (CPU), the seed's n
         rec.update(fork_kind=CUT_KIND, cut=dict(r._cut))
+    if getattr(r, 'wall', None) is not None:   # wall-clock start and end (py4f_dead.py's attribution of the server log's lines)
+        rec['wall'] = dict(r.wall)
+    if getattr(r, 'runaway', None) is not None:   # the runaway stop (RUNAWAY_TOKENS since the last act): finish `loop uncaught`
+        rec['runaway'] = dict(r.runaway)
     return rec
 
 
@@ -622,6 +665,28 @@ def segments(rec):
     return segs, n
 
 
+def answer_keys(rows, samples):
+    """Every answer key (id#sample) cmd_run builds from a bank: a fork row's samples row sample x samples + k, a cut row's
+    CUT_SAMPLE_BASE + n for each n of its cut_samples."""
+    out = []
+    for row in rows:
+        if row.get('fork_kind') == CUT_KIND:
+            out += [f"{row['id']}#{CUT_SAMPLE_BASE + int(n)}" for n in row['cut_samples']]
+        else:
+            out += [f"{row['id']}#{int(row['sample']) * samples + k}" for k in range(samples)]
+    return out
+
+
+def read_keys(path):
+    """The answer keys of a rerun (--keys FILE: a JSON list of id#sample, py4f_dead.py's rerun-keys-<arm>.json), or None."""
+    if not path:
+        return None
+    keys = json.loads(Path(path).read_text(encoding='utf-8'))
+    if not isinstance(keys, list) or not keys or not all(isinstance(k, str) and '#' in k for k in keys):
+        raise SystemExit(f'--keys {path}: a non-empty JSON list of id#sample')
+    return set(keys)
+
+
 def cmd_run(a):
     where = use_tree(a.tree)
     from transformers import AutoTokenizer, GenerationConfig
@@ -635,6 +700,12 @@ def cmd_run(a):
     plan = dict(arm=a.arm, label=label, flags=' '.join(flags), parsed_differ=differ, tree=str(Path(a.tree).resolve()), tir4b=str(where),
                 bank=str(a.bank), forks=len(rows), questions=len({r['id'] for r in rows}), samples=a.samples,
                 answers=sum(len(r['cut_samples']) if r.get('fork_kind') == CUT_KIND else a.samples for r in rows), live=a.live, server=a.server, channel_port=a.channel_port, out=str(a.out))
+    keys = read_keys(getattr(a, 'keys', None))
+    if keys is not None:   # a rerun of a dead attempt: only the answers it names (py4f_dead.py's rerun keys), never the rest
+        unknown = sorted(keys - set(answer_keys(rows, a.samples)))
+        if unknown:
+            raise SystemExit(f'{len(unknown)} --keys are not answers of this bank: {unknown[:5]}')
+        plan['answers'], plan['keys'] = len(keys), sorted(keys)
     if a.dry:
         print('DRY', json.dumps(plan))
         return plan
@@ -657,6 +728,7 @@ def cmd_run(a):
                 acts = fire_cut(r)
                 if a.arm in ANCHOR_ARMS and not acts:
                     raise SystemExit(f"{row['id']} n={n}: no answer act at the fire with --turn-anchor (the cut is not at the act)")
+                r.runaway_cap, r._since_act = RUNAWAY_TOKENS, 0   # the runaway stop counts from the act at the fire
                 rollouts.append(r)
             continue
         for k in range(a.samples):
@@ -664,6 +736,8 @@ def cmd_run(a):
             r = build_fork(row, n, T.seed_of(1, row['id'], n), arm, ids, tok, cls)
             r._fork_k = k
             rollouts.append(r)
+    if keys is not None:
+        rollouts = [r for r in rollouts if f"{r.row['id']}#{r.sample}" in keys]
     (out / 'arm.json').write_text(json.dumps(dict(plan, context=T.CONTEXT, sampling=T.SAMPLING, think_close=ids.think_close,
                                                   args=vars(args)), default=str), encoding='utf-8')
     service, extra = T.open_channel(args, tok, ids, key=lambda r: f"{r.row['id']}#{r.sample}")
@@ -1103,19 +1177,109 @@ def time_summary(recs):
                 total_s=round(sum(t) / 1000.0, 3))
 
 
-def read_ban(dir_ref, dir_ban, rows, pairs=None):
+def _base_key(cut_key):
+    """`id#5r1` (a cut reply's key) -> `id#5` (its answer's)."""
+    rid, s = cut_key.rsplit('#', 1)
+    return f"{rid}#{s.split('r', 1)[0]}"
+
+
+def _arm_folder(d):
+    """One arm folder as read_ban reads it: records, verdicts, cut records, cut verdicts, by key."""
+    d = Path(d)
+    p = d / 'cut' / 'records.json'
+    return ({_key(x): x for x in json.loads((d / 'records.json').read_text(encoding='utf-8'))}, _verdicts(d),
+            {_key(c): c for c in (json.loads(p.read_text(encoding='utf-8')) if p.exists() else [])}, _verdicts(d / 'cut'))
+
+
+def load_chain(arm_dirs):
+    """One arm over a fork stage's attempts (rule d as corrected 2026-12-12, read rules addendum A5): `arm_dirs` the arm's folder in
+    each attempt, in order (fork-<bank>, -r2, -r3); each attempt's fork folder holds py4f_dead.py's dead.json. The first attempt's
+    record stands for every answer; an attempt's records replace only the answers the attempt before it named `hit` (in flight at a
+    dead line, not the runaway); an answer `sticky` in ANY attempt (it finished `length` / `loop uncaught`, or it filled the pool) is
+    fixed as finish `length` (its stored finish and rule verdict kept beside, a diagnostic) and is never replaced; the `hit` answers
+    of a last attempt that is itself dead are unmeasured (listed, out of the pairs, nothing dropped silently). Returns (records,
+    verdicts, cuts, cut verdicts, summary)."""
+    arm_dirs = [Path(d) for d in arm_dirs]
+    arm = arm_dirs[-1].name
+    if any(d.name != arm for d in arm_dirs):
+        raise ValueError(f'one arm per chain: {[d.name for d in arm_dirs]}')
+    deads = []
+    for i, d in enumerate(arm_dirs):
+        p = d.parent / 'dead.json'
+        if not p.exists():
+            if i < len(arm_dirs) - 1:
+                raise ValueError(f'{d.parent}: an attempt followed by a rerun has no dead.json (py4f_dead.py)')
+            deads.append(None)
+            continue
+        dj = json.loads(p.read_text(encoding='utf-8'))
+        if i < len(arm_dirs) - 1 and not dj.get('dead'):
+            raise ValueError(f'{d.parent}: followed by a rerun, yet its dead.json says it is not dead')
+        deads.append(dj)
+    R, V, C, CV = _arm_folder(arm_dirs[0])
+    summary, sticky = [], {}
+    for i, d in enumerate(arm_dirs):
+        dj = deads[i] or {}
+        side = (dj.get('arms') or {}).get(arm) or {}
+        if i:
+            want = set((deads[i - 1].get('arms') or {}).get(arm, {}).get('hit') or ())
+            r2, v2, c2, cv2 = _arm_folder(d)
+            extra = sorted(set(r2) - want)
+            if extra:
+                raise ValueError(f'{d}: records of answers the attempt before did not name hit: {extra[:5]}')
+            for k in want:
+                R.pop(k, None)
+                V.pop(k, None)
+            for c in [c for c in C if _base_key(c) in want]:
+                C.pop(c)
+                CV.pop(c, None)
+            R.update(r2)
+            V.update({k: v for k, v in v2.items() if k in r2})
+            C.update(c2)
+            CV.update({k: v for k, v in cv2.items() if k in c2})
+        for k, why in (side.get('sticky') or {}).items():
+            sticky.setdefault(k, dict(attempt=d.parent.name, why=why))
+        summary.append(dict(folder=d.parent.name, dead=bool(dj.get('dead')), dead_json=deads[i] is not None,
+                            records=len(json.loads((d / 'records.json').read_text(encoding='utf-8'))),
+                            sticky=sorted(side.get('sticky') or ()), hit=sorted(side.get('hit') or ())))
+    for k, s in sticky.items():
+        if k in R and R[k].get('finish') not in WRONG_FINISHES:
+            R[k] = dict(R[k], finish='length', finish_stored=R[k].get('finish'), sticky=s)
+        elif k in R:
+            R[k] = dict(R[k], sticky=s)
+    last = deads[-1] or {}
+    unmeasured = sorted(set((last.get('arms') or {}).get(arm, {}).get('hit') or ())) if last.get('dead') else []
+    for k in unmeasured:
+        R.pop(k, None)
+        V.pop(k, None)
+    for c in [c for c in C if _base_key(c) in set(unmeasured)]:
+        C.pop(c)
+        CV.pop(c, None)
+    return R, V, C, CV, dict(arm=arm, attempts=summary, sticky=dict(sorted(sticky.items())), unmeasured=unmeasured)
+
+
+def read_ban(dir_ref, dir_ban, rows, pairs=None, chains=None):
     """A ban arm against its reference at the ban's cadence: ids and counts only (never a value, a gold or a reply's text). `pairs`
-    is the map of the arm in `dir_ban` to the arm `dir_ref` must hold (REFERENCE by default; read_pair passes TWO_BANS)."""
+    is the map of the arm in `dir_ban` to the arm `dir_ref` must hold (REFERENCE by default; read_pair passes TWO_BANS). `chains`
+    (dict ref / ban -> the arm's folders over the attempts, load_chain): the read over a stage's attempts under rule d as corrected;
+    None reads the two folders as before."""
     pairs = REFERENCE if pairs is None else pairs
     from tools.igc import code_check as CC
-    R = {_key(x): x for x in json.loads((Path(dir_ref) / 'records.json').read_text(encoding='utf-8'))}
-    B = {_key(x): x for x in json.loads((Path(dir_ban) / 'records.json').read_text(encoding='utf-8'))}
-    vr, vb = _verdicts(dir_ref), _verdicts(dir_ban)
     cuts, cutv = {}, {}
-    for n, d in (('ref', dir_ref), ('ban', dir_ban)):
-        p = Path(d) / 'cut' / 'records.json'
-        cuts[n] = {_key(c): c for c in (json.loads(p.read_text(encoding='utf-8')) if p.exists() else [])}
-        cutv[n] = _verdicts(Path(d) / 'cut')
+    if chains is None:
+        R = {_key(x): x for x in json.loads((Path(dir_ref) / 'records.json').read_text(encoding='utf-8'))}
+        B = {_key(x): x for x in json.loads((Path(dir_ban) / 'records.json').read_text(encoding='utf-8'))}
+        vr, vb = _verdicts(dir_ref), _verdicts(dir_ban)
+        for n, d in (('ref', dir_ref), ('ban', dir_ban)):
+            p = Path(d) / 'cut' / 'records.json'
+            cuts[n] = {_key(c): c for c in (json.loads(p.read_text(encoding='utf-8')) if p.exists() else [])}
+            cutv[n] = _verdicts(Path(d) / 'cut')
+    else:
+        R, vr, cuts['ref'], cutv['ref'], chain_ref = load_chain(chains['ref'])
+        B, vb, cuts['ban'], cutv['ban'], chain_ban = load_chain(chains['ban'])
+        gone = set(chain_ref['unmeasured']) | set(chain_ban['unmeasured'])
+        for X in (R, B):   # a pair with either answer unmeasured is out of the pairs, reported apart
+            for k in gone:
+                X.pop(k, None)
     # the bank row of each record is its fork's (id and bank sample: the record's orig_key, or id and fork_sample), never the last
     # row of its question: two forks of one question carry different step backs (prefix_step_backs) before the cut
     by_fork, by_id = {}, {}
@@ -1247,6 +1411,10 @@ def read_ban(dir_ref, dir_ban, rows, pairs=None):
     out.update(read_extras(R, B, vr, vb, keys, cuts, row_of))
     for name in ('rule', 'reader'):   # the stop read on the counts with a `length` answer wrong (fresh-1211's rule d, addendum A5)
         out['stop'][f'a right answer turned wrong ({name}, length wrong)'] = out['length_wrong'][name]['ref_only_ids']
+    if chains is not None:   # the attempts read (rule d as corrected): what each attempt held, the sticky answers, the unmeasured
+        pairs_out = sorted(gone)
+        out['attempts'] = dict(ref=chain_ref, ban=chain_ban,
+                               unmeasured_pairs=dict(pairs=len(pairs_out), questions=q(pairs_out), ids=pairs_out))
     return out
 
 
@@ -1272,10 +1440,10 @@ def read_extras(R, B, vr, vb, keys, cuts, row_of):
     w, l_ = sorted(set(corr['ban']) - set(corr['ref'])), sorted(set(corr['ref']) - set(corr['ban']))
     out['corrected'] = dict(rule='right by rule AND reader verdict same AND finish stop', ref=len(corr['ref']), ban=len(corr['ban']),
                             ban_only=len(w), ref_only=len(l_), p=round(sign_p(len(w), len(l_)), 4), ban_only_ids=w, ref_only_ids=l_)
-    length = {n: sorted(k for k in keys if X[k].get('finish') == 'length') for n, X in (('ref', R), ('ban', B))}
+    length = {n: sorted(k for k in keys if X[k].get('finish') in WRONG_FINISHES) for n, X in (('ref', R), ('ban', B))}
     lw = dict(length_answers={n: dict(answers=len(v), questions=q(v), ids=v) for n, v in length.items()})
     for name, ok in (('rule', lambda x, V, k: bool(x['right'])), ('reader', lambda x, V, k: same(V, k))):
-        okl = lambda X, V, k: ok(X[k], V, k) and X[k].get('finish') != 'length'   # noqa: E731
+        okl = lambda X, V, k: ok(X[k], V, k) and X[k].get('finish') not in WRONG_FINISHES   # noqa: E731
         w = [k for k in keys if okl(B, vb, k) and not okl(R, vr, k)]
         l_ = [k for k in keys if okl(R, vr, k) and not okl(B, vb, k)]
         lw[name] = dict(ref=sum(okl(R, vr, k) for k in keys), ban=sum(okl(B, vb, k) for k in keys), ban_only=len(w), ref_only=len(l_),
@@ -1343,14 +1511,17 @@ def turn_acts(rec):
     return out
 
 
-def read_pair(dir_base, dir_new, rows):
+def read_pair(dir_base, dir_new, rows, chains=None):
     """Two ban arms against each other (TWO_BANS: py4fta, the anchor added, against py4fal), on the same bank, forks and seeds: the
     pairs by rule and reader (with the corrected and the length-wrong counts), each arm's own stop list (read_ban run both ways, so
     the stops of a ban arm, a banned box spelling, a banned token taken, an answer close ending on a value proved false, are read on
     each), a right answer of the base turned wrong in the new arm, and every answer-turn act of the new arm with whether its window
-    started before the reply's last mark. Ids and counts only."""
-    fwd = read_ban(dir_base, dir_new, rows, pairs=TWO_BANS)
-    back = read_ban(dir_new, dir_base, rows, pairs={v: k for k, v in TWO_BANS.items()})
+    started before the reply's last mark. Ids and counts only. `chains` (dict base / new -> the arm's folders over the attempts):
+    the read over a stage's attempts (load_chain, rule d as corrected); None reads the two folders as before."""
+    fc = None if chains is None else dict(ref=chains['base'], ban=chains['new'])
+    bc = None if chains is None else dict(ref=chains['new'], ban=chains['base'])
+    fwd = read_ban(dir_base, dir_new, rows, pairs=TWO_BANS, chains=fc)
+    back = read_ban(dir_new, dir_base, rows, pairs={v: k for k, v in TWO_BANS.items()}, chains=bc)
     if not (fwd['arms']['ref'] and fwd['arms']['ban']):
         raise ValueError(f"read-pair needs records that name their arm (fork_arm): {fwd['arms']}")
     ren = lambda d: {('base' if k == 'ref' else 'new' if k == 'ban' else k): v for k, v in d.items()}   # noqa: E731
@@ -1370,11 +1541,18 @@ def read_pair(dir_base, dir_new, rows):
         for k, v in fwd['stop'].items():
             if k.startswith(f'{b}: '):
                 stop[side][k[len(b) + 2:]] = v
-    B = {_key(x): x for x in json.loads((Path(dir_new) / 'records.json').read_text(encoding='utf-8'))}
+    if chains is None:
+        B = {_key(x): x for x in json.loads((Path(dir_new) / 'records.json').read_text(encoding='utf-8'))}
+    else:
+        B = load_chain(chains['new'])[0]
+        for k in set(fwd['attempts']['unmeasured_pairs']['ids']):
+            B.pop(k, None)
     keys = sorted(B)
     acts = {k: turn_acts(B[k]) for k in keys}
     acted = [k for k in keys if acts[k]]
-    return dict(arms=dict(base=fwd['arms']['ref'], new=fwd['arms']['ban']), pairs=fwd['pairs'], questions=fwd['questions'],
+    extra = {} if chains is None else dict(attempts=dict(base=fwd['attempts']['ref'], new=fwd['attempts']['ban'],
+                                                        unmeasured_pairs=fwd['attempts']['unmeasured_pairs']))
+    return dict(**extra, arms=dict(base=fwd['arms']['ref'], new=fwd['arms']['ban']), pairs=fwd['pairs'], questions=fwd['questions'],
                 only_one_arm=fwd['only_one_arm'], missing_verdicts=ren(fwd['missing_verdicts']),
                 rule=pair_block(fwd['rule']), reader=pair_block(fwd['reader']),
                 corrected=pair_block(fwd['corrected']),
@@ -1392,11 +1570,24 @@ def read_pair(dir_base, dir_new, rows):
                                    by_key={k: acts[k] for k in acted}))
 
 
+def chain_of(arm_dir, attempts):
+    """The arm folder `arm_dir` over the attempt folders `attempts` (fork folders in order, the last holding `arm_dir`), or None."""
+    if not attempts:
+        return None
+    name = Path(arm_dir).name
+    if Path(attempts[-1]).resolve() != Path(arm_dir).resolve().parent:
+        raise SystemExit(f'the last attempt {attempts[-1]} is not the folder of {arm_dir}')
+    return [Path(f) / name for f in attempts]
+
+
 def cmd_read_pair(a):
     use_tree(a.tree)
     rows = [json.loads(ln) for ln in Path(a.bank).read_text(encoding='utf-8').splitlines() if ln.strip()]
     seed_step_backs(rows, a.work)
-    out = dict(base=str(a.base), new=str(a.new), **read_pair(a.base, a.new, rows))
+    cb, cn = chain_of(a.base, a.base_attempts), chain_of(a.new, a.new_attempts)
+    if (cb is None) != (cn is None):
+        raise SystemExit('--base-attempts and --new-attempts go together')
+    out = dict(base=str(a.base), new=str(a.new), **read_pair(a.base, a.new, rows, None if cb is None else dict(base=cb, new=cn)))
     Path(a.out).write_text(json.dumps(out, indent=1) + '\n', encoding='utf-8')
     print(json.dumps({k: v for k, v in out.items() if k not in ('parting', 'new_turn_acts')}, indent=1))
 
@@ -1405,7 +1596,8 @@ def cmd_read_ban(a):
     use_tree(a.tree)
     rows = [json.loads(ln) for ln in Path(a.bank).read_text(encoding='utf-8').splitlines() if ln.strip()]
     seed_step_backs(rows, a.work)
-    out = dict(ref=str(a.ref), ban=str(a.ban), **read_ban(a.ref, a.ban, rows))
+    cr, cb = chain_of(a.ref, a.attempts), chain_of(a.ban, a.attempts)
+    out = dict(ref=str(a.ref), ban=str(a.ban), **read_ban(a.ref, a.ban, rows, chains=None if cr is None else dict(ref=cr, ban=cb)))
     Path(a.out).write_text(json.dumps(out, indent=1) + '\n', encoding='utf-8')
     print(json.dumps({k: v for k, v in out.items() if k not in ('audit', 'parting')}, indent=1))
 
@@ -1436,6 +1628,7 @@ def main(argv=None):
     r.add_argument('--channel-port', type=int, default=8105)
     r.add_argument('--dry', action='store_true', help='print what would run and stop')
     r.add_argument('--work', help='--code-ban arms on an older bank: the folder of the original records (<chunk>/py4a/records.json)')
+    r.add_argument('--keys', help="a dead attempt's rerun: a JSON list of the answer keys (id#sample) to run, no other (py4f_dead.py)")
     d = sub.add_parser('read')
     d.add_argument('--tree', required=True)
     d.add_argument('--bank', required=True)
@@ -1450,6 +1643,8 @@ def main(argv=None):
     e.add_argument('--ref', required=True)
     e.add_argument('--ban', required=True)
     e.add_argument('--out', required=True)
+    e.add_argument('--attempts', nargs='+', help="the stage's fork folders in attempt order (fork-<bank>, -r2, -r3), the last holding "
+                                               "--ref and --ban: the read over the attempts (rule d as corrected, py4f_dead.py's dead.json)")
     t = sub.add_parser('read-pair', help='two ban arms against each other on the same bank and seeds (TWO_BANS: py4fta against '
                                          'py4fal)')
     t.add_argument('--tree', required=True)
@@ -1458,6 +1653,8 @@ def main(argv=None):
     t.add_argument('--base', required=True, help='the base ban arm folder (py4fal)')
     t.add_argument('--new', required=True, help='the new ban arm folder (py4fta)')
     t.add_argument('--out', required=True)
+    t.add_argument('--base-attempts', nargs='+', help="the base pair's fork folders in attempt order, the last holding --base")
+    t.add_argument('--new-attempts', nargs='+', help="the new pair's fork folders in attempt order, the last holding --new")
     m = sub.add_parser('missing')
     m.add_argument('dir')
     a = p.parse_args(argv)

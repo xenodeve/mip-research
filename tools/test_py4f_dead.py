@@ -1,0 +1,332 @@
+"""Rule d as corrected (read rules addendum A5, 2026-12-12): DEAD is set by scripts/pc/py4f_dead.py from the server log's strings and
+the records' wall times, never by hand; the runaway (a `length` / `loop uncaught` finish, or the answer that filled the pool) is sticky,
+fixed wrong in every attempt and never rerun; the other answers in flight at a dead line are hit and rerun alone; the read over the
+attempts (py4d_fork.load_chain, read-ban / read-pair --attempts) keeps the first attempt's record unless a later one replaced a hit
+answer, and reports a last dead attempt's hit answers unmeasured. Also stage A's runaway stop (py4d_fork.RUNAWAY_TOKENS since the
+last act, finish `loop uncaught`) and py4f_cut.py read's classing of a `length` / `loop uncaught` finish. Synthetic folders and the
+toy tokenizer only: no stored record, no engine, no GPU."""
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.pc import py4d_fork as F
+from scripts.pc import py4f_cut as CUT
+from scripts.pc import py4f_dead as D
+from tools.igc import tir4b
+from tools.test_code_check import QUESTION, record
+from tools.test_py4f_cut import cut_row
+from tools.test_py4f_read_pair import BOX_REPLY, FALSE_REPLY, ban_ev, rec
+from tools.test_igc_tir4b import IDS, TOK
+from tools.test_turn_anchor import ACTS
+from tools import test_py4d_fork as TF
+
+POOL = 1000
+T0 = 1_000_000.0   # server-wall
+
+
+def log_line(t, text):
+    m, s = divmod(t, 60)
+    return f'{int(m)}.{int(s):02d}.{int(round((s - int(s)) * 1000)):03d}.000 {text}'
+
+
+def server_log(events):
+    """A llama-server log: the pool line, then (t, text) events in order."""
+    out = [log_line(0.1, f"I srv    load_model: initializing, n_slots = 7, n_ctx_slot = {POOL}, kv_unified = 'true'")]
+    out += [log_line(t, x) for t, x in events]
+    return '\n'.join(out) + '\n'
+
+
+def launch(slot, task):
+    return f'I slot launch_slot_: id  {slot} | task {task} | processing task, is_child = 0'
+
+
+def release(slot, task, n, trunc=0):
+    return f'I slot      release: id  {slot} | task {task} | stop processing: n_tokens = {n}, truncated = {trunc}'
+
+
+RETRY = 'W decode: failed to find a memory slot for batch of size 1'
+SHIFT = 'W slot context shift: id  1 | task 9 | n_keep = 0, n_discard = 10'
+
+
+def drec(i, sample, finish='stop', total=100, start=None, end=None, arm='py4fal'):
+    r = dict(id=i, sample=sample, finish=finish, prompt_tokens=10, tokens=total - 10, injected=0, fork_arm=arm)
+    if start is not None:
+        r['wall'] = dict(start=T0 + start, end=T0 + end)
+    return r
+
+
+class Judge(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def fold(self, log, arms, wall=True, exits=None):
+        f = self.tmp / 'fork-bank-room'
+        f.mkdir()
+        (f / 'llama.log').write_text(log, encoding='utf-8')
+        if wall:
+            (f / 'server-wall').write_text(f'{T0}\n', encoding='utf-8')
+        for a, recs in arms.items():
+            (f / a).mkdir()
+            (f / a / 'records.json').write_text(json.dumps(recs), encoding='utf-8')
+            (f / a / 'arm.json').write_text(json.dumps(dict(keys=[F._key(x) for x in recs] + (exits or {}).get(a + ':missing', []))),
+                                           encoding='utf-8')
+            (f / f'{a}.log').write_text(f"1/1 done\ntir4b exit {(exits or {}).get(a, 0)}\n", encoding='utf-8')
+        return f
+
+    def test_runaway_alone_in_flight_is_sticky_and_the_attempt_lives(self):
+        """fresh94's shape: the retry lines while only the runaway generates; it is sticky (finished length, filled the pool), nothing
+        is hit, no DEAD."""
+        log = server_log([(1, launch(1, 1)), (2, release(1, 1, 90)), (3, launch(6, 2)), (50, RETRY), (60, release(6, 2, 999))])
+        f = self.fold(log, {'py4fal-ref': [drec('a', 0, start=0.5, end=2.5, arm='py4fal-ref'), drec('b', 0, start=3, end=20, arm='py4fal-ref')],
+                            'py4fal': [drec('b', 0, 'length', total=1000, start=21, end=60)]})
+        res = D.judge(f, ['py4fal-ref', 'py4fal'])
+        self.assertFalse(res['dead'])
+        self.assertEqual(res['placed_by'], 'wall')
+        self.assertEqual(res['arms']['py4fal']['hit'], [])
+        self.assertIn('b#0', res['arms']['py4fal']['sticky'])
+        self.assertEqual(res['lines'][0]['in_flight'], ['py4fal:b#0'])
+        self.assertEqual(res['lines'][0]['pool_filler'], ['py4fal:b#0'])
+        D.write(f, res)
+        self.assertFalse((f / 'DEAD').exists())
+        self.assertTrue((f / 'dead.json').exists())
+
+    def test_a_bystander_in_flight_is_hit_and_the_attempt_dies(self):
+        """The runaway fills the pool while another answer generates: the runaway sticky, the bystander hit, DEAD and its rerun keys
+        written by the script."""
+        log = server_log([(1, launch(5, 1)), (1.2, launch(6, 2)), (50, RETRY), (55, release(5, 1, 120)), (60, release(6, 2, 800))])
+        f = self.fold(log, {'py4fal-ref': [], 'py4fal': [drec('run', 0, 'stop', total=850, start=1, end=60),
+                                                         drec('by', 1, start=1, end=55), drec('early', 0, start=1, end=30)]})
+        res = D.judge(f, ['py4fal-ref', 'py4fal'])
+        self.assertTrue(res['dead'])
+        self.assertEqual(res['arms']['py4fal']['hit'], ['by#1'])
+        self.assertTrue(res['arms']['py4fal']['sticky']['run#0'].startswith('filled the pool'))   # a stop finish, still the filler
+        D.write(f, res)
+        self.assertEqual(json.loads((f / 'rerun-keys-py4fal.json').read_text()), ['by#1'])
+        self.assertFalse((f / 'rerun-keys-py4fal-ref.json').exists())
+        self.assertIn('in flight at a dead line', (f / 'DEAD').read_text())
+
+    def test_a_context_shift_kills_with_the_answers_it_hits(self):
+        log = server_log([(1, launch(1, 9)), (1.1, launch(2, 10)), (40, SHIFT), (41, release(1, 9, 600)), (42, release(2, 10, 300))])
+        f = self.fold(log, {'py4fal-ref': [drec('x', 0, start=1, end=41, total=601, arm='py4fal-ref'),
+                                           drec('y', 0, start=1, end=42, total=301, arm='py4fal-ref')], 'py4fal': []})
+        res = D.judge(f, ['py4fal-ref', 'py4fal'])
+        self.assertEqual(res['lines'][0]['cls'], 'context shift')
+        self.assertTrue(res['dead'])
+        self.assertEqual(res['arms']['py4fal-ref']['sticky'], {'x#0': 'filled the pool (context shift line 4, a slot at 600 of 1000 cells)'})
+        self.assertEqual(res['arms']['py4fal-ref']['hit'], ['y#0'])
+
+    def test_unplaced_lines_fail_closed(self):
+        """No server-wall and two slots at the line: every answer of both arms is hit (but the length one, sticky by its finish)."""
+        log = server_log([(1, launch(1, 1)), (1.1, launch(2, 2)), (40, RETRY), (41, release(1, 1, 600)), (42, release(2, 2, 300))])
+        f = self.fold(log, {'py4fal-ref': [drec('x', 0, arm='py4fal-ref')], 'py4fal': [drec('x', 0, 'length', total=601), drec('y', 0)]},
+                      wall=False)
+        res = D.judge(f, ['py4fal-ref', 'py4fal'])
+        self.assertTrue(res['placed_by'].startswith('unplaced'))
+        self.assertEqual(res['arms']['py4fal-ref']['hit'], ['x#0'])
+        self.assertEqual(res['arms']['py4fal']['hit'], ['y#0'])
+        self.assertEqual(list(res['arms']['py4fal']['sticky']), ['x#0'])
+
+    def test_log_alone_places_one_answer(self):
+        """No wall times: one slot processing at every dead line, no other slot launched after, its last release = one record's
+        final length - 1: the log alone places that answer (fresh94's evidence)."""
+        log = server_log([(1, launch(3, 1)), (2, release(3, 1, 50)), (3, launch(6, 2)), (40, RETRY), (41, release(6, 2, 700)),
+                          (42, launch(6, 3)), (43, release(6, 3, 999))])
+        f = self.fold(log, {'py4fal-ref': [drec('a', 0, total=51, arm='py4fal-ref')], 'py4fal': [drec('b', 0, 'length', total=1000)]},
+                      wall=False)
+        res = D.judge(f, ['py4fal-ref', 'py4fal'])
+        self.assertEqual(res['placed_by'], 'log, one answer in flight')
+        self.assertFalse(res['dead'])
+        self.assertEqual(res['lines'][0]['in_flight'], ['py4fal:b#0'])
+
+    def test_a_non_zero_exit_or_short_records_kill(self):
+        log = server_log([(1, launch(1, 1)), (2, release(1, 1, 50))])
+        f = self.fold(log, {'py4fal-ref': [drec('a', 0, start=0.5, end=2, arm='py4fal-ref')], 'py4fal': []},
+                      exits={'py4fal': 3, 'py4fal:missing': ['a#0']})
+        res = D.judge(f, ['py4fal-ref', 'py4fal'])
+        self.assertTrue(res['dead'])
+        self.assertEqual(res['arms']['py4fal']['missing'], ['a#0'])
+        self.assertEqual(res['arms']['py4fal']['hit'], ['a#0'])
+        self.assertIn('py4fal: tir4b exit 3', res['why'])
+
+    def test_the_runner_sets_dead_by_the_script_only(self):
+        text = (Path(F.__file__).parent / 'py4f_fork.sh').read_text(encoding='utf-8')
+        code = [ln for ln in text.splitlines() if not ln.lstrip().startswith('#')]
+        self.assertTrue(any('py4f_dead.py' in ln for ln in code))
+        self.assertEqual([ln for ln in code if '> $OUT/DEAD' in ln or 'DEAD by hand' in ln], [])
+
+
+class Chain(unittest.TestCase):
+    """read_ban over the attempts: the first attempt stands, a hit answer is replaced by the rerun, the sticky answer is wrong /
+    `length` in every attempt, a last dead attempt's hit answers are unmeasured; without --attempts the read is as before."""
+    write = TF.ReadBan.write
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def attempt(self, name, ref, ban, dead=None):
+        f = self.tmp / name
+        same = {F._key(x): dict(verdict='same' if x['right'] else 'different') for x in ref}
+        self.write(f / 'py4fal-ref', ref, same)
+        self.write(f / 'py4fal', ban, {F._key(x): dict(verdict='same' if x['right'] else 'different') for x in ban})
+        if dead is not None:
+            (f / 'dead.json').write_text(json.dumps(dead), encoding='utf-8')
+        return f
+
+    def rows(self):
+        return [dict(id=i, question=QUESTION, box=record(), prefix_step_backs=[]) for i in 'abc']
+
+    def first(self, dead_hit=('b#0',)):
+        ref = [rec('a', 'py4fal-ref', False, FALSE_REPLY), rec('b', 'py4fal-ref', False, FALSE_REPLY), rec('c', 'py4fal-ref', True, BOX_REPLY)]
+        # a: the runaway of the ban arm, its text scored right by the rule though it filled the pool and finished stop (sticky);
+        # b: in flight at the dead line (hit), wrong in this attempt; c: right in both arms
+        ban = [rec('a', 'py4fal', True, BOX_REPLY, [ban_ev(13)]), rec('b', 'py4fal', False, FALSE_REPLY, [ban_ev(13)]),
+               rec('c', 'py4fal', True, BOX_REPLY)]
+        dead = dict(dead=True, arms={'py4fal-ref': dict(sticky={}, hit=[]),
+                                     'py4fal': dict(sticky={'a#0': 'filled the pool'}, hit=list(dead_hit))})
+        return self.attempt('fork-bank-room', ref, ban, dead)
+
+    def test_rerun_replaces_only_the_hit_answer(self):
+        f1 = self.first()
+        f2 = self.attempt('fork-bank-room-r2', [], [rec('b', 'py4fal', True, BOX_REPLY, [ban_ev(13)])],
+                          dict(dead=False, arms={'py4fal-ref': dict(sticky={}, hit=[]), 'py4fal': dict(sticky={}, hit=[])}))
+        chains = dict(ref=[f1 / 'py4fal-ref', f2 / 'py4fal-ref'], ban=[f1 / 'py4fal', f2 / 'py4fal'])
+        out = F.read_ban(f2 / 'py4fal-ref', f2 / 'py4fal', self.rows(), chains=chains)
+        self.assertEqual(out['pairs'], 3)
+        lw = out['length_wrong']['rule']
+        self.assertEqual(lw['ban_only_ids'], ['b#0'])               # the rerun's b, right; a stays wrong (sticky)
+        self.assertEqual(out['rule']['ban_only_ids'], ['a#0', 'b#0'])   # the stored rule verdict beside: a's text scored right
+        self.assertEqual(out['length_wrong']['length_answers']['ban']['ids'], ['a#0'])
+        self.assertEqual(out['attempts']['ban']['sticky'], {'a#0': dict(attempt='fork-bank-room', why='filled the pool')})
+        self.assertEqual(out['attempts']['unmeasured_pairs']['pairs'], 0)
+
+    def test_after_the_cap_the_hit_answers_are_unmeasured(self):
+        f1 = self.first()
+        f2 = self.attempt('fork-bank-room-r2', [], [rec('b', 'py4fal', False, FALSE_REPLY)],
+                          dict(dead=True, arms={'py4fal-ref': dict(sticky={}, hit=[]), 'py4fal': dict(sticky={}, hit=['b#0'])}))
+        chains = dict(ref=[f1 / 'py4fal-ref', f2 / 'py4fal-ref'], ban=[f1 / 'py4fal', f2 / 'py4fal'])
+        out = F.read_ban(f2 / 'py4fal-ref', f2 / 'py4fal', self.rows(), chains=chains)
+        self.assertEqual(out['pairs'], 2)
+        self.assertEqual(out['attempts']['unmeasured_pairs'], dict(pairs=1, questions=1, ids=['b#0']))
+        self.assertEqual(out['length_wrong']['length_answers']['ban']['ids'], ['a#0'])   # the runaway still counted wrong
+
+    def test_a_rerun_of_an_answer_not_hit_is_refused(self):
+        f1 = self.first()
+        f2 = self.attempt('fork-bank-room-r2', [], [rec('c', 'py4fal', False, FALSE_REPLY)])
+        with self.assertRaises(ValueError):
+            F.load_chain([f1 / 'py4fal', f2 / 'py4fal'])
+
+    def test_without_attempts_the_read_is_as_before(self):
+        f1 = self.first()
+        a = F.read_ban(f1 / 'py4fal-ref', f1 / 'py4fal', self.rows())
+        self.assertNotIn('attempts', a)
+        self.assertEqual(a['length_wrong']['length_answers']['ban']['ids'], [])   # the dead.json is not read without --attempts
+
+    def test_read_pair_over_attempts(self):
+        f1 = self.first()
+        for n in ('fork-bank-room-ta',):
+            f = self.tmp / n
+            self.write(f / 'py4fta', [rec(i, 'py4fta', True, BOX_REPLY) for i in 'abc'], {f'{i}#0': dict(verdict='same') for i in 'abc'})
+            (f / 'dead.json').write_text(json.dumps(dict(dead=False, arms={'py4fta': dict(sticky={}, hit=[])})), encoding='utf-8')
+        # the base chain stops at f1 (dead): its hit b is unmeasured, so b leaves the pairs; a is the base's sticky runaway (wrong)
+        out = F.read_pair(f1 / 'py4fal', self.tmp / 'fork-bank-room-ta' / 'py4fta', self.rows(),
+                          chains=dict(base=[f1 / 'py4fal'], new=[self.tmp / 'fork-bank-room-ta' / 'py4fta']))
+        self.assertEqual(out['attempts']['unmeasured_pairs']['ids'], ['b#0'])
+        self.assertEqual(out['length_wrong']['rule']['new_only_ids'], ['a#0'])
+        self.assertEqual(out['pairs'], 2)
+
+
+class RunawayStop(unittest.TestCase):
+    """Stage A's runaway stop: counted from the act, reset by an act, set only on cut rollouts (cmd_run), recorded `loop uncaught`."""
+
+    def build(self):
+        arm = tir4b.Arm(turn_anchor=True, **ACTS)
+        return F.build_cut(cut_row(), F.CUT_SAMPLE_BASE + 2, 7, arm, IDS, TOK, F.fork_rollout_class())
+
+    def test_the_constant_is_two_cover_windows(self):
+        self.assertEqual(F.RUNAWAY_TOKENS, 2 * ACTS['cover_cap'])
+        self.assertIn(F.RUNAWAY_FINISH, F.WRONG_FINISHES)
+
+    def test_off_unless_set(self):
+        r = self.build()
+        F.fire_cut(r)
+        r._since_act = 10 ** 9
+        self.assertIsNotNone(r.request())   # no cap set (py4f_cut.py check's walk, every fork row): never stopped
+        self.assertIsNone(r.finish)
+
+    def test_an_act_resets_the_count_and_the_cap_stops(self):
+        r = self.build()
+        r.runaway_cap, r._since_act = 100, 99
+        acts = F.fire_cut(r)   # the stored request to the fire: the act lands, the count restarts
+        self.assertTrue(acts)
+        self.assertEqual(r._since_act, 0)
+        r.take(TOK.encode('So the value'))
+        self.assertGreater(r._since_act, 0)
+        self.assertIsNotNone(r.request())
+        r._since_act = 100
+        self.assertIsNone(r.request())
+        self.assertEqual(r.finish, F.RUNAWAY_FINISH)
+        self.assertEqual(r.runaway['last_act']['kind'], 'answer rewind')
+        self.assertEqual(r.runaway['since_last_act'], 100)
+        self.assertIsNotNone(r.wall)
+        rec_ = F.fork_record(r, 'py4fta')
+        self.assertEqual((rec_['finish'], rec_['runaway']['cap']), (F.RUNAWAY_FINISH, 100))
+        self.assertIn('wall', rec_)
+
+    def test_answer_keys_and_rerun_keys(self):
+        rows = [dict(id='q', sample=1), dict(cut_row(), id='c')]
+        self.assertEqual(F.answer_keys(rows, 2), ['q#2', 'q#3', 'c#102'])
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            (tmp / 'k.json').write_text(json.dumps(['q#2']))
+            self.assertEqual(F.read_keys(tmp / 'k.json'), {'q#2'})
+            (tmp / 'e.json').write_text('[]')
+            with self.assertRaises(SystemExit):
+                F.read_keys(tmp / 'e.json')
+            self.assertIsNone(F.read_keys(None))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+class CutRead(unittest.TestCase):
+    """py4f_cut.py read: the stored off answer finished `length`, so it is wrong whatever the rule said; an on seed that stops right is
+    a gain; an on seed stopped as `loop uncaught` is wrong."""
+
+    def test_check_takes_the_stored_folder_from_an_argument(self):
+        row = dict(cut_source=dict(records='C:/Users/x/fork/py4fal'))   # this PC's absolute path, as py4f_cut.py bank writes it
+        self.assertEqual(CUT.stored_folder(row), Path('C:/Users/x/fork/py4fal'))
+        self.assertEqual(CUT.stored_folder(row, 'fresh94/py4fal'), Path('fresh94/py4fal'))   # --records on another machine
+
+    def test_length_off_and_loop_uncaught_on(self):
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            row = dict(cut_row(), off_on_record=dict(finish='length', right=True, tokens=5000, continuation_after_cut=4000, seconds=9.0,
+                                                     acts_after_cut=[]))
+            (tmp / 'bank-cut.jsonl').write_text(json.dumps(row) + '\n')
+            (tmp / 'on').mkdir()
+            recs = [dict(id='q1', sample=102, seed=1, finish='stop', right=True, tokens=10, continuation_tokens=5, seconds=1.0,
+                         events=[], cut=dict(seed_n=2, fire_acts=[])),
+                    dict(id='q1', sample=103, seed=2, finish=F.RUNAWAY_FINISH, right=True, tokens=10, continuation_tokens=5,
+                         seconds=1.0, events=[], cut=dict(seed_n=3, fire_acts=[]), runaway=dict(cap=F.RUNAWAY_TOKENS))]
+            (tmp / 'on' / 'records.json').write_text(json.dumps(recs))
+            import argparse
+            res = CUT.cmd_read(argparse.Namespace(cut_bank=str(tmp / 'bank-cut.jsonl'), on=str(tmp / 'on'), out=None))
+            s = res['summary']
+            self.assertFalse(s['off']['counted_right'])
+            self.assertTrue(s['off']['right_rule'])   # the stored rule verdict kept beside
+            self.assertEqual(s['counted']['gains'], ['q1#102'])
+            self.assertEqual(s['counted']['on_right'], 1)
+            self.assertEqual(s['loop_uncaught'], ['q1#103'])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == '__main__':
+    unittest.main()

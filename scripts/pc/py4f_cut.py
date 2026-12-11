@@ -16,7 +16,11 @@ is on record from the cut on).
           stored continuation in its own request sizes and must never act (the replay's `none`); vLLM's known limits (vllm_refusal)
           are checked on every request read. Also reruns turn_anchor_replay's own read of the stored answer, to compare positions.
   read    the on arm's continuations against the stored off answer at the cut: finish, rule verdict, every act with its position, its
-          reason (the read that fired) and whether its window started before the last mark, tokens and seconds.
+          reason (the read that fired) and whether its window started before the last mark, tokens and seconds. An answer that
+          finished `length` (it ran to the context) or `loop uncaught` (the runaway stop, py4d_fork.RUNAWAY_TOKENS since its last act)
+          counts wrong on rule and reader whatever the rule says of its text (read rules addendum A5, rule d as corrected 2026-12-12):
+          the stored off answer of py2gen-186#2 finished `length`, so it is wrong, and an on seed that finishes `stop` and right is a
+          gain; the stored rule verdicts stay beside as a diagnostic.
 
 Prints and writes ids, counts, positions and hashes only: no text, gold, value or reply is printed (records.json is read for id,
 sample, seed, events, finish, right, tokens and seconds; verdicts.json, triage.json, reader logs and .env are never opened).
@@ -134,6 +138,12 @@ def _request(r, tally, T):
     return most
 
 
+def stored_folder(row, override=None):
+    """The stored run folder the cut was taken from: --records when given (another machine: the bank row holds this PC's absolute
+    path, cut_source.records), else the row's own path. The stored answer is checked by its out_sha either way."""
+    return Path(override) if override else Path(row['cut_source']['records'])
+
+
 def cmd_check(a):
     F.use_tree(a.tree)
     from tools.igc import tir4b as T
@@ -141,7 +151,8 @@ def cmd_check(a):
     tok = AutoTokenizer.from_pretrained(a.model)
     ids = T.Ids(tok, T.eos_ids(a.model, tok, GenerationConfig))
     row = json.loads(Path(a.cut_bank).read_text(encoding='utf-8').splitlines()[0])
-    line, rec = _stored(row['cut_source']['records'], row['cut_source']['key'])
+    records = stored_folder(row, a.records)
+    line, rec = _stored(records, row['cut_source']['key'])
     out = list(line['out_ids'])
     if _sha(out) != row['cut_source']['out_sha']:
         raise SystemExit('the stored answer changed since the bank was cut')
@@ -189,7 +200,7 @@ def cmd_check(a):
     # turn_anchor_replay's own read of the stored answer (CHUNK cadence from the turn's start), off and on
     from scripts.pc import turn_anchor_replay as TAR
     rp = TAR.Replayer(a.model)
-    folder = Path(row['cut_source']['records'])
+    folder = Path(records)
     fl = TAR.flags_of(folder)
     segs, resets, stop = rp.segments(line['prompt_ids'], out, line.get('spans') or [])
     tally = dict(off=Counter(), on=Counter())
@@ -236,23 +247,36 @@ def cmd_read(a):
         engine_acts = later[len(fire_acts):]
         pairs.append(dict(
             key=f"{x['id']}#{x['sample']}", seed_n=cut.get('seed_n'), seed=x.get('seed'),
-            on=dict(finish=x.get('finish'), right_rule=x.get('right'), tokens=x.get('tokens'),
+            on=dict(finish=x.get('finish'), right_rule=x.get('right'), tokens=x.get('tokens'), runaway=x.get('runaway'),
                     continuation_tokens=x.get('continuation_tokens'), seconds=x.get('seconds'), fire_acts=fire_acts,
                     engine_acts=engine_acts, any_window_before_last_mark=any(e.get('before_last_mark') for e in later),
                     ban_steps=sum(e.get('kind') == 'code ban' for e in x.get('events') or ()),
                     chosen_banned=sum(bool(e.get('chosen_banned')) for e in x.get('events') or () if e.get('kind') == 'code ban')),
             off=dict(finish=off['finish'], right_rule=off['right'], tokens=off['tokens'],
                      continuation_after_cut=off['continuation_after_cut'], seconds=off['seconds'], acts_after_cut=off['acts_after_cut'])))
+    off_counted = bool(off['right']) and off['finish'] not in F.WRONG_FINISHES
+    for p in pairs:   # the read's verdict (A5 rule d as corrected): a `length` / `loop uncaught` finish is wrong, the rule aside
+        p['on']['counted_right'] = bool(p['on']['right_rule']) and p['on']['finish'] not in F.WRONG_FINISHES
+        p['off']['counted_right'] = off_counted
+        p['outcome'] = ('gain' if p['on']['counted_right'] and not off_counted else
+                        'loss' if off_counted and not p['on']['counted_right'] else 'same')
     s = dict(pairs=len(pairs), on_finish=dict(Counter(p['on']['finish'] for p in pairs)),
+             counted=dict(rule='right by the rule AND finish not in ' + '/'.join(F.WRONG_FINISHES) + ' (A5 rule d as corrected)',
+                          on_right=sum(p['on']['counted_right'] for p in pairs), off_right=off_counted,
+                          gains=sorted(p['key'] for p in pairs if p['outcome'] == 'gain'),
+                          losses=sorted(p['key'] for p in pairs if p['outcome'] == 'loss')),
+             loop_uncaught=sorted(p['key'] for p in pairs if p['on']['finish'] == F.RUNAWAY_FINISH),
              on_right_rule=sum(bool(p['on']['right_rule']) for p in pairs),
              on_fire_acted=sum(bool(p['on']['fire_acts']) for p in pairs),
              on_window_before_last_mark=sum(p['on']['any_window_before_last_mark'] for p in pairs),
-             off=dict(finish=off['finish'], right_rule=off['right'], tokens=off['tokens']),
+             off=dict(finish=off['finish'], right_rule=off['right'], counted_right=off_counted, tokens=off['tokens']),
              stop_conditions=dict(
                  more_than_two_rewinds=sum(max([e.get('rewind') or 0 for e in p['on']['fire_acts'] + p['on']['engine_acts']] or [0]) > 2
                                            for p in pairs),
                  chosen_banned=sum(p['on']['chosen_banned'] for p in pairs)),
-             note='rule verdicts only; the API reader is run on this PC apart (tools/igc/answer_check.py), never printed here')
+             note='rule verdicts only (right_rule the stored rule verdict, a diagnostic; counted_right the read\'s); the API reader '
+                  'is run on this PC apart (tools/igc/answer_check.py), never printed here, and a length / loop uncaught finish is wrong '
+                  'on it too')
     res = dict(plan='modules master plan PY4f-tc stage A: py4fta from the cut against the stored py4fal answer', summary=s, pairs=pairs)
     if a.out:
         Path(a.out).write_text(json.dumps(res, indent=1, default=str) + '\n', encoding='utf-8')
@@ -277,6 +301,8 @@ def main(argv=None):
     c.add_argument('--model', required=True)
     c.add_argument('--cut-bank', required=True)
     c.add_argument('--out')
+    c.add_argument('--records', help="the stored run folder (ids.jsonl, records.json, arm.json) where it is not at the bank row's "
+                                     "cut_source.records (another machine); checked by the row's out_sha")
     r = sub.add_parser('read')
     r.add_argument('--cut-bank', required=True)
     r.add_argument('--on', required=True, help='the py4fta run folder')

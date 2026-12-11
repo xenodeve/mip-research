@@ -1,0 +1,282 @@
+{
+ "plan": "modules master plan PY4f, read rules addendum A5 corrected_2 item 5: the KV retry lines of PY4f attempt 1 on fresh94 (room bank)",
+ "script": "scripts/pc/py4f_dead.py (judge, not --write: the fresh94 folder is left unchanged)",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, run-8855386",
+ "log": {
+  "file": "modules-cpu/py4f/fresh94/fork-bank-room/llama.log",
+  "releases": 416,
+  "truncated_1": 0,
+  "launches_after_first_dead_line": {
+   "total": 98,
+   "slots": [
+    6
+   ]
+  },
+  "purges": [
+   {
+    "line": 8040,
+    "slot": 0,
+    "tokens": 13194
+   },
+   {
+    "line": 8287,
+    "slot": 1,
+    "tokens": 21460
+   },
+   {
+    "line": 8683,
+    "slot": 2,
+    "tokens": 20275
+   },
+   {
+    "line": 9060,
+    "slot": 3,
+    "tokens": 17600
+   },
+   {
+    "line": 9386,
+    "slot": 4,
+    "tokens": 13977
+   },
+   {
+    "line": 9650,
+    "slot": 5,
+    "tokens": 13977
+   }
+  ]
+ },
+ "judge": {
+  "folder": "C:\\Users\\xenod\\mip-work\\modules-cpu\\py4f\\fresh94\\fork-bank-room",
+  "dead": false,
+  "why": [],
+  "pool": 262144,
+  "placed_by": "log, one answer in flight",
+  "slack_s": 5.0,
+  "lines": [
+   {
+    "line": 8039,
+    "clock": 7225.871438,
+    "cls": "kv retry",
+    "slots": [
+     6
+    ],
+    "slot_tokens": {
+     "6": 161919
+    },
+    "in_flight": [
+     "py4fal:py2gen-186#2"
+    ],
+    "pool_filler": [
+     "py4fal:py2gen-186#2"
+    ]
+   },
+   {
+    "line": 8041,
+    "clock": 7225.891917,
+    "cls": "kv retry",
+    "slots": [
+     6
+    ],
+    "slot_tokens": {
+     "6": 161919
+    },
+    "in_flight": [
+     "py4fal:py2gen-186#2"
+    ],
+    "pool_filler": [
+     "py4fal:py2gen-186#2"
+    ]
+   },
+   {
+    "line": 8286,
+    "clock": 7706.112624,
+    "cls": "kv retry",
+    "slots": [
+     6
+    ],
+    "slot_tokens": {
+     "6": 175231
+    },
+    "in_flight": [
+     "py4fal:py2gen-186#2"
+    ],
+    "pool_filler": [
+     "py4fal:py2gen-186#2"
+    ]
+   },
+   {
+    "line": 8288,
+    "clock": 7706.128386,
+    "cls": "kv retry",
+    "slots": [
+     6
+    ],
+    "slot_tokens": {
+     "6": 175231
+    },
+    "in_flight": [
+     "py4fal:py2gen-186#2"
+    ],
+    "pool_filler": [
+     "py4fal:py2gen-186#2"
+    ]
+   },
+   {
+    "line": 8682,
+    "clock": 8487.659391,
+    "cls": "kv retry",
+    "slots": [
+     6
+    ],
+    "slot_tokens": {
+     "6": 196735
+    },
+    "in_flight": [
+     "py4fal:py2gen-186#2"
+    ],
+    "pool_filler": [
+     "py4fal:py2gen-186#2"
+    ]
+   },
+   {
+    "line": 8684,
+    "clock": 8487.679719,
+    "cls": "kv retry",
+    "slots": [
+     6
+    ],
+    "slot_tokens": {
+     "6": 196735
+    },
+    "in_flight": [
+     "py4fal:py2gen-186#2"
+    ],
+    "pool_filler": [
+     "py4fal:py2gen-186#2"
+    ]
+   },
+   {
+    "line": 9059,
+    "clock": 9229.454836,
+    "cls": "kv retry",
+    "slots": [
+     6
+    ],
+    "slot_tokens": {
+     "6": 217215
+    },
+    "in_flight": [
+     "py4fal:py2gen-186#2"
+    ],
+    "pool_filler": [
+     "py4fal:py2gen-186#2"
+    ]
+   },
+   {
+    "line": 9061,
+    "clock": 9229.46477,
+    "cls": "kv retry",
+    "slots": [
+     6
+    ],
+    "slot_tokens": {
+     "6": 217215
+    },
+    "in_flight": [
+     "py4fal:py2gen-186#2"
+    ],
+    "pool_filler": [
+     "py4fal:py2gen-186#2"
+    ]
+   },
+   {
+    "line": 9385,
+    "clock": 9871.526897,
+    "cls": "kv retry",
+    "slots": [
+     6
+    ],
+    "slot_tokens": {
+     "6": 234623
+    },
+    "in_flight": [
+     "py4fal:py2gen-186#2"
+    ],
+    "pool_filler": [
+     "py4fal:py2gen-186#2"
+    ]
+   },
+   {
+    "line": 9387,
+    "clock": 9871.531556,
+    "cls": "kv retry",
+    "slots": [
+     6
+    ],
+    "slot_tokens": {
+     "6": 234623
+    },
+    "in_flight": [
+     "py4fal:py2gen-186#2"
+    ],
+    "pool_filler": [
+     "py4fal:py2gen-186#2"
+    ]
+   },
+   {
+    "line": 9649,
+    "clock": 10379.933119,
+    "cls": "kv retry",
+    "slots": [
+     6
+    ],
+    "slot_tokens": {
+     "6": 248959
+    },
+    "in_flight": [
+     "py4fal:py2gen-186#2"
+    ],
+    "pool_filler": [
+     "py4fal:py2gen-186#2"
+    ]
+   },
+   {
+    "line": 9651,
+    "clock": 10379.939311,
+    "cls": "kv retry",
+    "slots": [
+     6
+    ],
+    "slot_tokens": {
+     "6": 248959
+    },
+    "in_flight": [
+     "py4fal:py2gen-186#2"
+    ],
+    "pool_filler": [
+     "py4fal:py2gen-186#2"
+    ]
+   }
+  ],
+  "arms": {
+   "py4fal-ref": {
+    "records": 44,
+    "expected": 44,
+    "exit": 0,
+    "missing": [],
+    "sticky": {},
+    "hit": []
+   },
+   "py4fal": {
+    "records": 44,
+    "expected": 44,
+    "exit": 0,
+    "missing": [],
+    "sticky": {
+     "py2gen-186#2": "finished length"
+    },
+    "hit": []
+   }
+  }
+ }
+}
