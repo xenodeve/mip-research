@@ -14,6 +14,7 @@
   1. base (bf16) ไม่มี MIP ใช้เป็นเพดาน
   2. quantize ไม่มี MIP
   3. quantize พร้อม MIP
+- **base ของแต่ละ model คือ checkpoint ที่ผู้สร้างปล่อยออกมาในความละเอียดสูงสุด** ไม่ใช่ bf16 เสมอไป เพราะ gpt-oss-20b ปล่อย expert เป็น MXFP4 และ Inkling-2-Mini ปล่อยเป็น NVFP4 + MXFP8 ไฟล์ BF16 ของ Inkling เป็นแค่การแปลงขึ้น จึงใช้เป็นเพดานไม่ได้ ใน abstract ให้เขียนว่า "bf16 or the vendor's released-precision base checkpoints"
 - **อัตรากู้คืน = (ถูกของ 3 − ถูกของ 2) ÷ (ถูกของ 1 − ถูกของ 2)** รายงานคู่กับ sign test แบบจับคู่ (one-sided, p < 0.05) ทั้งคะแนนจาก rule และจาก reader
 - precision ที่ทดสอบ:
   - **8-bit** เสียน้อยมาก ใช้เป็นจุดอ้างอิง
