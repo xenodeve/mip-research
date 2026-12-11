@@ -1,0 +1,162 @@
+{
+ "plan": "modules master plan PY4f-tc, stage A: the fork test at the act, the acceptance on CPU",
+ "script": "scripts/pc/py4f_cut.py check",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (the stored answer)",
+ "key": "py2gen-186#2",
+ "turn_start": 18147,
+ "cut_at": 27363,
+ "fire_at": 28387,
+ "turn_offset_fire": 10240,
+ "arms": {
+  "py4fta": {
+   "flags": "--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score --guard-progress --loop-close --answer-close --answer-rewind 2 --early-cycle --shape-cap 1024 --cover-cap 32768 --code-check --code-ban-read --turn-anchor",
+   "anchor": 18147,
+   "answer_start": 27334,
+   "turn_start_kept": 18147,
+   "rewinds_at_cut": 1,
+   "reseed_at_cut": 7919,
+   "fire": {
+    "acts": [
+     {
+      "kind": "answer rewind",
+      "at": 20445,
+      "cut_tokens": 7942,
+      "rewind": 2,
+      "anchor": 18147,
+      "answer_start": 28315,
+      "before_last_mark": true,
+      "reads_held": {
+       "repeat check": 1,
+       "shape cap": 0,
+       "cover cap": 0
+      }
+     }
+    ],
+    "len_after": 20445,
+    "finish": null,
+    "act_position": 28387,
+    "act_turn_offset": 10240
+   },
+   "vllm": {
+    "requests": 2
+   },
+   "counts": {
+    "code ban": {
+     "armed: 1 values proved false": 2
+    },
+    "repeat check": {
+     "read": 1,
+     "held": 1
+    },
+    "turn anchor": {
+     "act: window from the turn start, before the last mark": 1
+    }
+   }
+  },
+  "py4fal": {
+   "flags": "--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score --guard-progress --loop-close --answer-close --answer-rewind 2 --early-cycle --shape-cap 1024 --cover-cap 32768 --code-check --code-ban-read",
+   "anchor": 27334,
+   "answer_start": 27334,
+   "turn_start_kept": 18147,
+   "rewinds_at_cut": 1,
+   "reseed_at_cut": 7919,
+   "fire": {
+    "acts": [],
+    "len_after": 28387,
+    "finish": null
+   },
+   "continuation": {
+    "read_to": 261720,
+    "of": 261720,
+    "acts": [],
+    "finish": "length"
+   },
+   "vllm": {
+    "requests": 229
+   },
+   "counts": {
+    "code ban": {
+     "armed: 1 values proved false": 229
+    },
+    "repeat check": {
+     "read": 228
+    },
+    "shape cap": {
+     "read": 228
+    },
+    "cover cap": {
+     "read": 228
+    }
+   }
+  }
+ },
+ "replay_tool": {
+  "off": null,
+  "on": {
+   "at": 28387,
+   "turn_offset": 10240,
+   "kind": "repeat",
+   "turn_start": 18147,
+   "rewind_finds": true,
+   "close_cut": true
+  },
+  "vllm": {
+   "off": {
+    "requests": 237
+   },
+   "on": {
+    "requests": 10
+   }
+  }
+ },
+ "pass": {
+  "on_anchor_is_turn_start": true,
+  "off_anchor_is_last_mark": true,
+  "on_acts_at_fire": true,
+  "on_act_window_before_last_mark": true,
+  "off_no_act_at_fire": true,
+  "off_no_act_on_whole_continuation": true,
+  "replay_tool_on_at_fire": true,
+  "replay_tool_off_none": true,
+  "vllm_refused_zero": true
+ },
+ "passed": true,
+ "tree": "C:/Users/xenod/mip-work/run-62a2258 (commit 62a2258)",
+ "cut_bank": {
+  "file": "mip-work/modules-cpu/py4f/cut-186/bank-cut.jsonl (outside the repo: it holds the question and gold)",
+  "out_sha": "1149e1feab560c56",
+  "cut_sha": "d4d878e8ef742225",
+  "fire_sha": "6dc93f96226516e3",
+  "cut_samples": [
+   2,
+   3,
+   6,
+   7
+  ],
+  "record_keys": [
+   "py2gen-186#102",
+   "py2gen-186#103",
+   "py2gen-186#106",
+   "py2gen-186#107"
+  ],
+  "marks_in_reply_before_cut": 8,
+  "marks_in_reply": 246
+ },
+ "vllm_refusal_whole_replay": {
+  "script": "scripts/pc/turn_anchor_replay.py at 62a2258 over every ids.jsonl of mip-work (2,050 folders on 2026-12-11; 1,926 at the first replay, the moved list identical: 11 entries)",
+  "counts": {
+   "off": {
+    "requests": 13576
+   },
+   "on": {
+    "requests": 13271
+   }
+  }
+ },
+ "parity": "scripts/pc/merge_parity.py main (6cae35c) vs 62a2258: triggers 51,871 / 51,871, plans 26,695 / 26,695, differences none; the outputs byte-identical; source hashes of looping_now, on_loop, repeating, early_cycle, looping the same",
+ "not_covered": [
+  "the stream service is not open when the fire chunk is taken on CPU: its loop detectors count only in py4fal / py4fta, so no act is lost; its counts for those 1,024 tokens are not in the record",
+  "the code ban steps the live arm would have taken inside the fire chunk are not replayed (ban state is rebuilt from the text, stateless per step)",
+  "the state at the cut is the off arm's: the reply's first mark (out 20,466) precedes the off arm's rewind (21,272), so an on arm from the fork could have acted earlier on text no longer stored"
+ ]
+}

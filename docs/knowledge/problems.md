@@ -378,6 +378,17 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   ([`py4f-fresh1211-manifest.json`](../../results/modules-1205/py4f-fresh1211-manifest.json)). `fresh94`'s bank addendum
   ([`py4f-fresh94-bank-addendum.json`](../../results/modules-1205/py4f-fresh94-bank-addendum.json), written after attempt 1): at
   243,573 continuation tokens one answer fills the 262,144-cell pool alone, so no `--live` bounds this loop; catching it does.
+  **Cut at the act (2026-12-11, CPU; `62a2258`; [`py4f-cut-check.json`](../../results/modules-1205/py4f-cut-check.json)):** `-r2`'s
+  stage A is no longer a whole-reply re-roll. `py2gen-186#2` is cut at out token 27,363 (answer-turn 9,216; the turn starts at out
+  token 18,147, indices into the stored `out_ids`, prompt excluded) with the off arm's state rebuilt (one rewind spent, the ban from
+  the text and the stored step back, the reader latched; `scripts/pc/py4f_cut.py`, `py4d_fork.py` `build_cut` / `fire_cut`), and the
+  stored request to 28,387 is taken on CPU: with `--turn-anchor` the repeat check fires there (answer-turn 10,240, window from 18,147,
+  the last mark at 28,315) and makes the second rewind (7,942 tokens cut, back to 20,445, before the reply's first mark); without it
+  nothing fires there nor on the whole stored continuation to 261,720 (`length`), as the replay; `vllm_refused` 0, here and over the
+  whole replay rerun (13,576 / 13,271 requests off / on). Every answer act now logs `anchor`, `answer_start` and `before_last_mark`
+  (flag on only). The GPU run is `py4fta` alone from after the act, 4 seeds. The state at the cut is the off arm's: the reply's first
+  mark (20,466) precedes the off arm's rewind (21,272), so the cut tests the anchored read at this loop, not the on arm's whole path.
+  `py2gen-159#0` stays a whole-reply re-roll (its record is PY4e's: no `py4fal` state at its cut).
 - **How not to repeat it:** (1) treat any answer-turn loop that escapes `--cover-cap 32768` as an Antiloop detection gap to measure and
   close with a lower-overlap / semantic-or-progress-based answer-turn guard (with a stated bound and zero right-turned-wrong safety gate);
   (2) never run post-`</think>` bans over 1-token HTTP polling (ruling 18, Q9); (3) a read anchored at "the last mark" breaks when
@@ -735,6 +746,15 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   ([`py4f-fresh1211-manifest.json`](../../results/modules-1205/py4f-fresh1211-manifest.json)) bank addendum ของ `fresh94`
   ([`py4f-fresh94-bank-addendum.json`](../../results/modules-1205/py4f-fresh94-bank-addendum.json) เขียนหลังรอบแรก): ที่ continuation
   243,573 token คำตอบเดียวก็กิน pool 262,144 เซลล์หมด จึงไม่มี `--live` ไหนคุมลูปนี้ได้ ต้องจับลูปให้ได้
+  **ตัดที่จุดแทรกแซง (2026-12-11, CPU; `62a2258`; [`py4f-cut-check.json`](../../results/modules-1205/py4f-cut-check.json)):** stage A ของ `-r2`
+  ไม่ใช่การสุ่มคำตอบใหม่ทั้งหมดอีกแล้ว `py2gen-186#2` ถูกตัดที่ out token 27,363 (token ที่ 9,216 ของช่วงคำตอบ turn เริ่มที่ out token 18,147 เป็น index ใน
+  `out_ids` ที่เก็บไว้ ไม่รวม prompt) สร้างสถานะของ arm ปิดขึ้นใหม่ (ใช้ rewind ไปแล้วหนึ่งครั้ง ban จากข้อความและ step back ที่เก็บไว้ reader ถูก latch;
+  `scripts/pc/py4f_cut.py`, `build_cut` / `fire_cut` ใน `py4d_fork.py`) แล้วป้อน request ที่เก็บไว้จนถึง 28,387 บน CPU: เมื่อเปิด `--turn-anchor` repeat check
+  ยิงที่นั่น (token ที่ 10,240 ของช่วงคำตอบ หน้าต่างเริ่มที่ 18,147 เครื่องหมายสุดท้ายที่ 28,315) และ rewind ครั้งที่สอง (ตัด 7,942 token กลับไปที่ 20,445 ก่อนเครื่องหมาย
+  แรกของคำตอบ) เมื่อปิดไม่มีอะไรยิงที่นั่นและตลอด continuation ที่เก็บไว้จนถึง 261,720 (`length`) ตรงกับ replay; `vllm_refused` 0 ทั้งที่นี่และใน replay ทั้งชุดที่รันใหม่
+  (13,576 / 13,271 request ปิด / เปิด) ทุกการแทรกแซงช่วงคำตอบบันทึก `anchor`, `answer_start` และ `before_last_mark` (เฉพาะเมื่อเปิด flag) งาน GPU เหลือ
+  `py4fta` อย่างเดียวหลังการแทรกแซง 4 seed สถานะ ณ จุดตัดเป็นของ arm ปิด: เครื่องหมายแรกของคำตอบ (20,466) มาก่อน rewind ของ arm ปิด (21,272) การตัดนี้จึงทดสอบ
+  การอ่านแบบ anchor ที่ลูปนี้ ไม่ใช่เส้นทางทั้งหมดของ arm เปิด `py2gen-159#0` คงเป็นการสุ่มใหม่ทั้งคำตอบ (record เป็นของ PY4e ไม่มีสถานะ `py4fal` ณ จุดตัด)
 - **วิธีไม่ให้ซ้ำ:** (1) นับลูปช่วงคำตอบที่หลุด `--cover-cap 32768` เป็นช่องว่างของ Antiloop เพื่อออกแบบตัวตรวจจับช่วงคำตอบที่ไม่ต้องพึ่ง overlap 97 %
   (พร้อมที่มาของเพดานและ safety gate 0 คำตอบถูกกลายเป็นผิด); (2) ห้ามรันการห้ามหลัง `</think>` ผ่าน HTTP ทีละ 1 token (คำตัดสินข้อ 18, Q9);
   (3) ตัวอ่านที่ตั้งต้นที่ "เครื่องหมายตัวสุดท้าย" พังเมื่อ model เขียนเครื่องหมายนั้นเอง ให้ตัวอ่านช่วงคำตอบตั้งต้นที่จุดเริ่มของ turn และทุกเส้นทางแบบนี้ต้องมี gate fixture (PB-27)
