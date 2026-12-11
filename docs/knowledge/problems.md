@@ -359,7 +359,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   and `--loop-close` read the thinking only; `--shape-cap` cannot reach a round past 128 collapsed tokens; L18's ban exists only
   for tool calls. The ban's state is keyed on the same place (rebuilt 236 times in that answer). Replayed on the stored tokens at
   `CHUNK` cadence with the reads anchored at the turn's first `</think>`, the existing repeat check fires at answer-turn token
-  10,240 instead of never. The precursor, a `</think>` the model writes in its reply, is ban-related: ban arms 50 answers / 28 q
+  10,240 instead of never. The precursor, a `</think>` the model writes in its reply, is ban-related: ban arms 49 answers / 27 q
   against their references' 4 / 3 on the same forks (per folder up to 13 vs 1, p 0.00092); the full loop is 1 q on record.
   Fix proposed as modules plan PY4f-tc (reuse of TL-gap's cross-boundary read, IV-A7): no new act, constant or ruling.
 - **Status:** open (recorded 2026-12-07 for future MIP-Antiloop development). Meanwhile, Q9 (ruling 18, PR #35) moves post-`</think>`
@@ -706,7 +706,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   เห็นถึงสองรอบเลย `--early-cycle` กับ `--loop-close` อ่านแค่ thinking `--shape-cap` เอื้อมไม่ถึงรอบที่ยาวเกิน 128 token หลังยุบตัวเลข ส่วน ban
   แบบ L18 มีแค่สำหรับ tool call state ของ ban เองก็ผูกกับตำแหน่งเดียวกัน (ในคำตอบนั้นถูกสร้างใหม่ 236 ครั้ง) ลอง replay บน token ที่เก็บไว้
   ตามจังหวะ `CHUNK` โดยให้ตัวอ่านเริ่มที่ `</think>` ตัวแรกของ turn แล้ว repeat check ตัวเดิมก็ทำงานที่ token 10,240 ของช่วงคำตอบ แทนที่จะไม่ทำงานเลย
-  สัญญาณตั้งต้น คือ model เขียน `</think>` ใน reply ของตัวเอง ผูกกับ ban: arm ที่มี ban 50 คำตอบ / 28 ข้อ เทียบ reference 4 / 3 บน fork
+  สัญญาณตั้งต้น คือ model เขียน `</think>` ใน reply ของตัวเอง ผูกกับ ban: arm ที่มี ban 49 คำตอบ / 27 ข้อ เทียบ reference 4 / 3 บน fork
   เดียวกัน (รายโฟลเดอร์สูงสุด 13 vs 1, p 0.00092) ส่วนลูปเต็มรูปมีใน record แค่ 1 ข้อ วิธีแก้ที่เสนออยู่ใน modules plan แถว PY4f-tc
   (ใช้การอ่านข้ามรอยต่อของ TL-gap ซ้ำ, IV-A7) ไม่มีการแทรกแซงใหม่ ไม่มีค่าคงที่ใหม่ และไม่ต้องขอคำตัดสิน
 - **สถานะ:** เปิดไว้สำหรับพัฒนา MIP-Antiloop ต่อจากข้อมูลนี้ (บันทึก 2026-12-07) ระหว่างนี้ Q9 (คำตัดสินข้อ 18, PR #35) ย้ายการห้ามหลัง `</think>`
