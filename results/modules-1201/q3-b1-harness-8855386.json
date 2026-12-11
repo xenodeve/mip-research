@@ -1,0 +1,10 @@
+{
+ "plan": "modules master plan Q3: the step the stamp of run-8855386 skipped (q3-stamp-8855386.json 'skipped': ['b1 shim harness']), run alone",
+ "written": "2026-12-11",
+ "by": "subagent (Opus), for the master agent; I ran it (CPU only, no engine, no GPU)",
+ "tree": "C:/Users/xenod/mip-work/run-8855386 (88553860400ca68260361b1ea26576c94044acbb)",
+ "harness_build": "third_party/llama.cpp/shim-harness.cpp of that tree with common/mip-channel.{h,cpp} as its mip-channel.patch writes them (byte-identical to C:/AI/llama.cpp-mip2 at 8fa10995b) and that checkout's include/, ggml/include/, common/, vendor/; MSVC 2022 BuildTools: cl /std:c++17 /EHsc /O2 ... ws2_32.lib (the file's header); exe sha256 16 7f85197e88d7d6d9, kept outside the repo",
+ "command": "MIP_SHIM_HARNESS=<exe> MIP_TOK=C:/Users/xenod/mip-work/q4b-hf python -m unittest tools.test_mip_shim_harness -v (scripts/pc/preflight.py step b1)",
+ "result": {"tests": 9, "ok": 9, "skipped": 0, "failed": 0},
+ "reading": "preflight's step b1 passes on the run-8855386 tree; with this record Q3 has no skipped step on that tree. The stamp file itself is not rewritten (the rest of the gate was not rerun)"
+}

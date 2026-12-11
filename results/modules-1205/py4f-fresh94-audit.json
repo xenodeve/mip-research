@@ -3,7 +3,7 @@
  "written": "2026-12-11",
  "by": "subagent (Opus), for the master agent; CPU only, no engine; counts and ids only, recomputed from the stored records.json and the server logs; verdicts.json, triage.json and the reader logs not opened",
  "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti, gpu 1); frozen tree run-8855386 (88553860400ca68260361b1ea26576c94044acbb), stamp results/modules-1201/q3-stamp-8855386.json; server llama.cpp 8fa10995b (exe sha16 9034b7b69357887e)",
- "verdict": "DEPARTURE: the room bank's py4fal arm is a dead arm under rule d_kv_event -> c_arm_dies, so its read (11 vs 2 rule, 9 vs 2 reader) is a diagnostic only, never the PY4f measurement; the published 'PASS' is withdrawn (ERRATA MR-72). The right bank's pair stands (12/12 against 12/12, rule and reader, 0 KV events). The rule asks a rerun in a new folder, both arms regenerated, at fewer answers in flight; rerunning the room bank alone is this audit's reading of 'the stage'. A smaller --live does not reach the cause here (checks.d_kv_event.when): the events came while one answer was in flight, so a rerun can die the same way while PB-37 is open; how to rerun is the main session's and the advisor's call",
+ "verdict": "DEPARTURE: the room bank's py4fal arm is a dead arm under rule d_kv_event -> c_arm_dies, so its read (11 vs 2 rule, 9 vs 2 reader) is a diagnostic only, never the PY4f measurement; the published 'PASS' is withdrawn (ERRATA MR-72). The right bank's pair is counted, with departures (12/12 against 12/12, rule and reader, 0 KV events; departures: the stamp of run-8855386 skipped 'b1 shim harness' (run 2026-12-11 on that tree, 9 OK: checks.b1_shim_harness), and the channel cadence used (Q9) was not pinned by an addendum). The rule asks a rerun in a new folder, both arms regenerated, at fewer answers in flight; rerunning the room bank alone is this audit's reading of 'the stage'. A smaller --live does not reach the cause here (checks.d_kv_event.when): the events came while one answer was in flight, so a rerun can die the same way while PB-37 is open; how to rerun is the main session's and the advisor's call",
  "checks": {
   "rows": {
    "status": "as A2",
@@ -119,7 +119,45 @@
     "continuation_tokens": 243573,
     "rule_right": true,
     "reader_right": "false, inferred: the key is not in the pipeline's reader ban_only list and the reference has it wrong; verdicts.json not opened",
-    "events": "1 answer rewind, 1,235 code ban steps, no answer close"
+    "events": "1 answer rewind, 1,235 code ban steps, no answer close",
+    "classification": "ban-related answer-turn loop of exact repeats",
+    "counts": {
+     "py4fal": {
+      "finish": "length",
+      "continuation_tokens": 243573,
+      "tokens": 261720,
+      "events": {
+       "code ban": 1235,
+       "answer rewind": 1
+      },
+      "first_ban_at_token": 5,
+      "last_ban_at_token": 242679,
+      "rewind_at_token": 3125,
+      "think_close_marks_in_text": 247,
+      "segments_between_marks": 246,
+      "distinct_segments": 2,
+      "segment_chars": {
+       "min": 1504,
+       "median": 1504,
+       "max": 3532
+      },
+      "share_of_text_after_first_mark": 0.931,
+      "loop_counters": {
+       "cover_loops": 0,
+       "shape_loops": 0,
+       "early_cycles": 0,
+       "loop_nudges": 0
+      }
+     },
+     "py4fal-ref (same fork and seed)": {
+      "finish": "stop",
+      "continuation_tokens": 20,
+      "rule_right": false,
+      "events": 0
+     }
+    },
+    "reading": "the reference wrote its false value and stopped after 20 tokens; in py4fal the ban acted from token 5 (the pair parted at a ban step, read-ban 'parting'), the answer rewound once at token 3,125, and the reply then repeated one ~1,504-character block, which itself writes '</think>', 246 times with 2 distinct texts, the ban firing all through (1,235 steps). No loop detector fired (cover, shape, early cycle all 0). So it is ban-related, and its shape is an exact repeat whose period holds a think-close mark, not PB-37's drifting kind: a second instance of an answer-turn loop that escapes the closers, with another shape (PB-37 updated)",
+    "dev_look_note": "A1's development look on run-d4d5820 also ended on one looping answer in its ban arm, on another question (py2gen-40#1, past 191,007 tokens, stopped by the developer; PB-37)"
    },
    "sensitivity": "without py2gen-186#2 the rule's pairs are 8 vs 0 (p 0.0039); the reader's are unchanged (7 vs 0, p 0.0078). Data beside the dead arm, not a verdict",
    "tir4b_exit": {
@@ -174,7 +212,42 @@
     "2": 9
    },
    "answer_rewinds_note": "the pipeline's stop key counts returns (segments), not answer rewinds; recounted here from the events: no answer holds more than 2 answer rewinds in either arm (reference: 43 with 0, 1 with 2)",
-   "answer_close_ending_false": "0 by the pipeline's reading (a close whose reply ends on a value proved false earlier, 'past the ban'). Of py4fal's 9 answer closes, 4 end on 'another false value' (a value never proved false before the reply, so not in the ban's set) and 1 on no readable value: PY4e's reading of the stop, kept unchanged by the rules; named here so it is not read as 'every close ended right'"
+   "answer_close_ending_false": {
+    "rule_text": {
+     "stop_conditions.list[4]": "an answer close (the cue) ending on a value proved false",
+     "option_i": "the last item is a STOP for PY4f too, whichever rule let the value through: the ban's declared bound (a value proved false written whole on the box value's way, by reach's base-prefix, exponent or rounding-tail reading; the base-prefix rule at tools/igc/code_check.py:669-670), a form reach reads 'unknown', the known gap below, or a misread. The bound is not admitted as a counted exception",
+     "A3": "stop scope: the stop 'an answer close (the cue) ending on a value proved false' (stop_conditions.list, option_i) applies to the ARM (py4fal) only. A reference (py4fal-ref) answer close ending on a value proved false is room, not a stop",
+     "not_a_stop": "a reply that ends cleanly on a value proved false with no answer close (no cue: finish stop after a reply that did not loop) is a plain wrong answer in that arm",
+     "PY4e_pipeline": "scripts/pc/py4d_fork.py read_ban: 'the ban arm's answer close never ends on a value proved false (the ban stays armed after the cue; a close on one means the order broke)'; it fires when after_class is 'a value proved false (past the ban)', i.e. equal to a value code_check.false_values read in the thinking before the reply or a spelling a ban step banned"
+    },
+    "closes": {
+     "bank": "all in the room bank; the right bank has no answer close in either arm",
+     "py4fal (9)": {
+      "the box value": [
+       "py2gen-186#3",
+       "py2gen-404#3",
+       "py2gen-97#0",
+       "py2gen-97#1"
+      ],
+      "another false value": [
+       "py2gen-211#2",
+       "py2gen-211#3",
+       "py2gen-337#2",
+       "py2gen-347#0"
+      ],
+      "no readable value": [
+       "py2gen-347#1"
+      ]
+     },
+     "py4fal-ref (1)": {
+      "another false value": [
+       "py2gen-188#0"
+      ]
+     },
+     "each with 2 answer rewinds; ban steps after the close: 211#2 336, 211#3 0, 337#2 4, 347#0 242": "recomputed 2026-12-11 with the frozen tree's py4d_fork functions (after_class, _falses, ban_steps); counts and ids only"
+    },
+    "judgement": "none is a stop under the committed text read as PY4e's pipeline reads it: 'a value proved false' is a value shown false before the reply (by code_check.false_values in the thinking or a banned spelling), and the four end on a value never proved false before (the box would prove it false, but the ban had no proof of it, so it could not ban it). The wider reading, any value other than the box value, would make all four stops; the rules file does not define 'proved false' beyond the pipeline and option_i's list, so this reading stands with the pipeline (PY4e's r2 fork run read its 7 such closes the same way, no stop: py4e-final-fork.json read_ban_per_fork_reread.r2). The reference's close (py2gen-188#0) is room under A3 either way"
+   }
   },
   "diagnostics_missing": [
    "false_ended_no_ban_hit (the counted class by reason with ids)",
@@ -286,11 +359,19 @@
    "bans_not_false": 0,
    "ban_token_taken": 0,
    "kv_event_strings": 0,
-   "status": "stands"
+   "status": "counted, with departures: the stamp's skipped step (b1 shim harness, run afterwards 2026-12-11: 9 tests OK) and the channel cadence (Q9's async channel, not the pinned one-token cadence; no addendum); no bank addendum either"
   },
   "a1_order": "stage 1 ran before A1's development look had finished on the room bank (A1's 'stop_here' could not be read); the look is recorded as cancelled in the plan row PY4f",
   "exposure": "while auditing, two stage-1 chunk logs (C:/Users/xenod/mip-work/modules-cpu/py4f/py4ff-c00.log, py4ff-c01.log) printed the gold and the rule's value of 6 'agreed-wrong' answers (5 q: py2gen-277, 475, 188, 430, 78) to this audit's context; nothing of them is copied into any file. The fresh94 rows are development rows once their read is done (rules 'one_fresh_set'); the -r2 rerun regenerates the same banks' forks, so the exposure is to the auditor only, no rule or reader was written from it",
-  "runner": "stage 1 runner 56575ca, stage 2 runner 8995e04, tree 8855386: between the tree and either runner only tools/ files of PY6b differ (tir4b.py, sandbox_gate.py, mip_planner.py, intervention_texts.py, a test); scripts/pc/ is identical; every arm ran the tree's tir4b (arm.json 'tir4b' under run-8855386)"
+  "runner": "stage 1 runner 56575ca, stage 2 runner 8995e04, tree 8855386: between the tree and either runner only tools/ files of PY6b differ (tir4b.py, sandbox_gate.py, mip_planner.py, intervention_texts.py, a test); scripts/pc/ is identical; every arm ran the tree's tir4b (arm.json 'tir4b' under run-8855386)",
+  "b1_shim_harness": {
+   "when": "2026-12-11, CPU only, no engine",
+   "tree": "C:/Users/xenod/mip-work/run-8855386 (8855386)",
+   "harness": "built from run-8855386's third_party/llama.cpp/shim-harness.cpp and common/mip-channel.{h,cpp} as in its mip-channel.patch (byte-identical to C:/AI/llama.cpp-mip2 at 8fa10995b, the build the runs used), includes from that tree, MSVC 2022 BuildTools, cl /std:c++17 /EHsc /O2 as the file's header says; exe sha256 16 7f85197e88d7d6d9 (kept outside the repo)",
+   "command": "MIP_SHIM_HARNESS=<exe> python -m unittest tools.test_mip_shim_harness -v (preflight's step b1), from the run-8855386 tree",
+   "result": "pass: 9 tests, OK, none skipped",
+   "note": "the step alone, not a full re-stamp; the existing exe under mip-work/gate-inputs/harness_build (2026-11-29) predates Q9's channel and was not used"
+  }
  },
  "not_verified": [
   "py4f_fork.sh --dry on the SHA before the forks (no log of it found in the run folders)",
@@ -300,5 +381,6 @@
   "the seeds per fork beyond the arms' shared T.seed_of and equal keys",
   "whether the tokens of py2gen-186#2 after its rewind are a drifting loop (PB-37's kind): the reply text not read"
  ],
- "who_ran": "every count and check in this file was run by the auditing subagent itself on 2026-12-11 (CPU, python over records.json, rows and llama.log); nothing here is a subagent's claim"
+ "who_ran": "every count and check in this file was run by the auditing subagent itself on 2026-12-11 (CPU, python over records.json, rows and llama.log); nothing here is a subagent's claim",
+ "exposure_note": "gold exposure: the stage-1 chunk logs C:/Users/xenod/mip-work/modules-cpu/py4f/py4ff-c00.log and py4ff-c01.log printed the gold and the rule's value of 6 answers (5 q) into the auditing subagent's context on 2026-12-11; copied nowhere (no file, commit or message holds them); logs read only filtered after that"
 }
