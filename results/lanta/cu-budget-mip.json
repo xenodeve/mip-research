@@ -1,0 +1,1236 @@
+{
+ "title": "CU budget of the MIP side on LANTA (modules plan Q10, all reported arms on the A100)",
+ "date": "2026-12-11",
+ "unit": "1 CU = 1 A100-40GB hour; a 2-GPU job burns 2 CU per hour",
+ "budget_CU": 108,
+ "labels": "MEASURED = counted from stored 4B NVFP4 W4A8 records (token-budget-4b.json, mip-work/bed4 records.json counts only) or from the Colab A100 session 3 plan; ASSUMED/EXTRAPOLATED = everything else. Nothing for a model other than the 4B was run.",
+ "measured": {
+  "speed_4B": "0.9M generated tokens per A100-hour (248.6 tok/s at 72 in flight, Colab A100-SXM4-40GB, 4B NVFP4 W4A8 llama.cpp+MIP, GPU 25 % busy, host-bound)",
+  "tokens_4B_NVFP4_control_per_answer": {
+   "MATH-500 (composite 500 rows)": 13941,
+   "MATH L3-4": 11083,
+   "MATH L5": 21749
+  },
+  "mip_over_control_tokens_paired": "1.093 (L3-4 NVFP4), 1.016 (L5 NVFP4), 0.918 (L5 bf16 vLLM): central 1.05 used",
+  "bf16_over_nvfp4_tokens": "0.66 (MATH L5), 0.72 (DeepMind), two samples on different rows: 0.70 used for the 4B base",
+  "modules": {
+   "Search PopQA+SimpleQA (300 q: 200 + 100), 4B 4-bit NVFP4, control + MIP, 2 seeds": {
+    "q": 300,
+    "tokens_per_answer_control": 4227,
+    "tokens_per_answer_mip": 4101,
+    "tokens_M": 5.0,
+    "a100_hours": 5.55,
+    "status": "MEASURED tokens (fp-search pools, suite 'kqa'; 600 first-pass control answers of the 300 q read 4,275); speed 0.9M/h measured on Colab"
+   },
+   "Tools/Syntax BFCL AST simple+multiple+parallel (291 q), control + MIP, 2 seeds": {
+    "q": 291,
+    "tokens_per_answer_control": 223,
+    "tokens_per_answer_mip": 223,
+    "tokens_M": 0.26,
+    "a100_hours": 0.29,
+    "status": "control MEASURED (582 answers, median 191, p90 348); MIP arm ASSUMED equal to control (Syntax parked, no room); BFCL AST has more rows than these 291, only this measured bed is costed"
+   },
+   "Syntax JSONSchemaBench (parse_json, 129 q), control + MIP, 2 seeds": {
+    "q": 129,
+    "tokens_per_answer_control": 6039,
+    "tokens_per_answer_mip": 6039,
+    "tokens_M": 3.12,
+    "a100_hours": 3.46,
+    "status": "control MEASURED (258 answers, median 5,326, p90 12,288, 40 answers stuck in a loop); MIP arm ASSUMED equal to control"
+   }
+  },
+  "modules_total_a100_hours_at_0.9M": 9.3,
+  "not_measured": [
+   "AIME and GPQA-Diamond tokens on any build on the current harness (only Flash-Next IQ2_XS Strata rows, another model, predating the stack)",
+   "GSM8K on the 4B",
+   "any speed or token count for Qwen3.8-27B, gpt-oss-20b, Gemma-4-26B-A4B, Inkling-2-Mini, Ministral-3-8B",
+   "speed of a control arm (no MIP host work): taken equal to the MIP arm's",
+   "speed on LANTA (its host CPUs, 16 cores per GPU if the node is split 4 ways, are not measured)"
+  ]
+ },
+ "assumptions": {
+  "suites": {
+   "rows": {
+    "MATH-500": 500,
+    "AIME": 60,
+    "GPQA": 198,
+    "GSM8K": 1319
+   },
+   "seeds": {
+    "MATH-500": 2,
+    "AIME": 4,
+    "GPQA": 2,
+    "GSM8K": 2
+   },
+   "gsm8k_arms": "only 3-bit and 2-bit builds (control + MIP each) plus the base control"
+  },
+  "arms_per_model_suite": "base control (released precision) + for each precision in {8,4,3,2}-bit: control and MIP = 9 arm-runs (GSM8K: 5)",
+  "tokens_4B_nvfp4_control_per_answer_by_suite": {
+   "MATH-500": {
+    "central": 13941,
+    "low": 11083,
+    "high": 21749,
+    "status": "measured (L3-4 11,083 / L5 21,749 NVFP4; L1-2 unmeasured, filled with L3-4)"
+   },
+   "AIME": {
+    "central": 40000,
+    "low": 30000,
+    "high": 55000,
+    "status": "UNMEASURED assumption (about 1.5-2.5x MATH L5 21,749)"
+   },
+   "GPQA": {
+    "central": 14000,
+    "low": 9000,
+    "high": 20000,
+    "status": "UNMEASURED assumption (about 1.3x MATH L3-4 11,083)"
+   },
+   "GSM8K": {
+    "central": 3500,
+    "low": 1500,
+    "high": 7000,
+    "status": "UNMEASURED assumption (token-budget file brackets 400 to 11,083)"
+   }
+  },
+  "model_base_tokens_vs_4B_nvfp4": {
+   "Qwen3.5-4B": {
+    "central": 0.7,
+    "low": 0.66,
+    "high": 0.72,
+    "basis": "MEASURED 0.66-0.72 (4B bf16 over NVFP4)"
+   },
+   "Qwen3.8-27B": {
+    "central": 0.55,
+    "low": 0.35,
+    "high": 0.9,
+    "basis": "ASSUMPTION, no record of this model"
+   },
+   "gpt-oss-20b": {
+    "central": 0.3,
+    "low": 0.15,
+    "high": 0.5,
+    "basis": "ASSUMPTION, no record of this model"
+   },
+   "Gemma-4-26B-A4B": {
+    "central": 0.45,
+    "low": 0.3,
+    "high": 0.8,
+    "basis": "ASSUMPTION, no record of this model"
+   },
+   "Inkling-2-Mini": {
+    "central": 0.65,
+    "low": 0.4,
+    "high": 1.3,
+    "basis": "ASSUMPTION, no record of this model"
+   },
+   "Ministral-3-8B": {
+    "central": 0.55,
+    "low": 0.4,
+    "high": 1.0,
+    "basis": "ASSUMPTION, no record of this model"
+   }
+  },
+  "model_tokens_reasoning": "Other models' answer length is an assumption: Qwen3.8-27B 0.55 (0.35-0.90) of the 4B NVFP4 mean at its base precision (same family, fewer loops); gpt-oss-20b 0.30 (0.15-0.50) (medium effort, short harmony reasoning); Gemma-4-26B-A4B 0.45 (0.30-0.80); Inkling-2-Mini 0.65 (0.40-1.30) (its card admits reasoning loops); Ministral-3-8B 0.55 (0.40-1.00). Equivalent tokens per answer on MATH-500 at base precision are given in tokens_per_answer_base",
+  "precision_token_multiplier_vs_own_base": {
+   "base": {
+    "central": 1.0,
+    "low": 1.0,
+    "high": 1.0
+   },
+   "8bit": {
+    "central": 1.05,
+    "low": 1.0,
+    "high": 1.15
+   },
+   "4bit": {
+    "central": 1.4,
+    "low": 1.1,
+    "high": 1.6
+   },
+   "3bit": {
+    "central": 1.7,
+    "low": 1.3,
+    "high": 2.1
+   },
+   "2bit": {
+    "central": 2.2,
+    "low": 1.5,
+    "high": 3.0
+   }
+  },
+  "precision_note": "direction from Lotfi et al. (NeurIPS 2026) and Liu et al. (COLM 2025): heavier quantization lengthens reasoning; the magnitudes are assumed. 4B 4-bit = 1.40 x 0.70 = 0.98 of the NVFP4 mean (consistent with measured 1.0).",
+  "mip_over_control_tokens": {
+   "central": 1.05,
+   "low": 0.9,
+   "high": 1.15
+  },
+  "speed_model": "step time per decode step at 72 answers in flight: low = 218 ms host (non-GPU part of the 4B's 290 ms step) + GPU time g, no overlap; high = max(290 ms, g). g = 72 ms (the 4B's 25 % of 290) x active params / 4.7B x MoE factor 1.5 (llama.cpp MoE kernels, all experts touched at 72 in flight) x 2.0 for Inkling (middle 12 of 24 layers run 3x = 48 layer-passes) x 1.2 for a 2-GPU layer split. Low also x0.6 (unmeasured architecture in llama.cpp). Divided by the GPUs per job. x min(1, KV room / 16 GB) where KV room = 38 GB - weights (fewer answers in flight when weights fill the card). Central = geometric mean of low and high. The 4B: 0.9 central measured, 0.7-1.0 range assumed for LANTA.",
+  "gpus_per_job": "weights over 30 GB take 2 A100 (bf16 Qwen3.8-27B 55.6 GB, bf16 Gemma-4-26B-A4B 51.6 GB); a layer split runs one GPU at a time, so the job's speed is the 1-GPU speed and the rate per A100 halves",
+  "build_sizes_gb": "base: 4B 9.4, 27B 55.6, gpt-oss 13.8 (MXFP4), Gemma 51.6, Inkling 19.5 (NVFP4/MXFP8), Ministral 17.8; quantized = params x (8-bit 1.06, 4-bit 0.61, 3-bit 0.44, 2-bit 0.34 GB per B params); Inkling 4-bit capped at its release",
+  "degenerate_builds": "gpt-oss-20b is released in MXFP4 and Inkling-2-Mini in NVFP4/MXFP8: their 4-bit (and gpt-oss's 8-bit) builds are the base or an up-conversion of it, so these arm-runs carry little information; costed here anyway because the request lists them; dropping them is a scenario lever"
+ },
+ "rates_M_tokens_per_A100_hour": {
+  "Qwen3.5-4B": {
+   "base": {
+    "central": 0.9,
+    "low": 0.7,
+    "high": 1.0,
+    "gpus_per_job": 1
+   },
+   "8bit": {
+    "central": 0.9,
+    "low": 0.7,
+    "high": 1.0,
+    "gpus_per_job": 1
+   },
+   "4bit": {
+    "central": 0.9,
+    "low": 0.7,
+    "high": 1.0,
+    "gpus_per_job": 1
+   },
+   "3bit": {
+    "central": 0.9,
+    "low": 0.7,
+    "high": 1.0,
+    "gpus_per_job": 1
+   },
+   "2bit": {
+    "central": 0.9,
+    "low": 0.7,
+    "high": 1.0,
+    "gpus_per_job": 1
+   }
+  },
+  "Qwen3.8-27B": {
+   "base": {
+    "central": 0.16,
+    "low": 0.11,
+    "high": 0.25,
+    "gpus_per_job": 2
+   },
+   "8bit": {
+    "central": 0.2,
+    "low": 0.13,
+    "high": 0.32,
+    "gpus_per_job": 1
+   },
+   "4bit": {
+    "central": 0.38,
+    "low": 0.24,
+    "high": 0.61,
+    "gpus_per_job": 1
+   },
+   "3bit": {
+    "central": 0.38,
+    "low": 0.24,
+    "high": 0.61,
+    "gpus_per_job": 1
+   },
+   "2bit": {
+    "central": 0.38,
+    "low": 0.24,
+    "high": 0.61,
+    "gpus_per_job": 1
+   }
+  },
+  "gpt-oss-20b": {
+   "base": {
+    "central": 0.68,
+    "low": 0.52,
+    "high": 0.89,
+    "gpus_per_job": 1
+   },
+   "8bit": {
+    "central": 0.67,
+    "low": 0.51,
+    "high": 0.89,
+    "gpus_per_job": 1
+   },
+   "4bit": {
+    "central": 0.68,
+    "low": 0.52,
+    "high": 0.89,
+    "gpus_per_job": 1
+   },
+   "3bit": {
+    "central": 0.68,
+    "low": 0.52,
+    "high": 0.89,
+    "gpus_per_job": 1
+   },
+   "2bit": {
+    "central": 0.68,
+    "low": 0.52,
+    "high": 0.89,
+    "gpus_per_job": 1
+   }
+  },
+  "Gemma-4-26B-A4B": {
+   "base": {
+    "central": 0.33,
+    "low": 0.24,
+    "high": 0.45,
+    "gpus_per_job": 2
+   },
+   "8bit": {
+    "central": 0.48,
+    "low": 0.36,
+    "high": 0.63,
+    "gpus_per_job": 1
+   },
+   "4bit": {
+    "central": 0.67,
+    "low": 0.51,
+    "high": 0.89,
+    "gpus_per_job": 1
+   },
+   "3bit": {
+    "central": 0.67,
+    "low": 0.51,
+    "high": 0.89,
+    "gpus_per_job": 1
+   },
+   "2bit": {
+    "central": 0.67,
+    "low": 0.51,
+    "high": 0.89,
+    "gpus_per_job": 1
+   }
+  },
+  "Inkling-2-Mini": {
+   "base": {
+    "central": 0.61,
+    "low": 0.42,
+    "high": 0.89,
+    "gpus_per_job": 1
+   },
+   "8bit": {
+    "central": 0.38,
+    "low": 0.26,
+    "high": 0.56,
+    "gpus_per_job": 1
+   },
+   "4bit": {
+    "central": 0.61,
+    "low": 0.42,
+    "high": 0.89,
+    "gpus_per_job": 1
+   },
+   "3bit": {
+    "central": 0.61,
+    "low": 0.42,
+    "high": 0.89,
+    "gpus_per_job": 1
+   },
+   "2bit": {
+    "central": 0.61,
+    "low": 0.42,
+    "high": 0.89,
+    "gpus_per_job": 1
+   }
+  },
+  "Ministral-3-8B": {
+   "base": {
+    "central": 0.63,
+    "low": 0.44,
+    "high": 0.89,
+    "gpus_per_job": 1
+   },
+   "8bit": {
+    "central": 0.63,
+    "low": 0.44,
+    "high": 0.89,
+    "gpus_per_job": 1
+   },
+   "4bit": {
+    "central": 0.63,
+    "low": 0.44,
+    "high": 0.89,
+    "gpus_per_job": 1
+   },
+   "3bit": {
+    "central": 0.63,
+    "low": 0.44,
+    "high": 0.89,
+    "gpus_per_job": 1
+   },
+   "2bit": {
+    "central": 0.63,
+    "low": 0.44,
+    "high": 0.89,
+    "gpus_per_job": 1
+   }
+  }
+ },
+ "tokens_per_answer_base_precision_MATH500_control": {
+  "Qwen3.5-4B": {
+   "central": 9759,
+   "low": 7315,
+   "high": 15659
+  },
+  "Qwen3.8-27B": {
+   "central": 7668,
+   "low": 3879,
+   "high": 19574
+  },
+  "gpt-oss-20b": {
+   "central": 4182,
+   "low": 1662,
+   "high": 10874
+  },
+  "Gemma-4-26B-A4B": {
+   "central": 6273,
+   "low": 3325,
+   "high": 17399
+  },
+  "Inkling-2-Mini": {
+   "central": 9062,
+   "low": 4433,
+   "high": 28274
+  },
+  "Ministral-3-8B": {
+   "central": 7668,
+   "low": 4433,
+   "high": 21749
+  }
+ },
+ "tokens_per_answer_central_by_model_suite_base_control": {
+  "Qwen3.5-4B": {
+   "MATH-500": 9759,
+   "AIME": 28000,
+   "GPQA": 9800,
+   "GSM8K": 2450
+  },
+  "Qwen3.8-27B": {
+   "MATH-500": 7668,
+   "AIME": 22000,
+   "GPQA": 7700,
+   "GSM8K": 1925
+  },
+  "gpt-oss-20b": {
+   "MATH-500": 4182,
+   "AIME": 12000,
+   "GPQA": 4200,
+   "GSM8K": 1050
+  },
+  "Gemma-4-26B-A4B": {
+   "MATH-500": 6273,
+   "AIME": 18000,
+   "GPQA": 6300,
+   "GSM8K": 1575
+  },
+  "Inkling-2-Mini": {
+   "MATH-500": 9062,
+   "AIME": 26000,
+   "GPQA": 9100,
+   "GSM8K": 2275
+  },
+  "Ministral-3-8B": {
+   "MATH-500": 7668,
+   "AIME": 22000,
+   "GPQA": 7700,
+   "GSM8K": 1925
+  }
+ },
+ "full_plan_a100_hours_by_model_precision_suite": {
+  "Qwen3.5-4B": {
+   "base": {
+    "MATH-500": {
+     "a100_hours": 10.8,
+     "low": 7.3,
+     "high": 22.4
+    },
+    "AIME": {
+     "a100_hours": 7.5,
+     "low": 4.8,
+     "high": 13.6
+    },
+    "GPQA": {
+     "a100_hours": 4.3,
+     "low": 2.4,
+     "high": 8.2
+    },
+    "GSM8K": {
+     "a100_hours": 7.2,
+     "low": 2.6,
+     "high": 19.0
+    }
+   },
+   "8bit": {
+    "MATH-500": {
+     "a100_hours": 23.3,
+     "low": 13.9,
+     "high": 55.3
+    },
+    "AIME": {
+     "a100_hours": 16.1,
+     "low": 9.0,
+     "high": 33.6
+    },
+    "GPQA": {
+     "a100_hours": 9.3,
+     "low": 4.5,
+     "high": 20.1
+    }
+   },
+   "4bit": {
+    "MATH-500": {
+     "a100_hours": 31.1,
+     "low": 15.3,
+     "high": 76.9
+    },
+    "AIME": {
+     "a100_hours": 21.4,
+     "low": 9.9,
+     "high": 46.7
+    },
+    "GPQA": {
+     "a100_hours": 12.4,
+     "low": 4.9,
+     "high": 28.0
+    }
+   },
+   "3bit": {
+    "MATH-500": {
+     "a100_hours": 37.8,
+     "low": 18.1,
+     "high": 101.0
+    },
+    "AIME": {
+     "a100_hours": 26.0,
+     "low": 11.7,
+     "high": 61.3
+    },
+    "GPQA": {
+     "a100_hours": 15.0,
+     "low": 5.8,
+     "high": 36.8
+    },
+    "GSM8K": {
+     "a100_hours": 25.0,
+     "low": 6.5,
+     "high": 85.8
+    }
+   },
+   "2bit": {
+    "MATH-500": {
+     "a100_hours": 48.9,
+     "low": 20.8,
+     "high": 144.3
+    },
+    "AIME": {
+     "a100_hours": 33.7,
+     "low": 13.6,
+     "high": 87.6
+    },
+    "GPQA": {
+     "a100_hours": 19.5,
+     "low": 6.7,
+     "high": 52.5
+    },
+    "GSM8K": {
+     "a100_hours": 32.4,
+     "low": 7.4,
+     "high": 122.5
+    }
+   }
+  },
+  "Qwen3.8-27B": {
+   "base": {
+    "MATH-500": {
+     "a100_hours": 46.6,
+     "low": 15.3,
+     "high": 183.5
+    },
+    "AIME": {
+     "a100_hours": 32.1,
+     "low": 9.9,
+     "high": 111.4
+    },
+    "GPQA": {
+     "a100_hours": 18.5,
+     "low": 4.9,
+     "high": 66.8
+    },
+    "GSM8K": {
+     "a100_hours": 30.9,
+     "low": 5.5,
+     "high": 155.8
+    }
+   },
+   "8bit": {
+    "MATH-500": {
+     "a100_hours": 80.7,
+     "low": 22.7,
+     "high": 375.8
+    },
+    "AIME": {
+     "a100_hours": 55.6,
+     "low": 14.8,
+     "high": 228.1
+    },
+    "GPQA": {
+     "a100_hours": 32.1,
+     "low": 7.3,
+     "high": 136.8
+    }
+   },
+   "4bit": {
+    "MATH-500": {
+     "a100_hours": 57.4,
+     "low": 13.3,
+     "high": 278.8
+    },
+    "AIME": {
+     "a100_hours": 39.5,
+     "low": 8.6,
+     "high": 169.2
+    },
+    "GPQA": {
+     "a100_hours": 22.8,
+     "low": 4.3,
+     "high": 101.5
+    }
+   },
+   "3bit": {
+    "MATH-500": {
+     "a100_hours": 69.7,
+     "low": 15.8,
+     "high": 365.9
+    },
+    "AIME": {
+     "a100_hours": 48.0,
+     "low": 10.2,
+     "high": 222.1
+    },
+    "GPQA": {
+     "a100_hours": 27.7,
+     "low": 5.1,
+     "high": 133.2
+    },
+    "GSM8K": {
+     "a100_hours": 46.2,
+     "low": 5.6,
+     "high": 310.7
+    }
+   },
+   "2bit": {
+    "MATH-500": {
+     "a100_hours": 90.2,
+     "low": 18.2,
+     "high": 522.7
+    },
+    "AIME": {
+     "a100_hours": 62.1,
+     "low": 11.8,
+     "high": 317.2
+    },
+    "GPQA": {
+     "a100_hours": 35.9,
+     "low": 5.8,
+     "high": 190.3
+    },
+    "GSM8K": {
+     "a100_hours": 59.7,
+     "low": 6.5,
+     "high": 443.8
+    }
+   }
+  },
+  "gpt-oss-20b": {
+   "base": {
+    "MATH-500": {
+     "a100_hours": 6.2,
+     "low": 1.9,
+     "high": 21.0
+    },
+    "AIME": {
+     "a100_hours": 4.2,
+     "low": 1.2,
+     "high": 12.8
+    },
+    "GPQA": {
+     "a100_hours": 2.5,
+     "low": 0.6,
+     "high": 7.7
+    },
+    "GSM8K": {
+     "a100_hours": 4.1,
+     "low": 0.7,
+     "high": 17.9
+    }
+   },
+   "8bit": {
+    "MATH-500": {
+     "a100_hours": 13.4,
+     "low": 3.6,
+     "high": 52.5
+    },
+    "AIME": {
+     "a100_hours": 9.2,
+     "low": 2.3,
+     "high": 31.9
+    },
+    "GPQA": {
+     "a100_hours": 5.3,
+     "low": 1.1,
+     "high": 19.1
+    }
+   },
+   "4bit": {
+    "MATH-500": {
+     "a100_hours": 17.6,
+     "low": 3.9,
+     "high": 72.3
+    },
+    "AIME": {
+     "a100_hours": 12.2,
+     "low": 2.5,
+     "high": 43.9
+    },
+    "GPQA": {
+     "a100_hours": 7.0,
+     "low": 1.2,
+     "high": 26.3
+    }
+   },
+   "3bit": {
+    "MATH-500": {
+     "a100_hours": 21.4,
+     "low": 4.6,
+     "high": 94.9
+    },
+    "AIME": {
+     "a100_hours": 14.8,
+     "low": 3.0,
+     "high": 57.6
+    },
+    "GPQA": {
+     "a100_hours": 8.5,
+     "low": 1.5,
+     "high": 34.6
+    },
+    "GSM8K": {
+     "a100_hours": 14.2,
+     "low": 1.6,
+     "high": 80.6
+    }
+   },
+   "2bit": {
+    "MATH-500": {
+     "a100_hours": 27.7,
+     "low": 5.3,
+     "high": 135.6
+    },
+    "AIME": {
+     "a100_hours": 19.1,
+     "low": 3.4,
+     "high": 82.3
+    },
+    "GPQA": {
+     "a100_hours": 11.0,
+     "low": 1.7,
+     "high": 49.4
+    },
+    "GSM8K": {
+     "a100_hours": 18.4,
+     "low": 1.9,
+     "high": 115.2
+    }
+   }
+  },
+  "Gemma-4-26B-A4B": {
+   "base": {
+    "MATH-500": {
+     "a100_hours": 19.1,
+     "low": 7.4,
+     "high": 72.2
+    },
+    "AIME": {
+     "a100_hours": 13.2,
+     "low": 4.8,
+     "high": 43.8
+    },
+    "GPQA": {
+     "a100_hours": 7.6,
+     "low": 2.4,
+     "high": 26.3
+    },
+    "GSM8K": {
+     "a100_hours": 12.7,
+     "low": 2.7,
+     "high": 61.3
+    }
+   },
+   "8bit": {
+    "MATH-500": {
+     "a100_hours": 28.4,
+     "low": 10.0,
+     "high": 119.7
+    },
+    "AIME": {
+     "a100_hours": 19.5,
+     "low": 6.5,
+     "high": 72.7
+    },
+    "GPQA": {
+     "a100_hours": 11.3,
+     "low": 3.2,
+     "high": 43.6
+    }
+   },
+   "4bit": {
+    "MATH-500": {
+     "a100_hours": 26.7,
+     "low": 7.8,
+     "high": 117.5
+    },
+    "AIME": {
+     "a100_hours": 18.4,
+     "low": 5.1,
+     "high": 71.3
+    },
+    "GPQA": {
+     "a100_hours": 10.6,
+     "low": 2.5,
+     "high": 42.8
+    }
+   },
+   "3bit": {
+    "MATH-500": {
+     "a100_hours": 32.4,
+     "low": 9.2,
+     "high": 154.2
+    },
+    "AIME": {
+     "a100_hours": 22.3,
+     "low": 6.0,
+     "high": 93.6
+    },
+    "GPQA": {
+     "a100_hours": 12.9,
+     "low": 3.0,
+     "high": 56.2
+    },
+    "GSM8K": {
+     "a100_hours": 21.5,
+     "low": 3.3,
+     "high": 130.9
+    }
+   },
+   "2bit": {
+    "MATH-500": {
+     "a100_hours": 41.9,
+     "low": 10.6,
+     "high": 220.3
+    },
+    "AIME": {
+     "a100_hours": 28.9,
+     "low": 6.9,
+     "high": 133.7
+    },
+    "GPQA": {
+     "a100_hours": 16.7,
+     "low": 3.4,
+     "high": 80.2
+    },
+    "GSM8K": {
+     "a100_hours": 27.8,
+     "low": 3.8,
+     "high": 187.1
+    }
+   }
+  },
+  "Inkling-2-Mini": {
+   "base": {
+    "MATH-500": {
+     "a100_hours": 14.9,
+     "low": 5.0,
+     "high": 68.0
+    },
+    "AIME": {
+     "a100_hours": 10.2,
+     "low": 3.2,
+     "high": 41.3
+    },
+    "GPQA": {
+     "a100_hours": 5.9,
+     "low": 1.6,
+     "high": 24.8
+    },
+    "GSM8K": {
+     "a100_hours": 9.8,
+     "low": 1.8,
+     "high": 57.8
+    }
+   },
+   "8bit": {
+    "MATH-500": {
+     "a100_hours": 51.1,
+     "low": 15.1,
+     "high": 268.7
+    },
+    "AIME": {
+     "a100_hours": 35.2,
+     "low": 9.8,
+     "high": 163.1
+    },
+    "GPQA": {
+     "a100_hours": 20.3,
+     "low": 4.8,
+     "high": 97.9
+    }
+   },
+   "4bit": {
+    "MATH-500": {
+     "a100_hours": 42.7,
+     "low": 10.4,
+     "high": 234.1
+    },
+    "AIME": {
+     "a100_hours": 29.4,
+     "low": 6.7,
+     "high": 142.1
+    },
+    "GPQA": {
+     "a100_hours": 17.0,
+     "low": 3.3,
+     "high": 85.2
+    }
+   },
+   "3bit": {
+    "MATH-500": {
+     "a100_hours": 51.8,
+     "low": 12.2,
+     "high": 307.2
+    },
+    "AIME": {
+     "a100_hours": 35.7,
+     "low": 8.0,
+     "high": 186.4
+    },
+    "GPQA": {
+     "a100_hours": 20.6,
+     "low": 3.9,
+     "high": 111.9
+    },
+    "GSM8K": {
+     "a100_hours": 34.3,
+     "low": 4.4,
+     "high": 260.8
+    }
+   },
+   "2bit": {
+    "MATH-500": {
+     "a100_hours": 67.1,
+     "low": 14.1,
+     "high": 438.9
+    },
+    "AIME": {
+     "a100_hours": 46.2,
+     "low": 9.2,
+     "high": 266.4
+    },
+    "GPQA": {
+     "a100_hours": 26.7,
+     "low": 4.5,
+     "high": 159.8
+    },
+    "GSM8K": {
+     "a100_hours": 44.4,
+     "low": 5.1,
+     "high": 372.6
+    }
+   }
+  },
+  "Ministral-3-8B": {
+   "base": {
+    "MATH-500": {
+     "a100_hours": 12.2,
+     "low": 5.0,
+     "high": 49.5
+    },
+    "AIME": {
+     "a100_hours": 8.4,
+     "low": 3.2,
+     "high": 30.1
+    },
+    "GPQA": {
+     "a100_hours": 4.9,
+     "low": 1.6,
+     "high": 18.1
+    },
+    "GSM8K": {
+     "a100_hours": 8.1,
+     "low": 1.8,
+     "high": 42.1
+    }
+   },
+   "8bit": {
+    "MATH-500": {
+     "a100_hours": 26.4,
+     "low": 9.4,
+     "high": 122.5
+    },
+    "AIME": {
+     "a100_hours": 18.1,
+     "low": 6.1,
+     "high": 74.4
+    },
+    "GPQA": {
+     "a100_hours": 10.5,
+     "low": 3.0,
+     "high": 44.6
+    }
+   },
+   "4bit": {
+    "MATH-500": {
+     "a100_hours": 35.1,
+     "low": 10.4,
+     "high": 170.5
+    },
+    "AIME": {
+     "a100_hours": 24.2,
+     "low": 6.7,
+     "high": 103.5
+    },
+    "GPQA": {
+     "a100_hours": 14.0,
+     "low": 3.3,
+     "high": 62.1
+    }
+   },
+   "3bit": {
+    "MATH-500": {
+     "a100_hours": 42.7,
+     "low": 12.2,
+     "high": 223.7
+    },
+    "AIME": {
+     "a100_hours": 29.4,
+     "low": 8.0,
+     "high": 135.8
+    },
+    "GPQA": {
+     "a100_hours": 17.0,
+     "low": 3.9,
+     "high": 81.5
+    },
+    "GSM8K": {
+     "a100_hours": 28.2,
+     "low": 4.4,
+     "high": 190.0
+    }
+   },
+   "2bit": {
+    "MATH-500": {
+     "a100_hours": 55.2,
+     "low": 14.1,
+     "high": 319.6
+    },
+    "AIME": {
+     "a100_hours": 38.0,
+     "low": 9.2,
+     "high": 194.0
+    },
+    "GPQA": {
+     "a100_hours": 22.0,
+     "low": 4.5,
+     "high": 116.4
+    },
+    "GSM8K": {
+     "a100_hours": 36.6,
+     "low": 5.1,
+     "high": 271.4
+    }
+   }
+  }
+ },
+ "full_plan_totals_by_model": {
+  "Qwen3.5-4B": {
+   "central": 381.7,
+   "low": 165.2,
+   "high": 1015.5
+  },
+  "Qwen3.8-27B": {
+   "central": 855.7,
+   "low": 185.6,
+   "high": 4313.6
+  },
+  "gpt-oss-20b": {
+   "central": 216.8,
+   "low": 42.1,
+   "high": 955.6
+  },
+  "Gemma-4-26B-A4B": {
+   "central": 371.7,
+   "low": 98.5,
+   "high": 1727.5
+  },
+  "Inkling-2-Mini": {
+   "central": 563.3,
+   "low": 123.1,
+   "high": 3286.9
+  },
+  "Ministral-3-8B": {
+   "central": 430.9,
+   "low": 112.0,
+   "high": 2249.6
+  }
+ },
+ "full_plan_grand_total": {
+  "models": "the five required models (Ministral-3-8B optional, listed apart)",
+  "central": 2389.0,
+  "low": 614.0,
+  "high": 11299.0,
+  "plus_modules_a100_hours": 9.3,
+  "vs_108_ratio_central": 22.2,
+  "note": "low = low tokens x high speed, high = high tokens x low speed, all axes at their corner, so the range is wide on purpose; even the low corner is above 108"
+ },
+ "full_plan_ministral_optional_extra": {
+  "central": 430.9,
+  "low": 112.0,
+  "high": 2249.6
+ },
+ "scenarios_fit_108": [
+  {
+   "name": "T1: measured speed (k=1), 4B + gpt-oss-20b, AIME only",
+   "models": [
+    "Qwen3.5-4B",
+    "gpt-oss-20b"
+   ],
+   "precisions": [
+    "base",
+    "4bit",
+    "2bit"
+   ],
+   "suites": [
+    "AIME"
+   ],
+   "seeds": {
+    "AIME": 4
+   },
+   "throughput_multiplier_vs_measured": 1,
+   "a100_hours_by_model": {
+    "Qwen3.5-4B": 62.6,
+    "gpt-oss-20b": 35.5
+   },
+   "modules_a100_hours": 9.3,
+   "total_central": 107.4,
+   "total_low": 45.0,
+   "total_high": 296.0,
+   "fits_108_at_central": true,
+   "loses": "no MATH-500, GPQA, GSM8K; no 8-bit and 3-bit; no 27B, Gemma, Inkling; only two families (and gpt-oss's 4-bit is its base); modules kept at 9.3 h",
+   "basis": "fits at the measured 0.9M/A100-h; AIME 4 seeds x 60 rows is the Antiloop field"
+  },
+  {
+   "name": "T2: measured speed (k=1), 4B only, deep",
+   "models": [
+    "Qwen3.5-4B"
+   ],
+   "precisions": [
+    "base",
+    "4bit",
+    "3bit",
+    "2bit"
+   ],
+   "suites": [
+    "MATH-500",
+    "AIME"
+   ],
+   "seeds": {
+    "MATH-500": 1,
+    "AIME": 1
+   },
+   "throughput_multiplier_vs_measured": 1,
+   "a100_hours_by_model": {
+    "Qwen3.5-4B": 86.5
+   },
+   "modules_a100_hours": 9.3,
+   "total_central": 95.8,
+   "total_low": 50.0,
+   "total_high": 234.0,
+   "fits_108_at_central": true,
+   "loses": "one model, so no cross-family result at all; 1 seed; no 8-bit, GPQA, GSM8K",
+   "basis": "fits at k=1; this is the only k=1 shape that keeps the whole precision curve"
+  },
+  {
+   "name": "T3: k=3 lever (3 server+MIP processes per GPU, UNMEASURED), 4 models, base+4bit+2bit, MATH-500 x1 + AIME x2",
+   "models": [
+    "Qwen3.5-4B",
+    "gpt-oss-20b",
+    "Gemma-4-26B-A4B",
+    "Inkling-2-Mini"
+   ],
+   "precisions": [
+    "base",
+    "4bit",
+    "2bit"
+   ],
+   "suites": [
+    "MATH-500",
+    "AIME"
+   ],
+   "seeds": {
+    "MATH-500": 1,
+    "AIME": 2
+   },
+   "throughput_multiplier_vs_measured": 3,
+   "a100_hours_by_model": {
+    "Qwen3.5-4B": 25.6,
+    "gpt-oss-20b": 14.5,
+    "Gemma-4-26B-A4B": 24.7,
+    "Inkling-2-Mini": 35.1
+   },
+   "modules_a100_hours": 3.1,
+   "total_central": 102.9,
+   "total_low": 33.0,
+   "total_high": 438.0,
+   "fits_108_at_central": true,
+   "loses": "no Qwen3.8-27B (the costliest per token), no GPQA/GSM8K, no 8-bit/3-bit, 1 seed MATH-500, 2 seeds AIME",
+   "basis": "needs a throughput probe on LANTA first; GPU is 25 % busy at k=1, so 3 processes per GPU is physically possible only if the node's CPU keeps the host cost per process"
+  },
+  {
+   "name": "T4: k=3 lever (UNMEASURED), all five models, base+4bit+2bit, MATH-500 x1 only",
+   "models": [
+    "Qwen3.5-4B",
+    "Qwen3.8-27B",
+    "gpt-oss-20b",
+    "Gemma-4-26B-A4B",
+    "Inkling-2-Mini"
+   ],
+   "precisions": [
+    "base",
+    "4bit",
+    "2bit"
+   ],
+   "suites": [
+    "MATH-500"
+   ],
+   "seeds": {
+    "MATH-500": 1
+   },
+   "throughput_multiplier_vs_measured": 3,
+   "a100_hours_by_model": {
+    "Qwen3.5-4B": 15.1,
+    "Qwen3.8-27B": 32.4,
+    "gpt-oss-20b": 8.6,
+    "Gemma-4-26B-A4B": 14.6,
+    "Inkling-2-Mini": 20.8
+   },
+   "modules_a100_hours": 3.1,
+   "total_central": 94.6,
+   "total_low": 29.0,
+   "total_high": 438.0,
+   "fits_108_at_central": true,
+   "loses": "no AIME, no GPQA, no GSM8K (so no Antiloop field); 1 seed; no 8-bit/3-bit",
+   "basis": "keeps all five families"
+  }
+ ],
+ "throughput_lever": "k = server+MIP processes per A100 relative to the measured 1. Measured: GPU 25 pct busy at 72 answers in flight, host-bound, so k up to about 3-4 is the physical ceiling if the node's CPUs allow it (unmeasured; a LANTA node has 64 cores for 4 GPUs). At k=1 the full plan needs about 22x the budget; no k up to 4 fits it.",
+ "what_to_decide": [
+  "LANTA first stage must be a throughput probe (processes per GPU, tok/s per job, per model) before any suite is sized; every non-4B number here is a placeholder for that probe",
+  "drop 8-bit and 3-bit, and keep 4-bit + 2-bit (and base) as the cheapest shape that still shows recovery",
+  "AIME at 4 seeds is the cheapest suite per unit of MIP-Antiloop evidence; MATH-500 at 1 seed second; GPQA and GSM8K are the first cuts"
+ ]
+}
