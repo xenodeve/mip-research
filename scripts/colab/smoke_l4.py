@@ -63,7 +63,8 @@ GATE_FLAGS = ('--stream-act', '--unified-detect', '--glued-equals', '--closing-l
               # the developer's rulings of 2026-11-26, B and C (each value of --wrong-path alone; `check`, the General Style's
               # candidate, in the all-together set)
               '--verified-candidate-close', '--wrong-path silent', '--wrong-path check', '--wrong-path fact', '--wrong-path sentence',
-              '--system-route')   # the developer's ruling of 2026-11-26: software answers what it can at once
+              '--system-route',   # the developer's ruling of 2026-11-26: software answers what it can at once
+              '--turn-anchor')   # PY4f-tc (2026-12-11, off by default): alone on the stack and in the all-together sets, never in STACK
 # flags with several values that exclude each other in one run: only the last listed value goes into the all-together set
 ONE_OF = {'--two-evaluators': '--two-evaluators strict', '--wrong-path': '--wrong-path check'}
 # flags kept out of `all` and run in an all-together set of their own (`all-route`, 2026-11-26): --system-route answers the stored
@@ -127,6 +128,11 @@ PY4E_AL = f'{ANTILOOP} --code-check --code-ban'
 # (--code-ban-read, code_check.CodeBanRead) in place of PY4e's list of spellings; it differs from PY4E_AL by that flag alone. The
 # gate's `code-check-ban-read-antiloop` set is the same flags.
 PY4F_AL = f'{ANTILOOP} --code-check --code-ban-read'
+# PY4f-tc (modules master plan PY4f-tc, PB-37's second shape; 2026-12-11): PY4F_AL with --turn-anchor (the answer-turn loop
+# reads start where the phase last became `answer`, not after the last `</think>`), so a reply that writes `</think>` each round
+# reaches the answer acts. It differs from PY4F_AL by that flag alone; for PY4f's arms only, out of STACK until measured there. The
+# gate's `code-check-ban-read-antiloop-turn-anchor` set is the same flags.
+PY4F_AL_TA = f'{PY4F_AL} --turn-anchor'
 # p5 `best` (the developer's test plan of 2026-11-26: each point is tested alone to pick its best variant, then the best variants
 # together against control, because points can interact): the stack (STACK less --channel --stream-detect, which the record-only set
 # holds) + the best variant of each point; `best-route` adds --system-route and runs only if outside review round 5 finds no blocker.
@@ -415,6 +421,8 @@ MODULE_SETS = (
     # PY4f: the reading ban alone, and on the arm it would run (PY4F_AL: PY4E_AL with --code-ban-read in place of --code-ban)
     ('code-ban-read', 'code', PILOT_RECORD_ONLY, '--code-ban-read'),
     ('code-check-ban-read-antiloop', 'code', ANTILOOP, '--code-check --code-ban-read'),
+    # PY4f-tc: the arm PY4f's -r2 would run with the anchor (PY4F_AL_TA = PY4F_AL + --turn-anchor), on the same loop fixture
+    ('code-check-ban-read-antiloop-turn-anchor', 'code', ANTILOOP, '--code-check --code-ban-read --turn-anchor'),
     # every code flag together, on MIP-Antiloop's arm since 2026-12-04 (as modules-all-search): --code-answer answers at token 0,
     # so nothing loops there (the loop fixture is built for code-check-ban-antiloop alone)
     ('modules-all-code', 'code', ANTILOOP,

@@ -43,11 +43,17 @@ ROOT = Path(__file__).resolve().parents[2]
 # --code-ban (code_check.CodeBanRead: the ban's membership test the scorer's own reading); its reference the same flags and code, the
 # CodeBanRead ban computed and withheld at the same one-token cadence (CadenceRollout, unchanged: tir4b.Rollout.code_ban_step picks
 # the class from the arm).
+# py4fta / py4fta-ref (PY4f-tc, 2026-12-11; PB-37's second shape): smoke_l4.PY4F_AL_TA = PY4F_AL with --turn-anchor (the answer-turn
+# loop reads start where the phase last became `answer`, tir4b.Rollout.answer_anchor), so a reply that writes `</think>` each round
+# reaches the answer acts; its reference as py4fal-ref. The anchor is carried only on these two arms: every other arm is built as before
+# (make_arm passes turn_anchor to tir4b.Arm only when set, so a frozen tree from before the flag builds its arms unchanged).
 ARM_SETS = {'py4a': 'PY4A', 'py4d': 'PY4D', 'py4e': 'PY4E', 'py4de': 'PY4DE', 'py4e-ref': 'PY4E', 'py4de-ref': 'PY4DE',
-            'py4eal': 'PY4E_AL', 'py4eal-ref': 'PY4E_AL', 'py4fal': 'PY4F_AL', 'py4fal-ref': 'PY4F_AL'}
+            'py4eal': 'PY4E_AL', 'py4eal-ref': 'PY4E_AL', 'py4fal': 'PY4F_AL', 'py4fal-ref': 'PY4F_AL',
+            'py4fta': 'PY4F_AL_TA', 'py4fta-ref': 'PY4F_AL_TA'}
 REFERENCE = {'py4e': 'py4e-ref', 'py4de': 'py4de-ref', 'py4eal': 'py4eal-ref',
-             'py4fal': 'py4fal-ref'}   # each ban arm and the reference read-ban pairs it with
-READ_ARMS = ('py4fal', 'py4fal-ref')   # the arms whose ban is --code-ban-read (CodeBanRead), not --code-ban
+             'py4fal': 'py4fal-ref', 'py4fta': 'py4fta-ref'}   # each ban arm and the reference read-ban pairs it with
+READ_ARMS = ('py4fal', 'py4fal-ref', 'py4fta', 'py4fta-ref')   # the arms whose ban is --code-ban-read (CodeBanRead), not --code-ban
+ANCHOR_ARMS = ('py4fta', 'py4fta-ref')   # the arms with --turn-anchor (PY4f-tc); no other arm may set it
 ANSWER_ACTS = ('guard_progress', 'loop_close', 'answer_close', 'answer_rewind', 'early_cycle', 'shape_cap', 'cover_cap')
 SHADOW_KIND = 'code ban withheld'   # a reference's step that would have carried the ban (kept apart from the events: no touch)
 
@@ -124,7 +130,7 @@ def connect_retry_post(server_url, post_waiting, sleep=time.sleep, log=None):
 
 # the flags of tir4b's parser these two arms may set; any other flag smoke_l4 adds stops the runner (the Arm below would not carry it)
 KNOWN = {'channel', 'stream_detect', 'unified_detect', 'loop_onset', 'sandbox_gate', 'exact_score', 'code_check', 'code_return',
-         'code_ban', 'code_ban_read', *ANSWER_ACTS}
+         'code_ban', 'code_ban_read', 'turn_anchor', *ANSWER_ACTS}
 
 
 def ban_armed(args):
@@ -312,15 +318,16 @@ def smoke_module(tree):
 
 def check_identity(arm, args):
     """The parsed flags are the arm's own: --code-check always; --code-return on the py4d arms, --code-ban on the PY4e ban arms
-    and their references, --code-ban-read (never with --code-ban) on py4fal and its reference, the answer acts on py4eal, py4fal
-    and their references only."""
+    and their references, --code-ban-read (never with --code-ban) on py4fal, py4fta and their references, the answer acts on py4eal,
+    py4fal, py4fta and their references only, --turn-anchor on py4fta and its reference only."""
     want_return = arm in ('py4d', 'py4de', 'py4de-ref')
     want_ban = arm in ('py4e', 'py4de', 'py4e-ref', 'py4de-ref', 'py4eal', 'py4eal-ref')
     want_read = arm in READ_ARMS
     want_acts = arm in ('py4eal', 'py4eal-ref') + READ_ARMS
     if (bool(args.code_return) != want_return or bool(getattr(args, 'code_ban', False)) != want_ban or not args.code_check
             or bool(getattr(args, 'code_ban_read', False)) != want_read
-            or bool(getattr(args, 'answer_close', False)) != want_acts):
+            or bool(getattr(args, 'answer_close', False)) != want_acts
+            or bool(getattr(args, 'turn_anchor', False)) != (arm in ANCHOR_ARMS)):
         raise SystemExit(f'{ARM_SETS.get(arm, arm)} is not the arm {arm}')
 
 
@@ -349,6 +356,7 @@ def make_arm(args):
                  # only when set: a frozen tree from before PY4e has no such argument, and its arms never set it
                  **(dict(code_ban=True) if getattr(args, 'code_ban', False) else {}),
                  **(dict(code_ban_read=True) if getattr(args, 'code_ban_read', False) else {}),   # PY4f, as code_ban
+                 **(dict(turn_anchor=True) if getattr(args, 'turn_anchor', False) else {}),   # PY4f-tc, as code_ban: off by default
                  # MIP-Antiloop's acts (py4eal), as tir4b.run gives them to its Arm
                  **{k: getattr(args, k) for k in ANSWER_ACTS})
 
