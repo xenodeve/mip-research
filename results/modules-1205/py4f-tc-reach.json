@@ -1,0 +1,334 @@
+{
+ "plan": "modules master plan PY4f-tc (blocker of Next up item 1, PY4f room bank r2): an exact repeat whose period holds a model-written think-close mark, in the answer turn; PB-37's second shape",
+ "written": "2026-12-11",
+ "by": "subagent (Opus) for the master agent; CPU only, no engine, no GPU; counts and ids only from stored records.json / ids.jsonl; no gold, value or reply text printed or copied; verdicts.json, triage.json, reader logs and .env not opened",
+ "build": "records of 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti / RTX 4070 SUPER as each folder's setup says); the analysis code: tools/igc at 9497ef4 (tir4b.early_cycle, shape_rounds, Cover, CHUNK; external_score.repeating)",
+ "scope": {
+  "root": "C:/Users/xenod/mip-work",
+  "folders": 80,
+  "answers": 4178,
+  "questions": 538,
+  "selection": "every records.json under mip-work holding a py2gen- or cruxeval id (grep), minus the cut/ copies (rescored copies of the same answers); results/ holds summaries only, no token records",
+  "folders_list": [
+   "bed4/fp-crux-pilot/control",
+   "bed4/fp-p1-control/control",
+   "bed4/fp-p1-py4b/py4b",
+   "bed4/fp-py2-pilot-01/control",
+   "bed4/fp-py3-01/control",
+   "bed4/fp-py3-02/control",
+   "bed4/fp-py3-03/control",
+   "bed4/fp-py3-04/control",
+   "bed4/fp-py4a-01/py4a",
+   "bed4/fp-py4a2-01/py4a",
+   "bed4/fp-py4a2-02/py4a",
+   "bed4/fp-py4a2-03/py4a",
+   "bed4/fp-py4a2-04/py4a",
+   "bed4/fp-py4c-01/control",
+   "bed4/fp-py4c-02/control",
+   "bed4/fp-py4c-03/control",
+   "bed4/fp-py4c-04/control",
+   "bed4/fp-py4cf-control/control",
+   "bed4/fp-py4cf-py4c/py4c",
+   "bed4/fp-py4ef-c00/antiloop",
+   "bed4/fp-py4ef-c01/antiloop",
+   "bed4/fp-py4ef-c02/antiloop",
+   "bed4/fp-py4ef-c03/antiloop",
+   "bed4/fp-py4ef-smoke/antiloop",
+   "bed4/fp-py4ff-c00/antiloop",
+   "bed4/fp-py4ff-c01/antiloop",
+   "modules-cpu/py4/fork-a-right/check-act",
+   "modules-cpu/py4/fork-a-stuck/check-act",
+   "modules-cpu/py4/fork-a-stuck/check-none",
+   "modules-cpu/py4/fork-b1/steer-act",
+   "modules-cpu/py4/fork-b1/steer-none",
+   "modules-cpu/py4/fork-ef-b/steer-none",
+   "modules-cpu/py4/fork-ef-b/steer-v1",
+   "modules-cpu/py4/fork-ef-b/steer-v3",
+   "modules-cpu/py4/fork-ef-s/slot-none",
+   "modules-cpu/py4/fork-ef-s/slot-v2",
+   "modules-cpu/py4/fork-ef-smoke-b/steer-v1",
+   "modules-cpu/py4/fork-ef-smoke-b/steer-v3",
+   "modules-cpu/py4/fork-ef-smoke-s/slot-v2",
+   "modules-cpu/py4/fork-py4d-main/py4a",
+   "modules-cpu/py4/fork-py4d-main/py4d",
+   "modules-cpu/py4/fork-py4d-smoke/py4a",
+   "modules-cpu/py4/fork-py4d-smoke/py4d",
+   "modules-cpu/py4/fork-py4e-main/py4e",
+   "modules-cpu/py4/fork-py4e-main/py4e-ref",
+   "modules-cpu/py4/fork-py4e-right/py4e",
+   "modules-cpu/py4/fork-py4e-right/py4e-ref",
+   "modules-cpu/py4/fork-py4e-smoke/py4de",
+   "modules-cpu/py4/fork-py4e-smoke/py4de-ref",
+   "modules-cpu/py4/fork-py4e-smoke/py4e",
+   "modules-cpu/py4/fork-py4e-smoke/py4e-ref",
+   "modules-cpu/py4/fork-py4eal-main-r2/py4eal",
+   "modules-cpu/py4/fork-py4eal-main-r2/py4eal-ref",
+   "modules-cpu/py4/fork-py4eal-main/py4eal",
+   "modules-cpu/py4/fork-py4eal-main/py4eal-ref",
+   "modules-cpu/py4/fork-smoke-b/steer-act",
+   "modules-cpu/py4/fork-smoke-b/steer-none",
+   "modules-cpu/py4e-final/final/fork-right/py4eal",
+   "modules-cpu/py4e-final/final/fork-right/py4eal-ref",
+   "modules-cpu/py4e-final/final/fork-room/py4eal",
+   "modules-cpu/py4e-final/final/fork-room/py4eal-ref",
+   "modules-cpu/py4e-final/smoke/fork-right/py4eal",
+   "modules-cpu/py4e-final/smoke/fork-right/py4eal-ref",
+   "modules-cpu/py4e-final/smoke/fork-room/py4eal",
+   "modules-cpu/py4e-final/smoke/fork-room/py4eal-ref",
+   "modules-cpu/py4f/devlook-py4e-final/fork-bank-right/py4fal",
+   "modules-cpu/py4f/devlook-py4e-final/fork-bank-right/py4fal-ref",
+   "modules-cpu/py4f/devlook-py4e-final/fork-bank-room/py4fal",
+   "modules-cpu/py4f/devlook-py4e-final/fork-bank-room/py4fal-ref",
+   "modules-cpu/py4f/fresh94/fork-bank-right/py4fal",
+   "modules-cpu/py4f/fresh94/fork-bank-right/py4fal-ref",
+   "modules-cpu/py4f/fresh94/fork-bank-room/py4fal",
+   "modules-cpu/py4f/fresh94/fork-bank-room/py4fal-ref",
+   "modules-cpu/py4f/q9-smoke-right/fork-bank-right/py4fal",
+   "modules-cpu/py4f/q9-smoke-right/fork-bank-right/py4fal-ref",
+   "modules-cpu/py6b-dev/live-56575ca/mode-a-start",
+   "modules-cpu/py6b-dev/live-56575ca/mode-b-onset",
+   "modules-cpu/py6b-dev/live-56575ca/mode-c-loop",
+   "modules-cpu/py6b-dev/live-ccc10c2/control",
+   "modules-cpu/py6b-dev/live-ccc10c2/mode-a-start"
+  ],
+  "think_close_id": "248069 (</think>, q4b-hf tokenizer.json added_tokens)",
+  "model_written_mark": "a think-close token not inside a software span (ids.jsonl spans); every mark counted here past the first was outside the spans"
+ },
+ "the_case_answer": {
+  "key": "py2gen-186#2",
+  "folder": "modules-cpu/py4f/fresh94/fork-bank-room/py4fal",
+  "family": "arith",
+  "out_tokens": 261720,
+  "marks": 247,
+  "first_mark_at": 18146,
+  "rounds_gap_tokens": {
+   "981": 245,
+   "2320": 1
+  },
+  "distinct_segments_by_tokens": 2,
+  "exact_token_cycle": "period 981 tokens, 245 rounds, ending at a mark",
+  "code_ban_rebuilds": "detect counter 'code ban | armed: 1 values proved false' 236; 'a step banned' 1235 (about 5 per round): the ban's state is rebuilt at each mark because code_ban_state keys on answer_start()",
+  "loop_checks_read": {
+   "repeat check read": 240,
+   "repeat check held": 1,
+   "shape cap read": 239,
+   "cover cap read": 239
+  },
+  "replay_at_CHUNK_cadence": {
+   "as_built_window_after_last_mark": "no fire in 243,573 answer-turn tokens",
+   "window_after_first_mark": "external_score.repeating fires at answer-turn token 10,240 (8 rounds of 981 past the 2,320-token first round: 10,168; read at the next 1,024 boundary)",
+   "note": "stored text; what the model writes after the rewind or the cue is a live run's question"
+  }
+ },
+ "why_each_closer_missed": {
+  "answer_start": "tir4b.Rollout.answer_start returns the position after the LAST </think>; the model writes one per 981-token round, so every answer-turn read restarts each round",
+  "repeat_counting_line_back": "looping_now's answer window = out[answer_start():] holds at most one round (981 tokens); repeating needs 8 rounds past 512 tokens; line_back_mark's base moves with it",
+  "cover_cap": "Cover.feed re-inits whenever (start, epoch) changes, so its 32,768-token window never fills",
+  "shape_cap": "SHAPE_PERIOD 128 collapsed tokens: a 981-token round is out of its reach even on a whole window",
+  "early_cycle_V7": "Rollout.early_cut returns unless phase == 'think'",
+  "loop_close_A": "on_loop's loop-close branch is thinking only; in the answer it goes to the answer acts",
+  "answer_rewind_and_close": "acts only, reached through on_loop when a check holds; their floors are answer_start() too, so loop_rewind / loop_start over the last segment return None",
+  "L18_one_step_ban": "built only as --tool-repeat-ban, armed by a repeated tool call with the same reply, keyed to the call-opening token; no reach on a text cycle; IV-A8 not adopted (fired on 27 right answers)",
+  "stream_detect": "tools/igc/stream_detect.Stream.push sets floor = i + 1 at every think_close (record only under --stream-detect)"
+ },
+ "reach": {
+  "exact_repeat_period_holds_mark": {
+   "rounds_ge_8_past_512_the_repeat_check": {
+    "answers": 1,
+    "questions": 1,
+    "families": {
+     "arith": 1
+    },
+    "keys": [
+     "py2gen-186#2"
+    ]
+   },
+   "rounds_ge_2": {
+    "answers": 2,
+    "questions": 2,
+    "families": {
+     "arith": 1,
+     "lists": 1
+    },
+    "keys": [
+     "py2gen-186#2",
+     "py2gen-62#0"
+    ],
+    "note": "py2gen-62#0 (devlook room, py4fal): 2 rounds of a 97-token period, finish stop, rule right"
+   }
+  },
+  "finished_length_after_think_close": {
+   "answers": 1,
+   "questions": 1,
+   "keys": [
+    "py2gen-186#2"
+   ]
+  },
+  "unclassifiable": {
+   "py2gen-40#1": "A1 dev look's room bank, py4fal: stopped by the developer, not in the stored records (145 of 146); its shape cannot be read"
+  },
+  "precursor_model_wrote_think_close_in_reply": {
+   "all_folders": {
+    "answers": 55,
+    "note": "answers with >= 2 marks; all marks past the first model-written"
+   },
+   "ban_arms_py4e_py4eal_py4fal": {
+    "answers": 49,
+    "questions": 27,
+    "families": {
+     "arith": 9,
+     "strings": 6,
+     "dicts": 5,
+     "lists": 3,
+     "loops": 1,
+     "cruxeval": 3
+    },
+    "finish": {
+     "stop": 44,
+     "stuck": 4,
+     "length": 1
+    },
+    "rule_right": 27,
+    "folders": "the fork folders named exactly py4e, py4eal, py4fal"
+   },
+   "references": {
+    "answers": 4,
+    "questions": 3
+   },
+   "control_or_other": {
+    "answers": 2,
+    "keys": [
+     "bed4/fp-py3-01/control py2gen-107#0",
+     "bed4/fp-py4ff-c01/antiloop py2gen-160#1 (stage-1 first pass, no ban; its first mark is a runner-put close)"
+    ]
+   }
+  }
+ },
+ "ban_drives_it": {
+  "pairing": "per fork folder, arm against its -ref on (orig_key, fork_k, fork_sample, sample); one-sided sign test on the pairs where one side alone wrote a mark in its reply",
+  "per_folder": [
+   {
+    "folder": "py4/fork-py4e-main",
+    "pairs": 38,
+    "arm_only": 10,
+    "ref_only": 0,
+    "p": 0.00098
+   },
+   {
+    "folder": "py4/fork-py4e-smoke",
+    "pairs": 3,
+    "arm_only": 1,
+    "ref_only": 0,
+    "p": 0.5
+   },
+   {
+    "folder": "py4/fork-py4eal-main",
+    "pairs": 22,
+    "arm_only": 3,
+    "ref_only": 0,
+    "p": 0.125
+   },
+   {
+    "folder": "py4/fork-py4eal-main-r2",
+    "pairs": 38,
+    "arm_only": 6,
+    "ref_only": 0,
+    "p": 0.0156
+   },
+   {
+    "folder": "py4e-final/final/fork-room",
+    "pairs": 146,
+    "arm_only": 13,
+    "ref_only": 1,
+    "p": 0.00092
+   },
+   {
+    "folder": "py4e-final/smoke/fork-room",
+    "pairs": 12,
+    "arm_only": 1,
+    "ref_only": 0,
+    "p": 0.5
+   },
+   {
+    "folder": "py4f/devlook-py4e-final/fork-bank-room",
+    "pairs": 145,
+    "arm_only": 8,
+    "ref_only": 0,
+    "p": 0.0039
+   },
+   {
+    "folder": "py4f/fresh94/fork-bank-room",
+    "pairs": 44,
+    "arm_only": 5,
+    "ref_only": 1,
+    "p": 0.109
+   },
+   {
+    "folder": "right banks (py4e-right, py4e-final right x2, devlook right, fresh94 right, q9-smoke right)",
+    "pairs": 130,
+    "arm_only": 0,
+    "ref_only": 0
+   }
+  ],
+  "summed": {
+   "arm_only": 47,
+   "ref_only": 2,
+   "note": "development rows; questions overlap across folders, so the sum is not one independent test"
+  },
+  "reading": "the precursor (a think-close written in the reply) is ban-related beyond noise in 4 folders on their own; the full exact-repeat loop is 1 question (the reference on the same fork and seed stopped after 20 tokens): consistent with ban-driven, not beyond noise"
+ },
+ "gate_replay_of_the_proposal": {
+  "what": "existing answer-turn checks (repeating with progress, shape cap 1024, cover cap 32768) at CHUNK cadence over every stored answer with >= 2 marks (55), window after the last mark (as built) against after the first mark (proposed); answers with one mark are unchanged by construction",
+  "answers_read": 55,
+  "fire_moved": [
+   {
+    "key": "py2gen-159#0",
+    "folder": "modules-cpu/py4/fork-py4e-smoke/py4e",
+    "finish": "stuck",
+    "rule_right": true,
+    "fire_as_built": [
+     "repeat",
+     10863
+    ],
+    "fire_anchored": [
+     "repeat",
+     8192
+    ]
+   },
+   {
+    "key": "py2gen-186#2",
+    "folder": "modules-cpu/py4f/fresh94/fork-bank-room/py4fal",
+    "finish": "length",
+    "rule_right": true,
+    "fire_as_built": null,
+    "fire_anchored": [
+     "repeat",
+     10240
+    ]
+   }
+  ],
+  "newly_touched": "1 answer, 1 q (py2gen-186#2: finish length, rule right, reader not right as the audit infers)",
+  "fired_sooner": "1 answer (py2gen-159#0, PY4e smoke, stuck)",
+  "unchanged": 53,
+  "a_gate_not_a_gain": true,
+  "scope": "the PY part of the gate only (80 PY folders); the change alters every arm that runs the answer-turn reads, so the same replay over all stored records (tool rows first) comes before the build"
+ },
+ "correction": "2026-12-11, same day, before hand-off: the first count of the ban arms (50 answers / 28 q) took bed4/fp-py4ff-c01/antiloop (a first pass with no ban) for a ban arm by a substring match; recounted by exact folder name: 49 / 27. The commit message of 0b35fcf keeps the old figure.",
+ "anchor_verified": "Rollout.take: a </think> taken while the phase is 'answer' goes to looping_now and never changes the phase; tool_reply and thinking_reopened set the phase to 'think', so the next </think> makes a new answer start. The anchor is where the phase last became 'answer'.",
+ "answer_start_callers": {
+  "move_to_the_anchor": [
+   "looping_now window (tir4b ~1941)",
+   "cover base (~1968)",
+   "line_back_due base (~1981)",
+   "rewind_answer floor (~2752)",
+   "close_answer floor (~2769)",
+   "stream_detect.Stream floor at a think_close (driver/stream parity)"
+  ],
+  "stay_on_the_last_mark_open_question_for_the_main_session": [
+   "code_ban_state / channel_code_ban_step / code_ban_step key, thinking and reply slot (~1410-1461): moving it changes PY4f's arm",
+   "reopen_thinking's cut (~2470)",
+   "the exact-answer box search (~2840)"
+  ]
+ },
+ "constant_sources": "repeat check 20 / 8 rounds, 512: external_score.repeating's docstring (the engine's counts; docs/antiloop.md); CHUNK 1,024: tir4b.py comment; loop_start / loop_rewind's 4 rounds: no stated source found (not in docs/plans/2026-11-25-constants.md); an existing constant, flagged"
+}

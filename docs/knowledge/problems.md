@@ -351,12 +351,26 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **Cause:** MIP-Antiloop's current answer-turn detectors rely on exact token cycles (`--early-cycle`), fixed-shape repeats
   (`--shape-cap 1024`), or >= 97 % 12-gram overlap over a 32,768-token window (`--cover-cap 32768`). A drifting or paraphrasing loop
   in the reply stays below 97 % 12-gram cover and never trips `--answer-close`.
+- **Cause of the second shape (read 2026-12-11, code at `9497ef4`, [`py4f-tc-reach.json`](../../results/modules-1205/py4f-tc-reach.json)):**
+  not the thresholds but where the reads start. `Rollout.answer_start` is the place after the **last** `</think>`, and every
+  answer-turn read is anchored there: the repeat / counting / line-back window, `Cover`'s base (it starts afresh when the start
+  moves), and the floors of the rewind and the close. A reply that writes `</think>` once a round (981 tokens a round in
+  `py2gen-186#2`, an exact token cycle of 245 rounds) restarts them all each round, so none ever sees two rounds. `--early-cycle`
+  and `--loop-close` read the thinking only; `--shape-cap` cannot reach a round past 128 collapsed tokens; L18's ban exists only
+  for tool calls. The ban's state is keyed on the same place (rebuilt 236 times in that answer). Replayed on the stored tokens at
+  `CHUNK` cadence with the reads anchored at the turn's first `</think>`, the existing repeat check fires at answer-turn token
+  10,240 instead of never. The precursor, a `</think>` the model writes in its reply, is ban-related: ban arms 49 answers / 27 q
+  against their references' 4 / 3 on the same forks (per folder up to 13 vs 1, p 0.00092); the full loop is 1 q on record.
+  Fix proposed as modules plan PY4f-tc (reuse of TL-gap's cross-boundary read, IV-A7): no new act, constant or ruling.
 - **Status:** open (recorded 2026-12-07 for future MIP-Antiloop development). Meanwhile, Q9 (ruling 18, PR #35) moves post-`</think>`
   ban-only onto the async MIP Token Channel to remove the 1-token HTTP bottleneck. The `PY4f` dev look was cancelled on 2026-12-11 (the
   `fresh94` measurement had already been made); the room bank of `fresh94` waits for a rerun, which this answer-turn loop can kill again while it is open.
+  The second shape (exact repeat across a written `</think>`) has a design, PY4f-tc (2026-12-11, not built), the blocker of that
+  rerun; the drifting shape (`py2gen-40#1`, not in the stored records) stays open.
 - **How not to repeat it:** (1) treat any answer-turn loop that escapes `--cover-cap 32768` as an Antiloop detection gap to measure and
   close with a lower-overlap / semantic-or-progress-based answer-turn guard (with a stated bound and zero right-turned-wrong safety gate);
-  (2) never run post-`</think>` bans over 1-token HTTP polling (ruling 18, Q9).
+  (2) never run post-`</think>` bans over 1-token HTTP polling (ruling 18, Q9); (3) a read anchored at "the last mark" breaks when
+  the model writes the mark itself: anchor an answer-turn read at the turn's start, and give every such path a gate fixture (PB-27).
 
 ### PB-38 Channel-steered `output_block` collides with `stops |= ids.fence` and drops printed Python output; quoted code snippets in `code_output` yield `fits = 0`
 - **Case:** (a) When `--execute` runs a model-written Python block in thinking and returns `output_block` (`\n```output\n...\n```\n`) via `Rollout.queue_steer` instead of plain TOOL-turn `Rollout.inject`, `Rollout.request()` has `stops |= self.ids.fence`, so the opening backticks of `output_block` immediately terminate the request and drop the steered `block output` plan (`done=False, dropped=True`); the model never sees the computed output and reverts to manual tracing. (b) On `code_output` rows under plain `--execute --box` (without steering), the model opens markdown ```` ```python ```` fences to quote the problem's function definition or indented loop snippets without calling `print(...)`, producing `fits = 0` (empty stdout or `IndentationError`); a permanent `seen_fence` guard then disables mid-trace triggers.
@@ -685,11 +699,24 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
     KV slot ที่หาไม่ได้ 6 ครั้งระหว่างนั้นทำให้รอบนี้เป็น dead arm ตาม `d_kv_event` (ERRATA MR-72, `results/modules-1205/py4f-fresh94-audit.json`)
 - **สาเหตุ:** ตัวจับลูปช่วงคำตอบของ MIP-Antiloop ปัจจุบันพึ่ง exact token cycle (`--early-cycle`), ซ้ำรูปเดิม (`--shape-cap 1024`), หรือ 12-gram
   ซ้ำ >= 97 % ในหน้าต่าง 32,768 token (`--cover-cap 32768`) ลูปที่เปลี่ยนถ้อยคำหรือเลื่อนไปเรื่อย ๆ จึงไม่ถึงเกณฑ์ 97 % และไม่สั่ง `--answer-close`
+- **สาเหตุของรูปที่สอง (อ่านเมื่อ 2026-12-11 โค้ดที่ `9497ef4`, [`py4f-tc-reach.json`](../../results/modules-1205/py4f-tc-reach.json)):**
+  ปัญหาไม่ได้อยู่ที่เกณฑ์ แต่อยู่ที่จุดเริ่มอ่าน `Rollout.answer_start` คือตำแหน่งหลัง `</think>` **ตัวสุดท้าย** และตัวอ่านช่วงคำตอบทุกตัว
+  ตั้งต้นจากตรงนั้น ทั้งหน้าต่างของ repeat / counting / line-back ฐานของ `Cover` (เริ่มใหม่ทุกครั้งที่จุดเริ่มขยับ) และพื้นของ rewind กับ close
+  พอ reply เขียน `</think>` รอบละครั้ง (`py2gen-186#2` รอบละ 981 token เป็น exact token cycle 245 รอบ) ทุกตัวก็เริ่มใหม่ทุกรอบ ไม่มีตัวไหน
+  เห็นถึงสองรอบเลย `--early-cycle` กับ `--loop-close` อ่านแค่ thinking `--shape-cap` เอื้อมไม่ถึงรอบที่ยาวเกิน 128 token หลังยุบตัวเลข ส่วน ban
+  แบบ L18 มีแค่สำหรับ tool call state ของ ban เองก็ผูกกับตำแหน่งเดียวกัน (ในคำตอบนั้นถูกสร้างใหม่ 236 ครั้ง) ลอง replay บน token ที่เก็บไว้
+  ตามจังหวะ `CHUNK` โดยให้ตัวอ่านเริ่มที่ `</think>` ตัวแรกของ turn แล้ว repeat check ตัวเดิมก็ทำงานที่ token 10,240 ของช่วงคำตอบ แทนที่จะไม่ทำงานเลย
+  สัญญาณตั้งต้น คือ model เขียน `</think>` ใน reply ของตัวเอง ผูกกับ ban: arm ที่มี ban 49 คำตอบ / 27 ข้อ เทียบ reference 4 / 3 บน fork
+  เดียวกัน (รายโฟลเดอร์สูงสุด 13 vs 1, p 0.00092) ส่วนลูปเต็มรูปมีใน record แค่ 1 ข้อ วิธีแก้ที่เสนออยู่ใน modules plan แถว PY4f-tc
+  (ใช้การอ่านข้ามรอยต่อของ TL-gap ซ้ำ, IV-A7) ไม่มีการแทรกแซงใหม่ ไม่มีค่าคงที่ใหม่ และไม่ต้องขอคำตัดสิน
 - **สถานะ:** เปิดไว้สำหรับพัฒนา MIP-Antiloop ต่อจากข้อมูลนี้ (บันทึก 2026-12-07) ระหว่างนี้ Q9 (คำตัดสินข้อ 18, PR #35) ย้ายการห้ามหลัง `</think>`
   ไปวิ่งบน Async MIP Token Channel เพื่อตัดคอขวด HTTP 1-token ส่วน dev look ของ `PY4f` ยกเลิกไปเมื่อ 2026-12-11 (เพราะวัด `fresh94` ไปแล้ว)
   bank room ของ `fresh94` รอรันใหม่ และลูปในช่องคำตอบแบบนี้ก็ทำให้รอบใหม่ตายได้อีกตราบที่ยังไม่ได้แก้
+  รูปที่สอง (ซ้ำเป๊ะข้าม `</think>` ที่ model เขียนเอง) มีแบบแล้วคือ PY4f-tc (2026-12-11 ยังไม่สร้าง) เป็นตัวขวางของการรันใหม่นั้น
+  ส่วนรูปแบบเลื่อนไปเรื่อย ๆ (`py2gen-40#1` ไม่มีใน record) ยังเปิดอยู่
 - **วิธีไม่ให้ซ้ำ:** (1) นับลูปช่วงคำตอบที่หลุด `--cover-cap 32768` เป็นช่องว่างของ Antiloop เพื่อออกแบบตัวตรวจจับช่วงคำตอบที่ไม่ต้องพึ่ง overlap 97 %
-  (พร้อมที่มาของเพดานและ safety gate 0 คำตอบถูกกลายเป็นผิด); (2) ห้ามรันการห้ามหลัง `</think>` ผ่าน HTTP ทีละ 1 token (คำตัดสินข้อ 18, Q9)
+  (พร้อมที่มาของเพดานและ safety gate 0 คำตอบถูกกลายเป็นผิด); (2) ห้ามรันการห้ามหลัง `</think>` ผ่าน HTTP ทีละ 1 token (คำตัดสินข้อ 18, Q9);
+  (3) ตัวอ่านที่ตั้งต้นที่ "เครื่องหมายตัวสุดท้าย" พังเมื่อ model เขียนเครื่องหมายนั้นเอง ให้ตัวอ่านช่วงคำตอบตั้งต้นที่จุดเริ่มของ turn และทุกเส้นทางแบบนี้ต้องมี gate fixture (PB-27)
 
 ### PB-38 การ steer `output_block` ผ่าน channel ชน `stops |= ids.fence` จน output หาย และการ quote โค้ดโจทย์ใน `code_output` ได้ `fits = 0`
 - **กรณี:** (a) เมื่อ `--execute` รันบล็อก Python แล้วส่ง `output_block` (`\n```output\n...\n```\n`) กลับผ่าน `queue_steer` แทน `inject` ของ TOOL turn ตัว `Rollout.request()` ที่มี `stops |= self.ids.fence` จะตัดคำขอทันทีที่ backtick เปิดของ `output_block` ทำให้แผน `block output` ถูก drop (`done=False, dropped=True`) โมเดลไม่เคยเห็นผลรันแล้วกลับไปไล่มือผิดเอง (b) บนโจทย์ `code_output` ภายใต้ `--execute --box` เปล่า โมเดลเปิด ```` ```python ```` เพื่อ quote โค้ดโจทย์โดยไม่เรียก `print(...)` ได้ `fits = 0` ทำให้ guard `seen_fence` แบบถาวรปิดการทำงานของโหมด B/C โดยไม่จำเป็น
