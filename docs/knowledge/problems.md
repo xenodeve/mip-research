@@ -373,7 +373,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   answer that finished `stop`.
   Live use (`-r2`) is the main session's call; the drifting shape (`py2gen-40#1`, not in the stored records) stays open.
   **Scope (2026-12-11):** the flag is for PY4f's arms only (`smoke_l4.PY4F_AL_TA`, the `py4fta` pair) and stays out of `stack`
-  until measured there: the replay moved two first fires on math wrong answers too. A rerun on `fresh94` is diagnostic only (the
+  until measured there: the replay moved the first fire on 6 math wrong answers (4 q) too. A rerun on `fresh94` is diagnostic only (the
   flag was built from its case answer); PY4f's measurement is the new pre-registered set `fresh-1211`
   ([`py4f-fresh1211-manifest.json`](../../results/modules-1205/py4f-fresh1211-manifest.json)). `fresh94`'s bank addendum
   ([`py4f-fresh94-bank-addendum.json`](../../results/modules-1205/py4f-fresh94-bank-addendum.json), written after attempt 1): at
@@ -730,7 +730,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   model เขียน `</think>` เองไม่กี่ token หลังการปิดลูปของ runner line-back จึงอ่านที่จุดข้าม 4,096 อีกจุด) ไม่มีจุดทำงานใหม่บนคำตอบที่จบ
   `stop` เลย จะใช้แบบ live ใน `-r2` หรือไม่ ให้ main session ตัดสิน ส่วนรูปแบบเลื่อนไปเรื่อย ๆ (`py2gen-40#1` ไม่มีใน record) ยังเปิดอยู่
   **ขอบเขต (2026-12-11):** flag นี้ใช้กับ arm ของ PY4f เท่านั้น (`smoke_l4.PY4F_AL_TA` คู่ `py4fta`) และอยู่นอก `stack` จนกว่าจะวัดที่นั่น
-  เพราะ replay ขยับจุดทำงานครั้งแรกบนคำตอบผิดของ math ด้วยสองจุด การรันซ้ำบน `fresh94` เป็น diagnostic เท่านั้น (flag สร้างจากคำตอบกรณีนั้น)
+  เพราะ replay ขยับจุดทำงานครั้งแรกบนคำตอบผิดของ math ด้วย 6 คำตอบ (4 ข้อ) การรันซ้ำบน `fresh94` เป็น diagnostic เท่านั้น (flag สร้างจากคำตอบกรณีนั้น)
   การวัดของ PY4f คือชุดใหม่ที่ลงทะเบียนล่วงหน้า `fresh-1211`
   ([`py4f-fresh1211-manifest.json`](../../results/modules-1205/py4f-fresh1211-manifest.json)) bank addendum ของ `fresh94`
   ([`py4f-fresh94-bank-addendum.json`](../../results/modules-1205/py4f-fresh94-bank-addendum.json) เขียนหลังรอบแรก): ที่ continuation
