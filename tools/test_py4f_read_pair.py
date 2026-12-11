@@ -41,7 +41,9 @@ class ReadPair(unittest.TestCase):
     def fixture(self):
         # a: the new arm right after a rewind and a close (its window from before the reply's last mark), the base wrong (banned, then
         #    another value); b: the base right, the new arm wrong (a turned-wrong pair); c: both wrong, the new arm finished `length`
-        #    though the rule scored its text right; d: the new arm took a banned token; e: both end on 'cab' with no ban step
+        #    though the rule scored its text right; d: the new arm took a banned token; e: both end on 'cab' with no ban step;
+        # f: the base right, the new arm finished `length` with its text scored right (turned wrong only on the length-wrong counts);
+        # g: both end on 'cab' though a ban step stood in the reply (the value written whole on the box's way: no step held it)
         acts = [dict(kind='answer rewind', at=40, rewind=2, anchor=20, answer_start=35, before_last_mark=True,
                      reads_held={'repeat': 1}),
                 dict(kind='answer close', at=60, anchor=20, answer_start=35, before_last_mark=False, reads_held={'repeat': 2})]
@@ -49,41 +51,51 @@ class ReadPair(unittest.TestCase):
                 rec('b', 'py4fal', True, BOX_REPLY),
                 rec('c', 'py4fal', False, FALSE_REPLY, [ban_ev(13)]),
                 rec('d', 'py4fal', False, FALSE_REPLY, [ban_ev(13)]),
-                rec('e', 'py4fal', False, FALSE_REPLY)]
+                rec('e', 'py4fal', False, FALSE_REPLY),
+                rec('f', 'py4fal', True, BOX_REPLY),
+                rec('g', 'py4fal', False, FALSE_REPLY, [ban_ev(13)])]
         new = [rec('a', 'py4fta', True, BOX_REPLY, [ban_ev(13)] + acts, tokens=50, seconds=5.0),
                rec('b', 'py4fta', False, FALSE_REPLY, [ban_ev(13)]),
                rec('c', 'py4fta', True, BOX_REPLY, [ban_ev(13)], finish='length', tokens=1000, seconds=100.0),
                rec('d', 'py4fta', False, FALSE_REPLY, [ban_ev(13, taken=True)]),
-               rec('e', 'py4fta', False, FALSE_REPLY)]
+               rec('e', 'py4fta', False, FALSE_REPLY),
+               rec('f', 'py4fta', True, BOX_REPLY, finish='length'),
+               rec('g', 'py4fta', False, FALSE_REPLY, [ban_ev(13)])]
         same = dict(verdict='same')
         diff = dict(verdict='different')
-        self.write(self.tmp / 'base', base, {'a#0': diff, 'b#0': same, 'c#0': diff, 'd#0': diff, 'e#0': diff})
-        self.write(self.tmp / 'new', new, {'a#0': same, 'b#0': diff, 'c#0': same, 'd#0': diff, 'e#0': diff})
-        return self.rows('abcde')
+        self.write(self.tmp / 'base', base, {'a#0': diff, 'b#0': same, 'c#0': diff, 'd#0': diff, 'e#0': diff, 'f#0': same,
+                                             'g#0': diff})
+        self.write(self.tmp / 'new', new, {'a#0': same, 'b#0': diff, 'c#0': same, 'd#0': diff, 'e#0': diff, 'f#0': same,
+                                           'g#0': diff})
+        return self.rows('abcdefg')
 
     def test_the_pair_counts_and_the_length_rule(self):
         out = F.read_pair(self.tmp / 'base', self.tmp / 'new', self.fixture())
         self.assertEqual(out['arms'], dict(base='py4fal', new='py4fta'))
-        self.assertEqual(out['pairs'], 5)
-        # as scored: the new arm right on a and c (c finished length), the base on b
-        self.assertEqual(out['rule'], dict(base=1, new=2, new_only=2, base_only=1, p=0.5, new_only_ids=['a#0', 'c#0'],
+        self.assertEqual(out['pairs'], 7)
+        # as scored: the new arm right on a, c and f (c and f finished length), the base on b and f
+        self.assertEqual(out['rule'], dict(base=2, new=3, new_only=2, base_only=1, p=0.5, new_only_ids=['a#0', 'c#0'],
                                            base_only_ids=['b#0']))
         # a length finish read as wrong on rule and reader (A5's amendment of rule d): c is no longer a win of the new arm
         self.assertEqual(out['length_wrong']['rule']['new_only_ids'], ['a#0'])
         self.assertEqual(out['length_wrong']['reader']['new_only_ids'], ['a#0'])
-        self.assertEqual(out['length_wrong']['length_answers']['new'], dict(answers=1, questions=1, ids=['c#0']))
+        self.assertEqual(out['length_wrong']['length_answers']['new'], dict(answers=2, questions=2, ids=['c#0', 'f#0']))
+        self.assertEqual(out['length_wrong']['rule']['base_only_ids'], ['b#0', 'f#0'])
         self.assertEqual(out['length_wrong']['length_answers']['base'], dict(answers=0, questions=0, ids=[]))
         # corrected: rule AND reader same AND finish stop
-        self.assertEqual((out['corrected']['base'], out['corrected']['new']), (1, 1))
+        self.assertEqual((out['corrected']['base'], out['corrected']['new']), (2, 1))
         self.assertEqual(out['corrected']['new_only_ids'], ['a#0'])
 
     def test_each_arm_has_its_own_stops(self):
         out = F.read_pair(self.tmp / 'base', self.tmp / 'new', self.fixture())
         self.assertEqual(out['stop']['new']['a right answer of the base turned wrong in the new arm (rule)'], ['b#0'])
         self.assertEqual(out['stop']['new']['a right answer of the base turned wrong in the new arm (reader)'], ['b#0'])
+        for name in ('rule', 'reader'):   # f turns wrong only when its `length` finish is read as wrong
+            self.assertEqual(out['stop']['new'][f'a right answer of the base turned wrong in the new arm ({name}, length wrong)'],
+                             ['b#0', 'f#0'])
         self.assertEqual(out['stop']['new']['a banned token taken (the bias not honoured)'], ['d#0'])
         self.assertEqual(out['stop']['base']['a banned token taken (the bias not honoured)'], [])
-        self.assertEqual(out['answer_rewinds']['new']['per_answer'], {'0': 4, '1': 1})
+        self.assertEqual(out['answer_rewinds']['new']['per_answer'], {'0': 6, '1': 1})
         self.assertEqual(out['stop']['new']['more than 2 answer rewinds'], [])
         self.assertIn('ban: an answer close that ended on a value proved false', out['stop']['base'])
 
@@ -94,10 +106,11 @@ class ReadPair(unittest.TestCase):
         self.assertEqual([a['read'] for a in t['by_key']['a#0']], [['repeat'], ['repeat']])
         tt = out['tokens_and_time']['new']
         self.assertEqual(tt['touched_by_an_answer_act'], dict(answers=1, questions=1, continuation_tokens=50, seconds=5.0))
-        self.assertEqual(tt['rest']['continuation_tokens'], 1030)
-        # e ends on the value proved false with no ban step, in both arms; d's reply held a ban step, so it is not in the class
-        self.assertEqual(out['false_ended_no_ban_hit']['new']['ids'], ['e#0'])
-        self.assertEqual(out['false_ended_no_ban_hit']['base']['ids'], ['e#0'])
+        self.assertEqual(tt['rest']['continuation_tokens'], 1050)
+        # ends on the value proved false with no step whose ban held the written token: b and g (ban steps, none taken) and e (no ban
+        # step); d's taken token is a hit. In the base, a, c and d end false too, their bans honoured
+        self.assertEqual(out['false_ended_no_ban_hit']['new']['ids'], ['b#0', 'e#0', 'g#0'])
+        self.assertEqual(out['false_ended_no_ban_hit']['base']['ids'], ['a#0', 'c#0', 'd#0', 'e#0', 'g#0'])
         self.assertNotIn("'cab'", json.dumps(out))
         self.assertNotIn(BOX, json.dumps(out))
 
@@ -128,6 +141,7 @@ class ReadBanAdded(unittest.TestCase):
             self.assertEqual((out['corrected']['ref'], out['corrected']['ban']), (1, 1))
             self.assertEqual(out['tokens_and_time']['ban']['touched_by_an_answer_act']['answers'], 0)
             self.assertEqual(out['false_ended_no_ban_hit']['ref']['ids'], ['a#0'])   # withheld nothing, ends false
+            self.assertEqual(out['stop']['a right answer turned wrong (rule, length wrong)'], [])   # a was wrong in the reference
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

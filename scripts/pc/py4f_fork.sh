@@ -7,7 +7,9 @@
 # This script draws no rows and builds no bank: the fresh draw, its reference first pass (ANTILOOP + --code-check, as PY4e's) and
 # its banks (py4d_fork.py bank, py4e_followup.py bank-right) are their own stages, with read rules committed before the draw.
 #
-#   sh scripts/pc/py4f_fork.sh --dry|--go SHA SET [--pair py4fal|py4fta] BANK...
+#   sh scripts/pc/py4f_fork.sh --dry|--go SHA SET [--pair py4fal|py4fta] [--live N] BANK...
+# --live N (default 6, FK_LIVE, PY4e's fork config): the answers in flight, 1-6, as a bank addendum's KV sizing fixes it (read rules
+# addendum A5's live_rule: the largest n <= 6 whose n longest answers plus n x 10,509 fit the 262,144 pool); np is N + 1.
 # --pair (default py4fal, every name and check as before): py4fta runs py4fta-ref then py4fta (smoke_l4.PY4F_AL_TA = PY4F_AL with
 # --turn-anchor, PY4f-tc), needs the stamp's code-check-ban-read-antiloop-turn-anchor set too, and writes to fork-<bank>-ta, so a py4fal
 # folder of the same bank is never taken for it (nor rolled to -r2 as a dead-arm rerun); its read-ban is read-py4fta.json, and when
@@ -22,14 +24,21 @@
 # is kept (its reader and read run again); a complete one (DONE) is skipped; a folder that holds neither is never reused (-r2, -r3).
 [ -n "${DRY+x}${GO+x}" ] && { echo "DRY or GO is set in the environment: unset it; the mode is the first argument (--dry or --go)"; exit 1; }
 MODE=${1:-}; SHA=${2:-}; SETN=${3:-}
-USAGE="usage: sh py4f_fork.sh --dry|--go SHA SET [--pair py4fal|py4fta] BANK..."
+USAGE="usage: sh py4f_fork.sh --dry|--go SHA SET [--pair py4fal|py4fta] [--live N] BANK..."
 case $MODE in --dry|--go) ;; *) echo "$USAGE"; exit 1 ;; esac
 echo "$SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "SHA must be the frozen tree's full commit (40 hex): $USAGE"; exit 1; }
 echo "$SETN" | grep -Eq '^[A-Za-z0-9._-]+$' || { echo "SET must be a plain name: $USAGE"; exit 1; }
 shift 3
-PAIR=py4fal
-if [ "${1:-}" = --pair ]; then PAIR=${2:-}; shift 2 2>/dev/null || shift $#; fi
+PAIR=py4fal; LIVE_ARG=6
+while :; do
+  case "${1:-}" in
+    --pair) PAIR=${2:-}; shift 2 2>/dev/null || shift $# ;;
+    --live) LIVE_ARG=${2:-}; shift 2 2>/dev/null || shift $# ;;
+    *) break ;;
+  esac
+done
 case $PAIR in py4fal|py4fta) ;; *) echo "--pair must be py4fal or py4fta: $USAGE"; exit 1 ;; esac
+case $LIVE_ARG in [1-6]) ;; *) echo "--live must be 1 to 6: $USAGE"; exit 1 ;; esac
 [ $# -ge 1 ] || { echo "no bank: $USAGE"; exit 1; }
 BANKS="$*"
 for B in $BANKS; do case $B in *.jsonl) ;; *) echo "a bank is a .jsonl file: $B"; exit 1 ;; esac; done
@@ -39,7 +48,7 @@ W=C:/Users/xenod/mip-work
 TREE=$W/run-$SHORT
 REPO=${REPO:-/d/Github/mip-research}          # the runner scripts (py4d_fork.py with the py4fal pair, this file)
 GPU=1                                         # RTX 5060 Ti; fixed, as the report states
-FK_LIVE=6;  FK_CTX=262144                     # r2's fork config (fork-py4eal-main-r2: np 7, -c 262144), as py4e_final.sh
+FK_LIVE=$LIVE_ARG;  FK_CTX=262144             # r2's fork config (fork-py4eal-main-r2: np 7, -c 262144), as py4e_final.sh; --live N
 SAMPLES=2
 PORT=8093; MIP_PORT=8095                      # pc_firstpass.sh's ports for GPU 1
 SRV=C:/AI/llama.cpp-mip2/build-w4a8-mip/bin/llama-server.exe
@@ -80,8 +89,10 @@ pick() {  # $1 base path, $2 completeness test function: base, base-r2, ... (a c
   echo "$d"
 }
 fk_done() { [ -f $1/DONE ]; }
-fk_gen() { grep -q "^tir4b exit 0" $1/$PAIR-ref.log 2>/dev/null && grep -q "^tir4b exit 0" $1/$PAIR.log 2>/dev/null; }   # both arms generated
-base_gen() { grep -q "^tir4b exit 0" $1/py4fal-ref.log 2>/dev/null && grep -q "^tir4b exit 0" $1/py4fal.log 2>/dev/null; }   # the py4fal pair's
+# a folder judged a dead arm under c_arm_dies after its arms exited 0 (a KV string, short records) gets a DEAD file by hand, holding
+# the reason: it is then neither taken as generated nor read as a base, and the next free name (-r2, -r3) runs the stage again
+fk_gen() { [ ! -f $1/DEAD ] && grep -q "^tir4b exit 0" $1/$PAIR-ref.log 2>/dev/null && grep -q "^tir4b exit 0" $1/$PAIR.log 2>/dev/null; }   # both arms generated
+base_gen() { [ ! -f $1/DEAD ] && grep -q "^tir4b exit 0" $1/py4fal-ref.log 2>/dev/null && grep -q "^tir4b exit 0" $1/py4fal.log 2>/dev/null; }   # the py4fal pair's
 left_of() { (cd $TREE && PYTHONPATH=$TREE python $REPO/scripts/pc/py4d_fork.py missing $1 2>/dev/null) || echo unknown; }
 
 fork_one() {  # $1 the bank file

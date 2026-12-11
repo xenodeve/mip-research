@@ -181,9 +181,10 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    answer, naming one primary comparison (its contents listed in A5); the Q9 channel cadence pinned for both arms; a stamp with
    nothing skipped, a `--dry` log and the bank addendum (A5b, with `--live`) before the forks; **rule d amended for this set:** an
    answer that finishes `length` is wrong on rule and reader and stays in the pairs, an attempt is dead only on a non-zero exit,
-   short records or a KV line while a non-`length` answer was generating, at most 2 reruns (so a loop the arm misses is not re-rolled
-   away). KV sizing assumed from `fresh94`'s bank lengths: `--live` 6 leaves 15,028 cells, 5 leaves 53,568; A5b fixes it on the real
-   bank. Runners: `py4f_stage1.sh ... fresh-1211` (folders `fp-py4fg-*`), `py4f_fork.sh ... [--pair py4fal|py4fta]` (default
+   short records or a KV string that alters an answer in flight (context shift, `truncated = 1`, over the context; the purge-and-retry
+   lines are recorded), at most 2 reruns (so a loop the arm misses is not re-rolled away). KV sizing assumed from `fresh94`'s bank
+   lengths: `--live` 6 leaves 15,028 cells, 5 leaves 53,568; A5b fixes it on the real bank and passes it as `--live n`. Runners:
+   `py4f_stage1.sh ... fresh-1211` (folders `fp-py4fg-*`), `py4f_fork.sh ... [--pair py4fal|py4fta] [--live n]` (default
    unchanged, tested byte for byte against `afaa220`'s `--dry`), `py4d_fork.py read-pair` (two ban arms) and `read-ban`'s added
    counters (corrected score, length-wrong pairs, tokens-and-time split, answer rewinds from events, `false_ended_no_ban_hit` ids).
    **Next:** stage A (above); then stage 1 on `fresh-1211` after the smoke, the nine-item report and the advisor's go.
@@ -625,9 +626,9 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    เข้ามาได้ด้วย addendum A6 ที่เขียนหลังอ่าน stage A และก่อนคำตอบ fork แรก โดยระบุการเทียบหลักคู่เดียว (สิ่งที่ A6 ต้องมีอยู่ใน A5);
    ปัก cadence ของ channel Q9 ให้ทั้งสอง arm; ก่อน fork ต้องมี stamp ที่ไม่ข้ามขั้น, log ของ `--dry` และ bank addendum (A5b พร้อม
    `--live`); **แก้กติกา d สำหรับชุดนี้:** คำตอบที่จบ `length` นับว่าผิดทั้ง rule และ reader และอยู่ในคู่ต่อไป attempt ตายเฉพาะเมื่อ exit
-   ไม่ใช่ 0, records ไม่ครบ หรือมีข้อความ KV ขณะที่คำตอบที่ไม่ได้จบ `length` ยังสร้างอยู่ รันซ้ำได้ไม่เกิน 2 ครั้ง (ลูปที่ arm จับไม่ได้จึงไม่ถูก
-   สุ่มใหม่จนหายไป) KV sizing สมมติจากความยาว bank ของ `fresh94`: `--live` 6 เหลือ 15,028 cell, 5 เหลือ 53,568; A5b กำหนดจาก bank จริง
-   runner: `py4f_stage1.sh ... fresh-1211` (โฟลเดอร์ `fp-py4fg-*`), `py4f_fork.sh ... [--pair py4fal|py4fta]` (ค่า default เหมือนเดิม
+   ไม่ใช่ 0, records ไม่ครบ หรือมีข้อความ KV ที่เปลี่ยนคำตอบที่กำลังสร้าง (context shift, `truncated = 1`, เกิน context; บรรทัดล้าง slot แล้วลองใหม่บันทึกไว้เฉยๆ) รันซ้ำได้ไม่เกิน 2 ครั้ง (ลูปที่ arm จับไม่ได้จึงไม่ถูก
+   สุ่มใหม่จนหายไป) KV sizing สมมติจากความยาว bank ของ `fresh94`: `--live` 6 เหลือ 15,028 cell, 5 เหลือ 53,568; A5b กำหนดจาก bank จริงแล้วส่งเป็น `--live n`
+   runner: `py4f_stage1.sh ... fresh-1211` (โฟลเดอร์ `fp-py4fg-*`), `py4f_fork.sh ... [--pair py4fal|py4fta] [--live n]` (ค่า default เหมือนเดิม
    ทดสอบทุก byte กับ `--dry` ของ `afaa220`), `py4d_fork.py read-pair` (ban arm สองตัวเทียบกัน) และตัวนับที่เพิ่มใน `read-ban` (คะแนน
    corrected, คู่ที่นับ length เป็นผิด, token และเวลาแยกตามการแตะของ answer act, answer rewind นับจาก events, id ของ
    `false_ended_no_ban_hit`) **ถัดไป:** stage A (ด้านบน) แล้ว stage 1 บน `fresh-1211` หลัง smoke รายงานเก้าข้อ และ go ของ advisor

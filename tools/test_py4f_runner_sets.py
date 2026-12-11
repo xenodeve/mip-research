@@ -107,7 +107,9 @@ class NewArguments(unittest.TestCase):
         for script, args, want in ((STAGE1, ('--dry', 'rows', self.SHA, 'final'), 'fresh-1211, fresh94 or smoke'),
                                    (FORK, ('--dry', self.SHA, 's', '--pair', 'py4e', 'b.jsonl'), '--pair must be'),
                                    (FORK, ('--dry', self.SHA, 's', '--pair'), '--pair must be'),
-                                   (FORK, ('--dry', self.SHA, 's', '--pair', 'py4fta'), 'no bank')):
+                                   (FORK, ('--dry', self.SHA, 's', '--pair', 'py4fta'), 'no bank'),
+                                   (FORK, ('--dry', self.SHA, 's', '--live', '7', 'b.jsonl'), '--live must be'),
+                                   (FORK, ('--dry', self.SHA, 's', '--live', '0', 'b.jsonl'), '--live must be')):
             with self.subTest(args=args):
                 r = run_sh(script, *args)
                 self.assertEqual(r.returncode, 1)
@@ -115,7 +117,8 @@ class NewArguments(unittest.TestCase):
 
     def test_the_new_set_and_pair_reach_the_machine_checks(self):
         for script, args in ((STAGE1, ('--dry', 'all', self.SHA, 'fresh-1211')),
-                             (FORK, ('--dry', self.SHA, 's', '--pair', 'py4fta', 'b.jsonl'))):
+                             (FORK, ('--dry', self.SHA, 's', '--pair', 'py4fta', 'b.jsonl')),
+                             (FORK, ('--dry', self.SHA, 's', '--live', '5', '--pair', 'py4fta', 'b.jsonl'))):
             with self.subTest(script=script.name):
                 r = run_sh(script, *args)
                 self.assertEqual(r.returncode, 1)

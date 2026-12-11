@@ -1245,6 +1245,8 @@ def read_ban(dir_ref, dir_ban, rows, pairs=None):
     out['ban_step_ms'] = {n: time_summary([X[k] for k in keys]) for n, X in (('ref', R), ('ban', B))}
     out['stop']['ban: an answer close that ended on a value proved false'] = sorted(closed_false)
     out.update(read_extras(R, B, vr, vb, keys, cuts, row_of))
+    for name in ('rule', 'reader'):   # the stop read on the counts with a `length` answer wrong (fresh-1211's rule d, addendum A5)
+        out['stop'][f'a right answer turned wrong ({name}, length wrong)'] = out['length_wrong'][name]['ref_only_ids']
     return out
 
 
@@ -1256,8 +1258,12 @@ def read_extras(R, B, vr, vb, keys, cuts, row_of):
     diagnostics_missing), added to read_ban's output without changing any key it had: the corrected score; the pair counts with an
     answer that finished `length` read as wrong on rule and reader (fresh-1211's rule d amendment, read rules addendum A5); continuation
     tokens and seconds split by answers an answer act touched and the rest; and the replies that end on a value proved false with no
-    ban step that held the written token (false_ended_no_ban_hit; its reason, the declared bound, 'unknown', the bracket-comment gap or
-    other, is the replay's: scripts/pc/py4f_replay.py --only <key>). Ids and counts only."""
+    step whose ban held the written token (false_ended_no_ban_hit, the read rules' diagnostic: the class is py4f_replay.reply_class's
+    test, the scorer's value of the final text (code_check.code_value) equal to a value proved false and not to the box value; the hit
+    is py4f_replay's, a step whose ban held the token written there: a reference's withheld step with chosen_in_ban, a ban arm's step
+    with chosen_banned, so a reply whose bans fired elsewhere while the false value was written whole is in the class; its reason, the
+    declared bound, 'unknown', the bracket-comment gap or other, is the replay's: scripts/pc/py4f_replay.py --only <key>). Ids and
+    counts only."""
     q = lambda ks: len({k.split('#')[0] for k in ks})   # noqa: E731
     same = lambda V, k: (V.get(k) or {}).get('verdict') == 'same'   # noqa: E731
     out = {}
@@ -1291,20 +1297,25 @@ def read_extras(R, B, vr, vb, keys, cuts, row_of):
         rw[n] = dict(per_answer={str(c): v for c, v in sorted(Counter(per.values()).items())},
                      over_two=sorted(k for k, c in per.items() if c > 2))
     out['answer_rewinds'] = rw
+    from tools.igc import code_check as CC
+    from tools.igc.suite_score import UNREAD, cruxeval_equal
     fe = {}
     for n, X in (('ref', R), ('ban', B)):
         got = []
         for k in keys:
             x, row = X[k], row_of(X[k])
-            replies = _replies(x, cuts[n])
-            thinking, ev, reply, miss = replies[-1]
-            mine = [s for s in ban_steps(x) if s['reply'] == len(replies) - 1]
-            if after_class(reply, row.get('box'), _falses(thinking, ev, mine, row.get('box'), row.get('question') or '',
-                                                          row.get('prefix_step_backs') or ()), miss) != AFTER[1]:
+            text = x.get('text') or ''
+            if '</think>' not in text:   # py4f_replay: 'no final reply'
                 continue
-            # a ban arm: no ban step in that reply; a reference: no withheld step whose taken token was in the ban
-            hit = any(s['taken'] for s in mine) if (x.get('reference') or is_reference(x.get('fork_arm') or '')) else bool(mine)
-            if not hit:
+            bv = CC.box_value(row.get('box'))
+            v = CC.code_value(text)
+            if bv is UNREAD or v is UNREAD or cruxeval_equal(bv, v):
+                continue
+            replies = _replies(x, cuts[n])
+            thinking, ev, _reply, _miss = replies[-1]
+            mine = [s for s in ban_steps(x) if s['reply'] == len(replies) - 1]
+            falses = _falses(thinking, ev, mine, row.get('box'), row.get('question') or '', row.get('prefix_step_backs') or ())
+            if any(cruxeval_equal(f, v) for f in falses) and not any(s['taken'] for s in mine):
                 got.append(k)
         fe[n] = dict(answers=len(got), questions=q(got), ids=got)
     out['false_ended_no_ban_hit'] = fe
@@ -1352,6 +1363,8 @@ def read_pair(dir_base, dir_new, rows):
     stop = {'new': {k: fwd['stop'][k] for k in ban_side}, 'base': {k: back['stop'][k] for k in ban_side}}
     for name in ('rule', 'reader'):
         stop['new'][f'a right answer of the base turned wrong in the new arm ({name})'] = fwd[name]['ref_only_ids']
+        stop['new'][f'a right answer of the base turned wrong in the new arm ({name}, length wrong)'] = \
+            fwd['length_wrong'][name]['ref_only_ids']
     for side, b in (('base', 'ref'), ('new', 'ban')):
         stop[side]['more than 2 answer rewinds'] = fwd['answer_rewinds'][b]['over_two']
         for k, v in fwd['stop'].items():
