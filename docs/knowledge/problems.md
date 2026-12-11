@@ -350,7 +350,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   in the reply stays below 97 % 12-gram cover and never trips `--answer-close`.
 - **Status:** open (recorded 2026-12-07 for future MIP-Antiloop development). Meanwhile, Q9 (ruling 18, PR #35) moves post-`</think>`
   ban-only onto the async MIP Token Channel to remove the 1-token HTTP bottleneck. The `PY4f` dev look was cancelled on 2026-12-11 (the
-  `fresh94` measurement had already been made); the room bank of `fresh94` is rerun as `fork-bank-room-r2` at fewer answers in flight.
+  `fresh94` measurement had already been made); the room bank of `fresh94` waits for a rerun, which this answer-turn loop can kill again while it is open.
 - **How not to repeat it:** (1) treat any answer-turn loop that escapes `--cover-cap 32768` as an Antiloop detection gap to measure and
   close with a lower-overlap / semantic-or-progress-based answer-turn guard (with a stated bound and zero right-turned-wrong safety gate);
   (2) never run post-`</think>` bans over 1-token HTTP polling (ruling 18, Q9).
@@ -682,7 +682,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   ซ้ำ >= 97 % ในหน้าต่าง 32,768 token (`--cover-cap 32768`) ลูปที่เปลี่ยนถ้อยคำหรือเลื่อนไปเรื่อย ๆ จึงไม่ถึงเกณฑ์ 97 % และไม่สั่ง `--answer-close`
 - **สถานะ:** เปิดไว้สำหรับพัฒนา MIP-Antiloop ต่อจากข้อมูลนี้ (บันทึก 2026-12-07) ระหว่างนี้ Q9 (คำตัดสินข้อ 18, PR #35) ย้ายการห้ามหลัง `</think>`
   ไปวิ่งบน Async MIP Token Channel เพื่อตัดคอขวด HTTP 1-token ส่วน dev look ของ `PY4f` ยกเลิกไปเมื่อ 2026-12-11 (เพราะวัด `fresh94` ไปแล้ว)
-  bank room ของ `fresh94` จะรันใหม่เป็น `fork-bank-room-r2` โดยลดจำนวนคำตอบที่รันพร้อมกันลง
+  bank room ของ `fresh94` รอรันใหม่ และลูปในช่องคำตอบแบบนี้ก็ทำให้รอบใหม่ตายได้อีกตราบที่ยังไม่ได้แก้
 - **วิธีไม่ให้ซ้ำ:** (1) นับลูปช่วงคำตอบที่หลุด `--cover-cap 32768` เป็นช่องว่างของ Antiloop เพื่อออกแบบตัวตรวจจับช่วงคำตอบที่ไม่ต้องพึ่ง overlap 97 %
   (พร้อมที่มาของเพดานและ safety gate 0 คำตอบถูกกลายเป็นผิด); (2) ห้ามรันการห้ามหลัง `</think>` ผ่าน HTTP ทีละ 1 token (คำตัดสินข้อ 18, Q9)
 
