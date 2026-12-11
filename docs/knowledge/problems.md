@@ -365,8 +365,12 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **Status:** open (recorded 2026-12-07 for future MIP-Antiloop development). Meanwhile, Q9 (ruling 18, PR #35) moves post-`</think>`
   ban-only onto the async MIP Token Channel to remove the 1-token HTTP bottleneck. The `PY4f` dev look was cancelled on 2026-12-11 (the
   `fresh94` measurement had already been made); the room bank of `fresh94` waits for a rerun, which this answer-turn loop can kill again while it is open.
-  The second shape (exact repeat across a written `</think>`) has a design, PY4f-tc (2026-12-11, not built), the blocker of that
-  rerun; the drifting shape (`py2gen-40#1`, not in the stored records) stays open.
+  The second shape (exact repeat across a written `</think>`) is built as PY4f-tc's `--turn-anchor` (2026-12-11, off by default):
+  the answer-turn reads start where the phase last became `answer`. Replay over every stored answer (`mip-work`, 1,926 folders;
+  [`py4f-tc-replay.json`](../../results/modules-1205/py4f-tc-replay.json)): the first fire moves on 8 answers, 2 right (the case
+  answer `py2gen-186#2` none -> 10,240, finished `length`; `py2gen-159#0` sooner, stuck either way) and 6 wrong (math, a model
+  `</think>` a few tokens after a runner loop close, a line-back sampling shift); no new fire on an answer that finished `stop`.
+  Live use (`-r2`) is the main session's call; the drifting shape (`py2gen-40#1`, not in the stored records) stays open.
 - **How not to repeat it:** (1) treat any answer-turn loop that escapes `--cover-cap 32768` as an Antiloop detection gap to measure and
   close with a lower-overlap / semantic-or-progress-based answer-turn guard (with a stated bound and zero right-turned-wrong safety gate);
   (2) never run post-`</think>` bans over 1-token HTTP polling (ruling 18, Q9); (3) a read anchored at "the last mark" breaks when
@@ -712,8 +716,12 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **สถานะ:** เปิดไว้สำหรับพัฒนา MIP-Antiloop ต่อจากข้อมูลนี้ (บันทึก 2026-12-07) ระหว่างนี้ Q9 (คำตัดสินข้อ 18, PR #35) ย้ายการห้ามหลัง `</think>`
   ไปวิ่งบน Async MIP Token Channel เพื่อตัดคอขวด HTTP 1-token ส่วน dev look ของ `PY4f` ยกเลิกไปเมื่อ 2026-12-11 (เพราะวัด `fresh94` ไปแล้ว)
   bank room ของ `fresh94` รอรันใหม่ และลูปในช่องคำตอบแบบนี้ก็ทำให้รอบใหม่ตายได้อีกตราบที่ยังไม่ได้แก้
-  รูปที่สอง (ซ้ำเป๊ะข้าม `</think>` ที่ model เขียนเอง) มีแบบแล้วคือ PY4f-tc (2026-12-11 ยังไม่สร้าง) เป็นตัวขวางของการรันใหม่นั้น
-  ส่วนรูปแบบเลื่อนไปเรื่อย ๆ (`py2gen-40#1` ไม่มีใน record) ยังเปิดอยู่
+  รูปที่สอง (ซ้ำเป๊ะข้าม `</think>` ที่ model เขียนเอง) สร้างแล้วเป็น `--turn-anchor` ของ PY4f-tc (2026-12-11 ปิดไว้เป็นค่าเริ่มต้น)
+  ตัวอ่านช่วงคำตอบเริ่มที่จุดที่ phase กลายเป็น `answer` ครั้งล่าสุด พอ replay บนทุกคำตอบที่เก็บไว้ (`mip-work` 1,926 โฟลเดอร์,
+  [`py4f-tc-replay.json`](../../results/modules-1205/py4f-tc-replay.json)) จุดทำงานครั้งแรกขยับ 8 คำตอบ เป็นคำตอบถูก 2 (คำตอบที่เป็นกรณีนี้
+  `py2gen-186#2` จากไม่ทำงานเป็น 10,240 จบ `length` กับ `py2gen-159#0` ที่เร็วขึ้น stuck ทั้งสองแบบ) และคำตอบผิด 6 (math ทั้งหมด
+  model เขียน `</think>` เองไม่กี่ token หลังการปิดลูปของ runner จังหวะสุ่มอ่าน line-back จึงเลื่อนไป) ไม่มีจุดทำงานใหม่บนคำตอบที่จบ
+  `stop` เลย จะใช้แบบ live ใน `-r2` หรือไม่ ให้ main session ตัดสิน ส่วนรูปแบบเลื่อนไปเรื่อย ๆ (`py2gen-40#1` ไม่มีใน record) ยังเปิดอยู่
 - **วิธีไม่ให้ซ้ำ:** (1) นับลูปช่วงคำตอบที่หลุด `--cover-cap 32768` เป็นช่องว่างของ Antiloop เพื่อออกแบบตัวตรวจจับช่วงคำตอบที่ไม่ต้องพึ่ง overlap 97 %
   (พร้อมที่มาของเพดานและ safety gate 0 คำตอบถูกกลายเป็นผิด); (2) ห้ามรันการห้ามหลัง `</think>` ผ่าน HTTP ทีละ 1 token (คำตัดสินข้อ 18, Q9);
   (3) ตัวอ่านที่ตั้งต้นที่ "เครื่องหมายตัวสุดท้าย" พังเมื่อ model เขียนเครื่องหมายนั้นเอง ให้ตัวอ่านช่วงคำตอบตั้งต้นที่จุดเริ่มของ turn และทุกเส้นทางแบบนี้ต้องมี gate fixture (PB-27)

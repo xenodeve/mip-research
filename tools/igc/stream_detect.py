@@ -226,10 +226,13 @@ class UnifiedWatch(Detector):
 class Stream:
     """One answer's tokens as the service sees them: a request opens with the answer so far (context), then each sampled token is
     pushed (new). A request whose text does not extend what was fed (the driver cut or closed) rebuilds the detectors' state from the
-    window's start. The window is the thinking from `floor` (the Rollout's loop_floor), or the answer after the last `</think>`."""
+    window's start. The window is the thinking from `floor` (the Rollout's loop_floor), or the answer after the last `</think>`.
+    anchored (--turn-anchor, PY4f-tc): the answer's window starts where the Rollout's phase last became `answer` (its answer_anchor(),
+    handed at open): a `</think>` met while this request opened in the answer is the model's text and moves nothing."""
 
-    def __init__(self, lines, think_close, detectors, decode=None):
+    def __init__(self, lines, think_close, detectors, decode=None, anchored=False):
         self.lines, self.think_close, self.detectors, self.decode = set(lines), think_close, list(detectors), decode
+        self.anchored, self.hold = anchored, False   # hold: a `</think>` in the answer is text (anchored only)
         self.tokens, self.floor, self.phase, self.new_count = [], 0, 'think', 0
         self.held, self.fires, self.latched = Counter(), Counter(), set()
         self.rebuilds = 0
@@ -245,18 +248,45 @@ class Stream:
         for d in self.detectors:
             d.reset(self)
 
-    def open(self, tokens, floor=0):
-        """A request starts after `tokens` (the answer so far); `floor`: where the thinking's loop checks read from."""
+    def open(self, tokens, floor=0, anchor=None):
+        """A request starts after `tokens` (the answer so far); `floor`: where the thinking's loop checks read from. `anchor`
+        (anchored only): the Rollout's answer_anchor() when it is in the answer phase, else None."""
+        if not self.anchored:
+            anchor = None
         n = len(self.tokens)
         if len(tokens) >= n and tokens[:n] == self.tokens and (self.phase != 'think' or floor == self.floor):
+            if anchor is None:
+                self._plain(tokens[n:])
+                return
+            self.hold = True
             for t in tokens[n:]:
                 self._enter(t, False)
-            return
+            if self.phase == 'answer' and self.floor == anchor:
+                return
         self.rebuilds += 1
-        self.tokens, self.floor, self.phase = [], floor, 'think'
+        self.tokens, self.floor, self.phase, self.hold = [], floor, 'think', False
         self._reset()
-        for t in tokens:
+        if anchor is None or not 0 <= anchor <= len(tokens):
+            self._plain(tokens)
+            return
+        for t in tokens[:anchor]:   # up to the turn's `</think>`: the window opens there as before
             self._enter(t, False)
+        if self.phase != 'answer' or self.floor != anchor:
+            self.phase, self.floor = 'answer', anchor
+            self._reset()
+        self.hold = True
+        for t in tokens[anchor:]:
+            self._enter(t, False)
+
+    def _plain(self, tokens):
+        """Context fed with no anchor handed (the driver is not in the answer, or not anchored): every `</think>` opens the window, as
+        before; a `</think>` pushed after this opens the turn (anchored: the later ones in it are the model's text)."""
+        anchored, self.anchored, self.hold = self.anchored, False, False
+        try:
+            for t in tokens:
+                self._enter(t, False)
+        finally:
+            self.anchored, self.hold = anchored, False
 
     def push(self, token, sig=None):
         """A sampled token; `sig`: its signals ({'tokprob': ..., 'router': ...}, channel_signals.token_signal), read by a detector
@@ -270,8 +300,9 @@ class Stream:
     def _enter(self, t, new):
         i = len(self.tokens)
         self.tokens.append(t)
-        if t == self.think_close:
+        if t == self.think_close and not (self.hold and self.phase == 'answer'):
             self.phase, self.floor = 'answer', i + 1
+            self.hold = self.anchored   # the turn's start: a later `</think>` in this answer is the model's text
             self._reset()
             return []
         if self.phase == 'think' and i < self.floor:

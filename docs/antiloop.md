@@ -140,6 +140,20 @@ Shape cap and cover cap are not in these 48: shape cap ran on 3 rows (round 8), 
   llama.cpp · Colab L4): 86 of 92 forked answers were cut by this close, in both arms of both forks: the loop that decides these answers
   is in the final answer (a long division written out digit by digit), which nothing in the thinking reaches. [^stage3]
 
+## Answer-turn reads from the turn's start (`--turn-anchor`, PY4f-tc, built 2026-12-11, off)
+
+- **The kind:** after the thinking closes, the reply writes `</think>` itself once a round and the round comes back token for token
+  (`py2gen-186#2`: 981 tokens a round, 245 rounds, to the context end; PB-37's second shape). Every answer-turn read started after the
+  last `</think>`, so each such mark restarted them and none saw two rounds.
+- **What the flag changes:** the answer-turn reads (`looping_now`'s window, the `Cover` and line-back bases, the floors of the rewind
+  and the close) start at `Rollout.answer_anchor()`, where the phase last became `answer`; the checks, their constants and the acts
+  are the existing ones. A tool reply or a reopened thinking starts a new turn as before. The ban's key, `reopen_thinking`'s cut and
+  the exact-answer box stay on the last mark. Off by default, so no measured arm changes.
+- **Replay** (every stored answer of `mip-work`, [`py4f-tc-replay.json`](../results/modules-1205/py4f-tc-replay.json)): the first
+  fire moves on 8 answers (2 right: the case answer, which as built never fires and anchored fires at answer-turn token 10,240, and
+  one stuck answer read sooner; 6 wrong, math, a model `</think>` just after a runner loop close); no new fire on an answer that
+  finished `stop`. Not measured live.
+
 ## Tool livelock (TL-gap, built 2026-12-03)
 
 - **The kind:** a run of tool calls where each call is the same tool, arguments and reply as the call one period back (TL3: one calc
