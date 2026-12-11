@@ -372,6 +372,12 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   `</think>` a few tokens after a runner loop close, so the line-back read samples at another 4,096 crossing); no new fire on an
   answer that finished `stop`.
   Live use (`-r2`) is the main session's call; the drifting shape (`py2gen-40#1`, not in the stored records) stays open.
+  **Scope (2026-12-11):** the flag is for PY4f's arms only (`smoke_l4.PY4F_AL_TA`, the `py4fta` pair) and stays out of `stack`
+  until measured there: the replay moved two first fires on math wrong answers too. A rerun on `fresh94` is diagnostic only (the
+  flag was built from its case answer); PY4f's measurement is the new pre-registered set `fresh-1211`
+  ([`py4f-fresh1211-manifest.json`](../../results/modules-1205/py4f-fresh1211-manifest.json)). `fresh94`'s bank addendum
+  ([`py4f-fresh94-bank-addendum.json`](../../results/modules-1205/py4f-fresh94-bank-addendum.json), written after attempt 1): at
+  243,573 continuation tokens one answer fills the 262,144-cell pool alone, so no `--live` bounds this loop; catching it does.
 - **How not to repeat it:** (1) treat any answer-turn loop that escapes `--cover-cap 32768` as an Antiloop detection gap to measure and
   close with a lower-overlap / semantic-or-progress-based answer-turn guard (with a stated bound and zero right-turned-wrong safety gate);
   (2) never run post-`</think>` bans over 1-token HTTP polling (ruling 18, Q9); (3) a read anchored at "the last mark" breaks when
@@ -723,6 +729,12 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   `py2gen-186#2` จากไม่ทำงานเป็น 10,240 จบ `length` กับ `py2gen-159#0` ที่เร็วขึ้น stuck ทั้งสองแบบ) และคำตอบผิด 6 (math ทั้งหมด 4 ข้อ
   model เขียน `</think>` เองไม่กี่ token หลังการปิดลูปของ runner line-back จึงอ่านที่จุดข้าม 4,096 อีกจุด) ไม่มีจุดทำงานใหม่บนคำตอบที่จบ
   `stop` เลย จะใช้แบบ live ใน `-r2` หรือไม่ ให้ main session ตัดสิน ส่วนรูปแบบเลื่อนไปเรื่อย ๆ (`py2gen-40#1` ไม่มีใน record) ยังเปิดอยู่
+  **ขอบเขต (2026-12-11):** flag นี้ใช้กับ arm ของ PY4f เท่านั้น (`smoke_l4.PY4F_AL_TA` คู่ `py4fta`) และอยู่นอก `stack` จนกว่าจะวัดที่นั่น
+  เพราะ replay ขยับจุดทำงานครั้งแรกบนคำตอบผิดของ math ด้วยสองจุด การรันซ้ำบน `fresh94` เป็น diagnostic เท่านั้น (flag สร้างจากคำตอบกรณีนั้น)
+  การวัดของ PY4f คือชุดใหม่ที่ลงทะเบียนล่วงหน้า `fresh-1211`
+  ([`py4f-fresh1211-manifest.json`](../../results/modules-1205/py4f-fresh1211-manifest.json)) bank addendum ของ `fresh94`
+  ([`py4f-fresh94-bank-addendum.json`](../../results/modules-1205/py4f-fresh94-bank-addendum.json) เขียนหลังรอบแรก): ที่ continuation
+  243,573 token คำตอบเดียวก็กิน pool 262,144 เซลล์หมด จึงไม่มี `--live` ไหนคุมลูปนี้ได้ ต้องจับลูปให้ได้
 - **วิธีไม่ให้ซ้ำ:** (1) นับลูปช่วงคำตอบที่หลุด `--cover-cap 32768` เป็นช่องว่างของ Antiloop เพื่อออกแบบตัวตรวจจับช่วงคำตอบที่ไม่ต้องพึ่ง overlap 97 %
   (พร้อมที่มาของเพดานและ safety gate 0 คำตอบถูกกลายเป็นผิด); (2) ห้ามรันการห้ามหลัง `</think>` ผ่าน HTTP ทีละ 1 token (คำตัดสินข้อ 18, Q9);
   (3) ตัวอ่านที่ตั้งต้นที่ "เครื่องหมายตัวสุดท้าย" พังเมื่อ model เขียนเครื่องหมายนั้นเอง ให้ตัวอ่านช่วงคำตอบตั้งต้นที่จุดเริ่มของ turn และทุกเส้นทางแบบนี้ต้องมี gate fixture (PB-27)

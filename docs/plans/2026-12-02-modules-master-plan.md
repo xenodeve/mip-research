@@ -147,19 +147,27 @@ the gate it clears. GPU items need the nine-item report and the advisor's go (th
 all ten chunks read (SE2's row, `results/modules-1201/se2-antiloop.json`); item 4 (TL1-TL3) **done 2026-12-02** (TL3's row);
 item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (SE3, TL-gap, PY4 to PY4f, PY6b) is in its rows.
 
-1. **PY4f: the room bank of `fresh94` measured again (`fork-bank-room-r2`).** The first attempt is a dead arm under `d_kv_event`
-   (ERRATA MR-72, `results/modules-1205/py4f-fresh94-audit.json`). (a) CPU: the bank addendum (counts only: sha16s, the armed
-   partition, KV sizing at the attempt's lengths, longest continuation 243,573 tokens), labelled as written after attempt 1;
-   (b) GPU: the rerun in a new folder (`-r2`), both arms regenerated, the read with every diagnostic the rules list. A smaller
-   `--live` does not reach the cause: the 6 KV-slot failures came while one answer alone (`py2gen-186#2`) grew to the 262,144
-   context (only slot 6 generating from 70 min on), so `-r2` can die the same way while PB-37 is open; how to rerun is the main
-   session's and the advisor's call. **Reach:** the room bank's 22 forks in 16 q (44 pairs); attempt 1's diagnostic: 9 vs 0 pairs
-   (4 q) by rule, 7 vs 0 (4 q) by the reader. GPU 1 is held by another project's job on 2026-12-11; both arms must run on one card.
-   **Blocker found 2026-12-11: PY4f-tc** (its row in PY): the loop that killed attempt 1 is an exact repeat whose period holds a
-   `</think>` the model writes in its reply, and every answer-turn loop read restarts at each such mark, so no check fires; the
-   proposed fix moves where the reads start (no new act, no new constant, no ruling needed) and is built and replayed before `-r2`.
-   **Built 2026-12-11 as `--turn-anchor`, off by default; replay gate passed with notes** (PY4f-tc's row): `-r2` with the flag on
-   both arms is the main session's and the advisor's call.
+1. **PY4f: measured on a newly generated fresh set, `fresh-1211`; `fresh94` is development rows.** The first attempt on `fresh94`'s
+   room bank is a dead arm under `d_kv_event` (ERRATA MR-72, `results/modules-1205/py4f-fresh94-audit.json`), and `--turn-anchor`
+   was built from its case answer (`py2gen-186#2`), so the 94 rows are development rows: a rerun there (`-r2`) is **diagnostic
+   only**. **The measurement is the new set:** 480 programs of py2_gen's grammar, seed 20261211, ids `py4fgen-0..479`, split by
+   `sha256("py4f-fresh-1211:" + id)` (0-7 arm, 8-f final), pre-registered before any program existed
+   ([`py4f-fresh1211-manifest.json`](../../results/modules-1205/py4f-fresh1211-manifest.json), commit `a6902cd`); ids, halves and
+   file hashes after the box run in [`py4f-fresh1211-ids.json`](../../results/modules-1205/py4f-fresh1211-ids.json) (rows outside
+   the repo, `mip-work/modules-cpu/py4f/fresh-1211/`). Before its stage 1: a read-rules addendum pinning the rows (and the arm, if
+   the anchor is on). **Done 2026-12-11 (CPU):** (a) `fresh94`'s bank addendum, labelled written after attempt 1
+   ([`py4f-fresh94-bank-addendum.json`](../../results/modules-1205/py4f-fresh94-bank-addendum.json): room 22 forks / 16 q, armed 10
+   forks / 9 q, not armed 12 / 9 q; at PY4e's 10,509 headroom six live answers fit, at attempt 1's longest continuation 243,573 no
+   `--live` fits the room bank: one such answer fills the pool alone); the runner carries the flag (`py4fta` / `py4fta-ref` =
+   `smoke_l4.PY4F_AL_TA`, `py4d_fork.py`; every older arm built byte for byte as before, `tools/test_py4d_fork_turn_anchor.py`);
+   gate sets `turn-anchor` and `code-check-ban-read-antiloop-turn-anchor`; frozen tree `run-45ec583`, Q3 stamp with nothing skipped (81 sets, 6,674 s; [`q3-stamp-45ec583.json`](../../results/modules-1201/q3-stamp-45ec583.json)).
+   **`--turn-anchor` is for PY4f's arms only and stays out of `stack`** until it is measured there: its replay moved two first fires
+   on math wrong answers too (a model `</think>` just after a runner loop close; PY4f-tc's row). **Next (GPU, drafted, not run):**
+   the smallest first run, a fork test at the act (`py2gen-186#2`, `py2gen-159#0`, on against off, 4 seeds) and a trade-off sample
+   (25 right answers / 16 q holding a reply-side `</think>`), nine-item report in `mip-work/modules-cpu/py4f-r2-plan.md`; the
+   advisor's go and GPU 1 free (held by another project's job on 2026-12-11) before it starts. **Reach:** `fresh94`'s diagnostic 9
+   vs 0 pairs (4 q) by rule, 7 vs 0 (4 q) by the reader; on `fresh-1211`'s arm half (233 ids before drops) about 56-86 room forks
+   at fresh94's or PY4e final's rates.
 2. **Q3's skipped step (CPU): done 2026-12-11.** `b1 shim harness` run alone on `run-8855386`, 9 tests OK
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)); the place frees.
 
@@ -567,19 +575,25 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
 2026-12-03** อ่านครบทั้งสิบ chunk (แถว SE2, `results/modules-1201/se2-antiloop.json`) รายการ 4 (TL1-TL3) **เสร็จ 2026-12-02** (แถว TL3)
 รายการ 5 (PY1-PY3) **เสร็จ 2026-12-02** (แถว PY3) งานที่ตามมาหลังจากนั้น (SE3, TL-gap, PY4 ถึง PY4f, PY6b) อยู่ในแถวของแต่ละงาน
 
-1. **PY4f: วัด bank room ของ `fresh94` ใหม่ (`fork-bank-room-r2`)** รอบแรกเป็น dead arm ตาม `d_kv_event` (ERRATA MR-72,
-   `results/modules-1205/py4f-fresh94-audit.json`) (a) CPU: เขียน bank addendum (นับอย่างเดียว: sha16, การแบ่ง armed, KV sizing
-   ตามความยาวจริงของรอบแรก ซึ่ง continuation ยาวสุด 243,573 token) ติดป้ายว่าเขียนหลังรอบแรก (b) GPU: รัน `py4f_fork.sh` เฉพาะ bank room
-   ลง `-r2` สร้างใหม่ทั้งสอง arm แล้วอ่านผลพร้อมตัวเลขวินิจฉัยครบตามกฎ แต่การลด `--live` ไม่ได้แก้ที่ต้นเหตุ เพราะ KV slot ที่หาไม่ได้ทั้ง
-   6 ครั้งเกิดตอนเหลือคำตอบเดียว (`py2gen-186#2`) ที่โตจนชน context 262,144 (ตั้งแต่นาทีที่ 70 มีแค่ slot 6 ที่ generate) รอบ `-r2`
-   จึงตายแบบเดิมได้ตราบที่ PB-37 ยังเปิดอยู่ จะรันใหม่อย่างไรให้ main session กับ advisor ตัดสิน **Reach:** bank room
-   22 fork ใน 16 ข้อ (44 คู่) ตัวเลขวินิจฉัยของรอบแรกคือคู่ 9 vs 0 (4 ข้อ) ตาม rule และ 7 vs 0 (4 ข้อ) ตาม reader ส่วน GPU 1 วันที่
-   2026-12-11 มี job ของโปรเจกต์อื่นใช้อยู่ และทั้งสอง arm ต้องรันบนการ์ดใบเดียวกัน
-   **ตัวขวางที่เจอเมื่อ 2026-12-11: PY4f-tc** (ดูแถวของมันในหมวด PY) ลูปที่ฆ่ารอบแรกเป็นการซ้ำเป๊ะที่ในรอบมี `</think>` ซึ่ง model
-   เขียนเองใน reply และตัวอ่านลูปช่วงคำตอบทุกตัวเริ่มนับใหม่ทุกครั้งที่เจอเครื่องหมายนี้ จึงไม่มีตัวไหนทำงานเลย วิธีที่เสนอคือย้ายจุดเริ่มอ่าน
-   (ไม่มีการแทรกแซงใหม่ ไม่มีค่าคงที่ใหม่ ไม่ต้องขอคำตัดสิน) ต้องสร้างและ replay ให้เสร็จก่อนรัน `-r2`
-   **สร้างแล้ว 2026-12-11 เป็น `--turn-anchor` ปิดไว้เป็นค่าเริ่มต้น gate ของ replay ผ่านโดยมีหมายเหตุ** (ดูแถว PY4f-tc) จะเปิด flag นี้
-   ทั้งสอง arm ใน `-r2` หรือไม่ ให้ main session กับ advisor ตัดสิน
+1. **PY4f: วัดบนชุด fresh ที่สร้างใหม่ `fresh-1211` ส่วน `fresh94` เป็น development rows แล้ว** รอบแรกบน bank room ของ `fresh94`
+   เป็น dead arm ตาม `d_kv_event` (ERRATA MR-72, `results/modules-1205/py4f-fresh94-audit.json`) และ `--turn-anchor` สร้างจากคำตอบกรณีนั้น
+   (`py2gen-186#2`) ทั้ง 94 แถวจึงเป็น development rows การรันซ้ำบนนั้น (`-r2`) เป็น **diagnostic เท่านั้น** **การวัดคือชุดใหม่:** โปรแกรม 480 ข้อ
+   จาก grammar ของ py2_gen, seed 20261211, id `py4fgen-0..479` แบ่งด้วย `sha256("py4f-fresh-1211:" + id)` (0-7 arm, 8-f final) ลงทะเบียนล่วงหน้า
+   ก่อนมีโปรแกรมสักข้อ ([`py4f-fresh1211-manifest.json`](../../results/modules-1205/py4f-fresh1211-manifest.json) commit `a6902cd`) id, half และ
+   hash ของไฟล์หลังรันใน box อยู่ใน [`py4f-fresh1211-ids.json`](../../results/modules-1205/py4f-fresh1211-ids.json) (แถวอยู่นอก repo ที่
+   `mip-work/modules-cpu/py4f/fresh-1211/`) ก่อน stage 1 ต้องมี addendum ของ read rules ปักหมุด rows (และ arm ถ้าเปิด anchor)
+   **เสร็จ 2026-12-11 (CPU):** (a) bank addendum ของ `fresh94` ติดป้ายว่าเขียนหลังรอบแรก
+   ([`py4f-fresh94-bank-addendum.json`](../../results/modules-1205/py4f-fresh94-bank-addendum.json): room 22 fork / 16 ข้อ, armed 10 fork / 9 ข้อ,
+   ไม่ armed 12 / 9 ข้อ; ที่ headroom 10,509 ของ PY4e หกคำตอบพร้อมกันพอ แต่ที่ continuation ยาวสุดของรอบแรก 243,573 ไม่มี `--live` ไหนพอสำหรับ
+   room bank คำตอบแบบนั้นคำตอบเดียวก็กิน pool หมด) runner รองรับ flag แล้ว (`py4fta` / `py4fta-ref` = `smoke_l4.PY4F_AL_TA` ใน `py4d_fork.py`
+   arm เดิมทุกตัวสร้างออกมาเหมือนเดิมทุกไบต์ `tools/test_py4d_fork_turn_anchor.py`) gate set `turn-anchor` และ
+   `code-check-ban-read-antiloop-turn-anchor` frozen tree `run-45ec583` stamp Q3 ไม่ข้ามขั้นใด (81 set, 6,674 วินาที; [`q3-stamp-45ec583.json`](../../results/modules-1201/q3-stamp-45ec583.json))
+   **`--turn-anchor` ใช้กับ arm ของ PY4f เท่านั้น และอยู่นอก `stack`** จนกว่าจะวัดที่นั่น เพราะ replay ขยับจุดทำงานครั้งแรกบนคำตอบผิดของ math
+   ด้วย (model เขียน `</think>` เองหลังการปิดลูปของ runner; แถว PY4f-tc) **ถัดไป (GPU, ร่างแล้ว ยังไม่รัน):** รอบแรกที่เล็กที่สุด คือ fork test
+   ที่จุดแทรกแซง (`py2gen-186#2`, `py2gen-159#0` เปิดเทียบปิด 4 seed) และตัวอย่าง trade-off (คำตอบถูก 25 ข้อ / 16 คำถามที่มี `</think>` ฝั่งคำตอบ)
+   รายงานเก้าข้ออยู่ที่ `mip-work/modules-cpu/py4f-r2-plan.md` ต้องได้ go จาก advisor และ GPU 1 ว่าง (2026-12-11 งานของอีกโปรเจกต์ใช้อยู่) ก่อนเริ่ม
+   **Reach:** ตัวเลขวินิจฉัยของ `fresh94` คู่ 9 vs 0 (4 ข้อ) ตาม rule และ 7 vs 0 (4 ข้อ) ตาม reader บน arm half ของ `fresh-1211` (233 id ก่อนตัดทิ้ง)
+   คาด room fork ราว 56-86 ตามอัตราของ fresh94 หรือ PY4e final
 2. **ขั้นที่ Q3 ข้ามไป (CPU): เสร็จ 2026-12-11** รัน `b1 shim harness` แยกบน `run-8855386` ผ่าน 9 test
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)) ที่ว่างนี้ปล่อยให้รายการถัดไป
 
