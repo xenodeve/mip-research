@@ -147,7 +147,10 @@ class Replayer:
             segs.append((start, stop, marks))
         return segs, resets, stop
 
-    def first_fire(self, prompt, out, spans, flags, anchored, segs, resets, stop):
+    def first_fire(self, prompt, out, spans, flags, anchored, segs, resets, stop, tally=None):
+        """`tally` (a Counter, optional): every request the replay reads (one per check point) checked against vLLM's known limits
+        as sim_replay checks them (tir4b.vllm_refusal on the context read, the request's size as Rollout._request gives it in the
+        answer, and the request's logit bias): `requests`, `refused` and one key per reason."""
         tir4b = self.tir4b
         from tools.igc import external_score
         arm = tir4b.Arm(turn_anchor=anchored, guard_progress=flags['guard_progress'], shape_cap=flags['shape_cap'],
@@ -180,6 +183,14 @@ class Replayer:
             for p in checks:
                 r.out = list(out[:p])
                 r.spans = [list(x) for x in spans if x[1] <= p]
+                if tally is not None:
+                    most = min(r.left(), tir4b.CHUNK)
+                    if most >= 1:   # a request is asked only while there is room (Rollout._request ends the answer `length` else)
+                        tally['requests'] += 1
+                        why = tir4b.vllm_refusal(len(r.prompt) + len(r.out), most, r.bias())
+                        if why:
+                            tally['refused'] += 1
+                            tally['refused: ' + why.split(':')[0][:60]] += 1
                 before = Counter({k: dict(v).get('held', 0) for k, v in r.dcount.items()})
                 if r.looping_now():
                     held = {k: dict(v).get('held', 0) - before.get(k, 0) for k, v in r.dcount.items()}
@@ -274,6 +285,7 @@ def main(argv=None):
             rights = rights_of(f, rows)
             res = dict(folder=rel, kind=folder_kind(rel), build=build_label(rel), flags=flags, answers=len(rows), candidates=[],
                        hashes=[], control=None)
+            tally = dict(off=Counter(), on=Counter())   # vllm_refusal over every request the replay reads (task 5 of the cut brief)
             fl = flags or dict(guard_progress=False, shape_cap=0, cover_cap=0, arm=f.name, ban=False)
             for x, rr in zip(rows, rights):
                 out, prompt, spans = x.get('out_ids') or [], x.get('prompt_ids') or [], x.get('spans') or []
@@ -285,8 +297,8 @@ def main(argv=None):
                     if segs and (res['control'] is None or res['control']['len'] < max(b - a for a, b, _m in segs)):
                         res['control'] = dict(len=max(b - a for a, b, _m in segs), x=(prompt, out, spans, segs, resets, stop))
                     continue
-                off = rp.first_fire(prompt, out, spans, fl, False, segs, resets, stop)
-                on = rp.first_fire(prompt, out, spans, fl, True, segs, resets, stop)
+                off = rp.first_fire(prompt, out, spans, fl, False, segs, resets, stop, tally=tally['off'])
+                on = rp.first_fire(prompt, out, spans, fl, True, segs, resets, stop, tally=tally['on'])
                 right, finish, orig, acted = rr if rr else (None, None, None, None)
                 res['candidates'].append(dict(id=x['id'], sample=x.get('sample'), orig_key=orig, hash=h, module=module_of(x['id']),
                                               right=right, finish=finish, tokens=len(out), stop=stop,
@@ -294,9 +306,10 @@ def main(argv=None):
                                               acted=acted, answer_close_span=stop < len(out)))
             ctl = res.pop('control')
             if ctl is not None:
-                a = rp.first_fire(*ctl['x'][:3], fl, False, *ctl['x'][3:])
-                b = rp.first_fire(*ctl['x'][:3], fl, True, *ctl['x'][3:])
+                a = rp.first_fire(*ctl['x'][:3], fl, False, *ctl['x'][3:], tally=tally['off'])
+                b = rp.first_fire(*ctl['x'][:3], fl, True, *ctl['x'][3:], tally=tally['on'])
                 res['control_same'] = a == b
+            res['vllm'] = {k: dict(v) for k, v in tally.items()}
             if args.only:
                 print(json.dumps(dict(folder=rel, flags=flags, control_same=res.get('control_same'),
                                       candidates=[{k: v for k, v in c.items() if k != 'hash'} for c in res['candidates']]), indent=None))
@@ -356,7 +369,12 @@ def summarize(prog, out_path):
                 moves.append(dict(folder=res['folder'], arm=arm, id=c['id'], sample=c['sample'], orig_key=c['orig_key'], module=c['module'],
                                   right=c['right'], finish=c['finish'], tokens=c['tokens'], marks_in_answer=c['marks_in_answer'],
                                   move=m, off=c['off'], on=c['on']))
+    vllm = defaultdict(Counter)
+    for res in rows:
+        for mode, c in (res.get('vllm') or {}).items():
+            vllm[mode].update(c)
     out = dict(folders=dict(folders), answers={' | '.join(k): v for k, v in total.items()},
+               vllm_refusal={k: dict(v) for k, v in vllm.items()},
                by_module={' | '.join(k): {f'{a} / {b}': n for (a, b), n in v.items()} for k, v in table.items()},
                moved=moves, calibration=dict(calib), calibration_cases=calib_cases)
     Path(out_path).write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding='utf-8')

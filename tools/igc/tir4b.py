@@ -2783,6 +2783,7 @@ class Rollout:
         start = loop_rewind(self.out[floor:])
         if start is None:
             return False
+        where = self.anchor_fields()   # before the cut: the cut may take the last mark with it
         taken = len(self.out) - (floor + start)
         del self.out[floor + start:]
         self.rewinds += 1
@@ -2790,14 +2791,30 @@ class Rollout:
         self.checked = len(self.out)
         self.join_guard = False
         self.events.append(dict(kind='answer rewind', at=len(self.out), model_tokens=self.model_tokens(), cut_tokens=taken,
-                                rewind=self.rewinds))
+                                rewind=self.rewinds, **where))
         return True
+
+    def anchor_fields(self):
+        """--turn-anchor (PY4f-tc): what an answer-turn act records of where its reads started, read before the act cuts anything:
+        `anchor` (answer_anchor(), the turn's start), `answer_start` (after the last `</think>`, where the reads would start with the
+        flag off), `before_last_mark` (anchor < answer_start: the window held a mark the model wrote in its reply, so the anchored
+        path is what fired), `reads_held` (the cumulative `held` counts of the answer's reads at the act: the read that fired is the
+        one that grew since the previous act). Counted under `turn anchor`. Empty with the flag off: the records of every other arm
+        are as before."""
+        if not getattr(self.arm, 'turn_anchor', False):
+            return {}
+        anchor, start = self.answer_anchor(), self.answer_start()
+        self.count('turn anchor', 'act: window from the turn start, before the last mark' if anchor < start
+                   else 'act: window from the last mark (no mark in the reply)')
+        return dict(anchor=anchor, answer_start=start, before_last_mark=anchor < start,
+                    reads_held={k: self.dcount.get(k, {}).get('held', 0) for k in ('repeat check', 'shape cap', 'cover cap')})
 
     def close_answer(self):
         """--answer-close: the answer loops after its thinking was closed. An exact cycle is cut back to one round (so the cue does not land
         inside the 300th `918`), then the final-answer cue is put and the model writes one value, at most ANSWER_CLOSE_TOKENS, to a line end."""
         floor = max(self.answer_anchor(), self.spans[-1][1] if self.spans else 0)
         start = loop_start(self.out[floor:])
+        where = self.anchor_fields()   # before the cut: the cut may take the last mark with it
         taken = 0
         if start is not None:
             taken = len(self.out) - (floor + start)
@@ -2808,7 +2825,7 @@ class Rollout:
         exact = self.exact_value()
         own = self.own_exact() if exact is None else None
         self.inject(ANSWER_CLOSE, 'answer close')
-        self.events[-1].update(cut_tokens=taken)
+        self.events[-1].update(cut_tokens=taken, **where)
         self.answer_closed_at = len(self.out)
         if own is not None and self.final_write_ok('verified close', own[0], own[1]):
             # --verified-close: the model wrote the question's exact value itself, then looped on another reading; the box holds the

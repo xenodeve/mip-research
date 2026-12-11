@@ -519,6 +519,70 @@ def build_fork(row, sample, seed, arm, ids, tok, cls):
     return r
 
 
+# ---- the cut at the act (PY4f-tc stage A, 2026-12-11) -------------------------------------------------------------------------------
+# A fork row of kind CUT_KIND is one stored answer cut just before the anchored fire, not at its `</think>`: the bank row's prefix (the
+# thinking through the turn's `</think>`), then the stored reply up to the cut (`cut_reply_ids`, which holds the marks the model wrote in
+# its reply), then the stored request that ends at the fire (`fire_ids`), taken on CPU through Rollout.take() as one request so the act
+# is the Rollout's own and lands on the stored text for every seed; the engine generates only what follows the act. Built by
+# scripts/pc/py4f_cut.py bank. The state at the cut is the stored (off) arm's: its spent rewinds (`cut_rewinds`, reseed as
+# rewind_answer sets it), the ban's step backs (prefix_step_backs; the ban state is rebuilt from the text and them, as code_ban_state
+# reads it), the reader latch (prefix_acted), phase `answer` with the turn's start where the phase became `answer`.
+CUT_KIND = 'cut_at_act'
+CUT_SAMPLE_BASE = 100   # a cut answer's sample is CUT_SAMPLE_BASE + n (its seed seed_of(1, id, n)): no key of the stored run is reused
+
+
+def build_cut(row, sample, seed, arm, ids, tok, cls):
+    """A Rollout at the cut. The phase becomes `answer` with the text ending at the turn's `</think>` (build_fork), and only then is the
+    stored reply up to the cut appended: set the other way round (the whole prefix, then the phase), the phase setter would keep the
+    last mark of the reply as the turn's start and --turn-anchor would do nothing (check_cut_anchor raises on it)."""
+    from tools.igc import tir4b as T
+    r = build_fork(row, sample, seed, arm, ids, tok, cls)
+    turn = len(row['prefix_ids'])
+    r.out = r.out + list(row['cut_reply_ids'])
+    r.rewinds = int(row.get('cut_rewinds') or 0)
+    r.reseed = 7919 * r.rewinds   # as rewind_answer leaves it after that many rewinds
+    r.checked = len(r.out)
+    # line_back_due as the answer's own checks leave it at a request end at the cut (its base the window's start)
+    r.line_back_mark = (r.answer_anchor(), (len(r.out) - r.answer_anchor()) // T.LINE_BACK_EVERY)
+    check_cut_anchor(r, turn)
+    r._cut = dict(turn_start=turn, cut_at=len(r.out), fire_at=len(r.out) + len(row.get('fire_ids') or ()), rewinds_at_cut=r.rewinds,
+                  anchor_at_cut=r.answer_anchor(), answer_start_at_cut=r.answer_start(),
+                  marks_in_reply_at_cut=r.out[turn:].count(ids.think_close), seed_n=sample - CUT_SAMPLE_BASE)
+    return r
+
+
+def check_cut_anchor(r, turn):
+    """The turn's start after the cut prefix is loaded: the phase setter kept `turn` (the place after the turn's `</think>`); with
+    --turn-anchor answer_anchor() is `turn` and, when the loaded reply holds a mark the model wrote, not answer_start(); with the flag
+    off answer_anchor() is answer_start(). ValueError otherwise (the flag would silently do nothing)."""
+    if getattr(r, '_turn_start', None) != turn:
+        raise ValueError(f'turn start {getattr(r, "_turn_start", None)} after loading the cut, not {turn}')
+    if getattr(r.arm, 'turn_anchor', False):
+        if r.answer_anchor() != turn:
+            raise ValueError(f'answer_anchor() {r.answer_anchor()} != the turn start {turn}')
+        if r.ids.think_close in r.out[turn:] and r.answer_anchor() == r.answer_start():
+            raise ValueError('answer_anchor() == answer_start() though the reply holds a mark')
+    elif r.answer_anchor() != r.answer_start():
+        raise ValueError('flag off: answer_anchor() != answer_start()')
+
+
+def fire_cut(r):
+    """Take the stored request that ends at the fire (CPU, through Rollout.take(), as the driver hands a request's tokens; the stream
+    service is not open yet: its loop detectors count only in these arms, so nothing is lost). The answer acts it triggered, each with
+    where its reads started, are kept in r._cut['fire_acts']; the continuation counts from after them."""
+    row = r._fork_row
+    fire = list(row.get('fire_ids') or ())
+    before = len(r.events)
+    if fire:
+        r.take(fire)
+    acts = [dict(kind=e['kind'], at=e['at'], cut_tokens=e.get('cut_tokens'), rewind=e.get('rewind'),
+                 anchor=e.get('anchor'), answer_start=e.get('answer_start'), before_last_mark=e.get('before_last_mark'),
+                 reads_held=e.get('reads_held')) for e in r.events[before:] if e['kind'] in ('answer rewind', 'answer close')]
+    r._cut.update(fire_acts=acts, after_fire=len(r.out), finish_at_fire=r.finish)
+    r._fork_prefix_len = len(r.out)
+    return acts
+
+
 def _sha(text):
     return hashlib.sha256((text or '').encode('utf-8')).hexdigest()[:16]
 
@@ -539,6 +603,8 @@ def fork_record(r, arm_name):
                shadow_bans=list(r.shadow_bans), reference=is_reference(arm_name),
                # harness counters (ForkRollout): None where the arm carries no such ban
                ban_step_ms=getattr(r, 'ban_step_ms', None), ban_read_unknown=getattr(r, 'ban_read_unknown', None))
+    if getattr(r, '_cut', None) is not None:   # the cut at the act: where it was cut, the acts at the fire (CPU), the seed's n
+        rec.update(fork_kind=CUT_KIND, cut=dict(r._cut))
     return rec
 
 
@@ -568,7 +634,7 @@ def cmd_run(a):
              'computed and withheld: py4a / py4d at the ban cadence, never plain)') if is_reference(a.arm) else a.arm
     plan = dict(arm=a.arm, label=label, flags=' '.join(flags), parsed_differ=differ, tree=str(Path(a.tree).resolve()), tir4b=str(where),
                 bank=str(a.bank), forks=len(rows), questions=len({r['id'] for r in rows}), samples=a.samples,
-                answers=len(rows) * a.samples, live=a.live, server=a.server, channel_port=a.channel_port, out=str(a.out))
+                answers=sum(len(r['cut_samples']) if r.get('fork_kind') == CUT_KIND else a.samples for r in rows), live=a.live, server=a.server, channel_port=a.channel_port, out=str(a.out))
     if a.dry:
         print('DRY', json.dumps(plan))
         return plan
@@ -584,6 +650,15 @@ def cmd_run(a):
     cls = fork_rollout_class(cadence=is_reference(a.arm))
     rollouts = []
     for row in rows:
+        if row.get('fork_kind') == CUT_KIND:   # the cut at the act: the seeds by sample index n, the stored request to the fire on CPU
+            for k, n in enumerate(row['cut_samples']):
+                r = build_cut(row, CUT_SAMPLE_BASE + int(n), T.seed_of(1, row['id'], int(n)), arm, ids, tok, cls)
+                r._fork_k = k
+                acts = fire_cut(r)
+                if a.arm in ANCHOR_ARMS and not acts:
+                    raise SystemExit(f"{row['id']} n={n}: no answer act at the fire with --turn-anchor (the cut is not at the act)")
+                rollouts.append(r)
+            continue
         for k in range(a.samples):
             n = int(row['sample']) * a.samples + k
             r = build_fork(row, n, T.seed_of(1, row['id'], n), arm, ids, tok, cls)
