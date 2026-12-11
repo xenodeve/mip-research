@@ -108,3 +108,9 @@
 - **ชุดเต็มที่ context เต็มและหลายคำตอบพร้อมกัน:** ต้องใช้หน่วยความจำของ A100 สำหรับ KV ของทุกคำตอบที่รันอยู่ (MATH-500 ราว 31.9 A100-ชั่วโมงต่อ model ที่ความเร็วของ 4B)
 - **build ที่ quantize แล้วรันบน PC ของทีมเอง** LANTA รับเฉพาะส่วนที่ PC รันไม่ได้
 - ประโยคเสนอ: "The 16-bit base checkpoints of the 26B-28B models (about 52-56 GB of weights) exceed consumer GPU memory and need two A100 40GB GPUs per job, and full-suite runs keep many long-context sequences in flight; quantized builds are run on our own consumer GPUs, so LANTA carries only the base-checkpoint ceilings and the runs our hardware cannot hold."
+
+## 11. ผลทั้งหมดมาจาก A100 ของ LANTA (ผู้พัฒนา, 2026-12-11, แทนข้อ 7 และข้อ 10 ส่วนที่ว่ารัน build quantize บน PC)
+- ทุกแบบที่รายงานผล (base, quantize, quantize + MIP) รันบน A100 ของ LANTA ระบบเดียวกัน เพื่อลดเวลาและลดข้อกังขาว่าผลมาจากต่างระบบ
+- PC ของทีมใช้เฉพาะการพัฒนาและการทดลองนำร่อง ไม่ใช้เป็นผลที่รายงาน
+- ใน abstract ให้ตัดวลี "where local hardware is insufficient" และประโยค "quantized builds that fit locally are executed on our own consumer GPUs, so LANTA carries only ..." แทนด้วยเหตุผลเรื่องระบบเดียวกัน
+- ผลต่องบ: ทุกแบบขึ้น LANTA ทำให้ CU เพิ่มมาก ต้องคำนวณงบใหม่ก่อนยื่น และตัดจำนวน precision / seed / model ให้พอดีงบ
