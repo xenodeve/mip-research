@@ -275,7 +275,9 @@ cause. "Not shown" means no lead beyond noise; it is not a measured harm.
   it did not pass (5 vs 1, p 0.109; ERRATA MR-66): the livelocks move with the draw.
 - **Why:** each reply opens a new thinking, so a thinking close lands in a section the next call leaves; the livelock needs its own
   read and the answer close, not A. The harness had never read the loop checks during calls at all (PB-27).
-- **Transfers:** a loop that crosses turns is a kind of its own; measure on the misses where the reference leaves room.
+- **Transfers:** a loop that crosses turns is a kind of its own; measure on the misses where the reference leaves room. Reused in
+  MIP-Sandbox as PY4f-tc's `--turn-anchor` (2026-12-11, off by default): a loop across a `</think>` the model writes in its reply,
+  read from the turn's start instead of the last mark ([`py4f-tc-replay.json`](../../results/modules-1205/py4f-tc-replay.json), PB-37).
 
 ### IV-A8 A one-step ban of the token that starts the repeat (L18 nudge; TL11 `--tool-repeat-ban`)
 - **What:** once a call repeats an earlier one with the same reply, the call-opening token banned for one step. **Kind:** ban.
@@ -716,7 +718,9 @@ cut + put: ตัดข้อความแล้วใส่การปิด
   (5 ต่อ 1, p 0.109; ERRATA MR-66): livelock ย้ายไปตามการสุ่ม
 - **ทำไม:** reply แต่ละครั้งเปิด thinking ใหม่ การปิด thinking จึงไปตกในช่วงที่ call ถัดไปทิ้ง livelock ต้องมีตัวอ่านของมันเองกับการปิดคำตอบ ไม่ใช่ A
   และ harness ไม่เคยอ่าน loop check ระหว่าง call เลย (PB-27)
-- **ใช้ต่อ:** loop ที่ข้าม turn เป็นชนิดของมันเอง วัดบนข้อพลาดที่ reference เหลือช่อง
+- **ใช้ต่อ:** loop ที่ข้าม turn เป็นชนิดของมันเอง วัดบนข้อพลาดที่ reference เหลือช่อง MIP-Sandbox นำไปใช้ต่อแล้วเป็น `--turn-anchor`
+  ของ PY4f-tc (2026-12-11 ปิดไว้เป็นค่าเริ่มต้น) คือลูปที่ข้าม `</think>` ซึ่ง model เขียนเองใน reply ก็อ่านจากจุดเริ่มของ turn
+  แทนเครื่องหมายตัวสุดท้าย ([`py4f-tc-replay.json`](../../results/modules-1205/py4f-tc-replay.json), PB-37)
 
 ### IV-A8 ban token ที่เริ่มการซ้ำหนึ่งขั้น (L18 nudge; TL11 `--tool-repeat-ban`)
 - **ทำอะไร:** เมื่อ call ซ้ำ call ก่อนหน้าพร้อม reply เดิม ban token เปิด call หนึ่งขั้น **ชนิด:** ban

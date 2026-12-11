@@ -1,0 +1,499 @@
+{
+ "plan": "modules master plan PY4f-tc: --turn-anchor (off by default), the replay gate the row requires before any live use",
+ "written": "2026-12-11",
+ "by": "subagent (Opus) for the master agent; CPU only, no engine, no GPU; scripts/pc/turn_anchor_replay.py; counts, ids and positions only (no text, gold or value read or printed; records.json loaded for id, sample, right, finish only; verdicts.json, triage.json, reader logs and .env not opened)",
+ "code": "tools/igc/tir4b.py Rollout.answer_anchor / phase setter, --turn-anchor; stream_detect.Stream(anchored); mip_channel hands the anchor at open",
+ "how": "every ids.jsonl under C:/Users/xenod/mip-work (1,926 folders, the cut/ copies left out); a real tir4b.Rollout per mode with the folder's own guard_progress / shape_cap / cover_cap from arm.json (none: base checks); the phase rebuilt from the tokens and spans (`tool response`, `answer returned`, `code answer returned` put the thinking back); Rollout.looping_now() at CHUNK cadence from the turn's start and at each segment's end; an answer stops at its first `answer close` span. Only answers where a `</think>` is taken while the phase is `answer` can differ; every other answer is identical by construction, checked on the longest such answer of each folder: 1,875 folders checked, 0 differ. Approximation: a reply under an armed ban runs one token a request live; here every reply is read at CHUNK, so a position is within 1,024 tokens of the live one; stored texts after an act (a rewind) are the as-built path",
+ "order": "tool rows first, then py2gen / CRUXEval, then math (processing order; the table is by module)",
+ "unread": "73 records.json folders with no ids.jsonl (a100 probes, bed4 pair-* folders, modules-cpu/py6b-dev, results copies under run-*/wt-*): no tokens stored, not read",
+ "dedup": "answers deduplicated by a hash of (prompt tail, out ids) within a build; copies under run-* / wt-* / results/ count once",
+ "folders": {
+  "model records": 515,
+  "gate fixture (fake server)": 1411
+ },
+ "answers": {
+  "model records | 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer | answers": 17019,
+  "model records | 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer | duplicates": 5146,
+  "gate fixture (fake server) | 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer | answers": 104,
+  "gate fixture (fake server) | 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer | duplicates": 5098,
+  "model records | 4B bf16 · vLLM · A100 | answers": 2897,
+  "model records | 4B bf16 · vLLM · A100 | duplicates": 279,
+  "model records | colab-bed4 (Colab VM; label per folder setup) | answers": 267,
+  "model records | colab-bed4 (Colab VM; label per folder setup) | duplicates": 343
+ },
+ "candidates_model_records": {
+  "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer": {
+   "tools": "8 answers / 8 q",
+   "py": "54 answers / 30 q",
+   "math": "379 answers / 192 q"
+  },
+  "4B bf16 · vLLM · A100": {
+   "math": "34 answers / 11 q"
+  },
+  "colab-bed4 (unlabelled: Colab VM, build per folder setup not read)": {
+   "math": "3 answers / 3 q"
+  }
+ },
+ "by_module": {
+  "model records | 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer | tools": {
+   "none both / wrong": 5,
+   "none both / right": 3
+  },
+  "gate fixture (fake server) | 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer | tools": {
+   "none both / unknown": 2
+  },
+  "gate fixture (fake server) | 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer | math": {
+   "none both / unknown": 1,
+   "none both / right": 12,
+   "none -> fire / unknown": 2,
+   "none both / wrong": 12,
+   "none -> fire / wrong": 1
+  },
+  "model records | 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer | py": {
+   "none both / wrong": 21,
+   "none both / right": 22,
+   "same / wrong": 5,
+   "same / right": 4,
+   "earlier / right": 1,
+   "none -> fire / right": 1
+  },
+  "gate fixture (fake server) | 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer | py": {
+   "none both / wrong": 1
+  },
+  "model records | 4B bf16 · vLLM · A100 | math": {
+   "none both / wrong": 2,
+   "none both / right": 32
+  },
+  "model records | 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer | math": {
+   "none both / right": 322,
+   "fire -> none / wrong": 2,
+   "same / wrong": 8,
+   "none both / wrong": 41,
+   "earlier / wrong": 4,
+   "same / right": 2
+  },
+  "model records | colab-bed4 (Colab VM; label per folder setup) | math": {
+   "none both / right": 3
+  }
+ },
+ "moved": [
+  {
+   "folder": "gate-nextfreeze/tools-antiloop/fixture",
+   "arm": "fixture",
+   "id": "loop",
+   "sample": 0,
+   "orig_key": null,
+   "module": "math",
+   "right": null,
+   "finish": null,
+   "tokens": 1083,
+   "marks_in_answer": 26,
+   "move": "none -> fire",
+   "off": null,
+   "on": {
+    "at": 1034,
+    "turn_offset": 1024,
+    "kind": "repeat",
+    "turn_start": 10,
+    "rewind_finds": true,
+    "close_cut": true
+   },
+   "read": "synthetic gate fixture (the tools-antiloop fixture file: a stored loop that writes `</think>` 26 times), not a model answer"
+  },
+  {
+   "folder": "gate-tlgap/tools-antiloop/fixture",
+   "arm": "fixture",
+   "id": "loop",
+   "sample": 0,
+   "orig_key": null,
+   "module": "math",
+   "right": null,
+   "finish": null,
+   "tokens": 1657,
+   "marks_in_answer": 40,
+   "move": "none -> fire",
+   "off": null,
+   "on": {
+    "at": 1034,
+    "turn_offset": 1024,
+    "kind": "repeat",
+    "turn_start": 10,
+    "rewind_finds": true,
+    "close_cut": true
+   },
+   "read": "the same synthetic fixture (40 marks), not a model answer"
+  },
+  {
+   "folder": "modules-cpu/py4/fork-py4e-smoke/py4e",
+   "arm": "py4e",
+   "id": "py2gen-159",
+   "sample": 0,
+   "orig_key": "py2gen-159#0",
+   "module": "py",
+   "right": true,
+   "finish": "stuck",
+   "tokens": 27854,
+   "marks_in_answer": 1,
+   "move": "earlier",
+   "off": {
+    "at": 27854,
+    "turn_offset": 6185,
+    "kind": "line_back",
+    "turn_start": 21669,
+    "rewind_finds": true,
+    "close_cut": true
+   },
+   "on": {
+    "at": 25183,
+    "turn_offset": 8192,
+    "kind": "line_back",
+    "turn_start": 16991,
+    "rewind_finds": true,
+    "close_cut": true
+   },
+   "read": "PY4e smoke, finished stuck as built (line-back at its end); anchored the same line-back read fires 2,671 tokens sooner (answer-turn token 8,192 from the turn start against 10,863)"
+  },
+  {
+   "folder": "modules-cpu/py4f/fresh94/fork-bank-room/py4fal",
+   "arm": "py4fal",
+   "id": "py2gen-186",
+   "sample": 2,
+   "orig_key": "py2gen-186#1",
+   "module": "py",
+   "right": true,
+   "finish": "length",
+   "tokens": 261720,
+   "marks_in_answer": 246,
+   "move": "none -> fire",
+   "off": null,
+   "on": {
+    "at": 28387,
+    "turn_offset": 10240,
+    "kind": "repeat",
+    "turn_start": 18147,
+    "rewind_finds": true,
+    "close_cut": true
+   },
+   "read": "the case answer (PB-37 second shape): 246 marks in the reply, exact cycle of 981 tokens; as built never fires, anchored the exact-cycle repeat check fires at answer-turn token 10,240; finished length at the context, a dead arm under d_kv_event (ERRATA MR-72); scored right by the rule as stored"
+  },
+  {
+   "folder": "bed4/arms-reach/st-suppress-wrong--w5-5060-divbig/run",
+   "arm": "run",
+   "id": "dm_div_big-764",
+   "sample": 0,
+   "orig_key": null,
+   "module": "math",
+   "right": false,
+   "finish": "stop",
+   "tokens": 15620,
+   "marks_in_answer": 1,
+   "move": "fire -> none",
+   "off": {
+    "at": 14096,
+    "turn_offset": 5118,
+    "kind": "line_back",
+    "turn_start": 8978,
+    "rewind_finds": false,
+    "close_cut": false
+   },
+   "on": null,
+   "read": "a reach replay folder (fake server replaying stored 4B text), recorded before line_back_due existed (122a692, 2026-12-03); the model wrote `</think>` 1-29 tokens after a runner loop close, so anchored the window starts those tokens earlier and passes a multiple of LINE_BACK_EVERY (4,096) at an earlier check: line-back read at window 4,097 / 8,193 / 16,385 (on) against 5,094-5,118 / 9,191 / 17,378 (off); fire -> none where the next multiple lies past the stored end. The same read on the same text at another sampling point, checked per case"
+  },
+  {
+   "folder": "bed4/arms-reach/st-suppress-wrong--w5-5060-divbig/run",
+   "arm": "run",
+   "id": "dm_div_big-7173",
+   "sample": 1,
+   "orig_key": null,
+   "module": "math",
+   "right": false,
+   "finish": "stop",
+   "tokens": 54107,
+   "marks_in_answer": 1,
+   "move": "earlier",
+   "off": {
+    "at": 35577,
+    "turn_offset": 9191,
+    "kind": "line_back",
+    "turn_start": 26386,
+    "rewind_finds": false,
+    "close_cut": false
+   },
+   "on": {
+    "at": 34553,
+    "turn_offset": 8193,
+    "kind": "line_back",
+    "turn_start": 26360,
+    "rewind_finds": false,
+    "close_cut": false
+   },
+   "read": "a reach replay folder (fake server replaying stored 4B text), recorded before line_back_due existed (122a692, 2026-12-03); the model wrote `</think>` 1-29 tokens after a runner loop close, so anchored the window starts those tokens earlier and passes a multiple of LINE_BACK_EVERY (4,096) at an earlier check: line-back read at window 4,097 / 8,193 / 16,385 (on) against 5,094-5,118 / 9,191 / 17,378 (off); fire -> none where the next multiple lies past the stored end. The same read on the same text at another sampling point, checked per case"
+  },
+  {
+   "folder": "bed4/arms-reach/st-suppress-wrong--w5-5060-divbig/run",
+   "arm": "run",
+   "id": "dm_div_big-8672",
+   "sample": 1,
+   "orig_key": null,
+   "module": "math",
+   "right": false,
+   "finish": "stop",
+   "tokens": 20089,
+   "marks_in_answer": 2,
+   "move": "earlier",
+   "off": {
+    "at": 18479,
+    "turn_offset": 17378,
+    "kind": "line_back",
+    "turn_start": 1101,
+    "rewind_finds": true,
+    "close_cut": true
+   },
+   "on": {
+    "at": 17455,
+    "turn_offset": 16385,
+    "kind": "line_back",
+    "turn_start": 1070,
+    "rewind_finds": true,
+    "close_cut": true
+   },
+   "read": "a reach replay folder (fake server replaying stored 4B text), recorded before line_back_due existed (122a692, 2026-12-03); the model wrote `</think>` 1-29 tokens after a runner loop close, so anchored the window starts those tokens earlier and passes a multiple of LINE_BACK_EVERY (4,096) at an earlier check: line-back read at window 4,097 / 8,193 / 16,385 (on) against 5,094-5,118 / 9,191 / 17,378 (off); fire -> none where the next multiple lies past the stored end. The same read on the same text at another sampling point, checked per case"
+  },
+  {
+   "folder": "bed4/ff-reach/ff-w5-5060-divbig/run",
+   "arm": "run",
+   "id": "dm_div_big-764",
+   "sample": 0,
+   "orig_key": null,
+   "module": "math",
+   "right": false,
+   "finish": "stop",
+   "tokens": 15483,
+   "marks_in_answer": 1,
+   "move": "fire -> none",
+   "off": {
+    "at": 13959,
+    "turn_offset": 5118,
+    "kind": "line_back",
+    "turn_start": 8841,
+    "rewind_finds": false,
+    "close_cut": false
+   },
+   "on": null,
+   "read": "a reach replay folder (fake server replaying stored 4B text), recorded before line_back_due existed (122a692, 2026-12-03); the model wrote `</think>` 1-29 tokens after a runner loop close, so anchored the window starts those tokens earlier and passes a multiple of LINE_BACK_EVERY (4,096) at an earlier check: line-back read at window 4,097 / 8,193 / 16,385 (on) against 5,094-5,118 / 9,191 / 17,378 (off); fire -> none where the next multiple lies past the stored end. The same read on the same text at another sampling point, checked per case"
+  },
+  {
+   "folder": "bed4/w5-reach/st-closing-line/run",
+   "arm": "run",
+   "id": "dm_div_big-7472",
+   "sample": 1,
+   "orig_key": null,
+   "module": "math",
+   "right": false,
+   "finish": "stop",
+   "tokens": 23027,
+   "marks_in_answer": 1,
+   "move": "earlier",
+   "off": {
+    "at": 22976,
+    "turn_offset": 5094,
+    "kind": "line_back",
+    "turn_start": 17882,
+    "rewind_finds": false,
+    "close_cut": false
+   },
+   "on": {
+    "at": 21952,
+    "turn_offset": 4097,
+    "kind": "line_back",
+    "turn_start": 17855,
+    "rewind_finds": false,
+    "close_cut": false
+   },
+   "read": "a reach replay folder (fake server replaying stored 4B text), recorded before line_back_due existed (122a692, 2026-12-03); the model wrote `</think>` 1-29 tokens after a runner loop close, so anchored the window starts those tokens earlier and passes a multiple of LINE_BACK_EVERY (4,096) at an earlier check: line-back read at window 4,097 / 8,193 / 16,385 (on) against 5,094-5,118 / 9,191 / 17,378 (off); fire -> none where the next multiple lies past the stored end. The same read on the same text at another sampling point, checked per case"
+  },
+  {
+   "folder": "bed4/w5-reach/st-factor-fact/run",
+   "arm": "run",
+   "id": "dm_div_big-7472",
+   "sample": 1,
+   "orig_key": null,
+   "module": "math",
+   "right": false,
+   "finish": "stop",
+   "tokens": 22993,
+   "marks_in_answer": 1,
+   "move": "earlier",
+   "off": {
+    "at": 22966,
+    "turn_offset": 5118,
+    "kind": "line_back",
+    "turn_start": 17848,
+    "rewind_finds": false,
+    "close_cut": false
+   },
+   "on": {
+    "at": 21942,
+    "turn_offset": 4097,
+    "kind": "line_back",
+    "turn_start": 17845,
+    "rewind_finds": false,
+    "close_cut": false
+   },
+   "read": "a reach replay folder (fake server replaying stored 4B text), recorded before line_back_due existed (122a692, 2026-12-03); the model wrote `</think>` 1-29 tokens after a runner loop close, so anchored the window starts those tokens earlier and passes a multiple of LINE_BACK_EVERY (4,096) at an earlier check: line-back read at window 4,097 / 8,193 / 16,385 (on) against 5,094-5,118 / 9,191 / 17,378 (off); fire -> none where the next multiple lies past the stored end. The same read on the same text at another sampling point, checked per case"
+  },
+  {
+   "folder": "q3-gate-122a692/loop-trim/run",
+   "arm": "run",
+   "id": "dm_div_big-4138",
+   "sample": 0,
+   "orig_key": null,
+   "module": "math",
+   "right": false,
+   "finish": "stop",
+   "tokens": 14636,
+   "marks_in_answer": 1,
+   "move": "none -> fire",
+   "off": null,
+   "on": {
+    "at": 12744,
+    "turn_offset": 1025,
+    "kind": "line_back",
+    "turn_start": 11719,
+    "rewind_finds": false,
+    "close_cut": false
+   },
+   "read": "gate fixture run (fake server), not counted with model records"
+  }
+ ],
+ "summary": "Model records, deduplicated: 8 tools + 54 py + 379 math (PC layer) and 34 math (A100) + 3 (colab-bed4) answers hold a `</think>` taken in the answer; the first fire moves on 8 of them: 2 right (py, 2 q) and 6 wrong (math, 6 answers / 4 q), none in tools, none on the A100 or colab-bed4 records. Right: py2gen-186#2 none -> repeat at answer-turn token 10,240 (finished length, a dead arm) and py2gen-159#0 line-back 10,863 -> 8,192 (stuck either way), the two the design named. Wrong: all in reach-replay folders from before line_back_due, a model `</think>` 1-29 tokens after a runner loop close: 4 sooner, 2 lose the fire inside the stored text, each the same line-back read sampled at another 4,096 crossing. No none -> fire on a model answer that finished stop. Gate fixtures (synthetic) apart: 3 none -> fire.",
+ "against_adopting": [
+  "the only none -> fire on a model answer is the case answer itself; it is scored right by the rule as stored but finished length at the context (a dead arm), so whether a rewind / close keeps it right is a live question, not a replay one",
+  "after a runner loop close the model sometimes writes its own `</think>` within a few tokens (the 6 wrong-answer moves, 4 q); anchored, the reads start at the runner close, which moves the line-back sampling point: the flag changes math arms too, not only the ban arms",
+  "the repeat / line-back windows of an answer that writes the mark now span the whole turn instead of one round; on the stored records this added no fire on an answer that finished stop"
+ ],
+ "parity": "scripts/pc/merge_parity.py fd434f5 vs this tree: triggers 51,871 / 51,871, plans 26,695 / 26,695, differences none; source hash of Rollout.looping_now DIFFERENT (its window line now calls answer_anchor(), the same as answer_start() with the flag off), on_loop / repeating / early_cycle / looping the same",
+ "strata": "no igc C++ mirror found in the local Strata clone (D:/Github/Strata: no include/strata/core/igc_*.hpp, no answer_start / think_close reader); Strata-xeno is not cloned on this machine, so not checked there; nothing edited",
+ "unit": "tools/test_turn_anchor.py 18 tests (incl. the channel hand-off); whole suite with MIP_TOK: Ran 2610 tests OK (skipped=68) at 9d122a8 plus the stream no-anchor fix (17 tests then); the baseline run on fd434f5 was invalidated by edits made while it ran (3 source-inspection failures), not a clean baseline",
+ "calibration": {
+  "no answer act on record": 439,
+  "replay-off fires before the end anyway": 8,
+  "read": "answers with a mark in the answer whose record shows no answer act (no answer close / rewind / livelock close event, no answer close span, not stuck): replay-off must not fire before their end. 8 of 439 do, every one line-back, every one in a reach-replay folder recorded 2026-11-29 to 2026-12-01, before line_back_due existed (122a692, 2026-12-03): the as-built code of that day had no such read; with that, 0 unexplained",
+  "cases": [
+   {
+    "folder": "bed4/arms-reach/st-suppress-wrong--w5-5060-divbig/run",
+    "id": "dm_div_big-764",
+    "sample": 0,
+    "off": {
+     "at": 14096,
+     "turn_offset": 5118,
+     "kind": "line_back",
+     "turn_start": 8978,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "stop": 15620
+   },
+   {
+    "folder": "bed4/arms-reach/st-suppress-wrong--w5-5060-divbig/run",
+    "id": "dm_div_big-7173",
+    "sample": 1,
+    "off": {
+     "at": 35577,
+     "turn_offset": 9191,
+     "kind": "line_back",
+     "turn_start": 26386,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "stop": 54107
+   },
+   {
+    "folder": "bed4/arms-reach/st-suppress-wrong--w5-5060-divbig/run",
+    "id": "dm_div_big-8672",
+    "sample": 1,
+    "off": {
+     "at": 18479,
+     "turn_offset": 17378,
+     "kind": "line_back",
+     "turn_start": 1101,
+     "rewind_finds": true,
+     "close_cut": true
+    },
+    "stop": 20089
+   },
+   {
+    "folder": "bed4/ff-reach/ff-w5-5060-divbig/run",
+    "id": "dm_div_big-764",
+    "sample": 0,
+    "off": {
+     "at": 13959,
+     "turn_offset": 5118,
+     "kind": "line_back",
+     "turn_start": 8841,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "stop": 15483
+   },
+   {
+    "folder": "bed4/w5-reach/st-closing-line/run",
+    "id": "dm_div_big-4963",
+    "sample": 0,
+    "off": {
+     "at": 16419,
+     "turn_offset": 4097,
+     "kind": "line_back",
+     "turn_start": 12322,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "stop": 17609
+   },
+   {
+    "folder": "bed4/w5-reach/st-closing-line/run",
+    "id": "dm_div_big-7472",
+    "sample": 1,
+    "off": {
+     "at": 22976,
+     "turn_offset": 5094,
+     "kind": "line_back",
+     "turn_start": 17882,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "stop": 23027
+   },
+   {
+    "folder": "bed4/w5-reach/st-factor-fact/run",
+    "id": "dm_div_big-7472",
+    "sample": 1,
+    "off": {
+     "at": 22966,
+     "turn_offset": 5118,
+     "kind": "line_back",
+     "turn_start": 17848,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "stop": 22993
+   },
+   {
+    "folder": "bed4/w5-reach/st-relation-put/run",
+    "id": "dm_div_big-4963",
+    "sample": 0,
+    "off": {
+     "at": 16430,
+     "turn_offset": 4097,
+     "kind": "line_back",
+     "turn_start": 12333,
+     "rewind_finds": false,
+     "close_cut": false
+    },
+    "stop": 17621
+   }
+  ]
+ },
+ "correction": "2026-12-11, same day, before hand-off: the first full run started the CHUNK grid at the mark + 1; after a runner close (`\\n</think>\\n\\n`, the mark in the middle) the live request starts at the span end, and requests resume after every put. Fixed (grid from the span end, resumed after each put; line-back inside external_score.repeating named line_back, not repeat) and rerun; the moved set is the same 8 model answers, the kinds and positions shifted by 1 token, and the calibration against the records was added. Commit 9d122a8 keeps the first run's wording (its cause for the math moves, and \"repeat\" kinds).",
+ "r2_runner": "scripts/pc/py4d_fork.py (the -r2 runner) does not carry --turn-anchor: KNOWN refuses any parsed flag outside its set (\"not carried by this runner\"), make_arm builds the Arm from explicit kwargs, and the frozen tree run-8855386 has no such flag. Turning it on for -r2 needs KNOWN / make_arm / check_identity, smoke_l4 PY4F_AL and a newly frozen tree: PY4f's arm definition, the main session's call"
+}

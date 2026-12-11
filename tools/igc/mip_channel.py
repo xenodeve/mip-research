@@ -855,7 +855,11 @@ class ChannelService:
             return
         with self.lock:
             rollout, _, _ = self._lookup(s)
-            item = ('open', rollout, list(rollout.out[:s['base']]), getattr(rollout, 'loop_floor', 0), set(s.get('sig', ())))
+            # --turn-anchor (PY4f-tc): the answer turn's start, so the stream's answer window starts where the driver's does
+            anchor = rollout.answer_anchor() if getattr(getattr(rollout, 'arm', None), 'turn_anchor', False) \
+                and getattr(rollout, 'phase', None) == 'answer' else None
+            anchor = anchor if anchor is not None and anchor <= s['base'] else None
+            item = ('open', rollout, list(rollout.out[:s['base']]), getattr(rollout, 'loop_floor', 0), set(s.get('sig', ())), anchor)
             key = id(rollout)
             if key not in self.streams:   # made here (cheap), so _watch_for sees its detectors' watch ids at this open; fed on the worker
                 from tools.igc.stream_detect import Arbiter
@@ -881,7 +885,7 @@ class ChannelService:
                 with self.lock:
                     self.counts['stream sync late'] = self.counts.get('stream sync late', 0) + 1
 
-    def _stream_open(self, rollout, tokens, floor, sig=()):
+    def _stream_open(self, rollout, tokens, floor, sig=(), anchor=None):
         key = id(rollout)
         if key not in self.streams:
             from tools.igc.stream_detect import Arbiter
@@ -890,7 +894,10 @@ class ChannelService:
         was = stream.rebuilds
         if hasattr(stream, 'set_signals'):
             stream.set_signals(sig)   # the signals this request's engine gives: a detector that needs another is off
-        stream.open(tokens, floor=floor)
+        if anchor is not None:
+            stream.open(tokens, floor=floor, anchor=anchor)
+        else:
+            stream.open(tokens, floor=floor)
         if stream.rebuilds != was:   # the driver cut or closed the text since: an action placed in the old text is void
             for act in (arb.pending, arb.deferred):
                 if act is not None:

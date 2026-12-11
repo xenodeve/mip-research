@@ -322,7 +322,7 @@ class Arm:
                  search_steer=None, code_check=False, code_steer=False, code_answer=False, block_parse=False,
                  code_steer_close=False, code_raise=False, code_repeat=False, code_return=False,
                  tool_open=None, tool_trust=False, tool_repeat_ban=False, code_ban=False, code_ban_read=False,
-                 first_person_python=None):
+                 first_person_python=None, turn_anchor=False):
         # the question's program as software's fixed computation (modules plan PY4, 2026-12-02; tools/igc/code_check.py): (a)
         # --code-check, a stated output checked against the box value (equal: the close; unequal: the box value steered), (b)
         # --code-steer, the box value steered where a stated output differs, (c) --code-answer, answered at once by software;
@@ -373,6 +373,11 @@ class Arm:
         # PY6b --first-person-python (developer, 2026-12-07): None or 'start' / 'onset' / 'loop': first-person voice token-stream
         # steering to open a Python block in thinking (Mode A: at start; Mode B: on loop_onset; Mode C: on manual trace loop)
         self.first_person_python = first_person_python
+        # --turn-anchor (modules plan PY4f-tc, PB-37's second shape; off by default): the answer-turn loop reads (looping_now's window,
+        # the Cover and line_back_due bases, the floors of rewind_answer and close_answer) start where the phase last became `answer`
+        # (Rollout.answer_anchor), not after the last `</think>`: a reply that writes `</think>` once a round no longer restarts them
+        # each round. The ban's key and reply slot, reopen_thinking's cut and the exact-answer box search stay on the last mark
+        self.turn_anchor = turn_anchor
         # --sandbox-available: no act after a run either: a run that printed nothing is stated plainly (NOTHING), and a function
         # the model defined and did not call is not called for it (with_call is an act; 2026-11-26)
         self.sandbox_available = sandbox_available
@@ -1938,7 +1943,7 @@ class Rollout:
         line_back counts lines over the whole history, so read from the start every check after a nudge fired again at once (#304).
         In the answer, over the answer alone: an answer restates lines of its thinking, and read with them line_back could end a right
         answer `stuck` (#305)."""
-        window = self.out[self.loop_floor:] if self.phase == 'think' else self.out[self.answer_start():] if self.phase == 'answer' else self.out
+        window = self.out[self.loop_floor:] if self.phase == 'think' else self.out[self.answer_anchor():] if self.phase == 'answer' else self.out
         self.count('repeat check', 'read')
         if self.arm.search_bound and self.phase in ('think', 'answer') and self.phase not in self.search_phases:
             from tools.igc.search_bound import past_root_search, search_fact
@@ -1965,7 +1970,7 @@ class Rollout:
             self.count('shape cap', 'held')
             return True
         if self.arm.cover_cap and self.phase in ('think', 'answer'):
-            start = self.loop_floor if self.phase == 'think' else self.answer_start()
+            start = self.loop_floor if self.phase == 'think' else self.answer_anchor()
             self.count('cover cap', 'read')
             if self.cover.feed(self.out, start, self.early_dropped) >= COVER_SHARE:
                 self.cover_loops += 1
@@ -1978,7 +1983,7 @@ class Rollout:
         """line_back read every LINE_BACK_EVERY tokens of the window, as docs/antiloop.md states it. repeating() reads it there only when
         the window's length is a multiple of 4,096, which a request of CHUNK tokens after a runner's close (LOOP_CLOSE, its last token
         inside the answer) or a nudge never makes; at a line end repeating() reads it already. True when the line came back."""
-        start = self.loop_floor if self.phase == 'think' else self.answer_start()
+        start = self.loop_floor if self.phase == 'think' else self.answer_anchor()
         mark = len(window) // LINE_BACK_EVERY
         base, last = self.line_back_mark
         self.line_back_mark = (start, mark)
@@ -2015,6 +2020,31 @@ class Rollout:
             if self.out[j] == close:
                 return j + 1
         return 0
+
+    @property
+    def phase(self):
+        return self._phase
+
+    @phase.setter
+    def phase(self, value):
+        """Every phase change comes here: on a change into `answer` from any other phase, the turn's start is kept (answer_start()
+        as it is at that moment, the `</think>` that opened the turn), for --turn-anchor. A `</think>` taken while the phase is
+        already `answer` (the model writing the mark in its reply) changes no phase (take), so it never moves the turn's start;
+        tool_reply and thinking_reopened set `think`, so the next close makes a new start."""
+        if value == 'answer' and getattr(self, '_phase', None) != 'answer':
+            self._turn_start = self.answer_start() if hasattr(self, 'out') else 0
+        self._phase = value
+
+    def answer_anchor(self):
+        """Where the answer-turn loop reads start. Off (no --turn-anchor): answer_start(), as before. --turn-anchor (PY4f-tc): where
+        the phase last became `answer`; a start the text no longer holds (cut past it, or no `</think>` just before it) falls back to
+        answer_start()."""
+        if not getattr(self.arm, 'turn_anchor', False):
+            return self.answer_start()
+        a = getattr(self, '_turn_start', None)
+        if a is None or a > len(self.out) or (a > 0 and self.out[a - 1] != self.ids.think_close):
+            return self.answer_start()
+        return a
 
     def on_loop(self):
         """A loop in the thinking: a program to test the idea (--loop-hint, at most LOOP_HINTS), else the close (--loop-close), else the
@@ -2749,7 +2779,7 @@ class Rollout:
         is one computation (--exact-answer) the cue already carries the exact value, so no rewind. True when it rewound."""
         if self.rewinds >= self.arm.answer_rewind or self.exact_value() is not None:
             return False
-        floor = max(self.answer_start(), self.spans[-1][1] if self.spans else 0)
+        floor = max(self.answer_anchor(), self.spans[-1][1] if self.spans else 0)
         start = loop_rewind(self.out[floor:])
         if start is None:
             return False
@@ -2766,7 +2796,7 @@ class Rollout:
     def close_answer(self):
         """--answer-close: the answer loops after its thinking was closed. An exact cycle is cut back to one round (so the cue does not land
         inside the 300th `918`), then the final-answer cue is put and the model writes one value, at most ANSWER_CLOSE_TOKENS, to a line end."""
-        floor = max(self.answer_start(), self.spans[-1][1] if self.spans else 0)
+        floor = max(self.answer_anchor(), self.spans[-1][1] if self.spans else 0)
         start = loop_start(self.out[floor:])
         taken = 0
         if start is not None:
@@ -3855,7 +3885,7 @@ def stream_service(args, service, ids, tok):
             ds += onset_detectors(r.row.get('question', ''))
         if args.stream_act or acting:
             r.stream_hook = service.take_action
-        return Stream(ids.lines, ids.think_close, ds, decode=tok.decode)
+        return Stream(ids.lines, ids.think_close, ds, decode=tok.decode, anchored=bool(getattr(args, 'turn_anchor', False)))
     service.enable_streams(make, act=args.stream_act, acting=acting)
 
 
@@ -4238,7 +4268,7 @@ def run(args):
               code_steer_close=getattr(args, 'code_steer_close', False), code_raise=getattr(args, 'code_raise', False),
               code_repeat=getattr(args, 'code_repeat', False), code_return=getattr(args, 'code_return', False),
               code_ban=getattr(args, 'code_ban', False), code_ban_read=getattr(args, 'code_ban_read', False),
-              first_person_python=getattr(args, 'first_person_python', None))
+              first_person_python=getattr(args, 'first_person_python', None), turn_anchor=getattr(args, 'turn_anchor', False))
     if arm.code_check or arm.code_steer or arm.code_answer or arm.code_raise or arm.code_return or arm.code_ban or arm.code_ban_read:
         # PY4: the question's program runs in the box once per row, before any answer (tools/igc/code_check.BoxOracle; ruling 7)
         from tools.igc import code_check
@@ -4557,6 +4587,9 @@ def parser():
                                                             'of the last 2,048 is a loop, odd rounds or not (#307: 32768; right answers 0.92 at most)')
     r.add_argument('--early-cycle', action='store_true', help='the thinking is also read, every request, for an exact cycle of 6 rounds '
                                                               '(3 past 512 tokens) spanning 500+ tokens (#307 detector replay V7)')
+    r.add_argument('--turn-anchor', action='store_true', help='PY4f-tc: the answer-turn loop reads (repeat, line-back, caps) and the '
+                   'floors of --answer-rewind / --answer-close start where the phase last became `answer`, not after the last `</think>` '
+                   '(a reply that writes `</think>` each round no longer restarts them); off by default')
     r.add_argument('--answer-close', action='store_true', help='a loop in the answer (thinking closed) gets the final-answer cue and one value, not `stuck`')
     r.add_argument('--close-repeat', type=int, default=0)
     r.add_argument('--inline-calc', action='store_true')
