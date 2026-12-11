@@ -208,6 +208,12 @@ EXERCISE = {
                       lambda rs, rep, d, t: sum(int(r.get('early_cycles') or 0) for r in rs)),
     '--shape-cap': ('a loop held by the shape cap (`shape_loops`)', lambda rs, rep, d, t: sum(int(r.get('shape_loops') or 0) for r in rs)),
     '--cover-cap': ('a loop held by the cover cap (`cover_loops`)', lambda rs, rep, d, t: sum(int(r.get('cover_loops') or 0) for r in rs)),
+    # PY4f-tc (2026-12-11): the anchor has no event of its own; its case is an answer act on a reply holding a `</think>` the model
+    # wrote. The stored DeepMind answers hold none, so on the stack it is run only (reported, not a failure)
+    '--turn-anchor': ('an answer act (`answer rewind` or `answer close`) on an answer whose reply holds a `</think>` the model wrote '
+                      '(two or more in its text)',
+                      lambda rs, rep, d, t: sum(1 for r in rs if str(r.get('text', '')).count('</think>') >= 2
+                                                for e in r.get('events', ()) if e.get('kind') in ('answer rewind', 'answer close'))),
 }
 
 

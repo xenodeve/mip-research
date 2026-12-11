@@ -1,0 +1,351 @@
+{
+ "plan": "modules master plan PY4f, Next up item 1 (a): the bank addendum of py4f-fresh-read-rules.json stages.bank_stage.addendum for fresh94",
+ "label": "WRITTEN AFTER ATTEMPT 1 (the fork stage of 2026-12-07, a dead arm on the room bank: ERRATA MR-72); not a pre-run pin. The rules asked it after the banks and before any fork answer; it was not committed then (py4f-fresh94-audit.json checks.bank_addendum). It pins the banks for the rerun (-r2) and records what the KV sizing would have said",
+ "written": "2026-12-11",
+ "by": "subagent (Opus) for the master agent; CPU only, no engine, no GPU; scripts/pc/py4f_bank_addendum.py; ids hashed and counts only (no question, gold, value or reply text read out); records.json read for id, sample, tokens, continuation_tokens, finish only",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti); banks from the frozen tree run-8855386; the arming test run from that tree",
+ "tree": "C:\\Users\\xenod\\mip-work\\run-8855386",
+ "banks": {
+  "room": {
+   "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh94/bank-room.jsonl",
+   "sha16": "a4c09ccf0d59d6dd",
+   "forks": 22,
+   "questions": 16,
+   "pairs": 44,
+   "fork_keys_sha16": "82e66dfec5dd0ba9"
+  },
+  "right": {
+   "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh94/bank-right.jsonl",
+   "sha16": "b14446be1e9a71f3",
+   "forks": 6,
+   "questions": 6,
+   "pairs": 12,
+   "fork_keys_sha16": "f6cff429fe77dfc5"
+  }
+ },
+ "armed": {
+  "room": {
+   "armed": {
+    "forks": 10,
+    "questions": 9,
+    "pairs": 20,
+    "keys_sha16": "4748476178bb73cd",
+    "pair_keys_sha16": "30181b5aecbf97ec",
+    "category": {
+     "reverted after a step back (box value steered)": 10
+    }
+   },
+   "not_armed": {
+    "forks": 12,
+    "questions": 9,
+    "pairs": 24,
+    "keys_sha16": "92d06b8a71c9885c",
+    "pair_keys_sha16": "11f8697fee063e94",
+    "category": {
+     "never touched by (a)": 11,
+     "reverted after a step back (box value steered)": 1
+    },
+    "by_reason": {
+     "no value proved false": 11,
+     "box value holds a dict or a set": 1
+    }
+   },
+   "keys_sha16_note": "sha256 of the sorted fork keys 'id#sample' (the bank row's own sample) joined by a newline, first 16 hex; pair_keys_sha16 the same over the pair keys 'id#n', n = sample x 2 + k"
+  },
+  "right": {
+   "armed": {
+    "forks": 6,
+    "questions": 6,
+    "pairs": 12,
+    "keys_sha16": "f6cff429fe77dfc5",
+    "pair_keys_sha16": "a91fa27f926b621c",
+    "category": {
+     "reverted after a step back (box value steered) (stored answer ended right)": 6
+    }
+   },
+   "not_armed": {
+    "forks": 0,
+    "questions": 0,
+    "pairs": 0,
+    "keys_sha16": null,
+    "pair_keys_sha16": null,
+    "category": {},
+    "by_reason": {}
+   },
+   "keys_sha16_note": "sha256 of the sorted fork keys 'id#sample' (the bank row's own sample) joined by a newline, first 16 hex; pair_keys_sha16 the same over the pair keys 'id#n', n = sample x 2 + k"
+  }
+ },
+ "kv": {
+  "room": {
+   "prompt_plus_prefix": {
+    "max": 33569,
+    "median": 17665
+   },
+   "sizing": {
+    "headroom_py4e_10509": {
+     "live_1": {
+      "longest": [
+       33569
+      ],
+      "sum": 33569,
+      "with_headroom": 44078,
+      "spare": 218066
+     },
+     "live_2": {
+      "longest": [
+       33569,
+       33569
+      ],
+      "sum": 67138,
+      "with_headroom": 88156,
+      "spare": 173988
+     },
+     "live_3": {
+      "longest": [
+       33569,
+       33569,
+       30431
+      ],
+      "sum": 97569,
+      "with_headroom": 129096,
+      "spare": 133048
+     },
+     "live_6": {
+      "longest": [
+       33569,
+       33569,
+       30431,
+       30431,
+       28031,
+       28031
+      ],
+      "sum": 184062,
+      "with_headroom": 247116,
+      "spare": 15028
+     },
+     "largest_live_that_fits": 6
+    },
+    "headroom_attempt1_243573": {
+     "live_1": {
+      "longest": [
+       33569
+      ],
+      "sum": 33569,
+      "with_headroom": 277142,
+      "spare": -14998
+     },
+     "live_2": {
+      "longest": [
+       33569,
+       33569
+      ],
+      "sum": 67138,
+      "with_headroom": 554284,
+      "spare": -292140
+     },
+     "live_3": {
+      "longest": [
+       33569,
+       33569,
+       30431
+      ],
+      "sum": 97569,
+      "with_headroom": 828288,
+      "spare": -566144
+     },
+     "live_6": {
+      "longest": [
+       33569,
+       33569,
+       30431,
+       30431,
+       28031,
+       28031
+      ],
+      "sum": 184062,
+      "with_headroom": 1645500,
+      "spare": -1383356
+     },
+     "largest_live_that_fits": 0
+    }
+   },
+   "attempt1": {
+    "py4fal-ref": {
+     "answers": 44,
+     "finish": {
+      "stop": 44
+     },
+     "longest_total": [
+      33642,
+      33642,
+      30453,
+      30453,
+      28104,
+      28104,
+      22594
+     ],
+     "longest_continuation": 400,
+     "six_longest_total_sum": 184398,
+     "six_spare_if_concurrent": 77746,
+     "answers_over_half_context": 0
+    },
+    "py4fal": {
+     "answers": 44,
+     "finish": {
+      "stop": 43,
+      "length": 1
+     },
+     "longest_total": [
+      262080,
+      33642,
+      33642,
+      30453,
+      30453,
+      28104,
+      28104
+     ],
+     "longest_continuation": 243573,
+     "six_longest_total_sum": 418374,
+     "six_spare_if_concurrent": -156230,
+     "answers_over_half_context": 1
+    }
+   }
+  },
+  "right": {
+   "prompt_plus_prefix": {
+    "max": 17000,
+    "median": 12416
+   },
+   "sizing": {
+    "headroom_py4e_10509": {
+     "live_1": {
+      "longest": [
+       17000
+      ],
+      "sum": 17000,
+      "with_headroom": 27509,
+      "spare": 234635
+     },
+     "live_2": {
+      "longest": [
+       17000,
+       17000
+      ],
+      "sum": 34000,
+      "with_headroom": 55018,
+      "spare": 207126
+     },
+     "live_3": {
+      "longest": [
+       17000,
+       17000,
+       14811
+      ],
+      "sum": 48811,
+      "with_headroom": 80338,
+      "spare": 181806
+     },
+     "live_6": {
+      "longest": [
+       17000,
+       17000,
+       14811,
+       14811,
+       12416,
+       12416
+      ],
+      "sum": 88454,
+      "with_headroom": 151508,
+      "spare": 110636
+     },
+     "largest_live_that_fits": 7
+    },
+    "headroom_attempt1_243573": {
+     "live_1": {
+      "longest": [
+       17000
+      ],
+      "sum": 17000,
+      "with_headroom": 260573,
+      "spare": 1571
+     },
+     "live_2": {
+      "longest": [
+       17000,
+       17000
+      ],
+      "sum": 34000,
+      "with_headroom": 521146,
+      "spare": -259002
+     },
+     "live_3": {
+      "longest": [
+       17000,
+       17000,
+       14811
+      ],
+      "sum": 48811,
+      "with_headroom": 779530,
+      "spare": -517386
+     },
+     "live_6": {
+      "longest": [
+       17000,
+       17000,
+       14811,
+       14811,
+       12416,
+       12416
+      ],
+      "sum": 88454,
+      "with_headroom": 1549892,
+      "spare": -1287748
+     },
+     "largest_live_that_fits": 1
+    }
+   },
+   "attempt1": {
+    "py4fal-ref": {
+     "answers": 12,
+     "finish": {
+      "stop": 12
+     },
+     "longest_total": [
+      17023,
+      17023,
+      14842,
+      14842,
+      12472,
+      12472,
+      12045
+     ],
+     "longest_continuation": 56,
+     "six_longest_total_sum": 88674,
+     "six_spare_if_concurrent": 173470,
+     "answers_over_half_context": 0
+    },
+    "py4fal": {
+     "answers": 12,
+     "finish": {
+      "stop": 12
+     },
+     "longest_total": [
+      17023,
+      17023,
+      14842,
+      14842,
+      12472,
+      12472,
+      12045
+     ],
+     "longest_continuation": 56,
+     "six_longest_total_sum": 88674,
+     "six_spare_if_concurrent": 173470,
+     "answers_over_half_context": 0
+    }
+   }
+  },
+  "method": "PY4e final kv_check (py4e-final-read-rules.json kv_check): per answer prompt_ids + prefix_ids of the bank row, each fork counted twice (2 seeds), the live longest plus a continuation headroom each, against one pool of 262,144 cells (-kvu). attempt1: each arm's own stored totals per answer, the bank row's prompt plus the record's `tokens` (prefix + continuation)"
+ },
+ "reading": "At PY4e's headroom (10,509) the room bank fits six live answers; at attempt 1's longest continuation as the headroom it fits the number of live answers named in largest_live_that_fits (0 on the room bank: its longest prompt + prefix plus 243,573 is past the pool even alone). One answer that runs to the context fills the pool by itself, so no --live bounds it (the audit's reading: the 6 KV-slot failures came while py2gen-186#2 alone grew to the context). What bounds the cause is the answer-turn loop being caught (PB-37, --turn-anchor), not the number of answers in flight"
+}

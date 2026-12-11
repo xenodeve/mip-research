@@ -238,6 +238,11 @@ EXERCISE = {
                       lambda rs, rep, fl: sum(int(r.get('early_cycles') or 0) for r in rs)),
     '--shape-cap': ('a loop held by the shape cap (`shape_loops`)', lambda rs, rep, fl: sum(int(r.get('shape_loops') or 0) for r in rs)),
     '--cover-cap': ('a loop held by the cover cap (`cover_loops`)', lambda rs, rep, fl: sum(int(r.get('cover_loops') or 0) for r in rs)),
+    # PY4f-tc: the anchor has no event of its own; its case is an answer act on a reply that holds a `</think>` the model wrote
+    '--turn-anchor': ('an answer act (`answer rewind` or `answer close`) on an answer whose reply holds a `</think>` the model wrote '
+                      '(two or more in its text): the case the anchor changes',
+                      lambda rs, rep, fl: sum(1 for r in rs if str(r.get('text', '')).count('</think>') >= 2
+                                              for e in r.get('events', ()) if e.get('kind') in ('answer rewind', 'answer close'))),
 }
 # a flag of a set's own that may pass as `run only`: {(set, flag): (the reason, what must still hold, a count of it > 0)}
 RUN_ONLY = {
@@ -253,6 +258,14 @@ RUN_ONLY = {
         'an answer written at once by --code-answer',
         lambda rs: sum(1 for r in rs for e in r.get('events', ()) if e.get('kind') == 'exact answer' and e.get('via') == 'code answer'))
        for f in ('--code-check', '--code-steer', '--block-parse', '--code-return', '--code-ban', '--code-ban-read')},
+    # PY4f-tc (2026-12-11): the code loop fixture's reply holds one `</think>` (the one that opens the turn), so the anchor is the
+    # last mark and every answer-turn read is the same with the flag as without; the case it changes (a reply that writes `</think>`
+    # each round) is tools/test_turn_anchor.py's (py2gen-186#2's shape generated). What must still hold: the loop answer closed.
+    ('code-check-ban-read-antiloop-turn-anchor', '--turn-anchor'): (
+        'the code loop fixture\'s reply holds no `</think>` of the model\'s after the one that opens the turn, so the anchor equals the '
+        'last mark and the reads are those of code-check-ban-read-antiloop; the anchor\'s own case is tools/test_turn_anchor.py\'s',
+        'an answer close on the loop answer',
+        lambda rs: sum(1 for r in rs for e in r.get('events', ()) if e.get('kind') == 'answer close')),
     # tools-antiloop since TL-gap's fix (2026-12-03): the loop checks (Rollout.looping_now) are read at every call, and the livelock is
     # read over the calls (Rollout.tool_livelock) and ended by --answer-close (exercised). What stays run only, each with its reason:
     # the caps and the guard are read at every call but do not hold before the livelock's 20 rounds end the row; the rewind is not the
