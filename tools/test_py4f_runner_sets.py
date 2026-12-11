@@ -94,8 +94,9 @@ class Fresh1211Pin(unittest.TestCase):
         self.assertIn('TAGBASE=py4fg', text)   # never fresh94's py4ff: its complete first-pass folders would be picked and skipped
 
     def test_no_path_to_the_final_half(self):
-        for f in (STAGE1, FORK):
-            self.assertNotIn('gen-final', f.read_text(encoding='utf-8'))
+        for f in (STAGE1, FORK):   # code lines only: a comment may say that the final half has no path
+            code = [ln for ln in f.read_text(encoding='utf-8').splitlines() if not ln.lstrip().startswith('#')]
+            self.assertEqual([ln for ln in code if 'gen-final' in ln], [], f.name)
 
 
 @unittest.skipUnless(SH, 'no sh')
