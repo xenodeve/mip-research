@@ -151,8 +151,9 @@ Shape cap and cover cap are not in these 48: shape cap ran on 3 rows (round 8), 
   the exact-answer box stay on the last mark. Off by default, so no measured arm changes.
 - **Replay** (every stored answer of `mip-work`, [`py4f-tc-replay.json`](../results/modules-1205/py4f-tc-replay.json)): the first
   fire moves on 8 answers (2 right: the case answer, which as built never fires and anchored fires at answer-turn token 10,240, and
-  one stuck answer read sooner; 6 wrong, math, a model `</think>` just after a runner loop close); no new fire on an answer that
-  finished `stop`. Not measured live.
+  one stuck answer read sooner; 6 wrong, math, 4 q, a model `</think>` just after a runner loop close, so the line-back read samples
+  at another 4,096 crossing); no new fire on an answer that finished `stop`. Not measured live; the fork runner of `-r2`
+  (`scripts/pc/py4d_fork.py`) does not carry the flag yet.
 
 ## Tool livelock (TL-gap, built 2026-12-03)
 

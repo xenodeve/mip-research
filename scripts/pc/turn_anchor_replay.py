@@ -92,17 +92,20 @@ def rights_of(folder, ids_rows):
         return [None] * len(ids_rows)
     if isinstance(recs, dict):
         recs = recs.get('records') or list(recs.values())
-    slim = [(r.get('id'), r.get('sample'), r.get('right'), r.get('finish'), r.get('orig_key')) for r in recs if isinstance(r, dict)]
+    acts = ('answer close', 'answer rewind', 'livelock close')
+    slim = [(r.get('id'), r.get('sample'), r.get('right'), r.get('finish'), r.get('orig_key'),
+             sorted({e.get('kind') for e in (r.get('events') or ()) if isinstance(e, dict) and e.get('kind') in acts}))
+            for r in recs if isinstance(r, dict)]
     del recs
     if len(slim) == len(ids_rows) and all(s[0] == x['id'] and s[1] == x.get('sample') for s, x in zip(slim, ids_rows)):
-        return [(s[2], s[3], s[4]) for s in slim]
+        return [(s[2], s[3], s[4], s[5]) for s in slim]
     by = defaultdict(list)
     for s in slim:
         by[(s[0], s[1])].append(s)
     out = []
     for x in ids_rows:
         got = by.get((x['id'], x.get('sample')))
-        out.append((got[0][2], got[0][3], got[0][4]) if got and len(got) == 1 else None)
+        out.append((got[0][2], got[0][3], got[0][4], got[0][5]) if got and len(got) == 1 else None)
     return out
 
 
@@ -146,18 +149,34 @@ class Replayer:
 
     def first_fire(self, prompt, out, spans, flags, anchored, segs, resets, stop):
         tir4b = self.tir4b
+        from tools.igc import external_score
         arm = tir4b.Arm(turn_anchor=anchored, guard_progress=flags['guard_progress'], shape_cap=flags['shape_cap'],
                         cover_cap=flags['cover_cap'])
         r = tir4b.Rollout(dict(id='replay', suite='replay', answer=''), 0, list(prompt), arm, self.ids, self.tok, seed=1,
                           thinking=self.close not in prompt[-6:])
         sp_ends = sorted(b for _a, b, _k in spans)
         for s0, s1, _marks in segs:
+            # the request after the turn opens starts where the text then ends: after a runner close (`\n</think>\n\n`, its mark
+            # in the middle) at the span's end, not at the mark + 1; after any later put of software's text, at that put's end
+            grid0 = max([b for a, b, _k in spans if a < s0 <= b] or [s0])
             # the turn opens: the text up to its start, the phase set as take() sets it
             r.out = list(out[:s0])
             if r.phase != 'answer':
                 r.phase = 'answer'
             r.spans = [list(x) for x in spans if x[1] <= s0]
-            checks = list(range(s0 + tir4b.CHUNK, s1, tir4b.CHUNK)) + [s1]
+            checks, at = [], grid0
+            puts = sorted(b for a, b, _k in spans if grid0 < b < s1)
+            while True:
+                nxt = at + tir4b.CHUNK
+                put = next((b for b in puts if at < b <= nxt), None)
+                if put is not None:   # a put ends a request (at `=`; its checks run only once CHUNK tokens passed): resume after it
+                    at = put
+                    continue
+                if nxt >= s1:
+                    break
+                checks.append(nxt)
+                at = nxt
+            checks.append(s1)
             for p in checks:
                 r.out = list(out[:p])
                 r.spans = [list(x) for x in spans if x[1] <= p]
@@ -169,7 +188,7 @@ class Replayer:
                         kind = 'shape'
                     elif held.get('cover cap'):
                         kind = 'cover'
-                    elif tir4b.looping(window, flags['guard_progress']):
+                    elif _cycle(window) or external_score.counting(window, progress=flags['guard_progress']):
                         kind = 'repeat'
                     else:
                         kind = 'line_back'
@@ -179,6 +198,18 @@ class Replayer:
                                 close_cut=tir4b.loop_start(r.out[floor:]) is not None)
             r.phase = 'think'   # a reset (tool reply, reopened thinking) or the replay's stop
         return None
+
+
+def _cycle(tokens, longest=4096, rounds=20):
+    """external_score.repeating's exact-cycle part alone (its line-back part is named line_back here)."""
+    for period in range(1, longest + 1):
+        count = rounds if period <= 512 else 8
+        if len(tokens) < period * count or tokens[-1] != tokens[-1 - period]:
+            continue
+        tail = tokens[-period * count:]
+        if tail == tail[:period] * count:
+            return True
+    return False
 
 
 def walk(work):
@@ -256,10 +287,11 @@ def main(argv=None):
                     continue
                 off = rp.first_fire(prompt, out, spans, fl, False, segs, resets, stop)
                 on = rp.first_fire(prompt, out, spans, fl, True, segs, resets, stop)
-                right, finish, orig = rr if rr else (None, None, None)
+                right, finish, orig, acted = rr if rr else (None, None, None, None)
                 res['candidates'].append(dict(id=x['id'], sample=x.get('sample'), orig_key=orig, hash=h, module=module_of(x['id']),
                                               right=right, finish=finish, tokens=len(out), stop=stop,
-                                              marks_in_answer=sum(len(m) for _a, _b, m in segs), off=off, on=on))
+                                              marks_in_answer=sum(len(m) for _a, _b, m in segs), off=off, on=on,
+                                              acted=acted, answer_close_span=stop < len(out)))
             ctl = res.pop('control')
             if ctl is not None:
                 a = rp.first_fire(*ctl['x'][:3], fl, False, *ctl['x'][3:])
@@ -303,12 +335,18 @@ def summarize(prog, out_path):
             total[(res['kind'], res['build'], 'answers' if key not in seen else 'duplicates')] += 1
             seen.add(key)
     seen = set()
+    calib, calib_cases = Counter(), []
     for res in rows:
         for c in res['candidates']:
             key = (res['kind'], res['build'], c['hash'])
             if key in seen:
                 continue
             seen.add(key)
+            if c.get('acted') is not None and not c['acted'] and not c.get('answer_close_span') and c['finish'] != 'stuck':
+                calib['no answer act on record'] += 1
+                if c['off'] is not None and c['off']['at'] < c['stop']:
+                    calib['replay-off fires before the end anyway'] += 1
+                    calib_cases.append(dict(folder=res['folder'], id=c['id'], sample=c['sample'], off=c['off'], stop=c['stop']))
             m = moved(c)
             rw = 'right' if c['right'] is True else 'wrong' if c['right'] is False else 'unknown'
             arm = (res.get('flags') or {}).get('arm') or Path(res['folder']).name
@@ -320,7 +358,7 @@ def summarize(prog, out_path):
                                   move=m, off=c['off'], on=c['on']))
     out = dict(folders=dict(folders), answers={' | '.join(k): v for k, v in total.items()},
                by_module={' | '.join(k): {f'{a} / {b}': n for (a, b), n in v.items()} for k, v in table.items()},
-               moved=moves)
+               moved=moves, calibration=dict(calib), calibration_cases=calib_cases)
     Path(out_path).write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding='utf-8')
     return out
 

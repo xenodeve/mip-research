@@ -239,5 +239,23 @@ class StreamMirror(unittest.TestCase):
         self.assertLess(s.floor, r.answer_start())
 
 
+class ChannelHandOff(unittest.TestCase):
+    """The channel hands the driver's anchor to the stream at each open (mip_channel._stream_enqueue_open -> _stream_open)."""
+    def test_the_streams_floor_is_the_rollouts_anchor(self):
+        from tools.igc.mip_channel import ChannelService
+        from tools.test_mip_channel import PIECES
+        from tools.test_mip_channel_wire import FixedPlanner
+        for anchored in (True, False):
+            with self.subTest(anchored=anchored):
+                svc = ChannelService(triggers=IDS.equals, think_close=CLOSE, pieces=PIECES, tokenizer=TOK)
+                svc.enable_streams(lambda r: Stream(IDS.lines, CLOSE, [], decode=TOK.decode, anchored=r.arm.turn_anchor))
+                r = turn(rollout(anchored), reply='\nreply\n</think>\nreply\n</think>\nmore')
+                svc.register('a#0', r, FixedPlanner(None))
+                svc._stream_enqueue_open(dict(mip_id='a#0', base=len(r.out)))
+                svc._sync(r)
+                self.assertEqual(svc.streams[id(r)].floor, r.answer_anchor())
+                self.assertEqual(r.answer_anchor() < r.answer_start(), anchored)
+
+
 if __name__ == '__main__':
     unittest.main()
