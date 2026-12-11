@@ -383,7 +383,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   token 18,147, indices into the stored `out_ids`, prompt excluded) with the off arm's state rebuilt (one rewind spent, the ban from
   the text and the stored step back, the reader latched; `scripts/pc/py4f_cut.py`, `py4d_fork.py` `build_cut` / `fire_cut`), and the
   stored request to 28,387 is taken on CPU: with `--turn-anchor` the repeat check fires there (answer-turn 10,240, window from 18,147,
-  the last mark at 28,315) and makes the second rewind (7,942 tokens cut, back to 20,445, before the reply's first mark); without it
+  `answer_start` 28,315, the last mark at 28,314) and makes the second rewind (7,942 tokens cut, back to 20,445, before the reply's first mark); without it
   nothing fires there nor on the whole stored continuation to 261,720 (`length`), as the replay; `vllm_refused` 0, here and over the
   whole replay rerun (13,576 / 13,271 requests off / on). Every answer act now logs `anchor`, `answer_start` and `before_last_mark`
   (flag on only). The GPU run is `py4fta` alone from after the act, 4 seeds. The state at the cut is the off arm's: the reply's first
@@ -392,7 +392,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **How not to repeat it:** (1) treat any answer-turn loop that escapes `--cover-cap 32768` as an Antiloop detection gap to measure and
   close with a lower-overlap / semantic-or-progress-based answer-turn guard (with a stated bound and zero right-turned-wrong safety gate);
   (2) never run post-`</think>` bans over 1-token HTTP polling (ruling 18, Q9); (3) a read anchored at "the last mark" breaks when
-  the model writes the mark itself: anchor an answer-turn read at the turn's start, and give every such path a gate fixture (PB-27).
+  the model writes the mark itself: anchor an answer-turn read at the turn's start, and give every such path a gate fixture (PB-27); (4) a harness that
+  loads a cut prefix holding reply-side marks sets the phase while the text ends at the turn's `</think>` and only then appends the
+  reply: set the other way round, the phase setter keeps the last mark and `--turn-anchor` silently does nothing (`py4d_fork.check_cut_anchor`
+  refuses it; `tools/test_py4f_cut.py`).
 
 ### PB-38 Channel-steered `output_block` collides with `stops |= ids.fence` and drops printed Python output; quoted code snippets in `code_output` yield `fits = 0`
 - **Case:** (a) When `--execute` runs a model-written Python block in thinking and returns `output_block` (`\n```output\n...\n```\n`) via `Rollout.queue_steer` instead of plain TOOL-turn `Rollout.inject`, `Rollout.request()` has `stops |= self.ids.fence`, so the opening backticks of `output_block` immediately terminate the request and drop the steered `block output` plan (`done=False, dropped=True`); the model never sees the computed output and reverts to manual tracing. (b) On `code_output` rows under plain `--execute --box` (without steering), the model opens markdown ```` ```python ```` fences to quote the problem's function definition or indented loop snippets without calling `print(...)`, producing `fits = 0` (empty stdout or `IndentationError`); a permanent `seen_fence` guard then disables mid-trace triggers.
@@ -750,14 +753,16 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   ไม่ใช่การสุ่มคำตอบใหม่ทั้งหมดอีกแล้ว `py2gen-186#2` ถูกตัดที่ out token 27,363 (token ที่ 9,216 ของช่วงคำตอบ turn เริ่มที่ out token 18,147 เป็น index ใน
   `out_ids` ที่เก็บไว้ ไม่รวม prompt) สร้างสถานะของ arm ปิดขึ้นใหม่ (ใช้ rewind ไปแล้วหนึ่งครั้ง ban จากข้อความและ step back ที่เก็บไว้ reader ถูก latch;
   `scripts/pc/py4f_cut.py`, `build_cut` / `fire_cut` ใน `py4d_fork.py`) แล้วป้อน request ที่เก็บไว้จนถึง 28,387 บน CPU: เมื่อเปิด `--turn-anchor` repeat check
-  ยิงที่นั่น (token ที่ 10,240 ของช่วงคำตอบ หน้าต่างเริ่มที่ 18,147 เครื่องหมายสุดท้ายที่ 28,315) และ rewind ครั้งที่สอง (ตัด 7,942 token กลับไปที่ 20,445 ก่อนเครื่องหมาย
+  ยิงที่นั่น (token ที่ 10,240 ของช่วงคำตอบ หน้าต่างเริ่มที่ 18,147 `answer_start` 28,315 คือเครื่องหมายสุดท้ายที่ 28,314) และ rewind ครั้งที่สอง (ตัด 7,942 token กลับไปที่ 20,445 ก่อนเครื่องหมาย
   แรกของคำตอบ) เมื่อปิดไม่มีอะไรยิงที่นั่นและตลอด continuation ที่เก็บไว้จนถึง 261,720 (`length`) ตรงกับ replay; `vllm_refused` 0 ทั้งที่นี่และใน replay ทั้งชุดที่รันใหม่
   (13,576 / 13,271 request ปิด / เปิด) ทุกการแทรกแซงช่วงคำตอบบันทึก `anchor`, `answer_start` และ `before_last_mark` (เฉพาะเมื่อเปิด flag) งาน GPU เหลือ
   `py4fta` อย่างเดียวหลังการแทรกแซง 4 seed สถานะ ณ จุดตัดเป็นของ arm ปิด: เครื่องหมายแรกของคำตอบ (20,466) มาก่อน rewind ของ arm ปิด (21,272) การตัดนี้จึงทดสอบ
   การอ่านแบบ anchor ที่ลูปนี้ ไม่ใช่เส้นทางทั้งหมดของ arm เปิด `py2gen-159#0` คงเป็นการสุ่มใหม่ทั้งคำตอบ (record เป็นของ PY4e ไม่มีสถานะ `py4fal` ณ จุดตัด)
 - **วิธีไม่ให้ซ้ำ:** (1) นับลูปช่วงคำตอบที่หลุด `--cover-cap 32768` เป็นช่องว่างของ Antiloop เพื่อออกแบบตัวตรวจจับช่วงคำตอบที่ไม่ต้องพึ่ง overlap 97 %
   (พร้อมที่มาของเพดานและ safety gate 0 คำตอบถูกกลายเป็นผิด); (2) ห้ามรันการห้ามหลัง `</think>` ผ่าน HTTP ทีละ 1 token (คำตัดสินข้อ 18, Q9);
-  (3) ตัวอ่านที่ตั้งต้นที่ "เครื่องหมายตัวสุดท้าย" พังเมื่อ model เขียนเครื่องหมายนั้นเอง ให้ตัวอ่านช่วงคำตอบตั้งต้นที่จุดเริ่มของ turn และทุกเส้นทางแบบนี้ต้องมี gate fixture (PB-27)
+  (3) ตัวอ่านที่ตั้งต้นที่ "เครื่องหมายตัวสุดท้าย" พังเมื่อ model เขียนเครื่องหมายนั้นเอง ให้ตัวอ่านช่วงคำตอบตั้งต้นที่จุดเริ่มของ turn และทุกเส้นทางแบบนี้ต้องมี gate fixture (PB-27); (4) harness ที่โหลด prefix ที่ตัดแล้วซึ่งมี
+  เครื่องหมายฝั่งคำตอบ ต้องตั้ง phase ตอนที่ข้อความจบที่ `</think>` ของ turn แล้วค่อยต่อคำตอบ ถ้าทำกลับลำดับ setter ของ phase จะเก็บเครื่องหมายสุดท้ายไว้และ
+  `--turn-anchor` ไม่ทำอะไรเลยโดยไม่มีสัญญาณ (`py4d_fork.check_cut_anchor` ปฏิเสธกรณีนี้; `tools/test_py4f_cut.py`)
 
 ### PB-38 การ steer `output_block` ผ่าน channel ชน `stops |= ids.fence` จน output หาย และการ quote โค้ดโจทย์ใน `code_output` ได้ `fits = 0`
 - **กรณี:** (a) เมื่อ `--execute` รันบล็อก Python แล้วส่ง `output_block` (`\n```output\n...\n```\n`) กลับผ่าน `queue_steer` แทน `inject` ของ TOOL turn ตัว `Rollout.request()` ที่มี `stops |= self.ids.fence` จะตัดคำขอทันทีที่ backtick เปิดของ `output_block` ทำให้แผน `block output` ถูก drop (`done=False, dropped=True`) โมเดลไม่เคยเห็นผลรันแล้วกลับไปไล่มือผิดเอง (b) บนโจทย์ `code_output` ภายใต้ `--execute --box` เปล่า โมเดลเปิด ```` ```python ```` เพื่อ quote โค้ดโจทย์โดยไม่เรียก `print(...)` ได้ `fits = 0` ทำให้ guard `seen_fence` แบบถาวรปิดการทำงานของโหมด B/C โดยไม่จำเป็น

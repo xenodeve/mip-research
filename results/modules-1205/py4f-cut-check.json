@@ -143,7 +143,7 @@
   "marks_in_reply": 246
  },
  "vllm_refusal_whole_replay": {
-  "script": "scripts/pc/turn_anchor_replay.py at 62a2258 over every ids.jsonl of mip-work (2,050 folders on 2026-12-11; 1,926 at the first replay, the moved list identical: 11 entries)",
+  "script": "scripts/pc/turn_anchor_replay.py at 62a2258 over every ids.jsonl of mip-work (2,050 folders on 2026-12-11; 1,926 at the first replay); its moved list identical to the first replay's (11 rows, 8 deduplicated answers as py4f-tc-replay.json states)",
   "counts": {
    "off": {
     "requests": 13576
@@ -151,12 +151,14 @@
    "on": {
     "requests": 13271
    }
-  }
+  },
+  "what_it_can_show": "one request per check point while there is room (a request with no room is not asked: the answer ends length), so the replay tally can trip only on the logit-bias cap; the cut check asks requests in the Q9 channel shape (the post-</think> ban carried by the channel, its ids counted apart against BIAS_MAX: 0 over)"
  },
  "parity": "scripts/pc/merge_parity.py main (6cae35c) vs 62a2258: triggers 51,871 / 51,871, plans 26,695 / 26,695, differences none; the outputs byte-identical; source hashes of looping_now, on_loop, repeating, early_cycle, looping the same",
  "not_covered": [
   "the stream service is not open when the fire chunk is taken on CPU: its loop detectors count only in py4fal / py4fta, so no act is lost; its counts for those 1,024 tokens are not in the record",
   "the code ban steps the live arm would have taken inside the fire chunk are not replayed (ban state is rebuilt from the text, stateless per step)",
   "the state at the cut is the off arm's: the reply's first mark (out 20,466) precedes the off arm's rewind (21,272), so an on arm from the fork could have acted earlier on text no longer stored"
- ]
+ ],
+ "positions_note": "answer_start values are the place after a mark (the on act's answer_start 28,315 is the mark at out 28,314); 20,466 / 21,272 are a mark index and the off arm's rewind position"
 }
