@@ -1,0 +1,33 @@
+{
+ "plan": "modules master plan PY4f, addendum A1: the development look on PY4e final's stored banks; its right bank (the part that ran clean). The look as a whole is cancelled (below)",
+ "written": "2026-12-11, counts copied from read-py4fal.json and the arm logs (no value, gold or reply text)",
+ "by": "subagent (Opus), for the master agent",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti, gpu 1); frozen tree run-d4d5820 (d4d5820e57f055c9b526bbd31e7cca1a566abf9c), runner b86bf53; server exe sha16 94ea6fbdbe0a6912, np 7, -c 262144, -kvu, live 6; before Q9 (1-token HTTP cadence), so never pooled with runs on run-8855386",
+ "rows_status": "development rows (A1): PY4e final's right bank, C:/Users/xenod/mip-work/modules-cpu/py4e-final/final/bank-right.jsonl (sha16 3aa5023253ea88da)",
+ "folder": "C:/Users/xenod/mip-work/modules-cpu/py4f/devlook-py4e-final/fork-bank-right",
+ "date": "2026-12-06",
+ "arms": {"ref": "py4fal-ref", "ban": "py4fal"},
+ "pairs": 30,
+ "questions": 14,
+ "only_one_arm": 0,
+ "missing_verdicts": {"ref": 0, "ban": 0, "cut": 0},
+ "rule": {"ref": 30, "ban": 30, "ban_only": 0, "ref_only": 0},
+ "reader": {"ref": 30, "ban": 30, "ban_only": 0, "ref_only": 0},
+ "right_by_class": {"ref": {"guided_by_software": 28, "model_own": 2}, "ban": {"guided_by_software": 28, "model_own": 2}},
+ "stops_fired": 0,
+ "bans": {"steps": 100, "bans_false": 100, "bans_not_false": 0, "ban_token_taken": 0, "answers": 30, "questions": 14},
+ "after_ban": {"ref": {"the box value": 30}, "ban": {"the box value": 30}},
+ "finish": {"ref": {"stop": 30}, "ban": {"stop": 30}},
+ "returns": {"ref": {"0": 30}, "ban": {"0": 30}},
+ "ban_read_unknown_steps": {"ref": 0, "ban": 0},
+ "continuation_tokens": {"ref": 2083, "ban": 2872},
+ "seconds": {"ref": 349.0, "ban": 401.9},
+ "tir4b_exit": {"ref": 0, "ban": 0},
+ "kv_event_strings_in_llama_log": 0,
+ "survival": "passed (A1's survival rule): tir4b exit 0, records for every fork x seed, 0 KV event strings, every finish stop",
+ "look_cancelled": {
+  "room_bank": "C:/Users/xenod/mip-work/modules-cpu/py4f/devlook-py4e-final/fork-bank-room (partial, kept): py4fal-ref generated all 146 answers (tir4b exit 0); py4fal did not finish: PB-37 records 145 of 146 finished and the last answer (py2gen-40#1) running alone past 191,007 tokens, stopped by the developer as a loop; the arm log ends in connection errors to 127.0.0.1:8093, and the main session reports the PC was restarted. A dead arm under c_arm_dies, its read a diagnostic only (PB-37)",
+  "why_not_rerun": "the fresh94 measurement (stage 1 and stage 2) had already been made on run-8855386 by then, so a look meant to come before stage 1 could no longer gate it",
+  "status": "cancelled 2026-12-11 (main session)"
+ }
+}

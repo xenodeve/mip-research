@@ -1,0 +1,120 @@
+{
+ "plan": "modules master plan PY4f: an audit of the fresh94 record (commit 3e1b202: py4f-fresh94-room.json, py4f-fresh94-right.json, docs/knowledge/interventions.md IV-P10) against the committed read rules (py4f-fresh-read-rules.json, addenda A1-A4)",
+ "written": "2026-12-11",
+ "by": "subagent (Opus), for the master agent; CPU only, no engine; counts and ids only, recomputed from the stored records.json and the server logs; verdicts.json, triage.json and the reader logs not opened",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti, gpu 1); frozen tree run-8855386 (88553860400ca68260361b1ea26576c94044acbb), stamp results/modules-1201/q3-stamp-8855386.json; server llama.cpp 8fa10995b (exe sha16 9034b7b69357887e)",
+ "verdict": "DEPARTURE: the room bank's py4fal arm is a dead arm under rule d_kv_event -> c_arm_dies, so its read (11 vs 2 rule, 9 vs 2 reader) is a diagnostic only, never the PY4f measurement; the published 'PASS' is withdrawn (ERRATA MR-72). The right bank's pair stands (12/12 against 12/12, rule and reader, 0 KV events). The measurement of the room bank is a rerun in a new folder (fork-bank-room-r2, both arms regenerated) at fewer answers in flight (--live below 6), as the rule says",
+ "checks": {
+  "rows": {
+   "status": "as A2",
+   "source_sha256_16": "3055ac47010bac77",
+   "ids_sha256_16": "7c95e535941170e1",
+   "questions": 94,
+   "rows_file_sha256_16": "66e43620966ed24e",
+   "chunks_sha256_16": ["15bdcb19b73f362a", "d08008ef63f526ce"],
+   "order": "sha256('py4f-fresh-1206:' + id) ascending: holds; the two chunks concatenated equal the rows file's order",
+   "stage1_ids_equal_rows": true
+  },
+  "tree_and_stamp": {
+   "status": "as named",
+   "stamp_commit": "88553860400ca68260361b1ea26576c94044acbb",
+   "stamp_dirty": false,
+   "stamp_skipped": ["b1 shim harness"],
+   "code_check_ban_read_antiloop": "pass",
+   "note": "the stamp records one skipped step ('b1 shim harness'); Q3's own gate reads a skipped step as not passed. Whether that step touches PY4F_AL is not read here"
+  },
+  "stage1": {
+   "answers": 188,
+   "questions": 94,
+   "right_rule": 166,
+   "finish": {"stop": 188},
+   "tir4b_exit": [0, 0],
+   "reader_exit": [0, 0],
+   "kv_event_strings_in_llama_log": 0,
+   "armed_outside": 0,
+   "server": "np 13, -c 393216 (two chunks of 47 q x 2 seeds)",
+   "banks": {"room": {"forks": 22, "questions": 16, "pairs_per_arm": 44}, "right": {"forks": 6, "questions": 6, "pairs_per_arm": 12}}
+  },
+  "bank_addendum": {
+   "status": "DEPARTURE: not committed",
+   "rule": "stages.bank_stage.addendum: a counts-only addendum committed after the banks and before any fork answer (each bank's file sha16, forks, questions, pairs; the armed / unarmed partition by the arm's own test with keys_sha16; KV sizing as PY4e's kv_check)",
+   "what_happened": "no commit between stage 1's end (2026-12-07 23:44) and stage 2's start (23:46); the rules file holds A1-A4 only. The missing KV sizing is the check that would have bounded the room bank at live 6"
+  },
+  "arms": {
+   "status": "as the rules",
+   "flags_both": "--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score --guard-progress --loop-close --answer-close --answer-rewind 2 --early-cycle --shape-cap 1024 --cover-cap 32768 --code-check --code-ban-read (arm.json of each fork folder); py4fal-ref computes the ban and withholds it",
+   "server": "np 7, -c 262144, -kvu, live 6, one llama-server per bank, the reference first",
+   "note": "the rules pin the reference 'at the same one-token cadence'; this run used the Q9 async channel (ruling 18) on run-8855386 with no addendum saying so. Both arms ran on the same channel, so the pairing holds; recorded, not a count change"
+  },
+  "room_bank": {
+   "pairs": 44,
+   "questions": 16,
+   "only_one_arm": 0,
+   "missing_verdicts": {"ref": 0, "ban": 0, "cut": 0},
+   "rule": {"ref": 2, "ban": 11, "ban_only": 9, "ref_only": 0, "p_one_sided": 0.00195, "ban_only_questions": 4, "recomputed_from_records": true},
+   "reader": {"ref": 2, "ban": 9, "ban_only": 7, "ref_only": 0, "p_one_sided": 0.0078, "ban_only_questions": 4, "source": "read-py4fal.json (the pipeline's read; identical to the committed py4f-fresh94-room.json)"},
+   "ban_only_by_question": {"py2gen-186": 4, "py2gen-475": 2, "py2gen-97": 2, "py2gen-404": 1},
+   "corrected_score": "not in the record (the rules ask it beside the pass rule); not computed here because it needs verdicts.json per key",
+   "finish": {"ref": {"stop": 44}, "ban": {"stop": 43, "length": 1}},
+   "length_answer": {"key": "py2gen-186#2", "arm": "py4fal", "continuation_tokens": 243573, "rule_right": true, "reader_right": false, "events": "1 answer rewind, 1,235 code ban steps, no answer close"},
+   "sensitivity": "without py2gen-186#2 the rule's pairs are 8 vs 0 (p 0.0039); the reader's are unchanged (7 vs 0, p 0.0078). Data beside the dead arm, not a verdict",
+   "tir4b_exit": {"ref": 0, "ban": 0},
+   "seconds": {"ref": 607.9, "ban": 10183.0},
+   "continuation_tokens": {"ref": 2713, "ban": 270730}
+  },
+  "d_kv_event": {
+   "status": "DEPARTURE: fired in the room bank's py4fal server; the record says nothing of it",
+   "llama_log": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh94/fork-bank-room/llama.log",
+   "hits": {"failed to find a memory slot": 6, "failed to find free space in the KV cache": 6, "slot context shift": 0, "truncated = 1": 0, "exceeds the available context size": 0},
+   "when": "6 events between 120 and 173 minutes into the server's log, inside py4fal's run (the reference ended at 608 s); each time slot 6 was generating, the decode failed to find a memory slot for a batch of size 1, the server purged an idle slot (slots 0 to 5 in turn, 13,194 to 21,460 cached tokens) and retried",
+   "length_finish": "py2gen-186#2 finished 'length' in py4fal: the rule's 'any answer whose finish is length' fires independently of the log lines",
+   "rule": "d_kv_event: either is a dead arm under c_arm_dies: the stage run again in a new folder (-r2), both arms regenerated, at fewer answers in flight; the dead attempt kept, never pooled, its read a diagnostic only. No waiver was committed (rules file, addenda A1-A4, plan rows Q9 and PY4f, PB-37 read)",
+   "right_bank": "0 hits of every string; every finish stop: the right bank's pair survives"
+  },
+  "stops": {
+   "status": "none fired on the arm, as the record says; two notes on how the pipeline reads them",
+   "right_turned_wrong": {"rule": 0, "reader": 0},
+   "banned_spelling_equal_box": 0,
+   "banned_token_taken": 0,
+   "answer_rewinds_per_answer_ban": {"0": 34, "1": 1, "2": 9},
+   "answer_rewinds_note": "the pipeline's stop key counts returns (segments), not answer rewinds; recounted here from the events: no answer holds more than 2 answer rewinds in either arm (reference: 43 with 0, 1 with 2)",
+   "answer_close_ending_false": "0 by the pipeline's reading (a close whose reply ends on a value proved false earlier, 'past the ban'). Of py4fal's 9 answer closes, 4 end on 'another false value' (a value never proved false before the reply, so not in the ban's set) and 1 on no readable value: PY4e's reading of the stop, kept unchanged by the rules; named here so it is not read as 'every close ended right'"
+  },
+  "diagnostics_missing": [
+   "false_ended_no_ban_hit (the counted class by reason with ids)",
+   "tokens_and_time split by answers an answer act touched and the rest, with the cause",
+   "the corrected score",
+   "a per-cell report"
+  ],
+  "per_cell_room": {
+   "source": "recomputed here from the rows (family/nesting/size) and records.json rule scores",
+   "cells": {
+    "arith/3/large": {"pairs": 4, "q": 1, "ref": 0, "ban": 0},
+    "arith/3/medium": {"pairs": 4, "q": 2, "ref": 0, "ban": 2},
+    "arith/3/small": {"pairs": 4, "q": 1, "ref": 0, "ban": 4},
+    "dicts/2/medium": {"pairs": 2, "q": 1, "ref": 0, "ban": 0},
+    "dicts/3/medium": {"pairs": 8, "q": 3, "ref": 0, "ban": 2},
+    "lists/3/large": {"pairs": 4, "q": 1, "ref": 0, "ban": 0},
+    "lists/3/medium": {"pairs": 6, "q": 2, "ref": 2, "ban": 2},
+    "loops/3/large": {"pairs": 2, "q": 1, "ref": 0, "ban": 1},
+    "strings/2/large": {"pairs": 2, "q": 1, "ref": 0, "ban": 0},
+    "strings/2/medium": {"pairs": 2, "q": 1, "ref": 0, "ban": 0},
+    "strings/3/small": {"pairs": 6, "q": 2, "ref": 0, "ban": 0}
+   },
+   "by_family_pairs": {"arith": 12, "dicts": 10, "lists": 10, "strings": 10, "loops": 2}
+  },
+  "right_bank": {
+   "pairs": 12,
+   "questions": 6,
+   "rule": {"ref": 12, "ban": 12, "ban_only": 0, "ref_only": 0},
+   "reader": {"ref": 12, "ban": 12},
+   "finish": {"ref": {"stop": 12}, "ban": {"stop": 12}},
+   "ban_steps": 26,
+   "bans_not_false": 0,
+   "ban_token_taken": 0,
+   "kv_event_strings": 0,
+   "status": "stands"
+  },
+  "a1_order": "stage 1 ran before A1's development look had finished on the room bank (A1's 'stop_here' could not be read); the look is recorded as cancelled in the plan row PY4f",
+  "exposure": "while auditing, two stage-1 chunk logs (C:/Users/xenod/mip-work/modules-cpu/py4f/py4ff-c00.log, py4ff-c01.log) printed the gold and the rule's value of 6 'agreed-wrong' answers (5 q: py2gen-277, 475, 188, 430, 78) to this audit's context; nothing of them is copied into any file. The fresh94 rows are development rows once their read is done (rules 'one_fresh_set'); the -r2 rerun regenerates the same banks' forks, so the exposure is to the auditor only, no rule or reader was written from it"
+}

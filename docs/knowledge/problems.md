@@ -341,12 +341,16 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
     แบบนี้เรายังจับไม่ได้แล้วจะมาพัฒนา antiloop ต่อจากข้อมูลนี้ | ทำการหยุดไปเลยเพราะมันวนแล้ว ตีเป็น loop ซะ").
   - Prior related instance: SE3 fresh set (`simpleqa-468#0`, unmarked, `141,634` kept tokens, a whitespace run in the answer turn before
     the answer close; `results/modules-1205/se3-fresh-pair.json`).
+  - A length finish on Q9's build, not yet read as a loop: `PY4f` on `fresh94`, room bank, `py4fal` (`run-8855386`, 2026-12-07):
+    `py2gen-186#2` finished `length` at 243,573 continuation tokens (1 answer rewind, 1,235 ban steps, no answer close), and the
+    server logged 6 KV-slot failures while it ran; both make the attempt a dead arm under `d_kv_event` (ERRATA MR-72,
+    `results/modules-1205/py4f-fresh94-audit.json`). Whether the tokens past the rewind are a drifting loop is not read.
 - **Cause:** MIP-Antiloop's current answer-turn detectors rely on exact token cycles (`--early-cycle`), fixed-shape repeats
   (`--shape-cap 1024`), or >= 97 % 12-gram overlap over a 32,768-token window (`--cover-cap 32768`). A drifting or paraphrasing loop
   in the reply stays below 97 % 12-gram cover and never trips `--answer-close`.
 - **Status:** open (recorded 2026-12-07 for future MIP-Antiloop development). Meanwhile, Q9 (ruling 18, PR #35) moves post-`</think>`
-  ban-only onto the async MIP Token Channel to remove the 1-token HTTP bottleneck; the next `PY4f` dev look runs on Q9's build in a fresh
-  folder (`-r2`, never pooled with dead attempt 1).
+  ban-only onto the async MIP Token Channel to remove the 1-token HTTP bottleneck. The `PY4f` dev look was cancelled on 2026-12-11 (the
+  `fresh94` measurement had already been made); the room bank of `fresh94` is rerun as `fork-bank-room-r2` at fewer answers in flight.
 - **How not to repeat it:** (1) treat any answer-turn loop that escapes `--cover-cap 32768` as an Antiloop detection gap to measure and
   close with a lower-overlap / semantic-or-progress-based answer-turn guard (with a stated bound and zero right-turned-wrong safety gate);
   (2) never run post-`</think>` bans over 1-token HTTP polling (ruling 18, Q9).
@@ -670,10 +674,15 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
     token (`truncated = 0`) โดย `--answer-close` ไม่ตัด ผู้พัฒนาจึงสั่งหยุดและนับเป็นลูป (2026-12-07: "จดไว้ก่อนเลยว่า Loop แบบนี้เรายังจับไม่ได้แล้วจะมาพัฒนา antiloop ต่อจากข้อมูลนี้ | ทำการหยุดไปเลยเพราะมันวนแล้ว ตีเป็น loop ซะ")
   - กรณีก่อนหน้าที่คล้ายกัน: ชุด fresh ของ SE3 (`simpleqa-468#0`, unmarked, `141,634` kept tokens, วนช่องว่างในช่องคำตอบก่อนโดนปิด;
     `results/modules-1205/se3-fresh-pair.json`)
+  - คำตอบที่จบแบบ `length` บน build ของ Q9 ซึ่งยังไม่ได้อ่านว่าเป็นลูปหรือไม่: `PY4f` บน `fresh94` bank room ฝั่ง `py4fal` (`run-8855386`,
+    2026-12-07) คำตอบ `py2gen-186#2` จบแบบ `length` ที่ continuation 243,573 token (answer rewind 1 ครั้ง ban 1,235 step ไม่มี answer close)
+    และระหว่างนั้น server log ว่าหา KV slot ไม่ได้ 6 ครั้ง สองอย่างนี้ทำให้รอบนั้นเป็น dead arm ตาม `d_kv_event` (ERRATA MR-72,
+    `results/modules-1205/py4f-fresh94-audit.json`) ส่วน token หลัง rewind จะเป็นลูปแบบเลื่อนไปเรื่อย ๆ หรือไม่ ยังไม่ได้อ่าน
 - **สาเหตุ:** ตัวจับลูปช่วงคำตอบของ MIP-Antiloop ปัจจุบันพึ่ง exact token cycle (`--early-cycle`), ซ้ำรูปเดิม (`--shape-cap 1024`), หรือ 12-gram
   ซ้ำ >= 97 % ในหน้าต่าง 32,768 token (`--cover-cap 32768`) ลูปที่เปลี่ยนถ้อยคำหรือเลื่อนไปเรื่อย ๆ จึงไม่ถึงเกณฑ์ 97 % และไม่สั่ง `--answer-close`
 - **สถานะ:** เปิดไว้สำหรับพัฒนา MIP-Antiloop ต่อจากข้อมูลนี้ (บันทึก 2026-12-07) ระหว่างนี้ Q9 (คำตัดสินข้อ 18, PR #35) ย้ายการห้ามหลัง `</think>`
-  ไปวิ่งบน Async MIP Token Channel เพื่อตัดคอขวด HTTP 1-token แล้วค่อยรัน `PY4f` dev look รอบใหม่บน build ของ Q9 ในโฟลเดอร์ใหม่ (`-r2`, ไม่รวมกับรอบที่ 1)
+  ไปวิ่งบน Async MIP Token Channel เพื่อตัดคอขวด HTTP 1-token ส่วน dev look ของ `PY4f` ยกเลิกไปเมื่อ 2026-12-11 (เพราะวัด `fresh94` ไปแล้ว)
+  bank room ของ `fresh94` จะรันใหม่เป็น `fork-bank-room-r2` โดยลดจำนวนคำตอบที่รันพร้อมกันลง
 - **วิธีไม่ให้ซ้ำ:** (1) นับลูปช่วงคำตอบที่หลุด `--cover-cap 32768` เป็นช่องว่างของ Antiloop เพื่อออกแบบตัวตรวจจับช่วงคำตอบที่ไม่ต้องพึ่ง overlap 97 %
   (พร้อมที่มาของเพดานและ safety gate 0 คำตอบถูกกลายเป็นผิด); (2) ห้ามรันการห้ามหลัง `</think>` ผ่าน HTTP ทีละ 1 token (คำตัดสินข้อ 18, Q9)
 
