@@ -102,3 +102,9 @@
 - ห้ามเขียนว่า "ไม่ใช่ความสามารถของ LLM อย่างเดียว" ในลักษณะข้อจำกัด เพราะผลของระบบ (model + MIP) คือผลที่งานนี้ต้องการ
 - ห้ามอ้างผลจากชุดคัดเลือก (เช่น fresh94) ว่าเป็นผลระดับชุดทดสอบ
 - ห้ามอ้างตัวเลขที่ถูกถอนใน `docs/ERRATA.md`
+
+## 10. เหตุผลที่ต้องใช้ A100 ของ LANTA (ต้องเขียนให้เห็นใน abstract)
+- **base 16-bit ของ model กลางใหญ่เกินการ์ดผู้บริโภค:** Qwen3.8-27B bf16 ราว 55.6 GB, Gemma-4-26B-A4B bf16 51.6 GB ต้องใช้ A100 40GB 2 ใบต่อ job; PC ของผู้พัฒนามี VRAM รวม 28 GB และ dense 27B ที่ offload ไป RAM ช้าเกินจะรันชุดเต็ม
+- **ชุดเต็มที่ context เต็มและหลายคำตอบพร้อมกัน:** ต้องใช้หน่วยความจำของ A100 สำหรับ KV ของทุกคำตอบที่รันอยู่ (MATH-500 ราว 31.9 A100-ชั่วโมงต่อ model ที่ความเร็วของ 4B)
+- **build ที่ quantize แล้วรันบน PC ของทีมเอง** LANTA รับเฉพาะส่วนที่ PC รันไม่ได้
+- ประโยคเสนอ: "The 16-bit base checkpoints of the 20B-28B models (about 40-56 GB of weights) exceed consumer GPU memory and need two A100 40GB GPUs per job, and full-suite runs keep many long-context sequences in flight; quantized builds are run on our own consumer GPUs, so LANTA carries only the base-checkpoint ceilings and the runs our hardware cannot hold."
