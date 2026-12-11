@@ -88,7 +88,7 @@
 - **ตัวเลขที่วัดแล้ว:**
   - A100 40GB ที่รัน 4B พร้อม MIP ได้ราว 0.9M token ต่อ A100-ชั่วโมง (248.6 tok/s ที่ 72 คำตอบพร้อมกัน, GPU ทำงาน 25%, คอขวดอยู่ที่ host)
   - MATH-500 ใช้ราว 31.9 A100-ชั่วโมงต่อ model (2 arm × 2 seed ที่ความเร็วของ 4B) จาก `results/lanta/token-budget-4b.json`
-- **งบของชุดทดสอบใหม่ยังไม่ได้คำนวณ** ให้ใส่เป็น "กำลังประเมิน" แทนการเดาตัวเลข
+- **งบของชุดทดสอบใหม่คำนวณแล้ว:** ดูหัวข้อ "CU budget (MIP)" ท้ายไฟล์และ `results/lanta/cu-budget-mip.json`
 
 ## 8. baseline และวิธีวัดที่ reviewer คาดหวัง
 - **baseline หลัก:** Lotfi et al. (NeurIPS 2026 oral) ใช้ logit penalty แบบไม่ต้อง train แก้ปัญหาการคิดยาวเกินไปของ model ที่ quantize แล้ว เป็นปัญหาเดียวกับที่ MIP-Antiloop แก้
