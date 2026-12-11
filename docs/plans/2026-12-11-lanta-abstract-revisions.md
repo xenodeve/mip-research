@@ -114,3 +114,7 @@
 - PC ของทีมใช้เฉพาะการพัฒนาและการทดลองนำร่อง ไม่ใช้เป็นผลที่รายงาน
 - ใน abstract ให้ตัดวลี "where local hardware is insufficient" และประโยค "quantized builds that fit locally are executed on our own consumer GPUs, so LANTA carries only ..." แทนด้วยเหตุผลเรื่องระบบเดียวกัน
 - ผลต่องบ: ทุกแบบขึ้น LANTA ทำให้ CU เพิ่มมาก ต้องคำนวณงบใหม่ก่อนยื่น และตัดจำนวน precision / seed / model ให้พอดีงบ
+
+## 12. ครอบคลุม MIP module อื่นที่กำลังพัฒนา เพื่อไม่ต้องขออนุญาตใหม่ (ผู้พัฒนา, 2026-12-11)
+- abstract ต้องระบุ module ทั้งหมดและชุดทดสอบของแต่ละตัว: MIP-Search (PopQA, SimpleQA; ดัชนี Wikidata/Wikipedia snapshot แบบ offline บน storage ของ LANTA), MIP-Tools / MCP Adapter และ MIP-Syntax (BFCL, JSONSchemaBench; tool server จำลองบน localhost ไม่เรียก API ภายนอก), MIP-Sandbox (CRUXEval, code-output prediction, LiveCodeBench)
+- **MIP-Sandbox รันโค้ดที่ model เขียน** ขัดกับประโยค "no model-generated code ... executed on the cluster" ในฉบับปัจจุบัน ต้องเลือกอย่างใดอย่างหนึ่งก่อนยื่น: (ก) ประกาศว่ารันใน sandbox ที่ไม่มี network, filesystem อ่านอย่างเดียวนอก scratch ของ job, จำกัดเวลาและหน่วยความจำ; หรือ (ข) คงข้อห้ามไว้ แล้ว Sandbox รันนอก LANTA (ทดสอบ Sandbox บน LANTA ไม่ได้)
