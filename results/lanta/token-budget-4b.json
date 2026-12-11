@@ -1,0 +1,617 @@
+{
+ "title": "Token budget of the LANTA phase (modules plan Q10), measured on stored 4B records",
+ "date": "2026-12-11",
+ "basis": {
+  "speed": "0.9M generated tokens per A100-hour: 248.6 tok/s at 72 in flight x 3600 = 0.895M, Colab A100-SXM4-40GB, 4B NVFP4 W4A8 llama.cpp+MIP, GPU 25 % busy, host-bound (docs/plans/2026-11-26-colab-session3-plan.md 0b). 1 CU = 1 A100-hour.",
+  "tokens": "tokens = the model tokens of each answer (records tokens, injected tokens excluded), 2 seeds (sample 0, 1) per row, 2 arms (control, MIP)",
+  "builds": "all means below are 4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer, unless a row says 4B bf16 · vLLM(+MIP) · Colab A100 (a100/out). LANTA runs bf16: the two stored bf16 samples read 0.66x (MATH L5, 14,424 vs 21,749 control) and 0.72x (DeepMind 7,468 vs 10,317) of NVFP4, on different rows, so the NVFP4 budget is the high side for a bf16 run; not applied",
+  "larger_models": "speed AND tokens per answer are the 4B numbers: a lower bound on cost for any larger model. No speed for a larger model is measured; each needs a first-stage speed probe.",
+  "four_servers_column": "node wall-clock hours = A100-hours / 4 if each of 4 servers (one per GPU) keeps the 4B rate: an unmeasured upper bound on throughput (host-bound, the node CPU count and contention are unknown). CU does not change (4 GPUs burn 4 CU per hour); never set it against the 108 CU"
+ },
+ "stored_groups": [
+  {
+   "group": "MATH-500 L3-L4, unseen random pool, arm half",
+   "suite": "MATH-500 L3-4",
+   "build": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "selection": "random draw of unseen L3-4 questions, hash-split arm half (not misses)",
+   "note": "MIP arm = `stack` (best config)",
+   "control": {
+    "answers": 194,
+    "questions": 97,
+    "mean": 11083,
+    "median": 7785,
+    "p90": 23580,
+    "max": 40960,
+    "length": 0.0,
+    "stuck_unclosed": 0.1856,
+    "loop_close_events_share": 0.0,
+    "answer_close_share": 0.0,
+    "total_tokens": 2150070
+   },
+   "mip": {
+    "answers": 194,
+    "questions": 97,
+    "mean": 12118,
+    "median": 9420,
+    "p90": 25763,
+    "max": 46415,
+    "length": 0.0,
+    "stuck_unclosed": 0.0,
+    "loop_close_events_share": 0.2577,
+    "answer_close_share": 0.0464,
+    "total_tokens": 2350970
+   },
+   "control_files": [
+    "bed4/cmp-w6-math-5060/control",
+    "bed4/cmp-final-4070-cd/control"
+   ],
+   "mip_files": [
+    "bed4/cmp-w6-math-5060/stack",
+    "bed4/cmp-final-4070-cd/stack"
+   ],
+   "paired_ratio_mip_over_control_total_tokens": 1.093
+  },
+  {
+   "group": "MATH-500 L5, frozen9 random",
+   "suite": "MATH-500 L5",
+   "build": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "selection": "random frozen draw of L5 (not misses)",
+   "note": "MIP arm = round-9 General arm (older than `stack`)",
+   "control": {
+    "answers": 72,
+    "questions": 36,
+    "mean": 21749,
+    "median": 19248,
+    "p90": 42964,
+    "max": 69632,
+    "length": 0.0,
+    "stuck_unclosed": 0.3194,
+    "loop_close_events_share": 0.0,
+    "answer_close_share": 0.0,
+    "total_tokens": 1565898
+   },
+   "mip": {
+    "answers": 72,
+    "questions": 36,
+    "mean": 22090,
+    "median": 20340,
+    "p90": 39266,
+    "max": 71538,
+    "length": 0.0,
+    "stuck_unclosed": 0.0,
+    "loop_close_events_share": 0.1944,
+    "answer_close_share": 0.0833,
+    "total_tokens": 1590508
+   },
+   "control_files": [
+    "a100/pc/r9a-ctrl",
+    "a100/pc/r9b-ctrl"
+   ],
+   "mip_files": [
+    "a100/pc/r9a-gen",
+    "a100/pc/r9b-gen"
+   ],
+   "paired_ratio_mip_over_control_total_tokens": 1.016
+  },
+  {
+   "group": "MATH-500 L5, fresh random",
+   "suite": "MATH-500 L5",
+   "build": "4B bf16 · vLLM(+MIP) · Colab A100",
+   "selection": "random draw of L5 (not misses)",
+   "note": "MIP arm = round-1 General arm (older); engine vLLM, A100 bf16",
+   "control": {
+    "answers": 80,
+    "questions": 40,
+    "mean": 14424,
+    "median": 13766,
+    "p90": 24062,
+    "max": 47182,
+    "length": 0.0,
+    "stuck_unclosed": 0.1125,
+    "loop_close_events_share": 0.0,
+    "answer_close_share": 0.0,
+    "total_tokens": 1153942
+   },
+   "mip": {
+    "answers": 80,
+    "questions": 40,
+    "mean": 13239,
+    "median": 11778,
+    "p90": 21837,
+    "max": 33537,
+    "length": 0.0,
+    "stuck_unclosed": 0.1875,
+    "loop_close_events_share": 0.0,
+    "answer_close_share": 0.0,
+    "total_tokens": 1059113
+   },
+   "control_files": [
+    "a100/out/fresh-ctrl"
+   ],
+   "mip_files": [
+    "a100/out/fresh-gen"
+   ],
+   "paired_ratio_mip_over_control_total_tokens": 0.918
+  },
+  {
+   "group": "DeepMind, frozen9 8 modules x 10 random",
+   "suite": "DeepMind",
+   "build": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "selection": "random 10 rows per each of 8 modules (modules chosen)",
+   "note": "older General arm",
+   "control": {
+    "answers": 160,
+    "questions": 80,
+    "mean": 10317,
+    "median": 9120,
+    "p90": 19558,
+    "max": 46080,
+    "length": 0.0,
+    "stuck_unclosed": 0.3125,
+    "loop_close_events_share": 0.0,
+    "answer_close_share": 0.0,
+    "total_tokens": 1650741
+   },
+   "mip": {
+    "answers": 160,
+    "questions": 80,
+    "mean": 10295,
+    "median": 9130,
+    "p90": 20044,
+    "max": 40334,
+    "length": 0.0,
+    "stuck_unclosed": 0.0,
+    "loop_close_events_share": 0.325,
+    "answer_close_share": 0.1375,
+    "total_tokens": 1647139
+   },
+   "control_files": [
+    "a100/pc/r9a-ctrl",
+    "a100/pc/r9b-ctrl"
+   ],
+   "mip_files": [
+    "a100/pc/r9a-gen",
+    "a100/pc/r9b-gen"
+   ],
+   "paired_ratio_mip_over_control_total_tokens": 0.998
+  },
+  {
+   "group": "DeepMind, fresh 8 modules x 10 random",
+   "suite": "DeepMind",
+   "build": "4B bf16 · vLLM(+MIP) · Colab A100",
+   "selection": "random 10 rows per each of 8 modules (modules chosen)",
+   "note": "older General arm; vLLM A100 bf16",
+   "control": {
+    "answers": 160,
+    "questions": 80,
+    "mean": 7468,
+    "median": 6582,
+    "p90": 12969,
+    "max": 43008,
+    "length": 0.0,
+    "stuck_unclosed": 0.1375,
+    "loop_close_events_share": 0.0,
+    "answer_close_share": 0.0,
+    "total_tokens": 1194862
+   },
+   "mip": {
+    "answers": 160,
+    "questions": 80,
+    "mean": 8636,
+    "median": 6222,
+    "p90": 14427,
+    "max": 255022,
+    "length": 0.0,
+    "stuck_unclosed": 0.175,
+    "loop_close_events_share": 0.0,
+    "answer_close_share": 0.0,
+    "total_tokens": 1381780
+   },
+   "control_files": [
+    "a100/out/fresh-ctrl"
+   ],
+   "mip_files": [
+    "a100/out/fresh-gen"
+   ],
+   "paired_ratio_mip_over_control_total_tokens": 1.156
+  },
+  {
+   "group": "DeepMind, first-pass pools paired with stack",
+   "suite": "DeepMind",
+   "build": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "selection": "random rows of chosen modules; arm half of the hash split (not misses)",
+   "note": "MIP arm = `stack`; paired on common (id,sample)",
+   "control": {
+    "answers": 260,
+    "questions": 130,
+    "mean": 7842,
+    "median": 6460,
+    "p90": 15561,
+    "max": 24576,
+    "length": 0.0,
+    "stuck_unclosed": 0.0923,
+    "loop_close_events_share": 0.0,
+    "answer_close_share": 0.0,
+    "total_tokens": 2038842
+   },
+   "mip": {
+    "answers": 260,
+    "questions": 130,
+    "mean": 6371,
+    "median": 4385,
+    "p90": 13430,
+    "max": 47788,
+    "length": 0.0,
+    "stuck_unclosed": 0.0,
+    "loop_close_events_share": 0.2846,
+    "answer_close_share": 0.0077,
+    "total_tokens": 1656499
+   },
+   "control_files": [
+    "bed4/pair-final-fpab/control",
+    "bed4/pair-final-fpe/control",
+    "bed4/pair-w4b-5060/control",
+    "bed4/pair-w6-fpe/control"
+   ],
+   "mip_files": [
+    "bed4/pair-final-fpab/stack",
+    "bed4/pair-final-fpe/stack",
+    "bed4/pair-w4b-5060/stack"
+   ],
+   "paired_ratio_mip_over_control_total_tokens": 0.812
+  },
+  {
+   "group": "DeepMind, first-pass control only (mixed_longer, mul_div_longer, linear_1d)",
+   "suite": "DeepMind",
+   "build": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "selection": "random unseen rows, 3 modules chosen",
+   "note": "",
+   "control": {
+    "answers": 280,
+    "questions": 140,
+    "mean": 10457,
+    "median": 10210,
+    "p90": 19498,
+    "max": 37696,
+    "length": 0.0,
+    "stuck_unclosed": 0.1143,
+    "loop_close_events_share": 0.0,
+    "answer_close_share": 0.0,
+    "total_tokens": 2927896
+   },
+   "mip": null,
+   "control_files": [
+    "bed4/fp-a-mixed/control",
+    "bed4/fp-a-muldiv/control",
+    "bed4/fp-b-linear1d/control"
+   ],
+   "mip_files": null
+  },
+  {
+   "group": "py2gen, first-pass pools 160 q",
+   "suite": "py2gen",
+   "build": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "selection": "random unseen generated rows (not misses)",
+   "note": "MIP arm = PY4a2 (older code arm); later PY4e/f measured only as forks from prefixes",
+   "control": {
+    "answers": 240,
+    "questions": 120,
+    "mean": 9226,
+    "median": 8084,
+    "p90": 17520,
+    "max": 28672,
+    "length": 0.0,
+    "stuck_unclosed": 0.2167,
+    "loop_close_events_share": 0.0,
+    "answer_close_share": 0.0,
+    "total_tokens": 2214281
+   },
+   "mip": {
+    "answers": 240,
+    "questions": 120,
+    "mean": 7948,
+    "median": 5338,
+    "p90": 19510,
+    "max": 29089,
+    "length": 0.0,
+    "stuck_unclosed": 0.1792,
+    "loop_close_events_share": 0.0,
+    "answer_close_share": 0.0,
+    "total_tokens": 1907537
+   },
+   "control_files": [
+    "bed4/fp-py3-01/control",
+    "bed4/fp-py3-02/control",
+    "bed4/fp-py3-03/control",
+    "bed4/fp-py3-04/control"
+   ],
+   "mip_files": [
+    "bed4/fp-py4a2-01/py4a",
+    "bed4/fp-py4a2-02/py4a",
+    "bed4/fp-py4a2-03/py4a",
+    "bed4/fp-py4a2-04/py4a"
+   ],
+   "paired_ratio_mip_over_control_total_tokens": 0.861
+  },
+  {
+   "group": "CRUXEval, first-pass pools",
+   "suite": "CRUXEval",
+   "build": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "selection": "random unseen rows of the pools",
+   "note": "same pools and arm as py2gen",
+   "control": {
+    "answers": 80,
+    "questions": 40,
+    "mean": 5722,
+    "median": 4542,
+    "p90": 11244,
+    "max": 16384,
+    "length": 0.0,
+    "stuck_unclosed": 0.225,
+    "loop_close_events_share": 0.0,
+    "answer_close_share": 0.0,
+    "total_tokens": 457766
+   },
+   "mip": {
+    "answers": 80,
+    "questions": 40,
+    "mean": 3397,
+    "median": 1932,
+    "p90": 9015,
+    "max": 15018,
+    "length": 0.0,
+    "stuck_unclosed": 0.1625,
+    "loop_close_events_share": 0.0,
+    "answer_close_share": 0.0,
+    "total_tokens": 271770
+   },
+   "control_files": [
+    "bed4/fp-py3-01/control",
+    "bed4/fp-py3-02/control",
+    "bed4/fp-py3-03/control",
+    "bed4/fp-py3-04/control"
+   ],
+   "mip_files": [
+    "bed4/fp-py4a2-01/py4a",
+    "bed4/fp-py4a2-02/py4a",
+    "bed4/fp-py4a2-03/py4a",
+    "bed4/fp-py4a2-04/py4a"
+   ],
+   "paired_ratio_mip_over_control_total_tokens": 0.594
+  },
+  {
+   "group": "CRUXEval pilot 20 q control",
+   "suite": "CRUXEval",
+   "build": "4B NVFP4 W4A8 · llama.cpp(+MIP) · PC layer",
+   "selection": "pilot sample",
+   "note": "",
+   "control": {
+    "answers": 40,
+    "questions": 20,
+    "mean": 5366,
+    "median": 2760,
+    "p90": 13203,
+    "max": 20480,
+    "length": 0.0,
+    "stuck_unclosed": 0.125,
+    "loop_close_events_share": 0.0,
+    "answer_close_share": 0.0,
+    "total_tokens": 214634
+   },
+   "mip": null,
+   "control_files": [
+    "bed4/fp-crux-pilot/control"
+   ],
+   "mip_files": null
+  }
+ ],
+ "suites_fixed_size": {
+  "MATH-500": {
+   "size_fixed": true,
+   "tokens_per_answer": {
+    "control": 13941,
+    "mip": 14790
+   },
+   "basis": "500 rows = L1-2 133 + L3-4 233 + L5 134 (levels from math500/test.jsonl). L3-4 and L5 means measured (4B NVFP4 W4A8, random pools, arm half); L1-2 unmeasured, filled with the L3-4 mean, which overstates",
+   "rows": 500,
+   "tokens_control_2seeds": 13941488.0,
+   "tokens_mip_2seeds": 14790496.0,
+   "tokens_total": 28731984,
+   "a100_hours": 31.92,
+   "node_wallclock_hours_4_servers_unmeasured_upper_bound": 7.98
+  },
+  "CRUXEval": {
+   "size_fixed": true,
+   "tokens_per_answer": {
+    "control": 5722,
+    "mip": 3397
+   },
+   "basis": "800 questions; means from 40 questions x 2 seeds of the first-pass pools; the MIP arm is PY4a2 (an older code arm, no loop closes), not the stack",
+   "rows": 800,
+   "tokens_control_2seeds": 9155200,
+   "tokens_mip_2seeds": 5435200,
+   "tokens_total": 14590400,
+   "a100_hours": 16.21,
+   "node_wallclock_hours_4_servers_unmeasured_upper_bound": 4.05
+  }
+ },
+ "suites_open_size_per_100_rows": {
+  "DeepMind Mathematics": {
+   "tokens_per_answer": {
+    "control": 10317,
+    "mip": 10295
+   },
+   "rows": 100,
+   "tokens_control_2seeds": 2063400,
+   "tokens_mip_2seeds": 2059000,
+   "tokens_total": 4122400,
+   "a100_hours": 4.58,
+   "node_wallclock_hours_4_servers_unmeasured_upper_bound": 1.15,
+   "basis": "size not fixed in the plan (56 interpolate + 15 extrapolate modules, 10,000 questions each); means are of 8 modules chosen by the plan x 10 random rows (older General arm); per-module control means 2.1k to 16.4k so the suite mean is module-selected and probably high"
+  },
+  "py2gen (generated code-output)": {
+   "tokens_per_answer": {
+    "control": 9226,
+    "mip": 7948
+   },
+   "rows": 100,
+   "tokens_control_2seeds": 1845200,
+   "tokens_mip_2seeds": 1589600,
+   "tokens_total": 3434800,
+   "a100_hours": 3.82,
+   "node_wallclock_hours_4_servers_unmeasured_upper_bound": 0.95,
+   "basis": "size not fixed; 120 questions x 2 seeds of first-pass pools; MIP arm PY4a2"
+  },
+  "GSM8K": {
+   "tokens_per_answer": "UNMEASURED: no stored 4B record on the current harness",
+   "bracket_per_100_rows_a100_hours": {
+    "low_illustrative": 0.18,
+    "high_proxy": 5.16
+   },
+   "basis": "low = 400 tokens per answer, the order of the Flash-Next IQ2_XS Strata-xeno GSM8K rows (docs/benchmarks.md, another model, predates the current interventions); high = the 4B MATH L3-4 mean. Needs a first-stage probe"
+  }
+ },
+ "example_sizes_assumed": {
+  "DeepMind_560": {
+   "rows": 560,
+   "tokens_control_2seeds": 11555040,
+   "tokens_mip_2seeds": 11530400,
+   "tokens_total": 23085440,
+   "a100_hours": 25.65,
+   "node_wallclock_hours_4_servers_unmeasured_upper_bound": 6.41
+  },
+  "py2gen_400": {
+   "rows": 400,
+   "tokens_control_2seeds": 7380800,
+   "tokens_mip_2seeds": 6358400,
+   "tokens_total": 13739200,
+   "a100_hours": 15.27,
+   "node_wallclock_hours_4_servers_unmeasured_upper_bound": 3.82
+  },
+  "note": "560 = 10 per interpolate module x 56, the per-module count of the stored frozen sets; 400 for py2gen; both are placeholders, the plan fixes neither"
+ },
+ "scenarios_a100_hours_per_model_2arms_2seeds": {
+  "A_core_MATH500_plus_CRUXEval": 48.13,
+  "B_A_plus_example_DM560_py2gen400": 89.05,
+  "C_B_plus_GSM8K1319_high_proxy": 157.05,
+  "GSM8K_1319_rows_high_proxy": 68.0,
+  "GSM8K_1319_rows_low_illustrative": 2.34
+ },
+ "priority_cumulative": [
+  {
+   "k": 1,
+   "model": "Qwen3.8-27B",
+   "cum_A": 48.1,
+   "cum_B": 89.0,
+   "cum_C": 157.1,
+   "fits_108_A": true,
+   "fits_108_B": true,
+   "fits_108_C": false,
+   "row_fraction_that_fits_B": 1
+  },
+  {
+   "k": 2,
+   "model": "Phi-4-reasoning",
+   "cum_A": 96.3,
+   "cum_B": 178.1,
+   "cum_C": 314.1,
+   "fits_108_A": true,
+   "fits_108_B": false,
+   "fits_108_C": false,
+   "row_fraction_that_fits_B": 0.606
+  },
+  {
+   "k": 3,
+   "model": "Ministral-3-14B-Reasoning-2512",
+   "cum_A": 144.4,
+   "cum_B": 267.1,
+   "cum_C": 471.2,
+   "fits_108_A": false,
+   "fits_108_B": false,
+   "fits_108_C": false,
+   "row_fraction_that_fits_B": 0.404
+  },
+  {
+   "k": 4,
+   "model": "gpt-oss-20b",
+   "cum_A": 192.5,
+   "cum_B": 356.2,
+   "cum_C": 628.2,
+   "fits_108_A": false,
+   "fits_108_B": false,
+   "fits_108_C": false,
+   "row_fraction_that_fits_B": 0.303
+  },
+  {
+   "k": 5,
+   "model": "Gemma-4-31B-it",
+   "cum_A": 240.7,
+   "cum_B": 445.2,
+   "cum_C": 785.2,
+   "fits_108_A": false,
+   "fits_108_B": false,
+   "fits_108_C": false,
+   "row_fraction_that_fits_B": 0.243
+  },
+  {
+   "k": 6,
+   "model": "Qwen3.6-35B-A3B",
+   "cum_A": 288.8,
+   "cum_B": 534.3,
+   "cum_C": 942.3,
+   "fits_108_A": false,
+   "fits_108_B": false,
+   "fits_108_C": false,
+   "row_fraction_that_fits_B": 0.202
+  }
+ ],
+ "large_model_confirmation": {
+  "rule": "rows of one suite per CU = 0.9e6 x R / (tokens per row, 2 arms x 2 seeds); R = the large model speed / the 4B speed, UNMEASURED (needs the first-stage probe), 1 is an upper bound, never an estimate",
+  "tokens_per_row_both_arms_2seeds_4B": {
+   "MATH500": 57464,
+   "CRUXEval": 18238
+  },
+  "rows_per_CU": {
+   "MATH500": {
+    "R=1": 15.7,
+    "R=0.25": 3.9,
+    "R=0.1": 1.6
+   },
+   "CRUXEval": {
+    "R=1": 49.3,
+    "R=0.25": 12.3,
+    "R=0.1": 4.9
+   }
+  },
+  "note": "4B token counts too: a large model may think more or less. No whole-suite model fits beside it unless the medium list is cut: after 1 model of scenario B only 19 CU remain (about 300 MATH-500 rows at R=1)"
+ },
+ "selection_audit": {
+  "random_or_whole": [
+   "MATH-500 L3-4 (random unseen pool, arm half of a hash split)",
+   "MATH-500 L5 frozen9 and fresh (random draws)",
+   "DeepMind frozen9 / fresh (10 random rows of each of 8 chosen modules)",
+   "DeepMind first-pass pools (random rows of 3 chosen modules)",
+   "py2gen and CRUXEval first-pass pools (random unseen)"
+  ],
+  "not_used": [
+   "fork runs (continuations from a prefix, not whole answers)",
+   "reach / acts rows (rows chosen where a mechanism acted, misses)",
+   "bed4 W/R part A and B rows",
+   "tool-call banks (B1, tlf)"
+  ],
+  "paired_group_check": "in the DeepMind pairs control right-share on the stack keys vs on all keys: 0.917 vs 0.910 (fpab), 0.900 vs 0.917 (fpe), 0.902 vs 0.910 (w4b); the MATH pairs are the whole control set. Not room rows.",
+  "gsm8k": "no 4B record; L1-2 of MATH-500 no record; levels measured: L3-4, L5 only",
+  "dm_per_module_control_mean_frozen9": {
+   "conversion": 3457,
+   "div_big": 16439,
+   "div_remainder": 10621,
+   "mixed_longer": 13098,
+   "mul_div_longer": 14220,
+   "poly_evaluate": 2097,
+   "simplify_surd": 15370,
+   "swr_p_sequence": 7235
+  },
+  "length_finish": "0 of every group above; unclosed loop (stuck) is the control arms 9-32 % and 0 on the stack/General arms of NVFP4 (loop closes 19-33 % of answers); the repeat check ends a stuck answer early, so control tokens are cut by it"
+ },
+ "source_files_note": "record files are under mip-work (outside the repository) as listed per group; this file holds aggregates only (no answer, gold, text or events)"
+}
