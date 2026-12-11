@@ -16,11 +16,11 @@
   "modules": {
    "Search PopQA+SimpleQA (300 q: 200 + 100), 4B 4-bit NVFP4, control + MIP, 2 seeds": {
     "q": 300,
-    "tokens_per_answer_control": 4227,
-    "tokens_per_answer_mip": 4101,
-    "tokens_M": 5.0,
-    "a100_hours": 5.55,
-    "status": "MEASURED tokens (fp-search pools, suite 'kqa'; 600 first-pass control answers of the 300 q read 4,275); speed 0.9M/h measured on Colab"
+    "tokens_per_answer_control": 4275,
+    "tokens_per_answer_mip": 4136,
+    "tokens_M": 5.05,
+    "a100_hours": 5.61,
+    "status": "MEASURED tokens: control = the 10 clean first-pass chunks f00-f09, 600 answers of 300 q (mean 4,275, median 4,096, p90 7,168; all control dirs pooled incl. repeats read 4,227); MIP = the `antiloop` arm of the s2al chunks, 600 answers of 300 q (mean 4,136); a 60-answer `stack` arm read 3,752. Speed 0.9M/h measured on Colab, not on LANTA"
    },
    "Tools/Syntax BFCL AST simple+multiple+parallel (291 q), control + MIP, 2 seeds": {
     "q": 291,
@@ -28,7 +28,7 @@
     "tokens_per_answer_mip": 223,
     "tokens_M": 0.26,
     "a100_hours": 0.29,
-    "status": "control MEASURED (582 answers, median 191, p90 348); MIP arm ASSUMED equal to control (Syntax parked, no room); BFCL AST has more rows than these 291, only this measured bed is costed"
+    "status": "control MEASURED (582 answers, median 191, p90 348); MIP arm ASSUMED equal to control (Syntax parked, no room); the full BFCL AST set has more rows than these 291, only this measured bed is costed"
    },
    "Syntax JSONSchemaBench (parse_json, 129 q), control + MIP, 2 seeds": {
     "q": 129,
@@ -39,7 +39,7 @@
     "status": "control MEASURED (258 answers, median 5,326, p90 12,288, 40 answers stuck in a loop); MIP arm ASSUMED equal to control"
    }
   },
-  "modules_total_a100_hours_at_0.9M": 9.3,
+  "modules_total_a100_hours_at_0.9M": 9.36,
   "not_measured": [
    "AIME and GPQA-Diamond tokens on any build on the current harness (only Flash-Next IQ2_XS Strata rows, another model, predating the stack)",
    "GSM8K on the 4B",
@@ -1083,7 +1083,7 @@
   "central": 2389.0,
   "low": 614.0,
   "high": 11299.0,
-  "plus_modules_a100_hours": 9.3,
+  "plus_modules_a100_hours": 9.36,
   "vs_108_ratio_central": 22.2,
   "note": "low = low tokens x high speed, high = high tokens x low speed, all axes at their corner, so the range is wide on purpose; even the low corner is above 108"
  },
@@ -1092,9 +1092,51 @@
   "low": 112.0,
   "high": 2249.6
  },
+ "throughput_lever": {
+  "what": "if several MIP harness processes drove one llama-server (shared weights), per-model ceiling k_m = min(290 ms / g, KV room / 16 GB) per precision (4B: min(4, room/16)); physically unmeasured, and a LANTA node has 64 cores for 4 GPUs",
+  "full_plan_a100_hours_if_every_model_reached_its_ceiling": 1827.0,
+  "note": "the 27B and every 2-GPU job have ceiling 1 (GPU-bound already, g about 426 ms against the 290 ms host step); even with every ceiling reached the full plan stays about 17x the budget, so the lever cannot rescue it and no scenario below uses it",
+  "ceilings_k": {
+   "Qwen3.5-4B": {
+    "base": 1.79,
+    "8bit": 2.06,
+    "4bit": 2.2,
+    "3bit": 2.25,
+    "2bit": 2.28
+   },
+   "Qwen3.8-27B": {
+    "base": 1.0,
+    "8bit": 1.0,
+    "4bit": 1.0,
+    "3bit": 1.0,
+    "2bit": 1.0
+   },
+   "gpt-oss-20b": {
+    "base": 1.51,
+    "8bit": 1.0,
+    "4bit": 1.58,
+    "3bit": 1.8,
+    "2bit": 1.93
+   },
+   "Gemma-4-26B-A4B": {
+    "base": 1.0,
+    "8bit": 1.0,
+    "4bit": 1.41,
+    "3bit": 1.68,
+    "2bit": 1.84
+   },
+   "Inkling-2-Mini": {
+    "base": 1.16,
+    "8bit": 1.0,
+    "4bit": 1.37,
+    "3bit": 1.65,
+    "2bit": 1.81
+   }
+  }
+ },
  "scenarios_fit_108": [
   {
-   "name": "T1: measured speed (k=1), 4B + gpt-oss-20b, AIME only",
+   "name": "T1: 4B + gpt-oss-20b, base + 4-bit + 2-bit, AIME x 4 seeds only",
    "models": [
     "Qwen3.5-4B",
     "gpt-oss-20b"
@@ -1110,21 +1152,21 @@
    "seeds": {
     "AIME": 4
    },
-   "throughput_multiplier_vs_measured": 1,
    "a100_hours_by_model": {
     "Qwen3.5-4B": 62.6,
-    "gpt-oss-20b": 35.5
+    "gpt-oss-20b": 29.6
    },
-   "modules_a100_hours": 9.3,
-   "total_central": 107.4,
-   "total_low": 45.0,
-   "total_high": 296.0,
+   "modules_a100_hours": 9.4,
+   "total_central": 101.5,
+   "total_low": 43.0,
+   "total_high": 276.0,
    "fits_108_at_central": true,
-   "loses": "no MATH-500, GPQA, GSM8K; no 8-bit and 3-bit; no 27B, Gemma, Inkling; only two families (and gpt-oss's 4-bit is its base); modules kept at 9.3 h",
-   "basis": "fits at the measured 0.9M/A100-h; AIME 4 seeds x 60 rows is the Antiloop field"
+   "fits_108_at_high_corner": false,
+   "loses": "no MATH-500, GPQA, GSM8K; no 8-bit and 3-bit; no 27B, Gemma, Inkling; two families only; gpt-oss's 4-bit control is dropped (it is its base control, MXFP4 release), its 4-bit MIP arm is kept",
+   "basis": "central value only: every AIME token count is assumed (30k-55k per answer for the 4B), so 4B's 4-bit AIME alone can move this by tens of hours"
   },
   {
-   "name": "T2: measured speed (k=1), 4B only, deep",
+   "name": "T2: 4B only, base + 4/3/2-bit, MATH-500 x 1 + AIME x 1",
    "models": [
     "Qwen3.5-4B"
    ],
@@ -1142,20 +1184,20 @@
     "MATH-500": 1,
     "AIME": 1
    },
-   "throughput_multiplier_vs_measured": 1,
    "a100_hours_by_model": {
     "Qwen3.5-4B": 86.5
    },
-   "modules_a100_hours": 9.3,
+   "modules_a100_hours": 9.4,
    "total_central": 95.8,
    "total_low": 50.0,
    "total_high": 234.0,
    "fits_108_at_central": true,
-   "loses": "one model, so no cross-family result at all; 1 seed; no 8-bit, GPQA, GSM8K",
-   "basis": "fits at k=1; this is the only k=1 shape that keeps the whole precision curve"
+   "fits_108_at_high_corner": false,
+   "loses": "one model, so no cross-family result; 1 seed each; no 8-bit, GPQA, GSM8K",
+   "basis": "the only shape on the measured speed that keeps the whole 4/3/2-bit curve; MATH-500 tokens are measured, AIME assumed"
   },
   {
-   "name": "T3: k=3 lever (3 server+MIP processes per GPU, UNMEASURED), 4 models, base+4bit+2bit, MATH-500 x1 + AIME x2",
+   "name": "T3: four families, base + 2-bit only, AIME x 2 seeds",
    "models": [
     "Qwen3.5-4B",
     "gpt-oss-20b",
@@ -1164,34 +1206,31 @@
    ],
    "precisions": [
     "base",
-    "4bit",
     "2bit"
    ],
    "suites": [
-    "MATH-500",
     "AIME"
    ],
    "seeds": {
-    "MATH-500": 1,
     "AIME": 2
    },
-   "throughput_multiplier_vs_measured": 3,
    "a100_hours_by_model": {
-    "Qwen3.5-4B": 25.6,
-    "gpt-oss-20b": 14.5,
-    "Gemma-4-26B-A4B": 24.7,
-    "Inkling-2-Mini": 35.1
+    "Qwen3.5-4B": 20.6,
+    "gpt-oss-20b": 11.7,
+    "Gemma-4-26B-A4B": 21.0,
+    "Inkling-2-Mini": 28.2
    },
-   "modules_a100_hours": 3.1,
-   "total_central": 102.9,
+   "modules_a100_hours": 9.4,
+   "total_central": 90.8,
    "total_low": 33.0,
-   "total_high": 438.0,
+   "total_high": 350.0,
    "fits_108_at_central": true,
-   "loses": "no Qwen3.8-27B (the costliest per token), no GPQA/GSM8K, no 8-bit/3-bit, 1 seed MATH-500, 2 seeds AIME",
-   "basis": "needs a throughput probe on LANTA first; GPU is 25 % busy at k=1, so 3 processes per GPU is physically possible only if the node's CPU keeps the host cost per process"
+   "fits_108_at_high_corner": false,
+   "loses": "no Qwen3.8-27B (costliest per token); no MATH-500, GPQA, GSM8K; no 8/4/3-bit (so no precision curve, only base vs the heaviest quantization); 2 seeds on 60 rows",
+   "basis": "keeps four families and the largest quantization loss, where MIP-Antiloop has most to recover"
   },
   {
-   "name": "T4: k=3 lever (UNMEASURED), all five models, base+4bit+2bit, MATH-500 x1 only",
+   "name": "T4: five models, base + 4-bit + 2-bit, AIME x 1 seed",
    "models": [
     "Qwen3.5-4B",
     "Qwen3.8-27B",
@@ -1205,32 +1244,32 @@
     "2bit"
    ],
    "suites": [
-    "MATH-500"
+    "AIME"
    ],
    "seeds": {
-    "MATH-500": 1
+    "AIME": 1
    },
-   "throughput_multiplier_vs_measured": 3,
    "a100_hours_by_model": {
-    "Qwen3.5-4B": 15.1,
-    "Qwen3.8-27B": 32.4,
-    "gpt-oss-20b": 8.6,
-    "Gemma-4-26B-A4B": 14.6,
-    "Inkling-2-Mini": 20.8
+    "Qwen3.5-4B": 15.6,
+    "Qwen3.8-27B": 33.4,
+    "gpt-oss-20b": 7.4,
+    "Gemma-4-26B-A4B": 15.1,
+    "Inkling-2-Mini": 21.5
    },
-   "modules_a100_hours": 3.1,
-   "total_central": 94.6,
-   "total_low": 29.0,
-   "total_high": 438.0,
+   "modules_a100_hours": 9.4,
+   "total_central": 102.4,
+   "total_low": 34.0,
+   "total_high": 400.0,
    "fits_108_at_central": true,
-   "loses": "no AIME, no GPQA, no GSM8K (so no Antiloop field); 1 seed; no 8-bit/3-bit",
-   "basis": "keeps all five families"
+   "fits_108_at_high_corner": false,
+   "loses": "no MATH-500, GPQA, GSM8K; 1 seed on 60 rows (a lead of 2 and p<0.05 is hard to reach on 60 rows x 1 seed); no 8/3-bit",
+   "basis": "keeps all five families; sits close to 108 (central only)"
   }
  ],
- "throughput_lever": "k = server+MIP processes per A100 relative to the measured 1. Measured: GPU 25 pct busy at 72 answers in flight, host-bound, so k up to about 3-4 is the physical ceiling if the node's CPUs allow it (unmeasured; a LANTA node has 64 cores for 4 GPUs). At k=1 the full plan needs about 22x the budget; no k up to 4 fits it.",
  "what_to_decide": [
-  "LANTA first stage must be a throughput probe (processes per GPU, tok/s per job, per model) before any suite is sized; every non-4B number here is a placeholder for that probe",
-  "drop 8-bit and 3-bit, and keep 4-bit + 2-bit (and base) as the cheapest shape that still shows recovery",
-  "AIME at 4 seeds is the cheapest suite per unit of MIP-Antiloop evidence; MATH-500 at 1 seed second; GPQA and GSM8K are the first cuts"
+  "LANTA's first stage must be a throughput probe (answers in flight, processes per GPU, tok/s per model and precision) before any suite is sized; every non-4B number here is a placeholder for that probe",
+  "at the measured speed only shapes of the T1-T4 kind fit: AIME (the Antiloop field) is the cheapest suite per unit of MIP evidence, MATH-500 at 1 seed next; GPQA, GSM8K, 8-bit and 3-bit are the first cuts; Qwen3.8-27B is the costliest model per token and cannot fit beside the others",
+  "gpt-oss-20b (MXFP4 release) and Inkling-2-Mini (NVFP4/MXFP8 release) have a 4-bit build that is their base or close to it: that arm-run carries little information",
+  "the Q10 row and line 91 of 2026-12-11-lanta-abstract-revisions.md still say the new-suite budget is being estimated / carry the 31.9 h MATH-500 figure: both are stale against this file"
  ]
 }
