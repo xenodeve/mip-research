@@ -102,12 +102,13 @@ def hash_key(rid):
 
 
 class Draw:
-    def __init__(self, rid):
-        self.rid, self.n = rid, 0
+    def __init__(self, rid, prefix=PREFIX):
+        # prefix: the seed's draw prefix (PREFIX for PY2's pool; another seed's for a later pool, scripts/pc/py4f_fresh_gen.py)
+        self.rid, self.n, self.prefix = rid, 0, prefix
 
     def int(self, lo, hi):
         self.n += 1
-        h = hashlib.sha256(f'{PREFIX}|{self.rid}|{self.n}'.encode('utf-8')).hexdigest()
+        h = hashlib.sha256(f'{self.prefix}|{self.rid}|{self.n}'.encode('utf-8')).hexdigest()
         return lo + int(h, 16) % (hi - lo + 1)
 
     def pick(self, seq):
@@ -222,11 +223,12 @@ def _input(fam, size, d):
     return repr([d.int(0, 20) for _ in range(n)])
 
 
-def program(n):
-    """Program number `n`: id, cell, code and the call's input source. Pure: the same n gives the same program."""
+def program(n, prefix=PREFIX, stem='py2gen'):
+    """Program number `n`: id, cell, code and the call's input source. Pure: the same n gives the same program. `prefix` and
+    `stem` (the draw's seed prefix and the id's stem) default to PY2's pool; a later pool passes its own (py4f_fresh_gen.py)."""
     fam, nesting, size = GRID[n % len(GRID)]
-    rid = f'py2gen-{n}'
-    d = Draw(rid)
+    rid = f'{stem}-{n}'
+    d = Draw(rid, prefix)
     spec = FAMILY[fam]
     lines = [ln.format() for ln in spec['init']] + _loop(fam, d, 1, nesting, None)
     ret = d.pick(spec['ret'])
