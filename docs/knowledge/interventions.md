@@ -280,7 +280,7 @@ cause. "Not shown" means no lead beyond noise; it is not a measured harm.
   read from the turn's start instead of the last mark ([`py4f-tc-replay.json`](../../results/modules-1205/py4f-tc-replay.json), PB-37).
   Its fork test at the act (2026-12-12, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, 4 answers, 1 q, a diagnostic): the anchored read
   fired in 4 of 4 and the loop ended (4 of 4 `stop`), rule 1 of 4 right against an off answer that ran to `length`
-  ([`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json)); the wrong ones came from the rewind's redraw (PB-37 (7)).
+  ([`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json)); the wrong ones were the model's own values after the rewind, lost at the ban's reach, not by the rewind (2 of 3 never a stated output; 1 of 3 proved false but the ban key did not re-arm inside a request: PB-39; CPU checks 2026-12-12 in the same file).
 
 ### IV-A8 A one-step ban of the token that starts the repeat (L18 nudge; TL11 `--tool-repeat-ban`)
 - **What:** once a call repeats an earlier one with the same reply, the call-opening token banned for one step. **Kind:** ban.
@@ -726,7 +726,7 @@ cut + put: ตัดข้อความแล้วใส่การปิด
   แทนเครื่องหมายตัวสุดท้าย ([`py4f-tc-replay.json`](../../results/modules-1205/py4f-tc-replay.json), PB-37)
   fork test ที่จุดแทรกแซง (2026-12-12, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, 4 คำตอบ 1 ข้อ เป็น diagnostic): การอ่านแบบ anchor ยิง 4 จาก 4
   และลูปจบ (`stop` 4 จาก 4) rule ถูก 1 จาก 4 เทียบคำตอบ off ที่วิ่งจน `length` ([`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json))
-  คำตอบที่ผิดมาจากการสุ่มใหม่หลัง rewind (PB-37 (7))
+  คำตอบที่ผิดเป็นค่าของ model เองหลัง rewind เสียไปที่ระยะเอื้อมของ ban ไม่ใช่ที่ rewind (2 จาก 3 ไม่เคยเป็น output ที่ระบุ; 1 จาก 3 พิสูจน์แล้วว่าผิด แต่ key ของ ban ไม่ re-arm ภายใน request: PB-39; ตรวจบน CPU 2026-12-12 ในไฟล์เดียวกัน)
 
 ### IV-A8 ban token ที่เริ่มการซ้ำหนึ่งขั้น (L18 nudge; TL11 `--tool-repeat-ban`)
 - **ทำอะไร:** เมื่อ call ซ้ำ call ก่อนหน้าพร้อม reply เดิม ban token เปิด call หนึ่งขั้น **ชนิด:** ban

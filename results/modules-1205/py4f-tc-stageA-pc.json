@@ -253,5 +253,143 @@
   "the on arm's whole path from the fork: the state at the cut is the off arm's (its first reply mark 20,466 precedes its rewind 21,272)",
   "the trade-off (stage B) and any other question: 1 question only"
  ],
- "value_matching": "positions and counts of values are token-boundary text matches on decoded out_ids (values of 2-3 characters can match an incidental number); final values and their classes are read by the scorer (rule_value, cruxeval_equal) and the runner's after_class"
+ "value_matching": "positions and counts of values are token-boundary text matches on decoded out_ids (values of 2-3 characters can match an incidental number); final values and their classes are read by the scorer (rule_value, cruxeval_equal) and the runner's after_class",
+ "cpu_checks_2026_12_12": {
+  "written": "2026-12-12, after stage A's read, CPU only (no engine, no GPU); by a subagent (Opus) for the master agent; classes, positions and counts only (no value, gold or reply text printed or stored). Scope: 1 question, 1 family (py2gen code output), 3 wrong seeds and the stored off answer",
+  "corrects": "the cause in 'per_seed' (#102: 'the redraw's own path') and in 'stop_conditions.close_ending_on_a_value_proved_false' (#102: 'another false value') is not changed in place; it is read again here. The runner's after_class reads the values proved false of the thinking before the FIRST reply (the turn's start, 18,147); the replay below reads them before the LAST </think> (the model's reply-side mark at 22,052 for #102). Both readings are correct by their own definitions; for #102 they part",
+  "check_1_py4f_replay": {
+   "command": "python scripts/pc/py4f_replay.py --tok C:/Users/xenod/mip-work/q4b-hf --set cut186 <cut-186>/bank-cut.jsonl <cut-186>/pc-py4fta/merged --only py2gen-186#<k> --out <scratch>/replay-<k>.json (one run per seed; main f3b814d; tools/igc unchanged since 62a2258); then a memory-only step-through of #102's final reply with code_check.CodeBanRead and the live ban events read again (booleans only)",
+   "what_it_reads": "the stored reply after the answer's LAST </think>, step by step, against the values proved false by code_check.false_values on the text before that mark, the bank row's prefix_step_backs (the seeded step back) and the record's events",
+   "per_seed": {
+    "py2gen-186#102": {
+     "replay_reply_class": "false (the scorer's value equals a value proved false)",
+     "replay_new_ban_hit": "yes: at reply steps 13-14 (out 22,066-22,067) the replay's CodeBanRead takes the token the model wrote",
+     "in_the_stored_step_backs": "no (the bank row's one step back is another value)",
+     "proved_false_by_the_reader": "yes: the --code-check stated-output reader (code_check.stated) reads the final value as the question's output 5 times after the rewind, 4 of them before the model's reply-side </think> at 22,052; the replay therefore holds 2 values proved false (the step back and this one)",
+     "held_by_the_live_ban_at_the_slot": "no. The live record counts 'code ban: armed: 1 values proved false' once for the whole answer; every one of its 16 code ban events (20,468-22,065, 3 of them in the final reply at 22,058, 22,059, 22,065) banned 1 spelling, equal to the stepped-back value and never to the final value; chosen_banned 0. The final value's tokens (22,066-22,067) carried no ban",
+     "why": "a fourth reason, none of the brief's three: the value was proved false by the scorer's reading of text the ban key had not re-read. tir4b's ban (Rollout._code_ban_build) is keyed on (answer_start(), code_returns) over self.out, and answer_start() moves only when a </think> enters self.out; the model's mark at 22,052 and the final reply to 22,074 lay inside one in-flight request (inferred from CHUNK 1,024 counted from the rewind at 20,445: 21,469-22,493; the request log is not stored), so the key never moved and the ban was never rebuilt with the value. Fact: armed once, every ban on the step back; inference: the request boundary",
+     "class": "the ban reached the slot (3 steps there) but its key held only the step back: a re-arm gap of the ban key inside a request, not the rewind"
+    },
+    "py2gen-186#103": {
+     "replay_reply_class": "other (the scorer's value is neither the box value nor a value proved false)",
+     "replay_new_ban_hit": "no",
+     "in_the_stored_step_backs": "no",
+     "proved_false_by_the_reader": "no: the reader states no output on any of the continuation's 163 lines (every line 'no statement of the output'); the value's 8 earlier counts were token-boundary text matches, not stated outputs. No reply-side mark after the rewind, so false_values reads only the thinking before 18,147, which does not hold it",
+     "held_by_the_live_ban_at_the_slot": "no (armed with the step back only)",
+     "why": "not proved false by any reading: out of the ban's reach by ruling 15's own condition (the ban takes only values proved false)",
+     "not_covered": "the 2,610 tokens the close discarded are not stored; the walk covers the kept continuation only"
+    },
+    "py2gen-186#106": {
+     "replay_reply_class": "box (right)",
+     "replay_new_ban_hit": "no",
+     "proved_false_by_the_reader": "the reader states no output on the continuation's 92 lines; the final value is the scorer's reading of the cue's slot"
+    },
+    "py2gen-186#107": {
+     "replay_reply_class": "other",
+     "replay_new_ban_hit": "no",
+     "in_the_stored_step_backs": "no",
+     "proved_false_by_the_reader": "no: 186 lines, every one 'no statement of the output'; the 23 earlier counts and the matches before the cut were token-boundary text matches of a short value, not stated outputs",
+     "held_by_the_live_ban_at_the_slot": "no (armed with the step back only)",
+     "why": "not proved false by any reading: out of the ban's reach by ruling 15's own condition",
+     "not_covered": "the 3,079 tokens the close discarded are not stored"
+    }
+   },
+   "gates": "box_value_bans 0, recorded spellings equal to the box value or unread 0, final slot off the box while the scorer reads the box 0, the 'unknown' side 0 steps, on all four",
+   "verdict": "the gap is PY4f's own reach, not the rewind: 2 of 3 wrong seeds ended on a value no reading proved false (out of the ban's reach by ruling 15), 1 of 3 on a value the reader proved false that the live ban key never re-read (the key moves only between requests). The rewind's redraw wrote these values (the model's own), but the loss of the slot sits in the ban key's reach"
+  },
+  "check_2_stated_outputs": {
+   "reader": "code_check.stated (the --code-check stated-output reader), walked line by line as code_check.thinking_false walks the thinking (fenced lines not read, last_call kept, slot_words and example_outputs from the question), over the decoded out_ids from token 0 so the line state is right at each segment; a line is put in the segment where it starts; equality by the set's == (cruxeval_equal); applied here to reply text too, as a measuring reader (the live --code-check acts in the thinking only); the decode of the pieces concatenated equals the whole decode (checked)",
+   "segments": {
+    "off_kept_reply_18147_to_20445": {
+     "tokens": 2298,
+     "marks": 0,
+     "lines": 124,
+     "stated": {
+      "box value": 1
+     },
+     "rounds": {
+      "with a box-value statement": 1
+     }
+    },
+    "off_cut_by_the_second_rewind_20445_to_28387": {
+     "tokens": 7942,
+     "marks": 9,
+     "lines": 429,
+     "stated": {
+      "box value": 9,
+      "the stepped-back value": 0,
+      "another value": 0
+     },
+     "rounds": {
+      "with a box-value statement": 9,
+      "with no stated output": "1 (the partial round at the segment's start, 20,445-20,466)"
+     },
+     "rounds_with_two_or_more_statements": 0
+    },
+    "off_after_the_fire_28387_to_261720": {
+     "tokens": 233333,
+     "marks": 237,
+     "lines": 12361,
+     "stated": {
+      "box value": 237,
+      "the stepped-back value": 0,
+      "another value": 0
+     },
+     "rounds": {
+      "with a box-value statement": 237,
+      "with no stated output": "1 (the partial round at the segment's start: its round's statement lies before 28,387)"
+     },
+     "rounds_with_two_or_more_statements": 0
+    },
+    "off_after_the_cut_27363_to_261720": {
+     "tokens": 234357,
+     "marks": 238,
+     "lines": 12416,
+     "stated": {
+      "box value": 238,
+      "another value": 0
+     },
+     "rounds": {
+      "with a box-value statement": 238,
+      "with no stated output": "1 (the partial round at the segment's start)"
+     }
+    },
+    "on_102_continuation_20445_to_22074": {
+     "tokens": 1629,
+     "marks": 1,
+     "lines": 113,
+     "stated": {
+      "box value": 1,
+      "another value": 5
+     },
+     "other_distinct_values": 1,
+     "note": "the other value is the final value (5 statements, 4 before the reply-side mark)"
+    },
+    "on_103_continuation_20445_to_22968": {
+     "tokens": 2523,
+     "marks": 0,
+     "lines": 162,
+     "stated": {},
+     "none": "no line states an output"
+    },
+    "on_106_continuation_20445_to_22000": {
+     "tokens": 1555,
+     "marks": 0,
+     "lines": 91,
+     "stated": {},
+     "none": "no line states an output (the right value is the scorer's reading of the cue's slot, which the line reader does not read)"
+    },
+    "on_107_continuation_20445_to_23523": {
+     "tokens": 3078,
+     "marks": 0,
+     "lines": 185,
+     "stated": {},
+     "none": "no line states an output"
+    }
+   },
+   "claim_redone": "the claim 'the rounds cut by the second rewind and the off arm's looping rounds held the box value' holds by the stated-output reader: every whole round of the cut text (9 of 9) and of the off arm after the fire (237 of 237) states the box value exactly once and states no other value; the stepped-back value is never a stated output there (its 9 / 238 text matches were incidental token-boundary matches, so the earlier 'and 9 of the stepped-back value' is not a stated output). On the on seeds the reader reads no output on #103, #106 and #107 and the final value of #102 five times",
+   "not_covered": "the tokens each answer close discarded (#103 2,610, #106 2,554, #107 3,079) are not stored; 1 question, 1 family"
+  },
+  "consequence": "PB-37 (7) and the PY4f-tc row said the wrong ones 'came from the rewind's redraw'; read again, the redraw wrote them (the model's own values) but the slot was lost at the ban's reach: 2 of 3 never stated as outputs (no ban can hold them under ruling 15), 1 of 3 stated and proved false but the ban key did not re-arm inside the request (recorded as PB-39). The rewind still cut 9 rounds that each stated the box value (PB-37 (7)'s cost stands). Proposed, not built: re-key the ban on a reply-side </think> inside a request (the channel ask's own text, as channel_code_ban_step already holds reply_tokens), gated by a replay of every stored ban answer and a unit test, before fresh-1211's fork stage"
+ }
 }

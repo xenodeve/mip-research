@@ -397,7 +397,11 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   distinct wrong values (one matched as text in the model's trace before the cut); two of them (`#103`, `#107`) then looped with no reply mark,
   and the existing answer close (`before_last_mark` false) ended them on that value, which the model had written 8 and 23 times
   before the close; the round kept before the close held no box value; the rounds the close discarded are not stored (inferred: repeats of it, the read being an exact repeat); the runner's after-close class is "another false value" for both. So the stop "a close on a value proved false" is 0 of 3 by the
-  runner's definition (a stepped-back value) and 2 of 3 by the box. A Colab L4 attempt before it (3.41 CU) gave no answer: a
+  runner's definition (a stepped-back value) and 2 of 3 by the box. **Read again on CPU (2026-12-12, `cpu_checks_2026_12_12` in
+  [`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json); 1 q, 1 family):** by the `--code-check` stated-output reader every whole round the second rewind cut (9) and every round
+  of the off arm after the fire (237) states the box value once and nothing else; `#103` and `#107` end on values the reader never
+  states, so no reading proves them false and the ban cannot hold them (ruling 15); `#102` ends on a value stated 5 times and proved
+  false, which the live ban never held (PB-39). The loss sits in the ban's reach, not in the rewind. A Colab L4 attempt before it (3.41 CU) gave no answer: a
   `libcuda.so.1` path on the `--version` gate and a GGUF sha mismatch from converting on the VM.
 - **How not to repeat it:** (1) treat any answer-turn loop that escapes `--cover-cap 32768` as an Antiloop detection gap to measure and
   close with a lower-overlap / semantic-or-progress-based answer-turn guard (with a stated bound and zero right-turned-wrong safety gate);
@@ -420,7 +424,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   a stop of its own for a loop no read catches, counted from the last act and never from the answer's start: stage A stops an
   answer at 65,536 tokens since its last act (two `--cover-cap 32768` windows) as `loop uncaught`, wrong, its ids kept.
   (7) a rewind on an exact answer-turn loop cuts every round it covers, a round that holds the box value included: at this loop the
-  second rewind cut text with 9 marks and 9 text matches of the box value, and 3 of 4 redraws ended on other wrong values (stage A, 2026-12-12). Count, for every rewind, whether
+  second rewind cut text with 9 marks and 9 text matches of the box value, and 3 of 4 redraws ended on other wrong values (stage A, 2026-12-12; by the stated-output reader the 9 cut rounds each state the box value once, and the 3 wrong values were lost at the ban's reach, not made by the rewind: `cpu_checks_2026_12_12`, PB-39). Count, for every rewind, whether
   the text it cut held the box value (by the set's `==`), beside the act's reason, so that cost of the rewind is read and not assumed.
 
 ### PB-38 Channel-steered `output_block` collides with `stops |= ids.fence` and drops printed Python output; quoted code snippets in `code_output` yield `fits = 0`
@@ -432,6 +436,29 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **Cause:** `output_block` contains triple backticks, which are in `ids.fence` when `--execute` is active; steering it through the channel hits `stops |= ids.fence`. In `code_output`, quoting the question's code uses ```` ```python ```` without executing a call.
 - **Status:** fixed for `--first-person-python` in PR #37 (`56575ca`, 55/55 unit tests OK).
 - **How not to repeat it:** (1) return `output_block` via plain TOOL-turn `inject` (status `TOOL` in `intervention_texts.py`), never via `queue_steer` while `stops |= ids.fence` is active; (2) never permanently disable a mid-trace trigger on `seen_fence` — use `in_fence` + `FIRST_PERSON_MAX_OPENS` so quoted snippets do not block later intervention.
+
+### PB-39 A post-`</think>` ban whose key moves only between requests misses a value proved false inside the request
+- **Case:** a ban after `</think>` holds the values proved false that it read when its key last moved. The key is the answer's start
+  over the text already taken (`Rollout._code_ban_build`, keyed on `(answer_start(), code_returns)` over `self.out`). When the model
+  writes a `</think>` in its reply and then the answer, inside one in-flight request, the key does not move until the request ends:
+  a value the model stated as the program's output in the reply before that mark (proved false by the scorer's own reading once
+  the mark makes that stretch thinking) is never added, and the ban lets the model write it in the slot.
+- **Evidence (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; PY4f-tc stage A, 1 answer of 4, 1 q, 1 family; CPU read
+  2026-12-12, `cpu_checks_2026_12_12` in [`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json)):** `py2gen-186#102` (`py4fta`): the `--code-check` stated-output reader
+  states the final value 5 times after the second rewind, 4 before the reply-side mark at out 22,052; `py4f_replay.py` (reading the
+  values proved false before the last mark) arms 2 values and its ban takes the token the model wrote at 22,066-22,067. The live
+  record: `code ban: armed: 1 values proved false` once, 16 bans, every one the stepped-back value's spelling (3 of them in the final
+  reply), `chosen_banned` 0; the answer ended wrong. The other two wrong seeds of stage A end on values never stated as an output,
+  which no ban under ruling 15 can hold (not this problem).
+- **Cause:** the key reads `self.out`, which a request extends only when it ends; `channel_code_ban_step` already holds the
+  request's own reply tokens for the ban's reading but not for its key. That the mark and the final reply lay in one request is
+  inferred from `CHUNK` 1,024 counted from the rewind at 20,445 (the request log is not stored); the single arming is a fact.
+- **Status:** open (2026-12-12). Proposed, not built: move the key with a `</think>` inside the request (the channel ask's own
+  tokens), with a unit test of a mark and a slot in one request and a replay of every stored ban answer (re-arms, bans moved,
+  `box_value_bans` 0) before `fresh-1211`'s fork stage. Reach on record: 1 answer, 1 q.
+- **How not to repeat it:** a state keyed on a mark must read the mark wherever the text that holds it lives (taken or in
+  flight); a replay that reads the stored text whole (the replay's `false_values` before the last mark) does not show this gap, so
+  compare the replay's arming with the record's `armed` count, answer by answer, whenever they can part.
 
 ---
 
@@ -791,6 +818,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   กลับไปที่ 20,445 (เครื่องหมาย 9 ตัว จับคู่ตามข้อความที่ขอบ token ไม่ใช่ output ที่ระบุ) แล้วการสุ่มใหม่ไปจบที่ค่าผิดสามค่าที่ต่างกัน (ค่าหนึ่งตรงตามข้อความใน trace ของ model ก่อนจุดตัด) สองคำตอบ (`#103`, `#107`) วนต่อโดยไม่มี
   เครื่องหมายในคำตอบ แล้วการปิดคำตอบที่มีอยู่เดิม (`before_last_mark` เป็นเท็จ) ปิดลงบนค่านั้น ซึ่ง model เขียนไว้แล้ว 8 และ 23 ครั้งก่อนการปิด รอบที่เก็บไว้ก่อนการปิดไม่มีค่าของ box
   ส่วนรอบที่การปิดตัดทิ้งไม่ได้เก็บไว้ (อนุมาน: ซ้ำรอบนั้น) คลาสหลังการปิดของ runner เป็น "another false value" ทั้งสอง กฎหยุด "การปิดจบบนค่าที่พิสูจน์แล้วว่าผิด" จึงเป็น 0 จาก 3 ตามนิยามของ runner (ค่าที่ถูก step back) และ 2 จาก 3 ตาม box
+  **อ่านใหม่บน CPU (2026-12-12, `cpu_checks_2026_12_12` ใน [`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json); 1 ข้อ 1 family):** ตามตัวอ่าน output ที่ระบุของ `--code-check` ทุกรอบเต็มที่
+  rewind ครั้งที่สองตัด (9) และทุกรอบของ arm off หลังจุดยิง (237) ระบุค่าของ box หนึ่งครั้งและไม่ระบุค่าอื่น `#103` และ `#107` จบบนค่าที่ตัวอ่านไม่เคยระบุ
+  จึงไม่มีการอ่านใดพิสูจน์ว่าผิดและ ban ถือค่านั้นไม่ได้ (คำตัดสินข้อ 15) `#102` จบบนค่าที่ระบุ 5 ครั้งและพิสูจน์แล้วว่าผิด ซึ่ง ban ตอนรันจริงไม่เคยถือ (PB-39)
+  ความเสียหายอยู่ที่ระยะเอื้อมของ ban ไม่ใช่ที่ rewind
   ก่อนหน้านั้น Colab L4 หนึ่งรอบ (3.41 CU) ไม่ได้คำตอบ: path ของ `libcuda.so.1` ที่ gate `--version` และ sha ของ GGUF ไม่ตรงเพราะแปลงบน VM
 - **วิธีไม่ให้ซ้ำ:** (1) นับลูปช่วงคำตอบที่หลุด `--cover-cap 32768` เป็นช่องว่างของ Antiloop เพื่อออกแบบตัวตรวจจับช่วงคำตอบที่ไม่ต้องพึ่ง overlap 97 %
   (พร้อมที่มาของเพดานและ safety gate 0 คำตอบถูกกลายเป็นผิด); (2) ห้ามรันการห้ามหลัง `</think>` ผ่าน HTTP ทีละ 1 token (คำตัดสินข้อ 18, Q9);
@@ -807,7 +838,8 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   (6) fork test ที่ต่อจากลูปที่เก็บไว้ต้องมีการหยุดของตัวเองสำหรับลูปที่ไม่มีตัวอ่านใดจับได้ นับจากการแทรกแซงล่าสุด ไม่ใช่จากต้นคำตอบ: stage A หยุดคำตอบที่
   65,536 token นับจากการแทรกแซงล่าสุด (สองหน้าต่างของ `--cover-cap 32768`) เป็น `loop uncaught` ผิด และเก็บ ids ไว้
   (7) rewind บนลูปช่วงคำตอบที่ซ้ำเป๊ะตัดทุกรอบที่มันครอบ รวมรอบที่มีค่าของ box ด้วย: ที่ลูปนี้ rewind ครั้งที่สองตัดข้อความที่มีเครื่องหมาย 9 ตัวและค่าของ box ตรงตามข้อความ 9 ครั้ง และการสุ่มใหม่ 3 จาก 4
-  จบที่ค่าผิดอื่น (stage A, 2026-12-12) ให้นับทุก rewind ว่าข้อความที่ตัดออกมีค่าของ box หรือไม่ (ตาม `==` ของชุด) ไว้ข้างเหตุผลของการแทรกแซง
+  จบที่ค่าผิดอื่น (stage A, 2026-12-12; ตามตัวอ่าน output ที่ระบุ 9 รอบที่ถูกตัดแต่ละรอบระบุค่าของ box หนึ่งครั้ง และค่าผิด 3 ค่าเสียไปที่ระยะเอื้อมของ ban
+  ไม่ได้เกิดจาก rewind: `cpu_checks_2026_12_12`, PB-39) ให้นับทุก rewind ว่าข้อความที่ตัดออกมีค่าของ box หรือไม่ (ตาม `==` ของชุด) ไว้ข้างเหตุผลของการแทรกแซง
   เพื่อให้ต้นทุนของ rewind ถูกอ่าน ไม่ใช่ถูกสมมติ
 
 ### PB-38 การ steer `output_block` ผ่าน channel ชน `stops |= ids.fence` จน output หาย และการ quote โค้ดโจทย์ใน `code_output` ได้ `fits = 0`
@@ -819,3 +851,24 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **สาเหตุ:** `output_block` มี backtick สามตัวที่อยู่ใน `ids.fence` เมื่อเปิด `--execute`
 - **สถานะ:** แก้แล้วสำหรับ `--first-person-python` ใน PR #37 (`56575ca`, 55/55 unit tests OK)
 - **วิธีไม่ให้ซ้ำ:** (1) ส่ง `output_block` ผ่าน TOOL-turn `inject` (status `TOOL` ใน `intervention_texts.py`) ไม่ใช้ `queue_steer` ขณะมี `stops |= ids.fence`; (2) ใช้ `in_fence` + `FIRST_PERSON_MAX_OPENS` แทน `seen_fence` แบบถาวรเพื่อไม่ให้ snippet ที่ quote ปิดตัวจับ mid-trace
+
+### PB-39 ban หลัง `</think>` ที่ key ขยับเฉพาะระหว่าง request พลาดค่าที่พิสูจน์แล้วว่าผิดภายใน request
+- **กรณี:** ban หลัง `</think>` ถือค่าที่พิสูจน์แล้วว่าผิดที่มันอ่านไว้ตอน key ขยับครั้งล่าสุด key คือจุดเริ่มคำตอบบนข้อความที่รับเข้ามาแล้ว
+  (`Rollout._code_ban_build` ใช้ key `(answer_start(), code_returns)` บน `self.out`) เมื่อ model เขียน `</think>` ในคำตอบแล้วเขียนคำตอบต่อภายใน request
+  เดียวที่ยังสร้างอยู่ key จะไม่ขยับจน request จบ ค่าที่ model ระบุเป็น output ของโปรแกรมในคำตอบก่อนเครื่องหมายนั้น (พิสูจน์แล้วว่าผิดตามการอ่านของ scorer เอง
+  เมื่อเครื่องหมายทำให้ช่วงนั้นกลายเป็น thinking) จึงไม่ถูกเพิ่มเข้าไป และ ban ปล่อยให้ model เขียนค่านั้นในช่องคำตอบ
+- **หลักฐาน (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; stage A ของ PY4f-tc 1 จาก 4 คำตอบ 1 ข้อ 1 family; อ่านบน CPU 2026-12-12
+  `cpu_checks_2026_12_12` ใน [`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json)):** `py2gen-186#102` (`py4fta`): ตัวอ่าน output ที่ระบุของ `--code-check` ระบุค่าสุดท้าย 5 ครั้งหลัง
+  rewind ครั้งที่สอง 4 ครั้งก่อนเครื่องหมายในคำตอบที่ out 22,052; `py4f_replay.py` (อ่านค่าที่พิสูจน์แล้วว่าผิดก่อนเครื่องหมายตัวสุดท้าย) arm 2 ค่า และ ban
+  ของมันตัด token ที่ model เขียนที่ 22,066-22,067 record ตอนรันจริง: `code ban: armed: 1 values proved false` ครั้งเดียว ban 16 ครั้ง ทุกครั้งเป็นการสะกด
+  ของค่าที่ถูก step back (3 ครั้งในคำตอบสุดท้าย) `chosen_banned` 0 คำตอบจบผิด อีกสอง seed ที่ผิดของ stage A จบบนค่าที่ไม่เคยถูกระบุเป็น output
+  ซึ่งไม่มี ban ใดตามคำตัดสินข้อ 15 ถือได้ (ไม่ใช่ปัญหานี้)
+- **สาเหตุ:** key อ่าน `self.out` ซึ่ง request ต่อให้ยาวขึ้นเฉพาะตอนจบ `channel_code_ban_step` ถือ reply token ของ request เองไว้แล้วสำหรับการอ่านของ ban
+  แต่ไม่ใช้กับ key การที่เครื่องหมายและคำตอบสุดท้ายอยู่ใน request เดียวกันเป็นการอนุมานจาก `CHUNK` 1,024 นับจาก rewind ที่ 20,445 (ไม่ได้เก็บ log
+  ของ request) ส่วนการ arm ครั้งเดียวเป็นข้อเท็จจริง
+- **สถานะ:** เปิดอยู่ (2026-12-12) เสนอ ยังไม่สร้าง: ให้ key ขยับเมื่อมี `</think>` ภายใน request (token ของ channel ask เอง) พร้อม unit test ที่มีเครื่องหมาย
+  และช่องคำตอบใน request เดียว และ replay ทุกคำตอบ ban ที่เก็บไว้ (การ re-arm, ban ที่ขยับ, `box_value_bans` 0) ก่อนขั้น fork ของ `fresh-1211`
+  ระยะเอื้อมที่มีบันทึก: 1 คำตอบ 1 ข้อ
+- **วิธีไม่ให้ซ้ำ:** state ที่ผูก key กับเครื่องหมายต้องอ่านเครื่องหมายไม่ว่าข้อความที่มีมันจะอยู่ที่ไหน (รับเข้ามาแล้วหรือยังสร้างอยู่) replay ที่อ่านข้อความ
+  ที่เก็บไว้ทั้งก้อน (`false_values` ของ replay ก่อนเครื่องหมายตัวสุดท้าย) มองไม่เห็นช่องนี้ จึงต้องเทียบการ arm ของ replay กับจำนวน `armed` ใน record
+  ทีละคำตอบเมื่อใดที่ทั้งสองแยกกันได้
