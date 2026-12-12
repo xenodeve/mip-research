@@ -1414,15 +1414,30 @@ class Rollout:
             return None
         return self._code_ban_build(self.out[:self.answer_start()], (self.answer_start(), self.code_returns))
 
-    def channel_code_ban_step(self, reply_tokens, req_tokens):
-        """Q9: compute ban-only ids for one post-</think> channel ask; returns (armed, ban_ids)."""
+    def channel_code_ban_step(self, reply_tokens, req_tokens, base=None):
+        """Q9: compute ban-only ids for one post-</think> channel ask; returns (armed, ban_ids). `base`: len(out) when the request
+        was registered (the service's _base; None: len(out) now), so an ask read after the driver took the reply keys alike."""
         self._channel_ban_pending = None
         if not self.code_ban_via_channel() or self.finish:
             return False, set()
         if self.phase == 'answer':
-            thinking_ids = self.out[:self.answer_start()]
-            reply_ids = self.out[self.answer_start():] + list(reply_tokens)
-            key = (self.answer_start(), self.code_returns)
+            # PB-39 (--code-ban-read only): the key moves with a `</think>` the model wrote inside this request too (the request's
+            # own tokens), keyed where answer_start() will stand after take(), so the values the reply stated before that mark are read
+            # again at once and the rebuild is not repeated at the next request. No mark in the request, another arm, or an ask read
+            # after the driver took the reply (len(out) is no longer the request's base, `base` from the service; 0 or None: unknown,
+            # taken as now): answer_start(), as before.
+            mark = None
+            if getattr(self.arm, 'code_ban_read', False) and (not base or int(base) == len(self.out)):
+                b = len(self.out)
+                ext = self.out + list(req_tokens)
+                mark = next((j for j in range(len(ext) - 1, b - 1, -1) if ext[j] == self.ids.think_close), None)
+            if mark is None:
+                thinking_ids = self.out[:self.answer_start()]
+                reply_ids = self.out[self.answer_start():] + list(reply_tokens)
+                key = (self.answer_start(), self.code_returns)
+            else:
+                thinking_ids, reply_ids = ext[:mark + 1], ext[mark + 1:]
+                key = (mark + 1, self.code_returns)
         else:
             think_end = len(self.out) + len(req_tokens) - len(reply_tokens)
             thinking_ids = (self.out + list(req_tokens))[:think_end]

@@ -593,12 +593,34 @@ _UNK = ('unk',)
 _NOT_READ = (ValueError, SyntaxError, TypeError, OverflowError, AttributeError, KeyError, IndexError, ZeroDivisionError)
 
 
+_LIT_MEMO = {}   # PB-40: a piece read again on every candidate of a ban step (a number, a string piece: immutable values)
+
+
 def _lit(text):
-    """ast.literal_eval (the scorer's own reader), its warnings on an escape it does not know kept quiet (the value is the same)."""
+    """ast.literal_eval (the scorer's own reader), its warnings on an escape it does not know kept quiet (the value is the same).
+    Memoised by text (PB-40): the value, or the _NOT_READ error it raised, raised again as a new error of the same type; any other
+    error (a deep nest) is not kept."""
+    hit = _LIT_MEMO.get(text)
+    if hit is not None:
+        ok, v = hit
+        if ok:
+            return v
+        raise v[0](*v[1])
     import warnings
-    with warnings.catch_warnings():
-        warnings.simplefilter('ignore')
-        return ast.literal_eval(text)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            v = ast.literal_eval(text)
+    except _NOT_READ as e:
+        if len(_LIT_MEMO) > 200000:
+            _LIT_MEMO.clear()
+        _LIT_MEMO[text] = (False, (type(e), e.args))
+        raise
+    if isinstance(v, (int, float, complex, str, bytes, bool)) or v is None:
+        if len(_LIT_MEMO) > 200000:
+            _LIT_MEMO.clear()
+        _LIT_MEMO[text] = (True, v)
+    return v
 
 
 def _skip(t, i, ws):
@@ -910,9 +932,11 @@ def _elem(t, i, V, ws, depth, box):
     return []
 
 
-def _seq(t, i, items, closer, depth, box):
+def _seq(t, i, items, closer, depth, box, start=None):
     """A list's or a tuple's items against `items` from t[i] (just past the opening bracket); `closer` None: a tuple without its
-    parentheses at the top of the slot (`1, 2` reads (1, 2); one item needs its comma: `1,`)."""
+    parentheses at the top of the slot (`1, 2` reads (1, 2); one item needs its comma: `1,`). `start` (pos, k): resume the walk at
+    the state `go(pos, k)` that the walk from t[i] reaches through k items each read only to its comma (`_commit`, PB-40); None:
+    from t[i]."""
     n, out = len(t), []
     bare = closer is None
     ws = _WS_TOP if bare else _WS_ALL
@@ -962,7 +986,10 @@ def _seq(t, i, items, closer, depth, box):
             elif bare and k + 1 == len(items) and len(items) >= 2:
                 out.append(('at', j))   # past the last item with no comma: the value ends (read as written, or not a literal)
 
-    go(i, 0)
+    if start is None:
+        go(i, 0)
+    else:
+        go(*start)
     return out
 
 
@@ -1019,7 +1046,163 @@ def _reach(text, value, kind):
     return ('unknown' if unk else 'off'), False
 
 
-_SLOT_KIND = {'==': 'line', 'returns': 'line', '\\boxed{': 'box', '[ANSWER]': 'span'}
+# ---- PB-40: the same reading, resumed past the items already written (the ban's candidate walk) ------------------------------------
+#
+# The ban asks `reach(s + p, V, kind)` for every node p of the vocabulary's trie under one slot text s, and `reach` walks s from its
+# start each time: a host cost per token that grew with the slot's length (8-10 s a token on a long tuple slot, PB-40). The walk is
+# forward only: an item that reads equal to its value and is followed by its comma, all inside s, is read the same in every s + p
+# (each reader looks past a finished item only across white space to the next character, here the comma). So the items before the
+# last such comma are read once per slot text (`_commit`), and each s + p resumes the sequence walk at that state (`_seq`'s `start`);
+# every other path of `_reach` (a value in parentheses, the bare tuple's first item) is walked as `_reach` walks it. Exactly
+# `reach`'s answer: checked against it on every prefix of generated replies (tools/test_pb40_ban_speed.py).
+
+
+def _commit(t, pos, k, items, closer, depth, box):
+    """The state (pos, k) of `_seq`'s walk past the items of t that read equal to their value and end at a comma (every reading of the
+    item finished, at one place, with its comma next), from the state (pos, k); stops at the first item that does not. The walk
+    emits nothing on such an item (go only goes on past the comma), so the result of `_seq` from t[i] equals its result from the
+    state returned. Iterative: one frame, where `_seq` takes one per item."""
+    n = len(t)
+    bare = closer is None
+    ws = _WS_TOP if bare else _WS_ALL
+    while k < len(items):
+        p = _skip(t, pos, ws)
+        if p >= n:
+            break
+        c = t[p]
+        if c in '#\\' or (bare and box and c == '\n') or (not bare and c == closer):
+            break
+        rs = _elem(t, p, items[k], ws, depth + 1, box)
+        if not rs or any(r[0] != 'at' for r in rs):
+            break
+        js = {r[1] for r in rs}
+        if len(js) != 1:
+            break
+        j = _skip(t, js.pop(), ws)
+        if j >= n or t[j] != ',':
+            break
+        pos, k = j + 1, k + 1
+    return pos, k
+
+
+_DEPTH_MARGIN = 60   # frames above the item walk that `reach` may stack: reach, _reach, _elem and its parentheses, a reader, _lit and
+#                      ast.literal_eval's own (a scalar: a few); the slot's commas and brackets bound the rest (below)
+
+
+def _depth():
+    import sys
+    f, d = sys._getframe(1), 0
+    while f is not None:
+        f, d = f.f_back, d + 1
+    return d
+
+
+class _Resume:
+    """`reach(s + p, V, kind)` for one value V and one slot kind over texts that extend one slot text s, the items before s's last
+    committed comma read once. Kept per slot text and moved on when the next slot text extends the last (the items read stay read).
+    Falls back to `reach` itself wherever the resume is not set up (s ends before its value starts, a value that is no list or
+    tuple, a reading that raised) and wherever `reach`'s own walk could pass the interpreter's recursion limit (its walk takes one
+    frame per item, the resumed one does not: there `reach` answers 'unknown', so `reach` is asked)."""
+
+    def __init__(self, V, kind):
+        self.V, self.kind, self.box = V, kind, kind == 'box'
+        self.s = None
+
+    def set(self, s):
+        if s == self.s:
+            return
+        prev = self.s if (self.s is not None and self.ok and s.startswith(self.s)) else None
+        self.s = s
+        self.ok = False
+        V, n = self.V, len(s)
+        try:
+            i = _skip(s, 0, _WS_ALL if self.kind in ('span', 'fence') else _WS_TOP)
+            if i < n and s[i] == '`':
+                while i < n and s[i] == '`':
+                    i += 1
+                i = _skip(s, i, _WS_TOP)
+            if i >= n or s[i] in '\n\r' or not isinstance(V, (list, tuple)):
+                return
+            if prev is not None and i == self.i:
+                main, bare = self.main, self.bare
+            else:
+                main = (i + 1, 0)
+                bare = (i, 0)
+            c = s[i]
+            self.main = None
+            if (c == '[' and isinstance(V, list)) or (c == '(' and isinstance(V, tuple)):
+                self.main = _commit(s, main[0], main[1], list(V), ']' if c == '[' else ')', 1, self.box)
+            self.bare = None
+            if isinstance(V, tuple) and len(V) >= 1:
+                self.bare = _commit(s, bare[0], bare[1], list(V), None, 0, self.box)
+            self.i = i
+        except Exception:   # noqa: BLE001 - a reading that raised: `reach` is asked, and answers as it answers
+            return
+        self.ok = True
+        self.frames = s.count(',') + 3 * (s.count('(') + s.count('[') + s.count('{'))
+
+    def reach(self, p, limit):
+        """reach(self.s + p, self.V, self.kind); `limit`: frames left under the recursion limit at the caller."""
+        t = self.s + p
+        if not self.ok or self.frames + p.count(',') + 3 * (p.count('(') + p.count('[') + p.count('{')) + _DEPTH_MARGIN >= limit:
+            return reach(t, self.V, self.kind)
+        try:
+            return self._reach(t)
+        except (RecursionError, MemoryError, ValueError, OverflowError):
+            return 'unknown', False
+
+    def _reach(self, t):
+        V, box, i, n = self.V, self.box, self.i, len(t)
+        c = t[i]
+        if c == '(':   # _elem's parentheses at depth 0, the tuple's walk resumed
+            res = []
+            j = _skip(t, i + 1, _WS_ALL)
+            if j >= n:
+                res.append(('end', False))
+            else:
+                for r in _elem(t, j, V, _WS_ALL, 1, box):
+                    if r[0] != 'at':
+                        res.append(r if r[0] == 'unk' else ('end', False))
+                        continue
+                    k = _skip(t, r[1], _WS_ALL)
+                    if k >= n:
+                        res.append(('end', False))
+                    elif t[k] == ')':
+                        res.append(('at', k + 1))
+                    elif t[k] in '#\\':
+                        res.append(_UNK)
+            if isinstance(V, tuple):
+                res += _seq(t, i + 1, list(V), ')', 1, box, start=self.main)
+        elif c == '[':
+            res = _seq(t, i + 1, list(V), ']', 1, box, start=self.main) if isinstance(V, list) else []
+        else:
+            res = _elem(t, i, V, _WS_TOP, 0, box)
+        if isinstance(V, tuple) and len(V) >= 1:
+            res = res + _seq(t, i, list(V), None, 0, box, start=self.bare)
+        on, whole, unk = False, False, False   # _reach's own fold, unchanged
+        for r in res:
+            if r[0] == 'unk':
+                unk = True
+            elif r[0] == 'end':
+                on, whole = True, whole or r[1]
+            else:
+                k = _skip(t, r[1], _WS_TOP)
+                if k >= n:
+                    on, whole = True, True
+                    continue
+                c = t[k]
+                if c == ',':
+                    continue
+                if c in '#\\' or (box and c in '\n\r'):
+                    unk = True
+                    continue
+                on, whole = True, True
+        if on:
+            return 'on', whole
+        return ('unknown' if unk else 'off'), False
+
+
+_SLOT_KIND ={'==': 'line', 'returns': 'line', '\\boxed{': 'box', '[ANSWER]': 'span'}
 
 
 def slot_of(reply_text):
@@ -1062,7 +1245,9 @@ class CodeBanRead(CodeBan):
             return True
         return reach(text, self.box_v, kind)[0] != 'off'
 
-    def _cands(self, s, F, kind):
+    # ---- the walk as it was before PB-40, kept as the oracle of the resumed one (tools/test_pb40_ban_speed.py) ----
+
+    def _cands_reference(self, s, F, kind):
         """The ids whose piece keeps the slot 'on' F, walked down the vocabulary's trie (a text 'off' F stays off whatever follows)."""
         from tools.igc.token_trie import _END, _index
         root = _index(self.pieces)
@@ -1081,7 +1266,7 @@ class CodeBanRead(CodeBan):
                 stack.append((child, p))
         return out
 
-    def ban(self, reply_text):
+    def _ban_reference(self, reply_text):
         if self.unordered:
             return set(), [], 'not armed: the box value holds a dict or a set'
         if not self.false_v:
@@ -1099,11 +1284,88 @@ class CodeBanRead(CodeBan):
             if wh:   # written whole, not finished, on the box value's way: its end is not banned (as PY4e)
                 whole = True
                 continue
-            for t, p in self._cands(s, F, kind):
+            for t, p in self._cands_reference(s, F, kind):
                 after = s + p
                 if _OPENER.search(after):
                     continue
                 if not self.box_open(after, kind):
+                    ids.add(t)
+                    targets.add(norm_spelling(repr(F)))
+        if ids:
+            return ids, sorted(targets), None
+        if not live:
+            return set(), [], 'the slot is off every value proved false'
+        if whole:
+            return set(), [], 'a value proved false is written whole on the box value\'s way (its end is not banned)'
+        return set(), [], 'no token carries a value proved false off the box value here'
+
+    # ---- PB-40: the same ban, each candidate's reading resumed past the slot's items already read (`_Resume`) ----
+
+    def _resume(self, key, V, kind, s):
+        cache = self.__dict__.setdefault('_resumes', {})
+        r = cache.get(key)
+        if r is None or r.kind != kind:
+            r = cache[key] = _Resume(V, kind)
+        r.set(s)
+        return r
+
+    def _cands(self, s, F, kind, rs=None, limit=None):
+        """The ids whose piece keeps the slot 'on' F, walked down the vocabulary's trie (a text 'off' F stays off whatever follows);
+        `_cands_reference`'s answer, each node's reading resumed (`rs`, a _Resume of F set on s)."""
+        from tools.igc.token_trie import _END, _index
+        import sys
+        if rs is None:
+            rs = _Resume(F, kind)
+            rs.set(s)
+        if limit is None:
+            limit = sys.getrecursionlimit() - _depth()
+        root = _index(self.pieces)
+        out = []
+        stack = [(root, '')]
+        while stack:
+            node, path = stack.pop()
+            for ch, child in node.items():
+                if ch is _END:
+                    continue
+                p = path + ch
+                if rs.reach(p, limit)[0] != 'on':
+                    continue
+                for t in child.get(_END, ()):
+                    out.append((t, p))
+                stack.append((child, p))
+        return out
+
+    def ban(self, reply_text):
+        """(ids, targets, why): `_ban_reference`'s answer for every reply text (PB-40), its readings of s + piece resumed."""
+        import sys
+        if self.unordered:
+            return set(), [], 'not armed: the box value holds a dict or a set'
+        if not self.false_v:
+            return set(), [], 'no value proved false'
+        slot = slot_of(reply_text)
+        if slot is None:
+            return set(), [], 'no answer slot open'
+        kind, s = slot
+        limit = sys.getrecursionlimit() - _depth()
+        rb = None
+        ids, targets, whole, live = set(), set(), False, False
+        for n, F in enumerate(self.false_v):
+            st, wh = reach(s, F, kind)
+            if st != 'on':
+                continue
+            live = True
+            if wh:   # written whole, not finished, on the box value's way: its end is not banned (as PY4e)
+                whole = True
+                continue
+            for t, p in self._cands(s, F, kind, self._resume(('false', n), F, kind, s), limit):
+                after = s + p
+                if _OPENER.search(after):
+                    continue
+                if self.box_v is UNREAD:
+                    continue   # box_open is True
+                if rb is None:
+                    rb = self._resume(('box',), self.box_v, kind, s)
+                if rb.reach(p, limit)[0] == 'off':
                     ids.add(t)
                     targets.add(norm_spelling(repr(F)))
         if ids:

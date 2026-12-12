@@ -437,8 +437,8 @@ class ChannelService:
                         s['post_think'] = True
                         rollout = s.get('rollout')
                         r_snap, q_snap = list(s['reply_tokens']), list(s['req_tokens'])
-                        def _do_post_think(ro, sl, sq, rt, qt):
-                            armed, ban_ids = (ro.channel_code_ban_step(rt, qt)
+                        def _do_post_think(ro, sl, sq, rt, qt, base=s.get('base')):
+                            armed, ban_ids = (ro.channel_code_ban_step(rt, qt, base=base)
                                               if hasattr(ro, 'channel_code_ban_step') else (False, set()))
                             bias = [[[int(tid), self.ban_bias] for tid in sorted(ban_ids)]] if ban_ids else []
                             send(dict(t='plan', slot=sl, seq=sq, dag=None, post_think_ban=bool(armed), bias=bias))

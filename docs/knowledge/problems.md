@@ -454,12 +454,61 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **Cause:** the key reads `self.out`, which a request extends only when it ends; `channel_code_ban_step` already holds the
   request's own reply tokens for the ban's reading but not for its key. That the mark and the final reply lay in one request is
   inferred from `CHUNK` 1,024 counted from the rewind at 20,445 (the request log is not stored); the single arming is a fact.
-- **Status:** open (2026-12-12). Proposed, not built: move the key with a `</think>` inside the request (the channel ask's own
-  tokens), with a unit test of a mark and a slot in one request and a replay of every stored ban answer (re-arms, bans moved,
-  `box_value_bans` 0) before `fresh-1211`'s fork stage. Reach on record: 1 answer, 1 q.
+- **Made a fact on the fake server (2026-12-12, CPU; [`pb39-ban-key.json`](../../results/modules-1205/pb39-ban-key.json),
+  `tools/test_pb39_ban_key.py`):** the fake server's Channel, Shim and Replay in process against the real `ChannelService` and a
+  `--code-ban-read` Rollout; a reply that states a new false output, writes `</think>`, then writes that value in the slot (synthetic
+  values). Fed as ONE request, the slot's bans never hold the new value (armed once, as `#102`'s record); SPLIT at the mark, they do.
+  A second face: with nothing armed at the turn's start, ONE request is never armed at all (the plan says `post_think_ban` false and
+  the shim asks again only at the mark, where the key did not move). The reader control passes (the new value is stated before the
+  reply-side mark, not before the turn's start). **Reach on record:** 2 answers, 2 q of the ban arms (`py2gen-16#2` on `fresh94`,
+  `py2gen-186#102` in stage A), both with the mark and the slot in one request (inferred from `CHUNK`; no request log), 0 where a
+  boundary fell between them; 0 on PY4e final (HTTP, 176 answers, 61 q); the `-ref` arms (ban withheld) 2 answers, 1 q on
+  `fresh94`, 0 on PY4e final. Of the ban arms' other wrong finals not proved false at the turn's start, the reader states the value
+  only in the final reply with no mark after it in 3 answers / 3 q (`fresh94`) and 10 / 8 q (PY4e final): not thinking, so no key
+  fix reaches them; it never states it in 26 / 10 q and 89 / 37 q (`#103` / `#107`'s shape).
+- **Status:** fixed on the channel path (2026-12-12, CPU; on the subagent's branch, not yet on `main`): `Rollout.channel_code_ban_step`
+  (for `--code-ban-read` only) moves the key to after a `</think>` among the request's own tokens, in the coordinates `answer_start()` takes after `take()` (one
+  rebuild per mark, the armed counts equal to the split feed's), with the request's base from the service (`mip_channel` passes
+  `s['base']`), so an ask the reader handles after the driver took the reply (or after a take that cut the text) keeps `answer_start()`. No new engine point (the shim already asks at
+  every `</think>`). Planner parity identical (`merge_parity.py`: 51,871 triggers, 26,695 plans, no difference; it never calls the ban
+  step, so it shows the planner unchanged, not the ban); the new branch is gated on `arm.code_ban_read` (a `--code-ban` channel arm
+  keeps the old key, tested). Rebuild cost 37.8 ms at `#102`'s mark, about 0.41 s at 261,720 tokens (plan wait 30,000 ms).
+  **Open:** the HTTP path (`code_ban_step`, no channel) when nothing is armed at the turn's start (a stop at `</think>` in phase
+  answer would be needed); a new frozen tree and a Q3 stamp with nothing skipped before any live run with it (it ends
+  `fresh-1211`'s "diff since `62a2258` empty" for the fork stage).
 - **How not to repeat it:** a state keyed on a mark must read the mark wherever the text that holds it lives (taken or in
   flight); a replay that reads the stored text whole (the replay's `false_values` before the last mark) does not show this gap, so
   compare the replay's arming with the record's `armed` count, answer by answer, whenever they can part.
+
+### PB-40 The ban's candidate walk re-read the whole slot for every trie node; its host cost per token grew with the slot's length
+- **Case:** after `</think>`, `--code-ban-read` (`CodeBanRead.ban` -> `_cands`) walks the vocabulary's character trie and asks
+  `reach(s + p, value, kind)` for every node p it visits (about 11,500 readings a step on the 4B's pieces, 8,219 first characters),
+  and each reading parsed the slot text s from its first character. A slot that holds a long tuple or list therefore cost
+  (nodes x slot length) per token, and the ban runs on every token of the reply.
+- **Evidence (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer; fresh-1211 smoke, 2026-12-12, stopped at 9/10, not read):** a fork smoke ran
+  at about 0.3 tok/s with the GPU idle; py-spy on the live fork put 437 of 561 samples in `_cands` / `reach` and its readers
+  (`_reach`, `_seq`, `_elem`, `_number`, `_lit`), `ban_step_ms` 8-10 s a token on a long tuple/list slot (the master agent's
+  measurement).
+- **Cause:** the reading was correct but not incremental: the items already written were read again for each of the ~11,500
+  extensions of the same slot text, and again at the next token.
+- **Fix (2026-12-12, CPU; branch `pb40-ban-speed`, not yet on `main`):** `code_check._Resume` reads, once per slot text, the
+  sequence items that read equal to their value and end at a comma inside s (`_commit`); every reader looks past a finished item
+  only across white space to its next character (the comma), so those items read the same in every s + p, and the walk of each
+  s + p resumes at that state (`_seq(..., start=)`); the other paths of `_reach` are walked as before. The state moves on when the
+  next slot text extends the last. Where the old walk could pass the interpreter's recursion limit (one frame per item: it answers
+  'unknown' there) the old `reach` is asked. `_lit` is memoised (its value, or its error raised again). The old code is kept as
+  `CodeBanRead._ban_reference` / `_cands_reference`, the oracle. **Same answer:** `tools/test_pb40_ban_speed.py` compares
+  (ids, targets, reason) with the oracle on every character prefix of seeded generated replies (ints, floats, negatives, strings
+  with commas, quotes, braces and escapes, bytes, bools, None, tuples, nested lists, tuples and lists of 40-300 items, in
+  `\boxed{}`, `[ANSWER]`, `==`, `returns`, fences; 1-4 false values each) and `_Resume.reach(p)` with `reach(s + p)` itself:
+  full size (`MIP_PB40_LONG=1`) 23,683 ban calls and 517,736 readings equal, 0 different; the 4B's own pieces at every token
+  boundary of short and medium replies plus 3 sampled boundaries of a 200-item tuple and a 100-item nested list, 699 ban calls
+  equal. **Measured (host CPU, the 4B's real vocabulary, one process; seconds per `ban` call, before -> after):** a 200-item
+  tuple box with 120 items written 15.34 -> 0.195; with 150 written where the false value parts (bans 2 ids) 17.39 -> 0.192; a list
+  of 100 two-item lists with 50 written 8.61 -> 0.074; a short int 0.108 -> 0.038; a short tuple 0.353 -> 0.139. The cost per call
+  no longer grows with the slot's length; what remains is the trie's breadth (one reading per first character).
+- **How not to repeat it:** a test run inside a per-token loop is timed on the longest slot it can meet before a live run (a smoke
+  that runs at a fraction of the card's tok/s with the GPU idle is a host-side cost, read with a profiler before anything else).
 
 ---
 
@@ -867,9 +916,47 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **สาเหตุ:** key อ่าน `self.out` ซึ่ง request ต่อให้ยาวขึ้นเฉพาะตอนจบ `channel_code_ban_step` ถือ reply token ของ request เองไว้แล้วสำหรับการอ่านของ ban
   แต่ไม่ใช้กับ key การที่เครื่องหมายและคำตอบสุดท้ายอยู่ใน request เดียวกันเป็นการอนุมานจาก `CHUNK` 1,024 นับจาก rewind ที่ 20,445 (ไม่ได้เก็บ log
   ของ request) ส่วนการ arm ครั้งเดียวเป็นข้อเท็จจริง
-- **สถานะ:** เปิดอยู่ (2026-12-12) เสนอ ยังไม่สร้าง: ให้ key ขยับเมื่อมี `</think>` ภายใน request (token ของ channel ask เอง) พร้อม unit test ที่มีเครื่องหมาย
-  และช่องคำตอบใน request เดียว และ replay ทุกคำตอบ ban ที่เก็บไว้ (การ re-arm, ban ที่ขยับ, `box_value_bans` 0) ก่อนขั้น fork ของ `fresh-1211`
-  ระยะเอื้อมที่มีบันทึก: 1 คำตอบ 1 ข้อ
+- **ยืนยันเป็นข้อเท็จจริงบน fake server (2026-12-12, CPU; [`pb39-ban-key.json`](../../results/modules-1205/pb39-ban-key.json),
+  `tools/test_pb39_ban_key.py`):** ใช้ Channel, Shim และ Replay ของ fake server ใน process เดียวกับ `ChannelService` ตัวจริงและ Rollout ที่เปิด
+  `--code-ban-read` คำตอบระบุ output ผิดค่าใหม่ เขียน `</think>` แล้วเขียนค่านั้นในช่องคำตอบ (ค่าสังเคราะห์) ป้อนเป็น request เดียว ban ที่ช่องคำตอบ
+  ไม่เคยถือค่าใหม่ (arm ครั้งเดียว ตรงกับ record ของ `#102`) ป้อนแบบแยกที่เครื่องหมาย ban ถือค่านั้น อีกด้านหนึ่ง: ถ้าตอนเริ่ม turn ยังไม่มีอะไร arm
+  request เดียวจะไม่ arm เลย (plan บอก `post_think_ban` false และ shim ถามอีกครั้งเฉพาะที่เครื่องหมาย ซึ่ง key ไม่ขยับ) ตัวควบคุมของตัวอ่านผ่าน
+  (ค่าใหม่ถูกระบุก่อนเครื่องหมายในคำตอบ ไม่ใช่ก่อนจุดเริ่ม turn) **ระยะเอื้อมที่มีบันทึก:** 2 คำตอบ 2 ข้อของ arm ที่มี ban (`py2gen-16#2` บน `fresh94`,
+  `py2gen-186#102` ใน stage A) ทั้งสองมีเครื่องหมายและช่องคำตอบใน request เดียว (อนุมานจาก `CHUNK` ไม่มี log ของ request) 0 คำตอบที่มีขอบ request
+  คั่นกลาง; PY4e final 0 (HTTP, 176 คำตอบ 61 ข้อ); arm `-ref` (ban ถูกกักไว้) 2 คำตอบ 1 ข้อบน `fresh94` และ 0 บน PY4e final ส่วนคำตอบผิดอื่นของ arm ที่มี ban ที่ไม่ได้ถูกพิสูจน์ว่าผิดตอนเริ่ม turn: ตัวอ่านระบุค่าเฉพาะในคำตอบสุดท้ายโดยไม่มี
+  เครื่องหมายตามหลัง 3 คำตอบ / 3 ข้อ (`fresh94`) และ 10 / 8 ข้อ (PY4e final) ซึ่งไม่ใช่ thinking การแก้ key จึงไปไม่ถึง และไม่เคยระบุเลย 26 / 10 ข้อ และ 89 / 37 ข้อ
+  (รูปแบบเดียวกับ `#103` / `#107`)
+- **สถานะ:** แก้แล้วบนเส้นทาง channel (2026-12-12, CPU; อยู่บน branch ของ subagent ยังไม่เข้า `main`): `Rollout.channel_code_ban_step` (เฉพาะ `--code-ban-read`) ขยับ key ไป
+  หลัง `</think>` ที่อยู่ใน token ของ request เอง ในพิกัดเดียวกับที่ `answer_start()` จะได้หลัง `take()` (rebuild ครั้งเดียวต่อเครื่องหมาย จำนวน armed
+  เท่ากับแบบแยก) โดยรับฐานของ request จาก service (`mip_channel` ส่ง `s['base']`) ask ที่ reader อ่านหลัง driver รับคำตอบไปแล้ว (หรือหลัง take ที่ตัดข้อความ) ใช้ `answer_start()` ตามเดิม
+  ไม่มีจุดใหม่ใน engine (shim ถามทุกครั้งที่เจอ `</think>` อยู่แล้ว) parity ของ planner เหมือนเดิม (`merge_parity.py`: trigger 51,871 plan 26,695
+  ไม่ต่าง; มันไม่เรียกขั้น ban จึงแสดงว่า planner ไม่เปลี่ยน ไม่ใช่ ban) branch ใหม่ผูกกับ `arm.code_ban_read` (arm `--code-ban` บน channel
+  ใช้ key เดิม มี test) ค่า rebuild 37.8 ms ที่เครื่องหมายของ `#102` ราว 0.41 s ที่ 261,720 token (plan รอได้ 30,000 ms)
+  **ยังเปิด:** เส้นทาง HTTP (`code_ban_step` ไม่มี channel) เมื่อไม่มีอะไร arm ตอนเริ่ม turn (ต้องหยุดที่ `</think>` ใน phase answer) และต้องมี
+  frozen tree ใหม่กับ Q3 stamp ที่ไม่ข้ามขั้นใดก่อน live run ใด ๆ ที่ใช้มัน (ทำให้ "diff ตั้งแต่ `62a2258` ว่าง" ของ `fresh-1211` สิ้นสุดสำหรับขั้น fork)
 - **วิธีไม่ให้ซ้ำ:** state ที่ผูก key กับเครื่องหมายต้องอ่านเครื่องหมายไม่ว่าข้อความที่มีมันจะอยู่ที่ไหน (รับเข้ามาแล้วหรือยังสร้างอยู่) replay ที่อ่านข้อความ
   ที่เก็บไว้ทั้งก้อน (`false_values` ของ replay ก่อนเครื่องหมายตัวสุดท้าย) มองไม่เห็นช่องนี้ จึงต้องเทียบการ arm ของ replay กับจำนวน `armed` ใน record
   ทีละคำตอบเมื่อใดที่ทั้งสองแยกกันได้
+
+### PB-40 การเดิน trie หา candidate ของ ban อ่าน slot ใหม่ทั้งก้อนทุก node; ต้นทุนฝั่ง host ต่อ token โตตามความยาว slot
+- **กรณี:** หลัง `</think>` `--code-ban-read` (`CodeBanRead.ban` -> `_cands`) เดิน trie ตัวอักษรของ vocabulary และเรียก `reach(s + p, value, kind)`
+  ทุก node p ที่ผ่าน (ราว 11,500 ครั้งต่อขั้นบน pieces ของ 4B ตัวอักษรแรก 8,219 ตัว) และแต่ละครั้ง parse ข้อความ slot s ตั้งแต่ตัวแรก slot ที่ถือ tuple
+  หรือ list ยาวจึงมีต้นทุน (จำนวน node x ความยาว slot) ต่อ token และ ban ทำงานทุก token ของคำตอบ
+- **หลักฐาน (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer; smoke ของ fresh-1211 2026-12-12 หยุดที่ 9/10 ยังไม่อ่าน):** fork smoke วิ่งราว 0.3 tok/s
+  โดย GPU ว่าง py-spy บน fork ที่รันอยู่: 437 จาก 561 sample อยู่ใน `_cands` / `reach` และตัวอ่านของมัน `ban_step_ms` 8-10 s ต่อ token บน slot
+  ของ tuple/list ยาว (วัดโดย master agent)
+- **สาเหตุ:** การอ่านถูกต้องแต่ไม่ต่อยอด: item ที่เขียนไปแล้วถูกอ่านซ้ำสำหรับทุกส่วนต่อ ~11,500 แบบของข้อความ slot เดียวกัน และซ้ำอีกที่ token ถัดไป
+- **การแก้ (2026-12-12, CPU; branch `pb40-ban-speed` ยังไม่เข้า `main`):** `code_check._Resume` อ่าน item ของ sequence ที่อ่านได้เท่าค่าของมันและจบที่
+  comma ภายใน s ครั้งเดียวต่อข้อความ slot (`_commit`); ตัวอ่านทุกตัวมองเลย item ที่จบแล้วเพียงข้าม white space ไปถึงตัวอักษรถัดไป (comma) item เหล่านั้น
+  จึงอ่านได้เหมือนกันในทุก s + p และการเดินของแต่ละ s + p เริ่มต่อจาก state นั้น (`_seq(..., start=)`) เส้นทางอื่นของ `_reach` เดินเหมือนเดิม state
+  ขยับต่อเมื่อข้อความ slot ถัดไปต่อจากอันก่อน ที่ซึ่งการเดินเดิมอาจเกิน recursion limit ของ interpreter (หนึ่ง frame ต่อ item: ตรงนั้นมันตอบ 'unknown')
+  จะถาม `reach` เดิม `_lit` ถูก memoise (ค่า หรือ error ที่ raise ซ้ำ) โค้ดเดิมเก็บไว้เป็น `CodeBanRead._ban_reference` / `_cands_reference` เป็น oracle
+  **คำตอบเท่าเดิม:** `tools/test_pb40_ban_speed.py` เทียบ (ids, targets, reason) กับ oracle ทุก prefix ระดับตัวอักษรของคำตอบที่สร้างแบบ seeded (int, float,
+  ค่าลบ, string ที่มี comma quote วงเล็บปีกกา escape, bytes, bool, None, tuple, list ซ้อน, tuple/list 40-300 item ใน `\boxed{}`, `[ANSWER]`, `==`,
+  `returns`, fence; ค่าผิด 1-4 ค่าต่อกรณี) และเทียบ `_Resume.reach(p)` กับ `reach(s + p)` โดยตรง: ขนาดเต็ม (`MIP_PB40_LONG=1`) ban 23,683 ครั้ง
+  การอ่าน 517,736 ครั้งเท่ากัน ต่างกัน 0; pieces ของ 4B เองทุกขอบ token ของคำตอบสั้นและกลาง กับ 3 ขอบที่สุ่มของ tuple 200 item และ list ซ้อน 100 item
+  ban 699 ครั้งเท่ากัน **วัดได้ (CPU ของ host, vocabulary จริงของ 4B, process เดียว; วินาทีต่อการเรียก `ban` ก่อน -> หลัง):** box tuple 200 item
+  เขียนไป 120 item 15.34 -> 0.195; เขียนไป 150 item ตรงที่ค่าผิดแยกทาง (ban 2 id) 17.39 -> 0.192; list ของ list 2 item 100 ตัวเขียนไป 50 8.61 -> 0.074;
+  int สั้น 0.108 -> 0.038; tuple สั้น 0.353 -> 0.139 ต้นทุนต่อครั้งไม่โตตามความยาว slot อีก ที่เหลือคือความกว้างของ trie (หนึ่งการอ่านต่อตัวอักษรแรก)
+- **วิธีไม่ให้ซ้ำ:** การตรวจที่อยู่ในลูปต่อ token ต้องจับเวลาบน slot ที่ยาวที่สุดที่มันจะเจอก่อน live run (smoke ที่วิ่งได้เศษเสี้ยวของ tok/s ของการ์ดโดย GPU
+  ว่าง คือต้นทุนฝั่ง host ให้อ่านด้วย profiler ก่อนอย่างอื่น)
