@@ -221,6 +221,12 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    **Next:** the reader's counts read on this PC; then the main session's call on A6 (`py4fta` carried as its own arm beside `py4fal`
    on `fresh-1211`'s arm half, or the flag kept off); then stage 1 on `fresh-1211` after the smoke, the nine-item report and the
    advisor's go.
+   **Stage 1 prepared (2026-12-12, CPU, nothing started):** `git diff 62a2258 main` over `tools/igc scripts/colab` and the gate scripts
+   is empty (the `run-62a2258` stamp stands); `py4f_stage1.sh --dry all 62a2258 fresh-1211` exit 0, 228 rows, 5 chunks, 456 answers,
+   log kept (`modules-cpu/py4f/fresh-1211/stage1-dry-62a2258.log`); A5 names the PC layer in a dated note (`environment_2026_12_12`);
+   the nine-item reports (EN + TH) of the smoke (6 development rows, 12 first-pass answers, then the fork stage on its banks, ~52 min
+   at PY4e's smoke) and of stage 1 (~6.2-6.6 h at fresh94's first-pass rate) are in `mip-work/modules-cpu/py4f-fresh1211-stage1-plan.md`.
+   PB-39 (the ban key re-arms only between requests) touches the fork stage, not stage 1.
 2. **Q3's skipped step (CPU): done 2026-12-11.** `b1 shim harness` run alone on `run-8855386`, 9 tests OK
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)); the place frees.
 
@@ -691,6 +697,12 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    หยุดตามคำสั่งของ coordinator แล้วย้ายมารันบน PC layer
    **ถัดไป:** อ่านจำนวนของ reader บนเครื่องนี้ แล้ว main session ตัดสินเรื่อง A6 (พา `py4fta` เป็น arm ของตัวเองข้าง `py4fal` บน arm half ของ `fresh-1211`
    หรือปิด flag ไว้) แล้ว stage 1 บน `fresh-1211` หลัง smoke รายงานเก้าข้อ และ go ของ advisor
+   **เตรียม stage 1 แล้ว (2026-12-12, CPU, ยังไม่เริ่มอะไร):** `git diff 62a2258 main` บน `tools/igc scripts/colab` และสคริปต์ gate ว่าง (stamp ของ
+   `run-62a2258` ยังใช้ได้); `py4f_stage1.sh --dry all 62a2258 fresh-1211` exit 0, 228 แถว 5 chunk 456 คำตอบ เก็บ log ไว้
+   (`modules-cpu/py4f/fresh-1211/stage1-dry-62a2258.log`); A5 ระบุ PC layer ในบันทึกลงวันที่ (`environment_2026_12_12`); รายงานเก้าข้อ (EN + TH)
+   ของ smoke (development rows 6 แถว first pass 12 คำตอบ แล้วขั้น fork บน bank ของมัน ~52 นาทีตาม smoke ของ PY4e) และของ stage 1 (~6.2-6.6 ชั่วโมงตาม
+   อัตรา first pass ของ fresh94) อยู่ที่ `mip-work/modules-cpu/py4f-fresh1211-stage1-plan.md` PB-39 (key ของ ban re-arm เฉพาะระหว่าง request)
+   กระทบขั้น fork ไม่ใช่ stage 1
 2. **ขั้นที่ Q3 ข้ามไป (CPU): เสร็จ 2026-12-11** รัน `b1 shim harness` แยกบน `run-8855386` ผ่าน 9 test
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)) ที่ว่างนี้ปล่อยให้รายการถัดไป
 
