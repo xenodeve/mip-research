@@ -278,6 +278,9 @@ cause. "Not shown" means no lead beyond noise; it is not a measured harm.
 - **Transfers:** a loop that crosses turns is a kind of its own; measure on the misses where the reference leaves room. Reused in
   MIP-Sandbox as PY4f-tc's `--turn-anchor` (2026-12-11, off by default): a loop across a `</think>` the model writes in its reply,
   read from the turn's start instead of the last mark ([`py4f-tc-replay.json`](../../results/modules-1205/py4f-tc-replay.json), PB-37).
+  Its fork test at the act (2026-12-12, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, 4 answers, 1 q, a diagnostic): the anchored read
+  fired in 4 of 4 and the loop ended (4 of 4 `stop`), rule 1 of 4 right against an off answer that ran to `length`
+  ([`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json)); the wrong ones came from the rewind's redraw (PB-37 (7)).
 
 ### IV-A8 A one-step ban of the token that starts the repeat (L18 nudge; TL11 `--tool-repeat-ban`)
 - **What:** once a call repeats an earlier one with the same reply, the call-opening token banned for one step. **Kind:** ban.
@@ -721,6 +724,9 @@ cut + put: ตัดข้อความแล้วใส่การปิด
 - **ใช้ต่อ:** loop ที่ข้าม turn เป็นชนิดของมันเอง วัดบนข้อพลาดที่ reference เหลือช่อง MIP-Sandbox นำไปใช้ต่อแล้วเป็น `--turn-anchor`
   ของ PY4f-tc (2026-12-11 ปิดไว้เป็นค่าเริ่มต้น) คือลูปที่ข้าม `</think>` ซึ่ง model เขียนเองใน reply ก็อ่านจากจุดเริ่มของ turn
   แทนเครื่องหมายตัวสุดท้าย ([`py4f-tc-replay.json`](../../results/modules-1205/py4f-tc-replay.json), PB-37)
+  fork test ที่จุดแทรกแซง (2026-12-12, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, 4 คำตอบ 1 ข้อ เป็น diagnostic): การอ่านแบบ anchor ยิง 4 จาก 4
+  และลูปจบ (`stop` 4 จาก 4) rule ถูก 1 จาก 4 เทียบคำตอบ off ที่วิ่งจน `length` ([`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json))
+  คำตอบที่ผิดมาจากการสุ่มใหม่หลัง rewind (PB-37 (7))
 
 ### IV-A8 ban token ที่เริ่มการซ้ำหนึ่งขั้น (L18 nudge; TL11 `--tool-repeat-ban`)
 - **ทำอะไร:** เมื่อ call ซ้ำ call ก่อนหน้าพร้อม reply เดิม ban token เปิด call หนึ่งขั้น **ชนิด:** ban

@@ -389,6 +389,16 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   (flag on only). The GPU run is `py4fta` alone from after the act, 4 seeds. The state at the cut is the off arm's: the reply's first
   mark (20,466) precedes the off arm's rewind (21,272), so the cut tests the anchored read at this loop, not the on arm's whole path.
   `py2gen-159#0` stays a whole-reply re-roll (its record is PY4e's: no `py4fal` state at its cut).
+  **Stage A ran (2026-12-12, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; 4 answers, 1 q, 1 family, a diagnostic;
+  [`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json)):** the anchored read fired at the act in 4 of 4
+  seeds and the loop ended: 4 of 4 `stop` at 22,000-23,523 out tokens (the off answer: 261,720, `length`); rule 1 of 4 right, 1 gain
+  and 0 losses against the off answer (wrong under A5); the reader's counts not yet read. The 3 wrong are not the close's: the second
+  rewind cut 9 rounds that each held the box value (and the stepped-back value) once, back to 20,445, and the redraws went to three
+  distinct wrong values (one already in the model's trace before the cut); two of them (`#103`, `#107`) then looped with no reply mark,
+  and the existing answer close (`before_last_mark` false) ended them on that value, which the model had written 8 and 23 times
+  before the close; the kept text the close cut held no box value. So the stop "a close on a value proved false" is 0 of 3 by the
+  runner's definition (a stepped-back value) and 2 of 3 by the box. A Colab L4 attempt before it (3.41 CU) gave no answer: a
+  `libcuda.so.1` path on the `--version` gate and a GGUF sha mismatch from converting on the VM.
 - **How not to repeat it:** (1) treat any answer-turn loop that escapes `--cover-cap 32768` as an Antiloop detection gap to measure and
   close with a lower-overlap / semantic-or-progress-based answer-turn guard (with a stated bound and zero right-turned-wrong safety gate);
   (2) never run post-`</think>` bans over 1-token HTTP polling (ruling 18, Q9); (3) a read anchored at "the last mark" breaks when
@@ -409,6 +419,9 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   ([`py4f-fresh94-dead.json`](../../results/modules-1205/py4f-fresh94-dead.json)). (6) a fork test that continues a stored loop needs
   a stop of its own for a loop no read catches, counted from the last act and never from the answer's start: stage A stops an
   answer at 65,536 tokens since its last act (two `--cover-cap 32768` windows) as `loop uncaught`, wrong, its ids kept.
+  (7) a rewind on an exact answer-turn loop cuts every round it covers, a round that holds the box value included: at this loop the
+  second rewind cut 9 such rounds and 3 of 4 redraws ended on other wrong values (stage A, 2026-12-12). Count, for every rewind, whether
+  the text it cut held the box value (by the set's `==`), beside the act's reason, so that cost of the rewind is read and not assumed.
 
 ### PB-38 Channel-steered `output_block` collides with `stops |= ids.fence` and drops printed Python output; quoted code snippets in `code_output` yield `fits = 0`
 - **Case:** (a) When `--execute` runs a model-written Python block in thinking and returns `output_block` (`\n```output\n...\n```\n`) via `Rollout.queue_steer` instead of plain TOOL-turn `Rollout.inject`, `Rollout.request()` has `stops |= self.ids.fence`, so the opening backticks of `output_block` immediately terminate the request and drop the steered `block output` plan (`done=False, dropped=True`); the model never sees the computed output and reverts to manual tracing. (b) On `code_output` rows under plain `--execute --box` (without steering), the model opens markdown ```` ```python ```` fences to quote the problem's function definition or indented loop snippets without calling `print(...)`, producing `fits = 0` (empty stdout or `IndentationError`); a permanent `seen_fence` guard then disables mid-trace triggers.
@@ -771,6 +784,14 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   (13,576 / 13,271 request ปิด / เปิด) ทุกการแทรกแซงช่วงคำตอบบันทึก `anchor`, `answer_start` และ `before_last_mark` (เฉพาะเมื่อเปิด flag) งาน GPU เหลือ
   `py4fta` อย่างเดียวหลังการแทรกแซง 4 seed สถานะ ณ จุดตัดเป็นของ arm ปิด: เครื่องหมายแรกของคำตอบ (20,466) มาก่อน rewind ของ arm ปิด (21,272) การตัดนี้จึงทดสอบ
   การอ่านแบบ anchor ที่ลูปนี้ ไม่ใช่เส้นทางทั้งหมดของ arm เปิด `py2gen-159#0` คงเป็นการสุ่มใหม่ทั้งคำตอบ (record เป็นของ PY4e ไม่มีสถานะ `py4fal` ณ จุดตัด)
+  **รัน stage A แล้ว (2026-12-12, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; 4 คำตอบ 1 ข้อ 1 family เป็น diagnostic;
+  [`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json)):** การอ่านแบบ anchor ยิงที่จุดแทรกแซงครบ 4 จาก 4 seed และลูปจบ:
+  `stop` 4 จาก 4 ที่ out 22,000-23,523 token (คำตอบ off: 261,720 `length`) rule ถูก 1 จาก 4 gain 1 loss 0 เทียบคำตอบ off (ผิดตาม A5)
+  ยังไม่ได้อ่านจำนวนของ reader 3 คำตอบที่ผิดไม่ได้มาจากการปิด: rewind ครั้งที่สองตัด 9 รอบที่แต่ละรอบมีค่าของ box (และค่าที่ถูก step back) อย่างละครั้ง
+  กลับไปที่ 20,445 แล้วการสุ่มใหม่ไปจบที่ค่าผิดสามค่าที่ต่างกัน (ค่าหนึ่งมีอยู่แล้วใน trace ของ model ก่อนจุดตัด) สองคำตอบ (`#103`, `#107`) วนต่อโดยไม่มี
+  เครื่องหมายในคำตอบ แล้วการปิดคำตอบที่มีอยู่เดิม (`before_last_mark` เป็นเท็จ) ปิดลงบนค่านั้น ซึ่ง model เขียนไว้แล้ว 8 และ 23 ครั้งก่อนการปิด และข้อความ
+  ที่การปิดตัดออกไม่มีค่าของ box กฎหยุด "การปิดจบบนค่าที่พิสูจน์แล้วว่าผิด" จึงเป็น 0 จาก 3 ตามนิยามของ runner (ค่าที่ถูก step back) และ 2 จาก 3 ตาม box
+  ก่อนหน้านั้น Colab L4 หนึ่งรอบ (3.41 CU) ไม่ได้คำตอบ: path ของ `libcuda.so.1` ที่ gate `--version` และ sha ของ GGUF ไม่ตรงเพราะแปลงบน VM
 - **วิธีไม่ให้ซ้ำ:** (1) นับลูปช่วงคำตอบที่หลุด `--cover-cap 32768` เป็นช่องว่างของ Antiloop เพื่อออกแบบตัวตรวจจับช่วงคำตอบที่ไม่ต้องพึ่ง overlap 97 %
   (พร้อมที่มาของเพดานและ safety gate 0 คำตอบถูกกลายเป็นผิด); (2) ห้ามรันการห้ามหลัง `</think>` ผ่าน HTTP ทีละ 1 token (คำตัดสินข้อ 18, Q9);
   (3) ตัวอ่านที่ตั้งต้นที่ "เครื่องหมายตัวสุดท้าย" พังเมื่อ model เขียนเครื่องหมายนั้นเอง ให้ตัวอ่านช่วงคำตอบตั้งต้นที่จุดเริ่มของ turn และทุกเส้นทางแบบนี้ต้องมี gate fixture (PB-27); (4) harness ที่โหลด prefix ที่ตัดแล้วซึ่งมี
@@ -785,6 +806,9 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   บรรทัด log ที่จะจัดว่าไม่เป็นอันตรายต้องมีกรณีที่คำตอบอื่นกำลังสร้างและรอดมาได้ บน `fresh94` ไม่มีกรณีนั้น บรรทัด KV retry จึงจัดว่าตาย
   (6) fork test ที่ต่อจากลูปที่เก็บไว้ต้องมีการหยุดของตัวเองสำหรับลูปที่ไม่มีตัวอ่านใดจับได้ นับจากการแทรกแซงล่าสุด ไม่ใช่จากต้นคำตอบ: stage A หยุดคำตอบที่
   65,536 token นับจากการแทรกแซงล่าสุด (สองหน้าต่างของ `--cover-cap 32768`) เป็น `loop uncaught` ผิด และเก็บ ids ไว้
+  (7) rewind บนลูปช่วงคำตอบที่ซ้ำเป๊ะตัดทุกรอบที่มันครอบ รวมรอบที่มีค่าของ box ด้วย: ที่ลูปนี้ rewind ครั้งที่สองตัด 9 รอบแบบนั้น และการสุ่มใหม่ 3 จาก 4
+  จบที่ค่าผิดอื่น (stage A, 2026-12-12) ให้นับทุก rewind ว่าข้อความที่ตัดออกมีค่าของ box หรือไม่ (ตาม `==` ของชุด) ไว้ข้างเหตุผลของการแทรกแซง
+  เพื่อให้ต้นทุนของ rewind ถูกอ่าน ไม่ใช่ถูกสมมติ
 
 ### PB-38 การ steer `output_block` ผ่าน channel ชน `stops |= ids.fence` จน output หาย และการ quote โค้ดโจทย์ใน `code_output` ได้ `fits = 0`
 - **กรณี:** (a) เมื่อ `--execute` รันบล็อก Python แล้วส่ง `output_block` (`\n```output\n...\n```\n`) กลับผ่าน `queue_steer` แทน `inject` ของ TOOL turn ตัว `Rollout.request()` ที่มี `stops |= self.ids.fence` จะตัดคำขอทันทีที่ backtick เปิดของ `output_block` ทำให้แผน `block output` ถูก drop (`done=False, dropped=True`) โมเดลไม่เคยเห็นผลรันแล้วกลับไปไล่มือผิดเอง (b) บนโจทย์ `code_output` ภายใต้ `--execute --box` เปล่า โมเดลเปิด ```` ```python ```` เพื่อ quote โค้ดโจทย์โดยไม่เรียก `print(...)` ได้ `fits = 0` ทำให้ guard `seen_fence` แบบถาวรปิดการทำงานของโหมด B/C โดยไม่จำเป็น
