@@ -453,9 +453,9 @@ def fork_rollout_class(cadence=False):
                         self.ban_read_unknown.append(dict(at=len(self.out), reply=getattr(self, 'code_returns', 0), values=n))
             return ids
 
-        def channel_code_ban_step(self, reply_tokens, req_tokens):
+        def channel_code_ban_step(self, reply_tokens, req_tokens, base=None):
             t0 = time.perf_counter()
-            armed, ids = super().channel_code_ban_step(reply_tokens, req_tokens)
+            armed, ids = super().channel_code_ban_step(reply_tokens, req_tokens, base=base)
             ms = (time.perf_counter() - t0) * 1000.0
             if not armed:
                 return armed, ids
@@ -501,8 +501,8 @@ def fork_rollout_class(cadence=False):
                 self._withheld = None
             return b
 
-        def channel_code_ban_step(self, reply_tokens, req_tokens):
-            armed, _ = super().channel_code_ban_step(reply_tokens, req_tokens)
+        def channel_code_ban_step(self, reply_tokens, req_tokens, base=None):
+            armed, _ = super().channel_code_ban_step(reply_tokens, req_tokens, base=base)
             self._channel_withheld, self._channel_ban_pending = getattr(self, '_channel_ban_pending', None), None
             return armed, set()
 

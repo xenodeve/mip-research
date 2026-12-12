@@ -13,7 +13,8 @@ replaces a banned stored token by skipping it). Synthetic values only (test_code
 Two starts: one value proved false in the thinking (armed at the turn's start, as py2gen-186#102 was with its step back), and none
 (the plan says post_think_ban False and the shim asks again only right after a `</think>`).
 
-The ONE-request cases are expected to fail until PB-39 is fixed (marked expectedFailure: they document the defect)."""
+The ONE-request cases failed before the fix (expectedFailure at 7199cb5: only the split banned); since the fix the ban re-keys at a
+`</think>` inside the request (Rollout.channel_code_ban_step) and both feeds ban, with the armed count equal (one rebuild per mark)."""
 import time
 import unittest
 
@@ -130,17 +131,37 @@ class BanKeyInsideARequest(unittest.TestCase):
     def test_split_bans_the_new_value_unarmed_at_start(self):
         self._split(THINK_UNARMED)
 
-    @unittest.expectedFailure   # PB-39: the key does not move inside the request (open, 2026-12-12)
     def test_one_request_bans_the_new_value_armed_at_start(self):
         run = self._run(THINK_ARMED, split=False)
         self.assertEqual(run.requests, 1)
         self.assertIn(_target(NEW_FALSE), run.slot_bans())
+        self.assertEqual(run.armed_counts(), self._split(THINK_ARMED).armed_counts())   # rebuilt once at the mark, not again
 
-    @unittest.expectedFailure   # PB-39, its second face: nothing armed at the start, the shim stops asking after the first plan
     def test_one_request_bans_the_new_value_unarmed_at_start(self):
         run = self._run(THINK_UNARMED, split=False)
         self.assertEqual(run.requests, 1)
         self.assertIn(_target(NEW_FALSE), run.slot_bans())
+        self.assertEqual(run.armed_counts(), self._split(THINK_UNARMED).armed_counts())
+
+    def test_an_ask_read_after_the_take_keys_alike(self):
+        # the shim's last ask can reach the service after the driver took the reply: with the request's base the key is the same
+        run = _Run(THINK_ARMED)
+        try:
+            base = len(run.r.out)
+            run.r.take(list(run.head))
+            run.r.channel_code_ban_step(run.head, run.head, base=base)
+            self.assertEqual(run.r._code_ban_key, (run.r.answer_start(), run.r.code_returns))
+        finally:
+            run.close()
+
+    def test_no_mark_in_the_request_keeps_the_old_key(self):
+        run = _Run(THINK_ARMED)
+        try:
+            key = (run.r.answer_start(), run.r.code_returns)
+            run.r.channel_code_ban_step(TOK.encode('\n\nSo'), TOK.encode('\n\nSo'))
+            self.assertEqual(run.r._code_ban_key, key)
+        finally:
+            run.close()
 
 
 if __name__ == '__main__':
