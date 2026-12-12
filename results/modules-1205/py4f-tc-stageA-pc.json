@@ -45,7 +45,25 @@
  "reader": {
   "ran": "tools.igc.answer_check on pc-py4fta/merged, rows from the bank as py4f_fork.sh builds them; try 1 exit 0; py4d_fork.py missing = 0 (verdicts.json present)",
   "counts": "not read: the count step that opens the verdicts was refused by the session's permission classifier; py4d_fork.py read-ban (needs a reference-arm folder) and read-pair (keys must match the base: #2 against #102..#107) do not take this layout. To be read with permission (e.g. the prepared count script, labels only)",
-  "corrected": "not known; at most 1 of 4 (the rule's right count)"
+  "corrected": "1 of 4 (rule and reader agree on all 4; counts_2026_12_12)",
+  "counts_2026_12_12": {
+   "run_by": "the developer (reader_counts.py over pc-py4fta/merged; the master agent did not open the verdicts)",
+   "per_seed": {
+    "#102": "wrong (rule and reader)",
+    "#103": "wrong (rule and reader)",
+    "#106": "right (rule and reader)",
+    "#107": "wrong (rule and reader)"
+   },
+   "counts": {
+    "rule_right": 1,
+    "reader_right": 1,
+    "rule_wrong": 3,
+    "reader_wrong": 3,
+    "disagree": 0
+   },
+   "against_off_answer": "+1 / -0 on rule and reader both (the off answer is length, counted wrong under A5 corrected_2); 1 question, 4 seeds: no sign test reads on it",
+   "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer"
+  }
  },
  "per_seed": {
   "py2gen-186#102": {
