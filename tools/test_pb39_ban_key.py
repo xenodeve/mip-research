@@ -154,6 +154,30 @@ class BanKeyInsideARequest(unittest.TestCase):
         finally:
             run.close()
 
+    def test_a_late_ask_after_a_cut_keeps_the_old_key(self):
+        # the request held a mark, then take() cut the text (a rewind or a close) before the ask was read: no key from text that is gone
+        run = _Run(THINK_ARMED)
+        try:
+            base = len(run.r.out)
+            run.r.take(list(run.head))
+            del run.r.out[base + 3:]   # a cut back past the reply-side mark
+            run.r.channel_code_ban_step(run.head, run.head, base=base)
+            self.assertEqual(run.r._code_ban_key, (run.r.answer_start(), run.r.code_returns))
+        finally:
+            run.close()
+
+    def test_code_ban_arm_keeps_the_old_key(self):
+        # --code-ban (PY4e's list) over the channel: the in-request re-key is --code-ban-read's only
+        r_row = row()
+        arm = tir4b.Arm(code_ban=True, channel=True)
+        arm.code_box = {r_row['id']: record()}
+        r = tir4b.Rollout(r_row, 0, PROMPT, arm, IDS, TOK, seed=1)
+        r._channel_post_think_ban = True
+        r.take(TOK.encode(THINK_ARMED) + [CLOSE])
+        head = TOK.encode(REPLY_HEAD) + [CLOSE]
+        r.channel_code_ban_step(head, head, base=len(r.out))
+        self.assertEqual(r._code_ban_key, (r.answer_start(), r.code_returns))
+
     def test_no_mark_in_the_request_keeps_the_old_key(self):
         run = _Run(THINK_ARMED)
         try:

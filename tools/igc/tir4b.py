@@ -1421,12 +1421,16 @@ class Rollout:
         if not self.code_ban_via_channel() or self.finish:
             return False, set()
         if self.phase == 'answer':
-            # PB-39: the key moves with a `</think>` the model wrote inside this request too (the request's own tokens), keyed where
-            # answer_start() will stand after take(), so the values the reply stated before that mark are read again at once and the
-            # rebuild is not repeated at the next request. No mark in the request: answer_start(), as before.
-            b = min(int(base), len(self.out)) if base else len(self.out)   # 0: a mip_id never registered (_base), as None
-            ext = self.out[:b] + list(req_tokens)
-            mark = next((j for j in range(len(ext) - 1, b - 1, -1) if ext[j] == self.ids.think_close), None)
+            # PB-39 (--code-ban-read only): the key moves with a `</think>` the model wrote inside this request too (the request's
+            # own tokens), keyed where answer_start() will stand after take(), so the values the reply stated before that mark are read
+            # again at once and the rebuild is not repeated at the next request. No mark in the request, another arm, or an ask read
+            # after the driver took the reply (len(out) is no longer the request's base, `base` from the service; 0 or None: unknown,
+            # taken as now): answer_start(), as before.
+            mark = None
+            if getattr(self.arm, 'code_ban_read', False) and (not base or int(base) == len(self.out)):
+                b = len(self.out)
+                ext = self.out + list(req_tokens)
+                mark = next((j for j in range(len(ext) - 1, b - 1, -1) if ext[j] == self.ids.think_close), None)
             if mark is None:
                 thinking_ids = self.out[:self.answer_start()]
                 reply_ids = self.out[self.answer_start():] + list(reply_tokens)
