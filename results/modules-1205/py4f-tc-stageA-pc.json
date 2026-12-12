@@ -276,7 +276,7 @@
      "in_the_stored_step_backs": "no",
      "proved_false_by_the_reader": "no: the reader states no output on any of the continuation's 163 lines (every line 'no statement of the output'); the value's 8 earlier counts were token-boundary text matches, not stated outputs. No reply-side mark after the rewind, so false_values reads only the thinking before 18,147, which does not hold it",
      "held_by_the_live_ban_at_the_slot": "no (armed with the step back only)",
-     "why": "not proved false by any reading: out of the ban's reach by ruling 15's own condition (the ban takes only values proved false)",
+     "why": "not proved false by any reading, so not in the ban's armed set: code_check.false_values arms only values stated in the thinking, stepped back on, or returned; a value written only in the reply as the answer, never as a stated output, enters none of them (ruling 15's condition, 'a program output that is not the box value', would cover it; the armed set is what excludes it)",
      "not_covered": "the 2,610 tokens the close discarded are not stored; the walk covers the kept continuation only"
     },
     "py2gen-186#106": {
@@ -290,12 +290,45 @@
      "in_the_stored_step_backs": "no",
      "proved_false_by_the_reader": "no: 186 lines, every one 'no statement of the output'; the 23 earlier counts and the matches before the cut were token-boundary text matches of a short value, not stated outputs",
      "held_by_the_live_ban_at_the_slot": "no (armed with the step back only)",
-     "why": "not proved false by any reading: out of the ban's reach by ruling 15's own condition",
+     "why": "not proved false by any reading, so not in the ban's armed set: code_check.false_values arms only values stated in the thinking, stepped back on, or returned; a value written only in the reply as the answer, never as a stated output, enters none of them (ruling 15's condition, 'a program output that is not the box value', would cover it; the armed set is what excludes it)",
      "not_covered": "the 3,079 tokens the close discarded are not stored"
     }
    },
    "gates": "box_value_bans 0, recorded spellings equal to the box value or unread 0, final slot off the box while the scorer reads the box 0, the 'unknown' side 0 steps, on all four",
-   "verdict": "the gap is PY4f's own reach, not the rewind: 2 of 3 wrong seeds ended on a value no reading proved false (out of the ban's reach by ruling 15), 1 of 3 on a value the reader proved false that the live ban key never re-read (the key moves only between requests). The rewind's redraw wrote these values (the model's own), but the loss of the slot sits in the ban key's reach"
+   "verdict": "the gap is PY4f's own reach, not the rewind: 2 of 3 wrong seeds ended on a value no reading proved false, so the ban's armed set (false_values: stated in the thinking, stepped back, returned) never held it; 1 of 3 on a value the reader proved false that the live ban key never re-read (the key moves only between requests). The rewind's redraw wrote these values (the model's own), but the loss of the slot sits in the ban's reach",
+   "replay_tallies": {
+    "py2gen-186#102": {
+     "armed": 1,
+     "recorded ban steps": 16,
+     "steps carrying the new ban (CodeBanRead, the replay's falses)": 5,
+     "steps carrying the old ban (CodeBan)": 7,
+     "old banned, new not: a value proved false written whole": 2,
+     "reply": "false, new hit, old hit",
+     "reach: a form PY4e's list held": 1
+    },
+    "py2gen-186#103": {
+     "armed": 1,
+     "recorded ban steps": 1,
+     "steps carrying the new ban": 6,
+     "steps carrying the old ban": 5,
+     "reply": "other, new no hit, old no hit"
+    },
+    "py2gen-186#106": {
+     "armed": 1,
+     "recorded ban steps": 2,
+     "steps carrying the new ban": 7,
+     "steps carrying the old ban": 5,
+     "reply": "box, new no hit, old no hit"
+    },
+    "py2gen-186#107": {
+     "armed": 1,
+     "recorded ban steps": 1,
+     "steps carrying the new ban": 6,
+     "steps carrying the old ban": 5,
+     "reply": "other, new no hit, old no hit"
+    },
+    "note": "the replay's own counts over the reply after the LAST </think> (for #103, #106, #107 that is the whole answer turn from 18,147, the cue included); its per-run records (ids and counts only) were kept in the session's scratchpad, not in the repo"
+   }
   },
   "check_2_stated_outputs": {
    "reader": "code_check.stated (the --code-check stated-output reader), walked line by line as code_check.thinking_false walks the thinking (fenced lines not read, last_call kept, slot_words and example_outputs from the question), over the decoded out_ids from token 0 so the line state is right at each segment; a line is put in the segment where it starts; equality by the set's == (cruxeval_equal); applied here to reply text too, as a measuring reader (the live --code-check acts in the thinking only); the decode of the pieces concatenated equals the whole decode (checked)",
@@ -321,8 +354,8 @@
       "another value": 0
      },
      "rounds": {
-      "with a box-value statement": 9,
-      "with no stated output": "1 (the partial round at the segment's start, 20,445-20,466)"
+      "with a box-value statement": "9 mark intervals (8 whole, the 9th from the mark at 28,314 cut at the fire 28,387, its statement before the fire)",
+      "with no stated output": "1 (the partial piece at the segment's start, 20,445-20,466)"
      },
      "rounds_with_two_or_more_statements": 0
     },
@@ -336,8 +369,8 @@
       "another value": 0
      },
      "rounds": {
-      "with a box-value statement": 237,
-      "with no stated output": "1 (the partial round at the segment's start: its round's statement lies before 28,387)"
+      "with a box-value statement": "237 mark intervals (the last cut by length)",
+      "with no stated output": "1 (the partial piece at the segment's start: its interval's statement lies before 28,387)"
      },
      "rounds_with_two_or_more_statements": 0
     },
@@ -387,9 +420,10 @@
      "none": "no line states an output"
     }
    },
-   "claim_redone": "the claim 'the rounds cut by the second rewind and the off arm's looping rounds held the box value' holds by the stated-output reader: every whole round of the cut text (9 of 9) and of the off arm after the fire (237 of 237) states the box value exactly once and states no other value; the stepped-back value is never a stated output there (its 9 / 238 text matches were incidental token-boundary matches, so the earlier 'and 9 of the stepped-back value' is not a stated output). On the on seeds the reader reads no output on #103, #106 and #107 and the final value of #102 five times",
-   "not_covered": "the tokens each answer close discarded (#103 2,610, #106 2,554, #107 3,079) are not stored; 1 question, 1 family"
+   "claim_redone": "the claim 'the rounds cut by the second rewind and the off arm's looping rounds held the box value' holds by the stated-output reader: every mark interval of the cut text (9 of 9, the 9th cut at the fire) and of the off arm after the fire (237 of 237) states the box value exactly once and states no other value; the stepped-back value is never a stated output there (its 738 text-match lines are all 'no statement of the output' by the reader), so the earlier 'and 9 of the stepped-back value' is not a stated output. On the on seeds the reader reads no output on #103, #106 and #107 and the final value of #102 five times",
+   "not_covered": "the tokens each answer close discarded (#103 2,610, #106 2,554, #107 3,079) are not stored; 1 question, 1 family",
+   "stepped_back_value_text_lines": "the off answer after 20,445: 738 lines hold a token-boundary text match of the stepped-back value's spellings; code_check.stated reads every one of them as 'no statement of the output' (it stands on lines that do not state the question's call output, about three a round); the 246 lines holding the box value's text are all stated outputs of the call form. So the stepped-back value is never read as a stated output there, the reason classified by the reader's own refusal"
   },
-  "consequence": "PB-37 (7) and the PY4f-tc row said the wrong ones 'came from the rewind's redraw'; read again, the redraw wrote them (the model's own values) but the slot was lost at the ban's reach: 2 of 3 never stated as outputs (no ban can hold them under ruling 15), 1 of 3 stated and proved false but the ban key did not re-arm inside the request (recorded as PB-39). The rewind still cut 9 rounds that each stated the box value (PB-37 (7)'s cost stands). Proposed, not built: re-key the ban on a reply-side </think> inside a request (the channel ask's own text, as channel_code_ban_step already holds reply_tokens), gated by a replay of every stored ban answer and a unit test, before fresh-1211's fork stage"
+  "consequence": "PB-37 (7) and the PY4f-tc row said the wrong ones 'came from the rewind's redraw'; read again, the redraw wrote them (the model's own values) but the slot was lost at the ban's reach: 2 of 3 never stated as outputs (so never in the ban's armed set, false_values), 1 of 3 stated and proved false but the ban key did not re-arm inside the request (recorded as PB-39). The rewind still cut 9 rounds that each stated the box value (PB-37 (7)'s cost stands). Proposed, not built: re-key the ban on a reply-side </think> inside a request (the channel ask's own text, as channel_code_ban_step already holds reply_tokens), gated by a replay of every stored ban answer and a unit test, before fresh-1211's fork stage"
  }
 }

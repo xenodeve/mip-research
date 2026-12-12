@@ -398,9 +398,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   and the existing answer close (`before_last_mark` false) ended them on that value, which the model had written 8 and 23 times
   before the close; the round kept before the close held no box value; the rounds the close discarded are not stored (inferred: repeats of it, the read being an exact repeat); the runner's after-close class is "another false value" for both. So the stop "a close on a value proved false" is 0 of 3 by the
   runner's definition (a stepped-back value) and 2 of 3 by the box. **Read again on CPU (2026-12-12, `cpu_checks_2026_12_12` in
-  [`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json); 1 q, 1 family):** by the `--code-check` stated-output reader every whole round the second rewind cut (9) and every round
-  of the off arm after the fire (237) states the box value once and nothing else; `#103` and `#107` end on values the reader never
-  states, so no reading proves them false and the ban cannot hold them (ruling 15); `#102` ends on a value stated 5 times and proved
+  [`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json); 1 q, 1 family):** by the `--code-check` stated-output reader every mark interval the second rewind cut (9) and every one
+  of the off arm after the fire (237) states the box value once and nothing else (the stepped-back value never: its 738 text-match lines are
+  all 'no statement of the output'); `#103` and `#107` end on values the reader never
+  states, so no reading proves them false and the ban's armed set (`false_values`) never holds them; `#102` ends on a value stated 5 times and proved
   false, which the live ban never held (PB-39). The loss sits in the ban's reach, not in the rewind. A Colab L4 attempt before it (3.41 CU) gave no answer: a
   `libcuda.so.1` path on the `--version` gate and a GGUF sha mismatch from converting on the VM.
 - **How not to repeat it:** (1) treat any answer-turn loop that escapes `--cover-cap 32768` as an Antiloop detection gap to measure and
@@ -449,7 +450,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   values proved false before the last mark) arms 2 values and its ban takes the token the model wrote at 22,066-22,067. The live
   record: `code ban: armed: 1 values proved false` once, 16 bans, every one the stepped-back value's spelling (3 of them in the final
   reply), `chosen_banned` 0; the answer ended wrong. The other two wrong seeds of stage A end on values never stated as an output,
-  which no ban under ruling 15 can hold (not this problem).
+  so never in the ban's armed set (`false_values`: stated in the thinking, stepped back, returned; not this problem).
 - **Cause:** the key reads `self.out`, which a request extends only when it ends; `channel_code_ban_step` already holds the
   request's own reply tokens for the ban's reading but not for its key. That the mark and the final reply lay in one request is
   inferred from `CHUNK` 1,024 counted from the rewind at 20,445 (the request log is not stored); the single arming is a fact.
@@ -818,9 +819,9 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   กลับไปที่ 20,445 (เครื่องหมาย 9 ตัว จับคู่ตามข้อความที่ขอบ token ไม่ใช่ output ที่ระบุ) แล้วการสุ่มใหม่ไปจบที่ค่าผิดสามค่าที่ต่างกัน (ค่าหนึ่งตรงตามข้อความใน trace ของ model ก่อนจุดตัด) สองคำตอบ (`#103`, `#107`) วนต่อโดยไม่มี
   เครื่องหมายในคำตอบ แล้วการปิดคำตอบที่มีอยู่เดิม (`before_last_mark` เป็นเท็จ) ปิดลงบนค่านั้น ซึ่ง model เขียนไว้แล้ว 8 และ 23 ครั้งก่อนการปิด รอบที่เก็บไว้ก่อนการปิดไม่มีค่าของ box
   ส่วนรอบที่การปิดตัดทิ้งไม่ได้เก็บไว้ (อนุมาน: ซ้ำรอบนั้น) คลาสหลังการปิดของ runner เป็น "another false value" ทั้งสอง กฎหยุด "การปิดจบบนค่าที่พิสูจน์แล้วว่าผิด" จึงเป็น 0 จาก 3 ตามนิยามของ runner (ค่าที่ถูก step back) และ 2 จาก 3 ตาม box
-  **อ่านใหม่บน CPU (2026-12-12, `cpu_checks_2026_12_12` ใน [`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json); 1 ข้อ 1 family):** ตามตัวอ่าน output ที่ระบุของ `--code-check` ทุกรอบเต็มที่
-  rewind ครั้งที่สองตัด (9) และทุกรอบของ arm off หลังจุดยิง (237) ระบุค่าของ box หนึ่งครั้งและไม่ระบุค่าอื่น `#103` และ `#107` จบบนค่าที่ตัวอ่านไม่เคยระบุ
-  จึงไม่มีการอ่านใดพิสูจน์ว่าผิดและ ban ถือค่านั้นไม่ได้ (คำตัดสินข้อ 15) `#102` จบบนค่าที่ระบุ 5 ครั้งและพิสูจน์แล้วว่าผิด ซึ่ง ban ตอนรันจริงไม่เคยถือ (PB-39)
+  **อ่านใหม่บน CPU (2026-12-12, `cpu_checks_2026_12_12` ใน [`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json); 1 ข้อ 1 family):** ตามตัวอ่าน output ที่ระบุของ `--code-check` ทุกช่วงระหว่างเครื่องหมายที่
+  rewind ครั้งที่สองตัด (9) และของ arm off หลังจุดยิง (237) ระบุค่าของ box หนึ่งครั้งและไม่ระบุค่าอื่น (ค่าที่ถูก step back ไม่เคย: 738 บรรทัดที่มีข้อความของมันอ่านเป็น 'no statement of the output' ทั้งหมด) `#103` และ `#107` จบบนค่าที่ตัวอ่านไม่เคยระบุ
+  จึงไม่มีการอ่านใดพิสูจน์ว่าผิดและชุดค่าที่ ban arm (`false_values`) ไม่เคยถือค่านั้น `#102` จบบนค่าที่ระบุ 5 ครั้งและพิสูจน์แล้วว่าผิด ซึ่ง ban ตอนรันจริงไม่เคยถือ (PB-39)
   ความเสียหายอยู่ที่ระยะเอื้อมของ ban ไม่ใช่ที่ rewind
   ก่อนหน้านั้น Colab L4 หนึ่งรอบ (3.41 CU) ไม่ได้คำตอบ: path ของ `libcuda.so.1` ที่ gate `--version` และ sha ของ GGUF ไม่ตรงเพราะแปลงบน VM
 - **วิธีไม่ให้ซ้ำ:** (1) นับลูปช่วงคำตอบที่หลุด `--cover-cap 32768` เป็นช่องว่างของ Antiloop เพื่อออกแบบตัวตรวจจับช่วงคำตอบที่ไม่ต้องพึ่ง overlap 97 %
@@ -862,7 +863,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   rewind ครั้งที่สอง 4 ครั้งก่อนเครื่องหมายในคำตอบที่ out 22,052; `py4f_replay.py` (อ่านค่าที่พิสูจน์แล้วว่าผิดก่อนเครื่องหมายตัวสุดท้าย) arm 2 ค่า และ ban
   ของมันตัด token ที่ model เขียนที่ 22,066-22,067 record ตอนรันจริง: `code ban: armed: 1 values proved false` ครั้งเดียว ban 16 ครั้ง ทุกครั้งเป็นการสะกด
   ของค่าที่ถูก step back (3 ครั้งในคำตอบสุดท้าย) `chosen_banned` 0 คำตอบจบผิด อีกสอง seed ที่ผิดของ stage A จบบนค่าที่ไม่เคยถูกระบุเป็น output
-  ซึ่งไม่มี ban ใดตามคำตัดสินข้อ 15 ถือได้ (ไม่ใช่ปัญหานี้)
+  จึงไม่เคยอยู่ในชุดค่าที่ ban arm (`false_values`: ระบุใน thinking, ถูก step back, ถูก return; ไม่ใช่ปัญหานี้)
 - **สาเหตุ:** key อ่าน `self.out` ซึ่ง request ต่อให้ยาวขึ้นเฉพาะตอนจบ `channel_code_ban_step` ถือ reply token ของ request เองไว้แล้วสำหรับการอ่านของ ban
   แต่ไม่ใช้กับ key การที่เครื่องหมายและคำตอบสุดท้ายอยู่ใน request เดียวกันเป็นการอนุมานจาก `CHUNK` 1,024 นับจาก rewind ที่ 20,445 (ไม่ได้เก็บ log
   ของ request) ส่วนการ arm ครั้งเดียวเป็นข้อเท็จจริง
