@@ -454,9 +454,25 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **Cause:** the key reads `self.out`, which a request extends only when it ends; `channel_code_ban_step` already holds the
   request's own reply tokens for the ban's reading but not for its key. That the mark and the final reply lay in one request is
   inferred from `CHUNK` 1,024 counted from the rewind at 20,445 (the request log is not stored); the single arming is a fact.
-- **Status:** open (2026-12-12). Proposed, not built: move the key with a `</think>` inside the request (the channel ask's own
-  tokens), with a unit test of a mark and a slot in one request and a replay of every stored ban answer (re-arms, bans moved,
-  `box_value_bans` 0) before `fresh-1211`'s fork stage. Reach on record: 1 answer, 1 q.
+- **Made a fact on the fake server (2026-12-12, CPU; [`pb39-ban-key.json`](../../results/modules-1205/pb39-ban-key.json),
+  `tools/test_pb39_ban_key.py`):** the fake server's Channel, Shim and Replay in process against the real `ChannelService` and a
+  `--code-ban-read` Rollout; a reply that states a new false output, writes `</think>`, then writes that value in the slot (synthetic
+  values). Fed as ONE request, the slot's bans never hold the new value (armed once, as `#102`'s record); SPLIT at the mark, they do.
+  A second face: with nothing armed at the turn's start, ONE request is never armed at all (the plan says `post_think_ban` false and
+  the shim asks again only at the mark, where the key did not move). The reader control passes (the new value is stated before the
+  reply-side mark, not before the turn's start). **Reach on record:** 2 answers, 2 q of the ban arms (`py2gen-16#2` on `fresh94`,
+  `py2gen-186#102` in stage A), both with the mark and the slot in one request (inferred from `CHUNK`; no request log), 0 where a
+  boundary fell between them; 0 on PY4e final (HTTP, 176 answers, 61 q); the `-ref` arms (ban withheld) 2 answers, 1 q on
+  `fresh94`, 0 on PY4e final.
+- **Status:** fixed on the channel path (2026-12-12, CPU; on the subagent's branch, not yet on `main`): `Rollout.channel_code_ban_step`
+  moves the key to after a `</think>` among the request's own tokens, in the coordinates `answer_start()` takes after `take()` (one
+  rebuild per mark, the armed counts equal to the split feed's), with the request's base from the service (`mip_channel` passes
+  `s['base']`), so an ask the reader handles after the driver took the reply keys alike. No new engine point (the shim already asks at
+  every `</think>`). Planner parity identical (`merge_parity.py`: 51,871 triggers, 26,695 plans, no difference); arms without
+  `--code-ban-read` never reach the branch. Rebuild cost 37.8 ms at `#102`'s mark, about 0.41 s at 261,720 tokens (plan wait 30,000 ms).
+  **Open:** the HTTP path (`code_ban_step`, no channel) when nothing is armed at the turn's start (a stop at `</think>` in phase
+  answer would be needed); a new frozen tree and a Q3 stamp with nothing skipped before any live run with it (it ends
+  `fresh-1211`'s "diff since `62a2258` empty" for the fork stage).
 - **How not to repeat it:** a state keyed on a mark must read the mark wherever the text that holds it lives (taken or in
   flight); a replay that reads the stored text whole (the replay's `false_values` before the last mark) does not show this gap, so
   compare the replay's arming with the record's `armed` count, answer by answer, whenever they can part.
@@ -867,9 +883,21 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **สาเหตุ:** key อ่าน `self.out` ซึ่ง request ต่อให้ยาวขึ้นเฉพาะตอนจบ `channel_code_ban_step` ถือ reply token ของ request เองไว้แล้วสำหรับการอ่านของ ban
   แต่ไม่ใช้กับ key การที่เครื่องหมายและคำตอบสุดท้ายอยู่ใน request เดียวกันเป็นการอนุมานจาก `CHUNK` 1,024 นับจาก rewind ที่ 20,445 (ไม่ได้เก็บ log
   ของ request) ส่วนการ arm ครั้งเดียวเป็นข้อเท็จจริง
-- **สถานะ:** เปิดอยู่ (2026-12-12) เสนอ ยังไม่สร้าง: ให้ key ขยับเมื่อมี `</think>` ภายใน request (token ของ channel ask เอง) พร้อม unit test ที่มีเครื่องหมาย
-  และช่องคำตอบใน request เดียว และ replay ทุกคำตอบ ban ที่เก็บไว้ (การ re-arm, ban ที่ขยับ, `box_value_bans` 0) ก่อนขั้น fork ของ `fresh-1211`
-  ระยะเอื้อมที่มีบันทึก: 1 คำตอบ 1 ข้อ
+- **ยืนยันเป็นข้อเท็จจริงบน fake server (2026-12-12, CPU; [`pb39-ban-key.json`](../../results/modules-1205/pb39-ban-key.json),
+  `tools/test_pb39_ban_key.py`):** ใช้ Channel, Shim และ Replay ของ fake server ใน process เดียวกับ `ChannelService` ตัวจริงและ Rollout ที่เปิด
+  `--code-ban-read` คำตอบระบุ output ผิดค่าใหม่ เขียน `</think>` แล้วเขียนค่านั้นในช่องคำตอบ (ค่าสังเคราะห์) ป้อนเป็น request เดียว ban ที่ช่องคำตอบ
+  ไม่เคยถือค่าใหม่ (arm ครั้งเดียว ตรงกับ record ของ `#102`) ป้อนแบบแยกที่เครื่องหมาย ban ถือค่านั้น อีกด้านหนึ่ง: ถ้าตอนเริ่ม turn ยังไม่มีอะไร arm
+  request เดียวจะไม่ arm เลย (plan บอก `post_think_ban` false และ shim ถามอีกครั้งเฉพาะที่เครื่องหมาย ซึ่ง key ไม่ขยับ) ตัวควบคุมของตัวอ่านผ่าน
+  (ค่าใหม่ถูกระบุก่อนเครื่องหมายในคำตอบ ไม่ใช่ก่อนจุดเริ่ม turn) **ระยะเอื้อมที่มีบันทึก:** 2 คำตอบ 2 ข้อของ arm ที่มี ban (`py2gen-16#2` บน `fresh94`,
+  `py2gen-186#102` ใน stage A) ทั้งสองมีเครื่องหมายและช่องคำตอบใน request เดียว (อนุมานจาก `CHUNK` ไม่มี log ของ request) 0 คำตอบที่มีขอบ request
+  คั่นกลาง; PY4e final 0 (HTTP, 176 คำตอบ 61 ข้อ); arm `-ref` (ban ถูกกักไว้) 2 คำตอบ 1 ข้อบน `fresh94` และ 0 บน PY4e final
+- **สถานะ:** แก้แล้วบนเส้นทาง channel (2026-12-12, CPU; อยู่บน branch ของ subagent ยังไม่เข้า `main`): `Rollout.channel_code_ban_step` ขยับ key ไป
+  หลัง `</think>` ที่อยู่ใน token ของ request เอง ในพิกัดเดียวกับที่ `answer_start()` จะได้หลัง `take()` (rebuild ครั้งเดียวต่อเครื่องหมาย จำนวน armed
+  เท่ากับแบบแยก) โดยรับฐานของ request จาก service (`mip_channel` ส่ง `s['base']`) ask ที่ reader อ่านหลัง driver รับคำตอบไปแล้วจึงได้ key เดียวกัน
+  ไม่มีจุดใหม่ใน engine (shim ถามทุกครั้งที่เจอ `</think>` อยู่แล้ว) parity ของ planner เหมือนเดิม (`merge_parity.py`: trigger 51,871 plan 26,695
+  ไม่ต่าง) arm ที่ไม่มี `--code-ban-read` ไม่เข้า branch นี้ ค่า rebuild 37.8 ms ที่เครื่องหมายของ `#102` ราว 0.41 s ที่ 261,720 token (plan รอได้ 30,000 ms)
+  **ยังเปิด:** เส้นทาง HTTP (`code_ban_step` ไม่มี channel) เมื่อไม่มีอะไร arm ตอนเริ่ม turn (ต้องหยุดที่ `</think>` ใน phase answer) และต้องมี
+  frozen tree ใหม่กับ Q3 stamp ที่ไม่ข้ามขั้นใดก่อน live run ใด ๆ ที่ใช้มัน (ทำให้ "diff ตั้งแต่ `62a2258` ว่าง" ของ `fresh-1211` สิ้นสุดสำหรับขั้น fork)
 - **วิธีไม่ให้ซ้ำ:** state ที่ผูก key กับเครื่องหมายต้องอ่านเครื่องหมายไม่ว่าข้อความที่มีมันจะอยู่ที่ไหน (รับเข้ามาแล้วหรือยังสร้างอยู่) replay ที่อ่านข้อความ
   ที่เก็บไว้ทั้งก้อน (`false_values` ของ replay ก่อนเครื่องหมายตัวสุดท้าย) มองไม่เห็นช่องนี้ จึงต้องเทียบการ arm ของ replay กับจำนวน `armed` ใน record
   ทีละคำตอบเมื่อใดที่ทั้งสองแยกกันได้
