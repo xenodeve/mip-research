@@ -480,6 +480,36 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   flight); a replay that reads the stored text whole (the replay's `false_values` before the last mark) does not show this gap, so
   compare the replay's arming with the record's `armed` count, answer by answer, whenever they can part.
 
+### PB-40 The ban's candidate walk re-read the whole slot for every trie node; its host cost per token grew with the slot's length
+- **Case:** after `</think>`, `--code-ban-read` (`CodeBanRead.ban` -> `_cands`) walks the vocabulary's character trie and asks
+  `reach(s + p, value, kind)` for every node p it visits (about 11,500 readings a step on the 4B's pieces, 8,219 first characters),
+  and each reading parsed the slot text s from its first character. A slot that holds a long tuple or list therefore cost
+  (nodes x slot length) per token, and the ban runs on every token of the reply.
+- **Evidence (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer; fresh-1211 smoke, 2026-12-12, stopped at 9/10, not read):** a fork smoke ran
+  at about 0.3 tok/s with the GPU idle; py-spy on the live fork put 437 of 561 samples in `_cands` / `reach` and its readers
+  (`_reach`, `_seq`, `_elem`, `_number`, `_lit`), `ban_step_ms` 8-10 s a token on a long tuple/list slot (the master agent's
+  measurement).
+- **Cause:** the reading was correct but not incremental: the items already written were read again for each of the ~11,500
+  extensions of the same slot text, and again at the next token.
+- **Fix (2026-12-12, CPU; branch `pb40-ban-speed`, not yet on `main`):** `code_check._Resume` reads, once per slot text, the
+  sequence items that read equal to their value and end at a comma inside s (`_commit`); every reader looks past a finished item
+  only across white space to its next character (the comma), so those items read the same in every s + p, and the walk of each
+  s + p resumes at that state (`_seq(..., start=)`); the other paths of `_reach` are walked as before. The state moves on when the
+  next slot text extends the last. Where the old walk could pass the interpreter's recursion limit (one frame per item: it answers
+  'unknown' there) the old `reach` is asked. `_lit` is memoised (its value, or its error raised again). The old code is kept as
+  `CodeBanRead._ban_reference` / `_cands_reference`, the oracle. **Same answer:** `tools/test_pb40_ban_speed.py` compares
+  (ids, targets, reason) with the oracle on every character prefix of seeded generated replies (ints, floats, negatives, strings
+  with commas, quotes, braces and escapes, bytes, bools, None, tuples, nested lists, tuples and lists of 40-300 items, in
+  `\boxed{}`, `[ANSWER]`, `==`, `returns`, fences; 1-4 false values each) and `_Resume.reach(p)` with `reach(s + p)` itself:
+  full size (`MIP_PB40_LONG=1`) 23,683 ban calls and 517,736 readings equal, 0 different; the 4B's own pieces at every token
+  boundary of short and medium replies plus 3 sampled boundaries of a 200-item tuple and a 100-item nested list, 699 ban calls
+  equal. **Measured (host CPU, the 4B's real vocabulary, one process; seconds per `ban` call, before -> after):** a 200-item
+  tuple box with 120 items written 15.34 -> 0.195; with 150 written where the false value parts (bans 2 ids) 17.39 -> 0.192; a list
+  of 100 two-item lists with 50 written 8.61 -> 0.074; a short int 0.108 -> 0.038; a short tuple 0.353 -> 0.139. The cost per call
+  no longer grows with the slot's length; what remains is the trie's breadth (one reading per first character).
+- **How not to repeat it:** a test run inside a per-token loop is timed on the longest slot it can meet before a live run (a smoke
+  that runs at a fraction of the card's tok/s with the GPU idle is a host-side cost, read with a profiler before anything else).
+
 ---
 
 ## ภาษาไทย
@@ -907,3 +937,26 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **วิธีไม่ให้ซ้ำ:** state ที่ผูก key กับเครื่องหมายต้องอ่านเครื่องหมายไม่ว่าข้อความที่มีมันจะอยู่ที่ไหน (รับเข้ามาแล้วหรือยังสร้างอยู่) replay ที่อ่านข้อความ
   ที่เก็บไว้ทั้งก้อน (`false_values` ของ replay ก่อนเครื่องหมายตัวสุดท้าย) มองไม่เห็นช่องนี้ จึงต้องเทียบการ arm ของ replay กับจำนวน `armed` ใน record
   ทีละคำตอบเมื่อใดที่ทั้งสองแยกกันได้
+
+### PB-40 การเดิน trie หา candidate ของ ban อ่าน slot ใหม่ทั้งก้อนทุก node; ต้นทุนฝั่ง host ต่อ token โตตามความยาว slot
+- **กรณี:** หลัง `</think>` `--code-ban-read` (`CodeBanRead.ban` -> `_cands`) เดิน trie ตัวอักษรของ vocabulary และเรียก `reach(s + p, value, kind)`
+  ทุก node p ที่ผ่าน (ราว 11,500 ครั้งต่อขั้นบน pieces ของ 4B ตัวอักษรแรก 8,219 ตัว) และแต่ละครั้ง parse ข้อความ slot s ตั้งแต่ตัวแรก slot ที่ถือ tuple
+  หรือ list ยาวจึงมีต้นทุน (จำนวน node x ความยาว slot) ต่อ token และ ban ทำงานทุก token ของคำตอบ
+- **หลักฐาน (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer; smoke ของ fresh-1211 2026-12-12 หยุดที่ 9/10 ยังไม่อ่าน):** fork smoke วิ่งราว 0.3 tok/s
+  โดย GPU ว่าง py-spy บน fork ที่รันอยู่: 437 จาก 561 sample อยู่ใน `_cands` / `reach` และตัวอ่านของมัน `ban_step_ms` 8-10 s ต่อ token บน slot
+  ของ tuple/list ยาว (วัดโดย master agent)
+- **สาเหตุ:** การอ่านถูกต้องแต่ไม่ต่อยอด: item ที่เขียนไปแล้วถูกอ่านซ้ำสำหรับทุกส่วนต่อ ~11,500 แบบของข้อความ slot เดียวกัน และซ้ำอีกที่ token ถัดไป
+- **การแก้ (2026-12-12, CPU; branch `pb40-ban-speed` ยังไม่เข้า `main`):** `code_check._Resume` อ่าน item ของ sequence ที่อ่านได้เท่าค่าของมันและจบที่
+  comma ภายใน s ครั้งเดียวต่อข้อความ slot (`_commit`); ตัวอ่านทุกตัวมองเลย item ที่จบแล้วเพียงข้าม white space ไปถึงตัวอักษรถัดไป (comma) item เหล่านั้น
+  จึงอ่านได้เหมือนกันในทุก s + p และการเดินของแต่ละ s + p เริ่มต่อจาก state นั้น (`_seq(..., start=)`) เส้นทางอื่นของ `_reach` เดินเหมือนเดิม state
+  ขยับต่อเมื่อข้อความ slot ถัดไปต่อจากอันก่อน ที่ซึ่งการเดินเดิมอาจเกิน recursion limit ของ interpreter (หนึ่ง frame ต่อ item: ตรงนั้นมันตอบ 'unknown')
+  จะถาม `reach` เดิม `_lit` ถูก memoise (ค่า หรือ error ที่ raise ซ้ำ) โค้ดเดิมเก็บไว้เป็น `CodeBanRead._ban_reference` / `_cands_reference` เป็น oracle
+  **คำตอบเท่าเดิม:** `tools/test_pb40_ban_speed.py` เทียบ (ids, targets, reason) กับ oracle ทุก prefix ระดับตัวอักษรของคำตอบที่สร้างแบบ seeded (int, float,
+  ค่าลบ, string ที่มี comma quote วงเล็บปีกกา escape, bytes, bool, None, tuple, list ซ้อน, tuple/list 40-300 item ใน `\boxed{}`, `[ANSWER]`, `==`,
+  `returns`, fence; ค่าผิด 1-4 ค่าต่อกรณี) และเทียบ `_Resume.reach(p)` กับ `reach(s + p)` โดยตรง: ขนาดเต็ม (`MIP_PB40_LONG=1`) ban 23,683 ครั้ง
+  การอ่าน 517,736 ครั้งเท่ากัน ต่างกัน 0; pieces ของ 4B เองทุกขอบ token ของคำตอบสั้นและกลาง กับ 3 ขอบที่สุ่มของ tuple 200 item และ list ซ้อน 100 item
+  ban 699 ครั้งเท่ากัน **วัดได้ (CPU ของ host, vocabulary จริงของ 4B, process เดียว; วินาทีต่อการเรียก `ban` ก่อน -> หลัง):** box tuple 200 item
+  เขียนไป 120 item 15.34 -> 0.195; เขียนไป 150 item ตรงที่ค่าผิดแยกทาง (ban 2 id) 17.39 -> 0.192; list ของ list 2 item 100 ตัวเขียนไป 50 8.61 -> 0.074;
+  int สั้น 0.108 -> 0.038; tuple สั้น 0.353 -> 0.139 ต้นทุนต่อครั้งไม่โตตามความยาว slot อีก ที่เหลือคือความกว้างของ trie (หนึ่งการอ่านต่อตัวอักษรแรก)
+- **วิธีไม่ให้ซ้ำ:** การตรวจที่อยู่ในลูปต่อ token ต้องจับเวลาบน slot ที่ยาวที่สุดที่มันจะเจอก่อน live run (smoke ที่วิ่งได้เศษเสี้ยวของ tok/s ของการ์ดโดย GPU
+  ว่าง คือต้นทุนฝั่ง host ให้อ่านด้วย profiler ก่อนอย่างอื่น)
