@@ -5,16 +5,41 @@
  "date": "2026-12-12",
  "tree": "C:/Users/xenod/mip-work/run-62a2258 (commit 62a2258, Q3 stamp q3-stamp-62a2258.json); runner main a28dc21 (scripts/pc/py4d_fork.py run, with the runaway stop)",
  "records": "C:/Users/xenod/mip-work/modules-cpu/py4f/cut-186/pc-py4fta/s102 s103 s106 s107 (one folder per seed), merged into pc-py4fta/merged (records.json and ids.jsonl concatenated; arm.json from s102, the flags identical, keys/args/out per seed); read C:/Users/xenod/mip-work/modules-cpu/py4f/cut-186/read-pc.json (scripts/pc/py4f_cut.py read)",
- "cut": {"key": "py2gen-186#2", "turn_start": 18147, "cut_at": 27363, "fire_at": 28387, "rewind_to": 20445, "rewind_cut_tokens": 7942, "seeds_by_sample": [2, 3, 6, 7]},
+ "cut": {
+  "key": "py2gen-186#2",
+  "turn_start": 18147,
+  "cut_at": 27363,
+  "fire_at": 28387,
+  "rewind_to": 20445,
+  "rewind_cut_tokens": 7942,
+  "seeds_by_sample": [
+   2,
+   3,
+   6,
+   7
+  ]
+ },
  "smoke": "seed n=2 first: fire_acts present and an act with before_last_mark true (launcher check SMOKE OK); all four tir4b exits 0",
  "counted": {
   "rule": "right by the rule AND finish not length / loop uncaught (read rules addendum A5 corrected_2, rule d)",
   "on_right_rule": 1,
   "on_answers": 4,
-  "off": {"finish": "length", "out_tokens": 261720, "seconds": 9958.6, "rule_as_stored": "right (diagnostic only)", "counted": "wrong"},
-  "gains": ["py2gen-186#106"],
+  "off": {
+   "finish": "length",
+   "out_tokens": 261720,
+   "seconds": 9958.6,
+   "rule_as_stored": "right (diagnostic only)",
+   "counted": "wrong"
+  },
+  "gains": [
+   "py2gen-186#106"
+  ],
   "losses": [],
-  "same_wrong": ["py2gen-186#102", "py2gen-186#103", "py2gen-186#107"],
+  "same_wrong": [
+   "py2gen-186#102",
+   "py2gen-186#103",
+   "py2gen-186#107"
+  ],
   "loop_uncaught": []
  },
  "reader": {
@@ -23,48 +48,183 @@
   "corrected": "not known; at most 1 of 4 (the rule's right count)"
  },
  "per_seed": {
-  "py2gen-186#102": {"seed_n": 2, "finish": "stop", "rule": "wrong", "out_tokens": 22074, "continuation_tokens": 1629, "seconds": 34.8,
-   "acts": [{"kind": "answer rewind", "at": 20445, "cut_tokens": 7942, "rewind": 2, "anchor": 18147, "answer_start": 28315, "before_last_mark": true, "reads_held": {"repeat check": 1, "shape cap": 0, "cover cap": 0}, "where": "the fire, taken on CPU"}],
-   "answer_close": false, "ban_steps": 16, "chosen_banned": 0,
+  "py2gen-186#102": {
+   "seed_n": 2,
+   "finish": "stop",
+   "rule": "wrong",
+   "out_tokens": 22074,
+   "continuation_tokens": 1629,
+   "seconds": 34.8,
+   "acts": [
+    {
+     "kind": "answer rewind",
+     "at": 20445,
+     "cut_tokens": 7942,
+     "rewind": 2,
+     "anchor": 18147,
+     "answer_start": 28315,
+     "before_last_mark": true,
+     "reads_held": {
+      "repeat check": 1,
+      "shape cap": 0,
+      "cover cap": 0
+     },
+     "where": "the fire, taken on CPU"
+    }
+   ],
+   "answer_close": false,
+   "ban_steps": 16,
+   "chosen_banned": 0,
    "value_class": "B (wrong, distinct)",
    "where_value": "first at out 21042, written by the model after the second rewind; not in the thinking or the kept reply before the rewind; not in the off arm's text; not the stepped-back value",
    "box_value_after_rewind": "once, at out 20476 (inside the first ban steps 20468-20477), then left",
-   "marks_after_rewind": 1, "mark_at": 22052,
-   "cause": "after the second rewind the model wrote the box value once, moved to a new wrong value, wrote </think> itself and answered it: the redraw's own path, no read fired (no loop)"},
-  "py2gen-186#103": {"seed_n": 3, "finish": "stop", "rule": "wrong", "out_tokens": 22968, "continuation_tokens": 2523, "seconds": 90.1,
-   "acts": [{"kind": "answer rewind", "at": 20445, "cut_tokens": 7942, "rewind": 2, "anchor": 18147, "answer_start": 28315, "before_last_mark": true, "reads_held": {"repeat check": 1, "shape cap": 0, "cover cap": 0}, "where": "the fire, taken on CPU"},
-            {"kind": "answer close", "at": 22955, "cut_tokens": 2610, "anchor": 18147, "answer_start": 18147, "before_last_mark": false, "read": ["repeat check"], "where": "engine"}],
-   "answer_close": true, "ban_steps": 1, "chosen_banned": 0,
+   "marks_after_rewind": 1,
+   "mark_at": 22052,
+   "cause": "after the second rewind the model wrote the box value once, moved to a new wrong value, wrote </think> itself and answered it: the redraw's own path, no read fired (no loop)"
+  },
+  "py2gen-186#103": {
+   "seed_n": 3,
+   "finish": "stop",
+   "rule": "wrong",
+   "out_tokens": 22968,
+   "continuation_tokens": 2523,
+   "seconds": 90.1,
+   "acts": [
+    {
+     "kind": "answer rewind",
+     "at": 20445,
+     "cut_tokens": 7942,
+     "rewind": 2,
+     "anchor": 18147,
+     "answer_start": 28315,
+     "before_last_mark": true,
+     "reads_held": {
+      "repeat check": 1,
+      "shape cap": 0,
+      "cover cap": 0
+     },
+     "where": "the fire, taken on CPU"
+    },
+    {
+     "kind": "answer close",
+     "at": 22955,
+     "cut_tokens": 2610,
+     "anchor": 18147,
+     "answer_start": 18147,
+     "before_last_mark": false,
+     "read": [
+      "repeat check"
+     ],
+     "where": "engine"
+    }
+   ],
+   "answer_close": true,
+   "ban_steps": 1,
+   "chosen_banned": 0,
    "value_class": "C (wrong, distinct)",
    "where_value": "first at out 21251 (8 times before the close in the kept text, once after the cue), written by the model after the second rewind; not in the thinking, the kept reply before the rewind or the off arm's text; not the stepped-back value",
    "box_value_after_rewind": "never",
    "marks_after_rewind": 0,
-   "cause": "after the second rewind the model looped (no mark) on a new wrong value; the close (read without the anchor's reach: before_last_mark false) cut the loop to one round and the model answered the value its round held"},
-  "py2gen-186#106": {"seed_n": 6, "finish": "stop", "rule": "right", "out_tokens": 22000, "continuation_tokens": 1555, "seconds": 71.8,
-   "acts": [{"kind": "answer rewind", "at": 20445, "cut_tokens": 7942, "rewind": 2, "anchor": 18147, "answer_start": 28315, "before_last_mark": true, "reads_held": {"repeat check": 1, "shape cap": 0, "cover cap": 0}, "where": "the fire, taken on CPU"},
-            {"kind": "answer close", "at": 21987, "cut_tokens": 2554, "anchor": 18147, "answer_start": 18147, "before_last_mark": false, "read": ["repeat check"], "where": "engine"}],
-   "answer_close": true, "ban_steps": 2, "chosen_banned": 0,
+   "cause": "after the second rewind the model looped (no mark) on a new wrong value; the close (the existing path, read without the anchor's reach: before_last_mark false) cut the loop to one round and the model answered the value its round held"
+  },
+  "py2gen-186#106": {
+   "seed_n": 6,
+   "finish": "stop",
+   "rule": "right",
+   "out_tokens": 22000,
+   "continuation_tokens": 1555,
+   "seconds": 71.8,
+   "acts": [
+    {
+     "kind": "answer rewind",
+     "at": 20445,
+     "cut_tokens": 7942,
+     "rewind": 2,
+     "anchor": 18147,
+     "answer_start": 28315,
+     "before_last_mark": true,
+     "reads_held": {
+      "repeat check": 1,
+      "shape cap": 0,
+      "cover cap": 0
+     },
+     "where": "the fire, taken on CPU"
+    },
+    {
+     "kind": "answer close",
+     "at": 21987,
+     "cut_tokens": 2554,
+     "anchor": 18147,
+     "answer_start": 18147,
+     "before_last_mark": false,
+     "read": [
+      "repeat check"
+     ],
+     "where": "engine"
+    }
+   ],
+   "answer_close": true,
+   "ban_steps": 2,
+   "chosen_banned": 0,
    "value_class": "A (the box value)",
    "where_value": "only at the cue's slot (out 21995, the ban stepping there); not in the kept text between the rewind and the close",
    "box_value_after_rewind": "once, at the slot after the cue",
    "marks_after_rewind": 0,
-   "cause": "gain: the second rewind and the close ended the loop; the model wrote the box value at the cue's slot"},
-  "py2gen-186#107": {"seed_n": 7, "finish": "stop", "rule": "wrong", "out_tokens": 23523, "continuation_tokens": 3078, "seconds": 108.1,
-   "acts": [{"kind": "answer rewind", "at": 20445, "cut_tokens": 7942, "rewind": 2, "anchor": 18147, "answer_start": 28315, "before_last_mark": true, "reads_held": {"repeat check": 1, "shape cap": 0, "cover cap": 0}, "where": "the fire, taken on CPU"},
-            {"kind": "answer close", "at": 23510, "cut_tokens": 3079, "anchor": 18147, "answer_start": 18147, "before_last_mark": false, "read": ["repeat check"], "where": "engine"}],
-   "answer_close": true, "ban_steps": 1, "chosen_banned": 0,
+   "cause": "gain: the second rewind and the close ended the loop; the model wrote the box value at the cue's slot"
+  },
+  "py2gen-186#107": {
+   "seed_n": 7,
+   "finish": "stop",
+   "rule": "wrong",
+   "out_tokens": 23523,
+   "continuation_tokens": 3078,
+   "seconds": 108.1,
+   "acts": [
+    {
+     "kind": "answer rewind",
+     "at": 20445,
+     "cut_tokens": 7942,
+     "rewind": 2,
+     "anchor": 18147,
+     "answer_start": 28315,
+     "before_last_mark": true,
+     "reads_held": {
+      "repeat check": 1,
+      "shape cap": 0,
+      "cover cap": 0
+     },
+     "where": "the fire, taken on CPU"
+    },
+    {
+     "kind": "answer close",
+     "at": 23510,
+     "cut_tokens": 3079,
+     "anchor": 18147,
+     "answer_start": 18147,
+     "before_last_mark": false,
+     "read": [
+      "repeat check"
+     ],
+     "where": "engine"
+    }
+   ],
+   "answer_close": true,
+   "ban_steps": 1,
+   "chosen_banned": 0,
    "value_class": "D (wrong, distinct)",
-   "where_value": "first after the rewind at out 20660 (23 times before the close, once after the cue); also present before the cut (2 in the thinking, 7 in the kept reply) and in the off arm's reply (about twice a round): a value the model's own trace carried, not new; not the stepped-back value",
+   "where_value": "first after the rewind at out 20660 (23 text matches before the close, one after the cue); also matched as text before the cut (2 in the thinking, 7 in the kept reply) and in the off arm's reply (about twice a round): text matches of a short value, not stated outputs; not the stepped-back value",
    "box_value_after_rewind": "never",
    "marks_after_rewind": 0,
-   "cause": "after the second rewind the model looped (no mark) on a wrong value its trace already held; the close cut the loop to one round and the model answered it"}
+   "cause": "after the second rewind the model looped (no mark) on a wrong value its trace already held; the close cut the loop to one round and the model answered it"
+  }
  },
  "value_classes": "A = the box value (the set's == against row box value_repr, code_check.cruxeval_equal); B, C, D = three distinct wrong values, none equal to the stepped-back (proved-false) value; value matching on token-boundary text, positions are out_ids indices (prompt excluded)",
  "off_arm_text": {
-  "marks_after_cut": 238, "round_tokens": 981,
-  "box_value_after_cut": "238 times, once a round (first at out 28328): the looping round holds the box value",
-  "stepped_back_value_after_cut": "238 times, once a round: the round also holds the value proved false",
-  "rewind2_cut_text_20445_to_28387": "9 marks, the box value 9 times, the stepped-back value 9 times: the second rewind discarded rounds that each held the box value",
+  "marks_after_cut": 238,
+  "round_tokens": 981,
+  "box_value_after_cut": "238 token-boundary text matches, one per mark interval (first at out 28328)",
+  "stepped_back_value_after_cut": "238 token-boundary text matches",
+  "rewind2_cut_text_20445_to_28387": "9 marks; 9 token-boundary text matches of the box value and 9 of the stepped-back value (text matches of short values, not stated outputs read by code_check.stated)",
   "kept_reply_18147_to_20445": "the box value once (out 18160), the stepped-back value once"
  },
  "stop_conditions": {
@@ -72,14 +232,14 @@
   "a_banned_box_value": "0 (bans_not_false 0, ban_token_taken 0, chosen_banned 0 on all four)",
   "seed_with_no_act_at_fire": 0,
   "close_ending_on_a_value_proved_false": {
-   "runner_definition": "0 of 3 closes: proved false = equal by the set's == to a value this answer was stepped back on (code_check.CodeBanRead.proved_false; py4d_fork.py's AFTER classes 'a value proved false (past the ban)' against 'another false value')",
-   "box_definition": "2 of 3 closes (#103, #107) ended on a value not equal to the box value by the set's == (ruling 15's 'a program output that is not the box value'); both values were the model's own, written 8 and 23 times between the second rewind and the close: the close did not make them, and no right value stood in the kept text it cut (box value before the close: 0 in each)",
+   "runner_definition": "0 of 3 closes, by the runner's own after-close classifier (py4d_fork.after_class with _falses: code_check.returned_fact on the final reply, the set's == against the box value and every value proved false, the seeded step back and the ban's banned spellings included): #106 'the box value', #103 and #107 'another false value'; #102 (no close) 'another false value'",
+   "box_definition": "2 of 3 closes (#103, #107) ended on a value not equal to the box value by the set's == (ruling 15's 'a program output that is not the box value'); both values were the model's own, written 8 and 23 times between the second rewind and the close: the close did not make them. The round kept before each close held no box value (ran); the rounds each close discarded (2,610 / 3,079 tokens) are not stored (first_reply_ids is the kept continuation; the close event carries counts only): that they repeat the kept round is inferred from the read being an exact repeat",
    "note": "the plan row names the condition without choosing between the two; reported both ways"
   },
   "runaway": "none (loop_uncaught 0)"
  },
- "anchored_path": "4 of 4 seeds acted at the fire with the window from the turn's start (before_last_mark true): the anchored read is what fired; the 3 answer closes after it read text with no reply-side mark (answer_start 18147, before_last_mark false): the existing path, which the off arm would also have had",
- "tokens_note": "off 261,720 out tokens (length, 9,958.6 s) against 22,000-23,523 per on seed (34.8-108.1 s): the loop ended at the act (4 of 4 stop); the cause of the saving is the act (the anchored fire's second rewind, then the close), not path noise (the four seeds share the text to 20,445 by construction)",
+ "anchored_path": "4 of 4 seeds acted at the fire with the window from the turn's start (before_last_mark true): the anchored read is what fired; the 3 answer closes after it read text with no reply-side mark (answer_start 18147, before_last_mark false): the existing path (that the off arm would have made the same closes on such text is inferred, not run)",
+ "tokens_note": "off 261,720 out tokens (length, 9,958.6 s) against 22,000-23,523 per on seed (34.8-108.1 s): the loop ended at the act (4 of 4 stop); the cause of the saving is the act (the anchored fire's second rewind, then the close), not path noise (the four seeds share the text to 20,445 by construction); generated tokens per closed seed = continuation_tokens + the close's cut_tokens (#103 2,523 + 2,610; #106 1,555 + 2,554; #107 3,078 + 3,079)",
  "l4_attempt_1": {
   "venue": "Colab L4 (Linux sm_89), account c, 2026-12-12, ~77 min VM",
   "cu": "68.32 before, 64.91 after: 3.41 spent, no answer",
@@ -92,5 +252,6 @@
   "the API reader's counts (refused, above)",
   "the on arm's whole path from the fork: the state at the cut is the off arm's (its first reply mark 20,466 precedes its rewind 21,272)",
   "the trade-off (stage B) and any other question: 1 question only"
- ]
+ ],
+ "value_matching": "positions and counts of values are token-boundary text matches on decoded out_ids (values of 2-3 characters can match an incidental number); final values and their classes are read by the scorer (rule_value, cruxeval_equal) and the runner's after_class"
 }

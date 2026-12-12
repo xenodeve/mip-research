@@ -393,10 +393,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   [`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json)):** the anchored read fired at the act in 4 of 4
   seeds and the loop ended: 4 of 4 `stop` at 22,000-23,523 out tokens (the off answer: 261,720, `length`); rule 1 of 4 right, 1 gain
   and 0 losses against the off answer (wrong under A5); the reader's counts not yet read. The 3 wrong are not the close's: the second
-  rewind cut 9 rounds that each held the box value (and the stepped-back value) once, back to 20,445, and the redraws went to three
-  distinct wrong values (one already in the model's trace before the cut); two of them (`#103`, `#107`) then looped with no reply mark,
+  rewind cut back to 20,445 text with 9 marks and 9 text matches each of the box value and the stepped-back value (token-boundary matches, not stated outputs), and the redraws went to three
+  distinct wrong values (one matched as text in the model's trace before the cut); two of them (`#103`, `#107`) then looped with no reply mark,
   and the existing answer close (`before_last_mark` false) ended them on that value, which the model had written 8 and 23 times
-  before the close; the kept text the close cut held no box value. So the stop "a close on a value proved false" is 0 of 3 by the
+  before the close; the round kept before the close held no box value; the rounds the close discarded are not stored (inferred: repeats of it, the read being an exact repeat); the runner's after-close class is "another false value" for both. So the stop "a close on a value proved false" is 0 of 3 by the
   runner's definition (a stepped-back value) and 2 of 3 by the box. A Colab L4 attempt before it (3.41 CU) gave no answer: a
   `libcuda.so.1` path on the `--version` gate and a GGUF sha mismatch from converting on the VM.
 - **How not to repeat it:** (1) treat any answer-turn loop that escapes `--cover-cap 32768` as an Antiloop detection gap to measure and
@@ -420,7 +420,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   a stop of its own for a loop no read catches, counted from the last act and never from the answer's start: stage A stops an
   answer at 65,536 tokens since its last act (two `--cover-cap 32768` windows) as `loop uncaught`, wrong, its ids kept.
   (7) a rewind on an exact answer-turn loop cuts every round it covers, a round that holds the box value included: at this loop the
-  second rewind cut 9 such rounds and 3 of 4 redraws ended on other wrong values (stage A, 2026-12-12). Count, for every rewind, whether
+  second rewind cut text with 9 marks and 9 text matches of the box value, and 3 of 4 redraws ended on other wrong values (stage A, 2026-12-12). Count, for every rewind, whether
   the text it cut held the box value (by the set's `==`), beside the act's reason, so that cost of the rewind is read and not assumed.
 
 ### PB-38 Channel-steered `output_block` collides with `stops |= ids.fence` and drops printed Python output; quoted code snippets in `code_output` yield `fits = 0`
@@ -788,9 +788,9 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   [`py4f-tc-stageA-pc.json`](../../results/modules-1205/py4f-tc-stageA-pc.json)):** การอ่านแบบ anchor ยิงที่จุดแทรกแซงครบ 4 จาก 4 seed และลูปจบ:
   `stop` 4 จาก 4 ที่ out 22,000-23,523 token (คำตอบ off: 261,720 `length`) rule ถูก 1 จาก 4 gain 1 loss 0 เทียบคำตอบ off (ผิดตาม A5)
   ยังไม่ได้อ่านจำนวนของ reader 3 คำตอบที่ผิดไม่ได้มาจากการปิด: rewind ครั้งที่สองตัด 9 รอบที่แต่ละรอบมีค่าของ box (และค่าที่ถูก step back) อย่างละครั้ง
-  กลับไปที่ 20,445 แล้วการสุ่มใหม่ไปจบที่ค่าผิดสามค่าที่ต่างกัน (ค่าหนึ่งมีอยู่แล้วใน trace ของ model ก่อนจุดตัด) สองคำตอบ (`#103`, `#107`) วนต่อโดยไม่มี
-  เครื่องหมายในคำตอบ แล้วการปิดคำตอบที่มีอยู่เดิม (`before_last_mark` เป็นเท็จ) ปิดลงบนค่านั้น ซึ่ง model เขียนไว้แล้ว 8 และ 23 ครั้งก่อนการปิด และข้อความ
-  ที่การปิดตัดออกไม่มีค่าของ box กฎหยุด "การปิดจบบนค่าที่พิสูจน์แล้วว่าผิด" จึงเป็น 0 จาก 3 ตามนิยามของ runner (ค่าที่ถูก step back) และ 2 จาก 3 ตาม box
+  กลับไปที่ 20,445 (เครื่องหมาย 9 ตัว จับคู่ตามข้อความที่ขอบ token ไม่ใช่ output ที่ระบุ) แล้วการสุ่มใหม่ไปจบที่ค่าผิดสามค่าที่ต่างกัน (ค่าหนึ่งตรงตามข้อความใน trace ของ model ก่อนจุดตัด) สองคำตอบ (`#103`, `#107`) วนต่อโดยไม่มี
+  เครื่องหมายในคำตอบ แล้วการปิดคำตอบที่มีอยู่เดิม (`before_last_mark` เป็นเท็จ) ปิดลงบนค่านั้น ซึ่ง model เขียนไว้แล้ว 8 และ 23 ครั้งก่อนการปิด รอบที่เก็บไว้ก่อนการปิดไม่มีค่าของ box
+  ส่วนรอบที่การปิดตัดทิ้งไม่ได้เก็บไว้ (อนุมาน: ซ้ำรอบนั้น) คลาสหลังการปิดของ runner เป็น "another false value" ทั้งสอง กฎหยุด "การปิดจบบนค่าที่พิสูจน์แล้วว่าผิด" จึงเป็น 0 จาก 3 ตามนิยามของ runner (ค่าที่ถูก step back) และ 2 จาก 3 ตาม box
   ก่อนหน้านั้น Colab L4 หนึ่งรอบ (3.41 CU) ไม่ได้คำตอบ: path ของ `libcuda.so.1` ที่ gate `--version` และ sha ของ GGUF ไม่ตรงเพราะแปลงบน VM
 - **วิธีไม่ให้ซ้ำ:** (1) นับลูปช่วงคำตอบที่หลุด `--cover-cap 32768` เป็นช่องว่างของ Antiloop เพื่อออกแบบตัวตรวจจับช่วงคำตอบที่ไม่ต้องพึ่ง overlap 97 %
   (พร้อมที่มาของเพดานและ safety gate 0 คำตอบถูกกลายเป็นผิด); (2) ห้ามรันการห้ามหลัง `</think>` ผ่าน HTTP ทีละ 1 token (คำตัดสินข้อ 18, Q9);
@@ -806,7 +806,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   บรรทัด log ที่จะจัดว่าไม่เป็นอันตรายต้องมีกรณีที่คำตอบอื่นกำลังสร้างและรอดมาได้ บน `fresh94` ไม่มีกรณีนั้น บรรทัด KV retry จึงจัดว่าตาย
   (6) fork test ที่ต่อจากลูปที่เก็บไว้ต้องมีการหยุดของตัวเองสำหรับลูปที่ไม่มีตัวอ่านใดจับได้ นับจากการแทรกแซงล่าสุด ไม่ใช่จากต้นคำตอบ: stage A หยุดคำตอบที่
   65,536 token นับจากการแทรกแซงล่าสุด (สองหน้าต่างของ `--cover-cap 32768`) เป็น `loop uncaught` ผิด และเก็บ ids ไว้
-  (7) rewind บนลูปช่วงคำตอบที่ซ้ำเป๊ะตัดทุกรอบที่มันครอบ รวมรอบที่มีค่าของ box ด้วย: ที่ลูปนี้ rewind ครั้งที่สองตัด 9 รอบแบบนั้น และการสุ่มใหม่ 3 จาก 4
+  (7) rewind บนลูปช่วงคำตอบที่ซ้ำเป๊ะตัดทุกรอบที่มันครอบ รวมรอบที่มีค่าของ box ด้วย: ที่ลูปนี้ rewind ครั้งที่สองตัดข้อความที่มีเครื่องหมาย 9 ตัวและค่าของ box ตรงตามข้อความ 9 ครั้ง และการสุ่มใหม่ 3 จาก 4
   จบที่ค่าผิดอื่น (stage A, 2026-12-12) ให้นับทุก rewind ว่าข้อความที่ตัดออกมีค่าของ box หรือไม่ (ตาม `==` ของชุด) ไว้ข้างเหตุผลของการแทรกแซง
   เพื่อให้ต้นทุนของ rewind ถูกอ่าน ไม่ใช่ถูกสมมติ
 
