@@ -463,13 +463,16 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   reply-side mark, not before the turn's start). **Reach on record:** 2 answers, 2 q of the ban arms (`py2gen-16#2` on `fresh94`,
   `py2gen-186#102` in stage A), both with the mark and the slot in one request (inferred from `CHUNK`; no request log), 0 where a
   boundary fell between them; 0 on PY4e final (HTTP, 176 answers, 61 q); the `-ref` arms (ban withheld) 2 answers, 1 q on
-  `fresh94`, 0 on PY4e final.
+  `fresh94`, 0 on PY4e final. Of the ban arms' other wrong finals not proved false at the turn's start, the reader states the value
+  only in the final reply with no mark after it in 3 answers / 3 q (`fresh94`) and 10 / 8 q (PY4e final): not thinking, so no key
+  fix reaches them; it never states it in 26 / 10 q and 89 / 37 q (`#103` / `#107`'s shape).
 - **Status:** fixed on the channel path (2026-12-12, CPU; on the subagent's branch, not yet on `main`): `Rollout.channel_code_ban_step`
-  moves the key to after a `</think>` among the request's own tokens, in the coordinates `answer_start()` takes after `take()` (one
+  (for `--code-ban-read` only) moves the key to after a `</think>` among the request's own tokens, in the coordinates `answer_start()` takes after `take()` (one
   rebuild per mark, the armed counts equal to the split feed's), with the request's base from the service (`mip_channel` passes
-  `s['base']`), so an ask the reader handles after the driver took the reply keys alike. No new engine point (the shim already asks at
-  every `</think>`). Planner parity identical (`merge_parity.py`: 51,871 triggers, 26,695 plans, no difference); arms without
-  `--code-ban-read` never reach the branch. Rebuild cost 37.8 ms at `#102`'s mark, about 0.41 s at 261,720 tokens (plan wait 30,000 ms).
+  `s['base']`), so an ask the reader handles after the driver took the reply (or after a take that cut the text) keeps `answer_start()`. No new engine point (the shim already asks at
+  every `</think>`). Planner parity identical (`merge_parity.py`: 51,871 triggers, 26,695 plans, no difference; it never calls the ban
+  step, so it shows the planner unchanged, not the ban); the new branch is gated on `arm.code_ban_read` (a `--code-ban` channel arm
+  keeps the old key, tested). Rebuild cost 37.8 ms at `#102`'s mark, about 0.41 s at 261,720 tokens (plan wait 30,000 ms).
   **Open:** the HTTP path (`code_ban_step`, no channel) when nothing is armed at the turn's start (a stop at `</think>` in phase
   answer would be needed); a new frozen tree and a Q3 stamp with nothing skipped before any live run with it (it ends
   `fresh-1211`'s "diff since `62a2258` empty" for the fork stage).
@@ -890,12 +893,15 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   request เดียวจะไม่ arm เลย (plan บอก `post_think_ban` false และ shim ถามอีกครั้งเฉพาะที่เครื่องหมาย ซึ่ง key ไม่ขยับ) ตัวควบคุมของตัวอ่านผ่าน
   (ค่าใหม่ถูกระบุก่อนเครื่องหมายในคำตอบ ไม่ใช่ก่อนจุดเริ่ม turn) **ระยะเอื้อมที่มีบันทึก:** 2 คำตอบ 2 ข้อของ arm ที่มี ban (`py2gen-16#2` บน `fresh94`,
   `py2gen-186#102` ใน stage A) ทั้งสองมีเครื่องหมายและช่องคำตอบใน request เดียว (อนุมานจาก `CHUNK` ไม่มี log ของ request) 0 คำตอบที่มีขอบ request
-  คั่นกลาง; PY4e final 0 (HTTP, 176 คำตอบ 61 ข้อ); arm `-ref` (ban ถูกกักไว้) 2 คำตอบ 1 ข้อบน `fresh94` และ 0 บน PY4e final
-- **สถานะ:** แก้แล้วบนเส้นทาง channel (2026-12-12, CPU; อยู่บน branch ของ subagent ยังไม่เข้า `main`): `Rollout.channel_code_ban_step` ขยับ key ไป
+  คั่นกลาง; PY4e final 0 (HTTP, 176 คำตอบ 61 ข้อ); arm `-ref` (ban ถูกกักไว้) 2 คำตอบ 1 ข้อบน `fresh94` และ 0 บน PY4e final ส่วนคำตอบผิดอื่นของ arm ที่มี ban ที่ไม่ได้ถูกพิสูจน์ว่าผิดตอนเริ่ม turn: ตัวอ่านระบุค่าเฉพาะในคำตอบสุดท้ายโดยไม่มี
+  เครื่องหมายตามหลัง 3 คำตอบ / 3 ข้อ (`fresh94`) และ 10 / 8 ข้อ (PY4e final) ซึ่งไม่ใช่ thinking การแก้ key จึงไปไม่ถึง และไม่เคยระบุเลย 26 / 10 ข้อ และ 89 / 37 ข้อ
+  (รูปแบบเดียวกับ `#103` / `#107`)
+- **สถานะ:** แก้แล้วบนเส้นทาง channel (2026-12-12, CPU; อยู่บน branch ของ subagent ยังไม่เข้า `main`): `Rollout.channel_code_ban_step` (เฉพาะ `--code-ban-read`) ขยับ key ไป
   หลัง `</think>` ที่อยู่ใน token ของ request เอง ในพิกัดเดียวกับที่ `answer_start()` จะได้หลัง `take()` (rebuild ครั้งเดียวต่อเครื่องหมาย จำนวน armed
-  เท่ากับแบบแยก) โดยรับฐานของ request จาก service (`mip_channel` ส่ง `s['base']`) ask ที่ reader อ่านหลัง driver รับคำตอบไปแล้วจึงได้ key เดียวกัน
+  เท่ากับแบบแยก) โดยรับฐานของ request จาก service (`mip_channel` ส่ง `s['base']`) ask ที่ reader อ่านหลัง driver รับคำตอบไปแล้ว (หรือหลัง take ที่ตัดข้อความ) ใช้ `answer_start()` ตามเดิม
   ไม่มีจุดใหม่ใน engine (shim ถามทุกครั้งที่เจอ `</think>` อยู่แล้ว) parity ของ planner เหมือนเดิม (`merge_parity.py`: trigger 51,871 plan 26,695
-  ไม่ต่าง) arm ที่ไม่มี `--code-ban-read` ไม่เข้า branch นี้ ค่า rebuild 37.8 ms ที่เครื่องหมายของ `#102` ราว 0.41 s ที่ 261,720 token (plan รอได้ 30,000 ms)
+  ไม่ต่าง; มันไม่เรียกขั้น ban จึงแสดงว่า planner ไม่เปลี่ยน ไม่ใช่ ban) branch ใหม่ผูกกับ `arm.code_ban_read` (arm `--code-ban` บน channel
+  ใช้ key เดิม มี test) ค่า rebuild 37.8 ms ที่เครื่องหมายของ `#102` ราว 0.41 s ที่ 261,720 token (plan รอได้ 30,000 ms)
   **ยังเปิด:** เส้นทาง HTTP (`code_ban_step` ไม่มี channel) เมื่อไม่มีอะไร arm ตอนเริ่ม turn (ต้องหยุดที่ `</think>` ใน phase answer) และต้องมี
   frozen tree ใหม่กับ Q3 stamp ที่ไม่ข้ามขั้นใดก่อน live run ใด ๆ ที่ใช้มัน (ทำให้ "diff ตั้งแต่ `62a2258` ว่าง" ของ `fresh-1211` สิ้นสุดสำหรับขั้น fork)
 - **วิธีไม่ให้ซ้ำ:** state ที่ผูก key กับเครื่องหมายต้องอ่านเครื่องหมายไม่ว่าข้อความที่มีมันจะอยู่ที่ไหน (รับเข้ามาแล้วหรือยังสร้างอยู่) replay ที่อ่านข้อความ

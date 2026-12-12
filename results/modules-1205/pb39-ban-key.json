@@ -40,15 +40,47 @@
    "of which mark and slot in one request (inferred)": "1"
   },
   "total on record (ban arms)": "2 answers, 2 q (py2gen-16#2 on fresh94, py2gen-186#102 in stage A), both with the mark and the slot in one request (inferred); 0 answers where a boundary fell between them",
-  "not PB-39, met on the way": "finals proved false before the turn's start with no ban step: py4fal 2 answers / 1 q (py2gen-340), py4eal 4 / 1 q (py2gen-472): every slot step reads 'not armed: the box value holds a dict or a set' (the known exclusion, PY4e / PY4f)"
+  "not PB-39, met on the way": "finals proved false before the turn's start with no ban step: py4fal 2 answers / 1 q (py2gen-340), py4eal 4 / 1 q (py2gen-472): every slot step reads 'not armed: the box value holds a dict or a set' (the known exclusion, PY4e / PY4f)",
+  "by_where_the_final_value_is_stated": {
+   "definition": "finals that are neither the box value nor proved false on the text before the turn's start (finish stop, value read), classed by where the --code-check stated-output reader (code_check.stated, line by line per mark interval, the slot's line excluded) states the final value in the answer turn",
+   "fresh94 py4fal (30 answers, 12 q)": {
+    "never stated as an output in the turn": "26 answers, 10 q",
+    "stated before a reply-side mark (PB-39 shape)": "1 answer, 1 q (py2gen-16#2)",
+    "of which first statement and slot in one request (inferred)": "1",
+    "stated only after the last mark (in the final reply, no mark after it)": "3 answers, 3 q (py2gen-404#2, py2gen-337#2, py2gen-347#0)"
+   },
+   "fresh94 py4fal-ref (24 answers, 8 q)": {
+    "never stated": "21 answers, 8 q",
+    "PB-39 shape": "2 answers, 1 q",
+    "of which first statement and slot in one request (inferred)": "2",
+    "stated only after the last mark": "1 answer, 1 q"
+   },
+   "PY4e final py4eal (99 answers, 39 q)": {
+    "never stated": "89 answers, 37 q",
+    "PB-39 shape": "0",
+    "stated only after the last mark": "10 answers, 8 q"
+   },
+   "PY4e final py4eal-ref (71 answers, 29 q)": {
+    "never stated": "70 answers, 29 q",
+    "PB-39 shape": "0",
+    "stated only after the last mark": "1 answer, 1 q"
+   },
+   "stage A py4fta (3 answers, 1 q)": {
+    "never stated": "2 answers (#103, #107)",
+    "PB-39 shape": "1 (#102)",
+    "of which first statement and slot in one request (inferred)": "1"
+   },
+   "reading": "the PB-39 key fix reaches only the PB-39 shape (2 answers, 2 q of the ban arms on record). A value stated only in the final reply with no mark after it is not thinking by false_values' definition, so no key fix reaches it (ban arms: 3 answers / 3 q on fresh94, 10 / 8 q on PY4e final); a value never stated as an output (26 / 10 q, 89 / 37 q) is the #103 / #107 shape: outside the armed set as false_values defines it",
+   "split_note": "the request split is inferred twice: \"mark and slot in one request\" (part 1) and \"first statement and slot in one request\" (here, from the statement's token position); both from CHUNK cadence, no request log"
+  }
  },
  "fix": {
-  "built": "Rollout.channel_code_ban_step (tools/igc/tir4b.py): in phase answer, a </think> among the request's own tokens moves the key to after it, in the coordinates answer_start() takes after take(), and the thinking read for the values proved false runs to that mark; the request's base comes from the service (mip_channel passes s['base'], the length at register), so an ask the reader handles after the driver took the reply keys alike; py4d_fork's ForkRollout / CadenceRollout pass it through",
+  "built": "Rollout.channel_code_ban_step (tools/igc/tir4b.py), for --code-ban-read only: in phase answer, a </think> among the request's own tokens moves the key to after it, in the coordinates answer_start() takes after take(), and the thinking read for the values proved false runs to that mark; the request's base comes from the service (mip_channel passes s['base'], the length at register), so an ask the reader handles after the driver took the reply keys alike; py4d_fork's ForkRollout / CadenceRollout pass it through; an ask read when len(out) is no longer the request's base (after a take, e.g. one that cut the text) keeps answer_start(), as before; --code-ban (PY4e's list) over the channel keeps the old key",
   "engine_points": "none new: the channel's post_think ask, which the shim (third_party/llama.cpp/mip-channel.patch, and the fake) already sends right after every </think> token, the request's tokens the service already holds, and the logit bias out",
   "http_path_not_changed": "code_ban_step / code_ban_state (no channel): requests are one token while armed, so the key moves at the next token; unarmed at the turn's start, a CHUNK request holding a mark and the slot misses the same way. A fix there needs a stop at </think> in phase answer (it changes request boundaries); proposed, not built",
   "rebuild_cost": "measured on CPU on the stored text: 37.8 ms at py2gen-186#102's reply-side mark (22,052 tokens); about 0.41 s at the last marks of the stored off answer py2gen-186#2 (261,720 tokens, 247 marks); the post-think plan wait is 30,000 ms",
-  "parity": "scripts/pc/merge_parity.py, the tree before (7199cb5) against the tree after: triggers 51,871 / 51,871, plans 26,695 / 26,695, every loop-check source hash the same, differences none; arms without --code-ban-read never reach the changed branch (code_ban_via_channel)",
-  "suite": "MIP_TOK=<q4b-hf> python -m unittest discover -s tools -p \"test_*.py\" -t .: Ran 2658 tests in 2639.570s, OK (skipped=70), on the fix before its last one-line change (a base of 0, a mip_id never registered, read as unknown); after it, test_mip_channel, test_q9_channel_ban, test_pb39_ban_key, test_code_check and the test_py4d_fork* / test_py4f* files again: OK (skipped=2)",
+  "parity": "scripts/pc/merge_parity.py, 7199cb5 against the fixed tree: triggers 51,871 / 51,871, plans 26,695 / 26,695, loop-check source hashes the same, differences none. It walks the planner at `=` and never calls the ban step, so it shows the planner and the loop checks unchanged, not the ban; the ban's change is gated in code on arm.code_ban_read (tests: a --code-ban channel arm keeps the old key, a mark-free request keeps it, a late ask after a cut keeps it)",
+  "suite": "the final tree (the gated fix): MIP_TOK=<q4b-hf> python -m unittest discover -s tools -p \"test_*.py\" -t . -> Ran 2660 tests in 2848.640s, OK (skipped=68)",
   "needs": "a new frozen tree and a Q3 stamp with nothing skipped before any live run with it; it voids fresh-1211's 'git diff 62a2258 main over tools/igc empty' (the stage 1 arms do not carry the ban; the fork stage does)",
   "replay_of_stored_ban_answers": {
    "command": "python scripts/pc/py4f_replay.py --tok <q4b-hf> --set room <fresh94>/bank-room.jsonl <fresh94>/fork-bank-room/py4fal --set right <fresh94>/bank-right.jsonl <fresh94>/fork-bank-right/py4fal --out <scratch>/replay-fresh94.json (2026-12-12, this tree)",
@@ -65,6 +97,7 @@
   "command": "python scripts/pc/py4f_cut.py check --model <q4b-hf> --cut-bank <cut-186>/bank-cut-close.jsonl --records <fresh94>/fork-bank-room/py4fal --out <cut-186>/check-close.json",
   "check_output": "passed true (every pass key true; the off arm's state is the same apart from the rewinds, and it never acts over the whole stored continuation, 261,720, length); requests 2 / 229, vllm_refused 0",
   "act_at_the_fire": "answer close (not a rewind): fired at out 28,387 (answer-turn 10,240), the repeat check, window from the turn's start (anchor 18,147, answer_start 28,315, before_last_mark true); the close cut 6,961 tokens back to 21,426 and put the cue there (21,426-21,433)",
-  "kept_text_by_the_stated_output_reader": "from the turn's start to the cue: 2 stated-output lines, both the box value, none other; the kept last round (after the last kept mark at 20,466, 959 tokens): 1 stated-output line, the box value"
+  "kept_text_by_the_stated_output_reader": "from the turn's start to the cue: 2 stated-output lines, both the box value, none other; the kept last round (after the last kept mark at 20,466, 959 tokens): 1 stated-output line, the box value",
+  "tree": "run on this worktree with the first form of the PB-39 fix applied (c0b07e9), not run-62a2258; the fire is taken through take() and the ban step is called with no request tokens, so the changed branch is not reached"
  }
 }
