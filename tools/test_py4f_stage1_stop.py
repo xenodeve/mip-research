@@ -142,7 +142,9 @@ class Stage1Stop(unittest.TestCase):
         self.assertNotIn('STAGE1', p.stdout.splitlines()[-1])
         self.assertLess(took, PROMPT)
         self.assertEqual(self.calls(), ['py4fg-c00'])
-        time.sleep(1)
+        end = time.time() + 10   # 10 s: a killed MSYS process can stay in `ps` a moment; a real orphan (`sleep 57`) outlives it
+        while time.time() < end and (self.watchers() or self.poll_sleeps()):
+            time.sleep(0.5)
         self.assertEqual(self.watchers(), [])
         self.assertEqual(self.poll_sleeps(), [])   # the watcher's poll sleep was stopped with it
 
