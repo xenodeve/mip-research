@@ -427,6 +427,13 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   (7) a rewind on an exact answer-turn loop cuts every round it covers, a round that holds the box value included: at this loop the
   second rewind cut text with 9 marks and 9 text matches of the box value, and 3 of 4 redraws ended on other wrong values (stage A, 2026-12-12; by the stated-output reader the 9 cut rounds each state the box value once, and the 3 wrong values were lost at the ban's reach, not made by the rewind: `cpu_checks_2026_12_12`, PB-39). Count, for every rewind, whether
   the text it cut held the box value (by the set's `==`), beside the act's reason, so that cost of the rewind is read and not assumed.
+- **Met again (2026-12-14; fork smoke2, the `py4fal` pair, frozen tree `run-02fd0be`, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti;
+  development rows, a smoke, not a measurement; `read-py4fal.json` in `mip-work`):** every answer the ban reached lengthened: 4 of 4 answers (2 q) at
+  2,518-5,512 continuation tokens against 25-150 for the reference, all `stop`, no runaway; each took 2 answer rewinds then an answer close, and 3 of
+  the 4 hold 2-3 extra model-written `</think>` marks in the answer turn (the second shape, `--turn-anchor`'s case; the `py4fta` pair on the same
+  banks is queued to read whether the 4 shorten). The lengthening is ban-related again (the reference's continuations stayed 25-150), and a ban step
+  on these long turns costs about 50 ms (673-687 s an answer), so the arm is bound by the serial ban step. Counts and the time estimate for
+  `fresh-1211`'s fork stage: modules plan, PY4f block.
 
 ### PB-38 Channel-steered `output_block` collides with `stops |= ids.fence` and drops printed Python output; quoted code snippets in `code_output` yield `fits = 0`
 - **Case:** (a) When `--execute` runs a model-written Python block in thinking and returns `output_block` (`\n```output\n...\n```\n`) via `Rollout.queue_steer` instead of plain TOOL-turn `Rollout.inject`, `Rollout.request()` has `stops |= self.ids.fence`, so the opening backticks of `output_block` immediately terminate the request and drop the steered `block output` plan (`done=False, dropped=True`); the model never sees the computed output and reverts to manual tracing. (b) On `code_output` rows under plain `--execute --box` (without steering), the model opens markdown ```` ```python ```` fences to quote the problem's function definition or indented loop snippets without calling `print(...)`, producing `fits = 0` (empty stdout or `IndentationError`); a permanent `seen_fence` guard then disables mid-trace triggers.
@@ -891,6 +898,13 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   จบที่ค่าผิดอื่น (stage A, 2026-12-12; ตามตัวอ่าน output ที่ระบุ 9 รอบที่ถูกตัดแต่ละรอบระบุค่าของ box หนึ่งครั้ง และค่าผิด 3 ค่าเสียไปที่ระยะเอื้อมของ ban
   ไม่ได้เกิดจาก rewind: `cpu_checks_2026_12_12`, PB-39) ให้นับทุก rewind ว่าข้อความที่ตัดออกมีค่าของ box หรือไม่ (ตาม `==` ของชุด) ไว้ข้างเหตุผลของการแทรกแซง
   เพื่อให้ต้นทุนของ rewind ถูกอ่าน ไม่ใช่ถูกสมมติ
+- **เจออีกครั้ง (2026-12-14; fork smoke2 คู่ `py4fal`, tree ที่แช่แข็ง `run-02fd0be`, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti;
+  development rows เป็น smoke ไม่ใช่การวัด; `read-py4fal.json` ใน `mip-work`):** ทุกคำตอบที่ ban เข้าถึงยาวขึ้น: 4 จาก 4 คำตอบ (2 ข้อ) continuation
+  2,518-5,512 token เทียบกับ 25-150 ของ reference จบ `stop` ทั้งหมด ไม่มี runaway แต่ละคำตอบ rewind คำตอบ 2 ครั้งแล้วปิดคำตอบ และ 3 จาก 4 มี
+  `</think>` ที่ model เขียนเพิ่ม 2-3 ตัวในช่วงคำตอบ (รูปที่สอง คือเคสของ `--turn-anchor`; คู่ `py4fta` บน bank เดิมอยู่ในคิว เพื่ออ่านว่า 4
+  คำตอบนั้นสั้นลงหรือไม่) การที่ยาวขึ้นเกี่ยวกับ ban อีกครั้ง (continuation ของ reference ยังอยู่ที่ 25-150) และ step ของ ban บนช่วงยาวเหล่านี้ใช้ราว
+  50 ms (673-687 วินาทีต่อคำตอบ) arm จึงถูกจำกัดด้วย step ของ ban ที่ทำทีละอัน ตัวเลขและการประมาณเวลาของขั้น fork ใน `fresh-1211`: modules plan บล็อก
+  PY4f
 
 ### PB-38 การ steer `output_block` ผ่าน channel ชน `stops |= ids.fence` จน output หาย และการ quote โค้ดโจทย์ใน `code_output` ได้ `fits = 0`
 - **กรณี:** (a) เมื่อ `--execute` รันบล็อก Python แล้วส่ง `output_block` (`\n```output\n...\n```\n`) กลับผ่าน `queue_steer` แทน `inject` ของ TOOL turn ตัว `Rollout.request()` ที่มี `stops |= self.ids.fence` จะตัดคำขอทันทีที่ backtick เปิดของ `output_block` ทำให้แผน `block output` ถูก drop (`done=False, dropped=True`) โมเดลไม่เคยเห็นผลรันแล้วกลับไปไล่มือผิดเอง (b) บนโจทย์ `code_output` ภายใต้ `--execute --box` เปล่า โมเดลเปิด ```` ```python ```` เพื่อ quote โค้ดโจทย์โดยไม่เรียก `print(...)` ได้ `fits = 0` ทำให้ guard `seen_fence` แบบถาวรปิดการทำงานของโหมด B/C โดยไม่จำเป็น

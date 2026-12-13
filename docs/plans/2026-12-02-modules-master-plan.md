@@ -244,8 +244,20 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    (`tools/test_pb40_ban_speed.py`), 15-17 s to about 0.19 s a call on a long tuple ([`docs/knowledge/problems.md`](../knowledge/problems.md) PB-40).
    **Q3 stamp of `run-02fd0be` passed** (2026-12-12, CPU, fake server: 81 flag sets, nothing skipped, clean tree, 7,645 s;
    [`q3-stamp-02fd0be.json`](../../results/modules-1201/q3-stamp-02fd0be.json)).
-   **Next (as it stands 2026-12-13):** GPU 1 waits on the developer's other project's (DKV) queue, which goes first. When it frees: (a) the fork smoke2 on
-   `run-02fd0be`: the `py4fal` pair (~30-70 min), then `--pair py4fta` (~1-2.5 h); it also reads whether the ban lengthens the answer turn (PB-37 family);
+   **Fork smoke2, the `py4fal` pair, ran (2026-12-13 23:42 -> 2026-12-14 00:12; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; frozen tree
+   `run-02fd0be`, runner `a4cf15b`, unpushed at the time with its unit suite owed; through the developer's `heavy.sh` FIFO queue; a SMOKE ON
+   DEVELOPMENT ROWS, not a measurement; counts read from `read-py4fal.json` in `mip-work`, not yet copied into `results/`):** room bank 5 forks x 2
+   samples = 10 answers per arm, 3 q; right bank 2 forks x 2 = 4 answers per arm, identical in both arms (4 of 4 each). The ban reached 4 answers / 2
+   q (the reference's `withheld`), and exactly those 4 lengthened: continuation 2,518-5,512 tokens against 25-150 for the reference; all 10 answers
+   finish `stop` in each arm, no runaway. Each of the 4 took 2 answer rewinds then an answer close; 3 of the 4 hold extra model-written `</think>`
+   marks (2-3) in the answer turn, the second shape of PB-37 that `--turn-anchor` (PY4f-tc) targets. After the ban 1 answer holds the box value and 3
+   no readable value. Right by rule: reference 0, ban 1 of 10 on the room bank, smoke counts only, no gain is claimed. Time: the arm's wall 1,380 s;
+   ban steps 1,402.7 s over 45,263 steps (median 1.06 ms, p95 164 ms, max 584 ms); one question's two answers spent 673-687 s each in ban steps (about
+   50 ms a step), so the arm is bound by the serial ban step, not the GPU. **Fork-stage time implication (A5b):** a ban step costs about 0.05 s on a
+   long answer turn, so `fresh-1211`'s fork-stage time is estimated from the banned continuation tokens (steps x about 0.05 s), not from the
+   reference's length; the 5,512 maximum fits under the 10,509 headroom the bank addendum uses.
+   **Next (as it stands 2026-12-14):** GPU jobs go through the developer's `heavy.sh` FIFO queue. (a) the `py4fta` pair of the fork smoke2 on the same
+   banks is queued (ticket `mip-py4f-smoke2-ta`, ~1-2.5 h) to read whether the 4 lengthened answers shorten (PB-37 family);
    (b) `fresh-1211` stage 1, the first pass on `run-62a2258` (~6.2-6.6 h). Then the stage-1 gates, the banks, the A5b bank addendum (with `--live`), and the
    fork stage on `fresh-1211`'s banks with `py4fal` and `py4fta` per A6; each live run after its nine-item report and the advisor's go.
 2. **Q3's skipped step (CPU): done 2026-12-11.** `b1 shim harness` run alone on `run-8855386`, 9 tests OK
@@ -741,8 +753,20 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    ของ slot ที่อ่านแล้ว พร้อม memo ของ literal คำตอบเท่า oracle (`tools/test_pb40_ban_speed.py`) 15-17 วินาที เหลือราว 0.19 วินาทีต่อครั้งบน tuple ยาว
    ([`docs/knowledge/problems.md`](../knowledge/problems.md) PB-40) **Q3 stamp ของ `run-02fd0be` ผ่าน** (2026-12-12, CPU, fake server: 81 flag set ไม่ข้ามขั้นใด tree สะอาด
    7,645 วินาที; [`q3-stamp-02fd0be.json`](../../results/modules-1201/q3-stamp-02fd0be.json))
-   **ถัดไป (ณ 2026-12-13):** GPU 1 รอคิวของโปรเจกต์อื่นของผู้พัฒนา (DKV) ซึ่งไปก่อน เมื่อว่าง: (a) fork smoke2 บน `run-02fd0be`: คู่ `py4fal` (~30-70 นาที) แล้ว
-   `--pair py4fta` (~1-2.5 ชั่วโมง) ซึ่งอ่านด้วยว่า ban ทำให้ช่วงตอบยาวขึ้นหรือไม่ (ตระกูล PB-37); (b) `fresh-1211` stage 1 first pass บน `run-62a2258` (~6.2-6.6 ชั่วโมง)
+   **fork smoke2 คู่ `py4fal` รันแล้ว (2026-12-13 23:42 -> 2026-12-14 00:12; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; tree ที่แช่แข็ง
+   `run-02fd0be`, runner `a4cf15b` ซึ่งตอนนั้นยังไม่ push และยังค้าง unit suite; ผ่านคิว FIFO `heavy.sh` ของผู้พัฒนา; เป็น SMOKE บน development rows
+   ไม่ใช่การวัด; ตัวเลขอ่านจาก `read-py4fal.json` ใน `mip-work` ยังไม่คัดลงใน `results/`):** room bank 5 fork x 2 sample = 10 คำตอบต่อ arm, 3 ข้อ;
+   right bank 2 fork x 2 = 4 คำตอบต่อ arm เหมือนกันทั้งสอง arm (ถูก 4 จาก 4 ทั้งคู่) ban เข้าถึง 4 คำตอบ / 2 ข้อ (`withheld` ของ reference) และมีแค่ 4
+   คำตอบนั้นที่ยาวขึ้น: continuation 2,518-5,512 token เทียบกับ 25-150 ของ reference; ทั้ง 10 คำตอบจบ `stop` ทั้งสอง arm ไม่มี runaway ทั้ง 4 คำตอบ
+   rewind คำตอบ 2 ครั้งแล้วปิดคำตอบ และ 3 จาก 4 มี `</think>` ที่ model เขียนเพิ่ม (2-3 ตัว) ในช่วงคำตอบ คือรูปที่สองของ PB-37 ที่ `--turn-anchor`
+   (PY4f-tc) เล็งไว้ หลัง ban มี 1 คำตอบที่มีค่าใน box และ 3 คำตอบอ่านค่าไม่ได้ ถูกตาม rule: reference 0, ban 1 จาก 10 บน room bank เป็นแค่จำนวนของ
+   smoke ไม่อ้างว่าได้ผล เวลา: wall ของ arm 1,380 วินาที; step ของ ban รวม 1,402.7 วินาที ใน 45,263 step (median 1.06 ms, p95 164 ms, สูงสุด 584 ms)
+   สองคำตอบของข้อหนึ่งใช้ step ของ ban คำตอบละ 673-687 วินาที (ราว 50 ms ต่อ step) arm จึงถูกจำกัดด้วย step ของ ban ที่ทำทีละอัน ไม่ใช่ GPU
+   **ผลต่อเวลาของขั้น fork (A5b):** step ของ ban ใช้ราว 0.05 วินาทีบนช่วงคำตอบที่ยาว จึงต้องประมาณเวลาขั้น fork ของ `fresh-1211` จาก continuation
+   token ที่ถูก ban (step x ราว 0.05 วินาที) ไม่ใช่จากความยาวของ reference; ค่าสูงสุด 5,512 อยู่ใต้ headroom 10,509 ที่ bank addendum ใช้
+   **ถัดไป (ณ 2026-12-14):** งาน GPU ผ่านคิว FIFO `heavy.sh` ของผู้พัฒนา (a) คู่ `py4fta` ของ fork smoke2 บน bank เดิมอยู่ในคิวแล้ว (ticket
+   `mip-py4f-smoke2-ta`, ~1-2.5 ชั่วโมง) เพื่ออ่านว่า 4 คำตอบที่ยาวขึ้นสั้นลงหรือไม่ (ตระกูล PB-37);
+   (b) `fresh-1211` stage 1 first pass บน `run-62a2258` (~6.2-6.6 ชั่วโมง)
    จากนั้น gate ของ stage 1 banks, A5b bank addendum (พร้อม `--live`) และขั้น fork บน bank ของ `fresh-1211` ด้วย `py4fal` และ `py4fta` ตาม A6; ทุกการรันจริงหลังรายงานเก้าข้อและ go ของ advisor
 2. **ขั้นที่ Q3 ข้ามไป (CPU): เสร็จ 2026-12-11** รัน `b1 shim harness` แยกบน `run-8855386` ผ่าน 9 test
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)) ที่ว่างนี้ปล่อยให้รายการถัดไป
