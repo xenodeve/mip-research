@@ -22,6 +22,8 @@ SH = shutil.which('sh')
 MACHINE = ['C:/AI/llama.cpp-mip2/build-w4a8-mip/bin/llama-server.exe', 'D:/Github/mip-research/build-cuda/mipmath.dll',
            'D:/Github/mip-research/.env']   # existence only, as the script checks them; nothing reads the env file
 PROMPT = 30   # s: the stage must be back well inside one watcher poll (60 s) plus the checks' python starts
+LOOSE = 120   # s: the bound of a run that generates several fake chunks (their reader checks start python), not the claim
+POLL_LOCK = 57   # s: the watcher's poll in a refused run, a number no other sleep on the machine is likely to use
 
 SMOKE = "ANTILOOP = '--loop-close --answer-close'\nPY4F_AL = '--loop-close --answer-close --code-check --code-ban-read'\n"
 FAKE_FP = r'''#!/bin/sh
@@ -29,7 +31,7 @@ FAKE_FP = r'''#!/bin/sh
 ROWS=$1; TAG=$2; OUT=$W/bed4/fp-$TAG
 echo $TAG >> $W/calls.txt
 mkdir -p $OUT; echo fake > $OUT/commit; echo fake > $OUT/setup
-if [ "$(cat $W/fp-mode)" = lock ]; then echo "engine lock refused"; exit 3; fi
+if [ "$(cat $W/fp-mode)" = lock ]; then sleep 2; echo "engine lock refused"; exit 3; fi   # 2 s: the watcher is in its sleep
 mkdir -p $OUT/antiloop; echo '[]' > $OUT/antiloop/records.json
 echo "tir4b exit 0" > $OUT/antiloop.log; echo "reader exit 0" > $OUT/reader.log; echo FIRSTPASS DONE
 '''
@@ -87,21 +89,22 @@ class Stage1Stop(unittest.TestCase):
         (self.w / 'fp-mode').write_text(mode, encoding='utf-8')
         env = {k: v for k, v in os.environ.items() if k not in ('DRY', 'GO')}
         env.update(W=self.w.as_posix(), REPO=self.repo.as_posix())
-        if mode == 'ok':
-            env['POLL'] = '1'   # stall_kill.sh's poll (live 60 s): a finished chunk's watcher ends at its next read
+        # stall_kill.sh's poll (live 60 s): a finished chunk's watcher ends at its next read; a refused run's is distinctive, so a
+        # `sleep 57` left behind is the watcher's
+        env['POLL'] = '1' if mode == 'ok' else str(POLL_LOCK)
         t = time.monotonic()
         out = self.tmp / 'stage.out'   # a file, not a pipe: a watcher left behind would hold a pipe open and hang the test
         with open(out, 'w', encoding='utf-8') as f:
             try:
                 rc = subprocess.run([SH, str(script), '--go', 'fp', self.sha, 'fresh-1211', *more], stdout=f,
-                                    stderr=subprocess.STDOUT, env=env, timeout=PROMPT).returncode
+                                    stderr=subprocess.STDOUT, env=env, timeout=PROMPT if mode == 'lock' else LOOSE).returncode
             except subprocess.TimeoutExpired:
                 rc = None
         took = time.monotonic() - t
         text = out.read_text(encoding='utf-8', errors='replace')
         if rc is None:
             self.stop_watchers()
-            self.fail(f'the stage did not return within {PROMPT} s: {text[-800:]}')
+            self.fail(f'the stage did not return in time ({mode}): {text[-800:]}')
         return subprocess.CompletedProcess([], rc, text, ''), took
 
     def stop_watchers(self):
@@ -112,9 +115,14 @@ class Stage1Stop(unittest.TestCase):
         f = self.w / 'calls.txt'
         return f.read_text(encoding='utf-8').split() if f.exists() else []
 
+    def ps(self):
+        return (subprocess.run([SH, '-c', 'ps -ef'], capture_output=True, encoding='utf-8', errors='replace').stdout or '').splitlines()
+
     def watchers(self):
-        ps = subprocess.run([SH, '-c', 'ps -ef'], capture_output=True, encoding='utf-8', errors='replace').stdout or ''
-        return [l for l in ps.splitlines() if 'stall_kill' in l and self.w.as_posix() in l]
+        return [l for l in self.ps() if 'stall_kill' in l and self.w.as_posix() in l]
+
+    def poll_sleeps(self):
+        return [l for l in self.ps() if l.rstrip().endswith(f'sleep {POLL_LOCK}')]
 
     def chunk(self, name, done):
         d = self.w / 'bed4' / f'fp-py4fg-{name}'
@@ -136,6 +144,7 @@ class Stage1Stop(unittest.TestCase):
         self.assertEqual(self.calls(), ['py4fg-c00'])
         time.sleep(1)
         self.assertEqual(self.watchers(), [])
+        self.assertEqual(self.poll_sleeps(), [])   # the watcher's poll sleep was stopped with it
 
     def test_resume_from_first_chunk_not_generated(self):
         self.chunk('c00', done=True)
