@@ -25,16 +25,25 @@
 # Start gate of a GPU stage (addendum of 2026-12-06, the standing grant, the developer, 2026-12-02: "คุณมีสิทธิในการใช้งาน 2 GPU นี้ได้อิสระเต็มที่โดยทำการถาม advisor ก่อน run ด้วย"):
 # the nine-item report posted, then the advisor's go. Resumable as py4e_final.sh: a first-pass chunk with `tir4b exit 0` is skipped
 # (its reader retried); a folder that holds neither is never reused, the chunk runs again under the next free name (-r2, -r3, ...).
+# A chunk whose pc_firstpass.sh exits non-zero (3: engine_lock.py refused, another engine holds the card; the folder then holds only
+# `commit` and `setup`) stops the stage at once: its stall watcher is stopped (it waits for a log that never comes), the exit is 3 for
+# a lock refusal (4 otherwise), and the same --go later resumes from the first chunk not generated (2026-12-12: two hangs on `wait`).
+# `--chunk cNN` after SET (stage fp only) runs that one chunk, so each chunk can be a queue ticket of its own.
 [ -n "${DRY+x}${GO+x}" ] && { echo "DRY or GO is set in the environment: unset it; the mode is the first argument (--dry or --go)"; exit 1; }
-MODE=${1:-}; STAGE=${2:-}; SHA=${3:-}; SETN=${4:-fresh94}
-USAGE="usage: sh py4f_stage1.sh --dry|--go rows|box|fp|bank|all SHA [fresh94|fresh-1211|smoke]"
+MODE=${1:-}; STAGE=${2:-}; SHA=${3:-}; SETN=${4:-fresh94}; ONLY=
+USAGE="usage: sh py4f_stage1.sh --dry|--go rows|box|fp|bank|all SHA [fresh94|fresh-1211|smoke [--chunk cNN]]"
+if [ -n "${5:-}" ]; then
+  [ "$5" = --chunk ] && [ -n "${6:-}" ] && [ -z "${7:-}" ] || { echo "after SET only --chunk cNN: $USAGE"; exit 1; }
+  [ $STAGE = fp ] || { echo "--chunk is for the stage fp only: $USAGE"; exit 1; }
+  ONLY=$6
+fi
 case $MODE in --dry|--go) ;; *) echo "$USAGE"; exit 1 ;; esac
 case $STAGE in rows|box|fp|bank|all) ;; *) echo "STAGE must be rows, box, fp, bank or all: $USAGE"; exit 1 ;; esac
 echo "$SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "SHA must be the frozen tree's full commit (40 hex): $USAGE"; exit 1; }
 case $SETN in fresh94|fresh-1211|smoke) ;; *) echo "the set must be fresh-1211, fresh94 or smoke"; exit 1 ;; esac
 
 FROZEN=$SHA; SHORT=$(echo $SHA | cut -c1-7)
-W=C:/Users/xenod/mip-work
+W=${W:-C:/Users/xenod/mip-work}               # the work folder (pc_firstpass.sh's default); set only by tools/test_py4f_stage1_stop.py
 TREE=$W/run-$SHORT
 PY4E_TREE=$W/run-d15edc5                      # PY4e final's frozen tree: its ANTILOOP + --code-check is the first pass to match
 REPO=${REPO:-/d/Github/mip-research}          # the runner scripts (py4d_fork.py, py4e_followup.py, py4e_final_prep.py, this file)
@@ -78,6 +87,10 @@ else
   ROWS=$P/rows-smoke.jsonl; BOX=$W/modules-cpu/py4/box.json     # PY3's bed: its box records exist
   CHUNKS="smoke"
   SMOKE_IDS="py2gen-58 py2gen-111 py2gen-7 cruxeval-sample_128 py2gen-388 py2gen-345"   # PY4e final's smoke ids (development rows)
+fi
+FP_CHUNKS=$CHUNKS
+if [ -n "$ONLY" ]; then
+  case " $CHUNKS " in *" $ONLY "*) FP_CHUNKS=$ONLY ;; *) echo "--chunk $ONLY is not one of this set's chunks ($CHUNKS)"; exit 1 ;; esac
 fi
 chunk_rows() { [ $SETN = smoke ] && echo $ROWS || echo ${ROWS%.jsonl}-$1.jsonl; }
 FLAGS_OF() { python -c "import importlib.util as u,sys; s=u.spec_from_file_location('s',sys.argv[1]); m=u.module_from_spec(s); s.loader.exec_module(m); print(getattr(m,sys.argv[2]))" $1/scripts/colab/smoke_l4.py $2; }
@@ -150,8 +163,13 @@ st_box() {
   (cd $TREE && PYTHONPATH=$TREE $C)
 }
 
+stop_watch() {  # $1 the watcher's pid: it and its children (the `sleep` of its poll), so nothing is left running
+  kids=$(ps -ef | awk -v p=$1 '$3 == p { print $2 }')
+  kill $1 2>/dev/null; [ -n "$kids" ] && kill $kids 2>/dev/null; wait $1 2>/dev/null
+}
+
 st_fp() {
-  for c in $CHUNKS; do
+  for c in $FP_CHUNKS; do
     D=$(pick $W/bed4/fp-$TAGBASE-$c fp_done); T=$(basename $D | sed 's/^fp-//'); R=$(chunk_rows $c)
     if fp_done $D; then
       [ $DRYRUN = 1 ] && { say "fp $c: $D generated, skipped (reader checked at --go)"; continue; }
@@ -164,11 +182,17 @@ st_fp() {
       say "  watcher: sh scripts/pc/stall_kill.sh $D antiloop (in $TREE)"
       continue
     fi
-    (cd $TREE && sh scripts/pc/stall_kill.sh $D antiloop > $W/modules-cpu/py4f/watch-$T.log 2>&1) &
-    WP=$!
+    (cd $TREE && exec sh scripts/pc/stall_kill.sh $D antiloop > $W/modules-cpu/py4f/watch-$T.log 2>&1) &
+    WP=$!   # the watcher itself (exec): stop_watch reaches it and its poll's sleep
     say "fp $c start $(date +%T) -> $D"
     (cd $TREE && REPO=$TREE W=$W ARM=antiloop GPU=$GPU LIVE=$FP_LIVE CTX=$FP_CTX SAMPLES=$SAMPLES READER_ENV=$READER_ENV \
       sh scripts/pc/pc_firstpass.sh $R $T --code-check > $W/modules-cpu/py4f/$T.log 2>&1)
+    RC=$?
+    if [ $RC != 0 ] || ! grep -q "^tir4b exit" $D/antiloop.log 2>/dev/null; then   # no tir4b line: the watcher would wait for ever
+      stop_watch $WP
+      [ $RC = 3 ] && { say "fp $c: pc_firstpass exit 3, the engine lock was refused (another engine holds GPU $GPU; $D holds no run): stop; the same --go resumes from $c"; return 3; }
+      say "fp $c: pc_firstpass exit $RC with no tir4b exit line in $D/antiloop.log (see $W/modules-cpu/py4f/$T.log): stop; the same --go resumes from $c"; return 4
+    fi
     wait $WP
     fp_done $D || { say "fp $c: not complete ($(grep -h '^tir4b exit' $D/antiloop.log 2>/dev/null | tr '\n' ' ')): stop"; return 4; }
     say "fp $c end $(date +%T): $(grep -h '^tir4b exit' $D/antiloop.log) $(grep -h '^reader exit' $D/reader.log 2>/dev/null)"
@@ -208,7 +232,7 @@ st_bank() {
 say "PY4f stage 1, $MODE $STAGE $SETN; tree $TREE ($SHORT); runner $(git -C $REPO rev-parse --short HEAD); GPU $GPU (RTX 5060 Ti)"
 say "reference first pass flags (ANTILOOP + --code-check, = PY4e final's, = PY4F_AL less --code-ban-read): $REF_FLAGS"
 case $STAGE in
-  all) for s in rows box fp bank; do st_$s || { say "stage $s failed: stop"; exit 4; }; done ;;
+  all) for s in rows box fp bank; do st_$s || { RC=$?; say "stage $s failed: stop"; [ $RC = 3 ] && exit 3; exit 4; }; done ;;
   *) st_$STAGE || exit $? ;;
 esac
 say "PY4F STAGE1 $STAGE $SETN $MODE END"
