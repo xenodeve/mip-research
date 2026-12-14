@@ -110,6 +110,19 @@ class Judge(unittest.TestCase):
         self.assertFalse((f / 'rerun-keys-py4fal-ref.json').exists())
         self.assertIn('in flight at a dead line', (f / 'DEAD').read_text())
 
+    def test_a_pool_filler_with_no_record_makes_no_recorded_answer_sticky(self):
+        """The advisor's case (2026-12-15): the answer that filled the pool has no record (its arm stopped before it ended) and a
+        finished bystander is the longest recorded answer in flight. No recorded answer reaches the slot's count, so none is named the
+        filler: the bystander is hit (rerun), never fixed wrong; the filler, with no record, is hit as every answer with no record is."""
+        log = server_log([(1, launch(5, 1)), (1.2, launch(6, 2)), (50, RETRY), (55, release(6, 2, 120)), (70, release(5, 1, 800))])
+        f = self.fold(log, {'py4fal-ref': [], 'py4fal': [drec('by', 1, total=121, start=1, end=55), drec('early', 0, start=1, end=30)]},
+                      exits={'py4fal': 1, 'py4fal:missing': ['run#0']})
+        res = D.judge(f, ['py4fal-ref', 'py4fal'])
+        self.assertTrue(res['dead'])
+        self.assertEqual(res['arms']['py4fal']['sticky'], {})
+        self.assertEqual(res['arms']['py4fal']['hit'], ['by#1', 'run#0'])
+        self.assertEqual(res['lines'][0]['pool_filler'], ['(no record)'])
+
     def test_a_context_shift_kills_with_the_answers_it_hits(self):
         log = server_log([(1, launch(1, 9)), (1.1, launch(2, 10)), (40, SHIFT), (41, release(1, 9, 600)), (42, release(2, 10, 300))])
         f = self.fold(log, {'py4fal-ref': [drec('x', 0, start=1, end=41, total=601, arm='py4fal-ref'),
