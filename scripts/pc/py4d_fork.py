@@ -79,7 +79,7 @@ def is_reference(arm):
 CONNECT_WAITS = (1, 2, 4, 8, 16, 32, 60, 60, 60)
 
 
-def connect_retry_post(server_url, post_waiting, sleep=time.sleep, log=None):
+def connect_retry_post(server_url, post_waiting, sleep=time.sleep, log=None, http_send=None):
     """The post drive_http calls (harness, not MIP): fork_probe._make_http_post's request (the same URL, method, headers in urllib's
     order, Connection: close, body, timeout 3600 s, JSON reply, a non-2xx raised as urllib.error.HTTPError through post_waiting) sent
     with http.client so connect() runs apart from the send. A ban arm asks once per reply token, a new socket each, and a live fork run
@@ -137,6 +137,10 @@ def connect_retry_post(server_url, post_waiting, sleep=time.sleep, log=None):
             return json.loads(payload.decode('utf-8'))
 
     return lambda body: post_waiting(send, body)
+
+
+def tree_post(T, server_url, log=None):
+    return connect_retry_post(server_url, T.post_waiting, log=log)
 
 
 # the flags of tir4b's parser these two arms may set; any other flag smoke_l4 adds stops the runner (the Arm below would not carry it)
