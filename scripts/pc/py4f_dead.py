@@ -210,8 +210,13 @@ def judge(fold, arms, bank=None, samples=2, prev=None):
             why.append(f'{a}: {len(missing[a])} answers with no record')
         if hit[a]:
             why.append(f'{a}: {len(hit[a])} answers in flight at a dead line')
-    def fly_of(a):   # this arm's answers in flight at each dead line (the line's in_flight, by arm)
-        return [sum(1 for x in h['in_flight'] if x.split(':', 1)[0] == a) for h in lines]
+    def fly_of(a):   # this arm's answers at each dead line: placed in flight by their wall windows, and with no record (counted at
+        # every line, fail closed; a never-started arm's whole bank is there, so it is kept apart from the placed count)
+        out = []
+        for h in lines:
+            mine = [x.split(':', 1)[1] for x in h['in_flight'] if x.split(':', 1)[0] == a]
+            out.append(dict(placed=sum(k in recs[a] for k in mine), no_record=sum(k not in recs[a] for k in mine)))
+        return out
 
     def at_exit(a):   # an exit death or short records has no line to place it: a bound, min(live, answers with no record)
         if (exits[a] in (0, None) and not missing[a]) or _live(fold, a) is None:
@@ -221,7 +226,7 @@ def judge(fold, arms, bank=None, samples=2, prev=None):
                 lines=[{k: v for k, v in h.items()} for h in lines],
                 arms={a: dict(records=len(recs[a]), expected=None if expected[a] is None else len(expected[a]), exit=exits[a],
                               missing=missing[a], sticky=dict(sorted(sticky[a].items())), hit=sorted(hit[a]),
-                              in_flight_at_dead_lines=fly_of(a), in_flight_at_dead_max=max(fly_of(a) or [0]),
+                              in_flight_at_dead_lines=fly_of(a), in_flight_at_dead_max_placed=max([x['placed'] for x in fly_of(a)] or [0]),
                               in_flight_at_exit_at_most=at_exit(a), live=_live(fold, a)) for a in arms})
 
 
@@ -241,8 +246,8 @@ def _log_only(log, recs):
 
 
 def complete(attempts, arms, bank, samples=2):
-    """(ok, why): a fork stage is complete over its attempts (PB-43, DONE's test) when the last attempt is judged and not dead, and in
-    every arm every answer of the bank has a record over the attempts (the first attempt's records, then each later attempt's records
+    """(ok, why): a fork stage is complete over its attempts (PB-43, DONE's test) when the last attempt is judged and not dead, each
+    arm's last run ended with `tir4b exit 0`, and in every arm every answer of the bank has a record over the attempts (the first attempt's records, then each later attempt's records
     of the answers the attempt before named hit, as py4d_fork.load_chain reads them). Reads ids and dead.json only, never a verdict."""
     attempts = [Path(a) for a in attempts]
     want = set(_bank_keys(bank, samples))
@@ -264,6 +269,13 @@ def complete(attempts, arms, bank, samples=2):
                 keys &= named
                 got -= named
             got |= keys
+        # each arm's own `tir4b exit 0` (PB-43 a): the last attempt in which the arm ran (answers expected of it) ended with exit 0.
+        # Records of an earlier run that died stand under A5 (only its hit answers were rerun); a run that died with no hit answer
+        # (every record written, then a non-zero exit) is never followed by one, so it blocks DONE: A5 does not say what follows
+        ran = [(f, ((d or {}).get('arms') or {}).get(a) or {}) for f, d in zip(attempts, deads)]
+        ran = [(f, x) for f, x in ran if x.get('expected')]
+        if ran and ran[-1][1].get('exit') != 0:
+            why.append(f"{a}: its last run ({ran[-1][0].name}) ended with tir4b exit {ran[-1][1].get('exit')}")
         if want - got:
             why.append(f'{a}: {len(want - got)} of {len(want)} answers with no record over the attempts')
     return not why, why

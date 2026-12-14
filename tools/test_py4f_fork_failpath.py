@@ -121,6 +121,21 @@ class Judge(unittest.TestCase):
         D.write(f, D.judge(f, ARMS, bank=self.bank, samples=2, prev=p))
         self.assertFalse(D.complete([p, f], ARMS, bank=self.bank, samples=2)[0])
 
+    def test_an_arm_whose_last_run_exited_non_zero_is_not_complete(self):
+        """The reference wrote every record and then exited 1 (no hit answer of it), the banned arm was hit: -r2 reruns the banned
+        arm alone and the reference's last run still ended non-zero, so the stage is not complete (A5 does not say what follows)."""
+        p = self.fold('fork-bank-room', {'py4fal-ref': [drec(k[:2], int(k[-1]), arm='py4fal-ref') for k in ALL],
+                                         'py4fal': [drec('q1', 0)]}, exits={'py4fal-ref': 1, 'py4fal': 1})
+        D.write(p, D.judge(p, ARMS, bank=self.bank, samples=2))
+        self.assertFalse((p / 'rerun-keys-py4fal-ref.json').exists())
+        f = self.fold('fork-bank-room-r2', {'py4fal-ref': [], 'py4fal': [drec(k[:2], int(k[-1]), start=5, end=6) for k in ALL[1:]]},
+                      exits={'py4fal-ref': None}, keys={'py4fal': ALL[1:]})
+        (f / 'py4fal-ref' / 'arm.json').unlink()
+        D.write(f, D.judge(f, ARMS, bank=self.bank, samples=2, prev=p))
+        ok, why = D.complete([p, f], ARMS, bank=self.bank, samples=2)
+        self.assertFalse(ok)
+        self.assertEqual(why, ['py4fal-ref: its last run (fork-bank-room) ended with tir4b exit 1'])
+
     def test_the_read_over_attempts_takes_an_arm_that_never_started(self):
         """read-ban --attempts (load_chain) on case b: the first attempt has no folder for the banned arm."""
         p = self.fold('fork-bank-room', {'py4fal-ref': [drec('q1', 0, arm='py4fal-ref')], 'py4fal': None}, exits={'py4fal-ref': 1})
@@ -131,6 +146,29 @@ class Judge(unittest.TestCase):
         D.write(f, D.judge(f, ARMS, bank=self.bank, samples=2, prev=p))
         R = F.load_chain([p / 'py4fal', f / 'py4fal'])[0]
         self.assertEqual(sorted(R), ALL)
+
+    def test_the_real_read_over_attempts_on_case_b(self):
+        """read_ban(..., chains=...) itself (not the runner's fake) on case b: the banned arm never started in attempt 1."""
+        from tools import test_py4d_fork as TF
+        from tools.test_py4f_read_pair import BOX_REPLY, FALSE_REPLY, rec
+        from tools.test_code_check import QUESTION, record
+        f1, f2 = self.tmp / 'fork-bank-room', self.tmp / 'fork-bank-room-r2'
+        ok = lambda rs: {F._key(x): dict(verdict='same' if x['right'] else 'different') for x in rs}   # noqa: E731
+        r1 = [rec('a', 'py4fal-ref', False, FALSE_REPLY)]
+        TF.ReadBan.write(self, f1 / 'py4fal-ref', r1, ok(r1))
+        (f1 / 'dead.json').write_text(json.dumps(dict(dead=True, arms={'py4fal-ref': dict(sticky={}, hit=['b#0', 'c#0']),
+                                                                        'py4fal': dict(sticky={}, hit=['a#0', 'b#0', 'c#0'])})))
+        r2 = [rec('b', 'py4fal-ref', False, FALSE_REPLY), rec('c', 'py4fal-ref', True, BOX_REPLY)]
+        b2 = [rec(i, 'py4fal', True, BOX_REPLY) for i in 'abc']
+        TF.ReadBan.write(self, f2 / 'py4fal-ref', r2, ok(r2))
+        TF.ReadBan.write(self, f2 / 'py4fal', b2, ok(b2))
+        (f2 / 'dead.json').write_text(json.dumps(dict(dead=False, arms={'py4fal-ref': dict(sticky={}, hit=[]), 'py4fal': dict(sticky={}, hit=[])})))
+        rows = [dict(id=i, question=QUESTION, box=record(), prefix_step_backs=[]) for i in 'abc']
+        out = F.read_ban(f2 / 'py4fal-ref', f2 / 'py4fal', rows,
+                         chains=dict(ref=[f1 / 'py4fal-ref', f2 / 'py4fal-ref'], ban=[f1 / 'py4fal', f2 / 'py4fal']))
+        self.assertEqual(out['pairs'], 3)
+        self.assertEqual(out['only_one_arm'], [])
+        self.assertEqual(out['attempts']['ban']['attempts'][0]['records'], 0)
 
     # ---- d: the pin's death conditions -----------------------------------------------------------------------------------------
     def test_the_dead_strings_are_the_pins(self):
@@ -163,10 +201,10 @@ class Judge(unittest.TestCase):
                                          'py4fal': [drec('q1', 0, start=1, end=60), drec('q1', 1, start=1, end=61)]},
                       log=log, exits={'py4fal': 1})
         res = D.judge(f, ARMS, bank=self.bank, samples=2)
-        # two placed by their wall times, and the two with no record (counted in flight at every line, fail closed)
-        self.assertEqual(res['arms']['py4fal']['in_flight_at_dead_lines'], [4])
-        self.assertEqual(res['arms']['py4fal']['in_flight_at_dead_max'], 4)
-        self.assertEqual(res['arms']['py4fal-ref']['in_flight_at_dead_lines'], [0])
+        # two placed by their wall times; the two with no record kept apart (counted at every line, fail closed)
+        self.assertEqual(res['arms']['py4fal']['in_flight_at_dead_lines'], [dict(placed=2, no_record=2)])
+        self.assertEqual(res['arms']['py4fal']['in_flight_at_dead_max_placed'], 2)
+        self.assertEqual(res['arms']['py4fal-ref']['in_flight_at_dead_lines'], [dict(placed=0, no_record=0)])
         self.assertEqual(res['arms']['py4fal']['in_flight_at_exit_at_most'], 2)   # min(live 4, 2 answers with no record)
         self.assertIsNone(res['arms']['py4fal-ref']['in_flight_at_exit_at_most'])   # it exited 0 with every record
 
@@ -324,6 +362,18 @@ class Runner(unittest.TestCase):
     def test_a_failed_read_writes_no_done(self):
         rc, out = self.go({'read-ban': 1})
         self.assertNotEqual(rc, 0, out[-1500:])
+        self.assertFalse((self.fold() / 'DONE').exists())
+
+    def test_an_arm_that_exits_non_zero_with_every_record_is_never_done(self):
+        """Every record written, then a non-zero exit (cmd_run writes cut/ and the report after its last save): dead with no hit
+        answer. No -r2 is made and nothing is DONE; what follows is not in A5 (the master agent's call)."""
+        rc, out = self.go({'py4fal': dict(exit=1)})
+        self.assertEqual(rc, 4, out[-1500:])
+        self.assertTrue((self.fold() / 'DEAD').exists())
+        rc, out = self.go()
+        self.assertEqual(rc, 4, out[-1500:])
+        self.assertIn('nothing to rerun', out)
+        self.assertFalse(self.fold('-r2').exists())
         self.assertFalse((self.fold() / 'DONE').exists())
 
     # b

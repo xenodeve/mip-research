@@ -164,6 +164,8 @@ fork_one() {  # $1 the bank file
   [ -s $BANK ] || { say "fork $NAME: the bank is empty or missing, nothing to run"; return 0; }
   if [ -n "$PREV" ]; then
     [ -f $PREV/DEAD ] && [ -f $PREV/dead.json ] || { say "fork $NAME: $PREV is neither generated nor judged dead by py4f_dead.py: judge it first"; return 4; }
+    ls $PREV/rerun-keys-*.json > /dev/null 2>&1 || {   # dead with no hit answer: an arm exited non-zero with every record written
+      say "fork $NAME: $PREV is dead with no hit answer ($(cut -c1-200 $PREV/DEAD)): nothing to rerun, and its records do not stand from a run that exited 0; A5 does not say what follows: the master agent's call (no $OUT made)"; return 4; }
     for ARM in $ARMS; do   # an arm with no rerun keys is not rerun only when the attempt before knew its answers (PB-43)
       [ -f $PREV/rerun-keys-$ARM.json ] || no_keys_ok $PREV $ARM || { say "fork $NAME: $PREV/dead.json does not know $ARM's answers and names none to rerun: judge $PREV again with this py4f_dead.py (--bank)"; return 4; }
     done
