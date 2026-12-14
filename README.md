@@ -1,5 +1,7 @@
 # mip-research
 
+> **Supported by NSTDA ThaiSC** (NSTDA Supercomputer Center): compute on the **LANTA supercomputer**, POC R&D project `pc701123` (MIPDKV), 2026-12-14 to 2027-02-11 ([Acknowledgements](#acknowledgements)).
+
 **MIP (Model Integrated Protocol): the LLM reasons; software computes and handles the rest.** The goal is to merge the two at the
 deepest level they can work together: inside the decoding, while the model thinks, software computes exact values, checks the
 model's lines and candidates, keeps what it has verified, ends loops, and acts in the token stream in the model's own voice; what
@@ -508,6 +510,8 @@ a POC R&D project: *POC-High-Efficiency LLM Inference Architecture with Mid-Stre
 ---
 
 ## ภาษาไทย
+
+> **ได้รับการสนับสนุนจาก สวทช. โดย ThaiSC** (ศูนย์ทรัพยากรคอมพิวเตอร์เพื่อการคำนวณขั้นสูง / NSTDA Supercomputer Center): ใช้ทรัพยากรประมวลผลบน **ซูเปอร์คอมพิวเตอร์ LANTA** โครงการ POC R&D `pc701123` (MIPDKV) 14 ธ.ค. 2026 ถึง 11 ก.พ. 2027 ([กิตติกรรมประกาศ](#กิตติกรรมประกาศ))
 
 **MIP (Model Integrated Protocol): LLM คิดเหตุผล ซอฟต์แวร์คำนวณและจัดการส่วนที่เหลือ** เป้าหมายคือผสานสองฝ่ายเข้าด้วยกันให้ลึกที่สุด
 เท่าที่ทั้งคู่ทำงานร่วมกันได้ คือทำงานอยู่ในขั้น decoding ระหว่างที่โมเดลกำลังคิด ซอฟต์แวร์คำนวณค่าที่แม่นยำ ตรวจบรรทัดและคำตอบที่โมเดล
