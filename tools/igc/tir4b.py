@@ -3952,6 +3952,83 @@ def stop_words(stops, ids, tok):
     return sorted(words)
 
 
+# PB-41: the waits (s) before a request is sent again after a failure that left it untaken by the server: doubling from 1 s, capped at
+# 60 s, 9 waits (10 tries, ~4 min in all). The schedule is the fork runner's CONNECT_WAITS (scripts/pc/py4d_fork.py), a cost argument
+# fixed there before any data: a host-side socket fault that clears (WinError 10055 as closed sockets leave TIME_WAIT, 120 s by Windows'
+# default TcpTimedWaitDelay) clears inside ~4 min; one that does not stops the run as before. The abort of PB-41 (WinError 10053) has no
+# measured cause, so no wait is fitted to it; ~4 min is under 0.5 % of one first-pass chunk (~20-60 min, PB-41).
+SEND_WAITS = (1, 2, 4, 8, 16, 32, 60, 60, 60)
+
+
+def http_send(server_url, timeout=3600, waits=SEND_WAITS, sleep=None, log=None):
+    """send(body) -> the JSON reply of llama-server's /completion (PB-41). The request urllib sent before (POST, its headers in urllib's
+    order, Connection: close, the JSON body, `timeout` s, a non-2xx raised as urllib.error.HTTPError for post_waiting), sent with
+    http.client so the connect and the write of the request run apart from the reply. Sent again after `waits` only where the server
+    cannot have taken the request:
+      - connect() failed (nothing sent); ConnectionRefusedError only once the server has answered a request in this process (before
+        that a refusal is a server that is not up, raised at once);
+      - the write of the request raised a ConnectionError (WinError 10053 ConnectionAbortedError, 10054 ConnectionResetError, a broken
+        pipe): sendall raises only when some of the bytes were not handed to the socket, so the server never read the whole body, and
+        llama-server's HTTP layer (cpp-httplib) calls the /completion handler only after the whole Content-Length body is read; no slot
+        started, the shim sent no `open`, no planner of the channel took a token (the request's mip_id was registered once, at extra(),
+        and is posted again unchanged, as post_waiting's 500 resends do). Same body and seed: the draw is the one the run would have made.
+    Never sent again once the request was written whole: a failure while waiting for or reading the reply (the server may have generated,
+    and under --channel the planner and the post-</think> ban may have taken its tokens into the rollout: events, ban steps) is raised as
+    urlopen raised it (raw), and a time-out is raised at once. Every resend is logged with the request's mip_id and seed. No proxy (the
+    server is local; urllib read the system's)."""
+    import http.client
+    import io
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+    sleep = sleep or time.sleep
+    log = log or (lambda m: print(m, file=sys.stderr, flush=True))
+    url = server_url.rstrip('/') + '/completion'
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != 'http':
+        raise SystemExit(f'--server {server_url}: http only')
+    selector = parts.path + (f'?{parts.query}' if parts.query else '')
+    agent = f'Python-urllib/{urllib.request.__version__}'
+    answered = [False]
+
+    def send(body):
+        data = json.dumps(body).encode('utf-8')
+        # urllib's headers as AbstractHTTPHandler.do_open builds them (http.client would put Accept-Encoding: identity first)
+        headers = {'Content-Length': str(len(data)), 'Host': parts.netloc, 'User-Agent': agent,
+                   'Content-Type': 'application/json', 'Connection': 'close'}
+        for i in range(len(waits) + 1):
+            conn = http.client.HTTPConnection(parts.hostname, parts.port or 80, timeout=timeout)
+            try:
+                try:
+                    conn.connect()
+                except OSError as e:
+                    if i == len(waits) or isinstance(e, TimeoutError) or (isinstance(e, ConnectionRefusedError) and not answered[0]):
+                        raise urllib.error.URLError(e)
+                    where, err = 'connect', e
+                else:
+                    try:
+                        conn.request('POST', selector, data, headers)
+                    except OSError as e:
+                        if i == len(waits) or not isinstance(e, ConnectionError):
+                            raise urllib.error.URLError(e)
+                        where, err = 'the write of the request', e
+                    else:
+                        reply = conn.getresponse()   # from here on the request is the server's: raised raw, never sent again
+                        payload = reply.read()
+                        if not 200 <= reply.status < 300:
+                            raise urllib.error.HTTPError(url, reply.status, reply.reason, reply.headers, io.BytesIO(payload))
+                        answered[0] = True
+                        return json.loads(payload.decode('utf-8'))
+            finally:
+                conn.close()
+            log(f'{where} to {parts.netloc} failed before the server could take the request ({err!r}, winerror '
+                f'{getattr(err, "winerror", None)}); sent again in {waits[i]} s ({i + 1} of {len(waits)}), mip_id '
+                f'{body.get("mip_id", "no mip_id")} seed {body.get("seed")}')
+            sleep(waits[i])
+
+    return send
+
+
 def post_waiting(send, body, sleep=None, tries=120, wait=30):
     """send(body), sent again while llama-server answers 500 `Context size has been exceeded`: under -kvu every answer in flight shares
     one KV pool, and a full pool frees as other answers end (round 10's short run lost two arms' processes to it on the 4070 SUPER).
@@ -4453,13 +4530,9 @@ def run(args):
     snapshots = run_writer.Snapshotter(snapshot).start()
     channel_stats, stream_stats = {}, {}
     if args.server:   # llama-server on this PC's 5060 Ti: vLLM does not run on Windows
-        import urllib.request
-
-        def send(body):
-            req = urllib.request.Request(args.server.rstrip('/') + '/completion', data=json.dumps(body).encode('utf-8'),
-                                         headers={'Content-Type': 'application/json'})
-            with urllib.request.urlopen(req, timeout=3600) as reply:
-                return json.loads(reply.read().decode('utf-8'))
+        # PB-41: a connect or a write of the request that failed before the server could take it is sent again (http_send); a failure
+        # once the request is the server's is raised as before
+        send = http_send(args.server)
 
         def post(body):
             return post_waiting(send, body)
