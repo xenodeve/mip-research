@@ -123,6 +123,17 @@ class Judge(unittest.TestCase):
         self.assertEqual(res['arms']['py4fal']['hit'], ['by#1', 'run#0'])
         self.assertEqual(res['lines'][0]['pool_filler'], ['(no record)'])
 
+    def test_every_answer_recorded_and_none_reaching_the_count_names_the_longest(self):
+        """Every answer in flight has a record and none reaches the slot's count (the filler was rewound after the line and ended
+        shorter than it stood, PB-42): the longest recorded answer in flight is the filler, sticky, as before 2026-12-15."""
+        log = server_log([(1, launch(5, 1)), (1.2, launch(6, 2)), (50, RETRY), (55, release(6, 2, 120)), (70, release(5, 1, 800))])
+        f = self.fold(log, {'py4fal-ref': [], 'py4fal': [drec('run', 0, total=600, start=1, end=70),
+                                                         drec('by', 1, total=121, start=1, end=55)]})
+        res = D.judge(f, ['py4fal-ref', 'py4fal'])
+        self.assertEqual(res['lines'][0]['pool_filler'], ['py4fal:run#0'])
+        self.assertTrue(res['arms']['py4fal']['sticky']['run#0'].startswith('filled the pool'))
+        self.assertEqual(res['arms']['py4fal']['hit'], ['by#1'])
+
     def test_a_context_shift_kills_with_the_answers_it_hits(self):
         log = server_log([(1, launch(1, 9)), (1.1, launch(2, 10)), (40, SHIFT), (41, release(1, 9, 600)), (42, release(2, 10, 300))])
         f = self.fold(log, {'py4fal-ref': [drec('x', 0, start=1, end=41, total=601, arm='py4fal-ref'),

@@ -15,8 +15,9 @@ flight are found by their wall-clock windows (records' `wall`, start and end, ag
 SLACK_S on both sides. Then, per arm:
   sticky  an answer that finished `length` or `loop uncaught` (py4d_fork.WRONG_FINISHES), or that filled the pool: at a dead line one
           active slot held more than half the pool's cells (POOL_MAJORITY), and the answer in flight whose final length (prompt + out)
-          reaches that slot's count is the one holding them (none reaches it: no answer is named, its filler has no record or is not
-          placed; advisor, 2026-12-15). Fixed wrong / `length` in the read, in every attempt; never rerun.
+          reaches that slot's count is the one holding them (none reaches it: the longest recorded answer in flight when every answer
+          in flight has a record, a filler rewound after the line; no answer at all when one in flight has no record, which may be
+          the filler: advisor, 2026-12-15). Fixed wrong / `length` in the read, in every attempt; never rerun.
   hit     every other answer in flight at a dead line, and every answer of the arm with no record (the arm stopped before it ended).
           Rerun in the next attempt (rerun-keys-<arm>.json), and only those.
 A line that cannot be placed (no server-wall, a record with no wall) fails closed: every answer of every arm is hit, unless the log
@@ -186,12 +187,15 @@ def judge(fold, arms, bank=None, samples=2, prev=None):
         filler = []
         if majority and (placed or only):
             cand = [(a, k) for a, k in fly if k in recs[a] and total(recs[a][k]) >= n_max]
-            # no recorded answer reaches the slot's count (advisor, 2026-12-15): the filler is an answer with no record (its arm
-            # stopped before it ended; hit, as every answer with no record) or one not placed here; no recorded answer is named in
-            # its place (the longest recorded one was named before: a finished bystander could be fixed wrong)
+            no_record = any(k not in recs[a] for a, k in fly)
+            if not cand and not no_record:   # every answer in flight recorded, none reaching the count (a filler rewound after the
+                # line ends shorter than it stood, PB-42): the longest recorded one, as before
+                cand = sorted(((a, k) for a, k in fly if k in recs[a]), key=lambda ak: -total(recs[ak[0]][ak[1]]))[:1]
+            # an answer in flight has no record and no recorded one reaches the count (advisor, 2026-12-15): the filler may be the one
+            # with no record (its arm stopped before it ended; hit, as every answer with no record), so no recorded answer is named
+            # in its place (the longest recorded one was named before: a finished bystander could be fixed wrong)
             filler = cand
-            h['pool_filler'] = (sorted(f'{a}:{k}' for a, k in cand) + (['(ambiguous)'] if len(cand) > 1 else [])) if cand else \
-                ['(no record)' if any(k not in recs[a] for a, k in fly) else '(none placed reaches the count)']
+            h['pool_filler'] = (sorted(f'{a}:{k}' for a, k in cand) + (['(ambiguous)'] if len(cand) > 1 else [])) if cand else ['(no record)']
         for a, k in filler:
             sticky[a].setdefault(k, f'filled the pool ({h["cls"]} line {h["line"]}, a slot at {n_max} of {log["pool"]} cells)')
         for a, k in fly:
