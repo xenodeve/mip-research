@@ -256,8 +256,39 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    50 ms a step), so the arm is bound by the serial ban step, not the GPU. **Fork-stage time implication (A5b):** a ban step costs about 0.05 s on a
    long answer turn, so `fresh-1211`'s fork-stage time is estimated from the banned continuation tokens (steps x about 0.05 s), not from the
    reference's length; the 5,512 maximum fits under the 10,509 headroom the bank addendum uses.
-   **Next (as it stands 2026-12-14):** GPU jobs go through the developer's `heavy.sh` FIFO queue. (a) the `py4fta` pair of the fork smoke2 on the same
-   banks is queued (ticket `mip-py4f-smoke2-ta`, ~1-2.5 h) to read whether the 4 lengthened answers shorten (PB-37 family);
+   **Fork smoke2, the `py4fta` pair (`py4fal` + `--turn-anchor`, against `py4fta-ref` = the ban computed and withheld), ran (finished 2026-12-14 07:54:50, rc 0; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer,
+   RTX 5060 Ti; same frozen tree `run-02fd0be`; a SMOKE ON DEVELOPMENT ROWS, not a measurement; counts read from `read-py4fta.json` (the paired
+   same-run read) in `mip-work`, not yet copied into `results/`):** room bank 10 answers per arm, 3 q; the ban reached the same 4 answers / 2 q (131
+   ban steps, 50 withheld in the reference), and the turn anchor **did not shorten them**: continuation 3,659 and 4,607 (`py2gen-58#2`, `#3`), 4,110 and
+   2,821 (`cruxeval-sample_128#0`, `#1`), maximum 4,607, against 150, 150, 25, 25 for the reference; arm total 15,606 tokens against 759 (the 6 other
+   answers 22-150 in both arms); all 10 `stop` in each arm, no runaway. Answer acts: `py2gen-58#2` and `#3` each took 2 answer rewinds then an answer close
+   (`cruxeval-sample_128#0` an answer close alone); `cruxeval-sample_128#1` had no answer act and is the whole of the "rest" group's growth (7 answers,
+   3,230 tokens: its 2,821 plus 409 of the six others). After the ban: 1 answer holds the box value, 3 no readable value (reference: 4 "a value proved
+   false (past the ban)"). Paired, same run: right by rule reference 0, ban 1 of 10 (p 0.5; the one is `cruxeval-sample_128#1`), reader 0 and 2 (p 0.25; it also
+   credits `py2gen-58#2`), corrected 0 and 1; 0 right answers turned wrong, no stop fired; smoke counts only, no gain is claimed. **Where the answer rewinds
+   landed (the PB-37 shape, read from the answer acts' `anchor` / `answer_start` / `before_last_mark` and the stored token ids):** in `py2gen-58#2`
+   the model wrote an extra `</think>` at index 17,062 and another at 25,142; the first rewind (cut 8,178, back to 17,415) took the 25,142 mark with
+   it and landed 353 tokens after the 17,062 mark, the second (4,704 cut, back to 17,831) 769 after it, the close at 17,917; so both rewinds landed
+   after the model's earlier extra mark, not before it, the retained text still holds that mark, and the redraw wrote on past it (3,659 tokens in the end).
+   With the flag, the repeat check's window started at the turn's start (14,329), before the marks (`before_last_mark` true), in 6 of the 7 answer
+   acts (all 3 of `py2gen-58#2` and of `#3`; the exception `cruxeval-sample_128#0`'s close, no mark in its reply, window from the turn's start = the
+   last mark); the flag changed where the read started, not where the rewind lands. Count of `</think>` in the final text (only a count): 2, 5, 1, 2
+   (the reference 1 each), so 3 of the 4 hold extra model-written marks (1, 4, 0, 1 extra). Parting (same run, first reply): 6 identical, 4 parted at a step
+   carrying the ban. **Right bank:** 4 of 4 right in both arms (rule and reader), 12 ban steps, continuation 110 in both, all 4 first replies identical.
+   **Time:** the arm's wall 1,972 s (the reference 76 s); ban steps 1,557 s over 40,887 steps (median 1.35 ms, p95 171 ms, max 1,955 ms), of which 1,273 s in
+   `py2gen-58#2` alone (19,540 steps for 3,659 continuation tokens: the steps count the rewound text too), so the arm is bound by the worst answer's
+   serial ban steps; over the four banned answers about 0.1 s of ban step per continuation token in total (1,557 s / 15,606 tokens), but 0.003-0.35 s by
+   answer. *Context only, not a comparison* (the two pairs are separate runs on a loaded PC): against the `py4fal` pair continuation was 13,921 and
+   is 15,606, answer rewinds 4 answers and 2, ban steps 517 and 131; parting by run: 6 identical, 3 path noise, 1 at a ban step; those differences are
+   not the turn anchor's, and per-step timings of the two runs are not compared (the reference medians, 44 and 122 ms, show different load). This does not change
+   A6 or the pass rule: both arms are still carried in the fork stage, `py4fal` against `py4fal-ref` stays the primary comparison (A5), `py4fta` read
+   apart. **Fork-stage time (A5b), revised:** the fork stage on `fresh-1211` runs two banned arms (`py4fal` and `py4fta`), each bound by its ban steps
+   (about 0.1 s per banned continuation token, steps counted over the rewound text too), so its estimate is roughly double the one `py4fal` alone gave, and
+   each arm's wall follows its slowest answer. **Flag for the developer:** under "answer close" the `py4fta` arm shows rule 0 / reader 1 while the arm's
+   total is rule 1 / reader 2: the rule and the reader credit different answers (the rule's one is an answer with no answer act); the verdicts were not
+   opened here.
+   **Next (as it stands 2026-12-14):** GPU jobs go through the developer's `heavy.sh` FIFO queue. (a) the `py4fta` pair of the fork smoke2 ran (above): the 4
+   banned answers did not shorten, so the PB-37 shape stays open for the fork stage;
    (b) `fresh-1211` stage 1, the first pass on `run-62a2258` (~6.2-6.6 h). Then the stage-1 gates, the banks, the A5b bank addendum (with `--live`), and the
    fork stage on `fresh-1211`'s banks with `py4fal` and `py4fta` per A6; each live run after its nine-item report and the advisor's go.
 2. **Q3's skipped step (CPU): done 2026-12-11.** `b1 shim harness` run alone on `run-8855386`, 9 tests OK
@@ -764,8 +795,35 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    สองคำตอบของข้อหนึ่งใช้ step ของ ban คำตอบละ 673-687 วินาที (ราว 50 ms ต่อ step) arm จึงถูกจำกัดด้วย step ของ ban ที่ทำทีละอัน ไม่ใช่ GPU
    **ผลต่อเวลาของขั้น fork (A5b):** step ของ ban ใช้ราว 0.05 วินาทีบนช่วงคำตอบที่ยาว จึงต้องประมาณเวลาขั้น fork ของ `fresh-1211` จาก continuation
    token ที่ถูก ban (step x ราว 0.05 วินาที) ไม่ใช่จากความยาวของ reference; ค่าสูงสุด 5,512 อยู่ใต้ headroom 10,509 ที่ bank addendum ใช้
-   **ถัดไป (ณ 2026-12-14):** งาน GPU ผ่านคิว FIFO `heavy.sh` ของผู้พัฒนา (a) คู่ `py4fta` ของ fork smoke2 บน bank เดิมอยู่ในคิวแล้ว (ticket
-   `mip-py4f-smoke2-ta`, ~1-2.5 ชั่วโมง) เพื่ออ่านว่า 4 คำตอบที่ยาวขึ้นสั้นลงหรือไม่ (ตระกูล PB-37);
+   **fork smoke2 คู่ `py4fta` (`py4fal` + `--turn-anchor` เทียบกับ `py4fta-ref` = คำนวณ ban แล้วกันไว้ไม่ส่ง) รันแล้ว (เสร็จ 2026-12-14 07:54:50, rc 0; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer,
+   RTX 5060 Ti; tree ที่แช่แข็งเดิม `run-02fd0be`; เป็น SMOKE บน development rows ไม่ใช่การวัด; ตัวเลขอ่านจาก `read-py4fta.json` (การอ่านคู่ในรันเดียวกัน) ใน `mip-work`
+   ยังไม่คัดลงใน `results/`):** room bank 10 คำตอบต่อ arm, 3 ข้อ; ban เข้าถึง 4 คำตอบ / 2 ข้อเดิม (131 step ของ ban, 50 step ที่ reference กันไว้) และ turn anchor
+   **ไม่ทำให้สั้นลง**: continuation 3,659 และ 4,607 (`py2gen-58#2`, `#3`), 4,110 และ 2,821 (`cruxeval-sample_128#0`, `#1`) สูงสุด 4,607 เทียบกับ 150, 150, 25, 25
+   ของ reference; ยอดรวมของ arm 15,606 token เทียบกับ 759 (อีก 6 คำตอบ 22-150 ทั้งสอง arm) ทั้ง 10 คำตอบจบ `stop` ทุก arm ไม่มี runaway การแทรกแซงช่วงคำตอบ:
+   `py2gen-58#2` และ `#3` ถูก rewind คำตอบคนละ 2 ครั้งแล้วปิดคำตอบ (`cruxeval-sample_128#0` ปิดคำตอบอย่างเดียว); `cruxeval-sample_128#1` ไม่มีการแทรกแซงช่วงคำตอบ
+   และเป็นที่มาของการโตทั้งหมดของกลุ่ม "rest" (7 คำตอบ 3,230 token คือ 2,821 ของมันกับ 409 ของอีกหกคำตอบ) หลัง ban: 1 คำตอบมีค่าใน box, 3 อ่านค่าไม่ได้ (reference:
+   4 คำตอบเป็น "ค่าที่พิสูจน์แล้วว่าผิด (หลัง ban)") จับคู่ในรันเดียวกัน: ถูกตาม rule reference 0, ban 1 จาก 10 (p 0.5; คำตอบนั้นคือ `cruxeval-sample_128#1`),
+   reader 0 และ 2 (p 0.25; นับ `py2gen-58#2` เพิ่มด้วย), corrected 0 และ 1; ไม่มีคำตอบถูกที่กลายเป็นผิด ไม่มี stop ใดทำงาน; เป็นจำนวนของ smoke ไม่อ้างว่าได้ผล
+   **rewind คำตอบลงตรงไหน (รูปของ PB-37 อ่านจาก `anchor` / `answer_start` / `before_last_mark` ของการแทรกแซงช่วงคำตอบและ token id ที่เก็บไว้):** ใน `py2gen-58#2`
+   model เขียน `</think>` เพิ่มที่ index 17,062 และอีกตัวที่ 25,142; rewind ครั้งแรก (ตัด 8,178 ถอยไป 17,415) พาตัวที่ 25,142 ไปด้วยและลงที่ 353 token หลังตัว 17,062
+   ครั้งที่สอง (ตัด 4,704 ถอยไป 17,831) ลงที่ 769 token หลังมัน การปิดคำตอบที่ 17,917 ดังนั้นทั้งสอง rewind ลง **หลัง** `</think>` เพิ่มตัวก่อนของ model
+   ไม่ใช่ก่อนมัน ข้อความที่เหลือยังมีตัวนั้น และการเขียนใหม่เขียนต่อเลยมันไป (สุดท้าย 3,659 token) เมื่อเปิดแฟล็ก หน้าต่างของ repeat check เริ่มที่ต้น turn (14,329)
+   ก่อนตัวเครื่องหมาย (`before_last_mark` เป็นจริง) ใน 6 จาก 7 การแทรกแซงช่วงคำตอบ (ทั้ง 3 ของ `py2gen-58#2` และของ `#3`; ข้อยกเว้นคือการปิดของ
+   `cruxeval-sample_128#0` ซึ่งในคำตอบไม่มีเครื่องหมาย หน้าต่างเริ่มจากต้น turn = ตัวสุดท้าย) แฟล็กเปลี่ยนที่ที่การอ่านเริ่ม ไม่ได้เปลี่ยนที่ที่ rewind ลง
+   จำนวน `</think>` ในข้อความสุดท้าย (นับอย่างเดียว): 2, 5, 1, 2 (reference 1 ทุกตัว) จึง 3 จาก 4 มีเครื่องหมายที่ model เขียนเพิ่ม (เพิ่ม 1, 4, 0, 1) การแยกทาง
+   (รันเดียวกัน, reply แรก): เหมือนกัน 6, แยกที่ step ที่มี ban 4 **right bank:** ถูก 4 จาก 4 ทั้งสอง arm (rule และ reader) ban 12 step continuation 110 เท่ากัน
+   reply แรกเหมือนกันทั้ง 4 **เวลา:** wall ของ arm 1,972 วินาที (reference 76 วินาที); step ของ ban รวม 1,557 วินาที ใน 40,887 step (median 1.35 ms, p95 171 ms,
+   สูงสุด 1,955 ms) ในนั้น 1,273 วินาทีอยู่ใน `py2gen-58#2` คำตอบเดียว (19,540 step สำหรับ continuation 3,659 token: step นับข้อความที่ถูกตัดด้วย) arm จึงถูกจำกัดด้วย
+   step ของ ban ที่ทำทีละอันของคำตอบที่แย่สุด; รวมสี่คำตอบที่ถูก ban ราว 0.1 วินาทีของ step ban ต่อ continuation token (1,557 วินาที / 15,606 token) แต่ 0.003-0.35
+   วินาทีเมื่อดูรายคำตอบ *เป็นบริบทเท่านั้น ไม่ใช่การเทียบ* (สองคู่เป็นคนละรันบน PC ที่โหลดต่างกัน): เทียบกับคู่ `py4fal` continuation เคยเป็น 13,921 ตอนนี้ 15,606,
+   rewind คำตอบ 4 คำตอบเหลือ 2, step ของ ban 517 เหลือ 131; การแยกทางข้ามรัน: เหมือนกัน 6, path noise 3, ที่ step ban 1; ความต่างเหล่านี้ไม่ใช่ของ turn anchor และไม่เทียบเวลาต่อ step
+   ข้ามสองรัน (median ของ reference 44 กับ 122 ms แสดงว่าโหลดต่างกัน) ข้อนี้ไม่เปลี่ยน A6 หรือกฎผ่าน: ขั้น fork ยังพาทั้งสอง arm เทียบหลักยังเป็น `py4fal` กับ `py4fal-ref` (A5)
+   และ `py4fta` อ่านแยก **เวลาของขั้น fork (A5b) ทบทวน:** ขั้น fork บน `fresh-1211` มี arm ที่ถูก ban สอง arm (`py4fal` และ `py4fta`) แต่ละ arm ถูกจำกัดด้วย step ของ ban
+   (ราว 0.1 วินาทีต่อ continuation token ที่ถูก ban โดยนับ step ข้ามข้อความที่ถูกตัดด้วย) การประมาณจึงราวสองเท่าของที่ `py4fal` อย่างเดียวให้ไว้ และ wall ของแต่ละ arm ตามคำตอบที่ช้าสุด
+   **ธงถึงผู้พัฒนา:** ใต้ "answer close" arm `py4fta` แสดง rule 0 / reader 1 แต่ยอดรวมของ arm คือ rule 1 / reader 2: rule กับ reader นับคนละคำตอบ (คำตอบที่ rule นับไม่มีการแทรกแซงช่วงคำตอบ);
+   ไม่ได้เปิด verdict ในรอบนี้
+   **ถัดไป (ณ 2026-12-14):** งาน GPU ผ่านคิว FIFO `heavy.sh` ของผู้พัฒนา (a) คู่ `py4fta` ของ fork smoke2 รันแล้ว (ข้างบน): 4 คำตอบที่ถูก ban
+   ไม่สั้นลง รูป PB-37 จึงยังเปิดสำหรับขั้น fork;
    (b) `fresh-1211` stage 1 first pass บน `run-62a2258` (~6.2-6.6 ชั่วโมง)
    จากนั้น gate ของ stage 1 banks, A5b bank addendum (พร้อม `--live`) และขั้น fork บน bank ของ `fresh-1211` ด้วย `py4fal` และ `py4fta` ตาม A6; ทุกการรันจริงหลังรายงานเก้าข้อและ go ของ advisor
 2. **ขั้นที่ Q3 ข้ามไป (CPU): เสร็จ 2026-12-11** รัน `b1 shim harness` แยกบน `run-8855386` ผ่าน 9 test
