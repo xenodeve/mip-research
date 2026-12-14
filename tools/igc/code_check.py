@@ -1135,10 +1135,11 @@ def _chars_of(v, acc):
             _chars_of(x, acc)
 
 
-# the slots one CodeBanRead keeps its answer for (PB-40b): a bound on memory, not a fitted number; the slot texts are a reply's
-# (thousands at most between two rebuilds of the ban, each a few hundred characters), so the bound is met only by a runaway reply,
-# where clearing costs one walk per new slot, as before PB-40b
-BAN_MEMO_MAX = 20000
+# the characters of slot text one CodeBanRead keeps answers for (PB-40b), summed over its keys: a bound on memory, not a fitted number
+# (4,000,000 characters: a few MB a ban, against 16 GB and 6 answers in flight). A slot that stays open grows by a token a step, so
+# its keys hold quadratically many characters (an answer turn ran 190k-243k tokens, PB-37); past the bound the memo is cleared and
+# the next slots are walked as before PB-40b
+BAN_MEMO_CHARS = 4000000
 
 
 class _Resume:
@@ -1432,9 +1433,15 @@ class CodeBanRead(CodeBan):
         key = (kind, s, limit)
         hit = memo.get(key)
         if hit is None:
-            if len(memo) >= BAN_MEMO_MAX:
-                memo.clear()
-            hit = memo[key] = self._ban_slot(kind, s, limit)
+            self._walked = False
+            hit = self._ban_slot(kind, s, limit)
+            if self._walked:   # only an answer that took the candidate walk is kept (the rest cost no more than the lookup)
+                held = self.__dict__.get('_memo_chars', 0) + len(s)
+                if held > BAN_MEMO_CHARS:
+                    memo.clear()
+                    held = len(s)
+                memo[key] = hit
+                self._memo_chars = held
         ids, targets, why = hit
         return set(ids), list(targets), why
 
@@ -1449,6 +1456,7 @@ class CodeBanRead(CodeBan):
             if wh:   # written whole, not finished, on the box value's way: its end is not banned (as PY4e)
                 whole = True
                 continue
+            self._walked = True
             for t, p in self._cands(s, F, kind, self._resume(('false', n), F, kind, s), limit):
                 after = s + p
                 if _OPENER.search(after):

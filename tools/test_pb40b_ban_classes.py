@@ -71,6 +71,31 @@ class Classes(unittest.TestCase):
         b = cb.ban(reply)
         self.assertNotIn(-1, b[0])
         self.assertEqual(b, cb._ban_reference(reply))
+        self.assertEqual(len(cb._memo), 1)
+
+    def test_the_memo_stays_bounded_on_a_long_open_slot(self):
+        # one opener and a long run after it (an answer turn that never closes, PB-37): a slot the walk never takes is not kept, and
+        # the characters kept never pass BAN_MEMO_CHARS however long the slot grows
+        pieces = ['', '1', '2', '3', ',', ' ', ')', '}', 'a', ' a', '(1', ' 3']
+        cb = CC.CodeBanRead({'value_repr': '(1, 2)', 'status': 'ok'}, [('(1, 3)', (1, 3))], pieces)
+        reply = 'So \\boxed{(1, 2)} and '
+        for _ in range(300):
+            reply += 'a' * 50
+            cb.ban(reply)
+        self.assertEqual(len(cb.__dict__.get('_memo', {})), 0)   # off every value proved false: no walk, nothing kept
+        old = CC.BAN_MEMO_CHARS
+        try:
+            CC.BAN_MEMO_CHARS = 2000
+            cb = CC.CodeBanRead({'value_repr': '(1, 2)', 'status': 'ok'}, [('(1, 3)', (1, 3))], pieces)
+            reply = 'So \\boxed{(1, '
+            for _ in range(400):
+                reply += ' '   # white space inside the tuple: the slot stays on (1, 3), the walk runs every step
+                cb.ban(reply)
+                self.assertLessEqual(cb._memo_chars, 2000 + len(reply))
+                self.assertLessEqual(sum(len(k[1]) for k in cb._memo), 2000)
+            self.assertEqual(cb.ban(reply), cb._ban_reference(reply))
+        finally:
+            CC.BAN_MEMO_CHARS = old
 
 
 if __name__ == '__main__':
