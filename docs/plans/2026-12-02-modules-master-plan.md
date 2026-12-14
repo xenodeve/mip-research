@@ -382,8 +382,10 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    (and `read-pair`) exit 0; `dead.json` counts each arm's answers at each dead line, placed in flight by wall time and with no record apart, and at an exit death the bound
    min(live, answers with no record). An arm that wrote every record and then exited non-zero is dead with no hit answer, so nothing reruns it; the runner then stops with no
    `-r2` made and nothing is `DONE` (no code change). **Decided 2026-12-15 (advisor), pinned in A7 `decided_2026_12_15`:** the master reads that arm's log only, never the
-   answers; if the non-zero exit is placed after the last record and every record is complete (`py4f_dead.py --complete`), the arm counts, the exit is noted, no rerun slot is
-   spent, and `read-ban` / `read-pair` must still exit 0; otherwise stop and bring it back. The dead lines stay A5 corrected_2's, the KV retry pair
+   answers; if the non-zero exit is placed after the last record (the arm's last progress line `M/M done` before the traceback and `tir4b exit N`) and every record is complete
+   (the arm's `missing` empty in `dead.json`, and no "answers with no record" reason from `py4f_dead.py --complete`, whose exit code is 1 on such an arm by design), the arm
+   counts, the exit is noted, no rerun slot is spent, and `read-ban` / `read-pair` must still exit 0; otherwise stop and bring it back. Not covered: the runner never runs
+   `read-ban` for such a stage and writes no `DONE`, so who runs the reads and how the `py4fta` ticket proceeds is not decided. The dead lines stay A5 corrected_2's, the KV retry pair
    included (item 5: classed dead; a retry line kills only through an answer it hits). PB-43 records the holes, PB-42 the headroom.
 2. **Q3's skipped step (CPU): done 2026-12-11.** `b1 shim harness` run alone on `run-8855386`, 9 tests OK
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)); the place frees.
@@ -1003,8 +1005,10 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    เท่านั้น) การรันครั้งสุดท้ายของแต่ละ arm จบ `tir4b exit 0` และ `read-ban` (และ `read-pair`) exit 0 เท่านั้น; `dead.json` นับคำตอบของแต่ละ arm ที่บรรทัดตายแต่ละบรรทัด แยกที่วางกลางทางได้ด้วย
    เวลา wall กับที่ไม่มี record และเมื่อตายด้วย exit บันทึกขอบ min(live, คำตอบที่ไม่มี record) arm ที่เขียน record ครบแล้ว exit ไม่ใช่ 0
    ตายโดยไม่มีคำตอบ hit จึงไม่มีอะไรรันมันซ้ำ runner จึงหยุดโดยไม่สร้าง `-r2` และไม่มีอะไรเป็น `DONE` (ไม่แก้โค้ด) **ตัดสิน 2026-12-15 (advisor) ปักใน A7 `decided_2026_12_15`:**
-   master อ่านเฉพาะ log ของ arm นั้น ไม่เปิดคำตอบ; ถ้า exit ที่ไม่ใช่ 0 อยู่หลัง record สุดท้ายและทุก record ครบ (`py4f_dead.py --complete`) arm นั้นนับ บันทึก exit ไว้ ไม่เสียสิทธิ์รันซ้ำ
-   และ `read-ban` / `read-pair` ยังต้อง exit 0; นอกนั้นหยุดแล้วนำกลับมา
+   master อ่านเฉพาะ log ของ arm นั้น ไม่เปิดคำตอบ; ถ้า exit ที่ไม่ใช่ 0 อยู่หลัง record สุดท้าย (บรรทัดความคืบหน้าสุดท้าย `M/M done` มาก่อน traceback และ `tir4b exit N`) และทุก record ครบ
+   (`missing` ของ arm ว่างใน `dead.json` และ `py4f_dead.py --complete` ไม่ระบุเหตุ "answers with no record"; exit code ของมันเป็น 1 กับ arm แบบนี้โดยออกแบบ) arm นั้นนับ บันทึก exit ไว้
+   ไม่เสียสิทธิ์รันซ้ำ และ `read-ban` / `read-pair` ยังต้อง exit 0; นอกนั้นหยุดแล้วนำกลับมา ที่ยังไม่ครอบ: runner ไม่รัน `read-ban` ให้ stage แบบนี้และไม่เขียน `DONE` ใครรันการอ่าน
+   และ ticket ของ `py4fta` ไปต่ออย่างไรจึงยังไม่ได้ตัดสิน
    บรรทัดตายยังเป็นของ corrected_2 ของ A5 รวมคู่ KV retry (ข้อ 5: จัดเป็นบรรทัดตาย; บรรทัด retry ทำให้ตายผ่านคำตอบที่มัน hit เท่านั้น) PB-43 บันทึกช่องโหว่ PB-42 บันทึก headroom
 2. **ขั้นที่ Q3 ข้ามไป (CPU): เสร็จ 2026-12-11** รัน `b1 shim harness` แยกบน `run-8855386` ผ่าน 9 test
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)) ที่ว่างนี้ปล่อยให้รายการถัดไป

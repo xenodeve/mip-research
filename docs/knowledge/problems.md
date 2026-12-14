@@ -615,8 +615,9 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   `dead.json` counts each arm's answers at each dead line (placed in flight by wall time, and with no record apart), with the bound min(live, missing) at an exit death; `py4d_fork.load_chain` reads an arm that never started in a dead attempt as no record.
 - **Status:** closed in the runner (no fork answer of `fresh-1211` exists yet). The two questions left open beside it were decided by the advisor on 2026-12-15 and pinned in
   A7 `decided_2026_12_15`, with no code change: (a) an arm that wrote every record and then exited non-zero still stops the runner; the master reads its log only, never the
-  answers, and the arm counts (exit noted, no rerun spent; `read-ban` / `read-pair` must still exit 0) only if the exit is placed after the last record and every record is
-  complete, else it comes back; (b) a time-limit stop is taken by the clock alone and is a dead line: the answers in flight have no record, so they are hit and regenerated in
+  answers, and the arm counts (exit noted, no rerun spent; `read-ban` / `read-pair` must still exit 0) only if the exit is placed after the last record (its last `M/M done` line before the
+  traceback) and every record is complete (`missing` empty in `dead.json`; `--complete` exits 1 on such an arm by design, so only its reasons are read), else it comes back;
+  who then runs the reads (the runner runs none and writes no `DONE`) is not decided; (b) a time-limit stop is taken by the clock alone and is a dead line: the answers in flight have no record, so they are hit and regenerated in
   `-r2`, the runaway stays wrong, and after it the engine lock is released and no llama-server is left. The runaway's test is `py4f_dead.py`'s sticky test only (a record
   finished `length` / `loop uncaught`, or the pool filler); it cannot name an answer still generating at the stop (no record; `RUNAWAY_TOKENS` is armed on cut rows only), so a
   looping answer in flight at a clock stop is hit: that gap is recorded, not decided, and no threshold was added.
@@ -1164,7 +1165,8 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   `py4d_fork.load_chain` อ่าน arm ที่ไม่เคยเริ่มใน attempt ที่ตายว่าไม่มี record
 - **สถานะ:** ปิดใน runner (ยังไม่มีคำตอบ fork ใดของ `fresh-1211`) สองคำถามที่เปิดไว้ข้างกัน advisor ตัดสินแล้ว 2026-12-15 ปักใน A7 `decided_2026_12_15` โดยไม่แก้โค้ด:
   (a) arm ที่เขียน record ครบแล้ว exit ไม่ใช่ 0 ยังทำให้ runner หยุด; master อ่านเฉพาะ log ของมัน ไม่เปิดคำตอบ และ arm นั้นนับ (บันทึก exit ไม่เสียสิทธิ์รันซ้ำ; `read-ban` / `read-pair` ยังต้อง exit 0)
-  ก็ต่อเมื่อ exit อยู่หลัง record สุดท้ายและทุก record ครบ นอกนั้นนำกลับมา; (b) การหยุดเมื่อถึงเวลาจำกัดใช้นาฬิกาอย่างเดียวและเป็นบรรทัดตาย: คำตอบกลางทางไม่มี record จึงเป็น hit และถูกสร้างใหม่ใน `-r2`
+  ก็ต่อเมื่อ exit อยู่หลัง record สุดท้าย (บรรทัด `M/M done` สุดท้ายมาก่อน traceback) และทุก record ครบ (`missing` ว่างใน `dead.json`; `--complete` exit 1 กับ arm แบบนี้โดยออกแบบ
+  จึงอ่านแค่เหตุของมัน) นอกนั้นนำกลับมา; ใครรันการอ่านต่อ (runner ไม่รันและไม่เขียน `DONE`) ยังไม่ได้ตัดสิน; (b) การหยุดเมื่อถึงเวลาจำกัดใช้นาฬิกาอย่างเดียวและเป็นบรรทัดตาย: คำตอบกลางทางไม่มี record จึงเป็น hit และถูกสร้างใหม่ใน `-r2`
   runaway ยังผิด และหลังหยุดปล่อย engine lock และไม่เหลือ llama-server การทดสอบ runaway คือการทดสอบ sticky ของ `py4f_dead.py` เท่านั้น (record ที่จบ `length` / `loop uncaught` หรือผู้กิน pool)
   ซึ่งชี้คำตอบที่ยังสร้างอยู่ตอนหยุดไม่ได้ (ไม่มี record; `RUNAWAY_TOKENS` ตั้งเฉพาะ cut row) คำตอบที่วนอยู่กลางทางตอนนาฬิกาหยุดจึงเป็น hit: บันทึกช่องว่างนี้ไว้ ไม่ได้ตัดสิน และไม่เพิ่ม threshold
 - **วิธีไม่ให้ซ้ำ:** ทุก arm ของการรันซ้ำต้องคาดหวังจากแผนของ stage ไม่ใช่จากที่ attempt ที่ตายบังเอิญเขียนไว้; เขียนเครื่องหมาย `DONE` หลังการอ่านจบด้วย exit 0 เท่านั้น
