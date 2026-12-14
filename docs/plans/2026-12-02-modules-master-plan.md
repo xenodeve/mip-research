@@ -357,7 +357,13 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    per stage's chain of attempts), `--live 4`, rule d per A5, the failure path, and the time: at `--live 4` the serial ban steps do not change, so the lower ends hold, and the upper
    ends scale the whole by 6/4 (conservative): `py4fal` about 5.5-8.3 h at the smoke's reach (20.1 h if all reach), `py4fta` about 6.1-11.6 h (22.4 h); two separate heavy-queue
    tickets, the `py4fta` one only after the `py4fal` one exits 0; a watch limit of 22 h and 24 h, at which the coordinator reads the state and decides (no automatic kill: a kill
-   would leave a runaway with no record, hit and regenerated, the re-roll rule d forbids; how such a stop is classed is open, the master's call).
+   would leave a runaway with no record, hit and regenerated, the re-roll rule d forbids; how such a stop is classed is open, the master's call). **Decided 2026-12-15
+   (advisor), pinned in A7 `decided_2026_12_15`:** the stop is taken by the clock alone (22 h / 24 h, nothing of the run read to decide it) and is a dead line under A5 rule d:
+   the answers in flight have no record, so they are hit and regenerated in `-r2`; the runaway stays wrong; after a stop the engine lock is released and no llama-server is
+   left. The runaway's mechanical test is `py4f_dead.py`'s sticky test and nothing else (a record finished `length` or `loop uncaught`, `RUNAWAY_TOKENS` = 2 x 32,768 since the
+   last answer act, two `--cover-cap` windows, armed only on cut rows; or the answer that filled the pool, `POOL_MAJORITY` 0.5). **Gap, not decided:** neither reaches an answer
+   still generating at the stop (both need a record, and `fresh-1211`'s banks are turn-end forks, not cut rows), so every answer in flight at a clock stop is hit, a looping
+   one included; no threshold was added.
    **The fork stage's failure path (PB-43; the runner fixed 2026-12-14, pinned in A7, before any fork answer of `fresh-1211` exists).** *What the code did at `60017ad`*
    (read from the code, the `py4f_dead.py` verdicts reproduced on scratch folders): (a) an arm whose `tir4b` exits non-zero stops the stage, the arms after it never start;
    (b) with the reference dead, the banned arm had no `arm.json`, `py4f_dead.py` expected nothing of it, `-r2` wrote it an empty record list and a written `tir4b exit 0`,
@@ -375,8 +381,12 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    reused by the same `--go` with no rerun spent; a started folder is judged and read, never generated again; `DONE` only when the last attempt is judged alive, every answer
    of the bank has a record in each arm over the attempts (`py4f_dead.py --complete`, ids and `dead.json` only), each arm's last run ended `tir4b exit 0`, and `read-ban`
    (and `read-pair`) exit 0; `dead.json` counts each arm's answers at each dead line, placed in flight by wall time and with no record apart, and at an exit death the bound
-   min(live, answers with no record). **Open, the master's call (A5 does not say):** an arm that wrote every record and then exited non-zero is dead with no hit answer, so
-   nothing reruns it; the runner then stops with no `-r2` made and nothing is `DONE`. The dead lines stay A5 corrected_2's, the KV retry pair
+   min(live, answers with no record). An arm that wrote every record and then exited non-zero is dead with no hit answer, so nothing reruns it; the runner then stops with no
+   `-r2` made and nothing is `DONE` (no code change). **Decided 2026-12-15 (advisor), pinned in A7 `decided_2026_12_15`:** the master reads that arm's log only, never the
+   answers; if the non-zero exit is placed after the last record (the arm's last progress line `M/M done` before the traceback and `tir4b exit N`) and every record is complete
+   (the arm's `missing` empty in `dead.json`, and no "answers with no record" reason from `py4f_dead.py --complete`, whose exit code is 1 on such an arm by design), the arm
+   counts, the exit is noted, no rerun slot is spent, and `read-ban` / `read-pair` must still exit 0; otherwise stop and bring it back. Not covered: the runner never runs
+   `read-ban` for such a stage and writes no `DONE`, so who runs the reads and how the `py4fta` ticket proceeds is not decided. The dead lines stay A5 corrected_2's, the KV retry pair
    included (item 5: classed dead; a retry line kills only through an answer it hits). PB-43 records the holes, PB-42 the headroom.
 2. **Q3's skipped step (CPU): done 2026-12-11.** `b1 shim harness` run alone on `run-8855386`, 9 tests OK
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)); the place frees.
@@ -974,7 +984,12 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    **A7 ปัก** tree (`run-02fd0be` จนกว่า tree ใหม่จะผ่าน gate ทั้งสี่ แล้วจึงเป็น tree นั้น หนึ่ง tree ต่อสาย attempt ของ stage หนึ่ง), `--live 4`, rule d ตาม A5, failure path และเวลา:
    ที่ `--live 4` ban step ที่ทำทีละอันไม่เปลี่ยน ปลายล่างจึงเดิม ปลายบนคูณทั้งก้อนด้วย 6/4 (เผื่อไว้): `py4fal` ราว 5.5-8.3 ชั่วโมงที่ reach ของ smoke (20.1 ถ้าถึงทั้งหมด), `py4fta` ราว 6.1-11.6
    (22.4); สอง ticket ของคิว heavy แยกกัน ticket ของ `py4fta` หลัง `py4fal` exit 0 เท่านั้น; เวลาเฝ้าดู 22 และ 24 ชั่วโมง ถึงแล้ว coordinator อ่านสถานะแล้วตัดสิน (ไม่ kill อัตโนมัติ: การ kill
-   ทิ้ง runaway ไว้โดยไม่มี record กลายเป็น hit และถูกสร้างใหม่ ซึ่งคือการสุ่มใหม่ที่ rule d ห้าม; การจัดคลาสการหยุดแบบนั้นยังเปิด เป็นการตัดสินของ master)
+   ทิ้ง runaway ไว้โดยไม่มี record กลายเป็น hit และถูกสร้างใหม่ ซึ่งคือการสุ่มใหม่ที่ rule d ห้าม; การจัดคลาสการหยุดแบบนั้นยังเปิด เป็นการตัดสินของ master) **ตัดสิน 2026-12-15
+   (advisor) ปักใน A7 `decided_2026_12_15`:** การหยุดใช้นาฬิกาอย่างเดียว (22 / 24 ชั่วโมง ไม่อ่านอะไรของการรันเพื่อตัดสิน) และเป็นบรรทัดตายตาม rule d ของ A5: คำตอบกลางทางไม่มี record
+   จึงเป็น hit และถูกสร้างใหม่ใน `-r2`; runaway ยังผิด; หลังหยุดปล่อย engine lock และไม่เหลือ llama-server การทดสอบเชิงกลของ runaway คือการทดสอบ sticky ของ `py4f_dead.py` เท่านั้น
+   (record ที่จบ `length` หรือ `loop uncaught`, `RUNAWAY_TOKENS` = 2 x 32,768 หลัง answer act ล่าสุด สองหน้าต่าง `--cover-cap` ตั้งเฉพาะ cut row; หรือคำตอบที่กิน pool เต็ม `POOL_MAJORITY` 0.5)
+   **ช่องว่าง ยังไม่ตัดสิน:** ทั้งสองไม่ถึงคำตอบที่ยังสร้างอยู่ตอนหยุด (ต้องมี record และ bank ของ `fresh-1211` เป็น fork ที่ปลาย turn ไม่ใช่ cut row) ทุกคำตอบกลางทางตอนนาฬิกาหยุดจึงเป็น hit
+   รวมคำตอบที่กำลังวน; ไม่เพิ่ม threshold
    **Failure path ของขั้น fork (PB-43; แก้ runner แล้ว 2026-12-14 ปักใน A7 ก่อนมีคำตอบ fork ใดของ `fresh-1211`)** *โค้ดที่ `60017ad` ทำอะไร* (อ่านจากโค้ด คำตัดสินของ
    `py4f_dead.py` reproduced บนโฟลเดอร์ scratch): (a) arm ที่ `tir4b` exit ไม่ใช่ 0 หยุด stage และ arm ถัดไปไม่เริ่ม; (b) เมื่อ reference ตาย arm ที่ถูก ban ไม่มี `arm.json`
    `py4f_dead.py` ไม่คาดหวังอะไรจากมัน `-r2` เขียน record ว่างกับ `tir4b exit 0` ให้มัน ไม่ตรวจ exit ของ `read-ban` และเขียน `DONE` ทั้งที่ไม่มี arm ที่ถูก ban; (c) ล็อกถูกปฏิเสธทิ้ง
@@ -989,8 +1004,12 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    (exit 3) หรือ server ไม่ขึ้น (exit 4, log เก็บเป็น `llama-nostart.log`) ทิ้งโฟลเดอร์ที่ไม่มี arm ใดเริ่ม ไม่ตัดสิน ไม่มี `DEAD` และ `--go` เดิมใช้ซ้ำโดยไม่เสียสิทธิ์รันซ้ำ; โฟลเดอร์ที่เริ่มแล้ว
    ถูกตัดสินและอ่าน ไม่สร้างใหม่; `DONE` เมื่อ attempt สุดท้ายถูกตัดสินว่าไม่ตาย ทุกคำตอบของ bank มี record ในแต่ละ arm รวมทุก attempt (`py4f_dead.py --complete` อ่าน id และ `dead.json`
    เท่านั้น) การรันครั้งสุดท้ายของแต่ละ arm จบ `tir4b exit 0` และ `read-ban` (และ `read-pair`) exit 0 เท่านั้น; `dead.json` นับคำตอบของแต่ละ arm ที่บรรทัดตายแต่ละบรรทัด แยกที่วางกลางทางได้ด้วย
-   เวลา wall กับที่ไม่มี record และเมื่อตายด้วย exit บันทึกขอบ min(live, คำตอบที่ไม่มี record) **ยังเปิด เป็นการตัดสินของ master (A5 ไม่ได้บอก):** arm ที่เขียน record ครบแล้ว exit ไม่ใช่ 0
-   ตายโดยไม่มีคำตอบ hit จึงไม่มีอะไรรันมันซ้ำ runner จึงหยุดโดยไม่สร้าง `-r2` และไม่มีอะไรเป็น `DONE`
+   เวลา wall กับที่ไม่มี record และเมื่อตายด้วย exit บันทึกขอบ min(live, คำตอบที่ไม่มี record) arm ที่เขียน record ครบแล้ว exit ไม่ใช่ 0
+   ตายโดยไม่มีคำตอบ hit จึงไม่มีอะไรรันมันซ้ำ runner จึงหยุดโดยไม่สร้าง `-r2` และไม่มีอะไรเป็น `DONE` (ไม่แก้โค้ด) **ตัดสิน 2026-12-15 (advisor) ปักใน A7 `decided_2026_12_15`:**
+   master อ่านเฉพาะ log ของ arm นั้น ไม่เปิดคำตอบ; ถ้า exit ที่ไม่ใช่ 0 อยู่หลัง record สุดท้าย (บรรทัดความคืบหน้าสุดท้าย `M/M done` มาก่อน traceback และ `tir4b exit N`) และทุก record ครบ
+   (`missing` ของ arm ว่างใน `dead.json` และ `py4f_dead.py --complete` ไม่ระบุเหตุ "answers with no record"; exit code ของมันเป็น 1 กับ arm แบบนี้โดยออกแบบ) arm นั้นนับ บันทึก exit ไว้
+   ไม่เสียสิทธิ์รันซ้ำ และ `read-ban` / `read-pair` ยังต้อง exit 0; นอกนั้นหยุดแล้วนำกลับมา ที่ยังไม่ครอบ: runner ไม่รัน `read-ban` ให้ stage แบบนี้และไม่เขียน `DONE` ใครรันการอ่าน
+   และ ticket ของ `py4fta` ไปต่ออย่างไรจึงยังไม่ได้ตัดสิน
    บรรทัดตายยังเป็นของ corrected_2 ของ A5 รวมคู่ KV retry (ข้อ 5: จัดเป็นบรรทัดตาย; บรรทัด retry ทำให้ตายผ่านคำตอบที่มัน hit เท่านั้น) PB-43 บันทึกช่องโหว่ PB-42 บันทึก headroom
 2. **ขั้นที่ Q3 ข้ามไป (CPU): เสร็จ 2026-12-11** รัน `b1 shim harness` แยกบน `run-8855386` ผ่าน 9 test
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)) ที่ว่างนี้ปล่อยให้รายการถัดไป

@@ -79,7 +79,7 @@ def is_reference(arm):
 CONNECT_WAITS = (1, 2, 4, 8, 16, 32, 60, 60, 60)
 
 
-def connect_retry_post(server_url, post_waiting, sleep=time.sleep, log=None):
+def connect_retry_post(server_url, post_waiting, sleep=time.sleep, log=None, http_send=None):
     """The post drive_http calls (harness, not MIP): fork_probe._make_http_post's request (the same URL, method, headers in urllib's
     order, Connection: close, body, timeout 3600 s, JSON reply, a non-2xx raised as urllib.error.HTTPError through post_waiting) sent
     with http.client so connect() runs apart from the send. A ban arm asks once per reply token, a new socket each, and a live fork run
@@ -89,7 +89,15 @@ def connect_retry_post(server_url, post_waiting, sleep=time.sleep, log=None):
     up, raised at once). Once the request bytes went out, nothing is sent again (the channel's planner may have taken tokens): an
     OSError while sending is raised as urllib.error.URLError, one while reading the reply raw, as urlopen did. No keep-alive: a reused
     socket that went stale fails at send, where whether the server took the request cannot be told. No proxy (urllib reads the
-    system's; the server is local). post_waiting: the frozen tree's tir4b.post_waiting."""
+    system's; the server is local). post_waiting: the frozen tree's tir4b.post_waiting.
+    http_send (PB-41, 2026-12-15): the frozen tree's tir4b.http_send when it has one. Then the post is that function, so the fork path and
+    tir4b's own runs share one rule: sent again after the tree's SEND_WAITS when connect() failed or when the WRITE of the request raised
+    a ConnectionError (WinError 10053 / 10054, a broken pipe: the body was not all handed to the socket, so llama-server never ran the
+    handler), never once the request was written whole, a time-out never; every resend logged with mip_id and seed. None (a tree from
+    before PB-41's fix, run-02fd0be among them): the policy above, unchanged, so an older frozen tree runs as it did."""
+    if http_send is not None:
+        send_tree = http_send(server_url, sleep=sleep, log=log)
+        return lambda body: post_waiting(send_tree, body)
     import http.client
     import io
     import urllib.error
@@ -137,6 +145,11 @@ def connect_retry_post(server_url, post_waiting, sleep=time.sleep, log=None):
             return json.loads(payload.decode('utf-8'))
 
     return lambda body: post_waiting(send, body)
+
+
+def tree_post(T, server_url, log=None):
+    """The post `run` gives drive_http: connect_retry_post with the frozen tree's post_waiting, and its http_send when the tree has one."""
+    return connect_retry_post(server_url, T.post_waiting, log=log, http_send=getattr(T, 'http_send', None))
 
 
 # the flags of tir4b's parser these two arms may set; any other flag smoke_l4 adds stops the runner (the Arm below would not carry it)
@@ -758,7 +771,7 @@ def cmd_run(a):
         print(f'{len(done)}/{len(rollouts)} done, {sum(x["right"] for x in records)} right, {round(time.monotonic() - began)} s', flush=True)
 
     try:
-        T.drive_http(connect_retry_post(a.server, T.post_waiting), tok, ids, rollouts, lambda: None, live_most=a.live, on_round=save,
+        T.drive_http(tree_post(T, a.server), tok, ids, rollouts, lambda: None, live_most=a.live, on_round=save,
                      extra=extra)
     finally:
         stats = service.stats()

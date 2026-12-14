@@ -567,8 +567,14 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   10054, a broken pipe): the server's HTTP layer calls the `/completion` handler only after the whole body is read (cpp-httplib
   `Server::dispatch_request` in `C:/AI/llama.cpp-mip2`), so no slot started and the channel saw no `open`. A failure once the request was
   written whole is raised as before (the channel's planner and the post-`</think>` ban may have taken its tokens into the rollout); a
-  time-out is not retried. `tools/test_pb41_send_retry.py`. Not covered: the fork stage posts through `scripts/pc/py4d_fork.py`
-  `connect_retry_post`, which retries a failed connect only and still raises on a write abort.
+  time-out is not retried. `tools/test_pb41_send_retry.py`.
+- **The fork path shares the fix (2026-12-15, CPU; worktree branch, not yet on `main`):** the fork stage posts through
+  `scripts/pc/py4d_fork.py` (the runner repo's copy) `tree_post`, which hands `connect_retry_post` the frozen tree's `tir4b.http_send`
+  when that tree has one, so the fork and tir4b's own runs follow one rule from one source (a write abort resent with the same body and
+  seed, a reply-read error never, a refusal before any answer raised at once, a time-out never retried, the tree's `SEND_WAITS`). A
+  tree without `http_send`, `run-02fd0be` among them (A7's fork tree until the new tree passes its gates), keeps the old policy
+  unchanged: a failed connect retried, a write abort still raised. `tools/test_py4d_fork_post.py` (19 tests; 5 failed with only the
+  hooks added, `ab6b2af`).
 - **Status:** fix built (above); open until it is in a frozen tree.
 - **How not to repeat it:** a first pass split into chunks is planned with a whole-chunk re-run rule written before the run (what counts,
   what is kept and never pooled); a stage that cannot survive one dropped connection is a known cost per chunk, not a surprise.
@@ -607,9 +613,14 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   (exit 3) or a server that did not start leaves a folder no arm started, never judged and reused with no rerun spent; `DONE` only when the last attempt is judged alive, every
   answer of the bank has a record in each arm over the attempts (`py4f_dead.py --complete`), each arm's last run ended `tir4b exit 0`, and `read-ban` / `read-pair` exit 0;
   `dead.json` counts each arm's answers at each dead line (placed in flight by wall time, and with no record apart), with the bound min(live, missing) at an exit death; `py4d_fork.load_chain` reads an arm that never started in a dead attempt as no record.
-- **Status:** closed in the runner (no fork answer of `fresh-1211` exists yet). Open beside it: how an answer stopped by a time limit would be classed (a kill leaves a runaway with
-  no record, which the script classes hit and a rerun would regenerate): A7 wires no automatic kill and leaves the classing to the master agent; and an arm that wrote every
-  record and then exited non-zero (dead with no hit answer: the runner stops with no `-r2` and nothing is `DONE`; A5 does not say what follows).
+- **Status:** closed in the runner (no fork answer of `fresh-1211` exists yet). The two questions left open beside it were decided by the advisor on 2026-12-15 and pinned in
+  A7 `decided_2026_12_15`, with no code change: (a) an arm that wrote every record and then exited non-zero still stops the runner; the master reads its log only, never the
+  answers, and the arm counts (exit noted, no rerun spent; `read-ban` / `read-pair` must still exit 0) only if the exit is placed after the last record (its last `M/M done` line before the
+  traceback) and every record is complete (`missing` empty in `dead.json`; `--complete` exits 1 on such an arm by design, so only its reasons are read), else it comes back;
+  who then runs the reads (the runner runs none and writes no `DONE`) is not decided; (b) a time-limit stop is taken by the clock alone and is a dead line: the answers in flight have no record, so they are hit and regenerated in
+  `-r2`, the runaway stays wrong, and after it the engine lock is released and no llama-server is left. The runaway's test is `py4f_dead.py`'s sticky test only (a record
+  finished `length` / `loop uncaught`, or the pool filler); it cannot name an answer still generating at the stop (no record; `RUNAWAY_TOKENS` is armed on cut rows only), so a
+  looping answer in flight at a clock stop is hit: that gap is recorded, not decided, and no threshold was added.
 - **How not to repeat it:** every arm of a rerun must be expected from the stage's plan, not from what the dead attempt happened to write; a `DONE` mark is written only after the read exits 0.
 
 ---
@@ -1114,8 +1125,12 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   runner ราว 4 นาที) เฉพาะเมื่อ connect() ล้มเหลว หรือการเขียน request raise `ConnectionError` (10053, 10054, broken pipe): ชั้น HTTP ของ server
   เรียก handler ของ `/completion` หลังอ่าน body ครบเท่านั้น (cpp-httplib `Server::dispatch_request` ใน `C:/AI/llama.cpp-mip2`) จึงไม่มี slot เริ่ม
   และ channel ไม่เห็น `open` ความล้มเหลวหลังเขียน request ครบแล้ว raise เหมือนเดิม (planner ของ channel และ ban หลัง `</think>` อาจรับ token ของมัน
-  เข้า rollout ไปแล้ว); time-out ไม่ retry `tools/test_pb41_send_retry.py` ที่ยังไม่ครอบ: stage ของ fork ส่งผ่าน `connect_retry_post` ของ
-  `scripts/pc/py4d_fork.py` ซึ่ง retry เฉพาะ connect ที่ล้มเหลว และยัง raise เมื่อการเขียนถูก abort
+  เข้า rollout ไปแล้ว); time-out ไม่ retry `tools/test_pb41_send_retry.py`
+- **ทาง fork ใช้การแก้เดียวกัน (2026-12-15, CPU; branch ของ worktree ยังไม่เข้า `main`):** stage ของ fork ส่งผ่าน `tree_post` ของ
+  `scripts/pc/py4d_fork.py` (สำเนาใน runner repo) ซึ่งส่ง `tir4b.http_send` ของ frozen tree ให้ `connect_retry_post` เมื่อ tree นั้นมี ทาง fork และการรันของ
+  tir4b เองจึงใช้กฎเดียวจากแหล่งเดียว (การเขียนที่ถูก abort ส่งซ้ำด้วย body และ seed เดิม, error ระหว่างอ่าน reply ไม่ส่งซ้ำ, ถูกปฏิเสธก่อนได้คำตอบใดให้ raise ทันที,
+  time-out ไม่ retry, ใช้ `SEND_WAITS` ของ tree) tree ที่ไม่มี `http_send` รวมถึง `run-02fd0be` (tree ของขั้น fork ตาม A7 จนกว่า tree ใหม่จะผ่าน gate) ใช้นโยบายเดิม
+  ไม่เปลี่ยน: connect ที่ล้มเหลว retry, การเขียนที่ถูก abort ยัง raise `tools/test_py4d_fork_post.py` (19 test; 5 test fail เมื่อเพิ่มแค่ hook, `ab6b2af`)
 - **สถานะ:** สร้างการแก้แล้ว (ด้านบน); เปิดจนกว่าจะอยู่ใน frozen tree
 - **วิธีไม่ให้ซ้ำ:** first pass ที่แบ่งเป็น chunk ต้องเขียนกฎการรันซ้ำทั้ง chunk ก่อนรัน (อะไรนับ อะไรเก็บไว้และไม่รวม) stage ที่รอด connection หลุดครั้งเดียวไม่ได้
   เป็นต้นทุนที่รู้ล่วงหน้าต่อ chunk ไม่ใช่เรื่องเซอร์ไพรส์
@@ -1148,7 +1163,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   (`py4f_dead.py --complete`) การรันครั้งสุดท้ายของแต่ละ arm จบ `tir4b exit 0` และ `read-ban` / `read-pair` exit 0 เท่านั้น; `dead.json` นับคำตอบของแต่ละ arm ที่บรรทัดตายแต่ละบรรทัด
   (ที่วางกลางทางได้ด้วยเวลา wall แยกจากที่ไม่มี record) และขอบ min(live, ที่ขาด) เมื่อตายด้วย exit;
   `py4d_fork.load_chain` อ่าน arm ที่ไม่เคยเริ่มใน attempt ที่ตายว่าไม่มี record
-- **สถานะ:** ปิดใน runner (ยังไม่มีคำตอบ fork ใดของ `fresh-1211`) ที่ยังเปิดอยู่ข้างกัน: การจัดคลาสคำตอบที่ถูกหยุดด้วยเวลาจำกัด (การ kill ทิ้ง runaway ไว้โดยไม่มี record ซึ่ง script จัดเป็น hit
-  และการรันซ้ำจะสร้างใหม่): A7 ไม่ตั้ง kill อัตโนมัติ และให้ master agent ตัดสินการจัดคลาส; และ arm ที่เขียน record ครบแล้ว exit ไม่ใช่ 0 (ตายโดยไม่มีคำตอบ hit: runner หยุดโดยไม่สร้าง `-r2`
-  และไม่มีอะไรเป็น `DONE`; A5 ไม่ได้บอกว่าต่อจากนั้นทำอะไร)
+- **สถานะ:** ปิดใน runner (ยังไม่มีคำตอบ fork ใดของ `fresh-1211`) สองคำถามที่เปิดไว้ข้างกัน advisor ตัดสินแล้ว 2026-12-15 ปักใน A7 `decided_2026_12_15` โดยไม่แก้โค้ด:
+  (a) arm ที่เขียน record ครบแล้ว exit ไม่ใช่ 0 ยังทำให้ runner หยุด; master อ่านเฉพาะ log ของมัน ไม่เปิดคำตอบ และ arm นั้นนับ (บันทึก exit ไม่เสียสิทธิ์รันซ้ำ; `read-ban` / `read-pair` ยังต้อง exit 0)
+  ก็ต่อเมื่อ exit อยู่หลัง record สุดท้าย (บรรทัด `M/M done` สุดท้ายมาก่อน traceback) และทุก record ครบ (`missing` ว่างใน `dead.json`; `--complete` exit 1 กับ arm แบบนี้โดยออกแบบ
+  จึงอ่านแค่เหตุของมัน) นอกนั้นนำกลับมา; ใครรันการอ่านต่อ (runner ไม่รันและไม่เขียน `DONE`) ยังไม่ได้ตัดสิน; (b) การหยุดเมื่อถึงเวลาจำกัดใช้นาฬิกาอย่างเดียวและเป็นบรรทัดตาย: คำตอบกลางทางไม่มี record จึงเป็น hit และถูกสร้างใหม่ใน `-r2`
+  runaway ยังผิด และหลังหยุดปล่อย engine lock และไม่เหลือ llama-server การทดสอบ runaway คือการทดสอบ sticky ของ `py4f_dead.py` เท่านั้น (record ที่จบ `length` / `loop uncaught` หรือผู้กิน pool)
+  ซึ่งชี้คำตอบที่ยังสร้างอยู่ตอนหยุดไม่ได้ (ไม่มี record; `RUNAWAY_TOKENS` ตั้งเฉพาะ cut row) คำตอบที่วนอยู่กลางทางตอนนาฬิกาหยุดจึงเป็น hit: บันทึกช่องว่างนี้ไว้ ไม่ได้ตัดสิน และไม่เพิ่ม threshold
 - **วิธีไม่ให้ซ้ำ:** ทุก arm ของการรันซ้ำต้องคาดหวังจากแผนของ stage ไม่ใช่จากที่ attempt ที่ตายบังเอิญเขียนไว้; เขียนเครื่องหมาย `DONE` หลังการอ่านจบด้วย exit 0 เท่านั้น
