@@ -575,6 +575,13 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   tree without `http_send`, `run-02fd0be` among them (A7's fork tree until the new tree passes its gates), keeps the old policy
   unchanged: a failed connect retried, a write abort still raised. `tools/test_py4d_fork_post.py` (19 tests; 5 failed with only the
   hooks added, `ab6b2af`).
+- **Note: what the fork path loses and keeps against the old policy (2026-12-15, read from the code):** on a tree with `http_send`, a
+  connect TIME-OUT is no longer retried: `http_send` raises it at once as a `URLError` wrapping the `TimeoutError`
+  (`tools/igc/tir4b.py:4008`), where the old `connect_retry_post` retried every `OSError` at connect, the time-out included
+  (`scripts/pc/py4d_fork.py:126`, the path a tree without `http_send`, `run-02fd0be` among them, still takes).
+  WinError 10055 (WSAENOBUFS) at connect is an `OSError` that is neither a time-out nor a refusal, so it is still resent. `SEND_WAITS`
+  equals the old `CONNECT_WAITS`: (1, 2, 4, 8, 16, 32, 60, 60, 60) s (`tir4b.py:3961`, `py4d_fork.py:79`). Tests:
+  `tools/test_py4d_fork_post.py` `test_a_connect_time_out_is_raised_at_once`, `test_a_connect_failure_is_sent_again` (ENOBUFS).
 - **Status:** fix built (above); open until it is in a frozen tree.
 - **How not to repeat it:** a first pass split into chunks is planned with a whole-chunk re-run rule written before the run (what counts,
   what is kept and never pooled); a stage that cannot survive one dropped connection is a known cost per chunk, not a surprise.
@@ -621,6 +628,24 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   `-r2`, the runaway stays wrong, and after it the engine lock is released and no llama-server is left. The runaway's test is `py4f_dead.py`'s sticky test only (a record
   finished `length` / `loop uncaught`, or the pool filler); it cannot name an answer still generating at the stop (no record; `RUNAWAY_TOKENS` is armed on cut rows only), so a
   looping answer in flight at a clock stop is hit: that gap is recorded, not decided, and no threshold was added.
+- **Clock stop, replaced (advisor, 2026-12-15, later the same day; A7 `clock_stop_2026_12_15`, which names the sentences it supersedes,
+  (b)'s "taken by the clock alone ... a dead line" among them; the text above is kept as written):** no stop by the clock while the arm's
+  `M/M done` or its token progress still moves; the 22 h / 24 h marks are a look, not a stop. Only `stall_kill.sh`'s own rule stops an arm
+  (tir4b logged "the KV pool is full" and no answer finished for 2,700 s from the first such line after the last finished answer;
+  `stall_kill.sh:19-21`, 45 min fixed before any arm was read, `:6`): a dead line with no runaway by definition, every answer in flight hit.
+  Read from the code, not a run: a runaway at `--live 4` (np 5), `-c 262144`, `-kvu` gets a `length` record only when it is left alone in
+  the pool (`tir4b.py:1559-1561`, `:1632-1634`); with other answers in flight the shared pool fills first and llama-server errors EVERY
+  processing slot with "Context size has been exceeded." (`C:/AI/llama.cpp-mip2` `tools/server/server-context.cpp:3603-3635`, after the
+  KV retry pair `src/llama-context.cpp:1766` and `server-context.cpp:3644`); tir4b resends after 30 s, up to 120 times
+  (`tir4b.py:4035-4068`), and if `stall_kill` stops the arm first the runaway has no record: the pool-filler path. There `judge` named the
+  longest RECORDED answer in flight as the filler, so a finished bystander could be fixed wrong; now (`py4f_dead.py`, `964830d`, `1c7d052`)
+  no recorded answer is named when an answer in flight has no record, and the longest recorded one still is when every answer in flight has
+  a record (`tools/test_py4f_dead.py`: `test_a_pool_filler_with_no_record_makes_no_recorded_answer_sticky`, red on `7ec2bd5`;
+  `test_every_answer_recorded_and_none_reaching_the_count_names_the_longest`). At the peak sizing the three other answers can hold
+  149,561 cells, so the runaway may hold 112,583 when the pool fills, under the majority line (131,072): then no filler is named at all. A
+  hand stop, if one still happens: pin (a) stands (stop, read nothing, bring it back; `DONE` never by hand), and an answer with no record
+  after `-r3` is scored as a `length` answer, for either arm, its pair kept in the count and reported apart; `read-ban` does not do this
+  yet (it reports such pairs unmeasured).
 - **How not to repeat it:** every arm of a rerun must be expected from the stage's plan, not from what the dead attempt happened to write; a `DONE` mark is written only after the read exits 0.
 
 ---
@@ -1131,6 +1156,12 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   tir4b เองจึงใช้กฎเดียวจากแหล่งเดียว (การเขียนที่ถูก abort ส่งซ้ำด้วย body และ seed เดิม, error ระหว่างอ่าน reply ไม่ส่งซ้ำ, ถูกปฏิเสธก่อนได้คำตอบใดให้ raise ทันที,
   time-out ไม่ retry, ใช้ `SEND_WAITS` ของ tree) tree ที่ไม่มี `http_send` รวมถึง `run-02fd0be` (tree ของขั้น fork ตาม A7 จนกว่า tree ใหม่จะผ่าน gate) ใช้นโยบายเดิม
   ไม่เปลี่ยน: connect ที่ล้มเหลว retry, การเขียนที่ถูก abort ยัง raise `tools/test_py4d_fork_post.py` (19 test; 5 test fail เมื่อเพิ่มแค่ hook, `ab6b2af`)
+- **หมายเหตุ: ทาง fork เสียอะไรและยังได้อะไรเทียบกับนโยบายเดิม (2026-12-15 อ่านจากโค้ด):** บน tree ที่มี `http_send` connect ที่ TIME-OUT
+  ไม่ถูก retry แล้ว: `http_send` raise ทันทีเป็น `URLError` ที่ห่อ `TimeoutError` (`tools/igc/tir4b.py:4008`) ขณะที่ `connect_retry_post` เดิม retry
+  ทุก `OSError` ตอน connect รวม time-out (`scripts/pc/py4d_fork.py:126` ทางที่ tree ที่ไม่มี `http_send` รวมถึง `run-02fd0be` ยังใช้) WinError 10055
+  (WSAENOBUFS) ตอน connect เป็น `OSError` ที่ไม่ใช่ time-out และไม่ใช่การปฏิเสธ จึงยังส่งซ้ำ `SEND_WAITS` เท่ากับ `CONNECT_WAITS` เดิม:
+  (1, 2, 4, 8, 16, 32, 60, 60, 60) วินาที (`tir4b.py:3961`, `py4d_fork.py:79`) test: `tools/test_py4d_fork_post.py`
+  `test_a_connect_time_out_is_raised_at_once`, `test_a_connect_failure_is_sent_again` (ENOBUFS)
 - **สถานะ:** สร้างการแก้แล้ว (ด้านบน); เปิดจนกว่าจะอยู่ใน frozen tree
 - **วิธีไม่ให้ซ้ำ:** first pass ที่แบ่งเป็น chunk ต้องเขียนกฎการรันซ้ำทั้ง chunk ก่อนรัน (อะไรนับ อะไรเก็บไว้และไม่รวม) stage ที่รอด connection หลุดครั้งเดียวไม่ได้
   เป็นต้นทุนที่รู้ล่วงหน้าต่อ chunk ไม่ใช่เรื่องเซอร์ไพรส์
@@ -1169,4 +1200,17 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   จึงอ่านแค่เหตุของมัน) นอกนั้นนำกลับมา; ใครรันการอ่านต่อ (runner ไม่รันและไม่เขียน `DONE`) ยังไม่ได้ตัดสิน; (b) การหยุดเมื่อถึงเวลาจำกัดใช้นาฬิกาอย่างเดียวและเป็นบรรทัดตาย: คำตอบกลางทางไม่มี record จึงเป็น hit และถูกสร้างใหม่ใน `-r2`
   runaway ยังผิด และหลังหยุดปล่อย engine lock และไม่เหลือ llama-server การทดสอบ runaway คือการทดสอบ sticky ของ `py4f_dead.py` เท่านั้น (record ที่จบ `length` / `loop uncaught` หรือผู้กิน pool)
   ซึ่งชี้คำตอบที่ยังสร้างอยู่ตอนหยุดไม่ได้ (ไม่มี record; `RUNAWAY_TOKENS` ตั้งเฉพาะ cut row) คำตอบที่วนอยู่กลางทางตอนนาฬิกาหยุดจึงเป็น hit: บันทึกช่องว่างนี้ไว้ ไม่ได้ตัดสิน และไม่เพิ่ม threshold
+- **การหยุดด้วยนาฬิกา แทนที่แล้ว (advisor, 2026-12-15 ช่วงหลังของวันเดียวกัน; A7 `clock_stop_2026_12_15` ซึ่งระบุประโยคที่ถูกแทน รวมถึง "ใช้นาฬิกาอย่างเดียว ...
+  เป็นบรรทัดตาย" ของ (b); ข้อความข้างบนคงตามที่เขียน):** ไม่หยุดด้วยนาฬิกาตราบที่ `M/M done` หรือ token ของ arm ยังขยับ เวลา 22 / 24 ชั่วโมงเป็นจุดดู ไม่ใช่จุดหยุด
+  ที่หยุด arm ได้มีแค่กฎของ `stall_kill.sh` เอง (tir4b เขียน "the KV pool is full" แล้วไม่มีคำตอบใดจบนาน 2,700 วินาทีนับจากบรรทัดแรกแบบนั้นหลังคำตอบที่จบล่าสุด;
+  `stall_kill.sh:19-21` 45 นาทีที่ตั้งก่อนอ่าน arm ใด `:6`): เป็นบรรทัดตายที่ไม่มี runaway โดยนิยาม ทุกคำตอบกลางทางเป็น hit อ่านจากโค้ด ไม่ใช่การรัน: runaway ที่
+  `--live 4` (np 5), `-c 262144`, `-kvu` ได้ record `length` ก็ต่อเมื่อเหลืออยู่ลำพังใน pool (`tir4b.py:1559-1561`, `:1632-1634`); เมื่อมีคำตอบอื่นกลางทาง pool ที่ใช้ร่วมเต็มก่อน
+  และ llama-server ส่ง error "Context size has been exceeded." ให้ทุก slot ที่ทำงาน (`C:/AI/llama.cpp-mip2` `tools/server/server-context.cpp:3603-3635` หลังคู่ KV retry
+  `src/llama-context.cpp:1766` และ `server-context.cpp:3644`); tir4b ส่งใหม่หลัง 30 วินาที ไม่เกิน 120 ครั้ง (`tir4b.py:4035-4068`) และถ้า `stall_kill` หยุด arm ก่อน runaway
+  ไม่มี record: คือทางผู้กิน pool ตรงนั้น `judge` เคยระบุคำตอบกลางทางที่มี record ยาวสุดเป็นผู้กิน pool คำตอบข้างเคียงที่จบแล้วจึงอาจถูกตรึงว่าผิด ตอนนี้ (`py4f_dead.py`,
+  `964830d`, `1c7d052`) ไม่ระบุคำตอบที่มี record ใดเมื่อมีคำตอบกลางทางที่ไม่มี record และยังระบุตัวที่ยาวสุดเมื่อทุกคำตอบกลางทางมี record (`tools/test_py4f_dead.py`:
+  `test_a_pool_filler_with_no_record_makes_no_recorded_answer_sticky` fail บน `7ec2bd5`; `test_every_answer_recorded_and_none_reaching_the_count_names_the_longest`)
+  ที่ขนาด peak คำตอบอื่นสามอันถือได้ 149,561 เซลล์ runaway จึงอาจถือแค่ 112,583 ตอน pool เต็ม ต่ำกว่าเส้นเกินครึ่ง (131,072): บรรทัดนั้นจึงไม่ระบุผู้กิน pool เลย
+  ถ้ายังมีการหยุดด้วยมือ: pin (a) คงเดิม (หยุด ไม่อ่านอะไร นำกลับมา ไม่เขียน `DONE` ด้วยมือ) และคำตอบที่ไม่มี record หลัง `-r3` ให้คะแนนแบบคำตอบ `length` ไม่ว่า arm ใด
+  คู่ของมันอยู่ในการนับและรายงานแยก; `read-ban` ยังไม่ทำแบบนี้ (ยังรายงานคู่แบบนี้เป็น unmeasured)
 - **วิธีไม่ให้ซ้ำ:** ทุก arm ของการรันซ้ำต้องคาดหวังจากแผนของ stage ไม่ใช่จากที่ attempt ที่ตายบังเอิญเขียนไว้; เขียนเครื่องหมาย `DONE` หลังการอ่านจบด้วย exit 0 เท่านั้น

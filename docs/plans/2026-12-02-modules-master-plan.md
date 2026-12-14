@@ -364,6 +364,13 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    last answer act, two `--cover-cap` windows, armed only on cut rows; or the answer that filled the pool, `POOL_MAJORITY` 0.5). **Gap, not decided:** neither reaches an answer
    still generating at the stop (both need a record, and `fresh-1211`'s banks are turn-end forks, not cut rows), so every answer in flight at a clock stop is hit, a looping
    one included; no threshold was added.
+   **Replaced later on 2026-12-15 (advisor), pinned in A7 `clock_stop_2026_12_15` (which names the superseded sentences; the text above stays as written):** no stop by
+   the clock while the arm's `M/M done` or token progress moves; 22 h / 24 h are a look, not a stop. Only `stall_kill.sh`'s own rule stops an arm (pool-full lines and no
+   answer finished for 2,700 s, the 45 min fixed before any arm was read): a dead line with no runaway by definition, every answer in flight hit. Read from the code, not a
+   run (PB-43): a runaway at `--live 4` gets a `length` record only alone in the pool; with others in flight llama-server errors every processing slot when the pool fills,
+   tir4b resends, and a `stall_kill` stop leaves it with no record. `py4f_dead.py` (`964830d`, `1c7d052`) no longer names the longest recorded answer as the filler when an
+   answer in flight has no record (a finished bystander could have been fixed wrong). A hand stop, if one still happens: pin (a) stands; an answer with no record after
+   `-r3` is scored as `length`, its pair kept in the count and reported apart; `read-ban` does not do this yet (open: the master's call).
    **The fork stage's failure path (PB-43; the runner fixed 2026-12-14, pinned in A7, before any fork answer of `fresh-1211` exists).** *What the code did at `60017ad`*
    (read from the code, the `py4f_dead.py` verdicts reproduced on scratch folders): (a) an arm whose `tir4b` exits non-zero stops the stage, the arms after it never start;
    (b) with the reference dead, the banned arm had no `arm.json`, `py4f_dead.py` expected nothing of it, `-r2` wrote it an empty record list and a written `tir4b exit 0`,
@@ -990,6 +997,12 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    (record ที่จบ `length` หรือ `loop uncaught`, `RUNAWAY_TOKENS` = 2 x 32,768 หลัง answer act ล่าสุด สองหน้าต่าง `--cover-cap` ตั้งเฉพาะ cut row; หรือคำตอบที่กิน pool เต็ม `POOL_MAJORITY` 0.5)
    **ช่องว่าง ยังไม่ตัดสิน:** ทั้งสองไม่ถึงคำตอบที่ยังสร้างอยู่ตอนหยุด (ต้องมี record และ bank ของ `fresh-1211` เป็น fork ที่ปลาย turn ไม่ใช่ cut row) ทุกคำตอบกลางทางตอนนาฬิกาหยุดจึงเป็น hit
    รวมคำตอบที่กำลังวน; ไม่เพิ่ม threshold
+   **แทนที่ภายหลังในวันเดียวกัน 2026-12-15 (advisor) ปักใน A7 `clock_stop_2026_12_15` (ระบุประโยคที่ถูกแทน ข้อความข้างบนคงตามที่เขียน):** ไม่หยุดด้วยนาฬิกาตราบที่
+   `M/M done` หรือ token ของ arm ยังขยับ 22 / 24 ชั่วโมงเป็นจุดดู ไม่ใช่จุดหยุด ที่หยุด arm ได้มีแค่กฎของ `stall_kill.sh` เอง (บรรทัด pool เต็มและไม่มีคำตอบใดจบนาน 2,700 วินาที
+   45 นาทีที่ตั้งก่อนอ่าน arm ใด): เป็นบรรทัดตายที่ไม่มี runaway โดยนิยาม ทุกคำตอบกลางทางเป็น hit อ่านจากโค้ด ไม่ใช่การรัน (PB-43): runaway ที่ `--live 4` ได้ record `length`
+   ก็ต่อเมื่ออยู่ลำพังใน pool; เมื่อมีคำตอบอื่นกลางทาง llama-server ส่ง error ให้ทุก slot ที่ทำงานเมื่อ pool เต็ม tir4b ส่งใหม่ และการหยุดของ `stall_kill` ทิ้งมันไว้โดยไม่มี record
+   `py4f_dead.py` (`964830d`, `1c7d052`) ไม่ระบุคำตอบที่มี record ยาวสุดเป็นผู้กิน pool แล้วเมื่อมีคำตอบกลางทางที่ไม่มี record (คำตอบข้างเคียงที่จบแล้วอาจถูกตรึงว่าผิด)
+   ถ้ายังมีการหยุดด้วยมือ: pin (a) คงเดิม คำตอบที่ไม่มี record หลัง `-r3` ให้คะแนนแบบ `length` คู่ของมันอยู่ในการนับและรายงานแยก; `read-ban` ยังไม่ทำแบบนี้ (ยังเปิด: การตัดสินของ master)
    **Failure path ของขั้น fork (PB-43; แก้ runner แล้ว 2026-12-14 ปักใน A7 ก่อนมีคำตอบ fork ใดของ `fresh-1211`)** *โค้ดที่ `60017ad` ทำอะไร* (อ่านจากโค้ด คำตัดสินของ
    `py4f_dead.py` reproduced บนโฟลเดอร์ scratch): (a) arm ที่ `tir4b` exit ไม่ใช่ 0 หยุด stage และ arm ถัดไปไม่เริ่ม; (b) เมื่อ reference ตาย arm ที่ถูก ban ไม่มี `arm.json`
    `py4f_dead.py` ไม่คาดหวังอะไรจากมัน `-r2` เขียน record ว่างกับ `tir4b exit 0` ให้มัน ไม่ตรวจ exit ของ `read-ban` และเขียน `DONE` ทั้งที่ไม่มี arm ที่ถูก ban; (c) ล็อกถูกปฏิเสธทิ้ง
