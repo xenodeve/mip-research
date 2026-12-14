@@ -579,13 +579,14 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   a rerun (`-r2`, `-r3`, at most two) regenerates only the answers with no complete record that were hit, never a sticky answer; a dead arm's finished answers stand; the stage is read
   over its attempts; a pair counts only when both arms have it. The 2026-12-14 text "a dead arm is re-run whole, its partial answers never counted" and the hand procedure (move the
   folder aside as `<folder>-deadN`) are withdrawn: they would have re-rolled the sticky answers ([modules plan, PY4f, "The fork stage's failure path"](../plans/2026-12-02-modules-master-plan.md)).
-- **Fix (runner on main, 2026-12-14; `tools/test_py4f_fork_failpath.py`, 15 tests, 12 of them failed on `4141d51`'s runner):** `py4f_dead.py` expects an arm with no `arm.json` whole
+- **Fix (runner on main, 2026-12-14; `tools/test_py4f_fork_failpath.py`, 18 tests, 15 of them failed on `4141d51`'s runner with only the test hooks added):** `py4f_dead.py` expects an arm with no `arm.json` whole
   (`--bank`, or the attempt before's rerun keys of it), so it is hit and runs in full; an arm with nothing to rerun gets an empty record list and no written exit line; a refused lock
   (exit 3) or a server that did not start leaves a folder no arm started, never judged and reused with no rerun spent; `DONE` only when the last attempt is judged alive, every
-  answer of the bank has a record in each arm over the attempts (`py4f_dead.py --complete`) and `read-ban` / `read-pair` exit 0; `dead.json` counts each arm's answers in flight
-  at each dead line, with the bound min(live, missing) at an exit death; `py4d_fork.load_chain` reads an arm that never started in a dead attempt as no record.
+  answer of the bank has a record in each arm over the attempts (`py4f_dead.py --complete`), each arm's last run ended `tir4b exit 0`, and `read-ban` / `read-pair` exit 0;
+  `dead.json` counts each arm's answers at each dead line (placed in flight by wall time, and with no record apart), with the bound min(live, missing) at an exit death; `py4d_fork.load_chain` reads an arm that never started in a dead attempt as no record.
 - **Status:** closed in the runner (no fork answer of `fresh-1211` exists yet). Open beside it: how an answer stopped by a time limit would be classed (a kill leaves a runaway with
-  no record, which the script classes hit and a rerun would regenerate): A7 wires no automatic kill and leaves the classing to the master agent.
+  no record, which the script classes hit and a rerun would regenerate): A7 wires no automatic kill and leaves the classing to the master agent; and an arm that wrote every
+  record and then exited non-zero (dead with no hit answer: the runner stops with no `-r2` and nothing is `DONE`; A5 does not say what follows).
 - **How not to repeat it:** every arm of a rerun must be expected from the stage's plan, not from what the dead attempt happened to write; a `DONE` mark is written only after the read exits 0.
 
 ---
@@ -1097,11 +1098,13 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   สร้างใหม่เฉพาะคำตอบที่ไม่มี record ครบและถูก hit ไม่รันคำตอบ sticky ซ้ำ; คำตอบที่จบแล้วของ arm ที่ตายยืนอยู่; อ่าน stage รวมทุก attempt; คู่นับก็ต่อเมื่อทั้งสอง arm มีคู่นั้น ข้อความ 2026-12-14
   "arm ที่ตายถูกรันซ้ำทั้งก้อน คำตอบครึ่งทางไม่นับ" และขั้นตอนมือ (ย้ายโฟลเดอร์ไปเป็น `<folder>-deadN`) ถอนแล้ว เพราะจะสุ่มคำตอบ sticky ใหม่
   ([แผน modules, PY4f, "The fork stage's failure path"](../plans/2026-12-02-modules-master-plan.md))
-- **การแก้ (runner บน main, 2026-12-14; `tools/test_py4f_fork_failpath.py` 15 test, 12 test fail บน runner ของ `4141d51`):** `py4f_dead.py` คาดหวัง arm ที่ไม่มี `arm.json` ทั้งก้อน
+- **การแก้ (runner บน main, 2026-12-14; `tools/test_py4f_fork_failpath.py` 18 test, 15 test fail บน runner ของ `4141d51` ที่เพิ่มแค่ hook ของ test):** `py4f_dead.py` คาดหวัง arm ที่ไม่มี `arm.json` ทั้งก้อน
   (`--bank` หรือ rerun keys ของมันจาก attempt ก่อน) มันจึงเป็น hit และรันครบ; arm ที่ไม่มีอะไรให้รันซ้ำได้ record ว่างและไม่มีบรรทัด exit ที่เขียนเอง; ล็อกถูกปฏิเสธ (exit 3) หรือ server ไม่ขึ้น
   ทิ้งโฟลเดอร์ที่ไม่มี arm ใดเริ่ม ไม่ตัดสิน และใช้ซ้ำโดยไม่เสียสิทธิ์รันซ้ำ; `DONE` เมื่อ attempt สุดท้ายถูกตัดสินว่าไม่ตาย ทุกคำตอบของ bank มี record ในแต่ละ arm รวมทุก attempt
-  (`py4f_dead.py --complete`) และ `read-ban` / `read-pair` exit 0 เท่านั้น; `dead.json` นับคำตอบกลางทางของแต่ละ arm ที่บรรทัดตายแต่ละบรรทัด และขอบ min(live, ที่ขาด) เมื่อตายด้วย exit;
+  (`py4f_dead.py --complete`) การรันครั้งสุดท้ายของแต่ละ arm จบ `tir4b exit 0` และ `read-ban` / `read-pair` exit 0 เท่านั้น; `dead.json` นับคำตอบของแต่ละ arm ที่บรรทัดตายแต่ละบรรทัด
+  (ที่วางกลางทางได้ด้วยเวลา wall แยกจากที่ไม่มี record) และขอบ min(live, ที่ขาด) เมื่อตายด้วย exit;
   `py4d_fork.load_chain` อ่าน arm ที่ไม่เคยเริ่มใน attempt ที่ตายว่าไม่มี record
 - **สถานะ:** ปิดใน runner (ยังไม่มีคำตอบ fork ใดของ `fresh-1211`) ที่ยังเปิดอยู่ข้างกัน: การจัดคลาสคำตอบที่ถูกหยุดด้วยเวลาจำกัด (การ kill ทิ้ง runaway ไว้โดยไม่มี record ซึ่ง script จัดเป็น hit
-  และการรันซ้ำจะสร้างใหม่): A7 ไม่ตั้ง kill อัตโนมัติ และให้ master agent ตัดสินการจัดคลาส
+  และการรันซ้ำจะสร้างใหม่): A7 ไม่ตั้ง kill อัตโนมัติ และให้ master agent ตัดสินการจัดคลาส; และ arm ที่เขียน record ครบแล้ว exit ไม่ใช่ 0 (ตายโดยไม่มีคำตอบ hit: runner หยุดโดยไม่สร้าง `-r2`
+  และไม่มีอะไรเป็น `DONE`; A5 ไม่ได้บอกว่าต่อจากนั้นทำอะไร)
 - **วิธีไม่ให้ซ้ำ:** ทุก arm ของการรันซ้ำต้องคาดหวังจากแผนของ stage ไม่ใช่จากที่ attempt ที่ตายบังเอิญเขียนไว้; เขียนเครื่องหมาย `DONE` หลังการอ่านจบด้วย exit 0 เท่านั้น

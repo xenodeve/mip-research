@@ -367,13 +367,15 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    over its attempts (the first attempt's record stands unless a later one replaced a hit answer); a pair counts only when both arms have it. **Withdrawn:** this paragraph's
    2026-12-14 text "a dead arm is re-run whole ..., partial answers never counted" and its hand procedure "move the folder aside as `<folder>-deadN`" (it would have re-rolled
    the sticky answers; A7 names it among the superseded sentences, with `rules.c_arm_dies`' "both arms regenerated" and A5's Thai "each rerun rebuilds both arms on the whole
-   bank"). *The runner now* (`py4f_fork.sh`, `py4f_dead.py`, `py4d_fork.load_chain` on main; `tools/test_py4f_fork_failpath.py`, 15 tests, 12 failed on `4141d51`'s runner):
+   bank"). *The runner now* (`py4f_fork.sh`, `py4f_dead.py`, `py4d_fork.load_chain` on main; `tools/test_py4f_fork_failpath.py`, 18 tests, 15 of which failed on `4141d51`'s runner with only the test hooks added):
    an arm that never started is expected whole (`--bank`, or the attempt before's rerun keys of it), so all its answers are hit and it runs in full in the next attempt; an arm
    with no hit answer is not rerun (an empty record list for the read, no written exit line), and the runner stops if the attempt before's `dead.json` does not know that arm's
    answers; a refused lock (exit 3) or a server that did not start (exit 4, its log kept as `llama-nostart.log`) leaves a folder no arm started, never judged, no `DEAD`,
    reused by the same `--go` with no rerun spent; a started folder is judged and read, never generated again; `DONE` only when the last attempt is judged alive, every answer
-   of the bank has a record in each arm over the attempts (`py4f_dead.py --complete`, ids and `dead.json` only) and `read-ban` (and `read-pair`) exit 0; `dead.json` counts each
-   arm's answers in flight at each dead line, and at an exit death the bound min(live, answers with no record). The dead lines stay A5 corrected_2's, the KV retry pair
+   of the bank has a record in each arm over the attempts (`py4f_dead.py --complete`, ids and `dead.json` only), each arm's last run ended `tir4b exit 0`, and `read-ban`
+   (and `read-pair`) exit 0; `dead.json` counts each arm's answers at each dead line, placed in flight by wall time and with no record apart, and at an exit death the bound
+   min(live, answers with no record). **Open, the master's call (A5 does not say):** an arm that wrote every record and then exited non-zero is dead with no hit answer, so
+   nothing reruns it; the runner then stops with no `-r2` made and nothing is `DONE`. The dead lines stay A5 corrected_2's, the KV retry pair
    included (item 5: classed dead; a retry line kills only through an answer it hits). PB-43 records the holes, PB-42 the headroom.
 2. **Q3's skipped step (CPU): done 2026-12-11.** `b1 shim harness` run alone on `run-8855386`, 9 tests OK
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)); the place frees.
@@ -981,11 +983,13 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    เว้นแต่ attempt ถัดไปแทนคำตอบที่ hit); คู่นับก็ต่อเมื่อทั้งสอง arm มีคู่นั้น **ถอนแล้ว:** ข้อความ 2026-12-14 ของย่อหน้านี้ "arm ที่ตายถูกรันซ้ำทั้งก้อน ... คำตอบครึ่งทางไม่นับ"
    และขั้นตอนมือ "ย้ายโฟลเดอร์ไปเป็น `<folder>-deadN`" (จะสุ่มคำตอบ sticky ใหม่; A7 ระบุไว้ในประโยคที่ถูกแทน พร้อม "both arms regenerated" ของ `rules.c_arm_dies` และ
    "แต่ละครั้งสร้างทั้งสอง arm ใหม่ทั้ง bank" ของ A5 ภาษาไทย) *runner ตอนนี้* (`py4f_fork.sh`, `py4f_dead.py`, `py4d_fork.load_chain` บน main; `tools/test_py4f_fork_failpath.py`
-   15 test, 12 test fail บน runner ของ `4141d51`): arm ที่ไม่เคยเริ่มถูกคาดหวังทั้งก้อน (`--bank` หรือ rerun keys ของมันจาก attempt ก่อน) ทุกคำตอบของมันจึงเป็น hit และรันครบใน attempt
+   18 test, 15 test fail บน runner ของ `4141d51` ที่เพิ่มแค่ hook ของ test): arm ที่ไม่เคยเริ่มถูกคาดหวังทั้งก้อน (`--bank` หรือ rerun keys ของมันจาก attempt ก่อน) ทุกคำตอบของมันจึงเป็น hit และรันครบใน attempt
    ถัดไป; arm ที่ไม่มีคำตอบ hit ไม่ถูกรันซ้ำ (record ว่างสำหรับการอ่าน ไม่มีบรรทัด exit ที่เขียนเอง) และ runner หยุดถ้า `dead.json` ของ attempt ก่อนไม่รู้คำตอบของ arm นั้น; ล็อกถูกปฏิเสธ
    (exit 3) หรือ server ไม่ขึ้น (exit 4, log เก็บเป็น `llama-nostart.log`) ทิ้งโฟลเดอร์ที่ไม่มี arm ใดเริ่ม ไม่ตัดสิน ไม่มี `DEAD` และ `--go` เดิมใช้ซ้ำโดยไม่เสียสิทธิ์รันซ้ำ; โฟลเดอร์ที่เริ่มแล้ว
    ถูกตัดสินและอ่าน ไม่สร้างใหม่; `DONE` เมื่อ attempt สุดท้ายถูกตัดสินว่าไม่ตาย ทุกคำตอบของ bank มี record ในแต่ละ arm รวมทุก attempt (`py4f_dead.py --complete` อ่าน id และ `dead.json`
-   เท่านั้น) และ `read-ban` (และ `read-pair`) exit 0 เท่านั้น; `dead.json` นับคำตอบกลางทางของแต่ละ arm ที่บรรทัดตายแต่ละบรรทัด และเมื่อตายด้วย exit บันทึกขอบ min(live, คำตอบที่ไม่มี record)
+   เท่านั้น) การรันครั้งสุดท้ายของแต่ละ arm จบ `tir4b exit 0` และ `read-ban` (และ `read-pair`) exit 0 เท่านั้น; `dead.json` นับคำตอบของแต่ละ arm ที่บรรทัดตายแต่ละบรรทัด แยกที่วางกลางทางได้ด้วย
+   เวลา wall กับที่ไม่มี record และเมื่อตายด้วย exit บันทึกขอบ min(live, คำตอบที่ไม่มี record) **ยังเปิด เป็นการตัดสินของ master (A5 ไม่ได้บอก):** arm ที่เขียน record ครบแล้ว exit ไม่ใช่ 0
+   ตายโดยไม่มีคำตอบ hit จึงไม่มีอะไรรันมันซ้ำ runner จึงหยุดโดยไม่สร้าง `-r2` และไม่มีอะไรเป็น `DONE`
    บรรทัดตายยังเป็นของ corrected_2 ของ A5 รวมคู่ KV retry (ข้อ 5: จัดเป็นบรรทัดตาย; บรรทัด retry ทำให้ตายผ่านคำตอบที่มัน hit เท่านั้น) PB-43 บันทึกช่องโหว่ PB-42 บันทึก headroom
 2. **ขั้นที่ Q3 ข้ามไป (CPU): เสร็จ 2026-12-11** รัน `b1 shim harness` แยกบน `run-8855386` ผ่าน 9 test
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)) ที่ว่างนี้ปล่อยให้รายการถัดไป
