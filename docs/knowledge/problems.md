@@ -637,14 +637,14 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   the pool (`tir4b.py:1559-1561`, `:1632-1634`); with other answers in flight the shared pool fills first and llama-server errors EVERY
   processing slot with "Context size has been exceeded." (`C:/AI/llama.cpp-mip2` `tools/server/server-context.cpp:3603-3635`, after the
   KV retry pair `src/llama-context.cpp:1766` and `server-context.cpp:3644`); tir4b resends after 30 s, up to 120 times
-  (`tir4b.py:4035-4068`), and if `stall_kill` stops the arm first the runaway has no record: the pool-filler path. There `judge` named the
+  (`tir4b.py:3955-3988` in the fork tree `run-02fd0be`, whose `left()` and `_request` are at the lines above), and if `stall_kill` stops the arm first the runaway has no record: the pool-filler path. There `judge` named the
   longest RECORDED answer in flight as the filler, so a finished bystander could be fixed wrong; now (`py4f_dead.py`, `964830d`, `1c7d052`)
   no recorded answer is named when an answer in flight has no record, and the longest recorded one still is when every answer in flight has
   a record (`tools/test_py4f_dead.py`: `test_a_pool_filler_with_no_record_makes_no_recorded_answer_sticky`, red on `7ec2bd5`;
   `test_every_answer_recorded_and_none_reaching_the_count_names_the_longest`). At the peak sizing the three other answers can hold
-  149,561 cells, so the runaway may hold 112,583 when the pool fills, under the majority line (131,072): then no filler is named at all. A
-  hand stop, if one still happens: pin (a) stands (stop, read nothing, bring it back; `DONE` never by hand), and an answer with no record
-  after `-r3` is scored as a `length` answer, for either arm, its pair kept in the count and reported apart; `read-ban` does not do this
+  149,561 cells, so the runaway may hold 112,583 when the pool fills, under the majority line (131,072): then no filler is named at all. Pin (a)
+  (`a_exit_after_every_record`, `a_how_read`) stands unchanged. A hand stop (one a person or the coordinator makes; not an arm that dies on
+  its own), if one still happens: an answer with no record after `-r3` is scored as a `length` answer, for either arm, its pair kept in the count and reported apart; `read-ban` does not do this
   yet (it reports such pairs unmeasured).
 - **How not to repeat it:** every arm of a rerun must be expected from the stage's plan, not from what the dead attempt happened to write; a `DONE` mark is written only after the read exits 0.
 
@@ -1206,11 +1206,11 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   `stall_kill.sh:19-21` 45 นาทีที่ตั้งก่อนอ่าน arm ใด `:6`): เป็นบรรทัดตายที่ไม่มี runaway โดยนิยาม ทุกคำตอบกลางทางเป็น hit อ่านจากโค้ด ไม่ใช่การรัน: runaway ที่
   `--live 4` (np 5), `-c 262144`, `-kvu` ได้ record `length` ก็ต่อเมื่อเหลืออยู่ลำพังใน pool (`tir4b.py:1559-1561`, `:1632-1634`); เมื่อมีคำตอบอื่นกลางทาง pool ที่ใช้ร่วมเต็มก่อน
   และ llama-server ส่ง error "Context size has been exceeded." ให้ทุก slot ที่ทำงาน (`C:/AI/llama.cpp-mip2` `tools/server/server-context.cpp:3603-3635` หลังคู่ KV retry
-  `src/llama-context.cpp:1766` และ `server-context.cpp:3644`); tir4b ส่งใหม่หลัง 30 วินาที ไม่เกิน 120 ครั้ง (`tir4b.py:4035-4068`) และถ้า `stall_kill` หยุด arm ก่อน runaway
+  `src/llama-context.cpp:1766` และ `server-context.cpp:3644`); tir4b ส่งใหม่หลัง 30 วินาที ไม่เกิน 120 ครั้ง (`tir4b.py:3955-3988` ใน fork tree `run-02fd0be`) และถ้า `stall_kill` หยุด arm ก่อน runaway
   ไม่มี record: คือทางผู้กิน pool ตรงนั้น `judge` เคยระบุคำตอบกลางทางที่มี record ยาวสุดเป็นผู้กิน pool คำตอบข้างเคียงที่จบแล้วจึงอาจถูกตรึงว่าผิด ตอนนี้ (`py4f_dead.py`,
   `964830d`, `1c7d052`) ไม่ระบุคำตอบที่มี record ใดเมื่อมีคำตอบกลางทางที่ไม่มี record และยังระบุตัวที่ยาวสุดเมื่อทุกคำตอบกลางทางมี record (`tools/test_py4f_dead.py`:
   `test_a_pool_filler_with_no_record_makes_no_recorded_answer_sticky` fail บน `7ec2bd5`; `test_every_answer_recorded_and_none_reaching_the_count_names_the_longest`)
   ที่ขนาด peak คำตอบอื่นสามอันถือได้ 149,561 เซลล์ runaway จึงอาจถือแค่ 112,583 ตอน pool เต็ม ต่ำกว่าเส้นเกินครึ่ง (131,072): บรรทัดนั้นจึงไม่ระบุผู้กิน pool เลย
-  ถ้ายังมีการหยุดด้วยมือ: pin (a) คงเดิม (หยุด ไม่อ่านอะไร นำกลับมา ไม่เขียน `DONE` ด้วยมือ) และคำตอบที่ไม่มี record หลัง `-r3` ให้คะแนนแบบคำตอบ `length` ไม่ว่า arm ใด
+  pin (a) (`a_exit_after_every_record`, `a_how_read`) คงเดิมไม่เปลี่ยน ถ้ายังมีการหยุดด้วยมือ (ที่คนหรือ coordinator ทำ ไม่ใช่ arm ที่ตายเอง): คำตอบที่ไม่มี record หลัง `-r3` ให้คะแนนแบบคำตอบ `length` ไม่ว่า arm ใด
   คู่ของมันอยู่ในการนับและรายงานแยก; `read-ban` ยังไม่ทำแบบนี้ (ยังรายงานคู่แบบนี้เป็น unmeasured)
 - **วิธีไม่ให้ซ้ำ:** ทุก arm ของการรันซ้ำต้องคาดหวังจากแผนของ stage ไม่ใช่จากที่ attempt ที่ตายบังเอิญเขียนไว้; เขียนเครื่องหมาย `DONE` หลังการอ่านจบด้วย exit 0 เท่านั้น
