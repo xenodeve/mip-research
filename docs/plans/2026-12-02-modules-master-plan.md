@@ -291,6 +291,15 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    banned answers did not shorten, so the PB-37 shape stays open for the fork stage;
    (b) `fresh-1211` stage 1, the first pass on `run-62a2258` (~6.2-6.6 h). Then the stage-1 gates, the banks, the A5b bank addendum (with `--live`), and the
    fork stage on `fresh-1211`'s banks with `py4fal` and `py4fta` per A6; each live run after its nine-item report and the advisor's go.
+   **Stage 1 state (2026-12-14; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; frozen tree `run-62a2258`, `scripts/pc/py4f_stage1.sh`):** the
+   first pass runs one chunk per heavy-queue ticket. `c00` is done as `bed4/fp-py4fg-c00-r3` (07:55-08:52; tir4b exit 0, reader exit 0, 0 replies
+   without a verdict, 0 KV-pressure lines by `np_sweep.sh`'s patterns). `c01` (`bed4/fp-py4fg-c01`, started 09:07) stopped at 18 of 90 answers
+   (about 20 min), tir4b exit 1: the client's `sendall` in `send()` raised `ConnectionAbortedError` WinError 10053; the server log shows no refused
+   request and the last request finished normally; the stage stopped with exit 4 as designed, the engine lock was released, no llama-server was left.
+   **Rule fixed before anything is read:** the complete re-run (`fp-py4fg-c01-r2`) counts as the whole chunk; the 18 partial answers are kept on disk,
+   never pooled or counted (the bank's `fp_dirs` takes only folders that pass `fp_done`). One re-run is queued; if it fails the same way, the stage
+   stops and the cause goes to an Opus subagent, since a retry in `send()` means a new frozen tree and a new stamp (a decision, not a quick fix). The
+   case is recorded as [PB-41](../knowledge/problems.md) (open; fix options: a retry in `send()`, or `--resume` in the stage runner).
 2. **Q3's skipped step (CPU): done 2026-12-11.** `b1 shim harness` run alone on `run-8855386`, 9 tests OK
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)); the place frees.
 
@@ -826,6 +835,14 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    ไม่สั้นลง รูป PB-37 จึงยังเปิดสำหรับขั้น fork;
    (b) `fresh-1211` stage 1 first pass บน `run-62a2258` (~6.2-6.6 ชั่วโมง)
    จากนั้น gate ของ stage 1 banks, A5b bank addendum (พร้อม `--live`) และขั้น fork บน bank ของ `fresh-1211` ด้วย `py4fal` และ `py4fta` ตาม A6; ทุกการรันจริงหลังรายงานเก้าข้อและ go ของ advisor
+   **สถานะ stage 1 (2026-12-14; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; frozen tree `run-62a2258`, `scripts/pc/py4f_stage1.sh`):** first pass
+   รันหนึ่ง chunk ต่อหนึ่ง ticket ของคิว heavy `c00` เสร็จเป็น `bed4/fp-py4fg-c00-r3` (07:55-08:52; tir4b exit 0, reader exit 0, คำตอบที่ไม่มี verdict 0,
+   บรรทัด KV-pressure 0 ตามแพตเทิร์นของ `np_sweep.sh`) `c01` (`bed4/fp-py4fg-c01`, เริ่ม 09:07) หยุดที่ 18 จาก 90 คำตอบ (ราว 20 นาที) tir4b exit 1:
+   `sendall` ของ client ใน `send()` raise `ConnectionAbortedError` WinError 10053; log ของ server ไม่มี request ที่ถูกปฏิเสธ และ request สุดท้ายจบปกติ;
+   stage หยุดด้วย exit 4 ตามที่ออกแบบ engine lock ถูกปล่อย ไม่เหลือ llama-server **กฎที่ตรึงก่อนอ่านอะไร:** การรันซ้ำที่ครบทั้ง chunk (`fp-py4fg-c01-r2`)
+   นับเป็นทั้ง chunk; 18 คำตอบที่ได้มาครึ่งทางเก็บไว้บนดิสก์ ไม่รวมและไม่นับ (`fp_dirs` ของ bank รับเฉพาะโฟลเดอร์ที่ผ่าน `fp_done`) รันซ้ำไว้หนึ่งครั้งในคิว
+   ถ้าพังแบบเดิมให้หยุดและส่งสาเหตุให้ Opus subagent เพราะการเพิ่ม retry ใน `send()` หมายถึง frozen tree ใหม่และ stamp ใหม่ (เป็นการตัดสินใจ ไม่ใช่การแก้เร็ว)
+   กรณีนี้บันทึกเป็น [PB-41](../knowledge/problems.md) (เปิด; ทางแก้ที่ชั่ง: retry ใน `send()` หรือ `--resume` ใน runner ของ stage)
 2. **ขั้นที่ Q3 ข้ามไป (CPU): เสร็จ 2026-12-11** รัน `b1 shim harness` แยกบน `run-8855386` ผ่าน 9 test
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)) ที่ว่างนี้ปล่อยให้รายการถัดไป
 

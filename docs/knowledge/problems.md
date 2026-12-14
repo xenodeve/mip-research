@@ -524,6 +524,32 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **How not to repeat it:** a test run inside a per-token loop is timed on the longest slot it can meet before a live run (a smoke
   that runs at a fraction of the card's tok/s with the GPU idle is a host-side cost, read with a profiler before anything else).
 
+### PB-41 A transient client-side socket abort mid-run kills the whole `tir4b` run; `send()` has no retry
+- **Case:** a long `tir4b` run is one process that sends every request through `send()` (urllib; `sendall` on the connection, no retry
+  on a connection error). A socket abort on the client side, even one the server did not cause, raises out of `send()` and ends the run
+  with exit 1, however many answers were already done and however healthy the server is.
+- **Evidence (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; frozen tree `run-62a2258`, runner `scripts/pc/py4f_stage1.sh`,
+  `fresh-1211` stage 1 first pass, 2026-12-14):** the first pass runs one chunk per heavy-queue ticket. `c00` finished as
+  `bed4/fp-py4fg-c00-r3` (07:55-08:52; tir4b exit 0, reader exit 0, 0 replies without a verdict, 0 KV-pressure lines by `np_sweep.sh`'s
+  patterns `purging slot|failed to find|no space|kv cache full`). `c01` (`bed4/fp-py4fg-c01`, started 09:07) stopped at 18 of 90
+  answers (about 20 min), tir4b exit 1: the client's `sendall` in `send()` (`tools/igc/tir4b.py` about line 4446 in the frozen tree)
+  raised `ConnectionAbortedError` WinError 10053. The server log shows no refused request (no 4xx / 5xx line); the last request
+  finished normally, then the channel line "the service closed the connection". The stage runner stopped with exit 4 as designed; the
+  engine lock was released and no llama-server was left. The string 10053 also appears in older `llama.log` files of `bed4/cmp-*` runs
+  (server side; not investigated).
+- **Rule fixed before anything is read:** the complete re-run (`fp-py4fg-c01-r2`) counts as the whole chunk; the 18 partial answers
+  stay on disk and are never pooled or counted (the bank's `fp_dirs` takes only folders that pass `fp_done`). One re-run was queued; if
+  it fails the same way, the stage stops and the cause goes to an Opus subagent, since a retry in `send()` means a new frozen tree and a
+  new stamp (a decision, not a quick fix).
+- **Cause:** not established; the client side aborted a connection the server had answered normally. Whether it is the host (Windows
+  network stack, a firewall or security product, a keep-alive socket reused after the server's idle close) is open.
+- **Fix options to weigh later (none built):** (a) retry `send()` on `ConnectionAbortedError` / `URLError` when the request is
+  idempotent (a retry changes tir4b, so a new frozen tree and stamp); (b) have the stage runner use tir4b's `--resume` (the code
+  mentions `--resume goes on` after a drain) in place of a fresh `-rN` folder, so a stopped chunk continues instead of restarting.
+- **Status:** open.
+- **How not to repeat it:** a first pass split into chunks is planned with a whole-chunk re-run rule written before the run (what counts,
+  what is kept and never pooled); a stage that cannot survive one dropped connection is a known cost per chunk, not a surprise.
+
 ---
 
 ## ภาษาไทย
@@ -988,3 +1014,25 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   int สั้น 0.108 -> 0.038; tuple สั้น 0.353 -> 0.139 ต้นทุนต่อครั้งไม่โตตามความยาว slot อีก ที่เหลือคือความกว้างของ trie (หนึ่งการอ่านต่อตัวอักษรแรก)
 - **วิธีไม่ให้ซ้ำ:** การตรวจที่อยู่ในลูปต่อ token ต้องจับเวลาบน slot ที่ยาวที่สุดที่มันจะเจอก่อน live run (smoke ที่วิ่งได้เศษเสี้ยวของ tok/s ของการ์ดโดย GPU
   ว่าง คือต้นทุนฝั่ง host ให้อ่านด้วย profiler ก่อนอย่างอื่น)
+
+### PB-41 socket ฝั่ง client ถูก abort ชั่วคราวระหว่างรัน ทำให้ `tir4b` ทั้งรันตาย; `send()` ไม่มี retry
+- **กรณี:** `tir4b` ที่รันนานเป็น process เดียวที่ส่งทุก request ผ่าน `send()` (urllib; `sendall` บน connection ไม่มี retry เมื่อ connection error)
+  socket ที่ถูก abort ฝั่ง client แม้ server ไม่ได้เป็นต้นเหตุ จะ raise ออกจาก `send()` และจบรันด้วย exit 1 ไม่ว่าจะเสร็จไปกี่คำตอบและ server จะปกติดีแค่ไหน
+- **หลักฐาน (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; frozen tree `run-62a2258`, runner `scripts/pc/py4f_stage1.sh`,
+  `fresh-1211` stage 1 first pass, 2026-12-14):** first pass รันหนึ่ง chunk ต่อหนึ่ง ticket ของคิว heavy `c00` เสร็จเป็น
+  `bed4/fp-py4fg-c00-r3` (07:55-08:52; tir4b exit 0, reader exit 0, คำตอบที่ไม่มี verdict 0, บรรทัด KV-pressure 0 ตามแพตเทิร์นของ `np_sweep.sh`
+  `purging slot|failed to find|no space|kv cache full`) `c01` (`bed4/fp-py4fg-c01`, เริ่ม 09:07) หยุดที่ 18 จาก 90 คำตอบ (ราว 20 นาที) tir4b exit 1:
+  `sendall` ของ client ใน `send()` (`tools/igc/tir4b.py` ราวบรรทัด 4446 ใน frozen tree) raise `ConnectionAbortedError` WinError 10053 log ของ server
+  ไม่มี request ที่ถูกปฏิเสธ (ไม่มีบรรทัด 4xx / 5xx) request สุดท้ายจบปกติ แล้วตามด้วยบรรทัดของ channel "the service closed the connection" runner ของ stage หยุดด้วย
+  exit 4 ตามที่ออกแบบ; engine lock ถูกปล่อย และไม่เหลือ llama-server สตริง 10053 ยังพบใน `llama.log` เก่าของรัน `bed4/cmp-*` (ฝั่ง server ยังไม่ได้ตรวจ)
+- **กฎที่ตรึงก่อนอ่านอะไร:** การรันซ้ำที่ครบทั้ง chunk (`fp-py4fg-c01-r2`) นับเป็นทั้ง chunk; 18 คำตอบที่ได้มาครึ่งทางเก็บไว้บนดิสก์ ไม่รวมและไม่นับ (`fp_dirs` ของ bank
+  รับเฉพาะโฟลเดอร์ที่ผ่าน `fp_done`) รันซ้ำไว้หนึ่งครั้งในคิว ถ้าพังแบบเดิมให้หยุดและส่งสาเหตุให้ Opus subagent เพราะการเพิ่ม retry ใน `send()` หมายถึง frozen tree ใหม่และ
+  stamp ใหม่ (เป็นการตัดสินใจ ไม่ใช่การแก้เร็ว)
+- **สาเหตุ:** ยังไม่ยืนยัน; ฝั่ง client abort connection ที่ server ตอบปกติไปแล้ว ว่าเป็นของ host (network stack ของ Windows, firewall หรือโปรแกรมความปลอดภัย,
+  socket keep-alive ที่ถูกใช้ซ้ำหลัง server ปิดเพราะ idle) หรือไม่ ยังเปิดอยู่
+- **ทางแก้ที่ควรชั่งต่อไป (ยังไม่สร้าง):** (a) retry `send()` เมื่อเจอ `ConnectionAbortedError` / `URLError` โดยที่ request เป็น idempotent (การ retry เปลี่ยน tir4b จึงต้องมี
+  frozen tree และ stamp ใหม่); (b) ให้ runner ของ stage ใช้ `--resume` ของ tir4b (โค้ดกล่าวถึง `--resume goes on` หลัง drain) แทนโฟลเดอร์ `-rN` ใหม่
+  เพื่อให้ chunk ที่หยุดไปทำต่อได้แทนที่จะเริ่มใหม่
+- **สถานะ:** เปิด
+- **วิธีไม่ให้ซ้ำ:** first pass ที่แบ่งเป็น chunk ต้องเขียนกฎการรันซ้ำทั้ง chunk ก่อนรัน (อะไรนับ อะไรเก็บไว้และไม่รวม) stage ที่รอด connection หลุดครั้งเดียวไม่ได้
+  เป็นต้นทุนที่รู้ล่วงหน้าต่อ chunk ไม่ใช่เรื่องเซอร์ไพรส์
