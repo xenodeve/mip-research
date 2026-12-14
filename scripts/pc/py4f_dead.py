@@ -1,7 +1,8 @@
 """py4f_dead.py: whether a fork stage's attempt is dead, set by a script from the server log's own strings, never by hand (read rules
 addendum A5, rule d as corrected 2026-12-12; modules master plan PY4f). CPU only, no engine.
 
-  python scripts/pc/py4f_dead.py FOLD --arms ARM_REF ARM [--write]
+  python scripts/pc/py4f_dead.py FOLD --arms ARM_REF ARM [--bank BANK --samples 2] [--prev PREV_FOLD] [--write]
+  python scripts/pc/py4f_dead.py --complete FOLD... --arms ARM_REF ARM --bank BANK [--samples 2]   (exit 0: complete; DONE's test)
 
 FOLD is one attempt's fork folder (fork-<bank>, -r2, -r3): its llama.log, its server-wall (the launcher's wall clock when it started
 the server, py4f_fork.sh), and per arm <arm>.log (the `tir4b exit N` line), <arm>/records.json and <arm>/arm.json. Read: ids, finish,
@@ -20,7 +21,13 @@ SLACK_S on both sides. Then, per arm:
 A line that cannot be placed (no server-wall, a record with no wall) fails closed: every answer of every arm is hit, unless the log
 alone shows one answer was in flight at every dead line (exactly one slot processing at each, no other slot launched from the first
 dead line to the end of the log, and that slot's last release equal to one record's final length - 1): fresh94's case.
-The attempt is dead when any arm has a hit answer, or a `tir4b exit` that is not 0 or missing. dead.json holds the matched lines (number,
+The attempts an arm was to make (PB-43): arm.json's keys or its whole bank; with no arm.json (the arm never started), the attempt
+before's rerun keys of the arm (--prev; none: nothing to run, and then no exit line is asked), else the whole bank (--bank, or a
+sibling arm's arm.json): an arm that never started is hit whole and runs in full in the next attempt.
+The attempt is dead when any arm has a hit answer, or a `tir4b exit` that is not 0 or missing (for an arm that was to run). Per arm,
+dead.json counts the answers in flight at each dead line (in_flight_at_dead_lines, those with no record counted at every line) and,
+at an exit death or short records, the bound min(live, answers with no record) (in_flight_at_exit_at_most: the fork run writes no
+in-flight list, so this is a bound, not a count). dead.json holds the matched lines (number,
 clock, class, the slots processing and their counts), the answers each hit, the sticky set with the reason, the hit set, the exits and
 the verdict; --write writes dead.json, rerun-keys-<arm>.json for each arm with a hit answer, and DEAD (one line, the reason) when dead.
 """
@@ -93,16 +100,37 @@ def _records(d):
     return json.loads(p.read_text(encoding='utf-8')) if p.exists() else []
 
 
-def _expected(fold, arm):
-    """The answer keys the arm was to write in this attempt: arm.json's keys (a rerun), else every answer of its bank."""
+def _bank_keys(bank, samples):
+    rows = [json.loads(ln) for ln in Path(bank).read_text(encoding='utf-8').splitlines() if ln.strip()]
+    return F.answer_keys(rows, int(samples or 2))
+
+
+def _expected(fold, arm, bank=None, samples=2, prev=None):
+    """The answer keys the arm was to write in this attempt (PB-43): arm.json's keys (a rerun) or its whole bank; with no arm.json (the
+    arm never started: an arm before it died, or the runner stopped), the previous attempt's rerun keys of this arm in a rerun (none:
+    nothing was to run, the runner writes an empty record list), else the whole bank (`bank`, or the bank a sibling arm's arm.json
+    names). None when nothing says (fail closed: the attempt is dead and the reason says why)."""
     p = Path(fold) / arm / 'arm.json'
-    if not p.exists():
-        return None
-    plan = json.loads(p.read_text(encoding='utf-8'))
-    if 'keys' in plan:
-        return list(plan['keys'])
-    rows = [json.loads(ln) for ln in Path(plan['bank']).read_text(encoding='utf-8').splitlines() if ln.strip()]
-    return F.answer_keys(rows, int(plan.get('samples') or 2))
+    if p.exists():
+        plan = json.loads(p.read_text(encoding='utf-8'))
+        if 'keys' in plan:
+            return list(plan['keys'])
+        return _bank_keys(plan['bank'], plan.get('samples') or 2)
+    if prev is not None:
+        k = Path(prev) / f'rerun-keys-{arm}.json'
+        return json.loads(k.read_text(encoding='utf-8')) if k.exists() else []
+    if bank is None:
+        sib = [json.loads(q.read_text(encoding='utf-8')) for q in sorted(Path(fold).glob('*/arm.json'))]
+        sib = [x for x in sib if 'keys' not in x and x.get('bank')]
+        if not sib:
+            return None
+        bank, samples = sib[0]['bank'], sib[0].get('samples') or samples
+    return _bank_keys(bank, samples)
+
+
+def _live(fold, arm):
+    p = Path(fold) / arm / 'arm.json'
+    return int(json.loads(p.read_text(encoding='utf-8')).get('live') or 0) if p.exists() else None
 
 
 def _exit(fold, arm):
@@ -118,7 +146,7 @@ def total(rec):
     return int(rec.get('prompt_tokens') or 0) + int(rec.get('tokens') or 0) + int(rec.get('injected') or 0)
 
 
-def judge(fold, arms):
+def judge(fold, arms, bank=None, samples=2, prev=None):
     fold = Path(fold)
     log = parse_log(fold / 'llama.log') if (fold / 'llama.log').exists() else dict(pool=None, lines=[], releases=[], launches=[])
     wall0 = None
@@ -129,7 +157,7 @@ def judge(fold, arms):
             wall0 = None
     recs = {a: {F._key(x): x for x in _records(fold / a)} for a in arms}
     exits = {a: _exit(fold, a) for a in arms}
-    expected = {a: _expected(fold, a) for a in arms}
+    expected = {a: _expected(fold, a, bank, samples, prev) for a in arms}
     sticky = {a: {k: 'finished ' + x['finish'] for k, x in recs[a].items() if x.get('finish') in F.WRONG_FINISHES} for a in arms}
     hit = {a: set() for a in arms}
     missing = {a: sorted(set(expected[a] or ()) - set(recs[a])) for a in arms}
@@ -170,7 +198,11 @@ def judge(fold, arms):
         hit[a] -= set(sticky[a])
     why = []
     for a in arms:
-        if exits[a] is None:
+        if expected[a] is None:
+            why.append(f'{a}: its expected answers are unknown (no arm.json, no bank)')
+        if exits[a] is None and expected[a] == [] and not recs[a]:
+            pass   # nothing was to run in this attempt (no hit answer of this arm before it): not run, no exit line
+        elif exits[a] is None:
             why.append(f'{a}: no tir4b exit line')
         elif exits[a] != 0:
             why.append(f'{a}: tir4b exit {exits[a]}')
@@ -178,10 +210,24 @@ def judge(fold, arms):
             why.append(f'{a}: {len(missing[a])} answers with no record')
         if hit[a]:
             why.append(f'{a}: {len(hit[a])} answers in flight at a dead line')
+    def fly_of(a):   # this arm's answers at each dead line: placed in flight by their wall windows, and with no record (counted at
+        # every line, fail closed; a never-started arm's whole bank is there, so it is kept apart from the placed count)
+        out = []
+        for h in lines:
+            mine = [x.split(':', 1)[1] for x in h['in_flight'] if x.split(':', 1)[0] == a]
+            out.append(dict(placed=sum(k in recs[a] for k in mine), no_record=sum(k not in recs[a] for k in mine)))
+        return out
+
+    def at_exit(a):   # an exit death or short records has no line to place it: a bound, min(live, answers with no record)
+        if (exits[a] in (0, None) and not missing[a]) or _live(fold, a) is None:
+            return None
+        return min(_live(fold, a), len(missing[a]))
     return dict(folder=str(fold), dead=bool(why), why=why, pool=log['pool'], placed_by=how, slack_s=SLACK_S,
                 lines=[{k: v for k, v in h.items()} for h in lines],
                 arms={a: dict(records=len(recs[a]), expected=None if expected[a] is None else len(expected[a]), exit=exits[a],
-                              missing=missing[a], sticky=dict(sorted(sticky[a].items())), hit=sorted(hit[a])) for a in arms})
+                              missing=missing[a], sticky=dict(sorted(sticky[a].items())), hit=sorted(hit[a]),
+                              in_flight_at_dead_lines=fly_of(a), in_flight_at_dead_max_placed=max([x['placed'] for x in fly_of(a)] or [0]),
+                              in_flight_at_exit_at_most=at_exit(a), live=_live(fold, a)) for a in arms})
 
 
 def _log_only(log, recs):
@@ -199,6 +245,42 @@ def _log_only(log, recs):
     return got[0] if len(got) == 1 else None
 
 
+def complete(attempts, arms, bank, samples=2):
+    """(ok, why): a fork stage is complete over its attempts (PB-43, DONE's test) when the last attempt is judged and not dead, each
+    arm's last run ended with `tir4b exit 0`, and in every arm every answer of the bank has a record over the attempts (the first attempt's records, then each later attempt's records
+    of the answers the attempt before named hit, as py4d_fork.load_chain reads them). Reads ids and dead.json only, never a verdict."""
+    attempts = [Path(a) for a in attempts]
+    want = set(_bank_keys(bank, samples))
+    why = []
+    deads = []
+    for f in attempts:
+        p = f / 'dead.json'
+        deads.append(json.loads(p.read_text(encoding='utf-8')) if p.exists() else None)
+    if deads[-1] is None:
+        why.append(f'{attempts[-1].name}: no dead.json (not judged)')
+    elif deads[-1].get('dead'):
+        why.append(f'{attempts[-1].name}: dead')
+    for a in arms:
+        got = set()
+        for i, f in enumerate(attempts):
+            keys = {F._key(x) for x in _records(f / a)}
+            if i:
+                named = set(((deads[i - 1] or {}).get('arms') or {}).get(a, {}).get('hit') or ())
+                keys &= named
+                got -= named
+            got |= keys
+        # each arm's own `tir4b exit 0` (PB-43 a): the last attempt in which the arm ran (answers expected of it) ended with exit 0.
+        # Records of an earlier run that died stand under A5 (only its hit answers were rerun); a run that died with no hit answer
+        # (every record written, then a non-zero exit) is never followed by one, so it blocks DONE: A5 does not say what follows
+        ran = [(f, ((d or {}).get('arms') or {}).get(a) or {}) for f, d in zip(attempts, deads)]
+        ran = [(f, x) for f, x in ran if x.get('expected')]
+        if ran and ran[-1][1].get('exit') != 0:
+            why.append(f"{a}: its last run ({ran[-1][0].name}) ended with tir4b exit {ran[-1][1].get('exit')}")
+        if want - got:
+            why.append(f'{a}: {len(want - got)} of {len(want)} answers with no record over the attempts')
+    return not why, why
+
+
 def write(fold, res):
     fold = Path(fold)
     (fold / 'dead.json').write_text(json.dumps(res, indent=1) + '\n', encoding='utf-8')
@@ -214,11 +296,24 @@ def write(fold, res):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    p.add_argument('fold')
+    p.add_argument('fold', nargs='?')
     p.add_argument('--arms', nargs='+', required=True)
+    p.add_argument('--bank', help="the stage's bank: an arm that never started (no arm.json) is expected whole (PB-43)")
+    p.add_argument('--samples', type=int, default=2)
+    p.add_argument('--prev', help='the attempt before (a rerun): an arm that never started is expected its rerun keys from there')
     p.add_argument('--write', action='store_true')
+    p.add_argument('--complete', nargs='+', metavar='ATTEMPT',
+                   help="the stage's attempt folders in order: exit 0 when complete over them (DONE's test), 1 otherwise")
     a = p.parse_args(argv)
-    res = judge(a.fold, a.arms)
+    if a.complete:
+        if not a.bank:
+            p.error('--complete needs --bank')
+        ok, why = complete(a.complete, a.arms, a.bank, a.samples)
+        print(json.dumps(dict(complete=ok, why=why)))
+        sys.exit(0 if ok else 1)
+    if not a.fold:
+        p.error('a fold, or --complete')
+    res = judge(a.fold, a.arms, a.bank, a.samples, a.prev)
     if a.write:
         write(a.fold, res)
     print(json.dumps(dict(dead=res['dead'], why=res['why'], placed_by=res['placed_by'], lines=len(res['lines']),
