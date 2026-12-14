@@ -19,6 +19,8 @@ from tools.igc.token_trie import vocab_pieces  # noqa: E402
 
 tok = AutoTokenizer.from_pretrained(sys.argv[4])
 pieces = vocab_pieces(tok)
+from tools.igc.token_trie import _index  # noqa: E402
+_index(pieces)   # the trie built before the first step, as a live run's channel builds it before the first request
 close = tok.convert_tokens_to_ids('</think>')
 bank = {f"{r['id']}#{r['sample']}": r for r in map(json.loads, open(sys.argv[3], encoding='utf-8'))}
 d = Path(sys.argv[2])
