@@ -85,14 +85,63 @@ def records_of(d):
             for r in json.loads(p.read_text(encoding='utf-8'))]
 
 
+def banks_and_armed(a, d, res):
+    """Fill res['banks'] and res['armed'] (ids hashed, counts only) for the bank files of d by the tree's own arming test."""
+    banks = {}
+    for name in ('room', 'right'):
+        f = d / f'bank-{name}.jsonl'
+        rows = [json.loads(ln) for ln in f.read_text(encoding='utf-8').splitlines() if ln.strip()]
+        banks[name] = rows
+        res['banks'][name] = dict(file=str(f).replace('\\', '/'), sha16=sha16_file(f), forks=len(rows),
+                                  questions=len({r['id'] for r in rows}), pairs=len(rows) * SAMPLES,
+                                  fork_keys_sha16=keys_sha16(f"{r['id']}#{r['sample']}" for r in rows))
+    for name, rows in banks.items():
+        arm = arming(a.tree, a.model, rows)
+        groups = {}
+        for ok, label in ((True, 'armed'), (False, 'not_armed')):
+            mine = [r for r in rows if arm[f"{r['id']}#{r['sample']}"][0] is ok]
+            keys = [f"{r['id']}#{r['sample']}" for r in mine]
+            groups[label] = dict(forks=len(mine), questions=len({r['id'] for r in mine}), pairs=len(mine) * SAMPLES,
+                                 keys_sha16=keys_sha16(keys) if keys else None,
+                                 pair_keys_sha16=keys_sha16(k for r in mine for k in fork_keys(r)) if keys else None,
+                                 category=dict(Counter(r.get('category') for r in mine)))
+            if not ok:
+                groups[label]['by_reason'] = dict(Counter(arm[k][1] for k in keys))
+        groups['keys_sha16_note'] = ("sha256 of the sorted fork keys 'id#sample' (the bank row's own sample) joined by a newline, "
+                                     "first 16 hex; pair_keys_sha16 the same over the pair keys 'id#n', n = sample x 2 + k")
+        res['armed'][name] = groups
+    return banks
+
+
+def main_armed_only(a, d):
+    """A5b for a set drawn after fresh94 (read rules addendum A5's bank_stage.addendum): the banks and the armed / not-armed partition
+    by the named frozen tree's own test, before any fork answer; no KV sizing here (the live rule has its own record)."""
+    res = dict(
+        plan=f'modules master plan PY4f; read rules addendum A5 bank_stage.addendum (A5b) for {a.set}',
+        label='counts and sha16s of the banks and of the armed / not-armed partition at the fork start by the frozen tree named in `tree`; '
+              'no fork answer exists when it is written',
+        by='subagent (Sonnet) for the master agent; CPU only, no engine, no GPU; scripts/pc/py4f_bank_addendum.py --set ' + a.set +
+           '; ids hashed and counts only (no question, gold, value or reply text read out)',
+        build='4B NVFP4 W4A8 · llama.cpp+MIP · PC layer; the arming test run from the frozen tree',
+        tree=str(Path(a.tree).resolve()), banks={}, armed={})
+    banks_and_armed(a, d, res)
+    Path(a.out).write_text(json.dumps(res, indent=1, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
+    print(json.dumps({k: res[k] for k in ('banks', 'armed')}, indent=1))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--tree', required=True)
     ap.add_argument('--model', required=True)
     ap.add_argument('--dir', required=True, help='the set folder: bank-room.jsonl, bank-right.jsonl, fork-bank-*/<arm>/records.json')
     ap.add_argument('--out', required=True)
+    ap.add_argument('--set', default='fresh94', help="the set's name; for any set but fresh94 the file holds the banks and the armed "
+                    "partition only (A5b: fresh-1211), no KV sizing and no attempt-1 text")
     a = ap.parse_args(argv)
     d = Path(a.dir)
+    if a.set != 'fresh94':
+        return main_armed_only(a, d)
     res = dict(
         plan='modules master plan PY4f, Next up item 1 (a): the bank addendum of py4f-fresh-read-rules.json stages.bank_stage.addendum '
              'for fresh94',

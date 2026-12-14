@@ -1,0 +1,79 @@
+{
+ "plan": "modules master plan PY4f; read rules addendum A5 bank_stage.addendum (A5b) for fresh-1211",
+ "label": "counts and sha16s of the banks and of the armed / not-armed partition at the fork start by the frozen tree named in `tree`; no fork answer exists when it is written",
+ "by": "subagent (Sonnet) for the master agent; CPU only, no engine, no GPU; scripts/pc/py4f_bank_addendum.py --set fresh-1211; ids hashed and counts only (no question, gold, value or reply text read out)",
+ "build": "4B NVFP4 W4A8 · llama.cpp+MIP · PC layer; the arming test run from the frozen tree",
+ "tree": "C:\\Users\\xenod\\mip-work\\run-5317b1b",
+ "banks": {
+  "room": {
+   "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211/bank-room.jsonl",
+   "sha16": "1cc1537171cf86a0",
+   "forks": 69,
+   "questions": 49,
+   "pairs": 138,
+   "fork_keys_sha16": "ff3618d656755f68"
+  },
+  "right": {
+   "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211/bank-right.jsonl",
+   "sha16": "73a2fceb36f82400",
+   "forks": 20,
+   "questions": 19,
+   "pairs": 40,
+   "fork_keys_sha16": "a78061ae05377c89"
+  }
+ },
+ "armed": {
+  "room": {
+   "armed": {
+    "forks": 28,
+    "questions": 22,
+    "pairs": 56,
+    "keys_sha16": "59659519b02b1bb1",
+    "pair_keys_sha16": "384439f1a313ae3e",
+    "category": {
+     "reverted after a step back (box value steered)": 26,
+     "never touched by (a)": 2
+    }
+   },
+   "not_armed": {
+    "forks": 41,
+    "questions": 32,
+    "pairs": 82,
+    "keys_sha16": "3a00c6b11f5808b7",
+    "pair_keys_sha16": "9cc88fcb9c723287",
+    "category": {
+     "never touched by (a)": 40,
+     "reverted after a step back (box value steered)": 1
+    },
+    "by_reason": {
+     "no value proved false": 40,
+     "box value holds a dict or a set": 1
+    }
+   },
+   "keys_sha16_note": "sha256 of the sorted fork keys 'id#sample' (the bank row's own sample) joined by a newline, first 16 hex; pair_keys_sha16 the same over the pair keys 'id#n', n = sample x 2 + k"
+  },
+  "right": {
+   "armed": {
+    "forks": 20,
+    "questions": 19,
+    "pairs": 40,
+    "keys_sha16": "a78061ae05377c89",
+    "pair_keys_sha16": "f470485dca199c22",
+    "category": {
+     "reverted after a step back (box value steered) (stored answer ended right)": 19,
+     "never touched by (a) (stored answer ended right)": 1
+    }
+   },
+   "not_armed": {
+    "forks": 0,
+    "questions": 0,
+    "pairs": 0,
+    "keys_sha16": null,
+    "pair_keys_sha16": null,
+    "category": {},
+    "by_reason": {}
+   },
+   "keys_sha16_note": "sha256 of the sorted fork keys 'id#sample' (the bank row's own sample) joined by a newline, first 16 hex; pair_keys_sha16 the same over the pair keys 'id#n', n = sample x 2 + k"
+  }
+ }
+}
