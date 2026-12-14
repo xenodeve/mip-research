@@ -1183,9 +1183,12 @@ def _base_key(cut_key):
     return f"{rid}#{s.split('r', 1)[0]}"
 
 
-def _arm_folder(d):
-    """One arm folder as read_ban reads it: records, verdicts, cut records, cut verdicts, by key."""
+def _arm_folder(d, absent_ok=False):
+    """One arm folder as read_ban reads it: records, verdicts, cut records, cut verdicts, by key. `absent_ok` (load_chain, an attempt
+    judged dead): an arm that never started there (no records.json, PB-43) reads as no record."""
     d = Path(d)
+    if absent_ok and not (d / 'records.json').exists():
+        return {}, {}, {}, {}
     p = d / 'cut' / 'records.json'
     return ({_key(x): x for x in json.loads((d / 'records.json').read_text(encoding='utf-8'))}, _verdicts(d),
             {_key(c): c for c in (json.loads(p.read_text(encoding='utf-8')) if p.exists() else [])}, _verdicts(d / 'cut'))
@@ -1215,14 +1218,15 @@ def load_chain(arm_dirs):
         if i < len(arm_dirs) - 1 and not dj.get('dead'):
             raise ValueError(f'{d.parent}: followed by a rerun, yet its dead.json says it is not dead')
         deads.append(dj)
-    R, V, C, CV = _arm_folder(arm_dirs[0])
+    never = lambda i: bool((deads[i] or {}).get('dead')) and not (arm_dirs[i] / 'records.json').exists()   # noqa: E731
+    R, V, C, CV = _arm_folder(arm_dirs[0], absent_ok=never(0))
     summary, sticky = [], {}
     for i, d in enumerate(arm_dirs):
         dj = deads[i] or {}
         side = (dj.get('arms') or {}).get(arm) or {}
         if i:
             want = set((deads[i - 1].get('arms') or {}).get(arm, {}).get('hit') or ())
-            r2, v2, c2, cv2 = _arm_folder(d)
+            r2, v2, c2, cv2 = _arm_folder(d, absent_ok=never(i))
             extra = sorted(set(r2) - want)
             if extra:
                 raise ValueError(f'{d}: records of answers the attempt before did not name hit: {extra[:5]}')
@@ -1239,7 +1243,7 @@ def load_chain(arm_dirs):
         for k, why in (side.get('sticky') or {}).items():
             sticky.setdefault(k, dict(attempt=d.parent.name, why=why))
         summary.append(dict(folder=d.parent.name, dead=bool(dj.get('dead')), dead_json=deads[i] is not None,
-                            records=len(json.loads((d / 'records.json').read_text(encoding='utf-8'))),
+                            records=0 if never(i) else len(json.loads((d / 'records.json').read_text(encoding='utf-8'))),
                             sticky=sorted(side.get('sticky') or ()), hit=sorted(side.get('hit') or ())))
     for k, s in sticky.items():
         if k in R and R[k].get('finish') not in WRONG_FINISHES:
