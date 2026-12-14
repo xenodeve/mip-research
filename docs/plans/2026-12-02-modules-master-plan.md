@@ -321,7 +321,7 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    answers 20 are armed forks (19 q) and 363 are not armed (349 no value proved false, 14 a dict or a set box value). `prefix_tokens`: 1,046,359 (room) and 229,637 (right), each equal
    to the sum of the lengths of its rows' `prefix_ids`. `outside.json` (456 answers): armed and in no bank 0 (0 q); not banked outside a bank `second_think_close` 3 (2 q); armed by
    its test and in a bank: 20 right (the right bank) and **28 wrong, the room bank's armed share: 28 of its 69 forks (56 answers per arm)**; that test reads the stored first-pass
-   thinking, not the frozen tree's test on the decoded prefix that the bank addendum's partition uses, which is owed (`py4f_bank_addendum.py` is written for `fresh94` and was not run).
+   thinking, not the frozen tree's test on the decoded prefix that the bank addendum's partition uses, which is recorded in the next line.
    **A5b, the KV pool at the PEAK (2026-12-14, CPU; `scripts/pc/py4f_peak_headroom.py`, lengths and counts only; [`py4f-fresh1211-peak-headroom.json`](../../results/modules-1205/py4f-fresh1211-peak-headroom.json)):**
    the pool is `-c 262144` with `-kvu` (one pool shared by the slots; the dry log: np 7, live 6). **Where 10,509 comes from:** PY4e final's kv_check, its smoke's longest *retained*
    continuation (`py2gen-7#3` in `py4eal-ref`; `py4e-final-read-rules.json` `kv_check`); A5's `live_rule` (the largest n <= 6 whose n longest answers plus n x 10,509 fit) reuses it. A
@@ -342,6 +342,7 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    banks and both pairs run at `--live 4` (np 5)**; `py4f_fork.sh` sets it for `fresh-1211` and refuses another value. **No `--live` covers an uncaught loop:** only the cut rows of stage A carry
    `RUNAWAY_TOKENS`; a fork-stage answer that loops fills the pool (`fresh94` attempt 1: 243,573 tokens) and A5's sticky rule handles it (never re-run; the answers in flight at its dead
    lines are hit).
+   **A5b, the armed partition by run-5317b1b (2026-12-15, CPU; `scripts/pc/py4f_bank_addendum.py --set fresh-1211`; counts and sha16s only; [`py4f-fresh1211-bank-addendum.json`](../../results/modules-1205/py4f-fresh1211-bank-addendum.json)):** by the frozen tree's own test on the decoded prefix (`CodeBanRead` arming), the room bank (69 forks / 49 q, sha16 `1cc1537171cf86a0`) is **28 forks armed (22 q, 56 answers per arm, keys_sha16 `59659519b02b1bb1`) and 41 not armed (32 q; 40 no value proved false, 1 a dict or a set box value; keys_sha16 `3a00c6b11f5808b7`)**; the right bank (20 forks / 19 q, sha16 `73a2fceb36f82400`) is 20 armed, 0 not armed. The stored-thinking test above gave the same 28 and 20: no count changed.
    **A5b, time of the fork stage (2026-12-14; basis: fork smoke2, development rows, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer):** A6 is two invocations (the `py4fal` pair first, then
    `--pair py4fta`, whose read-beside needs `fork-bank-room/DONE`); each banned arm is bound by its serial ban steps. The smoke's counts: ban steps 1,402.7 s (`py4fal`) and 1,557.1 s
    (`py4fta`) over 4 reached answers, **351 s and 389 s of ban step per reached answer** (the arm's wall was 1,380 s and 1,972 s, 345 s and 493 s per reached answer: the `py4fal`
@@ -941,8 +942,7 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    7 / 7, 2 / 2, 1 / 1, 1 / 1, 9 / 8; จากคำตอบที่ถูก 383 คำตอบ 20 เป็น fork ที่ armed (19 ข้อ) และ 363 ไม่ armed (349 ไม่มีค่าที่พิสูจน์ว่าผิด, 14 ค่าใน box เป็น dict หรือ set)
    `prefix_tokens`: 1,046,359 (room) และ 229,637 (right) แต่ละอันเท่ากับผลรวมความยาว `prefix_ids` ของแถวใน bank `outside.json` (456 คำตอบ): armed และไม่อยู่ใน bank ใด 0 (0 ข้อ);
    ไม่เข้า bank ภายนอก bank `second_think_close` 3 (2 ข้อ); armed ตาม test ของมันและอยู่ใน bank: ถูก 20 (right bank) และ **ผิด 28 ซึ่งคือส่วน armed ของ room bank: 28 จาก 69 fork
-   (56 คำตอบต่อ arm)**; test นั้นอ่าน thinking ของ first pass ที่เก็บไว้ ไม่ใช่ test บน prefix ที่ถอดรหัสของ frozen tree ซึ่งใช้ในการแบ่งของ bank addendum ซึ่งยังค้าง
-   (`py4f_bank_addendum.py` เขียนไว้สำหรับ `fresh94` และไม่ได้รัน)
+   (56 คำตอบต่อ arm)**; test นั้นอ่าน thinking ของ first pass ที่เก็บไว้ ไม่ใช่ test บน prefix ที่ถอดรหัสของ frozen tree ซึ่งใช้ในการแบ่งของ bank addendum ซึ่งบันทึกไว้ในบรรทัดถัดไป
    **A5b, KV pool ที่ PEAK (2026-12-14, CPU; `scripts/pc/py4f_peak_headroom.py` ความยาวและจำนวนเท่านั้น; [`py4f-fresh1211-peak-headroom.json`](../../results/modules-1205/py4f-fresh1211-peak-headroom.json)):**
    pool คือ `-c 262144` กับ `-kvu` (pool เดียวใช้ร่วมกันทุก slot; log ของ dry: np 7, live 6) **10,509 มาจากไหน:** kv_check ของ PY4e final คือ continuation ที่ *เก็บไว้* ยาวสุดของ smoke
    (`py2gen-7#3` ใน `py4eal-ref`; `kv_check` ใน `py4e-final-read-rules.json`); `live_rule` ที่ A5 ปักไว้ (n มากสุดที่ <= 6 ซึ่ง n คำตอบยาวสุดบวก n x 10,509 พอดีใน pool) ใช้ค่านั้นซ้ำ ความยาวที่เก็บไว้
@@ -961,6 +961,7 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    `fresh-1211` เองและปฏิเสธค่าอื่น
    **ไม่มี `--live` ใดครอบ loop ที่จับไม่ได้:** มีแต่ cut row ของ stage A ที่มี `RUNAWAY_TOKENS`; คำตอบของขั้น fork ที่วนจะกิน pool เต็ม (`fresh94` รอบแรก: 243,573 token) และกฎ sticky ของ A5 รับมือ (ไม่รันซ้ำ;
    คำตอบที่อยู่กลางทางที่บรรทัดตายของมันคือ hit)
+   **A5b, การแบ่ง armed โดย run-5317b1b (2026-12-15, CPU; `scripts/pc/py4f_bank_addendum.py --set fresh-1211`; เฉพาะจำนวนและ sha16; [`py4f-fresh1211-bank-addendum.json`](../../results/modules-1205/py4f-fresh1211-bank-addendum.json)):** ตาม test ของ frozen tree เองบน prefix ที่ถอดรหัส (arming ของ `CodeBanRead`) room bank (69 fork / 49 ข้อ, sha16 `1cc1537171cf86a0`) คือ **armed 28 fork (22 ข้อ, 56 คำตอบต่อ arm, keys_sha16 `59659519b02b1bb1`) และไม่ armed 41 (32 ข้อ; 40 ไม่มีค่าที่พิสูจน์ว่าผิด, 1 ค่าใน box เป็น dict หรือ set; keys_sha16 `3a00c6b11f5808b7`)**; right bank (20 fork / 19 ข้อ, sha16 `73a2fceb36f82400`) armed 20 ไม่ armed 0 test บน thinking ที่เก็บไว้ข้างบนให้ 28 และ 20 เท่ากัน: ไม่มีจำนวนไหนเปลี่ยน
    **A5b, เวลาของขั้น fork (2026-12-14; พื้นฐาน: fork smoke2 บน development rows, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer):** A6 คือสองการเรียก (คู่ `py4fal` ก่อน แล้ว `--pair py4fta` ซึ่ง
    read-beside ต้องมี `fork-bank-room/DONE`); arm ที่ถูก ban แต่ละอันถูกจำกัดด้วย ban step ที่ทำทีละอัน ตัวเลขของ smoke: ban step 1,402.7 วินาที (`py4fal`) และ 1,557.1 วินาที (`py4fta`) บน 4 คำตอบที่ถึง ban
    **351 และ 389 วินาทีของ ban step ต่อหนึ่งคำตอบที่ถึง** (wall ของ arm 1,380 และ 1,972 วินาที คือ 345 และ 493 วินาทีต่อหนึ่งคำตอบที่ถึง: wall ของ `py4fal` เท่ากับ ban step ของมัน คำตอบจึงซ้อนกันน้อย
