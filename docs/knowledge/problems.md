@@ -434,6 +434,13 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   banks is queued to read whether the 4 shorten). The lengthening is ban-related again (the reference's continuations stayed 25-150), and a ban step
   on these long turns costs about 50 ms (673-687 s an answer), so the arm is bound by the serial ban step. Counts and the time estimate for
   `fresh-1211`'s fork stage: modules plan, PY4f block.
+- **Met again, the turn anchor read (2026-12-14; fork smoke2, the `py4fta` pair, same frozen tree `run-02fd0be`, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti;
+  development rows, a smoke; `read-py4fta.json` in `mip-work`):** `--turn-anchor` did not shorten the 4 banned answers: continuation 2,821-4,607 tokens against
+  25-150 for the reference (total 15,606 against 759), all `stop`. The answer acts' `before_last_mark` (set in `tir4b.py` `anchor_fields()` as `anchor < answer_start`:
+  the repeat check's window held a mark the model wrote in its reply) was true in 6 of the 7 acts, so the anchored window fired as designed. In `py2gen-58#2` the model
+  wrote extra `</think>` at 17,062 and 25,142; the first rewind took the 25,142 mark with it and landed 353 tokens after the 17,062 mark, the second 769 after it:
+  the rewinds land after the model's earlier extra mark, never before the reply's first round, so the redraw writes on from inside the reply and the turn still runs
+  3,659 tokens; the flag moves where the read starts, not where the rewind lands. Open for the fork stage (the cut's landing point is not what the flag sets).
 
 ### PB-38 Channel-steered `output_block` collides with `stops |= ids.fence` and drops printed Python output; quoted code snippets in `code_output` yield `fits = 0`
 - **Case:** (a) When `--execute` runs a model-written Python block in thinking and returns `output_block` (`\n```output\n...\n```\n`) via `Rollout.queue_steer` instead of plain TOOL-turn `Rollout.inject`, `Rollout.request()` has `stops |= self.ids.fence`, so the opening backticks of `output_block` immediately terminate the request and drop the steered `block output` plan (`done=False, dropped=True`); the model never sees the computed output and reverts to manual tracing. (b) On `code_output` rows under plain `--execute --box` (without steering), the model opens markdown ```` ```python ```` fences to quote the problem's function definition or indented loop snippets without calling `print(...)`, producing `fits = 0` (empty stdout or `IndentationError`); a permanent `seen_fence` guard then disables mid-trace triggers.
@@ -905,6 +912,13 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   คำตอบนั้นสั้นลงหรือไม่) การที่ยาวขึ้นเกี่ยวกับ ban อีกครั้ง (continuation ของ reference ยังอยู่ที่ 25-150) และ step ของ ban บนช่วงยาวเหล่านี้ใช้ราว
   50 ms (673-687 วินาทีต่อคำตอบ) arm จึงถูกจำกัดด้วย step ของ ban ที่ทำทีละอัน ตัวเลขและการประมาณเวลาของขั้น fork ใน `fresh-1211`: modules plan บล็อก
   PY4f
+- **เจออีกครั้ง การอ่านของ turn anchor (2026-12-14; fork smoke2 คู่ `py4fta`, tree ที่แช่แข็งเดิม `run-02fd0be`, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti;
+  development rows เป็น smoke; `read-py4fta.json` ใน `mip-work`):** `--turn-anchor` ไม่ทำให้ 4 คำตอบที่ถูก ban สั้นลง: continuation 2,821-4,607 token เทียบกับ
+  25-150 ของ reference (รวม 15,606 เทียบกับ 759) จบ `stop` ทั้งหมด `before_last_mark` ของการแทรกแซงช่วงคำตอบ (ตั้งใน `tir4b.py` `anchor_fields()` เป็น `anchor < answer_start`:
+  หน้าต่างของ repeat check มีเครื่องหมายที่ model เขียนในคำตอบอยู่) เป็นจริงใน 6 จาก 7 ครั้ง หน้าต่างแบบ anchor จึงทำงานตามที่ออกแบบ ใน `py2gen-58#2` model เขียน
+  `</think>` เพิ่มที่ 17,062 และ 25,142; rewind แรกพาตัว 25,142 ไปด้วยและลงที่ 353 token หลังตัว 17,062 ครั้งที่สองลงที่ 769 หลังมัน: rewind ลงหลัง
+  เครื่องหมายเพิ่มตัวก่อนของ model ไม่เคยก่อนรอบแรกของคำตอบ การเขียนใหม่จึงเขียนต่อจากในคำตอบและ turn ยังยาว 3,659 token; แฟล็กเปลี่ยนที่ที่การอ่านเริ่ม ไม่ใช่ที่ที่ rewind ลง
+  ยังเปิดอยู่สำหรับขั้น fork (จุดลงของการตัดไม่ใช่สิ่งที่แฟล็กตั้ง)
 
 ### PB-38 การ steer `output_block` ผ่าน channel ชน `stops |= ids.fence` จน output หาย และการ quote โค้ดโจทย์ใน `code_output` ได้ `fits = 0`
 - **กรณี:** (a) เมื่อ `--execute` รันบล็อก Python แล้วส่ง `output_block` (`\n```output\n...\n```\n`) กลับผ่าน `queue_steer` แทน `inject` ของ TOOL turn ตัว `Rollout.request()` ที่มี `stops |= self.ids.fence` จะตัดคำขอทันทีที่ backtick เปิดของ `output_block` ทำให้แผน `block output` ถูก drop (`done=False, dropped=True`) โมเดลไม่เคยเห็นผลรันแล้วกลับไปไล่มือผิดเอง (b) บนโจทย์ `code_output` ภายใต้ `--execute --box` เปล่า โมเดลเปิด ```` ```python ```` เพื่อ quote โค้ดโจทย์โดยไม่เรียก `print(...)` ได้ `fits = 0` ทำให้ guard `seen_fence` แบบถาวรปิดการทำงานของโหมด B/C โดยไม่จำเป็น
