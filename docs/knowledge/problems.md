@@ -521,6 +521,21 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   tuple box with 120 items written 15.34 -> 0.195; with 150 written where the false value parts (bans 2 ids) 17.39 -> 0.192; a list
   of 100 two-item lists with 50 written 8.61 -> 0.074; a short int 0.108 -> 0.038; a short tuple 0.353 -> 0.139. The cost per call
   no longer grows with the slot's length; what remains is the trie's breadth (one reading per first character).
+- **The floor after the fix (PB-40b, 2026-12-14, CPU; worktree branch, not yet on `main`, not in a frozen tree):** the smoke2 fork pair on
+  `run-02fd0be` was still bound by the ban step (`py4fta` `py2gen-58#2`: 1,273 s in 19,540 steps, median 1.35 ms, max 1,955 ms; `py4fal`
+  1,403 s in 45,263 steps). Cause, read on the stored streams with the frozen tree's `code_check` as the oracle (`scripts/pc/pb40b_ban_replay.py`):
+  not the slot's length (the slow steps' slot texts are 0-105 characters) but the trie's breadth: every step where a value proved false is
+  live walks ~11,500 readings (8,219 first characters), ~80-110 ms a step on one thread, times the number of live values. Fix:
+  `code_check._char_class`: where a character is the text's last, the readers see it only through its identity when it is ASCII or a
+  character of a value's string, `isalnum` / `isalpha` / `isdigit`, its case maps and its category, so `_cands` reads one character per class
+  at each trie node (`_groups`) and shares the reading; `CodeBanRead.ban` keeps the answer of a slot that took the walk
+  (`BAN_MEMO_CHARS` bound). **Same answer:** `tools/test_pb40b_ban_classes.py` (every character of a code-space sample and the 4B's first
+  characters, on its own against its class, in every grammar context), `test_pb40_ban_speed` at full size with the 4B's pieces, and the
+  stored streams step by step against the frozen 02fd0be `code_check`: `py4fta` 15,201 steps, `py4fal` 13,516, each reference 354, all
+  identical (ids, targets, reason), 0 different. **Measured (one thread, the same process, old then new per step; ms):** `py4fal` p95
+  244.3 -> 0.42, total 433.9 s -> 24.0 s; `py4fta` p95 89.6 -> 8.6, total 233.5 s -> 43.4 s; each reference median 83.4 -> 17.1, total
+  21.1 s -> 5.2 s. The replay covers the kept tokens only (`py4fta` 15,201 of 40,887 live steps, `py4fal` 13,516 of 45,263; the
+  references 354 of 354, their 50 shadow bans matched): tokens a live run rewound are in no file.
 - **How not to repeat it:** a test run inside a per-token loop is timed on the longest slot it can meet before a live run (a smoke
   that runs at a fraction of the card's tok/s with the GPU idle is a host-side cost, read with a profiler before anything else).
 
@@ -546,7 +561,15 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **Fix options to weigh later (none built):** (a) retry `send()` on `ConnectionAbortedError` / `URLError` when the request is
   idempotent (a retry changes tir4b, so a new frozen tree and stamp); (b) have the stage runner use tir4b's `--resume` (the code
   mentions `--resume goes on` after a drain) in place of a fresh `-rN` folder, so a stopped chunk continues instead of restarting.
-- **Status:** open.
+- **Fix (2026-12-14, CPU; worktree branch, not yet on `main`, not in a frozen tree):** option (a), narrowed to the requests the server
+  cannot have taken: `tir4b.http_send` sends urllib's same request with http.client, and sends it again after `SEND_WAITS` (the fork
+  runner's `CONNECT_WAITS` schedule, ~4 min) only when connect() failed or the write of the request raised a `ConnectionError` (10053,
+  10054, a broken pipe): the server's HTTP layer calls the `/completion` handler only after the whole body is read (cpp-httplib
+  `Server::dispatch_request` in `C:/AI/llama.cpp-mip2`), so no slot started and the channel saw no `open`. A failure once the request was
+  written whole is raised as before (the channel's planner and the post-`</think>` ban may have taken its tokens into the rollout); a
+  time-out is not retried. `tools/test_pb41_send_retry.py`. Not covered: the fork stage posts through `scripts/pc/py4d_fork.py`
+  `connect_retry_post`, which retries a failed connect only and still raises on a write abort.
+- **Status:** fix built (above); open until it is in a frozen tree.
 - **How not to repeat it:** a first pass split into chunks is planned with a whole-chunk re-run rule written before the run (what counts,
   what is kept and never pooled); a stage that cannot survive one dropped connection is a known cost per chunk, not a surprise.
 
@@ -1051,6 +1074,20 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   ban 699 ครั้งเท่ากัน **วัดได้ (CPU ของ host, vocabulary จริงของ 4B, process เดียว; วินาทีต่อการเรียก `ban` ก่อน -> หลัง):** box tuple 200 item
   เขียนไป 120 item 15.34 -> 0.195; เขียนไป 150 item ตรงที่ค่าผิดแยกทาง (ban 2 id) 17.39 -> 0.192; list ของ list 2 item 100 ตัวเขียนไป 50 8.61 -> 0.074;
   int สั้น 0.108 -> 0.038; tuple สั้น 0.353 -> 0.139 ต้นทุนต่อครั้งไม่โตตามความยาว slot อีก ที่เหลือคือความกว้างของ trie (หนึ่งการอ่านต่อตัวอักษรแรก)
+- **พื้นที่เหลือหลังการแก้ (PB-40b, 2026-12-14, CPU; branch ของ worktree ยังไม่เข้า `main` ยังไม่อยู่ใน frozen tree):** คู่ fork ของ smoke2 บน
+  `run-02fd0be` ยังติดที่ขั้น ban (`py4fta` `py2gen-58#2`: 1,273 s ใน 19,540 ขั้น median 1.35 ms max 1,955 ms; `py4fal` 1,403 s ใน 45,263 ขั้น)
+  สาเหตุ อ่านบน stream ที่เก็บไว้โดยใช้ `code_check` ของ frozen tree เป็น oracle (`scripts/pc/pb40b_ban_replay.py`): ไม่ใช่ความยาว slot (ข้อความ slot
+  ของขั้นที่ช้ายาว 0-105 ตัวอักษร) แต่เป็นความกว้างของ trie: ทุกขั้นที่ค่าที่พิสูจน์ว่าผิดยัง live ต้องอ่านราว 11,500 ครั้ง (ตัวอักษรแรก 8,219 ตัว) ราว
+  80-110 ms ต่อขั้นบน thread เดียว คูณจำนวนค่าที่ live การแก้: `code_check._char_class`: เมื่อตัวอักษรเป็นตัวสุดท้ายของข้อความ ตัวอ่านเห็นมันผ่าน
+  ตัวตนของมันเมื่อเป็น ASCII หรือเป็นตัวอักษรใน string ของค่า, `isalnum` / `isalpha` / `isdigit`, case map และ category เท่านั้น `_cands` จึงอ่าน
+  ตัวอักษรหนึ่งตัวต่อหนึ่ง class ในแต่ละ node ของ trie (`_groups`) แล้วใช้ผลร่วมกัน; `CodeBanRead.ban` เก็บคำตอบของ slot ที่ต้องเดิน trie
+  (จำกัดด้วย `BAN_MEMO_CHARS`) **คำตอบเท่าเดิม:** `tools/test_pb40b_ban_classes.py` (ทุกตัวอักษรของตัวอย่างจาก code space และตัวอักษรแรกของ 4B
+  อ่านทีละตัวเทียบกับ class ของมัน ในทุกบริบทของไวยากรณ์), `test_pb40_ban_speed` ขนาดเต็มกับ pieces ของ 4B และ stream ที่เก็บไว้ทีละขั้นเทียบกับ
+  `code_check` ของ 02fd0be: `py4fta` 15,201 ขั้น `py4fal` 13,516 ขั้น reference แต่ละอัน 354 ขั้น เหมือนกันทั้งหมด (ids, targets, reason)
+  ต่างกัน 0 **วัดได้ (thread เดียว process เดียวกัน เก่าแล้วใหม่ทุกขั้น; ms):** `py4fal` p95 244.3 -> 0.42 รวม 433.9 s -> 24.0 s; `py4fta` p95
+  89.6 -> 8.6 รวม 233.5 s -> 43.4 s; reference แต่ละอัน median 83.4 -> 17.1 รวม 21.1 s -> 5.2 s replay ครอบเฉพาะ token ที่เก็บไว้ (`py4fta`
+  15,201 จาก 40,887 ขั้นของ live `py4fal` 13,516 จาก 45,263; reference 354 จาก 354 และ shadow ban 50 ตรงกัน): token ที่ live run rewind ไป
+  ไม่มีอยู่ในไฟล์ใด
 - **วิธีไม่ให้ซ้ำ:** การตรวจที่อยู่ในลูปต่อ token ต้องจับเวลาบน slot ที่ยาวที่สุดที่มันจะเจอก่อน live run (smoke ที่วิ่งได้เศษเสี้ยวของ tok/s ของการ์ดโดย GPU
   ว่าง คือต้นทุนฝั่ง host ให้อ่านด้วย profiler ก่อนอย่างอื่น)
 
@@ -1072,7 +1109,14 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **ทางแก้ที่ควรชั่งต่อไป (ยังไม่สร้าง):** (a) retry `send()` เมื่อเจอ `ConnectionAbortedError` / `URLError` โดยที่ request เป็น idempotent (การ retry เปลี่ยน tir4b จึงต้องมี
   frozen tree และ stamp ใหม่); (b) ให้ runner ของ stage ใช้ `--resume` ของ tir4b (โค้ดกล่าวถึง `--resume goes on` หลัง drain) แทนโฟลเดอร์ `-rN` ใหม่
   เพื่อให้ chunk ที่หยุดไปทำต่อได้แทนที่จะเริ่มใหม่
-- **สถานะ:** เปิด
+- **การแก้ (2026-12-14, CPU; branch ของ worktree ยังไม่เข้า `main` ยังไม่อยู่ใน frozen tree):** ทางเลือก (a) จำกัดเฉพาะ request ที่ server รับไป
+  ไม่ได้: `tir4b.http_send` ส่ง request เดียวกับของ urllib ด้วย http.client และส่งซ้ำหลัง `SEND_WAITS` (ตารางเดียวกับ `CONNECT_WAITS` ของ fork
+  runner ราว 4 นาที) เฉพาะเมื่อ connect() ล้มเหลว หรือการเขียน request raise `ConnectionError` (10053, 10054, broken pipe): ชั้น HTTP ของ server
+  เรียก handler ของ `/completion` หลังอ่าน body ครบเท่านั้น (cpp-httplib `Server::dispatch_request` ใน `C:/AI/llama.cpp-mip2`) จึงไม่มี slot เริ่ม
+  และ channel ไม่เห็น `open` ความล้มเหลวหลังเขียน request ครบแล้ว raise เหมือนเดิม (planner ของ channel และ ban หลัง `</think>` อาจรับ token ของมัน
+  เข้า rollout ไปแล้ว); time-out ไม่ retry `tools/test_pb41_send_retry.py` ที่ยังไม่ครอบ: stage ของ fork ส่งผ่าน `connect_retry_post` ของ
+  `scripts/pc/py4d_fork.py` ซึ่ง retry เฉพาะ connect ที่ล้มเหลว และยัง raise เมื่อการเขียนถูก abort
+- **สถานะ:** สร้างการแก้แล้ว (ด้านบน); เปิดจนกว่าจะอยู่ใน frozen tree
 - **วิธีไม่ให้ซ้ำ:** first pass ที่แบ่งเป็น chunk ต้องเขียนกฎการรันซ้ำทั้ง chunk ก่อนรัน (อะไรนับ อะไรเก็บไว้และไม่รวม) stage ที่รอด connection หลุดครั้งเดียวไม่ได้
   เป็นต้นทุนที่รู้ล่วงหน้าต่อ chunk ไม่ใช่เรื่องเซอร์ไพรส์
 

@@ -1097,6 +1097,51 @@ def _depth():
     return d
 
 
+# PB-40b: the candidate walk reads path + c for every child c of a trie node (8,219 first characters on the 4B's pieces, ~11,500
+# readings a step). Where c is the text's last character, the readers look at it only through: its identity when it is ASCII (every
+# set, regex and literal the grammar names is ASCII) or a character of a value's string; str.isalnum / isalpha / isdigit (_elem,
+# _name, _value_start); str.lower (_name's string prefixes); and, inside a string literal, ast.literal_eval of the piece (a lone
+# surrogate cannot be encoded: its own category). So two characters outside those that share (category, isalnum, isalpha, isdigit)
+# read alike, and one reading serves the class. Checked against the reading of every character on its own
+# (tools/test_pb40b_ban_classes.py) and on the stored streams' every step (scripts/pc/pb40b_ban_replay.py).
+_CHAR_CLASS = {}
+
+
+def _char_class(c):
+    """The class of one character for the candidate walk, or None (read on its own: ASCII, or a character whose case map holds an
+    ASCII one)."""
+    hit = _CHAR_CLASS.get(c, False)
+    if hit is not False:
+        return hit
+    import unicodedata
+    if c.isascii() or any(x.isascii() for x in c.lower() + c.upper() + c.casefold()):
+        k = None
+    else:
+        k = (unicodedata.category(c), c.isalnum(), c.isalpha(), c.isdigit())
+    _CHAR_CLASS[c] = k
+    return k
+
+
+def _chars_of(v, acc):
+    """Add to `acc` every character of every str in the literal value v (bytes, numbers and names are ASCII when written)."""
+    if isinstance(v, str):
+        acc.update(v)
+    elif isinstance(v, (list, tuple, set, frozenset)):
+        for x in v:
+            _chars_of(x, acc)
+    elif isinstance(v, dict):
+        for k, x in v.items():
+            _chars_of(k, acc)
+            _chars_of(x, acc)
+
+
+# the characters of slot text one CodeBanRead keeps answers for (PB-40b), summed over its keys: a bound on memory, not a fitted number
+# (4,000,000 characters: a few MB a ban, against 16 GB and 6 answers in flight). A slot that stays open grows by a token a step, so
+# its keys hold quadratically many characters (an answer turn ran 190k-243k tokens, PB-37); past the bound the memo is cleared and
+# the next slots are walked as before PB-40b
+BAN_MEMO_CHARS = 4000000
+
+
 class _Resume:
     """`reach(s + p, V, kind)` for one value V and one slot kind over texts that extend one slot text s, the items before s's last
     committed comma read once. Kept per slot text and moved on when the next slot text extends the last (the items read stay read).
@@ -1324,19 +1369,56 @@ class CodeBanRead(CodeBan):
         stack = [(root, '')]
         while stack:
             node, path = stack.pop()
-            for ch, child in node.items():
-                if ch is _END:
+            # PB-40b: the children in groups (_groups): the reading of path + c for the group's first character serves the group
+            for rep, members in self._groups(node):
+                if rs.reach(path + rep, limit)[0] != 'on':
                     continue
-                p = path + ch
-                if rs.reach(p, limit)[0] != 'on':
-                    continue
-                for t in child.get(_END, ()):
-                    out.append((t, p))
-                stack.append((child, p))
+                for ch, child in members:
+                    p = path + ch
+                    for t in child.get(_END, ()):
+                        out.append((t, p))
+                    stack.append((child, p))
         return out
 
+    def _groups(self, node):
+        """The children of one trie node in groups, in the node's order: [(first character, [(character, child), ...])]: one group
+        per class (_char_class) and one per character read on its own (a class of None, or a character of a value's string). Kept per
+        node for this ban (its values fix the characters read on their own)."""
+        from tools.igc.token_trie import _END
+        cache = self.__dict__.setdefault('_node_groups', {})
+        hit = cache.get(id(node))
+        if hit is not None and hit[0] is node:
+            return hit[1]
+        own = self._value_chars()
+        groups, by = [], {}
+        for ch, child in node.items():
+            if ch is _END:
+                continue
+            cls = None if ch in own else _char_class(ch)
+            if cls is None:
+                groups.append((ch, [(ch, child)]))
+            elif cls in by:
+                by[cls][1].append((ch, child))
+            else:
+                by[cls] = (ch, [(ch, child)])
+                groups.append(by[cls])
+        cache[id(node)] = (node, groups)   # the node kept with it, so its id is never reused while cached
+        return groups
+
+    def _value_chars(self):
+        """Every character a string of a value proved false or of the box value holds (PB-40b: read one by one, never by class)."""
+        own = self.__dict__.get('_own')
+        if own is None:
+            own = set()
+            for v in list(self.false_v) + ([] if self.box_v is UNREAD else [self.box_v]):
+                _chars_of(v, own)
+            self._own = own = frozenset(own)
+        return own
+
     def ban(self, reply_text):
-        """(ids, targets, why): `_ban_reference`'s answer for every reply text (PB-40), its readings of s + piece resumed."""
+        """(ids, targets, why): `_ban_reference`'s answer for every reply text (PB-40), its readings of s + piece resumed. PB-40b: the
+        answer for one slot (its kind and text) and one recursion headroom is kept (`_memo`) and given again, copied, when the same slot
+        comes back (a slot opened again with the same text, a reply rewound and written again)."""
         import sys
         if self.unordered:
             return set(), [], 'not armed: the box value holds a dict or a set'
@@ -1347,6 +1429,23 @@ class CodeBanRead(CodeBan):
             return set(), [], 'no answer slot open'
         kind, s = slot
         limit = sys.getrecursionlimit() - _depth()
+        memo = self.__dict__.setdefault('_memo', {})
+        key = (kind, s, limit)
+        hit = memo.get(key)
+        if hit is None:
+            self._walked = False
+            hit = self._ban_slot(kind, s, limit)
+            if self._walked:   # only an answer that took the candidate walk is kept (the rest cost no more than the lookup)
+                held = self.__dict__.get('_memo_chars', 0) + len(s)
+                if held > BAN_MEMO_CHARS:
+                    memo.clear()
+                    held = len(s)
+                memo[key] = hit
+                self._memo_chars = held
+        ids, targets, why = hit
+        return set(ids), list(targets), why
+
+    def _ban_slot(self, kind, s, limit):
         rb = None
         ids, targets, whole, live = set(), set(), False, False
         for n, F in enumerate(self.false_v):
@@ -1357,6 +1456,7 @@ class CodeBanRead(CodeBan):
             if wh:   # written whole, not finished, on the box value's way: its end is not banned (as PY4e)
                 whole = True
                 continue
+            self._walked = True
             for t, p in self._cands(s, F, kind, self._resume(('false', n), F, kind, s), limit):
                 after = s + p
                 if _OPENER.search(after):
