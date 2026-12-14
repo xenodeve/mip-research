@@ -570,10 +570,12 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   judged dead with no keys.
 - **Evidence (code read at `60017ad`, the `py4f_dead.py` verdicts reproduced on scratch folders on CPU, no engine, the `fork_one` steps after them read from the code, 2026-12-14):** with the reference arm dead, `py4f_dead.py` gives the banned arm `hit` 0 and
   no rerun-keys file; `-r2` then writes an empty record list and a `tir4b exit 0` line for it, `read-ban` raises (its exit is not checked) and `DONE` is still written. A setup-only folder
-  judged by `py4f_dead.py --write` gets `DEAD` and no keys, and the next run spends `-r2` on two arms that are not run.
+  (lock refused) judged by `py4f_dead.py --write` gets `DEAD` and no keys, and the next run spends `-r2` on two arms that are not run; a server that did not start falls through to the same
+  `DEAD` without anyone judging.
 - **Rule fixed before any fork answer of `fresh-1211` exists:** a dead arm is re-run whole, its partial answers kept on disk and never counted, a pair counts only with both arms complete
   ([modules plan, PY4f, "The fork stage's failure path"](../plans/2026-12-02-modules-master-plan.md)); until the runner does it, the dead folder is moved aside by hand and the same command is run again.
-- **Status:** open (the runner does not follow the rule; a gate of the new frozen tree).
+- **Status:** open (the runner does not follow the rule; whether the fix is a runner change before the first fork `--go` or part of the new tree's work is proposed, not decided; the rule's
+  collision with A5's sticky answers is open).
 - **How not to repeat it:** every arm of a rerun must be expected from the stage's plan, not from what the dead attempt happened to write; a `DONE` mark is written only after the read exits 0.
 
 ---
@@ -1078,8 +1080,8 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **กรณี:** stage ที่รันซ้ำเฉพาะคำตอบที่ attempt ที่ตายระบุ (`--keys`) สมมติว่าทุก arm ที่ตายเขียน `arm.json` และ list ของ record arm ที่ exit ไม่ใช่ 0 เก็บและนับคำตอบที่จบไปแล้ว; arm ที่ไม่เคยเริ่มไม่มี list ของ key
   จึงไม่มีอะไรให้รันซ้ำ; โฟลเดอร์ที่มีแต่ `setup` (ล็อกถูกปฏิเสธ หรือ server ไม่ขึ้น) ถูกตัดสินว่าตายโดยไม่มี key
 - **หลักฐาน (อ่านโค้ดที่ `60017ad`, คำตัดสินของ `py4f_dead.py` reproduced บนโฟลเดอร์ scratch บน CPU ไม่มี engine ส่วนขั้นของ `fork_one` ต่อจากนั้นอ่านจากโค้ด, 2026-12-14):** เมื่อ arm อ้างอิงตาย `py4f_dead.py` ให้ arm ที่ถูก ban มี `hit` 0 และไม่มีไฟล์ rerun-keys; `-r2` จึงเขียน list record ว่าง
-  กับบรรทัด `tir4b exit 0` ให้มัน `read-ban` raise (ไม่ตรวจ exit) และ `DONE` ยังถูกเขียน โฟลเดอร์ที่มีแต่ setup ที่ตัดสินด้วย `py4f_dead.py --write` ได้ `DEAD` และไม่มี key และการรันถัดไปเสีย `-r2` กับสอง arm ที่ไม่ถูกรัน
+  กับบรรทัด `tir4b exit 0` ให้มัน `read-ban` raise (ไม่ตรวจ exit) และ `DONE` ยังถูกเขียน โฟลเดอร์ที่มีแต่ setup (ล็อกถูกปฏิเสธ) ที่ตัดสินด้วย `py4f_dead.py --write` ได้ `DEAD` และไม่มี key และการรันถัดไปเสีย `-r2` กับสอง arm ที่ไม่ถูกรัน; server ที่ไม่ขึ้นตกไปที่ `DEAD` เดียวกันโดยไม่มีใครตัดสิน
 - **กฎที่ตรึงก่อนมีคำตอบ fork ใดของ `fresh-1211`:** arm ที่ตายถูกรันซ้ำทั้งก้อน คำตอบที่ได้มาครึ่งทางเก็บบนดิสก์และไม่ถูกนับ คู่นับก็ต่อเมื่อทั้งสอง arm ครบ
   ([แผน modules, PY4f, "The fork stage's failure path"](../plans/2026-12-02-modules-master-plan.md)); จนกว่า runner จะทำตาม ย้ายโฟลเดอร์ที่ตายไปข้างๆ ด้วยมือแล้วรันคำสั่งเดิมซ้ำ
-- **สถานะ:** เปิด (runner ไม่ทำตามกฎ; เป็น gate ของ frozen tree ใหม่)
+- **สถานะ:** เปิด (runner ไม่ทำตามกฎ; ว่าทางแก้เป็นการแก้ runner ก่อน `--go` แรกของขั้น fork หรือเป็นส่วนของงาน tree ใหม่ เสนอ ยังไม่ตัดสิน; การชนของกฎกับคำตอบ sticky ของ A5 ยังเปิด)
 - **วิธีไม่ให้ซ้ำ:** ทุก arm ของการรันซ้ำต้องคาดหวังจากแผนของ stage ไม่ใช่จากที่ attempt ที่ตายบังเอิญเขียนไว้; เขียนเครื่องหมาย `DONE` หลังการอ่านจบด้วย exit 0 เท่านั้น

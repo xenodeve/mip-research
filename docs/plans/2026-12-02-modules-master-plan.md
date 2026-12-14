@@ -291,9 +291,11 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    opened here.
    **Next (as it stands 2026-12-14 evening):** GPU jobs go through the developer's `heavy.sh` FIFO queue. (a) done: the `py4fta` pair of the fork smoke2 (above): the 4
    banned answers did not shorten, so the PB-37 shape stays open for the fork stage; (b) done: `fresh-1211` stage 1 on `run-62a2258`, its banks and A5b's counts, peak
-   check and time estimate (below); (c) the new frozen tree, an Opus worktree: the ban step's floor (PB-40) together with a `send()` retry (PB-41) and the failure-path
-   rule below, its four gates, then a Q3 stamp; (d) the fork stage on `fresh-1211`'s banks per A6 on the tree that passed (`py4fal` pair, then `--pair py4fta`, each at
-   `--live 5`), each live run after its nine-item report and the advisor's go. **The fork stage is HELD until (c) passes** (below); no GPU job is waiting on it.
+   check and time estimate (below); (c) the new frozen tree, an Opus worktree: the ban step's floor (PB-40) together with a `send()` retry (PB-41), its four gates (identical ban sets on the stored smoke2
+   streams, the full suite, the Q3 stamp, smoke2 on it); (c2) before any fork `--go`, and owed: the failure-path rule below in the runner (proposed, not decided where: see there), the
+   armed partition of `fresh-1211`'s banks by the frozen tree's test (the bank addendum, `py4f_bank_addendum.py` is written for `fresh94`), and an A7 entry in
+   `py4f-fresh-read-rules.json` that pins the tree, `--live 5` and the rule; (d) the fork stage on `fresh-1211`'s banks per A6 on the tree that passed (`py4fal` pair, then
+   `--pair py4fta`, each at `--live 5`), each live run after its nine-item report and the advisor's go. **The fork stage is HELD until (c) and (c2) are done** (below).
    **Stage 1 state (2026-12-14; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; frozen tree `run-62a2258`, `scripts/pc/py4f_stage1.sh`):** the
    first pass runs one chunk per heavy-queue ticket. `c00` is done as `bed4/fp-py4fg-c00-r3` (07:55-08:52; tir4b exit 0, reader exit 0, 0 replies
    without a verdict, 0 KV-pressure lines by `np_sweep.sh`'s patterns). `c01` (`bed4/fp-py4fg-c01`, started 09:07) stopped at 18 of 90 answers
@@ -310,7 +312,7 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    (`context shift`, `truncated = 1`, `exceeds the available context size`, `failed to find free space in the KV cache`, `failed to find a memory slot`) and 0 holding `np_sweep.sh`'s
    KV-pressure patterns in each of the five `llama.log` (`grep -c`); the first pass as recorded: 456 answers, all finish `stop`, 383 right by rule (206 q) and 73 wrong
    (51 q; 29 q hold both). **Not opened in this pass:** the verdict files; "no reply without a verdict" rests on the stage's own gate (`fp_reader` ends only when
-   `py4d_fork.py missing` is 0 and `reader exit 0` stands, and every chunk's log ends `reader exit 0`). **Banks (CPU, `py4f_stage1.sh --go bank`, built 16:44:26-16:45:03; counts read
+   `py4d_fork.py missing` is 0 and `reader exit 0` stands, and every chunk's log ends `reader exit 0`). **Banks (CPU, `py4f_stage1.sh --go bank`, files written 16:44:26-16:45:03, the start was not read; counts read
    from `bank-room.json`, `bank-right.json` and `outside.json` in `mip-work/modules-cpu/py4f/fresh-1211/`, which win over this text):** room bank **69 forks / 49 q** (every stored answer
    ended wrong; never touched by (a) 42 forks / 33 q, reverted after a step back 27 / 21 q, 5 q in both); by chunk c00 to c04 (forks / q) 12 / 8, 18 / 12, 17 / 11, 11 / 9, 11 / 9. Every
    one of the 456 answers: stands equal and ended right 383 (206 q), fork (ended wrong) 69 (49 q), no value read and ended wrong 1 (1 q), not banked `second_think_close` 3
@@ -346,10 +348,11 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    forks, 56 answers per arm (above): **about 5.5 h (`py4fal`) and 6.1 h (`py4fta`) at ban-step cost, 5.4 h and 7.7 h at wall cost; two banned arms 11.5-13.1 h**; the reference arms
    (76 s for 10 answers in the smoke) and the right bank (12 ban steps over 4 answers) add little. If every one of the 138 answers reached the ban (not expected: 41 forks are not armed)
    it would be 13.4 h and 14.9 h, 28.4 h for two. The estimate rests on 4 reached answers on 2 q whose prefixes were 4,587 and 14,329 tokens; the room bank's prefixes run to 40,962 and
-   a ban step costs more on a longer slot (PB-40), so it is not an upper bound. **The fork stage is HELD (2026-12-14 evening, before any fork answer of `fresh-1211`)** until an Opus
+   what a ban step's cost scales with was not measured here, so it is not an upper bound. **The fork stage is HELD (2026-12-14 evening, before any fork answer of `fresh-1211`)** until an Opus
    worktree fixes the ban step's floor (PB-40) together with a `send()` retry (PB-41) in one new frozen tree, with these gates: identical ban sets on the stored smoke2 streams, the full
-   suite, a Q3 stamp with nothing skipped, and smoke2 on the new tree; A6's tree is `run-02fd0be` until it passes, then the new tree. Owed with it: the runner follows the failure-path
-   rule below, and an A7 entry in `py4f-fresh-read-rules.json` (that pin still names `run-02fd0be`, the 10,509 rule and rule d as before; this paragraph is not the pin).
+   suite, a Q3 stamp with nothing skipped, and smoke2 on the new tree; A6's tree is `run-02fd0be` until it passes, then the new tree. Owed before any fork `--go` (step (c2) of Next): the runner follows the failure-path
+   rule below, the armed partition by the frozen tree's test, and an A7 entry in `py4f-fresh-read-rules.json` (that pin still names `run-02fd0be`, the 10,509 rule and rule d as before;
+   this paragraph is not the pin).
    **The fork stage's failure path: what the code does at `60017ad`, and the rule fixed now, before any fork answer of `fresh-1211` exists** (read from `scripts/pc/py4f_fork.sh`,
    `py4f_dead.py`, `py4d_fork.py`; the `py4f_dead.py` verdicts marked "reproduced" were run on scratch folders on CPU, no engine; what `fork_one` then does with them is read from the code, not run). *The code:* one invocation walks its banks in order and a non-zero
    return stops the script with exit 4 (the later banks are not started); a bank's two arms run in order, the reference first, on one llama-server, in `fork-<bank>` (`-ta` for `py4fta`),
@@ -360,16 +363,23 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    --attempts` lets the first attempt's finished records stand. **So the code keeps and counts the partial answers and re-runs only the missing ones (A5 rule d): not the rule below.**
    (b) **The reference arm dies (reproduced):** the banned arm has no `arm.json`, `py4f_dead.py` expects no keys from it (`hit` 0, no `rerun-keys` file), and in `-r2` an arm with no
    rerun-keys file gets an empty `records.json` and a written `tir4b exit 0` and is never run; `read-ban` raises on the missing first-attempt record (its exit is printed, not checked) and `DONE`
-   is still written, since its check passes an empty list: a `DONE` folder with no banned arm. (c) **Lock refused or server not started (reproduced):** the folder and its `setup` exist, the
+   is still written, since its check passes an empty list: a `DONE` folder with no banned arm. (c) **Lock refused (the verdict reproduced):** the folder and its `setup` exist, the
    script returns 3 before `dead_of`, exit 4, the folder holds only `setup`; the next `--go` takes `-r2` and stops with 'judge it first' (exit 4). Judging it with `py4f_dead.py --write`
-   writes `DEAD` and no keys (`hit` 0), and the next `--go` then spends `-r2` on two arms that are not run, with the same empty `DONE`. *The rule (amends A5 rule d for an arm that dies by
+   writes `DEAD` and no keys (`hit` 0), and the next `--go` then spends `-r2` on two arms that are not run, with the same empty `DONE`. **Server not started** (`RC=2`) is not the same:
+   the arms are skipped and the script falls through to `dead_of` by itself, so `DEAD` and no keys are written without anyone judging, the folder holds `setup`, `llama.log`, `server-wall`,
+   `dead.json` and `rows.jsonl`, and the next `--go` goes straight to the empty `DONE` `-r2`. *The rule (amends A5 rule d for an arm that dies by
    an exit code or a missing exit line; a dead line with exit 0 keeps rule d):* **a dead arm is re-run whole** (every answer key of the bank, a fresh server, no `--keys`); the partial answers
    of the dead attempt are kept on disk and **never counted**, pooled or read; **a pair counts only with both arms complete** in the folder that is read (`tir4b exit 0`, a record for every
    key, no dead line), so when in doubt the whole pair is re-run (the reference is cheap); two re-runs at most, then the stage is read with the pairs unmeasured and counted, as rule d.
-   **The code does not do this in (a), (b) or (c).** Until the runner does, the procedure is by hand: after any exit that is not 0 (or a refusal), move the folder aside as `<folder>-deadN`
-   (never read; the `pick` of the runner ignores a name that is not `-rN`) and run the same `--go` again, which starts a fresh `fork-<bank>`; judging a setup-only folder is never done. The
-   implementation (`py4f_dead.py`: an arm with a non-zero exit has every key `hit`, a setup-only or arm-less folder is removed by the script, not judged; `DONE` only after `read-ban` exit 0
-   and every arm's records equal its keys) is a gate of the new tree; PB-43 records the holes, PB-42 the headroom.
+   **The code does not do this in (a), (b) or (c).** Until the runner does, the procedure is by hand, and its trigger is the arm's own `tir4b exit` line being non-zero or missing, or a
+   lock refusal or a server that did not start (not the script's exit 4 alone: a folder whose arms ended `tir4b exit 0` and that is dead by a dead line is rule d's, and moving it aside
+   would re-roll its sticky answers): move the folder aside as `<folder>-deadN` (never read; the `pick` of the runner ignores a name that is not `-rN`) and run the same `--go` again, which
+   starts a fresh `fork-<bank>`; a setup-only folder is never judged. **Proposed, not decided where it lives:** `py4f_fork.sh` and `py4f_dead.py` run from the runner repo, not from
+   the frozen tree, so the implementation (`py4f_dead.py`: an arm with a non-zero exit has every key `hit`, a setup-only or arm-less folder is removed by the script, not judged; `DONE` only after
+   `read-ban` exit 0 and every arm's records equal its keys) can be a runner change before the first fork `--go` (step (c2)) or part of the new tree's work; the coordinator decides. **Open, to be
+   settled before any fork answer is read:** a dead arm that had already finished an answer with finish `length` or `loop uncaught`, or one that filled the pool (A5's sticky rule: wrong, never
+   re-run), meets 're-run whole, partial never counted', which would re-roll it; not decided here (one reading: the re-run's own answer stands; the other: the sticky key stays wrong from the dead
+   attempt). PB-43 records the holes, PB-42 the headroom.
 2. **Q3's skipped step (CPU): done 2026-12-11.** `b1 shim harness` run alone on `run-8855386`, 9 tests OK
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)); the place frees.
 
@@ -906,9 +916,11 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    ไม่ได้เปิด verdict ในรอบนี้
    **ถัดไป (ณ 2026-12-14 ช่วงเย็น):** งาน GPU ผ่านคิว FIFO `heavy.sh` ของผู้พัฒนา (a) เสร็จแล้ว: คู่ `py4fta` ของ fork smoke2 (ข้างบน): 4 คำตอบที่ถูก ban
    ไม่สั้นลง รูป PB-37 จึงยังเปิดสำหรับขั้น fork; (b) เสร็จแล้ว: `fresh-1211` stage 1 บน `run-62a2258`, bank ของมัน และจำนวน, การตรวจ peak
-   กับการประมาณเวลาของ A5b (ข้างล่าง); (c) frozen tree ใหม่ โดย Opus worktree: พื้นของ ban step (PB-40) พร้อม retry ของ `send()` (PB-41) และกฎ failure-path
-   ข้างล่าง ผ่าน gate ทั้งสี่ แล้วทำ Q3 stamp; (d) ขั้น fork บน bank ของ `fresh-1211` ตาม A6 บน tree ที่ผ่าน (คู่ `py4fal` ก่อน แล้ว `--pair py4fta` แต่ละอัน
-   ที่ `--live 5`) ทุกการรันจริงหลังรายงานเก้าข้อและ go ของ advisor **ขั้น fork ถูกพักไว้จนกว่า (c) จะผ่าน** (ข้างล่าง) ไม่มีงาน GPU รออยู่
+   กับการประมาณเวลาของ A5b (ข้างล่าง); (c) frozen tree ใหม่ โดย Opus worktree: พื้นของ ban step (PB-40) พร้อม retry ของ `send()` (PB-41) ผ่าน gate ทั้งสี่ (ban set เหมือนกันบน stream ที่เก็บไว้ของ smoke2,
+   unit suite เต็ม, Q3 stamp, smoke2 บน tree นั้น); (c2) ก่อน `--go` ของขั้น fork ใดๆ และยังค้าง: กฎ failure-path ข้างล่างใน runner (เสนอ ยังไม่ตัดสินว่าที่ไหน: ดูข้างล่าง),
+   การแบ่ง armed ของ bank `fresh-1211` ด้วย test ของ frozen tree (bank addendum; `py4f_bank_addendum.py` เขียนไว้สำหรับ `fresh94`) และ entry A7 ใน `py4f-fresh-read-rules.json`
+   ที่ปัก tree, `--live 5` และกฎ; (d) ขั้น fork บน bank ของ `fresh-1211` ตาม A6 บน tree ที่ผ่าน (คู่ `py4fal` ก่อน แล้ว `--pair py4fta` แต่ละอัน
+   ที่ `--live 5`) ทุกการรันจริงหลังรายงานเก้าข้อและ go ของ advisor **ขั้น fork ถูกพักไว้จนกว่า (c) และ (c2) จะเสร็จ** (ข้างล่าง)
    **สถานะ stage 1 (2026-12-14; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; frozen tree `run-62a2258`, `scripts/pc/py4f_stage1.sh`):** first pass
    รันหนึ่ง chunk ต่อหนึ่ง ticket ของคิว heavy `c00` เสร็จเป็น `bed4/fp-py4fg-c00-r3` (07:55-08:52; tir4b exit 0, reader exit 0, คำตอบที่ไม่มี verdict 0,
    บรรทัด KV-pressure 0 ตามแพตเทิร์นของ `np_sweep.sh`) `c01` (`bed4/fp-py4fg-c01`, เริ่ม 09:07) หยุดที่ 18 จาก 90 คำตอบ (ราว 20 นาที) tir4b exit 1:
@@ -924,7 +936,7 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    (`context shift`, `truncated = 1`, `exceeds the available context size`, `failed to find free space in the KV cache`, `failed to find a memory slot`) 0 บรรทัด และบรรทัดที่ตรงแพตเทิร์น KV-pressure
    ของ `np_sweep.sh` 0 บรรทัด ในแต่ละ `llama.log` ทั้งห้า (`grep -c`); first pass ตามที่บันทึก: 456 คำตอบ finish `stop` ทั้งหมด ถูกตาม rule 383 (206 ข้อ) ผิด 73 (51 ข้อ; 29 ข้อมีทั้งสองแบบ)
    **ไม่ได้เปิดในรอบนี้:** ไฟล์ verdict; "ไม่มีคำตอบที่ไม่มี verdict" อาศัย gate ของ stage เอง (`fp_reader` จบก็ต่อเมื่อ `py4d_fork.py missing` เป็น 0 และ `reader exit 0` อยู่ และ log ของทุก chunk
-   ลงท้าย `reader exit 0`) **Bank (CPU, `py4f_stage1.sh --go bank`, สร้าง 16:44:26-16:45:03; ตัวเลขอ่านจาก `bank-room.json`, `bank-right.json` และ `outside.json` ใน
+   ลงท้าย `reader exit 0`) **Bank (CPU, `py4f_stage1.sh --go bank`, ไฟล์ถูกเขียน 16:44:26-16:45:03 ไม่ได้อ่านเวลาเริ่ม; ตัวเลขอ่านจาก `bank-room.json`, `bank-right.json` และ `outside.json` ใน
    `mip-work/modules-cpu/py4f/fresh-1211/` ซึ่งชนะข้อความนี้):** room bank **69 fork / 49 ข้อ** (ทุกคำตอบที่เก็บไว้จบผิด; ไม่เคยถูก (a) แตะ 42 fork / 33 ข้อ, ย้อนกลับหลัง step back 27 / 21 ข้อ,
    5 ข้ออยู่ทั้งสอง); ต่อ chunk c00 ถึง c04 (fork / ข้อ) 12 / 8, 18 / 12, 17 / 11, 11 / 9, 11 / 9 ทุกคำตอบของ 456: stands equal และจบถูก 383 (206 ข้อ), fork (จบผิด) 69 (49 ข้อ),
    อ่านค่าไม่ได้และจบผิด 1 (1 ข้อ), ไม่เข้า bank `second_think_close` 3 (2 ข้อ รูป PB-37) Right bank **20 fork / 19 ข้อ** (ไม่เคยถูกแตะ 1 / 1, ย้อนกลับหลัง step back 19 / 18) ต่อ chunk
@@ -956,9 +968,10 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    และ wall ของ `py4fta` มากกว่า 27 %); ทั้ง 4 คำตอบที่ armed จาก 10 ของ smoke ถึง ban ส่วน armed ของ room bank คือ 28 fork 56 คำตอบต่อ arm (ข้างบน): **ราว 5.5 ชั่วโมง (`py4fal`) และ 6.1 ชั่วโมง (`py4fta`)
    ตามต้นทุน ban step, 5.4 และ 7.7 ชั่วโมงตามต้นทุน wall; สอง arm ที่ถูก ban 11.5-13.1 ชั่วโมง**; arm อ้างอิง (76 วินาทีต่อ 10 คำตอบใน smoke) และ right bank (12 ban step ใน 4 คำตอบ) เพิ่มไม่มาก
    ถ้าทั้ง 138 คำตอบถึง ban (ไม่คาดว่าจะเป็น: 41 fork ไม่ armed) จะเป็น 13.4 และ 14.9 ชั่วโมง สอง arm 28.4 ชั่วโมง การประมาณนี้อาศัย 4 คำตอบที่ถึง บน 2 ข้อ ซึ่ง prefix ยาว 4,587 และ 14,329 token;
-   prefix ของ room bank ยาวถึง 40,962 และ ban step แพงขึ้นบน slot ที่ยาวกว่า (PB-40) จึงไม่ใช่ขอบบน **ขั้น fork ถูกพักไว้ (2026-12-14 ช่วงเย็น ก่อนมีคำตอบ fork ใดของ `fresh-1211`)** จนกว่า Opus worktree จะแก้พื้นของ ban step
+   prefix ของ room bank ยาวถึง 40,962 และไม่ได้วัดว่าต้นทุนของ ban step ขึ้นกับอะไรที่นี่ จึงไม่ใช่ขอบบน **ขั้น fork ถูกพักไว้ (2026-12-14 ช่วงเย็น ก่อนมีคำตอบ fork ใดของ `fresh-1211`)** จนกว่า Opus worktree จะแก้พื้นของ ban step
    (PB-40) พร้อม retry ของ `send()` (PB-41) ใน frozen tree ใหม่หนึ่งต้น ด้วย gate เหล่านี้: ban set เหมือนกันบน stream ที่เก็บไว้ของ smoke2, unit suite เต็ม, Q3 stamp ที่ไม่ข้ามขั้น และ smoke2 บน tree ใหม่;
-   tree ของ A6 คือ `run-02fd0be` จนกว่าจะผ่าน แล้วจึงเป็น tree ใหม่ ค้างมากับมัน: runner ทำตามกฎ failure-path ข้างล่าง และ entry A7 ใน `py4f-fresh-read-rules.json` (pin นั้นยังระบุ `run-02fd0be` กฎ 10,509 และ rule d ตามเดิม; ย่อหน้านี้ไม่ใช่ pin)
+   tree ของ A6 คือ `run-02fd0be` จนกว่าจะผ่าน แล้วจึงเป็น tree ใหม่ ค้างก่อน `--go` ของขั้น fork ใดๆ (ขั้น (c2) ของ ถัดไป): runner ทำตามกฎ failure-path ข้างล่าง, การแบ่ง armed ด้วย test ของ frozen tree และ entry A7 ใน `py4f-fresh-read-rules.json`
+   (pin นั้นยังระบุ `run-02fd0be` กฎ 10,509 และ rule d ตามเดิม; ย่อหน้านี้ไม่ใช่ pin)
    **Failure path ของขั้น fork: โค้ดที่ `60017ad` ทำอะไร และกฎที่ตรึงตอนนี้ ก่อนมีคำตอบ fork ใดของ `fresh-1211`** (อ่านจาก `scripts/pc/py4f_fork.sh`, `py4f_dead.py`, `py4d_fork.py`; คำตัดสินของ `py4f_dead.py` ที่ระบุ "reproduced" รันบนโฟลเดอร์
    scratch บน CPU ไม่มี engine; สิ่งที่ `fork_one` ทำต่อจากนั้นอ่านจากโค้ด ไม่ได้รัน) *โค้ด:* หนึ่งการเรียกเดิน bank ตามลำดับ และ return ที่ไม่ใช่ 0 หยุด script ด้วย exit 4 (bank หลังจากนั้นไม่เริ่ม); สอง arm ของ bank รันตามลำดับ reference ก่อน บน llama-server ตัวเดียว ใน
    `fork-<bank>` (`-ta` สำหรับ `py4fta`) และการรันซ้ำของ attempt ที่ตายไปที่ `-r2` แล้ว `-r3`; `-r4` ถูกปฏิเสธ ('no further rerun') (a) **`tir4b` exit ที่ไม่ใช่ 0 ใน arm:** `tir4b exit N` ถูกต่อท้าย log ของมัน พิมพ์ 'the stage stops' และ
@@ -967,13 +980,18 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    และ `read-ban --attempts` ให้ record ที่จบของ attempt แรกยืนอยู่ **โค้ดจึงเก็บและนับคำตอบที่ได้มาครึ่งทาง และรันซ้ำเฉพาะที่ขาด (A5 rule d): ไม่ใช่กฎข้างล่าง**
    (b) **arm อ้างอิงตาย (reproduced):** arm ที่ถูก ban ไม่มี `arm.json`, `py4f_dead.py` ไม่คาดหวัง key จากมัน (`hit` 0 ไม่มีไฟล์ `rerun-keys`) และใน `-r2` arm ที่ไม่มีไฟล์ rerun-keys ได้ `records.json` ว่างกับ
    `tir4b exit 0` ที่เขียนไว้ และไม่ถูกรัน; `read-ban` raise เพราะไม่มี record ของ attempt แรก (พิมพ์ exit แต่ไม่ตรวจ) และ `DONE` ยังถูกเขียน เพราะการตรวจของมันผ่านกับ list ว่าง: โฟลเดอร์ `DONE` ที่ไม่มี arm ที่ถูก ban
-   (c) **ล็อกถูกปฏิเสธหรือ server ไม่ขึ้น (reproduced):** โฟลเดอร์และ `setup` มีอยู่ script return 3 ก่อน `dead_of` exit 4 โฟลเดอร์มีแต่ `setup`; `--go` ถัดไปเอา `-r2` แล้วหยุดด้วย 'judge it first' (exit 4) ถ้าตัดสินมันด้วย
-   `py4f_dead.py --write` จะเขียน `DEAD` และไม่มี key (`hit` 0) แล้ว `--go` ถัดไปเสีย `-r2` กับสอง arm ที่ไม่ถูกรัน พร้อม `DONE` ว่างแบบเดียวกัน *กฎ (แก้ A5 rule d สำหรับ arm ที่ตายด้วย exit code หรือไม่มีบรรทัด exit; บรรทัดตายที่ exit 0 ยังใช้
+   (c) **ล็อกถูกปฏิเสธ (คำตัดสิน reproduced):** โฟลเดอร์และ `setup` มีอยู่ script return 3 ก่อน `dead_of` exit 4 โฟลเดอร์มีแต่ `setup`; `--go` ถัดไปเอา `-r2` แล้วหยุดด้วย 'judge it first' (exit 4) ถ้าตัดสินมันด้วย
+   `py4f_dead.py --write` จะเขียน `DEAD` และไม่มี key (`hit` 0) แล้ว `--go` ถัดไปเสีย `-r2` กับสอง arm ที่ไม่ถูกรัน พร้อม `DONE` ว่างแบบเดียวกัน **server ไม่ขึ้น** (`RC=2`) ไม่เหมือนกัน:
+   arm ถูกข้ามและ script ตกลงไปที่ `dead_of` เอง จึงเขียน `DEAD` และไม่มี key โดยไม่มีใครตัดสิน โฟลเดอร์มี `setup`, `llama.log`, `server-wall`, `dead.json` และ `rows.jsonl` และ `--go` ถัดไปตรงไป `-r2` ที่มี `DONE` ว่าง *กฎ (แก้ A5 rule d สำหรับ arm ที่ตายด้วย exit code หรือไม่มีบรรทัด exit; บรรทัดตายที่ exit 0 ยังใช้
    rule d):* **arm ที่ตายถูกรันซ้ำทั้งก้อน** (ทุก key ของ bank, server ใหม่, ไม่ใช้ `--keys`); คำตอบที่ได้มาครึ่งทางของ attempt ที่ตายเก็บไว้บนดิสก์และ **ไม่ถูกนับ** ไม่รวม ไม่อ่าน; **คู่นับก็ต่อเมื่อทั้งสอง arm ครบ** ในโฟลเดอร์ที่อ่าน
    (`tir4b exit 0`, มี record ทุก key, ไม่มีบรรทัดตาย) เมื่อไม่แน่ใจจึงรันซ้ำทั้งคู่ (reference ถูก); รันซ้ำไม่เกินสองครั้ง จากนั้นอ่าน stage โดยคู่ที่ไม่ได้วัดรายงานพร้อมจำนวน ตาม rule d **โค้ดไม่ได้ทำแบบนี้ใน (a), (b) หรือ (c)**
-   จนกว่า runner จะทำ ใช้ขั้นตอนมือ: หลัง exit ใดที่ไม่ใช่ 0 (หรือการปฏิเสธ) ย้ายโฟลเดอร์ไปเป็น `<folder>-deadN` (ไม่อ่าน; `pick` ของ runner ไม่สนชื่อที่ไม่ใช่ `-rN`) แล้วรัน `--go` เดิมซ้ำ ซึ่งเริ่ม `fork-<bank>` ใหม่;
-   ไม่ตัดสินโฟลเดอร์ที่มีแต่ `setup` การทำให้เป็นโค้ด (`py4f_dead.py`: arm ที่ exit ไม่ใช่ 0 ทุก key เป็น `hit`, โฟลเดอร์ที่มีแต่ `setup` หรือไม่มี arm ถูกลบโดย script ไม่ใช่ตัดสิน; `DONE` เมื่อ `read-ban` exit 0
-   และ record ของทุก arm เท่ากับ key ของมันเท่านั้น) เป็น gate ของ tree ใหม่; PB-43 บันทึกช่องโหว่ PB-42 บันทึก headroom
+   จนกว่า runner จะทำ ใช้ขั้นตอนมือ โดยตัวกระตุ้นคือบรรทัด `tir4b exit` ของ arm เองที่ไม่ใช่ 0 หรือไม่มี หรือล็อกถูกปฏิเสธ หรือ server ไม่ขึ้น (ไม่ใช่แค่ exit 4 ของ script: โฟลเดอร์ที่ arm จบ `tir4b exit 0`
+   และตายด้วยบรรทัดตายเป็นของ rule d และการย้ายมันไปข้างๆ จะสุ่มคำตอบ sticky ใหม่): ย้ายโฟลเดอร์ไปเป็น `<folder>-deadN` (ไม่อ่าน; `pick` ของ runner ไม่สนชื่อที่ไม่ใช่ `-rN`) แล้วรัน `--go` เดิมซ้ำ
+   ซึ่งเริ่ม `fork-<bank>` ใหม่; ไม่ตัดสินโฟลเดอร์ที่มีแต่ `setup` **เสนอ ยังไม่ตัดสินว่าอยู่ที่ไหน:** `py4f_fork.sh` และ `py4f_dead.py` รันจาก runner repo ไม่ใช่จาก frozen tree
+   การทำให้เป็นโค้ด (`py4f_dead.py`: arm ที่ exit ไม่ใช่ 0 ทุก key เป็น `hit`, โฟลเดอร์ที่มีแต่ `setup` หรือไม่มี arm ถูกลบโดย script ไม่ใช่ตัดสิน; `DONE` เมื่อ `read-ban` exit 0 และ record ของทุก arm เท่ากับ key ของมันเท่านั้น)
+   จึงเป็นการแก้ runner ก่อน `--go` แรกของขั้น fork (ขั้น (c2)) หรือเป็นส่วนหนึ่งของงาน tree ใหม่ก็ได้; coordinator ตัดสิน **ยังเปิด ต้องตัดสินก่อนอ่านคำตอบ fork ใด:** arm ที่ตายซึ่งเคยจบคำตอบด้วย finish
+   `length` หรือ `loop uncaught` หรือที่กิน pool เต็ม (กฎ sticky ของ A5: ผิด ไม่รันซ้ำ) ชนกับ 'รันซ้ำทั้งก้อน คำตอบครึ่งทางไม่นับ' ซึ่งจะสุ่มมันใหม่; ยังไม่ตัดสินที่นี่ (อ่านได้สองทาง: คำตอบของการรันซ้ำเองยืนอยู่;
+   หรือ key ที่เป็น sticky คงผิดจาก attempt ที่ตาย) PB-43 บันทึกช่องโหว่ PB-42 บันทึก headroom
 2. **ขั้นที่ Q3 ข้ามไป (CPU): เสร็จ 2026-12-11** รัน `b1 shim harness` แยกบน `run-8855386` ผ่าน 9 test
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)) ที่ว่างนี้ปล่อยให้รายการถัดไป
 
