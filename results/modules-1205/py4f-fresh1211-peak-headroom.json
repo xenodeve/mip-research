@@ -1,0 +1,573 @@
+{
+ "plan": "modules master plan PY4f, A5b bank addendum: the pool at the PEAK of an answer (rewound text counted)",
+ "build": "4B NVFP4 W4A8 \u00b7 llama.cpp+MIP \u00b7 PC layer (RTX 5060 Ti); servers np live + 1, -c 262144 -kvu; banks of fresh-1211 (stage 1 on run-62a2258), smoke2 records of run-02fd0be",
+ "pool": 262144,
+ "samples": 2,
+ "headrooms": {
+  "retained_py4e_10509": 10509,
+  "retained_smoke_max_5512": 5512,
+  "peak_growth_smoke_max_11264": 11264
+ },
+ "smoke": {
+  "arms": {
+   "fork-bank-room/py4fal": {
+    "answers": 10,
+    "with_answer_acts": 4,
+    "max_growth": 8224,
+    "max_retained": 5512,
+    "max_peak_total": 22883,
+    "answers_with_acts": [
+     {
+      "key": "py2gen-58#2",
+      "prompt": 330,
+      "fork_prefix": 14329,
+      "final": 17025,
+      "peak": 20473,
+      "growth": 6144,
+      "retained": 2696,
+      "answer_acts": 3,
+      "peak_total": 20803
+     },
+     {
+      "key": "py2gen-58#3",
+      "prompt": 330,
+      "fork_prefix": 14329,
+      "final": 19841,
+      "peak": 22553,
+      "growth": 8224,
+      "retained": 5512,
+      "answer_acts": 3,
+      "peak_total": 22883
+     },
+     {
+      "key": "cruxeval-sample_128#0",
+      "prompt": 278,
+      "fork_prefix": 4587,
+      "final": 7373,
+      "peak": 9707,
+      "growth": 5120,
+      "retained": 2786,
+      "answer_acts": 3,
+      "peak_total": 9985
+     },
+     {
+      "key": "cruxeval-sample_128#1",
+      "prompt": 278,
+      "fork_prefix": 4587,
+      "final": 7105,
+      "peak": 11755,
+      "growth": 7168,
+      "retained": 2518,
+      "answer_acts": 3,
+      "peak_total": 12033
+     }
+    ]
+   },
+   "fork-bank-room/py4fal-ref": {
+    "answers": 10,
+    "with_answer_acts": 0,
+    "max_growth": 150,
+    "max_retained": 150,
+    "max_peak_total": 19851,
+    "answers_with_acts": []
+   },
+   "fork-bank-room-ta/py4fta": {
+    "answers": 10,
+    "with_answer_acts": 3,
+    "max_growth": 11264,
+    "max_retained": 4607,
+    "max_peak_total": 25923,
+    "answers_with_acts": [
+     {
+      "key": "py2gen-58#2",
+      "prompt": 330,
+      "fork_prefix": 14329,
+      "final": 17988,
+      "peak": 25593,
+      "growth": 11264,
+      "retained": 3659,
+      "answer_acts": 3,
+      "peak_total": 25923
+     },
+     {
+      "key": "py2gen-58#3",
+      "prompt": 330,
+      "fork_prefix": 14329,
+      "final": 18936,
+      "peak": 22521,
+      "growth": 8192,
+      "retained": 4607,
+      "answer_acts": 3,
+      "peak_total": 22851
+     },
+     {
+      "key": "cruxeval-sample_128#0",
+      "prompt": 278,
+      "fork_prefix": 4587,
+      "final": 8697,
+      "peak": 8697,
+      "growth": 4110,
+      "retained": 4110,
+      "answer_acts": 1,
+      "peak_total": 8975
+     }
+    ]
+   },
+   "fork-bank-room-ta/py4fta-ref": {
+    "answers": 10,
+    "with_answer_acts": 0,
+    "max_growth": 150,
+    "max_retained": 150,
+    "max_peak_total": 19851,
+    "answers_with_acts": []
+   },
+   "fork-bank-right/py4fal": {
+    "answers": 4,
+    "with_answer_acts": 0,
+    "max_growth": 28,
+    "max_retained": 28,
+    "max_peak_total": 6242,
+    "answers_with_acts": []
+   },
+   "fork-bank-right/py4fal-ref": {
+    "answers": 4,
+    "with_answer_acts": 0,
+    "max_growth": 28,
+    "max_retained": 28,
+    "max_peak_total": 6242,
+    "answers_with_acts": []
+   },
+   "fork-bank-right-ta/py4fta": {
+    "answers": 4,
+    "with_answer_acts": 0,
+    "max_growth": 28,
+    "max_retained": 28,
+    "max_peak_total": 6242,
+    "answers_with_acts": []
+   },
+   "fork-bank-right-ta/py4fta-ref": {
+    "answers": 4,
+    "with_answer_acts": 0,
+    "max_growth": 28,
+    "max_retained": 28,
+    "max_peak_total": 6242,
+    "answers_with_acts": []
+   }
+  },
+  "max_growth_over_fork_prefix": 11264,
+  "max_retained_continuation": 5512,
+  "max_peak_total_context": 25923
+ },
+ "banks": {
+  "room": {
+   "forks": 69,
+   "answers": 138,
+   "prefix_tokens_sum": 1046359,
+   "prefix_ids_len_sum": 1046359,
+   "prompt_plus_prefix": {
+    "max": 41305,
+    "median": 16405.0,
+    "longest8": [
+     41305,
+     41305,
+     33159,
+     33159,
+     27668,
+     27668,
+     27263,
+     27263
+    ]
+   }
+  },
+  "right": {
+   "forks": 20,
+   "answers": 40,
+   "prefix_tokens_sum": 229637,
+   "prefix_ids_len_sum": 229637,
+   "prompt_plus_prefix": {
+    "max": 28036,
+    "median": 10269.0,
+    "longest8": [
+     28036,
+     28036,
+     21092,
+     21092,
+     17335,
+     17335,
+     16515,
+     16515
+    ]
+   }
+  }
+ },
+ "fit": {
+  "room": {
+   "retained_py4e_10509": {
+    "live_1": {
+     "sum": 41305,
+     "with_headroom": 51814,
+     "spare": 210330
+    },
+    "live_1_plus_one_idle_slot": {
+     "with_headroom": 98631,
+     "spare": 163513
+    },
+    "live_2": {
+     "sum": 82610,
+     "with_headroom": 103628,
+     "spare": 158516
+    },
+    "live_2_plus_one_idle_slot": {
+     "with_headroom": 142299,
+     "spare": 119845
+    },
+    "live_3": {
+     "sum": 115769,
+     "with_headroom": 147296,
+     "spare": 114848
+    },
+    "live_3_plus_one_idle_slot": {
+     "with_headroom": 185967,
+     "spare": 76177
+    },
+    "live_4": {
+     "sum": 148928,
+     "with_headroom": 190964,
+     "spare": 71180
+    },
+    "live_4_plus_one_idle_slot": {
+     "with_headroom": 224144,
+     "spare": 38000
+    },
+    "live_5": {
+     "sum": 176596,
+     "with_headroom": 229141,
+     "spare": 33003
+    },
+    "live_5_plus_one_idle_slot": {
+     "with_headroom": 262321,
+     "spare": -177
+    },
+    "live_6": {
+     "sum": 204264,
+     "with_headroom": 267318,
+     "spare": -5174
+    },
+    "live_6_plus_one_idle_slot": {
+     "with_headroom": 300093,
+     "spare": -37949
+    },
+    "largest_live_that_fits": 5,
+    "largest_live_that_fits_with_idle_slot": 4
+   },
+   "retained_smoke_max_5512": {
+    "live_1": {
+     "sum": 41305,
+     "with_headroom": 46817,
+     "spare": 215327
+    },
+    "live_1_plus_one_idle_slot": {
+     "with_headroom": 93634,
+     "spare": 168510
+    },
+    "live_2": {
+     "sum": 82610,
+     "with_headroom": 93634,
+     "spare": 168510
+    },
+    "live_2_plus_one_idle_slot": {
+     "with_headroom": 132305,
+     "spare": 129839
+    },
+    "live_3": {
+     "sum": 115769,
+     "with_headroom": 132305,
+     "spare": 129839
+    },
+    "live_3_plus_one_idle_slot": {
+     "with_headroom": 170976,
+     "spare": 91168
+    },
+    "live_4": {
+     "sum": 148928,
+     "with_headroom": 170976,
+     "spare": 91168
+    },
+    "live_4_plus_one_idle_slot": {
+     "with_headroom": 204156,
+     "spare": 57988
+    },
+    "live_5": {
+     "sum": 176596,
+     "with_headroom": 204156,
+     "spare": 57988
+    },
+    "live_5_plus_one_idle_slot": {
+     "with_headroom": 237336,
+     "spare": 24808
+    },
+    "live_6": {
+     "sum": 204264,
+     "with_headroom": 237336,
+     "spare": 24808
+    },
+    "live_6_plus_one_idle_slot": {
+     "with_headroom": 270111,
+     "spare": -7967
+    },
+    "largest_live_that_fits": 6,
+    "largest_live_that_fits_with_idle_slot": 5
+   },
+   "peak_growth_smoke_max_11264": {
+    "live_1": {
+     "sum": 41305,
+     "with_headroom": 52569,
+     "spare": 209575
+    },
+    "live_1_plus_one_idle_slot": {
+     "with_headroom": 99386,
+     "spare": 162758
+    },
+    "live_2": {
+     "sum": 82610,
+     "with_headroom": 105138,
+     "spare": 157006
+    },
+    "live_2_plus_one_idle_slot": {
+     "with_headroom": 143809,
+     "spare": 118335
+    },
+    "live_3": {
+     "sum": 115769,
+     "with_headroom": 149561,
+     "spare": 112583
+    },
+    "live_3_plus_one_idle_slot": {
+     "with_headroom": 188232,
+     "spare": 73912
+    },
+    "live_4": {
+     "sum": 148928,
+     "with_headroom": 193984,
+     "spare": 68160
+    },
+    "live_4_plus_one_idle_slot": {
+     "with_headroom": 227164,
+     "spare": 34980
+    },
+    "live_5": {
+     "sum": 176596,
+     "with_headroom": 232916,
+     "spare": 29228
+    },
+    "live_5_plus_one_idle_slot": {
+     "with_headroom": 266096,
+     "spare": -3952
+    },
+    "live_6": {
+     "sum": 204264,
+     "with_headroom": 271848,
+     "spare": -9704
+    },
+    "live_6_plus_one_idle_slot": {
+     "with_headroom": 304623,
+     "spare": -42479
+    },
+    "largest_live_that_fits": 5,
+    "largest_live_that_fits_with_idle_slot": 4
+   },
+   "headroom_at_which_n_just_fit": {
+    "live_1": 220839,
+    "live_2": 89767,
+    "live_3": 48791,
+    "live_4": 28304,
+    "live_5": 17109,
+    "live_6": 9646
+   }
+  },
+  "right": {
+   "retained_py4e_10509": {
+    "live_1": {
+     "sum": 28036,
+     "with_headroom": 38545,
+     "spare": 223599
+    },
+    "live_1_plus_one_idle_slot": {
+     "with_headroom": 72093,
+     "spare": 190051
+    },
+    "live_2": {
+     "sum": 56072,
+     "with_headroom": 77090,
+     "spare": 185054
+    },
+    "live_2_plus_one_idle_slot": {
+     "with_headroom": 103694,
+     "spare": 158450
+    },
+    "live_3": {
+     "sum": 77164,
+     "with_headroom": 108691,
+     "spare": 153453
+    },
+    "live_3_plus_one_idle_slot": {
+     "with_headroom": 135295,
+     "spare": 126849
+    },
+    "live_4": {
+     "sum": 98256,
+     "with_headroom": 140292,
+     "spare": 121852
+    },
+    "live_4_plus_one_idle_slot": {
+     "with_headroom": 163139,
+     "spare": 99005
+    },
+    "live_5": {
+     "sum": 115591,
+     "with_headroom": 168136,
+     "spare": 94008
+    },
+    "live_5_plus_one_idle_slot": {
+     "with_headroom": 190983,
+     "spare": 71161
+    },
+    "live_6": {
+     "sum": 132926,
+     "with_headroom": 195980,
+     "spare": 66164
+    },
+    "live_6_plus_one_idle_slot": {
+     "with_headroom": 218007,
+     "spare": 44137
+    },
+    "largest_live_that_fits": 6,
+    "largest_live_that_fits_with_idle_slot": 6
+   },
+   "retained_smoke_max_5512": {
+    "live_1": {
+     "sum": 28036,
+     "with_headroom": 33548,
+     "spare": 228596
+    },
+    "live_1_plus_one_idle_slot": {
+     "with_headroom": 67096,
+     "spare": 195048
+    },
+    "live_2": {
+     "sum": 56072,
+     "with_headroom": 67096,
+     "spare": 195048
+    },
+    "live_2_plus_one_idle_slot": {
+     "with_headroom": 93700,
+     "spare": 168444
+    },
+    "live_3": {
+     "sum": 77164,
+     "with_headroom": 93700,
+     "spare": 168444
+    },
+    "live_3_plus_one_idle_slot": {
+     "with_headroom": 120304,
+     "spare": 141840
+    },
+    "live_4": {
+     "sum": 98256,
+     "with_headroom": 120304,
+     "spare": 141840
+    },
+    "live_4_plus_one_idle_slot": {
+     "with_headroom": 143151,
+     "spare": 118993
+    },
+    "live_5": {
+     "sum": 115591,
+     "with_headroom": 143151,
+     "spare": 118993
+    },
+    "live_5_plus_one_idle_slot": {
+     "with_headroom": 165998,
+     "spare": 96146
+    },
+    "live_6": {
+     "sum": 132926,
+     "with_headroom": 165998,
+     "spare": 96146
+    },
+    "live_6_plus_one_idle_slot": {
+     "with_headroom": 188025,
+     "spare": 74119
+    },
+    "largest_live_that_fits": 6,
+    "largest_live_that_fits_with_idle_slot": 6
+   },
+   "peak_growth_smoke_max_11264": {
+    "live_1": {
+     "sum": 28036,
+     "with_headroom": 39300,
+     "spare": 222844
+    },
+    "live_1_plus_one_idle_slot": {
+     "with_headroom": 72848,
+     "spare": 189296
+    },
+    "live_2": {
+     "sum": 56072,
+     "with_headroom": 78600,
+     "spare": 183544
+    },
+    "live_2_plus_one_idle_slot": {
+     "with_headroom": 105204,
+     "spare": 156940
+    },
+    "live_3": {
+     "sum": 77164,
+     "with_headroom": 110956,
+     "spare": 151188
+    },
+    "live_3_plus_one_idle_slot": {
+     "with_headroom": 137560,
+     "spare": 124584
+    },
+    "live_4": {
+     "sum": 98256,
+     "with_headroom": 143312,
+     "spare": 118832
+    },
+    "live_4_plus_one_idle_slot": {
+     "with_headroom": 166159,
+     "spare": 95985
+    },
+    "live_5": {
+     "sum": 115591,
+     "with_headroom": 171911,
+     "spare": 90233
+    },
+    "live_5_plus_one_idle_slot": {
+     "with_headroom": 194758,
+     "spare": 67386
+    },
+    "live_6": {
+     "sum": 132926,
+     "with_headroom": 200510,
+     "spare": 61634
+    },
+    "live_6_plus_one_idle_slot": {
+     "with_headroom": 222537,
+     "spare": 39607
+    },
+    "largest_live_that_fits": 6,
+    "largest_live_that_fits_with_idle_slot": 6
+   },
+   "headroom_at_which_n_just_fit": {
+    "live_1": 234108,
+    "live_2": 103036,
+    "live_3": 61660,
+    "live_4": 40972,
+    "live_5": 29310,
+    "live_6": 21536
+   }
+  }
+ }
+}

@@ -550,6 +550,32 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **How not to repeat it:** a first pass split into chunks is planned with a whole-chunk re-run rule written before the run (what counts,
   what is kept and never pooled); a stage that cannot survive one dropped connection is a known cost per chunk, not a surprise.
 
+### PB-42 The KV headroom was sized on the retained continuation, not on the peak of the answer
+- **Case:** a fork stage sizes its pool as the n longest (prompt + prefix) plus a per-answer headroom against `-c` with `-kvu`. The headroom was the longest *retained*
+  continuation of a smoke (10,509, PY4e final). A rewind cuts text the model already wrote, and while it stood it held cells of the shared pool, so the retained length
+  understates what an answer needs at its peak.
+- **Evidence (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; `fresh-1211` room bank 69 forks / 49 q, fork smoke2 on development rows, 2026-12-14;
+  [`py4f-fresh1211-peak-headroom.json`](../../results/modules-1205/py4f-fresh1211-peak-headroom.json)):** the smoke's longest retained continuation 5,512; its longest peak growth over the
+  fork prefix 11,264 (`py4fta`, `py2gen-58#2`: the text stood at 25,593 before the first rewind and kept 3,659). On the room bank (prompt + prefix up to 41,305) six live answers fit at the
+  retained 5,512 (spare 24,808) and not at 10,509 (short 5,174) nor at the peak (short 9,704); five fit at the peak (spare 29,228). The fresh94 addendum's "six fit" had come from that
+  set's shorter lengths.
+- **Fix:** the headroom is measured as the peak (`at + cut_tokens` of each answer act, over the smoke records) and the fit is computed on the real bank by `scripts/pc/py4f_peak_headroom.py`;
+  the registered rule (10,509) already gave `--live 5` here, and the peak check agrees.
+- **Status:** closed for `fresh-1211` (`--live 5`); the observed peak is the largest of 7 acted answers on 2 q, not a bound, and a fork-stage answer that loops has no cap.
+- **How not to repeat it:** size a shared pool on the longest point an answer reaches before a cut, not on what it keeps; recompute the fit on each set's own lengths.
+
+### PB-43 A fork stage's rerun rule kept partial answers, and an arm that never started or a folder with only its setup ended as a DONE folder
+- **Case:** a stage that reruns only the answers a dead attempt names (`--keys`) assumes every dead arm wrote an `arm.json` and a record list. An arm that exits non-zero keeps and counts
+  its finished answers; an arm that never started has no key list, so nothing is rerun for it; a folder that holds only `setup` (the lock was refused, or the server did not start) is
+  judged dead with no keys.
+- **Evidence (code read at `60017ad`, the `py4f_dead.py` verdicts reproduced on scratch folders on CPU, no engine, the `fork_one` steps after them read from the code, 2026-12-14):** with the reference arm dead, `py4f_dead.py` gives the banned arm `hit` 0 and
+  no rerun-keys file; `-r2` then writes an empty record list and a `tir4b exit 0` line for it, `read-ban` raises (its exit is not checked) and `DONE` is still written. A setup-only folder
+  judged by `py4f_dead.py --write` gets `DEAD` and no keys, and the next run spends `-r2` on two arms that are not run.
+- **Rule fixed before any fork answer of `fresh-1211` exists:** a dead arm is re-run whole, its partial answers kept on disk and never counted, a pair counts only with both arms complete
+  ([modules plan, PY4f, "The fork stage's failure path"](../plans/2026-12-02-modules-master-plan.md)); until the runner does it, the dead folder is moved aside by hand and the same command is run again.
+- **Status:** open (the runner does not follow the rule; a gate of the new frozen tree).
+- **How not to repeat it:** every arm of a rerun must be expected from the stage's plan, not from what the dead attempt happened to write; a `DONE` mark is written only after the read exits 0.
+
 ---
 
 ## ภาษาไทย
@@ -1036,3 +1062,24 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **สถานะ:** เปิด
 - **วิธีไม่ให้ซ้ำ:** first pass ที่แบ่งเป็น chunk ต้องเขียนกฎการรันซ้ำทั้ง chunk ก่อนรัน (อะไรนับ อะไรเก็บไว้และไม่รวม) stage ที่รอด connection หลุดครั้งเดียวไม่ได้
   เป็นต้นทุนที่รู้ล่วงหน้าต่อ chunk ไม่ใช่เรื่องเซอร์ไพรส์
+
+### PB-42 headroom ของ KV ถูกคิดจาก continuation ที่เก็บไว้ ไม่ใช่ peak ของคำตอบ
+- **กรณี:** ขั้น fork คิดขนาด pool เป็น n คำตอบ (prompt + prefix) ที่ยาวสุดบวก headroom ต่อคำตอบ เทียบกับ `-c` ที่ใช้ `-kvu` headroom คือ continuation ที่ *เก็บไว้* ยาวสุดของ smoke (10,509, PY4e final)
+  rewind ตัดข้อความที่ model เขียนไปแล้ว และระหว่างที่ข้อความนั้นยังอยู่ มันกินเซลล์ของ pool ที่ใช้ร่วมกัน ความยาวที่เก็บไว้จึงต่ำกว่าที่คำตอบต้องใช้ที่ peak
+- **หลักฐาน (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti; room bank ของ `fresh-1211` 69 fork / 49 ข้อ, fork smoke2 บน development rows, 2026-12-14;
+  [`py4f-fresh1211-peak-headroom.json`](../../results/modules-1205/py4f-fresh1211-peak-headroom.json)):** continuation ที่เก็บไว้ยาวสุดของ smoke 5,512; การโตสูงสุดเหนือ prefix ของ fork 11,264
+  (`py4fta`, `py2gen-58#2`: ข้อความยาว 25,593 ก่อน rewind แรกและเก็บไว้ 3,659) บน room bank (prompt + prefix สูงสุด 41,305) หกคำตอบพอดีที่ 5,512 ที่เก็บไว้ (เหลือ 24,808) และไม่พอที่ 10,509 (ขาด 5,174) หรือที่ peak (ขาด 9,704);
+  ห้าพอที่ peak (เหลือ 29,228) "หกพอ" ใน addendum ของ fresh94 มาจากความยาวที่สั้นกว่าของชุดนั้น
+- **ทางแก้:** วัด headroom เป็น peak (`at + cut_tokens` ของแต่ละ answer act บน record ของ smoke) และคำนวณการพอดีบน bank จริงด้วย `scripts/pc/py4f_peak_headroom.py`; กฎที่ลงทะเบียนไว้ (10,509) ให้ `--live 5` อยู่แล้วที่นี่ และการตรวจ peak ตรงกัน
+- **สถานะ:** ปิดสำหรับ `fresh-1211` (`--live 5`); peak ที่สังเกตได้เป็นค่ามากสุดของ 7 คำตอบที่มี act บน 2 ข้อ ไม่ใช่ขอบเขต และคำตอบของขั้น fork ที่วนไม่มี cap
+- **วิธีไม่ให้ซ้ำ:** คิดขนาด pool ที่ใช้ร่วมกันจากจุดที่ยาวสุดที่คำตอบไปถึงก่อนถูกตัด ไม่ใช่จากที่มันเก็บไว้; คำนวณการพอดีใหม่บนความยาวของแต่ละชุดเอง
+
+### PB-43 กฎรันซ้ำของขั้น fork เก็บคำตอบที่ได้มาครึ่งทาง และ arm ที่ไม่เคยเริ่มหรือโฟลเดอร์ที่มีแต่ setup จบเป็นโฟลเดอร์ DONE
+- **กรณี:** stage ที่รันซ้ำเฉพาะคำตอบที่ attempt ที่ตายระบุ (`--keys`) สมมติว่าทุก arm ที่ตายเขียน `arm.json` และ list ของ record arm ที่ exit ไม่ใช่ 0 เก็บและนับคำตอบที่จบไปแล้ว; arm ที่ไม่เคยเริ่มไม่มี list ของ key
+  จึงไม่มีอะไรให้รันซ้ำ; โฟลเดอร์ที่มีแต่ `setup` (ล็อกถูกปฏิเสธ หรือ server ไม่ขึ้น) ถูกตัดสินว่าตายโดยไม่มี key
+- **หลักฐาน (อ่านโค้ดที่ `60017ad`, คำตัดสินของ `py4f_dead.py` reproduced บนโฟลเดอร์ scratch บน CPU ไม่มี engine ส่วนขั้นของ `fork_one` ต่อจากนั้นอ่านจากโค้ด, 2026-12-14):** เมื่อ arm อ้างอิงตาย `py4f_dead.py` ให้ arm ที่ถูก ban มี `hit` 0 และไม่มีไฟล์ rerun-keys; `-r2` จึงเขียน list record ว่าง
+  กับบรรทัด `tir4b exit 0` ให้มัน `read-ban` raise (ไม่ตรวจ exit) และ `DONE` ยังถูกเขียน โฟลเดอร์ที่มีแต่ setup ที่ตัดสินด้วย `py4f_dead.py --write` ได้ `DEAD` และไม่มี key และการรันถัดไปเสีย `-r2` กับสอง arm ที่ไม่ถูกรัน
+- **กฎที่ตรึงก่อนมีคำตอบ fork ใดของ `fresh-1211`:** arm ที่ตายถูกรันซ้ำทั้งก้อน คำตอบที่ได้มาครึ่งทางเก็บบนดิสก์และไม่ถูกนับ คู่นับก็ต่อเมื่อทั้งสอง arm ครบ
+  ([แผน modules, PY4f, "The fork stage's failure path"](../plans/2026-12-02-modules-master-plan.md)); จนกว่า runner จะทำตาม ย้ายโฟลเดอร์ที่ตายไปข้างๆ ด้วยมือแล้วรันคำสั่งเดิมซ้ำ
+- **สถานะ:** เปิด (runner ไม่ทำตามกฎ; เป็น gate ของ frozen tree ใหม่)
+- **วิธีไม่ให้ซ้ำ:** ทุก arm ของการรันซ้ำต้องคาดหวังจากแผนของ stage ไม่ใช่จากที่ attempt ที่ตายบังเอิญเขียนไว้; เขียนเครื่องหมาย `DONE` หลังการอ่านจบด้วย exit 0 เท่านั้น
