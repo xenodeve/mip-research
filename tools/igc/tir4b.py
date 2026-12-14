@@ -3956,7 +3956,8 @@ def stop_words(stops, ids, tok):
 # 60 s, 9 waits (10 tries, ~4 min in all). The schedule is the fork runner's CONNECT_WAITS (scripts/pc/py4d_fork.py), a cost argument
 # fixed there before any data: a host-side socket fault that clears (WinError 10055 as closed sockets leave TIME_WAIT, 120 s by Windows'
 # default TcpTimedWaitDelay) clears inside ~4 min; one that does not stops the run as before. The abort of PB-41 (WinError 10053) has no
-# measured cause, so no wait is fitted to it; ~4 min is under 0.5 % of one first-pass chunk (~20-60 min, PB-41).
+# measured cause, so no wait is fitted to it; the waits (243 s at most) cost less than what a stopped run costs: the
+# whole chunk run again (c00 took 57 min, PB-41).
 SEND_WAITS = (1, 2, 4, 8, 16, 32, 60, 60, 60)
 
 
@@ -3969,7 +3970,9 @@ def http_send(server_url, timeout=3600, waits=SEND_WAITS, sleep=None, log=None):
         that a refusal is a server that is not up, raised at once);
       - the write of the request raised a ConnectionError (WinError 10053 ConnectionAbortedError, 10054 ConnectionResetError, a broken
         pipe): sendall raises only when some of the bytes were not handed to the socket, so the server never read the whole body, and
-        llama-server's HTTP layer (cpp-httplib) calls the /completion handler only after the whole Content-Length body is read; no slot
+        llama-server's HTTP layer calls the /completion handler only after the whole Content-Length body is read (read in
+        C:/AI/llama.cpp-mip2 vendor/cpp-httplib/httplib.cpp, Server::dispatch_request: read_content, then handler; /completion is a
+        regular Post handler, tools/server/server-http.cpp); no slot
         started, the shim sent no `open`, no planner of the channel took a token (the request's mip_id was registered once, at extra(),
         and is posted again unchanged, as post_waiting's 500 resends do). Same body and seed: the draw is the one the run would have made.
     Never sent again once the request was written whole: a failure while waiting for or reading the reply (the server may have generated,
