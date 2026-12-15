@@ -45,3 +45,16 @@ Run by the master agent over ssh (user's login, OTP by the developer) on login n
   memory node-hour 4, GPU node-hour 3, **GPU card-hour 0.75** (agrees with the sbalance-source billing above); government /
   education 15 THB/SHr, Thai companies 45 THB/SHr, international: no rate on the page; minimum budget 5,000 THB per project,
   validity 1 year from the account; Project Home 5 TB, User Home 100 GB. Supersedes the "secondary" price line above.
+
+## From the official LANTA user guide (ThaiSC Confluence space `LANTA`, 72 pages read 2026-12-15 via its REST API)
+
+- **Compute, GPU and memory nodes have no internet access** ("Importantly, there is NO internet access to these nodes",
+  LANTA overview page). The frontend `lanta.nstda.or.th` has limited-speed internet and forbids any download or transfer over 5
+  minutes; large downloads go through the transfer node `transfer.lanta.nstda.or.th`.
+- GPU driver 565.57.01 (CUDA up to 12.7, as of June 2025): build with `cuda/12.6` (or load `cuda-compat/13.0` for CUDA 13).
+- Node-local temp: module `use-local-tmp/1.0` (experimental, deleted at job end), although Slurm reports `TmpDisk=0`.
+- Tools: `sinteract` (interactive), `sbill` (SHr spent per job), `sbalance`, `myquota`. Scratch is purged 30 days after last
+  access. Slurm reserves the SHr of a whole request at submit (`QOSGrpBillingMinutes` if the balance is short).
+- The guide lists `gpu` and `gpu-devel` only; `gpu-limited` (free in Slurm's billing weights) is newer than the guide.
+- Condensed guide with sources: `C:\Users\xenod\.agents\skills\lanta\reference-official-guide.md`; the usage steps are in the
+  `lanta` skill, section 6b.
