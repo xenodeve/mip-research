@@ -11,3 +11,20 @@ Run by the master agent over ssh (user's login, OTP by the developer) on login n
 - Storage: /home/tdokkati 100 GB; /project/pc701123-mipdkv 5 TB / 50 M inodes; /scratch/pc701123-mipdkv exists (Lustre, 12 PB).
 - CUDA modules: cuda/11.7, 11.8, 12.0, 12.6, 12.9, 13.0; cuda-compat 13.0/13.3; NVHPC 23.03; Apptainer 1.1.6; Mamba 23.11; cray-python 3.9-3.12.
 - Network from the login node: huggingface.co and github.com reachable (HTTP 200), so downloads can go to /project from the login node.
+
+## Compute budget and billing, read 2026-12-15 (login node, 0 SU)
+
+- **How SHr is counted** (read from `/usr/local/lib/python3.12/site-packages/sbalance/slurm.py`): SHr = billing-minutes / 7680
+  (`SERVICE_HOUR_FACTOR = 7680.0`); a job's billing-minutes = AllocTRES billing x elapsed minutes. Slurm `PriorityFlags = MAX_TRES`,
+  so a job's billing is the **largest** of CPU x 6, GPUs x 96, memory GB x 0.75 (not their sum; a full node bills 384 = 4 x 96).
+- So on `gpu`/`gpu-devel`: **1 A100-hour = 96 x 60 / 7680 = 0.75 SHr**, as long as the job asks at most 16 CPUs and 128 GB of RAM
+  per GPU (beyond that CPU or memory sets the bill); a full GPU node-hour = 3 SHr. `sbalance --estimate gpu` agrees: 108 SHr =
+  36.00 node-hours. **108 SHr = 144 A100-hours = 36 GPU-node-hours**, shared by MIP and DKV.
+  The project QoS `pc701123` holds `GrpTRESMins billing=829440` (= 108 x 7680), `NoDecay`.
+- **`gpu-limited` is free of charge**: `TRESBillingWeights=CPU=0.0,GRES/gpu=0.0` (no memory weight); max 1 day, 4 nodes, QoS
+  `limitedqueue` 5 jobs per account (motd: added 2025-10-02 as free). But its queue is long: 515 jobs pending, 168 running at
+  12:58, the oldest pending since 2026-12-04 (priority). `gpu`: 21 pending; `gpu-devel`: 82 jobs.
+- **A100 memory: 40 GB** per card. TOP500 lists LANTA as HPE Cray EX235n, NVIDIA A100 40GB; NSTDA gives 704 A100 = 176 GPU
+  nodes x 4, which matches `sinfo` (174 + 2 devel nodes). To confirm with `nvidia-smi` in the first job.
+- The earlier `cu-budget-mip.json` counted the 108 as A100-hours; the right figure is 144 A100-hours (its central plan, 2,389
+  A100-hours, is ~16.6x that).
