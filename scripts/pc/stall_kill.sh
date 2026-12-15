@@ -10,7 +10,8 @@
 # PROC (default `tir4b.py run`): the words of the run's command line the process is found by (a fork runner, scripts/pc/py4d_fork.py,
 # sets `py4d_fork.py run`; its log has the same ` done` and pool-full lines, and its launcher writes the same `tir4b exit` line).
 # Env, for the test only (tools/test_stall_kill.py); the defaults are the live watcher's: POLL 60 (s between reads of the log, a
-# cost argument: a 45 min bound read once a minute); STALL_KILL_DRY=1 prints the Windows pid it would stop instead of taskkill.
+# cost argument: a 45 min bound read once a minute); STALL_KILL_DRY=1 prints the Windows pid it would stop instead of taskkill (on Linux, with no
+# /proc/<pid>/winpid: the pid, and kill -9 in place of taskkill).
 D=$1; ARM=${2:-control}; PROC=${PROC:-tir4b.py run}; STALL=${STALL:-2700}; POLL=${POLL:-60}; L=$D/$ARM.log; I=$D/$ARM/inflight.jsonl
 while [ ! -f $L ]; do sleep $POLL; done
 last=""; nfull=0; tfull=""
@@ -23,7 +24,11 @@ while true; do
     cp $I $D/inflight-at-stop.jsonl 2>/dev/null
     p=$(ps -ef | grep "$PROC" | grep "$(basename $D)" | grep -v grep | awk '{print $2}' | head -n 1)
     if [ -n "$p" ]; then
-      if [ -n "$STALL_KILL_DRY" ]; then echo "would stop winpid $(cat /proc/$p/winpid)"; else taskkill //PID $(cat /proc/$p/winpid) //F; fi
+      if [ -e /proc/$p/winpid ]; then   # Git Bash on the PC: the Windows process
+        if [ -n "$STALL_KILL_DRY" ]; then echo "would stop winpid $(cat /proc/$p/winpid)"; else taskkill //PID $(cat /proc/$p/winpid) //F; fi
+      else                              # Linux (LANTA): no winpid, the pid itself
+        if [ -n "$STALL_KILL_DRY" ]; then echo "would stop pid $p"; else kill -9 $p; fi
+      fi
     fi
     echo "LIVELOCK stop $D ($ARM): KV pool full since $(date -d @$tfull +%T), no answer finished for $STALL s; last: $last"; exit 0
   fi

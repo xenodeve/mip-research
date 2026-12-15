@@ -93,13 +93,20 @@ class StallKill(unittest.TestCase):
         # PROC: the PY4d fork runner (scripts/pc/py4d_fork.py run) is found by its own words, with the same log lines
         self.stop_case('py4d_fork.py run', dict(PROC='py4d_fork.py run'))
 
-    def stop_case(self, words, more):
+    @unittest.skipUnless(os.name == 'posix', 'Linux (LANTA): no /proc/<pid>/winpid, the pid itself and kill -9')
+    def test_stop_on_linux_names_the_pid(self):
+        self.stop_case('py4d_fork.py run', dict(PROC='py4d_fork.py run'), linux=True)
+
+    def stop_case(self, words, more, linux=False):
         # a stand-in for the run's process: its command line holds `words` and the run dir, as the live one does
         # started through sh, as the launcher starts tir4b, so the MSYS `ps -ef` shows its arguments; it writes its own Windows pid
         pidfile = self.tmp / 'decoy.pid'
         code = f'import os, time; open({pidfile.as_posix()!r}, "w").write(str(os.getpid())); time.sleep(60)'
-        self.decoy = subprocess.Popen([SH, '-c', '"$0" -c "$1" "$3" "$2"', Path(sys.executable).as_posix(), code,
-                                       (self.run_dir / 'control').as_posix(), words])
+        if linux:   # Linux's ps shows every process's arguments: the python itself, with no sh around it to be found first
+            self.decoy = subprocess.Popen([sys.executable, '-c', code, (self.run_dir / 'control').as_posix(), words])
+        else:
+            self.decoy = subprocess.Popen([SH, '-c', '"$0" -c "$1" "$3" "$2"', Path(sys.executable).as_posix(), code,
+                                           (self.run_dir / 'control').as_posix(), words])
         for _ in range(100):
             if pidfile.exists() and pidfile.read_text():
                 break
@@ -114,7 +121,7 @@ class StallKill(unittest.TestCase):
             p.kill()
         self.assertIn('LIVELOCK stop', out)
         self.assertIn(f'no answer finished for {STALL} s; last: 1/10 done', out)
-        self.assertIn(f'would stop winpid {self.decoy_pid}', out)
+        self.assertIn(f'would stop pid {self.decoy_pid}' if linux else f'would stop winpid {self.decoy_pid}', out)
         self.assertIsNone(self.decoy.poll())   # dry: nothing was stopped
         self.assertTrue((self.run_dir / 'inflight-at-stop.jsonl').exists())
 

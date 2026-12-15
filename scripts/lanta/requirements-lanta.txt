@@ -1,0 +1,26 @@
+# The Python packages the unit suite and tir4b's fork path import, pinned to the PC layer's versions (pip list on the developer's PC,
+# 2026-12-15, Python 3.11.9), so a difference between PC and LANTA results is not a library version. Installed into the conda env
+# $MIP/env by scripts/lanta/setup.sh (step pip); torch comes in its own step (step torch: the CPU wheel, as on the PC).
+# The tokenizer reads tokenizer.json, tokenizer_config.json, chat_template.jinja and config.json (checked by an open trace on the PC).
+transformers==5.14.1
+tokenizers==0.22.2
+huggingface_hub==1.24.0
+safetensors==0.8.0
+Jinja2==3.1.6
+MarkupSafe==3.0.3
+sympy==1.14.0
+mpmath==1.3.0
+numpy==2.4.6
+regex==2026.7.19
+jsonschema==4.26.0
+jsonschema-specifications==2025.9.1
+referencing==0.37.0
+pyarrow==26.0.1
+tantivy==0.27.0
+blingfire==0.1.8
+llguidance==1.9.1
+PyYAML==6.0.3
+requests==2.34.2
+filelock==3.32.0
+tqdm==4.69.0
+packaging==26.2

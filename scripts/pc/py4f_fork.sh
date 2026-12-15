@@ -39,6 +39,17 @@
 # after -r3 no further rerun: the stage is read over its attempts; a hit answer with no record is scored `length` in its arm and
 # stays in the pairs only if it began in -r3, else it leaves them; one with a record is unmeasured (A7 cap_2026_12_15). read-ban (and
 # read-pair) read over the attempts (--attempts: the first attempt's record stands unless a later one replaced a hit answer).
+# Overrides for a machine that is not the PC layer (scripts/lanta/, LANTA's free partitions; AGENTS.md "The cycle with LANTA"). Each is
+# unset on the PC, and then every line below runs as before. FK_TREE the frozen tree (default $W/run-<7>); FK_OUT the stage folder
+# (default $W/modules-cpu/py4f/SET); FK_GPU the card (default 1; LANTA: Slurm's own CUDA_VISIBLE_DEVICES, so it is left as Slurm set it);
+# FK_GPU_NAME its name in the log; FK_PORT / FK_MIP_PORT the server's and the channel's ports (default 8093 / 8095); FK_GGUF, FK_MODEL the
+# weights and the tokenizer folder; FK_HEALTH_TRIES the server's start wait in 2 s tries (default 90); FK_LOCK=0 no engine lock (a
+# Slurm job owns its card: engine_lock.py is the PC's one-engine rule, and its pid is Windows'); FK_EXPR_DEVICE=fraction runs the
+# MathBackend's + - * / on Fraction alone (the frozen tree's cuda_backend opens its DLL with Windows' os.add_dll_directory; Fraction is
+# the reference every device value is compared with, mathexpr._arith); FK_READER=0 no API reader (its key stays on the PC: the folder is
+# judged, read by rule and written READER-PENDING, never DONE; on the PC the reader is run on each arm folder and read-ban again: the
+# script's own resume is not that path, as py4f_dead.py reads arm.json's bank path, written where the run was); FK_SETUP_EXTRA is
+# appended to each setup line.
 [ -n "${DRY+x}${GO+x}" ] && { echo "DRY or GO is set in the environment: unset it; the mode is the first argument (--dry or --go)"; exit 1; }
 MODE=${1:-}; SHA=${2:-}; SETN=${3:-}
 USAGE="usage: sh py4f_fork.sh --dry|--go SHA SET [--pair py4fal|py4fta] [--live N] BANK..."
@@ -66,20 +77,23 @@ for B in $BANKS; do case $B in *.jsonl) ;; *) echo "a bank is a .jsonl file: $B"
 
 FROZEN=$SHA; SHORT=$(echo $SHA | cut -c1-7)
 W=${W:-C:/Users/xenod/mip-work}               # the work folder; W, SRV and FORK_PY are set only by tools/test_py4f_fork_failpath.py
-TREE=$W/run-$SHORT
+TREE=${FK_TREE:-$W/run-$SHORT}
 REPO=${REPO:-/d/Github/mip-research}          # the runner scripts (py4d_fork.py with the py4fal pair, this file)
-GPU=1                                         # RTX 5060 Ti; fixed, as the report states
+GPU=${FK_GPU:-1}                              # RTX 5060 Ti; fixed, as the report states (FK_GPU: another machine only)
+GPU_NAME=${FK_GPU_NAME:-RTX 5060 Ti}
 FK_LIVE=$LIVE_ARG;  FK_CTX=262144             # r2's fork config (fork-py4eal-main-r2: np 7, -c 262144), as py4e_final.sh; --live N
 SAMPLES=2
-PORT=8093; MIP_PORT=8095                      # pc_firstpass.sh's ports for GPU 1
+PORT=${FK_PORT:-8093}; MIP_PORT=${FK_MIP_PORT:-8095}   # pc_firstpass.sh's ports for GPU 1
 SRV=${SRV:-C:/AI/llama.cpp-mip2/build-w4a8-mip/bin/llama-server.exe}
-GGUF=$W/gguf/qwen35-4b-nvfp4-axion.gguf
-MODEL=$W/q4b-hf
+GGUF=${FK_GGUF:-$W/gguf/qwen35-4b-nvfp4-axion.gguf}
+MODEL=${FK_MODEL:-$W/q4b-hf}
+LOCK=${FK_LOCK:-1}; READER=${FK_READER:-1}; HEALTH_TRIES=${FK_HEALTH_TRIES:-90}
+EXPR_DEVICE=cuda; [ "${FK_EXPR_DEVICE:-cuda}" = fraction ] && EXPR_DEVICE=
 READER_ENV=D:/Github/mip-research/.env        # the path only; nothing here reads it
 ARMS="$PAIR-ref $PAIR"                        # the reference first, as PY4e's fork stage
 if [ $PAIR = py4fal ]; then FLAGSET=PY4F_AL; SUFFIX=; else FLAGSET=PY4F_AL_TA; SUFFIX=-ta; fi
 export MIP_CUDA_DLL=D:/Github/mip-research/build-cuda/mipmath.dll PYTHONIOENCODING=utf-8
-P=$W/modules-cpu/py4f/$SETN
+P=${FK_OUT:-$W/modules-cpu/py4f/$SETN}
 FLAGS_OF() { python -c "import importlib.util as u,sys; s=u.spec_from_file_location('s',sys.argv[1]); m=u.module_from_spec(s); s.loader.exec_module(m); print(getattr(m,sys.argv[2]))" $TREE/scripts/colab/smoke_l4.py $1; }
 
 # ---- checks, both modes -------------------------------------------------------------------------------------------------------------
@@ -93,7 +107,8 @@ if [ $PAIR = py4fta ]; then
     $REPO/results/modules-1201/q3-stamp-$SHORT.json || { echo "no stamp with a passed code-check-ban-read-antiloop-turn-anchor set"; exit 1; }
 fi
 git -C $REPO diff --quiet HEAD -- scripts/pc/py4d_fork.py scripts/pc/py4f_fork.sh scripts/pc/py4f_dead.py || { echo "uncommitted runner scripts in $REPO"; exit 1; }
-for X in $SRV $GGUF $MIP_CUDA_DLL $READER_ENV $MODEL/tokenizer.json; do [ -e "$X" ] || { echo "missing $X"; exit 1; }; done   # existence only
+NEED="$SRV $GGUF"; [ -n "$EXPR_DEVICE" ] && NEED="$NEED $MIP_CUDA_DLL"; [ $READER = 1 ] && NEED="$NEED $READER_ENV"
+for X in $NEED $MODEL/tokenizer.json; do [ -e "$X" ] || { echo "missing $X"; exit 1; }; done   # existence only
 # the pair differs from PY4e's by the one flag: PY4F_AL is PY4E_AL with --code-ban-read in place of --code-ban, in the frozen tree
 python -c "import sys; a=sys.argv[1].split(); b=sys.argv[2].split(); b[b.index('--code-ban')]='--code-ban-read'; sys.exit(0 if sorted(a)==sorted(b) else 1)" \
   "$(FLAGS_OF PY4F_AL)" "$(FLAGS_OF PY4E_AL)" || { echo "PY4F_AL is not PY4E_AL with --code-ban-read in place of --code-ban in the frozen tree"; exit 1; }
@@ -156,7 +171,8 @@ fork_one() {  # $1 the bank file
     else
       say "  bank $BANK not built yet: for ARM in $ARMS: py4d_fork.py run --arm \$ARM --bank $BANK --samples $SAMPLES --live $FK_LIVE"
     fi
-    say "  reader: python -m tools.igc.answer_check {$OUT/<arm>, $OUT/<arm>/cut} --rows $OUT/rows.jsonl --env <READER_ENV path> (3 tries)"
+    if [ $READER = 1 ]; then say "  reader: python -m tools.igc.answer_check {$OUT/<arm>, $OUT/<arm>/cut} --rows $OUT/rows.jsonl --env <READER_ENV path> (3 tries)"
+    else say "  reader: none here (FK_READER=0): READER-PENDING, the reader on the PC"; fi
     say "  read: py4d_fork.py read-ban --ref $OUT/$PAIR-ref --ban $OUT/$PAIR --out $OUT/read-$PAIR.json"
     [ $PAIR = py4fta ] && say "  read beside (when $(pick $P/fork-$NAME fk_open)/DONE exists): py4d_fork.py read-pair --base <that>/py4fal --new $OUT/py4fta --out $OUT/read-py4fta-vs-py4fal.json"
     return 0
@@ -173,19 +189,20 @@ fork_one() {  # $1 the bank file
   fi
   if started $OUT; then say "fork $NAME: $OUT started before (generated, or stopped): judged and read, not generated again"; else
   mkdir -p $OUT
-  echo "server $SRV $(sha256sum $SRV | cut -c1-16) gpu $GPU np $((FK_LIVE + 1)) -c $FK_CTX -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2; tree $TREE $FROZEN; runner $(git -C $REPO rev-parse --short HEAD); bank $BANK ($(wc -l < $BANK) forks); samples $SAMPLES; live $FK_LIVE; arms $ARMS" > $OUT/setup
+  echo "server $SRV $(sha256sum $SRV | cut -c1-16) gpu $GPU np $((FK_LIVE + 1)) -c $FK_CTX -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2; tree $TREE $FROZEN; runner $(git -C $REPO rev-parse --short HEAD); bank $BANK ($(wc -l < $BANK) forks); samples $SAMPLES; live $FK_LIVE; arms $ARMS${FK_SETUP_EXTRA:+; $FK_SETUP_EXTRA}" > $OUT/setup
   export PATH="/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin/x64:/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin:$PATH"
-  python $REPO/scripts/pc/engine_lock.py acquire --gpu "$GPU" --owner "$OWNER" --pid "$(cat /proc/$$/winpid)" --need-bytes-of "$GGUF" || {
-    say "fork $NAME: the engine lock was refused (another engine holds GPU $GPU): $OUT holds no run; the same --go reuses it (no rerun spent)"; return 3; }
+  [ $LOCK = 1 ] && { python $REPO/scripts/pc/engine_lock.py acquire --gpu "$GPU" --owner "$OWNER" --pid "$(cat /proc/$$/winpid)" --need-bytes-of "$GGUF" || {
+    say "fork $NAME: the engine lock was refused (another engine holds GPU $GPU): $OUT holds no run; the same --go reuses it (no rerun spent)"; return 3; }; }
   date +%s.%N > $OUT/server-wall   # the wall clock at the server's start: py4f_dead.py places the log's lines against the records
   CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU MIP_CHANNEL=127.0.0.1:$MIP_PORT $SRV -m $GGUF -ngl 999 -c $FK_CTX -np $((FK_LIVE + 1)) -kvu -fa on \
     -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port $PORT --no-webui > $OUT/llama.log 2>&1 &
   SP=$!
-  trap "kill $SP 2>/dev/null; python $REPO/scripts/pc/engine_lock.py release --gpu $GPU --owner $OWNER" EXIT INT TERM
-  for i in $(seq 1 90); do curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok && break; sleep 2; done
+  if [ $LOCK = 1 ]; then trap "kill $SP 2>/dev/null; python $REPO/scripts/pc/engine_lock.py release --gpu $GPU --owner $OWNER" EXIT INT TERM
+  else trap "kill $SP 2>/dev/null" EXIT INT TERM; fi
+  for i in $(seq 1 $HEALTH_TRIES); do curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok && break; sleep 2; done
   if ! curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok; then   # no arm ran: the folder is reused, never judged (PB-43)
     kill $SP 2>/dev/null; wait $SP 2>/dev/null
-    python $REPO/scripts/pc/engine_lock.py release --gpu "$GPU" --owner "$OWNER"
+    [ $LOCK = 1 ] && python $REPO/scripts/pc/engine_lock.py release --gpu "$GPU" --owner "$OWNER"
     trap - EXIT INT TERM
     mv $OUT/llama.log $OUT/llama-nostart.log; rm -f $OUT/server-wall
     say "fork $NAME: the server did not start (its log: $OUT/llama-nostart.log): no arm ran; the same --go reuses $OUT (no rerun spent)"
@@ -204,7 +221,7 @@ fork_one() {  # $1 the bank file
     fi
     PROC='py4d_fork.py run' sh $REPO/scripts/pc/stall_kill.sh $OUT $ARM > $OUT/stall-$ARM.log 2>&1 &
     WP=$!
-    (cd $TREE && PYTHONPATH=$TREE MIP_EXPR_DEVICE=cuda MIP_CUDA_RESIDENT=2 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU MIP_CUDA_DEVICE=0 \
+    (cd $TREE && PYTHONPATH=$TREE MIP_EXPR_DEVICE=$EXPR_DEVICE MIP_CUDA_RESIDENT=2 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU MIP_CUDA_DEVICE=0 \
       $F run --tree $TREE --model $MODEL --server http://127.0.0.1:$PORT --bank $BANK --out $OUT/$ARM --arm $ARM --samples $SAMPLES \
       --live $FK_LIVE --channel-port $MIP_PORT $KEYS > $OUT/$ARM.log 2>&1)
     RC=$?
@@ -213,13 +230,15 @@ fork_one() {  # $1 the bank file
     [ $RC = 0 ] || say "$ARM exit $RC: the stage stops (an arm after it does not start; py4f_dead.py expects it whole)"
   done
   kill $SP; wait $SP 2>/dev/null
-  python $REPO/scripts/pc/engine_lock.py release --gpu "$GPU" --owner "$OWNER"
+  [ $LOCK = 1 ] && python $REPO/scripts/pc/engine_lock.py release --gpu "$GPU" --owner "$OWNER"
   trap - EXIT INT TERM
   fi
   dead_of $OUT $PREV > $OUT/dead.log 2>&1 || { say "fork $NAME: py4f_dead.py failed on $OUT: stop"; return 4; }
   say "fork $NAME: $(tail -n 1 $OUT/dead.log | cut -c1-300)"
   python -c "import json,sys; seen=set(); [print(json.dumps(dict(id=x['id'], suite=x['suite'], question=x['question'], answer=x['answer']))) for x in map(json.loads, open(sys.argv[1], encoding='utf-8')) if not (x['id'] in seen or seen.add(x['id']))]" $BANK > $OUT/rows.jsonl
+  [ $READER = 1 ] || say "fork $NAME: no API reader here (FK_READER=0): its verdicts are made on the PC"
   for ARM in $ARMS; do
+    [ $READER = 1 ] || break
     for D in $OUT/$ARM $OUT/$ARM/cut; do
       [ -f $D/records.json ] || continue
       [ "$(python -c "import json,sys; print(len(json.load(open(sys.argv[1], encoding='utf-8'))))" $D/records.json)" = 0 ] && continue
@@ -244,7 +263,7 @@ fork_one() {  # $1 the bank file
   [ $RB = 0 ] || { say "fork $NAME: read-ban exit $RB (see $OUT/read-$PAIR.log): not DONE (the generation is kept; the same --go reads it again)"; return 4; }
   if [ $PAIR = py4fta ]; then
     BASE=$(pick $P/fork-$NAME fk_open)
-    if [ -f $BASE/DONE ]; then
+    if [ -f $BASE/DONE ] || { [ $READER = 0 ] && [ -f $BASE/READER-PENDING ]; }; then   # no reader here: the py4fal folder read by rule
       (cd $TREE && PYTHONPATH=$TREE $F read-pair --tree $TREE --bank $BANK --base $BASE/py4fal --new $OUT/py4fta --base-attempts $(chain_to $P/fork-$NAME $BASE) \
         --new-attempts $(chain_to $BASEF $OUT) --out $OUT/read-py4fta-vs-py4fal.json > $OUT/read-py4fta-vs-py4fal.log 2>&1)
       RP=$?
@@ -256,16 +275,22 @@ fork_one() {  # $1 the bank file
   fi
   for ARM in $ARMS; do grep -h "^REPORT" $OUT/$ARM.log | cut -c1-400; cat $OUT/stall-$ARM.log; done
   for D in $OUT/$PAIR-ref $OUT/$PAIR $OUT/$PAIR-ref/cut $OUT/$PAIR/cut; do
+    [ $READER = 1 ] || break
     [ -f $D/records.json ] || continue
     [ "$(left_of $D)" = 0 ] || { say "fork $NAME: $D has replies with no verdict: not DONE (rerun the reader on this folder; the generation is kept)"; return 4; }
   done
   # DONE (PB-43): the last attempt judged alive, every answer of the bank recorded in each arm over the attempts, the reads exit 0
   python $REPO/scripts/pc/py4f_dead.py --complete $(chain_to $BASEF $OUT) --arms $ARMS --bank $BANK --samples $SAMPLES > $OUT/complete.log 2>&1 || {
     say "fork $NAME: not complete over the attempts ($(cut -c1-300 $OUT/complete.log)): not DONE"; return 4; }
+  if [ $READER = 0 ]; then   # generated, judged alive, complete and read by rule; DONE waits for the reader's verdicts (on the PC)
+    date +%FT%T > $OUT/READER-PENDING; say "fork $NAME: complete, read by rule; READER-PENDING (not DONE): the API reader runs on the PC"
+    return 0
+  fi
+  rm -f $OUT/READER-PENDING
   date +%FT%T > $OUT/DONE
 }
 
-say "PY4f fork stage, $MODE $SETN; tree $TREE ($SHORT); runner $(git -C $REPO rev-parse --short HEAD); GPU $GPU (RTX 5060 Ti)"
+say "PY4f fork stage, $MODE $SETN; tree $TREE ($SHORT); runner $(git -C $REPO rev-parse --short HEAD); GPU $GPU ($GPU_NAME)"
 if [ $PAIR = py4fal ]; then
   say "fork arms: py4fal-ref = PY4F_AL's flags, the CodeBanRead ban computed and withheld, at the ban cadence; py4fal = PY4F_AL: $(FLAGS_OF PY4F_AL)"
 else
