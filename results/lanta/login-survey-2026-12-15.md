@@ -81,3 +81,16 @@ Run by the master agent over ssh (user's login, OTP by the developer) on login n
 - `sbill -j 6807771`: <0.01 GPU-card-hour; billing term absent from AllocTRES. Free confirmed by a real job.
 - From now on free-partition jobs go through `/project/pc701123-mipdkv/bin/free-sbatch`, which reads the partition's billing
   weights live and refuses unless all are 0 (developer: check every time, it can change); tested: `gpu` refused.
+
+## Engine and model on LANTA (2026-12-15, all free jobs, SHr 108.00 unchanged)
+
+- Source: llama.cpp `9731ad3` (fetched depth 1 on the frontend, 10 s) + MIP's 4 commits as a git bundle (sha256 1c3b6411df510242)
+  → `mip-channel-2` @ 8fa1099 in `/project/pc701123-mipdkv/mip/src/llama.cpp-mip`.
+- Jobs (compute-limited, via `free-sbatch` from 6808018 on; `sbill` granted CPU-core-hours only, balance unchanged):
+  6808018 FAILED 18 s (`gcc-native-mixed/13.2` not loadable after `module purge`; use `gcc-native/13.2`);
+  6808053 COMPLETED 2 m 16 s (cuda 12.6, NATIVE off: superseded); 6808282 rebuild with the PC's build flags (cuda 13.0 — LANTA's
+  newest nvcc; the PC build used nvcc 13.3 — NATIVE on, UI off, tests/examples off).
+- Model: `qwen35-4b-nvfp4-axion.gguf` (3.5 GB, PC sha256 fddcfc7a825b0190) sent with one scp to the transfer node (own OTP;
+  its host keys equal lanta.nstda.or.th's), ~13 MB/s, into the shared `/project/pc701123-mipdkv/models/`.
+- Next: greedy parity, the same 3 prompts x 400 tokens on the A100 (gpu-limited) and on the PC (GPU 1, heavy queue), compared
+  token by token (`greedy_parity.py --compare`); nothing read until both halves exist.
