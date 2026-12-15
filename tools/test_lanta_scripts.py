@@ -1,0 +1,162 @@
+"""scripts/lanta/: the LANTA wrappers of the PY4f fork smoke and the unit suite (AGENTS.md, "The cycle with LANTA", "LANTA").
+Hermetic: no Slurm, no LANTA, no engine. Checked: every script parses (bash -n); the sbatch files ask only for a free partition, with
+the project's account, a time bound, at most 16 CPUs per GPU and a log under MIP's runs/; nothing prints a bank; pass-check.sh passes a
+synthetic clean smoke folder and fails each broken condition. No record, no bank, no gold is read: the folders are made here."""
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+LANTA = ROOT / 'scripts' / 'lanta'
+BASH = shutil.which('bash')
+FREE = {'gpu-limited', 'compute-limited', 'memory-limited'}   # billing 0 (the lanta skill; free-sbatch re-checks it live)
+
+
+def directives(path):
+    out = []
+    for ln in path.read_text(encoding='utf-8').splitlines()[1:]:
+        if ln.startswith('#SBATCH'):
+            out.append(ln[len('#SBATCH'):].split())
+        elif ln.strip() and not ln.startswith('#'):
+            break   # Slurm reads directives only up to the first command
+    got = {}
+    for d in out:
+        k, _, v = d[0].partition('=') if d[0].startswith('--') else (d[0], '', d[1] if len(d) > 1 else '')
+        got[k] = v
+    return got
+
+
+@unittest.skipUnless(BASH, 'no bash')
+class Scripts(unittest.TestCase):
+    def test_every_script_parses_and_has_unix_line_ends(self):
+        files = sorted(LANTA.glob('*.sh')) + sorted(LANTA.glob('*.sbatch'))
+        self.assertGreaterEqual(len(files), 5)
+        for f in files:
+            self.assertNotIn(b'\r\n', f.read_bytes(), f.name)
+            p = subprocess.run([BASH, '-n', f.as_posix()], capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, f'{f.name}: {p.stderr}')
+
+    def test_the_sbatch_files_ask_for_a_free_partition_only(self):
+        for name, part in (('suite.sbatch', 'compute-limited'), ('smoke-fork.sbatch', 'gpu-limited')):
+            d = directives(LANTA / name)
+            self.assertEqual(d['-p'], part, name)
+            self.assertIn(d['-p'], FREE)
+            self.assertEqual(d['-A'], 'pc701123', name)
+            self.assertRegex(d['-t'], r'^\d\d:\d\d:\d\d$', name)
+            self.assertLessEqual(int(d['-c']), 16, name)
+            self.assertTrue(d['-o'].startswith('/project/pc701123-mipdkv/mip/runs/'), name)
+        smoke = directives(LANTA / 'smoke-fork.sbatch')
+        self.assertEqual(smoke['--gpus'], '1')
+        h, m, _ = map(int, smoke['-t'].split(':'))
+        self.assertTrue(30 <= h * 60 + m <= 120, smoke['-t'])   # the PC's ~12 min with margin, well inside the 1-day wall
+
+    def test_the_jobs_source_the_layout_by_its_absolute_path(self):
+        env = (LANTA / 'lanta-env.sh').read_text(encoding='utf-8')
+        repo = re.search(r'^REPO=\$\{LANTA_REPO:-(.*?)\}', env, re.M).group(1)
+        self.assertEqual(repo, '$MIP/src/mip-research')
+        for name in ('suite.sbatch', 'smoke-fork.sbatch'):
+            text = (LANTA / name).read_text(encoding='utf-8')
+            self.assertIn('. /project/pc701123-mipdkv/mip/src/mip-research/scripts/lanta/lanta-env.sh', text)
+            self.assertIn('umask 077', text)
+
+    def test_no_script_prints_a_bank_or_a_record(self):
+        for f in sorted(LANTA.glob('*.sh')) + sorted(LANTA.glob('*.sbatch')):
+            for ln in f.read_text(encoding='utf-8').splitlines():
+                code = ln.split('#', 1)[0] if not ln.lstrip().startswith('echo') else ln
+                self.assertNotRegex(code, r'\b(cat|head|tail|less|more)\b[^|]*\$(b|B|BANK|BANKS)\b', f'{f.name}: {ln}')
+                self.assertNotRegex(code, r'\b(cat|head|less|more)\b[^|]*(records\.json|rows\.jsonl|verdicts\.json|\.jsonl)', f'{f.name}: {ln}')
+
+    def test_the_smoke_job_sets_every_override(self):
+        text = (LANTA / 'smoke-fork.sbatch').read_text(encoding='utf-8')
+        for k in ('FK_TREE', 'FK_OUT', 'FK_GPU', 'FK_PORT', 'FK_MIP_PORT', 'FK_GGUF', 'FK_MODEL', 'FK_LOCK=0', 'FK_READER=0',
+                  'FK_EXPR_DEVICE=fraction', 'FK_SETUP_EXTRA'):
+            self.assertIn(k, text)
+        fork = (ROOT / 'scripts' / 'pc' / 'py4f_fork.sh').read_text(encoding='utf-8')
+        for k in ('FK_TREE', 'FK_OUT', 'FK_GPU', 'FK_PORT', 'FK_MIP_PORT', 'FK_GGUF', 'FK_MODEL', 'FK_LOCK', 'FK_READER', 'FK_EXPR_DEVICE',
+                  'FK_SETUP_EXTRA', 'FK_HEALTH_TRIES'):
+            self.assertIn('${' + k + ':', fork, k)
+
+
+@unittest.skipUnless(BASH, 'no bash')
+class PassCheck(unittest.TestCase):
+    def setUp(self):
+        self.run_dir = Path(tempfile.mkdtemp(prefix='lantapc'))
+        self.log = self.run_dir / 'fork-go.log'
+        self.log.write_text('PY4f fork stage, --go smoke2b\nread-ban bank-room exit 0\nread-ban bank-right exit 0\n'
+                            'PY4F FORK smoke2b --go END\n', encoding='utf-8')
+        for name, n in (('bank-room', 10), ('bank-right', 4)):
+            f = self.run_dir / f'fork-{name}'
+            for arm in ('py4fal-ref', 'py4fal'):
+                (f / arm).mkdir(parents=True)
+                (f / arm / 'records.json').write_text(json.dumps([{}] * n), encoding='utf-8')
+                (f / f'{arm}.log').write_text('1/1 done\ntir4b exit 0\n', encoding='utf-8')
+            (f / 'READER-PENDING').write_text('x\n', encoding='utf-8')
+            (f / 'complete.log').write_text('{"complete": true, "why": []}\n', encoding='utf-8')
+            (f / 'llama.log').write_text('I srv load_model: ok\n', encoding='utf-8')
+            (f / 'setup').write_text('server /x/llama-server 0123456789abcdef gpu 0 np 5\n', encoding='utf-8')
+            read = dict(pairs=n, parting={'identical first reply': dict(answers=n, questions=1, ids=[])})
+            (f / 'read-py4fal.json').write_text(json.dumps(read), encoding='utf-8')
+
+    def tearDown(self):
+        shutil.rmtree(self.run_dir, ignore_errors=True)
+
+    def check(self, pair='py4fal'):
+        p = subprocess.run([BASH, (LANTA / 'pass-check.sh').as_posix(), self.run_dir.as_posix(), pair, self.log.as_posix()],
+                           capture_output=True, text=True)
+        return p.returncode, p.stdout + p.stderr
+
+    def test_a_clean_smoke_passes(self):
+        rc, out = self.check()
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out.strip().splitlines()[-1], 'PASS')
+        self.assertIn('n/a   fork-bank-room read-pair', out)
+        self.assertIn('identical first reply 4/4', out)
+        self.assertNotIn('FAIL', out)
+
+    def test_each_broken_condition_fails(self):
+        room, right = self.run_dir / 'fork-bank-room', self.run_dir / 'fork-bank-right'
+        cases = [
+            (lambda: (room / 'llama.log').write_text('W failed to find a memory slot for batch\n', encoding='utf-8'), 'KV error lines 1'),
+            (lambda: (room / 'py4fal' / 'records.json').write_text('[{}]', encoding='utf-8'), 'records 1, expected 10'),
+            (lambda: (right / 'py4fal-ref.log').write_text('tir4b exit 1\n', encoding='utf-8'), "no 'tir4b exit 0'"),
+            (lambda: (room / 'READER-PENDING').unlink(), 'neither DONE nor READER-PENDING'),
+            (lambda: self.log.write_text('read-ban bank-room exit 0\nPY4F FORK smoke2b --go END\n', encoding='utf-8'), 'fork-bank-right read-ban'),
+            (lambda: (right / 'read-py4fal.json').write_text(json.dumps(dict(parting={'identical first reply': dict(answers=3)})),
+                                                             encoding='utf-8'), 'identical first reply 3/4'),
+            (lambda: (room / 'DEAD').write_text('a dead line\n', encoding='utf-8'), 'is DEAD'),
+        ]
+        for i, (breakit, want) in enumerate(cases):
+            with self.subTest(i=i, want=want):
+                self.tearDown()
+                self.setUp()
+                room, right = self.run_dir / 'fork-bank-room', self.run_dir / 'fork-bank-right'
+                breakit()
+                rc, out = self.check()
+                self.assertEqual(rc, 1, out)
+                self.assertIn(want, out)
+                self.assertEqual(out.strip().splitlines()[-1], 'FAIL')
+
+    def test_the_turn_anchor_pair_needs_its_read_pair_line(self):
+        for name in ('bank-room', 'bank-right'):
+            src, dst = self.run_dir / f'fork-{name}', self.run_dir / f'fork-{name}-ta'
+            src.rename(dst)
+            for a in ('py4fal-ref', 'py4fal'):
+                (dst / a).rename(dst / a.replace('py4fal', 'py4fta'))
+                (dst / f'{a}.log').rename(dst / f"{a.replace('py4fal', 'py4fta')}.log")
+            (dst / 'read-py4fal.json').rename(dst / 'read-py4fta.json')
+        rc, out = self.check('py4fta')
+        self.assertEqual(rc, 1, out)
+        self.assertIn("read-pair: no 'read-pair bank-room ... exit 0' line", out)
+        with open(self.log, 'a', encoding='utf-8') as f:
+            f.write('read-pair bank-room (py4fta against /r/fork-bank-room/py4fal) exit 0\n'
+                    'read-pair bank-right (py4fta against /r/fork-bank-right/py4fal) exit 0\n')
+        rc, out = self.check('py4fta')
+        self.assertEqual(rc, 0, out)
+
+
+if __name__ == '__main__':
+    unittest.main()

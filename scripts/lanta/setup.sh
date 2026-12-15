@@ -1,0 +1,89 @@
+#!/bin/bash
+# setup.sh: MIP's frontend setup on LANTA, one step per call (each under 5 min on the frontend; nothing here computes: no test, no model,
+# no Python script; the checks that need Python run inside the jobs). Idempotent: a step already done is left as it is and says so;
+# safe to stop: a step stopped half way is run again from its start (the env counts as made only once its last line wrote
+# $ENV_DIR/.mip-env-ok; pip installs only what is missing; the worktree is made by one git command and checked after).
+#
+#   bash $REPO/scripts/lanta/setup.sh <step> [args]
+#   steps, in order:
+#     dirs              the folders under $MIP, runs/ and work/ chmod 700 (gold: the banks and run outputs are under them)
+#     runner REF        $REPO at REF (a commit or a pushed branch of xenodeve/mip-research): fetch, then a detached checkout
+#     tree              $W/run-<7>: a git worktree of $REPO at the frozen commit, clean
+#     env               the conda env $ENV_DIR (python 3.11.9), CONDA_PKGS_DIRS under $MIP, not home      (download, < 5 min)
+#     pip               scripts/lanta/requirements-lanta.txt into the env, pinned to the PC's versions    (download, < 5 min)
+#     torch             torch 2.14.0, the CPU wheel, as on the PC (the suite's tests that import it)      (download, < 5 min)
+#     check             what the jobs need is there (existence, permissions, ldd of the server); reads no content
+# The first clone is made by hand before this file exists on LANTA (the command list in the hand-off says how).
+set -u
+umask 077
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+. "$HERE/lanta-env.sh"
+STEP=${1:-}; shift || true
+say() { echo "[setup $STEP] $*"; }
+case $(hostname) in lanta-g-*|lanta-c-*|lanta-m-*) echo "this is a compute node: setup.sh runs on the frontend"; exit 2 ;; esac
+
+case $STEP in
+  dirs)
+    mkdir -p "$MIP/src" "$W" "$RUNS/slurm" "$MIP/conda-pkgs" "$MIP/hf-home"
+    chmod 700 "$RUNS" "$RUNS/slurm" "$W"
+    say "ok: $(ls -ld "$RUNS" "$W" | awk '{print $1, $NF}' | tr '\n' ' ')"
+    ;;
+  runner)
+    REF=${1:?usage: setup.sh runner REF}
+    [ -d "$REPO/.git" ] || { say "no clone at $REPO: make it first (git clone https://github.com/xenodeve/mip-research $REPO)"; exit 1; }
+    git -C "$REPO" fetch -q origin '+refs/heads/*:refs/remotes/origin/*' || { say "fetch failed"; exit 1; }
+    C=$(git -C "$REPO" rev-parse --verify -q "$REF^{commit}" || git -C "$REPO" rev-parse --verify -q "origin/$REF^{commit}") || {
+      say "no commit $REF in $REPO (pushed?)"; exit 1; }
+    git -C "$REPO" diff --quiet HEAD || { say "$REPO has local changes: not touched (look at git -C $REPO status)"; exit 1; }
+    git -C "$REPO" checkout -q --detach "$C" && say "ok: $REPO at $(git -C "$REPO" rev-parse --short HEAD)"
+    ;;
+  tree)
+    T=$W/run-${FROZEN:0:7}
+    if [ ! -e "$T" ]; then
+      git -C "$REPO" worktree prune
+      git -C "$REPO" worktree add -q --detach "$T" "$FROZEN" || { say "worktree add failed"; exit 1; }
+    fi
+    [ "$(git -C "$T" rev-parse HEAD)" = "$FROZEN" ] || { say "$T is not at $FROZEN"; exit 1; }
+    git -C "$T" diff --quiet HEAD && [ -z "$(git -C "$T" status --porcelain)" ] || { say "$T has changes"; exit 1; }
+    say "ok: $T at $FROZEN, clean"
+    ;;
+  env)
+    module load Miniforge3/25.3.0-3 || exit 1
+    export CONDA_PKGS_DIRS=$MIP/conda-pkgs
+    OK=$ENV_DIR/.mip-env-ok   # written last: an env without it was stopped half way and is made again (a conda env cannot be moved)
+    if [ -f "$OK" ]; then say "ok: $ENV_DIR exists ($("$ENV_DIR/bin/python" -V 2>&1))"; exit 0; fi
+    rm -rf "$ENV_DIR"
+    conda create -y -q -p "$ENV_DIR" -c conda-forge python=3.11.9 pip || { say "conda create failed"; exit 1; }
+    date +%FT%T > "$OK" && say "ok: $ENV_DIR made"
+    ;;
+  pip)
+    [ -f "$ENV_DIR/.mip-env-ok" ] || { say "no env: run the env step"; exit 1; }
+    "$ENV_DIR/bin/python" -m pip install --no-input -q --disable-pip-version-check -r "$HERE/requirements-lanta.txt" || { say "pip failed"; exit 1; }
+    say "ok: $("$ENV_DIR/bin/python" -m pip list --format=freeze 2>/dev/null | grep -E '^(transformers|tokenizers|sympy|numpy)==' | tr '\n' ' ')"
+    ;;
+  torch)
+    [ -f "$ENV_DIR/.mip-env-ok" ] || { say "no env: run the env step"; exit 1; }
+    "$ENV_DIR/bin/python" -m pip install --no-input -q --disable-pip-version-check torch==2.14.0 --index-url https://download.pytorch.org/whl/cpu \
+      || { say "torch failed (the suite's torch tests then skip or fail: say so in the report)"; exit 1; }
+    say "ok: $("$ENV_DIR/bin/python" -m pip list --format=freeze 2>/dev/null | grep -E '^torch==')"
+    ;;
+  check)
+    BAD=0
+    need() { if [ -e "$1" ]; then echo "  ok   $1"; else echo "  MISS $1 ($2)"; BAD=1; fi; }
+    need "$REPO/scripts/pc/py4f_fork.sh" "the runner clone"
+    need "$REPO/results/modules-1201/q3-stamp-${FROZEN:0:7}.json" "the frozen tree's stamp"
+    need "$W/run-${FROZEN:0:7}/scripts/colab/smoke_l4.py" "the frozen tree (step tree)"
+    need "$ENV_DIR/bin/python" "the env (steps env, pip)"
+    need "$SRV" "the sm_80 llama-server"
+    need "$GGUF" "the weights"
+    for f in $TOK_FILES; do need "$TOKDIR/$f" "a tokenizer file, copied from the PC's q4b-hf"; done
+    for b in bank-room bank-right; do need "$W/modules-cpu/py4f/smoke/$b.jsonl" "a smoke bank, copied from the PC (gold: never printed)"; done
+    for d in "$RUNS" "$W"; do [ "$(stat -c %a "$d" 2>/dev/null)" = 700 ] && echo "  ok   700 $d" || { echo "  BAD  $d is not 700"; BAD=1; }; done
+    if [ -x "$SRV" ]; then
+      (lanta_modules >/dev/null 2>&1; ldd "$SRV" | grep -q 'not found') && { echo "  BAD  ldd $SRV: a library not found with modules $LANTA_MODULES"; BAD=1; } \
+        || echo "  ok   ldd $SRV (modules $LANTA_MODULES)"
+    fi
+    [ $BAD = 0 ] && say "ok" || { say "something is missing (above)"; exit 1; }
+    ;;
+  *) sed -n '2,20p' "$0"; exit 2 ;;
+esac

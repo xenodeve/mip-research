@@ -244,6 +244,9 @@ plan = dict(arm=arm, bank=opt('--bank'), samples=s, live=int(opt('--live')))
 if opt('--keys'): plan['keys'] = sorted(keys)
 (out / 'arm.json').write_text(json.dumps(plan))
 with open(W / 'calls.txt', 'a') as f: f.write(f"run {out.parent.name}/{arm} {len(keys)} live {opt('--live')}\n")
+with open(W / 'run-env.txt', 'a') as f:   # what the run was given: the machine overrides' test reads it
+    f.write(json.dumps(dict(arm=arm, MIP_EXPR_DEVICE=os.environ.get('MIP_EXPR_DEVICE'), CUDA_VISIBLE_DEVICES=os.environ.get('CUDA_VISIBLE_DEVICES'),
+                            server=opt('--server'), channel_port=opt('--channel-port'), model=opt('--model'), tree=opt('--tree'))) + '\n')
 key = f"{out.parent.name}/{arm}"
 beh = sc.get(key) or sc.get(arm) or {}
 n = beh.get('finish', len(keys))
@@ -258,11 +261,12 @@ FAKE_LOCK = r'''
 import os, sys
 from pathlib import Path
 W = Path(os.environ['W'])
+with open(W / 'lock-calls.txt', 'a') as f: f.write(sys.argv[1] + '\n')
 if sys.argv[1] == 'acquire' and (W / 'lock-mode').read_text().strip() == 'refuse':
     print('engine lock refused (fake)'); sys.exit(3)
 sys.exit(0)
 '''
-FAKE_SERVER = '#!/bin/sh\necho "I srv    load_model: initializing, n_slots = 5, n_ctx_slot = 262144, kv_unified = \'true\'"\n' \
+FAKE_SERVER = '#!/bin/sh\necho "CUDA_VISIBLE_DEVICES=$CUDA_VISIBLE_DEVICES MIP_CHANNEL=$MIP_CHANNEL $*" >> $W/server-args.txt\necho "I srv    load_model: initializing, n_slots = 5, n_ctx_slot = 262144, kv_unified = \'true\'"\n' \
               '[ "$(cat $W/server-mode)" = down ] && exit 1\nexec /usr/bin/sleep 600\n'
 FAKE_CURL = '#!/bin/sh\n[ "$(cat $W/server-mode)" = up ] && echo ok\nexit 0\n'
 FAKE_SLEEP = '#!/bin/sh\nexec /usr/bin/sleep 0.05\n'
@@ -272,11 +276,12 @@ def git(*a, cwd):
     subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', *a], cwd=cwd, check=True, capture_output=True)
 
 
-@unittest.skipUnless(SH, 'no sh')
-class Runner(unittest.TestCase):
+class Harness:
+    NEEDS_MACHINE = True   # the PC's existence checks (MACHINE); False: a run with FK_EXPR_DEVICE=fraction and FK_READER=0 needs neither
+
     @classmethod
     def setUpClass(cls):
-        missing = [m for m in MACHINE if not Path(m).exists()]
+        missing = [m for m in MACHINE if not Path(m).exists()] if cls.NEEDS_MACHINE else []
         if missing:
             raise unittest.SkipTest(f'not on this machine: {missing}')
         cls.tmp = Path(tempfile.mkdtemp(prefix='py4ffail'))
@@ -316,7 +321,8 @@ class Runner(unittest.TestCase):
                        capture_output=True)
         (repo / 'results' / 'modules-1201').mkdir(parents=True)
         (repo / 'results' / 'modules-1201' / f'q3-stamp-{cls.sha[:7]}.json').write_text(
-            '{"modules": {"code-check-ban-read-antiloop": {"status": "pass"}}}', encoding='utf-8')
+            '{"modules": {"code-check-ban-read-antiloop": {"status": "pass"}, '
+            '"code-check-ban-read-antiloop-turn-anchor": {"status": "pass"}}}', encoding='utf-8')
         (repo / 'scripts' / 'pc' / 'engine_lock.py').write_text(FAKE_LOCK, encoding='utf-8')
         cls.w, cls.repo, cls.fake = w, repo, fake
 
@@ -326,13 +332,15 @@ class Runner(unittest.TestCase):
 
     def setUp(self):
         shutil.rmtree(self.w / 'modules-cpu', ignore_errors=True)
-        (self.w / 'calls.txt').unlink(missing_ok=True)
+        shutil.rmtree(self.w / 'runs', ignore_errors=True)
+        for f in ('calls.txt', 'run-env.txt', 'lock-calls.txt', 'server-args.txt'):
+            (self.w / f).unlink(missing_ok=True)
         self.bank = self.w / 'banks' / 'bank-room.jsonl'
         self.bank.parent.mkdir(exist_ok=True)
         self.bank.write_text(''.join(json.dumps(r) + '\n' for r in BANK_ROWS), encoding='utf-8')
         self.P = self.w / 'modules-cpu' / 'py4f' / 'sx'
 
-    def go(self, scenario=None, lock='ok', server='up', setn='sx', mode='--go', more=()):
+    def go(self, scenario=None, lock='ok', server='up', setn='sx', mode='--go', more=(), extra_env=None):
         (self.w / 'scenario.json').write_text(json.dumps(scenario or {}), encoding='utf-8')
         (self.w / 'lock-mode').write_text(lock, encoding='utf-8')
         (self.w / 'server-mode').write_text(server, encoding='utf-8')
@@ -340,6 +348,9 @@ class Runner(unittest.TestCase):
         env.update(W=self.w.as_posix(), REPO=self.repo.as_posix(), SRV=(self.fake / 'server.sh').as_posix(),
                    FORK_PY=(self.fake / 'fork.py').as_posix(), POLL='1',
                    PATH=(self.fake / 'bin').as_posix() + os.pathsep + env.get('PATH', ''))
+        for k in [k for k in env if k.startswith('FK_')]:
+            del env[k]
+        env.update(extra_env or {})
         p = subprocess.run([SH, str(FORK), mode, self.sha, setn, *more, self.bank.as_posix()], capture_output=True, text=True,
                            env=env, timeout=300)
         return p.returncode, p.stdout + p.stderr
@@ -350,6 +361,34 @@ class Runner(unittest.TestCase):
 
     def fold(self, n=''):
         return self.P / f'fork-bank-room{n}'
+
+    def lines(self, name):
+        f = self.w / name
+        return f.read_text(encoding='utf-8').splitlines() if f.exists() else []
+
+
+@unittest.skipUnless(SH, 'no sh')
+class Runner(Harness, unittest.TestCase):
+    def test_the_pc_defaults_are_unchanged(self):
+        """No FK_ override: the engine lock taken and released, GPU 1, the PC's ports, the CUDA MathBackend on, the reader run, DONE,
+        and a setup line with nothing appended (scripts/lanta/ changed none of this)."""
+        rc, out = self.go()
+        self.assertEqual(rc, 0, out[-1500:])
+        self.assertEqual(self.lines('lock-calls.txt'), ['acquire', 'release'])
+        srv = self.lines('server-args.txt')
+        self.assertEqual(len(srv), 1)
+        self.assertTrue(srv[0].startswith('CUDA_VISIBLE_DEVICES=1 MIP_CHANNEL=127.0.0.1:8095 '), srv[0])
+        self.assertIn('--port 8093 ', srv[0])
+        for e in map(json.loads, self.lines('run-env.txt')):
+            self.assertEqual((e['MIP_EXPR_DEVICE'], e['CUDA_VISIBLE_DEVICES'], e['server'], e['channel_port']),
+                             ('cuda', '1', 'http://127.0.0.1:8093', '8095'))
+            self.assertEqual(e['model'], (self.w / 'q4b-hf').as_posix())
+            self.assertEqual(e['tree'], (self.w / f'run-{self.sha[:7]}').as_posix())
+        self.assertTrue((self.fold() / 'DONE').exists())
+        self.assertFalse((self.fold() / 'READER-PENDING').exists())
+        setup = (self.fold() / 'setup').read_text(encoding='utf-8')
+        self.assertTrue(setup.rstrip('\n').endswith('arms py4fal-ref py4fal'), setup)
+        self.assertIn(' gpu 1 np 7 ', setup)
 
     def test_a_clean_stage_is_done(self):
         rc, out = self.go()
@@ -430,6 +469,77 @@ class Runner(unittest.TestCase):
         rc, out = self.go(setn='fresh-1211', mode='--dry', more=('--live', '5'))
         self.assertEqual(rc, 1, out[-1500:])
         self.assertIn('A7', out)
+
+
+@unittest.skipUnless(SH, 'no sh')
+class Elsewhere(Harness, unittest.TestCase):
+    """The overrides scripts/lanta/ sets (a Slurm job on LANTA's free partitions): no PC file is needed, so this runs on Linux too."""
+    NEEDS_MACHINE = False
+
+    def lanta_env(self, **more):
+        out = self.w / 'runs' / 'stage'
+        env = dict(FK_LOCK='0', FK_GPU='0', FK_GPU_NAME='A100-SXM4-40GB', FK_PORT='18093', FK_MIP_PORT='18095', FK_EXPR_DEVICE='fraction',
+                   FK_READER='0', FK_OUT=out.as_posix(), FK_GGUF=(self.w / 'gguf' / 'qwen35-4b-nvfp4-axion.gguf').as_posix(),
+                   FK_MODEL=(self.w / 'q4b-hf').as_posix(), FK_SETUP_EXTRA='env 4B NVFP4 · llama.cpp+MIP · LANTA A100; job 1')
+        env.update(more)
+        return env, out
+
+    def test_the_lanta_overrides_take_effect(self):
+        env, out = self.lanta_env()
+        rc, log = self.go(extra_env=env)
+        self.assertEqual(rc, 0, log[-1500:])
+        self.assertEqual(self.lines('lock-calls.txt'), [])   # no engine lock: the Slurm job owns its card
+        srv = self.lines('server-args.txt')
+        self.assertTrue(srv[0].startswith('CUDA_VISIBLE_DEVICES=0 MIP_CHANNEL=127.0.0.1:18095 '), srv[0])
+        self.assertIn('--port 18093 ', srv[0])
+        envs = list(map(json.loads, self.lines('run-env.txt')))
+        self.assertEqual([e['arm'] for e in envs], ARMS)
+        for e in envs:
+            self.assertEqual((e['MIP_EXPR_DEVICE'], e['CUDA_VISIBLE_DEVICES'], e['server'], e['channel_port']),
+                             ('', '0', 'http://127.0.0.1:18093', '18095'))
+        f = out / 'fork-bank-room'
+        self.assertFalse(self.P.exists())   # the stage folder is FK_OUT's, nothing under $W/modules-cpu
+        self.assertTrue((f / 'READER-PENDING').exists())   # read by rule, complete; DONE waits for the PC's reader
+        self.assertFalse((f / 'DONE').exists())
+        self.assertIn('no API reader here', log)
+        self.assertIn('read-ban fork-bank-room', self.calls())
+        self.assertTrue((f / 'setup').read_text(encoding='utf-8').rstrip('\n').endswith(
+            'arms py4fal-ref py4fal; env 4B NVFP4 · llama.cpp+MIP · LANTA A100; job 1'))
+        # submitted again: nothing generated again, judged and read by rule again, still READER-PENDING
+        n = len(self.lines('run-env.txt'))
+        rc, log = self.go(extra_env=env)
+        self.assertEqual(rc, 0, log[-1500:])
+        self.assertEqual(len(self.lines('run-env.txt')), n)
+        self.assertIn('not generated again', log)
+        self.assertTrue((f / 'READER-PENDING').exists())
+
+    def test_another_tree_path(self):
+        tree = self.w / f'run-{self.sha[:7]}'
+        moved = self.w / 'frozen-tree'
+        tree.rename(moved)
+        try:
+            env, out = self.lanta_env(FK_TREE=moved.as_posix())
+            rc, log = self.go(extra_env=env)
+            self.assertEqual(rc, 0, log[-1500:])
+            self.assertTrue(all(json.loads(e)['tree'] == moved.as_posix() for e in self.lines('run-env.txt')))
+        finally:
+            moved.rename(tree)
+
+    def test_the_turn_anchor_pair_reads_beside_a_reader_pending_base(self):
+        env, out = self.lanta_env()
+        self.assertEqual(self.go(extra_env=env)[0], 0)
+        rc, log = self.go(extra_env=env, more=('--pair', 'py4fta'))
+        self.assertEqual(rc, 0, log[-1500:])
+        self.assertIn('read-pair fork-bank-room-ta', self.calls())
+        self.assertTrue((out / 'fork-bank-room-ta' / 'READER-PENDING').exists())
+
+    def test_the_reader_and_the_dll_are_still_asked_for_when_on(self):
+        if all(Path(m).exists() for m in MACHINE):
+            self.skipTest('the PC has both files')
+        env, out = self.lanta_env(FK_READER='1', FK_EXPR_DEVICE='cuda')
+        rc, log = self.go(extra_env=env)
+        self.assertEqual(rc, 1, log[-1500:])
+        self.assertIn('missing ', log)
 
 
 if __name__ == '__main__':
