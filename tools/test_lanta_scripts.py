@@ -158,5 +158,100 @@ class PassCheck(unittest.TestCase):
         self.assertEqual(rc, 0, out)
 
 
+# ---- finish-on-pc.sh: the PC's end of a LANTA fork stage ---------------------------------------------------------------------
+FAKE_READER = ('import os, sys\nfrom pathlib import Path\n'
+               "with open(Path(os.environ['FIN_W']) / 'calls.txt', 'a') as f: f.write('reader ' + Path(sys.argv[1]).parent.name + '/' + Path(sys.argv[1]).name + '\\n')\n")
+FAKE_FORK = r"""
+import json, os, sys
+from pathlib import Path
+W = Path(os.environ['FIN_W'])
+cmd, a = sys.argv[1], sys.argv[2:]
+with open(W / 'calls.txt', 'a') as f: f.write(cmd + ' ' + ' '.join(Path(x).name for x in a if '/' in x or '\\' in x) + '\n')
+if cmd == 'missing':
+    print((W / 'missing').read_text().strip() if (W / 'missing').exists() else 0); sys.exit(0)
+out = a[a.index('--out') + 1]
+Path(out).write_text('{}')
+sys.exit(0)
+"""
+ROWS = [dict(id='q1', sample=0, suite='s', question='x', answer='y'), dict(id='q2', sample=0, suite='s', question='x', answer='y')]
+KEYS = ['q1#0', 'q1#1', 'q2#0', 'q2#1']
+
+
+@unittest.skipUnless(BASH, 'no bash')
+class FinishOnPC(unittest.TestCase):
+    def setUp(self):
+        import hashlib
+        self.w = Path(tempfile.mkdtemp(prefix='lantafin'))
+        tree = self.w / 'tree'
+        (tree / 'tools' / 'igc').mkdir(parents=True)
+        for f, t in (('tools/__init__.py', ''), ('tools/igc/__init__.py', ''), ('tools/igc/answer_check.py', FAKE_READER)):
+            (tree / f).write_text(t, encoding='utf-8')
+        (self.w / 'fork.py').write_text(FAKE_FORK, encoding='utf-8')
+        (self.w / 'env').write_text('', encoding='utf-8')
+        self.banks = self.w / 'banks'
+        self.banks.mkdir()
+        bank = self.banks / 'bank-room.jsonl'
+        bank.write_bytes(''.join(json.dumps(r) + '\n' for r in ROWS).encode())
+        sha = hashlib.sha256(bank.read_bytes()).hexdigest()[:16]
+        self.run_dir = self.w / 'run'
+        f = self.run_dir / 'fork-bank-room'
+        for arm in ('py4fal-ref', 'py4fal'):
+            (f / arm / 'cut').mkdir(parents=True)
+            recs = [dict(id=k[:2], sample=int(k[-1]), finish='stop', text='t</think>r') for k in KEYS]
+            (f / arm / 'records.json').write_text(json.dumps(recs), encoding='utf-8')
+            (f / arm / 'cut' / 'records.json').write_text('[]', encoding='utf-8')
+            (f / arm / 'arm.json').write_text(json.dumps(dict(bank='/project/x/bank-room.jsonl', samples=2)), encoding='utf-8')
+            (f / f'{arm}.log').write_text('tir4b exit 0\n', encoding='utf-8')
+        (f / 'dead.json').write_text(json.dumps(dict(dead=False, arms={a: dict(expected=4, exit=0, hit=[], sticky={})
+                                                                      for a in ('py4fal-ref', 'py4fal')})), encoding='utf-8')
+        (f / 'READER-PENDING').write_text('x\n', encoding='utf-8')
+        (f / 'rows.jsonl').write_text('', encoding='utf-8')
+        (self.run_dir / 'setup-lanta-py4fal-1.txt').write_text(
+            f'banks: bank-room.jsonl 2 lines sha256 {sha}; bank-right.jsonl 2 lines sha256 0000000000000000; \n', encoding='utf-8')
+        self.fold = f
+
+    def tearDown(self):
+        shutil.rmtree(self.w, ignore_errors=True)
+
+    def finish(self):
+        env = dict(__import__('os').environ, FIN_W=self.w.as_posix(), FORK_PY=(self.w / 'fork.py').as_posix(),
+                   READER_ENV=(self.w / 'env').as_posix(), REPO=ROOT.as_posix())
+        p = subprocess.run([BASH, (LANTA / 'finish-on-pc.sh').as_posix(), self.run_dir.as_posix(), 'py4fal', (self.w / 'tree').as_posix(),
+                            self.banks.as_posix()], capture_output=True, text=True, env=env, timeout=120)
+        calls = (self.w / 'calls.txt').read_text(encoding='utf-8').splitlines() if (self.w / 'calls.txt').exists() else []
+        return p.returncode, p.stdout + p.stderr, calls
+
+    def test_reader_read_ban_then_done_without_judging_again(self):
+        rc, out, calls = self.finish()
+        self.assertEqual(rc, 0, out)
+        self.assertTrue((self.fold / 'DONE').exists())
+        self.assertFalse((self.fold / 'READER-PENDING').exists())
+        self.assertIn('reader fork-bank-room/py4fal-ref', calls)
+        self.assertIn('reader fork-bank-room/py4fal', calls)
+        self.assertNotIn('reader py4fal/cut', calls)   # an empty cut/ has nothing to read, as in the runner
+        rb = [c for c in calls if c.startswith('read-ban')]
+        self.assertEqual(len(rb), 1)
+        self.assertIn('fork-bank-room', rb[0])   # --attempts: the one attempt
+        self.assertFalse((self.fold / 'rerun-keys-py4fal.json').exists())
+        self.assertEqual(json.loads((self.fold / 'dead.json').read_text())['dead'], False)   # LANTA's judgment kept
+        self.assertIn('bank-room.jsonl 2 lines', out)
+
+    def test_a_reply_with_no_verdict_is_not_done(self):
+        (self.w / 'missing').write_text('1')
+        rc, out, _ = self.finish()
+        self.assertEqual(rc, 1, out)
+        self.assertFalse((self.fold / 'DONE').exists())
+        self.assertTrue((self.fold / 'READER-PENDING').exists())
+
+    def test_another_bank_is_refused_before_anything_runs(self):
+        with open(self.banks / 'bank-room.jsonl', 'a', encoding='utf-8') as f:
+            f.write(json.dumps(dict(id='q3', sample=0)) + '\n')
+        rc, out, calls = self.finish()
+        self.assertEqual(rc, 1, out)
+        self.assertIn('not the bank that ran', out)
+        self.assertEqual(calls, [])
+        self.assertFalse((self.fold / 'DONE').exists())
+
+
 if __name__ == '__main__':
     unittest.main()
