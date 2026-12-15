@@ -604,6 +604,30 @@ class RunSave(unittest.TestCase):
             F.drive_saving(lambda: None, bad_save, lambda: closed.append(1))
         self.assertEqual(closed, [1])
 
+    def test_a_drive_that_raises_still_exits_non_zero_after_the_save(self):
+        """Pin (advisor, 2026-12-15): the finally's save does not swallow the failure. A process whose drive raises inside
+        drive_saving exits non-zero with the finished records on disk, and nothing between it and the process exit catches it
+        (cmd_run holds no `except`, main returns the command's result, the module calls main() bare), so py4f_fork.sh's
+        `RC=$?; echo "tir4b exit $RC"` still records the failure."""
+        import inspect
+        import subprocess
+        import sys
+        code = ("import sys; from types import SimpleNamespace as N; from scripts.pc import py4d_fork as F\n"
+                "rs = [N(row=dict(id='q0'), sample=0, prompt=[1], out=[2], spans=[], finish=None)]\n"
+                "save = F.fork_saver(sys.argv[1], rs, 'py4fal', 0.0, record=lambda r, a: dict(id='q0', sample=0, right=False))\n"
+                "def drive():\n    rs[0].finish = 'stop'\n    save()\n    raise RuntimeError('the arm stops')\n"
+                "F.drive_saving(drive, save, lambda: None)\n")
+        p = subprocess.run([sys.executable, '-c', code, str(self.tmp)], cwd=str(Path(F.__file__).resolve().parents[2]),
+                           capture_output=True, text=True, timeout=120)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn('RuntimeError', p.stderr)
+        self.assertEqual(self.on_disk(), ['q0#0'])
+        run = inspect.getsource(F.cmd_run)
+        self.assertEqual(run.count('drive_saving('), 1)
+        self.assertNotIn('except', run)
+        self.assertNotIn('except', inspect.getsource(F.main))
+        self.assertIn("if __name__ == '__main__':\n    main()", Path(F.__file__).read_text(encoding='utf-8').replace('\r\n', '\n'))
+
     def test_written_atomically(self):
         from tools.igc import run_writer
         rs = self.rollouts()
