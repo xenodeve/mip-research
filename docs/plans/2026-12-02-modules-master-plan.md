@@ -371,6 +371,25 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    tir4b resends, and a `stall_kill` stop leaves it with no record. `py4f_dead.py` (`964830d`, `1c7d052`) no longer names the longest recorded answer as the filler when an
    answer in flight has no record (a finished bystander could have been fixed wrong). Pin (a) stands unchanged. A hand stop (by a person or the coordinator; not an arm dying on its own), if one still happens: an answer with no record after
    `-r3` is scored as `length`, its pair kept in the count and reported apart; `read-ban` does not do this yet (open: the master's call).
+   **Widened and built 2026-12-15 (advisor), pinned in A7 `no_record_2026_12_15` (which names the superseded sentences: A5 `3_after_the_cap`'s UNMEASURED for an
+   answer with no record, A7 `rule_d.stands`' "a pair counts only when both arms have a record", `clock_stop_2026_12_15`'s hand-stop-only scope and "NOT built",
+   `the_one_stop`'s "only an answer already sticky ... stays wrong", `b_gap`'s "NOT decided here", `clock`'s "or its token progress"; the text above stays as written):**
+   whatever stopped the attempt (`stall_kill`, `post_waiting`'s 120 tries, a hand stop, a crash, anything), an answer with NO record after `-r3` is scored `length` (wrong on
+   rule and reader) in its arm; its pair stays in the counts and in the right->wrong stop check and is listed apart per arm (`attempts.no_record_pairs`), because a runaway
+   that fills the shared pool can end with no record and the majority test can miss it, so dropping it would hide a possible right->wrong. Built test-first in
+   `py4d_fork.load_chain` / `read_ban` / `read_pair` (`tools/test_py4f_dead.py` Chain: the flipped `test_after_the_cap_an_answer_with_no_record_is_length_and_stays_in_the_pairs`
+   and six more, red on `37f8488`). **Not ruled:** a hit answer that HAS a record in a dead last attempt is still unmeasured, and a key with no record in one arm whose
+   other arm is such an unmeasured answer leaves the pairs with it (not in the counts nor the stops; listed in `attempts.no_record_with_unmeasured_partner`). **Progress** for the clock rule is the mtime of
+   `<attempt>/<arm>/records.json` advancing with a new `N/M done` line in `<attempt>/<arm>.log` (cmd_run's save, `scripts/pc/py4d_fork.py:761-771`, called by `tir4b.drive_http`
+   after each answer ends, `tools/igc/tir4b.py:4142-4144`); it moves only on a finished answer, at most once per 30 s, never on tokens; an answer finished inside that 30 s
+   is written at the next finish, so a stop before then leaves it with no record (hit; `length` if still without one after `-r3`).
+   **Narrowed and ruled later on 2026-12-15 (advisor), pinned in A7 `cap_2026_12_15` (which names what it supersedes: the "whatever stopped" scope, "does not count
+   attempts", the 30 s clauses of `progress`; the text above stays as written):** (1) PB-44, a runner bug, fixed: `run` writes the records at every finish, atomically,
+   and its last save in a `finally`; (2) the `length` placeholder only for an answer that BEGAN in its arm's `-r3` run (the run now writes `<arm>/begun.json`;
+   `dead.json` lists `started` and `begun_no_record`); a hit key with no record that never began leaves the pairs, listed (`attempts.not_begun_pairs`); an arm that
+   started in no attempt is refused (`read-ban` non-zero); (3) the placeholder only at `-r3` (3 attempts), else refused; the `-r4` branch reads, never `DONE`;
+   (4) no score is invented for an unmeasured or mixed pair: `read-ban` reports `pass_bound` (PASS must still hold with every unmeasured, mixed or never-begun pair as a
+   ban-arm loss; if only that fails, 'unresolved', not a stop), and a mixed pair whose no-record side is the ban arm is flagged for the master (a printed line).
    **The fork stage's failure path (PB-43; the runner fixed 2026-12-14, pinned in A7, before any fork answer of `fresh-1211` exists).** *What the code did at `60017ad`*
    (read from the code, the `py4f_dead.py` verdicts reproduced on scratch folders): (a) an arm whose `tir4b` exits non-zero stops the stage, the arms after it never start;
    (b) with the reference dead, the banned arm had no `arm.json`, `py4f_dead.py` expected nothing of it, `-r2` wrote it an empty record list and a written `tir4b exit 0`,
@@ -1003,6 +1022,23 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    ก็ต่อเมื่ออยู่ลำพังใน pool; เมื่อมีคำตอบอื่นกลางทาง llama-server ส่ง error ให้ทุก slot ที่ทำงานเมื่อ pool เต็ม tir4b ส่งใหม่ และการหยุดของ `stall_kill` ทิ้งมันไว้โดยไม่มี record
    `py4f_dead.py` (`964830d`, `1c7d052`) ไม่ระบุคำตอบที่มี record ยาวสุดเป็นผู้กิน pool แล้วเมื่อมีคำตอบกลางทางที่ไม่มี record (คำตอบข้างเคียงที่จบแล้วอาจถูกตรึงว่าผิด)
    pin (a) คงเดิมไม่เปลี่ยน ถ้ายังมีการหยุดด้วยมือ (ที่คนหรือ coordinator ทำ ไม่ใช่ arm ที่ตายเอง): คำตอบที่ไม่มี record หลัง `-r3` ให้คะแนนแบบ `length` คู่ของมันอยู่ในการนับและรายงานแยก; `read-ban` ยังไม่ทำแบบนี้ (ยังเปิด: การตัดสินของ master)
+   **ขยายและสร้างแล้ว 2026-12-15 (advisor) ปักใน A7 `no_record_2026_12_15` (ระบุประโยคที่ถูกแทน: UNMEASURED ของ `3_after_the_cap` ใน A5 สำหรับคำตอบที่ไม่มี record,
+   "คู่นับก็ต่อเมื่อทั้งสอง arm มี record" ของ `rule_d.stands`, ขอบเขตเฉพาะการหยุดด้วยมือและ "ยังไม่ได้สร้าง" ของ `clock_stop_2026_12_15`, "ที่ยังผิดมีแค่คำตอบที่ sticky อยู่แล้ว"
+   ของ `the_one_stop`, "ไม่ได้ตัดสินที่นี่" ของ `b_gap`, "หรือ token ที่เพิ่ม" ของ `clock`; ข้อความข้างบนคงตามที่เขียน):** ไม่ว่าอะไรหยุด attempt (`stall_kill`, `post_waiting` ครบ 120 ครั้ง,
+   การหยุดด้วยมือ, crash หรืออื่นใด) คำตอบที่ไม่มี record หลัง `-r3` ให้คะแนนเป็น `length` (ผิดทั้ง rule และ reader) ใน arm ของมัน คู่ของมันอยู่ในการนับและใน stop check right->wrong
+   และ list แยกตาม arm (`attempts.no_record_pairs`) เพราะ runaway ที่ทำ pool ร่วมเต็มจบโดยไม่มี record ได้ และการทดสอบเกินครึ่งอาจพลาดมัน การทิ้งคู่จะซ่อน right->wrong ที่อาจเกิด
+   สร้างแบบ test ก่อนใน `py4d_fork.load_chain` / `read_ban` / `read_pair` (`tools/test_py4f_dead.py` Chain: test ที่พลิก `test_after_the_cap_an_answer_with_no_record_is_length_and_stays_in_the_pairs`
+   และอีกหก test fail บน `37f8488`) **ยังไม่ได้ตัดสิน:** hit answer ที่มี record ใน attempt สุดท้ายที่ตายยังเป็น unmeasured และ key ที่ไม่มี record ใน arm หนึ่งซึ่งอีก arm เป็น
+   unmeasured แบบนั้นออกจากคู่ไปด้วย (ไม่อยู่ในการนับและ stop; list ใน `attempts.no_record_with_unmeasured_partner`) **ความคืบหน้า** สำหรับกฎนาฬิกาคือ mtime ของ
+   `<attempt>/<arm>/records.json` ที่ขยับคู่กับบรรทัด `N/M done` ใหม่ใน `<attempt>/<arm>.log` (save ของ cmd_run, `scripts/pc/py4d_fork.py:761-771` ที่ `tir4b.drive_http` เรียกหลังแต่ละคำตอบจบ
+   `tools/igc/tir4b.py:4142-4144`) ขยับเฉพาะเมื่อมีคำตอบจบ ไม่เกินครั้งละ 30 วินาที ไม่ขยับตาม token; คำตอบที่จบภายใน 30 วินาทีนั้นถูกเขียนเมื่อมีคำตอบจบถัดไป
+   การหยุดก่อนหน้านั้นจึงทิ้งมันไว้โดยไม่มี record (hit; เป็น `length` ถ้ายังไม่มีหลัง `-r3`)
+   **แคบลงและตัดสินภายหลังในวันเดียวกัน 2026-12-15 (advisor) ปักใน A7 `cap_2026_12_15` (ระบุสิ่งที่ถูกแทน: ขอบเขต "ไม่ว่าอะไรหยุด", "ไม่นับจำนวน attempt", ข้อ 30 วินาทีของ
+   `progress`; ข้อความข้างบนคงตามที่เขียน):** (1) PB-44 bug ของ runner แก้แล้ว: `run` เขียน record ทุกครั้งที่มีคำตอบจบ แบบ atomic และ save สุดท้ายอยู่ใน `finally`; (2) placeholder `length`
+   เฉพาะคำตอบที่เริ่มแล้วใน `-r3` ของ arm นั้น (run เขียน `<arm>/begun.json`; `dead.json` มี `started` และ `begun_no_record`) hit key ที่ไม่มี record และไม่เคยเริ่มออกจากคู่และ list
+   (`attempts.not_begun_pairs`) arm ที่ไม่เริ่มใน attempt ใดถูกปฏิเสธ (`read-ban` exit ไม่ใช่ 0); (3) placeholder เฉพาะที่ `-r3` (3 attempt) นอกนั้นปฏิเสธ ทาง `-r4` อ่านได้ ไม่เขียน `DONE`;
+   (4) ไม่สร้างคะแนนให้คู่ unmeasured หรือคู่ผสม: `read-ban` รายงาน `pass_bound` (PASS ต้องยังผ่านเมื่อนับทุกคู่ unmeasured คู่ผสม หรือคู่ที่ไม่เคยเริ่มเป็นการแพ้ของ arm ที่ ban
+   ถ้าไม่ผ่านแค่ข้อนี้คือ 'unresolved' ไม่ใช่ stop) และคู่ผสมที่ฝั่งไม่มี record เป็น arm ที่ ban ถูก flag ให้ master (พิมพ์บรรทัด)
    **Failure path ของขั้น fork (PB-43; แก้ runner แล้ว 2026-12-14 ปักใน A7 ก่อนมีคำตอบ fork ใดของ `fresh-1211`)** *โค้ดที่ `60017ad` ทำอะไร* (อ่านจากโค้ด คำตัดสินของ
    `py4f_dead.py` reproduced บนโฟลเดอร์ scratch): (a) arm ที่ `tir4b` exit ไม่ใช่ 0 หยุด stage และ arm ถัดไปไม่เริ่ม; (b) เมื่อ reference ตาย arm ที่ถูก ban ไม่มี `arm.json`
    `py4f_dead.py` ไม่คาดหวังอะไรจากมัน `-r2` เขียน record ว่างกับ `tir4b exit 0` ให้มัน ไม่ตรวจ exit ของ `read-ban` และเขียน `DONE` ทั้งที่ไม่มี arm ที่ถูก ban; (c) ล็อกถูกปฏิเสธทิ้ง

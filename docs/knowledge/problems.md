@@ -646,7 +646,43 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   (`a_exit_after_every_record`, `a_how_read`) stands unchanged. A hand stop (one a person or the coordinator makes; not an arm that dies on
   its own), if one still happens: an answer with no record after `-r3` is scored as a `length` answer, for either arm, its pair kept in the count and reported apart; `read-ban` does not do this
   yet (it reports such pairs unmeasured).
+- **No record after `-r3`, every stop (advisor, 2026-12-15; A7 `no_record_2026_12_15`, which names the sentences it supersedes, the hand-stop-only scope and "`read-ban` does
+  not do this yet" above among them):** whatever stopped the attempt (`stall_kill`, `post_waiting`'s 120 tries, a hand stop, a crash, anything), an answer with no record after
+  `-r3` is scored `length` in its arm, its pair kept in the counts and in the right->wrong stop check and listed apart (`attempts.no_record_pairs`); built in `py4d_fork.load_chain`
+  / `read_ban` / `read_pair`, test-first (`tools/test_py4f_dead.py` Chain, red on `37f8488`). A hit answer that HAS a record in a dead last attempt stays unmeasured (not ruled),
+  and a no-record key whose other arm is such an answer leaves the pairs with it (listed in `attempts.no_record_with_unmeasured_partner`; not ruled).
+  Progress for the clock rule: `<attempt>/<arm>/records.json`'s mtime advancing with a new `N/M done` line (`py4d_fork.py:761-771`; finished answers only, at most once per 30 s;
+  an answer finished inside the 30 s is written at the next finish, so a stop before then leaves it with no record).
+- **Narrowed and ruled (advisor, 2026-12-15, later; A7 `cap_2026_12_15`, which names what it supersedes, the "whatever stopped" scope and the 30 s clauses above
+  among them):** the lost finish is PB-44, fixed; the `length` placeholder only for an answer that began in its arm's `-r3` run (`begun.json`, `dead.json`'s
+  `begun_no_record`) and only on a chain at `-r3`, else refused; an arm that started in no attempt is refused; a never-begun key leaves the pairs, listed; no score is
+  invented for an unmeasured or mixed pair: `pass_bound` counts them as ban-arm losses ('unresolved' if only that fails, never a stop), and a ban-side mixed pair is
+  flagged for the master.
 - **How not to repeat it:** every arm of a rerun must be expected from the stage's plan, not from what the dead attempt happened to write; a `DONE` mark is written only after the read exits 0.
+
+### PB-44 A fork run wrote its finished answers at most once per 30 s, so an answer that finished inside the window had no record when the arm then stopped
+- **Case:** a run that saves its finished answers on a timer (or only when it ends cleanly) loses every answer that finished since the last save when it is stopped
+  (a raise, a kill); the rerun rule then treats that answer as one with no record (hit, rerun, and after the last rerun scored `length`).
+- **Evidence (code read and a CPU test, 2026-12-15, no run):** `py4d_fork.py` `cmd_run`'s save returned unless 30 s had passed since its last write (copied from
+  `tir4b`'s run save, `90b7a64`, into `095481c`; no reason recorded), and its last save ran after the `finally`, so a drive that raised skipped it;
+  `tools/test_py4f_dead.py` RunSave, on `bdc756c` (the save taken out with no behaviour change): two answers finished inside the window, then the drive raised, left
+  1 of 2 records on disk.
+- **Fix (advisor, 2026-12-15; A7 `cap_2026_12_15` item 1; `py4d_fork.fork_saver` / `drive_saving`):** the records are written at every finish, each file through
+  `run_writer.write_atomic`, and the last save runs in a `finally` with the service closed even if it raises; a `taskkill //F` runs no `finally`, so the write at each
+  finish is what covers `stall_kill`'s stop. `tir4b.py`'s run save and `fork_resume.py` keep their window (not touched).
+- **How not to repeat it:** a run whose records decide a score writes each finished answer when it finishes, atomically; a timer only for what can be rebuilt.
+
+### PB-45 UNEXPLAINED: `tools.test_code_check.EndToEnd.test_run` failed once in the full suite on `37f8488` and passed alone and on `5317b1b`
+- **Case:** a test that runs `tir4b run --server --channel --stream-detect` against the fake llama-server and the real box can fail inside the full suite and pass
+  when run alone, on code whose `tools/igc` did not change.
+- **Evidence (reported by the coordinator, 2026-12-15; the diff checked by this entry's author):** the full suite on `37f8488` (ticket `mip-suite-main-b01cb01`)
+  failed once at `tools/test_code_check.py:1274`, `(ev['stated'], ev['box'], ev['applied']) == ("'cab'", BOX, True)` (`BOX` = `"'bca'"`), with `applied` False; the
+  same test passed alone right after (78.7 s) and in the suite on `5317b1b`; `git diff 5317b1b 37f8488 -- tools/igc` is empty (checked: the ten files that differ are
+  docs, results, `scripts/pc` and two test files).
+- **Cause:** NOT FOUND. A timing cause (the channel's step landing late under the suite's load) is a guess, not a finding; nothing read so far shows it.
+- **Status:** UNEXPLAINED, open. **Rule until it is explained:** the suite run before a fork `--go` must be clean, or each failure read and named (its assertion,
+  whether it repeats alone and in the suite, and the diff of the code it runs); a failure that does not repeat is recorded here, never dropped as a flake.
+- **How not to repeat it:** a test whose outcome depends on a live channel step records, on failure, what it saw (the event and its timing), so a single failure can be read.
 
 ---
 
@@ -1213,4 +1249,34 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   ที่ขนาด peak คำตอบอื่นสามอันถือได้ 149,561 เซลล์ runaway จึงอาจถือแค่ 112,583 ตอน pool เต็ม ต่ำกว่าเส้นเกินครึ่ง (131,072): บรรทัดนั้นจึงไม่ระบุผู้กิน pool เลย
   pin (a) (`a_exit_after_every_record`, `a_how_read`) คงเดิมไม่เปลี่ยน ถ้ายังมีการหยุดด้วยมือ (ที่คนหรือ coordinator ทำ ไม่ใช่ arm ที่ตายเอง): คำตอบที่ไม่มี record หลัง `-r3` ให้คะแนนแบบคำตอบ `length` ไม่ว่า arm ใด
   คู่ของมันอยู่ในการนับและรายงานแยก; `read-ban` ยังไม่ทำแบบนี้ (ยังรายงานคู่แบบนี้เป็น unmeasured)
+- **ไม่มี record หลัง `-r3` ทุกการหยุด (advisor, 2026-12-15; A7 `no_record_2026_12_15` ซึ่งระบุประโยคที่ถูกแทน รวมถึงขอบเขตเฉพาะการหยุดด้วยมือและ "`read-ban` ยังไม่ทำแบบนี้" ข้างบน):**
+  ไม่ว่าอะไรหยุด attempt (`stall_kill`, `post_waiting` ครบ 120 ครั้ง, การหยุดด้วยมือ, crash หรืออื่นใด) คำตอบที่ไม่มี record หลัง `-r3` ให้คะแนนเป็น `length` ใน arm ของมัน คู่ของมันอยู่ในการนับ
+  และใน stop check right->wrong และ list แยก (`attempts.no_record_pairs`); สร้างใน `py4d_fork.load_chain` / `read_ban` / `read_pair` แบบ test ก่อน (`tools/test_py4f_dead.py` Chain fail บน `37f8488`)
+  hit answer ที่มี record ใน attempt สุดท้ายที่ตายยังเป็น unmeasured (ยังไม่ได้ตัดสิน) และ key ที่ไม่มี record ซึ่งอีก arm เป็นคำตอบแบบนั้นออกจากคู่ไปด้วย (list ใน
+  `attempts.no_record_with_unmeasured_partner`; ยังไม่ได้ตัดสิน) ความคืบหน้าสำหรับกฎนาฬิกา: mtime ของ `<attempt>/<arm>/records.json` ที่ขยับคู่กับบรรทัด `N/M done` ใหม่
+  (`py4d_fork.py:761-771`; เฉพาะคำตอบที่จบ ไม่เกินครั้งละ 30 วินาที; คำตอบที่จบภายใน 30 วินาทีนั้นถูกเขียนเมื่อมีคำตอบจบถัดไป การหยุดก่อนหน้านั้นจึงทิ้งมันไว้โดยไม่มี record)
+- **แคบลงและตัดสิน (advisor, 2026-12-15 ช่วงหลัง; A7 `cap_2026_12_15` ซึ่งระบุสิ่งที่ถูกแทน รวมถึงขอบเขต "ไม่ว่าอะไรหยุด" และข้อ 30 วินาทีข้างบน):** คำตอบที่หายคือ PB-44 แก้แล้ว;
+  placeholder `length` เฉพาะคำตอบที่เริ่มแล้วใน `-r3` ของ arm นั้น (`begun.json`, `begun_no_record` ของ `dead.json`) และเฉพาะ chain ที่ `-r3` นอกนั้นปฏิเสธ; arm ที่ไม่เริ่มใน attempt ใดถูกปฏิเสธ;
+  key ที่ไม่เคยเริ่มออกจากคู่และ list; ไม่สร้างคะแนนให้คู่ unmeasured หรือคู่ผสม: `pass_bound` นับเป็นการแพ้ของ arm ที่ ban ('unresolved' ถ้าไม่ผ่านแค่ข้อนี้ ไม่ใช่ stop) และคู่ผสมฝั่ง ban ถูก flag ให้ master
 - **วิธีไม่ให้ซ้ำ:** ทุก arm ของการรันซ้ำต้องคาดหวังจากแผนของ stage ไม่ใช่จากที่ attempt ที่ตายบังเอิญเขียนไว้; เขียนเครื่องหมาย `DONE` หลังการอ่านจบด้วย exit 0 เท่านั้น
+
+### PB-44 การรัน fork เขียนคำตอบที่จบแล้วไม่เกินครั้งละ 30 วินาที คำตอบที่จบในหน้าต่างนั้นจึงไม่มี record เมื่อ arm ถูกหยุดต่อมา
+- **กรณี:** การรันที่บันทึกคำตอบที่จบแล้วตามเวลา (หรือเฉพาะตอนจบปกติ) ทำคำตอบที่จบหลังการบันทึกครั้งล่าสุดหายเมื่อถูกหยุด (raise หรือ kill) กฎรันซ้ำจึงถือว่าคำตอบนั้นไม่มี record
+  (hit, รันซ้ำ และหลังการรันซ้ำครั้งสุดท้ายถูกให้คะแนน `length`)
+- **หลักฐาน (อ่านโค้ดและ test บน CPU, 2026-12-15 ไม่มีการรัน):** save ของ `cmd_run` ใน `py4d_fork.py` คืนค่าทันทีถ้ายังไม่ครบ 30 วินาทีจากครั้งก่อน (คัดลอกจาก save ของ `tir4b`
+  `90b7a64` มาไว้ใน `095481c` ไม่มีเหตุผลบันทึก) และ save สุดท้ายอยู่หลัง `finally` drive ที่ raise จึงข้ามมัน; RunSave ใน `tools/test_py4f_dead.py` บน `bdc756c`: สองคำตอบจบในหน้าต่าง
+  แล้ว drive raise เหลือ record บนดิสก์ 1 จาก 2
+- **การแก้ (advisor, 2026-12-15; A7 `cap_2026_12_15` ข้อ 1; `py4d_fork.fork_saver` / `drive_saving`):** เขียน record ทุกครั้งที่มีคำตอบจบ แต่ละไฟล์ผ่าน `run_writer.write_atomic`
+  และ save สุดท้ายอยู่ใน `finally` โดยปิด service ได้แม้ save raise; `taskkill //F` ไม่รัน `finally` การเขียนทุกครั้งที่จบจึงเป็นสิ่งที่ครอบการหยุดของ `stall_kill` save ของ `tir4b.py`
+  และ `fork_resume.py` ยังมีหน้าต่างเดิม (ไม่แตะ)
+- **วิธีไม่ให้ซ้ำ:** การรันที่ record ของมันใช้ตัดสินคะแนน เขียนคำตอบแต่ละตัวทันทีที่จบ แบบ atomic; ใช้ตัวจับเวลาเฉพาะกับสิ่งที่สร้างใหม่ได้
+
+### PB-45 ยังอธิบายไม่ได้: `tools.test_code_check.EndToEnd.test_run` fail หนึ่งครั้งใน suite เต็มบน `37f8488` แต่ผ่านเมื่อรันเดี่ยวและบน `5317b1b`
+- **กรณี:** test ที่รัน `tir4b run --server --channel --stream-detect` กับ fake llama-server และ box จริง อาจ fail ใน suite เต็มแต่ผ่านเมื่อรันเดี่ยว บนโค้ดที่ `tools/igc` ไม่เปลี่ยน
+- **หลักฐาน (coordinator รายงาน 2026-12-15; ผู้เขียน entry นี้ตรวจ diff เอง):** suite เต็มบน `37f8488` (ticket `mip-suite-main-b01cb01`) fail หนึ่งครั้งที่ `tools/test_code_check.py:1274`
+  `(ev['stated'], ev['box'], ev['applied']) == ("'cab'", BOX, True)` (`BOX` = `"'bca'"`) ได้ `applied` เป็น False; test เดียวกันผ่านเมื่อรันเดี่ยวทันทีหลังจากนั้น (78.7 วินาที) และผ่านใน suite บน `5317b1b`;
+  `git diff 5317b1b 37f8488 -- tools/igc` ว่าง (ตรวจแล้ว: สิบไฟล์ที่ต่างเป็น docs, results, `scripts/pc` และไฟล์ test สองไฟล์)
+- **สาเหตุ:** ยังไม่พบ สาเหตุเรื่องเวลา (step ของ channel มาช้าเมื่อ suite โหลดหนัก) เป็นการเดา ไม่ใช่ข้อค้นพบ; ยังไม่มีสิ่งที่อ่านแล้วแสดงเช่นนั้น
+- **สถานะ:** ยังอธิบายไม่ได้ เปิดอยู่ **กฎจนกว่าจะอธิบายได้:** suite ที่รันก่อน fork `--go` ต้องสะอาด หรืออ่านและระบุทุก failure (assertion ของมัน, ซ้ำหรือไม่เมื่อรันเดี่ยวและใน suite, และ diff ของโค้ดที่มันรัน);
+  failure ที่ไม่ซ้ำบันทึกไว้ที่นี่ ไม่ทิ้งว่าเป็น flake
+- **วิธีไม่ให้ซ้ำ:** test ที่ผลขึ้นกับ step ของ channel ที่ทำงานจริง ควรบันทึกสิ่งที่เห็นเมื่อ fail (event และเวลา) เพื่อให้ failure ครั้งเดียวอ่านได้
