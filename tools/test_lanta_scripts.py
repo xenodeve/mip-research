@@ -157,6 +157,55 @@ class PassCheck(unittest.TestCase):
         rc, out = self.check('py4fta')
         self.assertEqual(rc, 0, out)
 
+    def make_chain(self):
+        """The room bank stopped mid-arm by a time limit (TERM; py4f_dead.py: DEAD, 3 hit answers of the banned arm), then -r2: the
+        reference not rerun (its log says so, no exit line), the banned arm's 3 answers rerun."""
+        keys = [f'q{i}#{k}' for i in range(5) for k in (0, 1)]
+        rec = lambda k: dict(id=k.split('#')[0], sample=int(k.split('#')[1]))   # noqa: E731
+        room = self.run_dir / 'fork-bank-room'
+        hit = keys[7:]
+        (room / 'py4fal-ref' / 'records.json').write_text(json.dumps([rec(k) for k in keys]), encoding='utf-8')
+        (room / 'py4fal' / 'records.json').write_text(json.dumps([rec(k) for k in keys[:7]]), encoding='utf-8')
+        (room / 'py4fal.log').write_text('7/10 done\ntir4b exit 143\n', encoding='utf-8')
+        (room / 'READER-PENDING').unlink()
+        (room / 'DEAD').write_text('dead (py4f_dead.py, dead.json): py4fal: tir4b exit 143\n', encoding='utf-8')
+        (room / 'TERM').write_text('2026-12-16T01:00:00\n', encoding='utf-8')
+        (room / 'dead.json').write_text(json.dumps(dict(dead=True, arms={'py4fal-ref': dict(hit=[]), 'py4fal': dict(hit=hit)})),
+                                        encoding='utf-8')
+        r2 = self.run_dir / 'fork-bank-room-r2'
+        for arm, recs in (('py4fal-ref', []), ('py4fal', [rec(k) for k in hit])):
+            (r2 / arm).mkdir(parents=True)
+            (r2 / arm / 'records.json').write_text(json.dumps(recs), encoding='utf-8')
+        (r2 / 'py4fal-ref.log').write_text(f'no hit answer in {room.as_posix()}: not rerun (0 answers to run)\n', encoding='utf-8')
+        (r2 / 'py4fal.log').write_text('3/3 done\ntir4b exit 0\n', encoding='utf-8')
+        for f in ('READER-PENDING', 'llama.log', 'setup'):
+            shutil.copy(room / f if f != 'READER-PENDING' else self.run_dir / 'fork-bank-right' / f, r2 / f)
+        (r2 / 'complete.log').write_text('{"complete": true, "why": []}\n', encoding='utf-8')
+        (r2 / 'read-py4fal.json').write_text(json.dumps(dict(pairs=10)), encoding='utf-8')
+        return room, r2
+
+    def test_a_chain_after_a_time_limit_passes_over_its_attempts(self):
+        room, r2 = self.make_chain()
+        rc, out = self.check()
+        self.assertEqual(rc, 0, out)
+        self.assertIn('fork-bank-room-r2 py4fal-ref exit 0 (its last run: fork-bank-room)', out)
+        self.assertIn('fork-bank-room-r2 py4fal records 10 over 2 attempts', out)
+        self.assertIn('fork-bank-room stopped by SIGTERM', out)
+
+    def test_a_chain_short_of_an_answer_fails(self):
+        room, r2 = self.make_chain()
+        (r2 / 'py4fal' / 'records.json').write_text('[]', encoding='utf-8')
+        rc, out = self.check()
+        self.assertEqual(rc, 1, out)
+        self.assertIn('py4fal records 7 over 2 attempts, expected 10', out)
+
+    def test_a_kv_error_in_an_earlier_attempt_fails(self):
+        room, r2 = self.make_chain()
+        (room / 'llama.log').write_text('W failed to find a memory slot for batch\n', encoding='utf-8')
+        rc, out = self.check()
+        self.assertEqual(rc, 1, out)
+        self.assertIn('KV error lines 1', out)
+
 
 # ---- finish-on-pc.sh: the PC's end of a LANTA fork stage ---------------------------------------------------------------------
 FAKE_READER = ('import os, sys\nfrom pathlib import Path\n'
@@ -168,7 +217,9 @@ W = Path(os.environ['FIN_W'])
 cmd, a = sys.argv[1], sys.argv[2:]
 with open(W / 'calls.txt', 'a') as f: f.write(cmd + ' ' + ' '.join(Path(x).name for x in a if '/' in x or '\\' in x) + '\n')
 if cmd == 'missing':
-    print((W / 'missing').read_text().strip() if (W / 'missing').exists() else 0); sys.exit(0)
+    per = json.loads((W / 'missing.json').read_text()) if (W / 'missing.json').exists() else {}   # 'attempt/arm' -> count
+    d = Path(a[0])
+    print(per.get(f'{d.parent.name}/{d.name}', (W / 'missing').read_text().strip() if (W / 'missing').exists() else 0)); sys.exit(0)
 out = a[a.index('--out') + 1]
 Path(out).write_text('{}')
 sys.exit(0)
@@ -242,6 +293,52 @@ class FinishOnPC(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertFalse((self.fold / 'DONE').exists())
         self.assertTrue((self.fold / 'READER-PENDING').exists())
+
+    def test_a_chain_gets_the_reader_on_every_attempt(self):
+        """A time limit made the first attempt DEAD on LANTA and -r2 ran its hit answers: no attempt has verdicts (FK_READER=0), so the
+        reader runs on the arms of every attempt of the chain, and the no-verdict gate covers every attempt."""
+        f, r2 = self.fold, self.run_dir / 'fork-bank-room-r2'
+        (f / 'READER-PENDING').unlink()
+        (f / 'DEAD').write_text('dead\n', encoding='utf-8')
+        (f / 'dead.json').write_text(json.dumps(dict(dead=True, arms={'py4fal-ref': dict(expected=4, exit=0, hit=[], sticky={}),
+                                                                      'py4fal': dict(expected=4, exit=143, hit=['q2#1'], sticky={})})),
+                                     encoding='utf-8')
+        for arm, recs in (('py4fal-ref', []), ('py4fal', [dict(id='q2', sample=1, finish='stop', text='t</think>r')])):
+            (r2 / arm).mkdir(parents=True)
+            (r2 / arm / 'records.json').write_text(json.dumps(recs), encoding='utf-8')
+        (r2 / 'py4fal.log').write_text('tir4b exit 0\n', encoding='utf-8')
+        (r2 / 'dead.json').write_text(json.dumps(dict(dead=False, arms={'py4fal-ref': dict(expected=0, exit=None, hit=[], sticky={}),
+                                                                       'py4fal': dict(expected=1, exit=0, hit=[], sticky={})})),
+                                      encoding='utf-8')
+        (r2 / 'READER-PENDING').write_text('x\n', encoding='utf-8')
+        (r2 / 'rows.jsonl').write_text('', encoding='utf-8')
+        rc, out, calls = self.finish()
+        self.assertIn('reader fork-bank-room/py4fal-ref', calls)   # the first attempt's records get their verdicts too
+        self.assertIn('reader fork-bank-room/py4fal', calls)
+        self.assertIn('reader fork-bank-room-r2/py4fal', calls)
+        self.assertNotIn('reader fork-bank-room-r2/py4fal-ref', calls)   # an empty record list: nothing to read
+        rb = [c for c in calls if c.startswith('read-ban')]
+        self.assertEqual(len(rb), 1)
+        self.assertIn('fork-bank-room fork-bank-room-r2', rb[0])
+
+    def test_a_reply_with_no_verdict_in_an_earlier_attempt_is_not_done(self):
+        """The gate reads every attempt: replies with no verdict in the first attempt's banned arm only block DONE."""
+        f, r2 = self.fold, self.run_dir / 'fork-bank-room-r2'
+        (f / 'READER-PENDING').unlink()
+        (f / 'DEAD').write_text('dead\n', encoding='utf-8')
+        for arm in ('py4fal-ref', 'py4fal'):
+            (r2 / arm).mkdir(parents=True)
+            (r2 / arm / 'records.json').write_text('[]', encoding='utf-8')
+        (r2 / 'READER-PENDING').write_text('x\n', encoding='utf-8')
+        (r2 / 'rows.jsonl').write_text('', encoding='utf-8')
+        (r2 / 'dead.json').write_text(json.dumps(dict(dead=False, arms={'py4fal-ref': dict(expected=0, exit=None, hit=[], sticky={}),
+                                                                       'py4fal': dict(expected=0, exit=None, hit=[], sticky={})})),
+                                      encoding='utf-8')
+        (self.w / 'missing.json').write_text(json.dumps({'fork-bank-room/py4fal': 1}))
+        rc, out, _ = self.finish()
+        self.assertIn('fork-bank-room/py4fal has 1 replies with no verdict', out)
+        self.assertEqual(rc, 1, out)
+        self.assertFalse((r2 / 'DONE').exists())
 
     def test_another_bank_is_refused_before_anything_runs(self):
         with open(self.banks / 'bank-room.jsonl', 'a', encoding='utf-8') as f:

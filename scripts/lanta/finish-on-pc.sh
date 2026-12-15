@@ -2,7 +2,7 @@
 # finish-on-pc.sh: the PC's end of a fork stage that ran on LANTA (smoke-fork.sbatch, FK_READER=0: each fork folder READER-PENDING).
 # On the PC, over the copied run folder, it does what scripts/pc/py4f_fork.sh does after an arm generates, minus the judge: the API
 # reader on each arm folder and its cut/ (3 tries, as the runner), read-ban (and for py4fta read-pair) over the attempts, the verdict
-# gate (no reply without a verdict), py4f_dead.py --complete, then DONE in place of READER-PENDING.
+# gate (no reply without a verdict), both on every attempt of the chain (fork-<bank>, -r2, -r3), py4f_dead.py --complete, then DONE in place of READER-PENDING.
 # Not done again: the judge (py4f_dead.py FOLD --write). Its dead.json was written on LANTA from the server log (llama.log, not
 # copied back), and a judge here would read arm.json's bank path, a LANTA path; dead.json stands as LANTA wrote it, and the copied
 # records are not touched (arm.json keeps the path where it ran). The bank given here must be the bank that ran: its sha256 prefix and
@@ -41,20 +41,23 @@ for BASE in "$RUN"/fork-*$SUFFIX; do
   GOT="$NAME.jsonl $(wc -l < "$BANK") lines sha256 $(sha256sum "$BANK" | cut -c1-16)"
   [ "$(echo "$WANT" | wc -l)" = 1 ] && [ "$WANT" = "$GOT" ] || { echo "the bank here is not the bank that ran (setup: '$WANT', here: '$GOT')"; RC=1; continue; }
   echo "bank $GOT = the job's"
-  # the reader, as py4f_fork.sh runs it: each arm folder and its cut/, 3 tries while replies lack a verdict
+  # the reader, as py4f_fork.sh runs it: each arm folder and its cut/, 3 tries while replies lack a verdict; on EVERY attempt of the
+  # chain (no attempt got verdicts on LANTA, FK_READER=0, and read-ban --attempts reads the first attempt's kept records too)
+  for C in $CHAIN; do
   for ARM in $ARMS; do
-    for D in "$OUT/$ARM" "$OUT/$ARM/cut"; do
+    for D in "$C/$ARM" "$C/$ARM/cut"; do
       [ -f "$D/records.json" ] || continue
       [ "$(python -c "import json,sys; print(len(json.load(open(sys.argv[1], encoding='utf-8'))))" "$D/records.json")" = 0 ] && continue
       N=$ARM-$(basename "$D")
       for k in 1 2 3; do
-        (cd "$TREE" && PYTHONPATH=$TREE python -m tools.igc.answer_check "$D" --rows "$OUT/rows.jsonl" --env "$READER_ENV" > "$OUT/reader-$N.log" 2>&1)
-        echo "reader exit $?" >> "$OUT/reader-$N.log"
+        (cd "$TREE" && PYTHONPATH=$TREE python -m tools.igc.answer_check "$D" --rows "$OUT/rows.jsonl" --env "$READER_ENV" > "$C/reader-$N.log" 2>&1)
+        echo "reader exit $?" >> "$C/reader-$N.log"
         LEFT=$(cd "$TREE" && PYTHONPATH=$TREE $F missing "$D"); [ "$LEFT" = 0 ] && break
         echo "reader: $LEFT replies with no verdict in $D, run again ($k)"
       done
       echo "$D: $(cd "$TREE" && PYTHONPATH=$TREE $F missing "$D") replies with no verdict"
     done
+  done
   done
   (cd "$TREE" && PYTHONPATH=$TREE $F read-ban --tree "$TREE" --bank "$BANK" --ref "$OUT/$PAIR-ref" --ban "$OUT/$PAIR" --attempts $CHAIN \
     --out "$OUT/read-$PAIR.json" > "$OUT/read-$PAIR.log" 2>&1)
@@ -70,7 +73,7 @@ for BASE in "$RUN"/fork-*$SUFFIX; do
     else echo "read-pair $NAME: the py4fal folder $PLAST is not DONE: finish py4fal first"; RC=1; continue; fi
   fi
   GATE=0
-  for D in "$OUT/$PAIR-ref" "$OUT/$PAIR" "$OUT/$PAIR-ref/cut" "$OUT/$PAIR/cut"; do
+  for D in $(for C in $CHAIN; do echo "$C/$PAIR-ref $C/$PAIR $C/$PAIR-ref/cut $C/$PAIR/cut"; done); do   # every attempt
     [ -f "$D/records.json" ] || continue
     L=$(cd "$TREE" && PYTHONPATH=$TREE $F missing "$D" 2>/dev/null || echo unknown)
     [ "$L" = 0 ] || { echo "$D has $L replies with no verdict: not DONE"; GATE=1; }
