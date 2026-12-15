@@ -25,7 +25,7 @@ from unittest import mock
 from scripts.pc.cruxeval_rows import make_direct_output_prompt
 from tools.igc import answer_class, code_check as CC, suite_score, tir4b, trust_gate
 from tools.igc.mip_planner import Planner
-from tools.igc.stream_detect import Arbiter, PlanState, Stream
+from tools.igc.stream_detect import Action, Arbiter, PlanState, Stream
 from tools.igc.voice_rule import breaks
 from tools.test_igc_tir4b import IDS, SPECIAL, TOK
 from tools.test_mip_channel import PIECES, PROMPT
@@ -745,6 +745,19 @@ class V1SteerClose(unittest.TestCase):
         self.assertEqual((ev['value'], ev['after_steer'], r.phase), (BOX, True, 'answer'))
         self.assertTrue(r.text().startswith(lines))
         self.assertEqual(r.text().count('</think>'), 1)
+
+    def test_no_think_a_cut_past_a_close_the_reply_wrote_stays_in_the_answer(self):
+        # --no-think: the thinking closed in the prompt; a `</think>` the reply writes is answer text, so a cut that removes it
+        # does not open a thinking (the restore above is for the thinking's own close only)
+        arm = tir4b.Arm(channel=True)
+        arm.code_box = {'cx-1': record()}
+        r = tir4b.Rollout(row(), 0, PROMPT, arm, IDS, TOK, seed=1, thinking=False)
+        text = "So f('abc', 1) == 'bca'.\n"
+        r.take(TOK.encode(text + '</think>'))
+        act = Action('step back', len(TOK.encode(text)) - 1, 0, None, 'a reader', tuple(TOK.encode(text)[-4:]))
+        r.stream_hook = lambda _r: act
+        r.take(TOK.encode('\n\nmore'))
+        self.assertEqual(r.phase, 'answer')
 
     def test_the_fork_seed_commits_the_first_act(self):
         det = self._det()

@@ -63,8 +63,8 @@ from pathlib import Path
 
 class Channel:
     """The shim's one connection to the MIP service (connect at the first request with a mip_id; plans keyed by (slot, seq))."""
-    def __init__(self, where, wait_ms, timing=None):
-        self.where, self.wait_ms = where, wait_ms
+    def __init__(self, where, wait_ms, timing=None, nagle=False):
+        self.where, self.wait_ms, self.nagle = where, wait_ms, nagle
         self.cv = threading.Condition()
         self.sock, self.ok, self.plans = None, False, {}
         self.triggers, self.think_close, self.number_start = set(), None, set()
@@ -100,7 +100,8 @@ class Channel:
         s.settimeout(None)
         # as the engine's shim (third_party/llama.cpp/mip-channel.patch): without it each small message waits for the last one's ACK,
         # ~40 ms an ask on Linux loopback (LANTA job 6809869, 2026-12-15), and the service lags the shim
-        s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        if not self.nagle:   # --nagle: the fake as it was before 2026-12-15 (a diagnostic of the service lagging the shim)
+            s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         with self.cv:
             self.sock, self.ok, self.triggers = s, True, set()
         threading.Thread(target=self._read, args=(s,), daemon=True).start()
@@ -490,6 +491,8 @@ def main(argv=None):
     ap.add_argument('--port', type=int, default=8093)
     ap.add_argument('--channel', default='127.0.0.1:8095', help='the MIP service (MIP_CHANNEL)')
     ap.add_argument('--wait-ms', type=int, default=50)
+    ap.add_argument('--nagle', action='store_true', help='no TCP_NODELAY on the channel (the fake before 2026-12-15; the engine\'s '
+                    'shim sets it): on Linux loopback each message then waits ~40 ms, so the service lags the shim (a diagnostic)')
     ap.add_argument('--probs', type=int, default=8)
     ap.add_argument('--slots', type=int, default=4)
     ap.add_argument('--tok-ms', type=float, default=0.0, help='pace each answer\'s tokens this far apart (0: as fast as the CPU goes)')
@@ -510,7 +513,7 @@ def main(argv=None):
     if not stored:
         raise SystemExit('no stored answers')
     moe = tuple(int(x) for x in args.moe.split(',')) if args.moe else None
-    channel = Channel(args.channel, args.wait_ms, timing=args.timing or None)
+    channel = Channel(args.channel, args.wait_ms, timing=args.timing or None, nagle=args.nagle)
     channel.low, channel.did = {int(x) for x in args.tokprob_low.split(',') if x.strip()}, args.did
     channel.block, channel.alt = args.block, [int(x) for x in args.alt_ids.split(',') if x.strip()]
     replay = Replay(tok, stored, channel, slots=args.slots, probs=args.probs,

@@ -2701,11 +2701,12 @@ class Rollout:
         removed = self.out[cut:]
         del self.out[cut:]
         self.spans = [[s, min(e, cut), k] for s, e, k in self.spans if s < cut]
-        if self.phase == 'answer' and close in removed and close not in self.out:
+        if self.thinking and self.phase == 'answer' and close in removed and close not in self.out:
             # the service read the finding in the thinking after the driver had already taken the request that closed it (the
             # service lags the shim); the cut removes that `</think>`, so the answer is in its thinking again. Any stream act, not
             # --tool-open's alone (found 2026-12-02 for it; on LANTA, 2026-12-15, the fake shim's ~40 ms a message under Nagle left
-            # --search-steer's fact unplanned, `no plan: the service made none`, and V1's close skipped as if in the answer)
+            # --search-steer's fact unplanned, `no plan: the service made none`, and V1's close skipped as if in the answer). Not
+            # under --no-think: the thinking closed in the prompt, and a `</think>` the reply writes is answer text
             self.phase = 'think'
             self.thought = max(0, self.thought - removed.index(close))
         elif self.phase == 'think' and close in self.out[floor:]:

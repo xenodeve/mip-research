@@ -7,7 +7,8 @@ temp folders (not removed).
 
     MIP_TOK=$TOKDIR python scripts/lanta/e2e_probe.py OUTDIR [WAIT_MS]
 
-WAIT_MS replaces the tests' --wait-ms 1000 (the shim's wait for a plan) to show the failure a short wait gives. CPU only; no engine.
+E2E_NAGLE=1 runs the fake shim with --nagle (no TCP_NODELAY, as when the suite failed). WAIT_MS replaces the tests' --wait-ms
+1000 (the shim's wait for a plan) to show the failure a short wait gives. CPU only; no engine.
 Run from the repo root. Prints one summary; OUTDIR holds timing-*.jsonl, server-*.log and probe.json."""
 import json
 import os
@@ -32,6 +33,8 @@ def popen(cmd, *a, **k):
         cmd = list(cmd) + ['--timing', str(out / f'timing-{servers[0]}.jsonl')]
         if wait:
             cmd[cmd.index('--wait-ms') + 1] = wait
+        if os.environ.get('E2E_NAGLE') == '1':
+            cmd.append('--nagle')   # the fake shim without TCP_NODELAY, as it was when the suite failed
         k['stdout'] = open(out / f'server-{servers[0]}.log', 'w', encoding='utf-8')
         k.pop('stderr', None)
         k['stderr'] = subprocess.STDOUT
@@ -74,7 +77,7 @@ with mock.patch.object(subprocess, 'Popen', popen), mock.patch('shutil.rmtree', 
     res = Result()
     unittest.TestSuite([A.EndToEnd('test_arms'), S.EndToEnd('test_run')]).run(res)
 
-summary = dict(wait_ms=wait or '1000 (the tests\')', ran=res.testsRun, failures=res.out, servers=[], records=[])
+summary = dict(nagle=os.environ.get('E2E_NAGLE') == '1', wait_ms=wait or '1000 (the tests\')', ran=res.testsRun, failures=res.out, servers=[], records=[])
 for i in range(1, servers[0] + 1):
     tf, lf = out / f'timing-{i}.jsonl', out / f'server-{i}.log'
     rows = [json.loads(x) for x in tf.read_text(encoding='utf-8').splitlines() if x.strip()] if tf.exists() else []
@@ -103,7 +106,7 @@ for p in kept:
         for r in json.loads(rec.read_text(encoding='utf-8')):
             for e in r.get('events', ()):
                 keys = ('kind', 'what', 'by', 'action', 'at', 'applied', 'not_applied', 'done', 'dropped', 'dropped_node', 'refused',
-                        'withheld', 'declined', 'after_steer', 'kinds')
+                        'withheld', 'declined', 'after_steer', 'kinds', 'cut_tokens', 'model_tokens')
                 summary['records'].append(dict(arm=rec.parent.name, **{k: short(e[k]) for k in keys if k in e}))
     for rep in sorted(Path(p).rglob('report.json')):   # fork_probe's act counts (numbers only)
         acts = json.loads(rep.read_text(encoding='utf-8')).get('acts') or {}
