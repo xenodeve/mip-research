@@ -29,6 +29,8 @@ def _git(cwd, *args):
 
 
 @unittest.skipUnless(SH and shutil.which('git'), 'needs sh and git')
+@unittest.skipUnless(os.name == 'nt', 'PC only: pc_firstpass.sh takes the engine lock with the Windows pid (/proc/<pid>/winpid, MSYS / Git '
+                     'Bash) through the PC\'s scripts/pc/engine_lock.py; on Linux (LANTA) there is no winpid (PB-46 (c))')
 class FirstPassLauncher(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())

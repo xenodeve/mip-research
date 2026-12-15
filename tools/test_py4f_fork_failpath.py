@@ -255,6 +255,10 @@ recs = [dict(id=k.split('#')[0], sample=int(k.split('#')[1]), finish='stop', pro
              wall=dict(start=t, end=t)) for k in sorted(keys)[:n]]
 (out / 'records.json').write_text(json.dumps(recs))
 print(f'{len(recs)}/{len(keys)} done')
+if beh.get('term'):   # a Slurm time limit (or scancel) reaches the runner's shell while this arm runs: SIGTERM to the runner's pid
+    import subprocess
+    subprocess.run(['sh', '-c', 'kill -TERM "$(cat "$0")"', str(W / 'runner.pid')])
+    time.sleep(0.3)
 sys.exit(beh.get('exit', 0))
 '''
 FAKE_LOCK = r'''
@@ -342,7 +346,7 @@ class Harness:
         self.bank.write_text(''.join(json.dumps(r) + '\n' for r in BANK_ROWS), encoding='utf-8')
         self.P = self.w / 'modules-cpu' / 'py4f' / 'sx'
 
-    def go(self, scenario=None, lock='ok', server='up', setn='sx', mode='--go', more=(), extra_env=None):
+    def go(self, scenario=None, lock='ok', server='up', setn='sx', mode='--go', more=(), extra_env=None, banks=None):
         (self.w / 'scenario.json').write_text(json.dumps(scenario or {}), encoding='utf-8')
         (self.w / 'lock-mode').write_text(lock, encoding='utf-8')
         (self.w / 'server-mode').write_text(server, encoding='utf-8')
@@ -353,7 +357,10 @@ class Harness:
         for k in [k for k in env if k.startswith('FK_')]:
             del env[k]
         env.update(extra_env or {})
-        p = subprocess.run([SH, str(FORK), mode, self.sha, setn, *more, self.bank.as_posix()], capture_output=True, text=True,
+        banks = [b.as_posix() for b in (banks or [self.bank])]
+        # the runner's own pid in $W/runner.pid (exec keeps it), so a fake arm can send it SIGTERM as a Slurm time limit does
+        cmd = [SH, '-c', 'echo $$ > "$0"; exec sh "$@"', (self.w / 'runner.pid').as_posix(), str(FORK), mode, self.sha, setn, *more, *banks]
+        p = subprocess.run(cmd, capture_output=True, text=True,
                            env=env, timeout=300)
         return p.returncode, p.stdout + p.stderr
 
@@ -542,6 +549,58 @@ class Elsewhere(Harness, unittest.TestCase):
         rc, log = self.go(extra_env=env)
         self.assertEqual(rc, 1, log[-1500:])
         self.assertIn('missing ', log)
+
+
+@unittest.skipUnless(SH, 'no sh')
+class SlurmStop(Harness, unittest.TestCase):
+    """A Slurm time limit (TIMEOUT: SIGTERM to the job's processes, SIGKILL 30 s later; LANTA OverTimeLimit 0, KillWait 30, the lanta
+    skill, read live) or a scancel, met by the runner's shell (py4f_fork.sh). The runner must not start another arm or bank after the
+    signal, must judge the attempt at once (so the next --go goes straight to -r2 with the hit answers only) and must leave a TERM mark
+    that py4f_dead.py records in dead.json (stopped_by), so the stop is told apart from an arm's own death."""
+    NEEDS_MACHINE = False
+    lanta_env = Elsewhere.lanta_env
+
+    def test_a_stop_between_the_arms_starts_no_other_arm_and_judges(self):
+        env, out = self.lanta_env()
+        rc, log = self.go({'py4fal-ref': dict(term=True)}, extra_env=env)   # the reference wrote every record, then the signal
+        f = out / 'fork-bank-room'
+        self.assertEqual(rc, 4, log[-1500:])
+        self.assertEqual(self.calls(), ['run fork-bank-room/py4fal-ref 4 live 6'])   # the banned arm never started
+        self.assertTrue((f / 'TERM').exists())
+        self.assertTrue((f / 'DEAD').exists())
+        dead = json.loads((f / 'dead.json').read_text(encoding='utf-8'))
+        self.assertEqual(dead['stopped_by']['signal'], 'TERM')
+        self.assertEqual(json.loads((f / 'rerun-keys-py4fal.json').read_text()), ALL)   # expected whole: it never started
+        self.assertFalse((f / 'rerun-keys-py4fal-ref.json').exists())
+        self.assertIn('SIGTERM', log)
+        rc, log = self.go(extra_env=env)   # the resubmit: straight to -r2, the banned arm in full, the reference not rerun
+        self.assertEqual(rc, 0, log[-1500:])
+        self.assertIn('run fork-bank-room-r2/py4fal 4 live 6', self.calls())
+        self.assertNotIn('run fork-bank-room-r2/py4fal-ref', ' '.join(self.calls()))
+        self.assertTrue((out / 'fork-bank-room-r2' / 'READER-PENDING').exists())
+        self.assertNotIn('stopped_by', json.loads((out / 'fork-bank-room-r2' / 'dead.json').read_text(encoding='utf-8')) or {})
+
+    def test_a_stop_inside_an_arm_reruns_only_its_answers_with_no_record(self):
+        env, out = self.lanta_env()
+        rc, log = self.go({'py4fal': dict(term=True, finish=1, exit=143)}, extra_env=env)
+        f = out / 'fork-bank-room'
+        self.assertEqual(rc, 4, log[-1500:])
+        self.assertTrue((f / 'DEAD').exists())
+        self.assertTrue((f / 'TERM').exists())
+        self.assertEqual(len(json.loads((f / 'rerun-keys-py4fal.json').read_text())), 3)
+        rc, log = self.go(extra_env=env)
+        self.assertEqual(rc, 0, log[-1500:])
+        self.assertIn('run fork-bank-room-r2/py4fal 3 live 6', self.calls())
+        self.assertTrue((out / 'fork-bank-room-r2' / 'READER-PENDING').exists())
+
+    def test_a_stop_starts_no_further_bank(self):
+        right = self.w / 'banks' / 'bank-right.jsonl'
+        right.write_text(''.join(json.dumps(r) + '\n' for r in BANK_ROWS), encoding='utf-8')
+        env, out = self.lanta_env()
+        rc, log = self.go({'py4fal-ref': dict(term=True)}, extra_env=env, banks=[self.bank, right])
+        self.assertEqual(rc, 4, log[-1500:])
+        self.assertFalse((out / 'fork-bank-right').exists())
+        self.assertNotIn('bank-right', ' '.join(self.calls()))
 
 
 if __name__ == '__main__':
