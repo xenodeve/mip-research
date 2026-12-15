@@ -62,3 +62,11 @@ Run by the master agent over ssh (user's login, OTP by the developer) on login n
   `/usr/lib64/libcuda.so.580.65.06` (2025-07-27) = CUDA 13.0 native; `cuda-compat/13.0` libcuda 580.95.05, `cuda-compat/13.3`
   libcuda 610.43.02 (forward compatibility to CUDA 13.3); toolkits 10.2-13.0 under `/opt/nvidia/hpc_sdk` (22.7, 23.3, 24.11,
   25.9). This supersedes the guide's 565.57.01 / CUDA 12.7 (June 2025) for the image; a GPU node's `nvidia-smi` confirms it.
+- **Live check of the official guide (2026-12-15, read-only, Opus subagent; spot-checked by the master agent: Slurm version,
+  gpu-limited QoS, default time):** 22 guide statements OUTDATED, e.g. Slurm 24.05 -> 25.05.4; GPU partitions now gpu,
+  gpu-limited, gpu-devel; compute-devel 5 nodes, no 2-node cap; driver 565.57.01 -> 580.65.06; cuda default 13.0; cray-python
+  to 3.12.12; EasyBuild to 5.2.0; `sinteract -A` exists; `myqueue` is an alias. **Correction to this file:** `gpu-limited`
+  has `QoS=N/A`, so the 5-jobs-per-account cap (`limitedqueue`) applies to compute-limited/memory-limited only, not to it.
+  New: default time without `-t` is 6 h; per-account limits 5120 CPUs / 160 GPUs / 256 jobs; `use-local-tmp` puts TMPDIR on
+  NVMe-over-TCP (`/nvme_mount/tmp/$USER/$JOBID`); Miniforge3 has shared pytorch-2.8.0 / tensorflow-2.20.0 envs; no uv.
+  Annotated guide: `C:\Users\xenod\.agents\skills\lanta\reference-official-guide.md` ("Live check summary").
