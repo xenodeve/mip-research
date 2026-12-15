@@ -436,6 +436,17 @@ A100 can only be used for a limited time." The A100 runs on Colab compute units,
   a card with no measurement gets a short speed probe as the first stage of the session it would serve, never a session of its own.
   The nine-item report shows the calculation for each card considered (item 6) and the expected units (item 5).
 
+## LANTA: the lanta skill is mandatory (developer, 2026-12-15)
+
+"เขียน skill การใช้งาน Lanta ด้วยแล้วบังคับใช้ทั้งใน MIP และ DKV" (translated: "write a skill for using LANTA and enforce it in
+both MIP and DKV"). Any work on the LANTA supercomputer (ThaiSC, project pc701123, 108 SHr shared with DKV) loads the `lanta`
+skill first (`C:\Users\xenod\.agents\skills\lanta\SKILL.md`; Claude Code: skill `lanta`) and keeps its five rules: no Slurm
+job without the developer's OK for that job (the nine-item report with the expected SHr, the advisor asked); never open, print
+or commit the password file `C:\Users\xenod\.lanta.env`; never get around the OTP (no passwordless key); every job written in
+`/project/pc701123-mipdkv/ledger.tsv` and in `results/lanta/`; the API reader and its key stay on this PC. MIP writes only under
+`/project/pc701123-mipdkv/mip/` (plus the shared `models/` and the ledger). Every LANTA result is labelled `... · LANTA A100`
+and never pooled with the PC layer or Colab. The machine's measured facts: `results/lanta/login-survey-2026-12-15.md`.
+
 ## The PC layer: between the simulation and the A100 (developer, 2026-11-08)
 
 The order of a test is **simulation → PC layer → Colab**. The PC layer is the developer's own RTX 5060 Ti and RTX 4070 Super running

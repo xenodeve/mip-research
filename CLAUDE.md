@@ -71,6 +71,9 @@ The rules agents miss most, all in full in `AGENTS.md`:
    job (T4, L4, A100, ...), units = rate x (setup + tokens / total tok/s at the slots the job can fill), and take the cheapest that
    fits memory, build label and CPU; a large job that fills many slots may be cheaper per answer on the A100, a small one is not.
    Measured numbers only; an unmeasured card gets a speed probe as a session's first stage. The nine-item report shows it.
+1c2. **LANTA work follows the `lanta` skill** (developer, 2026-12-15): load it before any LANTA command; no Slurm job without
+   the developer's OK for that job; never open `C:\Users\xenod\.lanta.env`; never get around the OTP; every job in the LANTA
+   ledger and `results/lanta/`; MIP writes only under `/project/pc701123-mipdkv/mip/`. Full rule in `AGENTS.md`, "LANTA".
 2. **Software computes, the model reasons; never lower the model's ability.** A change that loses right answers fails, whatever it
    saves. **The CUDAMathBackend is MIP's main computer**, the Python MathBackend the reference and fallback, developed beside it
    (2026-11-12; runs set `MIP_EXPR_DEVICE=cuda`).
