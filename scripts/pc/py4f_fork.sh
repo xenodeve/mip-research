@@ -47,8 +47,9 @@
 # Slurm job owns its card: engine_lock.py is the PC's one-engine rule, and its pid is Windows'); FK_EXPR_DEVICE=fraction runs the
 # MathBackend's + - * / on Fraction alone (the frozen tree's cuda_backend opens its DLL with Windows' os.add_dll_directory; Fraction is
 # the reference every device value is compared with, mathexpr._arith); FK_READER=0 no API reader (its key stays on the PC: the folder is
-# judged, read by rule and written READER-PENDING, never DONE; the same script with the reader on, run on the PC over the copied folder,
-# reads it and writes DONE without generating again, as for any folder that started); FK_SETUP_EXTRA appended to each setup line.
+# judged, read by rule and written READER-PENDING, never DONE; on the PC the reader is run on each arm folder and read-ban again: the
+# script's own resume is not that path, as py4f_dead.py reads arm.json's bank path, written where the run was); FK_SETUP_EXTRA is
+# appended to each setup line.
 [ -n "${DRY+x}${GO+x}" ] && { echo "DRY or GO is set in the environment: unset it; the mode is the first argument (--dry or --go)"; exit 1; }
 MODE=${1:-}; SHA=${2:-}; SETN=${3:-}
 USAGE="usage: sh py4f_fork.sh --dry|--go SHA SET [--pair py4fal|py4fta] [--live N] BANK..."

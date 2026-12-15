@@ -18,11 +18,16 @@ LANTA_MODULES=${LANTA_MODULES:-"gcc-native/13.2 cuda/13.0 Miniforge3/25.3.0-3"}
 ENV_LABEL='4B NVFP4 · llama.cpp+MIP · LANTA A100'
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HOME=$MIP/hf-home PYTHONIOENCODING=utf-8 PYTHONNOUSERSITE=1
 
+# module and conda's shell functions read unset variables: both run with set +u, and the caller's set -u is put back after
 lanta_modules() {   # module purge, then each module on its own line
+  local u=0 rc=0 m; case $- in *u*) u=1; set +u ;; esac
   module purge
-  for m in $LANTA_MODULES; do module load "$m" || { echo "module load $m failed"; return 1; }; done
+  for m in $LANTA_MODULES; do module load "$m" || { echo "module load $m failed"; rc=1; break; }; done
+  [ $u = 1 ] && set -u; return $rc
 }
 
 lanta_activate() {  # the env, as the lanta skill's python guide does it (no conda init: it would edit ~/.bashrc)
-  eval "$(conda shell.bash hook)" && conda activate "$ENV_DIR" || { echo "conda activate $ENV_DIR failed"; return 1; }
+  local u=0 rc=0; case $- in *u*) u=1; set +u ;; esac
+  { eval "$(conda shell.bash hook)" && conda activate "$ENV_DIR"; } || { echo "conda activate $ENV_DIR failed"; rc=1; }
+  [ $u = 1 ] && set -u; return $rc
 }

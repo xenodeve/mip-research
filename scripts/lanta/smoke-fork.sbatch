@@ -10,8 +10,8 @@
 # A run folder that exists is resumed, never overwritten (py4f_fork.sh: a folder that started is judged and read, not generated again).
 # Output, all under the run folder (chmod 700), nothing copied back: setup-lanta-<job>.txt (environment record), fork-go-<pair>-<job>.log
 # (the driver log), fork-<bank>[-ta]/ (as on the PC), pass-check-<pair>-<job>.txt. The Slurm .out holds only this file's own lines.
-# Not done here: the API reader (its key stays on the PC). Each fork folder ends READER-PENDING, not DONE: on the PC the same
-# py4f_fork.sh over the copied folder, with the reader on, reads it and writes DONE without generating.
+# Not done here: the API reader (its key stays on the PC). Each fork folder ends READER-PENDING, not DONE: once copied to the PC,
+# tools.igc.answer_check runs on each arm folder (and its cut/), then py4d_fork.py read-ban again (the hand-off lists the commands).
 # -t 1 h: the PC took about 12 min for smoke2b py4fal (both banks, both arms; py4fta about 9 min of arms), the A100 decodes faster
 # (parity: ~3.35 s against ~5.8 s per 400 tokens); the rest is the server's start and the record; 1 h is that with a wide margin.
 #SBATCH -A pc701123

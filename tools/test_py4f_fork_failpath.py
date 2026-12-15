@@ -306,6 +306,8 @@ class Harness:
             (fake / 'bin' / name).write_text(text, encoding='utf-8', newline='\n')
         (fake / 'server.sh').write_text(FAKE_SERVER, encoding='utf-8', newline='\n')
         (fake / 'fork.py').write_text(FAKE_FORK, encoding='utf-8')
+        for f in (fake / 'server.sh', fake / 'bin' / 'curl', fake / 'bin' / 'sleep'):
+            f.chmod(0o755)   # Linux runs them only with the execute bit (Git Bash does not ask)
         # the runner repo: a shared clone of this one, the WORKING TREE's scripts/pc committed in it (so these tests exercise the
         # code under test, not HEAD's), the stamp of the fake tree, and the fake engine lock (not committed: the runner does not
         # check it)

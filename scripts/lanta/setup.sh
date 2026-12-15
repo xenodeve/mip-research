@@ -2,7 +2,8 @@
 # setup.sh: MIP's frontend setup on LANTA, one step per call (each under 5 min on the frontend; nothing here computes: no test, no model,
 # no Python script; the checks that need Python run inside the jobs). Idempotent: a step already done is left as it is and says so;
 # safe to stop: a step stopped half way is run again from its start (the env counts as made only once its last line wrote
-# $ENV_DIR/.mip-env-ok; pip installs only what is missing; the worktree is made by one git command and checked after).
+# $ENV_DIR/.mip-env-ok, and an env left without it is named for deletion, never deleted here; pip installs only what is missing;
+# the worktree is made by one git command and checked after).
 #
 #   bash $REPO/scripts/lanta/setup.sh <step> [args]
 #   steps, in order:
@@ -52,7 +53,9 @@ case $STEP in
     export CONDA_PKGS_DIRS=$MIP/conda-pkgs
     OK=$ENV_DIR/.mip-env-ok   # written last: an env without it was stopped half way and is made again (a conda env cannot be moved)
     if [ -f "$OK" ]; then say "ok: $ENV_DIR exists ($("$ENV_DIR/bin/python" -V 2>&1))"; exit 0; fi
-    rm -rf "$ENV_DIR"
+    if [ -e "$ENV_DIR" ]; then   # stopped half way: deleting it is the user's call (the lanta skill: a delete waits for a yes)
+      say "$ENV_DIR exists without its .mip-env-ok (a create stopped half way): after a yes, rm -rf $ENV_DIR and run this step again"; exit 1
+    fi
     conda create -y -q -p "$ENV_DIR" -c conda-forge python=3.11.9 pip || { say "conda create failed"; exit 1; }
     date +%FT%T > "$OK" && say "ok: $ENV_DIR made"
     ;;
