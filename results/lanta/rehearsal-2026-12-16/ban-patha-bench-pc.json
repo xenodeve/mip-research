@@ -1,0 +1,183 @@
+{
+ "note": "scripts/pc/ban_patha_bench.py, PC CPU 2026-12-16: CodeBanRead.ban of the frozen tree on a synthetic slot (box [1, 2, 3], one value proved false [1, 2, 4], the slot an `==` line open inside the list after a comma) whose text grows by a whitespace run; median of 6 calls at each run length, the resume moved along every 50 characters as a growing slot does. No stored text. Path (a) of PB-46 (i).",
+ "tree": "run-5317b1b",
+ "code_check": "run-5317b1b/tools/igc/code_check.py",
+ "cases": {
+  "line, inside the list after a comma, run of spaces": {
+   "0": {
+    "ms_median": 8.28,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 13
+   },
+   "250": {
+    "ms_median": 30.83,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 263
+   },
+   "500": {
+    "ms_median": 60.36,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 513
+   },
+   "1000": {
+    "ms_median": 102.06,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 1013
+   },
+   "2000": {
+    "ms_median": 195.44,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 2013
+   },
+   "4000": {
+    "ms_median": 391.89,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 4013
+   }
+  },
+  "line, inside the list after a comma, run of newlines": {
+   "0": {
+    "ms_median": 8.58,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 13
+   },
+   "250": {
+    "ms_median": 31.39,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 263
+   },
+   "500": {
+    "ms_median": 55.76,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 513
+   },
+   "1000": {
+    "ms_median": 103.95,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 1013
+   },
+   "2000": {
+    "ms_median": 198.23,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 2013
+   },
+   "4000": {
+    "ms_median": 388.63,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 4013
+   }
+  },
+  "line, inside the list after a comma, run of 4-space+newline": {
+   "0": {
+    "ms_median": 10.02,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 37
+   },
+   "250": {
+    "ms_median": 33.83,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 287
+   },
+   "500": {
+    "ms_median": 59.92,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 537
+   },
+   "1000": {
+    "ms_median": 108.02,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 1037
+   },
+   "2000": {
+    "ms_median": 206.8,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 2037
+   },
+   "4000": {
+    "ms_median": 760.49,
+    "ids": 1,
+    "why": "ban",
+    "state": "on",
+    "slot_len": 4037
+   }
+  },
+  "line, slot off (box written whole, then spaces)": {
+   "0": {
+    "ms_median": 0.02,
+    "ids": 0,
+    "why": "the slot is off every value pr",
+    "state": "off",
+    "slot_len": 16
+   },
+   "250": {
+    "ms_median": 0.03,
+    "ids": 0,
+    "why": "the slot is off every value pr",
+    "state": "off",
+    "slot_len": 266
+   },
+   "500": {
+    "ms_median": 0.04,
+    "ids": 0,
+    "why": "the slot is off every value pr",
+    "state": "off",
+    "slot_len": 516
+   },
+   "1000": {
+    "ms_median": 0.06,
+    "ids": 0,
+    "why": "the slot is off every value pr",
+    "state": "off",
+    "slot_len": 1016
+   },
+   "2000": {
+    "ms_median": 0.1,
+    "ids": 0,
+    "why": "the slot is off every value pr",
+    "state": "off",
+    "slot_len": 2016
+   },
+   "4000": {
+    "ms_median": 0.2,
+    "ids": 0,
+    "why": "the slot is off every value pr",
+    "state": "off",
+    "slot_len": 4016
+   }
+  }
+ }
+}

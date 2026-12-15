@@ -1,0 +1,199 @@
+"""PB-46 (i): the fork runner's ban trace (py4d_fork.BanTrace, MIP_BAN_TRACE=1), a per-step file kept beside the records so a stop does
+not take the timings with it (the slow LANTA answer's `ban_step_ms` went with its record at exit 143).
+
+What is checked: the trace changes nothing the ban step returns or records (the same armed flag and ids, pending ban, harness counter
+and events as a rollout with the trace off, step by step); one line per channel ask, armed lines equal to `ban_step_ms`; every field a
+number, a bool, None or a fixed code (never slot text, a target or a value); the slot's kind and length taken from the ban's own
+`slot_of` call (no new reading); the file flushed every `every` lines or `seconds`, so a reader sees the lines before a stop; the
+wrappers count nothing outside a step (another thread's slot_of)."""
+import json
+import os
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+from scripts.pc import py4d_fork as PF
+from tools.igc import code_check as CC, tir4b
+from tools.test_code_check import record, row
+from tools.test_igc_tir4b import IDS, TOK
+from tools.test_mip_channel import PROMPT
+
+REPLY = "\n\nThe value is shown below.\n\n[ANSWER]\nassert f('abc', 1) == '"
+KEYS = {'k', 'i', 'cells', 'at', 'armed', 'ids', 'why', 'walked', 'nf', 'sk', 'sl', 'ws', 'rl', 'whole_ms', 'tir4b_ms', 'ban_ms',
+        'slot_ms', 'slot_n', 'dec_ms', 'dec_n', 'cpu_ms', 'dt_ms', 'gap_ms', 't'}
+
+
+def make(cls, tok):
+    r_row = row()
+    arm = tir4b.Arm(code_ban_read=True, channel=True)
+    arm.code_box = {r_row['id']: record()}
+    r = cls(r_row, 0, PROMPT, arm, IDS, tok, seed=1)
+    r._channel_post_think_ban = True
+    r.take(TOK.encode("So f('abc', 1) == 'cab'.\n") + [IDS.think_close])   # 'cab' proved false, the box 'bca'
+    return r
+
+
+class _Tok:
+    """The stand-in tokenizer behind a thin proxy, so the trace's decode wrapper goes on this object only."""
+    def __init__(self, tok):
+        self._t = tok
+
+    def __getattr__(self, name):
+        return getattr(self._t, name)
+
+    def __len__(self):
+        return len(self._t)
+
+
+def state(r, got):
+    pend = getattr(r, '_channel_ban_pending', None) or getattr(r, '_channel_withheld', None)
+    return (got[0], sorted(got[1]), json.dumps(pend, sort_keys=True, default=sorted) if pend else None,
+            json.dumps(r.ban_read_unknown, sort_keys=True), json.dumps(r.events, sort_keys=True, default=str))
+
+
+def lines(path):
+    p = Path(path)
+    return [json.loads(x) for x in p.read_text(encoding='utf-8').splitlines()] if p.exists() else []
+
+
+class BanTrace(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.path = os.path.join(self.dir, PF.BAN_TRACE_FILE)
+
+    def walk(self, cadence, trace):
+        cls = PF.fork_rollout_class(cadence=cadence)
+        tok = _Tok(TOK)
+        r = make(cls, tok)
+        tr = None
+        if trace:
+            tr = PF.BanTrace(self.path, every=4, seconds=3600)
+            PF.install_ban_trace(CC, tok)
+            r._ban_trace = tr
+        reply = TOK.encode(REPLY) + TOK.encode("cab'\n[/ANSWER]")
+        got = []
+        for k in range(1, len(reply) + 1):
+            req = reply[:k]
+            g = r.channel_code_ban_step(req, req, base=len(r.out))
+            got.append(state(r, g))
+            if g[1]:
+                r.channel_code_ban_taken(next(iter(g[1])))
+            else:
+                r._channel_ban_pending = None
+        return r, got, tr
+
+    def test_the_trace_changes_nothing(self):
+        for cadence in (False, True):
+            r0, off, _ = self.walk(cadence, trace=False)
+            r1, on, tr = self.walk(cadence, trace=True)
+            tr.close()
+            self.assertEqual(off, on, cadence)
+            self.assertEqual(r0.ban_step_ms is None, r1.ban_step_ms is None)
+            self.assertEqual(len(r0.ban_step_ms), len(r1.ban_step_ms))
+            os.remove(self.path)
+
+    def test_one_line_per_ask_armed_lines_equal_ban_steps(self):
+        r, got, tr = self.walk(False, trace=True)
+        tr.close()
+        L = lines(self.path)
+        self.assertEqual(len(L), len(got))
+        self.assertEqual(sum(x['armed'] for x in L), len(r.ban_step_ms))
+        self.assertEqual([x['i'] for x in L], list(range(len(L))))
+        self.assertTrue(any(x['ids'] for x in L))   # the case does ban somewhere
+
+    def test_fields_are_counts_times_and_codes_only(self):
+        r, got, tr = self.walk(False, trace=True)
+        tr.close()
+        text = Path(self.path).read_text(encoding='utf-8')
+        for bad in ('cab', 'bca', 'abc', 'ANSWER', 'assert'):
+            self.assertNotIn(bad, text)
+        for x in lines(self.path):
+            self.assertEqual(set(x), KEYS)
+            for k, v in x.items():
+                if k == 'k':
+                    self.assertEqual(v, f"{r.row['id']}#{r.sample}")
+                elif k == 'why':
+                    self.assertIn(v, PF.BAN_WHY_CODES.values())
+                elif k == 'sk':
+                    self.assertIn(v, (None, 'line', 'box', 'span', 'fence'))
+                else:
+                    self.assertTrue(v is None or isinstance(v, (bool, int, float)), (k, v))
+
+    def test_slot_from_the_bans_own_reading(self):
+        r, got, tr = self.walk(False, trace=True)
+        tr.close()
+        reply = TOK.encode(REPLY) + TOK.encode("cab'\n[/ANSWER]")
+        for k, x in enumerate(lines(self.path), 1):
+            if not x['armed'] or x['why'] in ('no_false', 'unordered'):
+                continue
+            slot = CC.slot_of(TOK.decode(reply[:k]))
+            if slot is None:
+                self.assertIsNone(x['sk'])
+                continue
+            self.assertEqual((x['sk'], x['sl']), (slot[0], len(slot[1])))
+            self.assertEqual(x['ws'], len(slot[1]) - len(slot[1].rstrip()))
+            self.assertEqual(x['rl'], k)
+            self.assertGreaterEqual(x['slot_n'], 1)
+            self.assertGreaterEqual(x['whole_ms'], x['tir4b_ms'])
+            self.assertGreaterEqual(x['tir4b_ms'], x['ban_ms'])
+
+    def test_flushed_every_n_lines_before_close(self):
+        tr = PF.BanTrace(self.path, every=3, seconds=3600)
+        for i in range(7):
+            tr.write(dict(i=i))
+            self.assertEqual(len(lines(self.path)), (i + 1) // 3 * 3)
+        tr.close()
+        self.assertEqual(len(lines(self.path)), 7)
+
+    def test_flushed_after_seconds(self):
+        now = [0.0]
+        tr = PF.BanTrace(self.path, every=1000, seconds=2.0, clock=lambda: now[0])
+        tr.write(dict(i=0))
+        self.assertEqual(lines(self.path), [])
+        now[0] = 2.5
+        tr.write(dict(i=1))
+        self.assertEqual(len(lines(self.path)), 2)
+
+    def test_no_count_outside_a_step(self):
+        tok = _Tok(TOK)
+        PF.install_ban_trace(CC, tok)
+        PF.install_ban_trace(CC, tok)   # idempotent: one wrapper, not two
+        self.assertFalse(getattr(getattr(CC.slot_of, '__wrapped__', None), '__wrapped__', None))
+        seen = []
+        t = threading.Thread(target=lambda: seen.append(CC.slot_of("x == '1")))
+        t.start()
+        t.join()
+        self.assertEqual(seen, [('line', " '1")])
+        self.assertIsNone(PF._trace_acc())
+
+    def test_env_flag(self):
+        self.assertFalse(PF.ban_trace_on({}))
+        self.assertFalse(PF.ban_trace_on({'MIP_BAN_TRACE': '0'}))
+        self.assertTrue(PF.ban_trace_on({'MIP_BAN_TRACE': '1'}))
+
+
+class Watch(unittest.TestCase):
+    """scripts/lanta/ban_trace_watch.py: the stop rule of the LANTA reproduction job, on synthetic traces."""
+    def test_slow_held_stops_normal_does_not(self):
+        from scripts.lanta import ban_trace_watch as W
+        normal = [(i * 0.025, 25.0) for i in range(5000)]
+        slow = [(i * 0.2, 200.0) for i in range(int(W.HOLD_S / 0.2) + W.WINDOW + 10)]
+        short = slow[:W.WINDOW + 100]
+        self.assertFalse(W.verdict({('a/x', 'n#0'): normal})[0])
+        self.assertFalse(W.verdict({('a/x', 's#0'): short})[0])
+        self.assertTrue(W.verdict({('a/x', 'n#0'): normal, ('a/x', 's#0'): slow})[0])
+        back = slow + [(slow[-1][0] + i * 0.025, 25.0) for i in range(1, W.WINDOW + 1)]   # slow, then normal again: not slow now
+        self.assertIsNone(W.slow_since(back))
+
+    def test_reads_a_torn_last_line(self):
+        from scripts.lanta import ban_trace_watch as W
+        d = tempfile.mkdtemp()
+        p = os.path.join(d, 'ban-trace.jsonl')
+        with open(p, 'w', encoding='utf-8') as f:
+            f.write(json.dumps(dict(k='a#0', t=1.0, dt_ms=None)) + '\n' + json.dumps(dict(k='a#0', t=2.0, dt_ms=30.0)) + '\n{"k": "a#')
+        self.assertEqual(dict(W.read_lines([p])), {(p, 'a#0'): [(2.0, 30.0)]})
+
+
+if __name__ == '__main__':
+    unittest.main()

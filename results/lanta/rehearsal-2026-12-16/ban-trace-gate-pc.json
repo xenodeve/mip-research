@@ -1,0 +1,40 @@
+{
+ "note": "scripts/pc/ban_trace_gate.py, PC CPU 2026-12-16: this repository's py4d_fork (the runner, with the ban trace) on the frozen tree run-5317b1b, the trace off against on at every step of the LANTA smoke2b, to2 and to3 copies (room and right banks, banned arms and references; py4fta not replayed), 75 answers. Compared at every step: (armed, banned ids), the pending ban, ban_read_unknown, events and shadow bans; at the end ban_step_ms length; trace lines against asks and armed lines against ban_step_ms. Counts and times only.",
+ "tree": "run-5317b1b",
+ "tir4b": "run-5317b1b/tools/igc/tir4b.py",
+ "arms": [
+  "lanta-smoke2b/py4f-smoke2b/fork-bank-room/py4fal",
+  "lanta-smoke2b/py4f-smoke2b/fork-bank-room/py4fal-ref",
+  "lanta-smoke2b/py4f-smoke2b/fork-bank-right/py4fal",
+  "lanta-smoke2b/py4f-smoke2b/fork-bank-right/py4fal-ref",
+  "lanta-back/smoke2b-to2/py4f-smoke2b-to2/fork-bank-room/py4fal-ref",
+  "lanta-back/smoke2b-to2/py4f-smoke2b-to2/fork-bank-room-r2/py4fal",
+  "lanta-back/smoke2b-to3/py4f-smoke2b-to3/fork-bank-right/py4fal",
+  "lanta-back/smoke2b-to3/py4f-smoke2b-to3/fork-bank-right/py4fal-ref",
+  "lanta-back/smoke2b-to3/py4f-smoke2b-to3/fork-bank-room/py4fal-ref",
+  "lanta-back/smoke2b-to3/py4f-smoke2b-to3/fork-bank-room/py4fal",
+  "lanta-back/smoke2b-to3/py4f-smoke2b-to3/fork-bank-room-r2/py4fal"
+ ],
+ "stat": {
+  "answers": 75,
+  "steps compared": 38690,
+  "steps armed": 36299,
+  "steps with a ban": 197,
+  "trace lines": 38690,
+  "trace lines armed": 36299,
+  "trace lines with a slot": 36113
+ },
+ "off_ms": {
+  "n": 38690,
+  "median": 0.787,
+  "p95": 4.55,
+  "max": 658.9
+ },
+ "on_ms": {
+  "n": 38690,
+  "median": 0.816,
+  "p95": 4.56,
+  "max": 119.0
+ },
+ "verdict": "PASS"
+}

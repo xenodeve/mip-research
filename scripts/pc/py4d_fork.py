@@ -404,6 +404,156 @@ def latch_seeded():
     CC.for_rollout = for_rollout
 
 
+# ---- the ban trace (PB-46 (i)) ----------------------------------------------------------------------------------------------------
+# One LANTA answer after `</think>` ran at 154-231 ms a token alone, and its `ban_step_ms` went with its record when the job was stopped
+# (exit 143). The trace keeps, per channel ask, the ban step's time by part and the wall time between asks in a file of its own
+# (<arm folder>/ban-trace.jsonl), flushed as it goes, so the token time splits into service time against everything else (shim,
+# server, decode on the card) even for an answer that never finishes. Harness instrumentation: it reads what the step already
+# computed (the ban's own slot_of call, its answer, the decode's input) and feeds nothing back. Counts, times and fixed codes only.
+BAN_TRACE_ENV = 'MIP_BAN_TRACE'   # '1': on (the LANTA sbatch files set it); anything else: off
+BAN_TRACE_FILE = 'ban-trace.jsonl'
+# Flushed every BAN_TRACE_EVERY lines or BAN_TRACE_SECONDS since the last flush, whichever first; a SIGKILL or a SIGTERM the runner
+# does not catch loses at most the lines since. Source: what a stop may lose. At the normal 18-26 ms a token (PB-46 (i), job 6810313)
+# with --live 4, 64 lines are about 0.3-0.4 s of asks; in the slow mode (154-231 ms a token, one answer) the 2 s bound rules, about
+# 10 lines. A flush is an append and a close (tens of microseconds), against a ban step of milliseconds.
+BAN_TRACE_EVERY = 64
+BAN_TRACE_SECONDS = 2.0
+# the ban's answer (CodeBanRead.ban / CodeBan.ban's `why`) as a fixed code, never its text
+BAN_WHY_CODES = {None: 'ban', 'not armed': 'unordered', 'no value proved false': 'no_false', 'no answer slot open': 'no_slot',
+                 'the slot is off': 'off', 'a value proved false is written whole': 'whole', 'no token carries': 'no_token',
+                 '': 'other', '-': 'not_asked'}
+
+
+def ban_trace_on(env=None):
+    return (os.environ if env is None else env).get(BAN_TRACE_ENV) == '1'
+
+
+def _why_code(why):
+    if why is None:
+        return 'ban'
+    for prefix, code in BAN_WHY_CODES.items():
+        if prefix and prefix != '-' and str(why).startswith(prefix):
+            return code
+    return 'other'
+
+
+class BanTrace:
+    """The trace file of one arm: lines buffered and appended every `every` lines or `seconds` (clock injectable for the tests);
+    close() appends the rest. Thread-safe (the answers' asks come on the service's threads)."""
+
+    def __init__(self, path, every=BAN_TRACE_EVERY, seconds=BAN_TRACE_SECONDS, clock=time.monotonic):
+        import threading
+        self.path, self.every, self.seconds, self.clock = Path(path), every, seconds, clock
+        self.buf, self.lock, self.last = [], threading.Lock(), clock()
+
+    def write(self, line):
+        with self.lock:
+            self.buf.append(json.dumps(line, separators=(',', ':')))
+            if len(self.buf) >= self.every or self.clock() - self.last >= self.seconds:
+                self._flush()
+
+    def _flush(self):
+        if self.buf:
+            with open(self.path, 'a', encoding='utf-8') as f:
+                f.write('\n'.join(self.buf) + '\n')
+            self.buf = []
+        self.last = self.clock()
+
+    def close(self):
+        with self.lock:
+            self._flush()
+
+
+_TRACE = None   # threading.local, made by install_ban_trace
+
+
+def _trace_acc():
+    """The accumulator of the ban step running on this thread, or None (outside a traced step the wrappers count nothing)."""
+    return getattr(_TRACE, 'acc', None) if _TRACE is not None else None
+
+
+def install_ban_trace(CC, tok):
+    """Wrap, once per object, code_check.slot_of, CodeBan.ban / CodeBanRead.ban and tok.decode: each call inside a traced step adds its
+    time to that step's accumulator; slot_of called inside ban() gives the slot's kind, length and trailing whitespace run (the
+    ban's own reading, so no new reading is made), ban() its answer's code, its id count and whether it took the candidate walk. The
+    wrapped functions return what they returned."""
+    global _TRACE
+    import threading
+    if _TRACE is None:
+        _TRACE = threading.local()
+    pc = time.perf_counter
+    if not getattr(CC.slot_of, '_ban_trace', False):
+        orig_slot = CC.slot_of
+
+        def slot_of(reply_text):
+            acc = _trace_acc()
+            if acc is None:
+                return orig_slot(reply_text)
+            t0 = pc()
+            got = orig_slot(reply_text)
+            acc['slot_ms'] += (pc() - t0) * 1e3
+            acc['slot_n'] += 1
+            if acc['in_ban'] and acc['sk'] is None and got is not None:
+                s = got[1]
+                acc['sk'], acc['sl'], acc['ws'] = got[0], len(s), len(s) - len(s.rstrip())
+            return got
+        slot_of._ban_trace = True
+        slot_of.__wrapped__ = orig_slot
+        CC.slot_of = slot_of
+    for cls in {CC.CodeBan, getattr(CC, 'CodeBanRead', CC.CodeBan)}:
+        if getattr(cls.__dict__.get('ban'), '_ban_trace', False) or 'ban' not in cls.__dict__:
+            continue
+        orig_ban = cls.__dict__['ban']
+
+        def ban(self, reply_text, _orig=orig_ban):
+            acc = _trace_acc()
+            if acc is None:
+                return _orig(self, reply_text)
+            had = self.__dict__.get('_walked', '-')
+            self.__dict__['_walked'] = None
+            acc['in_ban'] = True
+            t0 = pc()
+            try:
+                got = _orig(self, reply_text)
+            finally:
+                acc['ban_ms'] += (pc() - t0) * 1e3
+                acc['in_ban'] = False
+                walked = self.__dict__.get('_walked')
+                if walked is None:   # not set by this call (a memo hit or an early answer): put back what was there
+                    if had == '-':
+                        self.__dict__.pop('_walked', None)
+                    else:
+                        self.__dict__['_walked'] = had
+            acc['why'], acc['ids'], acc['walked'] = _why_code(got[2]), len(got[0]), walked
+            acc['nf'] = len(self.false_v) if hasattr(self, 'false_v') else len(getattr(self, 'false', None) or ())
+            return got
+        ban._ban_trace = True
+        ban.__wrapped__ = orig_ban
+        setattr(cls, 'ban', ban)
+    if not getattr(tok.__dict__.get('decode'), '_ban_trace', False):
+        orig_dec = tok.decode
+
+        def decode(x, *a, **kw):
+            acc = _trace_acc()
+            if acc is None or acc['in_rt']:
+                return orig_dec(x, *a, **kw)
+            t0 = pc()
+            got = orig_dec(x, *a, **kw)
+            acc['dec_ms'] += (pc() - t0) * 1e3
+            acc['dec_n'] += 1
+            if acc['phase'] == 'tir4b' and hasattr(x, '__len__'):
+                acc['rl'] = max(acc['rl'] or 0, len(x))
+            return got
+        decode._ban_trace = True
+        decode.__wrapped__ = orig_dec
+        tok.decode = decode
+
+
+def _new_acc():
+    return dict(phase='tir4b', in_ban=False, in_rt=False, tir4b_ms=0.0, slot_ms=0.0, slot_n=0, ban_ms=0.0, dec_ms=0.0, dec_n=0, rl=None, sk=None,
+                sl=None, ws=None, why='not_asked', ids=0, walked=None, nf=None)
+
+
 def fork_rollout_class(cadence=False):
     """The fork's Rollout class; `cadence`: the reference of a ban arm (CadenceRollout)."""
     from tools.igc import tir4b as T
@@ -472,8 +622,63 @@ def fork_rollout_class(cadence=False):
             return ids
 
         def channel_code_ban_step(self, reply_tokens, req_tokens, base=None):
+            tr = self.__dict__.get('_ban_trace')
+            if tr is None or _TRACE is None:
+                return self._channel_code_ban_step(reply_tokens, req_tokens, base)
+            # the trace (PB-46 (i)): this step's parts in a thread-local accumulator, then one line; nothing fed back
+            w0, c0 = time.perf_counter(), time.thread_time()
+            acc = _TRACE.acc = _new_acc()
+            self._trace_acc_now = acc
+            try:
+                armed, ids = self._channel_code_ban_step(reply_tokens, req_tokens, base)
+            finally:
+                _TRACE.acc = None
+                self._trace_acc_now = None
+            w1 = time.perf_counter()
+            prev = self.__dict__.get('_trace_prev')
+            at = len(self.out) + len(req_tokens)
+            tr.write(dict(
+                k=f"{self.row['id']}#{self.sample}", i=self.__dict__.get('_trace_i', 0), cells=len(self.prompt) + at, at=at,
+                armed=bool(armed), ids=len(ids), why=acc['why'], walked=acc['walked'], nf=acc['nf'], sk=acc['sk'], sl=acc['sl'],
+                ws=acc['ws'], rl=acc['rl'], whole_ms=round((w1 - w0) * 1e3, 3), tir4b_ms=round(acc['tir4b_ms'], 3),
+                ban_ms=round(acc['ban_ms'], 3), slot_ms=round(acc['slot_ms'], 3), slot_n=acc['slot_n'], dec_ms=round(acc['dec_ms'], 3),
+                dec_n=acc['dec_n'], cpu_ms=round((time.thread_time() - c0) * 1e3, 3),
+                dt_ms=None if prev is None else round((w0 - prev[0]) * 1e3, 3),
+                gap_ms=None if prev is None else round((w0 - prev[1]) * 1e3, 3), t=round(time.time(), 3)))
+            self._trace_i = self.__dict__.get('_trace_i', 0) + 1
+            self._trace_prev = (w0, time.perf_counter())
+            return armed, ids
+
+        if hasattr(T.Rollout, 'reply_text'):   # a tree with tir4b.ReplyText: its decode timed whole, the reply's length noted
+            def reply_text(self, ids):
+                acc = _trace_acc()
+                if acc is None:
+                    return super().reply_text(ids)
+                acc['in_rt'] = True
+                t0 = time.perf_counter()
+                try:
+                    return super().reply_text(ids)
+                finally:
+                    acc['in_rt'] = False
+                    acc['dec_ms'] += (time.perf_counter() - t0) * 1e3
+                    acc['dec_n'] += 1
+                    if acc['phase'] == 'tir4b':
+                        acc['rl'] = max(acc['rl'] or 0, len(ids))
+
+        def _tir4b_step(self, reply_tokens, req_tokens, base):
+            acc = self.__dict__.get('_trace_acc_now')
+            if acc is None:
+                return super().channel_code_ban_step(reply_tokens, req_tokens, base=base)
             t0 = time.perf_counter()
-            armed, ids = super().channel_code_ban_step(reply_tokens, req_tokens, base=base)
+            try:
+                return super().channel_code_ban_step(reply_tokens, req_tokens, base=base)
+            finally:
+                acc['tir4b_ms'] = (time.perf_counter() - t0) * 1e3
+                acc['phase'] = 'counter'
+
+        def _channel_code_ban_step(self, reply_tokens, req_tokens, base=None):
+            t0 = time.perf_counter()
+            armed, ids = self._tir4b_step(reply_tokens, req_tokens, base)
             ms = (time.perf_counter() - t0) * 1000.0
             if not armed:
                 return armed, ids
@@ -795,6 +1000,9 @@ def cmd_run(a):
         if unknown:
             raise SystemExit(f'{len(unknown)} --keys are not answers of this bank: {unknown[:5]}')
         plan['answers'], plan['keys'] = len(keys), sorted(keys)
+    trace = ban_trace_on() and ban_armed(args)   # PB-46 (i): the per-ask ban trace, MIP_BAN_TRACE=1 (the LANTA sbatch files)
+    if trace:
+        plan['ban_trace'] = dict(file=BAN_TRACE_FILE, every=BAN_TRACE_EVERY, seconds=BAN_TRACE_SECONDS)
     if a.dry:
         print('DRY', json.dumps(plan))
         return plan
@@ -831,6 +1039,12 @@ def cmd_run(a):
                                                   args=vars(args)), default=str), encoding='utf-8')
     service, extra = T.open_channel(args, tok, ids, key=lambda r: f"{r.row['id']}#{r.sample}")
     T.stream_service(args, service, ids, tok)
+    tracer = None
+    if trace:
+        tracer = BanTrace(out / BAN_TRACE_FILE)
+        install_ban_trace(CC, tok)
+        for r in rollouts:
+            r._ban_trace = tracer
     began = time.monotonic()
     save = fork_saver(out, rollouts, a.arm, began)
     begin = fork_begun(out)
@@ -838,6 +1052,8 @@ def cmd_run(a):
         r.on_begin = begin
 
     def close():
+        if tracer is not None:
+            tracer.close()
         stats = service.stats()
         service.stop()
         return stats

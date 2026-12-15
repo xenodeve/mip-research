@@ -1,0 +1,606 @@
+{
+ "note": "PB-46 (i), task 2: the PC ban-arm runs mined for the slow post-</think> mode, CPU only, counts and times only (2026-12-16). Per arm folder: its tree, whether that tree has the channel post-think ban (tir4b Rollout.channel_code_ban_step), the longest reply after the last </think> of any answer (tir4b's reply), its key, its continuation and the </think> marks inside it. Build labels: PC layer = 4B NVFP4 W4A8 \u00b7 llama.cpp+MIP \u00b7 PC layer (RTX 5060 Ti); LANTA A100 = the copies of LANTA's records. The fresh94 runaway's server requests from scripts/pc/llama_log_requests.py (ms per generated token against the slot's cells; alone = no other request overlapped).",
+ "devlook_py4e_final": "tree run-d4d5820: no channel_code_ban_step, no post_think: the one-token HTTP ban path (tir4b.code_ban_step); not the path of LANTA job 6810310's slow answer; not mined for it",
+ "longest_reply_after_last_think": {
+  "pc_layer_channel_path": 4779,
+  "pc_layer_key": "fresh94 room py4fal py2gen-97#1",
+  "lanta_records": 7730,
+  "lanta_key": "smoke2b room py4fal py2gen-58#2 (6809505)",
+  "lanta_slow_answer": "job 6810310 py2gen-58#2: about 17-25k reply tokens at 32-40k cells (its record lost)"
+ },
+ "fresh94_runaway": {
+  "key": "py2gen-186#2",
+  "tree": "run-8855386",
+  "finish": "length",
+  "continuation": 243573,
+  "think_close_in_reply": 246,
+  "longest_reply_segment": 2319,
+  "ms_per_token_alone_by_cells": {
+   "0": {
+    "n": 2,
+    "ms_per_token_median": 23.0,
+    "max": 23.0
+   },
+   "40000": {
+    "n": 15,
+    "ms_per_token_median": 25.4,
+    "max": 25.9
+   },
+   "60000": {
+    "n": 20,
+    "ms_per_token_median": 26.9,
+    "max": 28.7
+   },
+   "80000": {
+    "n": 19,
+    "ms_per_token_median": 27.7,
+    "max": 30.9
+   },
+   "100000": {
+    "n": 20,
+    "ms_per_token_median": 31.7,
+    "max": 32.7
+   },
+   "120000": {
+    "n": 19,
+    "ms_per_token_median": 32.7,
+    "max": 34.2
+   },
+   "140000": {
+    "n": 20,
+    "ms_per_token_median": 34.4,
+    "max": 35.8
+   },
+   "160000": {
+    "n": 19,
+    "ms_per_token_median": 35.8,
+    "max": 35.9
+   },
+   "180000": {
+    "n": 20,
+    "ms_per_token_median": 35.9,
+    "max": 35.9
+   },
+   "200000": {
+    "n": 19,
+    "ms_per_token_median": 35.9,
+    "max": 36.0
+   },
+   "220000": {
+    "n": 20,
+    "ms_per_token_median": 35.9,
+    "max": 36.0
+   },
+   "240000": {
+    "n": 19,
+    "ms_per_token_median": 35.9,
+    "max": 36.0
+   },
+   "260000": {
+    "n": 3,
+    "ms_per_token_median": 35.9,
+    "max": 36.0
+   }
+  },
+  "bin": 20000,
+  "reading": "alone from about 40k cells to the pool's end, 25.4 ms a token at 40-60k cells and 35.9 at 160-262k: about 0.05 ms per 1k cells; its reply after the last </think> never passed 2,319 tokens, so it tests the cells, not a long reply"
+ },
+ "arms": [
+  {
+   "arm": "mip-work/modules-cpu/py4f/devlook-py4e-final/fork-bank-right/py4fal-ref",
+   "env": "PC layer",
+   "tree": "run-d4d5820",
+   "channel_post_think_ban": false,
+   "answers": 30,
+   "longest_reply_after_last_think": 967,
+   "its_key": "py2gen-40#3",
+   "its_continuation": 967,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 148.453
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/devlook-py4e-final/fork-bank-right/py4fal",
+   "env": "PC layer",
+   "tree": "run-d4d5820",
+   "channel_post_think_ban": false,
+   "answers": 30,
+   "longest_reply_after_last_think": 1740,
+   "its_key": "py2gen-40#3",
+   "its_continuation": 1740,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 198.5
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/devlook-py4e-final/fork-bank-room/py4fal-ref",
+   "env": "PC layer",
+   "tree": "run-d4d5820",
+   "channel_post_think_ban": false,
+   "answers": 146,
+   "longest_reply_after_last_think": 4124,
+   "its_key": "py2gen-215#3",
+   "its_continuation": 4124,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 1677.422
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/devlook-py4e-final/fork-bank-room/py4fal",
+   "env": "PC layer",
+   "tree": "run-d4d5820",
+   "channel_post_think_ban": false,
+   "answers": 145,
+   "longest_reply_after_last_think": 13183,
+   "its_key": "py2gen-293#2",
+   "its_continuation": 13183,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 10152.766
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/fresh94/fork-bank-right/py4fal-ref",
+   "env": "PC layer",
+   "tree": "run-8855386",
+   "channel_post_think_ban": true,
+   "answers": 12,
+   "longest_reply_after_last_think": 56,
+   "its_key": "py2gen-148#0",
+   "its_continuation": 56,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 57.61
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/fresh94/fork-bank-right/py4fal",
+   "env": "PC layer",
+   "tree": "run-8855386",
+   "channel_post_think_ban": true,
+   "answers": 12,
+   "longest_reply_after_last_think": 56,
+   "its_key": "py2gen-148#0",
+   "its_continuation": 56,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 63.672
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/fresh94/fork-bank-room/py4fal-ref",
+   "env": "PC layer",
+   "tree": "run-8855386",
+   "channel_post_think_ban": true,
+   "answers": 44,
+   "longest_reply_after_last_think": 349,
+   "its_key": "py2gen-16#3",
+   "its_continuation": 400,
+   "its_think_close_in_reply": 1,
+   "max_seconds": 374.078
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/fresh94/fork-bank-room/py4fal",
+   "env": "PC layer",
+   "tree": "run-8855386",
+   "channel_post_think_ban": true,
+   "answers": 44,
+   "longest_reply_after_last_think": 4779,
+   "its_key": "py2gen-97#1",
+   "its_continuation": 4779,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 9958.594
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/lanta-back/smoke2b-to2/py4f-smoke2b-to2/fork-bank-room-r2/py4fal",
+   "env": "LANTA A100",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 9,
+   "longest_reply_after_last_think": 2748,
+   "its_key": "cruxeval-sample_128#1",
+   "its_continuation": 2775,
+   "its_think_close_in_reply": 1,
+   "max_seconds": 1134.36
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/lanta-back/smoke2b-to2/py4f-smoke2b-to2/fork-bank-room/py4fal-ref",
+   "env": "LANTA A100",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 10,
+   "longest_reply_after_last_think": 150,
+   "its_key": "py2gen-58#2",
+   "its_continuation": 150,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 20.292
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/lanta-back/smoke2b-to3/py4f-smoke2b-to3/fork-bank-right/py4fal-ref",
+   "env": "LANTA A100",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 4,
+   "longest_reply_after_last_think": 28,
+   "its_key": "py2gen-388#2",
+   "its_continuation": 28,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 5.843
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/lanta-back/smoke2b-to3/py4f-smoke2b-to3/fork-bank-right/py4fal",
+   "env": "LANTA A100",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 4,
+   "longest_reply_after_last_think": 28,
+   "its_key": "py2gen-388#2",
+   "its_continuation": 28,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 1.261
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/lanta-back/smoke2b-to3/py4f-smoke2b-to3/fork-bank-room-r2/py4fal",
+   "env": "LANTA A100",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 5,
+   "longest_reply_after_last_think": 2931,
+   "its_key": "py2gen-58#3",
+   "its_continuation": 2931,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 184.153
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/lanta-back/smoke2b-to3/py4f-smoke2b-to3/fork-bank-room/py4fal-ref",
+   "env": "LANTA A100",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 10,
+   "longest_reply_after_last_think": 150,
+   "its_key": "py2gen-58#0",
+   "its_continuation": 150,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 23.123
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/lanta-back/smoke2b-to3/py4f-smoke2b-to3/fork-bank-room/py4fal",
+   "env": "LANTA A100",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 5,
+   "longest_reply_after_last_think": 150,
+   "its_key": "py2gen-58#0",
+   "its_continuation": 150,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 18.188
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/lanta-smoke2b/py4f-smoke2b/fork-bank-right-ta/py4fta-ref",
+   "env": "LANTA A100",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 4,
+   "longest_reply_after_last_think": 28,
+   "its_key": "py2gen-388#2",
+   "its_continuation": 28,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 5.8
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/lanta-smoke2b/py4f-smoke2b/fork-bank-right-ta/py4fta",
+   "env": "LANTA A100",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 4,
+   "longest_reply_after_last_think": 28,
+   "its_key": "py2gen-388#2",
+   "its_continuation": 28,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 1.267
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/lanta-smoke2b/py4f-smoke2b/fork-bank-right/py4fal-ref",
+   "env": "LANTA A100",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 4,
+   "longest_reply_after_last_think": 28,
+   "its_key": "py2gen-388#2",
+   "its_continuation": 28,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 5.76
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/lanta-smoke2b/py4f-smoke2b/fork-bank-right/py4fal",
+   "env": "LANTA A100",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 4,
+   "longest_reply_after_last_think": 28,
+   "its_key": "py2gen-388#2",
+   "its_continuation": 28,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 1.138
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/lanta-smoke2b/py4f-smoke2b/fork-bank-room-ta/py4fta-ref",
+   "env": "LANTA A100",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 10,
+   "longest_reply_after_last_think": 208,
+   "its_key": "py2gen-7#3",
+   "its_continuation": 208,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 20.314
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/lanta-smoke2b/py4f-smoke2b/fork-bank-room-ta/py4fta",
+   "env": "LANTA A100",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 10,
+   "longest_reply_after_last_think": 5544,
+   "its_key": "py2gen-58#3",
+   "its_continuation": 8787,
+   "its_think_close_in_reply": 2,
+   "max_seconds": 362.863
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/lanta-smoke2b/py4f-smoke2b/fork-bank-room/py4fal-ref",
+   "env": "LANTA A100",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 10,
+   "longest_reply_after_last_think": 150,
+   "its_key": "py2gen-58#2",
+   "its_continuation": 150,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 19.69
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/lanta-smoke2b/py4f-smoke2b/fork-bank-room/py4fal",
+   "env": "LANTA A100",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 10,
+   "longest_reply_after_last_think": 7730,
+   "its_key": "py2gen-58#2",
+   "its_continuation": 9870,
+   "its_think_close_in_reply": 1,
+   "max_seconds": 277.622
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/q9-smoke-right/fork-bank-right/py4fal-ref",
+   "env": "PC layer",
+   "tree": "run-8855386",
+   "channel_post_think_ban": true,
+   "answers": 30,
+   "longest_reply_after_last_think": 857,
+   "its_key": "py2gen-139#3",
+   "its_continuation": 857,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 205.125
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/q9-smoke-right/fork-bank-right/py4fal",
+   "env": "PC layer",
+   "tree": "run-8855386",
+   "channel_post_think_ban": true,
+   "answers": 30,
+   "longest_reply_after_last_think": 556,
+   "its_key": "py2gen-139#3",
+   "its_continuation": 556,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 265.609
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke2/fork-bank-right-ta/py4fta-ref",
+   "env": "PC layer",
+   "tree": "run-02fd0be",
+   "channel_post_think_ban": true,
+   "answers": 4,
+   "longest_reply_after_last_think": 28,
+   "its_key": "py2gen-388#2",
+   "its_continuation": 28,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 11.078
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke2/fork-bank-right-ta/py4fta",
+   "env": "PC layer",
+   "tree": "run-02fd0be",
+   "channel_post_think_ban": true,
+   "answers": 4,
+   "longest_reply_after_last_think": 28,
+   "its_key": "py2gen-388#2",
+   "its_continuation": 28,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 5.593
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke2/fork-bank-right/py4fal-ref",
+   "env": "PC layer",
+   "tree": "run-02fd0be",
+   "channel_post_think_ban": true,
+   "answers": 4,
+   "longest_reply_after_last_think": 28,
+   "its_key": "py2gen-388#2",
+   "its_continuation": 28,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 8.234
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke2/fork-bank-right/py4fal",
+   "env": "PC layer",
+   "tree": "run-02fd0be",
+   "channel_post_think_ban": true,
+   "answers": 4,
+   "longest_reply_after_last_think": 28,
+   "its_key": "py2gen-388#2",
+   "its_continuation": 28,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 2.344
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke2/fork-bank-room-ta/py4fta-ref",
+   "env": "PC layer",
+   "tree": "run-02fd0be",
+   "channel_post_think_ban": true,
+   "answers": 10,
+   "longest_reply_after_last_think": 150,
+   "its_key": "py2gen-58#0",
+   "its_continuation": 150,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 75.594
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke2/fork-bank-room-ta/py4fta",
+   "env": "PC layer",
+   "tree": "run-02fd0be",
+   "channel_post_think_ban": true,
+   "answers": 10,
+   "longest_reply_after_last_think": 4110,
+   "its_key": "cruxeval-sample_128#0",
+   "its_continuation": 4110,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 1972.171
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke2/fork-bank-room/py4fal-ref",
+   "env": "PC layer",
+   "tree": "run-02fd0be",
+   "channel_post_think_ban": true,
+   "answers": 10,
+   "longest_reply_after_last_think": 150,
+   "its_key": "py2gen-58#1",
+   "its_continuation": 150,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 59.407
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke2/fork-bank-room/py4fal",
+   "env": "PC layer",
+   "tree": "run-02fd0be",
+   "channel_post_think_ban": true,
+   "answers": 10,
+   "longest_reply_after_last_think": 2518,
+   "its_key": "cruxeval-sample_128#1",
+   "its_continuation": 2518,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 1380.187
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke2b/fork-bank-right-ta/py4fta-ref",
+   "env": "PC layer",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 4,
+   "longest_reply_after_last_think": 28,
+   "its_key": "py2gen-388#2",
+   "its_continuation": 28,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 7.078
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke2b/fork-bank-right-ta/py4fta",
+   "env": "PC layer",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 4,
+   "longest_reply_after_last_think": 28,
+   "its_key": "py2gen-388#2",
+   "its_continuation": 28,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 1.282
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke2b/fork-bank-right/py4fal-ref",
+   "env": "PC layer",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 4,
+   "longest_reply_after_last_think": 28,
+   "its_key": "py2gen-388#2",
+   "its_continuation": 28,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 7.078
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke2b/fork-bank-right/py4fal",
+   "env": "PC layer",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 4,
+   "longest_reply_after_last_think": 28,
+   "its_key": "py2gen-388#2",
+   "its_continuation": 28,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 1.281
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke2b/fork-bank-room-ta/py4fta-ref",
+   "env": "PC layer",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 10,
+   "longest_reply_after_last_think": 150,
+   "its_key": "py2gen-58#0",
+   "its_continuation": 150,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 30.969
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke2b/fork-bank-room-ta/py4fta",
+   "env": "PC layer",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 10,
+   "longest_reply_after_last_think": 4499,
+   "its_key": "py2gen-58#2",
+   "its_continuation": 4499,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 528.89
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke2b/fork-bank-room/py4fal-ref",
+   "env": "PC layer",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 10,
+   "longest_reply_after_last_think": 150,
+   "its_key": "py2gen-58#1",
+   "its_continuation": 150,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 30.031
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke2b/fork-bank-room/py4fal",
+   "env": "PC layer",
+   "tree": "run-5317b1b",
+   "channel_post_think_ban": true,
+   "answers": 10,
+   "longest_reply_after_last_think": 3279,
+   "its_key": "cruxeval-sample_128#0",
+   "its_continuation": 3279,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 402.36
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke/fork-bank-room/py4fal-ref",
+   "env": "PC layer",
+   "tree": "run-62a2258",
+   "channel_post_think_ban": true,
+   "answers": 10,
+   "longest_reply_after_last_think": 150,
+   "its_key": "py2gen-58#0",
+   "its_continuation": 150,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 629.672
+  },
+  {
+   "arm": "mip-work/modules-cpu/py4f/smoke/fork-bank-room/py4fal",
+   "env": "PC layer",
+   "tree": "run-62a2258",
+   "channel_post_think_ban": true,
+   "answers": 9,
+   "longest_reply_after_last_think": 2791,
+   "its_key": "cruxeval-sample_128#0",
+   "its_continuation": 2791,
+   "its_think_close_in_reply": 0,
+   "max_seconds": 5655.469
+  }
+ ]
+}
