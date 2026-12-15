@@ -384,6 +384,76 @@ class Chain(unittest.TestCase):
         self.assertEqual(out['pairs'], 2)
 
 
+class RunSave(unittest.TestCase):
+    """PB-44 (advisor, 2026-12-15): every answer cmd_run has finished is on disk before anything can stop the arm. save wrote at most
+    once per 30 s and the last save ran only after a clean drive, so an answer that finished inside the window was lost when the arm
+    then stopped (a raise, or stall_kill's taskkill, which runs no finally): hit, and `length` after -r3. Fake rollouts, a stub record
+    builder and a fixed clock; no engine."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def rollouts(self, n=3):
+        from types import SimpleNamespace
+        return [SimpleNamespace(row=dict(id=f'q{i}'), sample=0, prompt=[1], out=[2], spans=[], finish=None) for i in range(n)]
+
+    def saver(self, rs):
+        return F.fork_saver(self.tmp, rs, 'py4fal', 0.0, record=lambda r, arm: dict(id=r.row['id'], sample=r.sample, right=False),
+                            clock=lambda: 1000.0)
+
+    def on_disk(self):
+        return sorted(F._key(x) for x in json.loads((self.tmp / 'records.json').read_text(encoding='utf-8')))
+
+    def test_answers_finished_inside_the_window_are_on_disk_when_the_drive_raises(self):
+        rs = self.rollouts()
+        save = self.saver(rs)
+
+        def drive():
+            rs[0].finish = 'stop'
+            save()
+            rs[1].finish = 'stop'   # within 30 s of the write before (the clock does not move)
+            save()
+            raise RuntimeError('the arm stops')
+        with self.assertRaises(RuntimeError):
+            F.drive_saving(drive, save, lambda: None)
+        self.assertEqual(self.on_disk(), ['q0#0', 'q1#0'])
+
+    def test_every_finish_is_written_when_it_happens(self):
+        """No finally runs under taskkill //F: only a write at each finish covers stall_kill's stop."""
+        rs = self.rollouts()
+        save = self.saver(rs)
+        for r in rs[:2]:
+            r.finish = 'stop'
+            save()
+        self.assertEqual(self.on_disk(), ['q0#0', 'q1#0'])
+
+    def test_the_service_is_closed_when_the_last_save_raises(self):
+        rs = self.rollouts()
+        closed = []
+
+        def bad_save(last=False):
+            raise OSError('disk')
+        with self.assertRaises(OSError):
+            F.drive_saving(lambda: None, bad_save, lambda: closed.append(1))
+        self.assertEqual(closed, [1])
+
+    def test_written_atomically(self):
+        from tools.igc import run_writer
+        rs = self.rollouts()
+        save = self.saver(rs)
+        seen, orig = [], run_writer.write_atomic
+        run_writer.write_atomic = lambda path, text, *a, **kw: (seen.append(Path(path).name), orig(path, text, *a, **kw))[1]
+        try:
+            rs[0].finish = 'stop'
+            save()
+        finally:
+            run_writer.write_atomic = orig
+        self.assertEqual(sorted(seen), ['ids.jsonl', 'records.json'])
+
+
 class RunawayStop(unittest.TestCase):
     """Stage A's runaway stop: counted from the act, reset by an act, set only on cut rollouts (cmd_run), recorded `loop uncaught`."""
 
