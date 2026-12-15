@@ -8,7 +8,7 @@ Run by the master agent over ssh (user's login, OTP by the developer) on login n
 - Billing (`scontrol show partition gpu`): TRESBillingWeights CPU=6.0, GRES/gpu=96.0, mem=0.75G; a full node bills 384.
   How billing maps to SHr is not read yet; check with ThaiSC's doc or the balance after the first short job.
 - Account pc701123 (mipdkv): **108.00 SHr allocated, 0 used** (shared with DKV). No QoS limits listed.
-- Storage: /home/tdokkati 100 GB; /project/pc701123-mipdkv 5 TB / 50 M inodes; /scratch/pc701123-mipdkv exists (Lustre, 12 PB).
+- Storage: /home/<user> 100 GB; /project/pc701123-mipdkv 5 TB / 50 M inodes; /scratch/pc701123-mipdkv exists (Lustre, 12 PB).
 - CUDA modules: cuda/11.7, 11.8, 12.0, 12.6, 12.9, 13.0; cuda-compat 13.0/13.3; NVHPC 23.03; Apptainer 1.1.6; Mamba 23.11; cray-python 3.9-3.12.
 - Network from the login node: huggingface.co and github.com reachable (HTTP 200), so downloads can go to /project from the login node.
 
@@ -40,7 +40,7 @@ Run by the master agent over ssh (user's login, OTP by the developer) on login n
   same as `gpu`. `DefMemPerCPU=7600` MB on `gpu`.
 - System Python 3.6.15; cray-python 3.9-3.12; `/dev/shm` 126 GB on the login node.
 - Estimated start of a 1-GPU 10-minute job: `gpu` 14:29 (~1.5 h), `gpu-limited` 15:03 (~2 h), `gpu-devel` 16:33 (~3.5 h).
-- Everything known is collected in the `lanta` skill (`C:\Users\xenod\.agents\skills\lanta\SKILL.md`).
+- Everything known is collected in the `lanta` skill (`~\.agents\skills\lanta\SKILL.md`).
 - **Price, official** (`https://thaisc.io/th/pricing`, read 2026-12-15; the table image read by eye): SHr per compute node-hour 1,
   memory node-hour 4, GPU node-hour 3, **GPU card-hour 0.75** (agrees with the sbalance-source billing above); government /
   education 15 THB/SHr, Thai companies 45 THB/SHr, international: no rate on the page; minimum budget 5,000 THB per project,
@@ -56,7 +56,7 @@ Run by the master agent over ssh (user's login, OTP by the developer) on login n
 - Tools: `sinteract` (interactive), `sbill` (SHr spent per job), `sbalance`, `myquota`. Scratch is purged 30 days after last
   access. Slurm reserves the SHr of a whole request at submit (`QOSGrpBillingMinutes` if the balance is short).
 - The guide lists `gpu` and `gpu-devel` only; `gpu-limited` (free in Slurm's billing weights) is newer than the guide.
-- Condensed guide with sources: `C:\Users\xenod\.agents\skills\lanta\reference-official-guide.md`; the usage steps are in the
+- Condensed guide with sources: `~\.agents\skills\lanta\reference-official-guide.md`; the usage steps are in the
   `lanta` skill, section 6b.
 - **CUDA, read 2026-12-15 on the frontend:** driver packages `cuda-drivers-580.65.06`, `nvidia-compute-G06-580.65.06`,
   `/usr/lib64/libcuda.so.580.65.06` (2025-07-27) = CUDA 13.0 native; `cuda-compat/13.0` libcuda 580.95.05, `cuda-compat/13.3`
@@ -69,7 +69,7 @@ Run by the master agent over ssh (user's login, OTP by the developer) on login n
   has `QoS=N/A`, so the 5-jobs-per-account cap (`limitedqueue`) applies to compute-limited/memory-limited only, not to it.
   New: default time without `-t` is 6 h; per-account limits 5120 CPUs / 160 GPUs / 256 jobs; `use-local-tmp` puts TMPDIR on
   NVMe-over-TCP (`/nvme_mount/tmp/$USER/$JOBID`); Miniforge3 has shared pytorch-2.8.0 / tensorflow-2.20.0 envs; no uv.
-  Annotated guide: `C:\Users\xenod\.agents\skills\lanta\reference-official-guide.md` ("Live check summary").
+  Annotated guide: `~\.agents\skills\lanta\reference-official-guide.md` ("Live check summary").
 
 ## First job: node probe 6807771 (gpu-limited, 1 A100, 16 CPUs, 13 s, 2026-12-15 14:55; free: SHr 108.00 before and after)
 
