@@ -98,6 +98,9 @@ class Channel:
         except OSError:
             return False
         s.settimeout(None)
+        # as the engine's shim (third_party/llama.cpp/mip-channel.patch): without it each small message waits for the last one's ACK,
+        # ~40 ms an ask on Linux loopback (LANTA job 6809869, 2026-12-15), and the service lags the shim
+        s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         with self.cv:
             self.sock, self.ok, self.triggers = s, True, set()
         threading.Thread(target=self._read, args=(s,), daemon=True).start()

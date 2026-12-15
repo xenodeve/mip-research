@@ -724,6 +724,28 @@ class V1SteerClose(unittest.TestCase):
         tir4b.mark_applied(rec['events'])
         self.assertEqual(answer_class.classify_answer(rec), answer_class.GUIDED_BY_SOFTWARE)
 
+    def test_the_close_applied_after_the_driver_took_the_models_close(self):
+        # the service lags the shim (LANTA, 2026-12-15): the reply that wrote the model's own `</think>` was taken before the close
+        # was read; the cut at the steered line takes that `</think>` with it, so the thinking is open again and V1 closes it
+        r = Driver._rollout(Driver(), code_steer=True, code_steer_close=True)
+        det = self._det()
+        st = stream(det)
+        push(st, "So f('abc', 1) == 'bca'.\n")
+        det.close_next = True   # as after an applied steer
+        g, = push(st, "So f('abc', 1) == 'bca'.\n")
+        arb = Arbiter()
+        arb.decide([g], PlanState('none'), tail=tuple(st.tokens[g.at - 3:g.at + 1]))
+        act = arb.take()
+        lines = "So f('abc', 1) == 'bca'.\nSo f('abc', 1) == 'bca'.\n"
+        r.take(TOK.encode(lines + '</think>'))
+        self.assertEqual(r.phase, 'answer')
+        r.stream_hook = lambda _r: act
+        r.take(TOK.encode("\n\nassert f('abc', 1) == 'bca'"))
+        ev, = [e for e in r.events if e['kind'] == 'verified candidate close']
+        self.assertEqual((ev['value'], ev['after_steer'], r.phase), (BOX, True, 'answer'))
+        self.assertTrue(r.text().startswith(lines))
+        self.assertEqual(r.text().count('</think>'), 1)
+
     def test_the_fork_seed_commits_the_first_act(self):
         det = self._det()
         det.seed("'cab'", close_next=True)

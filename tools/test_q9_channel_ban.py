@@ -1,7 +1,8 @@
 """Q9 (ruling 18, developer 2026-12-07): post-</think> ban-only over the async MIP Token Channel.
 Tests: (1) fake_llama_server.Shim safety invariant (post-</think> rejects dag and positive bias, keeps negative ban);
 (2) Rollout with --code-ban-read over the channel runs continuously (request()[0] > 1, bias() is None) and records BAN_KIND events;
-(3) CadenceRollout withholds bans over the channel, records ban_step_ms and shadow_bans without BAN_KIND events."""
+(3) CadenceRollout withholds bans over the channel, records ban_step_ms and shadow_bans without BAN_KIND events;
+(4) the fake shim's connection sets TCP_NODELAY, as the engine's shim does (mip-channel.patch)."""
 import unittest
 
 from scripts.pc import fake_llama_server as FLS, py4d_fork as PF
@@ -130,6 +131,36 @@ class Q9ChannelBan(unittest.TestCase):
         self.assertEqual(len(r.shadow_bans), 1)
         self.assertTrue(r.shadow_bans[0]['chosen_in_ban'])
         self.assertEqual([e for e in r.events if e.get('kind') == CC.BAN_KIND], [])
+
+
+
+class NoDelay(unittest.TestCase):
+    def test_the_fake_shim_sets_tcp_nodelay_as_the_engine_shim(self):
+        # without it, each small message waits for the last one's ACK: ~40 ms an ask on Linux loopback (LANTA job 6809869, 2026-12-15:
+        # 34-48 ms against <= 1.1 ms on the PC), which let the service lag the shim; the engine's shim sets it (mip-channel.patch)
+        import json
+        import socket
+        import threading
+        srv = socket.socket()
+        srv.bind(('127.0.0.1', 0))
+        srv.listen(1)
+
+        def serve():
+            conn, _ = srv.accept()
+            conn.sendall((json.dumps(dict(t='hello', triggers=[1], think_close=2)) + '\n').encode('utf-8'))
+            got.wait(10)
+            conn.close()
+        got = threading.Event()
+        t = threading.Thread(target=serve, daemon=True)
+        t.start()
+        ch = FLS.Channel(f'127.0.0.1:{srv.getsockname()[1]}', 50)
+        try:
+            self.assertTrue(ch.ensure())
+            self.assertTrue(ch.sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY))
+        finally:
+            got.set()
+            t.join(10)
+            srv.close()
 
 
 if __name__ == '__main__':

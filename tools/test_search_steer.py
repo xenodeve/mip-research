@@ -280,6 +280,22 @@ class Driver(unittest.TestCase):
         got, = [e for e in evs if e['kind'] == 'retrieved']
         self.assertEqual((got['applied'], got['not_applied']), (False, 'no plan in time'))
 
+    def test_a_finding_applied_after_the_driver_took_the_close(self):
+        # the service lags the shim (LANTA, 2026-12-15: ~40 ms a message on Linux loopback): the reply that closed the thinking was
+        # taken first; the step back takes the `</think>` with it, so the answer is in its thinking again and the fact is planned there
+        before = 'I need the town council.\n'
+        text = before + 'The mayor might be **Tara Quill**.\n'
+        f, st = self._finding(text)
+        arb = Arbiter()
+        arb.decide([f], PlanState('none'), tail=tuple(st.tokens[f.at - 3:f.at + 1]))
+        act = arb.take()
+        r = self._rollout()
+        r.take(TOK.encode(text + '</think>'))
+        self.assertEqual(r.phase, 'answer')
+        r.stream_hook = lambda _r: act
+        r.take(TOK.encode('\n\nTara Quill.'))
+        self.assertEqual((r.text(), r.phase, r.steer_queue[0][1]), (before, 'think', 'retrieved'))
+
     def test_the_step_back_alone_reseeds_and_queues_nothing(self):
         text = 'Hmm.\nThe mayor is **Tara Quill**.\n'
         st = stream(detector(SS.NoRetriever()))
