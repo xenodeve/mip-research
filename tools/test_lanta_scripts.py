@@ -54,6 +54,35 @@ class Scripts(unittest.TestCase):
         h, m, _ = map(int, smoke['-t'].split(':'))
         self.assertTrue(30 <= h * 60 + m <= 120, smoke['-t'])   # the PC's ~12 min with margin, well inside the 1-day wall
 
+    def test_every_sbatch_file_asks_for_a_free_partition_within_its_wall(self):
+        files = sorted(LANTA.glob('*.sbatch'))
+        self.assertGreaterEqual(len(files), 7)
+        for f in files:
+            d = directives(f)
+            self.assertIn(d['-p'], FREE, f.name)
+            self.assertEqual(d['-A'], 'pc701123', f.name)
+            self.assertRegex(d['-t'], r'^\d\d:\d\d:\d\d$', f.name)
+            h, m, s = map(int, d['-t'].split(':'))
+            self.assertLessEqual(h * 3600 + m * 60 + s, 24 * 3600, f.name)   # the free partitions' 1-day maximum
+            self.assertLessEqual(int(d['-c']), 16, f.name)
+            self.assertTrue(d['-o'].startswith('/project/pc701123-mipdkv/mip/runs/'), f.name)
+
+    def test_the_wrappers_run_the_smoke_body_with_their_own_time_limit(self):
+        to, fresh, par = (directives(LANTA / n) for n in ('smoke-fork-timeout.sbatch', 'fork-fresh1211.sbatch', 'parity.sbatch'))
+        self.assertEqual(to['-t'], '00:05:00')   # inside the room bank's banned arm on LANTA's smoke2b (160-440 s, 90-455 s)
+        self.assertEqual(fresh['-t'], '24:00:00')   # gpu-limited's maximum; the estimate's high end with a runaway is 13.5 h
+        self.assertEqual(par['-p'], 'gpu-limited')
+        for n in ('smoke-fork-timeout.sbatch', 'fork-fresh1211.sbatch'):
+            text = (LANTA / n).read_text(encoding='utf-8')
+            self.assertIn('exec bash /project/pc701123-mipdkv/mip/src/mip-research/scripts/lanta/smoke-fork.sbatch', text)
+            self.assertIn('. /project/pc701123-mipdkv/mip/src/mip-research/scripts/lanta/lanta-env.sh', text)
+        text = (LANTA / 'fork-fresh1211.sbatch').read_text(encoding='utf-8')
+        for k in ('SMOKE_SET=fresh-1211', 'SMOKE_LIVE=4', 'EXPECT="bank-room=138 bank-right=40"', 'fresh-1211/bank-room.jsonl',
+                  'fresh-1211/bank-right.jsonl'):
+            self.assertIn(k, text)
+        text = (LANTA / 'smoke-fork-timeout.sbatch').read_text(encoding='utf-8')
+        self.assertIn('fresh-1211|smoke2b)', text)   # never the real stage's set, never the first smoke's
+
     def test_the_jobs_source_the_layout_by_its_absolute_path(self):
         env = (LANTA / 'lanta-env.sh').read_text(encoding='utf-8')
         repo = re.search(r'^REPO=\$\{LANTA_REPO:-(.*?)\}', env, re.M).group(1)
