@@ -700,6 +700,39 @@ def read_keys(path):
     return set(keys)
 
 
+def fork_saver(out, rollouts, arm_name, began, record=None, clock=time.monotonic):
+    """cmd_run's save (drive_http's on_round, and once at the end with last=True): the finished answers' fork records
+    (<out>/records.json, the whole list) and their ids (<out>/ids.jsonl), then the `N/M done` progress line. `record` (default
+    fork_record) and `clock` are injectable for the tests."""
+    record = record or fork_record
+    out = Path(out)
+    written = [0, 0.0]
+
+    def save(last=False):
+        done = [r for r in rollouts if r.finish]
+        if len(done) == written[0] or (not last and clock() - written[1] < 30):
+            return
+        written[0], written[1] = len(done), clock()
+        records = [record(r, arm_name) for r in done]
+        (out / 'records.json').write_text(json.dumps(records, ensure_ascii=False), encoding='utf-8')
+        with open(out / 'ids.jsonl', 'w', encoding='utf-8') as f:
+            for r in done:
+                f.write(json.dumps(dict(id=r.row['id'], sample=r.sample, prompt_ids=r.prompt, out_ids=r.out, spans=r.spans)) + '\n')
+        print(f'{len(done)}/{len(rollouts)} done, {sum(x["right"] for x in records)} right, {round(clock() - began)} s', flush=True)
+    return save
+
+
+def drive_saving(drive, save, close):
+    """cmd_run's drive: `drive()` (drive_http with on_round=save), then `close()` (the MIP service's stats and stop; its return is
+    returned), then save(last=True)."""
+    try:
+        drive()
+    finally:
+        stats = close()
+    save(last=True)
+    return stats
+
+
 def cmd_run(a):
     where = use_tree(a.tree)
     from transformers import AutoTokenizer, GenerationConfig
@@ -756,27 +789,14 @@ def cmd_run(a):
     service, extra = T.open_channel(args, tok, ids, key=lambda r: f"{r.row['id']}#{r.sample}")
     T.stream_service(args, service, ids, tok)
     began = time.monotonic()
-    written = [0, 0.0]
+    save = fork_saver(out, rollouts, a.arm, began)
 
-    def save(last=False):
-        done = [r for r in rollouts if r.finish]
-        if len(done) == written[0] or (not last and time.monotonic() - written[1] < 30):
-            return
-        written[0], written[1] = len(done), time.monotonic()
-        records = [fork_record(r, a.arm) for r in done]
-        (out / 'records.json').write_text(json.dumps(records, ensure_ascii=False), encoding='utf-8')
-        with open(out / 'ids.jsonl', 'w', encoding='utf-8') as f:
-            for r in done:
-                f.write(json.dumps(dict(id=r.row['id'], sample=r.sample, prompt_ids=r.prompt, out_ids=r.out, spans=r.spans)) + '\n')
-        print(f'{len(done)}/{len(rollouts)} done, {sum(x["right"] for x in records)} right, {round(time.monotonic() - began)} s', flush=True)
-
-    try:
-        T.drive_http(tree_post(T, a.server), tok, ids, rollouts, lambda: None, live_most=a.live, on_round=save,
-                     extra=extra)
-    finally:
+    def close():
         stats = service.stats()
         service.stop()
-    save(last=True)
+        return stats
+    stats = drive_saving(lambda: T.drive_http(tree_post(T, a.server), tok, ids, rollouts, lambda: None, live_most=a.live,
+                                              on_round=save, extra=extra), save, close)
     records = [fork_record(r, a.arm) for r in rollouts]
     from tools.igc.select_rows import right
     cut = []
