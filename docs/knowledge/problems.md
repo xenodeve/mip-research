@@ -684,6 +684,27 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   whether it repeats alone and in the suite, and the diff of the code it runs); a failure that does not repeat is recorded here, never dropped as a flake.
 - **How not to repeat it:** a test whose outcome depends on a live channel step records, on failure, what it saw (the event and its timing), so a single failure can be read.
 
+### PB-46 LANTA is a new environment: a stage written and gated on the PC layer meets another OS, another MathBackend, another card and another place for the reader
+- **Case:** a stage that was built, tested and gated on the PC layer (Windows with Git Bash, two consumer cards, the CUDA MathBackend, the API reader on the same machine) is moved to a
+  supercomputer (Linux, an A100 `sm_80` build, a queue, a free partition, the reader kept off the machine). Anything the stage assumed about the PC, in the code, the tests or the label,
+  is now a place it can fail or mislead.
+- **Evidence (2026-12-15; 4B NVFP4 · llama.cpp+MIP · LANTA A100; coordinator's reading, [record](../../results/lanta/smoke2b-2026-12-15/README.md)):** the fork smoke2b ran on LANTA's
+  free `gpu-limited` (jobs 6809505 and 6809517, 0.00 SHr, about 10 min each), `pass-check` PASS for both pairs, all arms exit 0, records complete, KV error lines 0: **the port works**. What
+  it needed: (a) **the port:** the frozen tree's CUDA MathBackend is Windows-only, so the arms ran the Fraction backend (`FK_EXPR_DEVICE=fraction`; the PC runs `MIP_EXPR_DEVICE=cuda`);
+  the smoke steered 0 values, so it did not compare the two backends' values; the server is its own `sm_80` build (sha256 `de6ea8f518ef7166`), the GGUF equal to the PC's; (b) **the reader
+  finish:** the API reader and its key stay on the PC, so a LANTA folder ends `READER-PENDING` and `scripts/lanta/finish-on-pc.sh` copies it back and runs the reader on the PC, where `DONE` is
+  written; (c) **PC-only tests that fail on Linux:** `tools.test_pc_launchers` `FirstPassLauncher`, 18 tests, which depend on `/proc/winpid` and `engine_lock.py` (the Windows engine
+  lock); `tools/test_stall_kill.py` already guards its pid lookup with `skipUnless(os.name == 'nt')`. (d) **Two `EndToEnd` tests failed in LANTA suite job 6809504**
+  (`test_py4_fork.EndToEnd.test_arms` and `test_search_steer.EndToEnd.test_run`); they are **under investigation in job 6809628**: no cause is stated here, and they are not called flaky. They may be the same kind of failure as PB-45 (above in this file) (an `EndToEnd` test failing in the full suite and passing alone, under load): **not established**, no common cause has been read.
+- **Cause:** the PC layer is not "the environment": it is one environment, and its Windows pieces (the pid lookup, the engine lock, the CUDA backend) sit inside tests and scripts that read as
+  general. The greedy parity of 2026-12-15 was NOT_IDENTICAL, so LANTA's tokens are not the PC's.
+- **Fix or status:** the smoke recorded; the PC-only tests are listed above, not yet guarded or skipped for Linux (open: the master's call: guard them as `test_stall_kill` does, or run
+  the LANTA suite with them excluded and say so); the two `EndToEnd` failures are open until job 6809628 is read; what the `fresh-1211` fork stage on LANTA still needs before `--go` (shard
+  rule, hours, the class of a Slurm `TIMEOUT`, the Fraction backend, the label, the reader finish) is in the [modules plan](../plans/2026-12-02-modules-master-plan.md), Next up item 1.
+- **How not to repeat it:** treat LANTA as its own environment, labelled `· LANTA A100` and never pooled with the PC layer or Colab; run the unit suite there before a stage and name each
+  failure with its cause or "under investigation" (a skipped or excluded test is not a pass); a test that needs Windows says so and skips; state the MathBackend in every LANTA record;
+  keep both arms of a pair and their reference in one job; the reader finish is a step of the stage, not an afterthought. (CM-12: does the harness actually run the new path.)
+
 ---
 
 ## ภาษาไทย
@@ -1280,3 +1301,22 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **สถานะ:** ยังอธิบายไม่ได้ เปิดอยู่ **กฎจนกว่าจะอธิบายได้:** suite ที่รันก่อน fork `--go` ต้องสะอาด หรืออ่านและระบุทุก failure (assertion ของมัน, ซ้ำหรือไม่เมื่อรันเดี่ยวและใน suite, และ diff ของโค้ดที่มันรัน);
   failure ที่ไม่ซ้ำบันทึกไว้ที่นี่ ไม่ทิ้งว่าเป็น flake
 - **วิธีไม่ให้ซ้ำ:** test ที่ผลขึ้นกับ step ของ channel ที่ทำงานจริง ควรบันทึกสิ่งที่เห็นเมื่อ fail (event และเวลา) เพื่อให้ failure ครั้งเดียวอ่านได้
+
+### PB-46 LANTA เป็นสภาพแวดล้อมใหม่: stage ที่เขียนและผ่านเกณฑ์บน PC layer เจอ OS อื่น MathBackend อื่น การ์ดอื่น และที่วางของ reader อื่น
+- **กรณี:** stage ที่สร้าง ทดสอบ และผ่านเกณฑ์บน PC layer (Windows กับ Git Bash การ์ดผู้บริโภคสองใบ CUDA MathBackend API reader อยู่เครื่องเดียวกัน) ถูกย้ายไปซูเปอร์คอมพิวเตอร์ (Linux, build `sm_80` ของ A100, คิว,
+  partition ฟรี, reader ไม่อยู่บนเครื่องนั้น) ทุกอย่างที่ stage สมมติไว้เกี่ยวกับ PC ในโค้ด ในเทสต์ หรือใน label กลายเป็นจุดที่พังหรือชี้ผิดได้
+- **หลักฐาน (2026-12-15; 4B NVFP4 · llama.cpp+MIP · LANTA A100; coordinator อ่าน, [บันทึก](../../results/lanta/smoke2b-2026-12-15/README.md)):** fork smoke2b รันบน `gpu-limited` ฟรีของ LANTA (job 6809505
+  และ 6809517, 0.00 SHr, ราว 10 นาทีต่อ job) `pass-check` PASS ทั้งสองคู่ ทุก arm exit 0 record ครบ บรรทัด KV error 0: **การย้ายใช้ได้** สิ่งที่ต้องมี: (a) **การย้าย:** CUDA MathBackend ของ frozen tree ใช้ได้เฉพาะ Windows
+  arm จึงรัน backend Fraction (`FK_EXPR_DEVICE=fraction`; PC รัน `MIP_EXPR_DEVICE=cuda`) smoke steer 0 ค่า จึงไม่ได้เทียบค่าของสอง backend; server เป็น build `sm_80` ของตัวเอง (sha256 `de6ea8f518ef7166`) GGUF เท่ากับของ PC;
+  (b) **ขั้นจบด้วย reader:** API reader และ key อยู่บน PC เท่านั้น โฟลเดอร์ของ LANTA จึงจบที่ `READER-PENDING` และ `scripts/lanta/finish-on-pc.sh` copy กลับแล้วรัน reader บน PC ซึ่งเป็นที่เขียน `DONE`;
+  (c) **เทสต์ที่ใช้ได้เฉพาะ PC และ fail บน Linux:** `tools.test_pc_launchers` `FirstPassLauncher` 18 เทสต์ ซึ่งพึ่ง `/proc/winpid` และ `engine_lock.py` (engine lock ของ Windows); `tools/test_stall_kill.py` กันการหา pid ไว้แล้วด้วย
+  `skipUnless(os.name == 'nt')` (d) **เทสต์ `EndToEnd` สองตัว fail ใน suite job 6809504 ของ LANTA** (`test_py4_fork.EndToEnd.test_arms` และ `test_search_steer.EndToEnd.test_run`) **กำลังสอบสวนใน job 6809628:** ไม่ระบุสาเหตุที่นี่
+  และไม่เรียกว่า flaky อาจเป็นความล้มเหลวชนิดเดียวกับ PB-45 (ข้างบนในไฟล์นี้: เทสต์ `EndToEnd` ที่ fail ใน suite เต็มแต่ผ่านเมื่อรันเดี่ยว ภายใต้ load) **ยังพิสูจน์ไม่ได้** ยังไม่มีสาเหตุร่วมที่อ่านพบ
+- **สาเหตุ:** PC layer ไม่ใช่ "สภาพแวดล้อม" แต่เป็นสภาพแวดล้อมหนึ่ง และชิ้นส่วน Windows ของมัน (การหา pid, engine lock, CUDA backend) อยู่ในเทสต์และสคริปต์ที่อ่านเหมือนใช้ได้ทั่วไป parity แบบ greedy ของ 2026-12-15 เป็น NOT_IDENTICAL
+  token ของ LANTA จึงไม่ใช่ของ PC
+- **การแก้หรือสถานะ:** บันทึก smoke แล้ว; เทสต์ที่ใช้ได้เฉพาะ PC อยู่ในรายการข้างบน ยังไม่ได้กันหรือ skip บน Linux (เปิดอยู่: master ตัดสิน: กันแบบ `test_stall_kill` หรือรัน suite บน LANTA โดยตัดมันออกแล้วบอกไว้);
+  fail ของ `EndToEnd` สองตัวเปิดอยู่จนกว่าจะอ่าน job 6809628; สิ่งที่ขั้น fork ของ `fresh-1211` บน LANTA ยังต้องมีก่อน `--go` (กฎ shard จำนวนชั่วโมง การจัดชั้นของ Slurm `TIMEOUT` backend Fraction label ขั้นจบด้วย reader)
+  อยู่ใน [แผน modules](../plans/2026-12-02-modules-master-plan.md) Next up ข้อ 1
+- **วิธีไม่ให้ซ้ำ:** ถือ LANTA เป็นสภาพแวดล้อมของตัวเอง ติด label `· LANTA A100` และไม่รวมกับ PC layer หรือ Colab; รัน unit suite บนนั้นก่อน stage และระบุทุก fail พร้อมสาเหตุหรือ "กำลังสอบสวน" (เทสต์ที่ skip หรือตัดออก
+  ไม่นับว่าผ่าน); เทสต์ที่ต้องใช้ Windows ให้บอกและ skip; ระบุ MathBackend ในทุก record ของ LANTA; เก็บ arm ทั้งสองของคู่และ reference ไว้ใน job เดียว; ขั้นจบด้วย reader เป็นขั้นหนึ่งของ stage ไม่ใช่เรื่องที่ตามมาทีหลัง
+  (CM-12: harness รันเส้นทางใหม่จริงหรือไม่)

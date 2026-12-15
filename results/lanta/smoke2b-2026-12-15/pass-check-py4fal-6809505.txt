@@ -1,0 +1,22 @@
+PASS  driver reached its END line
+PASS  fork-bank-room py4fal-ref exit 0
+PASS  fork-bank-room py4fal-ref records 10
+PASS  fork-bank-room py4fal exit 0
+PASS  fork-bank-room py4fal records 10
+PASS  fork-bank-room READER-PENDING + complete (DONE comes on the PC, after the API reader)
+PASS  fork-bank-room read-ban exit 0
+n/a   fork-bank-room read-pair (only the py4fta pair reads against py4fal)
+PASS  fork-bank-room KV error lines 0
+info  fork-bank-room setup: server sha256 de6ea8f518ef7166 (recorded, not compared with the PC's 9034b7b6)
+PASS  fork-bank-right py4fal-ref exit 0
+PASS  fork-bank-right py4fal-ref records 4
+PASS  fork-bank-right py4fal exit 0
+PASS  fork-bank-right py4fal records 4
+PASS  fork-bank-right READER-PENDING + complete (DONE comes on the PC, after the API reader)
+PASS  fork-bank-right read-ban exit 0
+n/a   fork-bank-right read-pair (only the py4fta pair reads against py4fal)
+PASS  fork-bank-right KV error lines 0
+PASS  fork-bank-right identical first reply 4/4
+info  fork-bank-right setup: server sha256 de6ea8f518ef7166 (recorded, not compared with the PC's 9034b7b6)
+PASS  no llama-server left (port 39010)
+PASS

@@ -1,0 +1,16 @@
+env 4B NVFP4 · llama.cpp+MIP · LANTA A100
+job 6809517 on x1001c2s1b0n1, partition gpu-limited, account pc701123, 2026-12-15T20:45:46+07:00
+gpu CUDA_VISIBLE_DEVICES=2; the cards this job sees: 0, NVIDIA A100-SXM4-40GB, 40960 MiB, 580.65.06, 00000000:03:00.0, GPU-bf62d2e8-5b50-4186-a6b5-4580178833d8;1, NVIDIA A100-SXM4-40GB, 40960 MiB, 580.65.06, 00000000:41:00.0, GPU-beef5869-1017-78c3-4403-281917d561ae;2, NVIDIA A100-SXM4-40GB, 40960 MiB, 580.65.06, 00000000:81:00.0, GPU-c01fc0a6-073f-70df-39fd-162574136321;3, NVIDIA A100-SXM4-40GB, 40960 MiB, 580.65.06, 00000000:C1:00.0, GPU-9de1617b-0df9-dd4e-1fff-11f484cff2a3;
+server /project/pc701123-mipdkv/mip/src/llama.cpp-mip/build-sm80-pcflags/bin/llama-server sha256 de6ea8f518ef7166a8323073b0fa4c84f6e1e3aad2434e79a17b540b34a602c5
+server --version: version: 0.1.2-dev (build 5, commit 8fa1099) built with GNU 13.3.1 for Linux x86_64 
+server flags (py4f_fork.sh): -ngl 999 -c 262144 -np 5 -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port 39034 --no-webui; MIP_CHANNEL=127.0.0.1:39035
+gguf /project/pc701123-mipdkv/models/qwen35-4b-nvfp4-axion.gguf sha256 fddcfc7a825b01906743d110a1f2f19b0d10ce38baf2681aa15778d0744925ef (= the PC's)
+tokenizer /project/pc701123-mipdkv/mip/work/q4b-hf: tokenizer.json 5f9e4d4901a92b99; tokenizer_config.json 316230d6a809701f; chat_template.jinja a4aee8afcf2e0711; config.json ddc63e1c717afa86; 
+tree /project/pc701123-mipdkv/mip/work/run-5317b1b 5317b1b9767fc2ffb03ada065fcafc87061966ad clean=yes
+runner /project/pc701123-mipdkv/mip/src/mip-research 74b05943071ea04da3f45bec02c4077a7b7cce6a clean=yes
+banks: bank-room.jsonl 5 lines sha256 29aed9827cf432ef; bank-right.jsonl 2 lines sha256 749ec4d68d9c0b7d; 
+set smoke2b pair py4fta live 4 samples 2
+MathBackend: Fraction (FK_EXPR_DEVICE=fraction; the PC runs MIP_EXPR_DEVICE=cuda, whose values are compared with Fraction's)
+reader: none here (FK_READER=0): verdicts on the PC; folders end READER-PENDING
+python Python 3.11.9; Jinja2==3.1.6 numpy==2.4.6 sympy==1.14.0 tokenizers==0.22.2 torch==2.14.0+cpu transformers==5.14.1 
+modules: gcc-native/13.2 cuda/13.0 Miniforge3/25.3.0-3
