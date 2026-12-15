@@ -701,35 +701,43 @@ def read_keys(path):
 
 
 def fork_saver(out, rollouts, arm_name, began, record=None, clock=time.monotonic):
-    """cmd_run's save (drive_http's on_round, and once at the end with last=True): the finished answers' fork records
-    (<out>/records.json, the whole list) and their ids (<out>/ids.jsonl), then the `N/M done` progress line. `record` (default
-    fork_record) and `clock` are injectable for the tests."""
+    """cmd_run's save (drive_http's on_round, called as each answer ends, and once at the end with last=True): the finished answers'
+    fork records (<out>/records.json, the whole list) and their ids (<out>/ids.jsonl), each written atomically (run_writer.write_atomic:
+    a taskkill inside a write leaves the file before it, never a truncated one), then the `N/M done` progress line. Written at EVERY
+    finish (PB-44, advisor 2026-12-15): the 30 s window this save had (copied from tir4b's run save, 90b7a64, no reason recorded) left
+    an answer that finished inside it with no record when the arm then stopped. Cost: the whole list is dumped again at each finish
+    (a fork stage's few hundred answers, each finish seconds apart at --live 4). `record` (default fork_record) and `clock` are
+    injectable for the tests."""
+    from tools.igc import run_writer
     record = record or fork_record
     out = Path(out)
-    written = [0, 0.0]
+    written = [0]
 
     def save(last=False):
         done = [r for r in rollouts if r.finish]
-        if len(done) == written[0] or (not last and clock() - written[1] < 30):
+        if len(done) == written[0] and not last:
             return
-        written[0], written[1] = len(done), clock()
         records = [record(r, arm_name) for r in done]
-        (out / 'records.json').write_text(json.dumps(records, ensure_ascii=False), encoding='utf-8')
-        with open(out / 'ids.jsonl', 'w', encoding='utf-8') as f:
-            for r in done:
-                f.write(json.dumps(dict(id=r.row['id'], sample=r.sample, prompt_ids=r.prompt, out_ids=r.out, spans=r.spans)) + '\n')
+        run_writer.write_atomic(out / 'records.json', json.dumps(records, ensure_ascii=False))
+        run_writer.write_atomic(out / 'ids.jsonl', ''.join(
+            json.dumps(dict(id=r.row['id'], sample=r.sample, prompt_ids=r.prompt, out_ids=r.out, spans=r.spans)) + '\n' for r in done))
+        written[0] = len(done)   # after the files are written (tir4b's R15 order)
         print(f'{len(done)}/{len(rollouts)} done, {sum(x["right"] for x in records)} right, {round(clock() - began)} s', flush=True)
     return save
 
 
 def drive_saving(drive, save, close):
-    """cmd_run's drive: `drive()` (drive_http with on_round=save), then `close()` (the MIP service's stats and stop; its return is
-    returned), then save(last=True)."""
+    """cmd_run's drive: `drive()` (drive_http with on_round=save), then, whatever happened, `close()` (the MIP service's stats and stop;
+    its return is returned) and save(last=True) (PB-44: a drive that raises still leaves every finished answer on disk; close runs
+    even if that save raises). A taskkill runs neither: the write at each finish (fork_saver) covers it."""
+    stats = None
     try:
         drive()
     finally:
-        stats = close()
-    save(last=True)
+        try:
+            stats = close()
+        finally:
+            save(last=True)
     return stats
 
 
