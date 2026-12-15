@@ -61,14 +61,18 @@ def smoke_block(folders):
                 rows.append(dict(key=f"{r['id']}#{r['sample']}", prompt=prompt, fork_prefix=pre, final=final, peak=peak,
                                  growth=peak - pre, retained=int(r.get('continuation_tokens') or 0), answer_acts=acts,
                                  peak_total=prompt + peak))
-            arms[f'{Path(fold).name}/{arm_dir.name}'] = dict(
+            if not rows:   # an arm with nothing to rerun (a -r2 reference, LANTA 2026-12-16): no answer, no length
+                continue
+            # the set's folder in the name too: fork-bank-room recurs in every set (smoke2b, smoke2b-to2, smoke2b-to3)
+            name = f'{Path(fold).parent.name}/{Path(fold).name}/{arm_dir.name}'
+            arms[name] = dict(
                 answers=len(rows), with_answer_acts=sum(1 for x in rows if x['answer_acts']),
                 max_growth=max(x['growth'] for x in rows), max_retained=max(x['retained'] for x in rows),
                 max_peak_total=max(x['peak_total'] for x in rows),
                 answers_with_acts=[x for x in rows if x['answer_acts']])
-            mx['growth'] = max(mx['growth'], arms[f'{Path(fold).name}/{arm_dir.name}']['max_growth'])
-            mx['peak_total'] = max(mx['peak_total'], arms[f'{Path(fold).name}/{arm_dir.name}']['max_peak_total'])
-            mx['retained'] = max(mx['retained'], arms[f'{Path(fold).name}/{arm_dir.name}']['max_retained'])
+            mx['growth'] = max(mx['growth'], arms[name]['max_growth'])
+            mx['peak_total'] = max(mx['peak_total'], arms[name]['max_peak_total'])
+            mx['retained'] = max(mx['retained'], arms[name]['max_retained'])
     return arms, mx
 
 

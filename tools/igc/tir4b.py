@@ -1432,9 +1432,10 @@ class Rollout:
                 ext = self.out + list(req_tokens)
                 mark = next((j for j in range(len(ext) - 1, b - 1, -1) if ext[j] == self.ids.think_close), None)
             if mark is None:
-                thinking_ids = self.out[:self.answer_start()]
-                reply_ids = self.out[self.answer_start():] + list(reply_tokens)
-                key = (self.answer_start(), self.code_returns)
+                start = self.answer_start()   # once: the same index three times (PB-46 (i))
+                thinking_ids = self.out[:start]
+                reply_ids = self.out[start:] + list(reply_tokens)
+                key = (start, self.code_returns)
             else:
                 thinking_ids, reply_ids = ext[:mark + 1], ext[mark + 1:]
                 key = (mark + 1, self.code_returns)
@@ -1446,7 +1447,7 @@ class Rollout:
         cb = self._code_ban_build(thinking_ids, key)
         if cb is None:
             return False, set()
-        reply = self.tok.decode(reply_ids)
+        reply = self.reply_text(reply_ids)   # tok.decode(reply_ids), the last step's text reused (PB-46 (i))
         ids, targets, why = cb.ban(reply)
         if not ids:
             if why and (why.startswith('not armed') or why.startswith('a value proved false is written whole')):
@@ -2029,12 +2030,21 @@ class Rollout:
         return False
 
     def answer_start(self):
-        """Where the answer begins: after the last `</think>` (the model's or the runner's close), or 0 when there is none."""
-        close = self.ids.think_close
-        for j in range(len(self.out) - 1, -1, -1):
-            if self.out[j] == close:
-                return j + 1
-        return 0
+        """Where the answer begins: after the last `</think>` (the model's or the runner's close), or 0 when there is none. The list's
+        own reverse search (C), not a loop in Python: the same index (tools/test_reply_text_cache.py); the post-`</think>` ban step asks
+        it at every token, and the loop cost ~0.8 ms a call at 40k tokens of reply (PB-46 (i))."""
+        try:
+            return len(self.out) - self.out[::-1].index(self.ids.think_close)
+        except ValueError:
+            return 0
+
+    def reply_text(self, ids):
+        """tok.decode(ids) (PB-46 (i)): the post-`</think>` ban step decodes the whole reply before every sample, a cost that grows with
+        the reply (6.5 ms a call at 40k tokens on the PC); the text of the last call is reused when `ids` extend its ids (ReplyText)."""
+        cache = self.__dict__.get('_reply_cache')
+        if cache is None or cache.tok is not self.tok:
+            cache = self._reply_cache = ReplyText(self.tok)
+        return cache.decode(ids)
 
     @property
     def phase(self):
@@ -3535,6 +3545,45 @@ def shape_rounds(tokens, digits=frozenset(range(15, 25))):
 
 
 COVER_GRAM, COVER_BACK, COVER_SHARE = 12, 2048, 0.97
+
+
+class ReplyText:
+    """tok.decode of a list of ids that mostly grows by a few ids a call (one answer's reply, asked at every token), the text of the last
+    call reused. Exact under two conditions, else the whole list is decoded as before:
+      - the tokenizer's decoder is ByteLevel with no clean-up of spaces (the 4B's: read from the tokenizer, never from a model name):
+        its decode maps each token to bytes, joins them and reads the bytes as UTF-8, so decode(a + b) == decode(a) + decode(b)
+        whenever a's bytes end at a character boundary;
+      - the reused text does not end in U+FFFD, the mark an incomplete UTF-8 sequence at the end of a's bytes leaves (a text that does
+        is not kept; the next call decodes from the last text that ended clean).
+    Checked against tok.decode of the whole list on split multi-byte characters, byte tokens, special tokens, cuts and rewrites
+    (tools/test_reply_text_cache.py) and on every step of the stored LANTA ban-arm replies (scripts/pc/ban_text_gate.py)."""
+
+    def __init__(self, tok):
+        self.tok, self.ids, self.text = tok, None, ''
+        self.on = byte_level_plain(tok)
+
+    def decode(self, ids):
+        tok = self.tok
+        if not self.on:
+            return tok.decode(ids)
+        head = self.ids
+        n = len(head) if head is not None else -1
+        if head is not None and len(ids) >= n and ids[:n] == head:
+            text = self.text + tok.decode(ids[n:]) if len(ids) > n else self.text
+        else:
+            text = tok.decode(ids)
+        if not text.endswith('\ufffd'):
+            self.ids, self.text = list(ids), text
+        return text
+
+
+def byte_level_plain(tok):
+    """True when tok's decode is a ByteLevel decoder alone and no clean-up of spaces follows it (ReplyText's condition)."""
+    if getattr(tok, 'clean_up_tokenization_spaces', True):
+        return False
+    backend = getattr(tok, 'backend_tokenizer', None)
+    dec = getattr(backend, 'decoder', None)
+    return dec is not None and type(dec).__name__ == 'ByteLevel'
 
 
 class Cover:

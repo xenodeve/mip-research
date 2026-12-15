@@ -482,12 +482,24 @@ def fork_rollout_class(cadence=False):
             if self.ban_read_unknown is not None and cb is not None and getattr(cb, 'false_v', None):
                 from tools.igc import code_check as CC
                 reply_ids = (self.out[self.answer_start():] + list(reply_tokens)) if self.phase == 'answer' else list(reply_tokens)
-                slot = CC.slot_of(self.tok.decode(reply_ids))
+                slot = CC.slot_of(self._counter_text(reply_ids))
                 if slot is not None:
                     n = sum(CC.reach(slot[1], v, slot[0])[0] == 'unknown' for v in cb.false_v)
                     if n:
                         self.ban_read_unknown.append(dict(at=len(self.out) + len(req_tokens), reply=getattr(self, 'code_returns', 0), values=n))
             return armed, ids
+
+        def _counter_text(self, reply_ids):
+            """tok.decode(reply_ids) for the counter above, the last step's text reused (tir4b.ReplyText, PB-46 (i)): its own cache, since
+            its reply starts at answer_start() while the ban step's starts at a mark inside the request when there is one (one cache
+            for both lists would decode whole at every step there). A tree with no ReplyText decodes whole, as before."""
+            cache = self.__dict__.get('_counter_cache')
+            if cache is None:
+                cls = getattr(T, 'ReplyText', None)
+                if cls is None:
+                    return self.tok.decode(reply_ids)
+                cache = self._counter_cache = cls(self.tok)
+            return cache.decode(reply_ids)
 
         def return_false_code(self):
             before = self.text()
