@@ -170,7 +170,8 @@ fork_one() {  # $1 the bank file
     else
       say "  bank $BANK not built yet: for ARM in $ARMS: py4d_fork.py run --arm \$ARM --bank $BANK --samples $SAMPLES --live $FK_LIVE"
     fi
-    say "  reader: python -m tools.igc.answer_check {$OUT/<arm>, $OUT/<arm>/cut} --rows $OUT/rows.jsonl --env <READER_ENV path> (3 tries)"
+    if [ $READER = 1 ]; then say "  reader: python -m tools.igc.answer_check {$OUT/<arm>, $OUT/<arm>/cut} --rows $OUT/rows.jsonl --env <READER_ENV path> (3 tries)"
+    else say "  reader: none here (FK_READER=0): READER-PENDING, the reader on the PC"; fi
     say "  read: py4d_fork.py read-ban --ref $OUT/$PAIR-ref --ban $OUT/$PAIR --out $OUT/read-$PAIR.json"
     [ $PAIR = py4fta ] && say "  read beside (when $(pick $P/fork-$NAME fk_open)/DONE exists): py4d_fork.py read-pair --base <that>/py4fal --new $OUT/py4fta --out $OUT/read-py4fta-vs-py4fal.json"
     return 0
