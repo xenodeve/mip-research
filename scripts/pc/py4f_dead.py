@@ -31,7 +31,8 @@ dead.json counts the answers in flight at each dead line (in_flight_at_dead_line
 at an exit death or short records, the bound min(live, answers with no record) (in_flight_at_exit_at_most: the fork run writes no
 in-flight list, so this is a bound, not a count). dead.json holds the matched lines (number,
 clock, class, the slots processing and their counts), the answers each hit, the sticky set with the reason, the hit set, the exits and
-the verdict; --write writes dead.json, rerun-keys-<arm>.json for each arm with a hit answer, and DEAD (one line, the reason) when dead.
+the verdict, and per arm `started` (its arm.json exists: the run began) and `begun_no_record` (the keys its run wrote as begun,
+<arm>/begun.json, with no record; None with no such file); --write writes dead.json, rerun-keys-<arm>.json for each arm with a hit answer, and DEAD (one line, the reason) when dead.
 """
 import argparse
 import json
@@ -234,7 +235,17 @@ def judge(fold, arms, bank=None, samples=2, prev=None):
                 arms={a: dict(records=len(recs[a]), expected=None if expected[a] is None else len(expected[a]), exit=exits[a],
                               missing=missing[a], sticky=dict(sorted(sticky[a].items())), hit=sorted(hit[a]),
                               in_flight_at_dead_lines=fly_of(a), in_flight_at_dead_max_placed=max([x['placed'] for x in fly_of(a)] or [0]),
-                              in_flight_at_exit_at_most=at_exit(a), live=_live(fold, a)) for a in arms})
+                              in_flight_at_exit_at_most=at_exit(a), live=_live(fold, a), started=(fold / a / 'arm.json').exists(),
+                              begun_no_record=_begun_no_record(fold, a, recs[a])) for a in arms})
+
+
+def _begun_no_record(fold, arm, recs):
+    """The keys the arm's run wrote as begun (<arm>/begun.json, py4d_fork.fork_begun) that have no record; None with no such file
+    (a run before it, or an arm that never started): read_ban then scores none of them `length` (advisor, 2026-12-15, item 2)."""
+    p = Path(fold) / arm / F.BEGUN_FILE
+    if not p.exists():
+        return None
+    return sorted(set(json.loads(p.read_text(encoding='utf-8'))) - set(recs))
 
 
 def _log_only(log, recs):

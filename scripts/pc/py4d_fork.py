@@ -441,6 +441,11 @@ def fork_rollout_class(cadence=False):
             return got
 
         def request(self):
+            if not getattr(self, '_begun', False):   # the answer begins (drive_http's first request): its key on disk (fork_begun)
+                self._begun = True
+                hook = getattr(self, 'on_begin', None)
+                if hook is not None:
+                    hook(self)
             if self.runaway_cap is not None and not self.finish and self._since_act >= self.runaway_cap:
                 acts = [e for e in self.events if e.get('kind') in RUNAWAY_ACTS]
                 self.runaway = dict(at=len(self.out), since_last_act=self._since_act, cap=self.runaway_cap,
@@ -726,6 +731,24 @@ def fork_saver(out, rollouts, arm_name, began, record=None, clock=time.monotonic
     return save
 
 
+BEGUN_FILE = 'begun.json'   # <arm folder>/begun.json: the keys of the answers that began, in order (ids only)
+
+
+def fork_begun(out):
+    """The hook each fork rollout calls at its first request (ForkRollout.request): its key appended to <out>/begun.json, written
+    atomically under a lock (the answers begin on drive_http's threads). py4f_dead.py reads it: an answer that began and has no record
+    is the only one read_ban may score `length` after -r3 (advisor, 2026-12-15, item 2: an answer that never began is not scored)."""
+    import threading
+    from tools.igc import run_writer
+    out, keys, lock = Path(out), [], threading.Lock()
+
+    def begin(r):
+        with lock:
+            keys.append(f"{r.row['id']}#{r.sample}")
+            run_writer.write_atomic(out / BEGUN_FILE, json.dumps(keys))
+    return begin
+
+
 def drive_saving(drive, save, close):
     """cmd_run's drive: `drive()` (drive_http with on_round=save), then, whatever happened, `close()` (the MIP service's stats and stop;
     its return is returned) and save(last=True) (PB-44: a drive that raises still leaves every finished answer on disk; close runs
@@ -798,6 +821,9 @@ def cmd_run(a):
     T.stream_service(args, service, ids, tok)
     began = time.monotonic()
     save = fork_saver(out, rollouts, a.arm, began)
+    begin = fork_begun(out)
+    for r in rollouts:
+        r.on_begin = begin
 
     def close():
         stats = service.stats()
