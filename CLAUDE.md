@@ -81,7 +81,7 @@ The rules agents miss most, all in full in `AGENTS.md`:
 1c2. **LANTA work follows the `lanta` skill** (developer, 2026-12-15): load it before any LANTA command; a job on a free
    partition (billing 0) needs no OK (developer, 2026-12-15), only the advisor, the nine-item report, the ledger and a
    `billing=0` check; a job that costs SHr needs the developer's OK for that job; never open `C:\Users\xenod\.lanta.env`; never get around the OTP; every job in the LANTA
-   ledger and `results/lanta/`; MIP writes only under `/project/pc701123-mipdkv/mip/`. Full rule in `AGENTS.md`, "LANTA".
+   ledger and `results/lanta/`; MIP writes only under `/project/pc701123-mipdkv/mip/`; model-written code runs on LANTA normally once the work has come through the cycle's stages to LANTA (developer, 2026-12-15: "ถ้าผ่านขั้นตอนจนมาถึง Lanta แล้วก็สามารถรันได้เป็นปกตินะ"). Full rule in `AGENTS.md`, "LANTA".
 2. **Software computes, the model reasons; never lower the model's ability.** A change that loses right answers fails, whatever it
    saves. **The CUDAMathBackend is MIP's main computer**, the Python MathBackend the reference and fallback, developed beside it
    (2026-11-12; runs set `MIP_EXPR_DEVICE=cuda`).

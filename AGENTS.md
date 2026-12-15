@@ -473,7 +473,7 @@ free partition (billing 0: `gpu-limited`, `compute-limited`, `memory-limited`) n
 ใช้งานในส่วนไม่เสีย SHr ได้โดยไม่ต้องรอผมอนุมัติ"), but still the advisor, the nine-item report, the ledger and a `billing=0`
 check while it pends; a job that costs SHr needs the developer's OK for that job (with the expected SHr); never open, print
 or commit the password file `C:\Users\xenod\.lanta.env`; never get around the OTP (no passwordless key); every job written in
-`/project/pc701123-mipdkv/ledger.tsv` and in `results/lanta/`; the API reader and its key stay on this PC. MIP writes only under
+`/project/pc701123-mipdkv/ledger.tsv` and in `results/lanta/`; the API reader and its key stay on this PC; model-written code runs there normally once the work has come through the cycle's stages to LANTA (developer, 2026-12-15). MIP writes only under
 `/project/pc701123-mipdkv/mip/` (plus the shared `models/` and the ledger). Every LANTA result is labelled `... · LANTA A100`
 and never pooled with the PC layer or Colab. The machine's measured facts: `results/lanta/login-survey-2026-12-15.md`.
 
@@ -579,6 +579,8 @@ How it runs (scripts in `scripts/pc/`, data in `WORK`, outside the repository):
   numbers changed, and rerun only what the text cannot answer.
 - **Model-written code** runs on the A100 VM by default (2026-11-08). On the developer's PC only inside the AppContainer box
   (`--box`), and only with the developer's approval for that kind of use; bare CPython on the PC never.
+  **On LANTA it runs normally** once the work has come through the cycle's stages to LANTA (simulation, PC layer, the pass
+  rule) (developer, 2026-12-15: "ถ้าผ่านขั้นตอนจนมาถึง Lanta แล้วก็สามารถรันได้เป็นปกตินะ", translated: "once it has passed the stages and reached LANTA, it may run normally").
 
 ## How a result is read and reported
 
