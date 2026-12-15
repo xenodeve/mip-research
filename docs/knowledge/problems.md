@@ -672,6 +672,18 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   finish is what covers `stall_kill`'s stop. `tir4b.py`'s run save and `fork_resume.py` keep their window (not touched).
 - **How not to repeat it:** a run whose records decide a score writes each finished answer when it finishes, atomically; a timer only for what can be rebuilt.
 
+### PB-45 UNEXPLAINED: `tools.test_code_check.EndToEnd.test_run` failed once in the full suite on `37f8488` and passed alone and on `5317b1b`
+- **Case:** a test that runs `tir4b run --server --channel --stream-detect` against the fake llama-server and the real box can fail inside the full suite and pass
+  when run alone, on code whose `tools/igc` did not change.
+- **Evidence (reported by the coordinator, 2026-12-15; the diff checked by this entry's author):** the full suite on `37f8488` (ticket `mip-suite-main-b01cb01`)
+  failed once at `tools/test_code_check.py:1274`, `(ev['stated'], ev['box'], ev['applied']) == ("'cab'", BOX, True)` (`BOX` = `"'bca'"`), with `applied` False; the
+  same test passed alone right after (78.7 s) and in the suite on `5317b1b`; `git diff 5317b1b 37f8488 -- tools/igc` is empty (checked: the ten files that differ are
+  docs, results, `scripts/pc` and two test files).
+- **Cause:** NOT FOUND. A timing cause (the channel's step landing late under the suite's load) is a guess, not a finding; nothing read so far shows it.
+- **Status:** UNEXPLAINED, open. **Rule until it is explained:** the suite run before a fork `--go` must be clean, or each failure read and named (its assertion,
+  whether it repeats alone and in the suite, and the diff of the code it runs); a failure that does not repeat is recorded here, never dropped as a flake.
+- **How not to repeat it:** a test whose outcome depends on a live channel step records, on failure, what it saw (the event and its timing), so a single failure can be read.
+
 ---
 
 ## ภาษาไทย
@@ -1258,3 +1270,13 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   และ save สุดท้ายอยู่ใน `finally` โดยปิด service ได้แม้ save raise; `taskkill //F` ไม่รัน `finally` การเขียนทุกครั้งที่จบจึงเป็นสิ่งที่ครอบการหยุดของ `stall_kill` save ของ `tir4b.py`
   และ `fork_resume.py` ยังมีหน้าต่างเดิม (ไม่แตะ)
 - **วิธีไม่ให้ซ้ำ:** การรันที่ record ของมันใช้ตัดสินคะแนน เขียนคำตอบแต่ละตัวทันทีที่จบ แบบ atomic; ใช้ตัวจับเวลาเฉพาะกับสิ่งที่สร้างใหม่ได้
+
+### PB-45 ยังอธิบายไม่ได้: `tools.test_code_check.EndToEnd.test_run` fail หนึ่งครั้งใน suite เต็มบน `37f8488` แต่ผ่านเมื่อรันเดี่ยวและบน `5317b1b`
+- **กรณี:** test ที่รัน `tir4b run --server --channel --stream-detect` กับ fake llama-server และ box จริง อาจ fail ใน suite เต็มแต่ผ่านเมื่อรันเดี่ยว บนโค้ดที่ `tools/igc` ไม่เปลี่ยน
+- **หลักฐาน (coordinator รายงาน 2026-12-15; ผู้เขียน entry นี้ตรวจ diff เอง):** suite เต็มบน `37f8488` (ticket `mip-suite-main-b01cb01`) fail หนึ่งครั้งที่ `tools/test_code_check.py:1274`
+  `(ev['stated'], ev['box'], ev['applied']) == ("'cab'", BOX, True)` (`BOX` = `"'bca'"`) ได้ `applied` เป็น False; test เดียวกันผ่านเมื่อรันเดี่ยวทันทีหลังจากนั้น (78.7 วินาที) และผ่านใน suite บน `5317b1b`;
+  `git diff 5317b1b 37f8488 -- tools/igc` ว่าง (ตรวจแล้ว: สิบไฟล์ที่ต่างเป็น docs, results, `scripts/pc` และไฟล์ test สองไฟล์)
+- **สาเหตุ:** ยังไม่พบ สาเหตุเรื่องเวลา (step ของ channel มาช้าเมื่อ suite โหลดหนัก) เป็นการเดา ไม่ใช่ข้อค้นพบ; ยังไม่มีสิ่งที่อ่านแล้วแสดงเช่นนั้น
+- **สถานะ:** ยังอธิบายไม่ได้ เปิดอยู่ **กฎจนกว่าจะอธิบายได้:** suite ที่รันก่อน fork `--go` ต้องสะอาด หรืออ่านและระบุทุก failure (assertion ของมัน, ซ้ำหรือไม่เมื่อรันเดี่ยวและใน suite, และ diff ของโค้ดที่มันรัน);
+  failure ที่ไม่ซ้ำบันทึกไว้ที่นี่ ไม่ทิ้งว่าเป็น flake
+- **วิธีไม่ให้ซ้ำ:** test ที่ผลขึ้นกับ step ของ channel ที่ทำงานจริง ควรบันทึกสิ่งที่เห็นเมื่อ fail (event และเวลา) เพื่อให้ failure ครั้งเดียวอ่านได้
