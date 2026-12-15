@@ -185,6 +185,63 @@ class Judge(unittest.TestCase):
         self.assertEqual([ln for ln in code if '> $OUT/DEAD' in ln or 'DEAD by hand' in ln], [])
 
 
+class Begun(unittest.TestCase):
+    """Advisor ruling 2026-12-15 (item 2): the `length` placeholder only for an answer that BEGAN in its arm and has no record. The
+    fork run writes each answer's key as it begins (<arm>/begun.json, ids only, atomic: py4d_fork.fork_begun, hooked at the
+    rollout's first request); py4f_dead.py lists per arm `started` (arm.json written: the run began) and `begun_no_record` (begun
+    keys with no record; None when the folder has no begun.json: an older run, so no placeholder)."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_each_begun_key_is_written(self):
+        from types import SimpleNamespace
+        begin = F.fork_begun(self.tmp)
+        for i in 'ab':
+            begin(SimpleNamespace(row=dict(id=i), sample=1))
+        self.assertEqual(json.loads((self.tmp / F.BEGUN_FILE).read_text(encoding='utf-8')), ['a#1', 'b#1'])
+
+    def test_the_rollout_reports_its_begin_once_at_its_first_request(self):
+        r = RunawayStop.build(self)
+        F.fire_cut(r)
+        seen = []
+        r.on_begin = seen.append
+        r.request()
+        r.request()
+        self.assertEqual(seen, [r])
+
+    def judged(self, begun):
+        f = self.tmp / 'fork-bank-room-r3'
+        for a, recs in (('py4fal-ref', [drec('a', 0, arm='py4fal-ref')]), ('py4fal', [drec('a', 0)])):
+            (f / a).mkdir(parents=True)
+            (f / a / 'records.json').write_text(json.dumps(recs), encoding='utf-8')
+            (f / a / 'arm.json').write_text(json.dumps(dict(keys=['a#0', 'b#0', 'c#0'], live=4)), encoding='utf-8')
+            (f / f'{a}.log').write_text('1/3 done\ntir4b exit 1\n', encoding='utf-8')
+            if begun is not None:
+                (f / a / F.BEGUN_FILE).write_text(json.dumps(begun), encoding='utf-8')
+        return D.judge(f, ['py4fal-ref', 'py4fal'])
+
+    def test_dead_json_lists_the_begun_answers_with_no_record(self):
+        res = self.judged(['a#0', 'b#0'])
+        for a in ('py4fal-ref', 'py4fal'):
+            self.assertTrue(res['arms'][a]['started'])
+            self.assertEqual(res['arms'][a]['begun_no_record'], ['b#0'])   # c#0 never began: not listed
+            self.assertEqual(res['arms'][a]['missing'], ['b#0', 'c#0'])
+
+    def test_no_begun_file_lists_none(self):
+        res = self.judged(None)
+        self.assertIsNone(res['arms']['py4fal']['begun_no_record'])
+
+    def test_an_arm_that_never_started_is_not_started(self):
+        f = self.tmp / 'fork-bank-room-r3'
+        f.mkdir()
+        res = D.judge(f, ['py4fal'], bank=None, prev=None)
+        self.assertFalse(res['arms']['py4fal']['started'])
+
+
 class Chain(unittest.TestCase):
     """read_ban over the attempts: the first attempt stands, a hit answer is replaced by the rerun, the sticky answer is wrong /
     `length` in every attempt; a last dead attempt's hit answer with no record is a `length` answer in its arm, in the pairs and
