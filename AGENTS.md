@@ -445,11 +445,20 @@ A100 can only be used for a limited time." The A100 runs on Colab compute units,
 2. **Fast loop on the PC layer** (development, smoke runs, pilots, fork tests: anything that is run, read and changed within
    hours). The PC layer's rules stand unchanged (one locked config, both arms on one card, the nine-item report, the advisor).
 3. **Colab only when all three hold:** the work is in a hurry, spending LANTA SHr is not wanted, and the PC is not free. Then
-   the card is still chosen by calculation (the L4 first), one session carries every ready test, as before.
+   the card is still chosen by calculation (the L4 first), one session carries every ready test, as before. Colab's use is that
+   it has no queue and the L4 costs few units; **when the job needs an A100, LANTA is considered first** (developer, same day).
 4. **Benchmark on LANTA** once a mechanism is stable or good enough: whole-suite and paired measurements, the confirmation
    rounds the rules above send to Colab, and the cross-model phase (Q10). Default partition: the free `gpu-limited`; the paid
    `gpu` partition (SHr) only for a final benchmark result, with the developer's OK for that job. LANTA queues, so it is never
    the fast loop. Its results carry `... · LANTA A100` and are never pooled with the PC layer or Colab.
+   - **"Stable or good enough"** means the PC layer's pass rule: a lead of at least 2 over the reference, one-sided sign test
+     p < 0.05, on the rule score and the API reader both. The LANTA benchmark then runs on a set nobody has read.
+   - **Before a LANTA result is read, the environment is checked:** the same model build on LANTA's A100 (sm_80) against the
+     PC layer, greedy tokens compared on the same questions (as the two PC cards were, 2026-11-08). Identical: one model in two
+     places. Not identical: LANTA is another environment, reported apart, and a difference between PC and LANTA results is not
+     read as the mechanism's until that is settled.
+
+Developer, same day, on the master agent's three points: "Colab มันไม่ต้องรอคิวไงและ L4 ใช้ CU น้อย แต่ถ้าจะใช้ A100 ให้พิจารณาเลือก Lanta ก่อนเป็นอย่างแรก | 2.ก็ต้องทำแบบนั้นอยู่แล้วปะ | 3.ตามนั้น" (translated: "Colab has no queue, and the L4 uses few CU; but if an A100 is to be used, consider LANTA first | 2. that has to be done anyway | 3. agreed").
 
 This amends every rule above that sends a confirmation or a benchmark to Colab ("Simulate until ...", "The PC layer", "One
 Colab session carries every test that is ready", CLAUDE.md rules 1, 1b, 1b2, 1c): LANTA takes that role; Colab stays as the

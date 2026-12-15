@@ -63,8 +63,10 @@ The rules agents miss most, all in full in `AGENTS.md`:
    5-minute smoke run, then the rest; check the compute-unit balance before opening a VM and stop it when the round ends.
 1a. **The cycle with LANTA** (developer, 2026-12-15: "นำ Lanta เข้ามาในวงจรและใช้ Colab เมื่อรีบ ไม่อยากใช้ SHr และ PC ไม่ว่างเท่านั้น | การใช้ Lanta จะต้องรอคิวดังนั้นส่วนที่ต้องการ การพัฒนาและทดสอบเป็น loop เร็วๆให้ใช้ PC หรือ Colab เช่น L4 แทน ถ้าเริ่มมั่นคงหรือดีพอแล้วก็ส่งไป Benchmark บน Lanta"): simulation → **fast loop on the PC layer** → **benchmark on
    LANTA** once stable or good enough (free `gpu-limited` by default; paid SHr only for a final result, the developer's OK per
-   job). **Colab only when in a hurry, SHr not wanted and the PC not free** (L4 first, chosen by calculation). LANTA queues, so it
-   is never the fast loop. This amends rules 1, 1b, 1b2 and 1c where they send a confirmation or benchmark to Colab. Full rule in
+   job). **Colab only when in a hurry, SHr not wanted and the PC not free** (no queue, the L4 cheap; a job that needs an A100 goes
+   to LANTA first). LANTA queues, so it is never the fast loop. "Stable or good enough" = the PC layer's pass rule (lead >= 2,
+   p < 0.05, rule and reader); before a LANTA result is read, the same build's greedy tokens on the A100 are compared with the PC
+   layer (not identical: another environment, reported apart). This amends rules 1, 1b, 1b2 and 1c where they send a confirmation or benchmark to Colab. Full rule in
    `AGENTS.md`, "The cycle with LANTA".
 1b. **One Colab session carries every test that is ready** (developer, 2026-11-25, a main rule for every use of Colab): a session
    pays for its setup before any answer, so list every live test that is ready (smoke, Gate 1, fork tests, probes, a run) and run
