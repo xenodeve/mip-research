@@ -14,6 +14,11 @@
 # tools.igc.answer_check runs on each arm folder (and its cut/), then py4d_fork.py read-ban again (the hand-off lists the commands).
 # -t 1 h: the PC took about 12 min for smoke2b py4fal (both banks, both arms; py4fta about 9 min of arms), the A100 decodes faster
 # (parity: ~3.35 s against ~5.8 s per 400 tokens); the rest is the server's start and the record; 1 h is that with a wide margin.
+# --signal=B:TERM@300: SIGTERM to the batch shell alone, 300 s before the time limit (Slurm may send it up to 60 s earlier: its event
+# resolution, sbatch(1)); the batch shell forwards it to the runner (scripts/lanta/term-forward.sh), which stops its arm and judges the
+# attempt (TERM, DEAD, dead.json) before the limit's own SIGTERM and SIGKILL. 300 s, a cost argument from a measurement: py4f_dead.py on a
+# 146-answer room bank with its 438 MB server log took 5.2 s on the PC (3 runs, 2026-12-16; the judge's only long read is that log), so
+# with a log 4 times that, the server's stop and pass-check the stop needs under 60 s; 300 s is 5 times that, 0.35 % of a 24 h wall.
 #SBATCH -A pc701123
 #SBATCH -p gpu-limited
 #SBATCH -N 1
@@ -21,6 +26,7 @@
 #SBATCH -c 16
 #SBATCH -t 01:00:00
 #SBATCH -J mip-py4f-smoke
+#SBATCH --signal=B:TERM@300
 #SBATCH -o /project/pc701123-mipdkv/mip/runs/slurm/%x-%j.out
 set -u
 umask 077
@@ -77,7 +83,8 @@ export FK_TREE=$W/run-${FROZEN:0:7} FK_OUT=$RUN FK_GPU=$G FK_GPU_NAME="$(nvidia-
 unset DRY GO
 LOG=$RUN/fork-go-$PAIR-$JOB.log
 echo "smoke-fork $JOB: $SETN $PAIR live $LIVE on $(hostname) GPU $G, ports $PORT/$MIP_PORT; run folder $RUN"
-bash "$REPO/scripts/pc/py4f_fork.sh" --go "$FROZEN" "$SETN" --pair "$PAIR" --live "$LIVE" $BANKS > "$LOG" 2>&1
+. "$REPO/scripts/lanta/term-forward.sh"   # the batch shell lives through a SIGTERM until the runner has judged (job 6810052)
+lanta_forward_term bash "$REPO/scripts/pc/py4f_fork.sh" --go "$FROZEN" "$SETN" --pair "$PAIR" --live "$LIVE" $BANKS > "$LOG" 2>&1
 RC=$?
 echo "smoke-fork $JOB: py4f_fork.sh exit $RC"
 bash "$REPO/scripts/lanta/pass-check.sh" "$RUN" "$PAIR" "$LOG" "$PORT" > "$RUN/pass-check-$PAIR-$JOB.txt" 2>&1

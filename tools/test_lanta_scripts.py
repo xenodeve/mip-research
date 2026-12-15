@@ -69,7 +69,9 @@ class Scripts(unittest.TestCase):
 
     def test_the_wrappers_run_the_smoke_body_with_their_own_time_limit(self):
         to, fresh, par = (directives(LANTA / n) for n in ('smoke-fork-timeout.sbatch', 'fork-fresh1211.sbatch', 'parity.sbatch'))
-        self.assertEqual(to['-t'], '00:05:00')   # inside the room bank's banned arm on LANTA's smoke2b (160-440 s, 90-455 s)
+        self.assertEqual(to['-t'], '00:09:00')   # with the 300 s lead (up to 60 s early): SIGTERM 180-240 s in, inside the room's banned arm (160-440 s)
+        self.assertEqual(to['--signal'], 'B:TERM@300')
+        self.assertEqual(fresh['--signal'], 'B:TERM@300')
         self.assertEqual(fresh['-t'], '24:00:00')   # gpu-limited's maximum; the estimate's high end with a runaway is 13.5 h
         self.assertEqual(par['-p'], 'gpu-limited')
         for n in ('smoke-fork-timeout.sbatch', 'fork-fresh1211.sbatch'):
@@ -81,7 +83,7 @@ class Scripts(unittest.TestCase):
                   'fresh-1211/bank-right.jsonl'):
             self.assertIn(k, text)
         text = (LANTA / 'smoke-fork-timeout.sbatch').read_text(encoding='utf-8')
-        self.assertIn('fresh-1211|smoke2b)', text)   # never the real stage's set, never the first smoke's
+        self.assertIn('fresh-1211|smoke2b|smoke2b-to)', text)   # never the real stage's set, the first smoke's or the first rehearsal's
 
     def test_the_jobs_source_the_layout_by_its_absolute_path(self):
         env = (LANTA / 'lanta-env.sh').read_text(encoding='utf-8')

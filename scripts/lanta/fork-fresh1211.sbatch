@@ -15,6 +15,11 @@
 # judged at once and the resubmit (this same file) goes on to -r2 with the hit answers only.
 # pass-check: records 138 (room) and 40 (right) per arm over the attempts; no identical-first-reply condition here (RIGHT=none: on
 # fresh-1211's right bank every fork is armed, so a ban in the first reply is the arm's own effect, not a port fault).
+# --signal=B:TERM@300: SIGTERM to the batch shell alone, 300 s before the time limit (Slurm may send it up to 60 s earlier: its event
+# resolution, sbatch(1)); the batch shell forwards it to the runner (scripts/lanta/term-forward.sh), which stops its arm and judges the
+# attempt (TERM, DEAD, dead.json) before the limit's own SIGTERM and SIGKILL. 300 s, a cost argument from a measurement: py4f_dead.py on a
+# 146-answer room bank with its 438 MB server log took 5.2 s on the PC (3 runs, 2026-12-16; the judge's only long read is that log), so
+# with a log 4 times that, the server's stop and pass-check the stop needs under 60 s; 300 s is 5 times that, 0.35 % of a 24 h wall.
 #SBATCH -A pc701123
 #SBATCH -p gpu-limited
 #SBATCH -N 1
@@ -22,6 +27,7 @@
 #SBATCH -c 16
 #SBATCH -t 24:00:00
 #SBATCH -J mip-py4f-fresh1211
+#SBATCH --signal=B:TERM@300
 #SBATCH -o /project/pc701123-mipdkv/mip/runs/slurm/%x-%j.out
 set -u
 umask 077

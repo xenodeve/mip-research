@@ -16,6 +16,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -259,7 +260,25 @@ if beh.get('term'):   # a Slurm time limit (or scancel) reaches the runner's she
     import subprocess
     subprocess.run(['sh', '-c', 'kill -TERM "$(cat "$0")"', str(W / 'runner.pid')])
     time.sleep(0.3)
+if beh.get('hang'):   # an arm still decoding when the signal comes: its records so far are on disk, the rest never finish
+    with open(W / 'hang.txt', 'w') as f: f.write(arm + '\n')
+    time.sleep(beh['hang'])
 sys.exit(beh.get('exit', 0))
+'''
+# A Slurm job's end, as slurmstepd does it (the lanta skill, read live: OverTimeLimit 0, KillWait 30). At the time limit every process
+# of the job gets SIGTERM (proctrack/cgroup), or with --signal=B:TERM@s only the batch shell does (mode 'batch'); SIGKILL follows after
+# KillWait, or at once when the batch shell exits (the batch step ends and its remaining processes are killed). $1 the batch shell's pid
+# file, $2 'all' or 'batch', $3 KillWait in tenths of a second.
+SLURM_END = r'''
+B=$(cat "$1")
+if ps -e -o pid=,ppid= > /dev/null 2>&1; then pp() { ps -e -o pid=,ppid=; }; else pp() { ps | awk 'NR > 1 {print $1, $2}'; }; fi
+tree() { echo $1; for c in $(pp | awk -v p=$1 '$2 == p {print $1}'); do tree $c; done; }
+P=$(tree $B)
+if [ "$2" = all ]; then kill -TERM $P 2>/dev/null; else kill -TERM $B; fi
+i=0; while [ $i -lt $3 ] && kill -0 $B 2>/dev/null; do sleep 0.1; i=$((i + 1)); done
+kill -KILL $P 2>/dev/null   # at once: slurmstepd does not wait once the batch step ends
+[ $i -lt $3 ] && echo "batch shell ended after $i tenths" || echo "KILLWAIT reached"
+exit 0
 '''
 FAKE_LOCK = r'''
 import os, sys
@@ -560,9 +579,12 @@ class SlurmStop(Harness, unittest.TestCase):
     NEEDS_MACHINE = False
     lanta_env = Elsewhere.lanta_env
 
-    def test_a_stop_between_the_arms_starts_no_other_arm_and_judges(self):
+    def test_a_stop_in_the_first_arm_starts_no_other_arm_and_judges(self):
+        # the signal while the reference decodes (3 of its 4 answers recorded): the runner's trap stops the arm at once (it waits on
+        # the arm in the background), so the banned arm never starts; the resubmit reruns the reference's one answer with no record
+        # and the banned arm in full
         env, out = self.lanta_env()
-        rc, log = self.go({'py4fal-ref': dict(term=True)}, extra_env=env)   # the reference wrote every record, then the signal
+        rc, log = self.go({'py4fal-ref': dict(term=True, finish=3)}, extra_env=env)
         f = out / 'fork-bank-room'
         self.assertEqual(rc, 4, log[-1500:])
         self.assertEqual(self.calls(), ['run fork-bank-room/py4fal-ref 4 live 6'])   # the banned arm never started
@@ -571,12 +593,12 @@ class SlurmStop(Harness, unittest.TestCase):
         dead = json.loads((f / 'dead.json').read_text(encoding='utf-8'))
         self.assertEqual(dead['stopped_by']['signal'], 'TERM')
         self.assertEqual(json.loads((f / 'rerun-keys-py4fal.json').read_text()), ALL)   # expected whole: it never started
-        self.assertFalse((f / 'rerun-keys-py4fal-ref.json').exists())
+        self.assertEqual(len(json.loads((f / 'rerun-keys-py4fal-ref.json').read_text())), 1)
         self.assertIn('SIGTERM', log)
-        rc, log = self.go(extra_env=env)   # the resubmit: straight to -r2, the banned arm in full, the reference not rerun
+        rc, log = self.go(extra_env=env)   # the resubmit: straight to -r2, the banned arm in full, the reference's hit answer only
         self.assertEqual(rc, 0, log[-1500:])
         self.assertIn('run fork-bank-room-r2/py4fal 4 live 6', self.calls())
-        self.assertNotIn('run fork-bank-room-r2/py4fal-ref', ' '.join(self.calls()))
+        self.assertIn('run fork-bank-room-r2/py4fal-ref 1 live 6', self.calls())
         self.assertTrue((out / 'fork-bank-room-r2' / 'READER-PENDING').exists())
         self.assertNotIn('stopped_by', json.loads((out / 'fork-bank-room-r2' / 'dead.json').read_text(encoding='utf-8')) or {})
 
@@ -597,10 +619,83 @@ class SlurmStop(Harness, unittest.TestCase):
         right = self.w / 'banks' / 'bank-right.jsonl'
         right.write_text(''.join(json.dumps(r) + '\n' for r in BANK_ROWS), encoding='utf-8')
         env, out = self.lanta_env()
-        rc, log = self.go({'py4fal-ref': dict(term=True)}, extra_env=env, banks=[self.bank, right])
+        rc, log = self.go({'py4fal-ref': dict(term=True, finish=3)}, extra_env=env, banks=[self.bank, right])
         self.assertEqual(rc, 4, log[-1500:])
         self.assertFalse((out / 'fork-bank-right').exists())
         self.assertNotIn('bank-right', ' '.join(self.calls()))
+
+
+
+@unittest.skipUnless(SH, 'no sh')
+class SlurmJobEnd(Harness, unittest.TestCase):
+    """The TIMEOUT rehearsal of 2026-12-16 (LANTA job 6810052, TIMEOUT 00:05:22, inside the room's banned arm): no TERM, DEAD or
+    dead.json was written, and the batch shell's own line after the runner never printed. The batch shell (smoke-fork.sbatch) ran the
+    runner in the foreground with no trap: SIGTERM ended it at once, which ends the batch step, and slurmstepd kills the rest before the
+    runner's trap (itself waiting on a foreground arm) gets its turn. Here the job's end is played as slurmstepd plays it (SLURM_END) on a
+    batch shell built like smoke-fork.sbatch (the runner through scripts/lanta/term-forward.sh), the arm still decoding: the attempt
+    must be marked and judged (TERM, DEAD, dead.json, rerun keys) before the kill, whether every process got the signal (a time limit)
+    or only the batch shell (--signal=B:TERM@s, the lead the fork jobs ask for)."""
+    NEEDS_MACHINE = False
+    lanta_env = Elsewhere.lanta_env
+
+    def end_job(self, mode):
+        env, out = self.lanta_env()
+        (self.w / 'scenario.json').write_text(json.dumps({'py4fal': dict(finish=1, hang=60)}), encoding='utf-8')
+        (self.w / 'lock-mode').write_text('ok', encoding='utf-8')
+        (self.w / 'server-mode').write_text('up', encoding='utf-8')
+        (self.w / 'hang.txt').unlink(missing_ok=True)
+        e = {k: v for k, v in os.environ.items() if k not in ('DRY', 'GO') and not k.startswith('FK_')}
+        e.update(W=self.w.as_posix(), REPO=self.repo.as_posix(), SRV=(self.fake / 'server.sh').as_posix(),
+                 FORK_PY=(self.fake / 'fork.py').as_posix(), POLL='1', PATH=(self.fake / 'bin').as_posix() + os.pathsep + e.get('PATH', ''))
+        e.update(env)
+        fwd = (ROOT / 'scripts' / 'lanta' / 'term-forward.sh').as_posix()
+        batch = self.w / 'batch.sh'
+        batch.write_text('echo $$ > "$W/batch.pid"\n'
+                         f'. "{fwd}"\n'
+                         f'lanta_forward_term bash "{FORK.as_posix()}" --go {self.sha} sx {self.bank.as_posix()} > "$W/go.log" 2>&1\n'
+                         'echo "batch: runner exit $?" > "$W/batch-after.txt"\n', encoding='utf-8', newline='\n')
+        (self.w / 'end.sh').write_text(SLURM_END, encoding='utf-8', newline='\n')
+        (self.w / 'batch-after.txt').unlink(missing_ok=True)
+        job = subprocess.Popen([SH, batch.as_posix()], env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            t0 = time.time()
+            while not (self.w / 'hang.txt').exists():   # the banned arm is decoding
+                self.assertLess(time.time() - t0, 120, 'the arm never started')
+                time.sleep(0.2)
+            time.sleep(0.5)
+            t1 = time.time()
+            end = subprocess.run([SH, (self.w / 'end.sh').as_posix(), (self.w / 'batch.pid').as_posix(), mode, '150'],
+                                 capture_output=True, text=True, timeout=60)
+            took = time.time() - t1
+            job.wait(timeout=30)
+        finally:
+            if job.poll() is None:
+                job.kill()
+        f = out / 'fork-bank-room'
+        return f, end.stdout, took
+
+    def check(self, f, said, took):
+        self.assertTrue((f / 'TERM').exists(), said)
+        self.assertTrue((f / 'DEAD').exists(), said)
+        dead = json.loads((f / 'dead.json').read_text(encoding='utf-8'))
+        self.assertEqual(dead['stopped_by']['signal'], 'TERM')
+        self.assertEqual(len(json.loads((f / 'rerun-keys-py4fal.json').read_text())), 3)   # 1 of 4 answers had its record
+        self.assertIn('batch shell ended', said)   # done inside KillWait, by itself
+        self.assertLess(took, 15)
+        self.assertIn('runner exit 4', (self.w / 'batch-after.txt').read_text(encoding='utf-8'))
+
+    def test_a_time_limit_signals_every_process_and_the_attempt_is_judged_before_the_kill(self):
+        self.check(*self.end_job('all'))
+
+    def test_the_lead_signal_to_the_batch_shell_alone_stops_the_arm_and_judges(self):
+        self.check(*self.end_job('batch'))
+
+    def test_the_lanta_jobs_run_the_runner_through_the_forwarder_and_ask_for_the_lead(self):
+        sm = (ROOT / 'scripts' / 'lanta' / 'smoke-fork.sbatch').read_text(encoding='utf-8')
+        self.assertRegex(sm, r'\nlanta_forward_term bash "\$REPO/scripts/pc/py4f_fork.sh" --go')
+        for name in ('smoke-fork.sbatch', 'fork-fresh1211.sbatch', 'smoke-fork-timeout.sbatch'):
+            text = (ROOT / 'scripts' / 'lanta' / name).read_text(encoding='utf-8')
+            self.assertRegex(text, r'\n#SBATCH --signal=B:TERM@\d+\n', name)
 
 
 if __name__ == '__main__':
