@@ -4,8 +4,8 @@ against this tree's, at every kept token after a `</think>` (the answer start mo
 step; the ban rebuilt with the values proved false before it) and at every token of every cut reply. Counted: steps, steps whose
 (ids, targets, reason) differ (must be 0), steps with a ban; the time of each side per step (median, p95, max, total; one thread, one
 process); the record's own `code ban` events (kind CC.BAN_KIND, `at` the sample position, `ids` the count banned) against the
-replay's ban at the same position (`RECORD DIFFERS` must be 0; a recorded ban whose position the kept text no longer holds, a rewound
-request, is counted as `record bans` minus `record bans replayed`); the distinct slot texts; the slow steps (> 20 ms) by how many values proved false the slot is 'on'. Tokens a live run wrote
+replay's ban at the same position (`RECORD DIFFERS` must be 0); a ban made before a later answer rewind or close cut its position is stale
+(scripts/pc/ban_record.py) and counted apart, `record bans kept` the ones compared; the distinct slot texts; the slow steps (> 20 ms) by how many values proved false the slot is 'on'. Tokens a live run wrote
 and then rewound are in no file: the live run's step count is printed beside the replayed one. Prints counts and timings only: never
 a value, a slot's text or a reply. CPU only, no engine.
 argv: FROZEN_CODE_CHECK ARM_DIR BANK_JSONL TOKENIZER_DIR [OUT_JSON]"""
@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT))
 spec = importlib.util.spec_from_file_location('cc_frozen', sys.argv[1])
 OLD = importlib.util.module_from_spec(spec); spec.loader.exec_module(OLD)
 from tools.igc import code_check as CC  # noqa: E402
+from scripts.pc.ban_record import kept_bans  # noqa: E402
 from transformers import AutoTokenizer  # noqa: E402
 from tools.igc.token_trie import vocab_pieces  # noqa: E402
 
@@ -77,8 +78,12 @@ for rec in recs:
     events = list(rec.get('events') or ())
     out = ids[(rec['id'], str(rec['sample']))]['out_ids']
     P = int(f['prefix_tokens'])
-    live_at = {int(e['at']): int(e['ids']) for e in events if e.get('kind') == CC.BAN_KIND and isinstance(e.get('ids'), int)}
-    stat['record bans'] += len(live_at)
+    # the bans the kept text holds (scripts/pc/ban_record.py): a ban made before an answer rewind or close at a position the cut later
+    # removed was for text no file holds (LANTA job 6809919 compared those with the text written after the cut: RECORD DIFFERS 21, 82)
+    live_at, gone = kept_bans(events, CC.BAN_KIND)
+    stat['record bans'] += sum(e.get('kind') == CC.BAN_KIND and isinstance(e.get('ids'), int) for e in events)
+    stat['record bans stale (cut later)'] += gone
+    stat['record bans kept'] += len(live_at)
     key, pair = None, None
     last = max((j for j in range(P) if out[j] == close), default=None)
     for k in range(P, len(out) + 1):
