@@ -70,3 +70,14 @@ Run by the master agent over ssh (user's login, OTP by the developer) on login n
   New: default time without `-t` is 6 h; per-account limits 5120 CPUs / 160 GPUs / 256 jobs; `use-local-tmp` puts TMPDIR on
   NVMe-over-TCP (`/nvme_mount/tmp/$USER/$JOBID`); Miniforge3 has shared pytorch-2.8.0 / tensorflow-2.20.0 envs; no uv.
   Annotated guide: `C:\Users\xenod\.agents\skills\lanta\reference-official-guide.md` ("Live check summary").
+
+## First job: node probe 6807771 (gpu-limited, 1 A100, 16 CPUs, 13 s, 2026-12-15 14:55; free: SHr 108.00 before and after)
+
+- Submitted 14:54, started ~14:55 (backfill), although `--test-only` had estimated 17:31.
+- `NVIDIA A100-SXM4-40GB`, 40,960 MiB, driver 580.65.06, CUDA 13.0 (node x1001c2s4b0n0); nvcc 12.6.77 from `cuda/12.6`.
+  `nvidia-smi` lists the node's 4 cards though the job holds 1.
+- `/dev/shm` 252 GB; no internet (`curl` rc 7); Lustre direct I/O one stream 1 GiB: write 373 MB/s, read 731 MB/s;
+  `use-local-tmp` NVMe `/nvme_mount` 787 GB.
+- `sbill -j 6807771`: <0.01 GPU-card-hour; billing term absent from AllocTRES. Free confirmed by a real job.
+- From now on free-partition jobs go through `/project/pc701123-mipdkv/bin/free-sbatch`, which reads the partition's billing
+  weights live and refuses unless all are 0 (developer: check every time, it can change); tested: `gpu` refused.
