@@ -1,0 +1,1588 @@
+{
+ "tree": "C:\\Users\\xenod\\mip-work\\run-5317b1b",
+ "arm": "py4fal",
+ "flags": "--channel --stream-detect --unified-detect --loop-onset --sandbox-gate --exact-score --guard-progress --loop-close --answer-close --answer-rewind 2 --early-cycle --shape-cap 1024 --cover-cap 32768 --code-check --code-ban-read",
+ "key": "py2gen-58#3",
+ "prefix": 14329,
+ "prompt": 330,
+ "filler": 41000,
+ "own_reply": 3446,
+ "reply_fed": 44447,
+ "companions": 0,
+ "wall_s": 542.5,
+ "finish": "stop",
+ "out_reply": 44441,
+ "events": {
+  "code ban": 7
+ },
+ "channel": {
+  "asks": 0,
+  "plans": 0,
+  "steered": 0,
+  "dropped": 0,
+  "declined": 0,
+  "dists": 0,
+  "withheld": 0,
+  "refused": 0,
+  "raise_steps": 0,
+  "force_steps": 0,
+  "close_offers": 0,
+  "closes_taken": 0,
+  "signal watch refused (not in caps)": 44
+ },
+ "width": 1000,
+ "points": [
+  2000,
+  5000,
+  10000,
+  15000,
+  20000,
+  25000,
+  30000,
+  35000,
+  40000
+ ],
+ "by_point": {
+  "2000": {
+   "driver | answer_anchor": {
+    "n": 3,
+    "median": 0.023,
+    "mean": 0.024,
+    "p95": 0.025,
+    "max": 0.03
+   },
+   "driver | answer_start": {
+    "n": 3,
+    "median": 0.021,
+    "mean": 0.021,
+    "p95": 0.021,
+    "max": 0.02
+   },
+   "driver | looping_now": {
+    "n": 1,
+    "median": 1.21,
+    "mean": 1.21,
+    "p95": 1.21,
+    "max": 1.21
+   },
+   "driver | take (driver, per request)": {
+    "n": 1,
+    "median": 1.233,
+    "mean": 1.233,
+    "p95": 1.233,
+    "max": 1.23
+   },
+   "reader | reader _advance": {
+    "n": 1000,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.002,
+    "max": 0.0
+   },
+   "reader | reader _stream_enqueue_tok": {
+    "n": 1000,
+    "median": 0.005,
+    "mean": 0.005,
+    "p95": 0.007,
+    "max": 0.02
+   },
+   "shim | plan wait (post-</think> ask to plan)": {
+    "n": 1000,
+    "median": 1.063,
+    "mean": 0.86,
+    "p95": 1.403,
+    "max": 2.1
+   },
+   "worker | CodeBanRead.ban": {
+    "n": 1001,
+    "median": 0.091,
+    "mean": 0.092,
+    "p95": 0.111,
+    "max": 0.24
+   },
+   "worker | answer_start": {
+    "n": 4004,
+    "median": 0.021,
+    "mean": 0.021,
+    "p95": 0.024,
+    "max": 0.11
+   },
+   "worker | ban step (ForkRollout, whole)": {
+    "n": 1001,
+    "median": 0.923,
+    "mean": 0.923,
+    "p95": 1.13,
+    "max": 1.76
+   },
+   "worker | ban step (tir4b part)": {
+    "n": 1001,
+    "median": 0.544,
+    "mean": 0.544,
+    "p95": 0.657,
+    "max": 1.03
+   },
+   "worker | ban taken": {
+    "n": 1000,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.001,
+    "max": 0.01
+   },
+   "worker | code_check.reach": {
+    "n": 2000,
+    "median": 0.004,
+    "mean": 0.004,
+    "p95": 0.005,
+    "max": 0.1
+   },
+   "worker | code_check.slot_of": {
+    "n": 2002,
+    "median": 0.076,
+    "mean": 0.076,
+    "p95": 0.094,
+    "max": 0.4
+   },
+   "worker | detector algorithm_end": {
+    "n": 1000,
+    "median": 0.0,
+    "mean": 0.004,
+    "p95": 0.0,
+    "max": 0.4
+   },
+   "worker | detector copy_run": {
+    "n": 1000,
+    "median": 0.006,
+    "mean": 0.006,
+    "p95": 0.007,
+    "max": 0.02
+   },
+   "worker | detector line_back": {
+    "n": 1000,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.001,
+    "max": 0.01
+   },
+   "worker | detector no_new_fact": {
+    "n": 1000,
+    "median": 0.0,
+    "mean": 0.002,
+    "p95": 0.001,
+    "max": 0.09
+   },
+   "worker | detector recheck_true": {
+    "n": 1000,
+    "median": 0.0,
+    "mean": 0.003,
+    "p95": 0.0,
+    "max": 0.89
+   },
+   "worker | detector repeat_cycle": {
+    "n": 1000,
+    "median": 0.001,
+    "mean": 0.01,
+    "p95": 0.089,
+    "max": 0.21
+   },
+   "worker | detector token_run": {
+    "n": 1000,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.001,
+    "max": 0.03
+   },
+   "worker | stream push (_stream_tok)": {
+    "n": 1000,
+    "median": 0.018,
+    "mean": 0.036,
+    "p95": 0.158,
+    "max": 1.46
+   },
+   "worker | tok.decode": {
+    "n": 2116,
+    "median": 0.262,
+    "mean": 0.255,
+    "p95": 0.342,
+    "max": 0.66
+   }
+  },
+  "5000": {
+   "driver | answer_anchor": {
+    "n": 3,
+    "median": 0.092,
+    "mean": 0.132,
+    "p95": 0.212,
+    "max": 0.21
+   },
+   "driver | answer_start": {
+    "n": 3,
+    "median": 0.089,
+    "mean": 0.126,
+    "p95": 0.203,
+    "max": 0.2
+   },
+   "driver | looping_now": {
+    "n": 1,
+    "median": 3.995,
+    "mean": 3.995,
+    "p95": 3.995,
+    "max": 4.0
+   },
+   "driver | take (driver, per request)": {
+    "n": 1,
+    "median": 4.028,
+    "mean": 4.028,
+    "p95": 4.028,
+    "max": 4.03
+   },
+   "reader | reader _advance": {
+    "n": 1000,
+    "median": 0.002,
+    "mean": 0.002,
+    "p95": 0.004,
+    "max": 0.02
+   },
+   "reader | reader _stream_enqueue_tok": {
+    "n": 1000,
+    "median": 0.007,
+    "mean": 0.007,
+    "p95": 0.016,
+    "max": 0.04
+   },
+   "shim | plan wait (post-</think> ask to plan)": {
+    "n": 1000,
+    "median": 2.657,
+    "mean": 2.202,
+    "p95": 3.367,
+    "max": 5.73
+   },
+   "worker | CodeBanRead.ban": {
+    "n": 1001,
+    "median": 0.233,
+    "mean": 0.242,
+    "p95": 0.274,
+    "max": 0.6
+   },
+   "worker | answer_start": {
+    "n": 4004,
+    "median": 0.083,
+    "mean": 0.088,
+    "p95": 0.132,
+    "max": 0.39
+   },
+   "worker | ban step (ForkRollout, whole)": {
+    "n": 1001,
+    "median": 2.485,
+    "mean": 2.573,
+    "p95": 3.272,
+    "max": 5.29
+   },
+   "worker | ban step (tir4b part)": {
+    "n": 1001,
+    "median": 1.385,
+    "mean": 1.457,
+    "p95": 2.149,
+    "max": 3.1
+   },
+   "worker | ban taken": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.002,
+    "max": 0.04
+   },
+   "worker | code_check.reach": {
+    "n": 2002,
+    "median": 0.004,
+    "mean": 0.005,
+    "p95": 0.007,
+    "max": 0.07
+   },
+   "worker | code_check.slot_of": {
+    "n": 2002,
+    "median": 0.216,
+    "mean": 0.221,
+    "p95": 0.245,
+    "max": 0.58
+   },
+   "worker | detector algorithm_end": {
+    "n": 999,
+    "median": 0.0,
+    "mean": 0.004,
+    "p95": 0.015,
+    "max": 0.29
+   },
+   "worker | detector copy_run": {
+    "n": 999,
+    "median": 0.006,
+    "mean": 0.007,
+    "p95": 0.012,
+    "max": 0.43
+   },
+   "worker | detector line_back": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.002,
+    "max": 0.02
+   },
+   "worker | detector no_new_fact": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.003,
+    "p95": 0.022,
+    "max": 0.11
+   },
+   "worker | detector recheck_true": {
+    "n": 999,
+    "median": 0.0,
+    "mean": 0.003,
+    "p95": 0.015,
+    "max": 0.35
+   },
+   "worker | detector repeat_cycle": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.049,
+    "p95": 0.398,
+    "max": 1.52
+   },
+   "worker | detector token_run": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.003,
+    "max": 0.02
+   },
+   "worker | stream push (_stream_tok)": {
+    "n": 999,
+    "median": 0.021,
+    "mean": 0.081,
+    "p95": 0.532,
+    "max": 2.11
+   },
+   "worker | tok.decode": {
+    "n": 2149,
+    "median": 0.753,
+    "mean": 0.736,
+    "p95": 0.96,
+    "max": 1.96
+   }
+  },
+  "10000": {
+   "driver | answer_anchor": {
+    "n": 3,
+    "median": 0.203,
+    "mean": 0.205,
+    "p95": 0.217,
+    "max": 0.22
+   },
+   "driver | answer_start": {
+    "n": 3,
+    "median": 0.2,
+    "mean": 0.203,
+    "p95": 0.215,
+    "max": 0.21
+   },
+   "driver | looping_now": {
+    "n": 1,
+    "median": 10.075,
+    "mean": 10.075,
+    "p95": 10.075,
+    "max": 10.07
+   },
+   "driver | take (driver, per request)": {
+    "n": 1,
+    "median": 10.096,
+    "mean": 10.096,
+    "p95": 10.096,
+    "max": 10.1
+   },
+   "reader | reader _advance": {
+    "n": 999,
+    "median": 0.002,
+    "mean": 0.002,
+    "p95": 0.002,
+    "max": 0.02
+   },
+   "reader | reader _stream_enqueue_tok": {
+    "n": 999,
+    "median": 0.007,
+    "mean": 0.007,
+    "p95": 0.009,
+    "max": 0.1
+   },
+   "shim | plan wait (post-</think> ask to plan)": {
+    "n": 1000,
+    "median": 5.208,
+    "mean": 4.51,
+    "p95": 6.165,
+    "max": 9.5
+   },
+   "worker | CodeBanRead.ban": {
+    "n": 1001,
+    "median": 0.479,
+    "mean": 0.485,
+    "p95": 0.527,
+    "max": 0.85
+   },
+   "worker | answer_start": {
+    "n": 4004,
+    "median": 0.181,
+    "mean": 0.182,
+    "p95": 0.204,
+    "max": 0.38
+   },
+   "worker | ban step (ForkRollout, whole)": {
+    "n": 1001,
+    "median": 4.963,
+    "mean": 4.994,
+    "p95": 5.296,
+    "max": 8.92
+   },
+   "worker | ban step (tir4b part)": {
+    "n": 1001,
+    "median": 2.73,
+    "mean": 2.752,
+    "p95": 2.939,
+    "max": 5.48
+   },
+   "worker | ban taken": {
+    "n": 1000,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.001,
+    "max": 0.06
+   },
+   "worker | code_check.reach": {
+    "n": 1994,
+    "median": 0.004,
+    "mean": 0.004,
+    "p95": 0.006,
+    "max": 0.09
+   },
+   "worker | code_check.slot_of": {
+    "n": 2002,
+    "median": 0.461,
+    "mean": 0.467,
+    "p95": 0.503,
+    "max": 0.83
+   },
+   "worker | detector algorithm_end": {
+    "n": 1000,
+    "median": 0.0,
+    "mean": 0.007,
+    "p95": 0.0,
+    "max": 1.23
+   },
+   "worker | detector copy_run": {
+    "n": 1000,
+    "median": 0.006,
+    "mean": 0.007,
+    "p95": 0.008,
+    "max": 0.03
+   },
+   "worker | detector line_back": {
+    "n": 1000,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.001,
+    "max": 0.01
+   },
+   "worker | detector no_new_fact": {
+    "n": 1000,
+    "median": 0.001,
+    "mean": 0.002,
+    "p95": 0.001,
+    "max": 0.1
+   },
+   "worker | detector recheck_true": {
+    "n": 1000,
+    "median": 0.0,
+    "mean": 0.009,
+    "p95": 0.0,
+    "max": 1.91
+   },
+   "worker | detector repeat_cycle": {
+    "n": 1000,
+    "median": 0.001,
+    "mean": 0.143,
+    "p95": 1.179,
+    "max": 3.96
+   },
+   "worker | detector token_run": {
+    "n": 1000,
+    "median": 0.001,
+    "mean": 0.002,
+    "p95": 0.006,
+    "max": 0.01
+   },
+   "worker | stream push (_stream_tok)": {
+    "n": 1000,
+    "median": 0.021,
+    "mean": 0.182,
+    "p95": 1.402,
+    "max": 3.99
+   },
+   "worker | tok.decode": {
+    "n": 2092,
+    "median": 1.53,
+    "mean": 1.485,
+    "p95": 1.672,
+    "max": 3.26
+   }
+  },
+  "15000": {
+   "driver | answer_anchor": {
+    "n": 3,
+    "median": 0.283,
+    "mean": 0.292,
+    "p95": 0.315,
+    "max": 0.31
+   },
+   "driver | answer_start": {
+    "n": 3,
+    "median": 0.28,
+    "mean": 0.29,
+    "p95": 0.313,
+    "max": 0.31
+   },
+   "driver | looping_now": {
+    "n": 1,
+    "median": 12.111,
+    "mean": 12.111,
+    "p95": 12.111,
+    "max": 12.11
+   },
+   "driver | take (driver, per request)": {
+    "n": 1,
+    "median": 12.124,
+    "mean": 12.124,
+    "p95": 12.124,
+    "max": 12.12
+   },
+   "reader | reader _advance": {
+    "n": 1001,
+    "median": 0.002,
+    "mean": 0.002,
+    "p95": 0.002,
+    "max": 0.02
+   },
+   "reader | reader _stream_enqueue_tok": {
+    "n": 1001,
+    "median": 0.007,
+    "mean": 0.008,
+    "p95": 0.01,
+    "max": 0.11
+   },
+   "shim | plan wait (post-</think> ask to plan)": {
+    "n": 1000,
+    "median": 7.614,
+    "mean": 6.849,
+    "p95": 9.336,
+    "max": 16.42
+   },
+   "worker | CodeBanRead.ban": {
+    "n": 1001,
+    "median": 0.69,
+    "mean": 0.696,
+    "p95": 0.754,
+    "max": 1.26
+   },
+   "worker | answer_start": {
+    "n": 4004,
+    "median": 0.281,
+    "mean": 0.288,
+    "p95": 0.324,
+    "max": 0.76
+   },
+   "worker | ban step (ForkRollout, whole)": {
+    "n": 1001,
+    "median": 7.37,
+    "mean": 7.444,
+    "p95": 8.003,
+    "max": 13.93
+   },
+   "worker | ban step (tir4b part)": {
+    "n": 1001,
+    "median": 4.055,
+    "mean": 4.11,
+    "p95": 4.442,
+    "max": 8.07
+   },
+   "worker | ban taken": {
+    "n": 1001,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.001,
+    "max": 0.02
+   },
+   "worker | code_check.reach": {
+    "n": 2002,
+    "median": 0.005,
+    "mean": 0.005,
+    "p95": 0.007,
+    "max": 0.05
+   },
+   "worker | code_check.slot_of": {
+    "n": 2002,
+    "median": 0.668,
+    "mean": 0.672,
+    "p95": 0.714,
+    "max": 1.19
+   },
+   "worker | detector algorithm_end": {
+    "n": 1001,
+    "median": 0.0,
+    "mean": 0.005,
+    "p95": 0.0,
+    "max": 0.55
+   },
+   "worker | detector copy_run": {
+    "n": 1001,
+    "median": 0.007,
+    "mean": 0.007,
+    "p95": 0.01,
+    "max": 0.02
+   },
+   "worker | detector line_back": {
+    "n": 1001,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.001,
+    "max": 0.01
+   },
+   "worker | detector no_new_fact": {
+    "n": 1001,
+    "median": 0.001,
+    "mean": 0.002,
+    "p95": 0.001,
+    "max": 0.1
+   },
+   "worker | detector recheck_true": {
+    "n": 1001,
+    "median": 0.0,
+    "mean": 0.008,
+    "p95": 0.0,
+    "max": 0.75
+   },
+   "worker | detector repeat_cycle": {
+    "n": 1001,
+    "median": 0.001,
+    "mean": 0.331,
+    "p95": 1.829,
+    "max": 8.94
+   },
+   "worker | detector token_run": {
+    "n": 1001,
+    "median": 0.001,
+    "mean": 0.003,
+    "p95": 0.007,
+    "max": 0.03
+   },
+   "worker | stream push (_stream_tok)": {
+    "n": 1001,
+    "median": 0.025,
+    "mean": 0.371,
+    "p95": 2.623,
+    "max": 8.99
+   },
+   "worker | tok.decode": {
+    "n": 2071,
+    "median": 2.303,
+    "mean": 2.256,
+    "p95": 2.517,
+    "max": 5.03
+   }
+  },
+  "20000": {
+   "driver | answer_anchor": {
+    "n": 3,
+    "median": 0.38,
+    "mean": 0.381,
+    "p95": 0.392,
+    "max": 0.39
+   },
+   "driver | answer_start": {
+    "n": 3,
+    "median": 0.376,
+    "mean": 0.377,
+    "p95": 0.387,
+    "max": 0.39
+   },
+   "driver | looping_now": {
+    "n": 1,
+    "median": 25.991,
+    "mean": 25.991,
+    "p95": 25.991,
+    "max": 25.99
+   },
+   "driver | take (driver, per request)": {
+    "n": 1,
+    "median": 26.006,
+    "mean": 26.006,
+    "p95": 26.006,
+    "max": 26.01
+   },
+   "reader | reader _advance": {
+    "n": 999,
+    "median": 0.002,
+    "mean": 0.002,
+    "p95": 0.002,
+    "max": 0.01
+   },
+   "reader | reader _stream_enqueue_tok": {
+    "n": 999,
+    "median": 0.007,
+    "mean": 0.008,
+    "p95": 0.011,
+    "max": 0.05
+   },
+   "shim | plan wait (post-</think> ask to plan)": {
+    "n": 1000,
+    "median": 10.108,
+    "mean": 9.152,
+    "p95": 13.513,
+    "max": 30.94
+   },
+   "worker | CodeBanRead.ban": {
+    "n": 1001,
+    "median": 0.898,
+    "mean": 0.917,
+    "p95": 0.972,
+    "max": 8.52
+   },
+   "worker | answer_start": {
+    "n": 4004,
+    "median": 0.38,
+    "mean": 0.391,
+    "p95": 0.443,
+    "max": 1.06
+   },
+   "worker | ban step (ForkRollout, whole)": {
+    "n": 1001,
+    "median": 9.83,
+    "mean": 9.95,
+    "p95": 10.768,
+    "max": 17.39
+   },
+   "worker | ban step (tir4b part)": {
+    "n": 1001,
+    "median": 5.39,
+    "mean": 5.482,
+    "p95": 5.909,
+    "max": 12.99
+   },
+   "worker | ban taken": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.002,
+    "max": 0.05
+   },
+   "worker | code_check.reach": {
+    "n": 3814,
+    "median": 0.004,
+    "mean": 0.004,
+    "p95": 0.008,
+    "max": 0.08
+   },
+   "worker | code_check.slot_of": {
+    "n": 2002,
+    "median": 0.877,
+    "mean": 0.882,
+    "p95": 0.945,
+    "max": 1.64
+   },
+   "worker | detector algorithm_end": {
+    "n": 999,
+    "median": 0.0,
+    "mean": 0.004,
+    "p95": 0.043,
+    "max": 0.22
+   },
+   "worker | detector copy_run": {
+    "n": 999,
+    "median": 0.007,
+    "mean": 0.008,
+    "p95": 0.011,
+    "max": 0.08
+   },
+   "worker | detector line_back": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.001,
+    "max": 0.02
+   },
+   "worker | detector no_new_fact": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.003,
+    "p95": 0.038,
+    "max": 0.1
+   },
+   "worker | detector recheck_true": {
+    "n": 999,
+    "median": 0.0,
+    "mean": 0.004,
+    "p95": 0.02,
+    "max": 0.37
+   },
+   "worker | detector repeat_cycle": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.49,
+    "p95": 3.68,
+    "max": 16.14
+   },
+   "worker | detector token_run": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.002,
+    "p95": 0.01,
+    "max": 0.03
+   },
+   "worker | stream push (_stream_tok)": {
+    "n": 999,
+    "median": 0.025,
+    "mean": 0.526,
+    "p95": 3.866,
+    "max": 16.2
+   },
+   "worker | tok.decode": {
+    "n": 2158,
+    "median": 3.091,
+    "mean": 2.913,
+    "p95": 3.319,
+    "max": 6.62
+   }
+  },
+  "25000": {
+   "driver | answer_anchor": {
+    "n": 3,
+    "median": 0.525,
+    "mean": 0.526,
+    "p95": 0.539,
+    "max": 0.54
+   },
+   "driver | answer_start": {
+    "n": 3,
+    "median": 0.518,
+    "mean": 0.521,
+    "p95": 0.536,
+    "max": 0.54
+   },
+   "driver | looping_now": {
+    "n": 1,
+    "median": 12.352,
+    "mean": 12.352,
+    "p95": 12.352,
+    "max": 12.35
+   },
+   "driver | take (driver, per request)": {
+    "n": 1,
+    "median": 25.784,
+    "mean": 25.784,
+    "p95": 25.784,
+    "max": 25.78
+   },
+   "reader | reader _advance": {
+    "n": 999,
+    "median": 0.002,
+    "mean": 0.002,
+    "p95": 0.003,
+    "max": 0.03
+   },
+   "reader | reader _stream_enqueue_tok": {
+    "n": 999,
+    "median": 0.009,
+    "mean": 0.009,
+    "p95": 0.012,
+    "max": 0.14
+   },
+   "shim | plan wait (post-</think> ask to plan)": {
+    "n": 1000,
+    "median": 12.783,
+    "mean": 11.961,
+    "p95": 17.138,
+    "max": 26.2
+   },
+   "worker | CodeBanRead.ban": {
+    "n": 1001,
+    "median": 1.166,
+    "mean": 1.17,
+    "p95": 1.269,
+    "max": 2.2
+   },
+   "worker | answer_start": {
+    "n": 4004,
+    "median": 0.485,
+    "mean": 0.497,
+    "p95": 0.563,
+    "max": 1.16
+   },
+   "worker | ban step (ForkRollout, whole)": {
+    "n": 1001,
+    "median": 12.493,
+    "mean": 12.596,
+    "p95": 13.718,
+    "max": 19.03
+   },
+   "worker | ban step (tir4b part)": {
+    "n": 1001,
+    "median": 6.849,
+    "mean": 6.916,
+    "p95": 7.471,
+    "max": 13.4
+   },
+   "worker | ban taken": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.002,
+    "max": 0.02
+   },
+   "worker | code_check.reach": {
+    "n": 1996,
+    "median": 0.005,
+    "mean": 0.005,
+    "p95": 0.007,
+    "max": 0.17
+   },
+   "worker | code_check.slot_of": {
+    "n": 2002,
+    "median": 1.143,
+    "mean": 1.146,
+    "p95": 1.237,
+    "max": 2.17
+   },
+   "worker | detector algorithm_end": {
+    "n": 999,
+    "median": 0.0,
+    "mean": 0.006,
+    "p95": 0.048,
+    "max": 0.36
+   },
+   "worker | detector copy_run": {
+    "n": 999,
+    "median": 0.007,
+    "mean": 0.008,
+    "p95": 0.012,
+    "max": 0.07
+   },
+   "worker | detector line_back": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.002,
+    "max": 0.01
+   },
+   "worker | detector no_new_fact": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.004,
+    "p95": 0.045,
+    "max": 0.2
+   },
+   "worker | detector recheck_true": {
+    "n": 999,
+    "median": 0.0,
+    "mean": 0.008,
+    "p95": 0.023,
+    "max": 0.7
+   },
+   "worker | detector repeat_cycle": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.573,
+    "p95": 6.825,
+    "max": 14.54
+   },
+   "worker | detector token_run": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.003,
+    "max": 0.01
+   },
+   "worker | stream push (_stream_tok)": {
+    "n": 999,
+    "median": 0.027,
+    "mean": 0.619,
+    "p95": 7.129,
+    "max": 14.57
+   },
+   "worker | tok.decode": {
+    "n": 2167,
+    "median": 3.92,
+    "mean": 3.668,
+    "p95": 4.242,
+    "max": 8.05
+   }
+  },
+  "30000": {
+   "driver | answer_anchor": {
+    "n": 3,
+    "median": 0.586,
+    "mean": 0.588,
+    "p95": 0.605,
+    "max": 0.6
+   },
+   "driver | answer_start": {
+    "n": 3,
+    "median": 0.583,
+    "mean": 0.585,
+    "p95": 0.603,
+    "max": 0.6
+   },
+   "driver | looping_now": {
+    "n": 1,
+    "median": 11.624,
+    "mean": 11.624,
+    "p95": 11.624,
+    "max": 11.62
+   },
+   "driver | take (driver, per request)": {
+    "n": 1,
+    "median": 11.638,
+    "mean": 11.638,
+    "p95": 11.638,
+    "max": 11.64
+   },
+   "reader | reader _advance": {
+    "n": 999,
+    "median": 0.002,
+    "mean": 0.002,
+    "p95": 0.004,
+    "max": 0.08
+   },
+   "reader | reader _stream_enqueue_tok": {
+    "n": 999,
+    "median": 0.009,
+    "mean": 0.01,
+    "p95": 0.019,
+    "max": 0.05
+   },
+   "shim | plan wait (post-</think> ask to plan)": {
+    "n": 1000,
+    "median": 15.144,
+    "mean": 13.732,
+    "p95": 20.988,
+    "max": 41.79
+   },
+   "worker | CodeBanRead.ban": {
+    "n": 1001,
+    "median": 1.376,
+    "mean": 1.39,
+    "p95": 1.524,
+    "max": 2.9
+   },
+   "worker | answer_start": {
+    "n": 4004,
+    "median": 0.579,
+    "mean": 0.606,
+    "p95": 0.822,
+    "max": 1.84
+   },
+   "worker | ban step (ForkRollout, whole)": {
+    "n": 1001,
+    "median": 14.889,
+    "mean": 15.171,
+    "p95": 17.254,
+    "max": 29.59
+   },
+   "worker | ban step (tir4b part)": {
+    "n": 1001,
+    "median": 8.152,
+    "mean": 8.351,
+    "p95": 9.899,
+    "max": 16.32
+   },
+   "worker | ban taken": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.002,
+    "max": 0.01
+   },
+   "worker | code_check.reach": {
+    "n": 2002,
+    "median": 0.006,
+    "mean": 0.006,
+    "p95": 0.009,
+    "max": 0.12
+   },
+   "worker | code_check.slot_of": {
+    "n": 2002,
+    "median": 1.346,
+    "mean": 1.361,
+    "p95": 1.504,
+    "max": 2.91
+   },
+   "worker | detector algorithm_end": {
+    "n": 999,
+    "median": 0.0,
+    "mean": 0.009,
+    "p95": 0.001,
+    "max": 0.43
+   },
+   "worker | detector copy_run": {
+    "n": 999,
+    "median": 0.008,
+    "mean": 0.009,
+    "p95": 0.013,
+    "max": 0.67
+   },
+   "worker | detector line_back": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.002,
+    "max": 0.2
+   },
+   "worker | detector no_new_fact": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.004,
+    "p95": 0.003,
+    "max": 0.14
+   },
+   "worker | detector recheck_true": {
+    "n": 999,
+    "median": 0.0,
+    "mean": 0.015,
+    "p95": 0.001,
+    "max": 0.8
+   },
+   "worker | detector repeat_cycle": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.843,
+    "p95": 8.407,
+    "max": 22.28
+   },
+   "worker | detector token_run": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.001,
+    "max": 0.04
+   },
+   "worker | stream push (_stream_tok)": {
+    "n": 999,
+    "median": 0.028,
+    "mean": 0.902,
+    "p95": 8.963,
+    "max": 22.33
+   },
+   "worker | tok.decode": {
+    "n": 2131,
+    "median": 4.688,
+    "mean": 4.503,
+    "p95": 5.223,
+    "max": 10.33
+   }
+  },
+  "35000": {
+   "driver | answer_anchor": {
+    "n": 3,
+    "median": 0.718,
+    "mean": 0.932,
+    "p95": 1.37,
+    "max": 1.37
+   },
+   "driver | answer_start": {
+    "n": 3,
+    "median": 0.715,
+    "mean": 0.928,
+    "p95": 1.363,
+    "max": 1.36
+   },
+   "driver | looping_now": {
+    "n": 1,
+    "median": 23.851,
+    "mean": 23.851,
+    "p95": 23.851,
+    "max": 23.85
+   },
+   "driver | take (driver, per request)": {
+    "n": 1,
+    "median": 23.867,
+    "mean": 23.867,
+    "p95": 23.867,
+    "max": 23.87
+   },
+   "reader | reader _advance": {
+    "n": 999,
+    "median": 0.002,
+    "mean": 0.002,
+    "p95": 0.004,
+    "max": 0.02
+   },
+   "reader | reader _stream_enqueue_tok": {
+    "n": 999,
+    "median": 0.009,
+    "mean": 0.01,
+    "p95": 0.018,
+    "max": 0.15
+   },
+   "shim | plan wait (post-</think> ask to plan)": {
+    "n": 1000,
+    "median": 18.531,
+    "mean": 18.841,
+    "p95": 30.267,
+    "max": 47.61
+   },
+   "worker | CodeBanRead.ban": {
+    "n": 1000,
+    "median": 1.613,
+    "mean": 1.672,
+    "p95": 2.221,
+    "max": 2.93
+   },
+   "worker | answer_start": {
+    "n": 4000,
+    "median": 0.69,
+    "mean": 0.771,
+    "p95": 1.305,
+    "max": 1.88
+   },
+   "worker | ban step (ForkRollout, whole)": {
+    "n": 1000,
+    "median": 18.198,
+    "mean": 19.302,
+    "p95": 26.524,
+    "max": 34.15
+   },
+   "worker | ban step (tir4b part)": {
+    "n": 1000,
+    "median": 9.933,
+    "mean": 10.601,
+    "p95": 15.121,
+    "max": 19.84
+   },
+   "worker | ban taken": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.002,
+    "max": 0.02
+   },
+   "worker | code_check.reach": {
+    "n": 2000,
+    "median": 0.006,
+    "mean": 0.007,
+    "p95": 0.009,
+    "max": 0.03
+   },
+   "worker | code_check.slot_of": {
+    "n": 2000,
+    "median": 1.585,
+    "mean": 1.645,
+    "p95": 2.191,
+    "max": 3.53
+   },
+   "worker | detector algorithm_end": {
+    "n": 999,
+    "median": 0.0,
+    "mean": 0.01,
+    "p95": 0.001,
+    "max": 0.37
+   },
+   "worker | detector copy_run": {
+    "n": 999,
+    "median": 0.009,
+    "mean": 0.01,
+    "p95": 0.014,
+    "max": 0.07
+   },
+   "worker | detector line_back": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.002,
+    "max": 0.03
+   },
+   "worker | detector no_new_fact": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.004,
+    "p95": 0.013,
+    "max": 0.13
+   },
+   "worker | detector recheck_true": {
+    "n": 999,
+    "median": 0.0,
+    "mean": 0.02,
+    "p95": 0.013,
+    "max": 0.93
+   },
+   "worker | detector repeat_cycle": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 1.153,
+    "p95": 10.71,
+    "max": 25.37
+   },
+   "worker | detector token_run": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.001,
+    "max": 0.01
+   },
+   "worker | stream push (_stream_tok)": {
+    "n": 999,
+    "median": 0.031,
+    "mean": 1.219,
+    "p95": 11.226,
+    "max": 25.41
+   },
+   "worker | tok.decode": {
+    "n": 2144,
+    "median": 5.805,
+    "mean": 5.794,
+    "p95": 9.49,
+    "max": 12.15
+   }
+  },
+  "40000": {
+   "driver | answer_anchor": {
+    "n": 3,
+    "median": 0.855,
+    "mean": 0.859,
+    "p95": 0.913,
+    "max": 0.91
+   },
+   "driver | answer_start": {
+    "n": 3,
+    "median": 0.849,
+    "mean": 0.854,
+    "p95": 0.907,
+    "max": 0.91
+   },
+   "driver | looping_now": {
+    "n": 1,
+    "median": 89.578,
+    "mean": 89.578,
+    "p95": 89.578,
+    "max": 89.58
+   },
+   "driver | take (driver, per request)": {
+    "n": 1,
+    "median": 89.593,
+    "mean": 89.593,
+    "p95": 89.593,
+    "max": 89.59
+   },
+   "reader | reader _advance": {
+    "n": 999,
+    "median": 0.002,
+    "mean": 0.002,
+    "p95": 0.003,
+    "max": 0.01
+   },
+   "reader | reader _stream_enqueue_tok": {
+    "n": 999,
+    "median": 0.009,
+    "mean": 0.01,
+    "p95": 0.013,
+    "max": 0.06
+   },
+   "shim | plan wait (post-</think> ask to plan)": {
+    "n": 1000,
+    "median": 20.716,
+    "mean": 20.091,
+    "p95": 30.895,
+    "max": 46.01
+   },
+   "worker | CodeBanRead.ban": {
+    "n": 1001,
+    "median": 1.813,
+    "mean": 1.835,
+    "p95": 1.987,
+    "max": 2.66
+   },
+   "worker | answer_start": {
+    "n": 4001,
+    "median": 0.789,
+    "mean": 0.834,
+    "p95": 1.151,
+    "max": 1.72
+   },
+   "worker | ban step (ForkRollout, whole)": {
+    "n": 1001,
+    "median": 20.373,
+    "mean": 20.834,
+    "p95": 23.67,
+    "max": 35.93
+   },
+   "worker | ban step (tir4b part)": {
+    "n": 1001,
+    "median": 11.136,
+    "mean": 11.431,
+    "p95": 13.655,
+    "max": 24.39
+   },
+   "worker | ban taken": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.002,
+    "max": 0.03
+   },
+   "worker | code_check.reach": {
+    "n": 2002,
+    "median": 0.008,
+    "mean": 0.008,
+    "p95": 0.011,
+    "max": 0.36
+   },
+   "worker | code_check.slot_of": {
+    "n": 2002,
+    "median": 1.786,
+    "mean": 1.806,
+    "p95": 1.957,
+    "max": 2.66
+   },
+   "worker | detector algorithm_end": {
+    "n": 999,
+    "median": 0.0,
+    "mean": 0.009,
+    "p95": 0.036,
+    "max": 0.36
+   },
+   "worker | detector copy_run": {
+    "n": 999,
+    "median": 0.009,
+    "mean": 0.009,
+    "p95": 0.014,
+    "max": 0.08
+   },
+   "worker | detector line_back": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.002,
+    "max": 0.02
+   },
+   "worker | detector no_new_fact": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.004,
+    "p95": 0.041,
+    "max": 0.2
+   },
+   "worker | detector recheck_true": {
+    "n": 999,
+    "median": 0.0,
+    "mean": 0.018,
+    "p95": 0.016,
+    "max": 1.06
+   },
+   "worker | detector repeat_cycle": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 1.105,
+    "p95": 10.291,
+    "max": 28.78
+   },
+   "worker | detector token_run": {
+    "n": 999,
+    "median": 0.001,
+    "mean": 0.001,
+    "p95": 0.001,
+    "max": 0.02
+   },
+   "worker | stream push (_stream_tok)": {
+    "n": 999,
+    "median": 0.029,
+    "mean": 1.169,
+    "p95": 10.918,
+    "max": 28.83
+   },
+   "worker | tok.decode": {
+    "n": 2149,
+    "median": 6.51,
+    "mean": 6.219,
+    "p95": 7.215,
+    "max": 19.71
+   }
+  }
+ },
+ "decode_lengths_at_points": {
+  "2000": [
+   1996,
+   1997,
+   1998,
+   1999,
+   2000,
+   2048
+  ],
+  "5000": [
+   4995,
+   4996,
+   4997,
+   4998,
+   4999,
+   5000
+  ],
+  "10000": [
+   9996,
+   9997,
+   9998,
+   9999,
+   10000,
+   10240
+  ],
+  "15000": [
+   14995,
+   14996,
+   14997,
+   14998,
+   14999,
+   15000
+  ],
+  "20000": [
+   19995,
+   19996,
+   19997,
+   19998,
+   19999,
+   20000
+  ],
+  "25000": [
+   24996,
+   24997,
+   24998,
+   24999,
+   25000,
+   25600
+  ],
+  "30000": [
+   29995,
+   29996,
+   29997,
+   29998,
+   29999,
+   30000
+  ],
+  "35000": [
+   34996,
+   34997,
+   34998,
+   34999,
+   35000,
+   35840
+  ],
+  "40000": [
+   39996,
+   39997,
+   39998,
+   39999,
+   40000,
+   40960
+  ]
+ }
+}

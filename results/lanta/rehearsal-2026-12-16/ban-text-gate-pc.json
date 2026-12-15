@@ -1,0 +1,47 @@
+{
+ "note": "scripts/pc/ban_text_gate.py, PC CPU 2026-12-16: old code vs new at every step; room = smoke2b, to2, to3 room-bank arms and references; right = smoke2b, to3 right-bank arms and references plus a 41,000-token synthetic reply (reference every 25 steps)",
+ "room": {
+  "stat": {
+   "answers": 59,
+   "steps compared": 38250,
+   "steps armed": 35859,
+   "steps with a ban": 173,
+   "counter entries equal": 59
+  },
+  "ref_ms": {
+   "n": 38250,
+   "median": 0.73,
+   "p95": 4.81,
+   "max": 130.1
+  },
+  "new_ms": {
+   "n": 38250,
+   "median": 0.32,
+   "p95": 1.48,
+   "max": 715.6
+  }
+ },
+ "right": {
+  "stat": {
+   "answers": 16,
+   "steps compared": 2082,
+   "steps armed": 2082,
+   "steps with a ban": 30,
+   "counter entries equal": 17,
+   "synthetic steps compared": 1642,
+   "synthetic reply tokens": 41028
+  },
+  "ref_ms": {
+   "n": 2082,
+   "median": 8.402,
+   "p95": 19.24,
+   "max": 139.5
+  },
+  "new_ms": {
+   "n": 41468,
+   "median": 2.539,
+   "p95": 4.78,
+   "max": 723.2
+  }
+ }
+}
