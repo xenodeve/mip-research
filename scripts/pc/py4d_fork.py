@@ -1271,9 +1271,13 @@ def load_chain(arm_dirs):
     UNMEASURED for an answer with no record, whatever stopped the attempt): each of its `hit` answers that has NO record over the
     attempts is scored a `length` answer (no_record_record: finish `length`, right False, no verdict, so wrong on rule and reader),
     stays in the pairs and is listed apart (summary `no_record`); a `hit` answer that HAS a record there is still unmeasured (listed,
-    out of the pairs, nothing dropped silently; that case was not ruled on 2026-12-15). The function does not count attempts: the
-    runner reads a chain that ends dead only after -r3 (py4f_fork.sh, the -r4 branch). Returns (records, verdicts, cuts, cut verdicts,
-    summary)."""
+    out of the pairs, nothing dropped silently; that case was not ruled on 2026-12-15). Narrowed the same day (advisor, A7
+    cap_2026_12_15, superseding no_record_2026_12_15's 'whatever stopped the attempt' and 'does not count attempts'): the placeholder
+    is given only to a key the last attempt's dead.json lists in the arm's `begun_no_record` (its run wrote it begun, py4d_fork
+    fork_begun) with the arm `started` there, and only when the chain is at -r3 (ATTEMPTS attempts, the last named -r3), else the read
+    is refused (ValueError); a hit key with no record that did not begin there (or a dead.json with no begun list) gets no placeholder
+    and leaves the pairs (summary `not_begun`); an arm that started in no attempt of the chain is refused. Returns (records, verdicts,
+    cuts, cut verdicts, summary)."""
     arm_dirs = [Path(d) for d in arm_dirs]
     arm = arm_dirs[-1].name
     if any(d.name != arm for d in arm_dirs):
@@ -1291,6 +1295,15 @@ def load_chain(arm_dirs):
             raise ValueError(f'{d.parent}: followed by a rerun, yet its dead.json says it is not dead')
         deads.append(dj)
     never = lambda i: bool((deads[i] or {}).get('dead')) and not (arm_dirs[i] / 'records.json').exists()   # noqa: E731
+
+    def started(i):   # the arm's run began in attempt i: its arm.json, a record, or dead.json's `started`
+        side = ((deads[i] or {}).get('arms') or {}).get(arm) or {}
+        if 'started' in side:
+            return bool(side['started'])
+        p = arm_dirs[i] / 'records.json'
+        return (arm_dirs[i] / 'arm.json').exists() or (p.exists() and bool(json.loads(p.read_text(encoding='utf-8'))))
+    if not any(started(i) for i in range(len(arm_dirs))):
+        raise ValueError(f'{arm}: started in no attempt of the chain ({[d.parent.name for d in arm_dirs]}): not read (A7 cap_2026_12_15)')
     R, V, C, CV = _arm_folder(arm_dirs[0], absent_ok=never(0))
     summary, sticky = [], {}
     for i, d in enumerate(arm_dirs):
@@ -1324,8 +1337,15 @@ def load_chain(arm_dirs):
             R[k] = dict(R[k], sticky=s)
     last = deads[-1] or {}
     hit_last = sorted(set((last.get('arms') or {}).get(arm, {}).get('hit') or ())) if last.get('dead') else []
-    no_record = [k for k in hit_last if k not in R]
+    side_last = (last.get('arms') or {}).get(arm) or {}
+    begun = side_last.get('begun_no_record')
+    begun = set(begun) if isinstance(begun, list) and started(len(arm_dirs) - 1) else set()
+    no_record = [k for k in hit_last if k not in R and k in begun]
+    not_begun = [k for k in hit_last if k not in R and k not in begun]   # no placeholder: out of the pairs, in the bound
     unmeasured = [k for k in hit_last if k in R]
+    if no_record and not (len(arm_dirs) == ATTEMPTS and arm_dirs[-1].parent.name.endswith('-r3')):
+        raise ValueError(f'{arm}: {len(no_record)} answers with no record after {arm_dirs[-1].parent.name}, a chain of {len(arm_dirs)} '
+                         f'attempts: the `length` placeholder only at -r3 ({ATTEMPTS} attempts, A7 cap_2026_12_15); not read')
     for k in no_record:   # no record after the last attempt: a `length` answer of this arm (advisor 2026-12-15), in the pairs
         R[k] = no_record_record(k, arm, arm_dirs[-1].parent.name)
         V.pop(k, None)
@@ -1336,7 +1356,31 @@ def load_chain(arm_dirs):
         C.pop(c)
         CV.pop(c, None)
     return R, V, C, CV, dict(arm=arm, attempts=summary, sticky=dict(sorted(sticky.items())), unmeasured=unmeasured,
-                             no_record=no_record)
+                             no_record=no_record, not_begun=not_begun)
+
+
+ATTEMPTS = 3   # base, -r2, -r3: A5 corrected_2 rule.3_after_the_cap, at most two reruns (py4f_fork.sh's -r4 branch reads the three)
+PASS_LEAD, PASS_P = 2, 0.05   # the pass rule's lead and one-sided sign-test bound (read rules pass_rule; AGENTS.md "The direction of
+#                               testing" step 4)
+
+
+def pass_bound(out, extra):
+    """A7 cap_2026_12_15 (item 4): the pass rule on the length-wrong rule and reader blocks (A5 pass_rule) as read, and again with
+    every key in `extra` (unmeasured, mixed or never-begun pairs, each once) counted as a ban-arm loss. No score is invented for those
+    pairs; the verdict is 'pass' (both hold), 'unresolved' (it passes as read but not under the bound: not a stop) or 'no pass'."""
+    q = lambda ks: len({k.split('#')[0] for k in ks})   # noqa: E731
+    got, plain_all, bound_all = dict(extra_losses=dict(pairs=len(extra), questions=q(extra), ids=sorted(extra))), True, True
+    for name in ('rule', 'reader'):
+        b = out['length_wrong'][name]
+        w, l_ = b['ban_only'], b['ref_only']
+        ok = lambda w, l_: w - l_ >= PASS_LEAD and sign_p(w, l_) < PASS_P   # noqa: E731
+        pp, pb = ok(w, l_), ok(w, l_ + len(extra))
+        got[f'length_wrong_{name}'] = dict(ban_only=w, ref_only=l_, extra=len(extra), lead_plain=w - l_, p_plain=round(sign_p(w, l_), 4),
+                                           pass_plain=pp, lead_bound=w - l_ - len(extra),
+                                           p_bound=round(sign_p(w, l_ + len(extra)), 4), pass_bound=pb)
+        plain_all, bound_all = plain_all and pp, bound_all and pb
+    got['verdict'] = 'pass' if plain_all and bound_all else 'unresolved' if plain_all else 'no pass'
+    return got
 
 
 NO_RECORD_WHY = 'no record after the last attempt: scored length (advisor 2026-12-15, read rules A7 no_record_2026_12_15)'
@@ -1371,8 +1415,8 @@ def read_ban(dir_ref, dir_ban, rows, pairs=None, chains=None):
     else:
         R, vr, cuts['ref'], cutv['ref'], chain_ref = load_chain(chains['ref'])
         B, vb, cuts['ban'], cutv['ban'], chain_ban = load_chain(chains['ban'])
-        gone = set(chain_ref['unmeasured']) | set(chain_ban['unmeasured'])
-        for X in (R, B):   # a pair with either answer unmeasured is out of the pairs, reported apart
+        gone = set(chain_ref['unmeasured']) | set(chain_ban['unmeasured']) | set(chain_ref['not_begun']) | set(chain_ban['not_begun'])
+        for X in (R, B):   # a pair with either answer unmeasured or never begun is out of the pairs, reported apart
             for k in gone:
                 X.pop(k, None)
     # the bank row of each record is its fork's (id and bank sample: the record's orig_key, or id and fork_sample), never the last
@@ -1511,18 +1555,23 @@ def read_ban(dir_ref, dir_ban, rows, pairs=None, chains=None):
     for name in ('rule', 'reader'):   # the stop read on the counts with a `length` answer wrong (fresh-1211's rule d, addendum A5)
         out['stop'][f'a right answer turned wrong ({name}, length wrong)'] = out['length_wrong'][name]['ref_only_ids']
     if chains is not None:   # the attempts read (rule d as corrected): what each attempt held, the sticky answers, the unmeasured
-        pairs_out = sorted(gone)
         # the pairs with an answer that has no record after the last attempt: scored `length` in its arm, IN the counts, listed apart
         nr = sorted((set(chain_ref['no_record']) | set(chain_ban['no_record'])) & set(keys))
         # not ruled (A7 no_record_2026_12_15.not_ruled): an answer with no record whose partner in the other arm is unmeasured (a hit
         # answer with a record in that arm's dead last attempt): the pair is out of the counts with the unmeasured ones, listed here
-        mixed = sorted((set(chain_ref['no_record']) & set(chain_ban['unmeasured'])) |
-                       (set(chain_ban['no_record']) & set(chain_ref['unmeasured'])))
+        out_r = set(chain_ref['unmeasured']) | set(chain_ref['not_begun'])
+        out_b = set(chain_ban['unmeasured']) | set(chain_ban['not_begun'])
+        mixed = sorted((set(chain_ref['no_record']) & out_b) | (set(chain_ban['no_record']) & out_r))
+        flag = sorted(set(chain_ban['no_record']) & out_r)   # the no-record side is the ban arm: for the master (cap_2026_12_15)
+        nb = sorted(set(chain_ref['not_begun']) | set(chain_ban['not_begun']))
+        um = sorted(set(chain_ref['unmeasured']) | set(chain_ban['unmeasured']))
         out['attempts'] = dict(ref=chain_ref, ban=chain_ban,
-                               unmeasured_pairs=dict(pairs=len(pairs_out), questions=q(pairs_out), ids=pairs_out),
+                               unmeasured_pairs=dict(pairs=len(um), questions=q(um), ids=um),
+                               not_begun_pairs=dict(pairs=len(nb), questions=q(nb), ids=nb), flag_for_master=flag,
                                no_record_pairs=dict(ref=chain_ref['no_record'], ban=chain_ban['no_record'], pairs=len(nr), questions=q(nr),
                                                     ids=nr),
                                no_record_with_unmeasured_partner=dict(pairs=len(mixed), questions=q(mixed), ids=mixed))
+    out['pass_bound'] = pass_bound(out, sorted(gone) if chains is not None else [])
     return out
 
 
@@ -1653,7 +1702,7 @@ def read_pair(dir_base, dir_new, rows, chains=None):
         B = {_key(x): x for x in json.loads((Path(dir_new) / 'records.json').read_text(encoding='utf-8'))}
     else:
         B = load_chain(chains['new'])[0]
-        for k in set(fwd['attempts']['unmeasured_pairs']['ids']):
+        for k in set(fwd['attempts']['unmeasured_pairs']['ids']) | set(fwd['attempts']['not_begun_pairs']['ids']):
             B.pop(k, None)
     keys = sorted(B)
     acts = {k: turn_acts(B[k]) for k in keys}
@@ -1661,10 +1710,12 @@ def read_pair(dir_base, dir_new, rows, chains=None):
     extra = {} if chains is None else dict(attempts=dict(base=fwd['attempts']['ref'], new=fwd['attempts']['ban'],
                                                         unmeasured_pairs=fwd['attempts']['unmeasured_pairs'],
                                                         no_record_pairs=ren(fwd['attempts']['no_record_pairs']),
-                                                        no_record_with_unmeasured_partner=fwd['attempts']['no_record_with_unmeasured_partner']))
+                                                        no_record_with_unmeasured_partner=fwd['attempts']['no_record_with_unmeasured_partner'],
+                                                        not_begun_pairs=fwd['attempts']['not_begun_pairs'],
+                                                        flag_for_master=fwd['attempts']['flag_for_master']))
     return dict(**extra, arms=dict(base=fwd['arms']['ref'], new=fwd['arms']['ban']), pairs=fwd['pairs'], questions=fwd['questions'],
                 only_one_arm=fwd['only_one_arm'], missing_verdicts=ren(fwd['missing_verdicts']),
-                rule=pair_block(fwd['rule']), reader=pair_block(fwd['reader']),
+                rule=pair_block(fwd['rule']), reader=pair_block(fwd['reader']), pass_bound=fwd['pass_bound'],
                 corrected=pair_block(fwd['corrected']),
                 length_wrong=dict(length_answers=ren(fwd['length_wrong']['length_answers']),
                                   rule=pair_block(fwd['length_wrong']['rule']), reader=pair_block(fwd['length_wrong']['reader'])),
@@ -1700,6 +1751,7 @@ def cmd_read_pair(a):
     out = dict(base=str(a.base), new=str(a.new), **read_pair(a.base, a.new, rows, None if cb is None else dict(base=cb, new=cn)))
     Path(a.out).write_text(json.dumps(out, indent=1) + '\n', encoding='utf-8')
     print(json.dumps({k: v for k, v in out.items() if k not in ('parting', 'new_turn_acts')}, indent=1))
+    flag_line(out)
 
 
 def cmd_read_ban(a):
@@ -1710,6 +1762,16 @@ def cmd_read_ban(a):
     out = dict(ref=str(a.ref), ban=str(a.ban), **read_ban(a.ref, a.ban, rows, chains=None if cr is None else dict(ref=cr, ban=cb)))
     Path(a.out).write_text(json.dumps(out, indent=1) + '\n', encoding='utf-8')
     print(json.dumps({k: v for k, v in out.items() if k not in ('audit', 'parting')}, indent=1))
+    flag_line(out)
+
+
+def flag_line(out):
+    """A7 cap_2026_12_15: a mixed pair whose no-record side is the ban arm is brought to the master before anything is recorded; the
+    line is printed, the exit code is not changed."""
+    flag = (out.get('attempts') or {}).get('flag_for_master') or []
+    if flag:
+        print(f'FLAG for the master before anything is recorded: {len(flag)} pairs with no record in the ban arm and the reference '
+              f'unmeasured or never begun: {flag}', flush=True)
 
 
 def main(argv=None):

@@ -476,6 +476,15 @@ class Chain(unittest.TestCase):
         self.assertNotIn('attempts', a)
         self.assertEqual(a['length_wrong']['length_answers']['ban']['ids'], [])   # the dead.json is not read without --attempts
 
+    def test_the_r4_branch_reads_and_never_writes_done(self):
+        """Pin (cap_2026_12_15 item 3; true before it): after -r3 the runner may write the read over the attempts, never DONE."""
+        text = (Path(F.__file__).parent / 'py4f_fork.sh').read_text(encoding='utf-8')
+        branch = text[text.index('if [ $OUT = $BASEF-r4 ]'):]
+        branch = branch[:branch.index('\n  fi\n')]
+        self.assertIn('read-ban', branch)
+        self.assertIn('return 4', branch)
+        self.assertNotIn('DONE', branch.replace('not DONE', ''))
+
     def test_read_pair_over_attempts(self):
         f1 = self.first()
         for n in ('fork-bank-room-ta',):
@@ -587,7 +596,6 @@ class RunSave(unittest.TestCase):
         self.assertEqual(self.on_disk(), ['q0#0', 'q1#0'])
 
     def test_the_service_is_closed_when_the_last_save_raises(self):
-        rs = self.rollouts()
         closed = []
 
         def bad_save(last=False):
