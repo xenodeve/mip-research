@@ -3,7 +3,9 @@ answers, an oracle code_check loaded from a file (the frozen tree's: `git show 0
 against this tree's, at every kept token after a `</think>` (the answer start moving as the live run's: the last `</think>` before the
 step; the ban rebuilt with the values proved false before it) and at every token of every cut reply. Counted: steps, steps whose
 (ids, targets, reason) differ (must be 0), steps with a ban; the time of each side per step (median, p95, max, total; one thread, one
-process); the distinct slot texts; the slow steps (> 20 ms) by how many values proved false the slot is 'on'. Tokens a live run wrote
+process); the record's own `code ban` events (kind CC.BAN_KIND, `at` the sample position, `ids` the count banned) against the
+replay's ban at the same position (`RECORD DIFFERS` must be 0; a recorded ban whose position the kept text no longer holds, a rewound
+request, is counted as `record bans` minus `record bans replayed`); the distinct slot texts; the slow steps (> 20 ms) by how many values proved false the slot is 'on'. Tokens a live run wrote
 and then rewound are in no file: the live run's step count is printed beside the replayed one. Prints counts and timings only: never
 a value, a slot's text or a reply. CPU only, no engine.
 argv: FROZEN_CODE_CHECK ARM_DIR BANK_JSONL TOKENIZER_DIR [OUT_JSON]"""
@@ -38,8 +40,12 @@ per = []   # (len slot, live falses, old ms)
 slots = Counter()
 
 
-def step(ob, nb, reply):
+def step(ob, nb, reply, live=None):
     t0 = time.perf_counter(); a = ob.ban(reply); t1 = time.perf_counter(); b = nb.ban(reply); t2 = time.perf_counter()
+    if live is not None:   # the record's own `code ban` at this sample position: its count of banned ids against the replay's
+        stat['record bans replayed'] += 1
+        if len(set(b[0])) != live:
+            stat['RECORD DIFFERS'] += 1
     stat['steps'] += 1
     if (set(a[0]), list(a[1]), a[2]) != (set(b[0]), list(b[1]), b[2]):
         stat['DIFFERENT'] += 1
@@ -71,6 +77,8 @@ for rec in recs:
     events = list(rec.get('events') or ())
     out = ids[(rec['id'], str(rec['sample']))]['out_ids']
     P = int(f['prefix_tokens'])
+    live_at = {int(e['at']): int(e['ids']) for e in events if e.get('kind') == CC.BAN_KIND and isinstance(e.get('ids'), int)}
+    stat['record bans'] += len(live_at)
     key, pair = None, None
     last = max((j for j in range(P) if out[j] == close), default=None)
     for k in range(P, len(out) + 1):
@@ -86,7 +94,7 @@ for rec in recs:
             stat['answer starts'] += 1
         if pair is None:
             continue
-        step(pair[0], pair[1], tok.decode(out[a + 1:k]))
+        step(pair[0], pair[1], tok.decode(out[a + 1:k]), live_at.get(k))
     rets = [n for n, e in enumerate(events) if e.get('kind') == CC.RETURN_KIND]
     for j, (_, c) in enumerate(sorted(cuts.get((rec['id'], str(rec['sample'])), ()), key=lambda x: x[0])):
         if j >= len(rets) or '</think>' not in c['text']:

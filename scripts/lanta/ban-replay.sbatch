@@ -1,7 +1,9 @@
 #!/bin/bash
 # The ban replay gate at the runner commit, on LANTA's own smoke2b streams (results/lanta/smoke2b-2026-12-15): every step of every
 # stored reply of each ban arm (py4fal, py4fal-ref, py4fta, py4fta-ref; room and right banks) asked of the frozen tree's CodeBanRead
-# ($W/run-5317b1b) and the runner's (scripts/pc/pb40b_ban_replay.py): `DIFFERENT` must be 0 in every arm. What it cannot show: the
+# ($W/run-5317b1b) and the runner's (scripts/pc/pb40b_ban_replay.py): `DIFFERENT` must be 0 in every arm, and every recorded `code ban`
+# the kept text holds is replayed with the same count of banned ids (`RECORD_DIFFERS` 0; `replayed` < `record bans` names the bans of
+# rewound requests, which no file holds). What it cannot show: the
 # answer acts (rewind, close) are not replayed (their requests' tokens before a cut are in no file); the runner's tools/igc differs
 # from the frozen tree only in Rollout.take_stream_action, which no smoke2b record reached (0 stream actions).
 #   LANTA_LEDGER=/project/pc701123-mipdkv/ledger.tsv free-sbatch mip 'ban replay gate on compute-limited' $REPO/scripts/lanta/ban-replay.sbatch
@@ -45,7 +47,8 @@ try:
 except Exception as e:   # noqa: BLE001 - no result written: counted as a failure below
     print(sys.argv[2], 'no result', type(e).__name__); sys.exit(0)
 print(sys.argv[2], 'steps', s.get('steps', 0), 'identical', s.get('identical', 0), 'DIFFERENT', s.get('DIFFERENT', 0),
-      'with a ban', s.get('steps with a ban', 0))
+      'with a ban', s.get('steps with a ban', 0), 'record bans', s.get('record bans', 0), 'replayed', s.get('record bans replayed', 0),
+      'RECORD_DIFFERS', s.get('RECORD DIFFERS', 0))
 PY
       [ $R = 0 ] || RC=$R
     done
@@ -53,7 +56,7 @@ PY
 done
 [ $N -gt 0 ] || { echo "no ban arm folder under $SMOKE" >> "$OUT/summary.txt"; RC=4; }
 grep -q 'no result' "$OUT/summary.txt" && RC=${RC/#0/5}
-awk '$0 ~ /DIFFERENT/ { for (i = 1; i <= NF; i++) if ($i == "DIFFERENT" && $(i + 1) != 0) bad = 1 } END { exit bad }' "$OUT/summary.txt" || RC=6
+awk '{ for (i = 1; i < NF; i++) if (($i == "DIFFERENT" || $i == "RECORD_DIFFERS") && $(i + 1) != 0) bad = 1 } END { exit bad }' "$OUT/summary.txt" || RC=6
 echo "$RC" > "$OUT/rc"
 echo "ban replay rc $RC; $N arms; summary $OUT/summary.txt"
 exit $RC
