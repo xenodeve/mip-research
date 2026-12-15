@@ -436,6 +436,25 @@ A100 can only be used for a limited time." The A100 runs on Colab compute units,
   a card with no measurement gets a short speed probe as the first stage of the session it would serve, never a session of its own.
   The nine-item report shows the calculation for each card considered (item 6) and the expected units (item 5).
 
+## The cycle with LANTA (developer, 2026-12-15)
+
+"นำ Lanta เข้ามาในวงจรและใช้ Colab เมื่อรีบ ไม่อยากใช้ SHr และ PC ไม่ว่างเท่านั้น | การใช้ Lanta จะต้องรอคิวดังนั้นส่วนที่ต้องการ การพัฒนาและทดสอบเป็น loop เร็วๆให้ใช้ PC หรือ Colab เช่น L4 แทน ถ้าเริ่มมั่นคงหรือดีพอแล้วก็ส่งไป Benchmark บน Lanta" (translated: "bring LANTA into the cycle, and use Colab only when in a hurry, not wanting to spend SHr, and the PC is not free | LANTA means waiting in a queue, so the parts that need development and testing in a fast loop use the PC, or Colab such as the L4, instead; once something is stable or good enough, send it to LANTA for the benchmark"). The developer's view the same day: LANTA's free partitions (A100 only, no SHr) beat the PC (much slower) and Colab
+(compute units); the paid SHr partitions are kept for the final benchmark results. So the order of a piece of work is:
+
+1. **Simulation** (replay, unit tests) on the PC, as before.
+2. **Fast loop on the PC layer** (development, smoke runs, pilots, fork tests: anything that is run, read and changed within
+   hours). The PC layer's rules stand unchanged (one locked config, both arms on one card, the nine-item report, the advisor).
+3. **Colab only when all three hold:** the work is in a hurry, spending LANTA SHr is not wanted, and the PC is not free. Then
+   the card is still chosen by calculation (the L4 first), one session carries every ready test, as before.
+4. **Benchmark on LANTA** once a mechanism is stable or good enough: whole-suite and paired measurements, the confirmation
+   rounds the rules above send to Colab, and the cross-model phase (Q10). Default partition: the free `gpu-limited`; the paid
+   `gpu` partition (SHr) only for a final benchmark result, with the developer's OK for that job. LANTA queues, so it is never
+   the fast loop. Its results carry `... · LANTA A100` and are never pooled with the PC layer or Colab.
+
+This amends every rule above that sends a confirmation or a benchmark to Colab ("Simulate until ...", "The PC layer", "One
+Colab session carries every test that is ready", CLAUDE.md rules 1, 1b, 1b2, 1c): LANTA takes that role; Colab stays as the
+fallback of step 3. A measurement round in progress finishes where it started (its arms stay on one card).
+
 ## LANTA: the lanta skill is mandatory (developer, 2026-12-15)
 
 "เขียน skill การใช้งาน Lanta ด้วยแล้วบังคับใช้ทั้งใน MIP และ DKV" (translated: "write a skill for using LANTA and enforce it in

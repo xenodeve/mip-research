@@ -61,6 +61,11 @@ The rules agents miss most, all in full in `AGENTS.md`:
    A frozen set measures once; once its round is read it becomes development rows and may be studied, and the next
    measurement (PC layer and A100) draws a new frozen set. On the A100: a
    5-minute smoke run, then the rest; check the compute-unit balance before opening a VM and stop it when the round ends.
+1a. **The cycle with LANTA** (developer, 2026-12-15: "นำ Lanta เข้ามาในวงจรและใช้ Colab เมื่อรีบ ไม่อยากใช้ SHr และ PC ไม่ว่างเท่านั้น | การใช้ Lanta จะต้องรอคิวดังนั้นส่วนที่ต้องการ การพัฒนาและทดสอบเป็น loop เร็วๆให้ใช้ PC หรือ Colab เช่น L4 แทน ถ้าเริ่มมั่นคงหรือดีพอแล้วก็ส่งไป Benchmark บน Lanta"): simulation → **fast loop on the PC layer** → **benchmark on
+   LANTA** once stable or good enough (free `gpu-limited` by default; paid SHr only for a final result, the developer's OK per
+   job). **Colab only when in a hurry, SHr not wanted and the PC not free** (L4 first, chosen by calculation). LANTA queues, so it
+   is never the fast loop. This amends rules 1, 1b, 1b2 and 1c where they send a confirmation or benchmark to Colab. Full rule in
+   `AGENTS.md`, "The cycle with LANTA".
 1b. **One Colab session carries every test that is ready** (developer, 2026-11-25, a main rule for every use of Colab): a session
    pays for its setup before any answer, so list every live test that is ready (smoke, Gate 1, fork tests, probes, a run) and run
    them in one session, in stages, the cheapest first, each only if the one before passed; a session for one test alone only when
