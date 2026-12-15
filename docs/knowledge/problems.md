@@ -680,6 +680,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   same test passed alone right after (78.7 s) and in the suite on `5317b1b`; `git diff 5317b1b 37f8488 -- tools/igc` is empty (checked: the ten files that differ are
   docs, results, `scripts/pc` and two test files).
 - **Cause:** NOT FOUND. A timing cause (the channel's step landing late under the suite's load) is a guess, not a finding; nothing read so far shows it.
+- **Shape against PB-47 (checked 2026-12-15 in `modules-cpu/suite/suite-b01cb01.log`, the assertion block alone):** the same shape as LANTA's `test_search_steer` failure: the act's event exists and its `applied` is False, `("'cab'", "'bca'", False)`; the test's stored thinking writes the wrong line, one more line, then `</think>`, so a service that lags the shim under the suite's load would take that `</think>` before the step back, the PB-47 path. **Consistent with PB-47, not shown:** the log holds the assertion only, not the event's `not_applied` reason (`no plan: the service made none` would be PB-47; `no plan in time` or `dropped` a plan wait).
 - **Status:** UNEXPLAINED, open. **Rule until it is explained:** the suite run before a fork `--go` must be clean, or each failure read and named (its assertion,
   whether it repeats alone and in the suite, and the diff of the code it runs); a failure that does not repeat is recorded here, never dropped as a flake.
 - **How not to repeat it:** a test whose outcome depends on a live channel step records, on failure, what it saw (the event and its timing), so a single failure can be read.
@@ -693,17 +694,41 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   it needed: (a) **the port:** the frozen tree's CUDA MathBackend is Windows-only, so the arms ran the Fraction backend (`FK_EXPR_DEVICE=fraction`; the PC runs `MIP_EXPR_DEVICE=cuda`);
   the smoke steered 0 values, so it did not compare the two backends' values; the server is its own `sm_80` build (sha256 `de6ea8f518ef7166`), the GGUF equal to the PC's; (b) **the reader
   finish:** the API reader and its key stay on the PC, so a LANTA folder ends `READER-PENDING` and `scripts/lanta/finish-on-pc.sh` copies it back and runs the reader on the PC, where `DONE` is
-  written; (c) **PC-only tests that fail on Linux:** `tools.test_pc_launchers` `FirstPassLauncher`, 18 tests, which depend on `/proc/winpid` and `engine_lock.py` (the Windows engine
+  written; (c) **PC-only tests that fail on Linux:** `tools.test_pc_launchers` `FirstPassLauncher`, 19 failures (18 written here before, corrected 2026-12-15 from the coordinator's count of the LANTA log), which depend on `/proc/winpid` and `engine_lock.py` (the Windows engine
   lock); `tools/test_stall_kill.py` already guards its pid lookup with `skipUnless(os.name == 'nt')`. (d) **Two `EndToEnd` tests failed in LANTA suite job 6809504**
-  (`test_py4_fork.EndToEnd.test_arms` and `test_search_steer.EndToEnd.test_run`); they are **under investigation in job 6809628**: no cause is stated here, and they are not called flaky. They may be the same kind of failure as PB-45 (above in this file) (an `EndToEnd` test failing in the full suite and passing alone, under load): **not established**, no common cause has been read.
+  (`test_py4_fork.EndToEnd.test_arms` and `test_search_steer.EndToEnd.test_run`); **cause found (PB-47):** the fake shim's channel had no `TCP_NODELAY`, so on Linux loopback each message waited ~40 ms (34-48 ms an ask in probe job 6809869, against <= 1.1 ms on the PC) and the service read a finding in the thinking after the driver had taken the reply that wrote `</think>`; the cut then left the phase `answer` (search: `no plan: the service made none`; V1: no `verified candidate close`). Fixed on the branch at `9e61059`, the LANTA confirmation (probe job 6809904, nagle and nodelay) pending.
 - **Cause:** the PC layer is not "the environment": it is one environment, and its Windows pieces (the pid lookup, the engine lock, the CUDA backend) sit inside tests and scripts that read as
   general. The greedy parity of 2026-12-15 was NOT_IDENTICAL, so LANTA's tokens are not the PC's.
 - **Fix or status:** the smoke recorded; the PC-only tests are listed above, not yet guarded or skipped for Linux (open: the master's call: guard them as `test_stall_kill` does, or run
-  the LANTA suite with them excluded and say so); the two `EndToEnd` failures are open until job 6809628 is read; what the `fresh-1211` fork stage on LANTA still needs before `--go` (shard
+  the LANTA suite with them excluded and say so); the two `EndToEnd` failures have their cause (PB-47), the fix's LANTA confirmation pending; what the `fresh-1211` fork stage on LANTA still needs before `--go` (shard
   rule, hours, the class of a Slurm `TIMEOUT`, the Fraction backend, the label, the reader finish) is in the [modules plan](../plans/2026-12-02-modules-master-plan.md), Next up item 1.
 - **How not to repeat it:** treat LANTA as its own environment, labelled `· LANTA A100` and never pooled with the PC layer or Colab; run the unit suite there before a stage and name each
   failure with its cause or "under investigation" (a skipped or excluded test is not a pass); a test that needs Windows says so and skips; state the MathBackend in every LANTA record;
   keep both arms of a pair and their reference in one job; the reader finish is a step of the stage, not an afterthought. (CM-12: does the harness actually run the new path.)
+
+### PB-47 A stream act read after the driver took the `</think>` that followed it left the answer in phase `answer`: its steer never planned, its close skipped
+- **Case:** a reader in the channel's service finds an act in the thinking (a step back with a steered value, a close) but the service reads the tokens later than the driver
+  takes the reply (the service lags the shim), and the reply already holds the model's `</think>`. The driver applies the act at its next take: the cut removes that `</think>`,
+  and the answer is in its thinking again, but the Rollout's phase stays `answer`. The service plans a queued steer only in the thinking, and the driver's close is for the thinking
+  only, so the steer is never planned and the close is skipped.
+- **Evidence (2026-12-15; fake llama-server, no model; the LANTA suite jobs 6809504 and 6809628 and probe job 6809869 at `ef0c3f7`, read by the author from probe.log):**
+  `test_search_steer.EndToEnd.test_run`: the step back taken, then `retrieved` with `applied` False, `not_applied` `no plan: the service made none`, and no `steered value`;
+  `test_py4_fork.EndToEnd.test_arms`, arm v1: the step back applied, the steered value done, the close taken as a `stream action`, and no `verified candidate close`. The same
+  tests at the same commit on the PC: both pass, with those events present. Every plan arrived (0 misses), but each ask after the first waited 34-48 ms on LANTA against
+  <= 1.1 ms on the PC: the fake shim's socket had no `TCP_NODELAY` (the engine's shim and the service set it), so on Linux loopback each small message waited for the last one's
+  ACK. The same flake was found for `--tool-open` on 2026-12-02 and fixed for that act alone (`2ed1e47`, a step back that removes `</think>` returns the answer to its thinking).
+- **Cause:** `Rollout.take_stream_action` restored the phase only for `act.by == 'tool_open'`.
+- **Fix or status:** on the branch, `de36c14` and `9e61059`: the phase goes back to `think` for any stream act whose cut removes the `</think>` and leaves none, when the answer has a
+  thinking of its own (`Rollout.thinking`; under `--no-think` a `</think>` the reply writes is answer text); the fake shim sets `TCP_NODELAY` (`--nagle` keeps the old socket as a
+  diagnostic). Tests red before: `test_search_steer.Driver.test_a_finding_applied_after_the_driver_took_the_close`, `test_code_check.V1SteerClose.test_the_close_applied_after_the_driver_took_the_models_close`
+  and `...test_no_think_a_cut_past_a_close_the_reply_wrote_stays_in_the_answer`, `test_q9_channel_ban.NoDelay`. LANTA confirmation: probe job 6809904 (`$OUT/nagle` must pass with the lag,
+  `$OUT/nodelay` must show it gone), pending. **Reach in real runs:** the fork continuations of PY4F_AL and PY4F_AL_TA cannot reach it (they start in phase `answer` after the bank's
+  `</think>`, the code reader acts in the thinking only, and the answer rewind and close cut from the answer's anchor, not through this path); LANTA's smoke2b records hold no stream
+  action; the PC's fresh-1211 stage-1 records (5 folders, 456 records) hold 341 stream actions, 292 `code_check` closes and as many `verified candidate close` events (a total, not matched one by one), and 49 code outputs
+  (46 applied, 2 dropped, 1 `no plan in time`), none `no plan: the service made none`. The frozen tree `5317b1b` keeps the old condition; whether to move the fork stage's tree is the
+  master's call.
+- **How not to repeat it:** a fix for one act's path is checked for every act that takes the same path (here every stream act, not `--tool-open` alone); a fake that stands in for
+  the engine copies the engine's socket options, or its timing hides or makes a race; an end-to-end test that fails records what it saw (PB-45).
 
 ---
 
@@ -1298,6 +1323,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   `(ev['stated'], ev['box'], ev['applied']) == ("'cab'", BOX, True)` (`BOX` = `"'bca'"`) ได้ `applied` เป็น False; test เดียวกันผ่านเมื่อรันเดี่ยวทันทีหลังจากนั้น (78.7 วินาที) และผ่านใน suite บน `5317b1b`;
   `git diff 5317b1b 37f8488 -- tools/igc` ว่าง (ตรวจแล้ว: สิบไฟล์ที่ต่างเป็น docs, results, `scripts/pc` และไฟล์ test สองไฟล์)
 - **สาเหตุ:** ยังไม่พบ สาเหตุเรื่องเวลา (step ของ channel มาช้าเมื่อ suite โหลดหนัก) เป็นการเดา ไม่ใช่ข้อค้นพบ; ยังไม่มีสิ่งที่อ่านแล้วแสดงเช่นนั้น
+- **รูปเทียบกับ PB-47 (ตรวจ 2026-12-15 ใน `modules-cpu/suite/suite-b01cb01.log` เฉพาะบล็อก assertion):** รูปเดียวกับที่ `test_search_steer` fail บน LANTA:
+  event ของการกระทำมีอยู่ แต่ `applied` เป็น False `("'cab'", "'bca'", False)`; thinking ที่เก็บไว้ของเทสต์เขียนบรรทัดผิด ตามด้วยอีกหนึ่งบรรทัด แล้วจึง `</think>`
+  ถ้า service ตาม shim ไม่ทันเพราะ suite โหลดหนัก driver จะรับ `</think>` นั้นก่อน step back ซึ่งคือเส้นทางของ PB-47 **สอดคล้องกับ PB-47 แต่ยังไม่ได้แสดง:** log มีแค่ assertion
+  ไม่มีเหตุผล `not_applied` ของ event (`no plan: the service made none` จะเป็น PB-47; `no plan in time` หรือ `dropped` จะเป็นเรื่องการรอ plan)
 - **สถานะ:** ยังอธิบายไม่ได้ เปิดอยู่ **กฎจนกว่าจะอธิบายได้:** suite ที่รันก่อน fork `--go` ต้องสะอาด หรืออ่านและระบุทุก failure (assertion ของมัน, ซ้ำหรือไม่เมื่อรันเดี่ยวและใน suite, และ diff ของโค้ดที่มันรัน);
   failure ที่ไม่ซ้ำบันทึกไว้ที่นี่ ไม่ทิ้งว่าเป็น flake
 - **วิธีไม่ให้ซ้ำ:** test ที่ผลขึ้นกับ step ของ channel ที่ทำงานจริง ควรบันทึกสิ่งที่เห็นเมื่อ fail (event และเวลา) เพื่อให้ failure ครั้งเดียวอ่านได้
@@ -1309,14 +1338,37 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   และ 6809517, 0.00 SHr, ราว 10 นาทีต่อ job) `pass-check` PASS ทั้งสองคู่ ทุก arm exit 0 record ครบ บรรทัด KV error 0: **การย้ายใช้ได้** สิ่งที่ต้องมี: (a) **การย้าย:** CUDA MathBackend ของ frozen tree ใช้ได้เฉพาะ Windows
   arm จึงรัน backend Fraction (`FK_EXPR_DEVICE=fraction`; PC รัน `MIP_EXPR_DEVICE=cuda`) smoke steer 0 ค่า จึงไม่ได้เทียบค่าของสอง backend; server เป็น build `sm_80` ของตัวเอง (sha256 `de6ea8f518ef7166`) GGUF เท่ากับของ PC;
   (b) **ขั้นจบด้วย reader:** API reader และ key อยู่บน PC เท่านั้น โฟลเดอร์ของ LANTA จึงจบที่ `READER-PENDING` และ `scripts/lanta/finish-on-pc.sh` copy กลับแล้วรัน reader บน PC ซึ่งเป็นที่เขียน `DONE`;
-  (c) **เทสต์ที่ใช้ได้เฉพาะ PC และ fail บน Linux:** `tools.test_pc_launchers` `FirstPassLauncher` 18 เทสต์ ซึ่งพึ่ง `/proc/winpid` และ `engine_lock.py` (engine lock ของ Windows); `tools/test_stall_kill.py` กันการหา pid ไว้แล้วด้วย
-  `skipUnless(os.name == 'nt')` (d) **เทสต์ `EndToEnd` สองตัว fail ใน suite job 6809504 ของ LANTA** (`test_py4_fork.EndToEnd.test_arms` และ `test_search_steer.EndToEnd.test_run`) **กำลังสอบสวนใน job 6809628:** ไม่ระบุสาเหตุที่นี่
-  และไม่เรียกว่า flaky อาจเป็นความล้มเหลวชนิดเดียวกับ PB-45 (ข้างบนในไฟล์นี้: เทสต์ `EndToEnd` ที่ fail ใน suite เต็มแต่ผ่านเมื่อรันเดี่ยว ภายใต้ load) **ยังพิสูจน์ไม่ได้** ยังไม่มีสาเหตุร่วมที่อ่านพบ
+  (c) **เทสต์ที่ใช้ได้เฉพาะ PC และ fail บน Linux:** `tools.test_pc_launchers` `FirstPassLauncher` fail 19 ตัว (ก่อนหน้านี้เขียนไว้ 18 แก้เมื่อ 2026-12-15 ตามที่ coordinator นับจาก log ของ LANTA) ซึ่งพึ่ง `/proc/winpid` และ `engine_lock.py` (engine lock ของ Windows); `tools/test_stall_kill.py` กันการหา pid ไว้แล้วด้วย
+  `skipUnless(os.name == 'nt')` (d) **เทสต์ `EndToEnd` สองตัว fail ใน suite job 6809504 ของ LANTA** (`test_py4_fork.EndToEnd.test_arms` และ `test_search_steer.EndToEnd.test_run`) **พบสาเหตุแล้ว (PB-47):** socket ของ channel ใน fake shim ไม่ได้ตั้ง `TCP_NODELAY` บน loopback ของ Linux ทุกข้อความจึงรอราว 40 ms
+  (ask ละ 34-48 ms ใน probe job 6809869 เทียบกับไม่เกิน 1.1 ms บน PC) service จึงอ่านเจอการกระทำใน thinking หลังจาก driver รับ reply ที่เขียน `</think>` ไปแล้ว และการตัดทิ้ง phase ไว้ที่ `answer`
+  (search: `no plan: the service made none`; V1: ไม่มี `verified candidate close`) แก้แล้วบน branch ที่ `9e61059` รอผลยืนยันบน LANTA (probe job 6809904 แบบ nagle และ nodelay)
 - **สาเหตุ:** PC layer ไม่ใช่ "สภาพแวดล้อม" แต่เป็นสภาพแวดล้อมหนึ่ง และชิ้นส่วน Windows ของมัน (การหา pid, engine lock, CUDA backend) อยู่ในเทสต์และสคริปต์ที่อ่านเหมือนใช้ได้ทั่วไป parity แบบ greedy ของ 2026-12-15 เป็น NOT_IDENTICAL
   token ของ LANTA จึงไม่ใช่ของ PC
 - **การแก้หรือสถานะ:** บันทึก smoke แล้ว; เทสต์ที่ใช้ได้เฉพาะ PC อยู่ในรายการข้างบน ยังไม่ได้กันหรือ skip บน Linux (เปิดอยู่: master ตัดสิน: กันแบบ `test_stall_kill` หรือรัน suite บน LANTA โดยตัดมันออกแล้วบอกไว้);
-  fail ของ `EndToEnd` สองตัวเปิดอยู่จนกว่าจะอ่าน job 6809628; สิ่งที่ขั้น fork ของ `fresh-1211` บน LANTA ยังต้องมีก่อน `--go` (กฎ shard จำนวนชั่วโมง การจัดชั้นของ Slurm `TIMEOUT` backend Fraction label ขั้นจบด้วย reader)
+  fail ของ `EndToEnd` สองตัวพบสาเหตุแล้ว (PB-47) รอผลยืนยันการแก้บน LANTA; สิ่งที่ขั้น fork ของ `fresh-1211` บน LANTA ยังต้องมีก่อน `--go` (กฎ shard จำนวนชั่วโมง การจัดชั้นของ Slurm `TIMEOUT` backend Fraction label ขั้นจบด้วย reader)
   อยู่ใน [แผน modules](../plans/2026-12-02-modules-master-plan.md) Next up ข้อ 1
 - **วิธีไม่ให้ซ้ำ:** ถือ LANTA เป็นสภาพแวดล้อมของตัวเอง ติด label `· LANTA A100` และไม่รวมกับ PC layer หรือ Colab; รัน unit suite บนนั้นก่อน stage และระบุทุก fail พร้อมสาเหตุหรือ "กำลังสอบสวน" (เทสต์ที่ skip หรือตัดออก
   ไม่นับว่าผ่าน); เทสต์ที่ต้องใช้ Windows ให้บอกและ skip; ระบุ MathBackend ในทุก record ของ LANTA; เก็บ arm ทั้งสองของคู่และ reference ไว้ใน job เดียว; ขั้นจบด้วย reader เป็นขั้นหนึ่งของ stage ไม่ใช่เรื่องที่ตามมาทีหลัง
   (CM-12: harness รันเส้นทางใหม่จริงหรือไม่)
+
+### PB-47 การกระทำของ stream ที่ถูกอ่านหลังจาก driver รับ `</think>` ที่ตามมาแล้ว ทิ้งคำตอบไว้ใน phase `answer`: steer ไม่เคยถูกวาง plan และ close ถูกข้าม
+- **กรณี:** ตัวอ่านใน service ของ channel เจอการกระทำใน thinking (step back พร้อมค่าที่ steer หรือ close) แต่ service อ่าน token ช้ากว่าที่ driver รับ reply (service ตาม shim ไม่ทัน)
+  และ reply นั้นมี `</think>` ของ model แล้ว driver ใช้การกระทำนั้นตอน take ครั้งถัดไป การตัดเอา `</think>` นั้นออก คำตอบจึงกลับไปอยู่ใน thinking แต่ phase ของ Rollout ยังเป็น `answer`
+  service วาง plan ให้ steer ที่รอคิวเฉพาะใน thinking และ close ของ driver ทำเฉพาะใน thinking steer จึงไม่ถูกวาง plan และ close ถูกข้าม
+- **หลักฐาน (2026-12-15; fake llama-server ไม่มี model; suite บน LANTA job 6809504 และ 6809628 และ probe job 6809869 ที่ `ef0c3f7` ผู้เขียนอ่านจาก probe.log):**
+  `test_search_steer.EndToEnd.test_run`: step back ถูกรับ แล้ว `retrieved` มี `applied` เป็น False `not_applied` เป็น `no plan: the service made none` และไม่มี `steered value`;
+  `test_py4_fork.EndToEnd.test_arms` arm v1: step back ถูกใช้ ค่าที่ steer จบครบ close ถูกรับเป็น `stream action` แต่ไม่มี `verified candidate close` เทสต์เดียวกันที่ commit เดียวกันบน PC
+  ผ่านทั้งคู่และมี event เหล่านั้นครบ ทุก plan มาถึง (พลาด 0) แต่ทุก ask หลังตัวแรกรอ 34-48 ms บน LANTA เทียบกับไม่เกิน 1.1 ms บน PC: socket ของ fake shim ไม่ได้ตั้ง `TCP_NODELAY`
+  (shim ของ engine และ service ตั้งไว้) บน loopback ของ Linux ข้อความเล็กแต่ละอันจึงรอ ACK ของอันก่อน flake แบบเดียวกันเคยเจอกับ `--tool-open` เมื่อ 2026-12-02 และแก้ไว้เฉพาะการกระทำนั้น
+  (`2ed1e47`: step back ที่เอา `</think>` ออกให้คำตอบกลับไปอยู่ใน thinking)
+- **สาเหตุ:** `Rollout.take_stream_action` คืน phase ให้เฉพาะ `act.by == 'tool_open'`
+- **การแก้หรือสถานะ:** บน branch ที่ `de36c14` และ `9e61059`: phase กลับเป็น `think` สำหรับการกระทำของ stream ทุกตัวที่การตัดเอา `</think>` ออกจนไม่เหลือ เมื่อคำตอบมี thinking ของตัวเอง
+  (`Rollout.thinking`; ภายใต้ `--no-think` `</think>` ที่ reply เขียนเป็นข้อความของคำตอบ); fake shim ตั้ง `TCP_NODELAY` (`--nagle` เก็บ socket แบบเดิมไว้ใช้วินิจฉัย) เทสต์ที่แดงก่อนแก้:
+  `test_search_steer.Driver.test_a_finding_applied_after_the_driver_took_the_close`, `test_code_check.V1SteerClose.test_the_close_applied_after_the_driver_took_the_models_close`
+  และ `...test_no_think_a_cut_past_a_close_the_reply_wrote_stays_in_the_answer`, `test_q9_channel_ban.NoDelay` ผลยืนยันบน LANTA: probe job 6809904 (`$OUT/nagle` ต้องผ่านทั้งที่มี lag
+  `$OUT/nodelay` ต้องแสดงว่า lag หายไป) ยังรออยู่ **ผลต่อการรันจริง:** continuation ของ fork ใน PY4F_AL และ PY4F_AL_TA ไปไม่ถึงเส้นทางนี้ (เริ่มใน phase `answer` หลัง `</think>` ของ bank
+  ตัวอ่านโค้ดทำงานเฉพาะใน thinking และ answer rewind กับ answer close ตัดจาก anchor ของคำตอบ ไม่ได้ผ่านเส้นทางนี้); record ของ smoke2b บน LANTA ไม่มี stream action เลย; record ของ stage 1
+  ของ fresh-1211 บน PC (5 โฟลเดอร์ 456 record) มี stream action 341 ครั้ง close ของ `code_check` 292 ครั้ง และ `verified candidate close` 292 ครั้งเท่ากัน (นับรวม ไม่ได้จับคู่ทีละอัน) และ code output 49 ครั้ง (ใช้ได้ 46, dropped 2,
+  `no plan in time` 1) ไม่มี `no plan: the service made none` เลย frozen tree `5317b1b` ยังเป็นเงื่อนไขเดิม การย้าย tree ของขั้น fork เป็นการตัดสินของ master
+- **วิธีไม่ให้ซ้ำ:** การแก้เส้นทางของการกระทำหนึ่ง ต้องตรวจกับทุกการกระทำที่ผ่านเส้นทางเดียวกัน (ที่นี่คือทุกการกระทำของ stream ไม่ใช่แค่ `--tool-open`); fake ที่ใช้แทน engine ต้องลอก
+  option ของ socket จาก engine ไม่อย่างนั้นจังหวะเวลาของมันจะซ่อนหรือสร้าง race ขึ้นมาเอง; เทสต์ end-to-end ที่ fail ต้องบันทึกสิ่งที่เห็น (PB-45)
