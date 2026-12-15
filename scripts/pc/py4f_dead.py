@@ -32,7 +32,8 @@ at an exit death or short records, the bound min(live, answers with no record) (
 in-flight list, so this is a bound, not a count). dead.json holds the matched lines (number,
 clock, class, the slots processing and their counts), the answers each hit, the sticky set with the reason, the hit set, the exits and
 the verdict, and per arm `started` (its arm.json exists: the run began) and `begun_no_record` (the keys its run wrote as begun,
-<arm>/begun.json, with no record; None with no such file); --write writes dead.json, rerun-keys-<arm>.json for each arm with a hit answer, and DEAD (one line, the reason) when dead.
+<arm>/begun.json, with no record; None with no such file), and `stopped_by` when the runner met SIGTERM in this attempt (its TERM mark,
+py4f_fork.sh: a Slurm time limit or a stop; a record of how it ended, not a reason of its own: the hit and sticky sets are as above); --write writes dead.json, rerun-keys-<arm>.json for each arm with a hit answer, and DEAD (one line, the reason) when dead.
 """
 import argparse
 import json
@@ -230,7 +231,9 @@ def judge(fold, arms, bank=None, samples=2, prev=None):
         if (exits[a] in (0, None) and not missing[a]) or _live(fold, a) is None:
             return None
         return min(_live(fold, a), len(missing[a]))
-    return dict(folder=str(fold), dead=bool(why), why=why, pool=log['pool'], placed_by=how, slack_s=SLACK_S,
+    term = fold / 'TERM'
+    stopped = dict(stopped_by=dict(signal='TERM', at=term.read_text(encoding='utf-8', errors='replace').strip())) if term.exists() else {}
+    return dict(folder=str(fold), dead=bool(why), why=why, pool=log['pool'], placed_by=how, slack_s=SLACK_S, **stopped,
                 lines=[{k: v for k, v in h.items()} for h in lines],
                 arms={a: dict(records=len(recs[a]), expected=None if expected[a] is None else len(expected[a]), exit=exits[a],
                               missing=missing[a], sticky=dict(sorted(sticky[a].items())), hit=sorted(hit[a]),

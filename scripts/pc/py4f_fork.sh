@@ -50,6 +50,11 @@
 # judged, read by rule and written READER-PENDING, never DONE; on the PC the reader is run on each arm folder and read-ban again: the
 # script's own resume is not that path, as py4f_dead.py reads arm.json's bank path, written where the run was); FK_SETUP_EXTRA is
 # appended to each setup line.
+# SIGTERM (a Slurm time limit: TIMEOUT sends SIGTERM to the job's processes and SIGKILL 30 s later, LANTA's OverTimeLimit 0 and
+# KillWait 30 per the lanta skill; or a scancel; or a kill on the PC): while a bank's server runs, the trap marks the attempt
+# (<attempt>/TERM, the time; py4f_dead.py copies it into dead.json as stopped_by), stops the server and the stall watcher, and the
+# script starts no other arm and no other bank: it judges the attempt at once (py4f_dead.py) and stops (exit 4), so the next --go goes
+# straight to -r2 with the hit answers only. Outside a server's run TERM keeps its default (the script ends there).
 [ -n "${DRY+x}${GO+x}" ] && { echo "DRY or GO is set in the environment: unset it; the mode is the first argument (--dry or --go)"; exit 1; }
 MODE=${1:-}; SHA=${2:-}; SETN=${3:-}
 USAGE="usage: sh py4f_fork.sh --dry|--go SHA SET [--pair py4fal|py4fta] [--live N] BANK..."
@@ -117,6 +122,7 @@ if [ $PAIR = py4fta ]; then   # and PY4F_AL_TA is PY4F_AL with the one flag --tu
     "$(FLAGS_OF PY4F_AL_TA)" "$(FLAGS_OF PY4F_AL)" || { echo "PY4F_AL_TA is not PY4F_AL with --turn-anchor added in the frozen tree"; exit 1; }
 fi
 DRYRUN=0; [ $MODE = --dry ] && DRYRUN=1
+STOP=0   # 1 once SIGTERM met the script during a server's run (the trap below): no other arm or bank starts
 say() { echo "$*"; }
 
 pick() {  # $1 base path, $2 completeness test function: base, base-r2, ... (a complete one is returned as is)
@@ -197,20 +203,24 @@ fork_one() {  # $1 the bank file
   CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU MIP_CHANNEL=127.0.0.1:$MIP_PORT $SRV -m $GGUF -ngl 999 -c $FK_CTX -np $((FK_LIVE + 1)) -kvu -fa on \
     -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port $PORT --no-webui > $OUT/llama.log 2>&1 &
   SP=$!
-  if [ $LOCK = 1 ]; then trap "kill $SP 2>/dev/null; python $REPO/scripts/pc/engine_lock.py release --gpu $GPU --owner $OWNER" EXIT INT TERM
-  else trap "kill $SP 2>/dev/null" EXIT INT TERM; fi
+  if [ $LOCK = 1 ]; then trap "kill $SP 2>/dev/null; python $REPO/scripts/pc/engine_lock.py release --gpu $GPU --owner $OWNER" EXIT INT
+    trap "STOP=1; date +%FT%T > $OUT/TERM; kill $SP 2>/dev/null; [ -n \"\${WP:-}\" ] && kill \$WP 2>/dev/null; python $REPO/scripts/pc/engine_lock.py release --gpu $GPU --owner $OWNER" TERM
+  else trap "kill $SP 2>/dev/null" EXIT INT
+    trap "STOP=1; date +%FT%T > $OUT/TERM; kill $SP 2>/dev/null; [ -n \"\${WP:-}\" ] && kill \$WP 2>/dev/null" TERM; fi
   for i in $(seq 1 $HEALTH_TRIES); do curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok && break; sleep 2; done
   if ! curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok; then   # no arm ran: the folder is reused, never judged (PB-43)
     kill $SP 2>/dev/null; wait $SP 2>/dev/null
     [ $LOCK = 1 ] && python $REPO/scripts/pc/engine_lock.py release --gpu "$GPU" --owner "$OWNER"
     trap - EXIT INT TERM
     mv $OUT/llama.log $OUT/llama-nostart.log; rm -f $OUT/server-wall
+    [ -f $OUT/TERM ] && mv $OUT/TERM $OUT/TERM-before-any-arm   # a stop before any arm: the folder is reused as one that never started
     say "fork $NAME: the server did not start (its log: $OUT/llama-nostart.log): no arm ran; the same --go reuses $OUT (no rerun spent)"
     return 4
   fi
   RC=0
   for ARM in $ARMS; do
     [ $RC = 0 ] || break
+    [ $STOP = 1 ] && { say "SIGTERM: $ARM not started (a time limit or a stop); the attempt is judged now"; break; }
     KEYS=
     if [ -n "$PREV" ]; then
       if [ ! -f $PREV/rerun-keys-$ARM.json ]; then   # no hit answer of this arm (its answers known, checked above): not rerun; an
@@ -226,15 +236,20 @@ fork_one() {  # $1 the bank file
       --live $FK_LIVE --channel-port $MIP_PORT $KEYS > $OUT/$ARM.log 2>&1)
     RC=$?
     echo "tir4b exit $RC" >> $OUT/$ARM.log
-    wait $WP
+    wait $WP; WP=
     [ $RC = 0 ] || say "$ARM exit $RC: the stage stops (an arm after it does not start; py4f_dead.py expects it whole)"
   done
-  kill $SP; wait $SP 2>/dev/null
+  kill $SP 2>/dev/null; wait $SP 2>/dev/null
   [ $LOCK = 1 ] && python $REPO/scripts/pc/engine_lock.py release --gpu "$GPU" --owner "$OWNER"
   trap - EXIT INT TERM
+  if [ $STOP = 1 ] && ! started $OUT; then   # SIGTERM before any arm began: no run here, reused by the next --go (no rerun spent)
+    mv $OUT/llama.log $OUT/llama-nostart.log; rm -f $OUT/server-wall; mv $OUT/TERM $OUT/TERM-before-any-arm 2>/dev/null
+    say "fork $NAME: stopped by SIGTERM before any arm began: no arm ran; the same --go reuses $OUT (no rerun spent)"; return 4
+  fi
   fi
   dead_of $OUT $PREV > $OUT/dead.log 2>&1 || { say "fork $NAME: py4f_dead.py failed on $OUT: stop"; return 4; }
   say "fork $NAME: $(tail -n 1 $OUT/dead.log | cut -c1-300)"
+  [ $STOP = 1 ] && { say "fork $NAME: stopped by SIGTERM ($OUT/TERM), judged; no other arm or bank starts; the next --go goes on from its dead.json"; return 4; }
   python -c "import json,sys; seen=set(); [print(json.dumps(dict(id=x['id'], suite=x['suite'], question=x['question'], answer=x['answer']))) for x in map(json.loads, open(sys.argv[1], encoding='utf-8')) if not (x['id'] in seen or seen.add(x['id']))]" $BANK > $OUT/rows.jsonl
   [ $READER = 1 ] || say "fork $NAME: no API reader here (FK_READER=0): its verdicts are made on the PC"
   for ARM in $ARMS; do
