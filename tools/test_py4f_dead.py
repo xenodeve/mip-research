@@ -2,7 +2,8 @@
 the records' wall times, never by hand; the runaway (a `length` / `loop uncaught` finish, or the answer that filled the pool) is sticky,
 fixed wrong in every attempt and never rerun; the other answers in flight at a dead line are hit and rerun alone; the read over the
 attempts (py4d_fork.load_chain, read-ban / read-pair --attempts) keeps the first attempt's record unless a later one replaced a hit
-answer, and reports a last dead attempt's hit answers unmeasured. Also stage A's runaway stop (py4d_fork.RUNAWAY_TOKENS since the
+answer; of a last dead attempt's hit answers, one with no record is scored `length` in its arm and stays in the pairs (advisor
+2026-12-15, read rules A7 no_record_2026_12_15) and one with a record is reported unmeasured. Also stage A's runaway stop (py4d_fork.RUNAWAY_TOKENS since the
 last act, finish `loop uncaught`) and py4f_cut.py read's classing of a `length` / `loop uncaught` finish. Synthetic folders and the
 toy tokenizer only: no stored record, no engine, no GPU."""
 import json
@@ -186,7 +187,8 @@ class Judge(unittest.TestCase):
 
 class Chain(unittest.TestCase):
     """read_ban over the attempts: the first attempt stands, a hit answer is replaced by the rerun, the sticky answer is wrong /
-    `length` in every attempt, a last dead attempt's hit answers are unmeasured; without --attempts the read is as before."""
+    `length` in every attempt; a last dead attempt's hit answer with no record is a `length` answer in its arm, in the pairs and
+    listed apart (advisor 2026-12-15), one with a record is unmeasured; without --attempts the read is as before."""
     write = TF.ReadBan.write
 
     def setUp(self):
@@ -245,7 +247,7 @@ class Chain(unittest.TestCase):
         self.assertEqual(out['attempts']['no_record_pairs'], dict(ref=[], ban=['b#0'], pairs=1, questions=1, ids=['b#0']))
         self.assertEqual(out['attempts']['ban']['no_record'], ['b#0'])
         self.assertEqual(out['length_wrong']['length_answers']['ban']['ids'], ['a#0', 'b#0'])   # the runaway and the no-record answer
-        self.assertEqual(out['finish']['ban'], {'stop': 2, 'length': 1})
+        self.assertEqual(out['finish']['ban'], {'stop': 1, 'length': 2})   # a (sticky) and b (no record)
 
     # ---- an answer with no record after the last attempt, per arm (advisor ruling 2026-12-15) -------------------------------------
 

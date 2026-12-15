@@ -36,7 +36,8 @@
 # -r3: py4d_fork.py run --keys), never the runaway (sticky: it stays wrong / `length`). An arm that never started in the dead attempt
 # (an arm before it died) is expected whole (py4f_dead.py --bank / --prev), so all its answers are hit and it runs in full; an arm with
 # no hit answer is not rerun: an empty record list for the read and a log line saying so, no `tir4b exit` line (none ran);
-# after -r3 no further rerun: the stage is read over its attempts with the answers still hit reported unmeasured. read-ban (and
+# after -r3 no further rerun: the stage is read over its attempts; a hit answer with no record is scored `length` in its arm and
+# stays in the pairs, one with a record is reported unmeasured (A7 no_record_2026_12_15). read-ban (and
 # read-pair) read over the attempts (--attempts: the first attempt's record stands unless a later one replaced a hit answer).
 [ -n "${DRY+x}${GO+x}" ] && { echo "DRY or GO is set in the environment: unset it; the mode is the first argument (--dry or --go)"; exit 1; }
 MODE=${1:-}; SHA=${2:-}; SETN=${3:-}
@@ -136,11 +137,11 @@ fork_one() {  # $1 the bank file
   OUT=$(pick $BASEF fk_open); OWNER=py4f-$SETN-$NAME$SUFFIX
   PREV=$(prev_of $BASEF $OUT)
   if [ $OUT = $BASEF-r4 ]; then   # the rerun cap: 2 reruns (-r2, -r3); the stage is read over its three attempts
-    say "fork $NAME: $BASEF-r3 is dead too: no further rerun (A5 rule d, at most 2); read over the attempts, its hit answers unmeasured"
+    say "fork $NAME: $BASEF-r3 is dead too: no further rerun (A5 rule d, at most 2); read over the attempts (an answer with no record scored length, a hit answer with a record unmeasured: A7 no_record_2026_12_15)"
     [ $DRYRUN = 1 ] && return 0
     (cd $TREE && PYTHONPATH=$TREE $F read-ban --tree $TREE --bank $BANK --ref $BASEF-r3/$PAIR-ref --ban $BASEF-r3/$PAIR \
       --attempts $(chain_to $BASEF $BASEF-r3) --out $BASEF-r3/read-$PAIR.json > $BASEF-r3/read-$PAIR.log 2>&1)
-    say "read-ban $NAME over the attempts exit $? (not DONE: the unmeasured pairs are in its attempts block)"
+    say "read-ban $NAME over the attempts exit $? (not DONE: the no-record and unmeasured pairs are in its attempts block)"
     return 4
   fi
   if [ $DRYRUN = 1 ]; then

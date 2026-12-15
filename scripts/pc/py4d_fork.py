@@ -1212,9 +1212,14 @@ def load_chain(arm_dirs):
     each attempt, in order (fork-<bank>, -r2, -r3); each attempt's fork folder holds py4f_dead.py's dead.json. The first attempt's
     record stands for every answer; an attempt's records replace only the answers the attempt before it named `hit` (in flight at a
     dead line, not the runaway); an answer `sticky` in ANY attempt (it finished `length` / `loop uncaught`, or it filled the pool) is
-    fixed as finish `length` (its stored finish and rule verdict kept beside, a diagnostic) and is never replaced; the `hit` answers
-    of a last attempt that is itself dead are unmeasured (listed, out of the pairs, nothing dropped silently). Returns (records,
-    verdicts, cuts, cut verdicts, summary)."""
+    fixed as finish `length` (its stored finish and rule verdict kept beside, a diagnostic) and is never replaced. A last attempt
+    that is itself dead (read rules A7 no_record_2026_12_15, advisor 2026-12-15, superseding A5 corrected_2 rule.3_after_the_cap's
+    UNMEASURED for an answer with no record, whatever stopped the attempt): each of its `hit` answers that has NO record over the
+    attempts is scored a `length` answer (no_record_record: finish `length`, right False, no verdict, so wrong on rule and reader),
+    stays in the pairs and is listed apart (summary `no_record`); a `hit` answer that HAS a record there is still unmeasured (listed,
+    out of the pairs, nothing dropped silently; that case was not ruled on 2026-12-15). The function does not count attempts: the
+    runner reads a chain that ends dead only after -r3 (py4f_fork.sh, the -r4 branch). Returns (records, verdicts, cuts, cut verdicts,
+    summary)."""
     arm_dirs = [Path(d) for d in arm_dirs]
     arm = arm_dirs[-1].name
     if any(d.name != arm for d in arm_dirs):
@@ -1264,14 +1269,33 @@ def load_chain(arm_dirs):
         elif k in R:
             R[k] = dict(R[k], sticky=s)
     last = deads[-1] or {}
-    unmeasured = sorted(set((last.get('arms') or {}).get(arm, {}).get('hit') or ())) if last.get('dead') else []
+    hit_last = sorted(set((last.get('arms') or {}).get(arm, {}).get('hit') or ())) if last.get('dead') else []
+    no_record = [k for k in hit_last if k not in R]
+    unmeasured = [k for k in hit_last if k in R]
+    for k in no_record:   # no record after the last attempt: a `length` answer of this arm (advisor 2026-12-15), in the pairs
+        R[k] = no_record_record(k, arm, arm_dirs[-1].parent.name)
+        V.pop(k, None)
     for k in unmeasured:
         R.pop(k, None)
         V.pop(k, None)
-    for c in [c for c in C if _base_key(c) in set(unmeasured)]:
+    for c in [c for c in C if _base_key(c) in set(hit_last)]:
         C.pop(c)
         CV.pop(c, None)
-    return R, V, C, CV, dict(arm=arm, attempts=summary, sticky=dict(sorted(sticky.items())), unmeasured=unmeasured)
+    return R, V, C, CV, dict(arm=arm, attempts=summary, sticky=dict(sorted(sticky.items())), unmeasured=unmeasured,
+                             no_record=no_record)
+
+
+NO_RECORD_WHY = 'no record after the last attempt: scored length (advisor 2026-12-15, read rules A7 no_record_2026_12_15)'
+
+
+def no_record_record(key, arm, attempt):
+    """The placeholder of an answer with no record after the last attempt (load_chain): finish `length` (py4d_fork.WRONG_FINISHES),
+    right False, no text, no event and no verdict, so it is wrong on the rule, on the reader and on the corrected and length-wrong
+    counts; `no_record` names the attempt it was hit in. read_ban keeps it out of the per-step summaries (no ban step was read)."""
+    rid, s = key.rsplit('#', 1)
+    return dict(id=rid, sample=int(s), fork_arm=arm, reference=is_reference(arm), right=False, finish='length', text='', events=[],
+                shadow_bans=[], first_reply_ids=[], fork_prefix_tokens=0, continuation_tokens=0, seconds=0.0, tokens=0,
+                no_record=dict(attempt=attempt, why=NO_RECORD_WHY))
 
 
 def read_ban(dir_ref, dir_ban, rows, pairs=None, chains=None):
@@ -1305,6 +1329,8 @@ def read_ban(dir_ref, dir_ban, rows, pairs=None, chains=None):
         by_id.setdefault(r['id'], []).append(r)
 
     def row_of(x):
+        if x.get('no_record'):   # a placeholder (load_chain): no text, no event, no ban step; nothing of the bank row is read
+            return {}
         k = x.get('orig_key') or (f"{x['id']}#{int(x['fork_sample'])}" if x.get('fork_sample') is not None else None)
         if k is not None:
             return by_fork.get(k) or {}
@@ -1383,7 +1409,8 @@ def read_ban(dir_ref, dir_ban, rows, pairs=None, chains=None):
     out['after_ban'] = after
     part, differs = {}, []
     for k in keys:
-        where, same = _parting(R[k], B[k])
+        where, same = ('an arm with no record (scored length)', True) if R[k].get('no_record') or B[k].get('no_record') \
+            else _parting(R[k], B[k])
         part.setdefault(where, []).append(k)
         if not same:
             differs.append(k)
@@ -1422,16 +1449,21 @@ def read_ban(dir_ref, dir_ban, rows, pairs=None, chains=None):
     out['answer_acts'] = acts
     # PY4f (--code-ban-read): the steps where the false side was 'unknown' (no ban from that value there), and the ban's time per
     # step; None for a folder whose records carry no such counter (a PY4e arm, or a tree before them)
-    out['ban_read_unknown'] = {n: unknown_summary([X[k] for k in keys], keys) for n, X in (('ref', R), ('ban', B))}
-    out['ban_step_ms'] = {n: time_summary([X[k] for k in keys]) for n, X in (('ref', R), ('ban', B))}
+    rec_keys = {n: [k for k in keys if not X[k].get('no_record')] for n, X in (('ref', R), ('ban', B))}   # placeholders read no step
+    out['ban_read_unknown'] = {n: unknown_summary([X[k] for k in rec_keys[n]], rec_keys[n]) for n, X in (('ref', R), ('ban', B))}
+    out['ban_step_ms'] = {n: time_summary([X[k] for k in rec_keys[n]]) for n, X in (('ref', R), ('ban', B))}
     out['stop']['ban: an answer close that ended on a value proved false'] = sorted(closed_false)
     out.update(read_extras(R, B, vr, vb, keys, cuts, row_of))
     for name in ('rule', 'reader'):   # the stop read on the counts with a `length` answer wrong (fresh-1211's rule d, addendum A5)
         out['stop'][f'a right answer turned wrong ({name}, length wrong)'] = out['length_wrong'][name]['ref_only_ids']
     if chains is not None:   # the attempts read (rule d as corrected): what each attempt held, the sticky answers, the unmeasured
         pairs_out = sorted(gone)
+        # the pairs with an answer that has no record after the last attempt: scored `length` in its arm, IN the counts, listed apart
+        nr = sorted((set(chain_ref['no_record']) | set(chain_ban['no_record'])) & set(keys))
         out['attempts'] = dict(ref=chain_ref, ban=chain_ban,
-                               unmeasured_pairs=dict(pairs=len(pairs_out), questions=q(pairs_out), ids=pairs_out))
+                               unmeasured_pairs=dict(pairs=len(pairs_out), questions=q(pairs_out), ids=pairs_out),
+                               no_record_pairs=dict(ref=chain_ref['no_record'], ban=chain_ban['no_record'], pairs=len(nr), questions=q(nr),
+                                                    ids=nr))
     return out
 
 
@@ -1568,7 +1600,8 @@ def read_pair(dir_base, dir_new, rows, chains=None):
     acts = {k: turn_acts(B[k]) for k in keys}
     acted = [k for k in keys if acts[k]]
     extra = {} if chains is None else dict(attempts=dict(base=fwd['attempts']['ref'], new=fwd['attempts']['ban'],
-                                                        unmeasured_pairs=fwd['attempts']['unmeasured_pairs']))
+                                                        unmeasured_pairs=fwd['attempts']['unmeasured_pairs'],
+                                                        no_record_pairs=ren(fwd['attempts']['no_record_pairs'])))
     return dict(**extra, arms=dict(base=fwd['arms']['ref'], new=fwd['arms']['ban']), pairs=fwd['pairs'], questions=fwd['questions'],
                 only_one_arm=fwd['only_one_arm'], missing_verdicts=ren(fwd['missing_verdicts']),
                 rule=pair_block(fwd['rule']), reader=pair_block(fwd['reader']),
