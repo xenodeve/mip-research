@@ -1413,8 +1413,8 @@ def read_ban(dir_ref, dir_ban, rows, pairs=None, chains=None):
             cuts[n] = {_key(c): c for c in (json.loads(p.read_text(encoding='utf-8')) if p.exists() else [])}
             cutv[n] = _verdicts(Path(d) / 'cut')
     else:
-        R, vr, cuts['ref'], cutv['ref'], chain_ref = load_chain(chains['ref'])
-        B, vb, cuts['ban'], cutv['ban'], chain_ban = load_chain(chains['ban'])
+        R, vr, cuts['ref'], cutv['ref'], chain_ref = load_shards(chains['ref'])
+        B, vb, cuts['ban'], cutv['ban'], chain_ban = load_shards(chains['ban'])
         gone = set(chain_ref['unmeasured']) | set(chain_ban['unmeasured']) | set(chain_ref['not_begun']) | set(chain_ban['not_begun'])
         for X in (R, B):   # a pair with either answer unmeasured or never begun is out of the pairs, reported apart
             for k in gone:
@@ -1731,6 +1731,42 @@ def read_pair(dir_base, dir_new, rows, chains=None):
                                    by_key={k: acts[k] for k in acted}))
 
 
+def load_shards(chains):
+    """One arm over a sharded stage (scripts/lanta/shard_bank.py: the bank cut in line order, each shard its own fork folder, chain
+    and job): `chains` is either one chain (the arm's folder per attempt, load_chain) or a list of chains, one per shard. Each shard's
+    chain is read by load_chain's rule d on its own (a hit answer is replaced by its own shard's rerun; the -r3 placeholder is
+    per shard); the records, verdicts and cuts are then put together, with the keys of different shards disjoint (a key in two
+    shards is refused: shards are slices of one bank). The summary keeps every attempt and lists `shards` (the attempts' folder
+    names, per shard). Returns load_chain's five values."""
+    if not chains or not isinstance(chains[0], (list, tuple)):
+        return load_chain(chains)
+    R, V, C, CV = {}, {}, {}, {}
+    summ = dict(arm=None, attempts=[], shards=[], sticky={}, unmeasured=[], no_record=[], not_begun=[])
+    seen = {}
+    for ch in chains:
+        r, v, c, cv, s = load_chain(ch)
+        name = Path(ch[0]).parent.name
+        mine = set(r) | set(s['unmeasured']) | set(s['not_begun']) | {_base_key(k) for k in c}
+        for k in mine:
+            if k in seen and seen[k] != name:
+                raise ValueError(f'{k} in two shards ({seen[k]}, {name}): shards are disjoint slices of one bank')
+            seen[k] = name
+        if summ['arm'] not in (None, s['arm']):
+            raise ValueError(f"one arm over the shards: {summ['arm']} and {s['arm']}")
+        summ['arm'] = s['arm']
+        R.update(r)
+        V.update(v)
+        C.update(c)
+        CV.update(cv)
+        summ['attempts'] += s['attempts']
+        summ['shards'].append([Path(d).parent.name for d in ch])
+        summ['sticky'].update(s['sticky'])
+        for f in ('unmeasured', 'no_record', 'not_begun'):
+            summ[f] = sorted(summ[f] + list(s[f]))
+    summ['sticky'] = dict(sorted(summ['sticky'].items()))
+    return R, V, C, CV, summ
+
+
 def chain_of(arm_dir, attempts):
     """The arm folder `arm_dir` over the attempt folders `attempts` (fork folders in order, the last holding `arm_dir`), or None."""
     if not attempts:
@@ -1758,7 +1794,13 @@ def cmd_read_ban(a):
     use_tree(a.tree)
     rows = [json.loads(ln) for ln in Path(a.bank).read_text(encoding='utf-8').splitlines() if ln.strip()]
     seed_step_backs(rows, a.work)
-    cr, cb = chain_of(a.ref, a.attempts), chain_of(a.ban, a.attempts)
+    if a.shard:   # one --shard per shard: its fork folders in attempt order; --ref / --ban name the arms (their folder names)
+        if a.attempts:
+            raise SystemExit('--shard and --attempts do not go together')
+        cr = [[Path(f) / Path(a.ref).name for f in s] for s in a.shard]
+        cb = [[Path(f) / Path(a.ban).name for f in s] for s in a.shard]
+    else:
+        cr, cb = chain_of(a.ref, a.attempts), chain_of(a.ban, a.attempts)
     out = dict(ref=str(a.ref), ban=str(a.ban), **read_ban(a.ref, a.ban, rows, chains=None if cr is None else dict(ref=cr, ban=cb)))
     Path(a.out).write_text(json.dumps(out, indent=1) + '\n', encoding='utf-8')
     print(json.dumps({k: v for k, v in out.items() if k not in ('audit', 'parting')}, indent=1))
@@ -1817,6 +1859,9 @@ def main(argv=None):
     e.add_argument('--out', required=True)
     e.add_argument('--attempts', nargs='+', help="the stage's fork folders in attempt order (fork-<bank>, -r2, -r3), the last holding "
                                                "--ref and --ban: the read over the attempts (rule d as corrected, py4f_dead.py's dead.json)")
+    e.add_argument('--shard', action='append', nargs='+', help="one shard's fork folders in attempt order (fork-<bank>-cNN, -r2, -r3); "
+                                                               "repeated, one per shard: the whole bank read over its shards (load_shards); "
+                                                               "--ref and --ban then name the arms by their folder names")
     t = sub.add_parser('read-pair', help='two ban arms against each other on the same bank and seeds (TWO_BANS: py4fta against '
                                          'py4fal)')
     t.add_argument('--tree', required=True)

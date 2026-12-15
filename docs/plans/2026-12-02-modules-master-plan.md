@@ -451,6 +451,17 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    `--code-check` and `--code-ban-read` use `ast` readers; the readers that do call it count only), so Fraction against CUDA changes no record, ban or count; (6) `finish-on-pc.sh` and
    `pass-check.sh` read a chain of attempts (the reader on every attempt); node parity `scripts/lanta/parity.sbatch`; copy-back `scripts/lanta/pack-back.sh` / `unpack-back.sh`.
    The amendment that pins these (label, tree, live, job shape, TIMEOUT class, backend, node parity, reader finish, copy-back) is a DRAFT with the master, not committed here.
+   **Updated 2026-12-16 after the TIMEOUT rehearsals (LANTA jobs 6810307 at `-t 9`, 6810310, 6810311 at `-t 11`, 6810313, run by the master agent; read and built by a subagent, CPU;
+   [record](../../results/lanta/rehearsal-2026-12-16/README.md); PB-46 (i)-(k)):** the stop path works on LANTA (a lead TERM between the arms and inside the banned arm, each judged
+   at once; `-r2` PASS; to3 finished on the PC, DONE). **A slow answer after `</think>`** (6810310) ran at 154-231 ms a token while decode stayed at 29-45 ms and dragged
+   its arm about 7x: the channel's per-token wait before sampling, its growing part not found; at its line it reaches about 167k cells by a 24 h wall (alone, short of the pool;
+   with the room bank's longest co-flyers the shared pool fills at about 83k cells, so a TIMEOUT or a pool-full stall). So (1) and (2) above are replaced: the hours refitted on every LANTA arm (`scripts/lanta/fork_hours_refit.py`,
+   [`hours-fresh1211-refit.json`](../../results/lanta/rehearsal-2026-12-16/hours-fresh1211-refit.json)): 1.1 h low, 5.0 h a pair with no slow answer, the wall with one;
+   "11.53 / 13.52 h with one runaway" withdrawn (ERRATA MR-74); **the shard rule:** the room bank in 3 line-order shards of at most 23 lines (`scripts/lanta/shard_bank.py`),
+   the right bank whole, one job per shard and pair with both arms and the reference (`fork-fresh1211.sbatch` `FRESH_BANKS`), and the whole bank read once over the shards on
+   the PC (`finish-on-pc.sh`, `read-ban --shard`). A chain dead at `-r3` is now finished on the PC as `READ-CAPPED` (never `DONE`). For the master: the room's 3 shards are a lower bound (the drag 7.19 is a snapshot); a slow answer in flight at a
+   TIMEOUT is `hit`, not sticky, so it is rerun twice (A7 `b_time_limit_stop`'s "never rerun" does not hold for it); its slot passed 40,200 cells (A7's peak growth 11,264,
+   PB-42), `--live 4` unchanged. The `-t 11` rehearsal is `scripts/lanta/smoke-fork-timeout-t11.sbatch`.
 2. **Q3's skipped step (CPU): done 2026-12-11.** `b1 shim harness` run alone on `run-8855386`, 9 tests OK
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)); the place frees.
 
@@ -1132,6 +1143,17 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    หรือตัวนับใด; (6) `finish-on-pc.sh` และ `pass-check.sh` อ่าน attempt ทั้งสาย (reader ทุก attempt); parity ต่อ node `scripts/lanta/parity.sbatch`; copy กลับ
    `scripts/lanta/pack-back.sh` / `unpack-back.sh` amendment ที่ตรึงสิ่งเหล่านี้ (label, tree, live, รูปของ job, ชั้นของ TIMEOUT, backend, parity ต่อ node, ขั้นจบด้วย reader,
    copy กลับ) เป็น DRAFT อยู่กับ master ยังไม่ commit ที่นี่
+   **อัปเดต 2026-12-16 หลัง rehearsal ของ TIMEOUT (LANTA job 6810307 ที่ `-t 9`, 6810310, 6810311 ที่ `-t 11`, 6810313 master agent เป็นผู้รัน subagent อ่านและสร้างบน CPU;
+   [บันทึก](../../results/lanta/rehearsal-2026-12-16/README.md); PB-46 (i)-(k)):** ทางหยุดใช้ได้บน LANTA (TERM ล่วงหน้าทั้งที่มาตกระหว่าง arm และที่มาตกกลาง arm ที่มี ban ถูกตัดสินทันที;
+   `-r2` ผ่าน PASS; to3 ปิดงานบน PC ได้ DONE) **คำตอบที่ช้าหลัง `</think>`** (6810310) วิ่ง 154-231 ms ต่อ token ขณะที่ decode ยังอยู่ที่ 29-45 ms และลากทั้ง arm ให้ช้าลงราว 7 เท่า
+   ต้นเหตุคือการรอ plan ของ channel ก่อน sample ทุก token ส่วนที่โตตามความยาวยังหาไม่พบ; ตามเส้นที่ fit มันไปถึงราว 167k cell เมื่อครบ wall 24 ชั่วโมง (อยู่ลำพังยังไม่เต็ม pool;
+   ถ้า slot อื่นถือคำตอบที่ยาวที่สุดของ room pool ร่วมจะเต็มที่ราว 83k cell จึงจบได้ทั้ง TIMEOUT หรือ pool เต็ม) ข้อ (1) และ (2) ข้างบนจึงถูกแทนที่: ชั่วโมงที่ fit ใหม่จากทุก arm บน LANTA (`scripts/lanta/fork_hours_refit.py`,
+   [`hours-fresh1211-refit.json`](../../results/lanta/rehearsal-2026-12-16/hours-fresh1211-refit.json)): ต่ำสุด 1.1 ชั่วโมง; 5.0 ชั่วโมงต่อคู่ถ้าไม่มีคำตอบที่ช้า; ชน wall ถ้ามีหนึ่งคำตอบ;
+   ตัวเลข "11.53 / 13.52 ชั่วโมงเมื่อมี runaway หนึ่งคำตอบ" ถูกถอน (ERRATA MR-74) **กฎ shard:** ตัด bank room ตามลำดับบรรทัดเป็น 3 shard ไม่เกิน shard ละ 23 บรรทัด (`scripts/lanta/shard_bank.py`)
+   bank right ไม่ตัด; หนึ่ง job ต่อหนึ่ง shard ต่อหนึ่งคู่ โดยมีทั้งสอง arm และ reference อยู่ใน job นั้น (`fork-fresh1211.sbatch` `FRESH_BANKS`) แล้วอ่านทั้ง bank ครั้งเดียวข้ามทุก shard
+   บน PC (`finish-on-pc.sh`, `read-ban --shard`) chain ที่ตายถึง `-r3` ตอนนี้ปิดงานบน PC เป็น `READ-CAPPED` (ไม่เขียน `DONE` เด็ดขาด) เรื่องที่ส่งให้ master: 3 shard ของ room เป็นขอบล่าง (drag 7.19 เป็นค่าตอนหนึ่ง); คำตอบที่ช้าซึ่งยังค้างตอน
+   TIMEOUT เป็น `hit` ไม่ใช่ sticky จึงถูกรันใหม่สองรอบ (คำว่า "ไม่รันใหม่" ใน A7 `b_time_limit_stop` ไม่จริงสำหรับกรณีนี้); slot ของมันเกิน 40,200 cell (การเติบโตสูงสุดของ A7 คือ 11,264,
+   PB-42) `--live 4` ยังไม่เปลี่ยน rehearsal แบบ `-t 11` คือ `scripts/lanta/smoke-fork-timeout-t11.sbatch`
 2. **ขั้นที่ Q3 ข้ามไป (CPU): เสร็จ 2026-12-11** รัน `b1 shim harness` แยกบน `run-8855386` ผ่าน 9 test
    ([`q3-b1-harness-8855386.json`](../../results/modules-1201/q3-b1-harness-8855386.json)) ที่ว่างนี้ปล่อยให้รายการถัดไป
 

@@ -499,6 +499,80 @@ class Chain(unittest.TestCase):
         self.assertEqual(out['pairs'], 2)
 
 
+class Shards(unittest.TestCase):
+    """A bank cut in line order into shards (bank-<b>-cNN.jsonl, scripts/lanta/shard_bank.py), each shard its own fork folder and
+    chain (fork-bank-room-cNN, -r2, -r3) in its own job: read_ban over the shards' chains reads the whole bank as one pair of arms,
+    each shard's chain by load_chain's rule d, the keys disjoint across shards (a key in two shards is refused)."""
+    write = TF.ReadBan.write
+    attempt = Chain.attempt
+    rows = Chain.rows
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def recs(self, ids, arm, right):
+        return [rec(i, arm, right[i], BOX_REPLY if right[i] else FALSE_REPLY, [ban_ev(13)] if arm == 'py4fal' else ()) for i in ids]
+
+    def done(self):
+        return dict(dead=False, arms={'py4fal-ref': dict(sticky={}, hit=[]), 'py4fal': dict(sticky={}, hit=[])})
+
+    def test_the_shards_read_as_the_whole_bank(self):
+        ref_r, ban_r = dict(a=False, b=False, c=True), dict(a=True, b=True, c=True)
+        whole = self.attempt('fork-bank-room', self.recs('abc', 'py4fal-ref', ref_r), self.recs('abc', 'py4fal', ban_r), self.done())
+        s0 = self.attempt('fork-bank-room-c00', self.recs('ab', 'py4fal-ref', ref_r), self.recs('ab', 'py4fal', ban_r), self.done())
+        s1 = self.attempt('fork-bank-room-c01', self.recs('c', 'py4fal-ref', ref_r), self.recs('c', 'py4fal', ban_r), self.done())
+        one = F.read_ban(whole / 'py4fal-ref', whole / 'py4fal', self.rows(), chains=dict(ref=[whole / 'py4fal-ref'], ban=[whole / 'py4fal']))
+        got = F.read_ban(s1 / 'py4fal-ref', s1 / 'py4fal', self.rows(),
+                         chains=dict(ref=[[s0 / 'py4fal-ref'], [s1 / 'py4fal-ref']], ban=[[s0 / 'py4fal'], [s1 / 'py4fal']]))
+        for k in ('pairs', 'questions', 'rule', 'reader', 'length_wrong', 'pass_bound', 'finish', 'bans'):
+            self.assertEqual(got[k], one[k], k)
+        self.assertEqual(got['attempts']['ban']['shards'], [['fork-bank-room-c00'], ['fork-bank-room-c01']])
+
+    def test_a_shard_chain_keeps_its_own_rule_d(self):
+        """The rerun of a hit answer replaces it in its own shard only; the other shard's records stand."""
+        ref_r, ban_r = dict(a=False, b=False, c=True), dict(a=True, b=False, c=True)
+        d0 = dict(dead=True, arms={'py4fal-ref': dict(sticky={}, hit=[]), 'py4fal': dict(sticky={}, hit=['b#0'])})
+        s0 = self.attempt('fork-bank-room-c00', self.recs('ab', 'py4fal-ref', ref_r), self.recs('ab', 'py4fal', ban_r), d0)
+        s0r2 = self.attempt('fork-bank-room-c00-r2', [], self.recs('b', 'py4fal', dict(b=True)), self.done())
+        s1 = self.attempt('fork-bank-room-c01', self.recs('c', 'py4fal-ref', ref_r), self.recs('c', 'py4fal', ban_r), self.done())
+        got = F.read_ban(s1 / 'py4fal-ref', s1 / 'py4fal', self.rows(),
+                         chains=dict(ref=[[s0 / 'py4fal-ref', s0r2 / 'py4fal-ref'], [s1 / 'py4fal-ref']],
+                                     ban=[[s0 / 'py4fal', s0r2 / 'py4fal'], [s1 / 'py4fal']]))
+        self.assertEqual(got['pairs'], 3)
+        self.assertEqual(got['rule']['ban_only_ids'], ['a#0', 'b#0'])
+
+    def test_a_key_in_two_shards_is_refused(self):
+        r = dict(a=True, b=True, c=True)
+        s0 = self.attempt('fork-bank-room-c00', self.recs('ab', 'py4fal-ref', r), self.recs('ab', 'py4fal', r), self.done())
+        s1 = self.attempt('fork-bank-room-c01', self.recs('bc', 'py4fal-ref', r), self.recs('bc', 'py4fal', r), self.done())
+        with self.assertRaisesRegex(ValueError, 'in two shards'):
+            F.read_ban(s1 / 'py4fal-ref', s1 / 'py4fal', self.rows(),
+                       chains=dict(ref=[[s0 / 'py4fal-ref'], [s1 / 'py4fal-ref']], ban=[[s0 / 'py4fal'], [s1 / 'py4fal']]))
+
+    def test_the_cli_takes_one_shard_per_flag(self):
+        """read-ban --shard (one per shard, its attempts in order) writes the read over the shards; --attempts with it is refused."""
+        r = dict(a=False, b=True, c=True)
+        s0 = self.attempt('fork-bank-room-c00', self.recs('ab', 'py4fal-ref', r), self.recs('ab', 'py4fal', r), self.done())
+        s1 = self.attempt('fork-bank-room-c01', self.recs('c', 'py4fal-ref', r), self.recs('c', 'py4fal', r), self.done())
+        bank = self.tmp / 'bank-room.jsonl'
+        bank.write_text(''.join(json.dumps(x) + '\n' for x in self.rows()), encoding='utf-8')
+        root = str(Path(F.__file__).resolve().parents[2])
+        o = self.tmp / 'read.json'
+        base = ['read-ban', '--tree', root, '--bank', str(bank), '--ref', 'py4fal-ref', '--ban', 'py4fal', '--out', str(o)]
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()):
+            F.main(base + ['--shard', str(s0), '--shard', str(s1)])
+        got = json.loads(o.read_text(encoding='utf-8'))
+        self.assertEqual(got['pairs'], 3)
+        self.assertEqual(got['attempts']['ban']['shards'], [['fork-bank-room-c00'], ['fork-bank-room-c01']])
+        with self.assertRaises(SystemExit):
+            F.main(base + ['--shard', str(s0), '--attempts', str(s0)])
+
+
 class Bound(unittest.TestCase):
     """cap_2026_12_15 item 4: no score is invented for an unmeasured pair; PASS must also hold with every unmeasured, mixed or
     never-begun pair counted as a ban-arm loss (losses + U, each key once), on the length-wrong rule and reader blocks the pass rule

@@ -35,12 +35,19 @@ for BASE in "$RUN"/fork-*$SUFFIX; do
   BANK=$BANKDIR/$NAME.jsonl
   echo "== $(basename "$OUT") (attempts: $(for c in $CHAIN; do basename "$c"; done | tr '\n' ' '))"
   [ -f "$OUT/DONE" ] && { echo "already DONE, skipped"; continue; }
-  [ -f "$OUT/READER-PENDING" ] || { echo "not READER-PENDING: not a LANTA folder ready for the reader"; RC=1; continue; }
+  [ -f "$OUT/READ-CAPPED" ] && { echo "already READ-CAPPED, skipped"; continue; }
+  CAP=0   # the cap: -r3 dead too (the runner's -r4 branch reads and returns 4, no READER-PENDING): read over the three, never DONE
+  case $OUT in *-r3) [ -f "$OUT/DEAD" ] && [ ! -f "$OUT/READER-PENDING" ] && CAP=1 ;; esac
+  [ $CAP = 1 ] && echo "-r3 is DEAD: the cap (A5 rule d, at most 2 reruns); read over the three attempts, an answer that began in -r3 with no record scored length (A7 cap_2026_12_15); never DONE"
+  [ $CAP = 1 ] || [ -f "$OUT/READER-PENDING" ] || { echo "not READER-PENDING: not a LANTA folder ready for the reader"; RC=1; continue; }
   [ -s "$BANK" ] || { echo "missing bank $BANK"; RC=1; continue; }
   WANT=$(grep -h -o "$NAME.jsonl [0-9]* lines sha256 [0-9a-f]*" $SETUPS | sort -u)
   GOT="$NAME.jsonl $(wc -l < "$BANK") lines sha256 $(sha256sum "$BANK" | cut -c1-16)"
   [ "$(echo "$WANT" | wc -l)" = 1 ] && [ "$WANT" = "$GOT" ] || { echo "the bank here is not the bank that ran (setup: '$WANT', here: '$GOT')"; RC=1; continue; }
   echo "bank $GOT = the job's"
+  # the reader's rows, as the runner writes them (py4f_fork.sh, after a judgment that lived): an attempt stopped or dead has none,
+  # so a chain dead at -r3 gets them here from the bank that ran (one row per id; never printed)
+  [ -s "$OUT/rows.jsonl" ] || python -c "import json,sys; seen=set(); [print(json.dumps(dict(id=x['id'], suite=x['suite'], question=x['question'], answer=x['answer']))) for x in map(json.loads, open(sys.argv[1], encoding='utf-8')) if not (x['id'] in seen or seen.add(x['id']))]" "$BANK" > "$OUT/rows.jsonl"
   # the reader, as py4f_fork.sh runs it: each arm folder and its cut/, 3 tries while replies lack a verdict; on EVERY attempt of the
   # chain (no attempt got verdicts on LANTA, FK_READER=0, and read-ban --attempts reads the first attempt's kept records too)
   for C in $CHAIN; do
@@ -79,10 +86,41 @@ for BASE in "$RUN"/fork-*$SUFFIX; do
     [ "$L" = 0 ] || { echo "$D has $L replies with no verdict: not DONE"; GATE=1; }
   done
   [ $GATE = 0 ] || { RC=1; continue; }
+  if [ $CAP = 1 ]; then   # not complete by construction (the unmeasured and no-record pairs are in read-<pair>.json's attempts block)
+    date +%FT%T > "$OUT/READ-CAPPED"; echo "READ-CAPPED (read over the three attempts; not DONE)"; continue
+  fi
   python "$REPO/scripts/pc/py4f_dead.py" --complete $CHAIN --arms $ARMS --bank "$BANK" --samples $SAMPLES > "$OUT/complete.log" 2>&1 || {
     echo "not complete over the attempts ($(cut -c1-300 "$OUT/complete.log")): not DONE"; RC=1; continue; }
   rm -f "$OUT/READER-PENDING"
   date +%FT%T > "$OUT/DONE"
   echo "DONE"
+done
+# ---- shards: a bank cut in line order (scripts/lanta/shard_bank.py: <bank>-cNN.jsonl), each shard its own fork folder, chain and job.
+# Once every shard's chain is finished (DONE, or READ-CAPPED at the cap), the whole bank is read once over the shards' chains (py4d_fork
+# read-ban --shard, one per shard; the pass rule is over the whole bank): read-<bank><suffix>-<pair>-shards.json in the run folder. Held
+# when a shard is not finished, when a shard bank on the PC has no fork folder, or when the shard banks in order are not the bank
+# byte for byte. read-pair over shards is not built (py4fta: per shard only).
+for B in $(for d in "$RUN"/fork-*-c[0-9][0-9]$SUFFIX; do [ -d "$d" ] && n=$(basename "$d") && n=${n#fork-} && n=${n%$SUFFIX} && echo ${n%-c[0-9][0-9]}; done | sort -u); do
+  [ $PAIR = py4fal ] && case $B in *-ta) continue ;; esac
+  WHOLE=$BANKDIR/$B.jsonl; ARGS=; NS=0; OK=1
+  for SB in "$BANKDIR/$B"-c[0-9][0-9].jsonl; do
+    [ -f "$SB" ] || continue
+    S=$(basename "$SB" .jsonl); BASE=$RUN/fork-$S$SUFFIX
+    [ -d "$BASE" ] || { echo "$B: shard $S has no fork folder in $RUN: the whole read waits"; OK=0; continue; }
+    CH=$BASE; for n in 2 3; do [ -d "$BASE-r$n" ] && CH="$CH $BASE-r$n"; done
+    L=${CH##* }
+    [ -f "$L/DONE" ] || [ -f "$L/READ-CAPPED" ] || { echo "$B: shard $(basename "$L") is not finished (neither DONE nor READ-CAPPED): the whole read waits"; OK=0; }
+    ARGS="$ARGS --shard $CH"; NS=$((NS + 1))
+  done
+  [ $OK = 1 ] || { RC=1; continue; }
+  [ -s "$WHOLE" ] || { echo "$B: missing the whole bank $WHOLE"; RC=1; continue; }
+  CAT=$(python -c "import hashlib,sys; h=hashlib.sha256(); [h.update(open(f,'rb').read()) for f in sys.argv[1:]]; print(h.hexdigest()[:16])" \
+    "$BANKDIR/$B"-c[0-9][0-9].jsonl)   # the shards' bytes in name order, hashed (never printed)
+  [ "$CAT" = "$(sha256sum "$WHOLE" | cut -c1-16)" ] || {
+    echo "$B: the shards are not the bank ($WHOLE) byte for byte: no read over the shards"; RC=1; continue; }
+  O=$RUN/read-$B$SUFFIX-$PAIR-shards.json
+  (cd "$TREE" && PYTHONPATH=$TREE $F read-ban --tree "$TREE" --bank "$WHOLE" --ref "$PAIR-ref" --ban "$PAIR" $ARGS --out "$O" \
+    > "${O%.json}.log" 2>&1)
+  R=$?; echo "read-ban $B over $NS shards exit $R"; [ $R = 0 ] || RC=1
 done
 exit $RC
