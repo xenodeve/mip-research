@@ -378,9 +378,11 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    rule and reader) in its arm; its pair stays in the counts and in the right->wrong stop check and is listed apart per arm (`attempts.no_record_pairs`), because a runaway
    that fills the shared pool can end with no record and the majority test can miss it, so dropping it would hide a possible right->wrong. Built test-first in
    `py4d_fork.load_chain` / `read_ban` / `read_pair` (`tools/test_py4f_dead.py` Chain: the flipped `test_after_the_cap_an_answer_with_no_record_is_length_and_stays_in_the_pairs`
-   and six more, red on `37f8488`). **Not ruled:** a hit answer that HAS a record in a dead last attempt is still unmeasured. **Progress** for the clock rule is the mtime of
+   and six more, red on `37f8488`). **Not ruled:** a hit answer that HAS a record in a dead last attempt is still unmeasured, and a key with no record in one arm whose
+   other arm is such an unmeasured answer leaves the pairs with it (not in the counts nor the stops; listed in `attempts.no_record_with_unmeasured_partner`). **Progress** for the clock rule is the mtime of
    `<attempt>/<arm>/records.json` advancing with a new `N/M done` line in `<attempt>/<arm>.log` (cmd_run's save, `scripts/pc/py4d_fork.py:761-771`, called by `tir4b.drive_http`
-   after each answer ends, `tools/igc/tir4b.py:4142-4144`); it moves only on a finished answer, at most once per 30 s, never on tokens.
+   after each answer ends, `tools/igc/tir4b.py:4142-4144`); it moves only on a finished answer, at most once per 30 s, never on tokens; an answer finished inside that 30 s
+   is written at the next finish, so a stop before then leaves it with no record (hit; `length` if still without one after `-r3`).
    **The fork stage's failure path (PB-43; the runner fixed 2026-12-14, pinned in A7, before any fork answer of `fresh-1211` exists).** *What the code did at `60017ad`*
    (read from the code, the `py4f_dead.py` verdicts reproduced on scratch folders): (a) an arm whose `tir4b` exits non-zero stops the stage, the arms after it never start;
    (b) with the reference dead, the banned arm had no `arm.json`, `py4f_dead.py` expected nothing of it, `-r2` wrote it an empty record list and a written `tir4b exit 0`,
@@ -1019,9 +1021,11 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    การหยุดด้วยมือ, crash หรืออื่นใด) คำตอบที่ไม่มี record หลัง `-r3` ให้คะแนนเป็น `length` (ผิดทั้ง rule และ reader) ใน arm ของมัน คู่ของมันอยู่ในการนับและใน stop check right->wrong
    และ list แยกตาม arm (`attempts.no_record_pairs`) เพราะ runaway ที่ทำ pool ร่วมเต็มจบโดยไม่มี record ได้ และการทดสอบเกินครึ่งอาจพลาดมัน การทิ้งคู่จะซ่อน right->wrong ที่อาจเกิด
    สร้างแบบ test ก่อนใน `py4d_fork.load_chain` / `read_ban` / `read_pair` (`tools/test_py4f_dead.py` Chain: test ที่พลิก `test_after_the_cap_an_answer_with_no_record_is_length_and_stays_in_the_pairs`
-   และอีกหก test fail บน `37f8488`) **ยังไม่ได้ตัดสิน:** hit answer ที่มี record ใน attempt สุดท้ายที่ตายยังเป็น unmeasured **ความคืบหน้า** สำหรับกฎนาฬิกาคือ mtime ของ
+   และอีกหก test fail บน `37f8488`) **ยังไม่ได้ตัดสิน:** hit answer ที่มี record ใน attempt สุดท้ายที่ตายยังเป็น unmeasured และ key ที่ไม่มี record ใน arm หนึ่งซึ่งอีก arm เป็น
+   unmeasured แบบนั้นออกจากคู่ไปด้วย (ไม่อยู่ในการนับและ stop; list ใน `attempts.no_record_with_unmeasured_partner`) **ความคืบหน้า** สำหรับกฎนาฬิกาคือ mtime ของ
    `<attempt>/<arm>/records.json` ที่ขยับคู่กับบรรทัด `N/M done` ใหม่ใน `<attempt>/<arm>.log` (save ของ cmd_run, `scripts/pc/py4d_fork.py:761-771` ที่ `tir4b.drive_http` เรียกหลังแต่ละคำตอบจบ
-   `tools/igc/tir4b.py:4142-4144`) ขยับเฉพาะเมื่อมีคำตอบจบ ไม่เกินครั้งละ 30 วินาที ไม่ขยับตาม token
+   `tools/igc/tir4b.py:4142-4144`) ขยับเฉพาะเมื่อมีคำตอบจบ ไม่เกินครั้งละ 30 วินาที ไม่ขยับตาม token; คำตอบที่จบภายใน 30 วินาทีนั้นถูกเขียนเมื่อมีคำตอบจบถัดไป
+   การหยุดก่อนหน้านั้นจึงทิ้งมันไว้โดยไม่มี record (hit; เป็น `length` ถ้ายังไม่มีหลัง `-r3`)
    **Failure path ของขั้น fork (PB-43; แก้ runner แล้ว 2026-12-14 ปักใน A7 ก่อนมีคำตอบ fork ใดของ `fresh-1211`)** *โค้ดที่ `60017ad` ทำอะไร* (อ่านจากโค้ด คำตัดสินของ
    `py4f_dead.py` reproduced บนโฟลเดอร์ scratch): (a) arm ที่ `tir4b` exit ไม่ใช่ 0 หยุด stage และ arm ถัดไปไม่เริ่ม; (b) เมื่อ reference ตาย arm ที่ถูก ban ไม่มี `arm.json`
    `py4f_dead.py` ไม่คาดหวังอะไรจากมัน `-r2` เขียน record ว่างกับ `tir4b exit 0` ให้มัน ไม่ตรวจ exit ของ `read-ban` และเขียน `DONE` ทั้งที่ไม่มี arm ที่ถูก ban; (c) ล็อกถูกปฏิเสธทิ้ง

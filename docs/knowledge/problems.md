@@ -649,8 +649,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **No record after `-r3`, every stop (advisor, 2026-12-15; A7 `no_record_2026_12_15`, which names the sentences it supersedes, the hand-stop-only scope and "`read-ban` does
   not do this yet" above among them):** whatever stopped the attempt (`stall_kill`, `post_waiting`'s 120 tries, a hand stop, a crash, anything), an answer with no record after
   `-r3` is scored `length` in its arm, its pair kept in the counts and in the right->wrong stop check and listed apart (`attempts.no_record_pairs`); built in `py4d_fork.load_chain`
-  / `read_ban` / `read_pair`, test-first (`tools/test_py4f_dead.py` Chain, red on `37f8488`). A hit answer that HAS a record in a dead last attempt stays unmeasured (not ruled).
-  Progress for the clock rule: `<attempt>/<arm>/records.json`'s mtime advancing with a new `N/M done` line (`py4d_fork.py:761-771`; finished answers only, at most once per 30 s).
+  / `read_ban` / `read_pair`, test-first (`tools/test_py4f_dead.py` Chain, red on `37f8488`). A hit answer that HAS a record in a dead last attempt stays unmeasured (not ruled),
+  and a no-record key whose other arm is such an answer leaves the pairs with it (listed in `attempts.no_record_with_unmeasured_partner`; not ruled).
+  Progress for the clock rule: `<attempt>/<arm>/records.json`'s mtime advancing with a new `N/M done` line (`py4d_fork.py:761-771`; finished answers only, at most once per 30 s;
+  an answer finished inside the 30 s is written at the next finish, so a stop before then leaves it with no record).
 - **How not to repeat it:** every arm of a rerun must be expected from the stage's plan, not from what the dead attempt happened to write; a `DONE` mark is written only after the read exits 0.
 
 ---
@@ -1221,6 +1223,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **ไม่มี record หลัง `-r3` ทุกการหยุด (advisor, 2026-12-15; A7 `no_record_2026_12_15` ซึ่งระบุประโยคที่ถูกแทน รวมถึงขอบเขตเฉพาะการหยุดด้วยมือและ "`read-ban` ยังไม่ทำแบบนี้" ข้างบน):**
   ไม่ว่าอะไรหยุด attempt (`stall_kill`, `post_waiting` ครบ 120 ครั้ง, การหยุดด้วยมือ, crash หรืออื่นใด) คำตอบที่ไม่มี record หลัง `-r3` ให้คะแนนเป็น `length` ใน arm ของมัน คู่ของมันอยู่ในการนับ
   และใน stop check right->wrong และ list แยก (`attempts.no_record_pairs`); สร้างใน `py4d_fork.load_chain` / `read_ban` / `read_pair` แบบ test ก่อน (`tools/test_py4f_dead.py` Chain fail บน `37f8488`)
-  hit answer ที่มี record ใน attempt สุดท้ายที่ตายยังเป็น unmeasured (ยังไม่ได้ตัดสิน) ความคืบหน้าสำหรับกฎนาฬิกา: mtime ของ `<attempt>/<arm>/records.json` ที่ขยับคู่กับบรรทัด `N/M done` ใหม่
-  (`py4d_fork.py:761-771`; เฉพาะคำตอบที่จบ ไม่เกินครั้งละ 30 วินาที)
+  hit answer ที่มี record ใน attempt สุดท้ายที่ตายยังเป็น unmeasured (ยังไม่ได้ตัดสิน) และ key ที่ไม่มี record ซึ่งอีก arm เป็นคำตอบแบบนั้นออกจากคู่ไปด้วย (list ใน
+  `attempts.no_record_with_unmeasured_partner`; ยังไม่ได้ตัดสิน) ความคืบหน้าสำหรับกฎนาฬิกา: mtime ของ `<attempt>/<arm>/records.json` ที่ขยับคู่กับบรรทัด `N/M done` ใหม่
+  (`py4d_fork.py:761-771`; เฉพาะคำตอบที่จบ ไม่เกินครั้งละ 30 วินาที; คำตอบที่จบภายใน 30 วินาทีนั้นถูกเขียนเมื่อมีคำตอบจบถัดไป การหยุดก่อนหน้านั้นจึงทิ้งมันไว้โดยไม่มี record)
 - **วิธีไม่ให้ซ้ำ:** ทุก arm ของการรันซ้ำต้องคาดหวังจากแผนของ stage ไม่ใช่จากที่ attempt ที่ตายบังเอิญเขียนไว้; เขียนเครื่องหมาย `DONE` หลังการอ่านจบด้วย exit 0 เท่านั้น
