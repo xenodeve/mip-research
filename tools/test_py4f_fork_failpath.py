@@ -26,6 +26,7 @@ from scripts.pc import py4f_dead as D
 ROOT = Path(__file__).resolve().parents[1]
 FORK = ROOT / 'scripts' / 'pc' / 'py4f_fork.sh'
 SH = shutil.which('sh')
+KILLWAIT_TEST = 15   # s: half of LANTA's KillWait (30 s, the lanta skill, read live), so a pass leaves the real one room
 T0 = 1_000_000.0
 BANK_ROWS = [dict(id='q1', sample=0, suite='s', question='x', answer='y'), dict(id='q2', sample=0, suite='s', question='x', answer='y')]
 ALL = ['q1#0', 'q1#1', 'q2#0', 'q2#1']   # answer_keys of BANK_ROWS at 2 samples
@@ -267,18 +268,18 @@ sys.exit(beh.get('exit', 0))
 '''
 # A Slurm job's end, as slurmstepd does it (the lanta skill, read live: OverTimeLimit 0, KillWait 30). At the time limit every process
 # of the job gets SIGTERM (proctrack/cgroup), or with --signal=B:TERM@s only the batch shell does (mode 'batch'); SIGKILL follows after
-# KillWait, or at once when the batch shell exits (the batch step ends and its remaining processes are killed). $1 the batch shell's pid
-# file, $2 'all' or 'batch', $3 KillWait in tenths of a second.
-SLURM_END = r'''
+# KillWait, or at once when the batch shell exits (the batch step ends and its remaining processes are killed). This script sends the
+# SIGTERM and prints the pids of the batch shell's tree as it was; the test (SlurmJobEnd.end_job) waits for the batch shell by its
+# Popen handle and sends the SIGKILL. The wait is not `kill -0` here: the batch shell is the test's own child, and on Linux a child that
+# has exited stays a zombie until its parent reaps it, so `kill -0` goes on succeeding (LANTA job 6810671: 'KILLWAIT reached' on both
+# tests; on Git Bash an exited process's pid is gone at once, so the PC passed). $1 the batch shell's pid file, $2 'all' or 'batch'.
+SLURM_TERM = r'''
 B=$(cat "$1")
 if ps -e -o pid=,ppid= > /dev/null 2>&1; then pp() { ps -e -o pid=,ppid=; }; else pp() { ps | awk 'NR > 1 {print $1, $2}'; }; fi
 tree() { echo $1; for c in $(pp | awk -v p=$1 '$2 == p {print $1}'); do tree $c; done; }
 P=$(tree $B)
 if [ "$2" = all ]; then kill -TERM $P 2>/dev/null; else kill -TERM $B; fi
-i=0; while [ $i -lt $3 ] && kill -0 $B 2>/dev/null; do sleep 0.1; i=$((i + 1)); done
-kill -KILL $P 2>/dev/null   # at once: slurmstepd does not wait once the batch step ends
-[ $i -lt $3 ] && echo "batch shell ended after $i tenths" || echo "KILLWAIT reached"
-exit 0
+echo $P
 '''
 FAKE_LOCK = r'''
 import os, sys
@@ -631,7 +632,7 @@ class SlurmJobEnd(Harness, unittest.TestCase):
     """The TIMEOUT rehearsal of 2026-12-16 (LANTA job 6810052, TIMEOUT 00:05:22, inside the room's banned arm): no TERM, DEAD or
     dead.json was written, and the batch shell's own line after the runner never printed. The batch shell (smoke-fork.sbatch) ran the
     runner in the foreground with no trap: SIGTERM ended it at once, which ends the batch step, and slurmstepd kills the rest before the
-    runner's trap (itself waiting on a foreground arm) gets its turn. Here the job's end is played as slurmstepd plays it (SLURM_END) on a
+    runner's trap (itself waiting on a foreground arm) gets its turn. Here the job's end is played as slurmstepd plays it (SLURM_TERM, then the KILL from end_job) on a
     batch shell built like smoke-fork.sbatch (the runner through scripts/lanta/term-forward.sh), the arm still decoding: the attempt
     must be marked and judged (TERM, DEAD, dead.json, rerun keys) before the kill, whether every process got the signal (a time limit)
     or only the batch shell (--signal=B:TERM@s, the lead the fork jobs ask for)."""
@@ -654,7 +655,7 @@ class SlurmJobEnd(Harness, unittest.TestCase):
                          f'. "{fwd}"\n'
                          f'lanta_forward_term bash "{FORK.as_posix()}" --go {self.sha} sx {self.bank.as_posix()} > "$W/go.log" 2>&1\n'
                          'echo "batch: runner exit $?" > "$W/batch-after.txt"\n', encoding='utf-8', newline='\n')
-        (self.w / 'end.sh').write_text(SLURM_END, encoding='utf-8', newline='\n')
+        (self.w / 'end.sh').write_text(SLURM_TERM, encoding='utf-8', newline='\n')
         (self.w / 'batch-after.txt').unlink(missing_ok=True)
         job = subprocess.Popen([SH, batch.as_posix()], env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
@@ -664,15 +665,21 @@ class SlurmJobEnd(Harness, unittest.TestCase):
                 time.sleep(0.2)
             time.sleep(0.5)
             t1 = time.time()
-            end = subprocess.run([SH, (self.w / 'end.sh').as_posix(), (self.w / 'batch.pid').as_posix(), mode, '150'],
-                                 capture_output=True, text=True, timeout=60)
+            term = subprocess.run([SH, (self.w / 'end.sh').as_posix(), (self.w / 'batch.pid').as_posix(), mode],
+                                  capture_output=True, text=True, timeout=60)
+            pids = term.stdout.split()
+            while job.poll() is None and time.time() - t1 < KILLWAIT_TEST:   # poll() reaps: an ended batch shell is seen as ended
+                time.sleep(0.1)
+            ended = job.poll() is not None
             took = time.time() - t1
+            subprocess.run([SH, '-c', 'kill -KILL "$@" 2>/dev/null; exit 0', 'kill', *pids], timeout=30)   # at once, as slurmstepd
+            said = f'batch shell ended after {took:.1f} s' if ended else 'KILLWAIT reached'
             job.wait(timeout=30)
         finally:
             if job.poll() is None:
                 job.kill()
         f = out / 'fork-bank-room'
-        return f, end.stdout, took
+        return f, said, took
 
     def check(self, f, said, took):
         self.assertTrue((f / 'TERM').exists(), said)
@@ -681,7 +688,7 @@ class SlurmJobEnd(Harness, unittest.TestCase):
         self.assertEqual(dead['stopped_by']['signal'], 'TERM')
         self.assertEqual(len(json.loads((f / 'rerun-keys-py4fal.json').read_text())), 3)   # 1 of 4 answers had its record
         self.assertIn('batch shell ended', said)   # done inside KillWait, by itself
-        self.assertLess(took, 15)
+        self.assertLess(took, KILLWAIT_TEST)
         self.assertIn('runner exit 4', (self.w / 'batch-after.txt').read_text(encoding='utf-8'))
 
     def test_a_time_limit_signals_every_process_and_the_attempt_is_judged_before_the_kill(self):
