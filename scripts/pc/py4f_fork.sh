@@ -204,9 +204,9 @@ fork_one() {  # $1 the bank file
     -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port $PORT --no-webui > $OUT/llama.log 2>&1 &
   SP=$!
   if [ $LOCK = 1 ]; then trap "kill $SP 2>/dev/null; python $REPO/scripts/pc/engine_lock.py release --gpu $GPU --owner $OWNER" EXIT INT
-    trap "STOP=1; date +%FT%T > $OUT/TERM; kill $SP 2>/dev/null; [ -n \"\${WP:-}\" ] && kill \$WP 2>/dev/null; python $REPO/scripts/pc/engine_lock.py release --gpu $GPU --owner $OWNER" TERM
+    trap "STOP=1; date +%FT%T > $OUT/TERM; kill $SP 2>/dev/null; [ -n \"\${AP:-}\" ] && kill \$AP 2>/dev/null; [ -n \"\${WP:-}\" ] && kill \$WP 2>/dev/null; python $REPO/scripts/pc/engine_lock.py release --gpu $GPU --owner $OWNER" TERM
   else trap "kill $SP 2>/dev/null" EXIT INT
-    trap "STOP=1; date +%FT%T > $OUT/TERM; kill $SP 2>/dev/null; [ -n \"\${WP:-}\" ] && kill \$WP 2>/dev/null" TERM; fi
+    trap "STOP=1; date +%FT%T > $OUT/TERM; kill $SP 2>/dev/null; [ -n \"\${AP:-}\" ] && kill \$AP 2>/dev/null; [ -n \"\${WP:-}\" ] && kill \$WP 2>/dev/null" TERM; fi
   for i in $(seq 1 $HEALTH_TRIES); do curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok && break; sleep 2; done
   if ! curl -s -m 2 http://127.0.0.1:$PORT/health | grep -q ok; then   # no arm ran: the folder is reused, never judged (PB-43)
     kill $SP 2>/dev/null; wait $SP 2>/dev/null
@@ -231,10 +231,15 @@ fork_one() {  # $1 the bank file
     fi
     PROC='py4d_fork.py run' sh $REPO/scripts/pc/stall_kill.sh $OUT $ARM > $OUT/stall-$ARM.log 2>&1 &
     WP=$!
+    # the arm in the background (exec: $AP is the arm's own process) and waited for: a trapped SIGTERM ends `wait` at once, while bash
+    # holds a trap back until a foreground child has ended (the LANTA TIMEOUT rehearsal, job 6810052: the signal met the shell there)
     (cd $TREE && PYTHONPATH=$TREE MIP_EXPR_DEVICE=$EXPR_DEVICE MIP_CUDA_RESIDENT=2 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=$GPU MIP_CUDA_DEVICE=0 \
-      $F run --tree $TREE --model $MODEL --server http://127.0.0.1:$PORT --bank $BANK --out $OUT/$ARM --arm $ARM --samples $SAMPLES \
-      --live $FK_LIVE --channel-port $MIP_PORT $KEYS > $OUT/$ARM.log 2>&1)
-    RC=$?
+      exec $F run --tree $TREE --model $MODEL --server http://127.0.0.1:$PORT --bank $BANK --out $OUT/$ARM --arm $ARM --samples $SAMPLES \
+      --live $FK_LIVE --channel-port $MIP_PORT $KEYS > $OUT/$ARM.log 2>&1) &
+    AP=$!
+    wait $AP; RC=$?
+    while kill -0 $AP 2>/dev/null; do wait $AP; RC=$?; done   # the trap ended the wait, not the arm: wait for the arm itself
+    AP=
     echo "tir4b exit $RC" >> $OUT/$ARM.log
     wait $WP; WP=
     [ $RC = 0 ] || say "$ARM exit $RC: the stage stops (an arm after it does not start; py4f_dead.py expects it whole)"
@@ -242,6 +247,7 @@ fork_one() {  # $1 the bank file
   kill $SP 2>/dev/null; wait $SP 2>/dev/null
   [ $LOCK = 1 ] && python $REPO/scripts/pc/engine_lock.py release --gpu "$GPU" --owner "$OWNER"
   trap - EXIT INT TERM
+  [ $STOP = 1 ] && trap '' TERM   # stopped: a second SIGTERM (the batch shell's forward of the same stop) must not cut the judge short
   if [ $STOP = 1 ] && ! started $OUT; then   # SIGTERM before any arm began: no run here, reused by the next --go (no rerun spent)
     mv $OUT/llama.log $OUT/llama-nostart.log; rm -f $OUT/server-wall; mv $OUT/TERM $OUT/TERM-before-any-arm 2>/dev/null
     say "fork $NAME: stopped by SIGTERM before any arm began: no arm ran; the same --go reuses $OUT (no rerun spent)"; return 4
