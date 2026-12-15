@@ -83,20 +83,20 @@ including the transfer node. The method below keeps **one** login open for a who
   List both names: a `Host lanta` block does not apply when the full name is typed. **No ControlMaster lines** (see mistakes).
 - **A password file** outside every repository (e.g. one line `LANTA_PASS='...'`), filled by the account owner, readable only
   by them. Hard rule 1 applies.
-- **An `SSH_ASKPASS` script** (ssh runs it when there is no terminal; the variables needed are likely `SSH_ASKPASS=<script>`
-  and `SSH_ASKPASS_REQUIRE=force` plus a `DISPLAY` value — check against a working helper). Logic:
+- **An `SSH_ASKPASS` script** (set `SSH_ASKPASS=<script>` and `SSH_ASKPASS_REQUIRE=force`; no `DISPLAY` needed with `force`;
+  ssh options `-T -o BatchMode=no -o PreferredAuthentications=keyboard-interactive,password`). Logic:
   - prompt contains `otp`, `code`, `token`, `verification` or `2fa` (case-insensitive) → wait up to 180 s for a file
     `~/.lanta/otp`, print its content, delete it;
   - prompt contains `pass` → source the password file and print the password;
-  - any other prompt → append the prompt text (never an answer) to `~/.lanta/prompts.log` and print nothing.
-- **A helper script with four commands** (names are local; a sketch of its logic, not a copy of a working script: the
-  exact commands below are likely, check them against a working helper):
+  - any other prompt → append the prompt text (never an answer) to `~/.lanta/prompts.log` and print an empty line.
+- **A helper script with four commands** (as used and working on 2026-12-15):
   - `connect`: delete any stale `~/.lanta/otp`; start, **in the background**, one persistent remote shell:
-    `tail -f ~/.lanta/cmds | ssh -T lanta 'bash -s' >> ~/.lanta/out.log 2>&1`, with the askpass variables set; write its pid
-    file. Then the human writes the OTP into `~/.lanta/otp` within 3 minutes (in Claude Code: `! echo <OTP> > ~/.lanta/otp`).
+    `ssh -T ... lanta 'bash -s' < <(tail -f cmds) > out.log 2>&1` (after emptying `cmds` and `out.log`), with the askpass
+    variables set, then append `LANTA_SSH_EXITED rc=$?` to `out.log` when ssh ends; write its pid file. Then the human writes the OTP into `~/.lanta/otp` within 3 minutes (in Claude Code: `! echo <OTP> > ~/.lanta/otp`).
   - `run '<commands>' [timeout_s]`: append the commands plus an end marker that prints the exit code
-    (e.g. `; echo "__END_<n>__ rc=$?"`) to `~/.lanta/cmds`, then print `~/.lanta/out.log` from the previous marker up to that
-    marker, or give up after the timeout. Shell state (cwd, loaded modules, env) persists between runs; still start each run
+    (`echo LANTA_END_<ns> rc=$?` on its own line) to `~/.lanta/cmds`, then poll once a second until `out.log` holds that
+    marker (or `LANTA_SSH_EXITED`), print `out.log` from the line count taken before the append, and exit 1 if the marker
+    never came within the timeout. Shell state (cwd, loaded modules, env) persists between runs; still start each run
     with the `cd` and modules it needs.
   - `status`: `connected` / `not connected` from the pid file (a connection opened by hand has no pid file: try
     `run 'hostname' 15` too).
@@ -108,8 +108,8 @@ including the transfer node. The method below keeps **one** login open for a who
 - **ControlMaster/ControlPersist does not work with Git Bash's OpenSSH (10.3) on Windows / MSYS**: the master starts, but every
   session request fails with `mux_client_request_session: read from master failed: Connection reset by peer` (no descriptor
   passing). Do not set it up; the one persistent `bash -s` shell replaces it.
-- **`base64 -w0 <file>` needs `; echo` after it** (`base64 -w0 <file>; echo`): `-w0` prints no trailing newline (likely
-  cause: the helper's end marker then shares the line with the data and the output is not cut correctly).
+- **`base64 -w0 <file>` needs `; echo` after it** (`base64 -w0 <file>; echo`): `-w0` prints no trailing newline, so the
+  helper's end-marker line is glued to the data's last line (seen 2026-12-15).
 - **`module load` inside a pipe runs in a subshell and has no effect** (`module load X | tail` loads nothing for the next
   line): load modules on their own line.
 - **`gcc-native-mixed/<v>` cannot be loaded after `module purge`** (job 6808018 failed on it): use `gcc-native/<v>`.
@@ -301,7 +301,7 @@ cmake --build build-sm80 --target llama-server -j 64
 (Each `module load` on its own line: a load inside a pipe has no effect.) Measured: a llama.cpp fork built this way with
 `cuda/12.6` and `-DGGML_NATIVE=OFF` as a free `compute-limited` job, 64 CPUs, in **2 min 16 s** (job 6808053, 0 SHr). A
 rebuild with `cuda/13.0` and `GGML_NATIVE` on (job 6808282, to match one project's local build flags) was submitted the same
-day; its outcome is not recorded here. Keep `GGML_NATIVE=OFF` unless the build runs on a node with the GPU nodes' CPU (EPYC
+day and COMPLETED in 2 min 26 s (0 SHr). Keep `GGML_NATIVE=OFF` unless the build runs on a node with the GPU nodes' CPU (EPYC
 7713), never with native on from a login node whose CPU you have not checked. An sm_80 build is another environment than a build
 for another card: name the machine on every number (e.g. `<weights> · <engine> · LANTA A100`) and never pool it with results
 from elsewhere.
