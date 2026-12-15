@@ -437,7 +437,7 @@ item 5 (PY1-PY3) **done 2026-12-02** (PY3's row). The work that followed them (S
    who runs it and when, per pair, is written into the stage's plan. Before a LANTA result is read the environment check of the cycle's step 4 still applies (the greedy parity of
    2026-12-15 was NOT_IDENTICAL: LANTA is reported apart).
    **PB-47 and the fork stage's tree** ([PB-47](../knowledge/problems.md)): a stream act read after the driver took the `</think>` left the phase `answer`; fixed on main
-   (`de36c14`, `9e61059`), confirmed on LANTA by probe job 6809904; the frozen tree `run-5317b1b` keeps the old condition. **Reach:** the fork continuations of PY4F_AL and
+   (`de36c14`, `9e61059`); LANTA probe job 6809904 at `9e61059`, nagle and nodelay, 2 ran and 0 failures each ([gates README](../../results/lanta/gates-2026-12-15/README.md)); the frozen tree `run-5317b1b` keeps the old condition. **Reach:** the fork continuations of PY4F_AL and
    PY4F_AL_TA cannot reach it (they start in phase `answer` after the bank's `</think>`; the code reader acts in the thinking only; the answer rewind and close cut from the
    answer's anchor, not through this path); LANTA's smoke2b records hold no stream action. So the fork stage stays on `5317b1b` (A7 `tree`), with this argument named in the amendment.
    **Prepared 2026-12-16 (CPU, subagent; nothing run on LANTA):** (2) the hours from LANTA's own smoke (`scripts/lanta/fork_hours.py`,
@@ -1117,7 +1117,7 @@ Agent ที่ไม่มีคำสั่งอื่นให้หยิ�
    (6) *ขั้นจบด้วย reader*: หลัง copy กลับ `scripts/lanta/finish-on-pc.sh` รัน API reader บน PC และเขียน `DONE` ที่นั่น ไม่ใช่บน LANTA (โฟลเดอร์จบที่ `READER-PENDING`); ใครรันและเมื่อไรต่อคู่ เขียนไว้ในแผนของ stage
    ก่อนอ่านผล LANTA ยังต้องมีการตรวจสภาพแวดล้อมของขั้น 4 ในวงจร (parity แบบ greedy ของ 2026-12-15 เป็น NOT_IDENTICAL: รายงาน LANTA แยก)
    **PB-47 กับ tree ของขั้น fork** ([PB-47](../knowledge/problems.md)): stream act ที่ถูกอ่านหลังจาก driver รับ `</think>` ไปแล้ว ทำให้ phase ค้างที่ `answer`; แก้บน main
-   (`de36c14`, `9e61059`) ยืนยันบน LANTA ด้วย probe job 6809904; frozen tree `run-5317b1b` ยังเป็นเงื่อนไขเดิม **reach:** continuation ของ fork ใน PY4F_AL และ PY4F_AL_TA
+   (`de36c14`, `9e61059`); probe job 6809904 บน LANTA ที่ `9e61059` แบบ nagle และ nodelay รัน 2 ตัว ล้ม 0 ทั้งสองแบบ ([gates README](../../results/lanta/gates-2026-12-15/README.md)); frozen tree `run-5317b1b` ยังเป็นเงื่อนไขเดิม **reach:** continuation ของ fork ใน PY4F_AL และ PY4F_AL_TA
    ไปไม่ถึง (เริ่มใน phase `answer` หลัง `</think>` ของ bank; ตัวอ่านโค้ดทำงานใน thinking เท่านั้น; answer rewind และ close ตัดจาก anchor ของคำตอบ ไม่ผ่านทางนี้); record ของ smoke2b
    บน LANTA ไม่มี stream action เลย ขั้น fork จึงอยู่บน `5317b1b` ต่อ (A7 `tree`) โดยระบุข้อโต้แย้งนี้ไว้ใน amendment
    **เตรียมแล้ว 2026-12-16 (CPU, subagent; ไม่ได้รันอะไรบน LANTA):** (2) จำนวนชั่วโมงจาก smoke ของ LANTA เอง (`scripts/lanta/fork_hours.py`,

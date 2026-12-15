@@ -8,6 +8,8 @@
 # name; the parts' count and total bytes; the sha256 of the whole stream; every tar member a plain file or folder under <name>/ (no
 # absolute path, no `..`, no link, no device). Exit 0 only when all hold and the tar unpacked; then prints `UNPACKED DEST/<name>`.
 # Reads no file of the run (the listing is names and types only).
+# Limit: the member check takes the name as the last field of `tar -tv`, so a name with a space, a link or a hard link is refused
+# (fails closed). The smoke2b copy on the PC holds none (135 files, checked 2026-12-16); a run folder that did would need another check.
 set -u
 PARTS=${1:?usage: unpack-back.sh PARTS DEST}; DEST=${2:?usage: unpack-back.sh PARTS DEST}
 fail() { echo "unpack-back: $*"; exit 1; }
