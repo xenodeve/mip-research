@@ -257,8 +257,15 @@
   "n_tokens_at_stop_at_least": 40200,
   "elapsed_at_stop_s_at_least": 3236,
   "n_tokens_by_the_wall": 167323,
-  "fills_pool_by_the_wall": false,
-  "ends": "a TIMEOUT (the pool is not filled, so stall_kill never fires)"
+  "fills_pool_alone_by_the_wall": false,
+  "with_the_longest_co_flyers": {
+   "other_slots_at_most": 178953,
+   "fills_the_pool_at_cells": 83191,
+   "at_s_from_its_start": 18788,
+   "inside_the_wall": true,
+   "ms_per_token_there": 510.0
+  },
+  "ends": "alone: a TIMEOUT (the pool is not filled, so stall_kill never fires); with the room bank's longest co-flyers the shared pool fills inside the wall (KV pool full, then stall_kill, the answer a pool filler: sticky). Which one depends on what the other slots hold at the time"
  },
  "drag": {
   "fork-bank-room-r2/py4fal": {
@@ -277,6 +284,7 @@
     "banned_arm_dragged_high_s": 90010,
     "half_wall_s": 43200,
     "shards": 3,
+    "lower_bound": "the drag is a snapshot (co-flyers in lockstep with the slow slot, whose per-token time kept rising): at the slow line's per-token time where the shared pool fills the drag is larger; so the shard count is a lower bound, and a shard holding a slow answer reaches the wall whatever its size",
     "lines_per_shard_at_most": 23
    }
   },
@@ -289,6 +297,7 @@
     "banned_arm_dragged_high_s": 26090,
     "half_wall_s": 43200,
     "shards": 1,
+    "lower_bound": "the drag is a snapshot (co-flyers in lockstep with the slow slot, whose per-token time kept rising): at the slow line's per-token time where the shared pool fills the drag is larger; so the shard count is a lower bound, and a shard holding a slow answer reaches the wall whatever its size",
     "lines_per_shard_at_most": 20
    }
   }

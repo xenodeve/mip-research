@@ -157,11 +157,23 @@ def main(argv=None):
     while hi - lo > 1:
         mid = (lo + hi) // 2
         lo, hi = (mid, hi) if s_(mid) - s_(n_now) <= left else (lo, mid)
+    # under -kvu the pool is shared: the other slots hold cells too. The most they hold on fresh-1211's room bank, by A7 live_rule's
+    # arithmetic (A8 DRAFT live.pb42_on_lanta): the next three longest prompt + prefix (41,305, 33,159, 33,159; the slow answer takes
+    # the other 41,305), each with A7's peak growth 11,264, and the idle slot (27,668 + LANTA's longest retained 9,870)
+    others = (41305 + 33159 + 33159) + 3 * 11264 + (27668 + 9870)
+    fill_at = POOL - others
+    reach = lambda n: s_(n) - s_(n_now) + elapsed_lb   # noqa: E731  seconds from the answer's first request to n cells, at the line
+    slow_pool = dict(other_slots_at_most=others, fills_the_pool_at_cells=fill_at,
+                     at_s_from_its_start=round(reach(fill_at)), inside_the_wall=reach(fill_at) <= a.wall_s - LEAD_S,
+                     ms_per_token_there=round(icpt + slope * fill_at, 1))
     slow = dict(slot=slot, requests_alone=len(alone), fit_ms_per_tok=dict(intercept=round(icpt, 1), per_1k_tokens=round(slope * 1000, 2)),
                 alone_n_tokens=[min(xs), max(xs)], alone_ms_per_tok=[round(min(ys), 1), round(max(ys), 1)],
                 n_tokens_at_stop_at_least=n_now, elapsed_at_stop_s_at_least=round(elapsed_lb),
-                n_tokens_by_the_wall=lo, fills_pool_by_the_wall=lo >= POOL,
-                ends='a TIMEOUT (the pool is not filled, so stall_kill never fires)' if lo < POOL else 'the pool, then stall_kill')
+                n_tokens_by_the_wall=lo, fills_pool_alone_by_the_wall=lo >= POOL, with_the_longest_co_flyers=slow_pool,
+                ends=('alone: a TIMEOUT (the pool is not filled, so stall_kill never fires); with the room bank\'s longest co-flyers the '
+                      'shared pool fills inside the wall (KV pool full, then stall_kill, the answer a pool filler: sticky). Which one '
+                      'depends on what the other slots hold at the time' if slow_pool['inside_the_wall'] and lo < POOL else
+                      'a TIMEOUT in both cases' if lo < POOL else 'the pool, then stall_kill'))
     # ---- drag: the dragged arm's finished answers against the same keys' fastest run on LANTA ----------------------------------
     drag = {}
     for A in arms:
@@ -188,7 +200,11 @@ def main(argv=None):
     for b, v in out_h.items():
         need = v['answers'] * S.mean([max(ban_r)]) * dmax / live
         v['shard_rule'] = dict(drag=dmax, banned_arm_dragged_high_s=round(need), half_wall_s=a.wall_s // 2,
-                               shards=max(1, -(-int(need) // (a.wall_s // 2))))
+                               shards=max(1, -(-int(need) // (a.wall_s // 2))),
+                               lower_bound=('the drag is a snapshot (co-flyers in lockstep with the slow slot, whose per-token time '
+                                            'kept rising): at the slow line\'s per-token time where the shared pool fills the drag is '
+                                            'larger; so the shard count is a lower bound, and a shard holding a slow answer reaches '
+                                            'the wall whatever its size'))
         v['shard_rule']['lines_per_shard_at_most'] = -(-len(banks[b]) // v['shard_rule']['shards'])
     low = sum(v['low_s'] for v in out_h.values()) / 3600
     high = sum(v['high_s'] for v in out_h.values()) / 3600

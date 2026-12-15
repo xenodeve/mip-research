@@ -437,7 +437,7 @@ class FinishOnPC(unittest.TestCase):
             (r / 'py4fal.log').write_text('tir4b exit 143\n', encoding='utf-8')
             (r / 'dead.json').write_text(dj, encoding='utf-8')
             (r / 'DEAD').write_text('dead\n', encoding='utf-8')
-            (r / 'rows.jsonl').write_text('', encoding='utf-8')
+        (f / 'rows.jsonl').unlink()   # a DEAD attempt holds no rows.jsonl (the runner writes it after a judgment that lived; to2's folders)
         return self.run_dir / 'fork-bank-room-r3'
 
     def test_a_chain_dead_at_r3_is_read_over_three_attempts_and_never_done(self):
@@ -450,6 +450,8 @@ class FinishOnPC(unittest.TestCase):
         self.assertIn('fork-bank-room fork-bank-room-r2 fork-bank-room-r3', rb[0])
         self.assertTrue((r3 / 'READ-CAPPED').exists())
         self.assertFalse((r3 / 'DONE').exists())
+        rows = [json.loads(x) for x in (r3 / 'rows.jsonl').read_text(encoding='utf-8').splitlines()]   # the reader's rows, built here
+        self.assertEqual([r['id'] for r in rows], ['q1', 'q2'])
         self.assertIn('READ-CAPPED', out)
         self.assertFalse((r3 / 'complete.log').exists())   # not complete by construction: --complete is not run
 

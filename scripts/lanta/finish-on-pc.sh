@@ -45,6 +45,9 @@ for BASE in "$RUN"/fork-*$SUFFIX; do
   GOT="$NAME.jsonl $(wc -l < "$BANK") lines sha256 $(sha256sum "$BANK" | cut -c1-16)"
   [ "$(echo "$WANT" | wc -l)" = 1 ] && [ "$WANT" = "$GOT" ] || { echo "the bank here is not the bank that ran (setup: '$WANT', here: '$GOT')"; RC=1; continue; }
   echo "bank $GOT = the job's"
+  # the reader's rows, as the runner writes them (py4f_fork.sh, after a judgment that lived): an attempt stopped or dead has none,
+  # so a chain dead at -r3 gets them here from the bank that ran (one row per id; never printed)
+  [ -s "$OUT/rows.jsonl" ] || python -c "import json,sys; seen=set(); [print(json.dumps(dict(id=x['id'], suite=x['suite'], question=x['question'], answer=x['answer']))) for x in map(json.loads, open(sys.argv[1], encoding='utf-8')) if not (x['id'] in seen or seen.add(x['id']))]" "$BANK" > "$OUT/rows.jsonl"
   # the reader, as py4f_fork.sh runs it: each arm folder and its cut/, 3 tries while replies lack a verdict; on EVERY attempt of the
   # chain (no attempt got verdicts on LANTA, FK_READER=0, and read-ban --attempts reads the first attempt's kept records too)
   for C in $CHAIN; do
