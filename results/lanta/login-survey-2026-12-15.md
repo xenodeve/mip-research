@@ -58,3 +58,7 @@ Run by the master agent over ssh (user's login, OTP by the developer) on login n
 - The guide lists `gpu` and `gpu-devel` only; `gpu-limited` (free in Slurm's billing weights) is newer than the guide.
 - Condensed guide with sources: `C:\Users\xenod\.agents\skills\lanta\reference-official-guide.md`; the usage steps are in the
   `lanta` skill, section 6b.
+- **CUDA, read 2026-12-15 on the frontend:** driver packages `cuda-drivers-580.65.06`, `nvidia-compute-G06-580.65.06`,
+  `/usr/lib64/libcuda.so.580.65.06` (2025-07-27) = CUDA 13.0 native; `cuda-compat/13.0` libcuda 580.95.05, `cuda-compat/13.3`
+  libcuda 610.43.02 (forward compatibility to CUDA 13.3); toolkits 10.2-13.0 under `/opt/nvidia/hpc_sdk` (22.7, 23.3, 24.11,
+  25.9). This supersedes the guide's 565.57.01 / CUDA 12.7 (June 2025) for the image; a GPU node's `nvidia-smi` confirms it.
