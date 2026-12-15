@@ -33,3 +33,11 @@ Run by the master agent over ssh (user's login, OTP by the developer) on login n
   GPU node-hour / GPU card-hour). So 1 A100-hour = 11.25 THB, a GPU node-hour = 45 THB; extra purchase minimum 5,000 THB
   (~333 SHr = ~444 A100-hours), paid projects last one year. The 3 SHr per GPU node-hour agrees with the billing read above.
   At that rate the earlier central plan (2,389 A100-hours = ~1,792 SHr) would cost ~26,900 THB.
+
+## More reads, 2026-12-15 ~13:00 (0 SU; `sbatch --test-only` creates no job, `squeue -u` showed 0 after)
+
+- Billing weights: `compute`/`compute-devel` CPU=1.0 (1 SHr per compute node-hour); `memory` CPU=4, mem=0.128G; `gpu-devel`
+  same as `gpu`. `DefMemPerCPU=7600` MB on `gpu`.
+- System Python 3.6.15; cray-python 3.9-3.12; `/dev/shm` 126 GB on the login node.
+- Estimated start of a 1-GPU 10-minute job: `gpu` 14:29 (~1.5 h), `gpu-limited` 15:03 (~2 h), `gpu-devel` 16:33 (~3.5 h).
+- Everything known is collected in the `lanta` skill (`C:\Users\xenod\.agents\skills\lanta\SKILL.md`).
