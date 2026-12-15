@@ -28,3 +28,8 @@ Run by the master agent over ssh (user's login, OTP by the developer) on login n
   nodes x 4, which matches `sinfo` (174 + 2 devel nodes). To confirm with `nvidia-smi` in the first job.
 - The earlier `cu-budget-mip.json` counted the 108 as A100-hours; the right figure is 144 A100-hours (its central plan, 2,389
   A100-hours, is ~16.6x that).
+- **Price (secondary source, not read from LANTA):** academic rate 15 THB per SHr (developer relayed from Gemini, 2026-12-15;
+  agrees with the ThaiSC 2025 rate PDF's academic row 15 / 60 / 45 / 11.25 THB per compute node-hour / memory node-hour /
+  GPU node-hour / GPU card-hour). So 1 A100-hour = 11.25 THB, a GPU node-hour = 45 THB; extra purchase minimum 5,000 THB
+  (~333 SHr = ~444 A100-hours), paid projects last one year. The 3 SHr per GPU node-hour agrees with the billing read above.
+  At that rate the earlier central plan (2,389 A100-hours = ~1,792 SHr) would cost ~26,900 THB.
