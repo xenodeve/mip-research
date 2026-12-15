@@ -290,15 +290,45 @@ class Chain(unittest.TestCase):
         self.assertEqual(out['attempts']['ban']['sticky'], {'a#0': dict(attempt='fork-bank-room', why='filled the pool')})
         self.assertEqual(out['attempts']['unmeasured_pairs']['pairs'], 0)
 
+    # ---- after the cap (advisor rulings 2026-12-15: read rules A7 no_record_2026_12_15 and cap_2026_12_15) -------------------------
+
+    def dead_of(self, hit_ref=(), hit_ban=(), begun_ref=(), begun_ban=(), sticky_ban=None, begun=True):
+        """A dead.json of a dead attempt: the hits named, every arm started, `begun_no_record` per arm (None: no begun.json)."""
+        arms = {}
+        for a, hit, bg in (('py4fal-ref', hit_ref, begun_ref), ('py4fal', hit_ban, begun_ban)):
+            arms[a] = dict(sticky=dict(sticky_ban or {}) if a == 'py4fal' else {}, hit=list(hit), started=True,
+                           begun_no_record=list(bg) if begun else None)
+        return dict(dead=True, arms=arms)
+
+    def chain(self, first_ref, first_ban, last_ref=(), last_ban=(), n=3, **dead):
+        """n attempts, all dead with the same dead.json: the base holds first_*, the middle ones nothing, the last (-r3 at n=3) last_*."""
+        d = self.dead_of(**dead)
+        names = ['fork-bank-room', 'fork-bank-room-r2', 'fork-bank-room-r3'][:n]
+        fs = [self.attempt(names[0], first_ref, first_ban, d)]
+        fs += [self.attempt(nm, [], [], d) for nm in names[1:-1]]
+        if n > 1:
+            fs.append(self.attempt(names[-1], list(last_ref), list(last_ban), d))
+        return fs, dict(ref=[f / 'py4fal-ref' for f in fs], ban=[f / 'py4fal' for f in fs])
+
+    def read(self, *a, **kw):
+        fs, chains = self.chain(*a, **kw)
+        return F.read_ban(fs[-1] / 'py4fal-ref', fs[-1] / 'py4fal', self.rows(), chains=chains)
+
+    def three(self, ref_b_right=True, ban_b_right=True, **dead):
+        ref = [rec('a', 'py4fal-ref', False, FALSE_REPLY),
+               rec('b', 'py4fal-ref', ref_b_right, BOX_REPLY if ref_b_right else FALSE_REPLY), rec('c', 'py4fal-ref', True, BOX_REPLY)]
+        ban = [rec('a', 'py4fal', False, FALSE_REPLY),
+               rec('b', 'py4fal', ban_b_right, BOX_REPLY if ban_b_right else FALSE_REPLY), rec('c', 'py4fal', True, BOX_REPLY)]
+        return self.read(ref, ban, **dead)
+
     def test_after_the_cap_an_answer_with_no_record_is_length_and_stays_in_the_pairs(self):
-        """Advisor ruling 2026-12-15 (read rules A7 no_record_2026_12_15; flips the 2026-12-12 test that held b unmeasured): the last
-        attempt is dead and b, hit there, has no record over the attempts: b is scored a `length` answer (wrong on rule and reader)
-        in its arm, its pair stays in the counts, and it is listed apart; nothing leaves the pairs."""
-        f1 = self.first()
-        f2 = self.attempt('fork-bank-room-r2', [], [],
-                          dict(dead=True, arms={'py4fal-ref': dict(sticky={}, hit=[]), 'py4fal': dict(sticky={}, hit=['b#0'])}))
-        chains = dict(ref=[f1 / 'py4fal-ref', f2 / 'py4fal-ref'], ban=[f1 / 'py4fal', f2 / 'py4fal'])
-        out = F.read_ban(f2 / 'py4fal-ref', f2 / 'py4fal', self.rows(), chains=chains)
+        """Advisor ruling 2026-12-15 (A7 no_record_2026_12_15; flips the 2026-12-12 test that held b unmeasured; on cap_2026_12_15 the
+        chain is base, -r2, -r3 and b BEGAN in the ban arm of -r3): b has no record over the attempts, so it is scored a `length`
+        answer in its arm, its pair stays in the counts, and it is listed apart."""
+        ref = [rec('a', 'py4fal-ref', False, FALSE_REPLY), rec('b', 'py4fal-ref', False, FALSE_REPLY), rec('c', 'py4fal-ref', True, BOX_REPLY)]
+        ban = [rec('a', 'py4fal', True, BOX_REPLY, [ban_ev(13)]), rec('b', 'py4fal', False, FALSE_REPLY, [ban_ev(13)]),
+               rec('c', 'py4fal', True, BOX_REPLY)]
+        out = self.read(ref, ban, hit_ban=['b#0'], begun_ban=['b#0'], sticky_ban={'a#0': 'filled the pool'})
         self.assertEqual(out['pairs'], 3)
         self.assertEqual(out['attempts']['unmeasured_pairs'], dict(pairs=0, questions=0, ids=[]))
         self.assertEqual(out['attempts']['no_record_pairs'], dict(ref=[], ban=['b#0'], pairs=1, questions=1, ids=['b#0']))
@@ -306,27 +336,11 @@ class Chain(unittest.TestCase):
         self.assertEqual(out['length_wrong']['length_answers']['ban']['ids'], ['a#0', 'b#0'])   # the runaway and the no-record answer
         self.assertEqual(out['finish']['ban'], {'stop': 1, 'length': 2})   # a (sticky) and b (no record)
 
-    # ---- an answer with no record after the last attempt, per arm (advisor ruling 2026-12-15) -------------------------------------
-
-    def no_record_chain(self, ref_b_right, ban_b_right, hit_ref, hit_ban):
-        """f1 (dead) holds a, b, c in both arms (c right in both, a wrong in both); b is hit in the arms named; f2 (dead, the last
-        attempt) has no record of b in any arm and names b hit again in the same arms."""
-        ref = [rec('a', 'py4fal-ref', False, FALSE_REPLY),
-               rec('b', 'py4fal-ref', ref_b_right, BOX_REPLY if ref_b_right else FALSE_REPLY), rec('c', 'py4fal-ref', True, BOX_REPLY)]
-        ban = [rec('a', 'py4fal', False, FALSE_REPLY),
-               rec('b', 'py4fal', ban_b_right, BOX_REPLY if ban_b_right else FALSE_REPLY), rec('c', 'py4fal', True, BOX_REPLY)]
-        dead = dict(dead=True, arms={'py4fal-ref': dict(sticky={}, hit=['b#0'] if hit_ref else []),
-                                     'py4fal': dict(sticky={}, hit=['b#0'] if hit_ban else [])})
-        f1 = self.attempt('fork-bank-room', ref, ban, dead)
-        f2 = self.attempt('fork-bank-room-r2', [], [], dead)
-        chains = dict(ref=[f1 / 'py4fal-ref', f2 / 'py4fal-ref'], ban=[f1 / 'py4fal', f2 / 'py4fal'])
-        return F.read_ban(f2 / 'py4fal-ref', f2 / 'py4fal', self.rows(), chains=chains)
-
     STOPS = ('a right answer turned wrong (rule)', 'a right answer turned wrong (reader)',
              'a right answer turned wrong (rule, length wrong)', 'a right answer turned wrong (reader, length wrong)')
 
     def test_no_record_in_the_ban_arm_only_is_length_there_and_a_right_to_wrong(self):
-        out = self.no_record_chain(ref_b_right=True, ban_b_right=True, hit_ref=False, hit_ban=True)
+        out = self.three(hit_ban=['b#0'], begun_ban=['b#0'])
         self.assertEqual(out['pairs'], 3)
         self.assertEqual(out['attempts']['no_record_pairs'], dict(ref=[], ban=['b#0'], pairs=1, questions=1, ids=['b#0']))
         self.assertEqual(out['length_wrong']['length_answers']['ban']['ids'], ['b#0'])
@@ -337,7 +351,7 @@ class Chain(unittest.TestCase):
         self.assertEqual(out['rule']['ban'], 1)
 
     def test_no_record_in_the_reference_only_is_length_there(self):
-        out = self.no_record_chain(ref_b_right=True, ban_b_right=True, hit_ref=True, hit_ban=False)
+        out = self.three(hit_ref=['b#0'], begun_ref=['b#0'])
         self.assertEqual(out['pairs'], 3)
         self.assertEqual(out['attempts']['no_record_pairs'], dict(ref=['b#0'], ban=[], pairs=1, questions=1, ids=['b#0']))
         self.assertEqual(out['length_wrong']['length_answers']['ref']['ids'], ['b#0'])
@@ -347,7 +361,7 @@ class Chain(unittest.TestCase):
             self.assertEqual(out['stop'][s], [], s)
 
     def test_no_record_in_both_arms_is_length_in_both(self):
-        out = self.no_record_chain(ref_b_right=True, ban_b_right=True, hit_ref=True, hit_ban=True)
+        out = self.three(hit_ref=['b#0'], hit_ban=['b#0'], begun_ref=['b#0'], begun_ban=['b#0'])
         self.assertEqual(out['pairs'], 3)
         self.assertEqual(out['attempts']['no_record_pairs'], dict(ref=['b#0'], ban=['b#0'], pairs=1, questions=1, ids=['b#0']))
         for n in ('ref', 'ban'):
@@ -358,21 +372,51 @@ class Chain(unittest.TestCase):
 
     def test_an_answer_with_a_record_is_untouched(self):
         """An answer with a record over the attempts keeps it, its finish and its verdict; only an answer with no record gets the
-        `length` placeholder. On the code before the ruling the c#0 assertions held; the test errored there at the placeholder's
-        (b#0 had no record, KeyError)."""
-        out = self.no_record_chain(ref_b_right=True, ban_b_right=True, hit_ref=False, hit_ban=True)
-        f2 = self.tmp / 'fork-bank-room-r2'
-        R = F.load_chain([self.tmp / 'fork-bank-room' / 'py4fal', f2 / 'py4fal'])[0]
+        `length` placeholder. On the code before the 2026-12-15 ruling the c#0 assertions held; the test errored there at the
+        placeholder's (b#0 had no record, KeyError)."""
+        out = self.three(hit_ban=['b#0'], begun_ban=['b#0'])
+        R = F.load_chain([self.tmp / n / 'py4fal' for n in ('fork-bank-room', 'fork-bank-room-r2', 'fork-bank-room-r3')])[0]
         self.assertEqual(R['c#0']['finish'], 'stop')
         self.assertTrue(R['c#0']['right'])
         self.assertNotIn('no_record', R['c#0'])
-        self.assertEqual(R['b#0']['no_record']['attempt'], 'fork-bank-room-r2')
+        self.assertEqual(R['b#0']['no_record']['attempt'], 'fork-bank-room-r3')
         self.assertEqual(out['corrected']['ref'], 2)   # b and c, both recorded in the reference
         self.assertEqual(out['corrected']['ban'], 1)   # c only
 
+    def test_a_placeholder_short_of_r3_is_refused(self):
+        """cap_2026_12_15 (item 3): the placeholder only at -r3 (load_chain.ATTEMPTS, A5 rule d: at most two reruns)."""
+        with self.assertRaisesRegex(ValueError, 'r3'):
+            self.three(n=2, hit_ban=['b#0'], begun_ban=['b#0'])
+
+    def test_an_answer_that_never_began_is_not_scored(self):
+        """cap_2026_12_15 (item 2): b, hit with no record in -r3's ban arm, never BEGAN there: no placeholder; its pair leaves the
+        counts, listed apart (attempts.not_begun_pairs) and counted as a ban-arm loss in the bound."""
+        out = self.three(hit_ban=['b#0'], begun_ban=[])
+        self.assertEqual(out['pairs'], 2)
+        self.assertEqual(out['attempts']['ban']['not_begun'], ['b#0'])
+        self.assertEqual(out['attempts']['not_begun_pairs'], dict(pairs=1, questions=1, ids=['b#0']))
+        self.assertEqual(out['attempts']['no_record_pairs']['pairs'], 0)
+        self.assertEqual(out['pass_bound']['extra_losses']['ids'], ['b#0'])
+        for s in self.STOPS:
+            self.assertEqual(out['stop'][s], [], s)
+
+    def test_no_begun_file_scores_nothing(self):
+        out = self.three(hit_ban=['b#0'], begun=False)
+        self.assertEqual(out['attempts']['ban']['not_begun'], ['b#0'])
+        self.assertEqual(out['attempts']['no_record_pairs']['pairs'], 0)
+
+    def test_an_arm_with_no_start_in_the_chain_is_refused(self):
+        """cap_2026_12_15 (item 2): an arm that started in no attempt is not read (read-ban exits non-zero), no placeholder."""
+        f = self.tmp / 'fork-bank-room'
+        f.mkdir()
+        (f / 'dead.json').write_text(json.dumps(dict(dead=True, arms={'py4fal': dict(sticky={}, hit=['a#0'], started=False,
+                                                                                      begun_no_record=None)})), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'started in no attempt'):
+            F.load_chain([f / 'py4fal'])
+
     def test_after_the_cap_a_hit_answer_with_a_record_stays_unmeasured(self):
-        """Pin: the ruling covers an answer with NO record; a hit answer of a dead last attempt that has a record there is still
-        unmeasured (A5 corrected_2 rule.3_after_the_cap for that case; not ruled on 2026-12-15)."""
+        """Pin: a hit answer of a dead last attempt that has a record there is still unmeasured (no score invented; cap_2026_12_15
+        item 4 bounds it instead: counted as a ban-arm loss in pass_bound)."""
         f1 = self.first()
         f2 = self.attempt('fork-bank-room-r2', [], [rec('b', 'py4fal', False, FALSE_REPLY)],
                           dict(dead=True, arms={'py4fal-ref': dict(sticky={}, hit=[]), 'py4fal': dict(sticky={}, hit=['b#0'])}))
@@ -382,38 +426,43 @@ class Chain(unittest.TestCase):
         self.assertEqual(out['attempts']['unmeasured_pairs'], dict(pairs=1, questions=1, ids=['b#0']))
         self.assertEqual(out['attempts']['no_record_pairs']['pairs'], 0)
         self.assertEqual(out['length_wrong']['length_answers']['ban']['ids'], ['a#0'])   # the runaway still counted wrong
+        self.assertEqual(out['pass_bound']['extra_losses']['ids'], ['b#0'])
 
-    def test_a_no_record_answer_whose_partner_is_unmeasured_leaves_the_pairs_and_is_listed(self):
-        """Not ruled (A7 no_record_2026_12_15.not_ruled): b has no record in the ban arm after the last attempt while the reference's
-        b finished in that attempt but was hit there (a record, so unmeasured). Today's read: the pair leaves the counts (the
-        unmeasured partner is not scored), and the key is listed apart in attempts.no_record_with_unmeasured_partner."""
+    def test_a_no_record_answer_whose_partner_is_unmeasured_leaves_the_pairs_and_is_flagged(self):
+        """b began and has no record in -r3's ban arm while the reference's b finished in -r3 but was hit there (unmeasured). No score
+        is invented: the pair leaves the counts, is listed (no_record_with_unmeasured_partner), counted once in the bound, and, its
+        no-record side being the ban arm, flagged for the master (cap_2026_12_15 item 4)."""
         ref = [rec(i, 'py4fal-ref', True, BOX_REPLY) for i in 'abc']
         ban = [rec(i, 'py4fal', True, BOX_REPLY) for i in 'abc']
-        both = dict(dead=True, arms={'py4fal-ref': dict(sticky={}, hit=['b#0']), 'py4fal': dict(sticky={}, hit=['b#0'])})
-        f1 = self.attempt('fork-bank-room', ref, ban, both)
-        f2 = self.attempt('fork-bank-room-r2', [rec('b', 'py4fal-ref', True, BOX_REPLY)], [], both)
-        chains = dict(ref=[f1 / 'py4fal-ref', f2 / 'py4fal-ref'], ban=[f1 / 'py4fal', f2 / 'py4fal'])
-        out = F.read_ban(f2 / 'py4fal-ref', f2 / 'py4fal', self.rows(), chains=chains)
+        out = self.read(ref, ban, last_ref=[rec('b', 'py4fal-ref', True, BOX_REPLY)], hit_ref=['b#0'], hit_ban=['b#0'],
+                        begun_ban=['b#0'])
         self.assertEqual(out['pairs'], 2)
         self.assertEqual(out['attempts']['unmeasured_pairs']['ids'], ['b#0'])
         self.assertEqual(out['attempts']['no_record_pairs'], dict(ref=[], ban=['b#0'], pairs=0, questions=0, ids=[]))
         self.assertEqual(out['attempts']['no_record_with_unmeasured_partner'], dict(pairs=1, questions=1, ids=['b#0']))
+        self.assertEqual(out['attempts']['flag_for_master'], ['b#0'])
+        self.assertEqual(out['pass_bound']['extra_losses'], dict(pairs=1, questions=1, ids=['b#0']))   # once, not twice
         for s in self.STOPS:
             self.assertEqual(out['stop'][s], [], s)
 
     def test_read_pair_scores_a_no_record_answer_of_the_new_arm_length(self):
-        new = self.tmp / 'fork-bank-room-ta'
-        self.write(new / 'py4fta', [rec(i, 'py4fta', True, BOX_REPLY) for i in 'ac'], {f'{i}#0': dict(verdict='same') for i in 'ac'})
-        (new / 'dead.json').write_text(json.dumps(dict(dead=True, arms={'py4fta': dict(sticky={}, hit=['b#0'])})), encoding='utf-8')
+        dead = dict(dead=True, arms={'py4fta': dict(sticky={}, hit=['b#0'], started=True, begun_no_record=['b#0'])})
+        news = []
+        for n, recs in (('fork-bank-room-ta', 'abc'), ('fork-bank-room-ta-r2', ''), ('fork-bank-room-ta-r3', '')):
+            f = self.tmp / n
+            self.write(f / 'py4fta', [rec(i, 'py4fta', True, BOX_REPLY) for i in recs], {f'{i}#0': dict(verdict='same') for i in recs})
+            (f / 'dead.json').write_text(json.dumps(dead), encoding='utf-8')
+            news.append(f / 'py4fta')
         f1b = self.tmp / 'fork-bank-room-b'   # the base: one attempt, alive, every answer recorded and right
         self.write(f1b / 'py4fal', [rec(i, 'py4fal', True, BOX_REPLY) for i in 'abc'], {f'{i}#0': dict(verdict='same') for i in 'abc'})
         (f1b / 'dead.json').write_text(json.dumps(dict(dead=False, arms={'py4fal': dict(sticky={}, hit=[])})), encoding='utf-8')
-        out = F.read_pair(f1b / 'py4fal', new / 'py4fta', self.rows(), chains=dict(base=[f1b / 'py4fal'], new=[new / 'py4fta']))
+        out = F.read_pair(f1b / 'py4fal', news[-1], self.rows(), chains=dict(base=[f1b / 'py4fal'], new=news))
         self.assertEqual(out['pairs'], 3)
         self.assertEqual(out['length_wrong']['length_answers']['new']['ids'], ['b#0'])
         self.assertEqual(out['stop']['new']['a right answer of the base turned wrong in the new arm (rule, length wrong)'], ['b#0'])
         self.assertEqual(out['attempts']['no_record_pairs']['ids'], ['b#0'])
         self.assertNotIn('b#0', out['new_turn_acts']['by_key'])
+        self.assertIn('pass_bound', out)
 
     def test_a_rerun_of_an_answer_not_hit_is_refused(self):
         f1 = self.first()
@@ -439,6 +488,56 @@ class Chain(unittest.TestCase):
         self.assertEqual(out['attempts']['unmeasured_pairs']['ids'], ['b#0'])
         self.assertEqual(out['length_wrong']['rule']['new_only_ids'], ['a#0'])
         self.assertEqual(out['pairs'], 2)
+
+
+class Bound(unittest.TestCase):
+    """cap_2026_12_15 item 4: no score is invented for an unmeasured pair; PASS must also hold with every unmeasured, mixed or
+    never-begun pair counted as a ban-arm loss (losses + U, each key once), on the length-wrong rule and reader blocks the pass rule
+    reads (A5 pass_rule): lead >= PASS_LEAD and sign_p < PASS_P. If only the bound fails the verdict is 'unresolved', never a stop."""
+    write = TF.ReadBan.write
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def read(self, wins, unmeasured):
+        """`wins` keys the ban arm right and the reference wrong, one key wrong in both; `unmeasured` of the wins hit with a record in
+        the (only, dead) attempt's ban arm."""
+        ids = [f'w{i}' for i in range(wins)] + ['z']
+        f = self.tmp / 'fork-bank-room'
+        ref = [rec(i, 'py4fal-ref', False, FALSE_REPLY) for i in ids]
+        ban = [rec(i, 'py4fal', i != 'z', BOX_REPLY if i != 'z' else FALSE_REPLY) for i in ids]
+        for d, rs in ((f / 'py4fal-ref', ref), (f / 'py4fal', ban)):
+            self.write(d, rs, {F._key(x): dict(verdict='same' if x['right'] else 'different') for x in rs})
+        hit = [f'{i}#0' for i in ids[:unmeasured]]
+        (f / 'dead.json').write_text(json.dumps(dict(dead=bool(hit), arms={'py4fal-ref': dict(sticky={}, hit=[]),
+                                                                            'py4fal': dict(sticky={}, hit=hit)})), encoding='utf-8')
+        rows = [dict(id=i, question=QUESTION, box=record(), prefix_step_backs=[]) for i in ids]
+        return F.read_ban(f / 'py4fal-ref', f / 'py4fal', rows, chains=dict(ref=[f / 'py4fal-ref'], ban=[f / 'py4fal']))
+
+    def test_the_constants(self):
+        self.assertEqual((F.PASS_LEAD, F.PASS_P), (2, 0.05))
+
+    def test_pass_with_nothing_unmeasured(self):
+        out = self.read(5, 0)   # 5 wins, 0 losses: p = 1/32
+        self.assertEqual(out['pass_bound']['verdict'], 'pass')
+        self.assertEqual(out['pass_bound']['extra_losses']['pairs'], 0)
+
+    def test_only_the_bound_fails_is_unresolved_not_a_stop(self):
+        plain = self.read(5, 0)
+        shutil.rmtree(self.tmp / 'fork-bank-room')
+        out = self.read(6, 1)   # 5 wins counted, 1 unmeasured: with it a loss, p = 7/64
+        lw = out['pass_bound']['length_wrong_rule']
+        self.assertTrue(lw['pass_plain'])
+        self.assertFalse(lw['pass_bound'])
+        self.assertEqual(out['pass_bound']['verdict'], 'unresolved')
+        self.assertEqual(out['stop'], plain['stop'])   # the bound never adds to the stop lists
+
+    def test_no_pass(self):
+        out = self.read(2, 0)
+        self.assertEqual(out['pass_bound']['verdict'], 'no pass')
 
 
 class RunSave(unittest.TestCase):
