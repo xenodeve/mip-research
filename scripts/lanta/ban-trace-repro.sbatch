@@ -12,6 +12,9 @@
 #   (3) the wall: -t 1 h with the lead TERM 300 s before it (--signal=B:TERM@300), the same forward. The rounds measured on LANTA
 #       took about 5-6 min each with the room bank alone (6809505: the banned arm 139-418 s after the server's start), so the wall
 #       is expected near round 8-9 (80-90 banned answers) unless (1) comes first.
+# Read the traces on EVERY exit, not only (1): a slow answer that begins late in the hour is cut by the wall before its 900 s hold,
+# and the runner's own stops (its runaway stop, stall_kill.sh 2,700 s after a full pool: longer than the hold) end a round with its
+# lines kept up to the last flush; a round that fails is read the same way (pass-check, the round's log, then the traces).
 # MIP_CHANNEL_TIMING is NOT set: the service writes its timing only at stop() (tools/igc/mip_channel.py, ChannelService.stop), and a
 # runner stopped by SIGTERM ends with exit 143 before any stop(), so the file would be lost exactly in the case this job is for.
 #SBATCH -A pc701123

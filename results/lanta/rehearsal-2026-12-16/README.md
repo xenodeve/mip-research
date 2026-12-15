@@ -58,18 +58,20 @@ exits and times were read. No reply text, value or gold.
     replay for the slow mode.
 - **Path (a) measured** ([`ban-patha-bench-pc.json`](ban-patha-bench-pc.json), `scripts/pc/ban_patha_bench.py`, the frozen `code_check`): a slot
   'on' a value proved false over a whitespace run costs `CodeBanRead.ban` **8.3 ms + 0.096 ms per character of the run** (8.3 / 102 / 195 / 392 ms
-  at 0 / 1k / 2k / 4k; spaces, newlines and indented lines alike); a slot 'off' 0.02-0.2 ms. The slot is everything after the last opener
+  at 0 / 1k / 2k / 4k for spaces, the same for newlines, indented lines 108 / 207 / 760 at 1k / 2k / 4k); a slot 'off' 0.02-0.2 ms. The slot is everything after the last opener
   (`slot_of`), so while it stays 'on' it grows with every character written. The 4B writes whitespace runs at 20-111 characters a token
   (`'    \n'` 20, `'\n'` 31, `' '` 111). **If the run grows with the reply,** path (a) gives at least 96 ms per 1k reply tokens at one character
   a token on the PC (about 190 on LANTA at its 2x), 14-28 times the 6.9 ms per 1k cells observed, and far more at the 4B's whitespace tokens;
   **if the run is fixed,** a slope of 0 and a level of 8.3 + 0.096 x run ms (LANTA's 154 ms would need a run of about 700 characters). Path (a)
-  alone fits the slope only if the run grows about 0.04-0.07 characters a token, which a slot that stays 'on' cannot do. The trace decides:
-  `ban_ms` against `ws` and `sl` on the slow answer's lines.
+  alone fits the slope only if the run grows about 0.04-0.07 characters a token, which the bench does not show (it varied whitespace runs
+  with one value proved false; another slot shape or more false values were not measured). The trace decides:
+  `ban_ms` against `ws` and `sl` on the slow answer's lines. The trace file is appended to: a rerun goes to a new folder (`-r2`, `-r3`,
+  `py4f_fork.sh`), so one file holds one attempt; a run started again by hand in the same folder adds to it (the lines' `t` tells them apart).
 - **The replay of a real reply** (`scripts/pc/ban_reply_replay.py`: the stored ids walked token by token through the frozen `slot_of` and
   `CodeBanRead.ban`, the resume and memo live, a `</think>` in the reply restarting it as tir4b does): ([`ban-reply-replay-pc.json`](ban-reply-replay-pc.json)) the slow key's normal LANTA finish
   (6809505 `py2gen-58#2`, 9,870 tokens): slot 'off' at 9,619 steps, 'no token' 240, a ban 2, trailing whitespace at most 2 characters, `ban` median
   0.06-0.45 ms a step; the PC runaway (243,573 tokens, 246 `</think>`): 'off' at 241,104 steps, `ban` median 0.03-0.05 ms throughout, trailing whitespace
-  at most 2. Neither took path (a). What the lost slow reply did is the trace's to show.
+  at most 2. Neither took path (a) over a growing run: their only steps of 100 ms or more (the watcher's slow line) are the first candidate walk after the ban was built (5-6 steps after it, a 'span' slot of length 0, no whitespace): 11 of the runaway's 246 rebuilds at 365-579 ms and one at 849 ms in the LANTA reply, a cold first walk, not a slope. What the lost slow reply did is the trace's to show.
 - **The LANTA reproduction job** (`scripts/lanta/ban-trace-repro.sbatch`, `scripts/lanta/ban_trace_watch.py`): rounds of the smoke room bank under
   `smoke2b-tr1-rNN`, the trace on; stop rule fixed before any trace was read: an answer whose last 200 asks have a median wall time of 100 ms or
   more, held 900 s; or 100 banned answers; or the 1 h wall. `MIP_CHANNEL_TIMING` is not set: the service writes it only at `stop()`, which a

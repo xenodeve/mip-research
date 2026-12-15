@@ -33,6 +33,9 @@ def byte_decoder():
     return {chr(c): b for b, c in zip(bs, cs)}
 
 
+SPIKE_MS = 100.0   # the step time the LANTA watcher calls slow (scripts/lanta/ban_trace_watch.py SLOW_MS), so a spike here is one a slow run would show
+
+
 def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument('--tree', required=True)
@@ -74,12 +77,14 @@ def main(argv=None):
     win, per = [], {}
     stat = Counter(answer=1, reply_tokens=len(reply), prefix=P, false_values=len(getattr(cb, 'false_v', ()) or ()) if cb else 0)
     began = time.perf_counter()
+    spikes, since = [], 0   # every step whose ban took SPIKE_MS or more, with its slot and how many steps since the ban was built
     start = 0   # the reply's start in `reply`: after the last `</think>` written so far, as tir4b's answer_start() reads it
     for k, (t, pc) in enumerate(zip(reply, pieces), 1):
         if t == ids.think_close:   # a `</think>` in the reply (PB-37's shape): the reply starts again after it, the ban built again
             start, buf = k, bytearray()   # on the thinking through it, keyed as tir4b keys it (answer_start, code_returns)
             stat['think_close in reply'] += 1
             cb = r._code_ban_build(r.out[:P] + reply[:k], (P + k, 0))
+            since = 0
         elif t in special:
             buf += tok.decode([t]).encode('utf-8')
         else:
@@ -100,6 +105,11 @@ def main(argv=None):
         ws = (len(slot[1]) - len(slot[1].rstrip())) if slot else 0
         win.append(((t1 - t0) * 1e3, (t2 - t1) * 1e3, sl, ws, slot[0] if slot else None, why))
         stat['longest reply'] = max(stat['longest reply'], k - start)
+        since += 1
+        if (t2 - t1) * 1e3 >= SPIKE_MS:
+            spikes.append(dict(k=k, reply_at=k - start, ms=round((t2 - t1) * 1e3, 1), kind=slot[0] if slot else None, slot_len=sl, ws=ws,
+                               why=why, ids=len(got[0]), steps_since_build=since,
+                               first_ban_since_build=why == 'ban' and not any(z['why'] == 'ban' and z['k'] > k - since for z in spikes)))
         if len(win) == a.window or k == len(reply):
             bans = sorted(w[1] for w in win)
             per[k] = dict(n=len(win), slot_of_ms_median=round(statistics.median(w[0] for w in win), 3),
@@ -111,7 +121,8 @@ def main(argv=None):
             if k // a.window % 20 == 0:
                 print(f'[{round(time.perf_counter() - began)} s] reply {k}/{len(reply)} {per[k]["ban_ms_median"]} ms', file=sys.stderr, flush=True)
     res = dict(tree=str(Path(a.tree).resolve()), tir4b=str(where), arm=a.arm, key=a.key, stat=dict(stat),
-               wall_s=round(time.perf_counter() - began, 1), window=a.window, by_reply_tokens=per)
+               wall_s=round(time.perf_counter() - began, 1), window=a.window, by_reply_tokens=per,
+               spike_ms=SPIKE_MS, spikes=spikes)
     Path(a.out).write_text(json.dumps(res, indent=1), encoding='utf-8')
     print(json.dumps(dict(stat=res['stat'], wall_s=res['wall_s'])))
 
