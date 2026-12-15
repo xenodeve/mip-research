@@ -66,8 +66,10 @@ The rules agents miss most, all in full in `AGENTS.md`:
    job). **Colab only when in a hurry, SHr not wanted and the PC not free** (no queue, the L4 cheap; a job that needs an A100 goes
    to LANTA first). LANTA queues, so it is never the fast loop. "Stable or good enough" = the PC layer's pass rule (lead >= 2,
    p < 0.05, rule and reader); before a LANTA result is read, the same build's greedy tokens on the A100 are compared with the PC
-   layer (not identical: another environment, reported apart). This amends rules 1, 1b, 1b2 and 1c where they send a confirmation or benchmark to Colab. Full rule in
-   `AGENTS.md`, "The cycle with LANTA".
+   layer (not identical: another environment, reported apart). This amends rules 1, 1b, 1b2 and 1c where they send a confirmation or benchmark to Colab. **Tests may also run on
+   LANTA's free partitions instead of the PC** (developer, 2026-12-15: "คุณสามารถใช้ Lanta ที่ไม่ใช้ SHr ในการทดสอบแทน PC ได้ บันทึกไว้ด้วย"): no OK needed, advisor + nine-item + ledger;
+   a paired comparison stays in one environment (arms on LANTA compared only with arms on LANTA; parity was NOT_IDENTICAL,
+   so `· LANTA A100`, never pooled). Full rule in `AGENTS.md`, "The cycle with LANTA".
 1b. **One Colab session carries every test that is ready** (developer, 2026-11-25, a main rule for every use of Colab): a session
    pays for its setup before any answer, so list every live test that is ready (smoke, Gate 1, fork tests, probes, a run) and run
    them in one session, in stages, the cheapest first, each only if the one before passed; a session for one test alone only when

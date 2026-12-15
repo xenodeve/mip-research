@@ -464,6 +464,15 @@ This amends every rule above that sends a confirmation or a benchmark to Colab (
 Colab session carries every test that is ready", CLAUDE.md rules 1, 1b, 1b2, 1c): LANTA takes that role; Colab stays as the
 fallback of step 3. A measurement round in progress finishes where it started (its arms stay on one card).
 
+**Tests may run on LANTA's free partitions instead of the PC** (developer, 2026-12-15: "คุณสามารถใช้ Lanta ที่ไม่ใช้ SHr ในการทดสอบแทน PC ได้ บันทึกไว้ด้วย", translated: "you may use
+LANTA's no-SHr part for testing instead of the PC; record it"). Any test the PC layer would run (smoke, pilot, fork test, first
+pass, development run) may go to a free partition (`gpu-limited`, billing 0, checked live before each submit) when that is
+faster or the PC is busy; no developer OK, still the advisor, the nine-item report and the ledger. What still holds: a paired
+comparison keeps both arms (and its reference) in one environment, so arms that ran on LANTA are compared only with arms on
+LANTA; the greedy parity of 2026-12-15 was NOT_IDENTICAL (results/lanta/parity-2026-12-15), so LANTA results carry
+`· LANTA A100` and are never pooled with the PC layer; a round in progress finishes where it started; model-written code
+there only once the work has come through the cycle's stages; the API reader stays on the PC (records are copied back).
+
 ## LANTA: the lanta skill is mandatory (developer, 2026-12-15)
 
 "เขียน skill การใช้งาน Lanta ด้วยแล้วบังคับใช้ทั้งใน MIP และ DKV" (translated: "write a skill for using LANTA and enforce it in
