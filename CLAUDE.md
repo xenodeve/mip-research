@@ -78,7 +78,7 @@ The rules agents miss most, all in full in `AGENTS.md`:
    job (T4, L4, A100, ...), units = rate x (setup + tokens / total tok/s at the slots the job can fill), and take the cheapest that
    fits memory, build label and CPU; a large job that fills many slots may be cheaper per answer on the A100, a small one is not.
    Measured numbers only; an unmeasured card gets a speed probe as a session's first stage. The nine-item report shows it.
-1c2. **LANTA work follows the `lanta` skill** (developer, 2026-12-15; source of truth `.claude/skills/lanta/SKILL.md` in this repo, any project may copy or link it): load it before any LANTA command; a job on a free
+1c2. **LANTA work follows the `lanta` skill** (developer, 2026-12-15; source of truth the public repo `xenodeve/Lanta-skill`, installed as a junction at `~/.agents/skills/lanta`): load it before any LANTA command; a job on a free
    partition (billing 0) needs no OK (developer, 2026-12-15), only the advisor, the nine-item report, the ledger and a
    `billing=0` check; a job that costs SHr needs the developer's OK for that job; never open the local password file (named in `~/.lanta/LOCAL.md`); never get around the OTP; every job in the LANTA
    ledger and `results/lanta/`; MIP writes only under `/project/pc701123-mipdkv/mip/`; model-written code runs on LANTA normally once the work has come through the cycle's stages to LANTA (developer, 2026-12-15: "ถ้าผ่านขั้นตอนจนมาถึง Lanta แล้วก็สามารถรันได้เป็นปกตินะ"). Full rule in `AGENTS.md`, "LANTA".
