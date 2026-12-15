@@ -1,0 +1,302 @@
+{
+ "source": "every LANTA fork arm run by 2026-12-16 (jobs 6809505, 6809517, 6810307, 6810310, 6810311, 6810313); 4B NVFP4 W4A8 \u00b7 llama.cpp+MIP \u00b7 LANTA A100, --live 4",
+ "live": 4,
+ "pooled_s_per_kept_token_median": 0.0516,
+ "arms": [
+  {
+   "run": "py4f-smoke2b",
+   "attempt": "fork-bank-right",
+   "arm": "py4fal",
+   "ban": true,
+   "answers": 4,
+   "reached": 4,
+   "answer_s": 4.5,
+   "max_s": 1.1,
+   "report_s": 1.2,
+   "s_per_kept_tok_median": null,
+   "dragged": false,
+   "model_s": 2.2,
+   "model_over_report": true
+  },
+  {
+   "run": "py4f-smoke2b",
+   "attempt": "fork-bank-right",
+   "arm": "py4fal-ref",
+   "ban": false,
+   "answers": 4,
+   "reached": 0,
+   "answer_s": 22.8,
+   "max_s": 5.8,
+   "report_s": 5.8,
+   "s_per_kept_tok_median": null,
+   "dragged": false,
+   "model_s": 11.5,
+   "model_over_report": true
+  },
+  {
+   "run": "py4f-smoke2b",
+   "attempt": "fork-bank-right-ta",
+   "arm": "py4fta",
+   "ban": true,
+   "answers": 4,
+   "reached": 4,
+   "answer_s": 5.1,
+   "max_s": 1.3,
+   "report_s": 1.3,
+   "s_per_kept_tok_median": null,
+   "dragged": false,
+   "model_s": 2.6,
+   "model_over_report": true
+  },
+  {
+   "run": "py4f-smoke2b",
+   "attempt": "fork-bank-right-ta",
+   "arm": "py4fta-ref",
+   "ban": false,
+   "answers": 4,
+   "reached": 0,
+   "answer_s": 23.0,
+   "max_s": 5.8,
+   "report_s": 5.8,
+   "s_per_kept_tok_median": null,
+   "dragged": false,
+   "model_s": 11.6,
+   "model_over_report": true
+  },
+  {
+   "run": "py4f-smoke2b",
+   "attempt": "fork-bank-room",
+   "arm": "py4fal",
+   "ban": true,
+   "answers": 10,
+   "reached": 4,
+   "answer_s": 754.1,
+   "max_s": 277.6,
+   "report_s": 277.8,
+   "s_per_kept_tok_median": 0.044,
+   "dragged": false,
+   "model_s": 466.1,
+   "model_over_report": true
+  },
+  {
+   "run": "py4f-smoke2b",
+   "attempt": "fork-bank-room",
+   "arm": "py4fal-ref",
+   "ban": false,
+   "answers": 10,
+   "reached": 0,
+   "answer_s": 149.0,
+   "max_s": 19.7,
+   "report_s": 38.0,
+   "s_per_kept_tok_median": null,
+   "dragged": false,
+   "model_s": 57.0,
+   "model_over_report": true
+  },
+  {
+   "run": "py4f-smoke2b",
+   "attempt": "fork-bank-room-ta",
+   "arm": "py4fta",
+   "ban": true,
+   "answers": 10,
+   "reached": 4,
+   "answer_s": 961.7,
+   "max_s": 362.9,
+   "report_s": 363.0,
+   "s_per_kept_tok_median": 0.0388,
+   "dragged": false,
+   "model_s": 603.3,
+   "model_over_report": true
+  },
+  {
+   "run": "py4f-smoke2b",
+   "attempt": "fork-bank-room-ta",
+   "arm": "py4fta-ref",
+   "ban": false,
+   "answers": 10,
+   "reached": 0,
+   "answer_s": 146.8,
+   "max_s": 20.3,
+   "report_s": 38.5,
+   "s_per_kept_tok_median": null,
+   "dragged": false,
+   "model_s": 57.0,
+   "model_over_report": true
+  },
+  {
+   "run": "py4f-smoke2b-to2",
+   "attempt": "fork-bank-room",
+   "arm": "py4fal-ref",
+   "ban": false,
+   "answers": 10,
+   "reached": 0,
+   "answer_s": 152.1,
+   "max_s": 20.3,
+   "report_s": 38.7,
+   "s_per_kept_tok_median": null,
+   "dragged": false,
+   "model_s": 58.3,
+   "model_over_report": true
+  },
+  {
+   "run": "py4f-smoke2b-to2",
+   "attempt": "fork-bank-room-r2",
+   "arm": "py4fal",
+   "ban": true,
+   "answers": 9,
+   "reached": 3,
+   "answer_s": 1475.5,
+   "max_s": 1134.4,
+   "report_s": null,
+   "s_per_kept_tok_median": 0.1815,
+   "dragged": true,
+   "model_s": 1503.3,
+   "model_over_report": null
+  },
+  {
+   "run": "py4f-smoke2b-to3",
+   "attempt": "fork-bank-right",
+   "arm": "py4fal",
+   "ban": true,
+   "answers": 4,
+   "reached": 4,
+   "answer_s": 5.0,
+   "max_s": 1.3,
+   "report_s": 1.3,
+   "s_per_kept_tok_median": null,
+   "dragged": false,
+   "model_s": 2.5,
+   "model_over_report": true
+  },
+  {
+   "run": "py4f-smoke2b-to3",
+   "attempt": "fork-bank-right",
+   "arm": "py4fal-ref",
+   "ban": false,
+   "answers": 4,
+   "reached": 0,
+   "answer_s": 23.1,
+   "max_s": 5.8,
+   "report_s": 5.9,
+   "s_per_kept_tok_median": null,
+   "dragged": false,
+   "model_s": 11.6,
+   "model_over_report": true
+  },
+  {
+   "run": "py4f-smoke2b-to3",
+   "attempt": "fork-bank-room",
+   "arm": "py4fal",
+   "ban": true,
+   "answers": 5,
+   "reached": 0,
+   "answer_s": 66.9,
+   "max_s": 18.2,
+   "report_s": null,
+   "s_per_kept_tok_median": null,
+   "dragged": false,
+   "model_s": 34.9,
+   "model_over_report": null
+  },
+  {
+   "run": "py4f-smoke2b-to3",
+   "attempt": "fork-bank-room",
+   "arm": "py4fal-ref",
+   "ban": false,
+   "answers": 10,
+   "reached": 0,
+   "answer_s": 146.5,
+   "max_s": 23.1,
+   "report_s": 37.3,
+   "s_per_kept_tok_median": null,
+   "dragged": false,
+   "model_s": 59.7,
+   "model_over_report": true
+  },
+  {
+   "run": "py4f-smoke2b-to3",
+   "attempt": "fork-bank-room-r2",
+   "arm": "py4fal",
+   "ban": true,
+   "answers": 5,
+   "reached": 4,
+   "answer_s": 562.6,
+   "max_s": 184.2,
+   "report_s": 184.2,
+   "s_per_kept_tok_median": 0.0527,
+   "dragged": false,
+   "model_s": 324.9,
+   "model_over_report": true
+  }
+ ],
+ "normal": {
+  "ref_answers": 52,
+  "ref_mean_s": 12.8,
+  "ref_max_s": 23.1,
+  "ban_reached": 24,
+  "ban_reached_mean_s": 88.9,
+  "ban_reached_max_s": 362.9,
+  "ban_other": 18,
+  "ban_other_mean_s": 12.5
+ },
+ "slow_mode": {
+  "slot": 2,
+  "requests_alone": 9,
+  "fit_ms_per_tok": {
+   "intercept": -63.7,
+   "per_1k_tokens": 6.9
+  },
+  "alone_n_tokens": [
+   32066,
+   40200
+  ],
+  "alone_ms_per_tok": [
+   154.1,
+   231.4
+  ],
+  "n_tokens_at_stop_at_least": 40200,
+  "elapsed_at_stop_s_at_least": 3236,
+  "n_tokens_by_the_wall": 167323,
+  "fills_pool_by_the_wall": false,
+  "ends": "a TIMEOUT (the pool is not filled, so stall_kill never fires)"
+ },
+ "drag": {
+  "fork-bank-room-r2/py4fal": {
+   "answers": 9,
+   "per_kept_token_ratio_median": 7.19,
+   "wall_model_s": 1503.3
+  }
+ },
+ "banks": {
+  "room": {
+   "answers": 138,
+   "low_s": 2765,
+   "high_s": 13703,
+   "shard_rule": {
+    "drag": 7.19,
+    "banned_arm_dragged_high_s": 90010,
+    "half_wall_s": 43200,
+    "shards": 3,
+    "lines_per_shard_at_most": 23
+   }
+  },
+  "right": {
+   "answers": 40,
+   "low_s": 1075,
+   "high_s": 4246,
+   "shard_rule": {
+    "drag": 7.19,
+    "banned_arm_dragged_high_s": 26090,
+    "half_wall_s": 43200,
+    "shards": 1,
+    "lines_per_shard_at_most": 20
+   }
+  }
+ },
+ "hours_per_pair": {
+  "low": 1.07,
+  "high_no_slow_answer": 4.99,
+  "with_one_slow_answer": "the attempt reaches its wall (24 h) in a TIMEOUT; the answer is hit and rerun in -r2 and -r3 (each up to the wall), then scored length"
+ },
+ "not_an_upper_bound": "one slow answer in the LANTA ban-arm answers on record; prefixes are not scaled here (the fresh banks are longer: fork_hours.py scales 1.4x mean, 2.1x max), so `high_no_slow_answer` is the pooled max unscaled"
+}

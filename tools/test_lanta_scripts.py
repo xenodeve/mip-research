@@ -56,7 +56,7 @@ class Scripts(unittest.TestCase):
 
     def test_every_sbatch_file_asks_for_a_free_partition_within_its_wall(self):
         files = sorted(LANTA.glob('*.sbatch'))
-        self.assertGreaterEqual(len(files), 7)
+        self.assertGreaterEqual(len(files), 8)
         for f in files:
             d = directives(f)
             self.assertIn(d['-p'], FREE, f.name)
@@ -84,6 +84,43 @@ class Scripts(unittest.TestCase):
             self.assertIn(k, text)
         text = (LANTA / 'smoke-fork-timeout.sbatch').read_text(encoding='utf-8')
         self.assertIn('fresh-1211|smoke2b|smoke2b-to)', text)   # never the real stage's set, the first smoke's or the first rehearsal's
+
+    def test_the_eleven_minute_rehearsal_runs_the_rehearsal_body(self):
+        d = directives(LANTA / 'smoke-fork-timeout-t11.sbatch')
+        self.assertEqual(d['-t'], '00:11:00')
+        self.assertEqual(d['--signal'], 'B:TERM@300')
+        self.assertEqual(d['-p'], 'gpu-limited')
+        text = (LANTA / 'smoke-fork-timeout-t11.sbatch').read_text(encoding='utf-8')
+        self.assertIn('exec bash /project/pc701123-mipdkv/mip/src/mip-research/scripts/lanta/smoke-fork-timeout.sbatch', text)
+
+    def test_the_fresh_job_takes_shard_banks(self):
+        text = (LANTA / 'fork-fresh1211.sbatch').read_text(encoding='utf-8')
+        self.assertIn('FRESH_BANKS', text)
+        self.assertIn('bank-room-c[0-9][0-9]', text)
+        self.assertIn('EXPECT="$EXPECT $b=$((2 * $(wc -l < "$D/$b.jsonl")))"', text)
+
+    def test_shard_bank_cuts_in_line_order_byte_for_byte(self):
+        import sys
+        sys.path.insert(0, str(LANTA))
+        import shard_bank
+        w = Path(tempfile.mkdtemp())
+        try:
+            bank = w / 'bank-room.jsonl'
+            bank.write_bytes(b''.join(json.dumps(dict(id=f'q{i}', sample=0)).encode() + b'\n' for i in range(7)))
+            got = shard_bank.shard(bank, 3)
+            self.assertEqual([s['lines'] for s in got['shards']], [3, 2, 2])
+            self.assertEqual([s['name'] for s in got['shards']], ['bank-room-c00.jsonl', 'bank-room-c01.jsonl', 'bank-room-c02.jsonl'])
+            self.assertEqual(b''.join((w / s['name']).read_bytes() for s in got['shards']), bank.read_bytes())
+            with self.assertRaises(SystemExit):   # never overwritten
+                shard_bank.shard(bank, 3)
+            with self.assertRaises(SystemExit):
+                shard_bank.shard(bank, 8)
+            for s in got['shards']:   # the attempt and pair suffixes never match a shard's name
+                n = s['name'][:-len('.jsonl')]
+                self.assertNotRegex(n, r'-r[0-9]$')
+                self.assertFalse(n.endswith('-ta'))
+        finally:
+            shutil.rmtree(w, ignore_errors=True)
 
     def test_the_jobs_source_the_layout_by_its_absolute_path(self):
         env = (LANTA / 'lanta-env.sh').read_text(encoding='utf-8')
@@ -380,6 +417,103 @@ class FinishOnPC(unittest.TestCase):
         self.assertEqual(calls, [])
         self.assertFalse((self.fold / 'DONE').exists())
 
+
+    # ---- after the cap: a chain whose -r3 is dead too (py4f_fork.sh's -r4 branch: read, return 4, never DONE) -----------------------
+    def capped(self):
+        """fork-bank-room, -r2, -r3 all DEAD (a slow answer in flight at every wall, A7 cap_2026_12_15): no READER-PENDING anywhere, as
+        the runner's -r4 branch leaves it on LANTA."""
+        f = self.fold
+        (f / 'READER-PENDING').unlink()
+        dj = json.dumps(dict(dead=True, arms={'py4fal-ref': dict(expected=4, exit=0, hit=[], sticky={}, started=True, begun_no_record=[]),
+                                               'py4fal': dict(expected=4, exit=143, hit=['q2#1'], sticky={}, started=True,
+                                                              begun_no_record=['q2#1'])}))
+        (f / 'DEAD').write_text('dead\n', encoding='utf-8')
+        (f / 'dead.json').write_text(dj, encoding='utf-8')
+        for n in ('r2', 'r3'):
+            r = self.run_dir / f'fork-bank-room-{n}'
+            for arm in ('py4fal-ref', 'py4fal'):
+                (r / arm).mkdir(parents=True)
+                (r / arm / 'records.json').write_text('[]', encoding='utf-8')
+            (r / 'py4fal.log').write_text('tir4b exit 143\n', encoding='utf-8')
+            (r / 'dead.json').write_text(dj, encoding='utf-8')
+            (r / 'DEAD').write_text('dead\n', encoding='utf-8')
+            (r / 'rows.jsonl').write_text('', encoding='utf-8')
+        return self.run_dir / 'fork-bank-room-r3'
+
+    def test_a_chain_dead_at_r3_is_read_over_three_attempts_and_never_done(self):
+        r3 = self.capped()
+        rc, out, calls = self.finish()
+        self.assertEqual(rc, 0, out)
+        self.assertIn('reader fork-bank-room/py4fal', calls)   # the first attempt's records get their verdicts
+        rb = [c for c in calls if c.startswith('read-ban')]
+        self.assertEqual(len(rb), 1)
+        self.assertIn('fork-bank-room fork-bank-room-r2 fork-bank-room-r3', rb[0])
+        self.assertTrue((r3 / 'READ-CAPPED').exists())
+        self.assertFalse((r3 / 'DONE').exists())
+        self.assertIn('READ-CAPPED', out)
+        self.assertFalse((r3 / 'complete.log').exists())   # not complete by construction: --complete is not run
+
+    def test_a_capped_chain_with_a_reply_lacking_a_verdict_is_not_read_capped(self):
+        r3 = self.capped()
+        (self.w / 'missing').write_text('1')
+        rc, out, _ = self.finish()
+        self.assertEqual(rc, 1, out)
+        self.assertFalse((r3 / 'READ-CAPPED').exists())
+
+    # ---- shards: a bank cut in line order, one fork folder and chain per shard, then one read over the shards ----------------------
+    def shards(self, cut_lines=(1, 1)):
+        import hashlib
+        shutil.rmtree(self.fold)
+        lines = (self.banks / 'bank-room.jsonl').read_bytes().splitlines(keepends=True)
+        setup, i = '', 0
+        for n, k in enumerate(cut_lines):
+            b = self.banks / f'bank-room-c{n:02d}.jsonl'
+            b.write_bytes(b''.join(lines[i:i + k]))
+            setup += f'{b.name} {k} lines sha256 {hashlib.sha256(b.read_bytes()).hexdigest()[:16]}; '
+            f = self.run_dir / f'fork-bank-room-c{n:02d}'
+            keys = [x for x in KEYS if x[:2] in {json.loads(ln)['id'] for ln in lines[i:i + k]}]
+            for arm in ('py4fal-ref', 'py4fal'):
+                (f / arm / 'cut').mkdir(parents=True)
+                (f / arm / 'records.json').write_text(json.dumps([dict(id=x[:2], sample=int(x[-1]), finish='stop', text='t</think>r')
+                                                                  for x in keys]), encoding='utf-8')
+                (f / arm / 'cut' / 'records.json').write_text('[]', encoding='utf-8')
+                (f / f'{arm}.log').write_text('tir4b exit 0\n', encoding='utf-8')
+            (f / 'dead.json').write_text(json.dumps(dict(dead=False, arms={})), encoding='utf-8')
+            (f / 'READER-PENDING').write_text('x\n', encoding='utf-8')
+            (f / 'rows.jsonl').write_text('', encoding='utf-8')
+            i += k
+        (self.run_dir / 'setup-lanta-py4fal-2.txt').write_text(f'banks: {setup}\n', encoding='utf-8')
+
+    def test_the_shards_are_finished_each_then_read_as_one_bank(self):
+        self.shards()
+        rc, out, calls = self.finish()
+        self.assertEqual(rc, 0, out)
+        for n in ('c00', 'c01'):
+            self.assertTrue((self.run_dir / f'fork-bank-room-{n}' / 'DONE').exists())
+        rb = [c for c in calls if c.startswith('read-ban')]
+        self.assertEqual(len(rb), 3, rb)   # each shard, then the whole bank over the shards
+        self.assertIn('fork-bank-room-c00 fork-bank-room-c01', rb[-1])
+        self.assertIn('bank-room.jsonl', rb[-1])
+        self.assertTrue((self.run_dir / 'read-bank-room-py4fal-shards.json').exists())
+        self.assertIn('read-ban bank-room over 2 shards exit 0', out)
+
+    def test_shards_that_are_not_the_whole_bank_are_not_read_as_one(self):
+        self.shards()
+        with open(self.banks / 'bank-room.jsonl', 'a', encoding='utf-8') as f:   # the whole bank has a line no shard holds
+            f.write(json.dumps(dict(id='q3', sample=0)) + '\n')
+        rc, out, calls = self.finish()
+        self.assertEqual(rc, 1, out)
+        self.assertIn('the shards are not the bank', out)
+        self.assertEqual(len([c for c in calls if c.startswith('read-ban')]), 2)
+        self.assertFalse((self.run_dir / 'read-bank-room-py4fal-shards.json').exists())
+
+    def test_a_shard_not_finished_holds_the_whole_read(self):
+        self.shards()
+        (self.w / 'missing.json').write_text(json.dumps({'fork-bank-room-c01/py4fal': 1}))
+        rc, out, calls = self.finish()
+        self.assertEqual(rc, 1, out)
+        self.assertEqual(len([c for c in calls if c.startswith('read-ban')]), 2)
+        self.assertIn('bank-room: shard fork-bank-room-c01 is not finished', out)
 
 if __name__ == '__main__':
     unittest.main()
