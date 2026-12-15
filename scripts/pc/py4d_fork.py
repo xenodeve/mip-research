@@ -1460,10 +1460,15 @@ def read_ban(dir_ref, dir_ban, rows, pairs=None, chains=None):
         pairs_out = sorted(gone)
         # the pairs with an answer that has no record after the last attempt: scored `length` in its arm, IN the counts, listed apart
         nr = sorted((set(chain_ref['no_record']) | set(chain_ban['no_record'])) & set(keys))
+        # not ruled (A7 no_record_2026_12_15.not_ruled): an answer with no record whose partner in the other arm is unmeasured (a hit
+        # answer with a record in that arm's dead last attempt): the pair is out of the counts with the unmeasured ones, listed here
+        mixed = sorted((set(chain_ref['no_record']) & set(chain_ban['unmeasured'])) |
+                       (set(chain_ban['no_record']) & set(chain_ref['unmeasured'])))
         out['attempts'] = dict(ref=chain_ref, ban=chain_ban,
                                unmeasured_pairs=dict(pairs=len(pairs_out), questions=q(pairs_out), ids=pairs_out),
                                no_record_pairs=dict(ref=chain_ref['no_record'], ban=chain_ban['no_record'], pairs=len(nr), questions=q(nr),
-                                                    ids=nr))
+                                                    ids=nr),
+                               no_record_with_unmeasured_partner=dict(pairs=len(mixed), questions=q(mixed), ids=mixed))
     return out
 
 
@@ -1601,7 +1606,8 @@ def read_pair(dir_base, dir_new, rows, chains=None):
     acted = [k for k in keys if acts[k]]
     extra = {} if chains is None else dict(attempts=dict(base=fwd['attempts']['ref'], new=fwd['attempts']['ban'],
                                                         unmeasured_pairs=fwd['attempts']['unmeasured_pairs'],
-                                                        no_record_pairs=ren(fwd['attempts']['no_record_pairs'])))
+                                                        no_record_pairs=ren(fwd['attempts']['no_record_pairs']),
+                                                        no_record_with_unmeasured_partner=fwd['attempts']['no_record_with_unmeasured_partner']))
     return dict(**extra, arms=dict(base=fwd['arms']['ref'], new=fwd['arms']['ban']), pairs=fwd['pairs'], questions=fwd['questions'],
                 only_one_arm=fwd['only_one_arm'], missing_verdicts=ren(fwd['missing_verdicts']),
                 rule=pair_block(fwd['rule']), reader=pair_block(fwd['reader']),
