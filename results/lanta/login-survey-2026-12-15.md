@@ -41,3 +41,7 @@ Run by the master agent over ssh (user's login, OTP by the developer) on login n
 - System Python 3.6.15; cray-python 3.9-3.12; `/dev/shm` 126 GB on the login node.
 - Estimated start of a 1-GPU 10-minute job: `gpu` 14:29 (~1.5 h), `gpu-limited` 15:03 (~2 h), `gpu-devel` 16:33 (~3.5 h).
 - Everything known is collected in the `lanta` skill (`C:\Users\xenod\.agents\skills\lanta\SKILL.md`).
+- **Price, official** (`https://thaisc.io/th/pricing`, read 2026-12-15; the table image read by eye): SHr per compute node-hour 1,
+  memory node-hour 4, GPU node-hour 3, **GPU card-hour 0.75** (agrees with the sbalance-source billing above); government /
+  education 15 THB/SHr, Thai companies 45 THB/SHr, international: no rate on the page; minimum budget 5,000 THB per project,
+  validity 1 year from the account; Project Home 5 TB, User Home 100 GB. Supersedes the "secondary" price line above.
