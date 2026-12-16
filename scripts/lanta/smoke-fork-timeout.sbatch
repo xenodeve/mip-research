@@ -29,7 +29,7 @@ set -u
 umask 077
 . /project/pc701123-mipdkv/mip/src/mip-research/scripts/lanta/lanta-env.sh   # absolute: sbatch runs a spooled copy of this file
 SETN=${SMOKE_SET:-smoke2b-to2}
-case $SETN in fresh-1211|smoke2b|smoke2b-to) echo "smoke-fork-timeout: the set $SETN is not a rehearsal set: use a new name"; exit 2 ;; esac
+case $SETN in fresh-1211|fresh-1211-final|smoke2b|smoke2b-to) echo "smoke-fork-timeout: the set $SETN is not a rehearsal set: use a new name"; exit 2 ;; esac
 [ -e "$RUNS/py4f-$SETN" ] && { echo "smoke-fork-timeout: $RUNS/py4f-$SETN exists: a rehearsal starts on a new set (resubmit with smoke-fork.sbatch)"; exit 2; }
 export SMOKE_SET=$SETN
 exec bash /project/pc701123-mipdkv/mip/src/mip-research/scripts/lanta/smoke-fork.sbatch

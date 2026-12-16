@@ -700,7 +700,7 @@ class SlurmJobEnd(Harness, unittest.TestCase):
     def test_the_lanta_jobs_run_the_runner_through_the_forwarder_and_ask_for_the_lead(self):
         sm = (ROOT / 'scripts' / 'lanta' / 'smoke-fork.sbatch').read_text(encoding='utf-8')
         self.assertRegex(sm, r'\nlanta_forward_term bash "\$REPO/scripts/pc/py4f_fork.sh" --go')
-        for name in ('smoke-fork.sbatch', 'fork-fresh1211.sbatch', 'smoke-fork-timeout.sbatch'):
+        for name in ('smoke-fork.sbatch', 'fork-fresh1211.sbatch', 'fork-fresh1211-final.sbatch', 'smoke-fork-timeout.sbatch'):
             text = (ROOT / 'scripts' / 'lanta' / name).read_text(encoding='utf-8')
             self.assertRegex(text, r'\n#SBATCH --signal=B:TERM@\d+\n', name)
 

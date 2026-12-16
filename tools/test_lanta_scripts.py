@@ -83,7 +83,21 @@ class Scripts(unittest.TestCase):
                   'fresh-1211/bank-right.jsonl'):
             self.assertIn(k, text)
         text = (LANTA / 'smoke-fork-timeout.sbatch').read_text(encoding='utf-8')
-        self.assertIn('fresh-1211|smoke2b|smoke2b-to)', text)   # never the real stage's set, the first smoke's or the first rehearsal's
+        self.assertIn('fresh-1211|fresh-1211-final|smoke2b|smoke2b-to)', text)   # never a real stage's set, the first smoke's or the first rehearsal's
+
+    def test_the_final_half_job_is_its_own(self):   # read rules addendum A10: the set fresh-1211-final, py4fal only, --live from A10b
+        d = directives(LANTA / 'fork-fresh1211-final.sbatch')
+        self.assertEqual((d['-p'], d['-t'], d['--signal'], d['-J']), ('gpu-limited', '24:00:00', 'B:TERM@300', 'mip-py4f-fresh1211-final'))
+        text = (LANTA / 'fork-fresh1211-final.sbatch').read_text(encoding='utf-8')
+        for k in ('SMOKE_SET=fresh-1211-final', 'SMOKE_RUN=$RUNS/py4f-fresh-1211-final', 'D=$W/modules-cpu/py4f/fresh-1211-final;',
+                  'SMOKE_PAIR=py4fal', 'SMOKE_LIVE=$FRESH_LIVE', 'case ${FRESH_LIVE:-} in [1-4])',
+                  'EXPECT="$EXPECT $b=$((2 * $(wc -l < "$D/$b.jsonl")))"',
+                  'exec bash /project/pc701123-mipdkv/mip/src/mip-research/scripts/lanta/smoke-fork.sbatch',
+                  '. /project/pc701123-mipdkv/mip/src/mip-research/scripts/lanta/lanta-env.sh'):
+            self.assertIn(k, text)
+        code = '\n'.join(ln for ln in text.splitlines() if not ln.startswith('#'))
+        for k in ('138', 'bank-right=40', 'SMOKE_LIVE=4', 'py4fta)', '/fresh-1211/', 'py4f-fresh-1211 ', 'SMOKE_RUN=$RUNS/py4f-fresh-1211\n'):
+            self.assertNotIn(k, code)   # nothing of the arm half's job: its counts, its live, its pair, its folders
 
     def test_the_eleven_minute_rehearsal_runs_the_rehearsal_body(self):
         d = directives(LANTA / 'smoke-fork-timeout-t11.sbatch')
