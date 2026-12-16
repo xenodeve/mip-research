@@ -8,8 +8,8 @@ import unittest
 from scripts.pc import ban_cache_hits as H
 
 
-def line(k, i, rb, kh, kms=None, walked=True, ban_ms=None, sl=10, ids=3):
-    return dict(k=k, i=i, rb=rb, von=len(kh), kh=kh or None, kms=kms if kms is not None else ([12.0] * len(kh) or None),
+def line(k, i, rb, kh, kms=None, walked=True, ban_ms=None, sl=10, ids=3, ru=None):
+    return dict(k=k, i=i, ru=ru, rb=rb, von=len(kh), kh=kh or None, kms=kms if kms is not None else ([12.0] * len(kh) or None),
                 walked=walked if kh else False, ban_ms=ban_ms if ban_ms is not None else 12.0 * len(kh), sl=sl, ids=ids)
 
 
@@ -42,6 +42,21 @@ class Reader(unittest.TestCase):
         res = H.read_answers(L)
         self.assertEqual((res['q#0']['hits_same_rebuild'], res['q#0']['hits_earlier_rebuild']), (1, 0))
         self.assertEqual(res['q#1']['hits_any'], 0)   # another answer's cache is its own
+
+    def test_hits_are_counted_inside_one_process_only(self):
+        # PB-46 (p): the hashes are salted per process, so one answer's lines written by two processes (an append to an earlier run's
+        # folder) never match each other, even for the same hash string; each process is its own entry, the lines of one process
+        # still hit as before
+        L = [line('q#0', 0, 0, ['a' * 12], ru='r1'), line('q#0', 1, 1, ['a' * 12], ru='r1'),
+             line('q#0', 2, 0, ['a' * 12], ru='r2'), line('q#0', 3, 1, ['b' * 12], ru='r2')]
+        res = H.read_answers(L)
+        self.assertEqual(sorted(res), ['q#0@r1', 'q#0@r2'])
+        self.assertEqual((res['q#0@r1']['lookups'], res['q#0@r1']['hits_earlier_rebuild']), (2, 1))
+        self.assertEqual((res['q#0@r2']['lookups'], res['q#0@r2']['hits_any']), (2, 0))
+        # one process for the answer: keyed by the answer alone, as before
+        one = H.read_answers([line('q#0', 0, 0, ['a' * 12], ru='r1'), line('q#0', 1, 1, ['a' * 12], ru='r1')])
+        self.assertEqual(sorted(one), ['q#0'])
+        self.assertEqual(one['q#0']['hits_earlier_rebuild'], 1)
 
     def test_order_by_ask_index(self):
         L = [line('q#0', 1, 1, ['a' * 12]), line('q#0', 0, 0, ['a' * 12])]
