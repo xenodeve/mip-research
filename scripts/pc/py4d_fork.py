@@ -2036,12 +2036,36 @@ def turn_acts(rec):
     return out
 
 
+ANCHOR_READ_KINDS = ('answer rewind', 'answer close')   # the events tir4b.Rollout.anchor_fields' fields are merged into
+
+
+def turned_wrong_anchor_split(ids, B):
+    """Read rules addendum A9 (2026-12-16): the right answers of the base (py4fal) turned wrong in the new arm (py4fta), split into
+    the stop (the new arm's answer carries an anchor act: an `answer rewind` or `answer close` event whose `before_last_mark` is
+    true, the window read from the turn's start before a mark the model wrote in its reply, tir4b.Rollout.anchor_fields; or the act
+    cannot be told: a rewind or close without the field, a placeholder with no record, a key not among the records, or a `stuck`
+    finish after an answer close, whose ending read writes no event) and the draws (no anchor act: with answers in flight a pair is
+    two draws, PB-48). Both lists keep the order of `ids`; the sign test's counts are not touched."""
+    stop, draw = [], []
+    for k in ids:
+        x = B.get(k)
+        if x is None or x.get('no_record'):
+            stop.append(k)
+            continue
+        ev = [e for e in x.get('events') or () if e.get('kind') in ANCHOR_READ_KINDS]
+        unknown = x.get('finish') == 'stuck' and any(e.get('kind') == 'answer close' for e in ev)
+        (stop if unknown or any(e.get('before_last_mark') is not False for e in ev) else draw).append(k)
+    return stop, draw
+
+
 def read_pair(dir_base, dir_new, rows, chains=None):
     """Two ban arms against each other (TWO_BANS: py4fta, the anchor added, against py4fal), on the same bank, forks and seeds: the
     pairs by rule and reader (with the corrected and the length-wrong counts), each arm's own stop list (read_ban run both ways, so
     the stops of a ban arm, a banned box spelling, a banned token taken, an answer close ending on a value proved false, are read on
     each), a right answer of the base turned wrong in the new arm, and every answer-turn act of the new arm with whether its window
-    started before the reply's last mark. Ids and counts only. `chains` (dict base / new -> the arm's folders over the attempts):
+    started before the reply's last mark. A loss (a right answer of the base turned wrong) stops only with an anchor act in the new
+    arm's answer, else it is listed in right_to_wrong_no_anchor_act (read rules A9, turned_wrong_anchor_split); A6's count as written
+    is right_to_wrong_as_written. Ids and counts only. `chains` (dict base / new -> the arm's folders over the attempts):
     the read over a stage's attempts (load_chain, rule d as corrected); None reads the two folders as before."""
     fc = None if chains is None else dict(ref=chains['base'], ban=chains['new'])
     bc = None if chains is None else dict(ref=chains['new'], ban=chains['base'])
@@ -2056,22 +2080,25 @@ def read_pair(dir_base, dir_new, rows, chains=None):
                     new_only_ids=b['ban_only_ids'], base_only_ids=b['ref_only_ids'])
     ban_side = ('a banned spelling equal to the box value', 'a banned token taken (the bias not honoured)',
                 'ban: an answer close that ended on a value proved false')
-    stop = {'new': {k: fwd['stop'][k] for k in ban_side}, 'base': {k: back['stop'][k] for k in ban_side}}
-    for name in ('rule', 'reader'):
-        stop['new'][f'a right answer of the base turned wrong in the new arm ({name})'] = fwd[name]['ref_only_ids']
-        stop['new'][f'a right answer of the base turned wrong in the new arm ({name}, length wrong)'] = \
-            fwd['length_wrong'][name]['ref_only_ids']
-    for side, b in (('base', 'ref'), ('new', 'ban')):
-        stop[side]['more than 2 answer rewinds'] = fwd['answer_rewinds'][b]['over_two']
-        for k, v in fwd['stop'].items():
-            if k.startswith(f'{b}: '):
-                stop[side][k[len(b) + 2:]] = v
     if chains is None:
         B = {_key(x): x for x in json.loads((Path(dir_new) / 'records.json').read_text(encoding='utf-8'))}
     else:
         B = load_chain(chains['new'])[0]
         for k in set(fwd['attempts']['unmeasured_pairs']['ids']) | set(fwd['attempts']['not_begun_pairs']['ids']):
             B.pop(k, None)
+    stop = {'new': {k: fwd['stop'][k] for k in ban_side}, 'base': {k: back['stop'][k] for k in ban_side}}
+    draws, as_written = {}, {}   # A9: a loss with no anchor act is a draw (PB-48); A6's anchor_stop as written, beside
+    for name, ids in (('rule', fwd['rule']['ref_only_ids']), ('reader', fwd['reader']['ref_only_ids']),
+                      ('rule, length wrong', fwd['length_wrong']['rule']['ref_only_ids']),
+                      ('reader, length wrong', fwd['length_wrong']['reader']['ref_only_ids'])):
+        stop['new'][f'a right answer of the base turned wrong in the new arm ({name})'], draws[name] = \
+            turned_wrong_anchor_split(ids, B)
+        as_written[name] = dict(answers=len(ids), questions=len({k.split('#')[0] for k in ids}), ids=list(ids))
+    for side, b in (('base', 'ref'), ('new', 'ban')):
+        stop[side]['more than 2 answer rewinds'] = fwd['answer_rewinds'][b]['over_two']
+        for k, v in fwd['stop'].items():
+            if k.startswith(f'{b}: '):
+                stop[side][k[len(b) + 2:]] = v
     keys = sorted(B)
     acts = {k: turn_acts(B[k]) for k in keys}
     acted = [k for k in keys if acts[k]]
@@ -2087,7 +2114,8 @@ def read_pair(dir_base, dir_new, rows, chains=None):
                 corrected=pair_block(fwd['corrected']),
                 length_wrong=dict(length_answers=ren(fwd['length_wrong']['length_answers']),
                                   rule=pair_block(fwd['length_wrong']['rule']), reader=pair_block(fwd['length_wrong']['reader'])),
-                stop=stop, bans=dict(base=back['bans'], new=fwd['bans']),
+                stop=stop, right_to_wrong_no_anchor_act=draws, right_to_wrong_as_written=as_written,
+                bans=dict(base=back['bans'], new=fwd['bans']),
                 after_ban=ren(fwd['after_ban']), answer_acts=ren(fwd['answer_acts']), finish=ren(fwd['finish']),
                 continuation_tokens=ren(fwd['continuation_tokens']), tokens_and_time=ren(fwd['tokens_and_time']),
                 answer_rewinds=ren(fwd['answer_rewinds']),

@@ -88,11 +88,18 @@ class ReadPair(unittest.TestCase):
 
     def test_each_arm_has_its_own_stops(self):
         out = F.read_pair(self.tmp / 'base', self.tmp / 'new', self.fixture())
-        self.assertEqual(out['stop']['new']['a right answer of the base turned wrong in the new arm (rule)'], ['b#0'])
-        self.assertEqual(out['stop']['new']['a right answer of the base turned wrong in the new arm (reader)'], ['b#0'])
+        # A9: b and f carry no anchor act in the new arm, so their losses are draws (PB-48), listed apart, not stops
+        self.assertEqual(out['stop']['new']['a right answer of the base turned wrong in the new arm (rule)'], [])
+        self.assertEqual(out['stop']['new']['a right answer of the base turned wrong in the new arm (reader)'], [])
         for name in ('rule', 'reader'):   # f turns wrong only when its `length` finish is read as wrong
             self.assertEqual(out['stop']['new'][f'a right answer of the base turned wrong in the new arm ({name}, length wrong)'],
-                             ['b#0', 'f#0'])
+                             [])
+        self.assertEqual(out['right_to_wrong_no_anchor_act'], {'rule': ['b#0'], 'reader': ['b#0'],
+                                                               'rule, length wrong': ['b#0', 'f#0'],
+                                                               'reader, length wrong': ['b#0', 'f#0']})
+        # A6's anchor_stop as written (every loss, act or not), reported beside
+        self.assertEqual(out['right_to_wrong_as_written']['rule'], dict(answers=1, questions=1, ids=['b#0']))
+        self.assertEqual(out['right_to_wrong_as_written']['reader, length wrong'], dict(answers=2, questions=2, ids=['b#0', 'f#0']))
         self.assertEqual(out['stop']['new']['a banned token taken (the bias not honoured)'], ['d#0'])
         self.assertEqual(out['stop']['base']['a banned token taken (the bias not honoured)'], [])
         self.assertEqual(out['answer_rewinds']['new']['per_answer'], {'0': 6, '1': 1})
@@ -113,6 +120,37 @@ class ReadPair(unittest.TestCase):
         self.assertEqual(out['false_ended_no_ban_hit']['base']['ids'], ['a#0', 'c#0', 'd#0', 'e#0', 'g#0'])
         self.assertNotIn("'cab'", json.dumps(out))
         self.assertNotIn(BOX, json.dumps(out))
+
+    def test_a_loss_stops_only_with_an_anchor_act(self):
+        # A9: b turned wrong after an answer rewind whose window started before the reply's last mark (the anchored path fired):
+        # a stop; f turned wrong (length wrong) after a close whose window started at the last mark (the path the base has too): a draw
+        rows = self.fixture()
+        new = json.loads((self.tmp / 'new' / 'records.json').read_text())
+        for x in new:
+            if x['id'] == 'b':
+                x['events'].append(dict(kind='answer rewind', at=30, rewind=1, anchor=20, answer_start=25, before_last_mark=True))
+            if x['id'] == 'f':
+                x['events'].append(dict(kind='answer close', at=30, anchor=20, answer_start=20, before_last_mark=False))
+        (self.tmp / 'new' / 'records.json').write_text(json.dumps(new))
+        out = F.read_pair(self.tmp / 'base', self.tmp / 'new', rows)
+        s = out['stop']['new']
+        self.assertEqual(s['a right answer of the base turned wrong in the new arm (rule)'], ['b#0'])
+        self.assertEqual(s['a right answer of the base turned wrong in the new arm (reader, length wrong)'], ['b#0'])
+        self.assertEqual(out['right_to_wrong_no_anchor_act']['rule, length wrong'], ['f#0'])
+        self.assertEqual(out['right_to_wrong_as_written']['rule, length wrong']['ids'], ['b#0', 'f#0'])
+
+    def test_unknown_is_a_stop(self):
+        act = lambda **k: dict(kind='answer rewind', at=30, **k)   # noqa: E731
+        B = {'a#0': dict(events=[act(before_last_mark=True)]),
+             'b#0': dict(events=[act(before_last_mark=False), dict(kind='answer close', at=40, before_last_mark=False)]),
+             'c#0': dict(events=[act()]),                                   # the field missing: unknown, not absent
+             'd#0': dict(events=[], no_record=dict(attempt='-r3')),         # a placeholder: no events, unknown
+             'f#0': dict(events=[dict(kind='answer close', at=40, before_last_mark=False)], finish='stuck'),   # stuck after a close
+             'g#0': dict(events=[dict(kind='tool livelock', at=40)]),     # not an anchored read
+             'h#0': dict(events=[dict(kind=CC.BAN_KIND, at=13)])}         # a ban step is not an anchor act
+        stop, draw = F.turned_wrong_anchor_split(['a#0', 'b#0', 'c#0', 'd#0', 'e#0', 'f#0', 'g#0', 'h#0'], B)
+        self.assertEqual(stop, ['a#0', 'c#0', 'd#0', 'e#0', 'f#0'])   # e: not in the arm's records at all
+        self.assertEqual(draw, ['b#0', 'g#0', 'h#0'])
 
     def test_only_the_two_ban_pair_is_read(self):
         rows = self.fixture()
