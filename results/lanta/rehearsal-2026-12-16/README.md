@@ -169,3 +169,16 @@ TERM rehearsal is rerun with the trace on.
 Amendment to the tr3 criterion (2026-12-16, before the trace is opened): the 19 and 52 of tr2-r04 were values proved false (`nf`), not
 values walked at the slot (`von`, which can sit lower). The round is informative if one ban-arm answer's `nf` grows to about 19; `von` is
 reported beside it.
+
+## Result: smoke2b-tr3 (job 6811273, 2026-12-16), informative
+
+The slow mode came back in round 04 again (py2gen-58#2; tr2 also in round 04). The watcher's mean rule fired (115-154 ms mean of the last
+1,024 asks, held ~430 s at the wall). The TERM path ran live for the first time: DEAD, `dead.json`, `rerun-keys-py4fal.json`, TERM and
+`inflight-ids.jsonl` (1 unfinished answer) all written. py2gen-58#2: 22,058 asks, 51 rebuilds, `nf` and `von` both up to 51 (past the
+criterion's ~19). Service 1,427 s, of it ban 1,384 s.
+
+`scripts/pc/ban_cache_hits.py` ([`ban-cache-hits-tr3-r04.json`](ban-cache-hits-tr3-r04.json)): 131,261 lookups, 125,695 (95.8 %) already
+seen in an earlier rebuild of the same answer and process; 1,307.6 s of the 1,363.2 s walked would be saved (cap not reached:
+`cap_may_clear` false). Per the committed criterion the share is high: PB-46 (o)'s BanCache reaches the slow mode, so the Q3 gate of the
+cached tree and the tc1 live proof are worth running. 4B NVFP4 W4A8 · llama.cpp 8fa1099 sm_80 · LANTA A100; frozen tree 5317b1b, runner
+39023a9.

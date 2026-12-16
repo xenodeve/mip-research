@@ -1,0 +1,621 @@
+{
+ "C:/Users/xenod/mip-work/modules-cpu/py4f/lanta-back/smoke2b-tr3-r04/py4f-smoke2b-tr3-r04/fork-bank-room/py4fal/ban-trace.jsonl": {
+  "cruxeval-sample_128#0": {
+   "asks": 2763,
+   "rebuilds": 2,
+   "lookups": 13,
+   "hits_earlier_rebuild": 6,
+   "hits_same_rebuild": 0,
+   "hits_any": 6,
+   "share_earlier_rebuild": 0.4615,
+   "share_any": 0.4615,
+   "per_rebuild": [
+    {
+     "rb": 0,
+     "lookups": 7,
+     "hits_earlier_rebuild": 0,
+     "hits_any": 0,
+     "share_any": 0.0
+    },
+    {
+     "rb": 1,
+     "lookups": 6,
+     "hits_earlier_rebuild": 6,
+     "hits_any": 6,
+     "share_any": 1.0
+    }
+   ],
+   "walked_ban_ms": 100.3,
+   "saved_ms": 44.6,
+   "saved_ms_earlier_rebuild": 44.6,
+   "chars_bound": [
+    10,
+    14
+   ],
+   "cap_may_clear": false,
+   "walked_lines_without_hashes": 0
+  },
+  "cruxeval-sample_128#1": {
+   "asks": 3753,
+   "rebuilds": 2,
+   "lookups": 19,
+   "hits_earlier_rebuild": 6,
+   "hits_same_rebuild": 0,
+   "hits_any": 6,
+   "share_earlier_rebuild": 0.3158,
+   "share_any": 0.3158,
+   "per_rebuild": [
+    {
+     "rb": 0,
+     "lookups": 13,
+     "hits_earlier_rebuild": 0,
+     "hits_any": 0,
+     "share_any": 0.0
+    },
+    {
+     "rb": 1,
+     "lookups": 6,
+     "hits_earlier_rebuild": 6,
+     "hits_any": 6,
+     "share_any": 1.0
+    }
+   ],
+   "walked_ban_ms": 145.5,
+   "saved_ms": 42.1,
+   "saved_ms_earlier_rebuild": 42.1,
+   "chars_bound": [
+    26,
+    34
+   ],
+   "cap_may_clear": false,
+   "walked_lines_without_hashes": 0
+  },
+  "py2gen-58#0": {
+   "asks": 1,
+   "rebuilds": 0,
+   "lookups": 0,
+   "hits_earlier_rebuild": 0,
+   "hits_same_rebuild": 0,
+   "hits_any": 0,
+   "share_earlier_rebuild": null,
+   "share_any": null,
+   "per_rebuild": [],
+   "walked_ban_ms": 0.0,
+   "saved_ms": 0.0,
+   "saved_ms_earlier_rebuild": 0.0,
+   "chars_bound": [
+    0,
+    0
+   ],
+   "cap_may_clear": false,
+   "walked_lines_without_hashes": 0
+  },
+  "py2gen-58#1": {
+   "asks": 1,
+   "rebuilds": 0,
+   "lookups": 0,
+   "hits_earlier_rebuild": 0,
+   "hits_same_rebuild": 0,
+   "hits_any": 0,
+   "share_earlier_rebuild": null,
+   "share_any": null,
+   "per_rebuild": [],
+   "walked_ban_ms": 0.0,
+   "saved_ms": 0.0,
+   "saved_ms_earlier_rebuild": 0.0,
+   "chars_bound": [
+    0,
+    0
+   ],
+   "cap_may_clear": false,
+   "walked_lines_without_hashes": 0
+  },
+  "py2gen-58#2": {
+   "asks": 22058,
+   "rebuilds": 51,
+   "lookups": 131261,
+   "hits_earlier_rebuild": 125695,
+   "hits_same_rebuild": 0,
+   "hits_any": 125695,
+   "share_earlier_rebuild": 0.9576,
+   "share_any": 0.9576,
+   "per_rebuild": [
+    {
+     "rb": 0,
+     "lookups": 87,
+     "hits_earlier_rebuild": 0,
+     "hits_any": 0,
+     "share_any": 0.0
+    },
+    {
+     "rb": 1,
+     "lookups": 175,
+     "hits_earlier_rebuild": 86,
+     "hits_any": 86,
+     "share_any": 0.4914
+    },
+    {
+     "rb": 2,
+     "lookups": 261,
+     "hits_earlier_rebuild": 173,
+     "hits_any": 173,
+     "share_any": 0.6628
+    },
+    {
+     "rb": 3,
+     "lookups": 350,
+     "hits_earlier_rebuild": 261,
+     "hits_any": 261,
+     "share_any": 0.7457
+    },
+    {
+     "rb": 4,
+     "lookups": 440,
+     "hits_earlier_rebuild": 350,
+     "hits_any": 350,
+     "share_any": 0.7955
+    },
+    {
+     "rb": 5,
+     "lookups": 531,
+     "hits_earlier_rebuild": 440,
+     "hits_any": 440,
+     "share_any": 0.8286
+    },
+    {
+     "rb": 6,
+     "lookups": 623,
+     "hits_earlier_rebuild": 531,
+     "hits_any": 531,
+     "share_any": 0.8523
+    },
+    {
+     "rb": 7,
+     "lookups": 716,
+     "hits_earlier_rebuild": 623,
+     "hits_any": 623,
+     "share_any": 0.8701
+    },
+    {
+     "rb": 8,
+     "lookups": 810,
+     "hits_earlier_rebuild": 716,
+     "hits_any": 716,
+     "share_any": 0.884
+    },
+    {
+     "rb": 9,
+     "lookups": 905,
+     "hits_earlier_rebuild": 810,
+     "hits_any": 810,
+     "share_any": 0.895
+    },
+    {
+     "rb": 10,
+     "lookups": 1001,
+     "hits_earlier_rebuild": 905,
+     "hits_any": 905,
+     "share_any": 0.9041
+    },
+    {
+     "rb": 11,
+     "lookups": 1098,
+     "hits_earlier_rebuild": 1001,
+     "hits_any": 1001,
+     "share_any": 0.9117
+    },
+    {
+     "rb": 12,
+     "lookups": 1196,
+     "hits_earlier_rebuild": 1098,
+     "hits_any": 1098,
+     "share_any": 0.9181
+    },
+    {
+     "rb": 13,
+     "lookups": 1295,
+     "hits_earlier_rebuild": 1196,
+     "hits_any": 1196,
+     "share_any": 0.9236
+    },
+    {
+     "rb": 14,
+     "lookups": 1395,
+     "hits_earlier_rebuild": 1295,
+     "hits_any": 1295,
+     "share_any": 0.9283
+    },
+    {
+     "rb": 15,
+     "lookups": 1497,
+     "hits_earlier_rebuild": 1395,
+     "hits_any": 1395,
+     "share_any": 0.9319
+    },
+    {
+     "rb": 16,
+     "lookups": 1600,
+     "hits_earlier_rebuild": 1497,
+     "hits_any": 1497,
+     "share_any": 0.9356
+    },
+    {
+     "rb": 17,
+     "lookups": 1704,
+     "hits_earlier_rebuild": 1600,
+     "hits_any": 1600,
+     "share_any": 0.939
+    },
+    {
+     "rb": 18,
+     "lookups": 1809,
+     "hits_earlier_rebuild": 1704,
+     "hits_any": 1704,
+     "share_any": 0.942
+    },
+    {
+     "rb": 19,
+     "lookups": 1915,
+     "hits_earlier_rebuild": 1809,
+     "hits_any": 1809,
+     "share_any": 0.9446
+    },
+    {
+     "rb": 20,
+     "lookups": 2022,
+     "hits_earlier_rebuild": 1915,
+     "hits_any": 1915,
+     "share_any": 0.9471
+    },
+    {
+     "rb": 21,
+     "lookups": 2130,
+     "hits_earlier_rebuild": 2022,
+     "hits_any": 2022,
+     "share_any": 0.9493
+    },
+    {
+     "rb": 22,
+     "lookups": 2239,
+     "hits_earlier_rebuild": 2130,
+     "hits_any": 2130,
+     "share_any": 0.9513
+    },
+    {
+     "rb": 23,
+     "lookups": 2349,
+     "hits_earlier_rebuild": 2239,
+     "hits_any": 2239,
+     "share_any": 0.9532
+    },
+    {
+     "rb": 24,
+     "lookups": 2460,
+     "hits_earlier_rebuild": 2349,
+     "hits_any": 2349,
+     "share_any": 0.9549
+    },
+    {
+     "rb": 25,
+     "lookups": 2572,
+     "hits_earlier_rebuild": 2460,
+     "hits_any": 2460,
+     "share_any": 0.9565
+    },
+    {
+     "rb": 26,
+     "lookups": 2685,
+     "hits_earlier_rebuild": 2572,
+     "hits_any": 2572,
+     "share_any": 0.9579
+    },
+    {
+     "rb": 27,
+     "lookups": 2799,
+     "hits_earlier_rebuild": 2685,
+     "hits_any": 2685,
+     "share_any": 0.9593
+    },
+    {
+     "rb": 28,
+     "lookups": 2914,
+     "hits_earlier_rebuild": 2799,
+     "hits_any": 2799,
+     "share_any": 0.9605
+    },
+    {
+     "rb": 29,
+     "lookups": 3030,
+     "hits_earlier_rebuild": 2914,
+     "hits_any": 2914,
+     "share_any": 0.9617
+    },
+    {
+     "rb": 30,
+     "lookups": 3147,
+     "hits_earlier_rebuild": 3030,
+     "hits_any": 3030,
+     "share_any": 0.9628
+    },
+    {
+     "rb": 31,
+     "lookups": 3265,
+     "hits_earlier_rebuild": 3147,
+     "hits_any": 3147,
+     "share_any": 0.9639
+    },
+    {
+     "rb": 32,
+     "lookups": 3384,
+     "hits_earlier_rebuild": 3265,
+     "hits_any": 3265,
+     "share_any": 0.9648
+    },
+    {
+     "rb": 33,
+     "lookups": 3504,
+     "hits_earlier_rebuild": 3384,
+     "hits_any": 3384,
+     "share_any": 0.9658
+    },
+    {
+     "rb": 34,
+     "lookups": 3625,
+     "hits_earlier_rebuild": 3504,
+     "hits_any": 3504,
+     "share_any": 0.9666
+    },
+    {
+     "rb": 35,
+     "lookups": 3747,
+     "hits_earlier_rebuild": 3625,
+     "hits_any": 3625,
+     "share_any": 0.9674
+    },
+    {
+     "rb": 36,
+     "lookups": 3870,
+     "hits_earlier_rebuild": 3747,
+     "hits_any": 3747,
+     "share_any": 0.9682
+    },
+    {
+     "rb": 37,
+     "lookups": 3994,
+     "hits_earlier_rebuild": 3870,
+     "hits_any": 3870,
+     "share_any": 0.969
+    },
+    {
+     "rb": 38,
+     "lookups": 4119,
+     "hits_earlier_rebuild": 3994,
+     "hits_any": 3994,
+     "share_any": 0.9697
+    },
+    {
+     "rb": 39,
+     "lookups": 4245,
+     "hits_earlier_rebuild": 4119,
+     "hits_any": 4119,
+     "share_any": 0.9703
+    },
+    {
+     "rb": 40,
+     "lookups": 4372,
+     "hits_earlier_rebuild": 4245,
+     "hits_any": 4245,
+     "share_any": 0.971
+    },
+    {
+     "rb": 41,
+     "lookups": 4500,
+     "hits_earlier_rebuild": 4372,
+     "hits_any": 4372,
+     "share_any": 0.9716
+    },
+    {
+     "rb": 42,
+     "lookups": 4629,
+     "hits_earlier_rebuild": 4500,
+     "hits_any": 4500,
+     "share_any": 0.9721
+    },
+    {
+     "rb": 43,
+     "lookups": 4759,
+     "hits_earlier_rebuild": 4629,
+     "hits_any": 4629,
+     "share_any": 0.9727
+    },
+    {
+     "rb": 44,
+     "lookups": 4890,
+     "hits_earlier_rebuild": 4759,
+     "hits_any": 4759,
+     "share_any": 0.9732
+    },
+    {
+     "rb": 45,
+     "lookups": 5022,
+     "hits_earlier_rebuild": 4890,
+     "hits_any": 4890,
+     "share_any": 0.9737
+    },
+    {
+     "rb": 46,
+     "lookups": 5155,
+     "hits_earlier_rebuild": 5022,
+     "hits_any": 5022,
+     "share_any": 0.9742
+    },
+    {
+     "rb": 47,
+     "lookups": 5289,
+     "hits_earlier_rebuild": 5155,
+     "hits_any": 5155,
+     "share_any": 0.9747
+    },
+    {
+     "rb": 48,
+     "lookups": 5424,
+     "hits_earlier_rebuild": 5289,
+     "hits_any": 5289,
+     "share_any": 0.9751
+    },
+    {
+     "rb": 49,
+     "lookups": 5560,
+     "hits_earlier_rebuild": 5424,
+     "hits_any": 5424,
+     "share_any": 0.9755
+    },
+    {
+     "rb": 50,
+     "lookups": 153,
+     "hits_earlier_rebuild": 150,
+     "hits_any": 150,
+     "share_any": 0.9804
+    }
+   ],
+   "walked_ban_ms": 1363240.4,
+   "saved_ms": 1307563.7,
+   "saved_ms_earlier_rebuild": 1307563.7,
+   "chars_bound": [
+    306324,
+    861629
+   ],
+   "cap_may_clear": false,
+   "walked_lines_without_hashes": 0
+  },
+  "py2gen-58#3": {
+   "asks": 10315,
+   "rebuilds": 4,
+   "lookups": 1034,
+   "hits_earlier_rebuild": 601,
+   "hits_same_rebuild": 0,
+   "hits_any": 601,
+   "share_earlier_rebuild": 0.5812,
+   "share_any": 0.5812,
+   "per_rebuild": [
+    {
+     "rb": 0,
+     "lookups": 86,
+     "hits_earlier_rebuild": 0,
+     "hits_any": 0,
+     "share_any": 0.0
+    },
+    {
+     "rb": 1,
+     "lookups": 174,
+     "hits_earlier_rebuild": 86,
+     "hits_any": 86,
+     "share_any": 0.4943
+    },
+    {
+     "rb": 2,
+     "lookups": 341,
+     "hits_earlier_rebuild": 174,
+     "hits_any": 174,
+     "share_any": 0.5103
+    },
+    {
+     "rb": 3,
+     "lookups": 433,
+     "hits_earlier_rebuild": 341,
+     "hits_any": 341,
+     "share_any": 0.7875
+    }
+   ],
+   "walked_ban_ms": 12497.1,
+   "saved_ms": 7103.1,
+   "saved_ms_earlier_rebuild": 7103.1,
+   "chars_bound": [
+    18168,
+    22531
+   ],
+   "cap_may_clear": false,
+   "walked_lines_without_hashes": 0
+  },
+  "py2gen-7#0": {
+   "asks": 1,
+   "rebuilds": 0,
+   "lookups": 0,
+   "hits_earlier_rebuild": 0,
+   "hits_same_rebuild": 0,
+   "hits_any": 0,
+   "share_earlier_rebuild": null,
+   "share_any": null,
+   "per_rebuild": [],
+   "walked_ban_ms": 0.0,
+   "saved_ms": 0.0,
+   "saved_ms_earlier_rebuild": 0.0,
+   "chars_bound": [
+    0,
+    0
+   ],
+   "cap_may_clear": false,
+   "walked_lines_without_hashes": 0
+  },
+  "py2gen-7#1": {
+   "asks": 1,
+   "rebuilds": 0,
+   "lookups": 0,
+   "hits_earlier_rebuild": 0,
+   "hits_same_rebuild": 0,
+   "hits_any": 0,
+   "share_earlier_rebuild": null,
+   "share_any": null,
+   "per_rebuild": [],
+   "walked_ban_ms": 0.0,
+   "saved_ms": 0.0,
+   "saved_ms_earlier_rebuild": 0.0,
+   "chars_bound": [
+    0,
+    0
+   ],
+   "cap_may_clear": false,
+   "walked_lines_without_hashes": 0
+  },
+  "py2gen-7#2": {
+   "asks": 1,
+   "rebuilds": 0,
+   "lookups": 0,
+   "hits_earlier_rebuild": 0,
+   "hits_same_rebuild": 0,
+   "hits_any": 0,
+   "share_earlier_rebuild": null,
+   "share_any": null,
+   "per_rebuild": [],
+   "walked_ban_ms": 0.0,
+   "saved_ms": 0.0,
+   "saved_ms_earlier_rebuild": 0.0,
+   "chars_bound": [
+    0,
+    0
+   ],
+   "cap_may_clear": false,
+   "walked_lines_without_hashes": 0
+  },
+  "py2gen-7#3": {
+   "asks": 1,
+   "rebuilds": 0,
+   "lookups": 0,
+   "hits_earlier_rebuild": 0,
+   "hits_same_rebuild": 0,
+   "hits_any": 0,
+   "share_earlier_rebuild": null,
+   "share_any": null,
+   "per_rebuild": [],
+   "walked_ban_ms": 0.0,
+   "saved_ms": 0.0,
+   "saved_ms_earlier_rebuild": 0.0,
+   "chars_bound": [
+    0,
+    0
+   ],
+   "cap_may_clear": false,
+   "walked_lines_without_hashes": 0
+  }
+ }
+}
