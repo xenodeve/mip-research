@@ -21,7 +21,8 @@ from tools.test_mip_channel import PROMPT
 
 REPLY = "\n\nThe value is shown below.\n\n[ANSWER]\nassert f('abc', 1) == '"
 KEYS = {'k', 'i', 'cells', 'at', 'armed', 'ids', 'why', 'walked', 'nf', 'sk', 'sl', 'ws', 'rl', 'whole_ms', 'tir4b_ms', 'ban_ms',
-        'slot_ms', 'slot_n', 'dec_ms', 'dec_n', 'cpu_ms', 'dt_ms', 'gap_ms', 't'}
+        'slot_ms', 'slot_n', 'dec_ms', 'dec_n', 'cpu_ms', 'dt_ms', 'gap_ms', 't', 'rb', 'von', 'kh', 'kms'}
+HEX12 = set('0123456789abcdef')
 
 
 def make(cls, tok):
@@ -117,6 +118,10 @@ class BanTrace(unittest.TestCase):
                     self.assertIn(v, PF.BAN_WHY_CODES.values())
                 elif k == 'sk':
                     self.assertIn(v, (None, 'line', 'box', 'span', 'fence'))
+                elif k == 'kh':   # PB-46 (p): hashes only, 12 hex characters each
+                    self.assertTrue(v is None or all(isinstance(h, str) and len(h) == 12 and set(h) <= HEX12 for h in v), v)
+                elif k == 'kms':
+                    self.assertTrue(v is None or all(isinstance(m, (int, float)) for m in v), v)
                 else:
                     self.assertTrue(v is None or isinstance(v, (bool, int, float)), (k, v))
 
@@ -171,6 +176,177 @@ class BanTrace(unittest.TestCase):
         self.assertFalse(PF.ban_trace_on({}))
         self.assertFalse(PF.ban_trace_on({'MIP_BAN_TRACE': '0'}))
         self.assertTrue(PF.ban_trace_on({'MIP_BAN_TRACE': '1'}))
+
+
+VALUES = ["cab", "cabd", "cabde", "ca", "cabdef", "c", "cb", "cabdefg"]   # each proved false against the box 'bca'
+
+
+def rounds(n):
+    """A reply that states one more value each round and writes the same answer line again (its slot texts recur), then `</think>`
+    (each `</think>` rebuilds the ban: tools/test_ban_cache_carry.py's shape of the slow answer, PB-46 (l))."""
+    out = []
+    for c in range(n):
+        out += TOK.encode(f"So f('abc', 1) == '{VALUES[c % len(VALUES)]}'.\n[ANSWER]\nassert f('abc', 1) == 'cabdefgx'\n")
+        out.append(IDS.think_close)
+    return out
+
+
+class BanKeys(unittest.TestCase):
+    """PB-46 (p): each walked line carries, per value walked (one BanCache lookup on a tree with the cache), a 12-hex sha1 of the key
+    BanCache would use, the rebuild index and the count; so a trace from the frozen tree 5317b1b (no cache) tells the hit share the cache
+    would get. Checked against a tree with the cache: the hashes are those of the keys BanCache.get receives, line by line, and the
+    share the reader computes is the share of hits the cache had."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        PF.install_ban_trace(CC, _Tok(TOK))   # the wrappers first: a test's own wrapper of BanCache.get then goes around the traced one
+
+    def run_rounds(self, carry, n=5, name='t.jsonl'):
+        cls = PF.fork_rollout_class(cadence=False)
+        tok = _Tok(TOK)
+        r_row = row()
+        arm = tir4b.Arm(code_ban_read=True, channel=True)
+        arm.code_box = {r_row['id']: record()}
+        r = cls(r_row, 0, PROMPT, arm, IDS, tok, seed=1)
+        r._channel_post_think_ban = True
+        if not carry:
+            r.code_ban_carry = False
+        r.take(TOK.encode("So f('abc', 1) == 'cab'.\n") + [IDS.think_close])
+        path = os.path.join(self.dir, name)
+        tr = PF.BanTrace(path, every=1000, seconds=3600)
+        PF.install_ban_trace(CC, tok)
+        r._ban_trace = tr
+        reply = rounds(n)
+        got = []
+        for k in range(1, len(reply) + 1):
+            req = reply[:k]
+            g = r.channel_code_ban_step(req, req, base=len(r.out))
+            got.append((g[0], sorted(g[1])))
+            r._channel_ban_pending = None
+        tr.close()
+        return r, got, lines(path)
+
+    def test_the_hashes_are_the_keys_bancache_gets(self):
+        seen = []
+        orig = CC.BanCache.get
+
+        def recording(cache, key):
+            seen.append(key)
+            return orig(cache, key)
+        recording._ban_trace = True   # it calls the traced get: install_ban_trace must not wrap it again
+        CC.BanCache.get = recording
+        self.addCleanup(setattr, CC.BanCache, 'get', orig)
+        r1, got1, L1 = self.run_rounds(True, name='carry.jsonl')
+        keys = list(seen)
+        del seen[:]
+        r0, got0, L0 = self.run_rounds(False, name='nocarry.jsonl')
+        self.assertEqual(seen, [])   # no cache: no lookup, the hashes come from the walk's own calls
+        self.assertEqual(got0, got1)
+        h1 = [h for x in L1 for h in (x['kh'] or ())]
+        h0 = [h for x in L0 for h in (x['kh'] or ())]
+        self.assertEqual(h1, [PF.key_hash(k) for k in keys])   # the exact key BanCache.get received, in order
+        self.assertEqual(h0, h1)   # the frozen tree's path (no cache) gives the same hashes, line by line
+        self.assertEqual([x['kh'] for x in L0], [x['kh'] for x in L1])
+        self.assertGreater(len(h0), 20)
+        for x in L0:
+            self.assertEqual(x['von'], len(x['kh'] or ()) if x['von'] is not None else 0)
+            self.assertEqual(len(x['kms'] or ()), len(x['kh'] or ()))
+            if x['walked'] is True:
+                self.assertTrue(x['kh'])
+            if x['kh']:
+                self.assertIsNotNone(x['rb'])
+
+    def test_rebuild_index_counts_the_bans_of_the_answer(self):
+        r, got, L = self.run_rounds(False, n=5)
+        rbs = [x['rb'] for x in L if x['rb'] is not None]
+        self.assertEqual(rbs, sorted(rbs))   # never goes back
+        self.assertEqual(rbs[0], 0)
+        self.assertGreaterEqual(rbs[-1], 4)   # a rebuild at each of the reply's `</think>`
+        self.assertEqual(set(rbs), set(range(rbs[-1] + 1)))
+
+    def test_the_reader_predicts_the_hits_the_cache_had(self):
+        from scripts.pc import ban_cache_hits as H
+        hits = [0, 0]
+        orig = CC.BanCache.get
+
+        def counted(cache, key):
+            g = orig(cache, key)
+            hits[0] += 1
+            hits[1] += g is not None
+            return g
+        counted._ban_trace = True
+        CC.BanCache.get = counted
+        self.addCleanup(setattr, CC.BanCache, 'get', orig)
+        self.run_rounds(True, n=6, name='carry.jsonl')
+        CC.BanCache.get = orig
+        _, _, L0 = self.run_rounds(False, n=6, name='nocarry.jsonl')
+        res = H.read_answers(L0)
+        a = res[f"{row()['id']}#0"]
+        self.assertEqual(a['lookups'], hits[0])
+        self.assertEqual(a['hits_any'], hits[1])   # what BanCache had, from the frozen-style trace alone
+        self.assertGreater(a['hits_earlier_rebuild'], 0)
+
+    def test_hashing_off_writes_none(self):
+        PF.BAN_TRACE_KEYS = False
+        self.addCleanup(setattr, PF, 'BAN_TRACE_KEYS', True)
+        _, _, L = self.run_rounds(False, n=2)
+        self.assertTrue(all(x['kh'] is None and x['kms'] is None for x in L))
+
+
+class Inflight(unittest.TestCase):
+    """PB-46 (p): on SIGTERM the runner flushes the trace and writes the token ids of every answer that began and did not finish
+    (<arm>/inflight-ids.jsonl): ids only, the request in flight included (the ids the service has seen past `out`)."""
+
+    def test_dump_ids_of_unfinished_answers_with_the_request(self):
+        d = tempfile.mkdtemp()
+        tr = PF.BanTrace(os.path.join(d, PF.BAN_TRACE_FILE), every=1000, seconds=3600)
+        tr.write(dict(i=0))
+        cls = PF.fork_rollout_class(cadence=False)
+        a, b, c = (make(cls, _Tok(TOK)) for _ in range(3))
+        for x, s in ((a, 0), (b, 1), (c, 2)):
+            x.sample = s
+        a._begun = b._begun = True
+        b.finish = 'stop'
+        n_out = len(a.out)
+        req = [5, 7, 9]
+        a._trace_req = (n_out, req, 2)   # the service had seen 2 ids of this request
+        n = PF.dump_inflight(d, [a, b, c], tr)
+        self.assertEqual(n, 1)
+        self.assertEqual(len(lines(tr.path)), 1)   # flushed
+        L = lines(os.path.join(d, PF.INFLIGHT_IDS_FILE))
+        self.assertEqual(len(L), 1)
+        x = L[0]
+        self.assertEqual((x['id'], x['sample']), (a.row['id'], 0))
+        self.assertEqual(x['out_ids'], list(a.out) + [5, 7])
+        self.assertEqual((x['taken'], x['in_request']), (n_out, 2))
+        self.assertTrue(all(isinstance(t, int) for t in x['out_ids'] + x['prompt_ids']))
+        self.assertNotIn('text', x)
+        self.assertNotEqual(PF.INFLIGHT_IDS_FILE, 'inflight.jsonl')
+
+    def test_a_request_seen_before_a_take_is_not_added(self):
+        d = tempfile.mkdtemp()
+        cls = PF.fork_rollout_class(cadence=False)
+        a = make(cls, _Tok(TOK))
+        a._begun = True
+        a._trace_req = (len(a.out) - 1, [5], 1)   # stale: out moved on since
+        PF.dump_inflight(d, [a], None)
+        x = lines(os.path.join(d, PF.INFLIGHT_IDS_FILE))[0]
+        self.assertEqual((x['out_ids'], x['in_request']), (list(a.out), 0))
+
+    def test_term_handler_dumps_then_dies_by_term(self):
+        d = tempfile.mkdtemp()
+        tr = PF.BanTrace(os.path.join(d, PF.BAN_TRACE_FILE), every=1000, seconds=3600)
+        tr.write(dict(i=0))
+        killed, set_to = [], []
+        h = PF.term_dump_handler(d, [], tr, kill=lambda pid, sig: killed.append(sig),
+                                 set_signal=lambda sig, how: set_to.append((sig, how)))
+        h(15, None)
+        import signal as S
+        self.assertEqual(len(lines(tr.path)), 1)
+        self.assertTrue(os.path.exists(os.path.join(d, PF.INFLIGHT_IDS_FILE)))
+        self.assertEqual(killed, [S.SIGTERM])
+        self.assertEqual(set_to[-1], (S.SIGTERM, S.SIG_DFL))   # the default again: the re-sent TERM ends it with 143, as before
+        self.assertIn((S.SIGTERM, S.SIG_IGN), set_to)   # a second TERM during the dump does not cut it
 
 
 class Watch(unittest.TestCase):

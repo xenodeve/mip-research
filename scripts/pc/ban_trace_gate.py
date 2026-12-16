@@ -7,7 +7,7 @@ ForkRollouts built as the runner builds them (build_fork), one with the trace of
 code_check and on its own tokenizer object), stepped through the kept text after the fork prefix as the channel steps them (requests of
 1,024 tokens, channel_code_ban_step at every token, as ban_text_gate.py). Compared at every step: (armed, banned ids), the pending ban,
 the harness counter (ban_read_unknown) and the events; at the end, ban_step_ms's length. Checked on the trace: one line per ask, its
-armed lines equal to ban_step_ms. `DIFFERENT` must be 0. Prints counts and timings only: never a value or a reply.
+armed lines equal to ban_step_ms; PB-46 (p): every walked line carries key hashes, as many as its `von`. `DIFFERENT` must be 0. Prints counts and timings only: never a value or a reply.
 argv: --tree DIR --tok DIR --bank BANK.jsonl... --arms DIR... [--out JSON]"""
 import argparse
 import importlib.util
@@ -122,12 +122,19 @@ def main(argv=None):
             stat['trace lines'] += len(L)
             stat['trace lines armed'] += sum(y['armed'] for y in L)
             stat['trace lines with a slot'] += sum(y['sk'] is not None for y in L)
+            # PB-46 (p): the key hashes, one per value walked; a walked line with none, or a count that disagrees, fails the gate
+            stat['trace lines with key hashes'] += sum(bool(y.get('kh')) for y in L)
+            stat['key hashes'] += sum(len(y.get('kh') or ()) for y in L)
+            stat['most key hashes in one line'] = max([stat['most key hashes in one line']] + [len(y.get('kh') or ()) for y in L])
+            stat['trace walked lines without key hashes'] += sum(y['walked'] is True and not y.get('kh') for y in L)
+            stat['trace key count != von'] += sum((y.get('von') or 0) != len(y.get('kh') or ()) for y in L)
         print(d.parent.name, d.name, dict(stat), flush=True)
 
     def summ(t):
         s = sorted(t)
         return dict(n=len(s), median=round(s[len(s) // 2], 3), p95=round(s[int(len(s) * .95)], 2), max=round(s[-1], 1)) if s else None
-    bad = sum(v for k, v in stat.items() if k.startswith('DIFFERENT') or k.startswith('trace lines !=') or k.startswith('trace armed !='))
+    bad = sum(v for k, v in stat.items() if k.startswith('DIFFERENT') or k.startswith('trace lines !=') or k.startswith('trace armed !=')
+              or k.startswith('trace walked lines without') or k.startswith('trace key count !='))
     res = dict(tree=str(Path(a.tree).resolve()), tir4b=str(where), arms=[str(x) for x in a.arms], stat=dict(stat), off_ms=summ(t_off),
                on_ms=summ(t_on), verdict='PASS' if not bad and stat['answers'] else 'FAIL')
     print(json.dumps(res), flush=True)

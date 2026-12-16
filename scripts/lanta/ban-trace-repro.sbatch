@@ -16,6 +16,13 @@
 # Read the traces on EVERY exit, not only (1): a slow answer that begins late in the hour is cut by the wall before its 900 s hold,
 # and the runner's own stops (its runaway stop, stall_kill.sh 2,700 s after a full pool: longer than the hold) end a round with its
 # lines kept up to the last flush; a round that fails is read the same way (pass-check, the round's log, then the traces).
+# PB-46 (p), set smoke2b-tr3 (runner at or after the commit that added the key hashes; the tree the frozen 5317b1b, LANTA_FROZEN unset):
+# each walked trace line also carries rb (the rebuild index), von (values walked) and kh (a 12-hex sha1 per value of the key
+# code_check.BanCache would use; hashes only), so scripts/pc/ban_cache_hits.py on the copied-back traces tells, offline, the share of
+# lookups the cache would serve on the slow mode; and on SIGTERM the runner flushes the trace and writes
+# <arm>/inflight-ids.jsonl (the token ids of the answers in flight, ids only, never text), then ends by the signal as before (exit 143);
+# pack-back.sh tars the whole run folder, so the file comes back with the traces. The TERM path is first run live here (not on Windows).
+#   LANTA_LEDGER=/project/pc701123-mipdkv/ledger.tsv REPRO_SET=smoke2b-tr3 free-sbatch mip 'PB-46 (p) key-hash reproduction smoke2b-tr3' $REPO/scripts/lanta/ban-trace-repro.sbatch
 # MIP_CHANNEL_TIMING is NOT set: the service writes its timing only at stop() (tools/igc/mip_channel.py, ChannelService.stop), and a
 # runner stopped by SIGTERM ends with exit 143 before any stop(), so the file would be lost exactly in the case this job is for.
 #SBATCH -A pc701123
@@ -39,6 +46,9 @@ mkdir -p "$SETDIR" && chmod 700 "$RUNS" "$SETDIR"
 lanta_modules || { echo "modules"; exit 3; }
 lanta_activate || { echo "env"; exit 3; }
 grep -q 'class BanTrace' "$REPO/scripts/pc/py4d_fork.py" || { echo "ban-trace-repro $JOB: the runner at $REPO has no ban trace (pull the runner commit)"; exit 3; }
+grep -q '^def key_hash' "$REPO/scripts/pc/py4d_fork.py" && grep -q "^INFLIGHT_IDS_FILE = 'inflight-ids.jsonl'" "$REPO/scripts/pc/py4d_fork.py" \
+  || { echo "ban-trace-repro $JOB: the runner at $REPO has no key hashes or no in-flight ids dump (PB-46 (p): pull the runner commit)"; exit 3; }
+grep -q "stat='mean'" "$REPO/scripts/lanta/ban_trace_watch.py" || { echo "ban-trace-repro $JOB: the runner's watcher is the old median rule (pull)"; exit 3; }
 export MIP_BAN_TRACE=1 SMOKE_PAIR=py4fal SMOKE_LIVE=4 SMOKE_BANKS="$W/modules-cpu/py4f/smoke/bank-room.jsonl" EXPECT="bank-room=10"   # room bank only: pass-check expects only it (round 01 of 6810787 failed on the missing right bank)
 echo "ban-trace-repro $JOB: $BASE, up to $ROUNDS rounds, runner $(git -C "$REPO" rev-parse --short HEAD), $(hostname)" | tee "$SETDIR/job-$JOB.txt"
 

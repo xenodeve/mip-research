@@ -131,6 +131,21 @@ the stored ids, counts only).
 - `ban-trace-6810794.json`: the slow mode's trace read (`scripts/pc/ban_trace_read.py`): per answer sums, six bins, the walk's fit on the values proved false, the rounds, the pair's waits.
 - `ban-carry-gate-pc.json`: `code_check.BanCache` carried against not carried at every step (`ban_text_gate.py --carry --rounds N`): 66,772 steps, 0 differ.
 - `ban-carry-bench-pc.json`: the step's cost over 50 rebuilds with and without the carry (`scripts/pc/ban_carry_bench.py`).
+- `ban-trace-keys-cost-pc.json`: the cost of the trace's key hashes at 52 values (`scripts/pc/ban_trace_cost.py`, PB-46 (p)).
+- `ban-trace-gate-keys-pc.json`: the ban trace with the key hashes off against on (`scripts/pc/ban_trace_gate.py`), the tr2-r04 copy included (PB-46 (p)).
+
+## The key hashes and the in-flight ids (PB-46 (p), 2026-12-16, for set smoke2b-tr3)
+
+Whether `code_check.BanCache` gets hits on the slow mode is unmeasured: tr2-r04's trace keeps the slot's length, not its text, and the
+slow answers' token ids were lost (tir4b writes `ids.jsonl` only for answers that finished; `py2gen-58#2` and `#3` were stopped by TERM).
+From the runner commit that adds them, every trace line where the ban walks carries `rb` (the rebuild index: which ban object of the
+answer), `von` (values walked, one BanCache lookup each) and `kh` (a 12-hex sha1 per value of the key BanCache would use: hashes only,
+no slot text and no value), with `kms` (each value's walk in ms). `scripts/pc/ban_cache_hits.py <ban-trace.jsonl>...` reads them.
+
+**`<arm>/inflight-ids.jsonl` holds token ids, not text.** On SIGTERM (the lead TERM, the watcher's stop, a scancel) a runner with
+the trace on flushes `ban-trace.jsonl` and writes one line per answer that began and did not finish: id, sample, `prompt_ids`, `out_ids`
+(the ids taken, plus the ids of the request the service had last seen), `taken`, `in_request`. Then it ends by the signal (exit 143) as
+before. It is NOT `inflight.jsonl`, another file. Decode it only on the PC, under the same rules as `ids.jsonl`.
 
 ## Criterion for the BanCache proof round smoke2b-tc1 (fixed 2026-12-16 before the submit)
 
