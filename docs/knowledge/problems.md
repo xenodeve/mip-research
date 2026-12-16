@@ -760,6 +760,33 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **How not to repeat it:** a fix for one act's path is checked for every act that takes the same path (here every stream act, not `--tool-open` alone); a fake that stands in for
   the engine copies the engine's socket options, or its timing hides or makes a race; an end-to-end test that fails records what it saw (PB-45).
 
+### PB-48 The engine does not repeat a request: a pair is two draws, not one path
+- **Case:** an arm and its reference run with the same rows, seeds and prompt ids on one server, and the arm's requests are the same as
+  the reference's until its first act; yet the two texts part a few dozen tokens in, before any act, and most of the arm's gains carry no
+  act. Read as one path with and without an act, those gains look like a flag that changes decoding without an event.
+- **Evidence (2026-12-16; token ids and record counts only, no engine run; `results/lanta/replication-2026-12-16/README.md`, "Open read:
+  parting before any act"):** the same arm run twice with the same seed (PC runs, one llama-server binary, RTX 5060 Ti; another rows file
+  each time, so other slot mates): control 238 answers over 6 run pairs, 25 token-identical, the rest part at a median token 57; the
+  antiloop arm 360 answers over 7 run pairs, 46 identical, median 48; all before token 1,024, 2 + 2 at the first token. The arm against
+  control: LANTA A29 412 of 480 part (68 identical), median 53; PC A29 425 of 480, median 53; A4 69 of 72 both places. The flags add no
+  parting. No flag changes a request before an act (`tir4b.py` 859c79c: `drive_http` `:3804-3807`, `request` `:1467-1526`, `bias`
+  `:1340-1354`, `seed_of` `:3476`; the same at ef162ce); `--guard-progress`, the one flag that changes the flow with a count and no event
+  (`:1822-1830`), declined 0 times in the four runs; arm answers with no act have no held count. llama-server makes a new sampler per
+  request with its seed (`server-context.cpp:1725`, `common/sampling.cpp:413` at 8fa1099), so the draw repeats and the logits differ;
+  its documentation names the route (`tools/server/README.md:580`: logits not bit-identical across batch sizes, prompt cache).
+- **Cause:** inferred, not measured: the logits of one request depend on the prompt cache and the slots decoded with it under continuous
+  batching (`cache_prompt=True`, `-np 13`, `-kvu`); which of the two dominates is open.
+- **Fix or status:** nothing to fix in MIP. The paired sign test stays valid as a test of outcome rates (under no effect the two draws of
+  a pair are exchangeable); per-pair causality and the parting test cannot be read on this configuration. The arm's effect is read in
+  rates: on LANTA A29 control's 18 stuck answers are 0 right, the arm's 20 looped answers (acted) 15 right; 12 of the acted pairs end
+  right in both, so the arm's effect shows as losses that do not occur, while the 11 rule gains with no act are draws where control's
+  path looped and the arm's did not. Open for the developer: control run twice on the same rows with nothing else on the server, and once
+  at `-np 1`, to tell the prompt cache from the batch.
+- **How not to repeat it:** before reading a per-pair cause, put the arm-against-reference parting beside an A/A of the same arm
+  (`scripts/pc/aa_parting.py`); a gain with no act is a draw, not a silent act, unless a flag's counts say otherwise; check every flag that
+  changes the flow without an event (here `--guard-progress`) by its count. Extends PB-17 (path noise) and CM-15; on llama-server the
+  noise floor of parting is the engine's, not the arm's.
+
 ---
 
 ## ภาษาไทย
@@ -1432,3 +1459,27 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   `no plan in time` 1) ไม่มี `no plan: the service made none` เลย frozen tree `5317b1b` ยังเป็นเงื่อนไขเดิม การย้าย tree ของขั้น fork เป็นการตัดสินของ master
 - **วิธีไม่ให้ซ้ำ:** การแก้เส้นทางของการกระทำหนึ่ง ต้องตรวจกับทุกการกระทำที่ผ่านเส้นทางเดียวกัน (ที่นี่คือทุกการกระทำของ stream ไม่ใช่แค่ `--tool-open`); fake ที่ใช้แทน engine ต้องลอก
   option ของ socket จาก engine ไม่อย่างนั้นจังหวะเวลาของมันจะซ่อนหรือสร้าง race ขึ้นมาเอง; เทสต์ end-to-end ที่ fail ต้องบันทึกสิ่งที่เห็น (PB-45)
+
+### PB-48 engine ไม่ทำ request ซ้ำได้เหมือนเดิม: คู่หนึ่งคือการสุ่มสองครั้ง ไม่ใช่เส้นทางเดียว
+- **กรณี:** arm กับ reference รันด้วยแถว seed และ prompt id เดียวกันบน server เดียวกัน และ request ของ arm เหมือนของ reference ทุกตัวจนถึงการกระทำแรก
+  แต่ข้อความของทั้งสองแยกกันตั้งแต่ไม่กี่สิบ token แรก ก่อนการกระทำใด ๆ และคำตอบที่ arm ได้เพิ่มส่วนใหญ่ไม่มีการกระทำเลย ถ้าอ่านเป็นเส้นทางเดียวที่มีกับไม่มีการกระทำ
+  คำตอบเหล่านั้นจะดูเหมือน flag เปลี่ยนการ decode โดยไม่เขียน event
+- **หลักฐาน (2026-12-16; อ่านเฉพาะ token id และตัวนับใน record ไม่ได้รัน engine; `results/lanta/replication-2026-12-16/README.md` หัวข้อ "Open read:
+  parting before any act"):** arm เดียวกันรันสองครั้งด้วย seed เดียวกัน (รันบน PC ใช้ llama-server binary ตัวเดียว RTX 5060 Ti; แต่ละครั้งใช้ไฟล์แถวต่างกัน
+  slot ที่ batch ร่วมจึงต่างกัน): control 238 คำตอบจาก 6 คู่รัน เหมือนกันทุก token 25 ที่เหลือแยกที่ token มัธยฐาน 57; arm antiloop 360 คำตอบจาก 7 คู่รัน
+  เหมือนกัน 46 มัธยฐาน 48; ทุกคู่แยกก่อน token 1,024 และ 2 + 2 คู่แยกตั้งแต่ token แรก arm เทียบ control: LANTA A29 แยก 412 จาก 480 (เหมือนกัน 68)
+  มัธยฐาน 53; PC A29 425 จาก 480 มัธยฐาน 53; A4 69 จาก 72 ทั้งสองที่ flag ไม่ได้เพิ่มการแยก ไม่มี flag ไหนเปลี่ยน request ก่อนการกระทำ (`tir4b.py`
+  859c79c: `drive_http` `:3804-3807`, `request` `:1467-1526`, `bias` `:1340-1354`, `seed_of` `:3476`; ที่ ef162ce ก็เหมือนกัน); `--guard-progress`
+  flag เดียวที่เปลี่ยนการไหลโดยมีแค่ตัวนับไม่มี event (`:1822-1830`) ปฏิเสธ 0 ครั้งในทั้งสี่รัน; คำตอบของ arm ที่ไม่มีการกระทำไม่มีตัวนับ held เลย llama-server
+  สร้าง sampler ใหม่ทุก request ด้วย seed ของ request (`server-context.cpp:1725`, `common/sampling.cpp:413` ที่ 8fa1099) การสุ่มจึงซ้ำได้ ที่ต่างคือ logit;
+  เอกสารของ server เองบอกทางไว้ (`tools/server/README.md:580`: logit ไม่เหมือนกันทุก bit เมื่อขนาด batch ต่างกัน และ prompt cache)
+- **สาเหตุ:** อนุมาน ยังไม่ได้วัด: logit ของ request หนึ่งขึ้นกับ prompt cache และ slot ที่ถูก decode ไปพร้อมกันใน continuous batching (`cache_prompt=True`,
+  `-np 13`, `-kvu`) ยังไม่รู้ว่าตัวไหนมีผลมากกว่า
+- **การแก้หรือสถานะ:** ไม่มีอะไรต้องแก้ใน MIP sign test แบบจับคู่ยังใช้ได้ในฐานะการทดสอบอัตราของผลลัพธ์ (ถ้าไม่มีผล การสุ่มสองครั้งในคู่สลับกันได้)
+  แต่อ่านเหตุรายคู่และการทดสอบจุดแยกไม่ได้บน config นี้ ผลของ arm อ่านจากอัตรา: บน LANTA A29 คำตอบ stuck ของ control 18 ข้อถูก 0 คำตอบที่วนของ arm
+  (มีการกระทำ) 20 ข้อถูก 15 คู่ที่ arm กระทำ 12 คู่จบถูกทั้งสองฝั่ง ผลของ arm จึงปรากฏเป็นคำตอบที่ไม่เสีย ส่วน 11 คู่ที่ arm ได้เพิ่มตาม rule โดยไม่มีการกระทำ
+  คือการสุ่มที่เส้นทางของ control วนแต่ของ arm ไม่วน ที่เหลือให้ developer ตัดสิน: รัน control สองครั้งบนแถวเดียวกันโดยไม่มีงานอื่นบน server และอีกครั้งที่ `-np 1`
+  เพื่อแยก prompt cache ออกจาก batch
+- **วิธีไม่ให้ซ้ำ:** ก่อนอ่านเหตุรายคู่ ให้วางจุดแยกของ arm เทียบ reference ไว้ข้าง A/A ของ arm เดียวกัน (`scripts/pc/aa_parting.py`); คำตอบที่ได้เพิ่มโดยไม่มีการกระทำ
+  คือผลการสุ่ม ไม่ใช่การกระทำที่เงียบ เว้นแต่ตัวนับของ flag จะบอกเป็นอย่างอื่น; ตรวจทุก flag ที่เปลี่ยนการไหลโดยไม่มี event (ที่นี่คือ `--guard-progress`) จากตัวนับของมัน
+  ต่อยอดจาก PB-17 (path noise) และ CM-15; บน llama-server ระดับ noise ของจุดแยกมาจาก engine ไม่ใช่จาก arm

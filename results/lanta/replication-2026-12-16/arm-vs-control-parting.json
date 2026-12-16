@@ -1,0 +1,78 @@
+[
+ {
+  "a": "C:\\Users\\xenod\\mip-work\\tools-b1\\lanta-back\\rep-a29\\rep-a29-tlfresh\\control",
+  "b": "C:\\Users\\xenod\\mip-work\\tools-b1\\lanta-back\\rep-a29\\rep-a29-tlfresh\\antiloop",
+  "same_flags": false,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 480,
+  "identical": 68,
+  "parted": 412,
+  "parted_before_any_event_incl_tool_calls": 329,
+  "parted_before_token_1024": 412,
+  "part_quartiles": [
+   22.0,
+   53.0,
+   157.5
+  ],
+  "part_min": 0,
+  "part_max": 642
+ },
+ {
+  "a": "C:\\Users\\xenod\\mip-work\\tools-b1\\lanta-back\\rep-a4\\rep-a4-tlmiss\\control",
+  "b": "C:\\Users\\xenod\\mip-work\\tools-b1\\lanta-back\\rep-a4\\rep-a4-tlmiss\\antiloop",
+  "same_flags": false,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 72,
+  "identical": 3,
+  "parted": 69,
+  "parted_before_any_event_incl_tool_calls": 50,
+  "parted_before_token_1024": 69,
+  "part_quartiles": [
+   13.5,
+   46,
+   170.5
+  ],
+  "part_min": 2,
+  "part_max": 725
+ },
+ {
+  "a": "C:\\Users\\xenod\\mip-work\\bed4\\fp-tlfresh-control\\control",
+  "b": "C:\\Users\\xenod\\mip-work\\bed4\\fp-tlfresh-antiloop\\antiloop",
+  "same_flags": false,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 480,
+  "identical": 55,
+  "parted": 425,
+  "parted_before_any_event_incl_tool_calls": 347,
+  "parted_before_token_1024": 425,
+  "part_quartiles": [
+   21.0,
+   53,
+   159.5
+  ],
+  "part_min": 0,
+  "part_max": 743
+ },
+ {
+  "a": "C:\\Users\\xenod\\mip-work\\bed4\\fp-tlmiss-control\\control",
+  "b": "C:\\Users\\xenod\\mip-work\\bed4\\fp-tlmiss-antiloop\\antiloop",
+  "same_flags": false,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 72,
+  "identical": 3,
+  "parted": 69,
+  "parted_before_any_event_incl_tool_calls": 44,
+  "parted_before_token_1024": 69,
+  "part_quartiles": [
+   21.5,
+   76,
+   222.0
+  ],
+  "part_min": 0,
+  "part_max": 805
+ }
+]

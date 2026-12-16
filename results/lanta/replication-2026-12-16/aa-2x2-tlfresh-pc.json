@@ -1,0 +1,116 @@
+[
+ {
+  "a": "fp-tlfresh-control\\control",
+  "b": "fp-tlfresh-r8-control\\control",
+  "same_flags": true,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 80,
+  "identical": 10,
+  "parted": 70,
+  "parted_before_any_event_incl_tool_calls": 53,
+  "parted_before_token_1024": 70,
+  "part_quartiles": [
+   34.25,
+   71.5,
+   173.25
+  ],
+  "part_min": 2,
+  "part_max": 623
+ },
+ {
+  "a": "fp-tlfresh-control\\control",
+  "b": "fp-tlfresh-antiloop\\antiloop",
+  "same_flags": false,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 480,
+  "identical": 55,
+  "parted": 425,
+  "parted_before_any_event_incl_tool_calls": 347,
+  "parted_before_token_1024": 425,
+  "part_quartiles": [
+   21.0,
+   53,
+   159.5
+  ],
+  "part_min": 0,
+  "part_max": 743
+ },
+ {
+  "a": "fp-tlfresh-control\\control",
+  "b": "fp-tlfresh-r8-antiloop\\antiloop",
+  "same_flags": false,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 80,
+  "identical": 10,
+  "parted": 70,
+  "parted_before_any_event_incl_tool_calls": 56,
+  "parted_before_token_1024": 70,
+  "part_quartiles": [
+   15.75,
+   52.0,
+   171.0
+  ],
+  "part_min": 0,
+  "part_max": 589
+ },
+ {
+  "a": "fp-tlfresh-r8-control\\control",
+  "b": "fp-tlfresh-antiloop\\antiloop",
+  "same_flags": false,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 80,
+  "identical": 10,
+  "parted": 70,
+  "parted_before_any_event_incl_tool_calls": 53,
+  "parted_before_token_1024": 70,
+  "part_quartiles": [
+   16.75,
+   61.0,
+   206.0
+  ],
+  "part_min": 2,
+  "part_max": 548
+ },
+ {
+  "a": "fp-tlfresh-r8-control\\control",
+  "b": "fp-tlfresh-r8-antiloop\\antiloop",
+  "same_flags": false,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 320,
+  "identical": 41,
+  "parted": 279,
+  "parted_before_any_event_incl_tool_calls": 228,
+  "parted_before_token_1024": 279,
+  "part_quartiles": [
+   16.0,
+   45,
+   150.0
+  ],
+  "part_min": 0,
+  "part_max": 667
+ },
+ {
+  "a": "fp-tlfresh-antiloop\\antiloop",
+  "b": "fp-tlfresh-r8-antiloop\\antiloop",
+  "same_flags": true,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 80,
+  "identical": 16,
+  "parted": 64,
+  "parted_before_any_event_incl_tool_calls": 59,
+  "parted_before_token_1024": 64,
+  "part_quartiles": [
+   12.0,
+   36.5,
+   138.0
+  ],
+  "part_min": 0,
+  "part_max": 489
+ }
+]

@@ -1,0 +1,249 @@
+[
+ {
+  "a": "fp-tlfinal-control\\control",
+  "b": "fp-tlfmiss-control\\control",
+  "same_flags": true,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 36,
+  "identical": 2,
+  "parted": 34,
+  "parted_before_any_event_incl_tool_calls": 18,
+  "parted_before_token_1024": 34,
+  "part_quartiles": [
+   20.25,
+   126.5,
+   241.75
+  ],
+  "part_min": 2,
+  "part_max": 659
+ },
+ {
+  "a": "fp-tlfinal-control\\control",
+  "b": "fp-tlfright8-control\\control",
+  "same_flags": true,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 80,
+  "identical": 11,
+  "parted": 69,
+  "parted_before_any_event_incl_tool_calls": 58,
+  "parted_before_token_1024": 69,
+  "part_quartiles": [
+   13.0,
+   41,
+   120.5
+  ],
+  "part_min": 2,
+  "part_max": 500
+ },
+ {
+  "a": "fp-tlfmiss2-control\\control",
+  "b": "fp-tlfresh-control\\control",
+  "same_flags": true,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 24,
+  "identical": 0,
+  "parted": 24,
+  "parted_before_any_event_incl_tool_calls": 18,
+  "parted_before_token_1024": 24,
+  "part_quartiles": [
+   15.25,
+   94.5,
+   173.75
+  ],
+  "part_min": 2,
+  "part_max": 279
+ },
+ {
+  "a": "fp-tlfresh-control\\control",
+  "b": "fp-tlfresh-r8-control\\control",
+  "same_flags": true,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 80,
+  "identical": 10,
+  "parted": 70,
+  "parted_before_any_event_incl_tool_calls": 53,
+  "parted_before_token_1024": 70,
+  "part_quartiles": [
+   34.25,
+   71.5,
+   173.25
+  ],
+  "part_min": 2,
+  "part_max": 623
+ },
+ {
+  "a": "fp-tlgap-control\\control",
+  "b": "fp-tlmiss-control\\control",
+  "same_flags": true,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 14,
+  "identical": 1,
+  "parted": 13,
+  "parted_before_any_event_incl_tool_calls": 11,
+  "parted_before_token_1024": 13,
+  "part_quartiles": [
+   24.5,
+   39,
+   87.5
+  ],
+  "part_min": 0,
+  "part_max": 319
+ },
+ {
+  "a": "fp-tlmiss-control\\control",
+  "b": "fp-tlrest-control\\control",
+  "same_flags": true,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 4,
+  "identical": 1,
+  "parted": 3,
+  "parted_before_any_event_incl_tool_calls": 3,
+  "parted_before_token_1024": 3,
+  "part_quartiles": [
+   0.0,
+   10,
+   28.0
+  ],
+  "part_min": 0,
+  "part_max": 28
+ },
+ {
+  "a": "fp-tlfmiss2-antiloop\\antiloop",
+  "b": "fp-tlfresh-antiloop\\antiloop",
+  "same_flags": true,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 24,
+  "identical": 3,
+  "parted": 21,
+  "parted_before_any_event_incl_tool_calls": 15,
+  "parted_before_token_1024": 21,
+  "part_quartiles": [
+   12.0,
+   37,
+   205.0
+  ],
+  "part_min": 3,
+  "part_max": 388
+ },
+ {
+  "a": "fp-tlfresh-antiloop\\antiloop",
+  "b": "fp-tlfresh-r8-antiloop\\antiloop",
+  "same_flags": true,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 80,
+  "identical": 16,
+  "parted": 64,
+  "parted_before_any_event_incl_tool_calls": 59,
+  "parted_before_token_1024": 64,
+  "part_quartiles": [
+   12.0,
+   36.5,
+   138.0
+  ],
+  "part_min": 0,
+  "part_max": 489
+ },
+ {
+  "a": "fp-tlfright-antiloop-diskfull\\antiloop",
+  "b": "fp-tlfright-antiloop\\antiloop",
+  "same_flags": true,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 79,
+  "identical": 11,
+  "parted": 68,
+  "parted_before_any_event_incl_tool_calls": 55,
+  "parted_before_token_1024": 68,
+  "part_quartiles": [
+   15.25,
+   56.5,
+   165.0
+  ],
+  "part_min": 2,
+  "part_max": 908
+ },
+ {
+  "a": "fp-tlfright-antiloop-diskfull\\antiloop",
+  "b": "fp-tlfright8-antiloop\\antiloop",
+  "same_flags": true,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 79,
+  "identical": 7,
+  "parted": 72,
+  "parted_before_any_event_incl_tool_calls": 60,
+  "parted_before_token_1024": 72,
+  "part_quartiles": [
+   22.25,
+   48.0,
+   120.75
+  ],
+  "part_min": 2,
+  "part_max": 379
+ },
+ {
+  "a": "fp-tlfright-antiloop\\antiloop",
+  "b": "fp-tlfright8-antiloop\\antiloop",
+  "same_flags": true,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 80,
+  "identical": 8,
+  "parted": 72,
+  "parted_before_any_event_incl_tool_calls": 58,
+  "parted_before_token_1024": 72,
+  "part_quartiles": [
+   26.75,
+   58.0,
+   176.0
+  ],
+  "part_min": 2,
+  "part_max": 502
+ },
+ {
+  "a": "fp-tlgap-antiloop\\antiloop",
+  "b": "fp-tlmiss-antiloop\\antiloop",
+  "same_flags": true,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 14,
+  "identical": 1,
+  "parted": 13,
+  "parted_before_any_event_incl_tool_calls": 9,
+  "parted_before_token_1024": 13,
+  "part_quartiles": [
+   9.0,
+   80,
+   284.0
+  ],
+  "part_min": 2,
+  "part_max": 469
+ },
+ {
+  "a": "fp-tlmiss-antiloop\\antiloop",
+  "b": "fp-tlrest-antiloop\\antiloop",
+  "same_flags": true,
+  "same_commit": true,
+  "same_server": true,
+  "keys": 4,
+  "identical": 0,
+  "parted": 4,
+  "parted_before_any_event_incl_tool_calls": 4,
+  "parted_before_token_1024": 4,
+  "part_quartiles": [
+   6.0,
+   25.5,
+   87.75
+  ],
+  "part_min": 0,
+  "part_max": 108
+ }
+]
