@@ -141,3 +141,14 @@ On 2026-12-16, while it was locating the runners, the agent that built this prin
 `C:/Users/xenod/mip-work/tools-b1/register.json`. That file is the Tools `lookup` tool's data, from which the Tools answers come. The
 agent used none of it and read no row, gold, reply text or verdict. Everything else here was read as flag strings, counts, key names
 and sha256 prefixes.
+
+## Result: A4 (Tools TL-gap misses), 2026-12-16
+
+LANTA job 6810877 (smoke 6810874 PASS), gpu-limited, billing 0, 36 min. Label: 4B NVFP4 W4A8 · llama.cpp 8fa1099 sm_80 · LANTA A100; client tree ef162ce; runner 5ed76e8. Record: [`a4-tlmiss-result.json`](a4-tlmiss-result.json).
+
+| read (window samples 2-7, 54 pairs) | arm-only | ref-only | lead | p | PC (same window) | verdict |
+|---|---|---|---|---|---|---|
+| rule | 8 (4 q) | 2 (2 q) | 6 | 0.055 | 12 vs 0 | same direction |
+| reader (corrected) | 7 (4 q) | 2 (2 q) | 5 | 0.090 | 10 vs 0 | same direction |
+
+All 72 pairs (beside, not the committed window): rule 10 vs 2 (p 0.019), reader 8 vs 2 (p 0.055). Control's finishes: stop 50, stuck 22; antiloop's: stop 72. As expected for a miss-selected set, LANTA's control missed fewer of the PC's missed rows (right 36 of 54 in the window against the PC control's 31), so the lead is smaller; 2 control-only answers exist here where the PC had 0.

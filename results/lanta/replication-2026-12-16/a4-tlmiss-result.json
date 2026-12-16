@@ -1,0 +1,82 @@
+{
+ "window": {
+  "rule": {
+   "arm_only": 8,
+   "ref_only": 2,
+   "lead": 6,
+   "p": 0.054688,
+   "arm_only_q": 4,
+   "ref_only_q": 2,
+   "right_arm": 42,
+   "right_ref": 36,
+   "pc": {
+    "arm_only": 12,
+    "ref_only": 0,
+    "lead": 12
+   },
+   "verdict": "same direction"
+  },
+  "corrected": {
+   "arm_only": 7,
+   "ref_only": 2,
+   "lead": 5,
+   "p": 0.089844,
+   "arm_only_q": 4,
+   "ref_only_q": 2,
+   "right_arm": 42,
+   "right_ref": 37,
+   "pc": {
+    "arm_only": 10,
+    "ref_only": 0,
+    "lead": 10
+   },
+   "verdict": "same direction"
+  }
+ },
+ "pairs": 54,
+ "pairs_all": 72,
+ "only_in_one": 0,
+ "min_net": 2,
+ "alpha": 0.05,
+ "all_samples": {
+  "rule": {
+   "arm_only": 10,
+   "ref_only": 2,
+   "lead": 8,
+   "p": 0.019287,
+   "arm_only_q": 4,
+   "ref_only_q": 2,
+   "right_arm": 56,
+   "right_ref": 48,
+   "pc": {
+    "arm_only": 12,
+    "ref_only": 0,
+    "lead": 12
+   },
+   "verdict": "replicated"
+  },
+  "corrected": {
+   "arm_only": 8,
+   "ref_only": 2,
+   "lead": 6,
+   "p": 0.054688,
+   "arm_only_q": 4,
+   "ref_only_q": 2,
+   "right_arm": 56,
+   "right_ref": 50,
+   "pc": {
+    "arm_only": 10,
+    "ref_only": 0,
+    "lead": 10
+   },
+   "verdict": "same direction"
+  }
+ },
+ "verdict": "same direction",
+ "job": 6810877,
+ "smoke": 6810874,
+ "label": "4B NVFP4 W4A8 \u00b7 llama.cpp 8fa1099 sm_80 \u00b7 LANTA A100",
+ "tree": "ef162ce",
+ "runner": "5ed76e8",
+ "note": "replication of a PC-layer result (rows already read); primary read = the committed window (samples 2-7)"
+}
