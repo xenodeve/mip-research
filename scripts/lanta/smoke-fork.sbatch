@@ -36,6 +36,9 @@ SETN=${SMOKE_SET:-smoke2b}; PAIR=${SMOKE_PAIR:-py4fal}; LIVE=${SMOKE_LIVE:-4}
 BANKS=${SMOKE_BANKS:-"$W/modules-cpu/py4f/smoke/bank-room.jsonl $W/modules-cpu/py4f/smoke/bank-right.jsonl"}
 RUN=${SMOKE_RUN:-$RUNS/py4f-$SETN}
 mkdir -p "$RUN" && chmod 700 "$RUNS" "$RUN"
+# PB-46 (i): the fork runner's ban trace (<arm folder>/ban-trace.jsonl, py4d_fork.BanTrace), on by default on LANTA; MIP_BAN_TRACE=0 at submit
+# turns it off. It changes no ban, act or record (scripts/pc/ban_trace_gate.py, results/lanta/rehearsal-2026-12-16/ban-trace-gate-pc.json).
+export MIP_BAN_TRACE=${MIP_BAN_TRACE:-1}
 fail() { echo "smoke-fork $JOB: $*"; exit 3; }
 lanta_modules || fail "modules"
 lanta_activate || fail "env"
@@ -71,6 +74,7 @@ SETUP=$RUN/setup-lanta-$PAIR-$JOB.txt
   echo "set $SETN pair $PAIR live $LIVE samples 2"
   echo "MathBackend: Fraction (FK_EXPR_DEVICE=fraction; the PC runs MIP_EXPR_DEVICE=cuda, whose values are compared with Fraction's)"
   echo "reader: none here (FK_READER=0): verdicts on the PC; folders end READER-PENDING"
+  echo "ban trace: MIP_BAN_TRACE=$MIP_BAN_TRACE (1: <arm folder>/ban-trace.jsonl)"
   echo "python $(python -V 2>&1); $(python -m pip list --format=freeze 2>/dev/null | grep -E '^(transformers|tokenizers|sympy|numpy|Jinja2|torch)==' | tr '\n' ' ')"
   echo "modules: $LANTA_MODULES"
 } > "$SETUP" 2>&1
