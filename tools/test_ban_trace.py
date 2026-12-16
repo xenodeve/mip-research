@@ -21,7 +21,7 @@ from tools.test_mip_channel import PROMPT
 
 REPLY = "\n\nThe value is shown below.\n\n[ANSWER]\nassert f('abc', 1) == '"
 KEYS = {'k', 'i', 'cells', 'at', 'armed', 'ids', 'why', 'walked', 'nf', 'sk', 'sl', 'ws', 'rl', 'whole_ms', 'tir4b_ms', 'ban_ms',
-        'slot_ms', 'slot_n', 'dec_ms', 'dec_n', 'cpu_ms', 'dt_ms', 'gap_ms', 't', 'rb', 'von', 'kh', 'kms'}
+        'slot_ms', 'slot_n', 'dec_ms', 'dec_n', 'cpu_ms', 'dt_ms', 'gap_ms', 't', 'ru', 'rb', 'von', 'kh', 'kms'}
 HEX12 = set('0123456789abcdef')
 
 
@@ -118,6 +118,8 @@ class BanTrace(unittest.TestCase):
                     self.assertIn(v, PF.BAN_WHY_CODES.values())
                 elif k == 'sk':
                     self.assertIn(v, (None, 'line', 'box', 'span', 'fence'))
+                elif k == 'ru':   # PB-46 (p): the per-process run id, random, the same on every line of this process
+                    self.assertEqual(v, PF.RUN_ID)
                 elif k == 'kh':   # PB-46 (p): hashes only, 12 hex characters each
                     self.assertTrue(v is None or all(isinstance(h, str) and len(h) == 12 and set(h) <= HEX12 for h in v), v)
                 elif k == 'kms':
@@ -255,6 +257,36 @@ class BanKeys(unittest.TestCase):
                 self.assertTrue(x['kh'])
             if x['kh']:
                 self.assertIsNotNone(x['rb'])
+
+    def test_hash_equality_pattern_inside_one_process(self):
+        # the salted hash keeps equality inside a process: the same key the same hash, another key (value or box value) another
+        k1 = (1, 'line', 'text', 900, ('str', "'cab'"), ('str', "'bca'"))
+        k2 = (1, 'line', 'text', 900, ('str', "'cba'"), ('str', "'bca'"))
+        self.assertEqual(PF.key_hash(k1), PF.key_hash(tuple(k1)))
+        self.assertNotEqual(PF.key_hash(k1), PF.key_hash(k2))
+        h = PF.key_hash(k1)
+        self.assertTrue(len(h) == 12 and set(h) <= HEX12)
+
+    def test_another_salt_or_process_gives_another_hash(self):
+        # a plain sha1 of the key is searchable: the hash must not be it, and a second salt must give another hash for the same key
+        import hashlib
+        import subprocess
+        import sys
+        k = (1, 'line', 'text', 900, ('str', "'cab'"), ('str', "'bca'"))
+        plain = hashlib.sha1(repr(k).encode('utf-8')).hexdigest()[:12]
+        self.assertNotEqual(PF.key_hash(k), plain)
+        a, b = os.urandom(16), os.urandom(16)
+        self.assertNotEqual(PF.key_hash(k, salt=a), PF.key_hash(k, salt=b))
+        self.assertEqual(PF.key_hash(k, salt=a), PF.key_hash(k, salt=a))
+        # two real processes: another hash for the same key, another run id; and the salt is written nowhere by the module
+        code = ("import sys; sys.path.insert(0, %r); from scripts.pc import py4d_fork as F; "
+                "k = (1, 'line', 'text', 900, ('str', \"'cab'\"), ('str', \"'bca'\")); print(F.key_hash(k), F.RUN_ID)"
+                % str(Path(PF.__file__).resolve().parents[2]))
+        outs = [subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, check=True).stdout.split() for _ in range(2)]
+        self.assertNotEqual(outs[0][0], outs[1][0])
+        self.assertNotEqual(outs[0][1], outs[1][1])
+        self.assertNotIn(plain, (outs[0][0], outs[1][0]))
+        self.assertNotEqual(PF.RUN_ID, outs[0][1])
 
     def test_rebuild_index_counts_the_bans_of_the_answer(self):
         r, got, L = self.run_rounds(False, n=5)

@@ -715,7 +715,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   - **New fields.** On every line where the ban walks, the trace (`scripts/pc/py4d_fork.py`, `MIP_BAN_TRACE=1`) now also writes:
     - `rb`, the rebuild index: which ban object of the answer this is;
     - `von`, the values walked: one BanCache lookup each, with values written whole excluded, as BanCache does;
-    - `kh`, one 12-hex sha1 per value of the exact key BanCache would use: (id of the pieces list, slot kind, slot text, recursion headroom, (type, repr) of the value, (type, repr) of the box value). Hashes only, never the text or the value;
+    - `kh`, one 12-hex sha1 per value of the exact key BanCache would use: (id of the pieces list, slot kind, slot text, recursion headroom, (type, repr) of the value, (type, repr) of the box value). Hashes only, never the text or the value; **the key hash is salted per process (sha1 of a random 16-byte salt plus the key, the salt made once per process and never written anywhere), so a hash can be compared only with hashes of the same process, and every trace line carries `ru`, a random per-process run id, which `ban_cache_hits.py` groups by;**
     - `kms`, each value's walk in ms.
   - **Where the keys come from.** They come from the walk's own `_resume(('false', n), F, kind, s)` call, with the headroom read from `_ban_slot`'s own `limit`. So the hook makes no new reading and adds no frame under the walk. On a tree that has the cache, the keys come from what `BanCache.get` receives.
   - **Tests** (`tools/test_ban_trace.py` `BanKeys`, red before):
@@ -1390,7 +1390,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   - **field ใหม่** ทุกบรรทัดที่ ban เดิน trace (`scripts/pc/py4d_fork.py`, `MIP_BAN_TRACE=1`) จะเขียนเพิ่ม:
     - `rb` ลำดับการสร้าง ban ใหม่ (ban object ตัวที่เท่าไรของคำตอบ)
     - `von` จำนวนค่าที่เดิน (ค่าละหนึ่ง lookup ของ BanCache ไม่นับค่าที่เขียนครบแล้ว เหมือนที่ BanCache ทำ)
-    - `kh` sha1 ยาว 12 hex ค่าละหนึ่งตัว จาก key ตัวเดียวกับที่ BanCache จะใช้: (id ของ list pieces, ชนิด slot, ข้อความ slot, headroom ของ recursion, (type, repr) ของค่า, (type, repr) ของค่าใน box) เก็บแต่ hash ไม่มีข้อความหรือค่า
+    - `kh` sha1 ยาว 12 hex ค่าละหนึ่งตัว จาก key ตัวเดียวกับที่ BanCache จะใช้: (id ของ list pieces, ชนิด slot, ข้อความ slot, headroom ของ recursion, (type, repr) ของค่า, (type, repr) ของค่าใน box) เก็บแต่ hash ไม่มีข้อความหรือค่า **hash ของ key ถูก salt ต่อ process (sha1 ของ salt สุ่ม 16 ไบต์ต่อด้วย key, salt สร้างครั้งเดียวต่อ process และไม่เขียนไว้ที่ใดเลย) จึงเทียบ hash ได้เฉพาะกับ hash ของ process เดียวกัน และทุกบรรทัดของ trace มี `ru` เป็น run id สุ่มต่อ process ซึ่ง `ban_cache_hits.py` ใช้จัดกลุ่ม**
     - `kms` เวลาที่เดินแต่ละค่า หน่วย ms
   - **key มาจากไหน** มาจาก call `_resume(('false', n), F, kind, s)` ที่การเดินเรียกอยู่แล้ว ส่วน headroom อ่านจาก `limit` ของ `_ban_slot` เอง hook จึงไม่อ่าน slot ใหม่และไม่เพิ่ม frame ใต้การเดิน ถ้า tree มี cache key จะมาจากที่ `BanCache.get` ได้รับ
   - **test** (`tools/test_ban_trace.py` `BanKeys` แดงก่อน):

@@ -17,6 +17,10 @@ Per answer (the lines of one key, in ask order `i`):
     the trace has the slot length (sl) and the step's banned ids (the union of the values': each value's ids at most that), so
     chars_bound = [sum of sl, sum of sl + ids] over the misses. If its upper end stays under the cap, the cap never cleared and the
     hits are exact; else they are an upper bound and `cap_may_clear` is true.
+The hashes are salted per process and the salt is never written (py4d_fork.key_hash): a hash is comparable only with hashes of the same
+process, so the lines are grouped by (answer key, `ru`, the per-process run id every line carries), never by the answer key alone: a
+trace file holds more than one process's lines only when a run was appended to a folder of an earlier one. Two processes of one answer
+are two entries, named `<key>@<ru>`; a trace with no `ru` (before the salt) is one process per answer key, as before.
 An answer whose lines have no `kh` field (a trace from an older runner: tr2-r04) is `unmeasured`, never 0 %. Prints counts and times
 only. argv: TRACE... [--out JSON]"""
 import argparse
@@ -88,8 +92,12 @@ def read_answers(lines):
     """{answer key: one_answer(...)} over trace lines (dicts)."""
     by = defaultdict(list)
     for x in lines:
-        by[x['k']].append(x)
-    return {k: one_answer(v) for k, v in sorted(by.items())}
+        by[(x['k'], x.get('ru'))].append(x)
+    runs = defaultdict(int)
+    for k, _ in by:
+        runs[k] += 1
+    # one process for the answer: its key; more than one: key@ru each (a hash of one process is never matched with another's)
+    return {(k if runs[k] == 1 else f'{k}@{ru}'): one_answer(v) for (k, ru), v in sorted(by.items(), key=lambda kv: (kv[0][0], str(kv[0][1])))}
 
 
 def main(argv=None):

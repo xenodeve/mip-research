@@ -140,7 +140,7 @@ Whether `code_check.BanCache` gets hits on the slow mode is unmeasured: tr2-r04'
 slow answers' token ids were lost (tir4b writes `ids.jsonl` only for answers that finished; `py2gen-58#2` and `#3` were stopped by TERM).
 From the runner commit that adds them, every trace line where the ban walks carries `rb` (the rebuild index: which ban object of the
 answer), `von` (values walked, one BanCache lookup each) and `kh` (a 12-hex sha1 per value of the key BanCache would use: hashes only,
-no slot text and no value), with `kms` (each value's walk in ms). `scripts/pc/ban_cache_hits.py <ban-trace.jsonl>...` reads them.
+no slot text and no value; the hash is salted per process and the salt is never written, so a hash is comparable only inside one process, and each line carries `ru`, a random per-process run id, that the reader groups by), with `kms` (each value's walk in ms). `scripts/pc/ban_cache_hits.py <ban-trace.jsonl>...` reads them.
 
 **`<arm>/inflight-ids.jsonl` holds token ids, not text.** On SIGTERM (the lead TERM, the watcher's stop, a scancel) a runner with
 the trace on flushes `ban-trace.jsonl` and writes one line per answer that began and did not finish: id, sample, `prompt_ids`, `out_ids`

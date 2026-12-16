@@ -429,13 +429,22 @@ BAN_WHY_CODES = {None: 'ban', 'not armed': 'unordered', 'no value proved false':
 # (id of the pieces list, slot kind, slot text, recursion headroom, (type, repr) of the value, (type, repr) of the box value); the hash
 # is sha1 of its repr, the first 12 hex characters (48 bits: a collision among the ~10^5 keys of one answer is ~10^-5 likely). Hashes
 # only: no slot text and no value is written. BAN_TRACE_KEYS False writes None in those fields (the cost bench's off arm).
+# The hash is salted (developer rule: a plain hash of a value can be searched, and the key holds the value proved false and the box
+# value): sha1(salt + repr(key)) with a random per-process salt, os.urandom(16) once per process, never written anywhere (not to the
+# trace, a log or a file). Equality of two hashes means equal keys only inside one process; ban_cache_hits.py counts hits inside one
+# answer, and one answer is one process (a rerun of a dead attempt is another process and another attempt folder, so another trace
+# file, but the file is opened in append mode, so a rerun into the same folder would share it: every trace line therefore also
+# carries `ru`, a random per-process run id, not derived from the salt or from anything, and the reader groups by (answer, ru)).
 BAN_TRACE_KEYS = True
 KEY_HEX = 12
+_KEY_SALT = os.urandom(16)
+RUN_ID = os.urandom(6).hex()
 
 
-def key_hash(key):
-    """The trace's hash of one BanCache key (a 6-tuple): sha1 of repr(key), KEY_HEX hex characters."""
-    return hashlib.sha1(repr(key).encode('utf-8', 'backslashreplace')).hexdigest()[:KEY_HEX]
+def key_hash(key, salt=None):
+    """The trace's hash of one BanCache key (a 6-tuple): sha1 of salt + repr(key), KEY_HEX hex characters; the salt is this process's
+    random one (`salt` for the tests)."""
+    return hashlib.sha1((_KEY_SALT if salt is None else salt) + repr(key).encode('utf-8', 'backslashreplace')).hexdigest()[:KEY_HEX]
 
 
 def _vkey(v):
@@ -757,7 +766,7 @@ def fork_rollout_class(cadence=False):
                 dec_n=acc['dec_n'], cpu_ms=round((time.thread_time() - c0) * 1e3, 3),
                 dt_ms=None if prev is None else round((w0 - prev[0]) * 1e3, 3),
                 gap_ms=None if prev is None else round((w0 - prev[1]) * 1e3, 3), t=round(time.time(), 3),
-                rb=rb, von=None if cb is None else len(acc['kh']), kh=acc['kh'] or None, kms=acc['kms'] or None))
+                ru=RUN_ID, rb=rb, von=None if cb is None else len(acc['kh']), kh=acc['kh'] or None, kms=acc['kms'] or None))
             self._trace_i = self.__dict__.get('_trace_i', 0) + 1
             self._trace_prev = (w0, time.perf_counter())
             return armed, ids
