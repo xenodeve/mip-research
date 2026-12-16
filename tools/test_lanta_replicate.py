@@ -90,7 +90,7 @@ class Specs(unittest.TestCase):
         """The engine-repeat A/A (results/lanta/replication-2026-12-16/README.md, "Engine repeat"): A4's rows, tree, seed and control
         flags, two copies; only -np, the live count and the fresh-server switch differ between the three specs."""
         a4 = spec(SPECS / 'a4-tlmiss.env')
-        want = {'a4-aa-batch': ('12', '13', '0'), 'a4-aa-batch-fresh': ('12', '13', '1'), 'a4-aa-serial': ('1', '1', '1')}
+        want = {'a4-aa-batch': ('12', '13', '0'), 'a4-aa-fresh': ('12', '13', '1'), 'a4-aa-serial': ('1', '1', '1')}
         for sid, (live, np_, fresh) in want.items():
             s = spec(SPECS / f'{sid}.env')
             self.assertEqual(s['REP_AA'], '1', sid)
@@ -468,6 +468,20 @@ class Resume(PairLayout):
             self.assertTrue((self.run_dir / 'AA-DONE').exists())        # read on the token ids, no API reader
             self.assertFalse((self.run_dir / 'READER-PENDING').exists())
 
+    def test_a_one_server_aa_with_one_copy_finished_is_refused(self):
+        # copy b alone on a new server would be the fresh-server condition under a setup that says one server for every arm
+        write_spec(self.spec, *self.args, **AA)
+        make_arm(self.run_dir, 'control_a', 4)
+        before = digest(self.run_dir)
+        rc, out = self.run_pair('--go', RP_HEALTH_TRIES='1')
+        self.assertEqual(rc, 5, out)
+        self.assertIn('whole run folder', out)
+        self.assertEqual(digest(self.run_dir), before)
+        write_spec(self.spec, *self.args, REP_FRESH_SERVER='1', **AA)   # a fresh server per copy: copy b alone is the same condition
+        rc, out = self.run_pair('--go', SLURM_JOB_ID='32', RP_HEALTH_TRIES='20')
+        self.assertEqual(rc, 0, out)
+        self.assertIn('arm control_a already finished: kept', out)
+
     def test_an_aa_copy_is_never_resumed(self):
         write_spec(self.spec, *self.args, **AA)
         d = self.run_dir / 'control_a'
@@ -742,8 +756,9 @@ class AaCompare(unittest.TestCase):
         self.assertEqual(r['part_median'], 1.5)       # over the 4 that part (0, 1, 2, 4), never the identical at their length
         self.assertEqual((r['part_min'], r['part_max']), (0, 4))
         self.assertEqual(r['compared_q'], 3)          # distinct questions among the compared keys (q0, q1, q2)
+        self.assertEqual((r['first_key'], r['first_part']), ('q0#0', None))   # a's file order = run order at live 1: identical
         line = self.AC.brief(r)
-        for want in ('t:', 'compared 5 (3 q)', 'identical 1', 'parted 4', 'median 1.5', 'at token 0: 1'):
+        for want in ('t:', 'compared 5 (3 q)', 'identical 1', 'parted 4', 'median 1.5', 'at token 0: 1', 'first q0#0 identical'):
             self.assertIn(want, line)
 
     def test_nothing_parts(self):
@@ -754,6 +769,14 @@ class AaCompare(unittest.TestCase):
         r = self.AC.compare('same', self.w / 'a', self.w / 'b')
         self.assertEqual((r['identical'], r['parted'], r['part_median'], r['parted_at_token_0']), (3, 0, None, 0))
         self.assertIn('median -', self.AC.brief(r))
+
+    def test_the_first_answer_in_file_order_is_reported(self):
+        P = [1]
+        write_ids(self.w / 'a', {('q9', 0): (P, [2, 3, 4]), ('q1', 0): (P, [5])})   # q9 ran first (file order), not sorted first
+        write_ids(self.w / 'b', {('q1', 0): (P, [5]), ('q9', 0): (P, [2, 7, 4])})
+        r = self.AC.compare('f', self.w / 'a', self.w / 'b')
+        self.assertEqual((r['first_key'], r['first_part']), ('q9#0', 1))
+        self.assertIn('first q9#0 parts at 1', self.AC.brief(r))
 
     def test_the_command_line_reads_pairs_and_writes_json(self):
         P = [1]

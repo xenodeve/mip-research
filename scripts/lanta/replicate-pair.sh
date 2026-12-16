@@ -36,7 +36,8 @@
 # The engine-repeat A/A (results/lanta/replication-2026-12-16/README.md, "Engine repeat"; PB-48), three spec keys, each optional:
 #   REP_AA=1          an A/A spec: copies of one arm, read on the token ids (scripts/lanta/aa_compare.py), so no REP_REF, REP_WINDOW or
 #                     PC read is asked; the folder ends AA-DONE, not READER-PENDING; a stopped copy is never resumed (a resumed copy has
-#                     another cache history and other slot mates): move it aside and run it whole.
+#                     another cache history and other slot mates): move it aside and run it whole; on one server (REP_FRESH_SERVER=0)
+#                     a copy is never run beside a finished one either (alone on a new server it would be the fresh-server condition).
 #   arm copies        an arm name <kind>_<suffix> (control_a, control_b) is a copy of <kind>: its flags are checked against <kind>'s set
 #                     and it runs in its own folder; an arm name is a shell name (REP_FLAGS_<arm>) and appears once.
 #   REP_NP            the server's -np (default REP_LIVE + 1, as pc_firstpass.sh); never below REP_LIVE (a slot for every answer in flight).
@@ -147,6 +148,11 @@ for a in $REP_ARMS; do
   fi
   TODO="$TODO $a"
 done
+KEPT=; for a in $REP_ARMS; do case " $TODO " in *" $a "*) ;; *) KEPT="$KEPT $a" ;; esac; done
+if [ "$AA" = 1 ] && [ "$FRESH" = 0 ] && [ -n "$TODO" ] && [ -n "$KEPT" ]; then
+  echo "A/A on one server:$KEPT finished,$TODO to run: run alone on a new server that copy would be the fresh-server condition, not this spec's; move the whole run folder aside ($RUN) and run every copy again"
+  exit 5
+fi
 TS=$(date +%Y%m%dT%H%M%S)
 for a in $RESUME; do   # the earlier attempt archived whole before tir4b --resume rewrites records.json: copied, the logs moved, nothing deleted
   A=$RUN/attempts/$a-$TS
