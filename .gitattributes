@@ -3,3 +3,4 @@
 *.cmd text eol=crlf
 *.patch text eol=lf
 *.sbatch text eol=lf
+scripts/lanta/replicate/specs/*.env text eol=lf

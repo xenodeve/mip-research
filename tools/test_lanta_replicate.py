@@ -1,0 +1,492 @@
+"""The LANTA replication of PC-layer results (AGENTS.md, "The cycle with LANTA": PC results are replicated on LANTA to confirm the trend;
+results/lanta/replication-2026-12-16/README.md). Hermetic: no Slurm, no LANTA, no engine, no API reader. Checked:
+- each arm spec (scripts/lanta/replicate/specs/*.env) holds the flags the frozen tree's smoke_l4.py gives (read with `git show`, not run),
+  and, where the PC's run folders are on this machine, the exact strings of their setup files and the rows' line count and sha256;
+- scripts/lanta/replicate-pair.sh --dry passes a complete synthetic layout and refuses each broken condition, writing nothing;
+  --go refuses an arm folder that started and did not finish, and with every arm finished starts no server and runs the check;
+- scripts/lanta/replicate_check.py (the job's and the smoke's check) passes clean synthetic arm folders and fails each broken condition;
+- scripts/lanta/replicate_read.py reads the pairs in the window, by rule and by the reader's corrected score, with the criterion's words;
+- scripts/lanta/finish-pair-on-pc.sh refuses rows that are not the rows that ran, runs the (fake) reader per arm and writes DONE.
+No record, row or gold of a real run is read: every folder is made here."""
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+LANTA = ROOT / 'scripts' / 'lanta'
+SPECS = LANTA / 'replicate' / 'specs'
+BASH = shutil.which('bash')
+GIT = shutil.which('git')
+PCW = Path('C:/Users/xenod/mip-work')   # the PC's work folder: the checks against it skip where it is absent
+PCDIR = {'a4-tlmiss': 'tlmiss', 'a29-tlfresh': 'tlfresh'}
+
+sys.path.insert(0, str(LANTA))
+import replicate_check as RC   # noqa: E402
+import replicate_read as RR    # noqa: E402
+
+
+def spec(path):
+    """KEY=value lines of a spec, the shell's single quotes taken off (no expansion is used in a spec)."""
+    out = {}
+    for ln in Path(path).read_text(encoding='utf-8').splitlines():
+        m = re.match(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", ln)
+        if m:
+            v = m.group(2)
+            out[m.group(1)] = v[1:-1] if len(v) >= 2 and v[0] == v[-1] == "'" else v
+    return out
+
+
+def smoke_sets(text):
+    """smoke_l4's PILOT_RECORD_ONLY and ANTILOOP_ACTS literals, read as text (the file is never run here)."""
+    got = {k: re.search(rf"^{k} = '([^']*)'$", text, re.M).group(1) for k in ('PILOT_RECORD_ONLY', 'ANTILOOP_ACTS')}
+    control = re.sub(r' *--exact-score', '', got['PILOT_RECORD_ONLY'])   # NOEXACT=1, as pc_firstpass.sh's sed
+    return dict(control=control, antiloop=f"{control} {got['ANTILOOP_ACTS']}")
+
+
+class Specs(unittest.TestCase):
+    def specs(self):
+        files = sorted(SPECS.glob('*.env'))
+        self.assertGreaterEqual(len(files), 2)
+        return [(f, spec(f)) for f in files]
+
+    def test_every_spec_is_complete(self):
+        need = ('REP_ID', 'REP_TREE', 'REP_ROWS', 'REP_ROWS_LINES', 'REP_ROWS_SHA16', 'REP_SAMPLES', 'REP_SEED', 'REP_LIVE', 'REP_CTX',
+                'REP_SIGNALS', 'REP_TOKPROB_K', 'REP_ARMS', 'REP_REF', 'REP_WINDOW', 'REP_PC_RECORD', 'REP_PC_RULE', 'REP_PC_READER')
+        for f, s in self.specs():
+            for k in need:
+                self.assertIn(k, s, f'{f.name}: {k}')
+            self.assertRegex(s['REP_TREE'], r'^[0-9a-f]{40}$', f.name)
+            self.assertEqual(s['REP_ID'], f.stem)
+            for arm in s['REP_ARMS'].split():
+                self.assertIn(f'REP_FLAGS_{arm}', s, f.name)
+            self.assertIn(s['REP_REF'], s['REP_ARMS'].split())
+            self.assertTrue((ROOT / s['REP_PC_RECORD']).exists(), s['REP_PC_RECORD'])
+            self.assertRegex(s['REP_WINDOW'], r'^\d+-\d+$')
+            self.assertNotIn(b'\r', f.read_bytes(), f.name)   # sourced by bash, on LANTA and on the PC
+
+    @unittest.skipUnless(GIT, 'no git')
+    def test_the_flags_are_the_trees_own(self):
+        for f, s in self.specs():
+            p = subprocess.run([GIT, '-C', str(ROOT), 'show', f"{s['REP_TREE']}:scripts/colab/smoke_l4.py"], capture_output=True)
+            if p.returncode:
+                self.skipTest(f"{s['REP_TREE'][:7]} not in this clone")
+            want = smoke_sets(p.stdout.decode('utf-8'))
+            for arm in s['REP_ARMS'].split():
+                self.assertEqual(s[f'REP_FLAGS_{arm}'], want[arm], f'{f.name} {arm}')
+
+    def test_the_pc_record_says_what_the_spec_compares_with(self):
+        for f, s in self.specs():
+            rec = json.loads((ROOT / s['REP_PC_RECORD']).read_text(encoding='utf-8'))
+            if s['REP_ID'] == 'a4-tlmiss':
+                b = rec['pass_rule_samples_2_7']
+                self.assertEqual(s['REP_PC_RULE'], f"{b['rule']['antiloop_only']} {b['rule']['control_only']}")
+                self.assertEqual(s['REP_PC_READER'], f"{b['reader']['antiloop_only']} {b['reader']['control_only']}")
+                self.assertEqual(s['REP_WINDOW'], '2-7')
+                self.assertEqual(rec['control']['answers'], int(s['REP_ROWS_LINES']) * int(s['REP_SAMPLES']))
+            if s['REP_ID'] == 'a29-tlfresh':
+                self.assertEqual(s['REP_PC_RULE'], f"{rec['pairs_rule']['antiloop_only']} {rec['pairs_rule']['control_only']}")
+                self.assertEqual(s['REP_PC_READER'], f"{rec['pairs_corrected']['antiloop_only']} {rec['pairs_corrected']['control_only']}")
+                self.assertEqual(rec['control']['answers'], int(s['REP_ROWS_LINES']) * int(s['REP_SAMPLES']))
+
+    def test_the_specs_match_the_pc_runs_where_they_are_here(self):
+        for f, s in self.specs():
+            d = PCW / 'bed4'
+            if not d.exists():
+                self.skipTest('no PC work folder here')
+            for arm in s['REP_ARMS'].split():
+                setup = (d / f"fp-{PCDIR[s['REP_ID']]}-{arm}" / 'setup').read_text(encoding='utf-8')
+                self.assertIn(f"arm {arm}: {s[f'REP_FLAGS_{arm}']}; extra: ;", setup)
+                self.assertIn(f"samples {s['REP_SAMPLES']};", setup)
+                self.assertIn(f"np {int(s['REP_LIVE']) + 1} -c {s['REP_CTX']} ", setup)
+                self.assertIn(f"signals {s['REP_SIGNALS']} k {s['REP_TOKPROB_K']}", setup)
+                self.assertIn('llama.cpp 598a4d9f2', setup)
+                self.assertEqual((d / f"fp-{PCDIR[s['REP_ID']]}-{arm}" / 'commit').read_text().strip(), s['REP_TREE'])
+            rows = PCW / s['REP_ROWS']
+            self.assertEqual(rows.read_bytes().count(b'\n'), int(s['REP_ROWS_LINES']))
+            self.assertEqual(hashlib.sha256(rows.read_bytes()).hexdigest()[:16], s['REP_ROWS_SHA16'])
+            for c in s['REP_COMPANIONS'].split():
+                name, sha = c.split('=')
+                self.assertEqual(hashlib.sha256((rows.parent / name).read_bytes()).hexdigest()[:16], sha)
+
+
+SMOKE_L4 = ("PILOT_RECORD_ONLY = '--channel --stream-detect --sandbox-gate --exact-score'\n"
+            "ANTILOOP_ACTS = '--loop-close --answer-close'\n")
+FLAGS = dict(control='--channel --stream-detect --sandbox-gate', antiloop='--channel --stream-detect --sandbox-gate --loop-close --answer-close')
+
+
+def write_spec(path, tree_sha, rows_sha, reg_sha, **over):
+    s = dict(REP_ID='t-pair', REP_NAME="'a test pair'", REP_TREE=tree_sha, REP_ROWS='set/rows.jsonl', REP_ROWS_LINES='2',
+             REP_ROWS_SHA16=rows_sha, REP_COMPANIONS=f"'register.json={reg_sha}'", REP_SAMPLES='2', REP_SEED='1', REP_LIVE='3',
+             REP_CTX='4096', REP_SIGNALS='tokprob,cand', REP_TOKPROB_K='64', REP_STALL='2700', REP_ARMS="'control antiloop'",
+             REP_REF='control', REP_FLAGS_control=f"'{FLAGS['control']}'", REP_FLAGS_antiloop=f"'{FLAGS['antiloop']}'",
+             REP_WINDOW='0-1', REP_PC_RECORD='x.json', REP_PC_RULE="'3 0'", REP_PC_READER="'3 0'", REP_MISS_SELECTED='0')
+    s.update(over)
+    path.write_text(''.join(f'{k}={v}\n' for k, v in s.items()), encoding='utf-8', newline='\n')
+
+
+@unittest.skipUnless(BASH and GIT, 'no bash or git')
+class PairScript(unittest.TestCase):
+    def setUp(self):
+        self.w = Path(tempfile.mkdtemp(prefix='lantarep'))
+        self.tree = self.w / 'work' / 'run-tree'
+        (self.tree / 'scripts' / 'colab').mkdir(parents=True)
+        (self.tree / 'tools' / 'igc').mkdir(parents=True)
+        (self.tree / 'scripts' / 'colab' / 'smoke_l4.py').write_text(SMOKE_L4, encoding='utf-8', newline='\n')
+        (self.tree / 'tools' / 'igc' / 'tir4b.py').write_text('', encoding='utf-8')
+        g = lambda *a: subprocess.run([GIT, '-C', str(self.tree), *a], capture_output=True, text=True, check=True)   # noqa: E731
+        g('init', '-q')
+        g('-c', 'user.name=t', '-c', 'user.email=t@t', 'add', '.')
+        g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'tree')
+        self.sha = g('rev-parse', 'HEAD').stdout.strip()
+        rows = self.w / 'work' / 'set'
+        rows.mkdir(parents=True)
+        (rows / 'rows.jsonl').write_bytes(b'{"id": "q1", "register": "register.json"}\n{"id": "q2", "register": "register.json"}\n')
+        (rows / 'register.json').write_bytes(b'{}\n')
+        sha16 = lambda p: hashlib.sha256(p.read_bytes()).hexdigest()[:16]   # noqa: E731
+        self.spec = self.w / 't-pair.env'
+        self.args = (self.sha, sha16(rows / 'rows.jsonl'), sha16(rows / 'register.json'))
+        write_spec(self.spec, *self.args)
+        for f in ('srv', 'gguf'):
+            (self.w / f).write_text('x', encoding='utf-8')
+        (self.w / 'tok').mkdir()
+        self.runs = self.w / 'runs'
+        self.runs.mkdir()
+
+    def tearDown(self):
+        shutil.rmtree(self.w, ignore_errors=True)
+
+    def run_pair(self, mode='--dry', **env):
+        e = dict(os.environ, LANTA_W=(self.w / 'work').as_posix(), LANTA_RUNS=self.runs.as_posix(), LANTA_SRV=(self.w / 'srv').as_posix(),
+                 LANTA_GGUF=(self.w / 'gguf').as_posix(), LANTA_TOK=(self.w / 'tok').as_posix(), LANTA_REPO=ROOT.as_posix(),
+                 RP_TREE=self.tree.as_posix(), RP_GPU='0', RP_PORT='29990', RP_MIP_PORT='29991', RP_PY=sys.executable)
+        e.update(env)
+        p = subprocess.run([BASH, (LANTA / 'replicate-pair.sh').as_posix(), mode, self.spec.as_posix()], capture_output=True, text=True,
+                           env=e, timeout=120)
+        return p.returncode, p.stdout + p.stderr
+
+    def test_dry_passes_and_writes_nothing(self):
+        rc, out = self.run_pair()
+        self.assertEqual(rc, 0, out)
+        self.assertIn('DRY OK', out)
+        self.assertIn('-c 4096 -np 4 -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2', out)
+        self.assertIn(f"--samples 2 --seed 1 --ids --live 3 --out {(self.runs / 'rep-t-pair').as_posix()}/control {FLAGS['control']}", out)
+        self.assertIn(f"/antiloop {FLAGS['antiloop']}", out)
+        self.assertEqual(list(self.runs.iterdir()), [])
+
+    def test_smoke_dry_takes_one_row_one_seed_in_its_own_folder(self):
+        rc, out = self.run_pair(SMOKE='1', SLURM_JOB_ID='77')
+        self.assertEqual(rc, 0, out)
+        self.assertIn('--samples 1 --seed 1 --ids --live 3', out)
+        self.assertIn('--limit 1', out)
+        self.assertIn('rep-t-pair-smoke-77', out)
+        self.assertNotIn('rep-t-pair/control', out)
+
+    def test_dry_refuses_each_broken_condition(self):
+        rows = lambda: self.w / 'work' / 'set' / 'rows.jsonl'   # noqa: E731 (setUp makes a new folder per case)
+        cases = [
+            (lambda: rows().write_bytes(rows().read_bytes() + b'{"id": "q3"}\n'), 'rows'),
+            (lambda: (self.w / 'work' / 'set' / 'register.json').unlink(), 'register.json'),
+            (lambda: write_spec(self.spec, *self.args, REP_FLAGS_antiloop="'--channel --stream-detect --sandbox-gate --loop-close'"),
+             'flags'),
+            (lambda: (self.tree / 'tools' / 'igc' / 'tir4b.py').write_text('changed', encoding='utf-8'), 'clean'),
+            (lambda: write_spec(self.spec, '0' * 40, *self.args[1:]), 'not at'),
+            (lambda: (self.w / 'srv').unlink(), 'missing'),
+            (lambda: write_spec(self.spec, *self.args, REP_SAMPLES=''), 'REP_SAMPLES'),
+        ]
+        for i, (breakit, want) in enumerate(cases):
+            self.tearDown()
+            self.setUp()
+            breakit()
+            rc, out = self.run_pair()
+            self.assertNotEqual(rc, 0, f'case {i}: {out}')
+            self.assertIn(want, out, f'case {i}')
+            self.assertEqual(list(self.runs.iterdir()), [], f'case {i}')
+
+    def test_the_fallback_tree_is_checked_and_stated(self):
+        rc, out = self.run_pair(RP_TREE_SHA=self.sha)   # the same tree under the override: passes, says fallback
+        self.assertEqual(rc, 0, out)
+        self.assertIn('fallback: both arms at one current tree', out)
+        rc, out = self.run_pair(RP_TREE_SHA='1' * 40)
+        self.assertNotEqual(rc, 0)
+        self.assertIn('not at ' + '1' * 40, out)
+        rc, out = self.run_pair(RP_TREE_SHA='abc')
+        self.assertIn('full 40-hex', out)
+        rc, out = self.run_pair()
+        self.assertNotIn('fallback', out)
+
+    def test_go_refuses_an_arm_that_started_and_did_not_finish(self):
+        run = self.runs / 'rep-t-pair'
+        (run / 'control').mkdir(parents=True)
+        (run / 'control.log').write_text('1/4 done\n', encoding='utf-8')
+        rc, out = self.run_pair('--go')
+        self.assertEqual(rc, 5, out)
+        self.assertIn('move it aside', out)
+        self.assertFalse((run / 'llama.log').exists())
+
+    def test_go_with_every_arm_finished_starts_no_server_and_checks(self):
+        run = self.runs / 'rep-t-pair'
+        for arm in ('control', 'antiloop'):
+            make_arm(run, arm, 4)
+        (run / 'llama.log').write_text('I srv ok\n', encoding='utf-8')
+        rc, out = self.run_pair('--go')
+        self.assertEqual(rc, 0, out)
+        self.assertIn('already finished', out)
+        self.assertTrue((run / 'READER-PENDING').exists())
+        self.assertEqual(json.loads((run / 'check.json').read_text(encoding='utf-8'))['pass'], True)
+        self.assertIn(f'tree {self.sha}', (run / 'setup').read_text(encoding='utf-8'))
+
+    def test_a_term_left_by_an_earlier_job_does_not_block_the_finished_folder(self):
+        run = self.runs / 'rep-t-pair'
+        make_arm(run, 'control', 4)
+        (run / 'llama.log').write_text('I srv ok\n', encoding='utf-8')
+        (run / 'TERM').write_text('2026-12-16T01:00:00\n', encoding='utf-8')
+        # antiloop not run yet: --go would start it; here the server is absent, so the folder keeps its TERM only until arms start.
+        # The TERM is moved aside when arms remain (TODO), checked by running the same --go with a server that cannot start.
+        rc, out = self.run_pair('--go', RP_HEALTH_TRIES='1')
+        self.assertNotEqual(rc, 0)
+        self.assertFalse((run / 'TERM').exists())
+        self.assertTrue(list(run.glob('TERM-earlier-*')))
+
+
+def make_arm(run, arm, n, k=64, synthetic=False, refused=0, tokprob=10, cand=5, exit_line='tir4b exit 0'):
+    d = Path(run) / arm
+    d.mkdir(parents=True, exist_ok=True)
+    keys = [(f'q{i // 2}', i % 2) for i in range(n)]
+    recs = [dict(id=q, sample=s, finish='stop', events=[dict(kind='tool call'), dict(kind='loop close')]) for q, s in keys]
+    (d / 'records.json').write_text(json.dumps(recs), encoding='utf-8')
+    ch = {'refused': refused, 'signal tokprob': tokprob, 'signal cand': cand}
+    (d / 'report.json').write_text(json.dumps(dict(answers=n, channel=ch)), encoding='utf-8')
+    (d / 'signals.jsonl').write_text(''.join(json.dumps(dict(id=q, sample=s, synthetic=synthetic, tokprob=dict(k=k, n=3), cand=[1]))
+                                             + '\n' for q, s in keys), encoding='utf-8')
+    (Path(run) / f'{arm}.log').write_text(f'{n}/{n} done\n{exit_line}\n', encoding='utf-8')
+
+
+class Check(unittest.TestCase):
+    def setUp(self):
+        self.run = Path(tempfile.mkdtemp(prefix='lantarc'))
+        for arm in ('control', 'antiloop'):
+            make_arm(self.run, arm, 4)
+        (self.run / 'llama.log').write_text('I srv ok\n', encoding='utf-8')
+
+    def tearDown(self):
+        shutil.rmtree(self.run, ignore_errors=True)
+
+    def check(self):
+        return RC.check(self.run, ['control', 'antiloop'], 4, ['tokprob', 'cand'], 64)
+
+    def test_a_clean_pair_passes_with_counts_only(self):
+        res = self.check()
+        self.assertTrue(res['pass'], res['lines'])
+        self.assertEqual(res['arms']['antiloop']['events'], {'tool call': 4, 'loop close': 4})
+        self.assertEqual(res['arms']['control']['finish'], {'stop': 4})
+        self.assertNotIn('text', json.dumps(res))
+
+    def test_each_broken_condition_fails(self):
+        cases = [
+            (lambda: make_arm(self.run, 'antiloop', 4, refused=1), 'refused 1'),
+            (lambda: make_arm(self.run, 'antiloop', 4, tokprob=0), 'signal tokprob 0'),
+            (lambda: make_arm(self.run, 'control', 4, cand=0), 'signal cand 0'),
+            (lambda: make_arm(self.run, 'control', 4, synthetic=True), 'synthetic'),
+            (lambda: make_arm(self.run, 'control', 4, k=8), 'k 64'),
+            (lambda: make_arm(self.run, 'control', 3), 'records 3, expected 4'),
+            (lambda: make_arm(self.run, 'antiloop', 4, exit_line='tir4b exit 143'), "no 'tir4b exit 0'"),
+            (lambda: (self.run / 'llama.log').write_text('W failed to find a memory slot\n', encoding='utf-8'), 'KV error lines 1'),
+            (lambda: (self.run / 'antiloop' / 'report.json').unlink(), 'report.json'),
+        ]
+        for i, (breakit, want) in enumerate(cases):
+            self.tearDown()
+            self.setUp()
+            breakit()
+            res = self.check()
+            self.assertFalse(res['pass'], f'case {i}')
+            self.assertTrue(any(ln.startswith('FAIL') and want in ln for ln in res['lines']), f'case {i}: {res["lines"]}')
+
+
+def make_scored(d, right, corrected=None):
+    """right: {(id, sample): bool}; corrected: the reader's verdict where it differs (triage route)."""
+    d.mkdir(parents=True, exist_ok=True)
+    recs = [dict(id=q, sample=s, right=r, finish='stop', answer_class='model_own') for (q, s), r in right.items()]
+    (d / 'records.json').write_text(json.dumps(recs), encoding='utf-8')
+    tri = []
+    for (q, s), r in right.items():
+        c = (corrected or {}).get((q, s), r)
+        tri.append(dict(id=q, sample=s, route='agreed-right' if (r and c) else ('disagree' if r != c else 'agreed-wrong'),
+                        verdict=dict(verdict='same' if c else 'different')))
+    (d / 'triage.json').write_text(json.dumps(tri), encoding='utf-8')
+
+
+class Read(unittest.TestCase):
+    def setUp(self):
+        self.w = Path(tempfile.mkdtemp(prefix='lantard'))
+
+    def tearDown(self):
+        shutil.rmtree(self.w, ignore_errors=True)
+
+    def pairs(self, arm_wins, ref_wins, samples=8, window=(2, 7)):
+        """arm_wins / ref_wins discordant pairs inside the window, on distinct questions; every other pair both right."""
+        ref, arm = {}, {}
+        lo, hi = window
+        i = 0
+        for k in range(arm_wins + ref_wins):
+            q, s = f'q{k}', lo + (k % (hi - lo + 1))
+            ref[(q, s)], arm[(q, s)] = (False, True) if k < arm_wins else (True, False)
+            i += 1
+        for s in range(samples):   # samples outside the window: the arm loses there (the window must hide it)
+            if not lo <= s <= hi:
+                ref[('qx', s)], arm[('qx', s)] = True, False
+        make_scored(self.w / 'ref', ref)
+        make_scored(self.w / 'arm', arm)
+
+    def read(self, pc='12 0', window='2-7'):
+        return RR.read(self.w / 'ref', self.w / 'arm', window, pc, pc)
+
+    def test_a_clear_lead_in_the_window_replicates(self):
+        self.pairs(6, 0)
+        r = self.read()
+        self.assertEqual(r['window']['rule']['arm_only'], 6)
+        self.assertEqual(r['window']['rule']['ref_only'], 0)
+        self.assertEqual(r['window']['rule']['arm_only_q'], 6)
+        self.assertEqual(r['window']['rule']['verdict'], 'replicated')
+        self.assertEqual(r['verdict'], 'replicated')
+        self.assertEqual(r['all_samples']['rule']['ref_only'], 2)   # samples 0-1 counted only in the info block
+
+    def test_a_small_lead_is_same_direction(self):
+        self.pairs(3, 1)
+        self.assertEqual(self.read()['verdict'], 'same direction')
+
+    def test_a_loss_is_not_replicated_and_no_lead_is_its_own_word(self):
+        for a, b, want in ((1, 3, 'not replicated'), (2, 2, 'no lead'), (0, 0, 'no lead')):
+            self.tearDown()
+            self.setUp()
+            self.pairs(a, b)
+            r = self.read()
+            self.assertEqual(r['verdict'], want, (a, b))
+            self.assertEqual((r['window']['rule']['arm_only'], r['window']['rule']['ref_only']), (a, b))
+
+    def test_the_reader_decides_beside_the_rule(self):
+        ref = {(f'q{k}', 2): False for k in range(6)}
+        arm = {(f'q{k}', 2): True for k in range(6)}
+        make_scored(self.w / 'ref', ref, corrected={(f'q{k}', 2): True for k in range(6)})   # the reader: control right after all
+        make_scored(self.w / 'arm', arm)
+        r = self.read()
+        self.assertEqual(r['window']['rule']['verdict'], 'replicated')
+        self.assertEqual(r['window']['corrected']['verdict'], 'no lead')
+        self.assertEqual(r['verdict'], 'no lead')
+
+    def test_a_missing_triage_is_refused(self):
+        self.pairs(6, 0)
+        (self.w / 'arm' / 'triage.json').unlink()
+        with self.assertRaises(SystemExit):
+            self.read()
+
+
+FAKE_READER = ("import json, os, sys\nfrom pathlib import Path\n"
+               "d = Path(sys.argv[1]); recs = json.loads((d / 'records.json').read_text())\n"
+               "(d / 'triage.json').write_text(json.dumps([dict(id=r['id'], sample=r['sample'], route='agreed-right' if r['right'] else "
+               "'agreed-wrong', verdict=dict(verdict='same')) for r in recs]))\n"
+               "open(Path(os.environ['FIN_W']) / 'calls.txt', 'a').write('reader ' + d.name + '\\n')\n")
+FAKE_MISSING = "import sys\nprint(0)\n"
+
+
+@unittest.skipUnless(BASH, 'no bash')
+class FinishPair(unittest.TestCase):
+    def setUp(self):
+        self.w = Path(tempfile.mkdtemp(prefix='lantafp'))
+        tree = self.w / 'tree'
+        (tree / 'tools' / 'igc').mkdir(parents=True)
+        for f, t in (('tools/__init__.py', ''), ('tools/igc/__init__.py', ''), ('tools/igc/answer_check.py', FAKE_READER)):
+            (tree / f).write_text(t, encoding='utf-8')
+        (self.w / 'fork.py').write_text(FAKE_MISSING, encoding='utf-8')
+        (self.w / 'env').write_text('', encoding='utf-8')
+        rows = self.w / 'pcw' / 'set'
+        rows.mkdir(parents=True)
+        (rows / 'rows.jsonl').write_bytes(b'{"id": "q1"}\n{"id": "q2"}\n{"id": "q3"}\n')
+        sha = hashlib.sha256((rows / 'rows.jsonl').read_bytes()).hexdigest()[:16]
+        self.spec = self.w / 't-pair.env'
+        write_spec(self.spec, 'a' * 40, sha, '0' * 16, REP_WINDOW='0-1', REP_ROWS_LINES='3')
+        self.run_dir = self.w / 'rep-t-pair'
+        right = {(f'q{i}', s): True for i in (1, 2, 3) for s in (0, 1)}   # 6 vs 0: p 1/64
+        make_scored(self.run_dir / 'control', {k: False for k in right})
+        make_scored(self.run_dir / 'antiloop', right)
+        for arm in ('control', 'antiloop'):
+            (self.run_dir / arm / 'triage.json').unlink()
+            (self.run_dir / f'{arm}.log').write_text('tir4b exit 0\n', encoding='utf-8')
+        (self.run_dir / 'READER-PENDING').write_text('x\n', encoding='utf-8')
+        (self.run_dir / 'setup').write_text(f'rows set/rows.jsonl 3 lines sha256 {sha}\n', encoding='utf-8')
+
+    def tearDown(self):
+        shutil.rmtree(self.w, ignore_errors=True)
+
+    def finish(self):
+        env = dict(os.environ, FIN_W=self.w.as_posix(), FORK_PY=(self.w / 'fork.py').as_posix(), READER_ENV=(self.w / 'env').as_posix(),
+                   REPO=ROOT.as_posix(), PC_W=(self.w / 'pcw').as_posix())
+        p = subprocess.run([BASH, (LANTA / 'finish-pair-on-pc.sh').as_posix(), self.run_dir.as_posix(), (self.w / 'tree').as_posix(),
+                            self.spec.as_posix()], capture_output=True, text=True, env=env, timeout=120)
+        calls = (self.w / 'calls.txt').read_text(encoding='utf-8').splitlines() if (self.w / 'calls.txt').exists() else []
+        return p.returncode, p.stdout + p.stderr, calls
+
+    def test_reader_on_each_arm_then_the_read_then_done(self):
+        rc, out, calls = self.finish()
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(calls, ['reader control', 'reader antiloop'])
+        self.assertTrue((self.run_dir / 'DONE').exists())
+        self.assertFalse((self.run_dir / 'READER-PENDING').exists())
+        r = json.loads((self.run_dir / 'read-pair.json').read_text(encoding='utf-8'))
+        self.assertEqual(r['window']['rule']['arm_only'], 6)
+        self.assertEqual(r['verdict'], 'replicated')
+
+    def test_other_rows_are_refused_before_the_reader(self):
+        rows = self.w / 'pcw' / 'set' / 'rows.jsonl'
+        rows.write_bytes(rows.read_bytes() + b'{"id": "q3"}\n')
+        rc, out, calls = self.finish()
+        self.assertNotEqual(rc, 0)
+        self.assertIn('not the rows that ran', out)
+        self.assertEqual(calls, [])
+        self.assertFalse((self.run_dir / 'DONE').exists())
+
+
+class Jobs(unittest.TestCase):
+    def directives(self, name):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        from test_lanta_scripts import directives
+        return directives(LANTA / name)
+
+    def test_the_job_asks_for_one_free_gpu_with_the_lead_signal(self):
+        for name, wall in (('replicate-pair.sbatch', '03:00:00'), ('replicate-pair-long.sbatch', '08:00:00')):
+            d = self.directives(name)
+            self.assertEqual(d['-p'], 'gpu-limited', name)
+            self.assertEqual(d['--gpus'], '1', name)
+            self.assertEqual(d['-c'], '16', name)
+            self.assertEqual(d['--signal'], 'B:TERM@300', name)
+            self.assertEqual(d['-t'], wall, name)
+        text = (LANTA / 'replicate-pair.sbatch').read_text(encoding='utf-8')
+        for k in ('lanta_forward_term bash "$REPO/scripts/lanta/replicate-pair.sh" $MODE "$SPEC"', 'REP_DRY', 'SMOKE',
+                  '. /project/pc701123-mipdkv/mip/src/mip-research/scripts/lanta/lanta-env.sh', 'umask 077', 'RP_PORT=$PORT'):
+            self.assertIn(k, text)
+        for name in ('replicate-pair-long.sbatch', 'replicate-pair-smoke.sbatch'):
+            self.assertIn('exec bash "$REPO/scripts/lanta/replicate-pair.sbatch"', (LANTA / name).read_text(encoding='utf-8'), name)
+        self.assertEqual(self.directives('replicate-pair-smoke.sbatch')['-t'], '01:00:00')
+
+    def test_the_runner_has_no_pc_only_step(self):
+        text = (LANTA / 'replicate-pair.sh').read_text(encoding='utf-8')
+        code = '\n'.join(ln.split('#', 1)[0] for ln in text.splitlines())
+        for bad in ('winpid', 'engine_lock', 'nvidia-smi -i', 'C:/', 'answer_check', 'MIP_EXPR_DEVICE=cuda', '$REPO/tools/igc/tir4b'):
+            self.assertNotIn(bad, code, bad)
+        self.assertIn('env -u MIP_EXPR_DEVICE', code)
+
+    def test_setup_makes_a_tree_per_sha(self):
+        text = (LANTA / 'setup.sh').read_text(encoding='utf-8')
+        self.assertIn('SHA=${1:-$FROZEN}', text)
+        self.assertIn('T=$W/run-${SHA:0:7}', text)
+        self.assertIn('worktree add -q --detach "$T" "$SHA"', text)
+
+
+if __name__ == '__main__':
+    unittest.main()
