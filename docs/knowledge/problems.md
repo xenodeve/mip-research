@@ -740,6 +740,16 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **The fix shown live on LANTA (2026-12-16, job 6812585, `smoke2b-tc2`, tree `bb7e4c9`):** two answers rebuilt the ban 48 and 66 times (nf to
   48 and 67); the walked `ban_ms` against nf fit 0.07 and 0.01 ms per value (12.1 without the cache), and the token time stayed at 13-28 ms
   (`results/lanta/rehearsal-2026-12-16/README.md`, "Result: smoke2b-tc2").
+  **Two reads of the same rounds, later the same day** (4B NVFP4 W4A8 · llama.cpp 8fa1099 sm_80 · LANTA A100; counts from each round's
+  `ban-trace.jsonl` and the records' `right`, `finish`, `tokens` fields only): (1) **the slow mode is tied to later rounds, beyond
+  chance:** the ban arm's `nf` max per round over every set (tr1, tr2, tr3, tc2) is 2-4 in rounds 01-03 (10 rounds) and 52, 51, 48, 67, 3
+  in rounds 04 and later (5 rounds): 4 of 5 against 0 of 10 (Fisher's exact, one-sided, p 0.0037). Each round starts its own server and the
+  finished answers of r01 against r04, r05 and r06 are 6 of 10 token-identical, so no server state carries between rounds; what changes
+  with time inside the job (the GPU's clocks and temperature after about 25 minutes) is not checked and stays open. The speed fix does not
+  depend on it (tc2's two slow answers were fast). (2) **tc2's outcomes** (the smoke room bank, development rows, not a result): the
+  reference right 0 of 60, the ban arm 9 of 60 (tokens +14 to +34 % a round); `py2gen-58` the reference wrong in all 24, the ban arm right
+  in 1 of 24; the two answers that rewrote `</think>` 48 and 66 times ended wrong, each new value banned replaced by another wrong one, none
+  cut. This is the case `--turn-anchor` was built for, and it decides whether fresh-1211 runs with it.
 ### PB-47 A stream act read after the driver took the `</think>` that followed it left the answer in phase `answer`: its steer never planned, its close skipped
 - **Case:** a reader in the channel's service finds an act in the thinking (a step back with a steered value, a close) but the service reads the tokens later than the driver
   takes the reply (the service lags the shim), and the reply already holds the model's `</think>`. The driver applies the act at its next take: the cut removes that `</think>`,
@@ -779,7 +789,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   request with its seed (`server-context.cpp:1725`, `common/sampling.cpp:413` at 8fa1099), so the draw repeats and the logits differ;
   its documentation names the route (`tools/server/README.md:580`: logits not bit-identical across batch sizes, prompt cache).
 - **Cause:** inferred, not measured: the logits of one request depend on the prompt cache and the slots decoded with it under continuous
-  batching (`cache_prompt=True`, `-np 13`, `-kvu`); which of the two dominates is open.
+  batching (`cache_prompt=True`, `-np 13`, `-kvu`); which of the two dominates was open here; measured on LANTA in the next bullet.
 - **Cause, measured on LANTA (2026-12-16, A/A jobs 6811789-91, A4's control, 72 answers a copy, one server binary):** serial (one answer
   at a time, a fresh server per copy) 72 of 72 token-identical; batch 1 of 72; batch on a fresh server per copy 0 of 72. The batch makeup
   causes the parting, and the concurrency alone is enough. A per-pair cause needs its pairs run serially on a fresh server
@@ -788,10 +798,12 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   a pair are exchangeable); per-pair causality and the parting test cannot be read on this configuration. The arm's effect is read in
   rates: on LANTA A29 control's 18 stuck answers are 0 right, the arm's 20 looped answers (acted) 15 right; 12 of the acted pairs end
   right in both, so the arm's effect shows as losses that do not occur, while the 11 rule gains with no act are draws where control's
-  path looped and the arm's did not. Open for the developer: control run twice on the same rows with nothing else on the server, and once
-  at `-np 1`, to tell the prompt cache from the batch. Approved by the developer (2026-12-16) and specified, not yet run: specs
-  `a4-aa-batch`, `a4-aa-fresh`, `a4-aa-serial`, the criterion committed before any run in the replication README, "Engine repeat:
-  batch or prompt cache"; read with `scripts/lanta/aa_compare.py` on the token ids.
+  path looped and the arm's did not. That test was run (the developer approved it
+  2026-12-16; specs `a4-aa-batch`, `a4-aa-fresh`, `a4-aa-serial`, the criterion committed before any run in the replication README,
+  "Engine repeat: batch or prompt cache"; read with `scripts/lanta/aa_compare.py` on the token ids): the cause above. The run with
+  `cache_prompt` off was skipped (tir4b sends `cache_prompt=True` in every request and the request overrides the server's default), so
+  the prompt cache is not told apart from the batch makeup inside one answer's own history; what the serial result shows is that with
+  one answer at a time from a fresh server the engine repeats.
 - **How not to repeat it:** before reading a per-pair cause, put the arm-against-reference parting beside an A/A of the same arm
   (`scripts/pc/aa_parting.py`); a gain with no act is a draw, not a silent act, unless a flag's counts say otherwise; check every flag that
   changes the flow without an event (here `--guard-progress`) by its count. Extends PB-17 (path noise) and CM-15; on llama-server the
@@ -816,8 +828,8 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   absolute path; `MIP_BOX_PYTHON` names the box's interpreter (absolute only, never a fallback to the system's), its prefix bound
   read-only; `scripts/lanta/build-bwrap.sh` builds bubblewrap 0.13.1 (the sha256 an argument), `setup.sh boxpy` a 3.11.9 prefix with the
   PC box's packages; `integration-gate.sbatch` probes with `--want-python 3.11.9` and records bwrap and python in the stamp's `lanta`.
-  Open: a frozen tree from before this commit cannot use it (the gate imports the tree's own `isolation.py`), so a new frozen tree is
-  needed ([plan](../../results/lanta/q3-gate-plan.md)).
+  Open: a frozen tree from before this commit cannot use it (the gate imports the tree's own `isolation.py`), so a new frozen tree was
+  needed (`bb7e4c9`, below; [plan](../../results/lanta/q3-gate-plan.md)).
 - **Live, the process cap (2026-12-16, Q3 gate box smoke, job 6811990, tree c506a76, compute-limited · LANTA A100 node):** the probe at
   job start passed (bubblewrap 0.13.1, python 3.11.9, the user's tasks on the node 4); then set `code-check-ban-read-antiloop` failed with
   `IsolationError: bwrap did not start: b'bwrap: Creating new namespace failed: Resource temporarily unavailable\n'`. Cause, read in the
@@ -831,11 +843,43 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   `RLIMIT_NPROC` 32 (soft = hard, never above the hard limit) inside the namespaces and execs the target by a PATH search, as bwrap's
   execvp did. There the check's first level is the box namespace's own count, so the cap counts only the box's tasks (bwrap's pid 1
   among them, so a program has about 30); a nested user namespace is still charged upward to it. The none backend and the Windows
-  AppContainer are unchanged. A live check is still owed: the smoke rerun on a new frozen tree with this change, and a fork loop in
-  the box that stops near 32 while the gate's other tasks do not count.
+  AppContainer are unchanged. The smoke rerun and the gate were then run (the next bullet); a fork loop in
+  the box that stops near 32 while the gate's other tasks do not count is still owed.
+- **Status, later the same day (read from `results/lanta/rehearsal-2026-12-16/README.md`; the Q3 gate has no model output, LANTA CPU side):**
+  the new frozen tree is `bb7e4c9` (this change, BanCache, the free_port fix). The EAGAIN was fixed by setting `RLIMIT_NPROC` inside the
+  box (in `bb7e4c9`) and **the smoke then passed (job 6812054)**. **The full Q3 gate passed on LANTA: job 6812084, 81 flag sets, walled box
+  (bubblewrap 0.13.1, box python 3.11.9), stamp `results/modules-1201/q3-stamp-bb7e4c9.json`.** The unit suite at `bb7e4c9` (job 6812083)
+  failed only in `build-bwrap.sh`'s hex-range locale test (a frontend build script); `8e0d7d1` fixes it and the suite there is rc 0
+  (job 6812169). **Still owed:** a live probe that the 32-process cap holds inside the box. The fork rounds read box values from the bank
+  and never start the box, so this gate does not cover them.
 - **How not to repeat it:** a box passes its executables by absolute path, never through anyone's PATH, and the box's probe runs a
   program and checks the version it got against the one wanted, not only which backend exists (CM-12). A per-box limit is applied
   inside the box's own namespace: an rlimit set on the wall's launcher is the launcher's, counted against everything its user runs.
+
+### PB-50 A retrieved steer marked and queued but not applied ("no plan in time"): 3 of 49 on LANTA, 55 of 55 applied on the PC
+- **Case:** a stream detector marks a moment and queues a steer (here SE3 (a): a step back before the guessed name and a retrieved fact
+  steered in the model's voice), and the event is recorded with `applied` False and the reason `no plan in time`: the steer did not
+  act and the answer went on as the model's own. It is not PB-47 (reason `no plan: the service made none`: a plan never made). The
+  candidate class is the one Q11 of the [modules plan](../plans/2026-12-02-modules-master-plan.md) names (steers lost to the shim's 50 ms
+  wait, PB-13); that the plan arrived after the wait is the reason's wording, not something read here.
+- **Evidence (2026-12-16; 4B NVFP4 W4A8 · llama.cpp · LANTA A100; the A10 replication, job 6811991, client tree 859c79c,
+  rows `rows-se3check-own`, 37 q x 2 seeds = 74 arm answers; read by `scripts/pc/se3_check_read.py`, counts and ids only;
+  [record](../../results/lanta/replication-2026-12-16/README.md#result-a10-search-se3-check-side-own-article-tier-2026-12-16),
+  [`a10-se3chk-check-read.json`](../../results/lanta/replication-2026-12-16/a10-se3chk-check-read.json)):** 49 of 74 arm answers carry a
+  `retrieved` steer (the PC's run of the same rows and spec: 55 of 74); 49 of 49 equal the oracle line and hold a gold alias (0 wrong
+  atoms); 46 were applied and **3 were not (`no plan in time`), all three rule-wrong**. The PC applied 55 of 55
+  ([`se3-check-oracle.json`](../../results/modules-1201/se3-check-oracle.json); 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER).
+  The 3 of 49 here and the 3 of 49 of Q11 (the PC's fresh-1211 stage-1 code outputs, PB-47) are different sets.
+- **Cause:** NOT FOUND; the timing is open. The event says the plan was late, not why. Not read: the time from each ask to its plan for the
+  three answers. Candidates, not tested: the service lagging the shim under the job's load, LANTA's CPU or Python being slower than the
+  PC's, the shim's 50 ms wait (PB-13) being short for a step that runs there at this speed. Nothing read says the fault is LANTA's, the
+  mechanism's or the wait's.
+- **Fix or status:** open, no fix. The replication's verdict (replicated: rule 11 vs 1, reader 10 vs 0) was read with the three inside
+  it. An unapplied steer is a steer that did not act, and under PB-48 a pair cannot say what it would have done. Next, from Q11: read the
+  three by the channel's timing (counts and times only).
+- **How not to repeat it:** a replication in another environment reports the applied count beside the lead, with the reason of every
+  unapplied steer (the lead can pass while an act was missed); a reason that names lateness is read against the shim's wait and the
+  environment's CPU before the environment or the mechanism is blamed or cleared.
 
 ---
 
@@ -1490,6 +1534,15 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 
 - **ยืนยันด้วยการรันจริงบน LANTA (2026-12-16, job 6812585, `smoke2b-tc2`, tree `bb7e4c9`):** สองคำตอบสร้าง ban ใหม่ 48 และ 66 ครั้ง (nf ถึง 48 และ 67)
   เวลา `ban_ms` เทียบ nf โตเพียง 0.07 และ 0.01 ms ต่อค่า (ไม่มี cache 12.1) และเวลาต่อ token อยู่ที่ 13-28 ms ตามปกติ
+  **อ่านรอบเดิมอีกสองอย่าง ช่วงหลังของวันเดียวกัน** (4B NVFP4 W4A8 · llama.cpp 8fa1099 sm_80 · LANTA A100; นับจาก `ban-trace.jsonl` ของแต่ละรอบ
+  และ field `right`, `finish`, `tokens` ของ record เท่านั้น): (1) **slow mode ผูกกับรอบหลัง ๆ เกินกว่าความบังเอิญ:** `nf` สูงสุดของ arm ที่มี ban ต่อรอบ
+  ในทุกชุด (tr1, tr2, tr3, tc2) คือ 2-4 ในรอบ 01-03 (10 รอบ) และ 52, 51, 48, 67, 3 ในรอบ 04 เป็นต้นไป (5 รอบ): 4 จาก 5 เทียบ 0 จาก 10
+  (Fisher's exact ทางเดียว p 0.0037) แต่ละรอบเริ่ม server ของตัวเอง และคำตอบที่จบแล้วของ r01 เทียบ r04, r05 และ r06 token ตรงกัน 6 จาก 10
+  จึงไม่มีสถานะของ server ที่ตกค้างข้ามรอบ; สิ่งที่เปลี่ยนตามเวลาภายใน job (clock และอุณหภูมิของการ์ดหลังรันราว 25 นาที) ยังไม่ได้ตรวจ เปิดอยู่
+  การแก้เรื่องความเร็วไม่ขึ้นกับข้อนี้ (สองคำตอบช้าของ tc2 เร็ว) (2) **ผลของ tc2** (room bank ของ smoke ซึ่งเป็นแถว development ไม่ใช่ผลวัด):
+  reference ถูก 0 จาก 60 arm ที่มี ban ถูก 9 จาก 60 (token +14 ถึง +34 % ต่อรอบ); `py2gen-58` reference ผิดทั้ง 24 arm ที่มี ban ถูก 1 จาก 24;
+  สองคำตอบที่เขียน `</think>` ใหม่ 48 และ 66 ครั้งจบด้วยคำตอบผิด ทุกค่าใหม่ที่ ban ถูกแทนด้วยค่าผิดอีกค่า ไม่มีคำตอบถูกตัด
+  นี่คือกรณีที่ `--turn-anchor` สร้างมาเพื่อแก้ และมันตัดสินว่า fresh-1211 จะรันด้วยหรือไม่
 ### PB-47 การกระทำของ stream ที่ถูกอ่านหลังจาก driver รับ `</think>` ที่ตามมาแล้ว ทิ้งคำตอบไว้ใน phase `answer`: steer ไม่เคยถูกวาง plan และ close ถูกข้าม
 - **กรณี:** ตัวอ่านใน service ของ channel เจอการกระทำใน thinking (step back พร้อมค่าที่ steer หรือ close) แต่ service อ่าน token ช้ากว่าที่ driver รับ reply (service ตาม shim ไม่ทัน)
   และ reply นั้นมี `</think>` ของ model แล้ว driver ใช้การกระทำนั้นตอน take ครั้งถัดไป การตัดเอา `</think>` นั้นออก คำตอบจึงกลับไปอยู่ใน thinking แต่ phase ของ Rollout ยังเป็น `answer`
@@ -1526,16 +1579,18 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   สร้าง sampler ใหม่ทุก request ด้วย seed ของ request (`server-context.cpp:1725`, `common/sampling.cpp:413` ที่ 8fa1099) การสุ่มจึงซ้ำได้ ที่ต่างคือ logit;
   เอกสารของ server เองบอกทางไว้ (`tools/server/README.md:580`: logit ไม่เหมือนกันทุก bit เมื่อขนาด batch ต่างกัน และ prompt cache)
 - **สาเหตุ:** อนุมาน ยังไม่ได้วัด: logit ของ request หนึ่งขึ้นกับ prompt cache และ slot ที่ถูก decode ไปพร้อมกันใน continuous batching (`cache_prompt=True`,
-  `-np 13`, `-kvu`) ยังไม่รู้ว่าตัวไหนมีผลมากกว่า
+  `-np 13`, `-kvu`) ยังไม่รู้ว่าตัวไหนมีผลมากกว่า (วัดแล้วบน LANTA ในข้อถัดไป)
 - **สาเหตุ วัดแล้วบน LANTA (2026-12-16, A/A job 6811789-91, control ของ A4, 72 คำตอบต่อชุด, server binary เดียวกัน):** รันทีละคำตอบบน
   server ใหม่ token ตรงกัน 72 จาก 72; batch ตรง 1 จาก 72; batch บน server ใหม่ทุกชุด ตรง 0 จาก 72 การ batch คำตอบพร้อมกันเป็นสาเหตุ และการรันพร้อมกันอย่างเดียวก็พอ
   จะอ่านสาเหตุรายคู่ได้ต้องรันคู่นั้นทีละคำตอบบน server ใหม่
 - **การแก้หรือสถานะ:** ไม่มีอะไรต้องแก้ใน MIP sign test แบบจับคู่ยังใช้ได้ในฐานะการทดสอบอัตราของผลลัพธ์ (ถ้าไม่มีผล การสุ่มสองครั้งในคู่สลับกันได้)
   แต่อ่านเหตุรายคู่และการทดสอบจุดแยกไม่ได้บน config นี้ ผลของ arm อ่านจากอัตรา: บน LANTA A29 คำตอบ stuck ของ control 18 ข้อถูก 0 คำตอบที่วนของ arm
   (มีการกระทำ) 20 ข้อถูก 15 คู่ที่ arm กระทำ 12 คู่จบถูกทั้งสองฝั่ง ผลของ arm จึงปรากฏเป็นคำตอบที่ไม่เสีย ส่วน 11 คู่ที่ arm ได้เพิ่มตาม rule โดยไม่มีการกระทำ
-  คือการสุ่มที่เส้นทางของ control วนแต่ของ arm ไม่วน ที่เหลือให้ developer ตัดสิน: รัน control สองครั้งบนแถวเดียวกันโดยไม่มีงานอื่นบน server และอีกครั้งที่ `-np 1`
-  เพื่อแยก prompt cache ออกจาก batch (developer อนุมัติแล้ว 2026-12-16: specs `a4-aa-batch`, `a4-aa-fresh`, `a4-aa-serial` และเกณฑ์ที่เขียนไว้ก่อนรัน
-  อยู่ใน `results/lanta/replication-2026-12-16/README.md` หัวข้อ "Engine repeat: batch or prompt cache")
+  คือการสุ่มที่เส้นทางของ control วนแต่ของ arm ไม่วน การทดสอบที่ขอไว้รันแล้ว (developer อนุมัติ 2026-12-16:
+  specs `a4-aa-batch`, `a4-aa-fresh`, `a4-aa-serial` และเกณฑ์ที่เขียนไว้ก่อนรันอยู่ใน `results/lanta/replication-2026-12-16/README.md`
+  หัวข้อ "Engine repeat: batch or prompt cache"; อ่านด้วย `scripts/lanta/aa_compare.py` บน token id): ผลคือสาเหตุข้างบน
+  ส่วนการรันที่ปิด `cache_prompt` ข้ามไป (tir4b ส่ง `cache_prompt=True` ในทุก request และ request ชนะค่าตั้งต้นของ server)
+  จึงแยก prompt cache ออกจาก batch ภายในประวัติของคำตอบหนึ่งไม่ได้ สิ่งที่ผลแบบ serial แสดงคือเมื่อรันทีละคำตอบบน server ใหม่ engine ทำซ้ำได้
 - **วิธีไม่ให้ซ้ำ:** ก่อนอ่านเหตุรายคู่ ให้วางจุดแยกของ arm เทียบ reference ไว้ข้าง A/A ของ arm เดียวกัน (`scripts/pc/aa_parting.py`); คำตอบที่ได้เพิ่มโดยไม่มีการกระทำ
   คือผลการสุ่ม ไม่ใช่การกระทำที่เงียบ เว้นแต่ตัวนับของ flag จะบอกเป็นอย่างอื่น; ตรวจทุก flag ที่เปลี่ยนการไหลโดยไม่มี event (ที่นี่คือ `--guard-progress`) จากตัวนับของมัน
   ต่อยอดจาก PB-17 (path noise) และ CM-15; บน llama-server ระดับ noise ของจุดแยกมาจาก engine ไม่ใช่จาก arm คำตอบสองคำตอบที่ token ตรงกันทั้งหมดไม่มีจุดแยก:
@@ -1553,7 +1608,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **การแก้หรือสถานะ:** แก้แบบ test ก่อน (`tools/test_box_python.py`, `tools/test_lanta_gate.py`)
   `bwrap_argv` ส่ง bwrap เป็น path เต็ม; `MIP_BOX_PYTHON` เลือก interpreter ของกล่อง (path เต็มเท่านั้น ไม่ fallback ไปตัวของระบบ) และ bind prefix ของมันแบบอ่านอย่างเดียว
   `scripts/lanta/build-bwrap.sh` build bubblewrap 0.13.1 (sha256 เป็น argument), `setup.sh boxpy` ทำ prefix 3.11.9 กับ package ของกล่อง PC, `integration-gate.sbatch` probe ด้วย `--want-python 3.11.9` และบันทึก bwrap กับ python ลง `lanta` ของ stamp
-  เปิดอยู่: tree แช่แข็งที่ก่อน commit นี้ใช้กล่องนี้ไม่ได้ (gate import `isolation.py` ของ tree เอง) จึงต้อง freeze tree ใหม่ ([แผน](../../results/lanta/q3-gate-plan.md))
+  เปิดอยู่: tree แช่แข็งที่ก่อน commit นี้ใช้กล่องนี้ไม่ได้ (gate import `isolation.py` ของ tree เอง) จึงต้อง freeze tree ใหม่ (ได้ `bb7e4c9` ดูข้างล่าง; [แผน](../../results/lanta/q3-gate-plan.md))
 - **เจอจริง เรื่องเพดานจำนวน process (2026-12-16, smoke ของกล่องใน Q3 gate, job 6811990, tree c506a76, compute-limited · LANTA A100 node):** probe ตอนเริ่ม job ผ่าน
   (bubblewrap 0.13.1, python 3.11.9, task ของ user บน node มี 4) แล้วชุด `code-check-ban-read-antiloop` ล้มด้วย
   `IsolationError: bwrap did not start: b'bwrap: Creating new namespace failed: Resource temporarily unavailable\n'`
@@ -1565,6 +1620,33 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   process แรกในกล่องคือ `NPROC_LAUNCHER` (`python -I -S -c` ด้วย python ของกล่อง ถ้าไม่มีใช้ python3 ของระบบ) ซึ่งตั้ง `RLIMIT_NPROC` 32 (soft = hard ไม่เกิน hard limit เดิม)
   ภายใน namespace แล้ว exec โปรแกรมเป้าหมายด้วยการค้น PATH แบบเดียวกับ execvp ของ bwrap ที่นั่นระดับแรกของการตรวจคือตัวนับของ namespace ของกล่องเอง
   เพดานจึงนับเฉพาะ task ของกล่อง (รวม pid 1 ของ bwrap โปรแกรมจึงได้ราว 30) และ user namespace ที่ซ้อนข้างในก็ยังถูกนับขึ้นมาที่ระดับนี้
-  backend none และ AppContainer บน Windows ไม่เปลี่ยน ยังต้องตรวจจริงบน LANTA: รัน smoke ใหม่บน tree แช่แข็งที่มีการแก้นี้ และ fork วนในกล่องต้องหยุดราว 32 โดย task อื่นของ gate ไม่ถูกนับ
+  backend none และ AppContainer บน Windows ไม่เปลี่ยน smoke ใหม่และ gate ถูกรันแล้ว (ข้อถัดไป) ที่ยังต้องตรวจจริงบน LANTA คือ fork วนในกล่องต้องหยุดราว 32 โดย task อื่นของ gate ไม่ถูกนับ
+- **สถานะ ช่วงหลังของวันเดียวกัน (อ่านจาก `results/lanta/rehearsal-2026-12-16/README.md`; Q3 gate ไม่มี output ของ model เป็นฝั่ง CPU ของ LANTA):**
+  tree แช่แข็งใหม่คือ `bb7e4c9` (การแก้นี้ BanCache และการแก้ free_port) EAGAIN ถูกแก้ด้วยการตั้ง `RLIMIT_NPROC` ข้างในกล่อง (อยู่ใน `bb7e4c9`)
+  และ **smoke ผ่านหลังจากนั้น (job 6812054)** **Q3 gate เต็มผ่านบน LANTA: job 6812084, 81 flag set, กล่องมีกำแพง (bubblewrap 0.13.1, python ของกล่อง 3.11.9),
+  stamp `results/modules-1201/q3-stamp-bb7e4c9.json`** unit suite ที่ `bb7e4c9` (job 6812083) ล้มเฉพาะเทสต์ช่วง hex ตาม locale ของ `build-bwrap.sh`
+  (สคริปต์ build ฝั่ง frontend); `8e0d7d1` แก้แล้ว และ suite ที่นั่น rc 0 (job 6812169) **ยังค้างอยู่:** probe จริงว่าเพดาน 32 process ยังอยู่ข้างในกล่อง
+  รอบ fork อ่านค่าจากกล่องที่เก็บไว้ใน bank และไม่เคยเริ่มกล่อง gate นี้จึงไม่ครอบรอบเหล่านั้น
 - **วิธีไม่ให้ซ้ำ:** executable ที่กล่องใช้ส่งเป็น path เต็มเสมอ ไม่พึ่ง PATH ของใคร และ probe ของกล่องรันโปรแกรมจริงแล้วตรวจรุ่นที่ได้กับรุ่นที่ต้องการ ไม่ใช่แค่ถามว่ามี backend ไหม (CM-12)
   เพดานรายกล่องต้องตั้งข้างใน namespace ของกล่องเอง rlimit ที่ตั้งให้ตัวที่สร้างกำแพงเป็นของตัวนั้น และถูกนับรวมกับทุกอย่างที่ user ของมันรัน
+
+### PB-50 steer ที่ retrieve มา ถูก mark และเข้าคิวแล้วแต่ไม่ถูกใช้ ("no plan in time"): 3 จาก 49 บน LANTA ส่วน PC ใช้ครบ 55 จาก 55
+- **กรณี:** stream detector mark จังหวะหนึ่งและใส่ steer เข้าคิว (ที่นี่คือ SE3 (a): step back ก่อนชื่อที่เดา แล้ว steer ข้อเท็จจริงที่ retrieve มาในเสียงของ model)
+  และ event ถูกบันทึกเป็น `applied` False เหตุผล `no plan in time`: steer ไม่ได้ทำงานและคำตอบไปต่อเป็นของ model เอง
+  ไม่ใช่ PB-47 (เหตุผล `no plan: the service made none`: ไม่เคยมี plan) ชนิดที่น่าจะเป็นคือที่ Q11 ใน [แผน modules](../plans/2026-12-02-modules-master-plan.md)
+  เรียกไว้ (steer ที่หายเพราะ shim รอแค่ 50 ms, PB-13); ว่า plan มาหลังการรอเป็นถ้อยคำของเหตุผลนั้น ไม่ใช่สิ่งที่อ่านได้ที่นี่
+- **หลักฐาน (2026-12-16; 4B NVFP4 W4A8 · llama.cpp · LANTA A100; การทำซ้ำ A10 job 6811991 client tree 859c79c แถว `rows-se3check-own`
+  37 ข้อ x 2 seed = 74 คำตอบของ arm; อ่านด้วย `scripts/pc/se3_check_read.py` เฉพาะจำนวนและ id;
+  [บันทึก](../../results/lanta/replication-2026-12-16/README.md#result-a10-search-se3-check-side-own-article-tier-2026-12-16),
+  [`a10-se3chk-check-read.json`](../../results/lanta/replication-2026-12-16/a10-se3chk-check-read.json)):** คำตอบของ arm 49 จาก 74 มี steer แบบ `retrieved`
+  (การรันแถวและ spec เดียวกันบน PC: 55 จาก 74); 49 จาก 49 ตรงกับบรรทัดของ oracle และมี alias ของเฉลย (atom ผิด 0); ใช้แล้ว 46 และ **ไม่ได้ใช้ 3
+  (`no plan in time`) ทั้งสามผิดตาม rule** PC ใช้ครบ 55 จาก 55 ([`se3-check-oracle.json`](../../results/modules-1201/se3-check-oracle.json);
+  4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 4070 SUPER) 3 จาก 49 ตรงนี้กับ 3 จาก 49 ของ Q11 (code output ของ stage 1 ใน fresh-1211 บน PC, PB-47)
+  เป็นคนละชุดกัน
+- **สาเหตุ:** ยังไม่พบ เรื่องเวลายังเปิดอยู่ event บอกว่า plan มาช้า ไม่ได้บอกว่าทำไม ที่ยังไม่ได้อ่าน: เวลาจาก ask ถึง plan ของสามคำตอบนั้น
+  ที่เป็นตัวเลือกแต่ยังไม่ได้ทดสอบ: service ตามหลัง shim ภายใต้โหลดของ job, CPU หรือ Python ของ LANTA ช้ากว่าของ PC, การรอ 50 ms ของ shim (PB-13) สั้นเกินไป
+  สำหรับ step ที่รันที่นั่นด้วยความเร็วนี้ ยังไม่มีอะไรที่อ่านแล้วบอกว่าความผิดเป็นของ LANTA ของกลไก หรือของการรอ
+- **การแก้หรือสถานะ:** เปิดอยู่ ยังไม่มีการแก้ ผลของการทำซ้ำ (replicated: rule 11 ต่อ 1, reader 10 ต่อ 0) อ่านโดยนับสามตัวนี้รวมอยู่ด้วย
+  steer ที่ไม่ถูกใช้คือ steer ที่ไม่ได้ทำงาน และตาม PB-48 คู่หนึ่งบอกไม่ได้ว่ามันจะทำอะไร ถัดไป ตาม Q11: อ่านสามตัวนี้จาก timing ของ channel (นับและเวลาเท่านั้น)
+- **วิธีไม่ให้ซ้ำ:** การทำซ้ำในสภาพแวดล้อมอื่นรายงานจำนวนที่ถูกใช้ไว้ข้าง lead พร้อมเหตุผลของ steer ที่ไม่ถูกใช้ทุกตัว (lead ผ่านได้ทั้งที่การกระทำพลาด);
+  เหตุผลที่บอกว่ามาช้าให้อ่านเทียบกับการรอของ shim และ CPU ของสภาพแวดล้อมก่อน แล้วค่อยโทษหรือล้างความผิดของสภาพแวดล้อมหรือของกลไก
