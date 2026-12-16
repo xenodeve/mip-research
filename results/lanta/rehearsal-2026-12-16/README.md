@@ -240,3 +240,22 @@ The repro rounds draw the same seeds every round (the round number is in no seed
 r03: the same; tr2 r01 against r02: 6 identical, 4 part; tr2 r01 against tr3 r01: 5 identical, 5 part. So the fork setup does not repeat a
 request either (PB-48): about half the answers take another path from the same seed. The slow mode in round 04 of both tr2 and tr3 is two
 draws of this kind, not a round-fixed seed; whether round 04 is more than chance (2 of 2 against 0 of 6 in rounds 1-3) is not shown.
+
+## Result: smoke2b-tc2, the BanCache live proof (2026-12-16)
+
+Job 6812585 (set `smoke2b-tc2`; `tc1`'s folder name was taken by 6811020, so the set was renamed, nothing else changed), `gpu-limited`,
+billing 0, tree `bb7e4c9` (BanCache, Q3 stamp from LANTA), runner `run-d4029ab`, smoke room bank, py4fal-ref then py4fal, `--live 4`, ban
+trace on. Rounds 01-05 exit 0; round 06 was ended by the job's wall (exit 1, TERM). Read with `scripts/pc/ban_trace_read.py` on each round's
+`py4fal/ban-trace.jsonl` (counts and times only). Label: 4B NVFP4 W4A8 · llama.cpp 8fa1099 sm_80 · LANTA A100.
+
+**By the criterion fixed before the submit (amended to `bb7e4c9`): PASS.** Two answers went far past the ~19 values the criterion asks for:
+
+| round, answer | rounds of rebuild | values proved false (nf) | walked `ban_ms` against nf (fit) | median `ban_ms` at the last nf | mean token time by sixth of the answer |
+|---|---|---|---|---|---|
+| r04 `py2gen-58#3` | 48 | 48 | 0.07 ms per value, intercept 11.8 ms (4,031 steps) | 13.3 ms | 27.7, 20.0, 18.1, 18.1, 19.1, 24.5 ms |
+| r05 `py2gen-58#2` | 66 | 67 | 0.01 ms per value, intercept 13.2 ms (5,528 steps) | 15.8 ms | 28.5, 21.1, 15.0, 13.1, 13.5, 24.0 ms |
+
+On the frozen tree without the cache (6810794, tr2-r04) the same fit gave 12.1 ms per value and a pair's token time near 200 ms. With the
+cache the walked ban stays at about one value's walk whatever nf is, and the token time stays at the normal 13-28 ms: the slow mode is gone.
+The ban arm's own behaviour stands as a finding apart from the speed: in both rounds `py2gen-58` wrote `</think>` again with a new value proved
+false 48 and 66 times (the `--turn-anchor` question, open).

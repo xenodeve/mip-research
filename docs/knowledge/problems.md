@@ -737,6 +737,9 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   failure with its cause or "under investigation" (a skipped or excluded test is not a pass); a test that needs Windows says so and skips; state the MathBackend in every LANTA record;
   keep both arms of a pair and their reference in one job; the reader finish is a step of the stage, not an afterthought. (CM-12: does the harness actually run the new path.)
 
+- **The fix shown live on LANTA (2026-12-16, job 6812585, `smoke2b-tc2`, tree `bb7e4c9`):** two answers rebuilt the ban 48 and 66 times (nf to
+  48 and 67); the walked `ban_ms` against nf fit 0.07 and 0.01 ms per value (12.1 without the cache), and the token time stayed at 13-28 ms
+  (`results/lanta/rehearsal-2026-12-16/README.md`, "Result: smoke2b-tc2").
 ### PB-47 A stream act read after the driver took the `</think>` that followed it left the answer in phase `answer`: its steer never planned, its close skipped
 - **Case:** a reader in the channel's service finds an act in the thinking (a step back with a steered value, a close) but the service reads the tokens later than the driver
   takes the reply (the service lags the shim), and the reply already holds the model's `</think>`. The driver applies the act at its next take: the cut removes that `</think>`,
@@ -1485,6 +1488,8 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   ไม่นับว่าผ่าน); เทสต์ที่ต้องใช้ Windows ให้บอกและ skip; ระบุ MathBackend ในทุก record ของ LANTA; เก็บ arm ทั้งสองของคู่และ reference ไว้ใน job เดียว; ขั้นจบด้วย reader เป็นขั้นหนึ่งของ stage ไม่ใช่เรื่องที่ตามมาทีหลัง
   (CM-12: harness รันเส้นทางใหม่จริงหรือไม่)
 
+- **ยืนยันด้วยการรันจริงบน LANTA (2026-12-16, job 6812585, `smoke2b-tc2`, tree `bb7e4c9`):** สองคำตอบสร้าง ban ใหม่ 48 และ 66 ครั้ง (nf ถึง 48 และ 67)
+  เวลา `ban_ms` เทียบ nf โตเพียง 0.07 และ 0.01 ms ต่อค่า (ไม่มี cache 12.1) และเวลาต่อ token อยู่ที่ 13-28 ms ตามปกติ
 ### PB-47 การกระทำของ stream ที่ถูกอ่านหลังจาก driver รับ `</think>` ที่ตามมาแล้ว ทิ้งคำตอบไว้ใน phase `answer`: steer ไม่เคยถูกวาง plan และ close ถูกข้าม
 - **กรณี:** ตัวอ่านใน service ของ channel เจอการกระทำใน thinking (step back พร้อมค่าที่ steer หรือ close) แต่ service อ่าน token ช้ากว่าที่ driver รับ reply (service ตาม shim ไม่ทัน)
   และ reply นั้นมี `</think>` ของ model แล้ว driver ใช้การกระทำนั้นตอน take ครั้งถัดไป การตัดเอา `</think>` นั้นออก คำตอบจึงกลับไปอยู่ใน thinking แต่ phase ของ Rollout ยังเป็น `answer`
