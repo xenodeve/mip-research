@@ -265,7 +265,8 @@
    "inside_the_wall": true,
    "ms_per_token_there": 510.0
   },
-  "ends": "alone: a TIMEOUT (the pool is not filled, so stall_kill never fires); with the room bank's longest co-flyers the shared pool fills inside the wall (KV pool full, then stall_kill, the answer a pool filler: sticky). Which one depends on what the other slots hold at the time"
+  "ends": "alone: a TIMEOUT (the pool is not filled, so stall_kill never fires); with the room bank's longest co-flyers the shared pool fills inside the wall (KV pool full, then stall_kill, the answer a pool filler: sticky). Which one depends on what the other slots hold at the time",
+  "mechanism_2026_12_16": "LANTA job 6810794 with the ban trace (PB-46 (l), ERRATA MR-76): the per-token time is CodeBanRead's candidate walk, about 12 ms per value proved false 'on' the slot, and the values grow by one at each </think> the reply writes again (a rebuild with nothing walked kept); the fit on cells above is a fit on position, its slope being the rate of rebuilds times about 12 ms, not the cells. A co-flyer's drag is the server's per-slot wait for the slow answer's plan."
  },
  "drag": {
   "fork-bank-room-r2/py4fal": {
