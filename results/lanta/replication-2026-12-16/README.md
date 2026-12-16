@@ -110,6 +110,13 @@ These run from the frontend, as the `lanta` skill says. `P=/project/pc701123-mip
    LANTA_FROZEN=859c79c36b3151ecc305c4b25ca104e3cdfe84ff bash $CLONE/scripts/lanta/setup.sh tree
    LANTA_REPO=$R REP_SPEC=a29-tlfresh LANTA_LEDGER=$P/ledger.tsv $P/bin/free-sbatch mip 'replication A29' $R/scripts/lanta/replicate-pair-long.sbatch
    ```
+   One job, `-t 8 h` (`replicate-pair-long.sbatch`), from tokens: A4 on LANTA ran at ~1.25x the PC's aggregate rate (control 248 against
+   199 tok/s on the same rows) and one answer at 22-27 tok/s; A29 on the PC was control 310,259 tokens (longest 10,154) and antiloop 378,873
+   (longest 71,664). Expected about 25 min for control and 45-55 min for antiloop, about 1.3 h with the server's start; the longest answer
+   bounds the tail (a full 262,144-token answer at 22 tok/s or slower is 3.3-4.5 h), still inside 8 h. If the job is stopped anyway (the
+   TERM 300 s before the wall), resubmit the same line with `REP_RESUME=1`: into the same folder `$RUNS/rep-a29-tlfresh`, a finished arm is
+   kept byte for byte, the stopped arm goes on with tir4b's own `--resume` from its finished answers (same seeds), its earlier attempt
+   archived under `attempts/` and the first job's `setup` kept as `setup-earlier-*`; a LIVELOCK stop or a crash is refused, to be read first.
 
 **After the smoke,** `$RUNS/rep-a4-tlmiss-smoke-<job>/check-<job>.txt` must say PASS on every line:
 - each arm `tir4b exit 0` with 1 record;

@@ -19,9 +19,16 @@
 # Environment (the sbatch sets them; tests set them too): W REPO SRV GGUF TOKDIR RUNS (lanta-env.sh, each overridable by LANTA_*),
 # RP_TREE (default $W/run-<7>), RP_RUN (the run folder), RP_GPU (the card: Slurm's CUDA_VISIBLE_DEVICES), RP_PORT, RP_MIP_PORT,
 # RP_HEALTH_TRIES (the server's start wait in 2 s tries, default 300), RP_PY (python), SLURM_JOB_ID.
-# Resumable: an arm whose log ends `tir4b exit 0` is kept; an arm that started and did not finish (a TERM, a crash) is refused: move it
-# aside and run again (as the PC runner, run-tlmiss.sh). SIGTERM (the sbatch's lead signal, forwarded): the arm and the server are
-# stopped, TERM is written, the arm's log gets its exit line; the check still runs and says FAIL.
+# Resubmit into the same run folder: an arm whose log ends `tir4b exit 0` is kept, its files untouched. An arm that started and did not
+# finish is refused (exit 5: move it aside, as the PC runner run-tlmiss.sh), unless RP_RESUME=1 (the sbatch's REP_RESUME=1): then an arm
+# stopped by a TERM (the folder's TERM file, or a last exit line 143 / 3, or none) goes on with the tree's own `tir4b run --resume`: the
+# answers in records.json and ids.jsonl are kept and only the missing (id, sample) run, with the same seeds. Before it starts, the
+# arm's folder is copied whole and its log and stall log moved under $RUN/attempts/<arm>-<ts>/ (nothing is deleted); the earlier `setup`
+# is kept as setup-earlier-<ts>; afterwards replicate_resume.py puts the kept answers' signal lines back into signals.jsonl (tir4b writes
+# this session's only). Still refused with RP_RESUME=1: a LIVELOCK stop (stall-<arm>.log; a KV-pool livelock is a finding, read before
+# any rerun), a crash (another exit with no TERM file), a tree whose tir4b has no --resume. SIGTERM (the sbatch's lead signal,
+# forwarded): the arm and the server are stopped, TERM is written, the arm's log gets its exit line (tir4b's cut handler has written its
+# finished answers); the check still runs and says FAIL.
 # RP_TREE_SHA (the sbatch's REP_TREE_SHA): the written fallback, off unless set: both arms at one other tree (a current commit) in place of
 # the spec's REP_TREE, when the smoke showed the round's client tree does not speak to LANTA's server; the flags are checked against that
 # tree's smoke_l4.py as before and `setup` says "fallback". Set by a person after the smoke, never by this script.
@@ -82,9 +89,11 @@ for x in "$SRV" "$GGUF" "$TOKDIR"; do [ -e "$x" ] || fail "missing $x"; done
 # ---- the commands ---------------------------------------------------------------------------------------------------------------------
 SIGENV=; [ -n "${REP_SIGNALS:-}" ] && SIGENV="MIP_CHANNEL_SIGNALS=$REP_SIGNALS MIP_CHANNEL_TOKPROB_K=${REP_TOKPROB_K:-64}"
 SRVARGS="-m $GGUF -ngl 999 -c $REP_CTX -np $((REP_LIVE + 1)) -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port $PORT --no-webui"
-tir_args() {   # the arm's tir4b command line, as pc_firstpass.sh writes it (plus --limit for the smoke)
-  local V=REP_FLAGS_$1
-  echo "tools/igc/tir4b.py run --model $TOKDIR --server http://127.0.0.1:$PORT --rows $ROWS --samples $SAMPLES --seed $REP_SEED --ids --live $REP_LIVE --out $RUN/$1 ${!V} --channel-port $MIP_PORT $LIMIT"
+RESUME=
+tir_args() {   # the arm's tir4b command line, as pc_firstpass.sh writes it (plus --limit for the smoke, --resume for an arm that goes on)
+  local V=REP_FLAGS_$1 R=
+  case " $RESUME " in *" $1 "*) R=--resume ;; esac
+  echo "tools/igc/tir4b.py run --model $TOKDIR --server http://127.0.0.1:$PORT --rows $ROWS --samples $SAMPLES --seed $REP_SEED --ids --live $REP_LIVE --out $RUN/$1 ${!V} --channel-port $MIP_PORT $LIMIT $R"
 }
 if [ $MODE = --dry ]; then
   [ -n "$FALLBACK" ] && echo "$FALLBACK"
@@ -102,9 +111,28 @@ mkdir -p "$RUN" && chmod 700 "$RUN"
 TODO=
 for a in $REP_ARMS; do
   if [ -f "$RUN/$a.log" ] && [ "$(grep '^tir4b exit' "$RUN/$a.log" | tail -n 1)" = 'tir4b exit 0' ]; then echo "arm $a already finished: kept"; continue; fi
-  [ -e "$RUN/$a" ] || [ -e "$RUN/$a.log" ] && { echo "arm $a in $RUN started and did not finish: move it aside first ($RUN/$a, $RUN/$a.log)"; exit 5; }
+  if [ -e "$RUN/$a" ] || [ -e "$RUN/$a.log" ]; then
+    LAST=$(grep '^tir4b exit' "$RUN/$a.log" 2>/dev/null | tail -n 1)
+    [ "${RP_RESUME:-0}" = 1 ] || { echo "arm $a in $RUN started and did not finish (${LAST:-no exit line}): move it aside first ($RUN/$a, $RUN/$a.log), or resubmit with REP_RESUME=1 to go on from its finished answers"; exit 5; }
+    grep -qs LIVELOCK "$RUN/stall-$a.log" && { echo "arm $a: stopped by the stall watcher (LIVELOCK in stall-$a.log): a KV-pool livelock is a finding, read before any rerun; not resumed (move it aside by hand)"; exit 5; }
+    case $LAST in ''|'tir4b exit 143'|'tir4b exit 3') ;;
+      *) [ -f "$RUN/TERM" ] || { echo "arm $a ended '$LAST' with no TERM: a crash is read first; not resumed (move it aside by hand)"; exit 5; } ;;
+    esac
+    grep -q "add_argument('--resume'" "$TREE/tools/igc/tir4b.py" || { echo "arm $a: the tree's tir4b has no --resume; not resumed (move it aside by hand)"; exit 5; }
+    RESUME="$RESUME $a"
+  fi
   TODO="$TODO $a"
 done
+TS=$(date +%Y%m%dT%H%M%S)
+for a in $RESUME; do   # the earlier attempt archived whole before tir4b --resume rewrites records.json: copied, the logs moved, nothing deleted
+  A=$RUN/attempts/$a-$TS
+  mkdir -p "$A"
+  [ -d "$RUN/$a" ] && cp -pR "$RUN/$a" "$A/"
+  for f in "$a.log" "stall-$a.log"; do [ -f "$RUN/$f" ] && mv "$RUN/$f" "$A/$f"; done
+  K=$($PY -c "import json,sys; print(len(json.load(open(sys.argv[1], encoding='utf-8'))))" "$RUN/$a/records.json" 2>/dev/null || echo 0)
+  echo "arm $a resumes: $K answers kept, the earlier attempt under $A"
+done
+[ -f "$RUN/setup" ] && mv "$RUN/setup" "$RUN/setup-earlier-$TS"   # an earlier job's setup (its job id, node, time) kept
 # a TERM left by an earlier stopped job: kept under another name, so this run's READER-PENDING is not blocked by it
 [ -n "$TODO" ] && [ -f "$RUN/TERM" ] && mv "$RUN/TERM" "$RUN/TERM-earlier-$(date +%Y%m%dT%H%M%S)"
 SRV_SHA=$(sha256sum "$SRV" | cut -d' ' -f1)
@@ -123,6 +151,7 @@ SRV_SHA=$(sha256sum "$SRV" | cut -d' ' -f1)
   echo "samples $SAMPLES seed $REP_SEED live $REP_LIVE np $((REP_LIVE + 1)) -c $REP_CTX ${LIMIT:+limit 1}; answers per arm $N"
   echo "MathBackend: Fraction (MIP_EXPR_DEVICE unset; the PC ran cuda); reader: none here (READER-PENDING, the PC runs it)"
   echo "python $($PY -V 2>&1)"
+  [ -n "$RESUME" ] && echo "resumed:$RESUME (tir4b --resume from the finished answers; the earlier attempts under attempts/, setup-earlier-*)"
 } > "$RUN/setup" 2>&1
 SP=; AP=; WP=; STOP=0
 stop_all() { STOP=1; date +%FT%T > "$RUN/TERM"; [ -n "$AP" ] && kill "$AP" 2>/dev/null; [ -n "$SP" ] && kill "$SP" 2>/dev/null; }
@@ -145,6 +174,7 @@ if [ -n "$TODO" ]; then
     while kill -0 $AP 2>/dev/null; do wait $AP; RC=$?; done   # a trapped TERM ended the wait, not the arm
     AP=
     echo "tir4b exit $RC" >> "$RUN/$a.log"
+    case " $RESUME " in *" $a "*) [ $RC = 0 ] && $PY "$REPO/scripts/lanta/replicate_resume.py" "$RUN" "$a" ;; esac
     kill $WP 2>/dev/null; wait $WP 2>/dev/null; WP=
     echo "arm $a end $(date +%T): tir4b exit $RC"
     [ $RC = 0 ] || break

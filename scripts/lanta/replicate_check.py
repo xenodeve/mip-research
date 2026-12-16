@@ -5,7 +5,7 @@ full job's alike. Counts only: never a record's text, a value, a row or a gold (
 
 Per arm: the log's `tir4b exit 0` line; N records; report.json's channel counters: `refused` 0 (a request the server or the channel
 refused) and, for each signal asked, `signal <name>` > 0 (the engine's signals arrived); signals.jsonl one line per record, none
-`synthetic` (the fake server's mark), tokprob's k the k asked. The server log: no KV error line (pass-check.sh's pattern). Info, never a
+`synthetic` (the fake server's mark), tokprob's k the k asked; each earlier attempt of a resumed arm (attempts/<arm>-*) `refused` 0. The server log: no KV error line (pass-check.sh's pattern). Info, never a
 condition: finishes, event kinds (an act on one row may not happen at all: the smoke does not show the act path), the stall watcher's
 LIVELOCK line. Prints one line per condition (PASS / FAIL / info) and a last line PASS or FAIL; exit 0 only on PASS.
 """
@@ -39,6 +39,13 @@ def _arm(run, arm, n, signals, k, lines):
         ch = json.loads(rep.read_text(encoding='utf-8')).get('channel') or {}
         ref = ch.get('refused')
         (ok if ref == 0 else no)(f'{arm} refused {ref}')
+    for a in sorted((run / 'attempts').glob(f'{arm}-*')):   # earlier attempts of a resumed arm (replicate-pair.sh, REP_RESUME=1)
+        rp_a = next((a / arm / f for f in ('report.json', 'report.partial.json') if (a / arm / f).exists()), None)
+        ref_a = (json.loads(rp_a.read_text(encoding='utf-8')).get('channel') or {}).get('refused') if rp_a else None
+        if ref_a is None:
+            lines.append(f'info  {arm} attempt {a.name}: no refused counter')
+        else:
+            (ok if ref_a == 0 else no)(f'{arm} attempt {a.name} refused {ref_a}')
     for s in signals:
         v = ch.get(f'signal {s}', 0)
         (ok if v > 0 else no)(f'{arm} signal {s} {v}')

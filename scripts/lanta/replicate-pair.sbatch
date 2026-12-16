@@ -8,14 +8,17 @@
 #   REP_SPEC=a4-tlmiss         LANTA_LEDGER=/project/pc701123-mipdkv/ledger.tsv free-sbatch mip 'replication A4'       $REPO/scripts/lanta/replicate-pair.sbatch
 # Settings from the environment at submit (sbatch passes it on): REP_SPEC (a spec id under scripts/lanta/replicate/specs/, or a path);
 # SMOKE=1 (one row, one seed, both arms, its own folder rep-<id>-smoke-<job>); REP_DRY=1 (replicate-pair.sh --dry inside the job: the
-# checks and the commands, nothing started); REP_RUN (the run folder, default $RUNS/rep-<id>); REP_TREE_SHA (the fallback tree, off).
+# checks and the commands, nothing started); REP_RUN (the run folder, default $RUNS/rep-<id>); REP_TREE_SHA (the fallback tree, off);
+# REP_RESUME=1 (a resubmit into the same folder: an arm a TERM stopped goes on with tir4b --resume, its finished answers kept).
 # The runner repo may be a per-SHA tree of its own (LANTA_REPO=<tree> at submit): lanta-env.sh reads LANTA_REPO, so the shared $REPO
 # checkout, which other jobs read while they run, need not move.
 # The tree is $W/run-<7> at the spec's SHA, made on the frontend first (bash $REPO/scripts/lanta/setup.sh tree <SHA>), never the shared
 # $REPO checkout (other jobs read $REPO while they run). The rows and their register are copied under $W/<REP_ROWS> beforehand.
-# -t 3 h: A4 took 750 s (control) and 1,376 s (antiloop) of tir4b on the PC's RTX 5060 Ti (report.json `seconds`, bed4/fp-tlmiss-*), the
-# A100 decodes about 1.7x faster (parity: ~3.35 s against ~5.8 s per 400 tokens); with the stall watcher's 45 min bound per arm should a
-# KV-pool livelock come (stall_kill.sh) and the server's start, 3 h holds both arms. A longer spec runs through replicate-pair-long.sbatch.
+# -t 3 h: A4 took 750 s (control) and 1,376 s (antiloop) of tir4b on the PC's RTX 5060 Ti (report.json `seconds`, bed4/fp-tlmiss-*); on
+# LANTA (job 6810877) 597 s and 1,441 s, 36 min for the job: the aggregate rate is ~1.25x the PC's (248 against 199 tok/s for control),
+# not the greedy parity's 1.7x, and the antiloop arm's wall is its longest answer (35,210 tokens, 1,325 s). With the stall watcher's 45 min
+# bound per arm should a KV-pool livelock come (stall_kill.sh) and the server's start, 3 h holds both arms. A longer spec runs through
+# replicate-pair-long.sbatch.
 # --signal=B:TERM@300: SIGTERM to the batch shell 300 s before the limit, forwarded to the runner (term-forward.sh), which stops the arm and the
 # server and writes TERM before the limit's own SIGTERM and SIGKILL (as smoke-fork.sbatch; the argument for 300 s is written there).
 #SBATCH -A pc701123
@@ -46,6 +49,7 @@ MODE=--go; [ "${REP_DRY:-0}" = 1 ] && MODE=--dry
 export RP_GPU=$G RP_PORT=$PORT RP_MIP_PORT=$MIP_PORT RP_PY=python SMOKE=${SMOKE:-0}
 [ -n "${REP_RUN:-}" ] && export RP_RUN=$REP_RUN
 [ -n "${REP_TREE_SHA:-}" ] && export RP_TREE_SHA=$REP_TREE_SHA   # the written fallback (replicate-pair.sh): set only after the smoke
+[ -n "${REP_RESUME:-}" ] && export RP_RESUME=$REP_RESUME   # resubmit into the same folder: a TERM-stopped arm goes on (replicate-pair.sh)
 echo "replicate-pair $JOB: $(basename "$SPEC") $MODE smoke $SMOKE on $(hostname) GPU $G, ports $PORT/$MIP_PORT"
 . "$REPO/scripts/lanta/term-forward.sh"
 lanta_forward_term bash "$REPO/scripts/lanta/replicate-pair.sh" $MODE "$SPEC"

@@ -4,6 +4,9 @@ results/lanta/replication-2026-12-16/README.md). Hermetic: no Slurm, no LANTA, n
   and, where the PC's run folders are on this machine, the exact strings of their setup files and the rows' line count and sha256;
 - scripts/lanta/replicate-pair.sh --dry passes a complete synthetic layout and refuses each broken condition, writing nothing;
   --go refuses an arm folder that started and did not finish, and with every arm finished starts no server and runs the check;
+  with REP_RESUME=1 (RP_RESUME) an arm a TERM stopped goes on with the tree's --resume (a stand-in tir4b and server), its finished answers
+  and signal lines kept, the earlier attempt archived, a finished arm left byte for byte; a LIVELOCK stop, a crash or a tree with no
+  --resume still refused, the folder unchanged;
 - scripts/lanta/replicate_check.py (the job's and the smoke's check) passes clean synthetic arm folders and fails each broken condition;
 - scripts/lanta/replicate_read.py reads the pairs in the window, by rule and by the reader's corrected score, with the criterion's words;
 - scripts/lanta/finish-pair-on-pc.sh refuses rows that are not the rows that ran, runs the (fake) reader per arm and writes DONE.
@@ -131,8 +134,8 @@ def write_spec(path, tree_sha, rows_sha, reg_sha, **over):
     path.write_text(''.join(f'{k}={v}\n' for k, v in s.items()), encoding='utf-8', newline='\n')
 
 
-@unittest.skipUnless(BASH and GIT, 'no bash or git')
-class PairScript(unittest.TestCase):
+class PairLayout(unittest.TestCase):
+    """A synthetic LANTA layout (a tree, the rows and register, the server, weights and tokenizer stand-ins) and replicate-pair.sh run in it."""
     def setUp(self):
         self.w = Path(tempfile.mkdtemp(prefix='lantarep'))
         self.tree = self.w / 'work' / 'run-tree'
@@ -171,6 +174,9 @@ class PairScript(unittest.TestCase):
                            env=e, timeout=120)
         return p.returncode, p.stdout + p.stderr
 
+
+@unittest.skipUnless(BASH and GIT, 'no bash or git')
+class PairScript(PairLayout):
     def test_dry_passes_and_writes_nothing(self):
         rc, out = self.run_pair()
         self.assertEqual(rc, 0, out)
@@ -253,6 +259,159 @@ class PairScript(unittest.TestCase):
         self.assertNotEqual(rc, 0)
         self.assertFalse((run / 'TERM').exists())
         self.assertTrue(list(run.glob('TERM-earlier-*')))
+
+
+# A stand-in for the frozen tree's tir4b (tools/igc/tir4b.py run): the --resume contract of tir4b at 859c79c and ef162ce, read from its code:
+# records.json and ids.jsonl keep the answers already written and only the missing (id, sample) run; signals.jsonl holds this session's
+# answers only; report.json's channel counts this session only; on SIGTERM what is finished stays in records.json and
+# signals.partial.jsonl (finished: true), and the process exits 143.
+FAKE_TIR4B = """import argparse, json, sys
+from pathlib import Path
+ap = argparse.ArgumentParser()
+ap.add_argument('cmd')
+ap.add_argument('--rows'); ap.add_argument('--samples', type=int); ap.add_argument('--out'); ap.add_argument('--limit', type=int, default=0)
+ap.add_argument('--resume', action='store_true')
+a, _ = ap.parse_known_args()
+out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+rows = [json.loads(x) for x in Path(a.rows).read_text().splitlines() if x.strip()]
+kept = json.loads((out / 'records.json').read_text()) if a.resume and (out / 'records.json').exists() else []
+have = {(r['id'], r['sample']) for r in kept}
+new = [dict(id=r['id'], sample=k, finish='stop', events=[dict(kind='tool call')]) for r in rows for k in range(a.samples)
+       if (r['id'], k) not in have]
+(out / 'records.json').write_text(json.dumps(kept + new))
+(out / 'signals.jsonl').write_text(''.join(json.dumps(dict(id=r['id'], sample=r['sample'], tokprob=dict(k=64, n=3), cand=[1])) + '\\n'
+                                           for r in new))
+(out / 'report.json').write_text(json.dumps(dict(answers=len(kept) + len(new), channel={'refused': 0, 'signal tokprob': 5, 'signal cand': 2})))
+for f in ('signals.partial.jsonl', 'report.partial.json', 'inflight.jsonl'):
+    (out / f).unlink(missing_ok=True)
+print(f'{len(new)}/{len(new)} done (resume {a.resume}, kept {len(kept)})')
+"""
+
+
+def digest(folder):
+    """Every file under a folder, by its path, with its sha256: a finished arm is left byte for byte."""
+    folder = Path(folder)
+    return {p.relative_to(folder).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(folder.rglob('*')) if p.is_file()}
+
+
+@unittest.skipUnless(BASH and GIT, 'no bash or git')
+class Resume(PairLayout):
+    """A resubmit into a run folder whose arm was stopped (REP_RESUME=1): the stopped arm goes on with tir4b's own --resume, the finished
+    answers kept, the earlier attempt's files archived, never deleted; a finished arm is left byte for byte; a livelock stop or a crash
+    is still refused."""
+
+    def setUp(self):
+        super().setUp()
+        (self.tree / 'tools' / 'igc' / 'tir4b.py').write_text(FAKE_TIR4B, encoding='utf-8', newline='\n')
+        g = lambda *a: subprocess.run([GIT, '-C', str(self.tree), *a], capture_output=True, text=True, check=True)   # noqa: E731
+        g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-am', 'tir4b with --resume')
+        self.sha = g('rev-parse', 'HEAD').stdout.strip()
+        self.args = (self.sha, *self.args[1:])
+        write_spec(self.spec, *self.args)
+        # a stand-in llama-server: answers /health with ok on --port, prints a version
+        srv = self.w / 'srv'
+        srv.write_text('#!/bin/bash\ncase "$1" in --version) echo fake-server; exit 0 ;; esac\n'
+                       'while [ $# -gt 0 ]; do [ "$1" = --port ] && P=$2; shift; done\n'
+                       f'exec "{Path(sys.executable).as_posix()}" -c "'
+                       'import http.server as h, sys\n'
+                       'class H(h.BaseHTTPRequestHandler):\n'
+                       '    def do_GET(s): s.send_response(200); s.end_headers(); s.wfile.write(b\'{\\\\\"status\\\\\":\\\\\"ok\\\\\"}\')\n'
+                       '    def log_message(s, *a): pass\n'
+                       'h.HTTPServer((\'127.0.0.1\', int(sys.argv[1])), H).serve_forever()" $P\n', encoding='utf-8', newline='\n')
+        srv.chmod(0o755)
+        self.run_dir = self.runs / 'rep-t-pair'
+
+    def stopped_control(self, exit_line='tir4b exit 143', term=True, livelock=False):
+        """control stopped after 2 of its 4 answers, as a TERM leaves it; antiloop not started."""
+        d = self.run_dir / 'control'
+        d.mkdir(parents=True)
+        kept = [dict(id='q1', sample=0, finish='stop', events=[]), dict(id='q1', sample=1, finish='stuck', events=[])]
+        (d / 'records.json').write_text(json.dumps(kept), encoding='utf-8')
+        (d / 'ids.jsonl').write_text(''.join(json.dumps(dict(id=r['id'], sample=r['sample'], out_ids=[1, 2])) + '\n' for r in kept),
+                                     encoding='utf-8')
+        (d / 'signals.partial.jsonl').write_text(
+            ''.join(json.dumps(dict(id=r['id'], sample=r['sample'], finished=True, tokprob=dict(k=64, n=3), cand=[1])) + '\n' for r in kept)
+            + json.dumps(dict(id='q2', sample=0, finished=False, tokprob=dict(k=64, n=1))) + '\n', encoding='utf-8')
+        (d / 'report.partial.json').write_text(json.dumps(dict(partial=True, channel={'refused': 0, 'signal tokprob': 9})), encoding='utf-8')
+        (self.run_dir / 'control.log').write_text(f'2/4 done\n{exit_line}\n', encoding='utf-8')
+        (self.run_dir / 'setup').write_text('job 11 on first-node\n', encoding='utf-8')
+        (self.run_dir / 'llama.log').write_text('I srv ok\n', encoding='utf-8')
+        if term:
+            (self.run_dir / 'TERM').write_text('2026-12-16T01:00:00\n', encoding='utf-8')
+        if livelock:
+            (self.run_dir / 'stall-control.log').write_text('LIVELOCK stop x (control): KV pool full\n', encoding='utf-8')
+        return kept
+
+    def test_without_the_switch_a_stopped_arm_is_still_refused(self):
+        self.stopped_control()
+        before = digest(self.run_dir)
+        rc, out = self.run_pair('--go')
+        self.assertEqual(rc, 5, out)
+        self.assertIn('REP_RESUME=1', out)
+        self.assertEqual(digest(self.run_dir), before)
+
+    def test_a_term_stop_resumes_the_missing_answers_and_keeps_the_rest(self):
+        kept = self.stopped_control()
+        make_arm(self.run_dir, 'antiloop', 4)   # finished earlier: must be left byte for byte
+        finished = digest(self.run_dir / 'antiloop')
+        rc, out = self.run_pair('--go', RP_RESUME='1', SLURM_JOB_ID='22', RP_HEALTH_TRIES='20')
+        self.assertEqual(rc, 0, out)
+        self.assertIn('arm control resumes', out)
+        self.assertIn('arm antiloop already finished: kept', out)
+        self.assertEqual(digest(self.run_dir / 'antiloop'), finished)
+        recs = json.loads((self.run_dir / 'control' / 'records.json').read_text(encoding='utf-8'))
+        self.assertEqual(len(recs), 4)
+        self.assertEqual(recs[:2], kept)   # the finished answers kept as they were, first
+        sig = [json.loads(x) for x in (self.run_dir / 'control' / 'signals.jsonl').read_text(encoding='utf-8').splitlines()]
+        self.assertEqual(sorted((x['id'], x['sample']) for x in sig), [('q1', 0), ('q1', 1), ('q2', 0), ('q2', 1)])
+        self.assertTrue(all('finished' not in x for x in sig))
+        # the earlier attempt archived whole: its log, its partial files; nothing deleted
+        arch = list((self.run_dir / 'attempts').glob('control-*'))
+        self.assertEqual(len(arch), 1)
+        self.assertIn('tir4b exit 143', (arch[0] / 'control.log').read_text(encoding='utf-8'))
+        self.assertTrue((arch[0] / 'control' / 'signals.partial.jsonl').exists())
+        self.assertEqual(len(json.loads((arch[0] / 'control' / 'records.json').read_text(encoding='utf-8'))), 2)
+        # this session's log is new (the stall watcher must not see the old exit line) and says --resume ran
+        log = (self.run_dir / 'control.log').read_text(encoding='utf-8')
+        self.assertNotIn('tir4b exit 143', log)
+        self.assertIn('kept 2', log)
+        self.assertTrue(log.rstrip().endswith('tir4b exit 0'))
+        # the first job's setup kept beside this job's
+        self.assertTrue(any('first-node' in p.read_text(encoding='utf-8') for p in self.run_dir.glob('setup-earlier-*')))
+        self.assertIn('resumed: control', (self.run_dir / 'setup').read_text(encoding='utf-8'))
+        self.assertFalse((self.run_dir / 'TERM').exists())
+        self.assertTrue((self.run_dir / 'READER-PENDING').exists())
+        ck = json.loads((self.run_dir / 'check.json').read_text(encoding='utf-8'))
+        self.assertTrue(ck['pass'], ck['lines'])
+        self.assertTrue(any('attempt' in ln and 'refused 0' in ln for ln in ck['lines']), ck['lines'])
+
+    def test_a_livelock_stop_is_refused(self):
+        self.stopped_control(livelock=True)
+        before = digest(self.run_dir)
+        rc, out = self.run_pair('--go', RP_RESUME='1')
+        self.assertEqual(rc, 5, out)
+        self.assertIn('LIVELOCK', out)
+        self.assertEqual(digest(self.run_dir), before)
+
+    def test_a_crash_is_refused(self):
+        self.stopped_control(exit_line='tir4b exit 1', term=False)
+        before = digest(self.run_dir)
+        rc, out = self.run_pair('--go', RP_RESUME='1')
+        self.assertEqual(rc, 5, out)
+        self.assertIn('exit 1', out)
+        self.assertEqual(digest(self.run_dir), before)
+
+    def test_a_tree_without_resume_is_refused(self):
+        (self.tree / 'tools' / 'igc' / 'tir4b.py').write_text('print(1)\n', encoding='utf-8', newline='\n')
+        g = lambda *a: subprocess.run([GIT, '-C', str(self.tree), *a], capture_output=True, text=True, check=True)   # noqa: E731
+        g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-am', 'no resume')
+        write_spec(self.spec, g('rev-parse', 'HEAD').stdout.strip(), *self.args[1:])
+        self.stopped_control()
+        before = digest(self.run_dir)
+        rc, out = self.run_pair('--go', RP_RESUME='1')
+        self.assertEqual(rc, 5, out)
+        self.assertIn('--resume', out)
+        self.assertEqual(digest(self.run_dir), before)
 
 
 def make_arm(run, arm, n, k=64, synthetic=False, refused=0, tokprob=10, cand=5, exit_line='tir4b exit 0'):
@@ -468,7 +627,8 @@ class Jobs(unittest.TestCase):
             self.assertEqual(d['-t'], wall, name)
         text = (LANTA / 'replicate-pair.sbatch').read_text(encoding='utf-8')
         for k in ('lanta_forward_term bash "$REPO/scripts/lanta/replicate-pair.sh" $MODE "$SPEC"', 'REP_DRY', 'SMOKE',
-                  '. /project/pc701123-mipdkv/mip/src/mip-research/scripts/lanta/lanta-env.sh', 'umask 077', 'RP_PORT=$PORT'):
+                  '. /project/pc701123-mipdkv/mip/src/mip-research/scripts/lanta/lanta-env.sh', 'umask 077', 'RP_PORT=$PORT',
+                  'export RP_RESUME=$REP_RESUME'):
             self.assertIn(k, text)
         for name in ('replicate-pair-long.sbatch', 'replicate-pair-smoke.sbatch'):
             self.assertIn('exec bash "$REPO/scripts/lanta/replicate-pair.sbatch"', (LANTA / name).read_text(encoding='utf-8'), name)
