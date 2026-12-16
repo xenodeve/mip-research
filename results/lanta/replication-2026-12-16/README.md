@@ -450,3 +450,24 @@ Classes: control guided 248, own 72; arm guided 255, own 65. Tokens: arm 192,108
 387.5. The 6 arm-only answers: 3 of B1F-N-034 where control was stuck and the arm closed a tool livelock (loop close, answer close); 2 of
 B1F-N-046 where control was stuck and the arm made no act; 1 of B1F-C-019 with no act. No per-pair cause is given (PB-48): an answer with no
 act differs by the engine's path, not by the arm.
+
+## Result: the A/A runs (2026-12-16)
+
+Jobs 6811789 (batch), 6811790 (fresh), 6811791 (serial), `gpu-limited`, billing 0, A4's control, 9 q x 8 samples = 72 answers a copy, the
+same server binary (sha256 prefix de6ea8f518ef7166 in all four setup lines), every check PASS; the serial run's log has 2 server starts.
+Read with `scripts/lanta/aa_compare.py` on the frontend. Label: 4B NVFP4 W4A8 · llama.cpp · LANTA A100.
+
+| pair | identical | parted | median first parting token | at token 0 |
+|---|---|---|---|---|
+| batch a vs b | 1 / 72 | 71 | 26 | 2 |
+| batch a vs A4 control | 2 / 72 | 70 | 55 | 2 |
+| batch b vs A4 control | 0 / 72 | 72 | 72.5 | 0 |
+| fresh a vs b | 0 / 72 | 72 | 55.5 | 2 |
+| serial a vs b | **72 / 72** | 0 | - | 0 |
+
+**By the criterion fixed before the runs: serial identical, batch not identical, so the batch makeup causes the parting** (the slot an
+answer lands in and the prefix it reuses, with the other answers in flight); **fresh not identical, so the concurrency alone is enough**, the
+state one copy leaves on the server adds nothing needed. The engine repeats a request exactly when answers run one at a time from a fresh
+server. This settles PB-48's cause on LANTA: a paired run with answers in flight cannot be read pair by pair; the sign test on outcomes
+stays the read. A run that needs a per-pair cause (a fork test at the act) has to run its pairs serially (`-np 1`, one worker) on a fresh
+server, at the measured cost of one answer at a time.
