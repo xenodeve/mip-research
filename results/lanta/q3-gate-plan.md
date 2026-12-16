@@ -1,0 +1,146 @@
+# Q3 on LANTA: the code module sets in a walled box (plan, 2026-12-16)
+
+The integration gate (`scripts/lanta/integration-gate.sbatch` around the tree's own `scripts/pc/integration_gate.py`) runs its
+code module sets (`code-*`, `block-parse` and `modules-all-code` are 17 of the 33 module sets in `q3-stamp-5317b1b.json`; which of
+them start a box was not counted) through PY1's
+runner (`scripts/pc/py1_oracle.Runner`), which starts `serve/sandbox/isolation.Isolation` and runs `python -I -B py1_runner.py` in
+the box. The no-wall backend is not allowed on LANTA, so this plan builds a walled one. CPU only, nothing here has run on LANTA:
+the code is tested on the PC with hermetic tests, and the LANTA steps below are for the master agent to run.
+
+## What LANTA has (probe job 6811796, `rehearsal-2026-12-16/ban-carry-replay-6811796-probe.txt`; compute node x1001c0s0b0n0)
+
+- `unshare -U true` returns rc 0, and `user.max_user_namespaces` is 1,026,290, so a bwrap that is not setuid can build the wall.
+- No `bwrap` is installed.
+- `/usr/bin/python3` is 3.6.15.
+- The conda env `$MIP/env` is CPython 3.11.9 (`scripts/lanta/setup.sh` step `env`: `python=3.11.9`).
+
+## Which Python the PC's box runs, and whether the version matters
+
+**The PC's box runs CPython 3.11.9.** `_AppContainerBox._resolve` maps `python` to the runtime's own `python.exe`.
+`build_runtime` copies that runtime from `sys.base_prefix` of the Python that starts the box (`python.exe`, `python311.dll`, `Lib`,
+`DLLs`; `compileall` runs over `building / "Lib"` with `sys.executable`). It is keyed by `sys.version` (`_runtime_key`) and writes
+`sys.version` into its `manifest.json`. So the box's Python is the host's Python, and the PC's is 3.11.9 (`python -V` on the PC,
+2026-12-16: `Python 3.11.9`, base prefix `...\Programs\Python\Python311`). The stamps do not record it: `q3-stamp-5317b1b.json` has
+no python field (its fields: commit, flags_hash, flags, time, skipped, dirty, seconds, gate, notes, modules, flag_sets), so this rests
+on the code. PY1's runner records it per row (`res = dict(python=sys.version.split()[0])` in `RUNNER`), and `py1_oracle.summarize`
+lists the versions seen.
+
+**On Linux the box runs the system's python.** Before this change, `_PosixBox`'s PATH is `/usr/local/bin:/usr/bin:/bin` and `bwrap_argv`
+binds `/usr` read-only, so `python` in the box is LANTA's 3.6.15 (or nothing, where only `python3` exists).
+
+**Does another minor version change what the code sets check?**
+
+- **The gate's own fixtures: probably not.** The code sets' program is `s[n:] + s[:n]` (`gate_modules.py` CODE_THINK; CRUXEval-O's
+  prompt, test_code_check's program). `RUNNER` uses nothing past 3.6: no f-string `=`, no walrus, no positional-only parameters,
+  and no dict order it relies on. So under 3.6 the fixture would very likely give the same box value and the same pass. This was
+  read from the code and not run.
+- **The checks themselves: yes, so 3.6 is disqualifying.**
+  - (a) **Syntax.** The host checks a program's syntax with the gate's 3.11 (`refusals`: `ast`, `symtable`) and the box then
+    compiles it. A program with 3.8+ syntax (walrus, `f"{x=}"`, positional-only parameters, `match`) passes the host check and
+    raises `SyntaxError` in a 3.6 box. The row turns from a value into `raised`, and code_check gives no box value where the PC
+    gives one.
+  - (b) **Library.** Builtins and methods added after 3.6 (`str.removeprefix` 3.9, `math.prod`/`math.isqrt` 3.8, `dict |` 3.9,
+    `int.bit_count` 3.10) raise `AttributeError` or `TypeError`, with the same effect.
+  - (c) **Steps.** `py1_oracle`'s `steps` counts `line` trace events, and line events changed between 3.6 and 3.11 (new line tables
+    in 3.10, the new compiler in 3.11). So the difficulty measure is not comparable even when the value agrees.
+  - (d) **Dict order.** 3.6 keeps insertion order only as a CPython implementation detail; the language guarantee starts in 3.7.
+    The values agree on CPython; the guarantee does not.
+  - The gate certifies a tree as the live runs use it, and a live code check on LANTA would run model-written CRUXEval programs.
+    So the box's interpreter must be the PC's version: **3.11.9 exactly**. The probe checks the patch level too: the conda-forge
+    3.11.9 is another build of the same release, which is the closest LANTA can get.
+
+## Design
+
+1. **bwrap by its absolute path** (`serve/sandbox/isolation.py`, `bwrap_argv`). `_PosixBox` spawns with `env=self._environment()`, and
+   Popen searches *that* PATH (`/usr/local/bin:/usr/bin:/bin`) for a bare name. Before this change, a user-built bwrap that was first
+   on the job's PATH passed `BubblewrapBackend.available()` (`shutil.which` on the job's PATH), but its spawn failed with
+   file-not-found. Prepending to PATH alone does not work. Now `bwrap_argv` puts `shutil.which("bwrap")`'s absolute path as argv[0],
+   and it raises `IsolationError` when there is none.
+2. **The box's interpreter: `MIP_BOX_PYTHON`** (Linux, both POSIX backends).
+   - `box_python()` reads it when the box starts. A value that is not an absolute path to an executable file raises: the box never
+     falls back to the system python.
+   - `resolve_argv` maps `python` and `python3` to it, as the AppContainer box maps them to its own copy.
+   - `box_python_binds` gives the folder above its `bin/`, plus that of the file it links to when the link goes elsewhere (a venv's
+     base). `bwrap_argv` ro-binds these; prefixes under `/usr` are already bound.
+   - The box's PATH starts with its `bin/`, so a program that spawns `python` gets the same interpreter.
+   - Unset, nothing changes.
+3. **The interpreter itself: `$MIP/opt/boxpy`** (`setup.sh boxpy`). This is a conda-forge `python=3.11.9` prefix with the packages of
+   `RUNTIME_PACKAGES` at the PC's versions (pip list on the PC, 2026-12-16: sympy 1.14.0, mpmath 1.3.0, numpy 2.4.6, networkx 3.6.1,
+   pytest 9.1.1, pluggy 1.6.0, iniconfig 2.3.0, packaging 26.2, colorama 0.4.6, Pygments 2.20.0). Why a prefix of its own:
+   - the box sees the whole bound prefix;
+   - `$MIP/env` carries transformers, requests, torch and the reader's libraries, which the PC's box does not have;
+   - a dedicated prefix keeps what the box can import as close to the PC's runtime as Linux allows.
+
+   Other sources were weighed:
+   - **`$MIP/env`:** the same 3.11.9, but a wider box.
+   - **A LANTA module:** a 3.11.9 is not known to exist, and it would bind a shared tree outside `$MIP`.
+   - **python-build-standalone:** would work. It is one more download to pin, and gives no gain over conda-forge, which
+     `setup.sh` already uses.
+4. **The wall stays meaningful.** The box's prefixes are `--ro-bind`. Only the box's own `work/` and `tmp/` are read-write: no folder
+   under `/project` is writable from the box. `--unshare-all` takes the network away, as do the user, pid, ipc, uts and cgroup
+   namespaces. `--cap-drop ALL`, `--die-with-parent`, `--new-session` and the rlimits stay as they were.
+5. **The bwrap build: `scripts/lanta/build-bwrap.sh SHA256`** (frontend, idempotent).
+   - bubblewrap 0.13.1, pinned by URL: `https://github.com/containers/bubblewrap/releases/download/v0.13.1/bubblewrap-0.13.1.tar.xz`.
+   - **The sha256 is an argument, never in the file.** The script refuses without one and refuses a download that does not match.
+   - meson, ninja, pkg-config and libcap come from conda-forge in `$MIP/opt/bwrap-build-env`: SLES-era system, no meson, libcap
+     headers unknown. Their versions are recorded in `BUILD-INFO`, not pinned.
+   - Compiled with the gcc-native module, without selinux, man pages, tests or completions.
+   - `libcap.so.2` is copied into `$PREFIX/lib` with RUNPATH `$ORIGIN/../lib`, because the box spawns bwrap with no
+     `LD_LIBRARY_PATH`. `env -i ldd` checks it.
+   - The wall is tried once on the frontend, and that result is only reported: the compute nodes are what counts.
+6. **The gate job.**
+   - `integration-gate.sbatch` puts `$MIP/opt/bwrap/bin` first on PATH (when built) and exports `MIP_BOX_PYTHON` (default
+     `$MIP/opt/boxpy/bin/python`; it fails at once when that is missing).
+   - It probes with `--want-python 3.11.9`: a box whose python prints another version is `unavailable`, and the job stops before
+     the gate.
+   - The stamp's `lanta` field gains `box_bwrap` (path and `--version`) and `box_python` (`MIP_BOX_PYTHON`). `box_backend` still
+     holds the version that ran.
+
+## The sha256 (to confirm before the build)
+
+`0e85c8702248b8dd64144f594147553650cdd0e4c951690345faace79c217c4d`, for `bubblewrap-0.13.1.tar.xz`. How it was obtained
+(2026-12-16, on the PC):
+
+- `gh api repos/containers/bubblewrap/releases` lists this asset with `digest: sha256:0e85c870...`. GitHub computes that digest
+  on upload.
+- The tarball was downloaded and `sha256sum` gave the same value.
+- For 0.12.0, the maintainers publish a `.sha256sum` file, and it agreed with the file downloaded here (`9760d007...`). The 0.13.x
+  releases publish no such file, so the 0.13.1 value rests on GitHub's digest and one download.
+
+If an independent check is wanted, pin 0.12.0 instead (`VER=0.12.0`, its sha from the maintainers' file).
+
+## LANTA commands, in order (the master agent runs them)
+
+The frontend, at a runner commit that holds this change:
+
+1. `bash $REPO/scripts/lanta/setup.sh runner <commit>`
+2. `bash $REPO/scripts/lanta/build-bwrap.sh 0e85c8702248b8dd64144f594147553650cdd0e4c951690345faace79c217c4d` (download)
+3. `bash $REPO/scripts/lanta/setup.sh boxpy` (download)
+4. `bash $REPO/scripts/lanta/setup.sh tree <SHA>`, then `setup.sh llama-pin`. `<SHA>` is a tree that holds this change (see open
+   decision 1).
+5. The smoke: `GATE_TREE_SHA=<SHA> GATE_ONLY=code-check-ban-read-antiloop LANTA_LEDGER=/project/pc701123-mipdkv/ledger.tsv
+   free-sbatch mip 'Q3 gate smoke <7>' $REPO/scripts/lanta/integration-gate.sbatch`. Its `setup-<job>.txt` must show
+   `box backend: bubblewrap, python 3.11.9`; its gate log, the set passed.
+6. The full job, the same command without `GATE_ONLY`. The stamp's `lanta.box_backend` must be `bubblewrap, python 3.11.9`, and
+   `lanta.box_bwrap` must name `bubblewrap 0.13.1`.
+
+## Open decisions
+
+1. **Frozen trees cannot be walled on LANTA.** The probe and the gate import the tree's own `isolation.py`. A tree before this commit
+   (`run-5317b1b`, `run-02fd0be` and every other existing frozen tree) has neither the absolute bwrap path nor `MIP_BOX_PYTHON`:
+   - with the built bwrap on PATH, its box fails to spawn (file-not-found);
+   - without it, there is no bwrap.
+
+   So a walled LANTA stamp needs a new frozen tree that contains this change. Patching a tree is not an option: the stamp names the
+   tree's commit. For an older tree the choices are:
+   - the PC's stamp stands;
+   - or the none backend (`GATE_BOX_THROWAWAY=1`), which the developer has ruled out here.
+2. **The sha256 above, or pin 0.12.0** (see above).
+3. **RLIMIT_NPROC.** `_PosixBox._limits` sets `RLIMIT_NPROC` to the policy's 32. On Linux this limit counts every task (threads
+   included) of the job's user. The PC's Job Object counts only the box's processes, and the Colab VM ran as root, where the limit is
+   not enforced. The gate's other processes (tir4b, the fake server, tokenizer threads) may be past 32 when a box starts. Then
+   bwrap's clone fails with EAGAIN, and the error reads as "the box did not start". The probe runs before the gate, so it cannot
+   see this; the smoke (command 5) can. If it shows up, count the per-box processes another way (a cgroup, or bwrap's own pid
+   namespace with a process count). Do not raise the limit.
+4. **The boxpy build is conda-forge's 3.11.9, not python.org's.** It is the same release, built another way. The probe checks the
+   version string only.

@@ -1489,3 +1489,18 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   คือผลการสุ่ม ไม่ใช่การกระทำที่เงียบ เว้นแต่ตัวนับของ flag จะบอกเป็นอย่างอื่น; ตรวจทุก flag ที่เปลี่ยนการไหลโดยไม่มี event (ที่นี่คือ `--guard-progress`) จากตัวนับของมัน
   ต่อยอดจาก PB-17 (path noise) และ CM-15; บน llama-server ระดับ noise ของจุดแยกมาจาก engine ไม่ใช่จาก arm คำตอบสองคำตอบที่ token ตรงกันทั้งหมดไม่มีจุดแยก:
   ให้นับแยกไว้ และไม่เอาไปคิดค่ากลางหรือนับ "การกระทำที่จุดแยกหรือก่อนหน้า" (MR-77, MR-78; `part()` ใน `replicate_parting.py` และ `bed4_parting.py`)
+
+### PB-49 กล่องบน Linux spawn ด้วย PATH ของตัวเอง: bwrap ที่ build เองหรือ python ที่ไม่ใช่ของระบบจะไม่ถูกใช้ และ python ของระบบ LANTA คือ 3.6
+- **กรณี:** กล่องที่รันโปรแกรมใน Linux (`_PosixBox`) เรียก `subprocess.Popen` โดยส่ง `env=` ของกล่องเอง ซึ่ง PATH เป็น `/usr/local/bin:/usr/bin:/bin` Popen จะค้นชื่อเปล่า ๆ ใน PATH นั้น ไม่ใช่ PATH ของ job
+  ดังนั้น (a) bwrap ที่ build เองแล้ววางไว้หน้า PATH ของ job ผ่าน `BubblewrapBackend.available()` (`shutil.which` บน PATH ของ job) แต่ตอน spawn จะ file-not-found
+  (b) `python` ในกล่องคือ python ของระบบ (bind `/usr` แบบอ่านอย่างเดียว) ไม่ใช่ interpreter รุ่นเดียวกับกล่องของ PC
+- **หลักฐาน (2026-12-16, อ่านจากโค้ดและเทสต์แบบปิดบน PC; ยังไม่ได้รันอะไรบน LANTA; probe job 6811796 ที่ master agent รัน):** LANTA ไม่มี `bwrap` และ `/usr/bin/python3` เป็น 3.6.15 ส่วน `unshare -U true` ได้ rc 0
+  กล่อง AppContainer ของ PC รันสำเนาของ CPython ตัวที่เปิดกล่อง (`build_runtime` copy จาก `sys.base_prefix`) ซึ่งคือ 3.11.9; stamp ของ Q3 ไม่มี field ของ python
+  ถ้ากล่องรัน 3.6 ค่าที่ code_check ได้จะต่างจาก PC: โปรแกรมที่ใช้ syntax 3.8+ ผ่านการตรวจของ host (3.11) แต่ `SyntaxError` ในกล่อง และจำนวน `steps` ของ py1_oracle เทียบกันไม่ได้
+  fixture ของ gate เอง (`s[n:] + s[:n]`) น่าจะให้ค่าเท่ากัน (อ่านจากโค้ด ไม่ได้รัน)
+- **สาเหตุ:** โค้ดของกล่อง Linux เขียนไว้สำหรับ VM ของ Colab ที่มี bwrap และ python ของระบบตรงกับที่ต้องการ จึงไม่เคยต้องเลือก executable เอง
+- **การแก้หรือสถานะ:** แก้แบบ test ก่อน (`tools/test_box_python.py`, `tools/test_lanta_gate.py`)
+  `bwrap_argv` ส่ง bwrap เป็น path เต็ม; `MIP_BOX_PYTHON` เลือก interpreter ของกล่อง (path เต็มเท่านั้น ไม่ fallback ไปตัวของระบบ) และ bind prefix ของมันแบบอ่านอย่างเดียว
+  `scripts/lanta/build-bwrap.sh` build bubblewrap 0.13.1 (sha256 เป็น argument), `setup.sh boxpy` ทำ prefix 3.11.9 กับ package ของกล่อง PC, `integration-gate.sbatch` probe ด้วย `--want-python 3.11.9` และบันทึก bwrap กับ python ลง `lanta` ของ stamp
+  เปิดอยู่: tree แช่แข็งที่ก่อน commit นี้ใช้กล่องนี้ไม่ได้ (gate import `isolation.py` ของ tree เอง) จึงต้อง freeze tree ใหม่; `RLIMIT_NPROC` 32 นับทุก task ของ user บน Linux ([แผน](../../results/lanta/q3-gate-plan.md))
+- **วิธีไม่ให้ซ้ำ:** executable ที่กล่องใช้ส่งเป็น path เต็มเสมอ ไม่พึ่ง PATH ของใคร และ probe ของกล่องรันโปรแกรมจริงแล้วตรวจรุ่นที่ได้กับรุ่นที่ต้องการ ไม่ใช่แค่ถามว่ามี backend ไหม (CM-12)

@@ -15,6 +15,8 @@
 #     env               the conda env $ENV_DIR (python 3.11.9), CONDA_PKGS_DIRS under $MIP, not home      (download, < 5 min)
 #     pip               scripts/lanta/requirements-lanta.txt into the env, pinned to the PC's versions    (download, < 5 min)
 #     torch             torch 2.14.0, the CPU wheel, as on the PC (the suite's tests that import it)      (download, < 5 min)
+#     boxpy             $MIP/opt/boxpy: CPython 3.11.9 and the PC box's packages, the box's python (MIP_BOX_PYTHON) for the gate's
+#                       code module sets, bound read-only into the box (integration-gate.sbatch; the bwrap: build-bwrap.sh)  (download)
 #     llama-pin         $MIP/src/llama.cpp-pin: the pinned llama.cpp (setup_l4.sh LLAMA_REV), depth 1, for integration-gate.sbatch
 #     check             what the jobs need is there (existence, permissions, ldd of the server); reads no content
 # The first clone is made by hand before this file exists on LANTA (the command list in the hand-off says how).
@@ -86,6 +88,24 @@ case $STEP in
     "$ENV_DIR/bin/python" -m pip install --no-input -q --disable-pip-version-check torch==2.14.0 --index-url https://download.pytorch.org/whl/cpu \
       || { say "torch failed (the suite's torch tests then skip or fail: say so in the report)"; exit 1; }
     say "ok: $("$ENV_DIR/bin/python" -m pip list --format=freeze 2>/dev/null | grep -E '^torch==')"
+    ;;
+  boxpy)
+    # The box's interpreter on LANTA (results/lanta/q3-gate-plan.md). The PC's box runs a copy of the PC's CPython 3.11.9 with the
+    # packages of serve/sandbox/isolation.py RUNTIME_PACKAGES; here the same version and those packages at the PC's versions (pip list
+    # on the PC, 2026-12-16), in a prefix of its own: the box binds this prefix read-only, so it holds nothing more than the box needs
+    # (not $ENV_DIR, which carries transformers, requests, torch). colorama is the PC's (Windows) pytest dependency, kept for the list.
+    module load Miniforge3/25.3.0-3 || exit 1
+    export CONDA_PKGS_DIRS=$MIP/conda-pkgs
+    BP=$MIP/opt/boxpy
+    OK=$BP/.mip-boxpy-ok
+    if [ -f "$OK" ]; then say "ok: $BP exists ($("$BP/bin/python" -V 2>&1))"; exit 0; fi
+    if [ -e "$BP" ]; then say "$BP exists without its .mip-boxpy-ok (stopped half way): after a yes, rm -rf $BP and run this step again"; exit 1; fi
+    mkdir -p "$MIP/opt"
+    conda create -y -q -p "$BP" -c conda-forge python=3.11.9 pip || { say "conda create failed"; exit 1; }
+    "$BP/bin/python" -m pip install --no-input -q --disable-pip-version-check sympy==1.14.0 mpmath==1.3.0 numpy==2.4.6 networkx==3.6.1 \
+      pytest==9.1.1 pluggy==1.6.0 iniconfig==2.3.0 packaging==26.2 colorama==0.4.6 Pygments==2.20.0 || { say "pip failed"; exit 1; }
+    [ "$("$BP/bin/python" -c 'import sys; print(sys.version.split()[0])')" = 3.11.9 ] || { say "$BP/bin/python is not 3.11.9"; exit 1; }
+    date +%FT%T > "$OK" && say "ok: $BP made ($("$BP/bin/python" -V 2>&1))"
     ;;
   check)
     BAD=0

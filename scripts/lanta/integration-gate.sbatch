@@ -13,7 +13,11 @@
 #     the same on a Colab VM). Not --patch-verified: b1 needs the pinned headers anyway.
 #   - b1: the harness built here with g++ (gcc-native module) as run_gate_vm.sh builds it; the PC builds it with cl.
 #   - the MathBackend: MIP_EXPR_DEVICE unset, so Fraction (the trees' CUDA path opens a Windows DLL); the stamp records it.
-#   - the box of the code module sets (PY1's runner): AppContainer on the PC. Here bubblewrap if installed; else the none backend only
+#   - the box of the code module sets (PY1's runner): AppContainer on the PC, running its own copy of the PC's CPython 3.11.9. Here
+#     bubblewrap: LANTA has none installed, so the user build $MIP/opt/bwrap (scripts/lanta/build-bwrap.sh) is put first on PATH, and
+#     MIP_BOX_PYTHON is the box's interpreter, $MIP/opt/boxpy (setup.sh boxpy: CPython 3.11.9 and the PC box's packages), bound
+#     read-only (LANTA's system python is 3.6.15). A tree whose isolation.py predates MIP_BOX_PYTHON runs the system python and the
+#     probe refuses it (--want-python): such a tree is not walled here (results/lanta/q3-gate-plan.md). Else the none backend only
 #     when GATE_BOX_THROWAWAY=1 is given at submit (it sets STRATA_SANDBOX_THROWAWAY=1: no wall; the programs are the gate's own fixed
 #     fixtures in gate_modules.py, not model-written; serve/sandbox/isolation.py scopes that backend to the throwaway Colab VM, so it is
 #     the master's call, recorded in the stamp as `box_backend`). With neither the job stops before the gate: every code set would be
@@ -25,8 +29,9 @@
 # GATE_ONLY='<set> ...' at submit: the smoke. The steps and only the named sets (--only), into the same gate/ folder, so a pass is reused
 #   by the full job; no stamp. First use: GATE_ONLY=code-check-ban-read-antiloop, which shows the box runs here and gives the first
 #   LANTA timing before the full 8 h job.
-# The box probe (gate_stamp_label.py --probe) starts one box as py1_oracle.Runner does and runs `python -I -B` in it: on Linux the box
-#   runs the SYSTEM python (_PosixBox's PATH is /usr/local/bin:/usr/bin:/bin), not the conda env; its version goes into the stamp.
+# The box probe (gate_stamp_label.py --probe) starts one box as py1_oracle.Runner does and runs `python -I -B` in it; a version other
+#   than GATE_BOX_PY_WANT (3.11.9, the PC's) is `unavailable` and stops the job. The bwrap used (path, version), MIP_BOX_PYTHON and the
+#   version that ran go into the stamp's `lanta` field (box_bwrap, box_python, box_backend).
 # -t 8 h: the one measurement is the PC's 7,539 s for 81 flag sets at 5317b1b (commit 37f8488); LANTA's CPU speed for this is not
 # measured, so about 3.8 times that; a cut run resumes (the lead TERM below stops the gate; its finished sets stay).
 # --signal=B:TERM@300 with lanta_forward_term: the batch shell lives through the lead TERM until the gate has stopped (term-forward.sh).
@@ -63,7 +68,14 @@ command -v g++ >/dev/null || fail "no g++ (modules: $LANTA_MODULES)"
 unset MIP_EXPR_DEVICE
 export PYTHONDONTWRITEBYTECODE=1 MIP_TOK=$TOKDIR
 [ "${GATE_BOX_THROWAWAY:-0}" = 1 ] && export STRATA_SANDBOX_THROWAWAY=1
-BOX=$(python "$REPO/scripts/lanta/gate_stamp_label.py" --probe "$T") || fail "the box probe failed"
+BWRAP_DIR=${GATE_BWRAP_DIR:-$MIP/opt/bwrap}                       # scripts/lanta/build-bwrap.sh
+[ -x "$BWRAP_DIR/bin/bwrap" ] && export PATH="$BWRAP_DIR/bin:$PATH"
+BWRAP_USED=none
+command -v bwrap >/dev/null && BWRAP_USED="$(command -v bwrap) ($(bwrap --version 2>&1 | head -n 1))"
+export MIP_BOX_PYTHON=${GATE_BOX_PYTHON:-$MIP/opt/boxpy/bin/python}   # setup.sh boxpy
+[ -x "$MIP_BOX_PYTHON" ] || fail "no box python $MIP_BOX_PYTHON (bash \$REPO/scripts/lanta/setup.sh boxpy)"
+GATE_BOX_PY_WANT=${GATE_BOX_PY_WANT:-3.11.9}   # the PC's box: a copy of the PC's CPython 3.11.9 (isolation.build_runtime copies sys.base_prefix)
+BOX=$(python "$REPO/scripts/lanta/gate_stamp_label.py" --probe "$T" --want-python "$GATE_BOX_PY_WANT") || fail "the box probe failed"
 case $BOX in unavailable*) fail "no box for the code module sets here ($BOX): not run, see the header" ;; esac
 
 # ---- b1's harness, built from the pinned llama.cpp with the tree's patch, as scripts/colab/run_gate_vm.sh builds it ---------------
@@ -83,7 +95,7 @@ for x in "$RAW" "$STAMP"; do [ -e "$x" ] && mv "$x" "$x.before-$JOB"; done   # a
   echo "tree $T $(git -C "$T" rev-parse HEAD) clean=yes"
   echo "runner $REPO $(git -C "$REPO" rev-parse HEAD)"
   echo "llama.cpp pin $PIN at $LLAMA_REV; harness $HB/shim_harness ($(g++ --version | head -n 1))"
-  echo "box backend: $BOX (GATE_BOX_THROWAWAY=${GATE_BOX_THROWAWAY:-0})"
+  echo "box backend: $BOX (GATE_BOX_THROWAWAY=${GATE_BOX_THROWAWAY:-0}); bwrap $BWRAP_USED; MIP_BOX_PYTHON $MIP_BOX_PYTHON"
   echo "MathBackend: Fraction (MIP_EXPR_DEVICE unset)"
   echo "tokenizer $TOKDIR: $(cd "$TOKDIR" && sha256sum $TOK_FILES | awk '{printf "%s %s; ", $2, substr($1,1,16)}')"
   echo "python $(python -V 2>&1); $(python -m pip list --format=freeze 2>/dev/null | grep -E '^(transformers|tokenizers|pyarrow|tantivy|blingfire)==' | tr '\n' ' ')"
@@ -108,7 +120,7 @@ echo "q3-gate $JOB: integration_gate.py exit $RC: $(tail -n 1 "$OUT/gate-$JOB.lo
 LC=1
 if [ $RC = 0 ] && [ -e "$RAW" ]; then
   python "$REPO/scripts/lanta/gate_stamp_label.py" --raw "$RAW" --out "$STAMP" --sha "$SHA" --partition "${SLURM_JOB_PARTITION:-?}" \
-    --job "$JOB" --node "$(hostname)" --box-backend "$BOX"
+    --job "$JOB" --node "$(hostname)" --box-backend "$BOX" --box-bwrap "$BWRAP_USED" --box-python "$MIP_BOX_PYTHON"
   LC=$?
 fi
 chmod -R go-rwx "$OUT"
