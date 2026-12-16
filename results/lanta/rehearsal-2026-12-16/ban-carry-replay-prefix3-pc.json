@@ -22,36 +22,38 @@
   "carry": {
    "steps": 2788,
    "walked_steps": 263,
-   "ban_ms": 2926.3,
-   "ban_ms_walked": 2680.5,
+   "ban_ms": 3016.5,
+   "ban_ms_walked": 2747.8,
    "walks": 264,
    "lookups": 523,
    "hits": 259,
    "hits_earlier": 259,
    "hits_same": 0,
+   "hits_nonempty": 3,
    "puts": 264,
    "cap_clears": 0,
    "bans": 3,
    "nf_max": 3,
    "von_max": 3,
-   "walked_ms_per_ban": 893.5
+   "walked_ms_per_ban": 915.9
   },
   "no_carry": {
    "steps": 2788,
    "walked_steps": 263,
-   "ban_ms": 5880.8,
-   "ban_ms_walked": 5634.5,
+   "ban_ms": 5816.6,
+   "ban_ms_walked": 5549.0,
    "walks": 523,
    "lookups": 0,
    "hits": 0,
    "hits_earlier": 0,
    "hits_same": 0,
+   "hits_nonempty": 0,
    "puts": 0,
    "cap_clears": 0,
    "bans": 3,
    "nf_max": 3,
    "von_max": 3,
-   "walked_ms_per_ban": 1878.2
+   "walked_ms_per_ban": 1849.7
   }
  },
  "per_ban": {
@@ -61,51 +63,54 @@
     "nf": 1,
     "steps": 1637,
     "walked_steps": 87,
-    "ban_ms": 1082.03,
-    "ban_ms_walked": 945.95,
+    "ban_ms": 1052.68,
+    "ban_ms_walked": 904.37,
     "walks": 87,
     "lookups": 87,
     "hits": 0,
     "hits_earlier": 0,
     "hits_same": 0,
+    "hits_nonempty": 0,
     "puts": 87,
     "cap_clears": 0,
     "von_max": 1,
-    "walked_ms_per_step": 10.87
+    "walked_ms_per_step": 10.4
    },
    {
     "rb": 1,
     "nf": 2,
     "steps": 717,
     "walked_steps": 88,
-    "ban_ms": 917.05,
-    "ban_ms_walked": 854.47,
+    "ban_ms": 1001.37,
+    "ban_ms_walked": 934.48,
     "walks": 89,
     "lookups": 175,
     "hits": 86,
     "hits_earlier": 86,
     "hits_same": 0,
+    "hits_nonempty": 1,
     "puts": 89,
     "cap_clears": 0,
     "von_max": 2,
-    "walked_ms_per_step": 9.71
+    "walked_ms_per_step": 10.62
    },
    {
     "rb": 2,
     "nf": 3,
     "steps": 434,
     "walked_steps": 88,
-    "ban_ms": 927.2,
-    "ban_ms_walked": 880.12,
+    "ban_ms": 962.49,
+    "ban_ms_walked": 908.97,
     "walks": 88,
     "lookups": 261,
     "hits": 173,
     "hits_earlier": 173,
     "hits_same": 0,
+    "hits_nonempty": 2,
     "puts": 88,
     "cap_clears": 0,
     "von_max": 3,
-    "walked_ms_per_step": 10.0
+    "walked_ms_per_step": 10.33
    }
   ],
   "no_carry": [
@@ -114,61 +119,70 @@
     "nf": 1,
     "steps": 1637,
     "walked_steps": 87,
-    "ban_ms": 1549.22,
-    "ban_ms_walked": 1411.98,
+    "ban_ms": 1178.39,
+    "ban_ms_walked": 1031.53,
     "walks": 87,
     "lookups": 0,
     "hits": 0,
     "hits_earlier": 0,
     "hits_same": 0,
+    "hits_nonempty": 0,
     "puts": 0,
     "cap_clears": 0,
     "von_max": 1,
-    "walked_ms_per_step": 16.23
+    "walked_ms_per_step": 11.86
    },
    {
     "rb": 1,
     "nf": 2,
     "steps": 717,
     "walked_steps": 88,
-    "ban_ms": 1738.58,
-    "ban_ms_walked": 1677.04,
+    "ban_ms": 1921.08,
+    "ban_ms_walked": 1853.49,
     "walks": 175,
     "lookups": 0,
     "hits": 0,
     "hits_earlier": 0,
     "hits_same": 0,
+    "hits_nonempty": 0,
     "puts": 0,
     "cap_clears": 0,
     "von_max": 2,
-    "walked_ms_per_step": 19.06
+    "walked_ms_per_step": 21.06
    },
    {
     "rb": 2,
     "nf": 3,
     "steps": 434,
     "walked_steps": 88,
-    "ban_ms": 2592.97,
-    "ban_ms_walked": 2545.51,
+    "ban_ms": 2717.14,
+    "ban_ms_walked": 2663.96,
     "walks": 261,
     "lookups": 0,
     "hits": 0,
     "hits_earlier": 0,
     "hits_same": 0,
+    "hits_nonempty": 0,
     "puts": 0,
     "cap_clears": 0,
     "von_max": 3,
-    "walked_ms_per_step": 28.93
+    "walked_ms_per_step": 30.27
    }
   ]
  },
  "nf_equal_per_ban": true,
+ "nf_per_ban_builds": [
+  1,
+  2,
+  3
+ ],
+ "nf_equal_builds": true,
  "no_carry_has_cache": false,
  "carry_has_cache": true,
  "hit_share": 0.4952,
  "hit_share_earlier": 0.4952,
- "walked_ms_saved": 2954.0,
- "walked_saved_share": 0.5243,
+ "walked_ms_saved": 2801.2,
+ "walked_saved_share": 0.5048,
  "walks_saved": 259,
  "trace_prediction": {
   "lookups": 131261,
@@ -178,5 +192,5 @@
   "saved_s": 1307.6,
   "source": "results/lanta/rehearsal-2026-12-16/ban-cache-hits-tr3-r04.json"
  },
- "wall_s": 11.4
+ "wall_s": 11.0
 }

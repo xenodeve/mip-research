@@ -195,17 +195,20 @@ against the PC copies: `inflight-ids.jsonl` d0394aa6f60062ff, `setup` fd61a95029
 - **Stop:** one step whose (armed, banned ids, pending ban, harness counter) differs between the passes, or nf per ban unequal, stops the
   cache; it is reported by step, rebuild, nf and kind of difference (armed / ids / pending / counter, and the size of the ids' symmetric
   difference), never a value or an id.
-- **Read, if 0 differ:** bans and max nf; walked `ban_ms` per pass, total and per ban, against nf; value walks per pass; BanCache lookups
+- **Read, if 0 differ:** the steps with a non-empty ban and the non-empty cache hits (how much of the 0 is not empty against empty);
+  bans and max nf (the run's rc is non-zero unless nf per ban equals the builds-only sequence); walked `ban_ms` per pass, total and per ban, against nf; value walks per pass; BanCache lookups
   and hits (split into an earlier rebuild and the same one) set beside the trace's prediction (95.8 %, 125,695 of 131,261 lookups,
   1,307.6 of 1,363.2 s walked). The replay's asks are not the live answer's (one per kept reply token against 22,058 live asks, with no
   rewinds), so its counts are set beside the trace's, never equated with them.
 - **Depth check, before the run** ([`ban-carry-replay-builds-pc.json`](ban-carry-replay-builds-pc.json), PC CPU): the ban built at each
   `</think>` of the kept reply gives 51 bans with nf 1, 2, ..., 51, the depth of the trace (`rb` 0-50, nf to 51); the tree's parse of
   `py4fal` equals `arm.json`'s flags.
-- **PC prefix test** (the first 3 bans, [`ban-carry-replay-prefix3-pc.json`](ban-carry-replay-prefix3-pc.json), PC CPU, main 7bd8c38 +
-  this commit's script, 11 s): 2,788 steps, **0 differ**, nf 1-3 equal per ban, the uncached pass holds no cache; 263 walked steps in
-  each pass; value walks 264 carried against 523 not; 523 lookups, 259 hits, all from an earlier rebuild (49.5 %, the most a 3-ban
-  prefix allows: ban r can serve r-1 of its r values); walked `ban_ms` 2.68 s carried against 5.63 s not (per walked step 10.9, 9.7,
-  10.0 ms carried; 16.2, 19.1, 28.9 ms not). This proves the code path only; the claim at 51 values is the LANTA run's.
+- **PC prefix test** (the first 3 bans, [`ban-carry-replay-prefix3-pc.json`](ban-carry-replay-prefix3-pc.json), PC CPU, the
+  script at the commit after 5d68b41, the vocabulary trie built untimed before the loop, 11 s): 2,788 steps, **0 differ**, nf 1-3 equal
+  per ban and to the builds-only sequence, the uncached pass holds no cache; only 6 steps had a non-empty ban (the rest compared empty
+  against empty; 3 cache hits were non-empty); 263 walked steps in each pass; value walks 264 carried against 523 not; 523 lookups, 259
+  hits, all from an earlier rebuild (49.5 %, near the 3-ban ceiling of 261: ban r can serve at most r-1 of its r values); walked
+  `ban_ms` 2.75 s carried against 5.55 s not (per walked step 10.4, 10.6, 10.3 ms carried; 11.9, 21.1, 30.3 ms not). This proves the
+  code path only; the claim at 51 values, and how many steps carry a non-empty ban there, is the LANTA run's.
 - **Also in the job:** `probe.txt`, whether unprivileged user namespaces work on a compute node (`unshare -U true` rc), `command -v bwrap`,
   `/usr/bin/python3 -V` (the Q3 gate's box question); it cannot fail the job.

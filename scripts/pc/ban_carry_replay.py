@@ -36,7 +36,7 @@ PASSES = ('carry', 'no_carry')
 
 def per_ban():
     return dict(nf=None, steps=0, walked_steps=0, ban_ms=0.0, ban_ms_walked=0.0, walks=0, lookups=0, hits=0, hits_earlier=0,
-                hits_same=0, puts=0, cap_clears=0, von_max=0)
+                hits_same=0, hits_nonempty=0, puts=0, cap_clears=0, von_max=0)
 
 
 def main(argv=None):
@@ -81,12 +81,17 @@ def main(argv=None):
         r.code_ban_carry = carry
         return r
 
-    if a.builds_only:   # nf per ban: the ban built on the thinking through each `</think>` (tir4b's key), no step
+    def builds():   # nf per ban: the ban built on the thinking through each `</think>` (tir4b's key), no step
         r = make(False)
         nfs = []
         for k in [P] + [c + 1 for c in closes if c < end]:
             cb = r._code_ban_build(out[:k], (k, getattr(r, 'code_returns', 0)))
             nfs.append(len(getattr(cb, 'false_v', ()) or ()) if cb is not None else 0)
+        return nfs
+
+    nf_builds = builds()
+    if a.builds_only:
+        nfs = nf_builds
         res.update(builds_only=True, bans=len(nfs), nf_per_ban=nfs, nf_max=max(nfs) if nfs else 0, complete=True)
         Path(a.out).write_text(json.dumps(res, indent=1), encoding='utf-8')
         print(json.dumps(dict(bans=len(nfs), nf_max=res['nf_max'])))
@@ -121,6 +126,7 @@ def main(argv=None):
             A['step']['lookups'] += 1
             if got is not None:
                 A['step']['hits'] += 1
+                A['step']['hits_nonempty'] += bool(got)
                 first = A['first_rb'].get(key)
                 A['step']['hits_earlier' if first is not None and first < A['rb'] else 'hits_same'] += 1
         return got
@@ -162,7 +168,7 @@ def main(argv=None):
     def summary():
         def tot(s):
             b = acc[s]['bans']
-            keys = ('steps', 'walked_steps', 'ban_ms', 'ban_ms_walked', 'walks', 'lookups', 'hits', 'hits_earlier', 'hits_same', 'puts', 'cap_clears')
+            keys = ('steps', 'walked_steps', 'ban_ms', 'ban_ms_walked', 'walks', 'lookups', 'hits', 'hits_earlier', 'hits_same', 'hits_nonempty', 'puts', 'cap_clears')
             t = {k: sum(v[k] for v in b.values()) for k in keys}
             t['ban_ms'], t['ban_ms_walked'] = round(t['ban_ms'], 1), round(t['ban_ms_walked'], 1)
             t['bans'] = len(b)
@@ -177,6 +183,8 @@ def main(argv=None):
         c, nc = T_['carry'], T_['no_carry']
         res.update(stat=dict(stat), DIFFERENT=stat['DIFFERENT'], differences=diffs, totals=T_, per_ban=per,
                    nf_equal_per_ban=[v['nf'] for _, v in sorted(acc['carry']['bans'].items())] == [v['nf'] for _, v in sorted(acc['no_carry']['bans'].items())],
+                   nf_per_ban_builds=nf_builds,
+                   nf_equal_builds=[v['nf'] for _, v in sorted(acc['carry']['bans'].items())] == nf_builds,
                    no_carry_has_cache=rolls['no_carry'].__dict__.get('_code_ban_cache') is not None,
                    carry_has_cache=rolls['carry'].__dict__.get('_code_ban_cache') is not None,
                    hit_share=round(c['hits'] / c['lookups'], 4) if c['lookups'] else None,
@@ -189,6 +197,10 @@ def main(argv=None):
                    wall_s=round(time.perf_counter() - began, 1))
         Path(a.out).write_text(json.dumps(res, indent=1), encoding='utf-8')
 
+    # the vocabulary's trie is built once per pieces list on the first walk (token_trie._index): built here, untimed, so it is
+    # charged to neither pass (the first PC prefix run charged ~0.5 s of it to whichever pass walked first)
+    from tools.igc.token_trie import _index, vocab_pieces
+    _index(vocab_pieces(tok))
     began = last = time.perf_counter()
     for k in range(P + 1, end + 1):
         if stop[0]:
@@ -213,7 +225,7 @@ def main(argv=None):
             if st['walked']:
                 B['walked_steps'] += 1
                 B['ban_ms_walked'] += st['ban_ms']
-            for f in ('walks', 'lookups', 'hits', 'hits_earlier', 'hits_same', 'puts', 'cap_clears'):
+            for f in ('walks', 'lookups', 'hits', 'hits_earlier', 'hits_same', 'hits_nonempty', 'puts', 'cap_clears'):
                 B[f] += st[f]
             B['von_max'] = max(B['von_max'], st['lookups'] if s == 'carry' else st['walks'])
         stat['steps compared'] += 1
@@ -238,13 +250,15 @@ def main(argv=None):
     res['complete'] = not stop[0]
     summary()
     t = res['totals']
-    print(json.dumps(dict(complete=res['complete'], steps=stat['steps compared'], DIFFERENT=stat['DIFFERENT'], bans=t['carry']['bans'],
+    print(json.dumps(dict(complete=res['complete'], steps=stat['steps compared'], steps_with_a_ban=stat['steps with a ban'],
+                          DIFFERENT=stat['DIFFERENT'], bans=t['carry']['bans'], nf_equal_builds=res['nf_equal_builds'],
+                          hits_nonempty=t['carry']['hits_nonempty'],
                           nf_max=t['carry']['nf_max'], hit_share=res['hit_share'], hit_share_earlier=res['hit_share_earlier'],
                           walked_ms_carry=t['carry']['ban_ms_walked'], walked_ms_no_carry=t['no_carry']['ban_ms_walked'],
                           walks_carry=t['carry']['walks'], walks_no_carry=t['no_carry']['walks'], wall_s=res['wall_s'])), flush=True)
     if stop[0]:
         return 143
-    return 1 if stat['DIFFERENT'] or stat['DIFFERENT counter'] or not res['nf_equal_per_ban'] else 0
+    return 1 if stat['DIFFERENT'] or stat['DIFFERENT counter'] or not res['nf_equal_per_ban'] or not res['nf_equal_builds'] else 0
 
 
 if __name__ == '__main__':
