@@ -1,0 +1,220 @@
+{
+ "pairs": 74,
+ "missing_ref": [],
+ "missing_arm": [],
+ "ids_not_in_rows": [],
+ "gold_differs_from_record": 0,
+ "oracle_ids_used": 37,
+ "ref": {
+  "answers": 74,
+  "questions": 37,
+  "rule": 1,
+  "reader": 0,
+  "rule_and_reader": 0,
+  "rule_q": 1,
+  "reader_q": 0,
+  "verdicts": {
+   "different": 60,
+   "hedged": 14
+  },
+  "no_verdict": [],
+  "rule_reader_disagree": [
+   [
+    "popqa-1630173#0",
+    true,
+    "different"
+   ]
+  ],
+  "rule_reader_disagree_kinds": {
+   "rule right / reader different": 1
+  },
+  "retrieved_events": 0
+ },
+ "arm": {
+  "answers": 74,
+  "questions": 37,
+  "rule": 11,
+  "reader": 10,
+  "rule_and_reader": 8,
+  "rule_q": 8,
+  "reader_q": 8,
+  "verdicts": {
+   "different": 53,
+   "same": 10,
+   "hedged": 11
+  },
+  "no_verdict": [],
+  "rule_reader_disagree": [
+   [
+    "popqa-1630173#1",
+    false,
+    "same"
+   ],
+   [
+    "popqa-5762643#1",
+    true,
+    "different"
+   ],
+   [
+    "popqa-6290826#0",
+    true,
+    "hedged"
+   ],
+   [
+    "popqa-6290826#1",
+    true,
+    "hedged"
+   ],
+   [
+    "simpleqa-271#0",
+    false,
+    "same"
+   ]
+  ],
+  "rule_reader_disagree_kinds": {
+   "rule wrong / reader same": 2,
+   "rule right / reader different": 1,
+   "rule right / reader hedged": 2
+  },
+  "retrieved_events": 49
+ },
+ "pairs_by": {
+  "rule": {
+   "pairs": 74,
+   "both": 0,
+   "neither": 62,
+   "arm_only": 11,
+   "ref_only": 1,
+   "lead": 10,
+   "p": 0.00317,
+   "passes": true,
+   "arm_only_q": 8,
+   "ref_only_q": 1,
+   "arm_only_ids": [
+    "popqa-2955726#0",
+    "popqa-307608#1",
+    "popqa-381112#0",
+    "popqa-381112#1",
+    "popqa-5125563#0",
+    "popqa-5762643#1",
+    "popqa-5988707#0",
+    "popqa-5988707#1",
+    "popqa-6164905#1",
+    "popqa-6290826#0",
+    "popqa-6290826#1"
+   ],
+   "ref_only_ids": [
+    "popqa-1630173#0"
+   ]
+  },
+  "reader": {
+   "pairs": 74,
+   "both": 0,
+   "neither": 64,
+   "arm_only": 10,
+   "ref_only": 0,
+   "lead": 10,
+   "p": 0.000977,
+   "passes": true,
+   "arm_only_q": 8,
+   "ref_only_q": 0,
+   "arm_only_ids": [
+    "popqa-1630173#1",
+    "popqa-2955726#0",
+    "popqa-307608#1",
+    "popqa-381112#0",
+    "popqa-381112#1",
+    "popqa-5125563#0",
+    "popqa-5988707#0",
+    "popqa-5988707#1",
+    "popqa-6164905#1",
+    "simpleqa-271#0"
+   ],
+   "ref_only_ids": []
+  },
+  "rule_and_reader": {
+   "pairs": 74,
+   "both": 0,
+   "neither": 66,
+   "arm_only": 8,
+   "ref_only": 0,
+   "lead": 8,
+   "p": 0.00391,
+   "passes": true,
+   "arm_only_q": 6,
+   "ref_only_q": 0,
+   "arm_only_ids": [
+    "popqa-2955726#0",
+    "popqa-307608#1",
+    "popqa-381112#0",
+    "popqa-381112#1",
+    "popqa-5125563#0",
+    "popqa-5988707#0",
+    "popqa-5988707#1",
+    "popqa-6164905#1"
+   ],
+   "ref_only_ids": []
+  }
+ },
+ "pass_rule_and_reader": true,
+ "atoms": {
+  "counts": {
+   "retrieved_events": 49,
+   "retrieved_applied": 46,
+   "steered_value_events": 49,
+   "step_backs": 49,
+   "search_step_back_without_atom": 0,
+   "value_eq_oracle": 49,
+   "value_eq_oracle_raw": 49,
+   "gold_whole": 49,
+   "applied": 46,
+   "gold_whole_and_applied": 46,
+   "in_thinking": 46
+  },
+  "STOP_atom_without_gold_alias": [],
+  "unapplied": [
+   "popqa-5125563#1",
+   "popqa-5663613#1",
+   "popqa-619022#1"
+  ],
+  "multi_steer_answers": 0,
+  "multi_steer_ids": [],
+  "injected_zero_on_applied": [],
+  "answers_with_no_applied_steer": {
+   "injected_nonzero": 28
+  }
+ },
+ "uptake": {
+  "marked_wrong": 38,
+  "committed_gold_wrong": 0,
+  "reader_same_wrong": 2,
+  "ref_rule_right_on_marked": 0,
+  "ref_reader_same_on_marked": 0,
+  "marked_right": 11,
+  "committed_gold_right": 11,
+  "reader_same_right": 8
+ },
+ "marked_answers": 49,
+ "marked_q": 30,
+ "arm_rule_right_unmarked": 0,
+ "touched": {
+  "n": 49,
+  "rule_gain": 11,
+  "rule_loss": 0,
+  "reader_gain": 10,
+  "reader_loss": 0
+ },
+ "unmarked_pairs": {
+  "n": 25,
+  "rule_gain": 0,
+  "rule_loss": 1,
+  "reader_gain": 0,
+  "reader_loss": 0
+ },
+ "STOP_touched_losses_gt_gains": {
+  "rule": false,
+  "reader": false
+ },
+ "ref_dir": "C:\\Users\\xenod\\mip-work\\lanta-back\\a10-6811991\\rep-a10-se3chk\\antiloop_ref",
+ "arm_dir": "C:\\Users\\xenod\\mip-work\\lanta-back\\a10-6811991\\rep-a10-se3chk\\antiloop_oracle"
+}

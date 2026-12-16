@@ -1,0 +1,136 @@
+{
+ "ref": "C:\\Users\\xenod\\mip-work\\lanta-back\\a10-6811991\\rep-a10-se3chk\\antiloop_ref",
+ "arm": "C:\\Users\\xenod\\mip-work\\lanta-back\\a10-6811991\\rep-a10-se3chk\\antiloop_oracle",
+ "window": {
+  "rule": {
+   "arm_only": 11,
+   "ref_only": 1,
+   "lead": 10,
+   "p": 0.003174,
+   "arm_only_q": 8,
+   "ref_only_q": 1,
+   "arm_only_ids": [
+    "popqa-2955726#0",
+    "popqa-307608#1",
+    "popqa-381112#0",
+    "popqa-381112#1",
+    "popqa-5125563#0",
+    "popqa-5762643#1",
+    "popqa-5988707#0",
+    "popqa-5988707#1",
+    "popqa-6164905#1",
+    "popqa-6290826#0",
+    "popqa-6290826#1"
+   ],
+   "ref_only_ids": [
+    "popqa-1630173#0"
+   ],
+   "right_arm": 11,
+   "right_ref": 1,
+   "pc": {
+    "arm_only": 17,
+    "ref_only": 1,
+    "lead": 16
+   },
+   "verdict": "replicated"
+  },
+  "corrected": {
+   "arm_only": 10,
+   "ref_only": 0,
+   "lead": 10,
+   "p": 0.000977,
+   "arm_only_q": 8,
+   "ref_only_q": 0,
+   "arm_only_ids": [
+    "popqa-1630173#1",
+    "popqa-2955726#0",
+    "popqa-307608#1",
+    "popqa-381112#0",
+    "popqa-381112#1",
+    "popqa-5125563#0",
+    "popqa-5988707#0",
+    "popqa-5988707#1",
+    "popqa-6164905#1",
+    "simpleqa-271#0"
+   ],
+   "ref_only_ids": [],
+   "right_arm": 10,
+   "right_ref": 0,
+   "pc": {
+    "arm_only": 14,
+    "ref_only": 2,
+    "lead": 12
+   },
+   "verdict": "replicated"
+  }
+ },
+ "pairs": 74,
+ "pairs_all": 74,
+ "only_in_one": 0,
+ "min_net": 2,
+ "alpha": 0.05,
+ "all_samples": {
+  "rule": {
+   "arm_only": 11,
+   "ref_only": 1,
+   "lead": 10,
+   "p": 0.003174,
+   "arm_only_q": 8,
+   "ref_only_q": 1,
+   "arm_only_ids": [
+    "popqa-2955726#0",
+    "popqa-307608#1",
+    "popqa-381112#0",
+    "popqa-381112#1",
+    "popqa-5125563#0",
+    "popqa-5762643#1",
+    "popqa-5988707#0",
+    "popqa-5988707#1",
+    "popqa-6164905#1",
+    "popqa-6290826#0",
+    "popqa-6290826#1"
+   ],
+   "ref_only_ids": [
+    "popqa-1630173#0"
+   ],
+   "right_arm": 11,
+   "right_ref": 1,
+   "pc": {
+    "arm_only": 17,
+    "ref_only": 1,
+    "lead": 16
+   },
+   "verdict": "replicated"
+  },
+  "corrected": {
+   "arm_only": 10,
+   "ref_only": 0,
+   "lead": 10,
+   "p": 0.000977,
+   "arm_only_q": 8,
+   "ref_only_q": 0,
+   "arm_only_ids": [
+    "popqa-1630173#1",
+    "popqa-2955726#0",
+    "popqa-307608#1",
+    "popqa-381112#0",
+    "popqa-381112#1",
+    "popqa-5125563#0",
+    "popqa-5988707#0",
+    "popqa-5988707#1",
+    "popqa-6164905#1",
+    "simpleqa-271#0"
+   ],
+   "ref_only_ids": [],
+   "right_arm": 10,
+   "right_ref": 0,
+   "pc": {
+    "arm_only": 14,
+    "ref_only": 2,
+    "lead": 12
+   },
+   "verdict": "replicated"
+  }
+ },
+ "verdict": "replicated"
+}

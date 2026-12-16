@@ -471,3 +471,28 @@ state one copy leaves on the server adds nothing needed. The engine repeats a re
 server. This settles PB-48's cause on LANTA: a paired run with answers in flight cannot be read pair by pair; the sign test on outcomes
 stays the read. A run that needs a per-pair cause (a fork test at the act) has to run its pairs serially (`-np 1`, one worker) on a fresh
 server, at the measured cost of one answer at a time.
+
+## Result: A10, Search SE3 check side, own-article tier (2026-12-16)
+
+Job 6811991 (smoke 6811843 PASS), `gpu-limited`, billing 0, runner `run-352a65b`, tree 859c79c, rows `rows-se3check-own` (37 q x 2 seeds x 2
+arms, sha16 6cdb218dd9dea752), oracle facts sha16 5d706362bf376aa3; check PASS, 74 records per arm; reader on the PC, every reply has a
+verdict. Label: 4B NVFP4 W4A8 · llama.cpp · LANTA A100. Records: [`a10-se3chk-result.json`](a10-se3chk-result.json) (the paired read),
+[`a10-se3chk-check-read.json`](a10-se3chk-check-read.json) (`scripts/pc/se3_check_read.py`, which reproduces every number of
+`results/modules-1201/se3-check-oracle.json` on the PC folders; counts, ids and p only).
+
+**Verdict by the committed criterion: replicated**, rule and reader.
+
+| | arm-only | ref-only | p (one-sided) | PC |
+|---|---|---|---|---|
+| rule | 11 (8 q) | 1 (1 q) | 0.0032 | 17 vs 1 |
+| reader (`same`) | 10 (8 q) | 0 | 0.00098 | 14 vs 2 |
+| rule and reader | 8 (6 q) | 0 | 0.0039 | 13 vs 1 |
+
+- **Steered atoms: 49 of 74 arm answers carry a `retrieved` steer (PC 55 of 74); 49 of 49 equal the oracle line and hold a gold alias as a
+  whole-token run: 0 wrong atoms.** 46 of 49 were applied; 3 were not (`no plan in time`), all three rule-wrong. No answer with an applied
+  steer has `injected` 0.
+- **Uptake:** right arm answers 11 of 11 hold the atom's alias (all applied); wrong 0 of 38. Marked pairs: rule 11 gains, 0 losses; reader 10, 0.
+- **One unmarked loss:** popqa-1630173#0 (the only ref-only pair; the reader does not call that reference answer `same`); on the PC every
+  gain and loss was on a marked pair. Under PB-48 an unmarked pair differs by the engine's path, not by the arm.
+- **Rule and reader disagree:** 5 arm answers (2 rule wrong / reader same, 2 rule right / reader hedged, 1 rule right / reader different),
+  1 reference answer; listed by id in the record, not read.
