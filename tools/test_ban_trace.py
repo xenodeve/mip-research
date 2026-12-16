@@ -188,7 +188,7 @@ class Watch(unittest.TestCase):
 
     def test_a_bimodal_stall_stops(self):
         """PB-46 (i), job 6810794: the slow answer's steps were 24 ms when the ban took no candidate walk and 65-640 ms when it did
-        (about 28 % of the asks), so the median stayed at about 24 ms while the token time was 200 ms. The mean sees it."""
+        (31.5 % of one answer's asks, 10.8 % of the other's; 65 % of each one's asks under 50 ms), so the median stayed at about 24 ms while the token time was 200 ms. The mean sees it."""
         from scripts.lanta import ban_trace_watch as W
         n = int(W.HOLD_S / 0.2) + W.WINDOW + 10
         bimodal = [(i * 0.2, 600.0 if i % 25 < 7 else 24.0) for i in range(n)]

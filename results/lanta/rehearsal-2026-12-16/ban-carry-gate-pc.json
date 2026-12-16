@@ -1,49 +1,37 @@
 {
- "note": "scripts/pc/ban_text_gate.py --carry --rounds 4 (room) and --rounds 12 (right), PC CPU 2026-12-16, main with code_check.BanCache: the same tree with Rollout.code_ban_carry False as the reference, compared at every step ((armed, ids), the pending ban, the counter); stored replies of the LANTA copies plus, per arm folder, rounds of its kept replies of one question joined with </think>. Room ran in two parts (the first stopped on a folder with no arm.json, smoke2b-to2 fork-bank-room-r2/py4fal-ref, after the to2 r2 py4fal rounds of 109 steps; the second ran the rest).",
+ "note": "scripts/pc/ban_text_gate.py --carry --rounds 4 (room) and --rounds 12 (right), PC CPU 2026-12-16, main with code_check.BanCache (key with the pieces list): the same tree with Rollout.code_ban_carry False as the reference, compared at every step ((armed, ids), the pending ban, the counter); stored replies of the LANTA copies plus, per arm folder, rounds of its kept replies of one question joined with </think>. Lookups and hits count the new rollout only. The stored replies reach at most 4 values proved false in one ban, so they check equality, not the 50-value case (tools/test_ban_cache_carry.py and ban_carry_bench.py do).",
  "build": "CPU only, no engine; the replies are 4B NVFP4 W4A8 · llama.cpp+MIP · LANTA A100 records",
- "room_part1": {
+ "room": {
+  "stat": {
+   "answers": 57,
+   "steps compared": 65036,
+   "steps armed": 61944,
+   "steps with a ban": 420,
+   "counter entries equal": 64,
+   "bans built (new)": 60,
+   "most values proved false in one ban": 4,
+   "cache lookups": 4054,
+   "cache hits": 1454,
+   "rounds steps compared": 22259,
+   "rounds answers": 7,
+   "rounds cache entries at end": 859
+  },
+  "ref_ms": {
+   "n": 65036,
+   "median": 0.33,
+   "p95": 1.26,
+   "max": 430.3
+  },
+  "new_ms": {
+   "n": 65036,
+   "median": 0.33,
+   "p95": 1.1,
+   "max": 716.0
+  },
   "arms": [
    "lanta-smoke2b room py4fal",
    "lanta-smoke2b room py4fal-ref",
-   "smoke2b-to2 room-r2 py4fal"
-  ],
-  "stat_before_last_rounds": {
-   "answers": 29,
-   "steps compared": 39478,
-   "steps armed": 38016,
-   "steps with a ban": 126,
-   "counter entries equal": 31,
-   "rounds steps compared": 13375,
-   "rounds answers": 2,
-   "rounds cache entries at end": 701
-  },
-  "last_rounds_steps": 109,
-  "different": 0
- },
- "room_part2": {
-  "stat": {
-   "answers": 28,
-   "steps compared": 25449,
-   "steps armed": 23847,
-   "steps with a ban": 275,
-   "counter entries equal": 32,
-   "rounds steps compared": 8775,
-   "rounds answers": 4,
-   "rounds cache entries at end": 145
-  },
-  "ref_ms": {
-   "n": 25449,
-   "median": 0.266,
-   "p95": 0.66,
-   "max": 129.3
-  },
-  "new_ms": {
-   "n": 25449,
-   "median": 0.265,
-   "p95": 0.56,
-   "max": 728.3
-  },
-  "arms": [
+   "smoke2b-to2 room-r2 py4fal",
    "smoke2b-to3 room py4fal",
    "smoke2b-to3 room-r2 py4fal",
    "smoke2b-tr2-r04 room py4fal",
@@ -53,9 +41,13 @@
  "right": {
   "stat": {
    "answers": 16,
+   "bans built (new)": 68,
+   "most values proved false in one ban": 1,
    "steps compared": 1736,
    "steps armed": 1736,
    "steps with a ban": 72,
+   "cache lookups": 536,
+   "cache hits": 396,
    "counter entries equal": 20,
    "rounds steps compared": 1296,
    "rounds answers": 4,
@@ -63,15 +55,15 @@
   },
   "ref_ms": {
    "n": 1736,
-   "median": 0.102,
-   "p95": 27.79,
-   "max": 137.1
+   "median": 0.103,
+   "p95": 22.58,
+   "max": 141.3
   },
   "new_ms": {
    "n": 1736,
-   "median": 0.105,
-   "p95": 17.89,
-   "max": 687.7
+   "median": 0.106,
+   "p95": 19.2,
+   "max": 706.2
   },
   "arms": [
    "lanta-smoke2b right py4fal",
@@ -83,6 +75,10 @@
  "total": {
   "steps_compared": 66772,
   "rounds_steps": 23555,
+  "bans_built_new": 128,
+  "cache_lookups": 4590,
+  "cache_hits": 1850,
+  "most_values_in_one_ban": 4,
   "different": 0,
   "verdict": "PASS"
  }

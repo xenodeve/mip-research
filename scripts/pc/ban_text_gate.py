@@ -45,6 +45,16 @@ def main(argv=None):
     ids = T.Ids(tok, T.eos_ids(a.tok, tok, GenerationConfig))
     rows = [json.loads(ln) for b in a.bank for ln in Path(b).read_text(encoding='utf-8').splitlines() if ln.strip()]
     stat, t_ref, t_new = Counter(), [], []
+    if a.carry:   # how often the carried cache served a value's ids (lookups by the new rollout only: the reference carries none)
+        from tools.igc import code_check as CC
+        orig_get = CC.BanCache.get
+
+        def counted_get(cache, key):
+            got = orig_get(cache, key)
+            stat['cache lookups'] += 1
+            stat['cache hits'] += got is not None
+            return got
+        CC.BanCache.get = counted_get
 
     def ref_start(r):
         def answer_start():
@@ -89,6 +99,11 @@ def main(argv=None):
             t0 = time.perf_counter()
             g_new = new.channel_code_ban_step(req, req, base=b)
             t_new.append((time.perf_counter() - t0) * 1e3)
+            cb_new = getattr(new, '_code_ban', None)
+            if cb_new is not None and id(cb_new) != getattr(new, '_gate_last_cb', None):
+                new._gate_last_cb = id(cb_new)
+                stat['bans built (new)'] += 1
+                stat['most values proved false in one ban'] = max(stat['most values proved false in one ban'], len(getattr(cb_new, 'false_v', ())))
             s_new = state(new, g_new)
             new._channel_ban_pending = None
             if not ask_ref:

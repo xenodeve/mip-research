@@ -112,17 +112,57 @@ class Carry(unittest.TestCase):
         for s in ("assert f('abc', 1) == 'c", "assert f('abc', 1) == 'cab"):
             self.assertEqual(c.ban(s)[0], c._ban_reference(s)[0])
         keys = list(cache.d)
-        self.assertTrue(all(len(k) == 5 for k in keys))
-        self.assertEqual(len({k[3] for k in keys}), 2)   # two values
-        self.assertEqual(len({k[4] for k in keys}), 2)   # two box values
+        self.assertTrue(all(len(k) == 6 for k in keys))
+        self.assertEqual(len({k[4] for k in keys}), 2)   # two values
+        self.assertEqual(len({k[5] for k in keys}), 2)   # two box values
+        self.assertEqual({k[0] for k in keys}, {id(pieces)})
 
     def test_bounded(self):
         cache = CC.BanCache(cap=10)
-        cache.put(('line', 'abcdef', 1, 'v', 'b'), frozenset({1, 2}), 8)
+        cache.put((0, 'line', 'abcdef', 1, 'v', 'b'), frozenset({1, 2}), 8)
         self.assertEqual(len(cache.d), 1)
-        cache.put(('line', 'abcdefg', 1, 'v', 'b'), frozenset({1, 2}), 9)
+        cache.put((0, 'line', 'abcdefg', 1, 'v', 'b'), frozenset({1, 2}), 9)
         self.assertEqual(len(cache.d), 1)
         self.assertLessEqual(cache.chars, 10)
+
+
+class CarryOverThePB40Corpus(unittest.TestCase):
+    """The PB-40 generator's cases (ints, floats, strings, None and bools, tuples, lists, nested; values proved false that are mutations of
+    the box value or unrelated), in groups that share one vocabulary and ONE BanCache across every case of the group, so contributions of
+    other boxes, other values and other types sit in the cache beside each lookup; each case rebuilt with its values one more at a time
+    (as a reply that writes `</think>` again), every character prefix of its replies against `_ban_reference`. The cache must serve hits."""
+
+    def test_shared_cache_equals_the_oracle(self):
+        import random
+        from tools import test_pb40_ban_speed as PB
+        rng = random.Random(4060)
+        hits = calls = 0
+        orig_get = CC.BanCache.get
+
+        def get(cache, key):
+            nonlocal hits, calls
+            calls += 1
+            got = orig_get(cache, key)
+            hits += got is not None
+            return got
+        CC.BanCache.get = get
+        self.addCleanup(setattr, CC.BanCache, 'get', orig_get)
+        types = set()
+        for _group in range(6):
+            cases = [PB.gen_case(rng) for _ in range(5)]
+            pieces = PB.synth_pieces([t for _b, _f, texts in cases for t in texts], rng)
+            cache = CC.BanCache()
+            for box, falses, texts in cases:
+                types |= {type(box).__name__} | {type(f).__name__ for f in falses}
+                for r in range(1, len(falses) + 1):
+                    cb = PB.ban_read(box, falses[:r], pieces)
+                    cb.ban_cache = cache
+                    for text in texts:
+                        for k in range(min(len(text), 120) + 1):
+                            a, b = cb.ban(text[:k]), cb._ban_reference(text[:k])
+                            self.assertEqual((a[0], a[1], a[2]), (b[0], b[1], b[2]), repr(text[:k][-80:]))
+        self.assertGreater(hits, 0)
+        self.assertGreater(len(types), 3, types)
 
 
 def TOK_PIECES():

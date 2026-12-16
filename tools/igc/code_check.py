@@ -1147,9 +1147,9 @@ class BanCache:
     writes `</think>` again rebuilds the ban (tir4b._code_ban_build: a new key, one more value proved false), and a new CodeBanRead
     starts with nothing walked, so each step whose slot is 'on' walked the trie once per value 'on' (about 12 ms a value on LANTA, 400-640
     ms a step at 35-52 values) while the slot texts of each round recurred. The Rollout keeps one BanCache and hands it to each CodeBanRead
-    it builds (`ban_cache`); the key is (slot kind, slot text, recursion headroom, the value, the box value), each value by its type and
-    repr, so a contribution is served only where `_ban_slot` would compute the same ids: they depend on those five and on the model's
-    pieces, which one Rollout does not change. Bounded as `_memo` is: `cap` characters of slot text and ids, cleared whole past it."""
+    it builds (`ban_cache`); the key is (the pieces list, slot kind, slot text, recursion headroom, the value, the box value), each value by
+    its type and repr, so a contribution is served only where `_ban_slot` would compute the same ids: they depend on those six (the
+    pieces by identity: vocab_pieces keeps one list per tokenizer, so one Rollout's never changes). Bounded as `_memo` is: `cap` characters of slot text and ids, cleared whole past it."""
 
     def __init__(self, cap=BAN_MEMO_CHARS):
         self.d, self.chars, self.cap = {}, 0, cap
@@ -1487,7 +1487,7 @@ class CodeBanRead(CodeBan):
             self._walked = True
             # PB-46 (i): this value's ids at this slot from the answer's BanCache when an earlier ban of the same answer walked them
             fc = self.__dict__.get('ban_cache')
-            key = None if fc is None else (kind, s, limit, _vkey(F), _vkey(self.box_v))
+            key = None if fc is None else (id(self.pieces), kind, s, limit, _vkey(F), _vkey(self.box_v))
             got = None if key is None else fc.get(key)
             if got is None:
                 got = []

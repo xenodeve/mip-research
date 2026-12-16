@@ -6,7 +6,8 @@ The rule (the first rule, a median, was fixed before any trace was read; it neve
 replaced on 2026-12-16 after LANTA job 6810794, PB-46 (i)):
   - an answer is SLOW when the MEAN of its last WINDOW asks' wall time (dt_ms, start to start: the token time this answer saw) is at
     least SLOW_MS. The mean, not the median: in 6810794 the slow answers' steps were bimodal (about 24 ms when the ban took no candidate
-    walk, 65-640 ms on the about 28 % of asks where it did, and the co-flyer waiting for those), so the median of the last 200 stayed at
+    walk, 65-640 ms on the asks where it did (31.5 % of one answer's, 10.8 % of the other's), and the co-flyer waiting for those; 65 %
+    of the asks of each were under 50 ms), so the median of the last 200 stayed at
     18-24 ms while the token time rose to about 200 ms; the mean over a window is the wall time per reply token, which is what binds.
     SLOW_MS = 100 ms: about 4x the top of the normal LANTA token time (18-26 ms a token, job 6810313's -r2) and over 2x the highest
     per-request mean of a normal LANTA round in the server's own print_timing (44.2 ms, job 6810311's room, requests of 512 tokens or

@@ -29,7 +29,7 @@ exits and times were read. No reply text, value or gold.
   23 lines, right whole (`shard_rule`); 3 is a lower bound, since the drag 7.19 is a snapshot while the slow answer's per-token time kept rising.
 - **Not settled (settled later the same day, job 6810794: the values proved false, rebuild by rebuild; section below):** what in the channel's post-`</think>` step grows with the reply. A CPU re-run of the ban step and the stream push on a 25k-token
   reply gives about 12 ms a token against about 200 observed (PB-46 (i)). How often the slow mode comes: 1 answer in the LANTA ban-arm
-  answers on record.
+  answers on record (now 3 answers, all of one question, `py2gen-58`: 6810310's `#2`, 6810794's `#2` and `#3`; the denominator of rounds run is the master's).
 
 ## The ban trace, the PC's ban-arm runs and path (a) (2026-12-16, later; subagent, CPU only, no engine)
 
@@ -83,7 +83,8 @@ exits and times were read. No reply text, value or gold.
 on the frozen tree `5317b1b`, stopped by the lead TERM at 55 min (the watcher's rule never fired). Copied back and sha-checked by the master at
 `C:/Users/xenod/mip-work/modules-cpu/py4f/lanta-back/smoke2b-tr2-r04/`: `py4fal/ban-trace.jsonl` (45,781 lines), `llama.log`, `dead.json`
 (hit and `begun_no_record` `py2gen-58#2` and `#3`, tir4b exit 143), `TERM`. Read with `scripts/pc/ban_trace_read.py` into
-[`ban-trace-6810794.json`](ban-trace-6810794.json); counts and times only, no reply text, value or gold (records and ids not opened).
+[`ban-trace-6810794.json`](ban-trace-6810794.json); counts and times only, no reply text, value or gold (the trace reading opened no records or ids; the carry gate below walked
+the stored ids, counts only).
 
 - **The cause (PB-46 (l)):** the two slow answers, the two samples of one bank line, ran in lockstep for about 1,925 s. `#3`'s service step
   took 1,567 s of its 1,922 (CPU 1,489 s), nearly all `CodeBanRead.ban`, on the steps that took the candidate walk: 12.1 ms per value proved
@@ -93,17 +94,20 @@ on the frozen tree `5317b1b`, stopped by the lead TERM at 55 min (the watcher's 
   not the reply's decode.
 - **The drag (PB-46 (m)):** `#2` waited, its own service 283 s of 1,926: 1,420 s of its 1,637 s gap lie under `#3`'s service steps, its next ask 38 ms
   (median) after `#3`'s step ended, the two alternating at 36,516 of 36,689 adjacent steps: the server samples slot after slot and waits for each
-  slot's plan (`common/mip-channel.cpp` `take_plan`), so the slowest plan sets every slot's token time (print_timing 182-225 ms a token for both
-  slots' last requests, as the trace's mean `dt`).
-- **The watcher (PB-46 (n)):** the median rule never fired (median of the last 200 asks about 18-24 ms: 72 % of the asks did not walk). Now the mean
+  slot's plan (`common/mip-channel.cpp` `take_plan`), so the slowest plan sets every slot's token time (print_timing's last three 1024-token requests of
+  the two busy slots, ids not mapped to answers: 182-225 ms a token, as the trace's mean `dt` over its last sixth).
+- **The watcher (PB-46 (n)):** the median rule never fired (median of the last 200 asks about 18-24 ms: 65 % of the asks were under 50 ms; 31.5 % of `#3`'s and 10.8 % of `#2`'s walked). Now the mean
   of the last 1,024 asks at 100 ms or more, held 900 s; `--check` reads traces already written. On this trace: STOP on both slow answers (highest
   1,024-ask mean 248 ms, slow from about 565 s), none on the banned arm's two normal answers (highest 49.3 and 25.6 ms) or the reference arm.
   Not tested here: the normal rounds `smoke2b-tr1` and `tr2` r01-r03 (not copied back): `python scripts/lanta/ban_trace_watch.py --check
   --traces '<runs>/py4f-smoke2b-tr*-r0[1-3]/fork-bank-room/py4fal/ban-trace.jsonl'` on LANTA, exit 0 expected.
 - **A fix on main (PB-46 (o)), not in the frozen tree:** `code_check.BanCache`, each value's banned ids at one slot kept across one answer's
-  rebuilds. Gate (`scripts/pc/ban_text_gate.py --carry --rounds 4`, [`ban-carry-gate-pc.json`](ban-carry-gate-pc.json)): 66,772 steps (23,555 in the rounds) of the smoke2b, to2, to3 and tr2-r04 copies, 0 differ, PASS. Bench
-  ([`ban-carry-bench-pc.json`](ban-carry-bench-pc.json)): 67.9 -> 3.9 ms a step at 41-50 values on the PC. Whether it removes the slow mode on
-  LANTA is not shown: the slot texts' recurrence is inferred from their lengths.
+  rebuilds. Gate (`scripts/pc/ban_text_gate.py --carry --rounds 4`, [`ban-carry-gate-pc.json`](ban-carry-gate-pc.json)): 66,772 steps (23,555 in the rounds) of the smoke2b, to2, to3 and tr2-r04 copies, 0 differ, PASS (128 bans built, 1,850 cache hits of 4,590 lookups, at most 4 values in one ban). Bench
+  ([`ban-carry-bench-pc.json`](ban-carry-bench-pc.json)): 67.9 -> 3.9 ms a step at 41-50 values on the PC. Expected, if the slot texts recur: up to about 1,325 s of `#2`'s
+  1,637 s gap (1,391 s of it lie under `#3`'s walked steps, about 95 % of whose time is the re-walk of values already walked) and about 1,450 s of
+  `#3`'s own service. Not shown on LANTA: the recurrence is inferred from lengths. The check: `scripts/lanta/ban-carry-repro.sbatch`, set
+  `smoke2b-tc1`, on a main tree with the cache (setup.sh tree <SHA>, `REPRO_TREE_SHA`), read with `ban_trace_read.py`: walked `ban_ms` flat
+  against `nf` and the gap sum falling. The frozen tree `5317b1b` does not have the fix.
 - **The hours:** "with one slow answer, the attempt reaches the wall" stands; the slow-mode line's slope is the rate of rebuilds times about 12 ms
   a value, not the cells; the two slow answers share a bank line, so one shard holds both.
 
