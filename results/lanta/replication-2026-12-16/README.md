@@ -423,3 +423,11 @@ python3 $R/scripts/lanta/aa_compare.py --out $RUNS/aa-engine-repeat.json \
 Added to the engine-repeat criterion before the serial smoke (2026-12-16): if the serial smoke's two copies (one row, one seed, each on a
 fresh server at `-np 1`) already part before token 1,024, the parting is neither the batch nor the cache carried between copies; the 3.3 h
 serial run is then skipped and that is said.
+
+## Criterion for A9 (the trade-off on right rows), fixed 2026-12-16 before its smoke
+
+A9 measured that the arm turns no right answer wrong (PC 3 vs 0, samples 2-7). Read by rule and by reader: "replicated" if control-only does
+not exceed arm-only; "not replicated" if control-only leads by 2 or more at one-sided p < 0.05; otherwise "no difference shown". Each
+control-only answer is reported with whether the arm acted in it; no per-pair cause is given (PB-48). The PC read through
+`replicate_read.py` on `fp-tlfresh-r8-{control,antiloop}` returns 3 vs 0 by rule and by reader (checked before the submit); A10's through the
+same reader on `fp-se3chk-own-{ref,oracle}` returns rule 17 vs 1, reader 14 vs 2, the record's numbers.
