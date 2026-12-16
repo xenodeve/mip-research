@@ -1,0 +1,112 @@
+{
+ "ref": "C:\\Users\\xenod\\mip-work\\lanta-back\\a9-6811975\\rep-a9-tlfright\\control",
+ "arm": "C:\\Users\\xenod\\mip-work\\lanta-back\\a9-6811975\\rep-a9-tlfright\\antiloop",
+ "window": {
+  "rule": {
+   "arm_only": 5,
+   "ref_only": 0,
+   "lead": 5,
+   "p": 0.03125,
+   "arm_only_q": 3,
+   "ref_only_q": 0,
+   "arm_only_ids": [
+    "B1F-C-019#5",
+    "B1F-N-034#2",
+    "B1F-N-034#6",
+    "B1F-N-034#7",
+    "B1F-N-046#7"
+   ],
+   "ref_only_ids": [],
+   "right_arm": 240,
+   "right_ref": 235,
+   "pc": {
+    "arm_only": 3,
+    "ref_only": 0,
+    "lead": 3
+   },
+   "verdict": "replicated"
+  },
+  "corrected": {
+   "arm_only": 5,
+   "ref_only": 0,
+   "lead": 5,
+   "p": 0.03125,
+   "arm_only_q": 3,
+   "ref_only_q": 0,
+   "arm_only_ids": [
+    "B1F-C-019#5",
+    "B1F-N-034#2",
+    "B1F-N-034#6",
+    "B1F-N-034#7",
+    "B1F-N-046#7"
+   ],
+   "ref_only_ids": [],
+   "right_arm": 240,
+   "right_ref": 235,
+   "pc": {
+    "arm_only": 3,
+    "ref_only": 0,
+    "lead": 3
+   },
+   "verdict": "replicated"
+  }
+ },
+ "pairs": 240,
+ "pairs_all": 320,
+ "only_in_one": 0,
+ "min_net": 2,
+ "alpha": 0.05,
+ "all_samples": {
+  "rule": {
+   "arm_only": 6,
+   "ref_only": 0,
+   "lead": 6,
+   "p": 0.015625,
+   "arm_only_q": 3,
+   "ref_only_q": 0,
+   "arm_only_ids": [
+    "B1F-C-019#5",
+    "B1F-N-034#2",
+    "B1F-N-034#6",
+    "B1F-N-034#7",
+    "B1F-N-046#0",
+    "B1F-N-046#7"
+   ],
+   "ref_only_ids": [],
+   "right_arm": 320,
+   "right_ref": 314,
+   "pc": {
+    "arm_only": 3,
+    "ref_only": 0,
+    "lead": 3
+   },
+   "verdict": "replicated"
+  },
+  "corrected": {
+   "arm_only": 6,
+   "ref_only": 0,
+   "lead": 6,
+   "p": 0.015625,
+   "arm_only_q": 3,
+   "ref_only_q": 0,
+   "arm_only_ids": [
+    "B1F-C-019#5",
+    "B1F-N-034#2",
+    "B1F-N-034#6",
+    "B1F-N-034#7",
+    "B1F-N-046#0",
+    "B1F-N-046#7"
+   ],
+   "ref_only_ids": [],
+   "right_arm": 320,
+   "right_ref": 314,
+   "pc": {
+    "arm_only": 3,
+    "ref_only": 0,
+    "lead": 3
+   },
+   "verdict": "replicated"
+  }
+ },
+ "verdict": "replicated"
+}

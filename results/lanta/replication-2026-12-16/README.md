@@ -431,3 +431,22 @@ not exceed arm-only; "not replicated" if control-only leads by 2 or more at one-
 control-only answer is reported with whether the arm acted in it; no per-pair cause is given (PB-48). The PC read through
 `replicate_read.py` on `fp-tlfresh-r8-{control,antiloop}` returns 3 vs 0 by rule and by reader (checked before the submit); A10's through the
 same reader on `fp-se3chk-own-{ref,oracle}` returns rule 17 vs 1, reader 14 vs 2, the record's numbers.
+
+## Result: A9, Tools fresh trade-off on right rows (2026-12-16)
+
+Job 6811975 (smoke 6811842 PASS), `gpu-limited`, billing 0, runner tree `run-352a65b`, rows `rows-tlfresh-right40` (40 q, the rows control
+got right twice on the PC) x 8 seeds x 2 arms, check file all PASS, 320 records per arm; reader run on the PC (`finish-pair-on-pc.sh`), every
+reply has a verdict. Label: 4B NVFP4 W4A8 · llama.cpp · LANTA A100. Record: [`a9-tlfright-result.json`](a9-tlfright-result.json).
+
+**Verdict by the criterion fixed before the smoke: replicated** (control-only does not exceed arm-only, rule and reader).
+
+| | arm-only | control-only | p (one-sided) | PC |
+|---|---|---|---|---|
+| window, samples 2-7, rule = reader | 5 (3 q) | 0 | 0.031 | 3 vs 0 |
+| all 8 samples, rule = reader | 6 (3 q) | 0 | 0.016 | |
+
+The arm turned no right answer wrong (0 control-only of 320). Right: arm 320, control 314. Finishes: control stop 315, stuck 5; arm stop 320.
+Classes: control guided 248, own 72; arm guided 255, own 65. Tokens: arm 192,108 against control 204,620 (-6.1 %), median 393.5 against
+387.5. The 6 arm-only answers: 3 of B1F-N-034 where control was stuck and the arm closed a tool livelock (loop close, answer close); 2 of
+B1F-N-046 where control was stuck and the arm made no act; 1 of B1F-C-019 with no act. No per-pair cause is given (PB-48): an answer with no
+act differs by the engine's path, not by the arm.
