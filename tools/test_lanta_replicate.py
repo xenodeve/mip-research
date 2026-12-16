@@ -797,6 +797,68 @@ class AaCompare(unittest.TestCase):
             self.assertNotIn(bad, src, bad)
 
 
+class Parting(unittest.TestCase):
+    """The parting point of two token streams (ERRATA MR-77, PB-48): two identical streams have none, so they are counted apart and
+    left out of the median and of "acts at or before the parting point"; a strict prefix parts at its own end (as aa_compare.py).
+    scripts/lanta/replicate_parting.py and scripts/pc/bed4_parting.py."""
+    def setUp(self):
+        self.w = Path(tempfile.mkdtemp(prefix='lantapt'))
+        import replicate_parting
+        sys.path.insert(0, str(ROOT / 'scripts' / 'pc'))
+        import bed4_parting
+        self.RP, self.BP = replicate_parting, bed4_parting
+
+    def tearDown(self):
+        shutil.rmtree(self.w, ignore_errors=True)
+
+    def test_part_has_no_point_for_identical_streams(self):
+        for part in (self.RP.part, self.BP.part):
+            self.assertIsNone(part([1, 2, 3], [1, 2, 3]))
+            self.assertIsNone(part([], []))
+            self.assertEqual(part([1, 2, 3], [1, 9, 3]), 1)
+            self.assertEqual(part([5], [6]), 0)
+            self.assertEqual(part([1, 2], [1, 2, 3]), 2)   # a strict prefix parts at its own end
+
+    def test_bed4_summary_counts_identical_apart(self):
+        a = {('q0', 0): [1, 2, 3, 4, 5, 6, 7, 8, 9], ('q1', 0): [1, 2, 3], ('q2', 0): [4, 4], ('q3', 0): [7, 8, 9, 9]}
+        b = {('q0', 0): [1, 2, 3, 4, 5, 6, 7, 8, 9], ('q1', 0): [1, 0, 3], ('q2', 0): [5, 4], ('q3', 0): [7, 8, 9, 1]}
+        s = self.BP.summary(a, b)
+        self.assertEqual((s['pairs'], s['identical'], s['parted']), (4, 1, 3))
+        self.assertEqual((s['median'], s['min'], s['max']), (1, 0, 3))   # over 0, 1, 3; never the identical pair at its length 9
+        self.assertIsNone(self.BP.summary({('q', 0): [1]}, {('q', 0): [1]})['median'])
+
+    def run_pair(self):
+        """Three pairs: one identical with an act in it, one parting at 2 with an act at 1, one parting at 0 with an act at 5."""
+        P = [1, 2]
+        streams = {('q0', 0): ([3, 4, 5, 6], [3, 4, 5, 6]), ('q1', 0): ([3, 4, 5, 6], [3, 4, 9, 6]), ('q2', 0): ([7, 7], [8, 7])}
+        acts = {('q0', 0): [dict(kind='loop close', at=2)], ('q1', 0): [dict(kind='loop close', at=1)],
+                ('q2', 0): [dict(kind='answer close', at=5)]}
+        for side, j in (('control', 0), ('antiloop', 1)):
+            d = self.w / side
+            write_ids(d, {k: (P, v[j]) for k, v in streams.items()})
+            recs = [dict(id=q, sample=s, finish='stop', right=True, tokens=4, answer_class='model_own',
+                         events=acts[(q, s)] if side == 'antiloop' else []) for (q, s) in streams]
+            (d / 'records.json').write_text(json.dumps(recs), encoding='utf-8')
+        ids = ['q0#0', 'q1#0', 'q2#0']
+        blk = dict(rule=dict(arm_only_ids=ids, ref_only_ids=[]), corrected=dict(arm_only_ids=[], ref_only_ids=[]))
+        (self.w / 'read-pair.json').write_text(json.dumps(dict(window=blk, all_samples=blk)), encoding='utf-8')
+        return self.RP.read(self.w, window=(0, 0))
+
+    def test_replicate_parting_leaves_identical_pairs_out(self):
+        r = self.run_pair()
+        pa = r['part_all_pairs']
+        self.assertEqual((pa['n'], pa['identical'], pa['parted']), (3, 1, 2))
+        self.assertEqual((pa['median'], pa['min'], pa['max']), (1, 0, 2))   # over 0 and 2; the identical pair is not at 4
+        per = r['arm_only_window']['per_id']
+        self.assertIsNone(per['q0#0']['part_at'])
+        self.assertEqual(per['q0#0']['acts_before_part'], {})              # no parting point: no act "before" it
+        self.assertEqual(per['q0#0']['acts_in_answer'], {'loop close': 1})
+        self.assertEqual(per['q1#0']['acts_before_part'], {'loop close': 1})
+        self.assertEqual(per['q2#0']['acts_before_part'], {})
+        self.assertEqual(r['arm_only_window']['with_act_before_part'], 1)
+        self.assertEqual(r['arm_only_window']['identical'], 1)
+
+
 class Jobs(unittest.TestCase):
     def directives(self, name):
         sys.path.insert(0, str(ROOT / 'tools'))

@@ -6,7 +6,8 @@ arm-only and reference-only ids come from read-pair.json (replicate_read.py's ou
   python scripts/lanta/replicate_parting.py RUN [--ref control] [--arm antiloop] [--window 2-7] [--out FILE.json]
 
 Per pair: the parting point (the first token index where the two streams of out_ids differ, injected spans included, as
-scripts/pc/bed4_parting.py reads it), the arm's acts (ACTS below, and the `early_cycles` counter) at or before it and anywhere in the
+scripts/pc/bed4_parting.py reads it; a strict prefix parts at its own end; two identical streams have none, `part_at` null, counted
+apart as `identical` and left out of every median and of the acts "at or before" it: ERRATA MR-77), the arm's acts (ACTS below, and the `early_cycles` counter) at or before it and anywhere in the
 answer. An answer with no act at or before its parting point parted by path noise; one with an act there has its act's touch checked.
 Over all pairs the parting points are the noise floor. Tokens per arm on the same pairs (window and all): totals, medians, the paired
 difference, split by whether the arm acted in the answer and by the reference's finish (bed4_tokens.py's split, here without the reader).
@@ -31,6 +32,9 @@ def load(d):
 
 
 def part(x, y):
+    """The first token index where the streams differ; a strict prefix parts at its own end; None for identical streams."""
+    if x == y:
+        return None
     n = min(len(x), len(y))
     return next((i for i in range(n) if x[i] != y[i]), n)
 
@@ -60,7 +64,7 @@ def read(run, ref='control', arm='antiloop', window=(2, 7)):
         p = part(ri[k]['out_ids'], ai[k]['out_ids'])
         ev = ar[k].get('events') or ()
         first = min((e['at'] for e in ev if e.get('kind') in ACTS and isinstance(e.get('at'), int)), default=None)
-        return dict(part_at=p, acts_before_part=acts(ar[k], p), acts_in_answer=acts(ar[k]), first_act_at=first,
+        return dict(part_at=p, acts_before_part={} if p is None else acts(ar[k], p), acts_in_answer=acts(ar[k]), first_act_at=first,
                     ref_finish=rr[k]['finish'], arm_finish=ar[k]['finish'], arm_class=ar[k].get('answer_class'),
                     arm_tokens=ar[k]['tokens'], ref_tokens=rr[k]['tokens'])
 
@@ -70,11 +74,13 @@ def read(run, ref='control', arm='antiloop', window=(2, 7)):
             ids = sorted(set(rp[scope]['rule'][f'{side}_ids']) | set(rp[scope]['corrected'][f'{side}_ids']))
             per = {s: one(key(s)) for s in ids}
             out[f'{side}_{scope}'] = dict(
-                n=len(ids), with_act_before_part=sum(bool(v['acts_before_part']) for v in per.values()),
+                n=len(ids), identical=sum(v['part_at'] is None for v in per.values()), with_act_before_part=sum(bool(v['acts_before_part']) for v in per.values()),
                 with_act_in_answer=sum(bool(v['acts_in_answer']) for v in per.values()),
                 ref_finish=dict(Counter(v['ref_finish'] for v in per.values())), per_id=per)
     allp = [part(ri[k]['out_ids'], ai[k]['out_ids']) for k in keys]
-    out['part_all_pairs'] = dict(n=len(allp), median=statistics.median(allp), min=min(allp), max=max(allp))
+    pp = [p for p in allp if p is not None]
+    out['part_all_pairs'] = dict(n=len(allp), identical=len(allp) - len(pp), parted=len(pp),
+                                 median=statistics.median(pp) if pp else None, min=min(pp) if pp else None, max=max(pp) if pp else None)
     lo, hi = window
     for scope, ks in (('window', [k for k in keys if lo <= k[1] <= hi]), ('all', keys)):
         ta, tr = [ar[k]['tokens'] for k in ks], [rr[k]['tokens'] for k in ks]
