@@ -189,8 +189,9 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   past the offered act before the driver takes it.
 
 ### PB-17 Path noise read as an act's effect
-- **Evidence:** vLLM's control was token-identical on 2 of 104 (M3); a PC result reversed when paired (M4); on bed 4 every pair parts at a
-  median of about 90-106 tokens and no discordant pair's act came before that point (MR-57); PY4e's one-token cadence parts from a
+- **Evidence:** vLLM's control was token-identical on 2 of 104 (M3); a PC result reversed when paired (M4); on bed 4 the pairs that part
+  (310-313 of 336 per arm; 23-26 token-identical) part at a median of 80-89 tokens and no discordant pair's act came before that point
+  (MR-57, MR-78); PY4e's one-token cadence parts from a
   plain reference at the first token, so its reference runs at the same cadence.
 - **How not to repeat it:** read where arm and reference first part; a parting before the act is path noise.
 
@@ -787,7 +788,8 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **How not to repeat it:** before reading a per-pair cause, put the arm-against-reference parting beside an A/A of the same arm
   (`scripts/pc/aa_parting.py`); a gain with no act is a draw, not a silent act, unless a flag's counts say otherwise; check every flag that
   changes the flow without an event (here `--guard-progress`) by its count. Extends PB-17 (path noise) and CM-15; on llama-server the
-  noise floor of parting is the engine's, not the arm's.
+  noise floor of parting is the engine's, not the arm's. Two token-identical answers have no parting point: count them apart and leave
+  them out of the median and of "acts at or before the parting point" (MR-77, MR-78; `part()` in `replicate_parting.py`, `bed4_parting.py`).
 
 ---
 
@@ -966,8 +968,8 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **วิธีไม่ให้ซ้ำ:** ตัวอ่านทุกตัวข้าม token ของ software (รู้จาก record ไม่ใช่จากข้อความ); test ต้องให้ request วิ่งเลยจุดที่เสนอการแทรกแซงก่อนที่ driver จะรับ
 
 ### PB-17 path noise ถูกอ่านเป็นผลของการแทรกแซง
-- **หลักฐาน:** control ของ vLLM ได้ token ตรงกันแค่ 2 จาก 104 (M3); ผลบน PC กลับทิศเมื่อจับคู่ (M4); บน bed 4 ทุกคู่แยกทางที่ค่ากลางราว 90-106 token
-  และไม่มีคู่ที่ผลต่างกันคู่ไหนที่การแทรกแซงมาก่อนจุดนั้น (MR-57); จังหวะทีละ token ของ PY4e แยกจาก reference ธรรมดาตั้งแต่ token แรก reference จึงต้องรัน
+- **หลักฐาน:** control ของ vLLM ได้ token ตรงกันแค่ 2 จาก 104 (M3); ผลบน PC กลับทิศเมื่อจับคู่ (M4); บน bed 4 คู่ที่แยกทาง (310-313 จาก 336 คู่ต่อ arm;
+  อีก 23-26 คู่ได้ token ตรงกันทั้งคำตอบ) แยกที่ค่ากลาง 80-89 token และไม่มีคู่ที่ผลต่างกันคู่ไหนที่การแทรกแซงมาก่อนจุดนั้น (MR-57, MR-78); จังหวะทีละ token ของ PY4e แยกจาก reference ธรรมดาตั้งแต่ token แรก reference จึงต้องรัน
   ที่จังหวะเดียวกัน
 - **วิธีไม่ให้ซ้ำ:** ดูว่า arm กับ reference แยกกันครั้งแรกตรงไหน การแยกก่อนจุดแทรกแซงคือ path noise
 
@@ -1485,4 +1487,5 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   อยู่ใน `results/lanta/replication-2026-12-16/README.md` หัวข้อ "Engine repeat: batch or prompt cache")
 - **วิธีไม่ให้ซ้ำ:** ก่อนอ่านเหตุรายคู่ ให้วางจุดแยกของ arm เทียบ reference ไว้ข้าง A/A ของ arm เดียวกัน (`scripts/pc/aa_parting.py`); คำตอบที่ได้เพิ่มโดยไม่มีการกระทำ
   คือผลการสุ่ม ไม่ใช่การกระทำที่เงียบ เว้นแต่ตัวนับของ flag จะบอกเป็นอย่างอื่น; ตรวจทุก flag ที่เปลี่ยนการไหลโดยไม่มี event (ที่นี่คือ `--guard-progress`) จากตัวนับของมัน
-  ต่อยอดจาก PB-17 (path noise) และ CM-15; บน llama-server ระดับ noise ของจุดแยกมาจาก engine ไม่ใช่จาก arm
+  ต่อยอดจาก PB-17 (path noise) และ CM-15; บน llama-server ระดับ noise ของจุดแยกมาจาก engine ไม่ใช่จาก arm คำตอบสองคำตอบที่ token ตรงกันทั้งหมดไม่มีจุดแยก:
+  ให้นับแยกไว้ และไม่เอาไปคิดค่ากลางหรือนับ "การกระทำที่จุดแยกหรือก่อนหน้า" (MR-77, MR-78; `part()` ใน `replicate_parting.py` และ `bed4_parting.py`)

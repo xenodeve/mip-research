@@ -5,7 +5,7 @@ LANTA free with the same rows, seeds and flags, so only the environment changes.
 below is fixed before the run, and the result is labelled a replication (its rows were already read). It is read beside the PC result as
 a reference. LANTA records carry `4B NVFP4 · llama.cpp+MIP · LANTA A100`.
 
-**State (2026-12-16): A4 ran and is read (same direction, rule and reader; [Result: A4](#result-a4-tools-tl-gap-misses-2026-12-16)); A29 ran and is read (replicated, rule and reader; [Result: A29](#result-a29-tools-fresh-whole-bed-2026-12-16)); A9 is next.**
+**State (2026-12-16): A4 ran and is read (same direction, rule and reader; [Result: A4](#result-a4-tools-tl-gap-misses-2026-12-16)); A29 ran and is read (replicated, rule and reader; [Result: A29](#result-a29-tools-fresh-whole-bed-2026-12-16)); A9 and A10 have specs that dry on the PC's trees and wait for a ruling on A9's criterion (below) and the data copy; A9 is next.**
 The runner, the specs, the check, the paired read and the PC finish are tested on the PC (`tools/test_lanta_replicate.py`).
 
 ## The list, in order
@@ -16,8 +16,8 @@ Group A runs in this order. Each row gets a spec under `scripts/lanta/replicate/
 |---|---|---|---|---|---|
 | A4 | Tools TL-gap misses: 9 q x 8 seeds, control vs antiloop | [`tlgap-misses.json`](../../tools-b1/tlgap-misses.json) | samples 2-7: rule 12 vs 0, reader 10 vs 0 (5 q); right 57/57 vs 45/47 of 72 | `a4-tlmiss.env` | ran 2026-12-16, job 6810877: same direction (rule 8 vs 2, reader 7 vs 2 in the window) |
 | A29 | Tools fresh whole bed: 240 q x 2 | [`tlfresh-wholebed.json`](../../tools-b1/tlfresh-wholebed.json) | all 480 pairs: rule 12 vs 2, corrected 12 vs 2 (10 q) | `a29-tlfresh.env` | ran 2026-12-16, job 6811022: **replicated** (rule 14 vs 1, reader 13 vs 1) |
-| A9 | Tools fresh trade-off on right answers: 40 right-twice q x 8 seeds | `tlfresh-wholebed.json`, `stage3` | 0 right -> wrong over 320 arm answers (rule and reader); samples 2-7 3 vs 0 | to write | after A29 |
-| A10 | Search SE3 (a), own-article tier, check side | `results/modules-1201/se3-*.json` (the exact record is named in its spec) | as its record | to write | after A9 |
+| A9 | Tools fresh trade-off on right answers: 40 right-twice q x 8 seeds | `tlfresh-wholebed.json`, `stage3` | 0 right -> wrong over 320 arm answers (rule and reader); samples 2-7 3 vs 0 | `a9-tlfright.env` | spec written 2026-12-16, dries on the PC's tree; its measure (right -> wrong) needs a ruling ([A9 and A10](#a9-and-a10-specs-2026-12-16)) |
+| A10 | Search SE3 (a), own-article tier, check side | [`se3-check-oracle.json`](../../modules-1201/se3-check-oracle.json) | samples 0-1, 74 pairs: rule 17 vs 1 (12 q vs 1 q), reader 14 vs 2 | `a10-se3chk.env` | spec written 2026-12-16, dries on the PC's tree (runner keys `REP_EXACT_SCORE`, `REP_EXTRA_<arm>`, `REP_DATA` added for it); after A9 |
 | Bed 4 | Bed 4 final half, `stack` vs control (FP-c + FP-d, 60 q x 2) | `docs/INDEX.md` headline row, `results/` record named in its spec | reader 117 vs 97 of 120, `stack` alone right 20, control alone 0 | to write | last of group A |
 
 Not replicated, with the reason:
@@ -25,6 +25,56 @@ Not replicated, with the reason:
 - **Control-only rows** (SY6, SY7, the F first passes): there is no arm, so there is no lead to replicate.
 - **Box rows A18 and A33:** they wait for a port of the stored-box path.
 - **Ban rows:** they wait for PB-46 (i), the slow answer after `</think>` on LANTA.
+
+## A9 and A10: specs (2026-12-16)
+
+Both are at the client tree 859c79c (`run-859c79c`, as A29), copied from the PC runs' `setup` files; each value's source is written in
+the spec. `tools/test_lanta_replicate.py` checks the flags against the tree's own `smoke_l4.py`, the setup strings, the record's pairs,
+and runs `--dry` of every spec (smoke and full) against the PC's work folder.
+
+| | A9 `a9-tlfright.env` | A10 `a10-se3chk.env` |
+|---|---|---|
+| PC runs | `bed4/fp-tlfresh-r8-{control,antiloop}` (runner `tools-b1/run-tl859.sh`, ROWS `rows-tlfresh-right40.jsonl`, TAGP `tlfresh-r8`) | `bed4/fp-se3chk-own-ref` and `fp-se3chk-own-oracle` (runner `search/run-se3check.sh`), both arm `antiloop` |
+| arms here | `control`, `antiloop` (A29's flags) | `antiloop_ref`, `antiloop_oracle`: `smoke_l4.ANTILOOP` with `--exact-score` (`unset NOEXACT`); the second adds `--search-steer oracle --search-oracle {W}/search/se3-oracle-facts-check.jsonl` |
+| rows | `tools-b1/rows-tlfresh-right40.jsonl`, 40 lines, `53d1bca40b904ce5`; `register.json` beside it, `2e39bfcff324e5c2` | `search/rows-se3check-own.jsonl`, 37 lines, `6cdb218dd9dea752`; data `search/se3-oracle-facts-check.jsonl`, 60 lines, `5d706362bf376aa3` |
+| samples, seed, live, -c | 8, 1, 12 (np 13), 393216 | 2, 1, 6 (np 7), 262144 |
+| PC card | RTX 5060 Ti | RTX 4070 SUPER |
+| window, PC pairs | 2-7: rule 3 vs 0, reader 3 vs 0 (p 0.125); right -> wrong 0 over all 8 samples | 0-1: rule 17 vs 1, reader 14 vs 2 |
+| tokens on the PC | control 187,540, arm 191,968 (kept) | generated 410,368 and 485,817 (kept 237,068 and 285,835), wall 2,586 s and 3,388 s |
+| expected here | ~800 s + ~965 s at A29's LANTA rate (234 and 199 tok/s at live 12), ~0.5 h: `replicate-pair.sbatch` (3 h) | ~1.4 h at A4's 1.25x the PC rate (that ratio is the 5060 Ti at live 12; the A10 PC run was the 4070 SUPER at live 6, not measured on LANTA), tail by the longest answer: `replicate-pair-long.sbatch` (8 h) |
+
+**A9's criterion needs a ruling before its run.** What A9 measured on the PC is a trade-off on rows control got right: 0 right -> wrong
+over 320 arm answers, with 3 vs 0 in the window. The committed criterion reads the lead: 3 vs 0 can be at most **same direction**
+(p 0.125 is above the pass), 0 vs 0 is **no lead**, and more reference-only than arm-only is **not replicated**. It has no word for "no
+right answer turned wrong". The read's reference-only count is that measure; how it is judged (for instance: replicated when the
+reference-only count is 0 and the lead keeps its sign) is the master agent's or the developer's call, written here before the run.
+
+**A10 needs three runner keys, added 2026-12-16 (additive; the five earlier specs dry byte for byte as before):**
+`REP_EXACT_SCORE=1` keeps `--exact-score` in the flag check (the PC run had it; it adds a record field and changes neither `right` nor
+decoding); `REP_EXTRA_<arm>` is the PC setup's `extra:` field, put after the arm's flags, a path in it written `{W}/<relative>`;
+`REP_DATA` lists each such file with its sha256 prefix, checked as the rows are. The oracle retriever reads only that file (no DK1
+store, no dump, no network, no second model). Two things are read beside A10's result: SE1's mark fires on tokprob (k 64, `out64`)
+against thresholds frozen on the PC build, and the signal code is the same at 8fa1099, but LANTA's logits are another environment, so
+the count of arm answers with a `retrieved` steered value is reported (PC: 55 of 74; the reference 0); and the record's reader count
+is `se3_check_read.py`'s (verdict `same`), while `replicate_read.py` reads the triage route, not checked equal on the PC folders (that
+read opens `triage.json`). The smoke's one row (the rows' first, sample 0) was marked and steered on the PC. The job's check (`replicate_check.py`, `signal cand > 0` per arm) passes on the four PC folders (`fp-se3chk-own-ref`, `fp-se3chk-own-oracle`, `fp-tlfresh-r8-control`, `fp-tlfresh-r8-antiloop`): every one of the 74 reference answers has `cand` lines, so the reference does not fail it.
+
+**Commands on LANTA (after the commits are merged and pushed, the runner tree `R` made as for A4):**
+```
+# the data (no gold printed): rows-tlfresh-right40.jsonl -> $W/tools-b1/ (register.json is there from A4);
+# rows-se3check-own.jsonl and se3-oracle-facts-check.jsonl -> $W/search/  (mkdir -p $W/search && chmod 700 $W/search; chmod 600 the files)
+sha256sum $W/tools-b1/rows-tlfresh-right40.jsonl $W/search/rows-se3check-own.jsonl $W/search/se3-oracle-facts-check.jsonl | cut -c1-16
+#   must read 53d1bca40b904ce5, 6cdb218dd9dea752, 5d706362bf376aa3
+# A9 (tree run-859c79c is there from A29), after the ruling on its criterion:
+LANTA_REPO=$R REP_SPEC=a9-tlfright REP_DRY=1 SMOKE=1 LANTA_LEDGER=$P/ledger.tsv $P/bin/free-sbatch mip 'replication A9 dry' $R/scripts/lanta/replicate-pair-smoke.sbatch
+LANTA_REPO=$R REP_SPEC=a9-tlfright SMOKE=1 LANTA_LEDGER=$P/ledger.tsv $P/bin/free-sbatch mip 'replication A9 smoke' $R/scripts/lanta/replicate-pair-smoke.sbatch
+LANTA_REPO=$R REP_SPEC=a9-tlfright LANTA_LEDGER=$P/ledger.tsv $P/bin/free-sbatch mip 'replication A9' $R/scripts/lanta/replicate-pair.sbatch
+# A10, after A9: the same three lines with REP_SPEC=a10-se3chk and 'replication A10 ...', the full run on replicate-pair-long.sbatch;
+# after its smoke, beside check-<job>.txt's PASS, count the steered facts (the act path ran on LANTA):
+python3 -c "import json,sys; print(sum(any(e.get('what') == 'retrieved' for e in r.get('events') or ()) for r in json.load(open(sys.argv[1]))))" $RUNS/rep-a10-se3chk-smoke-<job>/antiloop_oracle/records.json   # a count only
+# billing: once each job runs, scontrol show job <id> | grep -o 'billing=[0-9]*' must say 0
+```
+Finish on the PC as for A4: `finish-pair-on-pc.sh <folder>/rep-a9-tlfright C:/Users/xenod/mip-work/run-859c79c scripts/lanta/replicate/specs/a9-tlfright.env` (A10 the same with its spec).
 
 ## Criterion (committed before any LANTA run)
 
@@ -148,6 +198,14 @@ On 2026-12-16, while it was locating the runners, the agent that built this prin
 `C:/Users/xenod/mip-work/tools-b1/register.json`. That file is the Tools `lookup` tool's data, from which the Tools answers come. The
 agent used none of it and read no row, gold, reply text or verdict. Everything else here was read as flag strings, counts, key names
 and sha256 prefixes.
+
+On 2026-12-16, while it located A9's runner, the agent that wrote the A9 and A10 specs printed the first ~600 bytes of
+`C:/Users/xenod/mip-work/bed4/fp-tlfresh-r8-control/launcher.out`. That file carries the API reader's output: two of its `disagree` lines
+showed the gold and the rule's value of two control answers (B1F-C-032#6 and B1F-C-040#6, both rows of A9's `rows-tlfresh-right40.jsonl`),
+and one line a reader's reason for a stuck answer. The agent used none of it; A9's rows were read before (stage 3 of the PC record), so the
+replication is labelled a replication as before. In the same session a search for stale parting figures over `results/` matched the
+first line of `results/token-channel/dev2/a/records.json` and `miss1/b/records.json`, printing the start of one record each (an id, its
+gold and the opening of the reply); those are development records of the token channel, not rows of any replication here.
 
 ## Result: A4 (Tools TL-gap misses), 2026-12-16
 

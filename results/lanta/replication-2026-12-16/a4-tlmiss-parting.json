@@ -116,7 +116,8 @@
     "arm_tokens": 316,
     "ref_tokens": 3050
    }
-  }
+  },
+  "identical": 0
  },
  "ref_only_window": {
   "n": 2,
@@ -158,7 +159,8 @@
     "arm_tokens": 6454,
     "ref_tokens": 356
    }
-  }
+  },
+  "identical": 0
  },
  "arm_only_all_samples": {
   "n": 10,
@@ -296,7 +298,8 @@
     "arm_tokens": 316,
     "ref_tokens": 3050
    }
-  }
+  },
+  "identical": 0
  },
  "ref_only_all_samples": {
   "n": 2,
@@ -338,13 +341,16 @@
     "arm_tokens": 6454,
     "ref_tokens": 356
    }
-  }
+  },
+  "identical": 0
  },
  "part_all_pairs": {
   "n": 72,
-  "median": 47.0,
+  "median": 46,
   "min": 2,
-  "max": 725
+  "max": 725,
+  "identical": 3,
+  "parted": 69
  },
  "tokens_window": {
   "pairs": 54,
@@ -545,5 +551,5 @@
   },
   "source": "C:/Users/xenod/mip-work/bed4/fp-tlmiss-{control,antiloop} records.json (right, tokens, answer_class)"
  },
- "read": "Every pair parts early (median token 47 of 72 pairs, 2-725), so no gain and no loss has an act at or before its parting point: by that test all 10 differing pairs are path noise. The 2 control-only answers part at tokens 2 and 31; control stopped right in 428 and 356 tokens, the arm went on (9,075 and 6,454 tokens) and its acts came much later (first at 8,790 and 4,476: loop closes, 2 answer rewinds + an answer close; 20 loop closes + a tool livelock + an answer close), ending stop and wrong, class guided by software (tool). They are touched losses: none of these acts puts a value (a loop close puts </think>, an answer close the cue, a rewind redraws), so there is no value to check; the PC had 0 such losses. Of the 8 window gains, control left 7 stuck; 3 carry an act in the arm answer (tool livelock + answer close), 5 none."
+ "read": "Every pair that parts does so early (69 of 72 part, median token 46, 2-725; 3 are token-identical and have no parting point, ERRATA MR-77), so no gain and no loss has an act at or before its parting point: by that test all 10 differing pairs are path noise. The 2 control-only answers part at tokens 2 and 31; control stopped right in 428 and 356 tokens, the arm went on (9,075 and 6,454 tokens) and its acts came much later (first at 8,790 and 4,476: loop closes, 2 answer rewinds + an answer close; 20 loop closes + a tool livelock + an answer close), ending stop and wrong, class guided by software (tool). They are touched losses: none of these acts puts a value (a loop close puts </think>, an answer close the cue, a rewind redraws), so there is no value to check; the PC had 0 such losses. Of the 8 window gains, control left 7 stuck; 3 carry an act in the arm answer (tool livelock + answer close), 5 none."
 }

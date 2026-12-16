@@ -5,7 +5,7 @@ Per arm, over the pooled runs: total and median tokens (thinking and after it), 
 the arm spent more or less, a bootstrap 95 % interval of the ratio of totals), how much of the total difference the 5 largest pairs
 carry, the difference split by the pair's outcome under the reader (both right, both wrong, arm only, reference only), and split by
 whether the arm's own act fired in that answer (its flag's own event; an arm with no own event, e.g. the stack against control, is
-not split). As every pair parts at a median of ~100 tokens on this server (bed4_parting.py), a difference where the act never fired
+not split). As the pairs that part do so at a median of 80-89 tokens on this server (bed4_parting.py; identical pairs left out, ERRATA MR-78), a difference where the act never fired
 is path noise, so it is the floor the act's answers are read against. Answers over 50,000 tokens and the loop closes are counted
 because a few long answers set a total.
 

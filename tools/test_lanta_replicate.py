@@ -28,7 +28,10 @@ SPECS = LANTA / 'replicate' / 'specs'
 BASH = shutil.which('bash')
 GIT = shutil.which('git')
 PCW = Path('C:/Users/xenod/mip-work')   # the PC's work folder: the checks against it skip where it is absent
-PCDIR = {'a4-tlmiss': 'tlmiss', 'a29-tlfresh': 'tlfresh'}
+PCDIR = {'a4-tlmiss': 'tlmiss', 'a29-tlfresh': 'tlfresh', 'a9-tlfright': 'tlfresh-r8'}
+# a spec arm -> (the PC run folder under bed4, the arm name in its `setup`) where it is not fp-<PCDIR>-<arm> and <arm>
+PCARM = {'a10-se3chk': {'antiloop_ref': ('fp-se3chk-own-ref', 'antiloop'), 'antiloop_oracle': ('fp-se3chk-own-oracle', 'antiloop')}}
+PCSERVER = {'a10-se3chk': 'gpu 0 (RTX 4070 SUPER)'}   # the others ran on GPU 1 (RTX 5060 Ti)
 
 sys.path.insert(0, str(LANTA))
 import replicate_check as RC   # noqa: E402
@@ -46,10 +49,11 @@ def spec(path):
     return out
 
 
-def smoke_sets(text):
-    """smoke_l4's PILOT_RECORD_ONLY and ANTILOOP_ACTS literals, read as text (the file is never run here)."""
+def smoke_sets(text, exact=False):
+    """smoke_l4's PILOT_RECORD_ONLY and ANTILOOP_ACTS literals, read as text (the file is never run here); --exact-score taken off
+    (NOEXACT=1, as pc_firstpass.sh's sed) unless the spec keeps it (REP_EXACT_SCORE=1, A10)."""
     got = {k: re.search(rf"^{k} = '([^']*)'$", text, re.M).group(1) for k in ('PILOT_RECORD_ONLY', 'ANTILOOP_ACTS')}
-    control = re.sub(r' *--exact-score', '', got['PILOT_RECORD_ONLY'])   # NOEXACT=1, as pc_firstpass.sh's sed
+    control = got['PILOT_RECORD_ONLY'] if exact else re.sub(r' *--exact-score', '', got['PILOT_RECORD_ONLY'])
     return dict(control=control, antiloop=f"{control} {got['ANTILOOP_ACTS']}")
 
 
@@ -82,7 +86,7 @@ class Specs(unittest.TestCase):
             p = subprocess.run([GIT, '-C', str(ROOT), 'show', f"{s['REP_TREE']}:scripts/colab/smoke_l4.py"], capture_output=True)
             if p.returncode:
                 self.skipTest(f"{s['REP_TREE'][:7]} not in this clone")
-            want = smoke_sets(p.stdout.decode('utf-8'))
+            want = smoke_sets(p.stdout.decode('utf-8'), exact=s.get('REP_EXACT_SCORE') == '1')
             for arm in s['REP_ARMS'].split():
                 self.assertEqual(s[f'REP_FLAGS_{arm}'], want[arm.split('_', 1)[0]], f'{f.name} {arm}')   # control_a: a copy of control
 
@@ -118,28 +122,78 @@ class Specs(unittest.TestCase):
                 self.assertEqual(s['REP_PC_RULE'], f"{rec['pairs_rule']['antiloop_only']} {rec['pairs_rule']['control_only']}")
                 self.assertEqual(s['REP_PC_READER'], f"{rec['pairs_corrected']['antiloop_only']} {rec['pairs_corrected']['control_only']}")
                 self.assertEqual(rec['control']['answers'], int(s['REP_ROWS_LINES']) * int(s['REP_SAMPLES']))
+            if s['REP_ID'] == 'a9-tlfright':   # stage 3 of the same record; its pairs are written as text ("arm-only 3 vs control-only 0 ...")
+                st = rec['stage3']
+                for key, scorer in (('REP_PC_RULE', 'rule'), ('REP_PC_READER', 'reader')):
+                    m = re.match(r'arm-only (\d+) vs control-only (\d+)', st['pairs_s2_7'][scorer])
+                    self.assertEqual(s[key], f'{m.group(1)} {m.group(2)}', key)
+                self.assertEqual(s['REP_WINDOW'], '2-7')
+                self.assertEqual(st['control']['answers'], int(s['REP_ROWS_LINES']) * int(s['REP_SAMPLES']))
+                self.assertIn(Path(s['REP_ROWS']).name, st['rows'])
+            if s['REP_ID'] == 'a10-se3chk':
+                pr = rec['tiers']['own']['pairs']
+                self.assertEqual(s['REP_PC_RULE'], f"{pr['rule']['arm_only']} {pr['rule']['ref_only']}")
+                self.assertEqual(s['REP_PC_READER'], f"{pr['reader']['arm_only']} {pr['reader']['ref_only']}")
+                self.assertEqual(s['REP_WINDOW'], '0-1')
+                self.assertEqual(rec['tiers']['own']['arm_answers'], int(s['REP_ROWS_LINES']) * int(s['REP_SAMPLES']))
+                self.assertTrue(rec['rows'].startswith(f"{s['REP_ROWS']}, {s['REP_ROWS_LINES']} q"), rec['rows'][:40])
+                self.assertIn(f"sha256 prefix {s['REP_ROWS_SHA16']}", rec['rows'])
+                name, sha = s['REP_DATA'].split('=')
+                self.assertIn(f'facts {Path(name).name} sha256 prefix {sha}', rec['rows'])
 
     def test_the_specs_match_the_pc_runs_where_they_are_here(self):
         for f, s in self.specs():
             d = PCW / 'bed4'
             if not d.exists():
                 self.skipTest('no PC work folder here')
-            if s['REP_ID'] not in PCDIR:   # an A/A spec has no PC run of its own (its sources: a4-tlmiss, checked above)
+            if s['REP_ID'] not in PCDIR and s['REP_ID'] not in PCARM:   # an A/A spec has no PC run of its own (its sources: a4-tlmiss)
                 continue
             for arm in s['REP_ARMS'].split():
-                setup = (d / f"fp-{PCDIR[s['REP_ID']]}-{arm}" / 'setup').read_text(encoding='utf-8')
-                self.assertIn(f"arm {arm}: {s[f'REP_FLAGS_{arm}']}; extra: ;", setup)
+                folder, name = PCARM.get(s['REP_ID'], {}).get(arm) or (f"fp-{PCDIR[s['REP_ID']]}-{arm}", arm)
+                setup = (d / folder / 'setup').read_text(encoding='utf-8')
+                extra = s.get(f'REP_EXTRA_{arm}', '').replace('{W}', PCW.as_posix())   # {W} is the work folder: the PC's own path there
+                self.assertIn(f"arm {name}: {s[f'REP_FLAGS_{arm}']}; extra: {extra};", setup)
                 self.assertIn(f"samples {s['REP_SAMPLES']};", setup)
                 self.assertIn(f"np {int(s['REP_LIVE']) + 1} -c {s['REP_CTX']} ", setup)
                 self.assertIn(f"signals {s['REP_SIGNALS']} k {s['REP_TOKPROB_K']}", setup)
+                self.assertRegex(setup, rf"; rows \S*/{re.escape(s['REP_ROWS'])}; ")   # C:/Users/... or /c/Users/...: the PC's work folder
                 self.assertIn('llama.cpp 598a4d9f2', setup)
-                self.assertEqual((d / f"fp-{PCDIR[s['REP_ID']]}-{arm}" / 'commit').read_text().strip(), s['REP_TREE'])
+                self.assertIn(PCSERVER.get(s['REP_ID'], 'gpu 1 (RTX 5060 Ti)'), setup)
+                self.assertEqual((d / folder / 'commit').read_text().strip(), s['REP_TREE'])
+            for c in s.get('REP_DATA', '').split():
+                name, sha = c.split('=')
+                self.assertEqual(hashlib.sha256((PCW / name).read_bytes()).hexdigest()[:16], sha, name)
             rows = PCW / s['REP_ROWS']
             self.assertEqual(rows.read_bytes().count(b'\n'), int(s['REP_ROWS_LINES']))
             self.assertEqual(hashlib.sha256(rows.read_bytes()).hexdigest()[:16], s['REP_ROWS_SHA16'])
-            for c in s['REP_COMPANIONS'].split():
+            for c in s.get('REP_COMPANIONS', '').split():
                 name, sha = c.split('=')
                 self.assertEqual(hashlib.sha256((rows.parent / name).read_bytes()).hexdigest()[:16], sha)
+
+
+    @unittest.skipUnless(BASH and GIT, 'no bash or git')
+    def test_every_spec_dries_against_the_pc_trees(self):
+        """replicate-pair.sh --dry on each spec with the PC's work folder as $W: the frozen tree at the SHA, the rows, companions and
+        data files at their sha256 prefixes, the flags the tree's own. Nothing is started or written (no run folder is made)."""
+        srv = Path('C:/AI/llama.cpp-mip2/build-w4a8-mip/bin/llama-server.exe')
+        if not (PCW / 'q4b-hf').exists() or not srv.exists():
+            self.skipTest('no PC work folder or server here')
+        runs = Path(tempfile.mkdtemp(prefix='lantadry'))
+        try:
+            for f, s in self.specs():
+                if not (PCW / f"run-{s['REP_TREE'][:7]}").exists():
+                    continue
+                e = dict(os.environ, LANTA_W=PCW.as_posix(), LANTA_REPO=ROOT.as_posix(), LANTA_SRV=srv.as_posix(),
+                         LANTA_GGUF=(PCW / 'gguf' / 'qwen35-4b-nvfp4-axion.gguf').as_posix(), LANTA_TOK=(PCW / 'q4b-hf').as_posix(),
+                         LANTA_RUNS=runs.as_posix(), RP_PORT='29990', RP_MIP_PORT='29991')
+                for smoke in ('0', '1'):
+                    p = subprocess.run([BASH, (LANTA / 'replicate-pair.sh').as_posix(), '--dry', f.as_posix()], capture_output=True,
+                                       text=True, env=dict(e, SMOKE=smoke), timeout=120)
+                    self.assertEqual(p.returncode, 0, f'{f.name} smoke {smoke}: {p.stdout[-400:]}')
+                    self.assertTrue(p.stdout.rstrip().endswith('DRY OK'), f.name)
+            self.assertEqual(list(runs.iterdir()), [])
+        finally:
+            shutil.rmtree(runs, ignore_errors=True)
 
 
 SMOKE_L4 = ("PILOT_RECORD_ONLY = '--channel --stream-detect --sandbox-gate --exact-score'\n"
@@ -280,6 +334,67 @@ class PairScript(PairLayout):
             self.assertIn(want, out, f'case {i}')
             self.assertEqual(list(self.runs.iterdir()), [], f'case {i}')
 
+    def test_exact_score_is_kept_only_when_the_spec_says_so(self):
+        """REP_EXACT_SCORE=1: the PC run kept --exact-score (NOEXACT unset, as A10's run-se3check.sh), so the arm's flags are the tree's
+        PILOT_RECORD_ONLY whole; without the key the runner strips it (NOEXACT=1, as A4 and A29)."""
+        ex = dict(REP_EXACT_SCORE='1', REP_FLAGS_control="'--channel --stream-detect --sandbox-gate --exact-score'",
+                  REP_FLAGS_antiloop="'--channel --stream-detect --sandbox-gate --exact-score --loop-close --answer-close'")
+        write_spec(self.spec, *self.args, **ex)
+        rc, out = self.run_pair()
+        self.assertEqual(rc, 0, out)
+        self.assertIn('/control --channel --stream-detect --sandbox-gate --exact-score --channel-port', out)
+        for i, over in enumerate((dict(ex, REP_EXACT_SCORE=None), dict(REP_EXACT_SCORE='1'), dict(ex, REP_EXACT_SCORE='yes'))):
+            write_spec(self.spec, *self.args, **over)
+            rc, out = self.run_pair()
+            self.assertNotEqual(rc, 0, f'case {i}: {out}')
+            self.assertIn('REP_EXACT_SCORE' if i == 2 else 'flags', out, f'case {i}')
+            self.assertEqual(list(self.runs.iterdir()), [], f'case {i}')
+
+    def extra_spec(self, **over):
+        """A10's shape: two arms of one kind, the second with an extra that names a data file under the work folder ({W})."""
+        d = self.w / 'work' / 'search'
+        d.mkdir(exist_ok=True)
+        (d / 'facts.jsonl').write_bytes(b'{"id": "q1"}\n')
+        sha = hashlib.sha256((d / 'facts.jsonl').read_bytes()).hexdigest()[:16]
+        s = dict(REP_ARMS="'antiloop_ref antiloop_oracle'", REP_REF='antiloop_ref', REP_FLAGS_control=None, REP_FLAGS_antiloop=None,
+                 REP_FLAGS_antiloop_ref=f"'{FLAGS['antiloop']}'", REP_FLAGS_antiloop_oracle=f"'{FLAGS['antiloop']}'",
+                 REP_EXTRA_antiloop_oracle="'--search-steer oracle --search-oracle {W}/search/facts.jsonl'",
+                 REP_DATA=f"'search/facts.jsonl={sha}'")
+        s.update(over)
+        write_spec(self.spec, *self.args, **s)
+        return sha
+
+    def test_an_arm_extra_names_a_checked_data_file_under_the_work_folder(self):
+        self.extra_spec()
+        rc, out = self.run_pair()
+        self.assertEqual(rc, 0, out)
+        run, w = (self.runs / 'rep-t-pair').as_posix(), (self.w / 'work').as_posix()
+        self.assertIn(f"--out {run}/antiloop_oracle {FLAGS['antiloop']} --search-steer oracle --search-oracle {w}/search/facts.jsonl "
+                      f"--channel-port", out)
+        self.assertIn(f"--out {run}/antiloop_ref {FLAGS['antiloop']} --channel-port", out)
+        self.assertIn('data search/facts.jsonl', out)
+        self.assertEqual(list(self.runs.iterdir()), [])
+
+    def test_an_arm_extra_refuses_what_does_not_hold(self):
+        cases = [
+            (lambda: (self.w / 'work' / 'search' / 'facts.jsonl').unlink(), {}, 'missing search/facts.jsonl'),
+            (None, dict(REP_DATA="'search/facts.jsonl=0000000000000000'"), 'not the spec'),
+            (None, dict(REP_DATA=None), 'not in REP_DATA'),
+            (None, dict(REP_EXTRA_antiloop_oracle="'--search-oracle C:/Users/x/facts.jsonl'"), 'not under {W}'),
+            (None, dict(REP_EXTRA_antiloop_oracle="'--search-oracle {W}/search/other.jsonl'"), 'not in REP_DATA'),
+            (None, dict(REP_EXTRA_mystery="'--x'"), 'REP_EXTRA_mystery'),
+        ]
+        for i, (breakit, over, want) in enumerate(cases):
+            self.tearDown()
+            self.setUp()
+            self.extra_spec(**over)
+            if breakit:
+                breakit()
+            rc, out = self.run_pair()
+            self.assertNotEqual(rc, 0, f'case {i}: {out}')
+            self.assertIn(want, out, f'case {i}')
+            self.assertEqual(list(self.runs.iterdir()), [], f'case {i}')
+
     def test_the_fallback_tree_is_checked_and_stated(self):
         rc, out = self.run_pair(RP_TREE_SHA=self.sha)   # the same tree under the override: passes, says fallback
         self.assertEqual(rc, 0, out)
@@ -338,6 +453,7 @@ ap.add_argument('--rows'); ap.add_argument('--samples', type=int); ap.add_argume
 ap.add_argument('--resume', action='store_true')
 a, _ = ap.parse_known_args()
 out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+(out / 'argv.json').write_text(json.dumps(sys.argv[1:]))   # what the runner passed (tests read it)
 rows = [json.loads(x) for x in Path(a.rows).read_text().splitlines() if x.strip()]
 kept = json.loads((out / 'records.json').read_text()) if a.resume and (out / 'records.json').exists() else []
 have = {(r['id'], r['sample']) for r in kept}
@@ -467,6 +583,28 @@ class Resume(PairLayout):
             self.assertIn('A/A', setup)
             self.assertTrue((self.run_dir / 'AA-DONE').exists())        # read on the token ids, no API reader
             self.assertFalse((self.run_dir / 'READER-PENDING').exists())
+
+    def test_go_passes_an_arm_extra_with_its_data_path_and_writes_it_in_setup(self):
+        d = self.w / 'work' / 'search'
+        d.mkdir()
+        (d / 'facts.jsonl').write_bytes(b'{"id": "q1"}\n')
+        sha = hashlib.sha256((d / 'facts.jsonl').read_bytes()).hexdigest()[:16]
+        write_spec(self.spec, *self.args, REP_ARMS="'antiloop_ref antiloop_oracle'", REP_REF='antiloop_ref', REP_FLAGS_control=None,
+                   REP_FLAGS_antiloop=None, REP_FLAGS_antiloop_ref=f"'{FLAGS['antiloop']}'", REP_FLAGS_antiloop_oracle=f"'{FLAGS['antiloop']}'",
+                   REP_EXTRA_antiloop_oracle="'--search-steer oracle --search-oracle {W}/search/facts.jsonl'",
+                   REP_DATA=f"'search/facts.jsonl={sha}'")
+        rc, out = self.run_pair('--go', SLURM_JOB_ID='41', RP_HEALTH_TRIES='20')
+        self.assertEqual(rc, 0, out)
+        w = (self.w / 'work').as_posix()
+        argv = json.loads((self.run_dir / 'antiloop_oracle' / 'argv.json').read_text(encoding='utf-8'))
+        self.assertEqual(argv[argv.index('--search-oracle') + 1], f'{w}/search/facts.jsonl')
+        self.assertIn('--search-steer', argv)
+        self.assertNotIn('--search-steer', json.loads((self.run_dir / 'antiloop_ref' / 'argv.json').read_text(encoding='utf-8')))
+        setup = (self.run_dir / 'setup').read_text(encoding='utf-8')
+        self.assertIn(f"arm antiloop_oracle: {FLAGS['antiloop']}; extra: --search-steer oracle --search-oracle {{W}}/search/facts.jsonl", setup)
+        self.assertIn(f"arm antiloop_ref: {FLAGS['antiloop']}\n", setup)
+        self.assertIn(f'data search/facts.jsonl={sha} (sha256 prefixes checked; {{W}} = {w})', setup)
+        self.assertTrue((self.run_dir / 'READER-PENDING').exists())
 
     def test_a_one_server_aa_with_one_copy_finished_is_refused(self):
         # copy b alone on a new server would be the fresh-server condition under a setup that says one server for every arm
@@ -795,6 +933,68 @@ class AaCompare(unittest.TestCase):
         ast.parse(src, feature_version=(3, 6))
         for bad in ('quantiles', 'missing_ok', 'records.json', 'triage', 'verdicts', 'inflight', ':='):
             self.assertNotIn(bad, src, bad)
+
+
+class Parting(unittest.TestCase):
+    """The parting point of two token streams (ERRATA MR-77, PB-48): two identical streams have none, so they are counted apart and
+    left out of the median and of "acts at or before the parting point"; a strict prefix parts at its own end (as aa_compare.py).
+    scripts/lanta/replicate_parting.py and scripts/pc/bed4_parting.py."""
+    def setUp(self):
+        self.w = Path(tempfile.mkdtemp(prefix='lantapt'))
+        import replicate_parting
+        sys.path.insert(0, str(ROOT / 'scripts' / 'pc'))
+        import bed4_parting
+        self.RP, self.BP = replicate_parting, bed4_parting
+
+    def tearDown(self):
+        shutil.rmtree(self.w, ignore_errors=True)
+
+    def test_part_has_no_point_for_identical_streams(self):
+        for part in (self.RP.part, self.BP.part):
+            self.assertIsNone(part([1, 2, 3], [1, 2, 3]))
+            self.assertIsNone(part([], []))
+            self.assertEqual(part([1, 2, 3], [1, 9, 3]), 1)
+            self.assertEqual(part([5], [6]), 0)
+            self.assertEqual(part([1, 2], [1, 2, 3]), 2)   # a strict prefix parts at its own end
+
+    def test_bed4_summary_counts_identical_apart(self):
+        a = {('q0', 0): [1, 2, 3, 4, 5, 6, 7, 8, 9], ('q1', 0): [1, 2, 3], ('q2', 0): [4, 4], ('q3', 0): [7, 8, 9, 9]}
+        b = {('q0', 0): [1, 2, 3, 4, 5, 6, 7, 8, 9], ('q1', 0): [1, 0, 3], ('q2', 0): [5, 4], ('q3', 0): [7, 8, 9, 1]}
+        s = self.BP.summary(a, b)
+        self.assertEqual((s['pairs'], s['identical'], s['parted']), (4, 1, 3))
+        self.assertEqual((s['median'], s['min'], s['max']), (1, 0, 3))   # over 0, 1, 3; never the identical pair at its length 9
+        self.assertIsNone(self.BP.summary({('q', 0): [1]}, {('q', 0): [1]})['median'])
+
+    def run_pair(self):
+        """Three pairs: one identical with an act in it, one parting at 2 with an act at 1, one parting at 0 with an act at 5."""
+        P = [1, 2]
+        streams = {('q0', 0): ([3, 4, 5, 6], [3, 4, 5, 6]), ('q1', 0): ([3, 4, 5, 6], [3, 4, 9, 6]), ('q2', 0): ([7, 7], [8, 7])}
+        acts = {('q0', 0): [dict(kind='loop close', at=2)], ('q1', 0): [dict(kind='loop close', at=1)],
+                ('q2', 0): [dict(kind='answer close', at=5)]}
+        for side, j in (('control', 0), ('antiloop', 1)):
+            d = self.w / side
+            write_ids(d, {k: (P, v[j]) for k, v in streams.items()})
+            recs = [dict(id=q, sample=s, finish='stop', right=True, tokens=4, answer_class='model_own',
+                         events=acts[(q, s)] if side == 'antiloop' else []) for (q, s) in streams]
+            (d / 'records.json').write_text(json.dumps(recs), encoding='utf-8')
+        ids = ['q0#0', 'q1#0', 'q2#0']
+        blk = dict(rule=dict(arm_only_ids=ids, ref_only_ids=[]), corrected=dict(arm_only_ids=[], ref_only_ids=[]))
+        (self.w / 'read-pair.json').write_text(json.dumps(dict(window=blk, all_samples=blk)), encoding='utf-8')
+        return self.RP.read(self.w, window=(0, 0))
+
+    def test_replicate_parting_leaves_identical_pairs_out(self):
+        r = self.run_pair()
+        pa = r['part_all_pairs']
+        self.assertEqual((pa['n'], pa['identical'], pa['parted']), (3, 1, 2))
+        self.assertEqual((pa['median'], pa['min'], pa['max']), (1, 0, 2))   # over 0 and 2; the identical pair is not at 4
+        per = r['arm_only_window']['per_id']
+        self.assertIsNone(per['q0#0']['part_at'])
+        self.assertEqual(per['q0#0']['acts_before_part'], {})              # no parting point: no act "before" it
+        self.assertEqual(per['q0#0']['acts_in_answer'], {'loop close': 1})
+        self.assertEqual(per['q1#0']['acts_before_part'], {'loop close': 1})
+        self.assertEqual(per['q2#0']['acts_before_part'], {})
+        self.assertEqual(r['arm_only_window']['with_act_before_part'], 1)
+        self.assertEqual(r['arm_only_window']['identical'], 1)
 
 
 class Jobs(unittest.TestCase):

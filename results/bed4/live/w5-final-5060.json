@@ -167,7 +167,8 @@
   "wins_by_form": "most reader wins write the exact fraction or mixed number where stack boxed a cut decimal or the integer part"
  },
  "parting": {
-  "all_four_runs": "prompt ids equal on every key; pairs part at a median of ~90-106 tokens; own act (bed4_tokens.own_act) at or before the parting point: closing-line 0 / 336, relation-put 1, suppress-wrong 4, and in 0 of the 17 / 19 / 18 reader-discordant pairs"
+  "all_four_runs": "prompt ids equal on every key; pairs part at a median of ~90-106 tokens; own act (bed4_tokens.own_act) at or before the parting point: closing-line 0 / 336, relation-put 1, suppress-wrong 4, and in 0 of the 17 / 19 / 18 reader-discordant pairs",
+  "all_four_runs_corrected_2026_12_16": "ERRATA MR-78: identical pairs left out (scripts/pc/bed4_parting.py --rule, ids only): closing-line 313 of 336 part (23 identical), median 89; relation-put 310 (26), median 86; suppress-wrong 313 (23), median 80; the own-act counts 0 / 1 / 4 unchanged"
  },
  "tokens": {
   "st-closing-line": {

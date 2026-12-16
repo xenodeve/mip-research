@@ -169,8 +169,8 @@ passes on every arm of every run (every steered value checked is right), every a
 | `st-suppress-wrong` | a known-wrong value's tokens lowered at an `=` | +8 / -6 | +12 / -6 (p 0.12) | +10 / -6 | x1.22 (1.07-1.39) | not shown at n = 168 q; not stopped |
 
 By answer class (reader): `stack` right 302 / 309 guided by software and 12 / 27 the model's own; the wins are 9 guided + 5 own (`st-closing-line`), 8 + 6 (`st-relation-put`), 7 + 5 (`st-suppress-wrong`). Most of the reader's wins are answers that box the exact fraction or mixed number where `stack` boxed a decimal cut at 9-16 places,
-left open (`...`) or the integer part. The same seed does not keep one path across arms on this server: every pair parts at a median of
-about 90-106 tokens, and in none of the 17-19 discordant pairs per arm did the arm's own act come before that point, so a lead reads the
+left open (`...`) or the integer part. The same seed does not keep one path across arms on this server: over the four runs 310-313 of
+336 pairs per arm part (23-26 are token-identical), at a median of 80-89 tokens (ERRATA MR-78), and in none of the 17-19 discordant pairs per arm did the arm's own act come before that point, so a lead reads the
 config in aggregate, not one answer the act changed.[^w5part] Tokens: `st-closing-line` and `st-relation-put` spend the same as `stack`
 within noise; `st-suppress-wrong` spends 22 % more (183 pairs more, 129 fewer, p 0.003), +226 k of it in the 80 answers where it acted
 and +426 k in answers where it never acted, so the extra is not only its act's (`scripts/pc/bed4_tokens.py`). Record:

@@ -195,7 +195,8 @@
     "arm_tokens": 608,
     "ref_tokens": 1232
    }
-  }
+  },
+  "identical": 0
  },
  "ref_only_window": {
   "n": 1,
@@ -218,7 +219,8 @@
     "arm_tokens": 7574,
     "ref_tokens": 561
    }
-  }
+  },
+  "identical": 0
  },
  "arm_only_all_samples": {
   "n": 15,
@@ -407,7 +409,8 @@
     "arm_tokens": 608,
     "ref_tokens": 1232
    }
-  }
+  },
+  "identical": 0
  },
  "ref_only_all_samples": {
   "n": 1,
@@ -430,13 +433,16 @@
     "arm_tokens": 7574,
     "ref_tokens": 561
    }
-  }
+  },
+  "identical": 0
  },
  "part_all_pairs": {
   "n": 480,
-  "median": 75.5,
+  "median": 53.0,
   "min": 0,
-  "max": 726
+  "max": 642,
+  "identical": 68,
+  "parted": 412
  },
  "tokens_window": {
   "pairs": 480,
