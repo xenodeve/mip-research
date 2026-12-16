@@ -4,8 +4,25 @@ The integration gate (`scripts/lanta/integration-gate.sbatch` around the tree's 
 code module sets (`code-*`, `block-parse` and `modules-all-code` are 17 of the 33 module sets in `q3-stamp-5317b1b.json`; which of
 them start a box was not counted) through PY1's
 runner (`scripts/pc/py1_oracle.Runner`), which starts `serve/sandbox/isolation.Isolation` and runs `python -I -B py1_runner.py` in
-the box. The no-wall backend is not allowed on LANTA, so this plan builds a walled one. CPU only, nothing here has run on LANTA:
-the code is tested on the PC with hermetic tests, and the LANTA steps below are for the master agent to run.
+the box. The no-wall backend is not allowed on LANTA, so this plan builds a walled one. CPU only. The plan was written before any
+run (the code tested on the PC with hermetic tests, the LANTA steps for the master agent to run); what the LANTA runs showed is in
+"Status" below.
+
+## Status (2026-12-16, read from `rehearsal-2026-12-16/README.md`; the Q3 gate has no model output, LANTA CPU side)
+
+- **The box smoke failed with EAGAIN** (job 6811990, tree c506a76): bwrap's `Creating new namespace failed: Resource temporarily
+  unavailable`, the process cap on bwrap itself (open decision 3 below).
+- **It was fixed** by setting the `RLIMIT_NPROC` 32 cap inside the box instead of on bwrap (`NPROC_LAUNCHER`; in tree `bb7e4c9`), and
+  **the smoke then passed** (job 6812054).
+- **The full Q3 gate passed on LANTA for `bb7e4c9`:** job 6812084, 81 flag sets, walled box (bubblewrap 0.13.1, box python 3.11.9),
+  stamp `results/modules-1201/q3-stamp-bb7e4c9.json`. Open decision 1 (a new frozen tree) is met by `bb7e4c9`; on open
+  decision 2 (the sha256), the gate ran with bubblewrap 0.13.1 and no independent second check is recorded.
+- **The unit suite at `bb7e4c9` failed once** (job 6812083), only in the `build-bwrap.sh` hex-range locale test (a frontend build
+  script, not the box). `8e0d7d1` fixes it; the suite there is rc 0 (job 6812169), and `git diff --stat bb7e4c9 8e0d7d1` is that one file.
+- **Still owed:** a live probe that the 32-process cap holds inside the box (a fork loop that stops near 32 while the gate's other
+  tasks do not count). The gate passing shows the box starts and runs the code sets; it does not show the cap.
+- **Scope:** the fork rounds (the fork stage's py4fal and py4fta arms) read box values from the bank and never start the box, so
+  this gate is for the code module sets and any live code check, not for the fork stage's runs.
 
 ## What LANTA has (probe job 6811796, `rehearsal-2026-12-16/ban-carry-replay-6811796-probe.txt`; compute node x1001c0s0b0n0)
 
@@ -167,8 +184,9 @@ The frontend, at a runner commit that holds this change:
      own count against 32, and the box namespace's parent-level max is the job's own limit, so only the box's tasks count: bwrap's
      pid 1 among them, so a program has about 30. A nested user namespace inside the box is still charged to the box's level. The
      none backend keeps the cap on the spawned program as before; Windows is unchanged.
-   - **Still to check live:** the smoke on a new frozen tree that holds this change (the gate imports the tree's own
-     `isolation.py`), and a fork loop inside the box that stops near 32 while the gate's other tasks do not count.
+   - **Checked live (2026-12-16):** the smoke on the tree that holds this change passed (job 6812054) and the full gate passed
+     (job 6812084, `bb7e4c9`). **Still to check live:** a fork loop inside the box that stops near 32 while the gate's other
+     tasks do not count.
    - **The signature, for next time:** a box run that ends at once with bwrap's `Resource temporarily unavailable` on
      `Creating new namespace` is an NPROC cap on bwrap, not a broken build.
    - **The smoke's `setup-<job>.txt` records** the kernel and the user's task count on the node, threads included.
