@@ -9,7 +9,9 @@
 #   steps, in order:
 #     dirs              the folders under $MIP, runs/ and work/ chmod 700 (gold: the banks and run outputs are under them)
 #     runner REF        $REPO at REF (a commit or a pushed branch of xenodeve/mip-research): fetch, then a detached checkout
-#     tree              $W/run-<7>: a git worktree of $REPO at the frozen commit, clean
+#     tree [SHA]        $W/run-<7>: a git worktree of $REPO at SHA (default the frozen commit $FROZEN), detached, clean; a replication
+#                       (scripts/lanta/replicate-pair.sh) runs from its own per-SHA tree, never from $REPO, which other jobs read while
+#                       they run. The tree holds the repository at that commit only: no rows, bank, register or gold (those are under $W)
 #     env               the conda env $ENV_DIR (python 3.11.9), CONDA_PKGS_DIRS under $MIP, not home      (download, < 5 min)
 #     pip               scripts/lanta/requirements-lanta.txt into the env, pinned to the PC's versions    (download, < 5 min)
 #     torch             torch 2.14.0, the CPU wheel, as on the PC (the suite's tests that import it)      (download, < 5 min)
@@ -39,14 +41,16 @@ case $STEP in
     git -C "$REPO" checkout -q --detach "$C" && say "ok: $REPO at $(git -C "$REPO" rev-parse --short HEAD)"
     ;;
   tree)
-    T=$W/run-${FROZEN:0:7}
+    SHA=${1:-$FROZEN}
+    SHA=$(git -C "$REPO" rev-parse --verify -q "$SHA^{commit}") || { say "no commit ${1:-$FROZEN} in $REPO (run the runner step to fetch)"; exit 1; }
+    T=$W/run-${SHA:0:7}
     if [ ! -e "$T" ]; then
       git -C "$REPO" worktree prune
-      git -C "$REPO" worktree add -q --detach "$T" "$FROZEN" || { say "worktree add failed"; exit 1; }
+      git -C "$REPO" worktree add -q --detach "$T" "$SHA" || { say "worktree add failed"; exit 1; }
     fi
-    [ "$(git -C "$T" rev-parse HEAD)" = "$FROZEN" ] || { say "$T is not at $FROZEN"; exit 1; }
+    [ "$(git -C "$T" rev-parse HEAD)" = "$SHA" ] || { say "$T is not at $SHA"; exit 1; }
     git -C "$T" diff --quiet HEAD && [ -z "$(git -C "$T" status --porcelain)" ] || { say "$T has changes"; exit 1; }
-    say "ok: $T at $FROZEN, clean"
+    say "ok: $T at $SHA, clean"
     ;;
   env)
     module load Miniforge3/25.3.0-3 || exit 1

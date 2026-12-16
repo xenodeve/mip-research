@@ -1,0 +1,150 @@
+#!/bin/bash
+# replicate-pair.sh: one PC-layer paired result rerun on LANTA (AGENTS.md, "The cycle with LANTA": PC results are replicated on LANTA to
+# confirm the trend; results/lanta/replication-2026-12-16/README.md). The reference arm, then the arm, both fresh, one after the other on
+# ONE llama-server on the job's one card, through the frozen tree's own first-pass entry (tools/igc/tir4b.py run), as the PC's
+# scripts/pc/pc_firstpass.sh runs it, ported: no /proc/<pid>/winpid, no engine_lock.py (a Slurm job owns its card), no nvidia-smi -i 1, no
+# C:/ path, the card left as Slurm set it, no API reader (its key stays on the PC: the folder ends READER-PENDING; the PC side is
+# scripts/lanta/finish-pair-on-pc.sh).
+#   bash replicate-pair.sh --dry|--go SPEC
+#   SPEC  an arm spec, scripts/lanta/replicate/specs/<id>.env (rows, seeds, samples, the flags of each arm copied from the PC run's setup
+#         files, the signals, the tree's full SHA, the read window and the PC's pairs; each value's source is written in the spec)
+#   --dry checks everything below and prints the commands; it starts nothing and writes nothing (no Python: it may run on the frontend)
+#   --go  runs them (inside a Slurm job: scripts/lanta/replicate-pair.sbatch)
+# Checked before anything runs: the spec complete; the tree ($W/run-<7>, made by `setup.sh tree SHA`) at the spec's SHA and clean; each
+# arm's flags equal to the tree's own scripts/colab/smoke_l4.py (PILOT_RECORD_ONLY minus --exact-score, plus ANTILOOP_ACTS for the arm),
+# read as text; the rows ($W/<REP_ROWS>) and each companion beside them (register.json: the rows name it by a relative path) at the
+# spec's line count and sha256 prefix; the server, the weights and the tokenizer folder present.
+# SMOKE=1: one row (--limit 1), one seed (--samples 1), both arms, its own folder ($RUNS/rep-<id>-smoke-<job>): it shows the tree speaks to
+# LANTA's server, the signals arrive (counted from the records) and no request was refused (scripts/lanta/replicate_check.py).
+# Environment (the sbatch sets them; tests set them too): W REPO SRV GGUF TOKDIR RUNS (lanta-env.sh, each overridable by LANTA_*),
+# RP_TREE (default $W/run-<7>), RP_RUN (the run folder), RP_GPU (the card: Slurm's CUDA_VISIBLE_DEVICES), RP_PORT, RP_MIP_PORT,
+# RP_HEALTH_TRIES (the server's start wait in 2 s tries, default 300), RP_PY (python), SLURM_JOB_ID.
+# Resumable: an arm whose log ends `tir4b exit 0` is kept; an arm that started and did not finish (a TERM, a crash) is refused: move it
+# aside and run again (as the PC runner, run-tlmiss.sh). SIGTERM (the sbatch's lead signal, forwarded): the arm and the server are
+# stopped, TERM is written, the arm's log gets its exit line; the check still runs and says FAIL.
+# MathBackend: MIP_EXPR_DEVICE unset, so Fraction (the PC ran MIP_EXPR_DEVICE=cuda; the frozen trees' CUDA path opens a Windows DLL).
+set -u
+MODE=${1:-}; SPEC=${2:-}
+case $MODE in --dry|--go) ;; *) echo "usage: bash replicate-pair.sh --dry|--go SPEC"; exit 2 ;; esac
+[ -f "$SPEC" ] || { echo "no spec $SPEC"; exit 2; }
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+. "$HERE/lanta-env.sh"
+fail() { echo "replicate-pair: $*"; exit 3; }
+. "$SPEC"
+for v in REP_ID REP_TREE REP_ROWS REP_ROWS_LINES REP_ROWS_SHA16 REP_SAMPLES REP_SEED REP_LIVE REP_CTX REP_ARMS REP_REF REP_WINDOW \
+         REP_PC_RULE REP_PC_READER; do
+  [ -n "${!v:-}" ] || fail "the spec has no $v"
+done
+for a in $REP_ARMS; do V=REP_FLAGS_$a; [ -n "${!V:-}" ] || fail "the spec has no REP_FLAGS_$a"; done
+PY=${RP_PY:-python}
+TREE=${RP_TREE:-$W/run-${REP_TREE:0:7}}
+JOB=${SLURM_JOB_ID:-nojob}
+SMOKE=${SMOKE:-0}
+if [ "$SMOKE" = 1 ]; then SAMPLES=1; LIMIT="--limit 1"; N=1; RUN=${RP_RUN:-$RUNS/rep-$REP_ID-smoke-$JOB}
+else SAMPLES=$REP_SAMPLES; LIMIT=; N=$((REP_ROWS_LINES * REP_SAMPLES)); RUN=${RP_RUN:-$RUNS/rep-$REP_ID}; fi
+ROWS=$W/$REP_ROWS
+GPU=${RP_GPU:-${CUDA_VISIBLE_DEVICES:-}}; PORT=${RP_PORT:-}; MIP_PORT=${RP_MIP_PORT:-}
+[ -n "$PORT" ] && [ -n "$MIP_PORT" ] || fail "RP_PORT and RP_MIP_PORT must be set (the sbatch sets them from the job id)"
+
+# ---- the tree: at the spec's SHA, clean, and its own flag sets equal to the spec's --------------------------------------------------
+[ -d "$TREE" ] || fail "missing tree $TREE (make it: bash \$REPO/scripts/lanta/setup.sh tree $REP_TREE)"
+[ "$(git -C "$TREE" rev-parse HEAD 2>/dev/null)" = "$REP_TREE" ] || fail "the tree $TREE is not at $REP_TREE"
+git -C "$TREE" diff --quiet HEAD && [ -z "$(git -C "$TREE" status --porcelain)" ] || fail "the tree $TREE is not clean"
+SL=$TREE/scripts/colab/smoke_l4.py
+REC=$(sed -n "s/^PILOT_RECORD_ONLY = '\(.*\)'\$/\1/p" "$SL" | tr -d '\r' | sed 's/ *--exact-score//')
+ACTS=$(sed -n "s/^ANTILOOP_ACTS = '\(.*\)'\$/\1/p" "$SL" | tr -d '\r')
+[ -n "$REC" ] && [ -n "$ACTS" ] || fail "cannot read PILOT_RECORD_ONLY / ANTILOOP_ACTS in $SL"
+for a in $REP_ARMS; do
+  V=REP_FLAGS_$a
+  case $a in control) WANT=$REC ;; antiloop) WANT="$REC $ACTS" ;; *) fail "arm $a: only control and antiloop are built (smoke_l4 sets)" ;; esac
+  [ "${!V}" = "$WANT" ] || fail "arm $a: the spec's flags are not the tree's own (spec '${!V}', tree '$WANT')"
+done
+# ---- the rows and their companions: the line count and sha256 prefix (never printed) --------------------------------------------------
+[ -s "$ROWS" ] || fail "missing rows $ROWS"
+GOT="$(wc -l < "$ROWS") $(sha256sum "$ROWS" | cut -c1-16)"
+[ "$GOT" = "$REP_ROWS_LINES $REP_ROWS_SHA16" ] || fail "the rows $ROWS are not the spec's ($GOT, spec $REP_ROWS_LINES $REP_ROWS_SHA16)"
+for c in ${REP_COMPANIONS:-}; do
+  f=$(dirname "$ROWS")/${c%%=*}
+  [ -s "$f" ] || fail "missing ${c%%=*} beside the rows ($f)"
+  [ "$(sha256sum "$f" | cut -c1-16)" = "${c##*=}" ] || fail "${c%%=*} is not the spec's (sha256 prefix ${c##*=})"
+done
+for x in "$SRV" "$GGUF" "$TOKDIR"; do [ -e "$x" ] || fail "missing $x"; done
+
+# ---- the commands ---------------------------------------------------------------------------------------------------------------------
+SIGENV=; [ -n "${REP_SIGNALS:-}" ] && SIGENV="MIP_CHANNEL_SIGNALS=$REP_SIGNALS MIP_CHANNEL_TOKPROB_K=${REP_TOKPROB_K:-64}"
+SRVARGS="-m $GGUF -ngl 999 -c $REP_CTX -np $((REP_LIVE + 1)) -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port $PORT --no-webui"
+tir_args() {   # the arm's tir4b command line, as pc_firstpass.sh writes it (plus --limit for the smoke)
+  local V=REP_FLAGS_$1
+  echo "tools/igc/tir4b.py run --model $TOKDIR --server http://127.0.0.1:$PORT --rows $ROWS --samples $SAMPLES --seed $REP_SEED --ids --live $REP_LIVE --out $RUN/$1 ${!V} --channel-port $MIP_PORT $LIMIT"
+}
+if [ $MODE = --dry ]; then
+  echo "spec $REP_ID ($SPEC): tree $TREE at ${REP_TREE:0:7}, rows $REP_ROWS ($REP_ROWS_LINES lines), smoke $SMOKE, $N answers per arm"
+  echo "server: CUDA_VISIBLE_DEVICES=${GPU:-<as Slurm sets it>} MIP_CHANNEL=127.0.0.1:$MIP_PORT $SIGENV $SRV $SRVARGS"
+  for a in $REP_ARMS; do echo "arm $a: (cd $TREE && PYTHONPATH=$TREE $SIGENV $PY $(tir_args $a))"; done
+  echo "run folder $RUN (not made by --dry)"
+  echo "DRY OK"
+  exit 0
+fi
+
+# ---- --go ------------------------------------------------------------------------------------------------------------------------------
+case $GPU in ''|*,*) fail "the card is '$GPU': one GPU expected" ;; esac
+mkdir -p "$RUN" && chmod 700 "$RUN"
+TODO=
+for a in $REP_ARMS; do
+  if [ -f "$RUN/$a.log" ] && [ "$(grep '^tir4b exit' "$RUN/$a.log" | tail -n 1)" = 'tir4b exit 0' ]; then echo "arm $a already finished: kept"; continue; fi
+  [ -e "$RUN/$a" ] || [ -e "$RUN/$a.log" ] && { echo "arm $a in $RUN started and did not finish: move it aside first ($RUN/$a, $RUN/$a.log)"; exit 5; }
+  TODO="$TODO $a"
+done
+SRV_SHA=$(sha256sum "$SRV" | cut -d' ' -f1)
+{
+  echo "env $ENV_LABEL; replication of $REP_ID (${REP_NAME:-}) against ${REP_PC_LABEL:-the PC layer} (${REP_PC_RECORD:-})"
+  echo "job $JOB on $(hostname), partition ${SLURM_JOB_PARTITION:-?}, $(date -Is); smoke $SMOKE"
+  echo "gpu CUDA_VISIBLE_DEVICES=$GPU; $(nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader 2>&1 | head -n 1)"
+  echo "server $SRV sha256 $SRV_SHA ($("$SRV" --version 2>&1 | tr '\n' ' ' | cut -c1-200)); PC: ${REP_PC_SERVER:-?}"
+  echo "server flags: $SRVARGS; MIP_CHANNEL 127.0.0.1:$MIP_PORT; $SIGENV"
+  echo "gguf $GGUF sha256 $(sha256sum "$GGUF" | cut -c1-16)"
+  echo "tree $REP_TREE ($TREE, clean)"
+  echo "runner $REPO $(git -C "$REPO" rev-parse HEAD 2>/dev/null)"
+  echo "rows $REP_ROWS ${GOT% *} lines sha256 ${GOT#* }"   # measured here (finish-pair-on-pc.sh checks the PC's rows against it)
+  echo "companions ${REP_COMPANIONS:-none} (sha256 prefixes checked)"
+  for a in $REP_ARMS; do V=REP_FLAGS_$a; echo "arm $a: ${!V}"; done
+  echo "samples $SAMPLES seed $REP_SEED live $REP_LIVE np $((REP_LIVE + 1)) -c $REP_CTX ${LIMIT:+limit 1}; answers per arm $N"
+  echo "MathBackend: Fraction (MIP_EXPR_DEVICE unset; the PC ran cuda); reader: none here (READER-PENDING, the PC runs it)"
+  echo "python $($PY -V 2>&1)"
+} > "$RUN/setup" 2>&1
+SP=; AP=; WP=; STOP=0
+stop_all() { STOP=1; date +%FT%T > "$RUN/TERM"; [ -n "$AP" ] && kill "$AP" 2>/dev/null; [ -n "$SP" ] && kill "$SP" 2>/dev/null; }
+trap stop_all TERM INT
+if [ -n "$TODO" ]; then
+  # shellcheck disable=SC2086
+  env CUDA_VISIBLE_DEVICES=$GPU MIP_CHANNEL=127.0.0.1:$MIP_PORT $SIGENV "$SRV" $SRVARGS >> "$RUN/llama.log" 2>&1 &
+  SP=$!
+  for i in $(seq 1 "${RP_HEALTH_TRIES:-300}"); do curl -s -m 2 "http://127.0.0.1:$PORT/health" | grep -q ok && break; [ $STOP = 1 ] && break; sleep 2; done
+  curl -s -m 2 "http://127.0.0.1:$PORT/health" | grep -q ok || { kill "$SP" 2>/dev/null; wait "$SP" 2>/dev/null; fail "the server did not start (log $RUN/llama.log)"; }
+  for a in $TODO; do
+    [ $STOP = 1 ] && { echo "SIGTERM: arm $a not started"; break; }
+    echo "arm $a start $(date +%T)"
+    PROC='tir4b.py run' STALL=${REP_STALL:-2700} sh "$REPO/scripts/pc/stall_kill.sh" "$RUN" "$a" > "$RUN/stall-$a.log" 2>&1 &
+    WP=$!
+    # shellcheck disable=SC2046,SC2086
+    (cd "$TREE" && exec env -u MIP_EXPR_DEVICE PYTHONPATH="$TREE" PYTHONIOENCODING=utf-8 $SIGENV $PY $(tir_args $a)) > "$RUN/$a.log" 2>&1 &
+    AP=$!
+    wait $AP; RC=$?
+    while kill -0 $AP 2>/dev/null; do wait $AP; RC=$?; done   # a trapped TERM ended the wait, not the arm
+    AP=
+    echo "tir4b exit $RC" >> "$RUN/$a.log"
+    kill $WP 2>/dev/null; wait $WP 2>/dev/null; WP=
+    echo "arm $a end $(date +%T): tir4b exit $RC"
+    [ $RC = 0 ] || break
+  done
+  kill "$SP" 2>/dev/null; wait "$SP" 2>/dev/null
+fi
+trap - TERM INT
+$PY "$REPO/scripts/lanta/replicate_check.py" "$RUN" --arms "$REP_ARMS" --answers $N --signals "${REP_SIGNALS:-}" --k "${REP_TOKPROB_K:-64}" \
+  --out "$RUN/check.json" > "$RUN/check-$JOB.txt" 2>&1
+CK=$?
+echo "check exit $CK ($(tail -n 1 "$RUN/check-$JOB.txt"))"
+ALL=1; for a in $REP_ARMS; do [ "$(grep '^tir4b exit' "$RUN/$a.log" 2>/dev/null | tail -n 1)" = 'tir4b exit 0' ] || ALL=0; done
+[ $ALL = 1 ] && [ ! -f "$RUN/TERM" ] && date +%FT%T > "$RUN/READER-PENDING"
+chmod -R go-rwx "$RUN"
+[ $CK = 0 ] && [ $ALL = 1 ]
