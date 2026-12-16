@@ -22,6 +22,9 @@
 # Resumable: an arm whose log ends `tir4b exit 0` is kept; an arm that started and did not finish (a TERM, a crash) is refused: move it
 # aside and run again (as the PC runner, run-tlmiss.sh). SIGTERM (the sbatch's lead signal, forwarded): the arm and the server are
 # stopped, TERM is written, the arm's log gets its exit line; the check still runs and says FAIL.
+# RP_TREE_SHA (the sbatch's REP_TREE_SHA): the written fallback, off unless set: both arms at one other tree (a current commit) in place of
+# the spec's REP_TREE, when the smoke showed the round's client tree does not speak to LANTA's server; the flags are checked against that
+# tree's smoke_l4.py as before and `setup` says "fallback". Set by a person after the smoke, never by this script.
 # MathBackend: MIP_EXPR_DEVICE unset, so Fraction (the PC ran MIP_EXPR_DEVICE=cuda; the frozen trees' CUDA path opens a Windows DLL).
 set -u
 MODE=${1:-}; SPEC=${2:-}
@@ -37,7 +40,13 @@ for v in REP_ID REP_TREE REP_ROWS REP_ROWS_LINES REP_ROWS_SHA16 REP_SAMPLES REP_
 done
 for a in $REP_ARMS; do V=REP_FLAGS_$a; [ -n "${!V:-}" ] || fail "the spec has no REP_FLAGS_$a"; done
 PY=${RP_PY:-python}
-TREE=${RP_TREE:-$W/run-${REP_TREE:0:7}}
+SHA=$REP_TREE; FALLBACK=
+if [ -n "${RP_TREE_SHA:-}" ]; then
+  case $RP_TREE_SHA in *[!0-9a-f]*) fail "RP_TREE_SHA must be a full 40-hex commit" ;; esac
+  [ ${#RP_TREE_SHA} = 40 ] || fail "RP_TREE_SHA must be a full 40-hex commit"
+  SHA=$RP_TREE_SHA; FALLBACK="fallback: both arms at one current tree $SHA, not the round's $REP_TREE (set by RP_TREE_SHA after the smoke)"
+fi
+TREE=${RP_TREE:-$W/run-${SHA:0:7}}
 JOB=${SLURM_JOB_ID:-nojob}
 SMOKE=${SMOKE:-0}
 if [ "$SMOKE" = 1 ]; then SAMPLES=1; LIMIT="--limit 1"; N=1; RUN=${RP_RUN:-$RUNS/rep-$REP_ID-smoke-$JOB}
@@ -47,8 +56,8 @@ GPU=${RP_GPU:-${CUDA_VISIBLE_DEVICES:-}}; PORT=${RP_PORT:-}; MIP_PORT=${RP_MIP_P
 [ -n "$PORT" ] && [ -n "$MIP_PORT" ] || fail "RP_PORT and RP_MIP_PORT must be set (the sbatch sets them from the job id)"
 
 # ---- the tree: at the spec's SHA, clean, and its own flag sets equal to the spec's --------------------------------------------------
-[ -d "$TREE" ] || fail "missing tree $TREE (make it: bash \$REPO/scripts/lanta/setup.sh tree $REP_TREE)"
-[ "$(git -C "$TREE" rev-parse HEAD 2>/dev/null)" = "$REP_TREE" ] || fail "the tree $TREE is not at $REP_TREE"
+[ -d "$TREE" ] || fail "missing tree $TREE (make it: bash \$REPO/scripts/lanta/setup.sh tree $SHA)"
+[ "$(git -C "$TREE" rev-parse HEAD 2>/dev/null)" = "$SHA" ] || fail "the tree $TREE is not at $SHA"
 git -C "$TREE" diff --quiet HEAD && [ -z "$(git -C "$TREE" status --porcelain)" ] || fail "the tree $TREE is not clean"
 SL=$TREE/scripts/colab/smoke_l4.py
 REC=$(sed -n "s/^PILOT_RECORD_ONLY = '\(.*\)'\$/\1/p" "$SL" | tr -d '\r' | sed 's/ *--exact-score//')
@@ -78,7 +87,8 @@ tir_args() {   # the arm's tir4b command line, as pc_firstpass.sh writes it (plu
   echo "tools/igc/tir4b.py run --model $TOKDIR --server http://127.0.0.1:$PORT --rows $ROWS --samples $SAMPLES --seed $REP_SEED --ids --live $REP_LIVE --out $RUN/$1 ${!V} --channel-port $MIP_PORT $LIMIT"
 }
 if [ $MODE = --dry ]; then
-  echo "spec $REP_ID ($SPEC): tree $TREE at ${REP_TREE:0:7}, rows $REP_ROWS ($REP_ROWS_LINES lines), smoke $SMOKE, $N answers per arm"
+  [ -n "$FALLBACK" ] && echo "$FALLBACK"
+  echo "spec $REP_ID ($SPEC): tree $TREE at ${SHA:0:7}, rows $REP_ROWS ($REP_ROWS_LINES lines), smoke $SMOKE, $N answers per arm"
   echo "server: CUDA_VISIBLE_DEVICES=${GPU:-<as Slurm sets it>} MIP_CHANNEL=127.0.0.1:$MIP_PORT $SIGENV $SRV $SRVARGS"
   for a in $REP_ARMS; do echo "arm $a: (cd $TREE && PYTHONPATH=$TREE $SIGENV $PY $(tir_args $a))"; done
   echo "run folder $RUN (not made by --dry)"
@@ -95,6 +105,8 @@ for a in $REP_ARMS; do
   [ -e "$RUN/$a" ] || [ -e "$RUN/$a.log" ] && { echo "arm $a in $RUN started and did not finish: move it aside first ($RUN/$a, $RUN/$a.log)"; exit 5; }
   TODO="$TODO $a"
 done
+# a TERM left by an earlier stopped job: kept under another name, so this run's READER-PENDING is not blocked by it
+[ -n "$TODO" ] && [ -f "$RUN/TERM" ] && mv "$RUN/TERM" "$RUN/TERM-earlier-$(date +%Y%m%dT%H%M%S)"
 SRV_SHA=$(sha256sum "$SRV" | cut -d' ' -f1)
 {
   echo "env $ENV_LABEL; replication of $REP_ID (${REP_NAME:-}) against ${REP_PC_LABEL:-the PC layer} (${REP_PC_RECORD:-})"
@@ -103,7 +115,7 @@ SRV_SHA=$(sha256sum "$SRV" | cut -d' ' -f1)
   echo "server $SRV sha256 $SRV_SHA ($("$SRV" --version 2>&1 | tr '\n' ' ' | cut -c1-200)); PC: ${REP_PC_SERVER:-?}"
   echo "server flags: $SRVARGS; MIP_CHANNEL 127.0.0.1:$MIP_PORT; $SIGENV"
   echo "gguf $GGUF sha256 $(sha256sum "$GGUF" | cut -c1-16)"
-  echo "tree $REP_TREE ($TREE, clean)"
+  echo "tree $SHA ($TREE, clean)${FALLBACK:+; $FALLBACK}"
   echo "runner $REPO $(git -C "$REPO" rev-parse HEAD 2>/dev/null)"
   echo "rows $REP_ROWS ${GOT% *} lines sha256 ${GOT#* }"   # measured here (finish-pair-on-pc.sh checks the PC's rows against it)
   echo "companions ${REP_COMPANIONS:-none} (sha256 prefixes checked)"

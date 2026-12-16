@@ -14,4 +14,4 @@
 #SBATCH --signal=B:TERM@300
 #SBATCH -o /project/pc701123-mipdkv/mip/runs/slurm/%x-%j.out
 . /project/pc701123-mipdkv/mip/src/mip-research/scripts/lanta/lanta-env.sh   # the layout, as every job; the body sources it again
-exec bash /project/pc701123-mipdkv/mip/src/mip-research/scripts/lanta/replicate-pair.sbatch
+exec bash "$REPO/scripts/lanta/replicate-pair.sbatch"   # $REPO: LANTA_REPO at submit (a runner tree), else the shared clone

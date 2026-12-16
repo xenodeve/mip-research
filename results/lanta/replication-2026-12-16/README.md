@@ -32,10 +32,13 @@ For each scorer (the rule, and the API reader's corrected score), on the PC reco
 
 - **same direction:** the lead (arm-only right pairs minus reference-only right pairs) has the PC's sign;
 - **replicated:** same direction, and the pass rule holds (lead >= 2, one-sided sign test p < 0.05);
-- **not replicated:** the sign is opposite, the lead is 0, or more right -> wrong than fixed.
+- **not replicated:** the sign is opposite, or more right -> wrong than fixed;
+- **no lead:** the lead is 0 (no room, or a tie). The arm-only and reference-only counts say which. This case is not in the criterion as
+  given, so it is reported under its own word and **left for a ruling**. On A4, 0 vs 0 is a likely outcome if LANTA's control misses
+  none of the rows.
 
-The pair is **replicated** when both scorers replicate, and **not replicated** when either is not replicated; otherwise it is the same
-direction. `scripts/lanta/replicate_read.py` computes this. Pairs outside the window are counted as information only.
+The pair is **not replicated** when either scorer is not replicated; otherwise **no lead** when either has no lead; otherwise
+**replicated** when both scorers replicate; otherwise the same direction. `scripts/lanta/replicate_read.py` computes this. Pairs outside the window are counted as information only.
 
 Windows: A4 reads samples 2-7, as the PC did (samples 0-1 reuse the whole bed's seeds, the draws its rows were selected on); all 8 are
 information. A29 reads samples 0-1, every pair. A9's criterion, when its spec is written, stays the PC's: 0 right -> wrong (reference-only
@@ -62,21 +65,51 @@ with the same sign is "same direction". It is not read as the mechanism failing.
 
 **The tree, and its fallback (written, not switched on).** The rule asks for the round's own client tree. `run-ef162ce` and `run-859c79c`
 predate LANTA's server by one server commit, so the smoke has to show the old client speaks to the new server. If it does not (a refused
-request, no signals, or an error at the channel's `hello`/`open`), the fallback is **both arms at one current tree**: a spec copy with
-`REP_TREE` set to the current `main` commit. Its flags are checked again against that tree's `smoke_l4.py` by the same test, and the
-record says so. That is the developer's or master agent's call after the smoke; the runner does not switch on its own.
+request, no signals, or an error at the channel's `hello`/`open`), the fallback is **both arms at one current tree**. It is written as an
+override that is off unless set: `REP_TREE_SHA=<full current main SHA>` at submit (`RP_TREE_SHA` in `replicate-pair.sh`). The runner then
+uses `$W/run-<7>` of that commit, checks the spec's flags against that tree's own `smoke_l4.py`, and writes "fallback: both arms at one
+current tree ..." into `setup`; `tools/test_lanta_replicate.py` covers it. Setting it is the developer's or master agent's call after the
+smoke; the runner never switches on its own.
 
 ## Commands on LANTA, in order
 
-Run them from the frontend, as the `lanta` skill says.
+These run from the frontend, as the `lanta` skill says. `P=/project/pc701123-mipdkv`, `MIP=$P/mip`, `W=$MIP/work`, `RUNS=$MIP/runs`,
+`CLONE=$MIP/src/mip-research` (the shared clone, which other jobs read while they run, so it is never moved here).
 
-1. The runner repo at the commit that holds this runner, then the per-SHA tree:
-   `bash $REPO/scripts/lanta/setup.sh runner <this commit>`, then `bash $REPO/scripts/lanta/setup.sh tree ef162ce320cd6449fcd0379cee957de192044c77`.
-2. The rows and the register into `$W/tools-b1/` (chmod 700). Both files are copied from the PC; nothing prints them.
-3. Dry inside the job (cheap): `REP_SPEC=a4-tlmiss REP_DRY=1 SMOKE=1 free-sbatch mip '...' $REPO/scripts/lanta/replicate-pair.sbatch`.
-4. The smoke: `REP_SPEC=a4-tlmiss SMOKE=1 free-sbatch ...`.
-5. A4: `REP_SPEC=a4-tlmiss free-sbatch ...`.
-6. A29 (after A4): `setup.sh tree 859c79c36b3151ecc305c4b25ca104e3cdfe84ff`, then `REP_SPEC=a29-tlfresh free-sbatch ... replicate-pair-long.sbatch`.
+**First, on the PC:** these commits are on a worktree branch and unpushed. Merge them into `main` and push before anything below.
+
+1. Fetch only (the clone's checkout does not move), then make the runner tree and the client tree as per-SHA worktrees. The 692253f
+   `setup.sh` on LANTA already takes `LANTA_FROZEN`:
+   ```
+   git -C $CLONE fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
+   LANTA_FROZEN=<the pushed main SHA, full> bash $CLONE/scripts/lanta/setup.sh tree      # the runner: $W/run-<7 of main>
+   LANTA_FROZEN=ef162ce320cd6449fcd0379cee957de192044c77 bash $CLONE/scripts/lanta/setup.sh tree   # A4's client tree: $W/run-ef162ce
+   R=$W/run-<7 of main>
+   ```
+2. The rows and the register (no gold printed; existence and hashes only):
+   ```
+   mkdir -p $W/tools-b1 && chmod 700 $W/tools-b1
+   (from the PC, the usual copy route) C:/Users/xenod/mip-work/tools-b1/rows-tlmiss.jsonl, rows-fresh-tools.jsonl, register.json -> $W/tools-b1/
+   chmod 600 $W/tools-b1/*; sha256sum $W/tools-b1/{rows-tlmiss.jsonl,rows-fresh-tools.jsonl,register.json} | cut -c1-16
+   ```
+   The prefixes must read `640780c3422d035f`, `b57f8ace1412064c` and `2e39bfcff324e5c2`.
+3. Dry inside a job (the checks, nothing started):
+   ```
+   LANTA_REPO=$R REP_SPEC=a4-tlmiss REP_DRY=1 SMOKE=1 LANTA_LEDGER=$P/ledger.tsv $P/bin/free-sbatch mip 'replication A4 dry' $R/scripts/lanta/replicate-pair-smoke.sbatch
+   ```
+4. The smoke (read the queue first: `squeue -p gpu-limited -h -t PD | wc -l`; once it runs, `scontrol show job <id> | grep -o 'billing=[0-9]*'` must say 0):
+   ```
+   LANTA_REPO=$R REP_SPEC=a4-tlmiss SMOKE=1 LANTA_LEDGER=$P/ledger.tsv $P/bin/free-sbatch mip 'replication A4 smoke' $R/scripts/lanta/replicate-pair-smoke.sbatch
+   ```
+5. A4, after the smoke passes:
+   ```
+   LANTA_REPO=$R REP_SPEC=a4-tlmiss LANTA_LEDGER=$P/ledger.tsv $P/bin/free-sbatch mip 'replication A4' $R/scripts/lanta/replicate-pair.sbatch
+   ```
+6. A29, after A4:
+   ```
+   LANTA_FROZEN=859c79c36b3151ecc305c4b25ca104e3cdfe84ff bash $CLONE/scripts/lanta/setup.sh tree
+   LANTA_REPO=$R REP_SPEC=a29-tlfresh LANTA_LEDGER=$P/ledger.tsv $P/bin/free-sbatch mip 'replication A29' $R/scripts/lanta/replicate-pair-long.sbatch
+   ```
 
 **After the smoke,** `$RUNS/rep-a4-tlmiss-smoke-<job>/check-<job>.txt` must say PASS on every line:
 - each arm `tir4b exit 0` with 1 record;
@@ -85,14 +118,22 @@ Run them from the frontend, as the `lanta` skill says.
 - `signals.jsonl` with one line, not synthetic, tokprob k 64;
 - KV error lines 0.
 
-Act events are information only: one row and one seed may draw no loop at all, so the smoke does not show the act path.
+Act events are information only: one row and one seed may draw no loop at all, so the smoke does not show the act path. The same check
+was run on the four PC folders (`bed4/fp-tl{miss,fresh}-{control,antiloop}`, counts only): all PASS. So its patterns fit real records: one
+`signals.jsonl` line per record, k 64, no KV error line.
 
-**Copy back and finish on the PC:** `pack-back.sh $RUNS/rep-a4-tlmiss <new folder>` on LANTA, then `unpack-back.sh` on the PC, then
-`bash scripts/lanta/finish-pair-on-pc.sh <copied rep-a4-tlmiss> C:/Users/xenod/mip-work/run-ef162ce scripts/lanta/replicate/specs/a4-tlmiss.env`.
+**Copy back and finish on the PC:**
+```
+bash $R/scripts/lanta/pack-back.sh $RUNS/rep-a4-tlmiss $MIP/pack-rep-a4      # on LANTA; the parts through the helper
+bash scripts/lanta/unpack-back.sh <parts folder> <new folder>                   # on the PC
+bash scripts/lanta/finish-pair-on-pc.sh <new folder>/rep-a4-tlmiss C:/Users/xenod/mip-work/run-ef162ce scripts/lanta/replicate/specs/a4-tlmiss.env
+```
 
 **A known-answer check of the read** (on the PC, not yet run): `replicate_read.py --ref bed4/fp-tlmiss-control/control --arm
 bed4/fp-tlmiss-antiloop/antiloop --window 2-7 --pc-rule "12 0" --pc-reader "10 0"` should give rule 12 vs 0 and reader 10 vs 0. That is the
-PC record itself, read back by the new script. The agent did not run it, because it reads the arms' `triage.json`.
+PC record itself, read back by the new script. A second check: `python scripts/pc/py4d_fork.py missing <arm folder>` on each of the
+two PC arm folders should print 0, or the finish script's verdict gate would loop. The agent ran neither, because they read the arms'
+`triage.json` and `verdicts.json`.
 
 ## Exposure
 

@@ -8,8 +8,10 @@ counted as info. Per scorer, the rule (`right`) and the reader's corrected score
 reads it): arm-only and ref-only right pairs, their distinct questions, the lead and the one-sided sign test (scripts/colab/select_best:
 MIN_NET 2, ALPHA 0.05). The verdict per scorer, against the PC's lead (arm-only minus ref-only on the PC):
   same sign, and lead >= 2 with p < 0.05 -> "replicated"; same sign, short of that -> "same direction";
-  lead 0, opposite sign (more right -> wrong than fixed, for a PC gain) -> "not replicated".
-The pair's verdict: "replicated" when both scorers replicate; "not replicated" when either is not replicated; else "same direction".
+  opposite sign (more right -> wrong than fixed, for a PC gain) -> "not replicated";
+  lead 0 -> "no lead" (no room or a tie: arm_only and ref_only say which; not in the criterion as given, left for a ruling).
+The pair's verdict: "not replicated" when either scorer is not replicated; else "no lead" when either has no lead; else "replicated" when
+both replicate; else "same direction".
 Counts and ids only: never a reply text, a value or a gold. A missing triage.json (the reader not run) stops the read.
 """
 import argparse
@@ -36,7 +38,9 @@ def verdict(pc_lead, k, m):
     if pc_lead == 0:
         return 'no PC direction'
     s = 1 if pc_lead > 0 else -1
-    if lead * s <= 0:
+    if lead == 0:
+        return 'no lead'
+    if lead * s < 0:
         return 'not replicated'
     win, lose = (k, m) if s > 0 else (m, k)
     return 'replicated' if win - lose >= SB.MIN_NET and SB.sign_p(win, win + lose) < SB.ALPHA else 'same direction'
@@ -71,8 +75,9 @@ def read(ref_dir, arm_dir, window, pc_rule, pc_reader):
     res['window'] = _block(ref, arm, win, pc)
     res['all_samples'] = _block(ref, arm, both, pc)   # info: the criterion reads the window only
     v = [res['window'][s]['verdict'] for s in ('rule', 'corrected')]
-    res['verdict'] = ('replicated' if all(x == 'replicated' for x in v) else
-                      'not replicated' if any(x in ('not replicated', 'no PC direction') for x in v) else 'same direction')
+    res['verdict'] = ('not replicated' if any(x in ('not replicated', 'no PC direction') for x in v) else
+                      'no lead' if 'no lead' in v else
+                      'replicated' if all(x == 'replicated' for x in v) else 'same direction')
     return res
 
 

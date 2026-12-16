@@ -209,6 +209,18 @@ class PairScript(unittest.TestCase):
             self.assertIn(want, out, f'case {i}')
             self.assertEqual(list(self.runs.iterdir()), [], f'case {i}')
 
+    def test_the_fallback_tree_is_checked_and_stated(self):
+        rc, out = self.run_pair(RP_TREE_SHA=self.sha)   # the same tree under the override: passes, says fallback
+        self.assertEqual(rc, 0, out)
+        self.assertIn('fallback: both arms at one current tree', out)
+        rc, out = self.run_pair(RP_TREE_SHA='1' * 40)
+        self.assertNotEqual(rc, 0)
+        self.assertIn('not at ' + '1' * 40, out)
+        rc, out = self.run_pair(RP_TREE_SHA='abc')
+        self.assertIn('full 40-hex', out)
+        rc, out = self.run_pair()
+        self.assertNotIn('fallback', out)
+
     def test_go_refuses_an_arm_that_started_and_did_not_finish(self):
         run = self.runs / 'rep-t-pair'
         (run / 'control').mkdir(parents=True)
@@ -229,6 +241,18 @@ class PairScript(unittest.TestCase):
         self.assertTrue((run / 'READER-PENDING').exists())
         self.assertEqual(json.loads((run / 'check.json').read_text(encoding='utf-8'))['pass'], True)
         self.assertIn(f'tree {self.sha}', (run / 'setup').read_text(encoding='utf-8'))
+
+    def test_a_term_left_by_an_earlier_job_does_not_block_the_finished_folder(self):
+        run = self.runs / 'rep-t-pair'
+        make_arm(run, 'control', 4)
+        (run / 'llama.log').write_text('I srv ok\n', encoding='utf-8')
+        (run / 'TERM').write_text('2026-12-16T01:00:00\n', encoding='utf-8')
+        # antiloop not run yet: --go would start it; here the server is absent, so the folder keeps its TERM only until arms start.
+        # The TERM is moved aside when arms remain (TODO), checked by running the same --go with a server that cannot start.
+        rc, out = self.run_pair('--go', RP_HEALTH_TRIES='1')
+        self.assertNotEqual(rc, 0)
+        self.assertFalse((run / 'TERM').exists())
+        self.assertTrue(list(run.glob('TERM-earlier-*')))
 
 
 def make_arm(run, arm, n, k=64, synthetic=False, refused=0, tokprob=10, cand=5, exit_line='tir4b exit 0'):
@@ -337,12 +361,14 @@ class Read(unittest.TestCase):
         self.pairs(3, 1)
         self.assertEqual(self.read()['verdict'], 'same direction')
 
-    def test_no_lead_or_a_loss_is_not_replicated(self):
-        for a, b in ((2, 2), (1, 3)):
+    def test_a_loss_is_not_replicated_and_no_lead_is_its_own_word(self):
+        for a, b, want in ((1, 3, 'not replicated'), (2, 2, 'no lead'), (0, 0, 'no lead')):
             self.tearDown()
             self.setUp()
             self.pairs(a, b)
-            self.assertEqual(self.read()['verdict'], 'not replicated', (a, b))
+            r = self.read()
+            self.assertEqual(r['verdict'], want, (a, b))
+            self.assertEqual((r['window']['rule']['arm_only'], r['window']['rule']['ref_only']), (a, b))
 
     def test_the_reader_decides_beside_the_rule(self):
         ref = {(f'q{k}', 2): False for k in range(6)}
@@ -351,8 +377,8 @@ class Read(unittest.TestCase):
         make_scored(self.w / 'arm', arm)
         r = self.read()
         self.assertEqual(r['window']['rule']['verdict'], 'replicated')
-        self.assertEqual(r['window']['corrected']['verdict'], 'not replicated')
-        self.assertEqual(r['verdict'], 'not replicated')
+        self.assertEqual(r['window']['corrected']['verdict'], 'no lead')
+        self.assertEqual(r['verdict'], 'no lead')
 
     def test_a_missing_triage_is_refused(self):
         self.pairs(6, 0)
@@ -444,8 +470,9 @@ class Jobs(unittest.TestCase):
         for k in ('lanta_forward_term bash "$REPO/scripts/lanta/replicate-pair.sh" $MODE "$SPEC"', 'REP_DRY', 'SMOKE',
                   '. /project/pc701123-mipdkv/mip/src/mip-research/scripts/lanta/lanta-env.sh', 'umask 077', 'RP_PORT=$PORT'):
             self.assertIn(k, text)
-        self.assertIn('exec bash /project/pc701123-mipdkv/mip/src/mip-research/scripts/lanta/replicate-pair.sbatch',
-                      (LANTA / 'replicate-pair-long.sbatch').read_text(encoding='utf-8'))
+        for name in ('replicate-pair-long.sbatch', 'replicate-pair-smoke.sbatch'):
+            self.assertIn('exec bash "$REPO/scripts/lanta/replicate-pair.sbatch"', (LANTA / name).read_text(encoding='utf-8'), name)
+        self.assertEqual(self.directives('replicate-pair-smoke.sbatch')['-t'], '01:00:00')
 
     def test_the_runner_has_no_pc_only_step(self):
         text = (LANTA / 'replicate-pair.sh').read_text(encoding='utf-8')

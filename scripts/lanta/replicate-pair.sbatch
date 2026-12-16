@@ -8,7 +8,9 @@
 #   REP_SPEC=a4-tlmiss         LANTA_LEDGER=/project/pc701123-mipdkv/ledger.tsv free-sbatch mip 'replication A4'       $REPO/scripts/lanta/replicate-pair.sbatch
 # Settings from the environment at submit (sbatch passes it on): REP_SPEC (a spec id under scripts/lanta/replicate/specs/, or a path);
 # SMOKE=1 (one row, one seed, both arms, its own folder rep-<id>-smoke-<job>); REP_DRY=1 (replicate-pair.sh --dry inside the job: the
-# checks and the commands, nothing started); REP_RUN (the run folder, default $RUNS/rep-<id>).
+# checks and the commands, nothing started); REP_RUN (the run folder, default $RUNS/rep-<id>); REP_TREE_SHA (the fallback tree, off).
+# The runner repo may be a per-SHA tree of its own (LANTA_REPO=<tree> at submit): lanta-env.sh reads LANTA_REPO, so the shared $REPO
+# checkout, which other jobs read while they run, need not move.
 # The tree is $W/run-<7> at the spec's SHA, made on the frontend first (bash $REPO/scripts/lanta/setup.sh tree <SHA>), never the shared
 # $REPO checkout (other jobs read $REPO while they run). The rows and their register are copied under $W/<REP_ROWS> beforehand.
 # -t 3 h: A4 took 750 s (control) and 1,376 s (antiloop) of tir4b on the PC's RTX 5060 Ti (report.json `seconds`, bed4/fp-tlmiss-*), the
@@ -43,6 +45,7 @@ ldd "$SRV" | grep -q 'not found' && fail "ldd $SRV: a library not found (modules
 MODE=--go; [ "${REP_DRY:-0}" = 1 ] && MODE=--dry
 export RP_GPU=$G RP_PORT=$PORT RP_MIP_PORT=$MIP_PORT RP_PY=python SMOKE=${SMOKE:-0}
 [ -n "${REP_RUN:-}" ] && export RP_RUN=$REP_RUN
+[ -n "${REP_TREE_SHA:-}" ] && export RP_TREE_SHA=$REP_TREE_SHA   # the written fallback (replicate-pair.sh): set only after the smoke
 echo "replicate-pair $JOB: $(basename "$SPEC") $MODE smoke $SMOKE on $(hostname) GPU $G, ports $PORT/$MIP_PORT"
 . "$REPO/scripts/lanta/term-forward.sh"
 lanta_forward_term bash "$REPO/scripts/lanta/replicate-pair.sh" $MODE "$SPEC"
