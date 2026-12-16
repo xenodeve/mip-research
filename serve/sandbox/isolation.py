@@ -10,7 +10,10 @@ Backends:
   a private copy of CPython under the scratch root, so no ACL outside the scratch root ever changes.
 - `MxcBackend` (Windows): only when `wxc-exec.exe` is already installed, and only if asked for by name: it has not passed
   the escape suite, and its schema has no memory, process or disk limit.
-- `BubblewrapBackend` (Linux): `bwrap` plus rlimits.
+- `BubblewrapBackend` (Linux): `bwrap` plus rlimits. The bwrap found on this process's PATH is passed to the spawn by its absolute
+  path (the spawn searches the box's own PATH, which holds only the system's folders). The box's `python` is the system's, unless
+  MIP_BOX_PYTHON names an interpreter by absolute path: then `python` and `python3` run that one, its prefix bound read-only
+  (results/lanta/q3-gate-plan.md: LANTA has no system bwrap, and its system python is 3.6, the PC's box runs 3.11.9).
 - `NoneBackend`: no wall at all. Refuses on Windows; on Linux it needs STRATA_SANDBOX_THROWAWAY=1 (the Colab VM).
 
 What a Job Object does not do on Windows, and what stands in for it: there is no disk quota without elevation, so
@@ -38,6 +41,8 @@ CREATE_NO_WINDOW = 0x08000000
 BELOW_NORMAL_PRIORITY_CLASS = 0x00004000
 THROWAWAY_ENV = "STRATA_SANDBOX_THROWAWAY"
 ROOT_ENV = "STRATA_SANDBOX_ROOT"
+BOX_PYTHON_ENV = "MIP_BOX_PYTHON"    # Linux: the interpreter `python` runs in the box; unset, the system's
+POSIX_PATH = "/usr/local/bin:/usr/bin:/bin"
 REPARSE_POINT = 0x400
 
 # Everything a box may import beyond the standard library. Extra packages mean a new runtime, not a new ACL.
@@ -1410,6 +1415,38 @@ if sys.platform != "win32":
         return False
 
 
+def box_python() -> Optional[str]:
+    """The interpreter named by MIP_BOX_PYTHON, or None when it is unset. A name that is not an absolute path to an executable file
+    raises: a box asked to run one interpreter never falls back to another."""
+    value = os.environ.get(BOX_PYTHON_ENV, "")
+    if not value:
+        return None
+    if not os.path.isabs(value) or not os.path.isfile(value) or not os.access(value, os.X_OK):
+        raise IsolationError(f"{BOX_PYTHON_ENV}={value!r} is not an absolute path to an executable file")
+    return value
+
+
+def box_python_binds(python: str) -> List[str]:
+    """The prefixes to bind read-only so that `python` runs in the box: the folder above its bin/, and that of the file it links to
+    when that is elsewhere (a venv's base). A prefix under /usr is bound already."""
+    found = []
+    for exe in (python, *((os.path.realpath(python),) if os.path.exists(python) else ())):
+        prefix = os.path.dirname(os.path.dirname(exe))
+        if prefix in ("/usr", "/usr/local") or prefix.startswith("/usr/"):
+            continue
+        if all(os.path.realpath(prefix) != os.path.realpath(f) for f in found):
+            found.append(prefix)
+    return found
+
+
+def resolve_argv(argv: Sequence[str], python: Optional[str]) -> List[str]:
+    """`python` and `python3` as the box's interpreter, as the AppContainer box resolves them to its own copy."""
+    argv = list(argv)
+    if python and argv and argv[0] in ("python", "python3"):
+        argv[0] = python
+    return argv
+
+
 class _PosixBox(Box):
     """A session of its own with rlimits, behind `bwrap` or behind nothing at all."""
 
@@ -1418,6 +1455,7 @@ class _PosixBox(Box):
         self.backend = backend
         self.isolated = isolated
         self._wrap = wrap
+        self.python = box_python()
         self.dir = Path(tempfile.mkdtemp(prefix="strata-box-"))
         self.workdir = self.dir / "work"
         self.tmpdir = self.dir / "tmp"
@@ -1442,7 +1480,8 @@ class _PosixBox(Box):
             resource.setrlimit(limit, (value, value))
 
     def _environment(self) -> Dict[str, str]:
-        env = {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": str(self.tmpdir), "TMPDIR": str(self.tmpdir), "LANG": "C.UTF-8",
+        path = POSIX_PATH if not self.python else os.path.dirname(self.python) + ":" + POSIX_PATH
+        env = {"PATH": path, "HOME": str(self.tmpdir), "TMPDIR": str(self.tmpdir), "LANG": "C.UTF-8",
                "PYTHONDONTWRITEBYTECODE": "1", "PYTHONHASHSEED": "0", "MPLBACKEND": "Agg"}
         return env
 
@@ -1456,7 +1495,7 @@ class _PosixBox(Box):
             self._reason = None
             began = time.perf_counter()
             folder = self._start_folder(cwd)
-            process = subprocess.Popen(self._wrap(self, list(argv), folder), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            process = subprocess.Popen(self._wrap(self, resolve_argv(argv, self.python), folder), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                        stderr=subprocess.PIPE, cwd=folder, env=self._environment(),
                                        start_new_session=True, preexec_fn=self._limits)
             self._group = process.pid
@@ -1500,7 +1539,7 @@ class _PosixBox(Box):
     def popen(self, argv):
         with self._lock:
             self._still_open()
-            process = subprocess.Popen(self._wrap(self, list(argv), str(self.workdir)), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd=self.workdir,
+            process = subprocess.Popen(self._wrap(self, resolve_argv(argv, self.python), str(self.workdir)), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, cwd=self.workdir,
                                        env=self._environment(), start_new_session=True, preexec_fn=self._limits, text=True, encoding="utf-8")
             self._group = process.pid
             self._spawned += 1
@@ -1559,14 +1598,18 @@ class _PosixBox(Box):
 
 def bwrap_argv(policy: Policy, box: "_PosixBox", argv: Sequence[str], cwd: Optional[str] = None) -> List[str]:
     """Nothing is visible but the system's read-only folders and what the policy names. `--unshare-all` includes the
-    network. A denied file becomes /dev/null and a denied folder an empty tmpfs."""
+    network. A denied file becomes /dev/null and a denied folder an empty tmpfs. bwrap goes by its absolute path: the spawn searches
+    the box's PATH, not this process's. The box's python (MIP_BOX_PYTHON) has its prefix bound read-only."""
     if policy.network:
         raise IsolationError("network is not built for this backend")
-    line = ["bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--cap-drop", "ALL", "--ro-bind", "/usr", "/usr",
+    bwrap = shutil.which("bwrap")
+    if not bwrap:
+        raise IsolationError("bwrap is not installed")
+    line = [bwrap if os.path.isabs(bwrap) else os.path.abspath(bwrap), "--unshare-all", "--die-with-parent", "--new-session", "--cap-drop", "ALL", "--ro-bind", "/usr", "/usr",
             "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]
     for name in ("/bin", "/sbin", "/lib", "/lib64", "/etc/alternatives", "/etc/ld.so.cache"):
         line += ["--ro-bind-try", name, name]
-    for path in policy.readonly:
+    for path in (*(box_python_binds(box.python) if getattr(box, "python", None) else ()), *policy.readonly):
         line += ["--ro-bind", str(path), str(path)]
     for path in policy.readwrite:
         line += ["--bind", str(path), str(path)]

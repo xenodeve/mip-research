@@ -77,6 +77,14 @@ class Directives(unittest.TestCase):
         self.assertIn('gate_stamp_label.py" --probe "$T"', self.code)
         self.assertRegex(self.code, r'unavailable\*\) fail')
 
+    def test_the_box_is_the_built_bwrap_and_the_pcs_python(self):
+        self.assertIn('export PATH="$BWRAP_DIR/bin:$PATH"', self.code)
+        self.assertIn('export MIP_BOX_PYTHON=', self.code)
+        self.assertIn('--want-python "$GATE_BOX_PY_WANT"', self.code)
+        self.assertRegex(self.code, r'GATE_BOX_PY_WANT=\$\{GATE_BOX_PY_WANT:-3\.11\.9\}')
+        self.assertIn('--box-bwrap "$BWRAP_USED"', self.code)
+        self.assertIn('--box-python "$MIP_BOX_PYTHON"', self.code)
+
     def test_no_cuda_and_the_throwaway_box_only_when_asked(self):
         self.assertNotRegex(self.code, r'MIP_EXPR_DEVICE=cuda')
         self.assertIn('unset MIP_EXPR_DEVICE', self.code)
@@ -108,7 +116,7 @@ class Label(unittest.TestCase):
             self.assertEqual(got[k], v, k)
         self.assertEqual(got['env'], 'integration gate, fake server, CPU · LANTA compute-limited')
         self.assertEqual(got['lanta'], dict(job='123', node='lanta-c-001', partition='compute-limited', box_backend='none (throwaway)',
-                                            expr_device='fraction'))
+                                            expr_device='fraction', box_bwrap=None, box_python=None))
         self.assertEqual(self.m.env_label('gpu-limited'), 'integration gate, fake server, CPU · LANTA A100')
 
     def test_a_labelled_stamp_with_no_skip_is_still_a_complete_pass(self):
@@ -167,6 +175,74 @@ class Label(unittest.TestCase):
         self.assertRegex(self.m.probe_with({'bubblewrap': (True, ''), 'none': (False, 'x')}, refuse),
                          r'^unavailable: bubblewrap did not start')
         self.assertEqual(self.m.probe_with({'bubblewrap': (False, 'x'), 'none': (False, 'x')}, refuse), 'unavailable')
+
+    def test_the_probe_refuses_a_box_python_that_is_not_the_pcs(self):
+        class R:
+            exit_code, stderr, killed = 0, b'', None
+
+            def __init__(self, out):
+                self.stdout = out
+
+        class Box:
+            def __init__(self, out):
+                self.out = out
+
+            def run(self, argv, timeout=None):
+                return R(self.out)
+
+            def kill(self):
+                pass
+
+        rep = {'bubblewrap': (True, ''), 'none': (False, 'x')}
+        self.assertEqual(self.m.probe_with(rep, lambda: Box(b'3.11.9\n'), want='3.11.9'), 'bubblewrap, python 3.11.9')
+        self.assertEqual(self.m.probe_with(rep, lambda: Box(b'3.6.15\n'), want='3.11.9'),
+                         'unavailable: bubblewrap runs python 3.6.15, not 3.11.9 (MIP_BOX_PYTHON)')
+        self.assertEqual(self.m.probe_with(rep, lambda: Box(b'3.6.15\n')), 'bubblewrap, python 3.6.15')   # no want: as before
+
+    def test_the_label_records_the_bwrap_and_the_box_python(self):
+        d = _raw_stamp()
+        self.assertEqual(self.run_label(d, '--box-bwrap', '/p/opt/bwrap/bin/bwrap (bubblewrap 0.13.1)', '--box-python',
+                                        '/p/opt/boxpy/bin/python'), 0)
+        got = json.loads((d / 'q3.json').read_text(encoding='utf-8'))['lanta']
+        self.assertEqual(got['box_bwrap'], '/p/opt/bwrap/bin/bwrap (bubblewrap 0.13.1)')
+        self.assertEqual(got['box_python'], '/p/opt/boxpy/bin/python')
+
+
+@unittest.skipUnless(BASH, 'no bash')
+class BuildBwrap(unittest.TestCase):
+    """scripts/lanta/build-bwrap.sh: the sha256 is the caller's, never in the file; a finished build is left as it is."""
+    SCRIPT = LANTA / 'build-bwrap.sh'
+
+    def run_it(self, *args, mip=None):
+        import os
+        env = dict(os.environ, LANTA_MIP=str(mip or tempfile.mkdtemp()))
+        env.pop('SLURM_JOB_ID', None)
+        return subprocess.run([BASH, self.SCRIPT.as_posix(), *args], capture_output=True, text=True, env=env)
+
+    def test_refused_without_a_sha256(self):
+        for args in ((), ('abc',), ('A' * 64,), ('a' * 63,)):
+            p = self.run_it(*args)
+            self.assertEqual(p.returncode, 2, (args, p.stdout))
+            self.assertIn('refused', p.stdout)
+
+    def test_the_version_and_url_are_pinned_and_no_sha_is_written_in(self):
+        text = self.SCRIPT.read_text(encoding='utf-8')
+        self.assertIn('VER=0.13.1', text)
+        self.assertIn('URL=https://github.com/containers/bubblewrap/releases/download/v$VER/bubblewrap-$VER.tar.xz', text)
+        self.assertNotRegex(text, r'[0-9a-f]{64}')
+        self.assertNotIn(b'\r\n', self.SCRIPT.read_bytes())
+
+    def test_a_finished_build_of_this_version_and_sha_is_left_as_it_is(self):
+        mip = Path(tempfile.mkdtemp())
+        b = mip / 'opt' / 'bwrap' / 'bin'
+        b.mkdir(parents=True)
+        (b / 'bwrap').write_text('#!/bin/sh\necho bubblewrap 0.13.1\n', encoding='utf-8', newline='\n')
+        (b / 'bwrap').chmod(0o755)
+        sha = 'c' * 64
+        (mip / 'opt' / 'bwrap' / '.mip-bwrap-ok').write_text(f'0.13.1 {sha}\n', encoding='utf-8', newline='\n')
+        p = self.run_it(sha, mip=mip)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertIn('ok:', p.stdout)
 
 
 class ForkReadsTheStamp(unittest.TestCase):
