@@ -61,17 +61,19 @@ class Specs(unittest.TestCase):
 
     def test_every_spec_is_complete(self):
         need = ('REP_ID', 'REP_TREE', 'REP_ROWS', 'REP_ROWS_LINES', 'REP_ROWS_SHA16', 'REP_SAMPLES', 'REP_SEED', 'REP_LIVE', 'REP_CTX',
-                'REP_SIGNALS', 'REP_TOKPROB_K', 'REP_ARMS', 'REP_REF', 'REP_WINDOW', 'REP_PC_RECORD', 'REP_PC_RULE', 'REP_PC_READER')
+                'REP_SIGNALS', 'REP_TOKPROB_K', 'REP_ARMS')
+        pair = ('REP_REF', 'REP_WINDOW', 'REP_PC_RECORD', 'REP_PC_RULE', 'REP_PC_READER')   # a paired replication only, not an A/A
         for f, s in self.specs():
-            for k in need:
+            for k in need + (() if s.get('REP_AA') == '1' else pair):
                 self.assertIn(k, s, f'{f.name}: {k}')
             self.assertRegex(s['REP_TREE'], r'^[0-9a-f]{40}$', f.name)
             self.assertEqual(s['REP_ID'], f.stem)
             for arm in s['REP_ARMS'].split():
                 self.assertIn(f'REP_FLAGS_{arm}', s, f.name)
-            self.assertIn(s['REP_REF'], s['REP_ARMS'].split())
-            self.assertTrue((ROOT / s['REP_PC_RECORD']).exists(), s['REP_PC_RECORD'])
-            self.assertRegex(s['REP_WINDOW'], r'^\d+-\d+$')
+            if s.get('REP_AA') != '1':
+                self.assertIn(s['REP_REF'], s['REP_ARMS'].split())
+                self.assertTrue((ROOT / s['REP_PC_RECORD']).exists(), s['REP_PC_RECORD'])
+                self.assertRegex(s['REP_WINDOW'], r'^\d+-\d+$')
             self.assertNotIn(b'\r', f.read_bytes(), f.name)   # sourced by bash, on LANTA and on the PC
 
     @unittest.skipUnless(GIT, 'no git')
@@ -82,10 +84,29 @@ class Specs(unittest.TestCase):
                 self.skipTest(f"{s['REP_TREE'][:7]} not in this clone")
             want = smoke_sets(p.stdout.decode('utf-8'))
             for arm in s['REP_ARMS'].split():
-                self.assertEqual(s[f'REP_FLAGS_{arm}'], want[arm], f'{f.name} {arm}')
+                self.assertEqual(s[f'REP_FLAGS_{arm}'], want[arm.split('_', 1)[0]], f'{f.name} {arm}')   # control_a: a copy of control
+
+    def test_the_aa_specs_are_a4s_control_twice(self):
+        """The engine-repeat A/A (results/lanta/replication-2026-12-16/README.md, "Engine repeat"): A4's rows, tree, seed and control
+        flags, two copies; only -np, the live count and the fresh-server switch differ between the three specs."""
+        a4 = spec(SPECS / 'a4-tlmiss.env')
+        want = {'a4-aa-batch': ('12', '13', '0'), 'a4-aa-fresh': ('12', '13', '1'), 'a4-aa-serial': ('1', '1', '1')}
+        for sid, (live, np_, fresh) in want.items():
+            s = spec(SPECS / f'{sid}.env')
+            self.assertEqual(s['REP_AA'], '1', sid)
+            for k in ('REP_TREE', 'REP_ROWS', 'REP_ROWS_LINES', 'REP_ROWS_SHA16', 'REP_COMPANIONS', 'REP_SAMPLES', 'REP_SEED', 'REP_CTX',
+                      'REP_SIGNALS', 'REP_TOKPROB_K', 'REP_STALL'):
+                self.assertEqual(s[k], a4[k], f'{sid} {k}')
+            self.assertEqual(s['REP_ARMS'], 'control_a control_b', sid)
+            for arm in ('control_a', 'control_b'):
+                self.assertEqual(s[f'REP_FLAGS_{arm}'], a4['REP_FLAGS_control'], f'{sid} {arm}')
+            self.assertEqual((s['REP_LIVE'], s['REP_NP'], s.get('REP_FRESH_SERVER', '0')), (live, np_, fresh), sid)
+        self.assertEqual(int(a4['REP_LIVE']) + 1, 13)   # the batch specs' -np is A4's own (np = live + 1)
 
     def test_the_pc_record_says_what_the_spec_compares_with(self):
         for f, s in self.specs():
+            if s.get('REP_AA') == '1':
+                continue   # an A/A has no PC read
             rec = json.loads((ROOT / s['REP_PC_RECORD']).read_text(encoding='utf-8'))
             if s['REP_ID'] == 'a4-tlmiss':
                 b = rec['pass_rule_samples_2_7']
@@ -103,6 +124,8 @@ class Specs(unittest.TestCase):
             d = PCW / 'bed4'
             if not d.exists():
                 self.skipTest('no PC work folder here')
+            if s['REP_ID'] not in PCDIR:   # an A/A spec has no PC run of its own (its sources: a4-tlmiss, checked above)
+                continue
             for arm in s['REP_ARMS'].split():
                 setup = (d / f"fp-{PCDIR[s['REP_ID']]}-{arm}" / 'setup').read_text(encoding='utf-8')
                 self.assertIn(f"arm {arm}: {s[f'REP_FLAGS_{arm}']}; extra: ;", setup)
@@ -131,7 +154,12 @@ def write_spec(path, tree_sha, rows_sha, reg_sha, **over):
              REP_REF='control', REP_FLAGS_control=f"'{FLAGS['control']}'", REP_FLAGS_antiloop=f"'{FLAGS['antiloop']}'",
              REP_WINDOW='0-1', REP_PC_RECORD='x.json', REP_PC_RULE="'3 0'", REP_PC_READER="'3 0'", REP_MISS_SELECTED='0')
     s.update(over)
-    path.write_text(''.join(f'{k}={v}\n' for k, v in s.items()), encoding='utf-8', newline='\n')
+    path.write_text(''.join(f'{k}={v}\n' for k, v in s.items() if v is not None), encoding='utf-8', newline='\n')   # None: key left out
+
+
+AA = dict(REP_AA='1', REP_ARMS="'control_a control_b'", REP_FLAGS_control_a=f"'{FLAGS['control']}'",
+          REP_FLAGS_control_b=f"'{FLAGS['control']}'", REP_FLAGS_control=None, REP_FLAGS_antiloop=None, REP_REF=None, REP_WINDOW=None,
+          REP_PC_RECORD=None, REP_PC_RULE=None, REP_PC_READER=None)
 
 
 class PairLayout(unittest.TestCase):
@@ -210,6 +238,43 @@ class PairScript(PairLayout):
             self.tearDown()
             self.setUp()
             breakit()
+            rc, out = self.run_pair()
+            self.assertNotEqual(rc, 0, f'case {i}: {out}')
+            self.assertIn(want, out, f'case {i}')
+            self.assertEqual(list(self.runs.iterdir()), [], f'case {i}')
+
+    def test_an_aa_spec_runs_two_copies_of_control_with_its_own_np(self):
+        write_spec(self.spec, *self.args, REP_LIVE='1', REP_NP='1', REP_FRESH_SERVER='1', **AA)
+        rc, out = self.run_pair()
+        self.assertEqual(rc, 0, out)
+        self.assertIn('-c 4096 -np 1 -kvu', out)
+        run = (self.runs / 'rep-t-pair').as_posix()
+        self.assertIn(f"--live 1 --out {run}/control_a {FLAGS['control']} ", out)
+        self.assertIn(f"--live 1 --out {run}/control_b {FLAGS['control']} ", out)
+        self.assertIn('a fresh server per arm', out)
+        self.assertIn('A/A', out)
+        self.assertEqual(list(self.runs.iterdir()), [])
+
+    def test_np_defaults_to_live_plus_one_and_one_server(self):
+        write_spec(self.spec, *self.args, **AA)
+        rc, out = self.run_pair()
+        self.assertEqual(rc, 0, out)
+        self.assertIn('-c 4096 -np 4 -kvu', out)
+        self.assertIn('one server for every arm', out)
+
+    def test_the_aa_and_np_switches_refuse_what_does_not_hold(self):
+        cases = [
+            (dict(AA, REP_FLAGS_control_b="'--channel --sandbox-gate'"), 'flags'),        # a copy that is not control
+            (dict(AA, REP_ARMS="'control_a control-b'"), 'arm name'),                       # not a shell name: REP_FLAGS_<arm>
+            (dict(AA, REP_ARMS="'control_a control_a'"), 'twice'),                          # two copies in one folder
+            (dict(AA, REP_ARMS="'control_a mystery_b'", REP_FLAGS_mystery_b="'x'"), 'only control and antiloop'),
+            (dict(AA, REP_NP='2'), 'REP_NP 2 is below REP_LIVE 3'),                         # a slot for every answer in flight
+            (dict(AA, REP_NP='x'), 'REP_NP'),
+            (dict(AA, REP_FRESH_SERVER='yes'), 'REP_FRESH_SERVER'),
+            (dict(REP_PC_RULE=''), 'REP_PC_RULE'),                                          # a paired spec still needs its PC read
+        ]
+        for i, (over, want) in enumerate(cases):
+            write_spec(self.spec, *self.args, **over)
             rc, out = self.run_pair()
             self.assertNotEqual(rc, 0, f'case {i}: {out}')
             self.assertIn(want, out, f'case {i}')
@@ -310,7 +375,7 @@ class Resume(PairLayout):
         write_spec(self.spec, *self.args)
         # a stand-in llama-server: answers /health with ok on --port, prints a version
         srv = self.w / 'srv'
-        srv.write_text('#!/bin/bash\ncase "$1" in --version) echo fake-server; exit 0 ;; esac\n'
+        srv.write_text('#!/bin/bash\ncase "$1" in --version) echo fake-server; exit 0 ;; esac\necho fake server start\n'
                        'while [ $# -gt 0 ]; do [ "$1" = --port ] && P=$2; shift; done\n'
                        f'exec "{Path(sys.executable).as_posix()}" -c "'
                        'import http.server as h, sys\n'
@@ -384,6 +449,51 @@ class Resume(PairLayout):
         ck = json.loads((self.run_dir / 'check.json').read_text(encoding='utf-8'))
         self.assertTrue(ck['pass'], ck['lines'])
         self.assertTrue(any('attempt' in ln and 'refused 0' in ln for ln in ck['lines']), ck['lines'])
+
+    def test_a_fresh_server_per_arm_starts_one_server_for_each(self):
+        for fresh, starts in (('1', 2), ('0', 1)):
+            self.tearDown()
+            self.setUp()
+            write_spec(self.spec, *self.args, REP_LIVE='1', REP_NP='1', REP_FRESH_SERVER=fresh, **AA)
+            rc, out = self.run_pair('--go', SLURM_JOB_ID='31', RP_HEALTH_TRIES='20')
+            self.assertEqual(rc, 0, out)
+            log = (self.run_dir / 'llama.log').read_text(encoding='utf-8')
+            self.assertEqual(log.count('fake server start'), starts, (fresh, log))
+            for arm in ('control_a', 'control_b'):
+                self.assertTrue((self.run_dir / f'{arm}.log').read_text(encoding='utf-8').rstrip().endswith('tir4b exit 0'))
+            setup = (self.run_dir / 'setup').read_text(encoding='utf-8')
+            self.assertIn('np 1 ', setup)
+            self.assertIn('a fresh server per arm' if fresh == '1' else 'one server for every arm', setup)
+            self.assertIn('A/A', setup)
+            self.assertTrue((self.run_dir / 'AA-DONE').exists())        # read on the token ids, no API reader
+            self.assertFalse((self.run_dir / 'READER-PENDING').exists())
+
+    def test_a_one_server_aa_with_one_copy_finished_is_refused(self):
+        # copy b alone on a new server would be the fresh-server condition under a setup that says one server for every arm
+        write_spec(self.spec, *self.args, **AA)
+        make_arm(self.run_dir, 'control_a', 4)
+        before = digest(self.run_dir)
+        rc, out = self.run_pair('--go', RP_HEALTH_TRIES='1')
+        self.assertEqual(rc, 5, out)
+        self.assertIn('whole run folder', out)
+        self.assertEqual(digest(self.run_dir), before)
+        write_spec(self.spec, *self.args, REP_FRESH_SERVER='1', **AA)   # a fresh server per copy: copy b alone is the same condition
+        rc, out = self.run_pair('--go', SLURM_JOB_ID='32', RP_HEALTH_TRIES='20')
+        self.assertEqual(rc, 0, out)
+        self.assertIn('arm control_a already finished: kept', out)
+
+    def test_an_aa_copy_is_never_resumed(self):
+        write_spec(self.spec, *self.args, **AA)
+        d = self.run_dir / 'control_a'
+        d.mkdir(parents=True)
+        (d / 'records.json').write_text('[]', encoding='utf-8')
+        (self.run_dir / 'control_a.log').write_text('0/4 done\ntir4b exit 143\n', encoding='utf-8')
+        (self.run_dir / 'TERM').write_text('x\n', encoding='utf-8')
+        before = digest(self.run_dir)
+        rc, out = self.run_pair('--go', RP_RESUME='1')
+        self.assertEqual(rc, 5, out)
+        self.assertIn('A/A', out)
+        self.assertEqual(digest(self.run_dir), before)
 
     def test_a_livelock_stop_is_refused(self):
         self.stopped_control(livelock=True)
@@ -609,6 +719,82 @@ class FinishPair(unittest.TestCase):
         self.assertIn('not the rows that ran', out)
         self.assertEqual(calls, [])
         self.assertFalse((self.run_dir / 'DONE').exists())
+
+
+def write_ids(d, rows):
+    """rows: {(id, sample): (prompt_ids, out_ids)}; ids.jsonl only, as tir4b --ids writes it (no record, no text)."""
+    d.mkdir(parents=True, exist_ok=True)
+    (d / 'ids.jsonl').write_text(''.join(json.dumps(dict(id=q, sample=s, prompt_ids=p, out_ids=o)) + '\n'
+                                         for (q, s), (p, o) in rows.items()), encoding='utf-8')
+
+
+class AaCompare(unittest.TestCase):
+    """scripts/lanta/aa_compare.py: the engine-repeat A/A read on ids.jsonl alone, on LANTA's frontend Python (3.6)."""
+    def setUp(self):
+        self.w = Path(tempfile.mkdtemp(prefix='lantaaa'))
+        import aa_compare
+        self.AC = aa_compare
+
+    def tearDown(self):
+        shutil.rmtree(self.w, ignore_errors=True)
+
+    def test_identical_parted_median_and_token_zero(self):
+        P = [1, 2, 3]
+        a = {('q0', 0): (P, [5, 6, 7, 8]), ('q0', 1): (P, [5, 6, 7]), ('q1', 0): (P, [9, 9, 9, 9, 9]), ('q1', 1): (P, [4, 4]),
+             ('q2', 0): (P, [1]), ('q3', 0): ([7], [1, 2]), ('q4', 0): (P, [3])}
+        b = {('q0', 0): (P, [5, 6, 7, 8]),           # identical
+             ('q0', 1): (P, [5, 6, 0]),              # parts at 2
+             ('q1', 0): (P, [9, 9, 9, 9, 1]),        # parts at 4
+             ('q1', 1): (P, [3, 4]),                 # parts at 0
+             ('q2', 0): (P, [1, 2]),                 # a prefix of the other: parts at 1 (the shorter one's end)
+             ('q3', 0): ([8], [1, 2])}               # another prompt: not compared, counted
+        write_ids(self.w / 'a', a)
+        write_ids(self.w / 'b', b)
+        r = self.AC.compare('t', self.w / 'a', self.w / 'b')
+        self.assertEqual((r['keys_a'], r['keys_b'], r['common'], r['prompt_differs'], r['compared']), (7, 6, 6, 1, 5))
+        self.assertEqual((r['identical'], r['parted'], r['parted_at_token_0']), (1, 4, 1))
+        self.assertEqual(r['part_median'], 1.5)       # over the 4 that part (0, 1, 2, 4), never the identical at their length
+        self.assertEqual((r['part_min'], r['part_max']), (0, 4))
+        self.assertEqual(r['compared_q'], 3)          # distinct questions among the compared keys (q0, q1, q2)
+        self.assertEqual((r['first_key'], r['first_part']), ('q0#0', None))   # a's file order = run order at live 1: identical
+        line = self.AC.brief(r)
+        for want in ('t:', 'compared 5 (3 q)', 'identical 1', 'parted 4', 'median 1.5', 'at token 0: 1', 'first q0#0 identical'):
+            self.assertIn(want, line)
+
+    def test_nothing_parts(self):
+        P = [1]
+        rows = {('q0', s): (P, [2, 3]) for s in range(3)}
+        write_ids(self.w / 'a', rows)
+        write_ids(self.w / 'b', rows)
+        r = self.AC.compare('same', self.w / 'a', self.w / 'b')
+        self.assertEqual((r['identical'], r['parted'], r['part_median'], r['parted_at_token_0']), (3, 0, None, 0))
+        self.assertIn('median -', self.AC.brief(r))
+
+    def test_the_first_answer_in_file_order_is_reported(self):
+        P = [1]
+        write_ids(self.w / 'a', {('q9', 0): (P, [2, 3, 4]), ('q1', 0): (P, [5])})   # q9 ran first (file order), not sorted first
+        write_ids(self.w / 'b', {('q1', 0): (P, [5]), ('q9', 0): (P, [2, 7, 4])})
+        r = self.AC.compare('f', self.w / 'a', self.w / 'b')
+        self.assertEqual((r['first_key'], r['first_part']), ('q9#0', 1))
+        self.assertIn('first q9#0 parts at 1', self.AC.brief(r))
+
+    def test_the_command_line_reads_pairs_and_writes_json(self):
+        P = [1]
+        write_ids(self.w / 'a', {('q0', 0): (P, [2, 3])})
+        write_ids(self.w / 'b', {('q0', 0): (P, [2, 4])})
+        out = self.w / 'o.json'
+        p = subprocess.run([sys.executable, str(LANTA / 'aa_compare.py'), '--pair', 'x', str(self.w / 'a'), str(self.w / 'b'),
+                            '--out', str(out)], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn('x: compared 1 (1 q), identical 0, parted 1, median 1', p.stdout)
+        self.assertEqual(json.loads(out.read_text(encoding='utf-8'))[0]['parted'], 1)
+
+    def test_it_parses_as_python_3_6_and_opens_no_record(self):
+        import ast
+        src = (LANTA / 'aa_compare.py').read_text(encoding='utf-8')
+        ast.parse(src, feature_version=(3, 6))
+        for bad in ('quantiles', 'missing_ok', 'records.json', 'triage', 'verdicts', 'inflight', ':='):
+            self.assertNotIn(bad, src, bad)
 
 
 class Jobs(unittest.TestCase):

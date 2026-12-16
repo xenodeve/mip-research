@@ -33,6 +33,15 @@
 # the spec's REP_TREE, when the smoke showed the round's client tree does not speak to LANTA's server; the flags are checked against that
 # tree's smoke_l4.py as before and `setup` says "fallback". Set by a person after the smoke, never by this script.
 # MathBackend: MIP_EXPR_DEVICE unset, so Fraction (the PC ran MIP_EXPR_DEVICE=cuda; the frozen trees' CUDA path opens a Windows DLL).
+# The engine-repeat A/A (results/lanta/replication-2026-12-16/README.md, "Engine repeat"; PB-48), three spec keys, each optional:
+#   REP_AA=1          an A/A spec: copies of one arm, read on the token ids (scripts/lanta/aa_compare.py), so no REP_REF, REP_WINDOW or
+#                     PC read is asked; the folder ends AA-DONE, not READER-PENDING; a stopped copy is never resumed (a resumed copy has
+#                     another cache history and other slot mates): move it aside and run it whole; on one server (REP_FRESH_SERVER=0)
+#                     a copy is never run beside a finished one either (alone on a new server it would be the fresh-server condition).
+#   arm copies        an arm name <kind>_<suffix> (control_a, control_b) is a copy of <kind>: its flags are checked against <kind>'s set
+#                     and it runs in its own folder; an arm name is a shell name (REP_FLAGS_<arm>) and appears once.
+#   REP_NP            the server's -np (default REP_LIVE + 1, as pc_firstpass.sh); never below REP_LIVE (a slot for every answer in flight).
+#   REP_FRESH_SERVER=1  a new llama-server for each arm, the last one stopped and waited for first (default 0: one server for every arm).
 set -u
 MODE=${1:-}; SPEC=${2:-}
 case $MODE in --dry|--go) ;; *) echo "usage: bash replicate-pair.sh --dry|--go SPEC"; exit 2 ;; esac
@@ -41,11 +50,25 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 . "$HERE/lanta-env.sh"
 fail() { echo "replicate-pair: $*"; exit 3; }
 . "$SPEC"
-for v in REP_ID REP_TREE REP_ROWS REP_ROWS_LINES REP_ROWS_SHA16 REP_SAMPLES REP_SEED REP_LIVE REP_CTX REP_ARMS REP_REF REP_WINDOW \
-         REP_PC_RULE REP_PC_READER; do
+AA=${REP_AA:-0}
+case $AA in 0) NEED='REP_REF REP_WINDOW REP_PC_RULE REP_PC_READER' ;; 1) NEED= ;; *) fail "REP_AA must be 0 or 1 (got '$AA')" ;; esac
+for v in REP_ID REP_TREE REP_ROWS REP_ROWS_LINES REP_ROWS_SHA16 REP_SAMPLES REP_SEED REP_LIVE REP_CTX REP_ARMS $NEED; do
   [ -n "${!v:-}" ] || fail "the spec has no $v"
 done
-for a in $REP_ARMS; do V=REP_FLAGS_$a; [ -n "${!V:-}" ] || fail "the spec has no REP_FLAGS_$a"; done
+SEEN=" "
+for a in $REP_ARMS; do
+  case $a in ''|[0-9]*|*[!A-Za-z0-9_]*) fail "arm name '$a': a shell name is needed (letters, digits, _), as REP_FLAGS_<arm>" ;; esac
+  case $SEEN in *" $a "*) fail "arm $a appears twice in REP_ARMS: each copy needs a folder of its own (control_a control_b)" ;; esac
+  SEEN="$SEEN$a "
+  V=REP_FLAGS_$a; [ -n "${!V:-}" ] || fail "the spec has no REP_FLAGS_$a"
+done
+case ${REP_LIVE} in *[!0-9]*) fail "REP_LIVE must be a number" ;; esac
+NP=${REP_NP:-$((REP_LIVE + 1))}
+case $NP in ''|*[!0-9]*) fail "REP_NP must be a number (got '$NP')" ;; esac
+[ "$NP" -ge "$REP_LIVE" ] && [ "$NP" -ge 1 ] || fail "REP_NP $NP is below REP_LIVE $REP_LIVE: every answer in flight needs a slot"
+FRESH=${REP_FRESH_SERVER:-0}
+case $FRESH in 0) SRVMODE='one server for every arm' ;; 1) SRVMODE='a fresh server per arm' ;; *) fail "REP_FRESH_SERVER must be 0 or 1" ;; esac
+KIND=; [ "$AA" = 1 ] && KIND='A/A (copies read on the token ids, scripts/lanta/aa_compare.py)'
 PY=${RP_PY:-python}
 SHA=$REP_TREE; FALLBACK=
 if [ -n "${RP_TREE_SHA:-}" ]; then
@@ -72,7 +95,7 @@ ACTS=$(sed -n "s/^ANTILOOP_ACTS = '\(.*\)'\$/\1/p" "$SL" | tr -d '\r')
 [ -n "$REC" ] && [ -n "$ACTS" ] || fail "cannot read PILOT_RECORD_ONLY / ANTILOOP_ACTS in $SL"
 for a in $REP_ARMS; do
   V=REP_FLAGS_$a
-  case $a in control) WANT=$REC ;; antiloop) WANT="$REC $ACTS" ;; *) fail "arm $a: only control and antiloop are built (smoke_l4 sets)" ;; esac
+  case ${a%%_*} in control) WANT=$REC ;; antiloop) WANT="$REC $ACTS" ;; *) fail "arm $a: only control and antiloop are built (smoke_l4 sets; a copy is <kind>_<suffix>)" ;; esac
   [ "${!V}" = "$WANT" ] || fail "arm $a: the spec's flags are not the tree's own (spec '${!V}', tree '$WANT')"
 done
 # ---- the rows and their companions: the line count and sha256 prefix (never printed) --------------------------------------------------
@@ -88,7 +111,7 @@ for x in "$SRV" "$GGUF" "$TOKDIR"; do [ -e "$x" ] || fail "missing $x"; done
 
 # ---- the commands ---------------------------------------------------------------------------------------------------------------------
 SIGENV=; [ -n "${REP_SIGNALS:-}" ] && SIGENV="MIP_CHANNEL_SIGNALS=$REP_SIGNALS MIP_CHANNEL_TOKPROB_K=${REP_TOKPROB_K:-64}"
-SRVARGS="-m $GGUF -ngl 999 -c $REP_CTX -np $((REP_LIVE + 1)) -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port $PORT --no-webui"
+SRVARGS="-m $GGUF -ngl 999 -c $REP_CTX -np $NP -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port $PORT --no-webui"
 RESUME=
 tir_args() {   # the arm's tir4b command line, as pc_firstpass.sh writes it (plus --limit for the smoke, --resume for an arm that goes on)
   local V=REP_FLAGS_$1 R=
@@ -98,6 +121,7 @@ tir_args() {   # the arm's tir4b command line, as pc_firstpass.sh writes it (plu
 if [ $MODE = --dry ]; then
   [ -n "$FALLBACK" ] && echo "$FALLBACK"
   echo "spec $REP_ID ($SPEC): tree $TREE at ${SHA:0:7}, rows $REP_ROWS ($REP_ROWS_LINES lines), smoke $SMOKE, $N answers per arm"
+  echo "server: -np $NP, live $REP_LIVE, $SRVMODE${KIND:+; $KIND}"
   echo "server: CUDA_VISIBLE_DEVICES=${GPU:-<as Slurm sets it>} MIP_CHANNEL=127.0.0.1:$MIP_PORT $SIGENV $SRV $SRVARGS"
   for a in $REP_ARMS; do echo "arm $a: (cd $TREE && PYTHONPATH=$TREE $SIGENV $PY $(tir_args $a))"; done
   echo "run folder $RUN (not made by --dry)"
@@ -113,6 +137,7 @@ for a in $REP_ARMS; do
   if [ -f "$RUN/$a.log" ] && [ "$(grep '^tir4b exit' "$RUN/$a.log" | tail -n 1)" = 'tir4b exit 0' ]; then echo "arm $a already finished: kept"; continue; fi
   if [ -e "$RUN/$a" ] || [ -e "$RUN/$a.log" ]; then
     LAST=$(grep '^tir4b exit' "$RUN/$a.log" 2>/dev/null | tail -n 1)
+    [ "$AA" = 1 ] && { echo "arm $a in $RUN started and did not finish (${LAST:-no exit line}): an A/A copy is never resumed (another cache history, other slot mates): move it aside ($RUN/$a, $RUN/$a.log) and run it whole"; exit 5; }
     [ "${RP_RESUME:-0}" = 1 ] || { echo "arm $a in $RUN started and did not finish (${LAST:-no exit line}): move it aside first ($RUN/$a, $RUN/$a.log), or resubmit with REP_RESUME=1 to go on from its finished answers"; exit 5; }
     grep -qs LIVELOCK "$RUN/stall-$a.log" && { echo "arm $a: stopped by the stall watcher (LIVELOCK in stall-$a.log): a KV-pool livelock is a finding, read before any rerun; not resumed (move it aside by hand)"; exit 5; }
     case $LAST in ''|'tir4b exit 143'|'tir4b exit 3') ;;
@@ -123,6 +148,11 @@ for a in $REP_ARMS; do
   fi
   TODO="$TODO $a"
 done
+KEPT=; for a in $REP_ARMS; do case " $TODO " in *" $a "*) ;; *) KEPT="$KEPT $a" ;; esac; done
+if [ "$AA" = 1 ] && [ "$FRESH" = 0 ] && [ -n "$TODO" ] && [ -n "$KEPT" ]; then
+  echo "A/A on one server:$KEPT finished,$TODO to run: run alone on a new server that copy would be the fresh-server condition, not this spec's; move the whole run folder aside ($RUN) and run every copy again"
+  exit 5
+fi
 TS=$(date +%Y%m%dT%H%M%S)
 for a in $RESUME; do   # the earlier attempt archived whole before tir4b --resume rewrites records.json: copied, the logs moved, nothing deleted
   A=$RUN/attempts/$a-$TS
@@ -148,7 +178,8 @@ SRV_SHA=$(sha256sum "$SRV" | cut -d' ' -f1)
   echo "rows $REP_ROWS ${GOT% *} lines sha256 ${GOT#* }"   # measured here (finish-pair-on-pc.sh checks the PC's rows against it)
   echo "companions ${REP_COMPANIONS:-none} (sha256 prefixes checked)"
   for a in $REP_ARMS; do V=REP_FLAGS_$a; echo "arm $a: ${!V}"; done
-  echo "samples $SAMPLES seed $REP_SEED live $REP_LIVE np $((REP_LIVE + 1)) -c $REP_CTX ${LIMIT:+limit 1}; answers per arm $N"
+  echo "samples $SAMPLES seed $REP_SEED live $REP_LIVE np $NP -c $REP_CTX ${LIMIT:+limit 1}; answers per arm $N; $SRVMODE"
+  [ -n "$KIND" ] && echo "$KIND"
   echo "MathBackend: Fraction (MIP_EXPR_DEVICE unset; the PC ran cuda); reader: none here (READER-PENDING, the PC runs it)"
   echo "python $($PY -V 2>&1)"
   [ -n "$RESUME" ] && echo "resumed:$RESUME (tir4b --resume from the finished answers; the earlier attempts under attempts/, setup-earlier-*)"
@@ -156,14 +187,24 @@ SRV_SHA=$(sha256sum "$SRV" | cut -d' ' -f1)
 SP=; AP=; WP=; STOP=0
 stop_all() { STOP=1; date +%FT%T > "$RUN/TERM"; [ -n "$AP" ] && kill "$AP" 2>/dev/null; [ -n "$SP" ] && kill "$SP" 2>/dev/null; }
 trap stop_all TERM INT
-if [ -n "$TODO" ]; then
+start_server() {   # one llama-server on the job's card; its log appended to llama.log (a fresh server per arm: one start line each)
+  echo "server start $(date +%T)${1:+ for arm $1}" >> "$RUN/llama.log"
   # shellcheck disable=SC2086
   env CUDA_VISIBLE_DEVICES=$GPU MIP_CHANNEL=127.0.0.1:$MIP_PORT $SIGENV "$SRV" $SRVARGS >> "$RUN/llama.log" 2>&1 &
   SP=$!
   for i in $(seq 1 "${RP_HEALTH_TRIES:-300}"); do curl -s -m 2 "http://127.0.0.1:$PORT/health" | grep -q ok && break; [ $STOP = 1 ] && break; sleep 2; done
   curl -s -m 2 "http://127.0.0.1:$PORT/health" | grep -q ok || { kill "$SP" 2>/dev/null; wait "$SP" 2>/dev/null; fail "the server did not start (log $RUN/llama.log)"; }
+}
+stop_server() {   # stopped and waited for, so the next start's health check cannot be answered by the old server
+  [ -n "$SP" ] || return 0
+  kill "$SP" 2>/dev/null; wait "$SP" 2>/dev/null; SP=
+  for i in $(seq 1 30); do curl -s -m 1 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1 || break; sleep 1; done
+}
+if [ -n "$TODO" ]; then
+  [ "$FRESH" = 1 ] || start_server
   for a in $TODO; do
     [ $STOP = 1 ] && { echo "SIGTERM: arm $a not started"; break; }
+    [ "$FRESH" = 1 ] && start_server "$a"
     echo "arm $a start $(date +%T)"
     PROC='tir4b.py run' STALL=${REP_STALL:-2700} sh "$REPO/scripts/pc/stall_kill.sh" "$RUN" "$a" > "$RUN/stall-$a.log" 2>&1 &
     WP=$!
@@ -176,10 +217,11 @@ if [ -n "$TODO" ]; then
     echo "tir4b exit $RC" >> "$RUN/$a.log"
     case " $RESUME " in *" $a "*) [ $RC = 0 ] && $PY "$REPO/scripts/lanta/replicate_resume.py" "$RUN" "$a" ;; esac
     kill $WP 2>/dev/null; wait $WP 2>/dev/null; WP=
+    [ "$FRESH" = 1 ] && stop_server
     echo "arm $a end $(date +%T): tir4b exit $RC"
     [ $RC = 0 ] || break
   done
-  kill "$SP" 2>/dev/null; wait "$SP" 2>/dev/null
+  stop_server
 fi
 trap - TERM INT
 $PY "$REPO/scripts/lanta/replicate_check.py" "$RUN" --arms "$REP_ARMS" --answers $N --signals "${REP_SIGNALS:-}" --k "${REP_TOKPROB_K:-64}" \
@@ -187,6 +229,7 @@ $PY "$REPO/scripts/lanta/replicate_check.py" "$RUN" --arms "$REP_ARMS" --answers
 CK=$?
 echo "check exit $CK ($(tail -n 1 "$RUN/check-$JOB.txt"))"
 ALL=1; for a in $REP_ARMS; do [ "$(grep '^tir4b exit' "$RUN/$a.log" 2>/dev/null | tail -n 1)" = 'tir4b exit 0' ] || ALL=0; done
-[ $ALL = 1 ] && [ ! -f "$RUN/TERM" ] && date +%FT%T > "$RUN/READER-PENDING"
+DONEF=READER-PENDING; [ "$AA" = 1 ] && DONEF=AA-DONE   # an A/A is read on the token ids on LANTA (aa_compare.py), no API reader
+[ $ALL = 1 ] && [ ! -f "$RUN/TERM" ] && date +%FT%T > "$RUN/$DONEF"
 chmod -R go-rwx "$RUN"
 [ $CK = 0 ] && [ $ALL = 1 ]

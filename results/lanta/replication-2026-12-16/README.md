@@ -279,3 +279,85 @@ reader 13 vs 1) is evidence for the arm at that level. Per pair, causality and t
 configuration. The counterfactual "the arm's looped draws would have ended stuck" holds where the bench's own repeat check would have
 held; `--early-cycle`, `--shape-cap` and `--cover-cap` catch loops it may not, so for those the stuck end is not certain. Recorded as
 [PB-48](../../../docs/knowledge/problems.md#pb-48-the-engine-does-not-repeat-a-request-a-pair-is-two-draws-not-one-path).
+
+## Engine repeat: batch or prompt cache (criterion committed before any run, 2026-12-16)
+
+The developer approved the test the open read above asked for: does the engine repeat a request when nothing but the engine's own state
+can differ? Three A/A runs of A4's control (`tools-b1/rows-tlmiss.jsonl`, 9 q x 8 samples = 72 answers a copy, seed 1, client tree
+ef162ce, the control flags `--channel --stream-detect --unified-detect --loop-onset --sandbox-gate`, signals tokprob,cand k 64,
+`-c 393216`, the same llama.cpp 8fa1099 sm_80 server and GGUF), each two copies (`control_a`, `control_b`), compared by token ids only.
+Label: 4B NVFP4 W4A8 · llama.cpp 8fa1099 sm_80 · LANTA A100. No text, gold, reply or reader file is read; there is no API reader step
+(the folder ends `AA-DONE`).
+
+| spec | `-np` / live | server | what differs between its two copies |
+|---|---|---|---|
+| [`a4-aa-batch`](../../../scripts/lanta/replicate/specs/a4-aa-batch.env) | 13 / 12 (A4's own) | one server, copy b after copy a | the batch makeup (which answers decode together, which slot an answer gets) and the prompt cache / slot state copy a left |
+| [`a4-aa-fresh`](../../../scripts/lanta/replicate/specs/a4-aa-fresh.env) | 13 / 12 | a fresh server per copy | the batch makeup only (both copies start from an empty cache) |
+| [`a4-aa-serial`](../../../scripts/lanta/replicate/specs/a4-aa-serial.env) | 1 / 1 | a fresh server per copy | nothing on purpose: one answer at a time in a fixed order (tir4b's `pool.map` with one worker), both from an empty cache, so the same cache history |
+
+`a4-aa-fresh` is an addition to the two asked for: batch against serial changes two things at once (the batch, and the carry between
+copies on one server), and this run separates them for about 25 more minutes.
+
+**The optional run (`-np 1` with `cache_prompt` off) is not possible without changing tir4b, so it is skipped.** tir4b at ef162ce
+sends `cache_prompt=True` in every request (`tools/igc/tir4b.py:3717`), and llama-server takes the request's field over its own default
+(`tools/server/server-schema.cpp:31` and `:534` at 8fa1099: `--no-cache-prompt` only sets `params_base.cache_prompt`, the default a
+request overrides). No environment variable or flag of the tree turns it off. Inside one batch run the cache cannot be separated from the
+concurrency either: which slot an answer lands in, and so which prefix it reuses, follows the timing of the other answers.
+
+**The read** (`scripts/lanta/aa_compare.py`, one line per pair: compared keys and questions, token-identical, parted, the median first
+parting token over the pairs that part only, min and max, how many part at token 0). Comparisons: batch a vs b; batch a and b each vs A4's
+control on LANTA (job 6810877, `rep-a4-tlmiss/control`; the arm-vs-control there parted 69 of 72, median 46); fresh a vs b; serial a
+vs b. "Identical" means 72 of 72 compared keys token-identical; anything fewer is "not identical", and its parted count and median are
+reported beside it.
+
+**Criterion, fixed before any run:**
+- **serial identical, batch not identical:** the batch makeup causes the parting (with what it brings: the slot an answer lands in and the
+  prefix it reuses). Then fresh says whether the carry between copies adds to it: fresh not identical means the concurrency
+  alone is enough; fresh identical (with batch not) means the state one copy leaves on the server for the next.
+- **serial not identical, batch not identical:** something other than the batch makeup: the prompt cache or slot state inside one answer's
+  own history, or a nondeterministic kernel. The serial pair's first answer tells these apart where it can: it ran first on a fresh
+  server (ids.jsonl is in run order at live 1; `aa_compare.py` reports it as `first`), so its first request met no cache and no batch
+  mate; if it parts before token 1,024 (its first request, `CHUNK`), the cause is neither the cache nor the batch (a nondeterministic
+  kernel). If it is identical or parts later, telling the cache from the rest needs the run with the prompt cache off, which needs a
+  tir4b change (above), so it is stated as the next step, not run here.
+- **serial identical, batch identical:** the engine repeats a request on LANTA, and the earlier parting (PC runs with other rows files on
+  the server; arm against control) came from other load on the server, not from this configuration itself.
+- **serial not identical, batch identical:** not expected; read as a fault of the serial run (its log and `setup`) before anything else.
+
+Checks before reading: each copy's `check-<job>.txt` PASS (exit 0, 72 records, refused 0, the signals, no KV error line); the `server`
+line's sha256 in each new `setup` equal to job 6810877's `setup` (the same binary) before batch is read against A4's control; the
+`samples ... np ... ; one server for every arm` or `a fresh server per arm` line says what ran. A copy stopped by the wall is moved aside
+and run again whole, never resumed: a resumed copy has another cache history and other slot mates (the runner refuses `REP_RESUME=1` on an
+A/A spec, and on a one-server spec it refuses to run one copy beside a finished one: the whole folder is moved aside and run again).
+
+**Wall time**, from A4's control on LANTA (job 6810877: 147,809 tokens in 597 s of tir4b at 12 live; the longest answer 12,784 tokens in
+488 s, about 26 tok/s for one answer among 12). Batch and fresh: two copies of about 10 min each plus the server's start, inside
+`replicate-pair.sbatch`'s 3 h. Serial: the sum of the answers' times; 26 tok/s is a lower bound on one answer alone, so 147,809 / 26 =
+5,685 s, about 1.6 h a copy and 3.3 h for the two with the starts; a copy is a draw and can be longer (control's stuck answers are the
+long ones), so `replicate-pair-long.sbatch`'s 8 h (about 2.4x); under the 8 h at which it would be split.
+
+**Commands on LANTA, in order** (`P`, `W`, `RUNS`, `CLONE` as above; the runner commit pushed first, the clone fetched, `R` its per-SHA tree):
+```
+git -C $CLONE fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
+LANTA_FROZEN=<the pushed main SHA, full> bash $CLONE/scripts/lanta/setup.sh tree; R=$W/run-<7 of main>
+ls -d $W/run-ef162ce; ls $RUNS/rep-a4-tlmiss/control/ids.jsonl    # A4's control: the batch copies' third reference
+sha256sum $W/tools-b1/{rows-tlmiss.jsonl,register.json} | cut -c1-16     # 640780c3422d035f, 2e39bfcff324e5c2
+# 1. the serial smoke (-np 1 and a server restart between copies, both new on LANTA): 1 row, 1 seed, two copies
+squeue -p gpu-limited -h -t PD | wc -l
+LANTA_REPO=$R REP_SPEC=a4-aa-serial SMOKE=1 LANTA_LEDGER=$P/ledger.tsv $P/bin/free-sbatch mip 'A/A serial smoke' $R/scripts/lanta/replicate-pair-smoke.sbatch
+#    once it runs: scontrol show job <id> | grep -o 'billing=[0-9]*'   (must be 0); after: cat $RUNS/rep-a4-aa-serial-smoke-<id>/check-<id>.txt (PASS),
+#    grep -c '^server start ' $RUNS/rep-a4-aa-serial-smoke-<id>/llama.log   (2)
+# 2. after the smoke has passed and ended (its folder name starts with rep-a4-aa-serial, which the stall watcher matches): the three runs, each its own job and folder; they may queue together
+LANTA_REPO=$R REP_SPEC=a4-aa-batch       LANTA_LEDGER=$P/ledger.tsv $P/bin/free-sbatch mip 'A/A batch'       $R/scripts/lanta/replicate-pair.sbatch
+LANTA_REPO=$R REP_SPEC=a4-aa-fresh       LANTA_LEDGER=$P/ledger.tsv $P/bin/free-sbatch mip 'A/A batch fresh' $R/scripts/lanta/replicate-pair.sbatch
+LANTA_REPO=$R REP_SPEC=a4-aa-serial      LANTA_LEDGER=$P/ledger.tsv $P/bin/free-sbatch mip 'A/A serial'      $R/scripts/lanta/replicate-pair-long.sbatch
+# 3. the checks, then the read on the frontend (system python3 3.6 is enough)
+for s in a4-aa-batch a4-aa-fresh a4-aa-serial; do tail -n 1 $RUNS/rep-$s/check-*.txt; ls $RUNS/rep-$s/AA-DONE; done
+grep '^server ' $RUNS/rep-a4-aa-batch/setup $RUNS/rep-a4-tlmiss/setup | grep -o 'sha256 [0-9a-f]*'                # the same twice
+python3 $R/scripts/lanta/aa_compare.py --out $RUNS/aa-engine-repeat.json \
+  --pair batch       $RUNS/rep-a4-aa-batch/control_a       $RUNS/rep-a4-aa-batch/control_b \
+  --pair batch-a-vs-a4 $RUNS/rep-a4-aa-batch/control_a     $RUNS/rep-a4-tlmiss/control \
+  --pair batch-b-vs-a4 $RUNS/rep-a4-aa-batch/control_b     $RUNS/rep-a4-tlmiss/control \
+  --pair fresh       $RUNS/rep-a4-aa-fresh/control_a       $RUNS/rep-a4-aa-fresh/control_b \
+  --pair serial      $RUNS/rep-a4-aa-serial/control_a      $RUNS/rep-a4-aa-serial/control_b
+```
