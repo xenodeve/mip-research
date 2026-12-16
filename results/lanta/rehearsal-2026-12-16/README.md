@@ -212,3 +212,16 @@ against the PC copies: `inflight-ids.jsonl` d0394aa6f60062ff, `setup` fd61a95029
   code path only; the claim at 51 values, and how many steps carry a non-empty ban there, is the LANTA run's.
 - **Also in the job:** `probe.txt`, whether unprivileged user namespaces work on a compute node (`unshare -U true` rc), `command -v bwrap`,
   `/usr/bin/python3 -V` (the Q3 gate's box question); it cannot fail the job.
+
+## Result: the carry replay at 51 values (LANTA compute-limited job 6811796, 2026-12-16)
+
+py2gen-58#2 of tr3-r04 replayed from its in-flight ids (prefix 14,329, reply 20,293 tokens, 50 `</think>`) at tree 56b1add, with the
+BanCache carried and without it, step by step: 20,293 steps, 1,275 with a non-empty ban, 51 bans with nf 1..51 equal to the builds-only
+sequence, **0 steps differ**; 1,225 cache hits returned a non-empty ban (so the equality is not empty against empty). Cache: 131,312
+lookups, 125,745 hits (95.8 %, the trace predicted 95.8 %), no cap clear. Walked ban time 1,560.0 s without the cache against 74.0 s with
+it (95.3 % saved); per ban 30.6 s against 1.45 s. Per the committed criterion the cache is kept; next: the Q3 gate of a cached tree, then
+tc1 live. Records: [`ban-carry-replay-6811796.json`](ban-carry-replay-6811796.json).
+
+Probe on the compute node ([`ban-carry-replay-6811796-probe.txt`](ban-carry-replay-6811796-probe.txt)): `unshare -U true` rc 0 (user
+namespaces work), no `bwrap`, `/usr/bin/python3` 3.6.15. So a user-built `bwrap` can give the walled box on LANTA without a no-wall ruling;
+the box's interpreter (the system 3.6 under `_PosixBox`'s PATH) is still to be matched to the PC stamps' Python before a gate there.
