@@ -67,3 +67,30 @@ against 17,307 (no act, near equal).
 ref only 0; no stop; 111 ban steps, all on values proved false; tokens ref 2,091, ban 2,131. No right answer lost.
 
 **Status of the set:** fresh-1211's fork answers are now read: from here on fresh-1211 is development rows.
+
+## The py4fta pair (A6 secondary, A9 attribution; read on the PC, 2026-12-16)
+
+Jobs 6814765 (bank-right, 0:09:45), 6814783 / 6814784 / 6814785 (room c00 / c01 / c02, 0:19:57 / 0:29:02 / 0:24:00), runner
+`58bdd72` (A9), tree `8e0d7d1`, same label and flags as py4fal plus `--turn-anchor`; every pass-check PASS, every judge not dead
+(no KV line), no `length` answer. Only the `-ta` folders were copied back (sha256 = the manifest's) and placed beside the DONE py4fal
+folders; finish-on-pc.sh: 0 replies with no verdict, read-ban and read-pair exit 0 on every bank, every `-ta` folder DONE.
+
+**A9's marker on the live path** (counted before the read, fields only): in py4fta 25 anchor-act events (`before_last_mark` true:
+9 answer closes, 16 answer rewinds) and 73 with it false; in py4fta-ref 10, all false. The split can attribute per answer.
+
+**Secondary 1 (py4fta against py4fta-ref, room, 138 pairs, 49 q):** rule 25 vs 1 (24 only vs 0, 14 q vs 0, p 6e-08); reader 20 vs 1
+(19 vs 0, 12 q, p 1.9e-06); corrected 19 vs 1; length-wrong the same (no runaway). **A stop fired on py4fta's own read:** `ban: an
+answer close that ended on a value proved false` on `py4fgen-178#0` (c01). Under A6 a stop on py4fta stops py4fta only.
+Right bank: 40 vs 39, none lost. Continuation tokens room: py4fta 115,481, py4fta-ref 9,708.
+
+**Secondary 2 (read-pair, py4fta against py4fal, same forks and seeds, two jobs):** room, length-wrong: rule py4fal 26, py4fta 25
+(py4fta only 6, py4fal only 7, p 0.5); reader 22 vs 20 (5 vs 7). Right bank 40 vs 40. Parting over the room's 138: identical first
+reply 83, parted before the first ban 23, after a ban at a step without one 30, at a step that carried the ban 2.
+**A6's anchor stop, attributed by A9:** with an anchor act in the py4fta answer (stops): `py4fgen-241#2` and `py4fgen-320#0` (rule and
+reader), `py4fgen-458#0` (reader); with none (draws, `right_to_wrong_no_anchor_act`): rule `296#2`, `420#0`, `420#3`, `241#3`, `60#2`;
+reader `260#3`, `327#2`, `241#3`, `60#2`. As written (A6) the stop would list all of them.
+
+**Outcome:** the anchor stop fires with an anchor act on 3 answers, 3 q (`241`, `320`, `458`), and py4fta's own close-on-false stop
+fires once: `--turn-anchor` is **not adopted** (it was out of the stack whatever the read, A6). The primary result (py4fal) stands.
+Seen beside, not a result: py4fta had no runaway and spent 115,481 continuation tokens on the room bank against py4fal's 628,388
+(497,006 of which were py4fal's two runaways).
