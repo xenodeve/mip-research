@@ -165,3 +165,7 @@ running. No slow answer: "not shown"; an identical resubmit follows. If `infligh
 the PC CPU at main with and without the cache. The watcher stops ~900 s after the slow mode starts; in tr2-r04 #3 had passed 19 values well
 before that point, so the hold is kept. The TERM handler runs live here for the first time; before this runner serves a measured fork, the
 TERM rehearsal is rerun with the trace on.
+
+Amendment to the tr3 criterion (2026-12-16, before the trace is opened): the 19 and 52 of tr2-r04 were values proved false (`nf`), not
+values walked at the slot (`von`, which can sit lower). The round is informative if one ban-arm answer's `nf` grows to about 19; `von` is
+reported beside it.

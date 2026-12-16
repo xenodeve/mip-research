@@ -361,3 +361,7 @@ python3 $R/scripts/lanta/aa_compare.py --out $RUNS/aa-engine-repeat.json \
   --pair fresh       $RUNS/rep-a4-aa-fresh/control_a       $RUNS/rep-a4-aa-fresh/control_b \
   --pair serial      $RUNS/rep-a4-aa-serial/control_a      $RUNS/rep-a4-aa-serial/control_b
 ```
+
+Added to the engine-repeat criterion before the serial smoke (2026-12-16): if the serial smoke's two copies (one row, one seed, each on a
+fresh server at `-np 1`) already part before token 1,024, the parting is neither the batch nor the cache carried between copies; the 3.3 h
+serial run is then skipped and that is said.
