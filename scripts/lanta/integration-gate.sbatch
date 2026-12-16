@@ -96,6 +96,7 @@ for x in "$RAW" "$STAMP"; do [ -e "$x" ] && mv "$x" "$x.before-$JOB"; done   # a
   echo "runner $REPO $(git -C "$REPO" rev-parse HEAD)"
   echo "llama.cpp pin $PIN at $LLAMA_REV; harness $HB/shim_harness ($(g++ --version | head -n 1))"
   echo "box backend: $BOX (GATE_BOX_THROWAWAY=${GATE_BOX_THROWAWAY:-0}); bwrap $BWRAP_USED; MIP_BOX_PYTHON $MIP_BOX_PYTHON"
+  echo "kernel $(uname -r); tasks of $(id -un) on this node (threads included; RLIMIT_NPROC of a box is 32): $(ps -L -u "$(id -u)" --no-headers 2>/dev/null | wc -l)"
   echo "MathBackend: Fraction (MIP_EXPR_DEVICE unset)"
   echo "tokenizer $TOKDIR: $(cd "$TOKDIR" && sha256sum $TOK_FILES | awk '{printf "%s %s; ", $2, substr($1,1,16)}')"
   echo "python $(python -V 2>&1); $(python -m pip list --format=freeze 2>/dev/null | grep -E '^(transformers|tokenizers|pyarrow|tantivy|blingfire)==' | tr '\n' ' ')"

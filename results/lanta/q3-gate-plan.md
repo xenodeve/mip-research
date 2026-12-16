@@ -13,6 +13,12 @@ the code is tested on the PC with hermetic tests, and the LANTA steps below are 
 - No `bwrap` is installed.
 - `/usr/bin/python3` is 3.6.15.
 - The conda env `$MIP/env` is CPython 3.11.9 (`scripts/lanta/setup.sh` step `env`: `python=3.11.9`).
+- From the login survey (`login-survey-2026-12-15.md`):
+  - SLES 15-SP7 with kernel 6.4.0 and system gcc 7.5.0; the `gcc-native/13.2` module loads after `module purge`.
+  - Miniforge3 is a module.
+  - The frontend reaches github.com, and it forbids a download or transfer over 5 minutes. The bwrap tarball is under 1 MB; the
+    two conda creates are the size of `setup.sh env`.
+  - Whether libcap headers or meson exist on the frontend was not read, so the script takes both from conda-forge.
 
 ## Which Python the PC's box runs, and whether the version matters
 
@@ -24,6 +30,9 @@ the code is tested on the PC with hermetic tests, and the LANTA steps below are 
 no python field (its fields: commit, flags_hash, flags, time, skipped, dirty, seconds, gate, notes, modules, flag_sets), so this rests
 on the code. PY1's runner records it per row (`res = dict(python=sys.version.split()[0])` in `RUNNER`), and `py1_oracle.summarize`
 lists the versions seen.
+
+Its date matches the 5317b1b stamp's: `scripts/lanta/requirements-lanta.txt` reads "pip list on the developer's PC,
+2026-12-15, Python 3.11.9", the day `q3-stamp-5317b1b.json` was made (`time` 2026-12-15T07:13:19+0700).
 
 **On Linux the box runs the system's python.** Before this change, `_PosixBox`'s PATH is `/usr/local/bin:/usr/bin:/bin` and `bwrap_argv`
 binds `/usr` read-only, so `python` in the box is LANTA's 3.6.15 (or nothing, where only `python3` exists).
@@ -142,5 +151,11 @@ The frontend, at a runner commit that holds this change:
    bwrap's clone fails with EAGAIN, and the error reads as "the box did not start". The probe runs before the gate, so it cannot
    see this; the smoke (command 5) can. If it shows up, count the per-box processes another way (a cgroup, or bwrap's own pid
    namespace with a process count). Do not raise the limit.
+   - **Kernel 6.4.0 does not help here.** It counts NPROC per user namespace, but bwrap's first clone happens before the namespace
+     exists. When bwrap creates the namespace, the parent level's limit is set to the caller's rlimit. So the count is the user's
+     tasks in the initial namespace. This was read from memory of the kernel's ucounts code and was not checked.
+   - **The signature to look for:** the box run ends at once with bwrap's `Resource temporarily unavailable` (on its clone or
+     `setting up uid map`). That is this limit, not a broken build.
+   - **The smoke's `setup-<job>.txt` now records** the kernel and the user's task count on the node, threads included.
 4. **The boxpy build is conda-forge's 3.11.9, not python.org's.** It is the same release, built another way. The probe checks the
    version string only.

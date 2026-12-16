@@ -791,6 +791,29 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   noise floor of parting is the engine's, not the arm's. Two token-identical answers have no parting point: count them apart and leave
   them out of the median and of "acts at or before the parting point" (MR-77, MR-78; `part()` in `replicate_parting.py`, `bed4_parting.py`).
 
+### PB-49 A Linux box spawns with its own PATH: a user-built bwrap or a non-system python is not used, and LANTA's system python is 3.6
+- **Case:** the Linux box (`_PosixBox`) calls `subprocess.Popen` with its own `env=`, whose PATH is `/usr/local/bin:/usr/bin:/bin`, and
+  Popen searches a bare name on that PATH, not the job's. So (a) a bwrap built by the user and put first on the job's PATH passes
+  `BubblewrapBackend.available()` (`shutil.which` on the job's PATH) and then fails to spawn with file-not-found; (b) `python` in the
+  box is the system's (`/usr` bound read-only), not the interpreter of the PC's box.
+- **Evidence (2026-12-16, read from the code and hermetic tests on the PC; nothing run on LANTA; probe job 6811796, run by the master
+  agent):** LANTA has no `bwrap`, `/usr/bin/python3` is 3.6.15, `unshare -U true` rc 0 (kernel 6.4.0, SLES 15-SP7:
+  `results/lanta/login-survey-2026-12-15.md`). The PC's AppContainer box runs a copy of the CPython that opens it (`build_runtime` copies
+  `sys.base_prefix`): 3.11.9 (`requirements-lanta.txt`: "pip list on the developer's PC, 2026-12-15, Python 3.11.9"); the Q3 stamps hold
+  no python field. Under 3.6 code_check's values would differ from the PC's: a program with 3.8+ syntax passes the host's (3.11) check
+  and raises `SyntaxError` in the box, and py1_oracle's `steps` are not comparable; the gate's own fixture (`s[n:] + s[:n]`) likely gives
+  the same value (read, not run).
+- **Cause:** the Linux box was written for the Colab VM, where bwrap and the system python were the ones wanted, so it never had to
+  choose its executables.
+- **Fix or status:** fixed test-first (`tools/test_box_python.py`, `tools/test_lanta_gate.py`): `bwrap_argv` passes bwrap by its
+  absolute path; `MIP_BOX_PYTHON` names the box's interpreter (absolute only, never a fallback to the system's), its prefix bound
+  read-only; `scripts/lanta/build-bwrap.sh` builds bubblewrap 0.13.1 (the sha256 an argument), `setup.sh boxpy` a 3.11.9 prefix with the
+  PC box's packages; `integration-gate.sbatch` probes with `--want-python 3.11.9` and records bwrap and python in the stamp's `lanta`.
+  Open: a frozen tree from before this commit cannot use it (the gate imports the tree's own `isolation.py`), so a new frozen tree is
+  needed; `RLIMIT_NPROC` 32 counts every task of the user on Linux ([plan](../../results/lanta/q3-gate-plan.md)).
+- **How not to repeat it:** a box passes its executables by absolute path, never through anyone's PATH, and the box's probe runs a
+  program and checks the version it got against the one wanted, not only which backend exists (CM-12).
+
 ---
 
 ## ภาษาไทย

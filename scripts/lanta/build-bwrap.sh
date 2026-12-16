@@ -82,7 +82,9 @@ cp -P "$BE"/lib/libcap.so.2* "$PREFIX/lib/" || { say "copy of libcap.so.2 failed
 B=$PREFIX/bin/bwrap
 LDD=$(env -i /usr/bin/ldd "$B" 2>&1)
 echo "$LDD" | grep -q 'not found' && { say "a library is not found with a bare environment:"; echo "$LDD"; exit 1; }
-echo "$LDD" | grep -q "libcap.so.2 => $PREFIX/lib/" || { say "libcap.so.2 does not resolve to $PREFIX/lib:"; echo "$LDD"; exit 1; }
+CAP=$(echo "$LDD" | awk '$1 ~ /^libcap\.so\.2/ {print $3}')   # compared resolved: /project may be reached through a link
+[ -n "$CAP" ] && [ "$(dirname "$(readlink -f "$CAP")")" = "$(readlink -f "$PREFIX/lib")" ] || {
+  say "libcap.so.2 does not resolve to $PREFIX/lib:"; echo "$LDD"; exit 1; }
 V=$(env -i "$B" --version 2>&1) || { say "$B --version failed: $V"; exit 1; }
 [ "$V" = "bubblewrap $VER" ] || { say "$B says '$V', not 'bubblewrap $VER'"; exit 1; }
 # the wall itself (a user namespace): on a compute node it works (job 6811796); the frontend may refuse it, so only reported here
@@ -95,7 +97,7 @@ WALL=$?
   echo "compiler: $( (cc --version 2>/dev/null || gcc --version) | head -n 1); modules: $LANTA_MODULES"
   echo "meson $(meson --version), ninja $(ninja --version), pkg-config $(pkg-config --version), libcap $(pkg-config --modversion libcap)"
   echo "ldd (env -i):"; echo "$LDD"
-  echo "wall on $(hostname): rc $WALL"
+  echo "wall on $(hostname) (kernel $(uname -r)): rc $WALL"
 } > "$PREFIX/BUILD-INFO"
 echo "$VER $WANT" > "$OK"
 rm -rf "$WORK"
