@@ -356,7 +356,7 @@
  "tokens_note": "`tokens` are kept tokens (tir4b model_tokens: cut tokens dropped). Kept: arm 285,835 vs ref 237,068 (+48,767, +20.6 %); marked -5,364, unmarked +54,131. Generated (kept + every cut: the step back 48,884, answer rewind 100,474 vs 114,722, answer close 50,624 vs 58,578): 485,817 vs 410,368 (+75,449, +18.4 %); marked +28,260 (the step back's cut re-generated), unmarked +47,189 with no act (two unmarked pairs, popqa-1046070#1 and popqa-2342353#1, carry most: runs do not repeat, path noise). The tune side's kept-token saving did not repeat. Over 32k kept tokens 1 vs 0",
  "classes_note": "classes read at repo HEAD f8dfde3 (tools/igc/answer_class.py classify_answer, suite_score.committed_statements), not run-859c79c's stored labels",
  "gold_exposures": [],
- "note": "ids, counts and p only; no answer text or gold. Source: scratchpad se3_check_read.py + se3_check_extra.py",
+ "note": "ids, counts and p only; no answer text or gold. Source: scripts/pc/se3_check_read.py, which reproduces it",
  "path_check": {
   "unmarked_pairs": 19,
   "unmarked_identical": 0,

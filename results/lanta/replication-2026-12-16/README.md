@@ -5,7 +5,7 @@ LANTA free with the same rows, seeds and flags, so only the environment changes.
 below is fixed before the run, and the result is labelled a replication (its rows were already read). It is read beside the PC result as
 a reference. LANTA records carry `4B NVFP4 · llama.cpp+MIP · LANTA A100`.
 
-**State (2026-12-16): A4 ran and is read (same direction, rule and reader; [Result: A4](#result-a4-tools-tl-gap-misses-2026-12-16)); A29 ran and is read (replicated, rule and reader; [Result: A29](#result-a29-tools-fresh-whole-bed-2026-12-16)); A9 and A10 have specs that dry on the PC's trees and wait for a ruling on A9's criterion (below) and the data copy; A9 is next.**
+**State (2026-12-16): A4 ran and is read (same direction, rule and reader; [Result: A4](#result-a4-tools-tl-gap-misses-2026-12-16)); A29, A9 and A10 ran and are read (replicated, rule and reader; [Result: A29](#result-a29-tools-fresh-whole-bed-2026-12-16), [Result: A9](#result-a9-tools-fresh-trade-off-on-right-rows-2026-12-16), [Result: A10](#result-a10-search-se3-check-side-own-article-tier-2026-12-16)); the engine-repeat A/A runs ran and are read (the batch makeup causes the parting; [Result: the A/A runs](#result-the-aa-runs-2026-12-16)). Bed 4 is the last of group A and has not run.**
 The runner, the specs, the check, the paired read and the PC finish are tested on the PC (`tools/test_lanta_replicate.py`).
 
 ## The list, in order
@@ -16,8 +16,8 @@ Group A runs in this order. Each row gets a spec under `scripts/lanta/replicate/
 |---|---|---|---|---|---|
 | A4 | Tools TL-gap misses: 9 q x 8 seeds, control vs antiloop | [`tlgap-misses.json`](../../tools-b1/tlgap-misses.json) | samples 2-7: rule 12 vs 0, reader 10 vs 0 (5 q); right 57/57 vs 45/47 of 72 | `a4-tlmiss.env` | ran 2026-12-16, job 6810877: same direction (rule 8 vs 2, reader 7 vs 2 in the window) |
 | A29 | Tools fresh whole bed: 240 q x 2 | [`tlfresh-wholebed.json`](../../tools-b1/tlfresh-wholebed.json) | all 480 pairs: rule 12 vs 2, corrected 12 vs 2 (10 q) | `a29-tlfresh.env` | ran 2026-12-16, job 6811022: **replicated** (rule 14 vs 1, reader 13 vs 1) |
-| A9 | Tools fresh trade-off on right answers: 40 right-twice q x 8 seeds | `tlfresh-wholebed.json`, `stage3` | 0 right -> wrong over 320 arm answers (rule and reader); samples 2-7 3 vs 0 | `a9-tlfright.env` | spec written 2026-12-16, dries on the PC's tree; its measure (right -> wrong) needs a ruling ([A9 and A10](#a9-and-a10-specs-2026-12-16)) |
-| A10 | Search SE3 (a), own-article tier, check side | [`se3-check-oracle.json`](../../modules-1201/se3-check-oracle.json) | samples 0-1, 74 pairs: rule 17 vs 1 (12 q vs 1 q), reader 14 vs 2 | `a10-se3chk.env` | spec written 2026-12-16, dries on the PC's tree (runner keys `REP_EXACT_SCORE`, `REP_EXTRA_<arm>`, `REP_DATA` added for it); after A9 |
+| A9 | Tools fresh trade-off on right answers: 40 right-twice q x 8 seeds | `tlfresh-wholebed.json`, `stage3` | 0 right -> wrong over 320 arm answers (rule and reader); samples 2-7 3 vs 0 | `a9-tlfright.env` | ran 2026-12-16, job 6811975: **replicated** (control-only 0 of 320; arm-only 5 vs 0 in the window, p 0.031; criterion fixed before the smoke, [Criterion for A9](#criterion-for-a9-the-trade-off-on-right-rows-fixed-2026-12-16-before-its-smoke)) |
+| A10 | Search SE3 (a), own-article tier, check side | [`se3-check-oracle.json`](../../modules-1201/se3-check-oracle.json) | samples 0-1, 74 pairs: rule 17 vs 1 (12 q vs 1 q), reader 14 vs 2 | `a10-se3chk.env` | ran 2026-12-16, job 6811991: **replicated** (rule 11 vs 1, reader 10 vs 0; runner keys `REP_EXACT_SCORE`, `REP_EXTRA_<arm>`, `REP_DATA` added for it) |
 | Bed 4 | Bed 4 final half, `stack` vs control (FP-c + FP-d, 60 q x 2) | `docs/INDEX.md` headline row, `results/` record named in its spec | reader 117 vs 97 of 120, `stack` alone right 20, control alone 0 | to write | last of group A |
 
 Not replicated, with the reason:
@@ -43,7 +43,7 @@ and runs `--dry` of every spec (smoke and full) against the PC's work folder.
 | tokens on the PC | control 187,540, arm 191,968 (kept) | generated 410,368 and 485,817 (kept 237,068 and 285,835), wall 2,586 s and 3,388 s |
 | expected here | ~800 s + ~965 s at A29's LANTA rate (234 and 199 tok/s at live 12), ~0.5 h: `replicate-pair.sbatch` (3 h) | ~1.4 h at A4's 1.25x the PC rate (that ratio is the 5060 Ti at live 12; the A10 PC run was the 4070 SUPER at live 6, not measured on LANTA), tail by the longest answer: `replicate-pair-long.sbatch` (8 h) |
 
-**A9's criterion needs a ruling before its run.** What A9 measured on the PC is a trade-off on rows control got right: 0 right -> wrong
+**A9's criterion needed a ruling before its run; it was fixed 2026-12-16 before the smoke ([Criterion for A9](#criterion-for-a9-the-trade-off-on-right-rows-fixed-2026-12-16-before-its-smoke), result [below](#result-a9-tools-fresh-trade-off-on-right-rows-2026-12-16)). The paragraph is kept as the question that was put.** What A9 measured on the PC is a trade-off on rows control got right: 0 right -> wrong
 over 320 arm answers, with 3 vs 0 in the window. The committed criterion reads the lead: 3 vs 0 can be at most **same direction**
 (p 0.125 is above the pass), 0 vs 0 is **no lead**, and more reference-only than arm-only is **not replicated**. It has no word for "no
 right answer turned wrong". The read's reference-only count is that measure; how it is judged (for instance: replicated when the
