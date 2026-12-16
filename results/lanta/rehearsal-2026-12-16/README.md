@@ -172,9 +172,9 @@ reported beside it.
 
 ## Result: smoke2b-tr3 (job 6811273, 2026-12-16), informative
 
-The slow mode came back in round 04 again (py2gen-58#2; tr2 also in round 04). The watcher's mean rule fired (115-154 ms mean of the last
-1,024 asks, held ~430 s at the wall). The TERM path ran live for the first time: DEAD, `dead.json`, `rerun-keys-py4fal.json`, TERM and
-`inflight-ids.jsonl` (1 unfinished answer) all written. py2gen-58#2: 22,058 asks, 51 rebuilds, `nf` and `von` both up to 51 (past the
+The slow mode came back in round 04 again (py2gen-58#2; tr2 also in round 04). The watcher's mean rule saw it (115-154 ms mean of the last
+1,024 asks) but its hold had reached ~432 of 900 s when the wall's lead TERM ended the round (`dead.json` placed_by wall). The TERM path ran live for the first time: tir4b exit 143, DEAD, `dead.json`, `rerun-keys-py4fal.json` (1 key, the
+in-flight answer), TERM and `inflight-ids.jsonl` (1 line, py2gen-58 sample 2, 34,622 output ids) all written. py2gen-58#2: 22,058 asks, 51 rebuilds, `nf` and `von` both up to 51 (past the
 criterion's ~19). Service 1,427 s, of it ban 1,384 s.
 
 `scripts/pc/ban_cache_hits.py` ([`ban-cache-hits-tr3-r04.json`](ban-cache-hits-tr3-r04.json)): 131,261 lookups, 125,695 (95.8 %) already
