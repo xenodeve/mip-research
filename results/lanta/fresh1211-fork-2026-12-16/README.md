@@ -20,3 +20,50 @@ the judge is the measurement's rule; its FAIL is recorded here beside the judge'
 **Exposure:** a log tail of job 6814117 printed the arm's `REPORT` line for c01 (right count of the ban arm over its 46 answers, rule)
 before the status above was settled; the status was then settled from the rule text and the judge's fields only. Log tails no longer
 print `REPORT` lines.
+
+## Result of the py4fal pair (read on the PC, 2026-12-16)
+
+Copied back whole (sha256 of the tar = the manifest's), then `scripts/lanta/finish-on-pc.sh RUN py4fal run-8e0d7d1 BANKDIR`: the
+API reader on every arm folder, read-ban per bank, read over the 3 room shards; 0 replies with no verdict; every folder DONE.
+Reads: `read-bank-room-py4fal-shards.json` (primary, A6) and `fork-bank-right/read-py4fal.json` (trade-off), in the copied run folder
+`C:/Users/xenod/mip-work/lanta-back/f1211-py4fal/py4f-fresh-1211` (outside the repo).
+
+**Primary (A6): py4fal against py4fal-ref, room bank (69 forks, 49 q, 138 pairs).** The headline is the length-wrong count (A7: a
+`length` runaway is wrong; the plain rule count scores the two runaways `py4fgen-320#1`, `py4fgen-337#3` right, which the sentence
+above already says they are not).
+
+| score | ref right | ban right | ban only | ref only | one-sided sign p (answers) | by question (ban only q / ref only q), p |
+|---|---|---|---|---|---|---|
+| rule, length wrong (headline) | 1 | 26 | 26 | 1 | 2.1e-07 | 16 / 1, 1.4e-04 |
+| reader, length wrong | 1 | 22 | 22 | 1 | 2.9e-06 | 14 / 1, 4.9e-04 |
+| corrected (rule = reader, finish stop) | 1 | 21 | 21 | 1 | 5.5e-06 | 14 / 1, 4.9e-04 |
+| rule as scored (runaways right) | 1 | 28 | 28 | 1 | 5.6e-08 | 16 / 1, 1.4e-04 |
+
+Pass rule (lead >= 2, p < 0.05, rule and reader): **passed**. No stop fired (every key of `stop` empty; right->wrong with a ban step 0).
+
+**Where the gain comes from** (subagent, Sonnet, checked by reproducing both partition sha16s and the read's token totals):
+every ban-only answer with a `code ban` event is in an armed fork (bank addendum: 28 armed forks / 22 q, sha16 59659519b02b1bb1);
+of the 26 headline ban-only answers 25 carry a ban step; the one without, `py4fgen-60#2`, sits in a not-armed fork with two answer
+rewinds and an answer close (no ban), counted as path noise. In the ban arm 54 of the 56 armed answers carry a ban step, 0 of the 82
+not armed. Classes of the ban arm's right answers: guided by software 26, model's own 2 (ref: model's own 1).
+
+**The one ref-only answer, `py4fgen-152#0`:** no event of any kind in either arm, fork not armed, same 4,098-token prefix and seed,
+the texts part 18 characters after the same `</think>` (first reply token 5): path noise of the engine (PB-48), a draw under A8.
+
+**Every touch:** 12,679 ban steps over 54 answers / 22 q; bans of a value proved false 16,988, of a value not proved false 0; one
+`ban_read_unknown` step (`py4fgen-323#2`). After the ban, the ban arm's reply wrote the box value in 25 answers (15 q), another false
+value 22 (11 q), no readable value 5, stuck 2; the reference wrote the value the ban would have stopped in 48 answers (21 q).
+`false_ended_no_ban_hit`: 2 answers, 1 q (`py4fgen-202#0/#1`) in both arms.
+
+**Tokens, with cause:** continuation tokens ref 19,951, ban 628,388. The two runaways take 497,006 (252,938 and 244,068; 6,800 and
+1,416 ban steps; both armed, both wrong). The other 136: ban 131,382 against ref 19,853; of those, the 52 answers with a ban step
+115,746 against 2,546 in the reference (the act: after a ban the model keeps working toward another value), the 84 without 15,636
+against 17,307 (no act, near equal).
+
+**Rule and reader differ** (ids only): ref none; ban arm rule right / reader wrong `py4fgen-259#1`, `-296#2`, `-337#3` (runaway),
+`-420#0`, `-420#3`, `-458#1`; rule wrong / reader right `py4fgen-327#3`. Not yet read row by row.
+
+**Trade-off, right bank (20 forks, 19 q, 40 pairs):** ref 39, ban 40 (rule = reader = corrected), ban only 1 (`py4fgen-97#1`),
+ref only 0; no stop; 111 ban steps, all on values proved false; tokens ref 2,091, ban 2,131. No right answer lost.
+
+**Status of the set:** fresh-1211's fork answers are now read: from here on fresh-1211 is development rows.
