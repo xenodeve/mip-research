@@ -270,3 +270,11 @@ sha256 de6ea8f518ef7166), the rows and seeds are the same, and the finished answ
 token-identical (`aa_compare.py`). So no server state carries between rounds. Not yet checked: what changes with time inside the job (the
 GPU's clocks and temperature after about 25 minutes of load, which would change the timing of the asks and so the batch makeup that PB-48
 showed moves the tokens). Open; the speed fix does not depend on it (tc2's two slow answers were fast).
+
+## tc2's outcomes (fields `right`, `finish`, `tokens` only; 2026-12-16)
+
+The smoke room bank (rows the reference fails), 10 answers per arm per round, 6 rounds: the reference right 0 of 60 (110,431-110,610 tokens a
+round); the ban arm right 9 of 60 (2, 1, 2, 1, 1, 2 by round; 125,424-147,760 tokens a round, +14 to +34 %). `py2gen-58`: the reference
+wrong in all 24 (every finish `stop`, 8,426-14,479 tokens); the ban arm right in 1 of 24 (r03 #2, 18,277 tokens). The two answers that rewrote
+`</think>` 48 and 66 times (r04 #3, 41,968 tokens; r05 #2, 39,757 tokens) ended wrong: each new value the arm banned was replaced by another
+wrong one. No answer was cut (all `stop`). This is the case `--turn-anchor` was built for, and it decides whether fresh-1211 runs with it.
