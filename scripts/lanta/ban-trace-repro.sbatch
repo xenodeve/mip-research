@@ -38,7 +38,7 @@ mkdir -p "$SETDIR" && chmod 700 "$RUNS" "$SETDIR"
 lanta_modules || { echo "modules"; exit 3; }
 lanta_activate || { echo "env"; exit 3; }
 grep -q 'class BanTrace' "$REPO/scripts/pc/py4d_fork.py" || { echo "ban-trace-repro $JOB: the runner at $REPO has no ban trace (pull the runner commit)"; exit 3; }
-export MIP_BAN_TRACE=1 SMOKE_PAIR=py4fal SMOKE_LIVE=4 SMOKE_BANKS="$W/modules-cpu/py4f/smoke/bank-room.jsonl"
+export MIP_BAN_TRACE=1 SMOKE_PAIR=py4fal SMOKE_LIVE=4 SMOKE_BANKS="$W/modules-cpu/py4f/smoke/bank-room.jsonl" EXPECT="bank-room=10"   # room bank only: pass-check expects only it (round 01 of 6810787 failed on the missing right bank)
 echo "ban-trace-repro $JOB: $BASE, up to $ROUNDS rounds, runner $(git -C "$REPO" rev-parse --short HEAD), $(hostname)" | tee "$SETDIR/job-$JOB.txt"
 
 python "$REPO/scripts/lanta/ban_trace_watch.py" --traces "$RUNS/py4f-$BASE-r*/fork-bank-room/py4fal/ban-trace.jsonl" \
