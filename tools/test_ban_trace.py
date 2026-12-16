@@ -186,6 +186,33 @@ class Watch(unittest.TestCase):
         back = slow + [(slow[-1][0] + i * 0.025, 25.0) for i in range(1, W.WINDOW + 1)]   # slow, then normal again: not slow now
         self.assertIsNone(W.slow_since(back))
 
+    def test_a_bimodal_stall_stops(self):
+        """PB-46 (i), job 6810794: the slow answer's steps were 24 ms when the ban took no candidate walk and 65-640 ms when it did
+        (about 28 % of the asks), so the median stayed at about 24 ms while the token time was 200 ms. The mean sees it."""
+        from scripts.lanta import ban_trace_watch as W
+        n = int(W.HOLD_S / 0.2) + W.WINDOW + 10
+        bimodal = [(i * 0.2, 600.0 if i % 25 < 7 else 24.0) for i in range(n)]
+        self.assertLess(sorted(dt for _, dt in bimodal)[len(bimodal) // 2], 30.0)
+        self.assertTrue(W.verdict({('a/x', 's#0'): bimodal})[0])
+
+    def test_cold_walks_in_a_normal_answer_do_not_stop(self):
+        """A normal answer's first candidate walk after each rebuild (365-579 ms, one at 849, PB-46 (i)): a few per request, never slow."""
+        from scripts.lanta import ban_trace_watch as W
+        normal = [(i * 0.025, 849.0 if i % 1024 in (5, 6, 7, 300, 301, 600, 601, 900, 901, 1000, 1001) else 25.0) for i in range(60000)]
+        self.assertFalse(W.verdict({('a/x', 'n#0'): normal})[0])
+
+    def test_lanta_6810794_fires_and_its_reference_does_not(self):
+        """The copied-back trace of LANTA job 6810794 (smoke2b-tr2-r04): the banned arm must stop, its reference must not (counts only)."""
+        from scripts.lanta import ban_trace_watch as W
+        base = Path('C:/Users/xenod/mip-work/modules-cpu/py4f/lanta-back/smoke2b-tr2-r04/py4f-smoke2b-tr2-r04/fork-bank-room')
+        arm, ref = base / 'py4fal' / 'ban-trace.jsonl', base / 'py4fal-ref' / 'ban-trace.jsonl'
+        if not (arm.exists() and ref.exists()):
+            self.skipTest('the LANTA copy is not on this machine')
+        stop, rows = W.verdict(W.read_lines([str(arm)]))
+        self.assertTrue(stop)
+        self.assertEqual({r['key'] for r in rows if r['held_s'] >= W.HOLD_S}, {'py2gen-58#2', 'py2gen-58#3'})
+        self.assertFalse(W.verdict(W.read_lines([str(ref)]))[0])
+
     def test_reads_a_torn_last_line(self):
         from scripts.lanta import ban_trace_watch as W
         d = tempfile.mkdtemp()

@@ -4,8 +4,9 @@
 # set names smoke2b-tr1-rNN, one after another on one card (py4fal-ref then py4fal; --live 4), each a new run folder; each banned arm
 # writes <run>/fork-bank-room/py4fal/ban-trace.jsonl (MIP_BAN_TRACE=1, py4d_fork.BanTrace, flushed every 64 lines or 2 s).
 #   LANTA_LEDGER=/project/pc701123-mipdkv/ledger.tsv free-sbatch mip 'PB-46 (i) ban-trace reproduction smoke2b-tr1' $REPO/scripts/lanta/ban-trace-repro.sbatch
-# The stop rule (fixed before any trace was read; scripts/lanta/ban_trace_watch.py has the sources of its numbers):
-#   (1) one SLOW answer held: an answer whose last 200 asks have a median wall time of 100 ms or more, held for 900 s of its trace:
+# The stop rule (scripts/lanta/ban_trace_watch.py has the sources of its numbers; its first form, a median of the last 200 asks, never
+# fired in job 6810794's slow mode, whose steps were bimodal, and was replaced by the mean on 2026-12-16, PB-46 (i)):
+#   (1) one SLOW answer held: an answer whose last 1024 asks have a mean wall time of 100 ms or more, held for 900 s of its trace:
 #       the watcher writes <set folder>/STOP-SLOW.json and sends SIGTERM to this shell, forwarded to the round in flight (term-forward.sh),
 #       which judges its attempt (TERM, DEAD, dead.json) as at the lead TERM; no new round starts;
 #   (2) 100 banned-arm answers done (records of py4fal over the rounds): no new round starts (10 a round, so round 10 is the last);
