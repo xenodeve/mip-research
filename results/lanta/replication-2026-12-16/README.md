@@ -5,8 +5,8 @@ LANTA free with the same rows, seeds and flags, so only the environment changes.
 below is fixed before the run, and the result is labelled a replication (its rows were already read). It is read beside the PC result as
 a reference. LANTA records carry `4B NVFP4 · llama.cpp+MIP · LANTA A100`.
 
-**State: nothing has run on LANTA yet.** The runner, the A4 and A29 specs, the check, the paired read and the PC finish are built and
-tested on the PC (`tools/test_lanta_replicate.py`). `--dry` of both specs passes against the PC's own trees, rows and register.
+**State (2026-12-16): A4 ran and is read (same direction, rule and reader; [Result: A4](#result-a4-tools-tl-gap-misses-2026-12-16)); A29 is next.**
+The runner, the specs, the check, the paired read and the PC finish are tested on the PC (`tools/test_lanta_replicate.py`).
 
 ## The list, in order
 
@@ -14,8 +14,8 @@ Group A runs in this order. Each row gets a spec under `scripts/lanta/replicate/
 
 | # | Result | PC record | PC result (the pairs the criterion reads) | Spec | Status |
 |---|---|---|---|---|---|
-| A4 | Tools TL-gap misses: 9 q x 8 seeds, control vs antiloop | [`tlgap-misses.json`](../../tools-b1/tlgap-misses.json) | samples 2-7: rule 12 vs 0, reader 10 vs 0 (5 q); right 57/57 vs 45/47 of 72 | `a4-tlmiss.env` | built; smoke first |
-| A29 | Tools fresh whole bed: 240 q x 2 | [`tlfresh-wholebed.json`](../../tools-b1/tlfresh-wholebed.json) | all 480 pairs: rule 12 vs 2, corrected 12 vs 2 (10 q) | `a29-tlfresh.env` | built; after A4 |
+| A4 | Tools TL-gap misses: 9 q x 8 seeds, control vs antiloop | [`tlgap-misses.json`](../../tools-b1/tlgap-misses.json) | samples 2-7: rule 12 vs 0, reader 10 vs 0 (5 q); right 57/57 vs 45/47 of 72 | `a4-tlmiss.env` | ran 2026-12-16, job 6810877: same direction (rule 8 vs 2, reader 7 vs 2 in the window) |
+| A29 | Tools fresh whole bed: 240 q x 2 | [`tlfresh-wholebed.json`](../../tools-b1/tlfresh-wholebed.json) | all 480 pairs: rule 12 vs 2, corrected 12 vs 2 (10 q) | `a29-tlfresh.env` | built; next (one 8 h job, resumable) |
 | A9 | Tools fresh trade-off on right answers: 40 right-twice q x 8 seeds | `tlfresh-wholebed.json`, `stage3` | 0 right -> wrong over 320 arm answers (rule and reader); samples 2-7 3 vs 0 | to write | after A29 |
 | A10 | Search SE3 (a), own-article tier, check side | `results/modules-1201/se3-*.json` (the exact record is named in its spec) | as its record | to write | after A9 |
 | Bed 4 | Bed 4 final half, `stack` vs control (FP-c + FP-d, 60 q x 2) | `docs/INDEX.md` headline row, `results/` record named in its spec | reader 117 vs 97 of 120, `stack` alone right 20, control alone 0 | to write | last of group A |
@@ -151,4 +151,24 @@ LANTA job 6810877 (smoke 6810874 PASS), gpu-limited, billing 0, 36 min. Label: 4
 | rule | 8 (4 q) | 2 (2 q) | 6 | 0.055 | 12 vs 0 | same direction |
 | reader (corrected) | 7 (4 q) | 2 (2 q) | 5 | 0.090 | 10 vs 0 | same direction |
 
-All 72 pairs (beside, not the committed window): rule 10 vs 2 (p 0.019), reader 8 vs 2 (p 0.055). Control's finishes: stop 50, stuck 22; antiloop's: stop 72. As expected for a miss-selected set, LANTA's control missed fewer of the PC's missed rows (right 36 of 54 in the window against the PC control's 31), so the lead is smaller; 2 control-only answers exist here where the PC had 0.
+Right answers in the window (rule): control 31 of 54 on the PC, 36 on LANTA; the arm 43 on the PC, 42 on LANTA. So the lead shrank
+because LANTA's control got 5 more of these rows right, not because the arm got fewer. Control's finishes in the window: stop 37, stuck 17
+(the PC's control: stuck 21); the arm's: stop 54.
+
+Where the pairs part ([`a4-tlmiss-parting.json`](a4-tlmiss-parting.json), `scripts/lanta/replicate_parting.py`, on the token ids; no text
+read): every pair parts early, median token 47 over the 72 pairs (2 to 725), so no gain and no loss has an act at or before its parting
+point, and by that test all are path noise. The 2 control-only answers (B1-M-022#7, B1-M-033#4) part at tokens 31 and 2. Control stopped
+right in 428 and 356 tokens; the arm went on to 9,075 and 6,454 tokens, and its acts came much later on the parted path (first at token 8,790:
+2 loop closes, 2 answer rewinds, an answer close; first at 4,476: 20 loop closes, a tool livelock, an answer close). Both ended `stop` and wrong,
+class guided by software (the tool's value). So they are touched losses, 2 against the PC's 0; none of these acts puts a value (a loop close
+puts `</think>`, an answer close the answer cue, a rewind draws the answer again), so there is no value to check. Of the 8 window gains,
+control left 7 stuck; 3 carry an act in the arm's answer (a tool livelock and an answer close), 5 none (the PC: 6 gains carried the act).
+
+Tokens on the same 54 pairs: the arm 142,355 against control 110,251 (+29 %; median 716 against 692.5, paired median difference -12). The
+total is set by a few pairs: the 19 pairs where the arm acted carry +39,203, the 35 where it did not -7,099 (path noise); one both-wrong pair
+(B1-M-033#2, control stuck) carries +22,426 alone, and the two touched losses +14,745. On the PC the same window was 104,158 against 107,063.
+Answer classes in the window: the arm 40 guided by software (30 right) and 14 the model's own (12 right); control 25 guided (25 right) and
+29 own (11 right); written by software 0 in both.
+
+All 72 pairs, beside the window: rule 10 vs 2 (p 0.019), reader 8 vs 2 (p 0.055); right 56 vs 48 (PC 57 vs 45); control stop 50, stuck 22;
+the arm stop 72; tokens 178,844 against 147,809 (+21 %, paired median difference -5.5; PC -11 %); the arm's classes 53 guided, 19 own.

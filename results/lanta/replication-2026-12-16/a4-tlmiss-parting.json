@@ -1,0 +1,549 @@
+{
+ "run": "C:/Users/xenod/mip-work/tools-b1/lanta-back/rep-a4/rep-a4-tlmiss (LANTA job 6810877, copied back)",
+ "ref": "control",
+ "arm": "antiloop",
+ "window": [
+  2,
+  7
+ ],
+ "pairs": 72,
+ "prompt_ids_equal": 72,
+ "arm_only_window": {
+  "n": 8,
+  "with_act_before_part": 0,
+  "with_act_in_answer": 3,
+  "ref_finish": {
+   "stuck": 7,
+   "stop": 1
+  },
+  "per_id": {
+   "B1-M-062#5": {
+    "part_at": 491,
+    "acts_before_part": {},
+    "acts_in_answer": {},
+    "first_act_at": null,
+    "ref_finish": "stuck",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 463,
+    "ref_tokens": 1408
+   },
+   "B1-M-062#6": {
+    "part_at": 52,
+    "acts_before_part": {},
+    "acts_in_answer": {},
+    "first_act_at": null,
+    "ref_finish": "stuck",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 377,
+    "ref_tokens": 1348
+   },
+   "B1-M-062#7": {
+    "part_at": 725,
+    "acts_before_part": {},
+    "acts_in_answer": {
+     "tool livelock": 1,
+     "answer close": 1
+    },
+    "first_act_at": 1754,
+    "ref_finish": "stuck",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 1398,
+    "ref_tokens": 1319
+   },
+   "B1-N-014#2": {
+    "part_at": 94,
+    "acts_before_part": {},
+    "acts_in_answer": {},
+    "first_act_at": null,
+    "ref_finish": "stop",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 561,
+    "ref_tokens": 639
+   },
+   "B1-N-014#3": {
+    "part_at": 498,
+    "acts_before_part": {},
+    "acts_in_answer": {},
+    "first_act_at": null,
+    "ref_finish": "stuck",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 705,
+    "ref_tokens": 1908
+   },
+   "B1-N-014#4": {
+    "part_at": 147,
+    "acts_before_part": {},
+    "acts_in_answer": {
+     "tool livelock": 1,
+     "answer close": 1
+    },
+    "first_act_at": 2126,
+    "ref_finish": "stuck",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 1808,
+    "ref_tokens": 1974
+   },
+   "B1-N-079#7": {
+    "part_at": 487,
+    "acts_before_part": {},
+    "acts_in_answer": {
+     "loop close": 1,
+     "tool livelock": 1,
+     "answer close": 1,
+     "early cycle (counter)": 1
+    },
+    "first_act_at": 1499,
+    "ref_finish": "stuck",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 1181,
+    "ref_tokens": 1163
+   },
+   "B1-N-086#7": {
+    "part_at": 106,
+    "acts_before_part": {},
+    "acts_in_answer": {},
+    "first_act_at": null,
+    "ref_finish": "stuck",
+    "arm_finish": "stop",
+    "arm_class": "model_own",
+    "arm_tokens": 316,
+    "ref_tokens": 3050
+   }
+  }
+ },
+ "ref_only_window": {
+  "n": 2,
+  "with_act_before_part": 0,
+  "with_act_in_answer": 2,
+  "ref_finish": {
+   "stop": 2
+  },
+  "per_id": {
+   "B1-M-022#7": {
+    "part_at": 31,
+    "acts_before_part": {},
+    "acts_in_answer": {
+     "loop close": 2,
+     "answer rewind": 2,
+     "answer close": 1,
+     "early cycle (counter)": 1
+    },
+    "first_act_at": 8790,
+    "ref_finish": "stop",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 9075,
+    "ref_tokens": 428
+   },
+   "B1-M-033#4": {
+    "part_at": 2,
+    "acts_before_part": {},
+    "acts_in_answer": {
+     "loop close": 20,
+     "tool livelock": 1,
+     "answer close": 1,
+     "early cycle (counter)": 2
+    },
+    "first_act_at": 4476,
+    "ref_finish": "stop",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 6454,
+    "ref_tokens": 356
+   }
+  }
+ },
+ "arm_only_all_samples": {
+  "n": 10,
+  "with_act_before_part": 0,
+  "with_act_in_answer": 5,
+  "ref_finish": {
+   "stuck": 8,
+   "stop": 2
+  },
+  "per_id": {
+   "B1-M-062#0": {
+    "part_at": 12,
+    "acts_before_part": {},
+    "acts_in_answer": {
+     "tool livelock": 1,
+     "answer close": 1
+    },
+    "first_act_at": 1708,
+    "ref_finish": "stuck",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 1352,
+    "ref_tokens": 1945
+   },
+   "B1-M-062#5": {
+    "part_at": 491,
+    "acts_before_part": {},
+    "acts_in_answer": {},
+    "first_act_at": null,
+    "ref_finish": "stuck",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 463,
+    "ref_tokens": 1408
+   },
+   "B1-M-062#6": {
+    "part_at": 52,
+    "acts_before_part": {},
+    "acts_in_answer": {},
+    "first_act_at": null,
+    "ref_finish": "stuck",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 377,
+    "ref_tokens": 1348
+   },
+   "B1-M-062#7": {
+    "part_at": 725,
+    "acts_before_part": {},
+    "acts_in_answer": {
+     "tool livelock": 1,
+     "answer close": 1
+    },
+    "first_act_at": 1754,
+    "ref_finish": "stuck",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 1398,
+    "ref_tokens": 1319
+   },
+   "B1-N-014#2": {
+    "part_at": 94,
+    "acts_before_part": {},
+    "acts_in_answer": {},
+    "first_act_at": null,
+    "ref_finish": "stop",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 561,
+    "ref_tokens": 639
+   },
+   "B1-N-014#3": {
+    "part_at": 498,
+    "acts_before_part": {},
+    "acts_in_answer": {},
+    "first_act_at": null,
+    "ref_finish": "stuck",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 705,
+    "ref_tokens": 1908
+   },
+   "B1-N-014#4": {
+    "part_at": 147,
+    "acts_before_part": {},
+    "acts_in_answer": {
+     "tool livelock": 1,
+     "answer close": 1
+    },
+    "first_act_at": 2126,
+    "ref_finish": "stuck",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 1808,
+    "ref_tokens": 1974
+   },
+   "B1-N-079#0": {
+    "part_at": 3,
+    "acts_before_part": {},
+    "acts_in_answer": {
+     "tool livelock": 1,
+     "answer close": 1
+    },
+    "first_act_at": 1572,
+    "ref_finish": "stop",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 1254,
+    "ref_tokens": 676
+   },
+   "B1-N-079#7": {
+    "part_at": 487,
+    "acts_before_part": {},
+    "acts_in_answer": {
+     "loop close": 1,
+     "tool livelock": 1,
+     "answer close": 1,
+     "early cycle (counter)": 1
+    },
+    "first_act_at": 1499,
+    "ref_finish": "stuck",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 1181,
+    "ref_tokens": 1163
+   },
+   "B1-N-086#7": {
+    "part_at": 106,
+    "acts_before_part": {},
+    "acts_in_answer": {},
+    "first_act_at": null,
+    "ref_finish": "stuck",
+    "arm_finish": "stop",
+    "arm_class": "model_own",
+    "arm_tokens": 316,
+    "ref_tokens": 3050
+   }
+  }
+ },
+ "ref_only_all_samples": {
+  "n": 2,
+  "with_act_before_part": 0,
+  "with_act_in_answer": 2,
+  "ref_finish": {
+   "stop": 2
+  },
+  "per_id": {
+   "B1-M-022#7": {
+    "part_at": 31,
+    "acts_before_part": {},
+    "acts_in_answer": {
+     "loop close": 2,
+     "answer rewind": 2,
+     "answer close": 1,
+     "early cycle (counter)": 1
+    },
+    "first_act_at": 8790,
+    "ref_finish": "stop",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 9075,
+    "ref_tokens": 428
+   },
+   "B1-M-033#4": {
+    "part_at": 2,
+    "acts_before_part": {},
+    "acts_in_answer": {
+     "loop close": 20,
+     "tool livelock": 1,
+     "answer close": 1,
+     "early cycle (counter)": 2
+    },
+    "first_act_at": 4476,
+    "ref_finish": "stop",
+    "arm_finish": "stop",
+    "arm_class": "guided_by_software",
+    "arm_tokens": 6454,
+    "ref_tokens": 356
+   }
+  }
+ },
+ "part_all_pairs": {
+  "n": 72,
+  "median": 47.0,
+  "min": 2,
+  "max": 725
+ },
+ "tokens_window": {
+  "pairs": 54,
+  "arm_total": 142355,
+  "ref_total": 110251,
+  "ratio": 1.291,
+  "arm_median": 716.0,
+  "ref_median": 692.5,
+  "diff_median": -12.0,
+  "arm_max": 35210,
+  "ref_max": 12784,
+  "largest_pair": {
+   "id": "B1-M-033#2",
+   "diff": 22426,
+   "arm_acted": true,
+   "ref_finish": "stuck",
+   "arm_right": false,
+   "ref_right": false
+  },
+  "top5_abs_share": 1.179,
+  "arm_acted": {
+   "pairs": 19,
+   "diff_total": 39203,
+   "diff_median": 709,
+   "arm_more": 12,
+   "arm_less": 7
+  },
+  "arm_no_act": {
+   "pairs": 35,
+   "diff_total": -7099,
+   "diff_median": -41,
+   "arm_more": 10,
+   "arm_less": 23
+  },
+  "ref_stuck": {
+   "pairs": 17,
+   "diff_total": 13785,
+   "diff_median": -945,
+   "arm_more": 6,
+   "arm_less": 11
+  },
+  "ref_stop": {
+   "pairs": 37,
+   "diff_total": 18319,
+   "diff_median": -5,
+   "arm_more": 16,
+   "arm_less": 19
+  },
+  "ref_stop_arm_acted": {
+   "pairs": 6,
+   "diff_total": 19565,
+   "diff_median": 1603.0,
+   "arm_more": 6,
+   "arm_less": 0
+  },
+  "ref_stuck_arm_acted": {
+   "pairs": 13,
+   "diff_total": 19638,
+   "diff_median": -166,
+   "arm_more": 6,
+   "arm_less": 7
+  },
+  "arm_class": {
+   "guided_by_software": 40,
+   "model_own": 14
+  },
+  "ref_class": {
+   "guided_by_software": 25,
+   "model_own": 29
+  },
+  "arm_right_by_class": {
+   "guided_by_software": 30,
+   "model_own": 12
+  },
+  "ref_right_by_class": {
+   "guided_by_software": 25,
+   "model_own": 11
+  },
+  "arm_right": 42,
+  "ref_right": 36,
+  "arm_finish": {
+   "stop": 54
+  },
+  "ref_finish": {
+   "stop": 37,
+   "stuck": 17
+  }
+ },
+ "tokens_all": {
+  "pairs": 72,
+  "arm_total": 178844,
+  "ref_total": 147809,
+  "ratio": 1.21,
+  "arm_median": 716.0,
+  "ref_median": 672.0,
+  "diff_median": -5.5,
+  "arm_max": 35210,
+  "ref_max": 12784,
+  "largest_pair": {
+   "id": "B1-M-033#2",
+   "diff": 22426,
+   "arm_acted": true,
+   "ref_finish": "stuck",
+   "arm_right": false,
+   "ref_right": false
+  },
+  "top5_abs_share": 1.22,
+  "arm_acted": {
+   "pairs": 25,
+   "diff_total": 37711,
+   "diff_median": 306,
+   "arm_more": 15,
+   "arm_less": 10
+  },
+  "arm_no_act": {
+   "pairs": 47,
+   "diff_total": -6676,
+   "diff_median": -13,
+   "arm_more": 17,
+   "arm_less": 27
+  },
+  "ref_stuck": {
+   "pairs": 22,
+   "diff_total": 11715,
+   "diff_median": -901.5,
+   "arm_more": 8,
+   "arm_less": 14
+  },
+  "ref_stop": {
+   "pairs": 50,
+   "diff_total": 19320,
+   "diff_median": 0.0,
+   "arm_more": 24,
+   "arm_less": 23
+  },
+  "ref_stop_arm_acted": {
+   "pairs": 7,
+   "diff_total": 20143,
+   "diff_median": 1397,
+   "arm_more": 7,
+   "arm_less": 0
+  },
+  "ref_stuck_arm_acted": {
+   "pairs": 18,
+   "diff_total": 17568,
+   "diff_median": -379.5,
+   "arm_more": 8,
+   "arm_less": 10
+  },
+  "arm_class": {
+   "guided_by_software": 53,
+   "model_own": 19
+  },
+  "ref_class": {
+   "guided_by_software": 33,
+   "model_own": 39
+  },
+  "arm_right_by_class": {
+   "guided_by_software": 40,
+   "model_own": 16
+  },
+  "ref_right_by_class": {
+   "guided_by_software": 33,
+   "model_own": 15
+  },
+  "arm_right": 56,
+  "ref_right": 48,
+  "arm_finish": {
+   "stop": 72
+  },
+  "ref_finish": {
+   "stop": 50,
+   "stuck": 22
+  }
+ },
+ "source": "scripts/lanta/replicate_parting.py (records.json, ids.jsonl, read-pair.json; triage.json and verdicts.json not opened)",
+ "label": "4B NVFP4 W4A8 · llama.cpp 8fa1099 sm_80 · LANTA A100; replication of results/tools-b1/tlgap-misses.json",
+ "pc_same_rows": {
+  "window_right_rule": {
+   "control": 31,
+   "antiloop": 43
+  },
+  "all_right_rule": {
+   "control": 45,
+   "antiloop": 57
+  },
+  "window_tokens": {
+   "antiloop": 104158,
+   "control": 107063
+  },
+  "all_tokens": {
+   "antiloop": 132958,
+   "control": 149392
+  },
+  "window_class_antiloop": {
+   "guided_by_software": 39,
+   "model_own": 15
+  },
+  "source": "C:/Users/xenod/mip-work/bed4/fp-tlmiss-{control,antiloop} records.json (right, tokens, answer_class)"
+ },
+ "read": "Every pair parts early (median token 47 of 72 pairs, 2-725), so no gain and no loss has an act at or before its parting point: by that test all 10 differing pairs are path noise. The 2 control-only answers part at tokens 2 and 31; control stopped right in 428 and 356 tokens, the arm went on (9,075 and 6,454 tokens) and its acts came much later (first at 8,790 and 4,476: loop closes, 2 answer rewinds + an answer close; 20 loop closes + a tool livelock + an answer close), ending stop and wrong, class guided by software (tool). They are touched losses: none of these acts puts a value (a loop close puts </think>, an answer close the cue, a rewind redraws), so there is no value to check; the PC had 0 such losses. Of the 8 window gains, control left 7 stuck; 3 carry an act in the arm answer (tool livelock + answer close), 5 none."
+}

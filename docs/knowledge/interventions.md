@@ -273,6 +273,7 @@ cause. "Not shown" means no lead beyond noise; it is not a measured harm.
   final half's misses** (18 q): rule 20 vs 2 (p 6.1e-5), reader 20 vs 1; trade-off on 40 right q: 0 right -> wrong (**4B NVFP4 W4A8 ·
   llama.cpp+MIP · PC layer**, RTX 5060 Ti; [`tlfinal-confirm.json`](../../results/tools-b1/tlfinal-confirm.json)). Over the whole TL3 bed
   it did not pass (5 vs 1, p 0.109; ERRATA MR-66): the livelocks move with the draw.
+- **Replication · LANTA A100** (2026-12-16, the arm half misses rerun with the same rows, seeds, flags and client tree; 4B NVFP4 W4A8 · llama.cpp 8fa1099 sm_80 · LANTA A100): samples 2-7 rule 8 vs 2 (p 0.055), reader 7 vs 2: same direction. LANTA's control got 36 of 54 right against the PC's 31, the arm 42 against 43, so the room was smaller. The 2 control-only answers parted at tokens 31 and 2 and met the arm's acts thousands of tokens later (touched losses; no act there puts a value) ([record](../../results/lanta/replication-2026-12-16/README.md#result-a4-tools-tl-gap-misses-2026-12-16)).
 - **Why:** each reply opens a new thinking, so a thinking close lands in a section the next call leaves; the livelock needs its own
   read and the answer close, not A. The harness had never read the loop checks during calls at all (PB-27).
 - **Transfers:** a loop that crosses turns is a kind of its own; measure on the misses where the reference leaves room. Reused in
@@ -719,6 +720,7 @@ cut + put: ตัดข้อความแล้วใส่การปิด
   final half** (18 โจทย์): rule 20 ต่อ 2 (p 6.1e-5), reader 20 ต่อ 1; trade-off บน 40 โจทย์ที่ถูก: ถูก -> ผิด 0 (**4B NVFP4 W4A8 ·
   llama.cpp+MIP · PC layer**, RTX 5060 Ti; [`tlfinal-confirm.json`](../../results/tools-b1/tlfinal-confirm.json)) บน bed TL3 ทั้งชุดไม่ผ่าน
   (5 ต่อ 1, p 0.109; ERRATA MR-66): livelock ย้ายไปตามการสุ่ม
+- **ทำซ้ำ (replication) · LANTA A100** (2026-12-16 รันข้อพลาดของ arm half ซ้ำด้วยแถว seed flag และ client tree ชุดเดิม; 4B NVFP4 W4A8 · llama.cpp 8fa1099 sm_80 · LANTA A100): sample 2-7 rule 8 ต่อ 2 (p 0.055) reader 7 ต่อ 2: same direction control บน LANTA ตอบถูก 36 จาก 54 เทียบ 31 บน PC ส่วน arm ถูก 42 เทียบ 43 ห้องที่เหลือให้แก้จึงเล็กลง คำตอบที่ control ถูกฝ่ายเดียว 2 คำตอบแยกทางจาก control ที่ token 31 และ 2 แล้วการแทรกของ arm มาทีหลังอีกหลายพัน token (เป็นคำตอบที่ถูกแตะแล้วเสีย แต่ไม่มีการแทรกไหนใส่ค่า) ([record](../../results/lanta/replication-2026-12-16/README.md#result-a4-tools-tl-gap-misses-2026-12-16))
 - **ทำไม:** reply แต่ละครั้งเปิด thinking ใหม่ การปิด thinking จึงไปตกในช่วงที่ call ถัดไปทิ้ง livelock ต้องมีตัวอ่านของมันเองกับการปิดคำตอบ ไม่ใช่ A
   และ harness ไม่เคยอ่าน loop check ระหว่าง call เลย (PB-27)
 - **ใช้ต่อ:** loop ที่ข้าม turn เป็นชนิดของมันเอง วัดบนข้อพลาดที่ reference เหลือช่อง MIP-Sandbox นำไปใช้ต่อแล้วเป็น `--turn-anchor`
