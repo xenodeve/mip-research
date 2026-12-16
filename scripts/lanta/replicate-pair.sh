@@ -39,9 +39,17 @@
 #                     another cache history and other slot mates): move it aside and run it whole; on one server (REP_FRESH_SERVER=0)
 #                     a copy is never run beside a finished one either (alone on a new server it would be the fresh-server condition).
 #   arm copies        an arm name <kind>_<suffix> (control_a, control_b) is a copy of <kind>: its flags are checked against <kind>'s set
-#                     and it runs in its own folder; an arm name is a shell name (REP_FLAGS_<arm>) and appears once.
+#                     and it runs in its own folder; an arm name is a shell name (REP_FLAGS_<arm>) and appears once. A paired spec uses
+#                     the same form for two arms of one kind that differ by an extra (A10: antiloop_ref, antiloop_oracle; REP_EXTRA_<arm>).
 #   REP_NP            the server's -np (default REP_LIVE + 1, as pc_firstpass.sh); never below REP_LIVE (a slot for every answer in flight).
 #   REP_FRESH_SERVER=1  a new llama-server for each arm, the last one stopped and waited for first (default 0: one server for every arm).
+# Two keys for a PC run that was not a plain first pass (A10, MIP-Search SE3: run-se3check.sh), each optional, each checked:
+#   REP_EXACT_SCORE=1   the PC run kept --exact-score (NOEXACT unset): the arm's flags are checked against PILOT_RECORD_ONLY whole, not
+#                       stripped of it (default: stripped, NOEXACT=1, as A4 and A29). --exact-score adds a record field; the rule's
+#                       `right` and the decoding do not change (tir4b's help, T14).
+#   REP_EXTRA_<arm>     the PC setup's `extra:` field for that arm (pc_firstpass.sh's arguments after the tag), put after the arm's
+#                       flags. A path in it is written {W}/<relative> (the PC's C:/Users/xenod/mip-work is $W here) and must be listed in
+#                       REP_DATA='<relative>=<sha256 prefix 16> ...', checked like the rows; any other path is refused.
 set -u
 MODE=${1:-}; SPEC=${2:-}
 case $MODE in --dry|--go) ;; *) echo "usage: bash replicate-pair.sh --dry|--go SPEC"; exit 2 ;; esac
@@ -68,6 +76,11 @@ case $NP in ''|*[!0-9]*) fail "REP_NP must be a number (got '$NP')" ;; esac
 [ "$NP" -ge "$REP_LIVE" ] && [ "$NP" -ge 1 ] || fail "REP_NP $NP is below REP_LIVE $REP_LIVE: every answer in flight needs a slot"
 FRESH=${REP_FRESH_SERVER:-0}
 case $FRESH in 0) SRVMODE='one server for every arm' ;; 1) SRVMODE='a fresh server per arm' ;; *) fail "REP_FRESH_SERVER must be 0 or 1" ;; esac
+EXACT=${REP_EXACT_SCORE:-0}
+case $EXACT in 0|1) ;; *) fail "REP_EXACT_SCORE must be 0 or 1 (got '$EXACT')" ;; esac
+for v in $(compgen -v REP_EXTRA_); do
+  case " $REP_ARMS " in *" ${v#REP_EXTRA_} "*) ;; *) fail "$v: no arm ${v#REP_EXTRA_} in REP_ARMS" ;; esac
+done
 KIND=; [ "$AA" = 1 ] && KIND='A/A (copies read on the token ids, scripts/lanta/aa_compare.py)'
 PY=${RP_PY:-python}
 SHA=$REP_TREE; FALLBACK=
@@ -90,7 +103,8 @@ GPU=${RP_GPU:-${CUDA_VISIBLE_DEVICES:-}}; PORT=${RP_PORT:-}; MIP_PORT=${RP_MIP_P
 [ "$(git -C "$TREE" rev-parse HEAD 2>/dev/null)" = "$SHA" ] || fail "the tree $TREE is not at $SHA"
 git -C "$TREE" diff --quiet HEAD && [ -z "$(git -C "$TREE" status --porcelain)" ] || fail "the tree $TREE is not clean"
 SL=$TREE/scripts/colab/smoke_l4.py
-REC=$(sed -n "s/^PILOT_RECORD_ONLY = '\(.*\)'\$/\1/p" "$SL" | tr -d '\r' | sed 's/ *--exact-score//')
+REC=$(sed -n "s/^PILOT_RECORD_ONLY = '\(.*\)'\$/\1/p" "$SL" | tr -d '\r')
+[ "$EXACT" = 1 ] || REC=$(printf '%s' "$REC" | sed 's/ *--exact-score//')   # NOEXACT=1 (pc_firstpass.sh's sed) unless the spec keeps it
 ACTS=$(sed -n "s/^ANTILOOP_ACTS = '\(.*\)'\$/\1/p" "$SL" | tr -d '\r')
 [ -n "$REC" ] && [ -n "$ACTS" ] || fail "cannot read PILOT_RECORD_ONLY / ANTILOOP_ACTS in $SL"
 for a in $REP_ARMS; do
@@ -108,20 +122,39 @@ for c in ${REP_COMPANIONS:-}; do
   [ "$(sha256sum "$f" | cut -c1-16)" = "${c##*=}" ] || fail "${c%%=*} is not the spec's (sha256 prefix ${c##*=})"
 done
 for x in "$SRV" "$GGUF" "$TOKDIR"; do [ -e "$x" ] || fail "missing $x"; done
+# ---- the data files an arm's extra names ({W}/<relative>, each in REP_DATA with its sha256 prefix; never printed) -----------------------
+DATA_OK=" "
+for d in ${REP_DATA:-}; do
+  f=$W/${d%%=*}
+  [ -s "$f" ] || fail "missing ${d%%=*} under the work folder ($f)"
+  [ "$(sha256sum "$f" | cut -c1-16)" = "${d##*=}" ] || fail "${d%%=*} is not the spec's (sha256 prefix ${d##*=})"
+  DATA_OK="$DATA_OK${d%%=*} "
+done
+for a in $REP_ARMS; do
+  X=REP_EXTRA_$a
+  for t in ${!X:-}; do
+    case $t in
+      '{W}/'*) case $DATA_OK in *" ${t#\{W\}/} "*) ;; *) fail "arm $a: $t is not in REP_DATA (a data file is checked by its sha256 prefix)" ;; esac ;;
+      */*|*\\*) fail "arm $a: the path $t is not under {W} (write it {W}/<relative>, the file listed in REP_DATA)" ;;
+    esac
+  done
+done
 
 # ---- the commands ---------------------------------------------------------------------------------------------------------------------
 SIGENV=; [ -n "${REP_SIGNALS:-}" ] && SIGENV="MIP_CHANNEL_SIGNALS=$REP_SIGNALS MIP_CHANNEL_TOKPROB_K=${REP_TOKPROB_K:-64}"
 SRVARGS="-m $GGUF -ngl 999 -c $REP_CTX -np $NP -kvu -fa on -ctk q8_0 -ctv q8_0 --no-cache-idle-slots -cram 0 --prio 2 --host 127.0.0.1 --port $PORT --no-webui"
 RESUME=
 tir_args() {   # the arm's tir4b command line, as pc_firstpass.sh writes it (plus --limit for the smoke, --resume for an arm that goes on)
-  local V=REP_FLAGS_$1 R=
+  local V=REP_FLAGS_$1 X=REP_EXTRA_$1 R= E
   case " $RESUME " in *" $1 "*) R=--resume ;; esac
-  echo "tools/igc/tir4b.py run --model $TOKDIR --server http://127.0.0.1:$PORT --rows $ROWS --samples $SAMPLES --seed $REP_SEED --ids --live $REP_LIVE --out $RUN/$1 ${!V} --channel-port $MIP_PORT $LIMIT $R"
+  E=${!X:-}; E=${E//\{W\}/$W}
+  echo "tools/igc/tir4b.py run --model $TOKDIR --server http://127.0.0.1:$PORT --rows $ROWS --samples $SAMPLES --seed $REP_SEED --ids --live $REP_LIVE --out $RUN/$1 ${!V}${E:+ $E} --channel-port $MIP_PORT $LIMIT $R"
 }
 if [ $MODE = --dry ]; then
   [ -n "$FALLBACK" ] && echo "$FALLBACK"
   echo "spec $REP_ID ($SPEC): tree $TREE at ${SHA:0:7}, rows $REP_ROWS ($REP_ROWS_LINES lines), smoke $SMOKE, $N answers per arm"
   echo "server: -np $NP, live $REP_LIVE, $SRVMODE${KIND:+; $KIND}"
+  [ -n "${REP_DATA:-}" ] && for d in $REP_DATA; do echo "data ${d%%=*} (sha256 prefix checked)"; done
   echo "server: CUDA_VISIBLE_DEVICES=${GPU:-<as Slurm sets it>} MIP_CHANNEL=127.0.0.1:$MIP_PORT $SIGENV $SRV $SRVARGS"
   for a in $REP_ARMS; do echo "arm $a: (cd $TREE && PYTHONPATH=$TREE $SIGENV $PY $(tir_args $a))"; done
   echo "run folder $RUN (not made by --dry)"
@@ -177,7 +210,9 @@ SRV_SHA=$(sha256sum "$SRV" | cut -d' ' -f1)
   echo "runner $REPO $(git -C "$REPO" rev-parse HEAD 2>/dev/null)"
   echo "rows $REP_ROWS ${GOT% *} lines sha256 ${GOT#* }"   # measured here (finish-pair-on-pc.sh checks the PC's rows against it)
   echo "companions ${REP_COMPANIONS:-none} (sha256 prefixes checked)"
-  for a in $REP_ARMS; do V=REP_FLAGS_$a; echo "arm $a: ${!V}"; done
+  for a in $REP_ARMS; do V=REP_FLAGS_$a; X=REP_EXTRA_$a; echo "arm $a: ${!V}${!X:+; extra: ${!X}}"; done
+  [ -n "${REP_DATA:-}" ] && echo "data ${REP_DATA} (sha256 prefixes checked; {W} = $W)"
+  [ "$EXACT" = 1 ] && echo "--exact-score kept (REP_EXACT_SCORE=1, as the PC run)"
   echo "samples $SAMPLES seed $REP_SEED live $REP_LIVE np $NP -c $REP_CTX ${LIMIT:+limit 1}; answers per arm $N; $SRVMODE"
   [ -n "$KIND" ] && echo "$KIND"
   echo "MathBackend: Fraction (MIP_EXPR_DEVICE unset; the PC ran cuda); reader: none here (READER-PENDING, the PC runs it)"
