@@ -69,6 +69,7 @@ class Specs(unittest.TestCase):
             self.assertIn(s['REP_REF'], s['REP_ARMS'].split())
             self.assertTrue((ROOT / s['REP_PC_RECORD']).exists(), s['REP_PC_RECORD'])
             self.assertRegex(s['REP_WINDOW'], r'^\d+-\d+$')
+            self.assertNotIn(b'\r', f.read_bytes(), f.name)   # sourced by bash, on LANTA and on the PC
 
     @unittest.skipUnless(GIT, 'no git')
     def test_the_flags_are_the_trees_own(self):
