@@ -424,6 +424,25 @@ BAN_WHY_CODES = {None: 'ban', 'not armed': 'unordered', 'no value proved false':
                  '': 'other', '-': 'not_asked'}
 
 
+# PB-46 (p): per value walked, a short hash of the key code_check.BanCache would use, so a trace from a tree without the cache (the
+# frozen 5317b1b) tells offline the share of lookups the cache would serve (scripts/pc/ban_cache_hits.py). The key is BanCache's own:
+# (id of the pieces list, slot kind, slot text, recursion headroom, (type, repr) of the value, (type, repr) of the box value); the hash
+# is sha1 of its repr, the first 12 hex characters (48 bits: a collision among the ~10^5 keys of one answer is ~10^-5 likely). Hashes
+# only: no slot text and no value is written. BAN_TRACE_KEYS False writes None in those fields (the cost bench's off arm).
+BAN_TRACE_KEYS = True
+KEY_HEX = 12
+
+
+def key_hash(key):
+    """The trace's hash of one BanCache key (a 6-tuple): sha1 of repr(key), KEY_HEX hex characters."""
+    return hashlib.sha1(repr(key).encode('utf-8', 'backslashreplace')).hexdigest()[:KEY_HEX]
+
+
+def _vkey(v):
+    """code_check._vkey (on main since PB-46 (o)), copied: the frozen tree has none. A value by its type and repr."""
+    return type(v).__name__, repr(v)
+
+
 def ban_trace_on(env=None):
     return (os.environ if env is None else env).get(BAN_TRACE_ENV) == '1'
 
@@ -462,6 +481,58 @@ class BanTrace:
     def close(self):
         with self.lock:
             self._flush()
+
+
+# PB-46 (p): the token ids of the answers in flight when the runner is stopped by SIGTERM (tir4b writes ids.jsonl only for finished
+# answers, so the slow answers of LANTA job 6810794, tr2-r04, which were stopped, left no ids). Token ids only, never decoded text; the
+# name is not `inflight.jsonl` (another file of the harness's). One JSON line per answer that began and did not finish: id, sample,
+# prompt_ids, out_ids (the ids taken, then the ids of the request the service had last seen, when no take came after it), taken,
+# in_request. Written only with the trace on (MIP_BAN_TRACE=1), by the SIGTERM handler cmd_run installs.
+INFLIGHT_IDS_FILE = 'inflight-ids.jsonl'
+
+
+def dump_inflight(out, rollouts, tracer):
+    """Flush the trace (its lock taken with a timeout: the handler runs between two bytecodes of the main thread, while a service
+    thread may hold it), then write <out>/inflight-ids.jsonl atomically. Returns the number of answers written."""
+    from tools.igc import run_writer
+    if tracer is not None:
+        got = tracer.lock.acquire(timeout=2.0)
+        try:
+            tracer._flush()
+        finally:
+            if got:
+                tracer.lock.release()
+    lines = []
+    for r in rollouts:
+        if not getattr(r, '_begun', False) or r.finish:
+            continue
+        ids = [int(t) for t in r.out]
+        try:   # the request's tail (the service's own snapshot list of ids); a failure here still writes the ids taken
+            tail = r.__dict__.get('_trace_req')
+            extra = [int(t) for t in tail[1][:tail[2]]] if tail is not None and tail[0] == len(ids) else []
+        except Exception:
+            extra = []
+        lines.append(json.dumps(dict(id=r.row['id'], sample=r.sample, prompt_ids=[int(t) for t in r.prompt], out_ids=ids + extra, taken=len(ids),
+                                     in_request=len(extra))) + '\n')
+    run_writer.write_atomic(Path(out) / INFLIGHT_IDS_FILE, ''.join(lines))
+    return len(lines)
+
+
+def term_dump_handler(out, rollouts, tracer, kill=os.kill, set_signal=None):
+    """cmd_run's SIGTERM handler with the trace on: a second TERM ignored while it writes, dump_inflight, then the default action
+    restored and TERM sent again, so the runner still ends by the signal (exit 143, as without the handler: no close(), no last save,
+    the attempt judged by py4f_fork.sh as before)."""
+    import signal
+    set_signal = set_signal or signal.signal
+
+    def handler(signum, frame):
+        set_signal(signal.SIGTERM, signal.SIG_IGN)
+        try:
+            dump_inflight(out, rollouts, tracer)
+        finally:
+            set_signal(signal.SIGTERM, signal.SIG_DFL)
+            kill(os.getpid(), signal.SIGTERM)
+    return handler
 
 
 _TRACE = None   # threading.local, made by install_ban_trace
@@ -512,12 +583,17 @@ def install_ban_trace(CC, tok):
             had = self.__dict__.get('_walked', '-')
             self.__dict__['_walked'] = None
             acc['in_ban'] = True
+            acc['cb'] = self
+            k0 = len(acc['kt'])
             t0 = pc()
             try:
                 got = _orig(self, reply_text)
             finally:
-                acc['ban_ms'] += (pc() - t0) * 1e3
+                t1 = pc()
+                acc['ban_ms'] += (t1 - t0) * 1e3
                 acc['in_ban'] = False
+                kt = acc['kt'][k0:]   # PB-46 (p): each value's walk, from its key to the next one's (the last to the ban's end)
+                acc['kms'] += [round((b - a) * 1e3, 3) for a, b in zip(kt, kt[1:] + [t1])]
                 walked = self.__dict__.get('_walked')
                 if walked is None:   # not set by this call (a memo hit or an early answer): put back what was there
                     if had == '-':
@@ -530,6 +606,36 @@ def install_ban_trace(CC, tok):
         ban._ban_trace = True
         ban.__wrapped__ = orig_ban
         setattr(cls, 'ban', ban)
+    # PB-46 (p): the key BanCache would use, per value walked. On a tree with the cache, from the key BanCache.get receives (every value
+    # 'on' the slot and not written whole, hit or miss); on a tree without it (or a ban with no cache attached), from the walk's own
+    # `_resume(('false', n), F, kind, s)` call, made once per value walked just before its walk (`_ban_slot`), the headroom read from
+    # `_ban_slot`'s own `limit` (the caller's frame): no new reading, nothing computed by the ban, no frame added under the walk.
+    if hasattr(CC, 'CodeBanRead') and '_resume' in CC.CodeBanRead.__dict__ \
+            and not getattr(CC.CodeBanRead.__dict__['_resume'], '_ban_trace', False):
+        orig_res = CC.CodeBanRead.__dict__['_resume']
+
+        def _resume(self, key, V, kind, s, _orig=orig_res):
+            acc = _trace_acc()
+            if acc is not None and acc['in_ban'] and BAN_TRACE_KEYS and key[0] == 'false' and self.__dict__.get('ban_cache') is None:
+                limit = sys._getframe(1).f_locals.get('limit')
+                acc['kh'].append(key_hash((id(self.pieces), kind, s, limit, _vkey(V), _vkey(self.box_v))))
+                acc['kt'].append(pc())
+            return _orig(self, key, V, kind, s)
+        _resume._ban_trace = True
+        _resume.__wrapped__ = orig_res
+        CC.CodeBanRead._resume = _resume
+    if hasattr(CC, 'BanCache') and not getattr(CC.BanCache.__dict__.get('get'), '_ban_trace', False):
+        orig_get = CC.BanCache.__dict__['get']
+
+        def get(cache, key, _orig=orig_get):
+            acc = _trace_acc()
+            if acc is not None and acc['in_ban'] and BAN_TRACE_KEYS:
+                acc['kh'].append(key_hash(key))
+                acc['kt'].append(pc())
+            return _orig(cache, key)
+        get._ban_trace = True
+        get.__wrapped__ = orig_get
+        CC.BanCache.get = get
     if not getattr(tok.__dict__.get('decode'), '_ban_trace', False):
         orig_dec = tok.decode
 
@@ -551,7 +657,7 @@ def install_ban_trace(CC, tok):
 
 def _new_acc():
     return dict(phase='tir4b', in_ban=False, in_rt=False, tir4b_ms=0.0, slot_ms=0.0, slot_n=0, ban_ms=0.0, dec_ms=0.0, dec_n=0, rl=None, sk=None,
-                sl=None, ws=None, why='not_asked', ids=0, walked=None, nf=None)
+                sl=None, ws=None, why='not_asked', ids=0, walked=None, nf=None, cb=None, kh=[], kt=[], kms=[])
 
 
 def fork_rollout_class(cadence=False):
@@ -627,6 +733,7 @@ def fork_rollout_class(cadence=False):
                 return self._channel_code_ban_step(reply_tokens, req_tokens, base)
             # the trace (PB-46 (i)): this step's parts in a thread-local accumulator, then one line; nothing fed back
             w0, c0 = time.perf_counter(), time.thread_time()
+            self._trace_req = (len(self.out), req_tokens, len(req_tokens))   # the ids the service has seen (dump_inflight on TERM)
             acc = _TRACE.acc = _new_acc()
             self._trace_acc_now = acc
             try:
@@ -637,6 +744,11 @@ def fork_rollout_class(cadence=False):
             w1 = time.perf_counter()
             prev = self.__dict__.get('_trace_prev')
             at = len(self.out) + len(req_tokens)
+            cb, rb = acc['cb'], None
+            if cb is not None:   # PB-46 (p): the rebuild index, which ban object of this answer (a new one at each rebuild)
+                if cb is not self.__dict__.get('_trace_cb'):
+                    self._trace_cb, self._trace_nrb = cb, self.__dict__.get('_trace_nrb', -1) + 1
+                rb = self._trace_nrb
             tr.write(dict(
                 k=f"{self.row['id']}#{self.sample}", i=self.__dict__.get('_trace_i', 0), cells=len(self.prompt) + at, at=at,
                 armed=bool(armed), ids=len(ids), why=acc['why'], walked=acc['walked'], nf=acc['nf'], sk=acc['sk'], sl=acc['sl'],
@@ -644,7 +756,8 @@ def fork_rollout_class(cadence=False):
                 ban_ms=round(acc['ban_ms'], 3), slot_ms=round(acc['slot_ms'], 3), slot_n=acc['slot_n'], dec_ms=round(acc['dec_ms'], 3),
                 dec_n=acc['dec_n'], cpu_ms=round((time.thread_time() - c0) * 1e3, 3),
                 dt_ms=None if prev is None else round((w0 - prev[0]) * 1e3, 3),
-                gap_ms=None if prev is None else round((w0 - prev[1]) * 1e3, 3), t=round(time.time(), 3)))
+                gap_ms=None if prev is None else round((w0 - prev[1]) * 1e3, 3), t=round(time.time(), 3),
+                rb=rb, von=None if cb is None else len(acc['kh']), kh=acc['kh'] or None, kms=acc['kms'] or None))
             self._trace_i = self.__dict__.get('_trace_i', 0) + 1
             self._trace_prev = (w0, time.perf_counter())
             return armed, ids
@@ -1045,6 +1158,9 @@ def cmd_run(a):
         install_ban_trace(CC, tok)
         for r in rollouts:
             r._ban_trace = tracer
+        import signal
+        if hasattr(signal, 'SIGTERM'):   # PB-46 (p): on SIGTERM the trace flushed and the in-flight answers' ids written, then exit 143
+            signal.signal(signal.SIGTERM, term_dump_handler(out, rollouts, tracer))
     began = time.monotonic()
     save = fork_saver(out, rollouts, a.arm, began)
     begin = fork_begun(out)

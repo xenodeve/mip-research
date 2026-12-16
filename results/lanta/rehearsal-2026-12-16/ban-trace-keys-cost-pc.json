@@ -1,0 +1,43 @@
+{
+ "note": "scripts/pc/ban_trace_cost.py, PC CPU 2026-12-16, the CPU otherwise quiet (PB-46 (p)): this repository's runner on the frozen tree run-5317b1b, the q4b pieces, a case the script makes (52 values proved false against the test record's box; the answer line's slot is 'on' all 52), ban_text_gate.py's replay style, one warm-up rollout, then 12 repetitions x 3 arms, interleaved (trace off / on without the key hashes / on with them), 8 walked steps a repetition, 52 keys each. Measured: keys_cost_paired_ms, the same step of the same repetition with the keys minus without them. Its median is +2.8 ms with quartiles -3.5 to +9.1 (the step's own noise; the arms' medians are 306.5 / 303.7 / 290.7 ms). Bound: keys_cost_direct_ms_per_step, the 52 sha1s alone, 0.09 ms at a 29-character slot; 0.11 ms at 200 characters and 0.01 ms for the 52 `limit` reads, both measured apart. Counts and times only.",
+ "tree": "run-5317b1b",
+ "tir4b": "run-5317b1b/tools/igc/tir4b.py",
+ "values_proved_false": 52,
+ "reply_tokens": 20,
+ "reps": 12,
+ "walked_steps_per_rep": 8,
+ "keys_per_walked_step": {
+  "n": 96,
+  "median": 52.0,
+  "mean": 52
+ },
+ "steps_equal_across_arms": true,
+ "ms": {
+  "off": {
+   "n": 96,
+   "median": 306.54,
+   "mean": 319.58
+  },
+  "on_nokeys": {
+   "n": 96,
+   "median": 303.71,
+   "mean": 320.02
+  },
+  "on_keys": {
+   "n": 96,
+   "median": 290.7,
+   "mean": 320.17
+  }
+ },
+ "keys_cost_paired_ms": {
+  "n": 96,
+  "p25": -3.52,
+  "median": 2.761,
+  "p75": 9.085
+ },
+ "keys_cost_paired_share_of_step": 0.0091,
+ "keys_cost_ms_median": -13.007,
+ "keys_cost_share_of_step": -0.0428,
+ "keys_cost_direct_ms_per_step": 0.0893,
+ "slot_len_for_direct": 29
+}

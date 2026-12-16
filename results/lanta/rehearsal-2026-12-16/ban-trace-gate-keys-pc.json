@@ -1,0 +1,47 @@
+{
+ "note": "scripts/pc/ban_trace_gate.py, PC CPU 2026-12-16 (PB-46 (p)): this repository's runner with the key hashes (rb, von, kh, kms) on the frozen tree run-5317b1b, the trace off against on at every step of the LANTA smoke2b, to2, to3 and tr2-r04 copies (room and right banks, banned arms and references; tr2-r04's finished answers only: its two slow answers left no ids), 93 answers. Compared at every step: (armed, banned ids), the pending ban, ban_read_unknown, events and shadow bans; at the end ban_step_ms length; trace lines against asks, armed lines against ban_step_ms; and (new) every walked line has key hashes, as many as its von. The stored replies reach at most 2 values walked in one line, so the 52-value case is the cost bench's (ban-trace-keys-cost-pc.json). Counts and times only. Run before two later edits that do not touch the gated path: comment labels (o) -> (p), and int() coercion plus a guarded request tail in dump_inflight, which runs only on SIGTERM.",
+ "tree": "run-5317b1b",
+ "tir4b": "run-5317b1b/tools/igc/tir4b.py",
+ "arms": [
+  "lanta-smoke2b/py4f-smoke2b/fork-bank-room/py4fal",
+  "lanta-smoke2b/py4f-smoke2b/fork-bank-room/py4fal-ref",
+  "lanta-smoke2b/py4f-smoke2b/fork-bank-right/py4fal",
+  "lanta-smoke2b/py4f-smoke2b/fork-bank-right/py4fal-ref",
+  "lanta-back/smoke2b-to2/py4f-smoke2b-to2/fork-bank-room/py4fal-ref",
+  "lanta-back/smoke2b-to2/py4f-smoke2b-to2/fork-bank-room-r2/py4fal",
+  "lanta-back/smoke2b-to3/py4f-smoke2b-to3/fork-bank-right/py4fal",
+  "lanta-back/smoke2b-to3/py4f-smoke2b-to3/fork-bank-right/py4fal-ref",
+  "lanta-back/smoke2b-to3/py4f-smoke2b-to3/fork-bank-room/py4fal-ref",
+  "lanta-back/smoke2b-to3/py4f-smoke2b-to3/fork-bank-room/py4fal",
+  "lanta-back/smoke2b-to3/py4f-smoke2b-to3/fork-bank-room-r2/py4fal",
+  "lanta-back/smoke2b-tr2-r04/py4f-smoke2b-tr2-r04/fork-bank-room/py4fal",
+  "lanta-back/smoke2b-tr2-r04/py4f-smoke2b-tr2-r04/fork-bank-room/py4fal-ref"
+ ],
+ "stat": {
+  "answers": 93,
+  "steps compared": 44717,
+  "steps armed": 41338,
+  "steps with a ban": 251,
+  "trace lines": 44717,
+  "trace lines armed": 41338,
+  "trace lines with a slot": 41123,
+  "trace lines with key hashes": 2132,
+  "key hashes": 2583,
+  "most key hashes in one line": 2,
+  "trace walked lines without key hashes": 0,
+  "trace key count != von": 0
+ },
+ "off_ms": {
+  "n": 44717,
+  "median": 0.776,
+  "p95": 7.04,
+  "max": 815.3
+ },
+ "on_ms": {
+  "n": 44717,
+  "median": 0.827,
+  "p95": 7.15,
+  "max": 347.2
+ },
+ "verdict": "PASS"
+}
