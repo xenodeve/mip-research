@@ -94,3 +94,21 @@ reader `260#3`, `327#2`, `241#3`, `60#2`. As written (A6) the stop would list al
 fires once: `--turn-anchor` is **not adopted** (it was out of the stack whatever the read, A6). The primary result (py4fal) stands.
 Seen beside, not a result: py4fta had no runaway and spent 115,481 continuation tokens on the room bank against py4fal's 628,388
 (497,006 of which were py4fal's two runaways).
+
+**Checks on the py4fta read (added the same evening):**
+- **The close-on-false stop on `py4fgen-178#0` is the anchor's:** its events are two answer rewinds and an answer close, all with
+  `before_last_mark` true (the anchored window). The runner's classifier compares the reply's value with the set's box value
+  (`py4d_fork.after_class` with `row['box']`); the answer is in neither arm-only list nor right by rule or reader in py4fta (not in
+  rule's or reader's py4fta-only ids; the one shared right answer is not it), so both readings call it false.
+- **The three anchor-stop ids** (`241#2`, `320#0`, `458#0`, 3 q) each carry two anchored rewinds and an anchored close, finish `stop`;
+  no event lacks the field and no finish is `stuck`, so none is on the stop side by A9's "cannot be told" clause.
+- **The two references part:** py4fta-ref and py4fal-ref have the same first reply in 122 of 138 room answers (16 part); tokens
+  9,708 against 19,951. Neither is read against the other arm's reference (A6).
+- **Touch audit, py4fta (room):** 6,546 ban steps over 54 answers; bans of a value proved false 2,734 (on the 25 rule-right answers)
+  and 4,674 (113 rule-wrong), of a value not proved false 0. Right answers by class: guided by software 22, model's own 3
+  (py4fta-ref: model's own 1). Tokens: answers an answer act touched 33 (18 q) 104,838; the rest 105 (44 q) 10,643.
+- **The runaway forks of py4fal:** py4fta answered `py4fgen-320#1` and `py4fgen-337#3` at `stop` (4,027 and 3,418 continuation
+  tokens; 84 and 15 ban steps; no anchor act), both in py4fta's right-only list against py4fal (length-wrong rule): a different draw
+  of the same fork (PB-48), not the anchor's doing. A reach note for PY4f-rw / PB-51, not a gain.
+- **pass-check on LANTA passed the read-pair line** (expected to fail): the runner wrote a read-pair there too; the read-pair files
+  read here are the PC's, rewritten by finish-on-pc.sh after the reader (its log: `read-pair <bank> exit 0` per bank).
