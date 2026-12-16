@@ -259,3 +259,14 @@ On the frozen tree without the cache (6810794, tr2-r04) the same fit gave 12.1 m
 cache the walked ban stays at about one value's walk whatever nf is, and the token time stays at the normal 13-28 ms: the slow mode is gone.
 The ban arm's own behaviour stands as a finding apart from the speed: in both rounds `py2gen-58` wrote `</think>` again with a new value proved
 false 48 and 66 times (the `--turn-anchor` question, open).
+
+## Correction: the slow mode is tied to later rounds, beyond chance (2026-12-16)
+
+The note above ("round 04 not shown to be more than chance") no longer fits. `nf` max of the ban arm per round, over every set (tr1, tr2,
+tr3, tc2; counts from each round's `ban-trace.jsonl`): rounds 01-03, 10 rounds: 2-4 each; rounds 04 and later, 5 rounds: tr2-r04 52, tr3-r04 51,
+tc2-r04 48, tc2-r05 67, tc2-r06 3. So 4 of 5 later rounds against 0 of 10 early ones (Fisher's exact, one-sided, p = 5/1365 = 0.0037).
+What a round inherits was checked: each round starts its own server (its `llama.log` begins at 0 s; one `setup` line, the same binary
+sha256 de6ea8f518ef7166), the rows and seeds are the same, and the finished answers of r01 against r04, r05 and r06 are 6 of 10
+token-identical (`aa_compare.py`). So no server state carries between rounds. Not yet checked: what changes with time inside the job (the
+GPU's clocks and temperature after about 25 minutes of load, which would change the timing of the asks and so the batch makeup that PB-48
+showed moves the tokens). Open; the speed fix does not depend on it (tc2's two slow answers were fast).
