@@ -155,6 +155,13 @@ value growth), with the cache hit share reported; fail if it grows as before. No
 never reported as fixed. The read is accepted only once the unit suite at a0b0a02 on LANTA is rc 0. Recorded beside it: the ban arm's
 own behaviour (one reply wrote `</think>` about 52 times, each with a new false value) is a finding apart from the speed.
 
+**Amendment (2026-12-16, before tc1's submit):** the tree is `bb7e4c9` (main with BanCache, the free_port fix and the walled LANTA box), not
+`a0b0a02`. Its Q3 gate passed on LANTA (job 6812084, 81 flag sets, walled box: bubblewrap 0.13.1, box python 3.11.9;
+`results/modules-1201/q3-stamp-bb7e4c9.json`). Its unit suite on LANTA (6812083) had one failure, in `build-bwrap.sh`'s sha check (a
+frontend build script, a locale range); `8e0d7d1` fixes it and is rc 0 (6812169), and `git diff --stat bb7e4c9 8e0d7d1` is that one file
+only. The pass still needs an answer reaching about 19 values proved false in one ban; the sbatch header's "one answer that rebuilds is
+enough" is not the pass.
+
 ## Criterion for smoke2b-tr3 (fixed 2026-12-16 before the submit)
 
 Frozen tree 5317b1b (no cache), runner with the salted key hashes, `rb`, `von`, `kms` and `inflight-ids.jsonl` on TERM. Informative only
