@@ -164,15 +164,18 @@ because LANTA's control got 5 more of these rows right, not because the arm got 
 
 Where the pairs part ([`a4-tlmiss-parting.json`](a4-tlmiss-parting.json), `scripts/lanta/replicate_parting.py`, on the token ids; no text
 read): every pair parts early, median token 47 over the 72 pairs (2 to 725), so no gain and no loss has an act at or before its parting
-point, and by that test all are path noise. The 2 control-only answers (B1-M-022#7, B1-M-033#4) part at tokens 31 and 2. Control stopped
+point. On this bed the parting test does not discriminate: every pair parts before any act could fire, so it cannot tell an act's
+effect from path noise; the evidence is the paired count and the finishes (control stuck 22, the arm 0). The 2 control-only answers (B1-M-022#7, B1-M-033#4) part at tokens 31 and 2. Control stopped
 right in 428 and 356 tokens; the arm went on to 9,075 and 6,454 tokens, and its acts came much later on the parted path (first at token 8,790:
 2 loop closes, 2 answer rewinds, an answer close; first at 4,476: 20 loop closes, a tool livelock, an answer close). Both ended `stop` and wrong,
 class guided by software (the tool's value). So they are touched losses, 2 against the PC's 0; none of these acts puts a value (a loop close
 puts `</think>`, an answer close the answer cue, a rewind draws the answer again), so there is no value to check. Of the 8 window gains,
-control left 7 stuck; 3 carry an act in the arm's answer (a tool livelock and an answer close), 5 none (the PC: 6 gains carried the act).
+control left 7 stuck; 3 carry an act in the arm's answer (a tool livelock and an answer close), 5 none anywhere (the PC: 6 gains carried
+the act). Open: whether an arm flag changes an answer without writing an event (an answer with no act should decode as control's would);
+no cause is given for those 5 until that is checked.
 
 Tokens on the same 54 pairs: the arm 142,355 against control 110,251 (+29 %; median 716 against 692.5, paired median difference -12). The
-total is set by a few pairs: the 19 pairs where the arm acted carry +39,203, the 35 where it did not -7,099 (path noise); one both-wrong pair
+total is set by a few pairs: the 19 pairs where the arm acted carry +39,203, the 35 where it did not -7,099 (no act); one both-wrong pair
 (B1-M-033#2, control stuck) carries +22,426 alone, and the two touched losses +14,745. On the PC the same window was 104,158 against 107,063.
 Answer classes in the window: the arm 40 guided by software (30 right) and 14 the model's own (12 right); control 25 guided (25 right) and
 29 own (11 right); written by software 0 in both.
