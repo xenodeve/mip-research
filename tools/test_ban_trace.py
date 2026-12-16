@@ -106,7 +106,8 @@ class BanTrace(unittest.TestCase):
     def test_fields_are_counts_times_and_codes_only(self):
         r, got, tr = self.walk(False, trace=True)
         tr.close()
-        text = Path(self.path).read_text(encoding='utf-8')
+        # the random per-process hex fields (ru, kh) can spell 'cab' or 'abc' by chance: scan everything else
+        text = json.dumps([{k: v for k, v in x.items() if k not in ('ru', 'kh')} for x in lines(self.path)])
         for bad in ('cab', 'bca', 'abc', 'ANSWER', 'assert'):
             self.assertNotIn(bad, text)
         for x in lines(self.path):
