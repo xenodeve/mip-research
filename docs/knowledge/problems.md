@@ -777,6 +777,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   its documentation names the route (`tools/server/README.md:580`: logits not bit-identical across batch sizes, prompt cache).
 - **Cause:** inferred, not measured: the logits of one request depend on the prompt cache and the slots decoded with it under continuous
   batching (`cache_prompt=True`, `-np 13`, `-kvu`); which of the two dominates is open.
+- **Cause, measured on LANTA (2026-12-16, A/A jobs 6811789-91, A4's control, 72 answers a copy, one server binary):** serial (one answer
+  at a time, a fresh server per copy) 72 of 72 token-identical; batch 1 of 72; batch on a fresh server per copy 0 of 72. The batch makeup
+  causes the parting, and the concurrency alone is enough. A per-pair cause needs its pairs run serially on a fresh server
+  (`results/lanta/replication-2026-12-16/README.md`, "Result: the A/A runs").
 - **Fix or status:** nothing to fix in MIP. The paired sign test stays valid as a test of outcome rates (under no effect the two draws of
   a pair are exchangeable); per-pair causality and the parting test cannot be read on this configuration. The arm's effect is read in
   rates: on LANTA A29 control's 18 stuck answers are 0 right, the arm's 20 looped answers (acted) 15 right; 12 of the acted pairs end
@@ -1518,6 +1522,9 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   เอกสารของ server เองบอกทางไว้ (`tools/server/README.md:580`: logit ไม่เหมือนกันทุก bit เมื่อขนาด batch ต่างกัน และ prompt cache)
 - **สาเหตุ:** อนุมาน ยังไม่ได้วัด: logit ของ request หนึ่งขึ้นกับ prompt cache และ slot ที่ถูก decode ไปพร้อมกันใน continuous batching (`cache_prompt=True`,
   `-np 13`, `-kvu`) ยังไม่รู้ว่าตัวไหนมีผลมากกว่า
+- **สาเหตุ วัดแล้วบน LANTA (2026-12-16, A/A job 6811789-91, control ของ A4, 72 คำตอบต่อชุด, server binary เดียวกัน):** รันทีละคำตอบบน
+  server ใหม่ token ตรงกัน 72 จาก 72; batch ตรง 1 จาก 72; batch บน server ใหม่ทุกชุด ตรง 0 จาก 72 การ batch คำตอบพร้อมกันเป็นสาเหตุ และการรันพร้อมกันอย่างเดียวก็พอ
+  จะอ่านสาเหตุรายคู่ได้ต้องรันคู่นั้นทีละคำตอบบน server ใหม่
 - **การแก้หรือสถานะ:** ไม่มีอะไรต้องแก้ใน MIP sign test แบบจับคู่ยังใช้ได้ในฐานะการทดสอบอัตราของผลลัพธ์ (ถ้าไม่มีผล การสุ่มสองครั้งในคู่สลับกันได้)
   แต่อ่านเหตุรายคู่และการทดสอบจุดแยกไม่ได้บน config นี้ ผลของ arm อ่านจากอัตรา: บน LANTA A29 คำตอบ stuck ของ control 18 ข้อถูก 0 คำตอบที่วนของ arm
   (มีการกระทำ) 20 ข้อถูก 15 คู่ที่ arm กระทำ 12 คู่จบถูกทั้งสองฝั่ง ผลของ arm จึงปรากฏเป็นคำตอบที่ไม่เสีย ส่วน 11 คู่ที่ arm ได้เพิ่มตาม rule โดยไม่มีการกระทำ
