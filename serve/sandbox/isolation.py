@@ -10,7 +10,8 @@ Backends:
   a private copy of CPython under the scratch root, so no ACL outside the scratch root ever changes.
 - `MxcBackend` (Windows): only when `wxc-exec.exe` is already installed, and only if asked for by name: it has not passed
   the escape suite, and its schema has no memory, process or disk limit.
-- `BubblewrapBackend` (Linux): `bwrap` plus rlimits. The bwrap found on this process's PATH is passed to the spawn by its absolute
+- `BubblewrapBackend` (Linux): `bwrap` plus rlimits; the process cap (RLIMIT_NPROC) is set inside the box by `NPROC_LAUNCHER`, never
+  on bwrap itself (PB-49, job 6811990: on bwrap it counts every task of the job's user). The bwrap found on this process's PATH is passed to the spawn by its absolute
   path (the spawn searches the box's own PATH, which holds only the system's folders). The box's `python` is the system's, unless
   MIP_BOX_PYTHON names an interpreter by absolute path: then `python` and `python3` run that one, its prefix bound read-only
   (results/lanta/q3-gate-plan.md: LANTA has no system bwrap, and its system python is 3.6, the PC's box runs 3.11.9).
@@ -43,6 +44,26 @@ THROWAWAY_ENV = "STRATA_SANDBOX_THROWAWAY"
 ROOT_ENV = "STRATA_SANDBOX_ROOT"
 BOX_PYTHON_ENV = "MIP_BOX_PYTHON"    # Linux: the interpreter `python` runs in the box; unset, the system's
 POSIX_PATH = "/usr/local/bin:/usr/bin:/bin"
+
+# The box's first process under bwrap: sets RLIMIT_NPROC (soft = hard, never above the hard limit) and execs the target by a PATH search,
+# as bwrap's own execvp did. Inside bwrap's new user namespace the kernel counts NPROC per (namespace, uid) and checks the forking task's
+# rlimit against that level only (Linux >= 5.14: kernel/ucount.c is_rlimit_overlimit; kernel/fork.c copy_process), so the cap counts the
+# box's own tasks, bwrap's pid 1 among them. Set on bwrap before its clone, the same rlimit became the new namespace's parent-level max
+# (kernel/user_namespace.c create_user_ns, enforced_nproc_rlimit) and was checked against every task of the job's user (PB-49).
+# Python 3.6 syntax: the box may run the system's python.
+NPROC_LAUNCHER = (
+    "import os, resource, sys\n"
+    "n = int(sys.argv[1])\n"
+    "hard = resource.getrlimit(resource.RLIMIT_NPROC)[1]\n"
+    "n = n if hard == resource.RLIM_INFINITY else min(n, hard)\n"
+    "resource.setrlimit(resource.RLIMIT_NPROC, (n, n))\n"
+    "argv = sys.argv[2:]\n"
+    "try:\n"
+    "    os.execvp(argv[0], argv)\n"
+    "except OSError as e:\n"
+    "    sys.stderr.write('box: cannot run %s: %s\\n' % (argv[0], e.strerror))\n"
+    "    sys.exit(127)\n"
+)
 REPARSE_POINT = 0x400
 
 # Everything a box may import beyond the standard library. Extra packages mean a new runtime, not a new ACL.
@@ -1469,12 +1490,16 @@ class _PosixBox(Box):
         self._start_watch()
 
     def _limits(self) -> None:
+        """Run in the child before exec. Behind bwrap the process cap is left to NPROC_LAUNCHER inside the box: set here, it would be
+        bwrap's and count every task of the user (PB-49)."""
         import resource
         seconds = int(self.policy.seconds) + 1
         memory = self.policy.memory_bytes
-        for limit, value in ((resource.RLIMIT_AS, memory), (resource.RLIMIT_CPU, seconds),
-                             (resource.RLIMIT_NPROC, self.policy.processes), (resource.RLIMIT_CORE, 0),
-                             (resource.RLIMIT_FSIZE, self.policy.disk_bytes)):
+        limits = [(resource.RLIMIT_AS, memory), (resource.RLIMIT_CPU, seconds), (resource.RLIMIT_CORE, 0),
+                  (resource.RLIMIT_FSIZE, self.policy.disk_bytes)]
+        if not self.isolated:
+            limits.insert(2, (resource.RLIMIT_NPROC, self.policy.processes))
+        for limit, value in limits:
             hard = resource.getrlimit(limit)[1]    # asking above the hard limit raises
             value = value if hard == resource.RLIM_INFINITY else min(value, hard)
             resource.setrlimit(limit, (value, value))
@@ -1599,7 +1624,8 @@ class _PosixBox(Box):
 def bwrap_argv(policy: Policy, box: "_PosixBox", argv: Sequence[str], cwd: Optional[str] = None) -> List[str]:
     """Nothing is visible but the system's read-only folders and what the policy names. `--unshare-all` includes the
     network. A denied file becomes /dev/null and a denied folder an empty tmpfs. bwrap goes by its absolute path: the spawn searches
-    the box's PATH, not this process's. The box's python (MIP_BOX_PYTHON) has its prefix bound read-only."""
+    the box's PATH, not this process's. The box's python (MIP_BOX_PYTHON) has its prefix bound read-only. The box's first process is
+    NPROC_LAUNCHER under the box's python (else the system's python3), which sets the process cap inside the namespaces."""
     if policy.network:
         raise IsolationError("network is not built for this backend")
     bwrap = shutil.which("bwrap")
@@ -1616,7 +1642,11 @@ def bwrap_argv(policy: Policy, box: "_PosixBox", argv: Sequence[str], cwd: Optio
     line += ["--bind", str(box.workdir), str(box.workdir), "--bind", str(box.tmpdir), str(box.tmpdir)]
     for path in policy.denied:
         line += ["--tmpfs", str(path)] if os.path.isdir(path) else ["--ro-bind", "/dev/null", str(path)]
-    return line + ["--chdir", cwd or str(box.workdir), "--", *argv]
+    python = getattr(box, "python", None) or shutil.which("python3", path=POSIX_PATH)
+    if not python:
+        raise IsolationError("no python3 in the box to set its process cap")
+    launcher = [python, "-I", "-S", "-c", NPROC_LAUNCHER, str(policy.processes)]
+    return line + ["--chdir", cwd or str(box.workdir), "--", *launcher, *argv]
 
 
 class BubblewrapBackend:
