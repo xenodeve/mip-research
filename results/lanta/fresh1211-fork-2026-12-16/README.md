@@ -66,7 +66,7 @@ against 17,307 (no act, near equal).
 **Trade-off, right bank (20 forks, 19 q, 40 pairs):** ref 39, ban 40 (rule = reader = corrected), ban only 1 (`py4fgen-97#1`),
 ref only 0; no stop; 111 ban steps, all on values proved false; tokens ref 2,091, ban 2,131. No right answer lost.
 
-**Status of the set:** fresh-1211's fork answers are now read: from here on fresh-1211 is development rows.
+**Status of the set:** fresh-1211's fork answers are now read: from here on fresh-1211's arm half is development rows; its final half stays unread until the confirmation of py4fal.
 
 ## The py4fta pair (A6 secondary, A9 attribution; read on the PC, 2026-12-16)
 
