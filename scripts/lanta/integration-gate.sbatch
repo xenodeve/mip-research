@@ -1,0 +1,100 @@
+#!/bin/bash
+# The integration gate (Q3: the merged tree checked whole before any live run; AGENTS.md "Evidence before mechanisms") of a per-SHA tree
+# on LANTA's free CPU partition: the TREE's own scripts/pc/integration_gate.py (the stamp names the commit of the tree it runs from), every
+# step as on the PC (a1, a2 with the pinned llama.cpp, b0, b1 with the shim harness built here, c8, t1, every flag set, the pilot and
+# module sets, determinism), nothing passed by hand.
+#   GATE_TREE_SHA=<full SHA> LANTA_LEDGER=/project/pc701123-mipdkv/ledger.tsv free-sbatch mip 'Q3 gate <7>' $REPO/scripts/lanta/integration-gate.sbatch
+# Before it (frontend): setup.sh tree <SHA>; setup.sh llama-pin (the pinned llama.cpp, git only).
+# What the PC run needs that LANTA lacks, and what stands in (the gate's own code is not changed):
+#   - no engine, no GPU, no llama-server, no engine_lock, no nvidia-smi: the gate runs tir4b against scripts/pc/fake_llama_server.py on
+#     stored answers and synthetic fixtures, CPU only. So compute-limited, not gpu-limited; -c 16 does not shorten it (the sets run one
+#     after another), it only gives the unit tests and the fake server room.
+#   - a2: --llama-dir $PIN, a depth-1 fetch of setup_l4.sh's LLAMA_REV (the PC passes its own clone; scripts/colab/run_gate_vm.sh did
+#     the same on a Colab VM). Not --patch-verified: b1 needs the pinned headers anyway.
+#   - b1: the harness built here with g++ (gcc-native module) as run_gate_vm.sh builds it; the PC builds it with cl.
+#   - the MathBackend: MIP_EXPR_DEVICE unset, so Fraction (the trees' CUDA path opens a Windows DLL); the stamp records it.
+#   - the box of the code module sets (PY1's runner): AppContainer on the PC. Here bubblewrap if installed; else the none backend only
+#     when GATE_BOX_THROWAWAY=1 is given at submit (it sets STRATA_SANDBOX_THROWAWAY=1: no wall; the programs are the gate's own fixed
+#     fixtures in gate_modules.py, not model-written; serve/sandbox/isolation.py scopes that backend to the throwaway Colab VM, so it is
+#     the master's call, recorded in the stamp as `box_backend`). With neither the job stops before the gate: every code set would be
+#     `skipped` and py4f_fork.sh refuses a stamp whose code-check-ban-read-antiloop set did not pass.
+# Output, all under $RUNS/q3-gate-<7>/ (chmod 700; per SHA, not per job, so a resubmit resumes every set that passed for this commit):
+#   gate/ (the gate's --out), gate-<job>.log, setup-<job>.txt, harness-<job>/, raw-stamp-<7>.json (the gate's own stamp) and
+#   q3-stamp-<7>.json (the same with the LANTA label: scripts/lanta/gate_stamp_label.py). Nothing is written into the tree or $REPO.
+# -t 8 h: the one measurement is the PC's 7,539 s for 81 flag sets at 5317b1b (commit 37f8488); LANTA's CPU speed for this is not
+# measured, so about 3.8 times that; a cut run resumes (the lead TERM below stops the gate; its finished sets stay).
+# --signal=B:TERM@300 with lanta_forward_term: the batch shell lives through the lead TERM until the gate has stopped (term-forward.sh).
+#SBATCH -A pc701123
+#SBATCH -p compute-limited
+#SBATCH -N 1
+#SBATCH -c 16
+#SBATCH -t 08:00:00
+#SBATCH -J mip-q3-gate
+#SBATCH --signal=B:TERM@300
+#SBATCH -o /project/pc701123-mipdkv/mip/runs/slurm/%x-%j.out
+set -u
+umask 077
+. /project/pc701123-mipdkv/mip/src/mip-research/scripts/lanta/lanta-env.sh   # absolute: sbatch runs a spooled copy of this file
+JOB=${SLURM_JOB_ID:?not a Slurm job}
+fail() { echo "q3-gate $JOB: $*"; exit 3; }
+SHA=${GATE_TREE_SHA:?GATE_TREE_SHA: the full commit of the tree to check}
+SHA=$(git -C "$REPO" rev-parse --verify -q "$SHA^{commit}") || fail "no commit $GATE_TREE_SHA in $REPO"
+T=$W/run-${SHA:0:7}
+[ -d "$T" ] || fail "no tree $T (bash \$REPO/scripts/lanta/setup.sh tree $SHA)"
+[ "$(git -C "$T" rev-parse HEAD)" = "$SHA" ] || fail "$T is not at $SHA"
+git -C "$T" diff --quiet HEAD && [ -z "$(git -C "$T" status --porcelain --untracked-files=no)" ] || fail "$T has changes"
+PIN=${GATE_LLAMA_PIN:-$MIP/src/llama.cpp-pin}
+LLAMA_REV=$(sed -n 's/^LLAMA_REV="\${LLAMA_REV:-\([0-9a-f]\{40\}\)}".*/\1/p' "$T/scripts/colab/setup_l4.sh")
+[ ${#LLAMA_REV} = 40 ] || fail "no LLAMA_REV in $T/scripts/colab/setup_l4.sh"
+git -C "$PIN" cat-file -e "$LLAMA_REV^{commit}" 2>/dev/null || fail "$PIN does not hold $LLAMA_REV (bash \$REPO/scripts/lanta/setup.sh llama-pin)"
+for f in $TOK_FILES; do [ -e "$TOKDIR/$f" ] || fail "missing $TOKDIR/$f"; done
+OUT=$RUNS/q3-gate-${SHA:0:7}
+mkdir -p "$OUT" && chmod 700 "$RUNS" "$OUT"
+lanta_modules || fail "modules"
+lanta_activate || fail "env"
+command -v g++ >/dev/null || fail "no g++ (modules: $LANTA_MODULES)"
+
+unset MIP_EXPR_DEVICE
+export PYTHONDONTWRITEBYTECODE=1 MIP_TOK=$TOKDIR
+[ "${GATE_BOX_THROWAWAY:-0}" = 1 ] && export STRATA_SANDBOX_THROWAWAY=1
+BOX=$(python "$REPO/scripts/lanta/gate_stamp_label.py" --backend "$T") || fail "the box probe failed"
+[ "$BOX" = unavailable ] && fail "no box for the code module sets here (no bwrap; GATE_BOX_THROWAWAY=1 not given): not run, see the header"
+
+# ---- b1's harness, built from the pinned llama.cpp with the tree's patch, as scripts/colab/run_gate_vm.sh builds it ---------------
+HB=$OUT/harness-$JOB
+mkdir -p "$HB"
+git -C "$PIN" archive "$LLAMA_REV" include ggml/include common vendor | tar -x -C "$HB" || fail "archive of $LLAMA_REV"
+(cd "$HB" && git init -q && git apply "$T/third_party/llama.cpp/mip-channel.patch" --include='common/mip-channel.*') || fail "patch"
+cp "$T/third_party/llama.cpp/shim-harness.cpp" "$HB/"
+(cd "$HB" && g++ -std=c++17 -O2 -I include -I ggml/include -I common -I vendor shim-harness.cpp common/mip-channel.cpp \
+    -o shim_harness -lpthread) || fail "the harness did not build"
+
+RAW=$OUT/raw-stamp-${SHA:0:7}.json
+STAMP=$OUT/q3-stamp-${SHA:0:7}.json
+for x in "$RAW" "$STAMP"; do [ -e "$x" ] && mv "$x" "$x.before-$JOB"; done   # a stamp of an earlier job is kept aside, never read as this one's
+{
+  echo "job $JOB on $(hostname), partition ${SLURM_JOB_PARTITION:-?}, account ${SLURM_JOB_ACCOUNT:-?}, $(date -Is)"
+  echo "tree $T $(git -C "$T" rev-parse HEAD) clean=yes"
+  echo "runner $REPO $(git -C "$REPO" rev-parse HEAD)"
+  echo "llama.cpp pin $PIN at $LLAMA_REV; harness $HB/shim_harness ($(g++ --version | head -n 1))"
+  echo "box backend: $BOX (GATE_BOX_THROWAWAY=${GATE_BOX_THROWAWAY:-0})"
+  echo "MathBackend: Fraction (MIP_EXPR_DEVICE unset)"
+  echo "tokenizer $TOKDIR: $(cd "$TOKDIR" && sha256sum $TOK_FILES | awk '{printf "%s %s; ", $2, substr($1,1,16)}')"
+  echo "python $(python -V 2>&1); $(python -m pip list --format=freeze 2>/dev/null | grep -E '^(transformers|tokenizers|pyarrow|tantivy|blingfire)==' | tr '\n' ' ')"
+  echo "modules: $LANTA_MODULES"
+} > "$OUT/setup-$JOB.txt" 2>&1
+
+cd "$T" || fail "cd $T"
+. "$REPO/scripts/lanta/term-forward.sh"
+lanta_forward_term python -u "$T/scripts/pc/integration_gate.py" --tok "$TOKDIR" --llama-dir "$PIN" --harness "$HB/shim_harness" \
+  --out "$OUT/gate" --stamp "$RAW" > "$OUT/gate-$JOB.log" 2>&1
+RC=$?
+echo "q3-gate $JOB: integration_gate.py exit $RC: $(tail -n 1 "$OUT/gate-$JOB.log")"
+LC=1
+if [ $RC = 0 ] && [ -e "$RAW" ]; then
+  python "$REPO/scripts/lanta/gate_stamp_label.py" --raw "$RAW" --out "$STAMP" --sha "$SHA" --partition "${SLURM_JOB_PARTITION:-?}" \
+    --job "$JOB" --node "$(hostname)" --box-backend "$BOX"
+  LC=$?
+fi
+chmod -R go-rwx "$OUT"
+[ $RC = 0 ] && [ $LC = 0 ]

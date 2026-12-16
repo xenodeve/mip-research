@@ -15,6 +15,7 @@
 #     env               the conda env $ENV_DIR (python 3.11.9), CONDA_PKGS_DIRS under $MIP, not home      (download, < 5 min)
 #     pip               scripts/lanta/requirements-lanta.txt into the env, pinned to the PC's versions    (download, < 5 min)
 #     torch             torch 2.14.0, the CPU wheel, as on the PC (the suite's tests that import it)      (download, < 5 min)
+#     llama-pin         $MIP/src/llama.cpp-pin: the pinned llama.cpp (setup_l4.sh LLAMA_REV), depth 1, for integration-gate.sbatch
 #     check             what the jobs need is there (existence, permissions, ldd of the server); reads no content
 # The first clone is made by hand before this file exists on LANTA (the command list in the hand-off says how).
 set -u
@@ -51,6 +52,18 @@ case $STEP in
     [ "$(git -C "$T" rev-parse HEAD)" = "$SHA" ] || { say "$T is not at $SHA"; exit 1; }
     git -C "$T" diff --quiet HEAD && [ -z "$(git -C "$T" status --porcelain)" ] || { say "$T has changes"; exit 1; }
     say "ok: $T at $SHA, clean"
+    ;;
+  llama-pin)
+    # the pinned llama.cpp (scripts/colab/setup_l4.sh LLAMA_REV) the integration gate reads: a2 `git show`s the patched files from it,
+    # b1's harness is built from its headers (scripts/lanta/integration-gate.sbatch). Git only: a depth-1 fetch of that one commit.
+    PIN=${GATE_LLAMA_PIN:-$MIP/src/llama.cpp-pin}
+    REV=$(sed -n 's/^LLAMA_REV="\${LLAMA_REV:-\([0-9a-f]\{40\}\)}".*/\1/p' "$REPO/scripts/colab/setup_l4.sh")
+    [ ${#REV} = 40 ] || { say "no LLAMA_REV in $REPO/scripts/colab/setup_l4.sh"; exit 1; }
+    if git -C "$PIN" cat-file -e "$REV^{commit}" 2>/dev/null; then say "ok: $PIN holds $REV"; exit 0; fi
+    mkdir -p "$PIN" && git -C "$PIN" init -q || { say "git init $PIN failed"; exit 1; }
+    git -C "$PIN" remote get-url origin >/dev/null 2>&1 || git -C "$PIN" remote add origin https://github.com/ggml-org/llama.cpp
+    git -C "$PIN" fetch -q --depth 1 origin "$REV" || { say "fetch of $REV failed"; exit 1; }
+    git -C "$PIN" cat-file -e "$REV^{commit}" && say "ok: $PIN holds $REV"
     ;;
   env)
     module load Miniforge3/25.3.0-3 || exit 1
@@ -92,5 +105,5 @@ case $STEP in
     fi
     [ $BAD = 0 ] && say "ok" || { say "something is missing (above)"; exit 1; }
     ;;
-  *) sed -n '2,20p' "$0"; exit 2 ;;
+  *) sed -n '2,21p' "$0"; exit 2 ;;
 esac
