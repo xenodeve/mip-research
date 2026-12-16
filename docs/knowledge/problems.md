@@ -749,7 +749,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   depend on it (tc2's two slow answers were fast). (2) **tc2's outcomes** (the smoke room bank, development rows, not a result): the
   reference right 0 of 60, the ban arm 9 of 60 (tokens +14 to +34 % a round); `py2gen-58` the reference wrong in all 24, the ban arm right
   in 1 of 24; the two answers that rewrote `</think>` 48 and 66 times ended wrong, each new value banned replaced by another wrong one, none
-  cut. This is the case `--turn-anchor` was built for, and it decides whether fresh-1211 runs with it.
+  cut. (Corrected 2026-12-16: this repeated-rewrite case is not the one `--turn-anchor` handles; each round carries a new value proved false, so its exact-cycle repeat cannot fire; [fresh-1211 plan](../plans/2026-12-16-fresh-1211-go-plan.md), section 2.)
 ### PB-47 A stream act read after the driver took the `</think>` that followed it left the answer in phase `answer`: its steer never planned, its close skipped
 - **Case:** a reader in the channel's service finds an act in the thinking (a step back with a steered value, a close) but the service reads the tokens later than the driver
   takes the reply (the service lags the shim), and the reply already holds the model's `</think>`. The driver applies the act at its next take: the cut removes that `</think>`,
@@ -1542,7 +1542,8 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   การแก้เรื่องความเร็วไม่ขึ้นกับข้อนี้ (สองคำตอบช้าของ tc2 เร็ว) (2) **ผลของ tc2** (room bank ของ smoke ซึ่งเป็นแถว development ไม่ใช่ผลวัด):
   reference ถูก 0 จาก 60 arm ที่มี ban ถูก 9 จาก 60 (token +14 ถึง +34 % ต่อรอบ); `py2gen-58` reference ผิดทั้ง 24 arm ที่มี ban ถูก 1 จาก 24;
   สองคำตอบที่เขียน `</think>` ใหม่ 48 และ 66 ครั้งจบด้วยคำตอบผิด ทุกค่าใหม่ที่ ban ถูกแทนด้วยค่าผิดอีกค่า ไม่มีคำตอบถูกตัด
-  นี่คือกรณีที่ `--turn-anchor` สร้างมาเพื่อแก้ และมันตัดสินว่า fresh-1211 จะรันด้วยหรือไม่
+  (แก้ 2026-12-16: กรณีเขียนทับซ้ำแบบนี้ไม่ใช่กรณีที่ `--turn-anchor` จัดการ เพราะแต่ละรอบมีค่าใหม่ที่ถูกพิสูจน์ว่าผิด การจับรอบที่ซ้ำแบบตรงทุก token จึงไม่ทำงาน; แผน fresh-1211 ข้อ 2)
+
 ### PB-47 การกระทำของ stream ที่ถูกอ่านหลังจาก driver รับ `</think>` ที่ตามมาแล้ว ทิ้งคำตอบไว้ใน phase `answer`: steer ไม่เคยถูกวาง plan และ close ถูกข้าม
 - **กรณี:** ตัวอ่านใน service ของ channel เจอการกระทำใน thinking (step back พร้อมค่าที่ steer หรือ close) แต่ service อ่าน token ช้ากว่าที่ driver รับ reply (service ตาม shim ไม่ทัน)
   และ reply นั้นมี `</think>` ของ model แล้ว driver ใช้การกระทำนั้นตอน take ครั้งถัดไป การตัดเอา `</think>` นั้นออก คำตอบจึงกลับไปอยู่ใน thinking แต่ phase ของ Rollout ยังเป็น `answer`
