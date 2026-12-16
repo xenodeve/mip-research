@@ -113,3 +113,8 @@ Seen beside, not a result: py4fta had no runaway and spent 115,481 continuation 
   of the same fork (PB-48), not the anchor's doing. A reach note for PY4f-rw / PB-51, not a gain.
 - **pass-check on LANTA passed the read-pair line** (expected to fail): the runner wrote a read-pair there too; the read-pair files
   read here are the PC's, rewritten by finish-on-pc.sh after the reader (its log: `read-pair <bank> exit 0` per bank).
+
+**Exposure note (2026-12-17):** while drafting A10 (the final-half confirmation), a subagent byte-scanned files under `mip-work`
+for final-half ids and in doing so opened arm-half files that are never to be opened (stage-1 `triage.json`, `verdicts.json`, reader
+logs, `inflight.jsonl`, `records.json`); only paths and match counts were printed, no content. The arm half was already read; the
+scan found final-half ids only in the id lists (`py4f-fresh1211-ids.json`, the manifest). Nothing was deleted.
