@@ -453,6 +453,7 @@ ap.add_argument('--rows'); ap.add_argument('--samples', type=int); ap.add_argume
 ap.add_argument('--resume', action='store_true')
 a, _ = ap.parse_known_args()
 out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+(out / 'argv.json').write_text(json.dumps(sys.argv[1:]))   # what the runner passed (tests read it)
 rows = [json.loads(x) for x in Path(a.rows).read_text().splitlines() if x.strip()]
 kept = json.loads((out / 'records.json').read_text()) if a.resume and (out / 'records.json').exists() else []
 have = {(r['id'], r['sample']) for r in kept}
@@ -582,6 +583,28 @@ class Resume(PairLayout):
             self.assertIn('A/A', setup)
             self.assertTrue((self.run_dir / 'AA-DONE').exists())        # read on the token ids, no API reader
             self.assertFalse((self.run_dir / 'READER-PENDING').exists())
+
+    def test_go_passes_an_arm_extra_with_its_data_path_and_writes_it_in_setup(self):
+        d = self.w / 'work' / 'search'
+        d.mkdir()
+        (d / 'facts.jsonl').write_bytes(b'{"id": "q1"}\n')
+        sha = hashlib.sha256((d / 'facts.jsonl').read_bytes()).hexdigest()[:16]
+        write_spec(self.spec, *self.args, REP_ARMS="'antiloop_ref antiloop_oracle'", REP_REF='antiloop_ref', REP_FLAGS_control=None,
+                   REP_FLAGS_antiloop=None, REP_FLAGS_antiloop_ref=f"'{FLAGS['antiloop']}'", REP_FLAGS_antiloop_oracle=f"'{FLAGS['antiloop']}'",
+                   REP_EXTRA_antiloop_oracle="'--search-steer oracle --search-oracle {W}/search/facts.jsonl'",
+                   REP_DATA=f"'search/facts.jsonl={sha}'")
+        rc, out = self.run_pair('--go', SLURM_JOB_ID='41', RP_HEALTH_TRIES='20')
+        self.assertEqual(rc, 0, out)
+        w = (self.w / 'work').as_posix()
+        argv = json.loads((self.run_dir / 'antiloop_oracle' / 'argv.json').read_text(encoding='utf-8'))
+        self.assertEqual(argv[argv.index('--search-oracle') + 1], f'{w}/search/facts.jsonl')
+        self.assertIn('--search-steer', argv)
+        self.assertNotIn('--search-steer', json.loads((self.run_dir / 'antiloop_ref' / 'argv.json').read_text(encoding='utf-8')))
+        setup = (self.run_dir / 'setup').read_text(encoding='utf-8')
+        self.assertIn(f"arm antiloop_oracle: {FLAGS['antiloop']}; extra: --search-steer oracle --search-oracle {{W}}/search/facts.jsonl", setup)
+        self.assertIn(f"arm antiloop_ref: {FLAGS['antiloop']}\n", setup)
+        self.assertIn(f'data search/facts.jsonl={sha} (sha256 prefixes checked; {{W}} = {w})', setup)
+        self.assertTrue((self.run_dir / 'READER-PENDING').exists())
 
     def test_a_one_server_aa_with_one_copy_finished_is_refused(self):
         # copy b alone on a new server would be the fresh-server condition under a setup that says one server for every arm

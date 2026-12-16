@@ -41,7 +41,7 @@ and runs `--dry` of every spec (smoke and full) against the PC's work folder.
 | PC card | RTX 5060 Ti | RTX 4070 SUPER |
 | window, PC pairs | 2-7: rule 3 vs 0, reader 3 vs 0 (p 0.125); right -> wrong 0 over all 8 samples | 0-1: rule 17 vs 1, reader 14 vs 2 |
 | tokens on the PC | control 187,540, arm 191,968 (kept) | generated 410,368 and 485,817 (kept 237,068 and 285,835), wall 2,586 s and 3,388 s |
-| expected here | ~800 s + ~965 s at A29's LANTA rate (234 and 199 tok/s at live 12), ~0.5 h: `replicate-pair.sbatch` (3 h) | ~1.4 h at A4's 1.25x the PC rate, tail by the longest answer: `replicate-pair-long.sbatch` (8 h) |
+| expected here | ~800 s + ~965 s at A29's LANTA rate (234 and 199 tok/s at live 12), ~0.5 h: `replicate-pair.sbatch` (3 h) | ~1.4 h at A4's 1.25x the PC rate (that ratio is the 5060 Ti at live 12; the A10 PC run was the 4070 SUPER at live 6, not measured on LANTA), tail by the longest answer: `replicate-pair-long.sbatch` (8 h) |
 
 **A9's criterion needs a ruling before its run.** What A9 measured on the PC is a trade-off on rows control got right: 0 right -> wrong
 over 320 arm answers, with 3 vs 0 in the window. The committed criterion reads the lead: 3 vs 0 can be at most **same direction**
@@ -57,7 +57,7 @@ store, no dump, no network, no second model). Two things are read beside A10's r
 against thresholds frozen on the PC build, and the signal code is the same at 8fa1099, but LANTA's logits are another environment, so
 the count of arm answers with a `retrieved` steered value is reported (PC: 55 of 74; the reference 0); and the record's reader count
 is `se3_check_read.py`'s (verdict `same`), while `replicate_read.py` reads the triage route, not checked equal on the PC folders (that
-read opens `triage.json`). The smoke's one row (the rows' first, sample 0) was marked and steered on the PC.
+read opens `triage.json`). The smoke's one row (the rows' first, sample 0) was marked and steered on the PC. The job's check (`replicate_check.py`, `signal cand > 0` per arm) passes on the four PC folders (`fp-se3chk-own-ref`, `fp-se3chk-own-oracle`, `fp-tlfresh-r8-control`, `fp-tlfresh-r8-antiloop`): every one of the 74 reference answers has `cand` lines, so the reference does not fail it.
 
 **Commands on LANTA (after the commits are merged and pushed, the runner tree `R` made as for A4):**
 ```
@@ -198,6 +198,14 @@ On 2026-12-16, while it was locating the runners, the agent that built this prin
 `C:/Users/xenod/mip-work/tools-b1/register.json`. That file is the Tools `lookup` tool's data, from which the Tools answers come. The
 agent used none of it and read no row, gold, reply text or verdict. Everything else here was read as flag strings, counts, key names
 and sha256 prefixes.
+
+On 2026-12-16, while it located A9's runner, the agent that wrote the A9 and A10 specs printed the first ~600 bytes of
+`C:/Users/xenod/mip-work/bed4/fp-tlfresh-r8-control/launcher.out`. That file carries the API reader's output: two of its `disagree` lines
+showed the gold and the rule's value of two control answers (B1F-C-032#6 and B1F-C-040#6, both rows of A9's `rows-tlfresh-right40.jsonl`),
+and one line a reader's reason for a stuck answer. The agent used none of it; A9's rows were read before (stage 3 of the PC record), so the
+replication is labelled a replication as before. In the same session a search for stale parting figures over `results/` matched the
+first line of `results/token-channel/dev2/a/records.json` and `miss1/b/records.json`, printing the start of one record each (an id, its
+gold and the opening of the reply); those are development records of the token channel, not rows of any replication here.
 
 ## Result: A4 (Tools TL-gap misses), 2026-12-16
 
