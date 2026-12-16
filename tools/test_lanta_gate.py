@@ -71,6 +71,12 @@ class Directives(unittest.TestCase):
         self.assertRegex(self.code, r'OUT=\$RUNS/q3-gate-\$\{SHA:0:7\}')   # per SHA, not per job: a resubmit resumes passed sets
         self.assertIn('gate_stamp_label.py', self.code)
 
+    def test_the_smoke_mode_runs_named_sets_into_the_same_folder_and_writes_no_stamp(self):
+        self.assertIn('--only $GATE_ONLY', self.code)
+        self.assertRegex(self.code, r'if \[ -n "\$\{GATE_ONLY:-\}" \]')
+        self.assertIn('gate_stamp_label.py" --probe "$T"', self.code)
+        self.assertRegex(self.code, r'unavailable\*\) fail')
+
     def test_no_cuda_and_the_throwaway_box_only_when_asked(self):
         self.assertNotRegex(self.code, r'MIP_EXPR_DEVICE=cuda')
         self.assertIn('unset MIP_EXPR_DEVICE', self.code)
@@ -122,7 +128,7 @@ class Label(unittest.TestCase):
 
     def test_a_skip_is_kept_in_the_stamp_never_dropped(self):
         d = _raw_stamp(code_status='skipped', skipped=['flags code-check-ban-read-antiloop'])
-        self.assertEqual(self.run_label(d), 0)   # labelled as it is; the reader decides (below)
+        self.assertEqual(self.run_label(d), 2)   # labelled as it is, and the job fails: a skipped step is not passed
         got = json.loads((d / 'q3.json').read_text(encoding='utf-8'))
         self.assertEqual(got['skipped'], ['flags code-check-ban-read-antiloop'])
 
@@ -131,6 +137,36 @@ class Label(unittest.TestCase):
         self.assertEqual(self.m.backend_of(rep((True, ''), (True, ''))), 'bubblewrap')
         self.assertEqual(self.m.backend_of(rep((False, 'bwrap is not installed'), (True, ''))), 'none (throwaway)')
         self.assertEqual(self.m.backend_of(rep((False, 'bwrap is not installed'), (False, 'needs it'))), 'unavailable')
+
+    def test_the_probe_runs_the_boxs_python_or_says_why_not(self):
+        class R:
+            def __init__(self, code, out=b'', err=b''):
+                self.exit_code, self.stdout, self.stderr, self.killed = code, out, err, None
+
+        class Box:
+            def __init__(self, r):
+                self.r, self.argv, self.killed = r, None, False
+
+            def run(self, argv, timeout=None):
+                self.argv = argv
+                return self.r
+
+            def kill(self):
+                self.killed = True
+
+        rep = {'bubblewrap': (False, 'bwrap is not installed'), 'none': (True, '')}
+        box = Box(R(0, b'3.6.15\n'))
+        self.assertEqual(self.m.probe_with(rep, lambda: box), 'none (throwaway), python 3.6.15')
+        self.assertEqual(box.argv[:3], ['python', '-I', '-B'])   # as py1_oracle.Runner runs its programs
+        self.assertTrue(box.killed)
+        self.assertRegex(self.m.probe_with(rep, lambda: Box(R(127, b'', b'python: not found'))),
+                         r'^unavailable: none \(throwaway\) started but its python did not run \(exit 127')
+
+        def refuse():
+            raise RuntimeError('bwrap did not start')
+        self.assertRegex(self.m.probe_with({'bubblewrap': (True, ''), 'none': (False, 'x')}, refuse),
+                         r'^unavailable: bubblewrap did not start')
+        self.assertEqual(self.m.probe_with({'bubblewrap': (False, 'x'), 'none': (False, 'x')}, refuse), 'unavailable')
 
 
 class ForkReadsTheStamp(unittest.TestCase):
@@ -148,7 +184,7 @@ class ForkReadsTheStamp(unittest.TestCase):
         for status, want in (('pass', 0), ('skipped', 1)):
             d = _raw_stamp(code_status=status, skipped=[] if status == 'pass' else ['flags code-check-ban-read-antiloop'])
             self.assertEqual(m.main(['--raw', str(d / 'raw.json'), '--out', str(d / 'q3.json'), '--sha', SHA, '--partition',
-                                     'compute-limited', '--job', '1', '--node', 'n', '--box-backend', 'bubblewrap']), 0)
+                                     'compute-limited', '--job', '1', '--node', 'n', '--box-backend', 'bubblewrap']), 0 if want == 0 else 2)
             self.assertEqual(self.fork_check(d / 'q3.json'), want, status)
 
 

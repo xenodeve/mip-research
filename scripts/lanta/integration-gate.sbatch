@@ -21,6 +21,12 @@
 # Output, all under $RUNS/q3-gate-<7>/ (chmod 700; per SHA, not per job, so a resubmit resumes every set that passed for this commit):
 #   gate/ (the gate's --out), gate-<job>.log, setup-<job>.txt, harness-<job>/, raw-stamp-<7>.json (the gate's own stamp) and
 #   q3-stamp-<7>.json (the same with the LANTA label: scripts/lanta/gate_stamp_label.py). Nothing is written into the tree or $REPO.
+#   The job fails (exit non-zero) on a gate failure and on a stamp with any step skipped (written and labelled all the same).
+# GATE_ONLY='<set> ...' at submit: the smoke. The steps and only the named sets (--only), into the same gate/ folder, so a pass is reused
+#   by the full job; no stamp. First use: GATE_ONLY=code-check-ban-read-antiloop, which shows the box runs here and gives the first
+#   LANTA timing before the full 8 h job.
+# The box probe (gate_stamp_label.py --probe) starts one box as py1_oracle.Runner does and runs `python -I -B` in it: on Linux the box
+#   runs the SYSTEM python (_PosixBox's PATH is /usr/local/bin:/usr/bin:/bin), not the conda env; its version goes into the stamp.
 # -t 8 h: the one measurement is the PC's 7,539 s for 81 flag sets at 5317b1b (commit 37f8488); LANTA's CPU speed for this is not
 # measured, so about 3.8 times that; a cut run resumes (the lead TERM below stops the gate; its finished sets stay).
 # --signal=B:TERM@300 with lanta_forward_term: the batch shell lives through the lead TERM until the gate has stopped (term-forward.sh).
@@ -57,8 +63,8 @@ command -v g++ >/dev/null || fail "no g++ (modules: $LANTA_MODULES)"
 unset MIP_EXPR_DEVICE
 export PYTHONDONTWRITEBYTECODE=1 MIP_TOK=$TOKDIR
 [ "${GATE_BOX_THROWAWAY:-0}" = 1 ] && export STRATA_SANDBOX_THROWAWAY=1
-BOX=$(python "$REPO/scripts/lanta/gate_stamp_label.py" --backend "$T") || fail "the box probe failed"
-[ "$BOX" = unavailable ] && fail "no box for the code module sets here (no bwrap; GATE_BOX_THROWAWAY=1 not given): not run, see the header"
+BOX=$(python "$REPO/scripts/lanta/gate_stamp_label.py" --probe "$T") || fail "the box probe failed"
+case $BOX in unavailable*) fail "no box for the code module sets here ($BOX): not run, see the header" ;; esac
 
 # ---- b1's harness, built from the pinned llama.cpp with the tree's patch, as scripts/colab/run_gate_vm.sh builds it ---------------
 HB=$OUT/harness-$JOB
@@ -86,6 +92,15 @@ for x in "$RAW" "$STAMP"; do [ -e "$x" ] && mv "$x" "$x.before-$JOB"; done   # a
 
 cd "$T" || fail "cd $T"
 . "$REPO/scripts/lanta/term-forward.sh"
+if [ -n "${GATE_ONLY:-}" ]; then   # the smoke: the steps and the named sets only, into the same folder (a pass is reused by the full
+  # job's resume); the gate writes no stamp with --only, so nothing is labelled and the job's status is the gate's
+  lanta_forward_term python -u "$T/scripts/pc/integration_gate.py" --tok "$TOKDIR" --llama-dir "$PIN" --harness "$HB/shim_harness" \
+    --out "$OUT/gate" --stamp "$RAW" --only $GATE_ONLY > "$OUT/gate-only-$JOB.log" 2>&1
+  RC=$?
+  echo "q3-gate $JOB: smoke (--only $GATE_ONLY) exit $RC: $(tail -n 1 "$OUT/gate-only-$JOB.log")"
+  chmod -R go-rwx "$OUT"
+  exit $RC
+fi
 lanta_forward_term python -u "$T/scripts/pc/integration_gate.py" --tok "$TOKDIR" --llama-dir "$PIN" --harness "$HB/shim_harness" \
   --out "$OUT/gate" --stamp "$RAW" > "$OUT/gate-$JOB.log" 2>&1
 RC=$?

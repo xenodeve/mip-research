@@ -3,15 +3,22 @@ for a PC stamp. The gate itself is the tree's own scripts/pc/integration_gate.py
 from, so a port in this runner repo could not stamp the tree); this step only adds fields to the stamp it wrote.
 
   python gate_stamp_label.py --raw RAW --out OUT --sha SHA --partition P --job J --node N --box-backend B
-  python gate_stamp_label.py --backend TREE      prints the box backend the tree's serve/sandbox/isolation.py would use here
+  python gate_stamp_label.py --probe TREE        starts one box as the tree's py1_oracle.Runner does (its isolation.py, its policy) and
+                                                 runs `python -I -B` in it; prints `<backend>, python <version>` or `unavailable...`
 
 Added: `env` (the label: the gate runs against scripts/pc/fake_llama_server.py, CPU only, whatever partition held the job; a gpu-limited
 job is labelled `· LANTA A100` by the partition it ran on) and `lanta` (job, node, partition, the box backend the code module sets ran in,
 the MathBackend device: Fraction, as MIP_EXPR_DEVICE is unset; the frozen trees' CUDA path opens a Windows DLL). No field the gate wrote
 is changed: `skipped` stays as the gate wrote it, so a set that could not run here is listed, never passed (a reader decides: py4f_fork.sh
 refuses a stamp whose code-check-ban-read-antiloop set did not pass; preflight_stamp.check refuses any skip).
+Why the probe runs a program and not only asks which backend is there: on Linux the box runs `python` from its own PATH
+(/usr/local/bin:/usr/bin:/bin, serve/sandbox/isolation.py _PosixBox), not the job's conda env, so a node with no system python (or a
+bwrap that is installed but cannot start) would fail every code set hours into the gate. The version is recorded: the PC's box runs its
+own copy of the PC's CPython 3.11.9.
 Refused (exit 1, nothing written): a stamp of another commit than SHA, a dirty one, one already labelled (`env` present), an unreadable
-one. Prints one line: the commit, the number of flag sets, the skipped steps, and code-check-ban-read-antiloop's status. Exit 0 written.
+one. Prints one line: the commit, the number of flag sets, the skipped steps, and code-check-ban-read-antiloop's status. Exit 0 written
+with no step skipped; exit 2 written with a skip (a skipped step is not passed, so the job fails, though py4f_fork.sh's own check reads
+only the one module set's status).
 """
 import argparse
 import json
@@ -33,9 +40,37 @@ def backend_of(report):
     return 'unavailable'
 
 
+def probe_with(report, start):
+    """The probe on an Isolation.report() and a function that starts one box (raises when it cannot)."""
+    backend = backend_of(report)
+    if backend == 'unavailable':
+        return backend
+    try:
+        box = start()
+    except Exception as e:   # noqa: BLE001  the box's own error is the reason
+        return f'unavailable: {backend} did not start ({str(e)[:200]})'
+    try:
+        r = box.run(['python', '-I', '-B', '-c', 'import sys; print(sys.version.split()[0])'], timeout=60)
+    finally:
+        box.kill()
+    out = r.stdout.decode('utf-8', 'replace').strip() if isinstance(r.stdout, bytes) else str(r.stdout or '').strip()
+    if r.exit_code != 0 or not out:
+        err = r.stderr.decode('utf-8', 'replace') if isinstance(r.stderr, bytes) else str(r.stderr or '')
+        return f'unavailable: {backend} started but its python did not run (exit {r.exit_code}: {err.strip()[:200]})'
+    return f'{backend}, python {out}'
+
+
+def probe(tree):
+    """probe_with on the tree's own isolation.py, with py1_oracle.Runner's policy."""
+    sys.path.insert(0, str(Path(tree).resolve()))
+    from serve.sandbox.isolation import Isolation, Policy
+    from scripts.pc import py1_oracle as P
+    return probe_with(Isolation.report(), lambda: Isolation.start(Policy(memory_bytes=P.BOX_MEMORY, seconds=P.BOX_SECONDS)))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('--backend', metavar='TREE', help='print the box backend of TREE\'s isolation.py here, and stop')
+    ap.add_argument('--probe', metavar='TREE', help='start one box with TREE\'s isolation.py, run its python, print what ran, and stop')
     ap.add_argument('--raw')
     ap.add_argument('--out')
     ap.add_argument('--sha')
@@ -44,10 +79,8 @@ def main(argv=None):
     ap.add_argument('--node')
     ap.add_argument('--box-backend')
     a = ap.parse_args(argv)
-    if a.backend:
-        sys.path.insert(0, str(Path(a.backend).resolve()))
-        from serve.sandbox.isolation import Isolation
-        print(backend_of(Isolation.report()))
+    if a.probe:
+        print(probe(a.probe))
         return 0
     for k in ('raw', 'out', 'sha', 'partition', 'job', 'node', 'box_backend'):
         if not getattr(a, k):
@@ -72,7 +105,7 @@ def main(argv=None):
     code = ((s.get('modules') or {}).get('code-check-ban-read-antiloop') or {}).get('status')
     print(f'labelled {a.out}: commit {s["commit"][:7]}, {len(s.get("flag_sets") or [])} flag sets, skipped {s.get("skipped")!r}, '
           f'code-check-ban-read-antiloop {code}, env {s["env"]!r}')
-    return 0
+    return 2 if s.get('skipped') else 0
 
 
 if __name__ == '__main__':
