@@ -781,7 +781,9 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   rates: on LANTA A29 control's 18 stuck answers are 0 right, the arm's 20 looped answers (acted) 15 right; 12 of the acted pairs end
   right in both, so the arm's effect shows as losses that do not occur, while the 11 rule gains with no act are draws where control's
   path looped and the arm's did not. Open for the developer: control run twice on the same rows with nothing else on the server, and once
-  at `-np 1`, to tell the prompt cache from the batch.
+  at `-np 1`, to tell the prompt cache from the batch. Approved by the developer (2026-12-16) and specified, not yet run: specs
+  `a4-aa-batch`, `a4-aa-batch-fresh`, `a4-aa-serial`, the criterion committed before any run in the replication README, "Engine repeat:
+  batch or prompt cache"; read with `scripts/lanta/aa_compare.py` on the token ids.
 - **How not to repeat it:** before reading a per-pair cause, put the arm-against-reference parting beside an A/A of the same arm
   (`scripts/pc/aa_parting.py`); a gain with no act is a draw, not a silent act, unless a flag's counts say otherwise; check every flag that
   changes the flow without an event (here `--guard-progress`) by its count. Extends PB-17 (path noise) and CM-15; on llama-server the
@@ -1479,7 +1481,8 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   แต่อ่านเหตุรายคู่และการทดสอบจุดแยกไม่ได้บน config นี้ ผลของ arm อ่านจากอัตรา: บน LANTA A29 คำตอบ stuck ของ control 18 ข้อถูก 0 คำตอบที่วนของ arm
   (มีการกระทำ) 20 ข้อถูก 15 คู่ที่ arm กระทำ 12 คู่จบถูกทั้งสองฝั่ง ผลของ arm จึงปรากฏเป็นคำตอบที่ไม่เสีย ส่วน 11 คู่ที่ arm ได้เพิ่มตาม rule โดยไม่มีการกระทำ
   คือการสุ่มที่เส้นทางของ control วนแต่ของ arm ไม่วน ที่เหลือให้ developer ตัดสิน: รัน control สองครั้งบนแถวเดียวกันโดยไม่มีงานอื่นบน server และอีกครั้งที่ `-np 1`
-  เพื่อแยก prompt cache ออกจาก batch
+  เพื่อแยก prompt cache ออกจาก batch (developer อนุมัติแล้ว 2026-12-16: specs `a4-aa-batch`, `a4-aa-batch-fresh`, `a4-aa-serial` และเกณฑ์ที่เขียนไว้ก่อนรัน
+  อยู่ใน `results/lanta/replication-2026-12-16/README.md` หัวข้อ "Engine repeat: batch or prompt cache")
 - **วิธีไม่ให้ซ้ำ:** ก่อนอ่านเหตุรายคู่ ให้วางจุดแยกของ arm เทียบ reference ไว้ข้าง A/A ของ arm เดียวกัน (`scripts/pc/aa_parting.py`); คำตอบที่ได้เพิ่มโดยไม่มีการกระทำ
   คือผลการสุ่ม ไม่ใช่การกระทำที่เงียบ เว้นแต่ตัวนับของ flag จะบอกเป็นอย่างอื่น; ตรวจทุก flag ที่เปลี่ยนการไหลโดยไม่มี event (ที่นี่คือ `--guard-progress`) จากตัวนับของมัน
   ต่อยอดจาก PB-17 (path noise) และ CM-15; บน llama-server ระดับ noise ของจุดแยกมาจาก engine ไม่ใช่จาก arm
