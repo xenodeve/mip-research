@@ -154,3 +154,14 @@ false in one ban (the level of py2gen-58#2 in tr2-r04). Then: pass if walked `ba
 value growth), with the cache hit share reported; fail if it grows as before. No answer reaching ~19 values: "not shown", run more rounds,
 never reported as fixed. The read is accepted only once the unit suite at a0b0a02 on LANTA is rc 0. Recorded beside it: the ban arm's
 own behaviour (one reply wrote `</think>` about 52 times, each with a new false value) is a finding apart from the speed.
+
+## Criterion for smoke2b-tr3 (fixed 2026-12-16 before the submit)
+
+Frozen tree 5317b1b (no cache), runner with the salted key hashes, `rb`, `von`, `kms` and `inflight-ids.jsonl` on TERM. Informative only
+if one ban-arm answer shows rebuilds with `von` growing to about 19 (the level of py2gen-58#2 in tr2-r04). Then report, per answer, the
+share of lookups seen in an earlier rebuild of the same answer and process (`scripts/pc/ban_cache_hits.py`), per rebuild, and the `kms` that
+share would save. A share near 0 on the slow answers stops PB-46 (o)'s claim; a high share makes the Q3 gate of a0b0a02 and tc1 worth
+running. No slow answer: "not shown"; an identical resubmit follows. If `inflight-ids.jsonl` comes back, the slow answers are replayed on
+the PC CPU at main with and without the cache. The watcher stops ~900 s after the slow mode starts; in tr2-r04 #3 had passed 19 values well
+before that point, so the hold is kept. The TERM handler runs live here for the first time; before this runner serves a measured fork, the
+TERM rehearsal is rerun with the trace on.
