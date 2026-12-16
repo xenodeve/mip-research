@@ -19,6 +19,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 KEEP = Path.home() / 'mip-work' / 'keep-2026-11-25'
 BANK = Path.home() / 'mip-work' / 'fork-bank-1126'
 ARMS = {'verified_close': ('base', 'treat', 'write'), 'wrong_path': ('base', 'check', 'fact', 'sentence')}
@@ -27,12 +28,7 @@ ACT_EVENT = {('verified_close', 'treat'): 'verified candidate close', ('verified
              ('wrong_path', 'sentence'): 'wrong path (sentence)'}
 
 
-def free_port():
-    s = socket.socket()
-    s.bind(('127.0.0.1', 0))
-    p = s.getsockname()[1]
-    s.close()
-    return p
+from tools.igc.free_port import free_port as free_port   # below the ephemeral range, checked by a bind (LANTA job 6811778)
 
 
 def ids_files():

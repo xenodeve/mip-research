@@ -609,12 +609,7 @@ class TokenGate(unittest.TestCase):
 
 # ---- end to end: tir4b against the fake llama-server ------------------------------------------------------------------------------
 
-def _free_port():
-    s = socket.socket()
-    s.bind(('127.0.0.1', 0))
-    port = s.getsockname()[1]
-    s.close()
-    return port
+from tools.igc.free_port import free_port as _free_port   # below the ephemeral range, checked by a bind (LANTA job 6811778)
 
 
 @unittest.skipUnless(HAVE_TOK, 'MIP_TOK names no tokenizer folder')

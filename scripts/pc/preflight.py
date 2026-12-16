@@ -55,7 +55,6 @@ import json
 import os
 import re
 import shutil
-import socket
 import subprocess
 import sys
 import tempfile
@@ -181,10 +180,7 @@ def step_harness(exe):
 
 
 # ---- c: end to end -------------------------------------------------------------------------------------------------------------------
-def free_port():
-    with socket.socket() as s:
-        s.bind(('127.0.0.1', 0))
-        return s.getsockname()[1]
+from tools.igc.free_port import free_port, retry_on_port_clash   # noqa: E402  (a port below the ephemeral range; LANTA job 6811778)
 
 
 def stored_rows(answers, tok_dir, have_transformers):
@@ -304,6 +300,7 @@ def launcher_flags():
     return mod.tir4b_flags()
 
 
+@retry_on_port_clash
 def step_end_to_end(tok_dir, out, answers=ANSWERS, tir4b=None, live=3, timeout=1800, flags=None, required=REQUIRED, signals=None):
     """('pass' | 'fail', detail, flags). `flags`: tir4b's flags (default: the launcher's stack); the integration gate passes each of
     its flag sets here (scripts/pc/integration_gate.py). `signals`: the engine signals the fake shim sends (step c2)."""
@@ -414,6 +411,7 @@ def queued_failures(records, fake_log, service_rows=()):
     return fails
 
 
+@retry_on_port_clash
 def step_queued_in_flight(tok_dir, out, answers=IN_FLIGHT_ANSWERS, tok_ms=0.0, timeout=1800):
     """Every answer in flight at once against the fake shim, the arm's flag stack: fails as step c does (a traceback, service
     errors, a record unscored) and as queued_failures says."""
@@ -562,6 +560,7 @@ def record_only_flags():
     return shlex.split(mod.PILOT_RECORD_ONLY)
 
 
+@retry_on_port_clash
 def step_tools(tok_dir, out, tir4b=None, timeout=600):
     """('pass' | 'fail' | 'skipped', detail): tir4b end to end against the fake server on TOOLS_ANSWER with the record-only stack;
     fails on any of check_run's failure kinds and on a wrong tool_calls record (check_tool_calls)."""
@@ -634,6 +633,7 @@ def step_tools(tok_dir, out, tir4b=None, timeout=600):
                     f'reply), results 117, 902, 1019, right; channel {rep.get("channel")}')
 
 
+@retry_on_port_clash
 def run_synthetic(tok_dir, out, flags, server_args=(), n_answers=1, live=2, tir4b=None, timeout=900):
     """tir4b end to end against the fake server on a fixture the caller wrote: OUT/fixture/rows.jsonl and OUT/fixture/ids.jsonl (the
     prompts and answers as token ids). The run goes to OUT/run. Returns (failures, seconds): check_run's failure kinds (a nonzero exit,
