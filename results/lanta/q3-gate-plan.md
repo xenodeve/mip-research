@@ -87,7 +87,8 @@ binds `/usr` read-only, so `python` in the box is LANTA's 3.6.15 (or nothing, wh
      `setup.sh` already uses.
 4. **The wall stays meaningful.** The box's prefixes are `--ro-bind`. Only the box's own `work/` and `tmp/` are read-write: no folder
    under `/project` is writable from the box. `--unshare-all` takes the network away, as do the user, pid, ipc, uts and cgroup
-   namespaces. `--cap-drop ALL`, `--die-with-parent`, `--new-session` and the rlimits stay as they were.
+   namespaces. `--cap-drop ALL`, `--die-with-parent`, `--new-session` and the rlimits stay, except that the process cap
+   (`RLIMIT_NPROC` 32) is now set inside the box by `NPROC_LAUNCHER`, not on bwrap (open decision 3, job 6811990).
 5. **The bwrap build: `scripts/lanta/build-bwrap.sh SHA256`** (frontend, idempotent).
    - bubblewrap 0.13.1, pinned by URL: `https://github.com/containers/bubblewrap/releases/download/v0.13.1/bubblewrap-0.13.1.tar.xz`.
    - **The sha256 is an argument, never in the file.** The script refuses without one and refuses a download that does not match.
@@ -145,17 +146,31 @@ The frontend, at a runner commit that holds this change:
    - the PC's stamp stands;
    - or the none backend (`GATE_BOX_THROWAWAY=1`), which the developer has ruled out here.
 2. **The sha256 above, or pin 0.12.0** (see above).
-3. **RLIMIT_NPROC.** `_PosixBox._limits` sets `RLIMIT_NPROC` to the policy's 32. On Linux this limit counts every task (threads
-   included) of the job's user. The PC's Job Object counts only the box's processes, and the Colab VM ran as root, where the limit is
-   not enforced. The gate's other processes (tir4b, the fake server, tokenizer threads) may be past 32 when a box starts. Then
-   bwrap's clone fails with EAGAIN, and the error reads as "the box did not start". The probe runs before the gate, so it cannot
-   see this; the smoke (command 5) can. If it shows up, count the per-box processes another way (a cgroup, or bwrap's own pid
-   namespace with a process count). Do not raise the limit.
-   - **Kernel 6.4.0 does not help here.** It counts NPROC per user namespace, but bwrap's first clone happens before the namespace
-     exists. When bwrap creates the namespace, the parent level's limit is set to the caller's rlimit. So the count is the user's
-     tasks in the initial namespace. This was read from memory of the kernel's ucounts code and was not checked.
-   - **The signature to look for:** the box run ends at once with bwrap's `Resource temporarily unavailable` (on its clone or
-     `setting up uid map`). That is this limit, not a broken build.
-   - **The smoke's `setup-<job>.txt` now records** the kernel and the user's task count on the node, threads included.
+3. **RLIMIT_NPROC: seen live and fixed (2026-12-16).** The Q3 gate box smoke, job 6811990 (tree c506a76, compute-limited), passed its
+   probe (bubblewrap 0.13.1, python 3.11.9, the user's tasks on the node 4), then failed in set `code-check-ban-read-antiloop`:
+   `IsolationError: bwrap did not start: b'bwrap: Creating new namespace failed: Resource temporarily unavailable\n'`.
+   - **Cause, now read in the source** (Linux v6.4 upstream, `kernel/fork.c`, `kernel/cred.c`, `kernel/ucount.c`,
+     `kernel/user_namespace.c`; SLES's 6.4.0 build may carry backports, not checked). `_PosixBox._limits` set `RLIMIT_NPROC` 32 on
+     bwrap itself. In `copy_process`, `copy_creds` runs first: with `CLONE_NEWUSER` it calls `create_user_ns`, which sets the new
+     namespace's parent-level NPROC max to the creator's rlimit (`set_userns_rlimit_max(ns, UCOUNT_RLIMIT_NPROC,
+     enforced_nproc_rlimit())`), and `set_cred_ucounts` keys the child's count on (new namespace, uid). Then
+     `is_rlimit_overlimit(task_ucounts(p), UCOUNT_RLIMIT_NPROC, rlimit(RLIMIT_NPROC))` walks up the chain: the child's own level
+     against the forking task's rlimit, then the user's count in the initial namespace against that parent-level max, 32. Every
+     task of the user, threads included, counts there (`inc_rlimit_ucounts` charges every level). The earlier note here ("the first
+     clone happens before the namespace exists") had the mechanism wrong; the conclusion (the user's tasks are counted) held.
+     "Past 32" is inferred: the probe saw 4, and the gate's own processes and threads come after it.
+   - **Fix** (`serve/sandbox/isolation.py`, tests `tools/test_box_python.py` `ProcessCap`). bwrap is spawned with no process cap
+     (`RLIMIT_AS`, `CPU`, `CORE` and `FSIZE` stay on it). The bwrap command line ends in `-- <box python> -I -S -c NPROC_LAUNCHER 32
+     <target...>`: the launcher, the box's first process, sets `RLIMIT_NPROC` to 32 (soft = hard, never above the hard limit) and
+     execs the target by a PATH search, as bwrap's execvp did (exit 127 when it cannot). The box python is `MIP_BOX_PYTHON`, else the
+     system's `python3`; the launcher's syntax is Python 3.6's. Inside the namespace the check's first level is the box namespace's
+     own count against 32, and the box namespace's parent-level max is the job's own limit, so only the box's tasks count: bwrap's
+     pid 1 among them, so a program has about 30. A nested user namespace inside the box is still charged to the box's level. The
+     none backend keeps the cap on the spawned program as before; Windows is unchanged.
+   - **Still to check live:** the smoke on a new frozen tree that holds this change (the gate imports the tree's own
+     `isolation.py`), and a fork loop inside the box that stops near 32 while the gate's other tasks do not count.
+   - **The signature, for next time:** a box run that ends at once with bwrap's `Resource temporarily unavailable` on
+     `Creating new namespace` is an NPROC cap on bwrap, not a broken build.
+   - **The smoke's `setup-<job>.txt` records** the kernel and the user's task count on the node, threads included.
 4. **The boxpy build is conda-forge's 3.11.9, not python.org's.** It is the same release, built another way. The probe checks the
    version string only.

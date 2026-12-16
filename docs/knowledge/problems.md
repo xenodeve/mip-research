@@ -810,9 +810,25 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   read-only; `scripts/lanta/build-bwrap.sh` builds bubblewrap 0.13.1 (the sha256 an argument), `setup.sh boxpy` a 3.11.9 prefix with the
   PC box's packages; `integration-gate.sbatch` probes with `--want-python 3.11.9` and records bwrap and python in the stamp's `lanta`.
   Open: a frozen tree from before this commit cannot use it (the gate imports the tree's own `isolation.py`), so a new frozen tree is
-  needed; `RLIMIT_NPROC` 32 counts every task of the user on Linux ([plan](../../results/lanta/q3-gate-plan.md)).
+  needed ([plan](../../results/lanta/q3-gate-plan.md)).
+- **Live, the process cap (2026-12-16, Q3 gate box smoke, job 6811990, tree c506a76, compute-limited · LANTA A100 node):** the probe at
+  job start passed (bubblewrap 0.13.1, python 3.11.9, the user's tasks on the node 4); then set `code-check-ban-read-antiloop` failed with
+  `IsolationError: bwrap did not start: b'bwrap: Creating new namespace failed: Resource temporarily unavailable\n'`. Cause, read in the
+  Linux v6.4 source (upstream, not SLES's 6.4.0 build): `_limits` set `RLIMIT_NPROC` 32 on bwrap itself, before its `clone(CLONE_NEWUSER)`.
+  `create_user_ns` (kernel/user_namespace.c) gives the new namespace a parent-level NPROC max equal to the creator's rlimit
+  (`enforced_nproc_rlimit`), and `copy_process` (kernel/fork.c) runs `is_rlimit_overlimit` (kernel/ucount.c), which walks up from the
+  child's (namespace, uid) count to the user's count in the initial namespace and compares it with that max. So the user's every task,
+  threads included (the gate's own processes), was checked against 32: EAGAIN once past it. "Past 32" is inferred (the probe saw 4).
+  **Fixed test-first** (`tools/test_box_python.py`, `ProcessCap`): bwrap is spawned with no process cap (the other rlimits stay on it);
+  the box's first process is `NPROC_LAUNCHER` (`python -I -S -c`, the box's python, else the system's python3) which sets
+  `RLIMIT_NPROC` 32 (soft = hard, never above the hard limit) inside the namespaces and execs the target by a PATH search, as bwrap's
+  execvp did. There the check's first level is the box namespace's own count, so the cap counts only the box's tasks (bwrap's pid 1
+  among them, so a program has about 30); a nested user namespace is still charged upward to it. The none backend and the Windows
+  AppContainer are unchanged. A live check is still owed: the smoke rerun on a new frozen tree with this change, and a fork loop in
+  the box that stops near 32 while the gate's other tasks do not count.
 - **How not to repeat it:** a box passes its executables by absolute path, never through anyone's PATH, and the box's probe runs a
-  program and checks the version it got against the one wanted, not only which backend exists (CM-12).
+  program and checks the version it got against the one wanted, not only which backend exists (CM-12). A per-box limit is applied
+  inside the box's own namespace: an rlimit set on the wall's launcher is the launcher's, counted against everything its user runs.
 
 ---
 
@@ -1525,5 +1541,18 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **การแก้หรือสถานะ:** แก้แบบ test ก่อน (`tools/test_box_python.py`, `tools/test_lanta_gate.py`)
   `bwrap_argv` ส่ง bwrap เป็น path เต็ม; `MIP_BOX_PYTHON` เลือก interpreter ของกล่อง (path เต็มเท่านั้น ไม่ fallback ไปตัวของระบบ) และ bind prefix ของมันแบบอ่านอย่างเดียว
   `scripts/lanta/build-bwrap.sh` build bubblewrap 0.13.1 (sha256 เป็น argument), `setup.sh boxpy` ทำ prefix 3.11.9 กับ package ของกล่อง PC, `integration-gate.sbatch` probe ด้วย `--want-python 3.11.9` และบันทึก bwrap กับ python ลง `lanta` ของ stamp
-  เปิดอยู่: tree แช่แข็งที่ก่อน commit นี้ใช้กล่องนี้ไม่ได้ (gate import `isolation.py` ของ tree เอง) จึงต้อง freeze tree ใหม่; `RLIMIT_NPROC` 32 นับทุก task ของ user บน Linux ([แผน](../../results/lanta/q3-gate-plan.md))
+  เปิดอยู่: tree แช่แข็งที่ก่อน commit นี้ใช้กล่องนี้ไม่ได้ (gate import `isolation.py` ของ tree เอง) จึงต้อง freeze tree ใหม่ ([แผน](../../results/lanta/q3-gate-plan.md))
+- **เจอจริง เรื่องเพดานจำนวน process (2026-12-16, smoke ของกล่องใน Q3 gate, job 6811990, tree c506a76, compute-limited · LANTA A100 node):** probe ตอนเริ่ม job ผ่าน
+  (bubblewrap 0.13.1, python 3.11.9, task ของ user บน node มี 4) แล้วชุด `code-check-ban-read-antiloop` ล้มด้วย
+  `IsolationError: bwrap did not start: b'bwrap: Creating new namespace failed: Resource temporarily unavailable\n'`
+  สาเหตุ (อ่านจาก source ของ Linux v6.4 ตัว upstream ไม่ใช่ build 6.4.0 ของ SLES): `_limits` ตั้ง `RLIMIT_NPROC` 32 ให้ตัว bwrap เองก่อนที่มันจะ `clone(CLONE_NEWUSER)`
+  `create_user_ns` (kernel/user_namespace.c) ตั้งเพดาน NPROC ระดับแม่ของ namespace ใหม่ให้เท่ากับ rlimit ของผู้สร้าง (`enforced_nproc_rlimit`) และ `copy_process` (kernel/fork.c)
+  เรียก `is_rlimit_overlimit` (kernel/ucount.c) ซึ่งไล่จากตัวนับ (namespace, uid) ของลูกขึ้นไปถึงตัวนับของ user ใน namespace แรก แล้วเทียบกับเพดานนั้น
+  task ทุกตัวของ user รวม thread (process ของ gate เอง) จึงถูกเทียบกับ 32 และได้ EAGAIN เมื่อเกิน ข้อที่ว่า "เกิน 32" เป็นการอนุมาน (probe เห็น 4)
+  **แก้แบบ test ก่อน** (`tools/test_box_python.py`, `ProcessCap`): spawn bwrap โดยไม่ตั้งเพดาน process (rlimit อื่นยังตั้งที่ bwrap เหมือนเดิม)
+  process แรกในกล่องคือ `NPROC_LAUNCHER` (`python -I -S -c` ด้วย python ของกล่อง ถ้าไม่มีใช้ python3 ของระบบ) ซึ่งตั้ง `RLIMIT_NPROC` 32 (soft = hard ไม่เกิน hard limit เดิม)
+  ภายใน namespace แล้ว exec โปรแกรมเป้าหมายด้วยการค้น PATH แบบเดียวกับ execvp ของ bwrap ที่นั่นระดับแรกของการตรวจคือตัวนับของ namespace ของกล่องเอง
+  เพดานจึงนับเฉพาะ task ของกล่อง (รวม pid 1 ของ bwrap โปรแกรมจึงได้ราว 30) และ user namespace ที่ซ้อนข้างในก็ยังถูกนับขึ้นมาที่ระดับนี้
+  backend none และ AppContainer บน Windows ไม่เปลี่ยน ยังต้องตรวจจริงบน LANTA: รัน smoke ใหม่บน tree แช่แข็งที่มีการแก้นี้ และ fork วนในกล่องต้องหยุดราว 32 โดย task อื่นของ gate ไม่ถูกนับ
 - **วิธีไม่ให้ซ้ำ:** executable ที่กล่องใช้ส่งเป็น path เต็มเสมอ ไม่พึ่ง PATH ของใคร และ probe ของกล่องรันโปรแกรมจริงแล้วตรวจรุ่นที่ได้กับรุ่นที่ต้องการ ไม่ใช่แค่ถามว่ามี backend ไหม (CM-12)
+  เพดานรายกล่องต้องตั้งข้างใน namespace ของกล่องเอง rlimit ที่ตั้งให้ตัวที่สร้างกำแพงเป็นของตัวนั้น และถูกนับรวมกับทุกอย่างที่ user ของมันรัน
