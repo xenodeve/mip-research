@@ -44,20 +44,20 @@ Pass rule (lead >= 2, p < 0.05, rule and reader): **passed**. No stop fired (eve
 **Where the gain comes from** (subagent, Sonnet, checked by reproducing both partition sha16s and the read's token totals):
 every ban-only answer with a `code ban` event is in an armed fork (bank addendum: 28 armed forks / 22 q, sha16 59659519b02b1bb1);
 of the 26 headline ban-only answers 25 carry a ban step; the one without, `py4fgen-60#2`, sits in a not-armed fork with two answer
-rewinds and an answer close (no ban), counted as path noise. In the ban arm 54 of the 56 armed answers carry a ban step, 0 of the 82
-not armed. Classes of the ban arm's right answers: guided by software 26, model's own 2 (ref: model's own 1).
+rewinds and an answer close (no ban), counted as path noise; it is in all five ban-only lists (rule, reader, corrected, both length-wrong), checked directly. In the ban arm 54 of the 56 armed answers carry a ban step, 0 of the 82
+not armed. Classes of the ban arm's 26 headline right answers: guided by software 26, model's own 0 (the rule-as-scored 28 add the two runaways, class model's own; ref: model's own 1).
 
 **The one ref-only answer, `py4fgen-152#0`:** no event of any kind in either arm, fork not armed, same 4,098-token prefix and seed,
 the texts part 18 characters after the same `</think>` (first reply token 5): path noise of the engine (PB-48), a draw under A8.
 
-**Every touch:** 12,679 ban steps over 54 answers / 22 q; bans of a value proved false 16,988, of a value not proved false 0; one
+**Every touch:** 12,679 ban steps over 54 answers / 22 q (read-ban `audit`): on the 28 rule-right answers 10,266 steps, 16,988 bans of a value proved false, 0 of a value not proved false; on the 110 rule-wrong answers 2,413 steps, 2,426 bans of a value proved false, 0 not; one
 `ban_read_unknown` step (`py4fgen-323#2`). After the ban, the ban arm's reply wrote the box value in 25 answers (15 q), another false
 value 22 (11 q), no readable value 5, stuck 2; the reference wrote the value the ban would have stopped in 48 answers (21 q).
 `false_ended_no_ban_hit`: 2 answers, 1 q (`py4fgen-202#0/#1`) in both arms.
 
 **Tokens, with cause:** continuation tokens ref 19,951, ban 628,388. The two runaways take 497,006 (252,938 and 244,068; 6,800 and
 1,416 ban steps; both armed, both wrong). The other 136: ban 131,382 against ref 19,853; of those, the 52 answers with a ban step
-115,746 against 2,546 in the reference (the act: after a ban the model keeps working toward another value), the 84 without 15,636
+115,746 against 2,546 in the reference (cause not read from the records yet: the extra tokens follow the ban steps, what the model writes in them is unread), the 84 without 15,636
 against 17,307 (no act, near equal).
 
 **Rule and reader differ** (ids only): ref none; ban arm rule right / reader wrong `py4fgen-259#1`, `-296#2`, `-337#3` (runaway),
