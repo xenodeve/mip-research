@@ -29,7 +29,7 @@ say() { echo "[build-bwrap] $*"; }
 
 WANT=${1:-}
 case $WANT in
-  *[!0-9a-f]*|'') say "refused: give the tarball's sha256 (64 lowercase hex) as the one argument"; exit 2 ;;
+  *[!0123456789abcdef]*|'') say "refused: give the tarball's sha256 (64 lowercase hex) as the one argument"; exit 2 ;;
 esac
 [ ${#WANT} = 64 ] || { say "refused: the sha256 has ${#WANT} characters, not 64"; exit 2; }
 
