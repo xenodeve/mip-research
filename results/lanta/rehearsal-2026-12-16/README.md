@@ -225,3 +225,11 @@ tc1 live. Records: [`ban-carry-replay-6811796.json`](ban-carry-replay-6811796.js
 Probe on the compute node ([`ban-carry-replay-6811796-probe.txt`](ban-carry-replay-6811796-probe.txt)): `unshare -U true` rc 0 (user
 namespaces work), no `bwrap`, `/usr/bin/python3` 3.6.15. So a user-built `bwrap` can give the walled box on LANTA without a no-wall ruling;
 the box's interpreter (the system 3.6 under `_PosixBox`'s PATH) is still to be matched to the PC stamps' Python before a gate there.
+
+## Engine repeat across the repro rounds (read on the frontend, 2026-12-16)
+
+The repro rounds draw the same seeds every round (the round number is in no seed). `scripts/lanta/aa_compare.py` over the ban arm's
+`ids.jsonl` of finished answers: tr3 r01 against r02, 10 answers (3 q): 5 identical, 5 part (median token 8,415, min 4,626); tr3 r01 against
+r03: the same; tr2 r01 against r02: 6 identical, 4 part; tr2 r01 against tr3 r01: 5 identical, 5 part. So the fork setup does not repeat a
+request either (PB-48): about half the answers take another path from the same seed. The slow mode in round 04 of both tr2 and tr3 is two
+draws of this kind, not a round-fixed seed; whether round 04 is more than chance (2 of 2 against 0 of 6 in rounds 1-3) is not shown.
