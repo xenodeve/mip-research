@@ -195,7 +195,7 @@ LANTA job 6811022 (smoke 6811019 PASS), gpu-limited, billing 0, 54 min. Label: 4
 
 The committed criterion is met on both scorers (lead >= 2, one-sided sign test p < 0.05, the PC's sign). Right answers: the arm 473 and control 460 by rule (the PC: 474 and 464), 474 and 462 by the reader (the PC: 474 and 464). Finishes: control stop 462, stuck 18 (the PC's control: stop 466, stuck 14); the arm stop 480 (0 stuck, as on the PC). Events: the arm loop close 156, answer close 16, answer rewind 6, tool livelock 13 (early cycle counter 15), on 20 of 480 answers; control tool livelock 10 (the PC's arm: loop close 524, answer close 15, tool livelock 15, on 16 answers).
 
-**Parting** ([`a29-tlfresh-parting.json`](a29-tlfresh-parting.json), `scripts/lanta/replicate_parting.py`, on the token ids; no text read): 412 of the 480 pairs part early (68 are token-identical), median token 53 over the 412 (0 to 642; the PC 425 of 480, median 53; the 75.5 and 65 first written here counted the identical pairs at their length, ERRATA MR-77), and none of the 20 pairs where the arm acted has an act at or before its parting point. So the parting test does not discriminate on this bed: every pair that parts does so before any act could fire, so it cannot tell an act's effect from path noise (it is not read as path noise here); the evidence is the paired count and the finishes.
+**Parting** ([`a29-tlfresh-parting.json`](a29-tlfresh-parting.json), `scripts/lanta/replicate_parting.py`, on the token ids; no text read): 412 of the 480 pairs part early (68 are token-identical), median token 53 over the 412 (0 to 642; the PC 425 of 480, median 53; the 75.5 and 65 first written here counted the identical pairs at their length, ERRATA MR-77), and none of the 20 pairs where the arm acted has an act at or before its parting point. So the parting test does not discriminate on this bed: every pair that parts does so before any act could fire, so it cannot tell an act's effect from path noise (they are the engine's draws: [Open read: parting before any act](#open-read-parting-before-any-act)); the evidence is the paired count and the finishes.
 
 **The control-only answer.** One (B1F-M-060#1; the PC had two, B1F-M-060#1 and B1F-N-026#1, both untouched there). It parts from control at token 12. Control stopped right in 561 tokens; the arm went on to 7,574 tokens, with one loop close (recorded at offset 7,945 of the arm's token ids, which counts the tool replies' tokens too, so it can exceed the generated count) and ended `stop` and wrong, class guided by software (the tool's value). So it is a touched loss, 1 against the PC's 2 untouched: the act came after the parting point, and a loop close puts `</think>`, not a value, so there is no value to check. The same question's other seed (B1F-M-060#0) is an arm-only gain: control stuck at 8,968 tokens, the arm right in 414.
 
@@ -230,14 +230,15 @@ records' counts only (`scripts/pc/aa_parting.py`; no text, gold, reply or reader
   (`tools/igc/tir4b.py:3804-3807` at 859c79c): prompt + text so far, `n_predict` and stops from `Rollout.request()` (`:1467-1526`),
   `cache_prompt=True`, `seed = (seed_of(seed, row id, sample) + reseed + len(out)) % 2**31` (`seed_of`, `:3476`, does not depend on the
   arm), the sampling of the run, `logit_bias` only from `Rollout.bias()` (`:1340-1354`) and the channel's `mip_id` (`extra`, `:4017-4023`,
-  the answer's key only). The antiloop flags enter none of these: `--logit-value`, `--suppress-recheck`, `--no-digit-join` and
+  the answer's key only). The antiloop flags enter none of these HTTP fields: `--logit-value`, `--suppress-recheck`, `--no-digit-join` and
   `--tool-repeat-ban`, the only sources of a bias or a shorter request, are off in both arms (`arm.json`), and the chunk is
   `CHUNK = 1024` in both. `--loop-close`, `--answer-close`, `--answer-rewind`, `--early-cycle`, `--shape-cap` and `--cover-cap` act in
   `take()` between requests and each writes an event (or the `early_cycles` counter) when it acts; `reseed` moves only on a rewind (an
   event). In the MIP service the arm adds `EarlyCycle` and `RepeatCycle(progress=True)` (`tools/igc/stream_detect.py:311-318`), but with
   `--stream-act` off and no acting reader their findings are dropped as `not applied` (`tools/igc/mip_channel.py:859-861`). The same
   holds at A4's tree ef162ce (`drive_http`, `bias`, `request`, `take`'s head, `loop_detectors` and `extra` read the same; `looping_now`
-  differs only by `line_back_due`, which is in both arms).
+  differs only by `line_back_due`, which is in both arms). The ids the service asks the shim to report (`_watch_for`, `mip_channel.py:739`) are the same: the arm's
+  extra loop detectors watch none (`stream_detect.py:52`, the default empty `watch`).
 - **The one flag that changes the flow with a count and no event is `--guard-progress`** (`tir4b.py:1822-1830`: the counting check's
   hold is declined when the rounds are nearly all new, counted as `guard progress: held`). It declined **0 times** in all four runs (LANTA
   A29 and A4, the PC's fp-tlfresh and fp-tlmiss: no record has the count). Over every arm answer with no act (LANTA A29 460, A4 47; PC
@@ -245,9 +246,10 @@ records' counts only (`scripts/pc/aa_parting.py`; no text, gold, reply or reader
   and the tool's replies. So no flag changed any of these answers silently.
 - **The same arm run twice parts just as early.** Same-flag pairs of PC runs (859c79c or ef162ce, the same llama-server binary
   94ea6fbdbe0a6912, RTX 5060 Ti) on the (row, sample) keys two runs share with equal prompt ids, so every request carries the same seed:
-  control against control, 238 answers over 6 run pairs, 25 token-identical, the other 213 part at a median token 57 (quartiles 22.5 and
-  165.5, max 659); the antiloop arm against itself, 360 answers over 7 run pairs, 46 identical, 314 part at a median 48 (16, 154; max
-  908). Every one of them parts before token 1,024, inside the first thinking request when no tool call came first; 2 + 2 part at the
+  control against control, 238 compared answers (238 distinct (row, sample) keys, 119 questions) over 6 run pairs, 25 token-identical, the
+  other 213 part at a median token 57 (quartiles 22.5 and 165.5, max 659); the antiloop arm against itself, 202 compared answers (202 keys,
+  101 questions) over 5 run pairs, 28 identical, 174 part at a median 45 (15.75, 171; max 502). The `fp-tlfright-antiloop-diskfull`
+  attempt (C: filled during it and the server faulted) is left out. Every one of them parts before token 1,024, inside the first thinking request when no tool call came first; 2 + 2 part at the
   first token, from an identical prompt and seed. The arm against control: LANTA A29 412 of 480 part (68 identical), median 53; LANTA A4
   69 of 72 (3), median 46; PC A29 425 of 480 (55), median 53; PC A4 69 of 72 (3), median 76. A 2x2 on the 80 keys the PC's fp-tlfresh
   and fp-tlfresh-r8 runs share: control-control 10 identical, median 71.5; arm-arm 16, 36.5; the two control-arm pairings on those keys 10
@@ -264,8 +266,8 @@ records' counts only (`scripts/pc/aa_parting.py`; no text, gold, reply or reader
   not measured; which of the two (prompt cache, batch composition) dominates is open. A test that would settle it, for the developer:
   control run twice on the same rows with nothing else on the server, and once at `-np 1`.
 
-**What it means for "gains with no act".** On this engine a pair is two independent draws from the same row, not one path with and
-without an act. Control's stuck answers are 0 right (LANTA A29 18, PC 14; LANTA A4 17, PC 21 in the window); the arm's draws loop about
+**What it means for "gains with no act".** On this engine a pair is two separate draws from the same row (they share a prefix, and 11-14 % are identical), not one path
+with and without an act. Control's stuck answers are 0 right (LANTA A29 18, PC 14; LANTA A4 17, PC 21 in the window); the arm's draws loop about
 as often (it acted on 20, 16, 19, 21) and end right on 15, 14, 7, 10 of them. The cross-tab on LANTA A29: of the 20 acted pairs, 13 had a
 control that finished right (12 the mirror draws: the arm's path looped, it acted, both end right, so they never show as a gain; 1 the
 touched loss) and 7 a control that was stuck (3 arm right); of the 460 pairs with no act, 10 are a control stuck against an arm right (the no-act gains: control's draw looped,

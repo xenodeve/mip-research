@@ -766,8 +766,8 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   act. Read as one path with and without an act, those gains look like a flag that changes decoding without an event.
 - **Evidence (2026-12-16; token ids and record counts only, no engine run; `results/lanta/replication-2026-12-16/README.md`, "Open read:
   parting before any act"):** the same arm run twice with the same seed (PC runs, one llama-server binary, RTX 5060 Ti; another rows file
-  each time, so other slot mates): control 238 answers over 6 run pairs, 25 token-identical, the rest part at a median token 57; the
-  antiloop arm 360 answers over 7 run pairs, 46 identical, median 48; all before token 1,024, 2 + 2 at the first token. The arm against
+  each time, so other slot mates): control 238 answers (119 questions) over 6 run pairs, 25 token-identical, the rest part at a median token
+  57; the antiloop arm 202 answers (101 questions) over 5 run pairs, 28 identical, median 45; all before token 1,024, 2 + 2 at the first token. The arm against
   control: LANTA A29 412 of 480 part (68 identical), median 53; PC A29 425 of 480, median 53; A4 69 of 72 both places. The flags add no
   parting. No flag changes a request before an act (`tir4b.py` 859c79c: `drive_http` `:3804-3807`, `request` `:1467-1526`, `bias`
   `:1340-1354`, `seed_of` `:3476`; the same at ef162ce); `--guard-progress`, the one flag that changes the flow with a count and no event
@@ -1466,8 +1466,8 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   คำตอบเหล่านั้นจะดูเหมือน flag เปลี่ยนการ decode โดยไม่เขียน event
 - **หลักฐาน (2026-12-16; อ่านเฉพาะ token id และตัวนับใน record ไม่ได้รัน engine; `results/lanta/replication-2026-12-16/README.md` หัวข้อ "Open read:
   parting before any act"):** arm เดียวกันรันสองครั้งด้วย seed เดียวกัน (รันบน PC ใช้ llama-server binary ตัวเดียว RTX 5060 Ti; แต่ละครั้งใช้ไฟล์แถวต่างกัน
-  slot ที่ batch ร่วมจึงต่างกัน): control 238 คำตอบจาก 6 คู่รัน เหมือนกันทุก token 25 ที่เหลือแยกที่ token มัธยฐาน 57; arm antiloop 360 คำตอบจาก 7 คู่รัน
-  เหมือนกัน 46 มัธยฐาน 48; ทุกคู่แยกก่อน token 1,024 และ 2 + 2 คู่แยกตั้งแต่ token แรก arm เทียบ control: LANTA A29 แยก 412 จาก 480 (เหมือนกัน 68)
+  slot ที่ batch ร่วมจึงต่างกัน): control 238 คำตอบ (119 ข้อ) จาก 6 คู่รัน เหมือนกันทุก token 25 ที่เหลือแยกที่ token มัธยฐาน 57; arm antiloop 202 คำตอบ (101 ข้อ)
+  จาก 5 คู่รัน เหมือนกัน 28 มัธยฐาน 45; ทุกคู่แยกก่อน token 1,024 และ 2 + 2 คู่แยกตั้งแต่ token แรก arm เทียบ control: LANTA A29 แยก 412 จาก 480 (เหมือนกัน 68)
   มัธยฐาน 53; PC A29 425 จาก 480 มัธยฐาน 53; A4 69 จาก 72 ทั้งสองที่ flag ไม่ได้เพิ่มการแยก ไม่มี flag ไหนเปลี่ยน request ก่อนการกระทำ (`tir4b.py`
   859c79c: `drive_http` `:3804-3807`, `request` `:1467-1526`, `bias` `:1340-1354`, `seed_of` `:3476`; ที่ ef162ce ก็เหมือนกัน); `--guard-progress`
   flag เดียวที่เปลี่ยนการไหลโดยมีแค่ตัวนับไม่มี event (`:1822-1830`) ปฏิเสธ 0 ครั้งในทั้งสี่รัน; คำตอบของ arm ที่ไม่มีการกระทำไม่มีตัวนับ held เลย llama-server

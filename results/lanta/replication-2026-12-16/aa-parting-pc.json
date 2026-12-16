@@ -152,44 +152,6 @@
   "part_max": 489
  },
  {
-  "a": "fp-tlfright-antiloop-diskfull\\antiloop",
-  "b": "fp-tlfright-antiloop\\antiloop",
-  "same_flags": true,
-  "same_commit": true,
-  "same_server": true,
-  "keys": 79,
-  "identical": 11,
-  "parted": 68,
-  "parted_before_any_event_incl_tool_calls": 55,
-  "parted_before_token_1024": 68,
-  "part_quartiles": [
-   15.25,
-   56.5,
-   165.0
-  ],
-  "part_min": 2,
-  "part_max": 908
- },
- {
-  "a": "fp-tlfright-antiloop-diskfull\\antiloop",
-  "b": "fp-tlfright8-antiloop\\antiloop",
-  "same_flags": true,
-  "same_commit": true,
-  "same_server": true,
-  "keys": 79,
-  "identical": 7,
-  "parted": 72,
-  "parted_before_any_event_incl_tool_calls": 60,
-  "parted_before_token_1024": 72,
-  "part_quartiles": [
-   22.25,
-   48.0,
-   120.75
-  ],
-  "part_min": 2,
-  "part_max": 379
- },
- {
   "a": "fp-tlfright-antiloop\\antiloop",
   "b": "fp-tlfright8-antiloop\\antiloop",
   "same_flags": true,
