@@ -131,3 +131,11 @@ the stored ids, counts only).
 - `ban-trace-6810794.json`: the slow mode's trace read (`scripts/pc/ban_trace_read.py`): per answer sums, six bins, the walk's fit on the values proved false, the rounds, the pair's waits.
 - `ban-carry-gate-pc.json`: `code_check.BanCache` carried against not carried at every step (`ban_text_gate.py --carry --rounds N`): 66,772 steps, 0 differ.
 - `ban-carry-bench-pc.json`: the step's cost over 50 rebuilds with and without the carry (`scripts/pc/ban_carry_bench.py`).
+
+## Criterion for the BanCache proof round smoke2b-tc1 (fixed 2026-12-16 before the submit)
+
+Tree a0b0a02 (BanCache carry, PB-46 (o)), trace on. The round is informative only if some ban-arm answer reaches about 19 values proved
+false in one ban (the level of py2gen-58#2 in tr2-r04). Then: pass if walked `ban_ms` stays flat against the value count (no ~12 ms per
+value growth), with the cache hit share reported; fail if it grows as before. No answer reaching ~19 values: "not shown", run more rounds,
+never reported as fixed. The read is accepted only once the unit suite at a0b0a02 on LANTA is rc 0. Recorded beside it: the ban arm's
+own behaviour (one reply wrote `</think>` about 52 times, each with a new false value) is a finding apart from the speed.
