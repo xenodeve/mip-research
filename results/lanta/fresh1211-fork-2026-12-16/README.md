@@ -98,8 +98,9 @@ Seen beside, not a result: py4fta had no runaway and spent 115,481 continuation 
 **Checks on the py4fta read (added the same evening):**
 - **The close-on-false stop on `py4fgen-178#0` is the anchor's:** its events are two answer rewinds and an answer close, all with
   `before_last_mark` true (the anchored window). The runner's classifier compares the reply's value with the set's box value
-  (`py4d_fork.after_class` with `row['box']`); the answer is in neither arm-only list nor right by rule or reader in py4fta (not in
-  rule's or reader's py4fta-only ids; the one shared right answer is not it), so both readings call it false.
+  (`py4d_fork.after_class` with `row['box']`): that classifier puts its reply in "a value proved false (past the ban)". The id is in
+  neither arm-only list (rule, reader); the set's `==` reading of this one answer was not run separately.
+- The LANTA copies of the py4fal and py4fta folders stay READER-PENDING; the DONE folders with verdicts are the PC's copies.
 - **The three anchor-stop ids** (`241#2`, `320#0`, `458#0`, 3 q) each carry two anchored rewinds and an anchored close, finish `stop`;
   no event lacks the field and no finish is `stuck`, so none is on the stop side by A9's "cannot be told" clause.
 - **The two references part:** py4fta-ref and py4fal-ref have the same first reply in 122 of 138 room answers (16 part); tokens
