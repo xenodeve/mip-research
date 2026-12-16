@@ -460,6 +460,9 @@ class Chain(unittest.TestCase):
         self.assertEqual(out['pairs'], 3)
         self.assertEqual(out['length_wrong']['length_answers']['new']['ids'], ['b#0'])
         self.assertEqual(out['stop']['new']['a right answer of the base turned wrong in the new arm (rule, length wrong)'], ['b#0'])
+        # A9 through the attempts: the placeholder has no events, so whether the anchor acted is unknown: the stop side, no draw
+        self.assertEqual(out['right_to_wrong_no_anchor_act']['rule, length wrong'], [])
+        self.assertEqual(out['right_to_wrong_as_written']['rule, length wrong'], dict(answers=1, questions=1, ids=['b#0']))
         self.assertEqual(out['attempts']['no_record_pairs']['ids'], ['b#0'])
         self.assertNotIn('b#0', out['new_turn_acts']['by_key'])
         self.assertIn('pass_bound', out)
