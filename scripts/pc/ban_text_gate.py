@@ -9,7 +9,11 @@ channel_code_ban_step(req, req, base) at every token, as the service asks before
 ids), the pending ban (`_channel_ban_pending`) and the harness counter (`ban_read_unknown`); `DIFFERENT` must be 0. `--synthetic N`
 adds one long reply (the bank files' thinking, N tokens, then the first answer's kept reply), the reference asked every `--every`
 steps (the new path at every step, so its cache runs as live). Prints counts and timings only: never a value or a reply.
-argv: --tok DIR --bank BANK.jsonl --arms DIR... [--synthetic N --filler BANK.jsonl... --every K] [--out JSON]"""
+`--carry` (PB-46 (i), job 6810794): the reference is this tree with the ban's BanCache not carried across rebuilds
+(Rollout.code_ban_carry False) and its decoders as they are, so the gate isolates the carry; `--rounds N` adds, per arm folder, one
+reply made of the kept replies of that folder's answers of one question, one after another with `</think>` between them, N in all
+(each `</think>` rebuilds the ban with the values stated before it, and the replies' slot texts recur, the shape of the slow answer).
+argv: --tok DIR --bank BANK.jsonl --arms DIR... [--synthetic N --filler BANK.jsonl... --every K] [--carry] [--rounds N] [--out JSON]"""
 import argparse
 import json
 import sys
@@ -30,6 +34,8 @@ def main(argv=None):
     p.add_argument('--synthetic', type=int, default=0)
     p.add_argument('--filler', nargs='*', default=())
     p.add_argument('--every', type=int, default=25)
+    p.add_argument('--carry', action='store_true')
+    p.add_argument('--rounds', type=int, default=0)
     p.add_argument('--out')
     a = p.parse_args(argv)
     from transformers import AutoTokenizer, GenerationConfig
@@ -39,6 +45,16 @@ def main(argv=None):
     ids = T.Ids(tok, T.eos_ids(a.tok, tok, GenerationConfig))
     rows = [json.loads(ln) for b in a.bank for ln in Path(b).read_text(encoding='utf-8').splitlines() if ln.strip()]
     stat, t_ref, t_new = Counter(), [], []
+    if a.carry:   # how often the carried cache served a value's ids (lookups by the new rollout only: the reference carries none)
+        from tools.igc import code_check as CC
+        orig_get = CC.BanCache.get
+
+        def counted_get(cache, key):
+            got = orig_get(cache, key)
+            stat['cache lookups'] += 1
+            stat['cache hits'] += got is not None
+            return got
+        CC.BanCache.get = counted_get
 
     def ref_start(r):
         def answer_start():
@@ -61,9 +77,12 @@ def main(argv=None):
             r._channel_post_think_ban = True
             out.append(r)
         ref = out[1]
-        ref.reply_text = tok.decode
-        ref._counter_text = tok.decode
-        ref.answer_start = ref_start(ref)
+        if a.carry:
+            ref.code_ban_carry = False
+        else:
+            ref.reply_text = tok.decode
+            ref._counter_text = tok.decode
+            ref.answer_start = ref_start(ref)
         return out[0], ref, len(row['prefix_ids'])
 
     def state(r, got):
@@ -80,6 +99,11 @@ def main(argv=None):
             t0 = time.perf_counter()
             g_new = new.channel_code_ban_step(req, req, base=b)
             t_new.append((time.perf_counter() - t0) * 1e3)
+            cb_new = getattr(new, '_code_ban', None)
+            if cb_new is not None and id(cb_new) != getattr(new, '_gate_last_cb', None):
+                new._gate_last_cb = id(cb_new)
+                stat['bans built (new)'] += 1
+                stat['most values proved false in one ban'] = max(stat['most values proved false in one ban'], len(getattr(cb_new, 'false_v', ())))
             s_new = state(new, g_new)
             new._channel_ban_pending = None
             if not ask_ref:
@@ -112,6 +136,27 @@ def main(argv=None):
             stat['answers'] += 1
             walk(new, ref, x['out_ids'], P, label=f'{d.parent.name}/{d.name}')
         print(d.parent.name, d.name, dict(stat), flush=True)
+        if a.rounds:
+            xs = [json.loads(ln) for ln in (d / 'ids.jsonl').read_text(encoding='utf-8').splitlines()]
+            by = Counter(x['id'] for x in xs)
+            qid = max(sorted(by), key=lambda q: by[q])
+            group = [x for x in xs if x['id'] == qid]
+            new, ref, P = pair(arm_name, qid, int(group[0]['sample']))
+            if group[0]['out_ids'][:P] != new.out:
+                stat['rounds prefix differs (skipped)'] += 1
+                continue
+            out = list(group[0]['out_ids'][:P])
+            for i in range(a.rounds):
+                g = group[i % len(group)]
+                q = len(next(r for r in rows if r['id'] == g['id'] and int(r['sample']) == int(g['sample']) // 2)['prefix_ids'])
+                out += [t for t in g['out_ids'][q:] if t not in (tok.convert_tokens_to_ids('<|im_end|>'),)] + [ids.think_close]
+            before, b0 = stat['steps compared'], t_new.__len__()
+            walk(new, ref, out, P, label=f'rounds {d.parent.name}/{d.name}')
+            stat['rounds steps compared'] += stat['steps compared'] - before
+            stat['rounds answers'] += 1
+            rebuilt = getattr(new, '_code_ban_cache', None)
+            stat['rounds cache entries at end'] += len(rebuilt.d) if rebuilt is not None else 0
+            print('rounds', d.parent.name, d.name, 'steps', stat['steps compared'] - before, flush=True)
 
     if a.synthetic:
         d = Path(a.arms[0])

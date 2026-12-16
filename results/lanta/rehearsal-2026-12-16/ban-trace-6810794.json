@@ -1,0 +1,1116 @@
+{
+ "trace": "C:/Users/xenod/mip-work/modules-cpu/py4f/lanta-back/smoke2b-tr2-r04/py4f-smoke2b-tr2-r04/fork-bank-room/py4fal/ban-trace.jsonl",
+ "lines": 45781,
+ "answers": {
+  "cruxeval-sample_128#0": {
+   "asks": 6168,
+   "at": [
+    4587,
+    6362
+   ],
+   "sum_s": {
+    "dt_ms": 187.8,
+    "whole_ms": 10.3,
+    "gap_ms": 176.3,
+    "cpu_ms": 10.3
+   },
+   "why": {
+    "no_slot": 5,
+    "no_token": 482,
+    "off": 5443,
+    "ban": 238
+   }
+  },
+  "cruxeval-sample_128#1": {
+   "asks": 2917,
+   "at": [
+    4587,
+    7501
+   ],
+   "sum_s": {
+    "dt_ms": 72.3,
+    "whole_ms": 3.5,
+    "gap_ms": 68.3,
+    "cpu_ms": 3.5
+   },
+   "why": {
+    "no_slot": 10,
+    "no_token": 28,
+    "off": 2859,
+    "ban": 20
+   }
+  },
+  "py2gen-58#0": {
+   "asks": 1,
+   "at": [
+    8285,
+    8285
+   ],
+   "sum_s": {
+    "dt_ms": 0.0,
+    "whole_ms": 0.0,
+    "gap_ms": 0.0,
+    "cpu_ms": 0.0
+   },
+   "why": {
+    "not_asked": 1
+   }
+  },
+  "py2gen-58#1": {
+   "asks": 1,
+   "at": [
+    8285,
+    8285
+   ],
+   "sum_s": {
+    "dt_ms": 0.0,
+    "whole_ms": 0.0,
+    "gap_ms": 0.0,
+    "cpu_ms": 0.0
+   },
+   "why": {
+    "not_asked": 1
+   }
+  },
+  "py2gen-58#2": {
+   "asks": 18369,
+   "at": [
+    14329,
+    29876
+   ],
+   "sum_s": {
+    "dt_ms": 1926.3,
+    "whole_ms": 283.4,
+    "gap_ms": 1637.4,
+    "cpu_ms": 215.6
+   },
+   "why": {
+    "no_slot": 95,
+    "no_token": 3683,
+    "off": 14355,
+    "ban": 236
+   }
+  },
+  "py2gen-58#3": {
+   "asks": 18321,
+   "at": [
+    14329,
+    32632
+   ],
+   "sum_s": {
+    "dt_ms": 1922.2,
+    "whole_ms": 1566.6,
+    "gap_ms": 353.6,
+    "cpu_ms": 1488.9
+   },
+   "why": {
+    "no_slot": 260,
+    "no_token": 5385,
+    "off": 11330,
+    "ban": 1346
+   }
+  },
+  "py2gen-7#0": {
+   "asks": 1,
+   "at": [
+    19450,
+    19450
+   ],
+   "sum_s": {
+    "dt_ms": 0.0,
+    "whole_ms": 0.0,
+    "gap_ms": 0.0,
+    "cpu_ms": 0.0
+   },
+   "why": {
+    "not_asked": 1
+   }
+  },
+  "py2gen-7#1": {
+   "asks": 1,
+   "at": [
+    19450,
+    19450
+   ],
+   "sum_s": {
+    "dt_ms": 0.0,
+    "whole_ms": 0.0,
+    "gap_ms": 0.0,
+    "cpu_ms": 0.0
+   },
+   "why": {
+    "not_asked": 1
+   }
+  },
+  "py2gen-7#2": {
+   "asks": 1,
+   "at": [
+    8194,
+    8194
+   ],
+   "sum_s": {
+    "dt_ms": 0.0,
+    "whole_ms": 0.0,
+    "gap_ms": 0.0,
+    "cpu_ms": 0.0
+   },
+   "why": {
+    "not_asked": 1
+   }
+  },
+  "py2gen-7#3": {
+   "asks": 1,
+   "at": [
+    8194,
+    8194
+   ],
+   "sum_s": {
+    "dt_ms": 0.0,
+    "whole_ms": 0.0,
+    "gap_ms": 0.0,
+    "cpu_ms": 0.0
+   },
+   "why": {
+    "not_asked": 1
+   }
+  }
+ },
+ "long": {
+  "py2gen-58#2": {
+   "bins": [
+    {
+     "at": [
+      14329,
+      17387
+     ],
+     "asks": 3061,
+     "mean_dt_ms": 31.73,
+     "mean_whole_ms": 2.34,
+     "mean_gap_ms": 29.22,
+     "mean_cpu_ms": 2.25,
+     "mean_tir4b_ms": 1.83,
+     "mean_ban_ms": 1.29,
+     "mean_slot_ms": 0.09,
+     "mean_dec_ms": 0.57,
+     "median_sl": 963,
+     "max_ws": 2,
+     "nf": [
+      1,
+      2
+     ],
+     "why": {
+      "no_slot": 10,
+      "no_token": 257,
+      "off": 2789,
+      "ban": 5
+     },
+     "walked": 174
+    },
+    {
+     "at": [
+      17388,
+      20446
+     ],
+     "asks": 3062,
+     "mean_dt_ms": 33.7,
+     "mean_whole_ms": 2.39,
+     "mean_gap_ms": 31.03,
+     "mean_cpu_ms": 2.31,
+     "mean_tir4b_ms": 1.86,
+     "mean_ban_ms": 1.26,
+     "mean_slot_ms": 0.09,
+     "mean_dec_ms": 0.6,
+     "median_sl": 159.0,
+     "max_ws": 2,
+     "nf": [
+      2,
+      3
+     ],
+     "why": {
+      "off": 2178,
+      "no_token": 850,
+      "ban": 29,
+      "no_slot": 5
+     },
+     "walked": 88
+    },
+    {
+     "at": [
+      20447,
+      20700
+     ],
+     "asks": 3061,
+     "mean_dt_ms": 74.35,
+     "mean_whole_ms": 3.71,
+     "mean_gap_ms": 70.28,
+     "mean_cpu_ms": 3.58,
+     "mean_tir4b_ms": 2.82,
+     "mean_ban_ms": 1.63,
+     "mean_slot_ms": 0.17,
+     "mean_dec_ms": 1.21,
+     "median_sl": 94,
+     "max_ws": 2,
+     "nf": [
+      3,
+      4
+     ],
+     "why": {
+      "off": 1996,
+      "no_token": 1023,
+      "ban": 37,
+      "no_slot": 5
+     },
+     "walked": 91
+    },
+    {
+     "at": [
+      20701,
+      23759
+     ],
+     "asks": 3062,
+     "mean_dt_ms": 116.95,
+     "mean_whole_ms": 17.15,
+     "mean_gap_ms": 99.48,
+     "mean_cpu_ms": 12.89,
+     "mean_tir4b_ms": 16.56,
+     "mean_ban_ms": 16.03,
+     "mean_slot_ms": 0.05,
+     "mean_dec_ms": 0.31,
+     "median_sl": 309.0,
+     "max_ws": 2,
+     "nf": [
+      4,
+      9
+     ],
+     "why": {
+      "off": 2445,
+      "no_token": 553,
+      "ban": 39,
+      "no_slot": 25
+     },
+     "walked": 500
+    },
+    {
+     "at": [
+      23760,
+      26817
+     ],
+     "asks": 3061,
+     "mean_dt_ms": 167.73,
+     "mean_whole_ms": 30.38,
+     "mean_gap_ms": 136.92,
+     "mean_cpu_ms": 22.25,
+     "mean_tir4b_ms": 29.47,
+     "mean_ban_ms": 28.89,
+     "mean_slot_ms": 0.05,
+     "mean_dec_ms": 0.31,
+     "median_sl": 357,
+     "max_ws": 1,
+     "nf": [
+      9,
+      14
+     ],
+     "why": {
+      "off": 2460,
+      "no_slot": 25,
+      "no_token": 516,
+      "ban": 60
+     },
+     "walked": 575
+    },
+    {
+     "at": [
+      26818,
+      29876
+     ],
+     "asks": 3062,
+     "mean_dt_ms": 204.74,
+     "mean_whole_ms": 36.6,
+     "mean_gap_ms": 167.89,
+     "mean_cpu_ms": 27.14,
+     "mean_tir4b_ms": 35.46,
+     "mean_ban_ms": 34.92,
+     "mean_slot_ms": 0.05,
+     "mean_dec_ms": 0.31,
+     "median_sl": 430.0,
+     "max_ws": 1,
+     "nf": [
+      14,
+      19
+     ],
+     "why": {
+      "off": 2487,
+      "no_slot": 25,
+      "no_token": 484,
+      "ban": 66
+     },
+     "walked": 549
+    }
+   ],
+   "walked_no_token_fit": {
+    "steps": 1768,
+    "ms_per_value": 13.14,
+    "intercept_ms": 1.2
+   },
+   "same_nf_first_vs_second_half_median_ban_ms": [
+    [
+     1,
+     13.0,
+     11.0
+    ],
+    [
+     2,
+     22.2,
+     23.3
+    ],
+    [
+     3,
+     37.6,
+     36.5
+    ],
+    [
+     4,
+     44.5,
+     48.9
+    ],
+    [
+     5,
+     55.0,
+     60.0
+    ],
+    [
+     6,
+     130.9,
+     74.8
+    ],
+    [
+     7,
+     157.4,
+     78.6
+    ],
+    [
+     8,
+     162.7,
+     92.1
+    ],
+    [
+     9,
+     106.6,
+     100.0
+    ],
+    [
+     10,
+     110.3,
+     112.3
+    ],
+    [
+     11,
+     123.7,
+     121.3
+    ],
+    [
+     12,
+     133.1,
+     125.6
+    ],
+    [
+     13,
+     165.1,
+     304.6
+    ],
+    [
+     14,
+     307.5,
+     284.6
+    ],
+    [
+     15,
+     309.2,
+     158.3
+    ],
+    [
+     16,
+     180.1,
+     158.0
+    ],
+    [
+     17,
+     186.1,
+     103.1
+    ],
+    [
+     18,
+     198.5,
+     42.0
+    ],
+    [
+     19,
+     431.2,
+     406.6
+    ]
+   ],
+   "rounds": 19,
+   "asks_per_round_median": 649,
+   "walked_per_round": [
+    35,
+    106,
+    133
+   ],
+   "bans_per_round_equal_nf": 15
+  },
+  "py2gen-58#3": {
+   "bins": [
+    {
+     "at": [
+      14329,
+      17379
+     ],
+     "asks": 3053,
+     "mean_dt_ms": 30.84,
+     "mean_whole_ms": 1.92,
+     "mean_gap_ms": 28.81,
+     "mean_cpu_ms": 1.89,
+     "mean_tir4b_ms": 1.58,
+     "mean_ban_ms": 1.12,
+     "mean_slot_ms": 0.07,
+     "mean_dec_ms": 0.41,
+     "median_sl": 190,
+     "max_ws": 2,
+     "nf": [
+      1,
+      2
+     ],
+     "why": {
+      "no_slot": 10,
+      "no_token": 769,
+      "off": 2261,
+      "ban": 13
+     },
+     "walked": 174
+    },
+    {
+     "at": [
+      17380,
+      20430
+     ],
+     "asks": 3054,
+     "mean_dt_ms": 33.45,
+     "mean_whole_ms": 16.09,
+     "mean_gap_ms": 17.25,
+     "mean_cpu_ms": 15.39,
+     "mean_tir4b_ms": 15.6,
+     "mean_ban_ms": 15.02,
+     "mean_slot_ms": 0.06,
+     "mean_dec_ms": 0.38,
+     "median_sl": 103.5,
+     "max_ws": 2,
+     "nf": [
+      2,
+      10
+     ],
+     "why": {
+      "off": 2006,
+      "no_token": 957,
+      "ban": 51,
+      "no_slot": 40
+     },
+     "walked": 655
+    },
+    {
+     "at": [
+      20431,
+      23480
+     ],
+     "asks": 3053,
+     "mean_dt_ms": 73.71,
+     "mean_whole_ms": 61.31,
+     "mean_gap_ms": 12.31,
+     "mean_cpu_ms": 60.21,
+     "mean_tir4b_ms": 60.52,
+     "mean_ban_ms": 59.97,
+     "mean_slot_ms": 0.03,
+     "mean_dec_ms": 0.2,
+     "median_sl": 97,
+     "max_ws": 2,
+     "nf": [
+      10,
+      21
+     ],
+     "why": {
+      "no_token": 983,
+      "ban": 165,
+      "off": 1850,
+      "no_slot": 55
+     },
+     "walked": 1147
+    },
+    {
+     "at": [
+      23481,
+      26531
+     ],
+     "asks": 3054,
+     "mean_dt_ms": 118.29,
+     "mean_whole_ms": 102.6,
+     "mean_gap_ms": 15.4,
+     "mean_cpu_ms": 97.93,
+     "mean_tir4b_ms": 101.25,
+     "mean_ban_ms": 100.73,
+     "mean_slot_ms": 0.03,
+     "mean_dec_ms": 0.2,
+     "median_sl": 108.0,
+     "max_ws": 2,
+     "nf": [
+      21,
+      31
+     ],
+     "why": {
+      "no_token": 900,
+      "ban": 286,
+      "off": 1818,
+      "no_slot": 50
+     },
+     "walked": 1185
+    },
+    {
+     "at": [
+      26532,
+      29581
+     ],
+     "asks": 3053,
+     "mean_dt_ms": 168.78,
+     "mean_whole_ms": 148.92,
+     "mean_gap_ms": 19.81,
+     "mean_cpu_ms": 140.42,
+     "mean_tir4b_ms": 147.11,
+     "mean_ban_ms": 146.41,
+     "mean_slot_ms": 0.04,
+     "mean_dec_ms": 0.21,
+     "median_sl": 104,
+     "max_ws": 2,
+     "nf": [
+      32,
+      42
+     ],
+     "why": {
+      "no_slot": 55,
+      "no_token": 920,
+      "off": 1713,
+      "ban": 365
+     },
+     "walked": 1283
+    },
+    {
+     "at": [
+      29582,
+      32632
+     ],
+     "asks": 3054,
+     "mean_dt_ms": 204.42,
+     "mean_whole_ms": 182.2,
+     "mean_gap_ms": 22.23,
+     "mean_cpu_ms": 171.74,
+     "mean_tir4b_ms": 179.71,
+     "mean_ban_ms": 179.05,
+     "mean_slot_ms": 0.03,
+     "mean_dec_ms": 0.2,
+     "median_sl": 114.0,
+     "max_ws": 2,
+     "nf": [
+      42,
+      52
+     ],
+     "why": {
+      "no_token": 856,
+      "ban": 466,
+      "off": 1682,
+      "no_slot": 50
+     },
+     "walked": 1321
+    }
+   ],
+   "walked_no_token_fit": {
+    "steps": 4335,
+    "ms_per_value": 12.07,
+    "intercept_ms": -6.9
+   },
+   "same_nf_first_vs_second_half_median_ban_ms": [
+    [
+     1,
+     12.5,
+     10.9
+    ],
+    [
+     2,
+     21.8,
+     22.0
+    ],
+    [
+     3,
+     32.4,
+     36.2
+    ],
+    [
+     4,
+     44.9,
+     45.0
+    ],
+    [
+     5,
+     60.3,
+     56.0
+    ],
+    [
+     6,
+     72.2,
+     67.5
+    ],
+    [
+     7,
+     83.6,
+     81.6
+    ],
+    [
+     8,
+     90.3,
+     90.3
+    ],
+    [
+     9,
+     104.7,
+     103.1
+    ],
+    [
+     10,
+     113.0,
+     110.5
+    ],
+    [
+     11,
+     124.1,
+     131.0
+    ],
+    [
+     12,
+     133.5,
+     129.4
+    ],
+    [
+     13,
+     139.4,
+     142.2
+    ],
+    [
+     14,
+     148.9,
+     156.2
+    ],
+    [
+     15,
+     162.1,
+     176.4
+    ],
+    [
+     16,
+     169.1,
+     183.3
+    ],
+    [
+     17,
+     180.9,
+     185.2
+    ],
+    [
+     18,
+     203.8,
+     193.9
+    ],
+    [
+     19,
+     202.3,
+     209.7
+    ],
+    [
+     20,
+     209.5,
+     227.4
+    ],
+    [
+     21,
+     219.5,
+     239.7
+    ],
+    [
+     22,
+     228.6,
+     239.3
+    ],
+    [
+     23,
+     243.6,
+     251.2
+    ],
+    [
+     24,
+     260.4,
+     332.0
+    ],
+    [
+     25,
+     273.5,
+     276.6
+    ],
+    [
+     26,
+     284.9,
+     364.6
+    ],
+    [
+     27,
+     282.4,
+     306.6
+    ],
+    [
+     28,
+     308.2,
+     328.5
+    ],
+    [
+     29,
+     319.3,
+     315.4
+    ],
+    [
+     30,
+     315.7,
+     335.7
+    ],
+    [
+     31,
+     336.0,
+     335.8
+    ],
+    [
+     32,
+     357.9,
+     347.8
+    ],
+    [
+     33,
+     349.1,
+     369.9
+    ],
+    [
+     34,
+     375.1,
+     367.1
+    ],
+    [
+     35,
+     372.3,
+     376.6
+    ],
+    [
+     36,
+     395.9,
+     391.2
+    ],
+    [
+     37,
+     397.9,
+     399.8
+    ],
+    [
+     38,
+     404.7,
+     416.3
+    ],
+    [
+     39,
+     622.1,
+     421.6
+    ],
+    [
+     40,
+     421.3,
+     428.5
+    ],
+    [
+     41,
+     608.6,
+     634.6
+    ],
+    [
+     42,
+     439.3,
+     483.1
+    ],
+    [
+     43,
+     460.8,
+     615.5
+    ],
+    [
+     44,
+     466.6,
+     502.5
+    ],
+    [
+     45,
+     505.2,
+     489.4
+    ],
+    [
+     46,
+     485.1,
+     497.1
+    ],
+    [
+     47,
+     494.7,
+     510.8
+    ],
+    [
+     48,
+     541.4,
+     540.3
+    ],
+    [
+     49,
+     518.0,
+     530.3
+    ],
+    [
+     50,
+     725.1,
+     573.8
+    ],
+    [
+     51,
+     543.3,
+     564.3
+    ],
+    [
+     52,
+     556.6,
+     823.0
+    ]
+   ],
+   "rounds": 52,
+   "asks_per_round_median": 288.0,
+   "walked_per_round": [
+    54,
+    111.5,
+    137
+   ],
+   "bans_per_round_equal_nf": 47
+  },
+  "cruxeval-sample_128#0": {
+   "bins": [
+    {
+     "at": [
+      4587,
+      5613
+     ],
+     "asks": 1028,
+     "mean_dt_ms": 25.31,
+     "mean_whole_ms": 0.75,
+     "mean_gap_ms": 24.49,
+     "mean_cpu_ms": 0.75,
+     "mean_tir4b_ms": 0.51,
+     "mean_ban_ms": 0.14,
+     "mean_slot_ms": 0.09,
+     "mean_dec_ms": 0.36,
+     "median_sl": 167.5,
+     "max_ws": 2,
+     "nf": [
+      1,
+      1
+     ],
+     "why": {
+      "no_slot": 5,
+      "no_token": 30,
+      "off": 980,
+      "ban": 13
+     },
+     "walked": 7
+    },
+    {
+     "at": [
+      5614,
+      6640
+     ],
+     "asks": 1028,
+     "mean_dt_ms": 24.51,
+     "mean_whole_ms": 1.38,
+     "mean_gap_ms": 23.02,
+     "mean_cpu_ms": 1.39,
+     "mean_tir4b_ms": 0.88,
+     "mean_ban_ms": 0.14,
+     "mean_slot_ms": 0.21,
+     "mean_dec_ms": 0.81,
+     "median_sl": 40.0,
+     "max_ws": 2,
+     "nf": [
+      1,
+      1
+     ],
+     "why": {
+      "off": 926,
+      "no_token": 68,
+      "ban": 34
+     },
+     "walked": 0
+    },
+    {
+     "at": [
+      6641,
+      6318
+     ],
+     "asks": 1028,
+     "mean_dt_ms": 25.62,
+     "mean_whole_ms": 1.99,
+     "mean_gap_ms": 23.58,
+     "mean_cpu_ms": 1.99,
+     "mean_tir4b_ms": 1.23,
+     "mean_ban_ms": 0.18,
+     "mean_slot_ms": 0.31,
+     "mean_dec_ms": 1.16,
+     "median_sl": 24.0,
+     "max_ws": 1,
+     "nf": [
+      1,
+      1
+     ],
+     "why": {
+      "off": 884,
+      "no_token": 96,
+      "ban": 48
+     },
+     "walked": 0
+    },
+    {
+     "at": [
+      6319,
+      6304
+     ],
+     "asks": 1028,
+     "mean_dt_ms": 25.21,
+     "mean_whole_ms": 1.78,
+     "mean_gap_ms": 23.09,
+     "mean_cpu_ms": 1.79,
+     "mean_tir4b_ms": 1.1,
+     "mean_ban_ms": 0.17,
+     "mean_slot_ms": 0.28,
+     "mean_dec_ms": 1.04,
+     "median_sl": 24.0,
+     "max_ws": 1,
+     "nf": [
+      1,
+      1
+     ],
+     "why": {
+      "off": 881,
+      "no_token": 98,
+      "ban": 49
+     },
+     "walked": 0
+    },
+    {
+     "at": [
+      6305,
+      7331
+     ],
+     "asks": 1028,
+     "mean_dt_ms": 34.53,
+     "mean_whole_ms": 1.78,
+     "mean_gap_ms": 32.49,
+     "mean_cpu_ms": 1.78,
+     "mean_tir4b_ms": 1.1,
+     "mean_ban_ms": 0.17,
+     "mean_slot_ms": 0.27,
+     "mean_dec_ms": 1.04,
+     "median_sl": 24.0,
+     "max_ws": 1,
+     "nf": [
+      1,
+      1
+     ],
+     "why": {
+      "no_token": 95,
+      "ban": 47,
+      "off": 886
+     },
+     "walked": 0
+    },
+    {
+     "at": [
+      7332,
+      6362
+     ],
+     "asks": 1028,
+     "mean_dt_ms": 47.5,
+     "mean_whole_ms": 2.33,
+     "mean_gap_ms": 44.8,
+     "mean_cpu_ms": 2.34,
+     "mean_tir4b_ms": 1.42,
+     "mean_ban_ms": 0.22,
+     "mean_slot_ms": 0.37,
+     "mean_dec_ms": 1.36,
+     "median_sl": 24.0,
+     "max_ws": 1,
+     "nf": [
+      1,
+      1
+     ],
+     "why": {
+      "off": 886,
+      "no_token": 95,
+      "ban": 47
+     },
+     "walked": 1
+    }
+   ],
+   "walked_no_token_fit": null,
+   "same_nf_first_vs_second_half_median_ban_ms": [],
+   "rounds": 1,
+   "asks_per_round_median": 6168,
+   "walked_per_round": [
+    8,
+    8,
+    8
+   ],
+   "bans_per_round_equal_nf": 0
+  }
+ },
+ "pair": {
+  "py2gen-58#2": {
+   "gaps_300ms": 2025,
+   "gaps_300ms_s": 916.8,
+   "under_other_service_s": 890.0,
+   "all_gaps_s": 1637.4,
+   "all_under_other_service_s": 1420.2,
+   "ask_after_other_step_end_ms_p10_p50_p90": [
+    28.0,
+    38.2,
+    42.6
+   ]
+  },
+  "py2gen-58#3": {
+   "gaps_300ms": 41,
+   "gaps_300ms_s": 24.2,
+   "under_other_service_s": 2.1,
+   "all_gaps_s": 353.6,
+   "all_under_other_service_s": 140.2,
+   "ask_after_other_step_end_ms_p10_p50_p90": [
+    1.4,
+    1.7,
+    20.2
+   ]
+  },
+  "alternating_adjacent_steps": [
+   36516,
+   36689
+  ]
+ }
+}

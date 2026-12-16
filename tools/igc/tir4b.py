@@ -1234,6 +1234,10 @@ def spelled(value):
 class Rollout:
     """One answer, a state machine the driver asks for its next request and hands each result to. Phases: think, seek (a line end for the
     forced open), peek (whether a bare fence opens python), block, answer."""
+    # PB-46 (i): --code-ban-read's per-value ids at a slot kept across the rebuilds of this answer's ban (code_check.BanCache); False only in
+    # a gate or a test that runs the code as it was beside it
+    code_ban_carry = True
+
     def __init__(self, row, sample, prompt, arm, ids, tokenizer, seed, thinking=True):
         self.row, self.sample, self.prompt, self.arm, self.ids, self.tok, self.seed = row, sample, prompt, arm, ids, tokenizer, seed
         self.out, self.spans, self.events = [], [], []
@@ -1400,6 +1404,11 @@ class Rollout:
                 self._code_ban = None
                 self.count('code ban', 'not armed: the box value holds a dict or a set')
             else:
+                if isinstance(self._code_ban, code_check.CodeBanRead) and self.code_ban_carry:
+                    # PB-46 (i): each value's ids at a slot kept across this answer's rebuilds (code_check.BanCache)
+                    if self.__dict__.get('_code_ban_cache') is None:
+                        self._code_ban_cache = code_check.BanCache()
+                    self._code_ban.ban_cache = self._code_ban_cache
                 self.count('code ban', f'armed: {len(falses)} values proved false' if falses else 'not armed: no value proved false')
             self._code_ban_key = key
         return getattr(self, '_code_ban', None)

@@ -1142,6 +1142,34 @@ def _chars_of(v, acc):
 BAN_MEMO_CHARS = 4000000
 
 
+class BanCache:
+    """PB-46 (i), LANTA job 6810794: one value's banned ids at one slot, kept across the rebuilds of one answer's ban. A reply that
+    writes `</think>` again rebuilds the ban (tir4b._code_ban_build: a new key, one more value proved false), and a new CodeBanRead
+    starts with nothing walked, so each step whose slot is 'on' walked the trie once per value 'on' (about 12 ms a value on LANTA, 400-640
+    ms a step at 35-52 values) while the slot texts of each round recurred. The Rollout keeps one BanCache and hands it to each CodeBanRead
+    it builds (`ban_cache`); the key is (the pieces list, slot kind, slot text, recursion headroom, the value, the box value), each value by
+    its type and repr, so a contribution is served only where `_ban_slot` would compute the same ids: they depend on those six (the
+    pieces by identity: vocab_pieces keeps one list per tokenizer, so one Rollout's never changes). Bounded as `_memo` is: `cap` characters of slot text and ids, cleared whole past it."""
+
+    def __init__(self, cap=BAN_MEMO_CHARS):
+        self.d, self.chars, self.cap = {}, 0, cap
+
+    def get(self, key):
+        return self.d.get(key)
+
+    def put(self, key, ids, n):
+        if self.chars + n > self.cap:
+            self.d.clear()
+            self.chars = 0
+        self.d[key] = ids
+        self.chars += n
+
+
+def _vkey(v):
+    """A value's key in BanCache: its type and repr (1, 1.0, True and '1' apart; a list and a tuple apart)."""
+    return type(v).__name__, repr(v)
+
+
 class _Resume:
     """`reach(s + p, V, kind)` for one value V and one slot kind over texts that extend one slot text s, the items before s's last
     committed comma read once. Kept per slot text and moved on when the next slot text extends the last (the items read stay read).
@@ -1457,17 +1485,28 @@ class CodeBanRead(CodeBan):
                 whole = True
                 continue
             self._walked = True
-            for t, p in self._cands(s, F, kind, self._resume(('false', n), F, kind, s), limit):
-                after = s + p
-                if _OPENER.search(after):
-                    continue
-                if self.box_v is UNREAD:
-                    continue   # box_open is True
-                if rb is None:
-                    rb = self._resume(('box',), self.box_v, kind, s)
-                if rb.reach(p, limit)[0] == 'off':
-                    ids.add(t)
-                    targets.add(norm_spelling(repr(F)))
+            # PB-46 (i): this value's ids at this slot from the answer's BanCache when an earlier ban of the same answer walked them
+            fc = self.__dict__.get('ban_cache')
+            key = None if fc is None else (id(self.pieces), kind, s, limit, _vkey(F), _vkey(self.box_v))
+            got = None if key is None else fc.get(key)
+            if got is None:
+                got = []
+                for t, p in self._cands(s, F, kind, self._resume(('false', n), F, kind, s), limit):
+                    after = s + p
+                    if _OPENER.search(after):
+                        continue
+                    if self.box_v is UNREAD:
+                        continue   # box_open is True
+                    if rb is None:
+                        rb = self._resume(('box',), self.box_v, kind, s)
+                    if rb.reach(p, limit)[0] == 'off':
+                        got.append(t)
+                got = frozenset(got)
+                if key is not None:
+                    fc.put(key, got, len(s) + len(got))
+            if got:
+                ids |= got
+                targets.add(norm_spelling(repr(F)))
         if ids:
             return ids, sorted(targets), None
         if not live:
