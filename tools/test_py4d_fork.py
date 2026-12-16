@@ -417,8 +417,12 @@ class ReadBan(unittest.TestCase):
             self.assertEqual(out['pairs'], 3)
             self.assertEqual((out['rule']['ban_only'], out['rule']['ref_only']), (1, 1))
             self.assertEqual(out['reader']['ban_only_ids'], ['q#0'])
-            self.assertEqual(out['stop']['a right answer turned wrong (rule)'], ['r#0'])
-            self.assertEqual(out['stop']['a right answer turned wrong (reader)'], ['r#0'])
+            # r#0's ban answer carries no ban step: a draw (A8, PB-48), listed and in the sign test, not a stop
+            self.assertEqual(out['stop']['a right answer turned wrong (rule)'], [])
+            self.assertEqual(out['stop']['a right answer turned wrong (reader)'], [])
+            self.assertEqual(out['right_to_wrong_no_ban_step']['rule'], ['r#0'])
+            self.assertEqual(out['right_to_wrong_no_ban_step']['reader'], ['r#0'])
+            self.assertEqual(out['rule']['ref_only_ids'], ['r#0'])   # the sign test's count is unchanged
             self.assertEqual(out['stop']['a banned spelling equal to the box value'], ['s#0'])
             self.assertEqual(out['stop']['a banned token taken (the bias not honoured)'], [])
             self.assertEqual(out['bans']['per_answer'], {'0': 1, '1': 2})
@@ -458,6 +462,42 @@ class ReadBan(unittest.TestCase):
             self.assertEqual(out['after_ban']['ref'], {
                 'a value proved false (past the ban)': dict(replies=1, answers=1, questions=1),
                 'another false value': dict(replies=1, answers=1, questions=1)})
+            self.assertNotIn("'cab'", json.dumps(out))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_a_right_answer_turned_wrong_stops_only_with_a_ban_step(self):
+        # read rules addendum A8 (2026-12-16; PB-48, the A/A: with answers in flight a pair is two draws): a right answer of the
+        # reference turned wrong in the ban arm stops only when the ban arm's answer carries a ban step (a `code ban` event: a ban
+        # built and applied); one with none is listed apart and stays in the sign test; a placeholder (no record, its ban steps
+        # unknown) stays on the stop side. The same for the length-wrong variants.
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            think = "So f('abc', 1) == 'cab'.\n</think>"
+            box_reply, false_reply = REPLY.replace("'cab'", BOX), REPLY
+            ban_ev = dict(kind=CC.BAN_KIND, at=13, banned=["'cab'"], ids=1, chosen_banned=False)
+
+            def rec(i, arm, reply, right, finish='stop', events=()):
+                return dict(id=i, sample=0, fork_arm=arm, right=right, finish=finish, text=think + reply, events=list(events),
+                            shadow_bans=[], first_reply_ids=[1], fork_prefix_tokens=10)
+            ref = [rec(i, 'py4e-ref', box_reply, True) for i in 'abcde']
+            ban = [rec('a', 'py4e', false_reply, False, events=[ban_ev]),            # wrong, a ban step: stop
+                   rec('b', 'py4e', false_reply, False),                             # wrong, no ban step: a draw
+                   rec('c', 'py4e', box_reply, True, 'length', events=[ban_ev]),     # right but `length`, a ban step: stop (length)
+                   rec('d', 'py4e', box_reply, True, 'length'),                      # right but `length`, no ban step: a draw (length)
+                   F.no_record_record('e#0', 'py4e', 3)]                             # no record: ban steps unknown, stop side
+            v = lambda recs: {f'{x["id"]}#0': dict(verdict='same') for x in recs if x['right']}   # noqa: E731
+            self.write(tmp / 'ref', ref, v(ref))
+            self.write(tmp / 'ban', ban, v(ban))
+            rows = [dict(id=i, question=QUESTION, box=record(), prefix_step_backs=[]) for i in 'abcde']
+            out = F.read_ban(tmp / 'ref', tmp / 'ban', rows)
+            for name in ('rule', 'reader'):
+                self.assertEqual(out[name]['ref_only_ids'], ['a#0', 'b#0', 'e#0'])   # the sign test counts every one
+                self.assertEqual(out['stop'][f'a right answer turned wrong ({name})'], ['a#0', 'e#0'])
+                self.assertEqual(out['right_to_wrong_no_ban_step'][name], ['b#0'])
+                self.assertEqual(out['length_wrong'][name]['ref_only_ids'], ['a#0', 'b#0', 'c#0', 'd#0', 'e#0'])
+                self.assertEqual(out['stop'][f'a right answer turned wrong ({name}, length wrong)'], ['a#0', 'c#0', 'e#0'])
+                self.assertEqual(out['right_to_wrong_no_ban_step'][f'{name}, length wrong'], ['b#0', 'd#0'])
             self.assertNotIn("'cab'", json.dumps(out))
         finally:
             shutil.rmtree(tmp, ignore_errors=True)

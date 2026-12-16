@@ -1749,6 +1749,19 @@ def no_record_record(key, arm, attempt):
                 no_record=dict(attempt=attempt, why=NO_RECORD_WHY))
 
 
+def turned_wrong_split(ids, B):
+    """Read rules addendum A8 (2026-12-16): the right answers of the reference turned wrong in the ban arm, split into the stop (the ban
+    arm's answer carries a ban step: a `code ban` event, code_check.BAN_KIND, which tir4b writes only when a request carried a built,
+    non-empty ban; or it is a placeholder with no record, whose ban steps are unknown) and the draws (no ban step in that answer: with
+    answers in flight a pair is two draws, PB-48, the A/A on LANTA, so the loss is not the ban's doing). Both lists keep the order of
+    `ids`; the sign test's counts are not touched."""
+    stop, draw = [], []
+    for k in ids:
+        x = B.get(k) or {}
+        (stop if x.get('no_record') or ban_steps(x) else draw).append(k)
+    return stop, draw
+
+
 def read_ban(dir_ref, dir_ban, rows, pairs=None, chains=None):
     """A ban arm against its reference at the ban's cadence: ids and counts only (never a value, a gold or a reply's text). `pairs`
     is the map of the arm in `dir_ban` to the arm `dir_ref` must hold (REFERENCE by default; read_pair passes TWO_BANS). `chains`
@@ -1806,13 +1819,13 @@ def read_ban(dir_ref, dir_ban, rows, pairs=None, chains=None):
                missing_verdicts=dict(ref=sum('</think>' in (x.get('text') or '') and _key(x) not in vr for x in R.values()),
                                      ban=sum('</think>' in (x.get('text') or '') and _key(x) not in vb for x in B.values()),
                                      cut=sum(k not in cutv[n] for n in cuts for k in cuts[n])))
-    stop = {}
+    stop, draws = {}, {}
     for name, ok in (('rule', lambda x, v: bool(x['right'])), ('reader', lambda x, v: (v.get(_key(x)) or {}).get('verdict') == 'same')):
         w = [k for k in keys if ok(B[k], vb) and not ok(R[k], vr)]
         l_ = [k for k in keys if ok(R[k], vr) and not ok(B[k], vb)]
         out[name] = dict(ref=sum(ok(R[k], vr) for k in keys), ban=sum(ok(B[k], vb) for k in keys), ban_only=len(w), ref_only=len(l_),
                          p=round(sign_p(len(w), len(l_)), 4), ban_only_ids=w, ref_only_ids=l_)
-        stop[f'a right answer turned wrong ({name})'] = l_
+        stop[f'a right answer turned wrong ({name})'], draws[name] = turned_wrong_split(l_, B)
     # the banned spellings read again against the box (code_check.audit's test, per answer); the event keeps 8 spellings at most
     bad, taken, trunc = [], [], 0
     for k in keys:
@@ -1906,7 +1919,9 @@ def read_ban(dir_ref, dir_ban, rows, pairs=None, chains=None):
     out['stop']['ban: an answer close that ended on a value proved false'] = sorted(closed_false)
     out.update(read_extras(R, B, vr, vb, keys, cuts, row_of))
     for name in ('rule', 'reader'):   # the stop read on the counts with a `length` answer wrong (fresh-1211's rule d, addendum A5)
-        out['stop'][f'a right answer turned wrong ({name}, length wrong)'] = out['length_wrong'][name]['ref_only_ids']
+        out['stop'][f'a right answer turned wrong ({name}, length wrong)'], draws[f'{name}, length wrong'] = \
+            turned_wrong_split(out['length_wrong'][name]['ref_only_ids'], B)
+    out['right_to_wrong_no_ban_step'] = draws   # A8: listed by id, counted in the sign test as usual, not a stop
     if chains is not None:   # the attempts read (rule d as corrected): what each attempt held, the sticky answers, the unmeasured
         # the pairs with an answer that has no record after the last attempt: scored `length` in its arm, IN the counts, listed apart
         nr = sorted((set(chain_ref['no_record']) | set(chain_ban['no_record'])) & set(keys))

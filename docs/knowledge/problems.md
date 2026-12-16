@@ -809,6 +809,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   changes the flow without an event (here `--guard-progress`) by its count. Extends PB-17 (path noise) and CM-15; on llama-server the
   noise floor of parting is the engine's, not the arm's. Two token-identical answers have no parting point: count them apart and leave
   them out of the median and of "acts at or before the parting point" (MR-77, MR-78; `part()` in `replicate_parting.py`, `bed4_parting.py`).
+- **Applied to a stop (2026-12-16, read rules addendum A8, before any fork answer of fresh-1211):** a right answer of the reference
+  turned wrong in the ban arm stops PY4f only when the ban arm's answer carries a ban step (a `code ban` event); one with none is a draw,
+  listed in read-ban's `right_to_wrong_no_ban_step` and counted in the sign test (`py4d_fork.turned_wrong_split`). An answer with no record
+  stays on the stop side until its ban trace is read.
 
 ### PB-49 A Linux box spawns with its own PATH: a user-built bwrap or a non-system python is not used, and LANTA's system python is 3.6
 - **Case:** the Linux box (`_PosixBox`) calls `subprocess.Popen` with its own `env=`, whose PATH is `/usr/local/bin:/usr/bin:/bin`, and
@@ -1596,6 +1600,9 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   คือผลการสุ่ม ไม่ใช่การกระทำที่เงียบ เว้นแต่ตัวนับของ flag จะบอกเป็นอย่างอื่น; ตรวจทุก flag ที่เปลี่ยนการไหลโดยไม่มี event (ที่นี่คือ `--guard-progress`) จากตัวนับของมัน
   ต่อยอดจาก PB-17 (path noise) และ CM-15; บน llama-server ระดับ noise ของจุดแยกมาจาก engine ไม่ใช่จาก arm คำตอบสองคำตอบที่ token ตรงกันทั้งหมดไม่มีจุดแยก:
   ให้นับแยกไว้ และไม่เอาไปคิดค่ากลางหรือนับ "การกระทำที่จุดแยกหรือก่อนหน้า" (MR-77, MR-78; `part()` ใน `replicate_parting.py` และ `bed4_parting.py`)
+- **นำไปใช้กับ stop (2026-12-16, addendum A8 ของ read rules ก่อนมีคำตอบ fork ใดของ fresh-1211):** คำตอบที่ถูกของ reference ที่กลายเป็นผิดใน
+  arm ที่มี ban จะหยุด PY4f เฉพาะเมื่อคำตอบของ arm มี ban step (event `code ban`); ที่ไม่มีคือการสุ่ม ระบุไว้ใน `right_to_wrong_no_ban_step` ของ read-ban
+  และนับใน sign test (`py4d_fork.turned_wrong_split`) คำตอบที่ไม่มี record อยู่ฝั่ง stop จนกว่าจะอ่าน ban trace ของมัน
 
 ### PB-49 กล่องบน Linux spawn ด้วย PATH ของตัวเอง: bwrap ที่ build เองหรือ python ที่ไม่ใช่ของระบบจะไม่ถูกใช้ และ python ของระบบ LANTA คือ 3.6
 - **กรณี:** กล่องที่รันโปรแกรมใน Linux (`_PosixBox`) เรียก `subprocess.Popen` โดยส่ง `env=` ของกล่องเอง ซึ่ง PATH เป็น `/usr/local/bin:/usr/bin:/bin` Popen จะค้นชื่อเปล่า ๆ ใน PATH นั้น ไม่ใช่ PATH ของ job
