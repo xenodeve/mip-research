@@ -279,10 +279,7 @@ HTTPServer(('127.0.0.1', port), H).serve_forever()
 '''
 
 
-def free_port():
-    with socket.socket() as s:
-        s.bind(('127.0.0.1', 0))
-        return s.getsockname()[1]
+from tools.igc.free_port import free_port as free_port   # below the ephemeral range, checked by a bind (LANTA job 6811778)
 
 
 class Runner(unittest.TestCase):
