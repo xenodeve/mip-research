@@ -14,6 +14,7 @@
    "ban_only": 27,
    "ref_only": 0,
    "p": 0.0,
+   "p_exact": 7.450580596923828e-09,
    "ban_only_ids": 27,
    "ref_only_ids": []
   },
@@ -23,6 +24,7 @@
    "ban_only": 23,
    "ref_only": 0,
    "p": 0.0,
+   "p_exact": 1.1920928955078125e-07,
    "ban_only_ids": 23,
    "ref_only_ids": []
   },
@@ -57,6 +59,7 @@
     "ban_only": 20,
     "ref_only": 0,
     "p": 0.0,
+    "p_exact": 9.5367431640625e-07,
     "ban_only_ids": 20,
     "ref_only_ids": []
    },
@@ -66,6 +69,7 @@
     "ban_only": 29,
     "ref_only": 0,
     "p": 0.0,
+    "p_exact": 1.862645149230957e-09,
     "ban_only_ids": 29,
     "ref_only_ids": []
    },
@@ -75,6 +79,7 @@
     "ban_only": 24,
     "ref_only": 0,
     "p": 0.0,
+    "p_exact": 5.960464477539063e-08,
     "ban_only_ids": 24,
     "ref_only_ids": []
    },
@@ -114,6 +119,43 @@
    "continuation_tokens": {
     "ref": 77593,
     "ban": 710496
+   }
+  },
+  "by_question": {
+   "rule, length wrong (headline)": {
+    "ban_only_q": 16,
+    "ref_only_q": 0,
+    "both_sides_q": [],
+    "p": 1.52587890625e-05,
+    "ref_only_q_ids": []
+   },
+   "reader, length wrong": {
+    "ban_only_q": 15,
+    "ref_only_q": 0,
+    "both_sides_q": [],
+    "p": 3.0517578125e-05,
+    "ref_only_q_ids": []
+   },
+   "corrected": {
+    "ban_only_q": 14,
+    "ref_only_q": 0,
+    "both_sides_q": [],
+    "p": 6.103515625e-05,
+    "ref_only_q_ids": []
+   },
+   "plain rule (runaways as scored)": {
+    "ban_only_q": 17,
+    "ref_only_q": 0,
+    "both_sides_q": [],
+    "p": 7.62939453125e-06,
+    "ref_only_q_ids": []
+   },
+   "plain reader (runaways as scored)": {
+    "ban_only_q": 15,
+    "ref_only_q": 0,
+    "both_sides_q": [],
+    "p": 3.0517578125e-05,
+    "ref_only_q_ids": []
    }
   },
   "only_one_arm": [],
@@ -177,6 +219,198 @@
    "ban_token_taken (right answers)": 0,
    "bans_not_false (wrong answers)": 0,
    "ban_token_taken (wrong answers)": 0
+  },
+  "ref_stop_keys": {
+   "ref: a return on a reply the reader calls the gold's (misread)": [],
+   "ref: more than ROUTE_RETURNS (2) returns": []
+  },
+  "touches": {
+   "split": "by the plain rule (rule as scored: a `length` runaway the rule scores right is in `right`)",
+   "right": {
+    "answers": 33,
+    "ban_answers": 29,
+    "ban_steps": 8373,
+    "bans_false": 28182,
+    "bans_not_false": 0,
+    "ban_token_taken": 0,
+    "steered_right": 0,
+    "steered_wrong": 0,
+    "closes_equal": 0,
+    "closes_not_equal": 0,
+    "closes_after_steer": 0,
+    "closes_reply_equal": 0,
+    "closes_reply_differs": 0,
+    "returns_false": 0,
+    "returns_not_false": 0
+   },
+   "wrong": {
+    "answers": 171,
+    "ban_answers": 50,
+    "ban_steps": 6470,
+    "bans_false": 8708,
+    "bans_not_false": 0,
+    "ban_token_taken": 0,
+    "steered_right": 0,
+    "steered_wrong": 0,
+    "closes_equal": 0,
+    "closes_not_equal": 0,
+    "closes_after_steer": 0,
+    "closes_reply_equal": 0,
+    "closes_reply_differs": 0,
+    "returns_false": 0,
+    "returns_not_false": 0
+   },
+   "withheld": {
+    "steps": 889,
+    "answers": {
+     "answers": 79,
+     "questions": 30
+    },
+    "token_in_ban": {
+     "steps": 729,
+     "answers": 76,
+     "questions": 30
+    }
+   },
+   "after_ban": {
+    "ref": {
+     "a value proved false (past the ban)": {
+      "replies": 73,
+      "answers": 73,
+      "questions": 28
+     },
+     "another false value": {
+      "replies": 6,
+      "answers": 6,
+      "questions": 3
+     }
+    },
+    "ban": {
+     "the box value": {
+      "replies": 27,
+      "answers": 27,
+      "questions": 16
+     },
+     "another false value": {
+      "replies": 40,
+      "answers": 40,
+      "questions": 18
+     },
+     "no readable value": {
+      "replies": 10,
+      "answers": 10,
+      "questions": 6
+     },
+     "stuck (no reply)": {
+      "replies": 2,
+      "answers": 2,
+      "questions": 2
+     }
+    }
+   },
+   "answer_acts": {
+    "ref": {
+     "answer rewind": {
+      "answers": 10,
+      "questions": 8,
+      "rule": 2,
+      "reader": 2
+     },
+     "answer close": {
+      "answers": 8,
+      "questions": 7,
+      "rule": 2,
+      "reader": 2
+     }
+    },
+    "ban": {
+     "answer rewind": {
+      "answers": 63,
+      "questions": 35,
+      "rule": 21,
+      "reader": 16
+     },
+     "answer close": {
+      "answers": 59,
+      "questions": 34,
+      "rule": 21,
+      "reader": 17
+     }
+    }
+   },
+   "ban_read_unknown": {
+    "ref": {
+     "steps": 0,
+     "values": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "ban": {
+     "steps": 88,
+     "values": 88,
+     "answers": 5,
+     "questions": 4,
+     "ids": [
+      "py4fgen-106#1",
+      "py4fgen-134#1",
+      "py4fgen-142#3",
+      "py4fgen-205#0",
+      "py4fgen-205#1"
+     ]
+    }
+   }
+  },
+  "tokens_cause": {
+   "continuation_tokens": {
+    "ref": 77593,
+    "ban": 710496
+   },
+   "tokens_and_time": {
+    "ref": {
+     "touched_by_an_answer_act": {
+      "answers": 10,
+      "questions": 8,
+      "continuation_tokens": 40398,
+      "seconds": 2043.3
+     },
+     "rest": {
+      "answers": 194,
+      "questions": 64,
+      "continuation_tokens": 37195,
+      "seconds": 3211.4
+     }
+    },
+    "ban": {
+     "touched_by_an_answer_act": {
+      "answers": 64,
+      "questions": 35,
+      "continuation_tokens": 437172,
+      "seconds": 23590.7
+     },
+     "rest": {
+      "answers": 140,
+      "questions": 58,
+      "continuation_tokens": 273324,
+      "seconds": 6167.7
+     }
+    }
+   },
+   "parting": {
+    "identical first reply": {
+     "answers": 105,
+     "questions": 44
+    },
+    "parted at a step that carried the ban": {
+     "answers": 68,
+     "questions": 28
+    },
+    "parted before the first ban (path noise)": {
+     "answers": 31,
+     "questions": 20
+    }
+   },
+   "note": "tokens_and_time splits each arm by an answer act (rewind or close) in that arm: different answers in each arm, not paired; parting holds counts only, no tokens"
   }
  },
  "trade_off_right": {
@@ -193,6 +427,7 @@
    "ban_only": 0,
    "ref_only": 0,
    "p": 1.0,
+   "p_exact": 1.0,
    "ban_only_ids": 0,
    "ref_only_ids": []
   },
@@ -202,6 +437,7 @@
    "ban_only": 0,
    "ref_only": 0,
    "p": 1.0,
+   "p_exact": 1.0,
    "ban_only_ids": 0,
    "ref_only_ids": []
   },
@@ -236,6 +472,7 @@
     "ban_only": 0,
     "ref_only": 0,
     "p": 1.0,
+    "p_exact": 1.0,
     "ban_only_ids": 0,
     "ref_only_ids": []
    },
@@ -245,6 +482,7 @@
     "ban_only": 0,
     "ref_only": 0,
     "p": 1.0,
+    "p_exact": 1.0,
     "ban_only_ids": 0,
     "ref_only_ids": []
    },
@@ -254,6 +492,7 @@
     "ban_only": 0,
     "ref_only": 0,
     "p": 1.0,
+    "p_exact": 1.0,
     "ban_only_ids": 0,
     "ref_only_ids": []
    },
@@ -288,6 +527,43 @@
    "continuation_tokens": {
     "ref": 808,
     "ban": 808
+   }
+  },
+  "by_question": {
+   "rule, length wrong (headline)": {
+    "ban_only_q": 0,
+    "ref_only_q": 0,
+    "both_sides_q": [],
+    "p": 1.0,
+    "ref_only_q_ids": []
+   },
+   "reader, length wrong": {
+    "ban_only_q": 0,
+    "ref_only_q": 0,
+    "both_sides_q": [],
+    "p": 1.0,
+    "ref_only_q_ids": []
+   },
+   "corrected": {
+    "ban_only_q": 0,
+    "ref_only_q": 0,
+    "both_sides_q": [],
+    "p": 1.0,
+    "ref_only_q_ids": []
+   },
+   "plain rule (runaways as scored)": {
+    "ban_only_q": 0,
+    "ref_only_q": 0,
+    "both_sides_q": [],
+    "p": 1.0,
+    "ref_only_q_ids": []
+   },
+   "plain reader (runaways as scored)": {
+    "ban_only_q": 0,
+    "ref_only_q": 0,
+    "both_sides_q": [],
+    "p": 1.0,
+    "ref_only_q_ids": []
    }
   },
   "only_one_arm": [],
@@ -342,10 +618,908 @@
    "ban_token_taken (right answers)": 0,
    "bans_not_false (wrong answers)": 0,
    "ban_token_taken (wrong answers)": 0
+  },
+  "ref_stop_keys": {
+   "ref: a return on a reply the reader calls the gold's (misread)": [],
+   "ref: more than ROUTE_RETURNS (2) returns": []
+  },
+  "touches": {
+   "split": "by the plain rule (rule as scored: a `length` runaway the rule scores right is in `right`)",
+   "right": {
+    "answers": 24,
+    "ban_answers": 24,
+    "ban_steps": 71,
+    "bans_false": 78,
+    "bans_not_false": 0,
+    "ban_token_taken": 0,
+    "steered_right": 0,
+    "steered_wrong": 0,
+    "closes_equal": 0,
+    "closes_not_equal": 0,
+    "closes_after_steer": 0,
+    "closes_reply_equal": 0,
+    "closes_reply_differs": 0,
+    "returns_false": 0,
+    "returns_not_false": 0
+   },
+   "wrong": {
+    "answers": 0,
+    "ban_answers": 0,
+    "ban_steps": 0,
+    "bans_false": 0,
+    "bans_not_false": 0,
+    "ban_token_taken": 0,
+    "steered_right": 0,
+    "steered_wrong": 0,
+    "closes_equal": 0,
+    "closes_not_equal": 0,
+    "closes_after_steer": 0,
+    "closes_reply_equal": 0,
+    "closes_reply_differs": 0,
+    "returns_false": 0,
+    "returns_not_false": 0
+   },
+   "withheld": {
+    "steps": 71,
+    "answers": {
+     "answers": 24,
+     "questions": 10
+    },
+    "token_in_ban": {
+     "steps": 0,
+     "answers": 0,
+     "questions": 0
+    }
+   },
+   "after_ban": {
+    "ref": {
+     "the box value": {
+      "replies": 24,
+      "answers": 24,
+      "questions": 10
+     }
+    },
+    "ban": {
+     "the box value": {
+      "replies": 24,
+      "answers": 24,
+      "questions": 10
+     }
+    }
+   },
+   "answer_acts": {
+    "ref": {},
+    "ban": {}
+   },
+   "ban_read_unknown": {
+    "ref": {
+     "steps": 0,
+     "values": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "ban": {
+     "steps": 0,
+     "values": 0,
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   }
+  },
+  "tokens_cause": {
+   "continuation_tokens": {
+    "ref": 808,
+    "ban": 808
+   },
+   "tokens_and_time": {
+    "ref": {
+     "touched_by_an_answer_act": {
+      "answers": 0,
+      "questions": 0,
+      "continuation_tokens": 0,
+      "seconds": 0
+     },
+     "rest": {
+      "answers": 24,
+      "questions": 10,
+      "continuation_tokens": 808,
+      "seconds": 338.3
+     }
+    },
+    "ban": {
+     "touched_by_an_answer_act": {
+      "answers": 0,
+      "questions": 0,
+      "continuation_tokens": 0,
+      "seconds": 0
+     },
+     "rest": {
+      "answers": 24,
+      "questions": 10,
+      "continuation_tokens": 808,
+      "seconds": 343.6
+     }
+    }
+   },
+   "parting": {
+    "identical first reply": {
+     "answers": 24,
+     "questions": 10
+    }
+   },
+   "note": "tokens_and_time splits each arm by an answer act (rewind or close) in that arm: different answers in each arm, not paired; parting holds counts only, no tokens"
   }
  },
  "stops_fired": {
   "room": {},
   "right": {}
+ },
+ "room_records": {
+  "gate": "merged records equal the read on pairs, finishes, continuation tokens, plain rule right and length ids",
+  "runaways": {
+   "ref": {
+    "ids": {},
+    "runaway_tokens": 0,
+    "tokens_without_runaways": 77593,
+    "answers_without_runaways": 204
+   },
+   "ban": {
+    "ids": {
+     "py4fgen-373#3": {
+      "continuation_tokens": 251702,
+      "ban_steps": 3237
+     },
+     "py4fgen-98#0": {
+      "continuation_tokens": 243785,
+      "ban_steps": 501
+     }
+    },
+    "runaway_tokens": 495487,
+    "tokens_without_runaways": 215009,
+    "answers_without_runaways": 202
+   },
+   "without_either_arms_runaways": {
+    "ref": 77436,
+    "ban": 215009,
+    "answers": 202
+   }
+  },
+  "token_split_act_or_path_noise": {
+   "total": {
+    "ban": 710496,
+    "ref": 77593
+   },
+   "runaways": {
+    "ids": [
+     "py4fgen-373#3",
+     "py4fgen-98#0"
+    ],
+    "ban": 495487,
+    "ref": 157,
+    "ban_steps": {
+     "py4fgen-373#3": 3237,
+     "py4fgen-98#0": 501
+    }
+   },
+   "by_class": {
+    "ban step, identical first reply": {
+     "answers": 2,
+     "questions": 1,
+     "ban": 54,
+     "ref": 54
+    },
+    "ban step, parted at a ban (act)": {
+     "answers": 66,
+     "questions": 28,
+     "ban": 143644,
+     "ref": 2739
+    },
+    "ban step, parted without a ban there (path noise)": {
+     "answers": 9,
+     "questions": 5,
+     "ban": 20747,
+     "ref": 7874
+    },
+    "no ban step, an answer act in either arm": {
+     "answers": 9,
+     "questions": 7,
+     "ban": 29922,
+     "ref": 46961
+    },
+    "no ban step, no act (path noise)": {
+     "answers": 116,
+     "questions": 45,
+     "ban": 20642,
+     "ref": 19808
+    }
+   },
+   "with_ban_step": {
+    "answers": 77,
+    "questions": 30,
+    "ban": 164445,
+    "ref": 10667
+   },
+   "answer_act_ids": [
+    "py4fgen-115#0",
+    "py4fgen-143#2",
+    "py4fgen-143#3",
+    "py4fgen-151#0",
+    "py4fgen-17#0",
+    "py4fgen-17#1",
+    "py4fgen-341#3",
+    "py4fgen-418#0",
+    "py4fgen-98#3"
+   ]
+  },
+  "per_cell": {
+   "cells": {
+    "arith/n1/medium": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 0,
+      "wrong": 2,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 1,
+      "wrong": 1,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-451#3"
+      ],
+      "length_ids": []
+     }
+    },
+    "arith/n2/large": {
+     "py4fal-ref": {
+      "answers": 4,
+      "questions": 1,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 4,
+      "questions": 1,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     }
+    },
+    "arith/n2/medium": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 0,
+      "wrong": 2,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-94#2",
+       "py4fgen-94#3"
+      ],
+      "length_ids": []
+     }
+    },
+    "arith/n3/large": {
+     "py4fal-ref": {
+      "answers": 16,
+      "questions": 4,
+      "right": 0,
+      "wrong": 16,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 16,
+      "questions": 4,
+      "right": 1,
+      "wrong": 14,
+      "length": 1,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-98#1"
+      ],
+      "length_ids": [
+       "py4fgen-98#0"
+      ]
+     }
+    },
+    "arith/n3/medium": {
+     "py4fal-ref": {
+      "answers": 20,
+      "questions": 5,
+      "right": 0,
+      "wrong": 20,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 20,
+      "questions": 5,
+      "right": 2,
+      "wrong": 18,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-142#2",
+       "py4fgen-142#3"
+      ],
+      "length_ids": []
+     }
+    },
+    "arith/n3/small": {
+     "py4fal-ref": {
+      "answers": 4,
+      "questions": 1,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 4,
+      "questions": 1,
+      "right": 1,
+      "wrong": 3,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-186#2"
+      ],
+      "length_ids": []
+     }
+    },
+    "dicts/n2/medium": {
+     "py4fal-ref": {
+      "answers": 4,
+      "questions": 2,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 4,
+      "questions": 2,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     }
+    },
+    "dicts/n3/large": {
+     "py4fal-ref": {
+      "answers": 20,
+      "questions": 5,
+      "right": 0,
+      "wrong": 20,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 20,
+      "questions": 5,
+      "right": 4,
+      "wrong": 16,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-386#0",
+       "py4fgen-386#1",
+       "py4fgen-476#2",
+       "py4fgen-476#3"
+      ],
+      "length_ids": []
+     }
+    },
+    "dicts/n3/medium": {
+     "py4fal-ref": {
+      "answers": 22,
+      "questions": 7,
+      "right": 0,
+      "wrong": 22,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 22,
+      "questions": 7,
+      "right": 4,
+      "wrong": 18,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-205#0",
+       "py4fgen-205#1",
+       "py4fgen-250#2",
+       "py4fgen-70#2"
+      ],
+      "length_ids": []
+     }
+    },
+    "dicts/n3/small": {
+     "py4fal-ref": {
+      "answers": 8,
+      "questions": 2,
+      "right": 0,
+      "wrong": 8,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 8,
+      "questions": 2,
+      "right": 1,
+      "wrong": 7,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-429#0"
+      ],
+      "length_ids": []
+     }
+    },
+    "lists/n2/large": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 0,
+      "wrong": 2,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 0,
+      "wrong": 2,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     }
+    },
+    "lists/n2/medium": {
+     "py4fal-ref": {
+      "answers": 10,
+      "questions": 4,
+      "right": 0,
+      "wrong": 10,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 10,
+      "questions": 4,
+      "right": 0,
+      "wrong": 9,
+      "length": 1,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [
+       "py4fgen-373#3"
+      ]
+     }
+    },
+    "lists/n3/large": {
+     "py4fal-ref": {
+      "answers": 10,
+      "questions": 3,
+      "right": 2,
+      "wrong": 8,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-17#0",
+       "py4fgen-17#1"
+      ],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 10,
+      "questions": 3,
+      "right": 2,
+      "wrong": 8,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-17#0",
+       "py4fgen-17#1"
+      ],
+      "length_ids": []
+     }
+    },
+    "lists/n3/medium": {
+     "py4fal-ref": {
+      "answers": 12,
+      "questions": 4,
+      "right": 1,
+      "wrong": 11,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-151#1"
+      ],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 12,
+      "questions": 4,
+      "right": 4,
+      "wrong": 8,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-106#0",
+       "py4fgen-106#2",
+       "py4fgen-106#3",
+       "py4fgen-151#1"
+      ],
+      "length_ids": []
+     }
+    },
+    "lists/n3/small": {
+     "py4fal-ref": {
+      "answers": 8,
+      "questions": 2,
+      "right": 1,
+      "wrong": 7,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-195#3"
+      ],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 8,
+      "questions": 2,
+      "right": 1,
+      "wrong": 7,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-195#3"
+      ],
+      "length_ids": []
+     }
+    },
+    "loops/n3/large": {
+     "py4fal-ref": {
+      "answers": 12,
+      "questions": 3,
+      "right": 0,
+      "wrong": 12,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 12,
+      "questions": 3,
+      "right": 4,
+      "wrong": 8,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-134#0",
+       "py4fgen-134#1",
+       "py4fgen-134#3",
+       "py4fgen-89#3"
+      ],
+      "length_ids": []
+     }
+    },
+    "loops/n3/medium": {
+     "py4fal-ref": {
+      "answers": 6,
+      "questions": 2,
+      "right": 0,
+      "wrong": 6,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 6,
+      "questions": 2,
+      "right": 0,
+      "wrong": 6,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     }
+    },
+    "loops/n3/small": {
+     "py4fal-ref": {
+      "answers": 8,
+      "questions": 4,
+      "right": 0,
+      "wrong": 8,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 8,
+      "questions": 4,
+      "right": 2,
+      "wrong": 6,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-42#2",
+       "py4fgen-42#3"
+      ],
+      "length_ids": []
+     }
+    },
+    "strings/n1/large": {
+     "py4fal-ref": {
+      "answers": 6,
+      "questions": 2,
+      "right": 0,
+      "wrong": 6,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 6,
+      "questions": 2,
+      "right": 0,
+      "wrong": 6,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     }
+    },
+    "strings/n2/large": {
+     "py4fal-ref": {
+      "answers": 8,
+      "questions": 2,
+      "right": 0,
+      "wrong": 8,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 8,
+      "questions": 2,
+      "right": 2,
+      "wrong": 6,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-437#2",
+       "py4fgen-437#3"
+      ],
+      "length_ids": []
+     }
+    },
+    "strings/n3/large": {
+     "py4fal-ref": {
+      "answers": 4,
+      "questions": 2,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 4,
+      "questions": 2,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     }
+    },
+    "strings/n3/medium": {
+     "py4fal-ref": {
+      "answers": 10,
+      "questions": 4,
+      "right": 0,
+      "wrong": 10,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 10,
+      "questions": 4,
+      "right": 0,
+      "wrong": 10,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     }
+    },
+    "strings/n3/small": {
+     "py4fal-ref": {
+      "answers": 6,
+      "questions": 2,
+      "right": 0,
+      "wrong": 6,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     },
+     "py4fal": {
+      "answers": 6,
+      "questions": 2,
+      "right": 0,
+      "wrong": 6,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": []
+     }
+    }
+   },
+   "reader": "not given: read-ban's lists do not fix each arm's reader-right set (answers right in both arms)"
+  },
+  "armed_only": {
+   "armed": {
+    "pairs": 80,
+    "questions": 30,
+    "rule, length wrong (headline)": {
+     "ban_only": 27,
+     "ref_only": 0,
+     "lead": 27,
+     "p": 7.450580596923828e-09,
+     "ban_only_q": 16,
+     "ref_only_ids": []
+    },
+    "reader, length wrong": {
+     "ban_only": 23,
+     "ref_only": 0,
+     "lead": 23,
+     "p": 1.1920928955078125e-07,
+     "ban_only_q": 15,
+     "ref_only_ids": []
+    },
+    "corrected": {
+     "ban_only": 20,
+     "ref_only": 0,
+     "lead": 20,
+     "p": 9.5367431640625e-07,
+     "ban_only_q": 14,
+     "ref_only_ids": []
+    },
+    "plain rule (runaways as scored)": {
+     "ban_only": 29,
+     "ref_only": 0,
+     "lead": 29,
+     "p": 1.862645149230957e-09,
+     "ban_only_q": 17,
+     "ref_only_ids": []
+    },
+    "plain reader (runaways as scored)": {
+     "ban_only": 24,
+     "ref_only": 0,
+     "lead": 24,
+     "p": 5.960464477539063e-08,
+     "ban_only_q": 15,
+     "ref_only_ids": []
+    },
+    "rule_length_wrong_right": {
+     "ref": 0,
+     "ban": 27
+    },
+    "ban_arm_answers_with_a_ban_step": 78
+   },
+   "not_armed": {
+    "pairs": 124,
+    "questions": 44,
+    "rule, length wrong (headline)": {
+     "ban_only": 0,
+     "ref_only": 0,
+     "lead": 0,
+     "p": 1.0,
+     "ban_only_q": 0,
+     "ref_only_ids": []
+    },
+    "reader, length wrong": {
+     "ban_only": 0,
+     "ref_only": 0,
+     "lead": 0,
+     "p": 1.0,
+     "ban_only_q": 0,
+     "ref_only_ids": []
+    },
+    "corrected": {
+     "ban_only": 0,
+     "ref_only": 0,
+     "lead": 0,
+     "p": 1.0,
+     "ban_only_q": 0,
+     "ref_only_ids": []
+    },
+    "plain rule (runaways as scored)": {
+     "ban_only": 0,
+     "ref_only": 0,
+     "lead": 0,
+     "p": 1.0,
+     "ban_only_q": 0,
+     "ref_only_ids": []
+    },
+    "plain reader (runaways as scored)": {
+     "ban_only": 0,
+     "ref_only": 0,
+     "lead": 0,
+     "p": 1.0,
+     "ban_only_q": 0,
+     "ref_only_ids": []
+    },
+    "rule_length_wrong_right": {
+     "ref": 4,
+     "ban": 4
+    },
+    "ban_arm_answers_with_a_ban_step": 1
+   },
+   "note": "the reader's per-arm right totals per partition are not given: they need the answers right in both arms, which read-ban's lists do not hold and verdicts are not opened"
+  }
  }
 }

@@ -1,8 +1,8 @@
 # fresh-1211 FINAL half, fork stage, pair py4fal, on LANTA (2026-12-17)
 
-**State: READ-PENDING (no answer read).** This record was started before any answer of the final half was read. It holds the setup,
-the jobs' Slurm states and the runner's health fields only (pass-check, the judge's verdict, record counts, hit keys); no reply,
-gold, box value, verdict or right count was read for it, except the one exposure below.
+**State: read once by A10 on 2026-12-18: `outcomes.pass`, "py4fal confirmed on fresh-1211's final half"** (section "The read"
+below). The sections up to "Finish on the PC" were written before any answer of the final half was read and hold the setup, the
+jobs' Slurm states and the runner's health fields only, except the exposures named there. fresh-1211 is now wholly development rows.
 
 Read rules: `results/modules-1205/py4f-fresh-read-rules.json`, addendum **A10** (commit `a5abc08`: the confirmation of `py4fal` on
 fresh-1211's final half; only the rows change, every rule of A1-A9 the arm half ran under holds as written) and the bank addendum
@@ -138,9 +138,8 @@ pass_bound: `pass` on rule and reader (lead 27 and 23 with 0 extra losses). Stop
 (right -> wrong with and without a ban step 0, banned spelling equal to the box value 0, banned token taken 0, more than 2 answer
 rewinds 0, an answer close on a value proved false 0). Classes of py4fal's right answers (rule): guided by software 28, the model's
 own 5 (ref: the model's own 4). Finishes: ref 204 stop; py4fal 202 stop, 2 `length` (sticky, wrong: py4fgen-373#3, py4fgen-98#0).
-Continuation tokens: ref 77,593, py4fal 710,496 (the ban arm keeps writing after a ban step where the reference stops on the false
-value; the two runaways are inside that total and not split out here). false_ended_no_ban_hit 4 answers / 2 questions in each arm
-(PB-52's case, a diagnostic; no verdict changes).
+Continuation tokens: ref 77,593, py4fal 710,496; the two runaways and the cause are split out under "Beside the outcome" below.
+false_ended_no_ban_hit 4 answers / 2 questions in each arm (PB-52's case, a diagnostic; no verdict changes).
 
 **Trade-off, right bank: 24 pairs, 10 questions: py4fal-ref 24 right, py4fal 24 right, rule and reader; 0 right -> wrong.**
 
@@ -166,16 +165,130 @@ rows (fresh-1211 wholly development rows).
   attempt, whose 3 hit answers were rerun in -r2 (A5 rule d). A11 `settled_2026_12_18.kv_growth_term` takes the larger growth (34,949)
   into fresh-1217's KV fit.
 
+### Beside the outcome (A10 `read.headline` and `read.beside`; added 2026-12-18 after the read, none changes the verdict)
+
+Printed by `scripts/pc/f1211_final_read.py` (extended, test `tools/test_f1211_final_read.py`, 11 tests OK) from the same read files
+plus the room bank's `records.json` per arm over the shard chains (c02 then c02-r2: the first attempt's record stands, -r2's replace
+only c02's `hit` keys); verdicts were not opened. The merged records are gated against the read file (204 pairs a arm, finishes,
+continuation tokens 77,593 / 710,496, plain rule right 4 / 33, the two `length` ids) and the read refuses on a mismatch. Tried first
+on the arm half (development rows): it gives that record's numbers (by question 16 / 1 p 1.4e-04 and 14 / 1 p 4.9e-04; 54 of 56 armed
+answers with a ban step; runaways 252,938 + 244,068; the touches and the cell table of `../fresh1211-fork-2026-12-16/A5-LEFTOVERS.md`).
+All numbers below are in `results/modules-1205/py4f-fresh1211-final-read.json` (keys `primary_room.by_question`, `.touches`,
+`.tokens_cause`, `.ref_stop_keys`, `room_records`).
+
+**By question (room bank, 64 q; a question counts for one arm when it has a pair only that arm got right and none the other way):**
+
+| score | py4fal-only q | ref-only q | q on both sides | one-sided sign p over q | pairs, exact p |
+|---|---|---|---|---|---|
+| rule, length wrong (headline) | 16 | 0 | 0 | 1.5e-05 | 27 vs 0, 7.5e-09 |
+| reader, length wrong | 15 | 0 | 0 | 3.1e-05 | 23 vs 0, 1.2e-07 |
+| corrected | 14 | 0 | 0 | 6.1e-05 | 20 vs 0, 9.5e-07 |
+| plain rule (runaways as scored) | 17 | 0 | 0 | 7.6e-06 | 29 vs 0 |
+| plain reader (runaways as scored) | 15 | 0 | 0 | 3.1e-05 | 24 vs 0 |
+
+(The read JSON's `p` fields print 0.0, rounded; the exact p is from the counts, `p_exact`.)
+
+**Armed-only counts (A10 `read.primary` rule a: the unarmed forks stay in the pooled pairs; these are beside).** The partition is
+the frozen tree `run-8e0d7d1`'s own arming test on the room bank's rows (`scripts/pc/f1211_armed_keys.py`, which reproduces A10b's
+sha16s before writing the keys: armed `aa51d55c73df0fb2` / pairs `9a043243682d62db`, not armed `6e9a615fe8b252a9` / `43ef1d58960baa7c`).
+
+| partition | pairs (q) | rule, length wrong: ref right / py4fal right; only py4fal / only ref (q), p | reader, length wrong: only py4fal / only ref (q), p | corrected only py4fal / only ref |
+|---|---|---|---|---|
+| armed | 80 (30) | 0 / 27; 27 / 0 (16 q), 7.5e-09 | 23 / 0 (15 q), 1.2e-07 | 20 / 0 |
+| not armed | 124 (44) | 4 / 4; 0 / 0 | 0 / 0 | 0 / 0 |
+
+The reader's per-arm totals per partition are not given (they need the answers right in both arms, which read-ban's lists do not
+hold, and verdicts are not opened). py4fal answers with a ban step: 78 of the 80 armed (not: `py4fgen-214#2`, `-214#3`), 1 of the 124
+not armed (`py4fgen-61#2`, 3 ban steps, finish stop, rule wrong: armed later in its reply, not at the fork start).
+
+**Every touch (room bank, py4fal; read-ban `audit`, split by answers that ended right and wrong by the plain rule, so the 33 right
+include the two `length` runaways the headline counts wrong):**
+
+| answers | answers with a ban | ban steps | bans of a value proved false | bans of a value not proved false | banned token taken |
+|---|---|---|---|---|---|
+| ended right, 33 | 29 | 8,373 | 28,182 | 0 | 0 |
+| ended wrong, 171 | 50 | 6,470 | 8,708 | 0 | 0 |
+
+In all 14,843 ban steps over 79 answers / 30 q; `withheld`: 889 steps over 79 answers / 30 q, of
+them `token_in_ban` 729 steps (76 answers / 30 q). No value steered, no close on a value, no return (0 in every audit field besides the bans). `ban_read_unknown`:
+88 steps, 5 answers / 4 q (ban arm), 0 (reference). The answer acts: py4fal answer rewind 63 answers / 35 q (rule right 21, reader
+16), answer close 59 / 34 (21, 17); py4fal-ref rewind 10 / 8 (2, 2), close 8 / 7 (2, 2). After a ban (`after_ban`): py4fal's reply
+wrote the box value in 27 answers (16 q), another false value 40 (18 q), no readable value 10 (6 q), stuck 2 (2 q); the reference
+wrote a value proved false (past the ban) in 73 answers (28 q), another false value 6 (3 q). Right bank: 71 ban steps, 78 bans, all
+of values proved false and all on answers that ended right (24); 0 on wrong answers. (The 15,334 `code ban` events of the post-read
+check count every arm folder of every attempt, c02's dead one included; the 14,843 here are the read's pairs only.)
+
+**Runaways apart (PB-51):** py4fal `py4fgen-373#3` 251,702 continuation tokens (3,237 ban steps) and `py4fgen-98#0` 243,785 (501),
+together 495,487; both sticky, finish `length`, wrong. Without them: py4fal 215,009 over 202 answers against py4fal-ref 77,436 over
+the same 202 (the reference has no `length` answer; its two answers on those keys took 157 tokens).
+
+**The tokens' cause, as the fields show it.** read-ban's `tokens_and_time` splits each arm by an answer act in that arm (different
+answers in each arm, not paired): py4fal 64 answers / 35 q touched by an answer act, 437,172 tokens, 23,590.7 s; the other 140 / 58 q,
+273,324 tokens, 6,167.7 s. py4fal-ref 10 / 8 q touched, 40,398 tokens, 2,043.3 s; the other 194 / 64 q, 37,195 tokens, 3,211.4 s.
+`parting` (counts only, no tokens): identical first reply 105 answers / 44 q; parted at a step that carried the ban 68 / 28; parted
+before the first ban (path noise) 31 / 20. Paired by key on the records outside the runaways (the arm half's split,
+`f1211_a5_leftovers.token_split`): parted at a ban step 66 answers / 28 q, py4fal 143,644 against ref 2,739; a ban step, parted
+elsewhere (path noise) 9 / 5, 20,747 against 7,874; a ban step, identical first reply 2 / 1, 54 against 54; no ban step, an answer act
+in either arm 9 / 7, 29,922 against 46,961; no ban step, no act (path noise) 116 / 45, 20,642 against 19,808. So the excess sits
+in the answers that part at a ban step and in the two runaways; what the model writes in those tokens is not read (no text was read).
+
+**The `ref:` stop keys** (the reference's own diagnostics, never a stop): "a return on a reply the reader calls the gold's
+(misread)" none, "more than ROUTE_RETURNS (2) returns" none, on both banks.
+
+**Per cell (family / nesting / size, joined by id from the final half's rows file `gen-final.jsonl`; room bank; right = rule right
+and finish stop, length = finish `length`, wrong whatever the rule says).** The reader per cell is not given: read-ban's lists do not
+fix each arm's reader-right set when answers are right in both arms (4 here).
+
+| cell | answers (q) | ref right / wrong | py4fal right / wrong / length |
+|---|---|---|---|
+| arith/n1/medium | 2 (1) | 0 / 2 | 1 / 1 / 0 |
+| arith/n2/large | 4 (1) | 0 / 4 | 0 / 4 / 0 |
+| arith/n2/medium | 2 (1) | 0 / 2 | 2 / 0 / 0 |
+| arith/n3/large | 16 (4) | 0 / 16 | 1 / 14 / 1 |
+| arith/n3/medium | 20 (5) | 0 / 20 | 2 / 18 / 0 |
+| arith/n3/small | 4 (1) | 0 / 4 | 1 / 3 / 0 |
+| dicts/n2/medium | 4 (2) | 0 / 4 | 0 / 4 / 0 |
+| dicts/n3/large | 20 (5) | 0 / 20 | 4 / 16 / 0 |
+| dicts/n3/medium | 22 (7) | 0 / 22 | 4 / 18 / 0 |
+| dicts/n3/small | 8 (2) | 0 / 8 | 1 / 7 / 0 |
+| lists/n2/large | 2 (1) | 0 / 2 | 0 / 2 / 0 |
+| lists/n2/medium | 10 (4) | 0 / 10 | 0 / 9 / 1 |
+| lists/n3/large | 10 (3) | 2 / 8 | 2 / 8 / 0 |
+| lists/n3/medium | 12 (4) | 1 / 11 | 4 / 8 / 0 |
+| lists/n3/small | 8 (2) | 1 / 7 | 1 / 7 / 0 |
+| loops/n3/large | 12 (3) | 0 / 12 | 4 / 8 / 0 |
+| loops/n3/medium | 6 (2) | 0 / 6 | 0 / 6 / 0 |
+| loops/n3/small | 8 (4) | 0 / 8 | 2 / 6 / 0 |
+| strings/n1/large | 6 (2) | 0 / 6 | 0 / 6 / 0 |
+| strings/n2/large | 8 (2) | 0 / 8 | 2 / 6 / 0 |
+| strings/n3/large | 4 (2) | 0 / 4 | 0 / 4 / 0 |
+| strings/n3/medium | 10 (4) | 0 / 10 | 0 / 10 / 0 |
+| strings/n3/small | 6 (2) | 0 / 6 | 0 / 6 / 0 |
+
+**`ban_trace_watch.py --check` (A8 `read_beside.watch_and_kv`), over the 11 ban traces copied back (`fork-*/*/ban-trace.jsonl`,
+both arms, every attempt; counts and times only):** it fires on one folder only, c02's dead attempt (job 6815944): py4fal
+`py4fgen-373#2` and `py4fgen-373#3`, the mean of the last 1,024 asks 934.8 and 932.7 ms (median 30.4 ms both), held past 100 ms for
+2,656.2 and 2,595.3 s (the rule: 900 s). Every other folder, c02-r2 included, gives no stop (c02-r2 alone: no stop). These are two of
+c02's three `hit` keys, rerun in -r2 under rule d (where `py4fgen-373#3` finished `length`, sticky). A finding beside, as A8 asks it
+read: the slow mode (PB-46 (i)) held on c02's dead attempt, the attempt the livelock watcher stopped; the read's pairs take those keys
+from -r2, so no answer in the counts comes from the slow attempt.
+
+**The unit suite on the runner commit `23aad3a`** is cited from the session handoff note ("Suite 23aad3a OK 2946"); no log of it was
+found by name under `D:/Github/mip-research` or `C:/Users/xenod/mip-work` (`*23aad3a*`), so it rests on the note only.
+
 ## What remains, in order
 
-1. c03 (6815945) and c02-r2 (6816993) run; -r3 for c02 only if -r2 dies (rule d).
-2. The LANTA session dropped on 2026-12-17 in the afternoon (connection reset); the jobs continue. The copy-back and the read wait
-   for the developer's 2FA.
-3. Copy back by A8's draft `copy_back` (A10 `fork_stage.copy_back`: pack-back.sh on LANTA, unpack-back.sh on the PC, into
-   `D:/mip-back/f1211final-py4fal`, never C:), then `scripts/lanta/finish-on-pc.sh` per chain (API reader on every attempt,
-   read-ban over the attempts, verdict gate, DONE), then read-ban `--shard` over the 4 room shards (A10 `read.where`).
-4. Before any result: count `stream action` / `stream action refused` events in every fork record of the stage (A8 tripwire,
-   PB-47's restore); the master reads any hit first.
-5. One read by A10 (primary: room bank, pass rule lead >= 2, p < 0.05, rule and reader; stops of A8; trade-off on the right bank),
-   with the outcome A10 names (confirmed on the final half / stop / no pass / unresolved). No rerun of the stage to reach a pass.
-   Once read, the final half is development rows (fresh-1211 then wholly development rows).
+Steps 1-5 of this record are done:
+
+1. **Done.** c03 (6815945) and c02-r2 (6816993) ran; both alive by the rule (dead.json), so no -r3 (section "Why c03 and c02-r2 show
+   FAILED").
+2. **Done.** The 2FA was entered and the session restored; the copy-back ran 2026-12-17 ~23:40-23:55.
+3. **Done.** Copy-back by A10 `fork_stage.copy_back` into `D:/mip-back/f1211final-py4fal` (sha-checked), finish-on-pc.sh rc 0 per
+   chain, read-ban `--shard` over the 4 room shards exit 0 (sections "Copy-back" and "Finish on the PC").
+4. **Done.** A8 tripwire: 0 `stream action` / `stream action refused` events in 457 records; nothing to read first.
+5. **Done, read once 2026-12-18:** A10 `outcomes.pass`, "py4fal confirmed on fresh-1211's final half" (section "The read"); no rerun,
+   no config chosen; the final half is development rows, so fresh-1211 is wholly development rows.
+
+What follows: AGENTS.md step 5's fresh set nobody has read, **A11 / `fresh-1217`** (manifest
+`results/modules-1205/py4f-fresh1217-manifest.json`; A11 `settled_2026_12_18` in the read rules, its KV growth term 34,949 from
+item 8 above): its own addendum, generation and run. Until it is read the record says "confirmed on the final half", never "confirmed".
