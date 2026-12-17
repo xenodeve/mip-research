@@ -61,6 +61,8 @@ count for shard c02, over the 48 of 50 answers done at that moment. It is a coun
 no reply, no id beyond the shard. It is recorded here; the read's rules are fixed (A10) and no rule, row or config is chosen from it.
 
 2026-12-17: an A5-leftovers subagent listed the directories modules-cpu/py4f/fresh-1211/ and results/modules-1205/, which showed final-half file names (gen-final.jsonl, py4f-fresh1211-final-*.json); names only, no file opened, no content seen.
+2026-12-17: the fresh-1217 driver subagent ran `ls .../modules-cpu/py4f/ | grep -i 1217`, which read the parent folder's entry names (fresh-1211-final among them); nothing printed, nothing opened.
+2026-12-17: a plan-editing subagent (TL4-TL6 room, SE5 readiness) ran `ls results/*/ | grep -i "se3\|se5\|bank"`, which scanned every results folder's entry names (results/lanta/ and results/modules-1205/ among them) and printed one final-half file name (`py4f-fresh1211-final-bank-addendum.json`); names only, no file opened, no content seen.
 
 ## What remains, in order
 
