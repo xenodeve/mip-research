@@ -70,6 +70,15 @@ class Fresh1211Default(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 F.main(['manifest', '--manifest', M1217])
 
+    def test_manifest_step_refuses_to_rewrite_the_pinned_1211_manifest(self):
+        with mock.patch.object(F, 'scan_stem', boom):
+            with self.assertRaises(SystemExit) as e:
+                F.main(['manifest'])
+        self.assertIn('pinned', str(e.exception))
+
+    def test_py2_pool_regenerates_as_pinned(self):
+        self.assertEqual(F.pool_sha16(*F.POOLS['PY2 pool']), F.PY2_POOL_SHA16)
+
     def test_gen_without_manifest_keeps_its_defaults(self):
         seen = {}
         with mock.patch.object(F, 'cmd_gen', lambda a: seen.update(vars(a))):
@@ -158,7 +167,8 @@ class StemScan(unittest.TestCase):
     def test_excluded(self):
         for p in ('C:/Users/xenod/mip-work/bed4/fp-py4fgf-c03', 'D:/mip-work-d/x.json', 'D:/mip-back/f1211final-py4fal/a.json',
                   'C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211-final', 'C:/x/modules-cpu/py4f/fresh-1211/gen-final.jsonl',
-                  'D:/r/results/modules-1205/py4f-fresh1211-final-peak-headroom.json'):
+                  'D:/r/results/modules-1205/py4f-fresh1211-final-peak-headroom.json', 'C:/w/bed4/fp-x/triage.json',
+                  'C:/w/bed4/fp-x/verdicts.json', 'C:/w/bed4/fp-x/inflight.jsonl'):
             self.assertTrue(F.excluded(p), p)
         for p in ('C:/Users/xenod/mip-work/bed4/fp-py4fg-c03', 'C:/x/modules-cpu/py4f/fresh-1211/gen-arm.jsonl',
                   'D:/r/results/modules-1205/py4f-fresh1217-manifest.json'):

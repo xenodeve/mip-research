@@ -111,6 +111,8 @@ def scan_stem(roots, stem=STEM):
 def cmd_manifest(a):
     if getattr(a, 'manifest', None):
         raise SystemExit('a manifest given is pinned already: `check` verifies it; nothing is written')
+    if (ROOT / MANIFEST).exists():   # 2026-12-17: committed since a6902cd; the unpruned scan below would read fresh-1211's final half
+        raise SystemExit(f'{MANIFEST} exists (pinned): it is never rewritten and the work folder is not scanned')
     ids = [rid(n) for n in range(a.count)]
     seen, hits = scan_stem([WORK, ROOT / 'results'])
     hits = [h for h in hits if not h.replace('\\', '/').endswith(MANIFEST) and not h.replace('\\', '/').endswith(IDS)]
@@ -215,6 +217,9 @@ FINAL_HALF_POOLS = {'fresh-1211 pool'}   # regenerating it touches fresh-1211's 
 EXCLUDE_PARTS = ('fresh-1211-final', 'fresh1211-final', 'f1211final', 'gen-final.jsonl')   # a path part containing one is pruned
 EXCLUDE_PREFIXES = ('fp-py4fgf',)                                                          # a path part starting with one
 EXCLUDE_ROOTS = ('D:/mip-work-d', 'D:/mip-back')                                           # never walked
+EXCLUDE_NAMES = ('triage.json', 'verdicts.json', 'inflight.jsonl')   # never opened by an agent (the briefs' rule): not byte-read either
+PY2_POOL_SHA16 = 'd14c2023fc6d295a'   # pool_sha16 of PY2's 480 (py2_gen.py unchanged since a6902cd), fixed 2026-12-17 before any gen of
+                                      # fresh-1217; a6902cd's old_pool_check value 20a40148d4e7cc87 is in a JSON form not reproduced
 READ_RULES = 'results/modules-1205/py4f-fresh-read-rules.json'
 
 
@@ -279,7 +284,10 @@ def excluded(path):
     p = str(path).replace('\\', '/')
     if any(p.lower().startswith(r.lower()) for r in EXCLUDE_ROOTS):
         return True
-    return any(any(x in part for x in EXCLUDE_PARTS) or part.startswith(EXCLUDE_PREFIXES) for part in p.split('/'))
+    parts = p.split('/')
+    if parts[-1] in EXCLUDE_NAMES:
+        return True
+    return any(any(x in part for x in EXCLUDE_PARTS) or part.startswith(EXCLUDE_PREFIXES) for part in parts)
 
 
 def scan_stem_pruned(roots, stem, allow=()):
@@ -342,6 +350,8 @@ def gen_manifest(a, program=G.program, oracle=G.oracle, runner_factory=None, tab
         raise SystemExit(f'the stem {cfg["stem"]!r} is already in {len(hits)} files (first: {hits[0]}): ids would not be new')
     table = POOLS if table is None else table
     before = {lb: pool_sha16(*table[lb], program=program) for lb in cfg['pools']}
+    if table is POOLS and 'PY2 pool' in before and before['PY2 pool'] != PY2_POOL_SHA16:
+        raise SystemExit('PY2\'s pool does not regenerate as pinned (PY2_POOL_SHA16): the dedup by regeneration would be unsound')
     old = old_pool_hashes(cfg['pools'], program=program, table=table)
     out = Path(a.out or cfg['out'])
     out.mkdir(parents=True, exist_ok=True)
