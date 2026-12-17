@@ -1,0 +1,77 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SE5 (Next up item 4) and SE3 arm (b): readiness, checked in code 2026-12-17 (CPU)",
+ "date": "2026-12-17",
+ "room_source": "C:/Users/xenod/mip-work/search/se3-fork-se2-own/{fact,none}/records.json (the 2026-12-03 own-tier fork run, frozen run-3fb6734; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti), read by an inline script over `id`, `orig_key`, `right` only (rule score); development rows (the tune side, read 2026-12-03)",
+ "room": {
+  "fact": {
+   "popqa": {
+    "answers": 102,
+    "wrong": 80,
+    "q": 35,
+    "forks": 51,
+    "forks_with_wrong": 45,
+    "q_with_wrong": 32,
+    "q_never_right": 22
+   },
+   "simpleqa": {
+    "answers": 8,
+    "wrong": 2,
+    "q": 3,
+    "forks": 4,
+    "forks_with_wrong": 2,
+    "q_with_wrong": 2,
+    "q_never_right": 0
+   },
+   "all": {
+    "answers": 110,
+    "wrong": 82,
+    "q": 38,
+    "forks": 55,
+    "forks_with_wrong": 47,
+    "q_with_wrong": 34,
+    "q_never_right": 22
+   }
+  },
+  "none": {
+   "popqa": {
+    "answers": 102,
+    "wrong": 96,
+    "q": 35,
+    "forks": 51,
+    "q_with_wrong": 32,
+    "q_never_right": 32
+   },
+   "simpleqa": {
+    "answers": 8,
+    "wrong": 8,
+    "q": 3,
+    "forks": 4,
+    "q_with_wrong": 3,
+    "q_never_right": 3
+   }
+  }
+ },
+ "room_note": "SE5 asks for PopQA and SimpleQA paired both; the own-tier bank holds 3 SimpleQA q (2 with a fact_line wrong answer), so the look indicates on PopQA only. The 55 forks are fact_line's eligible set; passage and subject_relation pass the voice filter and the spelling check with longer text, so their eligible forks are not known until counted on CPU (the first step before the run)",
+ "se5_built": {
+  "code": "tools/igc/search_steer.py make_retriever (oracle with a form: Context(store, dump)), extract; tools/igc/fork_probe.py --kind search --arm fact --search-form",
+  "tests": "tools/test_se3_search_fork.py (incl. the oracle with passage) and tools/test_search_steer.py"
+ },
+ "se5_gate": {
+  "sets": [
+   "search-form-passage",
+   "search-form-subject"
+  ],
+  "retriever_in_the_sets": "dk1 (the oracle-with-form path is covered by unit tests only)",
+  "runner_note": "the gate runs tir4b; no gate set runs fork_probe, which the fork look uses (the same holds for arm (b))",
+  "stamps": {
+   "8e0d7d1": "LANTA compute-limited, CPU, 81 sets, nothing skipped, both sets pass; search code, runner, tir4b.py, mip_channel.py, mip_planner.py unchanged from 8e0d7d1 to HEAD",
+   "5317b1b": "the PC's last stamp (2026-12-15), 81 sets, nothing skipped, both sets pass; tir4b.py changed after it (87 lines)"
+  }
+ },
+ "arm_b": {
+  "built": "fork_probe --kind search --arm call-bias|call-force; tool_dispatch.py `search`; mip_planner `call open`; tools/test_se3_search_fork.py",
+  "gate": "in no gate set: no MODULE_SETS entry (scripts/colab/smoke_l4.py) opens the `search` call, no Q3 stamp names call-bias or call-force, preflight.py / integration_gate.py run no fork_probe set; arm (b) has no tir4b flag, so a gate set for it would be a fork_probe set",
+  "record": "IV-S2: a gated opening opened 0 of 9 on record (PB-29)"
+ },
+ "recommendation": "SE5 first (Next up item 4, a development look); arm (b) waits for a gate set"
+}

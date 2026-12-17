@@ -20,14 +20,18 @@
   ],
   "B1 fresh set, whole bed (tlfresh), antiloop arm": [
    "C:\\Users\\xenod\\mip-work\\bed4\\fp-tlfresh-antiloop\\antiloop"
+  ],
+  "B1 final half, control (tlfinal)": [
+   "C:\\Users\\xenod\\mip-work\\bed4\\fp-tlfinal-control\\control"
   ]
  },
- "not_counted": "the miss and right-bank reruns (fp-tlmiss, fp-tlfmiss, fp-tlfmiss2, fp-tlfright*, fp-tlfinal-control, fp-tll10, fp-tlfresh-r8) are subsets or another stage of these beds and are not pooled with them",
+ "not_counted": "the miss and right-bank reruns (fp-tlmiss, fp-tlfmiss, fp-tlfmiss2, fp-tlfright*, fp-tll10, fp-tlfresh-r8) are subsets or another stage of these beds and are not pooled with them; fp-tl3-notools and the probes have no tools",
+ "tl3_check_note": "the room keys (F1, F2 wrong-differs, F3, tool errors) reproduce tl3-pass.json exactly; final_equals_result reads 191 / 101 q against TL3's 190 / 100 q: one right M answer more, inferred (not checked) to be the one TL3 counted not exactly checkable",
  "summary": {
-  "TL4 (F1, the call not made)": "no room: no finished L or M answer opened no call, in every bed and arm (TL3 0, TL-gap 0, fresh 0). Answers with fewer ok calls than min_calls are calls made whose lookups missed by name (`no entry`), not calls missed: TL3 1 / 1 q (M), TL-gap control 2 / 2 q (M), fresh control 4 / 3 q (L 2 q with no ok call, M 1 q), fresh antiloop 3 / 2 q (L), all wrong. TL4 opens a call; it does not fix a miscopied name. Every call is after </think> (TL3 449 of 449; TL-gap 543 and 571; fresh 1,102 and 1,650 of 1,652, 2 in the thinking on the antiloop arm), where TL4 (first thinking only) does not act.",
-  "TL5 (F2, the result not trusted)": "no room in the final on control: wrong answers whose final differs from the exact result 0 (TL3, TL-gap, fresh); on the fresh antiloop arm 2 / 1 q (N). Restatements of a returned quantity with another value in a thinking (TL5 own place): TL-gap control 4 / 3 q, fresh control 5 / 4 q, all on right answers; fresh antiloop 8 / 6 q, 1 / 1 q (M) wrong. Wrong answers with an exact result and no boxed final (stuck or livelocked; the anti-loop's room, not TL5's): TL-gap control 6 / 6 q, fresh control 11 / 9 q, 0 on the antiloop arms.",
-  "TL6 (F3, the call malformed)": "no room beyond TL3: malformed calls TL3 1 / 1 q (M), TL-gap 0 (both arms), fresh 0 (both arms); unclosed calls 0. Tool errors apart (`no entry` lookups and calc refusals, schema-valid calls).",
-  "where room is": "none reaches 2 distinct questions of a wrong answer a mechanism could change at its own place on control; the largest is TL4-adjacent miscopied lookups (fresh control 3 q), which is not the call TL4 opens."
+  "TL4 (F1, the call not made)": "no room: no finished L or M answer opened no call, in any bed or arm counted (TL3 0; TL-gap, fresh and final-half control 0; both antiloop arms 0). Answers with fewer ok calls than min_calls are calls made whose lookups missed by name (`no entry`), not calls missed: TL3 1 / 1 q (M), TL-gap control 2 / 2 q (M), fresh control 4 / 3 q (L 2 q with no ok call, M 1 q), fresh antiloop 3 / 2 q (L), final-half control 8 / 5 q (L 2, M 3), all wrong. TL4 opens a call; it does not fix a miscopied name. Every call is after </think> but 2 of 1,652 (fresh antiloop) and 5 of 1,337 (final-half control), where TL4 (first thinking only) does not act.",
+  "TL5 (F2, the result not trusted)": "two places, apart. In the final (where nothing steers): wrong answers whose final differs from the exact result 0 on TL3, TL-gap and fresh control; 1 q (N, 2 answers) on the fresh antiloop arm; 1 q (N) on the final-half control. In a thinking (TL5 own place), restatements of a returned quantity with another value: TL-gap control 3 q, fresh control 4 q, final-half control 8 q, all on right answers; fresh antiloop 6 q, of which 1 q (M) on a wrong answer. Wrong answers with an exact result and no boxed final (finish stuck, but 1 stop on TL-gap: the anti-loop's room, not TL5's): TL-gap control 6 / 6 q, fresh control 11 / 9 q, final-half control 15 / 13 q, 0 on the antiloop arms.",
+  "TL6 (F3, the call malformed)": "no room beyond TL3: malformed calls TL3 1 / 1 q (M), 0 on every later bed and arm; one answer with an unclosed call (final-half control, M, 1 q). Tool errors apart (`no entry` lookups and calc refusals, schema-valid calls).",
+  "where room is": "at its own place on control, no mechanism reaches 2 distinct questions of a wrong answer: TL4 0, TL5 0 (1 q on an antiloop arm), TL6 at most 1 q per bed. The largest count is the miscopied lookups (final-half control 5 q), which is not the call TL4 opens."
  },
  "results": {
   "B1 arm half, TL3 (frozen 2afd840)": {
@@ -291,6 +295,40 @@
       "B1-N-014#0",
       "B1-N-021#0",
       "B1-N-034#1",
+      "B1-N-079#1",
+      "B1-N-086#0"
+     ]
+    },
+    "F2 wrong, a result, no boxed final, finish stop": {
+     "answers": 1,
+     "questions": 1,
+     "by_family": {
+      "N": {
+       "answers": 1,
+       "questions": 1
+      }
+     },
+     "ids": [
+      "B1-N-034#1"
+     ]
+    },
+    "F2 wrong, a result, no boxed final, finish stuck": {
+     "answers": 5,
+     "questions": 5,
+     "by_family": {
+      "M": {
+       "answers": 1,
+       "questions": 1
+      },
+      "N": {
+       "answers": 4,
+       "questions": 4
+      }
+     },
+     "ids": [
+      "B1-M-062#0",
+      "B1-N-014#0",
+      "B1-N-021#0",
       "B1-N-079#1",
       "B1-N-086#0"
      ]
@@ -665,6 +703,33 @@
       "B1F-N-049#1"
      ]
     },
+    "F2 wrong, a result, no boxed final, finish stuck": {
+     "answers": 11,
+     "questions": 9,
+     "by_family": {
+      "M": {
+       "answers": 3,
+       "questions": 2
+      },
+      "N": {
+       "answers": 8,
+       "questions": 7
+      }
+     },
+     "ids": [
+      "B1F-M-002#1",
+      "B1F-M-050#0",
+      "B1F-M-050#1",
+      "B1F-N-001#0",
+      "B1F-N-009#0",
+      "B1F-N-014#1",
+      "B1F-N-029#0",
+      "B1F-N-031#1",
+      "B1F-N-044#0",
+      "B1F-N-044#1",
+      "B1F-N-049#1"
+     ]
+    },
     "TL5 restated other value in a thinking": {
      "answers": 5,
      "questions": 4,
@@ -972,6 +1037,320 @@
     "apart: other tool error calls": 10,
     "calls, place reply": 1650,
     "calls, place think": 2
+   }
+  },
+  "B1 final half, control (tlfinal)": {
+   "answers": 480,
+   "questions": 240,
+   "rule_right": 451,
+   "counts": {
+    "F1 L+M finished": {
+     "answers": 304,
+     "questions": 152,
+     "by_family": {
+      "L": {
+       "answers": 172,
+       "questions": 86
+      },
+      "M": {
+       "answers": 132,
+       "questions": 66
+      }
+     }
+    },
+    "F1 fewer ok calls than min_calls": {
+     "answers": 8,
+     "questions": 5,
+     "by_family": {
+      "L": {
+       "answers": 3,
+       "questions": 2
+      },
+      "M": {
+       "answers": 5,
+       "questions": 3
+      }
+     },
+     "ids": [
+      "B1-L-016#0",
+      "B1-L-144#0",
+      "B1-L-144#1",
+      "B1-M-011#0",
+      "B1-M-011#1",
+      "B1-M-041#0",
+      "B1-M-041#1",
+      "B1-M-042#0"
+     ]
+    },
+    "F1 fewer ok calls than min_calls, wrong": {
+     "answers": 8,
+     "questions": 5,
+     "by_family": {
+      "L": {
+       "answers": 3,
+       "questions": 2
+      },
+      "M": {
+       "answers": 5,
+       "questions": 3
+      }
+     },
+     "ids": [
+      "B1-L-016#0",
+      "B1-L-144#0",
+      "B1-L-144#1",
+      "B1-M-011#0",
+      "B1-M-011#1",
+      "B1-M-041#0",
+      "B1-M-041#1",
+      "B1-M-042#0"
+     ]
+    },
+    "F1 no ok call at all": {
+     "answers": 3,
+     "questions": 2,
+     "by_family": {
+      "L": {
+       "answers": 3,
+       "questions": 2
+      }
+     },
+     "ids": [
+      "B1-L-016#0",
+      "B1-L-144#0",
+      "B1-L-144#1"
+     ]
+    },
+    "F1 no ok call at all, wrong": {
+     "answers": 3,
+     "questions": 2,
+     "by_family": {
+      "L": {
+       "answers": 3,
+       "questions": 2
+      }
+     },
+     "ids": [
+      "B1-L-016#0",
+      "B1-L-144#0",
+      "B1-L-144#1"
+     ]
+    },
+    "F2 a result, no boxed final": {
+     "answers": 15,
+     "questions": 13,
+     "by_family": {
+      "M": {
+       "answers": 5,
+       "questions": 5
+      },
+      "N": {
+       "answers": 10,
+       "questions": 8
+      }
+     }
+    },
+    "F2 final differs from the result": {
+     "answers": 22,
+     "questions": 18,
+     "by_family": {
+      "C": {
+       "answers": 2,
+       "questions": 2
+      },
+      "M": {
+       "answers": 2,
+       "questions": 2
+      },
+      "N": {
+       "answers": 18,
+       "questions": 14
+      }
+     }
+    },
+    "F2 final equals the result": {
+     "answers": 378,
+     "questions": 198,
+     "by_family": {
+      "C": {
+       "answers": 78,
+       "questions": 41
+      },
+      "L": {
+       "answers": 168,
+       "questions": 84
+      },
+      "M": {
+       "answers": 119,
+       "questions": 63
+      },
+      "N": {
+       "answers": 13,
+       "questions": 10
+      }
+     }
+    },
+    "F2 wrong, a result, no boxed final": {
+     "answers": 15,
+     "questions": 13,
+     "by_family": {
+      "M": {
+       "answers": 5,
+       "questions": 5
+      },
+      "N": {
+       "answers": 10,
+       "questions": 8
+      }
+     },
+     "ids": [
+      "B1-M-021#0",
+      "B1-M-026#1",
+      "B1-M-074#1",
+      "B1-M-086#0",
+      "B1-M-110#0",
+      "B1-N-009#1",
+      "B1-N-019#0",
+      "B1-N-019#1",
+      "B1-N-031#1",
+      "B1-N-044#0",
+      "B1-N-054#0",
+      "B1-N-054#1",
+      "B1-N-064#1",
+      "B1-N-071#0",
+      "B1-N-074#0"
+     ]
+    },
+    "F2 wrong, a result, no boxed final, finish stuck": {
+     "answers": 15,
+     "questions": 13,
+     "by_family": {
+      "M": {
+       "answers": 5,
+       "questions": 5
+      },
+      "N": {
+       "answers": 10,
+       "questions": 8
+      }
+     },
+     "ids": [
+      "B1-M-021#0",
+      "B1-M-026#1",
+      "B1-M-074#1",
+      "B1-M-086#0",
+      "B1-M-110#0",
+      "B1-N-009#1",
+      "B1-N-019#0",
+      "B1-N-019#1",
+      "B1-N-031#1",
+      "B1-N-044#0",
+      "B1-N-054#0",
+      "B1-N-054#1",
+      "B1-N-064#1",
+      "B1-N-071#0",
+      "B1-N-074#0"
+     ]
+    },
+    "F2 wrong, final differs from the result": {
+     "answers": 1,
+     "questions": 1,
+     "by_family": {
+      "N": {
+       "answers": 1,
+       "questions": 1
+      }
+     },
+     "ids": [
+      "B1-N-051#1"
+     ]
+    },
+    "F3 unclosed call": {
+     "answers": 1,
+     "questions": 1,
+     "by_family": {
+      "M": {
+       "answers": 1,
+       "questions": 1
+      }
+     },
+     "ids": [
+      "B1-M-011#0"
+     ]
+    },
+    "TL5 restated other value in a thinking": {
+     "answers": 10,
+     "questions": 8,
+     "by_family": {
+      "C": {
+       "answers": 10,
+       "questions": 8
+      }
+     }
+    },
+    "TL5 restated other value in a thinking, right": {
+     "answers": 10,
+     "questions": 8,
+     "by_family": {
+      "C": {
+       "answers": 10,
+       "questions": 8
+      }
+     }
+    },
+    "TL5 restated recorded": {
+     "answers": 117,
+     "questions": 79,
+     "by_family": {
+      "C": {
+       "answers": 35,
+       "questions": 28
+      },
+      "M": {
+       "answers": 81,
+       "questions": 50
+      },
+      "N": {
+       "answers": 1,
+       "questions": 1
+      }
+     }
+    },
+    "apart: lookup no entry": {
+     "answers": 10,
+     "questions": 5,
+     "by_family": {
+      "L": {
+       "answers": 4,
+       "questions": 2
+      },
+      "M": {
+       "answers": 6,
+       "questions": 3
+      }
+     }
+    },
+    "apart: other tool error": {
+     "answers": 10,
+     "questions": 10,
+     "by_family": {
+      "M": {
+       "answers": 1,
+       "questions": 1
+      },
+      "N": {
+       "answers": 9,
+       "questions": 9
+      }
+     }
+    }
+   },
+   "calls": {
+    "TL5 restatements other value in a thinking": 11,
+    "apart: lookup no entry calls": 128,
+    "apart: other tool error calls": 10,
+    "calls, place reply": 1332,
+    "calls, place think": 5
    }
   }
  },

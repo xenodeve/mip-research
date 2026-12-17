@@ -40,6 +40,7 @@ FOLDERS = {
     'B1 arm half, TL-gap whole bed, antiloop arm': ['fp-tlgap-antiloop/antiloop', 'fp-tlrest-antiloop/antiloop'],
     'B1 fresh set, whole bed (tlfresh)': ['fp-tlfresh-control/control'],
     'B1 fresh set, whole bed (tlfresh), antiloop arm': ['fp-tlfresh-antiloop/antiloop'],
+    'B1 final half, control (tlfinal)': ['fp-tlfinal-control/control'],
 }
 
 
@@ -135,6 +136,7 @@ def count(folders):
                 t.add('F2 a result, no boxed final', r)
                 if not right:
                     t.add('F2 wrong, a result, no boxed final', r)
+                    t.add(f"F2 wrong, a result, no boxed final, finish {r.get('finish')}", r)
             st = tc.get('restated') or {}
             other = sum(v for k, v in st.items() if k in ('think: other value', 'reopened think: other value'))
             if st:
@@ -178,20 +180,21 @@ TL3_INFO = {'F2 final equals the result': (190, 100)}
 
 
 SUMMARY = {   # read from the counts below (2026-12-17); every count is answers / distinct questions, rule score
-    'TL4 (F1, the call not made)': 'no room: no finished L or M answer opened no call, in every bed and arm (TL3 0, TL-gap 0, fresh 0). '
-        'Answers with fewer ok calls than min_calls are calls made whose lookups missed by name (`no entry`), not calls missed: TL3 1 / 1 q '
-        '(M), TL-gap control 2 / 2 q (M), fresh control 4 / 3 q (L 2 q with no ok call, M 1 q), fresh antiloop 3 / 2 q (L), all wrong. '
-        'TL4 opens a call; it does not fix a miscopied name. Every call is after </think> (TL3 449 of 449; TL-gap 543 and 571; fresh 1,102 '
-        'and 1,650 of 1,652, 2 in the thinking on the antiloop arm), where TL4 (first thinking only) does not act.',
-    'TL5 (F2, the result not trusted)': 'no room in the final on control: wrong answers whose final differs from the exact result 0 '
-        '(TL3, TL-gap, fresh); on the fresh antiloop arm 2 / 1 q (N). Restatements of a returned quantity with another value in a thinking '
-        '(TL5 own place): TL-gap control 4 / 3 q, fresh control 5 / 4 q, all on right answers; fresh antiloop 8 / 6 q, 1 / 1 q (M) wrong. '
-        'Wrong answers with an exact result and no boxed final (stuck or livelocked; the anti-loop\'s room, not TL5\'s): TL-gap control 6 / 6 q, '
-        'fresh control 11 / 9 q, 0 on the antiloop arms.',
-    'TL6 (F3, the call malformed)': 'no room beyond TL3: malformed calls TL3 1 / 1 q (M), TL-gap 0 (both arms), fresh 0 (both arms); '
-        'unclosed calls 0. Tool errors apart (`no entry` lookups and calc refusals, schema-valid calls).',
-    'where room is': 'none reaches 2 distinct questions of a wrong answer a mechanism could change at its own place on control; the largest '
-        'is TL4-adjacent miscopied lookups (fresh control 3 q), which is not the call TL4 opens.',
+    'TL4 (F1, the call not made)': 'no room: no finished L or M answer opened no call, in any bed or arm counted (TL3 0; TL-gap, fresh and '
+        'final-half control 0; both antiloop arms 0). Answers with fewer ok calls than min_calls are calls made whose lookups missed by name '
+        '(`no entry`), not calls missed: TL3 1 / 1 q (M), TL-gap control 2 / 2 q (M), fresh control 4 / 3 q (L 2 q with no ok call, M 1 q), '
+        'fresh antiloop 3 / 2 q (L), final-half control 8 / 5 q (L 2, M 3), all wrong. TL4 opens a call; it does not fix a miscopied name. '
+        'Every call is after </think> but 2 of 1,652 (fresh antiloop) and 5 of 1,337 (final-half control), where TL4 (first thinking only) does not act.',
+    'TL5 (F2, the result not trusted)': 'two places, apart. In the final (where nothing steers): wrong answers whose final differs from the '
+        'exact result 0 on TL3, TL-gap and fresh control; 1 q (N, 2 answers) on the fresh antiloop arm; 1 q (N) on the final-half control. '
+        'In a thinking (TL5 own place), restatements of a returned quantity with another value: TL-gap control 3 q, fresh control 4 q, '
+        'final-half control 8 q, all on right answers; fresh antiloop 6 q, of which 1 q (M) on a wrong answer. Wrong answers with an exact '
+        'result and no boxed final (finish stuck, but 1 stop on TL-gap: the anti-loop\'s room, not TL5\'s): TL-gap control 6 / 6 q, '
+        'fresh control 11 / 9 q, final-half control 15 / 13 q, 0 on the antiloop arms.',
+    'TL6 (F3, the call malformed)': 'no room beyond TL3: malformed calls TL3 1 / 1 q (M), 0 on every later bed and arm; one answer with an '
+        'unclosed call (final-half control, M, 1 q). Tool errors apart (`no entry` lookups and calc refusals, schema-valid calls).',
+    'where room is': 'at its own place on control, no mechanism reaches 2 distinct questions of a wrong answer: TL4 0, TL5 0 (1 q on an '
+        'antiloop arm), TL6 at most 1 q per bed. The largest count is the miscopied lookups (final-half control 5 q), which is not the call TL4 opens.',
 }
 
 
@@ -225,8 +228,11 @@ def main():
             script='scripts/pc/tools_f123_room.py (records.json, and id / family / needs_tool / min_calls from the rows; counts and ids only; '
                    'rule score = record `right`; verdicts, triage, reader logs, inflight and .env never opened)',
             folders={k: [str(BED / f) for f in v] for k, v in FOLDERS.items()},
-            not_counted='the miss and right-bank reruns (fp-tlmiss, fp-tlfmiss, fp-tlfmiss2, fp-tlfright*, fp-tlfinal-control, fp-tll10, '
-                        'fp-tlfresh-r8) are subsets or another stage of these beds and are not pooled with them',
+            not_counted='the miss and right-bank reruns (fp-tlmiss, fp-tlfmiss, fp-tlfmiss2, fp-tlfright*, fp-tll10, fp-tlfresh-r8) are '
+                        'subsets or another stage of these beds and are not pooled with them; fp-tl3-notools and the probes have no tools',
+            tl3_check_note='the room keys (F1, F2 wrong-differs, F3, tool errors) reproduce tl3-pass.json exactly; final_equals_result reads '
+                           '191 / 101 q against TL3\'s 190 / 100 q: one right M answer more, inferred (not checked) to be the one TL3 counted '
+                           'not exactly checkable',
             summary=SUMMARY)
         Path(a.out).write_text(json.dumps(dict(head, results=res, tl3_check=check), indent=1) + '\n', encoding='utf-8')
     return res, check
