@@ -342,6 +342,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
     แบบนี้เรายังจับไม่ได้แล้วจะมาพัฒนา antiloop ต่อจากข้อมูลนี้ | ทำการหยุดไปเลยเพราะมันวนแล้ว ตีเป็น loop ซะ").
   - Prior related instance: SE3 fresh set (`simpleqa-468#0`, unmarked, `141,634` kept tokens, a whitespace run in the answer turn before
     the answer close; `results/modules-1205/se3-fresh-pair.json`).
+  - **Stored instances of the drifting shape (counted 2026-12-17, [`se3-open-reach.json`](../../results/modules-1205/se3-open-reach.json); 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer):** this entry's earlier line that the drifting shape is not on record is corrected: `popqa-4090925#0` (the SE3 fork, fact arm, `--cover-cap 32768` on) and `simpleqa-468#0` (above) are 2 answers in 2 q that ran past every answer-turn read until line_back at 100k+ tokens, both wrong in both arms; no exact or counting cycle, shape rounds <= 10, Cover share <= 0.925 (< 0.97), no `</think>` in the reply (`--turn-anchor` moves nothing). No build. A near neighbour, B2 (same count): `--guard-progress` lets the counting check go in the answer turn (`tools/igc/tir4b.py:1982`), 27 answers in 26 q, 706,273 answer-turn tokens before the shape, Cover or line_back read fires, 25 wrong and 2 right, every wrong one already ending in a close: a token reach, 0 answers changed expected, backlog [Q13](../plans/2026-12-02-modules-master-plan.md).
   - Another shape on Q9's build (counts read 2026-12-11): `PY4f` on `fresh94`, room bank, `py4fal` (`run-8855386`, 2026-12-07):
     `py2gen-186#2` finished `length` at 243,573 continuation tokens. The ban acted from token 5, the answer rewound once (token
     3,125), then the reply repeated one block of about 1,504 characters that itself writes `</think>`: 246 repeats, 2 distinct
@@ -372,7 +373,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   answer `py2gen-186#2` none -> 10,240, finished `length`; `py2gen-159#0` sooner, stuck either way) and 6 wrong (math, 4 q, a model
   `</think>` a few tokens after a runner loop close, so the line-back read samples at another 4,096 crossing); no new fire on an
   answer that finished `stop`.
-  Live use (`-r2`) is the main session's call; the drifting shape (`py2gen-40#1`, not in the stored records) stays open.
+  Live use (`-r2`) is the main session's call; the drifting shape stays open (`py2gen-40#1` itself is not in the stored records; the shape has stored instances since 2026-12-17, above).
   **Scope (2026-12-11):** the flag is for PY4f's arms only (`smoke_l4.PY4F_AL_TA`, the `py4fta` pair) and stays out of `stack`
   until measured there: the replay moved the first fire on 6 math wrong answers (4 q) too. A rerun on `fresh94` is diagnostic only (the
   flag was built from its case answer); PY4f's measurement is the new pre-registered set `fresh-1211`
@@ -1211,6 +1212,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
     token (`truncated = 0`) โดย `--answer-close` ไม่ตัด ผู้พัฒนาจึงสั่งหยุดและนับเป็นลูป (2026-12-07: "จดไว้ก่อนเลยว่า Loop แบบนี้เรายังจับไม่ได้แล้วจะมาพัฒนา antiloop ต่อจากข้อมูลนี้ | ทำการหยุดไปเลยเพราะมันวนแล้ว ตีเป็น loop ซะ")
   - กรณีก่อนหน้าที่คล้ายกัน: ชุด fresh ของ SE3 (`simpleqa-468#0`, unmarked, `141,634` kept tokens, วนช่องว่างในช่องคำตอบก่อนโดนปิด;
     `results/modules-1205/se3-fresh-pair.json`)
+  - **ตัวอย่างที่เก็บไว้ของรูปแบบเลื่อนไปเรื่อย ๆ (นับ 2026-12-17, [`se3-open-reach.json`](../../results/modules-1205/se3-open-reach.json); 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer):** แก้บรรทัดก่อนหน้าของ entry นี้ที่บอกว่ารูปแบบเลื่อนไปเรื่อย ๆ ไม่มีใน record: `popqa-4090925#0` (fork ของ SE3 ฝั่ง fact arm เปิด `--cover-cap 32768`) กับ `simpleqa-468#0` (ข้างบน) รวม 2 คำตอบ 2 ข้อ วิ่งผ่านทุก read ของช่วงคำตอบจน line_back ที่ 100k+ token ผิดทั้งสอง arm; ไม่มี exact หรือ counting cycle, shape rounds <= 10, Cover share <= 0.925 (< 0.97), ไม่มี `</think>` ใน reply (`--turn-anchor` ไม่ขยับอะไร) ไม่สร้าง ส่วนที่ใกล้เคียงคือ B2 (นับครั้งเดียวกัน): `--guard-progress` ปล่อยให้ counting check ผ่านไปในช่วงตอบ (`tools/igc/tir4b.py:1982`) 27 คำตอบ 26 ข้อ 706,273 token ของ turn ก่อน read ของ shape, Cover หรือ line_back ทำงาน ผิด 25 ถูก 2 คำตอบผิดทุกข้อจบด้วยการปิดอยู่แล้ว: reach ระดับ token คาดว่าไม่มีคำตอบที่เปลี่ยน อยู่ backlog [Q13](../plans/2026-12-02-modules-master-plan.md)
   - อีกรูปแบบหนึ่งบน build ของ Q9 (นับจาก record เมื่อ 2026-12-11): `PY4f` บน `fresh94` bank room ฝั่ง `py4fal` (`run-8855386`,
     2026-12-07) คำตอบ `py2gen-186#2` จบแบบ `length` ที่ continuation 243,573 token ban เริ่มทำงานตั้งแต่ token ที่ 5 คำตอบ rewind หนึ่งครั้ง
     (token ที่ 3,125) แล้ว reply ก็วนเขียนก้อนข้อความยาวราว 1,504 ตัวอักษรซึ่งมี `</think>` อยู่ในตัวซ้ำ 246 รอบ มีข้อความต่างกันแค่ 2 แบบ
@@ -1237,7 +1239,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   [`py4f-tc-replay.json`](../../results/modules-1205/py4f-tc-replay.json)) จุดทำงานครั้งแรกขยับ 8 คำตอบ เป็นคำตอบถูก 2 (คำตอบที่เป็นกรณีนี้
   `py2gen-186#2` จากไม่ทำงานเป็น 10,240 จบ `length` กับ `py2gen-159#0` ที่เร็วขึ้น stuck ทั้งสองแบบ) และคำตอบผิด 6 (math ทั้งหมด 4 ข้อ
   model เขียน `</think>` เองไม่กี่ token หลังการปิดลูปของ runner line-back จึงอ่านที่จุดข้าม 4,096 อีกจุด) ไม่มีจุดทำงานใหม่บนคำตอบที่จบ
-  `stop` เลย จะใช้แบบ live ใน `-r2` หรือไม่ ให้ main session ตัดสิน ส่วนรูปแบบเลื่อนไปเรื่อย ๆ (`py2gen-40#1` ไม่มีใน record) ยังเปิดอยู่
+  `stop` เลย จะใช้แบบ live ใน `-r2` หรือไม่ ให้ main session ตัดสิน ส่วนรูปแบบเลื่อนไปเรื่อย ๆ ยังเปิดอยู่ (`py2gen-40#1` เองไม่มีใน record แต่รูปแบบนี้มีตัวอย่างที่เก็บไว้แล้วตั้งแต่ 2026-12-17 ข้างบน)
   **ขอบเขต (2026-12-11):** flag นี้ใช้กับ arm ของ PY4f เท่านั้น (`smoke_l4.PY4F_AL_TA` คู่ `py4fta`) และอยู่นอก `stack` จนกว่าจะวัดที่นั่น
   เพราะ replay ขยับจุดทำงานครั้งแรกบนคำตอบผิดของ math ด้วย 6 คำตอบ (4 ข้อ) การรันซ้ำบน `fresh94` เป็น diagnostic เท่านั้น (flag สร้างจากคำตอบกรณีนั้น)
   การวัดของ PY4f คือชุดใหม่ที่ลงทะเบียนล่วงหน้า `fresh-1211`
