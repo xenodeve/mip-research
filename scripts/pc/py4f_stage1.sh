@@ -33,9 +33,14 @@
 # pinned by its full sha256 and ids hash from the ids record), for the confirmation of py4fal: only the rows change. Its own set name,
 # so that no folder, cache or tag of the arm half is picked, kept or resumed: rows and banks under modules-cpu/py4f/fresh-1211-final,
 # box cache box-fresh1211-final.json, first passes under fp-py4fgf-<chunk>. The set fresh-1211 (the arm half) is unchanged.
+# fresh-1217 (read rules addendum A11, its kept-rows pin A11a, 2026-12-18): the FRESH SET of AGENTS.md step 5 (258 kept rows,
+# fresh-1217/gen.jsonl, no split, pinned by its full sha256 and ids hash from results/modules-1205/py4f-fresh1217-ids.json), 6 chunks
+# by A5's chunk rule. Its own set name, so that nothing of fresh-1211's halves is picked, kept, resumed or chained: rows and banks under
+# modules-cpu/py4f/fresh-1217, box cache box-fresh1217.json, first passes under fp-pyf17-<chunk> (a tag no earlier set's contains or is
+# contained in). The smoke refuses a fresh-1217 id (read from the ids record, never from the gen file). The other sets are unchanged.
 [ -n "${DRY+x}${GO+x}" ] && { echo "DRY or GO is set in the environment: unset it; the mode is the first argument (--dry or --go)"; exit 1; }
 MODE=${1:-}; STAGE=${2:-}; SHA=${3:-}; SETN=${4:-fresh94}; ONLY=
-USAGE="usage: sh py4f_stage1.sh --dry|--go rows|box|fp|bank|all SHA [fresh94|fresh-1211|fresh-1211-final|smoke [--chunk cNN]]"
+USAGE="usage: sh py4f_stage1.sh --dry|--go rows|box|fp|bank|all SHA [fresh94|fresh-1211|fresh-1211-final|fresh-1217|smoke [--chunk cNN]]"
 if [ -n "${5:-}" ]; then
   [ "$5" = --chunk ] && [ -n "${6:-}" ] && [ -z "${7:-}" ] || { echo "after SET only --chunk cNN: $USAGE"; exit 1; }
   [ $STAGE = fp ] || { echo "--chunk is for the stage fp only: $USAGE"; exit 1; }
@@ -44,7 +49,7 @@ fi
 case $MODE in --dry|--go) ;; *) echo "$USAGE"; exit 1 ;; esac
 case $STAGE in rows|box|fp|bank|all) ;; *) echo "STAGE must be rows, box, fp, bank or all: $USAGE"; exit 1 ;; esac
 echo "$SHA" | grep -Eq '^[0-9a-f]{40}$' || { echo "SHA must be the frozen tree's full commit (40 hex): $USAGE"; exit 1; }
-case $SETN in fresh94|fresh-1211|fresh-1211-final|smoke) ;; *) echo "the set must be fresh-1211, fresh94 or smoke (or fresh-1211-final)"; exit 1 ;; esac
+case $SETN in fresh94|fresh-1211|fresh-1211-final|fresh-1217|smoke) ;; *) echo "the set must be fresh-1211, fresh94 or smoke (or fresh-1211-final, fresh-1217)"; exit 1 ;; esac
 
 FROZEN=$SHA; SHORT=$(echo $SHA | cut -c1-7)
 W=${W:-C:/Users/xenod/mip-work}               # the work folder (pc_firstpass.sh's default); set only by tools/test_py4f_stage1_stop.py
@@ -88,6 +93,17 @@ if [ $SETN = fresh-1211-final ]; then
   NCHUNK=5   # 48/49 rows = 96-98 answers a chunk, at most PY4e's 51 q x 2 = 102 (242 / 51 = 4.7, so 5): a stop loses at most one
   CHUNK_PINS="c00=$C00_SHA16 c01=$C01_SHA16 c02=$C02_SHA16 c03=$C03_SHA16 c04=$C04_SHA16"
 fi
+if [ $SETN = fresh-1217 ]; then
+  # the pin of read rules addendum A11a (2026-12-18): the fresh set fresh-1217 (gen.jsonl as py4f_fresh_gen.py gen --manifest wrote
+  # it, the ids record's full sha256 and ids hash of the 258 kept rows; the manifest's pool hash is the 270 before the drops, not this)
+  SRC=$W/modules-cpu/py4f/fresh-1217/gen.jsonl
+  SRC_SHA256=0e66816b15a8850c83cea8171cb6d4ea77739c7e713695774f0e93b94a170602
+  IDS_SHA16=cfa8969df0fcb723
+  SALT=py4f-fresh-1217:
+  ROWS_SHA16=0e66816b15a8850c; C00_SHA16=6a4c40a7d5c42995; C01_SHA16=c82b1342bb84309f; C02_SHA16=18261e6959aa5cff; C03_SHA16=5a725e14efd8b9cb; C04_SHA16=08af8cce997f9fe0; C05_SHA16=c9ad81907b67e950
+  NCHUNK=6   # 43 rows = 86 answers a chunk, at most PY4e's 51 q x 2 = 102 (258 / 51 = 5.06, so 6: A5's chunk rule): a stop loses at most one
+  CHUNK_PINS="c00=$C00_SHA16 c01=$C01_SHA16 c02=$C02_SHA16 c03=$C03_SHA16 c04=$C04_SHA16 c05=$C05_SHA16"
+fi
 export MIP_CUDA_DLL=D:/Github/mip-research/build-cuda/mipmath.dll PYTHONIOENCODING=utf-8
 P=$W/modules-cpu/py4f/$SETN; TAGBASE=py4ff
 PAIR_HINT=
@@ -102,6 +118,10 @@ elif [ $SETN = fresh-1211-final ]; then
   ROWS=$P/rows-py4f-fresh1211-final.jsonl; BOX=$W/modules-cpu/py4f/box-fresh1211-final.json
   CHUNKS="c00 c01 c02 c03 c04"; TAGBASE=py4fgf
   PAIR_HINT=" (fresh-1211-final: --live <A10b's live> before the banks, required; py4fal only; the fork tree is A8's 8e0d7d1: A10)"
+elif [ $SETN = fresh-1217 ]; then
+  ROWS=$P/rows-py4f-fresh1217.jsonl; BOX=$W/modules-cpu/py4f/box-fresh1217.json
+  CHUNKS="c00 c01 c02 c03 c04 c05"; TAGBASE=pyf17
+  PAIR_HINT=" (fresh-1217: --live <A11b's live> before the banks, required; py4fal only; the fork tree is A8's 8e0d7d1: A11)"
 else
   ROWS=$P/rows-smoke.jsonl; BOX=$W/modules-cpu/py4/box.json     # PY3's bed: its box records exist
   CHUNKS="smoke"
@@ -134,6 +154,10 @@ if [ $SETN = smoke ]; then
   F1211=$W/modules-cpu/py4f/fresh-1211/gen-arm.jsonl
   [ -f $F1211 ] && { python -c "import json,sys; ids={json.loads(l)['id'] for l in open(sys.argv[1],encoding='utf-8') if l.strip()}; sys.exit(1 if ids & set(sys.argv[2:]) else 0)" \
     $F1211 $SMOKE_IDS || { echo "a smoke id is one of fresh-1211's arm rows"; exit 1; }; }
+  # A11 runner_changes_owed: never a fresh-1217 id (its kept and dropped ids from the committed ids record and its stem; the gen file
+  # is not opened)
+  python -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); ids=set(d['files']['gen.jsonl']['ids_in_order'])|{x if isinstance(x,str) else x.get('id') for x in d.get('dropped_ids') or ()}; s=sys.argv[2:]; sys.exit(1 if ids & set(s) or any(i.startswith('pyf17gen-') for i in s) else 0)" \
+    $REPO/results/modules-1205/py4f-fresh1217-ids.json $SMOKE_IDS || { echo "a smoke id is one of fresh-1217's ids"; exit 1; }
 fi
 DRYRUN=0; [ $MODE = --dry ] && DRYRUN=1
 say() { echo "$*"; }

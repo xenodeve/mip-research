@@ -23,6 +23,10 @@
 # (py4fta is not carried: A6 / A9). The value is pinned by the bank addendum A10b (results/modules-1205/py4f-fresh1211-final-bank-
 # addendum.json, its top-level `live`), committed before any fork answer: a --go refuses when that file is missing or holds another
 # value; a --dry says so and goes on (A10's dry before A10b runs with a placeholder value).
+# For SET fresh-1217 (read rules addendum A11, the fresh set of AGENTS.md step 5; only the rows change) the same: --live required, 1-4,
+# py4fal only, the value pinned by the bank addendum A11b (results/modules-1205/py4f-fresh1217-bank-addendum.json, top-level `live`),
+# checked at --go, unchecked (said) at --dry. A11 settled_2026_12_18.kv_growth_term: A11b's live rule takes the per-answer headroom
+# H = max(11,264, 34,949) = 34,949 in place of 11,264 (scripts/pc/py4f_peak_headroom.py --set fresh-1217 writes live_rule_n and live).
 # SHA the frozen tree's full commit ($W/run-<7>, clean, at SHA), with a stamp results/modules-1201/q3-stamp-<7>.json whose
 # code-check-ban-read-antiloop set passed; SET a name for the outputs ($W/modules-cpu/py4f/SET/fork-<bank name>); BANK one or more
 # bank files (.jsonl). The mode is the first argument and nothing else: a DRY (or GO) set in the environment stops the script.
@@ -86,6 +90,11 @@ if [ $SETN = fresh-1211-final ]; then   # read rules addendum A10: py4fal only, 
   [ -n "$LIVE_SET" ] || { echo "--live is required for fresh-1211-final (read rules addendum A10: min(4, A7's n), pinned by A10b): $USAGE"; exit 1; }
   case $LIVE_ARG in [1-4]) ;; *) echo "--live for fresh-1211-final is 1 to 4 (read rules addendum A10: min(4, A7's n)): $USAGE"; exit 1 ;; esac
 fi
+if [ $SETN = fresh-1217 ]; then   # read rules addendum A11: py4fal only, --live given (min(4, n at H 34,949), pinned by A11b)
+  [ $PAIR = py4fal ] || { echo "--pair $PAIR is refused for fresh-1217: py4fal only (read rules addendum A11): $USAGE"; exit 1; }
+  [ -n "$LIVE_SET" ] || { echo "--live is required for fresh-1217 (read rules addendum A11: min(4, n), pinned by A11b): $USAGE"; exit 1; }
+  case $LIVE_ARG in [1-4]) ;; *) echo "--live for fresh-1217 is 1 to 4 (read rules addendum A11: min(4, n)): $USAGE"; exit 1 ;; esac
+fi
 [ $# -ge 1 ] || { echo "no bank: $USAGE"; exit 1; }
 BANKS="$*"
 for B in $BANKS; do case $B in *.jsonl) ;; *) echo "a bank is a .jsonl file: $B"; exit 1 ;; esac; done
@@ -131,6 +140,16 @@ if [ $SETN = fresh-1211-final ]; then   # A10: --live equals A10b's `live`, comm
     echo "--live $LIVE_ARG = A10b's live ($A10B, committed)"
   elif [ $MODE = --go ]; then echo "no A10b ($A10B): fresh-1211-final's fork stage waits for the bank addendum (read rules addendum A10)"; exit 1
   else echo "no A10b yet ($A10B): --live $LIVE_ARG is unchecked here (a placeholder in a --dry; a --go refuses)"; fi
+fi
+if [ $SETN = fresh-1217 ]; then   # A11: --live equals A11b's `live`, committed in the runner repo before any fork answer
+  A11B=$REPO/results/modules-1205/py4f-fresh1217-bank-addendum.json
+  if [ -f $A11B ]; then
+    python -c "import json,sys; d=json.load(open(sys.argv[1],encoding='utf-8')); sys.exit(0 if d.get('live')==int(sys.argv[2]) else 1)" $A11B $LIVE_ARG \
+      || { echo "--live $LIVE_ARG is not A11b's live ($A11B)"; exit 1; }
+    git -C $REPO diff --quiet HEAD -- $A11B && [ -n "$(git -C $REPO ls-files $A11B)" ] || { echo "A11b ($A11B) is not committed in $REPO"; exit 1; }
+    echo "--live $LIVE_ARG = A11b's live ($A11B, committed)"
+  elif [ $MODE = --go ]; then echo "no A11b ($A11B): fresh-1217's fork stage waits for the bank addendum (read rules addendum A11)"; exit 1
+  else echo "no A11b yet ($A11B): --live $LIVE_ARG is unchecked here (a placeholder in a --dry; a --go refuses)"; fi
 fi
 NEED="$SRV $GGUF"; [ -n "$EXPR_DEVICE" ] && NEED="$NEED $MIP_CUDA_DLL"; [ $READER = 1 ] && NEED="$NEED $READER_ENV"
 for X in $NEED $MODEL/tokenizer.json; do [ -e "$X" ] || { echo "missing $X"; exit 1; }; done   # existence only

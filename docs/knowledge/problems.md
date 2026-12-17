@@ -47,7 +47,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **Cause (as far as measured):** the reverts are measured; the contrast is measured in both modules. That steering at the first wrong
   value fixes it **in the sandbox** is not measured yet: PY4b V2 (a raise at the output slot) never got to test it because of an engine
   limit (PB-05), and PY5 (a trace line checked where it is written, IV-P7) is not built; its reader fires on 85 of 178 right answers, and read by hand on 2026-12-06 it fails gate 1: 0 real false claims in 51 fires (PB-36).
-- **Status:** PY4 (c) (software answers) is confirmed; (a) and (b) not passed; PY4d failed; PY4e stopped on the final half; PY4f built, replay gates met, read rules committed, not measured live (modules plan).
+- **Status:** PY4 (c) (software answers) is confirmed; (a) and (b) not passed; PY4d failed; PY4e stopped on the final half; PY4f (`py4fal`) measured live on fresh-1211 and passed on both halves, no stop (arm half 2026-12-16, final half 2026-12-18, **4B NVFP4 W4A8 · llama.cpp+MIP (8fa1099, sm_80) · LANTA A100 (PC text to cut)**; plan row PY4f-1211, [`py4f-fresh1211-final-read.json`](../../results/modules-1205/py4f-fresh1211-final-read.json)); the fresh set `fresh-1217` (A11) is not yet run (modules plan).
 - **How not to repeat it:** reuse first (CM-00): Math's answer to this problem was on record before PY4 was designed. Before designing
   an act, ask where the model's first wrong value is written, and act there, before the model builds on it (CM-01). An act after the chain is finished (a correction, a value before a close, a false-side line, a return) is
   measured against the same act's reference with no act, not against nothing: on record it reverts about as often as no act at all.
@@ -104,7 +104,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   `\boxed{}`, which the scorer reads by `ast.literal_eval`; the ban's list lacked it; a stop condition (**4B NVFP4 W4A8 · llama.cpp+MIP ·
   PC layer**, [`py4e-final-fork.json`](../../results/modules-1205/py4e-final-fork.json)). Earlier, the box side's exemption had failed 65
   equal spellings made outside `code_check` before any run (an outside review, fixed).
-- **Fix / status:** PY4f, built 2026-12-06, not measured live (`--code-ban-read`, IV-P10, modules plan): the ban's membership is the
+- **Fix / status:** PY4f, built 2026-12-06, measured live on fresh-1211 (`--code-ban-read`, IV-P10, modules plan row PY4f-1211; **4B NVFP4 W4A8 · llama.cpp+MIP (8fa1099, sm_80) · LANTA A100 (PC text to cut)**): `py4fal` against `py4fal-ref` on the room bank, rule with a `length` answer wrong 26 vs 1 on the arm half (138 pairs, 49 q; 16 q vs 1 q) and 31 vs 4 on the final half (204 pairs, 64 q; 16 q vs 0), the reader 22 vs 1 and 27 vs 4, the pass rule held on both, no stop fired on either bank (on the final half 0 bans of a value not proved false and 0 banned tokens taken; [`py4f-fresh1211-final-read.json`](../../results/modules-1205/py4f-fresh1211-final-read.json)); the fresh set `fresh-1217` (A11) is not yet run. The ban's membership is the
   scorer's own reading (`code_check.reach` walks `ast.literal_eval`'s grammar, the set's `==`), not a list of spellings. Replay on PY4e's
   stored fork replies: both stop answers banned at the first token of the final slot, 0 box-value bans in 18 folders, 'unknown' on the
   false side 118 steps in 8 answers (6 q) with 0 misses and 0 escapes, 0 of 69 stored answer closes ending on a value proved false it
@@ -960,7 +960,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **สาเหตุ (เท่าที่วัดได้):** การย้อนกลับวัดแล้ว และการเทียบกันวัดแล้วทั้งสอง module แต่การ steer ที่ค่าผิดตัวแรกจะแก้ได้**ใน sandbox**หรือไม่ ยังไม่ได้วัด:
   PY4b V2 (raise ที่ตำแหน่ง output) ไม่เคยได้ทดสอบเพราะข้อจำกัดของ engine (PB-05) และ PY5 (ตรวจบรรทัด trace ตรงที่เขียน, IV-P7) ยังไม่สร้าง
   ตัวอ่านของมันทำงานบนคำตอบถูก 85 จาก 178 และเมื่ออ่านด้วยมือวันที่ 2026-12-06 ก็ไม่ผ่าน gate 1: ไม่มี claim ที่ผิดจริงเลยใน 51 ครั้งที่อ่าน (PB-36)
-- **สถานะ:** PY4 (c) (software ตอบ) ยืนยันแล้ว; (a) และ (b) ไม่ผ่าน; PY4d ไม่ผ่าน; PY4e หยุดที่ final half; PY4f สร้างแล้ว ผ่านเกณฑ์ replay แล้ว commit กฎการอ่านแล้ว ยังไม่ได้วัดจริง (แผน module)
+- **สถานะ:** PY4 (c) (software ตอบ) ยืนยันแล้ว; (a) และ (b) ไม่ผ่าน; PY4d ไม่ผ่าน; PY4e หยุดที่ final half; PY4f (`py4fal`) วัดแบบ live บน fresh-1211 แล้วผ่านทั้งสองครึ่ง ไม่มีเงื่อนไขหยุดทำงาน (arm half 2026-12-16, final half 2026-12-18, **4B NVFP4 W4A8 · llama.cpp+MIP (8fa1099, sm_80) · LANTA A100 (PC text to cut)**; แถว PY4f-1211 ในแผน, [`py4f-fresh1211-final-read.json`](../../results/modules-1205/py4f-fresh1211-final-read.json)); fresh set `fresh-1217` (A11) ยังไม่ได้รัน (แผน module)
 - **วิธีไม่ให้ซ้ำ:** ใช้ของเดิมก่อน (CM-00): คำตอบของ Math ต่อปัญหานี้มีบันทึกอยู่แล้วก่อนออกแบบ PY4 ก่อนออกแบบการแทรกแซง ถามว่าค่าผิดตัวแรกของ model
   ถูกเขียนตรงไหน แล้วแทรกแซงตรงนั้น ก่อนที่ model จะต่อยอดจากมัน (CM-01)
   การแทรกแซงหลังห่วงโซ่จบ (การแก้ ค่าก่อนปิด บรรทัดบอกด้านที่ผิด การส่งกลับ) ต้องวัดเทียบกับ reference ที่ไม่แทรกแซงในจุดเดียวกัน ไม่ใช่เทียบกับความว่าง
@@ -1015,7 +1015,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   ด้วย `ast.literal_eval` แต่รายการของ ban ไม่มี เงื่อนไขหยุดทำงาน (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**,
   [`py4e-final-fork.json`](../../results/modules-1205/py4e-final-fork.json)) ก่อนหน้านั้น การยกเว้นฝั่งค่าจาก box พลาด 65 วิธีสะกดที่สร้างนอก
   `code_check` ก่อนรันใด ๆ (review จากภายนอก แก้แล้ว)
-- **การแก้ / สถานะ:** PY4f สร้างแล้ว 2026-12-06 ยังไม่ได้วัดแบบ live (`--code-ban-read`, IV-P10, แผน module): ขอบเขตของ ban มาจากการอ่านของ
+- **การแก้ / สถานะ:** PY4f สร้างแล้ว 2026-12-06 วัดแบบ live บน fresh-1211 แล้ว (`--code-ban-read`, IV-P10, แถว PY4f-1211 ในแผน module; **4B NVFP4 W4A8 · llama.cpp+MIP (8fa1099, sm_80) · LANTA A100 (PC text to cut)**): `py4fal` เทียบ `py4fal-ref` บน room bank, rule ที่นับคำตอบ `length` เป็นผิด 26 ต่อ 1 ใน arm half (138 คู่, 49 ข้อ; 16 ข้อต่อ 1 ข้อ) และ 31 ต่อ 4 ใน final half (204 คู่, 64 ข้อ; 16 ข้อต่อ 0) reader 22 ต่อ 1 และ 27 ต่อ 4 ผ่านเกณฑ์ทั้งสองครึ่ง ไม่มีเงื่อนไขหยุดทำงานบน bank ไหนเลย (ใน final half ไม่มี ban ค่าที่ไม่ได้พิสูจน์ว่าผิด และไม่มี token ที่ถูก ban ถูกเลือก; [`py4f-fresh1211-final-read.json`](../../results/modules-1205/py4f-fresh1211-final-read.json)); fresh set `fresh-1217` (A11) ยังไม่ได้รัน ขอบเขตของ ban มาจากการอ่านของ
   scorer เอง (`code_check.reach` เดินตามไวยากรณ์ของ `ast.literal_eval` และ `==` ของชุด) ไม่ใช่รายการวิธีสะกดอีกต่อไป replay บน reply ที่เก็บไว้จาก fork
   ของ PY4e: คำตอบที่ทำให้หยุดทั้งสองถูก ban ตั้งแต่ token แรกของช่องสุดท้าย ไม่มี ban ค่าจาก box เลยใน 18 โฟลเดอร์ ฝั่งค่าผิดอ่านได้ 'unknown' 118 step
   ใน 8 คำตอบ (6 ข้อ) ไม่มี miss และไม่มีคำตอบหลุด ส่วน answer close ที่เก็บไว้ 69 ครั้ง ไม่มีครั้งไหนจบบนค่าผิดที่ ban นี้ปล่อยผ่าน

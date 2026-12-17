@@ -25,6 +25,12 @@ What it writes (results/modules-1205/py4f-fresh1211-peak-headroom.json by defaul
   python scripts/pc/py4f_peak_headroom.py --bank-dir C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211 \
       --smoke C:/Users/xenod/mip-work/modules-cpu/py4f/smoke2/fork-bank-room C:/Users/xenod/mip-work/modules-cpu/py4f/smoke2/fork-bank-room-ta \
       --out results/modules-1205/py4f-fresh1211-peak-headroom.json
+
+--set fresh-1217 (read rules addendum A11 settled_2026_12_18.kv_growth_term, the live rule of A11b): the fit gains one more headroom,
+H = max(the smoke's peak growth, KV_GROWTH_FRESH1211 = 34,949), and the output gains `live_rule` (H, the idle term, A7's n per bank at
+H with the idle slot) with `live_rule_n` (the room bank's n) and `live` = min(4, n) at its top level. A7's live rule took the smoke's
+peak growth (11,264 on the smoke2 records) as H; that value was never a constant in this file (it is read from the smoke records), so
+for every other set, and with no --set, the output is what it was.
 """
 import argparse
 import json
@@ -35,6 +41,13 @@ CTX = 262144          # py4f_fork.sh FK_CTX: the pool, -c 262144 with -kvu
 HEAD_PY4E = 10509     # PY4e final's kv_check headroom (its smoke's longest retained continuation, py2gen-7#3 in py4eal-ref)
 SAMPLES = 2           # py4f_fork.sh SAMPLES
 LIVE_MAX = 6          # py4f_fork.sh --live 1..6; np = live + 1
+LIVE_CAP = 4          # A10 / A11 bank_stage.live: --live = min(4, n) (the arm half's np 5; the shard rule is frozen at live 4)
+# A11 settled_2026_12_18.kv_growth_term (results/modules-1205/py4f-fresh-read-rules.json addenda A11): the largest peak growth over the
+# fork prefix (peak_of below, minus fork_prefix_tokens) of any answer that did not finish `length` in fresh-1211's two halves: final
+# half py4fal fork-bank-room-c02 py4fgen-106#1, 34,949 (arm half py4fal fork-bank-room-c00 py4fgen-260#3, 34,816); computed by the
+# master agent 2026-12-18 over every records.json of the two copies. Used for the set fresh-1217 only, as H = max(smoke growth, this)
+KV_GROWTH_FRESH1211 = 34949
+KV_GROWTH_SETS = ('fresh-1217',)   # the sets whose live rule takes KV_GROWTH_FRESH1211 (A11); every other set: the smoke's growth alone
 
 
 def peak_of(rec):
@@ -109,15 +122,33 @@ def fit(answers, head, stale, live_max=LIVE_MAX):
     return out
 
 
+def live_growth_term(setn, smoke_growth):
+    """H, the per-answer headroom of A7's live rule for the set: the smoke's peak growth (A7: 11,264 on the smoke2 records), or for a set
+    in KV_GROWTH_SETS max(that, KV_GROWTH_FRESH1211) (A11 settled_2026_12_18.kv_growth_term). It can only lower --live."""
+    return max(smoke_growth, KV_GROWTH_FRESH1211) if setn in KV_GROWTH_SETS else smoke_growth
+
+
+def live_rule_n(answers, head, stale, live_max=LIVE_MAX):
+    """A7's live_rule: the largest n <= live_max whose n longest answers plus n x head plus one idle slot ((n+1)th longest + stale) fit
+    the pool (fit()'s largest_live_that_fits_with_idle_slot)."""
+    return fit(answers, head, stale, live_max)['largest_live_that_fits_with_idle_slot']
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--bank-dir', required=True, help='the set folder holding bank-room.jsonl and bank-right.jsonl')
     ap.add_argument('--smoke', nargs='+', required=True, help='fork folders whose <arm>/records.json carry the smoke answers')
     ap.add_argument('--out', required=True)
+    ap.add_argument('--set', default=None, help="the set's name; fresh-1217 adds A11's live rule at H = max(smoke growth, 34,949) "
+                    "(live_rule, live_rule_n, live); any other set, or none, writes what it wrote before")
     a = ap.parse_args(argv)
     smoke, mx = smoke_block(a.smoke)
     heads = {'retained_py4e_10509': HEAD_PY4E, f"retained_smoke_max_{mx['retained']}": mx['retained'],
              f"peak_growth_smoke_max_{mx['growth']}": mx['growth']}
+    a11 = a.set in KV_GROWTH_SETS
+    if a11:
+        H = live_growth_term(a.set, mx['growth'])
+        heads[f'a11_kv_growth_term_{H}'] = H
     res = dict(plan='modules master plan PY4f, A5b bank addendum: the pool at the PEAK of an answer (rewound text counted)',
                build='4B NVFP4 W4A8 · llama.cpp+MIP · PC layer (RTX 5060 Ti); servers np live + 1, -c 262144 -kvu; banks of fresh-1211 (stage 1 on run-62a2258), smoke2 records of run-02fd0be',
                pool=CTX, samples=SAMPLES, headrooms=heads,
@@ -129,12 +160,25 @@ def main(argv=None):
         res['fit'][name] = {label: fit(answers, h, mx['retained']) for label, h in heads.items()}
         # the per-answer headroom at which n live answers just fit: (pool - sum of the n longest) / n
         res['fit'][name]['headroom_at_which_n_just_fit'] = {f'live_{n}': (CTX - sum(answers[:n])) // n for n in range(1, LIVE_MAX + 1)}
+        if a11:
+            res.setdefault('live_rule', dict(
+                set=a.set, rule='A7 live_rule with A11 settled_2026_12_18.kv_growth_term: the largest n <= 6 whose n longest answers '
+                                '(prompt + prefix, each fork twice) plus n x H plus one idle slot ((n+1)th longest + the retained term) '
+                                'fit the pool; live = min(4, the room bank\'s n); np = live + 1',
+                H=H, H_source=f"max(smoke peak growth {mx['growth']}, KV_GROWTH_FRESH1211 {KV_GROWTH_FRESH1211})",
+                retained_term=mx['retained'], pool=CTX, n={}))
+            res['live_rule']['n'][name] = live_rule_n(answers, H, mx['retained'])
+    if a11:
+        res['live_rule_n'] = res['live_rule']['n']['room']
+        res['live'] = min(LIVE_CAP, res['live_rule_n'])
     Path(a.out).write_text(json.dumps(res, indent=1) + '\n', encoding='utf-8')
     print(json.dumps(dict(max_growth=mx['growth'], max_retained=mx['retained'], max_peak_total=mx['peak_total'],
                           room=res['banks']['room'], right=res['banks']['right'],
                           fit={n: {h: (v['largest_live_that_fits'], v['live_6']['spare'], v['largest_live_that_fits_with_idle_slot'])
                                    for h, v in d.items() if h != 'headroom_at_which_n_just_fit'} for n, d in res['fit'].items()},
-                          just_fit={n: d['headroom_at_which_n_just_fit'] for n, d in res['fit'].items()}), indent=1))
+                          just_fit={n: d['headroom_at_which_n_just_fit'] for n, d in res['fit'].items()})
+                     | ({'live_rule': res['live_rule'], 'live_rule_n': res['live_rule_n'], 'live': res['live']} if a11 else {}),
+                     indent=1))
 
 
 if __name__ == '__main__':

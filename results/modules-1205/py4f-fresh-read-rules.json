@@ -1283,6 +1283,86 @@
      "consequence": "a lower --live than the arm half's 4 changes the batch makeup (PB-48), recorded in A11b; the shard rule's frozen constants (hours fitted at live 4, results/lanta/rehearsal-2026-12-16/hours-fresh1211-refit.json) stay frozen, and A11b's expected hours state whether each shard still fits the 8 h wall at the lower live, with a shard count raised only by that check, written before any fork answer"
     }
    }
+  },
+  {
+   "id": "A11a",
+   "status": "pinned: written and committed 2026-12-18, after `gen --final-half-read` (f06e478, the ids record results/modules-1205/py4f-fresh1217-ids.json) and before any answer of fresh-1217 exists; commit_order (5) of A11, in the same commit as the fresh-1217 runner wiring and its tests",
+   "written": "2026-12-18, before any answer of fresh-1217 (no first pass, no box record, no bank of the set exists)",
+   "by": "subagent (Opus) for the master agent, on the master's brief and the advisor's review; CPU only, no engine, no GPU, no LANTA command; counts and hashes only",
+   "exposure": "the gen file and the rows files were hashed (sha256sum) and counted (wc -l) only, never opened, printed or read by an agent; rows-pinned read the gen file as a program and printed counts, hashes and by-family / by-suite counts only (kept at D:/mip-work-d/rows-pinned-fresh1217.json); from the ids record only the fields out, kept, salt, split, pool and files[gen.jsonl] (sha256, rows, ids_sha16, ids_in_order_sha16, by_family, by_nesting, cells) were printed; its ids_in_order list was not printed. The runner's smoke check reads ids_in_order and dropped_ids from the ids record (ids only), never the gen file",
+   "what": "A11 rows.kept_rows_pin and open item 2: the pin of fresh-1217's kept rows, counts and hashes only, in A10 `pin`'s form; the chunk count by A11 rows.chunks_rule; the trees A11 arms.tree_rule asks A11a to name",
+   "pin": {
+    "manifest": "results/modules-1205/py4f-fresh1217-manifest.json (commit 40e1214, amended 2dce296: seed 20261217, ids pyf17gen-0..269, salt py4f-fresh-1217: for order only, no split)",
+    "ids_record": "results/modules-1205/py4f-fresh1217-ids.json (commit f06e478): files['gen.jsonl'], 258 kept rows (270 pool, 12 dropped: gold too long 2, repeated code (PY2 pool) 5, repeated code (fresh-1211 pool) 5)",
+    "hash_note": "the manifest's pool_ids_sha16 a850ff7fa74d55dc is the 270 ids BEFORE the drops; the pin is the kept rows' cfa8969df0fcb723 (258) from the ids record (A10 hash_note's lesson). A check against the manifest's pool hash would fail and is not the check",
+    "source": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1217/gen.jsonl",
+    "source_sha256": "0e66816b15a8850c83cea8171cb6d4ea77739c7e713695774f0e93b94a170602",
+    "questions": 258,
+    "ids_sha256_16": "cfa8969df0fcb723",
+    "ids_hash_rule": "sha256 of the sorted ids joined by a newline, first 16 hex (py4e_final_prep.ids_hash = py4f_fresh_gen.ids_sha16), A5's",
+    "salt": "py4f-fresh-1217:",
+    "order": "sha256(salt + id) ascending (py4e_final_prep.py rows-pinned); the rows file's sha16 0e66816b15a8850c equals the source's (and its full sha256 equals the source's, checked by sha256sum on both), so gen.jsonl was already in that order and the rows file is byte for byte the source. Order only: no split, no config chosen on the set",
+    "rows_file": {
+     "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1217/rows-py4f-fresh1217.jsonl",
+     "file_sha256_16": "0e66816b15a8850c",
+     "lines": 258
+    },
+    "chunks": [
+     {
+      "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1217/rows-py4f-fresh1217-c00.jsonl",
+      "questions": 43,
+      "ids_sha256_16": "1f6041f5987af677",
+      "file_sha256_16": "6a4c40a7d5c42995"
+     },
+     {
+      "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1217/rows-py4f-fresh1217-c01.jsonl",
+      "questions": 43,
+      "ids_sha256_16": "8788396868d4365a",
+      "file_sha256_16": "c82b1342bb84309f"
+     },
+     {
+      "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1217/rows-py4f-fresh1217-c02.jsonl",
+      "questions": 43,
+      "ids_sha256_16": "f4bd22420a43d700",
+      "file_sha256_16": "18261e6959aa5cff"
+     },
+     {
+      "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1217/rows-py4f-fresh1217-c03.jsonl",
+      "questions": 43,
+      "ids_sha256_16": "96cc55d29a8bc398",
+      "file_sha256_16": "5a725e14efd8b9cb"
+     },
+     {
+      "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1217/rows-py4f-fresh1217-c04.jsonl",
+      "questions": 43,
+      "ids_sha256_16": "a585a5ab061da086",
+      "file_sha256_16": "08af8cce997f9fe0"
+     },
+     {
+      "file": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1217/rows-py4f-fresh1217-c05.jsonl",
+      "questions": 43,
+      "ids_sha256_16": "2590df5cfaaa46fa",
+      "file_sha256_16": "c9ad81907b67e950"
+     }
+    ],
+    "chunks_source": "A11 rows.chunks_rule (A5's: at most PY4e final's 51 q a chunk): 258 / 51 = 5.06, so ceil = 6; rows-pinned's split (bounds round(k x 258 / 6)) gives 43 rows each = 86 answers at 2 seeds; each chunk file 43 lines by wc -l",
+    "written_by": "python scripts/pc/py4e_final_prep.py rows-pinned --source <source> --sha256 <source_sha256> --salt py4f-fresh-1217: --chunks 6 --ids-sha16 cfa8969df0fcb723 --out C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1217/rows-py4f-fresh1217.jsonl, run by this entry's author on 2026-12-18 (CPU) before this commit: the command py4f_stage1.sh --go rows runs for this set; it checked the source's full sha256 and the ids hash before writing (exit 0); its printout (counts and hashes only) kept at D:/mip-work-d/rows-pinned-fresh1217.json. A --go rows later keeps them only if each still has its pinned sha16 (st_rows)",
+    "by_family": {
+     "strings": 52,
+     "loops": 51,
+     "lists": 52,
+     "dicts": 50,
+     "arith": 53
+    },
+    "by_suite": {
+     "code_output": 258
+    }
+   },
+   "trees": "A11 arms.tree_rule: fresh-1211's final half confirmed on the trees A10 pinned, with no dated amendment of A10's trees (results/lanta/fresh1211-final-2026-12-17/README.md: stage 1 on run-62a2258, fork tree 8e0d7d1, LANTA server 8fa1099 sm_80; runner 23aad3a). So fresh-1217 runs stage 1 on 62a2258c4886f945b3657044247ee86f7217699a and the fork on 8e0d7d14c6bbb4ae8bd9fe7bc6d7c8aa1e19506d, server llama.cpp mip-channel-2 8fa1099 sm_80 (sha256 prefix de6ea8f518ef7166) on LANTA and build-w4a8-mip (sha256 prefix 9034b7b69357887e) on the PC, as A11 names them",
+   "runner_wiring": "in this commit, A11 runner_changes_owed: py4f_stage1.sh set fresh-1217 (this pin, P modules-cpu/py4f/fresh-1217, BOX box-fresh1217.json, TAGBASE pyf17: first passes under bed4/fp-pyf17-cNN, a tag that neither contains nor is contained in py4ff, py4fg or py4fgf; the smoke refuses a fresh-1217 id from the ids record); py4f_fork.sh for fresh-1217: --live required 1-4, checked against A11b's `live` (results/modules-1205/py4f-fresh1217-bank-addendum.json) at --go, --pair py4fta refused; scripts/lanta/fork-fresh1217.sbatch (SMOKE_SET=fresh-1217, SMOKE_RUN=$RUNS/py4f-fresh-1217, FRESH_BANKS and FRESH_LIVE required, py4fal only); smoke-fork-timeout.sbatch refuses the set; scripts/pc/py4f_peak_headroom.py --set fresh-1217 takes A11 settled_2026_12_18.kv_growth_term's H = max(smoke growth, 34,949) and writes live_rule, live_rule_n and live (every other set unchanged); no change to the generation path, the judge or read_ban",
+   "not_done_here": "A11b (the bank addendum, after stage 1 and the bank stage), the smoke (smoke_gate), the stage-1 --dry log on D: (stage_1.gates_before[4]) and every --go are later steps of commit_order and are not in this entry",
+   "nothing_else_changed": "A1-A11 stand as written; fresh-1211's records, reads and banks are not touched",
+   "th": "A11a (2026-12-18) ตรึงแถวที่เก็บไว้ของ fresh-1217 หลัง gen (f06e478) และก่อนมีคำตอบใดของชุดนี้ เฉพาะจำนวนและ hash: 258 แถว ids sha16 cfa8969df0fcb723 ไฟล์ gen.jsonl sha256 0e66816b...a170602 ไฟล์ rows เท่ากับไฟล์ต้นทางทุก byte (sha16 0e66816b15a8850c) แบ่ง 6 chunk ตามกฎ A5 (ceil(258/51) = 6) chunk ละ 43 แถว = 86 คำตอบที่ 2 seed เขียนด้วย rows-pinned ไม่มีใครเปิดหรืออ่านเนื้อหาไฟล์; tree ตามที่ final half ยืนยัน (62a2258 สำหรับ stage 1, 8e0d7d1 สำหรับ fork) และ wiring ของ runner สำหรับ fresh-1217 อยู่ใน commit เดียวกัน; A11b, smoke และ --go ยังไม่ทำ"
   }
  ]
 }
