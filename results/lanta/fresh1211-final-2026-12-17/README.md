@@ -149,6 +149,21 @@ LANTA A100 (PC text to cut)), the system's result with its classes. Not yet "con
 is a further step (A11, fresh-1217, its own manifest committed in 40e1214). From this read on, fresh-1211's final half is development
 rows (fresh-1211 wholly development rows).
 
+### Checks made after the read was printed (advisor, 2026-12-18; none changes the outcome)
+
+- **Banned token taken / `chosen_banned`** (A10 stop): `ban_token_taken` is the sum of `chosen_banned` over `code ban` events
+  (tools/igc/code_check.py:2079); counted again on the records directly: 15,334 `code ban` events, 0 with `chosen_banned`. No stop.
+- **Shards = the room bank byte for byte** (A10 `read.where`): enforced by finish-on-pc.sh (the shard banks' bytes in name order hashed
+  against the whole bank before `read-ban --shard`; the read is held otherwise); it ran, exit 0.
+- **A8 open item 5** (an arm the stop kills after its last record, exit 143): not met (exits 0, and 137 for c02's dead attempt).
+- **A8 open item 8, the KV peak flag** (growth against 11,264 / 11,795; A10's KV fit for --live 4): **met**, and read after the result
+  was printed, not before as `a10_must_hold` asks. Answers that are not runaways grew past 11,264 continuation tokens: c02 py4fal-ref 2
+  (12,667, 13,567; both py4fgen-115), c02 py4fal 3 (11,621, 13,627 py4fgen-115; 19,769 py4fgen-106), c03 py4fal-ref 1 (12,749,
+  py4fgen-143); none in right, c00, c01. So the KV fit's peak assumption was exceeded on two shards. What it can change is health, not
+  answers: no `context shift`, `truncated = 1` or over-context line in any server log, and the judge places every KV retry line with only
+  the sticky runaway in flight except c02's dead attempt, whose 3 hit answers were rerun in -r2 (A5 rule d). For fresh-1217 the KV fit
+  should take the larger growth (19,769) into account (A11's KV sizing).
+
 ## What remains, in order
 
 1. c03 (6815945) and c02-r2 (6816993) run; -r3 for c02 only if -r2 dies (rule d).
