@@ -1,0 +1,47 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md PY4f-1211 (fresh-1217): the anchor of PY2_POOL_SHA16 (scripts/pc/py4f_fresh_gen.py) against the rows PY2 wrote on 2026-12-02",
+ "date": "2026-12-17",
+ "label": "CPU, no engine, no box; development rows (PY2's pool is spent)",
+ "how": "py2_gen.program(n) for n < 480 regenerated in memory (the tree of this commit; py2_gen.py unchanged since a6902cd); each stored row of C:/Users/xenod/mip-work/modules-cpu/py2/{gen-arm,gen-final}.jsonl matched by id: its `question` against make_direct_output_prompt(code, input) of the regenerated program by sha256 (the rows store the code inside the question; no `code` field), and `input` and `cell` compared; counts only, no code, question or gold printed",
+ "name_note": "gen-final.jsonl here is PY2's own final half of 2026-12-02 (spent, development rows), not fresh-1211's final half, whose file names it shares",
+ "files": {
+  "gen-arm.jsonl": {
+   "rows": 234,
+   "question_matched": 234,
+   "question_mismatched": 0,
+   "code_in_question": 234,
+   "input_matched": 234,
+   "cell_matched": 234,
+   "ids_not_in_pool": 0,
+   "file_sha16": "4cd77da7f6e1d62a",
+   "file_sha256_equals_py2_bed": true
+  },
+  "gen-final.jsonl": {
+   "rows": 244,
+   "question_matched": 244,
+   "question_mismatched": 0,
+   "code_in_question": 244,
+   "input_matched": 244,
+   "cell_matched": 244,
+   "ids_not_in_pool": 0,
+   "file_sha16": "18382f42ed8af646",
+   "file_sha256_equals_py2_bed": true
+  }
+ },
+ "pool": {
+  "count": 480,
+  "ids_on_disk": 478,
+  "not_on_disk": 2,
+  "not_on_disk_are_py2_bed_dropped_ids": true,
+  "dropped": {
+   "ids": [
+    "py2gen-254",
+    "py2gen-459"
+   ],
+   "reason": "repeated code (each repeats an earlier program of the pool, checked in memory)"
+  }
+ },
+ "pool_sha16": "d14c2023fc6d295a",
+ "equals_PY2_POOL_SHA16": true,
+ "result": "478 of 478 stored rows regenerate exactly (question by sha256, input, cell); the 2 ids not on disk are py2-bed.json's 2 drops; the two files' sha256 equal py2-bed.json files_sha256; the pool hash d14c2023fc6d295a (py4f_fresh_gen.pool_sha16) is anchored to the rows PY2 ran"
+}
