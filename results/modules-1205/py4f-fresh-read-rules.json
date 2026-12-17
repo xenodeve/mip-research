@@ -1333,6 +1333,13 @@
      "information": "identical first reply on bank-right 4/4 (the default RIGHT gate would also have passed); bank-room parting: identical first reply 4, parted at a step that carried the ban 6",
      "gate": "PASSED: every stage ran to its end with exit 0 and records for every row x seed, at live 4 with no KV error line. Read: exit lines, counts, judge fields and setup lines only (no REPORT line, no right count)"
     }
+   },
+   "gate_scope_and_stage1_pin_2026_12_18": {
+    "written": "2026-12-18 ~05:50, after the gate smoke passed (gate_smoke_2026_12_18.result) and before any fresh-1217 row is used",
+    "by": "the master agent, on the advisor's review",
+    "gate_scope": "the gate smoke ran stage 1 at the fresh-1217 runner (py4f_stage1.sh, set smoke) and the fork through smoke-fork.sbatch -> py4f_fork.sh (set smoke-g1217), not through fork-fresh1217.sbatch. Not exercised live: fork-fresh1217.sbatch's input checks and EXPECT build; py4f_fork.sh's fresh-1217 branch (--live range 1-4 and the equality with A11b's live); stage 1's fresh-1217 literals (TAGBASE pyf17, the 6 chunks). Accepted because fork-fresh1217.sbatch only checks its inputs and then execs smoke-fork.sbatch (read 2026-12-18), and the fresh-1217 branches refuse before any answer when a check fails; covered by the stage-1 --dry below and, once A11b exists, a --dry of py4f_fork.sh for fresh-1217 before the fork submit. Live 4 on 14 smoke answers shows the wiring runs without a KV error; it does not show KV fit for fresh-1217's banks, which is A11b's live rule",
+    "gates_before_4": "stage-1 --dry at runner ec30de2 (sh scripts/pc/py4f_stage1.sh --dry all 62a2258… fresh-1217, D:/mip-work-d/stage1-dry-62a2258-fresh1217-ec30de2.log): rc 0, ends 'PY4F STAGE1 all fresh-1217 --dry END'; fp c00..c05 -> bed4/fp-pyf17-cNN (new folders); 86 answers per chunk (43 rows x 2 seeds) x 6, LIVE=12 CTX=393216; 0 fresh-1211 paths; the reference first-pass flags line md5 296525975f43 = fresh-1211 final's (stage1-dry-62a2258-fresh1211-final.log): the chunk sizes and the reference flags are recorded as the gate asks",
+    "stage1_runner_pin": "fresh-1217 stage 1 runs at runner tree ec30de2 over scripts/ and tools/ (ec30de21c5f636be25bb923621e1e4c7715f6468): at --go, git diff ec30de2..HEAD -- scripts tools must be empty; from now until fresh-1217's read nothing is committed under scripts/ or tools/. Conditional on the whole-suite job LANTA 6819412 (compute-limited, clone checked out at ec30de2) returning rc 0; a failure or an unexplained skip blocks stage 1"
    }
   },
   {
