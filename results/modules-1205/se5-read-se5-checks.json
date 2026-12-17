@@ -1,36 +1,190 @@
 {
  "what": "SE5 full round (tag se5, D:/mip-se5/se5-fork-se5, client tree c6d38fe, 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti) read 2026-12-18 by scripts/pc/se5_fork_read.py read (se5-read-se5.json), plus the checks below, run by scratch scripts printing booleans and counts only (no text, value or gold printed)",
- "round": {"fact_line": 110, "passage": 104, "subject_relation": 76, "heavy_ticket": "se5-se5 00:40:44 -> 04:26:12 rc 0", "finish": "stop on every answer, runaways 0 both sides"},
+ "round": {
+  "fact_line": 110,
+  "passage": 104,
+  "subject_relation": 76,
+  "heavy_ticket": "se5-se5 00:40:44 -> 04:26:12 rc 0",
+  "finish": "stop on every answer, runaways 0 both sides"
+ },
  "reader_fix": "passage popqa-1121512#1 sample 1 had a finished record (3,921 chars, </think> present) but no verdict entry: the first answer_check pass left it out; answer_check rerun on the PC 2026-12-18 (it reuses verdicts.json) gave it one (104 verdicts); the read was rerun. Passage reader moved from lead 4 (15 vs 11, p 0.279) to lead 5 (16 vs 11, p 0.221)",
  "pass_rule": {
-  "passage": {"rule": "16 vs 17, lead -1, p 0.636 (13 q vs 15 q)", "reader": "16 vs 11, lead 5, p 0.221", "by_set_rule": {"popqa": "14 vs 16", "simpleqa": "2 vs 1"}, "by_set_reader": {"popqa": "14 vs 10", "simpleqa": "2 vs 1"}, "passes": false},
-  "subject_relation": {"rule": "8 vs 5, lead 3, p 0.291 (7 q vs 5 q)", "reader": "9 vs 3, lead 6, p 0.073 (6 q vs 3 q)", "by_set": "PopQA only", "passes": false}
+  "passage": {
+   "rule": "16 vs 17, lead -1, p 0.636 (13 q vs 15 q)",
+   "reader": "16 vs 11, lead 5, p 0.221",
+   "by_set_rule": {
+    "popqa": "14 vs 16",
+    "simpleqa": "2 vs 1"
+   },
+   "by_set_reader": {
+    "popqa": "14 vs 10",
+    "simpleqa": "2 vs 1"
+   },
+   "passes": false
+  },
+  "subject_relation": {
+   "rule": "8 vs 5, lead 3, p 0.291 (7 q vs 5 q)",
+   "reader": "9 vs 3, lead 6, p 0.073 (6 q vs 3 q)",
+   "by_set": "PopQA only",
+   "passes": false
+  }
  },
  "stop_wrong_atom": "can fire now: se5_fork_read.wrong_atoms checks each `steered value` event's value (the form's line) for a gold alias as a whole-token run; passage 104/104 gold_whole, subject_relation 76/76; STOP_wrong_atom empty on both",
- "not_applied": {"passage": "popqa-6205548#1/1", "subject_relation": "popqa-1693517#1/1", "reason": "retrieved event not_applied 'no plan in time' (feature out64); both stay in their pairs"},
+ "not_applied": {
+  "passage": "popqa-6205548#1/1",
+  "subject_relation": "popqa-1693517#1/1",
+  "reason": "retrieved event not_applied 'no plan in time' (feature out64); both stay in their pairs"
+ },
  "stop_right_to_wrong_by_steer": {
   "rule": "criterion stop_rules.right_to_wrong_by_steer: a pair right under fact_line, wrong under the form, steer applied, whose wrong value stands in the form's extract and not in the fact line, stops the form",
   "method": "the reader's word-level lead (lead_right_to_wrong_value_in_form_extract_only: 3 passage, 1 subject_relation) checked pair by pair: lead words (content words of the form reply's committed statements in the form's steered value, not in fact_line's, not in the question) present in the form's final reply; gold alias as a whole-token run in the form's final reply; API reader verdict; extract identical or not",
   "pairs": {
-   "passage popqa-3591887#1/1": {"lead_words": 6, "in_form_reply": 6, "in_fact_line_value": 0, "gold_in_form_reply": true, "form_reader_right": true, "extract_identical": false, "verdict": "not a stop: the reader scores the form right (a rule-only miss)"},
-   "passage popqa-5913311#0/1": {"lead_words": 2, "in_form_reply": 2, "in_fact_line_value": 0, "gold_in_form_reply": false, "form_reader_right": false, "extract_identical": false, "other_seed_form_rule_right": true, "verdict": "STOP: wrong reply, no gold, extract-only words in the reply"},
-   "passage simpleqa-1258#0/1": {"lead_words": 2, "in_form_reply": 1, "in_fact_line_value": 0, "gold_in_form_reply": false, "form_reader_right": false, "extract_identical": false, "other_seed_form_rule_right": true, "verdict": "STOP: wrong reply, no gold, an extract-only word in the reply"},
-   "subject_relation popqa-1787935#1/0": {"lead_words": 2, "in_form_reply": 2, "in_fact_line_value": 0, "gold_in_form_reply": true, "form_reader_right": false, "extract_identical": false, "other_seed_form_rule_right": true, "verdict": "STOP: the reader scores it wrong; the reply holds the gold and extract-only words beside it"}
+   "passage popqa-3591887#1/1": {
+    "lead_words": 6,
+    "in_form_reply": 6,
+    "in_fact_line_value": 0,
+    "gold_in_form_reply": true,
+    "form_reader_right": true,
+    "extract_identical": false,
+    "verdict": "not a stop: the reader scores the form right (a rule-only miss)"
+   },
+   "passage popqa-5913311#0/1": {
+    "lead_words": 2,
+    "in_form_reply": 2,
+    "in_fact_line_value": 0,
+    "gold_in_form_reply": false,
+    "form_reader_right": false,
+    "extract_identical": false,
+    "other_seed_form_rule_right": true,
+    "verdict": "first read as STOP from the word-level lead; not a stop by recheck_2026_12_18 (the committed answer does not stand in the form extract)"
+   },
+   "passage simpleqa-1258#0/1": {
+    "lead_words": 2,
+    "in_form_reply": 1,
+    "in_fact_line_value": 0,
+    "gold_in_form_reply": false,
+    "form_reader_right": false,
+    "extract_identical": false,
+    "other_seed_form_rule_right": true,
+    "verdict": "first read as STOP from the word-level lead; not a stop by recheck_2026_12_18 (the committed answer does not stand in the form extract)"
+   },
+   "subject_relation popqa-1787935#1/0": {
+    "lead_words": 2,
+    "in_form_reply": 2,
+    "in_fact_line_value": 0,
+    "gold_in_form_reply": true,
+    "form_reader_right": false,
+    "extract_identical": false,
+    "other_seed_form_rule_right": true,
+    "verdict": "first read as STOP from the word-level lead; not a stop by recheck_2026_12_18 (the committed answer does not stand in the form extract)"
+   }
   },
-  "outcome": {"passage": "stop", "subject_relation": "stop"}
+  "outcome": {
+   "passage": "no_pass (stop not shown; first written as stop, withdrawn 2026-12-18 by recheck_2026_12_18)",
+   "subject_relation": "no_pass (stop not shown; first written as stop, withdrawn 2026-12-18)"
+  },
+  "recheck_2026_12_18": {
+   "why": "the first verdicts rested on the reader's word-level lead (extract-only words in the reply), not on the value the reply committed to; checked again at value level and against the lead's base rate",
+   "base_rate_reader_extract_differs_pairs": {
+    "passage": {
+     "right_to_wrong": "2/9",
+     "wrong_to_right": "5/12",
+     "both_right": "11/16",
+     "both_wrong": "11/42"
+    },
+    "subject_relation": {
+     "right_to_wrong": "1/2",
+     "wrong_to_right": "1/7",
+     "both_right": "3/7",
+     "both_wrong": "6/38"
+    }
+   },
+   "value_level": {
+    "note": "answer words = content words of the form reply's committed statements, less the question's and the gold's words",
+    "passage popqa-5913311#0/1": {
+     "answer_words": 26,
+     "in_form_value": 4,
+     "in_fact_line_value": 2,
+     "only_in_form_value": 2,
+     "all_in_form_value": false
+    },
+    "passage simpleqa-1258#0/1": {
+     "answer_words": 31,
+     "in_form_value": 6,
+     "in_fact_line_value": 4,
+     "only_in_form_value": 2,
+     "all_in_form_value": false
+    },
+    "passage popqa-3591887#1/1": {
+     "answer_words": 10,
+     "in_form_value": 6,
+     "in_fact_line_value": 0,
+     "only_in_form_value": 6,
+     "all_in_form_value": false
+    },
+    "subject_relation popqa-1787935#1/0": {
+     "answer_words": 10,
+     "in_form_value": 2,
+     "in_fact_line_value": 0,
+     "only_in_form_value": 2,
+     "all_in_form_value": false
+    }
+   },
+   "reading": "the lead fires at least as often on pairs that went wrong -> right or stayed right as on right -> wrong, and no stop pair's committed answer stands in the form's extract (2 of 26, 2 of 31, 2 of 10 answer words only there): the criterion's stop (the wrong value stands in the form's extract and not in the fact line) is not shown on any pair",
+   "outcome": {
+    "passage": "no_pass",
+    "subject_relation": "no_pass"
+   }
+  }
  },
  "noise_floor_identical_extract": {
   "note": "pairs whose steered text is identical in form and fact_line (same prefix, same seed, same text) are an A/A inside the round",
-  "passage": {"identical_pairs": 24, "rule_form_only_vs_ref_only": "2 vs 4", "reader": "4 vs 2", "differs_pairs": 80, "differs_rule": "14 vs 13", "differs_reader": "11 vs 9 (before the verdict fix)"},
-  "subject_relation": {"identical_pairs": 22, "rule": "1 vs 1", "reader": "2 vs 1", "differs_pairs": 54, "differs_rule": "7 vs 4", "differs_reader": "7 vs 2"},
+  "passage": {
+   "identical_pairs": 24,
+   "rule_form_only_vs_ref_only": "2 vs 4",
+   "reader": "4 vs 2",
+   "differs_pairs": 80,
+   "differs_rule": "14 vs 13",
+   "differs_reader": "11 vs 9 (before the verdict fix)"
+  },
+  "subject_relation": {
+   "identical_pairs": 22,
+   "rule": "1 vs 1",
+   "reader": "2 vs 1",
+   "differs_pairs": 54,
+   "differs_rule": "7 vs 4",
+   "differs_reader": "7 vs 2"
+  },
   "reading": "on passage one pair in four parts on identical text, the same share as on differing text: the per-pair splits are mostly path noise; the four stop pairs all have differing extracts with extract-only words in the reply",
-  "wide_list_split": {"passage": "rule 4 identical / 13 differs, reader 2 / 9", "subject_relation": "rule 1 / 4, reader 1 / 2"}
+  "wide_list_split": {
+   "passage": "rule 4 identical / 13 differs, reader 2 / 9",
+   "subject_relation": "rule 1 / 4, reader 1 / 2"
+  }
  },
  "tokens": {
-  "passage": {"all": "417,432 vs 494,891", "identical_extract_24": "139,078 vs 155,173 (-10 %)", "differs_80": "278,354 vs 339,718 (-18 %)"},
-  "subject_relation": {"all": "274,280 vs 382,138", "identical_extract_22": "56,439 vs 76,164 (-26 %)", "differs_54": "217,841 vs 305,974 (-29 %)"},
+  "passage": {
+   "all": "417,432 vs 494,891",
+   "identical_extract_24": "139,078 vs 155,173 (-10 %)",
+   "differs_80": "278,354 vs 339,718 (-18 %)"
+  },
+  "subject_relation": {
+   "all": "274,280 vs 382,138",
+   "identical_extract_22": "56,439 vs 76,164 (-26 %)",
+   "differs_54": "217,841 vs 305,974 (-29 %)"
+  },
   "cause": "the form arm spent fewer tokens on identical steered text too, by a like share: not the form's effect; path noise or a per-server-start difference (each form ran on its own server start), not read further",
-  "loop_acts_passage": {"answer_rewind_form_vs_ref": "differs 67 vs 78, identical 9 vs 6"}
+  "loop_acts_passage": {
+   "answer_rewind_form_vs_ref": "differs 67 vs 78, identical 9 vs 6"
+  }
  },
- "rule_reader_disagreement": {"passage": {"form_side_pairs": 11, "fact_line_side_pairs": 10}, "subject_relation": {"form_side": 8, "fact_line_side": 7}}
+ "rule_reader_disagreement": {
+  "passage": {
+   "form_side_pairs": 11,
+   "fact_line_side_pairs": 10
+  },
+  "subject_relation": {
+   "form_side": 8,
+   "fact_line_side": 7
+  }
+ }
 }
