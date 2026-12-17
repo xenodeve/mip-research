@@ -449,7 +449,57 @@
      ]
     }
    }
-  }
+  },
+  "by_tier_never_pooled": {
+   "own": {
+    "folders": [
+     "search/se3-fork-se2-own/fact",
+     "bed4/fp-se3live-own/antiloop",
+     "bed4/fp-se3chk-own-oracle/antiloop",
+     "bed4/fp-se3fin-own-oracle/antiloop",
+     "bed4/fp-se3fresh-own-oracle/antiloop"
+    ],
+    "applied": 424,
+    "applied right": 96,
+    "applied wrong": 328,
+    "class guided retrieved right": 96,
+    "class guided retrieved wrong": 23,
+    "guided by the alias branch only right": 46,
+    "model_own, containment would label wrong": 16,
+    "twins read": 424,
+    "twin labelled by the HEAD rule right": 11,
+    "twin labelled by the HEAD rule wrong": 21,
+    "twin labelled by the equal-run branch right": 8,
+    "twin labelled by the equal-run branch wrong": 21,
+    "twin labelled by containment right": 9,
+    "twin labelled by containment wrong": 40,
+    "guided by the alias branch only right (distinct q)": 36,
+    "model_own, containment would label wrong (distinct q)": 12
+   },
+   "other": {
+    "folders": [
+     "search/se3-fork-se2-other/fact",
+     "bed4/fp-se3live-other/antiloop"
+    ],
+    "applied": 84,
+    "applied right": 17,
+    "applied wrong": 67,
+    "class guided retrieved right": 17,
+    "class guided retrieved wrong": 7,
+    "guided by the alias branch only right": 8,
+    "model_own, containment would label wrong": 2,
+    "twins read": 84,
+    "twin labelled by the HEAD rule right": 11,
+    "twin labelled by the HEAD rule wrong": 8,
+    "twin labelled by the equal-run branch right": 7,
+    "twin labelled by the equal-run branch wrong": 8,
+    "twin labelled by containment right": 9,
+    "twin labelled by containment wrong": 12,
+    "guided by the alias branch only right (distinct q)": 5,
+    "model_own, containment would label wrong (distinct q)": 2
+   }
+  },
+  "tier_note": "the pooled counts above add the own and the other article tiers; the row reads tiers apart: by_tier_never_pooled. \"sets\" in the pooled counts are arm folders"
  },
  "B": {
   "case": "After the thinking is closed, the answer turn runs long before an answer-turn read ends it (or never: the turn ends on its own).",
@@ -564,7 +614,10 @@
    ],
    "whitespace_sub_shape": "1 answer, 1 q, 1 set (simpleqa-468#0: 0.395 of its turn tokens are whitespace-only, 95 % of its characters); popqa-4090925#0 is 0.154, a drifting reply",
    "why_missed": "exact cycle (external_score.py:49-58) never; counting even unguarded (external_score.py:62-79) never, so --guard-progress is not the cause here (0 declines in the turn; the 25 in simpleqa-468#0's record fell in its thinking); shape rounds max 1 and 10 against --shape-cap 1024 (tir4b.py:1993, 3531-3553); Cover share max 0.925 and 0.823 against COVER_SHARE 0.97 (tir4b.py:3556, 1997-2004): PB-37's drifting shape; early cycle reads the thinking only (tir4b.py:2024); --turn-anchor cannot move anything, no </think> in either reply (tir4b.py:2076-2085); line_back (external_score.py:82-94, read via tir4b.py:2007-2018 every 4,096) is what fired, at turn 147,457 and 102,401. At the fire, loop_rewind finds no cycle, so rewind_answer returns False (tir4b.py:2817-2822) and close_answer cuts nothing (loop_start None, tir4b.py:2846-2851): the whole run stays in the kept tokens. simpleqa-468#0's first answer-turn loop (an exact one) was rewound once at turn ~313 (1,738 tokens cut); the resampled continuation drifted.",
-   "recommendation": "no existing read reaches it before line_back; the reach is 2 answers, 2 q, 2 sets, both wrong in both arms (no answer to win, tokens only: 254k turn tokens). Keep open under PB-37 (narrow coverage still counts, built from the case statement with a sourced constant, after B2); no build now."
+   "recommendation": "no existing read reaches it before line_back; the reach is 2 answers, 2 q, 2 sets, both wrong in both arms (no answer to win, tokens only: 254k turn tokens). Keep open under PB-37 (narrow coverage still counts, built from the case statement with a sourced constant, after B2); no build now.",
+   "whitespace_read": "no answer-turn read for a whitespace or token run exists beyond the exact cycle (period 1 needs 20 equal tokens, external_score.py:49-58); simpleqa-468#0's turn holds 40,615 whitespace-only tokens of 30 distinct ids, interleaved: the longest whitespace-only run 14 tokens, the longest single-token repeat 11, so no period-1 cycle forms",
+   "cover_threshold": "COVER_SHARE cannot drop to reach 0.823 / 0.925: Cover's own source (tir4b.py:3598-3606 docstring) records 0.92 on answers that finished right",
+   "at_HEAD": "both B1 answers fire the same at HEAD (popqa-4090925#0 on 3fb6734 closed at 153,899; at HEAD the replay fires at turn 147,457, as 122a692 states 149,803 overall)"
   },
   "B2_guard_progress_in_the_answer_turn": {
    "case": "in the reply turn the counting check (digits masked, 64 rounds) finds a cycle, and --guard-progress lets it go because at least 7/8 of the rounds differ unmasked (an exemption sourced in #307 for trial division in the thinking); the turn then runs until shape (1,024 rounds), Cover (a 32,768-token window) or line_back fires",
@@ -590,7 +643,7 @@
    "guarded_counting_fires_on_them": 0,
    "cost_side": "over all 2,012 answers the unguarded counting check fires in the turn on these 33 only; 2 finished right (popqa-5910105#1 final half arm, popqa-1121512#0 fork fact arm), each after a shape or Cover close at ~35k turn tokens: whether a close at 2-4k keeps them right is for a live paired run",
    "why_missed": "tir4b.py:1982 calls looping(window, self.arm.guard_progress) in both phases, and external_score.counting's progress branch (external_score.py:73-77) declines; the guard's own record counts it (tir4b.py:1988-1990, \"declined: --guard-progress, the rounds are new\")",
-   "recommendation": "extend existing (CM-00): read the counting check unguarded in the answer turn (the guard kept for the thinking, where its source is); no new read, constant, act or ruling. Gate: the replay over every stored answer of every module first (fires on answers that finished right, per module), then an arm paired against the anti-loop reference under the usual pass rule. Reach on the Search records: 33 answers, 30 q, 6 sets (31 wrong).",
+   "recommendation": "extend existing (CM-00): read the counting check unguarded in the answer turn (the guard kept for the thinking, where its source is), or pick --shape-cap's form; no new read, constant, act or ruling. Reach at HEAD reads: 27 answers, 26 q (PopQA 25 q, SimpleQA 1 answer), 6 sets, 25 wrong, 2 right, 706,273 turn tokens; a token reach (every wrong one already ends in a close). Gate: the replay over every stored answer of every module first (fires on answers that finished right, per module), a fork test at the earlier close on the 2 right answers, then an arm paired against the anti-loop reference under the usual pass rule.",
    "ids": [
     {
      "set": "se2-antiloop",
@@ -988,9 +1041,30 @@
      "guarded_first": null,
      "steer": false
     }
-   ]
+   ],
+   "at_HEAD_reads": {
+    "answers": 27,
+    "questions": 26,
+    "popqa_answers": 26,
+    "popqa_q": 25,
+    "simpleqa_answers": 1,
+    "right": 2,
+    "sets": [
+     "se2-antiloop",
+     "se3-check",
+     "se3-final-half",
+     "se3-fork (SE2 tune side)",
+     "se3-fresh",
+     "se3-live (oracle, tune side)"
+    ],
+    "turn_tokens_between_unguarded_fire_and_HEAD_fire": 706273,
+    "rule": "an answer counts when the HEAD replay (line_back every 4,096 included, 122a692) fires more than one CHUNK (1,024) after the unguarded counting check; 6 of the 33 drop out (the HEAD line_back or the turn end comes within a CHUNK)"
+   },
+   "reach_kind": "tokens, not answers: every one of the 31 wrong answers already ended in a close; the first gate for an answer change is a fork test at the earlier close",
+   "live_path_check": "the record's own \"declined: --guard-progress\" count (think and answer) against the replay's in-turn count: equal within the rewinds' cuts on the answers with short thinking (e.g. popqa-4494383#1 37 / 37, popqa-391808#1 26 / 26, popqa-3463617#1 31 / 31, popqa-2985037#1 19 / 19): the live path took the guard branch in the turn",
+   "same_as_shape_cap": "a masked cycle of 64 rounds read unguarded does, earlier, what --shape-cap does at 1,024 rounds (digit runs read as one token, progress or not, tir4b.py:3531-3553); both constants were sourced on thinking traces (#307: the counting check's guard on trial division; shape: the longest right run 805 rounds); the plan item picks one form"
   },
-  "replay_vs_record": "first fire replayed at CHUNK cadence on the stored ids (turn_anchor_replay.Replayer, flag off) agrees with the recorded close within CHUNK on the long turns, except popqa-5526254#0 (se3-live): replay line_back at turn 12,289, the record closes at 36,865 (not read further)",
+  "replay_vs_record": "the replay runs HEAD's reads; the records ran their own trees. Five long-turn answers fire line_back at HEAD far before their recorded close (popqa-5526254#0 12,289 vs 36,865; popqa-1121512#1 none 4,097 vs 30,721; simpleqa-380#0 4,097 vs 14,712; popqa-6386523#0 4,097 vs 9,217; popqa-1362345#1 4,097 vs 5,121): all five ran on trees before 122a692 (2026-12-03, \"line-back read every 4,096 tokens of the window\"; ef162ce, 3fb6734, 72569f4 lack it, 859c79c has it), whose record shows repeat check held only at the close. Settled: a fix already in HEAD, not a live gap. B2 is restated at HEAD reads (at_HEAD_reads).",
   "long_turns": [
    {
     "folder": "bed4/fp-search-s2al-f01/antiloop",
