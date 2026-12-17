@@ -1,0 +1,2145 @@
+{
+ "label": "4B NVFP4 W4A8 · llama.cpp+MIP (8fa1099, sm_80) · LANTA A100 (PC text to cut); MathBackend Fraction",
+ "set": "fresh-1211 ARM half (development rows, ERRATA MR-79); pair py4fal vs py4fal-ref; jobs 6814104, 6814113, 6814117, 6814118",
+ "script": "scripts/pc/f1211_a5_leftovers.py (items 2-4; test tools/test_f1211_a5_leftovers.py); item 1 by hand from record fields, ban-trace.jsonl fields and the frozen tree's arming test",
+ "inputs": {
+  "run": "C:/Users/xenod/mip-work/lanta-back/f1211-py4fal/py4f-fresh-1211 (records.json fields, ban-trace.jsonl fields, read-py4fal.json, read-bank-room-py4fal-shards.json)",
+  "banks": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211/bank-{right,room-c00,room-c01,room-c02}.jsonl (sha16 = the setup-lanta files: 73a2fceb36f82400, 6dc0d7a44928d26d, 70f78b7a27abba79, 276bf62f7a1c07b5)",
+  "rows": "C:/Users/xenod/mip-work/modules-cpu/py4f/fresh-1211/gen-arm.jsonl (228 ids, all arm half by the sha256 prefix; family, nesting, size read)",
+  "not_read": "verdicts.json, triage.json, reader logs, inflight files; no text field printed"
+ },
+ "reproduced": {
+  "continuation_tokens": "ref 19,951 / ban 628,388",
+  "runaways": "497,006 (320#1, 337#3)",
+  "with_ban_step": "52 answers / 22 q: ban 115,746 / ref 2,546",
+  "without": "84 answers: ban 15,636 / ref 17,307",
+  "room_rule": "ban 28 as scored (26 stop + 2 length), ref 1",
+  "room_reader": "ban 22 (length wrong), ref 1",
+  "right_bank": "ref 39, ban 40"
+ },
+ "item1_false_ended_no_ban_hit": {
+  "ids": [
+   "py4fgen-202#0",
+   "py4fgen-202#1"
+  ],
+  "questions": 1,
+  "bank": "bank-room-c00",
+  "arms": [
+   "py4fal",
+   "py4fal-ref"
+  ],
+  "fields": {
+   "py4fal": {
+    "py4fgen-202#0": {
+     "finish": "stop",
+     "events": 0,
+     "ban_steps": 0,
+     "withheld_steps": 0,
+     "returns": 0,
+     "continuation_tokens": 62,
+     "ban_trace_asks": 1,
+     "ban_trace_why": "not_asked",
+     "ban_trace_armed": false
+    },
+    "py4fgen-202#1": {
+     "finish": "stop",
+     "events": 0,
+     "ban_steps": 0,
+     "withheld_steps": 0,
+     "returns": 0,
+     "continuation_tokens": 62,
+     "ban_trace_asks": 1,
+     "ban_trace_why": "not_asked",
+     "ban_trace_armed": false
+    }
+   },
+   "py4fal-ref": {
+    "py4fgen-202#0": {
+     "finish": "stop",
+     "events": 0,
+     "ban_steps": 0,
+     "withheld_steps": 0,
+     "returns": 0,
+     "continuation_tokens": 62,
+     "ban_trace_asks": 1,
+     "ban_trace_why": "not_asked",
+     "ban_trace_armed": false
+    },
+    "py4fgen-202#1": {
+     "finish": "stop",
+     "events": 0,
+     "ban_steps": 0,
+     "withheld_steps": 0,
+     "returns": 0,
+     "continuation_tokens": 62,
+     "ban_trace_asks": 1,
+     "ban_trace_why": "not_asked",
+     "ban_trace_armed": false
+    }
+   }
+  },
+  "arming_test": {
+   "tree": "C:/Users/xenod/mip-work/run-8e0d7d1 (tools.igc.code_check imported from that tree)",
+   "test": "the frozen tree's own arming test (tir4b.Rollout._code_ban_build; py4f_bank_addendum.arming): box value readable; values proved false at the fork start 1 (the seeded step back); code_check.unordered(box value) true -> not armed",
+   "read_side": "code_check.false_values on each record's thinking before </think> + the seed + events: 1 value; the final reply's value (code_value) equals it in all four answers (two per arm)"
+  },
+  "reason": "Not armed by design: the box value holds a dict or a set, so tir4b's _code_ban_build sets no ban (its count 'not armed: the box value holds a dict or a set'); the ban arm's one channel ask per answer came back armed false / why not_asked, no step carried or withheld a ban, and both arms wrote 62 continuation tokens. read_extras' false_ended test has no unordered exemption, so it lists these answers.",
+  "per_id": {
+   "py4fgen-202#0": "unordered box value (dict or set): ban never armed (1 ask, not_asked, armed false), 0 ban steps, 0 withheld, finish stop; the reply ends on the one value proved false (the seeded step back)",
+   "py4fgen-202#1": "the same as #0: unordered box value, never armed (1 ask, not_asked), 0 ban steps, 0 withheld, finish stop"
+  },
+  "not_run": "py4f_replay.py --only: not needed (its own test returns \"not armed: the box value holds a dict or a set\" before any step)"
+ },
+ "item2_cells": {
+  "note": "right = rule right and finish stop; wrong = finish stop and rule wrong; length = finish length (wrong whatever the rule, A7); reader_right = from read-ban's own rule/reader lists (no verdicts opened), length read as wrong",
+  "by_bank_shard_arm": {
+   "bank-right": {
+    "py4fal-ref": {
+     "answers": 40,
+     "questions": 19,
+     "right": 39,
+     "wrong": 1,
+     "length": 0,
+     "no_record": 0,
+     "right_ids": [
+      "py4fgen-157#0",
+      "py4fgen-157#1",
+      "py4fgen-169#0",
+      "py4fgen-169#1",
+      "py4fgen-265#2",
+      "py4fgen-265#3",
+      "py4fgen-275#0",
+      "py4fgen-275#1",
+      "py4fgen-28#0",
+      "py4fgen-28#1",
+      "py4fgen-32#0",
+      "py4fgen-32#1",
+      "py4fgen-332#2",
+      "py4fgen-332#3",
+      "py4fgen-338#2",
+      "py4fgen-338#3",
+      "py4fgen-345#2",
+      "py4fgen-345#3",
+      "py4fgen-347#0",
+      "py4fgen-347#1",
+      "py4fgen-395#2",
+      "py4fgen-395#3",
+      "py4fgen-409#0",
+      "py4fgen-409#1",
+      "py4fgen-413#2",
+      "py4fgen-413#3",
+      "py4fgen-435#2",
+      "py4fgen-435#3",
+      "py4fgen-440#0",
+      "py4fgen-440#1",
+      "py4fgen-440#2",
+      "py4fgen-440#3",
+      "py4fgen-51#0",
+      "py4fgen-51#1",
+      "py4fgen-66#0",
+      "py4fgen-66#1",
+      "py4fgen-75#0",
+      "py4fgen-75#1",
+      "py4fgen-97#0"
+     ],
+     "length_ids": [],
+     "no_record_ids": [],
+     "reader_right": 39
+    },
+    "py4fal": {
+     "answers": 40,
+     "questions": 19,
+     "right": 40,
+     "wrong": 0,
+     "length": 0,
+     "no_record": 0,
+     "right_ids": [
+      "py4fgen-157#0",
+      "py4fgen-157#1",
+      "py4fgen-169#0",
+      "py4fgen-169#1",
+      "py4fgen-265#2",
+      "py4fgen-265#3",
+      "py4fgen-275#0",
+      "py4fgen-275#1",
+      "py4fgen-28#0",
+      "py4fgen-28#1",
+      "py4fgen-32#0",
+      "py4fgen-32#1",
+      "py4fgen-332#2",
+      "py4fgen-332#3",
+      "py4fgen-338#2",
+      "py4fgen-338#3",
+      "py4fgen-345#2",
+      "py4fgen-345#3",
+      "py4fgen-347#0",
+      "py4fgen-347#1",
+      "py4fgen-395#2",
+      "py4fgen-395#3",
+      "py4fgen-409#0",
+      "py4fgen-409#1",
+      "py4fgen-413#2",
+      "py4fgen-413#3",
+      "py4fgen-435#2",
+      "py4fgen-435#3",
+      "py4fgen-440#0",
+      "py4fgen-440#1",
+      "py4fgen-440#2",
+      "py4fgen-440#3",
+      "py4fgen-51#0",
+      "py4fgen-51#1",
+      "py4fgen-66#0",
+      "py4fgen-66#1",
+      "py4fgen-75#0",
+      "py4fgen-75#1",
+      "py4fgen-97#0",
+      "py4fgen-97#1"
+     ],
+     "length_ids": [],
+     "no_record_ids": [],
+     "reader_right": 40
+    }
+   },
+   "bank-room-c00": {
+    "py4fal-ref": {
+     "answers": 46,
+     "questions": 15,
+     "right": 1,
+     "wrong": 45,
+     "length": 0,
+     "no_record": 0,
+     "right_ids": [
+      "py4fgen-152#0"
+     ],
+     "length_ids": [],
+     "no_record_ids": [],
+     "reader_right": 1
+    },
+    "py4fal": {
+     "answers": 46,
+     "questions": 15,
+     "right": 7,
+     "wrong": 39,
+     "length": 0,
+     "no_record": 0,
+     "right_ids": [
+      "py4fgen-23#1",
+      "py4fgen-260#3",
+      "py4fgen-296#2",
+      "py4fgen-420#0",
+      "py4fgen-420#1",
+      "py4fgen-420#2",
+      "py4fgen-420#3"
+     ],
+     "length_ids": [],
+     "no_record_ids": [],
+     "reader_right": 4
+    }
+   },
+   "bank-room-c01": {
+    "py4fal-ref": {
+     "answers": 46,
+     "questions": 16,
+     "right": 0,
+     "wrong": 46,
+     "length": 0,
+     "no_record": 0,
+     "right_ids": [],
+     "length_ids": [],
+     "no_record_ids": [],
+     "reader_right": 0
+    },
+    "py4fal": {
+     "answers": 46,
+     "questions": 16,
+     "right": 8,
+     "wrong": 37,
+     "length": 1,
+     "no_record": 0,
+     "right_ids": [
+      "py4fgen-178#1",
+      "py4fgen-178#2",
+      "py4fgen-178#3",
+      "py4fgen-259#1",
+      "py4fgen-327#2",
+      "py4fgen-337#2",
+      "py4fgen-458#0",
+      "py4fgen-458#1"
+     ],
+     "length_ids": [
+      "py4fgen-337#3"
+     ],
+     "no_record_ids": [],
+     "reader_right": 7
+    }
+   },
+   "bank-room-c02": {
+    "py4fal-ref": {
+     "answers": 46,
+     "questions": 19,
+     "right": 0,
+     "wrong": 46,
+     "length": 0,
+     "no_record": 0,
+     "right_ids": [],
+     "length_ids": [],
+     "no_record_ids": [],
+     "reader_right": 0
+    },
+    "py4fal": {
+     "answers": 46,
+     "questions": 19,
+     "right": 11,
+     "wrong": 34,
+     "length": 1,
+     "no_record": 0,
+     "right_ids": [
+      "py4fgen-104#0",
+      "py4fgen-104#1",
+      "py4fgen-203#2",
+      "py4fgen-203#3",
+      "py4fgen-211#2",
+      "py4fgen-211#3",
+      "py4fgen-241#2",
+      "py4fgen-241#3",
+      "py4fgen-304#1",
+      "py4fgen-320#0",
+      "py4fgen-60#2"
+     ],
+     "length_ids": [
+      "py4fgen-320#1"
+     ],
+     "no_record_ids": [],
+     "reader_right": 11
+    }
+   }
+  },
+  "by_cell_family_nesting_size": {
+   "right": {
+    "arith/n2/large": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-275#0",
+       "py4fgen-275#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-275#0",
+       "py4fgen-275#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     }
+    },
+    "arith/n2/medium": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-409#0",
+       "py4fgen-409#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-409#0",
+       "py4fgen-409#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     }
+    },
+    "arith/n3/large": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-413#2",
+       "py4fgen-413#3"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-413#2",
+       "py4fgen-413#3"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     }
+    },
+    "arith/n3/medium": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 1,
+      "wrong": 1,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-97#0"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 1
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-97#0",
+       "py4fgen-97#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     }
+    },
+    "arith/n3/small": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-51#0",
+       "py4fgen-51#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-51#0",
+       "py4fgen-51#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     }
+    },
+    "dicts/n2/large": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-338#2",
+       "py4fgen-338#3"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-338#2",
+       "py4fgen-338#3"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     }
+    },
+    "dicts/n2/medium": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-157#0",
+       "py4fgen-157#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-157#0",
+       "py4fgen-157#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     }
+    },
+    "dicts/n2/small": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-66#0",
+       "py4fgen-66#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-66#0",
+       "py4fgen-66#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     }
+    },
+    "lists/n3/large": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-332#2",
+       "py4fgen-332#3"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-332#2",
+       "py4fgen-332#3"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     }
+    },
+    "loops/n2/medium": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-265#2",
+       "py4fgen-265#3"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-265#2",
+       "py4fgen-265#3"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     }
+    },
+    "strings/n1/medium": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-28#0",
+       "py4fgen-28#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-28#0",
+       "py4fgen-28#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     }
+    },
+    "strings/n2/large": {
+     "py4fal-ref": {
+      "answers": 4,
+      "questions": 2,
+      "right": 4,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-32#0",
+       "py4fgen-32#1",
+       "py4fgen-347#0",
+       "py4fgen-347#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 4
+     },
+     "py4fal": {
+      "answers": 4,
+      "questions": 2,
+      "right": 4,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-32#0",
+       "py4fgen-32#1",
+       "py4fgen-347#0",
+       "py4fgen-347#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 4
+     }
+    },
+    "strings/n2/small": {
+     "py4fal-ref": {
+      "answers": 6,
+      "questions": 3,
+      "right": 6,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-345#2",
+       "py4fgen-345#3",
+       "py4fgen-435#2",
+       "py4fgen-435#3",
+       "py4fgen-75#0",
+       "py4fgen-75#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 6
+     },
+     "py4fal": {
+      "answers": 6,
+      "questions": 3,
+      "right": 6,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-345#2",
+       "py4fgen-345#3",
+       "py4fgen-435#2",
+       "py4fgen-435#3",
+       "py4fgen-75#0",
+       "py4fgen-75#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 6
+     }
+    },
+    "strings/n3/large": {
+     "py4fal-ref": {
+      "answers": 6,
+      "questions": 2,
+      "right": 6,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-395#2",
+       "py4fgen-395#3",
+       "py4fgen-440#0",
+       "py4fgen-440#1",
+       "py4fgen-440#2",
+       "py4fgen-440#3"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 6
+     },
+     "py4fal": {
+      "answers": 6,
+      "questions": 2,
+      "right": 6,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-395#2",
+       "py4fgen-395#3",
+       "py4fgen-440#0",
+       "py4fgen-440#1",
+       "py4fgen-440#2",
+       "py4fgen-440#3"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 6
+     }
+    },
+    "strings/n3/medium": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-169#0",
+       "py4fgen-169#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 2,
+      "wrong": 0,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-169#0",
+       "py4fgen-169#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     }
+    }
+   },
+   "room": {
+    "arith/n2/large": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 0,
+      "wrong": 2,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 1,
+      "wrong": 0,
+      "length": 1,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-320#0"
+      ],
+      "length_ids": [
+       "py4fgen-320#1"
+      ],
+      "no_record_ids": [],
+      "reader_right": 1
+     }
+    },
+    "arith/n3/large": {
+     "py4fal-ref": {
+      "answers": 6,
+      "questions": 2,
+      "right": 0,
+      "wrong": 6,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 6,
+      "questions": 2,
+      "right": 2,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-458#0",
+       "py4fgen-458#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 1
+     }
+    },
+    "arith/n3/medium": {
+     "py4fal-ref": {
+      "answers": 10,
+      "questions": 3,
+      "right": 0,
+      "wrong": 10,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 10,
+      "questions": 3,
+      "right": 0,
+      "wrong": 10,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     }
+    },
+    "arith/n3/small": {
+     "py4fal-ref": {
+      "answers": 4,
+      "questions": 2,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 4,
+      "questions": 2,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     }
+    },
+    "dicts/n2/large": {
+     "py4fal-ref": {
+      "answers": 16,
+      "questions": 5,
+      "right": 0,
+      "wrong": 16,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 16,
+      "questions": 5,
+      "right": 3,
+      "wrong": 13,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-203#2",
+       "py4fgen-203#3",
+       "py4fgen-23#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 3
+     }
+    },
+    "dicts/n2/medium": {
+     "py4fal-ref": {
+      "answers": 4,
+      "questions": 2,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 4,
+      "questions": 2,
+      "right": 1,
+      "wrong": 2,
+      "length": 1,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-337#2"
+      ],
+      "length_ids": [
+       "py4fgen-337#3"
+      ],
+      "no_record_ids": [],
+      "reader_right": 1
+     }
+    },
+    "dicts/n3/large": {
+     "py4fal-ref": {
+      "answers": 6,
+      "questions": 2,
+      "right": 0,
+      "wrong": 6,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 6,
+      "questions": 2,
+      "right": 1,
+      "wrong": 5,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-296#2"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     }
+    },
+    "dicts/n3/medium": {
+     "py4fal-ref": {
+      "answers": 6,
+      "questions": 2,
+      "right": 0,
+      "wrong": 6,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 6,
+      "questions": 2,
+      "right": 0,
+      "wrong": 6,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     }
+    },
+    "lists/n2/large": {
+     "py4fal-ref": {
+      "answers": 4,
+      "questions": 2,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 4,
+      "questions": 2,
+      "right": 2,
+      "wrong": 2,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-104#0",
+       "py4fgen-104#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     }
+    },
+    "lists/n2/medium": {
+     "py4fal-ref": {
+      "answers": 4,
+      "questions": 2,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 4,
+      "questions": 2,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     }
+    },
+    "lists/n2/small": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 0,
+      "wrong": 2,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 1,
+      "wrong": 1,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-327#2"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     }
+    },
+    "lists/n3/large": {
+     "py4fal-ref": {
+      "answers": 14,
+      "questions": 4,
+      "right": 1,
+      "wrong": 13,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-152#0"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 1
+     },
+     "py4fal": {
+      "answers": 14,
+      "questions": 4,
+      "right": 0,
+      "wrong": 14,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     }
+    },
+    "lists/n3/medium": {
+     "py4fal-ref": {
+      "answers": 14,
+      "questions": 4,
+      "right": 0,
+      "wrong": 14,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 14,
+      "questions": 4,
+      "right": 2,
+      "wrong": 12,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-241#2",
+       "py4fgen-241#3"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     }
+    },
+    "lists/n3/small": {
+     "py4fal-ref": {
+      "answers": 6,
+      "questions": 2,
+      "right": 0,
+      "wrong": 6,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 6,
+      "questions": 2,
+      "right": 5,
+      "wrong": 1,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-420#0",
+       "py4fgen-420#1",
+       "py4fgen-420#2",
+       "py4fgen-420#3",
+       "py4fgen-60#2"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 3
+     }
+    },
+    "loops/n3/medium": {
+     "py4fal-ref": {
+      "answers": 4,
+      "questions": 1,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 4,
+      "questions": 1,
+      "right": 3,
+      "wrong": 1,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-178#1",
+       "py4fgen-178#2",
+       "py4fgen-178#3"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 3
+     }
+    },
+    "strings/n1/large": {
+     "py4fal-ref": {
+      "answers": 4,
+      "questions": 2,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 4,
+      "questions": 2,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     }
+    },
+    "strings/n2/large": {
+     "py4fal-ref": {
+      "answers": 4,
+      "questions": 1,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 4,
+      "questions": 1,
+      "right": 0,
+      "wrong": 4,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     }
+    },
+    "strings/n2/medium": {
+     "py4fal-ref": {
+      "answers": 8,
+      "questions": 3,
+      "right": 0,
+      "wrong": 8,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 8,
+      "questions": 3,
+      "right": 2,
+      "wrong": 6,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-211#2",
+       "py4fgen-211#3"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 2
+     }
+    },
+    "strings/n3/large": {
+     "py4fal-ref": {
+      "answers": 10,
+      "questions": 4,
+      "right": 0,
+      "wrong": 10,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 10,
+      "questions": 4,
+      "right": 1,
+      "wrong": 9,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-260#3"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 1
+     }
+    },
+    "strings/n3/medium": {
+     "py4fal-ref": {
+      "answers": 8,
+      "questions": 3,
+      "right": 0,
+      "wrong": 8,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 8,
+      "questions": 3,
+      "right": 2,
+      "wrong": 6,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [
+       "py4fgen-259#1",
+       "py4fgen-304#1"
+      ],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 1
+     }
+    },
+    "strings/n3/small": {
+     "py4fal-ref": {
+      "answers": 2,
+      "questions": 1,
+      "right": 0,
+      "wrong": 2,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     },
+     "py4fal": {
+      "answers": 2,
+      "questions": 1,
+      "right": 0,
+      "wrong": 2,
+      "length": 0,
+      "no_record": 0,
+      "right_ids": [],
+      "length_ids": [],
+      "no_record_ids": [],
+      "reader_right": 0
+     }
+    }
+   }
+  }
+ },
+ "item3_tokens": {
+  "bank-right": {
+   "total": {
+    "ban": 2131,
+    "ref": 2091
+   },
+   "runaways": {
+    "ids": [],
+    "ban": 0,
+    "ref": 0,
+    "ban_steps": {}
+   },
+   "by_class": {
+    "ban step, identical first reply": {
+     "answers": 37,
+     "questions": 18,
+     "ban": 1269,
+     "ref": 1269
+    },
+    "ban step, parted at a ban (act)": {
+     "answers": 1,
+     "questions": 1,
+     "ban": 27,
+     "ref": 27
+    },
+    "ban step, parted without a ban there (path noise)": {
+     "answers": 2,
+     "questions": 2,
+     "ban": 835,
+     "ref": 795
+    }
+   },
+   "with_ban_step": {
+    "answers": 40,
+    "questions": 19,
+    "ban": 2131,
+    "ref": 2091
+   },
+   "answer_act_ids": [],
+   "per_question": {
+    "py4fgen-28": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 56,
+      "ref": 56
+     }
+    },
+    "py4fgen-32": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 62,
+      "ref": 62
+     }
+    },
+    "py4fgen-51": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 46,
+      "ref": 46
+     }
+    },
+    "py4fgen-66": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 70,
+      "ref": 70
+     }
+    },
+    "py4fgen-75": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 60,
+      "ref": 60
+     }
+    },
+    "py4fgen-97": {
+     "ban step, parted at a ban (act)": {
+      "answers": 1,
+      "ban": 27,
+      "ref": 27
+     },
+     "ban step, parted without a ban there (path noise)": {
+      "answers": 1,
+      "ban": 303,
+      "ref": 299
+     }
+    },
+    "py4fgen-157": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 88,
+      "ref": 88
+     }
+    },
+    "py4fgen-169": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 48,
+      "ref": 48
+     }
+    },
+    "py4fgen-265": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 40,
+      "ref": 40
+     }
+    },
+    "py4fgen-275": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 54,
+      "ref": 54
+     }
+    },
+    "py4fgen-332": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 142,
+      "ref": 142
+     }
+    },
+    "py4fgen-338": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 184,
+      "ref": 184
+     }
+    },
+    "py4fgen-345": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 56,
+      "ref": 56
+     }
+    },
+    "py4fgen-347": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 60,
+      "ref": 60
+     }
+    },
+    "py4fgen-395": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 68,
+      "ref": 68
+     }
+    },
+    "py4fgen-409": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 40,
+      "ref": 40
+     }
+    },
+    "py4fgen-413": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 46,
+      "ref": 46
+     }
+    },
+    "py4fgen-435": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 50,
+      "ref": 50
+     }
+    },
+    "py4fgen-440": {
+     "ban step, identical first reply": {
+      "answers": 3,
+      "ban": 99,
+      "ref": 99
+     },
+     "ban step, parted without a ban there (path noise)": {
+      "answers": 1,
+      "ban": 532,
+      "ref": 496
+     }
+    }
+   }
+  },
+  "bank-room": {
+   "total": {
+    "ban": 628388,
+    "ref": 19951
+   },
+   "runaways": {
+    "ids": [
+     "py4fgen-320#1",
+     "py4fgen-337#3"
+    ],
+    "ban": 497006,
+    "ref": 98,
+    "ban_steps": {
+     "py4fgen-320#1": 6800,
+     "py4fgen-337#3": 1416
+    }
+   },
+   "by_class": {
+    "ban step, identical first reply": {
+     "answers": 4,
+     "questions": 2,
+     "ban": 204,
+     "ref": 204
+    },
+    "ban step, parted at a ban (act)": {
+     "answers": 47,
+     "questions": 21,
+     "ban": 113525,
+     "ref": 2316
+    },
+    "ban step, parted without a ban there (path noise)": {
+     "answers": 1,
+     "questions": 1,
+     "ban": 2017,
+     "ref": 26
+    },
+    "no ban step, an answer act in either arm": {
+     "answers": 6,
+     "questions": 4,
+     "ban": 10099,
+     "ref": 11824
+    },
+    "no ban step, no act (path noise)": {
+     "answers": 78,
+     "questions": 31,
+     "ban": 5537,
+     "ref": 5483
+    }
+   },
+   "with_ban_step": {
+    "answers": 52,
+    "questions": 22,
+    "ban": 115746,
+    "ref": 2546
+   },
+   "answer_act_ids": [
+    "py4fgen-439#0",
+    "py4fgen-439#1",
+    "py4fgen-467#0",
+    "py4fgen-60#2",
+    "py4fgen-60#3",
+    "py4fgen-76#3"
+   ],
+   "per_question": {
+    "py4fgen-7": {
+     "ban step, parted at a ban (act)": {
+      "answers": 2,
+      "ban": 6378,
+      "ref": 44
+     },
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 44,
+      "ref": 44
+     }
+    },
+    "py4fgen-16": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 275,
+      "ref": 303
+     }
+    },
+    "py4fgen-23": {
+     "ban step, parted at a ban (act)": {
+      "answers": 2,
+      "ban": 163,
+      "ref": 164
+     },
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 164,
+      "ref": 164
+     }
+    },
+    "py4fgen-25": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 94,
+      "ref": 94
+     }
+    },
+    "py4fgen-51": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 46,
+      "ref": 46
+     }
+    },
+    "py4fgen-60": {
+     "no ban step, an answer act in either arm": {
+      "answers": 2,
+      "ban": 9191,
+      "ref": 177
+     }
+    },
+    "py4fgen-62": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 277,
+      "ref": 277
+     }
+    },
+    "py4fgen-76": {
+     "no ban step, an answer act in either arm": {
+      "answers": 1,
+      "ban": 349,
+      "ref": 942
+     },
+     "no ban step, no act (path noise)": {
+      "answers": 3,
+      "ban": 123,
+      "ref": 122
+     }
+    },
+    "py4fgen-97": {
+     "ban step, parted at a ban (act)": {
+      "answers": 2,
+      "ban": 8876,
+      "ref": 54
+     }
+    },
+    "py4fgen-104": {
+     "ban step, parted at a ban (act)": {
+      "answers": 2,
+      "ban": 148,
+      "ref": 148
+     }
+    },
+    "py4fgen-152": {
+     "no ban step, no act (path noise)": {
+      "answers": 4,
+      "ban": 260,
+      "ref": 259
+     }
+    },
+    "py4fgen-158": {
+     "no ban step, no act (path noise)": {
+      "answers": 4,
+      "ban": 602,
+      "ref": 602
+     }
+    },
+    "py4fgen-164": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 92,
+      "ref": 92
+     }
+    },
+    "py4fgen-170": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 66,
+      "ref": 66
+     }
+    },
+    "py4fgen-178": {
+     "ban step, parted at a ban (act)": {
+      "answers": 4,
+      "ban": 7172,
+      "ref": 88
+     }
+    },
+    "py4fgen-193": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 177,
+      "ref": 177
+     }
+    },
+    "py4fgen-202": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 124,
+      "ref": 124
+     }
+    },
+    "py4fgen-203": {
+     "ban step, parted at a ban (act)": {
+      "answers": 2,
+      "ban": 274,
+      "ref": 270
+     }
+    },
+    "py4fgen-211": {
+     "ban step, parted at a ban (act)": {
+      "answers": 2,
+      "ban": 76,
+      "ref": 74
+     }
+    },
+    "py4fgen-212": {
+     "ban step, parted at a ban (act)": {
+      "answers": 2,
+      "ban": 1632,
+      "ref": 68
+     },
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 66,
+      "ref": 66
+     }
+    },
+    "py4fgen-215": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 64,
+      "ref": 64
+     }
+    },
+    "py4fgen-241": {
+     "ban step, parted at a ban (act)": {
+      "answers": 4,
+      "ban": 17245,
+      "ref": 212
+     }
+    },
+    "py4fgen-242": {
+     "ban step, parted at a ban (act)": {
+      "answers": 4,
+      "ban": 9524,
+      "ref": 372
+     }
+    },
+    "py4fgen-251": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 131,
+      "ref": 131
+     }
+    },
+    "py4fgen-259": {
+     "ban step, parted at a ban (act)": {
+      "answers": 1,
+      "ban": 1431,
+      "ref": 26
+     },
+     "ban step, parted without a ban there (path noise)": {
+      "answers": 1,
+      "ban": 2017,
+      "ref": 26
+     }
+    },
+    "py4fgen-260": {
+     "ban step, parted at a ban (act)": {
+      "answers": 2,
+      "ban": 16853,
+      "ref": 60
+     }
+    },
+    "py4fgen-283": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 110,
+      "ref": 110
+     }
+    },
+    "py4fgen-293": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 242,
+      "ref": 242
+     }
+    },
+    "py4fgen-295": {
+     "no ban step, no act (path noise)": {
+      "answers": 4,
+      "ban": 191,
+      "ref": 191
+     }
+    },
+    "py4fgen-296": {
+     "ban step, parted at a ban (act)": {
+      "answers": 2,
+      "ban": 633,
+      "ref": 166
+     },
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 182,
+      "ref": 182
+     }
+    },
+    "py4fgen-304": {
+     "ban step, parted at a ban (act)": {
+      "answers": 2,
+      "ban": 59,
+      "ref": 60
+     }
+    },
+    "py4fgen-320": {
+     "ban step, parted at a ban (act)": {
+      "answers": 1,
+      "ban": 2686,
+      "ref": 24
+     }
+    },
+    "py4fgen-323": {
+     "ban step, parted at a ban (act)": {
+      "answers": 2,
+      "ban": 10788,
+      "ref": 44
+     }
+    },
+    "py4fgen-327": {
+     "ban step, parted at a ban (act)": {
+      "answers": 2,
+      "ban": 4731,
+      "ref": 62
+     }
+    },
+    "py4fgen-329": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 144,
+      "ref": 144
+     }
+    },
+    "py4fgen-331": {
+     "no ban step, no act (path noise)": {
+      "answers": 4,
+      "ban": 214,
+      "ref": 214
+     }
+    },
+    "py4fgen-337": {
+     "ban step, parted at a ban (act)": {
+      "answers": 1,
+      "ban": 74,
+      "ref": 74
+     }
+    },
+    "py4fgen-344": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 96,
+      "ref": 96
+     }
+    },
+    "py4fgen-348": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 57,
+      "ref": 63
+     }
+    },
+    "py4fgen-350": {
+     "no ban step, no act (path noise)": {
+      "answers": 4,
+      "ban": 274,
+      "ref": 274
+     }
+    },
+    "py4fgen-367": {
+     "no ban step, no act (path noise)": {
+      "answers": 4,
+      "ban": 872,
+      "ref": 872
+     }
+    },
+    "py4fgen-411": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 44,
+      "ref": 44
+     }
+    },
+    "py4fgen-420": {
+     "ban step, parted at a ban (act)": {
+      "answers": 4,
+      "ban": 5478,
+      "ref": 108
+     }
+    },
+    "py4fgen-421": {
+     "no ban step, no act (path noise)": {
+      "answers": 4,
+      "ban": 176,
+      "ref": 176
+     }
+    },
+    "py4fgen-436": {
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 57,
+      "ref": 57
+     }
+    },
+    "py4fgen-439": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 54,
+      "ref": 54
+     },
+     "no ban step, an answer act in either arm": {
+      "answers": 2,
+      "ban": 485,
+      "ref": 4713
+     }
+    },
+    "py4fgen-458": {
+     "ban step, parted at a ban (act)": {
+      "answers": 2,
+      "ban": 8232,
+      "ref": 48
+     },
+     "no ban step, no act (path noise)": {
+      "answers": 2,
+      "ban": 48,
+      "ref": 48
+     }
+    },
+    "py4fgen-467": {
+     "no ban step, an answer act in either arm": {
+      "answers": 1,
+      "ban": 74,
+      "ref": 5992
+     },
+     "no ban step, no act (path noise)": {
+      "answers": 3,
+      "ban": 225,
+      "ref": 139
+     }
+    },
+    "py4fgen-473": {
+     "ban step, identical first reply": {
+      "answers": 2,
+      "ban": 150,
+      "ref": 150
+     },
+     "ban step, parted at a ban (act)": {
+      "answers": 2,
+      "ban": 11072,
+      "ref": 150
+     }
+    }
+   }
+  }
+ },
+ "item4_rule_reader_differ": {
+  "method": "each arm's right set derived from read-ban's rule and reader blocks (ref_only_ids, ban_only_ids, counts) where they determine it (no answer right in both arms, or one arm right on every key); the derived rule sets checked equal to the records' own `right`; verdicts.json not opened",
+  "by_bank": {
+   "bank-right": {
+    "ref": {
+     "rule_right_reader_wrong": [],
+     "rule_wrong_reader_right": []
+    },
+    "ban": {
+     "rule_right_reader_wrong": [],
+     "rule_wrong_reader_right": []
+    }
+   },
+   "bank-room-c00": {
+    "ref": {
+     "rule_right_reader_wrong": [],
+     "rule_wrong_reader_right": []
+    },
+    "ban": {
+     "rule_right_reader_wrong": [
+      "py4fgen-296#2",
+      "py4fgen-420#0",
+      "py4fgen-420#3"
+     ],
+     "rule_wrong_reader_right": []
+    }
+   },
+   "bank-room-c01": {
+    "ref": {
+     "rule_right_reader_wrong": [],
+     "rule_wrong_reader_right": []
+    },
+    "ban": {
+     "rule_right_reader_wrong": [
+      "py4fgen-259#1",
+      "py4fgen-337#3",
+      "py4fgen-458#1"
+     ],
+     "rule_wrong_reader_right": [
+      "py4fgen-327#3"
+     ]
+    }
+   },
+   "bank-room-c02": {
+    "ref": {
+     "rule_right_reader_wrong": [],
+     "rule_wrong_reader_right": []
+    },
+    "ban": {
+     "rule_right_reader_wrong": [],
+     "rule_wrong_reader_right": []
+    }
+   },
+   "bank-room (shards read)": {
+    "ref": {
+     "rule_right_reader_wrong": [],
+     "rule_wrong_reader_right": []
+    },
+    "ban": {
+     "rule_right_reader_wrong": [
+      "py4fgen-259#1",
+      "py4fgen-296#2",
+      "py4fgen-337#3",
+      "py4fgen-420#0",
+      "py4fgen-420#3",
+      "py4fgen-458#1"
+     ],
+     "rule_wrong_reader_right": [
+      "py4fgen-327#3"
+     ]
+    }
+   }
+  }
+ },
+ "checks": {
+  "room_pairs": 138,
+  "shards_read_pairs": 138,
+  "room_continuation_tokens_read": {
+   "ref": 19951,
+   "ban": 628388
+  },
+  "room_continuation_tokens_here": {
+   "ban": 628388,
+   "ref": 19951
+  }
+ }
+}
