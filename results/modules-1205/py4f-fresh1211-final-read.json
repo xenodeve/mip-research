@@ -1,0 +1,351 @@
+{
+ "outcome_key": "pass",
+ "primary_room": {
+  "pairs": 204,
+  "questions": 64,
+  "missing_verdicts": {
+   "ref": 0,
+   "ban": 0,
+   "cut": 0
+  },
+  "headline_rule_length_wrong": {
+   "ref": 4,
+   "ban": 31,
+   "ban_only": 27,
+   "ref_only": 0,
+   "p": 0.0,
+   "ban_only_ids": 27,
+   "ref_only_ids": []
+  },
+  "headline_reader_length_wrong": {
+   "ref": 4,
+   "ban": 27,
+   "ban_only": 23,
+   "ref_only": 0,
+   "p": 0.0,
+   "ban_only_ids": 23,
+   "ref_only_ids": []
+  },
+  "pass_bound": {
+   "verdict": "pass",
+   "rule": {
+    "lead_plain": 27,
+    "p_plain": 0.0,
+    "pass_plain": true,
+    "lead_bound": 27,
+    "p_bound": 0.0,
+    "pass_bound": true
+   },
+   "reader": {
+    "lead_plain": 23,
+    "p_plain": 0.0,
+    "pass_plain": true,
+    "lead_bound": 23,
+    "p_bound": 0.0,
+    "pass_bound": true
+   },
+   "extra_losses": {
+    "pairs": 0,
+    "questions": 0,
+    "ids": []
+   }
+  },
+  "beside": {
+   "corrected": {
+    "ref": 4,
+    "ban": 24,
+    "ban_only": 20,
+    "ref_only": 0,
+    "p": 0.0,
+    "ban_only_ids": 20,
+    "ref_only_ids": []
+   },
+   "plain_rule": {
+    "ref": 4,
+    "ban": 33,
+    "ban_only": 29,
+    "ref_only": 0,
+    "p": 0.0,
+    "ban_only_ids": 29,
+    "ref_only_ids": []
+   },
+   "plain_reader": {
+    "ref": 4,
+    "ban": 28,
+    "ban_only": 24,
+    "ref_only": 0,
+    "p": 0.0,
+    "ban_only_ids": 24,
+    "ref_only_ids": []
+   },
+   "finish": {
+    "ref": {
+     "stop": 204
+    },
+    "ban": {
+     "stop": 202,
+     "length": 2
+    }
+   },
+   "right_by_class": {
+    "ref": {
+     "model_own": 4
+    },
+    "ban": {
+     "guided_by_software": 28,
+     "model_own": 5
+    }
+   },
+   "length_answers": {
+    "ref": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "ban": {
+     "answers": 2,
+     "questions": 2,
+     "ids": [
+      "py4fgen-373#3",
+      "py4fgen-98#0"
+     ]
+    }
+   },
+   "continuation_tokens": {
+    "ref": 77593,
+    "ban": 710496
+   }
+  },
+  "only_one_arm": [],
+  "unmeasured_pairs": {
+   "pairs": 0,
+   "questions": 0,
+   "ids": []
+  },
+  "not_begun_pairs": {
+   "pairs": 0,
+   "questions": 0,
+   "ids": []
+  },
+  "no_record_pairs": {
+   "pairs": 0,
+   "questions": 0,
+   "ids": []
+  },
+  "flag_for_master": [],
+  "sticky": {
+   "ref": {},
+   "ban": {
+    "py4fgen-373#3": {
+     "attempt": "fork-bank-room-c02-r2",
+     "why": "finished length"
+    },
+    "py4fgen-98#0": {
+     "attempt": "fork-bank-room-c03",
+     "why": "finished length"
+    }
+   }
+  },
+  "right_to_wrong_no_ban_step": {
+   "rule": [],
+   "reader": [],
+   "rule, length wrong": [],
+   "reader, length wrong": []
+  },
+  "false_ended_no_ban_hit": {
+   "ref": {
+    "answers": 4,
+    "questions": 2
+   },
+   "ban": {
+    "answers": 4,
+    "questions": 2
+   }
+  },
+  "stops": {
+   "a right answer turned wrong (rule)": [],
+   "a right answer turned wrong (reader)": [],
+   "a banned spelling equal to the box value": [],
+   "a banned token taken (the bias not honoured)": [],
+   "ban: a return on a reply the reader calls the gold's (misread)": [],
+   "ban: more than ROUTE_RETURNS (2) returns": [],
+   "ban: an answer close that ended on a value proved false": [],
+   "a right answer turned wrong (rule, length wrong)": [],
+   "a right answer turned wrong (reader, length wrong)": [],
+   "ban: more than 2 answer rewinds": [],
+   "bans_not_false (right answers)": 0,
+   "ban_token_taken (right answers)": 0,
+   "bans_not_false (wrong answers)": 0,
+   "ban_token_taken (wrong answers)": 0
+  }
+ },
+ "trade_off_right": {
+  "pairs": 24,
+  "questions": 10,
+  "missing_verdicts": {
+   "ref": 0,
+   "ban": 0,
+   "cut": 0
+  },
+  "headline_rule_length_wrong": {
+   "ref": 24,
+   "ban": 24,
+   "ban_only": 0,
+   "ref_only": 0,
+   "p": 1.0,
+   "ban_only_ids": 0,
+   "ref_only_ids": []
+  },
+  "headline_reader_length_wrong": {
+   "ref": 24,
+   "ban": 24,
+   "ban_only": 0,
+   "ref_only": 0,
+   "p": 1.0,
+   "ban_only_ids": 0,
+   "ref_only_ids": []
+  },
+  "pass_bound": {
+   "verdict": "no pass",
+   "rule": {
+    "lead_plain": 0,
+    "p_plain": 1.0,
+    "pass_plain": false,
+    "lead_bound": 0,
+    "p_bound": 1.0,
+    "pass_bound": false
+   },
+   "reader": {
+    "lead_plain": 0,
+    "p_plain": 1.0,
+    "pass_plain": false,
+    "lead_bound": 0,
+    "p_bound": 1.0,
+    "pass_bound": false
+   },
+   "extra_losses": {
+    "pairs": 0,
+    "questions": 0,
+    "ids": []
+   }
+  },
+  "beside": {
+   "corrected": {
+    "ref": 24,
+    "ban": 24,
+    "ban_only": 0,
+    "ref_only": 0,
+    "p": 1.0,
+    "ban_only_ids": 0,
+    "ref_only_ids": []
+   },
+   "plain_rule": {
+    "ref": 24,
+    "ban": 24,
+    "ban_only": 0,
+    "ref_only": 0,
+    "p": 1.0,
+    "ban_only_ids": 0,
+    "ref_only_ids": []
+   },
+   "plain_reader": {
+    "ref": 24,
+    "ban": 24,
+    "ban_only": 0,
+    "ref_only": 0,
+    "p": 1.0,
+    "ban_only_ids": 0,
+    "ref_only_ids": []
+   },
+   "finish": {
+    "ref": {
+     "stop": 24
+    },
+    "ban": {
+     "stop": 24
+    }
+   },
+   "right_by_class": {
+    "ref": {
+     "guided_by_software": 24
+    },
+    "ban": {
+     "guided_by_software": 24
+    }
+   },
+   "length_answers": {
+    "ref": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    },
+    "ban": {
+     "answers": 0,
+     "questions": 0,
+     "ids": []
+    }
+   },
+   "continuation_tokens": {
+    "ref": 808,
+    "ban": 808
+   }
+  },
+  "only_one_arm": [],
+  "unmeasured_pairs": {
+   "pairs": 0,
+   "questions": 0,
+   "ids": []
+  },
+  "not_begun_pairs": {
+   "pairs": 0,
+   "questions": 0,
+   "ids": []
+  },
+  "no_record_pairs": {
+   "pairs": 0,
+   "questions": 0,
+   "ids": []
+  },
+  "flag_for_master": [],
+  "sticky": {
+   "ref": {},
+   "ban": {}
+  },
+  "right_to_wrong_no_ban_step": {
+   "rule": [],
+   "reader": [],
+   "rule, length wrong": [],
+   "reader, length wrong": []
+  },
+  "false_ended_no_ban_hit": {
+   "ref": {
+    "answers": 0,
+    "questions": 0
+   },
+   "ban": {
+    "answers": 0,
+    "questions": 0
+   }
+  },
+  "stops": {
+   "a right answer turned wrong (rule)": [],
+   "a right answer turned wrong (reader)": [],
+   "a banned spelling equal to the box value": [],
+   "a banned token taken (the bias not honoured)": [],
+   "ban: a return on a reply the reader calls the gold's (misread)": [],
+   "ban: more than ROUTE_RETURNS (2) returns": [],
+   "ban: an answer close that ended on a value proved false": [],
+   "a right answer turned wrong (rule, length wrong)": [],
+   "a right answer turned wrong (reader, length wrong)": [],
+   "ban: more than 2 answer rewinds": [],
+   "bans_not_false (right answers)": 0,
+   "ban_token_taken (right answers)": 0,
+   "bans_not_false (wrong answers)": 0,
+   "ban_token_taken (wrong answers)": 0
+  }
+ },
+ "stops_fired": {
+  "room": {},
+  "right": {}
+ }
+}

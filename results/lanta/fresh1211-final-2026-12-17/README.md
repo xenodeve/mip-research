@@ -112,6 +112,43 @@ hit keys (rerun in -r2), as on LANTA.
 A8 tripwire (step 4 below): 0 `stream action` and 0 `stream action refused` events in all 12 arm folders' records (457 records; the
 event kinds present are `answer close`, `answer rewind`, `code ban`, `code ban withheld`, names only). Nothing to read first.
 
+## The read (A10, once; 2026-12-18 ~00:30, master agent)
+
+Before it: the six setup files name tree `8e0d7d1` clean and runner `23aad3a` clean (A10 `fork_stage.tree` / `runner`); A10's
+`outcomes`, `a10_must_hold`, `open`, the rest of `fork_stage` and A7 `cap_2026_12_15.item_4_bound` read by key; the read's printer
+`scripts/pc/f1211_final_read.py` written and tried first on the arm half's read files (development rows; it gives the arm half's
+recorded outcome, pass, no stop), then run once here. The finish's two gates worded exactly: `py4f_dead.py --complete` is a test
+(exit 0 = complete; it writes complete.log, dead.json is LANTA's), and DONE is written only after the bank check, the no-verdict gate,
+read-ban exit 0 and `--complete` (finish-on-pc.sh:43-95), which is how the right bank's DONE is known to have passed them.
+
+Record: `results/modules-1205/py4f-fresh1211-final-read.json` (counts and ids). Label: 4B NVFP4 W4A8 · llama.cpp+MIP (8fa1099, sm_80)
+· LANTA A100 (PC text to cut).
+
+**Primary, room bank pooled over c00-c03: 204 pairs, 64 questions, py4fal against py4fal-ref, 0 replies without a verdict, 0
+unmeasured / never-begun / no-record pairs, 0 flags.**
+
+| score (a `length` answer wrong) | py4fal-ref right | py4fal right | only py4fal | only ref | lead | one-sided p |
+|---|---|---|---|---|---|---|
+| rule (headline) | 4 | 31 | 27 | 0 | 27 | < 1e-6 |
+| API reader (equal weight) | 4 | 27 | 23 | 0 | 23 | < 1e-6 |
+| corrected (rule right AND reader AND finish stop), beside | 4 | 24 | 20 | 0 | 20 | < 1e-6 |
+| plain rule / plain reader (runaways as scored), beside | 4 / 4 | 33 / 28 | | | | |
+
+pass_bound: `pass` on rule and reader (lead 27 and 23 with 0 extra losses). Stops (A5 / A3 / A8, on both banks): none fired
+(right -> wrong with and without a ban step 0, banned spelling equal to the box value 0, banned token taken 0, more than 2 answer
+rewinds 0, an answer close on a value proved false 0). Classes of py4fal's right answers (rule): guided by software 28, the model's
+own 5 (ref: the model's own 4). Finishes: ref 204 stop; py4fal 202 stop, 2 `length` (sticky, wrong: py4fgen-373#3, py4fgen-98#0).
+Continuation tokens: ref 77,593, py4fal 710,496 (the ban arm keeps writing after a ban step where the reference stops on the false
+value; the two runaways are inside that total and not split out here). false_ended_no_ban_hit 4 answers / 2 questions in each arm
+(PB-52's case, a diagnostic; no verdict changes).
+
+**Trade-off, right bank: 24 pairs, 10 questions: py4fal-ref 24 right, py4fal 24 right, rule and reader; 0 right -> wrong.**
+
+**Outcome (A10 `outcomes.pass`): "py4fal confirmed on fresh-1211's final half"** (4B NVFP4 W4A8 · llama.cpp+MIP (8fa1099, sm_80) ·
+LANTA A100 (PC text to cut)), the system's result with its classes. Not yet "confirmed": AGENTS.md step 5's fresh set nobody has read
+is a further step (A11, fresh-1217, its own manifest committed in 40e1214). From this read on, fresh-1211's final half is development
+rows (fresh-1211 wholly development rows).
+
 ## What remains, in order
 
 1. c03 (6815945) and c02-r2 (6816993) run; -r3 for c02 only if -r2 dies (rule d).
