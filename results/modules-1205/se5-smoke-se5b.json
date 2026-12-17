@@ -1,0 +1,222 @@
+{
+ "fact_line": {
+  "records": 6,
+  "rows": [
+   {
+    "pair": "popqa-3088225#0/0",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": true
+   },
+   {
+    "pair": "popqa-3088225#0/1",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": true
+   },
+   {
+    "pair": "popqa-3088225#1/0",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": true
+   },
+   {
+    "pair": "popqa-3088225#1/1",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": true
+   },
+   {
+    "pair": "popqa-6205548#1/0",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": true
+   },
+   {
+    "pair": "popqa-6205548#1/1",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": true
+   }
+  ],
+  "no_plan_seq0": 0,
+  "no_plan_later": 0
+ },
+ "passage": {
+  "records": 6,
+  "rows": [
+   {
+    "pair": "popqa-3088225#0/0",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": true
+   },
+   {
+    "pair": "popqa-3088225#0/1",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": true
+   },
+   {
+    "pair": "popqa-3088225#1/0",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": true
+   },
+   {
+    "pair": "popqa-3088225#1/1",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": true
+   },
+   {
+    "pair": "popqa-6205548#1/0",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": false,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": false
+   },
+   {
+    "pair": "popqa-6205548#1/1",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": false,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": false
+   }
+  ],
+  "no_plan_seq0": 0,
+  "no_plan_later": 0
+ },
+ "subject_relation": {
+  "records": 6,
+  "rows": [
+   {
+    "pair": "popqa-3088225#0/0",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": false,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": false
+   },
+   {
+    "pair": "popqa-3088225#0/1",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": false,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": false
+   },
+   {
+    "pair": "popqa-3088225#1/0",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": false,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": false
+   },
+   {
+    "pair": "popqa-3088225#1/1",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": false,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": false
+   },
+   {
+    "pair": "popqa-6205548#1/0",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": false,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": false
+   },
+   {
+    "pair": "popqa-6205548#1/1",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": false,
+    "form_extract_found": true,
+    "steered_eq_form_extract": true,
+    "form_extract_eq_oracle_line": false
+   }
+  ],
+  "no_plan_seq0": 0,
+  "no_plan_later": 0
+ },
+ "_note": "SE5 smoke se5b, 2026-12-18 ~00:14-00:40, RTX 5060 Ti, client c6d38fe, launcher d45283a, se5_fork_run.sh --smoke 3 (D:/mip-se5/se5-fork-se5b-smoke, records discarded): 3 forms x 6 records, tir4b exit 0 and watcher clean on each, every finish stop, retrieved applied with the arm's form, steered value applied, steered value == the form's own extract 18/18, 0 'no plan' lines. passage's fork popqa-6205548#1 has an extract unlike the fact line and it was steered whole (2 records): the paragraph path is shown. subject_relation's extract differs from the fact line on all 6. Smoke PASSED (advisor's condition). Booleans only were read. Label 4B NVFP4 W4A8 \u00b7 llama.cpp+MIP \u00b7 PC layer."
+}
