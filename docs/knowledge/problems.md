@@ -907,6 +907,13 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **Fix or status:** a reach note for the ban, not a miss. Open: read-ban should list these answers apart (for example `not_armed_box_type`), not under `false_ended_no_ban_hit`.
 - **How not to repeat it:** an exemption in a mechanism's build step is mirrored in the reader that counts its misses, so a reach limit is not read as a miss. Neighbour: PB-51 (the ban's reach).
 
+### PB-53 A reader that checks the source line, not the steered text: the stop on a wrong atom cannot fire for a new form
+- **Case:** a mechanism gains new forms of what it steers (SE5: `passage`, `subject_relation` beside `fact_line`), while the reader that checks every steered atom against the gold still reads the line the old form steered, so the new forms' extracts are never checked and "a wrong atom stops the form" cannot fire.
+- **Evidence (2026-12-17; code read, CPU, no run):** the steered value is the form's line (`tools/igc/fork_probe.py:306`, `tools/igc/search_steer.py:384-399`); the fork reader checks the oracle line `o['fact']` (`scripts/pc/se3_fork_read.py:141-147`), which holds a gold alias by the oracle's construction, so it reads `exact` for every form and `steered_text_is_oracle_line` (line 144) reads 0 for the two new forms; the live reader checks the steered `value` (`scripts/pc/se3_check_read.py:114-116`). Ruling 17's mechanical stale-store check (subject id and property) is built for no form (DK1 holds sentences only).
+- **Cause:** the fork reader was written when the steered text and the oracle line were the same string.
+- **Fix or status:** open; SE5's criterion ([`se5-criterion.json`](../../results/modules-1205/se5-criterion.json)) states the stop as not able to fire until the fork reader checks the steered value.
+- **How not to repeat it:** a check of what was steered reads the steered event's own value, never the source it was cut from. Neighbours: CM-16 (every steered extract checked again), PB-52 (a reader that does not mirror the mechanism).
+
 ---
 
 ## ภาษาไทย
@@ -1701,3 +1708,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **สาเหตุ:** ข้อยกเว้นอยู่ที่ขั้น build ของ ban ส่วนฝั่งอ่านไม่รู้
 - **การแก้หรือสถานะ:** เป็นบันทึก reach ของ ban ไม่ใช่การพลาด เปิดอยู่: read-ban ควรแยกรายการคำตอบพวกนี้ (เช่น `not_armed_box_type`) ไม่ใช่ใส่ใน `false_ended_no_ban_hit`
 - **วิธีไม่ให้ซ้ำ:** ข้อยกเว้นในขั้น build ของกลไกต้องสะท้อนในตัวอ่านที่นับการพลาดของมัน เพื่อไม่ให้ขีดจำกัด reach ถูกอ่านเป็นการพลาด ที่ใกล้เคียง: PB-51 (reach ของ ban)
+
+### PB-53 ตัวอ่านที่ตรวจบรรทัดต้นทาง ไม่ใช่ข้อความที่ steer จริง: การหยุดเมื่อ atom ผิดทำงานไม่ได้กับรูปแบบใหม่
+- **กรณี:** กลไกได้รูปแบบใหม่ของสิ่งที่ steer (SE5: `passage`, `subject_relation` ข้าง `fact_line`) แต่ตัวอ่านที่ตรวจ atom ที่ steer ทุกตัวกับ gold ยังอ่านบรรทัดที่รูปแบบเดิม steer ส่วนที่สกัดของรูปแบบใหม่จึงไม่เคยถูกตรวจ และ "atom ผิดหยุดรูปนั้น" ทำงานไม่ได้
+- **หลักฐาน (2026-12-17; อ่านโค้ด, CPU, ไม่ได้รัน):** ค่าที่ steer คือบรรทัดของรูปนั้น (`tools/igc/fork_probe.py:306`, `tools/igc/search_steer.py:384-399`); ตัวอ่าน fork ตรวจบรรทัด oracle `o['fact']` (`scripts/pc/se3_fork_read.py:141-147`) ซึ่งมี gold alias ตามวิธีสร้าง oracle จึงอ่านได้ `exact` ทุกรูป และ `steered_text_is_oracle_line` (บรรทัด 144) อ่านได้ 0 สำหรับสองรูปใหม่; ตัวอ่านสดตรวจ `value` ที่ steer (`scripts/pc/se3_check_read.py:114-116`) การตรวจ store ค้างแบบกลไกตามคำตัดสินข้อ 17 (subject id และ property) ไม่ได้สร้างไว้สำหรับรูปใด (DK1 มีแต่ประโยค)
+- **สาเหตุ:** ตัวอ่าน fork เขียนตอนที่ข้อความที่ steer กับบรรทัด oracle เป็นสตริงเดียวกัน
+- **การแก้หรือสถานะ:** ยังเปิด; เกณฑ์ของ SE5 ([`se5-criterion.json`](../../results/modules-1205/se5-criterion.json)) ระบุว่าการหยุดนี้ทำงานไม่ได้จนกว่าตัวอ่าน fork จะตรวจค่าที่ steer
+- **วิธีไม่ให้ซ้ำ:** การตรวจสิ่งที่ steer อ่านค่าใน event ที่ steer เอง ไม่ใช่ต้นทางที่ตัดมา เพื่อนบ้าน: CM-16 (ทุกส่วนที่ steer ตรวจซ้ำ), PB-52 (ตัวอ่านที่ไม่สะท้อนกลไก)

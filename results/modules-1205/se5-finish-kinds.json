@@ -1,0 +1,1199 @@
+{
+ "source": "C:/Users/xenod/mip-work/search/se3-fork-se2-own/{fact,none}/records.json (2026-12-03, frozen run-3fb6734; 4B NVFP4 W4A8 \u00b7 llama.cpp+MIP \u00b7 PC layer, RTX 5060 Ti); development rows",
+ "fields_read": [
+  "id",
+  "set",
+  "orig_key",
+  "fork_k",
+  "sample",
+  "seed",
+  "right",
+  "finish",
+  "tokens",
+  "thinking_tokens",
+  "fork_prefix_tokens",
+  "events[].kind",
+  "events[].at",
+  "events[].applied"
+ ],
+ "classes": [
+  "not_applied   (fact only) no `retrieved` event with applied True: the steer did not stand",
+  "  not_stop      finish other than `stop` (stuck, length, ...)",
+  "  answer_close  the answer turn was closed by the anti-loop (`answer close`): the reply itself looped",
+  "  loop_close    the thinking was ended by the anti-loop's `loop close` (the model did not close it), the reply ended on its own",
+  "  own_stop      no loop close and no answer close: the model closed its thinking and ended its reply itself"
+ ],
+ "fact_all": {
+  "all": {
+   "not_applied": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 54,
+    "forks": 36,
+    "q": 26
+   },
+   "loop_close": {
+    "answers": 54,
+    "forks": 36,
+    "q": 31
+   },
+   "own_stop": {
+    "answers": 2,
+    "forks": 1,
+    "q": 1
+   },
+   "total": {
+    "answers": 110,
+    "forks": 55,
+    "q": 38
+   }
+  },
+  "popqa": {
+   "not_applied": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 52,
+    "forks": 35,
+    "q": 25
+   },
+   "loop_close": {
+    "answers": 50,
+    "forks": 34,
+    "q": 29
+   },
+   "own_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "total": {
+    "answers": 102,
+    "forks": 51,
+    "q": 35
+   }
+  },
+  "simpleqa": {
+   "not_applied": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 2,
+    "forks": 1,
+    "q": 1
+   },
+   "loop_close": {
+    "answers": 4,
+    "forks": 2,
+    "q": 2
+   },
+   "own_stop": {
+    "answers": 2,
+    "forks": 1,
+    "q": 1
+   },
+   "total": {
+    "answers": 8,
+    "forks": 4,
+    "q": 3
+   }
+  }
+ },
+ "fact_rule_wrong": {
+  "all": {
+   "not_applied": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 46,
+    "forks": 32,
+    "q": 26
+   },
+   "loop_close": {
+    "answers": 36,
+    "forks": 28,
+    "q": 24
+   },
+   "own_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "total": {
+    "answers": 82,
+    "forks": 47,
+    "q": 34
+   }
+  },
+  "popqa": {
+   "not_applied": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 45,
+    "forks": 31,
+    "q": 25
+   },
+   "loop_close": {
+    "answers": 35,
+    "forks": 27,
+    "q": 23
+   },
+   "own_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "total": {
+    "answers": 80,
+    "forks": 45,
+    "q": 32
+   }
+  },
+  "simpleqa": {
+   "not_applied": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 1,
+    "forks": 1,
+    "q": 1
+   },
+   "loop_close": {
+    "answers": 1,
+    "forks": 1,
+    "q": 1
+   },
+   "own_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "total": {
+    "answers": 2,
+    "forks": 2,
+    "q": 2
+   }
+  }
+ },
+ "fact_rule_right": {
+  "all": {
+   "not_applied": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 8,
+    "forks": 8,
+    "q": 7
+   },
+   "loop_close": {
+    "answers": 18,
+    "forks": 13,
+    "q": 13
+   },
+   "own_stop": {
+    "answers": 2,
+    "forks": 1,
+    "q": 1
+   },
+   "total": {
+    "answers": 28,
+    "forks": 20,
+    "q": 16
+   }
+  },
+  "popqa": {
+   "not_applied": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 7,
+    "forks": 7,
+    "q": 6
+   },
+   "loop_close": {
+    "answers": 15,
+    "forks": 11,
+    "q": 11
+   },
+   "own_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "total": {
+    "answers": 22,
+    "forks": 16,
+    "q": 13
+   }
+  },
+  "simpleqa": {
+   "not_applied": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 1,
+    "forks": 1,
+    "q": 1
+   },
+   "loop_close": {
+    "answers": 3,
+    "forks": 2,
+    "q": 2
+   },
+   "own_stop": {
+    "answers": 2,
+    "forks": 1,
+    "q": 1
+   },
+   "total": {
+    "answers": 6,
+    "forks": 4,
+    "q": 3
+   }
+  }
+ },
+ "none_on_the_wrong_forks": {
+  "all": {
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 38,
+    "forks": 29,
+    "q": 21
+   },
+   "loop_close": {
+    "answers": 56,
+    "forks": 38,
+    "q": 30
+   },
+   "own_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "total": {
+    "answers": 94,
+    "forks": 47,
+    "q": 34
+   }
+  },
+  "popqa": {
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 38,
+    "forks": 29,
+    "q": 21
+   },
+   "loop_close": {
+    "answers": 52,
+    "forks": 36,
+    "q": 28
+   },
+   "own_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "total": {
+    "answers": 90,
+    "forks": 45,
+    "q": 32
+   }
+  },
+  "simpleqa": {
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "loop_close": {
+    "answers": 4,
+    "forks": 2,
+    "q": 2
+   },
+   "own_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "total": {
+    "answers": 4,
+    "forks": 2,
+    "q": 2
+   }
+  }
+ },
+ "none_on_the_wrong_forks_rule_wrong": {
+  "all": {
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 38,
+    "forks": 29,
+    "q": 21
+   },
+   "loop_close": {
+    "answers": 54,
+    "forks": 37,
+    "q": 29
+   },
+   "own_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "total": {
+    "answers": 92,
+    "forks": 46,
+    "q": 33
+   }
+  },
+  "popqa": {
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 38,
+    "forks": 29,
+    "q": 21
+   },
+   "loop_close": {
+    "answers": 50,
+    "forks": 35,
+    "q": 27
+   },
+   "own_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "total": {
+    "answers": 88,
+    "forks": 44,
+    "q": 31
+   }
+  },
+  "simpleqa": {
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "loop_close": {
+    "answers": 4,
+    "forks": 2,
+    "q": 2
+   },
+   "own_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "total": {
+    "answers": 4,
+    "forks": 2,
+    "q": 2
+   }
+  }
+ },
+ "none_all": {
+  "all": {
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 40,
+    "forks": 31,
+    "q": 21
+   },
+   "loop_close": {
+    "answers": 66,
+    "forks": 45,
+    "q": 35
+   },
+   "own_stop": {
+    "answers": 4,
+    "forks": 3,
+    "q": 3
+   },
+   "total": {
+    "answers": 110,
+    "forks": 55,
+    "q": 38
+   }
+  },
+  "popqa": {
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 40,
+    "forks": 31,
+    "q": 21
+   },
+   "loop_close": {
+    "answers": 60,
+    "forks": 42,
+    "q": 32
+   },
+   "own_stop": {
+    "answers": 2,
+    "forks": 2,
+    "q": 2
+   },
+   "total": {
+    "answers": 102,
+    "forks": 51,
+    "q": 35
+   }
+  },
+  "simpleqa": {
+   "not_stop": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "answer_close": {
+    "answers": 0,
+    "forks": 0,
+    "q": 0
+   },
+   "loop_close": {
+    "answers": 6,
+    "forks": 3,
+    "q": 3
+   },
+   "own_stop": {
+    "answers": 2,
+    "forks": 1,
+    "q": 1
+   },
+   "total": {
+    "answers": 8,
+    "forks": 4,
+    "q": 3
+   }
+  }
+ },
+ "finish_fact": {
+  "stop": 110
+ },
+ "finish_none": {
+  "stop": 110
+ },
+ "loop_close_gap_fact_wrong": {
+  "n": 82,
+  "min": 646,
+  "median": 1729.5,
+  "max": 21504,
+  "under_256": 0,
+  "under_1024": 9
+ },
+ "loop_close_gap_none_on_forks": {
+  "n": 94,
+  "min": 862,
+  "median": 1940.5,
+  "max": 21504,
+  "under_256": 0,
+  "under_1024": 6
+ },
+ "own_stop_fact_wrong_ids": [],
+ "own_stop_none_on_forks_ids": [],
+ "same_pair_class": {
+  "loop_close / loop_close": 24,
+  "answer_close / answer_close": 21,
+  "answer_close / loop_close": 25,
+  "loop_close / answer_close": 12
+ },
+ "none_right_on_fact_wrong_pairs": 1,
+ "per_form_eligible": {
+  "fact_line": {
+   "left_out": 0,
+   "fact_line_rule_wrong": {
+    "all": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 46,
+      "forks": 32,
+      "q": 26
+     },
+     "loop_close": {
+      "answers": 36,
+      "forks": 28,
+      "q": 24
+     },
+     "own_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "total": {
+      "answers": 82,
+      "forks": 47,
+      "q": 34
+     }
+    },
+    "popqa": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 45,
+      "forks": 31,
+      "q": 25
+     },
+     "loop_close": {
+      "answers": 35,
+      "forks": 27,
+      "q": 23
+     },
+     "own_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "total": {
+      "answers": 80,
+      "forks": 45,
+      "q": 32
+     }
+    },
+    "simpleqa": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 1,
+      "forks": 1,
+      "q": 1
+     },
+     "loop_close": {
+      "answers": 1,
+      "forks": 1,
+      "q": 1
+     },
+     "own_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "total": {
+      "answers": 2,
+      "forks": 2,
+      "q": 2
+     }
+    }
+   },
+   "fact_line_all": {
+    "all": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 54,
+      "forks": 36,
+      "q": 26
+     },
+     "loop_close": {
+      "answers": 54,
+      "forks": 36,
+      "q": 31
+     },
+     "own_stop": {
+      "answers": 2,
+      "forks": 1,
+      "q": 1
+     },
+     "total": {
+      "answers": 110,
+      "forks": 55,
+      "q": 38
+     }
+    },
+    "popqa": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 52,
+      "forks": 35,
+      "q": 25
+     },
+     "loop_close": {
+      "answers": 50,
+      "forks": 34,
+      "q": 29
+     },
+     "own_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "total": {
+      "answers": 102,
+      "forks": 51,
+      "q": 35
+     }
+    },
+    "simpleqa": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 2,
+      "forks": 1,
+      "q": 1
+     },
+     "loop_close": {
+      "answers": 4,
+      "forks": 2,
+      "q": 2
+     },
+     "own_stop": {
+      "answers": 2,
+      "forks": 1,
+      "q": 1
+     },
+     "total": {
+      "answers": 8,
+      "forks": 4,
+      "q": 3
+     }
+    }
+   }
+  },
+  "passage": {
+   "left_out": 3,
+   "fact_line_rule_wrong": {
+    "all": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 41,
+      "forks": 29,
+      "q": 24
+     },
+     "loop_close": {
+      "answers": 35,
+      "forks": 27,
+      "q": 23
+     },
+     "own_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "total": {
+      "answers": 76,
+      "forks": 44,
+      "q": 32
+     }
+    },
+    "popqa": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 40,
+      "forks": 28,
+      "q": 23
+     },
+     "loop_close": {
+      "answers": 34,
+      "forks": 26,
+      "q": 22
+     },
+     "own_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "total": {
+      "answers": 74,
+      "forks": 42,
+      "q": 30
+     }
+    },
+    "simpleqa": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 1,
+      "forks": 1,
+      "q": 1
+     },
+     "loop_close": {
+      "answers": 1,
+      "forks": 1,
+      "q": 1
+     },
+     "own_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "total": {
+      "answers": 2,
+      "forks": 2,
+      "q": 2
+     }
+    }
+   },
+   "fact_line_all": {
+    "all": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 49,
+      "forks": 33,
+      "q": 24
+     },
+     "loop_close": {
+      "answers": 53,
+      "forks": 35,
+      "q": 30
+     },
+     "own_stop": {
+      "answers": 2,
+      "forks": 1,
+      "q": 1
+     },
+     "total": {
+      "answers": 104,
+      "forks": 52,
+      "q": 36
+     }
+    },
+    "popqa": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 47,
+      "forks": 32,
+      "q": 23
+     },
+     "loop_close": {
+      "answers": 49,
+      "forks": 33,
+      "q": 28
+     },
+     "own_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "total": {
+      "answers": 96,
+      "forks": 48,
+      "q": 33
+     }
+    },
+    "simpleqa": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 2,
+      "forks": 1,
+      "q": 1
+     },
+     "loop_close": {
+      "answers": 4,
+      "forks": 2,
+      "q": 2
+     },
+     "own_stop": {
+      "answers": 2,
+      "forks": 1,
+      "q": 1
+     },
+     "total": {
+      "answers": 8,
+      "forks": 4,
+      "q": 3
+     }
+    }
+   }
+  },
+  "subject_relation": {
+   "left_out": 6,
+   "fact_line_rule_wrong": {
+    "all": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 44,
+      "forks": 30,
+      "q": 24
+     },
+     "loop_close": {
+      "answers": 29,
+      "forks": 23,
+      "q": 20
+     },
+     "own_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "total": {
+      "answers": 73,
+      "forks": 42,
+      "q": 30
+     }
+    },
+    "popqa": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 43,
+      "forks": 29,
+      "q": 23
+     },
+     "loop_close": {
+      "answers": 29,
+      "forks": 23,
+      "q": 20
+     },
+     "own_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "total": {
+      "answers": 72,
+      "forks": 41,
+      "q": 29
+     }
+    },
+    "simpleqa": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 1,
+      "forks": 1,
+      "q": 1
+     },
+     "loop_close": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "own_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "total": {
+      "answers": 1,
+      "forks": 1,
+      "q": 1
+     }
+    }
+   },
+   "fact_line_all": {
+    "all": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 52,
+      "forks": 34,
+      "q": 24
+     },
+     "loop_close": {
+      "answers": 46,
+      "forks": 31,
+      "q": 27
+     },
+     "own_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "total": {
+      "answers": 98,
+      "forks": 49,
+      "q": 34
+     }
+    },
+    "popqa": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 50,
+      "forks": 33,
+      "q": 23
+     },
+     "loop_close": {
+      "answers": 44,
+      "forks": 30,
+      "q": 26
+     },
+     "own_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "total": {
+      "answers": 94,
+      "forks": 47,
+      "q": 32
+     }
+    },
+    "simpleqa": {
+     "not_applied": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "not_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "answer_close": {
+      "answers": 2,
+      "forks": 1,
+      "q": 1
+     },
+     "loop_close": {
+      "answers": 2,
+      "forks": 1,
+      "q": 1
+     },
+     "own_stop": {
+      "answers": 0,
+      "forks": 0,
+      "q": 0
+     },
+     "total": {
+      "answers": 4,
+      "forks": 2,
+      "q": 2
+     }
+    }
+   }
+  }
+ }
+}
