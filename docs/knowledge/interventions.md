@@ -456,7 +456,7 @@ cause. "Not shown" means no lead beyond noise; it is not a measured harm.
   (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, RTX 5060 Ti, client tree `c6d38fe`;
   [`se5-read-se5.json`](../../results/modules-1205/se5-read-se5.json),
   [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json)). A reading: more text beside the fact gives the
-  model more to commit to (PB-25); the per-pair splits are mostly path noise (PB-48).
+  model more to commit to (PB-25); on `passage` the per-pair splits are mostly path noise (PB-48).
 
 ### IV-S2 SE3 (b): the call opened (comparison arm)
 - **What:** the call's opening tokens alone, the model writes the query, the passage as the tool's plain reply. A labelled comparison
@@ -909,7 +909,7 @@ cut + put: ตัดข้อความแล้วใส่การปิด
   (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, RTX 5060 Ti, client tree `c6d38fe`;
   [`se5-read-se5.json`](../../results/modules-1205/se5-read-se5.json),
   [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json)) การอ่าน: ข้อความข้างข้อเท็จจริงที่มากขึ้นให้ model มีสิ่งให้ยึดมากขึ้น
-  (PB-25); การแยกรายคู่เป็น path noise เป็นส่วนใหญ่ (PB-48)
+  (PB-25); บน `passage` การแยกรายคู่เป็น path noise เป็นส่วนใหญ่ (PB-48)
 
 ### IV-S2 SE3 (b): เปิด call (comparison arm)
 - **ทำอะไร:** token เปิด call อย่างเดียว model เขียน query เอง passage กลับมาเป็น reply ธรรมดาของ tool เป็น comparison arm ที่มีป้าย (คำตัดสิน 12)

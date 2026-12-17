@@ -247,8 +247,9 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json)):** with every extract holding a gold alias
   (`passage` 104 / 104, `subject_relation` 76 / 76; no wrong atom), the two forms that steer more text than the fact line still
   stopped: in 3 pairs right under `fact_line` and wrong under the form (`passage` popqa-5913311#0/1, simpleqa-1258#0/1;
-  `subject_relation` popqa-1787935#1/0), words of the form's extract that are not in the fact line stand in the form's reply. So the
-  smallest unit holds even when the larger extract also holds the gold; the fact line stays SE3's form (IV-S1).
+  `subject_relation` popqa-1787935#1/0), words of the form's extract that are not in the fact line stand in the form's reply. A
+  reading, on 3 pairs of a development look: the smallest unit holds even when the larger extract also holds the gold; the fact line
+  stays SE3's form (IV-S1).
 
 ### PB-26 Built before the room was counted
 - **Case:** a mechanism built before the first pass shows where the model falls short at its point.
@@ -827,9 +828,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **Applied to a stop, the anchor pair (2026-12-16, read rules addendum A9, before any `py4fta` answer of `fresh-1211`):** `read-pair` compares `py4fta` (a later job) with `py4fal` (another job), so a right answer of `py4fal` turned wrong in `py4fta` is two draws unless the `py4fta` answer carries an anchor act. It stops adopting the anchor only with an anchor act, an `answer rewind` or `answer close` event whose `before_last_mark` is true (the answer-turn read's window started before a `</think>` the model wrote), or when the act cannot be told (the field absent, no record after `-r3`, a key not among the arm's records, a `stuck` finish after an answer close); any other loss is listed by id in `right_to_wrong_no_anchor_act` (keys `rule`, `reader`, `rule, length wrong`, `reader, length wrong`) and counted in the sign test as usual, with A6's counter as written kept beside it (`right_to_wrong_as_written`). Not shown: a read the anchored window would make fire that `py4fal`'s shorter window would not leaves no event, so such a loss is listed as a draw; the channel path's writing of the field was read from the code at `8e0d7d1`, not run ([`py4f-fresh-read-rules.json`](../../results/modules-1205/py4f-fresh-read-rules.json), `addenda[8]`).
 - **An A/A inside a paired round (SE5, 2026-12-18; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`;
   [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json), `noise_floor_identical_extract`):** pairs whose
-  steered text is the same string in both arms (same prefix, seed and text) are an A/A inside the round, and they part as often as the
-  pairs whose text differs: `passage` 24 identical pairs, rule 2 vs 4, reader 4 vs 2, against 80 differing, rule 14 vs 13;
-  `subject_relation` 22 identical, rule 1 vs 1, reader 2 vs 1, against 54 differing, rule 7 vs 4, reader 7 vs 2. Tokens too: the form
+  steered text is the same string in both arms (same prefix, seed and text) are an A/A inside the round. On `passage` they part as often as the
+  pairs whose text differs (24 identical pairs, rule 2 vs 4, reader 4 vs 2, against 80 differing, rule 14 vs 13; one pair in four
+  either way); `subject_relation` 22 identical, rule 1 vs 1, reader 2 vs 1, against 54 differing, rule 7 vs 4, reader 7 vs 2, with
+  no reading attached. Tokens: the form
   arm spent less on identical text by a like share (`passage` -10 % identical, -18 % differing; `subject_relation` -26 %, -29 %), so
   a token gap there is not the form's effect (each form ran on its own server start). Where two arms can steer the same text, count
   those pairs apart as the round's own noise floor beside the headline.
@@ -1163,7 +1165,7 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json)):** แม้ส่วนที่สกัดทุกตัวมี gold alias (`passage` 104 / 104,
   `subject_relation` 76 / 76; ไม่มี atom ผิด) สองรูปที่ steer ข้อความมากกว่าบรรทัดข้อเท็จจริงก็ยังหยุด: ใน 3 คู่ที่ถูกภายใต้ `fact_line` และผิดภายใต้รูปนั้น
   (`passage` popqa-5913311#0/1, simpleqa-1258#0/1; `subject_relation` popqa-1787935#1/0) คำในส่วนที่สกัดของรูปนั้นที่ไม่อยู่ในบรรทัดข้อเท็จจริงปรากฏในคำตอบ
-  หน่วยที่เล็กที่สุดจึงยังใช้ได้แม้ส่วนที่สกัดที่ใหญ่กว่ามี gold ด้วย; บรรทัดข้อเท็จจริงยังเป็นรูปของ SE3 (IV-S1)
+  เป็นการอ่านจาก 3 คู่ของ development look: หน่วยที่เล็กที่สุดยังใช้ได้แม้ส่วนที่สกัดที่ใหญ่กว่ามี gold ด้วย; บรรทัดข้อเท็จจริงยังเป็นรูปของ SE3 (IV-S1)
 
 ### PB-26 สร้างก่อนนับช่อง
 - **กรณี:** สร้างกลไกก่อนที่ first pass จะบอกว่า model พลาดตรงไหนที่จุดของมัน
@@ -1666,9 +1668,9 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **นำไปใช้กับ stop ของคู่ anchor (2026-12-16, addendum A9 ของกฎอ่าน ก่อนมีคำตอบ `py4fta` ใดของ `fresh-1211`):** `read-pair` เทียบ `py4fta` (job หลัง) กับ `py4fal` (อีก job) คำตอบที่ `py4fal` ถูกแต่ `py4fta` ผิดจึงเป็นการสุ่มสองครั้ง เว้นแต่คำตอบ `py4fta` นั้นมี anchor act การรับ anchor หยุดเฉพาะเมื่อมี anchor act คือ event `answer rewind` หรือ `answer close` ที่ `before_last_mark` เป็น true (หน้าต่างของ read ในช่วงคำตอบเริ่มก่อน `</think>` ที่ model เขียน) หรือเมื่อบอกไม่ได้ว่ามีหรือไม่ (ไม่มี field, ไม่มี record หลัง `-r3`, id ไม่อยู่ใน record ของ arm, จบ `stuck` หลัง answer close); การสูญเสียอย่างอื่นลงรายการตาม id ใน `right_to_wrong_no_anchor_act` (key `rule`, `reader`, `rule, length wrong`, `reader, length wrong`) และนับใน sign test ตามปกติ โดยเก็บตัวนับของ A6 ตามที่เขียนไว้ข้างกัน (`right_to_wrong_as_written`) ยังไม่แสดง: read ที่หน้าต่างแบบ anchor จะยิงแต่หน้าต่างสั้นของ `py4fal` ไม่ยิง ไม่ทิ้ง event การสูญเสียแบบนั้นจึงถูกลงเป็นการสุ่ม; การเขียน field ของทาง channel อ่านจากโค้ดที่ `8e0d7d1` ยังไม่ได้รัน ([`py4f-fresh-read-rules.json`](../../results/modules-1205/py4f-fresh-read-rules.json), `addenda[8]`)
 - **A/A ภายในรอบที่จับคู่ (SE5, 2026-12-18; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`;
   [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json), `noise_floor_identical_extract`):** คู่ที่ข้อความที่ steer
-  เป็นสตริงเดียวกันทั้งสอง arm (prefix, seed และข้อความเดียวกัน) คือ A/A ภายในรอบ และแยกกันบ่อยพอ ๆ กับคู่ที่ข้อความต่าง: `passage` คู่เหมือน 24 คู่
-  rule 2 ต่อ 4, reader 4 ต่อ 2 เทียบคู่ต่าง 80 คู่ rule 14 ต่อ 13; `subject_relation` คู่เหมือน 22 คู่ rule 1 ต่อ 1, reader 2 ต่อ 1 เทียบคู่ต่าง 54 คู่
-  rule 7 ต่อ 4, reader 7 ต่อ 2 token ก็เช่นกัน: arm ของรูปแบบใช้น้อยกว่าบนข้อความที่เหมือนกันในสัดส่วนใกล้กัน (`passage` -10 % คู่เหมือน, -18 % คู่ต่าง;
+  เป็นสตริงเดียวกันทั้งสอง arm (prefix, seed และข้อความเดียวกัน) คือ A/A ภายในรอบ บน `passage` แยกกันบ่อยพอ ๆ กับคู่ที่ข้อความต่าง (คู่เหมือน 24 คู่
+  rule 2 ต่อ 4, reader 4 ต่อ 2 เทียบคู่ต่าง 80 คู่ rule 14 ต่อ 13; หนึ่งในสี่ทั้งสองแบบ); `subject_relation` คู่เหมือน 22 คู่ rule 1 ต่อ 1, reader 2 ต่อ 1 เทียบคู่ต่าง 54 คู่
+  rule 7 ต่อ 4, reader 7 ต่อ 2 โดยไม่สรุปอะไร token: arm ของรูปแบบใช้น้อยกว่าบนข้อความที่เหมือนกันในสัดส่วนใกล้กัน (`passage` -10 % คู่เหมือน, -18 % คู่ต่าง;
   `subject_relation` -26 %, -29 %) ส่วนต่างของ token ตรงนั้นจึงไม่ใช่ผลของรูปแบบ (แต่ละรูปรันบน server ที่เปิดของตัวเอง) เมื่อสอง arm steer
   ข้อความเดียวกันได้ ให้นับคู่เหล่านั้นแยกเป็น noise floor ของรอบเองไว้ข้างตัวเลขหลัก
 
