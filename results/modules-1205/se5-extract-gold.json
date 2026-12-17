@@ -1,0 +1,123 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SE5: the extract each form steers, against the gold (CPU)",
+ "rule": "scripts/pc/se3_fork_read.py whole() / inside() on suite_score.normalize_answer; gold = the bank row `answer`",
+ "eligible": "results/modules-1205/se5-eligible.json",
+ "forms": {
+  "fact_line": {
+   "counts": {
+    "forks": 55,
+    "exact": 55,
+    "holds_oracle_line": 55,
+    "equals_oracle_line": 55,
+    "fact_line_wrong_forks": 47,
+    "fact_line_wrong_forks_exact": 47
+   },
+   "not_exact": [],
+   "q_not_exact": 0
+  },
+  "passage": {
+   "counts": {
+    "forks": 52,
+    "exact": 52,
+    "holds_oracle_line": 52,
+    "equals_oracle_line": 12,
+    "fact_line_wrong_forks": 44,
+    "fact_line_wrong_forks_exact": 44
+   },
+   "not_exact": [],
+   "q_not_exact": 0
+  },
+  "subject_relation": {
+   "counts": {
+    "forks": 49,
+    "exact": 38,
+    "holds_oracle_line": 38,
+    "equals_oracle_line": 11,
+    "fact_line_wrong_forks": 42,
+    "fact_line_wrong_forks_exact": 33,
+    "wrong": 11,
+    "fact_line_wrong_forks_wrong": 9
+   },
+   "not_exact": [
+    {
+     "fork": "popqa-1294409#0",
+     "set": "popqa",
+     "kind": "wrong",
+     "holds_oracle_line": false,
+     "fact_line_wrong": true
+    },
+    {
+     "fork": "popqa-1294409#1",
+     "set": "popqa",
+     "kind": "wrong",
+     "holds_oracle_line": false,
+     "fact_line_wrong": false
+    },
+    {
+     "fork": "popqa-1376294#1",
+     "set": "popqa",
+     "kind": "wrong",
+     "holds_oracle_line": false,
+     "fact_line_wrong": true
+    },
+    {
+     "fork": "popqa-3629914#1",
+     "set": "popqa",
+     "kind": "wrong",
+     "holds_oracle_line": false,
+     "fact_line_wrong": true
+    },
+    {
+     "fork": "popqa-3633767#0",
+     "set": "popqa",
+     "kind": "wrong",
+     "holds_oracle_line": false,
+     "fact_line_wrong": true
+    },
+    {
+     "fork": "popqa-3633767#1",
+     "set": "popqa",
+     "kind": "wrong",
+     "holds_oracle_line": false,
+     "fact_line_wrong": true
+    },
+    {
+     "fork": "popqa-4399293#0",
+     "set": "popqa",
+     "kind": "wrong",
+     "holds_oracle_line": false,
+     "fact_line_wrong": true
+    },
+    {
+     "fork": "popqa-4399293#1",
+     "set": "popqa",
+     "kind": "wrong",
+     "holds_oracle_line": false,
+     "fact_line_wrong": true
+    },
+    {
+     "fork": "popqa-5146049#0",
+     "set": "popqa",
+     "kind": "wrong",
+     "holds_oracle_line": false,
+     "fact_line_wrong": true
+    },
+    {
+     "fork": "simpleqa-1258#0",
+     "set": "simpleqa",
+     "kind": "wrong",
+     "holds_oracle_line": false,
+     "fact_line_wrong": false
+    },
+    {
+     "fork": "simpleqa-2937#1",
+     "set": "simpleqa",
+     "kind": "wrong",
+     "holds_oracle_line": false,
+     "fact_line_wrong": true
+    }
+   ],
+   "q_not_exact": 8
+  }
+ }
+}
