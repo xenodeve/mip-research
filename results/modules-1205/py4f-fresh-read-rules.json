@@ -1324,6 +1324,14 @@
      "right_none": "RIGHT=none as fork-fresh1217.sbatch sets it (the wiring under test); the identical-first-reply count on bank-right is read from read-py4fal.json on the copy-back and reported as information, not a gate",
      "dry_run": "FK_TREE=D:/mip-work-d/run-8e0d7d1 sh scripts/pc/py4f_fork.sh --dry 8e0d7d14c6bbb4ae8bd9fe7bc6d7c8aa1e19506d smoke-g1217 --pair py4fal --live 4 <smoke bank-room> <smoke bank-right>: rc 0, ends 'PY4F FORK smoke-g1217 --dry END', every target under modules-cpu/py4f/smoke-g1217/, 0 hits of smoke2b, -a5-20261212, py4f/smoke/fork or fp-py4ff-smoke (D:/mip-work-d/fork-dry-8e0d7d1-smoke-g1217.log); runner py4f_fork.sh byte-equal at HEAD and at 40a05c5; nothing in py4f_fork.sh, pass-check.sh or finish-on-pc.sh keys on the set name except fresh-1211, fresh-1211-final and fresh-1217",
      "lanta_clone": "40a05c5, clean (git status empty), read 2026-12-18 before the upload; not pulled until this job ends; frozen tree run-8e0d7d1 at 8e0d7d1; my LANTA queue held only DKV jobs (12 x dkv-d1e-main); sbalance 108.00"
+    },
+    "result": {
+     "job": "LANTA 6819400 (gpu-limited, free-sbatch), submitted 05:08, started 05:11, COMPLETED 00:21:51 exit 0:0; AllocTRES cpu=16, gres/gpu:a100=1, mem=124000M, no billing term; sbalance 108.00 before and after; ledger line 112 completed",
+     "pass_check": "PASS on every line: driver END; both banks, both arms exit 0; records bank-room 10/10 and bank-right 4/4 per arm; READER-PENDING + complete; read-ban exit 0; KV error lines 0 on both banks; no llama-server left. Server sha256 de6ea8f518ef7166 (sm_80 build)",
+     "copy_back": "pack-back 2 parts (56,842,240 bytes, whole sha256 4d92153f…) -> unpack-back OK -> D:/mip-back/smoke-g1217/py4f-smoke-g1217",
+     "finish_on_pc": "bash scripts/lanta/finish-on-pc.sh <copy> py4fal D:/mip-work-d/run-8e0d7d1 C:/Users/xenod/mip-work/modules-cpu/py4f/smoke: rc 0; bank sha prefixes = the job's (room 033704924b019cfd 5 lines, right d9c619f1603a33ca 2 lines); 0 replies with no verdict in all four arm folders; read-ban exit 0 both banks; DONE both (log D:/mip-work-d/finish-smoke-g1217.log)",
+     "information": "identical first reply on bank-right 4/4 (the default RIGHT gate would also have passed); bank-room parting: identical first reply 4, parted at a step that carried the ban 6",
+     "gate": "PASSED: every stage ran to its end with exit 0 and records for every row x seed, at live 4 with no KV error line. Read: exit lines, counts, judge fields and setup lines only (no REPORT line, no right count)"
     }
    }
   },
