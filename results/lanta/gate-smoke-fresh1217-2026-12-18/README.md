@@ -30,7 +30,7 @@ llama.cpp sm_80 · LANTA A100 (PC text to cut), MathBackend Fraction. The two un
 |---|---|---|---|---|---|
 | 6819073 | whole unit suite at `40a05c5` | `compute-limited` | COMPLETED | 00:29:10 | `Ran 3004 tests in 1690 s`, OK, skipped=123, rc 0; `sbalance` 108.00, unchanged |
 | 6819400 | the gate smoke's fork leg, `smoke-fork.sbatch`, `SMOKE_SET=smoke-g1217`, `py4fal`, `--live 4`, clone `40a05c5`, frozen tree `8e0d7d1` | `gpu-limited` (billing 0) | COMPLETED, exit 0:0 | 00:21:51 | submitted 05:08, started 05:11; AllocTRES cpu=16, gres/gpu:a100=1, mem=124000M, no billing term; `sbalance` 108.00 before and after; ledger line 112 completed |
-| 6819412 | whole unit suite at `ec30de2` (the stage-1 runner pin) | `compute-limited` | **PENDING** (submitted 2026-12-18 about 05:45) | | result to be filled in by the master agent; stage 1 is conditional on rc 0 and no unexplained skip |
+| 6819412 | whole unit suite at `ec30de2` (the stage-1 runner pin) | `compute-limited` | COMPLETED 00:28:41, exit 0:0 | 0 (no billing term; sbalance 108.00 unchanged) | Ran 3005 tests in 1663.7 s, OK (skipped=123), rc 0: the stage-1 pin holds |
 
 ## 6819400: what pass-check and the copy-back showed
 
@@ -65,7 +65,7 @@ live - 1 in a new folder; a second KV FAIL stops the fork leg. It did not arise.
   LIVE=12, CTX=393216; 0 fresh-1211 paths; the reference first-pass flags line md5 `296525975f43` equals fresh-1211 final's. Fresh-1217
   stage 1 runs at runner tree `ec30de2` over `scripts/` and `tools/` (`ec30de21c5f636be25bb923621e1e4c7715f6468`): at `--go`,
   `git diff ec30de2..HEAD -- scripts tools` must be empty, and nothing is committed under `scripts/` or `tools/` until fresh-1217's read.
-  **Conditional on job 6819412 returning rc 0** (a failure or an unexplained skip blocks stage 1).
+  **Met:** job 6819412 returned rc 0 (3005 tests OK, skipped=123, the same skips as 6819073 plus f6e1186's one new test).
 
 ## Exposure
 
