@@ -157,12 +157,14 @@ rows (fresh-1211 wholly development rows).
   against the whole bank before `read-ban --shard`; the read is held otherwise); it ran, exit 0.
 - **A8 open item 5** (an arm the stop kills after its last record, exit 143): not met (exits 0, and 137 for c02's dead attempt).
 - **A8 open item 8, the KV peak flag** (growth against 11,264 / 11,795; A10's KV fit for --live 4): **met**, and read after the result
-  was printed, not before as `a10_must_hold` asks. Answers that are not runaways grew past 11,264 continuation tokens: c02 py4fal-ref 2
-  (12,667, 13,567; both py4fgen-115), c02 py4fal 3 (11,621, 13,627 py4fgen-115; 19,769 py4fgen-106), c03 py4fal-ref 1 (12,749,
-  py4fgen-143); none in right, c00, c01. So the KV fit's peak assumption was exceeded on two shards. What it can change is health, not
-  answers: no `context shift`, `truncated = 1` or over-context line in any server log, and the judge places every KV retry line with only
-  the sticky runaway in flight except c02's dead attempt, whose 3 hit answers were rerun in -r2 (A5 rule d). For fresh-1217 the KV fit
-  should take the larger growth (19,769) into account (A11's KV sizing).
+  was printed, not before as `a10_must_hold` asks. Growth by `scripts/pc/py4f_peak_headroom.py`'s own definition (`peak_of`: max(final +
+  injected, every act's at + cut_tokens) minus the fork prefix; a first count by retained `continuation_tokens` understated it):
+  answers that did not finish `length` grew past 11,264 on every room shard: c00 py4fal 1 (11,930), c01 ref 1 (13,264), c02 ref 2
+  (13,567, 12,667) and py4fal 3 (34,949 py4fgen-106#1, 13,627, 12,288), c03 ref 1 (13,014) and py4fal 1 (19,456); right bank 0. So
+  the KV fit's peak assumption did not hold. What it can change is health, not answers: no `context shift`, `truncated = 1` or
+  over-context line in any server log, and the judge places every KV retry line with only the sticky runaway in flight except c02's dead
+  attempt, whose 3 hit answers were rerun in -r2 (A5 rule d). A11 `settled_2026_12_18.kv_growth_term` takes the larger growth (34,949)
+  into fresh-1217's KV fit.
 
 ## What remains, in order
 
