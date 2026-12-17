@@ -1,0 +1,247 @@
+{
+ "plan": "docs/plans/2026-12-02-modules-master-plan.md SE5, Next up item 4: eligible forks per form (CPU)",
+ "bank": "C:\\Users\\xenod\\mip-work\\search\\se3-bank-se2-own.jsonl",
+ "bank_sha256": "aa0783108bf855faffe9f1ed891ecd6e9bc090854495ab8e94baf439df72cce6",
+ "oracle": "C:\\Users\\xenod\\mip-work\\search\\se3-oracle-facts.jsonl",
+ "oracle_sha256": "7fe38f55e421ed3f891758c37b8b341d1ae213970dbf966d583ffdd02377423f",
+ "store": "C:\\Users\\xenod\\mip-work\\wiki\\dk1-store",
+ "dump": "C:\\Users\\xenod\\mip-work\\wiki\\dump\\20231101.en",
+ "store_files": {
+  "files": 358,
+  "bytes": 23999702441,
+  "list_sha256": "90fc88762cacf8d21aca714f78bbad31d41d9117a87a8b203bbf2e653eeb574a"
+ },
+ "dump_files": {
+  "files": 41,
+  "bytes": 11630929031,
+  "list_sha256": "635411129b61f13ba29c78675885abad8721a06c858a509975a5665672ea5fe9"
+ },
+ "fact_line_anchor": "fact_line must reproduce the 2026-12-03 run's eligible.json (55 of 55, the same oracle sha256)",
+ "selection": "tools/igc/fork_probe.search_fact (run_search_forks' loop), retriever search_steer.make_retriever(oracle, form)",
+ "room": {
+  "source": "C:\\Users\\xenod\\mip-work\\search\\se3-fork-se2-own\\fact\\records.json (fields id, orig_key, right)",
+  "fact_line_wrong_q": 34,
+  "fact_line_wrong_forks": 47,
+  "fact_line_wrong_answers": 82
+ },
+ "forms": {
+  "fact_line": {
+   "forks": 55,
+   "q": 38,
+   "by_set": {
+    "popqa": {
+     "forks": 51,
+     "q": 35
+    },
+    "simpleqa": {
+     "forks": 4,
+     "q": 3
+    }
+   },
+   "left_out": 0,
+   "left_out_by": {},
+   "left_out_keys": [],
+   "fact_line_wrong_q_eligible": 34,
+   "fact_line_wrong_q_eligible_by_set": {
+    "popqa": 32,
+    "simpleqa": 2
+   },
+   "fact_line_wrong_forks_eligible": 47,
+   "fact_line_wrong_answers_eligible": 82,
+   "extract_tokens": {
+    "median": 31,
+    "max": 76,
+    "total": 1786
+   },
+   "eligible_ids": [
+    "popqa-1121512",
+    "popqa-1294409",
+    "popqa-1376294",
+    "popqa-1634003",
+    "popqa-1693517",
+    "popqa-1787935",
+    "popqa-1923189",
+    "popqa-192848",
+    "popqa-2126879",
+    "popqa-2136260",
+    "popqa-3088225",
+    "popqa-3232712",
+    "popqa-3524273",
+    "popqa-3591887",
+    "popqa-3629914",
+    "popqa-3633767",
+    "popqa-3904602",
+    "popqa-3952545",
+    "popqa-4042471",
+    "popqa-4090043",
+    "popqa-4090925",
+    "popqa-4399293",
+    "popqa-4934000",
+    "popqa-5146049",
+    "popqa-5343341",
+    "popqa-5345484",
+    "popqa-5526254",
+    "popqa-5545849",
+    "popqa-5913311",
+    "popqa-5921990",
+    "popqa-5945781",
+    "popqa-6103684",
+    "popqa-6205548",
+    "popqa-6305089",
+    "popqa-707439",
+    "simpleqa-1258",
+    "simpleqa-2937",
+    "simpleqa-4172"
+   ]
+  },
+  "passage": {
+   "forks": 52,
+   "q": 36,
+   "by_set": {
+    "popqa": {
+     "forks": 48,
+     "q": 33
+    },
+    "simpleqa": {
+     "forks": 4,
+     "q": 3
+    }
+   },
+   "left_out": 3,
+   "left_out_by": {
+    "the rule of voice (instruction or advice)": 3
+   },
+   "left_out_keys": [
+    "popqa-3524273#0",
+    "popqa-3524273#1",
+    "popqa-3952545#1"
+   ],
+   "fact_line_wrong_q_eligible": 32,
+   "fact_line_wrong_q_eligible_by_set": {
+    "popqa": 30,
+    "simpleqa": 2
+   },
+   "fact_line_wrong_forks_eligible": 44,
+   "fact_line_wrong_answers_eligible": 76,
+   "extract_tokens": {
+    "median": 74.5,
+    "max": 281,
+    "total": 4636
+   },
+   "eligible_ids": [
+    "popqa-1121512",
+    "popqa-1294409",
+    "popqa-1376294",
+    "popqa-1634003",
+    "popqa-1693517",
+    "popqa-1787935",
+    "popqa-1923189",
+    "popqa-192848",
+    "popqa-2126879",
+    "popqa-2136260",
+    "popqa-3088225",
+    "popqa-3232712",
+    "popqa-3591887",
+    "popqa-3629914",
+    "popqa-3633767",
+    "popqa-3904602",
+    "popqa-4042471",
+    "popqa-4090043",
+    "popqa-4090925",
+    "popqa-4399293",
+    "popqa-4934000",
+    "popqa-5146049",
+    "popqa-5343341",
+    "popqa-5345484",
+    "popqa-5526254",
+    "popqa-5545849",
+    "popqa-5913311",
+    "popqa-5921990",
+    "popqa-5945781",
+    "popqa-6103684",
+    "popqa-6205548",
+    "popqa-6305089",
+    "popqa-707439",
+    "simpleqa-1258",
+    "simpleqa-2937",
+    "simpleqa-4172"
+   ]
+  },
+  "subject_relation": {
+   "forks": 49,
+   "q": 34,
+   "by_set": {
+    "popqa": {
+     "forks": 47,
+     "q": 32
+    },
+    "simpleqa": {
+     "forks": 2,
+     "q": 2
+    }
+   },
+   "left_out": 6,
+   "left_out_by": {
+    "the rule of voice (second person)": 3,
+    "the rule of voice (instruction or advice)": 2,
+    "nothing retrieved": 1
+   },
+   "left_out_keys": [
+    "popqa-5545849#1",
+    "popqa-5921990#0",
+    "popqa-5921990#1",
+    "popqa-6103684#1",
+    "simpleqa-4172#0",
+    "simpleqa-4172#1"
+   ],
+   "fact_line_wrong_q_eligible": 30,
+   "fact_line_wrong_q_eligible_by_set": {
+    "popqa": 29,
+    "simpleqa": 1
+   },
+   "fact_line_wrong_forks_eligible": 42,
+   "fact_line_wrong_answers_eligible": 73,
+   "extract_tokens": {
+    "median": 73,
+    "max": 232,
+    "total": 3858
+   },
+   "eligible_ids": [
+    "popqa-1121512",
+    "popqa-1294409",
+    "popqa-1376294",
+    "popqa-1634003",
+    "popqa-1693517",
+    "popqa-1787935",
+    "popqa-1923189",
+    "popqa-192848",
+    "popqa-2126879",
+    "popqa-2136260",
+    "popqa-3088225",
+    "popqa-3232712",
+    "popqa-3524273",
+    "popqa-3591887",
+    "popqa-3629914",
+    "popqa-3633767",
+    "popqa-3904602",
+    "popqa-3952545",
+    "popqa-4042471",
+    "popqa-4090043",
+    "popqa-4090925",
+    "popqa-4399293",
+    "popqa-4934000",
+    "popqa-5146049",
+    "popqa-5343341",
+    "popqa-5345484",
+    "popqa-5526254",
+    "popqa-5913311",
+    "popqa-5945781",
+    "popqa-6205548",
+    "popqa-6305089",
+    "popqa-707439",
+    "simpleqa-1258",
+    "simpleqa-2937"
+   ]
+  }
+ }
+}
