@@ -25,10 +25,31 @@ is committed before `gen` runs; nothing below changes after a program is seen):
 
   python -I scripts/pc/py4f_fresh_gen.py manifest     # before: the pre-registration (commit it before gen)
   python -I scripts/pc/py4f_fresh_gen.py gen          # the box; the rows outside the repo, the ids record into results/
+
+A LATER POOL FROM ITS MANIFEST (fresh-1217, results/modules-1205/py4f-fresh1217-manifest.json, pinned by hand on 2026-12-17; read
+rules addendum A11). With --manifest every parameter comes from that file: seed (the draw prefix py2-<seed>), id stem, salt (ORDER
+only: the manifest's split is NONE, one confirmation set), count, out, the ids record (the manifest's name with -manifest replaced by
+-ids) and the old pools to dedup against (its `repeated code (<pool>)` drop reasons, each mapped to a known pure generator in POOLS).
+Without --manifest everything above runs as it did for fresh-1211, unchanged.
+  check   recomputes the pool's ids hash and run-order hash and compares them with the manifest; it generates no program and reads no
+          file but the manifest.
+  gen     refuses, before anything else, for a manifest whose drops name fresh-1211's pool unless --final-half-read is given (the
+          master agent's decision, 2026-12-17: regenerating fresh-1211's whole pool in memory, final half included, waits until that
+          half has been read); then `check`; then the stem scan of the work folder and results/, which prunes every fresh-1211
+          final-half path WITHOUT listing inside it (EXCLUDE_*: the scan is path-excluded, and it runs only inside gen, so not before
+          the final half is read); then the old pools regenerated in memory and compared by sha256 of the code (never printed or
+          written; each pool's programs-as-JSON hash printed before and after the run); then the box. Rows into <out>/gen.jsonl in
+          run order (sha256(salt + id) ascending), the ids record into results/.
+
+  python -I scripts/pc/py4f_fresh_gen.py check --manifest results/modules-1205/py4f-fresh1217-manifest.json
+  python -I scripts/pc/py4f_fresh_gen.py gen --manifest results/modules-1205/py4f-fresh1217-manifest.json --final-half-read
 """
 import argparse
+import datetime
 import hashlib
 import json
+import os
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -88,6 +109,8 @@ def scan_stem(roots, stem=STEM):
 
 
 def cmd_manifest(a):
+    if getattr(a, 'manifest', None):
+        raise SystemExit('a manifest given is pinned already: `check` verifies it; nothing is written')
     ids = [rid(n) for n in range(a.count)]
     seen, hits = scan_stem([WORK, ROOT / 'results'])
     hits = [h for h in hits if not h.replace('\\', '/').endswith(MANIFEST) and not h.replace('\\', '/').endswith(IDS)]
@@ -127,6 +150,8 @@ def cmd_manifest(a):
 
 
 def cmd_gen(a):
+    if getattr(a, 'manifest', None):
+        return gen_manifest(a)
     m = json.loads((ROOT / MANIFEST).read_text(encoding='utf-8'))
     if m['seed'] != SEED or m['count'] != a.count or m['split'].find(SALT) < 0:
         raise SystemExit('the manifest does not hold this seed, count or salt')
@@ -181,16 +206,226 @@ def cmd_gen(a):
           {k: (v['rows'], v['ids_sha16'], v['sha256'][:16]) for k, v in files.items()})
 
 
+# --- a later pool, parameterized by its manifest (fresh-1217; read rules addendum A11) --------------------------------------------
+POOLS = {   # a manifest's `repeated code (<label>)` drop -> (draw prefix, id stem, count) of that pool's pure generator
+    'PY2 pool': (G.PREFIX, 'py2gen', G.COUNT),            # py2_gen.py's own pool (fresh94's rows among them)
+    'fresh-1211 pool': (PREFIX, STEM, COUNT),             # this file's default pool, both halves, kept and dropped alike
+}
+FINAL_HALF_POOLS = {'fresh-1211 pool'}   # regenerating it touches fresh-1211's final half: gen waits for --final-half-read
+EXCLUDE_PARTS = ('fresh-1211-final', 'fresh1211-final', 'f1211final', 'gen-final.jsonl')   # a path part containing one is pruned
+EXCLUDE_PREFIXES = ('fp-py4fgf',)                                                          # a path part starting with one
+EXCLUDE_ROOTS = ('D:/mip-work-d', 'D:/mip-back')                                           # never walked
+READ_RULES = 'results/modules-1205/py4f-fresh-read-rules.json'
+
+
+def ordered_sha16(ids):
+    """sha256 of the ids IN THE GIVEN ORDER joined by a newline, first 16 hex (the manifest's ids_in_order_sha16)."""
+    return hashlib.sha256('\n'.join(ids).encode('utf-8')).hexdigest()[:16]
+
+
+def run_order(ids, salt):
+    return sorted(ids, key=lambda i: hashlib.sha256((salt + i).encode('utf-8')).hexdigest())
+
+
+def config(manifest=None):
+    """The pool's parameters: fresh-1211's constants with no manifest, else every one read from the manifest."""
+    if manifest is None:
+        return dict(set_name='fresh-1211', seed=SEED, prefix=PREFIX, stem=STEM, salt=SALT, count=COUNT, out=str(OUT).replace('\\', '/'),
+                    manifest=MANIFEST, ids=IDS, split='half', pools=['PY2 pool'], pinned=None)
+    mp = Path(manifest)
+    m = json.loads((mp if mp.is_absolute() else ROOT / mp).read_text(encoding='utf-8'))
+    for k in ('set_name', 'seed', 'id_stem', 'count', 'salt', 'split', 'drops', 'out', 'ids_sha16', 'ids_in_order_sha16', 'ids_in_order',
+              'draw'):
+        if k not in m:
+            raise SystemExit(f'the manifest has no {k!r}: only a manifest in fresh-1217\'s form is read (fresh-1211 runs with no --manifest)')
+    if not str(m['split']).startswith('NONE'):
+        raise SystemExit('the manifest splits its pool: only the no-split (order only) form is read here')
+    prefix = f'py2-{m["seed"]}'
+    if f'"{prefix}|' not in m['draw']:
+        raise SystemExit(f'the manifest\'s draw does not use the prefix {prefix!r} of its seed')
+    pools = []
+    for d in m['drops']:
+        r = re.fullmatch(r'repeated code \((.+)\)', d)
+        if r:
+            if r.group(1) not in POOLS:
+                raise SystemExit(f'the manifest names a pool with no known generator: {r.group(1)!r}')
+            pools.append(r.group(1))
+    rel = mp.as_posix()
+    if mp.is_absolute():
+        try:
+            rel = mp.relative_to(ROOT).as_posix()
+        except ValueError:
+            pass   # a manifest outside the repo (a test's): its ids record beside it
+    if not rel.endswith('-manifest.json'):
+        raise SystemExit('the manifest\'s name must end in -manifest.json (its ids record is named from it)')
+    return dict(set_name=m['set_name'], seed=m['seed'], prefix=prefix, stem=m['id_stem'], salt=m['salt'], count=m['count'],
+                out=m['out'], manifest=rel, ids=rel[:-len('-manifest.json')] + '-ids.json', split='none', pools=pools,
+                pinned=dict(ids_sha16=m['ids_sha16'], ids_in_order_sha16=m['ids_in_order_sha16'], ids_in_order=m['ids_in_order']))
+
+
+def check(cfg):
+    """The pool's ids and run order against the manifest's pins: pure functions of stem, count and salt; no program generated."""
+    ids = [f'{cfg["stem"]}-{n}' for n in range(cfg['count'])]
+    order = run_order(ids, cfg['salt'])
+    got = dict(ids_sha16=ids_sha16(ids), ids_in_order_sha16=ordered_sha16(order), ids_in_order=order)
+    bad = [k for k in ('ids_sha16', 'ids_in_order_sha16', 'ids_in_order') if got[k] != cfg['pinned'][k]]
+    if bad:
+        raise SystemExit(f'the pool does not reproduce the manifest\'s {", ".join(bad)}: seed, stem, salt or count differ')
+    return got
+
+
+def excluded(path):
+    """True for a fresh-1211 final-half path (or a root never walked): the scan neither opens nor lists inside it."""
+    p = str(path).replace('\\', '/')
+    if any(p.lower().startswith(r.lower()) for r in EXCLUDE_ROOTS):
+        return True
+    return any(any(x in part for x in EXCLUDE_PARTS) or part.startswith(EXCLUDE_PREFIXES) for part in p.split('/'))
+
+
+def scan_stem_pruned(roots, stem, allow=()):
+    """(files read, files holding the stem) over every .json / .jsonl under `roots`, read as bytes (nothing printed); a directory or
+    file that `excluded` names is pruned before it is listed or opened; `allow` (repo-relative or absolute, / separated) are the
+    pool's own records, allowed to hold the stem."""
+    needle = stem.encode('utf-8')
+    allow = tuple(a.replace('\\', '/') for a in allow)
+    seen, hits = 0, []
+    for root in roots:
+        if excluded(root):
+            continue
+        for d, dirs, files in os.walk(root):
+            dirs[:] = sorted(x for x in dirs if not excluded(os.path.join(d, x)))
+            for f in sorted(files):
+                p = os.path.join(d, f)
+                if not f.endswith(('.json', '.jsonl')) or excluded(p):
+                    continue
+                seen += 1
+                try:
+                    with open(p, 'rb') as fh:
+                        if needle in fh.read():
+                            q = p.replace('\\', '/')
+                            if not any(q.endswith('/' + a) or q == a for a in allow):
+                                hits.append(q)
+                except OSError:
+                    continue
+    return seen, hits
+
+
+def pool_sha16(prefix, stem, count, program=G.program):
+    """sha256 of a pool's programs as JSON (sort_keys), first 16 hex: printed before and after a gen, never the programs."""
+    return hashlib.sha256(json.dumps([program(n, prefix=prefix, stem=stem) for n in range(count)], sort_keys=True)
+                          .encode('utf-8')).hexdigest()[:16]
+
+
+def old_pool_hashes(pools, program=G.program, table=None):
+    """{sha256 of a program's code: its pool's label}, the first pool listed winning; regenerated in memory, never printed."""
+    table = POOLS if table is None else table
+    old = {}
+    for label in pools:
+        prefix, stem, count = table[label]
+        for n in range(count):
+            old.setdefault(code_hash(program(n, prefix=prefix, stem=stem)['code']), label)
+    return old
+
+
+def gen_manifest(a, program=G.program, oracle=G.oracle, runner_factory=None, table=None, scan_roots=None, ids_path=None,
+                 today=None):
+    cfg = config(a.manifest)
+    if set(cfg['pools']) & FINAL_HALF_POOLS and not a.final_half_read:
+        raise SystemExit(f'{cfg["set_name"]}: its dedup regenerates fresh-1211\'s whole pool, final half included; gen runs only after '
+                         'that half has been read (--final-half-read; read rules A11)')
+    if a.count is not None and a.count != cfg['count']:
+        raise SystemExit('--count differs from the manifest\'s count')
+    check(cfg)
+    roots = [WORK, ROOT / 'results'] if scan_roots is None else scan_roots
+    seen, hits = scan_stem_pruned(roots, cfg['stem'], allow=(cfg['manifest'], cfg['ids'], READ_RULES))
+    if hits:
+        raise SystemExit(f'the stem {cfg["stem"]!r} is already in {len(hits)} files (first: {hits[0]}): ids would not be new')
+    table = POOLS if table is None else table
+    before = {lb: pool_sha16(*table[lb], program=program) for lb in cfg['pools']}
+    old = old_pool_hashes(cfg['pools'], program=program, table=table)
+    out = Path(a.out or cfg['out'])
+    out.mkdir(parents=True, exist_ok=True)
+    kept, dropped, codes = [], [], set()
+    runner = (runner_factory or G.po.Runner)()
+    try:
+        for n in range(cfg['count']):
+            p = program(n, prefix=cfg['prefix'], stem=cfg['stem'])
+            cell = [p['family'], p['nesting'], p['size']]
+            h = code_hash(p['code'])
+            if h in old:
+                dropped.append(dict(id=p['id'], reason=f'repeated code ({old[h]})', cell=cell))
+                continue
+            if h in codes:
+                dropped.append(dict(id=p['id'], reason='repeated code', cell=cell))
+                continue
+            codes.add(h)
+            row, reason = oracle(runner, p)
+            if reason:
+                dropped.append(dict(id=p['id'], reason=reason, cell=cell))
+                continue
+            row['half'] = 'confirm'   # no split: the whole set is one confirmation set (oracle's row carries py2_gen's half)
+            row['set'] = cfg['stem']
+            kept.append(row)
+    finally:
+        runner.close()
+    after = {lb: pool_sha16(*table[lb], program=program) for lb in cfg['pools']}
+    if after != before:
+        raise SystemExit('an old pool\'s programs changed during the run')
+    key = {i: k for k, i in enumerate(run_order([r['id'] for r in kept], cfg['salt']))}
+    rows = sorted(kept, key=lambda r: key[r['id']])
+    for k, r in enumerate(rows):
+        r['hash_rank'] = k
+    name = 'gen.jsonl'
+    G.dump(out / name, rows)
+    files = {name: dict(sha256=hashlib.sha256((out / name).read_bytes()).hexdigest(), rows=len(rows),
+                        ids_sha16=ids_sha16([r['id'] for r in rows]), ids_in_order=[r['id'] for r in rows],
+                        ids_in_order_sha16=ordered_sha16([r['id'] for r in rows]),
+                        by_family=dict(Counter(r['family'] for r in rows)),
+                        by_nesting=dict(Counter(str(r['nesting']) for r in rows)),
+                        cells=len({(r['family'], r['nesting'], r['size']) for r in rows}))}
+    rec = dict(
+        plan=f'{cfg["set_name"]}: the generated fresh set (pre-registered in {cfg["manifest"]}; read rules addendum A11)',
+        written=today or datetime.date.today().isoformat(),
+        by='scripts/pc/py4f_fresh_gen.py gen --manifest; ids, cells and hashes only: no program, input, gold or step count',
+        manifest=cfg['manifest'], seed=cfg['seed'], salt=cfg['salt'], split='none (order only)', pool=cfg['count'], kept=len(rows),
+        dropped=len(dropped), dropped_by_reason=dict(Counter(x['reason'].split(':')[0] for x in dropped)), dropped_ids=dropped,
+        old_pools={lb: dict(programs_sha16_before=before[lb], programs_sha16_after=after[lb]) for lb in cfg['pools']},
+        new_id_check=dict(files_scanned=seen, files_holding_stem=0, excluded='every fresh-1211 final-half path, pruned unlisted '
+                                                                            '(py4f_fresh_gen.excluded)'),
+        files=files, out=str(out).replace('\\', '/'),
+        label='unseen: no answer of any arm on any of these ids; development rows only once a measurement on them is read')
+    target = Path(ids_path) if ids_path else ROOT / cfg['ids']
+    target.write_text(json.dumps(rec, indent=1) + '\n', encoding='utf-8', newline='\n')
+    print('pool', cfg['count'], 'kept', len(rows), 'dropped', rec['dropped_by_reason'], (files[name]['rows'], files[name]['ids_sha16'],
+          files[name]['sha256'][:16]), 'old pools', rec['old_pools'])
+    return rec
+
+
+def cmd_check(a):
+    got = check(config(a.manifest))
+    print('check', a.manifest, 'ids', got['ids_sha16'], 'in order', got['ids_in_order_sha16'], 'ok')
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest='cmd', required=True)
     m = sub.add_parser('manifest')
     m.add_argument('--count', type=int, default=COUNT)
+    m.add_argument('--manifest', default=None, help='refused: a pinned manifest is verified by `check`, never rewritten')
+    c = sub.add_parser('check')
+    c.add_argument('--manifest', required=True)
     g = sub.add_parser('gen')
-    g.add_argument('--count', type=int, default=COUNT)
-    g.add_argument('--out', default=str(OUT))
+    g.add_argument('--count', type=int, default=None)
+    g.add_argument('--out', default=None)
+    g.add_argument('--manifest', default=None, help='a later pool\'s manifest (fresh-1217): every parameter from it')
+    g.add_argument('--final-half-read', action='store_true',
+                   help='fresh-1211\'s final half has been read (required when the manifest dedups against fresh-1211\'s pool)')
     a = ap.parse_args(argv)
-    return {'manifest': cmd_manifest, 'gen': cmd_gen}[a.cmd](a)
+    if a.cmd == 'gen' and not a.manifest:   # fresh-1211's defaults, as before
+        a.count = COUNT if a.count is None else a.count
+        a.out = str(OUT) if a.out is None else a.out
+    return {'manifest': cmd_manifest, 'check': cmd_check, 'gen': cmd_gen}[a.cmd](a)
 
 
 if __name__ == '__main__':
