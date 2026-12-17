@@ -458,6 +458,15 @@ cause. "Not shown" means no lead beyond noise; it is not a measured harm.
   raised or inserted where the model restates it; TL6 software forces the fixed parts of a call, the model writes the slots.
 - **Status:** built 2026-12-02, **not measured**: TL3's first pass shows no room for them (F1 0, F2 0 in the final; every one of 449
   calls written after `</think>`) (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, [`tl3-pass.json`](../../results/tools-b1/tl3-pass.json)).
+  **The later beds, counted 2026-12-17** (CPU, `scripts/pc/tools_f123_room.py`, which reproduces TL3's room keys on TL3's records;
+  [`tl456-room.json`](../../results/tools-b1/tl456-room.json); same label): at each mechanism's own place on control, none reaches 2
+  distinct questions of a wrong answer on the TL-gap whole bed (120 q), the fresh whole bed (240 q) or the B1 final half's control
+  (240 q). TL4 (F1, a finished L or M answer with no call at all): 0 on each. TL5, two places apart: in the final (a wrong answer whose
+  final differs from the exact result) 0 on TL-gap and fresh, 1 q (N) on the final half; in a thinking (a returned quantity restated
+  with another value) 3 q, 4 q and 8 q, all on right answers. TL6 (F3): malformed calls 0 on every later bed, 1 unclosed call (1 q, M)
+  on the final half. On the anti-loop arms: TL5 1 q in the final and 1 q in a thinking (fresh bed), TL4 and TL6 0. Calls before
+  `</think>`: 2 of 1,652 (fresh anti-loop arm) and 5 of 1,337 (final-half control), where TL4 does not act. The largest count, the
+  miscopied lookups (`no entry`, final-half control 5 q), is a call made, not the call TL4 opens.
 - **Why:** built on 2026-12-02, the day TL3's first pass was read, and that pass leaves them no room (PB-26). A bias on TL4 offered 0 tokens at first because the
   channel's watch list was replaced by the last answer opened (failures S18, PB-08).
 
@@ -892,6 +901,14 @@ cut + put: ตัดข้อความแล้วใส่การปิด
   TL6 software บังคับส่วนตายตัวของ call ให้ model เขียนเฉพาะช่อง
 - **สถานะ:** สร้าง 2026-12-02 **ยังไม่ได้วัด**: first pass ของ TL3 ไม่มีช่องให้ (F1 0, F2 0 ในคำตอบสุดท้าย; call ทั้ง 449 อยู่หลัง `</think>`)
   (**4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**, [`tl3-pass.json`](../../results/tools-b1/tl3-pass.json))
+  **bed ที่ตามมา นับวันที่ 2026-12-17** (CPU, `scripts/pc/tools_f123_room.py` ซึ่งนับ room key ของ TL3 บน record ของ TL3 ได้ตรงกัน;
+  [`tl456-room.json`](../../results/tools-b1/tl456-room.json); label เดียวกัน): ที่จุดของแต่ละกลไกบน control ไม่มีกลไกใดถึงคำตอบผิด 2 โจทย์
+  บน TL-gap ทั้ง bed (120 โจทย์) fresh ทั้ง bed (240 โจทย์) หรือ control ของ final half ของ B1 (240 โจทย์) TL4 (F1 คำตอบ L หรือ M ที่จบแล้วแต่ไม่มี
+  call เลย): 0 ทุก bed TL5 แยกสองที่: ในคำตอบสุดท้าย (คำตอบผิดที่ค่าสุดท้ายต่างจากผลลัพธ์ที่แม่นยำ) 0 บน TL-gap และ fresh, 1 โจทย์ (N) บน final
+  half; ใน thinking (ค่าที่ tool ส่งกลับถูกพูดซ้ำเป็นค่าอื่น) 3, 4 และ 8 โจทย์ ทั้งหมดอยู่บนคำตอบถูก TL6 (F3): call ผิดรูป 0 ทุก bed ที่ตามมา, call
+  ที่ไม่ปิด 1 ครั้ง (1 โจทย์, M) บน final half บน arm anti-loop: TL5 1 โจทย์ในคำตอบสุดท้ายและ 1 โจทย์ใน thinking (fresh bed), TL4 และ TL6 0
+  call ก่อน `</think>`: 2 จาก 1,652 (arm anti-loop ของ fresh) และ 5 จาก 1,337 (control ของ final half) ซึ่ง TL4 ไม่ทำงานตรงนั้น ตัวเลขที่มากที่สุด
+  คือ lookup ที่คัดชื่อผิด (`no entry`, control ของ final half 5 โจทย์) ซึ่งเป็น call ที่เรียกแล้ว ไม่ใช่ call ที่ TL4 เปิด
 - **ทำไม:** สร้างวันที่ 2026-12-02 วันเดียวกับที่อ่าน first pass ของ TL3 และ pass นั้นไม่เหลือช่องให้ (PB-26) bias ของ TL4 ช่วงแรกเสนอ 0 token เพราะ watch list ของ channel ถูกแทนด้วยคำตอบล่าสุด
   (failures S18, PB-08)
 

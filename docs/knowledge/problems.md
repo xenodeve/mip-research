@@ -249,7 +249,11 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **Evidence:** SY1's census (2026-12-01) found 0 tool calls and 2 Python parse failures (1 answer) in stored answers; Syntax's count and
   soft ban were built after it (2026-12-02/03), and the BFCL bed built to measure them apart then showed reach under 5 q on every set
   (SY6 / SY7). TL4-TL6 were built on 2026-12-02, the day TL3's first pass was read; that pass shows F1 0, F2 0 and every call after
-  `</think>`, so they stay unmeasured.
+  `</think>`, so they stay unmeasured. Counted again on the later Tools beds 2026-12-17 (the TL-gap whole bed, the fresh whole bed and
+  the B1 final half's control; [`tl456-room.json`](../../results/tools-b1/tl456-room.json), **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**):
+  at each one's own place on control none of TL4-TL6 reaches 2 q of a wrong answer (TL4 0; TL5 in the final 0 on TL-gap and fresh,
+  1 q on the final half, in a thinking 3 / 4 / 8 q all on right answers; TL6 0 malformed, 1 unclosed call), so the room did not appear
+  on the later beds either (IV-T1).
 - **Rule:** "a mechanism's place in the order comes from the wrong answers it can reach" (AGENTS.md); the first pass comes first.
 
 ### PB-27 A harness path never exercised
@@ -1131,7 +1135,10 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **กรณี:** สร้างกลไกก่อนที่ first pass จะบอกว่า model พลาดตรงไหนที่จุดของมัน
 - **หลักฐาน:** census ของ SY1 (2026-12-01) พบ tool call 0 และ Python parse ไม่ผ่าน 2 (1 คำตอบ) ในคำตอบที่เก็บไว้; ตัวนับและ soft ban ของ Syntax สร้างหลังจากนั้น
   (2026-12-02/03) และ bed BFCL ที่สร้างมาวัดแยกก็แสดง reach ต่ำกว่า 5 โจทย์ทุกชุด (SY6 / SY7) TL4-TL6 สร้างวันที่ 2026-12-02 วันเดียวกับที่อ่าน first pass ของ TL3
-  ซึ่งแสดง F1 0, F2 0 และ call ทุกตัวอยู่หลัง `</think>` จึงยังไม่ได้วัด
+  ซึ่งแสดง F1 0, F2 0 และ call ทุกตัวอยู่หลัง `</think>` จึงยังไม่ได้วัด นับซ้ำบน bed ของ Tools ที่ตามมาวันที่ 2026-12-17 (TL-gap ทั้ง bed, fresh
+  ทั้ง bed และ control ของ final half ของ B1; [`tl456-room.json`](../../results/tools-b1/tl456-room.json), **4B NVFP4 W4A8 · llama.cpp+MIP · PC layer**):
+  ที่จุดของแต่ละตัวบน control ไม่มี TL4-TL6 ตัวใดถึงคำตอบผิด 2 โจทย์ (TL4 0; TL5 ในคำตอบสุดท้าย 0 บน TL-gap และ fresh, 1 โจทย์บน final half,
+  ใน thinking 3 / 4 / 8 โจทย์ ทั้งหมดอยู่บนคำตอบถูก; TL6 ผิดรูป 0, call ที่ไม่ปิด 1) ช่องจึงไม่ปรากฏบน bed ที่ตามมาเช่นกัน (IV-T1)
 - **กฎ:** "ลำดับของกลไกมาจากคำตอบผิดที่มันเข้าถึงได้" (AGENTS.md); first pass มาก่อน
 
 ### PB-27 เส้นทางของ harness ที่ไม่เคยถูกใช้
