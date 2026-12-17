@@ -1,0 +1,75 @@
+# fresh-1211 FINAL half, fork stage, pair py4fal, on LANTA (2026-12-17)
+
+**State: READ-PENDING (no answer read).** This record was started before any answer of the final half was read. It holds the setup,
+the jobs' Slurm states and the runner's health fields only (pass-check, the judge's verdict, record counts, hit keys); no reply,
+gold, box value, verdict or right count was read for it, except the one exposure below.
+
+Read rules: `results/modules-1205/py4f-fresh-read-rules.json`, addendum **A10** (commit `a5abc08`: the confirmation of `py4fal` on
+fresh-1211's final half; only the rows change, every rule of A1-A9 the arm half ran under holds as written) and the bank addendum
+**A10b** (`results/modules-1205/py4f-fresh1211-final-bank-addendum.json`, commit `23aad3a`). Label: 4B NVFP4 W4A8 · llama.cpp+MIP
+(8fa1099, sm_80) · LANTA A100 (PC text to cut), MathBackend Fraction (A8's label, unchanged by A10).
+Arm half's record: [`../fresh1211-fork-2026-12-16/README.md`](../fresh1211-fork-2026-12-16/README.md).
+
+## Setup
+
+- Set `fresh-1211-final`: 242 questions (ids sha16 `6c292f2f7d01f305`, A10 `pin`), stage 1 on the PC layer (run-62a2258) as the
+  arm half's.
+- Banks (A10b): room bank 102 forks / 64 q, cut in 4 shards c00-c03 (26 / 26 / 25 / 25 forks); right bank 12 forks / 10 q, whole.
+  `--live 4` (= min(4, n 5), np 5, the arm half's batch makeup).
+- Trees: fork tree `8e0d7d1` (A8), runner tree `run-23aad3a` on LANTA (the one main commit holding A10, A10b and the runner changes).
+- Job script `scripts/lanta/fork-fresh1211-final.sbatch`, partition `gpu-limited` (billing 0), TimeLimit 8:00:00 per job (A8 wall).
+- Arms: `py4fal-ref` (reference, runs first in each job) and `py4fal` (A8 order).
+
+## Jobs (Slurm states and health fields, read 2026-12-17 by the master agent)
+
+| job | bank | state | elapsed | pass-check | judge | records |
+|---|---|---|---|---|---|---|
+| 6815880 | bank-right (12 forks) | COMPLETED | 0:05:44 | 0 fails | not dead, 0 KV lines | not read for this record |
+| 6815942 | bank-room-c00 (26 forks) | COMPLETED | 0:37:57 | 0 fails | not dead, 0 KV lines | 52 of 52 |
+| 6815943 | bank-room-c01 (26 forks) | COMPLETED | 0:24:55 | 0 fails | not dead, 0 KV lines | 52 of 52 |
+| 6815944 | bank-room-c02 (25 forks) | FAILED | 2:11:57 | (job stopped) | livelock stop, below | ref 50 of 50, arm 48 of 50 |
+| 6815945 | bank-room-c03 (25 forks) | PENDING | | | | |
+| 6816993 | `fork-bank-room-c02-r2` (py4fal's hit keys of c02 only) | PENDING | | | | |
+
+A10's order: the bank-right job first, its pass-check and judge fields read before the room shards.
+
+## c02's death and the rule-d rerun
+
+Job 6815944: the livelock watcher stopped tir4b (exit 137) after the KV pool stayed full for 2,700 s with no answer finishing.
+533 `kv retry` lines; no OOM; MaxRSS 5.5 GB. The reference arm `py4fal-ref` finished: 50 of 50 records, no hit.
+The arm `py4fal` holds 48 of 50 records; its hit keys are `py4fgen-142#3`, `py4fgen-373#2`, `py4fgen-373#3` (two of
+them with no record). Which answer held the pool, and why, is not read.
+
+The rerun is A5 rule d as corrected_2, carried unchanged by A7 and A10 (`fork_stage.rule_d_and_attempts`), pinned before any answer
+of the final half existed, so it is the rule's own step and not a rerun to reach a pass: job 6816993 `fork-bank-room-c02-r2`
+regenerates only `py4fal`'s hit keys, at `--live 4` (A10b's value). Sticky answers are never rerun; a hit answer is rerun at most
+twice. If -r2 dies again, -r3 follows under the same rule; after -r3 an answer that began there with no record is scored `length`
+(wrong), and one that never began leaves the pairs and counts in `pass_bound` (A7 cap; outcome "unresolved" if the pass holds as
+read but not under `pass_bound`).
+
+**Pairing across jobs (PB-48).** For these keys the arm's answer will come from -r2 and the reference's from the original job
+6815944. The engine does not repeat a request across runs (the batch makeup parts the answers), so such a pair is two draws made in
+two jobs. A10 reads it as the arm half was read (A7 `rule_d.stands`, A10 `read.where`): `finish-on-pc.sh` per chain with read-ban over the
+attempts, where the first attempt's record stands unless a later attempt replaced an answer the attempt before named hit, and a pair
+counts only when both arms hold a record of it over the attempts; unmeasured, mixed or never-begun pairs count as ban-arm losses in
+`pass_bound` (A7 cap item 4). A pair is two draws (PB-48; A10 `read.stops`), and no per-pair cause is read (A10 CM-15 / PB-48).
+
+## Exposure
+
+The c02 livelock watcher's printed line (seen by the master agent while reading the job's state) included the `py4fal` arm's right
+count for shard c02, over the 48 of 50 answers done at that moment. It is a count of the final half's arm in one shard: no value,
+no reply, no id beyond the shard. It is recorded here; the read's rules are fixed (A10) and no rule, row or config is chosen from it.
+
+## What remains, in order
+
+1. c03 (6815945) and c02-r2 (6816993) run; -r3 for c02 only if -r2 dies (rule d).
+2. The LANTA session dropped on 2026-12-17 in the afternoon (connection reset); the jobs continue. The copy-back and the read wait
+   for the developer's 2FA.
+3. Copy back by A8's draft `copy_back` (A10 `fork_stage.copy_back`: pack-back.sh on LANTA, unpack-back.sh on the PC, into
+   `D:/mip-back/f1211final-py4fal`, never C:), then `scripts/lanta/finish-on-pc.sh` per chain (API reader on every attempt,
+   read-ban over the attempts, verdict gate, DONE), then read-ban `--shard` over the 4 room shards (A10 `read.where`).
+4. Before any result: count `stream action` / `stream action refused` events in every fork record of the stage (A8 tripwire,
+   PB-47's restore); the master reads any hit first.
+5. One read by A10 (primary: room bank, pass rule lead >= 2, p < 0.05, rule and reader; stops of A8; trade-off on the right bank),
+   with the outcome A10 names (confirmed on the final half / stop / no pass / unresolved). No rerun of the stage to reach a pass.
+   Once read, the final half is development rows (fresh-1211 then wholly development rows).
