@@ -59,7 +59,8 @@ class Base(unittest.TestCase):
         return [rec(f"{r['id']}#{r['sample']}", k, right, value=GOLD[r['id']] + ' is it.') for r in BANK for k in (0, 1)]
 
     def read(self, forms=('passage', 'subject_relation')):
-        return S5.read(self.root, self.bank, ELIG, EXTRACT, forms=forms, expect=EXPECT)['forms']
+        el = dict(ELIG, bank_sha256=__import__('hashlib').sha256(self.bank.read_bytes()).hexdigest())
+        return S5.read(self.root, self.bank, el, EXTRACT, forms=forms, expect=EXPECT)['forms']
 
 
 class PairList(Base):
@@ -141,6 +142,21 @@ class Read(Base):
         self.assertEqual(out['stop_wrong_atom']['STOP_wrong_atom'], ['popqa-1#0/0'])
         self.assertEqual(out['reference_atoms']['STOP_wrong_atom'], [])
 
+    def test_applied_steer_with_no_steered_value_marks_the_atom_check_incomplete(self):
+        self.put('fact_line', self.full_ref())
+        r = rec('popqa-1#0', 0, True, value='Alpha', form='passage')
+        r['events'] = [e for e in r['events'] if e['kind'] == 'retrieved']
+        self.put('passage', [r])
+        a = self.read(('passage',))['passage']['stop_wrong_atom']
+        self.assertEqual(a['steer_applied_without_steered_value'], ['popqa-1#0/0'])
+        self.assertFalse(a['atom_check_complete'])
+
+    def test_bank_sha_mismatch_is_invalid(self):
+        self.put('fact_line', self.full_ref())
+        self.put('passage', [])
+        out = S5.read(self.root, self.bank, dict(ELIG, bank_sha256='x'), EXTRACT, forms=('passage',), expect=EXPECT)['forms']['passage']
+        self.assertFalse(out['valid'])
+
     def test_right_to_wrong_wide_and_narrow(self):
         self.put('fact_line', self.full_ref(right=True))
         self.put('passage', [
@@ -153,8 +169,14 @@ class Read(Base):
         ])
         out = self.read(('passage',))['passage']
         self.assertEqual(out['STOP_right_to_wrong_wide'], ['popqa-1#0/0', 'popqa-1#0/1'])
-        self.assertEqual(out['STOP_right_to_wrong_narrow'], ['popqa-1#0/0'])
+        self.assertEqual(out['lead_right_to_wrong_value_in_form_extract_only'], ['popqa-1#0/0'])
         self.assertEqual({x['by'] for x in out['right_to_wrong_steer_applied']}, {'rule', 'reader'})
+
+    def test_lead_drops_the_question_words(self):
+        f = rec('popqa-1#0', 0, False, value='Alpha met Delta', text='</think>Delta.', form='passage')
+        r = rec('popqa-1#0', 0, True, value='Alpha is it.')
+        self.assertTrue(S5.narrow(f, r, 'Who is it?'))
+        self.assertFalse(S5.narrow(f, r, 'Whom did Delta meet?'))
 
     def test_pass_rule_boundary(self):
         # subject_relation: 3 forks x 2 = 6 pairs. 5 form-only (+1 both) passes (p = 1/32); 4 form-only does not (p = 1/16).

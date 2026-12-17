@@ -25,9 +25,13 @@ are read through se3_fork_read.load, the path the SE3 readers use, and only `sam
   stops      (a) wrong atom: every `steered value` event with what=retrieved on the form's records whose value holds no gold alias as
              a whole-token run (se3_fork_read.whole; gold = the bank row's `answer`), listed by id; unapplied events counted apart.
              (b) right -> wrong by the steer, per scorer: every pair right under fact_line, wrong under the form, with the form's steer
-             applied (the wide list: the stop as briefed), with loop acts, finish and tokens; and the criterion's narrow flag, a
-             word-level proxy: a word of the form reply's committed statements stands in the form's steered value and not in
-             fact_line's (`value_in_form_extract_not_in_fact_line`, STOP_right_to_wrong_narrow).
+             applied (STOP_right_to_wrong_wide: the stop as briefed), with loop acts, finish and tokens. The criterion's stop is
+             narrower (the wrong value stands in the form's extract and not in the fact line); that needs a read of the wide list, so
+             only a word-level lead is printed beside it: a word of the form reply's committed statements, not a function word and
+             not a word of the question, stands in the form's steered value and not in fact_line's (lead_value_in_form_extract_only;
+             a lead, never a stop: a passage holds many words a fact line lacks).
+             Stop (a) is complete only when every answer with an applied `retrieved` event has a `steered value` event to check
+             (steer_applied_without_steered_value, atom_check_complete).
 """
 import argparse
 import hashlib
@@ -170,8 +174,10 @@ def checks(root, form, arm, ref_arm, oracle_sha):
 
 
 def wrong_atoms(recs, gold):
-    stop, unapplied, c = [], [], Counter()
+    stop, unapplied, unseen, c = [], [], [], Counter()
     for k, r in sorted(recs.items()):
+        if any(e.get('applied') is True for e in retrieved(r)) and not steers(r):
+            unseen.append(f'{k[0]}/{k[1]}')   # an applied steer whose value no event records: the atom cannot be checked
         g = gold.get(r['id']) or list(r.get('answer') or [])
         for e in steers(r):
             c['steered_value_events'] += 1
@@ -184,20 +190,22 @@ def wrong_atoms(recs, gold):
                 c['gold_whole'] += 1
         c['retrieved_events'] += len(retrieved(r))
         c['answers_with_steer_applied'] += steer_applied(r)
-    return dict(counts=dict(c), STOP_wrong_atom=sorted(set(stop)), not_applied=sorted(set(unapplied)))
+    return dict(counts=dict(c), STOP_wrong_atom=sorted(set(stop)), not_applied=sorted(set(unapplied)),
+                steer_applied_without_steered_value=unseen, atom_check_complete=not unseen)
 
 
-def narrow(form_rec, ref_rec):
+def narrow(form_rec, ref_rec, question=''):
     """The criterion's (b), a word-level proxy: a word of the form reply's committed statements (suite_score.committed_statements,
     normalize_answer; function words dropped) stands in the form's steered value and not in fact_line's. A lead for the read of the
     wide list, not a verdict: which value the reply committed to is the reader's question."""
     fv = set(normalize_answer(' '.join(one_line(e.get('value')) for e in steers(form_rec))).split())
     rv = set(normalize_answer(' '.join(one_line(e.get('value')) for e in steers(ref_rec))).split())
     said = set(normalize_answer(' '.join(committed_statements(form_rec.get('text') or ''))).split())
-    return bool({w for w in said & fv - rv if w not in FUNCTION_WORDS and w != COMMA})
+    asked = set(normalize_answer(question or '').split())
+    return bool({w for w in said & fv - rv - asked if w not in FUNCTION_WORDS and w != COMMA})
 
 
-def read_form(root, form, keys, eligible, extract_gold, gold, expect=EXPECT_FORKS):
+def read_form(root, form, keys, eligible, extract_gold, gold, expect=EXPECT_FORKS, questions=None, bank_ok=True):
     forks = eligible_forks(keys, eligible, extract_gold, form)
     pairs = pair_list(forks)
     F, fv, farm = load_arm(root, form)
@@ -219,7 +227,8 @@ def read_form(root, form, keys, eligible, extract_gold, gold, expect=EXPECT_FORK
                              reference=sum(1 for p in pairs if (R.get(p) or {}).get('finish') in RUNAWAY)),
                finish=dict(form=dict(Counter((F.get(p) or {}).get('finish') for p in pairs)),
                            reference=dict(Counter((R.get(p) or {}).get('finish') for p in pairs))))
-    out['valid'] = not bad and not ref_missing and not seed_mismatch and out['forks_as_expected']
+    out['bank_sha256_matches'] = bank_ok
+    out['valid'] = not bad and not ref_missing and not seed_mismatch and out['forks_as_expected'] and bank_ok
     out['reader_complete'] = not ref_no_verdict
     scored = [p for p in pairs if is_finished(R.get(p))]   # a pair with no reference record never scores
     out['pairs_scored'] = len(scored)
@@ -256,7 +265,7 @@ def read_form(root, form, keys, eligible, extract_gold, gold, expect=EXPECT_FORK
             fr = F.get(p)
             if rf(R[p]) and not ff(fr) and fr is not None and steer_applied(fr):
                 r2w.append(dict(by=name, pair=f'{p[0]}/{p[1]}', id=fr['id'], sample=fr['sample'],
-                                value_in_form_extract_not_in_fact_line=narrow(fr, R[p]),
+                                lead_value_in_form_extract_only=narrow(fr, R[p], (questions or {}).get(fr['id'], '')),
                                 form_extract_differs_from_fact_line=[one_line(e.get('value')) for e in steers(fr)] !=
                                 [one_line(e.get('value')) for e in steers(R[p])],
                                 form_finish=fr.get('finish'), fact_line_finish=R[p].get('finish'),
@@ -264,7 +273,7 @@ def read_form(root, form, keys, eligible, extract_gold, gold, expect=EXPECT_FORK
                                 form_tokens=fr.get('tokens'), fact_line_tokens=R[p].get('tokens')))
     out['right_to_wrong_steer_applied'] = r2w
     out['STOP_right_to_wrong_wide'] = sorted({x['pair'] for x in r2w})
-    out['STOP_right_to_wrong_narrow'] = sorted({x['pair'] for x in r2w if x['value_in_form_extract_not_in_fact_line']})
+    out['lead_right_to_wrong_value_in_form_extract_only'] = sorted({x['pair'] for x in r2w if x['lead_value_in_form_extract_only']})
     out['tokens'] = dict(form=sum((F.get(p) or {}).get('tokens') or 0 for p in pairs),
                          reference=sum((R.get(p) or {}).get('tokens') or 0 for p in pairs))
     return out
@@ -273,13 +282,15 @@ def read_form(root, form, keys, eligible, extract_gold, gold, expect=EXPECT_FORK
 def read(root, bank, eligible, extract_gold, forms=('passage', 'subject_relation'), expect=EXPECT_FORKS):
     rows = bank_rows(bank)
     keys = [fork_key(r) for r in rows]
-    gold = {}
+    gold, questions = {}, {}
     for r in rows:
         gold.setdefault(r['id'], list(r.get('answer') or []))
+        questions.setdefault(r['id'], r.get('question') or '')
     sha = hashlib.sha256(Path(bank).read_bytes()).hexdigest()
     head = dict(bank_forks=len(keys), bank_sha256_matches=sha == eligible.get('bank_sha256'),
                 reference_forks=len(eligible_forks(keys, eligible, extract_gold, REFERENCE)))
-    return dict(head=head, forms={f: read_form(root, f, keys, eligible, extract_gold, gold, expect) for f in forms})
+    return dict(head=head, forms={f: read_form(root, f, keys, eligible, extract_gold, gold, expect, questions,
+                                               head['bank_sha256_matches']) for f in forms})
 
 
 def smoke(root, oracle):

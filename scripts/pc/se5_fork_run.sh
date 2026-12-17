@@ -18,7 +18,9 @@
 #   env: FORMS (default "fact_line passage subject_relation": a form that stopped is restarted alone), OUTBASE (default
 #        D:/mip-se5), GPU (1), PORT (8093), MIP_PORT (8095), READER_ENV, SRV
 # Layout: OUT/<form>/{bank.jsonl,setup,commit,llama.log,fact.log,watcher.log,fact/} (fact/ is fork_probe's --out); the watcher is
-# PROC='tools.igc.fork_probe' sh scripts/pc/stall_kill.sh OUT/<form> fact, which finds the process by the form folder's name.
+# PROC='tools.igc.fork_probe' sh scripts/pc/stall_kill.sh OUT/<form> fact, which finds the process by the form folder's name
+# (fact_line, passage, subject_relation): it assumes no other fork_probe with that word in its command line runs at the same time,
+# which the heavy queue and the engine lock (one GPU job) give.
 DRY=; SMOKE=
 while [ $# -gt 0 ]; do
   case $1 in
@@ -63,6 +65,9 @@ X "python $HERE/scripts/pc/engine_lock.py acquire --gpu $GPU --owner se5-$TAG --
 for FORM in $FORMS; do
   O=$ROOT/$FORM
   X "mkdir -p $O"
+  # a restart: an earlier attempt's records, verdicts (answer_check reuses verdicts.json) and log, whose `tir4b exit` line would end
+  # the watcher at once, are moved aside, never deleted and never read with the new attempt
+  X "[ -e $O/fact ] || [ -e $O/fact.log ] && { A=$O/attempt-\$(date +%Y%m%d-%H%M%S); mkdir -p \$A; mv $O/fact $O/fact.log $O/watcher.log $O/llama.log \$A/ 2>/dev/null; true; }"
   [ -n "$SMOKE" ] && X ": > $O/SMOKE"
   X "python $HERE/scripts/pc/se5_fork_read.py bank --form $FORM --bank $BANK0 --out $O/bank.jsonl ${SMOKE:+--first $SMOKE} > $O/bank.json" \
     || { echo "$FORM: bank not written"; exit 4; }
@@ -79,14 +84,15 @@ for FORM in $FORMS; do
   WP=$!
   X "python -m tools.igc.fork_probe --model $W/q4b-hf --server http://127.0.0.1:$PORT --forks $O/bank.jsonl --out $O/fact --kind search --arm fact --samples $SAMPLES --seed 1 --live $LIVE --search-steer oracle --search-oracle $FACTS --search-form $FORM --search-store $W/wiki/dk1-store --search-dump $W/wiki/dump/20231101.en --channel-port $MIP_PORT > $O/fact.log 2>&1"
   RC=$?
-  X "echo \"tir4b exit $RC\" >> $O/fact.log"
+  if [ -n "$DRY" ]; then echo "+ echo \"tir4b exit <rc>\" >> $O/fact.log"; else echo "tir4b exit $RC" >> $O/fact.log; fi
   if [ -z "$DRY" ]; then wait $WP; kill $SP; wait $SP 2>/dev/null; else echo "+ wait \$WP; kill \$SP"; fi
   if [ "$RC" != 0 ]; then
     echo "$FORM: fork_probe exit $RC (restart it alone: FORMS=$FORM)"
-    [ "$FORM" = fact_line ] && { echo "the reference stopped: the round stops"; break; }
+    [ "$FORM" = fact_line ] && { echo "the reference stopped: the round stops, no API reader"; REF_FAILED=1; break; }
   fi
 done
 
+[ -n "$REF_FAILED" ] && exit 5
 if [ -z "$SMOKE" ]; then
   ROWS=$ROOT/rows.jsonl
   X "python -c \"import json,sys; seen=set(); [print(json.dumps(dict(id=x['id'], suite=x['suite'], question=x['question'], answer=x['answer']))) for x in map(json.loads, open(sys.argv[1], encoding='utf-8')) if not (x['id'] in seen or seen.add(x['id']))]\" $BANK0 > $ROWS"
