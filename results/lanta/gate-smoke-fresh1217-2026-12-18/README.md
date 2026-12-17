@@ -65,7 +65,7 @@ live - 1 in a new folder; a second KV FAIL stops the fork leg. It did not arise.
   LIVE=12, CTX=393216; 0 fresh-1211 paths; the reference first-pass flags line md5 `296525975f43` equals fresh-1211 final's. Fresh-1217
   stage 1 runs at runner tree `ec30de2` over `scripts/` and `tools/` (`ec30de21c5f636be25bb923621e1e4c7715f6468`): at `--go`,
   `git diff ec30de2..HEAD -- scripts tools` must be empty, and nothing is committed under `scripts/` or `tools/` until fresh-1217's read.
-  **Met:** job 6819412 returned rc 0 (3005 tests OK, skipped=123, the same skips as 6819073 plus f6e1186's one new test).
+  **Met:** job 6819412 returned rc 0 (3005 tests OK, skipped=123, the same 123 skipped test names as 6819073, diffed by name, plus f6e1186's one new test).
 
 ## Exposure
 
