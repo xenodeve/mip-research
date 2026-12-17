@@ -85,6 +85,13 @@ class LiveGrowthTerm(Fixture):
         self.assertEqual(plain['fit']['room']['peak_growth_smoke_max_11264']['largest_live_that_fits_with_idle_slot'], 5)
         self.assertEqual({k: v for k, v in got['fit']['room'].items() if k != 'a11_kv_growth_term_34949'}, plain['fit']['room'])
 
+    def test_a_bank_with_fewer_answers_than_live_max(self):
+        answers = [9000, 9000, 4000, 4000]          # 2 forks x 2 samples, as the gate smoke's bank-right
+        got = PH.fit(answers, 11264, 5512)
+        self.assertEqual(got['live_6']['sum'], sum(answers))
+        self.assertEqual(got['live_4_plus_one_idle_slot']['with_headroom'], sum(answers) + 4 * 11264 + 5512)
+        self.assertEqual(got['largest_live_that_fits_with_idle_slot'], PH.LIVE_MAX)
+
     def test_live_is_capped_at_4(self):
         self.ROOM = [5000] * 6
         self.setUp()

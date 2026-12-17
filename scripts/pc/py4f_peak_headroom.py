@@ -114,7 +114,8 @@ def fit(answers, head, stale, live_max=LIVE_MAX):
             largest = n
         # np = live + 1: the idle slot may still hold the cells of its last FINISHED answer (rewound text is already cut by then):
         # the next-longest answer plus `stale` (the smoke's longest retained continuation), on top of the n live answers at their peak
-        need1 = need + answers[n] + stale
+        # a bank with fewer answers than n + 1 (a smoke bank of 2 forks = 4 answers) leaves no (n+1)th answer for the idle slot
+        need1 = need + (answers[n] if n < len(answers) else 0) + stale
         out[f'live_{n}_plus_one_idle_slot'] = dict(with_headroom=need1, spare=CTX - need1)
     out['largest_live_that_fits'] = largest
     out['largest_live_that_fits_with_idle_slot'] = max([n for n in range(1, live_max + 1)
