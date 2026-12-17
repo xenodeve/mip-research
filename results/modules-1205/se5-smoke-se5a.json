@@ -1,0 +1,120 @@
+{
+ "fact_line": {
+  "records": 4,
+  "rows": [
+   {
+    "pair": "popqa-3088225#0/0",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true
+   },
+   {
+    "pair": "popqa-3088225#0/1",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true
+   },
+   {
+    "pair": "popqa-3088225#1/0",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true
+   },
+   {
+    "pair": "popqa-3088225#1/1",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true
+   }
+  ],
+  "no_plan_seq0": 0,
+  "no_plan_later": 0
+ },
+ "passage": {
+  "records": 4,
+  "rows": [
+   {
+    "pair": "popqa-3088225#0/0",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true
+   },
+   {
+    "pair": "popqa-3088225#0/1",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true
+   },
+   {
+    "pair": "popqa-3088225#1/0",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true
+   },
+   {
+    "pair": "popqa-3088225#1/1",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": true
+   }
+  ],
+  "no_plan_seq0": 0,
+  "no_plan_later": 0
+ },
+ "subject_relation": {
+  "records": 4,
+  "rows": [
+   {
+    "pair": "popqa-3088225#0/0",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": false
+   },
+   {
+    "pair": "popqa-3088225#0/1",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": false
+   },
+   {
+    "pair": "popqa-3088225#1/0",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": false
+   },
+   {
+    "pair": "popqa-3088225#1/1",
+    "finish": "stop",
+    "retrieved_applied_form": true,
+    "steered_value": true,
+    "steered_applied": true,
+    "steered_eq_oracle_line": false
+   }
+  ],
+  "no_plan_seq0": 0,
+  "no_plan_later": 0
+ },
+ "_note": "SE5 smoke se5a, 2026-12-18 00:00-00:12, RTX 5060 Ti, client tree c6d38fe (stamp 876d625), launcher scripts/pc/se5_fork_run.sh --smoke 2 (D:/mip-se5/se5-fork-se5a-smoke, records discarded, SMOKE marker): 3 forms x 4 records, tir4b exit 0 and watcher ended clean on each; every record finish stop, retrieved applied with the arm's form, a steered value applied, 0 'no plan' lines. steered_eq_oracle_line is expected only for fact_line (se5-criterion.json smoke_first); passage True here because the smoke's fork (popqa-3088225, both forks one question) is one of the 12 of 52 whose passage equals the fact line (se5-extract-gold.json counts); subject_relation False as expected. Smoke PASSED. Exposure: one tail of fact_line's fact.log showed its progress line with a right count for the 4 smoke records (tune-side bank, records discarded, nothing chosen from it); tails since filter 'right'. Label 4B NVFP4 W4A8 \u00b7 llama.cpp+MIP \u00b7 PC layer."
+}
