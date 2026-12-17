@@ -29,7 +29,7 @@ Arm half's record: [`../fresh1211-fork-2026-12-16/README.md`](../fresh1211-fork-
 | 6815943 | bank-room-c01 (26 forks) | COMPLETED | 0:24:55 | 0 fails | not dead, 0 KV lines | 52 of 52 |
 | 6815944 | bank-room-c02 (25 forks) | FAILED | 2:11:57 | (job stopped) | livelock stop, below | ref 50 of 50, arm 48 of 50 |
 | 6815945 | bank-room-c03 (25 forks) | FAILED (exit 1, pass-check only) | 1:34:46 | 1 fail: KV lines 12 (broad grep) | dead.json: not dead; KV lines 4+4 (+4 purge), 0 context shift / truncated / exceeds; in flight at them at most 1 (the sticky length answer) | 50 of 50 per arm |
-| 6816993 | `fork-bank-room-c02-r2` (py4fal's hit keys of c02 only) | FAILED (exit 1, pass-check only) | 1:20:54 | 1 fail: KV lines 542 over the attempts (c02's 533 + r2's) | dead.json: not dead; r2's KV lines 2+2 (+2 purge), 0 context shift / truncated / exceeds; in flight at them at most 1 (the sticky length answer) | py4fal 3 of 3 (r2); 50 over 2 attempts per arm |
+| 6816993 | `fork-bank-room-c02-r2` (py4fal's hit keys of c02 only) | FAILED (exit 1, pass-check only) | 1:20:54 | 1 fail: KV lines 542 over the attempts (c02's llama.log 536 = 256 + 277 + 3 purge, plus r2's 6) | dead.json: not dead; r2's KV lines 2+2 (+2 purge), 0 context shift / truncated / exceeds; in flight at them at most 1 (the sticky length answer) | py4fal 3 of 3 (r2); 50 over 2 attempts per arm |
 
 A10's order: the bank-right job first, its pass-check and judge fields read before the room shards.
 
@@ -72,11 +72,17 @@ both arms exit 0, records complete, READER-PENDING, read-ban exit 0, no server l
 for this set: A5 corrected_2 (carried by A7 and A10) classes the KV retry pair as dead lines that kill an attempt only through an
 answer they hit (a line with only the sticky runaway in flight leaves the attempt alive), decided by `scripts/pc/py4f_dead.py`
 (dead.json). dead.json for both: `dead: false`, `why` empty, `hit` empty in both arms, `in_flight_at_dead_max_placed` 0 (ref) and 1
-(arm: the sticky answer, finish `length`); 0 'context shift', 'truncated = 1' or 'exceeds the available context' lines. So by the
-rule both attempts are alive and no -r3 is due; the job state FAILED is pass-check's stricter grep, recorded here, not the rule's verdict.
+(arm: by py4f_dead.py:204-207 `hit` is every answer in flight at a dead line minus the sticky set, so an empty `hit` with one
+placed means that one was the sticky answer, finish `length`; dead.json's per-line entries hold counts only, no keys); 0 'context shift', 'truncated = 1' or 'exceeds the available context' lines. So by the
+rule both attempts are alive and no -r3 is due (rules read by key 2026-12-17: A5 `corrected_2.rule` items 2, 4, 5; A7 `rule_d.dead_lines`
+"a dead line kills an attempt only through an answer it hits"; A10 `fork_stage.rule_d_and_attempts`); the arm half read the same case the
+same way (results/lanta/fresh1211-fork-2026-12-16, jobs 6814117 and 6814118: pass-check FAIL on 12 KV lines, not dead, sticky `length`); the job state FAILED is pass-check's stricter grep, recorded here, not the rule's verdict.
 
 Exposure: reading dead.json's `sticky` field printed the two arm keys whose answer finished `length` (c03 one key, c02-r2 one key);
 a `length` finish scores wrong by A10's rule d, so this shows two arm answers wrong by finish kind. No value, reply or right count.
+The same turn ran grep / regex over committed files in `results/` (this README, `results/lanta/*/README.md` for 'KV error lines', and
+`results/modules-1205/py4f-fresh-read-rules.json` for KV and pass-check text) before reading the rules JSON by key; rule texts and
+arm-half job lines only, no final-half value seen. From here the rules are read by JSON key.
 
 ## What remains, in order
 
