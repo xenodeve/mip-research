@@ -82,15 +82,16 @@ def _stub(status='pass'):
 
 class InTheSteps(unittest.TestCase):
     """Both entry points run t1 (stubbed here) and a failed t1 fails them."""
-    def stubs(self, mod, t1):
+    def stubs(self, mod, t1, s5=None):
         three = mock.Mock(return_value=('pass', 'stub', []))
         return [mock.patch.object(mod, n, _stub()) for n in ('step_patch_lf', 'step_service_tests', 'step_harness')] + [
+            mock.patch.object(mod, 'step_search_fork_forms', s5 or _stub()),   # the gate's s5 (the fork-form test; 84 s with MIP_TOK)
             mock.patch.object(mod, 'step_patch_applies', mock.Mock(return_value=('pass', 'stub'))),
             mock.patch.object(mod, 'step_end_to_end', three), mock.patch.object(mod, 'step_queued_in_flight', three),
             mock.patch.object(mod, 'step_tools', t1)]
 
-    def run_with(self, mod, t1, fn, argv):
-        ps = self.stubs(mod, t1)
+    def run_with(self, mod, t1, fn, argv, s5=None):
+        ps = self.stubs(mod, t1, s5)
         for p in ps:
             p.start()
         try:
@@ -117,6 +118,21 @@ class InTheSteps(unittest.TestCase):
             rc, out = self.run_with(gate.PF, _stub('fail'), gate.main, ['--no-stamp', '--out', d, '--only'])
             self.assertEqual(rc, 1)
             self.assertIn('[FAIL   ] t1 tools', out)
+
+    def test_integration_gate_s5(self):
+        """The gate's step s5 (preflight.step_search_fork_forms): a failed s5 fails the gate, a skipped one is listed as not passed."""
+        gate = _load('integration_gate_s5', ROOT / 'scripts' / 'pc' / 'integration_gate.py')
+        with tempfile.TemporaryDirectory() as d:
+            rc, out = self.run_with(gate.PF, _stub(), gate.main, ['--no-stamp', '--out', d, '--only'], s5=_stub('fail'))
+            self.assertEqual(rc, 1)
+            self.assertIn('[FAIL   ] s5 search fork forms', out)
+            rc, out = self.run_with(gate.PF, _stub(), gate.main, ['--no-stamp', '--out', d, '--only'], s5=_stub('skipped'))
+            self.assertIn('[SKIPPED] s5 search fork forms', out)
+
+    def test_step_search_fork_forms_skips_without_a_tokenizer(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(PF.step_search_fork_forms(d)[0], 'skipped')
+            self.assertEqual(PF.step_search_fork_forms('')[0], 'skipped')
 
 
 TOK = os.environ.get('MIP_TOK', '')

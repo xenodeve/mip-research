@@ -51,6 +51,7 @@ commit, the flag stack's sha256, time, the skipped steps, and whether the tree h
 Exit 0 on pass, 1 on a failed step.
 """
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -176,6 +177,26 @@ def step_harness(exe):
         return 'fail', summary + '\n' + err[-2000:]
     if 'skipped=' in summary:
         return 'fail', 'the harness tests skipped with a harness given: ' + summary
+    return 'pass', summary
+
+
+SEARCH_FORK_FORMS_TEST = 'tools.test_se3_search_fork.EndToEndForms'
+
+
+def step_search_fork_forms(tok_dir):
+    """s5: fork_probe --kind search --arm fact with --search-form passage and subject_relation, end to end against the fake server on
+    DK1's fixture store (tools/test_se3_search_fork.EndToEndForms; SE5's development look runs this path, which no flag set runs).
+    Skipped without the tokenizer or DK1's libraries; a test that skipped with them given fails, as step_harness."""
+    if not tok_dir or not (Path(tok_dir) / 'tokenizer.json').exists():
+        return 'skipped', f'skipped: no tokenizer.json in {tok_dir} (--tok or MIP_TOK)'
+    for mod in ('transformers', 'pyarrow', 'tantivy', 'blingfire'):
+        if importlib.util.find_spec(mod) is None:
+            return 'skipped', f'skipped: {mod} is not installed (the fork reads DK1\'s fixture store and the 4B\'s chat template)'
+    rc, summary, err = unittest_run([SEARCH_FORK_FORMS_TEST], dict(os.environ, MIP_TOK=str(tok_dir)))
+    if rc != 0:
+        return 'fail', summary + '\n' + err[-2000:]
+    if 'skipped=' in summary or not summary.startswith('Ran 1 '):
+        return 'fail', 'the fork-form test did not run with the tokenizer and DK1\'s libraries given: ' + summary
     return 'pass', summary
 
 

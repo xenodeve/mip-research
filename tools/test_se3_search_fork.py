@@ -648,5 +648,52 @@ class EndToEndAntiLoop(unittest.TestCase):
                                  (0, []))
 
 
+@unittest.skipUnless(HAVE_TOK and HAVE_DK1, 'MIP_TOK names no tokenizer folder, or pyarrow, tantivy or blingfire not installed')
+class EndToEndForms(unittest.TestCase):
+    """SE5's forms through fork_probe (the path SE5's development look runs; modules master plan SE5, Next up item 4): the fact arm with
+    --search-steer oracle and --search-form passage / subject_relation, end to end against the fake llama-server, the oracle's entry a
+    real DK1 atom of the fixture store (its atom_id and char_span), so each form reads the dump or the store. The fixture's Ostrava
+    Glassworks question gives three different lines (Forms.test_three_forms_one_line_each), so a form that fell back to the fact line
+    fails here. The integration gate runs this class as its step `s5` (preflight.step_search_fork_forms), so a stamp covers the path."""
+    QUESTION = 'Who founded Ostrava Glassworks?'
+    SENTENCE = 'Ostrava Glassworks is a glass maker founded in 1921 by Dr. Jan Novak.'
+    LINES = {'fact_line': SENTENCE,
+             'passage': SENTENCE + ' It employs 3.5 thousand people.',
+             'subject_relation': SENTENCE + ' Ostrava Glassworks reopened it in 2004.'}
+
+    def test_passage_and_subject_relation_steer_their_own_line(self):
+        from transformers import AutoTokenizer
+        self.assertEqual(len(set(self.LINES.values())), 3)
+        dump, store = FixtureStore.get()
+        tok = AutoTokenizer.from_pretrained(TOK_DIR)
+        row = dict(id='popqa-3', suite='kqa', question=self.QUESTION, answer=['Jan Novak'])
+        prompt = fork_probe.search_prompt(tok, row)
+        prefix = tok.encode('The founder is someone.\n', add_special_tokens=False)
+        im_end = [tok.convert_tokens_to_ids('<|im_end|>')]
+        go_on = tok.encode('So it was Jan Novak.\n</think>\n\nJan Novak.', add_special_tokens=False) + im_end
+        env = dict(os.environ, PYTHONUNBUFFERED='1', PYTHONIOENCODING='utf-8', PYTHONPATH=str(ROOT))
+        for form in ('passage', 'subject_relation'):
+            with self.subTest(form):
+                d = Path(tempfile.mkdtemp(prefix=f'se5-fork-{form}-'))
+                bank = dict(bank_row(id='popqa-3', question=self.QUESTION, answer=['Jan Novak']), prompt_ids=prompt,
+                            prefix_ids=prefix, cut=len(prefix))
+                (d / 'bank.jsonl').write_text(json.dumps(bank) + '\n', encoding='utf-8')
+                (d / 'facts.jsonl').write_text(json.dumps(dict(
+                    id='popqa-3', fact=self.SENTENCE, atom_id='12-0', source_url='https://en.wikipedia.org/wiki?curid=12',
+                    char_span=[0, len(self.SENTENCE)])) + '\n', encoding='utf-8')
+                (d / 'ids.jsonl').write_text(json.dumps(dict(id='popqa-3', sample=0, prompt_ids=prompt + prefix, out_ids=go_on)) + '\n',
+                                             encoding='utf-8')
+                code, err, rec, armj = _fork_through_fake(d, 'fact', env, extra=(
+                    '--search-form', form, '--search-store', str(store), '--search-dump', str(dump)))
+                self.assertEqual(code, 0, err[-3000:])
+                elig = json.loads((d / 'fact' / 'eligible.json').read_text(encoding='utf-8'))
+                self.assertEqual((elig['form'], elig['run'], elig['left_out']), (form, 1, {}))
+                ev, = [e for e in rec['events'] if e['kind'] == 'retrieved']
+                self.assertEqual((ev['atom_id'], ev['applied'], ev['form']), ('12-0', True, form))
+                self.assertIn('The founder is someone.\n' + self.LINES[form] + '\n', rec['text'])
+                self.assertEqual((rec['answer_class'], rec['answer_sub']), ('guided_by_software', 'retrieved'))
+                shutil.rmtree(d, ignore_errors=True)
+
+
 if __name__ == '__main__':
     unittest.main()

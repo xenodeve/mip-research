@@ -31,6 +31,12 @@ Steps, in order (the preflight's own steps are scripts/pc/preflight.py's functio
  t1 tools         preflight.step_tools: TL1's tool dispatcher with the record-only channel stack (smoke_l4.PILOT_RECORD_ONLY) on a
                   synthetic answer with two lookups in the thinking and one calc in the reply; fails as check_run does and on a wrong
                   tool_calls record. Without transformers or the tokenizer: skipped (not passed), listed in the stamp's `skipped`.
+ s5 search fork forms
+                  preflight.step_search_fork_forms: fork_probe --kind search --arm fact --search-steer oracle with --search-form
+                  passage and subject_relation, end to end against the fake server on DK1's fixture store
+                  (tools/test_se3_search_fork.EndToEndForms; SE5's development look runs this path, which no flag set runs: the
+                  search sets run tir4b). Without the tokenizer, transformers or DK1's libraries: skipped (not passed), listed in the
+                  stamp's `skipped`; the test skipping with them given fails.
  determinism      the stack run a second time on the same stored answers: records.json and report.json must be identical apart from
                   the timing fields (TIMING_KEYS: wall-clock seconds, and the server slot a request happened to take).
 
@@ -428,6 +434,7 @@ def main(argv=None, run_fn=None):
         c8 = PF.step_queued_in_flight(args.tok, out / 'c8-in-flight')   # 8 answers in flight: queued plans applied, seq 0 in time
         record('c8 queued plans, 8 in flight', *c8[:2])
         record('t1 tools', *PF.step_tools(args.tok, out / 't1-tools', tir4b=args.tir4b or None))   # TL1's dispatcher, record-only stack
+        record('s5 search fork forms', *PF.step_search_fork_forms(args.tok))   # fork_probe --search-form passage / subject_relation
 
     sets = SMOKE.gate_flag_sets()
     base_flags = sets[0][1]
