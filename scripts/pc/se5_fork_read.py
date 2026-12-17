@@ -293,21 +293,50 @@ def read(root, bank, eligible, extract_gold, forms=('passage', 'subject_relation
                                                head['bank_sha256_matches']) for f in forms})
 
 
-def smoke(root, oracle):
+def form_extractor(store, dump, oracle_path):
+    """(form, bank row) -> the form's extract as one line, or None: the call fork_probe.search_fact makes and se5_extract_gold.py
+    repeats (search_steer.make_retriever('oracle', form), then retrieve and extract). One retriever per form, kept open."""
+    from tools.igc import search_steer as SS
+    rets = {}
+
+    def ext(form, row):
+        if form not in rets:
+            rets[form] = SS.make_retriever('oracle', store=str(store), oracle=str(oracle_path), form=form, dump=str(dump))
+        q = row.get('question') or ''
+        atom, line = rets[form].extract(rets[form].retrieve(row['id'], q), q)
+        return None if atom is None else one_line(line)
+    return ext
+
+
+def smoke(root, oracle, extractor=None):
     """The criterion's smoke check, booleans per record: a retrieved event applied with form == the arm's form; a steered value;
-    it equals the oracle line (expected for fact_line only); no `no plan for slot N seq 0` in llama.log."""
+    it equals the oracle line (expected for fact_line only); no `no plan for slot N seq 0` in llama.log. With an extractor (the
+    criterion's 'a steered value whose value is the form's line'): the steered value equals the form's own extract recomputed from
+    the form's bank row (steered_eq_form_extract), and whether that extract is the oracle line itself (form_extract_eq_oracle_line:
+    true means this record cannot tell the form from fact_line). Booleans and ids only."""
     out = {}
     for form in FORMS:
         recs, _, _ = load_arm(root, form)
+        bank = {}
+        bf = Path(root) / form / 'bank.jsonl'
+        if extractor is not None and bf.exists():
+            bank = {fork_key(x): x for x in bank_rows(bf)}
         rows = []
         for (k, j), r in sorted(recs.items()):
             o = oracle.get(str(r['id']))
             line = one_line(o.get('fact')) if o else None
             ret, st = retrieved(r), steers(r)
-            rows.append(dict(pair=f'{k}/{j}', finish=r.get('finish'),
-                             retrieved_applied_form=any(e.get('applied') is True and e.get('form') == form for e in ret),
-                             steered_value=bool(st), steered_applied=any(applied(e) for e in st),
-                             steered_eq_oracle_line=any(line is not None and one_line(e.get('value')) == line for e in st)))
+            row = dict(pair=f'{k}/{j}', finish=r.get('finish'),
+                       retrieved_applied_form=any(e.get('applied') is True and e.get('form') == form for e in ret),
+                       steered_value=bool(st), steered_applied=any(applied(e) for e in st),
+                       steered_eq_oracle_line=any(line is not None and one_line(e.get('value')) == line for e in st))
+            if extractor is not None:
+                b = bank.get(k)
+                ex = extractor(form, b) if b is not None else None
+                row['form_extract_found'] = ex is not None
+                row['steered_eq_form_extract'] = ex is not None and any(one_line(e.get('value')) == ex for e in st)
+                row['form_extract_eq_oracle_line'] = ex is not None and line is not None and ex == line
+            rows.append(row)
         log = Path(root) / form / 'llama.log'
         seq0 = later = 0
         if log.exists():
@@ -349,10 +378,14 @@ def main(argv=None):
     s = sub.add_parser('smoke')
     s.add_argument('root', type=Path)
     s.add_argument('--oracle', type=Path, required=True)
+    s.add_argument('--store', type=Path, default=Path('C:/Users/xenod/mip-work/wiki/dk1-store'), help="the form's store (se5_fork_run.sh's)")
+    s.add_argument('--dump', type=Path, default=Path('C:/Users/xenod/mip-work/wiki/dump/20231101.en'), help="the form's dump (se5_fork_run.sh's)")
+    s.add_argument('--no-extract', action='store_true', help='skip the recomputed extract (no store or dump on this machine)')
     a = ap.parse_args(argv)
     if a.cmd == 'smoke':
         oracle = {str(x['id']): x for x in bank_rows(a.oracle)}
-        print(json.dumps(smoke(a.root, oracle), indent=1, ensure_ascii=True))
+        ext = None if a.no_extract else form_extractor(a.store, a.dump, a.oracle)
+        print(json.dumps(smoke(a.root, oracle, ext), indent=1, ensure_ascii=True))
         return
     eligible = json.loads(a.eligible.read_text(encoding='utf-8'))
     extract_gold = json.loads(a.extract_gold.read_text(encoding='utf-8'))

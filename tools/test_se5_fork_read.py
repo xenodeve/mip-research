@@ -213,5 +213,53 @@ class Read(Base):
             self.assertNotIn(word, blob)
 
 
+
+class SmokeExtract(Base):
+    """smoke(): the steered value against the form's own extract (an extractor stands in for the retriever)."""
+
+    def setUp(self):
+        super().setUp()
+        self.oracle = {q: dict(id=q, fact=f'{g} is it.') for q, g in GOLD.items()}
+
+    def put_smoke(self, form, value):
+        d = self.root / form
+        d.mkdir(parents=True, exist_ok=True)
+        (d / 'bank.jsonl').write_text(json.dumps(dict(id='popqa-1', sample=0, question='q?')) + '\n', encoding='utf-8')
+        self.put(form, [rec('popqa-1#0', 0, True, value=value, form=form)])
+
+    def run_smoke(self, extract):
+        return S5.smoke(self.root, self.oracle, lambda form, row: extract[form])
+
+    def test_steered_equals_form_extract_differs_from_oracle(self):
+        for f in S5.FORMS:
+            self.put_smoke(f, 'Alpha is it. More text.' if f == 'passage' else 'Alpha is it.')
+        out = self.run_smoke(dict(fact_line='Alpha is it.', passage='Alpha is it. More text.', subject_relation='Alpha is it.'))
+        row = out['passage']['rows'][0]
+        self.assertTrue(row['steered_eq_form_extract'])
+        self.assertFalse(row['form_extract_eq_oracle_line'])
+        self.assertFalse(row['steered_eq_oracle_line'])
+        self.assertTrue(out['fact_line']['rows'][0]['form_extract_eq_oracle_line'])
+
+    def test_form_steering_the_fact_line_is_caught(self):
+        for f in S5.FORMS:
+            self.put_smoke(f, 'Alpha is it.')
+        out = self.run_smoke(dict(fact_line='Alpha is it.', passage='Alpha is it. More text.', subject_relation='Alpha is it.'))
+        row = out['passage']['rows'][0]
+        self.assertFalse(row['steered_eq_form_extract'])
+        self.assertTrue(row['steered_eq_oracle_line'])
+
+    def test_no_extract_for_the_row(self):
+        for f in S5.FORMS:
+            self.put_smoke(f, 'Alpha is it.')
+        out = self.run_smoke(dict(fact_line=None, passage=None, subject_relation=None))
+        row = out['passage']['rows'][0]
+        self.assertFalse(row['form_extract_found'])
+        self.assertFalse(row['steered_eq_form_extract'])
+
+    def test_without_extractor_no_new_keys(self):
+        self.put_smoke('fact_line', 'Alpha is it.')
+        out = S5.smoke(self.root, self.oracle)
+        self.assertNotIn('steered_eq_form_extract', out['fact_line']['rows'][0])
+
 if __name__ == '__main__':
     unittest.main()
