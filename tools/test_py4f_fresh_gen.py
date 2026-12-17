@@ -128,7 +128,8 @@ class Fresh1217Manifest(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     F.main(['gen', '--manifest', M1217, '--out', str(out)])
             self.assertFalse(out.exists())
-        self.assertFalse((ROOT / 'results' / 'modules-1205' / 'py4f-fresh1217-ids.json').exists())
+        # the ids record exists since gen ran with --final-half-read (f06e478, after the final half was read): the refusal is shown
+        # by `out` staying absent above, not by the committed record's absence
 
 
 class StemScan(unittest.TestCase):
