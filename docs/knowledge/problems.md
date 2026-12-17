@@ -243,6 +243,12 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   (ruling 17, 2026-12-06), counted with a note; an atom that drifts in meaning is wrong.
 - **How not to repeat it:** steer the smallest unit that answers; check each atom against the gold (an alias match) and count the stale
   ones apart.
+- **Measured on the extract's form (SE5, 2026-12-18; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`;
+  [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json)):** with every extract holding a gold alias
+  (`passage` 104 / 104, `subject_relation` 76 / 76; no wrong atom), the two forms that steer more text than the fact line still
+  stopped: in 3 pairs right under `fact_line` and wrong under the form (`passage` popqa-5913311#0/1, simpleqa-1258#0/1;
+  `subject_relation` popqa-1787935#1/0), words of the form's extract that are not in the fact line stand in the form's reply. So the
+  smallest unit holds even when the larger extract also holds the gold; the fact line stays SE3's form (IV-S1).
 
 ### PB-26 Built before the room was counted
 - **Case:** a mechanism built before the first pass shows where the model falls short at its point.
@@ -819,6 +825,14 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   listed in read-ban's `right_to_wrong_no_ban_step` and counted in the sign test (`py4d_fork.turned_wrong_split`). An answer with no record
   stays on the stop side until its ban trace is read.
 - **Applied to a stop, the anchor pair (2026-12-16, read rules addendum A9, before any `py4fta` answer of `fresh-1211`):** `read-pair` compares `py4fta` (a later job) with `py4fal` (another job), so a right answer of `py4fal` turned wrong in `py4fta` is two draws unless the `py4fta` answer carries an anchor act. It stops adopting the anchor only with an anchor act, an `answer rewind` or `answer close` event whose `before_last_mark` is true (the answer-turn read's window started before a `</think>` the model wrote), or when the act cannot be told (the field absent, no record after `-r3`, a key not among the arm's records, a `stuck` finish after an answer close); any other loss is listed by id in `right_to_wrong_no_anchor_act` (keys `rule`, `reader`, `rule, length wrong`, `reader, length wrong`) and counted in the sign test as usual, with A6's counter as written kept beside it (`right_to_wrong_as_written`). Not shown: a read the anchored window would make fire that `py4fal`'s shorter window would not leaves no event, so such a loss is listed as a draw; the channel path's writing of the field was read from the code at `8e0d7d1`, not run ([`py4f-fresh-read-rules.json`](../../results/modules-1205/py4f-fresh-read-rules.json), `addenda[8]`).
+- **An A/A inside a paired round (SE5, 2026-12-18; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`;
+  [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json), `noise_floor_identical_extract`):** pairs whose
+  steered text is the same string in both arms (same prefix, seed and text) are an A/A inside the round, and they part as often as the
+  pairs whose text differs: `passage` 24 identical pairs, rule 2 vs 4, reader 4 vs 2, against 80 differing, rule 14 vs 13;
+  `subject_relation` 22 identical, rule 1 vs 1, reader 2 vs 1, against 54 differing, rule 7 vs 4, reader 7 vs 2. Tokens too: the form
+  arm spent less on identical text by a like share (`passage` -10 % identical, -18 % differing; `subject_relation` -26 %, -29 %), so
+  a token gap there is not the form's effect (each form ran on its own server start). Where two arms can steer the same text, count
+  those pairs apart as the round's own noise floor beside the headline.
 
 ### PB-49 A Linux box spawns with its own PATH: a user-built bwrap or a non-system python is not used, and LANTA's system python is 3.6
 - **Case:** the Linux box (`_PosixBox`) calls `subprocess.Popen` with its own `env=`, whose PATH is `/usr/local/bin:/usr/bin:/bin`, and
@@ -911,8 +925,16 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **Case:** a mechanism gains new forms of what it steers (SE5: `passage`, `subject_relation` beside `fact_line`), while the reader that checks every steered atom against the gold still reads the line the old form steered, so the new forms' extracts are never checked and "a wrong atom stops the form" cannot fire.
 - **Evidence (2026-12-17; code read, CPU, no run):** the steered value is the form's line (`tools/igc/fork_probe.py:306`, `tools/igc/search_steer.py:384-399`); the fork reader checks the oracle line `o['fact']` (`scripts/pc/se3_fork_read.py:141-147`), which holds a gold alias by the oracle's construction, so it reads `exact` for every form and `steered_text_is_oracle_line` (line 144) reads 0 for the two new forms; the live reader checks the steered `value` (`scripts/pc/se3_check_read.py:114-116`). Ruling 17's mechanical stale-store check (subject id and property) is built for no form (DK1 holds sentences only).
 - **Cause:** the fork reader was written when the steered text and the oracle line were the same string.
-- **Fix or status:** open; SE5's criterion ([`se5-criterion.json`](../../results/modules-1205/se5-criterion.json)) states the stop as not able to fire until the fork reader checks the steered value.
+- **Fix or status:** SE5's criterion ([`se5-criterion.json`](../../results/modules-1205/se5-criterion.json)) stated the stop as not able to fire until the fork reader checks the steered value.
+  **Fixed for SE5's read (2026-12-18):** `se5_fork_read.wrong_atoms` checks each `steered value` event's own value (the form's line) for a gold alias as a whole-token run, so the stop can fire; on the SE5 round `passage` 104 / 104 and `subject_relation` 76 / 76 hold one, `STOP_wrong_atom` empty on both (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`; [`se5-read-se5.json`](../../results/modules-1205/se5-read-se5.json), [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json)).
 - **How not to repeat it:** a check of what was steered reads the steered event's own value, never the source it was cut from. Neighbours: CM-16 (every steered extract checked again), PB-52 (a reader that does not mirror the mechanism).
+
+### PB-54 The API reader left a finished record without a verdict, and the read still said the reader was complete
+- **Case:** the API reader (`tools/igc/answer_check.py`) is run over a round's finished records and the read joins its verdicts to the pairs; one finished record gets no verdict entry, and the read reports the reader complete while it counts that answer under the form's "no verdict, counted wrong".
+- **Evidence (2026-12-18; SE5 round, tag `se5`; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`; [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json), `reader_fix`; ids and counts only):** `passage` popqa-1121512#1, sample 1: a finished record (3,921 characters, `</think>` present) with no verdict after the first `answer_check` pass. The master agent's read of that first pass showed `reader_complete` true beside the record listed in `form_no_verdict_counted_wrong`. `answer_check` was rerun on the PC (it reuses `verdicts.json`) and gave it one (104 verdicts); the read rerun moved `passage`'s reader from 15 vs 11 (lead 4, p 0.279) to 16 vs 11 (lead 5, p 0.221), with `form_no_verdict_counted_wrong` empty ([`se5-read-se5.json`](../../results/modules-1205/se5-read-se5.json)). The verdict did not change the outcome (no pass either way).
+- **Cause:** NOT FOUND. Why the first pass left that record out is not read; by what it showed, the read's completeness flag did not cover form-side answers left without a verdict (inferred from the two fields side by side, the code not read here).
+- **Fix or status:** the gap filled by a rerun of `answer_check` and the read rerun; the flag itself is open.
+- **How not to repeat it:** before a read is believed, compare the count of verdicts with the count of finished records on each side, and treat any answer in a "no verdict" list as an incomplete reader whatever the completeness flag says; rerun the reader before the read, so a finished answer is never counted wrong for want of a verdict. Neighbours: PB-19 (a scorer that reads otherwise than meant), PB-44 (a finished answer with no record).
 
 ---
 
@@ -1137,6 +1159,11 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **หลักฐาน:** ในการศึกษาการเลือกของตัวค้นจริง ทุกช่องที่ให้ atom ตั้งแต่ 2 ตัวมี atom ที่ผิดหรือตรวจไม่ได้ ช่องที่สะอาดให้ 1 ตัว (แผน module SE3d)
   atom ที่ steer ตรงตาม store ซึ่งค่าเก่า เป็นความผิดของข้อมูล ไม่ใช่กลไก (คำตัดสิน 17, 2026-12-06) นับพร้อมหมายเหตุ ส่วน atom ที่ความหมายคลาดเคลื่อนนับผิด
 - **วิธีไม่ให้ซ้ำ:** steer หน่วยที่เล็กที่สุดที่ตอบได้; ตรวจ atom ทุกตัวกับ gold (alias match) และนับตัวที่ค้างแยกไว้
+- **วัดกับรูปของส่วนที่สกัด (SE5, 2026-12-18; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`;
+  [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json)):** แม้ส่วนที่สกัดทุกตัวมี gold alias (`passage` 104 / 104,
+  `subject_relation` 76 / 76; ไม่มี atom ผิด) สองรูปที่ steer ข้อความมากกว่าบรรทัดข้อเท็จจริงก็ยังหยุด: ใน 3 คู่ที่ถูกภายใต้ `fact_line` และผิดภายใต้รูปนั้น
+  (`passage` popqa-5913311#0/1, simpleqa-1258#0/1; `subject_relation` popqa-1787935#1/0) คำในส่วนที่สกัดของรูปนั้นที่ไม่อยู่ในบรรทัดข้อเท็จจริงปรากฏในคำตอบ
+  หน่วยที่เล็กที่สุดจึงยังใช้ได้แม้ส่วนที่สกัดที่ใหญ่กว่ามี gold ด้วย; บรรทัดข้อเท็จจริงยังเป็นรูปของ SE3 (IV-S1)
 
 ### PB-26 สร้างก่อนนับช่อง
 - **กรณี:** สร้างกลไกก่อนที่ first pass จะบอกว่า model พลาดตรงไหนที่จุดของมัน
@@ -1637,6 +1664,13 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
   arm ที่มี ban จะหยุด PY4f เฉพาะเมื่อคำตอบของ arm มี ban step (event `code ban`); ที่ไม่มีคือการสุ่ม ระบุไว้ใน `right_to_wrong_no_ban_step` ของ read-ban
   และนับใน sign test (`py4d_fork.turned_wrong_split`) คำตอบที่ไม่มี record อยู่ฝั่ง stop จนกว่าจะอ่าน ban trace ของมัน
 - **นำไปใช้กับ stop ของคู่ anchor (2026-12-16, addendum A9 ของกฎอ่าน ก่อนมีคำตอบ `py4fta` ใดของ `fresh-1211`):** `read-pair` เทียบ `py4fta` (job หลัง) กับ `py4fal` (อีก job) คำตอบที่ `py4fal` ถูกแต่ `py4fta` ผิดจึงเป็นการสุ่มสองครั้ง เว้นแต่คำตอบ `py4fta` นั้นมี anchor act การรับ anchor หยุดเฉพาะเมื่อมี anchor act คือ event `answer rewind` หรือ `answer close` ที่ `before_last_mark` เป็น true (หน้าต่างของ read ในช่วงคำตอบเริ่มก่อน `</think>` ที่ model เขียน) หรือเมื่อบอกไม่ได้ว่ามีหรือไม่ (ไม่มี field, ไม่มี record หลัง `-r3`, id ไม่อยู่ใน record ของ arm, จบ `stuck` หลัง answer close); การสูญเสียอย่างอื่นลงรายการตาม id ใน `right_to_wrong_no_anchor_act` (key `rule`, `reader`, `rule, length wrong`, `reader, length wrong`) และนับใน sign test ตามปกติ โดยเก็บตัวนับของ A6 ตามที่เขียนไว้ข้างกัน (`right_to_wrong_as_written`) ยังไม่แสดง: read ที่หน้าต่างแบบ anchor จะยิงแต่หน้าต่างสั้นของ `py4fal` ไม่ยิง ไม่ทิ้ง event การสูญเสียแบบนั้นจึงถูกลงเป็นการสุ่ม; การเขียน field ของทาง channel อ่านจากโค้ดที่ `8e0d7d1` ยังไม่ได้รัน ([`py4f-fresh-read-rules.json`](../../results/modules-1205/py4f-fresh-read-rules.json), `addenda[8]`)
+- **A/A ภายในรอบที่จับคู่ (SE5, 2026-12-18; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`;
+  [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json), `noise_floor_identical_extract`):** คู่ที่ข้อความที่ steer
+  เป็นสตริงเดียวกันทั้งสอง arm (prefix, seed และข้อความเดียวกัน) คือ A/A ภายในรอบ และแยกกันบ่อยพอ ๆ กับคู่ที่ข้อความต่าง: `passage` คู่เหมือน 24 คู่
+  rule 2 ต่อ 4, reader 4 ต่อ 2 เทียบคู่ต่าง 80 คู่ rule 14 ต่อ 13; `subject_relation` คู่เหมือน 22 คู่ rule 1 ต่อ 1, reader 2 ต่อ 1 เทียบคู่ต่าง 54 คู่
+  rule 7 ต่อ 4, reader 7 ต่อ 2 token ก็เช่นกัน: arm ของรูปแบบใช้น้อยกว่าบนข้อความที่เหมือนกันในสัดส่วนใกล้กัน (`passage` -10 % คู่เหมือน, -18 % คู่ต่าง;
+  `subject_relation` -26 %, -29 %) ส่วนต่างของ token ตรงนั้นจึงไม่ใช่ผลของรูปแบบ (แต่ละรูปรันบน server ที่เปิดของตัวเอง) เมื่อสอง arm steer
+  ข้อความเดียวกันได้ ให้นับคู่เหล่านั้นแยกเป็น noise floor ของรอบเองไว้ข้างตัวเลขหลัก
 
 ### PB-49 กล่องบน Linux spawn ด้วย PATH ของตัวเอง: bwrap ที่ build เองหรือ python ที่ไม่ใช่ของระบบจะไม่ถูกใช้ และ python ของระบบ LANTA คือ 3.6
 - **กรณี:** กล่องที่รันโปรแกรมใน Linux (`_PosixBox`) เรียก `subprocess.Popen` โดยส่ง `env=` ของกล่องเอง ซึ่ง PATH เป็น `/usr/local/bin:/usr/bin:/bin` Popen จะค้นชื่อเปล่า ๆ ใน PATH นั้น ไม่ใช่ PATH ของ job
@@ -1713,5 +1747,13 @@ T, M) and [ERRATA](../ERRATA.md) (ids MR, MS, XS) hold the detail; these entries
 - **กรณี:** กลไกได้รูปแบบใหม่ของสิ่งที่ steer (SE5: `passage`, `subject_relation` ข้าง `fact_line`) แต่ตัวอ่านที่ตรวจ atom ที่ steer ทุกตัวกับ gold ยังอ่านบรรทัดที่รูปแบบเดิม steer ส่วนที่สกัดของรูปแบบใหม่จึงไม่เคยถูกตรวจ และ "atom ผิดหยุดรูปนั้น" ทำงานไม่ได้
 - **หลักฐาน (2026-12-17; อ่านโค้ด, CPU, ไม่ได้รัน):** ค่าที่ steer คือบรรทัดของรูปนั้น (`tools/igc/fork_probe.py:306`, `tools/igc/search_steer.py:384-399`); ตัวอ่าน fork ตรวจบรรทัด oracle `o['fact']` (`scripts/pc/se3_fork_read.py:141-147`) ซึ่งมี gold alias ตามวิธีสร้าง oracle จึงอ่านได้ `exact` ทุกรูป และ `steered_text_is_oracle_line` (บรรทัด 144) อ่านได้ 0 สำหรับสองรูปใหม่; ตัวอ่านสดตรวจ `value` ที่ steer (`scripts/pc/se3_check_read.py:114-116`) การตรวจ store ค้างแบบกลไกตามคำตัดสินข้อ 17 (subject id และ property) ไม่ได้สร้างไว้สำหรับรูปใด (DK1 มีแต่ประโยค)
 - **สาเหตุ:** ตัวอ่าน fork เขียนตอนที่ข้อความที่ steer กับบรรทัด oracle เป็นสตริงเดียวกัน
-- **การแก้หรือสถานะ:** ยังเปิด; เกณฑ์ของ SE5 ([`se5-criterion.json`](../../results/modules-1205/se5-criterion.json)) ระบุว่าการหยุดนี้ทำงานไม่ได้จนกว่าตัวอ่าน fork จะตรวจค่าที่ steer
+- **การแก้หรือสถานะ:** เกณฑ์ของ SE5 ([`se5-criterion.json`](../../results/modules-1205/se5-criterion.json)) ระบุไว้ว่าการหยุดนี้ทำงานไม่ได้จนกว่าตัวอ่าน fork จะตรวจค่าที่ steer
+  **แก้แล้วสำหรับการอ่านของ SE5 (2026-12-18):** `se5_fork_read.wrong_atoms` ตรวจค่าของ event `steered value` แต่ละตัวเอง (บรรทัดของรูปนั้น) ว่ามี gold alias เป็น run ทั้ง token การหยุดจึงทำงานได้; ในรอบ SE5 `passage` มี 104 / 104 และ `subject_relation` 76 / 76 `STOP_wrong_atom` ว่างทั้งสองรูป (4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`; [`se5-read-se5.json`](../../results/modules-1205/se5-read-se5.json), [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json))
 - **วิธีไม่ให้ซ้ำ:** การตรวจสิ่งที่ steer อ่านค่าใน event ที่ steer เอง ไม่ใช่ต้นทางที่ตัดมา เพื่อนบ้าน: CM-16 (ทุกส่วนที่ steer ตรวจซ้ำ), PB-52 (ตัวอ่านที่ไม่สะท้อนกลไก)
+
+### PB-54 API reader ไม่ให้ verdict กับ record ที่จบแล้วหนึ่งตัว แต่การอ่านยังบอกว่า reader ครบ
+- **กรณี:** API reader (`tools/igc/answer_check.py`) รันบน record ที่จบแล้วของรอบหนึ่ง และการอ่านนำ verdict มาจับกับคู่; record ที่จบแล้วตัวหนึ่งไม่มี verdict และการอ่านรายงานว่า reader ครบ ขณะที่นับคำตอบนั้นไว้ใน "ไม่มี verdict นับเป็นผิด" ของฝั่งรูปแบบ
+- **หลักฐาน (2026-12-18; รอบ SE5 tag `se5`; 4B NVFP4 W4A8 · llama.cpp+MIP · PC layer, RTX 5060 Ti, client tree `c6d38fe`; [`se5-read-se5-checks.json`](../../results/modules-1205/se5-read-se5-checks.json), `reader_fix`; id และจำนวนเท่านั้น):** `passage` popqa-1121512#1 sample 1: record ที่จบแล้ว (3,921 ตัวอักษร มี `</think>`) ไม่มี verdict หลัง `answer_check` รอบแรก การอ่านของ master agent บนรอบแรกนั้นแสดง `reader_complete` เป็น true ข้างกับ record ที่อยู่ใน `form_no_verdict_counted_wrong` รัน `answer_check` ใหม่บน PC (ใช้ `verdicts.json` เดิมต่อ) ได้ verdict ครบ (104 verdict) อ่านใหม่แล้ว reader ของ `passage` เปลี่ยนจาก 15 ต่อ 11 (นำ 4 p 0.279) เป็น 16 ต่อ 11 (นำ 5 p 0.221) และ `form_no_verdict_counted_wrong` ว่าง ([`se5-read-se5.json`](../../results/modules-1205/se5-read-se5.json)) verdict นี้ไม่เปลี่ยนผล (ไม่ผ่านทั้งก่อนและหลัง)
+- **สาเหตุ:** ยังไม่พบ ยังไม่ได้อ่านว่าทำไมรอบแรกจึงข้าม record นั้น; จากที่เห็น flag ความครบของการอ่านไม่ครอบคำตอบฝั่งรูปแบบที่ไม่มี verdict (อนุมานจากสอง field ที่อยู่ข้างกัน ยังไม่ได้อ่านโค้ด)
+- **การแก้หรือสถานะ:** เติมช่องว่างด้วยการรัน `answer_check` ใหม่และอ่านใหม่; ตัว flag ยังเปิด
+- **วิธีไม่ให้ซ้ำ:** ก่อนเชื่อการอ่าน เทียบจำนวน verdict กับจำนวน record ที่จบแล้วทั้งสองฝั่ง และถือว่าคำตอบใดในรายการ "ไม่มี verdict" แปลว่า reader ไม่ครบ ไม่ว่า flag จะบอกอะไร; รัน reader ใหม่ก่อนอ่าน คำตอบที่จบแล้วจึงไม่ถูกนับผิดเพียงเพราะไม่มี verdict เพื่อนบ้าน: PB-19 (scorer ที่อ่านต่างจากที่ตั้งใจ), PB-44 (คำตอบที่จบแล้วแต่ไม่มี record)
